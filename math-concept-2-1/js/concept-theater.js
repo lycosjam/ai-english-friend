@@ -1,6 +1,6 @@
 /* =========================================================
    js/concept-theater.js · 1화면 슬라이드형 「원리 극장」
-   단계별 애니메이션 + Google Live TTS 음성 싱크 (1단원 전 6차시 + 공용 폴백)
+   실시간 TTS-시각 스포트라이트 싱크 (포인터 👇 + 노래방 자막 + 터치 듣기)
    ========================================================= */
 (function (global) {
   'use strict';
@@ -17,7 +17,12 @@
   }
 
   /* =========================================================
-     1단원 6차시별 애니메이션 스토리보드 정의
+     1단원 6차시별 실시간 TTS 싱크 스토리보드
+     각 scene.cues: [{ target, html, text, match }]
+     - target: 슬라이드 내 [data-cue="..."] 요소 ID (문자열, 배열, 또는 'all')
+     - html: 자막 바에 표시되는 짧은 조각 (강조 시 노래방 하이라이트)
+     - text: TTS가 자연스럽게 읽을 한국어 문장 조각
+     - match: Gemini Live outputTranscription 키워드 매칭 앵커
      ========================================================= */
   const UNIT1_THEATERS = {
     'u1-l1': [
@@ -25,45 +30,56 @@
         tab: '① 10이 10개 → 100',
         scenes: [
           {
-            caption: '파란 <b>십 모형 9개</b>에 1개가 더 오면 모두 <b>10개</b>가 돼요!',
-            speech: '파란 십 모형 아홉 개에 한 개가 더 오면, 모두 열 개가 돼요.',
+            cues: [
+              { target: 'rods-9', html: '파란 <b>십 모형 9개</b>에', text: '파란 십 모형 아홉 개에', match: ['아홉', '9개'] },
+              { target: 'rod-10', html: '<b>1개</b>가 더 오면', text: '한 개가 더 오면,', match: ['한개', '1개', '더오면'] },
+              { target: 'pill-10', html: '모두 <b>10개</b>가 돼요!', text: '모두 열 개가 돼요!', match: ['모두', '열개', '10개'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
-                  '<div class="bt-grid-t">' +
-                    Array(9).fill(0).map(function () { return tRod(''); }).join('') +
-                    tRod('th-pop-in th-glow-gold') +
+                  '<div class="th-cue-row">' +
+                    '<div class="th-cue-box" data-cue="rods-9">' +
+                      '<div class="bt-grid-t">' + Array(9).fill(0).map(function () { return tRod(''); }).join('') + '</div>' +
+                    '</div>' +
+                    '<div class="th-cue-box" data-cue="rod-10">' +
+                      tRod('th-glow-gold') +
+                    '</div>' +
                   '</div>' +
-                  '<div class="th-pill blue th-pop-in">십 모형 10개!</div>' +
+                  '<div class="th-pill blue th-cue-box" data-cue="pill-10">십 모형 10개!</div>' +
                 '</div>'
               );
             }
           },
           {
-            caption: '십 모형 10개를 빈틈없이 <b>가운데로 꾹 합치면…</b>',
-            speech: '십 모형 열 개를 빈틈없이 가운데로 꾹 합쳐 볼까요?',
+            cues: [
+              { target: 'squeeze-10', html: '<b>십 모형 10개</b>를 빈틈없이', text: '십 모형 열 개를 빈틈없이', match: ['십모형', '열개'] },
+              { target: 'merge-pill', html: '<b>가운데로 꾹 합쳐</b> 볼까요?', text: '가운데로 꾹 합쳐 볼까요?', match: ['가운데', '합쳐'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
-                  '<div class="bt-grid-t th-squeeze">' +
-                    Array(10).fill(0).map(function () { return tRod(''); }).join('') +
+                  '<div class="th-cue-box" data-cue="squeeze-10">' +
+                    '<div class="bt-grid-t th-squeeze">' + Array(10).fill(0).map(function () { return tRod(''); }).join('') + '</div>' +
                   '</div>' +
-                  '<div class="th-pill amber th-pulse">✨ 10개가 하나로 합체 중!</div>' +
+                  '<div class="th-pill amber th-cue-box" data-cue="merge-pill">✨ 10개가 하나로 합체!</div>' +
                 '</div>'
               );
             }
           },
           {
-            caption: '짜잔! 초록 <b>백 모형 1개(100)</b>가 되고, <b>백</b>이라고 읽어요!',
-            speech: '짜잔! 백 모형 한 개가 되었어요. 100은 백이라고 읽어요.',
+            cues: [
+              { target: 'hero-100', html: '짜잔! 초록 <b>백 모형 1개</b>가 되었어요!', text: '짜잔! 초록 백 모형 한 개가 되었어요!', match: ['백모형', '한개'] },
+              { target: 'eq-100', html: '<b>100</b>은 <b>백</b>이라고 읽어요.', text: '100은 백이라고 읽어요.', match: ['백이라고', '읽어요'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
-                  '<div class="th-hero-block th-pop-hero">' +
+                  '<div class="th-hero-block th-cue-box" data-cue="hero-100">' +
                     '<div class="bt-hundred"><span>100</span></div>' +
                     '<span class="th-sparkle s1">✨</span><span class="th-sparkle s2">⭐</span>' +
                   '</div>' +
-                  '<div class="th-big-eq th-slide-up">10이 10개 = <b class="c-h">100 (백)</b></div>' +
+                  '<div class="th-big-eq th-cue-box" data-cue="eq-100">10이 10개 = <b class="c-h">100 (백)</b></div>' +
                 '</div>'
               );
             }
@@ -74,33 +90,28 @@
         tab: '② 수직선에서 100',
         scenes: [
           {
-            caption: '수직선 <b>90</b>에서 출발해 볼까요?',
-            speech: '수직선 구십에서 출발해 볼까요?',
+            cues: [
+              { target: 'nl-pt-0', html: '수직선 <b>90</b>에서', text: '수직선 구십에서', match: ['구십', '90'] },
+              { target: 'nl-arc-0', html: '<b>+10만큼</b> 크게 점프하면', text: '십만큼 크게 점프하면', match: ['십만큼', '점프'] },
+              { target: 'nl-pt-10', html: '<b>100</b>에 도착해요!', text: '백에 도착해요!', match: ['백에', '도착', '100'] }
+            ],
             render: function () {
               return MathApp.labs.renderVisual({
                 type: 'number-line',
                 nums: [90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100],
-                highlight: 90
+                highlight: 100,
+                arcs: [{ from: 0, to: 10, label: '+10', color: '#2563EB' }]
               });
             }
           },
           {
-            caption: '<b>90에서 10만큼</b> 크게 점프하면 <b>100</b>에 도착해요!',
-            speech: '구십에서 십만큼 크게 점프하면 백에 도착해요.',
+            cues: [
+              { target: 'nl-pt-9', html: '이번엔 <b>99</b>에서', text: '이번엔 구십구에서', match: ['구십구', '99'] },
+              { target: 'nl-arc-1', html: '<b>+1만큼</b> 한 걸음 더 가도', text: '일만큼 한 걸음 더 가도', match: ['일만큼', '한걸음'] },
+              { target: 'nl-pt-10', html: '<b>100(백)</b>이에요!', text: '백이에요!', match: ['백이에요', '100'] }
+            ],
             render: function () {
-              return '<div class="th-pop-in">' + MathApp.labs.renderVisual({
-                type: 'number-line',
-                nums: [90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100],
-                highlight: 100,
-                arcs: [{ from: 0, to: 10, label: '+10', color: '#2563EB' }]
-              }) + '</div>';
-            }
-          },
-          {
-            caption: '<b>99에서 1만큼</b> 한 걸음 더 가도 <b>100(백)</b>이에요!',
-            speech: '구십구에서 일만큼 한 걸음 더 가도 백이에요.',
-            render: function () {
-              return '<div class="th-pop-in">' + MathApp.labs.renderVisual({
+              return MathApp.labs.renderVisual({
                 type: 'number-line',
                 nums: [90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100],
                 highlight: 100,
@@ -108,7 +119,7 @@
                   { from: 0, to: 10, label: '+10', color: '#2563EB' },
                   { from: 9, to: 10, label: '+1', color: '#EA580C' }
                 ]
-              }) + '</div>';
+              });
             }
           }
         ]
@@ -120,43 +131,38 @@
         tab: '① 몇백 읽기 (400)',
         scenes: [
           {
-            caption: '백 모형이 1개면 100, 2개면 200… 차례로 세어 봐요!',
-            speech: '백 모형이 한 개면 백, 두 개면 이백, 차례로 세어 봐요.',
+            cues: [
+              { target: 'b1', html: '백 모형 1개면 <b>100</b>,', text: '백 모형이 한 개면 백,', match: ['한개', '백'] },
+              { target: 'b2', html: '2개면 <b>200</b>,', text: '두 개면 이백,', match: ['두개', '이백', '200'] },
+              { target: 'b3', html: '3개면 <b>300</b>,', text: '세 개면 삼백,', match: ['세개', '삼백', '300'] },
+              { target: 'b4', html: '4개면 <b>400</b>이 돼요!', text: '네 개면 사백이 돼요!', match: ['네개', '사백', '400'] }
+            ],
             render: function () {
               return (
                 '<div class="th-count-row">' +
-                  '<div class="th-count-item th-stagger-1">' + hBlock() + '<b>100</b></div>' +
-                  '<div class="th-count-item th-stagger-2">' + hBlock() + '<b>200</b></div>' +
+                  '<div class="th-count-item th-cue-box" data-cue="b1">' + hBlock() + '<b>100</b></div>' +
+                  '<div class="th-count-item th-cue-box" data-cue="b2">' + hBlock() + '<b>200</b></div>' +
+                  '<div class="th-count-item th-cue-box" data-cue="b3">' + hBlock() + '<b>300</b></div>' +
+                  '<div class="th-count-item th-cue-box" data-cue="b4">' + hBlock('th-glow-gold') + '<b class="c-h">400</b></div>' +
                 '</div>'
               );
             }
           },
           {
-            caption: '3개면 300, <b>4개면 400</b>이 돼요!',
-            speech: '세 개면 삼백, 네 개면 사백이 돼요.',
-            render: function () {
-              return (
-                '<div class="th-count-row">' +
-                  '<div class="th-count-item">' + hBlock() + '<b>100</b></div>' +
-                  '<div class="th-count-item">' + hBlock() + '<b>200</b></div>' +
-                  '<div class="th-count-item th-stagger-1">' + hBlock() + '<b>300</b></div>' +
-                  '<div class="th-count-item th-stagger-2">' + hBlock('th-glow-gold') + '<b class="c-h">400</b></div>' +
-                '</div>'
-              );
-            }
-          },
-          {
-            caption: '100이 4개이면 <b>400</b>이라고 쓰고, <b>사백</b>이라고 읽어요!',
-            speech: '백이 네 개이면 사백이라고 쓰고, 사백이라고 읽어요.',
+            cues: [
+              { target: 'sl-h4', html: '100이 4개니까 백의 자리에 <b>4</b>,', text: '백이 네 개니까 백의 자리에 사,', match: ['백의자리', '사'] },
+              { target: ['sl-t0', 'sl-o0'], html: '십·일의 자리는 <b>0, 0</b>을 써서', text: '십의 자리와 일의 자리는 영을 써서', match: ['십의자리', '영을'] },
+              { target: 'eq-400', html: '<b>400(사백)</b>이라고 읽어요!', text: '사백이라고 읽어요!', match: ['사백이라고', '읽어요'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
                   '<div class="th-slots">' +
-                    '<div class="th-slot h filled th-pop-in"><small>백 모형 4개</small><b>4</b></div>' +
-                    '<div class="th-slot t th-stagger-1"><small>십 모형</small><b>0</b></div>' +
-                    '<div class="th-slot o th-stagger-2"><small>일 모형</small><b>0</b></div>' +
+                    '<div class="th-slot h filled th-cue-box" data-cue="sl-h4"><small>백 모형 4개</small><b>4</b></div>' +
+                    '<div class="th-slot t th-cue-box" data-cue="sl-t0"><small>십 모형</small><b>0</b></div>' +
+                    '<div class="th-slot o th-cue-box" data-cue="sl-o0"><small>일 모형</small><b>0</b></div>' +
                   '</div>' +
-                  '<div class="th-big-eq th-slide-up"><b class="c-h">400</b> = 사백</div>' +
+                  '<div class="th-big-eq th-cue-box" data-cue="eq-400"><b class="c-h">400</b> = 사백</div>' +
                 '</div>'
               );
             }
@@ -167,15 +173,19 @@
         tab: '② 10권 상자 합체',
         scenes: [
           {
-            caption: '100권 상자 3개와 <b>10권 상자 10개</b>가 있어요.',
-            speech: '백 권 상자 세 개와, 십 권 상자 열 개가 있어요.',
+            cues: [
+              { target: 'box-300', html: '<b>100권 상자 3개</b>와', text: '백 권 상자 세 개와', match: ['백권', '세개'] },
+              { target: 'box-10x10', html: '<b>10권 상자 10개</b>가 있어요.', text: '십 권 상자 열 개가 있어요.', match: ['십권', '열개'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
                   '<div class="th-box-row">' +
-                    '<span class="bundle-chip hundreds">100</span><span class="bundle-chip hundreds">100</span><span class="bundle-chip hundreds">100</span>' +
+                    '<div class="th-cue-box th-box-row" data-cue="box-300">' +
+                      '<span class="bundle-chip hundreds">100</span><span class="bundle-chip hundreds">100</span><span class="bundle-chip hundreds">100</span>' +
+                    '</div>' +
                     '<span class="th-plus">+</span>' +
-                    '<div class="th-mini-tens th-pop-in">' +
+                    '<div class="th-mini-tens th-cue-box" data-cue="box-10x10">' +
                       Array(10).fill(0).map(function () { return '<span class="bundle-chip tens sm">10</span>'; }).join('') +
                     '</div>' +
                   '</div>' +
@@ -184,33 +194,37 @@
             }
           },
           {
-            caption: '10권 상자 10개를 모으면 <b>100권 상자 1개</b>로 변신!',
-            speech: '십 권 상자 열 개를 모으면, 백 권 상자 한 개로 변신해요.',
+            cues: [
+              { target: 'tens-grp', html: '<b>10권 상자 10개</b>를 모으면', text: '십 권 상자 열 개를 모으면', match: ['열개', '모으면'] },
+              { target: 'new-100', html: '<b>100권 상자 1개</b>로 변신!', text: '백 권 상자 한 개로 변신해요!', match: ['백권', '변신'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
                   '<div class="th-box-row">' +
-                    '<span class="bundle-chip tens">10권 10개</span>' +
-                    '<span class="vis-arrow th-pulse">➜</span>' +
-                    '<span class="bundle-chip hundreds th-pop-hero">100권 1상자!</span>' +
+                    '<span class="bundle-chip tens th-cue-box" data-cue="tens-grp">10권 10개</span>' +
+                    '<span class="vis-arrow">➜</span>' +
+                    '<span class="bundle-chip hundreds th-cue-box" data-cue="new-100">100권 1상자!</span>' +
                   '</div>' +
                 '</div>'
               );
             }
           },
           {
-            caption: '원래 3상자 + 새 1상자 = <b>100권 상자 4개, 400권</b>이에요!',
-            speech: '원래 세 상자에 한 상자를 더하면, 모두 네 상자, 사백 권이에요.',
+            cues: [
+              { target: 'all-4', html: '원래 3상자 + 새 1상자 = <b>4상자</b>,', text: '원래 세 상자에 한 상자를 더하면 네 상자,', match: ['세상자', '네상자'] },
+              { target: 'eq-400b', html: '모두 <b>400권</b>이에요!', text: '모두 사백 권이에요!', match: ['모두', '사백권'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
-                  '<div class="th-box-row">' +
+                  '<div class="th-box-row th-cue-box" data-cue="all-4">' +
                     '<span class="bundle-chip hundreds">100</span>' +
                     '<span class="bundle-chip hundreds">100</span>' +
                     '<span class="bundle-chip hundreds">100</span>' +
-                    '<span class="bundle-chip hundreds th-pop-hero th-glow-gold">100</span>' +
+                    '<span class="bundle-chip hundreds th-glow-gold">100</span>' +
                   '</div>' +
-                  '<div class="th-big-eq th-slide-up">300 + 100 = <b class="c-h">400권</b></div>' +
+                  '<div class="th-big-eq th-cue-box" data-cue="eq-400b">300 + 100 = <b class="c-h">400권</b></div>' +
                 '</div>'
               );
             }
@@ -224,18 +238,20 @@
         tab: '① 254 차례로 합체',
         scenes: [
           {
-            caption: '먼저 <b>백 모형 2개</b> → 백의 자리에 <b>2</b> (이백)!',
-            speech: '먼저 백 모형 두 개! 백의 자리에 이, 이백이에요.',
+            cues: [
+              { target: 'bt-h', html: '먼저 <b>백 모형 2개</b>!', text: '먼저 백 모형 두 개!', match: ['백모형', '두개'] },
+              { target: 'sl-h', html: '백의 자리에 <b>2</b> (이백)!', text: '백의 자리에 이, 이백이에요.', match: ['백의자리', '이백'] }
+            ],
             render: function () {
               return (
                 '<div class="th-build-stage">' +
                   '<div class="th-bt-row">' +
-                    '<div class="th-bt-grp active-h">' + hBlock() + hBlock() + '</div>' +
+                    '<div class="th-bt-grp active-h th-cue-box" data-cue="bt-h">' + hBlock() + hBlock() + '</div>' +
                     '<div class="th-bt-grp dim">' + Array(5).fill(0).map(function () { return tRod(); }).join('') + '</div>' +
                     '<div class="th-bt-grp dim">' + Array(4).fill(0).map(function () { return oCube(); }).join('') + '</div>' +
                   '</div>' +
                   '<div class="th-slots">' +
-                    '<div class="th-slot h filled th-pop-hero"><small>백의 자리</small><b>2</b></div>' +
+                    '<div class="th-slot h filled th-cue-box" data-cue="sl-h"><small>백의 자리</small><b>2</b></div>' +
                     '<div class="th-slot t"><small>십의 자리</small><b>?</b></div>' +
                     '<div class="th-slot o"><small>일의 자리</small><b>?</b></div>' +
                   '</div>' +
@@ -244,19 +260,21 @@
             }
           },
           {
-            caption: '다음 <b>십 모형 5개</b> → 십의 자리에 <b>5</b> (오십)!',
-            speech: '다음은 십 모형 다섯 개! 십의 자리에 오, 오십이에요.',
+            cues: [
+              { target: 'bt-t', html: '다음 <b>십 모형 5개</b>!', text: '다음은 십 모형 다섯 개!', match: ['십모형', '다섯'] },
+              { target: 'sl-t', html: '십의 자리에 <b>5</b> (오십)!', text: '십의 자리에 오, 오십이에요.', match: ['십의자리', '오십'] }
+            ],
             render: function () {
               return (
                 '<div class="th-build-stage">' +
                   '<div class="th-bt-row">' +
                     '<div class="th-bt-grp dim">' + hBlock() + hBlock() + '</div>' +
-                    '<div class="th-bt-grp active-t">' + Array(5).fill(0).map(function () { return tRod(); }).join('') + '</div>' +
+                    '<div class="th-bt-grp active-t th-cue-box" data-cue="bt-t">' + Array(5).fill(0).map(function () { return tRod(); }).join('') + '</div>' +
                     '<div class="th-bt-grp dim">' + Array(4).fill(0).map(function () { return oCube(); }).join('') + '</div>' +
                   '</div>' +
                   '<div class="th-slots">' +
                     '<div class="th-slot h filled"><small>백의 자리</small><b>2</b></div>' +
-                    '<div class="th-slot t filled th-pop-hero"><small>십의 자리</small><b>5</b></div>' +
+                    '<div class="th-slot t filled th-cue-box" data-cue="sl-t"><small>십의 자리</small><b>5</b></div>' +
                     '<div class="th-slot o"><small>일의 자리</small><b>?</b></div>' +
                   '</div>' +
                 '</div>'
@@ -264,22 +282,25 @@
             }
           },
           {
-            caption: '마지막 <b>일 모형 4개</b> → 합치면 <b>254 (이백오십사)</b> 완성!',
-            speech: '마지막으로 일 모형 네 개! 차례로 합치면 이백오십사가 돼요.',
+            cues: [
+              { target: 'bt-o', html: '마지막 <b>일 모형 4개</b>!', text: '마지막으로 일 모형 네 개!', match: ['일모형', '네개'] },
+              { target: 'sl-o', html: '일의 자리에 <b>4</b>,', text: '일의 자리에 사!', match: ['일의자리'] },
+              { target: 'eq-254', html: '합치면 <b>254 (이백오십사)</b> 완성!', text: '차례로 합치면 이백오십사가 돼요.', match: ['합치면', '이백오십사', '254'] }
+            ],
             render: function () {
               return (
                 '<div class="th-build-stage">' +
                   '<div class="th-bt-row">' +
                     '<div class="th-bt-grp">' + hBlock() + hBlock() + '</div>' +
                     '<div class="th-bt-grp">' + Array(5).fill(0).map(function () { return tRod(); }).join('') + '</div>' +
-                    '<div class="th-bt-grp active-o">' + Array(4).fill(0).map(function () { return oCube(); }).join('') + '</div>' +
+                    '<div class="th-bt-grp active-o th-cue-box" data-cue="bt-o">' + Array(4).fill(0).map(function () { return oCube(); }).join('') + '</div>' +
                   '</div>' +
                   '<div class="th-slots">' +
                     '<div class="th-slot h filled"><small>백의 자리</small><b>2</b></div>' +
                     '<div class="th-slot t filled"><small>십의 자리</small><b>5</b></div>' +
-                    '<div class="th-slot o filled th-pop-hero"><small>일의 자리</small><b>4</b></div>' +
+                    '<div class="th-slot o filled th-cue-box" data-cue="sl-o"><small>일의 자리</small><b>4</b></div>' +
                   '</div>' +
-                  '<div class="th-big-eq th-slide-up">254 · <b>이백오십사</b></div>' +
+                  '<div class="th-big-eq th-cue-box" data-cue="eq-254">254 · <b>이백오십사</b></div>' +
                 '</div>'
               );
             }
@@ -290,35 +311,41 @@
         tab: '② 0 주의! 47 vs 407',
         scenes: [
           {
-            caption: '백 모형 4개, 십 모형 <b>0개</b>, 일 모형 7개! 47이라고 쓰면 될까?',
-            speech: '백 모형 네 개, 일 모형 일곱 개예요. 십 모형이 없으니까 사십칠이라고 쓰면 될까요?',
+            cues: [
+              { target: 'bt-h4', html: '<b>백 모형 4개</b>,', text: '백 모형 네 개,', match: ['백모형', '네개'] },
+              { target: 'bt-t0', html: '<b>십 모형은 0개</b>,', text: '십 모형은 없고,', match: ['십모형', '없고'] },
+              { target: 'bt-o7', html: '<b>일 모형 7개</b>예요. 47이라고 쓸까?', text: '일 모형 일곱 개예요. 사십칠이라고 쓰면 될까요?', match: ['일모형', '일곱', '사십칠'] }
+            ],
             render: function () {
               return (
                 '<div class="th-build-stage">' +
                   '<div class="th-bt-row">' +
-                    '<div class="th-bt-grp">' + hBlock() + hBlock() + hBlock() + hBlock() + '</div>' +
-                    '<div class="th-empty-slot">십 모형<br/>0개</div>' +
-                    '<div class="th-bt-grp">' + Array(7).fill(0).map(function () { return oCube(); }).join('') + '</div>' +
+                    '<div class="th-bt-grp th-cue-box" data-cue="bt-h4">' + hBlock() + hBlock() + hBlock() + hBlock() + '</div>' +
+                    '<div class="th-empty-slot th-cue-box" data-cue="bt-t0">십 모형<br/>0개</div>' +
+                    '<div class="th-bt-grp th-cue-box" data-cue="bt-o7">' + Array(7).fill(0).map(function () { return oCube(); }).join('') + '</div>' +
                   '</div>' +
-                  '<div class="th-pill amber th-pop-in">🤔 4하고 7만 쓰면 47 아닐까?</div>' +
+                  '<div class="th-pill amber">🤔 4하고 7만 쓰면 47 아닐까?</div>' +
                 '</div>'
               );
             }
           },
           {
-            caption: '<b>눈으로 비교!</b> 47은 십 모형 4개, 407은 백 모형 4개! 크기가 완전 달라요!',
-            speech: '아니에요! 사십칠은 십 모형이 네 개고, 사백칠은 큰 백 모형이 네 개예요. 크기가 완전히 달라요!',
+            cues: [
+              { target: 'vs-47', html: '<b>47</b>은 십 모형이 4개고,', text: '아니에요! 사십칠은 십 모형이 네 개고,', match: ['사십칠', '47'] },
+              { target: 'vs-407', html: '<b>407</b>은 큰 백 모형이 4개예요!', text: '사백칠은 큰 백 모형이 네 개예요.', match: ['사백칠', '407'] },
+              { target: 'all', html: '크기가 완전히 달라요!', text: '크기가 완전히 달라요!', match: ['크기', '달라'] }
+            ],
             render: function () {
               return (
                 '<div class="th-vs-grid">' +
-                  '<div class="th-vs-box bad th-stagger-1">' +
+                  '<div class="th-vs-box bad th-cue-box" data-cue="vs-47">' +
                     '<div class="th-vs-head">❌ 47 (사십칠)</div>' +
                     '<div class="th-bt-row compact">' +
                       '<div class="th-bt-grp">' + Array(4).fill(0).map(function () { return tRod(); }).join('') + '</div>' +
                       '<div class="th-bt-grp">' + Array(7).fill(0).map(function () { return oCube(); }).join('') + '</div>' +
                     '</div>' +
                   '</div>' +
-                  '<div class="th-vs-box good th-stagger-2">' +
+                  '<div class="th-vs-box good th-cue-box" data-cue="vs-407">' +
                     '<div class="th-vs-head">⭕ 407 (사백칠)</div>' +
                     '<div class="th-bt-row compact">' +
                       '<div class="th-bt-grp wrap2">' + hBlock() + hBlock() + hBlock() + hBlock() + '</div>' +
@@ -330,17 +357,19 @@
             }
           },
           {
-            caption: '십 모형이 없어도 <b>0</b>으로 자리를 꼭 지켜 <b>407(사백칠)</b>이라고 써요!',
-            speech: '십 모형이 없을 때도 십의 자리에 영을 꼭 써서 사백칠이라고 적어요.',
+            cues: [
+              { target: 'sl-zero', html: '십 모형이 없어도 <b>0</b>으로 자리를 꼭 지켜', text: '십 모형이 없을 때도 십의 자리에 영을 꼭 써서', match: ['십의자리', '영을'] },
+              { target: 'eq-407', html: '<b>407(사백칠)</b>이라고 써요!', text: '사백칠이라고 적어요!', match: ['사백칠', '407'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
                   '<div class="th-slots">' +
                     '<div class="th-slot h filled"><small>백의 자리</small><b>4</b></div>' +
-                    '<div class="th-slot t filled th-pop-hero th-glow-gold"><small>자리 지킴이!</small><b>0</b></div>' +
+                    '<div class="th-slot t filled th-cue-box th-glow-gold" data-cue="sl-zero"><small>자리 지킴이!</small><b>0</b></div>' +
                     '<div class="th-slot o filled"><small>일의 자리</small><b>7</b></div>' +
                   '</div>' +
-                  '<div class="th-big-eq th-slide-up">407 · <b>사백칠</b></div>' +
+                  '<div class="th-big-eq th-cue-box" data-cue="eq-407">407 · <b>사백칠</b></div>' +
                 '</div>'
               );
             }
@@ -354,15 +383,17 @@
         tab: '① 두 3의 크기 비교',
         scenes: [
           {
-            caption: '<b>323</b>에는 똑같이 생긴 숫자 <b>3</b>이 두 개 들어 있어요!',
-            speech: '삼백이십삼에는 똑같이 생긴 숫자 삼이 두 개 들어 있어요.',
+            cues: [
+              { target: 'd-h', html: '323에서 <b>앞의 백의 자리 3</b>과', text: '삼백이십삼에서 앞에 있는 백의 자리 삼과', match: ['앞에', '백의자리'] },
+              { target: 'd-o', html: '<b>뒤의 일의 자리 3</b>은 같은 크기일까요?', text: '뒤에 있는 일의 자리 삼은 같은 크기일까요?', match: ['뒤에', '일의자리'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
                   '<div class="th-big-digits">' +
-                    '<span class="th-d h th-pulse">3</span>' +
+                    '<span class="th-d h th-cue-box" data-cue="d-h">3</span>' +
                     '<span class="th-d dim">2</span>' +
-                    '<span class="th-d o th-pulse">3</span>' +
+                    '<span class="th-d o th-cue-box" data-cue="d-o">3</span>' +
                   '</div>' +
                   '<div class="th-pill amber">두 숫자 3은 같은 크기일까?</div>' +
                 '</div>'
@@ -370,31 +401,18 @@
             }
           },
           {
-            caption: '앞 <b>3</b>(백의 자리)은 큰 <b>백 모형 3개 = 300</b>을 나타내요!',
-            speech: '앞에 있는 백의 자리 삼은 큰 백 모형 세 개, 삼백을 나타내요.',
-            render: function () {
-              return (
-                '<div class="th-flex">' +
-                  '<div class="th-big-digits sm">' +
-                    '<span class="th-d h active">3</span><span class="th-d dim">2</span><span class="th-d dim">3</span>' +
-                  '</div>' +
-                  '<div class="th-bt-row th-pop-in">' + hBlock() + hBlock() + hBlock() + '</div>' +
-                  '<div class="th-big-eq"><b class="c-h">백의 자리 3 = 300</b></div>' +
-                '</div>'
-              );
-            }
-          },
-          {
-            caption: '뒤 <b>3</b>(일의 자리)은 작은 <b>일 모형 3개 = 3</b>! 자리에 따라 크기가 달라요!',
-            speech: '뒤에 있는 일의 자리 삼은 작은 일 모형 세 개, 그냥 삼이에요. 자리에 따라 크기가 달라요!',
+            cues: [
+              { target: 'box-300', html: '백의 자리 3은 <b>큰 백 모형 3개 = 300</b>,', text: '앞의 백의 자리 삼은 큰 백 모형 세 개, 삼백이고,', match: ['백모형', '삼백', '300'] },
+              { target: 'box-3', html: '일의 자리 3은 <b>작은 일 모형 3개 = 3</b>이에요!', text: '뒤의 일의 자리 삼은 작은 일 모형 세 개, 그냥 삼이에요!', match: ['일모형', '그냥삼'] }
+            ],
             render: function () {
               return (
                 '<div class="th-vs-grid">' +
-                  '<div class="th-vs-box good th-stagger-1">' +
+                  '<div class="th-vs-box good th-cue-box" data-cue="box-300">' +
                     '<div class="th-vs-head">백의 자리 3 = 300</div>' +
                     '<div class="th-bt-row compact">' + hBlock() + hBlock() + hBlock() + '</div>' +
                   '</div>' +
-                  '<div class="th-vs-box pink th-stagger-2">' +
+                  '<div class="th-vs-box pink th-cue-box" data-cue="box-3">' +
                     '<div class="th-vs-head">일의 자리 3 = 3</div>' +
                     '<div class="th-bt-row compact">' + oCube() + oCube() + oCube() + '</div>' +
                   '</div>' +
@@ -408,12 +426,13 @@
         tab: '② 자릿값 카드 펼치기',
         scenes: [
           {
-            caption: '겹쳐진 숫자 카드 <b>323</b>을 옆으로 펼쳐 볼까요?',
-            speech: '겹쳐진 숫자 카드 삼백이십삼을 옆으로 펼쳐 볼까요?',
+            cues: [
+              { target: 'pv-stack', html: '겹쳐진 숫자 카드 <b>323</b>을 옆으로 펼쳐 볼까요?', text: '겹쳐진 숫자 카드 삼백이십삼을 옆으로 펼쳐 볼까요?', match: ['323', '펼쳐'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
-                  '<div class="pv-deck stacked" style="min-height:86px;">' +
+                  '<div class="pv-deck stacked th-cue-box" data-cue="pv-stack" style="min-height:86px;">' +
                     '<div class="pv-card h"><div class="pv-digits"><span>3</span><span class="zero">0</span><span class="zero">0</span></div></div>' +
                     '<div class="pv-card t"><div class="pv-digits"><span>2</span><span class="zero">0</span></div></div>' +
                     '<div class="pv-card o"><div class="pv-digits"><span>3</span></div></div>' +
@@ -423,19 +442,22 @@
             }
           },
           {
-            caption: '짜잔! <b>300 + 20 + 3</b> 세 장의 자릿값 카드로 펼쳐졌어요!',
-            speech: '짜잔! 삼백 더하기 이십 더하기 삼, 세 장의 카드로 펼쳐졌어요.',
+            cues: [
+              { target: 'pv-h', html: '백의 자리 <b>300</b>,', text: '백의 자리 삼백,', match: ['삼백', '300'] },
+              { target: 'pv-t', html: '십의 자리 <b>20</b>,', text: '십의 자리 이십,', match: ['이십', '20'] },
+              { target: 'pv-o', html: '일의 자리 <b>3</b>으로 펼쳐져요!', text: '일의 자리 삼으로 펼쳐져요!', match: ['일의자리', '삼으로'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
-                  '<div class="vis-pvcards th-pop-in" style="border:none;background:transparent;padding:4px;">' +
-                    '<div class="pv-mini h th-stagger-1">300</div>' +
+                  '<div class="vis-pvcards" style="border:none;background:transparent;padding:4px;">' +
+                    '<div class="pv-mini h th-cue-box" data-cue="pv-h">300</div>' +
                     '<span class="pv-plus">+</span>' +
-                    '<div class="pv-mini t th-stagger-2">20</div>' +
+                    '<div class="pv-mini t th-cue-box" data-cue="pv-t">20</div>' +
                     '<span class="pv-plus">+</span>' +
-                    '<div class="pv-mini o th-stagger-3">3</div>' +
+                    '<div class="pv-mini o th-cue-box" data-cue="pv-o">3</div>' +
                   '</div>' +
-                  '<div class="th-big-eq th-slide-up">323 = <b class="c-h">300</b> + <b class="c-t">20</b> + <b class="c-o">3</b></div>' +
+                  '<div class="th-big-eq">323 = <b class="c-h">300</b> + <b class="c-t">20</b> + <b class="c-o">3</b></div>' +
                 '</div>'
               );
             }
@@ -449,19 +471,11 @@
         tab: '① 수직선 뛰어 세기',
         scenes: [
           {
-            caption: '<b>215</b>에서 <b>100씩</b> 뛰어 세면 어느 자리 숫자가 바뀔까요?',
-            speech: '이백십오에서 백씩 뛰어 세면 어느 자리 숫자가 바뀔까요?',
-            render: function () {
-              return MathApp.labs.renderVisual({
-                type: 'number-line',
-                nums: [215, 315, 415, 515],
-                highlight: 215
-              });
-            }
-          },
-          {
-            caption: '+100 점프! <b>215 → 315</b>, 백의 자리만 <b>2 → 3</b>으로 커졌어요!',
-            speech: '백만큼 점프! 이백십오에서 삼백십오로, 백의 자리만 이에서 삼으로 커졌어요.',
+            cues: [
+              { target: 'nl-pt-0', html: '<b>215</b>에서 출발해', text: '이백십오에서 출발해', match: ['이백십오', '215'] },
+              { target: 'nl-arc-0', html: '<b>+100</b> 점프하면', text: '백만큼 점프하면', match: ['백만큼', '점프'] },
+              { target: ['nl-pt-1', 'dig-315'], html: '<b>315</b>! 백의 자리만 <b>2→3</b>으로 커져요!', text: '삼백십오! 백의 자리만 이에서 삼으로 커졌어요.', match: ['삼백십오', '315', '백의자리'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
@@ -471,14 +485,17 @@
                     highlight: 315,
                     arcs: [{ from: 0, to: 1, label: '+100', color: '#2563EB' }]
                   }) +
-                  '<div class="th-big-eq th-pop-in"><span class="sk-digit changed">3</span>15 (백의 자리 +1!)</div>' +
+                  '<div class="th-big-eq th-cue-box" data-cue="dig-315"><span class="sk-digit changed">3</span>15 (백의 자리 +1)</div>' +
                 '</div>'
               );
             }
           },
           {
-            caption: '<b>100씩</b> 뛰면 백의 자리, <b>10씩</b> 뛰면 십의 자리, <b>1씩</b> 뛰면 일의 자리가 1씩 커져요!',
-            speech: '백씩 뛰면 백의 자리, 십씩 뛰면 십의 자리, 일씩 뛰면 일의 자리가 일씩 커져요.',
+            cues: [
+              { target: ['chip-100', 'nl-arc-0', 'nl-arc-1', 'nl-arc-2'], html: '<b>100씩</b> 뛰면 백의 자리,', text: '백씩 뛰면 백의 자리,', match: ['백씩', '백의자리'] },
+              { target: 'chip-10', html: '<b>10씩</b> 뛰면 십의 자리,', text: '십씩 뛰면 십의 자리,', match: ['십씩', '십의자리'] },
+              { target: 'chip-1', html: '<b>1씩</b> 뛰면 일의 자리가 1씩 커져요!', text: '일씩 뛰면 일의 자리가 일씩 커져요!', match: ['일씩', '일의자리'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
@@ -492,6 +509,11 @@
                       { from: 2, to: 3, label: '+100', color: '#2563EB' }
                     ]
                   }) +
+                  '<div class="th-chip-row">' +
+                    '<span class="th-place-chip h th-cue-box" data-cue="chip-100">+100 → 백의 자리</span>' +
+                    '<span class="th-place-chip t th-cue-box" data-cue="chip-10">+10 → 십의 자리</span>' +
+                    '<span class="th-place-chip o th-cue-box" data-cue="chip-1">+1 → 일의 자리</span>' +
+                  '</div>' +
                 '</div>'
               );
             }
@@ -502,29 +524,21 @@
         tab: '② 999 다음은 1000!',
         scenes: [
           {
-            caption: '996, 997, 998, <b>999</b>… 여기서 1만큼 더 커지면?',
-            speech: '구백구십육, 구백구십칠, 구백구십팔, 구백구십구! 여기서 일만큼 더 커지면 얼마일까요?',
-            render: function () {
-              return MathApp.labs.renderVisual({
-                type: 'number-line',
-                nums: [996, 997, 998, 999, '?'],
-                highlight: 999
-              });
-            }
-          },
-          {
-            caption: '짜잔! <b>999보다 1만큼 더 큰 수는 1000</b>이고 <b>천</b>이라고 읽어요!',
-            speech: '짜잔! 구백구십구보다 일만큼 더 큰 수는 천이에요.',
+            cues: [
+              { target: 'nl-pt-3', html: '<b>999</b>에서', text: '구백구십구에서', match: ['구백구십구', '999'] },
+              { target: 'nl-arc-0', html: '<b>+1만큼</b> 더 커지면', text: '일만큼 더 커지면', match: ['일만큼', '커지면'] },
+              { target: ['nl-pt-4', 'eq-1000'], html: '드디어 <b>1000(천)</b>이에요! 🎉', text: '드디어 천! 1000이라고 쓰고 천이라고 읽어요!', match: ['드디어', '천', '1000'] }
+            ],
             render: function () {
               return (
                 '<div class="th-flex">' +
-                  '<div class="th-pop-in" style="width:100%;">' + MathApp.labs.renderVisual({
+                  MathApp.labs.renderVisual({
                     type: 'number-line',
                     nums: [996, 997, 998, 999, 1000],
                     highlight: 1000,
                     arcs: [{ from: 3, to: 4, label: '+1', color: '#EA580C' }]
-                  }) + '</div>' +
-                  '<div class="th-big-eq th-slide-up">999 + 1 = <b class="c-h">1000 (천)</b> 🎉</div>' +
+                  }) +
+                  '<div class="th-big-eq th-cue-box" data-cue="eq-1000">999 + 1 = <b class="c-h">1000 (천)</b> 🎉</div>' +
                 '</div>'
               );
             }
@@ -538,40 +552,39 @@
         tab: '① 백→십→일 순서 비교',
         scenes: [
           {
-            caption: '<b>718</b>과 <b>712</b> 비교! 먼저 <b>① 백의 자리</b>를 열어요 → 7과 7로 같아요!',
-            speech: '칠백십팔과 칠백십이를 비교할 때는 먼저 백의 자리를 봐요. 칠과 칠로 같네요.',
+            cues: [
+              { target: 'row-h', html: '먼저 <b>① 백의 자리</b> → 7과 7로 같아요!', text: '먼저 백의 자리를 열어요. 칠과 칠로 같네요.', match: ['백의자리', '칠과'] },
+              { target: 'row-t', html: '다음 <b>② 십의 자리</b> → 1과 1로 또 같아요!', text: '다음엔 십의 자리를 열어요. 일과 일로 또 같네요.', match: ['십의자리', '일과'] }
+            ],
             render: function () {
               return (
                 '<div class="th-cmp-mini">' +
-                  '<div class="th-cmp-line open h th-pop-in"><b>7</b><span>① 백의 자리: 같아요!</span><b>7</b></div>' +
-                  '<div class="th-cmp-line locked"><b>?</b><span>② 십의 자리 🔒</span><b>?</b></div>' +
+                  '<div class="th-cmp-line open h th-cue-box" data-cue="row-h"><b>7</b><span>① 백의 자리: 같아요!</span><b>7</b></div>' +
+                  '<div class="th-cmp-line open t th-cue-box" data-cue="row-t"><b>1</b><span>② 십의 자리: 또 같아요!</span><b>1</b></div>' +
                   '<div class="th-cmp-line locked"><b>?</b><span>③ 일의 자리 🔒</span><b>?</b></div>' +
                 '</div>'
               );
             }
           },
           {
-            caption: '백의 자리가 같으면 <b>② 십의 자리</b>를 열어요 → 1과 1로 또 같아요!',
-            speech: '백의 자리가 같으니까 십의 자리를 봐요. 일과 일로 또 같네요.',
+            cues: [
+              { target: 'o-left', html: '일의 자리 왼쪽은 <b>8</b>,', text: '일의 자리를 보면 왼쪽은 팔,', match: ['왼쪽', '팔'] },
+              { target: 'o-right', html: '오른쪽은 <b>2</b>예요.', text: '오른쪽은 이예요.', match: ['오른쪽', '이예요'] },
+              { target: 'o-win', html: '<b>8 > 2</b>이므로 <b>718</b>이 더 커요! 👑', text: '팔이 더 크니까 칠백십팔이 더 큰 수예요!', match: ['칠백십팔', '718', '큰수'] }
+            ],
             render: function () {
               return (
-                '<div class="th-cmp-mini">' +
-                  '<div class="th-cmp-line open h"><b>7</b><span>① 백의 자리: 같아요</span><b>7</b></div>' +
-                  '<div class="th-cmp-line open t th-pop-in"><b>1</b><span>② 십의 자리: 또 같아요!</span><b>1</b></div>' +
-                  '<div class="th-cmp-line locked"><b>?</b><span>③ 일의 자리 🔒</span><b>?</b></div>' +
-                '</div>'
-              );
-            }
-          },
-          {
-            caption: '<b>③ 일의 자리</b>는 <b>8 > 2</b>! 그래서 <b>718</b>이 더 커요! 👑',
-            speech: '일의 자리는 팔이 이보다 커요! 그래서 칠백십팔이 더 큰 수예요.',
-            render: function () {
-              return (
-                '<div class="th-cmp-mini">' +
-                  '<div class="th-cmp-line open h"><b>7</b><span>① 백의 자리: 같아요</span><b>7</b></div>' +
-                  '<div class="th-cmp-line open t"><b>1</b><span>② 십의 자리: 같아요</span><b>1</b></div>' +
-                  '<div class="th-cmp-line open o th-pop-hero"><b class="win">8 👑</b><span>③ 일의 자리: 718 승!</span><b>2</b></div>' +
+                '<div class="th-flex">' +
+                  '<div class="th-cmp-mini">' +
+                    '<div class="th-cmp-line open h"><b>7</b><span>① 백의 자리: 같아요</span><b>7</b></div>' +
+                    '<div class="th-cmp-line open t"><b>1</b><span>② 십의 자리: 같아요</span><b>1</b></div>' +
+                    '<div class="th-cmp-line open o">' +
+                      '<b class="win th-cue-box" data-cue="o-left">8 👑</b>' +
+                      '<span>③ 일의 자리 비교!</span>' +
+                      '<b class="th-cue-box" data-cue="o-right">2</b>' +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="th-big-eq th-cue-box" data-cue="o-win"><b>718 &gt; 712</b> (718 승!)</div>' +
                 '</div>'
               );
             }
@@ -582,27 +595,17 @@
         tab: '② 부등호 입 방향',
         scenes: [
           {
-            caption: '<b>697</b>과 <b>718</b>은 백의 자리만 비교해도 <b>6 < 7</b>로 바로 알 수 있어요!',
-            speech: '육백구십칠과 칠백십팔은 백의 자리만 봐도 칠백십팔이 더 커요.',
+            cues: [
+              { target: 'g-6', html: '<b>697</b>의 백의 자리는 <b>6</b>,', text: '육백구십칠의 백의 자리는 육,', match: ['육백구십칠', '697'] },
+              { target: 'g-7', html: '<b>718</b>의 백의 자리는 <b>7</b>이에요.', text: '칠백십팔의 백의 자리는 칠이에요.', match: ['칠백십팔', '718'] },
+              { target: ['g-sign', 'g-7'], html: '악어 입처럼 <b>더 큰 수 쪽으로 입을 쩍!</b>', text: '악어 입처럼 더 큰 수 칠백십팔 쪽으로 입을 크게 벌려요!', match: ['악어', '입을', '벌려'] }
+            ],
             render: function () {
               return (
                 '<div class="th-gator-stage">' +
-                  '<div class="th-g-num"><span class="c-h th-pulse">6</span>97</div>' +
-                  '<div class="th-g-sign">?</div>' +
-                  '<div class="th-g-num"><span class="c-h th-pulse">7</span>18</div>' +
-                '</div>'
-              );
-            }
-          },
-          {
-            caption: '부등호는 악어 입처럼 <b>더 큰 수 쪽으로 입을 쩍!</b> 벌려요!',
-            speech: '부등호는 악어 입처럼 더 큰 수 쪽으로 입을 크게 벌려요. 육백구십칠은 칠백십팔보다 작아요.',
-            render: function () {
-              return (
-                '<div class="th-gator-stage">' +
-                  '<div class="th-g-num">697</div>' +
-                  '<div class="th-g-sign decided th-pop-hero">&lt;</div>' +
-                  '<div class="th-g-num win th-pop-in">718 🐊</div>' +
+                  '<div class="th-g-num th-cue-box" data-cue="g-6"><span class="c-h">6</span>97</div>' +
+                  '<div class="th-g-sign decided th-cue-box" data-cue="g-sign">&lt;</div>' +
+                  '<div class="th-g-num win th-cue-box" data-cue="g-7"><span class="c-h">7</span>18 🐊</div>' +
                 '</div>'
               );
             }
@@ -619,11 +622,16 @@
         tab: '①②③④'.charAt(idx) + ' ' + c.tag,
         scenes: [
           {
-            caption: '<b>' + c.title + '</b> — ' + c.body,
-            speech: c.speech || (c.title + '. ' + c.body),
+            cues: [
+              {
+                target: 'fb-main',
+                html: '<b>' + c.title + '</b> — ' + c.body,
+                text: c.speech || (c.title + '. ' + c.body)
+              }
+            ],
             render: function () {
               return (
-                '<div class="th-flex">' +
+                '<div class="th-flex th-cue-box" data-cue="fb-main">' +
                   (c.visual ? MathApp.labs.renderVisual(c.visual) : '') +
                   (c.formula ? '<div class="cc-formula" style="width:100%;">' + c.formula + '</div>' : '') +
                 '</div>'
@@ -645,9 +653,12 @@
     let playing = false;
     let playTimer = null;
     let playRunId = 0;
+    let activeCueIdx = -1;
+    let isBuffering = false;
 
     function stopAutoPlay() {
       playing = false;
+      isBuffering = false;
       playRunId++;
       if (playTimer) {
         clearTimeout(playTimer);
@@ -656,13 +667,116 @@
       MathApp.speech.stop();
     }
 
+    function applyCueHighlight(cueIdx) {
+      activeCueIdx = cueIdx;
+      const sc = topics[topicIdx].scenes[sceneIdx];
+      if (!sc) return;
+      const cues = sc.cues || [];
+      const stageEl = container.querySelector('#th-stage');
+      const capEl = container.querySelector('#th-caption');
+
+      // Update karaoke caption segments
+      if (capEl) {
+        capEl.querySelectorAll('[data-cap]').forEach(function (el) {
+          const ci = Number(el.getAttribute('data-cap'));
+          el.classList.toggle('speaking', cueIdx >= 0 && ci === cueIdx);
+          el.classList.toggle('spoken', cueIdx >= 0 && ci < cueIdx);
+        });
+      }
+
+      // Update visual stage spotlight + pointer + dimming
+      if (!stageEl) return;
+      const cueEls = stageEl.querySelectorAll('[data-cue]');
+      if (cueIdx < 0 || !cues[cueIdx]) {
+        cueEls.forEach(function (el) {
+          el.classList.remove('th-cue-active', 'th-cue-dim');
+        });
+        return;
+      }
+
+      const target = cues[cueIdx].target;
+      const isAll = target === 'all';
+      const targetList = Array.isArray(target) ? target : [target];
+
+      cueEls.forEach(function (el) {
+        const id = el.getAttribute('data-cue');
+        const hit = isAll || targetList.indexOf(id) !== -1;
+        el.classList.toggle('th-cue-active', hit);
+        el.classList.toggle('th-cue-dim', !hit);
+      });
+    }
+
+    function updateSpeakingIndicator(waiting) {
+      isBuffering = !!waiting;
+      const pill = container.querySelector('#th-live-ind');
+      if (!pill) return;
+      if (waiting) {
+        pill.textContent = '🎙️ AI 선생님 준비 중…';
+        pill.className = 'th-live-ind waiting';
+      } else if (activeCueIdx >= 0) {
+        pill.textContent = '🔊 설명에 맞춰 반짝여요!';
+        pill.className = 'th-live-ind speaking';
+      } else {
+        pill.textContent = '👆 그림이나 문장을 눌러도 바로 들어요!';
+        pill.className = 'th-live-ind idle';
+      }
+    }
+
     function speakCurrentScene(onDone) {
       const sc = topics[topicIdx].scenes[sceneIdx];
-      if (!sc) {
+      if (!sc || !sc.cues || !sc.cues.length) {
         if (onDone) onDone();
         return;
       }
-      MathApp.speech.speak(sc.speech || sc.caption, true, onDone);
+      const myRun = playRunId;
+      applyCueHighlight(-1);
+      updateSpeakingIndicator(true);
+
+      MathApp.speech.speakSynced(sc.cues, {
+        force: true,
+        onStart: function () {
+          if (myRun !== playRunId) return;
+          updateSpeakingIndicator(false);
+        },
+        onCue: function (ci) {
+          if (myRun !== playRunId) return;
+          applyCueHighlight(ci);
+          updateSpeakingIndicator(false);
+        },
+        onEnd: function () {
+          if (myRun !== playRunId) return;
+          if (!playing) {
+            applyCueHighlight(-1);
+            updateSpeakingIndicator(false);
+          }
+          if (onDone) onDone();
+        }
+      });
+    }
+
+    function speakSingleCue(ci) {
+      const sc = topics[topicIdx].scenes[sceneIdx];
+      if (!sc || !sc.cues || !sc.cues[ci]) return;
+      stopAutoPlay();
+      const myRun = playRunId;
+      applyCueHighlight(ci);
+      updateSpeakingIndicator(true);
+      MathApp.speech.speakSynced([sc.cues[ci]], {
+        force: true,
+        onStart: function () {
+          if (myRun !== playRunId) return;
+          updateSpeakingIndicator(false);
+        },
+        onCue: function () {
+          if (myRun !== playRunId) return;
+          applyCueHighlight(ci);
+        },
+        onEnd: function () {
+          if (myRun !== playRunId) return;
+          applyCueHighlight(-1);
+          updateSpeakingIndicator(false);
+        }
+      });
     }
 
     function runAutoStep(runId) {
@@ -680,6 +794,7 @@
           }, 550);
         } else {
           playing = false;
+          applyCueHighlight(-1);
           render();
         }
       });
@@ -689,6 +804,7 @@
       const topic = topics[topicIdx];
       const scenes = topic.scenes;
       const sc = scenes[sceneIdx];
+      const cues = sc.cues || [];
       const ttsSt = MathApp.speech.getStatus();
       const voiceBadgeLabel = ttsSt.mode === 'live'
         ? '🤖 AI 음성'
@@ -705,6 +821,10 @@
       const dotsHTML = scenes.map(function (_, i) {
         return '<button class="th-dot' + (i === sceneIdx ? ' active' : i < sceneIdx ? ' done' : '') + '" data-sidx="' + i + '" aria-label="장면 ' + (i + 1) + '"></button>';
       }).join('');
+
+      const captionSegsHTML = cues.map(function (c, i) {
+        return '<span class="th-cap-seg" data-cap="' + i + '">' + c.html + '</span>';
+      }).join(' ');
 
       const isLastScene = sceneIdx >= scenes.length - 1;
       const hasNextTopic = topicIdx < topics.length - 1;
@@ -726,9 +846,10 @@
           '<div class="th-stage" id="th-stage">' +
             sc.render() +
           '</div>' +
+          '<div class="th-live-ind idle" id="th-live-ind">👆 그림이나 문장을 눌러도 바로 들어요!</div>' +
           '<div class="th-caption-bar">' +
-            '<div class="th-caption">' + sc.caption + '</div>' +
-            '<button class="mini-speak-btn" id="th-speak" title="이 장면 다시 듣기">🔊</button>' +
+            '<div class="th-caption" id="th-caption">' + captionSegsHTML + '</div>' +
+            '<button class="mini-speak-btn" id="th-speak" title="이 장면 싱크 재생">🔊</button>' +
           '</div>' +
           '<div class="th-dots-row">' +
             '<div class="th-dots">' + dotsHTML + '</div>' +
@@ -743,12 +864,38 @@
           '</div>' +
         '</section>';
 
+      // Bind tap-to-focus on caption phrases
+      container.querySelectorAll('[data-cap]').forEach(function (el) {
+        el.addEventListener('click', function () {
+          MathApp.sound.playTap();
+          speakSingleCue(Number(el.getAttribute('data-cap')));
+        });
+      });
+
+      // Bind tap-to-focus directly on slide visual elements!
+      container.querySelectorAll('#th-stage [data-cue]').forEach(function (el) {
+        el.style.cursor = 'pointer';
+        el.addEventListener('click', function () {
+          const cid = el.getAttribute('data-cue');
+          const foundIdx = cues.findIndex(function (c) {
+            if (c.target === cid) return true;
+            if (Array.isArray(c.target) && c.target.indexOf(cid) !== -1) return true;
+            return false;
+          });
+          if (foundIdx >= 0) {
+            MathApp.sound.playTap();
+            speakSingleCue(foundIdx);
+          }
+        });
+      });
+
       container.querySelectorAll('[data-tidx]').forEach(function (b) {
         b.addEventListener('click', function () {
           stopAutoPlay();
           MathApp.sound.playTap();
           topicIdx = Number(b.getAttribute('data-tidx'));
           sceneIdx = 0;
+          activeCueIdx = -1;
           render();
         });
       });
@@ -758,6 +905,7 @@
           stopAutoPlay();
           MathApp.sound.playTap();
           sceneIdx = Number(b.getAttribute('data-sidx'));
+          activeCueIdx = -1;
           render();
           speakCurrentScene();
         });
@@ -778,6 +926,7 @@
         MathApp.sound.playTap();
         if (playing) {
           stopAutoPlay();
+          applyCueHighlight(-1);
           render();
           return;
         }
@@ -798,6 +947,7 @@
           topicIdx--;
           sceneIdx = topics[topicIdx].scenes.length - 1;
         }
+        activeCueIdx = -1;
         render();
         speakCurrentScene();
       });
@@ -813,6 +963,7 @@
         } else {
           sceneIdx = 0;
         }
+        activeCueIdx = -1;
         render();
         speakCurrentScene();
       });

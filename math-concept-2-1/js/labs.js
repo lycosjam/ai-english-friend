@@ -114,7 +114,7 @@
 
       let arcsSVG = '';
       if (hasArcs) {
-        arcsSVG = arcs.map(function (a) {
+        arcsSVG = arcs.map(function (a, aIdx) {
           const x1 = xAt(a.from);
           const x2 = xAt(a.to);
           const span = Math.abs(a.to - a.from);
@@ -140,12 +140,14 @@
           const lbl = a.label || '';
           const lblW = Math.max(30, lbl.length * 8.5 + 12);
           return (
-            '<path d="M ' + x1.toFixed(1) + ' ' + startY + ' Q ' + midX.toFixed(1) + ' ' + ctrlY.toFixed(1) + ' ' + tipX.toFixed(1) + ' ' + tipY + '" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round"/>' +
-            '<polyline points="' + a1x + ',' + a1y + ' ' + tipX.toFixed(1) + ',' + tipY + ' ' + a2x + ',' + a2y + '" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
-            (lbl
-              ? '<rect x="' + (midX - lblW / 2).toFixed(1) + '" y="' + (peakY - 10).toFixed(1) + '" width="' + lblW + '" height="18" rx="9" fill="#FFFFFF" stroke="' + col + '" stroke-width="1.6"/>' +
-                '<text x="' + midX.toFixed(1) + '" y="' + (peakY + 3).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="900" fill="' + col + '">' + lbl + '</text>'
-              : '')
+            '<g class="nl-arc-grp" data-cue="nl-arc-' + aIdx + '">' +
+              '<path d="M ' + x1.toFixed(1) + ' ' + startY + ' Q ' + midX.toFixed(1) + ' ' + ctrlY.toFixed(1) + ' ' + tipX.toFixed(1) + ' ' + tipY + '" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round"/>' +
+              '<polyline points="' + a1x + ',' + a1y + ' ' + tipX.toFixed(1) + ',' + tipY + ' ' + a2x + ',' + a2y + '" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+              (lbl
+                ? '<rect x="' + (midX - lblW / 2).toFixed(1) + '" y="' + (peakY - 10).toFixed(1) + '" width="' + lblW + '" height="18" rx="9" fill="#FFFFFF" stroke="' + col + '" stroke-width="1.6"/>' +
+                  '<text x="' + midX.toFixed(1) + '" y="' + (peakY + 3).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="900" fill="' + col + '">' + lbl + '</text>'
+                : '') +
+            '</g>'
           );
         }).join('');
       }
@@ -181,7 +183,7 @@
             '<text x="' + xs + '" y="' + (pillY + 18) + '" text-anchor="middle" font-size="' + fontSize + '" font-weight="800" fill="#1E293B">' + labelStr + '</text>';
         }
 
-        return tickAndDot + labelSVG;
+        return '<g class="nl-pt-grp" data-cue="nl-pt-' + idx + '">' + tickAndDot + labelSVG + '</g>';
       }).join('');
 
       const leftArrow = startAtZero

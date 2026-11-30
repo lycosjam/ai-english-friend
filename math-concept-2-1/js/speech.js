@@ -1,6 +1,6 @@
 /* =========================================================
-   js/speech.js · 하이브리드 한국어 음성 엔진
-   1순위: Google Gemini Live TTS (gemini-3.8-live · Aoede/Puck, 오디오 캐시)
+   js/speech.js · 하이브리드 한국어 음성 엔진 + 실시간 오디오-시각 큐 싱크
+   1순위: Google Gemini Live TTS (gemini-3.8-live · Aoede/Puck, outputAudioTranscription + 캐시)
    2순위: 기기 기본 Web Speech API (오프라인/키 없음/오류 시 즉시 자동 폴백)
    * 같은 도메인의 word.html(tent_reader_live_v3) Gemini API 키 자동 연동 지원
    ========================================================= */
@@ -22,7 +22,7 @@
   let enabled = true;
   let lastText = '';
 
-  let liveCfg = { apiKey: '', voice: 'Aoede', engine: 'auto' }; // engine: 'auto' | 'device'
+  let liveCfg = { apiKey: '', voice: 'Aoede', engine: 'auto' };
   const statusListeners = [];
 
   // Gemini Live WebSocket & WebAudio playback state
@@ -44,6 +44,11 @@
   let pendingOnEnd = null;
   let fallbackTimer = null;
 
+  // Real-time audio-visual cue sync state
+  let syncState = null;
+  let syncInterval = null;
+
+  // cache entry: { chunks: Float32Array[], totalSec: number, cueOffsets: number[] | null }
   const audioCache = new Map();
 
   function loadLiveConfig() {
@@ -138,13 +143,12 @@
     return outCtx;
   }
 
-  function firePendingOnEnd(token) {
-    if (token !== speakToken) return;
-    if (pendingOnEnd) {
-      const cb = pendingOnEnd;
-      pendingOnEnd = null;
-      try { cb(); } catch (_) {}
+  function clearSyncLoop() {
+    if (syncInterval) {
+      clearInterval(syncInterval);
+      syncInterval = null;
     }
+    syncState = null;
   }
 
   function clearFallbackTimer() {
@@ -154,8 +158,19 @@
     }
   }
 
+  function firePendingOnEnd(token) {
+    if (token !== speakToken) return;
+    clearSyncLoop();
+    if (pendingOnEnd) {
+      const cb = pendingOnEnd;
+      pendingOnEnd = null;
+      try { cb(); } catch (_) {}
+    }
+  }
+
   function stopAudioOnly() {
     clearFallbackTimer();
+    clearSyncLoop();
     activeSources.forEach(function (s) {
       try { s.onended = null; s.stop(); } catch (_) {}
     });
@@ -180,6 +195,126 @@
     emitStatus();
   }
 
+  /* ---------- 실시간 오디오-시각 큐 동기화 엔진 ---------- */
+  function buildCuePlan(cues, opts) {
+    const cleanedParts = cues.map(function (c) { return cleanForSpeech(c.text || ''); });
+    const fullSpoken = cleanedParts.join(' ');
+    const lengths = cleanedParts.map(function (s) { return Math.max(1, s.replace(/\s+/g, '').length); });
+    const totalLen = lengths.reduce(function (a, b) { return a + b; }, 0) || 1;
+    const ratios = [];
+    const charStarts = [];
+    let accLen = 0;
+    let accChars = 0;
+    for (let i = 0; i < cues.length; i++) {
+      ratios.push(accLen / totalLen);
+      charStarts.push(accChars);
+      accLen += lengths[i];
+      accChars += cleanedParts[i].length + 1;
+    }
+    return {
+      cues: cues,
+      fullSpoken: fullSpoken,
+      totalLen: totalLen,
+      ratios: ratios,
+      charStarts: charStarts,
+      onStart: opts && opts.onStart,
+      onCue: opts && opts.onCue
+    };
+  }
+
+  function startLiveSyncLoop(token, plan, cachedOffsets, cachedTotalSec) {
+    clearSyncLoop();
+    if (!plan || !plan.cues.length) return;
+    syncState = {
+      token: token,
+      plan: plan,
+      started: false,
+      audioStartTime: -1,
+      lastChunkStartAt: -1,
+      totalBufferedSec: cachedTotalSec || 0,
+      firedIdx: -1,
+      transcript: '',
+      lastMatchPos: 0,
+      matchedOffsets: cachedOffsets ? cachedOffsets.slice() : plan.cues.map(function (_, i) { return i === 0 ? 0 : -1; }),
+      recordedOffsets: plan.cues.map(function (_, i) { return i === 0 ? 0 : -1; }),
+      isCached: !!cachedOffsets
+    };
+
+    syncInterval = setInterval(function () {
+      const st = syncState;
+      if (!st || st.token !== speakToken) {
+        clearSyncLoop();
+        return;
+      }
+      if (st.audioStartTime < 0 || !outCtx) return;
+      const elapsed = outCtx.currentTime - st.audioStartTime;
+      if (elapsed < -0.02) return;
+
+      if (!st.started) {
+        st.started = true;
+        if (st.plan.onStart) {
+          try { st.plan.onStart(); } catch (_) {}
+        }
+      }
+
+      const n = st.plan.cues.length;
+      const estTotal = turnCompleteReceived && st.totalBufferedSec > 0
+        ? st.totalBufferedSec
+        : Math.max(st.totalBufferedSec, st.plan.totalLen * 0.145 + 0.35);
+
+      while (st.firedIdx + 1 < n) {
+        const nextIdx = st.firedIdx + 1;
+        const exactAt = st.matchedOffsets[nextIdx];
+        let shouldFire = false;
+        if (nextIdx === 0) {
+          shouldFire = true;
+        } else if (exactAt >= 0) {
+          shouldFire = elapsed >= exactAt;
+        } else {
+          // Give transcription a 0.22s window before proportional ratio fallback fires
+          const ratioAt = st.plan.ratios[nextIdx] * estTotal + (st.isCached ? 0 : 0.22);
+          shouldFire = elapsed >= ratioAt;
+        }
+        if (!shouldFire) break;
+        st.firedIdx = nextIdx;
+        if (st.recordedOffsets[nextIdx] < 0) {
+          st.recordedOffsets[nextIdx] = Math.max(0, elapsed);
+        }
+        if (st.plan.onCue) {
+          try { st.plan.onCue(nextIdx); } catch (_) {}
+        }
+      }
+    }, 45);
+  }
+
+  function processTranscriptionForCues(deltaText) {
+    const st = syncState;
+    if (!st || st.token !== speakToken || !deltaText) return;
+    st.transcript += deltaText;
+    const norm = st.transcript.replace(/\s+/g, '');
+    const cues = st.plan.cues;
+    const offsetNow = (st.audioStartTime >= 0 && st.lastChunkStartAt >= 0)
+      ? Math.max(0, st.lastChunkStartAt - st.audioStartTime)
+      : 0;
+
+    for (let i = 1; i < cues.length; i++) {
+      if (st.matchedOffsets[i] >= 0) continue;
+      const rawMatch = cues[i].match;
+      const keys = Array.isArray(rawMatch) ? rawMatch : (rawMatch ? [rawMatch] : []);
+      for (let k = 0; k < keys.length; k++) {
+        const kw = String(keys[k]).replace(/\s+/g, '');
+        if (!kw) continue;
+        const pos = norm.indexOf(kw, st.lastMatchPos);
+        if (pos !== -1) {
+          st.matchedOffsets[i] = offsetNow;
+          st.recordedOffsets[i] = offsetNow;
+          st.lastMatchPos = pos + kw.length;
+          break;
+        }
+      }
+    }
+  }
+
   function scheduleFloat32Chunk(f32, token) {
     const ctx = ensureOutCtx();
     if (!ctx) return;
@@ -189,9 +324,16 @@
     src.buffer = buf;
     src.connect(ctx.destination);
     const now = ctx.currentTime;
-    if (playAt < now + 0.01) playAt = now + 0.025;
-    src.start(playAt);
+    if (playAt < now + 0.01) playAt = now + 0.03;
+    const startAt = playAt;
+    src.start(startAt);
     playAt += buf.duration;
+
+    if (syncState && syncState.token === token) {
+      if (syncState.audioStartTime < 0) syncState.audioStartTime = startAt;
+      syncState.lastChunkStartAt = startAt;
+      syncState.totalBufferedSec = Math.max(syncState.totalBufferedSec, playAt - syncState.audioStartTime);
+    }
 
     activeSources.push(src);
     src.onended = function () {
@@ -218,18 +360,21 @@
     scheduleFloat32Chunk(f32, token);
   }
 
-  function playCached(chunks, token, onEnd) {
+  function playCached(entry, token, plan, onEnd) {
     stopAudioOnly();
     pendingOnEnd = onEnd || null;
     turnCompleteReceived = true;
     const ctx = ensureOutCtx();
-    if (!ctx || !chunks.length) {
+    if (!ctx || !entry || !entry.chunks.length) {
       firePendingOnEnd(token);
       return;
     }
+    if (plan) {
+      startLiveSyncLoop(token, plan, entry.cueOffsets, entry.totalSec);
+    }
     playAt = ctx.currentTime;
-    for (let i = 0; i < chunks.length; i++) {
-      scheduleFloat32Chunk(chunks[i], token);
+    for (let i = 0; i < entry.chunks.length; i++) {
+      scheduleFloat32Chunk(entry.chunks[i], token);
     }
   }
 
@@ -251,10 +396,11 @@
     if (msg.error) {
       const failCb = pendingOnEnd;
       const failTok = speakToken;
-      const failText = lastText;
+      const failPlan = syncState ? syncState.plan : null;
+      const failText = failPlan ? failPlan.fullSpoken : cleanForSpeech(lastText);
       closeLiveSocket();
       if (failTok === activeTurnToken && failText) {
-        speakDevice(cleanForSpeech(failText), failTok, failCb);
+        speakDevice(failText, failTok, failPlan, failCb);
       }
       return;
     }
@@ -276,13 +422,17 @@
       return;
     }
 
-    // Ignore audio from superseded turns
     if (pendingTurns > 1) {
       if (sc.turnComplete) pendingTurns = Math.max(0, pendingTurns - 1);
       return;
     }
 
     const isCurrent = activeTurnToken === speakToken;
+
+    if (isCurrent && sc.outputTranscription && sc.outputTranscription.text) {
+      processTranscriptionForCues(sc.outputTranscription.text);
+    }
+
     const parts = (sc.modelTurn && sc.modelTurn.parts) || [];
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
@@ -304,7 +454,21 @@
             const firstKey = audioCache.keys().next().value;
             audioCache.delete(firstKey);
           }
-          audioCache.set(activeCacheKey, currentTurnChunks.slice());
+          const totalSamples = currentTurnChunks.reduce(function (s, f) { return s + f.length; }, 0);
+          const totalSec = totalSamples / 24000;
+          let savedOffsets = null;
+          if (syncState && syncState.token === activeTurnToken) {
+            savedOffsets = syncState.matchedOffsets.map(function (v, idx) {
+              if (idx === 0) return 0;
+              if (v >= 0) return v;
+              return syncState.plan.ratios[idx] * totalSec;
+            });
+          }
+          audioCache.set(activeCacheKey, {
+            chunks: currentTurnChunks.slice(),
+            totalSec: totalSec,
+            cueOffsets: savedOffsets
+          });
         }
         activeCacheKey = '';
         currentTurnChunks = [];
@@ -356,7 +520,8 @@
           },
           systemInstruction: {
             parts: [{ text: buildSystemInstruction() }]
-          }
+          },
+          outputAudioTranscription: {}
         }
       };
       try {
@@ -398,7 +563,7 @@
     };
   }
 
-  /* ---------- 기기 기본 Web Speech API 폴백 ---------- */
+  /* ---------- 기기 기본 Web Speech API 폴백 (+ 큐 싱크 지원) ---------- */
   function pickKoreanVoice() {
     try {
       const synth = global.speechSynthesis;
@@ -412,13 +577,15 @@
     }
   }
 
-  function speakDevice(spoken, token, onEnd) {
+  function speakDevice(spoken, token, plan, onEnd) {
     if (token !== speakToken) return;
     stopAudioOnly();
     pendingOnEnd = onEnd || null;
     try {
       const synth = global.speechSynthesis;
       if (!synth || !spoken) {
+        if (plan && plan.onStart) plan.onStart();
+        if (plan && plan.onCue) plan.onCue(0);
         firePendingOnEnd(token);
         return;
       }
@@ -428,7 +595,54 @@
       utter.pitch = 1.08;
       const ko = pickKoreanVoice();
       if (ko) utter.voice = ko;
+
       let finished = false;
+      let firedIdx = -1;
+      let startedAt = 0;
+      const estMs = Math.max(1800, spoken.replace(/\s+/g, '').length * 160 + 450);
+
+      function triggerCue(idx) {
+        if (token !== speakToken || !plan || idx <= firedIdx || idx >= plan.cues.length) return;
+        firedIdx = idx;
+        if (plan.onCue) {
+          try { plan.onCue(idx); } catch (_) {}
+        }
+      }
+
+      const startCueClock = function () {
+        if (startedAt || token !== speakToken) return;
+        startedAt = Date.now();
+        if (plan && plan.onStart) {
+          try { plan.onStart(); } catch (_) {}
+        }
+        triggerCue(0);
+        if (plan && plan.cues.length > 1) {
+          syncInterval = setInterval(function () {
+            if (token !== speakToken || finished) {
+              clearSyncLoop();
+              return;
+            }
+            const elapsed = Date.now() - startedAt;
+            for (let i = firedIdx + 1; i < plan.cues.length; i++) {
+              if (elapsed >= plan.ratios[i] * estMs) {
+                triggerCue(i);
+              }
+            }
+          }, 50);
+        }
+      };
+
+      utter.onstart = startCueClock;
+      utter.onboundary = function (ev) {
+        if (!plan || token !== speakToken || typeof ev.charIndex !== 'number') return;
+        if (!startedAt) startCueClock();
+        for (let i = firedIdx + 1; i < plan.cues.length; i++) {
+          if (ev.charIndex >= plan.charStarts[i]) {
+            triggerCue(i);
+          }
+        }
+      };
+
       const done = function () {
         if (finished) return;
         finished = true;
@@ -437,18 +651,18 @@
       utter.onend = done;
       utter.onerror = done;
       synth.speak(utter);
-      // Safety net in case mobile speechSynthesis drops onend event
-      const estMs = Math.max(2200, Math.min(12000, spoken.length * 170 + 1800));
-      fallbackTimer = setTimeout(done, estMs);
+      // Mobile browsers sometimes delay or skip onstart
+      setTimeout(function () { if (!startedAt && !finished && token === speakToken) startCueClock(); }, 280);
+      fallbackTimer = setTimeout(done, Math.min(14000, estMs + 2200));
     } catch (_) {
       firePendingOnEnd(token);
     }
   }
 
-  function speakLive(spoken, token, onEnd) {
+  function speakLive(spoken, token, plan, onEnd) {
     const cacheKey = (liveCfg.voice || 'Aoede') + '|' + spoken;
     if (audioCache.has(cacheKey)) {
-      playCached(audioCache.get(cacheKey), token, onEnd);
+      playCached(audioCache.get(cacheKey), token, plan, onEnd);
       return;
     }
 
@@ -460,14 +674,17 @@
     currentTurnChunks = [];
     turnCompleteReceived = false;
 
+    if (plan) {
+      startLiveSyncLoop(token, plan, null, 0);
+    }
+
     const triggerFallback = function () {
       if (token !== speakToken) return;
       activeCacheKey = '';
       currentTurnChunks = [];
-      speakDevice(spoken, token, onEnd);
+      speakDevice(spoken, token, plan, onEnd);
     };
 
-    // If Live API does not begin streaming audio within 5s, fall back seamlessly
     fallbackTimer = setTimeout(triggerFallback, 5000);
 
     ensureLiveSocket(function () {
@@ -514,9 +731,39 @@
     const token = speakToken;
 
     if (shouldUseLive()) {
-      speakLive(spoken, token, onEnd);
+      speakLive(spoken, token, null, onEnd);
     } else {
-      speakDevice(spoken, token, onEnd);
+      speakDevice(spoken, token, null, onEnd);
+    }
+  }
+
+  function speakSynced(cues, opts) {
+    opts = opts || {};
+    const force = opts.force !== false;
+    const onEnd = opts.onEnd || null;
+    if (!Array.isArray(cues) || !cues.length) {
+      if (onEnd) setTimeout(onEnd, 200);
+      return;
+    }
+
+    const plan = buildCuePlan(cues, opts);
+    lastText = plan.fullSpoken;
+
+    if ((!enabled && !force) || (MathApp.sound && MathApp.sound.isMuted() && !force)) {
+      // Visual-only fallback stepping when muted
+      if (plan.onStart) plan.onStart();
+      if (plan.onCue) plan.onCue(0);
+      if (onEnd) setTimeout(onEnd, 900);
+      return;
+    }
+
+    speakToken++;
+    const token = speakToken;
+
+    if (shouldUseLive()) {
+      speakLive(plan.fullSpoken, token, plan, onEnd);
+    } else {
+      speakDevice(plan.fullSpoken, token, plan, onEnd);
     }
   }
 
@@ -547,6 +794,7 @@
   MathApp.speech = {
     VOICES: VOICES,
     speak: speak,
+    speakSynced: speakSynced,
     replay: function () { if (lastText) speak(lastText, true); },
     stop: stop,
     isEnabled: function () { return enabled; },
