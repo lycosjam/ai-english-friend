@@ -233,8 +233,10 @@
       lastChunkStartAt: -1,
       totalBufferedSec: cachedTotalSec || 0,
       firedIdx: -1,
+      lastFiredAt: -1,
       transcript: '',
       lastMatchPos: 0,
+      matchCharPos: plan.cues.map(function (_, i) { return i === 0 ? 0 : -1; }),
       matchedOffsets: cachedOffsets ? cachedOffsets.slice() : plan.cues.map(function (_, i) { return i === 0 ? 0 : -1; }),
       recordedOffsets: plan.cues.map(function (_, i) { return i === 0 ? 0 : -1; }),
       isCached: !!cachedOffsets
@@ -258,25 +260,31 @@
       }
 
       const n = st.plan.cues.length;
+      if (st.firedIdx + 1 >= n) return;
+
+      // Minimum dwell time on each cue so no cue is ever visually skipped
+      const MIN_DWELL_SEC = 0.52;
+      if (st.firedIdx >= 0 && (elapsed - st.lastFiredAt) < MIN_DWELL_SEC) return;
+
+      const nextIdx = st.firedIdx + 1;
       const estTotal = turnCompleteReceived && st.totalBufferedSec > 0
         ? st.totalBufferedSec
         : Math.max(st.totalBufferedSec, st.plan.totalLen * 0.145 + 0.35);
 
-      while (st.firedIdx + 1 < n) {
-        const nextIdx = st.firedIdx + 1;
-        const exactAt = st.matchedOffsets[nextIdx];
-        let shouldFire = false;
-        if (nextIdx === 0) {
-          shouldFire = true;
-        } else if (exactAt >= 0) {
-          shouldFire = elapsed >= exactAt;
-        } else {
-          // Give transcription a 0.12s window before proportional ratio fallback fires
-          const ratioAt = st.plan.ratios[nextIdx] * estTotal + (st.isCached ? 0 : 0.12);
-          shouldFire = elapsed >= ratioAt;
-        }
-        if (!shouldFire) break;
+      const exactAt = st.matchedOffsets[nextIdx];
+      let shouldFire = false;
+      if (nextIdx === 0) {
+        shouldFire = true;
+      } else if (exactAt >= 0) {
+        shouldFire = elapsed >= exactAt;
+      } else {
+        const ratioAt = st.plan.ratios[nextIdx] * estTotal + (st.isCached ? 0 : 0.12);
+        shouldFire = elapsed >= ratioAt;
+      }
+
+      if (shouldFire) {
         st.firedIdx = nextIdx;
+        st.lastFiredAt = elapsed;
         if (st.recordedOffsets[nextIdx] < 0) {
           st.recordedOffsets[nextIdx] = Math.max(0, elapsed);
         }
@@ -287,18 +295,40 @@
     }, 45);
   }
 
+  function recalcMatchedOffsets(st, totalSec) {
+    if (!st || !totalSec || totalSec <= 0) return;
+    const normLen = Math.max(1, st.transcript.replace(/\s+/g, '').length);
+    const cues = st.plan.cues;
+    let prevTime = 0;
+    for (let i = 1; i < cues.length; i++) {
+      let t = -1;
+      if (st.matchCharPos[i] > 0) {
+        t = (st.matchCharPos[i] / normLen) * totalSec;
+      } else if (turnCompleteReceived) {
+        t = st.plan.ratios[i] * totalSec;
+      }
+      if (t >= 0) {
+        // Guarantee strictly monotonic spacing of at least 0.55s between cues
+        const minNext = prevTime + 0.55;
+        const maxAllowed = Math.max(minNext, totalSec - (cues.length - i) * 0.45);
+        t = Math.min(maxAllowed, Math.max(minNext, t));
+        st.matchedOffsets[i] = t;
+        prevTime = t;
+      } else {
+        prevTime = Math.max(prevTime + 0.55, st.plan.ratios[i] * totalSec);
+      }
+    }
+  }
+
   function processTranscriptionForCues(deltaText) {
     const st = syncState;
     if (!st || st.token !== speakToken || !deltaText) return;
     st.transcript += deltaText;
     const norm = st.transcript.replace(/\s+/g, '');
     const cues = st.plan.cues;
-    const offsetNow = (st.audioStartTime >= 0 && st.lastChunkStartAt >= 0)
-      ? Math.max(0, st.lastChunkStartAt - st.audioStartTime)
-      : 0;
 
     for (let i = 1; i < cues.length; i++) {
-      if (st.matchedOffsets[i] >= 0) continue;
+      if (st.matchCharPos[i] >= 0) continue;
       const rawMatch = cues[i].match;
       const keys = Array.isArray(rawMatch) ? rawMatch : (rawMatch ? [rawMatch] : []);
       for (let k = 0; k < keys.length; k++) {
@@ -306,13 +336,15 @@
         if (!kw) continue;
         const pos = norm.indexOf(kw, st.lastMatchPos);
         if (pos !== -1) {
-          st.matchedOffsets[i] = offsetNow;
-          st.recordedOffsets[i] = offsetNow;
+          st.matchCharPos[i] = pos;
           st.lastMatchPos = pos + kw.length;
           break;
         }
       }
     }
+
+    const estTotal = Math.max(st.totalBufferedSec, st.plan.totalLen * 0.145 + 0.35);
+    recalcMatchedOffsets(st, estTotal);
   }
 
   function scheduleFloat32Chunk(f32, token) {
@@ -458,6 +490,8 @@
           const totalSec = totalSamples / 24000;
           let savedOffsets = null;
           if (syncState && syncState.token === activeTurnToken) {
+            syncState.totalBufferedSec = totalSec;
+            recalcMatchedOffsets(syncState, totalSec);
             savedOffsets = syncState.matchedOffsets.map(function (v, idx) {
               if (idx === 0) return 0;
               if (v >= 0) return v;

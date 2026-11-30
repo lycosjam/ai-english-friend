@@ -233,9 +233,9 @@
         scenes: [
           {
             cues: [
-              { target: ['tg-triangle', 'chip-t5'], html: '칠교판 7조각 중 <b>삼각형이 5개</b>(①②③⑤⑥),', text: '칠교판 일곱 조각 중에서 삼각형은 다섯 개,', match: ['삼각형', '다섯'] },
-              { target: ['tg-quad', 'chip-q2'], html: '<b>사각형이 2개</b>(④⑦)예요!', text: '사각형은 두 개예요!', match: ['사각형', '두개'] },
-              { target: 'chip-c0', html: '칠교판에는 <b>원이 하나도 없어요</b>!', text: '칠교판에는 원이 하나도 없어요!', match: ['원이', '없어요'] }
+              { target: ['tg-triangle', 'chip-t5'], html: '칠교판 7조각 중 <b>삼각형이 5개</b>(①②③⑤⑥),', text: '칠교판 일곱 조각 중에서 삼각형은 다섯 개,', match: ['삼각형', '다섯', '5개'] },
+              { target: ['tg-quad', 'chip-q2'], html: '<b>사각형이 2개</b>(④⑦)예요!', text: '사각형은 두 개예요!', match: ['사각형', '두개', '2개'] },
+              { target: 'chip-c0', html: '칠교판에는 <b>원이 하나도 없어요</b>!', text: '칠교판에는 원이 하나도 없어요!', match: ['원이', '하나도', '없어요'] }
             ],
             render: function () {
               return (
@@ -297,11 +297,12 @@
         tab: '① 앞·오른쪽·위 약속',
         scenes: [
           {
+            progressive: true,
             cues: [
               { target: 'c-red', html: '가운데 <b>빨간 쌓기나무</b>를 기준으로 봐요!', text: '가운데 빨간 쌓기나무를 기준으로 봐요!', match: ['빨간', '기준'] },
-              { target: 'c-top', html: '바로 <b>위</b>에 1개,', text: '바로 위에 한 개,', match: ['위에'] },
-              { target: 'c-right', html: '오른손 쪽이 <b>오른쪽</b>,', text: '오른손 쪽이 오른쪽,', match: ['오른쪽'] },
-              { target: 'c-front', html: '내가 보는 쪽이 <b>앞쪽</b>이에요!', text: '내가 보고 있는 쪽이 앞쪽이에요!', match: ['앞쪽'] }
+              { target: 'c-top', html: '바로 <b>위</b>에 1개,', text: '바로 위에 한 개,', match: ['위에', '한개'] },
+              { target: 'c-right', html: '오른손 쪽이 <b>오른쪽</b>,', text: '오른손 쪽이 오른쪽,', match: ['오른쪽', '오른손'] },
+              { target: 'c-front', html: '내가 보는 쪽이 <b>앞쪽</b>이에요!', text: '내가 보고 있는 쪽이 앞쪽이에요!', match: ['앞쪽', '보고'] }
             ],
             render: function () {
               return (
@@ -322,10 +323,11 @@
         tab: '② 설명대로 쌓기 (교53쪽)',
         scenes: [
           {
+            progressive: true,
             cues: [
-              { target: 's-1', html: '① 먼저 <b>빨간 쌓기나무 1개</b>를 놓고,', text: '먼저 빨간 쌓기나무를 한 개 놓아요.', match: ['빨간'] },
-              { target: 's-2', html: '② 그 <b>위에 1개</b>,', text: '그 위에 한 개를 올리고,', match: ['위에'] },
-              { target: 's-3', html: '③ 빨간 쌓기나무 <b>오른쪽에 1개</b> 놓으면 3개 완성!', text: '빨간 쌓기나무 오른쪽에 한 개를 놓으면 모두 세 개 완성!', match: ['오른쪽', '세개'] }
+              { target: 's-1', html: '① 먼저 <b>빨간 쌓기나무 1개</b>를 놓고,', text: '먼저 빨간 쌓기나무를 한 개 놓아요.', match: ['빨간', '놓아요'] },
+              { target: 's-2', html: '② 그 <b>위에 1개</b>,', text: '그 위에 한 개를 올리고,', match: ['위에', '올리고'] },
+              { target: 's-3', html: '③ 빨간 쌓기나무 <b>오른쪽에 1개</b> 놓으면 3개 완성!', text: '빨간 쌓기나무 오른쪽에 한 개를 놓으면 모두 세 개 완성!', match: ['오른쪽', '세개', '완성'] }
             ],
             render: function () {
               return (

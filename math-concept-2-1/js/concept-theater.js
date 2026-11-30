@@ -688,11 +688,17 @@
       MathApp.speech.stop();
     }
 
-    function applyCueHighlight(cueIdx) {
+    function collectTargetIds(cue) {
+      if (!cue || !cue.target || cue.target === 'all') return [];
+      return Array.isArray(cue.target) ? cue.target : [cue.target];
+    }
+
+    function applyCueHighlight(cueIdx, keepFinal) {
       activeCueIdx = cueIdx;
       const sc = topics[topicIdx].scenes[sceneIdx];
       if (!sc) return;
       const cues = sc.cues || [];
+      const isProg = !!sc.progressive;
       const stageEl = container.querySelector('#th-stage');
       const capEl = container.querySelector('#th-caption');
 
@@ -705,12 +711,36 @@
         });
       }
 
-      // Update visual stage spotlight + pointer + dimming
+      // Update visual stage spotlight + pointer + dimming (or progressive assembly)
       if (!stageEl) return;
       const cueEls = stageEl.querySelectorAll('[data-cue]');
+
+      if (isProg) {
+        // Progressive assembly mode: start with only cue 0 visible; assemble 0..cueIdx without dimming earlier blocks!
+        const revealUpTo = keepFinal ? cues.length - 1 : (cueIdx < 0 ? 0 : cueIdx);
+        const visibleSet = {};
+        for (let i = 0; i <= revealUpTo && i < cues.length; i++) {
+          collectTargetIds(cues[i]).forEach(function (id) { visibleSet[id] = true; });
+        }
+        const activeSet = {};
+        if (cueIdx >= 0 && !keepFinal && cues[cueIdx]) {
+          collectTargetIds(cues[cueIdx]).forEach(function (id) { activeSet[id] = true; });
+        }
+        cueEls.forEach(function (el) {
+          const id = el.getAttribute('data-cue');
+          const shown = !!visibleSet[id];
+          const isAct = !!activeSet[id];
+          el.classList.remove('th-cue-dim');
+          el.classList.toggle('th-build-hidden', !shown);
+          el.classList.toggle('th-build-shown', shown);
+          el.classList.toggle('th-cue-active', isAct);
+        });
+        return;
+      }
+
       if (cueIdx < 0 || !cues[cueIdx]) {
         cueEls.forEach(function (el) {
-          el.classList.remove('th-cue-active', 'th-cue-dim');
+          el.classList.remove('th-cue-active', 'th-cue-dim', 'th-build-hidden', 'th-build-shown');
         });
         return;
       }
@@ -767,7 +797,7 @@
         onEnd: function () {
           if (myRun !== playRunId) return;
           if (!playing) {
-            applyCueHighlight(-1);
+            applyCueHighlight(-1, !!sc.progressive);
             updateSpeakingIndicator(false);
           }
           if (onDone) onDone();
@@ -794,7 +824,7 @@
         },
         onEnd: function () {
           if (myRun !== playRunId) return;
-          applyCueHighlight(-1);
+          applyCueHighlight(-1, !!sc.progressive);
           updateSpeakingIndicator(false);
         }
       });
@@ -815,8 +845,9 @@
           }, 550);
         } else {
           playing = false;
-          applyCueHighlight(-1);
+          const curSc = scenes[sceneIdx];
           render();
+          if (curSc && curSc.progressive) applyCueHighlight(-1, true);
         }
       });
     }
@@ -988,6 +1019,10 @@
         render();
         speakCurrentScene();
       });
+
+      if (sc.progressive) {
+        applyCueHighlight(-1);
+      }
     }
 
     render();
