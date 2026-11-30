@@ -4,6 +4,8 @@
 (function (global) {
   'use strict';
   const MathApp = (global.MathApp = global.MathApp || {});
+  const customVisuals = {};
+  const customLabs = {};
 
   /* ---------- 공용 수 모형 SVG/HTML 조각 ---------- */
   function renderHundredBlock(small) {
@@ -295,15 +297,23 @@
       );
     }
 
+    if (customVisuals[spec.type]) {
+      return customVisuals[spec.type](spec);
+    }
+
     return '';
   }
 
   /* =========================================================
-     인터랙티브 교구 6종 마운트
+     인터랙티브 교구 마운트 (1단원 6종 + 확장 단원 레지스트리)
      ========================================================= */
   function mountLab(container, labType, config, onMissionHit) {
     if (!container) return;
     const hit = onMissionHit || function () {};
+    if (customLabs[labType]) {
+      customLabs[labType](container, config, hit);
+      return;
+    }
 
     /* -------------------------------------------------------
        LAB 1: 십 모형 10개 → 백 모형 변신 + 90/99 수직선 (1차시)
@@ -824,6 +834,8 @@
 
   MathApp.labs = {
     renderVisual: renderVisual,
-    mountLab: mountLab
+    mountLab: mountLab,
+    registerVisual: function (type, fn) { customVisuals[type] = fn; },
+    registerLab: function (type, fn) { customLabs[type] = fn; }
   };
 })(window);

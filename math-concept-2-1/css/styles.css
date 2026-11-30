@@ -1252,3 +1252,148 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .th-place-chip.h { background: var(--h-soft); color: var(--h-dark); }
 .th-place-chip.t { background: var(--t-soft); color: var(--t-dark); }
 .th-place-chip.o { background: var(--o-soft); color: var(--o-dark); }
+
+/* =========================================================
+   10. 2단원「여러 가지 도형」시각 자료 & 교구 스타일
+   ========================================================= */
+.th-vs-grid.cols-3 { grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.u2-svg { display: block; max-width: 100%; height: auto; margin: 0 auto; }
+
+.vis-shape-row {
+  display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+  padding: 12px; background: #F8FAFC; border: 2px solid var(--border); border-radius: 16px;
+}
+.vis-shape-card {
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  padding: 6px 10px; border-radius: 14px; background: #FFFFFF; border: 2px solid #E2E8F0;
+}
+.vis-shape-lbl { font-size: 12px; font-weight: 900; color: #334155; text-align: center; }
+
+.vis-shape-gallery {
+  display: grid; gap: 8px;
+  padding: 10px; background: #F8FAFC; border: 2px solid var(--border); border-radius: 16px;
+}
+.vis-shape-gallery.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.vis-shape-gallery.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.sg-card {
+  position: relative; background: #FFFFFF; border: 2px solid #CBD5E1; border-radius: 14px;
+  padding: 16px 6px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+.sg-tag {
+  position: absolute; top: 5px; left: 6px;
+  padding: 2px 8px; border-radius: 999px; background: #1E293B; color: #FFFFFF;
+  font-size: 11px; font-weight: 900;
+}
+
+.vis-tangram {
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px; background: #F8FAFC; border: 2px solid var(--border); border-radius: 16px;
+}
+.tg-piece { transition: opacity 0.22s ease, filter 0.22s ease; }
+.tg-piece.dim, .u2-svg .th-cue-dim { opacity: 0.24; }
+.u2-svg [data-cue].th-cue-active {
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 7px rgba(250, 204, 21, 0.95));
+}
+.tg-click-piece.selected { filter: drop-shadow(0 0 8px rgba(37, 99, 235, 0.7)); }
+
+.vis-cube-stage {
+  display: flex; align-items: center; justify-content: center;
+  padding: 10px 8px; background: #F8FAFC; border: 2px solid var(--border); border-radius: 16px;
+  width: 100%;
+}
+.iso-svg { display: block; width: 100%; height: auto; margin: 0 auto; }
+.iso-cube { transition: opacity 0.22s ease, filter 0.22s ease; }
+.iso-svg .th-cue-dim { opacity: 0.26; }
+.iso-svg .th-cue-active {
+  opacity: 1 !important;
+  filter: drop-shadow(0 0 8px rgba(250, 204, 21, 0.95));
+}
+
+.vis-cube-compare {
+  display: grid; gap: 8px; width: 100%;
+  padding: 8px; background: #F8FAFC; border: 2px solid var(--border); border-radius: 16px;
+}
+.vis-cube-compare.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.vis-cube-compare.cols-3 { grid-template-columns: repeat(3, 1fr); }
+.cc-cube-card {
+  position: relative; background: #FFFFFF; border: 2px solid #CBD5E1; border-radius: 14px;
+  padding: 24px 4px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+}
+
+/* 점판 도형 그리기 */
+.geo-wrap {
+  display: flex; align-items: center; justify-content: center;
+  background: #F8FAFC; border: 2px solid var(--border); border-radius: 16px; padding: 10px;
+}
+.geo-svg { width: 100%; max-width: 248px; height: auto; display: block; }
+
+/* 원 판별기 & 굴리기 실험실 */
+.circ-picker {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 10px;
+}
+.circ-pick-btn {
+  display: flex; flex-direction: column; align-items: center; gap: 3px;
+  padding: 6px 3px; border-radius: 12px; background: #F8FAFC; border: 2px solid #CBD5E1;
+  font-size: 10.5px; font-weight: 900; color: #334155;
+}
+.circ-pick-btn.active { background: #DBEAFE; border-color: #2563EB; color: #1D4ED8; }
+.circ-pick-btn.found { border-color: #16A34A; background: #F0FDF4; }
+.circ-track {
+  position: relative; height: 96px; border-radius: 16px;
+  background: #EFF6FF; border: 2px solid #93C5FD;
+  display: flex; align-items: center; justify-content: center; overflow: hidden;
+}
+.circ-ground {
+  position: absolute; left: 10px; right: 10px; bottom: 12px; height: 4px;
+  border-radius: 999px; background: #475569;
+}
+.circ-roller.smooth { animation: circ-roll 2.2s linear infinite; }
+.circ-roller.wobble { animation: circ-bump 0.8s ease-in-out infinite; }
+@keyframes circ-roll {
+  0% { transform: translateX(-36px) rotate(0deg); }
+  50% { transform: translateX(36px) rotate(360deg); }
+  100% { transform: translateX(-36px) rotate(0deg); }
+}
+@keyframes circ-bump {
+  0%, 100% { transform: translateY(0) rotate(-8deg); }
+  50% { transform: translateY(-10px) rotate(12deg); }
+}
+.circ-size-stage {
+  display: flex; align-items: center; justify-content: center;
+  background: #F8FAFC; border: 2px solid var(--border); border-radius: 16px; padding: 10px;
+}
+
+/* 3D 쌓기나무 자유 빌더 */
+.cb3-layout {
+  display: grid; grid-template-columns: 1fr; gap: 10px; align-items: center;
+}
+@media (min-width: 520px) {
+  .cb3-layout { grid-template-columns: 1.2fr 1fr; }
+}
+.cb3-pad-wrap {
+  background: #F8FAFC; border: 2px solid var(--border); border-radius: 16px; padding: 10px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px;
+}
+.cb3-pad-lbl { font-size: 12px; font-weight: 900; color: #334155; }
+.cb3-grid {
+  display: grid; grid-template-columns: repeat(3, 52px); gap: 6px;
+}
+.cb3-cell {
+  width: 52px; height: 46px; border-radius: 12px; border: 2.5px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink); background: #FFFFFF;
+  font-size: 14px; font-weight: 900; color: #94A3B8;
+  display: flex; align-items: center; justify-content: center;
+}
+.cb3-cell.h1 { background: #FDE68A; color: #92400E; }
+.cb3-cell.h2 { background: #93C5FD; color: #1E3A8A; }
+.cb3-cell.h3 { background: #6EE7B7; color: #065F46; }
+.cb3-pad-dirs {
+  width: 100%; max-width: 170px; display: flex; justify-content: space-between;
+  font-size: 11px; font-weight: 900; color: #475569;
+}
+
+@media (max-width: 480px) {
+  .circ-picker { grid-template-columns: repeat(3, 1fr); }
+  .vis-cube-compare.cols-3 { grid-template-columns: repeat(2, 1fr); }
+}

@@ -994,7 +994,15 @@
     return { stop: stopAutoPlay };
   }
 
+  function registerTheaters(map) {
+    if (!map || typeof map !== 'object') return;
+    Object.keys(map).forEach(function (k) {
+      UNIT1_THEATERS[k] = map[k];
+    });
+  }
+
   MathApp.theater = {
-    mountTheater: mountTheater
+    mountTheater: mountTheater,
+    registerTheaters: registerTheaters
   };
 })(window);
