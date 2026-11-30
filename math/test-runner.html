@@ -1,0 +1,345 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>셈탐험 2-1 · 자동 검증 테스트</title>
+  <style>
+    body { font-family: "Malgun Gothic", sans-serif; background: #F8FAFC; color: #1E293B; padding: 20px; max-width: 900px; margin: 0 auto; }
+    h1 { margin: 0 0 12px; color: #2563EB; }
+    .summary { padding: 14px 18px; border-radius: 14px; font-weight: 900; font-size: 18px; margin-bottom: 16px; }
+    .summary.pass { background: #DCFCE7; color: #166534; border: 2px solid #86EFAC; }
+    .summary.fail { background: #FEE2E2; color: #991B1B; border: 2px solid #FCA5A5; }
+    .suite { background: #fff; border: 1px solid #E2E8F0; border-radius: 14px; padding: 12px 16px; margin-bottom: 10px; }
+    .ok { color: #16A34A; font-weight: 800; }
+    .err { color: #DC2626; font-weight: 800; }
+    pre { background: #F1F5F9; padding: 8px; border-radius: 8px; overflow-x: auto; font-size: 12px; }
+  </style>
+</head>
+<body>
+  <h1>🧪 셈탐험 2-1 자동 검증 테스트</h1>
+  <div id="summary" class="summary">테스트 실행 중...</div>
+  <div id="results"></div>
+  <div id="lab-sandbox" style="display:none;"></div>
+
+  <script src="js/korean.js"></script>
+  <script src="js/sound.js"></script>
+  <script src="js/speech.js"></script>
+  <script src="js/mascots.js"></script>
+  <script src="js/curriculum.js"></script>
+  <script src="js/state.js"></script>
+  <script src="js/strategy.js"></script>
+  <script src="js/generator.js"></script>
+  <script src="js/labs.js"></script>
+  <script src="js/exam.js"></script>
+
+  <script>
+    (function () {
+      const resultsEl = document.getElementById('results');
+      const summaryEl = document.getElementById('summary');
+      let passed = 0;
+      let failed = 0;
+      const logs = [];
+
+      function assert(cond, msg) {
+        if (!cond) throw new Error(msg || 'Assertion failed');
+      }
+
+      function test(name, fn) {
+        try {
+          fn();
+          passed++;
+          logs.push({ name: name, ok: true });
+        } catch (e) {
+          failed++;
+          logs.push({ name: name, ok: false, error: e.message || String(e) });
+        }
+      }
+
+      // 1. 커리큘럼 검증
+      test('커리큘럼: 2-1 연산 10개 단원 완전성 확인', function () {
+        assert(SemApp.curriculum.UNITS.length === 10, 'Expected 10 units');
+        SemApp.curriculum.UNITS.forEach(function (u) {
+          assert(u.id && u.title && u.labType && u.problemTypes.length >= 3, 'Invalid unit: ' + u.id);
+        });
+      });
+
+      // 2. 세로셈 받아올림 / 받아내림 메타 검증
+      test('세로셈 엔진: 받아올림(18+24, 62+53) 및 받아내림(30-13, 54-26) 정확성', function () {
+        const v1 = SemApp.strategy.buildVerticalMeta(18, 24, '+');
+        assert(v1.answer === 42 && v1.needsCarryTens === true && v1.hasHundreds === false, '18+24 mismatch');
+
+        const v2 = SemApp.strategy.buildVerticalMeta(62, 53, '+');
+        assert(v2.answer === 115 && v2.needsCarryHundreds === true && v2.hasHundreds === true && v2.ansH === 1 && v2.ansT === 1 && v2.ansO === 5, '62+53 mismatch');
+
+        const v3 = SemApp.strategy.buildVerticalMeta(30, 13, '-');
+        assert(v3.answer === 17 && v3.needsBorrow === true && v3.newTens === 2 && v3.borrowedOnes === 10, '30-13 mismatch');
+
+        const v4 = SemApp.strategy.buildVerticalMeta(54, 26, '-');
+        assert(v4.answer === 28 && v4.needsBorrow === true && v4.newTens === 4 && v4.ansT === 2 && v4.ansO === 8, '54-26 mismatch');
+      });
+
+      // 3. 가로셈 다중 전략 검증
+      test('가로셈 다중 전략: 덧셈(17+6, 28+19) & 뺄셈(40-18, 74-58) 모든 전략 최종 답 일치', function () {
+        [[17, 6, '+'], [28, 19, '+'], [62, 53, '+'], [40, 18, '-'], [74, 58, '-'], [34, 7, '-']].forEach(function (tc) {
+          const expected = tc[2] === '+' ? tc[0] + tc[1] : tc[0] - tc[1];
+          const strats = SemApp.strategy.buildHorizontalStrategies(tc[0], tc[1], tc[2]);
+          assert(strats.length >= 2, 'Expected >=2 strategies for ' + tc.join(' '));
+          strats.forEach(function (s) {
+            const lastBlank = s.steps[s.steps.length - 1].blank;
+            assert(lastBlank === expected, 'Strategy ' + s.id + ' mismatch: ' + lastBlank + ' vs ' + expected);
+          });
+        });
+      });
+
+      // 4. 10개 전 단원 × 모든 유형 300+문제 생성 & 정합성 검증
+      test('문제 생성기: 10개 전 단원 × 모든 유형 무작위 300문제 수학적 정합성', function () {
+        let count = 0;
+        SemApp.curriculum.UNITS.forEach(function (u) {
+          u.problemTypes.forEach(function (t) {
+            for (let i = 0; i < 8; i++) {
+              const p = SemApp.generator.generateProblem(u.id, t);
+              count++;
+              assert(p && p.unitId === u.id, 'Missing unitId');
+              assert(p.prompt && p.hint, 'Missing prompt/hint in ' + u.id + '/' + t);
+              if (p.type === 'dart-sum' || p.type === 'dart-diff') {
+                assert(p.slices.length === 6, 'Dart needs 6 slices');
+                const a = p.answerPair[0], b = p.answerPair[1];
+                assert(p.slices.indexOf(a) !== -1 && p.slices.indexOf(b) !== -1, 'Answer pair not in dart slices');
+                assert(p.op === '+' ? a + b === p.target : Math.abs(a - b) === p.target, 'Dart target mismatch');
+              } else if (p.type === 'pyramid') {
+                const m = p.op === '+' ? p.topA + p.topB : p.topA - p.topB;
+                assert(m === p.midAnswer, 'Pyramid mid mismatch');
+                const bot = p.op === '+' ? m + p.sideC : Math.abs(m - p.sideC);
+                assert(bot === p.answer && bot >= 0, 'Pyramid bottom mismatch');
+              } else if (p.type === 'vertical-cards') {
+                const topNum = p.topT * 10 + p.expectedTopO;
+                const botNum = p.expectedBotT * 10 + p.botO;
+                const res = p.op === '+' ? topNum + botNum : topNum - botNum;
+                assert(res === p.result, 'Vertical cards mismatch: ' + topNum + p.op + botNum + ' != ' + p.result);
+              } else if (p.type === 'three-calc') {
+                const m = p.op1 === '+' ? p.a + p.b : p.a - p.b;
+                const f = p.op2 === '+' ? m + p.c : m - p.c;
+                assert(m === p.midAnswer && f === p.answer && f >= 0, 'Three-calc mismatch');
+              } else if (typeof p.answer === 'number') {
+                assert(!isNaN(p.answer) && p.answer >= 0, 'Invalid numeric answer in ' + u.id + '/' + t);
+              }
+            }
+          });
+        });
+        assert(count >= 300, 'Expected >=300 problems, ran ' + count);
+      });
+
+      // 5. 몬스터 배틀 출제기 검증
+      test('몬스터 배틀: 전 범위 50문제 유효성 확인', function () {
+        ['all', 'ch1', 'ch3-add', 'ch3-sub', 'ch6'].forEach(function (sc) {
+          for (let i = 0; i < 10; i++) {
+            const q = SemApp.generator.generateBattleQuestion(sc);
+            assert(q && typeof q.answer === 'number' && q.answer >= 0 && q.expr, 'Invalid battle question');
+          }
+        });
+      });
+
+      // 6. 인터랙티브 원리 교구 7종 렌더링 스모크 테스트
+      test('원리 교구: 10개 단원 전체 교구 DOM 마운트 오류 없음', function () {
+        const box = document.getElementById('lab-sandbox');
+        SemApp.curriculum.UNITS.forEach(function (u) {
+          box.innerHTML = '';
+          SemApp.labs.mountLab(box, u.labType, u.sampleLab);
+          assert(box.innerHTML.length > 100, 'Lab failed to render: ' + u.labType);
+        });
+      });
+
+      // 7. 다중 프로필, 출석 도장, 펫 진화, JSON 백업/복원 검증
+      test('상태 관리: 다중 프로필 격리 · 출석 도장 · 펫 진화 · JSON 백업/복원', function () {
+        const backupBefore = SemApp.state.exportJSON();
+        try {
+          SemApp.state._resetForTest();
+          const p1 = SemApp.state.addProfile('지우', '🐶', 'dragon');
+          const p2 = SemApp.state.addProfile('민준', '🐰', 'bunny');
+          assert(SemApp.state.getProfiles().length === 2, 'Should have 2 profiles');
+          assert(SemApp.state.getActiveProfile().id === p2.id, 'p2 should be active');
+
+          // Switch to p1, complete 2 daily steps -> stamped!
+          SemApp.state.switchProfile(p1.id);
+          const r1 = SemApp.state.completeDailyStep('lab', 'u3-1', 10);
+          assert(!r1.newlyStamped, '1 step should not stamp yet');
+          const r2 = SemApp.state.completeDailyStep('practice', 'u3-1', 10);
+          assert(r2.newlyStamped === true, '2 steps should stamp today');
+          assert(SemApp.state.getActiveProfile().streak === 1, 'Streak should be 1');
+
+          // Feed pet until evolution (stage 0 -> 1 at 30 XP)
+          SemApp.state.addStars(50);
+          SemApp.state.interactPet('feed'); // +18 XP
+          const evo = SemApp.state.interactPet('feed'); // +36 XP -> evolved!
+          assert(evo.ok && evo.evolved === true && evo.stage === 1, 'Pet should evolve to stage 1');
+
+          // Check p2 isolation
+          SemApp.state.switchProfile(p2.id);
+          assert(SemApp.state.getActiveProfile().pet.xp === 0, 'p2 pet XP must be isolated');
+          assert(SemApp.state.getActiveProfile().streak === 0, 'p2 streak must be isolated');
+
+          // Export & import roundtrip
+          const exported = SemApp.state.exportJSON();
+          SemApp.state._resetForTest();
+          assert(SemApp.state.getProfiles().length === 0, 'Reset failed');
+          assert(SemApp.state.importJSON(exported) === true, 'Import failed');
+          assert(SemApp.state.getProfiles().length === 2, 'Restored profile count mismatch');
+        } finally {
+          SemApp.state.importJSON(backupBefore);
+        }
+      });
+
+      // 8. v2 2단계 4지선다 생성기 검증
+      test('v2 2단계(보고 고르기): 10개 전 단원 4지선다 중복 없음 & 정답 포함 확인', function () {
+        SemApp.curriculum.UNITS.forEach(function (u) {
+          const items = SemApp.generator.generateStage2Choices(u.id, 4);
+          assert(items.length === 4, 'Expected 4 items for ' + u.id);
+          items.forEach(function (it) {
+            assert(Array.isArray(it.choiceOptions) && it.choiceOptions.length === 4, 'Need 4 options in ' + u.id);
+            assert(it.choiceOptions.indexOf(it.answer) !== -1, 'Answer missing from options in ' + u.id);
+            const unique = new Set(it.choiceOptions);
+            assert(unique.size === 4, 'Duplicate options in ' + u.id);
+          });
+        });
+      });
+
+      // 9. v2 3단계(같은 문제 여러 방법 비교) 검증
+      test('v2 3단계(여러 방법 비교): 동일 식의 가로셈 1·2 및 세로셈 정답 완전 일치', function () {
+        ['u3-1', 'u3-2', 'u3-3', 'u3-4'].forEach(function (uid) {
+          for (let i = 0; i < 6; i++) {
+            const bundle = SemApp.generator.generateStage3Compare(uid);
+            assert(bundle.isSameExprCompare === true, 'Should be same-expr compare for ' + uid);
+            assert(bundle.steps.length >= 2, 'Need >=2 methods for ' + uid);
+            bundle.steps.forEach(function (s) {
+              assert(s.answer === bundle.answer, 'Method answer mismatch in ' + uid);
+            });
+          }
+        });
+      });
+
+      // 10. v2 펭귄 눈금 수직선 SVG & 5단계 상태 저장 검증
+      test('v2 펭귄 눈금 수직선 SVG & 5단계 모험 진행 상태 저장', function () {
+        const svg0 = SemApp.labs.buildPenguinNumberLineSVG(40, 18, 0, 2);
+        const svg2 = SemApp.labs.buildPenguinNumberLineSVG(40, 18, 2, 2);
+        assert(svg0.indexOf('목표 20') !== -1 && svg0.indexOf('40 - 18') !== -1, 'Missing goal 20 or base expr');
+        assert(svg2.indexOf('42 - 20 = 22') !== -1 && svg2.indexOf('+2') !== -1, 'Missing shifted eq or +2 arc');
+
+        const backupBefore = SemApp.state.exportJSON();
+        try {
+          SemApp.state._resetForTest();
+          SemApp.state.addProfile('테스트', '🐶', 'dragon');
+          SemApp.state.completeStage('u3-3', 0, 10);
+          SemApp.state.completeStage('u3-3', 1, 10);
+          const stages = SemApp.state.getUnitStages('u3-3');
+          assert(stages[0] === true && stages[1] === true && stages[2] === false, 'Stage progression mismatch');
+        } finally {
+          SemApp.state.importJSON(backupBefore);
+        }
+      });
+
+      // 11. v3 토도수학 2D 플랫 마스코트 & 단원평가 아이콘 검증
+      test('v3 토도수학 2D 마스코트 SVG & 단원평가 아이콘 무결성', function () {
+        assert(SemApp.mascots.surfingBoxMonster().indexOf('<svg') !== -1, 'surfingBoxMonster missing');
+        assert(SemApp.mascots.orangeRoundMonster().indexOf('<svg') !== -1, 'orangeRoundMonster missing');
+        assert(SemApp.mascots.abacusCardArt().indexOf('<svg') !== -1, 'abacusCardArt missing');
+        assert(SemApp.mascots.soccerFieldSVG(true).indexOf('GOAL!') !== -1, 'soccerFieldSVG goal missing');
+        ['battle', 'strategy', 'mission', 'exam'].forEach(function (k) {
+          assert(SemApp.mascots.railIconArt(k).indexOf('<svg') !== -1, 'railIconArt missing: ' + k);
+        });
+        assert(SemApp.mascots.railIconArt('exam').indexOf('100') !== -1, 'exam icon should show 100 badge');
+      });
+
+      // 12. 한국어 조사 자동 판별 & 전 단원 350+문항 괄호 조사(이(가) 등) 0건 + u1-1 자릿값 표현 검증
+      test('한국어 조사 판별기 & 전 단원 교과서 문장 표현 검증 (이(가)/을(를) 0건)', function () {
+        const ko = SemApp.ko;
+        assert(ko.w(4, '이/가') === '4가', 'Expected 4가, got ' + ko.w(4, '이/가'));
+        assert(ko.w(7, '이/가') === '7이', 'Expected 7이, got ' + ko.w(7, '이/가'));
+        assert(ko.w(2, '이/가') === '2가', 'Expected 2가');
+        assert(ko.w(10, '이/가') === '10이', 'Expected 10이');
+        assert(ko.w(4, '을/를') === '4를', 'Expected 4를');
+        assert(ko.w(62, '을/를') === '62를', 'Expected 62를');
+        assert(ko.w(7, '으로/로') === '7로', 'Expected 7로 (ㄹ 받침)');
+        assert(ko.w(10, '으로/로') === '10으로', 'Expected 10으로');
+        assert(ko.w(4, '이에요/예요') === '4예요', 'Expected 4예요');
+        assert(ko.w(40, '이에요/예요') === '40이에요', 'Expected 40이에요');
+        assert(ko.w('화분', '이/가') === '화분이', 'Expected 화분이');
+        assert(ko.w('사과', '이/가') === '사과가', 'Expected 사과가');
+
+        const badRegex = /이\(가\)|을\(를\)|은\(는\)|과\(와\)|\(으\)로|숫자\s+숫자/;
+        function checkText(txt, ctx) {
+          if (!txt) return;
+          assert(!badRegex.test(txt), 'Bad particle in ' + ctx + ': ' + txt);
+        }
+
+        SemApp.curriculum.UNITS.forEach(function (u) {
+          u.problemTypes.forEach(function (t) {
+            for (let i = 0; i < 6; i++) {
+              const p = SemApp.generator.generateProblem(u.id, t);
+              checkText(p.prompt, u.id + '/' + t + '.prompt');
+              checkText(p.expr, u.id + '/' + t + '.expr');
+              checkText(p.hint, u.id + '/' + t + '.hint');
+              if (p.strategies) {
+                p.strategies.forEach(function (s) {
+                  checkText(s.desc, u.id + '.strat.desc');
+                  s.steps.forEach(function (st) {
+                    checkText(st.text, u.id + '.strat.step');
+                    checkText(st.suffix, u.id + '.strat.suffix');
+                  });
+                });
+              }
+            }
+          });
+          // Check Stage 2 & Stage 3 too
+          SemApp.generator.generateStage2Choices(u.id, 4).forEach(function (s2) {
+            checkText(s2.prompt, u.id + '.s2.prompt');
+            checkText(s2.expr, u.id + '.s2.expr');
+            checkText(s2.hint, u.id + '.s2.hint');
+            if (u.id === 'u1-1') {
+              assert(s2.expr.indexOf('에서 숫자 ') !== -1 && s2.expr.indexOf('나타내는 값은?') !== -1, 'u1-1 stage2 expr unclear: ' + s2.expr);
+            }
+          });
+          const s3 = SemApp.generator.generateStage3Compare(u.id);
+          s3.steps.forEach(function (st) {
+            checkText(st.prompt, u.id + '.s3.prompt');
+            checkText(st.hint, u.id + '.s3.hint');
+          });
+        });
+      });
+
+      // 13. 단원평가 4종 출제 & 성적 저장 검증
+      test('단원평가: 1·3·6단원 및 2-1 종합 출제(8/8/8/10문항) 및 성적표 저장', function () {
+        assert(SemApp.exam.EXAMS.length === 4, 'Expected 4 exams');
+        const expectedCounts = { 'exam-ch1': 8, 'exam-ch3': 8, 'exam-ch6': 8, 'exam-all': 10 };
+        SemApp.exam.EXAMS.forEach(function (ex) {
+          const list = SemApp.exam.buildExamProblems(ex.id);
+          assert(list.length === expectedCounts[ex.id], 'Count mismatch for ' + ex.id + ': ' + list.length);
+          list.forEach(function (p) {
+            assert(p.prompt && p.typeLabel && p.answer !== undefined, 'Invalid exam problem in ' + ex.id);
+          });
+        });
+
+        const backupBefore = SemApp.state.exportJSON();
+        try {
+          SemApp.state._resetForTest();
+          SemApp.state.addProfile('평가테스트', '🐶', 'dragon');
+          SemApp.state.recordExamResult({ examId: 'exam-ch1', title: '1. 세 자리 수 단원평가', score: 88, correct: 7, total: 8, details: [] });
+          const hist = SemApp.state.getExamHistory();
+          assert(hist.length === 1 && hist[0].score === 88 && hist[0].correct === 7, 'Exam history save failed');
+        } finally {
+          SemApp.state.importJSON(backupBefore);
+        }
+      });
+
+      // Render summary
+      const allPass = failed === 0;
+      summaryEl.className = 'summary ' + (allPass ? 'pass' : 'fail');
+      summaryEl.textContent = (allPass ? '✅ ALL TESTS PASSED! ' : '❌ TESTS FAILED: ') + passed + ' passed, ' + failed + ' failed';
+      resultsEl.innerHTML = logs.map(function (l) {
+        return '<div class="suite"><span class="' + (l.ok ? 'ok' : 'err') + '">' + (l.ok ? 'PASS' : 'FAIL') + '</span> · ' + l.name + (l.error ? '<pre>' + l.error + '</pre>' : '') + '</div>';
+      }).join('');
+      window.__TEST_RESULT__ = { passed: passed, failed: failed, allPass: allPass };
+    })();
+  </script>
+</body>
+</html>
