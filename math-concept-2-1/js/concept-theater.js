@@ -106,19 +106,16 @@
           },
           {
             cues: [
-              { target: 'nl-pt-9', html: '이번엔 <b>99</b>에서', text: '이번엔 구십구에서', match: ['구십구', '99'] },
-              { target: 'nl-arc-1', html: '<b>+1만큼</b> 한 걸음 더 가도', text: '일만큼 한 걸음 더 가도', match: ['일만큼', '한걸음'] },
-              { target: 'nl-pt-10', html: '<b>100(백)</b>이에요!', text: '백이에요!', match: ['백이에요', '100'] }
+              { target: 'nl-pt-4', html: '이번엔 <b>99</b>에서', text: '이번엔 구십구에서', match: ['구십구', '99'] },
+              { target: 'nl-arc-0', html: '<b>+1만큼</b> 한 걸음 더 가도', text: '일만큼 한 걸음 더 가도', match: ['일만큼', '1만큼', '한걸음'] },
+              { target: 'nl-pt-5', html: '<b>100(백)</b>이에요!', text: '백이에요!', match: ['백이에요', '100'] }
             ],
             render: function () {
               return MathApp.labs.renderVisual({
                 type: 'number-line',
-                nums: [90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100],
+                nums: [95, 96, 97, 98, 99, 100],
                 highlight: 100,
-                arcs: [
-                  { from: 0, to: 10, label: '+10', color: '#2563EB' },
-                  { from: 9, to: 10, label: '+1', color: '#EA580C' }
-                ]
+                arcs: [{ from: 4, to: 5, label: '+1', color: '#EA580C' }]
               });
             }
           }
@@ -473,28 +470,8 @@
           {
             cues: [
               { target: 'nl-pt-0', html: '<b>215</b>에서 출발해', text: '이백십오에서 출발해', match: ['이백십오', '215'] },
-              { target: 'nl-arc-0', html: '<b>+100</b> 점프하면', text: '백만큼 점프하면', match: ['백만큼', '점프'] },
-              { target: ['nl-pt-1', 'dig-315'], html: '<b>315</b>! 백의 자리만 <b>2→3</b>으로 커져요!', text: '삼백십오! 백의 자리만 이에서 삼으로 커졌어요.', match: ['삼백십오', '315', '백의자리'] }
-            ],
-            render: function () {
-              return (
-                '<div class="th-flex">' +
-                  MathApp.labs.renderVisual({
-                    type: 'number-line',
-                    nums: [215, 315, 415, 515],
-                    highlight: 315,
-                    arcs: [{ from: 0, to: 1, label: '+100', color: '#2563EB' }]
-                  }) +
-                  '<div class="th-big-eq th-cue-box" data-cue="dig-315"><span class="sk-digit changed">3</span>15 (백의 자리 +1)</div>' +
-                '</div>'
-              );
-            }
-          },
-          {
-            cues: [
-              { target: ['chip-100', 'nl-arc-0', 'nl-arc-1', 'nl-arc-2'], html: '<b>100씩</b> 뛰면 백의 자리,', text: '백씩 뛰면 백의 자리,', match: ['백씩', '백의자리'] },
-              { target: 'chip-10', html: '<b>10씩</b> 뛰면 십의 자리,', text: '십씩 뛰면 십의 자리,', match: ['십씩', '십의자리'] },
-              { target: 'chip-1', html: '<b>1씩</b> 뛰면 일의 자리가 1씩 커져요!', text: '일씩 뛰면 일의 자리가 일씩 커져요!', match: ['일씩', '일의자리'] }
+              { target: ['nl-arc-0', 'nl-arc-1', 'nl-arc-2'], html: '<b>100씩</b> 뛰어 세면', text: '백씩 뛰어 세면', match: ['백씩', '100씩', '뛰어'] },
+              { target: ['nl-pt-1', 'nl-pt-2', 'nl-pt-3', 'dig-100'], html: '<b>백의 자리</b>만 2→3→4→5로 커져요!', text: '삼백십오, 사백십오, 오백십오! 백의 자리만 일씩 커져요.', match: ['삼백십오', '315', '백의자리'] }
             ],
             render: function () {
               return (
@@ -504,16 +481,60 @@
                     nums: [215, 315, 415, 515],
                     highlight: 515,
                     arcs: [
-                      { from: 0, to: 1, label: '+100', color: '#2563EB' },
-                      { from: 1, to: 2, label: '+100', color: '#2563EB' },
-                      { from: 2, to: 3, label: '+100', color: '#2563EB' }
+                      { from: 0, to: 1, label: '+100', color: '#059669' },
+                      { from: 1, to: 2, label: '+100', color: '#059669' },
+                      { from: 2, to: 3, label: '+100', color: '#059669' }
                     ]
                   }) +
-                  '<div class="th-chip-row">' +
-                    '<span class="th-place-chip h th-cue-box" data-cue="chip-100">+100 → 백의 자리</span>' +
-                    '<span class="th-place-chip t th-cue-box" data-cue="chip-10">+10 → 십의 자리</span>' +
-                    '<span class="th-place-chip o th-cue-box" data-cue="chip-1">+1 → 일의 자리</span>' +
-                  '</div>' +
+                  '<div class="th-place-chip h th-cue-box" data-cue="dig-100">+100 → 백의 자리 (<b>2→3→4→5</b>)</div>' +
+                '</div>'
+              );
+            }
+          },
+          {
+            cues: [
+              { target: 'nl-pt-0', html: '이번엔 <b>215</b>에서', text: '이번엔 이백십오에서', match: ['이백십오', '215'] },
+              { target: ['nl-arc-0', 'nl-arc-1', 'nl-arc-2'], html: '<b>10씩</b> 뛰어 세면', text: '십씩 뛰어 세면', match: ['십씩', '10씩', '뛰어'] },
+              { target: ['nl-pt-1', 'nl-pt-2', 'nl-pt-3', 'dig-10'], html: '<b>십의 자리</b>만 1→2→3→4로 커져요!', text: '이백이십오, 이백삼십오, 이백사십오! 십의 자리만 일씩 커져요.', match: ['이백이십오', '225', '십의자리'] }
+            ],
+            render: function () {
+              return (
+                '<div class="th-flex">' +
+                  MathApp.labs.renderVisual({
+                    type: 'number-line',
+                    nums: [215, 225, 235, 245],
+                    highlight: 245,
+                    arcs: [
+                      { from: 0, to: 1, label: '+10', color: '#2563EB' },
+                      { from: 1, to: 2, label: '+10', color: '#2563EB' },
+                      { from: 2, to: 3, label: '+10', color: '#2563EB' }
+                    ]
+                  }) +
+                  '<div class="th-place-chip t th-cue-box" data-cue="dig-10">+10 → 십의 자리 (<b>1→2→3→4</b>)</div>' +
+                '</div>'
+              );
+            }
+          },
+          {
+            cues: [
+              { target: 'nl-pt-0', html: '마지막으로 <b>215</b>에서', text: '마지막으로 이백십오에서', match: ['이백십오', '215'] },
+              { target: ['nl-arc-0', 'nl-arc-1', 'nl-arc-2'], html: '<b>1씩</b> 뛰어 세면', text: '일씩 뛰어 세면', match: ['일씩', '1씩', '뛰어'] },
+              { target: ['nl-pt-1', 'nl-pt-2', 'nl-pt-3', 'dig-1'], html: '<b>일의 자리</b>만 5→6→7→8로 커져요!', text: '이백십육, 이백십칠, 이백십팔! 일의 자리만 일씩 커져요.', match: ['이백십육', '216', '일의자리'] }
+            ],
+            render: function () {
+              return (
+                '<div class="th-flex">' +
+                  MathApp.labs.renderVisual({
+                    type: 'number-line',
+                    nums: [215, 216, 217, 218],
+                    highlight: 218,
+                    arcs: [
+                      { from: 0, to: 1, label: '+1', color: '#DB2777' },
+                      { from: 1, to: 2, label: '+1', color: '#DB2777' },
+                      { from: 2, to: 3, label: '+1', color: '#DB2777' }
+                    ]
+                  }) +
+                  '<div class="th-place-chip o th-cue-box" data-cue="dig-1">+1 → 일의 자리 (<b>5→6→7→8</b>)</div>' +
                 '</div>'
               );
             }

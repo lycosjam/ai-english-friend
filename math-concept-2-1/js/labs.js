@@ -183,7 +183,13 @@
             '<text x="' + xs + '" y="' + (pillY + 18) + '" text-anchor="middle" font-size="' + fontSize + '" font-weight="800" fill="#1E293B">' + labelStr + '</text>';
         }
 
-        return '<g class="nl-pt-grp" data-cue="nl-pt-' + idx + '">' + tickAndDot + labelSVG + '</g>';
+        return (
+          '<g class="nl-pt-grp" data-cue="nl-pt-' + idx + '">' +
+            '<circle class="nl-cue-ring" cx="' + xs + '" cy="' + axisY + '" r="12" fill="rgba(250,204,21,0.35)" stroke="#F59E0B" stroke-width="2.5"/>' +
+            tickAndDot +
+            labelSVG +
+          '</g>'
+        );
       }).join('');
 
       const leftArrow = startAtZero

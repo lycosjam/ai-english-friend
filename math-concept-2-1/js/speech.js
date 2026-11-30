@@ -271,8 +271,8 @@
         } else if (exactAt >= 0) {
           shouldFire = elapsed >= exactAt;
         } else {
-          // Give transcription a 0.22s window before proportional ratio fallback fires
-          const ratioAt = st.plan.ratios[nextIdx] * estTotal + (st.isCached ? 0 : 0.22);
+          // Give transcription a 0.12s window before proportional ratio fallback fires
+          const ratioAt = st.plan.ratios[nextIdx] * estTotal + (st.isCached ? 0 : 0.12);
           shouldFire = elapsed >= ratioAt;
         }
         if (!shouldFire) break;

@@ -1181,6 +1181,13 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .nl-svg .nl-arc-grp {
   transition: opacity 0.22s ease, filter 0.22s ease;
 }
+.nl-svg .nl-cue-ring {
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.nl-svg .nl-pt-grp.th-cue-active .nl-cue-ring {
+  opacity: 1;
+}
 .nl-svg .th-cue-dim {
   opacity: 0.24;
 }
