@@ -1399,3 +1399,124 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   .circ-picker { grid-template-columns: repeat(3, 1fr); }
   .vis-cube-compare.cols-3 { grid-template-columns: repeat(2, 1fr); }
 }
+
+/* =========================================================
+   11. 3단원「덧셈과 뺄셈」세로셈 · 띠 그림 · 세 수 순서판 · 바둑돌 스타일
+   ========================================================= */
+.vis-vcalc {
+  display: flex; flex-direction: column; align-items: center; gap: 8px;
+  padding: 14px 12px; background: #F8FAFC; border: 2px solid var(--border); border-radius: 16px;
+}
+.vc-box {
+  background: #FFFFFF; border: 2.5px solid var(--ink); border-radius: 16px;
+  padding: 10px 14px; display: inline-flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.vc-row { display: grid; align-items: center; text-align: center; }
+.vc-row.marks { min-height: 22px; margin-bottom: 2px; }
+.vc-mark {
+  font-size: 13px; font-weight: 900; border-radius: 999px; line-height: 1.3;
+  display: inline-flex; align-items: center; justify-content: center; min-height: 20px;
+}
+.vc-mark.carry { color: #DC2626; background: #FEE2E2; }
+.vc-mark.borrow-t { color: #2563EB; background: #DBEAFE; }
+.vc-mark.borrow-o { color: #BE185D; background: #FCE7F3; }
+.vc-op { font-size: 22px; font-weight: 900; color: #475569; }
+.vc-cell {
+  font-size: 28px; font-weight: 900; line-height: 1.18; position: relative;
+}
+.vc-cell.h { color: var(--h-dark); }
+.vc-cell.t { color: var(--t-dark); }
+.vc-cell.o { color: var(--o-dark); }
+.vc-cell.struck { color: #94A3B8; text-decoration: line-through; text-decoration-thickness: 3px; text-decoration-color: #EF4444; }
+.vc-cell.blank {
+  background: #DBEAFE; color: #1D4ED8; border: 2px dashed #2563EB; border-radius: 8px;
+  font-size: 22px; margin: 2px;
+}
+.vc-bar { width: 100%; height: 3px; background: var(--ink); border-radius: 999px; margin: 4px 0; }
+.vc-note { font-size: 12.5px; font-weight: 800; color: #475569; text-align: center; }
+
+/* 띠 그림 (전체-부분 관계판) */
+.vis-tape {
+  width: 100%; max-width: 360px; margin: 0 auto;
+  padding: 12px; background: #F8FAFC; border: 2px solid var(--border); border-radius: 16px;
+  display: grid; gap: 6px;
+}
+.tape-whole {
+  background: #FEF3C7; border: 2.5px solid #D97706; border-radius: 12px;
+  padding: 6px 10px; text-align: center; display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.tape-whole small { font-size: 11px; font-weight: 900; color: #92400E; }
+.tape-whole b { font-size: 22px; font-weight: 900; color: #78350F; }
+.tape-parts { display: flex; gap: 6px; }
+.tape-part {
+  border-radius: 12px; padding: 8px 6px; text-align: center;
+  display: flex; flex-direction: column; align-items: center; gap: 1px;
+  border: 2.5px solid var(--ink);
+}
+.tape-part.a { background: #DBEAFE; color: #1E3A8A; border-color: #2563EB; }
+.tape-part.b { background: #DCFCE7; color: #14532D; border-color: #16A34A; }
+.tape-part small { font-size: 10.5px; font-weight: 900; opacity: 0.85; }
+.tape-part b { font-size: 21px; font-weight: 900; }
+.tape-whole.blank, .tape-part.blank { background: #EFF6FF; border-style: dashed; border-color: #2563EB; color: #1D4ED8; }
+
+/* 세 수의 계산 순서도 */
+.vis-3step {
+  width: 100%; padding: 12px 8px; background: #F8FAFC; border: 2px solid var(--border); border-radius: 16px;
+}
+.ts-expr { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; }
+.ts-box {
+  background: #FFFFFF; border: 2.5px solid var(--ink); border-radius: 14px;
+  padding: 8px 12px; text-align: center; display: flex; flex-direction: column; gap: 2px;
+}
+.ts-box.s1 { background: #EFF6FF; border-color: #2563EB; }
+.ts-box.s2 { background: #ECFDF5; border-color: #10B981; }
+.ts-box small { font-size: 11px; font-weight: 900; color: #475569; }
+.ts-box b { font-size: 17px; font-weight: 900; }
+.ts-val { color: #DC2626; }
+
+/* 여러 가지 계산 전략 카드 */
+.vis-split { width: 100%; display: grid; gap: 6px; }
+.sp-title { text-align: center; font-size: 13px; font-weight: 900; color: #1E293B; }
+.sp-steps { display: grid; gap: 6px; }
+.sp-step {
+  display: flex; align-items: center; gap: 8px;
+  background: #FFFFFF; border: 2px solid #CBD5E1; border-radius: 12px; padding: 7px 10px;
+}
+.sp-badge {
+  padding: 3px 8px; border-radius: 999px; background: #DBEAFE; color: #1D4ED8;
+  font-size: 11px; font-weight: 900; white-space: nowrap; flex-shrink: 0;
+}
+.sp-text { font-size: 13.5px; font-weight: 800; color: #1E293B; }
+
+/* 3단원 교구 전용 레이아웃 */
+.u3-split-arena {
+  display: grid; grid-template-columns: 1fr; gap: 10px; align-items: center;
+}
+@media (min-width: 560px) {
+  .u3-split-arena { grid-template-columns: 1.4fr 1fr; }
+}
+.rel-eq-grid {
+  display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin: 10px 0;
+}
+.rel-eq-btn {
+  padding: 9px 8px; border-radius: 14px; border: 2.5px solid var(--ink);
+  box-shadow: 0 3px 0 var(--ink); background: #FFFFFF;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+}
+.rel-eq-btn.add { background: #EFF6FF; }
+.rel-eq-btn.sub { background: #FEF2F2; }
+.rel-eq-btn.active { background: #FACC15; }
+.rel-eq-btn small { font-size: 10.5px; font-weight: 900; color: #475569; }
+.rel-eq-btn b { font-size: 16px; font-weight: 900; }
+
+.stone-tray {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 7px;
+  padding: 12px; margin: 10px 0; border-radius: 14px;
+  background: #FFFBEB; border: 2px solid #FDE68A; min-height: 52px;
+}
+.stone {
+  width: 22px; height: 22px; border-radius: 50%; border: 2.5px solid var(--ink);
+}
+.stone.base { background: #3B82F6; }
+.stone.added { background: #22C55E; animation: th-pop 0.3s ease both; }
+.stone.gone { background: #E2E8F0; border-style: dashed; border-color: #94A3B8; opacity: 0.45; }

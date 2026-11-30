@@ -1,0 +1,588 @@
+/* =========================================================
+   js/unit3-labs.js · 3단원「덧셈과 뺄셈」시각 자료 렌더러 + 인터랙티브 교구 5종
+   세로셈 · 띠 그림 · 세 수 순서판 · 받아올림/받아내림 수모형 · □ 바둑돌 체험판
+   ========================================================= */
+(function (global) {
+  'use strict';
+  const MathApp = (global.MathApp = global.MathApp || {});
+
+  /* =========================================================
+     1. 3단원 공용 시각 자료 렌더러 4종
+     ========================================================= */
+
+  /* --- 1) 세로셈 계산판 (vertical-calc) --- */
+  function renderVerticalCalc(spec) {
+    const op = spec.op === '-' || spec.op === '−' ? '−' : '+';
+    const aStr = String(spec.a);
+    const bStr = String(spec.b);
+    const hasRes = spec.result !== undefined && spec.result !== null;
+    const resStr = hasRes ? String(spec.result) : '';
+    const cols = Math.max(aStr.length, bStr.length, resStr.length, 2);
+
+    const pad = function (s) {
+      const out = s.split('');
+      while (out.length < cols) out.unshift('');
+      return out;
+    };
+
+    const aDigits = pad(aStr);
+    const bDigits = pad(bStr);
+    const rDigits = hasRes ? pad(resStr) : Array(cols).fill(spec.blankResult ? '?' : '');
+
+    // Carry / borrow marks row above top number
+    let markCells = '';
+    if (spec.carry || spec.borrow) {
+      markCells = '<span class="vc-op"></span>';
+      for (let i = 0; i < cols; i++) {
+        const fromRight = cols - 1 - i; // 0: ones, 1: tens, 2: hundreds
+        let mark = '';
+        let cls = 'vc-mark';
+        let cue = '';
+        if (spec.carry) {
+          if (spec.carry === 'tens' && fromRight === 1) { mark = '1'; cls += ' carry'; cue = ' data-cue="vc-carry"'; }
+          if (spec.carry === 'hundreds' && fromRight === 2) { mark = '1'; cls += ' carry'; cue = ' data-cue="vc-carry"'; }
+          if (spec.carry === 'both' && (fromRight === 1 || fromRight === 2)) { mark = '1'; cls += ' carry'; cue = ' data-cue="vc-carry"'; }
+        }
+        if (spec.borrow) {
+          if (fromRight === 1) { mark = String(Number(aDigits[i] || 0) - 1); cls += ' borrow-t'; cue = ' data-cue="vc-borrow"'; }
+          if (fromRight === 0) { mark = '10'; cls += ' borrow-o'; cue = ' data-cue="vc-borrow"'; }
+        }
+        markCells += '<span class="' + cls + '"' + cue + '>' + mark + '</span>';
+      }
+    }
+
+    const rowHTML = function (digits, rowPrefix, strikeTens) {
+      let html = '<span class="vc-op">' + (rowPrefix || '') + '</span>';
+      for (let i = 0; i < cols; i++) {
+        const fromRight = cols - 1 - i;
+        const placeCls = fromRight === 0 ? 'o' : fromRight === 1 ? 't' : 'h';
+        const isBlank = digits[i] === '□' || digits[i] === '?';
+        const isStruck = strikeTens && fromRight === 1;
+        html += '<span class="vc-cell ' + placeCls + (isBlank ? ' blank' : '') + (isStruck ? ' struck' : '') + '">' + (digits[i] || '') + '</span>';
+      }
+      return html;
+    };
+
+    const gridStyle = 'grid-template-columns: 28px repeat(' + cols + ', 38px);';
+    return (
+      '<div class="vis-vcalc">' +
+        '<div class="vc-box">' +
+          (markCells ? '<div class="vc-row marks" style="' + gridStyle + '">' + markCells + '</div>' : '') +
+          '<div class="vc-row top" style="' + gridStyle + '">' + rowHTML(aDigits, '', !!spec.borrow) + '</div>' +
+          '<div class="vc-row bot" style="' + gridStyle + '">' + rowHTML(bDigits, op, false) + '</div>' +
+          '<div class="vc-bar"></div>' +
+          '<div class="vc-row res" style="' + gridStyle + '"' + (spec.cueResult ? ' data-cue="vc-res"' : '') + '>' + rowHTML(rDigits, '', false) + '</div>' +
+        '</div>' +
+        (spec.note ? '<div class="vc-note">' + spec.note + '</div>' : '') +
+      '</div>'
+    );
+  }
+
+  /* --- 2) 교과서 띠 그림 (tape-diagram) --- */
+  function renderTapeDiagram(spec) {
+    const whole = spec.whole !== undefined ? spec.whole : '?';
+    const partA = spec.partA !== undefined ? spec.partA : '?';
+    const partB = spec.partB !== undefined ? spec.partB : '?';
+    const numA = typeof partA === 'number' ? partA : 5;
+    const numB = typeof partB === 'number' ? partB : 5;
+    const tot = Math.max(1, numA + numB);
+    const flexA = Math.max(25, Math.min(75, Math.round((numA / tot) * 100)));
+    const flexB = 100 - flexA;
+
+    const isBlank = function (v) { return v === '?' || v === '□'; };
+
+    return (
+      '<div class="vis-tape">' +
+        '<div class="tape-whole th-cue-box' + (isBlank(whole) ? ' blank' : '') + '" data-cue="tape-whole">' +
+          '<small>' + (spec.wholeLabel || '전체') + '</small>' +
+          '<b>' + whole + '</b>' +
+        '</div>' +
+        '<div class="tape-parts">' +
+          '<div class="tape-part a th-cue-box' + (isBlank(partA) ? ' blank' : '') + '" style="flex:' + flexA + ';" data-cue="tape-a">' +
+            '<small>' + (spec.labelA || '부분 1') + '</small>' +
+            '<b>' + partA + '</b>' +
+          '</div>' +
+          '<div class="tape-part b th-cue-box' + (isBlank(partB) ? ' blank' : '') + '" style="flex:' + flexB + ';" data-cue="tape-b">' +
+            '<small>' + (spec.labelB || '부분 2') + '</small>' +
+            '<b>' + partB + '</b>' +
+          '</div>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /* --- 3) 세 수의 계산 ①→② 순서도 (three-step-calc) --- */
+  function renderThreeStepCalc(spec) {
+    const s1Res = spec.step1Result !== undefined ? spec.step1Result : '?';
+    const s2Res = spec.step2Result !== undefined ? spec.step2Result : '?';
+    return (
+      '<div class="vis-3step">' +
+        '<div class="ts-expr">' +
+          '<span class="ts-box s1 th-cue-box" data-cue="ts-1">' +
+            '<small>① 먼저 계산</small>' +
+            '<b>' + spec.n1 + ' ' + spec.op1 + ' ' + spec.n2 + ' = <span class="ts-val">' + s1Res + '</span></b>' +
+          '</span>' +
+          '<span class="vis-arrow">➜</span>' +
+          '<span class="ts-box s2 th-cue-box" data-cue="ts-2">' +
+            '<small>② 이어서 계산</small>' +
+            '<b>' + s1Res + ' ' + spec.op2 + ' ' + spec.n3 + ' = <span class="ts-val">' + s2Res + '</span></b>' +
+          '</span>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /* --- 4) 여러 가지 계산 전략 카드 (split-calc) --- */
+  function renderSplitCalc(spec) {
+    const steps = spec.steps || [];
+    return (
+      '<div class="vis-split">' +
+        (spec.title ? '<div class="sp-title">' + spec.title + '</div>' : '') +
+        '<div class="sp-steps">' +
+          steps.map(function (st, idx) {
+            return (
+              '<div class="sp-step th-cue-box" data-cue="sp-' + idx + '">' +
+                '<span class="sp-badge">' + (st.badge || ('단계 ' + (idx + 1))) + '</span>' +
+                '<span class="sp-text">' + st.text + '</span>' +
+              '</div>'
+            );
+          }).join('') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  MathApp.labs.registerVisual('vertical-calc', renderVerticalCalc);
+  MathApp.labs.registerVisual('tape-diagram', renderTapeDiagram);
+  MathApp.labs.registerVisual('three-step-calc', renderThreeStepCalc);
+  MathApp.labs.registerVisual('split-calc', renderSplitCalc);
+
+  /* =========================================================
+     2. 3단원 인터랙티브 디지털 교구 5종 등록
+     ========================================================= */
+  function rodMini() { return '<div class="bt-ten sm"><span>10</span></div>'; }
+  function cubeMini() { return '<div class="bt-one sm"></div>'; }
+  function hunMini() { return '<div class="bt-hundred sm"><span>100</span></div>'; }
+
+  /* --- LAB 1: 받아올림 수모형 합체 & 세로셈 연동기 (1·2·3차시) --- */
+  MathApp.labs.registerLab('add-carry-lab', function (container, config, hit) {
+    const PRESETS = (config && config.presets) || [
+      { a: 17, b: 6, label: '17 + 6' },
+      { a: 18, b: 24, label: '18 + 24' },
+      { a: 28, b: 19, label: '28 + 19' },
+      { a: 62, b: 53, label: '62 + 53' },
+      { a: 68, b: 59, label: '68 + 59' }
+    ];
+    let pIdx = 0;
+    let step = 0; // 0: start, 1: ones merged/carried, 2: tens merged/carried (done)
+
+    function render() {
+      const cur = PRESETS[pIdx];
+      const aT = Math.floor(cur.a / 10), aO = cur.a % 10;
+      const bT = Math.floor(cur.b / 10), bO = cur.b % 10;
+      const sumO = aO + bO;
+      const carryO = sumO >= 10 ? 1 : 0;
+      const remO = sumO % 10;
+      const sumT = aT + bT + carryO;
+      const carryT = sumT >= 10 ? 1 : 0;
+      const remT = sumT % 10;
+      const total = cur.a + cur.b;
+
+      const curH = step >= 2 ? carryT : 0;
+      const curT = step === 0 ? (aT + bT) : step === 1 ? (aT + bT + carryO) : remT;
+      const curO = step === 0 ? sumO : remO;
+
+      const carryMark = step >= 2
+        ? (carryO && carryT ? 'both' : carryT ? 'hundreds' : carryO ? 'tens' : null)
+        : (step >= 1 && carryO ? 'tens' : null);
+
+      const vSpec = {
+        a: cur.a,
+        b: cur.b,
+        op: '+',
+        carry: carryMark,
+        result: step === 0 ? undefined : step === 1 ? ('?' + remO) : total,
+        blankResult: step === 0
+      };
+
+      let msg = '먼저 ① 일 모형 ' + aO + '개와 ' + bO + '개를 합쳐 볼까요?';
+      if (step === 1) {
+        msg = carryO
+          ? '🎉 일 모형 ' + sumO + '개 중 10개가 <b>십 모형 1개</b>로 받아올림 되었어요! 이제 ② 십 모형을 합쳐 봐요!'
+          : '✅ 일 모형 ' + aO + ' + ' + bO + ' = ' + sumO + '! 이제 ② 십 모형을 합쳐 봐요!';
+      } else if (step >= 2) {
+        msg = carryT
+          ? '🏆 십 모형 ' + sumT + '개 중 10개가 <b>백 모형 1개(100)</b>로 받아올림! 정답은 <b>' + total + '</b>이에요!'
+          : '🏆 완성! ' + cur.a + ' + ' + cur.b + ' = <b>' + total + '</b>이에요!';
+      }
+
+      container.innerHTML =
+        '<div class="lab-presets">' +
+          '<span class="preset-lbl">문제 고르기:</span>' +
+          PRESETS.map(function (pr, i) {
+            return '<button class="chip-btn ' + (i === pIdx ? 'active' : '') + '" data-ap="' + i + '">' + pr.label + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="u3-split-arena">' +
+          '<div class="u3-blocks-box">' +
+            '<div class="bt-stage compact">' +
+              (curH > 0 ? '<div class="bt-col"><div class="bt-col-label h">백 모형 ' + curH + '개</div><div class="bt-grid-h">' + Array(curH).fill(0).map(hunMini).join('') + '</div></div>' : '') +
+              (curT > 0 ? '<div class="bt-col"><div class="bt-col-label t">십 모형 ' + curT + '개</div><div class="bt-grid-t">' + Array(curT).fill(0).map(rodMini).join('') + '</div></div>' : '') +
+              '<div class="bt-col"><div class="bt-col-label o">일 모형 ' + curO + '개</div><div class="bt-grid-o">' + Array(curO).fill(0).map(cubeMini).join('') + '</div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="u3-vc-wrap">' + renderVerticalCalc(vSpec) + '</div>' +
+        '</div>' +
+        '<div class="lab-hint-bar ' + (step >= 2 ? 'highlight' : '') + '">' + msg + '</div>' +
+        '<div class="lab-controls">' +
+          (step === 0
+            ? '<button class="btn btn-primary" id="ac-s1">' + (carryO ? '⚡ ① 일 모형 10개 모아 받아올림!' : '① 일의 자리 합치기') + '</button>'
+            : step === 1
+            ? '<button class="btn btn-success" id="ac-s2">' + (carryT ? '⚡ ② 십 모형 10개 모아 100 받아올림!' : '② 십의 자리 합쳐 완성!') + '</button>'
+            : '<button class="btn btn-outline" id="ac-rst">↺ 다시 해 보기</button>') +
+        '</div>';
+
+      container.querySelectorAll('[data-ap]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          pIdx = Number(b.getAttribute('data-ap'));
+          step = 0;
+          MathApp.sound.playTap();
+          render();
+        });
+      });
+      const b1 = container.querySelector('#ac-s1');
+      if (b1) b1.addEventListener('click', function () {
+        step = 1;
+        MathApp.sound.playBundle();
+        hit('m1');
+        MathApp.speech.speak(carryO ? ('일 모형 ' + sumO + '개에서 열 개가 십 모형 한 개로 올라갔어요!') : ('일 모형은 모두 ' + sumO + '개예요!'));
+        render();
+      });
+      const b2 = container.querySelector('#ac-s2');
+      if (b2) b2.addEventListener('click', function () {
+        step = 2;
+        MathApp.sound.playCorrect();
+        MathApp.sound.burstConfetti(18);
+        hit('m2');
+        MathApp.speech.speak(cur.a + ' 더하기 ' + cur.b + '는 ' + total + '이에요!');
+        render();
+      });
+      const br = container.querySelector('#ac-rst');
+      if (br) br.addEventListener('click', function () { step = 0; MathApp.sound.playTap(); render(); });
+    }
+    render();
+  });
+
+  /* --- LAB 2: 받아내림 십 모형 풀기 & 세로셈 연동기 (4·5·6차시) --- */
+  MathApp.labs.registerLab('sub-borrow-lab', function (container, config, hit) {
+    const PRESETS = (config && config.presets) || [
+      { a: 23, b: 5, label: '23 − 5' },
+      { a: 30, b: 13, label: '30 − 13' },
+      { a: 40, b: 18, label: '40 − 18' },
+      { a: 54, b: 26, label: '54 − 26' },
+      { a: 65, b: 18, label: '65 − 18' }
+    ];
+    let pIdx = 0;
+    let step = 0; // 0: start, 1: borrowed 1 ten -> 10 ones, 2: subtracted ones & tens (done)
+
+    function render() {
+      const cur = PRESETS[pIdx];
+      const aT = Math.floor(cur.a / 10), aO = cur.a % 10;
+      const bT = Math.floor(cur.b / 10), bO = cur.b % 10;
+      const diff = cur.a - cur.b;
+      const remT = Math.floor(diff / 10);
+      const remO = diff % 10;
+
+      const showT = step === 0 ? aT : step === 1 ? (aT - 1) : remT;
+      const showO = step === 0 ? aO : step === 1 ? (aO + 10) : remO;
+
+      const vSpec = {
+        a: cur.a,
+        b: cur.b,
+        op: '−',
+        borrow: step >= 1,
+        result: step === 2 ? diff : undefined,
+        blankResult: step < 2
+      };
+
+      let msg = '일 모형 ' + aO + '개에서 ' + bO + '개를 뺄 수 없어요! ① 십 모형 1개를 일 모형 10개로 풀어 볼까요?';
+      if (step === 1) {
+        msg = '🔓 십 모형 1개를 풀어 일 모형이 <b>' + (aO + 10) + '개</b>가 되었어요! 이제 ' + cur.b + '만큼 빼 볼까요?';
+      } else if (step === 2) {
+        msg = '🏆 완성! (' + (aO + 10) + ' − ' + bO + ' = ' + remO + ', ' + ((aT - 1) * 10) + ' − ' + (bT * 10) + ' = ' + (remT * 10) + ') 정답은 <b>' + diff + '</b>이에요!';
+      }
+
+      container.innerHTML =
+        '<div class="lab-presets">' +
+          '<span class="preset-lbl">문제 고르기:</span>' +
+          PRESETS.map(function (pr, i) {
+            return '<button class="chip-btn ' + (i === pIdx ? 'active' : '') + '" data-sp="' + i + '">' + pr.label + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="u3-split-arena">' +
+          '<div class="u3-blocks-box">' +
+            '<div class="bt-stage compact">' +
+              '<div class="bt-col"><div class="bt-col-label t">십 모형 ' + showT + '개</div><div class="bt-grid-t">' + (showT > 0 ? Array(showT).fill(0).map(rodMini).join('') : '<span class="bt-empty">0</span>') + '</div></div>' +
+              '<div class="bt-col"><div class="bt-col-label o">일 모형 ' + showO + '개</div><div class="bt-grid-o">' + (showO > 0 ? Array(showO).fill(0).map(cubeMini).join('') : '<span class="bt-empty">0</span>') + '</div></div>' +
+            '</div>' +
+          '</div>' +
+          '<div class="u3-vc-wrap">' + renderVerticalCalc(vSpec) + '</div>' +
+        '</div>' +
+        '<div class="lab-hint-bar ' + (step >= 2 ? 'highlight' : '') + '">' + msg + '</div>' +
+        '<div class="lab-controls">' +
+          (step === 0
+            ? '<button class="btn btn-gold" id="sb-s1">🔓 ① 십 모형 1개 → 일 모형 10개로 풀기!</button>'
+            : step === 1
+            ? '<button class="btn btn-success" id="sb-s2">✂️ ② ' + cur.b + '만큼 덜어 내기!</button>'
+            : '<button class="btn btn-outline" id="sb-rst">↺ 다시 해 보기</button>') +
+        '</div>';
+
+      container.querySelectorAll('[data-sp]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          pIdx = Number(b.getAttribute('data-sp'));
+          step = 0;
+          MathApp.sound.playTap();
+          render();
+        });
+      });
+      const b1 = container.querySelector('#sb-s1');
+      if (b1) b1.addEventListener('click', function () {
+        step = 1;
+        MathApp.sound.playBundle();
+        hit('m1');
+        MathApp.speech.speak('십 모형 한 개를 일 모형 열 개로 풀어서 일 모형이 ' + (aO + 10) + '개가 되었어요!');
+        render();
+      });
+      const b2 = container.querySelector('#sb-s2');
+      if (b2) b2.addEventListener('click', function () {
+        step = 2;
+        MathApp.sound.playCorrect();
+        MathApp.sound.burstConfetti(18);
+        hit('m2');
+        MathApp.speech.speak(cur.a + ' 빼기 ' + cur.b + '는 ' + diff + '이에요!');
+        render();
+      });
+      const br = container.querySelector('#sb-rst');
+      if (br) br.addEventListener('click', function () { step = 0; MathApp.sound.playTap(); render(); });
+    }
+    render();
+  });
+
+  /* --- LAB 3: 세 수의 계산 ①→② 순서 체험판 (7차시) --- */
+  MathApp.labs.registerLab('three-num-train', function (container, config, hit) {
+    const PRESETS = [
+      { n1: 15, op1: '+', n2: 19, op2: '−', n3: 21, story: '북극곰 15마리 + 19마리 왔다가 21마리 떠남' },
+      { n1: 35, op1: '−', n2: 17, op2: '+', n3: 16, story: '펭귄 35마리 중 17마리 떠났다가 16마리 돌아옴' },
+      { n1: 12, op1: '+', n2: 18, op2: '−', n3: 15, story: '12 + 18 − 15' },
+      { n1: 26, op1: '−', n2: 17, op2: '+', n3: 14, story: '26 − 17 + 14' }
+    ];
+    let pIdx = 0;
+    let step = 0;
+
+    function calc(a, op, b) { return op === '+' ? a + b : a - b; }
+
+    function render() {
+      const cur = PRESETS[pIdx];
+      const r1 = calc(cur.n1, cur.op1, cur.n2);
+      const r2 = calc(r1, cur.op2, cur.n3);
+
+      container.innerHTML =
+        '<div class="lab-presets">' +
+          PRESETS.map(function (pr, i) {
+            return '<button class="chip-btn ' + (i === pIdx ? 'active' : '') + '" data-tp="' + i + '">' + pr.n1 + pr.op1 + pr.n2 + pr.op2 + pr.n3 + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="lab-readout" style="font-size:15px;font-weight:900;color:#475569;">' + cur.story + '</div>' +
+        renderThreeStepCalc({
+          n1: cur.n1, op1: cur.op1, n2: cur.n2, op2: cur.op2, n3: cur.n3,
+          step1Result: step >= 1 ? r1 : '?',
+          step2Result: step >= 2 ? r2 : '?'
+        }) +
+        '<div class="lab-hint-bar ' + (step >= 2 ? 'highlight' : '') + '">' +
+          (step === 0
+            ? '세 수의 계산은 반드시 <b>앞의 두 수(①)</b>부터 먼저 계산해요!'
+            : step === 1
+            ? '✅ ① ' + cur.n1 + ' ' + cur.op1 + ' ' + cur.n2 + ' = <b>' + r1 + '</b>! 이제 ② 남은 수를 계산해요!'
+            : '🎉 완성! ' + cur.n1 + ' ' + cur.op1 + ' ' + cur.n2 + ' ' + cur.op2 + ' ' + cur.n3 + ' = <b>' + r2 + '</b>!') +
+        '</div>' +
+        '<div class="lab-controls">' +
+          (step === 0
+            ? '<button class="btn btn-primary" id="tn-s1">① 앞의 두 수 먼저 계산하기!</button>'
+            : step === 1
+            ? '<button class="btn btn-success" id="tn-s2">② 남은 수 이어서 계산하기!</button>'
+            : '<button class="btn btn-outline" id="tn-rst">↺ 다시 해 보기</button>') +
+        '</div>';
+
+      container.querySelectorAll('[data-tp]').forEach(function (b) {
+        b.addEventListener('click', function () { pIdx = Number(b.getAttribute('data-tp')); step = 0; MathApp.sound.playTap(); render(); });
+      });
+      const b1 = container.querySelector('#tn-s1');
+      if (b1) b1.addEventListener('click', function () {
+        step = 1;
+        MathApp.sound.playPop();
+        hit('m1');
+        MathApp.speech.speak('먼저 ' + cur.n1 + (cur.op1 === '+' ? ' 더하기 ' : ' 빼기 ') + cur.n2 + '는 ' + r1 + '이에요.');
+        render();
+      });
+      const b2 = container.querySelector('#tn-s2');
+      if (b2) b2.addEventListener('click', function () {
+        step = 2;
+        MathApp.sound.playCorrect();
+        MathApp.sound.burstConfetti(18);
+        hit('m2');
+        MathApp.speech.speak(r1 + (cur.op2 === '+' ? ' 더하기 ' : ' 빼기 ') + cur.n3 + '는 ' + r2 + '이에요!');
+        render();
+      });
+      const br = container.querySelector('#tn-rst');
+      if (br) br.addEventListener('click', function () { step = 0; MathApp.sound.playTap(); render(); });
+    }
+    render();
+  });
+
+  /* --- LAB 4: 띠 그림 덧셈↔뺄셈 관계판 (8차시) --- */
+  MathApp.labs.registerLab('relation-board', function (container, config, hit) {
+    const PRESETS = [
+      { a: 7, b: 3, w: 10, la: '물 안 곰', lb: '물 밖 곰', lw: '전체 북극곰' },
+      { a: 5, b: 7, w: 12, la: '남은 펭귄', lb: '물에 간 펭귄', lw: '전체 펭귄' },
+      { a: 15, b: 8, w: 23, la: '부분 1', lb: '부분 2', lw: '전체' },
+      { a: 16, b: 8, w: 24, la: '부분 1', lb: '부분 2', lw: '전체' }
+    ];
+    let pIdx = 0;
+    let activeEq = 0;
+    let seenAdd = false;
+    let seenSub = false;
+
+    function render() {
+      const cur = PRESETS[pIdx];
+      const eqs = [
+        { type: 'add', text: cur.a + ' + ' + cur.b + ' = ' + cur.w, desc: '두 부분을 더하면 전체 ' + cur.w + '가 돼요!' },
+        { type: 'add', text: cur.b + ' + ' + cur.a + ' = ' + cur.w, desc: '더하는 순서를 바꾸어도 전체는 똑같이 ' + cur.w + '!' },
+        { type: 'sub', text: cur.w + ' − ' + cur.b + ' = ' + cur.a, desc: '전체 ' + cur.w + '에서 ' + cur.b + '을 빼면 ' + cur.a + '이 남아요!' },
+        { type: 'sub', text: cur.w + ' − ' + cur.a + ' = ' + cur.b, desc: '전체 ' + cur.w + '에서 ' + cur.a + '을 빼면 ' + cur.b + '이 남아요!' }
+      ];
+
+      container.innerHTML =
+        '<div class="lab-presets">' +
+          PRESETS.map(function (pr, i) {
+            return '<button class="chip-btn ' + (i === pIdx ? 'active' : '') + '" data-rp="' + i + '">' + pr.a + ' · ' + pr.b + ' · ' + pr.w + '</button>';
+          }).join('') +
+        '</div>' +
+        renderTapeDiagram({ whole: cur.w, partA: cur.a, partB: cur.b, wholeLabel: cur.lw, labelA: cur.la, labelB: cur.lb }) +
+        '<div class="rel-eq-grid">' +
+          eqs.map(function (eq, i) {
+            return '<button class="rel-eq-btn ' + eq.type + (i === activeEq ? ' active' : '') + '" data-req="' + i + '">' +
+              '<small>' + (eq.type === 'add' ? '덧셈식' : '뺄셈식') + '</small><b>' + eq.text + '</b></button>';
+          }).join('') +
+        '</div>' +
+        '<div class="lab-hint-bar highlight">' + eqs[activeEq].desc + '</div>';
+
+      container.querySelectorAll('[data-rp]').forEach(function (b) {
+        b.addEventListener('click', function () { pIdx = Number(b.getAttribute('data-rp')); activeEq = 0; MathApp.sound.playTap(); render(); });
+      });
+      container.querySelectorAll('[data-req]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          activeEq = Number(b.getAttribute('data-req'));
+          const eq = eqs[activeEq];
+          MathApp.sound.playPop();
+          if (eq.type === 'add') seenAdd = true;
+          if (eq.type === 'sub') seenSub = true;
+          if (seenAdd) hit('m1');
+          if (seenAdd && seenSub) hit('m2');
+          MathApp.speech.speak(eq.text + '. ' + eq.desc);
+          render();
+        });
+      });
+    }
+    render();
+  });
+
+  /* --- LAB 5: □ 구하기 바둑돌 & 짝꿍 식 체험판 (9차시) --- */
+  MathApp.labs.registerLab('box-solver-lab', function (container, config, hit) {
+    const PRESETS = [
+      { mode: 'add', a: 5, whole: 9, ans: 4, label: '5 + □ = 9', story: '물고기 5마리에 □마리를 더 가져와 9마리가 됐어요!' },
+      { mode: 'sub', a: 12, rem: 9, ans: 3, label: '12 − □ = 9', story: '새우 12마리 중 □마리가 없어져 9마리만 남았어요!' },
+      { mode: 'add', a: 6, whole: 14, ans: 8, label: '6 + □ = 14', story: '6 + □ = 14에서 □는 얼마일까요?' },
+      { mode: 'sub', a: 16, rem: 9, ans: 7, label: '16 − □ = 9', story: '16 − □ = 9에서 □는 얼마일까요?' }
+    ];
+    let pIdx = 0;
+    let boxVal = 0;
+    let solvedAdd = false;
+    let solvedSub = false;
+
+    function render() {
+      const cur = PRESETS[pIdx];
+      const isAdd = cur.mode === 'add';
+      const isOk = boxVal === cur.ans;
+      const curTotal = isAdd ? (cur.a + boxVal) : (cur.a - boxVal);
+      const targetVal = isAdd ? cur.whole : cur.rem;
+      const helperEq = isAdd
+        ? (cur.whole + ' − ' + cur.a + ' = ' + cur.ans)
+        : (cur.a + ' − ' + cur.rem + ' = ' + cur.ans);
+
+      // Render visual stones
+      let stonesHTML = '';
+      if (isAdd) {
+        stonesHTML =
+          Array(cur.a).fill(0).map(function () { return '<span class="stone base"></span>'; }).join('') +
+          Array(boxVal).fill(0).map(function () { return '<span class="stone added"></span>'; }).join('');
+      } else {
+        for (let i = 0; i < cur.a; i++) {
+          const gone = i >= cur.a - boxVal;
+          stonesHTML += '<span class="stone ' + (gone ? 'gone' : 'base') + '"></span>';
+        }
+      }
+
+      container.innerHTML =
+        '<div class="lab-presets">' +
+          PRESETS.map(function (pr, i) {
+            return '<button class="chip-btn ' + (i === pIdx ? 'active' : '') + '" data-bp="' + i + '">' + pr.label + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div style="text-align:center;font-size:13.5px;font-weight:900;color:#334155;margin-bottom:8px;">' + cur.story + '</div>' +
+        renderTapeDiagram(
+          isAdd
+            ? { whole: cur.whole, partA: cur.a, partB: isOk ? cur.ans : '□', wholeLabel: '전체', labelA: '처음', labelB: '더한 수(□)' }
+            : { whole: cur.a, partA: cur.rem, partB: isOk ? cur.ans : '□', wholeLabel: '처음 전체', labelA: '남은 수', labelB: '없어진 수(□)' }
+        ) +
+        '<div class="stone-tray">' + stonesHTML + '</div>' +
+        '<div class="lab-hint-bar ' + (isOk ? 'highlight' : '') + '">' +
+          (isOk
+            ? '🎉 딱 맞았어요! □ = <b>' + cur.ans + '</b> (짝꿍 식: <b>' + helperEq + '</b>)'
+            : '현재 ' + (isAdd ? (cur.a + ' + ' + boxVal + ' = ' + curTotal) : (cur.a + ' − ' + boxVal + ' = ' + curTotal)) + ' (목표: <b>' + targetVal + '</b>)') +
+        '</div>' +
+        '<div class="lab-controls">' +
+          '<button class="btn btn-soft btn-sm" id="bx-minus" ' + (boxVal <= 0 ? 'disabled' : '') + '>− □ 줄이기</button>' +
+          '<button class="btn btn-primary btn-sm" id="bx-plus" ' + (boxVal >= 10 ? 'disabled' : '') + '>+ □ 늘리기 (현재 ' + boxVal + ')</button>' +
+        '</div>';
+
+      container.querySelectorAll('[data-bp]').forEach(function (b) {
+        b.addEventListener('click', function () { pIdx = Number(b.getAttribute('data-bp')); boxVal = 0; MathApp.sound.playTap(); render(); });
+      });
+      const bm = container.querySelector('#bx-minus');
+      const bp = container.querySelector('#bx-plus');
+      function updateVal(next) {
+        boxVal = next;
+        if (boxVal === cur.ans) {
+          MathApp.sound.playCorrect();
+          MathApp.sound.burstConfetti(18);
+          if (isAdd) { solvedAdd = true; hit('m1'); }
+          else { solvedSub = true; hit('m2'); }
+          MathApp.speech.speak('정답! 네모는 ' + cur.ans + '이에요! ' + helperEq);
+        } else {
+          MathApp.sound.playDigitPop(boxVal);
+        }
+        render();
+      }
+      if (bm) bm.addEventListener('click', function () { if (boxVal > 0) updateVal(boxVal - 1); });
+      if (bp) bp.addEventListener('click', function () { if (boxVal < 10) updateVal(boxVal + 1); });
+    }
+    render();
+  });
+
+  MathApp.unit3Visuals = {
+    renderVerticalCalc: renderVerticalCalc,
+    renderTapeDiagram: renderTapeDiagram,
+    renderThreeStepCalc: renderThreeStepCalc,
+    renderSplitCalc: renderSplitCalc
+  };
+})(window);

@@ -163,9 +163,15 @@
     const ttsOn = MathApp.state.isTtsEnabled();
     const ttsSt = MathApp.speech.getStatus();
     const acc = p.totalSolved ? Math.round((p.totalCorrect / p.totalSolved) * 100) : 0;
-    const ch1Prog = MathApp.curriculum.getChapterProgress('ch1');
-    const ch2Prog = MathApp.curriculum.getChapterProgress('ch2');
+    const readyChapters = MathApp.curriculum.CHAPTERS.filter(function (c) { return c.ready; });
     const allOpenLessons = MathApp.curriculum.getAllLessons();
+    let totalDoneSteps = 0, totalAllSteps = 0;
+    readyChapters.forEach(function (c) {
+      const cp = MathApp.curriculum.getChapterProgress(c.id);
+      totalDoneSteps += cp.doneSteps;
+      totalAllSteps += cp.totalSteps;
+    });
+    const overallPct = totalAllSteps ? Math.round((totalDoneSteps / totalAllSteps) * 100) : 0;
 
     const lessonRows = allOpenLessons.map(function (l) {
       const ch = MathApp.curriculum.getChapter(l.chapterId);
@@ -201,7 +207,7 @@
     const html =
       '<div class="parent-grid">' +
         '<div class="parent-stats">' +
-          '<div class="pstat blue"><small>1단원 / 2단원</small><b>' + ch1Prog.pct + '% / ' + ch2Prog.pct + '%</b></div>' +
+          '<div class="pstat blue"><small>전체 진도 (1~' + readyChapters.length + '단원)</small><b>' + overallPct + '%</b></div>' +
           '<div class="pstat green"><small>정답률</small><b>' + acc + '%</b></div>' +
           '<div class="pstat gold"><small>모은 별</small><b>⭐ ' + (p.stars || 0) + '</b></div>' +
         '</div>' +
@@ -214,7 +220,7 @@
           '<button class="btn btn-sm btn-gold" id="p-live-tts">설정 ⚙️</button>' +
         '</div>' +
         '<div>' +
-          '<div class="parent-sec-head"><span>📚 단원 차시 바로 이동 (1·2단원)</span></div>' +
+          '<div class="parent-sec-head"><span>📚 열린 단원 차시 바로 이동 (1~' + readyChapters.length + '단원)</span></div>' +
           '<div class="parent-lesson-list">' + lessonRows + '</div>' +
         '</div>' +
         '<div>' +
@@ -467,7 +473,9 @@
           '<span class="dh-pill">교과서 + 익힘책</span>' +
         '</header>' +
         '<main class="page-wrap">' +
-          '<div class="page-intro">교과서 6개 단원을 차례대로 탐험해요! <b>1단원 세 자리 수</b>와 <b>2단원 여러 가지 도형</b>이 열려 있어요.</div>' +
+          '<div class="page-intro">교과서 6개 단원을 차례대로 탐험해요! <b>' +
+            MathApp.curriculum.CHAPTERS.filter(function (c) { return c.ready; }).map(function (c) { return c.num + '단원 ' + c.title; }).join(' · ') +
+          '</b>이 열려 있어요.</div>' +
           '<div class="ch-grid">' + cards + '</div>' +
         '</main>' +
       '</div>';
@@ -702,14 +710,19 @@
       { id: 'circle-explorer', icon: '⭕', name: '원 굴리기' },
       { id: 'tangram-puzzle', icon: '🧩', name: '칠교판 퍼즐' },
       { id: 'cube-position-lab', icon: '🧭', name: '쌓기 위치' },
-      { id: 'cube-builder-3d', icon: '🏗️', name: '3D 쌓기나무' }
+      { id: 'cube-builder-3d', icon: '🏗️', name: '3D 쌓기나무' },
+      { id: 'add-carry-lab', icon: '➕', name: '받아올림 합체' },
+      { id: 'sub-borrow-lab', icon: '➖', name: '받아내림 풀기' },
+      { id: 'three-num-train', icon: '🚦', name: '세 수 순서' },
+      { id: 'relation-board', icon: '🔗', name: '덧셈·뺄셈 관계' },
+      { id: 'box-solver-lab', icon: '🔲', name: '□ 구하기' }
     ];
 
     appEl.innerHTML =
       '<div class="tm-dark-shell">' +
         '<header class="tm-dark-header">' +
           '<button class="dh-back" id="fl-home">◀ 홈</button>' +
-          '<h1 class="dh-title">🖐️ 자유 교구실 (1·2단원 12종)</h1>' +
+          '<h1 class="dh-title">🖐️ 자유 교구실 (' + LAB_LIST.length + '종)</h1>' +
           '<span class="dh-pill">자유 체험</span>' +
         '</header>' +
         '<main class="page-wrap">' +
