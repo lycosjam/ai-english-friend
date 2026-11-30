@@ -82,11 +82,86 @@
     });
   }
 
+  /* ---------- 🤖 구글 라이브 TTS (Gemini 3.8 Live) 음성 설정 모달 ---------- */
+  function openVoiceSettingsModal(onSaved) {
+    const cfg = MathApp.speech.getLiveConfig();
+    const st = MathApp.speech.getStatus();
+    let selVoice = cfg.voice || 'Aoede';
+    let selEngine = cfg.engine || 'auto';
+
+    const statusHTML = st.mode === 'live'
+      ? (cfg.sharedKey
+          ? '<div class="voice-status ok">✅ 영어 앱(word.html)의 Gemini API 키가 자동 연동되어 있어요!</div>'
+          : '<div class="voice-status ok">✅ 구글 라이브 TTS(Gemini 3.8 Live)가 활성화되어 있어요!</div>')
+      : '<div class="voice-status soft">🔊 현재 기기 기본 음성을 사용 중이에요. Gemini API 키를 입력하면 자연스러운 AI 선생님 목소리로 바뀝니다.</div>';
+
+    const html =
+      '<div class="modal-box">' +
+        statusHTML +
+        '<div>' +
+          '<div class="modal-lbl" style="margin-bottom:6px;">1. 음성 엔진 선택</div>' +
+          '<div class="voice-opt-row">' +
+            '<button class="v-opt' + (selEngine === 'auto' ? ' active' : '') + '" data-veng="auto">🤖 구글 라이브 TTS</button>' +
+            '<button class="v-opt' + (selEngine === 'device' ? ' active' : '') + '" data-veng="device">🔊 기기 기본 음성</button>' +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="modal-lbl" style="margin-bottom:6px;">2. AI 선생님 목소리</div>' +
+          '<div class="voice-opt-row">' +
+            '<button class="v-opt' + (selVoice === 'Aoede' ? ' active' : '') + '" data-vvoice="Aoede">👩 여자 선생님 (Aoede)</button>' +
+            '<button class="v-opt' + (selVoice === 'Puck' ? ' active' : '') + '" data-vvoice="Puck">👨 남자 선생님 (Puck)</button>' +
+          '</div>' +
+        '</div>' +
+        '<div>' +
+          '<div class="modal-lbl" style="margin-bottom:4px;">3. Gemini API 키 <small style="color:#64748B;font-weight:700;">(' + (cfg.sharedKey ? '비워 두면 word.html 키 자동 사용' : '이 기기 브라우저에만 저장') + ')</small></div>' +
+          '<input id="live-apikey-inp" type="password" class="text-input" placeholder="' + (cfg.sharedKey ? 'word.html 키 자동 연동 중 (변경 시 입력)' : 'AIza...') + '" value="' + (cfg.apiKey || '') + '" autocomplete="off" />' +
+        '</div>' +
+        '<div class="voice-btn-row">' +
+          '<button class="btn btn-soft" id="live-test-btn">🔊 목소리 테스트</button>' +
+          '<button class="btn btn-primary" id="live-save-btn">✓ 저장하기</button>' +
+        '</div>' +
+      '</div>';
+
+    openModal('🤖 구글 라이브 TTS 음성 설정', html, function (body) {
+      function applyDraft() {
+        const keyVal = (body.querySelector('#live-apikey-inp').value || '').trim();
+        MathApp.speech.setLiveConfig({ apiKey: keyVal, voice: selVoice, engine: selEngine });
+      }
+      body.querySelectorAll('[data-veng]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          selEngine = b.getAttribute('data-veng');
+          body.querySelectorAll('[data-veng]').forEach(function (x) { x.classList.remove('active'); });
+          b.classList.add('active');
+        });
+      });
+      body.querySelectorAll('[data-vvoice]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          selVoice = b.getAttribute('data-vvoice');
+          body.querySelectorAll('[data-vvoice]').forEach(function (x) { x.classList.remove('active'); });
+          b.classList.add('active');
+        });
+      });
+      body.querySelector('#live-test-btn').addEventListener('click', function () {
+        applyDraft();
+        MathApp.speech.speak('안녕하세요! 오늘도 재미있게 수학 원리를 탐험해 볼까요?', true);
+        showToast(MathApp.speech.getStatus().mode === 'live' ? '🤖 구글 라이브 AI 음성으로 재생 중…' : '🔊 기기 기본 음성으로 재생 중…');
+      });
+      body.querySelector('#live-save-btn').addEventListener('click', function () {
+        applyDraft();
+        MathApp.sound.playCorrect();
+        closeModal();
+        if (typeof onSaved === 'function') onSaved();
+        showToast('✅ 음성 설정을 저장했어요!');
+      });
+    });
+  }
+
   /* ---------- 🔒 선생님 · 부모님 대시보드 ---------- */
   function openParentDashboard() {
     const p = MathApp.state.getActiveProfile();
     const profiles = MathApp.state.getProfiles();
     const ttsOn = MathApp.state.isTtsEnabled();
+    const ttsSt = MathApp.speech.getStatus();
     const acc = p.totalSolved ? Math.round((p.totalCorrect / p.totalSolved) * 100) : 0;
     const ch1Prog = MathApp.curriculum.getChapterProgress('ch1');
 
@@ -131,6 +206,10 @@
           '<div><b>🔊 한국어 음성 안내 (TTS)</b><small>개념 설명과 문제를 읽어줘요</small></div>' +
           '<button class="btn btn-sm ' + (ttsOn ? 'btn-success' : 'btn-soft') + '" id="p-tts">' + (ttsOn ? 'ON' : 'OFF') + '</button>' +
         '</div>' +
+        '<div class="parent-toggle-row">' +
+          '<div><b>🤖 구글 라이브 TTS (자연스러운 음성)</b><small>' + (ttsSt.mode === 'live' ? (ttsSt.sharedKey ? 'word.html 키 연동됨 · ' : '연결 준비됨 · ') + ttsSt.voice : 'API 키 설정 시 AI 선생님 음성 사용') + '</small></div>' +
+          '<button class="btn btn-sm btn-gold" id="p-live-tts">설정 ⚙️</button>' +
+        '</div>' +
         '<div>' +
           '<div class="parent-sec-head"><span>📚 1단원 차시 바로 이동</span></div>' +
           '<div class="parent-lesson-list">' + lessonRows + '</div>' +
@@ -149,6 +228,9 @@
       body.querySelector('#p-tts').addEventListener('click', function () {
         MathApp.state.setTtsEnabled(!MathApp.state.isTtsEnabled());
         openParentDashboard();
+      });
+      body.querySelector('#p-live-tts').addEventListener('click', function () {
+        openVoiceSettingsModal(function () { openParentDashboard(); });
       });
       body.querySelectorAll('[data-jump-lesson]').forEach(function (b) {
         b.addEventListener('click', function () {
@@ -224,8 +306,17 @@
     btn.addEventListener('mouseleave', reset);
   }
 
+  let activeTheater = null;
+  function stopActiveTheater() {
+    if (activeTheater && typeof activeTheater.stop === 'function') {
+      activeTheater.stop();
+    }
+    activeTheater = null;
+  }
+
   /* ---------- 네비게이션 헬퍼 ---------- */
   function openLesson(lessonId, step) {
+    stopActiveTheater();
     const lesson = MathApp.curriculum.getLesson(lessonId);
     ui.lessonId = lesson.id;
     ui.chapterId = lesson.chapterId;
@@ -238,6 +329,7 @@
   }
 
   function navigate(viewName, extra) {
+    stopActiveTheater();
     MathApp.speech.stop();
     ui.view = viewName;
     if (extra && extra.chapterId) ui.chapterId = extra.chapterId;
@@ -503,24 +595,9 @@
 
     const bodyEl = appEl.querySelector('#lesson-body');
 
-    /* --- STEP 1: 개념 설명 + 인터랙티브 교구 체험 --- */
+    /* --- STEP 1: 원리 극장 (애니메이션+음성 싱크) + 인터랙티브 교구 체험 --- */
     if (ui.step === 'concept') {
       const missionDone = {};
-      const conceptsHTML = (lesson.concepts || []).map(function (c, i) {
-        return (
-          '<section class="concept-card">' +
-            '<div class="cc-top">' +
-              '<span class="cc-tag">' + c.tag + '</span>' +
-              '<button class="mini-speak-btn" data-cspeak="' + i + '">🔊 읽어주기</button>' +
-            '</div>' +
-            '<h2 class="cc-title">' + c.title + '</h2>' +
-            '<p class="cc-body">' + c.body + '</p>' +
-            (c.visual ? '<div class="cc-vis">' + MathApp.labs.renderVisual(c.visual) + '</div>' : '') +
-            '<div class="cc-formula">' + c.formula + '</div>' +
-          '</section>'
-        );
-      }).join('');
-
       const missions = (lesson.labConfig && lesson.labConfig.missions) || [];
       const missionsHTML = missions.length
         ? '<div class="mission-box" id="mission-box">' +
@@ -533,7 +610,7 @@
 
       bodyEl.innerHTML =
         '<div class="concept-stack">' +
-          conceptsHTML +
+          '<div id="theater-mount"></div>' +
           '<section class="lab-card">' +
             '<div class="lab-head">' +
               '<span class="cc-tag lab">🖐️ 직접 만져보는 교구 체험</span>' +
@@ -547,12 +624,13 @@
           '</div>' +
         '</div>';
 
-      bodyEl.querySelectorAll('[data-cspeak]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          const c = lesson.concepts[Number(b.getAttribute('data-cspeak'))];
-          if (c) MathApp.speech.speak(c.speech || c.title + '. ' + c.body, true);
-        });
-      });
+      if (MathApp.theater && MathApp.theater.mountTheater) {
+        activeTheater = MathApp.theater.mountTheater(
+          bodyEl.querySelector('#theater-mount'),
+          lesson,
+          openVoiceSettingsModal
+        );
+      }
 
       MathApp.labs.mountLab(bodyEl.querySelector('#lab-mount'), lesson.labType, lesson.labConfig, function (mid) {
         if (!missionDone[mid]) {
