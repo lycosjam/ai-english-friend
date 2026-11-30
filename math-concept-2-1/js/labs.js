@@ -64,19 +64,142 @@
 
     if (spec.type === 'number-line') {
       const nums = spec.nums || [];
+      if (!nums.length) return '';
+      const count = nums.length;
+      const arcs = spec.arcs || [];
+      const hasArcs = arcs.length > 0;
+      const maxSpan = arcs.reduce(function (m, a) {
+        return Math.max(m, Math.abs((a.to || 0) - (a.from || 0)));
+      }, 1);
+
+      const W = 460;
+      const padX = count >= 9 ? 32 : 46;
+      const usableW = W - padX * 2;
+      const stepPx = count > 1 ? usableW / (count - 1) : 0;
+      const xAt = function (i) { return count > 1 ? padX + i * stepPx : W / 2; };
+
+      let stepVal = 0;
+      let firstNumIdx = -1;
+      for (let i = 0; i < count; i++) {
+        if (typeof nums[i] === 'number') {
+          if (firstNumIdx === -1) {
+            firstNumIdx = i;
+          } else {
+            stepVal = Math.abs(nums[i] - nums[firstNumIdx]) / (i - firstNumIdx);
+            break;
+          }
+        }
+      }
+      const subDivs = (stepVal >= 10 && count <= 6 && stepPx >= 52) ? 10 : 0;
+
+      const topSpace = hasArcs ? (maxSpan >= 4 ? 72 : 50) : 18;
+      const axisY = topSpace;
+      const H = axisY + 52;
+      const startAtZero = nums[0] === 0;
+      const lineStart = startAtZero ? xAt(0) : Math.max(12, xAt(0) - 22);
+      const lineEnd = Math.min(W - 12, xAt(count - 1) + 22);
+
+      let minorTicksSVG = '';
+      if (subDivs > 0 && count > 1) {
+        for (let i = 0; i < count - 1; i++) {
+          const x0 = xAt(i);
+          for (let s = 1; s < subDivs; s++) {
+            const sx = (x0 + (stepPx * s) / subDivs).toFixed(1);
+            const isHalf = s === subDivs / 2;
+            const dy = isHalf ? 6 : 3.5;
+            minorTicksSVG += '<line x1="' + sx + '" y1="' + (axisY - dy) + '" x2="' + sx + '" y2="' + (axisY + dy) + '" stroke="' + (isHalf ? '#64748B' : '#CBD5E1') + '" stroke-width="' + (isHalf ? '1.8' : '1.3') + '" stroke-linecap="round"/>';
+          }
+        }
+      }
+
+      let arcsSVG = '';
+      if (hasArcs) {
+        arcsSVG = arcs.map(function (a) {
+          const x1 = xAt(a.from);
+          const x2 = xAt(a.to);
+          const span = Math.abs(a.to - a.from);
+          const midX = (x1 + x2) / 2;
+          const arcH = span >= 4 ? 50 : (maxSpan >= 4 ? 22 : 28);
+          const startY = axisY - 11;
+          const tipX = x2;
+          const tipY = startY;
+          const ctrlY = startY - arcH * 1.45;
+          const peakY = startY - arcH * 0.725;
+          const col = a.color || '#2563EB';
+          const tx = tipX - midX;
+          const ty = tipY - ctrlY;
+          const tlen = Math.hypot(tx, ty) || 1;
+          const ux = tx / tlen;
+          const uy = ty / tlen;
+          const px = -uy;
+          const py = ux;
+          const a1x = (tipX - ux * 7.5 + px * 4.2).toFixed(1);
+          const a1y = (tipY - uy * 7.5 + py * 4.2).toFixed(1);
+          const a2x = (tipX - ux * 7.5 - px * 4.2).toFixed(1);
+          const a2y = (tipY - uy * 7.5 - py * 4.2).toFixed(1);
+          const lbl = a.label || '';
+          const lblW = Math.max(30, lbl.length * 8.5 + 12);
+          return (
+            '<path d="M ' + x1.toFixed(1) + ' ' + startY + ' Q ' + midX.toFixed(1) + ' ' + ctrlY.toFixed(1) + ' ' + tipX.toFixed(1) + ' ' + tipY + '" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round"/>' +
+            '<polyline points="' + a1x + ',' + a1y + ' ' + tipX.toFixed(1) + ',' + tipY + ' ' + a2x + ',' + a2y + '" fill="none" stroke="' + col + '" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>' +
+            (lbl
+              ? '<rect x="' + (midX - lblW / 2).toFixed(1) + '" y="' + (peakY - 10).toFixed(1) + '" width="' + lblW + '" height="18" rx="9" fill="#FFFFFF" stroke="' + col + '" stroke-width="1.6"/>' +
+                '<text x="' + midX.toFixed(1) + '" y="' + (peakY + 3).toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="900" fill="' + col + '">' + lbl + '</text>'
+              : '')
+          );
+        }).join('');
+      }
+
+      const fontSize = count >= 9 ? 12.5 : 15;
+      const nodesSVG = nums.map(function (n, idx) {
+        const x = xAt(idx);
+        const xs = x.toFixed(1);
+        const isHi = String(n) === String(spec.highlight);
+        const isQ = n === '?';
+        const labelStr = String(n);
+        const pillW = Math.max(count >= 9 ? 28 : 42, labelStr.length * (count >= 9 ? 8 : 10) + 14);
+        const pillY = axisY + 16;
+
+        let tickAndDot = '<line x1="' + xs + '" y1="' + (axisY - 9) + '" x2="' + xs + '" y2="' + (axisY + 9) + '" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round"/>';
+        if (isQ) {
+          tickAndDot += '<circle cx="' + xs + '" cy="' + axisY + '" r="6" fill="#DBEAFE" stroke="#2563EB" stroke-width="2.5"/>';
+        } else if (isHi) {
+          tickAndDot += '<circle cx="' + xs + '" cy="' + axisY + '" r="6.5" fill="#FACC15" stroke="#1E293B" stroke-width="2.5"/>';
+        }
+
+        let labelSVG = '';
+        if (isQ) {
+          labelSVG =
+            '<rect x="' + (x - 18).toFixed(1) + '" y="' + pillY + '" width="36" height="26" rx="8" fill="#DBEAFE" stroke="#2563EB" stroke-width="2.2" stroke-dasharray="4 3"/>' +
+            '<text x="' + xs + '" y="' + (pillY + 18) + '" text-anchor="middle" font-size="16" font-weight="900" fill="#1D4ED8">?</text>';
+        } else if (isHi) {
+          labelSVG =
+            '<rect x="' + (x - pillW / 2).toFixed(1) + '" y="' + pillY + '" width="' + pillW + '" height="26" rx="10" fill="#FACC15" stroke="#1E293B" stroke-width="2.2"/>' +
+            '<text x="' + xs + '" y="' + (pillY + 18) + '" text-anchor="middle" font-size="' + fontSize + '" font-weight="900" fill="#1E293B">' + labelStr + '</text>';
+        } else {
+          labelSVG =
+            '<text x="' + xs + '" y="' + (pillY + 18) + '" text-anchor="middle" font-size="' + fontSize + '" font-weight="800" fill="#1E293B">' + labelStr + '</text>';
+        }
+
+        return tickAndDot + labelSVG;
+      }).join('');
+
+      const leftArrow = startAtZero
+        ? ''
+        : '<polyline points="' + (lineStart + 7).toFixed(1) + ',' + (axisY - 5) + ' ' + lineStart.toFixed(1) + ',' + axisY + ' ' + (lineStart + 7).toFixed(1) + ',' + (axisY + 5) + '" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+      const rightArrow =
+        '<polyline points="' + (lineEnd - 7).toFixed(1) + ',' + (axisY - 5) + ' ' + lineEnd.toFixed(1) + ',' + axisY + ' ' + (lineEnd - 7).toFixed(1) + ',' + (axisY + 5) + '" fill="none" stroke="#1E293B" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>';
+
       return (
         '<div class="vis-numline">' +
-          nums.map(function (n, idx) {
-            const isHi = String(n) === String(spec.highlight);
-            const isQ = n === '?';
-            return (
-              '<div class="nl-node' + (isHi ? ' hi' : '') + (isQ ? ' blank' : '') + '">' +
-                '<div class="nl-bubble">' + n + '</div>' +
-                '<div class="nl-tick"></div>' +
-              '</div>' +
-              (idx < nums.length - 1 ? '<div class="nl-seg"></div>' : '')
-            );
-          }).join('') +
+          '<svg class="nl-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="수직선: ' + nums.join(', ') + '">' +
+            arcsSVG +
+            '<line x1="' + lineStart.toFixed(1) + '" y1="' + axisY + '" x2="' + lineEnd.toFixed(1) + '" y2="' + axisY + '" stroke="#1E293B" stroke-width="3" stroke-linecap="round"/>' +
+            leftArrow +
+            rightArrow +
+            minorTicksSVG +
+            nodesSVG +
+          '</svg>' +
         '</div>'
       );
     }
@@ -214,13 +337,18 @@
           const pts = lineVal === 90 || (jumped && lineVal === 100 && jumped === 'from90')
             ? [60, 70, 80, 90, 100]
             : [95, 96, 97, 98, 99, 100];
+          const jumpArcs = jumped === 'from90'
+            ? [{ from: 3, to: 4, label: '+10', color: '#16A34A' }]
+            : jumped === 'from99'
+            ? [{ from: 4, to: 5, label: '+1', color: '#16A34A' }]
+            : [];
           bodyHTML =
             '<div class="lab-readout">' +
               '<span class="lab-num ' + (lineVal === 100 ? 'pop-gold' : '') + '">' + lineVal + '</span>' +
               '<span class="lab-ko">' + MathApp.ko.readNumber(lineVal) + '</span>' +
             '</div>' +
             '<div class="lab-canvas">' +
-              renderVisual({ type: 'number-line', nums: pts, highlight: lineVal }) +
+              renderVisual({ type: 'number-line', nums: pts, highlight: lineVal, arcs: jumpArcs }) +
               '<div class="lab-hint-bar">' +
                 (lineVal === 100
                   ? '🎉 100(백)에 도착했어요!'

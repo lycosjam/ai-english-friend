@@ -5,6 +5,9 @@
   'use strict';
   const MathApp = (global.MathApp = global.MathApp || {});
 
+  // [TEMP_REVIEW_NAV] 문제 검수용 임시 이전/다음 버튼 (검수 완료 후 false로 변경하거나 관련 블록 제거)
+  const ENABLE_TEMP_NEXT_BTN = true;
+
   function mountQuiz(container, opts) {
     const questions = opts.questions || [];
     const mode = opts.mode || 'check'; // 'check' | 'apply' | 'wrong'
@@ -220,6 +223,15 @@
           '</div>'
         : '<div id="q-feedback"></div>';
 
+      // [TEMP_REVIEW_NAV] 검수용 임시 이전/다음 버튼 바
+      const tempNavHTML = ENABLE_TEMP_NEXT_BTN
+        ? '<div class="temp-review-nav">' +
+            '<button class="temp-nav-btn" id="temp-prev-q" ' + (idx === 0 ? 'disabled' : '') + '>◀ 이전</button>' +
+            '<span class="temp-nav-tag">임시 검수 이동</span>' +
+            '<button class="temp-nav-btn primary" id="temp-next-q">' + (idx < questions.length - 1 ? '다음 ▶' : '다음 단계 ▶') + '</button>' +
+          '</div>'
+        : '';
+
       container.innerHTML =
         '<div class="quiz-card">' +
           '<div class="quiz-top">' +
@@ -229,6 +241,7 @@
               '<span class="q-count">' + (idx + 1) + ' / ' + questions.length + '</span>' +
             '</div>' +
           '</div>' +
+          tempNavHTML +
           '<div class="q-prompt-row">' +
             '<div class="q-prompt">' + q.prompt + '</div>' +
             '<button class="mini-speak-btn" id="q-speak" title="문제 읽어주기">🔊</button>' +
@@ -238,6 +251,32 @@
           '<div class="q-input-area">' + inputHTML + '</div>' +
           solvedFeedbackHTML +
         '</div>';
+
+      if (ENABLE_TEMP_NEXT_BTN) {
+        const tempPrev = container.querySelector('#temp-prev-q');
+        if (tempPrev) {
+          tempPrev.addEventListener('click', function () {
+            if (idx <= 0) return;
+            MathApp.sound.playTap();
+            idx--;
+            resetQuestionState();
+            render();
+          });
+        }
+        const tempNext = container.querySelector('#temp-next-q');
+        if (tempNext) {
+          tempNext.addEventListener('click', function () {
+            MathApp.sound.playTap();
+            if (idx < questions.length - 1) {
+              idx++;
+              resetQuestionState();
+              render();
+            } else {
+              onComplete({ pct: 0, correctCount: correctCount, total: questions.length, skipped: true });
+            }
+          });
+        }
+      }
 
       container.querySelector('#q-speak').addEventListener('click', function () {
         MathApp.speech.speak(q.prompt, true);
