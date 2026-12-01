@@ -1546,6 +1546,139 @@ input, select { font-family: inherit; }
   line-height: 1.55;
 }
 
+/* ---------- 📌 자동 저장 · 이어풀기 & 풀이 중 이탈 방지 ---------- */
+.resume-banner {
+  background: #FFFFFF;
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 12px 15px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.resume-banner.unit-resume {
+  background: #EFF6FF;
+  border-color: #2563EB;
+  box-shadow: 0 4px 0 #1E40AF;
+}
+.rb-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.rb-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1.8px solid #F59E0B;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.rb-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rb-txt b {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rb-txt span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #475569;
+}
+.rb-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.rb-close {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
+
+.clr-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.clr-prog-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1.5px solid #F59E0B;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.clean-lesson-row.in-progress:not(.done) {
+  background: #FFFBEB;
+  border-color: #FCD34D;
+}
+
+.q-resume-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  margin-bottom: 9px;
+  border-radius: 10px;
+  background: #EFF6FF;
+  border: 1.5px solid #93C5FD;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1E40AF;
+}
+.q-resume-reset {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1.5px solid #93C5FD;
+  color: #1D4ED8;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.q-resume-reset:hover { background: #DBEAFE; }
+
+.leave-guard-card { max-width: 400px; }
+.lg-head { background: #FFFBEB; }
+.lg-body { text-align: center; }
+.lg-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #334155;
+  word-break: keep-all;
+}
+.lg-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
 /* ---------- 반응형 ---------- */
 @media (max-width: 1040px) {
   .clean-studio-grid { grid-template-columns: 1fr; }
@@ -1593,6 +1726,9 @@ input, select { font-family: inherit; }
   .fb-auto-row { flex-wrap: wrap; gap: 8px; }
   .fb-skip-wait { width: 100%; }
   .pam-quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .resume-banner { padding: 10px 12px; gap: 10px; }
+  .rb-actions { width: 100%; justify-content: flex-end; }
+  .rb-actions .btn { flex: 1; }
 
   .simple-unit-grid { grid-template-columns: 1fr; }
   .m-grid2 { grid-template-columns: 1fr; }

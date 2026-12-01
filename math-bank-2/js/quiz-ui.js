@@ -28,6 +28,7 @@
 
   let activeKeyHandler = null;
   let activeAutoTimer = null;
+  let activeQuizGetter = null;
 
   const AUTO_NEXT_MS = 800;
 
@@ -40,10 +41,15 @@
 
   function detachKeyHandler() {
     clearAutoTimer();
+    activeQuizGetter = null;
     if (activeKeyHandler) {
       global.removeEventListener('keydown', activeKeyHandler);
       activeKeyHandler = null;
     }
+  }
+
+  function getActiveProgress() {
+    return activeQuizGetter ? activeQuizGetter() : null;
   }
 
   function mount(container, opts) {
@@ -61,22 +67,75 @@
     const nextLevelLabel = opts.nextLevelLabel || '';
     const onAutoReadChange = opts.onAutoReadChange || function () {};
     const onStateChange = opts.onStateChange || function () {};
+    const onProgress = opts.onProgress || function () {};
+    const onResetSession = opts.onResetSession || null;
+    const initProg = opts.initialProgress || null;
 
     if (!questions.length) {
       container.innerHTML = '<div class="empty-card">풀 문제가 아직 없어요! 단원과 난이도를 선택해 주세요.</div>';
       return;
     }
 
-    let idx = 0;
-    let firstTryCorrect = 0;
-    let wrongInSession = 0;
-    let firstTryWrong = false;
-    let hintLevel = 0;
+    let idx = initProg && Number.isFinite(Number(initProg.idx))
+      ? Math.max(0, Math.min(questions.length - 1, Math.floor(Number(initProg.idx))))
+      : 0;
+    let firstTryCorrect = initProg ? Math.max(0, Math.floor(Number(initProg.firstTryCorrect) || 0)) : 0;
+    let wrongInSession = initProg ? Math.max(0, Math.floor(Number(initProg.wrongInSession) || 0)) : 0;
+    let firstTryWrong = !!(initProg && initProg.firstTryWrong);
+    let hintLevel = initProg ? Math.max(0, Math.floor(Number(initProg.hintLevel) || 0)) : 0;
     let solved = false;
     let revealed = false;
     let lastWrongNotice = false;
     let typed = '';
     let autoRead = !!opts.autoRead;
+    let showResumeNotice = !!(initProg && (idx > 0 || firstTryWrong || hintLevel > 0));
+
+    function computeProgress() {
+      const total = questions.length;
+      if (idx >= total) {
+        return {
+          active: false,
+          hasProgress: false,
+          idx: total,
+          completedCount: total,
+          total: total,
+          firstTryCorrect: firstTryCorrect,
+          wrongInSession: wrongInSession,
+          firstTryWrong: false,
+          hintLevel: 0,
+          title: (roundSet && roundSet.title) || ''
+        };
+      }
+      const advanced = (solved || revealed);
+      const savedIdx = advanced ? (idx + 1) : idx;
+      const hasProgress = idx > 0 || advanced || firstTryWrong || hintLevel > 0;
+      return {
+        active: true,
+        hasProgress: hasProgress,
+        idx: savedIdx,
+        completedCount: savedIdx,
+        total: total,
+        firstTryCorrect: firstTryCorrect,
+        wrongInSession: wrongInSession,
+        firstTryWrong: advanced ? false : firstTryWrong,
+        hintLevel: advanced ? 0 : hintLevel,
+        title: (roundSet && roundSet.title) || ''
+      };
+    }
+
+    function emitProgress() {
+      const p = computeProgress();
+      if (!p.active || p.idx >= p.total) {
+        onProgress(null);
+      } else if (p.hasProgress) {
+        onProgress(p);
+      }
+    }
+
+    activeQuizGetter = function () {
+      if (!document.body.contains(container)) return null;
+      return computeProgress();
+    };
 
     function resetQ() {
       clearAutoTimer();
@@ -100,6 +159,8 @@
       const actual = String(val).trim();
       if (!actual) return;
 
+      showResumeNotice = false;
+
       if (actual === expected) {
         clearAutoTimer();
         solved = true;
@@ -111,6 +172,7 @@
         if (mode === 'wrong' && q.originWrongKey) {
           MathBank.state.removeWrongNote(q.originWrongKey);
         }
+        emitProgress();
         onStateChange();
         MathBank.speech.stop();
         render();
@@ -137,12 +199,13 @@
         firstTryWrong = true;
         lastWrongNotice = true;
         MathBank.sound.playWrong();
-        onStateChange();
-
         // 틀리면 1단계 힌트를 자동으로 열어 아이가 스스로 다시 도전하게 유도
         if (hintLevel === 0 && q.hints && q.hints.length > 0) {
           hintLevel = 1;
         }
+        emitProgress();
+        onStateChange();
+
         typed = '';
         render();
         MathBank.speech.speak('아쉬워요. 힌트를 보고 다시 한 번 풀어 볼까요?');
@@ -152,6 +215,7 @@
     function giveUp(q) {
       if (solved || revealed) return;
       clearAutoTimer();
+      showResumeNotice = false;
       revealed = true;
       lastWrongNotice = false;
       if (!firstTryWrong) {
@@ -166,6 +230,7 @@
       typed = '';
       MathBank.speech.stop();
       MathBank.sound.playHint();
+      emitProgress();
       onStateChange();
       render();
     }
@@ -174,8 +239,10 @@
       clearAutoTimer();
       MathBank.speech.stop();
       if (!isAuto) MathBank.sound.playTap();
+      showResumeNotice = false;
       idx++;
       resetQ();
+      emitProgress();
       render();
       if (autoRead && idx < questions.length) {
         speakCurrent(questions[idx]);
@@ -183,6 +250,7 @@
     }
 
     function renderSummary() {
+      onProgress(null);
       detachKeyHandler();
       const pct = Math.round((firstTryCorrect / questions.length) * 100);
       MathBank.sound.playVictory();
@@ -412,11 +480,19 @@
         ? '<button class="mini-auto-btn' + (autoRead ? ' active' : '') + '" id="qz-autoread" title="새 문제 자동 읽어주기">🔊 ' + (autoRead ? '자동 ON' : '자동') + '</button>'
         : '';
 
+      const resumeStripHTML = (showResumeNotice && !solved && !revealed)
+        ? '<div class="q-resume-strip" id="q-resume-strip">' +
+            '<span>📌 풀던 <b>' + (idx + 1) + '번 문제</b>부터 이어서 풀어요!</span>' +
+            (onResetSession ? '<button class="q-resume-reset" id="q-restart-session">↺ 처음부터</button>' : '') +
+          '</div>'
+        : '';
+
       container.innerHTML =
         '<div class="quiz-shell' + (embedded ? ' embedded' : '') + '">' +
           topBarHTML +
           '<div class="quiz-card">' +
             '<div class="q-prog-track" aria-hidden="true"><span class="q-prog-fill" style="width:' + pctBar + '%"></span></div>' +
+            resumeStripHTML +
             '<div class="quiz-top">' +
               '<div class="q-meta-left">' +
                 '<span class="q-count">' + (idx + 1) + ' / ' + questions.length + '</span>' +
@@ -448,10 +524,19 @@
         '</div>';
 
       // Events
+      const restartBtn = container.querySelector('#q-restart-session');
+      if (restartBtn && onResetSession) {
+        restartBtn.addEventListener('click', function () {
+          clearAutoTimer();
+          MathBank.speech.stop();
+          MathBank.sound.playTap();
+          onResetSession();
+        });
+      }
+
       const exitBtn = container.querySelector('#qz-exit');
       if (exitBtn) {
         exitBtn.addEventListener('click', function () {
-          detachKeyHandler();
           MathBank.speech.stop();
           MathBank.sound.playTap();
           onExit();
@@ -461,7 +546,6 @@
       const rerollBtn = container.querySelector('#qz-reroll');
       if (rerollBtn && onReroll) {
         rerollBtn.addEventListener('click', function () {
-          clearAutoTimer();
           MathBank.speech.stop();
           MathBank.sound.playPop();
           onReroll();
@@ -505,8 +589,10 @@
       if (hintBtn) {
         hintBtn.addEventListener('click', function () {
           MathBank.sound.playHint();
+          showResumeNotice = false;
           hintLevel = Math.min(hints.length, hintLevel + 1);
           const newHint = hints[hintLevel - 1];
+          emitProgress();
           render();
           if (newHint) MathBank.speech.speak(hintLevel + '단계 힌트. ' + newHint, true);
         });
@@ -599,12 +685,14 @@
     global.addEventListener('keydown', activeKeyHandler);
 
     render();
-    if (autoRead && questions[0]) speakCurrent(questions[0]);
+    if (autoRead && questions[idx]) speakCurrent(questions[idx]);
   }
 
   MathBank.quizUI = {
     mount: mount,
     detach: detachKeyHandler,
+    getActiveProgress: getActiveProgress,
+    pauseAutoTimer: clearAutoTimer,
     buddySVG: buddySVG
   };
 })(window);

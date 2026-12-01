@@ -19,6 +19,7 @@
     lessonProgress: {}, // lessonId -> { completed: true, bestPct: 100, attempts: 1 }
     wrongNotes: [],     // [{ id, key, fp, unitId, lessonId, level, templateId, drillTopicId, drillStyle, prompt, answer, answerUnit, explanation, addedAt, question }]
     recentRounds: [],   // [{ id, title, seed, unitIds, counts, createdAt }]
+    activeSessions: {}, // sessionKey -> { key, kind, title, mode, unitId, lessonId, lessonMode, stepLevel, stepCount, roundSet, idx, total, firstTryCorrect, wrongInSession, firstTryWrong, hintLevel, updatedAt }
     missionCounts: { 1: 5, 2: 3, 3: 0, 4: 0 },   // 오늘미션 기본: 8문제 (개념 5 / 유형 3)
     challengeCounts: { 1: 0, 2: 0, 3: 3, 4: 2 }, // 도전문제 기본: 5문제 (응용 3 / 심화 2)
     unitQuizCounts: { 1: 6, 2: 8, 3: 4, 4: 2 },  // 단원 문제 풀기 기본: 20문제
@@ -66,6 +67,7 @@
       if (!Array.isArray(state.wrongNotes)) state.wrongNotes = [];
       if (!Array.isArray(state.recentRounds)) state.recentRounds = [];
       if (!state.lessonProgress || typeof state.lessonProgress !== 'object') state.lessonProgress = {};
+      if (!state.activeSessions || typeof state.activeSessions !== 'object') state.activeSessions = {};
       return state;
     } catch (_) {
       state = deepClone(DEFAULT_STATE);
@@ -189,6 +191,77 @@
     save();
   }
 
+  /* ===================== 풀이 중 자동 임시저장 · 이어풀기 세션 관리 ===================== */
+  function saveSession(key, data) {
+    if (!key) return;
+    const s = get();
+    if (!s.activeSessions || typeof s.activeSessions !== 'object') s.activeSessions = {};
+    const qs = data && data.roundSet && data.roundSet.questions;
+    const total = Array.isArray(qs) ? qs.length : 0;
+    const idx = Math.max(0, Number(data && data.idx) || 0);
+    if (!data || !total || idx >= total) {
+      delete s.activeSessions[key];
+      save();
+      return;
+    }
+    s.activeSessions[key] = Object.assign({}, data, {
+      key: key,
+      idx: idx,
+      total: total,
+      updatedAt: new Date().toISOString()
+    });
+    const keys = Object.keys(s.activeSessions);
+    if (keys.length > 10) {
+      keys.sort(function (a, b) {
+        return String(s.activeSessions[b].updatedAt || '').localeCompare(String(s.activeSessions[a].updatedAt || ''));
+      });
+      keys.slice(10).forEach(function (oldK) { delete s.activeSessions[oldK]; });
+    }
+    save();
+  }
+
+  function getSession(key) {
+    if (!key) return null;
+    const s = get();
+    const item = s.activeSessions && s.activeSessions[key];
+    if (!item || !item.roundSet || !Array.isArray(item.roundSet.questions) || !item.roundSet.questions.length) {
+      return null;
+    }
+    if (item.idx >= item.roundSet.questions.length) return null;
+    return item;
+  }
+
+  function clearSession(key) {
+    if (!key) return;
+    const s = get();
+    if (s.activeSessions && s.activeSessions[key]) {
+      delete s.activeSessions[key];
+      save();
+    }
+  }
+
+  function getLatestSession(filterFn) {
+    const s = get();
+    const map = s.activeSessions || {};
+    const list = Object.keys(map).map(function (k) { return map[k]; }).filter(function (item) {
+      if (!item || !item.roundSet || !Array.isArray(item.roundSet.questions) || !item.roundSet.questions.length) return false;
+      if (item.idx >= item.roundSet.questions.length) return false;
+      if (item.idx <= 0 && !item.firstTryWrong && !item.hintLevel) return false;
+      return filterFn ? !!filterFn(item) : true;
+    });
+    if (!list.length) return null;
+    list.sort(function (a, b) {
+      return String(b.updatedAt || '').localeCompare(String(a.updatedAt || ''));
+    });
+    return list[0];
+  }
+
+  function getLessonSession(lessonId) {
+    return getLatestSession(function (item) {
+      return item.kind === 'lesson' && item.lessonId === lessonId;
+    });
+  }
+
   function exportJSON() {
     return JSON.stringify(get(), null, 2);
   }
@@ -216,6 +289,11 @@
     clearWrongNotes: clearWrongNotes,
     markLessonComplete: markLessonComplete,
     addRecentRound: addRecentRound,
+    saveSession: saveSession,
+    getSession: getSession,
+    clearSession: clearSession,
+    getLatestSession: getLatestSession,
+    getLessonSession: getLessonSession,
     exportJSON: exportJSON,
     importJSON: importJSON
   };

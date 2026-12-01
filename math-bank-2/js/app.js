@@ -281,6 +281,262 @@
     });
   }
 
+  /* ===================== ⏸️ 풀이 중 실수 이탈 방지 & 이어풀기 복원 ===================== */
+  let activeBackExitHandler = null;
+
+  function armQuizBackGuard() {
+    try {
+      if (!global.history || !global.history.pushState) return;
+      if (!(global.history.state && global.history.state.mathBankQuizGuard)) {
+        global.history.pushState({ mathBankQuizGuard: true }, '');
+      }
+    } catch (_) {}
+  }
+
+  function openQuizGuardModal(opts) {
+    const existing = document.getElementById('leave-quiz-modal');
+    if (existing) existing.remove();
+
+    const modal = document.createElement('div');
+    modal.id = 'leave-quiz-modal';
+    modal.className = 'modal-backdrop';
+    modal.innerHTML =
+      '<div class="modal-card leave-guard-card">' +
+        '<div class="modal-head lg-head">' +
+          '<h2>' + esc(opts.title || '⏸️ 잠깐! 풀이 중이에요') + '</h2>' +
+          '<button class="icon-btn" id="lq-close" aria-label="닫기">✕</button>' +
+        '</div>' +
+        '<div class="modal-body lg-body">' +
+          '<p class="lg-desc">' + (opts.desc || '') + '</p>' +
+        '</div>' +
+        '<div class="modal-foot lg-foot">' +
+          '<button class="btn btn-primary btn-lg btn-block" id="lq-stay">' + esc(opts.stayLabel || '▶ 계속 풀기') + '</button>' +
+          '<button class="btn btn-soft btn-block" id="lq-leave">' + esc(opts.leaveLabel || '💾 저장하고 나가기') + '</button>' +
+        '</div>' +
+      '</div>';
+
+    document.body.appendChild(modal);
+    function stay() {
+      MathBank.sound.playTap();
+      modal.remove();
+    }
+    modal.querySelector('#lq-close').addEventListener('click', stay);
+    modal.querySelector('#lq-stay').addEventListener('click', stay);
+    modal.addEventListener('click', function (e) { if (e.target === modal) stay(); });
+    modal.querySelector('#lq-leave').addEventListener('click', function () {
+      MathBank.speech.stop();
+      MathBank.sound.playTap();
+      modal.remove();
+      if (opts.onLeave) opts.onLeave();
+    });
+  }
+
+  function confirmLeaveQuiz(onLeave) {
+    const prog = MathBank.quizUI && MathBank.quizUI.getActiveProgress ? MathBank.quizUI.getActiveProgress() : null;
+    if (!prog || !prog.active || !prog.hasProgress || prog.completedCount >= prog.total) {
+      MathBank.speech.stop();
+      if (onLeave) onLeave();
+      return;
+    }
+    const statusLine = prog.completedCount > 0
+      ? ('지금까지 <b>' + prog.completedCount + ' / ' + prog.total + '문제</b> 풀었어요.')
+      : '1번 문제를 풀고 있는 중이에요.';
+    openQuizGuardModal({
+      title: '⏸️ 잠깐! 풀이 중이에요',
+      desc: statusLine + '<br/>지금 나가더라도 여기까지 <b>자동 저장</b>되니<br/>잠시 쉬었다가 언제든 이어서 풀 수 있어요!',
+      stayLabel: '▶ 계속 풀기',
+      leaveLabel: '💾 저장하고 나가기',
+      onLeave: onLeave
+    });
+  }
+
+  function confirmRerollQuiz(onConfirm) {
+    const prog = MathBank.quizUI && MathBank.quizUI.getActiveProgress ? MathBank.quizUI.getActiveProgress() : null;
+    if (!prog || !prog.active || !prog.hasProgress || prog.completedCount >= prog.total) {
+      if (onConfirm) onConfirm();
+      return;
+    }
+    const statusLine = prog.completedCount > 0
+      ? ('지금까지 <b>' + prog.completedCount + ' / ' + prog.total + '문제</b> 풀고 있어요.')
+      : '1번 문제를 풀고 있는 중이에요.';
+    openQuizGuardModal({
+      title: '🎲 새 문제로 바꿀까요?',
+      desc: statusLine + '<br/>새 문제를 뽑으면 지금 풀던 문제는 초기화되고<br/>처음(1번)부터 다시 시작해요.',
+      stayLabel: '▶ 풀던 문제 계속하기',
+      leaveLabel: '🎲 새 문제로 바꾸기',
+      onLeave: onConfirm
+    });
+  }
+
+  function launchTrackedStandaloneQuiz(cfg) {
+    const sessKey = cfg.sessionKey || '';
+    const roundSet = cfg.roundSet;
+    const returnView = cfg.returnView || 'learn';
+    const doneLabel = cfg.doneLabel || '목록으로 돌아가기 ➜';
+    const leaveNow = function () {
+      if (cfg.unitId) activeUnitId = cfg.unitId;
+      currentView = returnView;
+      render();
+    };
+
+    startQuiz({
+      roundSet: roundSet,
+      mode: cfg.mode || 'bank',
+      initialProgress: cfg.initialProgress || null,
+      doneLabel: doneLabel,
+      onStateChange: syncNavStats,
+      onProgress: function (p) {
+        if (!sessKey) return;
+        if (!p) {
+          MathBank.state.clearSession(sessKey);
+        } else {
+          MathBank.state.saveSession(sessKey, {
+            kind: 'standalone',
+            returnView: returnView,
+            unitId: cfg.unitId || '',
+            mode: cfg.mode || 'bank',
+            title: roundSet.title || '',
+            doneLabel: doneLabel,
+            roundSet: roundSet,
+            idx: p.idx,
+            firstTryCorrect: p.firstTryCorrect,
+            wrongInSession: p.wrongInSession,
+            firstTryWrong: p.firstTryWrong,
+            hintLevel: p.hintLevel
+          });
+        }
+      },
+      onResetSession: sessKey && cfg.onFreshStart ? function () {
+        MathBank.state.clearSession(sessKey);
+        cfg.onFreshStart();
+      } : null,
+      onReroll: cfg.onFreshStart ? function () {
+        confirmRerollQuiz(function () {
+          if (sessKey) MathBank.state.clearSession(sessKey);
+          cfg.onFreshStart();
+        });
+      } : null,
+      onComplete: function () {
+        if (sessKey) MathBank.state.clearSession(sessKey);
+        leaveNow();
+      },
+      onExit: function () {
+        confirmLeaveQuiz(leaveNow);
+      },
+      onOpenPDF: cfg.onOpenPDF || null,
+      _rawExit: leaveNow
+    });
+  }
+
+  function resumeSavedSession(sess) {
+    if (!sess || !sess.roundSet) return;
+    if (sess.kind === 'lesson' && sess.unitId && sess.lessonId) {
+      activeUnitId = sess.unitId;
+      activeLessonId = sess.lessonId;
+      lessonBankState.mode = sess.lessonMode || 'mission';
+      if (sess.stepLevel) lessonBankState.stepLevel = sess.stepLevel;
+      if (sess.stepCount) lessonBankState.stepCount = sess.stepCount;
+      lessonBankState.lastFps = {};
+      currentView = 'lesson';
+      render();
+      return;
+    }
+    const rv = sess.returnView || 'learn';
+    if (sess.unitId) activeUnitId = sess.unitId;
+    launchTrackedStandaloneQuiz({
+      sessionKey: sess.key,
+      roundSet: sess.roundSet,
+      mode: sess.mode || 'bank',
+      returnView: rv,
+      unitId: sess.unitId || '',
+      doneLabel: sess.doneLabel || (rv === 'unit' ? '단원으로 돌아가기 ➜' : rv === 'drill' ? '연산 드릴로 돌아가기 ➜' : '홈으로 돌아가기 ➜'),
+      initialProgress: sess,
+      onFreshStart: function () {
+        if (rv === 'unit' && sess.unitId) {
+          const fresh = MathBank.engine.buildCustomSet({
+            seed: MathBank.prng.makeCode('U'),
+            unitIds: [sess.unitId],
+            counts: Object.assign({}, MathBank.state.get().unitQuizCounts),
+            layout: 'workbook',
+            includeConcept: false
+          });
+          launchTrackedStandaloneQuiz({
+            sessionKey: sess.key,
+            roundSet: fresh,
+            mode: 'bank',
+            returnView: 'unit',
+            unitId: sess.unitId,
+            doneLabel: '단원으로 돌아가기 ➜',
+            onOpenPDF: function (rs) { openSheetWith(rs); },
+            onFreshStart: function () { resumeFreshStandalone(sess.key, 'unit', sess.unitId); }
+          });
+        } else if (rv === 'drill') {
+          resumeFreshStandalone(sess.key, 'drill', '');
+        } else {
+          currentView = rv;
+          render();
+        }
+      },
+      onOpenPDF: rv === 'drill' ? null : function (rs) { openSheetWith(rs); }
+    });
+  }
+
+  function resumeFreshStandalone(sessKey, kindView, uid) {
+    if (kindView === 'unit' && uid) {
+      const fresh = MathBank.engine.buildCustomSet({
+        seed: MathBank.prng.makeCode('U'),
+        unitIds: [uid],
+        counts: Object.assign({}, MathBank.state.get().unitQuizCounts),
+        layout: 'workbook',
+        includeConcept: false
+      });
+      launchTrackedStandaloneQuiz({
+        sessionKey: sessKey,
+        roundSet: fresh,
+        mode: 'bank',
+        returnView: 'unit',
+        unitId: uid,
+        doneLabel: '단원으로 돌아가기 ➜',
+        onOpenPDF: function (rs) { openSheetWith(rs); },
+        onFreshStart: function () { resumeFreshStandalone(sessKey, 'unit', uid); }
+      });
+    } else if (kindView === 'drill') {
+      const fresh = MathBank.drillBank.buildRound({
+        topicIds: drillState.topicIds,
+        styleMode: drillState.styleMode,
+        count: drillState.count,
+        seed: MathBank.prng.makeCode('DR')
+      });
+      launchTrackedStandaloneQuiz({
+        sessionKey: sessKey,
+        roundSet: fresh,
+        mode: 'bank',
+        returnView: 'drill',
+        doneLabel: '연산 드릴로 돌아가기 ➜',
+        onFreshStart: function () { resumeFreshStandalone(sessKey, 'drill', ''); }
+      });
+    }
+  }
+
+  global.addEventListener('popstate', function () {
+    if (currentView !== 'lesson' && currentView !== 'quiz') return;
+    // 모달이 열려 있으면 뒤로가기 시 모달만 먼저 닫기
+    const modals = document.querySelectorAll('.modal-backdrop');
+    if (modals.length > 0) {
+      modals[modals.length - 1].remove();
+      armQuizBackGuard();
+      return;
+    }
+    const exitFn = activeBackExitHandler || function () { currentView = 'learn'; render(); };
+    const prog = MathBank.quizUI && MathBank.quizUI.getActiveProgress ? MathBank.quizUI.getActiveProgress() : null;
+    if (prog && prog.active && prog.hasProgress && prog.completedCount < prog.total) {
+      armQuizBackGuard();
+      confirmLeaveQuiz(exitFn);
+    } else {
+      exitFn();
+    }
+  });
+
   /* 공용 맞춤 출제 설정 모달 (단원 문제 풀기 · 오늘미션 · 도전문제) */
   function openCountsConfigModal(opts) {
     const existing = document.getElementById('counts-config-modal');
@@ -524,10 +780,28 @@
       );
     }).join('');
 
+    const latestSess = MathBank.state.getLatestSession();
+    const resumeBannerHTML = latestSess
+      ? '<div class="resume-banner" id="home-resume-banner">' +
+          '<div class="rb-info">' +
+            '<span class="rb-tag">📌 이어풀기</span>' +
+            '<div class="rb-txt">' +
+              '<b>' + esc(latestSess.title || '풀던 문제') + '</b>' +
+              '<span>' + latestSess.idx + ' / ' + latestSess.total + '문제 완료 · ' + (latestSess.idx + 1) + '번부터 이어서 풀 수 있어요</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="rb-actions">' +
+            '<button class="btn btn-primary btn-sm" id="home-resume-go">▶ 이어 풀기</button>' +
+            '<button class="icon-btn rb-close" id="home-resume-dismiss" title="저장 기록 지우기" aria-label="닫기">✕</button>' +
+          '</div>' +
+        '</div>'
+      : '';
+
     appRoot.innerHTML =
       '<div class="amber-world">' +
         renderTopNav() +
         '<main class="simple-main">' +
+          resumeBannerHTML +
           '<div class="learn-bar">' +
             '<h1>어느 단원을 공부할까요?</h1>' +
             '<div class="sem-switch">' +
@@ -540,6 +814,22 @@
       '</div>';
 
     bindTopNav();
+
+    const homeResumeBtn = document.getElementById('home-resume-go');
+    if (homeResumeBtn && latestSess) {
+      homeResumeBtn.addEventListener('click', function () {
+        MathBank.sound.playTap();
+        resumeSavedSession(latestSess);
+      });
+    }
+    const homeDismissBtn = document.getElementById('home-resume-dismiss');
+    if (homeDismissBtn && latestSess) {
+      homeDismissBtn.addEventListener('click', function () {
+        MathBank.sound.playTap();
+        MathBank.state.clearSession(latestSess.key);
+        renderLearnHome();
+      });
+    }
 
     appRoot.querySelectorAll('[data-sem]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -563,19 +853,41 @@
   function renderUnit() {
     const u = MathBank.curriculum.getUnit(activeUnitId);
     const st = MathBank.state.get();
+    const unitQuizKey = 'standalone:unit:' + u.id;
+    const savedUnitQuiz = MathBank.state.getSession(unitQuizKey);
 
     const lessonItems = (u.lessons || []).map(function (l) {
       const done = st.lessonProgress[l.id] && st.lessonProgress[l.id].completed;
+      const lSess = MathBank.state.getLessonSession(l.id);
       return (
-        '<button class="clean-lesson-row' + (done ? ' done' : '') + '" data-open-lesson="' + l.id + '">' +
+        '<button class="clean-lesson-row' + (done ? ' done' : '') + (lSess ? ' in-progress' : '') + '" data-open-lesson="' + l.id + '">' +
           '<span class="clr-num">' + (done ? '✓' : l.order) + '</span>' +
           '<div class="clr-info">' +
-            '<div class="clr-title">' + esc(l.title) + '</div>' +
+            '<div class="clr-title-row">' +
+              '<span class="clr-title">' + esc(l.title) + '</span>' +
+              (lSess ? '<span class="clr-prog-pill">▶ 진행 중 ' + lSess.idx + '/' + lSess.total + '</span>' : '') +
+            '</div>' +
             '<div class="clr-sub">' + esc(l.summary) + '</div>' +
           '</div>' +
         '</button>'
       );
     }).join('');
+
+    const unitResumeHTML = savedUnitQuiz
+      ? '<div class="resume-banner unit-resume" id="unit-resume-banner">' +
+          '<div class="rb-info">' +
+            '<span class="rb-tag">📌 풀던 단원 문제</span>' +
+            '<div class="rb-txt">' +
+              '<b>' + esc(savedUnitQuiz.title || (u.shortTitle + ' 단원 문제')) + '</b>' +
+              '<span>' + savedUnitQuiz.idx + ' / ' + savedUnitQuiz.total + '문제 완료 · ' + (savedUnitQuiz.idx + 1) + '번부터 이어 풀기</span>' +
+            '</div>' +
+          '</div>' +
+          '<div class="rb-actions">' +
+            '<button class="btn btn-primary btn-sm" id="unit-resume-go">▶ 이어 풀기</button>' +
+            '<button class="icon-btn rb-close" id="unit-resume-dismiss" title="저장 기록 지우기" aria-label="닫기">✕</button>' +
+          '</div>' +
+        '</div>'
+      : '';
 
     appRoot.innerHTML =
       '<div class="page-shell" style="--u-main:' + u.theme.main + ';--u-dark:' + u.theme.dark + ';--u-soft:' + u.theme.soft + ';--u-border:' + u.theme.border + ';">' +
@@ -599,6 +911,8 @@
             '</div>' +
           '</div>' +
 
+          unitResumeHTML +
+
           '<section class="clean-panel">' +
             '<h2 class="clean-panel-title">교과서 순서대로 차시 목록</h2>' +
             '<div class="clean-lesson-list">' + lessonItems + '</div>' +
@@ -608,6 +922,22 @@
 
     bindTopNav();
 
+    const unitResumeBtn = document.getElementById('unit-resume-go');
+    if (unitResumeBtn && savedUnitQuiz) {
+      unitResumeBtn.addEventListener('click', function () {
+        MathBank.sound.playTap();
+        resumeSavedSession(savedUnitQuiz);
+      });
+    }
+    const unitDismissBtn = document.getElementById('unit-resume-dismiss');
+    if (unitDismissBtn && savedUnitQuiz) {
+      unitDismissBtn.addEventListener('click', function () {
+        MathBank.sound.playTap();
+        MathBank.state.clearSession(unitQuizKey);
+        renderUnit();
+      });
+    }
+
     document.getElementById('btn-back-learn').addEventListener('click', function () {
       MathBank.sound.playTap();
       currentView = 'learn';
@@ -616,6 +946,7 @@
 
     function launchUnitQuiz(countsObj) {
       const counts = Object.assign({ 1: 6, 2: 8, 3: 4, 4: 2 }, countsObj || {});
+      MathBank.state.clearSession(unitQuizKey);
       const set = MathBank.engine.buildCustomSet({
         seed: MathBank.prng.makeCode('U'),
         unitIds: [u.id],
@@ -623,14 +954,14 @@
         layout: 'workbook',
         includeConcept: false
       });
-      startQuiz({
+      launchTrackedStandaloneQuiz({
+        sessionKey: unitQuizKey,
         roundSet: set,
         mode: 'bank',
+        returnView: 'unit',
+        unitId: u.id,
         doneLabel: '단원으로 돌아가기 ➜',
-        onStateChange: syncNavStats,
-        onReroll: function () { launchUnitQuiz(counts); },
-        onComplete: function () { currentView = 'unit'; render(); },
-        onExit: function () { currentView = 'unit'; render(); },
+        onFreshStart: function () { launchUnitQuiz(counts); },
         onOpenPDF: function (rs) { openSheetWith(rs); }
       });
     }
@@ -686,7 +1017,14 @@
       row.addEventListener('click', function () {
         MathBank.sound.playTap();
         activeLessonId = row.getAttribute('data-open-lesson');
-        lessonBankState.mode = 'mission';
+        const savedL = MathBank.state.getLessonSession(activeLessonId);
+        if (savedL) {
+          lessonBankState.mode = savedL.lessonMode || 'mission';
+          if (savedL.stepLevel) lessonBankState.stepLevel = savedL.stepLevel;
+          if (savedL.stepCount) lessonBankState.stepCount = savedL.stepCount;
+        } else {
+          lessonBankState.mode = 'mission';
+        }
         lessonBankState.lastFps = {};
         currentView = 'lesson';
         render();
@@ -805,6 +1143,14 @@
       });
     }
 
+    function getLessonSessionKey(modeName, lvlOverride) {
+      const m = modeName || lessonBankState.mode;
+      if (m === 'mission') return 'lesson:' + l.id + ':mission';
+      if (m === 'challenge') return 'lesson:' + l.id + ':challenge';
+      if (m === 'levels') return 'lesson:' + l.id + ':levels:' + (lvlOverride || lessonBankState.stepLevel || 1);
+      return '';
+    }
+
     function openLessonModeConfig() {
       const st = MathBank.state.get();
       if (lessonBankState.mode === 'mission') {
@@ -820,8 +1166,9 @@
           ],
           onApply: function (nextCounts) {
             MathBank.state.updateMissionCounts(nextCounts);
+            MathBank.state.clearSession(getLessonSessionKey('mission'));
             lessonBankState.lastFps = {};
-            loadLessonSet();
+            loadLessonSet(true);
           }
         });
       } else if (lessonBankState.mode === 'challenge') {
@@ -837,29 +1184,36 @@
           ],
           onApply: function (nextCounts) {
             MathBank.state.updateChallengeCounts(nextCounts);
+            MathBank.state.clearSession(getLessonSessionKey('challenge'));
             lessonBankState.lastFps = {};
-            loadLessonSet();
+            loadLessonSet(true);
           }
         });
       }
     }
 
-    function loadLessonSet() {
+    function loadLessonSet(forceFresh) {
       MathBank.speech.stop();
       syncLessonChrome();
       const mountEl = document.getElementById('lesson-quiz-mount');
       if (!mountEl) return;
 
       const st = MathBank.state.get();
+      const curMode = lessonBankState.mode;
+      const curLvl = lessonBankState.stepLevel;
+      const curStepCnt = lessonBankState.stepCount;
+      const sessKey = getLessonSessionKey(curMode, curLvl);
+      const savedSess = (!forceFresh && sessKey) ? MathBank.state.getSession(sessKey) : null;
+
       let set = null;
       let quizMode = 'lesson';
       let onNextLevel = null;
       let nextLevelLabel = '';
       let pdfCounts = { 1: 5, 2: 3, 3: 0, 4: 0 };
 
-      if (lessonBankState.mode === 'mission') {
+      if (curMode === 'mission') {
         pdfCounts = Object.assign({}, st.missionCounts);
-        set = MathBank.engine.buildMixedLessonSet({
+        set = savedSess ? savedSess.roundSet : MathBank.engine.buildMixedLessonSet({
           unitId: u.id,
           lessonId: l.id,
           counts: st.missionCounts,
@@ -869,12 +1223,12 @@
         onNextLevel = function () {
           lessonBankState.mode = 'challenge';
           lessonBankState.lastFps = {};
-          loadLessonSet();
+          loadLessonSet(false);
         };
         nextLevelLabel = '🔥 도전문제 풀기 ➜';
-      } else if (lessonBankState.mode === 'challenge') {
+      } else if (curMode === 'challenge') {
         pdfCounts = Object.assign({}, st.challengeCounts);
-        set = MathBank.engine.buildMixedLessonSet({
+        set = savedSess ? savedSess.roundSet : MathBank.engine.buildMixedLessonSet({
           unitId: u.id,
           lessonId: l.id,
           counts: st.challengeCounts,
@@ -886,27 +1240,26 @@
           onNextLevel = function () {
             lessonBankState.mode = 'wrong';
             lessonBankState.lastFps = {};
-            loadLessonSet();
+            loadLessonSet(false);
           };
           nextLevelLabel = '📝 오답노트 복습 ➜';
         }
-      } else if (lessonBankState.mode === 'levels') {
-        const lvl = lessonBankState.stepLevel;
+      } else if (curMode === 'levels') {
         pdfCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
-        pdfCounts[lvl] = 12;
-        set = MathBank.engine.buildLevelPracticeSet({
+        pdfCounts[curLvl] = 12;
+        set = savedSess ? savedSess.roundSet : MathBank.engine.buildLevelPracticeSet({
           unitId: u.id,
           lessonId: l.id,
-          level: lvl,
-          count: lessonBankState.stepCount,
+          level: curLvl,
+          count: curStepCnt,
           avoidFps: lessonBankState.lastFps
         });
-        const nextLv = STEP_LEVELS.find(function (x) { return x.id === lvl + 1; });
+        const nextLv = STEP_LEVELS.find(function (x) { return x.id === curLvl + 1; });
         if (nextLv) {
           onNextLevel = function () {
             lessonBankState.stepLevel = nextLv.id;
             lessonBankState.lastFps = {};
-            loadLessonSet();
+            loadLessonSet(false);
           };
           nextLevelLabel = nextLv.icon + ' ' + nextLv.label + ' 도전 ➜';
         }
@@ -926,7 +1279,7 @@
           mountEl.querySelector('#btn-empty-go-mission').addEventListener('click', function () {
             MathBank.sound.playTap();
             lessonBankState.mode = 'mission';
-            loadLessonSet();
+            loadLessonSet(false);
           });
           return;
         }
@@ -945,14 +1298,51 @@
         lessonId: l.id,
         embedded: true,
         autoRead: lessonBankState.autoRead,
+        initialProgress: savedSess || null,
         onAutoReadChange: function (val) { lessonBankState.autoRead = val; },
         onStateChange: syncLessonChrome,
-        onReroll: function () { loadLessonSet(); },
+        onProgress: function (p) {
+          if (!sessKey) return;
+          if (!p) {
+            MathBank.state.clearSession(sessKey);
+          } else {
+            MathBank.state.saveSession(sessKey, {
+              kind: 'lesson',
+              unitId: u.id,
+              lessonId: l.id,
+              lessonMode: curMode,
+              stepLevel: curLvl,
+              stepCount: curStepCnt,
+              mode: quizMode,
+              title: set.title || l.title,
+              roundSet: set,
+              idx: p.idx,
+              firstTryCorrect: p.firstTryCorrect,
+              wrongInSession: p.wrongInSession,
+              firstTryWrong: p.firstTryWrong,
+              hintLevel: p.hintLevel
+            });
+          }
+        },
+        onResetSession: sessKey ? function () {
+          MathBank.state.clearSession(sessKey);
+          loadLessonSet(true);
+        } : null,
+        onReroll: function () {
+          if (sessKey) MathBank.state.clearSession(sessKey);
+          loadLessonSet(true);
+        },
         onNextLevel: onNextLevel,
         nextLevelLabel: nextLevelLabel,
         doneLabel: '차시 목록으로',
-        onComplete: function () { currentView = 'unit'; render(); },
-        onExit: function () { currentView = 'unit'; render(); },
+        onComplete: function () {
+          if (sessKey) MathBank.state.clearSession(sessKey);
+          currentView = 'unit';
+          render();
+        },
+        onExit: function () {
+          confirmLeaveQuiz(function () { currentView = 'unit'; render(); });
+        },
         onOpenPDF: function () {
           openSheetWithParentGate(function () {
             if (lessonBankState.mode === 'wrong') {
@@ -978,39 +1368,50 @@
       });
     }
 
-    document.getElementById('btn-back-unit').addEventListener('click', function () {
-      MathBank.speech.stop();
-      MathBank.sound.playTap();
+    activeBackExitHandler = function () {
       currentView = 'unit';
       render();
+    };
+    armQuizBackGuard();
+
+    document.getElementById('btn-back-unit').addEventListener('click', function () {
+      MathBank.sound.playTap();
+      confirmLeaveQuiz(function () {
+        currentView = 'unit';
+        render();
+      });
     });
 
     appRoot.querySelectorAll('[data-lpb-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        MathBank.sound.playTap();
         const nextMode = btn.getAttribute('data-lpb-mode');
-        if (nextMode !== lessonBankState.mode) {
-          lessonBankState.mode = nextMode;
-          lessonBankState.lastFps = {};
-        }
-        loadLessonSet();
+        if (nextMode === lessonBankState.mode) return;
+        MathBank.sound.playTap();
+        lessonBankState.mode = nextMode;
+        lessonBankState.lastFps = {};
+        loadLessonSet(false);
       });
     });
 
     appRoot.querySelectorAll('[data-step-lvl]').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        const nextLvl = Number(btn.getAttribute('data-step-lvl')) || 1;
+        if (nextLvl === lessonBankState.stepLevel) return;
         MathBank.sound.playTap();
-        lessonBankState.stepLevel = Number(btn.getAttribute('data-step-lvl')) || 1;
+        lessonBankState.stepLevel = nextLvl;
         lessonBankState.lastFps = {};
-        loadLessonSet();
+        loadLessonSet(false);
       });
     });
 
     appRoot.querySelectorAll('[data-step-cnt]').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        const nextCnt = Number(btn.getAttribute('data-step-cnt')) || 5;
+        if (nextCnt === lessonBankState.stepCount) return;
         MathBank.sound.playTap();
-        lessonBankState.stepCount = Number(btn.getAttribute('data-step-cnt')) || 5;
-        loadLessonSet();
+        lessonBankState.stepCount = nextCnt;
+        MathBank.state.clearSession(getLessonSessionKey('levels', lessonBankState.stepLevel));
+        loadLessonSet(true);
       });
     });
 
@@ -1021,7 +1422,11 @@
 
     document.getElementById('btn-lesson-random').addEventListener('click', function () {
       MathBank.sound.playPop();
-      loadLessonSet();
+      confirmRerollQuiz(function () {
+        const k = getLessonSessionKey();
+        if (k) MathBank.state.clearSession(k);
+        loadLessonSet(true);
+      });
     });
 
     document.getElementById('btn-lesson-pdf').addEventListener('click', function () {
@@ -1060,7 +1465,7 @@
       });
     });
 
-    loadLessonSet();
+    loadLessonSet(false);
   }
 
   /* ===================== TAB 2. ⚡ 순수 연산 드릴 (1·2·3학년 세분화 + 혼합 출제) ===================== */
@@ -1201,6 +1606,9 @@
 
             '<div class="cs-cta">' +
               '<button class="btn btn-primary btn-lg btn-block" id="dr-print">🖨️ A4 PDF 인쇄 (' + totalSheets + '쪽)</button>' +
+              (MathBank.state.getSession('standalone:drill')
+                ? '<button class="btn btn-gold btn-lg btn-block" id="dr-resume">▶ 풀던 연산 이어 풀기 (' + MathBank.state.getSession('standalone:drill').idx + '/' + MathBank.state.getSession('standalone:drill').total + ')</button>'
+                : '') +
               '<button class="btn btn-success btn-lg btn-block" id="dr-play">📱 인앱에서 바로 풀기</button>' +
             '</div>' +
           '</aside>' +
@@ -1335,20 +1743,29 @@
     });
 
     function launchDrillQuiz() {
+      MathBank.state.clearSession('standalone:drill');
       const fresh = MathBank.drillBank.buildRound({
         topicIds: drillState.topicIds,
         styleMode: drillState.styleMode,
         count: drillState.count,
         seed: MathBank.prng.makeCode('DR')
       });
-      startQuiz({
+      launchTrackedStandaloneQuiz({
+        sessionKey: 'standalone:drill',
         roundSet: fresh,
         mode: 'bank',
+        returnView: 'drill',
         doneLabel: '연산 드릴로 돌아가기 ➜',
-        onStateChange: syncNavStats,
-        onReroll: function () { launchDrillQuiz(); },
-        onComplete: function () { currentView = 'drill'; render(); },
-        onExit: function () { currentView = 'drill'; render(); }
+        onFreshStart: function () { launchDrillQuiz(); }
+      });
+    }
+
+    const drResumeBtn = document.getElementById('dr-resume');
+    if (drResumeBtn) {
+      drResumeBtn.addEventListener('click', function () {
+        MathBank.sound.playTap();
+        const savedDr = MathBank.state.getSession('standalone:drill');
+        if (savedDr) resumeSavedSession(savedDr);
       });
     }
 
@@ -1811,13 +2228,13 @@
     document.getElementById('sh-play').addEventListener('click', function () {
       if (!rounds.length) return;
       MathBank.sound.playTap();
-      startQuiz({
+      MathBank.state.clearSession('standalone:sheet');
+      launchTrackedStandaloneQuiz({
+        sessionKey: 'standalone:sheet',
         roundSet: rounds[0],
         mode: isWrongSrc ? 'wrong' : 'bank',
-        doneLabel: '단원 학습으로 ➜',
-        onStateChange: syncNavStats,
-        onComplete: function () { currentView = isWrongSrc ? 'wrong' : 'learn'; render(); },
-        onExit: function () { currentView = isWrongSrc ? 'wrong' : 'learn'; render(); },
+        returnView: isWrongSrc ? 'wrong' : 'learn',
+        doneLabel: isWrongSrc ? '오답 노트로 ➜' : '단원 학습으로 ➜',
         onOpenPDF: function () { openSheetWithParentGate(); }
       });
     });
@@ -1826,6 +2243,8 @@
   /* ===================== 인앱 풀이 화면 (집중 모드) ===================== */
   function renderQuiz() {
     appRoot.innerHTML = '<div class="page-shell focus-mode"><main class="quiz-main focus-quiz-main" id="quiz-mount"></main></div>';
+    activeBackExitHandler = (activeQuizOpts && (activeQuizOpts._rawExit || activeQuizOpts.onExit)) || function () { currentView = 'learn'; render(); };
+    armQuizBackGuard();
     MathBank.quizUI.mount(document.getElementById('quiz-mount'), activeQuizOpts);
   }
 
@@ -1904,14 +2323,16 @@
       const variantSet = MathBank.engine.buildWrongNoteVariantQuiz(latestList, {
         title: '오답노트 · 다른 숫자 변형 복습'
       });
+      const leaveWrong = function () { currentView = 'wrong'; render(); };
       startQuiz({
         roundSet: variantSet,
         mode: 'wrong',
         doneLabel: '오답 노트로 ➜',
         onStateChange: syncNavStats,
-        onReroll: function () { launchWrongVariantQuiz(); },
-        onComplete: function () { currentView = 'wrong'; render(); },
-        onExit: function () { currentView = 'wrong'; render(); },
+        onReroll: function () { confirmRerollQuiz(launchWrongVariantQuiz); },
+        onComplete: leaveWrong,
+        onExit: function () { confirmLeaveQuiz(leaveWrong); },
+        _rawExit: leaveWrong,
         onOpenPDF: function () { openWrongSheetPDF(); }
       });
     }
@@ -2038,6 +2459,7 @@
 
   function render() {
     if (MathBank.quizUI && MathBank.quizUI.detach) MathBank.quizUI.detach();
+    activeBackExitHandler = null;
     global.scrollTo(0, 0);
     if (currentView === 'learn') renderLearnHome();
     else if (currentView === 'unit') renderUnit();
