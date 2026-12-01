@@ -1,0 +1,15 @@
+{
+  "name": "초등 2학년 수학 문제은행 & 일일학습지",
+  "short_name": "초2 수학은행",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#FFF7E6",
+  "theme_color": "#FFB648",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}
