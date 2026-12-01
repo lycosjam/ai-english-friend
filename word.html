@@ -418,6 +418,110 @@ html, body {
 }
 .speed-pill-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 0 var(--tertiary-box); }
 
+.live-tts-chip {
+  height: 42px;
+  padding: 0 10px;
+  border-radius: 14px;
+  border: 1.5px solid #99e5be;
+  background: #e9fbf1 !important;
+  color: #0b5d33 !important;
+  box-shadow: 0 4px 0 0 #6fd6a0;
+  font-family: 'Fredoka', 'Noto Sans KR', sans-serif;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.live-tts-chip:active { transform: translateY(2px); box-shadow: 0 1px 0 0 #6fd6a0; }
+.live-tts-chip.connecting {
+  background: #edf6ff !important;
+  border-color: #9ecdf8;
+  color: #005487 !important;
+  box-shadow: 0 4px 0 0 #70b7f2;
+}
+.live-tts-chip.fallback {
+  background: #fff6e0 !important;
+  border-color: #f3c86b;
+  color: #6a4800 !important;
+  box-shadow: 0 4px 0 0 #d9a433;
+}
+
+/* Study Resume Banner (Accidental exit / pause recovery) */
+.resume-banner {
+  flex-shrink: 0;
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px 8px 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #fff6d6 0%, #ffe699 100%) !important;
+  border: 2px solid #f0b429;
+  box-shadow: 0 4px 0 0 #d4960d, 0 6px 14px rgba(176, 118, 0, 0.14);
+}
+.resume-banner.show { display: flex; }
+.resume-banner-info {
+  min-width: 0;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.resume-banner-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #4a3000 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.resume-banner-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #6f4c00 !important;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.resume-banner-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.resume-go-btn {
+  border: none;
+  border-radius: 9999px;
+  padding: 7px 13px;
+  background: var(--primary-box) !important;
+  color: #ffffff !important;
+  box-shadow: 0 3px 0 0 var(--primary);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.resume-go-btn:active { transform: translateY(2px); box-shadow: 0 1px 0 0 var(--primary); }
+.resume-dismiss-btn {
+  width: 28px;
+  height: 28px;
+  border: none;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.72) !important;
+  color: #6f4c00 !important;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
 
 /* Week Pin / Graduated Filter Strip */
 .week-pin-bar {
@@ -2451,6 +2555,31 @@ body.mode-story .story-hills { display: block; }
 #storyModeRoot .st-splash-hint {
   font-size: 12px; font-weight: 800; color: #4f6f59 !important; line-height: 1.4;
 }
+#storyModeRoot .st-splash-resume-pill {
+  display: none;
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: #fff6d6 !important;
+  border: 2px solid #f0b429;
+  color: #5a3a00 !important;
+  font-size: 13px;
+  font-weight: 900;
+  box-shadow: 0 3px 0 #d4960d;
+}
+#storyModeRoot .st-splash-resume-pill.show { display: inline-flex; align-items: center; gap: 6px; }
+#storyModeRoot .st-splash-restart-btn {
+  display: none;
+  border: none;
+  background: transparent !important;
+  color: #2f5c3e !important;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-decoration: underline;
+  cursor: pointer;
+  padding: 4px 10px;
+}
+#storyModeRoot .st-splash-restart-btn.show { display: inline-block; }
 #storyModeRoot .st-msg {
   font-size: 13px; font-weight: 800; color: #c62828 !important; min-height: 18px; max-width: 380px; line-height: 1.4;
 }
@@ -2577,6 +2706,18 @@ body.mode-story .story-hills { display: block; }
           <span id="headerStageText" class="stage-picker-label">DAY 001</span>
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#3f4851" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><polyline points="6 9 12 15 18 9"/></svg>
         </button>
+      </div>
+      <button type="button" id="liveTtsChip" class="live-tts-chip" aria-label="Google Live 음성 상태">🤖 Live</button>
+    </div>
+
+    <div id="resumeSessionBanner" class="resume-banner" role="region" aria-label="공부하던 문제 이어하기">
+      <div class="resume-banner-info">
+        <div id="resumeBannerTitle" class="resume-banner-title">🔄 공부하던 문제가 있어요!</div>
+        <div id="resumeBannerSub" class="resume-banner-sub">방금 풀던 위치로 바로 돌아갈 수 있어요</div>
+      </div>
+      <div class="resume-banner-actions">
+        <button type="button" id="resumeGoBtn" class="resume-go-btn">이어하기 ▶</button>
+        <button type="button" id="resumeDismissBtn" class="resume-dismiss-btn" aria-label="저장된 문제 지우기" title="저장된 문제 지우기">✕</button>
       </div>
     </div>
 
@@ -2925,11 +3066,13 @@ body.mode-story .story-hills { display: block; }
       <button type="button" class="st-splash-book-btn" id="st_splashBookBtn">
         <span>📚</span><span id="st_splashBookName">I Can Draw!</span><span>▾</span>
       </button>
+      <div class="st-splash-resume-pill" id="st_resumeBadge">📌 읽던 곳: 1 / 7 문장</div>
       <div class="st-splash-actions">
         <button type="button" class="st-big-start" id="st_splashStartAi">🤖 AI 선생님과 시작하기</button>
-        <button type="button" class="st-big-start simple" id="st_splashStartSimple">🔊 간편 듣기로 바로 읽기</button>
+        <button type="button" class="st-big-start simple" id="st_splashStartSimple">🔊 듣기 전용으로 바로 읽기</button>
       </div>
-      <div class="st-splash-hint">API 키가 없거나 인터넷이 느려도 '간편 듣기'로 바로 읽을 수 있어요</div>
+      <button type="button" class="st-splash-restart-btn" id="st_splashRestartBtn">↺ 이 책 처음부터 다시 읽기</button>
+      <div class="st-splash-hint">모든 단어와 문장을 Google Live AI 음성으로 읽어줘요 (오프라인 시 기기 발음 자동 전환)</div>
       <div class="st-msg" id="st_splashMsg"></div>
     </section>
   </div>
@@ -2999,12 +3142,14 @@ body.mode-story .story-hills { display: block; }
         </div>
 
         <div class="sec-grp" style="background:#f4fbf5;padding:12px;border-radius:16px;border:1.5px solid #cdecd5">
-          <div class="sec-lbl"><span>2. Gemini API 키 (동화책 AI 선생님용)</span><span class="sec-sub">없어도 간편 듣기 가능</span></div>
+          <div class="sec-lbl"><span>2. Gemini API 키 (Google Live 음성 공통)</span><span class="sec-sub">모든 단어·문장·동화책 적용</span></div>
           <input id="st_apiKeyInput" type="password" class="inp-field" placeholder="AIza..." autocomplete="off" />
           <div class="mini-btn-row" style="align-items:center">
             <button type="button" class="mini-btn pull-now" id="st_testBtn">🔌 연결 확인</button>
+            <button type="button" class="mini-btn" id="clearLiveAudioCacheBtn">🗑️ Live 음성 캐시 비우기</button>
             <span class="st-res" id="st_testResult"></span>
           </div>
+          <p class="sec-sub" id="liveTtsCacheInfo">한 번 읽은 단어·문장의 Google Live 음성은 기기에 캐시되어 다음부터 즉시 재생돼요.</p>
         </div>
 
         <div class="sec-grp" style="background:#edf7ff;padding:12px;border-radius:16px;border:1.5px solid #cde5ff">
@@ -3017,7 +3162,7 @@ body.mode-story .story-hills { display: block; }
       <!-- ===== TAB 2: 단어장 설정 ===== -->
       <div class="settings-tab-pane" id="stab_word">
         <div class="tts-info-banner word">
-          🔊 <strong>단어장 발음 엔진:</strong> 빠른 원어민 기기 발음(Web Speech TTS)을 사용합니다. API 비용 없이 0.1초 만에 반응해요.
+          🤖 <strong>단어장 발음 엔진:</strong> 모든 단어와 예문 문장을 <strong>Google Live AI 음성(Gemini Live TTS)</strong>으로 읽어줍니다. 한 번 들은 발음은 기기에 캐시되어 즉시 재생되며, API 키가 없거나 오프라인일 때만 기기 발음으로 자동 전환돼요.
         </div>
 
         <div class="sec-grp">
@@ -3100,7 +3245,7 @@ body.mode-story .story-hills { display: block; }
       <!-- ===== TAB 3: 동화책(AI) 설정 ===== -->
       <div class="settings-tab-pane" id="stab_story">
         <div class="tts-info-banner story">
-          🤖 <strong>동화책 발음 엔진:</strong> Gemini Live AI 선생님(따라 말하기·문맥 뜻)을 기본으로 하며, API 키가 없거나 오프라인일 때는 단어장 기기 발음(간편 듣기)으로 즉시 전환됩니다.
+          🤖 <strong>동화책 발음 엔진:</strong> AI 선생님 모드(대화·따라 말하기)와 듣기 전용 모드 모두 <strong>Google Live AI 음성</strong>으로 모든 단어와 문장을 읽어줍니다. API 키가 없거나 오프라인일 때만 기기 발음으로 자동 전환돼요.
         </div>
 
         <div class="sec-grp" style="background:#f0eee8;padding:12px;border-radius:16px">
@@ -3114,7 +3259,7 @@ body.mode-story .story-hills { display: block; }
         </div>
 
         <div class="sec-grp">
-          <div class="sec-lbl"><span>2. AI 선생님 목소리</span></div>
+          <div class="sec-lbl"><span>2. Google Live AI 선생님 목소리</span><span class="sec-sub">단어장·동화책 공통</span></div>
           <div class="grid-2 seg-box">
             <button type="button" class="opt-btn st-voice-btn" data-st-voice="female">👩 여자 선생님 (Aoede)</button>
             <button type="button" class="opt-btn st-voice-btn" data-st-voice="male">👨 남자 선생님 (Puck)</button>
@@ -3186,6 +3331,857 @@ body.mode-story .story-hills { display: block; }
 
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script>
+// ==================== Shared Study Position & Session Persistence Store ====================
+window.ResumeStore = (() => {
+  const KEY = 'word_app_resume_v1';
+  function load() {
+    try {
+      const raw = JSON.parse(localStorage.getItem(KEY) || 'null');
+      if (raw && typeof raw === 'object') return raw;
+    } catch (e) {}
+    return { activeHubTab: 'word', word: null, story: null, updatedAt: 0 };
+  }
+  function savePatch(patch) {
+    try {
+      const cur = load();
+      const next = { ...cur, ...patch, updatedAt: Date.now() };
+      localStorage.setItem(KEY, JSON.stringify(next));
+      return next;
+    } catch (e) {
+      return null;
+    }
+  }
+  return {
+    load,
+    saveHubTab(tabName) { return savePatch({ activeHubTab: tabName === 'story' ? 'story' : 'word' }); },
+    saveWord(wordState) { return savePatch({ word: wordState }); },
+    saveStory(storyState) { return savePatch({ story: storyState }); }
+  };
+})();
+
+// ==================== Shared Google Live TTS Engine (Gemini Live Audio + IndexedDB Cache) ====================
+window.LiveTts = (() => {
+  const MODEL = 'gemini-3.8-live';
+  const STORY_STORE_KEY = 'tent_reader_live_v3';
+  const VOICES = {
+    female: { voice: 'Aoede', label: '여자 선생님', desc: 'warm, clear young female native American English teacher (Aoede)' },
+    male:   { voice: 'Puck',  label: '남자 선생님', desc: 'warm, friendly young male native American English teacher (Puck)' }
+  };
+  const IDB_NAME = 'word_live_tts_cache_v1';
+  const IDB_STORE = 'audio';
+  const MAX_IDB_ITEMS = 450;
+  const MAX_MEM_ITEMS = 160;
+  const MAX_TURNS_PER_WS = 24;
+
+  let apiKey = '';
+  let voiceKey = 'female';
+  let suspendedForStoryLive = false;
+
+  let ws = null;
+  let connected = false;
+  let setupDone = false;
+  let turnCount = 0;
+  let status = 'no-key'; // 'live' | 'connecting' | 'no-key' | 'fallback'
+  const statusListeners = new Set();
+
+  let outCtx = null;
+  let playAt = 0;
+  let activeSources = [];
+  let activeSeq = 0;
+  let activeOnEnd = null;
+  let activeOnEndCalled = false;
+
+  let turnInFlight = false;
+  let activeTurnSeq = 0;
+  let activeTurnReq = null;
+  let discardingCurrentTurn = false;
+  let receivedAudioInTurn = false;
+  let activeCacheKey = '';
+  let currentTurnRawChunks = [];
+  let queuedRequest = null;
+  let queueFlushTimer = null;
+  let turnWatchdogTimer = null;
+  let connectWatchdogTimer = null;
+  let fallbackSafetyTimer = null;
+
+  const memCache = new Map();
+  let idbPromise = null;
+
+  // Browser speechSynthesis fallback voices
+  let enFallbackVoice = null;
+  let koFallbackVoice = null;
+  function loadFallbackVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const list = speechSynthesis.getVoices() || [];
+    enFallbackVoice = list.find(v => /en-US/i.test(v.lang) && /Google|Samantha|Aria|Jenny|Natural/i.test(v.name))
+                   || list.find(v => /en-US/i.test(v.lang))
+                   || list.find(v => /^en/i.test(v.lang))
+                   || null;
+    koFallbackVoice = list.find(v => /ko-KR/i.test(v.lang) && /Google|Yuna|Sora|Natural/i.test(v.name))
+                   || list.find(v => /^ko/i.test(v.lang))
+                   || null;
+  }
+  if ('speechSynthesis' in window) {
+    loadFallbackVoices();
+    speechSynthesis.onvoiceschanged = loadFallbackVoices;
+  }
+
+  function setStatus(next) {
+    if (status === next) return;
+    status = next;
+    statusListeners.forEach(fn => { try { fn(status); } catch (e) {} });
+  }
+
+  function loadLiveConfig() {
+    const prevKey = apiKey;
+    const prevVoice = voiceKey;
+    try {
+      const saved = JSON.parse(localStorage.getItem(STORY_STORE_KEY) || '{}');
+      apiKey = String(saved.apiKey || '').trim();
+      voiceKey = (saved.voice === 'male') ? 'male' : 'female';
+    } catch (e) {
+      apiKey = '';
+      voiceKey = 'female';
+    }
+    if (!apiKey) {
+      closeSocket();
+      setStatus('no-key');
+    } else if (prevKey !== apiKey || prevVoice !== voiceKey) {
+      closeSocket();
+      setStatus('connecting');
+    } else if (!connected && status === 'no-key') {
+      setStatus('connecting');
+    }
+  }
+
+  function wsUrl(key) {
+    return `wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=${encodeURIComponent(key)}`;
+  }
+
+  function cleanForTts(text) {
+    return String(text || '')
+      .replace(/\{\{/g, '').replace(/\}\}/g, '')
+      .replace(/\([^)]*\)/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function getSpeedInfo(rate) {
+    const r = Number(rate);
+    if (!isFinite(r) || r >= 0.93) return { bucket: '1.0', rate: 1.0, desc: 'natural normal speed (1.0x), clear and lively' };
+    if (r >= 0.72) return { bucket: '0.8', rate: 0.8, desc: 'slightly slow and crisp (0.8x), easy for a child to hear every sound' };
+    if (r >= 0.57) return { bucket: '0.65', rate: 0.65, desc: 'slow and carefully articulated (0.65x), clear pauses between words' };
+    return { bucket: '0.5', rate: 0.5, desc: 'very slow, super clear enunciation for young beginners (0.5x)' };
+  }
+
+  function detectKind(clean, explicitKind) {
+    if (explicitKind === 'word' || explicitKind === 'sentence' || explicitKind === 'ko') return explicitKind;
+    if (/[\u3131-\uD79D]/.test(clean)) return 'ko';
+    if (clean.includes(' ') || /[.!?]$/.test(clean)) return 'sentence';
+    return 'word';
+  }
+
+  function makeCacheKey(clean, rate, kind) {
+    const v = VOICES[voiceKey] || VOICES.female;
+    const sp = getSpeedInfo(rate);
+    const norm = kind === 'word' ? clean.toLowerCase() : clean;
+    return `v1|${MODEL}|${v.voice}|${sp.bucket}|${kind}|${norm}`;
+  }
+
+  // ---------- IndexedDB Persistent Audio Cache ----------
+  function openCacheDB() {
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise((resolve, reject) => {
+      if (!('indexedDB' in window)) return reject(new Error('no-idb'));
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(IDB_STORE)) {
+          const store = db.createObjectStore(IDB_STORE, { keyPath: 'key' });
+          store.createIndex('ts', 'ts', { unique: false });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    }).catch(() => null);
+    return idbPromise;
+  }
+
+  function setMemCache(key, bytes) {
+    if (memCache.has(key)) memCache.delete(key);
+    memCache.set(key, bytes);
+    while (memCache.size > MAX_MEM_ITEMS) {
+      const oldest = memCache.keys().next().value;
+      memCache.delete(oldest);
+    }
+  }
+
+  async function getCachedPcm(key) {
+    const memHit = memCache.get(key);
+    if (memHit && memHit.byteLength > 0) {
+      // Refresh LRU position
+      memCache.delete(key);
+      memCache.set(key, memHit);
+      return memHit;
+    }
+    try {
+      const db = await openCacheDB();
+      if (!db) return null;
+      const rec = await new Promise(resolve => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      });
+      if (rec && rec.pcm) {
+        const bytes = rec.pcm instanceof Uint8Array ? rec.pcm : new Uint8Array(rec.pcm);
+        if (bytes.byteLength > 0) {
+          setMemCache(key, bytes);
+          return bytes;
+        }
+      }
+    } catch (e) {}
+    return null;
+  }
+
+  async function saveCachedPcm(key, chunks) {
+    if (!key || !chunks || !chunks.length) return;
+    let total = 0;
+    for (const c of chunks) total += c.byteLength;
+    if (total < 160) return; // ignore empty/corrupt audio
+    const merged = new Uint8Array(total);
+    let offset = 0;
+    for (const c of chunks) {
+      merged.set(c, offset);
+      offset += c.byteLength;
+    }
+    setMemCache(key, merged);
+    try {
+      const db = await openCacheDB();
+      if (!db) return;
+      await new Promise(resolve => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        const store = tx.objectStore(IDB_STORE);
+        store.put({ key, pcm: merged.buffer.slice(0), ts: Date.now() });
+        const countReq = store.count();
+        countReq.onsuccess = () => {
+          const overflow = countReq.result - MAX_IDB_ITEMS;
+          if (overflow > 0) {
+            let toDel = overflow;
+            const idx = store.index('ts');
+            idx.openCursor().onsuccess = ev => {
+              const cur = ev.target.result;
+              if (cur && toDel > 0) {
+                cur.delete();
+                toDel--;
+                cur.continue();
+              }
+            };
+          }
+        };
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      });
+    } catch (e) {}
+  }
+
+  async function clearCache() {
+    memCache.clear();
+    try {
+      const db = await openCacheDB();
+      if (!db) return;
+      await new Promise(resolve => {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).clear();
+        tx.oncomplete = resolve;
+        tx.onerror = resolve;
+      });
+    } catch (e) {}
+  }
+
+  async function getCacheCount() {
+    try {
+      const db = await openCacheDB();
+      if (!db) return memCache.size;
+      return await new Promise(resolve => {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).count();
+        req.onsuccess = () => resolve(req.result || 0);
+        req.onerror = () => resolve(memCache.size);
+      });
+    } catch (e) {
+      return memCache.size;
+    }
+  }
+
+  // ---------- Web Audio 24kHz Player ----------
+  function ensureAudioCtx() {
+    if (!outCtx) outCtx = new (window.AudioContext || window.webkitAudioContext)({ sampleRate: 24000 });
+    if (outCtx.state === 'suspended') outCtx.resume().catch(() => {});
+    return outCtx;
+  }
+
+  function unlockAudio() {
+    try {
+      if (outCtx && outCtx.state === 'suspended') outCtx.resume().catch(() => {});
+    } catch (e) {}
+    if (apiKey && !suspendedForStoryLive && (!ws || ws.readyState === WebSocket.CLOSED)) {
+      connect();
+    }
+  }
+  window.addEventListener('pointerdown', unlockAudio, { passive: true });
+  window.addEventListener('keydown', unlockAudio, { passive: true });
+
+  function pcmBytesToFloat32(bytes) {
+    const len = bytes.byteLength >> 1;
+    const f32 = new Float32Array(len);
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    for (let i = 0; i < len; i++) {
+      f32[i] = dv.getInt16(i * 2, true) / 32768;
+    }
+    return f32;
+  }
+
+  function base64ToUint8(b64) {
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  }
+
+  function finishActiveUtterance(seq) {
+    if (seq !== activeSeq || activeOnEndCalled) return;
+    activeOnEndCalled = true;
+    const cb = activeOnEnd;
+    activeOnEnd = null;
+    if (cb) {
+      try { cb(); } catch (e) {}
+    }
+  }
+
+  function stopAudioOnly() {
+    clearTimeout(fallbackSafetyTimer);
+    activeSources.forEach(s => {
+      try { s.onended = null; s.stop(); } catch (e) {}
+    });
+    activeSources = [];
+    if (outCtx) playAt = outCtx.currentTime;
+    try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
+  }
+
+  function scheduleFloat32(f32, seq, isCached) {
+    if (seq !== activeSeq || !f32.length) return;
+    const ctx = ensureAudioCtx();
+    const buf = ctx.createBuffer(1, f32.length, 24000);
+    buf.getChannelData(0).set(f32);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    src.connect(ctx.destination);
+    const now = ctx.currentTime;
+    const lead = isCached ? 0.015 : 0.055;
+    if (playAt < now + 0.005) playAt = now + lead;
+    src.start(playAt);
+    playAt += buf.duration;
+    activeSources.push(src);
+    src.onended = () => {
+      activeSources = activeSources.filter(s => s !== src);
+      if (seq === activeSeq && activeSources.length === 0 && (isCached || !turnInFlight)) {
+        finishActiveUtterance(seq);
+      }
+    };
+  }
+
+  function playCachedBytes(bytes, seq) {
+    if (seq !== activeSeq) return;
+    stopAudioOnly();
+    const f32 = pcmBytesToFloat32(bytes);
+    if (!f32.length) {
+      finishActiveUtterance(seq);
+      return;
+    }
+    scheduleFloat32(f32, seq, true);
+  }
+
+  // ---------- Device SpeechSynthesis Fallback (Offline / No-Key / Error) ----------
+  function fallbackSpeak(req) {
+    if (!req || req.seq !== activeSeq) return;
+    stopAudioOnly();
+    if (!('speechSynthesis' in window)) {
+      finishActiveUtterance(req.seq);
+      return;
+    }
+    try {
+      const u = new SpeechSynthesisUtterance(req.clean);
+      const isKo = req.kind === 'ko';
+      u.lang = isKo ? 'ko-KR' : 'en-US';
+      if (isKo && koFallbackVoice) u.voice = koFallbackVoice;
+      else if (!isKo && enFallbackVoice) u.voice = enFallbackVoice;
+      u.rate = isKo ? 0.96 : Math.max(0.5, Math.min(1.0, Number(req.rate) || 0.8));
+      u.pitch = 1.04;
+      let done = false;
+      const onFinish = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(fallbackSafetyTimer);
+        finishActiveUtterance(req.seq);
+      };
+      u.onend = onFinish;
+      u.onerror = onFinish;
+      speechSynthesis.speak(u);
+      // Safety timer in case Android Chrome drops utterance onend
+      const estMs = Math.max(2200, Math.min(18000, req.clean.length * 140 + 1800));
+      fallbackSafetyTimer = setTimeout(onFinish, estMs);
+    } catch (e) {
+      finishActiveUtterance(req.seq);
+    }
+  }
+
+  // ---------- Gemini Live WebSocket TTS ----------
+  function buildSystemPrompt() {
+    const v = VOICES[voiceKey] || VOICES.female;
+    return `You are a pure, strict native TTS narrator for children's English learning (${v.desc}).
+ABSOLUTE RULES:
+1. Keep the EXACT same ${v.label} (${v.voice}) voice, gender, pitch, and warm clear tone on every turn.
+2. NEVER output greetings, filler, confirmations, explanations, or translations (never say "Sure", "Okay", "Here you go", "Repeat after me", etc.).
+3. Output ONLY the spoken audio of the exact text after the prefix, then stop immediately.
+4. "TTS_WORD:" -> Pronounce ONLY that exact English word clearly once at the requested speed, then stop immediately. Even for 1-letter words like "I" or "a", say the word naturally once and stop.
+5. "TTS_SENTENCE:" -> Read ONLY that exact English sentence once with natural, warm child-friendly intonation at the requested speed, then stop immediately.
+6. "TTS_KO:" -> Read ONLY that exact Korean text warmly and clearly once, then stop immediately.`;
+  }
+
+  function closeSocket() {
+    clearTimeout(connectWatchdogTimer);
+    clearTimeout(turnWatchdogTimer);
+    clearTimeout(queueFlushTimer);
+    const s = ws;
+    ws = null;
+    connected = false;
+    setupDone = false;
+    turnInFlight = false;
+    discardingCurrentTurn = false;
+    activeTurnReq = null;
+    activeCacheKey = '';
+    currentTurnRawChunks = [];
+    if (s) { try { s.close(1000); } catch (e) {} }
+  }
+
+  function resetTurnWatchdog(ms, expectedSeq) {
+    clearTimeout(turnWatchdogTimer);
+    turnWatchdogTimer = setTimeout(() => {
+      if (!turnInFlight || activeTurnSeq !== expectedSeq) return;
+      const stalledReq = activeTurnReq;
+      const hadAudio = receivedAudioInTurn;
+      turnInFlight = false;
+      discardingCurrentTurn = false;
+      activeTurnReq = null;
+      activeCacheKey = '';
+      currentTurnRawChunks = [];
+      if (stalledReq && stalledReq.seq === activeSeq) {
+        if (!hadAudio) {
+          setStatus('fallback');
+          fallbackSpeak(stalledReq);
+        } else if (activeSources.length === 0) {
+          finishActiveUtterance(stalledReq.seq);
+        }
+      }
+      flushQueuedRequestIfAny();
+    }, ms);
+  }
+
+  function dispatchTurn(req) {
+    if (!req || req.seq !== activeSeq) return;
+    if (!ws || ws.readyState !== WebSocket.OPEN || !setupDone) {
+      queuedRequest = req;
+      connect();
+      return;
+    }
+    clearTimeout(queueFlushTimer);
+    stopAudioOnly();
+    turnInFlight = true;
+    discardingCurrentTurn = false;
+    receivedAudioInTurn = false;
+    activeTurnSeq = req.seq;
+    activeTurnReq = req;
+    activeCacheKey = req.cacheKey;
+    currentTurnRawChunks = [];
+
+    const v = VOICES[voiceKey] || VOICES.female;
+    const sp = getSpeedInfo(req.rate);
+    let promptText = '';
+    if (req.kind === 'ko') {
+      promptText = `[Voice:${v.voice}] TTS_KO: ${req.clean}`;
+    } else if (req.kind === 'sentence') {
+      promptText = `[Voice:${v.voice} | Speed:${sp.desc}] TTS_SENTENCE: ${req.clean}`;
+    } else {
+      promptText = `[Voice:${v.voice} | Speed:${sp.desc}] TTS_WORD: ${req.clean}`;
+    }
+
+    resetTurnWatchdog(5500, req.seq);
+    try {
+      ws.send(JSON.stringify({
+        clientContent: {
+          turns: [{ role: 'user', parts: [{ text: promptText }] }],
+          turnComplete: true
+        }
+      }));
+    } catch (e) {
+      turnInFlight = false;
+      activeTurnReq = null;
+      setStatus('fallback');
+      fallbackSpeak(req);
+    }
+  }
+
+  function flushQueuedRequestIfAny() {
+    clearTimeout(queueFlushTimer);
+    if (!queuedRequest) return false;
+    const req = queuedRequest;
+    queuedRequest = null;
+    if (req.seq !== activeSeq) return false;
+    discardingCurrentTurn = false;
+    turnInFlight = false;
+    if (turnCount >= MAX_TURNS_PER_WS) {
+      queuedRequest = req;
+      closeSocket();
+      connect();
+      return true;
+    }
+    dispatchTurn(req);
+    return true;
+  }
+
+  function handleMessage(msg) {
+    if (msg.error) {
+      const pending = activeTurnReq || queuedRequest;
+      queuedRequest = null;
+      closeSocket();
+      setStatus('fallback');
+      if (pending && pending.seq === activeSeq && !receivedAudioInTurn) {
+        fallbackSpeak(pending);
+      }
+      return;
+    }
+    if (msg.setupComplete) {
+      clearTimeout(connectWatchdogTimer);
+      setupDone = true;
+      turnCount = 0;
+      setStatus('live');
+      flushQueuedRequestIfAny();
+      return;
+    }
+
+    const sc = msg.serverContent;
+    if (!sc) return;
+
+    if (sc.interrupted) {
+      clearTimeout(turnWatchdogTimer);
+      turnInFlight = false;
+      activeTurnReq = null;
+      activeCacheKey = '';
+      currentTurnRawChunks = [];
+      if (discardingCurrentTurn) {
+        discardingCurrentTurn = false;
+        flushQueuedRequestIfAny();
+      }
+      return;
+    }
+
+    if (discardingCurrentTurn) {
+      if (sc.turnComplete) {
+        clearTimeout(turnWatchdogTimer);
+        discardingCurrentTurn = false;
+        turnInFlight = false;
+        activeTurnReq = null;
+        activeCacheKey = '';
+        currentTurnRawChunks = [];
+        flushQueuedRequestIfAny();
+      }
+      return;
+    }
+
+    for (const part of (sc.modelTurn && sc.modelTurn.parts) || []) {
+      if (part.inlineData && String(part.inlineData.mimeType || '').startsWith('audio/pcm') && part.inlineData.data) {
+        receivedAudioInTurn = true;
+        resetTurnWatchdog(12000, activeTurnSeq);
+        const rawBytes = base64ToUint8(part.inlineData.data);
+        if (activeCacheKey) currentTurnRawChunks.push(rawBytes);
+        if (activeTurnSeq === activeSeq) {
+          scheduleFloat32(pcmBytesToFloat32(rawBytes), activeTurnSeq, false);
+        }
+      }
+    }
+
+    if (sc.turnComplete) {
+      clearTimeout(turnWatchdogTimer);
+      const finishedSeq = activeTurnSeq;
+      const finishedReq = activeTurnReq;
+      const hadAudio = receivedAudioInTurn;
+      const saveKey = activeCacheKey;
+      const saveChunks = currentTurnRawChunks.slice();
+
+      turnInFlight = false;
+      activeTurnReq = null;
+      activeCacheKey = '';
+      currentTurnRawChunks = [];
+      turnCount += 1;
+
+      if (saveKey && saveChunks.length > 0 && finishedSeq === activeSeq) {
+        saveCachedPcm(saveKey, saveChunks);
+      }
+
+      if (flushQueuedRequestIfAny()) return;
+
+      if (finishedSeq === activeSeq) {
+        if (!hadAudio && finishedReq) {
+          fallbackSpeak(finishedReq);
+        } else if (activeSources.length === 0) {
+          finishActiveUtterance(finishedSeq);
+        }
+      }
+    }
+  }
+
+  function connect() {
+    if (suspendedForStoryLive) return false;
+    if (!apiKey) {
+      setStatus('no-key');
+      return false;
+    }
+    if (ws && (ws.readyState === WebSocket.OPEN || ws.readyState === WebSocket.CONNECTING)) {
+      return true;
+    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setStatus('fallback');
+      return false;
+    }
+
+    setStatus('connecting');
+    let sock;
+    try {
+      sock = new WebSocket(wsUrl(apiKey));
+    } catch (e) {
+      setStatus('fallback');
+      return false;
+    }
+    ws = sock;
+    connected = false;
+    setupDone = false;
+
+    clearTimeout(connectWatchdogTimer);
+    connectWatchdogTimer = setTimeout(() => {
+      if (ws === sock && !setupDone) {
+        const pending = queuedRequest;
+        queuedRequest = null;
+        closeSocket();
+        setStatus('fallback');
+        if (pending && pending.seq === activeSeq) fallbackSpeak(pending);
+      }
+    }, 6500);
+
+    sock.onopen = () => {
+      if (ws !== sock) return;
+      connected = true;
+      const v = VOICES[voiceKey] || VOICES.female;
+      sock.send(JSON.stringify({
+        setup: {
+          model: 'models/' + MODEL,
+          generationConfig: {
+            responseModalities: ['AUDIO'],
+            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: v.voice } } }
+          },
+          systemInstruction: { parts: [{ text: buildSystemPrompt() }] }
+        }
+      }));
+    };
+
+    sock.onmessage = async ev => {
+      if (ws !== sock) return;
+      let raw = ev.data;
+      if (raw instanceof Blob) raw = await raw.text();
+      let msg;
+      try { msg = JSON.parse(raw); } catch (e) { return; }
+      handleMessage(msg);
+    };
+
+    sock.onerror = () => {
+      if (ws !== sock) return;
+      const pending = activeTurnReq || queuedRequest;
+      queuedRequest = null;
+      closeSocket();
+      setStatus('fallback');
+      if (pending && pending.seq === activeSeq && !receivedAudioInTurn) fallbackSpeak(pending);
+    };
+
+    sock.onclose = () => {
+      if (ws !== sock) return;
+      const pending = activeTurnReq || queuedRequest;
+      queuedRequest = null;
+      clearTimeout(connectWatchdogTimer);
+      clearTimeout(turnWatchdogTimer);
+      ws = null;
+      connected = false;
+      setupDone = false;
+      turnInFlight = false;
+      discardingCurrentTurn = false;
+      activeTurnReq = null;
+      activeCacheKey = '';
+      currentTurnRawChunks = [];
+      if (pending && pending.seq === activeSeq && !receivedAudioInTurn) {
+        setStatus('fallback');
+        fallbackSpeak(pending);
+      } else if (apiKey && !suspendedForStoryLive && status === 'live') {
+        setStatus('connecting');
+      }
+    };
+    return true;
+  }
+
+  // ---------- Public Speak API ----------
+  async function speak(text, rate, onEnd, explicitKind) {
+    const clean = cleanForTts(text);
+    if (!clean) {
+      if (onEnd) { try { onEnd(); } catch (e) {} }
+      return;
+    }
+    const kind = detectKind(clean, explicitKind);
+    const mySeq = ++activeSeq;
+    activeOnEnd = typeof onEnd === 'function' ? onEnd : null;
+    activeOnEndCalled = false;
+    stopAudioOnly();
+    queuedRequest = null;
+    clearTimeout(queueFlushTimer);
+    if (turnInFlight) {
+      discardingCurrentTurn = true;
+      activeCacheKey = '';
+      currentTurnRawChunks = [];
+    }
+
+    const req = {
+      seq: mySeq,
+      clean,
+      rate: rate !== undefined ? Number(rate) : 0.8,
+      kind,
+      cacheKey: makeCacheKey(clean, rate, kind)
+    };
+
+    // 1) Try persistent Google Live PCM cache first (0ms instant playback, even offline!)
+    const cachedBytes = await getCachedPcm(req.cacheKey);
+    if (mySeq !== activeSeq) return;
+    if (cachedBytes && cachedBytes.byteLength > 0) {
+      ensureAudioCtx();
+      playCachedBytes(cachedBytes, mySeq);
+      // Warm up WS silently in background for future uncached utterances
+      if (apiKey && !suspendedForStoryLive && (!ws || ws.readyState === WebSocket.CLOSED)) {
+        connect();
+      }
+      return;
+    }
+
+    // 2) If no API key, offline, or StoryApp holds live mic WS -> fallback device TTS
+    if (!apiKey || suspendedForStoryLive || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+      if (!apiKey) setStatus('no-key');
+      fallbackSpeak(req);
+      return;
+    }
+
+    ensureAudioCtx();
+
+    // 3) Stream live from Google Gemini Live TTS
+    if (ws && ws.readyState === WebSocket.OPEN && setupDone) {
+      if (turnInFlight) {
+        discardingCurrentTurn = true;
+        activeCacheKey = '';
+        currentTurnRawChunks = [];
+        queuedRequest = req;
+        clearTimeout(queueFlushTimer);
+        queueFlushTimer = setTimeout(() => {
+          if (queuedRequest && queuedRequest.seq === activeSeq) flushQueuedRequestIfAny();
+        }, 1000);
+        return;
+      }
+      if (turnCount >= MAX_TURNS_PER_WS) {
+        queuedRequest = req;
+        closeSocket();
+        connect();
+        return;
+      }
+      dispatchTurn(req);
+      return;
+    }
+
+    queuedRequest = req;
+    if (!connect()) {
+      queuedRequest = null;
+      fallbackSpeak(req);
+    }
+  }
+
+  function stop() {
+    activeSeq += 1;
+    activeOnEnd = null;
+    activeOnEndCalled = true;
+    queuedRequest = null;
+    clearTimeout(queueFlushTimer);
+    if (turnInFlight) {
+      discardingCurrentTurn = true;
+      activeCacheKey = '';
+      currentTurnRawChunks = [];
+    }
+    stopAudioOnly();
+  }
+
+  function suspendForStoryLive() {
+    suspendedForStoryLive = true;
+    stop();
+    closeSocket();
+  }
+
+  function resumeAfterStoryLive() {
+    suspendedForStoryLive = false;
+    loadLiveConfig();
+    if (apiKey) connect();
+  }
+
+  function warmup() {
+    loadLiveConfig();
+    if (apiKey && !suspendedForStoryLive) connect();
+  }
+
+  function refreshConfig() {
+    loadLiveConfig();
+    if (apiKey && !suspendedForStoryLive) connect();
+  }
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible' && apiKey && !suspendedForStoryLive) {
+      if (!ws || ws.readyState === WebSocket.CLOSED) connect();
+    }
+  });
+
+  loadLiveConfig();
+  openCacheDB();
+
+  return {
+    speakEn: (text, rate, onEnd, kind) => speak(text, rate, onEnd, kind || undefined),
+    speakKo: (text, onEnd) => speak(text, 1.0, onEnd, 'ko'),
+    stop,
+    warmup,
+    refreshConfig,
+    suspendForStoryLive,
+    resumeAfterStoryLive,
+    clearCache,
+    getCacheCount,
+    hasApiKey: () => !!apiKey,
+    getStatus: () => status,
+    getVoiceLabel: () => (VOICES[voiceKey] || VOICES.female).label,
+    onStatusChange(fn) {
+      statusListeners.add(fn);
+      try { fn(status); } catch (e) {}
+      return () => statusListeners.delete(fn);
+    }
+  };
+})();
+
 window.WordApp = (() => {
 // ========== Embedded Starter Dataset (DAY 001 ~ DAY 010 · 30 Words) ==========
 const STARTER_WORDS = [{"id": 1, "word": "boy", "meaning": "소년", "phonics": "이중모음 oy (/ɔɪ/)", "catCode": 1, "topic": "01 · 가족과 사람", "day": "DAY 001", "seq": 1, "sentEn": "The {{boy}} is my friend.", "sentKo": "그 소년은 내 친구예요.", "sentSw": "the, is, my", "img": "boy"}, {"id": 2, "word": "kid", "meaning": "아이", "phonics": "단모음 i (/ɪ/)", "catCode": 0, "topic": "01 · 가족과 사람", "day": "DAY 001", "seq": 2, "sentEn": "That {{kid}} can run fast.", "sentKo": "저 아이는 빨리 달릴 수 있어요.", "sentSw": "that, can", "img": "kid"}, {"id": 3, "word": "man", "meaning": "남자", "phonics": "단모음 a (/æ/)", "catCode": 1, "topic": "01 · 가족과 사람", "day": "DAY 001", "seq": 3, "sentEn": "I see a tall {{man}}.", "sentKo": "나는 키 큰 남자를 봐요.", "sentSw": "I, see, a", "img": "man"}, {"id": 4, "word": "baby", "meaning": "아기", "phonics": "단모음 a (/æ/)", "catCode": 0, "topic": "01 · 가족과 사람", "day": "DAY 002", "seq": 4, "sentEn": "Look at the cute {{baby}}.", "sentKo": "귀여운 아기를 보세요.", "sentSw": "look, at, the", "img": "baby"}, {"id": 5, "word": "girl", "meaning": "소녀", "phonics": "R통제 ir (/ɜːr/)", "catCode": 1, "topic": "01 · 가족과 사람", "day": "DAY 002", "seq": 5, "sentEn": "The {{girl}} has a doll.", "sentKo": "그 소녀는 인형을 가지고 있어요.", "sentSw": "the, has, a", "img": "girl"}, {"id": 6, "word": "lady", "meaning": "숙녀", "phonics": "단모음 a (/æ/)", "catCode": 0, "topic": "01 · 가족과 사람", "day": "DAY 002", "seq": 6, "sentEn": "This {{lady}} is very nice.", "sentKo": "이 숙녀분은 매우 친절해요.", "sentSw": "this, is, very", "img": "lady"}, {"id": 7, "word": "wife", "meaning": "아내", "phonics": "매직 e (i_e)", "catCode": 0, "topic": "01 · 가족과 사람", "day": "DAY 003", "seq": 7, "sentEn": "She is a kind {{wife}}.", "sentKo": "그녀는 친절한 아내예요.", "sentSw": "she, is, a", "img": "wife"}, {"id": 8, "word": "family", "meaning": "가족", "phonics": "단모음 a (/æ/)", "catCode": 0, "topic": "01 · 가족과 사람", "day": "DAY 003", "seq": 8, "sentEn": "I love my happy {{family}}.", "sentKo": "나는 행복한 우리 가족을 사랑해요.", "sentSw": "I, love, my", "img": "family"}, {"id": 9, "word": "sister", "meaning": "자매", "phonics": "R통제 er (/ər/)", "catCode": 0, "topic": "01 · 가족과 사람", "day": "DAY 003", "seq": 9, "sentEn": "My {{sister}} likes to sing.", "sentKo": "내 여동생은 노래하는 걸 좋아해요.", "sentSw": "my, to", "img": "sister"}, {"id": 10, "word": "arm", "meaning": "팔", "phonics": "R통제 ar (/ɑːr/)", "catCode": 1, "topic": "02 · 우리 몸과 건강", "day": "DAY 004", "seq": 10, "sentEn": "Raise your right {{arm}} up.", "sentKo": "오른팔을 위로 들어 올려요.", "sentSw": "your, up", "img": "arm"}, {"id": 11, "word": "ear", "meaning": "귀", "phonics": "모음 결합 ear (/ɪər/)", "catCode": 1, "topic": "02 · 우리 몸과 건강", "day": "DAY 004", "seq": 11, "sentEn": "Touch your left {{ear}} now.", "sentKo": "지금 왼쪽 귀를 만져 보세요.", "sentSw": "your, now", "img": "ear"}, {"id": 12, "word": "leg", "meaning": "다리", "phonics": "단모음 e (/e/)", "catCode": 1, "topic": "02 · 우리 몸과 건강", "day": "DAY 004", "seq": 12, "sentEn": "Hop on one {{leg}} now.", "sentKo": "지금 한쪽 다리로 깡충 뛰어 봐요.", "sentSw": "on, one, now", "img": "leg"}, {"id": 13, "word": "I", "meaning": "내가, 나는", "phonics": "완전 통암기 (/aɪ/)", "catCode": 0, "topic": "⭐ 사이트워드 ① · 완전 통암기", "day": "DAY 005", "seq": 13, "sentEn": "{{I}} am a happy kid.", "sentKo": "나는 행복한 아이예요.", "sentSw": "I, am, a", "img": ""}, {"id": 14, "word": "a(an)", "meaning": "하나의", "phonics": "기초 관사 (/ə/)", "catCode": 0, "topic": "⭐ 사이트워드 ① · 완전 통암기", "day": "DAY 005", "seq": 14, "sentEn": "I see {{a}} cute cat.", "sentKo": "나는 귀여운 고양이 한 마리를 봐요.", "sentSw": "I, see, a", "img": ""}, {"id": 15, "word": "the", "meaning": "그~, 저~", "phonics": "기초 정관사 (/ðə/)", "catCode": 0, "topic": "⭐ 사이트워드 ① · 완전 통암기", "day": "DAY 005", "seq": 15, "sentEn": "Look at {{the}} big sun.", "sentKo": "큰 태양을 보세요.", "sentSw": "look, at, the", "img": ""}, {"id": 16, "word": "face", "meaning": "얼굴", "phonics": "매직 e (a_e)", "catCode": 0, "topic": "02 · 우리 몸과 건강", "day": "DAY 006", "seq": 16, "sentEn": "Wash your clean {{face}} well.", "sentKo": "얼굴을 깨끗이 잘 씻으세요.", "sentSw": "your, well", "img": "face"}, {"id": 17, "word": "foot", "meaning": "발", "phonics": "이중모음 oo 단음 (/ʊ/)", "catCode": 1, "topic": "02 · 우리 몸과 건강", "day": "DAY 006", "seq": 17, "sentEn": "Put on your left {{foot}}.", "sentKo": "왼쪽 발에 신어 보세요.", "sentSw": "put, on, your", "img": "foot"}, {"id": 18, "word": "hand", "meaning": "손", "phonics": "단모음 a (/æ/)", "catCode": 1, "topic": "02 · 우리 몸과 건강", "day": "DAY 006", "seq": 18, "sentEn": "Hold my warm {{hand}} now.", "sentKo": "지금 내 따뜻한 손을 잡아요.", "sentSw": "my, now", "img": "hand"}, {"id": 19, "word": "cat", "meaning": "고양이", "phonics": "단모음 a (/æ/)", "catCode": 1, "topic": "03 · 동물 친구들", "day": "DAY 007", "seq": 19, "sentEn": "I see a cute {{cat}}.", "sentKo": "나는 귀여운 고양이를 봐요.", "sentSw": "I, see, a", "img": "cat"}, {"id": 20, "word": "dog", "meaning": "개", "phonics": "단모음 o (/ɒ/)", "catCode": 1, "topic": "03 · 동물 친구들", "day": "DAY 007", "seq": 20, "sentEn": "I see a happy {{dog}}.", "sentKo": "나는 행복한 강아지를 봐요.", "sentSw": "I, see, a", "img": "dog"}, {"id": 21, "word": "pig", "meaning": "돼지", "phonics": "단모음 i (/ɪ/)", "catCode": 1, "topic": "03 · 동물 친구들", "day": "DAY 007", "seq": 21, "sentEn": "I see a pink {{pig}}.", "sentKo": "나는 분홍색 돼지를 봐요.", "sentSw": "I, see, a", "img": "pig"}, {"id": 22, "word": "bee", "meaning": "벌", "phonics": "이중모음 ee (/iː/)", "catCode": 1, "topic": "03 · 동물 친구들", "day": "DAY 008", "seq": 22, "sentEn": "Look at the busy {{bee}}.", "sentKo": "바쁜 벌을 보세요.", "sentSw": "look, at, the", "img": "bee"}, {"id": 23, "word": "cow", "meaning": "암소", "phonics": "이중모음 ow (/aʊ/)", "catCode": 1, "topic": "03 · 동물 친구들", "day": "DAY 008", "seq": 23, "sentEn": "The {{cow}} gives us milk.", "sentKo": "암소는 우리에게 우유를 줘요.", "sentSw": "the, us", "img": "cow"}, {"id": 24, "word": "fox", "meaning": "여우", "phonics": "단모음 o (/ɒ/)", "catCode": 1, "topic": "03 · 동물 친구들", "day": "DAY 008", "seq": 24, "sentEn": "The red {{fox}} can run.", "sentKo": "빨간 여우는 달릴 수 있어요.", "sentSw": "the, can", "img": "fox"}, {"id": 25, "word": "bird", "meaning": "새", "phonics": "R통제 ir (/ɜːr/)", "catCode": 1, "topic": "03 · 동물 친구들", "day": "DAY 009", "seq": 25, "sentEn": "The blue {{bird}} can fly.", "sentKo": "파란 새는 날 수 있어요.", "sentSw": "the, can", "img": "bird"}, {"id": 26, "word": "duck", "meaning": "오리", "phonics": "이중자음 ck (/k/)", "catCode": 1, "topic": "03 · 동물 친구들", "day": "DAY 009", "seq": 26, "sentEn": "The yellow {{duck}} can swim.", "sentKo": "노란 오리는 수영할 수 있어요.", "sentSw": "the, can", "img": "duck"}, {"id": 27, "word": "fish", "meaning": "물고기", "phonics": "이중자음 sh (/ʃ/)", "catCode": 1, "topic": "03 · 동물 친구들", "day": "DAY 009", "seq": 27, "sentEn": "I see a little {{fish}}.", "sentKo": "나는 작은 물고기를 봐요.", "sentSw": "I, see, a", "img": "fish"}, {"id": 28, "word": "it", "meaning": "그것", "phonics": "단모음 i (/ɪ/)", "catCode": 0, "topic": "⭐ 사이트워드 ② · 필수 기능어·위치", "day": "DAY 010", "seq": 28, "sentEn": "{{it}} is a red ball.", "sentKo": "그것은 빨간 공이에요.", "sentSw": "it, is, a", "img": ""}, {"id": 29, "word": "this", "meaning": "이것", "phonics": "이중자음 th (/ð/)", "catCode": 1, "topic": "⭐ 사이트워드 ② · 필수 기능어·위치", "day": "DAY 010", "seq": 29, "sentEn": "{{this}} is my blue book.", "sentKo": "이것은 내 파란 책이에요.", "sentSw": "this, is, my", "img": ""}, {"id": 30, "word": "that", "meaning": "저것", "phonics": "이중자음 th (/ð/)", "catCode": 1, "topic": "⭐ 사이트워드 ② · 필수 기능어·위치", "day": "DAY 010", "seq": 30, "sentEn": "{{that}} is a tall tree.", "sentKo": "저것은 큰 나무예요.", "sentSw": "that, is, a", "img": ""}];
@@ -3243,6 +4239,9 @@ let qIdx = 0;
 let qWrongCount = 0;
 let qAnswered = false;
 let qGradeMap = {};    // wordLower -> 'grad' | 'conf' | 'unk'
+let qCurrentOptions = [];
+let qDisabledOptIdx = [];
+let quizNextTimer = null;
 
 let sIdx = 0;
 let sTargetClean = '';
@@ -3252,10 +4251,13 @@ let sWrongCount = 0;
 let sUsedHint = false;
 let sBlocks = [];      // [{ id, ch, used }]
 let sLocked = false;
+let spellNextTimer = null;
 let sessionResults = [];
+let savedPausedSession = null;
 
 // Sequential Sentence Player
 let seqPlaying = false;
+let seqRunId = 0;
 let seqTimer = null;
 let toastTimer = null;
 let globalToastTimer = null;
@@ -3335,20 +4337,7 @@ function playGentleBoing() {
   } catch (e) {}
 }
 
-// ========== Native English TTS (0.5x ~ 1.0x) ==========
-let enVoice = null;
-function loadVoices() {
-  if (!('speechSynthesis' in window)) return;
-  const list = speechSynthesis.getVoices();
-  enVoice = list.find(v => /en-US/i.test(v.lang) && /Google|Samantha|Aria|Jenny|Natural/i.test(v.name))
-         || list.find(v => /en-US/i.test(v.lang))
-         || list.find(v => /^en/i.test(v.lang))
-         || null;
-}
-if ('speechSynthesis' in window) {
-  loadVoices();
-  speechSynthesis.onvoiceschanged = loadVoices;
-}
+// ========== Google Live TTS (0.5x ~ 1.0x, with Device SpeechSynthesis Fallback) ==========
 function cleanForTts(text) {
   return String(text || '')
     .replace(/\{\{/g, '').replace(/\}\}/g, '')
@@ -3356,24 +4345,14 @@ function cleanForTts(text) {
     .replace(/\s+/g, ' ')
     .trim();
 }
-function speakEn(text, customRate, onEnd) {
-  if (!text || !('speechSynthesis' in window)) { if (onEnd) onEnd(); return; }
-  try {
-    const clean = cleanForTts(text);
-    if (!clean) { if (onEnd) onEnd(); return; }
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(clean);
-    u.lang = 'en-US';
-    if (enVoice) u.voice = enVoice;
-    const r = customRate !== undefined ? Number(customRate) : Number(cfg.rate);
-    u.rate = Math.max(0.5, Math.min(1.0, r || 0.8));
-    u.pitch = 1.04;
-    if (onEnd) {
-      u.onend = onEnd;
-      u.onerror = onEnd;
-    }
-    speechSynthesis.speak(u);
-  } catch (e) { if (onEnd) onEnd(); }
+function speakEn(text, customRate, onEnd, kind) {
+  if (!text) { if (onEnd) onEnd(); return; }
+  const r = customRate !== undefined ? Number(customRate) : Number(cfg.rate);
+  if (window.LiveTts) {
+    window.LiveTts.speakEn(text, r || 0.8, onEnd, kind);
+    return;
+  }
+  if (onEnd) onEnd();
 }
 
 // ========== IndexedDB Optional Local Sticker Cache ==========
@@ -3762,11 +4741,14 @@ async function syncFromSheetLive(showToast = false) {
       });
       saveRecords();
       rebuildIndexes();
-      if (cfg.mode === 'day' && !cfg.reviewOnly) {
+      const inStudy = isInActiveSession();
+      if (cfg.mode === 'day' && !cfg.reviewOnly && (showToast || (!inStudy && !dayGroups.some(g => g.dayCode === cfg.dayCode)))) {
         cfg.dayCode = findRecommendedDayCode();
         saveCfg();
       }
-      renderMainScreen();
+      if (!inStudy) {
+        renderMainScreen();
+      }
       if (showToast) {
         const cnt = cfg.childKey === 'second' ? (data.secondCount || 0) : (data.firstCount || 0);
         showGlobalToast(`✓ 시트 실시간 동기화 완료! (${getActiveChildName()} ${cnt}단어 반영)`, 'ok');
@@ -3816,22 +4798,258 @@ function loadStorage() {
 function saveCfg() { try { localStorage.setItem(STORE_CFG, JSON.stringify(cfg)); } catch (e) {} }
 function saveRecords() { try { localStorage.setItem(STORE_REC, JSON.stringify(records)); } catch (e) {} }
 
+// ========== Study Position & Active Session Persistence (Accidental Back / Home Exit Recovery) ==========
+const ACTIVE_SESSION_VIEWS = new Set(['p1', 'handoff', 'quiz', 'spell']);
+function isInActiveSession() {
+  return ACTIVE_SESSION_VIEWS.has(currentView) && (sessionWords.length > 0 || p2Queue.length > 0);
+}
+
+function serializeWordItem(w) {
+  if (!w) return null;
+  return {
+    id: w.id || 0,
+    word: w.word || '',
+    meaning: w.meaning || '',
+    phonics: w.phonics || '',
+    stageName: w.stageName || '',
+    themeName: w.themeName || '',
+    topic: w.topic || '',
+    day: w.day || '',
+    sentEn: w.sentEn || '',
+    sentKo: w.sentKo || '',
+    img: w.img || ''
+  };
+}
+
+function hydrateWordItem(raw) {
+  if (!raw || !raw.word) return null;
+  const hit = allWords.find(w => w.word.toLowerCase() === String(raw.word).toLowerCase());
+  return hit || raw;
+}
+
+function buildActiveSessionSnapshot(inProgressFlag) {
+  if (!ACTIVE_SESSION_VIEWS.has(currentView)) return null;
+  const sWords = sessionWords.map(serializeWordItem).filter(Boolean);
+  const p2Words = p2Queue.map(serializeWordItem).filter(Boolean);
+  if (!sWords.length && !p2Words.length) return null;
+  return {
+    inProgress: !!inProgressFlag,
+    view: currentView,
+    childKey: cfg.childKey,
+    childName: getActiveChildName(),
+    mode: cfg.mode,
+    dayCode: cfg.dayCode,
+    stageName: cfg.stageName,
+    reviewOnly: !!cfg.reviewOnly,
+    isSupportSession: !!isSupportSession,
+    sessionWords: sWords,
+    p1Idx,
+    p1RatingMap: { ...p1RatingMap },
+    p2Queue: p2Words,
+    qIdx,
+    qWrongCount,
+    qGradeMap: { ...qGradeMap },
+    qCurrentOptions: qCurrentOptions.map(o => ({ word: o.word, meaning: o.meaning })),
+    qDisabledOptIdx: qDisabledOptIdx.slice(),
+    sIdx,
+    sTargetClean,
+    sSlots: sSlots.map(s => ({ ch: s.ch, fixed: !!s.fixed, filled: !!s.filled })),
+    sCursor,
+    sWrongCount,
+    sUsedHint,
+    sBlocks: sBlocks.map(b => ({ id: b.id, ch: b.ch, used: !!b.used })),
+    sessionResults: sessionResults.slice(),
+    savedAt: Date.now()
+  };
+}
+
+function saveWordResumeState(overrideActiveSession) {
+  if (!window.ResumeStore) return;
+  let activeSession = overrideActiveSession;
+  if (activeSession === undefined) {
+    if (isInActiveSession()) {
+      activeSession = buildActiveSessionSnapshot(true);
+      savedPausedSession = activeSession;
+    } else {
+      activeSession = savedPausedSession || null;
+    }
+  } else {
+    savedPausedSession = activeSession;
+  }
+  const scrollEl = $('seipenScroll');
+  const wBox = $('warmupBox');
+  window.ResumeStore.saveWord({
+    view: currentView,
+    childKey: cfg.childKey,
+    mode: cfg.mode,
+    dayCode: cfg.dayCode,
+    stageName: cfg.stageName,
+    reviewOnly: !!cfg.reviewOnly,
+    seipenScrollTop: scrollEl ? Math.round(scrollEl.scrollTop || 0) : 0,
+    warmupOpen: !!(wBox && wBox.classList.contains('open')),
+    activeSession,
+    savedAt: Date.now()
+  });
+}
+
+function describeSessionSnapshot(snap) {
+  if (!snap) return { title: '', sub: '' };
+  const unit = snap.reviewOnly ? '오답 집중 복습'
+    : (snap.mode === 'day' ? (snap.dayCode || 'DAY 001') : (snap.stageName || '공식 테스트'));
+  const total = snap.view === 'handoff'
+    ? (snap.p2Queue ? snap.p2Queue.length : 0)
+    : (snap.sessionWords ? snap.sessionWords.length : 0);
+  let stepText = '';
+  if (snap.view === 'p1') stepText = `공식 1차 (${Math.min(snap.p1Idx + 1, total)}/${total}번)`;
+  else if (snap.view === 'handoff') stepText = `2차 4지선다 준비 (${total}문제)`;
+  else if (snap.view === 'quiz') stepText = `${snap.isSupportSession ? '1단계 뜻 맞추기' : '공식 2차 4지선다'} (${Math.min(snap.qIdx + 1, total)}/${total}번)`;
+  else if (snap.view === 'spell') stepText = `2단계 철자 완성 (${Math.min(snap.sIdx + 1, total)}/${total}번)`;
+  const who = (snap.childKey && snap.childKey !== cfg.childKey && snap.childName) ? `${snap.childName} · ` : '';
+  return {
+    title: `🔄 공부하던 문제 이어하기`,
+    sub: `${who}${unit} · ${stepText}`
+  };
+}
+
+function renderResumeBanner() {
+  const banner = $('resumeSessionBanner');
+  if (!banner) return;
+  const showableView = (currentView === 'day' || currentView === 'home');
+  if (!showableView || !savedPausedSession || !savedPausedSession.sessionWords || !savedPausedSession.sessionWords.length) {
+    banner.classList.remove('show');
+    return;
+  }
+  const info = describeSessionSnapshot(savedPausedSession);
+  $('resumeBannerTitle').textContent = info.title;
+  $('resumeBannerSub').textContent = info.sub;
+  banner.classList.add('show');
+}
+
+function clearSavedSession() {
+  savedPausedSession = null;
+  saveWordResumeState(null);
+  renderResumeBanner();
+}
+
+function pauseActiveSession(goHomeToast = true) {
+  clearTimeout(quizNextTimer);
+  clearTimeout(spellNextTimer);
+  if (isInActiveSession()) {
+    const snap = buildActiveSessionSnapshot(false);
+    savedPausedSession = snap;
+    saveWordResumeState(snap);
+    if (goHomeToast) {
+      showGlobalToast('📌 공부하던 위치가 저장되었어요! 위 "이어하기"로 돌아올 수 있어요', 'ok');
+    }
+  }
+  renderMainScreen();
+  renderResumeBanner();
+}
+
+function restoreSessionFromSnapshot(snap, isAutoRestore = false) {
+  if (!snap || !ACTIVE_SESSION_VIEWS.has(snap.view)) return false;
+  const hydratedWords = (snap.sessionWords || []).map(hydrateWordItem).filter(Boolean);
+  const hydratedP2 = (snap.p2Queue || []).map(hydrateWordItem).filter(Boolean);
+  if (snap.view === 'handoff' ? !hydratedP2.length : !hydratedWords.length) return false;
+
+  stopSeqPlay();
+  clearTimeout(quizNextTimer);
+  clearTimeout(spellNextTimer);
+
+  // Align active child/mode/unit to match the saved session
+  if (snap.childKey && snap.childKey !== cfg.childKey) {
+    cfg.childKey = snap.childKey;
+  }
+  if (snap.mode) cfg.mode = snap.mode;
+  if (snap.dayCode) cfg.dayCode = snap.dayCode;
+  if (snap.stageName !== undefined) cfg.stageName = snap.stageName;
+  cfg.reviewOnly = !!snap.reviewOnly;
+  rebuildIndexes();
+  saveCfg();
+  renderHeader();
+
+  isSupportSession = !!snap.isSupportSession;
+  sessionWords = hydratedWords;
+  p1Idx = Math.max(0, Math.min(Number(snap.p1Idx) || 0, Math.max(0, sessionWords.length - 1)));
+  p1RatingMap = { ...(snap.p1RatingMap || {}) };
+  p2Queue = hydratedP2;
+  qIdx = Math.max(0, Math.min(Number(snap.qIdx) || 0, Math.max(0, sessionWords.length - 1)));
+  qGradeMap = { ...(snap.qGradeMap || {}) };
+  sIdx = Math.max(0, Math.min(Number(snap.sIdx) || 0, Math.max(0, sessionWords.length - 1)));
+  sessionResults = Array.isArray(snap.sessionResults) ? snap.sessionResults.slice() : [];
+
+  if (snap.view === 'p1') {
+    showView('p1');
+    renderPhase1Card();
+  } else if (snap.view === 'handoff') {
+    const unkCnt = Math.max(0, sessionWords.length - p2Queue.length);
+    $('handoffDesc').textContent = unkCnt > 0
+      ? `1차 통과·헷갈림 ${p2Queue.length}단어를 4지선다로 최종 확인해요! (몰라요 ${unkCnt}단어는 바로 기록됨)`
+      : `1차 확인한 ${p2Queue.length}단어를 순서를 섞어 4지선다로 최종 확인해요!`;
+    $('startPhase2BtnText').textContent = `2차 4지선다 시작 (${p2Queue.length}문제)`;
+    showView('handoff');
+  } else if (snap.view === 'quiz') {
+    showView('quiz');
+    renderQuizCard(snap, isAutoRestore);
+  } else if (snap.view === 'spell') {
+    showView('spell');
+    renderSpellCard(snap, isAutoRestore);
+  }
+
+  saveWordResumeState();
+  renderResumeBanner();
+
+  const info = describeSessionSnapshot(snap);
+  showGlobalToast(isAutoRestore
+    ? `📌 공부하던 문제로 바로 돌아왔어요! (${info.sub})`
+    : `▶ 공부하던 문제로 돌아왔어요!`, 'ok');
+  return true;
+}
+
+function updateLiveTtsChip(status) {
+  const chip = $('liveTtsChip');
+  if (!chip) return;
+  chip.classList.remove('connecting', 'fallback');
+  if (status === 'live') {
+    chip.textContent = '🤖 Live';
+    chip.title = 'Google Live AI 음성 연결됨 (모든 단어·문장 적용)';
+  } else if (status === 'connecting') {
+    chip.classList.add('connecting');
+    chip.textContent = '🤖 Live';
+    chip.title = 'Google Live AI 음성 준비 중 (캐시된 발음은 즉시 재생)';
+  } else if (status === 'no-key') {
+    chip.classList.add('fallback');
+    chip.textContent = '🔑 Live 키';
+    chip.title = '설정에서 Gemini API 키를 넣으면 Google Live 음성으로 읽어요';
+  } else {
+    chip.classList.add('fallback');
+    chip.textContent = '🔊 기기';
+    chip.title = '네트워크/연결 대기 중 기기 발음으로 자동 재생돼요';
+  }
+}
+
 // ========== View Switcher ==========
 function stopSeqPlay() {
   seqPlaying = false;
+  seqRunId += 1;
   clearTimeout(seqTimer);
+  if (window.LiveTts) window.LiveTts.stop();
   try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
   const btn = $('seqPlaySentBtn');
   if (btn) { btn.classList.remove('playing'); btn.textContent = '🔁 이어 듣기'; }
-  document.querySelectorAll('.seipen-sent-card.speaking').forEach(el => el.classList.remove('speaking'));
+  document.querySelectorAll('.seipen-sent-card.speaking, .seipen-word-card.speaking').forEach(el => el.classList.remove('speaking'));
 }
 
 function showView(name) {
   if (name !== 'day') stopSeqPlay();
+  if (name !== 'quiz') clearTimeout(quizNextTimer);
+  if (name !== 'spell') clearTimeout(spellNextTimer);
   currentView = name;
   ['dayView', 'homeView', 'p1View', 'handoffView', 'quizView', 'spellView', 'doneView'].forEach(id => {
     $(id).classList.toggle('active', id === name + 'View');
   });
+  renderResumeBanner();
+  saveWordResumeState();
 }
 
 function renderHeader() {
@@ -3945,7 +5163,7 @@ function renderDaySeipen() {
       btn.innerHTML = `<strong>${esc(w.word)}</strong><span>${esc(w.meaning)}</span><span>🔊</span>`;
       btn.addEventListener('click', () => {
         playTone(540, 0.06);
-        speakEn(w.word);
+        speakEn(w.word, cfg.rate, null, 'word');
       });
       chips.appendChild(btn);
     });
@@ -3992,7 +5210,7 @@ function renderDaySeipen() {
       stopSeqPlay();
       document.querySelectorAll('.seipen-word-card.speaking').forEach(el => el.classList.remove('speaking'));
       card.classList.add('speaking');
-      speakEn(w.word, cfg.rate, () => card.classList.remove('speaking'));
+      speakEn(w.word, cfg.rate, () => card.classList.remove('speaking'), 'word');
     });
     wList.appendChild(card);
   });
@@ -4019,7 +5237,7 @@ function renderDaySeipen() {
       stopSeqPlay();
       document.querySelectorAll('.seipen-sent-card.speaking').forEach(el => el.classList.remove('speaking'));
       card.classList.add('speaking');
-      speakEn(w.sentEn, cfg.rate, () => card.classList.remove('speaking'));
+      speakEn(w.sentEn, cfg.rate, () => card.classList.remove('speaking'), 'sentence');
     });
     sList.appendChild(card);
   });
@@ -4034,7 +5252,9 @@ function toggleSequentialSentences() {
   }
   const dObj = getCurrentDayObj();
   if (!dObj || !dObj.words.length) return;
+  stopSeqPlay();
   seqPlaying = true;
+  const myRunId = ++seqRunId;
   const btn = $('seqPlaySentBtn');
   btn.classList.add('playing');
   btn.textContent = '⏹ 멈추기';
@@ -4043,8 +5263,8 @@ function toggleSequentialSentences() {
   let idx = 0;
 
   function playNext() {
-    if (!seqPlaying || idx >= dObj.words.length) {
-      stopSeqPlay();
+    if (!seqPlaying || myRunId !== seqRunId || idx >= dObj.words.length) {
+      if (myRunId === seqRunId) stopSeqPlay();
       return;
     }
     cards.forEach(c => c.classList.remove('speaking'));
@@ -4054,14 +5274,14 @@ function toggleSequentialSentences() {
     }
     const curWord = dObj.words[idx];
     speakEn(curWord.sentEn, cfg.rate, () => {
-      if (!seqPlaying) return;
+      if (!seqPlaying || myRunId !== seqRunId) return;
       idx += 1;
       if (idx < dObj.words.length) {
         seqTimer = setTimeout(playNext, 2200); // 따라 말할 텀 2.2초
       } else {
-        seqTimer = setTimeout(stopSeqPlay, 600);
+        seqTimer = setTimeout(() => { if (myRunId === seqRunId) stopSeqPlay(); }, 600);
       }
-    });
+    }, 'sentence');
   }
   playNext();
 }
@@ -4100,6 +5320,8 @@ function renderModeHome() {
 // ========== SESSION LAUNCHER: Official Graduation Test vs DAY Study Support ==========
 function startCheckSession(customWords) {
   stopSeqPlay();
+  clearTimeout(quizNextTimer);
+  clearTimeout(spellNextTimer);
   isSupportSession = (cfg.mode === 'day' && !cfg.reviewOnly);
 
   let targets = customWords;
@@ -4127,6 +5349,9 @@ function startCheckSession(customWords) {
   qGradeMap = {};
   p1RatingMap = {};
   p2Queue = [];
+  qCurrentOptions = [];
+  qDisabledOptIdx = [];
+  savedPausedSession = null;
 
   if (isSupportSession) {
     // [공부 서포트 모드 · 학습지 DAY] 4지선다 연습 -> 철자 연습 (졸업 판정·시트 저장 절대 안 함!)
@@ -4153,6 +5378,7 @@ function renderPhase1Card() {
   $('p1ProgFill').style.width = Math.max(8, Math.round((cur / tot) * 100)) + '%';
   $('p1MainWord').textContent = item.word;
   $('p1PhonicsCue').textContent = item.phonics || item.stageName || '';
+  saveWordResumeState();
 }
 
 function ratePhase1(rating) {
@@ -4346,10 +5572,19 @@ function showOverlayToast(elId, txtId, text, isOk) {
   toastTimer = setTimeout(() => { toast.className = 'quiz-toast'; }, isOk ? 750 : 1200);
 }
 
-function renderQuizCard() {
+function renderQuizCard(restoreSnap, isAutoRestore) {
   const item = sessionWords[qIdx];
-  qWrongCount = 0;
+  const canRestoreOpts = restoreSnap && restoreSnap.view === 'quiz'
+    && Number(restoreSnap.qIdx) === qIdx
+    && Array.isArray(restoreSnap.qCurrentOptions)
+    && restoreSnap.qCurrentOptions.length >= 2
+    && restoreSnap.qCurrentOptions.some(o => o.word === item.word);
+
+  qWrongCount = canRestoreOpts ? (Number(restoreSnap.qWrongCount) || 0) : 0;
   qAnswered = false;
+  qDisabledOptIdx = canRestoreOpts && Array.isArray(restoreSnap.qDisabledOptIdx)
+    ? restoreSnap.qDisabledOptIdx.slice()
+    : [];
 
   const cur = qIdx + 1, tot = sessionWords.length;
   $('quizPhaseBadge').textContent = isSupportSession ? '연습 1단계 · 뜻 맞추기 (서포트)' : '공식 2차 · 4지선다 검증';
@@ -4359,7 +5594,11 @@ function renderQuizCard() {
   $('quizMainWord').textContent = item.word;
   $('quizToast').className = 'quiz-toast';
 
-  const options = [item, ...buildDistractors(item)].sort(() => Math.random() - 0.5);
+  const options = canRestoreOpts
+    ? restoreSnap.qCurrentOptions.map(o => ({ word: o.word, meaning: o.meaning }))
+    : [item, ...buildDistractors(item)].sort(() => Math.random() - 0.5);
+  qCurrentOptions = options.map(o => ({ word: o.word, meaning: o.meaning }));
+
   const grid = $('quizChoicesGrid');
   grid.innerHTML = '';
 
@@ -4371,7 +5610,13 @@ function renderQuizCard() {
     btn.style.backgroundColor = th.bg;
     btn.style.boxShadow = `0 6px 0 0 ${th.bevel}`;
     btn.dataset.bevel = th.bevel;
+    btn.dataset.optIdx = i;
     btn.dataset.correct = opt.word === item.word ? 'true' : 'false';
+
+    if (qDisabledOptIdx.includes(i)) {
+      btn.dataset.disabled = 'true';
+      btn.classList.add('card-wrong-disabled');
+    }
 
     const len = opt.meaning.length;
     const fz = len >= 10 ? 'clamp(15px, 3.8vw, 20px)' : len >= 6 ? 'clamp(18px, 4.6vw, 24px)' : 'clamp(21px, 5.5vw, 30px)';
@@ -4384,7 +5629,12 @@ function renderQuizCard() {
     grid.appendChild(btn);
   });
 
-  setTimeout(() => speakEn(item.word), 160);
+  saveWordResumeState();
+  if (!isAutoRestore) {
+    setTimeout(() => {
+      if (currentView === 'quiz' && sessionWords[qIdx] === item) speakEn(item.word, cfg.rate, null, 'word');
+    }, 160);
+  }
 }
 
 function handleQuizChoice(item, cardEl) {
@@ -4407,7 +5657,9 @@ function handleQuizChoice(item, cardEl) {
       finalizeOfficialWordGrade(item.word, p1, qWrongCount === 0);
     }
 
-    setTimeout(() => {
+    clearTimeout(quizNextTimer);
+    quizNextTimer = setTimeout(() => {
+      if (currentView !== 'quiz') return;
       qIdx += 1;
       if (qIdx < sessionWords.length) {
         renderQuizCard();
@@ -4432,12 +5684,15 @@ function handleQuizChoice(item, cardEl) {
     }, 720);
   } else {
     qWrongCount += 1;
+    const optIdx = Number(cardEl.dataset.optIdx);
+    if (isFinite(optIdx) && !qDisabledOptIdx.includes(optIdx)) qDisabledOptIdx.push(optIdx);
     playGentleBoing();
     showOverlayToast('quizToast', 'quizToastText', '다시 한번 생각해볼까요? 💭', false);
     cardEl.classList.remove('shake-wrong');
     void cardEl.offsetWidth;
     cardEl.classList.add('shake-wrong');
     cardEl.dataset.disabled = 'true';
+    saveWordResumeState();
     setTimeout(() => {
       cardEl.classList.remove('shake-wrong');
       cardEl.classList.add('card-wrong-disabled');
@@ -4481,18 +5736,33 @@ function advanceSpellCursor() {
   }
 }
 
-function renderSpellCard() {
+function renderSpellCard(restoreSnap, isAutoRestore) {
   const item = sessionWords[sIdx];
-  sTargetClean = getSpellTarget(item.word);
-  sWrongCount = 0;
-  sUsedHint = false;
+  const expectedTarget = getSpellTarget(item.word);
+  const canRestoreSpell = restoreSnap && restoreSnap.view === 'spell'
+    && Number(restoreSnap.sIdx) === sIdx
+    && restoreSnap.sTargetClean === expectedTarget
+    && Array.isArray(restoreSnap.sSlots)
+    && restoreSnap.sSlots.length === expectedTarget.length;
+
+  sTargetClean = expectedTarget;
   sLocked = false;
-  sSlots = [...sTargetClean].map(ch => {
-    const isLetter = /[a-z]/.test(ch);
-    return { ch, fixed: !isLetter, filled: !isLetter };
-  });
-  sCursor = 0;
-  advanceSpellCursor();
+  if (canRestoreSpell) {
+    sWrongCount = Number(restoreSnap.sWrongCount) || 0;
+    sUsedHint = !!restoreSnap.sUsedHint;
+    sSlots = restoreSnap.sSlots.map(s => ({ ch: s.ch, fixed: !!s.fixed, filled: !!s.filled }));
+    sCursor = Math.max(0, Math.min(Number(restoreSnap.sCursor) || 0, sSlots.length));
+    advanceSpellCursor();
+  } else {
+    sWrongCount = 0;
+    sUsedHint = false;
+    sSlots = [...sTargetClean].map(ch => {
+      const isLetter = /[a-z]/.test(ch);
+      return { ch, fixed: !isLetter, filled: !isLetter };
+    });
+    sCursor = 0;
+    advanceSpellCursor();
+  }
 
   const cur = sIdx + 1, tot = sessionWords.length;
   const isQwerty = cfg.spellInputMode === 'qwerty';
@@ -4502,7 +5772,7 @@ function renderSpellCard() {
   $('sTotNum').textContent = tot;
   $('sProgFill').style.width = Math.max(10, Math.round((cur / tot) * 100)) + '%';
   $('spellMeaningText').textContent = item.meaning;
-  $('spellWrongIndicator').textContent = '오터치 0회';
+  $('spellWrongIndicator').textContent = `오터치 ${sWrongCount}회`;
   $('spellToast').className = 'quiz-toast';
 
   // Sticker cue
@@ -4534,11 +5804,20 @@ function renderSpellCard() {
   } else {
     $('qwertyWrap').style.display = 'none';
     $('blocksTray').style.display = 'flex';
-    sBlocks = buildLetterBlocks(sTargetClean);
+    if (canRestoreSpell && Array.isArray(restoreSnap.sBlocks) && restoreSnap.sBlocks.length > 0) {
+      sBlocks = restoreSnap.sBlocks.map(b => ({ id: b.id, ch: b.ch, used: !!b.used }));
+    } else {
+      sBlocks = buildLetterBlocks(sTargetClean);
+    }
     renderBlocksTray();
   }
 
-  setTimeout(() => speakEn(item.word), 180);
+  saveWordResumeState();
+  if (!isAutoRestore) {
+    setTimeout(() => {
+      if (currentView === 'spell' && sessionWords[sIdx] === item) speakEn(item.word, cfg.rate, null, 'word');
+    }, 180);
+  }
 }
 
 function renderSpellSlots() {
@@ -4615,11 +5894,14 @@ function handleSpellLetterInput(ch, btnEl, blockObj) {
 
     if (sCursor >= sSlots.length) {
       onSpellWordCompleted();
+    } else {
+      saveWordResumeState();
     }
   } else {
     sWrongCount += 1;
     $('spellWrongIndicator').textContent = `오터치 ${sWrongCount}회`;
     playGentleBoing();
+    saveWordResumeState();
     if (btnEl) {
       btnEl.classList.remove('wrong-flash');
       void btnEl.offsetWidth;
@@ -4645,6 +5927,8 @@ function useSpellHint() {
   renderSpellSlots();
   if (sCursor >= sSlots.length) {
     onSpellWordCompleted();
+  } else {
+    saveWordResumeState();
   }
 }
 
@@ -4652,7 +5936,7 @@ function onSpellWordCompleted() {
   sLocked = true;
   const item = sessionWords[sIdx];
   playCelebrationChord();
-  speakEn(item.word);
+  speakEn(item.word, cfg.rate, null, 'word');
   showOverlayToast('spellToast', 'spellToastText', `완성! ${item.word} 🎉`, true);
 
   // 공부 서포트 연습 피드백 (공식 졸업 판정 미반영)
@@ -4663,7 +5947,9 @@ function onSpellWordCompleted() {
   const quizGrade = qGradeMap[item.word.toLowerCase()] || 'good';
   recordSupportPracticeItem(item.word, quizGrade, spellGrade);
 
-  setTimeout(() => {
+  clearTimeout(spellNextTimer);
+  spellNextTimer = setTimeout(() => {
+    if (currentView !== 'spell') return;
     sIdx += 1;
     if (sIdx < sessionWords.length) {
       renderSpellCard();
@@ -4678,10 +5964,14 @@ function recordSupportPracticeItem(word, quizGrade, spellGrade) {
   let level = 'good';
   if (quizGrade === 'retry' || spellGrade === 'retry') level = 'retry';
   else if (quizGrade === 'mid' || spellGrade === 'mid') level = 'mid';
-  sessionResults.push({ word, level });
+  const low = String(word || '').toLowerCase();
+  const idx = sessionResults.findIndex(r => String(r.word || '').toLowerCase() === low);
+  if (idx >= 0) sessionResults[idx] = { word, level };
+  else sessionResults.push({ word, level });
 }
 
 function finishSupportSession() {
+  savedPausedSession = null;
   playCelebrationChord();
 
   // 기기 내 학습지 연습 완료 표시만 저장 (공식 records·시트는 절대 수정하지 않음!)
@@ -4727,6 +6017,7 @@ function finishSupportSession() {
   $('doneNextBtn').textContent = '다음 DAY로 ▶';
 
   showView('done');
+  saveWordResumeState(null);
   renderHeader();
 }
 
@@ -4752,16 +6043,23 @@ function finalizeOfficialWordGrade(word, p1Rating, p2FirstTryOk) {
   if (!records[cfg.childKey]) records[cfg.childKey] = {};
   const prev = records[cfg.childKey][wKey] || { status: '', confused: 0, unknown: 0, date: '' };
   const date = todayStr();
-  records[cfg.childKey][wKey] = {
-    status: finalStatus,
-    confused: (Number(prev.confused) || 0) + addConfused,
-    unknown: (Number(prev.unknown) || 0) + addUnknown,
-    date
-  };
-  sessionResults.push({ word, finalStatus, addConfused, addUnknown, date });
+  const entry = { word, finalStatus, addConfused, addUnknown, date };
+  const existingIdx = sessionResults.findIndex(r => String(r.word || '').toLowerCase() === wKey);
+  if (existingIdx >= 0) {
+    sessionResults[existingIdx] = entry;
+  } else {
+    records[cfg.childKey][wKey] = {
+      status: finalStatus,
+      confused: (Number(prev.confused) || 0) + addConfused,
+      unknown: (Number(prev.unknown) || 0) + addUnknown,
+      date
+    };
+    sessionResults.push(entry);
+  }
 }
 
 async function finishOfficialSession() {
+  savedPausedSession = null;
   saveRecords();
   rebuildIndexes(); // 공식 졸업이 반영되었으므로 미졸업 DAY 인덱스 갱신
   playCelebrationChord();
@@ -4796,6 +6094,7 @@ async function finishOfficialSession() {
   $('doneNextBtn').textContent = '계속 테스트 ▶';
 
   showView('done');
+  saveWordResumeState(null);
   renderHeader();
 
   const webhook = (cfg.webhookUrl || '').trim();
@@ -5028,15 +6327,60 @@ function paintSettingsUI() {
 // ========== Event Bindings ==========
 $('headerLogoBtn').addEventListener('click', () => {
   playTone(500, 0.06);
+  if (isInActiveSession()) {
+    pauseActiveSession(true);
+    return;
+  }
   cfg.reviewOnly = false;
   saveCfg();
   renderMainScreen();
 });
 
+$('resumeGoBtn').addEventListener('click', () => {
+  if (!savedPausedSession) return;
+  playTone(620, 0.08);
+  restoreSessionFromSnapshot(savedPausedSession, false);
+});
+
+$('resumeDismissBtn').addEventListener('click', () => {
+  playTone(440, 0.05);
+  clearSavedSession();
+  showGlobalToast('저장해 둔 문제 이어하기를 지웠어요');
+});
+
+$('liveTtsChip').addEventListener('click', () => {
+  playTone(540, 0.06);
+  if (!window.LiveTts || !window.LiveTts.hasApiKey()) {
+    showGlobalToast('⚙️ 설정 → 공통에서 Gemini API 키를 입력하면 Google Live AI 음성으로 읽어요!', 'err');
+    openParentalGate();
+    return;
+  }
+  const st = window.LiveTts.getStatus();
+  if (st === 'live') {
+    showGlobalToast(`🤖 Google Live 음성 연결됨 (${window.LiveTts.getVoiceLabel()})`, 'ok');
+  } else {
+    window.LiveTts.warmup();
+    showGlobalToast('🤖 Google Live 음성에 다시 연결하고 있어요...', 'ok');
+  }
+});
+
+$('clearLiveAudioCacheBtn').addEventListener('click', async () => {
+  if (!window.LiveTts) return;
+  await window.LiveTts.clearCache();
+  const info = $('liveTtsCacheInfo');
+  if (info) info.textContent = '✓ 저장된 Google Live 음성 캐시를 모두 비웠어요. 다음 재생 시 새로 받아와요.';
+  showGlobalToast('🗑️ Live 음성 캐시를 비웠어요', 'ok');
+});
+
 $('headerChildChip').addEventListener('click', () => {
   const nextKey = cfg.childKey === 'first' ? 'second' : 'first';
   const nextName = nextKey === 'second' ? (cfg.secondName.trim() || '둘째') : (cfg.firstName.trim() || '첫째');
-  if ((currentView === 'p1' || currentView === 'handoff' || currentView === 'quiz' || currentView === 'spell') && !confirm(`"${nextName}"(으)로 전환하고 메인으로 돌아갈까요?`)) return;
+  if (isInActiveSession()) {
+    if (!confirm(`공부하던 문제는 "이어하기"에 저장하고 "${nextName}"(으)로 전환할까요?`)) return;
+    const snap = buildActiveSessionSnapshot(false);
+    savedPausedSession = snap;
+    saveWordResumeState(snap);
+  }
   playTone(580, 0.07);
   cfg.childKey = nextKey;
   rebuildIndexes();
@@ -5086,7 +6430,15 @@ $('warmupToggleBtn').addEventListener('click', () => {
   const box = $('warmupBox');
   const open = box.classList.toggle('open');
   $('warmupChevron').textContent = open ? '▴' : '▾';
+  saveWordResumeState();
 });
+let seipenScrollSaveTimer = null;
+$('seipenScroll').addEventListener('scroll', () => {
+  clearTimeout(seipenScrollSaveTimer);
+  seipenScrollSaveTimer = setTimeout(() => {
+    if (currentView === 'day') saveWordResumeState();
+  }, 240);
+}, { passive: true });
 $('seqPlaySentBtn').addEventListener('click', toggleSequentialSentences);
 $('tabCheckBtn').addEventListener('click', () => startCheckSession());
 $('startDayCheckBtn').addEventListener('click', () => startCheckSession());
@@ -5095,22 +6447,22 @@ $('startModeBtn').addEventListener('click', () => startCheckSession());
 // Quiz & Spell Controls
 $('quizWordStage').addEventListener('click', () => {
   const item = sessionWords[qIdx];
-  if (item) speakEn(item.word);
+  if (item) speakEn(item.word, cfg.rate, null, 'word');
 });
 $('p1WordCard').addEventListener('click', () => {
   const item = sessionWords[p1Idx];
-  if (item) speakEn(item.word);
+  if (item) speakEn(item.word, cfg.rate, null, 'word');
 });
 $('p1KnowBtn').addEventListener('click', () => ratePhase1('know'));
 $('p1ConfBtn').addEventListener('click', () => ratePhase1('conf'));
 $('p1UnkBtn').addEventListener('click', () => ratePhase1('unk'));
-$('p1BackBtn').addEventListener('click', () => { playTone(440, 0.06); renderMainScreen(); });
+$('p1BackBtn').addEventListener('click', () => { playTone(440, 0.06); pauseActiveSession(true); });
 $('startPhase2Btn').addEventListener('click', startOfficialPhase2);
-$('quizBackBtn').addEventListener('click', () => { playTone(440, 0.06); renderMainScreen(); });
-$('spellBackBtn').addEventListener('click', () => { playTone(440, 0.06); renderMainScreen(); });
+$('quizBackBtn').addEventListener('click', () => { playTone(440, 0.06); pauseActiveSession(true); });
+$('spellBackBtn').addEventListener('click', () => { playTone(440, 0.06); pauseActiveSession(true); });
 $('spellSpeakBtn').addEventListener('click', () => {
   const item = sessionWords[sIdx];
-  if (item) speakEn(item.word);
+  if (item) speakEn(item.word, cfg.rate, null, 'word');
 });
 $('spellHintBtn').addEventListener('click', useSpellHint);
 
@@ -5180,7 +6532,7 @@ document.querySelectorAll('.speed-btn').forEach(b => {
   b.addEventListener('click', () => {
     draft.rate = Number(b.dataset.rate);
     paintSettingsUI();
-    speakEn('apple', draft.rate);
+    speakEn('apple', draft.rate, null, 'word');
   });
 });
 
@@ -5365,7 +6717,7 @@ $('openWorksheetPrinterBtn').addEventListener('click', () => {
 // 다른 탭(worksheet.html)에서 [📌 웹앱에 5일치 고정] 등을 눌렀을 때 자동 반영
 window.addEventListener('storage', e => {
   if (e.key === STORE_CFG || e.key === STORE_REC) {
-    if (currentView === 'p1' || currentView === 'handoff' || currentView === 'quiz' || currentView === 'spell') return;
+    if (isInActiveSession()) return;
     loadStorage();
     rebuildIndexes();
     renderMainScreen();
@@ -5375,6 +6727,10 @@ window.addEventListener('storage', e => {
 // ========== Init ==========
 async function init() {
   loadStorage();
+  if (window.LiveTts) {
+    window.LiveTts.onStatusChange(updateLiveTtsChip);
+    window.LiveTts.warmup();
+  }
   await loadLocalStickersFromDB();
   try {
     await loadWordsFromSheet(cfg.csvUrl);
@@ -5382,7 +6738,33 @@ async function init() {
     allWords = formatStarterWords();
     rebuildIndexes();
   }
-  renderMainScreen();
+
+  // Restore exact last study position or active quiz/spelling question if exited unexpectedly
+  const savedAll = window.ResumeStore ? window.ResumeStore.load() : null;
+  const savedWord = savedAll && savedAll.word ? savedAll.word : null;
+  const MAX_RESUME_AGE_MS = 48 * 60 * 60 * 1000;
+  let restoredActive = false;
+
+  if (savedWord && savedWord.activeSession && (Date.now() - (savedWord.activeSession.savedAt || 0) < MAX_RESUME_AGE_MS)) {
+    savedPausedSession = savedWord.activeSession;
+    if (savedWord.activeSession.inProgress) {
+      restoredActive = restoreSessionFromSnapshot(savedWord.activeSession, true);
+    }
+  }
+
+  if (!restoredActive) {
+    renderMainScreen();
+    if (savedWord && currentView === 'day') {
+      if (savedWord.warmupOpen && $('warmupBox') && $('warmupBox').style.display !== 'none') {
+        $('warmupBox').classList.add('open');
+        $('warmupChevron').textContent = '▴';
+      }
+      if (savedWord.seipenScrollTop > 0 && $('seipenScroll')) {
+        requestAnimationFrame(() => { $('seipenScroll').scrollTop = savedWord.seipenScrollTop; });
+      }
+    }
+    renderResumeBanner();
+  }
 
   // Auto-sync live progress from Google Sheets on launch (Dad <-> Mom instant sync)
   if (cfg.webhookUrl && cfg.webhookUrl.endsWith('/exec')) {
@@ -5410,36 +6792,13 @@ const STORY_MINI_GLOSSARY = {
   here: '여기에', there: '저기에', yes: '네', no: '아니요', hello: '안녕', hi: '안녕'
 };
 
-let koVoice = null;
-function loadKoVoice() {
-  if (!('speechSynthesis' in window)) return;
-  const list = speechSynthesis.getVoices();
-  koVoice = list.find(v => /ko-KR/i.test(v.lang) && /Google|Yuna|Sora|Natural/i.test(v.name))
-         || list.find(v => /^ko/i.test(v.lang))
-         || null;
-}
-if ('speechSynthesis' in window) {
-  loadKoVoice();
-  const prevOnVoices = speechSynthesis.onvoiceschanged;
-  speechSynthesis.onvoiceschanged = () => {
-    if (prevOnVoices) prevOnVoices();
-    loadVoices();
-    loadKoVoice();
-  };
-}
-
 function speakKo(text, onEnd) {
-  if (!text || !('speechSynthesis' in window)) { if (onEnd) onEnd(); return; }
-  try {
-    speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance(String(text).trim());
-    u.lang = 'ko-KR';
-    if (koVoice) u.voice = koVoice;
-    u.rate = 0.96;
-    u.pitch = 1.04;
-    if (onEnd) { u.onend = onEnd; u.onerror = onEnd; }
-    speechSynthesis.speak(u);
-  } catch (e) { if (onEnd) onEnd(); }
+  if (!text) { if (onEnd) onEnd(); return; }
+  if (window.LiveTts) {
+    window.LiveTts.speakKo(text, onEnd);
+    return;
+  }
+  if (onEnd) onEnd();
 }
 
 function lookupWordMeaning(rawWord) {
@@ -5485,6 +6844,13 @@ function fillWordSettingsForm() {
   $('stickerInfoMsg').textContent = localCnt > 0
     ? `✓ 내 폰 로컬 캐시에 ${localCnt}개 스티커가 저장되어 있어요 (GitHub 기본 경로: ${draft.stickerBase})`
     : `기본값: GitHub 저장소의 stickers/ 폴더 (예: stickers/cat.webp)`;
+  if (window.LiveTts && $('liveTtsCacheInfo')) {
+    window.LiveTts.getCacheCount().then(cnt => {
+      $('liveTtsCacheInfo').textContent = cnt > 0
+        ? `✓ 기기에 Google Live 음성 ${cnt}개가 캐시되어 있어요 (다시 들을 때 즉시 재생)`
+        : '한 번 읽은 단어·문장의 Google Live 음성은 기기에 캐시되어 다음부터 즉시 재생돼요.';
+    });
+  }
   paintSettingsUI();
 }
 
@@ -5503,6 +6869,9 @@ return {
   openParentalGate,
   fillWordSettingsForm,
   saveWordSettingsFromModal,
+  isInActiveSession,
+  pauseActiveSession,
+  saveResumeNow: () => saveWordResumeState(),
   getCfg: () => cfg
 };
 
@@ -5920,8 +7289,34 @@ ${wordRule}
   function releaseWakeLock() {
     try { if (wakeLock) { wakeLock.release(); wakeLock = null; } } catch (e) {}
   }
+  function saveStoryResumeState() {
+    if (!window.ResumeStore || !book) return;
+    window.ResumeStore.saveStory({
+      bookTitle: book.title,
+      bookSeries: book.series || '',
+      bookLevel: book.level || '',
+      index,
+      finished: !!finished,
+      phase: phase === 'loading' ? 'ready' : phase,
+      engineMode,
+      autoReadMode: !!autoReadMode,
+      selectedWord,
+      selectedWordMeaning,
+      savedAt: Date.now()
+    });
+  }
+
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'visible' && (connected || engineMode === 'simple')) requestWakeLock();
+    if (document.visibilityState === 'hidden') {
+      saveStoryResumeState();
+      return;
+    }
+    if (document.visibilityState === 'visible') {
+      if (connected || engineMode === 'simple') requestWakeLock();
+      if (engineMode === 'live' && phase === 'ready' && !connected && cfg.apiKey.trim()) {
+        startSession(true);
+      }
+    }
   });
 
   function loadCfg() {
@@ -6086,6 +7481,7 @@ ${wordRule}
     sources = [];
     firstAudioStarted = false;
     simpleSpeaking = false;
+    if (window.LiveTts) window.LiveTts.stop();
     try { if ('speechSynthesis' in window) speechSynthesis.cancel(); } catch (e) {}
     if (outCtx) playAt = outCtx.currentTime;
     updateVisualState(false);
@@ -6195,11 +7591,13 @@ ${wordRule}
     return engineMode === 'live' && connected && setupDone && !introPending;
   }
 
-  // ---------- Simple Device TTS Mode (Free Fallback) ----------
+  // ---------- Listen-Only Mode (Google Live TTS without Mic, Device TTS Offline Fallback) ----------
+  let resumeReadAfterConnect = false;
   function startSimpleSession(preserveProgress = false) {
     const savedIdx = preserveProgress ? index : -1;
     const savedFin = preserveProgress ? finished : false;
     closeSession(preserveProgress);
+    if (window.LiveTts) window.LiveTts.resumeAfterStoryLive();
     engineMode = 'simple';
     index = savedIdx;
     finished = savedFin;
@@ -6208,8 +7606,10 @@ ${wordRule}
     $('st_splashMsg').textContent = '';
     setPhase('ready');
     renderAll();
+    saveStoryResumeState();
+    const hasLive = !!(window.LiveTts && window.LiveTts.hasApiKey());
     if (index < 0 && !finished) {
-      setTurnBanner('간편 듣기 모드예요! 책 읽기 시작을 눌러 주세요', 'auto');
+      setTurnBanner(hasLive ? 'Google Live 듣기 모드예요! 책 읽기 시작을 눌러 주세요' : '듣기 전용 모드예요! 책 읽기 시작을 눌러 주세요', 'auto');
     } else if (index >= 0 && !finished) {
       readSentence();
     }
@@ -6221,24 +7621,27 @@ ${wordRule}
   }
 
   // ---------- Gemini Live AI Session ----------
-  async function startSession(preserveState = false) {
+  async function startSession(preserveState = false, readAfterResume = false) {
     if (!cfg.apiKey.trim()) {
-      $('st_splashMsg').textContent = 'Gemini API 키가 없어요. [⚙️ 설정 → 공통]에서 키를 넣거나, 아래 "간편 듣기"로 바로 읽어 보세요!';
+      $('st_splashMsg').textContent = 'Gemini API 키가 없어요. [⚙️ 설정 → 공통]에서 키를 넣거나, 아래 "듣기 전용"으로 바로 읽어 보세요!';
       return;
     }
     const savedIdx = preserveState ? index : -1;
     const savedFin = preserveState ? finished : false;
+    const wasOnSplash = phase === 'splash';
     silentReconnect = preserveState;
-    closeSession(preserveState);
+    resumeReadAfterConnect = !!(preserveState && readAfterResume && savedIdx >= 0 && !savedFin);
+    closeSession(preserveState, true);
+    if (window.LiveTts) window.LiveTts.suspendForStoryLive();
     engineMode = 'live';
     index = savedIdx;
     finished = savedFin;
 
     warmUpAudio();
     requestWakeLock();
-    if (!preserveState) {
+    if (!preserveState || wasOnSplash) {
       setPhase('loading');
-      setTurnBanner('AI 선생님을 부르는 중이에요...', 'talking');
+      setTurnBanner(resumeReadAfterConnect ? '읽던 곳으로 선생님을 부르는 중이에요...' : 'AI 선생님을 부르는 중이에요...', 'talking');
     }
     if (!micStream) {
       const micOk = await startMic();
@@ -6266,7 +7669,7 @@ ${wordRule}
       try { msg = JSON.parse(raw); } catch (e) { return; }
       handle(msg);
     };
-    sock.onerror = () => { if (ws === sock && !silentReconnect) fail('AI 연결에 실패했어요. 아래 "간편 듣기"로 바로 읽으실 수 있어요.'); };
+    sock.onerror = () => { if (ws === sock && !silentReconnect) fail('AI 연결에 실패했어요. 아래 "듣기 전용"으로 바로 읽으실 수 있어요.'); };
     sock.onclose = e => {
       if (ws !== sock) return;
       connected = false;
@@ -6280,12 +7683,12 @@ ${wordRule}
         return;
       }
       if (e.code !== 1000) {
-        fail('AI 연결이 끊겼어요 (코드 ' + e.code + '). 다시 시작하거나 "간편 듣기"를 이용해 주세요.');
+        fail('AI 연결이 끊겼어요 (코드 ' + e.code + '). 읽던 위치는 저장되었으니 이어 읽기를 눌러 주세요.');
       }
     };
   }
 
-  function closeSession(keepProgress = false) {
+  function closeSession(keepProgress = false, reopeningLive = false) {
     const s = ws;
     ws = null; connected = false; setupDone = false; introPending = false; pendingAutoNext = false;
     pendingTurns = 0; turnInFlight = false; activeCacheKey = ''; currentTurnChunks = [];
@@ -6307,6 +7710,7 @@ ${wordRule}
     if (!keepProgress) micOn = false;
     if (s) { try { s.close(1000); } catch (e) {} }
     stopPlayback();
+    if (!reopeningLive && window.LiveTts) window.LiveTts.resumeAfterStoryLive();
     teacherText = '';
     $('st_caption').classList.remove('show');
     $('st_caption').textContent = '';
@@ -6315,8 +7719,12 @@ ${wordRule}
 
   function fail(msg) {
     silentReconnect = false;
-    closeSession(false);
+    resumeReadAfterConnect = false;
+    const preserve = index >= 0 && !finished;
+    closeSession(preserve);
+    engineMode = 'none';
     setPhase('splash');
+    saveStoryResumeState();
     $('st_splashMsg').textContent = msg;
   }
 
@@ -6348,8 +7756,15 @@ ${wordRule}
       setupDone = true;
       if (silentReconnect) {
         silentReconnect = false;
+        const shouldReadNow = resumeReadAfterConnect;
+        resumeReadAfterConnect = false;
         setPhase('ready');
-        updateVisualState(false);
+        saveStoryResumeState();
+        if (shouldReadNow && index >= 0 && !finished) {
+          readSentence();
+        } else {
+          updateVisualState(false);
+        }
         return;
       }
       sayIntro();
@@ -6524,9 +7939,12 @@ ${wordRule}
     if (engineMode === 'live') {
       pill.classList.add('ai');
       txt.textContent = '🤖 AI';
+    } else if (window.LiveTts && window.LiveTts.hasApiKey()) {
+      pill.classList.add('ai');
+      txt.textContent = '🤖 Live';
     } else {
       pill.classList.remove('ai');
-      txt.textContent = '🔊 간편';
+      txt.textContent = '🔊 기기';
     }
   }
 
@@ -6540,12 +7958,14 @@ ${wordRule}
     finished = false;
     index = 0;
     clearWordSelection();
+    saveStoryResumeState();
     readSentence();
   }
   function readSentence(forceFresh = false) {
     if (!canUse() || index < 0 || finished) return;
     stopPlayback();
     clearWordSelection();
+    saveStoryResumeState();
     const sentence = book.sentences[index];
 
     if (engineMode === 'simple') {
@@ -6559,7 +7979,7 @@ ${wordRule}
         if (autoReadMode && index >= 0 && !finished && !wordMode) {
           scheduleNextStep(1400);
         }
-      });
+      }, 'sentence');
       return;
     }
 
@@ -6593,6 +8013,7 @@ ${wordRule}
       simpleSpeaking = true;
       renderCard();
       updateVisualState(true);
+      saveStoryResumeState();
       window.WordApp.speakEn(cleanWord, getSimpleTtsRate(), () => {
         if (cfg.wordKoMode === 'auto' && meaningText) {
           window.WordApp.speakKo(meaningText, () => {
@@ -6603,7 +8024,7 @@ ${wordRule}
           simpleSpeaking = false;
           updateVisualState(false);
         }
-      });
+      }, 'word');
       return;
     }
 
@@ -6613,11 +8034,13 @@ ${wordRule}
     if (cached && cached.chunks && cached.chunks.length > 0) {
       selectedWordMeaning = cached.meaning || '';
       renderCard();
+      saveStoryResumeState();
       playCachedChunks(cached.chunks, false);
       return;
     }
     selectedWordMeaning = '뜻 찾는 중...';
     renderCard();
+    saveStoryResumeState();
     sendText(`READ_WORD: "${cleanWord}" (문맥: "${sentence}")`, true, cacheKey, true);
   }
 
@@ -6648,6 +8071,7 @@ ${wordRule}
     stopPlayback();
     clearWordSelection();
     finished = true;
+    saveStoryResumeState();
     playFanfare();
     renderAll();
     const nm = getGreetingChildName();
@@ -6755,6 +8179,7 @@ ${wordRule}
     phase = p;
     $('st_splash').classList.toggle('hide', p !== 'splash');
     renderAll();
+    saveStoryResumeState();
   }
   function setTurnBanner(text, mode) {
     const pill = $('st_turnPill');
@@ -6781,10 +8206,11 @@ ${wordRule}
     if (phase !== 'ready') return;
     if (engineMode === 'live' && (!connected || !setupDone || introPending)) return;
 
+    const hasLiveTts = !!(window.LiveTts && window.LiveTts.hasApiKey());
     if (isTalking) {
       if (wordMode) setTurnBanner(`"${selectedWord}" 발음을 들려주고 있어요`, 'talking');
       else if (autoReadMode) setTurnBanner('계속 읽어주고 있어요', 'talking');
-      else setTurnBanner(engineMode === 'simple' ? '간편 듣기로 읽어주고 있어요' : '선생님 목소리를 잘 들어 봐요', 'talking');
+      else setTurnBanner(engineMode === 'simple' ? (hasLiveTts ? 'Google Live 음성으로 읽어주고 있어요' : '듣기 모드로 읽어주고 있어요') : '선생님 목소리를 잘 들어 봐요', 'talking');
     } else if (finished) {
       setTurnBanner('책을 끝까지 다 읽었어요!', 'talking');
     } else if (autoReadMode && index >= 0 && !wordMode) {
@@ -6801,10 +8227,33 @@ ${wordRule}
       setTurnBanner('책 읽기 시작을 눌러 주세요', 'auto');
     }
   }
+  function renderSplashResumeUI() {
+    const hasResume = !!(book && index >= 0 && !finished && index < book.sentences.length);
+    const badge = $('st_resumeBadge');
+    const restartBtn = $('st_splashRestartBtn');
+    const aiBtn = $('st_splashStartAi');
+    const simpleBtn = $('st_splashStartSimple');
+    if (badge) {
+      badge.classList.toggle('show', hasResume);
+      if (hasResume) badge.textContent = `📌 읽던 곳: ${index + 1} / ${book.sentences.length} 문장`;
+    }
+    if (restartBtn) restartBtn.classList.toggle('show', hasResume);
+    if (aiBtn) {
+      aiBtn.textContent = hasResume
+        ? `🤖 읽던 곳부터 이어 읽기 (${index + 1}/${book.sentences.length})`
+        : '🤖 AI 선생님과 시작하기';
+    }
+    if (simpleBtn) {
+      simpleBtn.textContent = hasResume
+        ? `🔊 듣기 전용 이어 읽기 (${index + 1}/${book.sentences.length})`
+        : '🔊 듣기 전용으로 바로 읽기';
+    }
+  }
   function renderAll() {
     const title = book ? book.title : '책을 골라 주세요';
     $('st_bookTitle').textContent = title;
     $('st_splashBookName').textContent = title;
+    renderSplashResumeUI();
     renderEngineBadge();
     renderAutoButton();
     renderCard();
@@ -7059,6 +8508,7 @@ ${wordRule}
         index = -1;
         finished = false;
         saveCfg();
+        saveStoryResumeState();
         closeBookList();
         renderAll();
         if (engineMode === 'live' && turnCountInSession >= 8 && connected) startSession(true);
@@ -7072,15 +8522,29 @@ ${wordRule}
 
   // ---------- Event Bindings ----------
   function bindEvents() {
-    $('st_splashStartAi').addEventListener('click', () => startSession(false));
-    $('st_splashStartSimple').addEventListener('click', () => startSimpleSession(false));
+    $('st_splashStartAi').addEventListener('click', () => {
+      const hasResume = !!(book && index >= 0 && !finished && index < book.sentences.length);
+      startSession(hasResume, hasResume);
+    });
+    $('st_splashStartSimple').addEventListener('click', () => {
+      const hasResume = !!(book && index >= 0 && !finished && index < book.sentences.length);
+      startSimpleSession(hasResume);
+    });
+    $('st_splashRestartBtn').addEventListener('click', () => {
+      index = -1;
+      finished = false;
+      clearWordSelection();
+      saveStoryResumeState();
+      renderAll();
+      if (window.WordApp) window.WordApp.showGlobalToast('↺ 처음부터 다시 읽을 수 있게 준비했어요');
+    });
     $('st_splashBookBtn').addEventListener('click', openBookList);
     $('st_bookPillBtn').addEventListener('click', openBookList);
     $('st_autoModeBtn').addEventListener('click', toggleAutoRead);
 
     $('st_engineBadge').addEventListener('click', () => {
       if (engineMode === 'live') {
-        if (confirm('AI 선생님 연결을 끄고 무료 "간편 듣기(기기 발음)"로 전환할까요?')) {
+        if (confirm('마이크 대화(AI 선생님)를 끄고 "Google Live 듣기 전용"으로 전환할까요?')) {
           startSimpleSession(true);
         }
       } else {
@@ -7088,8 +8552,8 @@ ${wordRule}
           if (window.WordApp) window.WordApp.showGlobalToast('AI 선생님을 쓰려면 ⚙️ 설정에서 Gemini API 키를 입력해 주세요.', 'err');
           return;
         }
-        if (confirm('Gemini AI 선생님 모드로 전환할까요?')) {
-          startSession(true);
+        if (confirm('마이크로 따라 말하는 AI 선생님 모드로 전환할까요?')) {
+          startSession(true, false);
         }
       }
     });
@@ -7128,7 +8592,7 @@ ${wordRule}
         if (!cfg.apiKey.trim()) {
           if (window.WordApp) window.WordApp.showGlobalToast('따라 말하기는 AI 선생님 전용이에요. ⚙️ 설정에서 API 키를 넣어주세요.', 'err');
         } else if (confirm('따라 말하기를 위해 AI 선생님 모드로 전환할까요?')) {
-          startSession(true);
+          startSession(true, false);
         }
         return;
       }
@@ -7166,8 +8630,36 @@ ${wordRule}
     try { books = await fetchBooks(cfg.sheetUrl); }
     catch (e) { books = [SAMPLE_BOOK]; loadErr = e.message + ' (기본 책으로 시작해요)'; }
     book = books.find(b => b.title === cfg.bookTitle) || books[0];
+
+    // Restore exact last storybook reading position (book + sentence index)
+    const savedAll = window.ResumeStore ? window.ResumeStore.load() : null;
+    const savedStory = savedAll && savedAll.story ? savedAll.story : null;
+    const MAX_RESUME_AGE_MS = 48 * 60 * 60 * 1000;
+    if (savedStory && (Date.now() - (savedStory.savedAt || 0) < MAX_RESUME_AGE_MS)) {
+      const matchedBook = books.find(b =>
+        b.title === savedStory.bookTitle &&
+        (!savedStory.bookLevel || b.level === savedStory.bookLevel)
+      ) || books.find(b => b.title === savedStory.bookTitle);
+      if (matchedBook) {
+        book = matchedBook;
+        cfg.bookTitle = matchedBook.title;
+        if (typeof savedStory.index === 'number' && savedStory.index >= 0 && savedStory.index < book.sentences.length) {
+          index = savedStory.index;
+          finished = !!savedStory.finished;
+          if (savedStory.phase === 'ready' && savedStory.engineMode === 'simple' && !finished) {
+            engineMode = 'simple';
+            phase = 'ready';
+            $('st_splash').classList.add('hide');
+          }
+        }
+      }
+    }
+
     renderBookSelect();
     renderAll();
+    if (phase === 'ready' && index >= 0 && !finished) {
+      setTurnBanner(`📌 읽던 ${index + 1}/${book.sentences.length}문장으로 돌아왔어요! 다시읽기를 눌러 들어요`, 'auto');
+    }
     if (loadErr) $('st_splashMsg').textContent = loadErr;
   }
 
@@ -7177,14 +8669,21 @@ ${wordRule}
   }
 
   function onLeave() {
-    // Suspend playback, auto-read, and Live WebSocket/Mic cleanly when switching back to Word Explorer
+    // Suspend playback and mic cleanly while PRESERVING exact book & sentence reading position!
+    saveStoryResumeState();
     autoReadMode = false;
     stopPlayback();
     if (engineMode === 'live' && (connected || ws)) {
-      closeSession(false);
+      const preserve = index >= 0 && !finished;
+      closeSession(preserve);
+      engineMode = 'none';
       setPhase('splash');
       $('st_splashMsg').textContent = '';
     }
+  }
+
+  function isReadingActive() {
+    return phase === 'ready' && !!book && index >= 0 && !finished;
   }
 
   return {
@@ -7193,19 +8692,25 @@ ${wordRule}
     onLeave,
     reloadBooks,
     fillStorySettingsForm,
-    saveStorySettingsFromModal
+    saveStorySettingsFromModal,
+    isReadingActive,
+    saveResumeNow: saveStoryResumeState
   };
 })();
 
-// ==================== Master Hub Controller (Tab Switcher & Unified Settings) ====================
+// ==================== Master Hub Controller (Tab Switcher, Unified Settings & Back-Button Guard) ====================
 window.HubApp = (() => {
   const $ = id => document.getElementById(id);
   let activeHubTab = 'word'; // Default entry: 'word' (오늘 단어)
+  let lastBackPressAt = 0;
 
-  function switchHubTab(tabName) {
+  function switchHubTab(tabName, skipSave = false) {
     if (activeHubTab === tabName && document.body.classList.contains('mode-' + tabName)) return;
     if (tabName === 'story') {
-      if (window.WordApp) window.WordApp.stopAllAudio();
+      if (window.WordApp) {
+        window.WordApp.stopAllAudio();
+        window.WordApp.saveResumeNow();
+      }
     } else {
       if (window.StoryApp) window.StoryApp.onLeave();
     }
@@ -7220,9 +8725,76 @@ window.HubApp = (() => {
 
     $('topSyncBtn').title = tabName === 'word' ? '단어장 시트 최신 진도 불러오기' : '동화책 목록 시트 새로고침';
 
+    if (!skipSave && window.ResumeStore) {
+      window.ResumeStore.saveHubTab(tabName);
+    }
+
     if (tabName === 'story' && window.StoryApp) {
       window.StoryApp.onEnter();
     }
+  }
+
+  function flushAllResumeStates() {
+    if (window.ResumeStore) window.ResumeStore.saveHubTab(activeHubTab);
+    if (window.WordApp && window.WordApp.saveResumeNow) window.WordApp.saveResumeNow();
+    if (window.StoryApp && window.StoryApp.saveResumeNow) window.StoryApp.saveResumeNow();
+  }
+
+  function closeTopmostOpenModal() {
+    const modalIds = ['gateModal', 'settingsModal', 'stageModal', 'st_bookListModal'];
+    for (const id of modalIds) {
+      const el = $(id);
+      if (el && el.classList.contains('open')) {
+        el.classList.remove('open');
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function installBackExitGuard() {
+    try {
+      history.replaceState({ hubRoot: true }, '', location.href);
+      history.pushState({ hubGuard: true, ts: Date.now() }, '', location.href);
+    } catch (e) {}
+
+    window.addEventListener('popstate', () => {
+      flushAllResumeStates();
+
+      // 1) If any modal is open, close it cleanly instead of leaving the app
+      if (closeTopmostOpenModal()) {
+        try { history.pushState({ hubGuard: true, ts: Date.now() }, '', location.href); } catch (e) {}
+        return;
+      }
+
+      // 2) Protect active Word study session (quiz / spelling / official test)
+      if (activeHubTab === 'word' && window.WordApp && window.WordApp.isInActiveSession()) {
+        try { history.pushState({ hubGuard: true, ts: Date.now() }, '', location.href); } catch (e) {}
+        window.WordApp.showGlobalToast('🛡️ 공부 중이에요! 실수 방지를 위해 이 화면을 유지해요', 'ok');
+        return;
+      }
+
+      // 3) Protect active Storybook reading position
+      if (activeHubTab === 'story' && window.StoryApp && window.StoryApp.isReadingActive()) {
+        try { history.pushState({ hubGuard: true, ts: Date.now() }, '', location.href); } catch (e) {}
+        if (window.WordApp) window.WordApp.showGlobalToast('📖 동화책 읽는 중이에요! 읽던 위치는 자동 저장돼요', 'ok');
+        return;
+      }
+
+      // 4) On main screen: double-back within 2.2s to leave app
+      const now = Date.now();
+      if (now - lastBackPressAt > 2200) {
+        lastBackPressAt = now;
+        try { history.pushState({ hubGuard: true, ts: Date.now() }, '', location.href); } catch (e) {}
+        if (window.WordApp) window.WordApp.showGlobalToast('한 번 더 뒤로가기를 누르면 나가요 (공부 위치 자동 저장됨)');
+      }
+    });
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushAllResumeStates();
+    });
+    window.addEventListener('pagehide', flushAllResumeStates);
+    window.addEventListener('beforeunload', flushAllResumeStates);
   }
 
   function switchSettingsTab(stab) {
@@ -7284,6 +8856,7 @@ window.HubApp = (() => {
         switchSettingsTab('story');
         return;
       }
+      if (window.LiveTts) window.LiveTts.refreshConfig();
       if (window.WordApp) window.WordApp.playTone(620, 0.08);
       $('settingsModal').classList.remove('open');
       if (window.WordApp) window.WordApp.showGlobalToast('✓ 통합 설정이 모두 저장되었어요!', 'ok');
@@ -7295,6 +8868,14 @@ window.HubApp = (() => {
     document.body.classList.add('mode-word');
     await window.WordApp.init();
     await window.StoryApp.init();
+
+    // Restore last active hub tab (Word vs Story)
+    const saved = window.ResumeStore ? window.ResumeStore.load() : null;
+    if (saved && saved.activeHubTab === 'story') {
+      switchHubTab('story', true);
+    }
+
+    installBackExitGuard();
   }
 
   return {

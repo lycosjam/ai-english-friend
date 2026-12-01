@@ -1,4 +1,4 @@
-const CACHE_NAME = 'word-pwa-v1';
+const CACHE_NAME = 'word-pwa-v2';
 const APP_SHELL = [
   './word.html',
   './word.webmanifest',
