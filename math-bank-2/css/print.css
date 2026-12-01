@@ -366,6 +366,16 @@
 .a4-sheet .blk-step-card { padding: 4px 5px; }
 .a4-sheet .blk-step-svg { max-height: 22mm; width: auto; }
 .a4-sheet .blk-step-lbl { font-size: 8.5pt; }
+.a4-sheet .sg-card { width: 20mm; height: 20mm; border-radius: 8px; }
+.a4-sheet .sg-svg { width: 16mm; height: 16mm; }
+.a4-sheet .sg-lbl { font-size: 9pt; top: 2px; left: 4px; }
+.a4-sheet .vis-tangram-svg { width: 35mm; height: 35mm; }
+.a4-sheet .vis-hidden-svg { max-height: 28mm; width: auto; }
+.a4-sheet .vis-cube3d-svg { max-height: 33mm; width: auto; }
+.a4-sheet .vis-clipm { max-height: 27mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .vis-classify-box { padding: 6px 8px; }
+.a4-sheet .cls-card { width: 29px; height: 29px; }
+.a4-sheet .cls-card.is-sm .pat-svg { width: 14px; height: 14px; }
 
 /* 선택지 / 넉넉한 풀이칸 / 연필 필기용 대형 답안칸 */
 .pq-choices {

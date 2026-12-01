@@ -100,7 +100,7 @@
           speechText: '작은 눈금을 보고 몇 시 몇 분인지 읽어 보세요.',
           visual: { type: 'analog-clock', h: h, m: m },
           inputType: 'choice',
-          choices: uniqueChoices(rng, ans, [d1, d2, d3]),
+          choices: uniqueChoices(rng, ans, [d1, d2, d3, fmtClock(prevHour(h), m), fmtClock(h, (m + 3) % 60 || 4)]),
           answer: ans,
           answerDisplay: ans,
           hints: [

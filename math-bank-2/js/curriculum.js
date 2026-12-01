@@ -643,54 +643,315 @@
       ]
     },
 
-    /* ===================== 2학년 1학기 (Phase 4 확장) ===================== */
+    /* ===================== 2학년 1학기 (전 6단원 완성) ===================== */
     {
       id: '2-1-u1', semester: '2-1', semesterLabel: '2학년 1학기', num: 1,
       title: '세 자리 수', shortTitle: '1. 세 자리 수', emoji: '🧱',
       pages: '교과서 12~31쪽 · 익힘 5~18쪽',
       theme: { main: '#10B981', dark: '#047857', soft: '#ECFDF5', border: '#6EE7B7', light: '#D1FAE5' },
-      summary: '100과 세 자리 수, 자릿값, 뛰어 세기, 크기 비교 (Phase 4 예정)',
-      ready: false, phase: 4, lessons: []
+      summary: '100과 세 자리 수, 자릿값, 뛰어 세기, 크기 비교를 익혀요.',
+      forbidden: '× 기호, 네 자리 수(1000 초과) 금지',
+      ready: true, phase: 4,
+      unitConcept: {
+        title: '세 자리 수 핵심 정리',
+        points: [
+          '10이 10개이면 <b>100</b>(백)이에요. 백의 자리 · 십의 자리 · 일의 자리 순서로 써요.',
+          '자릿값: <b>358 = 300 + 50 + 8</b> (0이 있는 자리는 읽지 않아요. 예: 407 → 사백칠)',
+          '크기 비교는 <b>백의 자리 → 십의 자리 → 일의 자리</b> 순서로, 0은 백의 자리에 올 수 없어요!'
+        ],
+        example: {
+          q: '100이 4개, 10이 0개, 1이 7개인 수는?',
+          step: '백의 자리 4, 십의 자리 0, 일의 자리 7',
+          a: '407 (사백칠)'
+        }
+      },
+      lessons: [
+        {
+          id: '2-1-u1-l1', order: 1, title: '백을 알아볼까요', pages: '교 16~17 · 익 6~7',
+          summary: '99보다 1 큰 수 100과 10이 10개이면 100이 됨을 익혀요.',
+          concept: { bullets: ['99보다 1 큰 수는 <b>100</b>(백)이에요.', '10이 10개 모이면 <b>100</b>이 돼요.'], exampleQ: '80보다 얼마만큼 더 큰 수가 100일까요?', exampleSteps: ['80 → 90 → 100'], exampleA: '20' }
+        },
+        {
+          id: '2-1-u1-l2', order: 2, title: '몇백을 알아볼까요', pages: '교 18~19 · 익 8~9',
+          summary: '100이 여러 개인 수(200~900)를 쓰고 읽어요.',
+          concept: { bullets: ['100이 5개이면 <b>500</b>이라 쓰고 <b>오백</b>이라고 읽어요.', '10이 30개이면 <b>300</b>이에요.'], exampleQ: '100원 동전 7개는 얼마일까요?', exampleSteps: ['100이 7개 = 700'], exampleA: '700원' }
+        },
+        {
+          id: '2-1-u1-l3', order: 3, title: '세 자리 수를 알아볼까요', pages: '교 20~23 · 익 10~11',
+          summary: '백·십·일 모형으로 세 자리 수를 읽고 각 자리 숫자의 값을 구해요.',
+          concept: { bullets: ['백의 자리 숫자는 몇백, 십의 자리 숫자는 몇십, 일의 자리 숫자는 몇을 나타내요.'], exampleQ: '649에서 4가 나타내는 값은?', exampleSteps: ['4는 십의 자리 숫자이므로 40!'], exampleA: '40' }
+        },
+        {
+          id: '2-1-u1-l4', order: 4, title: '뛰어 세어 볼까요', pages: '교 24~25 · 익 12~13',
+          summary: '100씩, 10씩, 1씩 뛰어 세며 빈칸의 수를 찾아요.',
+          concept: { bullets: ['100씩 뛰면 백의 자리가, 10씩 뛰면 십의 자리가 1씩 커져요.'], exampleQ: '270에서 10씩 3번 뛰어 세면?', exampleSteps: ['280 → 290 → 300'], exampleA: '300' }
+        },
+        {
+          id: '2-1-u1-l5', order: 5, title: '수의 크기를 비교해 볼까요', pages: '교 26~27 · 익 14~15',
+          summary: '백의 자리부터 차례로 비교해 >, <로 나타내요.',
+          concept: { bullets: ['백의 자리 숫자가 큰 수가 더 커요. 같으면 십의 자리, 일의 자리 순서로 비교해요.'], exampleQ: '548과 562 중 더 큰 수는?', exampleSteps: ['백의 자리 5는 같고, 십의 자리 6 > 4!'], exampleA: '562' }
+        },
+        {
+          id: '2-1-u1-l6', order: 6, title: '세 자리 수 문제를 해결해 볼까요', pages: '교 28~31 · 익 16~18',
+          summary: '수 카드 3장으로 가장 큰·작은 수 만들기와 조건 추론을 해결해요.',
+          concept: { bullets: ['가장 작은 세 자리 수를 만들 때 <b>0은 백의 자리에 올 수 없어요</b>!'], exampleQ: '수 카드 0, 3, 7로 만들 수 있는 가장 작은 세 자리 수는?', exampleSteps: ['백의 자리는 0 다음 작은 수 3 → 십의 자리 0 → 일의 자리 7'], exampleA: '307' }
+        }
+      ]
     },
     {
       id: '2-1-u2', semester: '2-1', semesterLabel: '2학년 1학기', num: 2,
       title: '여러 가지 도형', shortTitle: '2. 여러 가지 도형', emoji: '🔺',
       pages: '교과서 32~59쪽 · 익힘 19~32쪽',
       theme: { main: '#6366F1', dark: '#4338CA', soft: '#EEF2FF', border: '#A5B4FC', light: '#E0E7FF' },
-      summary: '원·삼각형·사각형, 변·꼭짓점, 칠교판, 쌓기나무 위치 (Phase 4 예정)',
-      ready: false, phase: 4, lessons: []
+      summary: '원·삼각형·사각형의 변과 꼭짓점, 칠교판, 쌓기나무를 익혀요.',
+      forbidden: '직각·정사각형·직사각형·오각형·육각형 금지',
+      ready: true, phase: 4,
+      unitConcept: {
+        title: '여러 가지 도형 핵심 정리',
+        points: [
+          '<b>원</b>: 어느 쪽에서 보아도 똑같이 둥글고 곧은 선·뾰족한 곳이 없어요.',
+          '<b>삼각형</b>: 변 3개, 꼭짓점 3개 / <b>사각형</b>: 변 4개, 꼭짓점 4개 (모두 곧은 선으로 둘러싸여요!)',
+          '<b>칠교판</b> 7조각 = 삼각형 5개 + 사각형 2개 · 쌓기나무는 <b>안 보이는 바닥 나무</b>까지 세어요!'
+        ],
+        example: {
+          q: '삼각형 2개와 사각형 1개의 변은 모두 몇 개일까요?',
+          step: '3 + 3 + 4 = 10',
+          a: '10개'
+        }
+      },
+      lessons: [
+        {
+          id: '2-1-u2-l1', order: 1, title: '원을 알아볼까요', pages: '교 36~39 · 익 20~21',
+          summary: '어느 쪽에서 보아도 둥근 원의 특징을 알고 원을 찾아요.',
+          concept: { bullets: ['원은 길쭉하게 찌그러지지 않았고, 끊어지거나 뾰족한 곳이 없어요.'], exampleQ: '원은 꼭짓점이 몇 개일까요?', exampleSteps: ['원은 뾰족한 곳이 없으므로 0개예요.'], exampleA: '0개' }
+        },
+        {
+          id: '2-1-u2-l2', order: 2, title: '삼각형을 알아볼까요', pages: '교 40~43 · 익 22~23',
+          summary: '곧은 선 3개로 둘러싸인 삼각형과 변·꼭짓점 3개를 익혀요.',
+          concept: { bullets: ['삼각형은 <b>변이 3개, 꼭짓점이 3개</b>예요.'], exampleQ: '삼각형의 변과 꼭짓점 수를 합하면?', exampleSteps: ['3 + 3 = 6'], exampleA: '6개' }
+        },
+        {
+          id: '2-1-u2-l3', order: 3, title: '사각형을 알아볼까요', pages: '교 44~47 · 익 24~25',
+          summary: '곧은 선 4개로 둘러싸인 사각형과 변·꼭짓점 4개를 익혀요.',
+          concept: { bullets: ['사각형은 <b>변이 4개, 꼭짓점이 4개</b>예요.'], exampleQ: '사각형은 삼각형보다 변이 몇 개 더 많을까요?', exampleSteps: ['4 − 3 = 1'], exampleA: '1개' }
+        },
+        {
+          id: '2-1-u2-l4', order: 4, title: '칠교판으로 모양을 만들어 볼까요', pages: '교 48~51 · 익 26~27',
+          summary: '칠교판 7조각의 구성과 조각을 이어 삼각형·사각형을 만들어요.',
+          concept: { bullets: ['칠교판 7조각 중 <b>삼각형 5개, 사각형 2개</b>예요.'], exampleQ: '칠교판에서 삼각형 조각은 사각형 조각보다 몇 개 더 많을까요?', exampleSteps: ['5 − 2 = 3'], exampleA: '3개' }
+        },
+        {
+          id: '2-1-u2-l5', order: 5, title: '쌓은 모양을 알아볼까요', pages: '교 52~55 · 익 28~29',
+          summary: '쌓기나무의 개수와 앞·뒤·왼쪽·오른쪽·위 위치를 파악해요.',
+          concept: { bullets: ['2층에 올라간 쌓기나무 아래에는 <b>1층 쌓기나무가 꼭 숨어 있어요</b>!'], exampleQ: '1층에 3개, 2층에 1개 쌓았으면 모두 몇 개?', exampleSteps: ['3 + 1 = 4'], exampleA: '4개' }
+        },
+        {
+          id: '2-1-u2-l6', order: 6, title: '여러 가지 도형 문제를 해결해 볼까요', pages: '교 56~59 · 익 30~32',
+          summary: '복합 도형 속 숨은 삼각형·사각형 모두 세기와 쌓기나무 추론을 풀어요.',
+          concept: { bullets: ['작은 조각 1개짜리 → 2개 합친 것 → 전체 순서로 빠짐없이 세어요!'], exampleQ: '삼각형을 반으로 나눈 그림에서 찾을 수 있는 삼각형은 모두 몇 개?', exampleSteps: ['작은 삼각형 2개 + 큰 삼각형 1개 = 3개'], exampleA: '3개' }
+        }
+      ]
     },
     {
       id: '2-1-u3', semester: '2-1', semesterLabel: '2학년 1학기', num: 3,
       title: '덧셈과 뺄셈', shortTitle: '3. 덧셈과 뺄셈', emoji: '➕',
       pages: '교과서 60~89쪽 · 익힘 33~52쪽',
       theme: { main: '#EC4899', dark: '#BE185D', soft: '#FDF2F8', border: '#F9A8D4', light: '#FCE7F3' },
-      summary: '받아올림·받아내림 두 자리 수 계산, □ 구하기, 세 수 계산 (Phase 4 예정)',
-      ready: false, phase: 4, lessons: []
+      summary: '받아올림·받아내림 두 자리 수 계산, 세 수 계산, □ 구하기를 익혀요.',
+      forbidden: '세 자리 세로셈 받아올림, × 기호 금지',
+      ready: true, phase: 4,
+      unitConcept: {
+        title: '덧셈과 뺄셈 핵심 정리',
+        points: [
+          '<b>받아올림</b>: 일의 자리 합이 10 이상이면 십의 자리로 1 올려 더해요. (예: 28 + 19 = 47)',
+          '<b>받아내림</b>: 일의 자리에서 뺄 수 없으면 십의 자리에서 10을 빌려와요. (예: 52 − 18 = 34)',
+          '<b>덧셈↔뺄셈 관계</b>: □ + 18 = 45 → □ = 45 − 18 = 27 (띠 그림으로 확인해요!)'
+        ],
+        example: {
+          q: '□ + 27 = 62일 때 □는 얼마일까요?',
+          step: '62 − 27 = 35',
+          a: '35'
+        }
+      },
+      lessons: [
+        {
+          id: '2-1-u3-l1', order: 1, title: '덧셈을 해 볼까요 (1)', pages: '교 64~67 · 익 34~37',
+          summary: '일의 자리에서 받아올림이 있는 두 자리 수의 덧셈을 익혀요.',
+          concept: { bullets: ['일의 자리 합이 10 이상이면 10을 십의 자리로 받아올림해요.'], exampleQ: '27 + 16은 얼마일까요?', exampleSteps: ['7 + 6 = 13 (1 올림)', '2 + 1 + 1 = 4 → 43'], exampleA: '43' }
+        },
+        {
+          id: '2-1-u3-l2', order: 2, title: '덧셈을 해 볼까요 (2)', pages: '교 68~71 · 익 38~39',
+          summary: '십의 자리 받아올림(합이 100 이상)과 여러 가지 가르기 덧셈을 익혀요.',
+          concept: { bullets: ['십의 자리 합이 10 이상이면 백의 자리로 1 받아올림해요.'], exampleQ: '68 + 57은 얼마일까요?', exampleSteps: ['8 + 7 = 15, 60 + 50 + 10 = 120 → 125'], exampleA: '125' }
+        },
+        {
+          id: '2-1-u3-l3', order: 3, title: '뺄셈을 해 볼까요 (1)', pages: '교 72~75 · 익 40~43',
+          summary: '십의 자리에서 10을 받아내림하는 두 자리 수의 뺄셈을 익혀요.',
+          concept: { bullets: ['일의 자리끼리 뺄 수 없으면 십의 자리에서 10을 빌려와요.'], exampleQ: '53 − 18은 얼마일까요?', exampleSteps: ['13 − 8 = 5, 4 − 1 = 3 → 35'], exampleA: '35' }
+        },
+        {
+          id: '2-1-u3-l4', order: 4, title: '뺄셈을 해 볼까요 (2)', pages: '교 76~79 · 익 44~45',
+          summary: '여러 가지 방법으로 빼고 두 수의 차를 구하는 문장제를 풀어요.',
+          concept: { bullets: ['40 − 18처럼 10을 먼저 빼고 8을 빼는 가르기 방법도 편리해요.'], exampleQ: '71 − 36은 얼마일까요?', exampleSteps: ['11 − 6 = 5, 6 − 3 = 3 → 35'], exampleA: '35' }
+        },
+        {
+          id: '2-1-u3-l5', order: 5, title: '세 수의 계산을 해 볼까요', pages: '교 80~81 · 익 46~47',
+          summary: '세 수의 덧셈·뺄셈을 앞에서부터 차례대로 계산해요.',
+          concept: { bullets: ['세 수의 계산은 <b>앞의 두 수를 먼저 계산</b>한 뒤 세 번째 수를 계산해요!'], exampleQ: '25 + 18 − 14는?', exampleSteps: ['25 + 18 = 43', '43 − 14 = 29'], exampleA: '29' }
+        },
+        {
+          id: '2-1-u3-l6', order: 6, title: '덧셈과 뺄셈의 관계 · □ 구하기', pages: '교 82~85 · 익 48~50',
+          summary: '띠 그림과 덧셈·뺄셈의 관계로 □ 안의 수를 구해요.',
+          concept: { bullets: ['전체와 부분의 관계를 띠 그림으로 보면 덧셈식·뺄셈식이 한눈에 보여요.'], exampleQ: '54 − □ = 29일 때 □는?', exampleSteps: ['54 − 29 = 25'], exampleA: '25' }
+        },
+        {
+          id: '2-1-u3-l7', order: 7, title: '덧셈과 뺄셈 문제를 해결해 볼까요', pages: '교 86~89 · 익 51~52',
+          summary: '2단계 문장제, 잘못 계산한 식 고치기, 줄 서기 심화를 해결해요.',
+          concept: { bullets: ['잘못 계산한 문제는 <b>어떤 수부터 거꾸로 구한 뒤</b> 바르게 계산해요!'], exampleQ: '어떤 수에 15를 더해야 하는데 빼서 28이 되었어요. 바른 답은?', exampleSteps: ['어떤 수 = 28 + 15 = 43', '바른 계산: 43 + 15 = 58'], exampleA: '58' }
+        }
+      ]
     },
     {
       id: '2-1-u4', semester: '2-1', semesterLabel: '2학년 1학기', num: 4,
       title: '길이 재기', shortTitle: '4. 길이 재기', emoji: '📐',
       pages: '교과서 90~115쪽 · 익힘 53~66쪽',
       theme: { main: '#F97316', dark: '#C2410C', soft: '#FFF7ED', border: '#FDBA74', light: '#FFEDD5' },
-      summary: '여러 단위로 재기, 1 cm 알기, 자로 재기, 어림하기 (Phase 4 예정)',
-      ready: false, phase: 4, lessons: []
+      summary: '여러 단위로 재기, 1 cm 알기, 자로 재기, cm 어림하기를 익혀요.',
+      forbidden: 'm, mm, km, 소수, × 기호 금지 (cm만 사용)',
+      ready: true, phase: 4,
+      unitConcept: {
+        title: '길이 재기 (cm) 핵심 정리',
+        points: [
+          '같은 물건이라도 <b>짧은 단위</b>로 재면 횟수가 많아지고, <b>긴 단위</b>로 재면 횟수가 적어져요.',
+          '모두 똑같이 잴 수 있는 표준 단위가 <b>1 cm</b>(1센티미터)예요.',
+          '눈금 0이 아닌 곳에서 쟀을 때는 <b>(끝 눈금 − 시작 눈금)</b>으로 길이를 구해요!'
+        ],
+        example: {
+          q: '자의 눈금 3 cm에서 11 cm까지 놓인 크레파스의 길이는?',
+          step: '11 − 3 = 8',
+          a: '8 cm'
+        }
+      },
+      lessons: [
+        {
+          id: '2-1-u4-l1', order: 1, title: '여러 가지 단위로 길이를 재어 볼까요', pages: '교 94~99 · 익 54~57',
+          summary: '클립·지우개·뼘 등 여러 단위로 재고 단위 크기와 횟수의 관계를 알아요.',
+          concept: { bullets: ['재는 단위가 길수록 측정한 횟수는 <b>작아져요</b>!'], exampleQ: '클립 6개 길이인 연필과 클립 4개 길이인 풀의 차이는 클립 몇 개?', exampleSteps: ['6 − 4 = 2'], exampleA: '2개' }
+        },
+        {
+          id: '2-1-u4-l2', order: 2, title: '1 cm를 알아볼까요', pages: '교 100~103 · 익 58~59',
+          summary: '표준 단위 1 cm를 읽고 쓰며 눈금 0에서부터 길이를 읽어요.',
+          concept: { bullets: ['1 cm는 ‘1센티미터’라고 읽어요. 눈금 0부터 끝 눈금까지 읽어요.'], exampleQ: '눈금 0에서 7까지 놓인 지우개의 길이는?', exampleSteps: ['끝 눈금이 7이므로 7 cm'], exampleA: '7 cm' }
+        },
+        {
+          id: '2-1-u4-l3', order: 3, title: '자로 길이를 재어 볼까요', pages: '교 104~109 · 익 60~61',
+          summary: '0이 아닌 눈금에서 잰 길이와 cm 단위의 합·차를 구해요.',
+          concept: { bullets: ['눈금 2에서 9까지 놓였으면 <b>9 − 2 = 7 cm</b>예요!'], exampleQ: '눈금 3에서 12까지 놓인 연필의 길이는?', exampleSteps: ['12 − 3 = 9'], exampleA: '9 cm' }
+        },
+        {
+          id: '2-1-u4-l4', order: 4, title: '길이를 어림해 볼까요', pages: '교 110~111 · 익 62~63',
+          summary: '주변 물건의 길이를 ‘약 ○ cm’로 어림하고 실제 길이와 비교해요.',
+          concept: { bullets: ['손톱 폭은 약 1 cm, 지우개는 약 5 cm, 새 연필은 약 18 cm예요.'], exampleQ: '길이가 약 18 cm인 물건에 가장 가까운 것은?', exampleSteps: ['새 연필 한 자루의 길이는 약 18 cm예요.'], exampleA: '새 연필' }
+        },
+        {
+          id: '2-1-u4-l5', order: 5, title: '길이 재기 문제를 해결해 볼까요', pages: '교 112~115 · 익 64~66',
+          summary: '클립 1개의 길이 환산과 겹친 막대·비교 추론 문제를 해결해요.',
+          concept: { bullets: ['클립 1개가 3 cm이고 4개 길이이면 3 + 3 + 3 + 3 = 12 cm예요!'], exampleQ: '20 cm와 15 cm 막대를 4 cm 겹쳐 붙이면 전체 길이는?', exampleSteps: ['20 + 15 − 4 = 31'], exampleA: '31 cm' }
+        }
+      ]
     },
     {
       id: '2-1-u5', semester: '2-1', semesterLabel: '2학년 1학기', num: 5,
       title: '분류하기', shortTitle: '5. 분류하기', emoji: '🗂️',
       pages: '교과서 116~135쪽 · 익힘 67~76쪽',
       theme: { main: '#F59E0B', dark: '#B45309', soft: '#FFFBEB', border: '#FCD34D', light: '#FEF3C7' },
-      summary: '기준에 따라 분류하고 세어 결과 말하기 (Phase 4 예정)',
-      ready: false, phase: 4, lessons: []
+      summary: '분명한 기준을 정해 분류하고 세어 결과를 비교해 말해요.',
+      forbidden: '그래프 용어, × 기호 금지',
+      ready: true, phase: 4,
+      unitConcept: {
+        title: '분류하기 핵심 정리',
+        points: [
+          '<b>분류 기준</b>은 누구나 똑같이 나눌 수 있도록 <b>색깔·모양·크기·종류</b>처럼 분명해야 해요.',
+          '‘예쁜 것, 맛있는 것, 좋아하는 것’은 사람마다 달라서 분류 기준이 될 수 없어요!',
+          '기준을 다르게 정해 분류해도 <b>전체의 합계는 항상 똑같아요</b>!'
+        ],
+        example: {
+          q: '전체 16개를 모양별(원 5, 삼각형 6, 사각형 □)로 분류하면 사각형은 몇 개?',
+          step: '16 − (5 + 6) = 5',
+          a: '5개'
+        }
+      },
+      lessons: [
+        {
+          id: '2-1-u5-l1', order: 1, title: '기준에 따라 분류해 볼까요', pages: '교 122~125 · 익 68~69',
+          summary: '분명한 분류 기준과 기준이 될 수 없는 것을 구별해요.',
+          concept: { bullets: ['누가 분류해도 결과가 똑같아야 올바른 분류 기준이에요.'], exampleQ: '분류 기준이 될 수 없는 것은? (색깔 / 모양 / 예쁜 것 / 크기)', exampleSteps: ['‘예쁜 것’은 사람마다 생각이 달라요.'], exampleA: '예쁜 것' }
+        },
+        {
+          id: '2-1-u5-l2', order: 2, title: '분류하고 세어 볼까요', pages: '교 126~129 · 익 70~71',
+          summary: '주어진 기준(색깔·모양·크기)에 따라 분류하고 개수를 세어요.',
+          concept: { bullets: ['빠뜨리거나 두 번 세지 않게 하나씩 지워 가며 세어요.'], exampleQ: '빨강 4개, 파랑 5개, 노랑 3개이면 모두 몇 개?', exampleSteps: ['4 + 5 + 3 = 12'], exampleA: '12개' }
+        },
+        {
+          id: '2-1-u5-l3', order: 3, title: '분류한 결과를 말해 볼까요', pages: '교 130~131 · 익 72~73',
+          summary: '가장 많은·적은 것, 두 항목의 차, 다른 기준으로 분류한 결과를 비교해요.',
+          concept: { bullets: ['분류 기준을 바꾸어도 전체 개수는 변하지 않아요!'], exampleQ: '색깔별 합계가 15개면 모양별로 분류했을 때 합계는?', exampleSteps: ['같은 물건이므로 합계도 똑같이 15개!'], exampleA: '15개' }
+        },
+        {
+          id: '2-1-u5-l4', order: 4, title: '분류하기 문제를 해결해 볼까요', pages: '교 132~135 · 익 74~76',
+          summary: '분류표 빈칸 역산, 두 가지 조건(예: 빨간 삼각형) 교차 추론을 해결해요.',
+          concept: { bullets: ['두 가지 기준을 동시에 만족하는 것만 콕 집어 세어 보세요!'], exampleQ: '전체 18개 중 원 7개, 삼각형 5개이면 사각형은?', exampleSteps: ['18 − (7 + 5) = 6'], exampleA: '6개' }
+        }
+      ]
     },
     {
       id: '2-1-u6', semester: '2-1', semesterLabel: '2학년 1학기', num: 6,
       title: '곱셈', shortTitle: '6. 곱셈', emoji: '🌟',
       pages: '교과서 136~155쪽 · 익힘 77~90쪽',
       theme: { main: '#8B5CF6', dark: '#6D28D9', soft: '#F5F3FF', border: '#C4B5FD', light: '#EDE9FE' },
-      summary: '묶어 세기, 몇의 몇 배, 곱셈식(×)으로 나타내기 (Phase 4 예정)',
-      ready: false, phase: 4, lessons: []
+      summary: '묶어 세기, 몇의 몇 배, 덧셈식과 곱셈식(×)의 원리를 익혀요.',
+      forbidden: '나눗셈(÷), 구구단 암기 강요 금지',
+      ready: true, phase: 4,
+      unitConcept: {
+        title: '곱셈의 원리 핵심 정리',
+        points: [
+          '<b>묶어 세기</b>: 3씩 4묶음 = 3 + 3 + 3 + 3 = <b>3의 4배</b> = <b>3 × 4 = 12</b>',
+          '<b>곱셈식 읽기</b>: 3 × 4는 ‘3 곱하기 4’라고 읽어요.',
+          '같은 배열도 가로로 묶으면 <b>3 × 4</b>, 세로로 묶으면 <b>4 × 3</b> 두 가지로 나타낼 수 있어요!'
+        ],
+        example: {
+          q: '5 + 5 + 5 + 5를 곱셈식으로 나타내면?',
+          step: '5가 4번 더해졌으므로 5의 4배!',
+          a: '5 × 4 = 20'
+        }
+      },
+      lessons: [
+        {
+          id: '2-1-u6-l1', order: 1, title: '여러 가지 방법으로 묶어 세어 볼까요', pages: '교 140~143 · 익 78~81',
+          summary: '2씩·3씩·4씩·5씩 묶어 세고 뛰어 세기로 전체 개수를 구해요.',
+          concept: { bullets: ['똑같은 수씩 묶어 뛰어 세면 빠르게 셀 수 있어요.'], exampleQ: '4씩 3묶음이면 모두 몇 개?', exampleSteps: ['4 → 8 → 12'], exampleA: '12개' }
+        },
+        {
+          id: '2-1-u6-l2', order: 2, title: '몇의 몇 배를 알아볼까요', pages: '교 144~147 · 익 82~85',
+          summary: '같은 수의 묶음을 ‘몇의 몇 배’와 동수누가 덧셈식으로 나타내요.',
+          concept: { bullets: ['<b>2씩 5묶음 = 2 + 2 + 2 + 2 + 2 = 2의 5배</b>예요!'], exampleQ: '3의 4배는 얼마일까요?', exampleSteps: ['3 + 3 + 3 + 3 = 12'], exampleA: '12' }
+        },
+        {
+          id: '2-1-u6-l3', order: 3, title: '곱셈을 알아볼까요', pages: '교 148~149 · 익 86~87',
+          summary: '곱셈 기호 ×를 익히고 덧셈식과 ‘몇의 몇 배’를 곱셈식으로 바꿔요.',
+          concept: { bullets: ['<b>4의 3배 = 4 × 3 = 12</b> (4 곱하기 3은 12와 같습니다)'], exampleQ: '6 + 6 + 6을 곱셈식으로 나타내면?', exampleSteps: ['6이 3개 → 6 × 3'], exampleA: '6 × 3' }
+        },
+        {
+          id: '2-1-u6-l4', order: 4, title: '곱셈식으로 나타내 볼까요', pages: '교 150~151 · 익 88~89',
+          summary: '배열 그림을 두 가지 곱셈식으로 나타내고 생활 문장제를 풀어요.',
+          concept: { bullets: ['3개씩 5줄 = <b>3 × 5</b>, 5개씩 3줄 = <b>5 × 3</b> (답은 똑같이 15!)'], exampleQ: '사과가 4개씩 5접시 있으면 곱셈식과 답은?', exampleSteps: ['4 × 5 = 4+4+4+4+4 = 20'], exampleA: '20개' }
+        },
+        {
+          id: '2-1-u6-l5', order: 5, title: '곱셈 문제를 해결해 볼까요', pages: '교 152~155 · 익 90',
+          summary: '묶음 + 낱개 2단계 문제와 같은 수의 여러 곱셈식 추론을 풀어요.',
+          concept: { bullets: ['묶음 수를 먼저 곱셈식으로 구한 뒤 낱개를 더하거나 빼요!'], exampleQ: '사탕 4개씩 3묶음보다 2개 더 많은 수는?', exampleSteps: ['4 × 3 = 12', '12 + 2 = 14'], exampleA: '14개' }
+        }
+      ]
     }
   ];
 

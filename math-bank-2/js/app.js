@@ -39,6 +39,7 @@
 
   // Tab 3: 학습지 만들기 상태 (시중 문제집형 전용)
   let sheetState = {
+    semester: '2-2',
     unitIds: ['2-2-u1'],
     lessonId: 'all',
     counts: { 1: 6, 2: 8, 3: 4, 4: 2 },
@@ -1121,7 +1122,15 @@
   /* ===================== TAB 3. 🖨️ 학습지 만들기 (초단순 3단계) ===================== */
   function renderSheetBuilder() {
     const st = MathBank.state.get();
-    const readyUnits = MathBank.curriculum.getReadyUnits();
+    const firstUnitObj = sheetState.unitIds.length ? MathBank.curriculum.getUnit(sheetState.unitIds[0]) : null;
+    const hasInCurrentSem = sheetState.unitIds.some(function (uid) {
+      const u = MathBank.curriculum.getUnit(uid);
+      return u && u.semester === sheetState.semester;
+    });
+    if (firstUnitObj && !hasInCurrentSem) {
+      sheetState.semester = firstUnitObj.semester;
+    }
+    const readyUnits = MathBank.curriculum.getReadyUnits(sheetState.semester);
     const totalQ = sumCounts(sheetState.counts);
 
     const singleUnit = sheetState.unitIds.length === 1
@@ -1200,7 +1209,11 @@
             '</div>' +
 
             '<div class="cs-block">' +
-              '<div class="cs-label">1. 단원 고르기</div>' +
+              '<div class="cs-label">1. 학기 · 단원 고르기</div>' +
+              '<div class="seg2">' +
+                '<button class="seg-btn' + (sheetState.semester === '2-1' ? ' active' : '') + '" data-sh-sem="2-1">2학년 1학기</button>' +
+                '<button class="seg-btn' + (sheetState.semester === '2-2' ? ' active' : '') + '" data-sh-sem="2-2">2학년 2학기</button>' +
+              '</div>' +
               '<div class="simple-chip-wrap">' + unitChips + '</div>' +
               lessonSel +
             '</div>' +
@@ -1244,6 +1257,19 @@
       '</div>';
 
     bindTopNav();
+
+    appRoot.querySelectorAll('[data-sh-sem]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const sem = btn.getAttribute('data-sh-sem');
+        if (sem === sheetState.semester) return;
+        MathBank.sound.playTap();
+        sheetState.semester = sem;
+        const list = MathBank.curriculum.getReadyUnits(sem);
+        sheetState.unitIds = list.length ? [list[0].id] : ['2-2-u1'];
+        sheetState.lessonId = 'all';
+        renderSheetBuilder();
+      });
+    });
 
     appRoot.querySelectorAll('[data-sh-unit]').forEach(function (btn) {
       btn.addEventListener('click', function () {
