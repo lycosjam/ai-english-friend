@@ -181,6 +181,89 @@
     });
   }
 
+  /* 차시별 커스텀 혼합 세트 (오늘미션 / 도전문제 등 자유 난이도 조합) */
+  function buildMixedLessonSet(opts) {
+    opts = opts || {};
+    rerollSeq += 1;
+    const unitId = opts.unitId || '2-2-u1';
+    const lessonId = opts.lessonId || '';
+    const counts = Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, opts.counts || { 1: 5, 2: 3, 3: 0, 4: 0 });
+    const seed = opts.seed || ('MSN-' + Date.now().toString(36) + '-' + rerollSeq + '-' + Math.floor(1000 + Math.random() * 9000));
+    const lesson = lessonId ? MathBank.curriculum.getLesson(unitId, lessonId) : null;
+    const unit = MathBank.curriculum.getUnit(unitId);
+    const sharedUsedFps = opts.avoidFps ? Object.assign({}, opts.avoidFps) : {};
+    return buildCustomSet({
+      seed: seed,
+      unitIds: [unitId],
+      lessonIds: lessonId ? [lessonId] : null,
+      counts: counts,
+      layout: 'workbook',
+      includeConcept: false,
+      sharedUsedFps: sharedUsedFps,
+      title: opts.title || ((lesson ? lesson.title : (unit ? unit.shortTitle : '')) + ' · 오늘미션'),
+      subtitle: opts.subtitle || buildMixSummary(counts)
+    });
+  }
+
+  /* 인앱 오답노트: 틀렸던 각 문제를 "같은 유형 · 다른 숫자" 변형 문제로 1:1 생성 */
+  function buildWrongNoteVariantQuiz(wrongNotes, opts) {
+    opts = opts || {};
+    rerollSeq += 1;
+    const list = (wrongNotes || []).slice();
+    const s = opts.seed || ('WNV-' + Date.now().toString(36) + '-' + rerollSeq + '-' + Math.floor(1000 + Math.random() * 9000));
+    const rng = MathBank.prng.create(s);
+    const usedFps = {};
+    // 원래 틀렸던 문제들의 fp를 미리 등록해 같은 숫자가 다시 나오지 않도록 회피!
+    list.forEach(function (w) {
+      if (w.fp) usedFps[w.fp] = true;
+      if (w.key) usedFps[w.key] = true;
+      if (w.question && w.question.fp) usedFps[w.question.fp] = true;
+    });
+
+    const questions = [];
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    const unitSet = {};
+
+    list.forEach(function (w) {
+      let variant = null;
+      const tplId = w.templateId || (w.question && w.question.templateId) || '';
+      const lessonId = w.lessonId || (w.question && w.question.lessonId) || '';
+      const drillTopicId = w.drillTopicId || (w.question && w.question.drillTopicId) || '';
+
+      if (tplId && templateMap[tplId]) {
+        variant = instantiateFromTemplate(templateMap[tplId], rng, usedFps, 32, { lessonId: lessonId });
+      } else if (drillTopicId && MathBank.drillBank && MathBank.drillBank.makeVariant) {
+        variant = MathBank.drillBank.makeVariant(w, rng, usedFps);
+      }
+
+      if (!variant && w.question) {
+        variant = Object.assign({}, w.question);
+      }
+      if (variant) {
+        variant.num = questions.length + 1;
+        variant.originWrongKey = w.id;
+        variant.isReviewVariant = true;
+        questions.push(variant);
+        counts[variant.level || 1] = (counts[variant.level || 1] || 0) + 1;
+        if (variant.unitId) unitSet[variant.unitId] = true;
+      }
+    });
+
+    questions.forEach(function (q, i) { q.num = i + 1; });
+
+    return {
+      seed: s,
+      roundNo: 1,
+      title: opts.title || '오답노트 · 다른 숫자 변형 복습',
+      subtitle: '틀렸던 유형을 새 숫자로 다시 풀어요 (' + questions.length + '문항)',
+      unitIds: Object.keys(unitSet).length ? Object.keys(unitSet) : ['2-2-u1'],
+      counts: counts,
+      layout: 'workbook',
+      includeConcept: false,
+      questions: questions
+    };
+  }
+
   /* Track A: 처음 배우는 차시용 스몰 스텝 세트 */
   function buildLessonStarterSet(unitId, lessonId, seed) {
     const lesson = MathBank.curriculum.getLesson(unitId, lessonId);
@@ -198,22 +281,26 @@
     });
   }
 
-  /* 오답노트 기반 숫자 변형 복습 세트 생성 (인앱 & PDF 공용) */
+  /* 오답노트 기반 숫자 변형 복습 세트 생성 (PDF 용) */
   function buildWrongNoteReviewSet(wrongNotes, targetCount, seed) {
     const count = Math.max(1, Math.min(30, Number(targetCount || Math.min(20, Math.max(6, wrongNotes.length * 2)))));
     const s = seed || MathBank.prng.makeCode('REV');
     const rng = MathBank.prng.create(s);
     const usedFps = {};
 
-    // 유효한 템플릿 목록 수집
-    const tpls = [];
+    const entries = [];
     (wrongNotes || []).forEach(function (w) {
-      if (w.templateId && templateMap[w.templateId]) {
-        tpls.push(templateMap[w.templateId]);
+      if (w.fp) usedFps[w.fp] = true;
+      const tplId = w.templateId || (w.question && w.question.templateId) || '';
+      const drillTopicId = w.drillTopicId || (w.question && w.question.drillTopicId) || '';
+      if (tplId && templateMap[tplId]) {
+        entries.push({ kind: 'tpl', tpl: templateMap[tplId], lessonId: w.lessonId || '' });
+      } else if (drillTopicId && MathBank.drillBank && MathBank.drillBank.makeVariant) {
+        entries.push({ kind: 'drill', wrong: w });
       }
     });
 
-    if (!tpls.length) {
+    if (!entries.length) {
       return {
         seed: s, roundNo: 1, title: '오답 맞춤 복습지', subtitle: '오답 기록 없음',
         unitIds: [], counts: { 1: 0, 2: 0, 3: 0, 4: 0 }, layout: 'workbook', includeConcept: false, questions: []
@@ -223,27 +310,28 @@
     const questions = [];
     const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
     const unitSet = {};
-    let order = rng.shuffle(tpls);
+    let order = rng.shuffle(entries);
     let cursor = 0;
 
     for (let i = 0; i < count; i++) {
       if (cursor >= order.length) {
-        order = rng.shuffle(tpls);
+        order = rng.shuffle(entries);
         cursor = 0;
       }
-      const tpl = order[cursor++];
-      const q = instantiateFromTemplate(tpl, rng, usedFps, 24);
+      const item = order[cursor++];
+      const q = item.kind === 'tpl'
+        ? instantiateFromTemplate(item.tpl, rng, usedFps, 28, { lessonId: item.lessonId })
+        : MathBank.drillBank.makeVariant(item.wrong, rng, usedFps);
       if (q) {
         q.num = questions.length + 1;
         q.isReviewVariant = true;
         questions.push(q);
-        counts[q.level] = (counts[q.level] || 0) + 1;
-        unitSet[q.unitId] = true;
+        counts[q.level || 1] = (counts[q.level || 1] || 0) + 1;
+        if (q.unitId) unitSet[q.unitId] = true;
       }
     }
 
-    // 난이도 순 정렬 (아이 자신감 유도)
-    questions.sort(function (a, b) { return a.level - b.level; });
+    questions.sort(function (a, b) { return (a.level || 1) - (b.level || 1); });
     questions.forEach(function (q, i) { q.num = i + 1; });
 
     return {
@@ -251,7 +339,7 @@
       roundNo: 1,
       title: '오답 변형 맞춤 복습지',
       subtitle: '틀렸던 유형을 새 숫자로 다시 풀어요 · ' + buildMixSummary(counts),
-      unitIds: Object.keys(unitSet),
+      unitIds: Object.keys(unitSet).length ? Object.keys(unitSet) : ['2-2-u1'],
       counts: counts,
       layout: 'workbook',
       includeConcept: false,
@@ -274,7 +362,7 @@
 
   function buildMixSummary(counts) {
     const parts = [];
-    if (counts[1]) parts.push('기본 ' + counts[1]);
+    if (counts[1]) parts.push('개념 ' + counts[1]);
     if (counts[2]) parts.push('유형 ' + counts[2]);
     if (counts[3]) parts.push('응용 ' + counts[3]);
     if (counts[4]) parts.push('심화 ' + counts[4]);
@@ -298,6 +386,8 @@
     buildCustomSet: buildCustomSet,
     buildMultiRoundBatch: buildMultiRoundBatch,
     buildLevelPracticeSet: buildLevelPracticeSet,
+    buildMixedLessonSet: buildMixedLessonSet,
+    buildWrongNoteVariantQuiz: buildWrongNoteVariantQuiz,
     buildLessonStarterSet: buildLessonStarterSet,
     buildWrongNoteReviewSet: buildWrongNoteReviewSet,
     buildMixSummary: buildMixSummary,

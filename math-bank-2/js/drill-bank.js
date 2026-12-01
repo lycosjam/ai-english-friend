@@ -1,225 +1,124 @@
 /* =========================================================
-   js/drill-bank.js · 순수 연산 드릴 전용 엔진 (문장제·도판·개념 0%!)
-   - 2-2 곱셈구구 순수 계산식 5종 (2~5단, 6~9단, 전체, 0·1단 포함, □ 찾기)
-   - 2-1 두 자리 덧셈·뺄셈 순수 계산식 6종 (받아올림/받아내림/혼합/세 수)
-   - A4 1쪽 20문항 (1~7회차 일괄 생성 + 통합 정답표) & 인앱 스피드 풀이 공용
+   js/drill-bank.js · 초등 1·2·3학년 세분화 순수 연산 드릴 엔진
+   - 일일수학(11math) · 아이스크림 AI 매일수학(dmath) 스타일
+   - 문장제·도판·개념 0%, 순수 계산식만 출제
+   - 1학년(8종) · 2학년(20종: 덧뺄셈 10 + 곱셈구구 개별 단 10) · 3학년(10종)
+   - 단일 집중 출제 / 복수 유형(타 학년 포함) 자유 혼합 출제 / 8·10·12·16·20문항
    ========================================================= */
 (function (global) {
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
 
-  const DRILL_TOPICS = [
-    /* 2-2 곱셈구구 */
-    { id: 'mul-2345', group: '2-2 곱셈구구', label: '2·3·4·5단', supportsVert: true, theme: { main: '#8B5CF6', dark: '#6D28D9', soft: '#F5F3FF', border: '#C4B5FD' } },
-    { id: 'mul-6789', group: '2-2 곱셈구구', label: '6·7·8·9단', supportsVert: true, theme: { main: '#8B5CF6', dark: '#6D28D9', soft: '#F5F3FF', border: '#C4B5FD' } },
-    { id: 'mul-all', group: '2-2 곱셈구구', label: '2~9단 전체', supportsVert: true, theme: { main: '#8B5CF6', dark: '#6D28D9', soft: '#F5F3FF', border: '#C4B5FD' } },
-    { id: 'mul-01', group: '2-2 곱셈구구', label: '0·1단 포함', supportsVert: true, theme: { main: '#8B5CF6', dark: '#6D28D9', soft: '#F5F3FF', border: '#C4B5FD' } },
-    { id: 'mul-box', group: '2-2 곱셈구구', label: '□ 안의 수 찾기', supportsVert: false, theme: { main: '#7C3AED', dark: '#5B21B6', soft: '#F5F3FF', border: '#C4B5FD' } },
+  const THEME_G1 = { main: '#10B981', dark: '#047857', soft: '#ECFDF5', border: '#6EE7B7' };
+  const THEME_G2_AS = { main: '#EC4899', dark: '#BE185D', soft: '#FDF2F8', border: '#F9A8D4' };
+  const THEME_G2_MUL = { main: '#8B5CF6', dark: '#6D28D9', soft: '#F5F3FF', border: '#C4B5FD' };
+  const THEME_G3_AS = { main: '#2563EB', dark: '#1D4ED8', soft: '#EFF6FF', border: '#93C5FD' };
+  const THEME_G3_MD = { main: '#F59E0B', dark: '#B45309', soft: '#FFFBEB', border: '#FCD34D' };
 
-    /* 2-1 덧셈과 뺄셈 (받아올림·받아내림 핵심) */
-    { id: 'add-2d-1d', group: '2-1 덧셈·뺄셈', label: '두 자리 + 한 자리', supportsVert: true, theme: { main: '#EC4899', dark: '#BE185D', soft: '#FDF2F8', border: '#F9A8D4' } },
-    { id: 'add-2d-2d', group: '2-1 덧셈·뺄셈', label: '두 자리 + 두 자리', supportsVert: true, theme: { main: '#EC4899', dark: '#BE185D', soft: '#FDF2F8', border: '#F9A8D4' } },
-    { id: 'sub-2d-1d', group: '2-1 덧셈·뺄셈', label: '두 자리 − 한 자리', supportsVert: true, theme: { main: '#3B82F6', dark: '#1D4ED8', soft: '#EFF6FF', border: '#93C5FD' } },
-    { id: 'sub-2d-2d', group: '2-1 덧셈·뺄셈', label: '두 자리 − 두 자리', supportsVert: true, theme: { main: '#3B82F6', dark: '#1D4ED8', soft: '#EFF6FF', border: '#93C5FD' } },
-    { id: 'addsub-mix', group: '2-1 덧셈·뺄셈', label: '덧셈·뺄셈 혼합', supportsVert: true, theme: { main: '#10B981', dark: '#047857', soft: '#ECFDF5', border: '#6EE7B7' } },
-    { id: 'three-num', group: '2-1 덧셈·뺄셈', label: '세 수의 계산', supportsVert: false, theme: { main: '#F59E0B', dark: '#B45309', soft: '#FFFBEB', border: '#FCD34D' } }
+  const DRILL_TOPICS = [
+    /* ===================== 1학년 연산 (8종) ===================== */
+    { id: 'g1-compose', grade: 1, category: '가르기 · 모으기', label: '수 모으기 (합 10 이하)', shortLabel: '수 모으기', supportsVert: true, theme: THEME_G1 },
+    { id: 'g1-split', grade: 1, category: '가르기 · 모으기', label: '10 가르기 (□ 찾기)', shortLabel: '10 가르기', supportsVert: false, theme: THEME_G1 },
+    { id: 'g1-add-1d-nc', grade: 1, category: '한 자리 덧셈 · 뺄셈', label: '한 자리 + 한 자리 (올림 없음)', shortLabel: '한+한(무)', supportsVert: true, theme: THEME_G1 },
+    { id: 'g1-add-1d-c', grade: 1, category: '한 자리 덧셈 · 뺄셈', label: '한 자리 + 한 자리 (올림 있음)', shortLabel: '한+한(올림)', supportsVert: true, theme: THEME_G1 },
+    { id: 'g1-sub-1d', grade: 1, category: '한 자리 덧셈 · 뺄셈', label: '한 자리 − 한 자리', shortLabel: '한−한', supportsVert: true, theme: THEME_G1 },
+    { id: 'g1-sub-teen', grade: 1, category: '한 자리 덧셈 · 뺄셈', label: '십몇 − 한 자리 (받아내림)', shortLabel: '십몇−한', supportsVert: true, theme: THEME_G1 },
+    { id: 'g1-2d1d-nc', grade: 1, category: '두 자리 기초 · 세 수', label: '(몇십몇) ± (몇) (올림·내림 없음)', shortLabel: '몇십몇±몇', supportsVert: true, theme: THEME_G1 },
+    { id: 'g1-three-1d', grade: 1, category: '두 자리 기초 · 세 수', label: '한 자리 세 수의 계산', shortLabel: '세 수(1학년)', supportsVert: false, theme: THEME_G1 },
+
+    /* ===================== 2학년 연산 (20종) ===================== */
+    { id: 'g2-mul-2', grade: 2, category: '곱셈구구', label: '2단', shortLabel: '2단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-3', grade: 2, category: '곱셈구구', label: '3단', shortLabel: '3단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-4', grade: 2, category: '곱셈구구', label: '4단', shortLabel: '4단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-5', grade: 2, category: '곱셈구구', label: '5단', shortLabel: '5단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-6', grade: 2, category: '곱셈구구', label: '6단', shortLabel: '6단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-7', grade: 2, category: '곱셈구구', label: '7단', shortLabel: '7단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-8', grade: 2, category: '곱셈구구', label: '8단', shortLabel: '8단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-9', grade: 2, category: '곱셈구구', label: '9단', shortLabel: '9단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-01', grade: 2, category: '곱셈구구', label: '0·1단', shortLabel: '0·1단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-box', grade: 2, category: '곱셈구구', label: '곱셈 □ 찾기', shortLabel: '× □ 찾기', supportsVert: false, theme: THEME_G2_MUL },
+
+    { id: 'g2-add-2d1d-nc', grade: 2, category: '덧셈', label: '두 자리 + 한 자리 (올림 없음)', shortLabel: '두+한(무)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-add-2d1d-c', grade: 2, category: '덧셈', label: '두 자리 + 한 자리 (올림 있음)', shortLabel: '두+한(올림)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-add-2d2d-nc', grade: 2, category: '덧셈', label: '두 자리 + 두 자리 (올림 없음)', shortLabel: '두+두(무)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-add-2d2d-c', grade: 2, category: '덧셈', label: '두 자리 + 두 자리 (올림 있음)', shortLabel: '두+두(올림)', supportsVert: true, theme: THEME_G2_AS },
+
+    { id: 'g2-sub-2d1d-nc', grade: 2, category: '뺄셈 · 세 수 · □', label: '두 자리 − 한 자리 (내림 없음)', shortLabel: '두−한(무)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-sub-2d1d-b', grade: 2, category: '뺄셈 · 세 수 · □', label: '두 자리 − 한 자리 (내림 있음)', shortLabel: '두−한(내림)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-sub-2d2d-nc', grade: 2, category: '뺄셈 · 세 수 · □', label: '두 자리 − 두 자리 (내림 없음)', shortLabel: '두−두(무)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-sub-2d2d-b', grade: 2, category: '뺄셈 · 세 수 · □', label: '두 자리 − 두 자리 (내림 있음)', shortLabel: '두−두(내림)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-three-2d', grade: 2, category: '뺄셈 · 세 수 · □', label: '두 자리 세 수의 계산', shortLabel: '세 수(2학년)', supportsVert: false, theme: THEME_G2_AS },
+    { id: 'g2-addsub-box', grade: 2, category: '뺄셈 · 세 수 · □', label: '덧셈·뺄셈 □ 찾기', shortLabel: '± □ 찾기', supportsVert: false, theme: THEME_G2_AS },
+
+    /* ===================== 3학년 연산 (10종) ===================== */
+    { id: 'g3-add-3d-nc', grade: 3, category: '세 자리 덧셈 · 뺄셈', label: '세 자리 + 세 자리 (올림 없음)', shortLabel: '세+세(무)', supportsVert: true, theme: THEME_G3_AS },
+    { id: 'g3-add-3d-c', grade: 3, category: '세 자리 덧셈 · 뺄셈', label: '세 자리 + 세 자리 (올림 있음)', shortLabel: '세+세(올림)', supportsVert: true, theme: THEME_G3_AS },
+    { id: 'g3-sub-3d-nc', grade: 3, category: '세 자리 덧셈 · 뺄셈', label: '세 자리 − 세 자리 (내림 없음)', shortLabel: '세−세(무)', supportsVert: true, theme: THEME_G3_AS },
+    { id: 'g3-sub-3d-b', grade: 3, category: '세 자리 덧셈 · 뺄셈', label: '세 자리 − 세 자리 (내림 있음)', shortLabel: '세−세(내림)', supportsVert: true, theme: THEME_G3_AS },
+
+    { id: 'g3-mul-2d1d-nc', grade: 3, category: '곱셈', label: '두 자리 × 한 자리 (올림 없음)', shortLabel: '두×한(무)', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-mul-2d1d-c', grade: 3, category: '곱셈', label: '두 자리 × 한 자리 (올림 있음)', shortLabel: '두×한(올림)', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-mul-3d1d', grade: 3, category: '곱셈', label: '세 자리 × 한 자리', shortLabel: '세×한', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-mul-2d2d', grade: 3, category: '곱셈', label: '두 자리 × 두 자리', shortLabel: '두×두', supportsVert: true, theme: THEME_G3_MD },
+
+    { id: 'g3-div-basic', grade: 3, category: '나눗셈', label: '나눗셈 기초 (구구단)', shortLabel: '기초 나눗셈', supportsVert: false, theme: THEME_G3_MD },
+    { id: 'g3-div-2d1d', grade: 3, category: '나눗셈', label: '두 자리 ÷ 한 자리 (나머지 없음)', shortLabel: '두÷한', supportsVert: false, theme: THEME_G3_MD }
   ];
 
+  // 기존 topicId 호환 별칭
+  const LEGACY_MAP = {
+    'mul-all': 'g2-mul-2',
+    'mul-2345': 'g2-mul-2',
+    'mul-6789': 'g2-mul-7',
+    'mul-01': 'g2-mul-01',
+    'mul-box': 'g2-mul-box',
+    'add-2d-1d': 'g2-add-2d1d-c',
+    'add-2d-2d': 'g2-add-2d2d-c',
+    'sub-2d-1d': 'g2-sub-2d1d-b',
+    'sub-2d-2d': 'g2-sub-2d2d-b',
+    'addsub-mix': 'g2-add-2d2d-c',
+    'three-num': 'g2-three-2d'
+  };
+
   function getTopic(id) {
-    return DRILL_TOPICS.find(function (t) { return t.id === id; }) || DRILL_TOPICS[2];
+    const resolved = LEGACY_MAP[id] || id;
+    return DRILL_TOPICS.find(function (t) { return t.id === resolved; }) || DRILL_TOPICS[0];
   }
 
-  function makePureItem(rng, topicId, styleMode) {
-    // styleMode: 'mix' | 'horiz' | 'vert'
-    const topic = getTopic(topicId);
-    const useVert = topic.supportsVert && (styleMode === 'vert' || (styleMode === 'mix' && rng.chance(0.45)));
-
-    if (topicId === 'mul-2345' || topicId === 'mul-6789' || topicId === 'mul-all' || topicId === 'mul-01') {
-      let a, b;
-      if (topicId === 'mul-2345') {
-        a = rng.pick([2, 3, 4, 5]);
-        b = rng.int(1, 9);
-      } else if (topicId === 'mul-6789') {
-        a = rng.pick([6, 7, 8, 9]);
-        b = rng.int(2, 9);
-      } else if (topicId === 'mul-all') {
-        a = rng.int(2, 9);
-        b = rng.int(2, 9);
-      } else {
-        // 0·1단 포함: 약 40%는 0 또는 1 포함, 60%는 2~9단
-        if (rng.chance(0.42)) {
-          const z = rng.pick([0, 1]);
-          const n = rng.int(1, 9);
-          if (rng.chance(0.5)) { a = z; b = n; } else { a = n; b = z; }
-        } else {
-          a = rng.int(2, 9);
-          b = rng.int(1, 9);
-        }
-      }
-      const ans = a * b;
-      return buildBinaryCalc('×', a, b, ans, useVert, '2-2-u2', topicId, [
-        a + '단 곱셈구구를 떠올려 보세요.',
-        a === 0 || b === 0 ? '어떤 수에 0을 곱하면 언제나 0이에요!' : (a === 1 || b === 1 ? '1을 곱하면 그 수 그대로예요!' : a + ' × ' + Math.max(1, b - 1) + ' = ' + (a * Math.max(1, b - 1)) + '에서 ' + a + '을 더해 보세요.'),
-        a + ' × ' + b + ' = ' + ans + '이에요!'
-      ]);
-    }
-
-    if (topicId === 'mul-box') {
-      const a = rng.int(2, 9);
-      const b = rng.int(2, 9);
-      const prod = a * b;
-      const hideLeft = rng.chance(0.5);
-      const ans = hideLeft ? a : b;
-      const drillHTML = hideLeft
-        ? '<span class="drill-blank"></span><span class="drill-op">×</span><span class="drill-n">' + b + '</span><span class="drill-op">=</span><span class="drill-n">' + prod + '</span>'
-        : '<span class="drill-n">' + a + '</span><span class="drill-op">×</span><span class="drill-blank"></span><span class="drill-op">=</span><span class="drill-n">' + prod + '</span>';
-      return {
-        fp: 'dr_mbox_' + a + '_' + b + '_' + hideLeft,
-        unitId: '2-2-u2',
-        level: 2,
-        isPureDrill: true,
-        drillStyle: 'horiz',
-        drillHTML: drillHTML,
-        prompt: '□ 안에 알맞은 수를 써넣으세요.',
-        speechText: hideLeft ? ('네모 곱하기 ' + b + '는 ' + prod + '. 네모는 얼마인가요?') : (a + ' 곱하기 네모는 ' + prod + '. 네모는 얼마인가요?'),
-        visual: {
-          type: 'formula-card',
-          html: hideLeft
-            ? '<span class="inline-blank sm"></span> <b>× ' + b + ' = ' + prod + '</b>'
-            : '<b>' + a + ' ×</b> <span class="inline-blank sm"></span> <b>= ' + prod + '</b>'
-        },
-        inputType: 'keypad',
-        answer: String(ans),
-        answerDisplay: String(ans),
-        hints: [
-          (hideLeft ? b : a) + '단 곱셈구구에서 곱이 ' + prod + '이 되는 수를 찾아요.',
-          a + ' × ' + b + ' = ' + prod + '을 확인해 보세요.',
-          '□ 안의 수는 ' + ans + '이에요!'
-        ],
-        explanation: a + ' × ' + b + ' = ' + prod + '이므로 □ = ' + ans + '입니다.'
-      };
-    }
-
-    if (topicId === 'add-2d-1d') {
-      const tens = rng.int(1, 8);
-      const onesA = rng.int(2, 9);
-      const b = rng.int(10 - onesA, 9); // 받아올림 보장
-      const a = tens * 10 + onesA;
-      const ans = a + b;
-      return buildBinaryCalc('+', a, b, ans, useVert, '2-1-u3', topicId, [
-        '일의 자리 ' + onesA + ' + ' + b + ' = ' + (onesA + b) + '을 먼저 계산해요.',
-        '일의 자리에서 10을 십의 자리로 1 받아올려요!',
-        a + ' + ' + b + ' = ' + ans + '이에요!'
-      ]);
-    }
-
-    if (topicId === 'add-2d-2d') {
-      const a = rng.int(16, 89);
-      const onesA = a % 10;
-      const onesB = onesA >= 2 ? rng.int(10 - onesA, 9) : rng.int(1, 9);
-      const tensB = rng.int(1, 8);
-      const b = tensB * 10 + onesB;
-      const ans = a + b;
-      return buildBinaryCalc('+', a, b, ans, useVert, '2-1-u3', topicId, [
-        '일의 자리끼리 더해요: ' + onesA + ' + ' + onesB + ' = ' + (onesA + onesB),
-        '십의 자리끼리 더하고 받아올림 1을 잊지 마세요!',
-        a + ' + ' + b + ' = ' + ans + '이에요!'
-      ]);
-    }
-
-    if (topicId === 'sub-2d-1d') {
-      const tens = rng.int(2, 9);
-      const onesA = rng.int(0, 7);
-      const b = rng.int(onesA + 1, 9); // 받아내림 보장
-      const a = tens * 10 + onesA;
-      const ans = a - b;
-      return buildBinaryCalc('−', a, b, ans, useVert, '2-1-u3', topicId, [
-        '일의 자리 ' + onesA + '에서 ' + b + '를 뺄 수 없으니 십의 자리에서 10을 빌려와요.',
-        (10 + onesA) + ' − ' + b + ' = ' + (10 + onesA - b) + '이고, 십의 자리는 ' + (tens - 1) + '이 남아요.',
-        a + ' − ' + b + ' = ' + ans + '이에요!'
-      ]);
-    }
-
-    if (topicId === 'sub-2d-2d') {
-      const tensA = rng.int(3, 9);
-      const onesA = rng.int(0, 7);
-      const tensB = rng.int(1, tensA - 1);
-      const onesB = rng.int(onesA + 1, 9); // 받아내림 보장
-      const a = tensA * 10 + onesA;
-      const b = tensB * 10 + onesB;
-      const ans = a - b;
-      return buildBinaryCalc('−', a, b, ans, useVert, '2-1-u3', topicId, [
-        '일의 자리 ' + onesA + '에서 ' + onesB + '를 못 빼므로 십의 자리에서 10을 빌려와요.',
-        (10 + onesA) + ' − ' + onesB + ' = ' + (10 + onesA - onesB) + ', 십의 자리: ' + (tensA - 1) + ' − ' + tensB + ' = ' + (tensA - 1 - tensB),
-        a + ' − ' + b + ' = ' + ans + '이에요!'
-      ]);
-    }
-
-    if (topicId === 'addsub-mix') {
-      const subTopic = rng.pick(['add-2d-1d', 'add-2d-2d', 'sub-2d-1d', 'sub-2d-2d']);
-      return makePureItem(rng, subTopic, styleMode);
-    }
-
-    // three-num: 세 수의 계산 (앞에서부터 차례로, 중간값/결과 항상 양수!)
-    const pattern = rng.pick(['++', '--', '+-', '-+']);
-    let a, b, c, mid, ans, op1, op2;
-    if (pattern === '++') {
-      a = rng.int(15, 65); b = rng.int(5, 35); c = rng.int(5, 35);
-      op1 = '+'; op2 = '+'; mid = a + b; ans = mid + c;
-    } else if (pattern === '--') {
-      a = rng.int(55, 96); b = rng.int(12, 34); c = rng.int(8, Math.min(30, a - b - 3));
-      op1 = '−'; op2 = '−'; mid = a - b; ans = mid - c;
-    } else if (pattern === '+-') {
-      a = rng.int(22, 68); b = rng.int(8, 32); mid = a + b;
-      c = rng.int(9, Math.min(48, mid - 4));
-      op1 = '+'; op2 = '−'; ans = mid - c;
-    } else {
-      a = rng.int(35, 92); b = rng.int(12, Math.min(45, a - 8)); mid = a - b;
-      c = rng.int(7, 38);
-      op1 = '−'; op2 = '+'; ans = mid + c;
-    }
-    const exprText = a + ' ' + op1 + ' ' + b + ' ' + op2 + ' ' + c;
-    return {
-      fp: 'dr_3n_' + a + op1 + b + op2 + c,
-      unitId: '2-1-u3',
-      level: 2,
-      isPureDrill: true,
-      drillStyle: 'horiz',
-      drillHTML: '<span class="drill-n">' + a + '</span><span class="drill-op">' + op1 + '</span><span class="drill-n">' + b + '</span><span class="drill-op">' + op2 + '</span><span class="drill-n">' + c + '</span><span class="drill-op">=</span><span class="drill-blank"></span>',
-      prompt: '앞에서부터 차례대로 계산해 보세요.',
-      speechText: exprText.replace(/−/g, '빼기').replace(/\+/g, '더하기') + '는 얼마인가요?',
-      visual: { type: 'formula-card', html: '<b>' + exprText + ' =</b> <span class="inline-blank"></span>' },
-      inputType: 'keypad',
-      answer: String(ans),
-      answerDisplay: String(ans),
-      hints: [
-        '앞의 두 수부터 먼저 계산해요: ' + a + ' ' + op1 + ' ' + b,
-        a + ' ' + op1 + ' ' + b + ' = ' + mid + '이에요.',
-        mid + ' ' + op2 + ' ' + c + ' = ' + ans + '이에요!'
-      ],
-      explanation: a + ' ' + op1 + ' ' + b + ' = ' + mid + ', ' + mid + ' ' + op2 + ' ' + c + ' = ' + ans + '입니다.'
-    };
+  function getTopicsByGrade(grade) {
+    return DRILL_TOPICS.filter(function (t) { return t.grade === Number(grade); });
   }
 
-  function buildBinaryCalc(op, a, b, ans, useVert, unitId, topicId, hints) {
-    const opSpeak = op === '×' ? '곱하기' : op === '+' ? '더하기' : '빼기';
-    const fp = 'dr_' + topicId + '_' + a + op + b + '_' + (useVert ? 'v' : 'h');
+  function opSpeech(op) {
+    if (op === '+') return '더하기';
+    if (op === '−') return '빼기';
+    if (op === '×') return '곱하기';
+    if (op === '÷') return '나누기';
+    return op;
+  }
+
+  function buildBinaryCalc(op, a, b, ans, useVert, topic, hints) {
+    const fp = 'dr_' + topic.id + '_' + a + op + b + (useVert ? '_v' : '_h');
     const drillHTML = useVert
       ? MathBank.visuals.render({ type: 'vertical-calc', op: op, a: a, b: b, compact: true })
       : '<span class="drill-n">' + a + '</span><span class="drill-op">' + op + '</span><span class="drill-n">' + b + '</span><span class="drill-op">=</span><span class="drill-blank"></span>';
 
+    const visual = useVert
+      ? { type: 'vertical-calc', op: op, a: a, b: b, compact: false }
+      : { type: 'formula-card', html: '<b>' + a + ' ' + op + ' ' + b + ' =</b> <span class="inline-blank"></span>' };
+
     return {
       fp: fp,
-      unitId: unitId,
+      unitId: topic.grade === 2 && op === '×' ? '2-2-u2' : '',
+      gradeLabel: topic.grade + '학년 연산 · ' + topic.shortLabel,
+      drillTopicId: topic.id,
       level: 1,
       isPureDrill: true,
       drillStyle: useVert ? 'vert' : 'horiz',
       drillHTML: drillHTML,
-      prompt: '알맞은 답을 구해 보세요.',
-      speechText: a + ' ' + opSpeak + ' ' + b + '는 얼마인가요?',
-      visual: useVert
-        ? { type: 'vertical-calc', op: op, a: a, b: b }
-        : { type: 'formula-card', html: '<b>' + a + ' ' + op + ' ' + b + ' =</b> <span class="inline-blank"></span>' },
+      prompt: '계산해 보세요.',
+      speechText: a + ' ' + opSpeech(op) + ' ' + b + '는 얼마인가요?',
+      visual: visual,
       inputType: 'keypad',
       answer: String(ans),
       answerDisplay: String(ans),
@@ -228,54 +127,495 @@
     };
   }
 
-  function buildDrillBatch(opts) {
-    opts = opts || {};
-    const topicIds = (opts.topicIds && opts.topicIds.length) ? opts.topicIds : ['mul-all'];
-    const styleMode = opts.styleMode || 'mix'; // 'mix' | 'horiz' | 'vert'
-    const countPerRound = Math.max(10, Math.min(20, Number(opts.count || 20)));
-    const roundsCount = Math.max(1, Math.min(7, Number(opts.roundsCount || 1)));
-    const baseSeed = opts.seed || MathBank.prng.makeCode('DR');
-    const sharedUsed = {};
+  function buildBoxCalc(op, a, b, result, hideLeft, topic, hints) {
+    const ans = hideLeft ? a : b;
+    const fp = 'dr_box_' + topic.id + '_' + a + op + b + '_' + (hideLeft ? 'L' : 'R');
+    const drillHTML = hideLeft
+      ? '<span class="drill-blank"></span><span class="drill-op">' + op + '</span><span class="drill-n">' + b + '</span><span class="drill-op">=</span><span class="drill-n">' + result + '</span>'
+      : '<span class="drill-n">' + a + '</span><span class="drill-op">' + op + '</span><span class="drill-blank"></span><span class="drill-op">=</span><span class="drill-n">' + result + '</span>';
+    const formulaHTML = hideLeft
+      ? '<span class="inline-blank sm"></span> <b>' + op + ' ' + b + ' = ' + result + '</b>'
+      : '<b>' + a + ' ' + op + '</b> <span class="inline-blank sm"></span> <b>= ' + result + '</b>';
+    return {
+      fp: fp,
+      unitId: topic.grade === 2 && op === '×' ? '2-2-u2' : '',
+      gradeLabel: topic.grade + '학년 연산 · ' + topic.shortLabel,
+      drillTopicId: topic.id,
+      level: 2,
+      isPureDrill: true,
+      drillStyle: 'horiz',
+      drillHTML: drillHTML,
+      prompt: '□ 안에 알맞은 수를 써넣으세요.',
+      speechText: hideLeft
+        ? ('네모 ' + opSpeech(op) + ' ' + b + '는 ' + result + '. 네모는 얼마인가요?')
+        : (a + ' ' + opSpeech(op) + ' 네모는 ' + result + '. 네모는 얼마인가요?'),
+      visual: { type: 'formula-card', html: formulaHTML },
+      inputType: 'keypad',
+      answer: String(ans),
+      answerDisplay: String(ans),
+      hints: hints,
+      explanation: a + ' ' + op + ' ' + b + ' = ' + result + '이므로 □ = ' + ans + '입니다.'
+    };
+  }
 
-    const primaryTopic = getTopic(topicIds[0]);
-    const labelStr = topicIds.map(function (id) { return getTopic(id).label; }).join(' + ');
+  function buildThreeCalc(a, op1, b, op2, c, mid, ans, topic) {
+    const fp = 'dr_3_' + topic.id + '_' + a + op1 + b + op2 + c;
+    return {
+      fp: fp,
+      unitId: '',
+      gradeLabel: topic.grade + '학년 연산 · ' + topic.shortLabel,
+      drillTopicId: topic.id,
+      level: 2,
+      isPureDrill: true,
+      drillStyle: 'horiz',
+      drillHTML:
+        '<span class="drill-n">' + a + '</span><span class="drill-op">' + op1 + '</span>' +
+        '<span class="drill-n">' + b + '</span><span class="drill-op">' + op2 + '</span>' +
+        '<span class="drill-n">' + c + '</span><span class="drill-op">=</span><span class="drill-blank"></span>',
+      prompt: '앞에서부터 차례대로 계산해 보세요.',
+      speechText: a + ' ' + opSpeech(op1) + ' ' + b + ' ' + opSpeech(op2) + ' ' + c + '는 얼마인가요?',
+      visual: { type: 'formula-card', html: '<b>' + a + ' ' + op1 + ' ' + b + ' ' + op2 + ' ' + c + ' =</b> <span class="inline-blank"></span>' },
+      inputType: 'keypad',
+      answer: String(ans),
+      answerDisplay: String(ans),
+      hints: [
+        '앞의 두 수부터 먼저 계산해요: ' + a + ' ' + op1 + ' ' + b + ' = ' + mid,
+        mid + ' ' + op2 + ' ' + c + '를 계산해 보세요.',
+        '정답은 ' + ans + '이에요!'
+      ],
+      explanation: a + ' ' + op1 + ' ' + b + ' = ' + mid + ', ' + mid + ' ' + op2 + ' ' + c + ' = ' + ans + '입니다.'
+    };
+  }
 
-    const rounds = [];
-    for (let r = 1; r <= roundsCount; r++) {
-      const seed = roundsCount === 1 ? baseSeed : (baseSeed + '-R' + r);
-      const rng = MathBank.prng.create(seed);
-      const questions = [];
+  function makePureItem(rng, rawTopicId, styleMode) {
+    const topic = getTopic(rawTopicId);
+    const id = topic.id;
+    const useVert = topic.supportsVert && (styleMode === 'vert' || (styleMode === 'mix' && rng.chance(0.45)));
 
-      for (let i = 0; i < countPerRound; i++) {
-        const tid = topicIds[i % topicIds.length];
-        let picked = null;
-        for (let attempt = 0; attempt < 30; attempt++) {
-          const item = makePureItem(rng, tid, styleMode);
-          picked = item;
-          if (!sharedUsed[item.fp]) {
-            sharedUsed[item.fp] = true;
-            break;
-          }
-        }
-        picked.num = i + 1;
-        questions.push(picked);
+    /* ---------- 1학년 ---------- */
+    if (id === 'g1-compose') {
+      const sum = rng.chance(0.45) ? 10 : rng.int(3, 9);
+      const a = rng.int(1, sum - 1);
+      const b = sum - a;
+      return buildBinaryCalc('+', a, b, sum, useVert, topic, [
+        a + '에서 ' + b + '만큼 이어 세어 보세요.',
+        a + '과 ' + b + '를 모으면 얼마가 될까요?',
+        a + ' + ' + b + ' = ' + sum + '이에요!'
+      ]);
+    }
+    if (id === 'g1-split') {
+      const a = rng.int(1, 9);
+      const b = 10 - a;
+      const hideLeft = rng.chance(0.5);
+      return buildBoxCalc('+', a, b, 10, hideLeft, topic, [
+        '10이 되는 짝꿍 수를 떠올려 보세요!',
+        '손가락 10개 중에서 ' + (hideLeft ? b : a) + '개를 접으면 몇 개가 남을까요?',
+        a + ' + ' + b + ' = 10이므로 □ = ' + (hideLeft ? a : b) + '이에요!'
+      ]);
+    }
+    if (id === 'g1-add-1d-nc') {
+      const a = rng.int(1, 8);
+      const b = rng.int(1, 9 - a);
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, [
+        a + '에서 ' + b + '만큼 세어 올라가 보세요.',
+        a + ' + ' + b + ' = ' + (a + b) + '이에요!'
+      ]);
+    }
+    if (id === 'g1-add-1d-c') {
+      const a = rng.int(2, 9);
+      const b = rng.int(11 - a, 9);
+      const need = 10 - a;
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, [
+        a + '에 ' + need + '을 먼저 더해 10을 만들어 보세요!',
+        b + '를 ' + need + '과 ' + (b - need) + '로 가르면 10 + ' + (b - need) + '예요.',
+        a + ' + ' + b + ' = ' + (a + b) + '이에요!'
+      ]);
+    }
+    if (id === 'g1-sub-1d') {
+      const a = rng.int(2, 9);
+      const b = rng.int(1, a - 1);
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, [
+        a + '에서 ' + b + '만큼 거꾸로 세어 보세요.',
+        a + ' − ' + b + ' = ' + (a - b) + '이에요!'
+      ]);
+    }
+    if (id === 'g1-sub-teen') {
+      const a = rng.int(11, 18);
+      const ones = a - 10;
+      const b = rng.int(ones + 1, 9);
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, [
+        a + '을 10과 ' + ones + '으로 갈라 보세요!',
+        '10 − ' + b + ' = ' + (10 - b) + '이고, 여기에 ' + ones + '을 더해요.',
+        a + ' − ' + b + ' = ' + (a - b) + '이에요!'
+      ]);
+    }
+    if (id === 'g1-2d1d-nc') {
+      if (rng.chance(0.5)) {
+        const t = rng.int(1, 8), o1 = rng.int(1, 8), o2 = rng.int(1, 9 - o1);
+        const a = t * 10 + o1;
+        return buildBinaryCalc('+', a, o2, a + o2, useVert, topic, [
+          '십의 자리는 그대로 두고 일의 자리끼리만 더해요: ' + o1 + ' + ' + o2 + ' = ' + (o1 + o2),
+          a + ' + ' + o2 + ' = ' + (a + o2) + '이에요!'
+        ]);
+      } else {
+        const t = rng.int(1, 8), o1 = rng.int(2, 9), o2 = rng.int(1, o1 - 1);
+        const a = t * 10 + o1;
+        return buildBinaryCalc('−', a, o2, a - o2, useVert, topic, [
+          '십의 자리는 그대로 두고 일의 자리끼리만 빼요: ' + o1 + ' − ' + o2 + ' = ' + (o1 - o2),
+          a + ' − ' + o2 + ' = ' + (a - o2) + '이에요!'
+        ]);
       }
+    }
+    if (id === 'g1-three-1d') {
+      const mode = rng.pick(['pp', 'pm', 'mp']);
+      if (mode === 'pp') {
+        const a = rng.int(2, 7), b = rng.int(2, 8), c = rng.int(1, Math.min(7, 18 - a - b));
+        return buildThreeCalc(a, '+', b, '+', c, a + b, a + b + c, topic);
+      } else if (mode === 'pm') {
+        const a = rng.int(3, 8), b = rng.int(2, 7);
+        const c = rng.int(1, Math.min(8, a + b - 1));
+        return buildThreeCalc(a, '+', b, '−', c, a + b, a + b - c, topic);
+      } else {
+        const a = rng.int(5, 9), b = rng.int(1, a - 1), c = rng.int(1, 8);
+        return buildThreeCalc(a, '−', b, '+', c, a - b, a - b + c, topic);
+      }
+    }
 
-      // 가로·세로가 골고루 예쁘게 섞이도록 회차 내 셔플 (단, 번호는 1~20 재부여)
-      const mixed = rng.shuffle(questions);
-      mixed.forEach(function (q, idx) { q.num = idx + 1; });
+    /* ---------- 2학년 덧셈·뺄셈 ---------- */
+    if (id === 'g2-add-2d1d-nc') {
+      const t = rng.int(1, 8), o1 = rng.int(1, 8), b = rng.int(1, 9 - o1);
+      const a = t * 10 + o1;
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, [
+        '일의 자리끼리 더해요: ' + o1 + ' + ' + b + ' = ' + (o1 + b),
+        a + ' + ' + b + ' = ' + (a + b) + '이에요!'
+      ]);
+    }
+    if (id === 'g2-add-2d1d-c') {
+      const t = rng.int(1, 8), o1 = rng.int(2, 9), b = rng.int(10 - o1, 9);
+      const a = t * 10 + o1;
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, [
+        '일의 자리 ' + o1 + ' + ' + b + ' = ' + (o1 + b) + ' → 십의 자리로 1 받아올림!',
+        '십의 자리는 ' + t + ' + 1 = ' + (t + 1) + '이 돼요.',
+        a + ' + ' + b + ' = ' + (a + b) + '이에요!'
+      ]);
+    }
+    if (id === 'g2-add-2d2d-nc') {
+      const t1 = rng.int(1, 7), t2 = rng.int(1, 9 - t1);
+      const o1 = rng.int(1, 8), o2 = rng.int(1, 9 - o1);
+      const a = t1 * 10 + o1, b = t2 * 10 + o2;
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, [
+        '일의 자리: ' + o1 + ' + ' + o2 + ' = ' + (o1 + o2),
+        '십의 자리: ' + t1 + ' + ' + t2 + ' = ' + (t1 + t2),
+        a + ' + ' + b + ' = ' + (a + b) + '이에요!'
+      ]);
+    }
+    if (id === 'g2-add-2d2d-c') {
+      const t1 = rng.int(1, 7), t2 = rng.int(1, Math.min(7, 8 - t1));
+      const o1 = rng.int(2, 9), o2 = rng.int(10 - o1, 9);
+      const a = t1 * 10 + o1, b = t2 * 10 + o2;
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, [
+        '일의 자리: ' + o1 + ' + ' + o2 + ' = ' + (o1 + o2) + ' → 1 받아올림!',
+        '십의 자리: ' + t1 + ' + ' + t2 + ' + 1 = ' + (t1 + t2 + 1),
+        a + ' + ' + b + ' = ' + (a + b) + '이에요!'
+      ]);
+    }
+    if (id === 'g2-sub-2d1d-nc') {
+      const t = rng.int(1, 9), o1 = rng.int(2, 9), b = rng.int(1, o1 - 1);
+      const a = t * 10 + o1;
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, [
+        '일의 자리끼리 빼요: ' + o1 + ' − ' + b + ' = ' + (o1 - b),
+        a + ' − ' + b + ' = ' + (a - b) + '이에요!'
+      ]);
+    }
+    if (id === 'g2-sub-2d1d-b') {
+      const t = rng.int(2, 9), o1 = rng.int(0, 7), b = rng.int(o1 + 1, 9);
+      const a = t * 10 + o1;
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, [
+        o1 + '에서 ' + b + '을 뺄 수 없으니 십의 자리에서 10을 받아내려요!',
+        (10 + o1) + ' − ' + b + ' = ' + (10 + o1 - b) + ', 십의 자리는 ' + (t - 1) + '이 남아요.',
+        a + ' − ' + b + ' = ' + (a - b) + '이에요!'
+      ]);
+    }
+    if (id === 'g2-sub-2d2d-nc') {
+      const t1 = rng.int(3, 9), t2 = rng.int(1, t1 - 1);
+      const o1 = rng.int(2, 9), o2 = rng.int(1, o1 - 1);
+      const a = t1 * 10 + o1, b = t2 * 10 + o2;
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, [
+        '일의 자리: ' + o1 + ' − ' + o2 + ' = ' + (o1 - o2),
+        '십의 자리: ' + t1 + ' − ' + t2 + ' = ' + (t1 - t2),
+        a + ' − ' + b + ' = ' + (a - b) + '이에요!'
+      ]);
+    }
+    if (id === 'g2-sub-2d2d-b') {
+      const t1 = rng.int(3, 9), t2 = rng.int(1, t1 - 2);
+      const o1 = rng.int(0, 7), o2 = rng.int(o1 + 1, 9);
+      const a = t1 * 10 + o1, b = t2 * 10 + o2;
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, [
+        '일의 자리에서 받아내림해요: ' + (10 + o1) + ' − ' + o2 + ' = ' + (10 + o1 - o2),
+        '십의 자리: ' + (t1 - 1) + ' − ' + t2 + ' = ' + (t1 - 1 - t2),
+        a + ' − ' + b + ' = ' + (a - b) + '이에요!'
+      ]);
+    }
+    if (id === 'g2-three-2d') {
+      const mode = rng.pick(['pm', 'mp', 'pp']);
+      if (mode === 'pm') {
+        const a = rng.int(15, 48), b = rng.int(12, 35), mid = a + b;
+        const c = rng.int(11, Math.min(39, mid - 5));
+        return buildThreeCalc(a, '+', b, '−', c, mid, mid - c, topic);
+      } else if (mode === 'mp') {
+        const a = rng.int(35, 85), b = rng.int(12, a - 10), mid = a - b;
+        const c = rng.int(11, Math.min(35, 99 - mid));
+        return buildThreeCalc(a, '−', b, '+', c, mid, mid + c, topic);
+      } else {
+        const a = rng.int(12, 35), b = rng.int(12, 30), c = rng.int(10, 99 - a - b);
+        return buildThreeCalc(a, '+', b, '+', c, a + b, a + b + c, topic);
+      }
+    }
+    if (id === 'g2-addsub-box') {
+      const isAdd = rng.chance(0.5);
+      const hideLeft = rng.chance(0.45);
+      if (isAdd) {
+        const a = rng.int(12, 48), b = rng.int(11, 45), sum = a + b;
+        return buildBoxCalc('+', a, b, sum, hideLeft, topic, [
+          '덧셈에서 모르는 수는 합에서 다른 수를 빼서 구해요!',
+          sum + ' − ' + (hideLeft ? b : a) + ' = ' + (hideLeft ? a : b),
+          '□ = ' + (hideLeft ? a : b) + '이에요!'
+        ]);
+      } else {
+        const b = rng.int(11, 38), diff = rng.int(12, 49), a = b + diff;
+        return buildBoxCalc('−', a, b, diff, hideLeft, topic, [
+          hideLeft ? ('빼기 앞의 큰 수 □는 ' + diff + ' + ' + b + '로 구해요!') : ('빼는 수 □는 ' + a + ' − ' + diff + '로 구해요!'),
+          '□ = ' + (hideLeft ? a : b) + '이에요!'
+        ]);
+      }
+    }
 
-      rounds.push({
-        seed: seed,
+    /* ---------- 2학년 곱셈구구 (개별 단) ---------- */
+    const mulMatch = /^g2-mul-([2-9])$/.exec(id);
+    if (mulMatch) {
+      const dan = Number(mulMatch[1]);
+      const b = rng.int(1, 9);
+      const ans = dan * b;
+      return buildBinaryCalc('×', dan, b, ans, useVert, topic, [
+        dan + '단 곱셈구구를 떠올려 보세요.',
+        b > 1 ? (dan + ' × ' + (b - 1) + ' = ' + (dan * (b - 1)) + '에서 ' + dan + '을 더해 보세요.') : (dan + '이 1개면 ' + dan + '이에요.'),
+        dan + ' × ' + b + ' = ' + ans + '이에요!'
+      ]);
+    }
+    if (id === 'g2-mul-01') {
+      const z = rng.pick([0, 1]);
+      const n = rng.int(1, 9);
+      const flip = rng.chance(0.5);
+      const a = flip ? n : z;
+      const b = flip ? z : n;
+      const ans = a * b;
+      return buildBinaryCalc('×', a, b, ans, useVert, topic, [
+        z === 0 ? '어떤 수에 0을 곱하면 언제나 0이에요!' : '어떤 수에 1을 곱하면 그 수 그대로예요!',
+        a + ' × ' + b + ' = ' + ans + '이에요!'
+      ]);
+    }
+    if (id === 'g2-mul-box') {
+      const a = rng.int(2, 9), b = rng.int(2, 9), prod = a * b;
+      const hideLeft = rng.chance(0.45);
+      return buildBoxCalc('×', a, b, prod, hideLeft, topic, [
+        (hideLeft ? b : a) + '단에서 곱이 ' + prod + '이 되는 식을 찾아요.',
+        a + ' × ' + b + ' = ' + prod + '이므로 □ = ' + (hideLeft ? a : b) + '이에요!'
+      ]);
+    }
+
+    /* ---------- 3학년 덧셈·뺄셈 ---------- */
+    if (id === 'g3-add-3d-nc') {
+      const h1 = rng.int(1, 7), h2 = rng.int(1, 9 - h1);
+      const t1 = rng.int(1, 7), t2 = rng.int(1, 9 - t1);
+      const o1 = rng.int(1, 7), o2 = rng.int(1, 9 - o1);
+      const a = h1 * 100 + t1 * 10 + o1, b = h2 * 100 + t2 * 10 + o2;
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, [
+        '일의 자리(' + o1 + '+' + o2 + '), 십의 자리(' + t1 + '+' + t2 + '), 백의 자리(' + h1 + '+' + h2 + ')를 차례로 더해요.',
+        a + ' + ' + b + ' = ' + (a + b) + '이에요!'
+      ]);
+    }
+    if (id === 'g3-add-3d-c') {
+      const h1 = rng.int(1, 5), h2 = rng.int(1, 8 - h1);
+      const t1 = rng.int(3, 8), t2 = rng.int(3, 8);
+      const o1 = rng.int(3, 9), o2 = rng.int(10 - o1, 9);
+      const a = h1 * 100 + t1 * 10 + o1, b = h2 * 100 + t2 * 10 + o2;
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, [
+        '일의 자리 ' + o1 + ' + ' + o2 + ' = ' + (o1 + o2) + ' → 십의 자리로 1 받아올림!',
+        '십의 자리와 백의 자리도 받아올림을 잊지 말고 더해요.',
+        a + ' + ' + b + ' = ' + (a + b) + '이에요!'
+      ]);
+    }
+    if (id === 'g3-sub-3d-nc') {
+      const h1 = rng.int(3, 9), h2 = rng.int(1, h1 - 1);
+      const t1 = rng.int(2, 9), t2 = rng.int(1, t1 - 1);
+      const o1 = rng.int(2, 9), o2 = rng.int(1, o1 - 1);
+      const a = h1 * 100 + t1 * 10 + o1, b = h2 * 100 + t2 * 10 + o2;
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, [
+        '일의 자리 → 십의 자리 → 백의 자리 순서대로 빼요.',
+        a + ' − ' + b + ' = ' + (a - b) + '이에요!'
+      ]);
+    }
+    if (id === 'g3-sub-3d-b') {
+      const h1 = rng.int(4, 9), h2 = rng.int(1, h1 - 2);
+      const t1 = rng.int(1, 6), t2 = rng.int(t1 + 1, 9);
+      const o1 = rng.int(0, 7), o2 = rng.int(o1 + 1, 9);
+      const a = h1 * 100 + t1 * 10 + o1, b = h2 * 100 + t2 * 10 + o2;
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, [
+        '일의 자리에서 ' + o1 + ' − ' + o2 + '가 안 되니 십의 자리에서 10을 받아내려요!',
+        '십의 자리도 모자라면 백의 자리에서 100을 받아내려 계산해요.',
+        a + ' − ' + b + ' = ' + (a - b) + '이에요!'
+      ]);
+    }
+
+    /* ---------- 3학년 곱셈·나눗셈 ---------- */
+    if (id === 'g3-mul-2d1d-nc') {
+      const b = rng.pick([2, 3, 4]);
+      const maxD = Math.floor(9 / b);
+      const t = rng.int(1, maxD), o = rng.int(1, maxD);
+      const a = t * 10 + o;
+      return buildBinaryCalc('×', a, b, a * b, useVert, topic, [
+        '일의 자리 ' + o + ' × ' + b + ' = ' + (o * b) + ', 십의 자리 ' + (t * 10) + ' × ' + b + ' = ' + (t * 10 * b),
+        a + ' × ' + b + ' = ' + (a * b) + '이에요!'
+      ]);
+    }
+    if (id === 'g3-mul-2d1d-c') {
+      const b = rng.int(2, 9);
+      const o = rng.int(Math.max(2, Math.ceil(10 / b)), 9);
+      const t = rng.int(1, 8);
+      const a = t * 10 + o;
+      return buildBinaryCalc('×', a, b, a * b, useVert, topic, [
+        '일의 자리 ' + o + ' × ' + b + ' = ' + (o * b) + ' (받아올림 ' + Math.floor((o * b) / 10) + '!)',
+        '십의 자리 ' + t + ' × ' + b + ' = ' + (t * b) + '에 받아올림을 더해요.',
+        a + ' × ' + b + ' = ' + (a * b) + '이에요!'
+      ]);
+    }
+    if (id === 'g3-mul-3d1d') {
+      const a = rng.int(112, 489);
+      const b = rng.int(2, 8);
+      return buildBinaryCalc('×', a, b, a * b, useVert, topic, [
+        '일의 자리 → 십의 자리 → 백의 자리 순서로 ' + b + '을 곱해 올려요.',
+        a + ' × ' + b + ' = ' + (a * b) + '이에요!'
+      ]);
+    }
+    if (id === 'g3-mul-2d2d') {
+      const a = rng.int(12, 58);
+      const b = rng.int(11, 39);
+      const b1 = b % 10, b10 = Math.floor(b / 10) * 10;
+      return buildBinaryCalc('×', a, b, a * b, useVert, topic, [
+        '먼저 ' + a + ' × ' + b1 + ' = ' + (a * b1) + ', 다음 ' + a + ' × ' + b10 + ' = ' + (a * b10),
+        '두 값을 더하면 ' + (a * b1) + ' + ' + (a * b10) + ' = ' + (a * b) + '이에요!'
+      ]);
+    }
+    if (id === 'g3-div-basic') {
+      const b = rng.int(2, 9), q = rng.int(2, 9), a = b * q;
+      return buildBinaryCalc('÷', a, b, q, false, topic, [
+        b + '단 곱셈구구에서 ' + b + ' × □ = ' + a + '이 되는 수를 찾아요!',
+        b + ' × ' + q + ' = ' + a + '이므로 몫은 ' + q + '이에요!'
+      ]);
+    }
+    // g3-div-2d1d (두 자리 ÷ 한 자리, 나머지 없음)
+    const b = rng.int(2, 7);
+    const maxQ = Math.floor(99 / b);
+    const q = rng.int(11, Math.max(12, maxQ));
+    const a = b * q;
+    return buildBinaryCalc('÷', a, b, q, false, topic, [
+      '십의 자리부터 ' + b + '로 나누어 몫을 구해 보세요.',
+      b + ' × ' + q + ' = ' + a + '이므로 정답은 ' + q + '이에요!'
+    ]);
+  }
+
+  function makeVariant(wrongNote, rng, usedFps) {
+    const topicId = (wrongNote && (wrongNote.drillTopicId || (wrongNote.question && wrongNote.question.drillTopicId))) || 'g2-mul-2';
+    const style = (wrongNote && (wrongNote.drillStyle || (wrongNote.question && wrongNote.question.drillStyle))) || 'horiz';
+    let lastQ = null;
+    for (let t = 0; t < 28; t++) {
+      const q = makePureItem(rng, topicId, style);
+      lastQ = q;
+      if (!usedFps || !usedFps[q.fp]) {
+        if (usedFps) usedFps[q.fp] = true;
+        return q;
+      }
+    }
+    return lastQ;
+  }
+
+  function buildDrillRound(opts) {
+    opts = opts || {};
+    const seed = opts.seed || MathBank.prng.makeCode('DR');
+    const rng = MathBank.prng.create(seed);
+    const rawTopics = (opts.topicIds && opts.topicIds.length) ? opts.topicIds : ['g2-mul-2'];
+    const topicIds = rawTopics.map(function (id) { return getTopic(id).id; });
+    const count = Math.max(4, Math.min(20, Number(opts.count || 20)));
+    const styleMode = opts.styleMode || 'mix';
+    const usedFps = opts.sharedUsedFps || {};
+
+    const questions = [];
+    // 선택된 모든 유형이 골고루 섞이도록 균등 배분 후 셔플
+    const topicQueue = [];
+    for (let i = 0; i < count; i++) {
+      topicQueue.push(topicIds[i % topicIds.length]);
+    }
+    const shuffledTopics = rng.shuffle(topicQueue);
+
+    for (let i = 0; i < count; i++) {
+      const tid = shuffledTopics[i];
+      let chosen = null;
+      for (let attempt = 0; attempt < 28; attempt++) {
+        const cand = makePureItem(rng, tid, styleMode);
+        chosen = cand;
+        if (!usedFps[cand.fp]) {
+          usedFps[cand.fp] = true;
+          break;
+        }
+      }
+      chosen.num = i + 1;
+      questions.push(chosen);
+    }
+
+    const topicObjs = topicIds.map(getTopic);
+    const grades = [];
+    topicObjs.forEach(function (t) {
+      if (grades.indexOf(t.grade) === -1) grades.push(t.grade);
+    });
+    grades.sort(function (a, b) { return a - b; });
+
+    const ribbonLabel = grades.length === 1
+      ? ('초등 ' + grades[0] + '학년 · 순수 연산 드릴')
+      : ('초등 ' + grades.join('·') + '학년 · 혼합 연산 드릴');
+
+    const title = topicObjs.length <= 3
+      ? topicObjs.map(function (t) { return t.shortLabel; }).join(' + ') + ' 연산 드릴'
+      : (grades.length === 1 ? grades[0] + '학년 ' : '') + '혼합 연산 드릴 (' + topicObjs.length + '개 유형)';
+
+    const styleLabel = styleMode === 'horiz' ? '가로셈' : styleMode === 'vert' ? '세로셈' : '가로+세로 혼합';
+    const primaryTheme = topicObjs[0].theme;
+
+    return {
+      seed: seed,
+      roundNo: opts.roundNo || 1,
+      title: title,
+      ribbonLabel: ribbonLabel,
+      subtitle: '순수 연산 ' + count + '문항 · ' + styleLabel,
+      unitIds: [],
+      isPureDrill: true,
+      layout: 'drill',
+      includeConcept: false,
+      theme: primaryTheme,
+      questions: questions
+    };
+  }
+
+  function buildDrillBatch(opts) {
+    const n = Math.max(1, Math.min(7, Number(opts.roundsCount || 1)));
+    const baseSeed = opts.seed || MathBank.prng.makeCode('DR');
+    const sharedUsedFps = {};
+    const rounds = [];
+    for (let r = 1; r <= n; r++) {
+      rounds.push(buildDrillRound(Object.assign({}, opts, {
+        seed: n === 1 ? baseSeed : (baseSeed + '-R' + r),
         roundNo: r,
-        isPureDrill: true,
-        layout: 'drill',
-        theme: primaryTopic.theme,
-        title: '연산 드릴 · ' + labelStr,
-        subtitle: '순수 연산 집중 훈련 (총 ' + countPerRound + '문항)',
-        unitIds: [primaryTopic.group.indexOf('2-2') === 0 ? '2-2-u2' : '2-1-u3'],
-        questions: mixed
-      });
+        sharedUsedFps: sharedUsedFps
+      })));
     }
     return rounds;
   }
@@ -283,6 +623,9 @@
   MathBank.drillBank = {
     TOPICS: DRILL_TOPICS,
     getTopic: getTopic,
+    getTopicsByGrade: getTopicsByGrade,
+    makeVariant: makeVariant,
+    buildRound: buildDrillRound,
     buildBatch: buildDrillBatch
   };
 })(window);

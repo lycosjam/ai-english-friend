@@ -49,6 +49,7 @@
     const onNextLevel = opts.onNextLevel || null;
     const nextLevelLabel = opts.nextLevelLabel || '';
     const onAutoReadChange = opts.onAutoReadChange || function () {};
+    const onStateChange = opts.onStateChange || function () {};
 
     if (!questions.length) {
       container.innerHTML = '<div class="empty-card">풀 문제가 아직 없어요! 단원과 난이도를 선택해 주세요.</div>';
@@ -92,13 +93,20 @@
         if (mode === 'wrong' && q.originWrongKey) {
           MathBank.state.removeWrongNote(q.originWrongKey);
         }
+        onStateChange();
         MathBank.speech.speak('정답이에요! ' + (q.explanation || ''));
         render();
       } else {
         if (!firstTryWrong) wrongInSession++;
         firstTryWrong = true;
         MathBank.sound.playWrong();
-        MathBank.state.recordAnswer(false, q);
+        // 오답 변형 복습 중 다시 틀려도 원본 오답이 중복 늘어나지 않게 mode !== 'wrong'일 때만 새 오답 기록
+        if (mode !== 'wrong') {
+          MathBank.state.recordAnswer(false, q);
+        } else {
+          MathBank.state.recordAnswer(false);
+        }
+        onStateChange();
 
         // 틀리면 1단계 힌트를 자동으로 열어 아이가 스스로 다시 도전하게 유도
         if (hintLevel === 0 && q.hints && q.hints.length > 0) {
@@ -114,7 +122,7 @@
               buddySVG('think') +
               '<div>' +
                 '<div class="fb-title">아쉬워요! 힌트를 보고 다시 풀어 볼까요?</div>' +
-                '<div class="fb-desc">오답 노트에 자동으로 저장했어요. 아래 힌트를 차근차근 읽어 보세요!</div>' +
+                '<div class="fb-desc">' + (mode === 'wrong' ? '힌트를 차근차근 보고 다시 도전해 보세요!' : '오답 노트에 자동으로 저장했어요. 아래 힌트를 차근차근 읽어 보세요!') + '</div>' +
               '</div>' +
             '</div>';
         }
@@ -218,8 +226,11 @@
       }
 
       const q = questions[idx];
-      const lvl = MathBank.curriculum.getLevel(q.level);
-      const unit = MathBank.curriculum.getUnit(q.unitId);
+      const lvl = MathBank.curriculum.getLevel(q.level || 1);
+      const unit = (q.unitId && MathBank.curriculum.getUnit(q.unitId)) || {
+        shortTitle: q.gradeLabel || '연산 드릴',
+        theme: { soft: '#EFF6FF', dark: '#1D4ED8' }
+      };
 
       const dots = questions.map(function (item, i) {
         return '<span class="q-dot' + (i < idx ? ' done' : i === idx ? ' cur' : '') + '" title="' + (i + 1) + '번"></span>';
@@ -322,6 +333,7 @@
             '<div class="quiz-top">' +
               '<div class="q-dots">' + dots + '</div>' +
               '<div class="q-meta">' +
+                (q.isReviewVariant ? '<span class="variant-pill">🔄 다른 숫자 복습</span>' : '') +
                 '<span class="lvl-pill" style="background:' + lvl.soft + ';color:' + lvl.dark + ';border-color:' + lvl.color + ';">' + lvl.badge + '</span>' +
                 (!embedded ? '<span class="q-unit-pill" style="background:' + unit.theme.soft + ';color:' + unit.theme.dark + ';">' + unit.shortTitle + '</span>' : '') +
                 '<span class="q-count">' + (idx + 1) + ' / ' + questions.length + '</span>' +
