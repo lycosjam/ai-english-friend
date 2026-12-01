@@ -1095,6 +1095,770 @@
           parentTip: '조건이 걸린 자리의 카드를 먼저 지우고 남은 카드만 정렬하는 전략을 익히면 경시 문제도 쉬워져요.'
         };
       }
+    },
+
+    /* ======================== 차시별 4단계 완비 추가 템플릿 ======================== */
+    {
+      id: 'u1_lv1_l1_hundreds10',
+      lessonId: '2-2-u1-l1',
+      level: 1,
+      drillEligible: true,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng) {
+        const mode = rng.pick(['need_h', 'more_1', 'read_1000']);
+        if (mode === 'need_h') {
+          const have = rng.int(1, 9);
+          const need = 10 - have;
+          return {
+            fp: 'u1_l1_nh_' + have,
+            sourceTag: '교과서 기본',
+            prompt: '100 모형이 <b>' + have + '개</b> 있습니다. <b>1000</b>이 되려면 100 모형이 몇 개 더 있어야 할까요?',
+            speechText: '백 모형이 ' + have + '개 있습니다. 천이 되려면 백 모형이 몇 개 더 있어야 할까요?',
+            visual: { type: 'base10-4digit', th: 0, h: have, t: 0, o: 0, hideEmpty: true },
+            inputType: 'keypad',
+            answer: String(need),
+            answerDisplay: need + '개',
+            answerUnit: '개',
+            hints: [
+              '100 모형이 모두 몇 개 모이면 1000이 될까요?',
+              '100 모형 10개가 1000이에요! 지금 ' + have + '개가 있어요.',
+              have + ' + ' + need + ' = 10이므로 ' + need + '개 더 필요해요!'
+            ],
+            explanation: '100이 10개이면 1000이므로 ' + have + '개에서 ' + need + '개가 더 있어야 합니다.',
+            parentTip: '10이 되는 짝꿍 수(예: 7과 3)가 그대로 1000 만들기(700과 300)로 이어짐을 연결해 주세요.'
+          };
+        }
+        if (mode === 'more_1') {
+          const pairs = [
+            { a: 999, step: 1 }, { a: 998, step: 2 }, { a: 995, step: 5 },
+            { a: 990, step: 10 }, { a: 980, step: 20 }, { a: 950, step: 50 },
+            { a: 900, step: 100 }, { a: 800, step: 200 }, { a: 700, step: 300 }
+          ];
+          const p = rng.pick(pairs);
+          return {
+            fp: 'u1_l1_m1_' + p.a,
+            sourceTag: '교과서 기본',
+            prompt: '<b>' + p.a + '</b>보다 <b>' + p.step + '</b>만큼 더 큰 수는 얼마인가요?',
+            speechText: ko.readNumber(p.a) + '보다 ' + ko.readNumber(p.step) + '만큼 더 큰 수는 얼마인가요?',
+            visual: { type: 'formula-card', html: '<b>' + p.a + '</b> + <b>' + p.step + '</b> = <span class="inline-blank"></span>' },
+            inputType: 'keypad',
+            answer: '1000',
+            answerDisplay: '1000 (천)',
+            hints: [
+              p.a + '에서 ' + p.step + '만큼 더 커지면 세 자리 수를 넘어 네 자리 수가 돼요.',
+              '999 다음의 수는 1000(천)이에요!',
+              p.a + '보다 ' + p.step + ' 큰 수는 1000이에요.'
+            ],
+            explanation: p.a + '보다 ' + p.step + '만큼 더 큰 수는 1000(천)입니다.',
+            parentTip: '1000은 999보다 1 큰 수, 990보다 10 큰 수, 900보다 100 큰 수임을 반복해서 익혀 주세요.'
+          };
+        }
+        const askChoices = rng.shuffle(['천', '백', '십', '백십']);
+        return {
+          fp: 'u1_l1_r1000_' + askChoices.join(''),
+          sourceTag: '교과서 기본',
+          prompt: '100이 <b>10개</b>인 수 <b>1000</b>은 어떻게 읽나요?',
+          speechText: '백이 열 개인 수 1000은 어떻게 읽나요?',
+          inputType: 'choice',
+          choices: askChoices,
+          answer: '천',
+          answerDisplay: '천 (1000)',
+          hints: [
+            '100 모형이 10개 모이면 새로운 자리인 1000이 돼요.',
+            '1000은 ‘일천’이 아니라 한 글자로 읽어요.',
+            '1000은 ‘천’이라고 읽어요!'
+          ],
+          explanation: '100이 10개인 수는 1000이라 쓰고 ‘천’이라고 읽습니다.',
+          parentTip: '1000은 ‘일천’이 아닌 ‘천’으로 읽는 약속을 꼭 짚어 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv2_l1_skip1000',
+      lessonId: '2-2-u1-l1',
+      level: 2,
+      drillEligible: true,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng) {
+        const mode = rng.pick(['by100', 'by10', 'by1']);
+        let seq, step;
+        if (mode === 'by100') {
+          step = 100;
+          seq = [600, 700, 800, 900, 1000];
+        } else if (mode === 'by10') {
+          step = 10;
+          seq = [960, 970, 980, 990, 1000];
+        } else {
+          step = 1;
+          seq = [996, 997, 998, 999, 1000];
+        }
+        const blankIdx = rng.pick([2, 3, 4]);
+        const ans = seq[blankIdx];
+        return {
+          fp: 'u1_l1_sk_' + mode + '_' + blankIdx,
+          sourceTag: '수학익힘 유형',
+          prompt: '규칙을 찾아 뛰어 세었습니다. □ 안에 알맞은 수를 써넣으세요.',
+          speechText: '규칙을 찾아 뛰어 세었습니다. 네모 안에 알맞은 수를 써넣으세요.',
+          visual: {
+            type: 'skip-train',
+            items: seq.map(function (v, idx) { return idx === blankIdx ? { blank: true } : { val: String(v) }; })
+          },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '앞의 두 수 ' + seq[0] + '과 ' + seq[1] + '을 보고 얼마씩 커지는지 찾아보세요.',
+            step + '씩 커지고 있어요!',
+            seq[blankIdx - 1] + '보다 ' + step + ' 큰 수는 ' + ans + '이에요!'
+          ],
+          explanation: step + '씩 뛰어 세면 ' + seq.join(' → ') + '이므로 □ 안의 수는 ' + ans + '입니다.',
+          parentTip: '익힘책 p.7의 1000까지 뛰어 세기 유형입니다.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv2_l1_need_hundreds',
+      lessonId: '2-2-u1-l1',
+      level: 2,
+      drillEligible: false,
+      layoutWidth: 'half',
+      printWeight: 1.7,
+      generate: function (rng) {
+        const name = rng.pick(NAMES);
+        const have = rng.int(2, 8);
+        const needCoins = 10 - have;
+        const askWon = rng.chance(0.5);
+        const ans = askWon ? needCoins * 100 : needCoins;
+        const unit = askWon ? '원' : '개';
+        return {
+          fp: 'u1_l1_nhc_' + have + '_' + askWon,
+          sourceTag: '수학익힘 유형',
+          prompt: name + ko.j(name, '은/는') + ' 100원 동전을 <b>' + have + '개</b> 가지고 있습니다. <b>1000원</b>짜리 공책을 사려면 ' + (askWon ? '<b>얼마</b>가 더 필요할까요?' : '100원 동전이 <b>몇 개</b> 더 필요할까요?'),
+          speechText: name + ko.j(name, '은/는') + ' 백원 동전을 ' + have + '개 가지고 있습니다. 천원짜리 공책을 사려면 ' + (askWon ? '얼마가 더 필요할까요?' : '백원 동전이 몇 개 더 필요할까요?'),
+          visual: { type: 'coin-bill-set', b1000: 0, c100: have, c10: 0 },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: ans + unit,
+          answerUnit: unit,
+          hints: [
+            '100원 동전이 모두 10개 있어야 1000원이 돼요.',
+            '지금 ' + have + '개(' + (have * 100) + '원) 있으므로 100원 동전 ' + needCoins + '개가 더 필요해요.',
+            askWon ? ('100원 동전 ' + needCoins + '개는 ' + ans + '원이에요!') : ('정답은 ' + ans + '개예요!')
+          ],
+          explanation: '100원 동전 ' + have + '개는 ' + (have * 100) + '원이므로 1000원이 되려면 100원 동전 ' + needCoins + '개(' + (needCoins * 100) + '원)가 더 필요합니다.',
+          parentTip: '‘몇 개’를 묻는지 ‘얼마(원)’를 묻는지 문제 끝 단위를 확인하는 습관을 길러 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv3_l1_coin1000',
+      lessonId: '2-2-u1-l1',
+      level: 3,
+      drillEligible: false,
+      layoutWidth: 'half',
+      printWeight: 2.3,
+      generate: function (rng) {
+        const name = rng.pick(NAMES);
+        const extra100 = rng.pick([1, 2]);
+        const c10 = extra100 * 10; // 10개 또는 20개 = 100원 1~2개!
+        const c100 = rng.int(2, 8 - extra100);
+        const totalH = c100 + extra100;
+        const needH = 10 - totalH;
+        const askWon = rng.chance(0.5);
+        const ans = askWon ? needH * 100 : needH;
+        const unit = askWon ? '원' : '개';
+        return {
+          fp: 'u1_l1_c1k_' + c100 + '_' + c10 + '_' + askWon,
+          sourceTag: '응용 문장제',
+          prompt: name + ko.j(name, '은/는') + ' <b>100원 동전 ' + c100 + '개</b>와 <b>10원 동전 ' + c10 + '개</b>를 가지고 있습니다. <b>1000원</b>짜리 필통을 사려면 ' + (askWon ? '얼마가 더 필요할까요?' : '100원 동전이 몇 개 더 필요할까요?'),
+          speechText: name + ko.j(name, '은/는') + ' 백원 동전 ' + c100 + '개와 십원 동전 ' + c10 + '개를 가지고 있습니다. 천원짜리 필통을 사려면 ' + (askWon ? '얼마가 더 필요할까요?' : '백원 동전이 몇 개 더 필요할까요?'),
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: ans + unit,
+          answerUnit: unit,
+          needsFormulaLine: true,
+          hints: [
+            '먼저 10원 동전 ' + c10 + '개가 100원 동전 몇 개와 같은지 바꿔 보세요!',
+            '10원 동전 ' + c10 + '개 = 100원 동전 ' + extra100 + '개! 지금 가진 돈은 100원 동전 모두 ' + totalH + '개(' + (totalH * 100) + '원)예요.',
+            '1000원이 되려면 100원 동전 ' + needH + '개(' + (needH * 100) + '원)가 더 필요해요!'
+          ],
+          explanation: '① 10원 ' + c10 + '개 = ' + (extra100 * 100) + '원 → 가진 돈 ' + (totalH * 100) + '원 / ② 1000원까지 필요한 돈: ' + (needH * 100) + '원(100원 동전 ' + needH + '개)',
+          parentTip: '10원 동전 10개를 100원 1개로 묶어 바꾼 뒤 1000원과 비교하는 2단계 사고력 문제예요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv3_l1_skip_steps',
+      lessonId: '2-2-u1-l1',
+      level: 3,
+      drillEligible: false,
+      layoutWidth: 'half',
+      printWeight: 2.1,
+      generate: function (rng) {
+        const name = rng.pick(NAMES);
+        const by10 = rng.chance(0.55);
+        const step = by10 ? 10 : 100;
+        const times = rng.int(3, 8);
+        const start = 1000 - step * times;
+        return {
+          fp: 'u1_l1_skst_' + start + '_' + step,
+          sourceTag: '응용 문장제',
+          prompt: name + ko.j(name, '은/는') + ' <b>' + start + '</b>에서 출발하여 <b>' + step + '씩</b> 뛰어 세어 <b>1000</b>에 도착했습니다. 모두 몇 번 뛰어 세었을까요?',
+          speechText: name + ko.j(name, '은/는') + ' ' + ko.readNumber(start) + '에서 출발하여 ' + ko.readNumber(step) + '씩 뛰어 세어 천에 도착했습니다. 모두 몇 번 뛰어 세었을까요?',
+          inputType: 'keypad',
+          answer: String(times),
+          answerDisplay: times + '번',
+          answerUnit: '번',
+          needsFormulaLine: true,
+          hints: [
+            start + '에서 ' + step + '씩 뛰어 세며 손가락을 하나씩 접어 세어 보세요.',
+            start + ' → ' + (start + step) + ' → ' + (start + step * 2) + ' → … → 1000!',
+            '모두 ' + times + '번 뛰어 세면 1000에 도착해요!'
+          ],
+          explanation: start + '보다 ' + (step * times) + '만큼 더 큰 수가 1000이므로 ' + step + '씩 모두 ' + times + '번 뛰어 세었습니다.',
+          parentTip: '출발 수(' + start + ')는 0번이고, 첫 번째 뛰어 센 수(' + (start + step) + ')부터 1번으로 세는 점에 주의해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv4_l1_reverse1000',
+      lessonId: '2-2-u1-l1',
+      level: 4,
+      drillEligible: false,
+      layoutWidth: 'half',
+      printWeight: 2.6,
+      generate: function (rng) {
+        const a = rng.int(1, 5); // 100씩 a번
+        const b = rng.int(1, 8); // 10씩 b번
+        const mid = 1000 - b * 10; // 920..990
+        const start = mid - a * 100; // 420..890
+        const name = rng.pick(NAMES);
+        return {
+          fp: 'u1_l1_rev_' + a + '_' + b,
+          sourceTag: '사고력 심화',
+          prompt: name + ko.j(name, '이가/가') + ' 어떤 수에서 <b>100씩 ' + a + '번</b> 뛰어 센 다음, 다시 <b>10씩 ' + b + '번</b> 뛰어 세었더니 <b>1000</b>이 되었습니다. 처음 어떤 수는 얼마인가요?',
+          speechText: name + ko.j(name, '이가/가') + ' 어떤 수에서 백씩 ' + a + '번 뛰어 센 다음, 다시 십씩 ' + b + '번 뛰어 세었더니 천이 되었습니다. 처음 어떤 수는 얼마인가요?',
+          inputType: 'keypad',
+          answer: String(start),
+          answerDisplay: String(start),
+          needsFormulaLine: true,
+          hints: [
+            '1000에서 거꾸로 돌아가며 풀어 보세요! 먼저 10씩 ' + b + '번 거꾸로 세면?',
+            '1000에서 10씩 ' + b + '번 거꾸로 세면 ' + mid + '이에요.',
+            '이제 ' + mid + '에서 100씩 ' + a + '번 거꾸로 세면 ' + start + '이에요!'
+          ],
+          explanation: '거꾸로 풀면 ① 1000에서 10씩 ' + b + '번 거꾸로 → ' + mid + ' / ② ' + mid + '에서 100씩 ' + a + '번 거꾸로 → ' + start + '입니다.',
+          parentTip: '‘거꾸로 풀기’ 전략의 입문 문제예요. 답을 구한 뒤 ' + start + '에서 앞으로 세어 1000이 되는지 검산해 보세요!'
+        };
+      }
+    },
+    {
+      id: 'u1_lv4_l1_regroup_to1000',
+      lessonId: '2-2-u1-l1',
+      level: 4,
+      drillEligible: false,
+      layoutWidth: 'half',
+      printWeight: 2.6,
+      generate: function (rng) {
+        const name = rng.pick(NAMES);
+        const carry = rng.pick([1, 2]);
+        const onesTen = rng.int(2, 8);
+        const c10 = carry * 10 + onesTen; // 12..18 or 22..28
+        const c100 = 9 - carry; // so c100*100 + carry*100 = 900!
+        const haveWon = 900 + onesTen * 10;
+        const need10 = 10 - onesTen;
+        return {
+          fp: 'u1_l1_reg1k_' + c100 + '_' + c10,
+          sourceTag: '사고력 심화',
+          prompt: name + ko.j(name, '은/는') + ' <b>100원 동전 ' + c100 + '개</b>와 <b>10원 동전 ' + c10 + '개</b>를 가지고 있습니다. <b>1000원</b>이 되려면 <b>10원 동전</b>이 몇 개 더 필요할까요?',
+          speechText: name + ko.j(name, '은/는') + ' 백원 동전 ' + c100 + '개와 십원 동전 ' + c10 + '개를 가지고 있습니다. 천원이 되려면 십원 동전이 몇 개 더 필요할까요?',
+          inputType: 'keypad',
+          answer: String(need10),
+          answerDisplay: need10 + '개',
+          answerUnit: '개',
+          needsFormulaLine: true,
+          hints: [
+            '10원 동전 ' + c10 + '개를 100원 동전으로 바꿀 수 있는 만큼 바꿔 보세요!',
+            '10원 동전 ' + c10 + '개 = 100원 ' + carry + '개 + 10원 ' + onesTen + '개! 모두 ' + haveWon + '원이에요.',
+            haveWon + '원에서 1000원까지는 ' + (need10 * 10) + '원, 즉 10원 동전 ' + need10 + '개가 더 필요해요!'
+          ],
+          explanation: '10원 ' + c10 + '개 = ' + (c10 * 10) + '원이므로 가진 돈은 ' + (c100 * 100) + ' + ' + (c10 * 10) + ' = ' + haveWon + '원입니다. 1000원까지 10원 동전 ' + need10 + '개가 더 필요합니다.',
+          parentTip: '동전 묶음 교환과 1000 만들기 두 개념이 합쳐진 심화 문제예요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv1_l2_count_th',
+      lessonId: '2-2-u1-l2',
+      level: 1,
+      drillEligible: true,
+      layoutWidth: 'half',
+      printWeight: 1.3,
+      generate: function (rng) {
+        const k = rng.int(2, 9);
+        const val = k * 1000;
+        const mode = rng.pick(['how_many', 'word_to_num', 'next_th']);
+        if (mode === 'how_many') {
+          return {
+            fp: 'u1_l2_hm_' + k,
+            sourceTag: '교과서 기본',
+            prompt: '<b>' + val + '</b>은 1000이 몇 개인 수인가요?',
+            speechText: ko.readNumber(val) + '은 천이 몇 개인 수인가요?',
+            visual: { type: 'formula-card', html: '<b>' + val + '</b> = 1000이 <span class="inline-blank sm"></span> 개' },
+            inputType: 'keypad',
+            answer: String(k),
+            answerDisplay: k + '개',
+            answerUnit: '개',
+            hints: [
+              val + '의 맨 앞(천의 자리) 숫자를 확인해 보세요.',
+              '1000이 1개면 1000, 2개면 2000이에요.',
+              val + '은 1000이 ' + k + '개인 수예요!'
+            ],
+            explanation: val + '은 1000이 ' + k + '개인 수입니다.',
+            parentTip: '몇천의 천의 자리 숫자가 곧 1000 모형의 개수임을 바로 연결해 주세요.'
+          };
+        }
+        if (mode === 'word_to_num') {
+          const word = ko.readNumber(val);
+          return {
+            fp: 'u1_l2_w2n_' + k,
+            sourceTag: '교과서 기본',
+            prompt: '다음 수를 숫자로 써 보세요.<br><span class="prompt-hi">‘' + word + '’</span>',
+            speechText: word + ', 이 수를 숫자로 써 보세요.',
+            inputType: 'keypad',
+            answer: String(val),
+            answerDisplay: String(val),
+            hints: [
+              '‘' + word + '’은 1000이 ' + k + '개인 수예요.',
+              k + ' 뒤에 0을 세 개 붙여 써요.',
+              '정답은 ' + val + '이에요!'
+            ],
+            explanation: '‘' + word + '’은 숫자로 ' + val + '입니다.',
+            parentTip: '0이 3개 붙어 네 자리 수가 되는지 확인해 주세요.'
+          };
+        }
+        const startK = rng.int(1, 8);
+        const ans = (startK + 1) * 1000;
+        return {
+          fp: 'u1_l2_nxt_' + startK,
+          sourceTag: '교과서 기본',
+          prompt: '<b>' + (startK * 1000) + '</b>보다 <b>1000</b>만큼 더 큰 수는 얼마인가요?',
+          speechText: ko.readNumber(startK * 1000) + '보다 천만큼 더 큰 수는 얼마인가요?',
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            (startK * 1000) + '은 1000이 ' + startK + '개예요.',
+            '1000이 1개 더 많아지면 ' + (startK + 1) + '개가 돼요.',
+            '따라서 ' + ans + '이에요!'
+          ],
+          explanation: (startK * 1000) + '보다 1000만큼 더 큰 수는 ' + ans + '입니다.',
+          parentTip: '1000씩 커지며 1000→2000→…→9000 순서를 자연스럽게 익히는 기초 문제예요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv2_l2_hundreds_to_th',
+      lessonId: '2-2-u1-l2',
+      level: 2,
+      drillEligible: true,
+      layoutWidth: 'half',
+      printWeight: 1.5,
+      generate: function (rng) {
+        const k = rng.int(2, 9);
+        const askHundreds = rng.chance(0.5);
+        if (askHundreds) {
+          const ans = k * 10;
+          return {
+            fp: 'u1_l2_h2t_a_' + k,
+            sourceTag: '수학익힘 유형',
+            prompt: '<b>' + (k * 1000) + '</b>은 <b>100</b>이 몇 개인 수인가요?',
+            speechText: ko.readNumber(k * 1000) + '은 백이 몇 개인 수인가요?',
+            visual: { type: 'formula-card', html: '<b>' + (k * 1000) + '</b> = 100이 <span class="inline-blank sm"></span> 개' },
+            inputType: 'keypad',
+            answer: String(ans),
+            answerDisplay: ans + '개',
+            answerUnit: '개',
+            hints: [
+              '1000은 100이 10개인 수예요.',
+              '1000이 ' + k + '개 있으면 100은 10개씩 ' + k + '묶음이에요!',
+              '따라서 100이 모두 ' + ans + '개예요!'
+            ],
+            explanation: '1000은 100이 10개이므로 ' + (k * 1000) + '은 100이 ' + ans + '개인 수입니다.',
+            parentTip: '익힘책 p.9의 핵심 유형! 1000=100이 10개, 2000=100이 20개 규칙을 짚어 주세요.'
+          };
+        }
+        const ans = k * 1000;
+        return {
+          fp: 'u1_l2_h2t_b_' + k,
+          sourceTag: '수학익힘 유형',
+          prompt: '<b>100</b>이 <b>' + (k * 10) + '개</b>인 수는 얼마인가요?',
+          speechText: '백이 ' + (k * 10) + '개인 수는 얼마인가요?',
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '100이 10개 모이면 1000이에요.',
+            '100이 ' + (k * 10) + '개이면 1000이 ' + k + '개와 같아요!',
+            '정답은 ' + ans + '이에요!'
+          ],
+          explanation: '100이 10개이면 1000이므로 100이 ' + (k * 10) + '개이면 ' + ans + '입니다.',
+          parentTip: '0이 헷갈리면 100원 동전 ' + (k * 10) + '개를 10개씩 천원 지폐로 바꾸어 생각해 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv3_l2_money_thousands',
+      lessonId: '2-2-u1-l2',
+      level: 3,
+      drillEligible: false,
+      layoutWidth: 'half',
+      printWeight: 2.2,
+      generate: function (rng) {
+        const pair = rng.sample(NAMES, 2);
+        const a = rng.int(2, 6);
+        const b = rng.int(1, Math.min(4, 9 - a));
+        const ans = (a + b) * 1000;
+        return {
+          fp: 'u1_l2_mth_' + a + '_' + b,
+          sourceTag: '응용 문장제',
+          prompt: pair[0] + ko.j(pair[0], '은/는') + ' <b>1000원 지폐 ' + a + '장</b>, ' + pair[1] + ko.j(pair[1], '은/는') + ' <b>100원 동전 ' + (b * 10) + '개</b>를 가지고 있습니다. 두 친구가 가진 돈은 모두 얼마인가요?',
+          speechText: pair[0] + ko.j(pair[0], '은/는') + ' 천원 지폐 ' + a + '장, ' + pair[1] + ko.j(pair[1], '은/는') + ' 백원 동전 ' + (b * 10) + '개를 가지고 있습니다. 두 친구가 가진 돈은 모두 얼마인가요?',
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: ans + '원',
+          answerUnit: '원',
+          needsFormulaLine: true,
+          hints: [
+            '먼저 ' + pair[1] + '의 100원 동전 ' + (b * 10) + '개가 얼마인지 구해 보세요.',
+            '100원 동전 10개가 1000원이므로 ' + (b * 10) + '개는 ' + (b * 1000) + '원이에요!',
+            (a * 1000) + '원과 ' + (b * 1000) + '원을 합하면 ' + ans + '원이에요!'
+          ],
+          explanation: pair[0] + ': ' + (a * 1000) + '원, ' + pair[1] + ': 100원 ' + (b * 10) + '개 = ' + (b * 1000) + '원이므로 모두 ' + ans + '원입니다.',
+          parentTip: '동전 묶음을 몇천 원으로 바꾼 뒤 천의 자리끼리 더하는 2단계 문장제예요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv3_l2_skip_thousands',
+      lessonId: '2-2-u1-l2',
+      level: 3,
+      drillEligible: false,
+      layoutWidth: 'half',
+      printWeight: 2.1,
+      generate: function (rng) {
+        const name = rng.pick(NAMES);
+        const back = rng.chance(0.5);
+        const times = rng.int(2, 5);
+        const startK = back ? rng.int(times + 2, 9) : rng.int(1, 9 - times);
+        const start = startK * 1000;
+        const ans = back ? (startK - times) * 1000 : (startK + times) * 1000;
+        return {
+          fp: 'u1_l2_skth_' + startK + '_' + times + '_' + back,
+          sourceTag: '응용 문장제',
+          prompt: name + ko.j(name, '은/는') + ' <b>' + start + '</b>에서 출발하여 <b>1000씩 ' + (back ? '거꾸로 ' : '') + times + '번</b> 뛰어 세었습니다. 도착한 수는 얼마인가요?',
+          speechText: name + ko.j(name, '은/는') + ' ' + ko.readNumber(start) + '에서 출발하여 천씩 ' + (back ? '거꾸로 ' : '') + times + '번 뛰어 세었습니다. 도착한 수는 얼마인가요?',
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          needsFormulaLine: true,
+          hints: [
+            '1000씩 ' + (back ? '거꾸로 뛰어 세면 천의 자리가 1씩 작아져요.' : '뛰어 세면 천의 자리가 1씩 커져요.'),
+            startK + (back ? ' − ' : ' + ') + times + ' = ' + (ans / 1000) + '이에요.',
+            '도착한 수는 ' + ans + '이에요!'
+          ],
+          explanation: start + '에서 1000씩 ' + (back ? '거꾸로 ' : '') + times + '번 뛰어 세면 ' + ans + '입니다.',
+          parentTip: '몇천에서 1000씩 앞뒤로 뛰어 세며 천 단위 수 감각을 탄탄히 다져 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv4_l2_exchange_compare',
+      lessonId: '2-2-u1-l2',
+      level: 4,
+      drillEligible: false,
+      layoutWidth: 'half',
+      printWeight: 2.7,
+      generate: function (rng) {
+        const pair = rng.sample(NAMES, 2);
+        const a = rng.int(2, 5);
+        const b = rng.int(1, 3);
+        const tot1K = a + b; // 3..8
+        const cPool = [2, 3, 4, 5, 6, 7, 8, 9].filter(function (x) { return x !== tot1K; });
+        const tot2K = rng.pick(cPool);
+        const diff = Math.abs(tot1K - tot2K) * 1000;
+        const winner = tot1K > tot2K ? pair[0] : pair[1];
+        return {
+          fp: 'u1_l2_excmp_' + a + '_' + b + '_' + tot2K,
+          sourceTag: '사고력 심화',
+          prompt: pair[0] + ko.j(pair[0], '은/는') + ' <b>1000원 지폐 ' + a + '장과 100원 동전 ' + (b * 10) + '개</b>, ' + pair[1] + ko.j(pair[1], '은/는') + ' <b>100원 동전 ' + (tot2K * 10) + '개</b>를 가지고 있습니다. 더 많이 가진 친구는 다른 친구보다 <b>얼마 더 많이</b> 가지고 있을까요?',
+          speechText: pair[0] + ko.j(pair[0], '은/는') + ' 천원 지폐 ' + a + '장과 백원 동전 ' + (b * 10) + '개, ' + pair[1] + ko.j(pair[1], '은/는') + ' 백원 동전 ' + (tot2K * 10) + '개를 가지고 있습니다. 더 많이 가진 친구는 얼마 더 많이 가지고 있을까요?',
+          inputType: 'keypad',
+          answer: String(diff),
+          answerDisplay: diff + '원 (' + winner + ')',
+          answerUnit: '원',
+          needsFormulaLine: true,
+          hints: [
+            '두 친구가 가진 돈을 각각 몇천 원으로 먼저 바꾸어 보세요.',
+            pair[0] + ': ' + (a * 1000) + '원 + ' + (b * 1000) + '원 = ' + (tot1K * 1000) + '원 / ' + pair[1] + ': ' + (tot2K * 1000) + '원이에요.',
+            Math.max(tot1K, tot2K) + '000원보다 ' + Math.min(tot1K, tot2K) + '000원은 ' + diff + '원 차이예요!'
+          ],
+          explanation: pair[0] + '은 ' + (tot1K * 1000) + '원, ' + pair[1] + '은 ' + (tot2K * 1000) + '원이므로 ' + winner + ko.j(winner, '이가/가') + ' ' + diff + '원 더 많습니다.',
+          parentTip: '모두 몇천 원 단위로 통일한 뒤 천의 자리 수의 차이를 구하면 2학년도 쉽게 풀 수 있어요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv2_l3_base10_zero',
+      lessonId: '2-2-u1-l3',
+      level: 2,
+      drillEligible: false,
+      layoutWidth: 'half',
+      printWeight: 1.9,
+      generate: function (rng) {
+        const zeroAt = rng.pick(['h', 't', 'o']);
+        const th = rng.int(1, 5);
+        const h = zeroAt === 'h' ? 0 : rng.int(1, 5);
+        const t = zeroAt === 't' ? 0 : rng.int(1, 5);
+        const o = zeroAt === 'o' ? 0 : rng.int(1, 5);
+        const num = makeNum(th, h, t, o);
+        return {
+          fp: 'u1_l3_b10z_' + num,
+          sourceTag: '수학익힘 유형',
+          prompt: '수 모형이 나타내는 네 자리 수를 빈자리에 <b>0</b>을 빠뜨리지 않고 써 보세요.',
+          speechText: '수 모형이 나타내는 네 자리 수를 빈자리에 영을 빠뜨리지 않고 써 보세요.',
+          visual: { type: 'base10-4digit', th: th, h: h, t: t, o: o },
+          inputType: 'keypad',
+          answer: String(num),
+          answerDisplay: String(num) + ' (' + ko.readNumber(num) + ')',
+          hints: [
+            '모형이 없는 자리에는 반드시 0을 써야 네 자리 수가 돼요.',
+            '1000이 ' + th + '개, 100이 ' + h + '개, 10이 ' + t + '개, 1이 ' + o + '개예요.',
+            '숫자로 쓰면 ' + num + '이에요!'
+          ],
+          explanation: '없는 자리에 0을 넣어 쓰면 ' + num + '(' + ko.readNumber(num) + ')입니다.',
+          parentTip: '모형이 비어 있는 칸을 건너뛰고 세 자리 수로 쓰지 않는지 확인해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv1_l4_expanded_basic',
+      lessonId: '2-2-u1-l4',
+      level: 1,
+      drillEligible: true,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng) {
+        const th = rng.int(1, 9);
+        const h = rng.int(1, 9);
+        const t = rng.int(1, 9);
+        const o = rng.int(1, 9);
+        const num = makeNum(th, h, t, o);
+        return {
+          fp: 'u1_l4_expb_' + num,
+          sourceTag: '교과서 기본',
+          prompt: '각 자리의 값이 나타내는 수를 합하면 어떤 네 자리 수가 될까요?',
+          speechText: (th * 1000) + ' 더하기 ' + (h * 100) + ' 더하기 ' + (t * 10) + ' 더하기 ' + o + '은 얼마인가요?',
+          visual: { type: 'formula-card', html: (th * 1000) + ' + ' + (h * 100) + ' + ' + (t * 10) + ' + ' + o + ' = <span class="inline-blank"></span>' },
+          inputType: 'keypad',
+          answer: String(num),
+          answerDisplay: String(num),
+          hints: [
+            '천의 자리, 백의 자리, 십의 자리, 일의 자리 숫자를 하나씩 모아 보세요.',
+            '천=' + th + ', 백=' + h + ', 십=' + t + ', 일=' + o + '이에요.',
+            '차례대로 쓰면 ' + num + '이에요!'
+          ],
+          explanation: (th * 1000) + ' + ' + (h * 100) + ' + ' + (t * 10) + ' + ' + o + ' = ' + num + '입니다.',
+          parentTip: '전개된 자릿값을 하나의 네 자리 수로 모으는 가장 기본적인 자릿값 연습이에요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv1_l5_step_one',
+      lessonId: '2-2-u1-l5',
+      level: 1,
+      drillEligible: true,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng) {
+        const step = rng.pick([1000, 100, 10, 1]);
+        const th = step === 1000 ? rng.int(1, 7) : rng.int(1, 8);
+        const h = step === 100 ? rng.int(1, 7) : rng.int(1, 8);
+        const t = step === 10 ? rng.int(1, 7) : rng.int(1, 8);
+        const o = step === 1 ? rng.int(1, 7) : rng.int(1, 8);
+        const start = makeNum(th, h, t, o);
+        const ans = start + step;
+        return {
+          fp: 'u1_l5_st1_' + start + '_' + step,
+          sourceTag: '교과서 기본',
+          prompt: '<b>' + start + '</b>에서 <b>' + step + '</b>씩 한 번 뛰어 센 수는 얼마인가요?',
+          speechText: ko.readNumber(start) + '에서 ' + ko.readNumber(step) + '씩 한 번 뛰어 센 수는 얼마인가요?',
+          visual: { type: 'skip-train', items: [{ val: String(start) }, { blank: true }] },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            step + '씩 뛰어 세면 어느 자리 숫자만 1 커질까요?',
+            (step === 1000 ? '천' : step === 100 ? '백' : step === 10 ? '십' : '일') + '의 자리 숫자만 1 커져요!',
+            start + '보다 ' + step + ' 큰 수는 ' + ans + '이에요!'
+          ],
+          explanation: start + '에서 ' + step + '씩 뛰어 세면 ' + ans + '입니다.',
+          parentTip: '뛰어 세는 크기에 맞는 자릿수 하나만 1 올려 주는 기본 감각을 익혀 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv1_l6_pick_two',
+      lessonId: '2-2-u1-l6',
+      level: 1,
+      drillEligible: false,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng) {
+        const diffAt = rng.pick([0, 1]);
+        const d1 = [rng.int(1, 8), rng.int(1, 8), rng.int(1, 9), rng.int(1, 9)];
+        const d2 = d1.slice();
+        d2[diffAt] = d1[diffAt] + 1;
+        if (diffAt === 0) d2[1] = rng.int(0, 8);
+        const a = makeNum(d1[0], d1[1], d1[2], d1[3]);
+        const b = makeNum(d2[0], d2[1], d2[2], d2[3]);
+        const askBig = rng.chance(0.55);
+        const ans = askBig ? Math.max(a, b) : Math.min(a, b);
+        const choices = rng.shuffle([String(a), String(b)]);
+        return {
+          fp: 'u1_l6_p2_' + a + '_' + b + '_' + askBig,
+          sourceTag: '교과서 기본',
+          prompt: '두 수 중에서 <b>더 ' + (askBig ? '큰' : '작은') + ' 수</b>를 고르세요.',
+          speechText: ko.readNumber(a) + ko.j(a, '과/와') + ' ' + ko.readNumber(b) + ' 중에서 더 ' + (askBig ? '큰' : '작은') + ' 수를 고르세요.',
+          inputType: 'choice',
+          choices: choices,
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '먼저 천의 자리 숫자부터 비교해 보세요.',
+            diffAt === 0 ? '천의 자리 숫자가 큰 쪽이 더 큰 수예요!' : '천의 자리가 같으니 백의 자리 숫자를 비교해 보세요!',
+            '더 ' + (askBig ? '큰' : '작은') + ' 수는 ' + ans + '이에요!'
+          ],
+          explanation: (diffAt === 0 ? '천의 자리' : '백의 자리') + ' 숫자를 비교하면 더 ' + (askBig ? '큰' : '작은') + ' 수는 ' + ans + '입니다.',
+          parentTip: '네 자리 수 크기 비교는 언제나 가장 왼쪽(천의 자리)부터 시작합니다.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv1_l6_place_cmp',
+      lessonId: '2-2-u1-l6',
+      level: 1,
+      drillEligible: true,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng) {
+        const th1 = rng.int(1, 9);
+        const th2 = rng.pick([1, 2, 3, 4, 5, 6, 7, 8, 9].filter(function (x) { return x !== th1; }));
+        const a = makeNum(th1, rng.int(0, 9), rng.int(0, 9), rng.int(0, 9));
+        const b = makeNum(th2, rng.int(0, 9), rng.int(0, 9), rng.int(0, 9));
+        const ans = a > b ? '>' : '<';
+        return {
+          fp: 'u1_l6_pcmp_' + a + '_' + b,
+          sourceTag: '교과서 기본',
+          prompt: '천의 자리 숫자를 비교하여 ○ 안에 <b>&gt;</b> 또는 <b>&lt;</b>를 넣으세요.',
+          speechText: ko.readNumber(a) + ko.j(a, '과/와') + ' ' + ko.readNumber(b) + '의 크기를 비교해 보세요.',
+          visual: { type: 'compare-box', left: String(a), right: String(b) },
+          inputType: 'compare',
+          choices: ['>', '<'],
+          answer: ans,
+          answerDisplay: a + ' ' + ans + ' ' + b,
+          hints: [
+            '두 수의 맨 앞(천의 자리) 숫자만 먼저 보세요: ' + th1 + '과 ' + th2 + '!',
+            th1 + ' ' + ans + ' ' + th2 + '이에요.',
+            '따라서 ' + a + ' ' + ans + ' ' + b + '예요!'
+          ],
+          explanation: '천의 자리 숫자를 비교하면 ' + th1 + ' ' + ans + ' ' + th2 + '이므로 ' + a + ' ' + ans + ' ' + b + '입니다.',
+          parentTip: '입이 큰 쪽(>)이 더 큰 수를 향한다고 알려 주면 부등호 방향을 쉽게 기억해요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv3_l6_three_friends',
+      lessonId: '2-2-u1-l6',
+      level: 3,
+      drillEligible: false,
+      layoutWidth: 'full',
+      printWeight: 2.3,
+      generate: function (rng) {
+        const friends = rng.sample(NAMES, 3);
+        const baseTh = rng.int(2, 7);
+        const vals = [
+          baseTh * 1000 + rng.int(1, 3) * 100 + rng.int(1, 9) * 10 + rng.int(1, 9),
+          baseTh * 1000 + rng.int(5, 8) * 100 + rng.int(0, 4) * 10 + rng.int(0, 9),
+          (baseTh + 1) * 1000 + rng.int(0, 2) * 100 + rng.int(1, 8) * 10 + rng.int(1, 9)
+        ];
+        const ord = rng.shuffle([0, 1, 2]);
+        const pairs = ord.map(function (i, idx) { return { name: friends[idx], val: vals[i] }; });
+        const sorted = pairs.slice().sort(function (a, b) { return b.val - a.val; });
+        const askRank = rng.pick(['first', 'second', 'third']);
+        const target = askRank === 'first' ? sorted[0] : askRank === 'second' ? sorted[1] : sorted[2];
+        const rankLabel = askRank === 'first' ? '가장 많이 걸은 친구' : askRank === 'second' ? '두 번째로 많이 걸은 친구' : '가장 적게 걸은 친구';
+        return {
+          fp: 'u1_l6_3f_' + vals.join('_') + '_' + askRank,
+          sourceTag: '응용 문장제',
+          prompt: '세 친구가 오늘 걸은 걸음 수입니다. <b>' + rankLabel + '</b>는 누구인가요?',
+          speechText: '표를 보고 ' + rankLabel + '는 누구인지 찾아보세요.',
+          visual: {
+            type: 'info-table',
+            headers: ['이름', pairs[0].name, pairs[1].name, pairs[2].name],
+            rows: [['걸음 수 (보)', String(pairs[0].val), String(pairs[1].val), String(pairs[2].val)]]
+          },
+          inputType: 'choice',
+          choices: pairs.map(function (p) { return p.name; }),
+          answer: target.name,
+          answerDisplay: target.name + ' (' + target.val + '보)',
+          hints: [
+            '세 수의 천의 자리와 백의 자리를 차례대로 비교해 보세요.',
+            '큰 수부터 나열하면 ' + sorted.map(function (p) { return p.name + '(' + p.val + ')'; }).join(' > ') + '이에요.',
+            rankLabel + '는 ' + target.name + '예요!'
+          ],
+          explanation: '큰 수부터 차례로 쓰면 ' + sorted.map(function (p) { return p.val + '(' + p.name + ')'; }).join(' > ') + '이므로 ' + rankLabel + '는 ' + target.name + '입니다.',
+          parentTip: '세 수의 순서를 매길 때 표 위에 ①, ②, ③ 번호를 먼저 적어 두고 문제를 읽으면 실수가 없어요.'
+        };
+      }
+    },
+    {
+      id: 'u1_lv3_l6_between_pick',
+      lessonId: '2-2-u1-l6',
+      level: 3,
+      drillEligible: false,
+      layoutWidth: 'half',
+      printWeight: 2.0,
+      generate: function (rng) {
+        const th = rng.int(2, 7);
+        const h = rng.int(2, 6);
+        const lo = th * 1000 + h * 100 + 40;
+        const hi = th * 1000 + (h + 1) * 100 + 20;
+        const right = th * 1000 + h * 100 + rng.int(5, 9) * 10 + rng.int(1, 9);
+        const w1 = th * 1000 + h * 100 + rng.int(0, 3) * 10 + rng.int(1, 9); // < lo
+        const w2 = th * 1000 + (h + 1) * 100 + rng.int(3, 8) * 10 + rng.int(1, 9); // > hi
+        const w3 = (th - 1) * 1000 + 990; // < lo
+        const choices = rng.shuffle([String(right), String(w1), String(w2), String(w3)]);
+        return {
+          fp: 'u1_l6_btw_' + lo + '_' + hi + '_' + right,
+          sourceTag: '응용 추론',
+          prompt: '<b>' + lo + '</b>보다 크고 <b>' + hi + '</b>보다 작은 수는 어느 것인가요?',
+          speechText: ko.readNumber(lo) + '보다 크고 ' + ko.readNumber(hi) + '보다 작은 수는 어느 것인가요?',
+          inputType: 'choice',
+          choices: choices,
+          answer: String(right),
+          answerDisplay: String(right),
+          hints: [
+            '먼저 ' + lo + '보다 작은 수들을 지워 보세요.',
+            '다음으로 ' + hi + '보다 큰 수들을 지워 보세요.',
+            '두 수 사이에 들어가는 수는 ' + right + '이에요!'
+          ],
+          explanation: lo + ' < ' + right + ' < ' + hi + '이므로 조건을 만족하는 수는 ' + right + '입니다.',
+          parentTip: '‘~보다 크고 ~보다 작은 수’는 두 조건을 하나씩 지워 나가는 소거법으로 연습해 주세요.'
+        };
+      }
     }
   ];
 

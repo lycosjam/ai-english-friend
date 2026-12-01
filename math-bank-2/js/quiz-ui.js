@@ -26,17 +26,32 @@
     );
   }
 
+  let activeKeyHandler = null;
+
+  function detachKeyHandler() {
+    if (activeKeyHandler) {
+      global.removeEventListener('keydown', activeKeyHandler);
+      activeKeyHandler = null;
+    }
+  }
+
   function mount(container, opts) {
+    detachKeyHandler();
     const roundSet = opts.roundSet;
     const questions = (roundSet && roundSet.questions) || [];
     const mode = opts.mode || 'bank'; // 'lesson' | 'bank' | 'wrong'
     const lessonId = opts.lessonId || '';
+    const embedded = !!opts.embedded;
     const onComplete = opts.onComplete || function () {};
     const onOpenPDF = opts.onOpenPDF || null;
     const onExit = opts.onExit || function () {};
+    const onReroll = opts.onReroll || null;
+    const onNextLevel = opts.onNextLevel || null;
+    const nextLevelLabel = opts.nextLevelLabel || '';
+    const onAutoReadChange = opts.onAutoReadChange || function () {};
 
     if (!questions.length) {
-      container.innerHTML = '<div class="empty-card">풀 문제가 아직 없어요! 단원과 문항 수를 선택해 주세요.</div>';
+      container.innerHTML = '<div class="empty-card">풀 문제가 아직 없어요! 단원과 난이도를 선택해 주세요.</div>';
       return;
     }
 
@@ -47,7 +62,7 @@
     let hintLevel = 0;
     let solved = false;
     let typed = '';
-    let autoRead = false;
+    let autoRead = !!opts.autoRead;
 
     function resetQ() {
       firstTryWrong = false;
@@ -110,7 +125,19 @@
       }
     }
 
+    function goNextQuestion() {
+      MathBank.speech.stop();
+      MathBank.sound.playTap();
+      idx++;
+      resetQ();
+      render();
+      if (autoRead && idx < questions.length) {
+        speakCurrent(questions[idx]);
+      }
+    }
+
     function renderSummary() {
+      detachKeyHandler();
       const pct = Math.round((firstTryCorrect / questions.length) * 100);
       MathBank.sound.playVictory();
       MathBank.sound.burstConfetti(34);
@@ -121,10 +148,16 @@
       }
 
       const trophy = pct === 100 ? '🏆' : pct >= 80 ? '🎉' : '🌟';
+      const heading = opts.summaryTitle || (mode === 'lesson'
+        ? ((roundSet.title || '차시 문제') + ' 완료!')
+        : mode === 'wrong'
+          ? '오답 정복 완료!'
+          : '문제은행 도전 완료!');
+
       container.innerHTML =
         '<div class="summary-card">' +
           '<div class="summary-trophy">' + trophy + '</div>' +
-          '<h2>' + (mode === 'lesson' ? '차시 처음 배우기 완료!' : mode === 'wrong' ? '오답 정복 완료!' : '문제은행 도전 완료!') + '</h2>' +
+          '<h2>' + heading + '</h2>' +
           '<p class="summary-sub">총 <b>' + questions.length + '문항</b> 중 <b>' + firstTryCorrect + '문항</b>을 한 번에 맞혔어요! (<b>' + pct + '점</b>)</p>' +
           '<div class="summary-badges">' +
             '<span class="sum-pill gold">⭐ 별 +' + (firstTryCorrect + (isNewLesson ? 5 : 0)) + '</span>' +
@@ -133,16 +166,38 @@
               : '<span class="sum-pill green">💯 실수 없이 완벽!</span>') +
           '</div>' +
           '<div class="summary-actions">' +
-            '<button class="btn btn-soft" id="sum-retry">↺ 같은 세트 다시 풀기</button>' +
-            (onOpenPDF ? '<button class="btn btn-gold" id="sum-pdf">🖨️ 이 세트 A4 PDF로 뽑기</button>' : '') +
-            '<button class="btn btn-primary" id="sum-done">' + (opts.doneLabel || '목록으로 돌아가기 ➜') + '</button>' +
+            (onReroll
+              ? '<button class="btn btn-primary" id="sum-reroll">🎲 새 랜덤 문제 풀기</button>'
+              : '<button class="btn btn-soft" id="sum-retry">↺ 같은 세트 다시 풀기</button>') +
+            (onNextLevel
+              ? '<button class="btn btn-success" id="sum-next-lvl">' + (nextLevelLabel || '다음 난이도 도전 ➜') + '</button>'
+              : '') +
+            (onOpenPDF ? '<button class="btn btn-gold" id="sum-pdf">🖨️ A4 PDF로 뽑기</button>' : '') +
+            '<button class="btn btn-soft" id="sum-done">' + (opts.doneLabel || '목록으로 돌아가기') + '</button>' +
           '</div>' +
         '</div>';
 
-      container.querySelector('#sum-retry').addEventListener('click', function () {
-        MathBank.sound.playTap();
-        idx = 0; firstTryCorrect = 0; wrongInSession = 0; resetQ(); render();
-      });
+      const rerollBtn = container.querySelector('#sum-reroll');
+      if (rerollBtn && onReroll) {
+        rerollBtn.addEventListener('click', function () {
+          MathBank.sound.playPop();
+          onReroll();
+        });
+      }
+      const retryBtn = container.querySelector('#sum-retry');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', function () {
+          MathBank.sound.playTap();
+          idx = 0; firstTryCorrect = 0; wrongInSession = 0; resetQ(); render();
+        });
+      }
+      const nextLvlBtn = container.querySelector('#sum-next-lvl');
+      if (nextLvlBtn && onNextLevel) {
+        nextLvlBtn.addEventListener('click', function () {
+          MathBank.sound.playTap();
+          onNextLevel();
+        });
+      }
       const pdfBtn = container.querySelector('#sum-pdf');
       if (pdfBtn && onOpenPDF) {
         pdfBtn.addEventListener('click', function () {
@@ -244,24 +299,33 @@
 
       const visualHTML = q.visual ? '<div class="q-visual">' + MathBank.visuals.render(q.visual) + '</div>' : '';
 
-      container.innerHTML =
-        '<div class="quiz-shell">' +
-          '<div class="quiz-bar">' +
+      const topBarHTML = embedded
+        ? ''
+        : '<div class="quiz-bar">' +
             '<button class="btn btn-soft btn-sm" id="qz-exit">← 나가기</button>' +
             '<div class="quiz-bar-title">' + (roundSet.title || '') + '</div>' +
             '<div class="quiz-bar-right">' +
+              (onReroll ? '<button class="btn btn-soft btn-sm" id="qz-reroll" title="새로운 랜덤 문제 뽑기">🎲 새 문제</button>' : '') +
               '<button class="btn btn-sm ' + (autoRead ? 'btn-primary' : 'btn-outline') + '" id="qz-autoread" title="새 문제 자동 읽어주기">🔊 자동읽기 ' + (autoRead ? 'ON' : 'OFF') + '</button>' +
               (onOpenPDF ? '<button class="btn btn-gold btn-sm" id="qz-pdf">🖨️ PDF</button>' : '') +
             '</div>' +
-          '</div>' +
+          '</div>';
 
+      const embeddedAutoReadBtn = embedded
+        ? '<button class="mini-auto-btn' + (autoRead ? ' active' : '') + '" id="qz-autoread" title="새 문제 자동 읽어주기">🔊 자동읽기 ' + (autoRead ? 'ON' : 'OFF') + '</button>'
+        : '';
+
+      container.innerHTML =
+        '<div class="quiz-shell' + (embedded ? ' embedded' : '') + '">' +
+          topBarHTML +
           '<div class="quiz-card">' +
             '<div class="quiz-top">' +
               '<div class="q-dots">' + dots + '</div>' +
               '<div class="q-meta">' +
                 '<span class="lvl-pill" style="background:' + lvl.soft + ';color:' + lvl.dark + ';border-color:' + lvl.color + ';">' + lvl.badge + '</span>' +
-                '<span class="q-unit-pill" style="background:' + unit.theme.soft + ';color:' + unit.theme.dark + ';">' + unit.shortTitle + '</span>' +
+                (!embedded ? '<span class="q-unit-pill" style="background:' + unit.theme.soft + ';color:' + unit.theme.dark + ';">' + unit.shortTitle + '</span>' : '') +
                 '<span class="q-count">' + (idx + 1) + ' / ' + questions.length + '</span>' +
+                embeddedAutoReadBtn +
               '</div>' +
             '</div>' +
 
@@ -284,22 +348,40 @@
         '</div>';
 
       // Events
-      container.querySelector('#qz-exit').addEventListener('click', function () {
-        MathBank.speech.stop();
-        MathBank.sound.playTap();
-        onExit();
-      });
+      const exitBtn = container.querySelector('#qz-exit');
+      if (exitBtn) {
+        exitBtn.addEventListener('click', function () {
+          detachKeyHandler();
+          MathBank.speech.stop();
+          MathBank.sound.playTap();
+          onExit();
+        });
+      }
 
-      container.querySelector('#qz-autoread').addEventListener('click', function () {
-        MathBank.sound.playTap();
-        autoRead = !autoRead;
-        render();
-        if (autoRead) speakCurrent(q);
-      });
+      const rerollBtn = container.querySelector('#qz-reroll');
+      if (rerollBtn && onReroll) {
+        rerollBtn.addEventListener('click', function () {
+          MathBank.speech.stop();
+          MathBank.sound.playPop();
+          onReroll();
+        });
+      }
+
+      const autoBtn = container.querySelector('#qz-autoread');
+      if (autoBtn) {
+        autoBtn.addEventListener('click', function () {
+          MathBank.sound.playTap();
+          autoRead = !autoRead;
+          onAutoReadChange(autoRead);
+          render();
+          if (autoRead) speakCurrent(q);
+        });
+      }
 
       const pdfBtn = container.querySelector('#qz-pdf');
       if (pdfBtn && onOpenPDF) {
         pdfBtn.addEventListener('click', function () {
+          detachKeyHandler();
           MathBank.speech.stop();
           MathBank.sound.playTap();
           onOpenPDF(roundSet);
@@ -359,18 +441,49 @@
 
       const nextBtn = container.querySelector('#btn-next-q');
       if (nextBtn) {
-        nextBtn.addEventListener('click', function () {
-          MathBank.speech.stop();
-          MathBank.sound.playTap();
-          idx++;
-          resetQ();
-          render();
-          if (autoRead && idx < questions.length) {
-            speakCurrent(questions[idx]);
-          }
-        });
+        nextBtn.addEventListener('click', goNextQuestion);
       }
     }
+
+    activeKeyHandler = function (e) {
+      if (!document.body.contains(container)) {
+        detachKeyHandler();
+        return;
+      }
+      const tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (idx >= questions.length) return;
+      const q = questions[idx];
+      if (solved) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          goNextQuestion();
+        }
+        return;
+      }
+      if (q.inputType !== 'keypad') return;
+      if (e.key >= '0' && e.key <= '9') {
+        if (typed.length < 5) {
+          MathBank.sound.playPop();
+          typed += e.key;
+          const disp = container.querySelector('#kp-display');
+          if (disp) disp.textContent = typed;
+        }
+      } else if (e.key === 'Backspace') {
+        if (typed.length > 0) {
+          MathBank.sound.playTap();
+          typed = typed.slice(0, -1);
+          const disp = container.querySelector('#kp-display');
+          if (disp) disp.textContent = typed || '___';
+        }
+      } else if (e.key === 'Enter') {
+        if (typed.length > 0) {
+          e.preventDefault();
+          submitAnswer(typed, q);
+        }
+      }
+    };
+    global.addEventListener('keydown', activeKeyHandler);
 
     render();
     if (autoRead && questions[0]) speakCurrent(questions[0]);
@@ -378,6 +491,7 @@
 
   MathBank.quizUI = {
     mount: mount,
+    detach: detachKeyHandler,
     buddySVG: buddySVG
   };
 })(window);
