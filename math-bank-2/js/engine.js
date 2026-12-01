@@ -50,6 +50,65 @@
     return pool;
   }
 
+  /* 정말 가로로 넓은 대형 도판만 1단(full), 나머지는 균일한 2단(half)으로 자동 판정 */
+  function resolvePrintWidth(q) {
+    const v = q && q.visual;
+    if (!v || !v.type) return 'half';
+    const t = v.type;
+    if (
+      t === 'number-line' || t === 'interval-line' ||
+      t === 'ruler-measure' || t === 'clip-measure' ||
+      t === 'tape-overlap' || t === 'tape-part-whole' ||
+      t === 'time-line' || t === 'pattern-strip' || t === 'block-steps'
+    ) {
+      return 'full';
+    }
+    if (t === 'analog-clock' && Array.isArray(v.clocks) && v.clocks.length >= 2) return 'full';
+    if (t === 'data-table' && ((v.headers && v.headers.length >= 6) || (v.items && v.items.length >= 5))) return 'full';
+    if (t === 'dot-graph' && v.items && v.items.length >= 5) return 'full';
+    if (t === 'info-table' && v.headers && v.headers.length >= 5) return 'full';
+    return 'half';
+  }
+
+  /* 2단(half) 문항끼리 자동 짝맞춤해 옆칸이 비는 현상 제거 (난이도 흐름 유지 · 1..N 순차 번호 재부여) */
+  function packQuestionsForLayout(questions) {
+    const out = [];
+    let pendingHalf = null;
+    let deferredFulls = [];
+
+    (questions || []).forEach(function (q) {
+      q.layoutWidth = resolvePrintWidth(q);
+      if (q.layoutWidth === 'full') {
+        if (pendingHalf) {
+          deferredFulls.push(q);
+        } else {
+          out.push(q);
+        }
+      } else {
+        if (!pendingHalf) {
+          pendingHalf = q;
+        } else {
+          out.push(pendingHalf);
+          out.push(q);
+          pendingHalf = null;
+          if (deferredFulls.length) {
+            deferredFulls.forEach(function (fq) { out.push(fq); });
+            deferredFulls = [];
+          }
+        }
+      }
+    });
+
+    if (deferredFulls.length) {
+      deferredFulls.forEach(function (fq) { out.push(fq); });
+    }
+    if (pendingHalf) {
+      out.push(pendingHalf);
+    }
+    out.forEach(function (q, idx) { q.num = idx + 1; });
+    return out;
+  }
+
   function instantiateFromTemplate(tpl, rng, usedFps, maxTries, ctx) {
     const tries = maxTries || 24;
     let lastQ = null;
@@ -60,7 +119,7 @@
       q.unitId = tpl.unitId;
       q.lessonId = q.lessonId || (ctx && ctx.lessonId) || tpl.lessonId || '';
       q.level = tpl.level;
-      q.layoutWidth = q.layoutWidth || tpl.layoutWidth || 'half';
+      q.layoutWidth = resolvePrintWidth(q);
       q.printWeight = q.printWeight || tpl.printWeight || (tpl.level >= 3 ? 2.4 : 1.5);
       q.drillEligible = !!tpl.drillEligible;
       const fp = q.fp || (tpl.id + '::' + q.prompt + '::' + q.answer);
@@ -85,7 +144,7 @@
     const usedFps = opts.sharedUsedFps || {};
     const genCtx = { lessonId: (lessonIds && lessonIds.length === 1) ? lessonIds[0] : '' };
 
-    const questions = [];
+    let questions = [];
 
     [1, 2, 3, 4].forEach(function (lvl) {
       const target = Math.max(0, Math.min(40, Number(counts[lvl] || 0)));
@@ -119,7 +178,11 @@
       }
     });
 
-    questions.forEach(function (q, idx) { q.num = idx + 1; });
+    if (!isDrill) {
+      questions = packQuestionsForLayout(questions);
+    } else {
+      questions.forEach(function (q, idx) { q.num = idx + 1; });
+    }
 
     return {
       seed: seed,
@@ -370,7 +433,7 @@
     }
 
     questions.sort(function (a, b) { return (a.level || 1) - (b.level || 1); });
-    questions.forEach(function (q, i) { q.num = i + 1; });
+    const packedQuestions = packQuestionsForLayout(questions);
 
     return {
       seed: s,
@@ -384,7 +447,7 @@
       isWrongReview: true,
       layout: 'workbook',
       includeConcept: false,
-      questions: questions
+      questions: packedQuestions
     };
   }
 
@@ -445,6 +508,8 @@
   MathBank.engine = {
     registerTemplates: registerTemplates,
     getTemplates: getTemplates,
+    resolvePrintWidth: resolvePrintWidth,
+    packQuestionsForLayout: packQuestionsForLayout,
     buildCustomSet: buildCustomSet,
     buildMultiRoundBatch: buildMultiRoundBatch,
     buildLevelPracticeSet: buildLevelPracticeSet,

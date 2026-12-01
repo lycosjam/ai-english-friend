@@ -220,7 +220,9 @@
     if (!hasDOM) {
       // Node 테스트 환경 폴백
       const pages = [];
-      for (let i = 0; i < rows.length; i += 3) pages.push(rows.slice(i, i + 3));
+      for (let i = 0; i < rows.length; i += 3) {
+        pages.push({ rows: rows.slice(i, i + 3), usedPx: 700, budgetPx: 900 });
+      }
       return pages;
     }
 
@@ -269,7 +271,7 @@
       const rh = rowHeights[idx];
       const addH = cur.length > 0 ? (rowGapPx + rh) : rh;
       if (cur.length > 0 && used + addH > budget) {
-        pages.push(cur);
+        pages.push({ rows: cur, usedPx: used, budgetPx: budget });
         cur = [row];
         used = rh;
         budget = budgetPageN;
@@ -278,7 +280,7 @@
         used += addH;
       }
     });
-    if (cur.length > 0) pages.push(cur);
+    if (cur.length > 0) pages.push({ rows: cur, usedPx: used, budgetPx: budget });
     return pages;
   }
 
@@ -331,14 +333,16 @@
     const rows = buildWorkbookRows(roundSet.questions || []);
     const pages = paginateWorkbookRowsDOM(rows, headerHTML, conceptHTML, subheadSample, footerSample, prefs, theme);
 
-    return pages.map(function (pageRows, pIdx) {
+    return pages.map(function (pageObj, pIdx) {
+      const pageRows = pageObj.rows || [];
       const firstQ = pageRows[0] && pageRows[0].items[0];
       const lastRow = pageRows[pageRows.length - 1];
       const lastQ = lastRow && lastRow.items[lastRow.items.length - 1];
       const rangeLabel = firstQ && lastQ ? (firstQ.num + '~' + lastQ.num + '번') : '';
       const bodyHTML = pageRows.map(function (r) { return renderRowHTML(r, prefs); }).join('');
-      // 2행 이상 있는 페이지는 행들이 고르게 확장되어 깔끔한 문제집 여백을 유지
-      const fillCls = pageRows.length >= 2 ? ' fill-even' : '';
+      // 내용이 충분히 찬 페이지(3행 이상 & 62% 이상)만 미세하게 균등 확장해, 마지막 장(1~2행) 카드가 과도하게 늘어나지 않게 함
+      const fillRatio = pageObj.budgetPx > 0 ? (pageObj.usedPx / pageObj.budgetPx) : 0;
+      const fillCls = (pageRows.length >= 3 && fillRatio >= 0.62) ? ' fill-even' : '';
 
       return (
         '<section class="a4-sheet workbook-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + theme.border + ';">' +

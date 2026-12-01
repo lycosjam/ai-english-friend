@@ -324,10 +324,12 @@
 .a4-sheet .vis-compare-row { padding: 4px 0; gap: 12px; }
 .a4-sheet .cmp-side { font-size: 14.5pt; padding: 5px 12px; }
 .a4-sheet .cmp-circle { width: 29px; height: 29px; font-size: 14pt; border-width: 2px; }
-.a4-sheet .skip-node { min-width: 46px; padding: 4px 7px; font-size: 11.2pt; }
+.a4-sheet .vis-skip-train { gap: 3px; padding: 3px 0; flex-wrap: nowrap; }
+.a4-sheet .skip-node { min-width: 34px; padding: 3px 5px; font-size: 9.8pt; border-radius: 7px; }
+.a4-sheet .skip-arrow { font-size: 9.5pt; }
 .a4-sheet .vis-skip2d-table td { width: 54px; height: 27px; font-size: 10.8pt; }
-.a4-sheet .vis-info-table { font-size: 10.5pt; }
-.a4-sheet .vis-info-table th, .a4-sheet .vis-info-table td { padding: 5px 6px; }
+.a4-sheet .vis-info-table { font-size: 9.6pt; }
+.a4-sheet .vis-info-table th, .a4-sheet .vis-info-table td { padding: 4px 4px; }
 .a4-sheet .inline-blank { width: 38px; height: 24px; border-width: 1.8px; }
 .a4-sheet .inline-blank.sm { width: 26px; height: 22px; }
 .a4-sheet .vis-vmul { font-size: 15.5pt; }
@@ -351,13 +353,13 @@
 .a4-sheet .vis-cal-table { font-size: 8.5pt; }
 .a4-sheet .vis-cal-table td { height: 5.4mm; padding: 1.5px 1px; }
 .a4-sheet .vis-cal-table td.hl .cal-d { width: 16px; height: 16px; font-size: 8.5pt; }
-.a4-sheet .vis-survey-box { padding: 6px 8px; }
-.a4-sheet .vis-survey-title { font-size: 9pt; margin-bottom: 4px; }
-.a4-sheet .survey-chip { padding: 2px 7px; font-size: 9.5pt; }
-.a4-sheet .vis-dt-title { font-size: 9.5pt; margin-bottom: 3px; }
-.a4-sheet .vis-dt-table { font-size: 9.8pt; }
-.a4-sheet .vis-dt-table th, .a4-sheet .vis-dt-table td { padding: 4px 4px; }
-.a4-sheet .vis-dotgraph { max-height: 44mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .vis-survey-box { padding: 5px 7px; }
+.a4-sheet .vis-survey-title { font-size: 8.8pt; margin-bottom: 4px; }
+.a4-sheet .survey-chip { padding: 2px 6px; font-size: 9pt; }
+.a4-sheet .vis-dt-title { font-size: 9pt; margin-bottom: 3px; }
+.a4-sheet .vis-dt-table { font-size: 9.2pt; }
+.a4-sheet .vis-dt-table th, .a4-sheet .vis-dt-table td { padding: 3.5px 3px; }
+.a4-sheet .vis-dotgraph { max-height: 40mm; width: auto; max-width: 100%; margin: 0 auto; }
 .a4-sheet .vis-pat-strip { padding: 5px; gap: 4px; }
 .a4-sheet .pat-tile { width: 29px; height: 29px; }
 .a4-sheet .pat-svg { width: 22px; height: 22px; }
@@ -366,30 +368,32 @@
 .a4-sheet .blk-step-card { padding: 4px 5px; }
 .a4-sheet .blk-step-svg { max-height: 22mm; width: auto; }
 .a4-sheet .blk-step-lbl { font-size: 8.5pt; }
-.a4-sheet .sg-card { width: 20mm; height: 20mm; border-radius: 8px; }
-.a4-sheet .sg-svg { width: 16mm; height: 16mm; }
-.a4-sheet .sg-lbl { font-size: 9pt; top: 2px; left: 4px; }
-.a4-sheet .vis-tangram-svg { width: 35mm; height: 35mm; }
-.a4-sheet .vis-hidden-svg { max-height: 28mm; width: auto; }
-.a4-sheet .vis-cube3d-svg { max-height: 33mm; width: auto; }
+.a4-sheet .vis-shape-gallery { gap: 4px; padding: 3px 0; }
+.a4-sheet .sg-card { width: 17.8mm; height: 17.8mm; border-radius: 7px; }
+.a4-sheet .sg-svg { width: 14mm; height: 14mm; }
+.a4-sheet .sg-lbl { font-size: 8.2pt; top: 1.5px; left: 3.5px; }
+.a4-sheet .vis-tangram-svg { width: 32mm; height: 32mm; }
+.a4-sheet .vis-hidden-svg { max-height: 26mm; width: auto; }
+.a4-sheet .vis-cube3d-svg { max-height: 30mm; width: auto; }
 .a4-sheet .vis-clipm { max-height: 27mm; width: auto; max-width: 100%; margin: 0 auto; }
-.a4-sheet .vis-classify-box { padding: 6px 8px; }
-.a4-sheet .cls-card { width: 29px; height: 29px; }
-.a4-sheet .cls-card.is-sm .pat-svg { width: 14px; height: 14px; }
+.a4-sheet .vis-classify-box { padding: 5px 7px; }
+.a4-sheet .cls-card { width: 25px; height: 25px; }
+.a4-sheet .cls-card .pat-svg { width: 19px; height: 19px; }
+.a4-sheet .cls-card.is-sm .pat-svg { width: 12px; height: 12px; }
 
 /* 선택지 / 넉넉한 풀이칸 / 연필 필기용 대형 답안칸 */
 .pq-choices {
   display: flex;
   flex-wrap: wrap;
-  gap: 4mm 8mm;
-  padding-left: 8mm;
-  font-size: 11.2pt;
+  gap: 2.5mm 5.5mm;
+  padding-left: 7mm;
+  font-size: 10.8pt;
   font-weight: 800;
   margin-top: auto;
 }
 .pq-cmp-note {
-  padding-left: 8mm;
-  font-size: 8.8pt;
+  padding-left: 7mm;
+  font-size: 8.6pt;
   color: #64748B;
   margin-top: auto;
 }
@@ -397,6 +401,7 @@
 .pq-workbox {
   flex: 1;
   min-height: 17mm;
+  max-height: 36mm;
   border: 1.2px dashed #CBD5E1;
   border-radius: 7px;
   padding: 2mm 3mm;
