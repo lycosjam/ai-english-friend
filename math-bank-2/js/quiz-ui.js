@@ -27,8 +27,19 @@
   }
 
   let activeKeyHandler = null;
+  let activeAutoTimer = null;
+
+  const AUTO_NEXT_MS = 800;
+
+  function clearAutoTimer() {
+    if (activeAutoTimer) {
+      global.clearTimeout(activeAutoTimer);
+      activeAutoTimer = null;
+    }
+  }
 
   function detachKeyHandler() {
+    clearAutoTimer();
     if (activeKeyHandler) {
       global.removeEventListener('keydown', activeKeyHandler);
       activeKeyHandler = null;
@@ -62,13 +73,18 @@
     let firstTryWrong = false;
     let hintLevel = 0;
     let solved = false;
+    let revealed = false;
+    let lastWrongNotice = false;
     let typed = '';
     let autoRead = !!opts.autoRead;
 
     function resetQ() {
+      clearAutoTimer();
       firstTryWrong = false;
       hintLevel = 0;
       solved = false;
+      revealed = false;
+      lastWrongNotice = false;
       typed = '';
     }
 
@@ -79,13 +95,15 @@
     }
 
     function submitAnswer(val, q) {
-      if (solved) return;
+      if (solved || revealed) return;
       const expected = String(q.answer).trim();
       const actual = String(val).trim();
       if (!actual) return;
 
       if (actual === expected) {
+        clearAutoTimer();
         solved = true;
+        lastWrongNotice = false;
         if (!firstTryWrong) firstTryCorrect++;
         MathBank.sound.playCorrect();
         MathBank.sound.burstConfetti(18);
@@ -94,48 +112,68 @@
           MathBank.state.removeWrongNote(q.originWrongKey);
         }
         onStateChange();
-        MathBank.speech.speak('정답이에요! ' + (q.explanation || ''));
+        MathBank.speech.stop();
         render();
+
+        activeAutoTimer = global.setTimeout(function () {
+          activeAutoTimer = null;
+          if (!document.body.contains(container)) return;
+          if (solved && idx < questions.length) {
+            goNextQuestion(true);
+          }
+        }, AUTO_NEXT_MS);
       } else {
-        if (!firstTryWrong) wrongInSession++;
-        firstTryWrong = true;
-        MathBank.sound.playWrong();
-        // 오답 변형 복습 중 다시 틀려도 원본 오답이 중복 늘어나지 않게 mode !== 'wrong'일 때만 새 오답 기록
-        if (mode !== 'wrong') {
-          MathBank.state.recordAnswer(false, q);
+        if (!firstTryWrong) {
+          wrongInSession++;
+          // 오답 변형 복습 중 다시 틀려도 원본 오답이 중복 늘어나지 않게 mode !== 'wrong'일 때만 새 오답 기록
+          if (mode !== 'wrong') {
+            MathBank.state.recordAnswer(false, q);
+          } else {
+            MathBank.state.recordAnswer(false);
+          }
         } else {
           MathBank.state.recordAnswer(false);
         }
+        firstTryWrong = true;
+        lastWrongNotice = true;
+        MathBank.sound.playWrong();
         onStateChange();
 
         // 틀리면 1단계 힌트를 자동으로 열어 아이가 스스로 다시 도전하게 유도
         if (hintLevel === 0 && q.hints && q.hints.length > 0) {
           hintLevel = 1;
         }
-        render();
-
-        const fb = container.querySelector('#q-feedback');
-        if (fb) {
-          fb.className = 'q-feedback wrong';
-          fb.innerHTML =
-            '<div class="fb-row">' +
-              buddySVG('think') +
-              '<div>' +
-                '<div class="fb-title">아쉬워요! 힌트를 보고 다시 풀어 볼까요?</div>' +
-                '<div class="fb-desc">' + (mode === 'wrong' ? '힌트를 차근차근 보고 다시 도전해 보세요!' : '오답 노트에 자동으로 저장했어요. 아래 힌트를 차근차근 읽어 보세요!') + '</div>' +
-              '</div>' +
-            '</div>';
-        }
-        MathBank.speech.speak('아쉬워요. 힌트를 보고 다시 한 번 풀어 볼까요?');
         typed = '';
-        const disp = container.querySelector('#kp-display');
-        if (disp) disp.textContent = '___';
+        render();
+        MathBank.speech.speak('아쉬워요. 힌트를 보고 다시 한 번 풀어 볼까요?');
       }
     }
 
-    function goNextQuestion() {
+    function giveUp(q) {
+      if (solved || revealed) return;
+      clearAutoTimer();
+      revealed = true;
+      lastWrongNotice = false;
+      if (!firstTryWrong) {
+        wrongInSession++;
+        if (mode !== 'wrong') {
+          MathBank.state.recordAnswer(false, q);
+        } else {
+          MathBank.state.recordAnswer(false);
+        }
+      }
+      firstTryWrong = true;
+      typed = '';
       MathBank.speech.stop();
-      MathBank.sound.playTap();
+      MathBank.sound.playHint();
+      onStateChange();
+      render();
+    }
+
+    function goNextQuestion(isAuto) {
+      clearAutoTimer();
+      MathBank.speech.stop();
+      if (!isAuto) MathBank.sound.playTap();
       idx++;
       resetQ();
       render();
@@ -170,7 +208,7 @@
           '<div class="summary-badges">' +
             '<span class="sum-pill gold">⭐ 별 +' + (firstTryCorrect + (isNewLesson ? 5 : 0)) + '</span>' +
             (wrongInSession > 0
-              ? '<span class="sum-pill rose">📝 오답노트 ' + wrongInSession + '개 저장됨</span>'
+              ? '<span class="sum-pill rose">' + (mode === 'wrong' ? ('📝 다시 확인할 문제 ' + wrongInSession + '개') : ('📝 오답노트 ' + wrongInSession + '개 저장됨')) + '</span>'
               : '<span class="sum-pill green">💯 실수 없이 완벽!</span>') +
           '</div>' +
           '<div class="summary-actions">' +
@@ -232,9 +270,8 @@
         theme: { soft: '#EFF6FF', dark: '#1D4ED8' }
       };
 
-      const dots = questions.map(function (item, i) {
-        return '<span class="q-dot' + (i < idx ? ' done' : i === idx ? ' cur' : '') + '" title="' + (i + 1) + '번"></span>';
-      }).join('');
+      const locked = solved || revealed;
+      const ansText = q.answerDisplay || (String(q.answer) + (q.answerUnit ? ' ' + q.answerUnit : ''));
 
       let inputHTML = '';
       if (q.inputType === 'choice') {
@@ -242,39 +279,45 @@
         inputHTML =
           '<div class="choice-grid ' + cols + '">' +
             (q.choices || []).map(function (c, i) {
-              const isRight = solved && String(c) === String(q.answer);
-              return '<button class="choice-btn' + (isRight ? ' correct' : '') + '" data-choice="' + i + '" ' + (solved ? 'disabled' : '') + '>' + c + '</button>';
+              const isAns = String(c) === String(q.answer);
+              const stateCls = solved && isAns ? ' correct' : revealed && isAns ? ' revealed-ans' : '';
+              return '<button class="choice-btn' + stateCls + '" data-choice="' + i + '" ' + (locked ? 'disabled' : '') + '>' + c + '</button>';
             }).join('') +
           '</div>';
       } else if (q.inputType === 'compare') {
         inputHTML =
           '<div class="choice-grid cols-' + (q.choices || []).length + ' compare-grid">' +
             (q.choices || ['>', '<']).map(function (c, i) {
-              const isRight = solved && String(c) === String(q.answer);
-              return '<button class="choice-btn cmp-btn' + (isRight ? ' correct' : '') + '" data-choice="' + i + '" ' + (solved ? 'disabled' : '') + '>' + c + '</button>';
+              const isAns = String(c) === String(q.answer);
+              const stateCls = solved && isAns ? ' correct' : revealed && isAns ? ' revealed-ans' : '';
+              return '<button class="choice-btn cmp-btn' + stateCls + '" data-choice="' + i + '" ' + (locked ? 'disabled' : '') + '>' + c + '</button>';
             }).join('') +
           '</div>';
       } else {
         inputHTML =
           '<div class="kp-wrap">' +
-            '<div class="kp-display-box">' +
+            '<div class="kp-display-box' + (revealed ? ' is-revealed' : solved ? ' is-solved' : '') + '">' +
               '<span class="kp-lbl">정답</span>' +
-              '<span class="kp-val" id="kp-display">' + (solved ? q.answer : (typed || '___')) + '</span>' +
+              '<span class="kp-val" id="kp-display">' + (locked ? q.answer : (typed || '___')) + '</span>' +
               (q.answerUnit ? '<span class="kp-unit">' + q.answerUnit + '</span>' : '') +
             '</div>' +
             '<div class="kp-grid">' +
               ['1', '2', '3', '4', '5', '6', '7', '8', '9', '⌫', '0', '확인'].map(function (k) {
                 const cls = k === '확인' ? 'kp-key ok' : k === '⌫' ? 'kp-key del' : 'kp-key';
-                return '<button class="' + cls + '" data-kp="' + k + '" ' + (solved ? 'disabled' : '') + '>' + k + '</button>';
+                return '<button class="' + cls + '" data-kp="' + k + '" ' + (locked ? 'disabled' : '') + '>' + k + '</button>';
               }).join('') +
             '</div>' +
           '</div>';
       }
 
       const hints = q.hints || [];
-      const hintHTML = (hints.length > 0 && !solved)
+      const hasHintsShown = !locked && hintLevel > 0 && hints.length > 0;
+      const canShowHintBtn = !locked && hintLevel < hints.length;
+      const canGiveUp = !locked && (firstTryWrong || hintLevel > 0);
+
+      const assistHTML = (!locked && (hasHintsShown || canShowHintBtn || canGiveUp))
         ? '<div class="hint-ladder">' +
-            (hintLevel > 0
+            (hasHintsShown
               ? '<div class="hint-bubbles">' +
                   hints.slice(0, hintLevel).map(function (h, hi) {
                     return '<div class="hint-item">' +
@@ -285,28 +328,68 @@
                   }).join('') +
                 '</div>'
               : '') +
-            (hintLevel < hints.length
-              ? '<button class="btn btn-gold btn-sm" id="btn-hint">💡 ' +
-                  (hintLevel === 0 ? '1단계 힌트 보기 (막힐 때 눌러요!)' : (hintLevel + 1) + '단계 힌트 더 보기') +
-                '</button>'
+            ((canShowHintBtn || canGiveUp)
+              ? '<div class="hint-actions">' +
+                  (canShowHintBtn
+                    ? '<button class="btn btn-gold btn-sm" id="btn-hint">💡 ' +
+                        (hintLevel === 0 ? '힌트 보기' : (hintLevel + 1) + '단계 힌트 더 보기') +
+                      '</button>'
+                    : '') +
+                  (canGiveUp
+                    ? '<button class="btn btn-soft btn-sm btn-giveup" id="btn-give-up">🤷 몰라요</button>'
+                    : '') +
+                '</div>'
               : '') +
           '</div>'
         : '';
 
-      const solvedHTML = solved
-        ? '<div class="q-feedback correct">' +
-            '<div class="fb-row">' +
+      let feedbackHTML = '<div id="q-feedback"></div>';
+      if (solved) {
+        feedbackHTML =
+          '<div class="q-feedback correct auto-adv" id="q-feedback">' +
+            '<div class="fb-row fb-auto-row">' +
               buddySVG('happy') +
-              '<div>' +
-                '<div class="fb-title">🎉 정답이에요! (' + (q.answerDisplay || q.answer) + ')</div>' +
-                '<div class="fb-desc">' + (q.explanation || '') + '</div>' +
+              '<div class="fb-text">' +
+                '<div class="fb-title">🎉 정답이에요! <span class="fb-ans-chip">' + ansText + '</span></div>' +
+                '<div class="fb-desc">' + (idx < questions.length - 1 ? '잠시 후 다음 문제로 넘어가요...' : '잠시 후 결과를 확인해요...') + '</div>' +
+              '</div>' +
+              '<button class="btn btn-success btn-sm fb-skip-wait" id="btn-next-q">' +
+                (idx < questions.length - 1 ? '바로 이동 ➜' : '결과 보기 🏆') +
+              '</button>' +
+            '</div>' +
+            '<div class="fb-auto-bar" aria-hidden="true"><span class="fb-auto-fill"></span></div>' +
+          '</div>';
+      } else if (revealed) {
+        feedbackHTML =
+          '<div class="q-feedback revealed" id="q-feedback">' +
+            '<div class="fb-row">' +
+              buddySVG('think') +
+              '<div class="fb-text">' +
+                '<div class="fb-title">괜찮아요! 정답은 <span class="fb-ans-chip is-reveal">' + ansText + '</span>이에요</div>' +
+                '<div class="fb-desc">' + (q.explanation || '다음에 비슷한 문제로 한 번 더 연습해 봐요!') +
+                  (mode !== 'wrong' ? ' <span class="fb-saved-tag">📝 오답노트 저장됨</span>' : '') +
+                '</div>' +
               '</div>' +
             '</div>' +
-            '<button class="btn btn-success btn-block btn-lg" id="btn-next-q">' +
-              (idx < questions.length - 1 ? '다음 문제로 가기 ➜' : '결과 확인하기 🏆') +
+            '<button class="btn btn-primary btn-block btn-lg" id="btn-next-q">' +
+              (idx < questions.length - 1 ? '확인했어요 · 다음 문제로 ➜' : '확인했어요 · 결과 보기 🏆') +
             '</button>' +
-          '</div>'
-        : '<div id="q-feedback"></div>';
+          '</div>';
+      } else if (lastWrongNotice) {
+        feedbackHTML =
+          '<div class="q-feedback wrong" id="q-feedback">' +
+            '<div class="fb-row">' +
+              buddySVG('think') +
+              '<div class="fb-text">' +
+                '<div class="fb-title">아쉬워요! 힌트를 보고 다시 풀어 볼까요?</div>' +
+                '<div class="fb-desc">' + (mode === 'wrong'
+                  ? '힌트를 보고 다시 도전하거나, 정말 모르면 [🤷 몰라요]를 눌러 보세요.'
+                  : '오답 노트에 자동 저장했어요. 다시 도전하거나, 정말 모르면 [🤷 몰라요]를 눌러 보세요.') +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+      }
 
       const visualHTML = q.visual ? '<div class="q-visual">' + MathBank.visuals.render(q.visual) + '</div>' : '';
 
@@ -353,14 +436,14 @@
                   '<button class="mini-speak-btn" id="q-speak" title="문제 읽어주기" aria-label="문제 읽어주기">🔊</button>' +
                 '</div>' +
                 visualHTML +
-                hintHTML +
+                assistHTML +
               '</div>' +
               '<div class="q-interact">' +
                 inputHTML +
               '</div>' +
             '</div>' +
 
-            solvedHTML +
+            feedbackHTML +
           '</div>' +
         '</div>';
 
@@ -378,6 +461,7 @@
       const rerollBtn = container.querySelector('#qz-reroll');
       if (rerollBtn && onReroll) {
         rerollBtn.addEventListener('click', function () {
+          clearAutoTimer();
           MathBank.speech.stop();
           MathBank.sound.playPop();
           onReroll();
@@ -391,14 +475,14 @@
           autoRead = !autoRead;
           onAutoReadChange(autoRead);
           render();
-          if (autoRead) speakCurrent(q);
+          if (autoRead && !solved && !revealed) speakCurrent(q);
         });
       }
 
       const pdfBtn = container.querySelector('#qz-pdf');
       if (pdfBtn && onOpenPDF) {
         pdfBtn.addEventListener('click', function () {
-          detachKeyHandler();
+          clearAutoTimer();
           MathBank.speech.stop();
           MathBank.sound.playTap();
           onOpenPDF(roundSet);
@@ -428,6 +512,13 @@
         });
       }
 
+      const giveUpBtn = container.querySelector('#btn-give-up');
+      if (giveUpBtn) {
+        giveUpBtn.addEventListener('click', function () {
+          giveUp(q);
+        });
+      }
+
       container.querySelectorAll('[data-choice]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           const ci = Number(btn.getAttribute('data-choice'));
@@ -437,6 +528,7 @@
 
       container.querySelectorAll('[data-kp]').forEach(function (btn) {
         btn.addEventListener('click', function () {
+          if (locked) return;
           const k = btn.getAttribute('data-kp');
           if (k === '확인') {
             submitAnswer(typed, q);
@@ -458,7 +550,9 @@
 
       const nextBtn = container.querySelector('#btn-next-q');
       if (nextBtn) {
-        nextBtn.addEventListener('click', goNextQuestion);
+        nextBtn.addEventListener('click', function () {
+          goNextQuestion(false);
+        });
       }
     }
 
@@ -467,14 +561,16 @@
         detachKeyHandler();
         return;
       }
+      // 부모 확인 모달 등 오버레이가 열려 있을 때는 퀴즈 키 입력 차단
+      if (document.querySelector('.modal-backdrop')) return;
       const tag = e.target && e.target.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (idx >= questions.length) return;
       const q = questions[idx];
-      if (solved) {
+      if (solved || revealed) {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          goNextQuestion();
+          goNextQuestion(false);
         }
         return;
       }
