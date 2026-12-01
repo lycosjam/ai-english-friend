@@ -6,6 +6,14 @@
 <meta name="color-scheme" content="light only" />
 <meta name="supported-color-schemes" content="light" />
 <meta name="theme-color" content="#dff0ff" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<meta name="apple-mobile-web-app-title" content="매일 영단어" />
+<link rel="manifest" href="./word.webmanifest" />
+<link rel="icon" type="image/svg+xml" href="./icons/word-icon.svg" />
+<link rel="icon" type="image/png" sizes="192x192" href="./icons/word-icon-192.png" />
+<link rel="apple-touch-icon" sizes="180x180" href="./icons/word-apple-touch-icon.png" />
 <title>매일 영단어 &amp; 숲속 텐트 동화책</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -7297,6 +7305,12 @@ window.HubApp = (() => {
 })();
 
 window.HubApp.boot();
+
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('./word-sw.js', { scope: './word.html' }).catch(() => {});
+  });
+}
 
 </script>
 </body>

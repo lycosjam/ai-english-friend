@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#38B6FF"/>
+      <stop offset="58%" stop-color="#8FD8FF"/>
+      <stop offset="100%" stop-color="#DFF4FF"/>
+    </linearGradient>
+    <linearGradient id="hillBack" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#5CE699"/>
+      <stop offset="100%" stop-color="#1FB569"/>
+    </linearGradient>
+    <linearGradient id="hillFront" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22C570"/>
+      <stop offset="100%" stop-color="#007A43"/>
+    </linearGradient>
+    <linearGradient id="tentBody" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFE066"/>
+      <stop offset="100%" stop-color="#F59E0B"/>
+    </linearGradient>
+    <linearGradient id="tentShade" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FBBF24"/>
+      <stop offset="100%" stop-color="#D97706"/>
+    </linearGradient>
+    <clipPath id="rounded">
+      <rect width="512" height="512" rx="112" ry="112"/>
+    </clipPath>
+  </defs>
+
+  <g clip-path="url(#rounded)">
+    <!-- Sky background -->
+    <rect width="512" height="512" fill="url(#sky)"/>
+
+    <!-- Sun -->
+    <circle cx="404" cy="108" r="44" fill="#FFE66D"/>
+    <circle cx="404" cy="108" r="56" fill="#FFE66D" opacity="0.28"/>
+
+    <!-- Soft clouds -->
+    <g fill="#FFFFFF" opacity="0.9">
+      <circle cx="104" cy="116" r="26"/>
+      <circle cx="134" cy="108" r="32"/>
+      <circle cx="166" cy="118" r="24"/>
+      <rect x="104" y="114" width="62" height="28" rx="14"/>
+    </g>
+
+    <!-- Rolling hills -->
+    <ellipse cx="140" cy="430" rx="280" ry="135" fill="url(#hillBack)"/>
+    <ellipse cx="385" cy="445" rx="290" ry="135" fill="url(#hillFront)"/>
+
+    <!-- Little pine trees -->
+    <g fill="#006D3D">
+      <polygon points="96,264 62,336 130,336"/>
+      <polygon points="96,294 56,368 136,368"/>
+      <rect x="89" y="366" width="14" height="24" rx="4" fill="#6B4423"/>
+    </g>
+    <g fill="#05844A">
+      <polygon points="420,276 390,340 450,340"/>
+      <polygon points="420,304 385,368 455,368"/>
+      <rect x="414" y="366" width="12" height="22" rx="4" fill="#6B4423"/>
+    </g>
+
+    <!-- Forest Tent -->
+    <g>
+      <!-- Tent poles crossed at top -->
+      <line x1="242" y1="164" x2="266" y2="196" stroke="#7B4B24" stroke-width="10" stroke-linecap="round"/>
+      <line x1="270" y1="164" x2="246" y2="196" stroke="#7B4B24" stroke-width="10" stroke-linecap="round"/>
+
+      <!-- Main tent triangle -->
+      <polygon points="256,184 128,392 384,392" fill="url(#tentBody)" stroke="#B45309" stroke-width="8" stroke-linejoin="round"/>
+      <!-- Right side gentle shading -->
+      <polygon points="256,184 256,392 384,392" fill="url(#tentShade)" opacity="0.35"/>
+
+      <!-- Tent door opening -->
+      <path d="M256 266 L208 392 L304 392 Z" fill="#1F3A52"/>
+      <!-- Warm glowing inner tent light -->
+      <path d="M256 286 L224 392 L288 392 Z" fill="#FFF3C4" opacity="0.92"/>
+    </g>
+
+    <!-- Open Storybook / Word Card Badge in front -->
+    <g transform="translate(256, 372)">
+      <rect x="-106" y="-26" width="212" height="84" rx="28" fill="#FFFFFF" stroke="#006399" stroke-width="8"/>
+      <text x="0" y="33" text-anchor="middle" font-family="'Fredoka', 'Arial Rounded MT Bold', 'Noto Sans KR', sans-serif" font-weight="800" font-size="56" letter-spacing="3" fill="#006399">ABC</text>
+    </g>
+  </g>
+</svg>
