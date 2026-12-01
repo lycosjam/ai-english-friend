@@ -1,0 +1,272 @@
+/* =========================================================
+   js/engine.js · 문제은행 조합 · 중복 제거 · 회차 시드 · 오답 변형 엔진
+   - 기본/유형/응용/심화 자유 개수 조합 (예: 기본5+유형5+응용3+심화2, 심화만 20문항 등)
+   - 단일 차시 / 단일 단원 / 다단원 누적 출제
+   - 1~7회차 다회차 일괄 생성 시 회차 간 중복 최소화
+   ========================================================= */
+(function (global) {
+  'use strict';
+  const MathBank = (global.MathBank = global.MathBank || {});
+
+  const templateMap = {};   // templateId -> templateObj
+  const unitTemplates = {}; // unitId -> [templateObj...]
+
+  function registerTemplates(unitId, list) {
+    if (!unitTemplates[unitId]) unitTemplates[unitId] = [];
+    (list || []).forEach(function (tpl) {
+      tpl.unitId = unitId;
+      templateMap[tpl.id] = tpl;
+      unitTemplates[unitId].push(tpl);
+    });
+  }
+
+  function getTemplates(filter) {
+    filter = filter || {};
+    const unitIds = filter.unitIds && filter.unitIds.length
+      ? filter.unitIds
+      : Object.keys(unitTemplates);
+    let pool = [];
+    unitIds.forEach(function (uid) {
+      if (unitTemplates[uid]) pool = pool.concat(unitTemplates[uid]);
+    });
+    if (filter.lessonIds && filter.lessonIds.length) {
+      const lessonSet = {};
+      filter.lessonIds.forEach(function (id) { lessonSet[id] = true; });
+      const filtered = pool.filter(function (t) { return !t.lessonId || lessonSet[t.lessonId] || (t.lessonIds && t.lessonIds.some(function (x) { return lessonSet[x]; })); });
+      if (filtered.length > 0) pool = filtered;
+    }
+    if (filter.level != null) {
+      pool = pool.filter(function (t) { return t.level === Number(filter.level); });
+    }
+    if (filter.drillOnly) {
+      const drillPool = pool.filter(function (t) { return !!t.drillEligible; });
+      if (drillPool.length > 0) pool = drillPool;
+    }
+    return pool;
+  }
+
+  function instantiateFromTemplate(tpl, rng, usedFps, maxTries) {
+    const tries = maxTries || 24;
+    let lastQ = null;
+    for (let attempt = 0; attempt < tries; attempt++) {
+      const q = tpl.generate(rng);
+      if (!q) continue;
+      q.templateId = tpl.id;
+      q.unitId = tpl.unitId;
+      q.lessonId = q.lessonId || tpl.lessonId || '';
+      q.level = tpl.level;
+      q.layoutWidth = q.layoutWidth || tpl.layoutWidth || 'half';
+      q.printWeight = q.printWeight || tpl.printWeight || (tpl.level >= 3 ? 2.4 : 1.5);
+      q.drillEligible = !!tpl.drillEligible;
+      const fp = q.fp || (tpl.id + '::' + q.prompt + '::' + q.answer);
+      q.fp = fp;
+      lastQ = q;
+      if (!usedFps || !usedFps[fp]) {
+        if (usedFps) usedFps[fp] = true;
+        return q;
+      }
+    }
+    return lastQ;
+  }
+
+  function buildCustomSet(opts) {
+    opts = opts || {};
+    const seed = opts.seed || MathBank.prng.makeCode('MB');
+    const rng = MathBank.prng.create(seed);
+    const counts = opts.counts || { 1: 6, 2: 8, 3: 4, 4: 2 };
+    const unitIds = opts.unitIds && opts.unitIds.length ? opts.unitIds : ['2-2-u1'];
+    const lessonIds = opts.lessonIds && opts.lessonIds.length ? opts.lessonIds : null;
+    const isDrill = opts.layout === 'drill';
+    const usedFps = opts.sharedUsedFps || {};
+
+    const questions = [];
+
+    [1, 2, 3, 4].forEach(function (lvl) {
+      const target = Math.max(0, Math.min(40, Number(counts[lvl] || 0)));
+      if (target === 0) return;
+
+      let pool = getTemplates({
+        unitIds: unitIds,
+        lessonIds: lessonIds,
+        level: lvl,
+        drillOnly: isDrill
+      });
+
+      // 만약 특정 차시 필터에 해당 난이도 템플릿이 없으면 단원 전체 해당 난이도에서 보충
+      if (!pool.length && lessonIds) {
+        pool = getTemplates({ unitIds: unitIds, level: lvl, drillOnly: isDrill });
+      }
+      if (!pool.length) return;
+
+      // 템플릿을 골고루 섞어 순환(round-robin) 출제 → 심화 20문항도 유형 편중 없이 다양하게!
+      let order = rng.shuffle(pool);
+      let cursor = 0;
+      for (let i = 0; i < target; i++) {
+        if (cursor >= order.length) {
+          order = rng.shuffle(pool);
+          cursor = 0;
+        }
+        const tpl = order[cursor++];
+        const q = instantiateFromTemplate(tpl, rng, usedFps, 28);
+        if (q) {
+          q.num = questions.length + 1;
+          questions.push(q);
+        }
+      }
+    });
+
+    // 번호 재정렬
+    questions.forEach(function (q, idx) { q.num = idx + 1; });
+
+    return {
+      seed: seed,
+      roundNo: opts.roundNo || 1,
+      title: opts.title || buildDefaultTitle(unitIds, lessonIds, counts),
+      subtitle: opts.subtitle || buildMixSummary(counts),
+      unitIds: unitIds,
+      lessonIds: lessonIds,
+      counts: counts,
+      layout: isDrill ? 'drill' : 'workbook',
+      includeConcept: opts.includeConcept !== false,
+      questions: questions
+    };
+  }
+
+  function buildMultiRoundBatch(opts, roundsCount) {
+    const n = Math.max(1, Math.min(7, Number(roundsCount || 1)));
+    const baseSeed = opts.seed || MathBank.prng.makeCode('MB');
+    const sharedUsedFps = {};
+    const rounds = [];
+    for (let r = 1; r <= n; r++) {
+      const roundOpts = Object.assign({}, opts, {
+        seed: n === 1 ? baseSeed : (baseSeed + '-R' + r),
+        roundNo: r,
+        sharedUsedFps: sharedUsedFps
+      });
+      rounds.push(buildCustomSet(roundOpts));
+    }
+    return rounds;
+  }
+
+  /* Track A: 처음 배우는 차시용 스몰 스텝 세트 (기본 3 + 유형 3 + 응용 맛보기 1 = 7문항) */
+  function buildLessonStarterSet(unitId, lessonId, seed) {
+    const lesson = MathBank.curriculum.getLesson(unitId, lessonId);
+    const unit = MathBank.curriculum.getUnit(unitId);
+    const s = seed || ('L-' + lessonId + '-' + Math.floor(100 + Math.random() * 900));
+    return buildCustomSet({
+      seed: s,
+      unitIds: [unitId],
+      lessonIds: [lessonId],
+      counts: { 1: 3, 2: 3, 3: 1, 4: 0 },
+      layout: 'workbook',
+      includeConcept: true,
+      title: (unit ? unit.shortTitle : '') + ' · ' + (lesson ? lesson.title : '차시 학습'),
+      subtitle: '처음 배우기 스몰 스텝 (기본 3 · 유형 3 · 응용 1)'
+    });
+  }
+
+  /* 오답노트 기반 숫자 변형 복습 세트 생성 (인앱 & PDF 공용) */
+  function buildWrongNoteReviewSet(wrongNotes, targetCount, seed) {
+    const count = Math.max(1, Math.min(30, Number(targetCount || Math.min(20, Math.max(6, wrongNotes.length * 2)))));
+    const s = seed || MathBank.prng.makeCode('REV');
+    const rng = MathBank.prng.create(s);
+    const usedFps = {};
+
+    // 유효한 템플릿 목록 수집
+    const tpls = [];
+    (wrongNotes || []).forEach(function (w) {
+      if (w.templateId && templateMap[w.templateId]) {
+        tpls.push(templateMap[w.templateId]);
+      }
+    });
+
+    if (!tpls.length) {
+      return {
+        seed: s, roundNo: 1, title: '오답 맞춤 복습지', subtitle: '오답 기록 없음',
+        unitIds: [], counts: { 1: 0, 2: 0, 3: 0, 4: 0 }, layout: 'workbook', includeConcept: false, questions: []
+      };
+    }
+
+    const questions = [];
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    const unitSet = {};
+    let order = rng.shuffle(tpls);
+    let cursor = 0;
+
+    for (let i = 0; i < count; i++) {
+      if (cursor >= order.length) {
+        order = rng.shuffle(tpls);
+        cursor = 0;
+      }
+      const tpl = order[cursor++];
+      const q = instantiateFromTemplate(tpl, rng, usedFps, 24);
+      if (q) {
+        q.num = questions.length + 1;
+        q.isReviewVariant = true;
+        questions.push(q);
+        counts[q.level] = (counts[q.level] || 0) + 1;
+        unitSet[q.unitId] = true;
+      }
+    }
+
+    // 난이도 순 정렬 (아이 자신감 유도)
+    questions.sort(function (a, b) { return a.level - b.level; });
+    questions.forEach(function (q, i) { q.num = i + 1; });
+
+    return {
+      seed: s,
+      roundNo: 1,
+      title: '오답 변형 맞춤 복습지',
+      subtitle: '틀렸던 유형을 새 숫자로 다시 풀어요 · ' + buildMixSummary(counts),
+      unitIds: Object.keys(unitSet),
+      counts: counts,
+      layout: 'workbook',
+      includeConcept: false,
+      questions: questions
+    };
+  }
+
+  function buildDefaultTitle(unitIds, lessonIds, counts) {
+    if (unitIds.length === 1) {
+      const u = MathBank.curriculum.getUnit(unitIds[0]);
+      if (lessonIds && lessonIds.length === 1) {
+        const l = MathBank.curriculum.getLesson(unitIds[0], lessonIds[0]);
+        return u.shortTitle + ' · ' + (l ? l.title : '');
+      }
+      return u.semesterLabel + ' ' + u.shortTitle;
+    }
+    const names = unitIds.map(function (id) { return MathBank.curriculum.getUnit(id).shortTitle; });
+    return '누적 종합 평가 (' + names.join(' + ') + ')';
+  }
+
+  function buildMixSummary(counts) {
+    const parts = [];
+    if (counts[1]) parts.push('기본 ' + counts[1]);
+    if (counts[2]) parts.push('유형 ' + counts[2]);
+    if (counts[3]) parts.push('응용 ' + counts[3]);
+    if (counts[4]) parts.push('심화 ' + counts[4]);
+    const total = (counts[1] || 0) + (counts[2] || 0) + (counts[3] || 0) + (counts[4] || 0);
+    return parts.join(' · ') + ' (총 ' + total + '문항)';
+  }
+
+  function getStats(unitIds) {
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0, total: 0 };
+    const list = getTemplates({ unitIds: unitIds });
+    list.forEach(function (t) {
+      counts[t.level] = (counts[t.level] || 0) + 1;
+      counts.total++;
+    });
+    return counts;
+  }
+
+  MathBank.engine = {
+    registerTemplates: registerTemplates,
+    getTemplates: getTemplates,
+    buildCustomSet: buildCustomSet,
+    buildMultiRoundBatch: buildMultiRoundBatch,
+    buildLessonStarterSet: buildLessonStarterSet,
+    buildWrongNoteReviewSet: buildWrongNoteReviewSet,
+    buildMixSummary: buildMixSummary,
+    getStats: getStats
+  };
+})(window);

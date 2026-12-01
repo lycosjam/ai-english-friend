@@ -1,0 +1,479 @@
+/* =========================================================
+   js/pdf-sheet.js · 시중 문제집급 A4 컬러 일일학습지 PDF 조판 엔진
+   - 표준 문제집형 / 자유 커스텀형 / 심화 20문항형 / 연산 1쪽 드릴형 모두 지원
+   - 문항 높이(printWeight) & 폭(half/full) 기반 동적 A4 자동 페이지네이션
+   - 단원 컬러 리본 헤더 + 개념 요약 박스 + 벡터 SVG + 하늘색 □ 답안 칸
+   - 마지막 장: 빠른 채점 정답표(다회차 매트릭스 지원) + 엄마표 단계별 해설지
+   ========================================================= */
+(function (global) {
+  'use strict';
+  const MathBank = (global.MathBank = global.MathBank || {});
+
+  const CIRCLED_NUMS = ['①', '②', '③', '④', '⑤'];
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  function formatToday() {
+    const d = new Date();
+    return d.getFullYear() + '. ' + String(d.getMonth() + 1).padStart(2, '0') + '. ' + String(d.getDate()).padStart(2, '0') + '.';
+  }
+
+  function getPrimaryTheme(roundSet) {
+    const uid = (roundSet.unitIds && roundSet.unitIds[0]) || '2-2-u1';
+    const u = MathBank.curriculum.getUnit(uid);
+    return (u && u.theme) || { main: '#2563EB', dark: '#1D4ED8', soft: '#EFF6FF', border: '#93C5FD', light: '#DBEAFE' };
+  }
+
+  function buildConceptCardHTML(roundSet, theme) {
+    if (!roundSet.includeConcept || !roundSet.unitIds || roundSet.unitIds.length !== 1) return '';
+    const unit = MathBank.curriculum.getUnit(roundSet.unitIds[0]);
+    if (!unit) return '';
+
+    // 단일 차시 학습지라면 해당 차시 개념 카드, 단원 전체면 단원 핵심 정리 카드
+    if (roundSet.lessonIds && roundSet.lessonIds.length === 1) {
+      const lesson = MathBank.curriculum.getLesson(unit.id, roundSet.lessonIds[0]);
+      if (lesson && lesson.concept) {
+        return (
+          '<div class="p-concept-box" style="--t-main:' + theme.main + ';--t-soft:' + theme.soft + ';--t-dark:' + theme.dark + ';--t-border:' + theme.border + ';">' +
+            '<div class="p-concept-left">' +
+              '<div class="p-concept-tag">💡 오늘의 핵심 개념 · ' + esc(lesson.title) + '</div>' +
+              '<ul class="p-concept-list">' +
+                lesson.concept.bullets.map(function (b) { return '<li>' + b + '</li>'; }).join('') +
+              '</ul>' +
+            '</div>' +
+            '<div class="p-concept-ex">' +
+              '<div class="p-ex-badge">예시 따라보기</div>' +
+              '<div class="p-ex-q">' + lesson.concept.exampleQ + '</div>' +
+              '<div class="p-ex-step">➜ ' + lesson.concept.exampleSteps.join(' ') + '</div>' +
+              '<div class="p-ex-ans">답: <b>' + esc(lesson.concept.exampleA) + '</b></div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+    }
+
+    if (unit.unitConcept) {
+      const uc = unit.unitConcept;
+      return (
+        '<div class="p-concept-box" style="--t-main:' + theme.main + ';--t-soft:' + theme.soft + ';--t-dark:' + theme.dark + ';--t-border:' + theme.border + ';">' +
+          '<div class="p-concept-left">' +
+            '<div class="p-concept-tag">💡 ' + esc(uc.title) + '</div>' +
+            '<ul class="p-concept-list">' +
+              uc.points.map(function (p) { return '<li>' + p + '</li>'; }).join('') +
+            '</ul>' +
+          '</div>' +
+          '<div class="p-concept-ex">' +
+            '<div class="p-ex-badge">대표 예시</div>' +
+            '<div class="p-ex-q">' + uc.example.q + '</div>' +
+            '<div class="p-ex-step">➜ ' + uc.example.step + '</div>' +
+            '<div class="p-ex-ans">답: <b>' + esc(uc.example.a) + '</b></div>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+    return '';
+  }
+
+  function buildHeaderHTML(roundSet, profile, theme, totalRounds) {
+    const unitLabel = roundSet.unitIds.length === 1
+      ? MathBank.curriculum.getUnit(roundSet.unitIds[0]).semesterLabel + ' · ' + MathBank.curriculum.getUnit(roundSet.unitIds[0]).shortTitle
+      : '2학년 2학기 누적 종합';
+    const roundBadge = totalRounds > 1 ? (roundSet.roundNo + '회차 / 총 ' + totalRounds + '회') : (roundSet.roundNo + '회차');
+    const scorePer = roundSet.questions.length ? Math.round((100 / roundSet.questions.length) * 10) / 10 : 5;
+
+    return (
+      '<header class="p-header" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + theme.border + ';">' +
+        '<div class="p-header-top">' +
+          '<div class="p-title-area">' +
+            '<div class="p-ribbon-row">' +
+              '<span class="p-unit-ribbon">' + esc(unitLabel) + '</span>' +
+              '<span class="p-round-pill">' + esc(roundBadge) + '</span>' +
+              '<span class="p-mix-pill">' + esc(roundSet.subtitle) + '</span>' +
+            '</div>' +
+            '<h1 class="p-title">' + esc(roundSet.title) + '</h1>' +
+          '</div>' +
+          '<div class="p-score-box">' +
+            '<div class="p-score-lbl">점수</div>' +
+            '<div class="p-score-val"><span></span> / 100</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="p-meta-bar">' +
+          '<span><b>소속:</b> ' + esc(profile.school || '초등 2학년') + '</span>' +
+          '<span><b>이름:</b> ' + esc(profile.name || '________') + '</span>' +
+          '<span><b>날짜:</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.</span>' +
+          '<span class="p-guide-note">※ 문항당 약 ' + scorePer + '점 · 천천히 읽고 식과 답을 써 보세요.</span>' +
+        '</div>' +
+      '</header>'
+    );
+  }
+
+  function renderQuestionCard(q, opts) {
+    const lvl = MathBank.curriculum.getLevel(q.level);
+    const visualHTML = q.visual ? '<div class="pq-visual">' + MathBank.visuals.render(q.visual) + '</div>' : '';
+
+    let answerArea = '';
+    if (q.inputType === 'choice') {
+      answerArea =
+        '<div class="pq-choices">' +
+          (q.choices || []).map(function (c, i) {
+            return '<span class="pq-choice-item"><b>' + CIRCLED_NUMS[i] + '</b> ' + c + '</span>';
+          }).join('') +
+        '</div>';
+    } else if (q.inputType === 'compare') {
+      answerArea = '<div class="pq-cmp-note">※ 위 ○ 안에 &gt;, =, &lt; 를 알맞게 써넣으세요.</div>';
+    } else if (q.needsFormulaLine || q.level >= 3) {
+      answerArea =
+        '<div class="pq-workbox">' +
+          '<div class="pq-work-lbl">풀이</div>' +
+        '</div>' +
+        '<div class="pq-ans-line">' +
+          '<span class="pq-eq-lbl">식:</span><span class="pq-eq-blank"></span>' +
+          '<span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
+          (q.answerUnit ? '<span class="pq-ans-unit">' + esc(q.answerUnit) + '</span>' : '') +
+        '</div>';
+    } else {
+      answerArea =
+        '<div class="pq-ans-line simple">' +
+          '<span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
+          (q.answerUnit ? '<span class="pq-ans-unit">' + esc(q.answerUnit) + '</span>' : '') +
+        '</div>';
+    }
+
+    const lvlTag = opts.showLevelBadge
+      ? '<span class="pq-lvl" style="background:' + lvl.soft + ';color:' + lvl.dark + ';border-color:' + lvl.color + ';">' + (q.level === 4 ? '★심화' : lvl.name) + '</span>'
+      : '';
+
+    return (
+      '<article class="pq-card' + (q.layoutWidth === 'full' ? ' span-full' : '') + (q.level === 4 ? ' is-adv' : '') + '">' +
+        '<div class="pq-head">' +
+          '<span class="pq-num">' + q.num + '</span>' +
+          '<div class="pq-prompt">' + lvlTag + q.prompt + '</div>' +
+        '</div>' +
+        visualHTML +
+        answerArea +
+      '</article>'
+    );
+  }
+
+  /* ---------- 문항별 실제 A4 인쇄 높이(mm 기반 가중치) 추정 ---------- */
+  function estimateQuestionWeight(q) {
+    const promptLen = String(q.prompt || '').replace(/<[^>]+>/g, '').length;
+    const isHalf = q.layoutWidth !== 'full';
+    // 프롬프트 줄 수 (2단일 때 ~26자/줄, 1단일 때 ~62자/줄)
+    const promptLines = Math.ceil(promptLen / (isHalf ? 25 : 60));
+    let w = 1.05 + Math.max(0, promptLines - 1) * 0.24;
+
+    if (q.visual) {
+      const vt = q.visual.type;
+      if (vt === 'number-line') w += 1.35;
+      else if (vt === 'interval-line') w += 1.25;
+      else if (vt === 'base10-4digit') w += 1.05;
+      else if (vt === 'coin-bill-set') w += 1.25;
+      else if (vt === 'clue-box') w += 1.15;
+      else if (vt === 'mul-table-grid' || vt === 'skip-grid-2d') w += 1.15;
+      else if (vt === 'mul-array') w += 0.95;
+      else if (vt === 'info-table') w += 0.9;
+      else if (vt === 'vertical-mul') w += 0.95;
+      else if (vt === 'place-table') w += 0.85;
+      else if (vt === 'digit-cards' || vt === 'compare-box' || vt === 'skip-train' || vt === 'formula-card') w += 0.65;
+      else w += 0.85;
+    }
+
+    if (q.needsFormulaLine || q.level >= 3) {
+      w += 1.25; // 점선 풀이칸 + 식/답 줄
+    } else if (q.inputType === 'choice') {
+      w += 0.45;
+    } else {
+      w += 0.48; // 기본 답안 줄
+    }
+
+    return Math.round(w * 100) / 100;
+  }
+
+  /* ---------- 동적 A4 페이지네이션 (표준/자유 문제집형 · 0px 넘침 보장) ---------- */
+  function paginateWorkbookRows(questions, hasConceptOnPage1) {
+    const rows = [];
+    let pendingHalf = null;
+
+    questions.forEach(function (q) {
+      const w = estimateQuestionWeight(q);
+      if (q.layoutWidth === 'full') {
+        if (pendingHalf) {
+          rows.push({ items: [pendingHalf], weight: estimateQuestionWeight(pendingHalf), full: false });
+          pendingHalf = null;
+        }
+        rows.push({ items: [q], weight: w, full: true });
+      } else {
+        if (!pendingHalf) {
+          pendingHalf = q;
+        } else {
+          const rowWeight = Math.max(estimateQuestionWeight(pendingHalf), w);
+          rows.push({ items: [pendingHalf, q], weight: rowWeight, full: false });
+          pendingHalf = null;
+        }
+      }
+    });
+    if (pendingHalf) {
+      rows.push({ items: [pendingHalf], weight: estimateQuestionWeight(pendingHalf), full: false });
+    }
+
+    const pages = [];
+    let current = [];
+    let used = 0;
+    // 보수적이고 정확한 A4 세로 버짓 (헤더/개념박스/푸터 여유 확보)
+    let budget = hasConceptOnPage1 ? 7.3 : 9.2;
+
+    rows.forEach(function (row) {
+      if (current.length > 0 && used + row.weight > budget) {
+        pages.push(current);
+        current = [];
+        used = 0;
+        budget = 10.2;
+      }
+      current.push(row);
+      used += row.weight;
+    });
+    if (current.length > 0) pages.push(current);
+    return pages;
+  }
+
+  /* ---------- 1쪽 콤팩트 연산 드릴형 렌더러 ---------- */
+  function renderDrillPages(roundSet, profile, theme, totalRounds) {
+    const qs = roundSet.questions || [];
+    const perPage = 20;
+    const chunks = [];
+    for (let i = 0; i < qs.length; i += perPage) chunks.push(qs.slice(i, i + perPage));
+
+    return chunks.map(function (chunk, pIdx) {
+      return (
+        '<section class="a4-sheet drill-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';">' +
+          (pIdx === 0 ? buildHeaderHTML(roundSet, profile, theme, totalRounds) : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>시드: ' + esc(roundSet.seed) + '</span></div>') +
+          '<div class="drill-grid">' +
+            chunk.map(function (q) {
+              const expr = q.visual && q.visual.type === 'formula-card'
+                ? q.visual.html
+                : q.visual && q.visual.type === 'vertical-mul'
+                  ? MathBank.visuals.render(q.visual)
+                  : q.visual && q.visual.type === 'compare-box'
+                    ? MathBank.visuals.render(q.visual)
+                    : '<div class="drill-prompt-txt">' + q.prompt + '</div><span class="p-ans-box sm"></span>';
+              return (
+                '<div class="drill-cell">' +
+                  '<span class="pq-num sm">' + q.num + '</span>' +
+                  '<div class="drill-body">' + expr + '</div>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>' +
+          '<footer class="p-footer">' +
+            '<span>초등 2학년 수학 문제은행 · 코드 ' + esc(roundSet.seed) + '</span>' +
+            '<span>- ' + (pIdx + 1) + ' -</span>' +
+            '<span>' + esc(roundSet.title) + '</span>' +
+          '</footer>' +
+        '</section>'
+      );
+    }).join('');
+  }
+
+  /* ---------- 단일 회차 문제지 A4 페이지들 렌더링 ---------- */
+  function renderRoundProblemSheets(roundSet, profile, prefs, totalRounds) {
+    const theme = getPrimaryTheme(roundSet);
+    if (roundSet.layout === 'drill') {
+      return renderDrillPages(roundSet, profile, theme, totalRounds);
+    }
+
+    const conceptHTML = prefs.includeConcept ? buildConceptCardHTML(roundSet, theme) : '';
+    const pages = paginateWorkbookRows(roundSet.questions || [], !!conceptHTML);
+
+    return pages.map(function (rows, pIdx) {
+      const firstQ = rows[0] && rows[0].items[0];
+      const lastRow = rows[rows.length - 1];
+      const lastQ = lastRow && lastRow.items[lastRow.items.length - 1];
+      const rangeLabel = firstQ && lastQ ? (firstQ.num + '~' + lastQ.num + '번') : '';
+
+      const bodyHTML = rows.map(function (r) {
+        if (r.full) {
+          return '<div class="p-row full">' + renderQuestionCard(r.items[0], prefs) + '</div>';
+        }
+        return (
+          '<div class="p-row two-col">' +
+            renderQuestionCard(r.items[0], prefs) +
+            (r.items[1] ? renderQuestionCard(r.items[1], prefs) : '<div class="pq-card empty-slot"></div>') +
+          '</div>'
+        );
+      }).join('');
+
+      return (
+        '<section class="a4-sheet workbook-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + theme.border + ';">' +
+          (pIdx === 0
+            ? buildHeaderHTML(roundSet, profile, theme, totalRounds) + conceptHTML
+            : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' · ' + roundSet.roundNo + '회차 (' + rangeLabel + ')</span><span>코드 ' + esc(roundSet.seed) + '</span></div>') +
+          '<div class="p-questions-body">' + bodyHTML + '</div>' +
+          '<footer class="p-footer">' +
+            '<span>초등 2학년 수학 문제은행 · 코드 ' + esc(roundSet.seed) + '</span>' +
+            '<span>- ' + (pIdx + 1) + ' / ' + pages.length + ' -</span>' +
+            '<span>' + esc(roundSet.title) + '</span>' +
+          '</footer>' +
+        '</section>'
+      );
+    }).join('');
+  }
+
+  /* ---------- 정답 및 엄마표 해설지 A4 렌더링 ---------- */
+  function renderAnswerSheets(rounds, prefs) {
+    if (!prefs.includeAnswers || !rounds.length) return '';
+    const first = rounds[0];
+    const theme = getPrimaryTheme(first);
+    let html = '';
+
+    // 1. 빠른 채점 정답표 페이지
+    if (rounds.length > 1) {
+      const maxQ = Math.max.apply(null, rounds.map(function (r) { return r.questions.length; }));
+      let rowsHTML = '';
+      for (let i = 0; i < maxQ; i++) {
+        rowsHTML += '<tr><td class="am-num">' + (i + 1) + '</td>' +
+          rounds.map(function (r) {
+            const q = r.questions[i];
+            return '<td>' + (q ? esc(q.answerDisplay || q.answer) : '-') + '</td>';
+          }).join('') +
+        '</tr>';
+      }
+      html +=
+        '<section class="a4-sheet answer-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';">' +
+          '<div class="ans-header">' +
+            '<div><h2>[정답지] ' + esc(first.title) + ' (1회차 ~ ' + rounds.length + '회차)</h2>' +
+            '<p>회차별 ' + first.questions.length + '문항 · 빠른 채점용 통합 정답표</p></div>' +
+            '<span class="ans-date">' + formatToday() + '</span>' +
+          '</div>' +
+          '<table class="ans-matrix">' +
+            '<thead><tr><th>번호</th>' + rounds.map(function (r) { return '<th>' + r.roundNo + '회차</th>'; }).join('') + '</tr></thead>' +
+            '<tbody>' + rowsHTML + '</tbody>' +
+          '</table>' +
+          '<footer class="p-footer"><span>엄마표 빠른 채점 정답지</span><span>정답표</span><span>' + esc(first.title) + '</span></footer>' +
+        '</section>';
+    } else {
+      const qs = first.questions || [];
+      const explainList = prefs.explainMode === 'all'
+        ? qs
+        : qs.filter(function (q) { return q.level >= 3; });
+
+      const explainToShow = explainList.length > 0 ? explainList : qs.slice(0, 8);
+      const firstPageExplain = explainToShow.slice(0, 8);
+      const overflowExplain = explainToShow.slice(8);
+
+      html +=
+        '<section class="a4-sheet answer-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';">' +
+          '<div class="ans-header">' +
+            '<div><h2>[정답 및 엄마표 해설지] ' + esc(first.title) + ' · ' + first.roundNo + '회차</h2>' +
+            '<p>' + esc(first.subtitle) + ' · 코드 ' + esc(first.seed) + '</p></div>' +
+            '<span class="ans-date">' + formatToday() + '</span>' +
+          '</div>' +
+          '<div class="ans-quick-grid">' +
+            qs.map(function (q) {
+              const lvl = MathBank.curriculum.getLevel(q.level);
+              return (
+                '<div class="aq-cell">' +
+                  '<span class="aq-num" style="background:' + lvl.soft + ';color:' + lvl.dark + ';">' + q.num + '</span>' +
+                  '<span class="aq-val">' + esc(q.answerDisplay || q.answer) + '</span>' +
+                '</div>'
+              );
+            }).join('') +
+          '</div>' +
+          '<div class="ans-explain-section">' +
+            '<h3>📝 ' + (prefs.explainMode === 'all' ? '전체 문항 단계별 해설 & 지도 팁' : '응용 · ★심화 단계별 해설 & 엄마표 지도 팁') + '</h3>' +
+            '<div class="ans-explain-list">' +
+              firstPageExplain.map(function (q) { return renderExplainItem(q, null); }).join('') +
+            '</div>' +
+          '</div>' +
+          '<footer class="p-footer"><span>코드 ' + esc(first.seed) + '</span><span>정답·해설지</span><span>' + esc(first.title) + '</span></footer>' +
+        '</section>';
+
+      const perExtra = 10;
+      for (let i = 0; i < overflowExplain.length; i += perExtra) {
+        const chunk = overflowExplain.slice(i, i + perExtra);
+        html +=
+          '<section class="a4-sheet answer-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';">' +
+            '<div class="p-subhead"><span>[상세 해설 계속] ' + esc(first.title) + ' · ' + first.roundNo + '회차</span><span>코드 ' + esc(first.seed) + '</span></div>' +
+            '<div class="ans-explain-list">' +
+              chunk.map(function (q) { return renderExplainItem(q, null); }).join('') +
+            '</div>' +
+            '<footer class="p-footer"><span>코드 ' + esc(first.seed) + '</span><span>상세 해설</span><span>' + esc(first.title) + '</span></footer>' +
+          '</section>';
+      }
+    }
+
+    if (rounds.length > 1) {
+      const hardNotes = [];
+      rounds.forEach(function (r) {
+        r.questions.forEach(function (q) {
+          if (q.level >= 3) hardNotes.push({ roundNo: r.roundNo, q: q });
+        });
+      });
+      const perPage = 10;
+      for (let i = 0; i < hardNotes.length; i += perPage) {
+        const chunk = hardNotes.slice(i, i + perPage);
+        html +=
+          '<section class="a4-sheet answer-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';">' +
+            '<div class="p-subhead"><span>[응용·심화 단계별 해설] ' + esc(first.title) + '</span><span>' + (Math.floor(i / perPage) + 1) + '쪽</span></div>' +
+            '<div class="ans-explain-list">' +
+              chunk.map(function (item) { return renderExplainItem(item.q, item.roundNo); }).join('') +
+            '</div>' +
+            '<footer class="p-footer"><span>엄마표 단계별 해설</span><span>해설 ' + (Math.floor(i / perPage) + 1) + '</span><span>' + esc(first.title) + '</span></footer>' +
+          '</section>';
+      }
+    }
+
+    return html;
+  }
+
+  function renderExplainItem(q, roundNo) {
+    const lvl = MathBank.curriculum.getLevel(q.level);
+    return (
+      '<div class="ae-item">' +
+        '<div class="ae-top">' +
+          '<span class="ae-badge" style="background:' + lvl.soft + ';color:' + lvl.dark + ';">' +
+            (roundNo ? roundNo + '회 ' : '') + q.num + '번 · ' + lvl.name +
+          '</span>' +
+          '<span class="ae-ans">정답: <b>' + esc(q.answerDisplay || q.answer) + '</b></span>' +
+        '</div>' +
+        '<div class="ae-exp">' + (q.explanation || '') + '</div>' +
+        (q.parentTip ? '<div class="ae-tip">💬 <b>지도 팁:</b> ' + esc(q.parentTip) + '</div>' : '') +
+      '</div>'
+    );
+  }
+
+  function renderBatchHTML(rounds, profile, prefs) {
+    const list = Array.isArray(rounds) ? rounds : [rounds];
+    let html = '';
+    list.forEach(function (r) {
+      html += renderRoundProblemSheets(r, profile, prefs, list.length);
+    });
+    html += renderAnswerSheets(list, prefs);
+    return html;
+  }
+
+  function triggerPrint(rounds, profile, prefs) {
+    const printRoot = document.getElementById('print-root');
+    if (!printRoot) return;
+    printRoot.innerHTML = renderBatchHTML(rounds, profile, prefs);
+    const titlePrev = document.title;
+    const first = Array.isArray(rounds) ? rounds[0] : rounds;
+    if (first && first.title) {
+      document.title = first.title + '_' + first.seed;
+    }
+    setTimeout(function () {
+      global.print();
+      setTimeout(function () { document.title = titlePrev; }, 500);
+    }, 120);
+  }
+
+  MathBank.pdfSheet = {
+    renderBatchHTML: renderBatchHTML,
+    triggerPrint: triggerPrint
+  };
+})(window);

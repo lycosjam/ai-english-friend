@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFB84D" />
+  <meta name="description" content="2022 개정 초등 2학년 수학 문제은행 & 시중 문제집급 A4 컬러 일일학습지 PDF 생성 앱" />
+  <title>초등 2학년 수학 문제은행 & 일일학습지</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest" />
+  <link rel="stylesheet" href="./css/app.css" />
+  <link rel="stylesheet" href="./css/print.css" />
+</head>
+<body>
+  <div id="app-root">
+    <div style="min-height:100dvh;display:flex;align-items:center;justify-content:center;font-weight:900;color:#2563EB;">
+      초등 2학년 수학 문제은행 불러오는 중...
+    </div>
+  </div>
+
+  <!-- A4 컬러 PDF 인쇄 전용 컨테이너 (@media print 시 이 영역만 출력) -->
+  <div id="print-root" aria-hidden="true"></div>
+
+  <!-- 의존성 순서대로 classic script 로딩 (Zero-install GitHub Pages 호환) -->
+  <script src="./js/korean.js"></script>
+  <script src="./js/sound.js"></script>
+  <script src="./js/speech.js"></script>
+  <script src="./js/prng.js"></script>
+  <script src="./js/curriculum.js"></script>
+  <script src="./js/state.js"></script>
+  <script src="./js/visuals.js"></script>
+  <script src="./js/engine.js"></script>
+  <script src="./js/bank-2-2-u1.js"></script>
+  <script src="./js/bank-2-2-u2.js"></script>
+  <script src="./js/quiz-ui.js"></script>
+  <script src="./js/pdf-sheet.js"></script>
+  <script src="./js/app.js"></script>
+</body>
+</html>
