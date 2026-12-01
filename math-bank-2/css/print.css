@@ -361,42 +361,64 @@
 .p-ans-box.sm { width: 15mm; height: 7mm; }
 .pq-ans-unit { font-size: 9.3pt; font-weight: 800; color: #334155; }
 
-/* ---------- 연산 1쪽 20문항 드릴형 (10행×2열 정확 수납) ---------- */
+/* ---------- 연산 1쪽 20문항 드릴형 (10행×2열 · 순수 계산식 전용) ---------- */
 .drill-grid {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: repeat(10, minmax(0, 1fr));
-  gap: 1.6mm 4.5mm;
+  gap: 1.8mm 5mm;
 }
 .drill-cell {
   border: 1.1px solid #CBD5E1;
   border-radius: 7px;
-  padding: 1mm 3mm;
+  padding: 1mm 3.5mm;
   display: flex;
   align-items: center;
-  gap: 2.8mm;
+  gap: 4mm;
   overflow: hidden;
+  background: #FFFFFF;
 }
 .drill-body {
   flex: 1;
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 5px;
-  font-size: 11.2pt;
-  font-weight: 800;
-  flex-wrap: nowrap;
+  gap: 6px;
+  font-size: 13pt;
+  font-weight: 900;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
 }
-.drill-prompt-txt { font-size: 8.6pt; font-weight: 700; line-height: 1.25; flex: 1; }
-.drill-cell .vis-vmul { font-size: 10pt; line-height: 1.08; padding: 0 4px; }
-.drill-cell .vmul-row { width: 42px; }
-.drill-cell .vmul-line { border-bottom-width: 1.8px; padding-bottom: 1.5px; margin-bottom: 2.5px; }
-.drill-cell .inline-blank.wide { width: 40px; height: 15px; }
-.drill-cell .vis-compare-row { padding: 0; gap: 6px; }
-.drill-cell .cmp-side { font-size: 10.5pt; padding: 2px 7px; }
-.drill-cell .cmp-circle { width: 20px; height: 20px; font-size: 10.5pt; }
+.drill-n { min-width: 16px; text-align: center; }
+.drill-op { color: #334155; font-weight: 800; }
+.drill-blank {
+  display: inline-block;
+  width: 15mm;
+  height: 7mm;
+  border: 1.6px solid #60A5FA;
+  border-radius: 4.5px;
+  background: #F8FBFF;
+  margin-left: 2px;
+}
+.drill-cell.is-vert .drill-body {
+  padding-left: 6mm;
+}
+.drill-cell .vis-vmul {
+  font-size: 11.5pt;
+  line-height: 1.12;
+  padding: 0;
+}
+.drill-cell .vmul-row { width: 48px; }
+.drill-cell .vmul-line {
+  border-bottom: 1.8px solid #1E293B;
+  padding-bottom: 1.5px;
+  margin-bottom: 0;
+}
+.drill-cell .vis-vmul.is-compact {
+  padding-bottom: 4.5mm; /* 아래 답 적을 여백 확보 */
+}
 
 /* ---------- 푸터 ---------- */
 .p-footer {

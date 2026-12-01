@@ -16,54 +16,36 @@
   const PRESETS = [
     {
       id: 'standard',
-      name: '표준 문제집형',
+      name: '표준 20',
       emoji: '📘',
-      desc: '기본 6 · 유형 8 · 응용 4 · 심화 2 (20문항)',
+      desc: '기본 6 · 유형 8 · 응용 4 · 심화 2',
       counts: { 1: 6, 2: 8, 3: 4, 4: 2 },
       layout: 'workbook',
       includeConcept: true
     },
     {
       id: 'basic20',
-      name: '기본 탄탄 20',
+      name: '기본만 20',
       emoji: '🌱',
-      desc: '처음 배우는 단원 · 기본만 20문항 집중',
+      desc: '처음 배우는 단원 · 기본 20문항',
       counts: { 1: 20, 2: 0, 3: 0, 4: 0 },
       layout: 'workbook',
       includeConcept: true
     },
     {
-      id: 'first-step',
-      name: '처음 배우기 20',
-      emoji: '🐣',
-      desc: '기본 10 · 유형 8 · 응용 맛보기 2 (20문항)',
-      counts: { 1: 10, 2: 8, 3: 2, 4: 0 },
-      layout: 'workbook',
-      includeConcept: true
-    },
-    {
       id: 'advanced20',
-      name: '심화 특훈 20',
+      name: '심화만 20',
       emoji: '🔥',
-      desc: '상위권 도약 · 심화만 20문항 도전',
+      desc: '상위권 도전 · 심화 20문항',
       counts: { 1: 0, 2: 0, 3: 0, 4: 20 },
       layout: 'workbook',
       includeConcept: false
     },
     {
-      id: 'drill20',
-      name: '연산 1쪽 드릴',
-      emoji: '⚡',
-      desc: '기본 12 · 유형 8 (A4 1쪽 콤팩트 20문항)',
-      counts: { 1: 12, 2: 8, 3: 0, 4: 0 },
-      layout: 'drill',
-      includeConcept: false
-    },
-    {
       id: 'mix15',
-      name: '데일리 알찬 15',
+      name: '알찬 15',
       emoji: '🎯',
-      desc: '기본 5 · 유형 5 · 응용 3 · 심화 2 (15문항)',
+      desc: '기본 5 · 유형 5 · 응용 3 · 심화 2',
       counts: { 1: 5, 2: 5, 3: 3, 4: 2 },
       layout: 'workbook',
       includeConcept: true

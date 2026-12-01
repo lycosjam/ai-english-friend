@@ -24,6 +24,7 @@
   }
 
   function getPrimaryTheme(roundSet) {
+    if (roundSet && roundSet.theme) return roundSet.theme;
     const uid = (roundSet.unitIds && roundSet.unitIds[0]) || '2-2-u1';
     const u = MathBank.curriculum.getUnit(uid);
     return (u && u.theme) || { main: '#2563EB', dark: '#1D4ED8', soft: '#EFF6FF', border: '#93C5FD', light: '#DBEAFE' };
@@ -80,9 +81,11 @@
   }
 
   function buildHeaderHTML(roundSet, profile, theme, totalRounds) {
-    const unitLabel = roundSet.unitIds.length === 1
-      ? MathBank.curriculum.getUnit(roundSet.unitIds[0]).semesterLabel + ' · ' + MathBank.curriculum.getUnit(roundSet.unitIds[0]).shortTitle
-      : '2학년 2학기 누적 종합';
+    const unitLabel = roundSet.isPureDrill
+      ? '초등 2학년 · 순수 연산 드릴'
+      : roundSet.unitIds.length === 1
+        ? MathBank.curriculum.getUnit(roundSet.unitIds[0]).semesterLabel + ' · ' + MathBank.curriculum.getUnit(roundSet.unitIds[0]).shortTitle
+        : '2학년 2학기 누적 종합';
     const roundBadge = totalRounds > 1 ? (roundSet.roundNo + '회차 / 총 ' + totalRounds + '회') : (roundSet.roundNo + '회차');
     const scorePer = roundSet.questions.length ? Math.round((100 / roundSet.questions.length) * 10) / 10 : 5;
 
@@ -106,7 +109,7 @@
           '<span><b>소속:</b> ' + esc(profile.school || '초등 2학년') + '</span>' +
           '<span><b>이름:</b> ' + esc(profile.name || '________') + '</span>' +
           '<span><b>날짜:</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.</span>' +
-          '<span class="p-guide-note">※ 문항당 약 ' + scorePer + '점 · 천천히 읽고 식과 답을 써 보세요.</span>' +
+          '<span class="p-guide-note">※ 문항당 약 ' + scorePer + '점 · ' + (roundSet.isPureDrill ? '빠르고 정확하게 계산해 보세요.' : '천천히 읽고 식과 답을 써 보세요.') + '</span>' +
         '</div>' +
       '</header>'
     );
@@ -242,7 +245,7 @@
     return pages;
   }
 
-  /* ---------- 1쪽 콤팩트 연산 드릴형 렌더러 ---------- */
+  /* ---------- 1쪽 순수 연산 드릴형 렌더러 (100% 순수 계산식) ---------- */
   function renderDrillPages(roundSet, profile, theme, totalRounds) {
     const qs = roundSet.questions || [];
     const perPage = 20;
@@ -251,28 +254,22 @@
 
     return chunks.map(function (chunk, pIdx) {
       return (
-        '<section class="a4-sheet drill-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';">' +
-          (pIdx === 0 ? buildHeaderHTML(roundSet, profile, theme, totalRounds) : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>시드: ' + esc(roundSet.seed) + '</span></div>') +
+        '<section class="a4-sheet drill-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + (theme.border || '#CBD5E1') + ';">' +
+          (pIdx === 0 ? buildHeaderHTML(roundSet, profile, theme, totalRounds) : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>코드: ' + esc(roundSet.seed) + '</span></div>') +
           '<div class="drill-grid">' +
             chunk.map(function (q) {
-              const expr = q.visual && q.visual.type === 'formula-card'
-                ? q.visual.html
-                : q.visual && q.visual.type === 'vertical-mul'
-                  ? MathBank.visuals.render(q.visual)
-                  : q.visual && q.visual.type === 'compare-box'
-                    ? MathBank.visuals.render(q.visual)
-                    : '<div class="drill-prompt-txt">' + q.prompt + '</div><span class="p-ans-box sm"></span>';
+              const isVert = q.drillStyle === 'vert';
               return (
-                '<div class="drill-cell">' +
+                '<div class="drill-cell' + (isVert ? ' is-vert' : '') + '">' +
                   '<span class="pq-num sm">' + q.num + '</span>' +
-                  '<div class="drill-body">' + expr + '</div>' +
+                  '<div class="drill-body">' + (q.drillHTML || '') + '</div>' +
                 '</div>'
               );
             }).join('') +
           '</div>' +
           '<footer class="p-footer">' +
-            '<span>초등 2학년 수학 문제은행 · 코드 ' + esc(roundSet.seed) + '</span>' +
-            '<span>- ' + (pIdx + 1) + ' -</span>' +
+            '<span>초등 2학년 연산 드릴 · 코드 ' + esc(roundSet.seed) + '</span>' +
+            '<span>- ' + roundSet.roundNo + '회차 -</span>' +
             '<span>' + esc(roundSet.title) + '</span>' +
           '</footer>' +
         '</section>'
@@ -283,7 +280,7 @@
   /* ---------- 단일 회차 문제지 A4 페이지들 렌더링 ---------- */
   function renderRoundProblemSheets(roundSet, profile, prefs, totalRounds) {
     const theme = getPrimaryTheme(roundSet);
-    if (roundSet.layout === 'drill') {
+    if (roundSet.layout === 'drill' || roundSet.isPureDrill) {
       return renderDrillPages(roundSet, profile, theme, totalRounds);
     }
 
@@ -354,22 +351,23 @@
             '<thead><tr><th>번호</th>' + rounds.map(function (r) { return '<th>' + r.roundNo + '회차</th>'; }).join('') + '</tr></thead>' +
             '<tbody>' + rowsHTML + '</tbody>' +
           '</table>' +
-          '<footer class="p-footer"><span>엄마표 빠른 채점 정답지</span><span>정답표</span><span>' + esc(first.title) + '</span></footer>' +
+          '<footer class="p-footer"><span>빠른 채점 정답지</span><span>정답표</span><span>' + esc(first.title) + '</span></footer>' +
         '</section>';
     } else {
       const qs = first.questions || [];
-      const explainList = prefs.explainMode === 'all'
-        ? qs
-        : qs.filter(function (q) { return q.level >= 3; });
+      const isPureDrill = !!first.isPureDrill;
+      const explainList = isPureDrill
+        ? []
+        : (prefs.explainMode === 'all' ? qs : qs.filter(function (q) { return q.level >= 3; }));
 
-      const explainToShow = explainList.length > 0 ? explainList : qs.slice(0, 8);
+      const explainToShow = isPureDrill ? [] : (explainList.length > 0 ? explainList : qs.slice(0, 8));
       const firstPageExplain = explainToShow.slice(0, 8);
       const overflowExplain = explainToShow.slice(8);
 
       html +=
         '<section class="a4-sheet answer-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';">' +
           '<div class="ans-header">' +
-            '<div><h2>[정답 및 엄마표 해설지] ' + esc(first.title) + ' · ' + first.roundNo + '회차</h2>' +
+            '<div><h2>[' + (isPureDrill ? '정답지' : '정답 및 엄마표 해설지') + '] ' + esc(first.title) + ' · ' + first.roundNo + '회차</h2>' +
             '<p>' + esc(first.subtitle) + ' · 코드 ' + esc(first.seed) + '</p></div>' +
             '<span class="ans-date">' + formatToday() + '</span>' +
           '</div>' +
@@ -378,19 +376,21 @@
               const lvl = MathBank.curriculum.getLevel(q.level);
               return (
                 '<div class="aq-cell">' +
-                  '<span class="aq-num" style="background:' + lvl.soft + ';color:' + lvl.dark + ';">' + q.num + '</span>' +
+                  '<span class="aq-num" style="background:' + (isPureDrill ? theme.soft : lvl.soft) + ';color:' + (isPureDrill ? theme.dark : lvl.dark) + ';">' + q.num + '</span>' +
                   '<span class="aq-val">' + esc(q.answerDisplay || q.answer) + '</span>' +
                 '</div>'
               );
             }).join('') +
           '</div>' +
-          '<div class="ans-explain-section">' +
-            '<h3>📝 ' + (prefs.explainMode === 'all' ? '전체 문항 단계별 해설 & 지도 팁' : '응용 · ★심화 단계별 해설 & 엄마표 지도 팁') + '</h3>' +
-            '<div class="ans-explain-list">' +
-              firstPageExplain.map(function (q) { return renderExplainItem(q, null); }).join('') +
-            '</div>' +
-          '</div>' +
-          '<footer class="p-footer"><span>코드 ' + esc(first.seed) + '</span><span>정답·해설지</span><span>' + esc(first.title) + '</span></footer>' +
+          (firstPageExplain.length
+            ? '<div class="ans-explain-section">' +
+                '<h3>📝 ' + (prefs.explainMode === 'all' ? '전체 문항 단계별 해설 & 지도 팁' : '응용 · ★심화 단계별 해설 & 엄마표 지도 팁') + '</h3>' +
+                '<div class="ans-explain-list">' +
+                  firstPageExplain.map(function (q) { return renderExplainItem(q, null); }).join('') +
+                '</div>' +
+              '</div>'
+            : '') +
+          '<footer class="p-footer"><span>코드 ' + esc(first.seed) + '</span><span>정답지</span><span>' + esc(first.title) + '</span></footer>' +
         '</section>';
 
       const perExtra = 10;
@@ -407,7 +407,7 @@
       }
     }
 
-    if (rounds.length > 1) {
+    if (rounds.length > 1 && !first.isPureDrill) {
       const hardNotes = [];
       rounds.forEach(function (r) {
         r.questions.forEach(function (q) {
