@@ -80,12 +80,27 @@
     return '';
   }
 
+  function getUnitRibbonLabel(roundSet) {
+    if (roundSet && roundSet.ribbonLabel) return roundSet.ribbonLabel;
+    if (roundSet && roundSet.isPureDrill) return '초등 순수 연산 드릴';
+    if (roundSet && roundSet.unitIds && roundSet.unitIds.length === 1) {
+      const u = MathBank.curriculum.getUnit(roundSet.unitIds[0]);
+      if (u) return u.semesterLabel + ' · ' + u.shortTitle;
+    }
+    if (roundSet && roundSet.unitIds && roundSet.unitIds.length > 1) {
+      const sems = {};
+      roundSet.unitIds.forEach(function (uid) {
+        const u = MathBank.curriculum.getUnit(uid);
+        if (u) sems[u.semester] = u.semesterLabel;
+      });
+      const keys = Object.keys(sems);
+      if (keys.length === 1) return sems[keys[0]] + ' 누적 종합';
+    }
+    return '초등 2학년 누적 종합';
+  }
+
   function buildHeaderHTML(roundSet, profile, theme, totalRounds) {
-    const unitLabel = roundSet.isPureDrill
-      ? (roundSet.ribbonLabel || '초등 순수 연산 드릴')
-      : (roundSet.unitIds && roundSet.unitIds.length === 1 && MathBank.curriculum.getUnit(roundSet.unitIds[0]))
-        ? MathBank.curriculum.getUnit(roundSet.unitIds[0]).semesterLabel + ' · ' + MathBank.curriculum.getUnit(roundSet.unitIds[0]).shortTitle
-        : '2학년 2학기 누적 종합';
+    const unitLabel = getUnitRibbonLabel(roundSet);
     const roundBadge = totalRounds > 1 ? (roundSet.roundNo + '회차 / 총 ' + totalRounds + '회') : (roundSet.roundNo + '회차');
     const scorePer = roundSet.questions.length ? Math.round((100 / roundSet.questions.length) * 10) / 10 : 5;
 
@@ -477,6 +492,11 @@
     return html;
   }
 
+  function renderAnswersOnlyHTML(rounds, prefs) {
+    const list = Array.isArray(rounds) ? rounds : [rounds];
+    return renderAnswerSheets(list, Object.assign({}, prefs || {}, { includeAnswers: true }));
+  }
+
   function triggerPrint(rounds, profile, prefs) {
     const printRoot = document.getElementById('print-root');
     if (!printRoot) return;
@@ -492,8 +512,25 @@
     }, 120);
   }
 
+  function triggerPrintAnswersOnly(rounds, prefs) {
+    const printRoot = document.getElementById('print-root');
+    if (!printRoot) return;
+    printRoot.innerHTML = renderAnswersOnlyHTML(rounds, prefs);
+    const titlePrev = document.title;
+    const first = Array.isArray(rounds) ? rounds[0] : rounds;
+    if (first && first.title) {
+      document.title = '[정답지]_' + first.title + '_' + first.seed;
+    }
+    setTimeout(function () {
+      global.print();
+      setTimeout(function () { document.title = titlePrev; }, 500);
+    }, 120);
+  }
+
   MathBank.pdfSheet = {
     renderBatchHTML: renderBatchHTML,
-    triggerPrint: triggerPrint
+    renderAnswersOnlyHTML: renderAnswersOnlyHTML,
+    triggerPrint: triggerPrint,
+    triggerPrintAnswersOnly: triggerPrintAnswersOnly
   };
 })(window);

@@ -281,29 +281,61 @@
     });
   }
 
+  const WRONG_REVIEW_THEME = {
+    main: '#E11D48',
+    dark: '#BE123C',
+    soft: '#FFF1F2',
+    border: '#FDA4AF',
+    light: '#FFE4E6'
+  };
+
   /* 오답노트 기반 숫자 변형 복습 세트 생성 (PDF 용) */
-  function buildWrongNoteReviewSet(wrongNotes, targetCount, seed) {
-    const count = Math.max(1, Math.min(30, Number(targetCount || Math.min(20, Math.max(6, wrongNotes.length * 2)))));
+  function buildWrongNoteReviewSet(wrongNotes, targetCount, seed, opts) {
+    opts = opts || {};
+    const list = wrongNotes || [];
+    const rawCount = targetCount === 'exact'
+      ? Math.max(1, list.length)
+      : Number(targetCount || Math.min(20, Math.max(8, list.length * 2)));
+    const count = Math.max(1, Math.min(30, rawCount));
     const s = seed || MathBank.prng.makeCode('REV');
     const rng = MathBank.prng.create(s);
-    const usedFps = {};
+    const usedFps = opts.sharedUsedFps || {};
 
     const entries = [];
-    (wrongNotes || []).forEach(function (w) {
+    const seenKeys = {};
+    list.forEach(function (w) {
       if (w.fp) usedFps[w.fp] = true;
+      if (w.key) usedFps[w.key] = true;
+      if (w.question && w.question.fp) usedFps[w.question.fp] = true;
       const tplId = w.templateId || (w.question && w.question.templateId) || '';
       const drillTopicId = w.drillTopicId || (w.question && w.question.drillTopicId) || '';
       if (tplId && templateMap[tplId]) {
-        entries.push({ kind: 'tpl', tpl: templateMap[tplId], lessonId: w.lessonId || '' });
+        const k = 'tpl:' + tplId + ':' + (w.lessonId || '');
+        if (!seenKeys[k] || targetCount === 'exact') {
+          seenKeys[k] = true;
+          entries.push({ kind: 'tpl', tpl: templateMap[tplId], lessonId: w.lessonId || '' });
+        }
       } else if (drillTopicId && MathBank.drillBank && MathBank.drillBank.makeVariant) {
-        entries.push({ kind: 'drill', wrong: w });
+        const k = 'dr:' + drillTopicId + ':' + (w.drillStyle || 'horiz');
+        if (!seenKeys[k] || targetCount === 'exact') {
+          seenKeys[k] = true;
+          entries.push({ kind: 'drill', wrong: w });
+        }
+      } else if (w.question) {
+        entries.push({ kind: 'static', wrong: w });
       }
     });
 
     if (!entries.length) {
       return {
-        seed: s, roundNo: 1, title: '오답 맞춤 복습지', subtitle: '오답 기록 없음',
-        unitIds: [], counts: { 1: 0, 2: 0, 3: 0, 4: 0 }, layout: 'workbook', includeConcept: false, questions: []
+        seed: s, roundNo: opts.roundNo || 1,
+        title: opts.title || '오답노트 유형 맞춤 학습지',
+        ribbonLabel: '📝 오답노트 유형 맞춤 복습지',
+        subtitle: '저장된 오답이 없어요',
+        unitIds: [], counts: { 1: 0, 2: 0, 3: 0, 4: 0 },
+        theme: WRONG_REVIEW_THEME,
+        isWrongReview: true,
+        layout: 'workbook', includeConcept: false, questions: []
       };
     }
 
@@ -319,11 +351,17 @@
         cursor = 0;
       }
       const item = order[cursor++];
-      const q = item.kind === 'tpl'
-        ? instantiateFromTemplate(item.tpl, rng, usedFps, 28, { lessonId: item.lessonId })
-        : MathBank.drillBank.makeVariant(item.wrong, rng, usedFps);
+      let q = null;
+      if (item.kind === 'tpl') {
+        q = instantiateFromTemplate(item.tpl, rng, usedFps, 28, { lessonId: item.lessonId });
+      } else if (item.kind === 'drill') {
+        q = MathBank.drillBank.makeVariant(item.wrong, rng, usedFps);
+      } else if (item.kind === 'static' && item.wrong && item.wrong.question) {
+        q = Object.assign({}, item.wrong.question);
+      }
       if (q) {
         q.num = questions.length + 1;
+        q.layoutWidth = q.layoutWidth || 'half';
         q.isReviewVariant = true;
         questions.push(q);
         counts[q.level || 1] = (counts[q.level || 1] || 0) + 1;
@@ -336,15 +374,39 @@
 
     return {
       seed: s,
-      roundNo: 1,
-      title: '오답 변형 맞춤 복습지',
-      subtitle: '틀렸던 유형을 새 숫자로 다시 풀어요 · ' + buildMixSummary(counts),
+      roundNo: opts.roundNo || 1,
+      title: opts.title || '오답노트 유형 맞춤 학습지',
+      ribbonLabel: opts.ribbonLabel || '📝 오답노트 유형 맞춤 복습지',
+      subtitle: '틀렸던 유형 ' + entries.length + '종 변형 출제 · ' + buildMixSummary(counts),
       unitIds: Object.keys(unitSet).length ? Object.keys(unitSet) : ['2-2-u1'],
       counts: counts,
+      theme: WRONG_REVIEW_THEME,
+      isWrongReview: true,
       layout: 'workbook',
       includeConcept: false,
       questions: questions
     };
+  }
+
+  /* 오답노트 유형 다회차(1~7회) 일괄 생성 */
+  function buildWrongNoteMultiRoundBatch(wrongNotes, targetCount, roundsCount, opts) {
+    opts = opts || {};
+    const n = Math.max(1, Math.min(7, Number(roundsCount || 1)));
+    const baseSeed = opts.seed || MathBank.prng.makeCode('REV');
+    const sharedUsedFps = {};
+    const rounds = [];
+    for (let r = 1; r <= n; r++) {
+      rounds.push(buildWrongNoteReviewSet(
+        wrongNotes,
+        targetCount,
+        n === 1 ? baseSeed : (baseSeed + '-R' + r),
+        Object.assign({}, opts, {
+          roundNo: r,
+          sharedUsedFps: sharedUsedFps
+        })
+      ));
+    }
+    return rounds;
   }
 
   function buildDefaultTitle(unitIds, lessonIds, counts) {
@@ -390,6 +452,7 @@
     buildWrongNoteVariantQuiz: buildWrongNoteVariantQuiz,
     buildLessonStarterSet: buildLessonStarterSet,
     buildWrongNoteReviewSet: buildWrongNoteReviewSet,
+    buildWrongNoteMultiRoundBatch: buildWrongNoteMultiRoundBatch,
     buildMixSummary: buildMixSummary,
     getStats: getStats
   };
