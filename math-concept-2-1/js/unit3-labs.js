@@ -742,6 +742,206 @@
     );
   }
 
+  /* --- 교과서 수직선 점프 전략 SVG (2차시 28+19 · 5차시 40−18) --- */
+  function renderJumpStrategySVG(spec) {
+    // spec.mode: 'add-split' | 'add-over' | 'sub-split' | 'sub-over'
+    const isAdd = spec.mode === 'add-split' || spec.mode === 'add-over';
+    const isOver = spec.mode === 'add-over' || spec.mode === 'sub-over';
+    let inner = '';
+
+    if (spec.mode === 'add-split') {
+      // 28 + 19 -> 19 = 10 + 9 -> 28 --(+10)--> 38 --(+9)--> 47
+      inner =
+        '<g class="th-cue-box" data-cue="jmp-0">' +
+          '<rect x="70" y="8" width="300" height="36" rx="18" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2.5"/>' +
+          '<text x="220" y="31" text-anchor="middle" font-size="16" font-weight="900" fill="#92400E">' + spec.topText + '</text>' +
+        '</g>' +
+        '<line x1="26" y1="146" x2="414" y2="146" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<polygon points="418,146 406,139 406,153" fill="#334155"/>' +
+        '<polygon points="22,146 34,139 34,153" fill="#334155"/>' +
+        '<circle cx="72" cy="146" r="7" fill="#1E293B"/>' +
+        '<text x="72" y="178" text-anchor="middle" font-size="22" font-weight="900" fill="#1E293B">' + spec.start + '</text>' +
+        '<g class="th-cue-box" data-cue="jmp-1">' +
+          '<path d="M 74 138 Q 158 56 242 138" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>' +
+          '<polygon points="246,141 233,138 242,128" fill="#2563EB"/>' +
+          '<rect x="122" y="64" width="72" height="30" rx="15" fill="#2563EB"/>' +
+          '<text x="158" y="84" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">' + spec.step1 + '</text>' +
+          '<circle cx="246" cy="146" r="8" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.5"/>' +
+          '<text x="246" y="178" text-anchor="middle" font-size="22" font-weight="900" fill="#1D4ED8">' + spec.mid + '</text>' +
+        '</g>' +
+        '<g class="th-cue-box" data-cue="jmp-2">' +
+          '<path d="M 250 138 Q 314 66 374 138" fill="none" stroke="#16A34A" stroke-width="4" stroke-linecap="round"/>' +
+          '<polygon points="378,141 365,138 374,128" fill="#16A34A"/>' +
+          '<rect x="280" y="70" width="66" height="30" rx="15" fill="#16A34A"/>' +
+          '<text x="313" y="90" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">' + spec.step2 + '</text>' +
+          '<circle cx="378" cy="146" r="10" fill="#FACC15" stroke="#15803D" stroke-width="3"/>' +
+          '<rect x="348" y="160" width="60" height="34" rx="12" fill="#DCFCE7" stroke="#16A34A" stroke-width="2.5"/>' +
+          '<text x="378" y="184" text-anchor="middle" font-size="22" font-weight="900" fill="#15803D">' + spec.end + '</text>' +
+        '</g>';
+    } else if (spec.mode === 'add-over') {
+      // 28 --(+20)--> 48 (over by 1!) --(-1 back)--> 47
+      inner =
+        '<g class="th-cue-box" data-cue="jmp-0">' +
+          '<rect x="30" y="8" width="380" height="36" rx="18" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2.5"/>' +
+          '<text x="220" y="31" text-anchor="middle" font-size="16" font-weight="900" fill="#92400E">' + spec.topText + '</text>' +
+        '</g>' +
+        '<line x1="26" y1="138" x2="414" y2="138" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<polygon points="418,138 406,131 406,145" fill="#334155"/>' +
+        '<polygon points="22,138 34,131 34,145" fill="#334155"/>' +
+        '<circle cx="68" cy="138" r="7" fill="#1E293B"/>' +
+        '<text x="68" y="170" text-anchor="middle" font-size="22" font-weight="900" fill="#1E293B">' + spec.start + '</text>' +
+        '<g class="th-cue-box" data-cue="jmp-1">' +
+          '<path d="M 72 130 Q 224 44 374 130" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>' +
+          '<polygon points="378,133 364,131 371,120" fill="#2563EB"/>' +
+          '<rect x="186" y="54" width="76" height="32" rx="16" fill="#2563EB"/>' +
+          '<text x="224" y="76" text-anchor="middle" font-size="18" font-weight="900" fill="#FFFFFF">' + spec.step1 + '</text>' +
+          '<circle cx="378" cy="138" r="8" fill="#94A3B8" stroke="#1E293B" stroke-width="2"/>' +
+          '<text x="378" y="170" text-anchor="middle" font-size="20" font-weight="900" fill="#64748B">' + spec.mid + '</text>' +
+        '</g>' +
+        '<g class="th-cue-box" data-cue="jmp-2">' +
+          '<path d="M 374 148 Q 334 202 296 148" fill="none" stroke="#EC4899" stroke-width="4" stroke-linecap="round"/>' +
+          '<polygon points="292,144 306,147 297,157" fill="#EC4899"/>' +
+          '<rect x="300" y="178" width="66" height="28" rx="14" fill="#EC4899"/>' +
+          '<text x="333" y="197" text-anchor="middle" font-size="16" font-weight="900" fill="#FFFFFF">' + spec.step2 + ' ↩</text>' +
+          '<circle cx="290" cy="138" r="10" fill="#FACC15" stroke="#15803D" stroke-width="3"/>' +
+          '<rect x="218" y="156" width="64" height="34" rx="12" fill="#DCFCE7" stroke="#16A34A" stroke-width="2.5"/>' +
+          '<text x="250" y="180" text-anchor="middle" font-size="22" font-weight="900" fill="#15803D">' + spec.end + '</text>' +
+        '</g>';
+    } else if (spec.mode === 'sub-split') {
+      // 40 --(-10)--> 30 --(-8)--> 22 (right to left!)
+      inner =
+        '<g class="th-cue-box" data-cue="jmp-0">' +
+          '<rect x="70" y="8" width="300" height="36" rx="18" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2.5"/>' +
+          '<text x="220" y="31" text-anchor="middle" font-size="16" font-weight="900" fill="#92400E">' + spec.topText + '</text>' +
+        '</g>' +
+        '<line x1="26" y1="146" x2="414" y2="146" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<polygon points="418,146 406,139 406,153" fill="#334155"/>' +
+        '<polygon points="22,146 34,139 34,153" fill="#334155"/>' +
+        '<circle cx="372" cy="146" r="7" fill="#1E293B"/>' +
+        '<text x="372" y="178" text-anchor="middle" font-size="22" font-weight="900" fill="#1E293B">' + spec.start + '</text>' +
+        '<g class="th-cue-box" data-cue="jmp-1">' +
+          '<path d="M 368 138 Q 284 56 202 138" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>' +
+          '<polygon points="198,141 211,138 202,128" fill="#2563EB"/>' +
+          '<rect x="248" y="64" width="72" height="30" rx="15" fill="#2563EB"/>' +
+          '<text x="284" y="84" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">' + spec.step1 + '</text>' +
+          '<circle cx="198" cy="146" r="8" fill="#2563EB" stroke="#FFFFFF" stroke-width="2.5"/>' +
+          '<text x="198" y="178" text-anchor="middle" font-size="22" font-weight="900" fill="#1D4ED8">' + spec.mid + '</text>' +
+        '</g>' +
+        '<g class="th-cue-box" data-cue="jmp-2">' +
+          '<path d="M 194 138 Q 130 66 70 138" fill="none" stroke="#16A34A" stroke-width="4" stroke-linecap="round"/>' +
+          '<polygon points="66,141 79,138 70,128" fill="#16A34A"/>' +
+          '<rect x="98" y="70" width="66" height="30" rx="15" fill="#16A34A"/>' +
+          '<text x="131" y="90" text-anchor="middle" font-size="17" font-weight="900" fill="#FFFFFF">' + spec.step2 + '</text>' +
+          '<circle cx="66" cy="146" r="10" fill="#FACC15" stroke="#15803D" stroke-width="3"/>' +
+          '<rect x="36" y="160" width="60" height="34" rx="12" fill="#DCFCE7" stroke="#16A34A" stroke-width="2.5"/>' +
+          '<text x="66" y="184" text-anchor="middle" font-size="22" font-weight="900" fill="#15803D">' + spec.end + '</text>' +
+        '</g>';
+    } else {
+      // sub-over: 40 --(-20)--> 20 --(+2 forward)--> 22
+      inner =
+        '<g class="th-cue-box" data-cue="jmp-0">' +
+          '<rect x="30" y="8" width="380" height="36" rx="18" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2.5"/>' +
+          '<text x="220" y="31" text-anchor="middle" font-size="16" font-weight="900" fill="#92400E">' + spec.topText + '</text>' +
+        '</g>' +
+        '<line x1="26" y1="138" x2="414" y2="138" stroke="#334155" stroke-width="3.5" stroke-linecap="round"/>' +
+        '<polygon points="418,138 406,131 406,145" fill="#334155"/>' +
+        '<polygon points="22,138 34,131 34,145" fill="#334155"/>' +
+        '<circle cx="372" cy="138" r="7" fill="#1E293B"/>' +
+        '<text x="372" y="170" text-anchor="middle" font-size="22" font-weight="900" fill="#1E293B">' + spec.start + '</text>' +
+        '<g class="th-cue-box" data-cue="jmp-1">' +
+          '<path d="M 368 130 Q 218 44 68 130" fill="none" stroke="#2563EB" stroke-width="4" stroke-linecap="round"/>' +
+          '<polygon points="64,133 78,131 71,120" fill="#2563EB"/>' +
+          '<rect x="180" y="54" width="76" height="32" rx="16" fill="#2563EB"/>' +
+          '<text x="218" y="76" text-anchor="middle" font-size="18" font-weight="900" fill="#FFFFFF">' + spec.step1 + '</text>' +
+          '<circle cx="64" cy="138" r="8" fill="#94A3B8" stroke="#1E293B" stroke-width="2"/>' +
+          '<text x="64" y="170" text-anchor="middle" font-size="20" font-weight="900" fill="#64748B">' + spec.mid + '</text>' +
+        '</g>' +
+        '<g class="th-cue-box" data-cue="jmp-2">' +
+          '<path d="M 68 148 Q 108 202 146 148" fill="none" stroke="#EC4899" stroke-width="4" stroke-linecap="round"/>' +
+          '<polygon points="150,144 136,147 145,157" fill="#EC4899"/>' +
+          '<rect x="76" y="178" width="66" height="28" rx="14" fill="#EC4899"/>' +
+          '<text x="109" y="197" text-anchor="middle" font-size="16" font-weight="900" fill="#FFFFFF">↪ ' + spec.step2 + '</text>' +
+          '<circle cx="152" cy="138" r="10" fill="#FACC15" stroke="#15803D" stroke-width="3"/>' +
+          '<rect x="162" y="156" width="64" height="34" rx="12" fill="#DCFCE7" stroke="#16A34A" stroke-width="2.5"/>' +
+          '<text x="194" y="180" text-anchor="middle" font-size="22" font-weight="900" fill="#15803D">' + spec.end + '</text>' +
+        '</g>';
+    }
+
+    return (
+      '<div class="u3-svg-stage">' +
+        '<svg viewBox="0 0 440 212" class="u3-strat-svg" xmlns="http://www.w3.org/2000/svg">' + inner + '</svg>' +
+      '</div>'
+    );
+  }
+
+  /* --- 교과서 p.67 건네주기(28+19 → 30+17) 직관 SVG --- */
+  function renderTransferVisualSVG(spec) {
+    // spec: { a: 28, b: 19, move: 2, newA: 30, newB: 17, total: 47 }
+    return (
+      '<div class="u3-svg-stage">' +
+        '<svg viewBox="0 0 440 212" class="u3-strat-svg" xmlns="http://www.w3.org/2000/svg">' +
+          '<g class="th-cue-box" data-cue="tr-0">' +
+            '<rect x="20" y="64" width="142" height="62" rx="14" fill="#DBEAFE" stroke="#2563EB" stroke-width="3"/>' +
+            '<text x="74" y="92" text-anchor="middle" font-size="26" font-weight="900" fill="#1D4ED8">' + spec.a + '</text>' +
+            '<text x="74" y="114" text-anchor="middle" font-size="12" font-weight="800" fill="#1E40AF">30까지 2 부족!</text>' +
+            '<rect x="122" y="74" width="32" height="42" rx="8" fill="#FEF3C7" stroke="#D97706" stroke-width="2.5" stroke-dasharray="5 3"/>' +
+            '<text x="138" y="101" text-anchor="middle" font-size="15" font-weight="900" fill="#B45309">+' + spec.move + '</text>' +
+          '</g>' +
+          '<text x="202" y="103" text-anchor="middle" font-size="26" font-weight="900" fill="#475569">+</text>' +
+          '<g class="th-cue-box" data-cue="tr-1">' +
+            '<rect x="242" y="64" width="176" height="62" rx="14" fill="#FCE7F3" stroke="#EC4899" stroke-width="3"/>' +
+            '<rect x="250" y="74" width="38" height="42" rx="8" fill="#FACC15" stroke="#B45309" stroke-width="2.5"/>' +
+            '<text x="269" y="101" text-anchor="middle" font-size="16" font-weight="900" fill="#78350F">−' + spec.move + '</text>' +
+            '<text x="352" y="92" text-anchor="middle" font-size="26" font-weight="900" fill="#BE185D">' + spec.b + ' → ' + spec.newB + '</text>' +
+            '<text x="352" y="114" text-anchor="middle" font-size="12" font-weight="800" fill="#9D174D">' + spec.move + '개 건네주고 남음</text>' +
+            '<path d="M 268 72 Q 204 8 142 70" fill="none" stroke="#F59E0B" stroke-width="4" stroke-linecap="round"/>' +
+            '<polygon points="138,74 143,60 153,69" fill="#F59E0B"/>' +
+            '<rect x="152" y="12" width="108" height="28" rx="14" fill="#F59E0B"/>' +
+            '<text x="206" y="31" text-anchor="middle" font-size="13.5" font-weight="900" fill="#FFFFFF">' + spec.move + '를 건네줘요!</text>' +
+          '</g>' +
+          '<g class="th-cue-box" data-cue="tr-2">' +
+            '<rect x="52" y="148" width="336" height="52" rx="16" fill="#DCFCE7" stroke="#16A34A" stroke-width="3"/>' +
+            '<text x="220" y="182" text-anchor="middle" font-size="25" font-weight="900" fill="#15803D">' + spec.newA + ' + ' + spec.newB + ' = ' + spec.total + '</text>' +
+          '</g>' +
+        '</svg>' +
+      '</div>'
+    );
+  }
+
+  /* --- 교과서 p.75 똑같이 밀기(40−18 → 42−20) 직관 SVG --- */
+  function renderShiftBarSVG(spec) {
+    // spec: { a: 40, b: 18, shift: 2, newA: 42, newB: 20, total: 22 }
+    return (
+      '<div class="u3-svg-stage">' +
+        '<svg viewBox="0 0 440 212" class="u3-strat-svg" xmlns="http://www.w3.org/2000/svg">' +
+          '<g class="th-cue-box" data-cue="sh-0">' +
+            '<rect x="86" y="24" width="234" height="44" rx="12" fill="#DBEAFE" stroke="#2563EB" stroke-width="3"/>' +
+            '<text x="203" y="52" text-anchor="middle" font-size="19" font-weight="900" fill="#1D4ED8">' + spec.a + ' − ' + spec.b + ' (사이의 거리)</text>' +
+            '<text x="86" y="17" text-anchor="middle" font-size="15" font-weight="900" fill="#1E293B">' + spec.b + '</text>' +
+            '<text x="320" y="17" text-anchor="middle" font-size="15" font-weight="900" fill="#1E293B">' + spec.a + '</text>' +
+          '</g>' +
+          '<g class="th-cue-box" data-cue="sh-1">' +
+            '<path d="M 86 72 Q 108 102 128 118" fill="none" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>' +
+            '<polygon points="132,122 119,119 126,110" fill="#F59E0B"/>' +
+            '<path d="M 320 72 Q 342 102 362 118" fill="none" stroke="#F59E0B" stroke-width="3.5" stroke-linecap="round"/>' +
+            '<polygon points="366,122 353,119 360,110" fill="#F59E0B"/>' +
+            '<rect x="148" y="82" width="166" height="30" rx="15" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2.5"/>' +
+            '<text x="231" y="102" text-anchor="middle" font-size="14" font-weight="900" fill="#92400E">양쪽 똑같이 +' + spec.shift + ' 밀기! ➔</text>' +
+          '</g>' +
+          '<g class="th-cue-box" data-cue="sh-2">' +
+            '<rect x="132" y="126" width="234" height="46" rx="12" fill="#DCFCE7" stroke="#16A34A" stroke-width="3"/>' +
+            '<text x="249" y="156" text-anchor="middle" font-size="22" font-weight="900" fill="#15803D">' + spec.newA + ' − ' + spec.newB + ' = ' + spec.total + '</text>' +
+            '<line x1="26" y1="188" x2="414" y2="188" stroke="#64748B" stroke-width="2.5"/>' +
+            '<circle cx="132" cy="188" r="5" fill="#16A34A"/>' +
+            '<text x="132" y="206" text-anchor="middle" font-size="15" font-weight="900" fill="#15803D">' + spec.newB + '</text>' +
+            '<circle cx="366" cy="188" r="5" fill="#16A34A"/>' +
+            '<text x="366" y="206" text-anchor="middle" font-size="15" font-weight="900" fill="#15803D">' + spec.newA + '</text>' +
+          '</g>' +
+        '</svg>' +
+      '</div>'
+    );
+  }
+
   MathApp.unit3Visuals = {
     renderVerticalCalc: renderVerticalCalc,
     renderTapeDiagram: renderTapeDiagram,
@@ -749,6 +949,9 @@
     renderSplitCalc: renderSplitCalc,
     renderCarryVisual: renderCarryVisual,
     renderBorrowVisual: renderBorrowVisual,
-    renderSplitTreeVisual: renderSplitTreeVisual
+    renderSplitTreeVisual: renderSplitTreeVisual,
+    renderJumpStrategySVG: renderJumpStrategySVG,
+    renderTransferVisualSVG: renderTransferVisualSVG,
+    renderShiftBarSVG: renderShiftBarSVG
   };
 })(window);

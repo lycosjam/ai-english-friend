@@ -249,7 +249,7 @@
                 '<div class="q-prompt">' + q.prompt + '</div>' +
                 '<button class="mini-speak-btn" id="q-speak" title="문제 읽어주기">🔊</button>' +
               '</div>' +
-              (q.visual ? '<div class="q-visual">' + MathApp.labs.renderVisual(q.visual) + '</div>' : '') +
+              (q.visual ? '<div class="q-visual" id="q-visual"><div class="q-vis-inner" id="q-vis-inner">' + MathApp.labs.renderVisual(q.visual) + '</div></div>' : '') +
               hintAreaHTML +
             '</div>' +
             '<div class="q-answer-col">' +
@@ -258,6 +258,25 @@
           '</div>' +
           solvedFeedbackHTML +
         '</div>';
+
+      // Auto-scale problem visual to fill available .q-visual area cleanly
+      const fitQuizVisual = function () {
+        const box = container.querySelector('#q-visual');
+        const inner = container.querySelector('#q-vis-inner');
+        if (!box || !inner) return;
+        inner.style.transform = 'none';
+        const availW = Math.max(120, box.clientWidth - 20);
+        const availH = Math.max(100, box.clientHeight - 18);
+        const natW = Math.max(1, inner.scrollWidth);
+        const natH = Math.max(1, inner.scrollHeight);
+        const scale = Math.max(0.74, Math.min(1.5, Math.min(availW / natW, availH / natH)));
+        inner.style.transform = 'scale(' + scale.toFixed(3) + ')';
+      };
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(fitQuizVisual);
+      } else {
+        fitQuizVisual();
+      }
 
       if (ENABLE_TEMP_NEXT_BTN) {
         const tempPrev = container.querySelector('#temp-prev-q');

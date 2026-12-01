@@ -1613,11 +1613,19 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .studio-mode .theater-card { gap: 10px; }
 .studio-mode .th-stage {
   position: relative;
+  height: clamp(270px, 44vh, 415px);
   min-height: 270px;
-  padding: 36px 14px 20px;
+  padding: 36px 14px 18px;
   border-radius: 16px;
   border: 1.5px solid #E2E8F0;
   background-color: #FAFCFF;
+  overflow: hidden;
+}
+.th-stage-inner {
+  width: min(100%, 450px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transform-origin: center center;
+  transition: transform 0.14s ease-out;
 }
 .th-stage-dots {
   position: absolute; top: 8px; left: 10px; z-index: 4;
@@ -1662,12 +1670,18 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
 .studio-mode .q-prompt { font-size: 18px; line-height: 1.48; }
 .studio-mode .q-visual {
   margin-bottom: 0;
-  padding: 14px 10px;
+  padding: 12px 10px;
   border-radius: 16px;
   background: #F8FAFC;
   border: 1.5px solid #E2E8F0;
   display: flex; align-items: center; justify-content: center;
-  min-height: 138px;
+  height: clamp(150px, 23vh, 225px);
+  overflow: hidden;
+}
+.q-vis-inner {
+  width: min(100%, 420px);
+  display: flex; flex-direction: column; align-items: center; justify-content: center;
+  transform-origin: center center;
 }
 /* 문제 안 이중 테두리 제거 → 깔끔하고 넓게 */
 .studio-mode .q-visual .vis-vcalc,
@@ -1689,10 +1703,10 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
   .studio-mode .theater-card,
   .studio-mode .lab-card,
   .studio-mode .quiz-card { padding: 20px 22px; }
-  .studio-mode .th-stage { min-height: 345px; padding: 42px 22px 24px; }
+  .studio-mode .th-stage { height: clamp(340px, 48vh, 450px); padding: 40px 20px 20px; }
   .studio-mode .q-prompt { font-size: 20px; }
-  .studio-mode .q-visual { min-height: 190px; padding: 18px 16px; }
-  .studio-mode .vc-cell { font-size: 36px; }
+  .studio-mode .q-visual { height: clamp(200px, 30vh, 270px); padding: 14px 14px; }
+  .studio-mode .vc-cell { font-size: 34px; }
 }
 @media (min-width: 740px) {
   .q-body.has-keypad {
@@ -1700,8 +1714,15 @@ button:disabled { opacity: 0.45; cursor: not-allowed; }
     gap: 22px;
     align-items: center;
   }
-  .q-body.has-keypad .q-visual { min-height: 220px; }
+  .q-body.has-keypad .q-visual { height: clamp(230px, 36vh, 300px); }
   .q-body.has-keypad .kp-wrap { max-width: 100%; }
+}
+
+.u3-svg-stage {
+  width: 100%; display: flex; align-items: center; justify-content: center;
+}
+.u3-strat-svg {
+  width: 100%; height: auto; display: block; overflow: visible;
 }
 
 /* 3단원 원리 극장 전용 그림 도식 (수모형 받아올림/받아내림 · 가르기 나무 · 아이콘 띠 그림) */

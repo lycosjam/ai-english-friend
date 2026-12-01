@@ -904,7 +904,9 @@
           '<div class="th-stage" id="th-stage">' +
             stageDotsHTML +
             '<div class="th-live-ind idle" id="th-live-ind"></div>' +
-            sc.render() +
+            '<div class="th-stage-inner" id="th-stage-inner">' +
+              sc.render() +
+            '</div>' +
           '</div>' +
           '<div class="th-caption-bar">' +
             '<div class="th-caption" id="th-caption">' + captionSegsHTML + '</div>' +
@@ -1026,10 +1028,43 @@
       if (sc.progressive) {
         applyCueHighlight(-1);
       }
+
+      if (typeof requestAnimationFrame === 'function') {
+        requestAnimationFrame(fitStageContent);
+      } else {
+        fitStageContent();
+      }
+    }
+
+    function fitStageContent() {
+      const stage = container.querySelector('#th-stage');
+      const inner = container.querySelector('#th-stage-inner');
+      if (!stage || !inner) return;
+      inner.style.transform = 'none';
+      const availW = Math.max(120, stage.clientWidth - 28);
+      const availH = Math.max(120, stage.clientHeight - 54);
+      const natW = Math.max(1, inner.scrollWidth);
+      const natH = Math.max(1, inner.scrollHeight);
+      const scale = Math.max(0.68, Math.min(1.8, Math.min(availW / natW, availH / natH)));
+      inner.style.transform = 'scale(' + scale.toFixed(3) + ')';
+    }
+
+    function onWindowResize() {
+      fitStageContent();
+    }
+    if (global.addEventListener) {
+      global.addEventListener('resize', onWindowResize);
+    }
+
+    function destroyTheater() {
+      stopAutoPlay();
+      if (global.removeEventListener) {
+        global.removeEventListener('resize', onWindowResize);
+      }
     }
 
     render();
-    return { stop: stopAutoPlay };
+    return { stop: destroyTheater };
   }
 
   function registerTheaters(map) {

@@ -13,6 +13,9 @@
   function carryPic(spec) { return MathApp.unit3Visuals.renderCarryVisual(spec); }
   function borrowPic(spec) { return MathApp.unit3Visuals.renderBorrowVisual(spec); }
   function splitTree(spec) { return MathApp.unit3Visuals.renderSplitTreeVisual(spec); }
+  function jumpSVG(spec) { return MathApp.unit3Visuals.renderJumpStrategySVG(spec); }
+  function transferSVG(spec) { return MathApp.unit3Visuals.renderTransferVisualSVG(spec); }
+  function shiftSVG(spec) { return MathApp.unit3Visuals.renderShiftBarSVG(spec); }
 
   MathApp.theater.registerTheaters({
     /* 1차시 · 여러 가지 방법으로 덧셈 (1) · 17 + 6 = 23 */
@@ -56,19 +59,40 @@
         scenes: [
           {
             cues: [
-              { target: 'sp-0', html: '<b>방법 1</b>: 10 먼저 더하고(38) 9 더 더하기 → <b>47</b>!', text: '방법 일! 십을 먼저 더하고 구를 더 더하면 사십칠!', match: ['방법일', '먼저'] },
-              { target: 'sp-1', html: '<b>방법 2</b>: 20 먼저 더하고(48) 1 빼기 → <b>47</b>!', text: '방법 이! 이십을 먼저 더하고 일을 빼도 사십칠!', match: ['방법이', '이십'] },
-              { target: 'sp-2', html: '<b>방법 3</b>: 28을 <b>30</b>으로 만들고 19에서 2 빼기(17) → <b>47</b>!', text: '방법 삼! 이십팔을 삼십으로 바꾸어 더해도 사십칠이에요!', match: ['방법삼', '삼십'] }
+              { target: 'jmp-0', html: '<b>방법 1 · 나누어 점프!</b> 19를 <b>10과 9</b>로 나누어요.', text: '방법 일! 나누어 점프하기! 십구를 십과 구로 나누어요.', match: ['방법일', '나누어', '십과'] },
+              { target: 'jmp-1', html: '먼저 28에서 <b>+10</b> 크게 점프하면 <b>38</b>!', text: '먼저 이십팔에서 십을 크게 점프하면 삼십팔!', match: ['삼십팔', '38'] },
+              { target: 'jmp-2', html: '이어서 <b>+9</b> 점프하면 <b>47</b> 도착!', text: '이어서 구를 더 점프하면 사십칠에 도착해요!', match: ['사십칠', '47'] }
             ],
             render: function () {
-              return split({
-                title: '28 + 19 = 47 여러 가지 방법',
-                steps: [
-                  { badge: '방법 1', text: '28 <b>+10</b> ➜ 38 <b>+9</b> ➜ <b class="c-t">47</b>' },
-                  { badge: '방법 2', text: '28 <b>+20</b> ➜ 48 <b>−1</b> ➜ <b class="c-o">47</b>' },
-                  { badge: '방법 3', text: '30 + 17 = <b class="c-h">47</b> (+2, −2)' }
-                ]
+              return jumpSVG({
+                mode: 'add-split',
+                topText: '방법 1 · 19를 10과 9로 나누어 점프!',
+                start: 28, step1: '+10', mid: 38, step2: '+9', end: 47
               });
+            }
+          },
+          {
+            cues: [
+              { target: 'jmp-0', html: '<b>방법 2 · 크게 점프 후 1 되돌아오기!</b> 19는 <b>20보다 1 작아요</b>.', text: '방법 이! 십구는 이십보다 딱 일 작은 수예요.', match: ['방법이', '작은'] },
+              { target: 'jmp-1', html: '그래서 먼저 28에서 편하게 <b>+20</b> 점프하면 <b>48</b>!', text: '그래서 먼저 이십팔에서 편하게 이십을 점프하면 사십팔!', match: ['사십팔', '48'] },
+              { target: 'jmp-2', html: '1칸 더 갔으니 거꾸로 <b>−1</b> 돌아오면 <b>47</b>!', text: '한 칸 더 갔으니까 거꾸로 일 돌아오면 사십칠이에요!', match: ['돌아오면', '사십칠', '47'] }
+            ],
+            render: function () {
+              return jumpSVG({
+                mode: 'add-over',
+                topText: '방법 2 · 19는 20보다 1 작아요! (+20 후 −1)',
+                start: 28, step1: '+20', mid: 48, step2: '−1', end: 47
+              });
+            }
+          },
+          {
+            cues: [
+              { target: 'tr-0', html: '<b>방법 3 · 2를 건네줘서 30 만들기!</b> 28은 <b>2</b>만 더 있으면 30이에요.', text: '방법 삼! 이십팔은 이만 더 있으면 깔끔한 삼십이 돼요.', match: ['방법삼', '삼십'] },
+              { target: 'tr-1', html: '19에서 <b>2를 떼어 28에게 건네주면</b> 19는 <b>17</b>이 돼요!', text: '십구에서 이를 떼어 이십팔에게 건네주면 십구는 십칠이 돼요!', match: ['건네주', '십칠', '17'] },
+              { target: 'tr-2', html: '전체 개수는 그대로! 이제 쉬운 덧셈 <b>30 + 17 = 47</b>!', text: '전체 개수는 그대로니까, 쉬운 덧셈 삼십 더하기 십칠은 사십칠이에요!', match: ['사십칠', '47'] }
+            ],
+            render: function () {
+              return transferSVG({ a: 28, b: 19, move: 2, newA: 30, newB: 17, total: 47 });
             }
           }
         ]
@@ -162,19 +186,40 @@
         scenes: [
           {
             cues: [
-              { target: 'sp-0', html: '<b>방법 1</b>: 10 먼저 빼고(30) 8 더 빼기 → <b>22</b>!', text: '방법 일! 십을 먼저 빼고 팔을 더 빼면 이십이!', match: ['방법일', '먼저'] },
-              { target: 'sp-1', html: '<b>방법 2</b>: 20 먼저 빼고(20) 너무 많이 뺀 2 더하기 → <b>22</b>!', text: '방법 이! 이십을 먼저 빼고 이를 더해도 이십이!', match: ['방법이', '이십'] },
-              { target: 'sp-2', html: '<b>방법 3</b>: 둘 다 +2 밀어 <b>42 − 20 = 22</b>!', text: '방법 삼! 둘 다 이만큼 밀어서 사십이 빼기 이십은 이십이에요!', match: ['방법삼', '밀어서'] }
+              { target: 'jmp-0', html: '<b>방법 1 · 나누어 뒤로 점프!</b> 18을 <b>10과 8</b>로 나누어요.', text: '방법 일! 나누어 뒤로 점프하기! 십팔을 십과 팔로 나누어요.', match: ['방법일', '나누어', '십과'] },
+              { target: 'jmp-1', html: '40에서 먼저 뒤로 <b>−10</b> 점프하면 <b>30</b>!', text: '사십에서 먼저 뒤로 십 점프하면 삼십!', match: ['삼십', '30'] },
+              { target: 'jmp-2', html: '이어서 <b>−8</b> 더 뒤로 가면 <b>22</b> 도착!', text: '이어서 팔을 더 뒤로 가면 이십이에 도착해요!', match: ['이십이', '22'] }
             ],
             render: function () {
-              return split({
-                title: '40 − 18 = 22 여러 가지 방법',
-                steps: [
-                  { badge: '방법 1', text: '40 <b>−10</b> ➜ 30 <b>−8</b> ➜ <b class="c-t">22</b>' },
-                  { badge: '방법 2', text: '40 <b>−20</b> ➜ 20 <b>+2</b> ➜ <b class="c-o">22</b>' },
-                  { badge: '방법 3', text: '42 − 20 = <b class="c-h">22</b> (둘 다 +2 밀기)' }
-                ]
+              return jumpSVG({
+                mode: 'sub-split',
+                topText: '방법 1 · 18을 10과 8로 나누어 뒤로 점프!',
+                start: 40, step1: '−10', mid: 30, step2: '−8', end: 22
               });
+            }
+          },
+          {
+            cues: [
+              { target: 'jmp-0', html: '<b>방법 2 · 크게 빼고 2 돌아오기!</b> 18은 <b>20보다 2 작아요</b>.', text: '방법 이! 십팔은 이십보다 이 작은 수예요.', match: ['방법이', '작은'] },
+              { target: 'jmp-1', html: '40에서 편하게 <b>−20</b> 크게 빼면 <b>20</b>!', text: '사십에서 편하게 이십을 크게 빼면 이십!', match: ['크게빼면', '이십', '20'] },
+              { target: 'jmp-2', html: '2칸 너무 많이 뺐으니 앞으로 <b>+2</b> 돌아오면 <b>22</b>!', text: '두 칸 너무 많이 뺐으니까 앞으로 이 돌아오면 이십이에요!', match: ['돌아오면', '이십이', '22'] }
+            ],
+            render: function () {
+              return jumpSVG({
+                mode: 'sub-over',
+                topText: '방법 2 · 18은 20보다 2 작아요! (−20 후 +2)',
+                start: 40, step1: '−20', mid: 20, step2: '+2', end: 22
+              });
+            }
+          },
+          {
+            cues: [
+              { target: 'sh-0', html: '<b>방법 3 · 똑같이 +2 밀기!</b> 18부터 40까지의 길이를 볼까요?', text: '방법 삼! 십팔부터 사십까지의 길이를 볼까요?', match: ['방법삼', '길이'] },
+              { target: 'sh-1', html: '양쪽 끝을 똑같이 <b>+2</b> 밀어도 막대 길이는 그대로예요!', text: '양쪽 끝을 똑같이 이만큼 밀어도 막대 길이는 똑같아요!', match: ['밀어도', '똑같'] },
+              { target: 'sh-2', html: '18→20, 40→42! 이제 쉬운 뺄셈 <b>42 − 20 = 22</b>!', text: '그래서 사십이 빼기 이십은 이십이가 돼요!', match: ['사십이', '이십이', '22'] }
+            ],
+            render: function () {
+              return shiftSVG({ a: 40, b: 18, shift: 2, newA: 42, newB: 20, total: 22 });
             }
           }
         ]
