@@ -333,6 +333,40 @@
 .a4-sheet .vis-vmul { font-size: 15.5pt; }
 .a4-sheet .vmul-row { width: 58px; }
 
+/* 3~6단원 신규 벡터 도판 PDF 규격 */
+.a4-sheet .vis-ruler { max-height: 31mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .vis-tape { max-height: 32mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .vis-tline { max-height: 29mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .vis-unit-vcalc { padding: 5px 11px; font-size: 13pt; }
+.a4-sheet .uvc-row { grid-template-columns: 16px 46px 56px; }
+.a4-sheet .uvc-ans { font-size: 11.5pt; }
+.a4-sheet .vis-clock-svg { width: 33mm; height: auto; }
+.a4-sheet .vis-clocks-row { gap: 4mm; padding: 1mm 0; }
+.a4-sheet .clock-arrow { font-size: 16pt; }
+.a4-sheet .clock-arrow-lbl { font-size: 8.5pt; padding: 1px 6px; }
+.a4-sheet .vis-dclock { padding: 5px 12px; }
+.a4-sheet .dc-time { font-size: 18pt; }
+.a4-sheet .vis-cal-wrap { max-width: 66mm; }
+.a4-sheet .vis-cal-head { font-size: 9.5pt; padding: 3px 6px; }
+.a4-sheet .vis-cal-table { font-size: 8.5pt; }
+.a4-sheet .vis-cal-table td { height: 5.4mm; padding: 1.5px 1px; }
+.a4-sheet .vis-cal-table td.hl .cal-d { width: 16px; height: 16px; font-size: 8.5pt; }
+.a4-sheet .vis-survey-box { padding: 6px 8px; }
+.a4-sheet .vis-survey-title { font-size: 9pt; margin-bottom: 4px; }
+.a4-sheet .survey-chip { padding: 2px 7px; font-size: 9.5pt; }
+.a4-sheet .vis-dt-title { font-size: 9.5pt; margin-bottom: 3px; }
+.a4-sheet .vis-dt-table { font-size: 9.8pt; }
+.a4-sheet .vis-dt-table th, .a4-sheet .vis-dt-table td { padding: 4px 4px; }
+.a4-sheet .vis-dotgraph { max-height: 44mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .vis-pat-strip { padding: 5px; gap: 4px; }
+.a4-sheet .pat-tile { width: 29px; height: 29px; }
+.a4-sheet .pat-svg { width: 22px; height: 22px; }
+.a4-sheet .vis-pat-grid td { width: 29px; height: 29px; }
+.a4-sheet .vis-block-steps { gap: 6px; padding: 5px; }
+.a4-sheet .blk-step-card { padding: 4px 5px; }
+.a4-sheet .blk-step-svg { max-height: 22mm; width: auto; }
+.a4-sheet .blk-step-lbl { font-size: 8.5pt; }
+
 /* 선택지 / 넉넉한 풀이칸 / 연필 필기용 대형 답안칸 */
 .pq-choices {
   display: flex;

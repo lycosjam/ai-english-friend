@@ -962,6 +962,78 @@ input, select { font-family: inherit; }
 .inline-blank.sm { width: 32px; height: 26px; }
 .inline-blank.wide { width: 58px; height: 30px; }
 
+/* 3~6단원 신규 벡터 도판 스타일 */
+.vis-unit-vcalc {
+  display: inline-flex; flex-direction: column; align-items: flex-end;
+  padding: 8px 16px; border-radius: 12px; background: #FFF7ED; border: 1.8px solid #FDBA74;
+  font-size: 20px; font-weight: 900; line-height: 1.4; font-variant-numeric: tabular-nums;
+}
+.uvc-row { display: grid; grid-template-columns: 22px 64px 76px; align-items: center; text-align: right; gap: 4px; }
+.uvc-op { text-align: center; color: #C2410C; }
+.uvc-line { border-bottom: 2.5px solid #1E293B; padding-bottom: 4px; margin-bottom: 7px; }
+.uvc-ans { display: flex; align-items: center; gap: 5px; font-size: 16px; color: #334155; }
+
+.vis-clocks-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
+.vis-clock-svg { width: 156px; height: auto; display: block; flex-shrink: 0; }
+.clock-arrow-box { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.clock-arrow { font-size: 24px; font-weight: 900; color: #0369A1; }
+.clock-arrow-lbl { font-size: 12px; font-weight: 900; color: #C2410C; background: #FFF7ED; border: 1.5px solid #FDBA74; border-radius: 999px; padding: 2px 8px; }
+
+.vis-dclock {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 18px; border-radius: 14px; background: #0F172A; color: #38BDF8;
+  border: 3px solid #334155; font-variant-numeric: tabular-nums;
+}
+.dc-period { font-size: 13px; font-weight: 900; padding: 2px 7px; border-radius: 6px; background: #1E293B; color: #FDE047; }
+.dc-time { font-size: 28px; font-weight: 900; letter-spacing: 2px; color: #E0F2FE; }
+.dc-lbl { font-size: 12px; font-weight: 800; color: #94A3B8; }
+
+.vis-cal-wrap { max-width: 340px; margin: 0 auto; background: #FFFFFF; border: 2px solid #7DD3FC; border-radius: 12px; overflow: hidden; }
+.vis-cal-head { background: #0EA5E9; color: #FFFFFF; text-align: center; font-weight: 900; font-size: 14px; padding: 5px 8px; }
+.vis-cal-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 13px; }
+.vis-cal-table th { padding: 4px 2px; background: #F0F9FF; font-weight: 900; border-bottom: 1.5px solid #BAE6FD; }
+.vis-cal-table td { padding: 4px 2px; height: 28px; font-weight: 800; border: 1px solid #E2E8F0; position: relative; }
+.vis-cal-table th.sun, .vis-cal-table td.sun { color: #DC2626; }
+.vis-cal-table th.sat, .vis-cal-table td.sat { color: #2563EB; }
+.vis-cal-table td.hl { background: #FEF08A; }
+.vis-cal-table td.hl .cal-d { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #F59E0B; color: #FFFFFF; font-weight: 900; }
+.cal-tag { display: block; font-size: 9px; font-weight: 900; color: #B45309; line-height: 1.1; }
+
+.vis-survey-box { background: #FFFBEB; border: 1.8px solid #FCD34D; border-radius: 12px; padding: 10px 12px; }
+.vis-survey-title { font-size: 12.5px; font-weight: 900; color: #92400E; margin-bottom: 7px; }
+.vis-survey-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.survey-chip { padding: 4px 10px; border-radius: 999px; border: 1.8px solid; font-size: 13px; font-weight: 900; }
+
+.vis-dt-wrap { width: 100%; }
+.vis-dt-title { text-align: center; font-size: 13px; font-weight: 900; color: #334155; margin-bottom: 5px; }
+.vis-dt-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 13.5px; }
+.vis-dt-table th, .vis-dt-table td { border: 1.5px solid #94A3B8; padding: 6px 5px; font-weight: 800; }
+.vis-dt-table th { background: #FEF3C7; color: #92400E; font-weight: 900; }
+.vis-dt-table .dt-corner { background: #F8FAFC; color: #334155; font-weight: 900; white-space: nowrap; }
+.vis-dt-table .dt-tot-h { background: #FDE68A; color: #78350F; }
+.vis-dt-table .dt-tot-v { background: #FFFBEB; font-weight: 900; }
+.vis-dt-table .dt-blank { background: #EFF6FF; color: #2563EB; font-size: 16px; font-weight: 900; }
+
+.vis-dotgraph { max-width: 390px; margin: 0 auto; }
+
+.vis-pat-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 8px; background: #FDF2F8; border: 1.8px solid #F9A8D4; border-radius: 12px; }
+.pat-tile { width: 42px; height: 42px; border-radius: 10px; background: #FFFFFF; border: 1.8px solid #CBD5E1; display: inline-flex; align-items: center; justify-content: center; }
+.pat-tile.is-blank { background: #EFF6FF; border: 2px dashed #3B82F6; color: #2563EB; font-size: 20px; font-weight: 900; }
+.pat-svg { width: 32px; height: 32px; display: block; }
+
+.vis-pat-grid { margin: 0 auto; border-collapse: separate; border-spacing: 4px; background: #FDF2F8; padding: 6px; border-radius: 12px; border: 1.8px solid #F9A8D4; }
+.vis-pat-grid td { width: 42px; height: 42px; text-align: center; vertical-align: middle; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 8px; }
+.vis-pat-grid td .pat-svg { margin: 0 auto; }
+.vis-pat-grid td.is-blank { background: #FEF3C7; border: 2px dashed #D97706; color: #B45309; font-size: 19px; font-weight: 900; }
+
+.vis-block-steps { display: flex; align-items: flex-end; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 8px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; }
+.blk-step-card { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 10px; padding: 6px 8px; }
+.blk-step-svg { display: block; }
+.blk-step-lbl { font-size: 11.5px; font-weight: 900; color: #475569; }
+
+.vis-mul-table.is-add th { background: #D1FAE5; color: #065F46; }
+.vis-mul-table.is-add th.mt-corner { background: #10B981; color: #FFFFFF; }
+
 /* ---------- 모달 & 맞춤 출제 설정 & 콘페티 ---------- */
 .modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
 .modal-card { width: 100%; max-width: 500px; background: #FFFFFF; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); overflow: hidden; }

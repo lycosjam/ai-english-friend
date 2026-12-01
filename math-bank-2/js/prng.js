@@ -55,13 +55,18 @@
       return next() < p;
     }
 
+    function bool() {
+      return next() < 0.5;
+    }
+
     return {
       next: next,
       int: int,
       pick: pick,
       shuffle: shuffle,
       sample: sample,
-      chance: chance
+      chance: chance,
+      bool: bool
     };
   }
 
