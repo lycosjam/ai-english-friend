@@ -39,13 +39,13 @@
         let cls = 'vc-mark';
         let cue = '';
         if (spec.carry) {
-          if (spec.carry === 'tens' && fromRight === 1) { mark = '1'; cls += ' carry'; cue = ' data-cue="vc-carry"'; }
-          if (spec.carry === 'hundreds' && fromRight === 2) { mark = '1'; cls += ' carry'; cue = ' data-cue="vc-carry"'; }
-          if (spec.carry === 'both' && (fromRight === 1 || fromRight === 2)) { mark = '1'; cls += ' carry'; cue = ' data-cue="vc-carry"'; }
+          if (spec.carry === 'tens' && fromRight === 1) { mark = '1'; cls += ' carry th-cue-box'; cue = ' data-cue="vc-carry"'; }
+          if (spec.carry === 'hundreds' && fromRight === 2) { mark = '1'; cls += ' carry th-cue-box'; cue = ' data-cue="vc-carry"'; }
+          if (spec.carry === 'both' && (fromRight === 1 || fromRight === 2)) { mark = '1'; cls += ' carry th-cue-box'; cue = ' data-cue="vc-carry"'; }
         }
         if (spec.borrow) {
-          if (fromRight === 1) { mark = String(Number(aDigits[i] || 0) - 1); cls += ' borrow-t'; cue = ' data-cue="vc-borrow"'; }
-          if (fromRight === 0) { mark = '10'; cls += ' borrow-o'; cue = ' data-cue="vc-borrow"'; }
+          if (fromRight === 1) { mark = String(Number(aDigits[i] || 0) - 1); cls += ' borrow-t th-cue-box'; cue = ' data-cue="vc-borrow"'; }
+          if (fromRight === 0) { mark = '10'; cls += ' borrow-o th-cue-box'; cue = ' data-cue="vc-borrow"'; }
         }
         markCells += '<span class="' + cls + '"' + cue + '>' + mark + '</span>';
       }
@@ -63,7 +63,7 @@
       return html;
     };
 
-    const gridStyle = 'grid-template-columns: 28px repeat(' + cols + ', 38px);';
+    const gridStyle = 'grid-template-columns: 28px repeat(' + cols + ', 42px);';
     return (
       '<div class="vis-vcalc">' +
         '<div class="vc-box">' +
@@ -71,7 +71,7 @@
           '<div class="vc-row top" style="' + gridStyle + '">' + rowHTML(aDigits, '', !!spec.borrow) + '</div>' +
           '<div class="vc-row bot" style="' + gridStyle + '">' + rowHTML(bDigits, op, false) + '</div>' +
           '<div class="vc-bar"></div>' +
-          '<div class="vc-row res" style="' + gridStyle + '"' + (spec.cueResult ? ' data-cue="vc-res"' : '') + '>' + rowHTML(rDigits, '', false) + '</div>' +
+          '<div class="vc-row res' + (spec.cueResult ? ' th-cue-box' : '') + '" style="' + gridStyle + '"' + (spec.cueResult ? ' data-cue="vc-res"' : '') + '>' + rowHTML(rDigits, '', false) + '</div>' +
         '</div>' +
         (spec.note ? '<div class="vc-note">' + spec.note + '</div>' : '') +
       '</div>'
@@ -101,10 +101,12 @@
           '<div class="tape-part a th-cue-box' + (isBlank(partA) ? ' blank' : '') + '" style="flex:' + flexA + ';" data-cue="tape-a">' +
             '<small>' + (spec.labelA || '부분 1') + '</small>' +
             '<b>' + partA + '</b>' +
+            (spec.iconsA ? '<div class="tape-icons">' + spec.iconsA + '</div>' : '') +
           '</div>' +
           '<div class="tape-part b th-cue-box' + (isBlank(partB) ? ' blank' : '') + '" style="flex:' + flexB + ';" data-cue="tape-b">' +
             '<small>' + (spec.labelB || '부분 2') + '</small>' +
             '<b>' + partB + '</b>' +
+            (spec.iconsB ? '<div class="tape-icons">' + spec.iconsB + '</div>' : '') +
           '</div>' +
         '</div>' +
       '</div>'
@@ -579,10 +581,174 @@
     render();
   });
 
+  /* --- 3단원 원리 극장 전용 그림 도식 헬퍼 --- */
+  function drawCubes(n, struck) {
+    let out = '';
+    for (let i = 0; i < n; i++) {
+      const isX = struck && i >= n - struck;
+      out += '<span class="u3-dot-cube' + (isX ? ' struck' : '') + '">' + (isX ? '×' : '') + '</span>';
+    }
+    return out;
+  }
+  function drawRods(n, highlightLast) {
+    let out = '';
+    for (let i = 0; i < n; i++) {
+      const isHi = highlightLast && i === n - 1;
+      out += '<span class="u3-rod' + (isHi ? ' glow' : '') + '">10</span>';
+    }
+    return out;
+  }
+
+  function renderCarryVisual(spec) {
+    // spec: { mode: 'ones'|'tens', a, b, total, aT, aO, bT, bO }
+    if (spec.mode === 'tens') {
+      // e.g. 62 + 53 = 115: 6 tens + 5 tens -> 10 tens bundle -> 1 hundred!
+      return (
+        '<div class="u3-pic-stage">' +
+          '<div class="u3-pic-card th-cue-box" data-cue="sp-0">' +
+            '<span class="u3-pic-tag">① 일의 자리</span>' +
+            '<div class="u3-pic-row">' +
+              '<div class="u3-cube-grp">' + drawCubes(spec.aO) + '</div>' +
+              '<span class="u3-op-sm">+</span>' +
+              '<div class="u3-cube-grp">' + drawCubes(spec.bO) + '</div>' +
+              '<span class="u3-op-sm">=</span>' +
+              '<b class="u3-num-o">' + (spec.aO + spec.bO) + '</b>' +
+            '</div>' +
+          '</div>' +
+          '<div class="u3-pic-card carry-hi th-cue-box" data-cue="sp-1">' +
+            '<span class="u3-pic-tag t">② 십 모형 10개 → 백 모형 1개!</span>' +
+            '<div class="u3-pic-row">' +
+              '<div class="u3-bundle-10">' + drawRods(10) + '</div>' +
+              '<span class="u3-arrow-big">➜</span>' +
+              '<div class="u3-hun-sq">100</div>' +
+              '<span class="u3-op-sm">+</span>' +
+              drawRods(spec.aT + spec.bT - 10) +
+            '</div>' +
+          '</div>' +
+          '<div class="u3-pic-result th-cue-box" data-cue="sp-2">' +
+            '<div class="u3-hun-sq sm">100</div>' +
+            '<span class="u3-op-sm">+</span>' +
+            drawRods(1) +
+            '<span class="u3-op-sm">+</span>' +
+            '<div class="u3-cube-grp">' + drawCubes(spec.aO + spec.bO) + '</div>' +
+            '<span class="u3-op-sm">=</span>' +
+            '<b class="u3-res-badge">' + spec.total + '</b>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+    // ones carry: e.g. 17 + 6 = 23
+    const sumO = spec.aO + spec.bO;
+    const remO = sumO - 10;
+    const finalT = spec.aT + spec.bT + 1;
+    return (
+      '<div class="u3-pic-stage">' +
+        '<div class="u3-pic-card th-cue-box" data-cue="sp-0">' +
+          '<span class="u3-pic-tag">① 일 모형 ' + spec.aO + ' + ' + spec.bO + ' = ' + sumO + '</span>' +
+          '<div class="u3-pic-row">' +
+            '<div class="u3-cube-grp">' + drawCubes(spec.aO) + '</div>' +
+            '<span class="u3-op-sm">+</span>' +
+            '<div class="u3-cube-grp">' + drawCubes(spec.bO) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="u3-pic-card carry-hi th-cue-box" data-cue="sp-1">' +
+          '<span class="u3-pic-tag t">② 10개 묶어 십 모형 변신!</span>' +
+          '<div class="u3-pic-row">' +
+            '<div class="u3-bundle-10">' + drawCubes(10) + '</div>' +
+            '<span class="u3-arrow-big">➜</span>' +
+            drawRods(1, true) +
+            '<span class="u3-op-sm">+</span>' +
+            '<div class="u3-cube-grp">' + drawCubes(remO) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="u3-pic-result th-cue-box" data-cue="sp-2">' +
+          drawRods(finalT, true) +
+          '<span class="u3-op-sm">+</span>' +
+          '<div class="u3-cube-grp">' + drawCubes(remO) + '</div>' +
+          '<span class="u3-op-sm">=</span>' +
+          '<b class="u3-res-badge">' + spec.total + '</b>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderBorrowVisual(spec) {
+    // e.g. 23 - 5 = 18
+    const aT = Math.floor(spec.a / 10), aO = spec.a % 10;
+    const totalO = aO + 10;
+    const remT = aT - 1 - Math.floor(spec.b / 10);
+    const remO = totalO - (spec.b % 10);
+    return (
+      '<div class="u3-pic-stage">' +
+        '<div class="u3-pic-card th-cue-box" data-cue="sp-0">' +
+          '<span class="u3-pic-tag o">① 일 모형 ' + aO + '개에서 ' + (spec.b % 10) + '개 못 빼요!</span>' +
+          '<div class="u3-pic-row">' +
+            drawRods(aT) +
+            '<div class="u3-cube-grp">' + drawCubes(aO) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="u3-pic-card carry-hi th-cue-box" data-cue="sp-1">' +
+          '<span class="u3-pic-tag t">② 십 모형 1개 → 일 모형 10개 풀기!</span>' +
+          '<div class="u3-pic-row">' +
+            drawRods(1, true) +
+            '<span class="u3-arrow-big">➜</span>' +
+            '<div class="u3-bundle-10">' + drawCubes(10) + '</div>' +
+            '<span class="u3-op-sm">+</span>' +
+            '<div class="u3-cube-grp">' + drawCubes(aO) + '</div>' +
+          '</div>' +
+        '</div>' +
+        '<div class="u3-pic-result th-cue-box" data-cue="sp-2">' +
+          drawRods(remT) +
+          '<div class="u3-cube-grp">' + drawCubes(totalO, spec.b % 10) + '</div>' +
+          '<span class="u3-op-sm">=</span>' +
+          '<b class="u3-res-badge">' + spec.total + '</b>' +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  function renderSplitTreeVisual(spec) {
+    // Visual number-bond tree: e.g. 17 + 6 -> 6 splits into 3 & 3 -> 17+3=20 -> 20+3=23
+    return (
+      '<div class="u3-tree-stage">' +
+        '<svg viewBox="0 0 320 175" class="u3-tree-svg" xmlns="http://www.w3.org/2000/svg">' +
+          '<g class="th-cue-box" data-cue="sp-0">' +
+            '<rect x="26" y="14" width="66" height="44" rx="14" fill="#EFF6FF" stroke="#2563EB" stroke-width="3"/>' +
+            '<text x="59" y="44" text-anchor="middle" font-size="24" font-weight="900" fill="#1D4ED8">' + spec.a + '</text>' +
+            '<text x="114" y="43" text-anchor="middle" font-size="24" font-weight="900" fill="#475569">+</text>' +
+            '<rect x="136" y="14" width="66" height="44" rx="14" fill="#FDF2F8" stroke="#EC4899" stroke-width="3"/>' +
+            '<text x="169" y="44" text-anchor="middle" font-size="24" font-weight="900" fill="#BE185D">' + spec.b + '</text>' +
+            '<rect x="216" y="18" width="90" height="36" rx="18" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2.2"/>' +
+            '<text x="261" y="41" text-anchor="middle" font-size="13" font-weight="900" fill="#92400E">목표 ' + spec.round + '!</text>' +
+          '</g>' +
+          '<g class="th-cue-box" data-cue="sp-1">' +
+            '<line x1="156" y1="58" x2="122" y2="92" stroke="#EC4899" stroke-width="3.5" stroke-linecap="round"/>' +
+            '<line x1="182" y1="58" x2="218" y2="92" stroke="#EC4899" stroke-width="3.5" stroke-linecap="round"/>' +
+            '<circle cx="122" cy="108" r="20" fill="#FFFFFF" stroke="#EC4899" stroke-width="3"/>' +
+            '<text x="122" y="116" text-anchor="middle" font-size="20" font-weight="900" fill="#BE185D">' + spec.b1 + '</text>' +
+            '<circle cx="218" cy="108" r="20" fill="#FFFFFF" stroke="#EC4899" stroke-width="3"/>' +
+            '<text x="218" y="116" text-anchor="middle" font-size="20" font-weight="900" fill="#BE185D">' + spec.b2 + '</text>' +
+            '<path d="M59 58 Q59 108 100 108" fill="none" stroke="#2563EB" stroke-width="3" stroke-dasharray="5 4"/>' +
+            '<rect x="22" y="134" width="124" height="32" rx="12" fill="#DBEAFE" stroke="#2563EB" stroke-width="2.5"/>' +
+            '<text x="84" y="155" text-anchor="middle" font-size="15" font-weight="900" fill="#1D4ED8">' + spec.a + ' + ' + spec.b1 + ' = ' + spec.round + '</text>' +
+          '</g>' +
+          '<g class="th-cue-box" data-cue="sp-2">' +
+            '<text x="163" y="156" text-anchor="middle" font-size="18" font-weight="900" fill="#475569">➜</text>' +
+            '<rect x="180" y="134" width="124" height="32" rx="12" fill="#DCFCE7" stroke="#16A34A" stroke-width="2.5"/>' +
+            '<text x="242" y="155" text-anchor="middle" font-size="16" font-weight="900" fill="#15803D">' + spec.round + ' + ' + spec.b2 + ' = ' + spec.total + '</text>' +
+          '</g>' +
+        '</svg>' +
+      '</div>'
+    );
+  }
+
   MathApp.unit3Visuals = {
     renderVerticalCalc: renderVerticalCalc,
     renderTapeDiagram: renderTapeDiagram,
     renderThreeStepCalc: renderThreeStepCalc,
-    renderSplitCalc: renderSplitCalc
+    renderSplitCalc: renderSplitCalc,
+    renderCarryVisual: renderCarryVisual,
+    renderBorrowVisual: renderBorrowVisual,
+    renderSplitTreeVisual: renderSplitTreeVisual
   };
 })(window);

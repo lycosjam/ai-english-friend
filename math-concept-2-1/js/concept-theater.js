@@ -762,13 +762,13 @@
       const pill = container.querySelector('#th-live-ind');
       if (!pill) return;
       if (waiting) {
-        pill.textContent = '🎙️ AI 선생님 준비 중…';
+        pill.textContent = '🎙️ 준비 중…';
         pill.className = 'th-live-ind waiting';
       } else if (activeCueIdx >= 0) {
-        pill.textContent = '🔊 설명에 맞춰 반짝여요!';
+        pill.textContent = '🔊 설명 중';
         pill.className = 'th-live-ind speaking';
       } else {
-        pill.textContent = '👆 그림이나 문장을 눌러도 바로 들어요!';
+        pill.textContent = '';
         pill.className = 'th-live-ind idle';
       }
     }
@@ -859,8 +859,8 @@
       const cues = sc.cues || [];
       const ttsSt = MathApp.speech.getStatus();
       const voiceBadgeLabel = ttsSt.mode === 'live'
-        ? '🤖 AI 음성'
-        : '🔊 기기 음성';
+        ? '🤖 AI'
+        : '🔊 음성';
 
       const tabsHTML = topics.length > 1
         ? '<div class="th-tabs">' +
@@ -868,11 +868,18 @@
               return '<button class="th-tab' + (i === topicIdx ? ' active' : '') + '" data-tidx="' + i + '">' + tp.tab + '</button>';
             }).join('') +
           '</div>'
-        : '';
+        : '<div class="th-single-title">' + (topic.tab || '🎬 핵심 원리') + '</div>';
 
       const dotsHTML = scenes.map(function (_, i) {
         return '<button class="th-dot' + (i === sceneIdx ? ' active' : i < sceneIdx ? ' done' : '') + '" data-sidx="' + i + '" aria-label="장면 ' + (i + 1) + '"></button>';
       }).join('');
+
+      const stageDotsHTML = scenes.length > 1
+        ? '<div class="th-stage-dots">' +
+            '<div class="th-dots">' + dotsHTML + '</div>' +
+            '<span class="th-step-lbl">' + (sceneIdx + 1) + '/' + scenes.length + '</span>' +
+          '</div>'
+        : '';
 
       const captionSegsHTML = cues.map(function (c, i) {
         return '<span class="th-cap-seg" data-cap="' + i + '">' + c.html + '</span>';
@@ -888,29 +895,25 @@
 
       container.innerHTML =
         '<section class="theater-card">' +
-          '<div class="th-head">' +
-            '<span class="cc-tag">🎬 눈으로 보는 원리 극장</span>' +
+          '<div class="th-topbar">' +
+            tabsHTML +
             '<button class="th-voice-pill ' + (ttsSt.mode === 'live' ? 'live' : '') + '" id="th-voice-cfg" title="음성(구글 라이브 TTS) 설정">' +
               voiceBadgeLabel + ' ⚙️' +
             '</button>' +
           '</div>' +
-          tabsHTML +
           '<div class="th-stage" id="th-stage">' +
+            stageDotsHTML +
+            '<div class="th-live-ind idle" id="th-live-ind"></div>' +
             sc.render() +
           '</div>' +
-          '<div class="th-live-ind idle" id="th-live-ind">👆 그림이나 문장을 눌러도 바로 들어요!</div>' +
           '<div class="th-caption-bar">' +
             '<div class="th-caption" id="th-caption">' + captionSegsHTML + '</div>' +
             '<button class="mini-speak-btn" id="th-speak" title="이 장면 싱크 재생">🔊</button>' +
           '</div>' +
-          '<div class="th-dots-row">' +
-            '<div class="th-dots">' + dotsHTML + '</div>' +
-            '<span class="th-step-lbl">장면 ' + (sceneIdx + 1) + ' / ' + scenes.length + '</span>' +
-          '</div>' +
           '<div class="th-controls">' +
             '<button class="btn btn-soft btn-sm" id="th-prev" ' + (sceneIdx === 0 && topicIdx === 0 ? 'disabled' : '') + '>◀ 이전</button>' +
             '<button class="btn ' + (playing ? 'btn-gold' : 'btn-primary') + ' btn-sm th-play-btn" id="th-play">' +
-              (playing ? '⏹ 멈춤' : '▶ 원리 자동 보기') +
+              (playing ? '⏹ 멈춤' : '▶ 자동 보기') +
             '</button>' +
             '<button class="btn btn-outline btn-sm" id="th-next">' + nextBtnText + '</button>' +
           '</div>' +

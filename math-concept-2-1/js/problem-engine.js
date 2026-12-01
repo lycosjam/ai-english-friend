@@ -227,28 +227,35 @@
       const tempNavHTML = ENABLE_TEMP_NEXT_BTN
         ? '<div class="temp-review-nav">' +
             '<button class="temp-nav-btn" id="temp-prev-q" ' + (idx === 0 ? 'disabled' : '') + '>◀ 이전</button>' +
-            '<span class="temp-nav-tag">임시 검수 이동</span>' +
+            '<span class="temp-nav-tag">임시 검수</span>' +
             '<button class="temp-nav-btn primary" id="temp-next-q">' + (idx < questions.length - 1 ? '다음 ▶' : '다음 단계 ▶') + '</button>' +
           '</div>'
         : '';
 
+      const isSplitType = q.type === 'keypad';
       container.innerHTML =
         '<div class="quiz-card">' +
           '<div class="quiz-top">' +
             '<div class="q-dots">' + dots + '</div>' +
             '<div class="q-meta">' +
-              '<span class="q-source">' + (q.source || '') + '</span>' +
+              (q.source ? '<span class="q-source">' + q.source + '</span>' : '') +
               '<span class="q-count">' + (idx + 1) + ' / ' + questions.length + '</span>' +
             '</div>' +
           '</div>' +
           tempNavHTML +
-          '<div class="q-prompt-row">' +
-            '<div class="q-prompt">' + q.prompt + '</div>' +
-            '<button class="mini-speak-btn" id="q-speak" title="문제 읽어주기">🔊</button>' +
+          '<div class="q-body' + (isSplitType ? ' has-keypad' : '') + '">' +
+            '<div class="q-stem">' +
+              '<div class="q-prompt-row">' +
+                '<div class="q-prompt">' + q.prompt + '</div>' +
+                '<button class="mini-speak-btn" id="q-speak" title="문제 읽어주기">🔊</button>' +
+              '</div>' +
+              (q.visual ? '<div class="q-visual">' + MathApp.labs.renderVisual(q.visual) + '</div>' : '') +
+              hintAreaHTML +
+            '</div>' +
+            '<div class="q-answer-col">' +
+              '<div class="q-input-area">' + inputHTML + '</div>' +
+            '</div>' +
           '</div>' +
-          (q.visual ? '<div class="q-visual">' + MathApp.labs.renderVisual(q.visual) + '</div>' : '') +
-          hintAreaHTML +
-          '<div class="q-input-area">' + inputHTML + '</div>' +
           solvedFeedbackHTML +
         '</div>';
 

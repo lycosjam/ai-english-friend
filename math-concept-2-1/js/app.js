@@ -599,17 +599,16 @@
         '</div>';
 
     appEl.innerHTML =
-      '<div class="tm-dark-shell">' +
-        '<header class="tm-dark-header">' +
-          '<button class="dh-back" id="ls-back">◀ 차시 목록</button>' +
+      '<div class="tm-dark-shell studio-mode">' +
+        '<header class="tm-dark-header studio-header">' +
+          '<button class="dh-back" id="ls-back">◀ 목록</button>' +
           '<div class="dh-center">' +
             '<h1 class="dh-title">' + lesson.badge + ' · ' + lesson.title + '</h1>' +
-            '<div class="dh-sub">' + lesson.pages + '</div>' +
           '</div>' +
           '<button class="dh-home-btn" id="ls-home" aria-label="홈">🏠</button>' +
         '</header>' +
         stepperHTML +
-        '<main class="page-wrap" id="lesson-body"></main>' +
+        '<main class="page-wrap studio-wrap" id="lesson-body"></main>' +
       '</div>';
 
     appEl.querySelector('#ls-back').addEventListener('click', function () { MathApp.sound.playTap(); navigate('unit-map', { chapterId: lesson.chapterId }); });
@@ -629,7 +628,7 @@
         '<div class="concept-stack">' +
           '<div id="theater-mount"></div>' +
           '<div class="step-footer-cta">' +
-            '<button class="btn btn-success btn-lg btn-block" id="go-step-lab">🖐️ 개념을 이해했어요! 2단계 교구 체험하기 ➜</button>' +
+            '<button class="btn btn-success btn-block studio-next-btn" id="go-step-lab">🖐️ 2단계 교구 체험하기 ➜</button>' +
           '</div>' +
         '</div>';
 
@@ -656,7 +655,7 @@
       const missions = (lesson.labConfig && lesson.labConfig.missions) || [];
       const missionsHTML = missions.length
         ? '<div class="mission-box" id="mission-box">' +
-            '<div class="mission-title">🎯 직접 움직여 보며 미션 달성하기!</div>' +
+            '<div class="mission-title">🎯 체험 미션</div>' +
             missions.map(function (m) {
               return '<div class="mission-row" data-mid="' + m.id + '"><span class="m-check">⬜</span><span>' + m.text + '</span></div>';
             }).join('') +
@@ -667,14 +666,13 @@
         '<div class="concept-stack">' +
           '<section class="lab-card lab-dedicated">' +
             '<div class="lab-head">' +
-              '<span class="cc-tag lab">🖐️ 직접 만져보는 교구 체험</span>' +
-              '<h2>' + lesson.labTitle + '</h2>' +
+              '<h2>🖐️ ' + lesson.labTitle + '</h2>' +
             '</div>' +
             missionsHTML +
             '<div id="lab-mount"></div>' +
           '</section>' +
           '<div class="step-footer-cta">' +
-            '<button class="btn btn-primary btn-lg btn-block" id="go-step-check">✅ 체험을 마쳤어요! 3단계 개념 확인 풀기 ➜</button>' +
+            '<button class="btn btn-primary btn-block studio-next-btn" id="go-step-check">✅ 3단계 개념 확인 풀기 ➜</button>' +
           '</div>' +
         '</div>';
 
