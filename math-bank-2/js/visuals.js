@@ -444,6 +444,529 @@
     return '<div class="vis-formula-card">' + v.html + '</div>';
   }
 
+  /* ---------- 15. 3단원: 눈금자 (cm / m·cm 읽기 · 0 또는 0이 아닌 눈금) ---------- */
+  function renderRulerMeasure(v) {
+    const minVal = v.minVal != null ? v.minVal : 0;
+    const maxVal = v.maxVal != null ? v.maxVal : 12;
+    const step = v.step || 1; // 1 for 1cm ruler, 10 for 80~140cm ruler
+    const span = Math.max(1, maxVal - minVal);
+    const W = 500;
+    const hasObj = v.startVal != null && v.endVal != null;
+    const hasArrow = v.arrowVal != null;
+    const H = hasObj ? 106 : 92;
+    const padX = 28;
+    const rulerW = W - padX * 2;
+    const rulerY = hasObj ? 50 : 38;
+    const rulerH = 44;
+
+    function xOf(val) {
+      return padX + ((val - minVal) / span) * rulerW;
+    }
+
+    let svg = '<svg class="vis-svg vis-ruler" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="눈금자">';
+
+    // Object above ruler (pencil / crayon / ribbon / bar)
+    if (hasObj) {
+      const x1 = xOf(v.startVal);
+      const x2 = xOf(v.endVal);
+      const objW = Math.max(16, x2 - x1);
+      const objColor = v.objColor || '#FB7185';
+      const objStroke = v.objStroke || '#BE123C';
+      // Vertical drop guides
+      svg += '<line x1="' + x1.toFixed(1) + '" y1="14" x2="' + x1.toFixed(1) + '" y2="' + rulerY + '" stroke="#EF4444" stroke-width="1.6" stroke-dasharray="3,2"/>';
+      svg += '<line x1="' + x2.toFixed(1) + '" y1="14" x2="' + x2.toFixed(1) + '" y2="' + rulerY + '" stroke="#EF4444" stroke-width="1.6" stroke-dasharray="3,2"/>';
+      if (v.objShape === 'pencil') {
+        const bodyW = Math.max(10, objW - 16);
+        svg += '<rect x="' + x1.toFixed(1) + '" y="16" width="' + bodyW.toFixed(1) + '" height="20" rx="3" fill="' + objColor + '" stroke="' + objStroke + '" stroke-width="1.8"/>';
+        svg += '<polygon points="' + (x1 + bodyW).toFixed(1) + ',16 ' + x2.toFixed(1) + ',26 ' + (x1 + bodyW).toFixed(1) + ',36" fill="#FDE68A" stroke="' + objStroke + '" stroke-width="1.8"/>';
+        svg += '<polygon points="' + (x2 - 5).toFixed(1) + ',23 ' + x2.toFixed(1) + ',26 ' + (x2 - 5).toFixed(1) + ',29" fill="#1E293B"/>';
+      } else {
+        svg += '<rect x="' + x1.toFixed(1) + '" y="16" width="' + objW.toFixed(1) + '" height="20" rx="5" fill="' + objColor + '" stroke="' + objStroke + '" stroke-width="1.8"/>';
+      }
+      if (v.objLabel) {
+        svg += '<text x="' + ((x1 + x2) / 2).toFixed(1) + '" y="30" text-anchor="middle" font-size="11.5" font-weight="900" fill="#FFFFFF">' + esc(v.objLabel) + '</text>';
+      }
+    }
+
+    // Pointer arrow above ruler
+    if (hasArrow) {
+      const ax = xOf(v.arrowVal);
+      svg += '<text x="' + ax.toFixed(1) + '" y="14" text-anchor="middle" font-size="12" font-weight="900" fill="#DC2626">' + esc(v.arrowLabel || '▼') + '</text>';
+      svg += '<line x1="' + ax.toFixed(1) + '" y1="17" x2="' + ax.toFixed(1) + '" y2="' + (rulerY - 2) + '" stroke="#DC2626" stroke-width="2.4"/>';
+      svg += '<polygon points="' + ax.toFixed(1) + ',' + (rulerY - 1) + ' ' + (ax - 5).toFixed(1) + ',' + (rulerY - 9) + ' ' + (ax + 5).toFixed(1) + ',' + (rulerY - 9) + '" fill="#DC2626"/>';
+    }
+
+    // Ruler body
+    svg += '<rect x="' + (padX - 10) + '" y="' + rulerY + '" width="' + (rulerW + 20) + '" height="' + rulerH + '" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>';
+
+    // Ticks
+    const subCount = v.subTicks || (step === 1 ? 2 : 5);
+    const totalMajor = Math.round(span / step);
+    for (let i = 0; i <= totalMajor; i++) {
+      const val = minVal + i * step;
+      const x = xOf(val);
+      const isMeter = val > 0 && val % 100 === 0;
+      svg += '<line x1="' + x.toFixed(1) + '" y1="' + rulerY + '" x2="' + x.toFixed(1) + '" y2="' + (rulerY + (isMeter ? 20 : 16)) + '" stroke="' + (isMeter ? '#DC2626' : '#78350F') + '" stroke-width="' + (isMeter ? '2.4' : '1.8') + '"/>';
+      let lbl = String(val);
+      if (v.formatMeter && val === 100) lbl = '1 m';
+      else if (v.formatMeter && val === 200) lbl = '2 m';
+      svg += '<text x="' + x.toFixed(1) + '" y="' + (rulerY + 34) + '" text-anchor="middle" font-size="' + (isMeter ? '12' : '11.5') + '" font-weight="900" fill="' + (isMeter ? '#DC2626' : '#451A03') + '">' + esc(lbl) + '</text>';
+      if (i < totalMajor && subCount > 1) {
+        for (let s = 1; s < subCount; s++) {
+          const sx = xOf(val + (step * s) / subCount);
+          const sh = (subCount % 2 === 0 && s === subCount / 2) ? 11 : 7;
+          svg += '<line x1="' + sx.toFixed(1) + '" y1="' + rulerY + '" x2="' + sx.toFixed(1) + '" y2="' + (rulerY + sh) + '" stroke="#B45309" stroke-width="1.1"/>';
+        }
+      }
+    }
+
+    // Unit tag cleanly above right end of ruler
+    svg += '<text x="' + (padX + rulerW + 8) + '" y="' + (rulerY - 6) + '" text-anchor="end" font-size="10.5" font-weight="900" fill="#92400E">(' + esc(v.unitLabel || 'cm') + ')</text>';
+    svg += '</svg>';
+    return '<div class="vis-box">' + svg + '</div>';
+  }
+
+  /* ---------- 16. 3단원: 색테이프 합·차·겹쳐 붙이기 ---------- */
+  function renderTapeOverlap(v) {
+    const mode = v.mode || 'overlap'; // 'overlap' | 'concat' | 'diff'
+    const W = 480;
+    const H = mode === 'diff' ? 104 : 112;
+    let svg = '<svg class="vis-svg vis-tape" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="색테이프 길이 그림">';
+
+    function braceTop(x1, x2, y, label, col) {
+      const mid = (x1 + x2) / 2;
+      svg += '<path d="M ' + x1 + ' ' + (y + 8) + ' Q ' + x1 + ' ' + y + ' ' + (x1 + 10) + ' ' + y + ' L ' + (mid - 6) + ' ' + y + ' L ' + mid + ' ' + (y - 6) + ' L ' + (mid + 6) + ' ' + y + ' L ' + (x2 - 10) + ' ' + y + ' Q ' + x2 + ' ' + y + ' ' + x2 + ' ' + (y + 8) + '" fill="none" stroke="' + col + '" stroke-width="1.8"/>';
+      svg += '<text x="' + mid + '" y="' + (y - 10) + '" text-anchor="middle" font-size="12.5" font-weight="900" fill="' + col + '">' + esc(label) + '</text>';
+    }
+    function braceBot(x1, x2, y, label, col) {
+      const mid = (x1 + x2) / 2;
+      svg += '<path d="M ' + x1 + ' ' + (y - 8) + ' Q ' + x1 + ' ' + y + ' ' + (x1 + 10) + ' ' + y + ' L ' + (mid - 6) + ' ' + y + ' L ' + mid + ' ' + (y + 6) + ' L ' + (mid + 6) + ' ' + y + ' L ' + (x2 - 10) + ' ' + y + ' Q ' + x2 + ' ' + y + ' ' + x2 + ' ' + (y - 8) + '" fill="none" stroke="' + col + '" stroke-width="1.8"/>';
+      svg += '<text x="' + mid + '" y="' + (y + 21) + '" text-anchor="middle" font-size="12.5" font-weight="900" fill="' + col + '">' + esc(label) + '</text>';
+    }
+
+    if (mode === 'overlap') {
+      const xA1 = 36, xA2 = 264;
+      const xB1 = 212, xB2 = 444;
+      braceTop(xA1, xA2, 26, v.labelA || 'A', '#BE123C');
+      braceTop(xB1, xB2, 26, v.labelB || 'B', '#1D4ED8');
+      // Tape A
+      svg += '<rect x="' + xA1 + '" y="40" width="' + (xA2 - xA1) + '" height="24" rx="4" fill="#FDA4AF" stroke="#BE123C" stroke-width="1.8"/>';
+      // Tape B
+      svg += '<rect x="' + xB1 + '" y="44" width="' + (xB2 - xB1) + '" height="24" rx="4" fill="#93C5FD" stroke="#1D4ED8" stroke-width="1.8" fill-opacity="0.88"/>';
+      // Overlap highlight
+      svg += '<rect x="' + xB1 + '" y="40" width="' + (xA2 - xB1) + '" height="28" fill="#C4B5FD" stroke="#6D28D9" stroke-width="2" stroke-dasharray="4,2"/>';
+      svg += '<text x="' + ((xB1 + xA2) / 2) + '" y="58" text-anchor="middle" font-size="11" font-weight="900" fill="#4C1D95">' + esc(v.labelOverlap || '겹침') + '</text>';
+      braceBot(xA1, xB2, 82, v.totalLabel || '전체 길이 = ?', '#0F172A');
+    } else if (mode === 'concat') {
+      const x1 = 36, xMid = 250, x2 = 444;
+      braceTop(x1, xMid, 28, v.labelA || 'A', '#C2410C');
+      braceTop(xMid, x2, 28, v.labelB || 'B', '#047857');
+      svg += '<rect x="' + x1 + '" y="42" width="' + (xMid - x1) + '" height="26" rx="4" fill="#FDBA74" stroke="#C2410C" stroke-width="1.8"/>';
+      svg += '<rect x="' + xMid + '" y="42" width="' + (x2 - xMid) + '" height="26" rx="4" fill="#6EE7B7" stroke="#047857" stroke-width="1.8"/>';
+      braceBot(x1, x2, 82, v.totalLabel || '전체 길이 = ?', '#0F172A');
+    } else {
+      // diff: two stacked tapes
+      const x1 = 44, xA2 = 434, xB2 = 286;
+      svg += '<rect x="' + x1 + '" y="18" width="' + (xA2 - x1) + '" height="24" rx="4" fill="#FDBA74" stroke="#C2410C" stroke-width="1.8"/>';
+      svg += '<text x="' + ((x1 + xA2) / 2) + '" y="34" text-anchor="middle" font-size="12" font-weight="900" fill="#7C2D12">' + esc(v.labelA || '') + '</text>';
+      svg += '<rect x="' + x1 + '" y="52" width="' + (xB2 - x1) + '" height="24" rx="4" fill="#93C5FD" stroke="#1D4ED8" stroke-width="1.8"/>';
+      svg += '<text x="' + ((x1 + xB2) / 2) + '" y="68" text-anchor="middle" font-size="12" font-weight="900" fill="#1E3A8A">' + esc(v.labelB || '') + '</text>';
+      svg += '<line x1="' + xB2 + '" y1="42" x2="' + xB2 + '" y2="82" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="3,2"/>';
+      svg += '<line x1="' + xA2 + '" y1="42" x2="' + xA2 + '" y2="82" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="3,2"/>';
+      braceBot(xB2, xA2, 80, v.diffLabel || '차 = ?', '#DC2626');
+    }
+
+    svg += '</svg>';
+    return '<div class="vis-box">' + svg + '</div>';
+  }
+
+  /* ---------- 17. 3단원: m·cm 단위 세로셈 ---------- */
+  function renderUnitVCalc(v) {
+    const op = v.op || '+';
+    return (
+      '<div class="vis-unit-vcalc">' +
+        '<div class="uvc-row"><span class="uvc-op"></span><span class="uvc-m">' + esc(v.m1) + ' m</span><span class="uvc-cm">' + esc(v.cm1) + ' cm</span></div>' +
+        '<div class="uvc-row uvc-line"><span class="uvc-op">' + esc(op) + '</span><span class="uvc-m">' + esc(v.m2) + ' m</span><span class="uvc-cm">' + esc(v.cm2) + ' cm</span></div>' +
+        '<div class="uvc-ans"><span class="inline-blank sm"></span> m <span class="inline-blank sm"></span> cm</div>' +
+      '</div>'
+    );
+  }
+
+  /* ---------- 18. 4단원: 아날로그 시계 (단일 / 2개 나란히) ---------- */
+  function singleClockSVG(h, m, label) {
+    const cx = 74, cy = 74, r = 62;
+    const hAngle = (((h % 12) * 30) + (m * 0.5) - 90) * Math.PI / 180;
+    const mAngle = ((m * 6) - 90) * Math.PI / 180;
+    const hx = cx + Math.cos(hAngle) * 31;
+    const hy = cy + Math.sin(hAngle) * 31;
+    const mx = cx + Math.cos(mAngle) * 48;
+    const my = cy + Math.sin(mAngle) * 48;
+
+    let svg = '<svg class="vis-clock-svg" viewBox="0 0 148 ' + (label ? 172 : 148) + '" role="img" aria-label="아날로그 시계">';
+    // Rim & Face
+    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 4) + '" fill="#E0F2FE" stroke="#0369A1" stroke-width="3"/>';
+    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1.5"/>';
+
+    // 60 minute ticks
+    for (let i = 0; i < 60; i++) {
+      const ang = (i * 6 - 90) * Math.PI / 180;
+      const isMajor = i % 5 === 0;
+      const r1 = r - (isMajor ? 8 : 4.5);
+      const r2 = r - 1.5;
+      svg += '<line x1="' + (cx + Math.cos(ang) * r1).toFixed(1) + '" y1="' + (cy + Math.sin(ang) * r1).toFixed(1) + '" x2="' + (cx + Math.cos(ang) * r2).toFixed(1) + '" y2="' + (cy + Math.sin(ang) * r2).toFixed(1) + '" stroke="' + (isMajor ? '#0F172A' : '#94A3B8') + '" stroke-width="' + (isMajor ? '2.2' : '1.1') + '"/>';
+    }
+
+    // 1~12 numbers
+    for (let n = 1; n <= 12; n++) {
+      const ang = (n * 30 - 90) * Math.PI / 180;
+      const nr = r - 17.5;
+      svg += '<text x="' + (cx + Math.cos(ang) * nr).toFixed(1) + '" y="' + (cy + Math.sin(ang) * nr + 4.5).toFixed(1) + '" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0F172A">' + n + '</text>';
+    }
+
+    // Minute hand (long, coral/red)
+    svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + mx.toFixed(1) + '" y2="' + my.toFixed(1) + '" stroke="#E11D48" stroke-width="3" stroke-linecap="round"/>';
+    // Hour hand (short, thick emerald green — distinct thickness & length for B&W)
+    svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + hx.toFixed(1) + '" y2="' + hy.toFixed(1) + '" stroke="#059669" stroke-width="5.2" stroke-linecap="round"/>';
+    // Center pin
+    svg += '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5"/>';
+
+    if (label) {
+      svg += '<rect x="16" y="146" width="116" height="22" rx="8" fill="#F0F9FF" stroke="#38BDF8" stroke-width="1.4"/>';
+      svg += '<text x="74" y="161" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0369A1">' + esc(label) + '</text>';
+    }
+    svg += '</svg>';
+    return svg;
+  }
+
+  function renderAnalogClock(v) {
+    if (v.clocks && v.clocks.length) {
+      return (
+        '<div class="vis-clocks-row">' +
+          v.clocks.map(function (c, idx) {
+            return (idx > 0 ? '<div class="clock-arrow-box"><span class="clock-arrow">➜</span>' + (v.arrowLabel ? '<span class="clock-arrow-lbl">' + esc(v.arrowLabel) + '</span>' : '') + '</div>' : '') +
+              singleClockSVG(c.h, c.m, c.label);
+          }).join('') +
+        '</div>'
+      );
+    }
+    return '<div class="vis-clocks-row">' + singleClockSVG(v.h || 12, v.m || 0, v.label || '') + '</div>';
+  }
+
+  /* ---------- 19. 4단원: 디지털 시계 ---------- */
+  function renderDigitalClock(v) {
+    const mm = String(v.m || 0).padStart(2, '0');
+    return (
+      '<div class="vis-dclock">' +
+        (v.period ? '<span class="dc-period">' + esc(v.period) + '</span>' : '') +
+        '<span class="dc-time">' + esc(v.h) + ':' + mm + '</span>' +
+        (v.label ? '<span class="dc-lbl">' + esc(v.label) + '</span>' : '') +
+      '</div>'
+    );
+  }
+
+  /* ---------- 20. 4단원: 시간 흐름 수직선 ---------- */
+  function renderTimeLine(v) {
+    const nodes = v.nodes || []; // [{ label, blank?: true }]
+    const hops = v.hops || [];   // ['+20분', '+1시간']
+    const n = Math.max(2, nodes.length);
+    const W = 480, H = 98, padX = 56, axisY = 62;
+    const step = (W - padX * 2) / (n - 1);
+    let svg = '<svg class="vis-svg vis-tline" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="시간 수직선">';
+    svg += '<line x1="22" y1="' + axisY + '" x2="' + (W - 22) + '" y2="' + axisY + '" stroke="#0369A1" stroke-width="2.6"/>';
+    hops.forEach(function (hLbl, i) {
+      const x1 = padX + i * step;
+      const x2 = padX + (i + 1) * step;
+      const mid = (x1 + x2) / 2;
+      svg += '<path d="M ' + x1.toFixed(1) + ' ' + (axisY - 6) + ' Q ' + mid.toFixed(1) + ' 18 ' + x2.toFixed(1) + ' ' + (axisY - 6) + '" fill="none" stroke="#F97316" stroke-width="2.2" stroke-dasharray="4,2"/>';
+      svg += '<rect x="' + (mid - 32).toFixed(1) + '" y="14" width="64" height="20" rx="9" fill="#FFF7ED" stroke="#F97316" stroke-width="1.5"/>';
+      svg += '<text x="' + mid.toFixed(1) + '" y="28" text-anchor="middle" font-size="11.5" font-weight="900" fill="#C2410C">' + esc(hLbl) + '</text>';
+    });
+    nodes.forEach(function (nd, i) {
+      const x = padX + i * step;
+      svg += '<circle cx="' + x.toFixed(1) + '" cy="' + axisY + '" r="6" fill="' + (nd.blank ? '#FEF08A' : '#0EA5E9') + '" stroke="#0369A1" stroke-width="2"/>';
+      if (nd.blank) {
+        svg += '<rect x="' + (x - 34).toFixed(1) + '" y="' + (axisY + 12) + '" width="68" height="22" rx="6" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.8"/>';
+        svg += '<text x="' + x.toFixed(1) + '" y="' + (axisY + 27) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#2563EB">' + esc(nd.label || '?') + '</text>';
+      } else {
+        svg += '<text x="' + x.toFixed(1) + '" y="' + (axisY + 27) + '" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0F172A">' + esc(nd.label) + '</text>';
+      }
+    });
+    svg += '</svg>';
+    return '<div class="vis-box">' + svg + '</div>';
+  }
+
+  /* ---------- 21. 4단원: 미니 달력 ---------- */
+  function renderMiniCalendar(v) {
+    const month = v.month || 5;
+    const startDow = v.startDow != null ? v.startDow : 1; // 0=일..6=토
+    const days = v.daysInMonth || 31;
+    const hlMap = {};
+    (v.highlights || []).forEach(function (h) { hlMap[h.day] = h; });
+    const dows = ['일', '월', '화', '수', '목', '금', '토'];
+
+    let cells = [];
+    for (let i = 0; i < startDow; i++) cells.push('');
+    for (let d = 1; d <= days; d++) cells.push(d);
+    while (cells.length % 7 !== 0) cells.push('');
+
+    let html = '<div class="vis-cal-wrap"><div class="vis-cal-head">' + esc(month) + '월 달력</div><table class="vis-cal-table"><thead><tr>';
+    dows.forEach(function (dw, i) {
+      const cls = i === 0 ? 'sun' : (i === 6 ? 'sat' : '');
+      html += '<th class="' + cls + '">' + dw + '</th>';
+    });
+    html += '</tr></thead><tbody>';
+    for (let r = 0; r < cells.length; r += 7) {
+      html += '<tr>';
+      for (let c = 0; c < 7; c++) {
+        const val = cells[r + c];
+        const hl = val ? hlMap[val] : null;
+        const cls = (c === 0 ? 'sun' : (c === 6 ? 'sat' : '')) + (hl ? ' hl' : '');
+        html += '<td class="' + cls + '">' + (val ? ('<span class="cal-d">' + val + '</span>' + (hl && hl.tag ? '<span class="cal-tag">' + esc(hl.tag) + '</span>' : '')) : '') + '</td>';
+      }
+      html += '</tr>';
+    }
+    html += '</tbody></table></div>';
+    return html;
+  }
+
+  /* ---------- 22. 5단원: 원자료 조사 카드 ---------- */
+  function renderSurveyCards(v) {
+    const items = v.items || [];
+    const colorMap = v.colorMap || {};
+    const palette = [
+      { bg: '#FEE2E2', bd: '#EF4444', tx: '#991B1B' },
+      { bg: '#DBEAFE', bd: '#3B82F6', tx: '#1E3A8A' },
+      { bg: '#FEF3C7', bd: '#F59E0B', tx: '#92400E' },
+      { bg: '#DCFCE7', bd: '#10B981', tx: '#065F46' },
+      { bg: '#F3E8FF', bd: '#A855F7', tx: '#6B21A8' }
+    ];
+    const seen = [];
+    function getPal(name) {
+      if (colorMap[name]) return colorMap[name];
+      let idx = seen.indexOf(name);
+      if (idx === -1) { idx = seen.length; seen.push(name); }
+      return palette[idx % palette.length];
+    }
+    return (
+      '<div class="vis-survey-box">' +
+        (v.title ? '<div class="vis-survey-title">📋 ' + esc(v.title) + '</div>' : '') +
+        '<div class="vis-survey-chips">' +
+          items.map(function (it) {
+            const p = getPal(it);
+            return '<span class="survey-chip" style="background:' + p.bg + ';border-color:' + p.bd + ';color:' + p.tx + ';">' + esc(it) + '</span>';
+          }).join('') +
+        '</div>' +
+      '</div>'
+    );
+  }
+
+  /* ---------- 23. 5단원: 표 (가로형 · 빈칸 지원) ---------- */
+  function renderDataTable(v) {
+    const cols = v.cols || []; // [{ label, val }]
+    return (
+      '<div class="vis-dt-wrap">' +
+        (v.title ? '<div class="vis-dt-title">&lt;' + esc(v.title) + '&gt;</div>' : '') +
+        '<table class="vis-dt-table"><thead><tr>' +
+          '<th class="dt-corner">' + esc(v.rowHead || '종류') + '</th>' +
+          cols.map(function (c) { return '<th>' + esc(c.label) + '</th>'; }).join('') +
+          (v.showTotal !== false ? '<th class="dt-tot-h">합계</th>' : '') +
+        '</tr></thead><tbody><tr>' +
+          '<td class="dt-corner">' + esc(v.valHead || '학생 수(명)') + '</td>' +
+          cols.map(function (c) {
+            const isB = c.val === '?' || c.val === '□' || c.val === '★' || c.val === '㉠';
+            return '<td class="' + (isB ? 'dt-blank' : '') + '">' + (isB ? esc(c.val === '?' ? '□' : c.val) : esc(c.val)) + '</td>';
+          }).join('') +
+          (v.showTotal !== false ? (function () {
+            const tv = v.totalVal;
+            const isB = tv === '?' || tv === '□' || tv === '★';
+            return '<td class="dt-tot-v' + (isB ? ' dt-blank' : '') + '">' + (isB ? esc(tv === '?' ? '□' : tv) : esc(tv)) + '</td>';
+          })() : '') +
+        '</tr></tbody></table>' +
+      '</div>'
+    );
+  }
+
+  /* ---------- 24. 5단원: 초2 공식 ○ 그래프 (막대/그림그래프 용어 금지!) ---------- */
+  function renderDotGraph(v) {
+    const cats = v.categories || []; // [{ label, count, color? }]
+    const maxY = Math.max(5, v.maxY || Math.max.apply(null, cats.map(function (c) { return c.count || 0; }).concat([5])) + 1);
+    const cols = cats.length || 4;
+    const cellW = 76;
+    const cellH = 22;
+    const leftPad = 48;
+    const topPad = 26;
+    const botPad = 32;
+    const W = leftPad + cols * cellW + 16;
+    const H = topPad + maxY * cellH + botPad;
+    const dotColors = ['#F59E0B', '#3B82F6', '#10B981', '#EC4899', '#8B5CF6'];
+
+    let svg = '<svg class="vis-svg vis-dotgraph" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="그래프">';
+    if (v.title) {
+      svg += '<text x="' + (W / 2) + '" y="16" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0F172A">&lt;' + esc(v.title) + '&gt;</text>';
+    }
+    // Grid background
+    svg += '<rect x="' + leftPad + '" y="' + topPad + '" width="' + (cols * cellW) + '" height="' + (maxY * cellH) + '" fill="#FFFFFF" stroke="#64748B" stroke-width="1.6"/>';
+    // Horizontal lines & y-axis labels
+    for (let y = 0; y <= maxY; y++) {
+      const py = topPad + (maxY - y) * cellH;
+      svg += '<line x1="' + leftPad + '" y1="' + py + '" x2="' + (leftPad + cols * cellW) + '" y2="' + py + '" stroke="#CBD5E1" stroke-width="' + (y === 0 ? '1.8' : '1') + '"/>';
+      if (y > 0) {
+        svg += '<text x="' + (leftPad - 8) + '" y="' + (py + cellH / 2 + 4) + '" text-anchor="end" font-size="11" font-weight="800" fill="#475569">' + y + '</text>';
+      }
+    }
+    // Y-axis unit
+    svg += '<text x="' + (leftPad - 6) + '" y="' + (topPad - 4) + '" text-anchor="end" font-size="10" font-weight="800" fill="#64748B">(' + esc(v.unit || '명') + ')</text>';
+
+    // Vertical columns & ○ dots
+    cats.forEach(function (cat, ci) {
+      const x0 = leftPad + ci * cellW;
+      const cx = x0 + cellW / 2;
+      if (ci > 0) {
+        svg += '<line x1="' + x0 + '" y1="' + topPad + '" x2="' + x0 + '" y2="' + (topPad + maxY * cellH) + '" stroke="#CBD5E1" stroke-width="1.1"/>';
+      }
+      const col = cat.color || dotColors[ci % dotColors.length];
+      for (let k = 1; k <= (cat.count || 0); k++) {
+        const cy = topPad + (maxY - k) * cellH + cellH / 2;
+        svg += '<circle cx="' + cx + '" cy="' + cy + '" r="7.5" fill="' + col + '" fill-opacity="0.24" stroke="' + col + '" stroke-width="2.2"/>';
+      }
+      svg += '<text x="' + cx + '" y="' + (topPad + maxY * cellH + 19) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#0F172A">' + esc(cat.label) + '</text>';
+    });
+    svg += '</svg>';
+    return '<div class="vis-box">' + svg + '</div>';
+  }
+
+  /* ---------- 25. 6단원: 무늬 모양 아이콘 & 1D/2D 무늬판 ---------- */
+  function patternShapeSVG(shape, color) {
+    const col = color || '#EC4899';
+    let inner = '';
+    switch (shape) {
+      case 'circle':
+        inner = '<circle cx="18" cy="18" r="12" fill="' + col + '" fill-opacity="0.28" stroke="' + col + '" stroke-width="2.6"/>';
+        break;
+      case 'triangle':
+        inner = '<polygon points="18,5 31,29 5,29" fill="' + col + '" fill-opacity="0.28" stroke="' + col + '" stroke-width="2.6" stroke-linejoin="round"/>';
+        break;
+      case 'square':
+        inner = '<rect x="6" y="6" width="24" height="24" rx="3" fill="' + col + '" fill-opacity="0.28" stroke="' + col + '" stroke-width="2.6"/>';
+        break;
+      case 'star':
+        inner = '<polygon points="18,4 21.8,12.5 31,13.6 24.2,19.8 26,29 18,24.4 10,29 11.8,19.8 5,13.6 14.2,12.5" fill="' + col + '" fill-opacity="0.32" stroke="' + col + '" stroke-width="2.2" stroke-linejoin="round"/>';
+        break;
+      case 'diamond':
+        inner = '<polygon points="18,4 31,18 18,32 5,18" fill="' + col + '" fill-opacity="0.28" stroke="' + col + '" stroke-width="2.6" stroke-linejoin="round"/>';
+        break;
+      default:
+        inner = '<path d="M18 30 C8 22, 5 14, 11 9 C14.5 6.5, 18 10.5, 18 12.5 C18 10.5, 21.5 6.5, 25 9 C31 14, 28 22, 18 30 Z" fill="' + col + '" fill-opacity="0.32" stroke="' + col + '" stroke-width="2.2" stroke-linejoin="round"/>';
+    }
+    return '<svg class="pat-svg" viewBox="0 0 36 36" aria-hidden="true">' + inner + '</svg>';
+  }
+
+  function renderPatternStrip(v) {
+    const items = v.items || [];
+    return (
+      '<div class="vis-pat-strip">' +
+        items.map(function (it) {
+          if (it.blank) {
+            return '<span class="pat-tile is-blank">' + esc(it.mark || '?') + '</span>';
+          }
+          return '<span class="pat-tile">' + patternShapeSVG(it.shape, it.color) + '</span>';
+        }).join('') +
+      '</div>'
+    );
+  }
+
+  function renderPatternGrid(v) {
+    const grid = v.grid || [];
+    return (
+      '<table class="vis-pat-grid">' +
+        grid.map(function (row) {
+          return '<tr>' + row.map(function (cell) {
+            if (cell && cell.blank) {
+              return '<td class="is-blank">' + esc(cell.mark || '★') + '</td>';
+            }
+            return '<td>' + patternShapeSVG(cell.shape, cell.color) + '</td>';
+          }).join('') + '</tr>';
+        }).join('') +
+      '</table>'
+    );
+  }
+
+  /* ---------- 26. 6단원: 쌓기나무 단계별 증가 규칙 ---------- */
+  function renderBlockSteps(v) {
+    const steps = v.steps || []; // [{ label: '첫째', blocks: [[col, rowFromBottom], ...] }]
+    const colors = [
+      { top: '#FDE68A', side: '#F59E0B', front: '#FBBF24', stroke: '#B45309' },
+      { top: '#A7F3D0', side: '#10B981', front: '#34D399', stroke: '#047857' },
+      { top: '#BFDBFE', side: '#3B82F6', front: '#60A5FA', stroke: '#1D4ED8' },
+      { top: '#FBCFE8', side: '#EC4899', front: '#F472B6', stroke: '#BE185D' }
+    ];
+    return (
+      '<div class="vis-block-steps">' +
+        steps.map(function (st, si) {
+          const pal = colors[si % colors.length];
+          const blocks = st.blocks || [];
+          const maxC = Math.max(1, Math.max.apply(null, blocks.map(function (b) { return b[0] + 1; })));
+          const maxR = Math.max(1, Math.max.apply(null, blocks.map(function (b) { return b[1] + 1; })));
+          const sz = 18;
+          const dx = 6, dy = 5;
+          const W = maxC * sz + dx + 12;
+          const H = maxR * sz + dy + 12;
+          let svg = '<svg class="blk-step-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';
+          // Draw bottom-to-top, left-to-right for clean overlap
+          const sorted = blocks.slice().sort(function (a, b) {
+            return a[1] !== b[1] ? a[1] - b[1] : a[0] - b[0];
+          });
+          sorted.forEach(function (b) {
+            const x = 6 + b[0] * sz;
+            const y = H - 6 - (b[1] + 1) * sz;
+            svg += '<polygon points="' + x + ',' + y + ' ' + (x + dx) + ',' + (y - dy) + ' ' + (x + sz + dx) + ',' + (y - dy) + ' ' + (x + sz) + ',' + y + '" fill="' + pal.top + '" stroke="' + pal.stroke + '" stroke-width="1.2"/>';
+            svg += '<polygon points="' + (x + sz) + ',' + y + ' ' + (x + sz + dx) + ',' + (y - dy) + ' ' + (x + sz + dx) + ',' + (y + sz - dy) + ' ' + (x + sz) + ',' + (y + sz) + '" fill="' + pal.side + '" stroke="' + pal.stroke + '" stroke-width="1.2"/>';
+            svg += '<rect x="' + x + '" y="' + y + '" width="' + sz + '" height="' + sz + '" fill="' + pal.front + '" stroke="' + pal.stroke + '" stroke-width="1.2"/>';
+          });
+          svg += '</svg>';
+          return '<div class="blk-step-card">' + svg + '<div class="blk-step-lbl">' + esc(st.label || '') + '</div></div>';
+        }).join('') +
+      '</div>'
+    );
+  }
+
+  /* ---------- 27. 6단원: 덧셈표 / 곱셈표 (찢어진 표 포함) ---------- */
+  function renderAddMulTable(v) {
+    const op = v.op || '+';
+    const cols = v.cols || [1, 2, 3, 4];
+    const rows = v.rows || [1, 2, 3, 4];
+    const hideList = v.hideList || [];
+    const hideHeaders = !!v.hideHeaders;
+
+    function findHide(ri, ci) {
+      return hideList.find(function (h) { return h.r === ri && h.c === ci; });
+    }
+
+    let html = '<table class="vis-mul-table ' + (op === '+' ? 'is-add' : 'is-mul') + '">';
+    if (!hideHeaders) {
+      html += '<thead><tr><th class="mt-corner">' + esc(op) + '</th>';
+      cols.forEach(function (c) { html += '<th>' + c + '</th>'; });
+      html += '</tr></thead>';
+    }
+    html += '<tbody>';
+    rows.forEach(function (r, ri) {
+      html += '<tr>';
+      if (!hideHeaders) html += '<th>' + r + '</th>';
+      cols.forEach(function (c, ci) {
+        const h = findHide(ri, ci);
+        const val = op === '+' ? (r + c) : (r * c);
+        if (h) {
+          html += '<td class="mt-blank">' + esc(h.mark || '★') + '</td>';
+        } else {
+          html += '<td>' + val + '</td>';
+        }
+      });
+      html += '</tr>';
+    });
+    html += '</tbody></table>';
+    return html;
+  }
+
   /* ---------- 레지스트리 등록 ---------- */
   registry['base10-4digit'] = renderBase10_4D;
   registry['coin-bill-set'] = renderCoinBillSet;
@@ -461,6 +984,20 @@
   registry['info-table'] = renderInfoTable;
   registry['clue-box'] = renderClueBox;
   registry['formula-card'] = renderFormulaCard;
+  registry['ruler-measure'] = renderRulerMeasure;
+  registry['tape-overlap'] = renderTapeOverlap;
+  registry['unit-vcalc'] = renderUnitVCalc;
+  registry['analog-clock'] = renderAnalogClock;
+  registry['digital-clock'] = renderDigitalClock;
+  registry['time-line'] = renderTimeLine;
+  registry['mini-calendar'] = renderMiniCalendar;
+  registry['survey-cards'] = renderSurveyCards;
+  registry['data-table'] = renderDataTable;
+  registry['dot-graph'] = renderDotGraph;
+  registry['pattern-strip'] = renderPatternStrip;
+  registry['pattern-grid'] = renderPatternGrid;
+  registry['block-steps'] = renderBlockSteps;
+  registry['add-mul-table'] = renderAddMulTable;
 
   MathBank.visuals = {
     register: function (type, fn) {
@@ -474,3 +1011,4 @@
     }
   };
 })(window);
+
