@@ -32,8 +32,13 @@
     if (filter.lessonIds && filter.lessonIds.length) {
       const lessonSet = {};
       filter.lessonIds.forEach(function (id) { lessonSet[id] = true; });
-      const filtered = pool.filter(function (t) { return !t.lessonId || lessonSet[t.lessonId] || (t.lessonIds && t.lessonIds.some(function (x) { return lessonSet[x]; })); });
-      if (filtered.length > 0) pool = filtered;
+      pool = pool.filter(function (t) {
+        if (t.lessonId) return !!lessonSet[t.lessonId];
+        if (t.lessonIds && t.lessonIds.length) {
+          return t.lessonIds.some(function (x) { return !!lessonSet[x]; });
+        }
+        return true;
+      });
     }
     if (filter.level != null) {
       pool = pool.filter(function (t) { return t.level === Number(filter.level); });
@@ -45,15 +50,15 @@
     return pool;
   }
 
-  function instantiateFromTemplate(tpl, rng, usedFps, maxTries) {
+  function instantiateFromTemplate(tpl, rng, usedFps, maxTries, ctx) {
     const tries = maxTries || 24;
     let lastQ = null;
     for (let attempt = 0; attempt < tries; attempt++) {
-      const q = tpl.generate(rng);
+      const q = tpl.generate(rng, ctx || {});
       if (!q) continue;
       q.templateId = tpl.id;
       q.unitId = tpl.unitId;
-      q.lessonId = q.lessonId || tpl.lessonId || '';
+      q.lessonId = q.lessonId || (ctx && ctx.lessonId) || tpl.lessonId || '';
       q.level = tpl.level;
       q.layoutWidth = q.layoutWidth || tpl.layoutWidth || 'half';
       q.printWeight = q.printWeight || tpl.printWeight || (tpl.level >= 3 ? 2.4 : 1.5);
@@ -78,6 +83,7 @@
     const lessonIds = opts.lessonIds && opts.lessonIds.length ? opts.lessonIds : null;
     const isDrill = opts.layout === 'drill';
     const usedFps = opts.sharedUsedFps || {};
+    const genCtx = { lessonId: (lessonIds && lessonIds.length === 1) ? lessonIds[0] : '' };
 
     const questions = [];
 
@@ -92,13 +98,11 @@
         drillOnly: isDrill
       });
 
-      // 만약 특정 차시 필터에 해당 난이도 템플릿이 없으면 단원 전체 해당 난이도에서 보충
       if (!pool.length && lessonIds) {
         pool = getTemplates({ unitIds: unitIds, level: lvl, drillOnly: isDrill });
       }
       if (!pool.length) return;
 
-      // 템플릿을 골고루 섞어 순환(round-robin) 출제 → 심화 20문항도 유형 편중 없이 다양하게!
       let order = rng.shuffle(pool);
       let cursor = 0;
       for (let i = 0; i < target; i++) {
@@ -107,7 +111,7 @@
           cursor = 0;
         }
         const tpl = order[cursor++];
-        const q = instantiateFromTemplate(tpl, rng, usedFps, 28);
+        const q = instantiateFromTemplate(tpl, rng, usedFps, 28, genCtx);
         if (q) {
           q.num = questions.length + 1;
           questions.push(q);
@@ -115,7 +119,6 @@
       }
     });
 
-    // 번호 재정렬
     questions.forEach(function (q, idx) { q.num = idx + 1; });
 
     return {
@@ -148,7 +151,37 @@
     return rounds;
   }
 
-  /* Track A: 처음 배우는 차시용 스몰 스텝 세트 (기본 3 + 유형 3 + 응용 맛보기 1 = 7문항) */
+  let rerollSeq = 0;
+
+  /* 차시별 특정 난이도(개념/유형/응용/심화) 랜덤 웹앱 세트 생성 */
+  function buildLevelPracticeSet(opts) {
+    opts = opts || {};
+    rerollSeq += 1;
+    const unitId = opts.unitId || '2-2-u1';
+    const lessonId = opts.lessonId || '';
+    const level = Number(opts.level || 1);
+    const count = Math.max(3, Math.min(20, Number(opts.count || 5)));
+    const seed = opts.seed || ('RND-' + Date.now().toString(36) + '-' + rerollSeq + '-' + Math.floor(1000 + Math.random() * 9000));
+    const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    counts[level] = count;
+    const lesson = lessonId ? MathBank.curriculum.getLesson(unitId, lessonId) : null;
+    const unit = MathBank.curriculum.getUnit(unitId);
+    const lvlNames = { 1: '개념문제', 2: '유형문제', 3: '응용문제', 4: '★심화문제' };
+    const sharedUsedFps = opts.avoidFps ? Object.assign({}, opts.avoidFps) : {};
+    return buildCustomSet({
+      seed: seed,
+      unitIds: [unitId],
+      lessonIds: lessonId ? [lessonId] : null,
+      counts: counts,
+      layout: 'workbook',
+      includeConcept: false,
+      sharedUsedFps: sharedUsedFps,
+      title: (lesson ? lesson.title : (unit ? unit.shortTitle : '')) + ' · ' + (lvlNames[level] || ''),
+      subtitle: (lvlNames[level] || '') + ' ' + count + '문항'
+    });
+  }
+
+  /* Track A: 처음 배우는 차시용 스몰 스텝 세트 */
   function buildLessonStarterSet(unitId, lessonId, seed) {
     const lesson = MathBank.curriculum.getLesson(unitId, lessonId);
     const unit = MathBank.curriculum.getUnit(unitId);
@@ -161,7 +194,7 @@
       layout: 'workbook',
       includeConcept: true,
       title: (unit ? unit.shortTitle : '') + ' · ' + (lesson ? lesson.title : '차시 학습'),
-      subtitle: '처음 배우기 스몰 스텝 (기본 3 · 유형 3 · 응용 1)'
+      subtitle: '기본 3 · 유형 3 · 응용 1'
     });
   }
 
@@ -264,6 +297,7 @@
     getTemplates: getTemplates,
     buildCustomSet: buildCustomSet,
     buildMultiRoundBatch: buildMultiRoundBatch,
+    buildLevelPracticeSet: buildLevelPracticeSet,
     buildLessonStarterSet: buildLessonStarterSet,
     buildWrongNoteReviewSet: buildWrongNoteReviewSet,
     buildMixSummary: buildMixSummary,
