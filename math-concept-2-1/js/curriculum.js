@@ -166,11 +166,12 @@
         totalSteps += 1;
         if (prog.apply) { doneSteps += 1; completedLessons += 1; }
       } else {
-        totalSteps += 3;
+        totalSteps += 4;
         if (prog.concept) doneSteps += 1;
+        if (prog.lab) doneSteps += 1;
         if (prog.check) doneSteps += 1;
         if (prog.apply) doneSteps += 1;
-        if (prog.concept && prog.check && prog.apply) completedLessons += 1;
+        if (prog.concept && prog.lab && prog.check && prog.apply) completedLessons += 1;
       }
     });
     return {

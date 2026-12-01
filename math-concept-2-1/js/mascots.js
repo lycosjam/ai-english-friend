@@ -69,6 +69,14 @@
     if (kind === 'concept') {
       return (
         '<svg viewBox="0 0 88 54" xmlns="http://www.w3.org/2000/svg" class="tm-rail-svg">' +
+          '<rect x="14" y="8" width="60" height="38" rx="9" fill="#FEF3C7" stroke="#1E293B" stroke-width="2.2"/>' +
+          '<polygon points="38,18 38,36 55,27" fill="#F59E0B" stroke="#1E293B" stroke-width="2" stroke-linejoin="round"/>' +
+        '</svg>'
+      );
+    }
+    if (kind === 'lab') {
+      return (
+        '<svg viewBox="0 0 88 54" xmlns="http://www.w3.org/2000/svg" class="tm-rail-svg">' +
           '<rect x="12" y="12" width="26" height="26" rx="6" fill="#10B981" stroke="#1E293B" stroke-width="2"/>' +
           '<rect x="44" y="10" width="12" height="32" rx="4" fill="#3B82F6" stroke="#1E293B" stroke-width="2"/>' +
           '<rect x="62" y="26" width="14" height="16" rx="4" fill="#EC4899" stroke="#1E293B" stroke-width="2"/>' +

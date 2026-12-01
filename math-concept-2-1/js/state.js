@@ -1,5 +1,5 @@
 /* =========================================================
-   js/state.js · 프로필 · 차시별 3단계 진도(개념/확인/응용) · 오답노트 · 백업
+   js/state.js · 프로필 · 차시별 4단계 진도(개념/체험/확인/응용) · 오답노트 · 백업
    ========================================================= */
 (function (global) {
   'use strict';
@@ -79,7 +79,9 @@
     const p = getActiveProfile();
     if (!p.lessonProgress) p.lessonProgress = {};
     if (!p.lessonProgress[lessonId]) {
-      p.lessonProgress[lessonId] = { concept: false, check: false, apply: false, checkBest: 0, applyBest: 0 };
+      p.lessonProgress[lessonId] = { concept: false, lab: false, check: false, apply: false, checkBest: 0, applyBest: 0 };
+    } else if (typeof p.lessonProgress[lessonId].lab === 'undefined') {
+      p.lessonProgress[lessonId].lab = false;
     }
     return p.lessonProgress[lessonId];
   }

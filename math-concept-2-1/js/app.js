@@ -184,6 +184,7 @@
             (l.isReview
               ? '<span class="mini-dot ' + (prog.apply ? 'on' : '') + '">종합</span>'
               : '<span class="mini-dot ' + (prog.concept ? 'on' : '') + '">개념</span>' +
+                '<span class="mini-dot ' + (prog.lab ? 'on' : '') + '">체험</span>' +
                 '<span class="mini-dot ' + (prog.check ? 'on' : '') + '">확인</span>' +
                 '<span class="mini-dot ' + (prog.apply ? 'on' : '') + '">응용</span>') +
           '</div>' +
@@ -353,16 +354,25 @@
   function renderHome(appEl) {
     const p = MathApp.state.getActiveProfile();
     const curLesson = MathApp.curriculum.getLesson(p.currentLessonId || 'u1-l1');
+    const curChapter = MathApp.curriculum.getChapter(curLesson.chapterId);
     const prog = MathApp.state.getLessonProgress(curLesson.id);
     const stepDone = curLesson.isReview
       ? (prog.apply ? 1 : 0)
-      : ((prog.concept ? 1 : 0) + (prog.check ? 1 : 0) + (prog.apply ? 1 : 0));
-    const stepTotal = curLesson.isReview ? 1 : 3;
-    const nextStep = curLesson.isReview ? 'apply' : (!prog.concept ? 'concept' : !prog.check ? 'check' : 'apply');
-    const nextStepName = nextStep === 'concept' ? '1단계 · 개념 체험' : nextStep === 'check' ? '2단계 · 개념 확인' : '3단계 · 응용 도전';
+      : ((prog.concept ? 1 : 0) + (prog.lab ? 1 : 0) + (prog.check ? 1 : 0) + (prog.apply ? 1 : 0));
+    const stepTotal = curLesson.isReview ? 1 : 4;
+    const nextStep = curLesson.isReview
+      ? 'apply'
+      : (!prog.concept ? 'concept' : !prog.lab ? 'lab' : !prog.check ? 'check' : 'apply');
+    const nextStepName = nextStep === 'concept'
+      ? '1단계 · 개념 보기'
+      : nextStep === 'lab'
+      ? '2단계 · 교구 체험'
+      : nextStep === 'check'
+      ? '3단계 · 개념 확인'
+      : '4단계 · 응용 도전';
     const isMuted = MathApp.sound.isMuted();
     const wrongCount = (p.wrongNotes || []).length;
-    const ch1Prog = MathApp.curriculum.getChapterProgress('ch1');
+    const curChProg = MathApp.curriculum.getChapterProgress(curChapter.id);
 
     appEl.innerHTML =
       '<div class="tm-amber-world">' +
@@ -386,18 +396,18 @@
               '<div class="tm-hero-copy">' +
                 '<div class="tm-hero-title">오늘의 개념 탐험</div>' +
                 '<div class="tm-hero-sub">' + nextStepName + '</div>' +
-                '<div class="tm-hero-lesson">1단원 · ' + curLesson.title + '</div>' +
+                '<div class="tm-hero-lesson">' + curChapter.num + '단원 · ' + curLesson.title + '</div>' +
               '</div>' +
             '</button>' +
 
             '<div class="tm-sub-row">' +
               '<button class="tm-sub-card blue" id="bento-labs">' +
                 MathApp.mascots.labMonsterArt() +
-                '<div><div class="tm-sub-title">자유 교구실</div><div class="tm-sub-meta">수모형·자릿값 카드·수직선</div></div>' +
+                '<div><div class="tm-sub-title">자유 교구실</div><div class="tm-sub-meta">수모형·도형·덧셈뺄셈 교구</div></div>' +
               '</button>' +
               '<button class="tm-sub-card coral" id="bento-chapters">' +
                 MathApp.mascots.mapBookArt() +
-                '<div><div class="tm-sub-title">2-1 전체 단원</div><div class="tm-sub-meta">1단원 ' + ch1Prog.pct + '% · 전 6단원</div></div>' +
+                '<div><div class="tm-sub-title">2-1 전체 단원</div><div class="tm-sub-meta">' + curChapter.num + '단원 ' + curChProg.pct + '% · 전 6단원</div></div>' +
               '</button>' +
             '</div>' +
           '</div>' +
@@ -405,17 +415,21 @@
           '<aside class="tm-bento-rail">' +
             '<button class="tm-rail-card" id="rail-concept">' +
               '<div class="tm-rail-pill">' + MathApp.mascots.railIconArt('concept') + '</div>' +
-              '<span class="tm-rail-label">1. 개념 체험</span>' +
+              '<span class="tm-rail-label">1. 개념</span>' +
+            '</button>' +
+            '<button class="tm-rail-card" id="rail-lab">' +
+              '<div class="tm-rail-pill">' + MathApp.mascots.railIconArt('lab') + '</div>' +
+              '<span class="tm-rail-label">2. 체험</span>' +
             '</button>' +
             '<button class="tm-rail-card" id="rail-check">' +
               '<div class="tm-rail-pill">' + MathApp.mascots.railIconArt('check') + '</div>' +
-              '<span class="tm-rail-label">2. 개념 확인</span>' +
+              '<span class="tm-rail-label">3. 개념 확인</span>' +
             '</button>' +
             '<button class="tm-rail-card" id="rail-apply">' +
               '<div class="tm-rail-pill">' + MathApp.mascots.railIconArt('apply') + '</div>' +
-              '<span class="tm-rail-label">3. 응용 도전</span>' +
+              '<span class="tm-rail-label">4. 응용 도전</span>' +
             '</button>' +
-            '<button class="tm-rail-card" id="rail-wrong">' +
+            '<button class="tm-rail-card tm-rail-wide" id="rail-wrong">' +
               '<div class="tm-rail-pill">' + MathApp.mascots.railIconArt('wrong') + '</div>' +
               '<span class="tm-rail-label">오답 노트' + (wrongCount ? ' (' + wrongCount + ')' : '') + '</span>' +
             '</button>' +
@@ -434,6 +448,7 @@
     appEl.querySelector('#bento-labs').addEventListener('click', function () { MathApp.sound.playTap(); navigate('free-labs'); });
     appEl.querySelector('#bento-chapters').addEventListener('click', function () { MathApp.sound.playTap(); navigate('chapters'); });
     appEl.querySelector('#rail-concept').addEventListener('click', function () { MathApp.sound.playTap(); openLesson(curLesson.id, 'concept'); });
+    appEl.querySelector('#rail-lab').addEventListener('click', function () { MathApp.sound.playTap(); openLesson(curLesson.id, 'lab'); });
     appEl.querySelector('#rail-check').addEventListener('click', function () { MathApp.sound.playTap(); openLesson(curLesson.id, curLesson.isReview ? 'apply' : 'check'); });
     appEl.querySelector('#rail-apply').addEventListener('click', function () { MathApp.sound.playTap(); openLesson(curLesson.id, 'apply'); });
     appEl.querySelector('#rail-wrong').addEventListener('click', function () { MathApp.sound.playTap(); navigate('wrong-review'); });
@@ -514,7 +529,7 @@
 
     const rows = lessons.map(function (l) {
       const prog = MathApp.state.getLessonProgress(l.id);
-      const allDone = l.isReview ? prog.apply : (prog.concept && prog.check && prog.apply);
+      const allDone = l.isReview ? prog.apply : (prog.concept && prog.lab && prog.check && prog.apply);
       return (
         '<div class="lesson-card' + (allDone ? ' mastered' : '') + (l.isReview ? ' review' : '') + '">' +
           '<div class="lc-left">' +
@@ -529,9 +544,10 @@
           '<div class="lc-steps">' +
             (l.isReview
               ? '<button class="step-pill apply' + (prog.apply ? ' done' : '') + '" data-go="' + l.id + ':apply">🏆 단원 마무리 풀기 ' + (prog.apply ? '✓' : '➜') + '</button>'
-              : '<button class="step-pill concept' + (prog.concept ? ' done' : '') + '" data-go="' + l.id + ':concept">🖐️ 1. 개념·체험 ' + (prog.concept ? '✓' : '') + '</button>' +
-                '<button class="step-pill check' + (prog.check ? ' done' : '') + '" data-go="' + l.id + ':check">✅ 2. 개념 확인 ' + (prog.check ? '✓' : '') + '</button>' +
-                '<button class="step-pill apply' + (prog.apply ? ' done' : '') + '" data-go="' + l.id + ':apply">🚀 3. 응용 문제 ' + (prog.apply ? '✓' : '') + '</button>') +
+              : '<button class="step-pill concept' + (prog.concept ? ' done' : '') + '" data-go="' + l.id + ':concept">🎬 1. 개념 ' + (prog.concept ? '✓' : '') + '</button>' +
+                '<button class="step-pill lab' + (prog.lab ? ' done' : '') + '" data-go="' + l.id + ':lab">🖐️ 2. 체험 ' + (prog.lab ? '✓' : '') + '</button>' +
+                '<button class="step-pill check' + (prog.check ? ' done' : '') + '" data-go="' + l.id + ':check">✅ 3. 개념 확인 ' + (prog.check ? '✓' : '') + '</button>' +
+                '<button class="step-pill apply' + (prog.apply ? ' done' : '') + '" data-go="' + l.id + ':apply">🚀 4. 응용 문제 ' + (prog.apply ? '✓' : '') + '</button>') +
           '</div>' +
         '</div>'
       );
@@ -564,7 +580,7 @@
   }
 
   /* =========================================================
-     VIEW 4: 차시별 3단계 학습 스튜디오 (개념·체험 → 확인 → 응용)
+     VIEW 4: 차시별 4단계 학습 스튜디오 (개념 → 체험 → 확인 → 응용)
      ========================================================= */
   function renderLesson(appEl) {
     const lesson = MathApp.curriculum.getLesson(ui.lessonId);
@@ -576,9 +592,10 @@
     const stepperHTML = lesson.isReview
       ? '<div class="stepper-bar single"><span class="st-tab active">🏆 단원 마무리 종합 확인 (6문제)</span></div>'
       : '<div class="stepper-bar">' +
-          '<button class="st-tab' + (ui.step === 'concept' ? ' active' : '') + (prog.concept ? ' done' : '') + '" data-st="concept"><span>1</span> 개념·체험' + (prog.concept ? ' ✓' : '') + '</button>' +
-          '<button class="st-tab' + (ui.step === 'check' ? ' active' : '') + (prog.check ? ' done' : '') + '" data-st="check"><span>2</span> 개념 확인' + (prog.check ? ' ✓' : '') + '</button>' +
-          '<button class="st-tab' + (ui.step === 'apply' ? ' active' : '') + (prog.apply ? ' done' : '') + '" data-st="apply"><span>3</span> 응용 문제' + (prog.apply ? ' ✓' : '') + '</button>' +
+          '<button class="st-tab' + (ui.step === 'concept' ? ' active' : '') + (prog.concept ? ' done' : '') + '" data-st="concept"><span>1</span> 개념' + (prog.concept ? ' ✓' : '') + '</button>' +
+          '<button class="st-tab' + (ui.step === 'lab' ? ' active' : '') + (prog.lab ? ' done' : '') + '" data-st="lab"><span>2</span> 체험' + (prog.lab ? ' ✓' : '') + '</button>' +
+          '<button class="st-tab' + (ui.step === 'check' ? ' active' : '') + (prog.check ? ' done' : '') + '" data-st="check"><span>3</span> 개념 확인' + (prog.check ? ' ✓' : '') + '</button>' +
+          '<button class="st-tab' + (ui.step === 'apply' ? ' active' : '') + (prog.apply ? ' done' : '') + '" data-st="apply"><span>4</span> 응용 문제' + (prog.apply ? ' ✓' : '') + '</button>' +
         '</div>';
 
     appEl.innerHTML =
@@ -606,8 +623,35 @@
 
     const bodyEl = appEl.querySelector('#lesson-body');
 
-    /* --- STEP 1: 원리 극장 (애니메이션+음성 싱크) + 인터랙티브 교구 체험 --- */
+    /* --- STEP 1: 개념 (눈으로 보는 원리 극장 전용 공간) --- */
     if (ui.step === 'concept') {
+      bodyEl.innerHTML =
+        '<div class="concept-stack">' +
+          '<div id="theater-mount"></div>' +
+          '<div class="step-footer-cta">' +
+            '<button class="btn btn-success btn-lg btn-block" id="go-step-lab">🖐️ 개념을 이해했어요! 2단계 교구 체험하기 ➜</button>' +
+          '</div>' +
+        '</div>';
+
+      if (MathApp.theater && MathApp.theater.mountTheater) {
+        activeTheater = MathApp.theater.mountTheater(
+          bodyEl.querySelector('#theater-mount'),
+          lesson,
+          openVoiceSettingsModal
+        );
+      }
+
+      bodyEl.querySelector('#go-step-lab').addEventListener('click', function () {
+        const isNew = MathApp.state.markStepComplete(lesson.id, 'concept');
+        MathApp.sound.playCorrect();
+        if (isNew) showToast('⭐ 1단계 개념 완료! 별 +1개 획득!');
+        openLesson(lesson.id, 'lab');
+      });
+      return;
+    }
+
+    /* --- STEP 2: 체험 (인터랙티브 디지털 교구 전용 공간) --- */
+    if (ui.step === 'lab') {
       const missionDone = {};
       const missions = (lesson.labConfig && lesson.labConfig.missions) || [];
       const missionsHTML = missions.length
@@ -621,8 +665,7 @@
 
       bodyEl.innerHTML =
         '<div class="concept-stack">' +
-          '<div id="theater-mount"></div>' +
-          '<section class="lab-card">' +
+          '<section class="lab-card lab-dedicated">' +
             '<div class="lab-head">' +
               '<span class="cc-tag lab">🖐️ 직접 만져보는 교구 체험</span>' +
               '<h2>' + lesson.labTitle + '</h2>' +
@@ -631,17 +674,9 @@
             '<div id="lab-mount"></div>' +
           '</section>' +
           '<div class="step-footer-cta">' +
-            '<button class="btn btn-success btn-lg btn-block" id="go-step2">✅ 개념을 이해했어요! 2단계 개념 확인 풀기 ➜</button>' +
+            '<button class="btn btn-primary btn-lg btn-block" id="go-step-check">✅ 체험을 마쳤어요! 3단계 개념 확인 풀기 ➜</button>' +
           '</div>' +
         '</div>';
-
-      if (MathApp.theater && MathApp.theater.mountTheater) {
-        activeTheater = MathApp.theater.mountTheater(
-          bodyEl.querySelector('#theater-mount'),
-          lesson,
-          openVoiceSettingsModal
-        );
-      }
 
       MathApp.labs.mountLab(bodyEl.querySelector('#lab-mount'), lesson.labType, lesson.labConfig, function (mid) {
         if (!missionDone[mid]) {
@@ -656,23 +691,23 @@
         }
       });
 
-      bodyEl.querySelector('#go-step2').addEventListener('click', function () {
-        const isNew = MathApp.state.markStepComplete(lesson.id, 'concept');
+      bodyEl.querySelector('#go-step-check').addEventListener('click', function () {
+        const isNew = MathApp.state.markStepComplete(lesson.id, 'lab');
         MathApp.sound.playCorrect();
-        if (isNew) showToast('⭐ 개념 체험 완료! 별 +1개 획득!');
+        if (isNew) showToast('⭐ 2단계 교구 체험 완료! 별 +1개 획득!');
         openLesson(lesson.id, 'check');
       });
       return;
     }
 
-    /* --- STEP 2: 개념 확인 문제 --- */
+    /* --- STEP 3: 개념 확인 문제 --- */
     if (ui.step === 'check') {
       MathApp.quiz.mountQuiz(bodyEl, {
         mode: 'check',
         lessonId: lesson.id,
         lessonTitle: lesson.title,
         questions: lesson.checkQuestions,
-        nextLabel: '🚀 3단계 응용 문제 도전하기 ➜',
+        nextLabel: '🚀 4단계 응용 문제 도전하기 ➜',
         onComplete: function () {
           openLesson(lesson.id, 'apply');
         }
@@ -680,7 +715,7 @@
       return;
     }
 
-    /* --- STEP 3: 응용 문제 (3단계 힌트 포함) --- */
+    /* --- STEP 4: 응용 문제 (3단계 힌트 포함) --- */
     MathApp.quiz.mountQuiz(bodyEl, {
       mode: 'apply',
       lessonId: lesson.id,
