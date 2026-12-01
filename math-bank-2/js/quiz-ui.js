@@ -310,33 +310,38 @@
 
       const visualHTML = q.visual ? '<div class="q-visual">' + MathBank.visuals.render(q.visual) + '</div>' : '';
 
+      const pctBar = Math.round(((idx + 1) / Math.max(1, questions.length)) * 100);
       const topBarHTML = embedded
         ? ''
-        : '<div class="quiz-bar">' +
-            '<button class="btn btn-soft btn-sm" id="qz-exit">← 나가기</button>' +
-            '<div class="quiz-bar-title">' + (roundSet.title || '') + '</div>' +
-            '<div class="quiz-bar-right">' +
-              (onReroll ? '<button class="btn btn-soft btn-sm" id="qz-reroll" title="새로운 랜덤 문제 뽑기">🎲 새 문제</button>' : '') +
-              '<button class="btn btn-sm ' + (autoRead ? 'btn-primary' : 'btn-outline') + '" id="qz-autoread" title="새 문제 자동 읽어주기">🔊 자동읽기 ' + (autoRead ? 'ON' : 'OFF') + '</button>' +
-              (onOpenPDF ? '<button class="btn btn-gold btn-sm" id="qz-pdf">🖨️ PDF</button>' : '') +
+        : '<header class="focus-bar">' +
+            '<div class="focus-bar-inner">' +
+              '<button class="fb-back" id="qz-exit" title="나가기" aria-label="나가기">←</button>' +
+              '<div class="fb-title-group"><h1 class="fb-title">' + (roundSet.title || '') + '</h1></div>' +
+              '<div class="fb-tools">' +
+                (onReroll ? '<button class="fb-tool is-blue" id="qz-reroll" title="새 문제 뽑기"><span>🎲</span><span class="fb-tool-lbl">새 문제</span></button>' : '') +
+                '<button class="fb-tool' + (autoRead ? ' is-on' : '') + '" id="qz-autoread" title="새 문제 자동 읽어주기"><span>🔊</span><span class="fb-tool-lbl">' + (autoRead ? '자동 ON' : '자동') + '</span></button>' +
+                (onOpenPDF ? '<button class="fb-tool is-gold" id="qz-pdf" title="A4 PDF 만들기"><span>🖨️</span><span class="fb-tool-lbl">PDF</span></button>' : '') +
+              '</div>' +
             '</div>' +
-          '</div>';
+          '</header>';
 
       const embeddedAutoReadBtn = embedded
-        ? '<button class="mini-auto-btn' + (autoRead ? ' active' : '') + '" id="qz-autoread" title="새 문제 자동 읽어주기">🔊 자동읽기 ' + (autoRead ? 'ON' : 'OFF') + '</button>'
+        ? '<button class="mini-auto-btn' + (autoRead ? ' active' : '') + '" id="qz-autoread" title="새 문제 자동 읽어주기">🔊 ' + (autoRead ? '자동 ON' : '자동') + '</button>'
         : '';
 
       container.innerHTML =
         '<div class="quiz-shell' + (embedded ? ' embedded' : '') + '">' +
           topBarHTML +
           '<div class="quiz-card">' +
+            '<div class="q-prog-track" aria-hidden="true"><span class="q-prog-fill" style="width:' + pctBar + '%"></span></div>' +
             '<div class="quiz-top">' +
-              '<div class="q-dots">' + dots + '</div>' +
-              '<div class="q-meta">' +
-                (q.isReviewVariant ? '<span class="variant-pill">🔄 다른 숫자 복습</span>' : '') +
-                '<span class="lvl-pill" style="background:' + lvl.soft + ';color:' + lvl.dark + ';border-color:' + lvl.color + ';">' + lvl.badge + '</span>' +
-                (!embedded ? '<span class="q-unit-pill" style="background:' + unit.theme.soft + ';color:' + unit.theme.dark + ';">' + unit.shortTitle + '</span>' : '') +
+              '<div class="q-meta-left">' +
                 '<span class="q-count">' + (idx + 1) + ' / ' + questions.length + '</span>' +
+                '<span class="lvl-pill" style="background:' + lvl.soft + ';color:' + lvl.dark + ';border-color:' + lvl.color + ';">' + lvl.badge + '</span>' +
+                (q.isReviewVariant ? '<span class="variant-pill">🔄 다른 숫자</span>' : '') +
+                (!embedded ? '<span class="q-unit-pill" style="background:' + unit.theme.soft + ';color:' + unit.theme.dark + ';">' + unit.shortTitle + '</span>' : '') +
+              '</div>' +
+              '<div class="q-meta-right">' +
                 embeddedAutoReadBtn +
               '</div>' +
             '</div>' +
@@ -344,8 +349,8 @@
             '<div class="q-body' + (q.inputType === 'keypad' ? ' has-keypad' : '') + '">' +
               '<div class="q-stem">' +
                 '<div class="q-prompt-row">' +
-                  '<div class="q-prompt"><span class="q-num-circle">' + (idx + 1) + '</span><span>' + q.prompt + '</span></div>' +
-                  '<button class="mini-speak-btn" id="q-speak" title="문제 읽어주기">🔊 읽어주기</button>' +
+                  '<div class="q-prompt"><span class="q-num-circle">' + (idx + 1) + '</span><span class="q-prompt-text">' + q.prompt + '</span></div>' +
+                  '<button class="mini-speak-btn" id="q-speak" title="문제 읽어주기" aria-label="문제 읽어주기">🔊</button>' +
                 '</div>' +
                 visualHTML +
                 hintHTML +

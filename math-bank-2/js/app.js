@@ -499,10 +499,10 @@
     if (!l) { currentView = 'unit'; render(); return; }
 
     const STEP_LEVELS = [
-      { id: 1, icon: '🌱', label: '개념문제', main: '#10B981', soft: '#ECFDF5', dark: '#047857' },
-      { id: 2, icon: '📘', label: '유형문제', main: '#3B82F6', soft: '#EFF6FF', dark: '#1D4ED8' },
-      { id: 3, icon: '🔥', label: '응용문제', main: '#F59E0B', soft: '#FEF3C7', dark: '#B45309' },
-      { id: 4, icon: '🏆', label: '★심화문제', main: '#EC4899', soft: '#FDF2F8', dark: '#BE185D' }
+      { id: 1, icon: '🌱', label: '개념', main: '#10B981', soft: '#ECFDF5', dark: '#047857' },
+      { id: 2, icon: '📘', label: '유형', main: '#3B82F6', soft: '#EFF6FF', dark: '#1D4ED8' },
+      { id: 3, icon: '🔥', label: '응용', main: '#F59E0B', soft: '#FEF3C7', dark: '#B45309' },
+      { id: 4, icon: '🏆', label: '심화', main: '#EC4899', soft: '#FDF2F8', dark: '#BE185D' }
     ];
 
     function getScopedWrongNotes() {
@@ -517,22 +517,21 @@
       const st = MathBank.state.get();
       const wn = getScopedWrongNotes();
       return [
-        { id: 'mission', icon: '🎯', label: '오늘미션', sub: formatCountsBrief(st.missionCounts), main: '#10B981', soft: '#ECFDF5', dark: '#047857' },
-        { id: 'challenge', icon: '🔥', label: '도전문제', sub: formatCountsBrief(st.challengeCounts), main: '#F59E0B', soft: '#FEF3C7', dark: '#B45309' },
-        { id: 'levels', icon: '📚', label: '단계별 풀기', sub: '개념·유형·응용·심화', main: '#3B82F6', soft: '#EFF6FF', dark: '#1D4ED8' },
-        { id: 'wrong', icon: '📝', label: '오답노트', sub: wn.list.length ? ('다른 숫자 ' + wn.list.length + '문제') : '오답 없음 ✓', main: '#F43F5E', soft: '#FFF1F2', dark: '#BE123C' }
+        { id: 'mission', icon: '🎯', label: '오늘미션', shortLabel: '오늘미션', badge: '', main: '#10B981', soft: '#ECFDF5', dark: '#047857' },
+        { id: 'challenge', icon: '🔥', label: '도전문제', shortLabel: '도전문제', badge: '', main: '#F59E0B', soft: '#FEF3C7', dark: '#B45309' },
+        { id: 'levels', icon: '📚', label: '단계별 풀기', shortLabel: '단계별', badge: '', main: '#3B82F6', soft: '#EFF6FF', dark: '#1D4ED8' },
+        { id: 'wrong', icon: '📝', label: '오답노트', shortLabel: '오답노트', badge: wn.list.length ? String(wn.list.length) : '', main: '#F43F5E', soft: '#FFF1F2', dark: '#BE123C' }
       ];
     }
 
     const modeButtonsHTML = getModeButtonsMeta().map(function (b) {
       const active = lessonBankState.mode === b.id;
       return (
-        '<button class="lpb-lvl-btn' + (active ? ' active' : '') + '" data-lpb-mode="' + b.id + '" style="--lb-main:' + b.main + ';--lb-soft:' + b.soft + ';--lb-dark:' + b.dark + ';">' +
-          '<span class="lpb-lvl-ico">' + b.icon + '</span>' +
-          '<span class="lpb-lvl-txt">' +
-            '<span class="lpb-lvl-name">' + b.label + '</span>' +
-            '<span class="lpb-lvl-sub" data-mode-sub="' + b.id + '">' + esc(b.sub) + '</span>' +
-          '</span>' +
+        '<button class="lpb-mode-tab' + (active ? ' active' : '') + '" data-lpb-mode="' + b.id + '" style="--lb-main:' + b.main + ';--lb-soft:' + b.soft + ';--lb-dark:' + b.dark + ';">' +
+          '<span class="lpb-mt-ico">' + b.icon + '</span>' +
+          '<span class="lpb-mt-full">' + b.label + '</span>' +
+          '<span class="lpb-mt-short">' + b.shortLabel + '</span>' +
+          '<span class="lpb-mt-badge" data-mode-badge="' + b.id + '"' + (b.badge ? '' : ' style="display:none;"') + '>' + esc(b.badge) + '</span>' +
         '</button>'
       );
     }).join('');
@@ -552,25 +551,24 @@
       '</div>';
 
     appRoot.innerHTML =
-      '<div class="page-shell" style="--u-main:' + u.theme.main + ';--u-dark:' + u.theme.dark + ';--u-soft:' + u.theme.soft + ';--u-border:' + u.theme.border + ';">' +
-        renderTopNav() +
-        '<main class="simple-main lesson-bank-main">' +
-          '<div class="lpb-header">' +
-            '<div class="lpb-head-left">' +
-              '<button class="btn btn-outline btn-sm" id="btn-back-unit">← ' + esc(u.shortTitle) + '</button>' +
-              '<div class="lpb-title-wrap">' +
-                '<span class="lpb-order-pill">' + l.order + '차시</span>' +
-                '<h1 class="lpb-title">' + esc(l.title) + '</h1>' +
-              '</div>' +
+      '<div class="page-shell focus-mode" style="--u-main:' + u.theme.main + ';--u-dark:' + u.theme.dark + ';--u-soft:' + u.theme.soft + ';--u-border:' + u.theme.border + ';">' +
+        '<header class="focus-bar">' +
+          '<div class="focus-bar-inner">' +
+            '<button class="fb-back" id="btn-back-unit" title="' + esc(u.shortTitle) + ' 차시 목록으로" aria-label="뒤로 가기">←</button>' +
+            '<div class="fb-title-group">' +
+              '<span class="fb-order">' + l.order + '차시</span>' +
+              '<h1 class="fb-title">' + esc(l.title) + '</h1>' +
             '</div>' +
-            '<div class="lpb-head-right">' +
-              '<button class="btn btn-outline btn-sm" id="btn-lesson-config" title="문제 수·난이도 수정">⚙️ 설정</button>' +
-              '<button class="btn btn-primary btn-sm" id="btn-lesson-random" title="새로운 랜덤 문제 뽑기">🎲 새 문제</button>' +
-              '<button class="btn btn-gold btn-sm" id="btn-lesson-pdf" title="이 차시 A4 PDF 학습지 만들기">🖨️ PDF</button>' +
+            '<div class="fb-tools">' +
+              '<button class="fb-tool" id="btn-lesson-config" title="문제 수·난이도 설정"><span>⚙️</span><span class="fb-tool-lbl">설정</span></button>' +
+              '<button class="fb-tool is-blue" id="btn-lesson-random" title="새로운 랜덤 문제"><span>🎲</span><span class="fb-tool-lbl">새 문제</span></button>' +
+              '<button class="fb-tool is-gold" id="btn-lesson-pdf" title="A4 PDF 학습지"><span>🖨️</span><span class="fb-tool-lbl">PDF</span></button>' +
             '</div>' +
           '</div>' +
+        '</header>' +
 
-          '<div class="lpb-level-grid" role="tablist" aria-label="학습 모드 선택">' +
+        '<main class="simple-main lesson-bank-main">' +
+          '<div class="lpb-mode-strip" role="tablist" aria-label="학습 모드 선택">' +
             modeButtonsHTML +
           '</div>' +
 
@@ -580,14 +578,15 @@
         '</main>' +
       '</div>';
 
-    bindTopNav();
-
     function syncLessonChrome() {
       syncNavStats();
       const metas = getModeButtonsMeta();
       metas.forEach(function (m) {
-        const subEl = appRoot.querySelector('[data-mode-sub="' + m.id + '"]');
-        if (subEl) subEl.textContent = m.sub;
+        const bEl = appRoot.querySelector('[data-mode-badge="' + m.id + '"]');
+        if (bEl) {
+          bEl.textContent = m.badge;
+          bEl.style.display = m.badge ? 'inline-flex' : 'none';
+        }
       });
       appRoot.querySelectorAll('[data-lpb-mode]').forEach(function (btn) {
         btn.classList.toggle('active', btn.getAttribute('data-lpb-mode') === lessonBankState.mode);
@@ -1368,10 +1367,9 @@
     });
   }
 
-  /* ===================== 인앱 풀이 화면 ===================== */
+  /* ===================== 인앱 풀이 화면 (집중 모드) ===================== */
   function renderQuiz() {
-    appRoot.innerHTML = '<div class="page-shell">' + renderTopNav() + '<main class="quiz-main" id="quiz-mount"></main></div>';
-    bindTopNav();
+    appRoot.innerHTML = '<div class="page-shell focus-mode"><main class="quiz-main focus-quiz-main" id="quiz-mount"></main></div>';
     MathBank.quizUI.mount(document.getElementById('quiz-mount'), activeQuizOpts);
   }
 
