@@ -320,15 +320,21 @@
     return html;
   }
 
-  /* ---------- 8. 세로셈 곱셈 ---------- */
-  function renderVerticalMul(v) {
+  /* ---------- 8. 세로셈 연산 (+, −, × 공용) ---------- */
+  function renderVerticalCalc(v) {
+    const op = v.op || '×';
+    const compact = !!v.compact;
     return (
-      '<div class="vis-vmul">' +
+      '<div class="vis-vmul' + (compact ? ' is-compact' : '') + '">' +
         '<div class="vmul-row"><span class="vmul-op"></span><span class="vmul-num">' + esc(v.a) + '</span></div>' +
-        '<div class="vmul-row vmul-line"><span class="vmul-op">×</span><span class="vmul-num">' + esc(v.b) + '</span></div>' +
-        '<div class="vmul-ans"><span class="inline-blank wide"></span></div>' +
+        '<div class="vmul-row vmul-line"><span class="vmul-op">' + esc(op) + '</span><span class="vmul-num">' + esc(v.b) + '</span></div>' +
+        (compact ? '' : '<div class="vmul-ans"><span class="inline-blank wide"></span></div>') +
       '</div>'
     );
+  }
+
+  function renderVerticalMul(v) {
+    return renderVerticalCalc({ op: '×', a: v.a, b: v.b, compact: false });
   }
 
   /* ---------- 9. 곱셈표 조각 ---------- */
@@ -448,6 +454,7 @@
   registry['skip-grid-2d'] = renderSkipGrid2D;
   registry['mul-array'] = renderMulArray;
   registry['vertical-mul'] = renderVerticalMul;
+  registry['vertical-calc'] = renderVerticalCalc;
   registry['mul-table-grid'] = renderMulTableGrid;
   registry['compare-box'] = renderCompareBox;
   registry['interval-line'] = renderIntervalLine;
