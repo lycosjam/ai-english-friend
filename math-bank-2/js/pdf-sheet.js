@@ -163,85 +163,107 @@
     );
   }
 
-  /* ---------- 문항별 실제 A4 인쇄 높이(mm 기반 가중치) 추정 ---------- */
-  function estimateQuestionWeight(q) {
-    const promptLen = String(q.prompt || '').replace(/<[^>]+>/g, '').length;
-    const isHalf = q.layoutWidth !== 'full';
-    // 프롬프트 줄 수 (2단일 때 ~26자/줄, 1단일 때 ~62자/줄)
-    const promptLines = Math.ceil(promptLen / (isHalf ? 25 : 60));
-    let w = 1.05 + Math.max(0, promptLines - 1) * 0.24;
-
-    if (q.visual) {
-      const vt = q.visual.type;
-      if (vt === 'number-line') w += 1.35;
-      else if (vt === 'interval-line') w += 1.25;
-      else if (vt === 'base10-4digit') w += 1.05;
-      else if (vt === 'coin-bill-set') w += 1.25;
-      else if (vt === 'clue-box') w += 1.15;
-      else if (vt === 'mul-table-grid' || vt === 'skip-grid-2d') w += 1.15;
-      else if (vt === 'mul-array') w += 0.95;
-      else if (vt === 'info-table') w += 0.9;
-      else if (vt === 'vertical-mul') w += 0.95;
-      else if (vt === 'place-table') w += 0.85;
-      else if (vt === 'digit-cards' || vt === 'compare-box' || vt === 'skip-train' || vt === 'formula-card') w += 0.65;
-      else w += 0.85;
-    }
-
-    if (q.needsFormulaLine || q.level >= 3) {
-      w += 1.25; // 점선 풀이칸 + 식/답 줄
-    } else if (q.inputType === 'choice') {
-      w += 0.45;
-    } else {
-      w += 0.48; // 기본 답안 줄
-    }
-
-    return Math.round(w * 100) / 100;
-  }
-
-  /* ---------- 동적 A4 페이지네이션 (표준/자유 문제집형 · 0px 넘침 보장) ---------- */
-  function paginateWorkbookRows(questions, hasConceptOnPage1) {
+  /* ---------- 문항을 2단/1단 행(row) 배열로 묶기 ---------- */
+  function buildWorkbookRows(questions) {
     const rows = [];
     let pendingHalf = null;
-
-    questions.forEach(function (q) {
-      const w = estimateQuestionWeight(q);
+    (questions || []).forEach(function (q) {
       if (q.layoutWidth === 'full') {
         if (pendingHalf) {
-          rows.push({ items: [pendingHalf], weight: estimateQuestionWeight(pendingHalf), full: false });
+          rows.push({ items: [pendingHalf], full: false });
           pendingHalf = null;
         }
-        rows.push({ items: [q], weight: w, full: true });
+        rows.push({ items: [q], full: true });
       } else {
         if (!pendingHalf) {
           pendingHalf = q;
         } else {
-          const rowWeight = Math.max(estimateQuestionWeight(pendingHalf), w);
-          rows.push({ items: [pendingHalf, q], weight: rowWeight, full: false });
+          rows.push({ items: [pendingHalf, q], full: false });
           pendingHalf = null;
         }
       }
     });
-    if (pendingHalf) {
-      rows.push({ items: [pendingHalf], weight: estimateQuestionWeight(pendingHalf), full: false });
+    if (pendingHalf) rows.push({ items: [pendingHalf], full: false });
+    return rows;
+  }
+
+  function renderRowHTML(r, prefs) {
+    if (r.full) {
+      return '<div class="p-row full">' + renderQuestionCard(r.items[0], prefs) + '</div>';
+    }
+    return (
+      '<div class="p-row two-col">' +
+        renderQuestionCard(r.items[0], prefs) +
+        (r.items[1] ? renderQuestionCard(r.items[1], prefs) : '<div class="pq-card empty-slot"></div>') +
+      '</div>'
+    );
+  }
+
+  /* ---------- 실제 브라우저 DOM 픽셀 실측 A4 페이지 분할 (빈 공간 최소화 + 넘침 0px 보장!) ---------- */
+  function paginateWorkbookRowsDOM(rows, headerHTML, conceptHTML, subheadHTML, footerHTML, prefs, theme) {
+    const hasDOM = typeof document !== 'undefined' && document.body;
+    if (!hasDOM) {
+      // Node 테스트 환경 폴백
+      const pages = [];
+      for (let i = 0; i < rows.length; i += 3) pages.push(rows.slice(i, i + 3));
+      return pages;
     }
 
-    const pages = [];
-    let current = [];
-    let used = 0;
-    // 보수적이고 정확한 A4 세로 버짓 (헤더/개념박스/푸터 여유 확보)
-    let budget = hasConceptOnPage1 ? 7.3 : 9.2;
+    const sandbox = document.createElement('div');
+    sandbox.className = 'a4-measure-sandbox';
+    sandbox.innerHTML =
+      '<div class="a4-sheet workbook-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + theme.border + ';height:297mm;">' +
+        '<div id="ms-p1-top">' + headerHTML + conceptHTML + '</div>' +
+        '<div id="ms-sub-top">' + subheadHTML + '</div>' +
+        '<div id="ms-foot">' + footerHTML + '</div>' +
+      '</div>';
+    document.body.appendChild(sandbox);
 
-    rows.forEach(function (row) {
-      if (current.length > 0 && used + row.weight > budget) {
-        pages.push(current);
-        current = [];
-        used = 0;
-        budget = 10.2;
-      }
-      current.push(row);
-      used += row.weight;
+    const sheetEl = sandbox.firstElementChild;
+    const cs = global.getComputedStyle(sheetEl);
+    const sheetInnerH = sheetEl.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
+    const p1TopH = sandbox.querySelector('#ms-p1-top').getBoundingClientRect().height;
+    const subTopH = sandbox.querySelector('#ms-sub-top').getBoundingClientRect().height;
+    const footH = sandbox.querySelector('#ms-foot').getBoundingClientRect().height + 12; // footer + margin-top
+
+    const rowBox = document.createElement('div');
+    rowBox.className = 'p-questions-body';
+    rowBox.style.flex = 'none';
+    sheetEl.innerHTML = '';
+    sheetEl.style.height = 'auto';
+    sheetEl.appendChild(rowBox);
+
+    const rowGapPx = 15.2; // 4mm gap in px at 96dpi
+    const rowHeights = rows.map(function (r) {
+      rowBox.innerHTML = renderRowHTML(r, prefs);
+      return Math.ceil(rowBox.firstElementChild.getBoundingClientRect().height);
     });
-    if (current.length > 0) pages.push(current);
+
+    sandbox.remove();
+
+    const safetyPx = 8;
+    const budgetPage1 = Math.max(200, sheetInnerH - p1TopH - footH - safetyPx);
+    const budgetPageN = Math.max(300, sheetInnerH - subTopH - footH - safetyPx);
+
+    const pages = [];
+    let cur = [];
+    let used = 0;
+    let budget = budgetPage1;
+
+    rows.forEach(function (row, idx) {
+      const rh = rowHeights[idx];
+      const addH = cur.length > 0 ? (rowGapPx + rh) : rh;
+      if (cur.length > 0 && used + addH > budget) {
+        pages.push(cur);
+        cur = [row];
+        used = rh;
+        budget = budgetPageN;
+      } else {
+        cur.push(row);
+        used += addH;
+      }
+    });
+    if (cur.length > 0) pages.push(cur);
     return pages;
   }
 
@@ -284,33 +306,29 @@
       return renderDrillPages(roundSet, profile, theme, totalRounds);
     }
 
+    const headerHTML = buildHeaderHTML(roundSet, profile, theme, totalRounds);
     const conceptHTML = prefs.includeConcept ? buildConceptCardHTML(roundSet, theme) : '';
-    const pages = paginateWorkbookRows(roundSet.questions || [], !!conceptHTML);
+    const subheadSample = '<div class="p-subhead"><span>' + esc(roundSet.title) + ' · ' + roundSet.roundNo + '회차</span><span>코드 ' + esc(roundSet.seed) + '</span></div>';
+    const footerSample = '<footer class="p-footer"><span>코드 ' + esc(roundSet.seed) + '</span><span>- 1 / 1 -</span><span>' + esc(roundSet.title) + '</span></footer>';
 
-    return pages.map(function (rows, pIdx) {
-      const firstQ = rows[0] && rows[0].items[0];
-      const lastRow = rows[rows.length - 1];
+    const rows = buildWorkbookRows(roundSet.questions || []);
+    const pages = paginateWorkbookRowsDOM(rows, headerHTML, conceptHTML, subheadSample, footerSample, prefs, theme);
+
+    return pages.map(function (pageRows, pIdx) {
+      const firstQ = pageRows[0] && pageRows[0].items[0];
+      const lastRow = pageRows[pageRows.length - 1];
       const lastQ = lastRow && lastRow.items[lastRow.items.length - 1];
       const rangeLabel = firstQ && lastQ ? (firstQ.num + '~' + lastQ.num + '번') : '';
-
-      const bodyHTML = rows.map(function (r) {
-        if (r.full) {
-          return '<div class="p-row full">' + renderQuestionCard(r.items[0], prefs) + '</div>';
-        }
-        return (
-          '<div class="p-row two-col">' +
-            renderQuestionCard(r.items[0], prefs) +
-            (r.items[1] ? renderQuestionCard(r.items[1], prefs) : '<div class="pq-card empty-slot"></div>') +
-          '</div>'
-        );
-      }).join('');
+      const bodyHTML = pageRows.map(function (r) { return renderRowHTML(r, prefs); }).join('');
+      // 2행 이상 있는 페이지는 행들이 고르게 확장되어 깔끔한 문제집 여백을 유지
+      const fillCls = pageRows.length >= 2 ? ' fill-even' : '';
 
       return (
         '<section class="a4-sheet workbook-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + theme.border + ';">' +
           (pIdx === 0
-            ? buildHeaderHTML(roundSet, profile, theme, totalRounds) + conceptHTML
+            ? headerHTML + conceptHTML
             : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' · ' + roundSet.roundNo + '회차 (' + rangeLabel + ')</span><span>코드 ' + esc(roundSet.seed) + '</span></div>') +
-          '<div class="p-questions-body">' + bodyHTML + '</div>' +
+          '<div class="p-questions-body' + fillCls + '">' + bodyHTML + '</div>' +
           '<footer class="p-footer">' +
             '<span>초등 2학년 수학 문제은행 · 코드 ' + esc(roundSet.seed) + '</span>' +
             '<span>- ' + (pIdx + 1) + ' / ' + pages.length + ' -</span>' +
