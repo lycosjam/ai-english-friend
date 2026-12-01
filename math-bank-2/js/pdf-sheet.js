@@ -82,8 +82,8 @@
 
   function buildHeaderHTML(roundSet, profile, theme, totalRounds) {
     const unitLabel = roundSet.isPureDrill
-      ? '초등 2학년 · 순수 연산 드릴'
-      : roundSet.unitIds.length === 1
+      ? (roundSet.ribbonLabel || '초등 순수 연산 드릴')
+      : (roundSet.unitIds && roundSet.unitIds.length === 1 && MathBank.curriculum.getUnit(roundSet.unitIds[0]))
         ? MathBank.curriculum.getUnit(roundSet.unitIds[0]).semesterLabel + ' · ' + MathBank.curriculum.getUnit(roundSet.unitIds[0]).shortTitle
         : '2학년 2학기 누적 종합';
     const roundBadge = totalRounds > 1 ? (roundSet.roundNo + '회차 / 총 ' + totalRounds + '회') : (roundSet.roundNo + '회차');
@@ -267,7 +267,7 @@
     return pages;
   }
 
-  /* ---------- 1쪽 순수 연산 드릴형 렌더러 (100% 순수 계산식) ---------- */
+  /* ---------- 1쪽 순수 연산 드릴형 렌더러 (8/10/12/16/20문항 균등 조판) ---------- */
   function renderDrillPages(roundSet, profile, theme, totalRounds) {
     const qs = roundSet.questions || [];
     const perPage = 20;
@@ -275,10 +275,12 @@
     for (let i = 0; i < qs.length; i += perPage) chunks.push(qs.slice(i, i + perPage));
 
     return chunks.map(function (chunk, pIdx) {
+      const rowsCount = Math.max(4, Math.ceil(chunk.length / 2));
+      const spaciousCls = rowsCount <= 6 ? ' spacious' : '';
       return (
         '<section class="a4-sheet drill-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + (theme.border || '#CBD5E1') + ';">' +
           (pIdx === 0 ? buildHeaderHTML(roundSet, profile, theme, totalRounds) : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>코드: ' + esc(roundSet.seed) + '</span></div>') +
-          '<div class="drill-grid">' +
+          '<div class="drill-grid' + spaciousCls + '" style="grid-template-rows:repeat(' + rowsCount + ', minmax(0, 1fr));">' +
             chunk.map(function (q) {
               const isVert = q.drillStyle === 'vert';
               return (
@@ -290,7 +292,7 @@
             }).join('') +
           '</div>' +
           '<footer class="p-footer">' +
-            '<span>초등 2학년 연산 드릴 · 코드 ' + esc(roundSet.seed) + '</span>' +
+            '<span>' + esc(roundSet.ribbonLabel || '초등 순수 연산 드릴') + ' · 코드 ' + esc(roundSet.seed) + '</span>' +
             '<span>- ' + roundSet.roundNo + '회차 -</span>' +
             '<span>' + esc(roundSet.title) + '</span>' +
           '</footer>' +

@@ -393,14 +393,17 @@
 .p-ans-box.sm { width: 17mm; height: 8mm; }
 .pq-ans-unit { font-size: 10.8pt; font-weight: 800; color: #334155; }
 
-/* ---------- 연산 1쪽 20문항 드릴형 (10행×2열 · 시중 연산집급 큰 글씨!) ---------- */
+/* ---------- 연산 1쪽 드릴형 (8/10/12/16/20문항 균등 조판 · 시중 연산집급 큰 글씨!) ---------- */
 .drill-grid {
   flex: 1;
   min-height: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
   grid-template-rows: repeat(10, minmax(0, 1fr));
-  gap: 2mm 5mm;
+  gap: 2.2mm 5mm;
+}
+.drill-grid.spacious {
+  gap: 3.5mm 6mm;
 }
 .drill-cell {
   border: 1.2px solid #CBD5E1;
@@ -417,39 +420,54 @@
   display: flex;
   align-items: center;
   justify-content: flex-start;
-  gap: 7px;
-  font-size: 15.5pt;
+  gap: 6px;
+  font-size: 15pt;
   font-weight: 900;
   color: #0F172A;
   font-variant-numeric: tabular-nums;
+}
+.drill-grid.spacious .drill-body {
+  font-size: 17pt;
+  gap: 8px;
 }
 .drill-n { min-width: 18px; text-align: center; }
 .drill-op { color: #334155; font-weight: 800; }
 .drill-blank {
   display: inline-block;
-  width: 20mm;
+  width: 19mm;
   height: 9mm;
   border: 1.8px solid #60A5FA;
   border-radius: 5px;
   background: #F8FBFF;
   margin-left: 3px;
 }
+.drill-grid.spacious .drill-blank {
+  width: 22mm;
+  height: 10.5mm;
+}
 .drill-cell.is-vert .drill-body {
-  padding-left: 8mm;
+  padding-left: 7mm;
 }
 .drill-cell .vis-vmul {
   font-size: 13.5pt;
   line-height: 1.1;
   padding: 0;
 }
-.drill-cell .vmul-row { width: 56px; }
+.drill-grid.spacious .drill-cell .vis-vmul {
+  font-size: 15.5pt;
+  line-height: 1.18;
+}
+.drill-cell .vmul-row { min-width: 68px; width: auto; gap: 6px; }
 .drill-cell .vmul-line {
   border-bottom: 2px solid #1E293B;
   padding-bottom: 1.5px;
   margin-bottom: 0;
 }
 .drill-cell .vis-vmul.is-compact {
-  padding-bottom: 5.5mm; /* 세로셈 아래 초2 연필 답안 여백 */
+  padding-bottom: 5.5mm; /* 세로셈 아래 초등 연필 답안 여백 */
+}
+.drill-grid.spacious .drill-cell .vis-vmul.is-compact {
+  padding-bottom: 9mm;
 }
 
 /* ---------- 푸터 ---------- */

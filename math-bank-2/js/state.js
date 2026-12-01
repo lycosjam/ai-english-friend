@@ -17,8 +17,11 @@
     totalSolved: 0,
     totalCorrect: 0,
     lessonProgress: {}, // lessonId -> { completed: true, bestPct: 100, attempts: 1 }
-    wrongNotes: [],     // [{ id, unitId, lessonId, level, templateId, prompt, answer, unitLabel, explanation, addedAt, question }]
+    wrongNotes: [],     // [{ id, key, fp, unitId, lessonId, level, templateId, drillTopicId, drillStyle, prompt, answer, answerUnit, explanation, addedAt, question }]
     recentRounds: [],   // [{ id, title, seed, unitIds, counts, createdAt }]
+    missionCounts: { 1: 5, 2: 3, 3: 0, 4: 0 },   // 오늘미션 기본: 8문제 (개념 5 / 유형 3)
+    challengeCounts: { 1: 0, 2: 0, 3: 3, 4: 2 }, // 도전문제 기본: 5문제 (응용 3 / 심화 2)
+    unitQuizCounts: { 1: 6, 2: 8, 3: 4, 4: 2 },  // 단원 문제 풀기 기본: 20문제
     printPrefs: {
       includeConcept: true,
       includeAnswers: true,
@@ -34,6 +37,18 @@
     return JSON.parse(JSON.stringify(obj));
   }
 
+  function sanitizeCounts(raw, fallback) {
+    const base = Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, fallback || {});
+    if (!raw || typeof raw !== 'object') return base;
+    const out = {
+      1: Math.max(0, Math.min(30, Math.floor(Number(raw[1]) || 0))),
+      2: Math.max(0, Math.min(30, Math.floor(Number(raw[2]) || 0))),
+      3: Math.max(0, Math.min(30, Math.floor(Number(raw[3]) || 0))),
+      4: Math.max(0, Math.min(30, Math.floor(Number(raw[4]) || 0)))
+    };
+    return (out[1] + out[2] + out[3] + out[4] > 0) ? out : base;
+  }
+
   function load() {
     try {
       const raw = global.localStorage.getItem(STORE_KEY);
@@ -45,6 +60,9 @@
       state = Object.assign(deepClone(DEFAULT_STATE), parsed || {});
       state.profile = Object.assign(deepClone(DEFAULT_STATE.profile), state.profile || {});
       state.printPrefs = Object.assign(deepClone(DEFAULT_STATE.printPrefs), state.printPrefs || {});
+      state.missionCounts = sanitizeCounts(state.missionCounts, DEFAULT_STATE.missionCounts);
+      state.challengeCounts = sanitizeCounts(state.challengeCounts, DEFAULT_STATE.challengeCounts);
+      state.unitQuizCounts = sanitizeCounts(state.unitQuizCounts, DEFAULT_STATE.unitQuizCounts);
       if (!Array.isArray(state.wrongNotes)) state.wrongNotes = [];
       if (!Array.isArray(state.recentRounds)) state.recentRounds = [];
       if (!state.lessonProgress || typeof state.lessonProgress !== 'object') state.lessonProgress = {};
@@ -78,6 +96,27 @@
     save();
   }
 
+  function updateMissionCounts(counts) {
+    const s = get();
+    s.missionCounts = sanitizeCounts(counts, DEFAULT_STATE.missionCounts);
+    save();
+    return s.missionCounts;
+  }
+
+  function updateChallengeCounts(counts) {
+    const s = get();
+    s.challengeCounts = sanitizeCounts(counts, DEFAULT_STATE.challengeCounts);
+    save();
+    return s.challengeCounts;
+  }
+
+  function updateUnitQuizCounts(counts) {
+    const s = get();
+    s.unitQuizCounts = sanitizeCounts(counts, DEFAULT_STATE.unitQuizCounts);
+    save();
+    return s.unitQuizCounts;
+  }
+
   function recordAnswer(isCorrect, wrongItem) {
     const s = get();
     s.totalSolved += 1;
@@ -90,10 +129,13 @@
       const entry = {
         id: 'wn_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
         key: key,
-        unitId: wrongItem.unitId,
+        fp: wrongItem.fp || key,
+        unitId: wrongItem.unitId || '',
         lessonId: wrongItem.lessonId || '',
         level: wrongItem.level || 1,
         templateId: wrongItem.templateId || '',
+        drillTopicId: wrongItem.drillTopicId || '',
+        drillStyle: wrongItem.drillStyle || 'horiz',
         prompt: wrongItem.prompt || '',
         answer: wrongItem.answer,
         answerUnit: wrongItem.answerUnit || '',
@@ -166,6 +208,9 @@
     save: save,
     updateProfile: updateProfile,
     updatePrintPrefs: updatePrintPrefs,
+    updateMissionCounts: updateMissionCounts,
+    updateChallengeCounts: updateChallengeCounts,
+    updateUnitQuizCounts: updateUnitQuizCounts,
     recordAnswer: recordAnswer,
     removeWrongNote: removeWrongNote,
     clearWrongNotes: clearWrongNotes,
