@@ -1027,7 +1027,7 @@ html, body {
 }
 
 /* =========================================================
-   문제 풀이 화면 (BattleQuizView) — 상단 22% 3D 포켓몬 콜로세움 + 하단 78% 문제
+   문제 풀이 화면 (BattleQuizView) — 초슬림 상단 배틀박스 + 대폭 확대된 문제 영역
    ========================================================= */
 .battle-view {
   height: 100dvh;
@@ -1035,40 +1035,81 @@ html, body {
   margin: 0 auto;
   display: flex;
   flex-direction: column;
-  padding: 8px 14px 10px;
-  gap: 9px;
+  padding: 6px 12px 8px;
+  gap: 7px;
   overflow: hidden;
 }
 
 .battle-stage.is-3d-arena {
   position: relative;
   flex: 0 0 auto;
-  height: 23dvh;
-  min-height: 152px;
-  max-height: 192px;
-  border-radius: 26px;
-  border: 4px solid #FFFFFF;
+  height: auto;
+  min-height: 112px;
+  max-height: 136px;
+  border-radius: 22px;
+  border: 3.5px solid #FFFFFF;
   box-shadow:
-    0 6px 0 rgba(2, 132, 199, 0.36),
-    0 14px 28px rgba(15, 23, 42, 0.24);
+    0 5px 0 rgba(2, 132, 199, 0.34),
+    0 10px 22px rgba(15, 23, 42, 0.22);
   background: url('../assets/bg-battle-arena.webp') center 74% / cover no-repeat;
-  display: grid;
-  grid-template-columns: 1.12fr 1.08fr 1.15fr;
-  align-items: center;
-  padding: 8px 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 5px;
+  padding: 6px 14px 7px;
   overflow: hidden;
 }
 
-.bs-side {
+.bs-top-ctrl {
   display: flex;
   align-items: center;
-  gap: 10px;
+  justify-content: space-between;
+  gap: 6px;
+  z-index: 3;
+}
+.bs-mini-btn {
+  padding: 3.5px 10px;
+  border-radius: 999px;
+  background: rgba(255,255,255,0.94);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2.5px 0 #94A3B8, 0 4px 8px rgba(15,23,42,0.16);
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #0F172A;
+  white-space: nowrap;
+}
+.bs-mini-btn.is-on {
+  background: linear-gradient(180deg, #38BDF8, #0284C7);
+  color: #FFFFFF;
+  box-shadow: 0 2.5px 0 #0369A1;
+}
+.bs-progress-pill {
+  padding: 3.5px 12px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px solid rgba(255, 255, 255, 0.72);
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.24);
+}
+.bs-progress-pill b { color: #FEF08A; }
+
+/* 2행 일렬 배치: [내 3D 영웅] [🛡️ 아테나의 힌트 방패 (왼)] [몬스터 HP (오른)] [3D 몬스터] */
+.bs-arena-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
   min-width: 0;
   z-index: 2;
 }
-.bs-right { justify-content: flex-end; }
 
-.bs-hero-wrap { transition: transform 0.16s ease; }
+.bs-hero-wrap {
+  flex-shrink: 0;
+  transition: transform 0.16s ease;
+}
 .bs-hero-wrap.is-attacking {
   animation: hero-lunge 0.52s cubic-bezier(.22, 1.3, .36, 1);
 }
@@ -1078,105 +1119,39 @@ html, body {
   100% { transform: translateX(0) rotate(0); }
 }
 
-.bs-hero-info { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
-
-.bs-speech {
-  background: rgba(255, 255, 255, 0.94);
-  backdrop-filter: blur(6px);
-  border: 2.2px solid #FFFFFF;
-  border-radius: 16px;
-  padding: 6px 12px;
-  font-size: 12.5px;
-  font-weight: 800;
-  color: #0F172A;
-  line-height: 1.35;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.2);
-  word-break: keep-all;
-}
-.bs-speech.is-hit {
-  background: linear-gradient(180deg, #FEF9C3, #FDE047);
-  color: #78350F;
+.hero-3d-host.is-battle-3d {
+  width: 86px;
+  height: 82px;
 }
 
-.bs-name-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  padding: 3px 11px;
-  border-radius: 999px;
-  border: 2px solid #FFFFFF;
-  font-size: 11.5px;
-  font-weight: 900;
-  white-space: nowrap;
-  max-width: 100%;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.22);
-}
-.bs-name-tag.is-hero {
-  background: linear-gradient(180deg, #38BDF8, #0284C7);
-  color: #FFFFFF;
-}
-
-.bs-center {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  z-index: 3;
-}
-.bs-top-ctrl {
+.bs-mid-bar {
+  flex: 1 1 auto;
+  min-width: 0;
   display: flex;
   align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
   justify-content: center;
+  gap: 12px;
 }
-.bs-mini-btn {
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: rgba(255,255,255,0.94);
-  border: 2px solid #FFFFFF;
-  box-shadow: 0 3px 0 #94A3B8, 0 5px 10px rgba(15,23,42,0.18);
-  font-size: 12px;
-  font-weight: 900;
-  color: #0F172A;
-}
-.bs-mini-btn.is-on {
-  background: linear-gradient(180deg, #38BDF8, #0284C7);
-  color: #FFFFFF;
-  box-shadow: 0 3px 0 #0369A1;
-}
-.bs-progress-pill {
-  padding: 5px 12px;
-  border-radius: 999px;
-  background: rgba(15, 23, 42, 0.85);
-  border: 2px solid rgba(255, 255, 255, 0.7);
-  color: #FFFFFF;
-  font-size: 12.5px;
-  font-weight: 800;
-  white-space: nowrap;
-  box-shadow: 0 4px 10px rgba(15, 23, 42, 0.26);
-}
-.bs-progress-pill b { color: #FEF08A; }
 
-/* 3D 글로시 아테나의 힌트 방패 버튼 */
+/* 3D 글로시 아테나의 힌트 방패 버튼 (왼쪽 배치) */
 .athena-shield-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 8px 18px;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 16px;
   border-radius: 999px;
   background: linear-gradient(180deg, #FEF9C3 0%, #FACC15 55%, #F59E0B 100%);
   border: 2.5px solid #FFFFFF;
   box-shadow:
     inset 0 3px 0 rgba(255,255,255,0.7),
-    0 4.5px 0 #B45309,
-    0 8px 16px rgba(180, 83, 9, 0.38);
+    0 4px 0 #B45309,
+    0 7px 14px rgba(180, 83, 9, 0.34);
   font-family: var(--font-display);
-  font-size: 15.5px;
+  font-size: 15px;
   color: #451A03;
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: transform 0.12s ease;
 }
 .athena-shield-btn:hover:not(:disabled) { transform: translateY(-2px); }
@@ -1184,55 +1159,61 @@ html, body {
   animation: shield-glow 0.9s ease-in-out infinite;
 }
 @keyframes shield-glow {
-  0%, 100% { transform: scale(1); box-shadow: inset 0 3px 0 rgba(255,255,255,0.7), 0 4.5px 0 #B45309, 0 0 0 0 rgba(250,204,21,0.9); }
-  50% { transform: scale(1.08); box-shadow: inset 0 3px 0 rgba(255,255,255,0.7), 0 5px 0 #B45309, 0 0 0 14px rgba(250,204,21,0); }
+  0%, 100% { transform: scale(1); box-shadow: inset 0 3px 0 rgba(255,255,255,0.7), 0 4px 0 #B45309, 0 0 0 0 rgba(250,204,21,0.9); }
+  50% { transform: scale(1.06); box-shadow: inset 0 3px 0 rgba(255,255,255,0.7), 0 4.5px 0 #B45309, 0 0 0 12px rgba(250,204,21,0); }
 }
 
-/* 포켓몬 스타일 3D 몬스터 상태 HUD 플레이트 */
+/* 포켓몬 스타일 3D 몬스터 상태 HUD 플레이트 (힌트 방패 오른쪽 배치!) */
 .bs-poke-plate {
-  background: rgba(255, 255, 255, 0.94);
+  flex: 1 1 210px;
+  max-width: 310px;
+  min-width: 0;
+  background: rgba(255, 255, 255, 0.95);
   backdrop-filter: blur(8px);
-  border: 2.4px solid #FFFFFF;
-  border-radius: 18px;
-  padding: 7px 11px;
-  box-shadow: 0 5px 0 rgba(15, 23, 42, 0.22), 0 10px 18px rgba(15, 23, 42, 0.22);
+  border: 2.2px solid #FFFFFF;
+  border-radius: 16px;
+  padding: 6px 11px;
+  box-shadow: 0 4px 0 rgba(15, 23, 42, 0.2), 0 8px 16px rgba(15, 23, 42, 0.2);
   display: flex;
   flex-direction: column;
-  gap: 5px;
-  min-width: 175px;
+  gap: 4px;
 }
 .bpp-top {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 7px;
+  gap: 6px;
+  min-width: 0;
 }
 .bpp-name {
   font-family: var(--font-display);
-  font-size: 14.5px;
+  font-size: 14px;
   color: #0F172A;
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .bpp-type {
-  padding: 2px 8px;
+  padding: 1.5px 7px;
   border-radius: 999px;
   color: #FFFFFF;
-  font-size: 10.5px;
+  font-size: 10px;
   font-weight: 900;
   white-space: nowrap;
+  flex-shrink: 0;
   box-shadow: inset 0 1.5px 0 rgba(255,255,255,0.4);
 }
 
 .bs-monster-wrap {
-  width: clamp(106px, 17vh, 144px);
-  height: clamp(106px, 17vh, 144px);
+  width: 86px;
+  height: 82px;
   flex-shrink: 0;
   animation: monster-float 2.4s ease-in-out infinite;
 }
-.monster-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 8px 10px rgba(15,23,42,0.32)); }
+.monster-svg { width: 100%; height: 100%; display: block; filter: drop-shadow(0 6px 8px rgba(15,23,42,0.3)); }
 @keyframes monster-float {
   0%, 100% { transform: translateY(0); }
-  50% { transform: translateY(-6px); }
+  50% { transform: translateY(-5px); }
 }
 .bs-monster-wrap.is-hit { animation: monster-shake 0.42s ease; }
 @keyframes monster-shake {
@@ -1248,17 +1229,11 @@ html, body {
   100% { transform: scale(0.12) rotate(40deg) translateY(-26px); opacity: 0; }
 }
 
-.bs-hp-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-end;
-  gap: 3px;
-}
 .bs-hp-bar {
   display: flex;
-  gap: 3px;
-  padding: 4px 5px;
-  border-radius: 10px;
+  gap: 2.5px;
+  padding: 3.5px 4.5px;
+  border-radius: 9px;
   background: #0F172A;
   border: 2px solid #E2E8F0;
   width: 100%;
@@ -1266,9 +1241,9 @@ html, body {
 }
 .hp-seg {
   flex: 1;
-  min-width: 12px;
-  height: 12px;
-  border-radius: 4px;
+  min-width: 6px;
+  height: 10px;
+  border-radius: 3.5px;
   transition: transform 0.2s ease, background 0.25s ease, opacity 0.2s ease;
 }
 /* 포켓몬 스타일 체력 단계별 색상 (초록 -> 노랑 -> 빨강) */
@@ -1293,6 +1268,8 @@ html, body {
   font-size: 11px;
   font-weight: 900;
   color: #334155;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 /* 공격 이펙트 오버레이 */
@@ -2014,9 +1991,10 @@ html, body {
   .map-hero-token { top: -54px; }
   .paper-doll.is-map-mini { width: 58px; height: 58px; }
   .map-boss-token { width: 54px; height: 54px; top: -54px; }
-  .battle-stage.is-3d-arena { min-height: 124px; max-height: 144px; padding: 5px 12px; }
-  .hero-3d-host.is-battle-3d { width: 96px; height: 96px; }
-  .bs-monster-wrap { width: 96px; height: 96px; }
+  .battle-stage.is-3d-arena { min-height: 98px; max-height: 112px; padding: 4px 10px 5px; gap: 3px; }
+  .hero-3d-host.is-battle-3d { width: 70px; height: 68px; }
+  .bs-monster-wrap { width: 70px; height: 68px; }
+  .athena-shield-btn { padding: 6px 13px; font-size: 13.5px; }
   .wardrobe-modal { height: 94dvh; }
   .hero-3d-host.is-wardrobe-3d { min-height: 150px; }
   .wm-eq-row { padding: 3px 8px; font-size: 11px; }
@@ -2040,6 +2018,11 @@ html, body {
   .map-boss-badge { top: -18px; font-size: 9px; padding: 1px 6px; }
   .tile-inline-actions { top: calc(100% + 4px); padding: 3px 4px; }
   .tia-btn { min-height: 28px; padding: 4px 9px; font-size: 12px; }
+  .battle-view { padding: 4px 8px 6px; gap: 5px; }
+  .battle-stage.is-3d-arena { min-height: 84px; max-height: 96px; padding: 4px 10px; border-radius: 18px; }
+  .hero-3d-host.is-battle-3d, .bs-monster-wrap { width: 56px; height: 54px; }
+  .athena-shield-btn { padding: 4px 11px; font-size: 12.5px; }
+  .bs-poke-plate { padding: 4px 8px; border-radius: 12px; }
 }
 
 /* [세로 모드 100dvh 한 화면: iPlay 70 mini Pro 세로 (600×960) & Galaxy S25 / S25 Ultra 세로] */
@@ -2153,24 +2136,25 @@ html, body {
   .tile-inline-actions { padding: 4px 5px; gap: 5px; }
   .tia-btn { min-height: 33px; padding: 5px 11px; font-size: 13.5px; }
 
-  /* 세로 화면 배틀 */
-  .battle-view { height: 100dvh; padding: 6px 8px 8px; gap: 7px; overflow: hidden; }
+  /* 세로 화면 배틀: 초슬림 2단(높이 ~108-120px) · 말풍선 제거 · 힌트방패 왼쪽 · 몬스터 HP 오른쪽 · 문제 공간 대폭 확대! */
+  .battle-view { height: 100dvh; padding: 5px 7px 7px; gap: 6px; overflow: hidden; }
   .battle-stage.is-3d-arena {
     height: auto;
-    min-height: 140px;
-    max-height: 210px;
-    grid-template-columns: 1fr 1fr;
-    gap: 6px;
-    padding: 7px 10px;
-    border-radius: 20px;
+    min-height: 104px;
+    max-height: 122px;
+    gap: 4px;
+    padding: 5px 8px 6px;
+    border-radius: 18px;
   }
-  .bs-center { grid-column: 1 / -1; order: -1; gap: 5px; }
-  .hero-3d-host.is-battle-3d { width: 84px; height: 84px; }
-  .bs-monster-wrap { width: 84px; height: 84px; }
-  .bs-poke-plate { min-width: 130px; padding: 5px 8px; }
-  .bs-speech { font-size: 11px; padding: 4px 8px; }
-  .bs-name-tag { font-size: 10px; }
-  .athena-shield-btn { padding: 5px 13px; font-size: 13.5px; }
+  .bs-arena-row { gap: 7px; }
+  .bs-mid-bar { gap: 7px; }
+  .hero-3d-host.is-battle-3d { width: 70px; height: 68px; }
+  .bs-monster-wrap { width: 70px; height: 68px; }
+  .athena-shield-btn { padding: 6px 11px; font-size: 13px; gap: 4px; }
+  .bs-poke-plate { flex: 1 1 130px; max-width: 240px; padding: 5px 8px; border-radius: 14px; }
+  .bpp-name { font-size: 13px; }
+  .bpp-type { font-size: 9.5px; padding: 1px 6px; }
+  .hp-seg { height: 9px; min-width: 5px; }
 
   /* 세로 화면 옷장 모달 */
   .wardrobe-modal { width: 96vw; height: 92dvh; border-radius: 22px; }
@@ -2228,5 +2212,28 @@ html, body {
   .wm-body { grid-template-rows: 174px minmax(0, 1fr); }
   .wm-preview-stage { flex: 0 0 128px; }
   .atlas-grid { grid-template-columns: 1fr; }
+  /* 360px/412px 스마트폰 배틀 상단바: 겹침 0% 1줄 정렬 + 하단 문제 공간 최대화! */
+  .battle-stage.is-3d-arena { min-height: 96px; max-height: 112px; padding: 4px 6px 5px; }
+  .bs-mini-btn { padding: 3px 8px; font-size: 10.5px; }
+  .bs-progress-pill { padding: 3px 9px; font-size: 10.5px; }
+  .bs-arena-row { gap: 4px; }
+  .bs-mid-bar { gap: 5px; }
+  .hero-3d-host.is-battle-3d, .bs-monster-wrap { width: 56px; height: 56px; }
+  .athena-shield-btn {
+    padding: 5px 8px;
+    font-size: 11px;
+    line-height: 1.15;
+    border-radius: 14px;
+    white-space: normal;
+    max-width: 96px;
+    gap: 3px;
+    box-shadow: inset 0 2px 0 rgba(255,255,255,0.7), 0 3px 0 #B45309;
+  }
+  .bs-poke-plate { flex: 1 1 92px; padding: 4.5px 7px; border-radius: 12px; gap: 3px; }
+  .bpp-name { font-size: 11.5px; }
+  .bpp-type { display: none; }
+  .bs-hp-num { font-size: 10px; }
+  .bs-hp-bar { padding: 2.5px 3.5px; gap: 2px; border-radius: 7px; }
+  .hp-seg { height: 8px; min-width: 4px; border-radius: 2.5px; }
   .battle-quiz-lower .q-body.has-keypad { grid-template-columns: 1fr; }
 }

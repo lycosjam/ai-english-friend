@@ -6,7 +6,7 @@
    - 드래그로 3D 섬을 살짝 기울여 감상 + 발판 바로 아래 [일일도전] / [오답도전] 인라인 버튼 완벽 동기화
    ========================================================= */
 import * as THREE from '../vendor/three.module.js';
-import { CuteChibiHeroRig } from './myth-3d.js?v=20261202e';
+import { CuteChibiHeroRig } from './myth-3d.js?v=20261202f';
 
 const MythRPG = (window.MythRPG = window.MythRPG || {});
 const texLoader = new THREE.TextureLoader();

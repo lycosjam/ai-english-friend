@@ -46,19 +46,20 @@ function colorNum(hexStr, fallback) {
   return fallback;
 }
 
-/* --------------------- 13종 영웅 3D 몽글몽글 입체 헤어 빌더 --------------------- */
+/* --------------------- 13종 영웅 고유 3D 입체 헤어 빌더 --------------------- */
 function buildHair3D(hero, hasDomeHelmet) {
   const g = new THREE.Group();
   g.name = 'CuteHair3D';
 
   const hColor = colorNum(hero && hero.hair, 0xA85B2A);
   const hShade = colorNum(hero && hero.hairShade, 0x7C3F19);
-  const hairM = mat(hColor, { rough: 0.40, metal: 0.06 });
-  const shadeM = mat(hShade, { rough: 0.44, metal: 0.05 });
+  const hairM = mat(hColor, { rough: 0.38, metal: 0.06 });
+  const shadeM = mat(hShade, { rough: 0.42, metal: 0.05 });
   const goldM = mat(0xFACC15, { metal: 0.68, rough: 0.20, emissive: 0xF59E0B, emissiveIntensity: 0.16 });
+  const silverM = mat(0xE2E8F0, { metal: 0.72, rough: 0.18, emissive: 0x94A3B8, emissiveIntensity: 0.12 });
+  const cyanGlow = mat(0x38BDF8, { metal: 0.2, rough: 0.15, emissive: 0x38BDF8, emissiveIntensity: 0.62 });
 
-  // [중요] Three.js SphereGeometry: phi=0.5π가 정면(+Z), phi=1.5π가 뒤통수(-Z)!
-  // 1) 정수리 캡 (이마 위 헤어라인까지만 덮어 얼굴과 눈을 100% 시원하게 노출!)
+  // 1) 정수리 캡 (얼굴과 눈을 100% 시원하게 노출!)
   const topCap = new THREE.Mesh(
     new THREE.SphereGeometry(0.575, 32, 20, 0, Math.PI * 2, 0, Math.PI * 0.34),
     hairM
@@ -67,7 +68,7 @@ function buildHair3D(hero, hasDomeHelmet) {
   topCap.position.set(0, 0.52, -0.02);
   g.add(topCap);
 
-  // 2) 뒤통수 캡 (오른쪽 귀 0.92π → 뒤통수 1.5π → 왼쪽 귀 2.08π만 부드럽게 감싸 턱 아래 틈새 0%!)
+  // 2) 뒤통수 캡 (오른쪽 귀 0.92π → 뒤통수 1.5π → 왼쪽 귀 2.08π)
   const backCap = new THREE.Mesh(
     new THREE.SphereGeometry(0.556, 28, 22, Math.PI * 0.92, Math.PI * 1.16, Math.PI * 0.18, Math.PI * 0.52),
     hairM
@@ -76,14 +77,43 @@ function buildHair3D(hero, hasDomeHelmet) {
   backCap.position.set(0, 0.50, -0.02);
   g.add(backCap);
 
-  // 3) 이마 위쪽을 부드럽게 감싸는 넨도로이드 3D 앞머리 (눈 위에서 깔끔히 정리!)
-  const bangSpecs = [
+  const style = (hero && hero.hairStyle) || 'sunny';
+
+  // 3) 영웅별 앞머리 실루엣 차별화
+  let bangSpecs = [
     { x: -0.32, y: 0.77, z: 0.37, sx: 0.145, sy: 0.12, sz: 0.095, rz: 0.34 },
     { x: -0.16, y: 0.81, z: 0.43, sx: 0.15,  sy: 0.115, sz: 0.095, rz: 0.14 },
     { x:  0.00, y: 0.82, z: 0.45, sx: 0.16,  sy: 0.115, sz: 0.095, rz: 0.00 },
     { x:  0.16, y: 0.81, z: 0.43, sx: 0.15,  sy: 0.115, sz: 0.095, rz: -0.14 },
     { x:  0.32, y: 0.77, z: 0.37, sx: 0.145, sy: 0.12, sz: 0.095, rz: -0.34 }
   ];
+  if (style === 'sleek') {
+    // 페르세우스: 시크한 사선 옆가르마 앞머리
+    bangSpecs = [
+      { x: -0.30, y: 0.76, z: 0.39, sx: 0.18, sy: 0.13, sz: 0.10, rz: 0.42 },
+      { x: -0.10, y: 0.80, z: 0.44, sx: 0.21, sy: 0.125, sz: 0.10, rz: 0.28 },
+      { x:  0.14, y: 0.82, z: 0.44, sx: 0.19, sy: 0.115, sz: 0.095, rz: 0.15 },
+      { x:  0.33, y: 0.78, z: 0.37, sx: 0.13, sy: 0.11, sz: 0.09, rz: -0.25 }
+    ];
+  } else if (style === 'zeus_crown') {
+    // 제우스: 뭉게구름처럼 풍성한 백발 컬
+    bangSpecs = [
+      { x: -0.34, y: 0.78, z: 0.37, sx: 0.17, sy: 0.14, sz: 0.12, rz: 0.25 },
+      { x: -0.16, y: 0.83, z: 0.44, sx: 0.17, sy: 0.135, sz: 0.12, rz: 0.08 },
+      { x:  0.00, y: 0.85, z: 0.46, sx: 0.18, sy: 0.14, sz: 0.125, rz: 0.0 },
+      { x:  0.16, y: 0.83, z: 0.44, sx: 0.17, sy: 0.135, sz: 0.12, rz: -0.08 },
+      { x:  0.34, y: 0.78, z: 0.37, sx: 0.17, sy: 0.14, sz: 0.12, rz: -0.25 }
+    ];
+  } else if (style === 'warrior' || style === 'spiky') {
+    // 아킬레우스·헤라클레스: 역동적인 뾰족 앞머리
+    bangSpecs = [
+      { x: -0.33, y: 0.77, z: 0.38, sx: 0.15, sy: 0.135, sz: 0.105, rz: 0.45 },
+      { x: -0.15, y: 0.82, z: 0.44, sx: 0.14, sy: 0.14, sz: 0.105, rz: 0.18 },
+      { x:  0.00, y: 0.81, z: 0.46, sx: 0.14, sy: 0.15, sz: 0.105, rz: 0.0 },
+      { x:  0.15, y: 0.82, z: 0.44, sx: 0.14, sy: 0.14, sz: 0.105, rz: -0.18 },
+      { x:  0.33, y: 0.77, z: 0.38, sx: 0.15, sy: 0.135, sz: 0.105, rz: -0.45 }
+    ];
+  }
   bangSpecs.forEach((b) => {
     const tuft = new THREE.Mesh(new THREE.SphereGeometry(1, 14, 12), hairM);
     tuft.scale.set(b.sx, b.sy, b.sz);
@@ -92,7 +122,7 @@ function buildHair3D(hero, hasDomeHelmet) {
     g.add(tuft);
   });
 
-  // 4) 귀 앞 볼 옆으로 부드럽게 얼굴을 감싸는 슬림 사이드락
+  // 4) 슬림 사이드락 (얼굴 윤곽 정리)
   [-1, 1].forEach((s) => {
     const side = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.18, 8, 12), shadeM);
     side.position.set(s * 0.485, 0.50, 0.14);
@@ -100,60 +130,1010 @@ function buildHair3D(hero, hasDomeHelmet) {
     g.add(side);
   });
 
-  const style = (hero && hero.hairStyle) || 'sunny';
-  if (style === 'long_wise') {
-    // 아테나: 부드러운 단발 옆머리 + 뒤 긴머리 + 황금 머리핀
-    [-1, 1].forEach((s) => {
-      const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.12, 0.38, 8, 12), hairM);
-      lock.position.set(s * 0.51, 0.25, -0.05);
-      g.add(lock);
-    });
-    const backLong = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.22, 10, 14), shadeM);
-    backLong.scale.set(1.22, 1.0, 0.55);
-    backLong.position.set(0, 0.20, -0.44);
-    const clip = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), goldM);
-    clip.position.set(0.34, 0.75, 0.45);
-    g.add(backLong, clip);
-  } else if (style === 'ponytail') {
-    // 아르테미스: 통통하고 귀여운 사이드 포니테일 + 황금 방울 리본
-    const tie = new THREE.Mesh(new THREE.SphereGeometry(0.10, 12, 12), goldM);
-    tie.position.set(-0.56, 0.62, -0.18);
-    const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.44, 10, 14), hairM);
-    tail.position.set(-0.70, 0.38, -0.24);
-    tail.rotation.z = -0.34;
-    g.add(tie, tail);
-  } else if (style === 'spiky' || style === 'zeus_crown') {
-    if (!hasDomeHelmet) {
-      [-0.30, 0, 0.30].forEach((x, idx) => {
-        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.28, 10), hairM);
-        sp.position.set(x, 1.07 + (idx === 1 ? 0.04 : 0), 0.10);
-        sp.rotation.z = -x * 0.8;
+  // 5) 13종 영웅 전용 헤어 실루엣 (투구를 써도 옆·뒤에서 개성 유지!)
+  switch (style) {
+    case 'sunny': {
+      // 꼬마 아폴론: 귀여운 새싹 바보털 2가닥!
+      if (!hasDomeHelmet) {
+        const ahoge = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.042, 8, 16, Math.PI * 1.15), hairM);
+        ahoge.position.set(0.04, 1.09, 0.06);
+        ahoge.rotation.z = -0.35;
+        g.add(ahoge);
+      }
+      break;
+    }
+    case 'windy': {
+      // 헤르메스: 바람에 오른쪽으로 휘날리는 갈기 컬 + 귀 옆 미니 날개장식!
+      for (let i = 0; i < 3; i++) {
+        const wCurl = new THREE.Mesh(new THREE.ConeGeometry(0.12 - i * 0.015, 0.32, 10), i === 1 ? shadeM : hairM);
+        wCurl.position.set(0.56 + i * 0.06, 0.66 - i * 0.16, -0.04 - i * 0.06);
+        wCurl.rotation.z = -1.15 - i * 0.12;
+        g.add(wCurl);
+      }
+      if (!hasDomeHelmet) {
+        const sweep = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.30, 10), hairM);
+        sweep.position.set(0.18, 1.08, 0.05);
+        sweep.rotation.z = -0.68;
+        g.add(sweep);
+      }
+      break;
+    }
+    case 'knight': {
+      // 테세우스: 단정하고 풍성한 왕자님 미디엄 컷 + 붉은 머리끈 포인트
+      [-1, 1].forEach((s) => {
+        const tuft = new THREE.Mesh(new THREE.CapsuleGeometry(0.10, 0.24, 8, 12), hairM);
+        tuft.position.set(s * 0.52, 0.38, -0.02);
+        tuft.rotation.z = s * 0.18;
+        g.add(tuft);
+      });
+      const knot = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.032, 8, 16), mat(0xEF4444, { rough: 0.4 }));
+      knot.position.set(0, 0.24, -0.54);
+      g.add(knot);
+      break;
+    }
+    case 'forge': {
+      // 헤파이스토스: 거칠고 풍성한 대장장이 덥수룩 뒷머리 + 가죽 헤어밴드
+      [-0.36, -0.14, 0.14, 0.36].forEach((x, idx) => {
+        const sh = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.30, 8), idx % 2 ? shadeM : hairM);
+        sh.position.set(x, 0.22, -0.45);
+        sh.rotation.x = -0.35;
+        sh.rotation.z = -x * 0.5;
+        g.add(sh);
+      });
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.044, 8, 26), mat(0xF97316, { rough: 0.45 }));
+      band.rotation.x = Math.PI / 2;
+      band.position.y = 0.79;
+      g.add(band);
+      break;
+    }
+    case 'wave': {
+      // 포세이돈: 어깨까지 넘실거리는 파도 장발 컬 (정면에서도 양옆 파도 머리가 시원하게 보임!)
+      [-1, 1].forEach((s) => {
+        const w1 = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 12), hairM);
+        w1.position.set(s * 0.54, 0.34, 0.02);
+        const w2 = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12), shadeM);
+        w2.position.set(s * 0.56, 0.16, -0.06);
+        g.add(w1, w2);
+      });
+      [-0.32, 0, 0.32].forEach((x) => {
+        const curl = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 12), shadeM);
+        curl.position.set(x, 0.14, -0.46);
+        g.add(curl);
+      });
+      break;
+    }
+    case 'long_wise': {
+      // 아테나: 우아한 은회색 긴 생머리 + 양옆 롱 사이드테일 + 황금 올리브 머리핀!
+      [-1, 1].forEach((s) => {
+        const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.115, 0.46, 10, 14), hairM);
+        lock.position.set(s * 0.50, 0.22, 0.04);
+        lock.rotation.z = s * 0.06;
+        g.add(lock);
+      });
+      const backLong = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.32, 10, 14), shadeM);
+      backLong.scale.set(1.24, 1.0, 0.54);
+      backLong.position.set(0, 0.14, -0.45);
+      const clip = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), goldM);
+      clip.position.set(0.35, 0.74, 0.45);
+      g.add(backLong, clip);
+      break;
+    }
+    case 'spiky': {
+      // 헤라클레스: 사자 갈기처럼 양옆과 위로 뻗친 와일드 사자머리!
+      [-1, 1].forEach((s) => {
+        [0.62, 0.40, 0.18].forEach((yy, idx) => {
+          const mane = new THREE.Mesh(new THREE.ConeGeometry(0.155, 0.36, 9), idx % 2 ? shadeM : hairM);
+          mane.position.set(s * (0.56 + idx * 0.02), yy, -0.05);
+          mane.rotation.z = -s * (1.15 + idx * 0.18);
+          g.add(mane);
+        });
+      });
+      if (!hasDomeHelmet) {
+        [-0.28, 0, 0.28].forEach((x, idx) => {
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.30, 10), hairM);
+          sp.position.set(x, 1.08 + (idx === 1 ? 0.05 : 0), 0.08);
+          sp.rotation.z = -x * 0.85;
+          g.add(sp);
+        });
+      }
+      break;
+    }
+    case 'radiant': {
+      // 아폴론(태양의 영웅): 햇살처럼 빛나는 금발 뻗침머리!
+      [-1, 1].forEach((s) => {
+        const ray1 = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.34, 10), hairM);
+        ray1.position.set(s * 0.57, 0.62, 0.04);
+        ray1.rotation.z = -s * 1.05;
+        const ray2 = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 10), shadeM);
+        ray2.position.set(s * 0.56, 0.36, 0.0);
+        ray2.rotation.z = -s * 1.25;
+        g.add(ray1, ray2);
+      });
+      if (!hasDomeHelmet) {
+        [-0.22, 0, 0.22].forEach((x, idx) => {
+          const topR = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.28, 10), hairM);
+          topR.position.set(x, 1.08 + (idx === 1 ? 0.05 : 0), 0.10);
+          topR.rotation.z = -x * 0.9;
+          g.add(topR);
+        });
+      }
+      break;
+    }
+    case 'ponytail': {
+      // 아르테미스: 통통한 하이 사이드 포니테일 + 빛나는 은빛 초승달 머리끈!
+      const tie = new THREE.Mesh(new THREE.SphereGeometry(0.115, 12, 12), silverM);
+      tie.position.set(-0.56, 0.66, -0.10);
+      const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.155, 0.50, 10, 14), hairM);
+      tail.position.set(-0.72, 0.38, -0.14);
+      tail.rotation.z = -0.34;
+      const tailTip = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.26, 10), shadeM);
+      tailTip.position.set(-0.82, 0.08, -0.14);
+      tailTip.rotation.z = Math.PI - 0.34;
+      g.add(tie, tail, tailTip);
+      break;
+    }
+    case 'warrior': {
+      // 아킬레우스: 불꽃처럼 치솟는 주황색 전사 스파이크 헤어!
+      [-1, 1].forEach((s) => {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.135, 0.36, 9), hairM);
+        sp.position.set(s * 0.55, 0.64, -0.02);
+        sp.rotation.z = -s * 0.95;
         g.add(sp);
       });
+      if (!hasDomeHelmet) {
+        [-0.26, 0, 0.26].forEach((x, idx) => {
+          const flame = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36 + (idx === 1 ? 0.08 : 0), 9), idx === 1 ? mat(0xF97316, { emissive: 0xEA580C, emissiveIntensity: 0.18 }) : hairM);
+          flame.position.set(x, 1.12, 0.06);
+          flame.rotation.z = -x * 0.7;
+          g.add(flame);
+        });
+      }
+      break;
     }
-    if (style === 'zeus_crown') {
+    case 'sleek': {
+      // 페르세우스: 한쪽 볼을 쿨하게 감싸는 롱 앞사이드락
+      const longSide = new THREE.Mesh(new THREE.CapsuleGeometry(0.088, 0.30, 8, 12), hairM);
+      longSide.position.set(-0.46, 0.36, 0.24);
+      longSide.rotation.z = 0.16;
+      g.add(longSide);
+      break;
+    }
+    case 'explorer': {
+      // 오디세우스: 청록빛 모험가 두건(반다나) + 옆으로 펄럭이는 두건 매듭 꼬리!
+      const bandM = mat(0x0D9488, { rough: 0.42 });
+      const bandana = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.056, 10, 28), bandM);
+      bandana.rotation.x = Math.PI / 2;
+      bandana.position.y = 0.80;
+      const knot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), bandM);
+      knot.position.set(0.57, 0.76, -0.05);
+      const tail1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.28, 6, 10), bandM);
+      tail1.position.set(0.68, 0.58, -0.08);
+      tail1.rotation.z = 0.48;
+      const tail2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.22, 6, 10), mat(0x2DD4BF, { rough: 0.4 }));
+      tail2.position.set(0.73, 0.68, -0.10);
+      tail2.rotation.z = 0.85;
+      g.add(bandana, knot, tail1, tail2);
+      break;
+    }
+    case 'zeus_crown': {
+      // 제우스: 풍성한 백은 구름 컬 + 귀 옆 빛나는 황금·번개 스파크!
       [-1, 1].forEach((s) => {
-        const bolt = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.22, 4), goldM);
-        bolt.position.set(s * 0.56, 0.48, 0.10);
-        bolt.rotation.z = -s * 0.55;
-        g.add(bolt);
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), hairM);
+        puff.position.set(s * 0.54, 0.58, -0.04);
+        const bolt = new THREE.Mesh(new THREE.ConeGeometry(0.07, 0.24, 4), cyanGlow);
+        bolt.position.set(s * 0.62, 0.54, 0.10);
+        bolt.rotation.z = -s * 0.65;
+        g.add(puff, bolt);
       });
+      if (!hasDomeHelmet) {
+        [-0.26, 0, 0.26].forEach((x, idx) => {
+          const sp = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), hairM);
+          sp.position.set(x, 1.04 + (idx === 1 ? 0.05 : 0), 0.04);
+          g.add(sp);
+        });
+      }
+      break;
     }
-  } else if (style === 'wave') {
-    [-0.34, 0, 0.34].forEach((x) => {
-      const curl = new THREE.Mesh(new THREE.SphereGeometry(0.19, 12, 12), shadeM);
-      curl.position.set(x, 0.16, -0.44);
-      g.add(curl);
-    });
-  } else if (!hasDomeHelmet) {
-    // 꼬마 아폴론 등: 귀여운 정수리 바보털(아호게)!
-    const ahoge = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.042, 8, 16, Math.PI * 1.15), hairM);
-    ahoge.position.set(0.04, 1.09, 0.06);
-    ahoge.rotation.z = -0.35;
-    g.add(ahoge);
+    default:
+      break;
   }
 
   return g;
+}
+
+/* --------------------- 13종 영웅 얼굴 개성(눈썹·수염·속눈썹·볼포인트) 빌더 --------------------- */
+function buildHeroFaceFeatures3D(hero) {
+  const g = new THREE.Group();
+  g.name = 'HeroFaceFeatures3D';
+  const id = (hero && hero.id) || 'little_apollon';
+  const hColor = colorNum(hero && hero.hair, 0x5C3A21);
+  const hShade = colorNum(hero && hero.hairShade, 0x3B2314);
+  const browColor = id === 'zeus' ? 0xF1F5F9 : (id === 'apollon' ? 0xCA8A04 : hShade);
+  const browM = mat(browColor, { rough: 0.42 });
+
+  // 1) 신별 표정 눈썹 (굵기·각도·높이로 성격 표현!)
+  let browTilt = 0.06; // 기본 밝은 아치
+  let browThick = 0.022;
+  let browLen = 0.11;
+  let browY = 0.635;
+
+  if (id === 'heracles' || id === 'achilles' || id === 'hephaestus') {
+    browTilt = -0.18; // 당당하고 씩씩한 전사·장인 눈썹!
+    browThick = 0.032;
+    browLen = 0.13;
+    browY = 0.625;
+  } else if (id === 'zeus' || id === 'poseidon') {
+    browTilt = -0.08; // 위엄 있고 풍성한 신의 눈썹!
+    browThick = 0.035;
+    browLen = 0.14;
+    browY = 0.638;
+  } else if (id === 'athena' || id === 'artemis') {
+    browTilt = 0.12; // 우아하고 날렵한 여신 눈썹!
+    browThick = 0.017;
+    browLen = 0.115;
+    browY = 0.642;
+  } else if (id === 'perseus' || id === 'odysseus' || id === 'theseus') {
+    browTilt = -0.10; // 지략가·기사 늠름한 눈썹
+    browThick = 0.024;
+    browLen = 0.12;
+  }
+
+  [-1, 1].forEach((s) => {
+    const brow = new THREE.Mesh(new THREE.CapsuleGeometry(browThick, browLen, 6, 10), browM);
+    brow.position.set(s * 0.215, browY, 0.488);
+    brow.rotation.z = Math.PI / 2 + s * browTilt;
+    brow.rotation.y = s * 0.26;
+    g.add(brow);
+  });
+
+  // 2) 아테나·아르테미스: 우아한 윙 속눈썹!
+  if (id === 'athena' || id === 'artemis') {
+    const lashM = mat(0x1E1B2E, { rough: 0.25 });
+    [-1, 1].forEach((s) => {
+      const wing = new THREE.Mesh(new THREE.CapsuleGeometry(0.014, 0.065, 6, 8), lashM);
+      wing.position.set(s * 0.305, 0.545, 0.455);
+      wing.rotation.z = s * 0.55;
+      wing.rotation.y = s * 0.35;
+      g.add(wing);
+    });
+  }
+
+  // 3) 신화 대표 2등신 귀여운 수염 & 얼굴 포인트 마크 (입·눈을 가리지 않고 매력 200%!)
+  if (id === 'zeus') {
+    // 제우스: 폭신폭신 구름 콧수염 + 뭉게구름 턱수염!
+    const cloudBeardM = mat(0xF8FAFC, { rough: 0.46, emissive: 0xE0F2FE, emissiveIntensity: 0.12 });
+    [-1, 1].forEach((s) => {
+      const must = new THREE.Mesh(new THREE.SphereGeometry(0.088, 12, 10), cloudBeardM);
+      must.scale.set(1.35, 0.65, 0.58);
+      must.position.set(s * 0.10, 0.40, 0.535);
+      must.rotation.z = -s * 0.25;
+      g.add(must);
+    });
+    [
+      [0, 0.145, 0.445, 0.155],
+      [-0.15, 0.205, 0.425, 0.125],
+      [ 0.15, 0.205, 0.425, 0.125],
+      [0, 0.085, 0.415, 0.115]
+    ].forEach(([bx, by, bz, r]) => {
+      const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), cloudBeardM);
+      puff.scale.set(1.12, 0.92, 0.62);
+      puff.position.set(bx, by, bz);
+      g.add(puff);
+    });
+  } else if (id === 'poseidon') {
+    // 포세이돈: 파도처럼 말린 바다빛 콧수염 + 파도 턱수염!
+    const seaBeardM = mat(hColor, { rough: 0.36 });
+    const seaShadeM = mat(hShade, { rough: 0.38 });
+    [-1, 1].forEach((s) => {
+      const must = new THREE.Mesh(new THREE.CapsuleGeometry(0.042, 0.11, 6, 10), seaBeardM);
+      must.position.set(s * 0.105, 0.398, 0.538);
+      must.rotation.z = Math.PI / 2 - s * 0.32;
+      g.add(must);
+    });
+    const goatee = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.25, 10), seaShadeM);
+    goatee.rotation.x = Math.PI;
+    goatee.scale.set(1.1, 1.0, 0.55);
+    goatee.position.set(0, 0.16, 0.44);
+    g.add(goatee);
+  } else if (id === 'hephaestus') {
+    // 헤파이스토스: 듬직한 대장장이 적갈색 턱수염 + 볼에 귀여운 숯·불꽃 마크!
+    const forgeBeardM = mat(hShade, { rough: 0.52 });
+    [-0.14, 0, 0.14].forEach((bx, idx) => {
+      const b = new THREE.Mesh(new THREE.SphereGeometry(idx === 1 ? 0.13 : 0.105, 12, 10), forgeBeardM);
+      b.scale.set(1.05, 0.9, 0.55);
+      b.position.set(bx, idx === 1 ? 0.17 : 0.21, 0.435);
+      g.add(b);
+    });
+    const soot = new THREE.Mesh(new THREE.SphereGeometry(0.042, 10, 8), mat(0x78350F, { rough: 0.7, transparent: true, opacity: 0.65 }));
+    soot.scale.set(1.3, 0.65, 0.25);
+    soot.position.set(-0.32, 0.41, 0.445);
+    soot.rotation.y = -0.48;
+    g.add(soot);
+  } else if (id === 'achilles') {
+    // 아킬레우스: 볼에 귀여운 전사 X자 반창고!
+    const bandM = mat(0xFEF3C7, { rough: 0.48 });
+    [-0.45, 0.45].forEach((ang) => {
+      const strip = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.036, 0.018), bandM);
+      strip.position.set(0.325, 0.405, 0.445);
+      strip.rotation.y = 0.48;
+      strip.rotation.z = ang;
+      g.add(strip);
+    });
+  } else if (id === 'artemis') {
+    // 아르테미스: 왼쪽 눈 아래 반짝이는 작은 은빛 초승달 마크
+    const mark = new THREE.Mesh(
+      new THREE.TorusGeometry(0.032, 0.009, 6, 12, Math.PI * 1.3),
+      mat(0xE0E7FF, { emissive: 0x818CF8, emissiveIntensity: 0.8 })
+    );
+    mark.position.set(-0.315, 0.405, 0.452);
+    mark.rotation.y = -0.45;
+    mark.rotation.z = Math.PI * 0.65;
+    g.add(mark);
+  } else if (id === 'apollon') {
+    // 아폴론: 오른쪽 볼에 작은 황금 태양 별 마크
+    const star = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.032, 0),
+      mat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.8 })
+    );
+    star.scale.set(1, 1, 0.35);
+    star.position.set(0.32, 0.41, 0.452);
+    star.rotation.y = 0.45;
+    g.add(star);
+  }
+
+  return g;
+}
+
+/* --------------------- 13종 영웅 고유 신화 상징 3D 소품·오라 (장비 바꿔도 유지!) --------------------- */
+function buildHeroSignatureAura3D(hero, animList) {
+  const g = new THREE.Group();
+  g.name = 'HeroSignatureAura3D';
+  const id = (hero && hero.id) || 'little_apollon';
+
+  const goldM = mat(0xFACC15, { metal: 0.72, rough: 0.2, emissive: 0xF59E0B, emissiveIntensity: 0.25 });
+  const silverM = mat(0xE2E8F0, { metal: 0.78, rough: 0.16, emissive: 0x94A3B8, emissiveIntensity: 0.2 });
+  const whiteM = mat(0xFFFFFF, { rough: 0.3, emissive: 0xE0F2FE, emissiveIntensity: 0.15 });
+  const cyanGlow = mat(0x38BDF8, { emissive: 0x38BDF8, emissiveIntensity: 0.85, rough: 0.12 });
+  const fireGlow = mat(0xF97316, { emissive: 0xEA580C, emissiveIntensity: 0.85, rough: 0.15 });
+
+  switch (id) {
+    case 'athena': {
+      // 아테나 전용: 왼쪽 어깨 옆에 둥실 떠다니는 초귀요미 미니 3D 지혜 부엉이 친구!!
+      const owl = new THREE.Group();
+      const owlBody = new THREE.Mesh(new THREE.SphereGeometry(0.145, 16, 14), mat(0xFFFBEB, { rough: 0.35 }));
+      owlBody.scale.set(0.95, 1.12, 0.9);
+      const belly = new THREE.Mesh(new THREE.SphereGeometry(0.105, 12, 10), mat(0xFDE68A, { rough: 0.4 }));
+      belly.position.set(0, -0.02, 0.065);
+      const wingL = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 10), mat(0xD97706, { rough: 0.4 }));
+      wingL.scale.set(0.55, 1.25, 0.75);
+      wingL.position.set(-0.135, 0.01, -0.01);
+      const wingR = wingL.clone();
+      wingR.position.x = 0.135;
+      [-0.052, 0.052].forEach((ex) => {
+        const ring = new THREE.Mesh(new THREE.SphereGeometry(0.044, 10, 10), goldM);
+        ring.position.set(ex, 0.05, 0.105);
+        const eye = new THREE.Mesh(new THREE.SphereGeometry(0.028, 10, 10), cyanGlow);
+        eye.position.set(ex, 0.05, 0.135);
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.08, 6), mat(0xB45309, { rough: 0.4 }));
+        ear.position.set(ex * 1.45, 0.155, 0.02);
+        ear.rotation.z = ex < 0 ? 0.32 : -0.32;
+        owl.add(ring, eye, ear);
+      });
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.026, 0.06, 6), mat(0xF97316, { rough: 0.3 }));
+      beak.rotation.x = Math.PI * 0.55;
+      beak.position.set(0, 0.01, 0.145);
+      owl.add(owlBody, belly, wingL, wingR, beak);
+      owl.position.set(-0.62, 0.88, 0.08);
+      g.add(owl);
+      animList.push((t) => {
+        owl.position.y = 0.88 + Math.sin(t * 3.2) * 0.07;
+        wingL.rotation.z = 0.25 + Math.sin(t * 9.0) * 0.32;
+        wingR.rotation.z = -0.25 - Math.sin(t * 9.0) * 0.32;
+      });
+      break;
+    }
+    case 'apollon': {
+      // 아폴론: 등 뒤에서 빙글빙글 도는 찬란한 황금 태양 후광!
+      const sun = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.036, 8, 28), goldM);
+      sun.add(ring);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const ray = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.24, 6), goldM);
+        ray.position.set(Math.cos(a) * 0.70, Math.sin(a) * 0.70, 0);
+        ray.rotation.z = a - Math.PI / 2;
+        sun.add(ray);
+      }
+      sun.position.set(0, 0.92, -0.46);
+      g.add(sun);
+      animList.push((t) => { sun.rotation.z = t * 0.65; });
+      break;
+    }
+    case 'artemis': {
+      // 아르테미스: 등 뒤 빛나는 은빛 초승달 후광 + 떠다니는 별빛!
+      const moonGrp = new THREE.Group();
+      const crescent = new THREE.Mesh(
+        new THREE.TorusGeometry(0.46, 0.068, 10, 24, Math.PI * 1.35),
+        mat(0xE0E7FF, { metal: 0.55, rough: 0.16, emissive: 0x818CF8, emissiveIntensity: 0.62 })
+      );
+      crescent.rotation.z = Math.PI * 0.68;
+      moonGrp.add(crescent);
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), mat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.8 }));
+      star.position.set(0.32, 0.34, 0.08);
+      moonGrp.add(star);
+      moonGrp.position.set(0.06, 0.92, -0.44);
+      g.add(moonGrp);
+      animList.push((t) => {
+        moonGrp.position.y = 0.92 + Math.sin(t * 2.4) * 0.06;
+        star.rotation.y = t * 2.5;
+      });
+      break;
+    }
+    case 'hermes': {
+      // 헤르메스: 등 양옆에서 펄럭이는 전령의 흰 황금 날개!
+      const wingGrpL = new THREE.Group();
+      const wingGrpR = new THREE.Group();
+      [-1, 1].forEach((s) => {
+        const wg = s < 0 ? wingGrpL : wingGrpR;
+        for (let i = 0; i < 3; i++) {
+          const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.065 - i * 0.008, 0.28 - i * 0.04, 8, 12), i === 0 ? goldM : whiteM);
+          f.position.set(s * (0.16 + i * 0.09), 0.12 - i * 0.09, -i * 0.03);
+          f.rotation.z = -s * (0.65 + i * 0.22);
+          wg.add(f);
+        }
+        wg.position.set(s * 0.26, 0.48, -0.24);
+        g.add(wg);
+      });
+      animList.push((t) => {
+        const flap = Math.sin(t * 6.5) * 0.24;
+        wingGrpL.rotation.y = 0.25 + flap;
+        wingGrpR.rotation.y = -0.25 - flap;
+      });
+      break;
+    }
+    case 'zeus': {
+      // 제우스: 어깨 주위를 감도는 푸른 번개 스파크 + 미니 구름 오브!
+      const bolts = [];
+      [-1, 1].forEach((s, idx) => {
+        const b = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), cyanGlow);
+        b.scale.set(0.65, 1.45, 0.65);
+        b.position.set(s * 0.60, 0.68, -0.05);
+        g.add(b);
+        bolts.push({ mesh: b, s, phase: idx * Math.PI });
+      });
+      animList.push((t) => {
+        bolts.forEach(({ mesh, s, phase }) => {
+          mesh.position.y = 0.68 + Math.sin(t * 4.5 + phase) * 0.10;
+          mesh.rotation.y = t * 3.0;
+          mesh.rotation.z = s * 0.32;
+        });
+      });
+      break;
+    }
+    case 'poseidon': {
+      // 포세이돈: 등 뒤에서 공전하는 영롱한 바다 물방울 오브 3개!
+      const drops = [];
+      const waterM = mat(0x38BDF8, { metal: 0.18, rough: 0.08, emissive: 0x06B6D4, emissiveIntensity: 0.55 });
+      for (let i = 0; i < 3; i++) {
+        const d = new THREE.Mesh(new THREE.SphereGeometry(0.085, 12, 12), waterM);
+        d.scale.set(0.9, 1.25, 0.9);
+        g.add(d);
+        drops.push(d);
+      }
+      animList.push((t) => {
+        drops.forEach((d, i) => {
+          const a = t * 2.1 + (i / 3) * Math.PI * 2;
+          d.position.set(Math.cos(a) * 0.62, 0.55 + Math.sin(a * 2) * 0.14, -0.26 + Math.sin(a) * 0.18);
+        });
+      });
+      break;
+    }
+    case 'hephaestus': {
+      // 헤파이스토스: 어깨 뒤로 피어오르는 대장간 용암 불꽃 3개!
+      const embers = [];
+      for (let i = 0; i < 3; i++) {
+        const em = new THREE.Mesh(new THREE.OctahedronGeometry(0.072, 0), fireGlow);
+        g.add(em);
+        embers.push({ em, x: (i - 1) * 0.42, phase: i * 2.1 });
+      }
+      animList.push((t) => {
+        embers.forEach(({ em, x, phase }) => {
+          const u = ((t * 0.8 + phase) % 1);
+          em.position.set(x + Math.sin(t * 3 + phase) * 0.08, 0.35 + u * 0.68, -0.32);
+          em.scale.setScalar(0.55 + Math.sin(u * Math.PI) * 0.65);
+          em.rotation.y = t * 3;
+        });
+      });
+      break;
+    }
+    case 'heracles': {
+      // 헤라클레스: 힘차게 맥동하는 황금 영웅 오라 링!
+      const auraRing = new THREE.Mesh(
+        new THREE.TorusGeometry(0.56, 0.042, 8, 28),
+        mat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.62, rough: 0.2 })
+      );
+      auraRing.position.set(0, 0.52, -0.38);
+      g.add(auraRing);
+      animList.push((t) => {
+        const sc = 1 + Math.sin(t * 3.4) * 0.06;
+        auraRing.scale.setScalar(sc);
+      });
+      break;
+    }
+    case 'achilles': {
+      // 아킬레우스: 양어깨 뒤로 뻗는 질풍 불꽃 날개 장식!
+      const flames = [];
+      [-1, 1].forEach((s) => {
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.44, 6), fireGlow);
+        fl.position.set(s * 0.45, 0.58, -0.26);
+        fl.rotation.z = -s * 0.72;
+        g.add(fl);
+        flames.push({ fl, s });
+      });
+      animList.push((t) => {
+        flames.forEach(({ fl, s }) => {
+          fl.scale.y = 0.92 + Math.sin(t * 7.5 + s) * 0.16;
+        });
+      });
+      break;
+    }
+    case 'perseus': {
+      // 페르세우스: 왼쪽 등 뒤에 비스듬히 멘 반짝이는 거울 방패!
+      const sh = new THREE.Group();
+      const rim = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 22), goldM);
+      rim.rotation.x = Math.PI / 2;
+      const mirror = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.25, 0.072, 22), silverM);
+      mirror.rotation.x = Math.PI / 2;
+      sh.add(rim, mirror);
+      sh.position.set(-0.36, 0.46, -0.28);
+      sh.rotation.y = -0.35;
+      g.add(sh);
+      break;
+    }
+    case 'theseus': {
+      // 테세우스: 왼쪽 허리에 매단 빛나는 붉은 미궁의 실타래!
+      const spool = new THREE.Mesh(
+        new THREE.SphereGeometry(0.12, 14, 12),
+        mat(0xEF4444, { emissive: 0xDC2626, emissiveIntensity: 0.35, rough: 0.4 })
+      );
+      const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.115, 0.022, 6, 16), goldM);
+      spool.add(wrap);
+      spool.position.set(-0.38, 0.22, 0.12);
+      g.add(spool);
+      animList.push((t) => { spool.rotation.y = t * 1.8; });
+      break;
+    }
+    case 'odysseus': {
+      // 오디세우스: 왼쪽 허리에 찬 황금 보물지도 두루마리!
+      const scroll = new THREE.Group();
+      const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.34, 12), mat(0xFEF3C7, { rough: 0.55 }));
+      const ribbon = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.018, 6, 14), mat(0x0D9488, { rough: 0.4 }));
+      ribbon.rotation.x = Math.PI / 2;
+      scroll.add(paper, ribbon);
+      scroll.position.set(-0.39, 0.22, 0.08);
+      scroll.rotation.z = 0.55;
+      scroll.rotation.x = 0.35;
+      g.add(scroll);
+      break;
+    }
+    default: {
+      // 꼬마 아폴론: 어깨 옆 둥실둥실 미니 황금 별빛 친구!
+      const miniStar = new THREE.Mesh(
+        new THREE.OctahedronGeometry(0.09, 0),
+        mat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.72, metal: 0.4, rough: 0.15 })
+      );
+      miniStar.position.set(-0.56, 0.80, 0.08);
+      g.add(miniStar);
+      animList.push((t) => {
+        miniStar.position.y = 0.80 + Math.sin(t * 3.4) * 0.08;
+        miniStar.rotation.y = t * 2.4;
+      });
+      break;
+    }
+  }
+
+  return g;
+}
+
+/* --------------------- 축구 유니폼 번호 텍스처 캐시 --------------------- */
+const numberTexCache = {};
+function getJerseyNumberMat(numStr, bgHex, fgHex) {
+  const key = numStr + '_' + bgHex + '_' + fgHex;
+  if (!numberTexCache[key]) {
+    const cvs = document.createElement('canvas');
+    cvs.width = 128;
+    cvs.height = 128;
+    const ctx = cvs.getContext('2d');
+    ctx.fillStyle = bgHex;
+    ctx.beginPath();
+    ctx.arc(64, 64, 58, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.strokeStyle = fgHex;
+    ctx.lineWidth = 8;
+    ctx.stroke();
+    ctx.fillStyle = fgHex;
+    ctx.font = '900 68px "Noto Sans KR", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(numStr, 64, 69);
+    const tex = new THREE.CanvasTexture(cvs);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    numberTexCache[key] = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.1, transparent: true });
+  }
+  return numberTexCache[key];
+}
+
+/* --------------------- 12종 의상 전용 정면 3D 실루엣 빌더 (색깔놀이 NO, 조형 자체 차별화!) --------------------- */
+function buildOutfitDetails3D(outfitId, st, rig) {
+  const extras = rig.outfitExtras;
+  extras.clear();
+  rig.armExtrasL.clear();
+  rig.armExtrasR.clear();
+  rig.legExtrasL.clear();
+  rig.legExtrasR.clear();
+  rig.capeMesh = null;
+
+  const trimM = mat(st.trim, { metal: Math.max(0.32, st.metal), rough: 0.28 });
+  const emblemM = mat(st.emblem, { metal: 0.42, rough: 0.18, emissive: st.emblem, emissiveIntensity: 0.48 });
+  const goldM = mat(0xFACC15, { metal: 0.72, rough: 0.22 });
+  const whiteM = mat(0xFFFFFF, { rough: 0.34 });
+  const skinCol = rig.skinMat.color.getHex();
+  const skinSockM = mat(skinCol, { rough: 0.38 });
+
+  // 헬퍼: 등 뒤 망토 추가
+  function addCape(colorHex, wide = false) {
+    const capeM = mat(colorHex, { rough: 0.44, metal: 0.08, doubleSide: true });
+    const cape = new THREE.Mesh(
+      new THREE.CylinderGeometry(wide ? 0.26 : 0.21, wide ? 0.50 : 0.43, wide ? 0.68 : 0.62, 18, 1, true, Math.PI * (wide ? 0.60 : 0.68), Math.PI * (wide ? 0.80 : 0.64)),
+      capeM
+    );
+    cape.position.set(0, 0.25, -0.14);
+    cape.rotation.x = 0.22;
+    extras.add(cape);
+    rig.capeMesh = cape;
+  }
+
+  // 헬퍼: 축구 유니폼 공통 V넥 + 등번호 + 반바지/스타킹 다리 파츠
+  function addSoccerKit(numStr, badgeBg, badgeFg, sockColor, stripeColor) {
+    // V넥 스포츠 칼라
+    [-1, 1].forEach((s) => {
+      const vBar = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.045, 0.04), trimM);
+      vBar.position.set(s * 0.07, 0.495, 0.245);
+      vBar.rotation.z = -s * 0.58;
+      extras.add(vBar);
+    });
+    // 앞면 둥근 등번호 엠블럼!
+    const numDisc = new THREE.Mesh(
+      new THREE.CircleGeometry(0.125, 20),
+      getJerseyNumberMat(numStr, badgeBg, badgeFg)
+    );
+    numDisc.position.set(0, 0.34, 0.352);
+    extras.add(numDisc);
+    // 반바지 허리밴드
+    const shortsBand = new THREE.Mesh(new THREE.CylinderGeometry(0.328, 0.338, 0.075, 24), mat(st.pants, { rough: 0.48 }));
+    shortsBand.position.y = 0.10;
+    extras.add(shortsBand);
+    // 다리: 반바지 아래 무릎(피부색) + 줄무늬 축구 스타킹!
+    [rig.legExtrasL, rig.legExtrasR].forEach((le) => {
+      const knee = new THREE.Mesh(new THREE.CylinderGeometry(0.095, 0.095, 0.07, 14), skinSockM);
+      knee.position.y = -0.12;
+      const sock = new THREE.Mesh(new THREE.CylinderGeometry(0.102, 0.098, 0.11, 14), mat(sockColor, { rough: 0.45 }));
+      sock.position.y = -0.185;
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.101, 0.016, 8, 18), mat(stripeColor, { rough: 0.35 }));
+      ring.rotation.x = Math.PI / 2;
+      ring.position.y = -0.155;
+      le.add(knee, sock, ring);
+    });
+  }
+
+  switch (outfitId) {
+    case 'armor_trainee': {
+      // 1) 베이지 튜닉 복장: 고대 그리스 사선 토가 숄더 띠 + 갈색 밧줄 벨트 매듭!
+      const sash = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.055, 10, 26), mat(0xD97706, { rough: 0.55 }));
+      sash.position.set(0, 0.34, 0.01);
+      sash.rotation.set(0.22, 0.1, 0.78);
+      const rope = new THREE.Mesh(new THREE.TorusGeometry(0.33, 0.038, 8, 24), mat(0x92400E, { rough: 0.65 }));
+      rope.rotation.x = Math.PI / 2;
+      rope.position.y = 0.16;
+      const knot = new THREE.Mesh(new THREE.CapsuleGeometry(0.035, 0.15, 6, 8), mat(0x92400E, { rough: 0.65 }));
+      knot.position.set(0.12, 0.08, 0.33);
+      knot.rotation.z = -0.25;
+      extras.add(sash, rope, knot);
+      break;
+    }
+
+    case 'armor_youth_soccer': {
+      // 2) 하늘색 신전 축구 유니폼: #7 번호 + 흰 세로 스트라이프 + 하늘 줄무늬 스타킹!
+      [-0.17, 0.17].forEach((x) => {
+        const stp = new THREE.Mesh(new THREE.BoxGeometry(0.048, 0.36, 0.04), whiteM);
+        stp.position.set(x, 0.33, 0.285);
+        extras.add(stp);
+      });
+      addSoccerKit('7', '#0284C7', '#FFFFFF', 0xFFFFFF, 0x38BDF8);
+      break;
+    }
+
+    case 'armor_bronze': {
+      // 3) 청동 가슴갑옷: X자 흉갑 스트랩 + 로마식 붉은 치마 술(프테리게스) + 붉은 망토!
+      [-1, 1].forEach((s) => {
+        const xStrap = new THREE.Mesh(new THREE.BoxGeometry(0.085, 0.44, 0.05), mat(0x78350F, { rough: 0.5 }));
+        xStrap.position.set(0, 0.36, 0.285);
+        xStrap.rotation.z = s * 0.58;
+        extras.add(xStrap);
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), goldM);
+        pad.scale.set(1.06, 0.76, 1.06);
+        pad.position.set(s * 0.31, 0.50, 0);
+        pad.rotation.z = -s * 0.26;
+        extras.add(pad);
+      });
+      // 로마 전사 치마 술 6장
+      for (let i = 0; i < 6; i++) {
+        const a = -0.95 + (i / 5) * 1.9;
+        const flap = new THREE.Mesh(new THREE.BoxGeometry(0.095, 0.17, 0.036), i % 2 ? mat(0xDC2626, { rough: 0.45 }) : goldM);
+        flap.position.set(Math.sin(a) * 0.325, 0.05, Math.cos(a) * 0.325);
+        flap.rotation.y = a;
+        extras.add(flap);
+      }
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.345, 0.085, 22), goldM);
+      belt.position.y = 0.16;
+      extras.add(belt);
+      addCape(0xDC2626, false);
+      break;
+    }
+
+    case 'armor_hermes': {
+      // 4) 바람의 망토 복장: 목에 두른 두툼한 하늘색 바람 머플러(앞으로 길게 펄럭!) + 부츠 황금 날개!!
+      const scarfM = mat(0x38BDF8, { rough: 0.38, emissive: 0x0284C7, emissiveIntensity: 0.12 });
+      const neckWrap = new THREE.Mesh(new THREE.TorusGeometry(0.225, 0.075, 12, 24), scarfM);
+      neckWrap.rotation.x = Math.PI / 2;
+      neckWrap.position.y = 0.525;
+      const tailFront = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.34, 0.055), scarfM);
+      tailFront.position.set(-0.18, 0.35, 0.285);
+      tailFront.rotation.z = 0.28;
+      const tailTip = new THREE.Mesh(new THREE.BoxGeometry(0.145, 0.07, 0.06), goldM);
+      tailTip.position.set(-0.22, 0.20, 0.295);
+      tailTip.rotation.z = 0.28;
+      const sash = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.338, 0.08, 22), mat(0x0EA5E9, { rough: 0.38 }));
+      sash.position.y = 0.17;
+      extras.add(neckWrap, tailFront, tailTip, sash);
+      // 양쪽 부츠 바깥쪽에 달린 황금 날개!
+      [rig.legExtrasL, rig.legExtrasR].forEach((le, idx) => {
+        const s = idx === 0 ? -1 : 1;
+        const bw = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.22, 6), goldM);
+        bw.position.set(s * 0.155, -0.22, 0.02);
+        bw.rotation.z = -s * 1.15;
+        le.add(bw);
+      });
+      addCape(0x38BDF8, false);
+      break;
+    }
+
+    case 'armor_fire_soccer': {
+      // 5) 붉은 에이스 축구 유니폼: #10 번호 + 노란 번개 사선 띠 + 불꽃 아대 + 검정 반바지·붉은 스타킹!
+      const diag = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.48, 0.04), goldM);
+      diag.position.set(0, 0.34, 0.285);
+      diag.rotation.z = 0.65;
+      extras.add(diag);
+      addSoccerKit('10', '#B91C1C', '#FEF08A', 0xEF4444, 0xFACC15);
+      [rig.armExtrasL, rig.armExtrasR].forEach((ae) => {
+        const wb = new THREE.Mesh(new THREE.CylinderGeometry(0.112, 0.112, 0.07, 14), mat(0xFACC15, { emissive: 0xF97316, emissiveIntensity: 0.3 }));
+        wb.position.y = -0.17;
+        ae.add(wb);
+      });
+      break;
+    }
+
+    case 'armor_artemis': {
+      // 6) 숲의 사냥꾼 망토: 초록 비대칭 어깨 케이프 + 은빛 초승달 브로치 + 등 뒤 화살통(화살 3개!)
+      const leafM = mat(0x0F766E, { rough: 0.48 });
+      const shawl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 0.26, 20, 1, false), leafM);
+      shawl.position.set(0, 0.44, 0);
+      shawl.rotation.z = 0.18;
+      const brooch = new THREE.Mesh(
+        new THREE.TorusGeometry(0.08, 0.024, 8, 16, Math.PI * 1.35),
+        mat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.55 })
+      );
+      brooch.position.set(0.16, 0.45, 0.305);
+      brooch.rotation.z = Math.PI * 0.65;
+      // 등 뒤 3D 가죽 화살통 + 왼쪽 어깨 위로 삐죽 나온 깃털 화살 3개!!
+      const quiver = new THREE.Group();
+      const qCyl = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.085, 0.44, 12), mat(0x78350F, { rough: 0.58 }));
+      quiver.add(qCyl);
+      [-0.04, 0, 0.04].forEach((ax, i) => {
+        const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 0.28, 8), mat(0xD97706));
+        shaft.position.set(ax, 0.26, (i - 1) * 0.025);
+        const fletch = new THREE.Mesh(new THREE.ConeGeometry(0.042, 0.10, 6), whiteM);
+        fletch.position.set(ax, 0.40, (i - 1) * 0.025);
+        quiver.add(shaft, fletch);
+      });
+      quiver.position.set(-0.24, 0.44, -0.26);
+      quiver.rotation.z = 0.42;
+      extras.add(shawl, brooch, quiver);
+      addCape(0x0D9488, false);
+      break;
+    }
+
+    case 'armor_hephaestus': {
+      // 7) 강철 앞치마 갑옷: 정면 두꺼운 가죽·강철 대장장이 앞치마 + 리벳 + 용암 버클 + 강철 팔토시!
+      const apronM = mat(0x7C2D12, { rough: 0.48, metal: 0.25 });
+      const steelM = mat(0x64748B, { metal: 0.72, rough: 0.28 });
+      const lavaM = mat(0xF97316, { emissive: 0xEA580C, emissiveIntensity: 0.75, rough: 0.2 });
+      const apronTop = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.34, 0.075), apronM);
+      apronTop.position.set(0, 0.33, 0.31);
+      const apronSkirt = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.26, 0.075), apronM);
+      apronSkirt.position.set(0, 0.06, 0.325);
+      // 4개 강철 리벳 + 용암로 코어 버클
+      [[-0.13, 0.44], [0.13, 0.44], [-0.15, 0.12], [0.15, 0.12]].forEach(([rx, ry]) => {
+        const riv = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 8), steelM);
+        riv.position.set(rx, ry, 0.355);
+        extras.add(riv);
+      });
+      const forgeCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), lavaM);
+      forgeCore.scale.set(1.2, 0.9, 0.5);
+      forgeCore.position.set(0, 0.22, 0.365);
+      // 어깨 끈 + 강철 팔토시
+      [-0.14, 0.14].forEach((sx) => {
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.18, 0.06), steelM);
+        strap.position.set(sx, 0.51, 0.23);
+        extras.add(strap);
+      });
+      [rig.armExtrasL, rig.armExtrasR].forEach((ae) => {
+        const bracer = new THREE.Mesh(new THREE.CylinderGeometry(0.118, 0.112, 0.11, 14), steelM);
+        bracer.position.y = -0.15;
+        ae.add(bracer);
+      });
+      extras.add(apronTop, apronSkirt, forgeCore);
+      break;
+    }
+
+    case 'armor_poseidon': {
+      // 8) 파도 비늘 갑옷: 위로 솟은 파도 지느러미 견갑 + 가슴 겹비늘 장갑 + 분홍 산호 허리띠!
+      const finM = mat(0x38BDF8, { metal: 0.42, rough: 0.22, emissive: 0x0284C7, emissiveIntensity: 0.22 });
+      const coralM = mat(0xFB7185, { rough: 0.36 });
+      // 파도 지느러미 양어깨 견갑
+      [-1, 1].forEach((s) => {
+        const fin1 = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.34, 6), finM);
+        fin1.position.set(s * 0.36, 0.56, 0.02);
+        fin1.rotation.z = -s * 0.72;
+        const fin2 = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.24, 6), goldM);
+        fin2.position.set(s * 0.34, 0.45, 0.05);
+        fin2.rotation.z = -s * 0.95;
+        extras.add(fin1, fin2);
+      });
+      // 가슴 3단 반짝이 물고기 비늘!
+      [[-0.11, 0.40], [0.11, 0.40], [0, 0.31], [-0.11, 0.23], [0.11, 0.23]].forEach(([sx, sy]) => {
+        const sc = new THREE.Mesh(new THREE.SphereGeometry(0.082, 10, 10), finM);
+        sc.scale.set(1.1, 0.85, 0.35);
+        sc.position.set(sx, sy, 0.315);
+        extras.add(sc);
+      });
+      const coralBelt = new THREE.Mesh(new THREE.TorusGeometry(0.335, 0.048, 10, 24), coralM);
+      coralBelt.rotation.x = Math.PI / 2;
+      coralBelt.position.y = 0.14;
+      const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.085, 14, 14), emblemM);
+      pearl.position.set(0, 0.14, 0.355);
+      extras.add(coralBelt, pearl);
+      addCape(0x0284C7, true);
+      break;
+    }
+
+    case 'armor_athena': {
+      // 9) 순백의 여신 전신갑옷: 우아한 하얀 플리츠 여신 스커트 + 황금 흉갑 + 가슴 황금 아이기스 방패 문장!
+      const skirt = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.44, 0.26, 20), whiteM);
+      skirt.position.y = 0.05;
+      const skirtTrim = new THREE.Mesh(new THREE.TorusGeometry(0.435, 0.028, 8, 24), goldM);
+      skirtTrim.rotation.x = Math.PI / 2;
+      skirtTrim.position.y = -0.07;
+      // 황금 아이기스 원형 방패 문장
+      const aegis = new THREE.Mesh(new THREE.CylinderGeometry(0.155, 0.155, 0.045, 20), goldM);
+      aegis.rotation.x = Math.PI / 2;
+      aegis.position.set(0, 0.36, 0.31);
+      const aegisGem = new THREE.Mesh(new THREE.SphereGeometry(0.072, 12, 12), emblemM);
+      aegisGem.position.set(0, 0.36, 0.338);
+      // 여신 황금 어깨 견갑 + 황금 팔찌
+      [-1, 1].forEach((s) => {
+        const wingPad = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 10, 0, Math.PI * 2, 0, Math.PI * 0.55), goldM);
+        wingPad.scale.set(1.12, 0.72, 1.0);
+        wingPad.position.set(s * 0.30, 0.51, 0);
+        wingPad.rotation.z = -s * 0.25;
+        extras.add(wingPad);
+      });
+      [rig.armExtrasL, rig.armExtrasR].forEach((ae) => {
+        const cuff = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.024, 8, 16), goldM);
+        cuff.rotation.x = Math.PI / 2;
+        cuff.position.y = -0.17;
+        ae.add(cuff);
+      });
+      extras.add(skirt, skirtTrim, aegis, aegisGem);
+      addCape(0x2563EB, true);
+      break;
+    }
+
+    case 'armor_heracles': {
+      // 10) 황금 근육 전사 갑옷: 네메아 사자 가죽 망토(앞가슴에 귀여운 사자 앞발 매듭!) + 챔프 벨트!
+      const furM = mat(0xD97706, { rough: 0.62 });
+      const maneM = mat(0x92400E, { rough: 0.65 });
+      // 복슬복슬한 사자 가죽 어깨 망토 칼라
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const tuft = new THREE.Mesh(new THREE.SphereGeometry(0.115, 10, 10), i % 2 ? furM : maneM);
+        tuft.position.set(Math.sin(a) * 0.28, 0.52, Math.cos(a) * 0.24);
+        extras.add(tuft);
+      }
+      // 앞가슴에 X자로 묶인 귀여운 사자 앞발 2개!
+      [-1, 1].forEach((s) => {
+        const paw = new THREE.Mesh(new THREE.CapsuleGeometry(0.068, 0.18, 8, 10), furM);
+        paw.position.set(s * 0.13, 0.36, 0.31);
+        paw.rotation.z = s * 0.68;
+        extras.add(paw);
+      });
+      // 대형 황금 챔피언 벨트
+      const champBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.345, 0.355, 0.125, 24), maneM);
+      champBelt.position.y = 0.16;
+      const sunBuckle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 16), goldM);
+      sunBuckle.rotation.x = Math.PI / 2;
+      sunBuckle.position.set(0, 0.16, 0.34);
+      extras.add(champBelt, sunBuckle);
+      addCape(0xD97706, true);
+      break;
+    }
+
+    case 'armor_champ_soccer': {
+      // 11) 별빛 챔피언 축구 유니폼: #1 챔피언 번호 + 양어깨 황금 별 견장 + 황금 챔피언 망토 + 골드 스타킹!
+      addSoccerKit('1', '#1E3A8A', '#FACC15', 0x0F172A, 0xFACC15);
+      [-1, 1].forEach((s) => {
+        const ep = new THREE.Mesh(new THREE.BoxGeometry(0.17, 0.055, 0.14), goldM);
+        ep.position.set(s * 0.29, 0.54, 0);
+        ep.rotation.z = -s * 0.22;
+        const stStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.065, 0), emblemM);
+        stStar.position.set(s * 0.31, 0.59, 0.02);
+        extras.add(ep, stStar);
+      });
+      addCape(0xFACC15, true);
+      break;
+    }
+
+    case 'armor_zeus': {
+      // 12) 구름과 번개의 제왕 망토: 어깨 위 3D 뭉게구름 칼라 + 정면 로열 블루 망토 깃 + 가슴 번개 코어!
+      const cloudM = mat(0xFFFFFF, { rough: 0.45, emissive: 0xE0F2FE, emissiveIntensity: 0.24 });
+      const boltGlow = mat(0x38BDF8, { emissive: 0x38BDF8, emissiveIntensity: 0.78, rough: 0.12 });
+      // 어깨를 감싸는 3D 구름 칼라 6송이!
+      [
+        [-0.32, 0.55, 0.06, 0.12],
+        [-0.20, 0.55, 0.22, 0.105],
+        [ 0.20, 0.55, 0.22, 0.105],
+        [ 0.32, 0.55, 0.06, 0.12],
+        [-0.24, 0.56, -0.18, 0.125],
+        [ 0.24, 0.56, -0.18, 0.125]
+      ].forEach(([cx, cy, cz, r]) => {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), cloudM);
+        puff.position.set(cx, cy, cz);
+        extras.add(puff);
+      });
+      // 정면 황금·로열블루 흉갑 깃 + 빛나는 지그재그 번개 코어!
+      const bolt1 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.17, 0.055), boltGlow);
+      bolt1.position.set(-0.025, 0.41, 0.315);
+      bolt1.rotation.z = -0.35;
+      const bolt2 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.17, 0.055), boltGlow);
+      bolt2.position.set(0.025, 0.29, 0.318);
+      bolt2.rotation.z = -0.35;
+      // 황금 제왕 허리띠
+      const royalBelt = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.348, 0.095, 24), goldM);
+      royalBelt.position.y = 0.16;
+      const beltOrb = new THREE.Mesh(new THREE.OctahedronGeometry(0.085, 0), boltGlow);
+      beltOrb.position.set(0, 0.16, 0.355);
+      extras.add(bolt1, bolt2, royalBelt, beltOrb);
+      addCape(0x1D4ED8, true);
+      break;
+    }
+
+    default: {
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.345, 0.09, 22), trimM);
+      belt.position.y = 0.17;
+      extras.add(belt);
+      break;
+    }
+  }
 }
 
 /* --------------------- 12종 3D 투구 빌더 (동글 2등신 headGroup 로컬 좌표, 머리중심 y=0.50, r=0.56) --------------------- */
@@ -564,13 +1544,15 @@ export class CuteChibiHeroRig {
     this.sleeveMat = mat(0xF4C86A, { rough: 0.45, metal: 0.12 });
     this.skinMat = mat(0xFFE2C6, { rough: 0.36, metal: 0.02 });
 
-    [this.legL, this.legR].forEach((leg) => {
+    this.legExtrasL = new THREE.Group();
+    this.legExtrasR = new THREE.Group();
+    [this.legL, this.legR].forEach((leg, idx) => {
       const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.12, 8, 14), this.pantsMat);
       thigh.position.y = -0.10;
       const boot = new THREE.Mesh(new THREE.SphereGeometry(0.135, 18, 14), this.bootMat);
       boot.scale.set(1.02, 0.72, 1.28);
       boot.position.set(0, -0.255, 0.035);
-      leg.add(thigh, boot);
+      leg.add(thigh, boot, idx === 0 ? this.legExtrasL : this.legExtrasR);
       this.bodyBounce.add(leg);
     });
 
@@ -599,18 +1581,20 @@ export class CuteChibiHeroRig {
     this.outfitExtras = new THREE.Group();
     this.torsoGroup.add(this.outfitExtras);
 
-    // 3. 통통한 양팔 + 복숭아빛 둥근 마시멜로 손 (오른손 무기 앵커 포함!)
+    // 3. 통통한 양팔 + 복숭아빛 둥근 마시멜로 손 (오른손 무기 앵커 + 팔토시/아대 슬롯 포함!)
     this.armL = new THREE.Group();
     this.armL.position.set(-0.31, 0.46, 0);
     this.armR = new THREE.Group();
     this.armR.position.set(0.31, 0.46, 0);
+    this.armExtrasL = new THREE.Group();
+    this.armExtrasR = new THREE.Group();
 
     const makeArm = (armGrp, isRight) => {
       const sleeve = new THREE.Mesh(new THREE.CapsuleGeometry(0.102, 0.17, 10, 14), this.sleeveMat);
       sleeve.position.y = -0.10;
       const hand = new THREE.Mesh(new THREE.SphereGeometry(0.108, 18, 14), this.skinMat);
       hand.position.y = -0.25;
-      armGrp.add(sleeve, hand);
+      armGrp.add(sleeve, hand, isRight ? this.armExtrasR : this.armExtrasL);
       if (isRight) {
         this.weaponAnchor = new THREE.Group();
         this.weaponAnchor.position.set(0.03, -0.24, 0.06);
@@ -723,6 +1707,9 @@ export class CuteChibiHeroRig {
 
     // 동적 파츠 슬롯
     this.hairGroup = null;
+    this.faceFeaturesGroup = null;
+    this.heroAuraGroup = null;
+    this.auraAnimators = [];
     this.helmetGroup = null;
     this.weaponGroup = null;
     this.capeMesh = null;
@@ -756,9 +1743,10 @@ export class CuteChibiHeroRig {
   applyEquipped(equipped, changedSlot) {
     const eq = equipped || {};
     const hero = (MythRPG.data && MythRPG.data.getHero(eq.heroId)) || {
-      skin: '#FFE2C6', hair: '#A85B2A', hairShade: '#7C3F19', eyeColor: '#2563EB', accent: '#38BDF8', hairStyle: 'sunny'
+      id: 'little_apollon', skin: '#FFE2C6', hair: '#A85B2A', hairShade: '#7C3F19', eyeColor: '#2563EB', accent: '#38BDF8', hairStyle: 'sunny'
     };
-    const st = OUTFIT_STYLES[eq.outfitId] || OUTFIT_STYLES.armor_trainee;
+    const outfitId = eq.outfitId || 'armor_trainee';
+    const st = OUTFIT_STYLES[outfitId] || OUTFIT_STYLES.armor_trainee;
     const hasDomeHelmet = /helm_trainee|helm_bronze|helm_hephaestus|helm_athena|helm_heracles/.test(eq.helmetId || '');
 
     // 피부 & 눈 색상 업데이트
@@ -767,7 +1755,22 @@ export class CuteChibiHeroRig {
     this.irisMat.color.setHex(eyeHex);
     this.irisMat.emissive.setHex(eyeHex);
 
-    // 의상 컬러 업데이트
+    // 신별 미세 체형 개성 (헤라클레스·헤파이스토스는 다부지게, 아테나·아르테미스는 날렵하게!)
+    if (hero.id === 'heracles' || hero.id === 'hephaestus') {
+      this.torsoMesh.scale.set(1.09, 1.0, 1.06);
+      this.armL.position.x = -0.34;
+      this.armR.position.x = 0.34;
+    } else if (hero.id === 'athena' || hero.id === 'artemis') {
+      this.torsoMesh.scale.set(0.95, 1.02, 0.96);
+      this.armL.position.x = -0.295;
+      this.armR.position.x = 0.295;
+    } else {
+      this.torsoMesh.scale.set(1.0, 1.0, 1.0);
+      this.armL.position.x = -0.31;
+      this.armR.position.x = 0.31;
+    }
+
+    // 의상 기본 재질 컬러 업데이트
     this.bodyMat.color.setHex(st.body);
     this.bodyMat.metalness = st.metal;
     this.bodyMat.roughness = st.rough;
@@ -777,74 +1780,26 @@ export class CuteChibiHeroRig {
     this.pantsMat.color.setHex(st.pants);
     this.bootMat.color.setHex(st.boot);
 
-    // 헤어 교체
+    // 1) 영웅 고유 3D 헤어 교체
     if (this.hairGroup) this.headGroup.remove(this.hairGroup);
     this.hairGroup = buildHair3D(hero, hasDomeHelmet);
     this.headGroup.add(this.hairGroup);
 
-    // 의상 3D 디테일 (칼라·벨트·보석·어깨갑옷·망토)
-    this.outfitExtras.clear();
-    this.capeMesh = null;
+    // 2) 영웅 고유 얼굴 개성(눈썹·수염·속눈썹·볼포인트) 교체
+    if (this.faceFeaturesGroup) this.headGroup.remove(this.faceFeaturesGroup);
+    this.faceFeaturesGroup = buildHeroFaceFeatures3D(hero);
+    this.headGroup.add(this.faceFeaturesGroup);
 
-    const trimM = mat(st.trim, { metal: Math.max(0.32, st.metal), rough: 0.28 });
-    const emblemM = mat(st.emblem, { metal: 0.42, rough: 0.18, emissive: st.emblem, emissiveIntensity: 0.45 });
+    // 3) 영웅 고유 신화 상징 3D 소품·오라 교체 (부엉이·태양후광·초승달·날개·번개 등!)
+    if (this.heroAuraGroup) this.torsoGroup.remove(this.heroAuraGroup);
+    this.auraAnimators = [];
+    this.heroAuraGroup = buildHeroSignatureAura3D(hero, this.auraAnimators);
+    this.torsoGroup.add(this.heroAuraGroup);
 
-    // 둥근 옷깃 칼라
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.175, 0.046, 10, 24), trimM);
-    collar.rotation.x = Math.PI / 2;
-    collar.position.y = 0.54;
-    this.outfitExtras.add(collar);
+    // 4) 12종 의상 전용 정면 3D 실루엣 파츠 교체!
+    buildOutfitDetails3D(outfitId, st, this);
 
-    // 허리 벨트 + 버클
-    const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.345, 0.095, 24), trimM);
-    belt.position.y = 0.17;
-    const buckle = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.09), emblemM);
-    buckle.position.set(0, 0.17, 0.33);
-    this.outfitExtras.add(belt, buckle);
-
-    // 가슴 엠블럼 or 축구 줄무늬
-    if (st.soccer) {
-      [-0.12, 0.12].forEach((x) => {
-        const stripe = new THREE.Mesh(new THREE.BoxGeometry(0.055, 0.32, 0.045), trimM);
-        stripe.position.set(x, 0.36, 0.295);
-        this.outfitExtras.add(stripe);
-      });
-      const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.04, 16), emblemM);
-      badge.rotation.x = Math.PI / 2;
-      badge.position.set(0, 0.39, 0.305);
-      this.outfitExtras.add(badge);
-    } else {
-      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.105, 0), emblemM);
-      gem.scale.set(1.05, 1.1, 0.55);
-      gem.position.set(0, 0.39, 0.305);
-      this.outfitExtras.add(gem);
-    }
-
-    // 갑옷형 둥근 미니 어깨 견갑 (몸에 찰싹 밀착!)
-    if (st.pauldron) {
-      [-1, 1].forEach((s) => {
-        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), trimM);
-        pad.scale.set(1.05, 0.74, 1.05);
-        pad.position.set(s * 0.30, 0.49, 0);
-        pad.rotation.z = -s * 0.24;
-        this.outfitExtras.add(pad);
-      });
-    }
-
-    // 펄럭이는 3D 망토
-    if (st.cape != null) {
-      const capeM = mat(st.cape, { rough: 0.45, metal: 0.08, doubleSide: true });
-      const cape = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.20, 0.42, 0.62, 16, 1, true, Math.PI * 0.68, Math.PI * 0.64),
-        capeM
-      );
-      cape.position.set(0, 0.25, -0.14);
-      cape.rotation.x = 0.22;
-      this.outfitExtras.add(cape);
-      this.capeMesh = cape;
-    }
-
-    // 투구 교체
+    // 5) 투구 교체
     if (this.helmetGroup) this.headGroup.remove(this.helmetGroup);
     this.helmetGroup = buildHelmet3D(eq.helmetId);
     this.headGroup.add(this.helmetGroup);
@@ -853,7 +1808,7 @@ export class CuteChibiHeroRig {
       this.helmetGroup.position.y = 0.65;
     }
 
-    // 무기 교체
+    // 6) 무기 교체
     if (this.weaponGroup) this.weaponAnchor.remove(this.weaponGroup);
     this.weaponGroup = buildWeapon3D(eq.weaponId);
     this.weaponAnchor.add(this.weaponGroup);
@@ -890,9 +1845,12 @@ export class CuteChibiHeroRig {
       this.helmetGroup.position.y = Math.max(0, (1 - u) * (1 - u) * 0.65 + bounce);
     }
 
-    // 3. 망토 부드러운 바람 펄럭임
+    // 3. 망토 부드러운 바람 펄럭임 & 영웅 고유 신화 오라/동료 애니메이션!
     if (this.capeMesh) {
       this.capeMesh.rotation.x = 0.22 + Math.sin(this.t * 3.4) * 0.06;
+    }
+    for (let i = 0; i < this.auraAnimators.length; i++) {
+      this.auraAnimators[i](this.t);
     }
 
     // 4. 기본 호흡 및 액션 애니메이션
@@ -1201,11 +2159,13 @@ class Hero3DViewer {
     } else if (changedSlot === 'weapon') {
       this.burstParticles(0xF59E0B, 20, 1.35);
     } else if (changedSlot === 'set') {
-      this.spinVelocity = 0.22;
+      this.spinVelocity = 0;
+      this.twirlState = { t: 0, dur: 0.56, startY: this.pivot.rotation.y, endY: 0.08 + Math.PI * 2 };
       this.spawnTransformRing();
       this.burstParticles(0xFACC15, 28, 1.45);
     } else if (changedSlot === 'hero') {
-      this.spinVelocity = 0.24;
+      this.spinVelocity = 0;
+      this.twirlState = { t: 0, dur: 0.52, startY: this.pivot.rotation.y, endY: 0.08 + Math.PI * 2 };
       this.burstParticles(0xFEF08A, 24, 1.45);
     }
   }
@@ -1270,8 +2230,20 @@ class Hero3DViewer {
 
     this.heroRig.update(dt);
 
-    // 관성 회전 & 3D 구름 미세 패럴랙스
-    if (!this.isDragging) {
+    // 관성 회전 · 변신 360° 한 바퀴 정면 착지 · 3D 구름 미세 패럴랙스
+    if (this.isDragging) {
+      this.twirlState = null;
+    } else if (this.twirlState) {
+      const tw = this.twirlState;
+      tw.t += dt;
+      const u = Math.min(1, tw.t / tw.dur);
+      const ease = 1 - Math.pow(1 - u, 3);
+      this.pivot.rotation.y = tw.startY + (tw.endY - tw.startY) * ease;
+      if (u >= 1) {
+        this.pivot.rotation.y = 0.08;
+        this.twirlState = null;
+      }
+    } else {
       if (Math.abs(this.spinVelocity) > 0.001) {
         this.pivot.rotation.y += this.spinVelocity;
         this.spinVelocity *= 0.91;

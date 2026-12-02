@@ -181,7 +181,7 @@
         hpBar.innerHTML = renderHpSegments(monsterHp, total);
       }
       if (hpNum) {
-        hpNum.textContent = 'HP ' + monsterHp + ' / ' + total;
+        hpNum.textContent = monsterHp + '/' + total;
       }
     }
 
@@ -567,43 +567,37 @@
 
       container.innerHTML =
         '<div class="battle-view">' +
-          /* 상단 22% 3D 포켓몬 스타일 배틀 콜로세움 스테이지 (WebGL 3D 영웅 상주!) */
+          /* 초슬림 2단 3D 배틀 아레나 (말풍선 제거 · 아테나 힌트방패 왼쪽 · 몬스터 HP 오른쪽 · 문제 공간 극대화!) */
           '<section class="battle-stage is-3d-arena" style="--bs-sky-top:' + p.skyTop + ';--bs-sky-bot:' + p.skyBot + ';--bs-ground:' + p.ground + ';--mon-type:' + (region.typeColor || '#0284C7') + ';">' +
-            '<div class="bs-side bs-left">' +
+            '<div class="bs-top-ctrl">' +
+              '<button type="button" class="bs-mini-btn" id="bs-exit" title="월드맵으로 돌아가기">← 월드맵</button>' +
+              '<span class="bs-progress-pill">' +
+                modeBadge + ' · <b id="bs-progress-num">' + (idx + 1) + ' / ' + total + '</b>' +
+              '</span>' +
+              '<button type="button" class="bs-mini-btn' + (autoRead ? ' is-on' : '') + '" id="bs-autoread" title="문제 자동 읽어주기">🔊 ' + (autoRead ? 'ON' : 'OFF') + '</button>' +
+            '</div>' +
+
+            '<div class="bs-arena-row">' +
               '<div class="bs-hero-wrap">' +
                 '<div class="hero-3d-host is-battle-3d" id="battle-3d-host" aria-label="전투 중인 3D 영웅"></div>' +
               '</div>' +
-              '<div class="bs-hero-info">' +
-                '<div class="bs-speech" id="bs-hero-bubble">' + speechBubble + '</div>' +
-                '<div class="bs-name-tag is-hero">⚡ ' + hero.name + ' · ' + (weapon ? weapon.name : '') + '</div>' +
-              '</div>' +
-            '</div>' +
 
-            '<div class="bs-center">' +
-              '<div class="bs-top-ctrl">' +
-                '<button type="button" class="bs-mini-btn" id="bs-exit" title="월드맵으로 돌아가기">← 월드맵</button>' +
-                '<span class="bs-progress-pill">' +
-                  modeBadge + ' · <b id="bs-progress-num">' + (idx + 1) + ' / ' + total + '</b>' +
-                '</span>' +
-                '<button type="button" class="bs-mini-btn' + (autoRead ? ' is-on' : '') + '" id="bs-autoread" title="문제 자동 읽어주기">🔊 ' + (autoRead ? 'ON' : 'OFF') + '</button>' +
-              '</div>' +
-              '<button type="button" class="athena-shield-btn" id="bs-athena-shield">' +
-                '<span class="shield-ico">🛡️</span>' +
-                '<span class="shield-txt">아테나의 힌트 방패</span>' +
-              '</button>' +
-            '</div>' +
+              '<div class="bs-mid-bar">' +
+                '<button type="button" class="athena-shield-btn" id="bs-athena-shield">' +
+                  '<span class="shield-ico">🛡️</span>' +
+                  '<span class="shield-txt">아테나의 힌트 방패</span>' +
+                '</button>' +
 
-            '<div class="bs-side bs-right">' +
-              '<div class="bs-poke-plate">' +
-                '<div class="bpp-top">' +
-                  '<span class="bpp-name">' + (isBoss ? '👑 ' : '') + monsterName + '</span>' +
-                  '<span class="bpp-type" style="background:' + (region.typeColor || '#0284C7') + ';">' + (region.typeBadge || '⚡ 신화') + '</span>' +
-                '</div>' +
-                '<div class="bs-hp-wrap">' +
+                '<div class="bs-poke-plate">' +
+                  '<div class="bpp-top">' +
+                    '<span class="bpp-name">' + (isBoss ? '👑 ' : '') + monsterName + '</span>' +
+                    '<span class="bpp-type" style="background:' + (region.typeColor || '#0284C7') + ';">' + (region.typeBadge || '⚡ 신화') + '</span>' +
+                    '<span class="bs-hp-num" id="bs-hp-num">' + monsterHp + '/' + total + '</span>' +
+                  '</div>' +
                   '<div class="bs-hp-bar" id="bs-hp-bar" aria-label="몬스터 체력">' + renderHpSegments(monsterHp, total) + '</div>' +
-                  '<span class="bs-hp-num" id="bs-hp-num">HP ' + monsterHp + ' / ' + total + '</span>' +
                 '</div>' +
               '</div>' +
+
               '<div class="bs-monster-wrap' + (monsterHp <= 0 ? ' is-defeated' : '') + '">' +
                 MythRPG.art.renderMonsterSVG(region.monster.id, isBoss) +
               '</div>' +
@@ -612,7 +606,7 @@
             '<div class="bs-fx-host" id="bs-fx-host" aria-hidden="true"></div>' +
           '</section>' +
 
-          /* 하단 78% 기존 math-bank-2 문제 풀이 영역 */
+          /* 하단 대폭 확대된 기존 math-bank-2 문제 풀이 영역 */
           '<section class="battle-quiz-lower" id="battle-quiz-lower"></section>' +
         '</div>';
 
