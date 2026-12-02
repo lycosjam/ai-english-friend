@@ -58,11 +58,14 @@
     const questions = (roundSet && roundSet.questions) || [];
     const mode = opts.mode || 'bank'; // 'lesson' | 'bank' | 'wrong'
     const lessonId = opts.lessonId || '';
+    const missionDay = Number(opts.missionDay || 0) || 0;
+    const missionTotalDays = Number(opts.missionTotalDays || 0) || 0;
     const embedded = !!opts.embedded;
     const onComplete = opts.onComplete || function () {};
     const onOpenPDF = opts.onOpenPDF || null;
     const onExit = opts.onExit || function () {};
     const onReroll = opts.onReroll || null;
+    const onNextDay = opts.onNextDay || null;
     const onNextLevel = opts.onNextLevel || null;
     const nextLevelLabel = opts.nextLevelLabel || '';
     const onAutoReadChange = opts.onAutoReadChange || function () {};
@@ -256,41 +259,98 @@
       MathBank.sound.playVictory();
       MathBank.sound.burstConfetti(34);
 
-      let isNewLesson = false;
-      if (mode === 'lesson' && lessonId) {
-        isNewLesson = MathBank.state.markLessonComplete(lessonId, pct);
+      let missionRes = null;
+      if (mode === 'lesson' && lessonId && missionDay > 0) {
+        missionRes = MathBank.state.markMissionDayComplete(lessonId, missionDay, missionTotalDays, pct);
+        onStateChange();
       }
 
-      const trophy = pct === 100 ? '🏆' : pct >= 80 ? '🎉' : '🌟';
-      const heading = opts.summaryTitle || (mode === 'lesson'
+      let trophy = pct === 100 ? '🏆' : pct >= 80 ? '🎉' : '🌟';
+      let heading = opts.summaryTitle || (mode === 'lesson'
         ? ((roundSet.title || '차시 문제') + ' 완료!')
         : mode === 'wrong'
           ? '오답 정복 완료!'
           : '문제은행 도전 완료!');
+      let extraSub = '';
+      let dayTrackHTML = '';
+      let bonusStars = 0;
+
+      if (missionRes) {
+        bonusStars = missionRes.bonusStars || 0;
+        const doneSet = {};
+        missionRes.completedDays.forEach(function (d) { doneSet[d] = true; });
+        const pills = [];
+        for (let d = 1; d <= missionRes.totalDays; d++) {
+          const isDone = !!doneSet[d];
+          const isJustNow = d === missionRes.dayNo;
+          pills.push(
+            '<span class="sum-day-pill' + (isDone ? ' done' : '') + (isJustNow ? ' just-now' : '') + '">' +
+              (isDone ? '✓ ' : '○ ') + d + '일차' +
+            '</span>'
+          );
+        }
+        dayTrackHTML = '<div class="sum-day-track" aria-label="일차 진행 현황">' + pills.join('') + '</div>';
+
+        if (missionRes.completed) {
+          trophy = '🏆';
+          heading = missionRes.isLessonNewlyCleared
+            ? '차시 클리어! 교과서·수학익힘 완료!'
+            : (missionRes.dayNo + '일차 완료! (차시 클리어 ✓)');
+          extraSub = '<div class="sum-mission-note is-clear">교과서·수학익힘책 <b>' + missionRes.totalDays + '일치 미션</b>을 모두 완주했어요!</div>';
+        } else {
+          trophy = pct === 100 ? '🎉' : '🎯';
+          heading = missionRes.dayNo + '일차 미션 완료! (' + missionRes.daysDone + '/' + missionRes.totalDays + '일차)';
+          const remain = missionRes.totalDays - missionRes.daysDone;
+          extraSub = '<div class="sum-mission-note">교과서·수학익힘책 차시 클리어까지 <b>' + remain + '일차</b> 남았어요!</div>';
+        }
+      }
+
+      const showNextDayBtn = !!(missionRes && !missionRes.completed && onNextDay);
+      const showNextLvlBtn = !!(onNextLevel && (!missionRes || missionRes.completed));
+      const doneBtnLabel = (missionRes && !missionRes.completed)
+        ? '오늘은 여기까지 · 목록으로'
+        : (opts.doneLabel || '목록으로 돌아가기');
 
       container.innerHTML =
         '<div class="summary-card">' +
           '<div class="summary-trophy">' + trophy + '</div>' +
           '<h2>' + heading + '</h2>' +
+          dayTrackHTML +
           '<p class="summary-sub">총 <b>' + questions.length + '문항</b> 중 <b>' + firstTryCorrect + '문항</b>을 한 번에 맞혔어요! (<b>' + pct + '점</b>)</p>' +
+          extraSub +
           '<div class="summary-badges">' +
-            '<span class="sum-pill gold">⭐ 별 +' + (firstTryCorrect + (isNewLesson ? 5 : 0)) + '</span>' +
+            '<span class="sum-pill gold">⭐ 별 +' + (firstTryCorrect + bonusStars) + (missionRes && missionRes.isLessonNewlyCleared ? ' (클리어 +5)' : missionRes && missionRes.isNewDay ? ' (미션 +2)' : '') + '</span>' +
+            (missionRes && missionRes.completed
+              ? '<span class="sum-pill green">🏆 교과서·익힘 클리어</span>'
+              : missionRes
+                ? '<span class="sum-pill blue">📅 ' + missionRes.daysDone + ' / ' + missionRes.totalDays + '일차 완료</span>'
+                : '') +
             (wrongInSession > 0
               ? '<span class="sum-pill rose">' + (mode === 'wrong' ? ('📝 다시 확인할 문제 ' + wrongInSession + '개') : ('📝 오답노트 ' + wrongInSession + '개 저장됨')) + '</span>'
               : '<span class="sum-pill green">💯 실수 없이 완벽!</span>') +
           '</div>' +
           '<div class="summary-actions">' +
-            (onReroll
-              ? '<button class="btn btn-primary" id="sum-reroll">🎲 새 랜덤 문제 풀기</button>'
-              : '<button class="btn btn-soft" id="sum-retry">↺ 같은 세트 다시 풀기</button>') +
-            (onNextLevel
+            (showNextDayBtn
+              ? '<button class="btn btn-success" id="sum-next-day">▶ ' + missionRes.nextDay + '일차 계속 풀기 ➜</button>'
+              : '') +
+            (showNextLvlBtn
               ? '<button class="btn btn-success" id="sum-next-lvl">' + (nextLevelLabel || '다음 난이도 도전 ➜') + '</button>'
               : '') +
+            (onReroll
+              ? '<button class="btn ' + (showNextDayBtn ? 'btn-soft' : 'btn-primary') + '" id="sum-reroll">🎲 새 랜덤 문제 풀기</button>'
+              : '<button class="btn btn-soft" id="sum-retry">↺ 같은 세트 다시 풀기</button>') +
             (onOpenPDF ? '<button class="btn btn-gold" id="sum-pdf">🖨️ A4 PDF로 뽑기</button>' : '') +
-            '<button class="btn btn-soft" id="sum-done">' + (opts.doneLabel || '목록으로 돌아가기') + '</button>' +
+            '<button class="btn btn-soft" id="sum-done">' + doneBtnLabel + '</button>' +
           '</div>' +
         '</div>';
 
+      const nextDayBtn = container.querySelector('#sum-next-day');
+      if (nextDayBtn && showNextDayBtn) {
+        nextDayBtn.addEventListener('click', function () {
+          MathBank.sound.playTap();
+          onNextDay(missionRes.nextDay);
+        });
+      }
       const rerollBtn = container.querySelector('#sum-reroll');
       if (rerollBtn && onReroll) {
         rerollBtn.addEventListener('click', function () {
@@ -306,7 +366,7 @@
         });
       }
       const nextLvlBtn = container.querySelector('#sum-next-lvl');
-      if (nextLvlBtn && onNextLevel) {
+      if (nextLvlBtn && showNextLvlBtn) {
         nextLvlBtn.addEventListener('click', function () {
           MathBank.sound.playTap();
           onNextLevel();
@@ -321,7 +381,7 @@
       }
       container.querySelector('#sum-done').addEventListener('click', function () {
         MathBank.sound.playTap();
-        onComplete({ pct: pct, firstTryCorrect: firstTryCorrect, total: questions.length });
+        onComplete({ pct: pct, firstTryCorrect: firstTryCorrect, total: questions.length, missionRes: missionRes });
       });
     }
 

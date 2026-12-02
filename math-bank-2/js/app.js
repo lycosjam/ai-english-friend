@@ -20,6 +20,7 @@
   // 차시별 웹앱 풀이 상태: 'mission'(오늘미션) | 'challenge'(도전문제) | 'levels'(단계별 풀기) | 'wrong'(오답노트)
   let lessonBankState = {
     mode: 'mission',
+    missionDay: 1,
     stepLevel: 1,
     stepCount: 5,
     autoRead: false,
@@ -434,6 +435,11 @@
       activeUnitId = sess.unitId;
       activeLessonId = sess.lessonId;
       lessonBankState.mode = sess.lessonMode || 'mission';
+      if (sess.missionDay) {
+        lessonBankState.missionDay = sess.missionDay;
+      } else {
+        lessonBankState.missionDay = MathBank.state.getLessonMissionStatus(sess.lessonId).nextDay;
+      }
       if (sess.stepLevel) lessonBankState.stepLevel = sess.stepLevel;
       if (sess.stepCount) lessonBankState.stepCount = sess.stepCount;
       lessonBankState.lastFps = {};
@@ -545,6 +551,8 @@
     const draft = Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, opts.counts || {});
     const remembered = { 1: draft[1] || 3, 2: draft[2] || 3, 3: draft[3] || 2, 4: draft[4] || 2 };
     const presets = opts.presets || [];
+    const daysOptions = Array.isArray(opts.daysOptions) ? opts.daysOptions : null;
+    let draftDays = daysOptions ? (Number(opts.missionDays) || 3) : 0;
     const LEVEL_INFO = [
       { id: 1, icon: '🌱', name: '개념문제', desc: '교과서 기본', color: '#10B981', soft: '#ECFDF5', dark: '#047857' },
       { id: 2, icon: '📘', name: '유형문제', desc: '익힘책 핵심', color: '#3B82F6', soft: '#EFF6FF', dark: '#1D4ED8' },
@@ -558,6 +566,20 @@
 
     function renderModalBody() {
       const total = sumCounts(draft);
+      const daysHTML = daysOptions
+        ? '<div class="cm-days-box">' +
+            '<div class="cm-days-head">' +
+              '<b>📅 차시 클리어 필수 일수</b>' +
+              '<span class="cm-days-total">총 ' + draftDays + '일 × ' + total + '문제 = ' + (draftDays * total) + '문제</span>' +
+            '</div>' +
+            '<div class="cm-days-pills">' +
+              daysOptions.map(function (d) {
+                return '<button class="simple-chip sm' + (draftDays === d ? ' active' : '') + '" data-cm-days="' + d + '">' + d + '일차' + (d === 3 ? ' (추천)' : '') + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>'
+        : '';
+
       const presetsHTML = presets.length
         ? '<div class="cm-presets">' +
             presets.map(function (p, i) {
@@ -590,11 +612,12 @@
         '<div class="modal-card">' +
           '<div class="modal-head">' +
             '<h2>' + esc(opts.title || '문제 설정') + '</h2>' +
-            '<span class="total-badge' + (total === 0 ? ' zero' : '') + '">총 ' + total + '문제</span>' +
+            '<span class="total-badge' + (total === 0 ? ' zero' : '') + '">' + (daysOptions ? ('하루 ' + total + '문제') : ('총 ' + total + '문제')) + '</span>' +
             '<button class="icon-btn" id="cm-close">✕</button>' +
           '</div>' +
           '<div class="modal-body">' +
             (opts.subtitle ? '<p class="m-note">' + esc(opts.subtitle) + '</p>' : '') +
+            daysHTML +
             presetsHTML +
             '<div class="cm-lvl-list">' + rowsHTML + '</div>' +
           '</div>' +
@@ -605,6 +628,13 @@
         '</div>';
 
       modal.querySelector('#cm-close').addEventListener('click', function () { modal.remove(); });
+      modal.querySelectorAll('[data-cm-days]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          MathBank.sound.playTap();
+          draftDays = Number(b.getAttribute('data-cm-days')) || 3;
+          renderModalBody();
+        });
+      });
       modal.querySelectorAll('[data-cm-preset]').forEach(function (b) {
         b.addEventListener('click', function () {
           MathBank.sound.playTap();
@@ -655,14 +685,14 @@
           if (sumCounts(draft) <= 0) return;
           MathBank.sound.playTap();
           modal.remove();
-          opts.onPDF(Object.assign({}, draft));
+          opts.onPDF(Object.assign({}, draft), draftDays);
         });
       }
       modal.querySelector('#cm-apply').addEventListener('click', function () {
         if (sumCounts(draft) <= 0) return;
         MathBank.sound.playCorrect();
         modal.remove();
-        if (opts.onApply) opts.onApply(Object.assign({}, draft));
+        if (opts.onApply) opts.onApply(Object.assign({}, draft), draftDays);
       });
     }
 
@@ -740,15 +770,13 @@
 
   /* ===================== TAB 1. 📘 단원 학습 (초단순 홈) ===================== */
   function renderLearnHome() {
-    const st = MathBank.state.get();
     const units = MathBank.curriculum.getUnitsBySemester(activeSemester);
 
     const cardsHTML = units.map(function (u) {
-      const done = (u.lessons || []).filter(function (l) {
-        return st.lessonProgress[l.id] && st.lessonProgress[l.id].completed;
-      }).length;
-      const total = (u.lessons || []).length;
-      const pct = total ? Math.round((done / total) * 100) : 0;
+      const uSum = MathBank.state.getUnitMissionSummary(u);
+      const done = uSum.clearedLessons;
+      const total = uSum.totalLessons;
+      const pct = uSum.pct;
 
       if (!u.ready) {
         return (
@@ -760,21 +788,30 @@
         );
       }
 
+      const progText = uSum.unitCleared
+        ? ('🏆 단원 클리어 (' + done + '/' + total + ')')
+        : (done === 0 && uSum.totalDaysDone > 0)
+          ? (done + ' / ' + total + ' 차시 · ' + uSum.totalDaysDone + '일차')
+          : (done + ' / ' + total + ' 차시');
+
       return (
-        '<button class="simple-unit-card ready" data-open-unit="' + u.id + '" style="--u-main:' + u.theme.main + ';--u-dark:' + u.theme.dark + ';--u-soft:' + u.theme.soft + ';--u-border:' + u.theme.border + ';">' +
+        '<button class="simple-unit-card ready' + (uSum.unitCleared ? ' unit-cleared' : '') + '" data-open-unit="' + u.id + '" style="--u-main:' + u.theme.main + ';--u-dark:' + u.theme.dark + ';--u-soft:' + u.theme.soft + ';--u-border:' + u.theme.border + ';">' +
           '<div class="suc-head">' +
             '<span class="suc-emoji">' + u.emoji + '</span>' +
             '<div class="suc-titles">' +
-              '<div class="suc-title">' + esc(u.shortTitle) + '</div>' +
+              '<div class="suc-title-row">' +
+                '<div class="suc-title">' + esc(u.shortTitle) + '</div>' +
+                (uSum.unitCleared ? '<span class="suc-clear-pill">🏆 완료</span>' : '') +
+              '</div>' +
               '<div class="suc-sub">' + esc(u.summary) + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="suc-foot">' +
             '<div class="suc-prog">' +
               '<div class="suc-bar"><span style="width:' + pct + '%"></span></div>' +
-              '<span class="suc-pct">' + done + ' / ' + total + ' 차시</span>' +
+              '<span class="suc-pct">' + progText + '</span>' +
             '</div>' +
-            '<span class="suc-go">시작하기 ➜</span>' +
+            '<span class="suc-go">' + (uSum.unitCleared ? '복습하기 ➜' : '시작하기 ➜') + '</span>' +
           '</div>' +
         '</button>'
       );
@@ -853,21 +890,51 @@
   function renderUnit() {
     const u = MathBank.curriculum.getUnit(activeUnitId);
     const st = MathBank.state.get();
+    const uSum = MathBank.state.getUnitMissionSummary(u);
     const unitQuizKey = 'standalone:unit:' + u.id;
     const savedUnitQuiz = MathBank.state.getSession(unitQuizKey);
 
     const lessonItems = (u.lessons || []).map(function (l) {
-      const done = st.lessonProgress[l.id] && st.lessonProgress[l.id].completed;
+      const ms = MathBank.state.getLessonMissionStatus(l.id);
+      const done = ms.completed;
       const lSess = MathBank.state.getLessonSession(l.id);
+
+      const doneSet = {};
+      ms.completedDays.forEach(function (d) { doneSet[d] = true; });
+      const dayDots = [];
+      for (let d = 1; d <= ms.totalDays; d++) {
+        const isD = !!doneSet[d];
+        const isMid = !!(lSess && lSess.lessonMode === 'mission' && lSess.missionDay === d);
+        dayDots.push(
+          '<span class="clr-day-dot' + (isD ? ' done' : isMid ? ' mid' : '') + '" title="' + d + '일차">' +
+            (isD ? '✓' : d) +
+          '</span>'
+        );
+      }
+
+      const dayStatusPill = done
+        ? '<span class="clr-day-pill done">✓ 클리어</span>'
+        : ms.daysDone > 0
+          ? '<span class="clr-day-pill partial">📅 ' + ms.daysDone + '/' + ms.totalDays + '일차</span>'
+          : '<span class="clr-day-pill todo">0/' + ms.totalDays + '일차</span>';
+
+      const sessPill = lSess
+        ? '<span class="clr-prog-pill">▶ ' + (lSess.lessonMode === 'mission' && lSess.missionDay ? (lSess.missionDay + '일차 ') : '') + '진행 중 ' + lSess.idx + '/' + lSess.total + '</span>'
+        : '';
+
       return (
         '<button class="clean-lesson-row' + (done ? ' done' : '') + (lSess ? ' in-progress' : '') + '" data-open-lesson="' + l.id + '">' +
           '<span class="clr-num">' + (done ? '✓' : l.order) + '</span>' +
           '<div class="clr-info">' +
             '<div class="clr-title-row">' +
               '<span class="clr-title">' + esc(l.title) + '</span>' +
-              (lSess ? '<span class="clr-prog-pill">▶ 진행 중 ' + lSess.idx + '/' + lSess.total + '</span>' : '') +
+              dayStatusPill +
+              sessPill +
             '</div>' +
-            '<div class="clr-sub">' + esc(l.summary) + '</div>' +
+            '<div class="clr-sub-row">' +
+              '<span class="clr-sub">' + esc(l.summary) + '</span>' +
+              '<span class="clr-day-dots" aria-label="일차 완료 표시">' + dayDots.join('') + '</span>' +
+            '</div>' +
           '</div>' +
         '</button>'
       );
@@ -889,6 +956,12 @@
         '</div>'
       : '';
 
+    const unitStatusBadge = uSum.unitCleared
+      ? '<span class="cub-status-pill is-clear">🏆 단원 클리어! (' + uSum.clearedLessons + '/' + uSum.totalLessons + ' 차시)</span>'
+      : '<span class="cub-status-pill">📘 교과서·익힘 ' + uSum.clearedLessons + ' / ' + uSum.totalLessons + ' 차시 클리어' +
+          (uSum.totalDaysDone > 0 ? ' · 누적 ' + uSum.totalDaysDone + '/' + uSum.totalDaysAll + '일차' : '') +
+        '</span>';
+
     appRoot.innerHTML =
       '<div class="page-shell" style="--u-main:' + u.theme.main + ';--u-dark:' + u.theme.dark + ';--u-soft:' + u.theme.soft + ';--u-border:' + u.theme.border + ';">' +
         renderTopNav() +
@@ -897,12 +970,13 @@
             '<button class="btn btn-outline btn-sm" id="btn-back-learn">← 단원 목록</button>' +
           '</div>' +
 
-          '<div class="clean-unit-banner">' +
+          '<div class="clean-unit-banner' + (uSum.unitCleared ? ' is-clear' : '') + '">' +
             '<div class="cub-left">' +
               '<span class="cub-emoji">' + u.emoji + '</span>' +
               '<div>' +
                 '<div class="cub-sem">' + esc(u.semesterLabel) + '</div>' +
                 '<h1>' + esc(u.shortTitle) + '</h1>' +
+                '<div class="cub-meta">' + unitStatusBadge + '</div>' +
               '</div>' +
             '</div>' +
             '<div class="cub-actions">' +
@@ -914,7 +988,10 @@
           unitResumeHTML +
 
           '<section class="clean-panel">' +
-            '<h2 class="clean-panel-title">교과서 순서대로 차시 목록</h2>' +
+            '<div class="clean-panel-head">' +
+              '<h2 class="clean-panel-title">교과서·수학익힘 차시 목록</h2>' +
+              '<span class="clean-panel-hint">🎯 오늘미션 ' + st.missionTotalDays + '일차 완주 시 클리어</span>' +
+            '</div>' +
             '<div class="clean-lesson-list">' + lessonItems + '</div>' +
           '</section>' +
         '</main>' +
@@ -1018,12 +1095,15 @@
         MathBank.sound.playTap();
         activeLessonId = row.getAttribute('data-open-lesson');
         const savedL = MathBank.state.getLessonSession(activeLessonId);
+        const ms = MathBank.state.getLessonMissionStatus(activeLessonId);
         if (savedL) {
           lessonBankState.mode = savedL.lessonMode || 'mission';
+          lessonBankState.missionDay = savedL.missionDay || ms.nextDay;
           if (savedL.stepLevel) lessonBankState.stepLevel = savedL.stepLevel;
           if (savedL.stepCount) lessonBankState.stepCount = savedL.stepCount;
         } else {
           lessonBankState.mode = 'mission';
+          lessonBankState.missionDay = ms.nextDay;
         }
         lessonBankState.lastFps = {};
         currentView = 'lesson';
@@ -1037,6 +1117,11 @@
     const u = MathBank.curriculum.getUnit(activeUnitId);
     const l = MathBank.curriculum.getLesson(activeUnitId, activeLessonId);
     if (!l) { currentView = 'unit'; render(); return; }
+
+    const initMs = MathBank.state.getLessonMissionStatus(l.id);
+    if (!lessonBankState.missionDay || lessonBankState.missionDay < 1 || lessonBankState.missionDay > initMs.totalDays) {
+      lessonBankState.missionDay = initMs.nextDay;
+    }
 
     const STEP_LEVELS = [
       { id: 1, icon: '🌱', label: '개념', main: '#10B981', soft: '#ECFDF5', dark: '#047857' },
@@ -1054,7 +1139,6 @@
     }
 
     function getModeButtonsMeta() {
-      const st = MathBank.state.get();
       const wn = getScopedWrongNotes();
       return [
         { id: 'mission', icon: '🎯', label: '오늘미션', shortLabel: '오늘미션', badge: '', main: '#10B981', soft: '#ECFDF5', dark: '#047857' },
@@ -1100,7 +1184,7 @@
               '<h1 class="fb-title">' + esc(l.title) + '</h1>' +
             '</div>' +
             '<div class="fb-tools">' +
-              '<button class="fb-tool" id="btn-lesson-config" title="문제 수·난이도 설정"><span>⚙️</span><span class="fb-tool-lbl">설정</span></button>' +
+              '<button class="fb-tool" id="btn-lesson-config" title="문제 수·일차 설정"><span>⚙️</span><span class="fb-tool-lbl">설정</span></button>' +
               '<button class="fb-tool is-blue" id="btn-lesson-random" title="새로운 랜덤 문제"><span>🎲</span><span class="fb-tool-lbl">새 문제</span></button>' +
               '<button class="fb-tool is-gold" id="btn-lesson-pdf" title="A4 PDF 학습지"><span>🖨️</span><span class="fb-tool-lbl">PDF</span></button>' +
             '</div>' +
@@ -1112,11 +1196,62 @@
             modeButtonsHTML +
           '</div>' +
 
+          '<div class="lpb-day-strip" id="lpb-day-strip" role="group" aria-label="오늘미션 일차 선택"></div>' +
+
           stepSubBarHTML +
 
           '<div id="lesson-quiz-mount" class="lpb-quiz-mount"></div>' +
         '</main>' +
       '</div>';
+
+    function getLessonSessionKey(modeName, lvlOverride, dayOverride) {
+      const m = modeName || lessonBankState.mode;
+      if (m === 'mission') return 'lesson:' + l.id + ':mission:d' + (dayOverride || lessonBankState.missionDay || 1);
+      if (m === 'challenge') return 'lesson:' + l.id + ':challenge';
+      if (m === 'levels') return 'lesson:' + l.id + ':levels:' + (lvlOverride || lessonBankState.stepLevel || 1);
+      return '';
+    }
+
+    function renderMissionDayStrip() {
+      const bar = document.getElementById('lpb-day-strip');
+      if (!bar) return;
+      if (lessonBankState.mode !== 'mission') {
+        bar.style.display = 'none';
+        return;
+      }
+      bar.style.display = 'flex';
+      const ms = MathBank.state.getLessonMissionStatus(l.id);
+      if (lessonBankState.missionDay < 1 || lessonBankState.missionDay > ms.totalDays) {
+        lessonBankState.missionDay = ms.nextDay;
+      }
+      const doneSet = {};
+      ms.completedDays.forEach(function (d) { doneSet[d] = true; });
+      const st = MathBank.state.get();
+      const curPlan = MathBank.engine.getMissionDayPlan(lessonBankState.missionDay, ms.totalDays, st.missionCounts);
+
+      const pills = [];
+      for (let d = 1; d <= ms.totalDays; d++) {
+        const isDone = !!doneSet[d];
+        const isActive = d === lessonBankState.missionDay;
+        const daySess = MathBank.state.getSession(getLessonSessionKey('mission', null, d));
+        const hasMid = !!(daySess && (daySess.idx > 0 || daySess.firstTryWrong || daySess.hintLevel));
+        const mark = isDone ? '✓' : isActive ? '●' : '○';
+        pills.push(
+          '<button class="lpb-day-pill' + (isDone ? ' done' : '') + (isActive ? ' active' : '') + (hasMid && !isDone ? ' has-mid' : '') + '" data-mission-day="' + d + '">' +
+            '<span class="ldp-mark">' + mark + '</span>' +
+            '<span>' + d + '일차</span>' +
+          '</button>'
+        );
+      }
+
+      const statusHTML = ms.completed
+        ? '<span class="lpb-day-status is-clear">🏆 클리어</span>'
+        : '<span class="lpb-day-status">' + esc(curPlan.shortStage) + ' · ' + ms.daysDone + '/' + ms.totalDays + '</span>';
+
+      bar.innerHTML =
+        '<div class="lpb-day-pills">' + pills.join('') + '</div>' +
+        statusHTML;
+    }
 
     function syncLessonChrome() {
       syncNavStats();
@@ -1131,6 +1266,7 @@
       appRoot.querySelectorAll('[data-lpb-mode]').forEach(function (btn) {
         btn.classList.toggle('active', btn.getAttribute('data-lpb-mode') === lessonBankState.mode);
       });
+      renderMissionDayStrip();
       const stepBar = document.getElementById('lpb-step-bar');
       if (stepBar) stepBar.style.display = lessonBankState.mode === 'levels' ? 'flex' : 'none';
       const cfgBtn = document.getElementById('btn-lesson-config');
@@ -1143,32 +1279,33 @@
       });
     }
 
-    function getLessonSessionKey(modeName, lvlOverride) {
-      const m = modeName || lessonBankState.mode;
-      if (m === 'mission') return 'lesson:' + l.id + ':mission';
-      if (m === 'challenge') return 'lesson:' + l.id + ':challenge';
-      if (m === 'levels') return 'lesson:' + l.id + ':levels:' + (lvlOverride || lessonBankState.stepLevel || 1);
-      return '';
-    }
-
     function openLessonModeConfig() {
       const st = MathBank.state.get();
       if (lessonBankState.mode === 'mission') {
         openCountsConfigModal({
-          title: '🎯 오늘미션 문제 설정',
-          subtitle: '차시에 들어오면 바로 나오는 오늘미션의 문제 수와 난이도를 조절해요.',
+          title: '🎯 오늘미션 설정 (교과서·수학익힘)',
+          subtitle: '하루 문항 수와 차시 클리어에 필요한 일수를 조절해요. 모든 일차를 완주하면 차시가 클리어됩니다.',
           counts: st.missionCounts,
+          missionDays: st.missionTotalDays,
+          daysOptions: [2, 3, 4, 5],
           applyLabel: '✓ 저장하고 바로 풀기',
           presets: [
-            { label: '🎯 기본 8문제 (개념5·유형3)', counts: { 1: 5, 2: 3, 3: 0, 4: 0 } },
-            { label: '🐣 가볍게 5문제 (개념3·유형2)', counts: { 1: 3, 2: 2, 3: 0, 4: 0 } },
-            { label: '📘 탄탄 10문제 (개념5·유형4·응용1)', counts: { 1: 5, 2: 4, 3: 1, 4: 0 } }
+            { label: '🎯 기본 8문제 (교과서·익힘)', counts: { 1: 5, 2: 3, 3: 0, 4: 0 } },
+            { label: '🐣 가볍게 6문제 (개념4·유형2)', counts: { 1: 4, 2: 2, 3: 0, 4: 0 } },
+            { label: '📘 탄탄 10문제 (개념5·유형5)', counts: { 1: 5, 2: 5, 3: 0, 4: 0 } }
           ],
-          onApply: function (nextCounts) {
+          onApply: function (nextCounts, nextDays) {
             MathBank.state.updateMissionCounts(nextCounts);
-            MathBank.state.clearSession(getLessonSessionKey('mission'));
+            if (nextDays) MathBank.state.updateMissionTotalDays(nextDays);
+            for (let d = 1; d <= 5; d++) {
+              MathBank.state.clearSession(getLessonSessionKey('mission', null, d));
+            }
+            const nextMs = MathBank.state.getLessonMissionStatus(l.id);
+            if (lessonBankState.missionDay > nextMs.totalDays) {
+              lessonBankState.missionDay = nextMs.nextDay;
+            }
             lessonBankState.lastFps = {};
-            loadLessonSet(true);
+            loadLessonSet(false);
           }
         });
       } else if (lessonBankState.mode === 'challenge') {
@@ -1194,32 +1331,50 @@
 
     function loadLessonSet(forceFresh) {
       MathBank.speech.stop();
+      const st = MathBank.state.get();
+      const ms = MathBank.state.getLessonMissionStatus(l.id);
+      if (lessonBankState.missionDay < 1 || lessonBankState.missionDay > ms.totalDays) {
+        lessonBankState.missionDay = ms.nextDay;
+      }
       syncLessonChrome();
       const mountEl = document.getElementById('lesson-quiz-mount');
       if (!mountEl) return;
 
-      const st = MathBank.state.get();
       const curMode = lessonBankState.mode;
+      const curDay = lessonBankState.missionDay;
       const curLvl = lessonBankState.stepLevel;
       const curStepCnt = lessonBankState.stepCount;
-      const sessKey = getLessonSessionKey(curMode, curLvl);
+      const sessKey = getLessonSessionKey(curMode, curLvl, curDay);
       const savedSess = (!forceFresh && sessKey) ? MathBank.state.getSession(sessKey) : null;
 
       let set = null;
       let quizMode = 'lesson';
+      let missionDayOpt = 0;
+      let missionTotalDaysOpt = 0;
+      let onNextDay = null;
       let onNextLevel = null;
       let nextLevelLabel = '';
       let pdfCounts = { 1: 5, 2: 3, 3: 0, 4: 0 };
 
       if (curMode === 'mission') {
-        pdfCounts = Object.assign({}, st.missionCounts);
-        set = savedSess ? savedSess.roundSet : MathBank.engine.buildMixedLessonSet({
+        const dayPlan = MathBank.engine.getMissionDayPlan(curDay, ms.totalDays, st.missionCounts);
+        pdfCounts = Object.assign({}, dayPlan.counts);
+        missionDayOpt = curDay;
+        missionTotalDaysOpt = ms.totalDays;
+        set = savedSess ? savedSess.roundSet : MathBank.engine.buildMissionDaySet({
           unitId: u.id,
           lessonId: l.id,
+          dayNo: curDay,
+          totalDays: ms.totalDays,
           counts: st.missionCounts,
-          title: l.title + ' · 오늘미션',
-          avoidFps: lessonBankState.lastFps
+          fresh: !!forceFresh,
+          avoidFps: forceFresh ? lessonBankState.lastFps : null
         });
+        onNextDay = function (nextD) {
+          lessonBankState.missionDay = nextD;
+          lessonBankState.lastFps = {};
+          loadLessonSet(false);
+        };
         onNextLevel = function () {
           lessonBankState.mode = 'challenge';
           lessonBankState.lastFps = {};
@@ -1296,6 +1451,8 @@
         roundSet: set,
         mode: quizMode,
         lessonId: l.id,
+        missionDay: missionDayOpt,
+        missionTotalDays: missionTotalDaysOpt,
         embedded: true,
         autoRead: lessonBankState.autoRead,
         initialProgress: savedSess || null,
@@ -1311,6 +1468,7 @@
               unitId: u.id,
               lessonId: l.id,
               lessonMode: curMode,
+              missionDay: curMode === 'mission' ? curDay : 0,
               stepLevel: curLvl,
               stepCount: curStepCnt,
               mode: quizMode,
@@ -1323,6 +1481,7 @@
               hintLevel: p.hintLevel
             });
           }
+          if (curMode === 'mission') renderMissionDayStrip();
         },
         onResetSession: sessKey ? function () {
           MathBank.state.clearSession(sessKey);
@@ -1332,6 +1491,7 @@
           if (sessKey) MathBank.state.clearSession(sessKey);
           loadLessonSet(true);
         },
+        onNextDay: onNextDay,
         onNextLevel: onNextLevel,
         nextLevelLabel: nextLevelLabel,
         doneLabel: '차시 목록으로',
@@ -1388,10 +1548,30 @@
         if (nextMode === lessonBankState.mode) return;
         MathBank.sound.playTap();
         lessonBankState.mode = nextMode;
+        if (nextMode === 'mission') {
+          const curMs = MathBank.state.getLessonMissionStatus(l.id);
+          if (lessonBankState.missionDay < 1 || lessonBankState.missionDay > curMs.totalDays) {
+            lessonBankState.missionDay = curMs.nextDay;
+          }
+        }
         lessonBankState.lastFps = {};
         loadLessonSet(false);
       });
     });
+
+    const dayStripEl = document.getElementById('lpb-day-strip');
+    if (dayStripEl) {
+      dayStripEl.addEventListener('click', function (e) {
+        const pill = e.target && e.target.closest ? e.target.closest('[data-mission-day]') : null;
+        if (!pill) return;
+        const nextDay = Number(pill.getAttribute('data-mission-day')) || 1;
+        if (nextDay === lessonBankState.missionDay) return;
+        MathBank.sound.playTap();
+        lessonBankState.missionDay = nextDay;
+        lessonBankState.lastFps = {};
+        loadLessonSet(false);
+      });
+    }
 
     appRoot.querySelectorAll('[data-step-lvl]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1449,7 +1629,9 @@
         sheetState.unitIds = [u.id];
         sheetState.lessonId = l.id;
         if (lessonBankState.mode === 'mission') {
-          sheetState.counts = Object.assign({}, st.missionCounts);
+          const ms = MathBank.state.getLessonMissionStatus(l.id);
+          const dayPlan = MathBank.engine.getMissionDayPlan(lessonBankState.missionDay, ms.totalDays, st.missionCounts);
+          sheetState.counts = Object.assign({}, dayPlan.counts);
         } else if (lessonBankState.mode === 'challenge') {
           sheetState.counts = Object.assign({}, st.challengeCounts);
         } else if (lessonBankState.mode === 'levels') {
