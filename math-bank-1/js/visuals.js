@@ -428,7 +428,13 @@
 
   /* ---------- 13. 조건 말풍선 카드 (비밀 수 추론) ---------- */
   function renderClueBox(v) {
-    const clues = v.clues || [];
+    const clues = Array.isArray(v.clues)
+      ? v.clues
+      : Array.isArray(v.lines)
+        ? v.lines
+        : (typeof v.html === 'string' && v.html.trim()
+            ? v.html.split(/<br\s*\/?>/i).filter(function (s) { return s.trim().length > 0; })
+            : []);
     return (
       '<div class="vis-clue-box">' +
         (v.title ? '<div class="clue-title">🔎 ' + esc(v.title) + '</div>' : '') +

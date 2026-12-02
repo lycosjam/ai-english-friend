@@ -54,6 +54,83 @@
     seed: MathBank.prng.makeCode('WB')
   };
 
+  // A4 미리보기 표시 모드: 'fit'(한 화면에 A4 전체 맞춤) | 'actual'(100% 크게 보기)
+  let previewZoomMode = 'fit';
+
+  function renderPreviewZoomToggle() {
+    return (
+      '<div class="ptb-zoom-seg" role="group" aria-label="미리보기 크기">' +
+        '<button class="ptb-zoom-btn' + (previewZoomMode === 'fit' ? ' active' : '') + '" data-pv-zoom="fit">📄 한눈에</button>' +
+        '<button class="ptb-zoom-btn' + (previewZoomMode === 'actual' ? ' active' : '') + '" data-pv-zoom="actual">🔍 크게</button>' +
+      '</div>'
+    );
+  }
+
+  function applyPreviewScale() {
+    const stream = document.getElementById('preview-stream');
+    if (!stream) return;
+    const sheets = Array.from(stream.querySelectorAll('.a4-sheet'));
+    if (!sheets.length) return;
+
+    // 각 .a4-sheet를 축소 슬롯으로 감싸 인쇄 DOM(#print-root)은 전혀 건드리지 않고 화면만 비율 축소
+    sheets.forEach(function (sheet) {
+      if (!sheet.parentElement || !sheet.parentElement.classList.contains('a4-preview-slot')) {
+        const slot = document.createElement('div');
+        slot.className = 'a4-preview-slot';
+        sheet.parentNode.insertBefore(slot, sheet);
+        slot.appendChild(sheet);
+      }
+    });
+
+    const isFit = previewZoomMode === 'fit';
+    stream.classList.toggle('is-fit', isFit);
+    stream.classList.toggle('is-actual', !isFit);
+
+    const availW = Math.max(240, stream.clientWidth - 2);
+    const availH = Math.max(460, window.innerHeight - 140);
+
+    sheets.forEach(function (sheet) {
+      const slot = sheet.parentElement;
+      const rawW = sheet.offsetWidth || 794;
+      const rawH = sheet.offsetHeight || 1123;
+      if (isFit) {
+        const scale = Math.min(1, availW / rawW, availH / rawH);
+        slot.style.width = Math.floor(rawW * scale) + 'px';
+        slot.style.height = Math.floor(rawH * scale) + 'px';
+        sheet.style.transform = 'scale(' + scale.toFixed(4) + ')';
+      } else {
+        slot.style.width = Math.ceil(rawW) + 'px';
+        slot.style.height = Math.ceil(rawH) + 'px';
+        sheet.style.transform = 'none';
+      }
+    });
+  }
+
+  function bindPreviewZoom() {
+    appRoot.querySelectorAll('[data-pv-zoom]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const next = btn.getAttribute('data-pv-zoom');
+        if (!next || next === previewZoomMode) return;
+        MathBank.sound.playTap();
+        previewZoomMode = next;
+        appRoot.querySelectorAll('[data-pv-zoom]').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-pv-zoom') === previewZoomMode);
+        });
+        applyPreviewScale();
+      });
+    });
+    applyPreviewScale();
+    if (typeof requestAnimationFrame === 'function') {
+      requestAnimationFrame(applyPreviewScale);
+    }
+  }
+
+  let previewResizeTimer = null;
+  window.addEventListener('resize', function () {
+    if (previewResizeTimer) clearTimeout(previewResizeTimer);
+    previewResizeTimer = setTimeout(applyPreviewScale, 80);
+  });
+
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;')
@@ -1812,6 +1889,7 @@
             '<div class="preview-toolbar">' +
               '<span><b>📄 1쪽 ' + drillState.count + '문항 연산 드릴 미리보기</b> · 총 ' + totalSheets + '쪽</span>' +
               '<div class="ptb-right">' +
+                renderPreviewZoomToggle() +
                 '<button class="btn btn-gold btn-sm" id="dr-parent-ans">👩‍👧 부모 확인용 정답표</button>' +
                 '<span class="ptb-tip">인쇄 시 [PDF로 저장] · [배경 그래픽 켜기]</span>' +
               '</div>' +
@@ -1822,6 +1900,7 @@
       '</div>';
 
     bindTopNav();
+    bindPreviewZoom();
 
     appRoot.querySelectorAll('[data-dr-grade]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -2252,6 +2331,7 @@
             '<div class="preview-toolbar">' +
               '<span><b>' + toolbarTitle + '</b> · 총 ' + totalSheets + '쪽</span>' +
               '<div class="ptb-right">' +
+                (rounds.length ? renderPreviewZoomToggle() : '') +
                 (rounds.length ? '<button class="btn btn-gold btn-sm" id="sh-parent-ans">👩‍👧 부모 확인용 정답표</button>' : '') +
                 '<span class="ptb-tip">인쇄 시 [PDF로 저장] · [배경 그래픽 켜기]</span>' +
               '</div>' +
@@ -2262,6 +2342,7 @@
       '</div>';
 
     bindTopNav();
+    bindPreviewZoom();
 
     appRoot.querySelectorAll('[data-sh-src]').forEach(function (btn) {
       btn.addEventListener('click', function () {
