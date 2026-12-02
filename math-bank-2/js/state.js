@@ -21,7 +21,7 @@
     recentRounds: [],   // [{ id, title, seed, unitIds, counts, createdAt }]
     activeSessions: {}, // sessionKey -> { key, kind, title, mode, unitId, lessonId, lessonMode, missionDay, stepLevel, stepCount, roundSet, idx, total, firstTryCorrect, wrongInSession, firstTryWrong, hintLevel, updatedAt }
     missionCounts: { 1: 5, 2: 3, 3: 0, 4: 0 },   // 오늘미션 기본: 8문제 (교과서 개념 5 / 익힘 유형 3)
-    missionTotalDays: 3,                         // 차시 클리어 필수 일수 기본: 3일차 (3일 × 8문제 = 24문제)
+    missionTotalDays: 'auto',                    // 차시 클리어 필수 일수 기본: 'auto'(유형 수에 따라 2~3일차 자동) | 2..5
     challengeCounts: { 1: 0, 2: 0, 3: 3, 4: 2 }, // 도전문제 기본: 5문제 (응용 3 / 심화 2)
     unitQuizCounts: { 1: 6, 2: 8, 3: 4, 4: 2 },  // 단원 문제 풀기 기본: 20문제
     printPrefs: {
@@ -51,10 +51,17 @@
     return (out[1] + out[2] + out[3] + out[4] > 0) ? out : base;
   }
 
-  function sanitizeMissionDays(val, fallback) {
+  function sanitizeMissionDaysPref(val, fallback) {
+    if (val === 'auto') return 'auto';
     const n = Math.floor(Number(val));
-    if (!Number.isFinite(n) || n < 2 || n > 5) return fallback || 3;
-    return n;
+    if (Number.isFinite(n) && n >= 2 && n <= 5) return n;
+    return fallback !== undefined ? fallback : 'auto';
+  }
+
+  function sanitizeNumericDays(val, fallback) {
+    const n = Math.floor(Number(val));
+    if (Number.isFinite(n) && n >= 2 && n <= 5) return n;
+    return fallback || 3;
   }
 
   function load() {
@@ -69,7 +76,7 @@
       state.profile = Object.assign(deepClone(DEFAULT_STATE.profile), state.profile || {});
       state.printPrefs = Object.assign(deepClone(DEFAULT_STATE.printPrefs), state.printPrefs || {});
       state.missionCounts = sanitizeCounts(state.missionCounts, DEFAULT_STATE.missionCounts);
-      state.missionTotalDays = sanitizeMissionDays(state.missionTotalDays, DEFAULT_STATE.missionTotalDays);
+      state.missionTotalDays = sanitizeMissionDaysPref(state.missionTotalDays, DEFAULT_STATE.missionTotalDays);
       state.challengeCounts = sanitizeCounts(state.challengeCounts, DEFAULT_STATE.challengeCounts);
       state.unitQuizCounts = sanitizeCounts(state.unitQuizCounts, DEFAULT_STATE.unitQuizCounts);
       if (!Array.isArray(state.wrongNotes)) state.wrongNotes = [];
@@ -115,7 +122,7 @@
 
   function updateMissionTotalDays(days) {
     const s = get();
-    s.missionTotalDays = sanitizeMissionDays(days, DEFAULT_STATE.missionTotalDays);
+    s.missionTotalDays = sanitizeMissionDaysPref(days, DEFAULT_STATE.missionTotalDays);
     save();
     return s.missionTotalDays;
   }
@@ -184,14 +191,24 @@
     save();
   }
 
-  function getLessonMissionStatus(lessonId) {
+  function resolveLessonTargetDays(lessonId, unitId) {
     const s = get();
-    const globalDays = sanitizeMissionDays(s.missionTotalDays, DEFAULT_STATE.missionTotalDays);
+    const pref = sanitizeMissionDaysPref(s.missionTotalDays, DEFAULT_STATE.missionTotalDays);
+    if (pref !== 'auto') return pref;
+    if (MathBank.engine && MathBank.engine.getLessonRecommendedDays) {
+      return sanitizeNumericDays(MathBank.engine.getLessonRecommendedDays(unitId || '', lessonId || ''), 3);
+    }
+    return 3;
+  }
+
+  function getLessonMissionStatus(lessonId, unitId) {
+    const s = get();
+    const resolvedDays = resolveLessonTargetDays(lessonId, unitId);
     const prev = s.lessonProgress && s.lessonProgress[lessonId];
 
     // 기존 저장 데이터(일차 도입 전 completed:true) 호환: 이미 클리어된 차시는 완료 유지
     if (prev && prev.completed && !Array.isArray(prev.completedDays)) {
-      const legacyDays = sanitizeMissionDays(prev.totalDays, globalDays);
+      const legacyDays = sanitizeNumericDays(prev.totalDays, resolvedDays);
       const allDays = [];
       for (let d = 1; d <= legacyDays; d++) allDays.push(d);
       return {
@@ -206,8 +223,8 @@
 
     // 이미 완료된 차시는 완료 당시 totalDays를 존중해 설정 변경으로 완료가 풀리지 않도록 보호
     const targetDays = (prev && prev.completed && prev.totalDays)
-      ? sanitizeMissionDays(prev.totalDays, globalDays)
-      : globalDays;
+      ? sanitizeNumericDays(prev.totalDays, resolvedDays)
+      : resolvedDays;
 
     const rawDays = (prev && Array.isArray(prev.completedDays)) ? prev.completedDays : [];
     const daySet = {};
@@ -236,12 +253,12 @@
     };
   }
 
-  function markMissionDayComplete(lessonId, dayNo, totalDays, pct) {
+  function markMissionDayComplete(lessonId, dayNo, totalDays, pct, unitId) {
     const s = get();
-    const prevStatus = getLessonMissionStatus(lessonId);
+    const prevStatus = getLessonMissionStatus(lessonId, unitId);
     const targetDays = prevStatus.completed
       ? prevStatus.totalDays
-      : sanitizeMissionDays(totalDays || s.missionTotalDays, DEFAULT_STATE.missionTotalDays);
+      : sanitizeNumericDays(totalDays, prevStatus.totalDays);
     const day = Math.max(1, Math.min(targetDays, Math.floor(Number(dayNo) || 1)));
     const prev = s.lessonProgress[lessonId] || {};
 
@@ -302,7 +319,7 @@
     let totalDaysDone = 0;
     let totalDaysAll = 0;
     lessons.forEach(function (l) {
-      const ms = getLessonMissionStatus(l.id);
+      const ms = getLessonMissionStatus(l.id, unit && unit.id);
       if (ms.completed) clearedLessons++;
       totalDaysDone += ms.daysDone;
       totalDaysAll += ms.totalDays;
@@ -427,7 +444,7 @@
     if (!parsed || typeof parsed !== 'object') throw new Error('올바른 백업 파일이 아닙니다.');
     state = Object.assign(deepClone(DEFAULT_STATE), parsed);
     state.missionCounts = sanitizeCounts(state.missionCounts, DEFAULT_STATE.missionCounts);
-    state.missionTotalDays = sanitizeMissionDays(state.missionTotalDays, DEFAULT_STATE.missionTotalDays);
+    state.missionTotalDays = sanitizeMissionDaysPref(state.missionTotalDays, DEFAULT_STATE.missionTotalDays);
     save();
     return state;
   }
