@@ -368,17 +368,30 @@
       if (autoRead && questions[idx]) speakCurrent(questions[idx]);
     }
 
+    function getChoiceList(q) {
+      if (q && Array.isArray(q.choices) && q.choices.length > 0) return q.choices;
+      if (q && q.inputType === 'compare') {
+        const p = String(q.prompt || '');
+        if (String(q.answer) === '=' || p.indexOf('=') >= 0) {
+          return ['>', '=', '<'];
+        }
+        return ['>', '<'];
+      }
+      return [];
+    }
+
     function buildQuestionCardHTML(q) {
       const lvl = global.MathBank.curriculum.getLevel(q.level || 1);
       const locked = solved || revealed;
       const ansText = q.answerDisplay || (String(q.answer) + (q.answerUnit ? ' ' + q.answerUnit : ''));
+      const choices = getChoiceList(q);
 
       let inputHTML = '';
       if (q.inputType === 'choice') {
-        const cols = (q.choices || []).length <= 3 ? 'cols-3' : 'cols-2';
+        const cols = choices.length <= 3 ? 'cols-3' : 'cols-2';
         inputHTML =
           '<div class="choice-grid ' + cols + '">' +
-            (q.choices || []).map(function (c, i) {
+            choices.map(function (c, i) {
               const isAns = String(c) === String(q.answer);
               const stateCls = solved && isAns ? ' correct' : revealed && isAns ? ' revealed-ans' : '';
               return '<button type="button" class="choice-btn' + stateCls + '" data-choice="' + i + '" ' + (locked ? 'disabled' : '') + '>' + c + '</button>';
@@ -386,8 +399,8 @@
           '</div>';
       } else if (q.inputType === 'compare') {
         inputHTML =
-          '<div class="choice-grid cols-' + (q.choices || []).length + ' compare-grid">' +
-            (q.choices || ['>', '<']).map(function (c, i) {
+          '<div class="choice-grid cols-' + choices.length + ' compare-grid">' +
+            choices.map(function (c, i) {
               const isAns = String(c) === String(q.answer);
               const stateCls = solved && isAns ? ' correct' : revealed && isAns ? ' revealed-ans' : '';
               return '<button type="button" class="choice-btn cmp-btn' + stateCls + '" data-choice="' + i + '" ' + (locked ? 'disabled' : '') + '>' + c + '</button>';
@@ -528,10 +541,13 @@
         giveUpBtn.addEventListener('click', function () { handleGiveUp(q); });
       }
 
+      const choiceList = getChoiceList(q);
       lower.querySelectorAll('[data-choice]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           const ci = Number(btn.getAttribute('data-choice'));
-          handleAnswerSubmit(q.choices[ci], q);
+          if (ci >= 0 && ci < choiceList.length) {
+            handleAnswerSubmit(choiceList[ci], q);
+          }
         });
       });
 
