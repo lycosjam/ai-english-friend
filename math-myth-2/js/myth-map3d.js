@@ -6,7 +6,7 @@
    - 드래그로 3D 섬을 살짝 기울여 감상 + 발판 바로 아래 [일일도전] / [오답도전] 인라인 버튼 완벽 동기화
    ========================================================= */
 import * as THREE from '../vendor/three.module.js';
-import { CuteChibiHeroRig } from './myth-3d.js?v=20261202f';
+import { CuteChibiHeroRig } from './myth-3d.js?v=20261202g';
 
 const MythRPG = (window.MythRPG = window.MythRPG || {});
 const texLoader = new THREE.TextureLoader();
@@ -558,17 +558,24 @@ class WorldMap3D {
 
       let inlineHTML = '';
       if (isActive) {
+        const paused = MythRPG.state.loadPausedBattle ? MythRPG.state.loadPausedBattle() : null;
+        const canResumeDaily = !!(paused && paused.params && !paused.params.freeReview && !paused.params.wrongMode && paused.params.lesson === lesson.id);
+        const canResumeWrong = !!(paused && paused.params && paused.params.wrongMode);
         const isBossFinal = isBoss && !cleared && nextDayNo === 3;
-        const dayTag = cleared ? '재도전' : (nextDayNo === 3 ? '돌파전' : (nextDayNo + '일차'));
-        const dailyLabel = isBossFinal ? '👑 보스도전' : '⚔️ 일일도전';
+        const dayTag = canResumeDaily
+          ? ((paused.idx + 1) + '/' + paused.total)
+          : (cleared ? '재도전' : (nextDayNo === 3 ? '돌파전' : (nextDayNo + '일차')));
+        const dailyLabel = canResumeDaily
+          ? '▶ 이어하기'
+          : (isBossFinal ? '👑 보스도전' : '⚔️ 일일도전');
         const wrongBtnHTML = this.wrongCount > 0
           ? '<button type="button" class="tia-btn is-wrong" id="btn-inline-wrong" data-action="wrong" aria-label="오답도전 ' + this.wrongCount + '문제">' +
-              '🔄 오답도전 <span class="tia-cnt">' + this.wrongCount + '</span>' +
+              (canResumeWrong ? '▶ 오답 이어하기 <span class="tia-cnt">' + (paused.idx + 1) + '/' + paused.total + '</span>' : '🔄 오답도전 <span class="tia-cnt">' + this.wrongCount + '</span>') +
             '</button>'
           : '';
         inlineHTML =
           '<div class="tile-inline-actions map3d-inline-actions" id="map3d-inline-actions" role="group" aria-label="스테이지 도전 버튼">' +
-            '<button type="button" class="tia-btn ' + (isBossFinal ? 'is-boss-cta' : 'is-daily') + '" id="btn-inline-daily" data-action="daily" title="' + lesson.title + ' · ' + this.qPerDay + '문제">' +
+            '<button type="button" class="tia-btn ' + (canResumeDaily ? 'is-boss-cta' : (isBossFinal ? 'is-boss-cta' : 'is-daily')) + '" id="btn-inline-daily" data-action="daily" title="' + lesson.title + ' · ' + this.qPerDay + '문제">' +
               '<span class="tia-main">' + dailyLabel + '</span>' +
               '<span class="tia-day">' + dayTag + '</span>' +
             '</button>' +
@@ -767,14 +774,18 @@ class WorldMap3D {
     };
   }
 
+  refreshLayout() {
+    if (this.disposed || !this.container) return;
+    const w = Math.max(180, this.container.clientWidth);
+    const h = Math.max(180, this.container.clientHeight);
+    this._updateCameraForSize(w, h);
+    this._projectOverlayPins(true);
+  }
+
   _bindResize() {
     if (typeof ResizeObserver !== 'undefined') {
       this._ro = new ResizeObserver(() => {
-        if (this.disposed) return;
-        const w = Math.max(180, this.container.clientWidth);
-        const h = Math.max(180, this.container.clientHeight);
-        this._updateCameraForSize(w, h);
-        this._projectOverlayPins();
+        this.refreshLayout();
       });
       this._ro.observe(this.container);
     }

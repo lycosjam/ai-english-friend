@@ -6,6 +6,9 @@
   const MythRPG = (global.MythRPG = global.MythRPG || {});
 
   const STORE_KEY = 'math_bank_2_myth_rpg_v1';
+  const SESSION_KEY = 'math_bank_2_myth_session_v1';
+  const PAUSED_BATTLE_KEY = 'math_bank_2_myth_paused_battle_v1';
+  const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
 
   const DEFAULT_STATE = {
     version: 1,
@@ -39,7 +42,8 @@
     settings: {
       playerName: '올림포스 탐험가',
       muted: false,
-      autoRead: false
+      autoRead: false,
+      orientationPref: 'auto' // 'auto' | 'portrait' | 'landscape'
     }
   };
 
@@ -514,8 +518,72 @@
     return load();
   }
 
+  function saveSession(snap) {
+    try {
+      const payload = Object.assign({}, snap || {}, { savedAt: Date.now() });
+      global.localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function loadSession() {
+    try {
+      const raw = global.localStorage.getItem(SESSION_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return null;
+      if (parsed.savedAt && (Date.now() - parsed.savedAt) > SESSION_MAX_AGE_MS) {
+        clearSession();
+        return null;
+      }
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearSession() {
+    try { global.localStorage.removeItem(SESSION_KEY); } catch (_) {}
+  }
+
+  function savePausedBattle(snap) {
+    try {
+      if (!snap || !snap.roundSet || !Array.isArray(snap.roundSet.questions) || !snap.roundSet.questions.length) {
+        clearPausedBattle();
+        return;
+      }
+      const payload = Object.assign({}, snap, { savedAt: Date.now() });
+      global.localStorage.setItem(PAUSED_BATTLE_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function loadPausedBattle() {
+    try {
+      const raw = global.localStorage.getItem(PAUSED_BATTLE_KEY);
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (!parsed || !parsed.roundSet || !Array.isArray(parsed.roundSet.questions)) return null;
+      if (!parsed.roundSet.questions.length || Number(parsed.idx) >= parsed.roundSet.questions.length) {
+        clearPausedBattle();
+        return null;
+      }
+      if (parsed.savedAt && (Date.now() - parsed.savedAt) > SESSION_MAX_AGE_MS) {
+        clearPausedBattle();
+        return null;
+      }
+      return parsed;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearPausedBattle() {
+    try { global.localStorage.removeItem(PAUSED_BATTLE_KEY); } catch (_) {}
+  }
+
   function resetAll() {
     state = clone(DEFAULT_STATE);
+    clearSession();
+    clearPausedBattle();
     save();
     return state;
   }
@@ -571,6 +639,12 @@
     STORE_KEY: STORE_KEY,
     get: get,
     save: save,
+    saveSession: saveSession,
+    loadSession: loadSession,
+    clearSession: clearSession,
+    savePausedBattle: savePausedBattle,
+    loadPausedBattle: loadPausedBattle,
+    clearPausedBattle: clearPausedBattle,
     getLessonStars: getLessonStars,
     isLessonCleared: isLessonCleared,
     isUnitCleared: isUnitCleared,

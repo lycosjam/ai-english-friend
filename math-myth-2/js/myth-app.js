@@ -13,6 +13,10 @@
   let jumpFromLessonId = null;
   let homeViewer = null;
   let bubbleTimer = null;
+  let toastTimer = null;
+  let ignorePopCount = 0;
+  let lastBackGuardTs = 0;
+  let historyInitialized = false;
 
   const CHEER_LINES = [
     '오늘도 힘차게 올림포스 모험 떠나자! ⚡',
@@ -22,6 +26,99 @@
     '차근차근 풀면 어떤 몬스터도 거뜬해! 🌟',
     '별 3개를 채우면 황금 깃발이 꽂혀! 🚩'
   ];
+
+  function showToast(text) {
+    if (!text) return;
+    let el = document.getElementById('myth-toast');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'myth-toast';
+      el.className = 'myth-toast';
+      el.setAttribute('role', 'status');
+      el.setAttribute('aria-live', 'polite');
+      document.body.appendChild(el);
+    }
+    el.textContent = text;
+    el.classList.add('is-show');
+    if (toastTimer) global.clearTimeout(toastTimer);
+    toastTimer = global.setTimeout(function () {
+      el.classList.remove('is-show');
+    }, 2400);
+  }
+
+  function applyOrientationPref(pref, showFeedback) {
+    const mode = pref || 'auto';
+    const so = global.screen && global.screen.orientation;
+    if (!so) {
+      if (showFeedback) showToast('📱 기기를 가로·세로로 돌리면 자동으로 맞춰져요!');
+      return;
+    }
+    try {
+      if (mode === 'auto') {
+        if (typeof so.unlock === 'function') so.unlock();
+        if (showFeedback) showToast('🔄 가로·세로 자동 회전 모드로 설정했어요!');
+      } else if (typeof so.lock === 'function') {
+        const target = mode === 'portrait' ? 'portrait' : 'landscape';
+        const res = so.lock(target);
+        if (res && typeof res.then === 'function') {
+          res.then(function () {
+            if (showFeedback) showToast(mode === 'portrait' ? '📱 세로 모드로 고정했어요!' : '📺 가로 모드로 고정했어요!');
+          }).catch(function () {
+            if (showFeedback) showToast('📱 기기 회전에 따라 가로·세로가 자동 전환돼요!');
+          });
+        }
+      }
+    } catch (_) {
+      if (showFeedback) showToast('📱 기기 회전에 따라 가로·세로가 자동 전환돼요!');
+    }
+  }
+
+  function initHistoryGuard() {
+    if (historyInitialized || !global.history || !global.history.pushState) return;
+    historyInitialized = true;
+    try {
+      global.history.replaceState({ mythNav: 'guard' }, '');
+      global.history.pushState({ mythNav: 'home' }, '');
+    } catch (_) {}
+  }
+
+  function pushNavState(kind, detail) {
+    if (!global.history || !global.history.pushState) return;
+    try {
+      const cur = global.history.state;
+      if (cur && cur.mythNav === kind && (!detail || cur.detail === detail)) return;
+      global.history.pushState({ mythNav: kind, detail: detail || '' }, '');
+    } catch (_) {}
+  }
+
+  function popNavStateIfCurrent(kind) {
+    if (!global.history || !global.history.back) return;
+    try {
+      const cur = global.history.state;
+      if (cur && cur.mythNav === kind) {
+        ignorePopCount += 1;
+        global.history.back();
+      }
+    } catch (_) {}
+  }
+
+  function flushStateForBackground() {
+    MythRPG.state.save();
+    if (view === 'battle' && MythRPG.bridge && MythRPG.bridge.getActiveSnapshot) {
+      const snap = MythRPG.bridge.getActiveSnapshot();
+      if (snap) {
+        MythRPG.state.savePausedBattle(snap);
+        MythRPG.state.saveSession({ view: 'battle', battle: snap });
+        return;
+      }
+    }
+    const existing = MythRPG.state.loadSession();
+    if (MythRPG.modals && MythRPG.modals.isOpen && MythRPG.modals.isOpen() && existing && existing.modal === 'wardrobe') {
+      MythRPG.state.saveSession(existing);
+    } else {
+      MythRPG.state.saveSession({ view: 'home', modal: null });
+    }
+  }
 
   function getRoot() {
     return document.getElementById('app-root');
@@ -91,6 +188,14 @@
     const unit = global.MathBank.curriculum.getUnit(s.progress.unit) || global.MathBank.curriculum.getUnit('2-1-u1');
     const lessons = unit.lessons || [];
     const activeLesson = lessons.find(function (l) { return l.id === s.progress.lesson; }) || lessons[0];
+
+    // 같은 스테이지에 진행 중이던 도전이 있으면 자동으로 이어가기!
+    const paused = MythRPG.state.loadPausedBattle();
+    if (paused && paused.params && !paused.params.freeReview && !paused.params.wrongMode && paused.params.lesson === activeLesson.id) {
+      launchBattle({ resumeSnapshot: paused });
+      return;
+    }
+
     const stars = MythRPG.state.getLessonStars(activeLesson.id);
     const cleared = MythRPG.state.isLessonCleared(activeLesson.id);
     const nextDayNo = cleared ? 3 : Math.min(3, stars + 1);
@@ -110,6 +215,11 @@
     const s = MythRPG.state.get();
     const allNotes = s.progress.wrongNotes || [];
     if (!allNotes.length) return;
+    const paused = MythRPG.state.loadPausedBattle();
+    if (paused && paused.params && paused.params.wrongMode) {
+      launchBattle({ resumeSnapshot: paused });
+      return;
+    }
     const unitNotes = allNotes.filter(function (n) { return n.unitId === s.progress.unit; });
     const otherNotes = allNotes.filter(function (n) { return n.unitId !== s.progress.unit; });
     const picked = unitNotes.concat(otherNotes).slice(0, 8);
@@ -162,6 +272,9 @@
 
     const s = MythRPG.state.get();
     MythRPG.audio.setMuted(!!s.settings.muted);
+    if (!MythRPG.modals || !MythRPG.modals.isOpen || !MythRPG.modals.isOpen()) {
+      MythRPG.state.saveSession({ view: 'home', modal: null });
+    }
 
     const unitId = s.progress.unit;
     const lessonId = s.progress.lesson;
@@ -289,13 +402,28 @@
                 '<h1 class="wmp-region-title">' + region.regionName + '</h1>' +
                 '<span class="wmp-math-sub">' + unit.title + '</span>' +
               '</div>' +
-              '<div class="wmp-boss-reward' + (unitHeroUnlocked ? ' is-unlocked' : '') + '">' +
-                '<div class="wmp-br-face">' + MythRPG.art.renderHeroPortrait(unitHero.id, !unitHeroUnlocked) + '</div>' +
-                '<div class="wmp-br-txt">' +
-                  '<small>' + (unitHeroUnlocked ? '✓ 해금 완료' : '👑 보스 보상') + '</small>' +
-                  '<b>' + unitHero.name + '</b>' +
-                '</div>' +
-              '</div>' +
+              (function () {
+                const paused = MythRPG.state.loadPausedBattle();
+                if (paused && paused.total) {
+                  return (
+                    '<div class="wmp-resume-wrap">' +
+                      '<button type="button" class="wmp-resume-btn" id="btn-resume-paused" title="진행 중이던 수학 도전 이어하기">' +
+                        '▶ 이어하기 <b>' + (paused.idx + 1) + '/' + paused.total + '</b>' +
+                      '</button>' +
+                      '<button type="button" class="wmp-resume-x" id="btn-discard-paused" title="진행 중인 도전 취소" aria-label="이어하기 취소">✕</button>' +
+                    '</div>'
+                  );
+                }
+                return (
+                  '<div class="wmp-boss-reward' + (unitHeroUnlocked ? ' is-unlocked' : '') + '">' +
+                    '<div class="wmp-br-face">' + MythRPG.art.renderHeroPortrait(unitHero.id, !unitHeroUnlocked) + '</div>' +
+                    '<div class="wmp-br-txt">' +
+                      '<small>' + (unitHeroUnlocked ? '✓ 해금 완료' : '👑 보스 보상') + '</small>' +
+                      '<b>' + unitHero.name + '</b>' +
+                    '</div>' +
+                  '</div>'
+                );
+              })() +
             '</div>' +
 
             '<div class="wm-board-host" id="wm-board-host"></div>' +
@@ -306,6 +434,25 @@
     // 3D 피규어 & 월드맵 렌더링
     mountHomeHero3D(s.equipped, hero);
     renderMapBoardOnly();
+
+    const resumeBtn = root.querySelector('#btn-resume-paused');
+    if (resumeBtn) {
+      resumeBtn.addEventListener('click', function () {
+        const paused = MythRPG.state.loadPausedBattle();
+        if (paused) {
+          MythRPG.audio.playPop();
+          launchBattle({ resumeSnapshot: paused });
+        }
+      });
+    }
+    const discardBtn = root.querySelector('#btn-discard-paused');
+    if (discardBtn) {
+      discardBtn.addEventListener('click', function () {
+        MythRPG.audio.playTap();
+        MythRPG.state.clearPausedBattle();
+        renderHome();
+      });
+    }
 
     // 이벤트 바인딩
     root.querySelector('#btn-prev-unit').addEventListener('click', function () {
@@ -399,6 +546,8 @@
   }
 
   function handleMissionFinished(summary) {
+    MythRPG.state.clearPausedBattle();
+    popNavStateIfCurrent('battle');
     if (summary.freeReview) {
       renderHome();
       MythRPG.modals.openClear(summary, null, {
@@ -429,17 +578,80 @@
     view = 'battle';
     disposeHomeViewer();
     if (MythRPG.map && MythRPG.map.disposeWorldMap) MythRPG.map.disposeWorldMap();
+    pushNavState('battle');
     const root = getRoot();
     MythRPG.bridge.startDailyMission(root, params, {
       onQuestionAnswered: function () {
         // 배틀 스테이지 내부 애니메이션은 bridge에서 즉각 처리
       },
       onMissionFinished: handleMissionFinished,
-      onExit: function () {
+      onExit: function (info) {
+        popNavStateIfCurrent('battle');
         renderHome();
+        if (info && info.paused) {
+          const pb = MythRPG.state.loadPausedBattle();
+          if (pb) showToast('💾 진행 상태(' + (pb.idx + 1) + '/' + pb.total + ')가 저장됐어요! 이어하기로 계속하세요');
+        }
       }
     });
   }
+
+  /* Android 뒤로가기(popstate) 완벽 대응: 앱 종료·진행 유실 방지! */
+  global.addEventListener('popstate', function () {
+    if (ignorePopCount > 0) {
+      ignorePopCount -= 1;
+      return;
+    }
+    // 1) 열려있는 모달(옷장·설정·지도·상자)을 먼저 닫기
+    if (MythRPG.modals && MythRPG.modals.isOpen && MythRPG.modals.isOpen()) {
+      MythRPG.modals.closeFromBack();
+      return;
+    }
+    // 2) 배틀 중 뒤로가기 → 현재 문제·체력·입력값 그대로 저장 후 월드맵 복귀!
+    if (view === 'battle') {
+      const snap = MythRPG.bridge && MythRPG.bridge.getActiveSnapshot ? MythRPG.bridge.getActiveSnapshot() : null;
+      if (snap) MythRPG.state.savePausedBattle(snap);
+      MythRPG.state.saveSession({ view: 'home', modal: null });
+      renderHome();
+      if (snap) {
+        showToast('💾 ' + (snap.idx + 1) + '/' + snap.total + ' 진행 저장됨! 이어하기로 바로 계속하세요');
+      }
+      return;
+    }
+    // 3) 홈에서 실수 뒤로가기 1회 방지 (2초 내 재입력 시 OS 종료 허용, 상태는 자동 저장됨)
+    const now = Date.now();
+    if (now - lastBackGuardTs < 2200) {
+      flushStateForBackground();
+      return;
+    }
+    lastBackGuardTs = now;
+    flushStateForBackground();
+    try { global.history.pushState({ mythNav: 'home' }, ''); } catch (_) {}
+    showToast('💾 진행 상태 자동 저장됨 · 한 번 더 누르면 종료해요');
+  });
+
+  /* OS 홈버튼 · 앱 전환 · 화면 꺼짐 · 새로고침 시 현재 상태 100% 자동 저장! */
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'hidden') {
+      flushStateForBackground();
+    }
+  });
+  global.addEventListener('pagehide', flushStateForBackground);
+  global.addEventListener('beforeunload', flushStateForBackground);
+
+  /* 가로↔세로 회전 시 3D 월드맵/피규어 레이아웃 즉시 보정 */
+  let orientTimer = null;
+  function handleOrientationResize() {
+    if (orientTimer) global.clearTimeout(orientTimer);
+    orientTimer = global.setTimeout(function () {
+      if (view === 'home' && MythRPG.map3d && MythRPG.map3d.getActive()) {
+        const m = MythRPG.map3d.getActive();
+        if (m && typeof m.refreshLayout === 'function') m.refreshLayout();
+      }
+    }, 160);
+  }
+  global.addEventListener('orientationchange', handleOrientationResize);
+  global.addEventListener('resize', handleOrientationResize);
 
   function boot() {
     if (!global.MathBank || !global.MathBank.curriculum || !global.MathBank.engine) {
@@ -452,13 +664,47 @@
     const s = MythRPG.state.get();
     MythRPG.audio.setMuted(!!s.settings.muted);
     heroLine = MythRPG.data.getHero(s.equipped.heroId).quote;
+    initHistoryGuard();
+
+    if (s.settings.orientationPref && s.settings.orientationPref !== 'auto') {
+      applyOrientationPref(s.settings.orientationPref, false);
+    }
+
+    // 홈버튼·앱 전환·재실행 시 마지막 화면(배틀 문제/체력/입력값 또는 옷장 탭) 그대로 이어가기!
+    const session = MythRPG.state.loadSession();
+    if (session && session.view === 'battle' && session.battle && session.battle.roundSet && session.battle.roundSet.questions && session.battle.idx < session.battle.roundSet.questions.length) {
+      launchBattle({ resumeSnapshot: session.battle });
+      showToast('⚡ 진행 중이던 도전(' + (session.battle.idx + 1) + '/' + session.battle.total + ')을 바로 이어서 시작해요!');
+      return;
+    }
+
     renderHome();
+    if (session && session.modal === 'wardrobe') {
+      MythRPG.modals.openWardrobe({
+        initialTab: session.wardrobeTab || 'items',
+        onClosed: function (dirty) {
+          if (dirty) renderHome();
+        },
+        onJumpUnit: function (uid) {
+          MythRPG.state.setSelection(uid);
+          renderHome();
+        },
+        onOpenBox: function (bType) {
+          MythRPG.modals.openBox(bType, { onDone: renderHome });
+        }
+      });
+    }
   }
 
   global.addEventListener('DOMContentLoaded', boot);
 
   MythRPG.app = {
     renderHome: renderHome,
-    launchBattle: launchBattle
+    launchBattle: launchBattle,
+    isInBattle: function () { return view === 'battle'; },
+    notifyModalOpened: function (name) { pushNavState('modal', name); },
+    notifyModalClosed: function () { popNavStateIfCurrent('modal'); },
+    applyOrientationPref: applyOrientationPref,
+    showToast: showToast
   };
 })(window);

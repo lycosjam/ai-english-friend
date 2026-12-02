@@ -16,18 +16,60 @@
   }
 
   let activeWardrobeViewer = null;
+  let pendingWardrobe3dMount = null;
+  let activeBackCloseFn = null;
 
   function disposeWardrobeViewer() {
+    pendingWardrobe3dMount = null;
     if (activeWardrobeViewer) {
       activeWardrobeViewer.dispose();
       activeWardrobeViewer = null;
     }
   }
 
-  function closeModal() {
+  global.addEventListener('myth3d:ready', function () {
+    if (pendingWardrobe3dMount && !activeWardrobeViewer && MythRPG.viewer3d) {
+      const fn = pendingWardrobe3dMount;
+      pendingWardrobe3dMount = null;
+      fn();
+    }
+  });
+
+  function isModalOpen() {
+    const root = document.getElementById('myth-modal-root');
+    return !!(root && root.querySelector('.myth-modal-backdrop'));
+  }
+
+  function closeModal(fromPopState) {
     disposeWardrobeViewer();
+    activeBackCloseFn = null;
     const root = getModalRoot();
+    const wasOpen = !!root.querySelector('.myth-modal-backdrop');
     root.innerHTML = '';
+    if (MythRPG.state && MythRPG.state.saveSession && (!MythRPG.app || !MythRPG.app.isInBattle || !MythRPG.app.isInBattle())) {
+      MythRPG.state.saveSession({ view: 'home', modal: null });
+    }
+    if (wasOpen && !fromPopState && MythRPG.app && MythRPG.app.notifyModalClosed) {
+      MythRPG.app.notifyModalClosed();
+    }
+  }
+
+  function closeFromBack() {
+    if (!isModalOpen()) return false;
+    const fn = activeBackCloseFn;
+    activeBackCloseFn = null;
+    if (fn) {
+      fn(true);
+    } else {
+      closeModal(true);
+    }
+    return true;
+  }
+
+  function notifyModalOpened(modalName) {
+    if (MythRPG.app && MythRPG.app.notifyModalOpened) {
+      MythRPG.app.notifyModalOpened(modalName);
+    }
   }
 
   /* ===================== 1. 도감 & 옷장 & 확정 제작소 모달 (무-리로드 3D 직접 입히기 + 드래그 앤 드롭) ===================== */
@@ -108,9 +150,10 @@
     }
 
     function mountWardrobe3D() {
-      if (!stageHost) return;
+      if (!stageHost || !document.body.contains(stageHost)) return;
       const cur = MythRPG.state.get();
       if (MythRPG.viewer3d) {
+        disposeWardrobeViewer();
         activeWardrobeViewer = MythRPG.viewer3d.mount(stageHost, {
           mode: 'wardrobe',
           equipped: cur.equipped,
@@ -121,6 +164,7 @@
         });
       } else {
         stageHost.innerHTML = MythRPG.art.renderPaperDoll(cur.equipped, { className: 'is-wardrobe', mood: 'happy' });
+        pendingWardrobe3dMount = mountWardrobe3D;
       }
     }
 
@@ -235,13 +279,16 @@
       return true;
     }
 
-    function finishAndClose() {
-      closeModal();
+    function finishAndClose(fromPopState) {
+      closeModal(!!fromPopState);
       if (dirty) {
         onChanged();
       }
       onClosed(dirty);
     }
+    activeBackCloseFn = finishAndClose;
+    notifyModalOpened('wardrobe');
+    MythRPG.state.saveSession({ view: 'home', modal: 'wardrobe', wardrobeTab: activeTab });
 
     function renderRightPane(preserveScroll) {
       const prevScrollEl = rightPane.querySelector('.sticker-sets-scroll, .hero-dex-grid');
@@ -539,6 +586,7 @@
         if (nextTab === activeTab) return;
         MythRPG.audio.playTap();
         activeTab = nextTab;
+        MythRPG.state.saveSession({ view: 'home', modal: 'wardrobe', wardrobeTab: activeTab });
         selectedCraftItemId = null;
         renderRightPane(false);
       });
@@ -556,6 +604,8 @@
     let phase = 'closed'; // 'closed' | 'shaking' | 'opened'
     let result = null;
     let equippedJustNow = false;
+    notifyModalOpened('box');
+    activeBackCloseFn = function (fromPop) { closeModal(!!fromPop); onDone(); };
 
     function renderPityDots(count) {
       let html = '';
@@ -694,6 +744,8 @@
     const onOpenRewardBox = opts.onOpenRewardBox || function () {};
     const onBackToMap = opts.onBackToMap || function () {};
     const root = getModalRoot();
+    notifyModalOpened('clear');
+    activeBackCloseFn = function (fromPop) { closeModal(!!fromPop); onBackToMap(); };
 
     if (summary.freeReview) {
       const bonus = summary.score >= 80 ? 2 : 1;
@@ -815,6 +867,8 @@
     let selUnitId = s.progress.unit;
     let selLessonId = s.progress.lesson;
     let selLevel = 'mix'; // 'mix' | 1 | 2 | 3 | 4
+    notifyModalOpened('freeReview');
+    activeBackCloseFn = closeModal;
     let selCount = 8;
 
     function render() {
@@ -974,6 +1028,8 @@
   /* ===================== 5. 12단원 올림포스 대륙 전체 지도 모달 ===================== */
   function openAtlasModal(currentUnitId, onSelectUnit) {
     const s = MythRPG.state.get();
+    notifyModalOpened('atlas');
+    activeBackCloseFn = closeModal;
     function buildSemGrid(sem, label) {
       const units = global.MathBank.curriculum.getUnitsBySemester(sem) || [];
       return (
@@ -1068,6 +1124,20 @@
               '</div>' +
 
               '<div class="sm-field">' +
+                '<label>📱 화면 방향 (가로 / 세로 모드)</label>' +
+                '<div class="sm-chip-row">' +
+                  [
+                    { id: 'auto', lbl: '🔄 자동 회전 (가로·세로)' },
+                    { id: 'portrait', lbl: '📱 세로 모드' },
+                    { id: 'landscape', lbl: '📺 가로 모드' }
+                  ].map(function (opt) {
+                    const curPref = s.settings.orientationPref || 'auto';
+                    return '<button type="button" class="sm-chip' + (curPref === opt.id ? ' active' : '') + '" data-orient="' + opt.id + '">' + opt.lbl + '</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+
+              '<div class="sm-field">' +
                 '<label>오늘의 미션 문제 수 (기본 8문제)</label>' +
                 '<div class="sm-chip-row">' +
                   [4, 6, 8, 10, 12].map(function (n) {
@@ -1090,9 +1160,23 @@
           '</div>' +
         '</div>';
 
-      root.querySelector('#st-close').addEventListener('click', closeModal);
+      activeBackCloseFn = closeModal;
+
+      root.querySelector('#st-close').addEventListener('click', function () { closeModal(false); });
       root.querySelector('#st-backdrop').addEventListener('click', function (e) {
-        if (e.target.id === 'st-backdrop') closeModal();
+        if (e.target.id === 'st-backdrop') closeModal(false);
+      });
+
+      root.querySelectorAll('[data-orient]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          MythRPG.audio.playTap();
+          const pref = btn.getAttribute('data-orient') || 'auto';
+          MythRPG.state.updateSettings({ orientationPref: pref });
+          if (MythRPG.app && MythRPG.app.applyOrientationPref) {
+            MythRPG.app.applyOrientationPref(pref, true);
+          }
+          render();
+        });
       });
 
       root.querySelector('#tst-unlock-all').addEventListener('click', function () {
@@ -1100,7 +1184,7 @@
         MythRPG.audio.playFlagPlant();
         MythRPG.audio.burstSparkles(28);
         onChanged();
-        closeModal();
+        closeModal(false);
       });
       root.querySelector('#tst-add-wrong').addEventListener('click', function () {
         MythRPG.state.addSampleWrongNote();
@@ -1155,7 +1239,7 @@
             MythRPG.state.importJSON(String(reader.result || ''));
             MythRPG.audio.playFlagPlant();
             onChanged();
-            closeModal();
+            closeModal(false);
             alert('백업 데이터를 성공적으로 불러왔어요!');
           } catch (err) {
             alert(err.message || '파일을 읽을 수 없어요.');
@@ -1165,11 +1249,11 @@
       });
 
       root.querySelector('#tst-wood').addEventListener('click', function () {
-        closeModal();
+        closeModal(false);
         onOpenBox('wood');
       });
       root.querySelector('#tst-gold').addEventListener('click', function () {
-        closeModal();
+        closeModal(false);
         onOpenBox('gold');
       });
       root.querySelector('#tst-shards').addEventListener('click', function () {
@@ -1179,7 +1263,7 @@
         render();
       });
       root.querySelector('#tst-day').addEventListener('click', function () {
-        closeModal();
+        closeModal(false);
         onSimClear();
       });
       root.querySelector('#tst-reset').addEventListener('click', function () {
@@ -1187,16 +1271,19 @@
           MythRPG.state.resetAll();
           MythRPG.audio.playTap();
           onChanged();
-          closeModal();
+          closeModal(false);
         }
       });
     }
 
+    notifyModalOpened('settings');
     render();
   }
 
   MythRPG.modals = {
     close: closeModal,
+    isOpen: isModalOpen,
+    closeFromBack: closeFromBack,
     openWardrobe: openWardrobeModal,
     openBox: openBoxModal,
     openClear: openClearModal,
