@@ -344,6 +344,10 @@
             '</button>' +
             '<button type="button" class="tb-nav-btn is-hide-xs" id="btn-heroes">⚡ 영웅</button>' +
             '<button type="button" class="tb-nav-btn is-hide-xs" id="btn-free-review">📚 복습</button>' +
+            '<button type="button" class="tb-icon-btn tb-cloud-btn" id="btn-cloud-sync" title="구글 드라이브 동기화" aria-label="구글 드라이브 동기화">' +
+              '<svg class="tb-cloud-svg" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M6.5 19h11a4.5 4.5 0 0 0 .9-8.9A6 6 0 0 0 6.8 8.3 4 4 0 0 0 6.5 19Z"/></svg>' +
+              '<span class="tb-cloud-dot" aria-hidden="true"></span>' +
+            '</button>' +
             '<button type="button" class="tb-icon-btn" id="btn-settings" title="설정 & 백업" aria-label="설정">⚙️</button>' +
           '</div>' +
         '</header>' +
@@ -523,7 +527,7 @@
       });
     }
 
-    root.querySelector('#btn-settings').addEventListener('click', function () {
+    function openSettingsDialog() {
       MythRPG.audio.playTap();
       MythRPG.modals.openSettings({
         onChanged: function () { renderHome(); },
@@ -543,7 +547,34 @@
           });
         }
       });
-    });
+    }
+
+    root.querySelector('#btn-settings').addEventListener('click', openSettingsDialog);
+
+    const cloudBtn = root.querySelector('#btn-cloud-sync');
+    if (cloudBtn) {
+      updateCloudButtonUI();
+      cloudBtn.addEventListener('click', function () {
+        if (!MythRPG.sync) {
+          openSettingsDialog();
+          return;
+        }
+        const st = MythRPG.sync.getStatus();
+        if (st.state === 'connected') {
+          MythRPG.audio.playTap();
+          MythRPG.sync.syncNow('auto').then(function (res) {
+            showToast((res && res.ok) ? (res.message || '☁️ 동기화 완료!') : ('⚠️ ' + ((res && res.error) || '동기화 실패')));
+          });
+        } else if (st.state === 'reauth') {
+          MythRPG.audio.playTap();
+          MythRPG.sync.connect({ mode: 'auto' }).then(function (res) {
+            showToast((res && res.ok) ? (res.message || '☁️ 구글 드라이브 재연결 완료!') : ('⚠️ ' + ((res && res.error) || '재연결 실패')));
+          });
+        } else {
+          openSettingsDialog();
+        }
+      });
+    }
   }
 
   function handleMissionFinished(summary) {
@@ -650,10 +681,27 @@
     showToast('💾 진행 상태 자동 저장됨 · 한 번 더 누르면 종료해요');
   });
 
-  /* OS 홈버튼 · 앱 전환 · 화면 꺼짐 · 새로고침 시 현재 상태 100% 자동 저장! */
+  function updateCloudButtonUI() {
+    const btn = document.getElementById('btn-cloud-sync');
+    if (!btn || !MythRPG.sync) return;
+    const st = MythRPG.sync.getStatus();
+    btn.classList.toggle('is-connected', st.state === 'connected');
+    btn.classList.toggle('is-reauth', st.state === 'reauth');
+    btn.classList.toggle('is-syncing', st.state === 'syncing');
+    if (st.state === 'syncing') btn.title = '구글 드라이브 동기화 중...';
+    else if (st.state === 'connected') btn.title = '구글 드라이브 연결됨 (' + (st.userEmail || '자동 동기화') + ') · 눌러서 즉시 동기화';
+    else if (st.state === 'reauth') btn.title = '구글 드라이브 재연결 필요 · 눌러서 바로 이어하기';
+    else btn.title = '구글 드라이브 다기기 동기화 설정';
+  }
+
+  /* OS 홈버튼 · 앱 전환 · 화면 꺼짐 · 새로고침 시 현재 상태 100% 자동 저장 + 복귀 시 클라우드 동기화! */
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'hidden') {
       flushStateForBackground();
+    } else if (document.visibilityState === 'visible') {
+      if (MythRPG.sync && MythRPG.sync.autoSyncOnWake) {
+        MythRPG.sync.autoSyncOnWake();
+      }
     }
   });
   global.addEventListener('pagehide', flushStateForBackground);
@@ -686,6 +734,16 @@
     heroLine = MythRPG.data.getHero(s.equipped.heroId).quote;
     initHistoryGuard();
 
+    if (MythRPG.sync) {
+      MythRPG.sync.onStatusChange(updateCloudButtonUI);
+      MythRPG.sync.onRemoteApplied(function () {
+        if (view === 'home' && (!MythRPG.modals || !MythRPG.modals.isOpen || !MythRPG.modals.isOpen())) {
+          renderHome();
+        }
+        showToast('☁️ 구글 드라이브의 최신 진행 상태를 불러왔어요!');
+      });
+    }
+
     if (s.settings.orientationPref && s.settings.orientationPref !== 'auto') {
       applyOrientationPref(s.settings.orientationPref, false);
     }
@@ -699,6 +757,9 @@
     }
 
     renderHome();
+    if (MythRPG.sync && MythRPG.sync.autoSyncOnWake) {
+      MythRPG.sync.autoSyncOnWake();
+    }
     if (session && session.modal === 'wardrobe') {
       MythRPG.modals.openWardrobe({
         initialTab: session.wardrobeTab || 'items',

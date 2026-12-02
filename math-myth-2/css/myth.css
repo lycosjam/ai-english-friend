@@ -2285,13 +2285,15 @@ html, body {
 @media (max-width: 440px) {
   .tb-brand, .is-hide-xs { display: none; }
   .myth-topbar { padding: 5px 6px; gap: 4px; min-height: 46px; }
-  .tb-left, .tb-right { gap: 4px; }
-  .tb-arrow { width: 24px; height: 30px; font-size: 10px; }
-  .tb-unit-pill { max-width: 136px; height: 30px; font-size: 11px; padding: 0 6px 0 3px; }
-  .tb-stat-pill { height: 30px; padding: 0 7px; font-size: 11.5px; }
+  .tb-left { flex: 1 1 0; min-width: 0; gap: 3px; }
+  .tb-right { flex-shrink: 0; gap: 3px; }
+  .tb-unit-switcher { flex: 1 1 0; min-width: 0; gap: 2px; }
+  .tb-arrow { width: 22px; height: 28px; font-size: 9.5px; flex-shrink: 0; }
+  .tb-unit-pill { flex: 1 1 0; min-width: 0; max-width: 100%; height: 28px; font-size: 11px; padding: 0 5px 0 3px; }
+  .tb-stat-pill { height: 28px; padding: 0 6px; font-size: 11px; }
   .tb-stat-pill.is-pity { display: none; }
-  .tb-nav-btn { height: 30px; padding: 0 8px; font-size: 11.5px; }
-  .tb-icon-btn { width: 30px; height: 30px; font-size: 14px; }
+  .tb-nav-btn { height: 28px; padding: 0 7px; font-size: 11px; }
+  .tb-icon-btn { width: 28px; height: 28px; font-size: 13.5px; }
   .home-grid { padding: 6px 7px 8px; gap: 6px; }
   .hero-stage-card { height: clamp(134px, 20.5dvh, 162px); padding: 7px 8px; gap: 8px; }
   .hs-stage-wrap { flex: 0 0 108px; }
@@ -2409,3 +2411,169 @@ html, body {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* --------------------- 구글 드라이브 다기기 자동 동기화 UI --------------------- */
+.tb-cloud-btn {
+  position: relative;
+  color: #0284C7;
+}
+.tb-cloud-btn.is-connected {
+  color: #16A34A;
+}
+.tb-cloud-btn.is-reauth {
+  color: #D97706;
+}
+.tb-cloud-svg {
+  display: block;
+}
+.tb-cloud-dot {
+  position: absolute;
+  right: 3px;
+  bottom: 3px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1.5px solid #FFFFFF;
+  background: transparent;
+  display: none;
+}
+.tb-cloud-btn.is-connected .tb-cloud-dot {
+  display: block;
+  background: #22C55E;
+  box-shadow: 0 0 6px rgba(34, 197, 94, 0.8);
+}
+.tb-cloud-btn.is-reauth .tb-cloud-dot {
+  display: block;
+  background: #F59E0B;
+  box-shadow: 0 0 6px rgba(245, 158, 11, 0.8);
+}
+.tb-cloud-btn.is-syncing {
+  animation: myth-pulse 0.9s ease-in-out infinite;
+}
+.tb-cloud-btn.is-syncing .tb-cloud-dot {
+  display: block;
+  background: #0284C7;
+}
+
+.sm-sync-box {
+  padding: 11px 13px;
+  border-radius: 16px;
+  background: linear-gradient(180deg, #F0FDF4 0%, #ECFDF5 100%);
+  border: 2.2px solid #34D399;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.ssb-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.ssb-title {
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #065F46;
+}
+.ssb-title small {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #047857;
+}
+.ssb-pill {
+  padding: 2.5px 9px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  border: 1.5px solid #FFFFFF;
+}
+.ssb-pill.is-ok { background: #16A34A; color: #FFFFFF; }
+.ssb-pill.is-warn { background: #F59E0B; color: #FFFFFF; }
+.ssb-pill.is-syncing { background: #0284C7; color: #FFFFFF; }
+.ssb-pill.is-off { background: #E2E8F0; color: #475569; }
+.ssb-meta {
+  font-size: 12px;
+  font-weight: 700;
+  color: #334155;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.ssb-msg {
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.92);
+  border: 1.5px solid #86EFAC;
+  font-size: 12px;
+  font-weight: 800;
+  color: #065F46;
+}
+.ssb-msg.is-err {
+  background: #FFF1F2;
+  border-color: #FDA4AF;
+  color: #BE123C;
+}
+.ssb-cid-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.ssb-cid-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.ssb-cid-input {
+  flex: 1 1 200px;
+  min-width: 0;
+  padding: 7px 10px;
+  border-radius: 11px;
+  border: 2px solid #94A3B8;
+  background: #FFFFFF;
+  font-size: 12px;
+  font-weight: 700;
+  color: #0F172A;
+}
+.ssb-cid-input:focus {
+  outline: none;
+  border-color: #0284C7;
+}
+.ssb-guide {
+  padding: 7px 10px;
+  border-radius: 11px;
+  background: rgba(255, 255, 255, 0.84);
+  border: 1.5px dashed #6EE7B7;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #334155;
+}
+.ssb-guide summary {
+  cursor: pointer;
+  font-weight: 900;
+  color: #047857;
+}
+.ssb-guide ol {
+  margin: 6px 0 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  line-height: 1.45;
+}
+.ssb-guide code {
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #E0F2FE;
+  color: #0369A1;
+  font-size: 11px;
+  font-weight: 800;
+}
+.ssb-foot {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  line-height: 1.35;
+}
+

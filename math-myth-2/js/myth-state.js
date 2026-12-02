@@ -12,6 +12,7 @@
 
   const DEFAULT_STATE = {
     version: 1,
+    updatedAt: 0,
     progress: {
       semester: '2-1',
       unit: '2-1-u1',
@@ -72,6 +73,7 @@
       const parsed = JSON.parse(raw);
       state = clone(DEFAULT_STATE);
       if (parsed && typeof parsed === 'object') {
+        state.updatedAt = Number(parsed.updatedAt) || 0;
         Object.assign(state.progress, parsed.progress || {});
         Object.assign(state.collection, parsed.collection || {});
         Object.assign(state.equipped, parsed.equipped || {});
@@ -97,10 +99,17 @@
     }
   }
 
-  function save() {
+  function save(opts) {
+    opts = opts || {};
+    if (state && !opts.preserveTimestamp) {
+      state.updatedAt = Date.now();
+    }
     try {
       global.localStorage.setItem(STORE_KEY, JSON.stringify(state));
     } catch (_) {}
+    if (!opts.skipSync && MythRPG.sync && typeof MythRPG.sync.notifyLocalChange === 'function') {
+      MythRPG.sync.notifyLocalChange();
+    }
   }
 
   function get() {
@@ -639,14 +648,17 @@
     try { global.localStorage.removeItem(SESSION_KEY); } catch (_) {}
   }
 
-  function savePausedBattle(snap) {
+  function savePausedBattle(snap, opts) {
     try {
       if (!snap || !snap.roundSet || !Array.isArray(snap.roundSet.questions) || !snap.roundSet.questions.length) {
-        clearPausedBattle();
+        clearPausedBattle(opts);
         return;
       }
-      const payload = Object.assign({}, snap, { savedAt: Date.now() });
+      const payload = Object.assign({}, snap, { savedAt: (opts && opts.preserveTimestamp && snap.savedAt) ? snap.savedAt : Date.now() });
       global.localStorage.setItem(PAUSED_BATTLE_KEY, JSON.stringify(payload));
+      if (!(opts && opts.skipSync) && MythRPG.sync && typeof MythRPG.sync.notifyLocalChange === 'function') {
+        MythRPG.sync.notifyLocalChange();
+      }
     } catch (_) {}
   }
 
@@ -657,11 +669,11 @@
       const parsed = JSON.parse(raw);
       if (!parsed || !parsed.roundSet || !Array.isArray(parsed.roundSet.questions)) return null;
       if (!parsed.roundSet.questions.length || Number(parsed.idx) >= parsed.roundSet.questions.length) {
-        clearPausedBattle();
+        clearPausedBattle({ skipSync: true });
         return null;
       }
       if (parsed.savedAt && (Date.now() - parsed.savedAt) > SESSION_MAX_AGE_MS) {
-        clearPausedBattle();
+        clearPausedBattle({ skipSync: true });
         return null;
       }
       return parsed;
@@ -670,8 +682,67 @@
     }
   }
 
-  function clearPausedBattle() {
+  function clearPausedBattle(opts) {
     try { global.localStorage.removeItem(PAUSED_BATTLE_KEY); } catch (_) {}
+    if (!(opts && opts.skipSync) && MythRPG.sync && typeof MythRPG.sync.notifyLocalChange === 'function') {
+      MythRPG.sync.notifyLocalChange();
+    }
+  }
+
+  function isFreshState(targetState) {
+    const s = targetState || get();
+    if (!s || !s.progress || !s.collection) return true;
+    const starKeys = Object.keys(s.progress.lessonStars || {}).filter(function (k) {
+      return Number(s.progress.lessonStars[k]) > 0;
+    });
+    return (
+      starKeys.length === 0 &&
+      (s.progress.totalMissions || 0) === 0 &&
+      (s.progress.totalSolved || 0) === 0 &&
+      (s.progress.wrongNotes || []).length === 0 &&
+      (s.collection.starShards || 0) === 0 &&
+      (s.collection.unlockedHeroes || []).length <= 1 &&
+      (s.collection.unlockedItems || []).length <= 3 &&
+      (s.collection.pendingBoxes || []).length === 0
+    );
+  }
+
+  function getCloudSnapshot() {
+    const s = clone(get());
+    const paused = loadPausedBattle();
+    const ts = Math.max(Number(s.updatedAt) || 0, Number(paused && paused.savedAt) || 0);
+    return {
+      schema: 'olympus-math-sync-v1',
+      storeKey: (MythRPG.state && MythRPG.state.STORE_KEY) || STORE_KEY,
+      updatedAt: ts,
+      device: (global.innerWidth || 0) + 'x' + (global.innerHeight || 0),
+      state: s,
+      pausedBattle: paused || null
+    };
+  }
+
+  function applyCloudSnapshot(payload) {
+    if (!payload || typeof payload !== 'object' || !payload.state) {
+      throw new Error('클라우드 저장 데이터 형식이 올바르지 않아요.');
+    }
+    const cloudState = clone(payload.state);
+    const ts = Number(payload.updatedAt) || Number(cloudState.updatedAt) || Date.now();
+    cloudState.updatedAt = ts;
+    // MythRPG.state.importJSON을 경유해 1학년(myth-g1-state.js) 보정 훅도 함께 실행!
+    if (MythRPG.state && typeof MythRPG.state.importJSON === 'function') {
+      MythRPG.state.importJSON(JSON.stringify(cloudState));
+    } else {
+      importJSON(JSON.stringify(cloudState));
+    }
+    const cur = get();
+    cur.updatedAt = ts;
+    save({ preserveTimestamp: true, skipSync: true });
+    if (payload.pausedBattle && payload.pausedBattle.roundSet && Array.isArray(payload.pausedBattle.roundSet.questions)) {
+      savePausedBattle(payload.pausedBattle, { preserveTimestamp: true, skipSync: true });
+    } else {
+      clearPausedBattle({ skipSync: true });
+    }
+    return cur;
   }
 
   function resetAll() {
@@ -765,6 +836,9 @@
     equipHero: equipHero,
     exportJSON: exportJSON,
     importJSON: importJSON,
+    isFreshState: isFreshState,
+    getCloudSnapshot: getCloudSnapshot,
+    applyCloudSnapshot: applyCloudSnapshot,
     resetAll: resetAll,
     unlockAllForTest: unlockAllForTest,
     addSampleWrongNote: addSampleWrongNote

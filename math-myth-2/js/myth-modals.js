@@ -19,6 +19,7 @@
   let activeBoxViewer = null;
   let pendingWardrobe3dMount = null;
   let activeBackCloseFn = null;
+  let activeModalCleanup = null;
 
   function disposeWardrobeViewer() {
     pendingWardrobe3dMount = null;
@@ -51,6 +52,10 @@
   function closeModal(fromPopState) {
     disposeWardrobeViewer();
     disposeBoxViewer();
+    if (activeModalCleanup) {
+      try { activeModalCleanup(); } catch (_) {}
+      activeModalCleanup = null;
+    }
     activeBackCloseFn = null;
     const root = getModalRoot();
     const wasOpen = !!root.querySelector('.myth-modal-backdrop');
@@ -1219,12 +1224,81 @@
     });
   }
 
-  /* ===================== 6. 설정 · JSON 백업 · 빠른 테스트 도구 모달 ===================== */
+  /* ===================== 6. 설정 · 구글 드라이브 동기화 · JSON 백업 · 빠른 테스트 도구 모달 ===================== */
   function openSettingsModal(opts) {
     opts = opts || {};
     const onChanged = opts.onChanged || function () {};
     const onOpenBox = opts.onOpenBox || function () {};
     const onSimClear = opts.onSimClear || function () {};
+    let editingClientId = false;
+    let syncFeedback = '';
+
+    function escAttr(str) {
+      return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    }
+
+    function buildSyncBoxHTML() {
+      const sync = MythRPG.sync;
+      if (!sync) return '';
+      const st = sync.getStatus();
+      const statusBadge =
+        st.state === 'syncing' ? '<span class="ssb-pill is-syncing">🔄 동기화 중...</span>' :
+        st.state === 'connected' ? '<span class="ssb-pill is-ok">✓ 연결됨</span>' :
+        st.state === 'reauth' ? '<span class="ssb-pill is-warn">🔑 재연결 필요</span>' :
+        st.state === 'disconnected' ? '<span class="ssb-pill is-off">미연결</span>' :
+        '<span class="ssb-pill is-off">초기 설정 필요</span>';
+
+      const showClientInput = !st.configured || editingClientId;
+      const originTxt = (global.location && global.location.origin && global.location.origin !== 'null')
+        ? global.location.origin
+        : 'https://lycosjam.github.io';
+
+      return (
+        '<div class="sm-sync-box" id="sm-sync-box">' +
+          '<div class="ssb-head">' +
+            '<div class="ssb-title">☁️ 구글 드라이브 다기기 자동 동기화 <small>(' + st.gradeLabel + ' 전용 저장)</small></div>' +
+            statusBadge +
+          '</div>' +
+          '<div class="ssb-meta">' +
+            (st.userEmail ? '<span>계정: <b>' + escAttr(st.userEmail) + '</b></span> · ' : '') +
+            '<span>최근 동기화: <b>' + sync.formatSyncTime(st.lastSyncAt) + '</b></span>' +
+          '</div>' +
+          (syncFeedback
+            ? '<div class="ssb-msg">' + escAttr(syncFeedback) + '</div>'
+            : (st.lastError ? '<div class="ssb-msg is-err">⚠️ ' + escAttr(st.lastError) + '</div>' : '')) +
+          (showClientInput
+            ? '<div class="ssb-cid-wrap">' +
+                '<div class="ssb-cid-row">' +
+                  '<input type="text" class="ssb-cid-input" id="st-gd-cid" placeholder="xxxx.apps.googleusercontent.com" value="' + escAttr(st.clientId) + '" autocomplete="off" />' +
+                  '<button type="button" class="myth-btn is-sky is-xs" id="st-gd-save-cid">저장</button>' +
+                  (editingClientId ? '<button type="button" class="sm-chip" id="st-gd-cancel-cid">취소</button>' : '') +
+                '</div>' +
+                '<details class="ssb-guide"' + (!st.configured ? ' open' : '') + '>' +
+                  '<summary>📖 Google OAuth 클라이언트 ID 1회 발급 방법 (무료 · 3분)</summary>' +
+                  '<ol>' +
+                    '<li><b>Google Cloud Console</b>에서 새 프로젝트 생성 → <b>Google Drive API</b> 사용 설정</li>' +
+                    '<li><b>OAuth 동의 화면</b>(외부 · 테스트 모드) → <b>테스트 사용자</b>에 사용할 구글 이메일 추가</li>' +
+                    '<li><b>사용자 인증 정보 → OAuth 클라이언트 ID (웹 애플리케이션)</b> 생성</li>' +
+                    '<li><b>승인된 자바스크립트 원본</b>에 <code>' + escAttr(originTxt) + '</code> 추가 후 발급된 ID 붙여넣기!</li>' +
+                  '</ol>' +
+                '</details>' +
+              '</div>'
+            : '<div class="sm-chip-row">' +
+                (st.connected
+                  ? '<button type="button" class="myth-btn is-green is-sm" id="st-gd-sync">🔄 지금 동기화</button>' +
+                    '<button type="button" class="sm-chip" id="st-gd-push">⬆️ 드라이브 저장</button>' +
+                    '<button type="button" class="sm-chip" id="st-gd-pull">⬇️ 불러오기</button>' +
+                    '<button type="button" class="sm-chip is-danger" id="st-gd-disconnect">연결 해제</button>'
+                  : '<button type="button" class="myth-btn is-gold is-sm" id="st-gd-connect">☁️ ' +
+                      (st.state === 'reauth' ? '구글 재연결 & 이어하기' : '구글 계정으로 로그인 & 동기화') +
+                    '</button>') +
+                '<button type="button" class="sm-chip" id="st-gd-copy-link" title="다른 폰·태블릿에서 열면 클라이언트 ID가 자동 설정돼요">🔗 기기 공유링크</button>' +
+                '<button type="button" class="sm-chip" id="st-gd-edit-cid">⚙️ ID 변경</button>' +
+              '</div>') +
+          '<div class="ssb-foot">문제를 풀거나 장비를 바꾸면 내 구글 드라이브 비공개 앱 폴더에 자동 저장돼요. (내 드라이브 일반 파일은 접근하지 않아요)</div>' +
+        '</div>'
+      );
+    }
 
     function render() {
       const s = MythRPG.state.get();
@@ -1234,11 +1308,13 @@
         '<div class="myth-modal-backdrop" id="st-backdrop">' +
           '<div class="myth-modal simple-modal is-settings" role="dialog" aria-modal="true">' +
             '<div class="sm-head">' +
-              '<h2>⚙️ 모험 설정 & 🧪 테스트 도구</h2>' +
+              '<h2>⚙️ 모험 설정 & ☁️ 동기화</h2>' +
               '<button type="button" class="modal-x-btn" id="st-close">✕</button>' +
             '</div>' +
             '<div class="sm-body">' +
-              /* 테스트·체험 도구를 스크롤 없이 바로 보이도록 상단에 강조 배치! */
+              buildSyncBoxHTML() +
+
+              /* 테스트·체험 도구 */
               '<div class="sm-test-box">' +
                 '<div class="stb-head">🧪 테스트용 체험 도구 (바로 눌러서 꾸미기·뽑기·오답도전 확인)</div>' +
                 '<div class="sm-chip-row">' +
@@ -1295,6 +1371,134 @@
       root.querySelector('#st-backdrop').addEventListener('click', function (e) {
         if (e.target.id === 'st-backdrop') closeModal(false);
       });
+
+      /* 구글 드라이브 동기화 이벤트 바인딩 */
+      const sync = MythRPG.sync;
+      if (sync) {
+        const saveCidBtn = root.querySelector('#st-gd-save-cid');
+        if (saveCidBtn) {
+          saveCidBtn.addEventListener('click', function () {
+            const inp = root.querySelector('#st-gd-cid');
+            const val = inp ? inp.value.trim() : '';
+            if (val && val.indexOf('.apps.googleusercontent.com') < 0) {
+              syncFeedback = '⚠️ 클라이언트 ID는 보통 .apps.googleusercontent.com 으로 끝나요.';
+              render();
+              return;
+            }
+            sync.setClientId(val);
+            editingClientId = false;
+            syncFeedback = val ? '✓ 클라이언트 ID를 저장했어요! 이제 구글 로그인을 눌러 보세요.' : '클라이언트 ID를 비웠어요.';
+            MythRPG.audio.playPop();
+            render();
+          });
+        }
+        const cancelCidBtn = root.querySelector('#st-gd-cancel-cid');
+        if (cancelCidBtn) {
+          cancelCidBtn.addEventListener('click', function () {
+            editingClientId = false;
+            render();
+          });
+        }
+        const editCidBtn = root.querySelector('#st-gd-edit-cid');
+        if (editCidBtn) {
+          editCidBtn.addEventListener('click', function () {
+            editingClientId = true;
+            syncFeedback = '';
+            render();
+          });
+        }
+        const copyLinkBtn = root.querySelector('#st-gd-copy-link');
+        if (copyLinkBtn) {
+          copyLinkBtn.addEventListener('click', function () {
+            const shareUrl = sync.getShareConfigUrl();
+            if (!shareUrl) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+              navigator.clipboard.writeText(shareUrl).then(function () {
+                syncFeedback = '🔗 설정 포함 링크를 복사했어요! 다른 기기에서 열면 바로 로그인할 수 있어요.';
+                MythRPG.audio.playPop();
+                render();
+              }).catch(function () {
+                global.prompt('아래 링크를 복사해 다른 기기에서 열어 주세요:', shareUrl);
+              });
+            } else {
+              global.prompt('아래 링크를 복사해 다른 기기에서 열어 주세요:', shareUrl);
+            }
+          });
+        }
+        const connectBtn = root.querySelector('#st-gd-connect');
+        if (connectBtn) {
+          connectBtn.addEventListener('click', function () {
+            MythRPG.audio.playTap();
+            syncFeedback = 'Google 로그인 창을 여는 중...';
+            render();
+            sync.connect({ mode: 'auto' }).then(function (res) {
+              if (res && res.ok) {
+                syncFeedback = res.message || '☁️ 구글 드라이브 동기화가 완료되었어요!';
+                MythRPG.audio.playFlagPlant();
+                onChanged();
+              } else {
+                syncFeedback = '⚠️ ' + ((res && res.error) || '연결에 실패했어요.');
+              }
+              if (isModalOpen()) render();
+            });
+          });
+        }
+        const syncNowBtn = root.querySelector('#st-gd-sync');
+        if (syncNowBtn) {
+          syncNowBtn.addEventListener('click', function () {
+            MythRPG.audio.playTap();
+            syncFeedback = '동기화 확인 중...';
+            render();
+            sync.syncNow('auto').then(function (res) {
+              syncFeedback = (res && res.ok) ? (res.message || '✓ 동기화 완료!') : ('⚠️ ' + ((res && res.error) || '동기화 실패'));
+              if (res && res.ok) {
+                MythRPG.audio.playPop();
+                if (res.action === 'pulled') onChanged();
+              }
+              if (isModalOpen()) render();
+            });
+          });
+        }
+        const pushBtn = root.querySelector('#st-gd-push');
+        if (pushBtn) {
+          pushBtn.addEventListener('click', function () {
+            MythRPG.audio.playTap();
+            syncFeedback = '구글 드라이브에 저장 중...';
+            render();
+            sync.syncNow('push').then(function (res) {
+              syncFeedback = (res && res.ok) ? (res.message || '✓ 저장 완료!') : ('⚠️ ' + ((res && res.error) || '저장 실패'));
+              if (res && res.ok) MythRPG.audio.playPop();
+              if (isModalOpen()) render();
+            });
+          });
+        }
+        const pullBtn = root.querySelector('#st-gd-pull');
+        if (pullBtn) {
+          pullBtn.addEventListener('click', function () {
+            if (!global.confirm('구글 드라이브에 저장된 기록으로 현재 기기 기록을 덮어쓸까요?')) return;
+            MythRPG.audio.playTap();
+            syncFeedback = '구글 드라이브에서 불러오는 중...';
+            render();
+            sync.syncNow('pull').then(function (res) {
+              syncFeedback = (res && res.ok) ? (res.message || '✓ 불러오기 완료!') : ('⚠️ ' + ((res && res.error) || '불러오기 실패'));
+              if (res && res.ok && res.action === 'pulled') {
+                MythRPG.audio.playFlagPlant();
+                onChanged();
+              }
+              if (isModalOpen()) render();
+            });
+          });
+        }
+        const discBtn = root.querySelector('#st-gd-disconnect');
+        if (discBtn) {
+          discBtn.addEventListener('click', function () {
+            sync.disconnect();
+            syncFeedback = '구글 드라이브 연결을 해제했어요.';
+            MythRPG.audio.playTap();
+            render();
+          });
+        }
+      }
 
       root.querySelectorAll('[data-orient]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -1353,7 +1557,7 @@
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = 'math-myth-2-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.download = 'math-myth-backup-' + new Date().toISOString().slice(0, 10) + '.json';
         a.click();
         URL.revokeObjectURL(url);
         MythRPG.audio.playPop();
@@ -1403,6 +1607,16 @@
           closeModal(false);
         }
       });
+    }
+
+    if (MythRPG.sync && MythRPG.sync.onStatusChange) {
+      const unsub = MythRPG.sync.onStatusChange(function () {
+        const box = document.getElementById('sm-sync-box');
+        if (box && !editingClientId && document.activeElement !== document.getElementById('st-gd-cid')) {
+          render();
+        }
+      });
+      activeModalCleanup = unsub;
     }
 
     notifyModalOpened('settings');
