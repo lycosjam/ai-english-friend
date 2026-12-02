@@ -1,0 +1,17 @@
+{
+  "name": "올림포스 수학 모험 · 초등 2학년",
+  "short_name": "올림포스 수학",
+  "description": "초등 2학년 수학 문제은행 × 그리스 로마 신화 월드맵 모험 & 영웅 꾸미기",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#EBF6FF",
+  "theme_color": "#38BDF8",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

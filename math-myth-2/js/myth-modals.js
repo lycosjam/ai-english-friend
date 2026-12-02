@@ -1,0 +1,959 @@
+/* =========================================================
+   js/myth-modals.js · 도감/옷장/제작소 · 상자 가챠 · 클리어 연출 · 자유 복습 · 대륙 지도 · 설정/백업
+   ========================================================= */
+(function (global) {
+  'use strict';
+  const MythRPG = (global.MythRPG = global.MythRPG || {});
+
+  function getModalRoot() {
+    let el = document.getElementById('myth-modal-root');
+    if (!el) {
+      el = document.createElement('div');
+      el.id = 'myth-modal-root';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+
+  function closeModal() {
+    const root = getModalRoot();
+    root.innerHTML = '';
+  }
+
+  /* ===================== 1. 도감 & 옷장 & 확정 제작소 모달 ===================== */
+  function openWardrobeModal(opts) {
+    opts = opts || {};
+    let activeTab = opts.initialTab || 'items'; // 'items' | 'heroes'
+    let selectedCraftItemId = null;
+    const onChanged = opts.onChanged || function () {};
+    const onJumpUnit = opts.onJumpUnit || function () {};
+    const onOpenBox = opts.onOpenBox || function () {};
+
+    function render() {
+      const s = MythRPG.state.get();
+      const hero = MythRPG.data.getHero(s.equipped.heroId);
+      const eqHelmet = MythRPG.data.getItem(s.equipped.helmetId);
+      const eqOutfit = MythRPG.data.getItem(s.equipped.outfitId);
+      const eqWeapon = MythRPG.data.getItem(s.equipped.weaponId);
+      const setMatch = MythRPG.data.getEquippedSetMatch(s.equipped);
+      const ownedCount = s.collection.unlockedItems.length;
+      const totalItems = MythRPG.data.ITEMS.length;
+      const ownedHeroes = s.collection.unlockedHeroes.length;
+      const totalHeroes = MythRPG.data.HEROES.length;
+
+      let rightContent = '';
+
+      if (activeTab === 'items') {
+        const setsHTML = MythRPG.data.SETS.map(function (set) {
+          const rar = MythRPG.data.RARITIES[set.rarity];
+          const st = MythRPG.state.getSetStatus(set.id);
+          const slots = [
+            MythRPG.data.getItem(set.helmet.id),
+            MythRPG.data.getItem(set.outfit.id),
+            MythRPG.data.getItem(set.weapon.id)
+          ];
+          const stickersHTML = slots.map(function (it) {
+            const owned = s.collection.unlockedItems.indexOf(it.id) >= 0;
+            const equipped =
+              s.equipped.helmetId === it.id ||
+              s.equipped.outfitId === it.id ||
+              s.equipped.weaponId === it.id;
+            const selectedCraft = !owned && selectedCraftItemId === it.id;
+            const cost = rar.craftCost;
+            const canCraft = !owned && s.collection.starShards >= cost;
+            return (
+              '<button type="button" class="sticker-cell' +
+                (owned ? ' is-owned' : ' is-locked') +
+                (equipped ? ' is-equipped' : '') +
+                (selectedCraft ? ' is-crafting' : '') +
+                (canCraft ? ' can-craft' : '') + '" ' +
+                'data-item-id="' + it.id + '" style="--rar-color:' + rar.color + ';--rar-soft:' + rar.soft + ';">' +
+                '<div class="st-slot-lbl">' + it.slotLabel + (equipped ? ' ✓' : '') + '</div>' +
+                '<div class="st-thumb">' + MythRPG.art.renderItemThumb(it, !owned) + '</div>' +
+                '<div class="st-name">' + it.name + '</div>' +
+                (owned
+                  ? (it.effectLabel ? '<div class="st-sub">⚡ ' + it.effectLabel + '</div>' : '<div class="st-sub is-ready">' + (equipped ? '착용 중!' : '클릭해 착용') + '</div>')
+                  : '<div class="st-cost">✨ ' + cost + '개 제작</div>') +
+              '</button>'
+            );
+          }).join('');
+
+          let rewardActionHTML = '';
+          if (st.canClaim) {
+            rewardActionHTML =
+              '<button type="button" class="btn-claim-set" data-claim-set="' + set.id + '">' +
+                '🎁 보상 받기!<br><small>' + set.reward.label + '</small>' +
+              '</button>';
+          } else if (st.complete && st.claimed) {
+            rewardActionHTML =
+              '<button type="button" class="btn-equip-set" data-equip-set="' + set.id + '">' +
+                '✓ 완성!<br><small>👕 세트 입기</small>' +
+              '</button>';
+          } else {
+            rewardActionHTML =
+              '<div class="set-reward-box">' +
+                '<div class="srb-prog">' + st.ownedCount + ' / 3</div>' +
+                '<div class="srb-lbl">완성 보상</div>' +
+                '<div class="srb-val">' + set.reward.label + '</div>' +
+              '</div>';
+          }
+
+          return (
+            '<div class="set-row" style="--rar-color:' + rar.color + ';--rar-soft:' + rar.soft + ';--rar-dark:' + rar.dark + ';">' +
+              '<div class="set-row-head">' +
+                '<span class="rar-pill">' + rar.label + '</span>' +
+                '<strong class="set-row-title">' + set.name + '</strong>' +
+                '<span class="set-row-cnt">' + st.ownedCount + '/3 수집</span>' +
+              '</div>' +
+              '<div class="set-row-grid">' +
+                stickersHTML +
+                '<div class="set-reward-col">' + rewardActionHTML + '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join('');
+
+        let craftBarHTML = '';
+        if (selectedCraftItemId) {
+          const ci = MythRPG.data.getItem(selectedCraftItemId);
+          if (ci && s.collection.unlockedItems.indexOf(ci.id) < 0) {
+            const cRar = MythRPG.data.RARITIES[ci.rarity];
+            const enough = s.collection.starShards >= cRar.craftCost;
+            craftBarHTML =
+              '<div class="craft-bar" style="--rar-color:' + cRar.color + ';--rar-soft:' + cRar.soft + ';">' +
+                '<div class="craft-bar-info">' +
+                  '<div class="cb-thumb">' + MythRPG.art.renderItemThumb(ci, false) + '</div>' +
+                  '<div>' +
+                    '<div class="cb-title">🛠️ 도감 확정 제작소 · <b>' + ci.name + '</b> (' + cRar.label + ')</div>' +
+                    '<div class="cb-sub">' +
+                      (ci.effectLabel ? '배틀 이펙트: ⚡ ' + ci.effectLabel + ' · ' : '') +
+                      '필요 별 조각: <b>✨ ' + cRar.craftCost + '개</b> (보유: ' + s.collection.starShards + '개)' +
+                    '</div>' +
+                  '</div>' +
+                '</div>' +
+                '<div class="craft-bar-actions">' +
+                  '<button type="button" class="myth-btn is-gold is-sm" id="btn-do-craft" ' + (!enough ? 'disabled' : '') + '>' +
+                    (enough ? '✨ 별 조각으로 바로 만들기!' : '별 조각 ' + (cRar.craftCost - s.collection.starShards) + '개 더 필요') +
+                  '</button>' +
+                  '<button type="button" class="myth-btn is-soft is-sm" id="btn-cancel-craft">닫기</button>' +
+                '</div>' +
+              '</div>';
+          }
+        }
+
+        rightContent = craftBarHTML + '<div class="sticker-sets-scroll">' + setsHTML + '</div>';
+      } else {
+        const heroesHTML = MythRPG.data.HEROES.map(function (h) {
+          const unlocked = s.collection.unlockedHeroes.indexOf(h.id) >= 0;
+          const active = s.equipped.heroId === h.id;
+          return (
+            '<div class="hero-dex-card' + (unlocked ? ' is-owned' : ' is-locked') + (active ? ' is-active' : '') + '" data-hero-card="' + h.id + '">' +
+              '<div class="hdc-portrait">' + MythRPG.art.renderHeroPortrait(h.id, !unlocked) + '</div>' +
+              '<div class="hdc-name">' + h.name + '</div>' +
+              '<div class="hdc-title">' + h.title + '</div>' +
+              (unlocked
+                ? '<button type="button" class="myth-btn ' + (active ? 'is-green' : 'is-sky') + ' is-xs" data-select-hero="' + h.id + '">' +
+                    (active ? '✓ 출전 중' : '영웅 선택') +
+                  '</button>'
+                : '<div class="hdc-lock">' +
+                    '<span>🔒 ' + h.unlockLabel + '</span>' +
+                    (h.unlockUnitId
+                      ? '<button type="button" class="hdc-jump" data-jump-unit="' + h.unlockUnitId + '">도전하러 가기 ➜</button>'
+                      : '') +
+                  '</div>') +
+            '</div>'
+          );
+        }).join('');
+        rightContent = '<div class="hero-dex-grid">' + heroesHTML + '</div>';
+      }
+
+      const root = getModalRoot();
+      root.innerHTML =
+        '<div class="myth-modal-backdrop" id="wm-backdrop">' +
+          '<div class="myth-modal wardrobe-modal" role="dialog" aria-modal="true" aria-label="영웅 옷장과 도감">' +
+            '<div class="wm-header">' +
+              '<div class="wm-tabs">' +
+                '<button type="button" class="wm-tab' + (activeTab === 'items' ? ' active' : '') + '" data-wm-tab="items">📖 장비 스티커북 (' + ownedCount + '/' + totalItems + ')</button>' +
+                '<button type="button" class="wm-tab' + (activeTab === 'heroes' ? ' active' : '') + '" data-wm-tab="heroes">⚡ 영웅 도감 (' + ownedHeroes + '/' + totalHeroes + ')</button>' +
+              '</div>' +
+              '<div class="wm-head-right">' +
+                '<span class="shard-pill">✨ 별 조각 <b>' + s.collection.starShards + '</b></span>' +
+                '<button type="button" class="modal-x-btn" id="wm-close" aria-label="닫기">✕</button>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="wm-body">' +
+              '<aside class="wm-preview-pane">' +
+                '<div class="wm-preview-stage">' +
+                  MythRPG.art.renderPaperDoll(s.equipped, { className: 'is-wardrobe', mood: 'happy' }) +
+                '</div>' +
+                '<div class="wm-hero-badge">' +
+                  '<strong>' + hero.name + '</strong>' +
+                  '<span>' + hero.title + '</span>' +
+                '</div>' +
+                '<div class="wm-set-pill' + (setMatch ? ' is-full' : '') + '">' +
+                  (setMatch ? '🌟 풀세트 착용: ' + setMatch.name : '🎨 나만의 멋진 영웅 조합!') +
+                '</div>' +
+                '<div class="wm-eq-list">' +
+                  '<div class="wm-eq-row"><span>투구</span><b>' + (eqHelmet ? eqHelmet.name : '-') + '</b></div>' +
+                  '<div class="wm-eq-row"><span>의상</span><b>' + (eqOutfit ? eqOutfit.name : '-') + '</b></div>' +
+                  '<div class="wm-eq-row"><span>무기</span><b>' + (eqWeapon ? eqWeapon.name : '-') + '</b></div>' +
+                '</div>' +
+                (eqWeapon && eqWeapon.effectLabel
+                  ? '<div class="wm-fx-pill">⚡ 배틀 공격: <b>' + eqWeapon.effectLabel + '</b></div>'
+                  : '') +
+              '</aside>' +
+              '<section class="wm-right-pane">' + rightContent + '</section>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      root.querySelector('#wm-close').addEventListener('click', function () {
+        MythRPG.audio.playTap();
+        closeModal();
+      });
+      root.querySelector('#wm-backdrop').addEventListener('click', function (e) {
+        if (e.target.id === 'wm-backdrop') closeModal();
+      });
+
+      root.querySelectorAll('[data-wm-tab]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          MythRPG.audio.playTap();
+          activeTab = btn.getAttribute('data-wm-tab');
+          selectedCraftItemId = null;
+          render();
+        });
+      });
+
+      root.querySelectorAll('[data-item-id]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const id = btn.getAttribute('data-item-id');
+          const cur = MythRPG.state.get();
+          if (cur.collection.unlockedItems.indexOf(id) >= 0) {
+            MythRPG.state.equipItem(id);
+            MythRPG.audio.playEquip();
+            selectedCraftItemId = null;
+            onChanged();
+            render();
+          } else {
+            MythRPG.audio.playTap();
+            selectedCraftItemId = (selectedCraftItemId === id) ? null : id;
+            render();
+          }
+        });
+      });
+
+      const doCraftBtn = root.querySelector('#btn-do-craft');
+      if (doCraftBtn && selectedCraftItemId) {
+        doCraftBtn.addEventListener('click', function () {
+          const res = MythRPG.state.craftItem(selectedCraftItemId);
+          if (res.ok) {
+            MythRPG.state.equipItem(res.item.id);
+            MythRPG.audio.playBoxOpen(res.item.rarity);
+            MythRPG.audio.burstSparkles(26);
+            selectedCraftItemId = null;
+            onChanged();
+            render();
+          }
+        });
+      }
+
+      const cancelCraftBtn = root.querySelector('#btn-cancel-craft');
+      if (cancelCraftBtn) {
+        cancelCraftBtn.addEventListener('click', function () {
+          selectedCraftItemId = null;
+          render();
+        });
+      }
+
+      root.querySelectorAll('[data-claim-set]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const sid = btn.getAttribute('data-claim-set');
+          const res = MythRPG.state.claimSetReward(sid);
+          if (res.ok) {
+            MythRPG.audio.playFlagPlant();
+            MythRPG.audio.burstSparkles(30);
+            onChanged();
+            if (res.reward.type === 'box') {
+              // 세트 보상으로 상자를 얻으면 바로 열어볼 수 있게!
+              const boxType = MythRPG.state.consumePendingBox(MythRPG.state.get().collection.pendingBoxes.length - 1);
+              closeModal();
+              onOpenBox(boxType || res.reward.boxType || 'wood');
+              return;
+            }
+            render();
+          }
+        });
+      });
+
+      root.querySelectorAll('[data-equip-set]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const sid = btn.getAttribute('data-equip-set');
+          MythRPG.state.equipSet(sid);
+          MythRPG.audio.playEquip();
+          onChanged();
+          render();
+        });
+      });
+
+      root.querySelectorAll('[data-select-hero]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const hid = btn.getAttribute('data-select-hero');
+          MythRPG.state.equipHero(hid);
+          MythRPG.audio.playEquip();
+          onChanged();
+          render();
+        });
+      });
+
+      root.querySelectorAll('[data-jump-unit]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const uid = btn.getAttribute('data-jump-unit');
+          MythRPG.audio.playTap();
+          closeModal();
+          onJumpUnit(uid);
+        });
+      });
+    }
+
+    render();
+  }
+
+  /* ===================== 2. 상자 개봉 가챠 모달 (등급별 빛기둥 + 5회 천장 + 바로 착용) ===================== */
+  function openBoxModal(boxType, opts) {
+    opts = opts || {};
+    const onDone = opts.onDone || function () {};
+    let currentBoxType = boxType === 'gold' ? 'gold' : 'wood';
+    let phase = 'closed'; // 'closed' | 'shaking' | 'opened'
+    let result = null;
+    let equippedJustNow = false;
+
+    function renderPityDots(count) {
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        const isLast = i === 5;
+        const lit = i <= count;
+        html += '<span class="pity-dot' + (lit ? ' lit' : '') + (isLast ? ' is-fifth' : '') + '">' +
+          (isLast ? '🎁' : (lit ? '★' : '☆')) +
+        '</span>';
+      }
+      return html;
+    }
+
+    function render() {
+      const s = MythRPG.state.get();
+      const boxDef = MythRPG.data.BOX_TYPES[currentBoxType];
+      const pityBefore = s.collection.boxPityCount;
+      const isGuaranteedPull = pityBefore >= 4;
+      const root = getModalRoot();
+
+      if (phase === 'closed' || phase === 'shaking') {
+        root.innerHTML =
+          '<div class="myth-modal-backdrop">' +
+            '<div class="myth-modal box-modal is-' + currentBoxType + '" role="dialog" aria-modal="true">' +
+              '<div class="bm-badge">' + (currentBoxType === 'gold' ? '👑 특별 승급 보상!' : '🎉 미션 완료 보상!') + '</div>' +
+              '<h2 class="bm-title">' + boxDef.name + '</h2>' +
+              (isGuaranteedPull
+                ? '<div class="bm-pity-banner is-max">✨ 5회 천장 발동! 영웅 이상 미보유 장비 100% 확정! ✨</div>'
+                : '<div class="bm-pity-banner">천장 게이지: ' + renderPityDots(pityBefore) + ' <span>(' + pityBefore + '/5)</span></div>') +
+              '<button type="button" class="bm-chest-btn' + (phase === 'shaking' ? ' is-shaking' : '') + '" id="bm-open-btn" aria-label="상자 열기">' +
+                MythRPG.art.renderBoxSVG(currentBoxType, false) +
+                '<span class="bm-tap-hint">' + (phase === 'shaking' ? '두근두근...' : '👆 상자를 터치해서 열어 보세요!') + '</span>' +
+              '</button>' +
+              '<div class="bm-rates">' +
+                '일반 ' + boxDef.rates.common + '% · 희귀 ' + boxDef.rates.rare + '% · 영웅 ' + boxDef.rates.epic + '% · 전설 ' + boxDef.rates.legendary + '%' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+
+        const openBtn = root.querySelector('#bm-open-btn');
+        if (openBtn && phase === 'closed') {
+          openBtn.addEventListener('click', function () {
+            phase = 'shaking';
+            MythRPG.audio.playBoxShake();
+            render();
+            global.setTimeout(function () {
+              result = MythRPG.state.openBox(currentBoxType);
+              phase = 'opened';
+              equippedJustNow = false;
+              MythRPG.audio.playBoxOpen(result.item.rarity);
+              MythRPG.audio.burstSparkles(result.item.rarity === 'legendary' ? 46 : 30, [
+                result.rarity.color, '#FACC15', '#FFFFFF', '#38BDF8'
+              ]);
+              render();
+            }, 520);
+          });
+        }
+        return;
+      }
+
+      // phase === 'opened'
+      const r = result;
+      const rar = r.rarity;
+      const morePending = s.collection.pendingBoxes.length;
+
+      root.innerHTML =
+        '<div class="myth-modal-backdrop">' +
+          '<div class="myth-modal box-modal is-opened rar-' + rar.id + '" style="--rar-color:' + rar.color + ';--rar-soft:' + rar.soft + ';--rar-glow:' + rar.glow + ';" role="dialog" aria-modal="true">' +
+            '<div class="bm-beam" aria-hidden="true"></div>' +
+            '<div class="bm-reveal-top">' +
+              '<span class="bm-rar-badge">' + rar.label + ' 등급</span>' +
+              (r.pityTriggered ? '<span class="bm-pity-hit">🌟 5회 천장 확정!</span>' : '') +
+              (r.isNew ? '<span class="bm-new-badge">NEW!</span>' : '<span class="bm-dup-badge">중복 → 별 조각 환급!</span>') +
+            '</div>' +
+            '<div class="bm-item-stage">' +
+              '<div class="bm-item-halo"></div>' +
+              MythRPG.art.renderItemThumb(r.item, false) +
+            '</div>' +
+            '<h2 class="bm-item-name">' + r.item.name + '</h2>' +
+            '<div class="bm-item-meta">' + r.item.setName + ' · ' + r.item.slotLabel +
+              (r.item.effectLabel ? ' · ⚡ ' + r.item.effectLabel : '') +
+            '</div>' +
+            (r.isDuplicate
+              ? '<div class="bm-refund-box">✨ 이미 가진 장비여서 <b>올림포스 별 조각 +' + r.refundShards + '개</b>로 바꿨어요!<br><small>별 조각으로 도감에서 원하는 장비를 직접 만들 수 있어요!</small></div>'
+              : '<div class="bm-new-box">📖 스티커북 도감에 새 장비가 등록되었어요!</div>') +
+            '<div class="bm-pity-mini">천장 게이지: ' + renderPityDots(r.pityAfter) + ' (' + r.pityAfter + '/5)</div>' +
+            '<div class="bm-actions">' +
+              (!equippedJustNow
+                ? '<button type="button" class="myth-btn is-gold" id="bm-equip-now">✨ 바로 착용하기!</button>'
+                : '<span class="bm-equipped-ok">✓ 멋지게 착용했어요!</span>') +
+              (morePending > 0
+                ? '<button type="button" class="myth-btn is-sky" id="bm-open-next">🎁 다음 상자 열기 (' + morePending + '개)</button>'
+                : '') +
+              '<button type="button" class="myth-btn is-green" id="bm-finish">월드맵으로 돌아가기 ➜</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      const eqBtn = root.querySelector('#bm-equip-now');
+      if (eqBtn) {
+        eqBtn.addEventListener('click', function () {
+          MythRPG.state.equipItem(r.item.id);
+          MythRPG.audio.playEquip();
+          equippedJustNow = true;
+          render();
+        });
+      }
+
+      const nextBoxBtn = root.querySelector('#bm-open-next');
+      if (nextBoxBtn) {
+        nextBoxBtn.addEventListener('click', function () {
+          const nextType = MythRPG.state.consumePendingBox(0);
+          if (nextType) {
+            currentBoxType = nextType;
+            phase = 'closed';
+            result = null;
+            MythRPG.audio.playTap();
+            render();
+          }
+        });
+      }
+
+      root.querySelector('#bm-finish').addEventListener('click', function () {
+        MythRPG.audio.playTap();
+        closeModal();
+        onDone();
+      });
+    }
+
+    render();
+  }
+
+  /* ===================== 3. 미션 클리어 & 차시 돌파 & 영웅 해금 연출 모달 ===================== */
+  function openClearModal(summary, clearRes, opts) {
+    opts = opts || {};
+    const onOpenRewardBox = opts.onOpenRewardBox || function () {};
+    const onBackToMap = opts.onBackToMap || function () {};
+    const root = getModalRoot();
+
+    if (summary.freeReview) {
+      const bonus = summary.score >= 80 ? 2 : 1;
+      MythRPG.state.addStarShards(bonus);
+      MythRPG.audio.playFlagPlant();
+      MythRPG.audio.burstSparkles(28);
+      root.innerHTML =
+        '<div class="myth-modal-backdrop">' +
+          '<div class="myth-modal clear-modal" role="dialog" aria-modal="true">' +
+            '<div class="cm-trophy">🏅</div>' +
+            '<h2>자유 복습 배틀 승리!</h2>' +
+            '<p class="cm-sub">총 <b>' + summary.total + '문제</b>를 물리쳤어요! (한 번에 맞힌 문제: ' + summary.firstTryCorrect + '개)</p>' +
+            '<div class="cm-reward-pills">' +
+              '<span class="cm-pill is-gold">✨ 복습 보너스 별 조각 +' + bonus + '개!</span>' +
+            '</div>' +
+            '<div class="cm-actions">' +
+              '<button type="button" class="myth-btn is-green" id="cm-done">월드맵으로 돌아가기 ➜</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      root.querySelector('#cm-done').addEventListener('click', function () {
+        MythRPG.audio.playTap();
+        closeModal();
+        onBackToMap();
+      });
+      return;
+    }
+
+    const stars = clearRes.newStars;
+    const isBreakthrough = clearRes.brokeThrough;
+    const unlockedHero = clearRes.unlockedHero;
+    const isGoldBox = clearRes.boxType === 'gold';
+
+    if (unlockedHero) {
+      MythRPG.audio.playHeroUnlock();
+      MythRPG.audio.burstSparkles(44);
+    } else if (isBreakthrough) {
+      MythRPG.audio.playFlagPlant();
+      MythRPG.audio.burstSparkles(34);
+    } else {
+      MythRPG.audio.playFlagPlant();
+      MythRPG.audio.burstSparkles(24);
+    }
+
+    const starsHTML = [1, 2, 3].map(function (n) {
+      const lit = stars >= n;
+      const fresh = n === stars && !clearRes.wasAlreadyCleared;
+      return '<span class="cm-star' + (lit ? ' lit' : '') + (fresh ? ' is-pop' : '') + '">★</span>';
+    }).join('');
+
+    let heroUnlockHTML = '';
+    if (unlockedHero) {
+      heroUnlockHTML =
+        '<div class="cm-hero-unlock">' +
+          '<div class="cm-hu-portrait">' + MythRPG.art.renderHeroPortrait(unlockedHero.id, false) + '</div>' +
+          '<div class="cm-hu-info">' +
+            '<div class="cm-hu-tag">⚡ 단원 보스 격파! 새 영웅 해금!</div>' +
+            '<strong>' + unlockedHero.name + ' (' + unlockedHero.title + ')</strong>' +
+            '<p>“' + unlockedHero.quote + '”</p>' +
+            '<button type="button" class="myth-btn is-sky is-xs" id="cm-use-hero">지금 ' + unlockedHero.name + ' 출전시키기</button>' +
+          '</div>' +
+        '</div>';
+    }
+
+    root.innerHTML =
+      '<div class="myth-modal-backdrop">' +
+        '<div class="myth-modal clear-modal' + (isBreakthrough ? ' is-breakthrough' : '') + '" role="dialog" aria-modal="true">' +
+          '<div class="cm-trophy">' + (isBreakthrough ? (clearRes.isBoss ? '👑' : '🚩') : '🎉') + '</div>' +
+          '<h2>' +
+            (isBreakthrough
+              ? (clearRes.isBoss ? '단원 보스 완전 정복!!' : '차시 돌파! 황금 깃발 획득!')
+              : (stars + '일 차 오늘의 미션 완료!')) +
+          '</h2>' +
+          '<div class="cm-stars-row" aria-label="진행 별 ' + stars + '/3">' + starsHTML + '</div>' +
+          '<p class="cm-sub">' +
+            (isBreakthrough
+              ? '별 3개를 모두 밝혀 황금 깃발을 꽂고 <b>다음 발판으로 점프</b>해요!'
+              : ('현재 발판 별 <b>' + stars + ' / 3</b> 점등! ' + (3 - stars) + '번 더 완료하면 다음 칸으로 점프해요!')) +
+          '</p>' +
+          '<div class="cm-reward-pills">' +
+            '<span class="cm-pill ' + (isGoldBox ? 'is-legend' : 'is-sky') + '">' +
+              (isGoldBox ? '👑 올림포스 황금상자 1개' : '🎁 모험 나무상자 1개') +
+            '</span>' +
+            (clearRes.bonusShards > 0
+              ? '<span class="cm-pill is-gold">✨ 차시 돌파 보너스 별 조각 +' + clearRes.bonusShards + '개!</span>'
+              : '') +
+          '</div>' +
+          heroUnlockHTML +
+          '<div class="cm-actions">' +
+            '<button type="button" class="myth-btn ' + (isGoldBox ? 'is-gold' : 'is-green') + ' is-lg" id="cm-open-box">' +
+              (isGoldBox ? '👑 올림포스 황금상자 열기!' : '🎁 모험 나무상자 열기!') +
+            '</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    const useHeroBtn = root.querySelector('#cm-use-hero');
+    if (useHeroBtn && unlockedHero) {
+      useHeroBtn.addEventListener('click', function () {
+        MythRPG.state.equipHero(unlockedHero.id);
+        MythRPG.audio.playEquip();
+        useHeroBtn.textContent = '✓ ' + unlockedHero.name + ' 출전 완료!';
+        useHeroBtn.disabled = true;
+      });
+    }
+
+    root.querySelector('#cm-open-box').addEventListener('click', function () {
+      MythRPG.audio.playTap();
+      closeModal();
+      onOpenRewardBox(clearRes.boxType);
+    });
+  }
+
+  /* ===================== 4. 자유 복습 모드 모달 ===================== */
+  function openFreeReviewModal(opts) {
+    opts = opts || {};
+    const onStartQuiz = opts.onStartQuiz || function () {};
+    const s = MythRPG.state.get();
+    let selUnitId = s.progress.unit;
+    let selLessonId = s.progress.lesson;
+    let selLevel = 'mix'; // 'mix' | 1 | 2 | 3 | 4
+    let selCount = 8;
+
+    function render() {
+      const units = MythRPG.data.UNIT_ORDER.map(function (id) { return global.MathBank.curriculum.getUnit(id); }).filter(Boolean);
+      const curUnit = global.MathBank.curriculum.getUnit(selUnitId) || units[0];
+      const lessons = (curUnit && curUnit.lessons) || [];
+      if (!lessons.some(function (l) { return l.id === selLessonId; }) && lessons[0]) {
+        selLessonId = lessons[0].id;
+      }
+      const wrongCount = (MythRPG.state.get().progress.wrongNotes || []).length;
+
+      const root = getModalRoot();
+      root.innerHTML =
+        '<div class="myth-modal-backdrop" id="fr-backdrop">' +
+          '<div class="myth-modal simple-modal" role="dialog" aria-modal="true">' +
+            '<div class="sm-head">' +
+              '<h2>📚 자유 복습 배틀 모드</h2>' +
+              '<button type="button" class="modal-x-btn" id="fr-close">✕</button>' +
+            '</div>' +
+            '<div class="sm-body">' +
+              '<p class="sm-desc">원하는 단원·차시·난이도를 골라 신화 배틀로 자유롭게 복습해요! 완료하면 <b>별 조각 보너스</b>도 받을 수 있어요.</p>' +
+              '<div class="sm-field">' +
+                '<label>단원 선택</label>' +
+                '<select id="fr-unit">' +
+                  units.map(function (u) {
+                    const reg = MythRPG.data.getRegion(u.id);
+                    return '<option value="' + u.id + '"' + (u.id === selUnitId ? ' selected' : '') + '>' +
+                      '[' + reg.code + '] ' + u.title + ' — ' + reg.regionName +
+                    '</option>';
+                  }).join('') +
+                '</select>' +
+              '</div>' +
+              '<div class="sm-field">' +
+                '<label>차시 선택</label>' +
+                '<select id="fr-lesson">' +
+                  lessons.map(function (l, i) {
+                    return '<option value="' + l.id + '"' + (l.id === selLessonId ? ' selected' : '') + '>' +
+                      (i + 1) + '차시 · ' + l.title +
+                    '</option>';
+                  }).join('') +
+                '</select>' +
+              '</div>' +
+              '<div class="sm-field">' +
+                '<label>난이도</label>' +
+                '<div class="sm-chip-row">' +
+                  [
+                    { v: 'mix', l: '🎯 교과서+익힘' },
+                    { v: '1', l: '🌱 Lv.1 개념' },
+                    { v: '2', l: '📘 Lv.2 유형' },
+                    { v: '3', l: '🔥 Lv.3 응용' },
+                    { v: '4', l: '★ Lv.4 심화' }
+                  ].map(function (item) {
+                    return '<button type="button" class="sm-chip' + (String(selLevel) === item.v ? ' active' : '') + '" data-fr-lvl="' + item.v + '">' + item.l + '</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+              '<div class="sm-field">' +
+                '<label>문항 수</label>' +
+                '<div class="sm-chip-row">' +
+                  [5, 8, 10].map(function (n) {
+                    return '<button type="button" class="sm-chip' + (selCount === n ? ' active' : '') + '" data-fr-cnt="' + n + '">' + n + '문제</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+              (wrongCount > 0
+                ? '<div class="sm-wrong-box">' +
+                    '<span>📝 저장된 오답 <b>' + wrongCount + '문제</b>가 있어요!</span>' +
+                    '<button type="button" class="myth-btn is-gold is-sm" id="fr-start-wrong">🔄 다른 숫자 오답 복습</button>' +
+                  '</div>'
+                : '') +
+              '<div class="sm-classic-link">' +
+                '🖨️ A4 컬러 일일학습지 PDF 인쇄가 필요하다면 ' +
+                '<a href="../math-bank-2/" target="_blank" rel="noopener">기존 문제은행(math-bank-2) 열기 ↗</a>' +
+              '</div>' +
+            '</div>' +
+            '<div class="sm-foot">' +
+              '<button type="button" class="myth-btn is-green is-lg is-block" id="fr-start">⚔️ 자유 복습 배틀 시작!</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      root.querySelector('#fr-close').addEventListener('click', closeModal);
+      root.querySelector('#fr-backdrop').addEventListener('click', function (e) {
+        if (e.target.id === 'fr-backdrop') closeModal();
+      });
+      root.querySelector('#fr-unit').addEventListener('change', function (e) {
+        selUnitId = e.target.value;
+        selLessonId = '';
+        render();
+      });
+      root.querySelector('#fr-lesson').addEventListener('change', function (e) {
+        selLessonId = e.target.value;
+      });
+      root.querySelectorAll('[data-fr-lvl]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          MythRPG.audio.playTap();
+          selLevel = btn.getAttribute('data-fr-lvl');
+          render();
+        });
+      });
+      root.querySelectorAll('[data-fr-cnt]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          MythRPG.audio.playTap();
+          selCount = Number(btn.getAttribute('data-fr-cnt'));
+          render();
+        });
+      });
+
+      const wrongBtn = root.querySelector('#fr-start-wrong');
+      if (wrongBtn) {
+        wrongBtn.addEventListener('click', function () {
+          const notes = MythRPG.state.get().progress.wrongNotes.slice(0, 8);
+          const roundSet = global.MathBank.engine.buildWrongNoteVariantQuiz(notes);
+          MythRPG.audio.playPop();
+          closeModal();
+          onStartQuiz({
+            unit: selUnitId,
+            lesson: selLessonId,
+            roundSet: roundSet,
+            freeReview: true,
+            wrongMode: true
+          });
+        });
+      }
+
+      root.querySelector('#fr-start').addEventListener('click', function () {
+        let roundSet = null;
+        if (selLevel === 'mix') {
+          const lv1 = Math.ceil(selCount * 0.5);
+          roundSet = global.MathBank.engine.buildMixedLessonSet({
+            unitId: selUnitId,
+            lessonId: selLessonId,
+            counts: { 1: lv1, 2: selCount - lv1, 3: 0, 4: 0 }
+          });
+        } else {
+          roundSet = global.MathBank.engine.buildLevelPracticeSet({
+            unitId: selUnitId,
+            lessonId: selLessonId,
+            level: Number(selLevel),
+            count: selCount
+          });
+        }
+        MythRPG.audio.playPop();
+        closeModal();
+        onStartQuiz({
+          unit: selUnitId,
+          lesson: selLessonId,
+          roundSet: roundSet,
+          freeReview: true
+        });
+      });
+    }
+
+    render();
+  }
+
+  /* ===================== 5. 12단원 올림포스 대륙 전체 지도 모달 ===================== */
+  function openAtlasModal(currentUnitId, onSelectUnit) {
+    const s = MythRPG.state.get();
+    function buildSemGrid(sem, label) {
+      const units = global.MathBank.curriculum.getUnitsBySemester(sem) || [];
+      return (
+        '<div class="atlas-sec">' +
+          '<div class="atlas-sec-title">' + label + '</div>' +
+          '<div class="atlas-grid">' +
+            units.map(function (u) {
+              const reg = MythRPG.data.getRegion(u.id);
+              const hero = MythRPG.data.getHero(reg.heroId);
+              const clearedCnt = u.lessons.filter(function (l) { return MythRPG.state.isLessonCleared(l.id); }).length;
+              const isUnitDone = MythRPG.state.isUnitCleared(u.id);
+              const isCur = u.id === currentUnitId;
+              return (
+                '<button type="button" class="atlas-card' + (isCur ? ' is-cur' : '') + (isUnitDone ? ' is-done' : '') + '" data-atlas-unit="' + u.id + '">' +
+                  '<div class="ac-top">' +
+                    '<span class="ac-code">' + reg.code + '</span>' +
+                    '<span class="ac-prog">' + (isUnitDone ? '👑 클리어!' : (clearedCnt + '/' + u.lessons.length + ' 차시')) + '</span>' +
+                  '</div>' +
+                  '<div class="ac-region">' + reg.regionName + '</div>' +
+                  '<div class="ac-math">' + u.title + '</div>' +
+                  '<div class="ac-hero">' +
+                    '<span class="ac-hero-dot">' + (s.collection.unlockedHeroes.indexOf(hero.id) >= 0 ? '⚡ ' : '🔒 ') + hero.name + '</span>' +
+                  '</div>' +
+                '</button>'
+              );
+            }).join('') +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    const root = getModalRoot();
+    root.innerHTML =
+      '<div class="myth-modal-backdrop" id="at-backdrop">' +
+        '<div class="myth-modal atlas-modal" role="dialog" aria-modal="true">' +
+          '<div class="sm-head">' +
+            '<h2>🗺️ 올림포스 12단원 월드맵 이동</h2>' +
+            '<button type="button" class="modal-x-btn" id="at-close">✕</button>' +
+          '</div>' +
+          '<div class="sm-body atlas-body">' +
+            buildSemGrid('2-1', '🌸 2학년 1학기 (1~6단원)') +
+            buildSemGrid('2-2', '🍂 2학년 2학기 (1~6단원)') +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    root.querySelector('#at-close').addEventListener('click', closeModal);
+    root.querySelector('#at-backdrop').addEventListener('click', function (e) {
+      if (e.target.id === 'at-backdrop') closeModal();
+    });
+    root.querySelectorAll('[data-atlas-unit]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const uid = btn.getAttribute('data-atlas-unit');
+        MythRPG.audio.playTap();
+        closeModal();
+        onSelectUnit(uid);
+      });
+    });
+  }
+
+  /* ===================== 6. 설정 · JSON 백업 · 빠른 테스트 도구 모달 ===================== */
+  function openSettingsModal(opts) {
+    opts = opts || {};
+    const onChanged = opts.onChanged || function () {};
+    const onOpenBox = opts.onOpenBox || function () {};
+    const onSimClear = opts.onSimClear || function () {};
+
+    function render() {
+      const s = MythRPG.state.get();
+      const root = getModalRoot();
+      root.innerHTML =
+        '<div class="myth-modal-backdrop" id="st-backdrop">' +
+          '<div class="myth-modal simple-modal" role="dialog" aria-modal="true">' +
+            '<div class="sm-head">' +
+              '<h2>⚙️ 모험 설정 & 데이터 백업</h2>' +
+              '<button type="button" class="modal-x-btn" id="st-close">✕</button>' +
+            '</div>' +
+            '<div class="sm-body">' +
+              '<div class="sm-field">' +
+                '<label>오늘의 미션 문제 수 (기본 8문제)</label>' +
+                '<div class="sm-chip-row">' +
+                  [4, 6, 8, 10, 12].map(function (n) {
+                    return '<button type="button" class="sm-chip' + (s.progress.questionsPerDay === n ? ' active' : '') + '" data-qpd="' + n + '">' + n + '문제</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>' +
+              '<div class="sm-field sm-toggle-row">' +
+                '<button type="button" class="sm-chip' + (!s.settings.muted ? ' active' : '') + '" id="st-sound">🔊 효과음 ' + (!s.settings.muted ? 'ON' : 'OFF') + '</button>' +
+                '<button type="button" class="sm-chip' + (s.settings.autoRead ? ' active' : '') + '" id="st-autoread">🗣️ 문제 자동 읽기 ' + (s.settings.autoRead ? 'ON' : 'OFF') + '</button>' +
+              '</div>' +
+              '<div class="sm-field">' +
+                '<label>💾 JSON 데이터 백업 / 복원 (키: math_bank_2_myth_rpg_v1)</label>' +
+                '<div class="sm-chip-row">' +
+                  '<button type="button" class="myth-btn is-sky is-sm" id="st-export">⬇️ JSON 내보내기</button>' +
+                  '<label class="myth-btn is-soft is-sm sm-file-lbl">⬆️ JSON 불러오기<input type="file" id="st-import" accept="application/json" hidden /></label>' +
+                '</div>' +
+              '</div>' +
+              '<div class="sm-test-box">' +
+                '<div class="stb-head">🧪 테스트용 체험 도구 (기획·기능 확인용)</div>' +
+                '<div class="sm-chip-row">' +
+                  '<button type="button" class="sm-chip" id="tst-wood">🎁 나무상자 뽑기</button>' +
+                  '<button type="button" class="sm-chip" id="tst-gold">👑 황금상자 뽑기</button>' +
+                  '<button type="button" class="sm-chip" id="tst-shards">✨ 별 조각 +20</button>' +
+                  '<button type="button" class="sm-chip" id="tst-day">⭐ 현재 차시 +1일 완료</button>' +
+                  '<button type="button" class="sm-chip is-danger" id="tst-reset">↺ 초기화</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      root.querySelector('#st-close').addEventListener('click', closeModal);
+      root.querySelector('#st-backdrop').addEventListener('click', function (e) {
+        if (e.target.id === 'st-backdrop') closeModal();
+      });
+
+      root.querySelectorAll('[data-qpd]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          MythRPG.audio.playTap();
+          MythRPG.state.setQuestionsPerDay(Number(btn.getAttribute('data-qpd')));
+          onChanged();
+          render();
+        });
+      });
+
+      root.querySelector('#st-sound').addEventListener('click', function () {
+        const nextMuted = !MythRPG.state.get().settings.muted;
+        MythRPG.state.updateSettings({ muted: nextMuted });
+        MythRPG.audio.setMuted(nextMuted);
+        if (!nextMuted) MythRPG.audio.playPop();
+        onChanged();
+        render();
+      });
+
+      root.querySelector('#st-autoread').addEventListener('click', function () {
+        const nextAuto = !MythRPG.state.get().settings.autoRead;
+        MythRPG.state.updateSettings({ autoRead: nextAuto });
+        MythRPG.audio.playTap();
+        onChanged();
+        render();
+      });
+
+      root.querySelector('#st-export').addEventListener('click', function () {
+        const blob = new Blob([MythRPG.state.exportJSON()], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'math-myth-2-backup-' + new Date().toISOString().slice(0, 10) + '.json';
+        a.click();
+        URL.revokeObjectURL(url);
+        MythRPG.audio.playPop();
+      });
+
+      root.querySelector('#st-import').addEventListener('change', function (e) {
+        const file = e.target.files && e.target.files[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = function () {
+          try {
+            MythRPG.state.importJSON(String(reader.result || ''));
+            MythRPG.audio.playFlagPlant();
+            onChanged();
+            closeModal();
+            alert('백업 데이터를 성공적으로 불러왔어요!');
+          } catch (err) {
+            alert(err.message || '파일을 읽을 수 없어요.');
+          }
+        };
+        reader.readAsText(file);
+      });
+
+      root.querySelector('#tst-wood').addEventListener('click', function () {
+        closeModal();
+        onOpenBox('wood');
+      });
+      root.querySelector('#tst-gold').addEventListener('click', function () {
+        closeModal();
+        onOpenBox('gold');
+      });
+      root.querySelector('#tst-shards').addEventListener('click', function () {
+        MythRPG.state.addStarShards(20);
+        MythRPG.audio.playShardGain();
+        onChanged();
+        render();
+      });
+      root.querySelector('#tst-day').addEventListener('click', function () {
+        closeModal();
+        onSimClear();
+      });
+      root.querySelector('#tst-reset').addEventListener('click', function () {
+        if (global.confirm('올림포스 모험 진행도와 수집한 장비를 처음 상태로 되돌릴까요?')) {
+          MythRPG.state.resetAll();
+          MythRPG.audio.playTap();
+          onChanged();
+          closeModal();
+        }
+      });
+    }
+
+    render();
+  }
+
+  MythRPG.modals = {
+    close: closeModal,
+    openWardrobe: openWardrobeModal,
+    openBox: openBoxModal,
+    openClear: openClearModal,
+    openFreeReview: openFreeReviewModal,
+    openAtlas: openAtlasModal,
+    openSettings: openSettingsModal
+  };
+})(window);

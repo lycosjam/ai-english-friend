@@ -1,0 +1,556 @@
+/* =========================================================
+   js/myth-state.js · localStorage(math_bank_2_myth_rpg_v1) + 가챠(4중 안전장치) + 제작소 + 진도
+   ========================================================= */
+(function (global) {
+  'use strict';
+  const MythRPG = (global.MythRPG = global.MythRPG || {});
+
+  const STORE_KEY = 'math_bank_2_myth_rpg_v1';
+
+  const DEFAULT_STATE = {
+    version: 1,
+    progress: {
+      semester: '2-1',
+      unit: '2-1-u1',
+      lesson: '2-1-u1-l1',
+      dailyStars: 0,
+      questionsPerDay: 8,
+      lessonStars: {},     // lessonId -> 0..3
+      clearedLessons: [],  // [lessonId...]
+      clearedUnits: [],    // [unitId...]
+      totalMissions: 0,
+      totalSolved: 0,
+      wrongNotes: []       // 자유 복습 오답노트용 (기존 math-bank-2와 충돌 방지)
+    },
+    collection: {
+      unlockedHeroes: ['apollo_kid'],
+      unlockedItems: ['helm_trainee', 'armor_trainee', 'weapon_wood'],
+      claimedSets: [],
+      starShards: 0,
+      boxPityCount: 0,     // 0..4 (4에서 열면 5회차 확정 천장!)
+      pendingBoxes: []     // ['wood' | 'gold', ...]
+    },
+    equipped: {
+      heroId: 'apollo_kid',
+      helmetId: 'helm_trainee',
+      outfitId: 'armor_trainee',
+      weaponId: 'weapon_wood'
+    },
+    settings: {
+      playerName: '올림포스 탐험가',
+      muted: false,
+      autoRead: false
+    }
+  };
+
+  let state = null;
+
+  function clone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function uniq(arr) {
+    const out = [];
+    const seen = {};
+    (arr || []).forEach(function (v) {
+      if (v && !seen[v]) { seen[v] = true; out.push(v); }
+    });
+    return out;
+  }
+
+  function load() {
+    try {
+      const raw = global.localStorage.getItem(STORE_KEY);
+      if (!raw) {
+        state = clone(DEFAULT_STATE);
+        return state;
+      }
+      const parsed = JSON.parse(raw);
+      state = clone(DEFAULT_STATE);
+      if (parsed && typeof parsed === 'object') {
+        Object.assign(state.progress, parsed.progress || {});
+        Object.assign(state.collection, parsed.collection || {});
+        Object.assign(state.equipped, parsed.equipped || {});
+        Object.assign(state.settings, parsed.settings || {});
+      }
+      state.progress.questionsPerDay = Math.max(4, Math.min(12, Math.floor(Number(state.progress.questionsPerDay) || 8)));
+      if (!state.progress.lessonStars || typeof state.progress.lessonStars !== 'object') state.progress.lessonStars = {};
+      state.progress.clearedLessons = uniq(state.progress.clearedLessons);
+      state.progress.clearedUnits = uniq(state.progress.clearedUnits);
+      if (!Array.isArray(state.progress.wrongNotes)) state.progress.wrongNotes = [];
+      state.collection.unlockedHeroes = uniq(['apollo_kid'].concat(state.collection.unlockedHeroes || []));
+      state.collection.unlockedItems = uniq(['helm_trainee', 'armor_trainee', 'weapon_wood'].concat(state.collection.unlockedItems || []));
+      state.collection.claimedSets = uniq(state.collection.claimedSets);
+      state.collection.starShards = Math.max(0, Math.floor(Number(state.collection.starShards) || 0));
+      state.collection.boxPityCount = Math.max(0, Math.min(4, Math.floor(Number(state.collection.boxPityCount) || 0)));
+      if (!Array.isArray(state.collection.pendingBoxes)) state.collection.pendingBoxes = [];
+      // 동기화: dailyStars는 현재 선택 차시 별 개수와 일치시킴
+      state.progress.dailyStars = Number(state.progress.lessonStars[state.progress.lesson] || 0);
+      return state;
+    } catch (_) {
+      state = clone(DEFAULT_STATE);
+      return state;
+    }
+  }
+
+  function save() {
+    try {
+      global.localStorage.setItem(STORE_KEY, JSON.stringify(state));
+    } catch (_) {}
+  }
+
+  function get() {
+    if (!state) load();
+    return state;
+  }
+
+  function getLessonStars(lessonId) {
+    const s = get();
+    return Math.max(0, Math.min(3, Number(s.progress.lessonStars[lessonId] || 0)));
+  }
+
+  function isLessonCleared(lessonId) {
+    const s = get();
+    return s.progress.clearedLessons.indexOf(lessonId) >= 0 || getLessonStars(lessonId) >= 3;
+  }
+
+  function isUnitCleared(unitId) {
+    const s = get();
+    return s.progress.clearedUnits.indexOf(unitId) >= 0;
+  }
+
+  function getUnitLessons(unitId) {
+    const u = global.MathBank && global.MathBank.curriculum ? global.MathBank.curriculum.getUnit(unitId) : null;
+    return (u && u.lessons) ? u.lessons : [];
+  }
+
+  function isBossLesson(unitId, lessonId) {
+    const lessons = getUnitLessons(unitId);
+    if (!lessons.length) return false;
+    return lessons[lessons.length - 1].id === lessonId;
+  }
+
+  function getNextLessonTarget(unitId, lessonId) {
+    const lessons = getUnitLessons(unitId);
+    const idx = lessons.findIndex(function (l) { return l.id === lessonId; });
+    if (idx >= 0 && idx < lessons.length - 1) {
+      return {
+        semester: unitId.slice(0, 3),
+        unitId: unitId,
+        lessonId: lessons[idx + 1].id,
+        movedUnit: false
+      };
+    }
+    // 다음 단원의 첫 차시로 이동
+    const order = MythRPG.data.UNIT_ORDER;
+    const uIdx = order.indexOf(unitId);
+    if (uIdx >= 0 && uIdx < order.length - 1) {
+      const nextUnitId = order[uIdx + 1];
+      const nextLessons = getUnitLessons(nextUnitId);
+      if (nextLessons.length) {
+        return {
+          semester: nextUnitId.slice(0, 3),
+          unitId: nextUnitId,
+          lessonId: nextLessons[0].id,
+          movedUnit: true
+        };
+      }
+    }
+    return null;
+  }
+
+  function setSelection(unitId, lessonId) {
+    const s = get();
+    const lessons = getUnitLessons(unitId);
+    let targetLessonId = lessonId;
+    if (!targetLessonId || !lessons.some(function (l) { return l.id === targetLessonId; })) {
+      // 해당 단원에서 아직 클리어하지 않은 첫 차시, 모두 클리어했다면 마지막 차시 선택
+      const firstTodo = lessons.find(function (l) { return !isLessonCleared(l.id); });
+      targetLessonId = firstTodo ? firstTodo.id : (lessons[0] ? lessons[0].id : '');
+    }
+    s.progress.semester = unitId.slice(0, 3);
+    s.progress.unit = unitId;
+    s.progress.lesson = targetLessonId;
+    s.progress.dailyStars = getLessonStars(targetLessonId);
+    save();
+  }
+
+  function setQuestionsPerDay(n) {
+    const s = get();
+    s.progress.questionsPerDay = Math.max(4, Math.min(12, Math.floor(Number(n) || 8)));
+    save();
+    return s.progress.questionsPerDay;
+  }
+
+  function updateSettings(patch) {
+    const s = get();
+    Object.assign(s.settings, patch || {});
+    save();
+  }
+
+  function recordQuestionAttempt(isCorrect, q) {
+    const s = get();
+    s.progress.totalSolved = (s.progress.totalSolved || 0) + 1;
+    if (!isCorrect && q) {
+      const key = q.fp || (q.templateId + ':' + q.prompt);
+      const idx = s.progress.wrongNotes.findIndex(function (w) { return w.key === key; });
+      const entry = {
+        id: 'mw_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
+        key: key,
+        fp: q.fp || key,
+        unitId: q.unitId || '',
+        lessonId: q.lessonId || '',
+        level: q.level || 1,
+        templateId: q.templateId || '',
+        prompt: q.prompt || '',
+        answer: q.answer,
+        answerUnit: q.answerUnit || '',
+        explanation: q.explanation || '',
+        question: q,
+        addedAt: new Date().toISOString()
+      };
+      if (idx >= 0) s.progress.wrongNotes[idx] = entry;
+      else {
+        s.progress.wrongNotes.unshift(entry);
+        if (s.progress.wrongNotes.length > 50) s.progress.wrongNotes = s.progress.wrongNotes.slice(0, 50);
+      }
+    }
+    save();
+  }
+
+  function removeWrongNote(idOrKey) {
+    const s = get();
+    s.progress.wrongNotes = s.progress.wrongNotes.filter(function (w) {
+      return w.id !== idOrKey && w.key !== idOrKey && w.fp !== idOrKey;
+    });
+    save();
+  }
+
+  /* 일일 미션(8문제) 완료 처리 → 별 점등(1~3) / 차시 돌파 / 황금 깃발 / 보스 영웅 해금 / 상자 지급 */
+  function completeDailyMission(unitId, lessonId) {
+    const s = get();
+    const prevStars = getLessonStars(lessonId);
+    const wasAlreadyCleared = isLessonCleared(lessonId);
+    const nextStars = Math.min(3, prevStars + 1);
+    s.progress.lessonStars[lessonId] = nextStars;
+    s.progress.dailyStars = nextStars;
+    s.progress.totalMissions = (s.progress.totalMissions || 0) + 1;
+
+    const brokeThrough = !wasAlreadyCleared && nextStars >= 3;
+    const boss = isBossLesson(unitId, lessonId);
+    let boxType = 'wood';
+    let bonusShards = 0;
+    let unlockedHero = null;
+    let nextTarget = null;
+
+    if (brokeThrough) {
+      if (s.progress.clearedLessons.indexOf(lessonId) < 0) {
+        s.progress.clearedLessons.push(lessonId);
+      }
+      bonusShards = 3;
+      s.collection.starShards += bonusShards;
+
+      if (boss) {
+        boxType = 'gold'; // 보스 차시 돌파 시 올림포스 황금상자 승급!
+        if (s.progress.clearedUnits.indexOf(unitId) < 0) {
+          s.progress.clearedUnits.push(unitId);
+        }
+        const region = MythRPG.data.getRegion(unitId);
+        if (region && region.heroId && s.collection.unlockedHeroes.indexOf(region.heroId) < 0) {
+          s.collection.unlockedHeroes.push(region.heroId);
+          unlockedHero = MythRPG.data.getHero(region.heroId);
+        }
+      }
+
+      nextTarget = getNextLessonTarget(unitId, lessonId);
+      if (nextTarget) {
+        s.progress.semester = nextTarget.semester;
+        s.progress.unit = nextTarget.unitId;
+        s.progress.lesson = nextTarget.lessonId;
+        s.progress.dailyStars = getLessonStars(nextTarget.lessonId);
+      }
+    }
+
+    save();
+    return {
+      unitId: unitId,
+      lessonId: lessonId,
+      prevStars: prevStars,
+      newStars: nextStars,
+      wasAlreadyCleared: wasAlreadyCleared,
+      brokeThrough: brokeThrough,
+      isBoss: boss,
+      boxType: boxType,
+      bonusShards: bonusShards,
+      unlockedHero: unlockedHero,
+      nextTarget: nextTarget
+    };
+  }
+
+  /* ===================== 4중 안전장치 가챠 상자 개봉 로직 ===================== */
+  function rollRarityByRates(rates) {
+    const r = Math.random() * 100;
+    let acc = 0;
+    const order = ['common', 'rare', 'epic', 'legendary'];
+    for (let i = 0; i < order.length; i++) {
+      acc += Number(rates[order[i]] || 0);
+      if (r < acc) return order[i];
+    }
+    return 'rare';
+  }
+
+  function openBox(boxType) {
+    const s = get();
+    const boxDef = MythRPG.data.BOX_TYPES[boxType] || MythRPG.data.BOX_TYPES.wood;
+    const ownedSet = {};
+    s.collection.unlockedItems.forEach(function (id) { ownedSet[id] = true; });
+
+    const nextPity = s.collection.boxPityCount + 1;
+    const isPityHit = nextPity >= 5;
+    let item = null;
+    let rolledRarity = 'common';
+    let pityTriggered = false;
+
+    if (isPityHit) {
+      // 5회 개봉 천장: 영웅 등급 이상 + 미보유 아이템 100% 확정!
+      pityTriggered = true;
+      s.collection.boxPityCount = 0;
+      const unownedEpicPlus = MythRPG.data.ITEMS.filter(function (it) {
+        return (it.rarity === 'epic' || it.rarity === 'legendary') && !ownedSet[it.id];
+      });
+      if (unownedEpicPlus.length > 0) {
+        // 전설 25% / 영웅 75% 가중치 (해당 등급 미보유 있을 때)
+        const unownedLeg = unownedEpicPlus.filter(function (it) { return it.rarity === 'legendary'; });
+        const unownedEpic = unownedEpicPlus.filter(function (it) { return it.rarity === 'epic'; });
+        let pool = unownedEpicPlus;
+        if (unownedLeg.length && unownedEpic.length) {
+          pool = Math.random() < 0.28 ? unownedLeg : unownedEpic;
+        }
+        item = pool[Math.floor(Math.random() * pool.length)];
+        rolledRarity = item.rarity;
+      } else {
+        // 모든 영웅/전설 보유 시 미보유 전체 중 최고 등급 우선, 전부 보유 시 영웅/전설 중복 대환급
+        const anyUnowned = MythRPG.data.ITEMS.filter(function (it) { return !ownedSet[it.id]; });
+        if (anyUnowned.length > 0) {
+          anyUnowned.sort(function (a, b) {
+            return MythRPG.data.RARITIES[b.rarity].order - MythRPG.data.RARITIES[a.rarity].order;
+          });
+          const topOrder = MythRPG.data.RARITIES[anyUnowned[0].rarity].order;
+          const topPool = anyUnowned.filter(function (it) { return MythRPG.data.RARITIES[it.rarity].order === topOrder; });
+          item = topPool[Math.floor(Math.random() * topPool.length)];
+          rolledRarity = item.rarity;
+        } else {
+          const highPool = MythRPG.data.ITEMS.filter(function (it) {
+            return it.rarity === 'epic' || it.rarity === 'legendary';
+          });
+          item = highPool[Math.floor(Math.random() * highPool.length)];
+          rolledRarity = item.rarity;
+        }
+      }
+    } else {
+      s.collection.boxPityCount = nextPity;
+      rolledRarity = rollRarityByRates(boxDef.rates);
+      const poolAll = MythRPG.data.getItemsByRarity(rolledRarity);
+      const poolUnowned = poolAll.filter(function (it) { return !ownedSet[it.id]; });
+
+      // 스마트 드롭: 해당 등급 내 미보유 존재 시 80% 확률로 미보유 우선
+      if (poolUnowned.length > 0 && Math.random() < 0.8) {
+        item = poolUnowned[Math.floor(Math.random() * poolUnowned.length)];
+      } else {
+        item = poolAll[Math.floor(Math.random() * poolAll.length)];
+      }
+    }
+
+    const isDuplicate = !!ownedSet[item.id];
+    let refundShards = 0;
+
+    if (isDuplicate) {
+      refundShards = MythRPG.data.RARITIES[item.rarity].refund;
+      s.collection.starShards += refundShards;
+    } else {
+      s.collection.unlockedItems.push(item.id);
+    }
+
+    save();
+    return {
+      boxType: boxDef.id,
+      boxName: boxDef.name,
+      item: item,
+      rarity: MythRPG.data.RARITIES[item.rarity],
+      isNew: !isDuplicate,
+      isDuplicate: isDuplicate,
+      refundShards: refundShards,
+      pityTriggered: pityTriggered,
+      pityAfter: s.collection.boxPityCount
+    };
+  }
+
+  function addPendingBox(boxType) {
+    const s = get();
+    s.collection.pendingBoxes.push(boxType === 'gold' ? 'gold' : 'wood');
+    save();
+  }
+
+  function consumePendingBox(index) {
+    const s = get();
+    const idx = (index != null && index >= 0 && index < s.collection.pendingBoxes.length) ? index : 0;
+    if (!s.collection.pendingBoxes.length) return null;
+    const type = s.collection.pendingBoxes.splice(idx, 1)[0];
+    save();
+    return type;
+  }
+
+  function addStarShards(amount) {
+    const s = get();
+    s.collection.starShards += Math.max(0, Math.floor(Number(amount) || 0));
+    save();
+    return s.collection.starShards;
+  }
+
+  /* 도감 확정 제작소: 별 조각으로 잠긴 장비 직접 해금 */
+  function craftItem(itemId) {
+    const s = get();
+    const item = MythRPG.data.getItem(itemId);
+    if (!item) return { ok: false, reason: '존재하지 않는 장비예요.' };
+    if (s.collection.unlockedItems.indexOf(itemId) >= 0) {
+      return { ok: false, reason: '이미 보유한 장비예요.' };
+    }
+    const cost = MythRPG.data.RARITIES[item.rarity].craftCost;
+    if (s.collection.starShards < cost) {
+      return { ok: false, reason: '별 조각이 ' + (cost - s.collection.starShards) + '개 더 필요해요!' };
+    }
+    s.collection.starShards -= cost;
+    s.collection.unlockedItems.push(itemId);
+    save();
+    return { ok: true, item: item, cost: cost, remainingShards: s.collection.starShards };
+  }
+
+  /* 세트 완성 보너스 확인 & 수령 */
+  function getSetStatus(setId) {
+    const s = get();
+    const set = MythRPG.data.getSet(setId);
+    if (!set) return { ownedCount: 0, complete: false, claimed: false, canClaim: false };
+    const ids = [set.helmet.id, set.outfit.id, set.weapon.id];
+    const ownedCount = ids.filter(function (id) {
+      return s.collection.unlockedItems.indexOf(id) >= 0;
+    }).length;
+    const complete = ownedCount === 3;
+    const claimed = s.collection.claimedSets.indexOf(setId) >= 0;
+    return {
+      ownedCount: ownedCount,
+      complete: complete,
+      claimed: claimed,
+      canClaim: complete && !claimed
+    };
+  }
+
+  function getClaimableSetCount() {
+    return MythRPG.data.SETS.filter(function (set) {
+      return getSetStatus(set.id).canClaim;
+    }).length;
+  }
+
+  function claimSetReward(setId) {
+    const s = get();
+    const st = getSetStatus(setId);
+    if (!st.canClaim) return { ok: false };
+    const set = MythRPG.data.getSet(setId);
+    s.collection.claimedSets.push(setId);
+    if (set.reward.type === 'shards') {
+      s.collection.starShards += set.reward.amount;
+    } else if (set.reward.type === 'box') {
+      for (let i = 0; i < (set.reward.amount || 1); i++) {
+        s.collection.pendingBoxes.push(set.reward.boxType || 'wood');
+      }
+    }
+    save();
+    return { ok: true, set: set, reward: set.reward };
+  }
+
+  /* 장비/영웅 장착 */
+  function equipItem(itemId) {
+    const s = get();
+    const item = MythRPG.data.getItem(itemId);
+    if (!item) return false;
+    if (s.collection.unlockedItems.indexOf(itemId) < 0) return false;
+    if (item.slot === 'helmet') s.equipped.helmetId = item.id;
+    else if (item.slot === 'outfit') s.equipped.outfitId = item.id;
+    else if (item.slot === 'weapon') s.equipped.weaponId = item.id;
+    save();
+    return true;
+  }
+
+  function equipSet(setId) {
+    const s = get();
+    const set = MythRPG.data.getSet(setId);
+    if (!set) return false;
+    let changed = false;
+    if (s.collection.unlockedItems.indexOf(set.helmet.id) >= 0) { s.equipped.helmetId = set.helmet.id; changed = true; }
+    if (s.collection.unlockedItems.indexOf(set.outfit.id) >= 0) { s.equipped.outfitId = set.outfit.id; changed = true; }
+    if (s.collection.unlockedItems.indexOf(set.weapon.id) >= 0) { s.equipped.weaponId = set.weapon.id; changed = true; }
+    if (changed) save();
+    return changed;
+  }
+
+  function equipHero(heroId) {
+    const s = get();
+    if (s.collection.unlockedHeroes.indexOf(heroId) < 0) return false;
+    s.equipped.heroId = heroId;
+    save();
+    return true;
+  }
+
+  /* JSON 백업 내보내기 / 불러오기 / 초기화 */
+  function exportJSON() {
+    return JSON.stringify(get(), null, 2);
+  }
+
+  function importJSON(str) {
+    const parsed = JSON.parse(str);
+    if (!parsed || typeof parsed !== 'object' || !parsed.progress || !parsed.collection) {
+      throw new Error('올바른 올림포스 모험 백업 파일이 아니에요.');
+    }
+    global.localStorage.setItem(STORE_KEY, JSON.stringify(parsed));
+    return load();
+  }
+
+  function resetAll() {
+    state = clone(DEFAULT_STATE);
+    save();
+    return state;
+  }
+
+  load();
+
+  MythRPG.state = {
+    STORE_KEY: STORE_KEY,
+    get: get,
+    save: save,
+    getLessonStars: getLessonStars,
+    isLessonCleared: isLessonCleared,
+    isUnitCleared: isUnitCleared,
+    getUnitLessons: getUnitLessons,
+    isBossLesson: isBossLesson,
+    getNextLessonTarget: getNextLessonTarget,
+    setSelection: setSelection,
+    setQuestionsPerDay: setQuestionsPerDay,
+    updateSettings: updateSettings,
+    recordQuestionAttempt: recordQuestionAttempt,
+    removeWrongNote: removeWrongNote,
+    completeDailyMission: completeDailyMission,
+    openBox: openBox,
+    addPendingBox: addPendingBox,
+    consumePendingBox: consumePendingBox,
+    addStarShards: addStarShards,
+    craftItem: craftItem,
+    getSetStatus: getSetStatus,
+    getClaimableSetCount: getClaimableSetCount,
+    claimSetReward: claimSetReward,
+    equipItem: equipItem,
+    equipSet: equipSet,
+    equipHero: equipHero,
+    exportJSON: exportJSON,
+    importJSON: importJSON,
+    resetAll: resetAll
+  };
+})(window);
