@@ -16,11 +16,12 @@
     stars: 0,
     totalSolved: 0,
     totalCorrect: 0,
-    lessonProgress: {}, // lessonId -> { completed: true, bestPct: 100, attempts: 1 }
+    lessonProgress: {}, // lessonId -> { completed, completedDays: [1,2,3], totalDays: 3, dayScores: {}, bestPct, attempts, updatedAt }
     wrongNotes: [],     // [{ id, key, fp, unitId, lessonId, level, templateId, drillTopicId, drillStyle, prompt, answer, answerUnit, explanation, addedAt, question }]
     recentRounds: [],   // [{ id, title, seed, unitIds, counts, createdAt }]
-    activeSessions: {}, // sessionKey -> { key, kind, title, mode, unitId, lessonId, lessonMode, stepLevel, stepCount, roundSet, idx, total, firstTryCorrect, wrongInSession, firstTryWrong, hintLevel, updatedAt }
-    missionCounts: { 1: 5, 2: 3, 3: 0, 4: 0 },   // 오늘미션 기본: 8문제 (개념 5 / 유형 3)
+    activeSessions: {}, // sessionKey -> { key, kind, title, mode, unitId, lessonId, lessonMode, missionDay, stepLevel, stepCount, roundSet, idx, total, firstTryCorrect, wrongInSession, firstTryWrong, hintLevel, updatedAt }
+    missionCounts: { 1: 5, 2: 3, 3: 0, 4: 0 },   // 오늘미션 기본: 8문제 (교과서 개념 5 / 익힘 유형 3)
+    missionTotalDays: 3,                         // 차시 클리어 필수 일수 기본: 3일차 (3일 × 8문제 = 24문제)
     challengeCounts: { 1: 0, 2: 0, 3: 3, 4: 2 }, // 도전문제 기본: 5문제 (응용 3 / 심화 2)
     unitQuizCounts: { 1: 6, 2: 8, 3: 4, 4: 2 },  // 단원 문제 풀기 기본: 20문제
     printPrefs: {
@@ -50,6 +51,12 @@
     return (out[1] + out[2] + out[3] + out[4] > 0) ? out : base;
   }
 
+  function sanitizeMissionDays(val, fallback) {
+    const n = Math.floor(Number(val));
+    if (!Number.isFinite(n) || n < 2 || n > 5) return fallback || 3;
+    return n;
+  }
+
   function load() {
     try {
       const raw = global.localStorage.getItem(STORE_KEY);
@@ -62,6 +69,7 @@
       state.profile = Object.assign(deepClone(DEFAULT_STATE.profile), state.profile || {});
       state.printPrefs = Object.assign(deepClone(DEFAULT_STATE.printPrefs), state.printPrefs || {});
       state.missionCounts = sanitizeCounts(state.missionCounts, DEFAULT_STATE.missionCounts);
+      state.missionTotalDays = sanitizeMissionDays(state.missionTotalDays, DEFAULT_STATE.missionTotalDays);
       state.challengeCounts = sanitizeCounts(state.challengeCounts, DEFAULT_STATE.challengeCounts);
       state.unitQuizCounts = sanitizeCounts(state.unitQuizCounts, DEFAULT_STATE.unitQuizCounts);
       if (!Array.isArray(state.wrongNotes)) state.wrongNotes = [];
@@ -103,6 +111,13 @@
     s.missionCounts = sanitizeCounts(counts, DEFAULT_STATE.missionCounts);
     save();
     return s.missionCounts;
+  }
+
+  function updateMissionTotalDays(days) {
+    const s = get();
+    s.missionTotalDays = sanitizeMissionDays(days, DEFAULT_STATE.missionTotalDays);
+    save();
+    return s.missionTotalDays;
   }
 
   function updateChallengeCounts(counts) {
@@ -169,12 +184,153 @@
     save();
   }
 
+  function getLessonMissionStatus(lessonId) {
+    const s = get();
+    const globalDays = sanitizeMissionDays(s.missionTotalDays, DEFAULT_STATE.missionTotalDays);
+    const prev = s.lessonProgress && s.lessonProgress[lessonId];
+
+    // 기존 저장 데이터(일차 도입 전 completed:true) 호환: 이미 클리어된 차시는 완료 유지
+    if (prev && prev.completed && !Array.isArray(prev.completedDays)) {
+      const legacyDays = sanitizeMissionDays(prev.totalDays, globalDays);
+      const allDays = [];
+      for (let d = 1; d <= legacyDays; d++) allDays.push(d);
+      return {
+        totalDays: legacyDays,
+        completedDays: allDays,
+        daysDone: legacyDays,
+        nextDay: legacyDays,
+        completed: true,
+        dayScores: prev.dayScores || {}
+      };
+    }
+
+    // 이미 완료된 차시는 완료 당시 totalDays를 존중해 설정 변경으로 완료가 풀리지 않도록 보호
+    const targetDays = (prev && prev.completed && prev.totalDays)
+      ? sanitizeMissionDays(prev.totalDays, globalDays)
+      : globalDays;
+
+    const rawDays = (prev && Array.isArray(prev.completedDays)) ? prev.completedDays : [];
+    const daySet = {};
+    rawDays.forEach(function (d) {
+      const n = Math.floor(Number(d));
+      if (n >= 1 && n <= targetDays) daySet[n] = true;
+    });
+    const completedDays = Object.keys(daySet).map(Number).sort(function (a, b) { return a - b; });
+    const completed = completedDays.length >= targetDays;
+
+    let nextDay = targetDays;
+    for (let d = 1; d <= targetDays; d++) {
+      if (!daySet[d]) {
+        nextDay = d;
+        break;
+      }
+    }
+
+    return {
+      totalDays: targetDays,
+      completedDays: completedDays,
+      daysDone: completedDays.length,
+      nextDay: nextDay,
+      completed: completed,
+      dayScores: (prev && prev.dayScores) ? prev.dayScores : {}
+    };
+  }
+
+  function markMissionDayComplete(lessonId, dayNo, totalDays, pct) {
+    const s = get();
+    const prevStatus = getLessonMissionStatus(lessonId);
+    const targetDays = prevStatus.completed
+      ? prevStatus.totalDays
+      : sanitizeMissionDays(totalDays || s.missionTotalDays, DEFAULT_STATE.missionTotalDays);
+    const day = Math.max(1, Math.min(targetDays, Math.floor(Number(dayNo) || 1)));
+    const prev = s.lessonProgress[lessonId] || {};
+
+    const daySet = {};
+    prevStatus.completedDays.forEach(function (d) {
+      if (d >= 1 && d <= targetDays) daySet[d] = true;
+    });
+
+    const isNewDay = !daySet[day];
+    daySet[day] = true;
+    const completedDays = Object.keys(daySet).map(Number).sort(function (a, b) { return a - b; });
+    const completed = completedDays.length >= targetDays;
+    const isLessonNewlyCleared = completed && !prevStatus.completed;
+
+    const dayScores = Object.assign({}, prevStatus.dayScores || {});
+    dayScores[String(day)] = Math.max(pct || 0, Number(dayScores[String(day)] || 0));
+
+    let nextDay = targetDays;
+    for (let d = 1; d <= targetDays; d++) {
+      if (!daySet[d]) {
+        nextDay = d;
+        break;
+      }
+    }
+
+    s.lessonProgress[lessonId] = {
+      completed: completed,
+      completedDays: completedDays,
+      totalDays: targetDays,
+      dayScores: dayScores,
+      bestPct: Math.max(pct || 0, prev.bestPct || 0),
+      attempts: (prev.attempts || 0) + 1,
+      updatedAt: new Date().toISOString()
+    };
+
+    let bonusStars = 0;
+    if (isNewDay) bonusStars += 2;
+    if (isLessonNewlyCleared) bonusStars += 5;
+    if (bonusStars > 0) s.stars += bonusStars;
+
+    save();
+    return {
+      dayNo: day,
+      isNewDay: isNewDay,
+      isLessonNewlyCleared: isLessonNewlyCleared,
+      daysDone: completedDays.length,
+      totalDays: targetDays,
+      completed: completed,
+      completedDays: completedDays,
+      nextDay: nextDay,
+      bonusStars: bonusStars
+    };
+  }
+
+  function getUnitMissionSummary(unit) {
+    const lessons = (unit && unit.lessons) || [];
+    let clearedLessons = 0;
+    let totalDaysDone = 0;
+    let totalDaysAll = 0;
+    lessons.forEach(function (l) {
+      const ms = getLessonMissionStatus(l.id);
+      if (ms.completed) clearedLessons++;
+      totalDaysDone += ms.daysDone;
+      totalDaysAll += ms.totalDays;
+    });
+    const totalLessons = lessons.length;
+    return {
+      clearedLessons: clearedLessons,
+      totalLessons: totalLessons,
+      totalDaysDone: totalDaysDone,
+      totalDaysAll: totalDaysAll,
+      unitCleared: totalLessons > 0 && clearedLessons === totalLessons,
+      pct: totalDaysAll ? Math.round((totalDaysDone / totalDaysAll) * 100) : 0
+    };
+  }
+
   function markLessonComplete(lessonId, pct) {
     const s = get();
+    const prevStatus = getLessonMissionStatus(lessonId);
+    const targetDays = prevStatus.totalDays;
+    const allDays = [];
+    for (let d = 1; d <= targetDays; d++) allDays.push(d);
     const prev = s.lessonProgress[lessonId];
-    const isNew = !prev || !prev.completed;
+    const isNew = !prevStatus.completed;
     s.lessonProgress[lessonId] = {
       completed: true,
+      completedDays: allDays,
+      totalDays: targetDays,
+      dayScores: (prev && prev.dayScores) || {},
       bestPct: Math.max(pct || 0, prev ? (prev.bestPct || 0) : 0),
       attempts: (prev ? (prev.attempts || 0) : 0) + 1,
       updatedAt: new Date().toISOString()
@@ -270,6 +426,8 @@
     const parsed = JSON.parse(str);
     if (!parsed || typeof parsed !== 'object') throw new Error('올바른 백업 파일이 아닙니다.');
     state = Object.assign(deepClone(DEFAULT_STATE), parsed);
+    state.missionCounts = sanitizeCounts(state.missionCounts, DEFAULT_STATE.missionCounts);
+    state.missionTotalDays = sanitizeMissionDays(state.missionTotalDays, DEFAULT_STATE.missionTotalDays);
     save();
     return state;
   }
@@ -282,11 +440,15 @@
     updateProfile: updateProfile,
     updatePrintPrefs: updatePrintPrefs,
     updateMissionCounts: updateMissionCounts,
+    updateMissionTotalDays: updateMissionTotalDays,
     updateChallengeCounts: updateChallengeCounts,
     updateUnitQuizCounts: updateUnitQuizCounts,
     recordAnswer: recordAnswer,
     removeWrongNote: removeWrongNote,
     clearWrongNotes: clearWrongNotes,
+    getLessonMissionStatus: getLessonMissionStatus,
+    markMissionDayComplete: markMissionDayComplete,
+    getUnitMissionSummary: getUnitMissionSummary,
     markLessonComplete: markLessonComplete,
     addRecentRound: addRecentRound,
     saveSession: saveSession,

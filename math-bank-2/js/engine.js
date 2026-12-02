@@ -268,6 +268,105 @@
     });
   }
 
+  /* 차시별 다일차 오늘미션 계획(교과서 개념 + 수학익힘 유형) 계산 */
+  function getMissionDayPlan(dayNo, totalDays, baseCounts) {
+    const total = Math.max(2, Math.min(5, Math.floor(Number(totalDays) || 3)));
+    const day = Math.max(1, Math.min(total, Math.floor(Number(dayNo) || 1)));
+    const base = Object.assign({ 1: 5, 2: 3, 3: 0, 4: 0 }, baseCounts || {});
+    const isDefault8 = (
+      Number(base[1]) === 5 &&
+      Number(base[2]) === 3 &&
+      Number(base[3]) === 0 &&
+      Number(base[4]) === 0
+    );
+
+    if (isDefault8 && total === 3) {
+      if (day === 1) return { dayNo: 1, totalDays: 3, counts: { 1: 5, 2: 3, 3: 0, 4: 0 }, stageLabel: '교과서 개념', shortStage: '교과서' };
+      if (day === 2) return { dayNo: 2, totalDays: 3, counts: { 1: 4, 2: 4, 3: 0, 4: 0 }, stageLabel: '교과서·익힘', shortStage: '교과서·익힘' };
+      return { dayNo: 3, totalDays: 3, counts: { 1: 3, 2: 5, 3: 0, 4: 0 }, stageLabel: '수학익힘 마무리', shortStage: '익힘책' };
+    }
+
+    const stageLabel = day === 1
+      ? '교과서 개념'
+      : day >= total
+        ? '수학익힘 마무리'
+        : '교과서·익힘';
+    const shortStage = day === 1 ? '교과서' : day >= total ? '익힘책' : '교과서·익힘';
+    return {
+      dayNo: day,
+      totalDays: total,
+      counts: {
+        1: Number(base[1]) || 0,
+        2: Number(base[2]) || 0,
+        3: Number(base[3]) || 0,
+        4: Number(base[4]) || 0
+      },
+      stageLabel: stageLabel,
+      shortStage: shortStage
+    };
+  }
+
+  /* 차시별 N일차 오늘미션 세트 생성 (1일차·2일차·3일차 간 동일 문제 중복 방지) */
+  function buildMissionDaySet(opts) {
+    opts = opts || {};
+    const unitId = opts.unitId || '2-2-u1';
+    const lessonId = opts.lessonId || '';
+    const totalDays = Math.max(2, Math.min(5, Math.floor(Number(opts.totalDays) || 3)));
+    const dayNo = Math.max(1, Math.min(totalDays, Math.floor(Number(opts.dayNo) || 1)));
+    const baseCounts = opts.counts || { 1: 5, 2: 3, 3: 0, 4: 0 };
+    const lesson = lessonId ? MathBank.curriculum.getLesson(unitId, lessonId) : null;
+    const unit = MathBank.curriculum.getUnit(unitId);
+    const lessonTitle = lesson ? lesson.title : (unit ? unit.shortTitle : '');
+
+    let result = null;
+    if (opts.fresh) {
+      rerollSeq += 1;
+      const plan = getMissionDayPlan(dayNo, totalDays, baseCounts);
+      const seed = opts.seed || ('MD-' + Date.now().toString(36) + '-' + rerollSeq + '-D' + dayNo);
+      const sharedUsedFps = opts.avoidFps ? Object.assign({}, opts.avoidFps) : {};
+      result = buildCustomSet({
+        seed: seed,
+        unitIds: [unitId],
+        lessonIds: lessonId ? [lessonId] : null,
+        counts: plan.counts,
+        layout: 'workbook',
+        includeConcept: false,
+        sharedUsedFps: sharedUsedFps,
+        title: lessonTitle + ' · ' + dayNo + '일차',
+        subtitle: '오늘미션 ' + dayNo + '/' + totalDays + '일차 (' + plan.stageLabel + ') · ' + buildMixSummary(plan.counts)
+      });
+      result.missionDay = dayNo;
+      result.missionTotalDays = totalDays;
+      result.missionStageLabel = plan.stageLabel;
+      return result;
+    }
+
+    // 기본(안정) 출제: 1일차~dayNo까지 sharedUsedFps를 누적해 일차 간 문제 중복 최소화
+    const sharedUsedFps = opts.avoidFps ? Object.assign({}, opts.avoidFps) : {};
+    for (let d = 1; d <= dayNo; d++) {
+      const plan = getMissionDayPlan(d, totalDays, baseCounts);
+      const daySeed = 'MD-' + (lessonId || unitId) + '-T' + totalDays + '-D' + d;
+      const built = buildCustomSet({
+        seed: daySeed,
+        unitIds: [unitId],
+        lessonIds: lessonId ? [lessonId] : null,
+        counts: plan.counts,
+        layout: 'workbook',
+        includeConcept: false,
+        sharedUsedFps: sharedUsedFps,
+        title: lessonTitle + ' · ' + d + '일차',
+        subtitle: '오늘미션 ' + d + '/' + totalDays + '일차 (' + plan.stageLabel + ') · ' + buildMixSummary(plan.counts)
+      });
+      if (d === dayNo) {
+        built.missionDay = dayNo;
+        built.missionTotalDays = totalDays;
+        built.missionStageLabel = plan.stageLabel;
+        result = built;
+      }
+    }
+    return result;
+  }
+
   /* 인앱 오답노트: 틀렸던 각 문제를 "같은 유형 · 다른 숫자" 변형 문제로 1:1 생성 */
   function buildWrongNoteVariantQuiz(wrongNotes, opts) {
     opts = opts || {};
@@ -514,6 +613,8 @@
     buildMultiRoundBatch: buildMultiRoundBatch,
     buildLevelPracticeSet: buildLevelPracticeSet,
     buildMixedLessonSet: buildMixedLessonSet,
+    getMissionDayPlan: getMissionDayPlan,
+    buildMissionDaySet: buildMissionDaySet,
     buildWrongNoteVariantQuiz: buildWrongNoteVariantQuiz,
     buildLessonStarterSet: buildLessonStarterSet,
     buildWrongNoteReviewSet: buildWrongNoteReviewSet,
