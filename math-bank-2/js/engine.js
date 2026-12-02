@@ -268,7 +268,27 @@
     });
   }
 
-  /* 차시별 다일차 오늘미션 계획(교과서 개념 + 수학익힘 유형) 계산 */
+  /* 차시별 교과서(Lv.1)+수학익힘(Lv.2) 유형 수에 따라 권장 완주 일수 자동 판정 (2~3일차) */
+  function getLessonRecommendedDays(unitId, lessonId) {
+    let uid = unitId || '';
+    if (!uid && lessonId && MathBank.curriculum && MathBank.curriculum.getUnitsBySemester) {
+      const allUnits = (MathBank.curriculum.getUnitsBySemester('2-1') || []).concat(
+        MathBank.curriculum.getUnitsBySemester('2-2') || []
+      );
+      for (let i = 0; i < allUnits.length; i++) {
+        const ls = allUnits[i].lessons || [];
+        if (ls.some(function (x) { return x.id === lessonId; })) {
+          uid = allUnits[i].id;
+          break;
+        }
+      }
+    }
+    const c1 = getTemplates({ unitIds: uid ? [uid] : null, lessonIds: lessonId ? [lessonId] : null, level: 1 }).length;
+    const c2 = getTemplates({ unitIds: uid ? [uid] : null, lessonIds: lessonId ? [lessonId] : null, level: 2 }).length;
+    return (c1 + c2) >= 4 ? 3 : 2;
+  }
+
+  /* 차시별 다일차 오늘미션 계획(A안+B안: 교과서 개념 → 수학익힘 유형, Lv.3 응용 제외) */
   function getMissionDayPlan(dayNo, totalDays, baseCounts) {
     const total = Math.max(2, Math.min(5, Math.floor(Number(totalDays) || 3)));
     const day = Math.max(1, Math.min(total, Math.floor(Number(dayNo) || 1)));
@@ -280,18 +300,23 @@
       Number(base[4]) === 0
     );
 
+    if (isDefault8 && total === 2) {
+      if (day === 1) return { dayNo: 1, totalDays: 2, counts: { 1: 5, 2: 3, 3: 0, 4: 0 }, stageLabel: '교과서 개념', shortStage: '교과서' };
+      return { dayNo: 2, totalDays: 2, counts: { 1: 2, 2: 6, 3: 0, 4: 0 }, stageLabel: '수학익힘 마무리', shortStage: '익힘책' };
+    }
+
     if (isDefault8 && total === 3) {
       if (day === 1) return { dayNo: 1, totalDays: 3, counts: { 1: 5, 2: 3, 3: 0, 4: 0 }, stageLabel: '교과서 개념', shortStage: '교과서' };
-      if (day === 2) return { dayNo: 2, totalDays: 3, counts: { 1: 4, 2: 4, 3: 0, 4: 0 }, stageLabel: '교과서·익힘', shortStage: '교과서·익힘' };
-      return { dayNo: 3, totalDays: 3, counts: { 1: 3, 2: 5, 3: 0, 4: 0 }, stageLabel: '수학익힘 마무리', shortStage: '익힘책' };
+      if (day === 2) return { dayNo: 2, totalDays: 3, counts: { 1: 3, 2: 5, 3: 0, 4: 0 }, stageLabel: '수학익힘 기본', shortStage: '익힘 기본' };
+      return { dayNo: 3, totalDays: 3, counts: { 1: 2, 2: 6, 3: 0, 4: 0 }, stageLabel: '수학익힘 마무리', shortStage: '익힘 마무리' };
     }
 
     const stageLabel = day === 1
       ? '교과서 개념'
       : day >= total
         ? '수학익힘 마무리'
-        : '교과서·익힘';
-    const shortStage = day === 1 ? '교과서' : day >= total ? '익힘책' : '교과서·익힘';
+        : '수학익힘 기본';
+    const shortStage = day === 1 ? '교과서' : day >= total ? '익힘 마무리' : '익힘 기본';
     return {
       dayNo: day,
       totalDays: total,
@@ -311,7 +336,7 @@
     opts = opts || {};
     const unitId = opts.unitId || '2-2-u1';
     const lessonId = opts.lessonId || '';
-    const totalDays = Math.max(2, Math.min(5, Math.floor(Number(opts.totalDays) || 3)));
+    const totalDays = Math.max(2, Math.min(5, Math.floor(Number(opts.totalDays) || getLessonRecommendedDays(unitId, lessonId))));
     const dayNo = Math.max(1, Math.min(totalDays, Math.floor(Number(opts.dayNo) || 1)));
     const baseCounts = opts.counts || { 1: 5, 2: 3, 3: 0, 4: 0 };
     const lesson = lessonId ? MathBank.curriculum.getLesson(unitId, lessonId) : null;
@@ -613,6 +638,7 @@
     buildMultiRoundBatch: buildMultiRoundBatch,
     buildLevelPracticeSet: buildLevelPracticeSet,
     buildMixedLessonSet: buildMixedLessonSet,
+    getLessonRecommendedDays: getLessonRecommendedDays,
     getMissionDayPlan: getMissionDayPlan,
     buildMissionDaySet: buildMissionDaySet,
     buildWrongNoteVariantQuiz: buildWrongNoteVariantQuiz,

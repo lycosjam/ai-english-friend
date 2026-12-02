@@ -438,7 +438,7 @@
       if (sess.missionDay) {
         lessonBankState.missionDay = sess.missionDay;
       } else {
-        lessonBankState.missionDay = MathBank.state.getLessonMissionStatus(sess.lessonId).nextDay;
+        lessonBankState.missionDay = MathBank.state.getLessonMissionStatus(sess.lessonId, sess.unitId).nextDay;
       }
       if (sess.stepLevel) lessonBankState.stepLevel = sess.stepLevel;
       if (sess.stepCount) lessonBankState.stepCount = sess.stepCount;
@@ -552,7 +552,8 @@
     const remembered = { 1: draft[1] || 3, 2: draft[2] || 3, 3: draft[3] || 2, 4: draft[4] || 2 };
     const presets = opts.presets || [];
     const daysOptions = Array.isArray(opts.daysOptions) ? opts.daysOptions : null;
-    let draftDays = daysOptions ? (Number(opts.missionDays) || 3) : 0;
+    const autoDaysResolved = Number(opts.autoDaysResolved) || 3;
+    let draftDays = daysOptions ? (opts.missionDays === 'auto' ? 'auto' : (Number(opts.missionDays) || 'auto')) : 0;
     const LEVEL_INFO = [
       { id: 1, icon: '🌱', name: '개념문제', desc: '교과서 기본', color: '#10B981', soft: '#ECFDF5', dark: '#047857' },
       { id: 2, icon: '📘', name: '유형문제', desc: '익힘책 핵심', color: '#3B82F6', soft: '#EFF6FF', dark: '#1D4ED8' },
@@ -566,15 +567,21 @@
 
     function renderModalBody() {
       const total = sumCounts(draft);
+      const effectiveDays = draftDays === 'auto' ? autoDaysResolved : (Number(draftDays) || 3);
+      const daysSummaryText = draftDays === 'auto'
+        ? ('이 차시 ' + effectiveDays + '일 × ' + total + '문제 = ' + (effectiveDays * total) + '문제')
+        : ('총 ' + effectiveDays + '일 × ' + total + '문제 = ' + (effectiveDays * total) + '문제');
       const daysHTML = daysOptions
         ? '<div class="cm-days-box">' +
             '<div class="cm-days-head">' +
               '<b>📅 차시 클리어 필수 일수</b>' +
-              '<span class="cm-days-total">총 ' + draftDays + '일 × ' + total + '문제 = ' + (draftDays * total) + '문제</span>' +
+              '<span class="cm-days-total">' + daysSummaryText + '</span>' +
             '</div>' +
             '<div class="cm-days-pills">' +
               daysOptions.map(function (d) {
-                return '<button class="simple-chip sm' + (draftDays === d ? ' active' : '') + '" data-cm-days="' + d + '">' + d + '일차' + (d === 3 ? ' (추천)' : '') + '</button>';
+                const isAct = String(draftDays) === String(d);
+                const lbl = d === 'auto' ? '✨ 자동 (2~3일차)' : (d + '일차');
+                return '<button class="simple-chip sm' + (isAct ? ' active' : '') + '" data-cm-days="' + d + '">' + lbl + '</button>';
               }).join('') +
             '</div>' +
           '</div>'
@@ -631,7 +638,8 @@
       modal.querySelectorAll('[data-cm-days]').forEach(function (b) {
         b.addEventListener('click', function () {
           MathBank.sound.playTap();
-          draftDays = Number(b.getAttribute('data-cm-days')) || 3;
+          const rawD = b.getAttribute('data-cm-days');
+          draftDays = rawD === 'auto' ? 'auto' : (Number(rawD) || 3);
           renderModalBody();
         });
       });
@@ -895,7 +903,7 @@
     const savedUnitQuiz = MathBank.state.getSession(unitQuizKey);
 
     const lessonItems = (u.lessons || []).map(function (l) {
-      const ms = MathBank.state.getLessonMissionStatus(l.id);
+      const ms = MathBank.state.getLessonMissionStatus(l.id, u.id);
       const done = ms.completed;
       const lSess = MathBank.state.getLessonSession(l.id);
 
@@ -962,6 +970,10 @@
           (uSum.totalDaysDone > 0 ? ' · 누적 ' + uSum.totalDaysDone + '/' + uSum.totalDaysAll + '일차' : '') +
         '</span>';
 
+    const panelHintText = st.missionTotalDays === 'auto'
+      ? '🎯 오늘미션 2~3일차 완주 시 클리어'
+      : ('🎯 오늘미션 ' + st.missionTotalDays + '일차 완주 시 클리어');
+
     appRoot.innerHTML =
       '<div class="page-shell" style="--u-main:' + u.theme.main + ';--u-dark:' + u.theme.dark + ';--u-soft:' + u.theme.soft + ';--u-border:' + u.theme.border + ';">' +
         renderTopNav() +
@@ -990,7 +1002,7 @@
           '<section class="clean-panel">' +
             '<div class="clean-panel-head">' +
               '<h2 class="clean-panel-title">교과서·수학익힘 차시 목록</h2>' +
-              '<span class="clean-panel-hint">🎯 오늘미션 ' + st.missionTotalDays + '일차 완주 시 클리어</span>' +
+              '<span class="clean-panel-hint">' + panelHintText + '</span>' +
             '</div>' +
             '<div class="clean-lesson-list">' + lessonItems + '</div>' +
           '</section>' +
@@ -1095,7 +1107,7 @@
         MathBank.sound.playTap();
         activeLessonId = row.getAttribute('data-open-lesson');
         const savedL = MathBank.state.getLessonSession(activeLessonId);
-        const ms = MathBank.state.getLessonMissionStatus(activeLessonId);
+        const ms = MathBank.state.getLessonMissionStatus(activeLessonId, u.id);
         if (savedL) {
           lessonBankState.mode = savedL.lessonMode || 'mission';
           lessonBankState.missionDay = savedL.missionDay || ms.nextDay;
@@ -1118,7 +1130,7 @@
     const l = MathBank.curriculum.getLesson(activeUnitId, activeLessonId);
     if (!l) { currentView = 'unit'; render(); return; }
 
-    const initMs = MathBank.state.getLessonMissionStatus(l.id);
+    const initMs = MathBank.state.getLessonMissionStatus(l.id, u.id);
     if (!lessonBankState.missionDay || lessonBankState.missionDay < 1 || lessonBankState.missionDay > initMs.totalDays) {
       lessonBankState.missionDay = initMs.nextDay;
     }
@@ -1220,7 +1232,7 @@
         return;
       }
       bar.style.display = 'flex';
-      const ms = MathBank.state.getLessonMissionStatus(l.id);
+      const ms = MathBank.state.getLessonMissionStatus(l.id, u.id);
       if (lessonBankState.missionDay < 1 || lessonBankState.missionDay > ms.totalDays) {
         lessonBankState.missionDay = ms.nextDay;
       }
@@ -1284,10 +1296,11 @@
       if (lessonBankState.mode === 'mission') {
         openCountsConfigModal({
           title: '🎯 오늘미션 설정 (교과서·수학익힘)',
-          subtitle: '하루 문항 수와 차시 클리어에 필요한 일수를 조절해요. 모든 일차를 완주하면 차시가 클리어됩니다.',
+          subtitle: '차시별 유형 수에 맞춰 2~3일차(교과서→익힘책)로 자동 배정됩니다. 응용 문장제는 PDF 학습지로 풀어 보세요.',
           counts: st.missionCounts,
           missionDays: st.missionTotalDays,
-          daysOptions: [2, 3, 4, 5],
+          autoDaysResolved: MathBank.engine.getLessonRecommendedDays(u.id, l.id),
+          daysOptions: ['auto', 2, 3, 4, 5],
           applyLabel: '✓ 저장하고 바로 풀기',
           presets: [
             { label: '🎯 기본 8문제 (교과서·익힘)', counts: { 1: 5, 2: 3, 3: 0, 4: 0 } },
@@ -1300,7 +1313,7 @@
             for (let d = 1; d <= 5; d++) {
               MathBank.state.clearSession(getLessonSessionKey('mission', null, d));
             }
-            const nextMs = MathBank.state.getLessonMissionStatus(l.id);
+            const nextMs = MathBank.state.getLessonMissionStatus(l.id, u.id);
             if (lessonBankState.missionDay > nextMs.totalDays) {
               lessonBankState.missionDay = nextMs.nextDay;
             }
@@ -1332,7 +1345,7 @@
     function loadLessonSet(forceFresh) {
       MathBank.speech.stop();
       const st = MathBank.state.get();
-      const ms = MathBank.state.getLessonMissionStatus(l.id);
+      const ms = MathBank.state.getLessonMissionStatus(l.id, u.id);
       if (lessonBankState.missionDay < 1 || lessonBankState.missionDay > ms.totalDays) {
         lessonBankState.missionDay = ms.nextDay;
       }
@@ -1549,7 +1562,7 @@
         MathBank.sound.playTap();
         lessonBankState.mode = nextMode;
         if (nextMode === 'mission') {
-          const curMs = MathBank.state.getLessonMissionStatus(l.id);
+          const curMs = MathBank.state.getLessonMissionStatus(l.id, u.id);
           if (lessonBankState.missionDay < 1 || lessonBankState.missionDay > curMs.totalDays) {
             lessonBankState.missionDay = curMs.nextDay;
           }
@@ -1629,7 +1642,7 @@
         sheetState.unitIds = [u.id];
         sheetState.lessonId = l.id;
         if (lessonBankState.mode === 'mission') {
-          const ms = MathBank.state.getLessonMissionStatus(l.id);
+          const ms = MathBank.state.getLessonMissionStatus(l.id, u.id);
           const dayPlan = MathBank.engine.getMissionDayPlan(lessonBankState.missionDay, ms.totalDays, st.missionCounts);
           sheetState.counts = Object.assign({}, dayPlan.counts);
         } else if (lessonBankState.mode === 'challenge') {
