@@ -15,33 +15,243 @@
     return el;
   }
 
+  let activeWardrobeViewer = null;
+
+  function disposeWardrobeViewer() {
+    if (activeWardrobeViewer) {
+      activeWardrobeViewer.dispose();
+      activeWardrobeViewer = null;
+    }
+  }
+
   function closeModal() {
+    disposeWardrobeViewer();
     const root = getModalRoot();
     root.innerHTML = '';
   }
 
-  /* ===================== 1. 도감 & 옷장 & 확정 제작소 모달 ===================== */
+  /* ===================== 1. 도감 & 옷장 & 확정 제작소 모달 (무-리로드 3D 직접 입히기 + 드래그 앤 드롭) ===================== */
   function openWardrobeModal(opts) {
     opts = opts || {};
     let activeTab = opts.initialTab || 'items'; // 'items' | 'heroes'
     let selectedCraftItemId = null;
+    let dirty = false;
+    let cheerTimer = null;
     const onChanged = opts.onChanged || function () {};
+    const onClosed = opts.onClosed || function () {};
     const onJumpUnit = opts.onJumpUnit || function () {};
     const onOpenBox = opts.onOpenBox || function () {};
 
-    function render() {
+    disposeWardrobeViewer();
+
+    const root = getModalRoot();
+    const initState = MythRPG.state.get();
+    const initHero = MythRPG.data.getHero(initState.equipped.heroId);
+
+    // 모달 외곽 & 좌측 3D 피규어 스테이지는 단 1번만 생성 (리로드·깜빡임 0%!)
+    root.innerHTML =
+      '<div class="myth-modal-backdrop" id="wm-backdrop">' +
+        '<div class="myth-modal wardrobe-modal" role="dialog" aria-modal="true" aria-label="영웅 옷장과 도감">' +
+          '<div class="wm-header">' +
+            '<div class="wm-tabs">' +
+              '<button type="button" class="wm-tab' + (activeTab === 'items' ? ' active' : '') + '" data-wm-tab="items">📖 장비 스티커북 (<span id="wm-tab-items-cnt"></span>)</button>' +
+              '<button type="button" class="wm-tab' + (activeTab === 'heroes' ? ' active' : '') + '" data-wm-tab="heroes">⚡ 영웅 도감 (<span id="wm-tab-heroes-cnt"></span>)</button>' +
+            '</div>' +
+            '<div class="wm-head-right">' +
+              '<span class="shard-pill">✨ 별 조각 <b id="wm-shard-count"></b></span>' +
+              '<button type="button" class="modal-x-btn" id="wm-close" aria-label="닫기">✕</button>' +
+            '</div>' +
+          '</div>' +
+
+          '<div class="wm-body">' +
+            '<aside class="wm-preview-pane" id="wm-drop-zone">' +
+              '<div class="wm-drop-hint" aria-hidden="true">✨ 여기에 놓아서 바로 착용!</div>' +
+              '<div class="wm-preview-stage">' +
+                '<div class="wm-cheer-bubble" id="wm-cheer-bubble" aria-live="polite"></div>' +
+                '<div class="hero-3d-host is-wardrobe-3d" id="wm-3d-host" aria-label="360도 돌려보는 옷장 3D 영웅"></div>' +
+                '<div class="rotate-360-hint is-wardrobe-hint" aria-hidden="true">↻ 드래그해 360° 회전 · 장비를 끌어다 입혀 봐!</div>' +
+              '</div>' +
+              '<div class="wm-preview-info">' +
+                '<div class="wm-hero-badge">' +
+                  '<strong id="wm-hero-name">' + initHero.name + '</strong>' +
+                  '<span id="wm-hero-title">' + initHero.title + '</span>' +
+                '</div>' +
+                '<div class="wm-set-pill" id="wm-set-pill"></div>' +
+                '<div class="wm-eq-list">' +
+                  '<div class="wm-eq-row"><span>투구</span><b id="wm-eq-helmet">-</b></div>' +
+                  '<div class="wm-eq-row"><span>의상</span><b id="wm-eq-outfit">-</b></div>' +
+                  '<div class="wm-eq-row"><span>무기</span><b id="wm-eq-weapon">-</b></div>' +
+                '</div>' +
+                '<div class="wm-fx-pill" id="wm-fx-pill"></div>' +
+              '</div>' +
+            '</aside>' +
+            '<section class="wm-right-pane" id="wm-right-pane"></section>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    const dropZone = root.querySelector('#wm-drop-zone');
+    const stageHost = root.querySelector('#wm-3d-host');
+    const rightPane = root.querySelector('#wm-right-pane');
+
+    function showCheerBubble(text) {
+      const el = root.querySelector('#wm-cheer-bubble');
+      if (!el) return;
+      el.textContent = text;
+      el.classList.remove('is-show');
+      void el.offsetWidth;
+      el.classList.add('is-show');
+      if (cheerTimer) global.clearTimeout(cheerTimer);
+      cheerTimer = global.setTimeout(function () {
+        el.classList.remove('is-show');
+      }, 1700);
+    }
+
+    function mountWardrobe3D() {
+      if (!stageHost) return;
+      const cur = MythRPG.state.get();
+      if (MythRPG.viewer3d) {
+        activeWardrobeViewer = MythRPG.viewer3d.mount(stageHost, {
+          mode: 'wardrobe',
+          equipped: cur.equipped,
+          onTap: function () {
+            MythRPG.audio.playJump();
+            showCheerBubble('이 조합 진짜 멋지지 않아?! ✨');
+          }
+        });
+      } else {
+        stageHost.innerHTML = MythRPG.art.renderPaperDoll(cur.equipped, { className: 'is-wardrobe', mood: 'happy' });
+      }
+    }
+
+    function syncPreviewMeta() {
       const s = MythRPG.state.get();
       const hero = MythRPG.data.getHero(s.equipped.heroId);
       const eqHelmet = MythRPG.data.getItem(s.equipped.helmetId);
       const eqOutfit = MythRPG.data.getItem(s.equipped.outfitId);
       const eqWeapon = MythRPG.data.getItem(s.equipped.weaponId);
       const setMatch = MythRPG.data.getEquippedSetMatch(s.equipped);
-      const ownedCount = s.collection.unlockedItems.length;
-      const totalItems = MythRPG.data.ITEMS.length;
-      const ownedHeroes = s.collection.unlockedHeroes.length;
-      const totalHeroes = MythRPG.data.HEROES.length;
 
-      let rightContent = '';
+      const itemsCntEl = root.querySelector('#wm-tab-items-cnt');
+      const heroesCntEl = root.querySelector('#wm-tab-heroes-cnt');
+      const shardEl = root.querySelector('#wm-shard-count');
+      if (itemsCntEl) itemsCntEl.textContent = s.collection.unlockedItems.length + '/' + MythRPG.data.ITEMS.length;
+      if (heroesCntEl) heroesCntEl.textContent = s.collection.unlockedHeroes.length + '/' + MythRPG.data.HEROES.length;
+      if (shardEl) shardEl.textContent = String(s.collection.starShards);
+
+      const hName = root.querySelector('#wm-hero-name');
+      const hTitle = root.querySelector('#wm-hero-title');
+      if (hName) hName.textContent = hero.name;
+      if (hTitle) hTitle.textContent = hero.title;
+
+      const setPill = root.querySelector('#wm-set-pill');
+      if (setPill) {
+        setPill.classList.toggle('is-full', !!setMatch);
+        setPill.textContent = setMatch ? ('🌟 풀세트 착용: ' + setMatch.name) : '🎨 나만의 멋진 영웅 조합!';
+      }
+
+      const eqH = root.querySelector('#wm-eq-helmet');
+      const eqO = root.querySelector('#wm-eq-outfit');
+      const eqW = root.querySelector('#wm-eq-weapon');
+      if (eqH) eqH.textContent = eqHelmet ? eqHelmet.name : '-';
+      if (eqO) eqO.textContent = eqOutfit ? eqOutfit.name : '-';
+      if (eqW) eqW.textContent = eqWeapon ? eqWeapon.name : '-';
+
+      const fxPill = root.querySelector('#wm-fx-pill');
+      if (fxPill) {
+        if (eqWeapon && eqWeapon.effectLabel) {
+          fxPill.style.display = '';
+          fxPill.innerHTML = '⚡ 배틀 공격: <b>' + eqWeapon.effectLabel + '</b>';
+        } else {
+          fxPill.style.display = 'none';
+        }
+      }
+    }
+
+    function syncEquippedDOMInPlace() {
+      const s = MythRPG.state.get();
+      if (activeTab === 'items') {
+        rightPane.querySelectorAll('.sticker-cell').forEach(function (cell) {
+          const id = cell.getAttribute('data-item-id');
+          const it = MythRPG.data.getItem(id);
+          if (!it) return;
+          const isEq =
+            s.equipped.helmetId === id ||
+            s.equipped.outfitId === id ||
+            s.equipped.weaponId === id;
+          cell.classList.toggle('is-equipped', isEq);
+          const lbl = cell.querySelector('.st-slot-lbl');
+          if (lbl) lbl.textContent = it.slotLabel + (isEq ? ' ✓' : '');
+          const sub = cell.querySelector('.st-sub.is-ready');
+          if (sub) sub.textContent = isEq ? '착용 중!' : '클릭해 착용';
+        });
+      } else {
+        rightPane.querySelectorAll('.hero-dex-card').forEach(function (card) {
+          const hid = card.getAttribute('data-hero-card');
+          const active = s.equipped.heroId === hid;
+          card.classList.toggle('is-active', active);
+          const btn = card.querySelector('[data-select-hero]');
+          if (btn) {
+            btn.classList.toggle('is-green', active);
+            btn.classList.toggle('is-sky', !active);
+            btn.textContent = active ? '✓ 출전 중' : '영웅 선택';
+          }
+        });
+      }
+    }
+
+    function equipOwnedItemLive(id) {
+      const cur = MythRPG.state.get();
+      if (cur.collection.unlockedItems.indexOf(id) < 0) return false;
+      const item = MythRPG.data.getItem(id);
+      if (!item) return false;
+
+      MythRPG.state.equipItem(id);
+      MythRPG.audio.playEquip();
+      dirty = true;
+
+      const updated = MythRPG.state.get();
+      if (activeWardrobeViewer) {
+        activeWardrobeViewer.equip(updated.equipped, item.slot);
+      } else if (stageHost) {
+        stageHost.innerHTML = MythRPG.art.renderPaperDoll(updated.equipped, { className: 'is-wardrobe', mood: 'happy' });
+      }
+
+      const cheers = {
+        helmet: '우와! "' + item.name + '" 딱 맞는다! 👑',
+        outfit: '짜잔! "' + item.name + '" 변신 완료! ✨',
+        weapon: '휘익! "' + item.name + '" 장착 완료! ⚔️'
+      };
+      showCheerBubble(cheers[item.slot] || '멋지게 갈아입었어! ✨');
+      syncPreviewMeta();
+
+      // 제작 바가 열려있었다면 닫되 스크롤은 보존, 아니라면 완전 제자리 DOM만 갱신!
+      if (selectedCraftItemId) {
+        selectedCraftItemId = null;
+        renderRightPane(true);
+      } else {
+        syncEquippedDOMInPlace();
+      }
+      return true;
+    }
+
+    function finishAndClose() {
+      closeModal();
+      if (dirty) {
+        onChanged();
+      }
+      onClosed(dirty);
+    }
+
+    function renderRightPane(preserveScroll) {
+      const prevScrollEl = rightPane.querySelector('.sticker-sets-scroll, .hero-dex-grid');
+      const prevScrollTop = preserveScroll && prevScrollEl ? prevScrollEl.scrollTop : 0;
+
+      const s = MythRPG.state.get();
+      root.querySelectorAll('[data-wm-tab]').forEach(function (tabBtn) {
+        tabBtn.classList.toggle('active', tabBtn.getAttribute('data-wm-tab') === activeTab);
+      });
+      syncPreviewMeta();
 
       if (activeTab === 'items') {
         const setsHTML = MythRPG.data.SETS.map(function (set) {
@@ -67,6 +277,7 @@
                 (equipped ? ' is-equipped' : '') +
                 (selectedCraft ? ' is-crafting' : '') +
                 (canCraft ? ' can-craft' : '') + '" ' +
+                (owned ? 'draggable="true" ' : '') +
                 'data-item-id="' + it.id + '" style="--rar-color:' + rar.color + ';--rar-soft:' + rar.soft + ';">' +
                 '<div class="st-slot-lbl">' + it.slotLabel + (equipped ? ' ✓' : '') + '</div>' +
                 '<div class="st-thumb">' + MythRPG.art.renderItemThumb(it, !owned) + '</div>' +
@@ -141,7 +352,7 @@
           }
         }
 
-        rightContent = craftBarHTML + '<div class="sticker-sets-scroll">' + setsHTML + '</div>';
+        rightPane.innerHTML = craftBarHTML + '<div class="sticker-sets-scroll">' + setsHTML + '</div>';
       } else {
         const heroesHTML = MythRPG.data.HEROES.map(function (h) {
           const unlocked = s.collection.unlockedHeroes.indexOf(h.id) >= 0;
@@ -164,86 +375,45 @@
             '</div>'
           );
         }).join('');
-        rightContent = '<div class="hero-dex-grid">' + heroesHTML + '</div>';
+        rightPane.innerHTML = '<div class="hero-dex-grid">' + heroesHTML + '</div>';
       }
 
-      const root = getModalRoot();
-      root.innerHTML =
-        '<div class="myth-modal-backdrop" id="wm-backdrop">' +
-          '<div class="myth-modal wardrobe-modal" role="dialog" aria-modal="true" aria-label="영웅 옷장과 도감">' +
-            '<div class="wm-header">' +
-              '<div class="wm-tabs">' +
-                '<button type="button" class="wm-tab' + (activeTab === 'items' ? ' active' : '') + '" data-wm-tab="items">📖 장비 스티커북 (' + ownedCount + '/' + totalItems + ')</button>' +
-                '<button type="button" class="wm-tab' + (activeTab === 'heroes' ? ' active' : '') + '" data-wm-tab="heroes">⚡ 영웅 도감 (' + ownedHeroes + '/' + totalHeroes + ')</button>' +
-              '</div>' +
-              '<div class="wm-head-right">' +
-                '<span class="shard-pill">✨ 별 조각 <b>' + s.collection.starShards + '</b></span>' +
-                '<button type="button" class="modal-x-btn" id="wm-close" aria-label="닫기">✕</button>' +
-              '</div>' +
-            '</div>' +
+      if (preserveScroll && prevScrollTop > 0) {
+        const nextScrollEl = rightPane.querySelector('.sticker-sets-scroll, .hero-dex-grid');
+        if (nextScrollEl) nextScrollEl.scrollTop = prevScrollTop;
+      }
 
-            '<div class="wm-body">' +
-              '<aside class="wm-preview-pane">' +
-                '<div class="wm-preview-stage">' +
-                  MythRPG.art.renderPaperDoll(s.equipped, { className: 'is-wardrobe', mood: 'happy' }) +
-                '</div>' +
-                '<div class="wm-hero-badge">' +
-                  '<strong>' + hero.name + '</strong>' +
-                  '<span>' + hero.title + '</span>' +
-                '</div>' +
-                '<div class="wm-set-pill' + (setMatch ? ' is-full' : '') + '">' +
-                  (setMatch ? '🌟 풀세트 착용: ' + setMatch.name : '🎨 나만의 멋진 영웅 조합!') +
-                '</div>' +
-                '<div class="wm-eq-list">' +
-                  '<div class="wm-eq-row"><span>투구</span><b>' + (eqHelmet ? eqHelmet.name : '-') + '</b></div>' +
-                  '<div class="wm-eq-row"><span>의상</span><b>' + (eqOutfit ? eqOutfit.name : '-') + '</b></div>' +
-                  '<div class="wm-eq-row"><span>무기</span><b>' + (eqWeapon ? eqWeapon.name : '-') + '</b></div>' +
-                '</div>' +
-                (eqWeapon && eqWeapon.effectLabel
-                  ? '<div class="wm-fx-pill">⚡ 배틀 공격: <b>' + eqWeapon.effectLabel + '</b></div>'
-                  : '') +
-              '</aside>' +
-              '<section class="wm-right-pane">' + rightContent + '</section>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
-
-      root.querySelector('#wm-close').addEventListener('click', function () {
-        MythRPG.audio.playTap();
-        closeModal();
-      });
-      root.querySelector('#wm-backdrop').addEventListener('click', function (e) {
-        if (e.target.id === 'wm-backdrop') closeModal();
-      });
-
-      root.querySelectorAll('[data-wm-tab]').forEach(function (btn) {
+      // 아이템 클릭 + 드래그 앤 드롭 바인딩
+      rightPane.querySelectorAll('[data-item-id]').forEach(function (btn) {
+        const id = btn.getAttribute('data-item-id');
         btn.addEventListener('click', function () {
-          MythRPG.audio.playTap();
-          activeTab = btn.getAttribute('data-wm-tab');
-          selectedCraftItemId = null;
-          render();
-        });
-      });
-
-      root.querySelectorAll('[data-item-id]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const id = btn.getAttribute('data-item-id');
           const cur = MythRPG.state.get();
           if (cur.collection.unlockedItems.indexOf(id) >= 0) {
-            MythRPG.state.equipItem(id);
-            MythRPG.audio.playEquip();
-            selectedCraftItemId = null;
-            onChanged();
-            render();
+            equipOwnedItemLive(id);
           } else {
             MythRPG.audio.playTap();
             selectedCraftItemId = (selectedCraftItemId === id) ? null : id;
-            render();
+            renderRightPane(true);
           }
         });
+        if (btn.getAttribute('draggable') === 'true') {
+          btn.addEventListener('dragstart', function (e) {
+            if (e.dataTransfer) {
+              e.dataTransfer.setData('text/plain', id);
+              e.dataTransfer.effectAllowed = 'copy';
+            }
+            if (dropZone) dropZone.classList.add('is-dragging-item');
+          });
+          btn.addEventListener('dragend', function () {
+            if (dropZone) {
+              dropZone.classList.remove('is-dragging-item');
+              dropZone.classList.remove('is-dragover');
+            }
+          });
+        }
       });
 
-      const doCraftBtn = root.querySelector('#btn-do-craft');
+      const doCraftBtn = rightPane.querySelector('#btn-do-craft');
       if (doCraftBtn && selectedCraftItemId) {
         doCraftBtn.addEventListener('click', function () {
           const res = MythRPG.state.craftItem(selectedCraftItemId);
@@ -251,62 +421,76 @@
             MythRPG.state.equipItem(res.item.id);
             MythRPG.audio.playBoxOpen(res.item.rarity);
             MythRPG.audio.burstSparkles(26);
+            dirty = true;
             selectedCraftItemId = null;
-            onChanged();
-            render();
+            const updated = MythRPG.state.get();
+            if (activeWardrobeViewer) activeWardrobeViewer.equip(updated.equipped, res.item.slot);
+            showCheerBubble('✨ "' + res.item.name + '" 제작 & 바로 착용 완료!');
+            renderRightPane(true);
           }
         });
       }
 
-      const cancelCraftBtn = root.querySelector('#btn-cancel-craft');
+      const cancelCraftBtn = rightPane.querySelector('#btn-cancel-craft');
       if (cancelCraftBtn) {
         cancelCraftBtn.addEventListener('click', function () {
           selectedCraftItemId = null;
-          render();
+          renderRightPane(true);
         });
       }
 
-      root.querySelectorAll('[data-claim-set]').forEach(function (btn) {
+      rightPane.querySelectorAll('[data-claim-set]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           const sid = btn.getAttribute('data-claim-set');
           const res = MythRPG.state.claimSetReward(sid);
           if (res.ok) {
             MythRPG.audio.playFlagPlant();
             MythRPG.audio.burstSparkles(30);
-            onChanged();
+            dirty = true;
             if (res.reward.type === 'box') {
-              // 세트 보상으로 상자를 얻으면 바로 열어볼 수 있게!
               const boxType = MythRPG.state.consumePendingBox(MythRPG.state.get().collection.pendingBoxes.length - 1);
               closeModal();
+              onChanged();
               onOpenBox(boxType || res.reward.boxType || 'wood');
               return;
             }
-            render();
+            showCheerBubble('🎁 세트 완성 보상 획득!!');
+            renderRightPane(true);
           }
         });
       });
 
-      root.querySelectorAll('[data-equip-set]').forEach(function (btn) {
+      rightPane.querySelectorAll('[data-equip-set]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           const sid = btn.getAttribute('data-equip-set');
           MythRPG.state.equipSet(sid);
           MythRPG.audio.playEquip();
-          onChanged();
-          render();
+          dirty = true;
+          const updated = MythRPG.state.get();
+          const setObj = MythRPG.data.SETS.find(function (x) { return x.id === sid; });
+          if (activeWardrobeViewer) activeWardrobeViewer.equip(updated.equipped, 'set');
+          showCheerBubble('🌟 ' + (setObj ? setObj.name : '풀세트') + ' 완벽 변신!');
+          syncPreviewMeta();
+          syncEquippedDOMInPlace();
         });
       });
 
-      root.querySelectorAll('[data-select-hero]').forEach(function (btn) {
+      rightPane.querySelectorAll('[data-select-hero]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           const hid = btn.getAttribute('data-select-hero');
           MythRPG.state.equipHero(hid);
           MythRPG.audio.playEquip();
-          onChanged();
-          render();
+          dirty = true;
+          const updated = MythRPG.state.get();
+          const hObj = MythRPG.data.getHero(hid);
+          if (activeWardrobeViewer) activeWardrobeViewer.equip(updated.equipped, 'hero');
+          showCheerBubble('⚡ ' + hObj.name + ' 출전 준비 완료!');
+          syncPreviewMeta();
+          syncEquippedDOMInPlace();
         });
       });
 
-      root.querySelectorAll('[data-jump-unit]').forEach(function (btn) {
+      rightPane.querySelectorAll('[data-jump-unit]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           const uid = btn.getAttribute('data-jump-unit');
           MythRPG.audio.playTap();
@@ -316,7 +500,48 @@
       });
     }
 
-    render();
+    // 드롭 존 (3D 영웅 위로 장비를 끌어다 놓으면 즉시 착용!)
+    if (dropZone) {
+      dropZone.addEventListener('dragover', function (e) {
+        e.preventDefault();
+        if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+        dropZone.classList.add('is-dragover');
+      });
+      dropZone.addEventListener('dragleave', function (e) {
+        if (!dropZone.contains(e.relatedTarget)) {
+          dropZone.classList.remove('is-dragover');
+        }
+      });
+      dropZone.addEventListener('drop', function (e) {
+        e.preventDefault();
+        dropZone.classList.remove('is-dragover');
+        dropZone.classList.remove('is-dragging-item');
+        const itemId = e.dataTransfer ? e.dataTransfer.getData('text/plain') : '';
+        if (itemId) equipOwnedItemLive(itemId);
+      });
+    }
+
+    // 상단 탭 & 닫기 이벤트 (1회만 바인딩)
+    root.querySelector('#wm-close').addEventListener('click', function () {
+      MythRPG.audio.playTap();
+      finishAndClose();
+    });
+    root.querySelector('#wm-backdrop').addEventListener('click', function (e) {
+      if (e.target.id === 'wm-backdrop') finishAndClose();
+    });
+    root.querySelectorAll('[data-wm-tab]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const nextTab = btn.getAttribute('data-wm-tab');
+        if (nextTab === activeTab) return;
+        MythRPG.audio.playTap();
+        activeTab = nextTab;
+        selectedCraftItemId = null;
+        renderRightPane(false);
+      });
+    });
+
+    mountWardrobe3D();
+    renderRightPane(false);
   }
 
   /* ===================== 2. 상자 개봉 가챠 모달 (등급별 빛기둥 + 5회 천장 + 바로 착용) ===================== */

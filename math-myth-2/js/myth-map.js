@@ -5,35 +5,35 @@
   'use strict';
   const MythRPG = (global.MythRPG = global.MythRPG || {});
 
-  /* 3D 떠있는 섬의 중앙 평원(x: 21~79%, y: 27~76%) 안에 안정적으로 배치되는 S자 좌표 */
+  /* 3D 떠있는 섬의 중앙 평원(x: 18~82%, y: 23~68%) 안에 배치하여 발판 아래 인라인 버튼 공간까지 확보 */
   function computeBoardPoints(count) {
     if (count === 4) {
       return [
-        { x: 24, y: 72 }, { x: 48, y: 58 }, { x: 72, y: 46 }, { x: 52, y: 27 }
+        { x: 24, y: 65 }, { x: 48, y: 54 }, { x: 72, y: 42 }, { x: 52, y: 24 }
       ];
     }
     if (count === 5) {
       return [
-        { x: 22, y: 74 }, { x: 46, y: 74 }, { x: 74, y: 60 }, { x: 52, y: 42 }, { x: 72, y: 26 }
+        { x: 22, y: 66 }, { x: 46, y: 66 }, { x: 74, y: 54 }, { x: 52, y: 38 }, { x: 72, y: 23 }
       ];
     }
     if (count === 6) {
       return [
-        { x: 23, y: 74 }, { x: 50, y: 76 }, { x: 76, y: 68 },
-        { x: 74, y: 38 }, { x: 48, y: 31 }, { x: 24, y: 31 }
+        { x: 23, y: 66 }, { x: 50, y: 68 }, { x: 76, y: 60 },
+        { x: 74, y: 34 }, { x: 48, y: 27 }, { x: 24, y: 27 }
       ];
     }
     if (count === 7) {
       return [
-        { x: 20, y: 76 }, { x: 41, y: 76 }, { x: 62, y: 74 }, { x: 80, y: 62 },
-        { x: 70, y: 34 }, { x: 47, y: 30 }, { x: 24, y: 30 }
+        { x: 20, y: 67 }, { x: 41, y: 68 }, { x: 62, y: 65 }, { x: 80, y: 55 },
+        { x: 70, y: 31 }, { x: 47, y: 26 }, { x: 24, y: 26 }
       ];
     }
     if (count === 9) {
       return [
-        { x: 18, y: 78 }, { x: 38, y: 78 }, { x: 58, y: 78 }, { x: 78, y: 74 },
-        { x: 83, y: 52 }, { x: 61, y: 50 }, { x: 38, y: 50 },
-        { x: 22, y: 29 }, { x: 72, y: 27 }
+        { x: 18, y: 68 }, { x: 38, y: 68 }, { x: 58, y: 68 }, { x: 78, y: 65 },
+        { x: 82, y: 46 }, { x: 60, y: 45 }, { x: 38, y: 45 },
+        { x: 22, y: 25 }, { x: 72, y: 24 }
       ];
     }
     const pts = [];
@@ -41,7 +41,7 @@
       const t = count === 1 ? 0.5 : i / (count - 1);
       pts.push({
         x: Math.round(20 + t * 60),
-        y: Math.round(52 + Math.sin(t * Math.PI * 2) * 20)
+        y: Math.round(46 + Math.sin(t * Math.PI * 2) * 18)
       });
     }
     return pts;
@@ -134,7 +134,11 @@
     const unitId = opts.unitId;
     const selectedLessonId = opts.selectedLessonId;
     const equipped = opts.equipped;
+    const wrongCount = Math.max(0, Number(opts.wrongCount) || 0);
+    const qPerDay = Number(opts.qPerDay) || 8;
     const onSelectLesson = opts.onSelectLesson || function () {};
+    const onStartDaily = opts.onStartDaily || function () {};
+    const onStartWrong = opts.onStartWrong || function () {};
     const jumpFromLessonId = opts.jumpFromLessonId || null;
 
     const unit = global.MathBank.curriculum.getUnit(unitId);
@@ -149,6 +153,7 @@
       const cleared = MythRPG.state.isLessonCleared(lesson.id);
       const isBoss = i === lessons.length - 1;
       const isActive = lesson.id === selectedLessonId;
+      const nextDayNo = cleared ? 3 : Math.min(3, stars + 1);
       const starIcons = [1, 2, 3].map(function (n) {
         return '<span class="tile-star' + (stars >= n ? ' lit' : '') + '">★</span>';
       }).join('');
@@ -167,24 +172,48 @@
           '</div>'
         : '';
 
+      let inlineActionsHTML = '';
+      if (isActive) {
+        const alignCls = pt.x <= 26 ? ' is-align-left' : pt.x >= 74 ? ' is-align-right' : '';
+        const isBossFinal = isBoss && !cleared && nextDayNo === 3;
+        const dayTag = cleared ? '재도전' : (nextDayNo === 3 ? '돌파전' : (nextDayNo + '일차'));
+        const dailyLabel = isBossFinal ? '👑 보스도전' : '⚔️ 일일도전';
+        const wrongBtnHTML = wrongCount > 0
+          ? '<button type="button" class="tia-btn is-wrong" id="btn-inline-wrong" data-action="wrong" aria-label="오답도전 ' + wrongCount + '문제">' +
+              '🔄 오답도전 <span class="tia-cnt">' + wrongCount + '</span>' +
+            '</button>'
+          : '';
+
+        inlineActionsHTML =
+          '<div class="tile-inline-actions' + alignCls + '" role="group" aria-label="스테이지 도전 버튼">' +
+            '<button type="button" class="tia-btn ' + (isBossFinal ? 'is-boss-cta' : 'is-daily') + '" id="btn-inline-daily" data-action="daily" title="' + lesson.title + ' · ' + qPerDay + '문제">' +
+              '<span class="tia-main">' + dailyLabel + '</span>' +
+              '<span class="tia-day">' + dayTag + '</span>' +
+            '</button>' +
+            wrongBtnHTML +
+          '</div>';
+      }
+
       return (
-        '<button type="button" class="' + cls + '" data-lesson-id="' + lesson.id + '" ' +
-          'style="left:' + pt.x + '%;top:' + pt.y + '%;" ' +
-          'aria-label="' + (i + 1) + '차시 ' + lesson.title + '">' +
-          (isActive
-            ? '<div class="map-hero-token" title="내 영웅 위치">' +
-                MythRPG.art.renderPaperDoll(equipped, { className: 'is-map-mini', mood: 'idle' }) +
-              '</div>'
-            : '') +
-          bossMiniHTML +
-          (cleared ? '<div class="map-flag">' + renderGoldenFlagSVG() + '</div>' : '') +
-          (isBoss ? '<div class="map-boss-badge">👑 보스</div>' : '') +
-          '<div class="tile-disc">' +
-            '<span class="tile-num">' + (isBoss ? '👑' : (i + 1)) + '</span>' +
-          '</div>' +
-          '<div class="tile-stars" aria-label="별 ' + stars + '개">' + starIcons + '</div>' +
-          '<div class="tile-label">' + shortenLessonTitle(lesson.title) + '</div>' +
-        '</button>'
+        '<div class="' + cls + '" style="left:' + pt.x + '%;top:' + pt.y + '%;">' +
+          '<button type="button" class="map-tile-btn" data-lesson-id="' + lesson.id + '" ' +
+            'aria-label="' + (i + 1) + '차시 ' + lesson.title + '">' +
+            (isActive
+              ? '<div class="map-hero-token" title="내 영웅 위치">' +
+                  MythRPG.art.renderPaperDoll(equipped, { className: 'is-map-mini', mood: 'idle' }) +
+                '</div>'
+              : '') +
+            bossMiniHTML +
+            (cleared ? '<div class="map-flag">' + renderGoldenFlagSVG() + '</div>' : '') +
+            (isBoss ? '<div class="map-boss-badge">👑 보스</div>' : '') +
+            '<div class="tile-disc">' +
+              '<span class="tile-num">' + (isBoss ? '👑' : (i + 1)) + '</span>' +
+            '</div>' +
+            '<div class="tile-stars" aria-label="별 ' + stars + '개">' + starIcons + '</div>' +
+            '<div class="tile-label">' + shortenLessonTitle(lesson.title) + '</div>' +
+          '</button>' +
+          inlineActionsHTML +
+        '</div>'
       );
     }).join('');
 
@@ -200,13 +229,31 @@
         '<div class="map-nodes-layer">' + nodesHTML + '</div>' +
       '</div>';
 
-    container.querySelectorAll('.map-tile').forEach(function (btn) {
+    container.querySelectorAll('.map-tile-btn').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const lid = btn.getAttribute('data-lesson-id');
         MythRPG.audio.playTap();
         onSelectLesson(lid);
       });
     });
+
+    const dailyBtn = container.querySelector('#btn-inline-daily');
+    if (dailyBtn) {
+      dailyBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        MythRPG.audio.playPop();
+        onStartDaily();
+      });
+    }
+
+    const wrongBtn = container.querySelector('#btn-inline-wrong');
+    if (wrongBtn) {
+      wrongBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        MythRPG.audio.playPop();
+        onStartWrong();
+      });
+    }
   }
 
   MythRPG.map = {

@@ -10,6 +10,7 @@
 
   let activeKeyHandler = null;
   let activeAutoTimer = null;
+  let activeBattleViewer = null;
 
   function clearTimers() {
     if (activeAutoTimer) {
@@ -18,8 +19,16 @@
     }
   }
 
+  function disposeBattleViewer() {
+    if (activeBattleViewer) {
+      activeBattleViewer.dispose();
+      activeBattleViewer = null;
+    }
+  }
+
   function detach() {
     clearTimers();
+    disposeBattleViewer();
     if (activeKeyHandler) {
       global.removeEventListener('keydown', activeKeyHandler);
       activeKeyHandler = null;
@@ -55,6 +64,7 @@
     const questionCount = Math.max(4, Math.min(12, Number(params.questionCount) || 8));
     const dayNo = Math.max(1, Math.min(3, Number(params.dayNo) || (MythRPG.state.getLessonStars(lessonId) + 1)));
     const isFreeReview = !!params.freeReview;
+    const isWrongMode = !!params.wrongMode;
     const isBoss = !isFreeReview && MythRPG.state.isBossLesson(unitId, lessonId);
 
     let roundSet = params.roundSet || null;
@@ -95,10 +105,11 @@
     let typed = '';
     let autoRead = !!s.settings.autoRead;
     let shieldGlow = false;
-    let heroMood = 'idle';
-    let speechBubble = isBoss
-      ? '보스 등장! 차근차근 풀면 황금상자가 기다려!'
-      : '좋아! 문제를 풀어서 몬스터를 물리치자!';
+    let speechBubble = isWrongMode
+      ? '틀렸던 문제를 멋지게 정복해 보자! 🔄'
+      : isBoss
+        ? '보스 등장! 차근차근 풀면 황금상자가 기다려!'
+        : '좋아! 문제를 풀어서 몬스터를 물리치자!';
 
     const onQuestionAnswered = callbacks.onQuestionAnswered || function () {};
     const onMissionFinished = callbacks.onMissionFinished || function () {};
@@ -123,14 +134,15 @@
       revealed = false;
       typed = '';
       shieldGlow = false;
-      heroMood = 'idle';
     }
 
-    /* 상단 배틀 스테이지 공격 연출 (무기 고유 이펙트 + 포켓몬 스타일 '효과가 굉장했다!' + 체력 -1) */
+    /* 상단 배틀 스테이지 공격 연출 (3D 영웅 공격 모션 + 무기 고유 이펙트 + 체력 -1) */
     function triggerBattleHit(isWisdomHit) {
       monsterHp = Math.max(0, monsterHp - 1);
-      heroMood = 'attack';
       MythRPG.audio.playAttack(attackEffect);
+      if (activeBattleViewer) {
+        activeBattleViewer.playAttack();
+      }
 
       const heroEl = container.querySelector('.bs-hero-wrap');
       const monsterEl = container.querySelector('.bs-monster-wrap');
@@ -222,14 +234,16 @@
           MythRPG.state.recordQuestionAttempt(false, q);
         }
         shieldGlow = true;
-        heroMood = 'encourage';
         speechBubble = hero.cheer || '괜찮아! 아테나의 힌트 방패를 써 보자! 🛡️';
         MythRPG.audio.playGentleWrong();
+        if (activeBattleViewer) {
+          activeBattleViewer.playOneShot('Cheer');
+        }
         if (hintLevel === 0 && q.hints && q.hints.length > 0) {
           hintLevel = 1;
         }
         typed = '';
-        renderFull();
+        syncBattleView(false);
 
         /* 인터페이스 ② 호출 */
         onQuestionAnswered({ isCorrect: false, attemptCount: attemptCount, question: q, revealed: false });
@@ -262,7 +276,7 @@
       shieldGlow = false;
       MythRPG.audio.playShieldHint();
       speechBubble = '아테나의 힌트 방패 발동! 천천히 읽어 보자! 🛡️';
-      renderFull();
+      syncBattleView(false);
       const txt = hints[hintLevel - 1];
       if (txt) speakText(hintLevel + '단계 힌트. ' + txt);
     }
@@ -290,7 +304,7 @@
       speechBubble = (total - idx === 1)
         ? '마지막 1문제! 필살기로 마무리하자! ⚡'
         : ('잘하고 있어! 이제 ' + (idx + 1) + '번째 문제야!');
-      renderFull();
+      syncBattleView(true);
       if (autoRead && questions[idx]) speakCurrent(questions[idx]);
     }
 
@@ -496,19 +510,68 @@
       bindLowerEvents(q);
     }
 
-    function renderFull() {
+    function updateStageUI(clearFx) {
       const q = questions[idx];
+      if (!q) return;
       const hints = q.hints || [];
       const hasMoreHint = !solved && !revealed && hintLevel < hints.length;
+
+      const bubbleEl = container.querySelector('#bs-hero-bubble');
+      if (bubbleEl) {
+        bubbleEl.textContent = speechBubble;
+        if (clearFx) bubbleEl.classList.remove('is-hit');
+      }
+
+      const progNum = container.querySelector('#bs-progress-num');
+      if (progNum) progNum.textContent = (idx + 1) + ' / ' + total;
+
+      const autoBtn = container.querySelector('#bs-autoread');
+      if (autoBtn) {
+        autoBtn.classList.toggle('is-on', autoRead);
+        autoBtn.textContent = '🔊 ' + (autoRead ? 'ON' : 'OFF');
+      }
+
+      const shieldBtn = container.querySelector('#bs-athena-shield');
+      if (shieldBtn) {
+        shieldBtn.classList.toggle('is-glowing', !!shieldGlow);
+        shieldBtn.disabled = !hasMoreHint;
+        const stxt = shieldBtn.querySelector('.shield-txt');
+        if (stxt) {
+          stxt.textContent = hasMoreHint
+            ? (hintLevel === 0 ? '아테나의 힌트 방패' : '힌트 방패 (' + (hintLevel + 1) + '/' + hints.length + ')')
+            : (hints.length ? '모든 힌트 열림 ✨' : '힌트 방패');
+        }
+      }
+
+      if (clearFx) {
+        const fxHost = container.querySelector('#bs-fx-host');
+        if (fxHost) fxHost.innerHTML = '';
+      }
+    }
+
+    function syncBattleView(clearFx) {
+      const q = questions[idx];
+      if (!q) return;
+      updateStageUI(clearFx);
+      renderLowerOnly(q);
+    }
+
+    function mountBattleShell() {
+      const q = questions[idx];
       const p = region.palette;
+      const modeBadge = isWrongMode
+        ? '🔄 오답 도전'
+        : isFreeReview
+          ? '📚 자유 복습'
+          : (region.code + ' · ' + dayNo + '일 차');
 
       container.innerHTML =
         '<div class="battle-view">' +
-          /* 상단 22% 3D 포켓몬 스타일 배틀 콜로세움 스테이지 */
+          /* 상단 22% 3D 포켓몬 스타일 배틀 콜로세움 스테이지 (WebGL 3D 영웅 상주!) */
           '<section class="battle-stage is-3d-arena" style="--bs-sky-top:' + p.skyTop + ';--bs-sky-bot:' + p.skyBot + ';--bs-ground:' + p.ground + ';--mon-type:' + (region.typeColor || '#0284C7') + ';">' +
             '<div class="bs-side bs-left">' +
               '<div class="bs-hero-wrap">' +
-                MythRPG.art.renderPaperDoll(s.equipped, { className: 'is-battle', mood: heroMood }) +
+                '<div class="hero-3d-host is-battle-3d" id="battle-3d-host" aria-label="전투 중인 3D 영웅"></div>' +
               '</div>' +
               '<div class="bs-hero-info">' +
                 '<div class="bs-speech" id="bs-hero-bubble">' + speechBubble + '</div>' +
@@ -520,18 +583,13 @@
               '<div class="bs-top-ctrl">' +
                 '<button type="button" class="bs-mini-btn" id="bs-exit" title="월드맵으로 돌아가기">← 월드맵</button>' +
                 '<span class="bs-progress-pill">' +
-                  (isFreeReview ? '📚 자유 복습' : (region.code + ' · ' + dayNo + '일 차')) +
-                  ' · <b>' + (idx + 1) + ' / ' + total + '</b>' +
+                  modeBadge + ' · <b id="bs-progress-num">' + (idx + 1) + ' / ' + total + '</b>' +
                 '</span>' +
                 '<button type="button" class="bs-mini-btn' + (autoRead ? ' is-on' : '') + '" id="bs-autoread" title="문제 자동 읽어주기">🔊 ' + (autoRead ? 'ON' : 'OFF') + '</button>' +
               '</div>' +
-              '<button type="button" class="athena-shield-btn' + (shieldGlow ? ' is-glowing' : '') + '" id="bs-athena-shield" ' + (!hasMoreHint ? 'disabled' : '') + '>' +
+              '<button type="button" class="athena-shield-btn" id="bs-athena-shield">' +
                 '<span class="shield-ico">🛡️</span>' +
-                '<span class="shield-txt">' +
-                  (hasMoreHint
-                    ? (hintLevel === 0 ? '아테나의 힌트 방패' : '힌트 방패 (' + (hintLevel + 1) + '/' + hints.length + ')')
-                    : (hints.length ? '모든 힌트 열림 ✨' : '힌트 방패')) +
-                '</span>' +
+                '<span class="shield-txt">아테나의 힌트 방패</span>' +
               '</button>' +
             '</div>' +
 
@@ -555,10 +613,21 @@
           '</section>' +
 
           /* 하단 78% 기존 math-bank-2 문제 풀이 영역 */
-          '<section class="battle-quiz-lower" id="battle-quiz-lower">' +
-            buildQuestionCardHTML(q) +
-          '</section>' +
+          '<section class="battle-quiz-lower" id="battle-quiz-lower"></section>' +
         '</div>';
+
+      // 실시간 3D 배틀 영웅 마운트 (문제가 넘어가도 유지!)
+      const battleHeroHost = container.querySelector('#battle-3d-host');
+      if (battleHeroHost) {
+        if (MythRPG.viewer3d) {
+          activeBattleViewer = MythRPG.viewer3d.mount(battleHeroHost, {
+            mode: 'battle',
+            equipped: s.equipped
+          });
+        } else {
+          battleHeroHost.innerHTML = MythRPG.art.renderPaperDoll(s.equipped, { className: 'is-battle', mood: 'idle' });
+        }
+      }
 
       container.querySelector('#bs-exit').addEventListener('click', function () {
         detach();
@@ -570,16 +639,20 @@
         MythRPG.audio.playTap();
         autoRead = !autoRead;
         MythRPG.state.updateSettings({ autoRead: autoRead });
-        renderFull();
-        if (autoRead && !solved && !revealed) speakCurrent(q);
+        updateStageUI(false);
+        const curQ = questions[idx];
+        if (autoRead && curQ && !solved && !revealed) speakCurrent(curQ);
       });
 
       const shieldBtn = container.querySelector('#bs-athena-shield');
       if (shieldBtn) {
-        shieldBtn.addEventListener('click', function () { openNextHint(q); });
+        shieldBtn.addEventListener('click', function () {
+          const curQ = questions[idx];
+          if (curQ) openNextHint(curQ);
+        });
       }
 
-      bindLowerEvents(q);
+      syncBattleView(true);
     }
 
     activeKeyHandler = function (e) {
@@ -623,7 +696,7 @@
     };
     global.addEventListener('keydown', activeKeyHandler);
 
-    renderFull();
+    mountBattleShell();
     if (autoRead && questions[0]) speakCurrent(questions[0]);
   }
 

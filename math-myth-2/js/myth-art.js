@@ -576,11 +576,20 @@
     );
   }
 
-  /* 3D 피규어형 포켓몬 스타일 렌더링 PNG/WebP 매핑 (추후 9종 추가 시 파일만 넣으면 자동 적용!) */
+  /* 3D 피규어형 몬스터 투명 WebP 매핑 (12단원 전 몬스터 3D 적용) */
   const MONSTER_IMG_MAP = {
     harpy: './assets/mon-harpy.webp',
     minotaur: './assets/mon-minotaur.webp',
-    cyclops: './assets/mon-cyclops.webp'
+    cyclops: './assets/mon-cyclops.webp',
+    kraken: './assets/mon-kraken.webp',
+    sphinx: './assets/mon-sphinx.webp',
+    nemean: './assets/mon-nemean.webp',
+    python: './assets/mon-python.webp',
+    cerberus: './assets/mon-cerberus.webp',
+    trojan: './assets/mon-trojan.webp',
+    chronos: './assets/mon-chronos.webp',
+    satyr: './assets/mon-satyr.webp',
+    titan: './assets/mon-titan.webp'
   };
 
   /* --------------------- 12종 신화 몬스터 (3D 포켓몬 스타일 렌더링 + 입체 셰이딩) --------------------- */
