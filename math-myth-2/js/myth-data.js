@@ -298,7 +298,7 @@
     }
   ];
 
-  /* 12단원 신화 월드맵 지역 & 몬스터 메타데이터 */
+  /* 12단원 신화 월드맵 지역 & 몬스터 메타데이터 (3D 아이소메트릭 배경 + 포켓몬 스타일 속성 배지) */
   const REGIONS = {
     '2-1-u1': {
       unitId: '2-1-u1',
@@ -306,8 +306,11 @@
       code: '1-1',
       regionName: '올림포스 입구 구름다리',
       heroId: 'hermes',
+      mapBg: './assets/bg-map-olympus.webp',
+      typeBadge: '🌬️ 비행 · 바람',
+      typeColor: '#0284C7',
       monster: { id: 'harpy', name: '구름 하피', bossName: '황금빛 대장 하피', color: '#38BDF8', accent: '#FDE047' },
-      palette: { skyTop: '#7DD3FC', skyBot: '#E0F2FE', ground: '#F8FAFC', path: '#FDE68A', pathStroke: '#D97706', pill: '#0284C7' },
+      palette: { skyTop: '#7DD3FC', skyBot: '#E0F2FE', ground: '#F8FAFC', path: '#FEF08A', pathStroke: '#D97706', pill: '#0284C7' },
       scenery: 'clouds'
     },
     '2-1-u2': {
@@ -316,8 +319,11 @@
       code: '1-2',
       regionName: '크레타 미궁',
       heroId: 'theseus',
+      mapBg: './assets/bg-map-forge.webp',
+      typeBadge: '🪨 바위 · 격투',
+      typeColor: '#B45309',
       monster: { id: 'minotaur', name: '꼬마 미노타우로스', bossName: '미궁 수호자 미노스', color: '#B45309', accent: '#FCA5A5' },
-      palette: { skyTop: '#FED7AA', skyBot: '#FFF7ED', ground: '#FDE68A', path: '#E2E8F0', pathStroke: '#64748B', pill: '#C2410C' },
+      palette: { skyTop: '#FED7AA', skyBot: '#FFF7ED', ground: '#FDE68A', path: '#FEF3C7', pathStroke: '#B45309', pill: '#C2410C' },
       scenery: 'labyrinth'
     },
     '2-1-u3': {
@@ -326,8 +332,11 @@
       code: '1-3',
       regionName: '헤파이스토스의 불꽃 대장간',
       heroId: 'hephaestus',
+      mapBg: './assets/bg-map-forge.webp',
+      typeBadge: '🔥 불꽃 · 용암',
+      typeColor: '#EA580C',
       monster: { id: 'cyclops', name: '용암 키클롭스', bossName: '불꽃 거인 키클롭스', color: '#F97316', accent: '#FEF08A' },
-      palette: { skyTop: '#FDBA74', skyBot: '#FFF1F2', ground: '#FED7AA', path: '#FCA5A5', pathStroke: '#DC2626', pill: '#EA580C' },
+      palette: { skyTop: '#FDBA74', skyBot: '#FFF1F2', ground: '#FED7AA', path: '#FDE68A', pathStroke: '#DC2626', pill: '#EA580C' },
       scenery: 'forge'
     },
     '2-1-u4': {
@@ -336,6 +345,9 @@
       code: '1-4',
       regionName: '포세이돈의 심해 신전',
       heroId: 'poseidon',
+      mapBg: './assets/bg-map-moon-ocean.webp',
+      typeBadge: '💧 물 · 심해',
+      typeColor: '#0891B2',
       monster: { id: 'kraken', name: '꼬마 크라켄', bossName: '심해 왕관 크라켄', color: '#06B6D4', accent: '#F472B6' },
       palette: { skyTop: '#67E8F9', skyBot: '#ECFEFF', ground: '#A5F3FC', path: '#FEF3C7', pathStroke: '#0891B2', pill: '#0E7490' },
       scenery: 'ocean'
@@ -346,8 +358,11 @@
       code: '1-5',
       regionName: '아테나의 지혜 아카데미',
       heroId: 'athena',
+      mapBg: './assets/bg-map-stadium.webp',
+      typeBadge: '✨ 에스퍼 · 지혜',
+      typeColor: '#2563EB',
       monster: { id: 'sphinx', name: '수수께끼 스핑크스', bossName: '황금 지혜 스핑크스', color: '#EAB308', accent: '#3B82F6' },
-      palette: { skyTop: '#BFDBFE', skyBot: '#EFF6FF', ground: '#FEF9C3', path: '#FFFFFF', pathStroke: '#2563EB', pill: '#1D4ED8' },
+      palette: { skyTop: '#BFDBFE', skyBot: '#EFF6FF', ground: '#FEF9C3', path: '#FEF08A', pathStroke: '#2563EB', pill: '#1D4ED8' },
       scenery: 'academy'
     },
     '2-1-u6': {
@@ -356,6 +371,9 @@
       code: '1-6',
       regionName: '네메아의 황금 초원',
       heroId: 'heracles',
+      mapBg: './assets/bg-map-olympus.webp',
+      typeBadge: '🌿 풀 · 황금',
+      typeColor: '#15803D',
       monster: { id: 'nemean', name: '네메아 아기 사자', bossName: '황금 갈기 사자왕', color: '#F59E0B', accent: '#EF4444' },
       palette: { skyTop: '#BAE6FD', skyBot: '#F0FDF4', ground: '#BBF7D0', path: '#FEF08A', pathStroke: '#15803D', pill: '#15803D' },
       scenery: 'meadow'
@@ -366,8 +384,11 @@
       code: '2-1',
       regionName: '델포이의 신탁 신전',
       heroId: 'apollon',
+      mapBg: './assets/bg-map-olympus.webp',
+      typeBadge: '🐉 드래곤 · 태양',
+      typeColor: '#059669',
       monster: { id: 'python', name: '델포이 꼬마 용', bossName: '태양 신탁 드래곤', color: '#10B981', accent: '#FACC15' },
-      palette: { skyTop: '#FDE68A', skyBot: '#FFFBEB', ground: '#D1FAE5', path: '#FEF3C7', pathStroke: '#059669', pill: '#047857' },
+      palette: { skyTop: '#FDE68A', skyBot: '#FFFBEB', ground: '#D1FAE5', path: '#FEF08A', pathStroke: '#059669', pill: '#047857' },
       scenery: 'temple'
     },
     '2-2-u2': {
@@ -376,6 +397,9 @@
       code: '2-2',
       regionName: '은빛 달의 숲',
       heroId: 'artemis',
+      mapBg: './assets/bg-map-moon-ocean.webp',
+      typeBadge: '🌙 페어리 · 달빛',
+      typeColor: '#6366F1',
       monster: { id: 'cerberus', name: '달빛 케르베로스', bossName: '은빛 삼두 수호견', color: '#6366F1', accent: '#93C5FD' },
       palette: { skyTop: '#C7D2FE', skyBot: '#EEF2FF', ground: '#CCFBF1', path: '#E0E7FF', pathStroke: '#4F46E5', pill: '#4338CA' },
       scenery: 'moonforest'
@@ -386,8 +410,11 @@
       code: '2-3',
       regionName: '트로이 성벽 요새',
       heroId: 'achilles',
+      mapBg: './assets/bg-map-forge.webp',
+      typeBadge: '🛡️ 강철 · 요새',
+      typeColor: '#D97706',
       monster: { id: 'trojan', name: '목마 골렘', bossName: '거대 트로이 목마왕', color: '#D97706', accent: '#60A5FA' },
-      palette: { skyTop: '#FDE68A', skyBot: '#FFF7ED', ground: '#FED7AA', path: '#F1F5F9', pathStroke: '#B45309', pill: '#B45309' },
+      palette: { skyTop: '#FDE68A', skyBot: '#FFF7ED', ground: '#FED7AA', path: '#FEF3C7', pathStroke: '#B45309', pill: '#B45309' },
       scenery: 'fortress'
     },
     '2-2-u4': {
@@ -396,6 +423,9 @@
       code: '2-4',
       regionName: '크로노스의 시간의 탑',
       heroId: 'perseus',
+      mapBg: './assets/bg-map-stadium.webp',
+      typeBadge: '⏳ 에스퍼 · 시간',
+      typeColor: '#0284C7',
       monster: { id: 'chronos', name: '모래시계 슬라임', bossName: '황금 시계 수호자', color: '#0EA5E9', accent: '#FACC15' },
       palette: { skyTop: '#BAE6FD', skyBot: '#F0F9FF', ground: '#E0F2FE', path: '#FEF3C7', pathStroke: '#0284C7', pill: '#0369A1' },
       scenery: 'clocktower'
@@ -406,8 +436,11 @@
       code: '2-5',
       regionName: '디오니소스의 축제 광장',
       heroId: 'odysseus',
+      mapBg: './assets/bg-map-stadium.webp',
+      typeBadge: '🍇 페어리 · 축제',
+      typeColor: '#9333EA',
       monster: { id: 'satyr', name: '포도 사티로스', bossName: '축제 악사 사티로스', color: '#A855F7', accent: '#4ADE80' },
-      palette: { skyTop: '#FBCFE8', skyBot: '#FFFBEB', ground: '#FEF3C7', path: '#F3E8FF', pathStroke: '#9333EA', pill: '#7E22CE' },
+      palette: { skyTop: '#FBCFE8', skyBot: '#FFFBEB', ground: '#FEF3C7', path: '#FEF08A', pathStroke: '#9333EA', pill: '#7E22CE' },
       scenery: 'festival'
     },
     '2-2-u6': {
@@ -416,6 +449,9 @@
       code: '2-6',
       regionName: '올림포스 천둥 스타디움',
       heroId: 'zeus',
+      mapBg: './assets/bg-map-stadium.webp',
+      typeBadge: '⚡ 전기 · 천둥',
+      typeColor: '#1D4ED8',
       monster: { id: 'titan', name: '번개 티탄', bossName: '천둥의 대왕 티탄', color: '#3B82F6', accent: '#FDE047' },
       palette: { skyTop: '#93C5FD', skyBot: '#FEF9C3', ground: '#DBEAFE', path: '#FEF08A', pathStroke: '#1D4ED8', pill: '#1E40AF' },
       scenery: 'stadium'

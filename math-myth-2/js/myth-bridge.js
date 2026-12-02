@@ -126,7 +126,7 @@
       heroMood = 'idle';
     }
 
-    /* 상단 배틀 스테이지 공격 연출 (무기 고유 이펙트 + 몬스터 피격 + 체력 -1) */
+    /* 상단 배틀 스테이지 공격 연출 (무기 고유 이펙트 + 포켓몬 스타일 '효과가 굉장했다!' + 체력 -1) */
     function triggerBattleHit(isWisdomHit) {
       monsterHp = Math.max(0, monsterHp - 1);
       heroMood = 'attack';
@@ -146,8 +146,8 @@
       }
       if (bubbleEl) {
         bubbleEl.textContent = isWisdomHit
-          ? '지혜의 빛으로 배웠어! 한 걸음 전진!'
-          : (attackLabel + '! 명중이야! 💥');
+          ? '지혜의 빛으로 배웠어! 한 걸음 전진! ✨'
+          : (attackLabel + '! 효과가 굉장했다!! 💥');
         bubbleEl.classList.add('is-hit');
       }
       if (fxHost) {
@@ -155,7 +155,7 @@
           '<div class="bs-fx-anim fx-type-' + attackEffect + '">' +
             MythRPG.art.renderAttackFX(attackEffect) +
           '</div>' +
-          '<div class="bs-dmg-pop">-1 💥</div>';
+          '<div class="bs-dmg-pop">' + (isWisdomHit ? '✨ -1' : '효과가 굉장했다! -1 💥') + '</div>';
       }
       if (monsterEl) {
         global.setTimeout(function () {
@@ -169,14 +169,16 @@
         hpBar.innerHTML = renderHpSegments(monsterHp, total);
       }
       if (hpNum) {
-        hpNum.textContent = monsterHp + ' / ' + total;
+        hpNum.textContent = 'HP ' + monsterHp + ' / ' + total;
       }
     }
 
     function renderHpSegments(hp, maxHp) {
+      const ratio = maxHp > 0 ? hp / maxHp : 0;
+      const tier = ratio > 0.55 ? 'is-high' : ratio > 0.28 ? 'is-mid' : 'is-low';
       let html = '';
       for (let i = 0; i < maxHp; i++) {
-        html += '<span class="hp-seg' + (i < hp ? ' filled' : ' broken') + '"></span>';
+        html += '<span class="hp-seg ' + tier + (i < hp ? ' filled' : ' broken') + '"></span>';
       }
       return html;
     }
@@ -502,15 +504,15 @@
 
       container.innerHTML =
         '<div class="battle-view">' +
-          /* 상단 22% 배틀 스테이지 */
-          '<section class="battle-stage" style="--bs-sky-top:' + p.skyTop + ';--bs-sky-bot:' + p.skyBot + ';--bs-ground:' + p.ground + ';">' +
+          /* 상단 22% 3D 포켓몬 스타일 배틀 콜로세움 스테이지 */
+          '<section class="battle-stage is-3d-arena" style="--bs-sky-top:' + p.skyTop + ';--bs-sky-bot:' + p.skyBot + ';--bs-ground:' + p.ground + ';--mon-type:' + (region.typeColor || '#0284C7') + ';">' +
             '<div class="bs-side bs-left">' +
               '<div class="bs-hero-wrap">' +
                 MythRPG.art.renderPaperDoll(s.equipped, { className: 'is-battle', mood: heroMood }) +
               '</div>' +
               '<div class="bs-hero-info">' +
                 '<div class="bs-speech" id="bs-hero-bubble">' + speechBubble + '</div>' +
-                '<div class="bs-name-tag is-hero">' + hero.name + ' · ' + (weapon ? weapon.name : '') + '</div>' +
+                '<div class="bs-name-tag is-hero">⚡ ' + hero.name + ' · ' + (weapon ? weapon.name : '') + '</div>' +
               '</div>' +
             '</div>' +
 
@@ -534,11 +536,14 @@
             '</div>' +
 
             '<div class="bs-side bs-right">' +
-              '<div class="bs-monster-meta">' +
-                '<div class="bs-name-tag is-monster">' + (isBoss ? '👑 ' : '') + monsterName + '</div>' +
+              '<div class="bs-poke-plate">' +
+                '<div class="bpp-top">' +
+                  '<span class="bpp-name">' + (isBoss ? '👑 ' : '') + monsterName + '</span>' +
+                  '<span class="bpp-type" style="background:' + (region.typeColor || '#0284C7') + ';">' + (region.typeBadge || '⚡ 신화') + '</span>' +
+                '</div>' +
                 '<div class="bs-hp-wrap">' +
                   '<div class="bs-hp-bar" id="bs-hp-bar" aria-label="몬스터 체력">' + renderHpSegments(monsterHp, total) + '</div>' +
-                  '<span class="bs-hp-num" id="bs-hp-num">' + monsterHp + ' / ' + total + '</span>' +
+                  '<span class="bs-hp-num" id="bs-hp-num">HP ' + monsterHp + ' / ' + total + '</span>' +
                 '</div>' +
               '</div>' +
               '<div class="bs-monster-wrap' + (monsterHp <= 0 ? ' is-defeated' : '') + '">' +

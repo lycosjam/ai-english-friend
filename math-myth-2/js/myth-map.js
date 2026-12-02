@@ -1,60 +1,47 @@
 /* =========================================================
-   js/myth-map.js · 보드게임형 신화 월드맵 렌더러 (무스크롤 한 화면 S자 경로)
+   js/myth-map.js · 3D 아이소메트릭 신화 디오라마 보드게임 월드맵 렌더러
    ========================================================= */
 (function (global) {
   'use strict';
   const MythRPG = (global.MythRPG = global.MythRPG || {});
 
-  /* 차시 수(4~9)에 따라 1000x540 캔버스에 완벽히 들어맞는 S자 보드게임 좌표 생성 */
+  /* 3D 떠있는 섬의 중앙 평원(x: 21~79%, y: 27~76%) 안에 안정적으로 배치되는 S자 좌표 */
   function computeBoardPoints(count) {
-    const presets = {
-      4: [
-        { x: 14, y: 74 }, { x: 38, y: 46 }, { x: 62, y: 66 }, { x: 86, y: 34 }
-      ],
-      5: [
-        { x: 12, y: 76 }, { x: 32, y: 42 }, { x: 52, y: 72 }, { x: 72, y: 42 }, { x: 88, y: 28 }
-      ],
-      6: [
-        { x: 13, y: 76 }, { x: 37, y: 76 }, { x: 63, y: 68 },
-        { x: 84, y: 50 }, { x: 60, y: 28 }, { x: 84, y: 22 }
-      ],
-      7: [
-        { x: 12, y: 78 }, { x: 35, y: 78 }, { x: 60, y: 76 }, { x: 85, y: 66 },
-        { x: 74, y: 38 }, { x: 48, y: 30 }, { x: 82, y: 20 }
-      ],
-      9: [
-        { x: 11, y: 80 }, { x: 32, y: 80 }, { x: 54, y: 80 }, { x: 77, y: 76 },
-        { x: 87, y: 54 }, { x: 64, y: 50 }, { x: 38, y: 50 }, { x: 18, y: 34 },
-        { x: 82, y: 22 }
-      ]
-    };
-    // 깔끔한 2행 S-커브 (6, 7, 9차시가 시각적으로 가장 안정적!)
+    if (count === 4) {
+      return [
+        { x: 24, y: 72 }, { x: 48, y: 58 }, { x: 72, y: 46 }, { x: 52, y: 27 }
+      ];
+    }
+    if (count === 5) {
+      return [
+        { x: 22, y: 74 }, { x: 46, y: 74 }, { x: 74, y: 60 }, { x: 52, y: 42 }, { x: 72, y: 26 }
+      ];
+    }
     if (count === 6) {
       return [
-        { x: 14, y: 76 }, { x: 48, y: 78 }, { x: 83, y: 72 },
-        { x: 80, y: 34 }, { x: 47, y: 30 }, { x: 17, y: 28 }
+        { x: 23, y: 74 }, { x: 50, y: 76 }, { x: 76, y: 68 },
+        { x: 74, y: 38 }, { x: 48, y: 31 }, { x: 24, y: 31 }
       ];
     }
     if (count === 7) {
       return [
-        { x: 12, y: 78 }, { x: 37, y: 78 }, { x: 63, y: 78 }, { x: 86, y: 68 },
-        { x: 76, y: 30 }, { x: 48, y: 28 }, { x: 18, y: 28 }
+        { x: 20, y: 76 }, { x: 41, y: 76 }, { x: 62, y: 74 }, { x: 80, y: 62 },
+        { x: 70, y: 34 }, { x: 47, y: 30 }, { x: 24, y: 30 }
       ];
     }
     if (count === 9) {
       return [
-        { x: 11, y: 80 }, { x: 33, y: 80 }, { x: 56, y: 80 }, { x: 80, y: 78 },
-        { x: 88, y: 51 }, { x: 62, y: 51 }, { x: 34, y: 51 },
-        { x: 16, y: 25 }, { x: 76, y: 24 }
+        { x: 18, y: 78 }, { x: 38, y: 78 }, { x: 58, y: 78 }, { x: 78, y: 74 },
+        { x: 83, y: 52 }, { x: 61, y: 50 }, { x: 38, y: 50 },
+        { x: 22, y: 29 }, { x: 72, y: 27 }
       ];
     }
-    if (presets[count]) return presets[count];
     const pts = [];
     for (let i = 0; i < count; i++) {
       const t = count === 1 ? 0.5 : i / (count - 1);
       pts.push({
-        x: Math.round(12 + t * 76),
-        y: Math.round(52 + Math.sin(t * Math.PI * 2) * 24)
+        x: Math.round(20 + t * 60),
+        y: Math.round(52 + Math.sin(t * Math.PI * 2) * 20)
       });
     }
     return pts;
@@ -62,17 +49,14 @@
 
   function buildSmoothPath(pts) {
     if (!pts.length) return '';
-    // SVG viewBox 1000 x 520 기준
     const mapped = pts.map(function (p) { return { x: p.x * 10, y: p.y * 5.2 }; });
     let d = 'M ' + mapped[0].x + ' ' + mapped[0].y;
     for (let i = 1; i < mapped.length; i++) {
       const prev = mapped[i - 1];
       const cur = mapped[i];
-      const midX = (prev.x + cur.x) / 2;
       const midY = (prev.y + cur.y) / 2;
-      if (Math.abs(cur.y - prev.y) > 90 && Math.abs(cur.x - prev.x) < 160) {
-        // 우측 커브 턴
-        const ctrlX = Math.max(prev.x, cur.x) + 115;
+      if (Math.abs(cur.y - prev.y) > 85 && Math.abs(cur.x - prev.x) < 170) {
+        const ctrlX = Math.max(prev.x, cur.x) + 105;
         d += ' Q ' + ctrlX + ' ' + midY + ' ' + cur.x + ' ' + cur.y;
       } else {
         d += ' Q ' + prev.x + ' ' + cur.y + ' ' + cur.x + ' ' + cur.y;
@@ -81,88 +65,19 @@
     return d;
   }
 
-  function renderScenerySVG(region) {
-    const p = region.palette;
-    let decor = '';
-    switch (region.scenery) {
-      case 'clouds':
-        decor =
-          '<g opacity="0.85">' +
-            '<path d="M55 96 C55 76 80 70 94 82 C106 66 138 68 146 86 C164 86 170 108 152 114 L64 114 C48 114 44 98 55 96 Z" fill="#FFFFFF"/>' +
-            '<path d="M770 84 C770 68 794 64 806 74 C818 58 848 60 856 76 C874 78 878 96 862 102 L780 102 C764 102 762 88 770 84 Z" fill="#FFFFFF"/>' +
-            '<rect x="442" y="28" width="116" height="12" rx="4" fill="#FFFBEB" stroke="#CBD5E1" stroke-width="2"/>' +
-            '<polygon points="434,28 500,6 566,28" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2"/>' +
-            '<rect x="454" y="40" width="12" height="44" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>' +
-            '<rect x="494" y="40" width="12" height="44" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>' +
-            '<rect x="534" y="40" width="12" height="44" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="2"/>' +
-          '</g>';
-        break;
-      case 'ocean':
-        decor =
-          '<g opacity="0.6">' +
-            '<circle cx="95" cy="95" r="14" fill="#FFFFFF" stroke="#22D3EE" stroke-width="3"/>' +
-            '<circle cx="122" cy="64" r="8" fill="#FFFFFF" stroke="#22D3EE" stroke-width="2.5"/>' +
-            '<circle cx="885" cy="112" r="16" fill="#FFFFFF" stroke="#22D3EE" stroke-width="3"/>' +
-            '<circle cx="852" cy="72" r="9" fill="#FFFFFF" stroke="#22D3EE" stroke-width="2.5"/>' +
-            '<path d="M40 480 Q95 445 150 480 T260 480 T370 480 T480 480 T590 480 T700 480 T810 480 T960 480 L960 520 L40 520 Z" fill="#67E8F9" opacity="0.5"/>' +
-          '</g>';
-        break;
-      case 'forge':
-        decor =
-          '<g opacity="0.65">' +
-            '<polygon points="40,260 155,70 270,260" fill="#FB923C"/>' +
-            '<polygon points="122,126 155,70 188,126 168,116 155,134 142,116" fill="#FEF08A"/>' +
-            '<circle cx="840" cy="86" r="24" fill="#FDE047" opacity="0.7"/>' +
-            '<circle cx="882" cy="128" r="10" fill="#FB923C" opacity="0.7"/>' +
-          '</g>';
-        break;
-      case 'moonforest':
-        decor =
-          '<g opacity="0.88">' +
-            '<path d="M876 34 C842 36 832 76 856 96 C874 110 898 100 904 86 C882 92 864 78 866 56 C867 46 872 39 876 34 Z" fill="#FEF08A" stroke="#F59E0B" stroke-width="2.6" stroke-linejoin="round"/>' +
-            '<polygon points="78,240 116,134 154,240" fill="#6366F1" opacity="0.28"/>' +
-            '<polygon points="134,240 166,154 198,240" fill="#4F46E5" opacity="0.28"/>' +
-            '<circle cx="290" cy="60" r="4" fill="#FFFFFF"/><circle cx="620" cy="48" r="5" fill="#FEF08A"/><circle cx="720" cy="80" r="3.5" fill="#FFFFFF"/>' +
-          '</g>';
-        break;
-      case 'stadium':
-        decor =
-          '<g opacity="0.7">' +
-            '<path d="M40 180 Q500 50 960 180" fill="none" stroke="#FFFFFF" stroke-width="8" stroke-dasharray="20 14"/>' +
-            '<path d="M90 50 L74 82 L88 82 L82 108 L104 72 L90 72 Z" fill="#FACC15" opacity="0.8"/>' +
-            '<path d="M900 54 L884 86 L898 86 L892 112 L914 76 L900 76 Z" fill="#FACC15" opacity="0.8"/>' +
-          '</g>';
-        break;
-      default:
-        decor =
-          '<g opacity="0.72">' +
-            '<circle cx="890" cy="76" r="34" fill="#FEF08A"/>' +
-            '<path d="M70 100 C70 84 94 78 106 88 C118 72 146 76 154 90 C168 92 172 108 156 112 L78 112 C64 112 62 102 70 100 Z" fill="#FFFFFF"/>' +
-            '<path d="M680 86 C680 74 698 68 708 76 C718 64 742 66 748 78 C760 80 764 92 752 96 L686 96 C676 96 674 88 680 86 Z" fill="#FFFFFF"/>' +
-          '</g>';
-        break;
-    }
-    return (
-      '<defs>' +
-        '<linearGradient id="map-sky-grad" x1="0" y1="0" x2="0" y2="1">' +
-          '<stop offset="0%" stop-color="' + p.skyTop + '"/>' +
-          '<stop offset="68%" stop-color="' + p.skyBot + '"/>' +
-          '<stop offset="100%" stop-color="' + p.ground + '"/>' +
-        '</linearGradient>' +
-      '</defs>' +
-      '<rect x="0" y="0" width="1000" height="520" fill="url(#map-sky-grad)"/>' +
-      '<path d="M0 320 Q250 265 500 315 T1000 305 L1000 520 L0 520 Z" fill="' + p.ground + '" opacity="0.85"/>' +
-      '<path d="M0 400 Q280 365 560 408 T1000 390 L1000 520 L0 520 Z" fill="#FFFFFF" opacity="0.38"/>' +
-      decor
-    );
-  }
-
   function renderGoldenFlagSVG() {
     return (
-      '<svg class="tile-flag-svg" viewBox="0 0 40 48" aria-hidden="true">' +
-        '<rect x="10" y="6" width="4" height="38" rx="2" fill="#92400E" stroke="#1E293B" stroke-width="2"/>' +
-        '<path d="M14 8 L36 15 L14 25 Z" fill="#FACC15" stroke="#1E293B" stroke-width="2.4" stroke-linejoin="round"/>' +
-        '<circle cx="12" cy="6" r="3.5" fill="#FEF08A" stroke="#1E293B" stroke-width="2"/>' +
+      '<svg class="tile-flag-svg" viewBox="0 0 42 50" aria-hidden="true">' +
+        '<defs>' +
+          '<linearGradient id="flg_g" x1="0" y1="0" x2="1" y2="1">' +
+            '<stop offset="0%" stop-color="#FEF08A"/>' +
+            '<stop offset="100%" stop-color="#F59E0B"/>' +
+          '</linearGradient>' +
+        '</defs>' +
+        '<rect x="10" y="6" width="5" height="39" rx="2.5" fill="#B45309" stroke="#451A03" stroke-width="1.8"/>' +
+        '<path d="M15 8 L38 16 L15 27 Z" fill="url(#flg_g)" stroke="#92400E" stroke-width="2" stroke-linejoin="round"/>' +
+        '<polygon points="22,13 23.4,16 26.6,16 24,18 25,21 22,19 19,21 20,18 17.4,16 20.6,16" fill="#FFFFFF"/>' +
+        '<circle cx="12.5" cy="6" r="4" fill="#FEF08A" stroke="#92400E" stroke-width="1.8"/>' +
       '</svg>'
     );
   }
@@ -246,6 +161,12 @@
         (isActive && jumpFromLessonId && jumpFromLessonId !== lesson.id) ? 'just-arrived' : ''
       ].filter(Boolean).join(' ');
 
+      const bossMiniHTML = (isBoss && !isActive)
+        ? '<div class="map-boss-token" aria-hidden="true">' +
+            MythRPG.art.renderMonsterSVG(region.monster.id, true) +
+          '</div>'
+        : '';
+
       return (
         '<button type="button" class="' + cls + '" data-lesson-id="' + lesson.id + '" ' +
           'style="left:' + pt.x + '%;top:' + pt.y + '%;" ' +
@@ -255,8 +176,9 @@
                 MythRPG.art.renderPaperDoll(equipped, { className: 'is-map-mini', mood: 'idle' }) +
               '</div>'
             : '') +
+          bossMiniHTML +
           (cleared ? '<div class="map-flag">' + renderGoldenFlagSVG() + '</div>' : '') +
-          (isBoss && !isActive ? '<div class="map-boss-badge">👑 보스</div>' : '') +
+          (isBoss ? '<div class="map-boss-badge">👑 보스</div>' : '') +
           '<div class="tile-disc">' +
             '<span class="tile-num">' + (isBoss ? '👑' : (i + 1)) + '</span>' +
           '</div>' +
@@ -267,12 +189,13 @@
     }).join('');
 
     container.innerHTML =
-      '<div class="map-canvas" style="--map-pill:' + region.palette.pill + ';">' +
-        '<svg class="map-bg-svg" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true">' +
-          renderScenerySVG(region) +
-          '<path d="' + pathD + '" fill="none" stroke="' + region.palette.pathStroke + '" stroke-width="26" stroke-linecap="round" stroke-linejoin="round" opacity="0.35"/>' +
-          '<path d="' + pathD + '" fill="none" stroke="' + region.palette.path + '" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>' +
-          '<path d="' + pathD + '" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-dasharray="12 14" stroke-linecap="round"/>' +
+      '<div class="map-canvas is-3d-diorama" style="--map-pill:' + region.palette.pill + ';background-image:url(\'' + region.mapBg + '\');">' +
+        '<div class="map-3d-vignette" aria-hidden="true"></div>' +
+        '<svg class="map-path-svg" viewBox="0 0 1000 520" preserveAspectRatio="none" aria-hidden="true">' +
+          '<path d="' + pathD + '" fill="none" stroke="rgba(15,23,42,0.34)" stroke-width="30" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,7)"/>' +
+          '<path d="' + pathD + '" fill="none" stroke="' + region.palette.pathStroke + '" stroke-width="24" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path d="' + pathD + '" fill="none" stroke="' + region.palette.path + '" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path d="' + pathD + '" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-dasharray="10 14" stroke-linecap="round" opacity="0.9"/>' +
         '</svg>' +
         '<div class="map-nodes-layer">' + nodesHTML + '</div>' +
       '</div>';

@@ -67,44 +67,50 @@
     }
   }
 
+  let svgUid = 0;
+
   function renderHeroLayer(heroId, mood) {
     const h = MythRPG.data.getHero(heroId);
     const m = mood || 'idle';
+    const uid = 'h3d_' + (++svgUid);
     let eyesSVG = '';
     let mouthSVG = '';
 
     if (m === 'happy') {
       eyesSVG =
-        '<path d="M97 97 Q104 89 111 97" fill="none" stroke="' + INK + '" stroke-width="3.4" stroke-linecap="round"/>' +
-        '<path d="M129 97 Q136 89 143 97" fill="none" stroke="' + INK + '" stroke-width="3.4" stroke-linecap="round"/>';
-      mouthSVG = '<path d="M109 109 Q120 123 131 109 Z" fill="#FB7185" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/>';
+        '<path d="M96 97 Q104 87 112 97" fill="none" stroke="' + INK + '" stroke-width="3.6" stroke-linecap="round"/>' +
+        '<path d="M128 97 Q136 87 144 97" fill="none" stroke="' + INK + '" stroke-width="3.6" stroke-linecap="round"/>';
+      mouthSVG = '<path d="M108 108 Q120 124 132 108 Z" fill="#FB7185" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/>';
     } else if (m === 'attack') {
       eyesSVG =
-        '<ellipse cx="104" cy="96" rx="6.2" ry="7.2" fill="' + h.eyeColor + '"/>' +
-        '<ellipse cx="136" cy="96" rx="6.2" ry="7.2" fill="' + h.eyeColor + '"/>' +
-        '<circle cx="102" cy="93" r="2.4" fill="#FFFFFF"/>' +
-        '<circle cx="134" cy="93" r="2.4" fill="#FFFFFF"/>' +
-        '<path d="M96 86 L112 89 M144 86 L128 89" stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"/>';
+        '<ellipse cx="104" cy="96" rx="7" ry="8.2" fill="' + h.eyeColor + '"/>' +
+        '<ellipse cx="136" cy="96" rx="7" ry="8.2" fill="' + h.eyeColor + '"/>' +
+        '<ellipse cx="104" cy="99" rx="4.5" ry="3.2" fill="' + h.accent + '" opacity="0.55"/>' +
+        '<ellipse cx="136" cy="99" rx="4.5" ry="3.2" fill="' + h.accent + '" opacity="0.55"/>' +
+        '<circle cx="101.5" cy="92.5" r="3" fill="#FFFFFF"/>' +
+        '<circle cx="133.5" cy="92.5" r="3" fill="#FFFFFF"/>' +
+        '<path d="M95 85 L112 89 M145 85 L128 89" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>';
       mouthSVG = '<path d="M111 110 Q120 119 129 110" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>';
     } else if (m === 'encourage') {
       eyesSVG =
-        '<ellipse cx="104" cy="96" rx="6" ry="7" fill="' + h.eyeColor + '"/>' +
-        '<ellipse cx="136" cy="96" rx="6" ry="7" fill="' + h.eyeColor + '"/>' +
-        '<circle cx="102" cy="93" r="2.5" fill="#FFFFFF"/>' +
-        '<circle cx="134" cy="93" r="2.5" fill="#FFFFFF"/>';
+        '<ellipse cx="104" cy="96" rx="6.8" ry="8" fill="' + h.eyeColor + '"/>' +
+        '<ellipse cx="136" cy="96" rx="6.8" ry="8" fill="' + h.eyeColor + '"/>' +
+        '<circle cx="101.5" cy="92.5" r="3" fill="#FFFFFF"/>' +
+        '<circle cx="133.5" cy="92.5" r="3" fill="#FFFFFF"/>';
       mouthSVG = '<path d="M112 112 Q120 117 128 112" fill="none" stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"/>';
     } else {
       eyesSVG =
-        '<ellipse cx="104" cy="96" rx="6.2" ry="7.4" fill="' + h.eyeColor + '"/>' +
-        '<ellipse cx="136" cy="96" rx="6.2" ry="7.4" fill="' + h.eyeColor + '"/>' +
-        '<circle cx="102" cy="93" r="2.5" fill="#FFFFFF"/>' +
-        '<circle cx="134" cy="93" r="2.5" fill="#FFFFFF"/>' +
-        '<circle cx="106" cy="99" r="1.3" fill="#FFFFFF"/>' +
-        '<circle cx="138" cy="99" r="1.3" fill="#FFFFFF"/>';
-      mouthSVG = '<path d="M112 110 Q120 118 128 110" fill="none" stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"/>';
+        '<ellipse cx="104" cy="96" rx="7" ry="8.4" fill="' + h.eyeColor + '"/>' +
+        '<ellipse cx="136" cy="96" rx="7" ry="8.4" fill="' + h.eyeColor + '"/>' +
+        '<ellipse cx="104" cy="99.5" rx="4.5" ry="3.4" fill="' + h.accent + '" opacity="0.55"/>' +
+        '<ellipse cx="136" cy="99.5" rx="4.5" ry="3.4" fill="' + h.accent + '" opacity="0.55"/>' +
+        '<circle cx="101.5" cy="92.5" r="3.1" fill="#FFFFFF"/>' +
+        '<circle cx="133.5" cy="92.5" r="3.1" fill="#FFFFFF"/>' +
+        '<circle cx="106.5" cy="100" r="1.5" fill="#FFFFFF"/>' +
+        '<circle cx="138.5" cy="100" r="1.5" fill="#FFFFFF"/>';
+      mouthSVG = '<path d="M112 110 Q120 119 128 110" fill="none" stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"/>';
     }
 
-    // 헤르메스 등 영웅 고유 발목 날개/오라
     const specialFoot = h.id === 'hermes'
       ? '<path d="M84 208 Q74 202 80 196 Q86 200 90 206 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2"/>' +
         '<path d="M156 208 Q166 202 160 196 Q154 200 150 206 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2"/>'
@@ -112,32 +118,47 @@
 
     return (
       '<svg class="pd-svg pd-l1" viewBox="0 0 240 240" aria-hidden="true">' +
-        '<ellipse cx="120" cy="221" rx="44" ry="9.5" fill="rgba(15,23,42,0.14)"/>' +
-        '<circle cx="120" cy="118" r="76" fill="' + h.aura + '" opacity="0.48"/>' +
+        '<defs>' +
+          '<radialGradient id="' + uid + '_face" cx="38%" cy="32%" r="68%">' +
+            '<stop offset="0%" stop-color="#FFF7ED"/>' +
+            '<stop offset="52%" stop-color="' + h.skin + '"/>' +
+            '<stop offset="100%" stop-color="#E5A97C"/>' +
+          '</radialGradient>' +
+          '<linearGradient id="' + uid + '_shoe" x1="0" y1="0" x2="0" y2="1">' +
+            '<stop offset="0%" stop-color="#D97706"/>' +
+            '<stop offset="100%" stop-color="#78350F"/>' +
+          '</linearGradient>' +
+        '</defs>' +
+        '<ellipse cx="120" cy="221" rx="46" ry="10" fill="rgba(15,23,42,0.22)"/>' +
+        '<circle cx="120" cy="118" r="78" fill="' + h.aura + '" opacity="0.34"/>' +
         heroBackHair(h) +
-        // 다리 & 신발
-        '<rect x="95" y="186" width="14" height="24" rx="6" fill="' + h.skin + '" stroke="' + INK + '" stroke-width="3"/>' +
-        '<rect x="131" y="186" width="14" height="24" rx="6" fill="' + h.skin + '" stroke="' + INK + '" stroke-width="3"/>' +
-        '<ellipse cx="101" cy="212" rx="14" ry="8.5" fill="#92400E" stroke="' + INK + '" stroke-width="3"/>' +
-        '<ellipse cx="139" cy="212" rx="14" ry="8.5" fill="#92400E" stroke="' + INK + '" stroke-width="3"/>' +
+        // 다리 & 3D 입체 신발
+        '<rect x="95" y="186" width="14" height="24" rx="6" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="2.8"/>' +
+        '<rect x="131" y="186" width="14" height="24" rx="6" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="2.8"/>' +
+        '<ellipse cx="101" cy="212" rx="14.5" ry="9" fill="url(#' + uid + '_shoe)" stroke="' + INK + '" stroke-width="2.8"/>' +
+        '<ellipse cx="98" cy="209" rx="6" ry="2.5" fill="#FEF3C7" opacity="0.48"/>' +
+        '<ellipse cx="139" cy="212" rx="14.5" ry="9" fill="url(#' + uid + '_shoe)" stroke="' + INK + '" stroke-width="2.8"/>' +
+        '<ellipse cx="136" cy="209" rx="6" ry="2.5" fill="#FEF3C7" opacity="0.48"/>' +
         specialFoot +
         // 기본 몸통 (의상 아래 레이어)
-        '<rect x="92" y="132" width="56" height="58" rx="22" fill="#FEF3C7" stroke="' + INK + '" stroke-width="3"/>' +
-        // 양손
-        '<circle cx="72" cy="158" r="11" fill="' + h.skin + '" stroke="' + INK + '" stroke-width="3"/>' +
-        '<circle cx="170" cy="156" r="11" fill="' + h.skin + '" stroke="' + INK + '" stroke-width="3"/>' +
+        '<rect x="92" y="132" width="56" height="58" rx="22" fill="#FEF3C7" stroke="' + INK + '" stroke-width="2.8"/>' +
+        // 양손 (3D 구형 하이라이트)
+        '<circle cx="72" cy="158" r="11.2" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="2.8"/>' +
+        '<circle cx="170" cy="156" r="11.2" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="2.8"/>' +
         // 목
-        '<rect x="111" y="124" width="18" height="14" rx="6" fill="' + h.skin + '" stroke="' + INK + '" stroke-width="2.6"/>' +
-        // 귀 & 얼굴
-        '<circle cx="78" cy="95" r="7.5" fill="' + h.skin + '" stroke="' + INK + '" stroke-width="3"/>' +
-        '<circle cx="162" cy="95" r="7.5" fill="' + h.skin + '" stroke="' + INK + '" stroke-width="3"/>' +
-        '<circle cx="120" cy="92" r="41" fill="' + h.skin + '" stroke="' + INK + '" stroke-width="3.4"/>' +
-        // 볼터치 · 눈 · 입
-        '<ellipse cx="92" cy="106" rx="6.5" ry="3.8" fill="#FB7185" opacity="0.5"/>' +
-        '<ellipse cx="148" cy="106" rx="6.5" ry="3.8" fill="#FB7185" opacity="0.5"/>' +
+        '<rect x="111" y="124" width="18" height="14" rx="6" fill="#E5A97C" stroke="' + INK + '" stroke-width="2.5"/>' +
+        // 귀 & 3D 토이 얼굴
+        '<circle cx="78" cy="95" r="7.5" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="2.8"/>' +
+        '<circle cx="162" cy="95" r="7.5" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="2.8"/>' +
+        '<circle cx="120" cy="92" r="41.5" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="3.2"/>' +
+        // 얼굴 3D 광택 하이라이트 & 입체 볼터치
+        '<ellipse cx="105" cy="74" rx="15" ry="7" transform="rotate(-14 105 74)" fill="#FFFFFF" opacity="0.34"/>' +
+        '<ellipse cx="91" cy="107" rx="7.5" ry="4.4" fill="#FB7185" opacity="0.48"/>' +
+        '<ellipse cx="149" cy="107" rx="7.5" ry="4.4" fill="#FB7185" opacity="0.48"/>' +
         eyesSVG +
         mouthSVG +
         heroFrontHair(h) +
+        '<path d="M96 58 Q114 48 134 55" fill="none" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round" opacity="0.45"/>' +
       '</svg>'
     );
   }
@@ -555,56 +576,43 @@
     );
   }
 
-  /* --------------------- 12종 신화 몬스터 SVG (귀여운 2등신 카툰 스타일) --------------------- */
+  /* 3D 피규어형 포켓몬 스타일 렌더링 PNG/WebP 매핑 (추후 9종 추가 시 파일만 넣으면 자동 적용!) */
+  const MONSTER_IMG_MAP = {
+    harpy: './assets/mon-harpy.webp',
+    minotaur: './assets/mon-minotaur.webp',
+    cyclops: './assets/mon-cyclops.webp'
+  };
+
+  /* --------------------- 12종 신화 몬스터 (3D 포켓몬 스타일 렌더링 + 입체 셰이딩) --------------------- */
   function renderMonsterSVG(monsterId, isBoss) {
+    if (MONSTER_IMG_MAP[monsterId]) {
+      return (
+        '<div class="monster-3d-wrap' + (isBoss ? ' is-boss' : '') + '">' +
+          (isBoss ? '<div class="monster-3d-crown" aria-hidden="true">👑</div>' : '') +
+          '<img class="monster-3d-img" src="' + MONSTER_IMG_MAP[monsterId] + '" alt="" draggable="false"/>' +
+        '</div>'
+      );
+    }
+
+    const uid = 'm3d_' + (++svgUid);
     const bossCrown = isBoss
       ? '<path d="M84 44 L92 20 L108 34 L120 12 L132 34 L148 20 L156 44 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
         '<circle cx="120" cy="31" r="4.5" fill="#EF4444" stroke="' + INK + '" stroke-width="2"/>'
       : '';
     const bossAura = isBoss
-      ? '<circle cx="120" cy="120" r="88" fill="#FEF08A" opacity="0.45"/>'
-      : '<circle cx="120" cy="124" r="78" fill="#FFFFFF" opacity="0.32"/>';
+      ? '<circle cx="120" cy="120" r="90" fill="url(#' + uid + '_boss)"/>'
+      : '<circle cx="120" cy="124" r="78" fill="#FFFFFF" opacity="0.22"/>';
 
     let body = '';
     switch (monsterId) {
-      case 'harpy': // 구름 하피
-        body =
-          '<path d="M62 112 C24 94 26 146 66 148 Z" fill="#38BDF8" stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"/>' +
-          '<path d="M178 112 C216 94 214 146 174 148 Z" fill="#38BDF8" stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"/>' +
-          '<ellipse cx="120" cy="126" rx="54" ry="52" fill="#E0F2FE" stroke="' + INK + '" stroke-width="3.6"/>' +
-          '<path d="M98 76 L110 56 L120 72 L132 56 L142 76" fill="#FDE047" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
-          '<circle cx="101" cy="118" r="7.5" fill="' + INK + '"/><circle cx="99" cy="115" r="2.6" fill="#FFF"/>' +
-          '<circle cx="139" cy="118" r="7.5" fill="' + INK + '"/><circle cx="137" cy="115" r="2.6" fill="#FFF"/>' +
-          '<path d="M113 128 L127 128 L120 140 Z" fill="#F59E0B" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/>';
-        break;
-      case 'minotaur': // 꼬마 미노타우로스
-        body =
-          '<path d="M74 88 C50 74 52 50 70 52 C68 64 74 72 86 76 Z" fill="#FEF3C7" stroke="' + INK + '" stroke-width="3.4"/>' +
-          '<path d="M166 88 C190 74 188 50 170 52 C172 64 166 72 154 76 Z" fill="#FEF3C7" stroke="' + INK + '" stroke-width="3.4"/>' +
-          '<rect x="68" y="74" width="104" height="106" rx="44" fill="#B45309" stroke="' + INK + '" stroke-width="3.6"/>' +
-          '<ellipse cx="120" cy="142" rx="34" ry="22" fill="#FDE68A" stroke="' + INK + '" stroke-width="3"/>' +
-          '<circle cx="109" cy="138" r="4" fill="' + INK + '"/><circle cx="131" cy="138" r="4" fill="' + INK + '"/>' +
-          '<circle cx="120" cy="154" r="9" fill="none" stroke="#FACC15" stroke-width="4"/>' +
-          '<circle cx="100" cy="108" r="7" fill="' + INK + '"/><circle cx="98" cy="105" r="2.4" fill="#FFF"/>' +
-          '<circle cx="140" cy="108" r="7" fill="' + INK + '"/><circle cx="138" cy="105" r="2.4" fill="#FFF"/>';
-        break;
-      case 'cyclops': // 용암 키클롭스
-        body =
-          '<path d="M100 68 L112 44 L122 64 L134 46 L142 68 Z" fill="#EF4444" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
-          '<rect x="66" y="66" width="108" height="118" rx="48" fill="#F97316" stroke="' + INK + '" stroke-width="3.6"/>' +
-          '<circle cx="120" cy="112" r="24" fill="#FFFFFF" stroke="' + INK + '" stroke-width="3.6"/>' +
-          '<circle cx="120" cy="112" r="11" fill="#1E293B"/>' +
-          '<circle cx="116" cy="107" r="4" fill="#FFFFFF"/>' +
-          '<path d="M98 152 Q120 166 142 152" fill="none" stroke="' + INK + '" stroke-width="3.4" stroke-linecap="round"/>' +
-          '<path d="M106 155 L110 146 L114 156 M126 156 L130 146 L134 155" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2"/>';
-        break;
       case 'kraken': // 꼬마 크라켄
         body =
           '<path d="M68 154 C48 168 54 190 74 180 M92 162 C82 186 98 196 108 178 M148 162 C158 186 142 196 132 178 M172 154 C192 168 186 190 166 180" fill="none" stroke="#06B6D4" stroke-width="14" stroke-linecap="round"/>' +
           '<path d="M68 154 C48 168 54 190 74 180 M92 162 C82 186 98 196 108 178 M148 162 C158 186 142 196 132 178 M172 154 C192 168 186 190 166 180" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round"/>' +
           '<ellipse cx="120" cy="116" rx="54" ry="50" fill="#22D3EE" stroke="' + INK + '" stroke-width="3.6"/>' +
-          '<circle cx="99" cy="118" r="8" fill="' + INK + '"/><circle cx="96" cy="115" r="2.8" fill="#FFF"/>' +
-          '<circle cx="141" cy="118" r="8" fill="' + INK + '"/><circle cx="138" cy="115" r="2.8" fill="#FFF"/>' +
+          '<ellipse cx="102" cy="90" rx="22" ry="12" transform="rotate(-18 102 90)" fill="#FFFFFF" opacity="0.45"/>' +
+          '<circle cx="99" cy="118" r="8.5" fill="' + INK + '"/><circle cx="96" cy="114.5" r="3" fill="#FFF"/>' +
+          '<circle cx="141" cy="118" r="8.5" fill="' + INK + '"/><circle cx="138" cy="114.5" r="3" fill="#FFF"/>' +
           '<ellipse cx="86" cy="130" rx="7" ry="4" fill="#FB7185" opacity="0.6"/>' +
           '<ellipse cx="154" cy="130" rx="7" ry="4" fill="#FB7185" opacity="0.6"/>' +
           '<circle cx="120" cy="132" r="6" fill="#0E7490"/>';
@@ -618,8 +626,9 @@
           '<polygon points="84,78 96,52 108,76" fill="#F59E0B" stroke="' + INK + '" stroke-width="3"/>' +
           '<polygon points="156,78 144,52 132,76" fill="#F59E0B" stroke="' + INK + '" stroke-width="3"/>' +
           '<circle cx="120" cy="118" r="42" fill="#FDE68A" stroke="' + INK + '" stroke-width="3.4"/>' +
-          '<circle cx="104" cy="114" r="6.5" fill="' + INK + '"/><circle cx="102" cy="111" r="2.3" fill="#FFF"/>' +
-          '<circle cx="136" cy="114" r="6.5" fill="' + INK + '"/><circle cx="134" cy="111" r="2.3" fill="#FFF"/>' +
+          '<ellipse cx="106" cy="96" rx="16" ry="8" transform="rotate(-14 106 96)" fill="#FFFFFF" opacity="0.45"/>' +
+          '<circle cx="104" cy="114" r="7" fill="' + INK + '"/><circle cx="102" cy="111" r="2.6" fill="#FFF"/>' +
+          '<circle cx="136" cy="114" r="7" fill="' + INK + '"/><circle cx="134" cy="111" r="2.6" fill="#FFF"/>' +
           '<path d="M114 128 Q120 135 126 128" fill="none" stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"/>';
         break;
       case 'nemean': // 네메아 아기 사자
@@ -629,8 +638,9 @@
           '<circle cx="80" cy="76" r="13" fill="#F59E0B" stroke="' + INK + '" stroke-width="3.2"/>' +
           '<circle cx="160" cy="76" r="13" fill="#F59E0B" stroke="' + INK + '" stroke-width="3.2"/>' +
           '<circle cx="120" cy="122" r="41" fill="#FEF08A" stroke="' + INK + '" stroke-width="3.2"/>' +
-          '<circle cx="104" cy="116" r="6.5" fill="' + INK + '"/><circle cx="102" cy="113" r="2.3" fill="#FFF"/>' +
-          '<circle cx="136" cy="116" r="6.5" fill="' + INK + '"/><circle cx="134" cy="113" r="2.3" fill="#FFF"/>' +
+          '<ellipse cx="106" cy="100" rx="16" ry="8" transform="rotate(-14 106 100)" fill="#FFFFFF" opacity="0.45"/>' +
+          '<circle cx="104" cy="116" r="7" fill="' + INK + '"/><circle cx="102" cy="113" r="2.6" fill="#FFF"/>' +
+          '<circle cx="136" cy="116" r="7" fill="' + INK + '"/><circle cx="134" cy="113" r="2.6" fill="#FFF"/>' +
           '<polygon points="114,126 126,126 120,134" fill="#92400E"/>' +
           '<path d="M110 139 Q120 146 130 139" fill="none" stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"/>';
         break;
@@ -638,33 +648,34 @@
         body =
           '<path d="M160 156 C198 156 200 120 176 118" fill="none" stroke="#10B981" stroke-width="14" stroke-linecap="round"/>' +
           '<ellipse cx="120" cy="124" rx="54" ry="50" fill="#10B981" stroke="' + INK + '" stroke-width="3.6"/>' +
+          '<ellipse cx="102" cy="96" rx="20" ry="10" transform="rotate(-16 102 96)" fill="#FFFFFF" opacity="0.38"/>' +
           '<ellipse cx="120" cy="144" rx="34" ry="24" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.6"/>' +
           '<polygon points="94,76 102,52 114,74" fill="#FACC15" stroke="' + INK + '" stroke-width="3"/>' +
           '<polygon points="146,76 138,52 126,74" fill="#FACC15" stroke="' + INK + '" stroke-width="3"/>' +
-          '<circle cx="102" cy="112" r="7.5" fill="' + INK + '"/><circle cx="100" cy="109" r="2.6" fill="#FFF"/>' +
-          '<circle cx="138" cy="112" r="7.5" fill="' + INK + '"/><circle cx="136" cy="109" r="2.6" fill="#FFF"/>' +
+          '<circle cx="102" cy="112" r="8" fill="' + INK + '"/><circle cx="100" cy="109" r="2.8" fill="#FFF"/>' +
+          '<circle cx="138" cy="112" r="8" fill="' + INK + '"/><circle cx="136" cy="109" r="2.8" fill="#FFF"/>' +
           '<path d="M110 128 Q120 137 130 128" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>';
         break;
-      case 'cerberus': // 달빛 케르베로스 (귀여운 삼두 강아지!)
+      case 'cerberus': // 달빛 케르베로스
         body =
           '<ellipse cx="120" cy="146" rx="52" ry="38" fill="#6366F1" stroke="' + INK + '" stroke-width="3.4"/>' +
-          // 좌/우 아기 머리
           '<circle cx="72" cy="112" r="24" fill="#818CF8" stroke="' + INK + '" stroke-width="3"/>' +
           '<circle cx="65" cy="110" r="4" fill="' + INK + '"/><circle cx="79" cy="110" r="4" fill="' + INK + '"/>' +
           '<circle cx="168" cy="112" r="24" fill="#818CF8" stroke="' + INK + '" stroke-width="3"/>' +
           '<circle cx="161" cy="110" r="4" fill="' + INK + '"/><circle cx="175" cy="110" r="4" fill="' + INK + '"/>' +
-          // 중앙 대장 머리
           '<polygon points="94,74 102,50 112,72" fill="#4F46E5" stroke="' + INK + '" stroke-width="3"/>' +
           '<polygon points="146,74 138,50 128,72" fill="#4F46E5" stroke="' + INK + '" stroke-width="3"/>' +
           '<circle cx="120" cy="102" r="34" fill="#A5B4FC" stroke="' + INK + '" stroke-width="3.4"/>' +
-          '<circle cx="107" cy="99" r="6" fill="' + INK + '"/><circle cx="105" cy="96" r="2.2" fill="#FFF"/>' +
-          '<circle cx="133" cy="99" r="6" fill="' + INK + '"/><circle cx="131" cy="96" r="2.2" fill="#FFF"/>' +
+          '<ellipse cx="109" cy="84" rx="14" ry="7" transform="rotate(-14 109 84)" fill="#FFFFFF" opacity="0.45"/>' +
+          '<circle cx="107" cy="99" r="6.5" fill="' + INK + '"/><circle cx="105" cy="96" r="2.4" fill="#FFF"/>' +
+          '<circle cx="133" cy="99" r="6.5" fill="' + INK + '"/><circle cx="131" cy="96" r="2.4" fill="#FFF"/>' +
           '<ellipse cx="120" cy="111" rx="6" ry="4" fill="' + INK + '"/>' +
           '<path d="M98 134 Q120 144 142 134" fill="none" stroke="#FDE047" stroke-width="6" stroke-linecap="round"/>';
         break;
       case 'trojan': // 트로이 목마 골렘
         body =
           '<rect x="66" y="76" width="108" height="94" rx="22" fill="#D97706" stroke="' + INK + '" stroke-width="3.6"/>' +
+          '<rect x="74" y="82" width="92" height="12" rx="6" fill="#FEF3C7" opacity="0.32"/>' +
           '<path d="M66 112 L174 112 M66 144 L174 144" stroke="#92400E" stroke-width="3"/>' +
           '<polygon points="88,76 96,50 110,76" fill="#B45309" stroke="' + INK + '" stroke-width="3"/>' +
           '<polygon points="152,76 144,50 130,76" fill="#B45309" stroke="' + INK + '" stroke-width="3"/>' +
@@ -677,6 +688,7 @@
       case 'chronos': // 모래시계 슬라임
         body =
           '<path d="M66 164 C66 98 84 68 120 68 C156 68 174 98 174 164 C174 180 66 180 66 164 Z" fill="#38BDF8" stroke="' + INK + '" stroke-width="3.6"/>' +
+          '<ellipse cx="96" cy="96" rx="16" ry="9" transform="rotate(-24 96 96)" fill="#FFFFFF" opacity="0.48"/>' +
           '<circle cx="120" cy="116" r="30" fill="#FFFFFF" stroke="#F59E0B" stroke-width="4.5"/>' +
           '<line x1="120" y1="116" x2="120" y2="96" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>' +
           '<line x1="120" y1="116" x2="136" y2="116" stroke="#EF4444" stroke-width="3.5" stroke-linecap="round"/>' +
@@ -688,18 +700,20 @@
           '<path d="M84 74 C76 52 94 46 98 66" fill="none" stroke="#92400E" stroke-width="7" stroke-linecap="round"/>' +
           '<path d="M156 74 C164 52 146 46 142 66" fill="none" stroke="#92400E" stroke-width="7" stroke-linecap="round"/>' +
           '<circle cx="120" cy="124" r="52" fill="#C084FC" stroke="' + INK + '" stroke-width="3.6"/>' +
+          '<ellipse cx="102" cy="100" rx="18" ry="9" transform="rotate(-16 102 100)" fill="#FFFFFF" opacity="0.38"/>' +
           '<circle cx="84" cy="84" r="10" fill="#9333EA" stroke="' + INK + '" stroke-width="2.6"/>' +
           '<circle cx="100" cy="76" r="10" fill="#A855F7" stroke="' + INK + '" stroke-width="2.6"/>' +
           '<circle cx="140" cy="76" r="10" fill="#A855F7" stroke="' + INK + '" stroke-width="2.6"/>' +
           '<circle cx="156" cy="84" r="10" fill="#9333EA" stroke="' + INK + '" stroke-width="2.6"/>' +
-          '<circle cx="102" cy="120" r="7" fill="' + INK + '"/><circle cx="100" cy="117" r="2.4" fill="#FFF"/>' +
-          '<circle cx="138" cy="120" r="7" fill="' + INK + '"/><circle cx="136" cy="117" r="2.4" fill="#FFF"/>' +
+          '<circle cx="102" cy="120" r="7.5" fill="' + INK + '"/><circle cx="100" cy="117" r="2.6" fill="#FFF"/>' +
+          '<circle cx="138" cy="120" r="7.5" fill="' + INK + '"/><circle cx="136" cy="117" r="2.6" fill="#FFF"/>' +
           '<path d="M108 138 Q120 148 132 138" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>';
         break;
       case 'titan': // 번개 티탄
       default:
         body =
           '<path d="M68 158 C46 156 44 122 66 112 C62 84 86 64 120 64 C154 64 178 84 174 112 C196 122 194 156 172 158 C164 178 76 178 68 158 Z" fill="#3B82F6" stroke="' + INK + '" stroke-width="3.6"/>' +
+          '<ellipse cx="98" cy="88" rx="22" ry="10" transform="rotate(-14 98 88)" fill="#FFFFFF" opacity="0.35"/>' +
           '<path d="M123 72 L111 96 L121 96 L116 114 L132 90 L121 90 Z" fill="#FDE047" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/>' +
           '<circle cx="96" cy="126" r="8" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.8"/>' +
           '<circle cx="144" cy="126" r="8" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.8"/>' +
@@ -709,7 +723,13 @@
 
     return (
       '<svg class="monster-svg' + (isBoss ? ' is-boss' : '') + '" viewBox="0 0 240 220" aria-hidden="true">' +
-        '<ellipse cx="120" cy="196" rx="52" ry="11" fill="rgba(15,23,42,0.16)"/>' +
+        '<defs>' +
+          '<radialGradient id="' + uid + '_boss" cx="50%" cy="50%" r="50%">' +
+            '<stop offset="0%" stop-color="#FEF08A" stop-opacity="0.8"/>' +
+            '<stop offset="100%" stop-color="#FACC15" stop-opacity="0"/>' +
+          '</radialGradient>' +
+        '</defs>' +
+        '<ellipse cx="120" cy="196" rx="54" ry="11" fill="rgba(15,23,42,0.22)"/>' +
         bossAura +
         body +
         bossCrown +
@@ -717,33 +737,15 @@
     );
   }
 
-  /* --------------------- 상자 SVG (모험 나무상자 / 올림포스 황금상자) --------------------- */
+  /* --------------------- 3D 픽사 스타일 보물상자 (모험 나무상자 / 올림포스 황금상자) --------------------- */
   function renderBoxSVG(boxType, isOpen) {
     const isGold = boxType === 'gold';
-    const main = isGold ? '#FACC15' : '#D97706';
-    const dark = isGold ? '#CA8A04' : '#92400E';
-    const trim = isGold ? '#FEF08A' : '#F59E0B';
-    const lidY = isOpen ? -16 : 0;
+    const src = isGold ? './assets/chest-gold.webp' : './assets/chest-wood.webp';
     return (
-      '<svg class="box-svg" viewBox="0 0 180 160" aria-hidden="true">' +
-        '<ellipse cx="90" cy="144" rx="58" ry="11" fill="rgba(15,23,42,0.18)"/>' +
-        (isOpen ? '<ellipse cx="90" cy="76" rx="52" ry="30" fill="#FEF08A" opacity="0.75"/>' : '') +
-        // 몸통
-        '<rect x="30" y="72" width="120" height="68" rx="14" fill="' + main + '" stroke="' + INK + '" stroke-width="4.5"/>' +
-        '<rect x="30" y="96" width="120" height="12" fill="' + dark + '" opacity="0.45"/>' +
-        '<rect x="44" y="72" width="12" height="68" fill="' + trim + '" stroke="' + INK + '" stroke-width="3"/>' +
-        '<rect x="124" y="72" width="12" height="68" fill="' + trim + '" stroke="' + INK + '" stroke-width="3"/>' +
-        // 뚜껑
-        '<g transform="translate(0,' + lidY + ')">' +
-          '<path d="M24 76 C24 44 48 34 90 34 C132 34 156 44 156 76 Z" fill="' + main + '" stroke="' + INK + '" stroke-width="4.5" stroke-linejoin="round"/>' +
-          '<path d="M44 74 C44 48 52 38 56 38 L56 74 Z" fill="' + trim + '" stroke="' + INK + '" stroke-width="3"/>' +
-          '<path d="M124 74 L124 38 C128 38 136 48 136 74 Z" fill="' + trim + '" stroke="' + INK + '" stroke-width="3"/>' +
-          (isGold ? '<polygon points="90,42 94,52 104,52 96,58 99,68 90,62 81,68 84,58 76,52 86,52" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2.4"/>' : '') +
-        '</g>' +
-        // 자물쇠
-        '<rect x="77" y="66" width="26" height="28" rx="7" fill="' + (isGold ? '#38BDF8' : '#FEF08A') + '" stroke="' + INK + '" stroke-width="3.6"/>' +
-        '<circle cx="90" cy="79" r="4.5" fill="' + INK + '"/>' +
-      '</svg>'
+      '<div class="box-3d-wrap' + (isGold ? ' is-gold' : ' is-wood') + (isOpen ? ' is-open' : '') + '">' +
+        '<div class="box-3d-aura" aria-hidden="true"></div>' +
+        '<img class="box-3d-img" src="' + src + '" alt="" draggable="false"/>' +
+      '</div>'
     );
   }
 
