@@ -520,6 +520,51 @@
     return state;
   }
 
+  /* 테스트 도구: 13영웅 + 36장비 + 별 조각 일괄 체험 해금 */
+  function unlockAllForTest() {
+    const s = get();
+    s.collection.unlockedHeroes = MythRPG.data.HEROES.map(function (h) { return h.id; });
+    s.collection.unlockedItems = MythRPG.data.ITEMS.map(function (it) { return it.id; });
+    s.collection.starShards = Math.max(s.collection.starShards, 100);
+    save();
+    return s;
+  }
+
+  /* 테스트 도구: 현재 단원·차시 실제 오답 1문제 샘플 추가 (오답도전 버튼 즉시 확인용) */
+  function addSampleWrongNote() {
+    const s = get();
+    const unitId = s.progress.unit || '2-1-u1';
+    const lessonId = s.progress.lesson || '2-1-u1-l1';
+    let q = null;
+    try {
+      if (global.MathBank && global.MathBank.engine) {
+        const rs = global.MathBank.engine.buildMixedLessonSet({
+          unitId: unitId,
+          lessonId: lessonId,
+          counts: { 1: 1, 2: 0, 3: 0, 4: 0 }
+        });
+        q = rs && rs.questions && rs.questions[0];
+      }
+    } catch (_) {}
+    if (!q) {
+      q = {
+        fp: 'sample_wrong_' + Date.now(),
+        unitId: unitId,
+        lessonId: lessonId,
+        level: 1,
+        templateId: 'sample',
+        prompt: '80보다 얼마만큼 더 큰 수가 100일까요?',
+        answer: '20',
+        inputType: 'keypad',
+        hints: ['80에서 10씩 세어 보세요.']
+      };
+    } else {
+      q = Object.assign({}, q, { fp: (q.fp || 'sw') + '_' + Date.now() });
+    }
+    recordQuestionAttempt(false, q);
+    return s.progress.wrongNotes.length;
+  }
+
   load();
 
   MythRPG.state = {
@@ -551,6 +596,8 @@
     equipHero: equipHero,
     exportJSON: exportJSON,
     importJSON: importJSON,
-    resetAll: resetAll
+    resetAll: resetAll,
+    unlockAllForTest: unlockAllForTest,
+    addSampleWrongNote: addSampleWrongNote
   };
 })(window);

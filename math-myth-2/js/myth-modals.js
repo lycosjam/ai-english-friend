@@ -475,18 +475,22 @@
         });
       });
 
-      rightPane.querySelectorAll('[data-select-hero]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const hid = btn.getAttribute('data-select-hero');
-          MythRPG.state.equipHero(hid);
-          MythRPG.audio.playEquip();
-          dirty = true;
-          const updated = MythRPG.state.get();
-          const hObj = MythRPG.data.getHero(hid);
-          if (activeWardrobeViewer) activeWardrobeViewer.equip(updated.equipped, 'hero');
-          showCheerBubble('⚡ ' + hObj.name + ' 출전 준비 완료!');
-          syncPreviewMeta();
-          syncEquippedDOMInPlace();
+      function selectOwnedHeroLive(hid) {
+        if (!hid) return;
+        MythRPG.state.equipHero(hid);
+        MythRPG.audio.playEquip();
+        dirty = true;
+        const updated = MythRPG.state.get();
+        const hObj = MythRPG.data.getHero(hid);
+        if (activeWardrobeViewer) activeWardrobeViewer.equip(updated.equipped, 'hero');
+        showCheerBubble('⚡ ' + hObj.name + ' 출전 준비 완료!');
+        syncPreviewMeta();
+        syncEquippedDOMInPlace();
+      }
+
+      rightPane.querySelectorAll('.hero-dex-card.is-owned').forEach(function (card) {
+        card.addEventListener('click', function () {
+          selectOwnedHeroLive(card.getAttribute('data-hero-card'));
         });
       });
 
@@ -1039,15 +1043,30 @@
 
     function render() {
       const s = MythRPG.state.get();
+      const wrongCnt = (s.progress.wrongNotes || []).length;
       const root = getModalRoot();
       root.innerHTML =
         '<div class="myth-modal-backdrop" id="st-backdrop">' +
-          '<div class="myth-modal simple-modal" role="dialog" aria-modal="true">' +
+          '<div class="myth-modal simple-modal is-settings" role="dialog" aria-modal="true">' +
             '<div class="sm-head">' +
-              '<h2>⚙️ 모험 설정 & 데이터 백업</h2>' +
+              '<h2>⚙️ 모험 설정 & 🧪 테스트 도구</h2>' +
               '<button type="button" class="modal-x-btn" id="st-close">✕</button>' +
             '</div>' +
             '<div class="sm-body">' +
+              /* 테스트·체험 도구를 스크롤 없이 바로 보이도록 상단에 강조 배치! */
+              '<div class="sm-test-box">' +
+                '<div class="stb-head">🧪 테스트용 체험 도구 (바로 눌러서 꾸미기·뽑기·오답도전 확인)</div>' +
+                '<div class="sm-chip-row">' +
+                  '<button type="button" class="sm-chip is-highlight" id="tst-unlock-all">🔓 전체 영웅·장비 열기</button>' +
+                  '<button type="button" class="sm-chip" id="tst-add-wrong">📝 오답 +1 추가 (현재 ' + wrongCnt + ')</button>' +
+                  '<button type="button" class="sm-chip" id="tst-wood">🎁 나무상자</button>' +
+                  '<button type="button" class="sm-chip" id="tst-gold">👑 황금상자</button>' +
+                  '<button type="button" class="sm-chip" id="tst-shards">✨ 별조각 +20</button>' +
+                  '<button type="button" class="sm-chip" id="tst-day">⭐ +1일 완료</button>' +
+                  '<button type="button" class="sm-chip is-danger" id="tst-reset">↺ 초기화</button>' +
+                '</div>' +
+              '</div>' +
+
               '<div class="sm-field">' +
                 '<label>오늘의 미션 문제 수 (기본 8문제)</label>' +
                 '<div class="sm-chip-row">' +
@@ -1061,20 +1080,10 @@
                 '<button type="button" class="sm-chip' + (s.settings.autoRead ? ' active' : '') + '" id="st-autoread">🗣️ 문제 자동 읽기 ' + (s.settings.autoRead ? 'ON' : 'OFF') + '</button>' +
               '</div>' +
               '<div class="sm-field">' +
-                '<label>💾 JSON 데이터 백업 / 복원 (키: math_bank_2_myth_rpg_v1)</label>' +
+                '<label>💾 JSON 데이터 백업 / 복원</label>' +
                 '<div class="sm-chip-row">' +
                   '<button type="button" class="myth-btn is-sky is-sm" id="st-export">⬇️ JSON 내보내기</button>' +
                   '<label class="myth-btn is-soft is-sm sm-file-lbl">⬆️ JSON 불러오기<input type="file" id="st-import" accept="application/json" hidden /></label>' +
-                '</div>' +
-              '</div>' +
-              '<div class="sm-test-box">' +
-                '<div class="stb-head">🧪 테스트용 체험 도구 (기획·기능 확인용)</div>' +
-                '<div class="sm-chip-row">' +
-                  '<button type="button" class="sm-chip" id="tst-wood">🎁 나무상자 뽑기</button>' +
-                  '<button type="button" class="sm-chip" id="tst-gold">👑 황금상자 뽑기</button>' +
-                  '<button type="button" class="sm-chip" id="tst-shards">✨ 별 조각 +20</button>' +
-                  '<button type="button" class="sm-chip" id="tst-day">⭐ 현재 차시 +1일 완료</button>' +
-                  '<button type="button" class="sm-chip is-danger" id="tst-reset">↺ 초기화</button>' +
                 '</div>' +
               '</div>' +
             '</div>' +
@@ -1084,6 +1093,20 @@
       root.querySelector('#st-close').addEventListener('click', closeModal);
       root.querySelector('#st-backdrop').addEventListener('click', function (e) {
         if (e.target.id === 'st-backdrop') closeModal();
+      });
+
+      root.querySelector('#tst-unlock-all').addEventListener('click', function () {
+        MythRPG.state.unlockAllForTest();
+        MythRPG.audio.playFlagPlant();
+        MythRPG.audio.burstSparkles(28);
+        onChanged();
+        closeModal();
+      });
+      root.querySelector('#tst-add-wrong').addEventListener('click', function () {
+        MythRPG.state.addSampleWrongNote();
+        MythRPG.audio.playPop();
+        onChanged();
+        render();
       });
 
       root.querySelectorAll('[data-qpd]').forEach(function (btn) {

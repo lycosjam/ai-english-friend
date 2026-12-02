@@ -130,7 +130,18 @@
       .trim();
   }
 
+  function disposeWorldMap() {
+    if (MythRPG.map3d && MythRPG.map3d.dispose) {
+      MythRPG.map3d.dispose();
+    }
+  }
+
   function renderWorldMap(container, opts) {
+    if (MythRPG.map3d && MythRPG.map3d.mount) {
+      const mounted = MythRPG.map3d.mount(container, opts);
+      if (mounted) return mounted;
+    }
+
     const unitId = opts.unitId;
     const selectedLessonId = opts.selectedLessonId;
     const equipped = opts.equipped;
@@ -254,10 +265,12 @@
         onStartWrong();
       });
     }
+    return null;
   }
 
   MythRPG.map = {
     renderWorldMap: renderWorldMap,
+    disposeWorldMap: disposeWorldMap,
     shortenLessonTitle: shortenLessonTitle
   };
 })(window);

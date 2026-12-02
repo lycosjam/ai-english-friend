@@ -403,17 +403,17 @@ html, body {
 .tb-nav-btn:hover { background: linear-gradient(180deg, #FFFFFF 0%, #DBEAFE 100%); transform: translateY(-1px); }
 .nav-dot {
   position: absolute;
-  top: -6px;
-  right: -5px;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
+  top: -8px;
+  right: -8px;
+  min-width: 19px;
+  height: 19px;
+  padding: 0 4.5px;
   border-radius: 999px;
   background: linear-gradient(180deg, #F87171, #DC2626);
   border: 2px solid #FFFFFF;
   color: #FFFFFF;
   font-family: var(--font-body);
-  font-size: 11px;
+  font-size: 10.5px;
   font-weight: 900;
   display: inline-flex;
   align-items: center;
@@ -443,9 +443,9 @@ html, body {
   padding: 12px 16px 14px;
 }
 
-/* 좌측 35% 3D 영웅 대리석 받침대 스테이지 */
+/* 좌측 35% 실시간 3D 올림포스 대리석 무대 (2D 배경그림 대신 3D 씬과 일체화되는 빛나는 하늘 그라데이션!) */
 .hero-stage-card {
-  background: url('../assets/bg-hero-stage.webp') center 62% / cover no-repeat;
+  background: radial-gradient(circle at 50% 24%, #FFFBEB 0%, #BAE6FD 46%, #60B6FF 100%);
   border: 4px solid #FFFFFF;
   border-radius: 28px;
   box-shadow:
@@ -466,8 +466,8 @@ html, body {
   content: "";
   position: absolute;
   inset: auto 0 0 0;
-  height: 44%;
-  background: linear-gradient(180deg, transparent 0%, rgba(15, 23, 42, 0.24) 100%);
+  height: 36%;
+  background: linear-gradient(180deg, transparent 0%, rgba(14, 116, 144, 0.18) 100%);
   pointer-events: none;
   z-index: 1;
 }
@@ -958,7 +958,7 @@ html, body {
   transform: none;
 }
 @keyframes tia-pop {
-  from { opacity: 0; margin-top: -8px; }
+  from { opacity: 0.92; margin-top: -5px; }
   to { opacity: 1; margin-top: 0; }
 }
 
@@ -1469,7 +1469,7 @@ html, body {
 .wm-preview-pane {
   position: relative;
   overflow: hidden;
-  background: url('../assets/bg-hero-stage.webp') center 68% / cover no-repeat;
+  background: radial-gradient(circle at 50% 22%, #FFFBEB 0%, #BAE6FD 48%, #60B6FF 100%);
   border-right: 3px solid #FFFFFF;
   padding: 12px 14px;
   display: flex;
@@ -1824,6 +1824,12 @@ html, body {
   color: #FFFFFF; box-shadow: 0 3px 0 #0369A1;
 }
 .sm-chip.is-danger { background: #FFF1F2; border-color: #FDA4AF; color: #BE123C; }
+.sm-chip.is-highlight {
+  background: linear-gradient(180deg, #FEF08A, #FACC15);
+  border-color: #FFFFFF;
+  color: #522900;
+  box-shadow: 0 3px 0 #B45309;
+}
 .sm-toggle-row { flex-direction: row; flex-wrap: wrap; }
 .sm-file-lbl { cursor: pointer; }
 .sm-wrong-box {
@@ -1833,10 +1839,103 @@ html, body {
 .sm-classic-link { font-size: 12.5px; font-weight: 700; color: #64748B; background: #F1F5F9; padding: 8px 12px; border-radius: 12px; }
 .sm-classic-link a { color: #0284C7; font-weight: 900; }
 .sm-test-box {
-  padding: 11px 13px; border-radius: 16px; background: #F0F9FF; border: 2px dashed #38BDF8;
-  display: flex; flex-direction: column; gap: 8px;
+  padding: 10px 12px; border-radius: 16px; background: #F0F9FF; border: 2.2px dashed #38BDF8;
+  display: flex; flex-direction: column; gap: 7px;
 }
 .stb-head { font-size: 12px; font-weight: 900; color: #0369A1; }
+
+/* --------------------- 2안: 실시간 3D 떠있는 섬 월드맵 오버레이 --------------------- */
+.map3d-shell {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  user-select: none;
+}
+.map3d-canvas-host {
+  position: absolute;
+  inset: 0;
+}
+.map3d-canvas {
+  width: 100% !important;
+  height: 100% !important;
+  display: block;
+  cursor: grab;
+  touch-action: none;
+}
+.map3d-canvas:active { cursor: grabbing; }
+.map3d-hint {
+  position: absolute;
+  top: 8px;
+  right: 10px;
+  z-index: 6;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.56);
+  border: 1.5px solid rgba(255, 255, 255, 0.65);
+  color: #FEF08A;
+  font-size: 11px;
+  font-weight: 900;
+  pointer-events: none;
+}
+.map3d-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 8;
+}
+.map3d-pin {
+  position: absolute;
+  transform: translate(-50%, 0);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  pointer-events: auto;
+  z-index: 9;
+}
+.map3d-pin.is-active { z-index: 20; }
+.map3d-pin-btn {
+  gap: 2px;
+}
+.map3d-badge-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.map3d-num {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #FFFFFF, #E2E8F0);
+  border: 2px solid #FFFFFF;
+  box-shadow: 0 2.5px 0 #94A3B8, 0 4px 8px rgba(15, 23, 42, 0.25);
+  font-family: var(--font-display);
+  font-size: 12.5px;
+  color: #0F172A;
+  white-space: nowrap;
+}
+.map3d-pin.is-active .map3d-num {
+  background: linear-gradient(180deg, #38BDF8, #0284C7);
+  color: #FFFFFF;
+  box-shadow: 0 2.5px 0 #0369A1, 0 0 12px rgba(56, 189, 248, 0.75);
+}
+.map3d-pin.is-boss .map3d-num {
+  background: linear-gradient(180deg, #FEF08A, #F59E0B);
+  color: #522900;
+  box-shadow: 0 2.5px 0 #B45309;
+}
+.map3d-pin.is-active .tile-label {
+  background: linear-gradient(180deg, #1E293B, #0F172A);
+  color: #FEF08A;
+  border-color: #FACC15;
+}
+.map3d-inline-actions {
+  top: calc(100% + 5px);
+}
 
 .atlas-sec-title { font-family: var(--font-display); font-size: 17.5px; margin-bottom: 8px; }
 .atlas-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 9px; }

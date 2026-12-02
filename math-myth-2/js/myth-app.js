@@ -80,6 +80,12 @@
     }
   });
 
+  global.addEventListener('mythmap3d:ready', function () {
+    if (view === 'home' && MythRPG.map3d && !MythRPG.map3d.getActive()) {
+      renderMapBoardOnly();
+    }
+  });
+
   function startDailyForCurrent() {
     const s = MythRPG.state.get();
     const unit = global.MathBank.curriculum.getUnit(s.progress.unit) || global.MathBank.curriculum.getUnit('2-1-u1');
@@ -137,8 +143,10 @@
       onSelectLesson: function (lid) {
         jumpFromLessonId = null;
         MythRPG.state.setSelection(unit.id, lid);
-        // 같은 단원 내 발판 선택 시 3D 영웅 캔버스를 유지한 채 월드맵만 즉시 갱신!
-        renderMapBoardOnly();
+        // 3D 맵이 활성 상태면 내부에서 3D 영웅 점프로 이미 처리 완료! 2D 폴백일 때만 다시 그리기
+        if (!MythRPG.map3d || !MythRPG.map3d.getActive()) {
+          renderMapBoardOnly();
+        }
       },
       onStartDaily: startDailyForCurrent,
       onStartWrong: startWrongChallengeForCurrent
@@ -150,6 +158,7 @@
     view = 'home';
     MythRPG.bridge.detach();
     disposeHomeViewer();
+    if (MythRPG.map && MythRPG.map.disposeWorldMap) MythRPG.map.disposeWorldMap();
 
     const s = MythRPG.state.get();
     MythRPG.audio.setMuted(!!s.settings.muted);
@@ -419,6 +428,7 @@
   function launchBattle(params) {
     view = 'battle';
     disposeHomeViewer();
+    if (MythRPG.map && MythRPG.map.disposeWorldMap) MythRPG.map.disposeWorldMap();
     const root = getRoot();
     MythRPG.bridge.startDailyMission(root, params, {
       onQuestionAnswered: function () {
