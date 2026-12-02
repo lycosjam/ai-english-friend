@@ -6,7 +6,7 @@
    - 드래그로 3D 섬을 살짝 기울여 감상 + 발판 바로 아래 [일일도전] / [오답도전] 인라인 버튼 완벽 동기화
    ========================================================= */
 import * as THREE from '../vendor/three.module.js';
-import { CuteChibiHeroRig } from './myth-3d.js?v=20261202g';
+import { CuteChibiHeroRig } from './myth-3d.js?v=20261202h';
 
 const MythRPG = (window.MythRPG = window.MythRPG || {});
 const texLoader = new THREE.TextureLoader();
@@ -23,7 +23,7 @@ const UNIT_THEMES = {
   '2-2-u3': { top: 0xD9A05B, rim: 0xFEF3C7, rock: 0x78350F, path: 0xF59E0B, skyTop: '#0284C7', skyBot: '#FED7AA', prop: 'fortress' },
   '2-2-u4': { top: 0x7DD3FC, rim: 0xFEF08A, rock: 0x1D4ED8, path: 0xFACC15, skyTop: '#1E3A8A', skyBot: '#BAE6FD', prop: 'clock' },
   '2-2-u5': { top: 0xA7F3D0, rim: 0xF5D0FE, rock: 0x7E22CE, path: 0xF472B6, skyTop: '#9333EA', skyBot: '#FCE7F3', prop: 'festival' },
-  '2-2-u6': { top: 0xFDE68A, rim: 0xFFFFFF, rock: 0x1E40AF, path: 0x38BDF8, skyTop: '#1D4ED8', skyBot: '#FEF9C3', prop: 'stadium' }
+  '2-2-u6': { top: 0xDDD6FE, rim: 0xFACC15, rock: 0x4C1D95, path: 0xF97316, skyTop: '#4C1D95', skyBot: '#FDBA74', prop: 'typhon' }
 };
 
 function mat(color, opts = {}) {
@@ -153,7 +153,9 @@ function buildIslandScenery(theme) {
         ? mat(0x38BDF8, { emissive: 0x0284C7, emissiveIntensity: 0.3, rough: 0.2 })
         : theme.prop === 'academy'
           ? mat(0x2563EB, { rough: 0.3 })
-          : goldM
+          : theme.prop === 'typhon'
+            ? mat(0x7C3AED, { emissive: 0x6D28D9, emissiveIntensity: 0.5, rough: 0.22, metal: 0.35 })
+            : goldM
   );
   tDome.position.y = 1.30;
   const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.16, 0), goldM);
@@ -196,6 +198,20 @@ function buildIslandScenery(theme) {
       crystal.rotation.z = (x < 0 ? 0.18 : -0.18);
       grp.add(crystal);
     });
+  } else if (theme.prop === 'typhon') {
+    // 최종 보스 티폰의 정상: 보라 폭풍 크리스탈 & 황금 번개 기둥!
+    const stormM = mat(0x9333EA, { emissive: 0x7C3AED, emissiveIntensity: 0.72, rough: 0.18 });
+    const magmaM = mat(0xF97316, { emissive: 0xEA580C, emissiveIntensity: 0.75, rough: 0.2 });
+    [[-4.15, -1.25], [4.15, -1.20], [-4.35, 0.45], [4.35, 0.40]].forEach(([x, z], idx) => {
+      const crystal = new THREE.Mesh(new THREE.ConeGeometry(0.28, 1.12, 6), idx % 2 === 0 ? stormM : magmaM);
+      crystal.position.set(x, 0.54, z);
+      crystal.rotation.z = (x < 0 ? 0.20 : -0.20);
+      grp.add(crystal);
+    });
+    const stormRing = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.08, 10, 24), magmaM);
+    stormRing.rotation.x = Math.PI * 0.42;
+    stormRing.position.set(0, 2.55, -2.92);
+    grp.add(stormRing);
   } else if (theme.prop === 'ocean') {
     const coralM = mat(0xFB7185, { rough: 0.35 });
     const aquaM = mat(0x67E8F9, { emissive: 0x06B6D4, emissiveIntensity: 0.45, rough: 0.2 });

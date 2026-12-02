@@ -298,8 +298,8 @@
     const eqWeapon = MythRPG.data.getItem(s.equipped.weaponId);
     const setMatch = MythRPG.data.getEquippedSetMatch(s.equipped);
 
-    const unitHero = MythRPG.data.getHero(region.heroId);
-    const unitHeroUnlocked = s.collection.unlockedHeroes.indexOf(unitHero.id) >= 0;
+    const isUnitCleared = MythRPG.state.isUnitCleared(unit.id);
+    const isFinalTyphonUnit = unit.id === '2-2-u6';
     const claimableSets = MythRPG.state.getClaimableSetCount();
     const pendingBoxCnt = s.collection.pendingBoxes.length;
 
@@ -329,10 +329,10 @@
           '</div>' +
 
           '<div class="tb-right">' +
-            '<div class="tb-stat-pill is-shard" title="도감 확정 제작소에서 원하는 장비 제작에 사용해요">' +
+            '<div class="tb-stat-pill is-shard" title="별 조각으로 원하는 그리스 신·장비를 확정 소환할 수 있어요">' +
               '<span>✨</span><b>' + s.collection.starShards + '</b>' +
             '</div>' +
-            '<div class="tb-stat-pill is-pity" title="상자 5회 개봉 시 영웅+ 미보유 확정!">' +
+            '<div class="tb-stat-pill is-pity" title="상자 5회 개봉 시 영웅+ 미보유 그리스 신·장비 확정!">' +
               '<span>🎁</span><b>' + s.collection.boxPityCount + '/5</b>' +
             '</div>' +
             (pendingBoxCnt > 0
@@ -415,11 +415,11 @@
                   );
                 }
                 return (
-                  '<div class="wmp-boss-reward' + (unitHeroUnlocked ? ' is-unlocked' : '') + '">' +
-                    '<div class="wmp-br-face">' + MythRPG.art.renderHeroPortrait(unitHero.id, !unitHeroUnlocked) + '</div>' +
+                  '<div class="wmp-boss-reward' + (isUnitCleared ? ' is-unlocked' : '') + (isFinalTyphonUnit ? ' is-typhon' : '') + '" title="단원 보스를 물리치면 황금상자 2개 + 별 조각 10개를 받아요!">' +
+                    '<div class="wmp-br-face is-chest"><img src="./assets/chest-gold.webp" alt="" class="wmp-chest-ico" draggable="false"/></div>' +
                     '<div class="wmp-br-txt">' +
-                      '<small>' + (unitHeroUnlocked ? '✓ 해금 완료' : '👑 보스 보상') + '</small>' +
-                      '<b>' + unitHero.name + '</b>' +
+                      '<small>' + (isUnitCleared ? '✓ 정복 완료' : (isFinalTyphonUnit ? '🌪️ 최종 보스 티폰' : '👑 보스 보상')) + '</small>' +
+                      '<b>황금상자 ×2 · ✨10</b>' +
                     '</div>' +
                   '</div>'
                 );
@@ -538,7 +538,8 @@
             unit: unit.id,
             lesson: activeLesson.id,
             dayNo: nextDayNo,
-            freeReview: false
+            freeReview: false,
+            wrongMode: false
           });
         }
       });
@@ -548,9 +549,28 @@
   function handleMissionFinished(summary) {
     MythRPG.state.clearPausedBattle();
     popNavStateIfCurrent('battle');
-    if (summary.freeReview) {
+    if (summary.wrongMode) {
+      // 오답도전 정복 보상: 별 조각 +3개 + 모험 나무상자 1개!
+      MythRPG.state.addStarShards(3);
       renderHome();
-      MythRPG.modals.openClear(summary, null, {
+      MythRPG.modals.openClear(summary, {
+        wrongMode: true,
+        boxType: 'wood',
+        bonusShards: 3
+      }, {
+        onOpenRewardBox: function (boxType) {
+          MythRPG.modals.openBox(boxType, { onDone: renderHome });
+        },
+        onBackToMap: renderHome
+      });
+      return;
+    }
+
+    if (summary.freeReview) {
+      const bonus = summary.score >= 80 ? 2 : 1;
+      MythRPG.state.addStarShards(bonus);
+      renderHome();
+      MythRPG.modals.openClear(summary, { bonusShards: bonus }, {
         onBackToMap: renderHome
       });
       return;

@@ -230,7 +230,7 @@
     save();
   }
 
-  /* 일일 미션(8문제) 완료 처리 → 별 점등(1~3) / 차시 돌파 / 황금 깃발 / 보스 영웅 해금 / 상자 지급 */
+  /* 일일 미션(8문제) 완료 처리 → 별 점등(1~3) / 차시 돌파 / 황금 깃발 / 보스 황금상자 ×2 + 별조각 10개! */
   function completeDailyMission(unitId, lessonId) {
     const s = get();
     const prevStars = getLessonStars(lessonId);
@@ -242,28 +242,31 @@
 
     const brokeThrough = !wasAlreadyCleared && nextStars >= 3;
     const boss = isBossLesson(unitId, lessonId);
+    const isFinalBoss = boss && unitId === '2-2-u6';
     let boxType = 'wood';
+    let boxCount = 1;
+    let extraBoxes = 0;
     let bonusShards = 0;
-    let unlockedHero = null;
     let nextTarget = null;
 
     if (brokeThrough) {
       if (s.progress.clearedLessons.indexOf(lessonId) < 0) {
         s.progress.clearedLessons.push(lessonId);
       }
-      bonusShards = 3;
-      s.collection.starShards += bonusShards;
 
       if (boss) {
-        boxType = 'gold'; // 보스 차시 돌파 시 올림포스 황금상자 승급!
+        boxType = 'gold';
+        boxCount = 2; // 단원 보스 격파 시 올림포스 황금상자 2개 + 별 조각 10개!
+        extraBoxes = 1;
+        bonusShards = 10;
+        s.collection.starShards += bonusShards;
+        s.collection.pendingBoxes.push('gold'); // 1번째는 바로 개봉, 2번째는 연속 개봉 대기열 추가!
         if (s.progress.clearedUnits.indexOf(unitId) < 0) {
           s.progress.clearedUnits.push(unitId);
         }
-        const region = MythRPG.data.getRegion(unitId);
-        if (region && region.heroId && s.collection.unlockedHeroes.indexOf(region.heroId) < 0) {
-          s.collection.unlockedHeroes.push(region.heroId);
-          unlockedHero = MythRPG.data.getHero(region.heroId);
-        }
+      } else {
+        bonusShards = 3;
+        s.collection.starShards += bonusShards;
       }
 
       nextTarget = getNextLessonTarget(unitId, lessonId);
@@ -284,14 +287,17 @@
       wasAlreadyCleared: wasAlreadyCleared,
       brokeThrough: brokeThrough,
       isBoss: boss,
+      isFinalBoss: isFinalBoss,
       boxType: boxType,
+      boxCount: boxCount,
+      extraBoxes: extraBoxes,
       bonusShards: bonusShards,
-      unlockedHero: unlockedHero,
+      unlockedHero: null,
       nextTarget: nextTarget
     };
   }
 
-  /* ===================== 4중 안전장치 가챠 상자 개봉 로직 ===================== */
+  /* ===================== 4중 안전장치 통합 가챠 상자 (그리스 신 + 장비 함께 등장!) ===================== */
   function rollRarityByRates(rates) {
     const r = Math.random() * 100;
     let acc = 0;
@@ -303,84 +309,153 @@
     return 'rare';
   }
 
+  function pickRandom(arr) {
+    return arr[Math.floor(Math.random() * arr.length)];
+  }
+
   function openBox(boxType) {
     const s = get();
     const boxDef = MythRPG.data.BOX_TYPES[boxType] || MythRPG.data.BOX_TYPES.wood;
-    const ownedSet = {};
-    s.collection.unlockedItems.forEach(function (id) { ownedSet[id] = true; });
+    const ownedItemSet = {};
+    s.collection.unlockedItems.forEach(function (id) { ownedItemSet[id] = true; });
+    const ownedHeroSet = {};
+    s.collection.unlockedHeroes.forEach(function (id) { ownedHeroSet[id] = true; });
 
+    const collectibleHeroes = MythRPG.data.getCollectibleHeroes();
     const nextPity = s.collection.boxPityCount + 1;
     const isPityHit = nextPity >= 5;
+
+    let rewardType = 'item'; // 'hero' | 'item'
+    let hero = null;
     let item = null;
     let rolledRarity = 'common';
     let pityTriggered = false;
 
     if (isPityHit) {
-      // 5회 개봉 천장: 영웅 등급 이상 + 미보유 아이템 100% 확정!
+      // 5회 개봉 천장: 영웅 등급 이상 미보유 그리스 신 또는 장비 100% 확정!
       pityTriggered = true;
       s.collection.boxPityCount = 0;
-      const unownedEpicPlus = MythRPG.data.ITEMS.filter(function (it) {
-        return (it.rarity === 'epic' || it.rarity === 'legendary') && !ownedSet[it.id];
+
+      const unownedHighHeroes = collectibleHeroes.filter(function (h) {
+        return (h.rarity === 'epic' || h.rarity === 'legendary') && !ownedHeroSet[h.id];
       });
-      if (unownedEpicPlus.length > 0) {
-        // 전설 25% / 영웅 75% 가중치 (해당 등급 미보유 있을 때)
-        const unownedLeg = unownedEpicPlus.filter(function (it) { return it.rarity === 'legendary'; });
-        const unownedEpic = unownedEpicPlus.filter(function (it) { return it.rarity === 'epic'; });
-        let pool = unownedEpicPlus;
-        if (unownedLeg.length && unownedEpic.length) {
-          pool = Math.random() < 0.28 ? unownedLeg : unownedEpic;
-        }
-        item = pool[Math.floor(Math.random() * pool.length)];
+      const unownedHighItems = MythRPG.data.ITEMS.filter(function (it) {
+        return (it.rarity === 'epic' || it.rarity === 'legendary') && !ownedItemSet[it.id];
+      });
+
+      const pickHeroOnPity =
+        (unownedHighHeroes.length > 0 && unownedHighItems.length === 0) ||
+        (unownedHighHeroes.length > 0 && unownedHighItems.length > 0 && Math.random() < Math.max(0.5, boxDef.heroChance || 0.35));
+
+      if (pickHeroOnPity) {
+        rewardType = 'hero';
+        const legH = unownedHighHeroes.filter(function (h) { return h.rarity === 'legendary'; });
+        const epicH = unownedHighHeroes.filter(function (h) { return h.rarity === 'epic'; });
+        const pool = (legH.length && epicH.length) ? (Math.random() < 0.30 ? legH : epicH) : unownedHighHeroes;
+        hero = pickRandom(pool);
+        rolledRarity = hero.rarity;
+      } else if (unownedHighItems.length > 0) {
+        rewardType = 'item';
+        const legI = unownedHighItems.filter(function (it) { return it.rarity === 'legendary'; });
+        const epicI = unownedHighItems.filter(function (it) { return it.rarity === 'epic'; });
+        const pool = (legI.length && epicI.length) ? (Math.random() < 0.28 ? legI : epicI) : unownedHighItems;
+        item = pickRandom(pool);
         rolledRarity = item.rarity;
       } else {
-        // 모든 영웅/전설 보유 시 미보유 전체 중 최고 등급 우선, 전부 보유 시 영웅/전설 중복 대환급
-        const anyUnowned = MythRPG.data.ITEMS.filter(function (it) { return !ownedSet[it.id]; });
-        if (anyUnowned.length > 0) {
-          anyUnowned.sort(function (a, b) {
+        // 모든 영웅/전설 신·장비 보유 시 미보유 전체 중 최고 등급 우선, 전부 보유 시 영웅/전설 중복 대환급!
+        const anyUnownedHeroes = collectibleHeroes.filter(function (h) { return !ownedHeroSet[h.id]; });
+        const anyUnownedItems = MythRPG.data.ITEMS.filter(function (it) { return !ownedItemSet[it.id]; });
+        if (anyUnownedHeroes.length > 0 && (anyUnownedItems.length === 0 || Math.random() < 0.5)) {
+          rewardType = 'hero';
+          anyUnownedHeroes.sort(function (a, b) {
             return MythRPG.data.RARITIES[b.rarity].order - MythRPG.data.RARITIES[a.rarity].order;
           });
-          const topOrder = MythRPG.data.RARITIES[anyUnowned[0].rarity].order;
-          const topPool = anyUnowned.filter(function (it) { return MythRPG.data.RARITIES[it.rarity].order === topOrder; });
-          item = topPool[Math.floor(Math.random() * topPool.length)];
-          rolledRarity = item.rarity;
-        } else {
-          const highPool = MythRPG.data.ITEMS.filter(function (it) {
-            return it.rarity === 'epic' || it.rarity === 'legendary';
+          const topOrder = MythRPG.data.RARITIES[anyUnownedHeroes[0].rarity].order;
+          hero = pickRandom(anyUnownedHeroes.filter(function (h) { return MythRPG.data.RARITIES[h.rarity].order === topOrder; }));
+          rolledRarity = hero.rarity;
+        } else if (anyUnownedItems.length > 0) {
+          rewardType = 'item';
+          anyUnownedItems.sort(function (a, b) {
+            return MythRPG.data.RARITIES[b.rarity].order - MythRPG.data.RARITIES[a.rarity].order;
           });
-          item = highPool[Math.floor(Math.random() * highPool.length)];
+          const topOrder = MythRPG.data.RARITIES[anyUnownedItems[0].rarity].order;
+          item = pickRandom(anyUnownedItems.filter(function (it) { return MythRPG.data.RARITIES[it.rarity].order === topOrder; }));
+          rolledRarity = item.rarity;
+        } else if (Math.random() < (boxDef.heroChance || 0.35)) {
+          rewardType = 'hero';
+          const highH = collectibleHeroes.filter(function (h) { return h.rarity === 'epic' || h.rarity === 'legendary'; });
+          hero = pickRandom(highH.length ? highH : collectibleHeroes);
+          rolledRarity = hero.rarity;
+        } else {
+          rewardType = 'item';
+          const highI = MythRPG.data.ITEMS.filter(function (it) { return it.rarity === 'epic' || it.rarity === 'legendary'; });
+          item = pickRandom(highI);
           rolledRarity = item.rarity;
         }
       }
     } else {
       s.collection.boxPityCount = nextPity;
-      rolledRarity = rollRarityByRates(boxDef.rates);
-      const poolAll = MythRPG.data.getItemsByRarity(rolledRarity);
-      const poolUnowned = poolAll.filter(function (it) { return !ownedSet[it.id]; });
+      const heroRoll = Math.random() < (boxDef.heroChance || 0.30);
 
-      // 스마트 드롭: 해당 등급 내 미보유 존재 시 80% 확률로 미보유 우선
-      if (poolUnowned.length > 0 && Math.random() < 0.8) {
-        item = poolUnowned[Math.floor(Math.random() * poolUnowned.length)];
+      if (heroRoll && collectibleHeroes.length > 0) {
+        rewardType = 'hero';
+        rolledRarity = rollRarityByRates(boxDef.heroRates || { common: 0, rare: 65, epic: 27, legendary: 8 });
+        let poolAll = MythRPG.data.getHeroesByRarity(rolledRarity);
+        if (!poolAll.length) poolAll = collectibleHeroes;
+        const poolUnowned = poolAll.filter(function (h) { return !ownedHeroSet[h.id]; });
+
+        // 스마트 드롭: 해당 등급 내 미보유 신 존재 시 82% 확률로 미보유 우선!
+        if (poolUnowned.length > 0 && Math.random() < 0.82) {
+          hero = pickRandom(poolUnowned);
+        } else {
+          hero = pickRandom(poolAll);
+        }
+        rolledRarity = hero.rarity;
       } else {
-        item = poolAll[Math.floor(Math.random() * poolAll.length)];
+        rewardType = 'item';
+        rolledRarity = rollRarityByRates(boxDef.rates);
+        const poolAll = MythRPG.data.getItemsByRarity(rolledRarity);
+        const poolUnowned = poolAll.filter(function (it) { return !ownedItemSet[it.id]; });
+
+        // 스마트 드롭: 해당 등급 내 미보유 장비 존재 시 80% 확률로 미보유 우선!
+        if (poolUnowned.length > 0 && Math.random() < 0.80) {
+          item = pickRandom(poolUnowned);
+        } else {
+          item = pickRandom(poolAll);
+        }
+        rolledRarity = item.rarity;
       }
     }
 
-    const isDuplicate = !!ownedSet[item.id];
+    let isDuplicate = false;
     let refundShards = 0;
 
-    if (isDuplicate) {
-      refundShards = MythRPG.data.RARITIES[item.rarity].refund;
-      s.collection.starShards += refundShards;
-    } else {
-      s.collection.unlockedItems.push(item.id);
+    if (rewardType === 'hero' && hero) {
+      isDuplicate = !!ownedHeroSet[hero.id];
+      if (isDuplicate) {
+        refundShards = MythRPG.data.RARITIES[hero.rarity].refund;
+        s.collection.starShards += refundShards;
+      } else {
+        s.collection.unlockedHeroes.push(hero.id);
+      }
+    } else if (item) {
+      isDuplicate = !!ownedItemSet[item.id];
+      if (isDuplicate) {
+        refundShards = MythRPG.data.RARITIES[item.rarity].refund;
+        s.collection.starShards += refundShards;
+      } else {
+        s.collection.unlockedItems.push(item.id);
+      }
     }
 
     save();
     return {
       boxType: boxDef.id,
       boxName: boxDef.name,
+      rewardType: rewardType,
+      hero: hero,
       item: item,
-      rarity: MythRPG.data.RARITIES[item.rarity],
+      rarity: MythRPG.data.RARITIES[rolledRarity] || MythRPG.data.RARITIES.rare,
       isNew: !isDuplicate,
       isDuplicate: isDuplicate,
       refundShards: refundShards,
@@ -427,6 +502,25 @@
     s.collection.unlockedItems.push(itemId);
     save();
     return { ok: true, item: item, cost: cost, remainingShards: s.collection.starShards };
+  }
+
+  /* 영웅 도감 확정 소환: 별 조각으로 원하는 그리스 신 직접 해금 */
+  function craftHero(heroId) {
+    const s = get();
+    const hero = MythRPG.data.HERO_MAP[heroId];
+    if (!hero) return { ok: false, reason: '존재하지 않는 그리스 신이에요.' };
+    if (s.collection.unlockedHeroes.indexOf(heroId) >= 0) {
+      return { ok: false, reason: '이미 함께하고 있는 신이에요.' };
+    }
+    const rar = MythRPG.data.RARITIES[hero.rarity] || MythRPG.data.RARITIES.rare;
+    const cost = rar.heroCraftCost || rar.craftCost || 10;
+    if (s.collection.starShards < cost) {
+      return { ok: false, reason: '별 조각이 ' + (cost - s.collection.starShards) + '개 더 필요해요!' };
+    }
+    s.collection.starShards -= cost;
+    s.collection.unlockedHeroes.push(heroId);
+    save();
+    return { ok: true, hero: hero, cost: cost, remainingShards: s.collection.starShards };
   }
 
   /* 세트 완성 보너스 확인 & 수령 */
@@ -662,6 +756,7 @@
     consumePendingBox: consumePendingBox,
     addStarShards: addStarShards,
     craftItem: craftItem,
+    craftHero: craftHero,
     getSetStatus: getSetStatus,
     getClaimableSetCount: getClaimableSetCount,
     claimSetReward: claimSetReward,

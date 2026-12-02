@@ -110,6 +110,21 @@
         tone(659, 0.16, 'sine', 0.14, 0);
         tone(987, 0.22, 'triangle', 0.14, 0.08);
         break;
+      case 'underworld_flame':
+        noise(0.26, 0.12, 0, 820);
+        tone(293.66, 0.22, 'sawtooth', 0.10, 0, 146.83);
+        tone(587.33, 0.20, 'triangle', 0.13, 0.08, 880);
+        break;
+      case 'war_smash':
+        tone(180, 0.22, 'sawtooth', 0.16, 0, 62);
+        noise(0.22, 0.14, 0.04, 680);
+        tone(440, 0.14, 'triangle', 0.13, 0.08, 220);
+        break;
+      case 'heart_arrow':
+        tone(784, 0.11, 'sine', 0.13, 0, 1046.5);
+        tone(1174.66, 0.14, 'sine', 0.12, 0.07, 1568);
+        tone(1318.5, 0.18, 'triangle', 0.10, 0.13);
+        break;
       default: // slash, pierce
         noise(0.11, 0.09, 0, 2000);
         tone(640, 0.11, 'triangle', 0.14, 0, 280);

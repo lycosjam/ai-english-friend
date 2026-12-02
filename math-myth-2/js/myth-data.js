@@ -1,5 +1,5 @@
 /* =========================================================
-   js/myth-data.js · 그리스 로마 신화 월드맵 · 13영웅 · 12세트(36장비) · 12몬스터 · 상자 규칙
+   js/myth-data.js · 그리스 로마 신화 월드맵 · 19신(영웅) · 15세트(45장비) · 12몬스터(최종보스 티폰) · 통합 상자 규칙
    ========================================================= */
 (function (global) {
   'use strict';
@@ -16,6 +16,7 @@
       glow: 'rgba(34, 197, 94, 0.45)',
       refund: 1,
       craftCost: 3,
+      heroCraftCost: 5,
       order: 1
     },
     rare: {
@@ -28,6 +29,7 @@
       glow: 'rgba(59, 130, 246, 0.5)',
       refund: 3,
       craftCost: 8,
+      heroCraftCost: 10,
       order: 2
     },
     epic: {
@@ -40,6 +42,7 @@
       glow: 'rgba(147, 51, 234, 0.55)',
       refund: 7,
       craftCost: 15,
+      heroCraftCost: 18,
       order: 3
     },
     legendary: {
@@ -52,6 +55,7 @@
       glow: 'rgba(245, 158, 11, 0.65)',
       refund: 15,
       craftCost: 30,
+      heroCraftCost: 32,
       order: 4
     }
   };
@@ -61,24 +65,29 @@
       id: 'wood',
       name: '모험 나무상자',
       shortName: '나무상자',
-      desc: '일일 미션 완료 보상 상자',
-      rates: { common: 60, rare: 28, epic: 10, legendary: 2 }
+      desc: '일일 미션 & 오답도전 보상 상자 (그리스 신 + 장비 등장!)',
+      heroChance: 0.30,
+      rates: { common: 60, rare: 28, epic: 10, legendary: 2 },
+      heroRates: { common: 0, rare: 68, epic: 26, legendary: 6 }
     },
     gold: {
       id: 'gold',
       name: '올림포스 황금상자',
       shortName: '황금상자',
-      desc: '단원 보스 돌파 & 전설 세트 완성 특별 상자',
-      rates: { common: 0, rare: 55, epic: 33, legendary: 12 }
+      desc: '단원 보스 정복 & 전설 세트 완성 특별 상자 (그리스 신 대확률!)',
+      heroChance: 0.55,
+      rates: { common: 0, rare: 55, epic: 33, legendary: 12 },
+      heroRates: { common: 0, rare: 42, epic: 40, legendary: 18 }
     }
   };
 
-  /* 13종 영웅 (기본 1 + 1·2학기 12단원 보스 클리어 해금 12) */
+  /* 19종 그리스 신·영웅 (기본 1 + 보상 상자 & 별 조각 확정 소환 18종!) */
   const HEROES = [
     {
       id: 'apollo_kid',
       name: '꼬마 아폴론',
       title: '견습 영웅',
+      rarity: 'common',
       unlockUnitId: null,
       unlockLabel: '기본 지급 영웅',
       quote: '안녕! 오늘도 나랑 올림포스 모험 떠나자!',
@@ -95,9 +104,10 @@
     {
       id: 'hermes',
       name: '헤르메스',
-      title: '전령의 영웅',
-      unlockUnitId: '2-1-u1',
-      unlockLabel: '1학기 1단원 보스 클리어',
+      title: '전령의 신',
+      rarity: 'rare',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
       quote: '바람처럼 빠르게 숫자를 맞춰 볼까?',
       cheer: '잠깐 숨 고르고 힌트를 보면 금방 풀려!',
       victory: '번개보다 빠른 정답 행진이야!',
@@ -113,8 +123,9 @@
       id: 'theseus',
       name: '테세우스',
       title: '미궁의 기사',
-      unlockUnitId: '2-1-u2',
-      unlockLabel: '1학기 2단원 보스 클리어',
+      rarity: 'rare',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
       quote: '도형 미궁도 우리에겐 식은 죽 먹기지!',
       cheer: '미궁엔 꼭 출구가 있어! 힌트 실타래를 보자!',
       victory: '크레타 미궁 완전 정복!',
@@ -130,8 +141,9 @@
       id: 'hephaestus',
       name: '헤파이스토스',
       title: '대장장이 신',
-      unlockUnitId: '2-1-u3',
-      unlockLabel: '1학기 3단원 보스 클리어',
+      rarity: 'rare',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
       quote: '뚝딱뚝딱! 덧셈 뺄셈으로 최강 장비를 만들자!',
       cheer: '천천히 두드리면 더 단단해져! 다시 도전!',
       victory: '불꽃처럼 뜨거운 실력이야!',
@@ -144,113 +156,12 @@
       aura: '#FFEDD5'
     },
     {
-      id: 'poseidon',
-      name: '포세이돈',
-      title: '바다의 군주',
-      unlockUnitId: '2-1-u4',
-      unlockLabel: '1학기 4단원 보스 클리어',
-      quote: '파도처럼 시원하게 길이를 재어 보자!',
-      cheer: '큰 파도도 한 걸음부터! 힌트를 펼쳐 봐!',
-      victory: '바다의 왕다운 멋진 승리야!',
-      skin: '#FDE2C4',
-      hair: '#0284C7',
-      hairShade: '#0369A1',
-      hairStyle: 'wave',
-      eyeColor: '#0E7490',
-      accent: '#06B6D4',
-      aura: '#CFFAFE'
-    },
-    {
-      id: 'athena',
-      name: '아테나',
-      title: '지혜와 방패의 여신',
-      unlockUnitId: '2-1-u5',
-      unlockLabel: '1학기 5단원 보스 클리어',
-      quote: '차근차근 기준을 세우면 정답이 보여!',
-      cheer: '내 지혜의 방패가 도와줄게! 힌트를 보자!',
-      victory: '역시 올림포스 최고의 지혜야!',
-      skin: '#FFF0DC',
-      hair: '#64748B',
-      hairShade: '#334155',
-      hairStyle: 'long_wise',
-      eyeColor: '#2563EB',
-      accent: '#F59E0B',
-      aura: '#FEF9C3'
-    },
-    {
-      id: 'heracles',
-      name: '헤라클레스',
-      title: '천하장사 영웅',
-      unlockUnitId: '2-1-u6',
-      unlockLabel: '1학기 6단원 보스 클리어',
-      quote: '으랏차차! 묶어 세기 힘으로 돌파하자!',
-      cheer: '힘을 모아 한 번 더! 할 수 있어!',
-      victory: '천하장사 수학 영웅 탄생!',
-      skin: '#F4C79B',
-      hair: '#92400E',
-      hairShade: '#78350F',
-      hairStyle: 'spiky',
-      eyeColor: '#1E293B',
-      accent: '#EAB308',
-      aura: '#FEF08A'
-    },
-    {
-      id: 'apollon',
-      name: '아폴론',
-      title: '태양의 영웅',
-      unlockUnitId: '2-2-u1',
-      unlockLabel: '2학기 1단원 보스 클리어',
-      quote: '네 자리 수도 태양처럼 환하게 비춰 줄게!',
-      cheer: '자릿값을 천천히 살피면 금방 빛날 거야!',
-      victory: '태양보다 눈부신 수학 실력!',
-      skin: '#FFE4C4',
-      hair: '#FACC15',
-      hairShade: '#CA8A04',
-      hairStyle: 'radiant',
-      eyeColor: '#B45309',
-      accent: '#F59E0B',
-      aura: '#FEF3C7'
-    },
-    {
-      id: 'artemis',
-      name: '아르테미스',
-      title: '달빛 사냥꾼',
-      unlockUnitId: '2-2-u2',
-      unlockLabel: '2학기 2단원 보스 클리어',
-      quote: '곱셈구구 화살로 과녁을 정확히 맞히자!',
-      cheer: '조준을 다시 하면 돼! 힌트 달빛을 비춰 볼까?',
-      victory: '백발백중! 달빛처럼 완벽해!',
-      skin: '#FFF1E0',
-      hair: '#6366F1',
-      hairShade: '#4338CA',
-      hairStyle: 'ponytail',
-      eyeColor: '#4F46E5',
-      accent: '#818CF8',
-      aura: '#E0E7FF'
-    },
-    {
-      id: 'achilles',
-      name: '아킬레우스',
-      title: '무적의 전사',
-      unlockUnitId: '2-2-u3',
-      unlockLabel: '2학기 3단원 보스 클리어',
-      quote: 'cm와 m도 단숨에 돌파하는 무적 전사!',
-      cheer: '끝까지 도전하는 자가 진짜 무적이지!',
-      victory: '트로이 성벽도 너에겐 거뜬해!',
-      skin: '#FBD7B2',
-      hair: '#EA580C',
-      hairShade: '#C2410C',
-      hairStyle: 'warrior',
-      eyeColor: '#1E293B',
-      accent: '#F97316',
-      aura: '#FFEDD5'
-    },
-    {
       id: 'perseus',
       name: '페르세우스',
-      title: '날개 방패 영웅',
-      unlockUnitId: '2-2-u4',
-      unlockLabel: '2학기 4단원 보스 클리어',
+      title: '거울방패 영웅',
+      rarity: 'rare',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
       quote: '시계 바늘을 읽고 시간의 탑을 정복하자!',
       cheer: '짧은 바늘, 긴 바늘을 힌트로 함께 보자!',
       victory: '시간의 수호자가 된 걸 축하해!',
@@ -266,8 +177,9 @@
       id: 'odysseus',
       name: '오디세우스',
       title: '지략의 모험가',
-      unlockUnitId: '2-2-u5',
-      unlockLabel: '2학기 5단원 보스 클리어',
+      rarity: 'rare',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
       quote: '표와 그래프 속에 숨은 보물을 찾아내자!',
       cheer: '숫자를 하나씩 세어 보면 지혜가 번쩍!',
       victory: '역시 최고의 지략가답군!',
@@ -280,11 +192,228 @@
       aura: '#CCFBF1'
     },
     {
+      id: 'nike',
+      name: '니케',
+      title: '승리의 여신',
+      rarity: 'rare',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
+      quote: '황금 날개를 펼치고 승리를 향해 달려가자!',
+      cheer: '포기하지 않는 마음이 진짜 승리야!',
+      victory: '짜릿한 승리! 우리가 해냈어!',
+      skin: '#FFF0DD',
+      hair: '#0D9488',
+      hairShade: '#0F766E',
+      hairStyle: 'victory_bob',
+      eyeColor: '#0284C7',
+      accent: '#FACC15',
+      aura: '#CCFBF1'
+    },
+    {
+      id: 'eros',
+      name: '에로스',
+      title: '사랑의 큐피드',
+      rarity: 'rare',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
+      quote: '하트 화살처럼 정확하게 정답을 콕 맞혀 볼까?',
+      cheer: '사랑 가득한 힌트로 다시 한 번 도전해 봐!',
+      victory: '두근두근! 완벽한 정답이야!',
+      skin: '#FFE8D2',
+      hair: '#FBBF24',
+      hairShade: '#D97706',
+      hairStyle: 'cupid_curl',
+      eyeColor: '#EC4899',
+      accent: '#F472B6',
+      aura: '#FCE7F3'
+    },
+    {
+      id: 'athena',
+      name: '아테나',
+      title: '지혜와 방패의 여신',
+      rarity: 'epic',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
+      quote: '차근차근 기준을 세우면 정답이 보여!',
+      cheer: '내 지혜의 방패가 도와줄게! 힌트를 보자!',
+      victory: '역시 올림포스 최고의 지혜야!',
+      skin: '#FFF0DC',
+      hair: '#64748B',
+      hairShade: '#334155',
+      hairStyle: 'long_wise',
+      eyeColor: '#2563EB',
+      accent: '#F59E0B',
+      aura: '#FEF9C3'
+    },
+    {
+      id: 'heracles',
+      name: '헤라클레스',
+      title: '천하장사 영웅',
+      rarity: 'epic',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
+      quote: '으랏차차! 묶어 세기 힘으로 돌파하자!',
+      cheer: '힘을 모아 한 번 더! 할 수 있어!',
+      victory: '천하장사 수학 영웅 탄생!',
+      skin: '#F4C79B',
+      hair: '#92400E',
+      hairShade: '#78350F',
+      hairStyle: 'spiky',
+      eyeColor: '#1E293B',
+      accent: '#EAB308',
+      aura: '#FEF08A'
+    },
+    {
+      id: 'apollon',
+      name: '아폴론',
+      title: '태양의 신',
+      rarity: 'epic',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
+      quote: '네 자리 수도 태양처럼 환하게 비춰 줄게!',
+      cheer: '자릿값을 천천히 살피면 금방 빛날 거야!',
+      victory: '태양보다 눈부신 수학 실력!',
+      skin: '#FFE4C4',
+      hair: '#FACC15',
+      hairShade: '#CA8A04',
+      hairStyle: 'radiant',
+      eyeColor: '#B45309',
+      accent: '#F59E0B',
+      aura: '#FEF3C7'
+    },
+    {
+      id: 'artemis',
+      name: '아르테미스',
+      title: '달빛 사냥꾼',
+      rarity: 'epic',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
+      quote: '곱셈구구 화살로 과녁을 정확히 맞히자!',
+      cheer: '조준을 다시 하면 돼! 힌트 달빛을 비춰 볼까?',
+      victory: '백발백중! 달빛처럼 완벽해!',
+      skin: '#FFF1E0',
+      hair: '#6366F1',
+      hairShade: '#4338CA',
+      hairStyle: 'ponytail',
+      eyeColor: '#4F46E5',
+      accent: '#818CF8',
+      aura: '#E0E7FF'
+    },
+    {
+      id: 'achilles',
+      name: '아킬레우스',
+      title: '무적의 전사',
+      rarity: 'epic',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
+      quote: 'cm와 m도 단숨에 돌파하는 무적 전사!',
+      cheer: '끝까지 도전하는 자가 진짜 무적이지!',
+      victory: '트로이 성벽도 너에겐 거뜬해!',
+      skin: '#FBD7B2',
+      hair: '#EA580C',
+      hairShade: '#C2410C',
+      hairStyle: 'warrior',
+      eyeColor: '#1E293B',
+      accent: '#F97316',
+      aura: '#FFEDD5'
+    },
+    {
+      id: 'aphrodite',
+      name: '아프로디테',
+      title: '사랑과 미의 여신',
+      rarity: 'epic',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
+      quote: '반짝이는 장미빛 지혜로 문제를 우아하게 풀어 볼까?',
+      cheer: '괜찮아! 천천히 생각하면 더 빛나는 답이 나와!',
+      victory: '어머, 정말 눈부시게 완벽한 승리야!',
+      skin: '#FFF2E6',
+      hair: '#F472B6',
+      hairShade: '#DB2777',
+      hairStyle: 'rose_wave',
+      eyeColor: '#EC4899',
+      accent: '#F43F5E',
+      aura: '#FCE7F3'
+    },
+    {
+      id: 'ares',
+      name: '아레스',
+      title: '전쟁의 신',
+      rarity: 'epic',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
+      quote: '어떤 몬스터든 뜨거운 용기로 한 방에 격파한다!',
+      cheer: '전사는 절대 물러서지 않아! 다시 공격하자!',
+      victory: '최강의 전투력! 수학 전장의 지배자다!',
+      skin: '#F6CCA6',
+      hair: '#DC2626',
+      hairShade: '#991B1B',
+      hairStyle: 'crimson_wild',
+      eyeColor: '#B91C1C',
+      accent: '#EF4444',
+      aura: '#FEE2E2'
+    },
+    {
+      id: 'poseidon',
+      name: '포세이돈',
+      title: '바다의 군주',
+      rarity: 'legendary',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
+      quote: '파도처럼 시원하게 길이를 재어 보자!',
+      cheer: '큰 파도도 한 걸음부터! 힌트를 펼쳐 봐!',
+      victory: '바다의 왕다운 멋진 승리야!',
+      skin: '#FDE2C4',
+      hair: '#0284C7',
+      hairShade: '#0369A1',
+      hairStyle: 'wave',
+      eyeColor: '#0E7490',
+      accent: '#06B6D4',
+      aura: '#CFFAFE'
+    },
+    {
+      id: 'hera',
+      name: '헤라',
+      title: '올림포스 여왕',
+      rarity: 'legendary',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
+      quote: '황금 공작의 축복과 함께 모든 단원을 정복하자!',
+      cheer: '품격 있게 한 번 더 살펴보면 답이 보일 거야!',
+      victory: '올림포스 여왕도 감탄한 완벽한 실력이구나!',
+      skin: '#FFF0DF',
+      hair: '#6D28D9',
+      hairShade: '#4C1D95',
+      hairStyle: 'royal_bun',
+      eyeColor: '#7C3AED',
+      accent: '#FACC15',
+      aura: '#F3E8FF'
+    },
+    {
+      id: 'hades',
+      name: '하데스',
+      title: '명계의 군주',
+      rarity: 'legendary',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
+      quote: '푸른 명계의 불꽃처럼 차분하고 날카롭게 풀어 보자.',
+      cheer: '어둠 속에서도 힌트 불꽃을 켜면 길이 보이지.',
+      victory: '흥, 명계의 군주도 인정할 만한 승리군!',
+      skin: '#E8E3F3',
+      hair: '#312E81',
+      hairShade: '#1E1B4B',
+      hairStyle: 'underworld',
+      eyeColor: '#7C3AED',
+      accent: '#38BDF8',
+      aura: '#EDE9FE'
+    },
+    {
       id: 'zeus',
       name: '제우스',
-      title: '올림포스 최종 영웅',
-      unlockUnitId: '2-2-u6',
-      unlockLabel: '2학기 6단원 보스 클리어',
+      title: '올림포스 대왕',
+      rarity: 'legendary',
+      unlockUnitId: null,
+      unlockLabel: '보상 상자 · 별 조각 소환',
       quote: '규칙을 깨우친 너야말로 올림포스의 챔피언!',
       cheer: '번개처럼 반짝이는 힌트를 열어 보거라!',
       victory: '하늘이 울리는 위대한 승리다!',
@@ -298,7 +427,7 @@
     }
   ];
 
-  /* 12단원 신화 월드맵 지역 & 몬스터 메타데이터 (3D 아이소메트릭 배경 + 포켓몬 스타일 속성 배지) */
+  /* 12단원 신화 월드맵 지역 & 몬스터 메타데이터 (최종 단원 2-2-u6 보스 = 괴물의 왕 티폰!) */
   const REGIONS = {
     '2-1-u1': {
       unitId: '2-1-u1',
@@ -447,18 +576,18 @@
       unitId: '2-2-u6',
       semester: '2-2',
       code: '2-6',
-      regionName: '올림포스 천둥 스타디움',
+      regionName: '올림포스 최후의 정상',
       heroId: 'zeus',
       mapBg: './assets/bg-map-stadium.webp',
-      typeBadge: '⚡ 전기 · 천둥',
-      typeColor: '#1D4ED8',
-      monster: { id: 'titan', name: '번개 티탄', bossName: '천둥의 대왕 티탄', color: '#3B82F6', accent: '#FDE047' },
-      palette: { skyTop: '#93C5FD', skyBot: '#FEF9C3', ground: '#DBEAFE', path: '#FEF08A', pathStroke: '#1D4ED8', pill: '#1E40AF' },
+      typeBadge: '🌪️ 드래곤 · 폭풍',
+      typeColor: '#7C3AED',
+      monster: { id: 'typhon', name: '폭풍의 거신 티폰', bossName: '최종 보스 티폰', color: '#7C3AED', accent: '#F97316' },
+      palette: { skyTop: '#7C3AED', skyBot: '#FEF3C7', ground: '#EDE9FE', path: '#FDE047', pathStroke: '#7C3AED', pill: '#6D28D9' },
       scenery: 'stadium'
     }
   };
 
-  /* 12세트 / 36종 장비 도감 (기획서 표 100% 일치) */
+  /* 15세트 / 45종 장비 도감 (기존 12세트 + 에로스/아레스/하데스 신규 3세트!) */
   const SETS = [
     {
       id: 'set_trainee',
@@ -524,6 +653,15 @@
       weapon: { id: 'weapon_hephaestus_hammer', name: '용암 대장장이 망치', effect: 'lava_spark', effectLabel: '불꽃 스파크' }
     },
     {
+      id: 'set_eros',
+      name: '큐피드 황금 날개 세트',
+      rarity: 'rare',
+      reward: { type: 'box', boxType: 'wood', amount: 1, label: '모험 나무상자 1개' },
+      helmet: { id: 'helm_eros', name: '황금 하트 월계관' },
+      outfit: { id: 'armor_eros', name: '사랑의 날개 튜닉' },
+      weapon: { id: 'weapon_eros_bow', name: '황금 사랑의 활', effect: 'heart_arrow', effectLabel: '하트 화살' }
+    },
+    {
       id: 'set_poseidon',
       name: '포세이돈 심해 세트',
       rarity: 'epic',
@@ -551,6 +689,15 @@
       weapon: { id: 'weapon_heracles_club', name: '거인의 황금 몽둥이', effect: 'earth_quake', effectLabel: '대지 충격파' }
     },
     {
+      id: 'set_ares',
+      name: '아레스 전신 세트',
+      rarity: 'epic',
+      reward: { type: 'shards', amount: 10, label: '별 조각 10개' },
+      helmet: { id: 'helm_ares', name: '붉은 뿔 전쟁 투구' },
+      outfit: { id: 'armor_ares', name: '진홍빛 전쟁 갑옷' },
+      weapon: { id: 'weapon_ares_axe', name: '전쟁의 쌍날 도끼', effect: 'war_smash', effectLabel: '전쟁 강타' }
+    },
+    {
       id: 'set_champ_soccer',
       name: '챔피언스 골든 축구왕',
       rarity: 'legendary',
@@ -567,10 +714,19 @@
       helmet: { id: 'helm_zeus', name: '번개 면류관 투구' },
       outfit: { id: 'armor_zeus', name: '구름과 번개의 제왕 망토' },
       weapon: { id: 'weapon_zeus_bolt', name: '제우스의 번개 창', effect: 'sky_thunder', effectLabel: '하늘 낙뢰' }
+    },
+    {
+      id: 'set_hades',
+      name: '하데스 명계 군주 세트',
+      rarity: 'legendary',
+      reward: { type: 'box', boxType: 'gold', amount: 1, label: '올림포스 황금상자 1개' },
+      helmet: { id: 'helm_hades', name: '명계의 어둠 왕관' },
+      outfit: { id: 'armor_hades', name: '명계 불꽃 제왕 망토' },
+      weapon: { id: 'weapon_hades_bident', name: '명계의 이지창', effect: 'underworld_flame', effectLabel: '명계 불꽃' }
     }
   ];
 
-  // 빠른 조회용 플랫 아이템 맵 생성 (36종)
+  // 빠른 조회용 플랫 아이템 맵 생성 (45종)
   const ITEMS = [];
   const ITEM_MAP = {};
   const SET_MAP = {};
@@ -623,6 +779,14 @@
     return ITEMS.filter(function (it) { return it.rarity === rarity; });
   }
 
+  function getHeroesByRarity(rarity) {
+    return HEROES.filter(function (h) { return h.id !== 'apollo_kid' && h.rarity === rarity; });
+  }
+
+  function getCollectibleHeroes() {
+    return HEROES.filter(function (h) { return h.id !== 'apollo_kid'; });
+  }
+
   function getEquippedSetMatch(equipped) {
     if (!equipped) return null;
     const h = ITEM_MAP[equipped.helmetId];
@@ -650,6 +814,8 @@
     getSet: getSet,
     getRegion: getRegion,
     getItemsByRarity: getItemsByRarity,
+    getHeroesByRarity: getHeroesByRarity,
+    getCollectibleHeroes: getCollectibleHeroes,
     getEquippedSetMatch: getEquippedSetMatch
   };
 })(window);

@@ -9,7 +9,7 @@
 
   const INK = '#1E293B';
 
-  /* --------------------- Layer 1: 영웅 기본 몸체 (13종) --------------------- */
+  /* --------------------- Layer 1: 영웅 기본 몸체 (19종) --------------------- */
   function heroBackHair(h) {
     switch (h.hairStyle) {
       case 'long_wise':
@@ -23,6 +23,23 @@
         return '<path d="M70 84 C54 102 58 136 78 148 L162 148 C182 136 186 102 170 84 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>' +
                '<path d="M58 104 L68 98 L62 112" fill="none" stroke="#FACC15" stroke-width="3" stroke-linecap="round"/>' +
                '<path d="M182 104 L172 98 L178 112" fill="none" stroke="#FACC15" stroke-width="3" stroke-linecap="round"/>';
+      case 'rose_wave':
+        return '<path d="M68 86 C56 116 60 156 78 168 L162 168 C180 156 184 116 172 86 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+               '<circle cx="70" cy="134" r="10" fill="' + h.hairShade + '" opacity="0.45"/><circle cx="170" cy="134" r="10" fill="' + h.hairShade + '" opacity="0.45"/>';
+      case 'royal_bun':
+        return '<circle cx="120" cy="36" r="18" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>' +
+               '<path d="M104 46 Q120 52 136 46" fill="none" stroke="#FACC15" stroke-width="4.5" stroke-linecap="round"/>' +
+               '<path d="M74 90 C66 118 68 148 80 158 L160 158 C172 148 174 118 166 90 Z" fill="' + h.hairShade + '" stroke="' + INK + '" stroke-width="3"/>';
+      case 'victory_bob':
+        return '<path d="M72 88 C62 110 66 132 82 138 L158 138 C174 132 178 110 168 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>' +
+               '<path d="M68 106 L52 96 L64 116 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="2.2"/>' +
+               '<path d="M172 106 L188 96 L176 116 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="2.2"/>';
+      case 'underworld':
+        return '<path d="M72 86 L56 62 L76 66 L86 42 L104 54 L120 30 L136 54 L154 42 L164 66 L184 62 L168 86 Z" fill="#38BDF8" opacity="0.55"/>' +
+               '<path d="M74 88 C62 110 66 136 80 144 L160 144 C174 136 178 110 166 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'cupid_curl':
+        return '<circle cx="74" cy="108" r="14" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.8"/>' +
+               '<circle cx="166" cy="108" r="14" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.8"/>';
       default:
         return '';
     }
@@ -62,6 +79,24 @@
         return '<path d="M76 88 C74 55 98 45 120 45 C142 45 166 55 164 88 C152 76 138 72 126 74 C112 68 96 76 76 88 Z" fill="' + c + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>';
       case 'zeus_crown':
         return '<path d="M75 88 C72 52 96 44 120 44 C144 44 168 52 165 88 C152 72 138 74 120 66 C102 74 88 72 75 88 Z" fill="' + c + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>';
+      case 'underworld':
+        return '<path d="M76 88 L72 60 L92 50 L108 38 L120 48 L132 38 L148 50 L168 60 L164 88 C150 72 136 78 120 66 C104 78 90 72 76 88 Z" fill="' + c + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+               '<path d="M114 122 L120 132 L126 122 Z" fill="' + s + '"/>';
+      case 'rose_wave':
+        return '<path d="M76 90 C75 52 98 44 120 44 C142 44 165 52 164 90 C150 74 134 72 120 64 C106 72 90 74 76 90 Z" fill="' + c + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+               '<path d="M142 64 C142 58 150 58 150 64 C150 58 158 58 158 64 C158 70 150 75 150 75 C150 75 142 70 142 64 Z" fill="#FB7185" stroke="' + INK + '" stroke-width="2"/>';
+      case 'crimson_wild':
+        return '<path d="M75 88 L70 58 L90 50 L106 36 L120 48 L134 36 L150 50 L170 58 L165 88 C150 72 138 76 120 64 C102 76 90 72 75 88 Z" fill="' + c + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+               '<path d="M90 105 L100 108 M150 105 L140 108" stroke="#DC2626" stroke-width="3.2" stroke-linecap="round"/>';
+      case 'royal_bun':
+        return '<path d="M76 88 C75 52 98 44 120 44 C142 44 165 52 164 88 C148 70 132 72 120 64 C108 72 92 70 76 88 Z" fill="' + c + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+               '<polygon points="120,66 125,74 120,82 115,74" fill="#FACC15" stroke="' + INK + '" stroke-width="2"/>';
+      case 'victory_bob':
+        return '<path d="M76 88 C76 52 98 44 120 44 C142 44 164 52 164 88 C152 74 138 74 120 68 C102 74 88 74 76 88 Z" fill="' + c + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+               '<path d="M80 66 Q120 56 160 66" fill="none" stroke="#FACC15" stroke-width="5" stroke-linecap="round"/>';
+      case 'cupid_curl':
+        return '<path d="M76 88 C74 52 98 44 120 44 C142 44 166 52 164 88 C154 74 142 82 130 70 C120 82 110 82 100 70 C90 82 82 76 76 88 Z" fill="' + c + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+               '<path d="M115 44 Q122 30 130 43" fill="none" stroke="' + s + '" stroke-width="3.2" stroke-linecap="round"/>';
       default:
         return '';
     }
@@ -132,7 +167,6 @@
         '<ellipse cx="120" cy="221" rx="46" ry="10" fill="rgba(15,23,42,0.22)"/>' +
         '<circle cx="120" cy="118" r="78" fill="' + h.aura + '" opacity="0.34"/>' +
         heroBackHair(h) +
-        // 다리 & 3D 입체 신발
         '<rect x="95" y="186" width="14" height="24" rx="6" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="2.8"/>' +
         '<rect x="131" y="186" width="14" height="24" rx="6" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="2.8"/>' +
         '<ellipse cx="101" cy="212" rx="14.5" ry="9" fill="url(#' + uid + '_shoe)" stroke="' + INK + '" stroke-width="2.8"/>' +
@@ -140,18 +174,13 @@
         '<ellipse cx="139" cy="212" rx="14.5" ry="9" fill="url(#' + uid + '_shoe)" stroke="' + INK + '" stroke-width="2.8"/>' +
         '<ellipse cx="136" cy="209" rx="6" ry="2.5" fill="#FEF3C7" opacity="0.48"/>' +
         specialFoot +
-        // 기본 몸통 (의상 아래 레이어)
         '<rect x="92" y="132" width="56" height="58" rx="22" fill="#FEF3C7" stroke="' + INK + '" stroke-width="2.8"/>' +
-        // 양손 (3D 구형 하이라이트)
         '<circle cx="72" cy="158" r="11.2" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="2.8"/>' +
         '<circle cx="170" cy="156" r="11.2" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="2.8"/>' +
-        // 목
         '<rect x="111" y="124" width="18" height="14" rx="6" fill="#E5A97C" stroke="' + INK + '" stroke-width="2.5"/>' +
-        // 귀 & 3D 토이 얼굴
         '<circle cx="78" cy="95" r="7.5" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="2.8"/>' +
         '<circle cx="162" cy="95" r="7.5" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="2.8"/>' +
         '<circle cx="120" cy="92" r="41.5" fill="url(#' + uid + '_face)" stroke="' + INK + '" stroke-width="3.2"/>' +
-        // 얼굴 3D 광택 하이라이트 & 입체 볼터치
         '<ellipse cx="105" cy="74" rx="15" ry="7" transform="rotate(-14 105 74)" fill="#FFFFFF" opacity="0.34"/>' +
         '<ellipse cx="91" cy="107" rx="7.5" ry="4.4" fill="#FB7185" opacity="0.48"/>' +
         '<ellipse cx="149" cy="107" rx="7.5" ry="4.4" fill="#FB7185" opacity="0.48"/>' +
@@ -163,10 +192,10 @@
     );
   }
 
-  /* --------------------- Layer 2: 의상 (12종) --------------------- */
+  /* --------------------- Layer 2: 의상 (15종) --------------------- */
   function outfitBodySVG(id) {
     switch (id) {
-      case 'armor_trainee': // 베이지 튜닉 복장
+      case 'armor_trainee':
         return (
           '<path d="M84 134 Q120 144 156 134 L164 190 Q120 198 76 190 Z" fill="#FDE68A" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
           '<path d="M74 138 L88 134 L86 160 L72 156 Z" fill="#FCD34D" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
@@ -175,7 +204,7 @@
           '<rect x="113" y="162" width="14" height="15" rx="3" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/>' +
           '<path d="M92 136 L142 164" stroke="#B45309" stroke-width="4" stroke-linecap="round"/>'
         );
-      case 'armor_youth_soccer': // 하늘색 신전 축구 유니폼
+      case 'armor_youth_soccer':
         return (
           '<path d="M85 133 Q120 143 155 133 L158 175 L82 175 Z" fill="#38BDF8" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
           '<path d="M98 136 L98 174 M120 139 L120 174 M142 136 L142 174" stroke="#E0F2FE" stroke-width="5" opacity="0.8"/>' +
@@ -184,7 +213,7 @@
           '<path d="M84 174 L156 174 L158 195 L124 195 L120 185 L116 195 L82 195 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
           '<text x="120" y="163" text-anchor="middle" font-family="Jua, sans-serif" font-size="18" font-weight="900" fill="#1E293B" stroke="#FFFFFF" stroke-width="3" paint-order="stroke">10</text>'
         );
-      case 'armor_bronze': // 청동 가슴갑옷
+      case 'armor_bronze':
         return (
           '<path d="M68 140 L84 134 L80 198 L62 190 Z" fill="#DC2626" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
           '<path d="M172 140 L156 134 L160 198 L178 190 Z" fill="#DC2626" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
@@ -195,7 +224,7 @@
           '<circle cx="80" cy="141" r="11" fill="#F59E0B" stroke="' + INK + '" stroke-width="2.8"/>' +
           '<circle cx="160" cy="141" r="11" fill="#F59E0B" stroke="' + INK + '" stroke-width="2.8"/>'
         );
-      case 'armor_hermes': // 바람의 망토 복장
+      case 'armor_hermes':
         return (
           '<path d="M72 138 C52 158 56 188 76 196 L164 196 C184 188 188 158 168 138 Z" fill="#38BDF8" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
           '<path d="M85 134 Q120 143 155 134 L160 190 Q120 197 80 190 Z" fill="#F0FDFA" stroke="' + INK + '" stroke-width="3.2"/>' +
@@ -203,7 +232,7 @@
           '<path d="M108 164 L120 156 L132 164 L120 172 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="2.2"/>' +
           '<path d="M94 176 Q120 183 146 176" fill="none" stroke="#0EA5E9" stroke-width="3.2" stroke-linecap="round"/>'
         );
-      case 'armor_fire_soccer': // 붉은 에이스 축구 유니폼
+      case 'armor_fire_soccer':
         return (
           '<path d="M85 133 Q120 143 155 133 L158 175 L82 175 Z" fill="#EF4444" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
           '<path d="M85 174 L95 158 L104 168 L120 150 L136 168 L145 158 L155 174 Z" fill="#F97316"/>' +
@@ -212,7 +241,7 @@
           '<path d="M84 174 L156 174 L158 195 L124 195 L120 185 L116 195 L82 195 Z" fill="#1E293B" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
           '<text x="120" y="162" text-anchor="middle" font-family="Jua, sans-serif" font-size="18" font-weight="900" fill="#FEF08A" stroke="#7F1D1D" stroke-width="3" paint-order="stroke">7</text>'
         );
-      case 'armor_artemis': // 숲의 사냥꾼 망토
+      case 'armor_artemis':
         return (
           '<path d="M70 138 C56 162 60 192 80 198 L160 198 C180 192 184 162 170 138 Z" fill="#0F766E" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
           '<path d="M85 134 Q120 143 155 134 L158 190 Q120 196 82 190 Z" fill="#14B8A6" stroke="' + INK + '" stroke-width="3.2"/>' +
@@ -220,7 +249,7 @@
           '<path d="M117 150 A6 6 0 1 0 124 157 A4.5 4.5 0 1 1 117 150 Z" fill="#FDE047" stroke="' + INK + '" stroke-width="1.8"/>' +
           '<rect x="83" y="169" width="74" height="9" rx="4" fill="#312E81" stroke="' + INK + '" stroke-width="2.4"/>'
         );
-      case 'armor_hephaestus': // 강철 앞치마 갑옷
+      case 'armor_hephaestus':
         return (
           '<path d="M83 133 Q120 142 157 133 L161 192 Q120 198 79 192 Z" fill="#475569" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
           '<path d="M94 140 L146 140 L152 191 L88 191 Z" fill="#334155" stroke="' + INK + '" stroke-width="2.8"/>' +
@@ -229,7 +258,16 @@
           '<rect x="87" y="163" width="66" height="10" rx="3" fill="#B45309" stroke="' + INK + '" stroke-width="2.5"/>' +
           '<path d="M112 150 L128 150 L124 159 L116 159 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="2"/>'
         );
-      case 'armor_poseidon': // 파도 비늘 갑옷
+      case 'armor_eros': // 사랑의 날개 튜닉
+        return (
+          '<path d="M72 138 C52 154 58 186 78 194 L162 194 C182 186 188 154 168 138 Z" fill="#FBCFE8" stroke="' + INK + '" stroke-width="3"/>' +
+          '<path d="M84 134 Q120 144 156 134 L162 192 Q120 200 78 192 Z" fill="#FFF1F2" stroke="' + INK + '" stroke-width="3.2"/>' +
+          '<path d="M110 154 C110 146 120 146 120 154 C120 146 130 146 130 154 C130 163 120 170 120 170 C120 170 110 163 110 154 Z" fill="#FB7185" stroke="' + INK + '" stroke-width="2.4"/>' +
+          '<rect x="82" y="172" width="76" height="9" rx="4" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/>' +
+          '<ellipse cx="74" cy="146" rx="14" ry="8" transform="rotate(-24 74 146)" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2.4"/>' +
+          '<ellipse cx="166" cy="146" rx="14" ry="8" transform="rotate(24 166 146)" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2.4"/>'
+        );
+      case 'armor_poseidon':
         return (
           '<path d="M70 138 C54 160 58 192 78 198 L162 198 C182 192 186 160 170 138 Z" fill="#0284C7" stroke="' + INK + '" stroke-width="3"/>' +
           '<path d="M84 133 Q120 143 156 133 L158 190 Q120 198 82 190 Z" fill="#06B6D4" stroke="' + INK + '" stroke-width="3.2"/>' +
@@ -239,7 +277,7 @@
           '<path d="M170 142 Q158 126 146 142 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/>' +
           '<circle cx="120" cy="146" r="6" fill="#FDE047" stroke="' + INK + '" stroke-width="2.2"/>'
         );
-      case 'armor_athena': // 순백의 여신 전신갑옷
+      case 'armor_athena':
         return (
           '<path d="M72 138 C56 160 60 192 78 198 L162 198 C180 192 184 160 168 138 Z" fill="#2563EB" stroke="' + INK + '" stroke-width="3"/>' +
           '<path d="M84 133 Q120 143 156 133 L161 192 Q120 200 79 192 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="3.2"/>' +
@@ -249,7 +287,7 @@
           '<path d="M118 159 L120 162 L122 159 Z" fill="#F59E0B"/>' +
           '<rect x="83" y="173" width="74" height="9" rx="4" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/>'
         );
-      case 'armor_heracles': // 황금 근육 전사 갑옷
+      case 'armor_heracles':
         return (
           '<path d="M68 138 C54 156 58 192 80 197 L160 197 C182 192 186 156 172 138 Z" fill="#D97706" stroke="' + INK + '" stroke-width="3"/>' +
           '<path d="M83 133 Q120 142 157 133 L156 189 Q120 197 84 189 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3.2"/>' +
@@ -258,7 +296,17 @@
           '<rect x="84" y="170" width="72" height="11" rx="4" fill="#92400E" stroke="' + INK + '" stroke-width="2.6"/>' +
           '<circle cx="120" cy="175" r="6" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.2"/>'
         );
-      case 'armor_champ_soccer': // 별빛 챔피언 축구 유니폼
+      case 'armor_ares': // 진홍빛 전쟁 갑옷
+        return (
+          '<path d="M64 138 C48 162 54 198 78 202 L162 202 C186 198 192 162 176 138 Z" fill="#B91C1C" stroke="' + INK + '" stroke-width="3.2"/>' +
+          '<path d="M83 133 Q120 143 157 133 L159 190 Q120 198 81 190 Z" fill="#991B1B" stroke="' + INK + '" stroke-width="3.2"/>' +
+          '<path d="M92 138 L148 178 M148 138 L92 178" stroke="#1E293B" stroke-width="7" stroke-linecap="round"/>' +
+          '<polygon points="120,146 130,158 120,170 110,158" fill="#F97316" stroke="' + INK + '" stroke-width="2.4"/>' +
+          '<path d="M64 134 L82 144 L76 124 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/>' +
+          '<path d="M176 134 L158 144 L164 124 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/>' +
+          '<rect x="83" y="172" width="74" height="10" rx="4" fill="#1E293B" stroke="' + INK + '" stroke-width="2.4"/>'
+        );
+      case 'armor_champ_soccer':
         return (
           '<path d="M68 138 C52 162 56 196 76 202 L164 202 C184 196 188 162 172 138 Z" fill="#F59E0B" stroke="' + INK + '" stroke-width="3"/>' +
           '<path d="M84 133 Q120 143 156 133 L159 175 L81 175 Z" fill="#1E3A8A" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
@@ -267,7 +315,7 @@
           '<path d="M84 174 L156 174 L158 195 L124 195 L120 185 L116 195 L82 195 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
           '<text x="120" y="162" text-anchor="middle" font-family="Jua, sans-serif" font-size="19" font-weight="900" fill="#FEF08A" stroke="#1E293B" stroke-width="3" paint-order="stroke">★1</text>'
         );
-      case 'armor_zeus': // 구름과 번개의 제왕 망토
+      case 'armor_zeus':
         return (
           '<path d="M62 136 C46 164 52 198 76 204 L164 204 C188 198 194 164 178 136 Z" fill="#2563EB" stroke="' + INK + '" stroke-width="3.2"/>' +
           '<path d="M66 194 Q80 184 94 196 Q108 184 120 196 Q132 184 146 196 Q160 184 174 194" fill="none" stroke="#E0F2FE" stroke-width="5" stroke-linecap="round"/>' +
@@ -276,6 +324,15 @@
           '<path d="M123 142 L111 160 L121 160 L116 177 L132 155 L121 155 Z" fill="#38BDF8" stroke="' + INK + '" stroke-width="2.2" stroke-linejoin="round"/>' +
           '<circle cx="78" cy="141" r="12" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/>' +
           '<circle cx="162" cy="141" r="12" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/>'
+        );
+      case 'armor_hades': // 명계 불꽃 제왕 망토
+        return (
+          '<path d="M60 134 C44 164 52 200 76 204 L164 204 C188 200 196 164 180 134 Z" fill="#312E81" stroke="' + INK + '" stroke-width="3.2"/>' +
+          '<path d="M84 133 Q120 144 156 133 L160 192 Q120 200 80 192 Z" fill="#1E1B4B" stroke="' + INK + '" stroke-width="3.2"/>' +
+          '<path d="M66 144 L76 118 L92 142 Z" fill="#A855F7" stroke="' + INK + '" stroke-width="2.6"/>' +
+          '<path d="M174 144 L164 118 L148 142 Z" fill="#A855F7" stroke="' + INK + '" stroke-width="2.6"/>' +
+          '<polygon points="120,142 132,158 120,174 108,158" fill="#38BDF8" stroke="#FACC15" stroke-width="3"/>' +
+          '<rect x="82" y="174" width="76" height="9" rx="4" fill="#7C3AED" stroke="' + INK + '" stroke-width="2.4"/>'
         );
       default:
         return '';
@@ -287,48 +344,48 @@
     return '<svg class="pd-svg pd-l2" viewBox="0 0 240 240" aria-hidden="true">' + outfitBodySVG(outfitId) + '</svg>';
   }
 
-  /* --------------------- Layer 3: 투구 (12종) --------------------- */
+  /* --------------------- Layer 3: 투구 (15종) --------------------- */
   function helmetBodySVG(id) {
     switch (id) {
-      case 'helm_trainee': // 가죽 훈련 투구
+      case 'helm_trainee':
         return (
           '<path d="M77 77 C77 45 97 38 120 38 C143 38 163 45 163 77 Q120 69 77 77 Z" fill="#B45309" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
           '<path d="M76 74 Q120 65 164 74 L162 81 Q120 73 78 81 Z" fill="#F59E0B" stroke="' + INK + '" stroke-width="2.6"/>' +
           '<path d="M120 39 L120 70" stroke="#78350F" stroke-width="2.6" stroke-dasharray="4 4"/>'
         );
-      case 'helm_youth_soccer': // 하얀 헤어밴드
+      case 'helm_youth_soccer':
         return (
           '<path d="M76 76 Q120 64 164 76 L163 86 Q120 74 77 86 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
           '<path d="M84 77 Q120 68 156 77" fill="none" stroke="#0EA5E9" stroke-width="3.5" stroke-linecap="round"/>' +
           '<circle cx="120" cy="74" r="5" fill="#FACC15" stroke="' + INK + '" stroke-width="2"/>'
         );
-      case 'helm_bronze': // 붉은 깃털 청동 투구
+      case 'helm_bronze':
         return (
           '<path d="M104 42 C98 16 146 14 148 44 C138 36 120 35 104 42 Z" fill="#EF4444" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
           '<path d="M76 79 C76 44 96 36 120 36 C144 36 164 44 164 79 L154 83 L148 72 Q120 67 92 72 L86 83 Z" fill="#D97706" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
           '<path d="M115 71 L125 71 L120 85 Z" fill="#B45309" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/>'
         );
-      case 'helm_hermes': // 날개 달린 황금 모자
+      case 'helm_hermes':
         return (
           '<path d="M62 72 Q120 56 178 72 Q120 82 62 72 Z" fill="#F59E0B" stroke="' + INK + '" stroke-width="3"/>' +
           '<path d="M82 69 C84 42 102 36 120 36 C138 36 156 42 158 69 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3.2"/>' +
           '<path d="M82 58 C62 46 54 32 68 28 C76 34 80 42 86 48 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
           '<path d="M158 58 C178 46 186 32 172 28 C164 34 160 42 154 48 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>'
         );
-      case 'helm_fire_soccer': // 불꽃 무늬 헤드기어
+      case 'helm_fire_soccer':
         return (
           '<path d="M76 76 Q120 63 164 76 L163 86 Q120 74 77 86 Z" fill="#DC2626" stroke="' + INK + '" stroke-width="3"/>' +
           '<path d="M88 70 L96 48 L108 64 L120 36 L132 64 L144 48 L152 70 Z" fill="#F97316" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
           '<path d="M108 67 L120 48 L132 67 Z" fill="#FEF08A"/>'
         );
-      case 'helm_artemis': // 은빛 초승달 머리띠
+      case 'helm_artemis':
         return (
           '<path d="M78 74 Q120 56 162 74" fill="none" stroke="#CBD5E1" stroke-width="8" stroke-linecap="round"/>' +
           '<path d="M78 74 Q120 56 162 74" fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/>' +
           '<path d="M126 30 A16 16 0 1 0 126 62 A12 12 0 1 1 126 30 Z" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
           '<circle cx="130" cy="46" r="3.5" fill="#93C5FD"/>'
         );
-      case 'helm_hephaestus': // 대장장이 고글 투구
+      case 'helm_hephaestus':
         return (
           '<path d="M76 76 C76 44 96 36 120 36 C144 36 164 44 164 76 Z" fill="#475569" stroke="' + INK + '" stroke-width="3.2"/>' +
           '<rect x="75" y="61" width="90" height="12" rx="4" fill="#92400E" stroke="' + INK + '" stroke-width="2.6"/>' +
@@ -337,13 +394,20 @@
           '<circle cx="139" cy="66" r="12" fill="#F59E0B" stroke="' + INK + '" stroke-width="3"/>' +
           '<circle cx="139" cy="66" r="7" fill="#FEF08A"/>'
         );
-      case 'helm_poseidon': // 산호 황금 왕관
+      case 'helm_eros': // 황금 하트 월계관
+        return (
+          '<path d="M78 72 Q120 58 162 72" fill="none" stroke="#FACC15" stroke-width="8" stroke-linecap="round"/>' +
+          '<ellipse cx="82" cy="60" rx="9" ry="5" transform="rotate(-38 82 60)" fill="#FDE047" stroke="' + INK + '" stroke-width="2.2"/>' +
+          '<ellipse cx="158" cy="60" rx="9" ry="5" transform="rotate(38 158 60)" fill="#FDE047" stroke="' + INK + '" stroke-width="2.2"/>' +
+          '<path d="M106 46 C106 34 120 34 120 46 C120 34 134 34 134 46 C134 58 120 68 120 68 C120 68 106 58 106 46 Z" fill="#FB7185" stroke="' + INK + '" stroke-width="2.8"/>'
+        );
+      case 'helm_poseidon':
         return (
           '<path d="M78 71 L86 42 L104 58 L120 32 L136 58 L154 42 L162 71 Q120 64 78 71 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
           '<path d="M78 60 C68 48 64 38 72 34 M162 60 C172 48 176 38 168 34" fill="none" stroke="#FB7185" stroke-width="5" stroke-linecap="round"/>' +
           '<circle cx="120" cy="56" r="6.5" fill="#22D3EE" stroke="' + INK + '" stroke-width="2.4"/>'
         );
-      case 'helm_athena': // 올빼미 황금 투구
+      case 'helm_athena':
         return (
           '<path d="M76 77 C76 42 96 34 120 34 C144 34 164 42 164 77 Q120 67 76 77 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3.2"/>' +
           '<path d="M100 38 L108 18 L120 32 L132 18 L140 38 Z" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.8" stroke-linejoin="round"/>' +
@@ -351,7 +415,7 @@
           '<circle cx="130" cy="55" r="7" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2.4"/><circle cx="130" cy="55" r="3" fill="#2563EB"/>' +
           '<path d="M117 61 L120 67 L123 61 Z" fill="#F97316" stroke="' + INK + '" stroke-width="1.8"/>'
         );
-      case 'helm_heracles': // 네메아 사자 머리 투구
+      case 'helm_heracles':
         return (
           '<path d="M68 80 C62 46 84 26 120 26 C156 26 178 46 172 80 C158 68 140 66 120 68 C100 66 82 68 68 80 Z" fill="#D97706" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
           '<circle cx="84" cy="40" r="10" fill="#F59E0B" stroke="' + INK + '" stroke-width="3"/>' +
@@ -360,7 +424,15 @@
           '<circle cx="112" cy="49" r="2.6" fill="' + INK + '"/><circle cx="128" cy="49" r="2.6" fill="' + INK + '"/>' +
           '<path d="M116 55 L124 55 L120 60 Z" fill="#92400E"/>'
         );
-      case 'helm_champ_soccer': // 황금 월계관 왕관
+      case 'helm_ares': // 붉은 뿔 전쟁 투구
+        return (
+          '<path d="M104 42 C98 14 146 14 148 44 C138 36 120 35 104 42 Z" fill="#DC2626" stroke="' + INK + '" stroke-width="3"/>' +
+          '<path d="M76 78 C76 44 96 36 120 36 C144 36 164 44 164 78 Q120 68 76 78 Z" fill="#1E293B" stroke="' + INK + '" stroke-width="3.2"/>' +
+          '<path d="M82 54 L60 28 L88 44 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+          '<path d="M158 54 L180 28 L152 44 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+          '<path d="M78 72 Q120 64 162 72" fill="none" stroke="#F59E0B" stroke-width="4"/>'
+        );
+      case 'helm_champ_soccer':
         return (
           '<path d="M84 72 L92 44 L108 58 L120 34 L132 58 L148 44 L156 72 Q120 65 84 72 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
           '<ellipse cx="78" cy="64" rx="9" ry="5" transform="rotate(-30 78 64)" fill="#FDE047" stroke="' + INK + '" stroke-width="2.2"/>' +
@@ -369,12 +441,18 @@
           '<ellipse cx="158" cy="52" rx="9" ry="5" transform="rotate(48 158 52)" fill="#FDE047" stroke="' + INK + '" stroke-width="2.2"/>' +
           '<polygon points="120,44 123,51 130,51 124,55 126,62 120,58 114,62 116,55 110,51 117,51" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2"/>'
         );
-      case 'helm_zeus': // 번개 면류관 투구
+      case 'helm_zeus':
         return (
           '<path d="M78 72 L84 44 L102 58 L120 30 L138 58 L156 44 L162 72 Q120 65 78 72 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
           '<path d="M123 18 L113 40 L122 40 L117 58 L131 35 L122 35 Z" fill="#38BDF8" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/>' +
           '<path d="M70 46 L78 40 L73 54" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>' +
           '<path d="M170 46 L162 40 L167 54" fill="none" stroke="#38BDF8" stroke-width="3" stroke-linecap="round"/>'
+        );
+      case 'helm_hades': // 명계의 어둠 왕관
+        return (
+          '<path d="M78 73 L84 40 L102 56 L120 26 L138 56 L156 40 L162 73 Q120 65 78 73 Z" fill="#312E81" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+          '<path d="M78 70 Q120 62 162 70" fill="none" stroke="#A855F7" stroke-width="4.5"/>' +
+          '<polygon points="120,40 128,54 120,66 112,54" fill="#38BDF8" stroke="' + INK + '" stroke-width="2.4"/>'
         );
       default:
         return '';
@@ -386,11 +464,11 @@
     return '<svg class="pd-svg pd-l3" viewBox="0 0 240 240" aria-hidden="true">' + helmetBodySVG(helmetId) + '</svg>';
   }
 
-  /* --------------------- Layer 4: 무기 (12종, 오른손 좌표 170,156 고정) --------------------- */
+  /* --------------------- Layer 4: 무기 (15종, 오른손 좌표 170,156 고정) --------------------- */
   function weaponBodySVG(id) {
     const gripThumb = '<circle cx="170" cy="156" r="7.5" fill="#FDE2C4" stroke="' + INK + '" stroke-width="2.6"/>';
     switch (id) {
-      case 'weapon_wood': // 나무 검
+      case 'weapon_wood':
         return (
           '<g transform="rotate(24 170 156)">' +
             '<rect x="166" y="150" width="8" height="24" rx="3" fill="#78350F" stroke="' + INK + '" stroke-width="2.6"/>' +
@@ -399,7 +477,7 @@
             '<line x1="170" y1="82" x2="170" y2="138" stroke="#FDE68A" stroke-width="2.4"/>' +
           '</g>' + gripThumb
         );
-      case 'weapon_soccer_basic': // 기본 축구공 트로피
+      case 'weapon_soccer_basic':
         return (
           '<g transform="rotate(18 170 156)">' +
             '<rect x="166" y="114" width="8" height="60" rx="4" fill="#94A3B8" stroke="' + INK + '" stroke-width="2.8"/>' +
@@ -408,7 +486,7 @@
             '<path d="M170 91 L170 80 M177 97 L188 94 M174 105 L181 114 M166 105 L159 114 M163 97 L152 94" stroke="' + INK + '" stroke-width="2.2"/>' +
           '</g>' + gripThumb
         );
-      case 'weapon_bronze_spear': // 청동 창
+      case 'weapon_bronze_spear':
         return (
           '<g transform="rotate(20 170 156)">' +
             '<rect x="166.5" y="92" width="7" height="106" rx="3.5" fill="#92400E" stroke="' + INK + '" stroke-width="2.6"/>' +
@@ -416,7 +494,7 @@
             '<path d="M162 96 Q152 106 156 116 Q165 110 168 98 Z" fill="#EF4444" stroke="' + INK + '" stroke-width="2.2"/>' +
           '</g>' + gripThumb
         );
-      case 'weapon_hermes_staff': // 전령의 날개 지팡이
+      case 'weapon_hermes_staff':
         return (
           '<g transform="rotate(20 170 156)">' +
             '<rect x="166" y="94" width="8" height="96" rx="4" fill="#F59E0B" stroke="' + INK + '" stroke-width="2.8"/>' +
@@ -426,7 +504,7 @@
             '<circle cx="170" cy="84" r="9" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.8"/>' +
           '</g>' + gripThumb
         );
-      case 'weapon_fire_soccer': // 불꽃 축구공 지팡이
+      case 'weapon_fire_soccer':
         return (
           '<g transform="rotate(18 170 156)">' +
             '<rect x="166" y="114" width="8" height="64" rx="4" fill="#B91C1C" stroke="' + INK + '" stroke-width="2.8"/>' +
@@ -435,7 +513,7 @@
             '<polygon points="170,90 176,95 174,103 166,103 164,95" fill="#DC2626"/>' +
           '</g>' + gripThumb
         );
-      case 'weapon_artemis_bow': // 은빛 달의 활
+      case 'weapon_artemis_bow':
         return (
           '<g transform="rotate(12 170 156)">' +
             '<path d="M168 78 C206 96 206 172 168 190" fill="none" stroke="#E2E8F0" stroke-width="9" stroke-linecap="round"/>' +
@@ -445,7 +523,7 @@
             '<polygon points="218,134 205,127 205,141" fill="#FDE047" stroke="' + INK + '" stroke-width="2.2"/>' +
           '</g>' + gripThumb
         );
-      case 'weapon_hephaestus_hammer': // 용암 대장장이 망치
+      case 'weapon_hephaestus_hammer':
         return (
           '<g transform="rotate(22 170 156)">' +
             '<rect x="166" y="106" width="8" height="72" rx="4" fill="#78350F" stroke="' + INK + '" stroke-width="2.8"/>' +
@@ -454,7 +532,17 @@
             '<circle cx="170" cy="92" r="5" fill="#FEF08A"/>' +
           '</g>' + gripThumb
         );
-      case 'weapon_poseidon_trident': // 바다의 삼지창
+      case 'weapon_eros_bow': // 황금 사랑의 활
+        return (
+          '<g transform="rotate(12 170 156)">' +
+            '<path d="M168 78 C206 96 206 172 168 190" fill="none" stroke="#FACC15" stroke-width="9" stroke-linecap="round"/>' +
+            '<path d="M168 78 C206 96 206 172 168 190" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>' +
+            '<line x1="168" y1="80" x2="168" y2="188" stroke="#FBCFE8" stroke-width="2.6"/>' +
+            '<line x1="158" y1="134" x2="206" y2="134" stroke="#F472B6" stroke-width="4.5" stroke-linecap="round"/>' +
+            '<path d="M204 128 C204 122 212 122 212 128 C212 122 220 122 220 128 C220 135 212 141 212 141 C212 141 204 135 204 128 Z" fill="#FB7185" stroke="' + INK + '" stroke-width="2.2"/>' +
+          '</g>' + gripThumb
+        );
+      case 'weapon_poseidon_trident':
         return (
           '<g transform="rotate(18 170 156)">' +
             '<rect x="166" y="96" width="8" height="98" rx="4" fill="#F59E0B" stroke="' + INK + '" stroke-width="2.8"/>' +
@@ -464,7 +552,7 @@
             '<circle cx="170" cy="94" r="6" fill="#22D3EE" stroke="' + INK + '" stroke-width="2.2"/>' +
           '</g>' + gripThumb
         );
-      case 'weapon_athena_spear': // 메두사 문양 창
+      case 'weapon_athena_spear':
         return (
           '<g transform="rotate(18 170 156)">' +
             '<rect x="166.5" y="92" width="7" height="104" rx="3.5" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/>' +
@@ -474,7 +562,7 @@
             '<circle cx="170" cy="116" r="3" fill="#2563EB"/>' +
           '</g>' + gripThumb
         );
-      case 'weapon_heracles_club': // 거인의 황금 몽둥이
+      case 'weapon_heracles_club':
         return (
           '<g transform="rotate(24 170 156)">' +
             '<path d="M165 174 L161 114 C156 88 158 70 170 70 C182 70 184 88 179 114 L175 174 Z" fill="#F59E0B" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
@@ -484,7 +572,16 @@
             '<circle cx="175" cy="114" r="3.5" fill="#FEF08A" stroke="' + INK + '" stroke-width="2"/>' +
           '</g>' + gripThumb
         );
-      case 'weapon_champ_trophy': // 올림포스 황금 트로피
+      case 'weapon_ares_axe': // 전쟁의 쌍날 도끼
+        return (
+          '<g transform="rotate(20 170 156)">' +
+            '<rect x="166" y="88" width="8" height="100" rx="4" fill="#450A0A" stroke="' + INK + '" stroke-width="2.8"/>' +
+            '<path d="M166 96 L138 72 C132 88 132 108 138 124 L166 106 Z" fill="#DC2626" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+            '<path d="M174 96 L202 72 C208 88 208 108 202 124 L174 106 Z" fill="#DC2626" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/>' +
+            '<circle cx="170" cy="100" r="8" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/>' +
+          '</g>' + gripThumb
+        );
+      case 'weapon_champ_trophy':
         return (
           '<g transform="rotate(14 170 156)">' +
             '<rect x="165" y="124" width="10" height="46" rx="4" fill="#D97706" stroke="' + INK + '" stroke-width="2.8"/>' +
@@ -493,12 +590,21 @@
             '<polygon points="170,66 173,74 182,74 175,79 178,87 170,82 162,87 165,79 158,74 167,74" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.2"/>' +
           '</g>' + gripThumb
         );
-      case 'weapon_zeus_bolt': // 제우스의 번개 창
+      case 'weapon_zeus_bolt':
         return (
           '<g transform="rotate(20 170 156)">' +
             '<path d="M174 54 L152 106 L168 106 L158 148 L188 98 L171 98 L182 54 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
             '<rect x="166" y="140" width="8" height="44" rx="4" fill="#1D4ED8" stroke="' + INK + '" stroke-width="2.8"/>' +
             '<circle cx="170" cy="100" r="24" fill="#38BDF8" opacity="0.22"/>' +
+          '</g>' + gripThumb
+        );
+      case 'weapon_hades_bident': // 명계의 이지창
+        return (
+          '<g transform="rotate(18 170 156)">' +
+            '<rect x="166" y="96" width="8" height="98" rx="4" fill="#312E81" stroke="' + INK + '" stroke-width="2.8"/>' +
+            '<path d="M152 96 L188 96" stroke="#A855F7" stroke-width="7" stroke-linecap="round"/>' +
+            '<path d="M156 96 L152 54 L162 66 M184 96 L188 54 L178 66" fill="none" stroke="#A855F7" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round"/>' +
+            '<circle cx="170" cy="78" r="10" fill="#38BDF8" stroke="' + INK + '" stroke-width="2.4"/>' +
           '</g>' + gripThumb
         );
       default:
@@ -576,7 +682,7 @@
     );
   }
 
-  /* 3D 피규어형 몬스터 투명 WebP 매핑 (12단원 전 몬스터 3D 적용) */
+  /* 3D 피규어형 몬스터 투명 WebP 매핑 (12단원 전 몬스터 + 최종 보스 티폰 3D 적용) */
   const MONSTER_IMG_MAP = {
     harpy: './assets/mon-harpy.webp',
     minotaur: './assets/mon-minotaur.webp',
@@ -589,7 +695,8 @@
     trojan: './assets/mon-trojan.webp',
     chronos: './assets/mon-chronos.webp',
     satyr: './assets/mon-satyr.webp',
-    titan: './assets/mon-titan.webp'
+    titan: './assets/mon-titan.webp',
+    typhon: './assets/mon-typhon.webp'
   };
 
   /* --------------------- 12종 신화 몬스터 (3D 포켓몬 스타일 렌더링 + 입체 셰이딩) --------------------- */
@@ -614,7 +721,7 @@
 
     let body = '';
     switch (monsterId) {
-      case 'kraken': // 꼬마 크라켄
+      case 'kraken':
         body =
           '<path d="M68 154 C48 168 54 190 74 180 M92 162 C82 186 98 196 108 178 M148 162 C158 186 142 196 132 178 M172 154 C192 168 186 190 166 180" fill="none" stroke="#06B6D4" stroke-width="14" stroke-linecap="round"/>' +
           '<path d="M68 154 C48 168 54 190 74 180 M92 162 C82 186 98 196 108 178 M148 162 C158 186 142 196 132 178 M172 154 C192 168 186 190 166 180" fill="none" stroke="' + INK + '" stroke-width="3.2" stroke-linecap="round"/>' +
@@ -626,104 +733,12 @@
           '<ellipse cx="154" cy="130" rx="7" ry="4" fill="#FB7185" opacity="0.6"/>' +
           '<circle cx="120" cy="132" r="6" fill="#0E7490"/>';
         break;
-      case 'sphinx': // 수수께끼 스핑크스
-        body =
-          '<path d="M56 122 C28 100 32 146 66 154 Z" fill="#FDE047" stroke="' + INK + '" stroke-width="3.2"/>' +
-          '<path d="M184 122 C212 100 208 146 174 154 Z" fill="#FDE047" stroke="' + INK + '" stroke-width="3.2"/>' +
-          '<path d="M72 86 L64 166 L176 166 L168 86 Z" fill="#2563EB" stroke="' + INK + '" stroke-width="3.4" stroke-linejoin="round"/>' +
-          '<path d="M70 112 L170 112 M68 134 L172 134" stroke="#FACC15" stroke-width="5"/>' +
-          '<polygon points="84,78 96,52 108,76" fill="#F59E0B" stroke="' + INK + '" stroke-width="3"/>' +
-          '<polygon points="156,78 144,52 132,76" fill="#F59E0B" stroke="' + INK + '" stroke-width="3"/>' +
-          '<circle cx="120" cy="118" r="42" fill="#FDE68A" stroke="' + INK + '" stroke-width="3.4"/>' +
-          '<ellipse cx="106" cy="96" rx="16" ry="8" transform="rotate(-14 106 96)" fill="#FFFFFF" opacity="0.45"/>' +
-          '<circle cx="104" cy="114" r="7" fill="' + INK + '"/><circle cx="102" cy="111" r="2.6" fill="#FFF"/>' +
-          '<circle cx="136" cy="114" r="7" fill="' + INK + '"/><circle cx="134" cy="111" r="2.6" fill="#FFF"/>' +
-          '<path d="M114 128 Q120 135 126 128" fill="none" stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"/>';
-        break;
-      case 'nemean': // 네메아 아기 사자
-        body =
-          '<circle cx="120" cy="120" r="62" fill="#D97706" stroke="' + INK + '" stroke-width="3.6" stroke-dasharray="14 6"/>' +
-          '<circle cx="120" cy="120" r="56" fill="#F59E0B" stroke="' + INK + '" stroke-width="3.4"/>' +
-          '<circle cx="80" cy="76" r="13" fill="#F59E0B" stroke="' + INK + '" stroke-width="3.2"/>' +
-          '<circle cx="160" cy="76" r="13" fill="#F59E0B" stroke="' + INK + '" stroke-width="3.2"/>' +
-          '<circle cx="120" cy="122" r="41" fill="#FEF08A" stroke="' + INK + '" stroke-width="3.2"/>' +
-          '<ellipse cx="106" cy="100" rx="16" ry="8" transform="rotate(-14 106 100)" fill="#FFFFFF" opacity="0.45"/>' +
-          '<circle cx="104" cy="116" r="7" fill="' + INK + '"/><circle cx="102" cy="113" r="2.6" fill="#FFF"/>' +
-          '<circle cx="136" cy="116" r="7" fill="' + INK + '"/><circle cx="134" cy="113" r="2.6" fill="#FFF"/>' +
-          '<polygon points="114,126 126,126 120,134" fill="#92400E"/>' +
-          '<path d="M110 139 Q120 146 130 139" fill="none" stroke="' + INK + '" stroke-width="2.8" stroke-linecap="round"/>';
-        break;
-      case 'python': // 델포이 꼬마 용
-        body =
-          '<path d="M160 156 C198 156 200 120 176 118" fill="none" stroke="#10B981" stroke-width="14" stroke-linecap="round"/>' +
-          '<ellipse cx="120" cy="124" rx="54" ry="50" fill="#10B981" stroke="' + INK + '" stroke-width="3.6"/>' +
-          '<ellipse cx="102" cy="96" rx="20" ry="10" transform="rotate(-16 102 96)" fill="#FFFFFF" opacity="0.38"/>' +
-          '<ellipse cx="120" cy="144" rx="34" ry="24" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.6"/>' +
-          '<polygon points="94,76 102,52 114,74" fill="#FACC15" stroke="' + INK + '" stroke-width="3"/>' +
-          '<polygon points="146,76 138,52 126,74" fill="#FACC15" stroke="' + INK + '" stroke-width="3"/>' +
-          '<circle cx="102" cy="112" r="8" fill="' + INK + '"/><circle cx="100" cy="109" r="2.8" fill="#FFF"/>' +
-          '<circle cx="138" cy="112" r="8" fill="' + INK + '"/><circle cx="136" cy="109" r="2.8" fill="#FFF"/>' +
-          '<path d="M110 128 Q120 137 130 128" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>';
-        break;
-      case 'cerberus': // 달빛 케르베로스
-        body =
-          '<ellipse cx="120" cy="146" rx="52" ry="38" fill="#6366F1" stroke="' + INK + '" stroke-width="3.4"/>' +
-          '<circle cx="72" cy="112" r="24" fill="#818CF8" stroke="' + INK + '" stroke-width="3"/>' +
-          '<circle cx="65" cy="110" r="4" fill="' + INK + '"/><circle cx="79" cy="110" r="4" fill="' + INK + '"/>' +
-          '<circle cx="168" cy="112" r="24" fill="#818CF8" stroke="' + INK + '" stroke-width="3"/>' +
-          '<circle cx="161" cy="110" r="4" fill="' + INK + '"/><circle cx="175" cy="110" r="4" fill="' + INK + '"/>' +
-          '<polygon points="94,74 102,50 112,72" fill="#4F46E5" stroke="' + INK + '" stroke-width="3"/>' +
-          '<polygon points="146,74 138,50 128,72" fill="#4F46E5" stroke="' + INK + '" stroke-width="3"/>' +
-          '<circle cx="120" cy="102" r="34" fill="#A5B4FC" stroke="' + INK + '" stroke-width="3.4"/>' +
-          '<ellipse cx="109" cy="84" rx="14" ry="7" transform="rotate(-14 109 84)" fill="#FFFFFF" opacity="0.45"/>' +
-          '<circle cx="107" cy="99" r="6.5" fill="' + INK + '"/><circle cx="105" cy="96" r="2.4" fill="#FFF"/>' +
-          '<circle cx="133" cy="99" r="6.5" fill="' + INK + '"/><circle cx="131" cy="96" r="2.4" fill="#FFF"/>' +
-          '<ellipse cx="120" cy="111" rx="6" ry="4" fill="' + INK + '"/>' +
-          '<path d="M98 134 Q120 144 142 134" fill="none" stroke="#FDE047" stroke-width="6" stroke-linecap="round"/>';
-        break;
-      case 'trojan': // 트로이 목마 골렘
-        body =
-          '<rect x="66" y="76" width="108" height="94" rx="22" fill="#D97706" stroke="' + INK + '" stroke-width="3.6"/>' +
-          '<rect x="74" y="82" width="92" height="12" rx="6" fill="#FEF3C7" opacity="0.32"/>' +
-          '<path d="M66 112 L174 112 M66 144 L174 144" stroke="#92400E" stroke-width="3"/>' +
-          '<polygon points="88,76 96,50 110,76" fill="#B45309" stroke="' + INK + '" stroke-width="3"/>' +
-          '<polygon points="152,76 144,50 130,76" fill="#B45309" stroke="' + INK + '" stroke-width="3"/>' +
-          '<circle cx="98" cy="102" r="7" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.6"/>' +
-          '<circle cx="142" cy="102" r="7" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.6"/>' +
-          '<rect x="100" y="122" width="40" height="16" rx="6" fill="#FDE68A" stroke="' + INK + '" stroke-width="2.6"/>' +
-          '<circle cx="88" cy="176" r="14" fill="#78350F" stroke="' + INK + '" stroke-width="3"/>' +
-          '<circle cx="152" cy="176" r="14" fill="#78350F" stroke="' + INK + '" stroke-width="3"/>';
-        break;
-      case 'chronos': // 모래시계 슬라임
-        body =
-          '<path d="M66 164 C66 98 84 68 120 68 C156 68 174 98 174 164 C174 180 66 180 66 164 Z" fill="#38BDF8" stroke="' + INK + '" stroke-width="3.6"/>' +
-          '<ellipse cx="96" cy="96" rx="16" ry="9" transform="rotate(-24 96 96)" fill="#FFFFFF" opacity="0.48"/>' +
-          '<circle cx="120" cy="116" r="30" fill="#FFFFFF" stroke="#F59E0B" stroke-width="4.5"/>' +
-          '<line x1="120" y1="116" x2="120" y2="96" stroke="' + INK + '" stroke-width="3.5" stroke-linecap="round"/>' +
-          '<line x1="120" y1="116" x2="136" y2="116" stroke="#EF4444" stroke-width="3.5" stroke-linecap="round"/>' +
-          '<circle cx="96" cy="156" r="5.5" fill="' + INK + '"/><circle cx="144" cy="156" r="5.5" fill="' + INK + '"/>' +
-          '<path d="M112 160 Q120 166 128 160" fill="none" stroke="' + INK + '" stroke-width="2.6" stroke-linecap="round"/>';
-        break;
-      case 'satyr': // 포도 사티로스
-        body =
-          '<path d="M84 74 C76 52 94 46 98 66" fill="none" stroke="#92400E" stroke-width="7" stroke-linecap="round"/>' +
-          '<path d="M156 74 C164 52 146 46 142 66" fill="none" stroke="#92400E" stroke-width="7" stroke-linecap="round"/>' +
-          '<circle cx="120" cy="124" r="52" fill="#C084FC" stroke="' + INK + '" stroke-width="3.6"/>' +
-          '<ellipse cx="102" cy="100" rx="18" ry="9" transform="rotate(-16 102 100)" fill="#FFFFFF" opacity="0.38"/>' +
-          '<circle cx="84" cy="84" r="10" fill="#9333EA" stroke="' + INK + '" stroke-width="2.6"/>' +
-          '<circle cx="100" cy="76" r="10" fill="#A855F7" stroke="' + INK + '" stroke-width="2.6"/>' +
-          '<circle cx="140" cy="76" r="10" fill="#A855F7" stroke="' + INK + '" stroke-width="2.6"/>' +
-          '<circle cx="156" cy="84" r="10" fill="#9333EA" stroke="' + INK + '" stroke-width="2.6"/>' +
-          '<circle cx="102" cy="120" r="7.5" fill="' + INK + '"/><circle cx="100" cy="117" r="2.6" fill="#FFF"/>' +
-          '<circle cx="138" cy="120" r="7.5" fill="' + INK + '"/><circle cx="136" cy="117" r="2.6" fill="#FFF"/>' +
-          '<path d="M108 138 Q120 148 132 138" fill="none" stroke="' + INK + '" stroke-width="3" stroke-linecap="round"/>';
-        break;
-      case 'titan': // 번개 티탄
+      case 'typhon':
+      case 'titan':
       default:
         body =
-          '<path d="M68 158 C46 156 44 122 66 112 C62 84 86 64 120 64 C154 64 178 84 174 112 C196 122 194 156 172 158 C164 178 76 178 68 158 Z" fill="#3B82F6" stroke="' + INK + '" stroke-width="3.6"/>' +
-          '<ellipse cx="98" cy="88" rx="22" ry="10" transform="rotate(-14 98 88)" fill="#FFFFFF" opacity="0.35"/>' +
-          '<path d="M123 72 L111 96 L121 96 L116 114 L132 90 L121 90 Z" fill="#FDE047" stroke="' + INK + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+          '<path d="M68 158 C46 156 44 122 66 112 C62 84 86 64 120 64 C154 64 178 84 174 112 C196 122 194 156 172 158 C164 178 76 178 68 158 Z" fill="#7C3AED" stroke="' + INK + '" stroke-width="3.6"/>' +
+          '<path d="M90 68 L74 34 L106 58 Z M150 68 L166 34 L134 58 Z" fill="#F97316" stroke="' + INK + '" stroke-width="3"/>' +
           '<circle cx="96" cy="126" r="8" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.8"/>' +
           '<circle cx="144" cy="126" r="8" fill="#FEF08A" stroke="' + INK + '" stroke-width="2.8"/>' +
           '<path d="M104 148 Q120 158 136 148" fill="none" stroke="#FFFFFF" stroke-width="3.4" stroke-linecap="round"/>';
@@ -758,7 +773,7 @@
     );
   }
 
-  /* --------------------- 12종 무기 공격 이펙트 SVG --------------------- */
+  /* --------------------- 15종 무기 공격 이펙트 SVG --------------------- */
   function renderAttackFX(effect) {
     switch (effect) {
       case 'shoot':
@@ -771,10 +786,16 @@
         return '<svg class="fx-svg fx-projectile" viewBox="0 0 90 90"><path d="M18 22 Q45 10 72 22 Q45 34 22 44 Q45 54 68 62 Q45 72 34 78" fill="none" stroke="#06B6D4" stroke-width="8" stroke-linecap="round"/><path d="M24 30 Q45 20 66 30" fill="none" stroke="#E0F2FE" stroke-width="4" stroke-linecap="round"/></svg>';
       case 'moon_arrow':
         return '<svg class="fx-svg fx-projectile" viewBox="0 0 110 60"><line x1="10" y1="30" x2="88" y2="30" stroke="#A5B4FC" stroke-width="7" stroke-linecap="round"/><polygon points="104,30 80,14 86,30 80,46" fill="#FEF08A" stroke="' + INK + '" stroke-width="3"/><circle cx="28" cy="18" r="4" fill="#FEF08A"/><circle cx="48" cy="44" r="3" fill="#E0E7FF"/></svg>';
+      case 'heart_arrow':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 110 64"><line x1="8" y1="32" x2="76" y2="32" stroke="#FACC15" stroke-width="6.5" stroke-linecap="round"/><path d="M72 22 C72 10 88 10 88 22 C88 10 104 10 104 22 C104 36 88 48 88 48 C88 48 72 36 72 22 Z" fill="#FB7185" stroke="' + INK + '" stroke-width="3"/><circle cx="30" cy="18" r="4" fill="#FBCFE8"/><circle cx="52" cy="46" r="3.5" fill="#FEF08A"/></svg>';
       case 'giant_wave':
         return '<svg class="fx-svg fx-projectile" viewBox="0 0 120 90"><path d="M12 72 C24 20 68 12 104 34 C86 36 82 52 96 68 L12 72 Z" fill="#06B6D4" stroke="' + INK + '" stroke-width="3.5"/><path d="M36 52 C48 34 72 30 92 40" fill="none" stroke="#E0F2FE" stroke-width="5" stroke-linecap="round"/></svg>';
       case 'sky_thunder':
         return '<svg class="fx-svg fx-strike" viewBox="0 0 100 130"><path d="M62 4 L28 62 L52 62 L36 124 L82 52 L56 52 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="4" stroke-linejoin="round"/><path d="M58 14 L38 58 L54 58 L46 106" fill="none" stroke="#FFFFFF" stroke-width="4"/></svg>';
+      case 'underworld_flame':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 100 110"><path d="M50 8 C72 30 88 52 82 80 C76 98 24 98 18 80 C12 52 28 30 50 8 Z" fill="#7C3AED" stroke="' + INK + '" stroke-width="3.5"/><path d="M50 28 C64 44 72 58 68 78 C62 88 38 88 32 78 C28 58 36 44 50 28 Z" fill="#38BDF8"/><circle cx="50" cy="68" r="10" fill="#E0F2FE"/></svg>';
+      case 'war_smash':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 100 100"><path d="M16 18 L84 82 M84 18 L16 82" stroke="#DC2626" stroke-width="14" stroke-linecap="round"/><path d="M20 22 L80 78 M80 22 L20 78" stroke="#FACC15" stroke-width="6" stroke-linecap="round"/><circle cx="50" cy="50" r="16" fill="#FEF08A" stroke="' + INK + '" stroke-width="3"/></svg>';
       case 'lava_spark':
         return '<svg class="fx-svg fx-strike" viewBox="0 0 100 100"><polygon points="50,6 62,36 94,32 70,54 84,84 52,70 26,90 34,58 8,44 38,38" fill="#F97316" stroke="' + INK + '" stroke-width="3.5"/><circle cx="50" cy="50" r="16" fill="#FEF08A"/></svg>';
       case 'earth_quake':

@@ -357,7 +357,8 @@
           unit: unitId,
           lesson: lessonId,
           dayNo: dayNo,
-          freeReview: isFreeReview
+          freeReview: isFreeReview,
+          wrongMode: isWrongMode
         });
         return;
       }
