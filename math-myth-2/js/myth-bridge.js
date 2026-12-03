@@ -80,23 +80,37 @@
 
     const unitId = baseParams.unit || '2-1-u1';
     const lessonId = baseParams.lesson || '';
-    const questionCount = Math.max(4, Math.min(12, Number(baseParams.questionCount) || 8));
-    const dayNo = Math.max(1, Math.min(3, Number(baseParams.dayNo) || (MythRPG.state.getLessonStars(lessonId) + 1)));
     const isFreeReview = !!baseParams.freeReview;
     const isWrongMode = !!baseParams.wrongMode;
-    const isBoss = !isFreeReview && MythRPG.state.isBossLesson(unitId, lessonId);
+    const isBoss = !isFreeReview && !isWrongMode && MythRPG.state.isBossLesson(unitId, lessonId);
+    const questionCount = isBoss ? 20 : Math.max(4, Math.min(20, Number(baseParams.questionCount) || 8));
+    const dayNo = Math.max(1, Math.min(3, Number(baseParams.dayNo) || (MythRPG.state.getLessonStars(lessonId) + 1)));
 
     let roundSet = (resume && resume.roundSet) ? resume.roundSet : (baseParams.roundSet || null);
     if (!roundSet) {
-      const counts = buildCountsForDay(questionCount, dayNo);
-      roundSet = global.MathBank.engine.buildMissionDaySet({
-        unitId: unitId,
-        lessonId: lessonId,
-        dayNo: dayNo,
-        totalDays: 3,
-        counts: counts,
-        fresh: !!baseParams.fresh
-      });
+      if (isBoss && global.MathBank.engine.buildCustomSet) {
+        const bossSeed = 'BOSS-' + unitId + '-D' + dayNo + (baseParams.fresh ? ('-' + Date.now().toString(36)) : '');
+        roundSet = global.MathBank.engine.buildCustomSet({
+          seed: bossSeed,
+          unitIds: [unitId],
+          lessonIds: null,
+          counts: { 1: 0, 2: 8, 3: 7, 4: 5 },
+          layout: 'workbook',
+          includeConcept: false,
+          title: '단원 보스전 · ' + questionCount + '문제',
+          subtitle: '단원 총정리 (유형·응용·심화)'
+        });
+      } else {
+        const counts = buildCountsForDay(questionCount, dayNo);
+        roundSet = global.MathBank.engine.buildMissionDaySet({
+          unitId: unitId,
+          lessonId: lessonId,
+          dayNo: dayNo,
+          totalDays: 3,
+          counts: counts,
+          fresh: !!baseParams.fresh
+        });
+      }
     }
 
     const questions = (roundSet && roundSet.questions) || [];
