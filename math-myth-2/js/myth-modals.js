@@ -687,7 +687,7 @@
     let result = null;
     let equippedJustNow = false;
     notifyModalOpened('box');
-    activeBackCloseFn = function (fromPop) { closeModal(!!fromPop); onDone(); };
+    activeBackCloseFn = null;
 
     function renderPityDots(count) {
       let html = '';
@@ -740,6 +740,7 @@
             global.setTimeout(function () {
               result = MythRPG.state.openBox(currentBoxType);
               phase = 'opened';
+              activeBackCloseFn = function (fromPop) { closeModal(!!fromPop); onDone(); };
               equippedJustNow = false;
               const rarId = result.rarity ? result.rarity.id : 'rare';
               if (result.rewardType === 'hero' && result.isNew) {
