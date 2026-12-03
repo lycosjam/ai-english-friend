@@ -306,6 +306,21 @@
         if (attemptCount === 1) {
           MythRPG.state.recordQuestionAttempt(false, q);
         }
+        const isTwoChoice = Array.isArray(q.choices) && q.choices.length <= 2;
+        if (isTwoChoice) {
+          clearTimers();
+          revealed = true;
+          shieldGlow = false;
+          typed = '';
+          MythRPG.audio.playGentleWrong();
+          if (global.MathBank && global.MathBank.speech) global.MathBank.speech.stop();
+          renderLowerOnly(q);
+          triggerBattleHit(true);
+          persistProgress(true);
+          onQuestionAnswered({ isCorrect: false, attemptCount: attemptCount, question: q, revealed: true });
+          speakText('아쉬워요! 정답을 확인하고 다음 문제로 넘어가요.');
+          return;
+        }
         shieldGlow = true;
         MythRPG.audio.playGentleWrong();
         if (activeBattleViewer) {
