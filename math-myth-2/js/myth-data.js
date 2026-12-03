@@ -65,19 +65,19 @@
       id: 'wood',
       name: '모험 나무상자',
       shortName: '나무상자',
-      desc: '일일 미션 & 오답도전 보상 상자 (그리스 신 + 장비 등장!)',
-      heroChance: 0.30,
-      rates: { common: 60, rare: 28, epic: 10, legendary: 2 },
-      heroRates: { common: 0, rare: 68, epic: 26, legendary: 6 }
+      desc: '일일 미션(75%+ 합격) & 오답도전 보상 상자',
+      heroChance: 0.20,
+      rates: { common: 68, rare: 24, epic: 7, legendary: 1 },
+      heroRates: { common: 0, rare: 72, epic: 23, legendary: 5 }
     },
     gold: {
       id: 'gold',
       name: '올림포스 황금상자',
       shortName: '황금상자',
-      desc: '단원 보스 정복 & 전설 세트 완성 특별 상자 (그리스 신 대확률!)',
-      heroChance: 0.55,
-      rates: { common: 0, rare: 55, epic: 33, legendary: 12 },
-      heroRates: { common: 0, rare: 42, epic: 40, legendary: 18 }
+      desc: '단원 보스 정복 & 전설 세트 완성 특별 상자',
+      heroChance: 0.45,
+      rates: { common: 0, rare: 60, epic: 30, legendary: 10 },
+      heroRates: { common: 0, rare: 48, epic: 37, legendary: 15 }
     }
   };
 

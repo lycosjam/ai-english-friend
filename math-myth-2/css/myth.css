@@ -2577,3 +2577,33 @@ html, body {
   line-height: 1.35;
 }
 
+/* 단계별 잠금 & 오답노트 게이트 UI */
+.map3d-pin.is-locked .map3d-num {
+  background: linear-gradient(180deg, #E2E8F0, #CBD5E1);
+  color: #475569;
+  box-shadow: 0 2px 0 #94A3B8;
+}
+.map3d-pin.is-locked .tile-label {
+  opacity: 0.78;
+}
+.tia-lock-msg {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.86);
+  color: #FEF08A;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.atlas-card.is-locked {
+  opacity: 0.64;
+  background: #F1F5F9;
+  border-color: #CBD5E1;
+  box-shadow: 0 3px 0 #94A3B8;
+}
+.atlas-card.is-locked .ac-prog {
+  color: #64748B;
+}
+

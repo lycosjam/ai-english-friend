@@ -569,6 +569,10 @@ class WorldMap3D {
       const isBoss = i === this.lessons.length - 1;
       const isActive = lesson.id === this.selectedLessonId;
       const nextDayNo = cleared ? 3 : Math.min(3, stars + 1);
+      const lockInfo = (MythRPG.state.isLessonUnlocked)
+        ? MythRPG.state.isLessonUnlocked(this.unitId, lesson.id)
+        : { unlocked: true, reason: null, wrongCount: 0 };
+      const isLocked = !lockInfo.unlocked;
       const starIcons = [1, 2, 3].map((n) => '<span class="tile-star' + (stars >= n ? ' lit' : '') + '">★</span>').join('');
       const shortTitle = MythRPG.map.shortenLessonTitle(lesson.title);
 
@@ -589,21 +593,32 @@ class WorldMap3D {
               (canResumeWrong ? '▶ 오답 이어하기 <span class="tia-cnt">' + (paused.idx + 1) + '/' + paused.total + '</span>' : '🔄 오답도전 <span class="tia-cnt">' + this.wrongCount + '</span>') +
             '</button>'
           : '';
-        inlineHTML =
-          '<div class="tile-inline-actions map3d-inline-actions" id="map3d-inline-actions" role="group" aria-label="스테이지 도전 버튼">' +
-            '<button type="button" class="tia-btn ' + (canResumeDaily ? 'is-boss-cta' : (isBossFinal ? 'is-boss-cta' : 'is-daily')) + '" id="btn-inline-daily" data-action="daily" title="' + lesson.title + ' · ' + this.qPerDay + '문제">' +
-              '<span class="tia-main">' + dailyLabel + '</span>' +
-              '<span class="tia-day">' + dayTag + '</span>' +
-            '</button>' +
-            wrongBtnHTML +
-          '</div>';
+        if (isLocked) {
+          const lockMsg = lockInfo.reason === 'wrong_notes'
+            ? ('📝 오답 ' + lockInfo.wrongCount + '문제 해결 후 보스전!')
+            : (lockInfo.reason === 'unit_locked' ? '🔒 이전 단원 보스 격파 필요' : '🔒 이전 차시 별 3개 돌파 필요');
+          inlineHTML =
+            '<div class="tile-inline-actions map3d-inline-actions is-locked-actions" id="map3d-inline-actions" role="group" aria-label="잠긴 스테이지 안내">' +
+              '<span class="tia-lock-msg">' + lockMsg + '</span>' +
+              wrongBtnHTML +
+            '</div>';
+        } else {
+          inlineHTML =
+            '<div class="tile-inline-actions map3d-inline-actions" id="map3d-inline-actions" role="group" aria-label="스테이지 도전 버튼">' +
+              '<button type="button" class="tia-btn ' + (canResumeDaily ? 'is-boss-cta' : (isBossFinal ? 'is-boss-cta' : 'is-daily')) + '" id="btn-inline-daily" data-action="daily" title="' + lesson.title + ' · ' + this.qPerDay + '문제">' +
+                '<span class="tia-main">' + dailyLabel + '</span>' +
+                '<span class="tia-day">' + dayTag + '</span>' +
+              '</button>' +
+              wrongBtnHTML +
+            '</div>';
+        }
       }
 
       return (
-        '<div class="map3d-pin' + (isActive ? ' is-active' : '') + (isBoss ? ' is-boss' : '') + (cleared ? ' is-cleared' : '') + '" data-pin-idx="' + i + '">' +
+        '<div class="map3d-pin' + (isActive ? ' is-active' : '') + (isBoss ? ' is-boss' : '') + (cleared ? ' is-cleared' : '') + (isLocked ? ' is-locked' : '') + '" data-pin-idx="' + i + '">' +
           '<button type="button" class="map-tile-btn map3d-pin-btn" data-lesson-id="' + lesson.id + '" aria-label="' + (i + 1) + '차시 ' + lesson.title + '">' +
             '<div class="map3d-badge-row">' +
-              '<span class="map3d-num">' + (isBoss ? '👑 보스' : (i + 1)) + '</span>' +
+              '<span class="map3d-num">' + (isLocked ? '🔒' : (isBoss ? '👑 보스' : (i + 1))) + '</span>' +
               '<span class="tile-stars">' + starIcons + '</span>' +
             '</div>' +
             '<div class="tile-label">' + shortTitle + '</div>' +

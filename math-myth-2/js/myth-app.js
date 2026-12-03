@@ -189,6 +189,21 @@
     const lessons = unit.lessons || [];
     const activeLesson = lessons.find(function (l) { return l.id === s.progress.lesson; }) || lessons[0];
 
+    if (MythRPG.state.isLessonUnlocked) {
+      const lockInfo = MythRPG.state.isLessonUnlocked(unit.id, activeLesson.id);
+      if (!lockInfo.unlocked) {
+        MythRPG.audio.playTap();
+        if (lockInfo.reason === 'wrong_notes') {
+          showToast('📝 남은 오답 ' + lockInfo.wrongCount + '문제를 먼저 해결해야 보스전에 도전할 수 있어요!');
+        } else if (lockInfo.reason === 'unit_locked') {
+          showToast('🔒 이전 단원 보스를 먼저 격파해 주세요!');
+        } else {
+          showToast('🔒 이전 차시(별 3개)를 먼저 완료해 주세요!');
+        }
+        return;
+      }
+    }
+
     // 같은 스테이지에 진행 중이던 도전이 있으면 자동으로 이어가기!
     const paused = MythRPG.state.loadPausedBattle();
     if (paused && paused.params && !paused.params.freeReview && !paused.params.wrongMode && paused.params.lesson === activeLesson.id) {
@@ -305,7 +320,10 @@
 
     const unitOrderIdx = MythRPG.data.UNIT_ORDER.indexOf(unit.id);
     const canPrevUnit = unitOrderIdx > 0;
-    const canNextUnit = unitOrderIdx >= 0 && unitOrderIdx < MythRPG.data.UNIT_ORDER.length - 1;
+    const nextUnitId = (unitOrderIdx >= 0 && unitOrderIdx < MythRPG.data.UNIT_ORDER.length - 1)
+      ? MythRPG.data.UNIT_ORDER[unitOrderIdx + 1]
+      : null;
+    const canNextUnit = !!(nextUnitId && (!MythRPG.state.isUnitUnlocked || MythRPG.state.isUnitUnlocked(nextUnitId)));
 
     const root = getRoot();
     root.innerHTML =
@@ -608,7 +626,7 @@
     }
 
     const prevLessonId = summary.lesson;
-    const clearRes = MythRPG.state.completeDailyMission(summary.unit, summary.lesson);
+    const clearRes = MythRPG.state.completeDailyMission(summary.unit, summary.lesson, summary);
     if (clearRes.brokeThrough) {
       jumpFromLessonId = prevLessonId;
     }

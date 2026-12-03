@@ -143,6 +143,36 @@
     return lessons[lessons.length - 1].id === lessonId;
   }
 
+  function getUnitWrongCount(unitId) {
+    const s = get();
+    return (s.progress.wrongNotes || []).filter(function (w) { return w && w.unitId === unitId; }).length;
+  }
+
+  function isUnitUnlocked(unitId) {
+    const order = (MythRPG.data && MythRPG.data.UNIT_ORDER) || [];
+    const idx = order.indexOf(unitId);
+    if (idx <= 0) return true;
+    return isUnitCleared(order[idx - 1]);
+  }
+
+  function isLessonUnlocked(unitId, lessonId) {
+    if (!isUnitUnlocked(unitId)) {
+      return { unlocked: false, reason: 'unit_locked', wrongCount: 0 };
+    }
+    const lessons = getUnitLessons(unitId);
+    const idx = lessons.findIndex(function (l) { return l.id === lessonId; });
+    if (idx > 0 && !isLessonCleared(lessons[idx - 1].id)) {
+      return { unlocked: false, reason: 'prev_lesson', wrongCount: 0 };
+    }
+    if (isBossLesson(unitId, lessonId)) {
+      const wc = getUnitWrongCount(unitId);
+      if (wc > 0) {
+        return { unlocked: false, reason: 'wrong_notes', wrongCount: wc };
+      }
+    }
+    return { unlocked: true, reason: null, wrongCount: 0 };
+  }
+
   function getNextLessonTarget(unitId, lessonId) {
     const lessons = getUnitLessons(unitId);
     const idx = lessons.findIndex(function (l) { return l.id === lessonId; });
@@ -239,10 +269,38 @@
     save();
   }
 
-  /* 일일 미션(8문제) 완료 처리 → 별 점등(1~3) / 차시 돌파 / 황금 깃발 / 보스 황금상자 ×2 + 별조각 10개! */
-  function completeDailyMission(unitId, lessonId) {
+  /* 일일 미션(8문제) 완료 처리 → 75%(6/8) 이상 합격 시 별 점등(1~3) / 보스 황금상자 ×2, 미만 시 소량 별 조각만 지급 */
+  function completeDailyMission(unitId, lessonId, missionInfo) {
     const s = get();
+    const score = (missionInfo && typeof missionInfo.score === 'number') ? missionInfo.score : 100;
+    const passed = score >= 75;
     const prevStars = getLessonStars(lessonId);
+    const boss = isBossLesson(unitId, lessonId);
+
+    if (!passed) {
+      const effortShards = score >= 40 ? 2 : 1;
+      s.collection.starShards += effortShards;
+      save();
+      return {
+        unitId: unitId,
+        lessonId: lessonId,
+        passed: false,
+        score: score,
+        prevStars: prevStars,
+        newStars: prevStars,
+        wasAlreadyCleared: isLessonCleared(lessonId),
+        brokeThrough: false,
+        isBoss: boss,
+        isFinalBoss: false,
+        boxType: null,
+        boxCount: 0,
+        extraBoxes: 0,
+        bonusShards: effortShards,
+        unlockedHero: null,
+        nextTarget: null
+      };
+    }
+
     const wasAlreadyCleared = isLessonCleared(lessonId);
     const nextStars = Math.min(3, prevStars + 1);
     s.progress.lessonStars[lessonId] = nextStars;
@@ -250,7 +308,6 @@
     s.progress.totalMissions = (s.progress.totalMissions || 0) + 1;
 
     const brokeThrough = !wasAlreadyCleared && nextStars >= 3;
-    const boss = isBossLesson(unitId, lessonId);
     const isFinalBoss = boss && unitId === '2-2-u6';
     let boxType = 'wood';
     let boxCount = 1;
@@ -291,6 +348,8 @@
     return {
       unitId: unitId,
       lessonId: lessonId,
+      passed: true,
+      score: score,
       prevStars: prevStars,
       newStars: nextStars,
       wasAlreadyCleared: wasAlreadyCleared,
@@ -815,6 +874,9 @@
     isUnitCleared: isUnitCleared,
     getUnitLessons: getUnitLessons,
     isBossLesson: isBossLesson,
+    getUnitWrongCount: getUnitWrongCount,
+    isUnitUnlocked: isUnitUnlocked,
+    isLessonUnlocked: isLessonUnlocked,
     getNextLessonTarget: getNextLessonTarget,
     setSelection: setSelection,
     setQuestionsPerDay: setQuestionsPerDay,

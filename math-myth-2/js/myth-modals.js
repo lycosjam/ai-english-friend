@@ -924,6 +924,31 @@
       return;
     }
 
+    if (clearRes && clearRes.passed === false) {
+      MythRPG.audio.playTap();
+      const shards = clearRes.bonusShards || 1;
+      root.innerHTML =
+        '<div class="myth-modal-backdrop">' +
+          '<div class="myth-modal clear-modal is-retry" role="dialog" aria-modal="true">' +
+            '<div class="cm-trophy">💪</div>' +
+            '<h2>조금만 더 힘내자! (' + summary.firstTryCorrect + '/' + summary.total + ' 정답)</h2>' +
+            '<p class="cm-sub">한 번에 <b>75%(8문제 중 6문제) 이상</b> 맞히면 별과 보상 상자를 받을 수 있어요!<br>틀린 문제는 오답도전에서 다시 연습해 봐요.</p>' +
+            '<div class="cm-reward-pills">' +
+              '<span class="cm-pill is-gold">✨ 노력 응원 별 조각 +' + shards + '개</span>' +
+            '</div>' +
+            '<div class="cm-actions">' +
+              '<button type="button" class="myth-btn is-green is-lg" id="cm-retry-back">월드맵으로 돌아가기 ➜</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      root.querySelector('#cm-retry-back').addEventListener('click', function () {
+        MythRPG.audio.playTap();
+        closeModal();
+        onBackToMap();
+      });
+      return;
+    }
+
     const stars = clearRes.newStars;
     const isBreakthrough = clearRes.brokeThrough;
     const isGoldBox = clearRes.boxType === 'gold';
@@ -1174,13 +1199,14 @@
               const reg = MythRPG.data.getRegion(u.id);
               const clearedCnt = u.lessons.filter(function (l) { return MythRPG.state.isLessonCleared(l.id); }).length;
               const isUnitDone = MythRPG.state.isUnitCleared(u.id);
+              const isUnlocked = !MythRPG.state.isUnitUnlocked || MythRPG.state.isUnitUnlocked(u.id);
               const isCur = u.id === currentUnitId;
               const isTyphon = u.id === '2-2-u6';
               return (
-                '<button type="button" class="atlas-card' + (isCur ? ' is-cur' : '') + (isUnitDone ? ' is-done' : '') + (isTyphon ? ' is-final-boss' : '') + '" data-atlas-unit="' + u.id + '">' +
+                '<button type="button" class="atlas-card' + (isCur ? ' is-cur' : '') + (isUnitDone ? ' is-done' : '') + (!isUnlocked ? ' is-locked' : '') + (isTyphon ? ' is-final-boss' : '') + '" data-atlas-unit="' + u.id + '"' + (!isUnlocked ? ' data-locked="1"' : '') + '>' +
                   '<div class="ac-top">' +
                     '<span class="ac-code">' + reg.code + '</span>' +
-                    '<span class="ac-prog">' + (isUnitDone ? '👑 정복!' : (clearedCnt + '/' + u.lessons.length + ' 차시')) + '</span>' +
+                    '<span class="ac-prog">' + (!isUnlocked ? '🔒 잠김' : (isUnitDone ? '👑 정복!' : (clearedCnt + '/' + u.lessons.length + ' 차시'))) + '</span>' +
                   '</div>' +
                   '<div class="ac-region">' + reg.regionName + '</div>' +
                   '<div class="ac-math">' + u.title + '</div>' +
@@ -1217,6 +1243,13 @@
     root.querySelectorAll('[data-atlas-unit]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const uid = btn.getAttribute('data-atlas-unit');
+        if (btn.getAttribute('data-locked') === '1') {
+          MythRPG.audio.playTap();
+          if (MythRPG.app && MythRPG.app.showToast) {
+            MythRPG.app.showToast('🔒 이전 단원 보스를 먼저 격파해야 열려요!');
+          }
+          return;
+        }
         MythRPG.audio.playTap();
         closeModal();
         onSelectUnit(uid);
