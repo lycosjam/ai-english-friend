@@ -720,6 +720,87 @@ function buildHair3D(hero, hasDomeHelmet) {
         w.position.set(s * 0.56, 0.64, -0.02); w.rotation.z = -s * 1.05; g.add(w);
       }); break;
     }
+    case 'tk2_guanping_knot':
+    case 'tk2_lidian_neat':
+    case 'tk2_jiangwei_sage': {
+      if (!hasDomeHelmet) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.03, 8, 16), style === 'tk2_jiangwei_sage' ? cyanGlow : goldM);
+        ring.rotation.x = Math.PI / 2; ring.position.set(0, 1.04, -0.02);
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.15, 12, 12), hairM);
+        bun.position.set(0, 1.15, -0.02);
+        g.add(ring, bun);
+      }
+      break;
+    }
+    case 'tk2_zhoucang_wild':
+    case 'tk2_huaxiong_mane':
+    case 'tk2_weiyan_wolf': {
+      [-1, 1].forEach((s) => {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.38, 7), hairM);
+        sp.position.set(s * 0.56, 0.62, -0.02); sp.rotation.z = -s * 0.95; g.add(sp);
+      });
+      if (!hasDomeHelmet) {
+        [-0.22, 0, 0.22].forEach((x, i) => {
+          const tSp = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36 + (i === 1 ? 0.06 : 0), 7), shadeM);
+          tSp.position.set(x, 1.12, 0.04); tSp.rotation.z = -x * 0.8; g.add(tSp);
+        });
+      }
+      break;
+    }
+    case 'tk2_liaohua_band':
+    case 'tk2_xusheng_guard':
+    case 'tk2_ganning_bell': {
+      const bd = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.045, 8, 24), style === 'tk2_ganning_bell' ? goldM : mat(0xDC2626));
+      bd.rotation.x = Math.PI / 2; bd.position.y = 0.80; g.add(bd);
+      if (style === 'tk2_ganning_bell') {
+        const bell = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), goldM);
+        bell.position.set(0.56, 0.78, 0.08); g.add(bell);
+      }
+      break;
+    }
+    case 'tk2_masu_scholar':
+    case 'tk2_yujin_strict':
+    case 'tk2_lumeng_crest': {
+      if (!hasDomeHelmet) {
+        const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.22, 12), style === 'tk2_yujin_strict' ? silverM : goldM);
+        cap.position.set(0, 1.10, -0.02); g.add(cap);
+      }
+      break;
+    }
+    case 'tk2_yanyan_white':
+    case 'tk2_chengpu_elder': {
+      [-1, 1].forEach((s) => {
+        const puff = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), hairM);
+        puff.position.set(s * 0.54, 0.52, 0.0); g.add(puff);
+      });
+      if (!hasDomeHelmet) {
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.20, 12, 12), shadeM);
+        bun.position.set(0, 1.12, -0.04); g.add(bun);
+      }
+      break;
+    }
+    case 'tk2_yuejin_spike':
+    case 'tk2_dingfeng_short':
+    case 'tk2_gaoshun_iron': {
+      if (!hasDomeHelmet) {
+        const crest = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.36, 8), hairM);
+        crest.position.set(0, 1.14, 0.06); g.add(crest);
+      }
+      break;
+    }
+    case 'tk2_lingtong_tail':
+    case 'tk2_pangde_white': {
+      const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.50, 8, 12), hairM);
+      tail.position.set(0, 0.50, -0.66); tail.rotation.x = -0.35; g.add(tail);
+      break;
+    }
+    case 'tk2_wenchou_horn': {
+      [-1, 1].forEach((s) => {
+        const h = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.36, 6), hairM);
+        h.position.set(s * 0.44, 0.94, 0.06); h.rotation.z = -s * 0.65; g.add(h);
+      });
+      break;
+    }
     default:
       break;
   }
@@ -961,6 +1042,12 @@ function buildHeroFaceFeatures3D(hero) {
     const bCol = id === 'daedalus' ? 0x64748B : id === 'ajax' ? 0x0F172A : 0x451A03;
     const beard = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), mat(bCol, { rough: 0.45 }));
     beard.scale.set(1.25, 0.75, 0.52); beard.position.set(0, 0.22, 0.45); g.add(beard);
+  }
+
+  if (id === 'yanyan' || id === 'chengpu' || id === 'zhoucang' || id === 'huaxiong') {
+    const bCol = (id === 'yanyan' || id === 'chengpu') ? 0xF1F5F9 : 0x1E293B;
+    const beard = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.26, 8), mat(bCol, { rough: 0.45 }));
+    beard.rotation.x = Math.PI; beard.scale.set(1.1, 1.0, 0.5); beard.position.set(0, 0.16, 0.45); g.add(beard);
   }
 
   return g;
@@ -1558,6 +1645,51 @@ function buildHeroSignatureAura3D(hero, animList) {
       const drop = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), id === 'jason' ? cyanGlow : goldM);
       g.add(drop);
       animList.push((t) => { drop.position.set(Math.cos(t * 2.2) * 0.60, 0.62 + Math.sin(t * 3) * 0.12, -0.18 + Math.sin(t * 2.2) * 0.2); }); break;
+    }
+    case 'guanping':
+    case 'jiangwei':
+    case 'lumeng': {
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.088, 0), id === 'guanping' ? mat(0x10B981, { emissive: 0x059669, emissiveIntensity: 0.7 }) : cyanGlow);
+      g.add(orb);
+      animList.push((t) => { orb.position.set(Math.cos(t * 2.3) * 0.60, 0.66 + Math.sin(t * 3.2) * 0.1, -0.18 + Math.sin(t * 2.3) * 0.2); });
+      break;
+    }
+    case 'zhoucang':
+    case 'huaxiong':
+    case 'wenchou':
+    case 'weiyan': {
+      [-1, 1].forEach((s) => {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.42, 6), fireGlow);
+        sp.position.set(s * 0.44, 0.62, -0.26); sp.rotation.z = -s * 0.62; g.add(sp);
+      });
+      break;
+    }
+    case 'liaohua':
+    case 'yuejin':
+    case 'dingfeng':
+    case 'ganning': {
+      const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), goldM);
+      star.position.set(-0.56, 0.84, 0.08); g.add(star);
+      animList.push((t) => { star.position.y = 0.84 + Math.sin(t * 3.4) * 0.08; star.rotation.y = t * 2.4; });
+      break;
+    }
+    case 'masu':
+    case 'lidian':
+    case 'yujin': {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.032, 8, 24), cyanGlow);
+      ring.position.set(0, 0.62, -0.34); g.add(ring);
+      animList.push((t) => { ring.rotation.z = t * 1.1; });
+      break;
+    }
+    case 'yanyan':
+    case 'chengpu':
+    case 'xusheng':
+    case 'gaoshun':
+    case 'pangde':
+    case 'lingtong': {
+      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.30, 0.30, 0.05, 18), id === 'pangde' ? whiteM : goldM);
+      sh.rotation.x = Math.PI / 2; sh.position.set(0, 0.64, -0.36); g.add(sh);
+      break;
     }
     default: {
       const miniStar = new THREE.Mesh(

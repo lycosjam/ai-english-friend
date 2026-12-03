@@ -79,6 +79,26 @@
         return '<path d="M86 48 L98 24 L120 42 L142 24 L154 48 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.8"/>';
       case 'gr_atalanta_runner':
         return '<path d="M120 42 C154 40 174 76 164 132 C152 122 148 92 136 74 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk2_guanping_knot':
+      case 'tk2_lidian_neat':
+      case 'tk2_jiangwei_sage':
+        return '<circle cx="120" cy="34" r="14" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3"/>';
+      case 'tk2_zhoucang_wild':
+      case 'tk2_huaxiong_mane':
+      case 'tk2_weiyan_wolf':
+        return '<path d="M72 90 L58 64 L80 62 L92 38 L120 48 L148 38 L160 62 L182 64 L168 90 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>';
+      case 'tk2_masu_scholar':
+      case 'tk2_yujin_strict':
+      case 'tk2_lumeng_crest':
+        return '<rect x="108" y="24" width="24" height="22" rx="4" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/>';
+      case 'tk2_yanyan_white':
+      case 'tk2_chengpu_elder':
+        return '<circle cx="120" cy="34" r="15" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3"/><circle cx="72" cy="96" r="13" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.8"/><circle cx="168" cy="96" r="13" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.8"/>';
+      case 'tk2_lingtong_tail':
+      case 'tk2_pangde_white':
+        return '<path d="M120 42 C154 40 174 76 164 132 C152 122 148 92 136 74 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk2_wenchou_horn':
+        return '<path d="M84 52 L70 28 L98 44 M156 52 L170 28 L142 44" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3"/>';
       default:
         return '';
     }
@@ -180,6 +200,27 @@
       case 'gr_bellerophon_sky':
       case 'gr_ajax_titan':
       case 'gr_aeneas_destiny':
+        return '<path d="M76 88 C76 54 98 45 120 45 C142 45 164 54 164 88 C150 74 134 72 120 68 C106 72 90 74 76 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>';
+      case 'tk2_guanping_knot':
+      case 'tk2_zhoucang_wild':
+      case 'tk2_liaohua_band':
+      case 'tk2_masu_scholar':
+      case 'tk2_yanyan_white':
+      case 'tk2_yuejin_spike':
+      case 'tk2_lidian_neat':
+      case 'tk2_yujin_strict':
+      case 'tk2_lingtong_tail':
+      case 'tk2_chengpu_elder':
+      case 'tk2_xusheng_guard':
+      case 'tk2_dingfeng_short':
+      case 'tk2_gaoshun_iron':
+      case 'tk2_huaxiong_mane':
+      case 'tk2_wenchou_horn':
+      case 'tk2_weiyan_wolf':
+      case 'tk2_jiangwei_sage':
+      case 'tk2_pangde_white':
+      case 'tk2_ganning_bell':
+      case 'tk2_lumeng_crest':
         return '<path d="M76 88 C76 54 98 45 120 45 C142 45 164 54 164 88 C150 74 134 72 120 68 C106 72 90 74 76 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>';
       default:
         return '';
