@@ -735,8 +735,8 @@
 
     function renderPityDots(count) {
       let html = '';
-      for (let i = 1; i <= 5; i++) {
-        const isLast = i === 5;
+      for (let i = 1; i <= 10; i++) {
+        const isLast = i === 10;
         const lit = i <= count;
         html += '<span class="pity-dot' + (lit ? ' lit' : '') + (isLast ? ' is-fifth' : '') + '">' +
           (isLast ? '🎁' : (lit ? '★' : '☆')) +
@@ -750,7 +750,7 @@
       const s = MythRPG.state.get();
       const boxDef = MythRPG.data.BOX_TYPES[currentBoxType];
       const pityBefore = s.collection.boxPityCount;
-      const isGuaranteedPull = pityBefore >= 4;
+      const isGuaranteedPull = pityBefore >= 9;
       const root = getModalRoot();
 
       if (phase === 'closed' || phase === 'shaking') {
@@ -762,8 +762,8 @@
               '<div class="bm-badge">' + (currentBoxType === 'gold' ? '👑 특별 황금 보상!' : '🎉 미션 완료 보상!') + '</div>' +
               '<h2 class="bm-title">' + boxDef.name + '</h2>' +
               (isGuaranteedPull
-                ? '<div class="bm-pity-banner is-max">✨ 5회 천장 발동! 영웅 이상 미보유 신·장비 100% 확정! ✨</div>'
-                : '<div class="bm-pity-banner">천장 게이지: ' + renderPityDots(pityBefore) + ' <span>(' + pityBefore + '/5)</span></div>') +
+                ? '<div class="bm-pity-banner is-max">✨ 10회 천장 발동! 영웅 이상 미보유 신·장비 100% 확정! ✨</div>'
+                : '<div class="bm-pity-banner">천장 게이지: ' + renderPityDots(pityBefore) + ' <span>(' + pityBefore + '/10)</span></div>') +
               '<button type="button" class="bm-chest-btn' + (phase === 'shaking' ? ' is-shaking' : '') + '" id="bm-open-btn" aria-label="상자 열기">' +
                 MythRPG.art.renderBoxSVG(currentBoxType, false) +
                 '<span class="bm-tap-hint">' + (phase === 'shaking' ? '두근두근...' : '👆 상자를 터치해서 열어 보세요!') + '</span>' +
@@ -815,7 +815,7 @@
             '<div class="bm-reveal-top">' +
               (isHero ? '<span class="bm-kind-badge">⚡ 그리스 신 등장!</span>' : '') +
               '<span class="bm-rar-badge">' + rar.label + ' 등급</span>' +
-              (r.pityTriggered ? '<span class="bm-pity-hit">🌟 5회 천장 확정!</span>' : '') +
+              (r.pityTriggered ? '<span class="bm-pity-hit">🌟 10회 천장 확정!</span>' : '') +
               (r.isNew ? '<span class="bm-new-badge">NEW!</span>' : '<span class="bm-dup-badge">중복 → 별 조각 환급!</span>') +
             '</div>' +
             (isHero
@@ -830,7 +830,7 @@
             (r.isDuplicate
               ? '<div class="bm-refund-box">✨ 이미 ' + (isHero ? '함께하는 신이어서 ' : '가진 장비여서 ') + '<b>올림포스 별 조각 +' + r.refundShards + '개</b>로 바꿨어요!<br><small>별 조각으로 도감에서 원하는 신·장비를 직접 소환할 수 있어요!</small></div>'
               : '<div class="bm-new-box">' + (isHero ? '⚡ 그리스 신 도감에 새 신이 합류했어요! 손가락으로 360° 돌려 봐요!' : '📖 스티커북 도감에 새 장비가 등록되었어요!') + '</div>') +
-            '<div class="bm-pity-mini">천장 게이지: ' + renderPityDots(r.pityAfter) + ' (' + r.pityAfter + '/5)</div>' +
+            '<div class="bm-pity-mini">천장 게이지: ' + renderPityDots(r.pityAfter) + ' (' + r.pityAfter + '/10)</div>' +
             '<div class="bm-actions">' +
               (!equippedJustNow
                 ? '<button type="button" class="myth-btn is-gold" id="bm-equip-now">' + (isHero ? '⚡ 바로 출전시키기!' : '✨ 바로 착용하기!') + '</button>'
@@ -1042,26 +1042,40 @@
                   : ('현재 발판 별 <b>' + stars + ' / 3</b> 점등! ' + (3 - stars) + '번 더 완료하면 다음 칸으로 점프해요!')) +
           '</p>' +
           '<div class="cm-reward-pills">' +
-            '<span class="cm-pill ' + (isGoldBox ? 'is-legend' : 'is-sky') + '">' +
-              (isGoldBox ? ('👑 올림포스 황금상자 ' + boxCount + '개!') : '🎁 모험 나무상자 1개') +
-            '</span>' +
+            (clearRes.boxType
+              ? ('<span class="cm-pill ' + (isGoldBox ? 'is-legend' : 'is-sky') + '">' +
+                  (isGoldBox ? ('👑 올림포스 황금상자 ' + boxCount + '개!') : '🎁 모험 나무상자 1개') +
+                '</span>')
+              : '') +
             (clearRes.bonusShards > 0
-              ? '<span class="cm-pill is-gold">✨ ' + (isBossClear ? '보스 격파' : '차시 돌파') + ' 보너스 별 조각 +' + clearRes.bonusShards + '개!</span>'
+              ? '<span class="cm-pill is-gold">✨ ' + (isBossClear ? '보스 격파' : (clearRes.boxType ? '차시 돌파' : '복습 완료')) + ' 보너스 별 조각 +' + clearRes.bonusShards + '개!</span>'
               : '') +
           '</div>' +
           '<div class="cm-actions">' +
-            '<button type="button" class="myth-btn ' + (isGoldBox ? 'is-gold' : 'is-green') + ' is-lg" id="cm-open-box">' +
-              (isGoldBox ? ('👑 올림포스 황금상자 열기!' + (boxCount > 1 ? ' (1/' + boxCount + ')' : '')) : '🎁 모험 나무상자 열기!') +
-            '</button>' +
+            (clearRes.boxType
+              ? ('<button type="button" class="myth-btn ' + (isGoldBox ? 'is-gold' : 'is-green') + ' is-lg" id="cm-open-box">' +
+                  (isGoldBox ? ('👑 올림포스 황금상자 열기!' + (boxCount > 1 ? ' (1/' + boxCount + ')' : '')) : '🎁 모험 나무상자 열기!') +
+                '</button>')
+              : '<button type="button" class="myth-btn is-sky is-lg" id="cm-done-replay">🗺️ 월드맵으로 돌아가기</button>') +
           '</div>' +
         '</div>' +
       '</div>';
 
-    root.querySelector('#cm-open-box').addEventListener('click', function () {
-      MythRPG.audio.playTap();
-      closeModal();
-      onOpenRewardBox(clearRes.boxType);
-    });
+    const openBoxBtn = root.querySelector('#cm-open-box');
+    if (openBoxBtn) {
+      openBoxBtn.addEventListener('click', function () {
+        MythRPG.audio.playTap();
+        closeModal();
+        onOpenRewardBox(clearRes.boxType);
+      });
+    }
+    const doneReplayBtn = root.querySelector('#cm-done-replay');
+    if (doneReplayBtn) {
+      doneReplayBtn.addEventListener('click', function () {
+        MythRPG.audio.playTap();
+        closeModal();
+      });
+    }
   }
 
   /* ===================== 4. 자유 복습 모드 모달 ===================== */
@@ -1392,9 +1406,12 @@
             '<div class="sm-body">' +
               buildSyncBoxHTML() +
 
-              /* 테스트·체험 도구 */
-              '<div class="sm-test-box">' +
-                '<div class="stb-head">🧪 테스트용 체험 도구 (바로 눌러서 꾸미기·뽑기·오답도전 확인)</div>' +
+              /* 테스트·체험 도구 (부모 길게 누르기 잠금) */
+              '<div class="sm-field">' +
+                '<button type="button" class="sm-chip" id="tst-parent-unlock" style="width:100%;justify-content:center;opacity:0.75;">🔒 부모/테스트 도구 (2.5초 길게 누르기)</button>' +
+              '</div>' +
+              '<div class="sm-test-box" id="sm-test-box" style="display:none;">' +
+                '<div class="stb-head">🧪 테스트용 체험 도구 (부모 잠금 해제됨)</div>' +
                 '<div class="sm-chip-row">' +
                   '<button type="button" class="sm-chip is-highlight" id="tst-unlock-all">🔓 전체 ' + MythRPG.data.HEROES.length + '영웅·' + MythRPG.data.ITEMS.length + '장비 열기</button>' +
                   '<button type="button" class="sm-chip" id="tst-add-wrong">📝 오답 +1 추가 (현재 ' + wrongCnt + ')</button>' +
@@ -1658,6 +1675,34 @@
         };
         reader.readAsText(file);
       });
+
+      const parentUnlockBtn = root.querySelector('#tst-parent-unlock');
+      const testBoxEl = root.querySelector('#sm-test-box');
+      if (parentUnlockBtn && testBoxEl) {
+        let holdTimer = null;
+        const cancelHold = function () {
+          if (holdTimer) {
+            global.clearTimeout(holdTimer);
+            holdTimer = null;
+            if (testBoxEl.style.display === 'none') {
+              parentUnlockBtn.textContent = '🔒 부모/테스트 도구 (2.5초 길게 누르기)';
+            }
+          }
+        };
+        parentUnlockBtn.addEventListener('pointerdown', function () {
+          if (testBoxEl.style.display !== 'none') return;
+          parentUnlockBtn.textContent = '⏳ 계속 누르고 계세요...';
+          holdTimer = global.setTimeout(function () {
+            holdTimer = null;
+            testBoxEl.style.display = '';
+            parentUnlockBtn.style.display = 'none';
+            MythRPG.audio.playPop();
+          }, 2500);
+        });
+        parentUnlockBtn.addEventListener('pointerup', cancelHold);
+        parentUnlockBtn.addEventListener('pointerleave', cancelHold);
+        parentUnlockBtn.addEventListener('pointercancel', cancelHold);
+      }
 
       root.querySelector('#tst-wood').addEventListener('click', function () {
         closeModal(false);

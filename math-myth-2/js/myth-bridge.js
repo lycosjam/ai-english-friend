@@ -66,7 +66,8 @@
       return { 1: lv1, 2: q - lv1, 3: 0, 4: 0 };
     }
     const lv1 = Math.max(1, Math.floor(q * 0.25));
-    return { 1: lv1, 2: q - lv1, 3: 0, 4: 0 };
+    const lv3 = q >= 6 ? 1 : 0;
+    return { 1: lv1, 2: Math.max(1, q - lv1 - lv3), 3: lv3, 4: 0 };
   }
 
   /* 인터페이스 ①: startDailyMission({ semester, unit, lesson, questionCount, resumeSnapshot }) */
@@ -83,18 +84,18 @@
     const isFreeReview = !!baseParams.freeReview;
     const isWrongMode = !!baseParams.wrongMode;
     const isBoss = !isFreeReview && !isWrongMode && MythRPG.state.isBossLesson(unitId, lessonId);
-    const questionCount = isBoss ? 20 : Math.max(4, Math.min(20, Number(baseParams.questionCount) || 8));
+    const questionCount = isBoss ? 15 : Math.max(4, Math.min(20, Number(baseParams.questionCount) || 8));
     const dayNo = Math.max(1, Math.min(3, Number(baseParams.dayNo) || (MythRPG.state.getLessonStars(lessonId) + 1)));
 
     let roundSet = (resume && resume.roundSet) ? resume.roundSet : (baseParams.roundSet || null);
     if (!roundSet) {
       if (isBoss && global.MathBank.engine.buildCustomSet) {
-        const bossSeed = 'BOSS-' + unitId + '-D' + dayNo + (baseParams.fresh ? ('-' + Date.now().toString(36)) : '');
+        const bossSeed = 'BOSS-' + unitId + '-D' + dayNo + '-' + Date.now().toString(36);
         roundSet = global.MathBank.engine.buildCustomSet({
           seed: bossSeed,
           unitIds: [unitId],
           lessonIds: null,
-          counts: { 1: 0, 2: 8, 3: 7, 4: 5 },
+          counts: { 1: 0, 2: 6, 3: 6, 4: 3 },
           layout: 'workbook',
           includeConcept: false,
           title: '단원 보스전 · ' + questionCount + '문제',
@@ -281,7 +282,7 @@
         clearTimers();
         solved = true;
         shieldGlow = false;
-        if (attemptCount <= 2) firstTryCorrect += 1;
+        if (attemptCount <= 2 && hintLevel < 3) firstTryCorrect += 1;
         MythRPG.state.recordQuestionAttempt(true, q);
         if (params.wrongMode && q.originWrongKey) {
           MythRPG.state.removeWrongNote(q.originWrongKey);

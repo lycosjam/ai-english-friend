@@ -222,7 +222,8 @@
       lesson: activeLesson.id,
       questionCount: qPerDay,
       dayNo: nextDayNo,
-      freeReview: false
+      freeReview: false,
+      fresh: true
     });
   }
 

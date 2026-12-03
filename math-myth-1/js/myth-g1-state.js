@@ -76,10 +76,10 @@
   };
 
   const origCompleteDailyMission = st.completeDailyMission;
-  st.completeDailyMission = function (unitId, lessonId) {
-    const res = origCompleteDailyMission(unitId, lessonId);
+  st.completeDailyMission = function (unitId, lessonId, missionInfo) {
+    const res = origCompleteDailyMission(unitId, lessonId, missionInfo);
     if (res) {
-      res.isFinalBoss = !!(res.boss && unitId === '1-2-u6');
+      res.isFinalBoss = !!(res.isBoss && res.brokeThrough && unitId === '1-2-u6');
     }
     return res;
   };

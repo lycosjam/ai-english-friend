@@ -43,7 +43,7 @@
     settings: {
       playerName: '올림포스 탐험가',
       muted: false,
-      autoRead: false,
+      autoRead: true,
       orientationPref: 'auto' // 'auto' | 'portrait' | 'landscape'
     }
   };
@@ -88,7 +88,7 @@
       state.collection.unlockedItems = uniq(['helm_trainee', 'armor_trainee', 'weapon_wood'].concat(state.collection.unlockedItems || []));
       state.collection.claimedSets = uniq(state.collection.claimedSets);
       state.collection.starShards = Math.max(0, Math.floor(Number(state.collection.starShards) || 0));
-      state.collection.boxPityCount = Math.max(0, Math.min(4, Math.floor(Number(state.collection.boxPityCount) || 0)));
+      state.collection.boxPityCount = Math.max(0, Math.min(9, Math.floor(Number(state.collection.boxPityCount) || 0)));
       if (!Array.isArray(state.collection.pendingBoxes)) state.collection.pendingBoxes = [];
       // 동기화: dailyStars는 현재 선택 차시 별 개수와 일치시킴
       state.progress.dailyStars = Number(state.progress.lessonStars[state.progress.lesson] || 0);
@@ -309,10 +309,13 @@
 
     const brokeThrough = !wasAlreadyCleared && nextStars >= 3;
     const isFinalBoss = boss && unitId === '2-2-u6';
-    let boxType = 'wood';
-    let boxCount = 1;
+    let boxType = wasAlreadyCleared ? null : 'wood';
+    let boxCount = wasAlreadyCleared ? 0 : 1;
     let extraBoxes = 0;
-    let bonusShards = 0;
+    let bonusShards = wasAlreadyCleared ? 2 : 0;
+    if (wasAlreadyCleared) {
+      s.collection.starShards += bonusShards;
+    }
     let nextTarget = null;
 
     if (brokeThrough) {
@@ -391,7 +394,7 @@
 
     const collectibleHeroes = MythRPG.data.getCollectibleHeroes();
     const nextPity = s.collection.boxPityCount + 1;
-    const isPityHit = nextPity >= 5;
+    const isPityHit = nextPity >= 10;
 
     let rewardType = 'item'; // 'hero' | 'item'
     let hero = null;
