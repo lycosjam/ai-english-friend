@@ -281,7 +281,7 @@
         clearTimers();
         solved = true;
         shieldGlow = false;
-        if (attemptCount === 1) firstTryCorrect += 1;
+        if (attemptCount <= 2) firstTryCorrect += 1;
         MythRPG.state.recordQuestionAttempt(true, q);
         if (params.wrongMode && q.originWrongKey) {
           MythRPG.state.removeWrongNote(q.originWrongKey);
