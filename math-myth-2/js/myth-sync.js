@@ -9,7 +9,7 @@
 
   /* Google Cloud Console에서 발급한 웹 OAuth 2.0 클라이언트 ID를 여기에 넣으면
      모든 기기에서 별도 입력 없이 바로 구글 로그인으로 동기화할 수 있어요! */
-  const DEFAULT_CLIENT_ID = '';
+  const DEFAULT_CLIENT_ID = '927102495161-nvou792mc2pnkauorpi5itr6cbqa3661.apps.googleusercontent.com';
 
   const SCOPE = 'https://www.googleapis.com/auth/drive.appdata';
   const GIS_SRC = 'https://accounts.google.com/gsi/client';
