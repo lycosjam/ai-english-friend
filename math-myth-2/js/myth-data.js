@@ -1078,6 +1078,46 @@
     });
   });
 
+  /* 단독 푸드 무기 20종 (세트 없음) */
+  const STANDALONE_WEAPONS = [
+    { id: 'weapon_food_baguette',   name: '바삭한 바게트 대검',     rarity: 'common',    effect: 'food_crumb',    effectLabel: '바삭 부스러기 타격' },
+    { id: 'weapon_food_lollipop',   name: '무지개 롤리팝 해머',     rarity: 'common',    effect: 'food_sweet',    effectLabel: '달콤 소용돌이' },
+    { id: 'weapon_food_carrot',     name: '왕당근 찌르기 창',       rarity: 'common',    effect: 'food_pierce',   effectLabel: '당근 돌격' },
+    { id: 'weapon_food_corn',       name: '알알이 옥수수 방망이',   rarity: 'common',    effect: 'food_pop',      effectLabel: '팝콘 폭발' },
+    { id: 'weapon_food_greenonion', name: '싱싱 대파 검',           rarity: 'common',    effect: 'food_slash',    effectLabel: '알싸한 대파 베기' },
+    { id: 'weapon_food_icecream',   name: '트리플 아이스크림 지팡이', rarity: 'rare',    effect: 'food_freeze',   effectLabel: '아이스 스쿱 발사' },
+    { id: 'weapon_food_skewers',    name: '왕꼬치 삼지창',          rarity: 'rare',      effect: 'food_skewer',   effectLabel: '꼬치 연환찌르기' },
+    { id: 'weapon_food_donut',      name: '딸기 도넛 완드',         rarity: 'rare',      effect: 'food_donut',    effectLabel: '도넛 링 날리기' },
+    { id: 'weapon_food_banana',     name: '황금 바나나 부메랑검',   rarity: 'rare',      effect: 'food_banana',   effectLabel: '바나나 커브 베기' },
+    { id: 'weapon_food_drumstick',  name: '왕닭다리 철퇴',          rarity: 'rare',      effect: 'food_meat',     effectLabel: '고기 파워 강타' },
+    { id: 'weapon_food_pizza',      name: '페퍼로니 피자 도끼',     rarity: 'epic',      effect: 'food_pizza',    effectLabel: '치즈 피자 회전참' },
+    { id: 'weapon_food_watermelon', name: '시원한 수박 반달도끼',   rarity: 'epic',      effect: 'food_melon',    effectLabel: '수박씨 연사' },
+    { id: 'weapon_food_hotdog',     name: '메가 핫도그 창',         rarity: 'epic',      effect: 'food_sauce',    effectLabel: '케첩·머스타드 빔' },
+    { id: 'weapon_food_tteokbokki', name: '불꽃 떡볶이 화염검',     rarity: 'epic',      effect: 'food_spicy',    effectLabel: '매운 불꽃 폭발' },
+    { id: 'weapon_food_pineapple',  name: '파인애플 스파이크 철퇴', rarity: 'epic',      effect: 'food_tropic',   effectLabel: '파인애플 충격파' },
+    { id: 'weapon_food_tanghulu',   name: '왕딸기 탕후루 창',       rarity: 'legendary', effect: 'food_tanghulu', effectLabel: '유리알 설탕 섬광' },
+    { id: 'weapon_food_choco',      name: '황금 초콜릿 대검',       rarity: 'legendary', effect: 'food_choco',    effectLabel: '카카오 번개' },
+    { id: 'weapon_food_cake',       name: '생크림 딸기케이크 봉',   rarity: 'legendary', effect: 'food_cream',    effectLabel: '생크림 무지개 폭풍' },
+    { id: 'weapon_food_ramen',      name: '황금 라면 회오리 봉',     rarity: 'legendary', effect: 'food_noodle',   effectLabel: '면발 회오리 폭풍' },
+    { id: 'weapon_food_burger',     name: '슈퍼 더블버거 해머',     rarity: 'legendary', effect: 'food_burger',   effectLabel: '메가 버거 대지분쇄' }
+  ];
+
+  STANDALONE_WEAPONS.forEach(function (src) {
+    const item = {
+      id: src.id,
+      name: src.name,
+      slot: 'weapon',
+      slotLabel: '무기',
+      setId: null,
+      setName: '스페셜 푸드 무기',
+      rarity: src.rarity,
+      effect: src.effect,
+      effectLabel: src.effectLabel
+    };
+    ITEMS.push(item);
+    ITEM_MAP[item.id] = item;
+  });
+
   const UNIT_ORDER = [
     '2-1-u1', '2-1-u2', '2-1-u3', '2-1-u4', '2-1-u5', '2-1-u6',
     '2-2-u1', '2-2-u2', '2-2-u3', '2-2-u4', '2-2-u5', '2-2-u6'

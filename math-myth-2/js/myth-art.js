@@ -727,6 +727,46 @@
         return '<g transform="rotate(22 170 156)"><rect x="166" y="110" width="8" height="68" rx="4" fill="#78350F" stroke="' + INK + '" stroke-width="2.8"/><circle cx="170" cy="92" r="20" fill="#334155" stroke="' + INK + '" stroke-width="3.2"/></g>' + gripThumb;
       case 'weapon_zhouyu':
         return '<g transform="rotate(20 170 156)"><rect x="166" y="148" width="8" height="24" rx="3" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/><rect x="154" y="141" width="32" height="8" rx="4" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/><path d="M163 141 L165 74 L170 62 L175 74 L177 141 Z" fill="#F97316" stroke="' + INK + '" stroke-width="3"/></g>' + gripThumb;
+      case 'weapon_food_baguette':
+        return '<g transform="rotate(22 170 156)"><rect x="162" y="72" width="16" height="100" rx="8" fill="#D97706" stroke="' + INK + '" stroke-width="3"/><line x1="165" y1="92" x2="175" y2="86" stroke="#FEF3C7" stroke-width="3"/><line x1="165" y1="112" x2="175" y2="106" stroke="#FEF3C7" stroke-width="3"/><line x1="165" y1="132" x2="175" y2="126" stroke="#FEF3C7" stroke-width="3"/></g>' + gripThumb;
+      case 'weapon_food_lollipop':
+        return '<g transform="rotate(18 170 156)"><rect x="167" y="108" width="6" height="66" rx="3" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2.6"/><circle cx="170" cy="92" r="22" fill="#EC4899" stroke="' + INK + '" stroke-width="3.2"/><circle cx="170" cy="92" r="13" fill="none" stroke="#FACC15" stroke-width="4"/><circle cx="170" cy="92" r="6" fill="#38BDF8"/></g>' + gripThumb;
+      case 'weapon_food_carrot':
+        return '<g transform="rotate(20 170 156)"><rect x="167" y="132" width="6" height="44" rx="3" fill="#16A34A" stroke="' + INK + '" stroke-width="2.6"/><path d="M158 132 L170 62 L182 132 Z" fill="#F97316" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/></g>' + gripThumb;
+      case 'weapon_food_corn':
+        return '<g transform="rotate(20 170 156)"><rect x="166" y="136" width="8" height="38" rx="4" fill="#22C55E" stroke="' + INK + '" stroke-width="2.6"/><ellipse cx="170" cy="102" rx="14" ry="34" fill="#FACC15" stroke="' + INK + '" stroke-width="3"/><path d="M154 128 Q162 106 164 134 M186 128 Q178 106 176 134" fill="#16A34A" stroke="' + INK + '" stroke-width="2.2"/></g>' + gripThumb;
+      case 'weapon_food_greenonion':
+        return '<g transform="rotate(20 170 156)"><rect x="165" y="130" width="10" height="46" rx="4" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2.8"/><path d="M164 130 L166 64 L174 64 L176 130 Z" fill="#15803D" stroke="' + INK + '" stroke-width="3"/></g>' + gripThumb;
+      case 'weapon_food_icecream':
+        return '<g transform="rotate(18 170 156)"><polygon points="158,108 182,108 170,174" fill="#D97706" stroke="' + INK + '" stroke-width="3"/><circle cx="170" cy="102" r="14" fill="#FB7185" stroke="' + INK + '" stroke-width="2.6"/><circle cx="170" cy="86" r="12" fill="#34D399" stroke="' + INK + '" stroke-width="2.6"/><circle cx="170" cy="72" r="10" fill="#FFFBEB" stroke="' + INK + '" stroke-width="2.6"/></g>' + gripThumb;
+      case 'weapon_food_skewers':
+        return '<g transform="rotate(18 170 156)"><rect x="168" y="60" width="4" height="122" fill="#B45309" stroke="' + INK + '" stroke-width="2"/><circle cx="170" cy="116" r="10" fill="#92400E" stroke="' + INK + '" stroke-width="2.4"/><rect x="158" y="96" width="24" height="10" rx="3" fill="#22C55E" stroke="' + INK + '" stroke-width="2.4"/><circle cx="170" cy="80" r="10" fill="#DC2626" stroke="' + INK + '" stroke-width="2.4"/></g>' + gripThumb;
+      case 'weapon_food_donut':
+        return '<g transform="rotate(18 170 156)"><rect x="167" y="114" width="6" height="62" rx="3" fill="#F472B6" stroke="' + INK + '" stroke-width="2.6"/><circle cx="170" cy="94" r="22" fill="#FB7185" stroke="' + INK + '" stroke-width="3.2"/><circle cx="170" cy="94" r="8" fill="#FEF3C7" stroke="' + INK + '" stroke-width="2.4"/></g>' + gripThumb;
+      case 'weapon_food_banana':
+        return '<g transform="rotate(16 170 156)"><path d="M168 170 C196 144 198 92 168 68 C178 96 176 138 164 166 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/></g>' + gripThumb;
+      case 'weapon_food_drumstick':
+        return '<g transform="rotate(20 170 156)"><rect x="166" y="124" width="8" height="50" rx="4" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2.8"/><ellipse cx="170" cy="98" rx="18" ry="28" fill="#B45309" stroke="' + INK + '" stroke-width="3.2"/></g>' + gripThumb;
+      case 'weapon_food_pizza':
+        return '<g transform="rotate(18 170 156)"><rect x="166" y="92" width="8" height="86" rx="4" fill="#D97706" stroke="' + INK + '" stroke-width="2.6"/><polygon points="168,94 204,76 204,118" fill="#FACC15" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/><circle cx="192" cy="94" r="4.5" fill="#DC2626"/><circle cx="196" cy="106" r="4" fill="#DC2626"/></g>' + gripThumb;
+      case 'weapon_food_watermelon':
+        return '<g transform="rotate(18 170 156)"><rect x="166" y="88" width="8" height="92" rx="4" fill="#92400E" stroke="' + INK + '" stroke-width="2.6"/><path d="M170 72 C204 72 204 122 170 122 Z" fill="#EF4444" stroke="#16A34A" stroke-width="4.5"/></g>' + gripThumb;
+      case 'weapon_food_hotdog':
+        return '<g transform="rotate(20 170 156)"><rect x="166" y="138" width="8" height="38" rx="4" fill="#92400E" stroke="' + INK + '" stroke-width="2.6"/><rect x="156" y="74" width="28" height="66" rx="14" fill="#D97706" stroke="' + INK + '" stroke-width="3"/><rect x="163" y="66" width="14" height="78" rx="7" fill="#DC2626" stroke="' + INK + '" stroke-width="2.6"/></g>' + gripThumb;
+      case 'weapon_food_tteokbokki':
+        return '<g transform="rotate(20 170 156)"><rect x="167" y="128" width="6" height="48" rx="3" fill="#92400E" stroke="' + INK + '" stroke-width="2.6"/><rect x="158" y="72" width="24" height="58" rx="8" fill="#DC2626" stroke="' + INK + '" stroke-width="3"/></g>' + gripThumb;
+      case 'weapon_food_pineapple':
+        return '<g transform="rotate(20 170 156)"><rect x="166" y="122" width="8" height="54" rx="4" fill="#78350F" stroke="' + INK + '" stroke-width="2.6"/><ellipse cx="170" cy="98" rx="18" ry="24" fill="#F59E0B" stroke="' + INK + '" stroke-width="3"/><path d="M158 76 L164 58 L170 74 L176 58 L182 76 Z" fill="#16A34A" stroke="' + INK + '" stroke-width="2.4"/></g>' + gripThumb;
+      case 'weapon_food_tanghulu':
+        return '<g transform="rotate(18 170 156)"><rect x="168" y="62" width="4" height="120" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2"/><circle cx="170" cy="118" r="10" fill="#EF4444" stroke="#E0F2FE" stroke-width="2.5"/><circle cx="170" cy="98" r="10" fill="#4ADE80" stroke="#E0F2FE" stroke-width="2.5"/><circle cx="170" cy="78" r="10" fill="#EF4444" stroke="#E0F2FE" stroke-width="2.5"/></g>' + gripThumb;
+      case 'weapon_food_choco':
+        return '<g transform="rotate(20 170 156)"><rect x="166" y="142" width="8" height="34" rx="3" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/><rect x="157" y="68" width="26" height="76" rx="4" fill="#451A03" stroke="' + INK + '" stroke-width="3"/><line x1="170" y1="68" x2="170" y2="144" stroke="#78350F" stroke-width="2.5"/></g>' + gripThumb;
+      case 'weapon_food_cake':
+        return '<g transform="rotate(18 170 156)"><rect x="166" y="114" width="8" height="64" rx="4" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/><rect x="150" y="96" width="40" height="18" rx="4" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2.8"/><rect x="156" y="82" width="28" height="14" rx="4" fill="#FBCFE8" stroke="' + INK + '" stroke-width="2.6"/><circle cx="170" cy="74" r="6" fill="#DC2626" stroke="' + INK + '" stroke-width="2"/></g>' + gripThumb;
+      case 'weapon_food_ramen':
+        return '<g transform="rotate(18 170 156)"><path d="M150 120 L190 120 L182 140 L158 140 Z" fill="#DC2626" stroke="' + INK + '" stroke-width="2.8"/><path d="M156 120 Q170 72 184 120" fill="none" stroke="#FDE047" stroke-width="10" stroke-linecap="round"/><line x1="164" y1="74" x2="176" y2="174" stroke="#FACC15" stroke-width="4"/></g>' + gripThumb;
+      case 'weapon_food_burger':
+        return '<g transform="rotate(18 170 156)"><rect x="166" y="112" width="8" height="66" rx="4" fill="#92400E" stroke="' + INK + '" stroke-width="2.8"/><path d="M148 94 C148 74 192 74 192 94 Z" fill="#D97706" stroke="' + INK + '" stroke-width="2.8"/><rect x="146" y="94" width="48" height="6" rx="3" fill="#22C55E" stroke="' + INK + '" stroke-width="2"/><rect x="148" y="100" width="44" height="7" rx="3" fill="#451A03" stroke="' + INK + '" stroke-width="2"/><rect x="148" y="107" width="44" height="8" rx="4" fill="#D97706" stroke="' + INK + '" stroke-width="2.6"/></g>' + gripThumb;
       default:
         return '';
     }
@@ -948,6 +988,37 @@
         return '<svg class="fx-svg fx-strike" viewBox="0 0 100 100"><circle cx="50" cy="50" r="32" fill="#F59E0B" stroke="' + INK + '" stroke-width="4"/></svg>';
       case 'crimson_fire':
         return '<svg class="fx-svg fx-strike" viewBox="0 0 100 110"><path d="M50 8 C72 30 88 52 82 80 C76 98 24 98 18 80 C12 52 28 30 50 8 Z" fill="#F97316" stroke="' + INK + '" stroke-width="3.5"/></svg>';
+      case 'food_crumb':
+      case 'food_meat':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 100 100"><circle cx="50" cy="50" r="28" fill="#F59E0B" stroke="' + INK + '" stroke-width="3.5"/><circle cx="26" cy="28" r="6" fill="#FEF3C7"/><circle cx="76" cy="32" r="5" fill="#FEF3C7"/></svg>';
+      case 'food_sweet':
+      case 'food_donut':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 90 90"><circle cx="45" cy="45" r="26" fill="none" stroke="#EC4899" stroke-width="10"/><circle cx="45" cy="45" r="26" fill="none" stroke="#FACC15" stroke-width="4" stroke-dasharray="10 8"/></svg>';
+      case 'food_pierce':
+      case 'food_skewer':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 120 60"><path d="M8 30 L96 30" stroke="#F97316" stroke-width="8" stroke-linecap="round"/><polygon points="114,30 84,12 92,30 84,48" fill="#22C55E" stroke="' + INK + '" stroke-width="3"/></svg>';
+      case 'food_pop':
+      case 'food_tropic':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 100 100"><polygon points="50,6 62,36 94,32 70,54 84,84 52,70 26,90 34,58 8,44 38,38" fill="#FACC15" stroke="' + INK + '" stroke-width="3.5"/></svg>';
+      case 'food_slash':
+      case 'food_banana':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 100 100"><path d="M18 82 C36 26 66 14 90 22 C72 48 50 68 18 82 Z" fill="#22C55E" stroke="' + INK + '" stroke-width="3.5"/></svg>';
+      case 'food_freeze':
+      case 'food_tanghulu':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 90 90"><circle cx="45" cy="45" r="24" fill="#38BDF8" stroke="#FFFFFF" stroke-width="4"/><circle cx="38" cy="36" r="6" fill="#FFFFFF"/></svg>';
+      case 'food_pizza':
+      case 'food_melon':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 100 100"><path d="M22 18 C76 22 96 50 22 82 C54 58 54 42 22 18 Z" fill="#EF4444" stroke="#FACC15" stroke-width="4"/></svg>';
+      case 'food_sauce':
+      case 'food_spicy':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 110 80"><path d="M8 40 C28 14 62 14 84 26 C100 34 100 46 84 54 C62 66 28 66 8 40 Z" fill="#DC2626" stroke="#FACC15" stroke-width="3.5"/></svg>';
+      case 'food_choco':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 100 130"><path d="M62 4 L28 62 L52 62 L36 124 L82 52 L56 52 Z" fill="#78350F" stroke="#FACC15" stroke-width="4"/></svg>';
+      case 'food_cream':
+      case 'food_noodle':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 90 90"><path d="M18 22 Q45 10 72 22 Q45 34 22 44 Q45 54 68 62 Q45 72 34 78" fill="none" stroke="#FACC15" stroke-width="8" stroke-linecap="round"/></svg>';
+      case 'food_burger':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 120 90"><path d="M10 74 Q60 12 110 74" fill="none" stroke="#D97706" stroke-width="11" stroke-linecap="round"/><path d="M24 76 Q60 32 96 76" fill="none" stroke="#22C55E" stroke-width="6" stroke-linecap="round"/></svg>';
       default: // slash
         return '<svg class="fx-svg fx-strike" viewBox="0 0 100 100"><path d="M18 82 C36 30 62 16 88 18 C72 44 50 66 18 82 Z" fill="#FEF08A" stroke="' + INK + '" stroke-width="3.5"/></svg>';
     }
