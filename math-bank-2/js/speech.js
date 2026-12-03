@@ -8,7 +8,8 @@
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
 
-  const MODEL = 'gemini-3.8-live';
+  const LIVE_MODELS = ['gemini-3.8-live', 'gemini-2.5-flash-native-audio-preview-12-2025'];
+  let liveModelIdx = 0;
   const LIVE_STORE_KEY = 'mathbank2_live_tts_v1';
   const SHARED_CONCEPT_STORE_KEY = 'gaenyeom_live_tts_v1';
   const SHARED_WORD_STORE_KEY = 'tent_reader_live_v3';
@@ -537,6 +538,7 @@
       return;
     }
 
+    const activeModel = LIVE_MODELS[liveModelIdx] || LIVE_MODELS[0];
     const sock = new WebSocket(wsUrl(key));
     ws = sock;
     wsConnected = false;
@@ -548,7 +550,7 @@
       turnCount = 0;
       const setupMsg = {
         setup: {
-          model: 'models/' + MODEL,
+          model: 'models/' + activeModel,
           generationConfig: {
             responseModalities: ['AUDIO'],
             speechConfig: {
@@ -587,18 +589,34 @@
 
     sock.onerror = function () {
       if (ws !== sock) return;
+      if (!wsSetupDone && liveModelIdx + 1 < LIVE_MODELS.length) {
+        return; // onclose에서 다음 모델로 자동 재시도
+      }
       closeLiveSocket();
       if (onFail) onFail();
     };
 
-    sock.onclose = function () {
+    sock.onclose = function (ev) {
       if (ws !== sock) return;
+      const wasSetupDone = wsSetupDone;
+      const queued = wsReadyQueue.slice();
       ws = null;
       wsConnected = false;
       wsSetupDone = false;
       wsReadyQueue = [];
       pendingTurns = 0;
       emitStatus();
+
+      // setup 완료 전 1007 등으로 끊겼으면 다음 Live 모델로 자동 폴백 재시도
+      if (!wasSetupDone && ev && ev.code !== 1000 && liveModelIdx + 1 < LIVE_MODELS.length) {
+        liveModelIdx += 1;
+        queued.forEach(function (fn) { wsReadyQueue.push(fn); });
+        ensureLiveSocket(function () {}, onFail);
+        return;
+      }
+      if (!wasSetupDone && onFail) {
+        onFail();
+      }
     };
   }
 
@@ -823,6 +841,7 @@
     if (patch.engine === 'auto' || patch.engine === 'device') liveCfg.engine = patch.engine;
     saveLiveConfig();
     if (prevKey !== getEffectiveApiKey() || prevVoice !== liveCfg.voice || liveCfg.engine === 'device') {
+      if (prevKey !== getEffectiveApiKey()) liveModelIdx = 0;
       closeLiveSocket();
     }
     emitStatus();
