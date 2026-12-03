@@ -16,7 +16,7 @@
       glow: 'rgba(34, 197, 94, 0.45)',
       refund: 1,
       craftCost: 9,
-      heroCraftCost: 5,
+      heroCraftCost: 9,
       order: 1
     },
     rare: {
@@ -29,7 +29,7 @@
       glow: 'rgba(59, 130, 246, 0.5)',
       refund: 3,
       craftCost: 24,
-      heroCraftCost: 10,
+      heroCraftCost: 24,
       order: 2
     },
     epic: {
@@ -42,7 +42,7 @@
       glow: 'rgba(147, 51, 234, 0.55)',
       refund: 7,
       craftCost: 45,
-      heroCraftCost: 18,
+      heroCraftCost: 45,
       order: 3
     },
     legendary: {
@@ -55,7 +55,7 @@
       glow: 'rgba(245, 158, 11, 0.65)',
       refund: 15,
       craftCost: 90,
-      heroCraftCost: 32,
+      heroCraftCost: 90,
       order: 4
     }
   };
