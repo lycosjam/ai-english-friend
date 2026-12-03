@@ -384,6 +384,50 @@
           );
         }).join('');
 
+        const standaloneItems = MythRPG.data.ITEMS.filter(function (it) { return !it.setId; });
+        let standaloneHTML = '';
+        if (standaloneItems.length > 0) {
+          const standaloneOwned = standaloneItems.filter(function (it) {
+            return s.collection.unlockedItems.indexOf(it.id) >= 0;
+          }).length;
+          const standaloneCellsHTML = standaloneItems.map(function (it) {
+            const rar = MythRPG.data.RARITIES[it.rarity] || MythRPG.data.RARITIES.common;
+            const owned = s.collection.unlockedItems.indexOf(it.id) >= 0;
+            const equipped =
+              s.equipped.helmetId === it.id ||
+              s.equipped.outfitId === it.id ||
+              s.equipped.weaponId === it.id;
+            const selectedCraft = !owned && selectedCraftItemId === it.id;
+            const cost = rar.craftCost;
+            const canCraft = !owned && s.collection.starShards >= cost;
+            return (
+              '<button type="button" class="sticker-cell' +
+                (owned ? ' is-owned' : ' is-locked') +
+                (equipped ? ' is-equipped' : '') +
+                (selectedCraft ? ' is-crafting' : '') +
+                (canCraft ? ' can-craft' : '') + '" ' +
+                (owned ? 'draggable="true" ' : '') +
+                'data-item-id="' + it.id + '" style="--rar-color:' + rar.color + ';--rar-soft:' + rar.soft + ';">' +
+                '<div class="st-slot-lbl">' + rar.label + ' · ' + it.slotLabel + (equipped ? ' ✓' : '') + '</div>' +
+                '<div class="st-thumb">' + MythRPG.art.renderItemThumb(it, !owned) + '</div>' +
+                '<div class="st-name">' + it.name + '</div>' +
+                (owned
+                  ? (it.effectLabel ? '<div class="st-sub">⚡ ' + it.effectLabel + '</div>' : '<div class="st-sub is-ready">' + (equipped ? '착용 중!' : '클릭해 착용') + '</div>')
+                  : '<div class="st-cost">✨ ' + cost + '개 제작</div>') +
+              '</button>'
+            );
+          }).join('');
+          standaloneHTML =
+            '<div class="set-row" style="--rar-color:#F59E0B;--rar-soft:#FEF3C7;--rar-dark:#B45309;">' +
+              '<div class="set-row-head">' +
+                '<span class="rar-pill">스페셜</span>' +
+                '<strong class="set-row-title">단독 스페셜 장비</strong>' +
+                '<span class="set-row-cnt">' + standaloneOwned + '/' + standaloneItems.length + ' 수집</span>' +
+              '</div>' +
+              '<div class="set-row-grid">' + standaloneCellsHTML + '</div>' +
+            '</div>';
+        }
+
         let craftBarHTML = '';
         if (selectedCraftItemId) {
           const ci = MythRPG.data.getItem(selectedCraftItemId);
@@ -412,7 +456,7 @@
           }
         }
 
-        rightPane.innerHTML = craftBarHTML + '<div class="sticker-sets-scroll">' + setsHTML + '</div>';
+        rightPane.innerHTML = craftBarHTML + '<div class="sticker-sets-scroll">' + setsHTML + standaloneHTML + '</div>';
       } else {
         // 그리스 신 도감: 등급 배지 + 보상 상자 등장 안내 + 별 조각 확정 소환 바!
         let heroCraftBarHTML = '';
