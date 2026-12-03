@@ -908,12 +908,15 @@
     };
     const cls = 'paper-doll' + (opts.className ? ' ' + opts.className : '');
     const mood = opts.mood || 'idle';
+    const getR = (id) => (MythRPG.data && MythRPG.data.getItem(id) && MythRPG.data.getItem(id).rarity) || 'common';
+    const heroR = (MythRPG.data && MythRPG.data.getHero(eq.heroId) && MythRPG.data.getHero(eq.heroId).rarity) || 'common';
+    const fxFilter = (r) => r === 'legendary' ? 'drop-shadow(0 0 6px #FACC15)' : r === 'epic' ? 'drop-shadow(0 0 5px #A855F7)' : r === 'rare' ? 'drop-shadow(0 0 4px #38BDF8)' : 'none';
     return (
       '<div class="' + cls + '">' +
-        '<div class="pd-layer pd-layer-1">' + renderHeroLayer(eq.heroId, mood) + '</div>' +
-        '<div class="pd-layer pd-layer-2">' + renderOutfitLayer(eq.outfitId) + '</div>' +
-        '<div class="pd-layer pd-layer-3">' + renderHelmetLayer(eq.helmetId) + '</div>' +
-        '<div class="pd-layer pd-layer-4">' + renderWeaponLayer(eq.weaponId) + '</div>' +
+        '<div class="pd-layer pd-layer-1" style="filter:' + fxFilter(heroR) + '">' + renderHeroLayer(eq.heroId, mood) + '</div>' +
+        '<div class="pd-layer pd-layer-2" style="filter:' + fxFilter(getR(eq.outfitId)) + '">' + renderOutfitLayer(eq.outfitId) + '</div>' +
+        '<div class="pd-layer pd-layer-3" style="filter:' + fxFilter(getR(eq.helmetId)) + '">' + renderHelmetLayer(eq.helmetId) + '</div>' +
+        '<div class="pd-layer pd-layer-4" style="filter:' + fxFilter(getR(eq.weaponId)) + '">' + renderWeaponLayer(eq.weaponId) + '</div>' +
       '</div>'
     );
   }
