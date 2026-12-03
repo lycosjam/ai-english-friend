@@ -40,6 +40,30 @@
       case 'cupid_curl':
         return '<circle cx="74" cy="108" r="14" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.8"/>' +
                '<circle cx="166" cy="108" r="14" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.8"/>';
+      case 'tk_lubu_topknot':
+        return '<path d="M108 46 L112 18 L128 18 L132 46 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3"/><rect x="108" y="38" width="24" height="7" rx="3" fill="#FACC15" stroke="' + INK + '" stroke-width="2"/>';
+      case 'tk_guanyu_flow':
+        return '<rect x="110" y="24" width="20" height="22" rx="6" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3"/><path d="M74 88 C66 116 68 152 80 166 L160 166 C172 152 174 116 166 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk_liubei_noble':
+        return '<circle cx="120" cy="34" r="14" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3"/><line x1="98" y1="34" x2="142" y2="34" stroke="#FACC15" stroke-width="4" stroke-linecap="round"/>';
+      case 'tk_zhangfei_lion':
+        return '<path d="M68 112 L52 96 L68 88 L56 68 L78 68 L84 42 L104 52 L120 32 L136 52 L156 42 L162 68 L184 68 L172 88 L188 96 L172 112 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>';
+      case 'tk_zhaoyun_tail':
+        return '<path d="M120 42 C156 40 176 78 166 136 C154 126 150 96 138 76 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>';
+      case 'tk_huangzhong_elder':
+        return '<circle cx="120" cy="34" r="16" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3"/><circle cx="72" cy="96" r="14" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.8"/><circle cx="168" cy="96" r="14" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.8"/>';
+      case 'tk_zhugeliang_sage':
+        return '<path d="M76 88 C68 116 70 150 82 162 L158 162 C170 150 172 116 164 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk_caocao_slick':
+        return '<path d="M74 88 C68 110 72 132 84 140 L156 140 C168 132 172 110 166 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk_xiahoudun_wild':
+        return '<path d="M72 90 L58 64 L80 62 L92 38 L116 48 L136 32 L152 54 L178 60 L166 90 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>';
+      case 'tk_machao_mane':
+        return '<path d="M68 86 C54 114 58 152 78 164 L162 164 C182 152 186 114 172 86 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk_xuzhu_mohawk':
+        return '<path d="M108 46 L112 22 L128 22 L132 46 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3"/>';
+      case 'tk_zhouyu_ribbon':
+        return '<path d="M76 88 C68 116 70 150 82 162 L158 162 C170 150 172 116 164 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/><path d="M74 82 L54 134 L66 138 L80 94 Z" fill="#EF4444" stroke="' + INK + '" stroke-width="2.2"/><path d="M166 82 L186 134 L174 138 L160 94 Z" fill="#EF4444" stroke="' + INK + '" stroke-width="2.2"/>';
       default:
         return '';
     }
@@ -97,6 +121,30 @@
       case 'cupid_curl':
         return '<path d="M76 88 C74 52 98 44 120 44 C142 44 166 52 164 88 C154 74 142 82 130 70 C120 82 110 82 100 70 C90 82 82 76 76 88 Z" fill="' + c + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>' +
                '<path d="M115 44 Q122 30 130 43" fill="none" stroke="' + s + '" stroke-width="3.2" stroke-linecap="round"/>';
+      case 'tk_lubu_topknot':
+        return '<path d="M76 88 C75 52 98 44 120 44 C142 44 165 52 164 88 C150 70 132 76 120 82 C108 76 90 70 76 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk_guanyu_flow':
+        return '<path d="M76 88 C76 54 98 45 120 45 C142 45 164 54 164 88 C150 74 134 72 120 66 C106 72 90 74 76 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/><path d="M108 118 Q120 156 120 174 Q120 156 132 118 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.6"/>';
+      case 'tk_liubei_noble':
+        return '<path d="M76 88 C76 54 98 45 120 45 C142 45 164 54 164 88 C152 76 136 74 120 72 C104 74 88 76 76 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk_zhangfei_lion':
+        return '<path d="M75 88 C74 52 96 44 120 44 C144 44 166 52 165 88 C152 72 138 78 120 68 C102 78 88 72 75 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/><path d="M98 114 Q120 106 142 114 Q130 124 120 118 Q110 124 98 114 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.4"/>';
+      case 'tk_zhaoyun_tail':
+        return '<path d="M76 88 C76 54 98 45 120 45 C142 45 164 54 164 88 C148 70 128 74 106 86 C94 76 84 78 76 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk_huangzhong_elder':
+        return '<path d="M76 88 C76 54 98 45 120 45 C142 45 164 54 164 88 C150 74 136 72 120 68 C104 72 90 74 76 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/><path d="M104 118 Q120 148 136 118 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.6"/>';
+      case 'tk_zhugeliang_sage':
+        return '<path d="M76 88 C76 54 98 45 120 45 C142 45 164 54 164 88 C150 72 132 68 120 62 C108 68 90 72 76 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk_caocao_slick':
+        return '<path d="M77 88 C76 52 98 44 120 44 C142 44 164 52 163 88 C152 68 134 66 120 66 C106 66 88 68 77 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk_xiahoudun_wild':
+        return '<path d="M76 88 C75 52 98 44 120 44 C142 44 165 52 164 88 C150 72 136 74 122 68 L104 98 L90 74 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/><line x1="82" y1="84" x2="156" y2="104" stroke="#0F172A" stroke-width="3.5"/><circle cx="104" cy="95" r="9.5" fill="#0F172A" stroke="#FACC15" stroke-width="2"/>';
+      case 'tk_machao_mane':
+        return '<path d="M75 88 C74 52 96 44 120 44 C144 44 166 52 165 88 C152 72 138 78 120 66 C102 78 88 72 75 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk_xuzhu_mohawk':
+        return '<path d="M80 86 C82 56 100 46 120 46 C140 46 158 56 160 86 C148 72 134 70 120 70 C106 70 92 72 80 86 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'tk_zhouyu_ribbon':
+        return '<path d="M76 88 C76 54 98 45 120 45 C142 45 164 54 164 88 C150 74 134 72 120 66 C106 72 90 74 76 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
       default:
         return '';
     }
@@ -334,6 +382,30 @@
           '<polygon points="120,142 132,158 120,174 108,158" fill="#38BDF8" stroke="#FACC15" stroke-width="3"/>' +
           '<rect x="82" y="174" width="76" height="9" rx="4" fill="#7C3AED" stroke="' + INK + '" stroke-width="2.4"/>'
         );
+      case 'armor_lubu':
+        return '<path d="M62 136 C46 164 52 198 76 204 L164 204 C188 198 194 164 178 136 Z" fill="#991B1B" stroke="' + INK + '" stroke-width="3.2"/><path d="M83 133 Q120 143 157 133 L160 192 Q120 200 80 192 Z" fill="#DC2626" stroke="' + INK + '" stroke-width="3.2"/><path d="M90 137 L150 177 M150 137 L90 177" stroke="#FACC15" stroke-width="6" stroke-linecap="round"/><circle cx="76" cy="141" r="12" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/><circle cx="164" cy="141" r="12" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/>';
+      case 'armor_guanyu':
+        return '<path d="M64 136 C48 164 54 198 78 202 L162 202 C186 198 192 164 176 136 Z" fill="#065F46" stroke="' + INK + '" stroke-width="3.2"/><path d="M84 133 Q120 143 156 133 L159 192 Q120 200 81 192 Z" fill="#047857" stroke="' + INK + '" stroke-width="3.2"/><circle cx="120" cy="158" r="13" fill="#10B981" stroke="#FACC15" stroke-width="3"/><circle cx="76" cy="141" r="12" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/><circle cx="164" cy="141" r="12" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/>';
+      case 'armor_liubei':
+        return '<path d="M64 136 C48 164 54 198 78 202 L162 202 C186 198 192 164 176 136 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3.2"/><path d="M84 133 Q120 143 156 133 L161 194 Q120 202 79 194 Z" fill="#B91C1C" stroke="' + INK + '" stroke-width="3.2"/><path d="M88 136 L148 176" stroke="#FACC15" stroke-width="6" stroke-linecap="round"/><rect x="82" y="173" width="76" height="10" rx="4" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/>';
+      case 'armor_zhangfei':
+        return '<path d="M62 136 C46 164 52 198 76 204 L164 204 C188 198 194 164 178 136 Z" fill="#7F1D1D" stroke="' + INK + '" stroke-width="3.2"/><path d="M83 133 Q120 143 157 133 L160 192 Q120 200 80 192 Z" fill="#1E293B" stroke="' + INK + '" stroke-width="3.2"/><circle cx="76" cy="141" r="13" fill="#0F172A" stroke="#F59E0B" stroke-width="3"/><circle cx="164" cy="141" r="13" fill="#0F172A" stroke="#F59E0B" stroke-width="3"/><rect x="82" y="172" width="76" height="11" rx="4" fill="#F59E0B" stroke="' + INK + '" stroke-width="2.6"/>';
+      case 'armor_zhaoyun':
+        return '<path d="M64 136 C48 164 54 198 78 202 L162 202 C186 198 192 164 176 136 Z" fill="#0EA5E9" stroke="' + INK + '" stroke-width="3.2"/><path d="M84 133 Q120 143 156 133 L159 192 Q120 200 81 192 Z" fill="#F8FAFC" stroke="' + INK + '" stroke-width="3.2"/><polygon points="120,146 130,158 120,170 110,158" fill="#38BDF8" stroke="' + INK + '" stroke-width="2.4"/><circle cx="76" cy="141" r="12" fill="#E2E8F0" stroke="' + INK + '" stroke-width="2.8"/><circle cx="164" cy="141" r="12" fill="#E2E8F0" stroke="' + INK + '" stroke-width="2.8"/>';
+      case 'armor_huangzhong':
+        return '<path d="M70 138 C56 162 60 194 80 198 L160 198 C180 194 184 162 170 138 Z" fill="#B45309" stroke="' + INK + '" stroke-width="3"/><path d="M84 133 Q120 143 156 133 L158 190 Q120 198 82 190 Z" fill="#D97706" stroke="' + INK + '" stroke-width="3.2"/><rect x="82" y="170" width="76" height="10" rx="4" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/>';
+      case 'armor_zhugeliang':
+        return '<path d="M66 138 C50 164 56 198 78 202 L162 202 C184 198 190 164 174 138 Z" fill="#38BDF8" stroke="' + INK + '" stroke-width="3"/><path d="M84 133 Q120 143 156 133 L162 194 Q120 202 78 194 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="3.2"/><path d="M88 134 L120 164 L152 134" fill="none" stroke="#0284C7" stroke-width="4.5"/><circle cx="120" cy="158" r="10" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/>';
+      case 'armor_caocao':
+        return '<path d="M62 136 C46 164 52 198 76 204 L164 204 C188 198 194 164 178 136 Z" fill="#6D28D9" stroke="' + INK + '" stroke-width="3.2"/><path d="M83 133 Q120 143 157 133 L160 192 Q120 200 80 192 Z" fill="#1E1B4B" stroke="' + INK + '" stroke-width="3.2"/><polygon points="120,146 131,158 120,170 109,158" fill="#A855F7" stroke="#FACC15" stroke-width="2.6"/><circle cx="76" cy="141" r="12" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/><circle cx="164" cy="141" r="12" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/>';
+      case 'armor_xiahoudun':
+        return '<path d="M64 136 C48 164 54 198 78 202 L162 202 C186 198 192 164 176 136 Z" fill="#991B1B" stroke="' + INK + '" stroke-width="3.2"/><path d="M83 133 Q120 143 157 133 L159 192 Q120 200 81 192 Z" fill="#334155" stroke="' + INK + '" stroke-width="3.2"/><path d="M90 137 L150 177 M150 137 L90 177" stroke="#DC2626" stroke-width="6" stroke-linecap="round"/><circle cx="76" cy="141" r="12" fill="#1E293B" stroke="' + INK + '" stroke-width="2.8"/><circle cx="164" cy="141" r="12" fill="#1E293B" stroke="' + INK + '" stroke-width="2.8"/>';
+      case 'armor_machao':
+        return '<path d="M64 136 C48 164 54 198 78 202 L162 202 C186 198 192 164 176 136 Z" fill="#E2E8F0" stroke="' + INK + '" stroke-width="3.2"/><path d="M84 133 Q120 143 156 133 L159 192 Q120 200 81 192 Z" fill="#0284C7" stroke="' + INK + '" stroke-width="3.2"/><circle cx="76" cy="141" r="12" fill="#E2E8F0" stroke="' + INK + '" stroke-width="2.8"/><circle cx="164" cy="141" r="12" fill="#E2E8F0" stroke="' + INK + '" stroke-width="2.8"/><rect x="82" y="172" width="76" height="10" rx="4" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/>';
+      case 'armor_xuzhu':
+        return '<path d="M83 133 Q120 143 157 133 L161 192 Q120 200 79 192 Z" fill="#B45309" stroke="' + INK + '" stroke-width="3.2"/><path d="M90 136 L146 168" stroke="#78350F" stroke-width="7" stroke-linecap="round"/><rect x="82" y="170" width="76" height="12" rx="4" fill="#451A03" stroke="' + INK + '" stroke-width="2.6"/><circle cx="120" cy="176" r="7" fill="#FACC15" stroke="' + INK + '" stroke-width="2.2"/>';
+      case 'armor_zhouyu':
+        return '<path d="M64 136 C48 164 54 198 78 202 L162 202 C186 198 192 164 176 136 Z" fill="#F97316" stroke="' + INK + '" stroke-width="3.2"/><path d="M84 133 Q120 143 156 133 L159 192 Q120 200 81 192 Z" fill="#DC2626" stroke="' + INK + '" stroke-width="3.2"/><circle cx="76" cy="141" r="12" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/><circle cx="164" cy="141" r="12" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/><rect x="82" y="172" width="76" height="10" rx="4" fill="#FFFFFF" stroke="' + INK + '" stroke-width="2.4"/>';
       default:
         return '';
     }
@@ -454,6 +526,30 @@
           '<path d="M78 70 Q120 62 162 70" fill="none" stroke="#A855F7" stroke-width="4.5"/>' +
           '<polygon points="120,40 128,54 120,66 112,54" fill="#38BDF8" stroke="' + INK + '" stroke-width="2.4"/>'
         );
+      case 'helm_lubu':
+        return '<path d="M98 46 C86 24 68 18 58 26 C72 28 84 36 92 50 Z" fill="#EF4444" stroke="' + INK + '" stroke-width="2.8"/><path d="M142 46 C154 24 172 18 182 26 C168 28 156 36 148 50 Z" fill="#EF4444" stroke="' + INK + '" stroke-width="2.8"/><path d="M80 73 L86 44 L104 56 L120 34 L136 56 L154 44 L160 73 Q120 65 80 73 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'helm_guanyu':
+        return '<path d="M76 77 C76 44 96 36 120 36 C144 36 164 44 164 77 Q120 67 76 77 Z" fill="#047857" stroke="' + INK + '" stroke-width="3.2"/><path d="M76 72 Q120 63 164 72" fill="none" stroke="#FACC15" stroke-width="4.5"/><circle cx="120" cy="54" r="6.5" fill="#FACC15" stroke="' + INK + '" stroke-width="2.2"/>';
+      case 'helm_liubei':
+        return '<rect x="74" y="42" width="92" height="10" rx="3" fill="#991B1B" stroke="' + INK + '" stroke-width="2.8"/><path d="M84 72 L88 52 L152 52 L156 72 Q120 65 84 72 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3"/>';
+      case 'helm_zhangfei':
+        return '<path d="M76 78 C76 44 96 36 120 36 C144 36 164 44 164 78 Q120 68 76 78 Z" fill="#1E293B" stroke="' + INK + '" stroke-width="3.2"/><path d="M82 54 L60 28 L88 44 Z M158 54 L180 28 L152 44 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/>';
+      case 'helm_zhaoyun':
+        return '<path d="M76 77 C76 44 96 36 120 36 C144 36 164 44 164 77 Q120 67 76 77 Z" fill="#E2E8F0" stroke="' + INK + '" stroke-width="3.2"/><path d="M112 38 L120 16 L128 38 Z" fill="#38BDF8" stroke="' + INK + '" stroke-width="2.4"/>';
+      case 'helm_huangzhong':
+        return '<path d="M76 75 Q120 63 164 75 L163 85 Q120 73 77 85 Z" fill="#DC2626" stroke="' + INK + '" stroke-width="3"/><rect x="108" y="64" width="24" height="14" rx="3" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/>';
+      case 'helm_zhugeliang':
+        return '<path d="M80 74 L86 42 L154 42 L160 74 Q120 66 80 74 Z" fill="#1E293B" stroke="' + INK + '" stroke-width="3.2"/><path d="M80 70 Q120 62 160 70" fill="none" stroke="#FACC15" stroke-width="4"/><polygon points="120,48 126,56 120,64 114,56" fill="#38BDF8" stroke="' + INK + '" stroke-width="2"/>';
+      case 'helm_caocao':
+        return '<path d="M78 73 L84 40 L102 56 L120 28 L138 56 L156 40 L162 73 Q120 65 78 73 Z" fill="#1E1B4B" stroke="' + INK + '" stroke-width="3.2"/><path d="M78 70 Q120 62 162 70" fill="none" stroke="#FACC15" stroke-width="4.5"/>';
+      case 'helm_xiahoudun':
+        return '<path d="M76 77 C76 44 96 36 120 36 C144 36 164 44 164 77 Q120 67 76 77 Z" fill="#334155" stroke="' + INK + '" stroke-width="3.2"/><path d="M112 40 L120 18 L128 40 Z" fill="#EF4444" stroke="' + INK + '" stroke-width="2.4"/>';
+      case 'helm_machao':
+        return '<path d="M76 77 C76 44 96 36 120 36 C144 36 164 44 164 77 Q120 67 76 77 Z" fill="#E2E8F0" stroke="' + INK + '" stroke-width="3.2"/><circle cx="86" cy="42" r="9" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/><circle cx="154" cy="42" r="9" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/>';
+      case 'helm_xuzhu':
+        return '<path d="M76 75 Q120 63 164 75 L163 85 Q120 73 77 85 Z" fill="#451A03" stroke="' + INK + '" stroke-width="3"/><circle cx="102" cy="72" r="4.5" fill="#E2E8F0"/><circle cx="120" cy="70" r="4.5" fill="#E2E8F0"/><circle cx="138" cy="72" r="4.5" fill="#E2E8F0"/>';
+      case 'helm_zhouyu':
+        return '<path d="M82 73 L88 46 L104 56 L120 38 L136 56 L152 46 L158 73 Q120 65 82 73 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3"/><circle cx="120" cy="56" r="6" fill="#F97316" stroke="' + INK + '" stroke-width="2.2"/>';
       default:
         return '';
     }
@@ -607,6 +703,30 @@
             '<circle cx="170" cy="78" r="10" fill="#38BDF8" stroke="' + INK + '" stroke-width="2.4"/>' +
           '</g>' + gripThumb
         );
+      case 'weapon_lubu':
+        return '<g transform="rotate(18 170 156)"><rect x="166" y="84" width="8" height="104" rx="4" fill="#1E293B" stroke="' + INK + '" stroke-width="2.8"/><path d="M170 48 L180 86 L170 80 L160 86 Z" fill="#E2E8F0" stroke="' + INK + '" stroke-width="3"/><path d="M174 88 C202 82 208 112 174 114 C190 106 190 94 174 88 Z" fill="#E2E8F0" stroke="' + INK + '" stroke-width="2.8"/></g>' + gripThumb;
+      case 'weapon_guanyu':
+        return '<g transform="rotate(18 170 156)"><rect x="166" y="88" width="8" height="100" rx="4" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/><path d="M168 54 C198 62 204 98 172 108 L168 92 Z" fill="#E2E8F0" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/><circle cx="170" cy="100" r="7" fill="#10B981" stroke="' + INK + '" stroke-width="2.2"/></g>' + gripThumb;
+      case 'weapon_liubei':
+        return '<g transform="rotate(18 170 156)"><rect x="160" y="146" width="7" height="24" rx="3" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/><path d="M158 146 L160 76 L164 64 L168 76 L169 146 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/><rect x="173" y="146" width="7" height="24" rx="3" fill="#FACC15" stroke="' + INK + '" stroke-width="2.4"/><path d="M171 146 L173 80 L177 68 L181 80 L182 146 Z" fill="#E2E8F0" stroke="' + INK + '" stroke-width="2.6"/></g>' + gripThumb;
+      case 'weapon_zhangfei':
+        return '<g transform="rotate(18 170 156)"><rect x="166" y="92" width="8" height="98" rx="4" fill="#1E293B" stroke="' + INK + '" stroke-width="2.8"/><path d="M170 92 L162 78 L178 64 L164 50 L174 42" fill="none" stroke="#E2E8F0" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>' + gripThumb;
+      case 'weapon_zhaoyun':
+        return '<g transform="rotate(18 170 156)"><rect x="166" y="88" width="8" height="100" rx="4" fill="#E2E8F0" stroke="' + INK + '" stroke-width="2.8"/><path d="M170 48 L181 90 L170 84 L159 90 Z" fill="#38BDF8" stroke="' + INK + '" stroke-width="3"/></g>' + gripThumb;
+      case 'weapon_huangzhong':
+        return '<g transform="rotate(12 170 156)"><path d="M168 78 C206 96 206 172 168 190" fill="none" stroke="#FACC15" stroke-width="9" stroke-linecap="round"/><line x1="168" y1="80" x2="168" y2="188" stroke="#FEF08A" stroke-width="2.4"/><line x1="158" y1="134" x2="212" y2="134" stroke="#F97316" stroke-width="4.5" stroke-linecap="round"/></g>' + gripThumb;
+      case 'weapon_zhugeliang':
+        return '<g transform="rotate(18 170 156)"><rect x="167" y="130" width="6" height="42" rx="3" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/><path d="M146 126 C142 94 156 76 170 76 C184 76 198 94 194 126 Q170 136 146 126 Z" fill="#FFFFFF" stroke="' + INK + '" stroke-width="3"/></g>' + gripThumb;
+      case 'weapon_caocao':
+        return '<g transform="rotate(20 170 156)"><rect x="166" y="148" width="8" height="24" rx="3" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/><rect x="154" y="141" width="32" height="8" rx="4" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/><path d="M163 141 L165 74 L170 62 L175 74 L177 141 Z" fill="#38BDF8" stroke="' + INK + '" stroke-width="3"/></g>' + gripThumb;
+      case 'weapon_xiahoudun':
+        return '<g transform="rotate(20 170 156)"><rect x="166" y="146" width="8" height="28" rx="3" fill="#1E293B" stroke="' + INK + '" stroke-width="2.6"/><path d="M162 146 L162 72 L182 82 L178 146 Z" fill="#E2E8F0" stroke="' + INK + '" stroke-width="3" stroke-linejoin="round"/></g>' + gripThumb;
+      case 'weapon_machao':
+        return '<g transform="rotate(18 170 156)"><rect x="166" y="88" width="8" height="100" rx="4" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/><circle cx="170" cy="92" r="9" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/><path d="M170 48 L180 86 L170 80 L160 86 Z" fill="#E2E8F0" stroke="' + INK + '" stroke-width="3"/></g>' + gripThumb;
+      case 'weapon_xuzhu':
+        return '<g transform="rotate(22 170 156)"><rect x="166" y="110" width="8" height="68" rx="4" fill="#78350F" stroke="' + INK + '" stroke-width="2.8"/><circle cx="170" cy="92" r="20" fill="#334155" stroke="' + INK + '" stroke-width="3.2"/></g>' + gripThumb;
+      case 'weapon_zhouyu':
+        return '<g transform="rotate(20 170 156)"><rect x="166" y="148" width="8" height="24" rx="3" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/><rect x="154" y="141" width="32" height="8" rx="4" fill="#FACC15" stroke="' + INK + '" stroke-width="2.6"/><path d="M163 141 L165 74 L170 62 L175 74 L177 141 Z" fill="#F97316" stroke="' + INK + '" stroke-width="3"/></g>' + gripThumb;
       default:
         return '';
     }
@@ -804,6 +924,30 @@
         return '<svg class="fx-svg fx-projectile" viewBox="0 0 90 90"><path d="M45 10 L76 24 L72 56 C70 70 57 80 45 84 C33 80 20 70 18 56 L14 24 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="3.8"/><polygon points="45,26 50,40 64,40 53,48 57,62 45,54 33,62 37,48 26,40 40,40" fill="#FFFFFF"/></svg>';
       case 'pierce':
         return '<svg class="fx-svg fx-projectile" viewBox="0 0 120 60"><path d="M8 30 L96 30" stroke="#F59E0B" stroke-width="8" stroke-linecap="round"/><polygon points="114,30 84,12 92,30 84,48" fill="#FEF08A" stroke="' + INK + '" stroke-width="3"/></svg>';
+      case 'halberd_wave':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 120 90"><path d="M24 12 C78 16 102 45 24 78 C58 54 58 36 24 12 Z" fill="#DC2626" stroke="' + INK + '" stroke-width="3.5"/></svg>';
+      case 'dragon_slash':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 120 90"><path d="M18 68 C36 18 82 14 104 42 C82 44 74 62 92 74 L18 68 Z" fill="#10B981" stroke="' + INK + '" stroke-width="3.5"/></svg>';
+      case 'royal_dragon':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 100 110"><polygon points="50,6 62,38 96,38 68,58 78,92 50,72 22,92 32,58 4,38 38,38" fill="#FACC15" stroke="' + INK + '" stroke-width="3.5"/></svg>';
+      case 'roar_quake':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 120 90"><path d="M12 72 Q60 12 108 72" fill="none" stroke="#F97316" stroke-width="11" stroke-linecap="round"/></svg>';
+      case 'dragon_pierce':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 120 60"><path d="M8 30 L96 30" stroke="#38BDF8" stroke-width="8" stroke-linecap="round"/><polygon points="114,30 84,12 92,30 84,48" fill="#E0F2FE" stroke="' + INK + '" stroke-width="3"/></svg>';
+      case 'meteor_arrow':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 110 60"><line x1="10" y1="30" x2="88" y2="30" stroke="#F97316" stroke-width="7" stroke-linecap="round"/><polygon points="104,30 80,14 86,30 80,46" fill="#FEF08A" stroke="' + INK + '" stroke-width="3"/></svg>';
+      case 'wind_gale':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 90 90"><path d="M18 22 Q45 10 72 22 Q45 34 22 44 Q45 54 68 62 Q45 72 34 78" fill="none" stroke="#38BDF8" stroke-width="8" stroke-linecap="round"/></svg>';
+      case 'dark_sovereign':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 100 110"><path d="M50 8 C74 32 88 54 80 82 C72 98 28 98 20 82 C12 54 26 32 50 8 Z" fill="#6D28D9" stroke="' + INK + '" stroke-width="3.5"/></svg>';
+      case 'wolf_cleave':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 100 100"><path d="M18 18 L82 82" stroke="#DC2626" stroke-width="14" stroke-linecap="round"/></svg>';
+      case 'lion_charge':
+        return '<svg class="fx-svg fx-projectile" viewBox="0 0 120 60"><path d="M8 30 L96 30" stroke="#FACC15" stroke-width="9" stroke-linecap="round"/><polygon points="114,30 84,12 92,30 84,48" fill="#FFFFFF" stroke="' + INK + '" stroke-width="3"/></svg>';
+      case 'tiger_smash':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 100 100"><circle cx="50" cy="50" r="32" fill="#F59E0B" stroke="' + INK + '" stroke-width="4"/></svg>';
+      case 'crimson_fire':
+        return '<svg class="fx-svg fx-strike" viewBox="0 0 100 110"><path d="M50 8 C72 30 88 52 82 80 C76 98 24 98 18 80 C12 52 28 30 50 8 Z" fill="#F97316" stroke="' + INK + '" stroke-width="3.5"/></svg>';
       default: // slash
         return '<svg class="fx-svg fx-strike" viewBox="0 0 100 100"><path d="M18 82 C36 30 62 16 88 18 C72 44 50 66 18 82 Z" fill="#FEF08A" stroke="' + INK + '" stroke-width="3.5"/></svg>';
     }

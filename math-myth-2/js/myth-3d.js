@@ -25,7 +25,19 @@ const OUTFIT_STYLES = {
   armor_ares:         { body: 0x991B1B, sleeve: 0x450A0A, trim: 0xF59E0B, pants: 0x1E293B, boot: 0x7F1D1D, cape: 0xDC2626, emblem: 0xF97316, metal: 0.64, rough: 0.30, pauldron: true,  soccer: false },
   armor_champ_soccer: { body: 0x1E3A8A, sleeve: 0x1D4ED8, trim: 0xFACC15, pants: 0x0F172A, boot: 0xF59E0B, cape: 0xFACC15, emblem: 0xFEF08A, metal: 0.38, rough: 0.32, pauldron: false, soccer: true  },
   armor_zeus:         { body: 0xFFFBEB, sleeve: 0xFEF3C7, trim: 0xFACC15, pants: 0x1D4ED8, boot: 0xF59E0B, cape: 0x2563EB, emblem: 0x38BDF8, metal: 0.54, rough: 0.25, pauldron: true,  soccer: false },
-  armor_hades:        { body: 0x1E1B4B, sleeve: 0x312E81, trim: 0xA855F7, pants: 0x0F172A, boot: 0x4C1D95, cape: 0x4C1D95, emblem: 0x38BDF8, metal: 0.58, rough: 0.26, pauldron: true,  soccer: false }
+  armor_hades:        { body: 0x1E1B4B, sleeve: 0x312E81, trim: 0xA855F7, pants: 0x0F172A, boot: 0x4C1D95, cape: 0x4C1D95, emblem: 0x38BDF8, metal: 0.58, rough: 0.26, pauldron: true,  soccer: false },
+  armor_lubu:         { body: 0xDC2626, sleeve: 0x991B1B, trim: 0xFACC15, pants: 0x1E293B, boot: 0x7F1D1D, cape: 0xB91C1C, emblem: 0xF59E0B, metal: 0.65, rough: 0.28, pauldron: true,  soccer: false },
+  armor_guanyu:       { body: 0x047857, sleeve: 0x065F46, trim: 0xFACC15, pants: 0x1E293B, boot: 0x064E3B, cape: 0x059669, emblem: 0x34D399, metal: 0.56, rough: 0.28, pauldron: true,  soccer: false },
+  armor_liubei:       { body: 0xB91C1C, sleeve: 0x991B1B, trim: 0xFACC15, pants: 0x78350F, boot: 0x92400E, cape: 0xFACC15, emblem: 0xFEF08A, metal: 0.48, rough: 0.30, pauldron: true,  soccer: false },
+  armor_zhangfei:     { body: 0x1E293B, sleeve: 0x0F172A, trim: 0xF59E0B, pants: 0x1E293B, boot: 0x451A03, cape: 0x7F1D1D, emblem: 0xF97316, metal: 0.68, rough: 0.30, pauldron: true,  soccer: false },
+  armor_zhaoyun:      { body: 0xF8FAFC, sleeve: 0xE2E8F0, trim: 0x38BDF8, pants: 0x0284C7, boot: 0xCBD5E1, cape: 0x0EA5E9, emblem: 0x38BDF8, metal: 0.62, rough: 0.24, pauldron: true,  soccer: false },
+  armor_huangzhong:   { body: 0xD97706, sleeve: 0x92400E, trim: 0xFACC15, pants: 0x78350F, boot: 0x451A03, cape: 0xB45309, emblem: 0xF59E0B, metal: 0.34, rough: 0.46, pauldron: false, soccer: false },
+  armor_zhugeliang:   { body: 0xFFFFFF, sleeve: 0xE0F2FE, trim: 0x0284C7, pants: 0x1E293B, boot: 0x0F172A, cape: 0x38BDF8, emblem: 0xFACC15, metal: 0.16, rough: 0.42, pauldron: false, soccer: false },
+  armor_caocao:       { body: 0x1E1B4B, sleeve: 0x312E81, trim: 0xFACC15, pants: 0x0F172A, boot: 0x312E81, cape: 0x6D28D9, emblem: 0xA855F7, metal: 0.62, rough: 0.26, pauldron: true,  soccer: false },
+  armor_xiahoudun:    { body: 0x334155, sleeve: 0x1E293B, trim: 0xDC2626, pants: 0x0F172A, boot: 0x1E293B, cape: 0x991B1B, emblem: 0xEF4444, metal: 0.72, rough: 0.28, pauldron: true,  soccer: false },
+  armor_machao:       { body: 0x0284C7, sleeve: 0xE2E8F0, trim: 0xFACC15, pants: 0x1E3A8A, boot: 0xCBD5E1, cape: 0xE2E8F0, emblem: 0x38BDF8, metal: 0.64, rough: 0.24, pauldron: true,  soccer: false },
+  armor_xuzhu:        { body: 0xB45309, sleeve: 0xF2C195, trim: 0x78350F, pants: 0x451A03, boot: 0x78350F, cape: null,     emblem: 0xFACC15, metal: 0.32, rough: 0.54, pauldron: false, soccer: false },
+  armor_zhouyu:       { body: 0xDC2626, sleeve: 0xB91C1C, trim: 0xFACC15, pants: 0xFFFBEB, boot: 0x991B1B, cape: 0xF97316, emblem: 0xFEF08A, metal: 0.42, rough: 0.30, pauldron: true,  soccer: false }
 };
 
 function mat(color, opts = {}) {
@@ -435,6 +447,207 @@ function buildHair3D(hero, hasDomeHelmet) {
       }
       break;
     }
+    case 'tk_lubu_topknot': {
+      // 1. 여포: 진홍 하이 상투 + 금테 + 날카로운 M자 앞머리
+      [-1, 1].forEach((s) => {
+        const sideSp = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.34, 8), hairM);
+        sideSp.position.set(s * 0.54, 0.66, 0.02);
+        sideSp.rotation.z = -s * 0.85;
+        g.add(sideSp);
+      });
+      if (!hasDomeHelmet) {
+        const ring = new THREE.Mesh(new THREE.TorusGeometry(0.14, 0.036, 8, 18), goldM);
+        ring.rotation.x = Math.PI / 2;
+        ring.position.set(0, 1.05, -0.02);
+        const knot = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.38, 10), hairM);
+        knot.position.set(0, 1.24, -0.02);
+        g.add(ring, knot);
+      }
+      break;
+    }
+    case 'tk_guanyu_flow': {
+      // 2. 관우: 무신 상투 + 귀 옆으로 흐르는 긴 구레나룻 장발
+      [-1, 1].forEach((s) => {
+        const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.105, 0.48, 8, 12), hairM);
+        lock.position.set(s * 0.51, 0.22, 0.06);
+        lock.rotation.z = s * 0.06;
+        g.add(lock);
+      });
+      const backLong = new THREE.Mesh(new THREE.CapsuleGeometry(0.38, 0.32, 8, 12), shadeM);
+      backLong.scale.set(1.2, 1.0, 0.52);
+      backLong.position.set(0, 0.14, -0.45);
+      g.add(backLong);
+      if (!hasDomeHelmet) {
+        const bun = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.22, 14), hairM);
+        bun.position.set(0, 1.12, -0.04);
+        g.add(bun);
+      }
+      break;
+    }
+    case 'tk_liubei_noble': {
+      // 3. 유비: 단정한 황제 이중 상투 + 귀족 애교머리
+      [-1, 1].forEach((s) => {
+        const curl = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.22, 8, 10), hairM);
+        curl.position.set(s * 0.49, 0.44, 0.18);
+        curl.rotation.z = s * 0.12;
+        g.add(curl);
+      });
+      if (!hasDomeHelmet) {
+        const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12), hairM);
+        b1.position.set(0, 1.08, -0.04);
+        const b2 = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), shadeM);
+        b2.position.set(0, 1.24, -0.04);
+        const pin = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.46, 8), goldM);
+        pin.rotation.z = Math.PI / 2;
+        pin.position.set(0, 1.10, -0.04);
+        g.add(b1, b2, pin);
+      }
+      break;
+    }
+    case 'tk_zhangfei_lion': {
+      // 4. 장비: 사자 갈기처럼 사방으로 폭발하듯 뻗친 굵은 폭탄 스파이크 헤어
+      [-1, 1].forEach((s) => {
+        [0.68, 0.44, 0.22].forEach((yy, idx) => {
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.17, 0.42, 8), idx % 2 ? shadeM : hairM);
+          sp.position.set(s * 0.58, yy, -0.04);
+          sp.rotation.z = -s * (0.95 + idx * 0.22);
+          g.add(sp);
+        });
+      });
+      if (!hasDomeHelmet) {
+        [-0.26, 0, 0.26].forEach((x, idx) => {
+          const topSp = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.36 + (idx === 1 ? 0.06 : 0), 8), hairM);
+          topSp.position.set(x, 1.12, 0.04);
+          topSp.rotation.z = -x * 0.8;
+          g.add(topSp);
+        });
+      }
+      break;
+    }
+    case 'tk_zhaoyun_tail': {
+      // 5. 조운: 은백색 하이 포니테일 + 한쪽 눈을 스치는 비대칭 앞머리
+      const sweep = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.34, 10), hairM);
+      sweep.position.set(-0.24, 0.72, 0.46);
+      sweep.rotation.z = 0.48;
+      const tie = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), cyanGlow);
+      tie.position.set(0, 0.82, -0.54);
+      const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.15, 0.56, 10, 14), hairM);
+      tail.position.set(0, 0.48, -0.68);
+      tail.rotation.x = -0.35;
+      g.add(sweep, tie, tail);
+      break;
+    }
+    case 'tk_huangzhong_elder': {
+      // 6. 황충: 풍성한 백발 노장 상투 + 양옆으로 뻗은 흰 구름 옆머리
+      [-1, 1].forEach((s) => {
+        const cloud1 = new THREE.Mesh(new THREE.SphereGeometry(0.17, 12, 12), hairM);
+        cloud1.position.set(s * 0.55, 0.56, 0.0);
+        const cloud2 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), shadeM);
+        cloud2.position.set(s * 0.54, 0.34, -0.04);
+        g.add(cloud1, cloud2);
+      });
+      if (!hasDomeHelmet) {
+        const bun = new THREE.Mesh(new THREE.SphereGeometry(0.22, 14, 12), hairM);
+        bun.position.set(0, 1.14, -0.05);
+        g.add(bun);
+      }
+      break;
+    }
+    case 'tk_zhugeliang_sage': {
+      // 7. 제갈량: 5:5 가르마 단정한 책사 장발 + 뒤로 묶은 머리
+      [-1, 1].forEach((s) => {
+        const drape = new THREE.Mesh(new THREE.CapsuleGeometry(0.095, 0.44, 8, 12), hairM);
+        drape.position.set(s * 0.49, 0.26, 0.08);
+        drape.rotation.z = s * 0.05;
+        g.add(drape);
+      });
+      const backHair = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.34, 8, 12), shadeM);
+      backHair.scale.set(1.2, 1.0, 0.5);
+      backHair.position.set(0, 0.16, -0.45);
+      g.add(backHair);
+      break;
+    }
+    case 'tk_caocao_slick': {
+      // 8. 조조: 뒤로 깔끔하게 넘긴 올백 패왕 헤어 + 샤프 사이드번
+      [-1, 1].forEach((s) => {
+        const sb = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.28, 6), shadeM);
+        sb.rotation.x = Math.PI;
+        sb.position.set(s * 0.49, 0.44, 0.16);
+        g.add(sb);
+      });
+      if (!hasDomeHelmet) {
+        for (let i = -2; i <= 2; i++) {
+          const ridge = new THREE.Mesh(new THREE.CapsuleGeometry(0.075, 0.34, 8, 10), i % 2 ? shadeM : hairM);
+          ridge.rotation.x = Math.PI * 0.42;
+          ridge.position.set(i * 0.13, 1.03, -0.05);
+          g.add(ridge);
+        }
+      }
+      break;
+    }
+    case 'tk_xiahoudun_wild': {
+      // 9. 하후돈: 왼쪽 눈(안대 쪽)을 반쯤 덮는 비대칭 야성 스파이크
+      const eyeBang = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.38, 8), hairM);
+      eyeBang.position.set(-0.22, 0.68, 0.46);
+      eyeBang.rotation.z = 2.75;
+      [-1, 1].forEach((s) => {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.38, 7), shadeM);
+        sp.position.set(s * 0.56, 0.66, -0.02);
+        sp.rotation.z = -s * 0.92;
+        g.add(sp);
+      });
+      if (!hasDomeHelmet) {
+        const crest = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.42, 8), hairM);
+        crest.position.set(0.08, 1.15, 0.04);
+        crest.rotation.z = -0.25;
+        g.add(crest);
+      }
+      break;
+    }
+    case 'tk_machao_mane': {
+      // 10. 마초: 서량 사자처럼 풍성하게 웨이브진 황금빛 갈기 장발
+      [-1, 1].forEach((s) => {
+        const m1 = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12), hairM);
+        m1.position.set(s * 0.54, 0.46, 0.02);
+        const m2 = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12), shadeM);
+        m2.position.set(s * 0.56, 0.22, -0.04);
+        g.add(m1, m2);
+      });
+      const maneBack = new THREE.Mesh(new THREE.SphereGeometry(0.46, 16, 14), shadeM);
+      maneBack.scale.set(1.18, 1.25, 0.65);
+      maneBack.position.set(0, 0.24, -0.42);
+      g.add(maneBack);
+      break;
+    }
+    case 'tk_xuzhu_mohawk': {
+      // 11. 허저: 굵직한 3단 모히칸 돌기 헤어 + 짧은 옆머리
+      if (!hasDomeHelmet) {
+        [-0.22, 0.02, 0.26].forEach((zz, idx) => {
+          const mohawk = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.36, 8), idx === 1 ? hairM : shadeM);
+          mohawk.position.set(0, 1.12 - Math.abs(idx - 1) * 0.04, zz);
+          mohawk.rotation.x = zz * 0.65;
+          g.add(mohawk);
+        });
+      }
+      break;
+    }
+    case 'tk_zhouyu_ribbon': {
+      // 12. 주유: 길게 늘어뜨린 붉은 비단 리본 반묶음 장발
+      const silkM = mat(0xEF4444, { rough: 0.35, emissive: 0xDC2626, emissiveIntensity: 0.18 });
+      [-1, 1].forEach((s) => {
+        const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.10, 0.44, 8, 12), hairM);
+        lock.position.set(s * 0.50, 0.24, 0.04);
+        const rib = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.46, 6, 10), silkM);
+        rib.position.set(s * 0.58, 0.32, -0.16);
+        rib.rotation.z = -s * 0.28;
+        g.add(lock, rib);
+      });
+      const backSilk = new THREE.Mesh(new THREE.CapsuleGeometry(0.36, 0.36, 8, 12), shadeM);
+      backSilk.scale.set(1.18, 1.0, 0.52);
+      backSilk.position.set(0, 0.14, -0.45);
+      g.add(backSilk);
+      break;
+    }
     default:
       break;
   }
@@ -609,6 +822,67 @@ function buildHeroFaceFeatures3D(hero) {
     gem.scale.set(0.85, 1.2, 0.4);
     gem.position.set(0, 0.68, 0.515);
     g.add(gem);
+  } else if (id === 'guanyu') {
+    // 관우: 길게 뻗은 미염공 검은 턱수염
+    const beardM = mat(0x0F172A, { rough: 0.36 });
+    const longBeard = new THREE.Mesh(new THREE.CapsuleGeometry(0.11, 0.42, 8, 12), beardM);
+    longBeard.scale.set(1.15, 1.0, 0.48);
+    longBeard.position.set(0, 0.08, 0.46);
+    g.add(longBeard);
+  } else if (id === 'zhangfei') {
+    // 장비: 복슬복슬한 검은 구레나룻 & 호방한 콧수염
+    const zBeardM = mat(0x090D16, { rough: 0.48 });
+    [-1, 1].forEach((s) => {
+      const must = new THREE.Mesh(new THREE.SphereGeometry(0.095, 10, 10), zBeardM);
+      must.scale.set(1.4, 0.7, 0.55);
+      must.position.set(s * 0.12, 0.39, 0.53);
+      must.rotation.z = -s * 0.25;
+      const jaw = new THREE.Mesh(new THREE.SphereGeometry(0.14, 10, 10), zBeardM);
+      jaw.position.set(s * 0.22, 0.22, 0.42);
+      g.add(must, jaw);
+    });
+  } else if (id === 'huangzhong') {
+    // 황충: 풍성한 백발 구름 턱수염 & 흰 콧수염
+    const wBeardM = mat(0xF8FAFC, { rough: 0.45 });
+    [-1, 1].forEach((s) => {
+      const must = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.13, 6, 10), wBeardM);
+      must.position.set(s * 0.11, 0.395, 0.535);
+      must.rotation.z = Math.PI / 2 - s * 0.28;
+      g.add(must);
+    });
+    const wBeard = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.32, 10), wBeardM);
+    wBeard.rotation.x = Math.PI;
+    wBeard.scale.set(1.15, 1.0, 0.52);
+    wBeard.position.set(0, 0.13, 0.44);
+    g.add(wBeard);
+  } else if (id === 'liubei') {
+    // 유비: 큼직한 복귀(큰 귀) 강조
+    const earM = mat(colorNum(hero && hero.skin, 0xFDE4C8), { rough: 0.36 });
+    [-1, 1].forEach((s) => {
+      const bigEar = new THREE.Mesh(new THREE.SphereGeometry(0.145, 14, 12), earM);
+      bigEar.scale.set(0.62, 1.25, 0.75);
+      bigEar.position.set(s * 0.58, 0.46, 0.02);
+      g.add(bigEar);
+    });
+  } else if (id === 'xiahoudun') {
+    // 하후돈: 왼쪽 눈 검은 전사 안대 + 사선 끈!
+    const patchM = mat(0x0F172A, { metal: 0.35, rough: 0.3 });
+    const patch = new THREE.Mesh(new THREE.CylinderGeometry(0.125, 0.125, 0.04, 16), patchM);
+    patch.rotation.x = Math.PI / 2;
+    patch.rotation.y = -0.28;
+    patch.position.set(-0.205, 0.485, 0.532);
+    const strap = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.024, 6, 26), patchM);
+    strap.rotation.x = Math.PI / 2;
+    strap.rotation.y = 0.28;
+    strap.position.y = 0.52;
+    g.add(patch, strap);
+  } else if (id === 'caocao') {
+    // 조조: 날카로운 패왕 짧은 턱수염
+    const cBeard = new THREE.Mesh(new THREE.ConeGeometry(0.095, 0.20, 8), mat(0x1E1B4B, { rough: 0.36 }));
+    cBeard.rotation.x = Math.PI;
+    cBeard.scale.set(1.0, 1.0, 0.5);
+    cBeard.position.set(0, 0.17, 0.45);
+    g.add(cBeard);
   }
 
   return g;
@@ -984,6 +1258,178 @@ function buildHeroSignatureAura3D(hero, animList) {
       scroll.rotation.z = 0.55;
       scroll.rotation.x = 0.35;
       g.add(scroll);
+      break;
+    }
+    case 'lubu': {
+      // 여포: 등 뒤로 타오르는 진홍-황금 패왕 투기 스파이크
+      const redFire = mat(0xDC2626, { emissive: 0x991B1B, emissiveIntensity: 0.85, rough: 0.18 });
+      const spList = [];
+      [-1, 1].forEach((s) => {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.56, 6), redFire);
+        sp.position.set(s * 0.48, 0.68, -0.28);
+        sp.rotation.z = -s * 0.58;
+        g.add(sp);
+        spList.push({ sp, s });
+      });
+      animList.push((t) => { spList.forEach(({ sp, s }) => { sp.scale.y = 0.92 + Math.sin(t * 8 + s) * 0.16; }); });
+      break;
+    }
+    case 'guanyu': {
+      // 관우: 등 뒤를 감도는 에메랄드 청룡 링 & 용의 구슬
+      const dragonM = mat(0x10B981, { emissive: 0x059669, emissiveIntensity: 0.72, rough: 0.2 });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.048, 10, 28, Math.PI * 1.5), dragonM);
+      ring.position.set(0, 0.62, -0.34);
+      const pearl = new THREE.Mesh(new THREE.SphereGeometry(0.095, 12, 12), goldM);
+      pearl.position.set(0.45, 0.95, -0.28);
+      g.add(ring, pearl);
+      animList.push((t) => { ring.rotation.z = t * 1.4; pearl.position.y = 0.95 + Math.sin(t * 3.5) * 0.07; });
+      break;
+    }
+    case 'liubei': {
+      // 유비: 주변을 공전하는 황금 쌍룡 오브 & 옥새 빛
+      const orbs = [];
+      [-1, 1].forEach((s, i) => {
+        const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), goldM);
+        g.add(orb);
+        orbs.push({ orb, phase: i * Math.PI });
+      });
+      animList.push((t) => {
+        orbs.forEach(({ orb, phase }) => {
+          const a = t * 2.0 + phase;
+          orb.position.set(Math.cos(a) * 0.62, 0.66 + Math.sin(t * 3 + phase) * 0.1, -0.18 + Math.sin(a) * 0.24);
+          orb.rotation.y = t * 2.6;
+        });
+      });
+      break;
+    }
+    case 'zhangfei': {
+      // 장비: 포효하듯 일렁이는 붉은-주황 투기 고리
+      const roarRing = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.048, 8, 26), fireGlow);
+      roarRing.position.set(0, 0.56, -0.36);
+      g.add(roarRing);
+      animList.push((t) => { roarRing.scale.setScalar(1 + Math.sin(t * 6.5) * 0.08); });
+      break;
+    }
+    case 'zhaoyun': {
+      // 조운: 등 뒤로 펼쳐지는 순백의 백룡 날개 오라
+      const wL = new THREE.Group();
+      const wR = new THREE.Group();
+      [-1, 1].forEach((s) => {
+        const wg = s < 0 ? wL : wR;
+        for (let i = 0; i < 3; i++) {
+          const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.38 - i * 0.05, 8, 12), i === 0 ? cyanGlow : whiteM);
+          f.position.set(s * (0.18 + i * 0.09), 0.20 - i * 0.10, -i * 0.03);
+          f.rotation.z = -s * (0.58 + i * 0.2);
+          wg.add(f);
+        }
+        wg.position.set(s * 0.24, 0.54, -0.24);
+        g.add(wg);
+      });
+      animList.push((t) => {
+        const fl = Math.sin(t * 5.0) * 0.22;
+        wL.rotation.y = 0.2 + fl;
+        wR.rotation.y = -0.2 - fl;
+      });
+      break;
+    }
+    case 'huangzhong': {
+      // 황충: 어깨 옆에 둥실 떠 있는 황금 화살 오라
+      const arr = new THREE.Group();
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.024, 0.024, 0.62, 8), goldM);
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.068, 0.16, 6), fireGlow);
+      head.position.y = 0.36;
+      arr.add(shaft, head);
+      arr.position.set(-0.58, 0.84, 0.04);
+      arr.rotation.z = -0.35;
+      g.add(arr);
+      animList.push((t) => { arr.position.y = 0.84 + Math.sin(t * 3.2) * 0.08; });
+      break;
+    }
+    case 'zhugeliang': {
+      // 제갈량: 등 뒤에서 회전하는 황금 팔괘 문양 링
+      const bagua = new THREE.Group();
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.035, 8, 24), goldM);
+      bagua.add(ring);
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        const bar = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.04, 0.03), cyanGlow);
+        bar.position.set(Math.cos(a) * 0.64, Math.sin(a) * 0.64, 0);
+        bar.rotation.z = a + Math.PI / 2;
+        bagua.add(bar);
+      }
+      bagua.position.set(0, 0.84, -0.44);
+      g.add(bagua);
+      animList.push((t) => { bagua.rotation.z = t * 0.75; });
+      break;
+    }
+    case 'caocao': {
+      // 조조: 어깨 뒤로 피어오르는 자줏빛 패기 불꽃 오라
+      const wisps = [];
+      for (let i = 0; i < 3; i++) {
+        const w = new THREE.Mesh(new THREE.OctahedronGeometry(0.088, 0), violetGlow);
+        g.add(w);
+        wisps.push(w);
+      }
+      animList.push((t) => {
+        wisps.forEach((w, i) => {
+          const a = t * 2.3 + (i / 3) * Math.PI * 2;
+          w.position.set(Math.cos(a) * 0.64, 0.62 + Math.sin(t * 3.4 + i) * 0.14, -0.2 + Math.sin(a) * 0.22);
+          w.rotation.y = t * 2.5;
+        });
+      });
+      break;
+    }
+    case 'xiahoudun': {
+      // 하후돈: 등 뒤의 진홍빛 늑대 송곳니 스파이크
+      const wolfM = mat(0xEF4444, { emissive: 0xB91C1C, emissiveIntensity: 0.78, rough: 0.2 });
+      [-1, 1].forEach((s) => {
+        const fang = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.46, 6), wolfM);
+        fang.position.set(s * 0.46, 0.64, -0.28);
+        fang.rotation.z = -s * 0.65;
+        g.add(fang);
+      });
+      break;
+    }
+    case 'machao': {
+      // 마초: 발밑과 등 뒤를 감싸는 푸른 질풍 고리
+      const windRing = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.036, 8, 24), cyanGlow);
+      windRing.rotation.x = Math.PI / 2;
+      windRing.position.set(0, 0.18, 0);
+      g.add(windRing);
+      animList.push((t) => { windRing.rotation.z = t * 4.0; });
+      break;
+    }
+    case 'xuzhu': {
+      // 허저: 주변을 맴도는 황금 바위 파편 3개
+      const rocks = [];
+      for (let i = 0; i < 3; i++) {
+        const rk = new THREE.Mesh(new THREE.DodecahedronGeometry(0.085, 0), goldM);
+        g.add(rk);
+        rocks.push(rk);
+      }
+      animList.push((t) => {
+        rocks.forEach((rk, i) => {
+          const a = t * 1.8 + (i / 3) * Math.PI * 2;
+          rk.position.set(Math.cos(a) * 0.66, 0.56 + Math.sin(t * 3 + i) * 0.12, -0.16 + Math.sin(a) * 0.24);
+          rk.rotation.x = t * 2;
+        });
+      });
+      break;
+    }
+    case 'zhouyu': {
+      // 주유: 주위를 맴도는 적벽 화염 불씨 4개
+      const sparks = [];
+      for (let i = 0; i < 4; i++) {
+        const sp = new THREE.Mesh(new THREE.OctahedronGeometry(0.075, 0), i % 2 ? fireGlow : goldM);
+        g.add(sp);
+        sparks.push(sp);
+      }
+      animList.push((t) => {
+        sparks.forEach((sp, i) => {
+          const a = t * 2.2 + (i / 4) * Math.PI * 2;
+          sp.position.set(Math.cos(a) * 0.62, 0.60 + Math.sin(a * 2 + i) * 0.15, -0.18 + Math.sin(a) * 0.22);
+        });
+      });
       break;
     }
     default: {
@@ -1507,6 +1953,175 @@ function buildOutfitDetails3D(outfitId, st, rig) {
       break;
     }
 
+    case 'armor_lubu': {
+      [-1, 1].forEach((s) => {
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.175, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), goldM);
+        pad.position.set(s * 0.33, 0.50, 0);
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.05), goldM);
+        strap.position.set(0, 0.35, 0.295);
+        strap.rotation.z = s * 0.55;
+        extras.add(pad, strap);
+      });
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.345, 0.355, 0.10, 22), mat(0x1E293B, { metal: 0.7 }));
+      belt.position.y = 0.16;
+      extras.add(belt);
+      addCape(0x991B1B, true);
+      break;
+    }
+    case 'armor_guanyu': {
+      const jadeM = mat(0x10B981, { metal: 0.45, rough: 0.24 });
+      [-1, 1].forEach((s) => {
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), goldM);
+        pad.position.set(s * 0.32, 0.50, 0);
+        extras.add(pad);
+      });
+      const plate = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.05, 18), jadeM);
+      plate.rotation.x = Math.PI / 2;
+      plate.position.set(0, 0.36, 0.31);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.345, 0.355, 0.10, 22), goldM);
+      belt.position.y = 0.16;
+      extras.add(plate, belt);
+      addCape(0x065F46, true);
+      break;
+    }
+    case 'armor_liubei': {
+      const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.44, 0.26, 20), mat(0x991B1B, { rough: 0.36 }));
+      robe.position.y = 0.05;
+      const sash = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.44, 0.05), goldM);
+      sash.position.set(0, 0.35, 0.295);
+      sash.rotation.z = 0.55;
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.342, 0.35, 0.095, 22), goldM);
+      belt.position.y = 0.16;
+      extras.add(robe, sash, belt);
+      addCape(0xFACC15, true);
+      break;
+    }
+    case 'armor_zhangfei': {
+      const darkM = mat(0x0F172A, { metal: 0.76, rough: 0.28 });
+      [-1, 1].forEach((s) => {
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.18, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), darkM);
+        pad.position.set(s * 0.34, 0.50, 0);
+        const spike = new THREE.Mesh(new THREE.ConeGeometry(0.065, 0.24, 6), goldM);
+        spike.position.set(s * 0.45, 0.62, 0);
+        spike.rotation.z = -s * 0.75;
+        extras.add(pad, spike);
+      });
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.36, 0.11, 22), goldM);
+      belt.position.y = 0.16;
+      extras.add(belt);
+      addCape(0x7F1D1D, true);
+      break;
+    }
+    case 'armor_zhaoyun': {
+      const silverM = mat(0xE2E8F0, { metal: 0.78, rough: 0.2 });
+      [-1, 1].forEach((s) => {
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), silverM);
+        pad.position.set(s * 0.31, 0.50, 0);
+        extras.add(pad);
+      });
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), emblemM);
+      gem.position.set(0, 0.36, 0.325);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.348, 0.09, 22), mat(0x0284C7, { rough: 0.35 }));
+      belt.position.y = 0.16;
+      extras.add(gem, belt);
+      addCape(0x0EA5E9, true);
+      break;
+    }
+    case 'armor_huangzhong': {
+      const furM = mat(0x92400E, { rough: 0.6 });
+      const shawl = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.38, 0.22, 18), furM);
+      shawl.position.set(0, 0.46, 0);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.348, 0.095, 22), goldM);
+      belt.position.y = 0.16;
+      extras.add(shawl, belt);
+      addCape(0xB45309, false);
+      break;
+    }
+    case 'armor_zhugeliang': {
+      const robe = new THREE.Mesh(new THREE.CylinderGeometry(0.31, 0.45, 0.28, 20), whiteM);
+      robe.position.y = 0.05;
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(0.44, 0.028, 8, 24), mat(0x0284C7, { rough: 0.35 }));
+      trim.rotation.x = Math.PI / 2;
+      trim.position.y = -0.07;
+      const yinyang = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.04, 18), goldM);
+      yinyang.rotation.x = Math.PI / 2;
+      yinyang.position.set(0, 0.36, 0.31);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.342, 0.085, 22), mat(0x1E293B, { rough: 0.4 }));
+      belt.position.y = 0.16;
+      extras.add(robe, trim, yinyang, belt);
+      addCape(0x38BDF8, true);
+      break;
+    }
+    case 'armor_caocao': {
+      const royalM = mat(0x312E81, { metal: 0.62, rough: 0.26 });
+      [-1, 1].forEach((s) => {
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), goldM);
+        pad.position.set(s * 0.32, 0.50, 0);
+        extras.add(pad);
+      });
+      const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.105, 0), emblemM);
+      crest.position.set(0, 0.36, 0.33);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.345, 0.352, 0.10, 22), royalM);
+      belt.position.y = 0.16;
+      extras.add(crest, belt);
+      addCape(0x6D28D9, true);
+      break;
+    }
+    case 'armor_xiahoudun': {
+      const ironM = mat(0x1E293B, { metal: 0.78, rough: 0.28 });
+      [-1, 1].forEach((s) => {
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.17, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.6), ironM);
+        pad.position.set(s * 0.33, 0.50, 0);
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.42, 0.05), mat(0xDC2626, { rough: 0.4 }));
+        strap.position.set(0, 0.35, 0.295);
+        strap.rotation.z = s * 0.55;
+        extras.add(pad, strap);
+      });
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.345, 0.355, 0.10, 22), goldM);
+      belt.position.y = 0.16;
+      extras.add(belt);
+      addCape(0x991B1B, true);
+      break;
+    }
+    case 'armor_machao': {
+      const silverM = mat(0xE2E8F0, { metal: 0.78, rough: 0.2 });
+      [-1, 1].forEach((s) => {
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.165, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), silverM);
+        pad.position.set(s * 0.32, 0.50, 0);
+        extras.add(pad);
+      });
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.348, 0.095, 22), goldM);
+      belt.position.y = 0.16;
+      extras.add(belt);
+      addCape(0xE2E8F0, true);
+      break;
+    }
+    case 'armor_xuzhu': {
+      const sash = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.06, 10, 24), mat(0x78350F, { rough: 0.6 }));
+      sash.position.set(0, 0.34, 0.01);
+      sash.rotation.set(0.22, 0.1, 0.78);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.36, 0.12, 22), mat(0x451A03, { rough: 0.55 }));
+      belt.position.y = 0.16;
+      const buckle = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.06, 16), goldM);
+      buckle.rotation.x = Math.PI / 2;
+      buckle.position.set(0, 0.16, 0.35);
+      extras.add(sash, belt, buckle);
+      break;
+    }
+    case 'armor_zhouyu': {
+      [-1, 1].forEach((s) => {
+        const pad = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), goldM);
+        pad.position.set(s * 0.32, 0.50, 0);
+        extras.add(pad);
+      });
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), emblemM);
+      gem.position.set(0, 0.36, 0.325);
+      const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.348, 0.095, 22), whiteM);
+      belt.position.y = 0.16;
+      extras.add(gem, belt);
+      addCape(0xF97316, true);
+      break;
+    }
     default: {
       const belt = new THREE.Mesh(new THREE.CylinderGeometry(0.335, 0.345, 0.09, 22), trimM);
       belt.position.y = 0.17;
@@ -1783,6 +2398,147 @@ function buildHelmet3D(helmetId) {
       g.add(base, trim, soulGem);
       break;
     }
+    case 'helm_lubu': {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.50, 0.22, 18), goldM);
+      base.position.y = 0.97;
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), redM);
+      gem.position.set(0, 0.99, 0.52);
+      [-1, 1].forEach((s) => {
+        const p1 = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.58, 8, 12), redM);
+        p1.position.set(s * 0.46, 1.38, -0.04);
+        p1.rotation.z = -s * 0.62;
+        const p2 = new THREE.Mesh(new THREE.CapsuleGeometry(0.036, 0.34, 8, 10), goldM);
+        p2.position.set(s * 0.72, 1.54, -0.10);
+        p2.rotation.z = -s * 1.05;
+        g.add(p1, p2);
+      });
+      g.add(base, gem);
+      break;
+    }
+    case 'helm_guanyu': {
+      const jadeM = mat(0x047857, { metal: 0.35, rough: 0.32 });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.61, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), jadeM);
+      dome.scale.set(1.06, 0.96, 1.03);
+      dome.position.y = 0.62;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.05, 10, 28), goldM);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.80;
+      const crest = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), goldM);
+      crest.position.set(0, 0.96, 0.55);
+      g.add(dome, rim, crest);
+      break;
+    }
+    case 'helm_liubei': {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.50, 0.24, 18), goldM);
+      base.position.y = 0.98;
+      const board = new THREE.Mesh(new THREE.BoxGeometry(0.76, 0.06, 0.54), mat(0x991B1B, { rough: 0.35 }));
+      board.position.y = 1.12;
+      [-0.24, 0, 0.24].forEach((x) => {
+        const bead = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), cyanGlow);
+        bead.position.set(x, 1.02, 0.30);
+        g.add(bead);
+      });
+      g.add(base, board);
+      break;
+    }
+    case 'helm_zhangfei': {
+      const darkM = mat(0x1E293B, { metal: 0.78, rough: 0.28 });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.615, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), darkM);
+      dome.scale.set(1.06, 0.96, 1.03);
+      dome.position.y = 0.62;
+      [-1, 1].forEach((s) => {
+        const horn = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 8), goldM);
+        horn.position.set(s * 0.55, 1.08, 0.06);
+        horn.rotation.z = -s * 0.5;
+        g.add(horn);
+      });
+      g.add(dome);
+      break;
+    }
+    case 'helm_zhaoyun': {
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.61, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.41), silverM);
+      dome.scale.set(1.06, 0.96, 1.03);
+      dome.position.y = 0.62;
+      const plume = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 8), cyanGlow);
+      plume.position.set(0, 1.24, -0.04);
+      g.add(dome, plume);
+      break;
+    }
+    case 'helm_huangzhong': {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.065, 10, 28), redM);
+      band.rotation.x = Math.PI / 2;
+      band.position.y = 0.83;
+      const plate = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.14, 0.06), goldM);
+      plate.position.set(0, 0.84, 0.56);
+      g.add(band, plate);
+      break;
+    }
+    case 'helm_zhugeliang': {
+      const capM = mat(0x1E293B, { rough: 0.45 });
+      const hat = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.56, 0.34, 6), capM);
+      hat.position.y = 0.98;
+      const trim = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.038, 8, 24), goldM);
+      trim.rotation.x = Math.PI / 2;
+      trim.position.y = 0.83;
+      const jade = new THREE.Mesh(new THREE.OctahedronGeometry(0.09, 0), cyanGlow);
+      jade.position.set(0, 0.96, 0.50);
+      g.add(hat, trim, jade);
+      break;
+    }
+    case 'helm_caocao': {
+      const obsidianM = mat(0x1E1B4B, { metal: 0.72, rough: 0.24 });
+      const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.50, 0.24, 18), obsidianM);
+      crown.position.y = 0.98;
+      const rim = new THREE.Mesh(new THREE.TorusGeometry(0.52, 0.045, 8, 24), goldM);
+      rim.rotation.x = Math.PI / 2;
+      rim.position.y = 0.90;
+      const crest = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.38, 6), goldM);
+      crest.position.set(0, 1.24, 0.38);
+      g.add(crown, rim, crest);
+      break;
+    }
+    case 'helm_xiahoudun': {
+      const ironM = mat(0x334155, { metal: 0.78, rough: 0.28 });
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.61, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), ironM);
+      dome.scale.set(1.06, 0.96, 1.03);
+      dome.position.y = 0.62;
+      const fang = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.38, 6), redM);
+      fang.position.set(0, 1.22, 0.22);
+      g.add(dome, fang);
+      break;
+    }
+    case 'helm_machao': {
+      const dome = new THREE.Mesh(new THREE.SphereGeometry(0.61, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.42), silverM);
+      dome.scale.set(1.06, 0.96, 1.03);
+      dome.position.y = 0.62;
+      [-0.38, 0.38].forEach((x) => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), goldM);
+        ear.position.set(x, 1.10, 0.08);
+        g.add(ear);
+      });
+      g.add(dome);
+      break;
+    }
+    case 'helm_xuzhu': {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.068, 10, 28), mat(0x451A03, { rough: 0.5 }));
+      band.rotation.x = Math.PI / 2;
+      band.position.y = 0.83;
+      [-0.24, 0, 0.24].forEach((x) => {
+        const stud = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), silverM);
+        stud.position.set(x, 0.84, 0.55);
+        g.add(stud);
+      });
+      g.add(band);
+      break;
+    }
+    case 'helm_zhouyu': {
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(0.52, 0.48, 0.20, 18), goldM);
+      base.position.y = 0.96;
+      const ruby = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), fireGlow);
+      ruby.position.set(0, 0.98, 0.50);
+      g.add(base, ruby);
+      break;
+    }
     default:
       break;
   }
@@ -2050,6 +2806,133 @@ function buildWeapon3D(weaponId) {
       g.add(shaft, collar, crossBar, soulCore, soulHalo);
       break;
     }
+    case 'weapon_lubu': {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.052, 0.058, 1.50, 12), blackM);
+      shaft.position.y = 0.54;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.46, 6), silverM);
+      tip.position.y = 1.48;
+      const crescent = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.045, 8, 18, Math.PI * 1.15), silverM);
+      crescent.position.set(0.18, 1.16, 0);
+      crescent.rotation.z = -Math.PI * 0.58;
+      g.add(shaft, tip, crescent);
+      break;
+    }
+    case 'weapon_guanyu': {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.054, 0.06, 1.44, 12), goldM);
+      shaft.position.y = 0.50;
+      const blade = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.065, 18, 1, false, 0, Math.PI), silverM);
+      blade.rotation.x = Math.PI / 2;
+      blade.scale.set(0.75, 1.0, 1.45);
+      blade.position.set(0.10, 1.24, 0);
+      const dragon = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 12), mat(0x10B981, { emissive: 0x059669, emissiveIntensity: 0.6 }));
+      dragon.position.set(0, 0.96, 0);
+      g.add(shaft, blade, dragon);
+      break;
+    }
+    case 'weapon_liubei': {
+      [-0.08, 0.08].forEach((x, idx) => {
+        const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.30, 10), goldM);
+        hilt.position.set(x, 0.02, 0);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.88, 0.04), idx === 0 ? goldM : silverM);
+        blade.position.set(x, 0.62, 0);
+        blade.rotation.z = idx === 0 ? 0.08 : -0.08;
+        g.add(hilt, blade);
+      });
+      break;
+    }
+    case 'weapon_zhangfei': {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 1.48, 12), blackM);
+      shaft.position.y = 0.52;
+      const s1 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.26, 0.05), silverM);
+      s1.position.set(-0.04, 1.24, 0);
+      s1.rotation.z = -0.32;
+      const s2 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.26, 0.05), silverM);
+      s2.position.set(0.04, 1.44, 0);
+      s2.rotation.z = 0.32;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.24, 4), silverM);
+      tip.position.set(-0.02, 1.64, 0);
+      g.add(shaft, s1, s2, tip);
+      break;
+    }
+    case 'weapon_zhaoyun': {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.052, 1.48, 12), silverM);
+      shaft.position.y = 0.52;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.125, 0.48, 6), cyanGlow);
+      tip.position.y = 1.48;
+      const tassel = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.13, 0.22, 10), whiteM);
+      tassel.position.y = 1.16;
+      g.add(shaft, tip, tassel);
+      break;
+    }
+    case 'weapon_huangzhong': {
+      const bow = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.058, 10, 24, Math.PI * 1.15), goldM);
+      bow.position.set(0, 0.36, 0.14);
+      bow.rotation.y = Math.PI / 2;
+      bow.rotation.z = -Math.PI * 0.56;
+      const arrow = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.92, 8), fireGlow);
+      arrow.rotation.x = Math.PI / 2;
+      arrow.position.set(0, 0.36, 0.36);
+      g.add(bow, arrow);
+      break;
+    }
+    case 'weapon_zhugeliang': {
+      const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.04, 0.42, 10), goldM);
+      handle.position.y = 0.16;
+      for (let i = -2; i <= 2; i++) {
+        const feather = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.42, 8, 12), whiteM);
+        feather.position.set(i * 0.10, 0.64 - Math.abs(i) * 0.03, 0);
+        feather.rotation.z = -i * 0.26;
+        g.add(feather);
+      }
+      g.add(handle);
+      break;
+    }
+    case 'weapon_caocao': {
+      const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 0.32, 10), goldM);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.09, 0.12), goldM);
+      guard.position.y = 0.18;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.96, 0.05), mat(0x38BDF8, { metal: 0.75, rough: 0.16, emissive: 0x1D4ED8, emissiveIntensity: 0.35 }));
+      blade.position.y = 0.68;
+      g.add(hilt, guard, blade);
+      break;
+    }
+    case 'weapon_xiahoudun': {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.06, 0.44, 10), blackM);
+      shaft.position.y = 0.16;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.92, 0.06), silverM);
+      blade.position.set(0.04, 0.80, 0);
+      const backEdge = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.92, 0.07), mat(0xDC2626, { rough: 0.3 }));
+      backEdge.position.set(-0.08, 0.80, 0);
+      g.add(shaft, blade, backEdge);
+      break;
+    }
+    case 'weapon_machao': {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.055, 1.48, 12), goldM);
+      shaft.position.y = 0.52;
+      const lionHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 12), goldM);
+      lionHead.position.y = 1.18;
+      const tip = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.44, 6), silverM);
+      tip.position.y = 1.48;
+      g.add(shaft, lionHead, tip);
+      break;
+    }
+    case 'weapon_xuzhu': {
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.065, 1.04, 12), darkWood);
+      shaft.position.y = 0.44;
+      const ball = new THREE.Mesh(new THREE.DodecahedronGeometry(0.26, 0), mat(0x334155, { metal: 0.8, rough: 0.28 }));
+      ball.position.y = 1.04;
+      g.add(shaft, ball);
+      break;
+    }
+    case 'weapon_zhouyu': {
+      const hilt = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.054, 0.32, 10), goldM);
+      const guard = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.08, 0.12), goldM);
+      guard.position.y = 0.18;
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.94, 0.05), fireGlow);
+      blade.position.y = 0.68;
+      g.add(hilt, guard, blade);
+      break;
+    }
     default:
       break;
   }
@@ -2283,7 +3166,7 @@ export class CuteChibiHeroRig {
     };
     const outfitId = eq.outfitId || 'armor_trainee';
     const st = OUTFIT_STYLES[outfitId] || OUTFIT_STYLES.armor_trainee;
-    const hasDomeHelmet = /helm_trainee|helm_bronze|helm_hephaestus|helm_athena|helm_heracles|helm_ares/.test(eq.helmetId || '');
+    const hasDomeHelmet = /helm_trainee|helm_bronze|helm_hephaestus|helm_athena|helm_heracles|helm_ares|helm_lubu|helm_guanyu|helm_zhangfei|helm_zhaoyun|helm_xiahoudun|helm_machao/.test(eq.helmetId || '');
 
     // 피부 & 눈 색상 업데이트
     this.skinMat.color.setHex(colorNum(hero.skin, 0xFFE2C6));

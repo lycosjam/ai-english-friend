@@ -1318,7 +1318,7 @@
               '<div class="sm-test-box">' +
                 '<div class="stb-head">🧪 테스트용 체험 도구 (바로 눌러서 꾸미기·뽑기·오답도전 확인)</div>' +
                 '<div class="sm-chip-row">' +
-                  '<button type="button" class="sm-chip is-highlight" id="tst-unlock-all">🔓 전체 19신·45장비 열기</button>' +
+                  '<button type="button" class="sm-chip is-highlight" id="tst-unlock-all">🔓 전체 ' + MythRPG.data.HEROES.length + '영웅·' + MythRPG.data.ITEMS.length + '장비 열기</button>' +
                   '<button type="button" class="sm-chip" id="tst-add-wrong">📝 오답 +1 추가 (현재 ' + wrongCnt + ')</button>' +
                   '<button type="button" class="sm-chip" id="tst-wood">🎁 나무상자</button>' +
                   '<button type="button" class="sm-chip" id="tst-gold">👑 황금상자</button>' +
