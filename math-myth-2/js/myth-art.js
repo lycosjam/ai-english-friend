@@ -64,6 +64,21 @@
         return '<path d="M108 46 L112 22 L128 22 L132 46 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3"/>';
       case 'tk_zhouyu_ribbon':
         return '<path d="M76 88 C68 116 70 150 82 162 L158 162 C170 150 172 116 164 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/><path d="M74 82 L54 134 L66 138 L80 94 Z" fill="#EF4444" stroke="' + INK + '" stroke-width="2.2"/><path d="M166 82 L186 134 L174 138 L160 94 Z" fill="#EF4444" stroke="' + INK + '" stroke-width="2.2"/>';
+      case 'gr_andromeda_star':
+      case 'gr_cassandra_seer':
+      case 'gr_penelope_queen':
+        return '<path d="M76 88 C68 116 70 150 82 162 L158 162 C170 150 172 116 164 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'gr_ariadne_braid':
+      case 'gr_hippolyta_amazon':
+        return '<rect x="68" y="96" width="12" height="48" rx="6" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.8"/><rect x="160" y="96" width="12" height="48" rx="6" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.8"/>';
+      case 'gr_midas_king':
+        return '<path d="M84 48 L92 26 L108 40 L120 22 L132 40 L148 26 L156 48 Z" fill="#FACC15" stroke="' + INK + '" stroke-width="2.8"/>';
+      case 'gr_diomedes_crest':
+      case 'gr_phaethon_flare':
+      case 'gr_ajax_titan':
+        return '<path d="M86 48 L98 24 L120 42 L142 24 L154 48 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="2.8"/>';
+      case 'gr_atalanta_runner':
+        return '<path d="M120 42 C154 40 174 76 164 132 C152 122 148 92 136 74 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
       default:
         return '';
     }
@@ -145,6 +160,27 @@
         return '<path d="M80 86 C82 56 100 46 120 46 C140 46 158 56 160 86 C148 72 134 70 120 70 C106 70 92 72 80 86 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
       case 'tk_zhouyu_ribbon':
         return '<path d="M76 88 C76 54 98 45 120 45 C142 45 164 54 164 88 C150 74 134 72 120 66 C106 72 90 74 76 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2"/>';
+      case 'gr_icarus_feather':
+      case 'gr_daedalus_craft':
+      case 'gr_orpheus_bard':
+      case 'gr_paris_prince':
+      case 'gr_andromeda_star':
+      case 'gr_ariadne_braid':
+      case 'gr_midas_king':
+      case 'gr_patroclus_squire':
+      case 'gr_diomedes_crest':
+      case 'gr_cassandra_seer':
+      case 'gr_penelope_queen':
+      case 'gr_narcissus_bloom':
+      case 'gr_phaethon_flare':
+      case 'gr_atalanta_runner':
+      case 'gr_hippolyta_amazon':
+      case 'gr_jason_captain':
+      case 'gr_hector_guardian':
+      case 'gr_bellerophon_sky':
+      case 'gr_ajax_titan':
+      case 'gr_aeneas_destiny':
+        return '<path d="M76 88 C76 54 98 45 120 45 C142 45 164 54 164 88 C150 74 134 72 120 68 C106 72 90 74 76 88 Z" fill="' + h.hair + '" stroke="' + INK + '" stroke-width="3.2" stroke-linejoin="round"/>';
       default:
         return '';
     }

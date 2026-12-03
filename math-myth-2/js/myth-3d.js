@@ -648,6 +648,78 @@ function buildHair3D(hero, hasDomeHelmet) {
       g.add(backSilk);
       break;
     }
+    case 'gr_icarus_feather': {
+      const f = new THREE.Mesh(new THREE.CapsuleGeometry(0.05, 0.28, 6, 10), mat(0xFFFFFF));
+      f.position.set(0.54, 0.84, 0.04); f.rotation.z = -0.55; g.add(f); break;
+    }
+    case 'gr_daedalus_craft': {
+      [-0.20, 0.20].forEach((x) => {
+        const rim = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.032, 8, 16), goldM);
+        rim.position.set(x, 0.88, 0.48); g.add(rim);
+      }); break;
+    }
+    case 'gr_orpheus_bard':
+    case 'gr_aeneas_destiny': {
+      const band = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.04, 8, 24), style === 'gr_orpheus_bard' ? mat(0x22C55E) : goldM);
+      band.rotation.x = Math.PI / 2; band.position.y = 0.80; g.add(band); break;
+    }
+    case 'gr_paris_prince': {
+      const tuft = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.32, 8), hairM);
+      tuft.position.set(0.24, 0.78, 0.44); tuft.rotation.z = -0.5; g.add(tuft); break;
+    }
+    case 'gr_andromeda_star':
+    case 'gr_cassandra_seer':
+    case 'gr_penelope_queen': {
+      [-1, 1].forEach((s) => {
+        const lock = new THREE.Mesh(new THREE.CapsuleGeometry(0.10, 0.42, 8, 10), hairM);
+        lock.position.set(s * 0.50, 0.24, 0.04); g.add(lock);
+      });
+      const pin = new THREE.Mesh(new THREE.OctahedronGeometry(0.08, 0), style === 'gr_cassandra_seer' ? violetGlow : goldM);
+      pin.position.set(style === 'gr_cassandra_seer' ? 0 : 0.34, 0.76, 0.46); g.add(pin); break;
+    }
+    case 'gr_ariadne_braid':
+    case 'gr_hippolyta_amazon': {
+      [-1, 1].forEach((s) => {
+        const br = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.44, 8, 10), hairM);
+        br.position.set(s * 0.52, 0.22, 0.08); br.rotation.z = s * 0.14; g.add(br);
+      }); break;
+    }
+    case 'gr_midas_king': {
+      if (!hasDomeHelmet) {
+        const cr = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.40, 0.18, 16), goldM);
+        cr.position.y = 1.04; g.add(cr);
+      } break;
+    }
+    case 'gr_patroclus_squire':
+    case 'gr_hector_guardian': {
+      const bd = new THREE.Mesh(new THREE.TorusGeometry(0.555, 0.044, 8, 24), style === 'gr_hector_guardian' ? mat(0xDC2626) : cyanGlow);
+      bd.rotation.x = Math.PI / 2; bd.position.y = 0.80; g.add(bd); break;
+    }
+    case 'gr_diomedes_crest':
+    case 'gr_phaethon_flare':
+    case 'gr_ajax_titan': {
+      if (!hasDomeHelmet) {
+        [-0.24, 0, 0.24].forEach((x, i) => {
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.36 + (i === 1 ? 0.06 : 0), 7), hairM);
+          sp.position.set(x, 1.12, 0.04); sp.rotation.z = -x * 0.8; g.add(sp);
+        });
+      } break;
+    }
+    case 'gr_narcissus_bloom': {
+      const fl = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), mat(0xFFFFFF));
+      fl.position.set(0.54, 0.72, 0.14); g.add(fl); break;
+    }
+    case 'gr_atalanta_runner': {
+      const tail = new THREE.Mesh(new THREE.CapsuleGeometry(0.14, 0.48, 8, 12), hairM);
+      tail.position.set(0, 0.52, -0.66); tail.rotation.x = -0.35; g.add(tail); break;
+    }
+    case 'gr_jason_captain':
+    case 'gr_bellerophon_sky': {
+      [-1, 1].forEach((s) => {
+        const w = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.34, 8), hairM);
+        w.position.set(s * 0.56, 0.64, -0.02); w.rotation.z = -s * 1.05; g.add(w);
+      }); break;
+    }
     default:
       break;
   }
@@ -883,6 +955,12 @@ function buildHeroFaceFeatures3D(hero) {
     cBeard.scale.set(1.0, 1.0, 0.5);
     cBeard.position.set(0, 0.17, 0.45);
     g.add(cBeard);
+  }
+
+  if (id === 'daedalus' || id === 'midas' || id === 'hector' || id === 'ajax') {
+    const bCol = id === 'daedalus' ? 0x64748B : id === 'ajax' ? 0x0F172A : 0x451A03;
+    const beard = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 10), mat(bCol, { rough: 0.45 }));
+    beard.scale.set(1.25, 0.75, 0.52); beard.position.set(0, 0.22, 0.45); g.add(beard);
   }
 
   return g;
@@ -1431,6 +1509,55 @@ function buildHeroSignatureAura3D(hero, animList) {
         });
       });
       break;
+    }
+    case 'icarus':
+    case 'bellerophon': {
+      [-1, 1].forEach((s) => {
+        const wg = new THREE.Mesh(new THREE.CapsuleGeometry(0.065, 0.34, 8, 10), whiteM);
+        wg.position.set(s * 0.34, 0.56, -0.26); wg.rotation.z = -s * 0.68; g.add(wg);
+      }); break;
+    }
+    case 'daedalus':
+    case 'phaethon': {
+      const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.036, 8, 20), id === 'daedalus' ? goldM : fireGlow);
+      wheel.position.set(0, 0.84, -0.42); g.add(wheel);
+      animList.push((t) => { wheel.rotation.z = t * 1.2; }); break;
+    }
+    case 'orpheus':
+    case 'paris':
+    case 'midas':
+    case 'cassandra': {
+      const orb = new THREE.Mesh(new THREE.OctahedronGeometry(0.095, 0), id === 'cassandra' ? violetGlow : goldM);
+      orb.position.set(-0.56, 0.84, 0.08); g.add(orb);
+      animList.push((t) => { orb.position.y = 0.84 + Math.sin(t * 3.2) * 0.08; orb.rotation.y = t * 2.2; }); break;
+    }
+    case 'andromeda':
+    case 'ariadne':
+    case 'penelope':
+    case 'atalanta': {
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.54, 0.032, 8, 24), id === 'ariadne' ? pinkGlow : cyanGlow);
+      ring.position.set(0, 0.62, -0.34); g.add(ring);
+      animList.push((t) => { ring.rotation.z = t * 1.1; }); break;
+    }
+    case 'patroclus':
+    case 'hector':
+    case 'ajax':
+    case 'aeneas': {
+      const sh = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.05, 18), id === 'hector' ? fireGlow : goldM);
+      sh.rotation.x = Math.PI / 2; sh.position.set(0, 0.64, -0.36); g.add(sh); break;
+    }
+    case 'diomedes':
+    case 'hippolyta': {
+      [-1, 1].forEach((s) => {
+        const sp = new THREE.Mesh(new THREE.ConeGeometry(0.10, 0.42, 6), id === 'diomedes' ? fireGlow : goldM);
+        sp.position.set(s * 0.44, 0.62, -0.26); sp.rotation.z = -s * 0.62; g.add(sp);
+      }); break;
+    }
+    case 'narcissus':
+    case 'jason': {
+      const drop = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 10), id === 'jason' ? cyanGlow : goldM);
+      g.add(drop);
+      animList.push((t) => { drop.position.set(Math.cos(t * 2.2) * 0.60, 0.62 + Math.sin(t * 3) * 0.12, -0.18 + Math.sin(t * 2.2) * 0.2); }); break;
     }
     default: {
       const miniStar = new THREE.Mesh(

@@ -68,7 +68,7 @@
       desc: '일일 미션(75%+ 합격) & 오답도전 보상 상자',
       heroChance: 0.20,
       rates: { common: 68, rare: 24, epic: 7, legendary: 1 },
-      heroRates: { common: 0, rare: 72, epic: 23, legendary: 5 }
+      heroRates: { common: 55, rare: 30, epic: 12, legendary: 3 }
     },
     gold: {
       id: 'gold',
@@ -77,7 +77,7 @@
       desc: '단원 보스 정복 & 전설 세트 완성 특별 상자',
       heroChance: 0.45,
       rates: { common: 0, rare: 60, epic: 30, legendary: 10 },
-      heroRates: { common: 0, rare: 48, epic: 37, legendary: 15 }
+      heroRates: { common: 0, rare: 40, epic: 42, legendary: 18 }
     }
   };
 
@@ -640,7 +640,27 @@
       eyeColor: '#DC2626',
       accent: '#F97316',
       aura: '#FFEDD5'
-    }
+    },
+    { id: 'icarus', name: '이카로스', title: '날개 소년', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '하늘 높이 날아올라 정답을 찾아보자!', cheer: '날개를 가다듬고 힌트를 보면 다시 날 수 있어!', victory: '구름 위까지 닿은 멋진 승리야!', skin: '#FFE2C6', hair: '#F59E0B', hairShade: '#B45309', hairStyle: 'gr_icarus_feather', eyeColor: '#0284C7', accent: '#38BDF8', aura: '#E0F2FE' },
+    { id: 'daedalus', name: '다이달로스', title: '천재 발명가', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '어떤 미궁도 내 발명품과 지혜면 빠져나갈 수 있지!', cheer: '설계도를 다시 보듯 힌트를 차근차근 살펴보자!', victory: '역시 완벽한 계산과 발명이었어!', skin: '#F5CCA3', hair: '#94A3B8', hairShade: '#475569', hairStyle: 'gr_daedalus_craft', eyeColor: '#B45309', accent: '#F59E0B', aura: '#FEF3C7' },
+    { id: 'orpheus', name: '오르페우스', title: '황금 리라 악사', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '아름다운 리라 선율처럼 리듬감 있게 풀어볼까?', cheer: '잠시 숨을 고르고 힌트 노래에 귀를 기울여 봐!', victory: '온 세상이 감동할 완벽한 화음이야!', skin: '#FFF0DD', hair: '#D97706', hairShade: '#92400E', hairStyle: 'gr_orpheus_bard', eyeColor: '#0D9488', accent: '#FACC15', aura: '#FEF9C3' },
+    { id: 'paris', name: '파리스', title: '트로이 왕자', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '황금 사과처럼 반짝이는 정답을 골라내자!', cheer: '망설이지 말고 힌트를 열어 보면 길이 보여!', victory: '트로이 왕자다운 눈부신 선택이었어!', skin: '#FFE4C4', hair: '#FACC15', hairShade: '#CA8A04', hairStyle: 'gr_paris_prince', eyeColor: '#2563EB', accent: '#F59E0B', aura: '#FEF3C7' },
+    { id: 'andromeda', name: '안드로메다', title: '별빛 공주', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '밤하늘 별자리를 잇듯 규칙을 연결해 보자!', cheer: '어둠 속에서도 별빛 힌트가 길을 비춰 줄 거야!', victory: '밤하늘의 별처럼 빛나는 정답이야!', skin: '#FFF2E6', hair: '#312E81', hairShade: '#1E1B4B', hairStyle: 'gr_andromeda_star', eyeColor: '#6366F1', accent: '#38BDF8', aura: '#E0E7FF' },
+    { id: 'ariadne', name: '아리아드네', title: '실타래 공주', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '붉은 실타래를 따라가면 정답이 바로 나와!', cheer: '길을 잃어도 괜찮아! 힌트 실타래를 따라가자!', victory: '단 한 번도 헤매지 않은 완벽한 탈출이야!', skin: '#FFF0DF', hair: '#9A3412', hairShade: '#7C2D12', hairStyle: 'gr_ariadne_braid', eyeColor: '#DC2626', accent: '#EF4444', aura: '#FEE2E2' },
+    { id: 'midas', name: '미다스', title: '황금손 임금', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '내가 손대는 문제마다 황금 정답으로 변할 거야!', cheer: '황금보다 귀한 건 포기하지 않는 마음! 힌트를 보자!', victory: '번쩍번쩍! 황금빛 대성공이로구나!', skin: '#FDE2C4', hair: '#78350F', hairShade: '#451A03', hairStyle: 'gr_midas_king', eyeColor: '#D97706', accent: '#FACC15', aura: '#FEF08A' },
+    { id: 'patroclus', name: '파트로클로스', title: '전우 기사', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '든든한 방패처럼 곁에서 함께 싸워 줄게!', cheer: '혼자가 아니야! 힌트를 보고 함께 돌파하자!', victory: '최고의 호흡으로 거둔 값진 승리야!', skin: '#FBD7B2', hair: '#B45309', hairShade: '#78350F', hairStyle: 'gr_patroclus_squire', eyeColor: '#0369A1', accent: '#38BDF8', aura: '#E0F2FE' },
+    { id: 'diomedes', name: '디오메데스', title: '용감한 창병', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '거침없는 용기로 어떤 문제든 정면 돌파한다!', cheer: '한 번 빗나갔을 뿐이야! 힌트로 다시 겨누자!', victory: '통쾌한 일격! 용감한 전사의 승리다!', skin: '#F6CCA6', hair: '#475569', hairShade: '#1E293B', hairStyle: 'gr_diomedes_crest', eyeColor: '#EA580C', accent: '#F97316', aura: '#FFEDD5' },
+    { id: 'cassandra', name: '카산드라', title: '예언자 소녀', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '수정구 속에 숨은 정답의 미래가 보이기 시작했어!', cheer: '힌트의 속삭임에 집중하면 정답이 떠오를 거야!', victory: '내 예언대로 완벽하게 맞혔어!', skin: '#FFF1E0', hair: '#7C3AED', hairShade: '#4C1D95', hairStyle: 'gr_cassandra_seer', eyeColor: '#9333EA', accent: '#C084FC', aura: '#F3E8FF' },
+    { id: 'penelope', name: '페넬로페', title: '지혜로운 왕비', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '한 올 한 올 베를 짜듯 차분하게 풀어 보자.', cheer: '서두르지 않아도 돼. 힌트를 보며 다시 엮어 보자!', victory: '지혜와 끈기가 만들어 낸 아름다운 승리야!', skin: '#FFF0DC', hair: '#0F766E', hairShade: '#115E59', hairStyle: 'gr_penelope_queen', eyeColor: '#0D9488', accent: '#2DD4BF', aura: '#CCFBF1' },
+    { id: 'narcissus', name: '나르키소스', title: '수선화 소년', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '거울처럼 맑은 눈으로 숫자를 비춰 볼까?', cheer: '잠깐 숨 고르고 힌트를 보면 답이 선명해질 거야!', victory: '수선화처럼 화사하고 완벽한 실력이야!', skin: '#FFF2E6', hair: '#EAB308', hairShade: '#A16207', hairStyle: 'gr_narcissus_bloom', eyeColor: '#0284C7', accent: '#FEF08A', aura: '#FEF9C3' },
+    { id: 'phaethon', name: '파에톤', title: '태양마차 소년', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '불타는 태양마차를 몰고 정답을 향해 질주하자!', cheer: '방향을 조금만 고치면 돼! 힌트 고삐를 잡아 봐!', victory: '태양처럼 뜨겁고 눈부신 질주였어!', skin: '#FFE4C4', hair: '#F97316', hairShade: '#C2410C', hairStyle: 'gr_phaethon_flare', eyeColor: '#EA580C', accent: '#FACC15', aura: '#FFEDD5' },
+    { id: 'atalanta', name: '아탈란테', title: '숲의 주자', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '숲속 바람보다 빠르게 정답에 도착해 보이겠어!', cheer: '발걸음을 가다듬고 힌트를 보면 금방 따라잡아!', victory: '누구보다 빠르고 정확한 일등 도착이야!', skin: '#FDE2C4', hair: '#15803D', hairShade: '#14532D', hairStyle: 'gr_atalanta_runner', eyeColor: '#16A34A', accent: '#4ADE80', aura: '#DCFCE7' },
+    { id: 'hippolyta', name: '히폴리테', title: '아마존 전사', rarity: 'common', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '아마존 전사의 기백으로 모든 관문을 돌파한다!', cheer: '전사는 실패에 흔들리지 않아! 힌트를 보고 다시 공격!', victory: '당당하고 멋지게 승리했어!', skin: '#F7D3B0', hair: '#DC2626', hairShade: '#991B1B', hairStyle: 'gr_hippolyta_amazon', eyeColor: '#B91C1C', accent: '#FACC15', aura: '#FEE2E2' },
+    { id: 'jason', name: '이아손', title: '아르고호 선장', rarity: 'rare', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '황금 양털을 찾아 떠나는 아르고호의 모험을 시작하자!', cheer: '거친 파도도 이겨낼 수 있어! 힌트 나침반을 보자!', victory: '전설의 항해를 완성한 위대한 승리다!', skin: '#FDE2C4', hair: '#0284C7', hairShade: '#0369A1', hairStyle: 'gr_jason_captain', eyeColor: '#0369A1', accent: '#38BDF8', aura: '#E0F2FE' },
+    { id: 'hector', name: '헥토르', title: '트로이 수호장군', rarity: 'rare', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '철벽같은 수호의 힘으로 모든 문제를 막아내겠다!', cheer: '방패를 단단히 고쳐 잡고 힌트를 살펴보자!', victory: '트로이를 지키는 최고의 장군다운 승리야!', skin: '#F4C79B', hair: '#78350F', hairShade: '#451A03', hairStyle: 'gr_hector_guardian', eyeColor: '#B45309', accent: '#EF4444', aura: '#FEE2E2' },
+    { id: 'bellerophon', name: '벨레로폰', title: '페가수스 기사', rarity: 'rare', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '하늘을 나는 페가수스와 함께 단숨에 돌파하자!', cheer: '높이 날아오르면 전체가 보여! 힌트를 펼쳐 봐!', victory: '하늘을 가르는 눈부신 기사단의 승리야!', skin: '#FFF0DF', hair: '#E2E8F0', hairShade: '#94A3B8', hairStyle: 'gr_bellerophon_sky', eyeColor: '#0284C7', accent: '#38BDF8', aura: '#E0F2FE' },
+    { id: 'ajax', name: '아이아스', title: '거대 방패 장군', rarity: 'rare', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '일곱 겹 방패처럼 묵직한 실력으로 밀어붙인다!', cheer: '끄떡없어! 힌트를 보고 다시 힘차게 돌파하자!', victory: '거대한 바위도 무너뜨리는 압도적인 승리야!', skin: '#EAB688', hair: '#1E293B', hairShade: '#0F172A', hairStyle: 'gr_ajax_titan', eyeColor: '#1E293B', accent: '#F59E0B', aura: '#FEF3C7' },
+    { id: 'aeneas', name: '아이네이아스', title: '로마 건국 영웅', rarity: 'rare', unlockUnitId: null, unlockLabel: '보상 상자 · 별 조각 소환', quote: '새로운 시대를 여는 영웅의 길로 함께 나아가자!', cheer: '위대한 여정엔 시련이 따르는 법! 힌트를 보자!', victory: '역사에 남을 찬란한 승리를 거두었구나!', skin: '#F9D2AC', hair: '#991B1B', hairShade: '#450A0A', hairStyle: 'gr_aeneas_destiny', eyeColor: '#B91C1C', accent: '#FACC15', aura: '#FEF3C7' }
   ];
 
   /* 12단원 신화 월드맵 지역 & 몬스터 메타데이터 (최종 단원 2-2-u6 보스 = 괴물의 왕 티폰!) */
@@ -1055,6 +1075,15 @@
   const ITEM_MAP = {};
   const SET_MAP = {};
   const HERO_MAP = {};
+
+  /* 기존 그리스 신 4종 & 삼국지 주연 2종 영웅(epic) 등급으로 상향 */
+  const HERO_RARITY_UPGRADE = {
+    hermes: 'epic', hephaestus: 'epic', nike: 'epic', eros: 'epic',
+    huangzhong: 'epic', xuzhu: 'epic'
+  };
+  HEROES.forEach(function (h) {
+    if (HERO_RARITY_UPGRADE[h.id]) h.rarity = HERO_RARITY_UPGRADE[h.id];
+  });
 
   HEROES.forEach(function (h) { HERO_MAP[h.id] = h; });
 
