@@ -314,7 +314,12 @@
       syncPreviewMeta();
 
       if (activeTab === 'items') {
-        const setsHTML = MythRPG.data.SETS.map(function (set) {
+        const sortedSets = MythRPG.data.SETS.slice().sort(function (a, b) {
+          const oa = (MythRPG.data.RARITIES[a.rarity] && MythRPG.data.RARITIES[a.rarity].order) || 0;
+          const ob = (MythRPG.data.RARITIES[b.rarity] && MythRPG.data.RARITIES[b.rarity].order) || 0;
+          return ob - oa;
+        });
+        const setsHTML = sortedSets.map(function (set) {
           const rar = MythRPG.data.RARITIES[set.rarity];
           const st = MythRPG.state.getSetStatus(set.id);
           const slots = [
@@ -384,7 +389,13 @@
           );
         }).join('');
 
-        const standaloneItems = MythRPG.data.ITEMS.filter(function (it) { return !it.setId; });
+        const slotOrder = { helmet: 1, outfit: 2, weapon: 3 };
+        const standaloneItems = MythRPG.data.ITEMS.filter(function (it) { return !it.setId; }).sort(function (a, b) {
+          const oa = (MythRPG.data.RARITIES[a.rarity] && MythRPG.data.RARITIES[a.rarity].order) || 0;
+          const ob = (MythRPG.data.RARITIES[b.rarity] && MythRPG.data.RARITIES[b.rarity].order) || 0;
+          if (ob !== oa) return ob - oa;
+          return (slotOrder[a.slot] || 9) - (slotOrder[b.slot] || 9);
+        });
         let standaloneHTML = '';
         if (standaloneItems.length > 0) {
           const standaloneOwned = standaloneItems.filter(function (it) {
@@ -487,7 +498,12 @@
           }
         }
 
-        const heroesHTML = MythRPG.data.HEROES.map(function (h) {
+        const sortedHeroes = MythRPG.data.HEROES.slice().sort(function (a, b) {
+          const oa = (MythRPG.data.RARITIES[a.rarity] && MythRPG.data.RARITIES[a.rarity].order) || 0;
+          const ob = (MythRPG.data.RARITIES[b.rarity] && MythRPG.data.RARITIES[b.rarity].order) || 0;
+          return ob - oa;
+        });
+        const heroesHTML = sortedHeroes.map(function (h) {
           const unlocked = s.collection.unlockedHeroes.indexOf(h.id) >= 0;
           const active = s.equipped.heroId === h.id;
           const rar = MythRPG.data.RARITIES[h.rarity] || MythRPG.data.RARITIES.common;
