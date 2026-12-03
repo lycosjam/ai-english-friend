@@ -1118,6 +1118,46 @@
     ITEM_MAP[item.id] = item;
   });
 
+  /* 단독 공룡·동물 후드 투구 20종 */
+  const STANDALONE_HELMETS = [
+    { id: 'helm_dino_tyranno',      name: '티라노 공룡 탈',         rarity: 'legendary' },
+    { id: 'helm_dino_spino',        name: '스피노 돛단배 탈',       rarity: 'legendary' },
+    { id: 'helm_dino_triceratops',  name: '트리케라 3뿔 탈',        rarity: 'epic' },
+    { id: 'helm_dino_stegosaurus',  name: '스테고 골판 탈',         rarity: 'rare' },
+    { id: 'helm_dino_pteranodon',   name: '프테라 익룡 탈',         rarity: 'rare' },
+    { id: 'helm_dino_ankylosaurus', name: '안킬로 철갑 탈',         rarity: 'rare' },
+    { id: 'helm_dino_parasauro',    name: '파라사우롤 나팔 탈',     rarity: 'common' },
+    { id: 'helm_dino_brachio',      name: '브라키오 목긴 탈',       rarity: 'common' },
+    { id: 'helm_animal_whitetiger', name: '백호 왕관 후드',         rarity: 'legendary' },
+    { id: 'helm_animal_stag',       name: '황금 수사슴 후드',       rarity: 'legendary' },
+    { id: 'helm_animal_shark',      name: '아기 상어 후드',         rarity: 'epic' },
+    { id: 'helm_animal_octopus',    name: '빨간 문어 빨판 후드',    rarity: 'epic' },
+    { id: 'helm_animal_fox',        name: '불여우 구미호 후드',     rarity: 'epic' },
+    { id: 'helm_animal_panda',      name: '대왕 판다 후드',         rarity: 'rare' },
+    { id: 'helm_animal_elephant',   name: '코끼리 왕귀 후드',       rarity: 'rare' },
+    { id: 'helm_animal_parrot',     name: '열대 왕부리 앵무 후드',  rarity: 'rare' },
+    { id: 'helm_animal_frog',       name: '왕눈이 개구리 후드',     rarity: 'common' },
+    { id: 'helm_animal_rabbit',     name: '하얀 토끼 접힌귀 후드',  rarity: 'common' },
+    { id: 'helm_animal_bee',        name: '꿀벌 더듬이 후드',       rarity: 'common' },
+    { id: 'helm_animal_penguin',    name: '황제 펭귄 후드',         rarity: 'common' }
+  ];
+
+  STANDALONE_HELMETS.forEach(function (src) {
+    const item = {
+      id: src.id,
+      name: src.name,
+      slot: 'helmet',
+      slotLabel: '투구',
+      setId: null,
+      setName: '공룡·동물 후드 컬렉션',
+      rarity: src.rarity,
+      effect: null,
+      effectLabel: null
+    };
+    ITEMS.push(item);
+    ITEM_MAP[item.id] = item;
+  });
+
   const UNIT_ORDER = [
     '2-1-u1', '2-1-u2', '2-1-u3', '2-1-u4', '2-1-u5', '2-1-u6',
     '2-2-u1', '2-2-u2', '2-2-u3', '2-2-u4', '2-2-u5', '2-2-u6'

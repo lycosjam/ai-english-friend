@@ -2144,6 +2144,19 @@ function buildHelmet3D(helmetId) {
   const cyanGlow = mat(0x38BDF8, { metal: 0.18, rough: 0.14, emissive: 0x38BDF8, emissiveIntensity: 0.65 });
   const fireGlow = mat(0xF97316, { metal: 0.08, rough: 0.22, emissive: 0xF97316, emissiveIntensity: 0.58 });
 
+  const addHood = (c, rimC) => {
+    const h = new THREE.Mesh(new THREE.SphereGeometry(0.62, 22, 16, 0, Math.PI * 2, 0, Math.PI * 0.44), mat(c, { rough: 0.44 }));
+    h.scale.set(1.06, 0.96, 1.03);
+    h.position.y = 0.62;
+    g.add(h);
+    if (rimC) {
+      const r = new THREE.Mesh(new THREE.TorusGeometry(0.57, 0.045, 8, 26), mat(rimC, { rough: 0.4 }));
+      r.rotation.x = Math.PI / 2;
+      r.position.y = 0.80;
+      g.add(r);
+    }
+  };
+
   switch (helmetId) {
     case 'helm_trainee': {
       const cap = new THREE.Mesh(new THREE.SphereGeometry(0.605, 24, 16, 0, Math.PI * 2, 0, Math.PI * 0.40), mat(0x9A5016, { rough: 0.52, metal: 0.08 }));
@@ -2537,6 +2550,250 @@ function buildHelmet3D(helmetId) {
       const ruby = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0), fireGlow);
       ruby.position.set(0, 0.98, 0.50);
       g.add(base, ruby);
+      break;
+    }
+    case 'helm_dino_tyranno': {
+      addHood(0x16A34A, 0x86EFAC);
+      [-0.24, -0.08, 0.08, 0.24].forEach((x) => {
+        const t = new THREE.Mesh(new THREE.ConeGeometry(0.045, 0.13, 5), whiteM);
+        t.rotation.x = Math.PI;
+        t.position.set(x, 0.77, 0.56);
+        g.add(t);
+      });
+      [-0.22, 0.22].forEach((x) => {
+        const e = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), goldM);
+        e.position.set(x, 1.02, 0.44);
+        g.add(e);
+      });
+      break;
+    }
+    case 'helm_dino_spino': {
+      addHood(0xB91C1C, 0x1E293B);
+      const sail = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.06, 18, 1, false, 0, Math.PI), fireGlow);
+      sail.rotation.z = Math.PI / 2;
+      sail.rotation.y = Math.PI / 2;
+      sail.position.set(0, 1.04, -0.04);
+      g.add(sail);
+      break;
+    }
+    case 'helm_dino_triceratops': {
+      addHood(0xB45309, 0xFDE68A);
+      const frill = new THREE.Mesh(new THREE.CylinderGeometry(0.68, 0.58, 0.07, 18, 1, false, -Math.PI * 0.4, Math.PI * 0.8), mat(0x92400E, { rough: 0.45 }));
+      frill.rotation.x = 0.45;
+      frill.position.set(0, 1.06, -0.18);
+      [-0.26, 0.26].forEach((x) => {
+        const h = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.44, 8), whiteM);
+        h.rotation.x = Math.PI * 0.36;
+        h.position.set(x, 0.98, 0.58);
+        g.add(h);
+      });
+      const noseH = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.22, 8), whiteM);
+      noseH.rotation.x = Math.PI * 0.32;
+      noseH.position.set(0, 0.86, 0.62);
+      g.add(frill, noseH);
+      break;
+    }
+    case 'helm_dino_stegosaurus': {
+      addHood(0x0D9488, 0x99F6E4);
+      [-0.32, -0.12, 0.08, 0.28].forEach((z, i) => {
+        const p = new THREE.Mesh(new THREE.OctahedronGeometry(0.14 - Math.abs(i - 1.5) * 0.015, 0), fireGlow);
+        p.scale.set(0.35, 1.25, 1.0);
+        p.position.set(0, 1.18 - Math.abs(z) * 0.22, z);
+        g.add(p);
+      });
+      break;
+    }
+    case 'helm_dino_pteranodon': {
+      addHood(0x0284C7, 0xBAE6FD);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.12, 0.52, 6), fireGlow);
+      beak.rotation.x = Math.PI * 0.48;
+      beak.position.set(0, 0.88, 0.68);
+      const crest = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.54, 6), mat(0x0369A1));
+      crest.rotation.x = -Math.PI * 0.42;
+      crest.position.set(0, 1.10, -0.56);
+      g.add(beak, crest);
+      break;
+    }
+    case 'helm_dino_ankylosaurus': {
+      addHood(0x4D7C0F, 0xD9F99D);
+      [-1, 1].forEach((s) => {
+        [0.14, -0.14].forEach((z) => {
+          const sp = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.28, 6), whiteM);
+          sp.position.set(s * 0.62, 0.92, z);
+          sp.rotation.z = -s * 1.1;
+          g.add(sp);
+        });
+      });
+      break;
+    }
+    case 'helm_dino_parasauro': {
+      addHood(0x7E22CE, 0xE9D5FF);
+      const tube = new THREE.Mesh(new THREE.CapsuleGeometry(0.085, 0.56, 8, 12), redM);
+      tube.rotation.x = -0.78;
+      tube.position.set(0, 1.16, -0.24);
+      g.add(tube);
+      break;
+    }
+    case 'helm_dino_brachio': {
+      addHood(0x10B981, 0xA7F3D0);
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.12, 0.46, 12), mat(0x10B981));
+      neck.position.set(0, 1.24, 0.08);
+      const miniHead = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), mat(0x34D399));
+      miniHead.scale.set(0.9, 0.85, 1.3);
+      miniHead.position.set(0, 1.48, 0.14);
+      g.add(neck, miniHead);
+      break;
+    }
+    case 'helm_animal_whitetiger': {
+      addHood(0xF8FAFC, 0x1E293B);
+      [-0.40, 0.40].forEach((x) => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.14, 12, 12), whiteM);
+        ear.position.set(x, 1.08, 0.08);
+        g.add(ear);
+      });
+      const wang = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.14, 0.04), redM);
+      wang.position.set(0, 0.94, 0.56);
+      g.add(wang);
+      break;
+    }
+    case 'helm_animal_stag': {
+      addHood(0x92400E, 0xFDE68A);
+      [-1, 1].forEach((s) => {
+        const main = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.048, 0.54, 8), goldM);
+        main.position.set(s * 0.34, 1.24, 0.04);
+        main.rotation.z = -s * 0.42;
+        const branch = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.035, 0.28, 8), goldM);
+        branch.position.set(s * 0.26, 1.32, 0.06);
+        branch.rotation.z = s * 0.35;
+        g.add(main, branch);
+      });
+      break;
+    }
+    case 'helm_animal_shark': {
+      addHood(0x0284C7, 0xE0F2FE);
+      const fin = new THREE.Mesh(new THREE.ConeGeometry(0.14, 0.42, 6), mat(0x0369A1));
+      fin.rotation.x = -0.35;
+      fin.position.set(0, 1.24, -0.06);
+      [-0.22, -0.07, 0.07, 0.22].forEach((x) => {
+        const t = new THREE.Mesh(new THREE.ConeGeometry(0.04, 0.11, 4), whiteM);
+        t.rotation.x = Math.PI;
+        t.position.set(x, 0.77, 0.56);
+        g.add(t);
+      });
+      g.add(fin);
+      break;
+    }
+    case 'helm_animal_octopus': {
+      addHood(0xEA580C, 0xFDBA74);
+      for (let i = 0; i < 6; i++) {
+        const a = (i / 6) * Math.PI * 2;
+        const leg = new THREE.Mesh(new THREE.CapsuleGeometry(0.055, 0.34, 6, 10), mat(0xF97316));
+        leg.position.set(Math.sin(a) * 0.56, 0.72, Math.cos(a) * 0.56);
+        leg.rotation.z = -Math.sin(a) * 0.35;
+        g.add(leg);
+      }
+      break;
+    }
+    case 'helm_animal_fox': {
+      addHood(0xEA580C, 0xFFF7ED);
+      [-1, 1].forEach((s) => {
+        const ear = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.38, 6), mat(0xEA580C));
+        ear.position.set(s * 0.38, 1.16, 0.06);
+        ear.rotation.z = -s * 0.28;
+        g.add(ear);
+      });
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 10), redM);
+      orb.position.set(0, 0.92, 0.56);
+      g.add(orb);
+      break;
+    }
+    case 'helm_animal_panda': {
+      addHood(0xFFFFFF, 0x1E293B);
+      const blackM = mat(0x1E293B);
+      [-0.42, 0.42].forEach((x) => {
+        const ear = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 12), blackM);
+        ear.position.set(x, 1.08, 0.06);
+        g.add(ear);
+      });
+      const leaf = new THREE.Mesh(new THREE.CapsuleGeometry(0.04, 0.22, 6, 8), mat(0x22C55E));
+      leaf.position.set(0.54, 0.96, 0.22);
+      leaf.rotation.z = -0.65;
+      g.add(leaf);
+      break;
+    }
+    case 'helm_animal_elephant': {
+      addHood(0x94A3B8, 0xE2E8F0);
+      [-1, 1].forEach((s) => {
+        const ear = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.26, 0.06, 16), mat(0x94A3B8));
+        ear.rotation.x = Math.PI / 2;
+        ear.position.set(s * 0.64, 0.86, 0.02);
+        g.add(ear);
+      });
+      const trunk = new THREE.Mesh(new THREE.TorusGeometry(0.18, 0.065, 8, 16, Math.PI * 1.1), mat(0x94A3B8));
+      trunk.rotation.y = Math.PI / 2;
+      trunk.position.set(0, 0.96, 0.58);
+      g.add(trunk);
+      break;
+    }
+    case 'helm_animal_parrot': {
+      addHood(0xDC2626, 0xFACC15);
+      [-0.14, 0, 0.14].forEach((x, idx) => {
+        const f = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.34, 6), idx === 1 ? goldM : cyanGlow);
+        f.position.set(x, 1.22, 0.04);
+        f.rotation.z = -x * 1.2;
+        g.add(f);
+      });
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.26, 6), goldM);
+      beak.rotation.x = Math.PI * 0.68;
+      beak.position.set(0, 0.84, 0.60);
+      g.add(beak);
+      break;
+    }
+    case 'helm_animal_frog': {
+      addHood(0x4ADE80, 0xBBF7D0);
+      [-0.32, 0.32].forEach((x) => {
+        const eyeBall = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 12), mat(0x4ADE80));
+        eyeBall.position.set(x, 1.12, 0.24);
+        const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.08, 10, 10), mat(0x1E293B));
+        pupil.position.set(x, 1.14, 0.37);
+        g.add(eyeBall, pupil);
+      });
+      break;
+    }
+    case 'helm_animal_rabbit': {
+      addHood(0xFFFFFF, 0xFBCFE8);
+      const earL = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.44, 8, 12), whiteM);
+      earL.position.set(-0.26, 1.28, 0.04);
+      const earR = new THREE.Mesh(new THREE.CapsuleGeometry(0.09, 0.36, 8, 12), whiteM);
+      earR.position.set(0.32, 1.16, 0.12);
+      earR.rotation.z = -0.85;
+      g.add(earL, earR);
+      break;
+    }
+    case 'helm_animal_bee': {
+      addHood(0xFACC15, 0x1E293B);
+      [-1, 1].forEach((s) => {
+        const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.28, 8), mat(0x1E293B));
+        stem.position.set(s * 0.22, 1.18, 0.18);
+        stem.rotation.z = -s * 0.25;
+        const tip = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), goldM);
+        tip.position.set(s * 0.26, 1.32, 0.18);
+        g.add(stem, tip);
+      });
+      break;
+    }
+    case 'helm_animal_penguin': {
+      addHood(0x1E293B, 0xFFFFFF);
+      const beak = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.22, 6), fireGlow);
+      beak.rotation.x = Math.PI * 0.55;
+      beak.position.set(0, 0.86, 0.58);
+      [-1, 1].forEach((s) => {
+        const wing = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.28, 6, 10), mat(0x1E293B));
+        wing.position.set(s * 0.62, 0.84, 0.04);
+        wing.rotation.z = -s * 0.45;
+        g.add(wing);
+      });
+      g.add(beak);
       break;
     }
     default:
@@ -3455,7 +3712,7 @@ export class CuteChibiHeroRig {
     };
     const outfitId = eq.outfitId || 'armor_trainee';
     const st = OUTFIT_STYLES[outfitId] || OUTFIT_STYLES.armor_trainee;
-    const hasDomeHelmet = /helm_trainee|helm_bronze|helm_hephaestus|helm_athena|helm_heracles|helm_ares|helm_lubu|helm_guanyu|helm_zhangfei|helm_zhaoyun|helm_xiahoudun|helm_machao/.test(eq.helmetId || '');
+    const hasDomeHelmet = /helm_trainee|helm_bronze|helm_hephaestus|helm_athena|helm_heracles|helm_ares|helm_lubu|helm_guanyu|helm_zhangfei|helm_zhaoyun|helm_xiahoudun|helm_machao|helm_dino_|helm_animal_/.test(eq.helmetId || '');
 
     // 피부 & 눈 색상 업데이트
     this.skinMat.color.setHex(colorNum(hero.skin, 0xFFE2C6));
