@@ -15,7 +15,7 @@
       dark: '#15803D',
       glow: 'rgba(34, 197, 94, 0.45)',
       refund: 1,
-      craftCost: 3,
+      craftCost: 9,
       heroCraftCost: 5,
       order: 1
     },
@@ -28,7 +28,7 @@
       dark: '#1D4ED8',
       glow: 'rgba(59, 130, 246, 0.5)',
       refund: 3,
-      craftCost: 8,
+      craftCost: 24,
       heroCraftCost: 10,
       order: 2
     },
@@ -41,7 +41,7 @@
       dark: '#6B21A8',
       glow: 'rgba(147, 51, 234, 0.55)',
       refund: 7,
-      craftCost: 15,
+      craftCost: 45,
       heroCraftCost: 18,
       order: 3
     },
@@ -54,7 +54,7 @@
       dark: '#B45309',
       glow: 'rgba(245, 158, 11, 0.65)',
       refund: 15,
-      craftCost: 30,
+      craftCost: 90,
       heroCraftCost: 32,
       order: 4
     }
