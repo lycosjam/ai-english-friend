@@ -2607,3 +2607,17 @@ html, body {
   color: #64748B;
 }
 
+
+/* ── 비교(>, <) 시각 요소: 모바일에서도 좌우 1줄 유지 ── */
+.vis-compare-row {
+  display: flex;
+  flex-direction: row;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.vis-compare-row .cmp-side {
+  min-width: 0;
+  white-space: nowrap;
+}
