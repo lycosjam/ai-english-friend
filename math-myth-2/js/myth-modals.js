@@ -1340,6 +1340,10 @@
     const onSimClear = opts.onSimClear || function () {};
     let editingClientId = false;
     let syncFeedback = '';
+    let parentUnlocked = false;
+    let showTtsKey = false;
+    let ttsFeedback = '';
+    let ttsFeedbackErr = false;
 
     function escAttr(str) {
       return String(str || '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
@@ -1408,6 +1412,63 @@
       );
     }
 
+    function maskApiKey(key) {
+      const k = String(key || '').trim();
+      if (!k) return '';
+      if (k.length <= 10) return k.slice(0, 4) + '...';
+      return k.slice(0, 6) + '••••' + k.slice(-4);
+    }
+
+    function buildLiveTtsBoxHTML() {
+      const sp = global.MathBank && global.MathBank.speech;
+      if (!sp || !sp.getLiveConfig) return '';
+      const cfg = sp.getLiveConfig();
+      const st = sp.getStatus ? sp.getStatus() : { mode: 'device', hasKey: !!cfg.effectiveApiKey, sharedKey: !!cfg.sharedKey };
+      const statusBadge =
+        cfg.engine === 'device' ? '<span class="ssb-pill is-off">기기 TTS 고정</span>' :
+        (cfg.apiKey ? '<span class="ssb-pill is-ok">✓ 직접 입력 키 사용</span>' :
+        (cfg.sharedKey ? '<span class="ssb-pill is-syncing">🔗 공용 키 자동 연동</span>' :
+        '<span class="ssb-pill is-warn">키 미설정 (기기 TTS)</span>'));
+
+      const effMasked = maskApiKey(cfg.effectiveApiKey);
+      const keyMeta = cfg.apiKey
+        ? '직접 저장된 키: <b>' + escAttr(maskApiKey(cfg.apiKey)) + '</b>'
+        : (cfg.sharedKey
+          ? '다른 앱 공용 키 연동 중: <b>' + escAttr(effMasked) + '</b> (직접 입력하면 이 키가 우선 적용돼요)'
+          : '저장된 키가 없어 현재 기기 기본 음성으로 읽고 있어요.');
+
+      return (
+        '<div class="sm-sync-box" id="sm-tts-box" style="margin-bottom:6px;">' +
+          '<div class="ssb-head">' +
+            '<div class="ssb-title">🔊 라이브 TTS · Google Gemini API 키 <small>(1·2학년 공통)</small></div>' +
+            statusBadge +
+          '</div>' +
+          '<div class="ssb-meta">' + keyMeta + '</div>' +
+          (ttsFeedback
+            ? '<div class="ssb-msg' + (ttsFeedbackErr ? ' is-err' : '') + '">' + escAttr(ttsFeedback) + '</div>'
+            : '') +
+          '<div class="ssb-cid-wrap">' +
+            '<div class="ssb-cid-row">' +
+              '<input type="' + (showTtsKey ? 'text' : 'password') + '" class="ssb-cid-input" id="st-tts-apikey" placeholder="AIza... (Google Gemini API 키 직접 입력)" value="' + escAttr(cfg.apiKey || '') + '" autocomplete="off" spellcheck="false" />' +
+              '<button type="button" class="sm-chip" id="st-tts-toggle-vis" title="키 보기/숨기기">' + (showTtsKey ? '🙈' : '👁️') + '</button>' +
+              '<button type="button" class="myth-btn is-sky is-xs" id="st-tts-save">저장</button>' +
+            '</div>' +
+            '<div class="sm-chip-row">' +
+              '<button type="button" class="sm-chip' + (cfg.voice === 'Aoede' ? ' active' : '') + '" data-tts-voice="Aoede">👩 여자 선생님</button>' +
+              '<button type="button" class="sm-chip' + (cfg.voice === 'Puck' ? ' active' : '') + '" data-tts-voice="Puck">👨 남자 선생님</button>' +
+              '<button type="button" class="sm-chip' + (cfg.engine !== 'device' ? ' active' : '') + '" data-tts-engine="auto">🤖 라이브 우선</button>' +
+              '<button type="button" class="sm-chip' + (cfg.engine === 'device' ? ' active' : '') + '" data-tts-engine="device">🔊 기기만</button>' +
+            '</div>' +
+            '<div class="sm-chip-row">' +
+              '<button type="button" class="myth-btn is-green is-xs" id="st-tts-test">🔌 연결·음성 테스트</button>' +
+              (cfg.apiKey ? '<button type="button" class="sm-chip is-danger" id="st-tts-clear">🗑️ 직접 키 지우기</button>' : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="ssb-foot">Google AI Studio(aistudio.google.com)에서 발급한 <code>AIza...</code> API 키를 입력해 주세요.</div>' +
+        '</div>'
+      );
+    }
+
     function render() {
       const s = MythRPG.state.get();
       const wrongCnt = (s.progress.wrongNotes || []).length;
@@ -1422,11 +1483,12 @@
             '<div class="sm-body">' +
               buildSyncBoxHTML() +
 
-              /* 테스트·체험 도구 (부모 길게 누르기 잠금) */
-              '<div class="sm-field">' +
-                '<button type="button" class="sm-chip" id="tst-parent-unlock" style="width:100%;justify-content:center;opacity:0.75;">🔒 부모/테스트 도구 (2.5초 길게 누르기)</button>' +
+              /* 부모 설정(라이브 TTS API 키) · 테스트 도구 (부모 길게 누르기 잠금) */
+              '<div class="sm-field"' + (parentUnlocked ? ' style="display:none;"' : '') + '>' +
+                '<button type="button" class="sm-chip" id="tst-parent-unlock" style="width:100%;justify-content:center;opacity:0.75;">🔒 부모 설정 · API 키 / 테스트 도구 (2.5초 길게 누르기)</button>' +
               '</div>' +
-              '<div class="sm-test-box" id="sm-test-box" style="display:none;">' +
+              '<div class="sm-test-box" id="sm-test-box"' + (parentUnlocked ? '' : ' style="display:none;"') + '>' +
+                buildLiveTtsBoxHTML() +
                 '<div class="stb-head">🧪 테스트용 체험 도구 (부모 잠금 해제됨)</div>' +
                 '<div class="sm-chip-row">' +
                   '<button type="button" class="sm-chip is-highlight" id="tst-unlock-all">🔓 전체 ' + MythRPG.data.HEROES.length + '영웅·' + MythRPG.data.ITEMS.length + '장비 열기</button>' +
@@ -1710,14 +1772,208 @@
           parentUnlockBtn.textContent = '⏳ 계속 누르고 계세요...';
           holdTimer = global.setTimeout(function () {
             holdTimer = null;
+            parentUnlocked = true;
             testBoxEl.style.display = '';
-            parentUnlockBtn.style.display = 'none';
+            if (parentUnlockBtn.parentNode) parentUnlockBtn.parentNode.style.display = 'none';
+            else parentUnlockBtn.style.display = 'none';
             MythRPG.audio.playPop();
           }, 2500);
         });
         parentUnlockBtn.addEventListener('pointerup', cancelHold);
         parentUnlockBtn.addEventListener('pointerleave', cancelHold);
         parentUnlockBtn.addEventListener('pointercancel', cancelHold);
+      }
+
+      /* 라이브 TTS API 키 설정 이벤트 바인딩 */
+      const spApi = global.MathBank && global.MathBank.speech;
+      if (spApi && spApi.setLiveConfig) {
+        const ttsVisBtn = root.querySelector('#st-tts-toggle-vis');
+        if (ttsVisBtn) {
+          ttsVisBtn.addEventListener('click', function () {
+            showTtsKey = !showTtsKey;
+            const inp = root.querySelector('#st-tts-apikey');
+            if (inp) inp.type = showTtsKey ? 'text' : 'password';
+            ttsVisBtn.textContent = showTtsKey ? '🙈' : '👁️';
+          });
+        }
+
+        const cleanApiKeyInput = function (raw) {
+          return String(raw || '')
+            .trim()
+            .replace(/^["'\u201C\u201D]+|["'\u201C\u201D]+$/g, '')
+            .replace(/\s+/g, '');
+        };
+
+        const ttsSaveBtn = root.querySelector('#st-tts-save');
+        if (ttsSaveBtn) {
+          ttsSaveBtn.addEventListener('click', function () {
+            const inp = root.querySelector('#st-tts-apikey');
+            const val = cleanApiKeyInput(inp ? inp.value : '');
+            if (val && /^https?:\/\//i.test(val)) {
+              ttsFeedbackErr = true;
+              ttsFeedback = '⚠️ URL 주소가 아니라 AIza로 시작하는 Google Gemini API 키를 입력해 주세요.';
+              render();
+              return;
+            }
+            const curCfg = spApi.getLiveConfig ? spApi.getLiveConfig() : {};
+            spApi.setLiveConfig({
+              apiKey: val,
+              engine: val ? 'auto' : (curCfg.engine || 'auto')
+            });
+            ttsFeedbackErr = false;
+            if (!val) {
+              ttsFeedback = '직접 입력한 API 키를 비웠어요.';
+            } else if (val.indexOf('AIza') !== 0) {
+              ttsFeedback = '✓ 키를 저장했어요. (보통 AIza로 시작하니 아래 테스트로 확인해 주세요)';
+            } else {
+              ttsFeedback = '✓ Google API 키를 저장했어요! [연결·음성 테스트]를 눌러 확인해 보세요.';
+            }
+            MythRPG.audio.playPop();
+            render();
+          });
+        }
+
+        const ttsClearBtn = root.querySelector('#st-tts-clear');
+        if (ttsClearBtn) {
+          ttsClearBtn.addEventListener('click', function () {
+            spApi.setLiveConfig({ apiKey: '' });
+            ttsFeedbackErr = false;
+            ttsFeedback = '직접 입력한 API 키를 지웠어요.';
+            MythRPG.audio.playTap();
+            render();
+          });
+        }
+
+        root.querySelectorAll('[data-tts-voice]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const v = btn.getAttribute('data-tts-voice');
+            spApi.setLiveConfig({ voice: v });
+            ttsFeedbackErr = false;
+            ttsFeedback = (v === 'Puck' ? '👨 남자 선생님' : '👩 여자 선생님') + ' 목소리로 바꿨어요.';
+            MythRPG.audio.playTap();
+            render();
+          });
+        });
+
+        root.querySelectorAll('[data-tts-engine]').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const eng = btn.getAttribute('data-tts-engine');
+            spApi.setLiveConfig({ engine: eng });
+            ttsFeedbackErr = false;
+            ttsFeedback = eng === 'device' ? '🔊 기기 기본 음성만 사용하도록 설정했어요.' : '🤖 라이브 TTS 우선 모드로 설정했어요.';
+            MythRPG.audio.playTap();
+            render();
+          });
+        });
+
+        const ttsTestBtn = root.querySelector('#st-tts-test');
+        if (ttsTestBtn) {
+          ttsTestBtn.addEventListener('click', function () {
+            const inp = root.querySelector('#st-tts-apikey');
+            const typed = cleanApiKeyInput(inp ? inp.value : '');
+            if (typed && /^https?:\/\//i.test(typed)) {
+              ttsFeedbackErr = true;
+              ttsFeedback = '⚠️ URL 주소가 아니라 AIza로 시작하는 API 키를 입력해 주세요.';
+              render();
+              return;
+            }
+            if (typed) {
+              spApi.setLiveConfig({ apiKey: typed, engine: 'auto' });
+            }
+            const effKey = (spApi.getLiveConfig && spApi.getLiveConfig().effectiveApiKey) || '';
+            if (!effKey) {
+              ttsFeedbackErr = true;
+              ttsFeedback = '⚠️ 먼저 Google Gemini API 키(AIza...)를 입력하고 저장해 주세요.';
+              render();
+              return;
+            }
+            MythRPG.audio.playTap();
+            ttsFeedbackErr = false;
+            ttsFeedback = '🔄 Google Live TTS 서버 연결을 확인하는 중...';
+            render();
+
+            const models = ['gemini-3.8-live', 'gemini-2.5-flash-native-audio-preview-12-2025'];
+            const voiceName = (spApi.getLiveConfig && spApi.getLiveConfig().voice) || 'Aoede';
+
+            function probeModel(idx, lastErr) {
+              if (idx >= models.length) {
+                ttsFeedbackErr = true;
+                ttsFeedback = '⚠️ 연결 실패: ' + (lastErr || 'API 키 또는 네트워크를 확인해 주세요.');
+                if (isModalOpen()) render();
+                return;
+              }
+              const modelName = models[idx];
+              let settled = false;
+              let sock = null;
+              let timer = null;
+              const finishProbe = function (ok, errText) {
+                if (settled) return;
+                settled = true;
+                if (timer) global.clearTimeout(timer);
+                if (sock) {
+                  try { sock.onopen = sock.onmessage = sock.onerror = sock.onclose = null; sock.close(1000); } catch (_) {}
+                }
+                if (ok) {
+                  ttsFeedbackErr = false;
+                  ttsFeedback = '✓ 라이브 TTS 연결 성공! (' + modelName + ') 테스트 음성을 재생해요.';
+                  MythRPG.audio.playFlagPlant();
+                  if (isModalOpen()) render();
+                  if (spApi.speak) spApi.speak('안녕하세요! 올림포스 수학 모험 라이브 음성 연결에 성공했어요.', true);
+                } else {
+                  probeModel(idx + 1, errText);
+                }
+              };
+
+              try {
+                const url = 'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=' + encodeURIComponent(effKey);
+                sock = new WebSocket(url);
+              } catch (e) {
+                finishProbe(false, (e && e.message) || 'WebSocket 생성 실패');
+                return;
+              }
+              timer = global.setTimeout(function () {
+                finishProbe(false, '응답 시간 초과 (인터넷 연결 확인)');
+              }, 8000);
+
+              sock.onopen = function () {
+                try {
+                  sock.send(JSON.stringify({
+                    setup: {
+                      model: 'models/' + modelName,
+                      generationConfig: {
+                        responseModalities: ['AUDIO'],
+                        speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voiceName } } }
+                      }
+                    }
+                  }));
+                } catch (_) {
+                  finishProbe(false, '초기 설정 전송 실패');
+                }
+              };
+              sock.onmessage = function (ev) {
+                const handleRaw = function (raw) {
+                  try {
+                    const m = JSON.parse(raw);
+                    if (m.setupComplete) finishProbe(true);
+                    else if (m.error) finishProbe(false, m.error.message || 'API 오류');
+                  } catch (_) {}
+                };
+                if (ev.data instanceof Blob) ev.data.text().then(handleRaw).catch(function () {});
+                else handleRaw(ev.data);
+              };
+              sock.onerror = function () {
+                // wait for onclose to capture close code & reason
+              };
+              sock.onclose = function (ev) {
+                const code = ev && ev.code ? ev.code : '';
+                const reason = ev && ev.reason ? String(ev.reason) : '';
+                finishProbe(false, '코드 ' + code + (reason ? ' (' + reason + ')' : ''));
+              };
+            }
+
+            probeModel(0, '');
+          });
+        }
       }
 
       root.querySelector('#tst-wood').addEventListener('click', function () {
@@ -1751,7 +2007,7 @@
     if (MythRPG.sync && MythRPG.sync.onStatusChange) {
       const unsub = MythRPG.sync.onStatusChange(function () {
         const box = document.getElementById('sm-sync-box');
-        if (box && !editingClientId && document.activeElement !== document.getElementById('st-gd-cid')) {
+        if (box && !editingClientId && document.activeElement !== document.getElementById('st-gd-cid') && document.activeElement !== document.getElementById('st-tts-apikey')) {
           render();
         }
       });
