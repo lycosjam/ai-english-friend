@@ -1,9 +1,7 @@
 /* =========================================================
    js/myth-battle3d.js · 2단계 통합 3D 배틀 아레나 (Three.js r187)
-   - 단일 3D WebGL 캔버스에 3D 영웅(CuteChibiHeroRig) + 2.5D 커스텀 셰이더 몬스터 통합
-   - 단원별 3D 테마 무대 + 환경 파티클 + 무기별 3D 파티클 투사체/번개/화염/파도/검기
-   - 3D 카메라 줌인/쉐이크 + 몬스터 히트스톱 화이트 플래시/보스 분노/불꽃 소멸 셰이더
-   - 오답 시 3D 황금 육각 방패(Aegis) 전개 및 반격 차단
+   - 세로(와이드 상단 무대) / 가로(좌측 세로형 무대) 자동 프레이밍 보정
+   - 3D 영웅(CuteChibiHeroRig) + 2.5D 커스텀 셰이더 몬스터 + 3D 투사체·번개·방패
    ========================================================= */
 import * as THREE from '../vendor/three.module.js';
 import { CuteChibiHeroRig } from './myth-3d.js?v=20261203a';
@@ -55,7 +53,6 @@ function stdMat(color, opts = {}) {
   });
 }
 
-/* 2.5D 커스텀 GLSL 셰이더: 호흡 움직임 + 히트스톱 화이트 플래시 + 보스 분노 오라 + 불꽃 소멸(Dissolve) */
 const MONSTER_VERT = /* glsl */ `
   uniform float uTime;
   uniform float uHitWobble;
@@ -65,21 +62,16 @@ const MONSTER_VERT = /* glsl */ `
   void main() {
     vUv = uv;
     vec3 pos = position;
-
-    // 아래쪽 발밑을 축으로 자연스러운 숨쉬기 신축
     float breatheSpeed = mix(2.8, 5.4, uRage);
     float breatheAmp = mix(0.032, 0.055, uRage);
     float b = sin(uTime * breatheSpeed);
-    float anchorY = (uv.y);
+    float anchorY = uv.y;
     pos.y += anchorY * b * breatheAmp;
     pos.x *= 1.0 - b * (breatheAmp * 0.45);
-
-    // 피격 시 찌그러짐 & 젤리 진동
     if (uHitWobble > 0.001) {
       pos.x += sin(uv.y * 12.0 + uTime * 42.0) * 0.14 * uHitWobble;
       pos.y -= 0.08 * uHitWobble * (1.0 - anchorY);
     }
-
     gl_Position = projectionMatrix * modelViewMatrix * vec4(pos, 1.0);
   }
 `;
@@ -113,23 +105,15 @@ const MONSTER_FRAG = /* glsl */ `
   void main() {
     vec4 tex = texture2D(uMap, vUv);
     if (tex.a < 0.06) discard;
-
     vec3 col = tex.rgb;
-
-    // 보스 분노 페이즈: 가장자리와 밝은 부위에 맥동하는 붉은 에너지 틴트
     if (uRage > 0.01) {
       float pulse = 0.5 + 0.5 * sin(uTime * 7.5);
       float edgeDist = length(vUv - vec2(0.5)) * 1.45;
       float rim = smoothstep(0.28, 0.85, edgeDist);
       col = mix(col, col + uRageColor * (0.28 + 0.34 * pulse), uRage * (0.35 + 0.65 * rim));
     }
-
-    // 히트스톱 순간 순백 섬광
     col = mix(col, vec3(1.0, 0.99, 0.95), clamp(uFlash, 0.0, 1.0));
-
     float alpha = tex.a;
-
-    // 격파 시 불꽃-황금 입자 소멸(Dissolve)
     if (uDissolve > 0.001) {
       float n = noise2D(vUv * 10.5 + vec2(0.0, -uTime * 1.2)) * 0.72 + (1.0 - vUv.y) * 0.28;
       float edge = uDissolve * 1.18;
@@ -139,7 +123,6 @@ const MONSTER_FRAG = /* glsl */ `
       col = mix(burnCol * 1.5, col, smoothstep(edge, edge + 0.12, n));
       alpha *= smoothstep(edge - 0.10, edge - 0.01, n);
     }
-
     gl_FragColor = vec4(col, alpha);
   }
 `;
@@ -206,11 +189,11 @@ class BattleArena3D {
     this.isBoss = !!this.opts.isBoss;
     this.theme = pickTheme(this.unitId, this.region);
 
-    const w = Math.max(240, container.clientWidth || 720);
-    const h = Math.max(90, container.clientHeight || 150);
+    const w = Math.max(180, container.clientWidth || 520);
+    const h = Math.max(100, container.clientHeight || 200);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(30, w / h, 0.1, 60);
+    this.camera = new THREE.PerspectiveCamera(32, w / h, 0.1, 60);
 
     this.renderer = new THREE.WebGLRenderer({
       alpha: true,
@@ -228,21 +211,19 @@ class BattleArena3D {
     container.innerHTML = '';
     container.appendChild(this.canvas);
 
-    // 조명 세팅
     this.hemiLight = new THREE.HemisphereLight(0xFFFFFF, this.theme.fog, 1.45);
     this.sunLight = new THREE.DirectionalLight(this.theme.light, 1.55);
     this.sunLight.position.set(4, 9, 8);
     this.rimLight = new THREE.DirectionalLight(this.theme.pedHero, 0.78);
     this.rimLight.position.set(-6, 5, -4);
     this.flashLight = new THREE.PointLight(0xFEF08A, 0, 12);
-    this.flashLight.position.set(2.4, 1.8, 1.5);
+    this.flashLight.position.set(2.2, 1.8, 1.5);
     this.rageLight = new THREE.PointLight(0xEF4444, 0, 10);
-    this.rageLight.position.set(2.9, 1.5, -0.9);
+    this.rageLight.position.set(2.5, 1.5, -0.9);
     this.scene.add(this.hemiLight, this.sunLight, this.rimLight, this.flashLight, this.rageLight);
 
-    // 3D 좌표계: 포켓몬 대각선 원근 구도
-    this.heroHome = new THREE.Vector3(-2.65, 0.16, 0.42);
-    this.monHome = new THREE.Vector3(2.65, 0.16, -0.32);
+    this.heroHome = new THREE.Vector3(-2.45, 0.16, 0.45);
+    this.monHome = new THREE.Vector3(2.45, 0.16, -0.35);
 
     this._buildStage();
     this._buildHero(this.opts.equipped);
@@ -250,7 +231,6 @@ class BattleArena3D {
     this._buildAegisShield();
     this._buildAmbientParticles();
 
-    // 동적 VFX 풀
     this.vfxGroup = new THREE.Group();
     this.scene.add(this.vfxGroup);
     this.projectiles = [];
@@ -258,7 +238,6 @@ class BattleArena3D {
     this.shockwaves = [];
     this.bolts = [];
 
-    // 애니메이션 상태
     this.clock = new THREE.Clock();
     this.heroAnim = null;
     this.monAnim = null;
@@ -269,9 +248,8 @@ class BattleArena3D {
     this.dissolveVal = 0;
     this.hitStopTimer = 0;
 
-    // 카메라 제어 (줌인 + 쉐이크)
-    this.camBasePos = new THREE.Vector3(0, 2.25, 8.6);
-    this.camBaseLook = new THREE.Vector3(0, 1.08, 0);
+    this.camBasePos = new THREE.Vector3(0, 2.0, 8.8);
+    this.camBaseLook = new THREE.Vector3(0, 1.12, 0);
     this.camZoom = 0;
     this.camZoomTarget = 0;
     this.camFocusX = 0;
@@ -287,73 +265,70 @@ class BattleArena3D {
     this.stageGroup = new THREE.Group();
     const t = this.theme;
 
-    // 대리석/테마 배틀 바닥 원판
-    const floor = new THREE.Mesh(
-      new THREE.CylinderGeometry(5.6, 5.9, 0.26, 36),
+    this.floorMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(5.2, 5.5, 0.24, 36),
       stdMat(t.floor, { rough: 0.55, metal: 0.08, transparent: true, opacity: 0.88 })
     );
-    floor.scale.set(1.18, 1, 0.56);
-    floor.position.set(0, -0.14, 0);
-    this.stageGroup.add(floor);
+    this.floorMesh.scale.set(1.12, 1, 0.58);
+    this.floorMesh.position.set(0, -0.14, 0);
+    this.stageGroup.add(this.floorMesh);
 
-    const floorRim = new THREE.Mesh(
-      new THREE.TorusGeometry(5.55, 0.07, 10, 48),
+    this.floorRim = new THREE.Mesh(
+      new THREE.TorusGeometry(5.15, 0.065, 10, 48),
       stdMat(t.rim, { metal: 0.55, rough: 0.28, emissive: t.rim, emissiveIntensity: 0.25 })
     );
-    floorRim.rotation.x = Math.PI / 2;
-    floorRim.scale.set(1.18, 0.56, 1);
-    floorRim.position.y = 0.01;
-    this.stageGroup.add(floorRim);
+    this.floorRim.rotation.x = Math.PI / 2;
+    this.floorRim.scale.set(1.12, 0.58, 1);
+    this.floorRim.position.y = 0.01;
+    this.stageGroup.add(this.floorRim);
 
-    // 영웅 받침대 + 회전 마법진 링
-    const heroPed = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.95, 1.08, 0.18, 24),
+    this.heroPed = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.92, 1.04, 0.18, 24),
       stdMat(0xFFFDF7, { rough: 0.34, metal: 0.1 })
     );
-    heroPed.position.set(this.heroHome.x, 0.07, this.heroHome.z);
     this.heroRing = new THREE.Mesh(
-      new THREE.TorusGeometry(1.06, 0.045, 8, 32),
+      new THREE.TorusGeometry(1.02, 0.045, 8, 32),
       stdMat(t.pedHero, { emissive: t.pedHero, emissiveIntensity: 0.85, rough: 0.2 })
     );
     this.heroRing.rotation.x = Math.PI / 2;
-    this.heroRing.position.set(this.heroHome.x, 0.16, this.heroHome.z);
-    this.stageGroup.add(heroPed, this.heroRing);
+    this.stageGroup.add(this.heroPed, this.heroRing);
 
-    // 몬스터 받침대 + 회전 오라 링
-    const monPed = new THREE.Mesh(
-      new THREE.CylinderGeometry(this.isBoss ? 1.12 : 0.96, this.isBoss ? 1.24 : 1.08, 0.18, 24),
+    this.monPed = new THREE.Mesh(
+      new THREE.CylinderGeometry(this.isBoss ? 1.08 : 0.94, this.isBoss ? 1.20 : 1.05, 0.18, 24),
       stdMat(this.isBoss ? 0xFEF3C7 : 0xF8FAFC, { rough: 0.34, metal: 0.18 })
     );
-    monPed.position.set(this.monHome.x, 0.07, this.monHome.z);
     this.monRingMat = stdMat(this.isBoss ? 0xFACC15 : t.pedMon, {
       emissive: this.isBoss ? 0xF59E0B : t.pedMon,
       emissiveIntensity: this.isBoss ? 0.95 : 0.65,
       rough: 0.2
     });
     this.monRing = new THREE.Mesh(
-      new THREE.TorusGeometry(this.isBoss ? 1.24 : 1.06, 0.05, 8, 32),
+      new THREE.TorusGeometry(this.isBoss ? 1.20 : 1.04, 0.05, 8, 32),
       this.monRingMat
     );
     this.monRing.rotation.x = Math.PI / 2;
-    this.monRing.position.set(this.monHome.x, 0.16, this.monHome.z);
-    this.stageGroup.add(monPed, this.monRing);
+    this.stageGroup.add(this.monPed, this.monRing);
 
-    // 외곽 미니 신전 기둥/크리스탈 (중앙 시야는 100% 비워둠)
+    this.pillars = [];
     const pMat = stdMat(t.pillar, { rough: 0.4, metal: 0.15 });
     const gMat = stdMat(t.rim, { metal: 0.6, rough: 0.25, emissive: t.rim, emissiveIntensity: 0.25 });
-    [[-4.7, -1.25], [4.7, -1.25]].forEach(([px, pz]) => {
+    [-1, 1].forEach((dir) => {
+      const pg = new THREE.Group();
       if (t.mode === 'embers') {
-        const crys = new THREE.Mesh(new THREE.ConeGeometry(0.32, 1.8, 6), gMat);
-        crys.position.set(px, 0.85, pz);
-        crys.rotation.z = px < 0 ? 0.14 : -0.14;
-        this.stageGroup.add(crys);
+        const crys = new THREE.Mesh(new THREE.ConeGeometry(0.30, 1.7, 6), gMat);
+        crys.position.y = 0.85;
+        crys.rotation.z = dir < 0 ? 0.14 : -0.14;
+        pg.add(crys);
       } else {
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 2.1, 12), pMat);
-        col.position.set(px, 1.02, pz);
-        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.14, 0.5), gMat);
-        cap.position.set(px, 2.08, pz);
-        this.stageGroup.add(col, cap);
+        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.19, 2.0, 12), pMat);
+        col.position.y = 1.0;
+        const cap = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.14, 0.46), gMat);
+        cap.position.y = 2.02;
+        pg.add(col, cap);
       }
+      pg.userData = { dir };
+      this.stageGroup.add(pg);
+      this.pillars.push(pg);
     });
 
     this.scene.add(this.stageGroup);
@@ -361,28 +336,23 @@ class BattleArena3D {
 
   _buildHero(equipped) {
     this.heroPivot = new THREE.Group();
-    this.heroPivot.position.copy(this.heroHome);
-
     this.heroRig = new CuteChibiHeroRig(equipped);
-    this.heroRig.root.scale.setScalar(0.98);
+    this.heroRig.root.scale.setScalar(1.0);
     this.heroRig.root.rotation.y = 0.56;
     this.heroPivot.add(this.heroRig.root);
 
     const shadow = new THREE.Mesh(
-      new THREE.CircleGeometry(0.62, 20),
+      new THREE.CircleGeometry(0.60, 20),
       new THREE.MeshBasicMaterial({ color: 0x0F172A, transparent: true, opacity: 0.3 })
     );
     shadow.rotation.x = -Math.PI / 2;
     shadow.position.y = 0.02;
     this.heroPivot.add(shadow);
-
     this.scene.add(this.heroPivot);
   }
 
   _buildMonster() {
     this.monPivot = new THREE.Group();
-    this.monPivot.position.copy(this.monHome);
-
     const monId = (this.region && this.region.monster && this.region.monster.id) || 'harpy';
     const monColor = (this.region && this.region.monster && this.region.monster.color) || '#F59E0B';
     const fallbackTex = makeFallbackMonsterTexture(monColor);
@@ -406,13 +376,13 @@ class BattleArena3D {
       side: THREE.DoubleSide
     });
 
-    const sz = this.isBoss ? 2.48 : 2.15;
+    const sz = this.isBoss ? 2.45 : 2.15;
     this.monMesh = new THREE.Mesh(new THREE.PlaneGeometry(sz, sz, 8, 12), this.monMat);
     this.monMesh.position.set(0, sz * 0.49, 0);
     this.monPivot.add(this.monMesh);
 
     const monShadow = new THREE.Mesh(
-      new THREE.CircleGeometry(this.isBoss ? 0.78 : 0.64, 20),
+      new THREE.CircleGeometry(this.isBoss ? 0.76 : 0.62, 20),
       new THREE.MeshBasicMaterial({ color: 0x0F172A, transparent: true, opacity: 0.32 })
     );
     monShadow.rotation.x = -Math.PI / 2;
@@ -450,7 +420,6 @@ class BattleArena3D {
 
   _buildAegisShield() {
     this.shieldGroup = new THREE.Group();
-    this.shieldGroup.position.set(-1.35, 1.05, 0.32);
     this.shieldGroup.rotation.y = 0.42;
     this.shieldGroup.visible = false;
 
@@ -464,17 +433,17 @@ class BattleArena3D {
       opacity: 0.55,
       side: THREE.DoubleSide
     });
-    const hexBody = new THREE.Mesh(new THREE.CylinderGeometry(0.92, 0.92, 0.07, 6), hexMat);
+    const hexBody = new THREE.Mesh(new THREE.CylinderGeometry(0.88, 0.88, 0.07, 6), hexMat);
     hexBody.rotation.x = Math.PI / 2;
 
     const hexRim = new THREE.Mesh(
-      new THREE.TorusGeometry(0.92, 0.065, 8, 6),
+      new THREE.TorusGeometry(0.88, 0.065, 8, 6),
       stdMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.95, rough: 0.15, metal: 0.7 })
     );
     hexRim.rotation.z = Math.PI / 6;
 
     this.shieldRipple = new THREE.Mesh(
-      new THREE.TorusGeometry(1.05, 0.04, 8, 24),
+      new THREE.TorusGeometry(1.0, 0.04, 8, 24),
       new THREE.MeshBasicMaterial({ color: 0xFEF08A, transparent: true, opacity: 0.85 })
     );
 
@@ -483,13 +452,13 @@ class BattleArena3D {
   }
 
   _buildAmbientParticles() {
-    const count = 38;
+    const count = 36;
     const positions = new Float32Array(count * 3);
     this.ambSpeeds = new Float32Array(count);
     for (let i = 0; i < count; i++) {
-      positions[i * 3] = (Math.random() - 0.5) * 10.5;
+      positions[i * 3] = (Math.random() - 0.5) * 9.0;
       positions[i * 3 + 1] = Math.random() * 3.2;
-      positions[i * 3 + 2] = (Math.random() - 0.5) * 3.6;
+      positions[i * 3 + 2] = (Math.random() - 0.5) * 3.4;
       this.ambSpeeds[i] = 0.25 + Math.random() * 0.55;
     }
     const geo = new THREE.BufferGeometry();
@@ -503,6 +472,35 @@ class BattleArena3D {
     });
     this.ambPoints = new THREE.Points(geo, mat);
     this.scene.add(this.ambPoints);
+  }
+
+  _applyStagePositions(isCompactWidth) {
+    if (isCompactWidth) {
+      // 가로 모드 좌측 패널: 포켓몬 대각선 구도로 캐릭터를 크게 표시
+      this.heroHome.set(-1.62, 0.16, 0.68);
+      this.monHome.set(1.62, 0.16, -0.58);
+      this.floorMesh.scale.set(0.76, 1, 0.54);
+      this.floorRim.scale.set(0.76, 0.54, 1);
+      this.pillars.forEach((p) => p.position.set(p.userData.dir * 3.15, 0, -1.55));
+    } else {
+      // 세로 모드 상단 와이드 아레나
+      this.heroHome.set(-2.45, 0.16, 0.42);
+      this.monHome.set(2.45, 0.16, -0.35);
+      this.floorMesh.scale.set(1.12, 1, 0.56);
+      this.floorRim.scale.set(1.12, 0.56, 1);
+      this.pillars.forEach((p) => p.position.set(p.userData.dir * 4.45, 0, -1.25));
+    }
+
+    this.heroPed.position.set(this.heroHome.x, 0.07, this.heroHome.z);
+    this.heroRing.position.set(this.heroHome.x, 0.16, this.heroHome.z);
+    this.monPed.position.set(this.monHome.x, 0.07, this.monHome.z);
+    this.monRing.position.set(this.monHome.x, 0.16, this.monHome.z);
+
+    if (!this.heroAnim) this.heroPivot.position.copy(this.heroHome);
+    if (!this.monAnim) this.monPivot.position.copy(this.monHome);
+
+    this.shieldGroup.position.lerpVectors(this.heroHome, this.monHome, 0.32);
+    this.shieldGroup.position.y = 1.05;
   }
 
   _spawnSparks(origin, count, colorHex, speed, gravity) {
@@ -560,7 +558,7 @@ class BattleArena3D {
   }
 
   _launchProjectile(effect, isUltimate, onImpact) {
-    const start = new THREE.Vector3(this.heroHome.x + 0.65, 1.15, this.heroHome.z);
+    const start = new THREE.Vector3(this.heroHome.x + 0.55, 1.15, this.heroHome.z);
     const end = new THREE.Vector3(this.monHome.x - 0.15, 1.15, this.monHome.z);
 
     let color = 0x38BDF8;
@@ -591,7 +589,6 @@ class BattleArena3D {
       );
       mesh.rotation.z = -Math.PI / 2;
     } else {
-      // slash / pierce / golden_shield / sky_thunder / war_smash / default
       color = isUltimate ? 0xFACC15 : 0x38BDF8;
       trailColor = 0xFEF08A;
       mesh = new THREE.Mesh(
@@ -606,16 +603,8 @@ class BattleArena3D {
     this.vfxGroup.add(mesh);
 
     this.projectiles.push({
-      mesh,
-      start,
-      end,
-      effect,
-      color,
-      trailColor,
-      isUltimate,
-      t: 0,
-      dur: 0.22,
-      onImpact
+      mesh, start, end, effect, color, trailColor, isUltimate,
+      t: 0, dur: 0.22, onImpact
     });
   }
 
@@ -627,30 +616,26 @@ class BattleArena3D {
     const isWisdom = !!opts.isWisdom;
     const monsterHp = typeof opts.monsterHp === 'number' ? opts.monsterHp : 1;
 
-    // 1. 영웅 돌진 & 3D 공격 모션
     if (this.heroRig && typeof this.heroRig.playAnim === 'function') {
       try { this.heroRig.playAnim('attack', 0.55); } catch (_) {}
     }
     this.heroAnim = { kind: 'attack', t: 0, dur: 0.48 };
 
-    // 2. 무기별 3D 투사체 발사 -> 명중 시 임팩트 시퀀스
     const triggerImpact = () => {
       if (this.disposed) return;
       const impactPos = new THREE.Vector3(this.monHome.x, 1.15, this.monHome.z + 0.15);
 
-      // 히트스톱 + 몬스터 플래시/넉백
       this.hitStopTimer = isUltimate ? 0.10 : 0.065;
       this.monUniforms.uFlash.value = 1.0;
       this.monAnim = { kind: 'hit', t: 0, dur: 0.44 };
 
-      // 3D 카메라 줌인 + 쉐이크 + 포인트 라이트 섬광
-      this.camFocusX = 1.15;
+      this.camFocusX = this.monHome.x * 0.42;
       this.camZoomTarget = isUltimate ? 0.95 : isCrit ? 0.62 : 0.40;
       this.camShake = isUltimate ? 0.34 : isCrit ? 0.21 : 0.14;
+      this.flashLight.position.set(this.monHome.x, 1.6, this.monHome.z + 1.2);
       this.flashLight.color.setHex(isUltimate ? 0xFACC15 : isWisdom ? 0x7DD3FC : 0xFEF08A);
       this.flashLight.intensity = isUltimate ? 6.5 : 3.6;
 
-      // 3D 임팩트 파티클 & 쇼크웨이브
       if (effect === 'sky_thunder' || isUltimate) {
         this._spawnLightning(impactPos, isUltimate);
         if (isUltimate) {
@@ -670,7 +655,6 @@ class BattleArena3D {
       this._spawnSparks(impactPos, isUltimate ? 42 : isCrit ? 30 : 22, burstColor, isUltimate ? 5.2 : 3.8, 6.0);
       this._spawnSparks(impactPos, 10, 0xFFFFFF, 3.2, 4.5);
 
-      // 격파 시 불꽃 소멸 셰이더 + 영웅 승리 점프
       if (monsterHp <= 0) {
         this.defeated = true;
         this._spawnSparks(impactPos, 38, 0xFACC15, 4.5, 2.2);
@@ -690,7 +674,6 @@ class BattleArena3D {
 
   playGuard() {
     if (this.disposed) return;
-    // 몬스터가 영웅 쪽으로 돌진 -> 3D 황금 방패 전개 -> 스파크 튕김
     this.monAnim = { kind: 'counter', t: 0, dur: 0.56 };
     this.shieldAnim = { t: 0, dur: 0.68 };
     this.shieldGroup.visible = true;
@@ -702,12 +685,13 @@ class BattleArena3D {
 
     window.setTimeout(() => {
       if (this.disposed) return;
+      const spPos = this.shieldGroup.position.clone();
       this.camShake = 0.13;
-      this.flashLight.position.set(-1.35, 1.2, 0.8);
+      this.flashLight.position.set(spPos.x, 1.3, spPos.z + 0.8);
       this.flashLight.color.setHex(0xFACC15);
       this.flashLight.intensity = 3.2;
-      this._spawnSparks(new THREE.Vector3(-1.25, 1.1, 0.35), 20, 0xFEF08A, 3.6, 5.2);
-      this._spawnShockwave(new THREE.Vector3(-1.25, 1.1, 0.35), 0x38BDF8, 2.4, false);
+      this._spawnSparks(spPos, 20, 0xFEF08A, 3.6, 5.2);
+      this._spawnShockwave(spPos, 0x38BDF8, 2.4, false);
     }, 180);
   }
 
@@ -727,19 +711,25 @@ class BattleArena3D {
   }
 
   _updateCameraForSize(w, h) {
-    const aspect = Math.max(1.2, w / Math.max(1, h));
+    const aspect = Math.max(0.55, w / Math.max(1, h));
     this.camera.aspect = aspect;
 
-    // 가로/세로 모든 배틀 박스 비율에서 좌(-2.65) 영웅과 우(+2.65) 몬스터가 100% 프레임 안에 들도록 자동 거리 계산
-    const halfSpan = 3.65;
-    const vFovRad = THREE.MathUtils.degToRad(31);
-    const tanHalfV = Math.tan(vFovRad / 2);
-    const tanHalfH = tanHalfV * aspect;
-    const neededZ = Math.max(7.2, Math.min(13.8, halfSpan / Math.max(0.28, tanHalfH)));
+    const isCompactWidth = aspect < 1.38;
+    this._applyStagePositions(isCompactWidth);
 
-    this.camBasePos.set(0, 1.95 + (neededZ - 7.5) * 0.14, neededZ);
-    this.camBaseLook.set(0, 1.02, 0);
-    this.camera.fov = 31;
+    const halfSpanX = Math.abs(this.monHome.x) + 1.15;
+    const halfSpanY = this.isBoss ? 1.66 : 1.52;
+    const fovDeg = 32;
+    const tanV = Math.tan(THREE.MathUtils.degToRad(fovDeg / 2));
+    const tanH = tanV * aspect;
+
+    const zForX = halfSpanX / Math.max(0.18, tanH);
+    const zForY = halfSpanY / tanV;
+    const neededZ = Math.max(6.4, Math.min(14.0, Math.max(zForX, zForY)));
+
+    this.camBasePos.set(0, 1.75 + (neededZ - 6.8) * 0.15, neededZ);
+    this.camBaseLook.set(0, 1.12, 0);
+    this.camera.fov = fovDeg;
     this.camera.updateProjectionMatrix();
     this.renderer.setSize(w, h);
   }
@@ -748,8 +738,8 @@ class BattleArena3D {
     if (typeof ResizeObserver !== 'undefined') {
       this._ro = new ResizeObserver(() => {
         if (this.disposed || !this.container) return;
-        const w = Math.max(200, this.container.clientWidth);
-        const h = Math.max(80, this.container.clientHeight);
+        const w = Math.max(160, this.container.clientWidth);
+        const h = Math.max(90, this.container.clientHeight);
         this._updateCameraForSize(w, h);
       });
       this._ro.observe(this.container);
@@ -767,22 +757,19 @@ class BattleArena3D {
     const rawDt = Math.min(0.05, this.clock.getDelta());
     const elapsed = this.clock.elapsedTime;
 
-    // 히트스톱 순간에는 캐릭터/투사체 시간을 아주 잠깐 멈춰 묵직한 타격감 생성
     let dt = rawDt;
     if (this.hitStopTimer > 0) {
       this.hitStopTimer = Math.max(0, this.hitStopTimer - rawDt);
       dt = rawDt * 0.08;
     }
 
-    // 1. 링 회전 & 보스 왕관 호버링
     this.heroRing.rotation.z = elapsed * 0.9;
     this.monRing.rotation.z = -elapsed * (this.bossRage ? 2.2 : 0.9);
     if (this.bossCrown) {
       this.bossCrown.rotation.y = elapsed * 1.4;
-      this.bossCrown.position.y = (this.isBoss ? 2.64 : 2.3) + Math.sin(elapsed * 3.2) * 0.08;
+      this.bossCrown.position.y = (this.isBoss ? 2.61 : 2.3) + Math.sin(elapsed * 3.2) * 0.08;
     }
 
-    // 2. 몬스터 셰이더 유니폼 업데이트
     this.monUniforms.uTime.value = elapsed;
     this.monUniforms.uFlash.value = Math.max(0, this.monUniforms.uFlash.value - rawDt * 4.5);
     this.rageLevel += ((this.bossRage ? 1 : 0) - this.rageLevel) * Math.min(1, rawDt * 3.5);
@@ -796,17 +783,13 @@ class BattleArena3D {
       if (this.bossCrown) this.bossCrown.visible = this.dissolveVal < 0.6;
     }
 
-    // 3. 영웅 3D 애니메이션 (돌진 / 승리 점프)
     if (this.heroAnim) {
       this.heroAnim.t += dt;
       const u = Math.min(1, this.heroAnim.t / this.heroAnim.dur);
       if (this.heroAnim.kind === 'attack') {
         const lunge = Math.sin(u * Math.PI);
-        this.heroPivot.position.set(
-          this.heroHome.x + lunge * 1.25,
-          this.heroHome.y + Math.sin(u * Math.PI) * 0.32,
-          this.heroHome.z - lunge * 0.18
-        );
+        this.heroPivot.position.lerpVectors(this.heroHome, this.monHome, lunge * 0.28);
+        this.heroPivot.position.y = this.heroHome.y + Math.sin(u * Math.PI) * 0.30;
         this.heroRig.root.rotation.z = -lunge * 0.16;
       } else if (this.heroAnim.kind === 'victory') {
         const hop = Math.abs(Math.sin(u * Math.PI * 2));
@@ -822,27 +805,18 @@ class BattleArena3D {
     }
     if (this.heroRig) this.heroRig.update(dt);
 
-    // 4. 몬스터 피격 넉백 & 반격 돌진
     if (this.monAnim) {
       this.monAnim.t += dt;
       const u = Math.min(1, this.monAnim.t / this.monAnim.dur);
       if (this.monAnim.kind === 'hit') {
         const k = Math.sin(u * Math.PI);
-        this.monPivot.position.set(
-          this.monHome.x + k * 0.55,
-          this.monHome.y + k * 0.22,
-          this.monHome.z
-        );
+        this.monPivot.position.set(this.monHome.x + k * 0.50, this.monHome.y + k * 0.20, this.monHome.z);
         this.monUniforms.uHitWobble.value = 1 - u;
       } else if (this.monAnim.kind === 'counter') {
-        // 0..0.42 돌진, 0.42..1.0 방패에 튕겨 복귀
         const lunge = u < 0.42 ? (u / 0.42) : Math.max(0, 1 - (u - 0.42) / 0.58);
         const eased = Math.sin(lunge * Math.PI * 0.5);
-        this.monPivot.position.set(
-          this.monHome.x - eased * 2.45,
-          this.monHome.y + Math.sin(u * Math.PI) * 0.25,
-          this.monHome.z + eased * 0.35
-        );
+        this.monPivot.position.lerpVectors(this.monHome, this.heroHome, eased * 0.52);
+        this.monPivot.position.y = this.monHome.y + Math.sin(u * Math.PI) * 0.24;
       }
       if (u >= 1) {
         this.monPivot.position.copy(this.monHome);
@@ -851,7 +825,6 @@ class BattleArena3D {
       }
     }
 
-    // 5. 3D 황금 방패(Aegis) 가드 연출
     if (this.shieldAnim) {
       this.shieldAnim.t += rawDt;
       const u = Math.min(1, this.shieldAnim.t / this.shieldAnim.dur);
@@ -865,7 +838,6 @@ class BattleArena3D {
       }
     }
 
-    // 6. 3D 투사체 이동 & 꼬리 파티클
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       p.t += dt;
@@ -884,7 +856,6 @@ class BattleArena3D {
       }
     }
 
-    // 7. 3D 임팩트 파티클 업데이트
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const sp = this.particles[i];
       sp.userData.life += rawDt;
@@ -905,7 +876,6 @@ class BattleArena3D {
       }
     }
 
-    // 8. 쇼크웨이브 & 번개
     for (let i = this.shockwaves.length - 1; i >= 0; i--) {
       const sw = this.shockwaves[i];
       sw.userData.life += rawDt;
@@ -934,7 +904,6 @@ class BattleArena3D {
       }
     }
 
-    // 9. 환경 파티클 (불티 / 물방울 / 빛가루)
     const ambPos = this.ambPoints.geometry.attributes.position;
     const rageBoost = 1 + this.rageLevel * 1.4;
     for (let i = 0; i < ambPos.count; i++) {
@@ -945,7 +914,6 @@ class BattleArena3D {
     }
     ambPos.needsUpdate = true;
 
-    // 10. 3D 카메라 줌인 & 감쇠 쉐이크
     this.camZoom += (this.camZoomTarget - this.camZoom) * Math.min(1, rawDt * 12);
     this.camZoomTarget *= Math.pow(0.06, rawDt);
     this.camShake *= Math.pow(0.003, rawDt);
