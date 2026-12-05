@@ -1,10 +1,8 @@
 /* =========================================================
    js/myth-bridge.js · 기존 math-bank-2 연동 3대 인터페이스 + 배틀 퀴즈 래퍼
-   1) startDailyMission({ semester, unit, lesson, questionCount })
-   2) onQuestionAnswered({ isCorrect, attemptCount })
-   3) onMissionFinished({ score, total })
-   + 2단계 통합 3D 배틀 아레나(MythRPG.battle3d) 연동
-   + 1학년 한글 보기 자동 이어 읽기 · 개별 듣기 · 들어보고 선택(2단계 터치) 지원
+   + 비겹침 4단 배틀 레이아웃 (상단제어 / HUD / 3D무대 / 하단힌트방패)
+   + 놀이 설명 누락 문제(u11_2_l2_ps_*) 자동 복구 표시 & 음성 읽기
+   + 1학년 한글 보기 자동 이어 읽기 · 개별 듣기 · 들어보고 선택(2단계 터치)
    ========================================================= */
 (function (global) {
   'use strict';
@@ -52,6 +50,10 @@
       .replace(/&gt;/g, ' 보다 크다 ')
       .replace(/&lt;/g, ' 보다 작다 ')
       .replace(/&amp;/g, ' ')
+      .replace(/①/g, '1번')
+      .replace(/②/g, '2번')
+      .replace(/③/g, '3번')
+      .replace(/④/g, '4번')
       .replace(/△/g, '세모')
       .replace(/□/g, '네모')
       .replace(/○/g, '동그라미')
@@ -69,6 +71,27 @@
   function choiceHasKoreanOrSymbol(choiceText) {
     const plain = String(choiceText || '').replace(/<[^>]+>/g, ' ');
     return /[가-힣㉠㉡㉢㉣□△○★♥◆]/.test(plain);
+  }
+
+  function isCircledNumOnly(choiceText) {
+    return /^[①②③④⑤]$/.test(String(choiceText || '').replace(/<[^>]+>/g, '').trim());
+  }
+
+  /* '설명하는 놀이' 문제(1-1-u2 응용 등)에 누락된 놀이 설명을 hints[0]에서 자동 추출 */
+  function getMissingStoryClue(q) {
+    if (!q) return '';
+    const fp = String(q.fp || '');
+    const prompt = String(q.prompt || '');
+    const isPlayQ = fp.indexOf('u11_2_l2_ps_') === 0 || /설명하는\s*놀이/.test(prompt);
+    if (!isPlayQ) return '';
+    const firstHint = Array.isArray(q.hints) && q.hints[0] ? String(q.hints[0]).trim() : '';
+    if (!firstHint || prompt.indexOf(firstHint) >= 0) return '';
+    return firstHint;
+  }
+
+  function getEffectiveHints(q) {
+    const hints = (q && Array.isArray(q.hints)) ? q.hints : [];
+    return getMissingStoryClue(q) ? hints.slice(1) : hints;
   }
 
   function clearTimers() {
@@ -131,7 +154,6 @@
     }
   });
 
-  /* 일일 문항 수(4~12)에 맞춰 교과서(Lv.1) + 수학익힘(Lv.2) 비율 자동 배분 */
   function buildCountsForDay(questionCount, dayNo) {
     const q = Math.max(4, Math.min(12, Math.floor(Number(questionCount) || 8)));
     if (dayNo === 1) {
@@ -147,7 +169,6 @@
     return { 1: lv1, 2: Math.max(1, q - lv1 - lv3), 3: lv3, 4: 0 };
   }
 
-  /* 인터페이스 ①: startDailyMission({ semester, unit, lesson, questionCount, resumeSnapshot }) */
   function startDailyMission(container, params, callbacks) {
     detach();
     params = params || {};
@@ -202,7 +223,6 @@
 
     const region = MythRPG.data.getRegion(unitId);
     const s = MythRPG.state.get();
-    const hero = MythRPG.data.getHero(s.equipped.heroId);
     const weapon = MythRPG.data.getItem(s.equipped.weaponId);
     const attackEffect = (weapon && weapon.effect) || 'slash';
     const attackLabel = (weapon && weapon.effectLabel) || '공격';
@@ -219,7 +239,6 @@
     let typed = resume ? String(resume.typed || '') : '';
     let autoRead = !!s.settings.autoRead;
     let shieldGlow = resume ? !!resume.shieldGlow : false;
-    let speechBubble = '';
     let listenFirstMode = isGrade1 ? loadListenFirstPref() : false;
     let armedChoiceIdx = -1;
 
@@ -274,9 +293,7 @@
       if (q && Array.isArray(q.choices) && q.choices.length > 0) return q.choices;
       if (q && q.inputType === 'compare') {
         const p = String(q.prompt || '');
-        if (String(q.answer) === '=' || p.indexOf('=') >= 0) {
-          return ['>', '=', '<'];
-        }
+        if (String(q.answer) === '=' || p.indexOf('=') >= 0) return ['>', '=', '<'];
         return ['>', '<'];
       }
       return [];
@@ -328,20 +345,14 @@
       if (!list.length || !global.MathBank || !global.MathBank.speech) return;
       const cues = list.map(function (c, i) {
         const sp = normalizeMathSpeech(c);
-        return {
-          text: (i + 1) + '번, ' + sp + '.',
-          match: [(i + 1) + '번', sp]
-        };
+        const txt = isCircledNumOnly(c) ? (sp + '.') : ((i + 1) + '번, ' + sp + '.');
+        return { text: txt, match: [(i + 1) + '번', sp] };
       });
       if (typeof global.MathBank.speech.speakSynced === 'function') {
         global.MathBank.speech.speakSynced(cues, {
           force: true,
-          onCue: function (cueIdx) {
-            highlightChoiceReading(cueIdx);
-          },
-          onEnd: function () {
-            clearReadingHighlights();
-          }
+          onCue: function (cueIdx) { highlightChoiceReading(cueIdx); },
+          onEnd: function () { clearReadingHighlights(); }
         });
       } else {
         global.MathBank.speech.speak(cues.map(function (c) { return c.text; }).join(' '), true);
@@ -351,7 +362,8 @@
     function speakCurrent(q) {
       if (!q || !global.MathBank || !global.MathBank.speech) return;
       const rawPrompt = q.speechText || String(q.prompt || '').replace(/<[^>]+>/g, ' ');
-      const promptSpoken = normalizeMathSpeech(rawPrompt);
+      const storyClue = getMissingStoryClue(q);
+      const promptSpoken = normalizeMathSpeech(rawPrompt + (storyClue ? ' ' + storyClue : ''));
       const shouldChainChoices = isGrade1 && hasReadableChoices(q);
 
       if (shouldChainChoices && typeof global.MathBank.speech.speakSynced === 'function') {
@@ -359,28 +371,23 @@
         const cues = [{ text: promptSpoken + '.', match: [] }];
         list.forEach(function (c, i) {
           const sp = normalizeMathSpeech(c);
-          cues.push({
-            text: (i + 1) + '번, ' + sp + '.',
-            match: [(i + 1) + '번', sp]
-          });
+          const txt = isCircledNumOnly(c) ? (sp + '.') : ((i + 1) + '번, ' + sp + '.');
+          cues.push({ text: txt, match: [(i + 1) + '번', sp] });
         });
         global.MathBank.speech.speakSynced(cues, {
           force: true,
-          onStart: function () {
-            highlightPromptReading();
-          },
+          onStart: function () { highlightPromptReading(); },
           onCue: function (cueIdx) {
             if (cueIdx === 0) highlightPromptReading();
             else highlightChoiceReading(cueIdx - 1);
           },
-          onEnd: function () {
-            clearReadingHighlights();
-          }
+          onEnd: function () { clearReadingHighlights(); }
         });
       } else if (shouldChainChoices) {
         const list = getChoiceList(q);
         const full = promptSpoken + '. ' + list.map(function (c, i) {
-          return (i + 1) + '번, ' + normalizeMathSpeech(c) + '.';
+          const sp = normalizeMathSpeech(c);
+          return isCircledNumOnly(c) ? (sp + '.') : ((i + 1) + '번, ' + sp + '.');
         }).join(' ');
         speakText(full);
       } else {
@@ -403,7 +410,6 @@
       armedChoiceIdx = -1;
     }
 
-    /* 상단 배틀 스테이지 공격 연출 (통합 3D 아레나 / 2D 폴백 자동 분기) */
     function triggerBattleHit(isWisdomHit) {
       monsterHp = Math.max(0, monsterHp - 1);
       MythRPG.audio.playAttack(attackEffect);
@@ -416,18 +422,11 @@
       const fxHost = container.querySelector('#bs-fx-host');
       const hpBar = container.querySelector('#bs-hp-bar');
       const hpNum = container.querySelector('#bs-hp-num');
-      const bubbleEl = container.querySelector('#bs-hero-bubble');
 
       if (!activeUnified3d && heroEl) {
         heroEl.classList.remove('is-attacking');
         void heroEl.offsetWidth;
         heroEl.classList.add('is-attacking');
-      }
-      if (bubbleEl) {
-        bubbleEl.textContent = isWisdomHit
-          ? '지혜의 빛으로 배웠어! 한 걸음 전진! ✨'
-          : (attackLabel + '! 효과가 굉장했다!! 💥');
-        bubbleEl.classList.add('is-hit');
       }
       if (fxHost) {
         if (activeUnified3d) {
@@ -502,7 +501,6 @@
         persistProgress(true);
         MythRPG.audio.burstSparkles(18);
 
-        /* 인터페이스 ② 호출 */
         onQuestionAnswered({ isCorrect: true, attemptCount: attemptCount, question: q, revealed: false });
 
         activeAutoTimer = global.setTimeout(function () {
@@ -534,7 +532,8 @@
         if (activeBattleViewer && !activeUnified3d) {
           activeBattleViewer.playOneShot('Cheer');
         }
-        if (hintLevel === 0 && q.hints && q.hints.length > 0) {
+        const effHints = getEffectiveHints(q);
+        if (hintLevel === 0 && effHints.length > 0) {
           hintLevel = 1;
         }
         typed = '';
@@ -542,7 +541,6 @@
         if (MythRPG.battleFx) MythRPG.battleFx.onGuard();
         persistProgress(true);
 
-        /* 인터페이스 ② 호출 */
         onQuestionAnswered({ isCorrect: false, attemptCount: attemptCount, question: q, revealed: false });
         speakText('괜찮아요! 힌트 방패를 보고 다시 도전해 볼까요?');
       }
@@ -567,7 +565,7 @@
     }
 
     function openNextHint(q) {
-      const hints = q.hints || [];
+      const hints = getEffectiveHints(q);
       if (!hints.length || solved || revealed) return;
       if (hintLevel < hints.length) {
         hintLevel += 1;
@@ -590,7 +588,6 @@
         MythRPG.state.clearPausedBattle();
         MythRPG.state.saveSession({ view: 'home', modal: null });
         detach();
-        /* 인터페이스 ③ 호출 */
         onMissionFinished({
           score: Math.round((firstTryCorrect / total) * 100),
           firstTryCorrect: firstTryCorrect,
@@ -629,10 +626,11 @@
             const isArmed = useTwoTapConfirm && armedChoiceIdx === i;
             const stateCls = solved && isAns ? ' correct' : revealed && isAns ? ' revealed-ans' : isArmed ? ' is-armed' : '';
             if (showChoiceAudio) {
+              const showNumBadge = !isCircledNumOnly(c);
               return (
                 '<div class="choice-item-wrap" data-choice-wrap="' + i + '">' +
                   '<button type="button" class="choice-btn' + stateCls + '" data-choice="' + i + '" ' + (locked ? 'disabled' : '') + '>' +
-                    '<span class="choice-num-badge">' + (i + 1) + '</span>' +
+                    (showNumBadge ? '<span class="choice-num-badge">' + (i + 1) + '</span>' : '') +
                     '<span class="choice-txt-main">' + c + '</span>' +
                     (useTwoTapConfirm ? '<span class="choice-armed-hint">한 번 더 누르면 선택</span>' : '') +
                   '</button>' +
@@ -671,7 +669,15 @@
           '</div>';
       }
 
-      const hints = q.hints || [];
+      const storyClue = getMissingStoryClue(q);
+      const storyClueHTML = storyClue
+        ? '<div class="q-story-clue-box">' +
+            '<div class="q-story-clue-head">놀이 설명</div>' +
+            '<div class="q-story-clue-txt">' + storyClue + '</div>' +
+          '</div>'
+        : '';
+
+      const hints = getEffectiveHints(q);
       const hasHintsShown = !locked && hintLevel > 0 && hints.length > 0;
       const canMoreHint = !locked && hintLevel < hints.length;
       const canGiveUp = !locked && (attemptCount > 0 || hintLevel > 0);
@@ -760,6 +766,7 @@
               '<div class="q-prompt-row">' +
                 '<div class="q-prompt"><span class="q-num-circle">' + (idx + 1) + '</span><span class="q-prompt-text">' + q.prompt + '</span></div>' +
               '</div>' +
+              storyClueHTML +
               visualHTML +
               assistHTML +
             '</div>' +
@@ -773,7 +780,7 @@
     function bindLowerEvents(q) {
       const lower = container.querySelector('#battle-quiz-lower');
       if (!lower) return;
-      const hints = q.hints || [];
+      const hints = getEffectiveHints(q);
       const readableChoices = hasReadableChoices(q);
 
       const speakBtn = lower.querySelector('#q-speak');
@@ -890,14 +897,8 @@
     function updateStageUI(clearFx) {
       const q = questions[idx];
       if (!q) return;
-      const hints = q.hints || [];
+      const hints = getEffectiveHints(q);
       const hasMoreHint = !solved && !revealed && hintLevel < hints.length;
-
-      const bubbleEl = container.querySelector('#bs-hero-bubble');
-      if (bubbleEl) {
-        bubbleEl.textContent = speechBubble;
-        if (clearFx) bubbleEl.classList.remove('is-hit');
-      }
 
       const progNum = container.querySelector('#bs-progress-num');
       if (progNum) progNum.textContent = (idx + 1) + ' / ' + total;
@@ -945,8 +946,7 @@
       container.innerHTML =
         '<div class="battle-view">' +
           '<section class="battle-stage is-3d-arena" style="--bs-sky-top:' + p.skyTop + ';--bs-sky-bot:' + p.skyBot + ';--bs-ground:' + p.ground + ';--mon-type:' + (region.typeColor || '#0284C7') + ';--bs-arena-bg:url(\'' + arenaBg + '\');">' +
-            '<div class="battle-3d-arena-host" id="battle-3d-arena-host" aria-hidden="true"></div>' +
-
+            /* 1) 최상단 제어 바 */
             '<div class="bs-top-ctrl">' +
               '<button type="button" class="bs-mini-btn" id="bs-exit" title="월드맵으로 돌아가기">← 월드맵</button>' +
               '<span class="bs-progress-pill">' +
@@ -955,17 +955,9 @@
               '<button type="button" class="bs-mini-btn' + (autoRead ? ' is-on' : '') + '" id="bs-autoread" title="문제 자동 읽어주기">🔊 ' + (autoRead ? 'ON' : 'OFF') + '</button>' +
             '</div>' +
 
-            '<div class="bs-arena-row">' +
-              '<div class="bs-hero-wrap">' +
-                '<div class="hero-3d-host is-battle-3d" id="battle-3d-host" aria-label="전투 중인 3D 영웅"></div>' +
-              '</div>' +
-
+            /* 2) 상단 HUD 바 (좌: READY/ULT, 우: 몬스터 HP — 캐릭터와 100% 분리) */
+            '<div class="bs-hud-dock">' +
               '<div class="bs-mid-bar">' +
-                '<button type="button" class="athena-shield-btn" id="bs-athena-shield">' +
-                  '<span class="shield-ico">🛡️</span>' +
-                  '<span class="shield-txt">아테나의 힌트 방패</span>' +
-                '</button>' +
-
                 '<div class="bs-poke-plate">' +
                   '<div class="bpp-top">' +
                     '<span class="bpp-name">' + (isBoss ? '👑 ' : '') + monsterName + '</span>' +
@@ -975,13 +967,29 @@
                   '<div class="bs-hp-bar" id="bs-hp-bar" aria-label="몬스터 체력">' + renderHpSegments(monsterHp, total) + '</div>' +
                 '</div>' +
               '</div>' +
-
-              '<div class="bs-monster-wrap' + (monsterHp <= 0 ? ' is-defeated' : '') + '">' +
-                MythRPG.art.renderMonsterSVG(region.monster.id, isBoss) +
-              '</div>' +
             '</div>' +
 
-            '<div class="bs-fx-host" id="bs-fx-host" aria-hidden="true"></div>' +
+            /* 3) 중앙 3D 배틀 전용 무대 (가리는 UI 없음!) */
+            '<div class="bs-stage-viewport">' +
+              '<div class="battle-3d-arena-host" id="battle-3d-arena-host" aria-hidden="true"></div>' +
+              '<div class="bs-fallback-row">' +
+                '<div class="bs-hero-wrap">' +
+                  '<div class="hero-3d-host is-battle-3d" id="battle-3d-host" aria-label="전투 중인 3D 영웅"></div>' +
+                '</div>' +
+                '<div class="bs-monster-wrap' + (monsterHp <= 0 ? ' is-defeated' : '') + '">' +
+                  MythRPG.art.renderMonsterSVG(region.monster.id, isBoss) +
+                '</div>' +
+              '</div>' +
+              '<div class="bs-fx-host" id="bs-fx-host" aria-hidden="true"></div>' +
+            '</div>' +
+
+            /* 4) 하단 힌트 방패 도크 (캐릭터 발밑 아래 배치) */
+            '<div class="bs-bottom-bar">' +
+              '<button type="button" class="athena-shield-btn" id="bs-athena-shield">' +
+                '<span class="shield-ico">🛡️</span>' +
+                '<span class="shield-txt">아테나의 힌트 방패</span>' +
+              '</button>' +
+            '</div>' +
           '</section>' +
 
           '<section class="battle-quiz-lower" id="battle-quiz-lower"></section>' +
