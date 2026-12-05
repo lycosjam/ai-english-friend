@@ -1,5 +1,6 @@
 /* =========================================================
    js/myth-state.js · localStorage(math_bank_2_myth_rpg_v1) + 가챠(4중 안전장치) + 제작소 + 진도
+   + 오답노트 유형당 1개 · 최대 8개 제한 및 기존 오답 자동 정리
    ========================================================= */
 (function (global) {
   'use strict';
@@ -9,6 +10,7 @@
   const SESSION_KEY = 'math_bank_2_myth_session_v1';
   const PAUSED_BATTLE_KEY = 'math_bank_2_myth_paused_battle_v1';
   const SESSION_MAX_AGE_MS = 24 * 60 * 60 * 1000;
+  const MAX_WRONG_NOTES = 8;
 
   const DEFAULT_STATE = {
     version: 1,
@@ -19,20 +21,20 @@
       lesson: '2-1-u1-l1',
       dailyStars: 0,
       questionsPerDay: 8,
-      lessonStars: {},     // lessonId -> 0..3
-      clearedLessons: [],  // [lessonId...]
-      clearedUnits: [],    // [unitId...]
+      lessonStars: {}, // lessonId -> 0..3
+      clearedLessons: [], // [lessonId...]
+      clearedUnits: [], // [unitId...]
       totalMissions: 0,
       totalSolved: 0,
-      wrongNotes: []       // 자유 복습 오답노트용 (기존 math-bank-2와 충돌 방지)
+      wrongNotes: [] // 유형당 1개 · 최대 8개
     },
     collection: {
       unlockedHeroes: ['apollo_kid'],
       unlockedItems: ['helm_trainee', 'armor_trainee', 'weapon_wood'],
       claimedSets: [],
       starShards: 0,
-      boxPityCount: 0,     // 0..4 (4에서 열면 5회차 확정 천장!)
-      pendingBoxes: []     // ['wood' | 'gold', ...]
+      boxPityCount: 0, // 0..4 (4에서 열면 5회차 확정 천장!)
+      pendingBoxes: [] // ['wood' | 'gold', ...]
     },
     equipped: {
       heroId: 'apollo_kid',
@@ -63,6 +65,29 @@
     return out;
   }
 
+  function getWrongTypeKey(entry) {
+    if (!entry) return '';
+    if (entry.templateId) return 'tpl:' + entry.templateId;
+    if (entry.question && entry.question.templateId) return 'tpl:' + entry.question.templateId;
+    return entry.key || entry.fp || entry.prompt || '';
+  }
+
+  function normalizeWrongNotes(list) {
+    if (!Array.isArray(list)) return [];
+    const out = [];
+    const seen = {};
+    for (let i = 0; i < list.length; i++) {
+      const w = list[i];
+      if (!w) continue;
+      const tk = getWrongTypeKey(w);
+      if (tk && seen[tk]) continue;
+      if (tk) seen[tk] = true;
+      out.push(w);
+      if (out.length >= MAX_WRONG_NOTES) break;
+    }
+    return out;
+  }
+
   function load() {
     try {
       const raw = global.localStorage.getItem(STORE_KEY);
@@ -83,14 +108,13 @@
       if (!state.progress.lessonStars || typeof state.progress.lessonStars !== 'object') state.progress.lessonStars = {};
       state.progress.clearedLessons = uniq(state.progress.clearedLessons);
       state.progress.clearedUnits = uniq(state.progress.clearedUnits);
-      if (!Array.isArray(state.progress.wrongNotes)) state.progress.wrongNotes = [];
+      state.progress.wrongNotes = normalizeWrongNotes(state.progress.wrongNotes);
       state.collection.unlockedHeroes = uniq(['apollo_kid'].concat(state.collection.unlockedHeroes || []));
       state.collection.unlockedItems = uniq(['helm_trainee', 'armor_trainee', 'weapon_wood'].concat(state.collection.unlockedItems || []));
       state.collection.claimedSets = uniq(state.collection.claimedSets);
       state.collection.starShards = Math.max(0, Math.floor(Number(state.collection.starShards) || 0));
       state.collection.boxPityCount = Math.max(0, Math.min(9, Math.floor(Number(state.collection.boxPityCount) || 0)));
       if (!Array.isArray(state.collection.pendingBoxes)) state.collection.pendingBoxes = [];
-      // 동기화: dailyStars는 현재 선택 차시 별 개수와 일치시킴
       state.progress.dailyStars = Number(state.progress.lessonStars[state.progress.lesson] || 0);
       return state;
     } catch (_) {
@@ -184,7 +208,6 @@
         movedUnit: false
       };
     }
-    // 다음 단원의 첫 차시로 이동
     const order = MythRPG.data.UNIT_ORDER;
     const uIdx = order.indexOf(unitId);
     if (uIdx >= 0 && uIdx < order.length - 1) {
@@ -207,7 +230,6 @@
     const lessons = getUnitLessons(unitId);
     let targetLessonId = lessonId;
     if (!targetLessonId || !lessons.some(function (l) { return l.id === targetLessonId; })) {
-      // 해당 단원에서 아직 클리어하지 않은 첫 차시, 모두 클리어했다면 마지막 차시 선택
       const firstTodo = lessons.find(function (l) { return !isLessonCleared(l.id); });
       targetLessonId = firstTodo ? firstTodo.id : (lessons[0] ? lessons[0].id : '');
     }
@@ -236,7 +258,6 @@
     s.progress.totalSolved = (s.progress.totalSolved || 0) + 1;
     if (!isCorrect && q) {
       const key = q.fp || (q.templateId + ':' + q.prompt);
-      const idx = s.progress.wrongNotes.findIndex(function (w) { return w.key === key; });
       const entry = {
         id: 'mw_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
         key: key,
@@ -252,18 +273,22 @@
         question: q,
         addedAt: new Date().toISOString()
       };
-      if (idx >= 0) s.progress.wrongNotes[idx] = entry;
-      else {
-        s.progress.wrongNotes.unshift(entry);
-        if (s.progress.wrongNotes.length > 50) s.progress.wrongNotes = s.progress.wrongNotes.slice(0, 50);
-      }
+      const newTypeKey = getWrongTypeKey(entry);
+      const filtered = (s.progress.wrongNotes || []).filter(function (w) {
+        if (!w) return false;
+        if (w.key === key) return false;
+        if (newTypeKey && getWrongTypeKey(w) === newTypeKey) return false;
+        return true;
+      });
+      filtered.unshift(entry);
+      s.progress.wrongNotes = normalizeWrongNotes(filtered);
     }
     save();
   }
 
   function removeWrongNote(idOrKey) {
     const s = get();
-    s.progress.wrongNotes = s.progress.wrongNotes.filter(function (w) {
+    s.progress.wrongNotes = (s.progress.wrongNotes || []).filter(function (w) {
       return w.id !== idOrKey && w.key !== idOrKey && w.fp !== idOrKey;
     });
     save();
@@ -325,11 +350,11 @@
 
       if (boss) {
         boxType = 'gold';
-        boxCount = 2; // 단원 보스 격파 시 올림포스 황금상자 2개 + 별 조각 10개!
+        boxCount = 2;
         extraBoxes = 1;
         bonusShards = 10;
         s.collection.starShards += bonusShards;
-        s.collection.pendingBoxes.push('gold'); // 1번째는 바로 개봉, 2번째는 연속 개봉 대기열 추가!
+        s.collection.pendingBoxes.push('gold');
         if (s.progress.clearedUnits.indexOf(unitId) < 0) {
           s.progress.clearedUnits.push(unitId);
         }
@@ -396,14 +421,13 @@
     const nextPity = s.collection.boxPityCount + 1;
     const isPityHit = nextPity >= 10;
 
-    let rewardType = 'item'; // 'hero' | 'item'
+    let rewardType = 'item';
     let hero = null;
     let item = null;
     let rolledRarity = 'common';
     let pityTriggered = false;
 
     if (isPityHit) {
-      // 5회 개봉 천장: 영웅 등급 이상 미보유 그리스 신 또는 장비 100% 확정!
       pityTriggered = true;
       s.collection.boxPityCount = 0;
 
@@ -433,7 +457,6 @@
         item = pickRandom(pool);
         rolledRarity = item.rarity;
       } else {
-        // 모든 영웅/전설 신·장비 보유 시 미보유 전체 중 최고 등급 우선, 전부 보유 시 영웅/전설 중복 대환급!
         const anyUnownedHeroes = collectibleHeroes.filter(function (h) { return !ownedHeroSet[h.id]; });
         const anyUnownedItems = MythRPG.data.ITEMS.filter(function (it) { return !ownedItemSet[it.id]; });
         if (anyUnownedHeroes.length > 0 && (anyUnownedItems.length === 0 || Math.random() < 0.5)) {
@@ -475,7 +498,6 @@
         if (!poolAll.length) poolAll = collectibleHeroes;
         const poolUnowned = poolAll.filter(function (h) { return !ownedHeroSet[h.id]; });
 
-        // 스마트 드롭: 해당 등급 내 미보유 신 존재 시 82% 확률로 미보유 우선!
         if (poolUnowned.length > 0 && Math.random() < 0.82) {
           hero = pickRandom(poolUnowned);
         } else {
@@ -488,7 +510,6 @@
         const poolAll = MythRPG.data.getItemsByRarity(rolledRarity);
         const poolUnowned = poolAll.filter(function (it) { return !ownedItemSet[it.id]; });
 
-        // 스마트 드롭: 해당 등급 내 미보유 장비 존재 시 80% 확률로 미보유 우선!
         if (poolUnowned.length > 0 && Math.random() < 0.80) {
           item = pickRandom(poolUnowned);
         } else {
@@ -557,7 +578,6 @@
     return s.collection.starShards;
   }
 
-  /* 도감 확정 제작소: 별 조각으로 잠긴 장비 직접 해금 */
   function craftItem(itemId) {
     const s = get();
     const item = MythRPG.data.getItem(itemId);
@@ -575,7 +595,6 @@
     return { ok: true, item: item, cost: cost, remainingShards: s.collection.starShards };
   }
 
-  /* 영웅 도감 확정 소환: 별 조각으로 원하는 그리스 신 직접 해금 */
   function craftHero(heroId) {
     const s = get();
     const hero = MythRPG.data.HERO_MAP[heroId];
@@ -594,7 +613,6 @@
     return { ok: true, hero: hero, cost: cost, remainingShards: s.collection.starShards };
   }
 
-  /* 세트 완성 보너스 확인 & 수령 */
   function getSetStatus(setId) {
     const s = get();
     const set = MythRPG.data.getSet(setId);
@@ -636,7 +654,6 @@
     return { ok: true, set: set, reward: set.reward };
   }
 
-  /* 장비/영웅 장착 */
   function equipItem(itemId) {
     const s = get();
     const item = MythRPG.data.getItem(itemId);
@@ -669,7 +686,6 @@
     return true;
   }
 
-  /* JSON 백업 내보내기 / 불러오기 / 초기화 */
   function exportJSON() {
     return JSON.stringify(get(), null, 2);
   }
@@ -790,7 +806,6 @@
     const cloudState = clone(payload.state);
     const ts = Number(payload.updatedAt) || Number(cloudState.updatedAt) || Date.now();
     cloudState.updatedAt = ts;
-    // MythRPG.state.importJSON을 경유해 1학년(myth-g1-state.js) 보정 훅도 함께 실행!
     if (MythRPG.state && typeof MythRPG.state.importJSON === 'function') {
       MythRPG.state.importJSON(JSON.stringify(cloudState));
     } else {
@@ -815,7 +830,6 @@
     return state;
   }
 
-  /* 테스트 도구: 13영웅 + 36장비 + 별 조각 일괄 체험 해금 */
   function unlockAllForTest() {
     const s = get();
     s.collection.unlockedHeroes = MythRPG.data.HEROES.map(function (h) { return h.id; });
@@ -825,7 +839,6 @@
     return s;
   }
 
-  /* 테스트 도구: 현재 단원·차시 실제 오답 1문제 샘플 추가 (오답도전 버튼 즉시 확인용) */
   function addSampleWrongNote() {
     const s = get();
     const unitId = s.progress.unit || '2-1-u1';
