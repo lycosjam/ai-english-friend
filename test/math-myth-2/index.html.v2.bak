@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#38BDF8" />
+  <meta name="description" content="초등 2학년 수학 문제은행(math-bank-2) × 그리스 로마 신화 월드맵 모험 · 몬스터 배틀 · 영웅 꾸미기" />
+  <title>올림포스 수학 모험 · 초등 2학년 그리스 로마 신화</title>
+  <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+  <link rel="manifest" href="./manifest.webmanifest?v=20261202h" />
+  <!-- 초등 저학년 친화적 둥근 디스플레이 폰트(Jua) + 수학 숫자 가독성(Noto Sans KR) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <!-- 기존 math-bank-2 문제·도판·키패드 스타일 그대로 재사용 (수정 없음) -->
+  <link rel="stylesheet" href="../math-bank-2/css/app.css?v=20261201c" />
+  <!-- 신화 모험 시스템 전용 스타일 -->
+  <link rel="stylesheet" href="./css/myth.css?v=20261203b" />
+  <!-- 상용급 배틀 연출 플러그인 + 한글 보기 읽어주기 UI -->
+  <link rel="stylesheet" href="./css/battle-fx.css?v=20261205b" />
+</head>
+<body>
+  <div id="app-root">
+    <div style="min-height:100dvh;display:flex;align-items:center;justify-content:center;font-family:'Jua',sans-serif;font-size:22px;color:#0284C7;">
+      ⚡ 올림포스 수학 모험을 준비하고 있어요...
+    </div>
+  </div>
+  <div id="myth-modal-root"></div>
+
+  <!-- 1) 기존 math-bank-2 핵심 엔진·도판·12단원 문제은행 그대로 로드 (무수정 래퍼 구조) -->
+  <script src="../math-bank-2/js/korean.js"></script>
+  <script src="../math-bank-2/js/sound.js"></script>
+  <script src="../math-bank-2/js/speech.js"></script>
+  <script src="../math-bank-2/js/prng.js"></script>
+  <script src="../math-bank-2/js/curriculum.js"></script>
+  <script src="../math-bank-2/js/visuals.js"></script>
+  <script src="../math-bank-2/js/engine.js?v=20261201d"></script>
+  <script src="../math-bank-2/js/bank-2-1-u1.js"></script>
+  <script src="../math-bank-2/js/bank-2-1-u2.js"></script>
+  <script src="../math-bank-2/js/bank-2-1-u3.js"></script>
+  <script src="../math-bank-2/js/bank-2-1-u4.js"></script>
+  <script src="../math-bank-2/js/bank-2-1-u5.js"></script>
+  <script src="../math-bank-2/js/bank-2-1-u6.js"></script>
+  <script src="../math-bank-2/js/bank-2-2-u1.js"></script>
+  <script src="../math-bank-2/js/bank-2-2-u2.js"></script>
+  <script src="../math-bank-2/js/bank-2-2-u3.js"></script>
+  <script src="../math-bank-2/js/bank-2-2-u4.js"></script>
+  <script src="../math-bank-2/js/bank-2-2-u5.js"></script>
+  <script src="../math-bank-2/js/bank-2-2-u6.js"></script>
+  <script src="../math-bank-2/js/drill-bank.js"></script>
+
+  <!-- 2) 그리스 로마 신화 모험 확장 모듈 + 실시간 3D 귀요미 피규어 & 3D 월드맵 -->
+  <script src="./js/myth-data.js?v=20261203b"></script>
+  <script src="./js/myth-audio.js?v=20261202h"></script>
+  <script src="./js/myth-art.js?v=20261203a"></script>
+  <script src="./js/myth-state.js?v=20261203b"></script>
+  <script src="./js/myth-sync.js?v=20261202k"></script>
+  <script type="module" src="./js/myth-3d.js?v=20261203a"></script>
+  <script type="module" src="./js/myth-map3d.js?v=20261203b"></script>
+  <script src="./js/myth-map.js?v=20261202h"></script>
+  <script src="./js/myth-battle-fx.js?v=20261205a"></script>
+  <script src="./js/myth-bridge.js?v=20261205b"></script>
+  <script src="./js/myth-modals.js?v=20261203b"></script>
+  <script src="./js/myth-app.js?v=20261203b"></script>
+</body>
+</html>

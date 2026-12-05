@@ -1,0 +1,704 @@
+/* =========================================================
+   css/print.css · 시중 초등 문제집급 A4 컬러 일일학습지 조판 스타일
+   - 동아출판 수학익힘 / 디딤돌급 글씨 크기(11.5~12pt) · 대형 벡터 도판 · 넉넉한 □ 답안칸
+   - A4 세로 (210mm × 297mm), 컬러 인쇄 정확 유지, DOM 실측 페이지네이션 연동
+   ========================================================= */
+
+@page {
+  size: A4 portrait;
+  margin: 0;
+}
+
+.a4-sheet {
+  width: 210mm;
+  height: 297mm;
+  padding: 10mm 11mm 10mm 11mm;
+  background: #FFFFFF;
+  color: #1E293B;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+  overflow: hidden;
+  font-family: "Pretendard", "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans KR", sans-serif;
+  font-variant-numeric: tabular-nums;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+
+/* 화면 미리보기 시 종이 그림자 & 반응형 한눈에 축소 슬롯 */
+.preview-paper-stream .a4-sheet {
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.22);
+  border-radius: 4px;
+  border: 1px solid #CBD5E1;
+}
+.a4-preview-slot {
+  position: relative;
+  flex: 0 0 auto;
+  overflow: hidden;
+  border-radius: 4px;
+  box-shadow: 0 8px 24px rgba(15, 23, 42, 0.20);
+  margin: 0 auto;
+}
+.a4-preview-slot > .a4-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  box-shadow: none;
+  transform-origin: top left;
+}
+.preview-paper-stream.is-fit {
+  overflow-x: hidden;
+  align-items: center;
+}
+.preview-paper-stream.is-actual {
+  overflow-x: auto;
+  align-items: flex-start;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* DOM 높이 실측용 숨김 컨테이너 */
+.a4-measure-sandbox {
+  position: fixed;
+  left: -99999px;
+  top: 0;
+  width: 210mm;
+  padding: 10mm 11mm;
+  visibility: hidden;
+  pointer-events: none;
+  z-index: -1;
+}
+.a4-measure-sandbox .a4-sheet {
+  height: auto;
+  overflow: visible;
+}
+
+/* ---------- 1쪽 상단 컬러 문제집 헤더 ---------- */
+.p-header {
+  border: 2px solid var(--t-main, #2563EB);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-bottom: 4mm;
+  flex-shrink: 0;
+}
+.p-header-top {
+  background: var(--t-soft, #EFF6FF);
+  padding: 3.5mm 4.5mm;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4mm;
+  border-bottom: 1.4px solid var(--t-border, #93C5FD);
+}
+.p-ribbon-row {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  margin-bottom: 2.5px;
+}
+.p-unit-ribbon {
+  background: var(--t-main, #2563EB);
+  color: #FFFFFF;
+  font-size: 9pt;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.p-round-pill {
+  background: #1E293B;
+  color: #FFFFFF;
+  font-size: 9pt;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+.p-mix-pill {
+  font-size: 8.5pt;
+  font-weight: 800;
+  color: var(--t-dark, #1D4ED8);
+  background: #FFFFFF;
+  border: 1.2px solid var(--t-border, #93C5FD);
+  padding: 1.5px 7px;
+  border-radius: 999px;
+}
+.p-title {
+  margin: 0;
+  font-size: 16pt;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  color: #0F172A;
+}
+
+.p-score-box {
+  border: 1.8px dashed #EF4444;
+  background: #FFF5F5;
+  border-radius: 8px;
+  padding: 2mm 4mm;
+  text-align: center;
+  min-width: 30mm;
+  flex-shrink: 0;
+}
+.p-score-lbl { font-size: 8pt; font-weight: 900; color: #DC2626; }
+.p-score-val { font-size: 13pt; font-weight: 900; color: #DC2626; margin-top: 1px; }
+.p-score-val span { display: inline-block; width: 11mm; border-bottom: 1.2px solid #DC2626; }
+
+.p-meta-bar {
+  background: #FFFFFF;
+  padding: 2.2mm 4.5mm;
+  display: flex;
+  align-items: center;
+  gap: 6mm;
+  font-size: 9.5pt;
+  color: #334155;
+  flex-wrap: wrap;
+}
+.p-guide-note { margin-left: auto; font-size: 8.5pt; color: #64748B; }
+
+/* 2쪽 이상 미니 헤더 */
+.p-subhead {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-bottom: 2mm;
+  margin-bottom: 3.5mm;
+  border-bottom: 1.8px solid var(--t-main, #2563EB);
+  font-size: 9.8pt;
+  font-weight: 900;
+  color: var(--t-dark, #1D4ED8);
+  flex-shrink: 0;
+}
+
+/* ---------- 1쪽 상단 개념 요약 + 예시 박스 (시중 기본서급 가독성) ---------- */
+.p-concept-box {
+  display: grid;
+  grid-template-columns: 1.42fr 1fr;
+  gap: 4mm;
+  background: var(--t-soft, #ECFDF5);
+  border: 1.6px solid var(--t-border, #6EE7B7);
+  border-radius: 10px;
+  padding: 3.2mm 4.2mm;
+  margin-bottom: 4mm;
+  flex-shrink: 0;
+}
+.p-concept-tag {
+  font-size: 10pt;
+  font-weight: 900;
+  color: var(--t-dark, #047857);
+  margin-bottom: 1.5mm;
+}
+.p-concept-list {
+  margin: 0;
+  padding-left: 15px;
+  font-size: 9.3pt;
+  line-height: 1.46;
+  color: #1E293B;
+}
+.p-concept-list li { margin-bottom: 1mm; }
+.p-concept-ex {
+  background: #FFFFFF;
+  border: 1.4px dashed var(--t-main, #10B981);
+  border-radius: 8px;
+  padding: 2.5mm 3.2mm;
+  font-size: 9.2pt;
+  line-height: 1.42;
+}
+.p-ex-badge {
+  display: inline-block;
+  background: var(--t-main, #10B981);
+  color: #FFFFFF;
+  font-size: 8pt;
+  font-weight: 900;
+  padding: 1.5px 7px;
+  border-radius: 5px;
+  margin-bottom: 1.5mm;
+}
+.p-ex-q { font-weight: 800; color: #0F172A; }
+.p-ex-step { color: #475569; margin-top: 2px; }
+.p-ex-ans { color: var(--t-dark, #047857); margin-top: 2px; font-weight: 900; }
+
+/* ---------- 본문 2단 문제집 조판 (시중 문제집급 글씨·그림·균등 배치) ---------- */
+.p-questions-body {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4mm;
+}
+/* 문항 행이 2~4행일 때 페이지 세로를 고르게 채워 빈 여백 방지 */
+.p-questions-body.fill-even .p-row {
+  flex: 1;
+  display: grid;
+}
+.p-questions-body.fill-even .p-row.full {
+  display: flex;
+  flex-direction: column;
+}
+.p-questions-body.fill-even .pq-card {
+  height: 100%;
+}
+
+.p-row.two-col {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4.5mm;
+  break-inside: avoid;
+}
+.p-row.full {
+  display: block;
+  break-inside: avoid;
+}
+
+.pq-card {
+  border: 1.2px solid #CBD5E1;
+  border-radius: 9px;
+  padding: 3.6mm 4mm;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 2.8mm;
+  break-inside: avoid;
+}
+.pq-card.is-adv {
+  border-color: #F472B6;
+  background: #FFFDFE;
+}
+.pq-card.empty-slot {
+  border: none;
+  background: transparent;
+}
+
+.pq-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 2.5mm;
+}
+.pq-num {
+  width: 6.8mm;
+  height: 6.8mm;
+  border-radius: 50%;
+  background: var(--t-main, #2563EB);
+  color: #FFFFFF;
+  font-size: 10.5pt;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  margin-top: 0.3mm;
+}
+.pq-num.sm { width: 6.4mm; height: 6.4mm; font-size: 10pt; }
+
+.pq-prompt {
+  font-size: 11.4pt;
+  line-height: 1.48;
+  font-weight: 700;
+  color: #0F172A;
+  flex: 1;
+}
+.pq-lvl {
+  display: inline-block;
+  font-size: 8.2pt;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 5px;
+  border: 1.2px solid;
+  margin-right: 5px;
+  vertical-align: 1px;
+}
+
+/* PDF 내부 도판 크기 — 시중 초등 문제집 크기로 시원하게 확대! */
+.pq-visual {
+  padding: 1mm 0;
+}
+.a4-sheet .vis-b10-grid {
+  padding: 6px;
+  gap: 5px;
+  grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
+}
+.a4-sheet .b10-col { padding: 4px 3px; }
+.a4-sheet .b10-col-head { font-size: 8pt; padding: 1.5px 3px; margin-bottom: 4px; white-space: nowrap; }
+.a4-sheet .b10-th { width: 25px; height: 25px; }
+.a4-sheet .b10-h { width: 21px; height: 21px; }
+.a4-sheet .b10-t { width: 12px; height: 23px; }
+.a4-sheet .b10-o { width: 14px; height: 14px; }
+.a4-sheet .vis-nl { max-height: 36mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .vis-interval { max-height: 31mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .money-bill { width: 54px; height: 25px; }
+.a4-sheet .money-coin { width: 24px; height: 24px; }
+.a4-sheet .vis-digit-card { width: 37px; height: 43px; font-size: 16pt; border-width: 2px; }
+.a4-sheet .vis-formula-card { padding: 7px 10px; font-size: 13.5pt; }
+.a4-sheet .vis-clue-box { padding: 7px 10px; }
+.a4-sheet .clue-title { font-size: 9.2pt; }
+.a4-sheet .clue-list { font-size: 10pt; line-height: 1.48; }
+.a4-sheet .prompt-hi { font-size: 13.5pt; padding: 2px 9px; margin-top: 3px; }
+.a4-sheet .prompt-big-num { font-size: 18pt; margin-top: 3px; letter-spacing: 3px; }
+.a4-sheet .mul-ic { width: 18px; height: 18px; }
+.a4-sheet .mul-group-tray { padding: 5px 6px; max-width: 90px; border-width: 1.6px; }
+.a4-sheet .vis-place-table { font-size: 10pt; }
+.a4-sheet .vis-place-table th { font-size: 8.8pt; padding: 4px 3px; }
+.a4-sheet .vis-place-table td { font-size: 12pt; padding: 5px 3px; }
+.a4-sheet .vis-mul-table th, .a4-sheet .vis-mul-table td { width: 34px; height: 27px; font-size: 10.8pt; }
+.a4-sheet .vis-compare-row { padding: 4px 0; gap: 12px; }
+.a4-sheet .cmp-side { font-size: 14.5pt; padding: 5px 12px; }
+.a4-sheet .cmp-circle { width: 29px; height: 29px; font-size: 14pt; border-width: 2px; }
+.a4-sheet .vis-skip-train { gap: 3px; padding: 3px 0; flex-wrap: nowrap; }
+.a4-sheet .skip-node { min-width: 34px; padding: 3px 5px; font-size: 9.8pt; border-radius: 7px; }
+.a4-sheet .skip-arrow { font-size: 9.5pt; }
+.a4-sheet .vis-skip2d-table td { width: 54px; height: 27px; font-size: 10.8pt; }
+.a4-sheet .vis-info-table { font-size: 9.6pt; }
+.a4-sheet .vis-info-table th, .a4-sheet .vis-info-table td { padding: 4px 4px; }
+.a4-sheet .inline-blank { width: 38px; height: 24px; border-width: 1.8px; }
+.a4-sheet .inline-blank.sm { width: 26px; height: 22px; }
+.a4-sheet .vis-vmul { font-size: 15.5pt; }
+.a4-sheet .vmul-row { width: 58px; }
+
+/* 3~6단원 신규 벡터 도판 PDF 규격 */
+.a4-sheet .vis-ruler { max-height: 31mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .vis-tape { max-height: 32mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .vis-tline { max-height: 29mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .vis-unit-vcalc { padding: 5px 11px; font-size: 13pt; }
+.a4-sheet .uvc-row { grid-template-columns: 16px 46px 56px; }
+.a4-sheet .uvc-ans { font-size: 11.5pt; }
+.a4-sheet .vis-clock-svg { width: 33mm; height: auto; }
+.a4-sheet .vis-clocks-row { gap: 4mm; padding: 1mm 0; }
+.a4-sheet .clock-arrow { font-size: 16pt; }
+.a4-sheet .clock-arrow-lbl { font-size: 8.5pt; padding: 1px 6px; }
+.a4-sheet .vis-dclock { padding: 5px 12px; }
+.a4-sheet .dc-time { font-size: 18pt; }
+.a4-sheet .vis-cal-wrap { max-width: 66mm; }
+.a4-sheet .vis-cal-head { font-size: 9.5pt; padding: 3px 6px; }
+.a4-sheet .vis-cal-table { font-size: 8.5pt; }
+.a4-sheet .vis-cal-table td { height: 5.4mm; padding: 1.5px 1px; }
+.a4-sheet .vis-cal-table td.hl .cal-d { width: 16px; height: 16px; font-size: 8.5pt; }
+.a4-sheet .vis-survey-box { padding: 5px 7px; }
+.a4-sheet .vis-survey-title { font-size: 8.8pt; margin-bottom: 4px; }
+.a4-sheet .survey-chip { padding: 2px 6px; font-size: 9pt; }
+.a4-sheet .vis-dt-title { font-size: 9pt; margin-bottom: 3px; }
+.a4-sheet .vis-dt-table { font-size: 9.2pt; }
+.a4-sheet .vis-dt-table th, .a4-sheet .vis-dt-table td { padding: 3.5px 3px; }
+.a4-sheet .vis-dotgraph { max-height: 40mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .vis-pat-strip { padding: 5px; gap: 4px; }
+.a4-sheet .pat-tile { width: 29px; height: 29px; }
+.a4-sheet .pat-svg { width: 22px; height: 22px; }
+.a4-sheet .vis-pat-grid td { width: 29px; height: 29px; }
+.a4-sheet .vis-block-steps { gap: 6px; padding: 5px; }
+.a4-sheet .blk-step-card { padding: 4px 5px; }
+.a4-sheet .blk-step-svg { max-height: 22mm; width: auto; }
+.a4-sheet .blk-step-lbl { font-size: 8.5pt; }
+.a4-sheet .vis-shape-gallery { gap: 4px; padding: 3px 0; }
+.a4-sheet .sg-card { width: 17.8mm; height: 17.8mm; border-radius: 7px; }
+.a4-sheet .sg-svg { width: 14mm; height: 14mm; }
+.a4-sheet .sg-lbl { font-size: 8.2pt; top: 1.5px; left: 3.5px; }
+.a4-sheet .vis-tangram-svg { width: 32mm; height: 32mm; }
+.a4-sheet .vis-hidden-svg { max-height: 26mm; width: auto; }
+.a4-sheet .vis-cube3d-svg { max-height: 30mm; width: auto; }
+.a4-sheet .vis-clipm { max-height: 27mm; width: auto; max-width: 100%; margin: 0 auto; }
+.a4-sheet .vis-classify-box { padding: 5px 7px; }
+.a4-sheet .cls-card { width: 25px; height: 25px; }
+.a4-sheet .cls-card .pat-svg { width: 19px; height: 19px; }
+.a4-sheet .cls-card.is-sm .pat-svg { width: 12px; height: 12px; }
+
+/* 선택지 / 넉넉한 풀이칸 / 연필 필기용 대형 답안칸 */
+.pq-choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2.5mm 5.5mm;
+  padding-left: 7mm;
+  font-size: 10.8pt;
+  font-weight: 800;
+  margin-top: auto;
+}
+.pq-cmp-note {
+  padding-left: 7mm;
+  font-size: 8.6pt;
+  color: #64748B;
+  margin-top: auto;
+}
+
+.pq-workbox {
+  flex: 1;
+  min-height: 17mm;
+  max-height: 36mm;
+  border: 1.2px dashed #CBD5E1;
+  border-radius: 7px;
+  padding: 2mm 3mm;
+  background: #FCFDFF;
+}
+.pq-work-lbl {
+  font-size: 8pt;
+  font-weight: 800;
+  color: #94A3B8;
+}
+
+.pq-ans-line {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 2.5mm;
+  margin-top: auto;
+  padding-top: 1.5mm;
+  font-size: 10.8pt;
+  font-weight: 900;
+}
+.pq-eq-lbl { color: #64748B; }
+.pq-eq-blank {
+  flex: 1;
+  border-bottom: 1.2px solid #94A3B8;
+  height: 6.5mm;
+  margin-right: 3mm;
+}
+.pq-ans-lbl { color: #1D4ED8; }
+.p-ans-box {
+  display: inline-block;
+  width: 22mm;
+  height: 9.2mm;
+  border: 1.8px solid #60A5FA;
+  border-radius: 5px;
+  background: #F8FBFF;
+}
+.p-ans-box.sm { width: 17mm; height: 8mm; }
+.pq-ans-unit { font-size: 10.8pt; font-weight: 800; color: #334155; }
+
+/* ---------- 연산 1쪽 드릴형 (8/10/12/16/20문항 균등 조판 · 시중 연산집급 큰 글씨!) ---------- */
+.drill-grid {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(10, minmax(0, 1fr));
+  gap: 2.2mm 5mm;
+}
+.drill-grid.spacious {
+  gap: 3.5mm 6mm;
+}
+.drill-cell {
+  border: 1.2px solid #CBD5E1;
+  border-radius: 8px;
+  padding: 1mm 4mm;
+  display: flex;
+  align-items: center;
+  gap: 4.5mm;
+  overflow: hidden;
+  background: #FFFFFF;
+}
+.drill-body {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  font-size: 15pt;
+  font-weight: 900;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
+.drill-grid.spacious .drill-body {
+  font-size: 17pt;
+  gap: 8px;
+}
+.drill-n { min-width: 18px; text-align: center; }
+.drill-op { color: #334155; font-weight: 800; }
+.drill-blank {
+  display: inline-block;
+  width: 19mm;
+  height: 9mm;
+  border: 1.8px solid #60A5FA;
+  border-radius: 5px;
+  background: #F8FBFF;
+  margin-left: 3px;
+}
+.drill-grid.spacious .drill-blank {
+  width: 22mm;
+  height: 10.5mm;
+}
+.drill-cell.is-vert .drill-body {
+  padding-left: 7mm;
+}
+.drill-cell .vis-vmul {
+  font-size: 13.5pt;
+  line-height: 1.1;
+  padding: 0;
+}
+.drill-grid.spacious .drill-cell .vis-vmul {
+  font-size: 15.5pt;
+  line-height: 1.18;
+}
+.drill-cell .vmul-row { min-width: 68px; width: auto; gap: 6px; }
+.drill-cell .vmul-line {
+  border-bottom: 2px solid #1E293B;
+  padding-bottom: 1.5px;
+  margin-bottom: 0;
+}
+.drill-cell .vis-vmul.is-compact {
+  padding-bottom: 5.5mm; /* 세로셈 아래 초등 연필 답안 여백 */
+}
+.drill-grid.spacious .drill-cell .vis-vmul.is-compact {
+  padding-bottom: 9mm;
+}
+
+/* ---------- 푸터 ---------- */
+.p-footer {
+  margin-top: 3mm;
+  padding-top: 2mm;
+  border-top: 1px solid #E2E8F0;
+  display: flex;
+  justify-content: space-between;
+  font-size: 8.5pt;
+  color: #64748B;
+  font-weight: 700;
+  flex-shrink: 0;
+}
+
+/* ---------- 정답 및 엄마표 해설지 ---------- */
+.ans-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  border-left: 4.5px solid var(--t-main, #2563EB);
+  padding: 1.5mm 0 1.5mm 3.5mm;
+  margin-bottom: 5mm;
+  flex-shrink: 0;
+}
+.ans-header h2 { margin: 0; font-size: 14pt; font-weight: 900; color: #0F172A; }
+.ans-header p { margin: 2px 0 0; font-size: 9.2pt; color: #64748B; font-weight: 700; }
+.ans-date { font-size: 9pt; color: #64748B; font-weight: 800; }
+
+.ans-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 2.4mm;
+  margin-bottom: 5.5mm;
+  flex-shrink: 0;
+}
+.aq-cell {
+  display: flex;
+  align-items: center;
+  gap: 2.2mm;
+  border: 1.1px solid #CBD5E1;
+  border-radius: 7px;
+  padding: 2mm 2.8mm;
+  font-size: 9.8pt;
+}
+.aq-num {
+  width: 6mm; height: 6mm; border-radius: 50%;
+  display: inline-flex; align-items: center; justify-content: center;
+  font-weight: 900; font-size: 8.8pt; flex-shrink: 0;
+}
+.aq-val { font-weight: 900; color: #0F172A; }
+
+.ans-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 10.5pt;
+  text-align: center;
+  margin-bottom: 4mm;
+}
+.ans-matrix th {
+  background: #1E293B;
+  color: #FFFFFF;
+  padding: 2.6mm 2mm;
+  border: 1px solid #334155;
+  font-weight: 900;
+}
+.ans-matrix td {
+  padding: 2.3mm 1.5mm;
+  border: 1px solid #CBD5E1;
+  font-weight: 800;
+}
+.ans-matrix tr:nth-child(even) td { background: #F8FAFC; }
+.ans-matrix td.am-num { background: #EFF6FF; color: #1D4ED8; font-weight: 900; width: 15mm; }
+
+.ans-explain-section { flex: 1; display: flex; flex-direction: column; }
+.ans-explain-section h3 {
+  margin: 0 0 3mm;
+  font-size: 11pt;
+  font-weight: 900;
+  color: var(--t-dark, #1D4ED8);
+}
+.ans-explain-list {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 3mm 4mm;
+}
+.ae-item {
+  border: 1.1px solid #CBD5E1;
+  border-radius: 8px;
+  padding: 2.6mm 3.2mm;
+  background: #FAFCFF;
+  break-inside: avoid;
+}
+.ae-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 1.4mm;
+  font-size: 9pt;
+}
+.ae-badge { padding: 1.5px 7px; border-radius: 5px; font-weight: 900; }
+.ae-ans { color: #047857; font-size: 9.4pt; }
+.ae-exp { font-size: 9pt; line-height: 1.45; color: #1E293B; }
+.ae-tip {
+  margin-top: 1.5mm;
+  font-size: 8.5pt;
+  line-height: 1.42;
+  color: #92400E;
+  background: #FFFBEB;
+  border-radius: 5px;
+  padding: 1.4mm 2mm;
+}
+
+/* =========================================================
+   실제 인쇄 (@media print)
+   ========================================================= */
+@media print {
+  html, body {
+    background: #FFFFFF !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  #app-root, .modal-backdrop, .confetti-layer, .a4-measure-sandbox {
+    display: none !important;
+  }
+  #print-root {
+    display: block !important;
+  }
+  .a4-sheet {
+    page-break-after: always;
+    break-after: page;
+    box-shadow: none !important;
+    border: none !important;
+    margin: 0 !important;
+  }
+  .a4-sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+}
+
+/* =========================================================
+   초등 1학년 전용 SVG 도판 인쇄 보정 (.g1-*)
+   ========================================================= */
+.a4-sheet .g1-box { margin: 1mm 0; }
+.a4-sheet .g1-tenframe { max-width: 72mm; }
+.a4-sheet .g1-tensones { max-width: 72mm; }
+.a4-sheet .g1-partwhole { max-width: 44mm; }
+.a4-sheet .g1-canvas { max-width: 50mm; max-height: 42mm; }
+.a4-sheet .g1-lenh { max-width: 78mm; }
+.a4-sheet .g1-lenv { max-width: 62mm; max-height: 38mm; }
+.a4-sheet .g1-balance { max-width: 62mm; max-height: 38mm; }
+.a4-sheet .g1-ic { width: 6mm; height: 6mm; }
+.a4-sheet .g1-sz-sm .g1-ic { width: 5mm; height: 5mm; }
+.a4-sheet .g1-solid-svg { width: 13mm; height: 14mm; }
+.a4-sheet .g1-flat-svg { width: 12mm; height: 12mm; }
+.a4-sheet .g1-solid, .a4-sheet .g1-flat, .a4-sheet .g1-area-item, .a4-sheet .g1-cup-item {
+  padding: 1.2mm 1.6mm;
+  gap: 0.8mm;
+}
+.a4-sheet .g1-nbox, .a4-sheet .g1-itile {
+  min-width: 7.5mm;
+  height: 7.5mm;
+  font-size: 9.5pt;
+}
+.a4-sheet .g1-hchart { font-size: 7.5pt; }
+.a4-sheet .g1-hchart td { width: 5.6mm; height: 5mm; }
+.a4-sheet .g1-ord-cell { width: 7mm; height: 7mm; padding: 0.6mm; }
