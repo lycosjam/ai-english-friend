@@ -6,8 +6,9 @@
   const WorldApp = (global.WorldApp = global.WorldApp || {});
 
   let engine = null;
-  let dungeonSession = null; // { grade, stageIndex, stage, questions, nodesState, solvedMap, firstTryCount, earnedCash }
+  let dungeonSession = null; // { grade, stageIndex, stage, questions, nodesState, solvedMap, wrongMap, firstTryCount, earnedCash }
   let weaponDrawerOpen = false;
+  let resetJoystickFn = function () {};
 
   function showToast(msg) {
     const layer = document.getElementById('fx-toast-layer');
@@ -22,7 +23,30 @@
   function persistDungeonSession() {
     if (!dungeonSession) return;
     if (engine) dungeonSession.nodesState = engine.exportNodesState();
-    WorldApp.state.saveActiveDungeon(dungeonSession);
+    WorldApp.state.saveActiveDungeonForGrade(dungeonSession.grade, dungeonSession);
+  }
+
+  function syncAudioAndCameraFromState() {
+    const s = WorldApp.state.get();
+    if (global.MythRPG && global.MythRPG.audio) {
+      global.MythRPG.audio.setMuted(!!s.settings.muted);
+    } else if (global.MathBank && global.MathBank.sound) {
+      global.MathBank.sound.setMuted(!!s.settings.muted);
+    }
+    if (engine) {
+      engine.setCamClose(!!s.settings.camClose);
+    }
+  }
+
+  function pauseEngine() {
+    resetJoystickFn();
+    if (engine) engine.setPaused(true);
+  }
+
+  function closeWeaponDrawer() {
+    if (!weaponDrawerOpen) return;
+    weaponDrawerOpen = false;
+    renderWeaponDrawer();
   }
 
   function renderWeaponSlot() {
@@ -45,8 +69,10 @@
   }
 
   function renderWeaponDrawer() {
+    const shell = document.getElementById('game-shell');
     const drawer = document.getElementById('weapon-drawer');
     const listEl = document.getElementById('weapon-drawer-list');
+    if (shell) shell.classList.toggle('weapon-drawer-open', weaponDrawerOpen);
     if (!drawer || !listEl) return;
     drawer.classList.toggle('is-hidden', !weaponDrawerOpen);
     if (!weaponDrawerOpen) return;
@@ -89,7 +115,9 @@
     document.getElementById('hud-stage-text').textContent = '⛰️ ' + st.shortLabel;
 
     document.getElementById('mute-ico').textContent = s.settings.muted ? '🔇' : '🔊';
+    document.getElementById('cam-zoom-ico').textContent = s.settings.camClose ? '🔎' : '🔍';
     document.getElementById('cam-zoom-lbl').textContent = s.settings.camClose ? '멀리' : '가까이';
+    document.getElementById('btn-cam-zoom').classList.toggle('is-active', !!s.settings.camClose);
 
     const inDungeon = !!dungeonSession;
     document.getElementById('btn-return-hub').classList.toggle('is-hidden', !inDungeon);
@@ -112,6 +140,7 @@
 
   function startOrResumeMountainDungeon() {
     weaponDrawerOpen = false;
+    resetJoystickFn();
     const g = WorldApp.state.getGrade();
     const s = WorldApp.state.get();
     const hits = WorldApp.state.getWeaponMiningHits();
@@ -120,9 +149,11 @@
     // 저장된 진행 중 던전이 있고 현재 학년과 일치하면 이어하기!
     if (saved && saved.grade === g && Array.isArray(saved.questions) && saved.questions.length > 0) {
       dungeonSession = saved;
+      dungeonSession.solvedMap = dungeonSession.solvedMap || {};
+      dungeonSession.wrongMap = dungeonSession.wrongMap || {};
       engine.enterMountainDungeon(saved.questions.length, hits, saved.nodesState || null);
       syncHUD();
-      const solvedCnt = Object.keys(saved.solvedMap || {}).length;
+      const solvedCnt = Object.keys(dungeonSession.solvedMap).length;
       showToast('⛰️ 산 던전 이어하기! (' + solvedCnt + ' / ' + saved.questions.length + ')');
       return;
     }
@@ -136,6 +167,7 @@
       questions: gen.questions,
       nodesState: null,
       solvedMap: {},
+      wrongMap: {},
       firstTryCount: 0,
       earnedCash: 0,
       createdAt: Date.now()
@@ -149,6 +181,7 @@
 
   function returnToHub() {
     weaponDrawerOpen = false;
+    resetJoystickFn();
     if (dungeonSession) {
       persistDungeonSession(); // 나가기 직전 현재 상태 저장!
     }
@@ -160,9 +193,9 @@
 
   function openDungeonQuiz(nodeIndex) {
     if (!dungeonSession || dungeonSession.solvedMap[nodeIndex]) return;
-    weaponDrawerOpen = false;
-    renderWeaponDrawer();
-    engine.setPaused(true);
+    dungeonSession.wrongMap = dungeonSession.wrongMap || {};
+    closeWeaponDrawer();
+    pauseEngine();
 
     const q = dungeonSession.questions[nodeIndex];
     WorldApp.quiz.openQuestionModal({
@@ -170,10 +203,17 @@
       stage: dungeonSession.stage,
       rockNo: Object.keys(dungeonSession.solvedMap).length + 1,
       totalRocks: dungeonSession.questions.length,
+      alreadyWrong: !!dungeonSession.wrongMap[nodeIndex],
+      onWrong: function () {
+        if (!dungeonSession) return;
+        dungeonSession.wrongMap = dungeonSession.wrongMap || {};
+        dungeonSession.wrongMap[nodeIndex] = true;
+        persistDungeonSession();
+      },
       onSolved: function (res) {
         engine.setPaused(false);
         dungeonSession.solvedMap[nodeIndex] = true;
-        if (res.firstTry) {
+        if (res.firstTry && !dungeonSession.wrongMap[nodeIndex]) {
           dungeonSession.firstTryCount += 1;
         }
 
@@ -194,7 +234,8 @@
 
   function openSummitChest() {
     if (!dungeonSession) return;
-    engine.setPaused(true);
+    closeWeaponDrawer();
+    pauseEngine();
     const total = dungeonSession.questions.length;
     const firstTry = dungeonSession.firstTryCount;
     const earned = dungeonSession.earnedCash;
@@ -228,9 +269,8 @@
   }
 
   function openShop() {
-    weaponDrawerOpen = false;
-    renderWeaponDrawer();
-    engine.setPaused(true);
+    closeWeaponDrawer();
+    pauseEngine();
     WorldApp.shop.openShopModal({
       onChanged: function (slot) {
         engine.refreshHero(WorldApp.state.get().equipped, slot);
@@ -247,9 +287,8 @@
   }
 
   function openGacha() {
-    weaponDrawerOpen = false;
-    renderWeaponDrawer();
-    engine.setPaused(true);
+    closeWeaponDrawer();
+    pauseEngine();
     WorldApp.shop.openGachaModal({
       onChanged: function (slot) {
         engine.refreshHero(WorldApp.state.get().equipped, slot);
@@ -266,27 +305,53 @@
   }
 
   function openParentSettingsFlow() {
-    weaponDrawerOpen = false;
-    renderWeaponDrawer();
-    engine.setPaused(true);
+    closeWeaponDrawer();
+    pauseEngine();
     WorldApp.shop.openParentGateModal({
       onPassed: function () {
         WorldApp.shop.openSettingsModal({
-          onGradeSwitch: function (nextG) {
+          onBeforeGradeSwitch: function () {
             if (dungeonSession) {
-              persistDungeonSession();
+              persistDungeonSession(); // 전환 전, 원래 학년 프로필에 안전 저장
               dungeonSession = null;
               engine.returnToHub();
             }
+          },
+          onGradeSwitch: function (nextG) {
+            syncAudioAndCameraFromState();
             engine.refreshHero(WorldApp.state.get().equipped, null);
             syncHUD();
             showToast('🎒 ' + nextG + '학년 프로필 적용!');
           },
+          onStageChanged: function (changedGrade) {
+            // 현재 플레이 중인 던전의 단계가 바뀌면 이전 단계 세션을 안전하게 종료하고 허브 복귀
+            if (dungeonSession && dungeonSession.grade === changedGrade) {
+              dungeonSession = null;
+              engine.returnToHub();
+            }
+            syncHUD();
+          },
+          onSnapshotRestored: function () {
+            // 복원 직전 던전 세션을 복원본에 덮어쓰지 않고 안전 폐기 후 허브 복귀
+            if (dungeonSession) {
+              dungeonSession = null;
+              engine.returnToHub();
+            }
+            syncAudioAndCameraFromState();
+            engine.refreshHero(WorldApp.state.get().equipped, null);
+            syncHUD();
+            showToast('📂 저장된 백업을 복원했어요!');
+          },
+          onEquipmentReset: function () {
+            engine.refreshHero(WorldApp.state.get().equipped, null);
+            engine.updateWeaponMiningPower(WorldApp.state.getWeaponMiningHits());
+            syncHUD();
+          },
           onSettingsChanged: function () {
+            syncAudioAndCameraFromState();
             engine.refreshHero(WorldApp.state.get().equipped, null);
             syncHUD();
           },
-          onToast: showToast,
           onClosed: function () {
             engine.setPaused(false);
             syncHUD();
@@ -309,6 +374,10 @@
     let cx = 0, cy = 0, maxR = 38;
 
     function updateStick(clientX, clientY) {
+      if (engine && engine.isPaused && engine.isPaused()) {
+        resetStick();
+        return;
+      }
       const dx = clientX - cx;
       const dy = clientY - cy;
       const dist = Math.hypot(dx, dy);
@@ -321,13 +390,20 @@
     }
 
     function resetStick() {
+      if (activeId !== null && base.releasePointerCapture) {
+        try { base.releasePointerCapture(activeId); } catch (_) {}
+      }
       activeId = null;
       knob.style.transform = 'translate(0px, 0px)';
       if (engine) engine.setMoveVector(0, 0);
     }
 
+    resetJoystickFn = resetStick;
+
     base.addEventListener('pointerdown', function (e) {
       e.preventDefault();
+      closeWeaponDrawer();
+      if (engine && engine.isPaused && engine.isPaused()) return;
       if (activeId !== null) return;
       activeId = e.pointerId;
       const rect = base.getBoundingClientRect();
@@ -362,6 +438,7 @@
     jumpBtn.addEventListener('pointerdown', function (e) {
       e.preventDefault();
       e.stopPropagation();
+      closeWeaponDrawer();
       jumpBtn.classList.add('is-pressed');
       if (engine) engine.jump();
     });
@@ -371,6 +448,7 @@
     jumpBtn.addEventListener('pointerleave', clearJumpPress);
 
     document.getElementById('btn-context-action').addEventListener('click', function () {
+      closeWeaponDrawer();
       if (engine) engine.interactNearest();
     });
 
@@ -380,18 +458,20 @@
     document.getElementById('btn-return-hub').addEventListener('click', returnToHub);
 
     document.getElementById('btn-mute').addEventListener('click', function () {
+      closeWeaponDrawer();
       const s = WorldApp.state.get();
       const nextMuted = !s.settings.muted;
       WorldApp.state.updateSettings({ muted: nextMuted });
-      if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.setMuted(nextMuted);
+      syncAudioAndCameraFromState();
       syncHUD();
     });
 
     document.getElementById('btn-cam-zoom').addEventListener('click', function () {
+      closeWeaponDrawer();
       const s = WorldApp.state.get();
       const nextClose = !s.settings.camClose;
       WorldApp.state.updateSettings({ camClose: nextClose });
-      if (engine) engine.setCamClose(nextClose);
+      syncAudioAndCameraFromState();
       syncHUD();
     });
 
@@ -437,10 +517,6 @@
 
   function boot() {
     WorldApp.state.init();
-    const s = WorldApp.state.get();
-    if (global.MythRPG && global.MythRPG.audio) {
-      global.MythRPG.audio.setMuted(!!s.settings.muted);
-    }
 
     const canvasWrap = document.getElementById('world-canvas-wrap');
     const ctxBtn = document.getElementById('btn-context-action');
@@ -456,6 +532,7 @@
       onOpenQuiz: openDungeonQuiz,
       onOpenSummitChest: openSummitChest,
       onNodesChanged: function () { persistDungeonSession(); },
+      onCanvasPointerDown: closeWeaponDrawer,
       onToast: showToast,
       onContextChange: function (info) {
         if (info.guide && info.guide !== lastGuide) {
@@ -473,7 +550,7 @@
         }
       }
     });
-    engine.setCamClose(!!s.settings.camClose);
+    syncAudioAndCameraFromState();
 
     bindUI();
     syncHUD();

@@ -56,6 +56,29 @@ function toonMat(color, opts = {}) {
   });
 }
 
+function disposeObject3D(root) {
+  if (!root) return;
+  const seenGeo = new Set();
+  const seenMat = new Set();
+  const seenTex = new Set();
+  root.traverse((obj) => {
+    if (obj.geometry && !seenGeo.has(obj.geometry)) {
+      seenGeo.add(obj.geometry);
+      try { obj.geometry.dispose(); } catch (_) {}
+    }
+    const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+    for (const m of mats) {
+      if (!m || seenMat.has(m)) continue;
+      seenMat.add(m);
+      if (m.map && !seenTex.has(m.map)) {
+        seenTex.add(m.map);
+        try { m.map.dispose(); } catch (_) {}
+      }
+      try { m.dispose(); } catch (_) {}
+    }
+  });
+}
+
 function buildVoxelTree(x, z, scale = 1, pine = false) {
   const g = new THREE.Group();
   const trunk = new THREE.Mesh(new THREE.BoxGeometry(0.42, 1.2, 0.42), toonMat(0x78350F));
@@ -228,6 +251,13 @@ function buildHubGroup() {
     { id: 'lock-volcano', x: 7.4,  z: 7.2,  title: '🌋 화산 던전 🔒',   color: 0x991B1B, roof: 0xF97316, shape: 'portal' }
   ];
 
+  const colliders = [
+    // 꾸미기 가게 건물
+    { minX: -8.25, maxX: -4.15, minZ: 0.65, maxZ: 3.75, topY: 3.2 },
+    // 산 던전 포털 뒤쪽 봉우리
+    { minX: -3.2, maxX: 3.2, minZ: -12.0, maxZ: -8.65, topY: 5.0 }
+  ];
+
   lockedSpots.forEach((spot) => {
     const sg = new THREE.Group();
     sg.position.set(spot.x, 0, spot.z);
@@ -238,12 +268,14 @@ function buildHubGroup() {
       roof.position.y = 3.15;
       roof.rotation.y = Math.PI / 4;
       sg.add(base, roof);
+      colliders.push({ minX: spot.x - 2.15, maxX: spot.x + 2.15, minZ: spot.z - 1.65, maxZ: spot.z + 1.65, topY: 3.2 });
     } else {
       const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 1.4), toonMat(spot.color));
       pillar.position.y = 1.1;
       const topCap = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.45, 1.8), toonMat(spot.roof));
       topCap.position.y = 2.35;
       sg.add(pillar, topCap);
+      colliders.push({ minX: spot.x - 1.25, maxX: spot.x + 1.25, minZ: spot.z - 0.65, maxZ: spot.z + 0.65, topY: 2.6 });
     }
     const lockPad = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.08, 8, 20), toonMat(0x64748B));
     lockPad.rotation.x = Math.PI / 2;
@@ -270,7 +302,7 @@ function buildHubGroup() {
     grp.add(buildVoxelTree(tx, tz, sc, tz < -4));
   });
 
-  return { group: grp, interactables, animated, platforms: [], bounds: 11.4 };
+  return { group: grp, interactables, animated, platforms: [], colliders, bounds: 11.4 };
 }
 
 /* ===================== 2. 산 던전 (15문제 연산 채굴 맵) ===================== */
@@ -279,6 +311,7 @@ function buildMountainDungeonGroup(rockCount = 15, maxHits = 6, savedNodesState 
   grp.name = 'MountainDungeon';
   const nodes = [];
   const platforms = [];
+  const colliders = [];
   const animated = [];
 
   // 15개 바위가 쾌적하게 들어가도록 36x36 고원 바닥
@@ -329,14 +362,16 @@ function buildMountainDungeonGroup(rockCount = 15, maxHits = 6, savedNodesState 
     const pt = layout[i];
 
     if (pt.hasBlock) {
-      const blk = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.0, 3.6), toonMat(0x84CC16));
+      const blk = new THREE.Mesh(new THREE.BoxGeometry(4.0, 1.0, 4.0), toonMat(0x84CC16));
       blk.position.set(pt.x, 0.5, pt.z);
       blk.receiveShadow = true;
       blk.castShadow = true;
-      const rim = new THREE.Mesh(new THREE.BoxGeometry(3.72, 0.22, 3.72), toonMat(0xA3E635));
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(4.12, 0.22, 4.12), toonMat(0xA3E635));
       rim.position.set(pt.x, 0.92, pt.z);
       grp.add(blk, rim);
-      platforms.push({ minX: pt.x - 1.85, maxX: pt.x + 1.85, minZ: pt.z - 1.85, maxZ: pt.z + 1.85, topY: 1.0 });
+      const box = { minX: pt.x - 2.0, maxX: pt.x + 2.0, minZ: pt.z - 2.0, maxZ: pt.z + 2.0, topY: 1.0 };
+      platforms.push(box);
+      colliders.push(box);
     }
 
     const nodeGrp = new THREE.Group();
@@ -379,12 +414,18 @@ function buildMountainDungeonGroup(rockCount = 15, maxHits = 6, savedNodesState 
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.05;
 
-    // 저장된 상태 복원 (이어하기 지원)
+    // 저장된 상태 복원 (이어하기 지원 · 무기 하향 교체 시 미타격 바위는 새 타수 정상 반영)
     const saved = savedNodesState && savedNodesState[i];
     const initPhase = saved && saved.phase ? saved.phase : 'rock';
-    const initHits = (saved && typeof saved.hitsLeft === 'number')
-      ? Math.max(1, Math.min(maxHits, saved.hitsLeft))
-      : maxHits;
+    let initHits = maxHits;
+    if (initPhase === 'rock' && saved && typeof saved.hitsLeft === 'number') {
+      const wasDamaged = typeof saved.damaged === 'boolean'
+        ? saved.damaged
+        : (typeof saved.maxHits === 'number' ? saved.hitsLeft < saved.maxHits : false);
+      initHits = wasDamaged ? Math.max(1, Math.min(maxHits, saved.hitsLeft)) : maxHits;
+    } else if (initPhase === 'dirt') {
+      initHits = 1;
+    }
 
     rockGrp.visible = initPhase === 'rock';
     dirtGrp.visible = initPhase === 'dirt';
@@ -456,7 +497,7 @@ function buildMountainDungeonGroup(rockCount = 15, maxHits = 6, savedNodesState 
     }
   });
 
-  return { group: grp, nodes, platforms, animated, chestGrp, bounds: 15.4 };
+  return { group: grp, nodes, platforms, colliders, animated, chestGrp, bounds: 15.4 };
 }
 
 /* ===================== 3. 메인 3D 월드 엔진 ===================== */
@@ -530,6 +571,8 @@ class WorldEngine3D {
     this.scene.add(this.guideArrow);
 
     this.particles = [];
+    this.particleGeo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
+    this.particleMats = {};
     this.particleGroup = new THREE.Group();
     this.scene.add(this.particleGroup);
 
@@ -544,12 +587,36 @@ class WorldEngine3D {
     this.walkPhase = 0;
 
     this.raycaster = new THREE.Raycaster();
-    this.pointerDownPos = null;
+    this.pointerDownInfo = null;
 
     this.resetPlayerPos(0, 0, 7.2);
+    this._snapCamera();
     this._bindEvents();
     this.clock = new THREE.Clock();
     this._tick();
+  }
+
+  _snapCamera() {
+    const camDistZ = this.camClose ? 6.8 : 10.6;
+    const camDistY = this.camClose ? 5.8 : 9.2;
+    this.camera.position.set(
+      this.playerPivot.position.x,
+      this.playerPivot.position.y + camDistY,
+      this.playerPivot.position.z + camDistZ
+    );
+    this.camera.lookAt(
+      this.playerPivot.position.x,
+      this.playerPivot.position.y + 0.9,
+      this.playerPivot.position.z - 0.8
+    );
+  }
+
+  renderOnce() {
+    this.renderer.render(this.scene, this.camera);
+  }
+
+  isPaused() {
+    return this.paused;
   }
 
   _bindEvents() {
@@ -559,24 +626,36 @@ class WorldEngine3D {
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
       this.renderer.setSize(w, h);
+      if (this.paused) this.renderOnce();
     });
 
     window.addEventListener('keydown', (e) => {
+      if (this.paused) return;
       this.keys[e.code] = true;
-      if (e.code === 'Space' && !this.paused) this.jump();
+      if (e.code === 'Space') this.jump();
     });
     window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
 
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', (e) => {
-      this.pointerDownPos = { x: e.clientX, y: e.clientY };
+      if (this.cb.onCanvasPointerDown) this.cb.onCanvasPointerDown();
+      if (this.pointerDownInfo === null) {
+        this.pointerDownInfo = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      }
     });
     el.addEventListener('pointerup', (e) => {
-      if (this.paused || !this.pointerDownPos) return;
-      const dist = Math.hypot(e.clientX - this.pointerDownPos.x, e.clientY - this.pointerDownPos.y);
-      this.pointerDownPos = null;
+      if (!this.pointerDownInfo || e.pointerId !== this.pointerDownInfo.id) return;
+      const down = this.pointerDownInfo;
+      this.pointerDownInfo = null;
+      if (this.paused) return;
+      const dist = Math.hypot(e.clientX - down.x, e.clientY - down.y);
       if (dist > 18) return;
       this._handleCanvasTap(e.clientX, e.clientY);
+    });
+    el.addEventListener('pointercancel', (e) => {
+      if (this.pointerDownInfo && e.pointerId === this.pointerDownInfo.id) {
+        this.pointerDownInfo = null;
+      }
     });
   }
 
@@ -600,7 +679,12 @@ class WorldEngine3D {
           const node = this.dungeonData.nodes[nIdx];
           if (node && node.phase !== 'done') {
             const d = Math.hypot(node.x - this.playerPivot.position.x, node.z - this.playerPivot.position.z);
-            if (d <= 3.7) {
+            const py = this.playerPivot.position.y;
+            if (node.isElevated && py < node.y - 0.45) {
+              if (this.cb.onToast) this.cb.onToast('⬆️ 점프해서 블록 위로 올라가서 부숴 봐!');
+              return;
+            }
+            if (d <= 3.7 && Math.abs(node.y - py) <= 0.75) {
               this.hitMineNode(node);
             } else if (this.cb.onToast) {
               this.cb.onToast('🏃 바위 가까이 다가가서 톡톡 눌러 봐!');
@@ -618,17 +702,30 @@ class WorldEngine3D {
   }
 
   setMoveVector(nx, nz) {
+    if (this.paused) {
+      this.input.x = 0;
+      this.input.z = 0;
+      return;
+    }
     this.input.x = nx;
     this.input.z = nz;
   }
 
-  setCamClose(flag) { this.camClose = !!flag; }
+  setCamClose(flag) {
+    this.camClose = !!flag;
+    if (this.paused) {
+      this._snapCamera();
+      this.renderOnce();
+    }
+  }
 
   setPaused(flag) {
     this.paused = !!flag;
     if (flag) {
       this.input.x = 0;
       this.input.z = 0;
+      this.keys = {};
+      this.pointerDownInfo = null;
     }
   }
 
@@ -637,6 +734,7 @@ class WorldEngine3D {
     if (this.heroRig) {
       this.heroRig.applyEquipped(equipped, changedSlot || null);
     }
+    if (this.paused) this.renderOnce();
   }
 
   /* 무기 교체 시 던전 내 바위들의 남은 타격수 실시간 반영 */
@@ -657,7 +755,12 @@ class WorldEngine3D {
 
   exportNodesState() {
     if (!this.dungeonData) return [];
-    return this.dungeonData.nodes.map((n) => ({ phase: n.phase, hitsLeft: n.hitsLeft }));
+    return this.dungeonData.nodes.map((n) => ({
+      phase: n.phase,
+      hitsLeft: n.hitsLeft,
+      maxHits: n.maxHits,
+      damaged: n.phase === 'rock' && n.hitsLeft < n.maxHits
+    }));
   }
 
   resetPlayerPos(x, y, z) {
@@ -676,37 +779,48 @@ class WorldEngine3D {
     if (window.MythRPG && window.MythRPG.audio) window.MythRPG.audio.playJump();
   }
 
+  _disposeDungeonData() {
+    if (!this.dungeonData) return;
+    this.scene.remove(this.dungeonData.group);
+    disposeObject3D(this.dungeonData.group);
+    this.dungeonData = null;
+  }
+
   enterMountainDungeon(rockCount, hitsPerRock, savedNodesState) {
     this.mode = 'mountain';
     this.hubData.group.visible = false;
-    if (this.dungeonData) {
-      this.scene.remove(this.dungeonData.group);
-      this.dungeonData = null;
-    }
+    this._disposeDungeonData();
     this.dungeonData = buildMountainDungeonGroup(rockCount || 15, hitsPerRock || 6, savedNodesState || null);
     this.scene.add(this.dungeonData.group);
     this.scene.background = new THREE.Color(0x93C5FD);
     this.guideArrow.visible = true;
     this.resetPlayerPos(0, 0, 12.6);
+    this._snapCamera();
+    if (this.paused) this.renderOnce();
   }
 
   returnToHub() {
     this.mode = 'hub';
-    if (this.dungeonData) {
-      this.scene.remove(this.dungeonData.group);
-      this.dungeonData = null;
-    }
+    this._disposeDungeonData();
     this.hubData.group.visible = true;
     this.scene.background = new THREE.Color(0x7DD3FC);
     this.guideArrow.visible = false;
     this.resetPlayerPos(0, 0, 6.8);
+    this._snapCamera();
+    if (this.paused) this.renderOnce();
+  }
+
+  _getParticleMat(colorHex) {
+    if (!this.particleMats[colorHex]) {
+      this.particleMats[colorHex] = toonMat(colorHex, { emissive: colorHex, emissiveIntensity: 0.3 });
+    }
+    return this.particleMats[colorHex];
   }
 
   spawnBurst(x, y, z, colorHex, count = 12) {
-    const geo = new THREE.BoxGeometry(0.18, 0.18, 0.18);
-    const m = toonMat(colorHex, { emissive: colorHex, emissiveIntensity: 0.3 });
+    const m = this._getParticleMat(colorHex);
     for (let i = 0; i < count; i++) {
-      const p = new THREE.Mesh(geo, m);
+      const p = new THREE.Mesh(this.particleGeo, m);
       p.position.set(x, y, z);
       const ang = Math.random() * Math.PI * 2;
       const spd = 1.8 + Math.random() * 3.2;
@@ -736,7 +850,9 @@ class WorldEngine3D {
       this.spawnBurst(node.x, node.y + 0.9, node.z, 0x38BDF8, 10);
       this.spawnBurst(node.x, node.y + 0.7, node.z, 0x94A3B8, 8);
       if (window.MythRPG && window.MythRPG.audio) {
-        const w = window.MythRPG.data && window.MythRPG.data.getItem(WorldApp.state.get().equipped.weaponId);
+        const st = WorldApp.state.get();
+        const isBare = !!st.unequipped.weapon || !st.equipped.weaponId;
+        const w = !isBare && window.MythRPG.data ? window.MythRPG.data.getItem(st.equipped.weaponId) : null;
         window.MythRPG.audio.playAttack((w && w.effect) || 'slash');
       }
       if (node.hitsLeft <= 0) {
@@ -797,11 +913,13 @@ class WorldEngine3D {
   _findNearestMineNode(maxDist = 2.95) {
     if (!this.dungeonData) return null;
     const px = this.playerPivot.position.x;
+    const py = this.playerPivot.position.y;
     const pz = this.playerPivot.position.z;
     let best = null;
     let bestD = Infinity;
     for (const n of this.dungeonData.nodes) {
       if (n.phase === 'done') continue;
+      if (Math.abs(n.y - py) > 0.65) continue;
       const d = Math.hypot(n.x - px, n.z - pz);
       if (d <= maxDist && d < bestD) { best = n; bestD = d; }
     }
@@ -905,110 +1023,159 @@ class WorldEngine3D {
     }
   }
 
+  _resolveHorizontalCollisions(activeEnv) {
+    const r = 0.40;
+    const py = this.playerPivot.position.y;
+    let px = this.playerPivot.position.x;
+    let pz = this.playerPivot.position.z;
+
+    // 1) 건물·점프 발판 AABB 벽 충돌 (발판 높이 이상 점프하면 위로 올라설 수 있음)
+    const colliders = activeEnv.colliders || [];
+    for (const c of colliders) {
+      if (py >= c.topY - 0.34) continue;
+      const minX = c.minX - r;
+      const maxX = c.maxX + r;
+      const minZ = c.minZ - r;
+      const maxZ = c.maxZ + r;
+      if (px > minX && px < maxX && pz > minZ && pz < maxZ) {
+        const dLeft = px - minX;
+        const dRight = maxX - px;
+        const dFront = pz - minZ;
+        const dBack = maxZ - pz;
+        const m = Math.min(dLeft, dRight, dFront, dBack);
+        if (m === dLeft) px = minX;
+        else if (m === dRight) px = maxX;
+        else if (m === dFront) pz = minZ;
+        else pz = maxZ;
+      }
+    }
+
+    // 2) 미완료 바위/비석 코어 원형 밀어내기 (바위 안쪽 관통 방지)
+    if (this.mode === 'mountain' && activeEnv.nodes) {
+      const minSep = 0.98;
+      for (const n of activeEnv.nodes) {
+        if (n.phase === 'done') continue;
+        if (Math.abs(py - n.y) > 0.85) continue;
+        const dx = px - n.x;
+        const dz = pz - n.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist < minSep) {
+          if (dist > 0.001) {
+            px = n.x + (dx / dist) * minSep;
+            pz = n.z + (dz / dist) * minSep;
+          } else {
+            pz = n.z + minSep;
+          }
+        }
+      }
+    }
+
+    const lim = activeEnv.bounds;
+    this.playerPivot.position.x = Math.max(-lim, Math.min(lim, px));
+    this.playerPivot.position.z = Math.max(-lim, Math.min(lim, pz));
+  }
+
   _tick() {
     requestAnimationFrame(() => this._tick());
     const dt = Math.min(0.05, this.clock.getDelta());
+    if (this.paused) return;
+
     const elapsed = this.clock.elapsedTime;
+    let mx = this.input.x;
+    let mz = this.input.z;
+    if (this.keys.ArrowLeft || this.keys.KeyA) mx -= 1;
+    if (this.keys.ArrowRight || this.keys.KeyD) mx += 1;
+    if (this.keys.ArrowUp || this.keys.KeyW) mz -= 1;
+    if (this.keys.ArrowDown || this.keys.KeyS) mz += 1;
 
-    if (!this.paused) {
-      let mx = this.input.x;
-      let mz = this.input.z;
-      if (this.keys.ArrowLeft || this.keys.KeyA) mx -= 1;
-      if (this.keys.ArrowRight || this.keys.KeyD) mx += 1;
-      if (this.keys.ArrowUp || this.keys.KeyW) mz -= 1;
-      if (this.keys.ArrowDown || this.keys.KeyS) mz += 1;
-
-      const mag = Math.hypot(mx, mz);
-      const speed = this.grounded ? 7.6 : 7.0; // 공중에서도 부드럽게 수평 이동!
-      const isMoving = mag > 0.08;
-      if (isMoving) {
-        const nx = mx / Math.max(1, mag);
-        const nz = mz / Math.max(1, mag);
-        this.playerPivot.position.x += nx * speed * dt;
-        this.playerPivot.position.z += nz * speed * dt;
-        const targetRot = Math.atan2(nx, nz);
-        let diff = targetRot - this.playerPivot.rotation.y;
-        while (diff > Math.PI) diff -= Math.PI * 2;
-        while (diff < -Math.PI) diff += Math.PI * 2;
-        this.playerPivot.rotation.y += diff * Math.min(1, dt * 14);
-        if (this.grounded) this.walkPhase += dt * 13;
-      }
-
-      const activeEnv = this.mode === 'mountain' && this.dungeonData ? this.dungeonData : this.hubData;
-      const lim = activeEnv.bounds;
-      this.playerPivot.position.x = Math.max(-lim, Math.min(lim, this.playerPivot.position.x));
-      this.playerPivot.position.z = Math.max(-lim, Math.min(lim, this.playerPivot.position.z));
-
-      let groundY = 0;
-      const px = this.playerPivot.position.x;
-      const pz = this.playerPivot.position.z;
-      for (const pl of activeEnv.platforms) {
-        if (px >= pl.minX && px <= pl.maxX && pz >= pl.minZ && pz <= pl.maxZ) {
-          if (this.playerPivot.position.y >= pl.topY - 0.55) {
-            groundY = Math.max(groundY, pl.topY);
-          }
-        }
-      }
-
-      this.velY -= 24.5 * dt;
-      this.playerPivot.position.y += this.velY * dt;
-      if (this.playerPivot.position.y <= groundY) {
-        this.playerPivot.position.y = groundY;
-        this.velY = 0;
-        this.grounded = true;
-      } else {
-        this.grounded = false;
-      }
-
-      this.playerShadow.position.set(px, groundY + 0.03, pz);
-      const shadowS = Math.max(0.42, 1 - (this.playerPivot.position.y - groundY) * 0.24);
-      this.playerShadow.scale.setScalar(shadowS);
-
-      this.heroRig.update(dt);
-      if (isMoving && this.grounded && this.heroRig.animMode === 'idle') {
-        const sw = Math.sin(this.walkPhase);
-        this.heroRig.legL.rotation.x = sw * 0.72;
-        this.heroRig.legR.rotation.x = -sw * 0.72;
-        this.heroRig.armL.rotation.x = -sw * 0.55;
-        this.heroRig.armR.rotation.x = sw * 0.45 - 0.18;
-        this.heroRig.bodyBounce.position.y = Math.abs(Math.cos(this.walkPhase)) * 0.09;
-      }
-
-      if (this.mode === 'mountain' && this.dungeonData && this.guideArrow.visible) {
-        this.guideArrow.position.set(px, this.playerPivot.position.y + 0.05, pz);
-        let tx = 0, tz = -13.2;
-        if (!this.dungeonData.chestGrp.visible) {
-          let bestD = Infinity;
-          for (const n of this.dungeonData.nodes) {
-            if (n.phase === 'done') continue;
-            const d = Math.hypot(n.x - px, n.z - pz);
-            if (d < bestD) { bestD = d; tx = n.x; tz = n.z; }
-          }
-        }
-        this.guideArrow.rotation.y = Math.atan2(tx - px, tz - pz);
-      }
-
-      for (const fn of activeEnv.animated) fn(elapsed, dt);
-
-      for (let i = this.particles.length - 1; i >= 0; i--) {
-        const p = this.particles[i];
-        p.userData.life += dt;
-        if (p.userData.life >= p.userData.maxLife) {
-          this.particleGroup.remove(p);
-          this.particles.splice(i, 1);
-        } else {
-          p.position.x += p.userData.vx * dt;
-          p.position.y += p.userData.vy * dt;
-          p.position.z += p.userData.vz * dt;
-          p.userData.vy -= 14 * dt;
-          p.rotation.x += 8 * dt;
-          p.rotation.y += 6 * dt;
-          p.scale.setScalar(Math.max(0.01, 1 - p.userData.life / p.userData.maxLife));
-        }
-      }
-
-      this._updateProximityUI();
+    const mag = Math.hypot(mx, mz);
+    const speed = this.grounded ? 7.6 : 7.0; // 공중에서도 부드럽게 수평 이동!
+    const isMoving = mag > 0.08;
+    if (isMoving) {
+      const nx = mx / Math.max(1, mag);
+      const nz = mz / Math.max(1, mag);
+      this.playerPivot.position.x += nx * speed * dt;
+      this.playerPivot.position.z += nz * speed * dt;
+      const targetRot = Math.atan2(nx, nz);
+      let diff = targetRot - this.playerPivot.rotation.y;
+      while (diff > Math.PI) diff -= Math.PI * 2;
+      while (diff < -Math.PI) diff += Math.PI * 2;
+      this.playerPivot.rotation.y += diff * Math.min(1, dt * 14);
+      if (this.grounded) this.walkPhase += dt * 13;
     }
+
+    const activeEnv = this.mode === 'mountain' && this.dungeonData ? this.dungeonData : this.hubData;
+    this._resolveHorizontalCollisions(activeEnv);
+
+    let groundY = 0;
+    const px = this.playerPivot.position.x;
+    const pz = this.playerPivot.position.z;
+    for (const pl of activeEnv.platforms) {
+      if (px >= pl.minX - 0.16 && px <= pl.maxX + 0.16 && pz >= pl.minZ - 0.16 && pz <= pl.maxZ + 0.16) {
+        if (this.playerPivot.position.y >= pl.topY - 0.38) {
+          groundY = Math.max(groundY, pl.topY);
+        }
+      }
+    }
+
+    this.velY -= 24.5 * dt;
+    this.playerPivot.position.y += this.velY * dt;
+    if (this.playerPivot.position.y <= groundY) {
+      this.playerPivot.position.y = groundY;
+      this.velY = 0;
+      this.grounded = true;
+    } else {
+      this.grounded = false;
+    }
+
+    this.playerShadow.position.set(px, groundY + 0.03, pz);
+    const shadowS = Math.max(0.42, 1 - (this.playerPivot.position.y - groundY) * 0.24);
+    this.playerShadow.scale.setScalar(shadowS);
+
+    this.heroRig.update(dt);
+    if (isMoving && this.grounded && this.heroRig.animMode === 'idle') {
+      const sw = Math.sin(this.walkPhase);
+      this.heroRig.legL.rotation.x = sw * 0.72;
+      this.heroRig.legR.rotation.x = -sw * 0.72;
+      this.heroRig.armL.rotation.x = -sw * 0.55;
+      this.heroRig.armR.rotation.x = sw * 0.45 - 0.18;
+      this.heroRig.bodyBounce.position.y = Math.abs(Math.cos(this.walkPhase)) * 0.09;
+    }
+
+    if (this.mode === 'mountain' && this.dungeonData && this.guideArrow.visible) {
+      this.guideArrow.position.set(px, this.playerPivot.position.y + 0.05, pz);
+      let tx = 0, tz = -13.2;
+      if (!this.dungeonData.chestGrp.visible) {
+        let bestD = Infinity;
+        for (const n of this.dungeonData.nodes) {
+          if (n.phase === 'done') continue;
+          const d = Math.hypot(n.x - px, n.z - pz);
+          if (d < bestD) { bestD = d; tx = n.x; tz = n.z; }
+        }
+      }
+      this.guideArrow.rotation.y = Math.atan2(tx - px, tz - pz);
+    }
+
+    for (const fn of activeEnv.animated) fn(elapsed, dt);
+
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.userData.life += dt;
+      if (p.userData.life >= p.userData.maxLife) {
+        this.particleGroup.remove(p);
+        this.particles.splice(i, 1);
+      } else {
+        p.position.x += p.userData.vx * dt;
+        p.position.y += p.userData.vy * dt;
+        p.position.z += p.userData.vz * dt;
+        p.userData.vy -= 14 * dt;
+        p.rotation.x += 8 * dt;
+        p.rotation.y += 6 * dt;
+        p.scale.setScalar(Math.max(0.01, 1 - p.userData.life / p.userData.maxLife));
+      }
+    }
+
+    this._updateProximityUI();
 
     const camDistZ = this.camClose ? 6.8 : 10.6;
     const camDistY = this.camClose ? 5.8 : 9.2;

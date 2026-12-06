@@ -64,17 +64,17 @@ html, body {
   height: 100%;
 }
 
-/* ===================== 상단 HUD (겹침 방지 2단) ===================== */
+/* ===================== 상단 HUD (겹침 방지 2단 + 플로우 토스트) ===================== */
 #hud-top {
   position: absolute;
   top: 0;
   left: 0;
   right: 0;
-  z-index: 20;
-  padding: calc(var(--safe-top) + 10px) calc(var(--safe-right) + 10px) 0 calc(var(--safe-left) + 10px);
+  z-index: 30;
+  padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 8px) 0 calc(var(--safe-left) + 8px);
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 6px;
   pointer-events: none;
 }
 
@@ -82,8 +82,9 @@ html, body {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 6px;
+  gap: 5px;
   width: 100%;
+  min-width: 0;
 }
 
 .hud-row-sub {
@@ -96,27 +97,33 @@ html, body {
 .hud-right-cluster {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 5px;
   pointer-events: auto;
+  min-width: 0;
+}
+
+.hud-right-cluster {
+  flex-shrink: 0;
 }
 
 .hud-pill {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
-  height: 38px;
-  padding: 0 11px;
+  gap: 4px;
+  height: 36px;
+  padding: 0 9px;
   border-radius: 999px;
   background: var(--hud-bg);
   border: 2px solid var(--hud-border);
   color: #F8FAFC;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
   backdrop-filter: blur(6px);
   white-space: nowrap;
   cursor: pointer;
+  flex-shrink: 0;
 }
 
 .grade-pill {
@@ -129,15 +136,16 @@ html, body {
   background: rgba(30, 41, 59, 0.86);
   border-color: rgba(250, 204, 21, 0.72);
   color: #FEF08A;
-  font-size: 17px;
+  font-size: 15px;
+  min-width: 0;
 }
 
 .exit-pill {
   background: linear-gradient(135deg, #DC2626, #B91C1C);
   border-color: #FCA5A5;
   color: #FFFFFF;
-  font-size: 15px;
-  padding: 0 11px;
+  font-size: 14px;
+  padding: 0 9px;
 }
 
 .hud-icon-btn {
@@ -145,22 +153,29 @@ html, body {
   align-items: center;
   justify-content: center;
   gap: 3px;
-  min-width: 38px;
-  height: 38px;
-  padding: 0 9px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
   border-radius: 999px;
   background: var(--hud-bg);
   border: 2px solid var(--hud-border);
   color: #F8FAFC;
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
   backdrop-filter: blur(6px);
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hud-icon-btn.is-active {
+  background: rgba(14, 165, 233, 0.82);
+  border-color: #BAE6FD;
 }
 
 .hud-icon-btn .icon-sub {
+  display: none;
   font-family: var(--font-display);
   font-size: 13px;
 }
@@ -176,8 +191,8 @@ html, body {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  height: 31px;
-  padding: 0 11px;
+  height: 30px;
+  padding: 0 10px;
   border-radius: 999px;
   background: rgba(15, 23, 42, 0.74);
   border: 1.5px solid rgba(255, 255, 255, 0.26);
@@ -211,19 +226,17 @@ html, body {
   50% { transform: scale(1.05); }
 }
 
-/* ===================== 토스트 & 플로팅 캐쉬 ===================== */
+/* ===================== 토스트 & 플로팅 캐쉬 (HUD 바로 아래 플로우) ===================== */
 #fx-toast-layer {
-  position: absolute;
-  top: calc(var(--safe-top) + 96px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 35;
+  position: relative;
+  align-self: center;
+  margin-top: 2px;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
   pointer-events: none;
-  width: 90%;
+  width: 92%;
   max-width: 380px;
 }
 
@@ -234,7 +247,7 @@ html, body {
   border: 2px solid #FACC15;
   color: #FEF08A;
   font-family: var(--font-display);
-  font-size: 16px;
+  font-size: 15px;
   text-align: center;
   box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
   animation: toastPop 2.2s ease forwards;
@@ -258,6 +271,13 @@ html, body {
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+#game-shell.weapon-drawer-open #bottom-prompt-zone {
+  opacity: 0;
+  visibility: hidden;
   pointer-events: none;
 }
 
@@ -632,6 +652,7 @@ html, body {
   background: #DBEAFE;
   padding: 4px 10px;
   border-radius: 999px;
+  min-width: 0;
 }
 
 .quiz-tts-btn {
@@ -646,6 +667,8 @@ html, body {
   font-weight: 800;
   font-size: 13px;
   cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .quiz-card {
@@ -695,18 +718,19 @@ html, body {
 
 .vcalc-box {
   display: inline-grid;
-  grid-template-columns: 36px auto;
+  grid-template-columns: 36px minmax(96px, auto);
   justify-items: end;
   align-items: center;
-  font-size: 38px;
+  font-size: 36px;
   font-weight: 900;
+  font-variant-numeric: tabular-nums;
   line-height: 1.2;
   color: #0F172A;
-  padding: 4px 16px;
+  padding: 4px 12px;
 }
 
 .vcalc-op { justify-self: center; color: #2563EB; }
-.vcalc-num { letter-spacing: 6px; padding-right: 4px; }
+.vcalc-num { letter-spacing: 6px; padding-right: 12px; }
 
 .vcalc-bar {
   grid-column: 1 / -1;
@@ -720,7 +744,7 @@ html, body {
 .vcalc-ans {
   grid-column: 1 / -1;
   width: 100%;
-  min-height: 46px;
+  min-height: 48px;
   border-radius: 12px;
   border: 3px solid #2563EB;
   background: #EFF6FF;
@@ -730,7 +754,8 @@ html, body {
   justify-content: flex-end;
   padding: 0 12px;
   letter-spacing: 6px;
-  font-size: 34px;
+  font-size: 36px;
+  font-variant-numeric: tabular-nums;
 }
 
 .quiz-feedback {
@@ -862,6 +887,11 @@ html, body {
   background: #FACC15;
   border-color: #FEF08A;
   color: #451A03;
+}
+
+.shop-unequip-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
 }
 
 .shop-tabs {
@@ -1225,11 +1255,33 @@ html, body {
 .tts-badge.is-ready { background: #2563EB; }
 .tts-badge.is-device { background: #64748B; }
 
+.tts-select-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+@media (min-width: 430px) {
+  .tts-select-grid {
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+}
+
 .btn-row-2 {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 8px;
   margin-top: 8px;
+}
+
+.btn-row-2 .w-primary-btn {
+  padding: 10px 8px;
+  font-size: 14.5px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .mini-hint {
@@ -1240,10 +1292,36 @@ html, body {
   line-height: 1.4;
 }
 
+/* ===================== 축하 콘페티 (MathBank.sound.burstConfetti 연동) ===================== */
+.confetti-layer {
+  position: fixed;
+  left: 50%;
+  top: 44%;
+  pointer-events: none;
+  z-index: 1200;
+}
+
+.confetti-piece {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-radius: 3px;
+  animation: confetti-pop 0.9s cubic-bezier(.15, .8, .3, 1) forwards;
+}
+
+@keyframes confetti-pop {
+  0% { transform: translate(0, 0) rotate(0deg); opacity: 1; }
+  100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)); opacity: 0; }
+}
+
 /* ===================== 태블릿(iPlay 70 mini Pro 등 500px+) 보정 ===================== */
 @media (min-width: 500px) {
-  .hud-pill { height: 42px; font-size: 18px; padding: 0 14px; }
-  .hud-icon-btn { height: 42px; min-width: 42px; font-size: 18px; }
+  #hud-top { padding: calc(var(--safe-top) + 10px) calc(var(--safe-right) + 10px) 0 calc(var(--safe-left) + 10px); }
+  .hud-pill { height: 42px; font-size: 18px; padding: 0 14px; gap: 5px; }
+  .cash-pill { font-size: 18px; }
+  .exit-pill { font-size: 16px; padding: 0 12px; }
+  .hud-icon-btn { height: 42px; min-width: 42px; font-size: 18px; padding: 0 10px; }
+  .hud-icon-btn .icon-sub { display: inline; }
   .hud-sub-pill { height: 34px; font-size: 14px; }
   .joystick-base { width: 136px; height: 136px; }
   .joystick-knob { width: 58px; height: 58px; }
@@ -1254,10 +1332,13 @@ html, body {
   .shop-grid { grid-template-columns: repeat(4, 1fr); }
 }
 
-@media (max-width: 370px) {
-  .hud-pill { padding: 0 8px; font-size: 14px; height: 35px; }
-  .hud-icon-btn { padding: 0 7px; min-width: 35px; height: 35px; font-size: 15px; }
-  .hud-icon-btn .icon-sub { display: none; }
+@media (max-width: 380px) {
+  .hud-left-cluster,
+  .hud-right-cluster { gap: 4px; }
+  .hud-pill { padding: 0 7px; font-size: 13.5px; height: 34px; gap: 3px; }
+  .cash-pill { font-size: 13.5px; }
+  .exit-pill { padding: 0 8px; font-size: 13px; }
+  .hud-icon-btn { padding: 0 6px; min-width: 34px; height: 34px; font-size: 14px; }
   .joystick-base { width: 106px; height: 106px; }
   .weapon-slot-btn { width: 74px; height: 74px; }
   .jump-btn { width: 84px; height: 84px; }

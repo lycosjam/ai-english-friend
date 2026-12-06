@@ -36,11 +36,13 @@
     const rockNo = opts.rockNo;
     const totalRocks = opts.totalRocks;
     const onSolved = opts.onSolved || function () {};
+    const onWrong = opts.onWrong || function () {};
     const onCancel = opts.onCancel || function () {};
 
     let typed = '';
-    let firstTry = true;
+    let firstTry = !opts.alreadyWrong;
     let locked = false;
+    let autoReadTimer = null;
 
     const root = getModalRoot();
     root.innerHTML =
@@ -76,22 +78,41 @@
     const visWrap = document.getElementById('q-visual-wrap');
     const fbEl = document.getElementById('q-feedback');
 
-    function speakNow() {
+    function speakNow(force) {
       if (global.MathBank && global.MathBank.speech && q.speechText) {
-        global.MathBank.speech.speak(q.speechText, true);
+        global.MathBank.speech.speak(q.speechText, !!force);
       }
     }
 
-    if (WorldApp.state.get().settings.autoRead) {
-      setTimeout(speakNow, 120);
+    function cleanup() {
+      if (autoReadTimer) {
+        clearTimeout(autoReadTimer);
+        autoReadTimer = null;
+      }
+      global.removeEventListener('keydown', onKeyDown);
+      if (global.MathBank && global.MathBank.speech) global.MathBank.speech.stop();
     }
 
-    document.getElementById('q-tts').addEventListener('click', speakNow);
-    document.getElementById('q-close').addEventListener('click', function () {
-      if (global.MathBank && global.MathBank.speech) global.MathBank.speech.stop();
+    const st = WorldApp.state.get().settings;
+    if (st.autoRead && !st.muted) {
+      autoReadTimer = setTimeout(function () {
+        autoReadTimer = null;
+        speakNow(false);
+      }, 120);
+    }
+
+    document.getElementById('q-tts').addEventListener('click', function () {
+      speakNow(true);
+    });
+
+    function closeModal() {
+      if (locked) return;
+      cleanup();
       root.innerHTML = '';
       onCancel();
-    });
+    }
+
+    document.getElementById('q-close').addEventListener('click', closeModal);
 
     function refreshTyped() {
       visWrap.innerHTML = renderVisualHTML(q, typed);
@@ -101,16 +122,18 @@
       if (locked || !typed) return;
       if (String(typed).trim() === String(q.answer).trim()) {
         locked = true;
+        if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
         if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
         fbEl.className = 'quiz-feedback is-ok';
         fbEl.textContent = '🎉 정답이야! +5 캐쉬!';
         setTimeout(function () {
-          if (global.MathBank && global.MathBank.speech) global.MathBank.speech.stop();
+          cleanup();
           root.innerHTML = '';
           onSolved({ firstTry: firstTry });
         }, 480);
       } else {
         firstTry = false;
+        onWrong();
         typed = '';
         refreshTyped();
         if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playGentleWrong();
@@ -122,10 +145,8 @@
       }
     }
 
-    document.getElementById('q-keypad').addEventListener('click', function (e) {
-      const btn = e.target.closest('[data-key]');
-      if (!btn || locked) return;
-      const k = btn.getAttribute('data-key');
+    function handleKey(k) {
+      if (locked) return;
       if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
       if (k === 'del') {
         typed = typed.slice(0, -1);
@@ -136,6 +157,31 @@
         typed += k;
         refreshTyped();
       }
+    }
+
+    function onKeyDown(e) {
+      if (locked) return;
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        handleKey(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleKey('del');
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        handleKey('ok');
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        closeModal();
+      }
+    }
+
+    global.addEventListener('keydown', onKeyDown);
+
+    document.getElementById('q-keypad').addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-key]');
+      if (!btn || locked) return;
+      handleKey(btn.getAttribute('data-key'));
     });
   }
 

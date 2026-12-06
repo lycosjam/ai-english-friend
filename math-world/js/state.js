@@ -223,7 +223,25 @@
     return s.activeDungeon || null;
   }
 
+  function saveActiveDungeonForGrade(grade, sessionObj) {
+    const g = Number(grade) === 2 ? 2 : 1;
+    const payload = sessionObj ? clone(sessionObj) : null;
+    if (g === activeGrade) {
+      const s = get();
+      s.activeDungeon = payload;
+      save();
+    } else {
+      const other = loadProfileForGrade(g);
+      other.activeDungeon = payload;
+      saveProfileForGrade(g, other);
+    }
+  }
+
   function saveActiveDungeon(sessionObj) {
+    if (sessionObj && (sessionObj.grade === 1 || sessionObj.grade === 2)) {
+      saveActiveDungeonForGrade(sessionObj.grade, sessionObj);
+      return;
+    }
     const s = get();
     s.activeDungeon = sessionObj ? clone(sessionObj) : null;
     save();
@@ -591,6 +609,7 @@
     addCash: addCash,
     getActiveDungeon: getActiveDungeon,
     saveActiveDungeon: saveActiveDungeon,
+    saveActiveDungeonForGrade: saveActiveDungeonForGrade,
     clearActiveDungeon: clearActiveDungeon,
     applyDungeonClear: applyDungeonClear,
     getOwnedWeapons: getOwnedWeapons,

@@ -9,16 +9,16 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@600;700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/world.css?v=20261206b" />
+  <link rel="stylesheet" href="./css/world.css?v=20261206c" />
   <!-- 기존 올림푸스 게임과 상태 완전 격리 (최우선 로드) -->
-  <script src="./js/isolate.js?v=20261206b"></script>
+  <script src="./js/isolate.js?v=20261206c"></script>
 </head>
 <body>
   <div id="game-shell">
     <!-- 3D 캔버스 풀스크린 영역 -->
     <div id="world-canvas-wrap" aria-label="3D 월드맵 화면"></div>
 
-    <!-- 상단 HUD (겹침 방지 2단 플렉스) -->
+    <!-- 상단 HUD (겹침 방지 2단 플렉스 + 하단 플로우 토스트) -->
     <header id="hud-top">
       <div class="hud-row hud-row-main">
         <div class="hud-left-cluster">
@@ -64,10 +64,10 @@
           <span>상자 <b id="hud-box-count">0</b></span>
         </button>
       </div>
-    </header>
 
-    <!-- 중앙 토스트 / 캐쉬 획득 팝업 레이어 -->
-    <div id="fx-toast-layer" aria-live="polite"></div>
+      <!-- 중앙 토스트 / 캐쉬 획득 팝업 레이어 (HUD 바로 아래 자동 배치 · 겹침 0%) -->
+      <div id="fx-toast-layer" aria-live="polite"></div>
+    </header>
 
     <!-- 하단 1줄 가이드 배너 + 상황별 액션 버튼 -->
     <div id="bottom-prompt-zone">
@@ -130,11 +130,11 @@
   <script type="module" src="../math-myth-2/js/myth-3d.js"></script>
 
   <!-- 3) 신규 3D 월드맵 탐험 · 세분화 연산 · 상점/가챠/부모설정 모듈 -->
-  <script src="./js/stages.js?v=20261206b"></script>
-  <script src="./js/state.js?v=20261206b"></script>
-  <script type="module" src="./js/world3d.js?v=20261206b"></script>
-  <script src="./js/quiz.js?v=20261206b"></script>
-  <script src="./js/shop.js?v=20261206b"></script>
-  <script src="./js/app.js?v=20261206b"></script>
+  <script src="./js/stages.js?v=20261206c"></script>
+  <script src="./js/state.js?v=20261206c"></script>
+  <script type="module" src="./js/world3d.js?v=20261206c"></script>
+  <script src="./js/quiz.js?v=20261206c"></script>
+  <script src="./js/shop.js?v=20261206c"></script>
+  <script src="./js/app.js?v=20261206c"></script>
 </body>
 </html>

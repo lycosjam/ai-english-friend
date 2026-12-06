@@ -18,17 +18,23 @@
     return document.getElementById('world-modal-root');
   }
 
+  const thumbCache = {};
+
   function renderThumbSVG(kind, id) {
+    const cacheKey = kind + ':' + id;
+    if (thumbCache[cacheKey]) return thumbCache[cacheKey];
     const art = global.MythRPG && global.MythRPG.art;
     const data = global.MythRPG && global.MythRPG.data;
+    let out = kind === 'hero' ? '⚡' : '⚔️';
     if (art) {
-      if (kind === 'hero' && art.renderHeroPortrait) return art.renderHeroPortrait(id, false);
-      if (kind !== 'hero' && art.renderItemThumb && data) {
+      if (kind === 'hero' && art.renderHeroPortrait) out = art.renderHeroPortrait(id, false);
+      else if (kind !== 'hero' && art.renderItemThumb && data) {
         const it = data.getItem(id);
-        if (it) return art.renderItemThumb(it, false);
+        if (it) out = art.renderItemThumb(it, false);
       }
     }
-    return kind === 'hero' ? '⚡' : '⚔️';
+    thumbCache[cacheKey] = out;
+    return out;
   }
 
   /* ===================== 1. 꾸미기 가게 모달 (투구·의상·무기 벗기기 내장) ===================== */
@@ -42,6 +48,7 @@
     disposeShopViewer();
     let activeTab = 'weapon';
     let previewEq = Object.assign({}, WorldApp.state.get().equipped);
+    let previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
     let selected = { kind: 'item', slot: 'weapon', id: previewEq.weaponId || 'weapon_wood' };
 
     const root = getModalRoot();
@@ -92,8 +99,11 @@
       const s = WorldApp.state.get();
       document.querySelectorAll('#shop-unequip-bar .shop-unequip-btn').forEach(function (btn) {
         const sl = btn.getAttribute('data-unslot');
-        const isOff = !!s.unequipped[sl] || !s.equipped[sl + 'Id'];
+        const hasRealItem = !!s.equipped[sl + 'Id'];
+        const isPreviewShowing = !previewUneq[sl] && !!previewEq[sl + 'Id'];
+        const isOff = !isPreviewShowing;
         btn.classList.toggle('is-off', isOff);
+        btn.disabled = !hasRealItem && !isPreviewShowing;
         const lbl = sl === 'helmet' ? '투구' : sl === 'outfit' ? '의상' : '무기';
         btn.textContent = isOff ? (lbl + ' 벗음') : (lbl + ' 벗기');
       });
@@ -205,12 +215,22 @@
 
     document.getElementById('shop-unequip-bar').addEventListener('click', function (e) {
       const b = e.target.closest('[data-unslot]');
-      if (!b) return;
+      if (!b || b.disabled) return;
       const sl = b.getAttribute('data-unslot');
       const s = WorldApp.state.get();
-      if (!s.equipped[sl + 'Id']) return;
+      if (!s.equipped[sl + 'Id']) {
+        // 미보유 부위 미리보기만 해제
+        previewEq[sl + 'Id'] = null;
+        previewUneq[sl] = true;
+        WorldApp.state.sync3DUnequipRuntime(previewEq, previewUneq);
+        if (shopViewer) shopViewer.equip(previewEq, null);
+        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+        syncPreviewAndFooter();
+        return;
+      }
       WorldApp.state.toggleUnequip(sl);
       previewEq = Object.assign({}, WorldApp.state.get().equipped);
+      previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
       if (shopViewer) shopViewer.equip(previewEq, null);
       if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
       onChanged(sl);
@@ -227,6 +247,7 @@
       const list = getListForTab(activeTab);
       if (list.length) selected = { kind: list[0].kind, slot: list[0].slot, id: list[0].id };
       previewEq = Object.assign({}, WorldApp.state.get().equipped);
+      previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
       WorldApp.state.sync3DUnequipRuntime();
       if (shopViewer) shopViewer.equip(previewEq, null);
       renderGrid();
@@ -242,7 +263,7 @@
 
       // 3D 미리 입어보기 (미리보기 시 해당 슬롯 벗기기 일시 해제해 정확히 보여줌)
       previewEq = Object.assign({}, WorldApp.state.get().equipped);
-      const previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
+      previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
       if (slot === 'hero') previewEq.heroId = id;
       else {
         previewEq[slot + 'Id'] = id;
@@ -251,7 +272,12 @@
       WorldApp.state.sync3DUnequipRuntime(previewEq, previewUneq);
       if (shopViewer) shopViewer.equip(previewEq, slot);
       if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
-      renderGrid();
+
+      // 전체 DOM(71개 SVG)을 파괴하지 않고 선택 클래스만 갱신
+      const prevSel = document.querySelector('#shop-grid-wrap .shop-card.is-selected');
+      if (prevSel && prevSel !== card) prevSel.classList.remove('is-selected');
+      card.classList.add('is-selected');
+      syncPreviewAndFooter();
     });
 
     document.getElementById('shop-action-btn').addEventListener('click', function () {
@@ -263,14 +289,18 @@
       const isOff = selected.slot !== 'hero' && !!s.unequipped[selected.slot];
 
       if (owned) {
-        if (s.equipped[eqKey] === selected.id && !isOff && selected.slot !== 'hero') {
+        const isUnequip = s.equipped[eqKey] === selected.id && !isOff && selected.slot !== 'hero';
+        if (isUnequip) {
           WorldApp.state.equip(selected.slot, null);
+          if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
         } else {
           WorldApp.state.equip(selected.slot, selected.id);
+          if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playEquip();
         }
-        if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playEquip();
         previewEq = Object.assign({}, WorldApp.state.get().equipped);
-        if (shopViewer) shopViewer.equip(previewEq, selected.slot);
+        previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
+        // 벗기 시 changedSlot=null로 호출해 myth-3d.js의 자동 재장착·장착 파티클 방지
+        if (shopViewer) shopViewer.equip(previewEq, isUnequip ? null : selected.slot);
         onChanged(selected.slot);
         renderGrid();
       } else {
@@ -281,6 +311,7 @@
             global.MathBank.sound.burstConfetti(28);
           }
           previewEq = Object.assign({}, WorldApp.state.get().equipped);
+          previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
           if (shopViewer) shopViewer.equip(previewEq, selected.slot);
           onChanged(selected.slot);
           renderGrid();
@@ -518,12 +549,29 @@
     render();
   }
 
+  function escAttr(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/"/g, '&quot;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;');
+  }
+
+  let ttsTestSeq = 0;
+  const TTS_TEST_PHRASES = [
+    '안녕하세요! 올림포스 수학 월드 음성이 정상적으로 연결되었습니다.',
+    '반갑습니다! 올림포스 수학 월드 음성이 또렷하게 잘 들리나요?'
+  ];
+
   /* ===================== 4. 부모님 설정 모달 ===================== */
   function openSettingsModal(opts) {
     opts = opts || {};
+    const onBeforeGradeSwitch = opts.onBeforeGradeSwitch || function () {};
     const onGradeSwitch = opts.onGradeSwitch || function () {};
+    const onStageChanged = opts.onStageChanged || function () {};
+    const onSnapshotRestored = opts.onSnapshotRestored || function () {};
+    const onEquipmentReset = opts.onEquipmentReset || function () {};
     const onSettingsChanged = opts.onSettingsChanged || function () {};
-    const onToast = opts.onToast || function () {};
     const onClosed = opts.onClosed || function () {};
     const root = getModalRoot();
 
@@ -538,8 +586,8 @@
       const g2Cur = WorldApp.state.getGradeStageIndex(2);
       const snapMeta = WorldApp.state.getSnapshotMeta();
       const snapStr = snapMeta
-        ? ('마지막 저장: ' + new Date(snapMeta.savedAt).toLocaleString('ko-KR'))
-        : '저장된 스냅샷 없음';
+        ? ('마지막 백업: ' + new Date(snapMeta.savedAt).toLocaleString('ko-KR'))
+        : '저장된 백업 없음';
 
       // 구글 라이브 TTS 상태 확인
       const sp = global.MathBank && global.MathBank.speech;
@@ -579,11 +627,11 @@
                 '</div>' +
               '</div>' +
 
-              // 2) 학년별 연산 단계 수정 & 현 단계 저장
+              // 2) 학년별 연산 단계 수정 & 스냅샷 백업/복원
               '<div class="setting-section">' +
-                '<div class="setting-label"><span>⛰️ 학년별 연산 단계 수정 & 저장</span></div>' +
+                '<div class="setting-label"><span>⛰️ 학년별 연산 단계 수정 & 백업</span></div>' +
                 '<div class="stage-row">' +
-                  '<span class="stage-row-title">1학년 연산 단계 (1~' + g1Stages.length + '단계)</span>' +
+                  '<span class="stage-row-title">1학년 연산 단계 (1~' + g1Stages.length + '단계 · 선택 시 즉시 적용)</span>' +
                   '<select class="stage-select" id="set-g1-stage">' +
                     g1Stages.map(function (st) {
                       return '<option value="' + st.index + '"' + (st.index === g1Cur ? ' selected' : '') + '>' + st.fullLabel + '</option>';
@@ -591,7 +639,7 @@
                   '</select>' +
                 '</div>' +
                 '<div class="stage-row">' +
-                  '<span class="stage-row-title">2학년 연산 단계 (1~' + g2Stages.length + '단계)</span>' +
+                  '<span class="stage-row-title">2학년 연산 단계 (1~' + g2Stages.length + '단계 · 선택 시 즉시 적용)</span>' +
                   '<select class="stage-select" id="set-g2-stage">' +
                     g2Stages.map(function (st) {
                       return '<option value="' + st.index + '"' + (st.index === g2Cur ? ' selected' : '') + '>' + st.fullLabel + '</option>';
@@ -600,9 +648,9 @@
                 '</div>' +
                 '<div class="btn-row-2">' +
                   '<button type="button" class="w-primary-btn is-green" id="btn-save-stage-snap">💾 현 단계 저장</button>' +
-                  '<button type="button" class="w-primary-btn is-slate" id="btn-restore-snap"' + (snapMeta ? '' : ' disabled') + '>📂 저장본 복원</button>' +
+                  '<button type="button" class="w-primary-btn is-slate" id="btn-restore-snap"' + (snapMeta ? '' : ' disabled') + '>📂 저장본 불러오기</button>' +
                 '</div>' +
-                '<div class="mini-hint">' + snapStr + ' · 단계를 변경하고 저장하면 다음 던전 입장부터 바로 적용됩니다.</div>' +
+                '<div class="mini-hint">' + snapStr + ' · 드롭다운 변경은 즉시 반영되며, [현 단계 저장]은 전체 프로필 백업을 저장합니다.</div>' +
               '</div>' +
 
               // 3) 구글 라이브 TTS 연결 확인
@@ -612,7 +660,7 @@
                   '<div>상태: <span class="tts-badge ' + ttsBadgeCls + '" id="tts-st-badge">' + ttsBadgeTxt + '</span></div>' +
                   '<div>API 키: <b>' + keySourceTxt + '</b></div>' +
                 '</div>' +
-                '<div class="btn-row-2" style="margin-top:0;margin-bottom:8px;">' +
+                '<div class="tts-select-grid">' +
                   '<select class="stage-select" id="set-tts-engine">' +
                     '<option value="auto"' + (spCfg.engine !== 'device' ? ' selected' : '') + '>엔진: 자동 (Live 우선)</option>' +
                     '<option value="device"' + (spCfg.engine === 'device' ? ' selected' : '') + '>엔진: 기기 기본만</option>' +
@@ -622,7 +670,7 @@
                     '<option value="Puck"' + (spCfg.voice === 'Puck' ? ' selected' : '') + '>👨 남자 선생님 (Puck)</option>' +
                   '</select>' +
                 '</div>' +
-                '<input type="password" class="setting-input" id="set-tts-apikey" placeholder="Gemini API 키 직접 입력 (비워두면 공유 키 사용)" value="' + (spCfg.apiKey || '') + '" />' +
+                '<input type="password" class="setting-input" id="set-tts-apikey" placeholder="Gemini API 키 직접 입력 (비워두면 공유 키 사용)" value="' + escAttr(spCfg.apiKey || '') + '" />' +
                 '<div class="btn-row-2">' +
                   '<button type="button" class="w-primary-btn is-blue" id="btn-tts-save">🔑 키·음성 저장</button>' +
                   '<button type="button" class="w-primary-btn is-green" id="btn-tts-test">🔊 연결 테스트</button>' +
@@ -652,11 +700,12 @@
           '</div>' +
         '</div>';
 
-      // 학년 전환
+      // 학년 전환 (전환 전에 현재 학년 던전 진행 안전 저장)
       root.querySelectorAll('[data-grade]').forEach(function (b) {
         b.addEventListener('click', function () {
           const nextG = Number(b.getAttribute('data-grade'));
           if (nextG !== WorldApp.state.getGrade()) {
+            onBeforeGradeSwitch();
             WorldApp.state.setGrade(nextG);
             statusNotice = '🎒 ' + nextG + '학년 모드로 전환했어요!';
             onGradeSwitch(nextG);
@@ -665,23 +714,45 @@
         });
       });
 
-      // 학년별 단계 수정 & 현 단계 저장
+      // 학년별 단계 드롭다운 변경 시 즉시 적용 (기존 백업 스냅샷은 보존!)
+      document.getElementById('set-g1-stage').addEventListener('change', function (e) {
+        const idx = Number(e.target.value);
+        WorldApp.state.setGradeStageIndex(1, idx);
+        statusNotice = '✅ 1학년 연산 단계를 ' + (idx + 1) + '단계로 변경했어요!';
+        onStageChanged(1, idx);
+        render();
+      });
+
+      document.getElementById('set-g2-stage').addEventListener('change', function (e) {
+        const idx = Number(e.target.value);
+        WorldApp.state.setGradeStageIndex(2, idx);
+        statusNotice = '✅ 2학년 연산 단계를 ' + (idx + 1) + '단계로 변경했어요!';
+        onStageChanged(2, idx);
+        render();
+      });
+
+      // 현 단계/프로필 전체 스냅샷 백업 저장
       document.getElementById('btn-save-stage-snap').addEventListener('click', function () {
         const g1Idx = Number(document.getElementById('set-g1-stage').value);
         const g2Idx = Number(document.getElementById('set-g2-stage').value);
+        const prev1 = WorldApp.state.getGradeStageIndex(1);
+        const prev2 = WorldApp.state.getGradeStageIndex(2);
         WorldApp.state.setGradeStageIndex(1, g1Idx);
         WorldApp.state.setGradeStageIndex(2, g2Idx);
+        if (prev1 !== g1Idx) onStageChanged(1, g1Idx);
+        if (prev2 !== g2Idx) onStageChanged(2, g2Idx);
         WorldApp.state.saveSnapshot();
-        statusNotice = '💾 1학년(' + (g1Idx + 1) + '단계) · 2학년(' + (g2Idx + 1) + '단계) 현 단계 저장 완료!';
+        statusNotice = '💾 1학년(' + (g1Idx + 1) + '단계) · 2학년(' + (g2Idx + 1) + '단계) 백업 저장 완료!';
         onSettingsChanged();
         render();
       });
 
+      // 스냅샷 복원 (복원된 activeDungeon을 덮어쓰지 않도록 onSnapshotRestored 사용)
       document.getElementById('btn-restore-snap').addEventListener('click', function () {
-        if (!global.confirm('마지막으로 저장한 단계와 프로필 스냅샷으로 복원할까요?')) return;
+        if (!global.confirm('마지막으로 저장한 단계와 프로필 백업으로 복원할까요?')) return;
         if (WorldApp.state.restoreSnapshot()) {
-          statusNotice = '📂 저장된 스냅샷으로 복원했어요!';
-          onGradeSwitch(WorldApp.state.getGrade());
+          statusNotice = '📂 저장된 백업으로 복원했어요!';
+          onSnapshotRestored();
           render();
         }
       });
@@ -708,11 +779,17 @@
         });
         statusNotice = '🔊 테스트 음성을 재생하고 연결을 확인 중이에요...';
         render();
-        sp.speak('안녕하세요! 올림포스 수학 월드 음성이 정상적으로 연결되었습니다.', true, function () {
+        const phrase = TTS_TEST_PHRASES[ttsTestSeq % TTS_TEST_PHRASES.length];
+        ttsTestSeq += 1;
+        sp.speak(phrase, true, function () {
           const after = sp.getStatus ? sp.getStatus() : {};
-          statusNotice = after.connected
-            ? '🟢 구글 라이브 TTS 연결 성공!'
-            : (after.hasKey ? '🟡 Live 연결 응답 지연으로 기기 음성 폴백됨' : '⚪ 기기 기본 음성으로 정상 재생됨');
+          if (after.mode !== 'live') {
+            statusNotice = '⚪ 기기 기본 음성으로 정상 재생됨';
+          } else if (after.connected) {
+            statusNotice = '🟢 구글 라이브 TTS 연결 성공!';
+          } else {
+            statusNotice = '🟡 Live 연결 응답 지연으로 기기 음성 폴백됨';
+          }
           if (document.getElementById('set-close')) render();
         });
       });
@@ -744,7 +821,7 @@
         if (!global.confirm(g + '학년 프로필의 보유 캐쉬와 장비를 초기 상태(아폴론 + 나무 검 1개)로 되돌릴까요?')) return;
         WorldApp.state.resetEquipmentOnly();
         statusNotice = '🔄 ' + g + '학년 장비를 초기 상태로 되돌렸어요!';
-        onGradeSwitch(g);
+        onEquipmentReset();
         render();
       });
 
