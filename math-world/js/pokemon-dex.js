@@ -1,0 +1,594 @@
+/* =========================================================
+   js/pokemon-dex.js · 포켓몬 영단어 커리큘럼 · TTS · 실물 3D 틸트 홀로그램 도감
+   - ../poket_eng/data/pokedex.js (300종 포켓몬 · 11종 속성 · 아트워크 · 울음소리) 무수정 재활용
+   - ../poket_eng/data/words.js (초등 영단어 · 유사 오답 · 스티커 로더) 무수정 재활용
+   - ../poket_eng/core/battle.js (buildExMaskData 핵심 파닉스 빈칸) 무수정 재활용
+   ========================================================= */
+import {
+  POKEDEX,
+  TYPES,
+  DEX_MAP,
+  pokeArtUrl,
+  pokeCryUrl,
+  POKEBALL_SVG,
+  isTypeSuperEffective
+} from '../../poket_eng/data/pokedex.js';
+import {
+  STARTER_WORDS,
+  allWords,
+  tryLoadCsvWords,
+  buildStage3Choices,
+  setStickerImg,
+  energyBadgeSvg,
+  shuffle,
+  isSynonym,
+  loadLocalStickers
+} from '../../poket_eng/data/words.js';
+import { buildExMaskData } from '../../poket_eng/core/battle.js';
+
+const WorldApp = (window.WorldApp = window.WorldApp || {});
+
+/* 오프라인에서도 1·2학년 파닉스·주제·사이트워드·동사 커리큘럼이 풍부하도록 보충 단어 */
+const EXTRA_CORE_WORDS = [
+  { id: 101, word: 'cake', meaning: '케이크', phonics: '매직 e (a_e)', topic: '04 · 맛있는 음식', sentEn: 'I like sweet {{cake}}.', sentKo: '나는 달콤한 케이크를 좋아해요.', img: 'cake' },
+  { id: 102, word: 'milk', meaning: '우유', phonics: '단모음 i (/ɪ/)', topic: '04 · 맛있는 음식', sentEn: 'Drink fresh {{milk}} every day.', sentKo: '매일 신선한 우유를 마셔요.', img: 'milk' },
+  { id: 103, word: 'apple', meaning: '사과', phonics: '단모음 a (/æ/)', topic: '04 · 맛있는 음식', sentEn: 'This red {{apple}} is yummy.', sentKo: '이 빨간 사과는 맛있어요.', img: 'apple' },
+  { id: 104, word: 'bread', meaning: '빵', phonics: '이중모음 ea (/e/)', topic: '04 · 맛있는 음식', sentEn: 'I eat warm {{bread}}.', sentKo: '나는 따뜻한 빵을 먹어요.', img: 'bread' },
+  { id: 105, word: 'book', meaning: '책', phonics: '이중모음 oo 단음 (/ʊ/)', topic: '05 · 학교와 자연', sentEn: 'Open your {{book}} now.', sentKo: '지금 책을 펴 보세요.', img: 'book' },
+  { id: 106, word: 'tree', meaning: '나무', phonics: '이중모음 ee (/iː/)', topic: '05 · 학교와 자연', sentEn: 'A tall {{tree}} is green.', sentKo: '키 큰 나무가 초록색이에요.', img: 'tree' },
+  { id: 107, word: 'star', meaning: '별', phonics: 'R통제 ar (/ɑːr/)', topic: '05 · 학교와 자연', sentEn: 'Look at the bright {{star}}.', sentKo: '밝은 별을 보세요.', img: 'star' },
+  { id: 108, word: 'rain', meaning: '비', phonics: '이중모음 ai (/eɪ/)', topic: '05 · 학교와 자연', sentEn: 'I like the cool {{rain}}.', sentKo: '나는 시원한 비가 좋아요.', img: 'rain' },
+  { id: 109, word: 'ship', meaning: '배', phonics: '이중자음 sh (/ʃ/)', topic: '05 · 학교와 자연', sentEn: 'The big {{ship}} sails fast.', sentKo: '큰 배가 빨리 항해해요.', img: 'ship' },
+  { id: 110, word: 'bike', meaning: '자전거', phonics: '매직 e (i_e)', topic: '05 · 학교와 자연', sentEn: 'I ride my blue {{bike}}.', sentKo: '나는 파란 자전거를 타요.', img: 'bike' },
+  { id: 111, word: 'run', meaning: '달리다', phonics: '단모음 u (/ʌ/)', topic: '⚡ 기초 동사', sentEn: 'I can {{run}} very fast.', sentKo: '나는 아주 빨리 달릴 수 있어요.', img: 'run' },
+  { id: 112, word: 'jump', meaning: '점프하다', phonics: '단모음 u (/ʌ/)', topic: '⚡ 기초 동사', sentEn: 'Frogs {{jump}} very high.', sentKo: '개구리는 아주 높이 점프해요.', img: 'jump' },
+  { id: 113, word: 'swim', meaning: '수영하다', phonics: '단모음 i (/ɪ/)', topic: '⚡ 기초 동사', sentEn: 'Ducks {{swim}} in the pond.', sentKo: '오리는 연못에서 수영해요.', img: 'swim' },
+  { id: 114, word: 'play', meaning: '놀다', phonics: '이중모음 ay (/eɪ/)', topic: '⚡ 기초 동사', sentEn: 'Let us {{play}} soccer now.', sentKo: '지금 축구를 하며 놀자.', img: 'play' },
+  { id: 115, word: 'read', meaning: '읽다', phonics: '이중모음 ea (/iː/)', topic: '⚡ 기초 동사', sentEn: 'I {{read}} a fun story.', sentKo: '나는 재미있는 이야기를 읽어요.', img: 'read' }
+];
+
+let wordsReady = false;
+let mergedWordPool = [];
+let enVoice = null;
+
+function initEnVoice() {
+  if (!('speechSynthesis' in window)) return;
+  const vs = window.speechSynthesis.getVoices() || [];
+  enVoice =
+    vs.find((v) => /en-US/i.test(v.lang) && /Google|Samantha|Aria|Jenny|Natural/i.test(v.name)) ||
+    vs.find((v) => /^en-US/i.test(v.lang)) ||
+    vs.find((v) => /^en/i.test(v.lang)) ||
+    null;
+}
+if ('speechSynthesis' in window) {
+  initEnVoice();
+  window.speechSynthesis.onvoiceschanged = initEnVoice;
+}
+
+function isMuted() {
+  const s = WorldApp.state && WorldApp.state.get ? WorldApp.state.get() : null;
+  return !!(s && s.settings && s.settings.muted);
+}
+
+export function cleanWordText(t) {
+  return String(t || '').replace(/\{\{/g, '').replace(/\}\}/g, '').replace(/\([^)]*\)/g, '').trim();
+}
+
+/* 원어민 영어 발음 재생 (기기 Web Speech en-US 우선 + 완료 콜백 보장) */
+export function speakEnglish(text, onEnd) {
+  const clean = cleanWordText(text);
+  const done = () => { if (typeof onEnd === 'function') onEnd(); };
+  if (!clean || isMuted()) {
+    setTimeout(done, 180);
+    return;
+  }
+  try {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = 'en-US';
+      u.rate = 0.86;
+      u.pitch = 1.02;
+      if (enVoice) u.voice = enVoice;
+      let called = false;
+      const finish = () => {
+        if (called) return;
+        called = true;
+        done();
+      };
+      u.onend = finish;
+      u.onerror = finish;
+      window.speechSynthesis.speak(u);
+      // 모바일 브라우저에서 onend가 누락될 때를 대비한 안전 타이머
+      setTimeout(finish, Math.max(1200, Math.min(3400, clean.length * 140 + 700)));
+      return;
+    }
+  } catch (_) {}
+  setTimeout(done, 400);
+}
+
+/* 한국어 음성 재생 (공유 Google Gemini Live TTS + 기기 폴백) */
+export function speakKorean(text, onEnd) {
+  const clean = String(text || '').replace(/\{\{/g, '').replace(/\}\}/g, '').trim();
+  const done = () => { if (typeof onEnd === 'function') onEnd(); };
+  if (!clean || isMuted()) {
+    setTimeout(done, 120);
+    return;
+  }
+  const sp = window.MathBank && window.MathBank.speech;
+  if (sp && typeof sp.speak === 'function') {
+    sp.speak(clean, true, done);
+    return;
+  }
+  try {
+    if ('speechSynthesis' in window) {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(clean);
+      u.lang = 'ko-KR';
+      u.rate = 0.96;
+      u.onend = done;
+      u.onerror = done;
+      window.speechSynthesis.speak(u);
+      return;
+    }
+  } catch (_) {}
+  setTimeout(done, 300);
+}
+
+export function playPokeCrySafe(id) {
+  if (isMuted()) return;
+  try {
+    const a = new Audio(pokeCryUrl(id));
+    a.volume = 0.34;
+    a.play().catch(() => {});
+  } catch (_) {}
+}
+
+function buildMergedPool() {
+  const base = Array.isArray(allWords) && allWords.length ? allWords.slice() : STARTER_WORDS.slice();
+  const seen = new Set(base.map((w) => cleanWordText(w.word).toLowerCase()));
+  EXTRA_CORE_WORDS.forEach((ew) => {
+    const key = cleanWordText(ew.word).toLowerCase();
+    if (!seen.has(key)) {
+      seen.add(key);
+      base.push(ew);
+    }
+  });
+  mergedWordPool = base;
+}
+
+export async function ensureWordBankReady() {
+  if (wordsReady && mergedWordPool.length > 0) return mergedWordPool;
+  let csvUrl = '';
+  try {
+    const raw = window.localStorage.getItem('word_day_app_cfg_v6');
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && parsed.csvUrl) csvUrl = String(parsed.csvUrl).trim();
+    }
+  } catch (_) {}
+  try {
+    await loadLocalStickers();
+  } catch (_) {}
+  if (csvUrl) {
+    try { await tryLoadCsvWords(csvUrl); } catch (_) {}
+  }
+  buildMergedPool();
+  wordsReady = true;
+  return mergedWordPool;
+}
+
+function isSightOrVerb(w) {
+  const top = String(w.topic || '');
+  const ph = String(w.phonics || '');
+  return top.includes('사이트워드') || top.includes('동사') || ph.includes('통암기') || ph.includes('관사');
+}
+
+function phonicsRank(w) {
+  const ph = String(w.phonics || '');
+  if (ph.includes('단모음')) return 1;
+  if (ph.includes('매직')) return 2;
+  if (ph.includes('이중모음') || ph.includes('모음 결합')) return 3;
+  if (ph.includes('이중자음') || ph.includes('R통제')) return 4;
+  return 5;
+}
+
+function topicRank(w) {
+  const t = String(w.topic || '');
+  if (t.includes('가족')) return 1;
+  if (t.includes('몸')) return 2;
+  if (t.includes('동물')) return 3;
+  if (t.includes('음식')) return 4;
+  if (t.includes('학교') || t.includes('자연')) return 5;
+  return 6;
+}
+
+/* 1학년(파닉스 순) / 2학년(주제별 순) 커리큘럼 + 약 4~5단어마다 사이트워드·기초동사 1개 혼합 */
+export function getCurriculumWords(grade) {
+  if (!mergedWordPool.length) buildMergedPool();
+  const g = Number(grade) === 2 ? 2 : 1;
+  const specials = mergedWordPool.filter(isSightOrVerb);
+  const regulars = mergedWordPool.filter((w) => !isSightOrVerb(w));
+
+  regulars.sort((a, b) => {
+    const ra = g === 1 ? phonicsRank(a) : topicRank(a);
+    const rb = g === 1 ? phonicsRank(b) : topicRank(b);
+    if (ra !== rb) return ra - rb;
+    return (a.seq || a.id || 0) - (b.seq || b.id || 0);
+  });
+
+  const out = [];
+  let spIdx = 0;
+  for (let i = 0; i < regulars.length; i++) {
+    out.push(regulars[i]);
+    if ((i + 1) % 4 === 0 && spIdx < specials.length) {
+      out.push(specials[spIdx++]);
+    }
+  }
+  while (spIdx < specials.length) out.push(specials[spIdx++]);
+  return out;
+}
+
+export function getWordForCursor(grade, cursorIdx) {
+  const list = getCurriculumWords(grade);
+  if (!list.length) return STARTER_WORDS[0];
+  const idx = ((Math.floor(Number(cursorIdx) || 0) % list.length) + list.length) % list.length;
+  return { word: list[idx], index: idx, total: list.length };
+}
+
+/* 5스텝: 영단어 보고 비슷한 한글 뜻 4지선다 */
+export function buildStep5Choices(targetWord) {
+  if (!mergedWordPool.length) buildMergedPool();
+  const raw = buildStage3Choices(targetWord);
+  if (Array.isArray(raw) && raw.length === 4) {
+    return raw.map((c) => ({
+      meaning: c.meaning,
+      isCorrect: c.word.toLowerCase() === targetWord.word.toLowerCase()
+    }));
+  }
+  const picked = [{ meaning: targetWord.meaning, isCorrect: true }];
+  for (const w of shuffle(mergedWordPool)) {
+    if (picked.length >= 4) break;
+    if (w.word.toLowerCase() === targetWord.word.toLowerCase()) continue;
+    if (picked.some((p) => isSynonym(p.meaning, w.meaning))) continue;
+    picked.push({ meaning: w.meaning, isCorrect: false });
+  }
+  return shuffle(picked);
+}
+
+/* 6스텝: 문장 속 빈칸에 들어갈 스펠링·뜻이 비슷한 영단어 4지선다 */
+export function buildStep6Choices(targetWord) {
+  if (!mergedWordPool.length) buildMergedPool();
+  const targetClean = cleanWordText(targetWord.word);
+  const tLow = targetClean.toLowerCase();
+  const picked = [targetWord];
+  const used = new Set([tLow]);
+
+  const tryAdd = (cand) => {
+    if (picked.length >= 4) return;
+    const cLow = cleanWordText(cand.word).toLowerCase();
+    if (!cLow || used.has(cLow)) return;
+    if (isSynonym(cand.meaning, targetWord.meaning)) return;
+    used.add(cLow);
+    picked.push(cand);
+  };
+
+  // 1순위: 같은 주제 또는 비슷한 스펠링(길이 차이 <= 1, 첫 글자/끝 글자 유사)
+  const scored = mergedWordPool
+    .filter((w) => cleanWordText(w.word).toLowerCase() !== tLow)
+    .map((w) => {
+      const wl = cleanWordText(w.word).toLowerCase();
+      let score = 0;
+      if (w.topic === targetWord.topic) score += 3;
+      if (Math.abs(wl.length - tLow.length) <= 1) score += 2;
+      if (wl[0] === tLow[0] || wl[wl.length - 1] === tLow[tLow.length - 1]) score += 2;
+      return { w, score: score + Math.random() };
+    })
+    .sort((a, b) => b.score - a.score);
+
+  scored.forEach((it) => tryAdd(it.w));
+  return shuffle(picked).map((w) => ({
+    word: cleanWordText(w.word),
+    meaning: w.meaning,
+    isCorrect: cleanWordText(w.word).toLowerCase() === tLow
+  }));
+}
+
+export function pickWildPokemon(ownedCardsMap = {}) {
+  const r = Math.random();
+  let rarity = 'C';
+  if (r < 0.06) rarity = 'EX';
+  else if (r < 0.22) rarity = 'SR';
+  else if (r < 0.50) rarity = 'R';
+  else rarity = 'C';
+
+  const pool = POKEDEX.filter((p) => p.rarity === rarity);
+  const unowned = pool.filter((p) => !ownedCardsMap[String(p.id)]);
+  const source = unowned.length > 0 && Math.random() < 0.78 ? unowned : pool;
+  return source[Math.floor(Math.random() * source.length)] || POKEDEX[0];
+}
+
+export function getPokemonById(id) {
+  return DEX_MAP.get(Number(id)) || POKEDEX[0];
+}
+
+export function getTypeMeta(typeKey) {
+  return TYPES[typeKey] || TYPES.normal;
+}
+
+/* ===================== 실물 퀄리티 3D 틸트 홀로그램 카드 ===================== */
+const RARITY_STYLES = {
+  C:  { label: 'C',  border: '#94A3B8', bg: 'linear-gradient(155deg,#F8FAFC,#E2E8F0)', badge: '#64748B' },
+  R:  { label: 'R',  border: '#38BDF8', bg: 'linear-gradient(155deg,#EFF6FF,#BAE6FD)', badge: '#0284C7' },
+  SR: { label: 'SR', border: '#A855F7', bg: 'linear-gradient(155deg,#FAF5FF,#DDD6FE)', badge: '#7C3AED' },
+  EX: { label: 'EX', border: '#F59E0B', bg: 'linear-gradient(155deg,#FFFBEB,#FDE68A)', badge: '#D97706' }
+};
+
+export function renderHoloCardHtml(pokeId, cardRecord, opts = {}) {
+  const p = getPokemonById(pokeId);
+  const t = getTypeMeta(p.type);
+  const rs = RARITY_STYLES[p.rarity] || RARITY_STYLES.C;
+  const words = (cardRecord && Array.isArray(cardRecord.words) && cardRecord.words.length)
+    ? cardRecord.words
+    : [];
+  const lastWord = opts.stampWord || (words.length ? words[words.length - 1] : '');
+  const evoNext = p.evoTo ? getPokemonById(p.evoTo) : null;
+  const compactCls = opts.compact ? ' is-compact' : '';
+
+  return (
+    '<div class="pk-holo-wrap' + compactCls + '">' +
+      '<div class="pk-holo-card pk-rarity-' + p.rarity + '" data-tilt-card="1" style="border-color:' + rs.border + ';background:' + rs.bg + ';">' +
+        '<div class="pk-holo-shine"></div>' +
+        '<div class="pk-card-top">' +
+          '<span class="pk-rarity-badge" style="background:' + rs.badge + ';">' + rs.label + '</span>' +
+          '<span class="pk-card-no">No.' + String(p.id).padStart(3, '0') + '</span>' +
+          '<span class="pk-type-badge" style="background:' + t.color + ';">' + t.icon + ' ' + t.ko + '</span>' +
+        '</div>' +
+        '<div class="pk-card-art-box">' +
+          '<img class="pk-card-art" src="' + pokeArtUrl(p.id) + '" alt="' + p.ko + '" onerror="this.onerror=null;this.src=\'' + POKEBALL_SVG + '\';" />' +
+        '</div>' +
+        '<div class="pk-card-name" data-speak-ko="' + p.ko + '">' + p.ko + '</div>' +
+        (lastWord && lastWord !== 'START'
+          ? '<button type="button" class="pk-word-stamp" data-speak-en="' + cleanWordText(lastWord) + '">🏅 ' + cleanWordText(lastWord) + ' 🔊</button>'
+          : '<div class="pk-word-stamp is-starter">⭐ 기본 파트너</div>') +
+        (evoNext ? '<div class="pk-card-evo">진화 → ' + evoNext.ko + '</div>' : '<div class="pk-card-evo">✨ 최종 진화</div>') +
+      '</div>' +
+    '</div>'
+  );
+}
+
+/* 손가락 드래그 3D 기울기(Tilt) + 무지개 홀로그램 반사광 바인딩 */
+export function bindHoloCardTilt(containerEl) {
+  if (!containerEl) return;
+  containerEl.querySelectorAll('[data-tilt-card="1"]').forEach((card) => {
+    const shine = card.querySelector('.pk-holo-shine');
+    let activePid = null;
+
+    const applyTilt = (clientX, clientY) => {
+      const rect = card.getBoundingClientRect();
+      if (!rect.width || !rect.height) return;
+      const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+      const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
+      const rotY = (px - 0.5) * 28;
+      const rotX = (0.5 - py) * 24;
+      card.style.transform = `perspective(700px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(1.03)`;
+      if (shine) {
+        shine.style.opacity = '0.78';
+        shine.style.backgroundPosition = `${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%`;
+      }
+    };
+
+    const resetTilt = () => {
+      activePid = null;
+      card.style.transform = 'perspective(700px) rotateX(0deg) rotateY(0deg) scale(1)';
+      if (shine) shine.style.opacity = '0.28';
+    };
+
+    card.addEventListener('pointerdown', (e) => {
+      if (e.target.closest('button')) return;
+      activePid = e.pointerId;
+      if (card.setPointerCapture) {
+        try { card.setPointerCapture(e.pointerId); } catch (_) {}
+      }
+      applyTilt(e.clientX, e.clientY);
+    });
+    card.addEventListener('pointermove', (e) => {
+      if (activePid !== null && e.pointerId === activePid) {
+        applyTilt(e.clientX, e.clientY);
+      } else if (e.pointerType === 'mouse') {
+        applyTilt(e.clientX, e.clientY);
+      }
+    });
+    card.addEventListener('pointerup', resetTilt);
+    card.addEventListener('pointercancel', resetTilt);
+    card.addEventListener('pointerleave', resetTilt);
+  });
+
+  // 전역 터치 발음 바인딩
+  containerEl.querySelectorAll('[data-speak-en]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      speakEnglish(el.getAttribute('data-speak-en'));
+    });
+  });
+  containerEl.querySelectorAll('[data-speak-ko]').forEach((el) => {
+    el.addEventListener('click', (e) => {
+      e.stopPropagation();
+      speakKorean(el.getAttribute('data-speak-ko'));
+    });
+  });
+}
+
+/* ===================== 포켓몬 카드 도감 모달 ===================== */
+export function openDexModal(opts = {}) {
+  const onPartnerChanged = opts.onPartnerChanged || (() => {});
+  const onClosed = opts.onClosed || (() => {});
+  let root = document.getElementById('world-modal-root');
+  if (!root) {
+    root = document.createElement('div');
+    root.id = 'world-modal-root';
+    document.body.appendChild(root);
+  }
+
+  let tab = 'owned'; // 'owned' | 'all'
+  let inspectId = null;
+
+  function render() {
+    const pk = WorldApp.state.getPokemonState();
+    const cardsMap = pk.cards || {};
+    const ownedIds = Object.keys(cardsMap).map(Number).filter((id) => DEX_MAP.has(id));
+    const partnerId = pk.partnerId || 25;
+
+    if (inspectId !== null) {
+      const p = getPokemonById(inspectId);
+      const rec = cardsMap[String(inspectId)] || null;
+      const isPartner = partnerId === inspectId;
+      const words = (rec && Array.isArray(rec.words)) ? rec.words.filter((w) => w !== 'START') : [];
+
+      root.innerHTML =
+        '<div class="w-backdrop">' +
+          '<div class="w-modal pk-dex-modal" role="dialog" aria-modal="true" aria-label="포켓몬 카드 상세">' +
+            '<div class="w-modal-head pk-modal-head">' +
+              '<button type="button" class="pk-back-btn" id="pk-det-back">← 도감</button>' +
+              '<h2 class="w-modal-title">' + p.ko + ' 카드</h2>' +
+              '<button type="button" class="w-close-btn" id="pk-dex-close">✕</button>' +
+            '</div>' +
+            '<div class="w-modal-body pk-det-body">' +
+              '<div class="pk-tilt-hint">👆 카드를 손가락으로 문질러 3D 홀로그램을 감상해 보세요!</div>' +
+              renderHoloCardHtml(inspectId, rec) +
+              (words.length > 0
+                ? '<div class="pk-word-chips">' +
+                    words.map((w) => '<button type="button" class="pk-word-chip" data-speak-en="' + cleanWordText(w) + '">🔊 ' + cleanWordText(w) + '</button>').join('') +
+                  '</div>'
+                : '') +
+              '<div class="pk-det-actions">' +
+                '<button type="button" class="w-primary-btn is-blue" id="pk-det-cry">🔊 울음소리</button>' +
+                (rec
+                  ? '<button type="button" class="w-primary-btn ' + (isPartner ? 'is-slate' : 'is-green') + '" id="pk-det-partner"' + (isPartner ? ' disabled' : '') + '>' +
+                      (isPartner ? '⭐ 현재 파트너' : '⭐ 파트너로 설정') +
+                    '</button>'
+                  : '<button type="button" class="w-primary-btn is-slate" disabled>🔒 아직 미보유</button>') +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      bindHoloCardTilt(root);
+      document.getElementById('pk-det-back').addEventListener('click', () => {
+        inspectId = null;
+        render();
+      });
+      document.getElementById('pk-dex-close').addEventListener('click', () => {
+        root.innerHTML = '';
+        onClosed();
+      });
+      document.getElementById('pk-det-cry').addEventListener('click', () => {
+        playPokeCrySafe(inspectId);
+        speakKorean(p.ko);
+      });
+      const partnerBtn = document.getElementById('pk-det-partner');
+      if (partnerBtn && rec && !isPartner) {
+        partnerBtn.addEventListener('click', () => {
+          WorldApp.state.setPokemonPartner(inspectId);
+          playPokeCrySafe(inspectId);
+          onPartnerChanged(inspectId);
+          render();
+        });
+      }
+      return;
+    }
+
+    const list = tab === 'owned'
+      ? POKEDEX.filter((p) => !!cardsMap[String(p.id)])
+      : POKEDEX;
+
+    const partnerP = getPokemonById(partnerId);
+
+    root.innerHTML =
+      '<div class="w-backdrop">' +
+        '<div class="w-modal pk-dex-modal" role="dialog" aria-modal="true" aria-label="포켓몬 카드 도감">' +
+          '<div class="w-modal-head pk-modal-head">' +
+            '<h2 class="w-modal-title">📖 포켓몬 도감 (' + ownedIds.length + '/' + POKEDEX.length + ')</h2>' +
+            '<button type="button" class="w-close-btn" id="pk-dex-close">✕</button>' +
+          '</div>' +
+          '<div class="w-modal-body">' +
+            '<div class="pk-partner-banner">' +
+              '<img class="pk-partner-mini" src="' + pokeArtUrl(partnerP.id) + '" alt="' + partnerP.ko + '" onerror="this.onerror=null;this.src=\'' + POKEBALL_SVG + '\';" />' +
+              '<div class="pk-partner-info"><b>⭐ 현재 파트너: ' + partnerP.ko + '</b><small>보유 카드를 눌러 3D 홀로그램 감상 & 파트너 교체!</small></div>' +
+            '</div>' +
+            '<div class="pk-dex-tabs">' +
+              '<button type="button" class="pk-dex-tab' + (tab === 'owned' ? ' active' : '') + '" data-dtab="owned">보유 카드 (' + ownedIds.length + ')</button>' +
+              '<button type="button" class="pk-dex-tab' + (tab === 'all' ? ' active' : '') + '" data-dtab="all">전체 도감 (' + POKEDEX.length + ')</button>' +
+            '</div>' +
+            '<div class="pk-dex-grid">' +
+              list.map((p) => {
+                const rec = cardsMap[String(p.id)];
+                const owned = !!rec;
+                const isPart = partnerId === p.id;
+                const rs = RARITY_STYLES[p.rarity] || RARITY_STYLES.C;
+                return (
+                  '<button type="button" class="pk-dex-tile' + (owned ? ' is-owned' : ' is-locked') + (isPart ? ' is-partner' : '') + '" data-pid="' + p.id + '" style="' + (owned ? ('border-color:' + rs.border + ';') : '') + '">' +
+                    '<span class="pk-tile-rar" style="background:' + (owned ? rs.badge : '#94A3B8') + ';">' + p.rarity + '</span>' +
+                    (isPart ? '<span class="pk-tile-star">⭐</span>' : '') +
+                    '<img class="pk-tile-img" loading="lazy" src="' + pokeArtUrl(p.id) + '" alt="' + p.ko + '" onerror="this.onerror=null;this.src=\'' + POKEBALL_SVG + '\';" />' +
+                    '<span class="pk-tile-name">' + (owned ? p.ko : '???') + '</span>' +
+                  '</button>'
+                );
+              }).join('') +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById('pk-dex-close').addEventListener('click', () => {
+      root.innerHTML = '';
+      onClosed();
+    });
+    root.querySelectorAll('[data-dtab]').forEach((b) => {
+      b.addEventListener('click', () => {
+        tab = b.getAttribute('data-dtab');
+        render();
+      });
+    });
+    root.querySelectorAll('[data-pid]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const pid = Number(b.getAttribute('data-pid'));
+        if (!cardsMap[String(pid)]) return;
+        inspectId = pid;
+        playPokeCrySafe(pid);
+        render();
+      });
+    });
+  }
+
+  render();
+}
+
+WorldApp.pokemonDex = {
+  POKEDEX,
+  TYPES,
+  POKEBALL_SVG,
+  pokeArtUrl,
+  pokeCryUrl,
+  isTypeSuperEffective,
+  buildExMaskData,
+  setStickerImg,
+  energyBadgeSvg,
+  cleanWordText,
+  speakEnglish,
+  speakKorean,
+  playPokeCrySafe,
+  ensureWordBankReady,
+  getCurriculumWords,
+  getWordForCursor,
+  buildStep5Choices,
+  buildStep6Choices,
+  pickWildPokemon,
+  getPokemonById,
+  getTypeMeta,
+  renderHoloCardHtml,
+  bindHoloCardTilt,
+  openDexModal
+};
+
+window.dispatchEvent(new Event('pokemondex:ready'));

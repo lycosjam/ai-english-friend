@@ -127,12 +127,39 @@
 
     const inDungeon = !!dungeonSession;
     const inArcade = !!(engine && engine.isInArcade && engine.isInArcade());
-    document.getElementById('btn-return-hub').classList.toggle('is-hidden', !(inDungeon || inArcade));
+    const inPokemon = !!(engine && engine.isInPokemonStadium && engine.isInPokemonStadium());
+    document.getElementById('btn-return-hub').classList.toggle('is-hidden', !(inDungeon || inArcade || inPokemon));
     document.getElementById('hud-dungeon-progress').classList.toggle('is-hidden', !inDungeon);
     const stagePill = document.getElementById('hud-stage-pill');
-    if (stagePill) stagePill.classList.toggle('is-hidden', inArcade);
+    if (stagePill) stagePill.classList.toggle('is-hidden', inArcade || inPokemon);
     const arcPill = document.getElementById('hud-arcade-status');
     if (arcPill) arcPill.classList.toggle('is-hidden', !inArcade);
+
+    const pkPill = document.getElementById('hud-pokemon-status');
+    const pkDexBtn = document.getElementById('btn-pokemon-dex');
+    const pkNextBtn = document.getElementById('btn-pokemon-next');
+    if (pkPill) {
+      pkPill.classList.toggle('is-hidden', !inPokemon);
+      if (inPokemon) {
+        const pk = WorldApp.state.getPokemonState();
+        const cyc = pk.activeCycle;
+        const doneKeys = cyc && Array.isArray(cyc.keysCollected) ? cyc.keysCollected.filter(Boolean).length : 0;
+        const kEl = document.getElementById('hud-pokemon-keys');
+        const wEl = document.getElementById('hud-pokemon-word');
+        if (kEl) kEl.textContent = doneKeys + '/3';
+        if (wEl) wEl.textContent = cyc && cyc.word ? (doneKeys >= 1 ? cyc.word : '???') : '...';
+        if (pkNextBtn) pkNextBtn.classList.toggle('is-hidden', !(doneKeys >= 3));
+      } else if (pkNextBtn) {
+        pkNextBtn.classList.add('is-hidden');
+      }
+    }
+    if (pkDexBtn) {
+      const showDex = !inDungeon && !inArcade;
+      pkDexBtn.classList.toggle('is-hidden', !showDex);
+      const pk = WorldApp.state.getPokemonState();
+      const cntEl = document.getElementById('hud-dex-count');
+      if (cntEl) cntEl.textContent = String(Object.keys(pk.cards || {}).length);
+    }
 
     if (inDungeon) {
       const solvedCnt = Object.keys(dungeonSession.solvedMap || {}).length;
@@ -141,7 +168,7 @@
     }
 
     const boxBtn = document.getElementById('btn-open-pending-box');
-    const showBoxes = !inDungeon && !inArcade && s.pendingBoxes > 0;
+    const showBoxes = !inDungeon && !inArcade && !inPokemon && s.pendingBoxes > 0;
     boxBtn.classList.toggle('is-hidden', !showBoxes);
     document.getElementById('hud-box-count').textContent = String(s.pendingBoxes);
 
@@ -527,6 +554,226 @@
     syncHUD();
   }
 
+  /* ===================== ⚽ 포켓몬 배틀 (축구장 영단어 던전 & 홀로그램 도감) ===================== */
+  function ensureActivePokemonCycle(forceNext) {
+    const dex = WorldApp.pokemonDex;
+    if (!dex) return null;
+    const grade = WorldApp.state.getGrade();
+    const pk = WorldApp.state.getPokemonState();
+    let cyc = pk.activeCycle;
+
+    if (forceNext || !cyc || cyc.grade !== grade || !cyc.wordObj || !cyc.word) {
+      let curIdx = (pk.wordCursorByGrade && typeof pk.wordCursorByGrade[grade] === 'number')
+        ? pk.wordCursorByGrade[grade]
+        : 0;
+      if (forceNext) {
+        curIdx += 1;
+        WorldApp.state.advancePokemonWordCursor(grade, curIdx);
+      }
+      const picked = dex.getWordForCursor(grade, curIdx);
+      const wild = dex.pickWildPokemon(pk.cards);
+      cyc = {
+        grade: grade,
+        cursorIdx: picked.cursorIdx,
+        word: picked.word.word,
+        wordObj: picked.word,
+        keysCollected: [false, false, false],
+        outerKeysCollected: [false, false],
+        wildPokemonId: wild.id,
+        battleProgress: { step4Done: false, step6Done: false },
+        battleCleared: false
+      };
+      WorldApp.state.savePokemonCycle(cyc);
+    }
+    return cyc;
+  }
+
+  function enterPokemonStadium() {
+    if (!WorldApp.pokemonDex || !WorldApp.pokemonBattle) {
+      showToast('⚽ 포켓몬 배틀 모듈을 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
+      return;
+    }
+    weaponDrawerOpen = false;
+    resetJoystickFn();
+    WorldApp.pokemonDex.ensureWordBankReady().then(function () {
+      const cyc = ensureActivePokemonCycle(false);
+      if (!cyc) return;
+      engine.enterPokemonStadium(cyc);
+      syncHUD();
+      const g = WorldApp.state.getGrade();
+      const trackLbl = g === 1 ? '1학년 파닉스' : '2학년 주제별';
+      const doneCnt = (cyc.keysCollected || []).filter(Boolean).length;
+      if (doneCnt >= 3) {
+        showToast('⚽ 축구장 입장! 중앙 포켓몬볼 배틀에 도전해 보자! (' + trackLbl + ')');
+      } else {
+        showToast('⚽ ' + trackLbl + ' 축구장 입장! 황금 열쇠 3개를 모아 보자!');
+      }
+    });
+  }
+
+  function startNextPokemonWordCycle() {
+    if (!WorldApp.pokemonDex) return;
+    const cyc = ensureActivePokemonCycle(true);
+    if (!cyc) return;
+    if (engine && engine.isInPokemonStadium && engine.isInPokemonStadium()) {
+      engine.syncPokemonStadium(cyc);
+      engine.resetPlayerPos(0, 0, 8.6);
+    }
+    syncHUD();
+    showToast('✨ 새 영단어 사이클 시작! 황금 열쇠 3개를 모아 보자!');
+  }
+
+  function openPokemonDex() {
+    if (!WorldApp.pokemonDex) {
+      showToast('📖 포켓몬 도감을 불러오는 중이에요!');
+      return;
+    }
+    closeWeaponDrawer();
+    pauseEngine();
+    WorldApp.pokemonDex.openDexModal({
+      onPartnerChanged: function (p) {
+        syncHUD();
+        if (p) showToast('⭐ ' + p.name + '을(를) 내 파트너 포켓몬으로 정했어!');
+      },
+      onClosed: function () {
+        engine.setPaused(false);
+        syncHUD();
+      }
+    });
+  }
+
+  function handlePokemonInteract(target) {
+    if (!target || !WorldApp.pokemonBattle || !WorldApp.pokemonDex) return;
+    const cyc = ensureActivePokemonCycle(false);
+    if (!cyc) return;
+
+    const doneMain = (cyc.keysCollected || []).filter(Boolean).length;
+
+    // 1) 구장 메인 황금 열쇠 3개 (어느 열쇠를 주워도 1스텝 -> 5스텝 -> 3스텝 순서)
+    if (target.kind === 'mainKey') {
+      if (doneMain >= 3 || cyc.keysCollected[target.idx]) return;
+      closeWeaponDrawer();
+      pauseEngine();
+
+      const completeMainKey = function () {
+        cyc.keysCollected[target.idx] = true;
+        WorldApp.state.savePokemonCycle(cyc);
+        WorldApp.state.addCash(5);
+        const nowDone = cyc.keysCollected.filter(Boolean).length;
+        if (engine) {
+          engine.syncPokemonStadium(cyc);
+          engine.spawnBurst(target.x || 0, 1.1, target.z || 0, 0xFACC15, 22);
+          engine.setPaused(false);
+        }
+        syncHUD();
+        if (nowDone >= 3) {
+          showToast('🔑 열쇠 3개 완성! 중앙 포켓몬볼에 도전할 자격이 생겼어! (+5 캐쉬)');
+        } else {
+          showToast('🔑 열쇠 획득! (' + nowDone + '/3) +5 캐쉬!');
+        }
+      };
+
+      const onCancel = function () {
+        if (engine) engine.setPaused(false);
+      };
+
+      if (doneMain === 0) {
+        WorldApp.pokemonBattle.openKeyStep1Modal(cyc.wordObj, { onDone: completeMainKey, onCancel: onCancel });
+      } else if (doneMain === 1) {
+        WorldApp.pokemonBattle.openKeyStep5Modal(cyc.wordObj, {
+          title: '🔑 두 번째 열쇠 · 5스텝 한글 뜻 고르기',
+          onDone: completeMainKey,
+          onCancel: onCancel
+        });
+      } else {
+        WorldApp.pokemonBattle.openKeyStep3TraceModal(cyc.wordObj, { onDone: completeMainKey, onCancel: onCancel });
+      }
+      return;
+    }
+
+    // 2) 외곽 보너스 열쇠 2개 (열쇠 3개 완료 후 5스텝 복습 + 캐쉬)
+    if (target.kind === 'outerKey') {
+      if (doneMain < 3 || cyc.outerKeysCollected[target.idx]) return;
+      closeWeaponDrawer();
+      pauseEngine();
+      WorldApp.pokemonBattle.openKeyStep5Modal(cyc.wordObj, {
+        title: '💎 보너스 열쇠 · 5스텝 영단어 복습',
+        onDone: function () {
+          cyc.outerKeysCollected[target.idx] = true;
+          WorldApp.state.savePokemonCycle(cyc);
+          WorldApp.state.addCash(5);
+          if (engine) {
+            engine.syncPokemonStadium(cyc);
+            engine.spawnBurst(target.x || 0, 1.1, target.z || 0, 0x38BDF8, 18);
+            engine.setPaused(false);
+          }
+          syncHUD();
+          showToast('💎 보너스 복습 성공! +5 캐쉬!');
+        },
+        onCancel: function () {
+          if (engine) engine.setPaused(false);
+        }
+      });
+      return;
+    }
+
+    // 3) 중앙 포켓몬볼 3D 배틀
+    if (target.kind === 'pokeball') {
+      if (doneMain < 3) {
+        showToast('🔒 황금 열쇠 3개를 모두 모아야 포켓몬볼에 도전할 수 있어! (' + doneMain + '/3)');
+        return;
+      }
+      closeWeaponDrawer();
+      resetJoystickFn();
+      // 메인월드 WebGL 컨텍스트 일시 정지 (3D 배틀 아레나 WebGL 단독 실행)
+      if (engine && engine.setSuspended) engine.setSuspended(true);
+      else pauseEngine();
+
+      const pk = WorldApp.state.getPokemonState();
+      // 이미 클리어한 사이클에서 재도전 시 배틀 진행도만 새로 시작
+      const startProgress = cyc.battleCleared
+        ? { step4Done: false, step6Done: false }
+        : Object.assign({ step4Done: false, step6Done: false }, cyc.battleProgress || {});
+
+      WorldApp.pokemonBattle.openPokeballBattleModal({
+        wordObj: cyc.wordObj,
+        partnerId: pk.partnerId || 25,
+        wildId: cyc.wildPokemonId || 1,
+        battleProgress: startProgress,
+        onProgressSave: function (bp) {
+          if (!cyc.battleCleared) {
+            cyc.battleProgress = Object.assign({ step4Done: false, step6Done: false }, bp);
+            WorldApp.state.savePokemonCycle(cyc);
+          }
+        },
+        onBattleCleared: function (res) {
+          cyc.battleProgress = { step4Done: true, step6Done: true };
+          cyc.battleCleared = true;
+          WorldApp.state.savePokemonCycle(cyc);
+          WorldApp.state.grantPokemonCard(res.wildId, cyc.wordObj.word);
+          const bonusCash = res.critical ? 20 : 15;
+          WorldApp.state.addCash(bonusCash);
+          showToast('🎉 포켓몬 카드 획득! +' + bonusCash + ' 캐쉬!');
+        },
+        onNextWord: function () {
+          if (engine) {
+            if (engine.setSuspended) engine.setSuspended(false);
+            engine.setPaused(false);
+          }
+          startNextPokemonWordCycle();
+        },
+        onExit: function () {
+          if (engine) {
+            if (engine.setSuspended) engine.setSuspended(false);
+            engine.setPaused(false);
+            engine.syncPokemonStadium(cyc);
+          }
+          syncHUD();
+        }
+      });
+    }
+  }
+
   function openParentSettingsFlow() {
     closeWeaponDrawer();
     pauseEngine();
@@ -538,7 +785,7 @@
               persistDungeonSession(); // 전환 전, 원래 아이 프로필에 안전 저장
               dungeonSession = null;
               engine.returnToHub();
-            } else if (engine && engine.isInArcade && engine.isInArcade()) {
+            } else if (engine && ((engine.isInArcade && engine.isInArcade()) || (engine.isInPokemonStadium && engine.isInPokemonStadium()))) {
               engine.returnToHub();
             }
           },
@@ -758,6 +1005,10 @@
     bindLongPress(document.getElementById('btn-settings'), 1000, openParentSettingsFlow, notifyLongPressHint);
     document.getElementById('btn-open-pending-box').addEventListener('click', openGacha);
     document.getElementById('btn-return-hub').addEventListener('click', returnToHub);
+    const pkDexBtn = document.getElementById('btn-pokemon-dex');
+    if (pkDexBtn) pkDexBtn.addEventListener('click', openPokemonDex);
+    const pkNextBtn = document.getElementById('btn-pokemon-next');
+    if (pkNextBtn) pkNextBtn.addEventListener('click', startNextPokemonWordCycle);
 
     document.getElementById('btn-mute').addEventListener('click', function () {
       closeWeaponDrawer();
@@ -832,6 +1083,8 @@
       onOpenShop: openShop,
       onEnterMountain: startOrResumeMountainDungeon,
       onEnterDesert: startDesertDungeon,
+      onEnterPokemon: enterPokemonStadium,
+      onPokemonInteract: handlePokemonInteract,
       onEnterMyHome: openMyHome,
       onOpenArcade: openArcadeLobby,
       onArcadeHud: handleArcadeHud,

@@ -62,6 +62,13 @@
       activeDungeon: null, // 진행 중 산 던전 저장
       desertSeenIds: [],   // 사막 던전 출제 이력 (미출제 문제 우선 출제용)
       arcadeBest: { smash: 0, parkour: 0, slime: 0, rain: 0, maze: 0 },
+      pokemon: {
+        partnerId: 25,
+        cards: { '25': { count: 1, words: ['START'], obtainedAt: Date.now() } },
+        wordCursorByGrade: { 1: 0, 2: 0 },
+        masteredWords: [],
+        activeCycle: null
+      },
       settings: {
         muted: false,
         autoRead: true,
@@ -167,6 +174,28 @@
           }
           if (p.arcadeBest && typeof p.arcadeBest === 'object') {
             base.arcadeBest = Object.assign(base.arcadeBest, p.arcadeBest);
+          }
+          if (p.pokemon && typeof p.pokemon === 'object') {
+            const pk = p.pokemon;
+            base.pokemon.partnerId = Math.max(1, Math.floor(Number(pk.partnerId) || 25));
+            if (pk.cards && typeof pk.cards === 'object') {
+              base.pokemon.cards = clone(pk.cards);
+            }
+            if (!base.pokemon.cards['25']) {
+              base.pokemon.cards['25'] = { count: 1, words: ['START'], obtainedAt: Date.now() };
+            }
+            if (pk.wordCursorByGrade && typeof pk.wordCursorByGrade === 'object') {
+              base.pokemon.wordCursorByGrade = {
+                1: Math.max(0, Math.floor(Number(pk.wordCursorByGrade[1]) || 0)),
+                2: Math.max(0, Math.floor(Number(pk.wordCursorByGrade[2]) || 0))
+              };
+            }
+            if (Array.isArray(pk.masteredWords)) {
+              base.pokemon.masteredWords = uniq(pk.masteredWords);
+            }
+            if (pk.activeCycle && typeof pk.activeCycle === 'object' && pk.activeCycle.word) {
+              base.pokemon.activeCycle = clone(pk.activeCycle);
+            }
           }
         }
       }
@@ -390,6 +419,85 @@
     if (bonus > 0) s.cash += bonus;
     save();
     return { isNewBest: isNewBest, best: s.arcadeBest[gameId], bonus: bonus };
+  }
+
+  /* ===================== 포켓몬 배틀 & 도감 상태 (아이 프로필별 완전 분리) ===================== */
+  function ensurePokemonState(s) {
+    if (!s.pokemon || typeof s.pokemon !== 'object') {
+      s.pokemon = {
+        partnerId: 25,
+        cards: { '25': { count: 1, words: ['START'], obtainedAt: Date.now() } },
+        wordCursorByGrade: { 1: 0, 2: 0 },
+        masteredWords: [],
+        activeCycle: null
+      };
+    }
+    if (!s.pokemon.cards || typeof s.pokemon.cards !== 'object') {
+      s.pokemon.cards = { '25': { count: 1, words: ['START'], obtainedAt: Date.now() } };
+    }
+    if (!s.pokemon.cards['25']) {
+      s.pokemon.cards['25'] = { count: 1, words: ['START'], obtainedAt: Date.now() };
+    }
+    if (!s.pokemon.wordCursorByGrade) s.pokemon.wordCursorByGrade = { 1: 0, 2: 0 };
+    if (!Array.isArray(s.pokemon.masteredWords)) s.pokemon.masteredWords = [];
+    return s.pokemon;
+  }
+
+  function getPokemonState() {
+    return ensurePokemonState(get());
+  }
+
+  function savePokemonCycle(cycleObj) {
+    const pk = getPokemonState();
+    pk.activeCycle = cycleObj ? clone(cycleObj) : null;
+    save();
+    return pk.activeCycle;
+  }
+
+  function clearPokemonCycle() {
+    return savePokemonCycle(null);
+  }
+
+  function setPokemonPartner(pokeId) {
+    const pk = getPokemonState();
+    const id = Math.max(1, Math.floor(Number(pokeId) || 25));
+    if (!pk.cards[String(id)]) return false;
+    pk.partnerId = id;
+    save();
+    return true;
+  }
+
+  function grantPokemonCard(pokeId, wordText) {
+    const pk = getPokemonState();
+    const key = String(Math.max(1, Math.floor(Number(pokeId) || 25)));
+    const isNew = !pk.cards[key];
+    const cleanW = String(wordText || '').trim();
+    if (!pk.cards[key]) {
+      pk.cards[key] = {
+        count: 1,
+        words: cleanW ? [cleanW] : [],
+        obtainedAt: Date.now()
+      };
+    } else {
+      pk.cards[key].count = (Number(pk.cards[key].count) || 1) + 1;
+      if (cleanW && !pk.cards[key].words.includes(cleanW)) {
+        pk.cards[key].words.push(cleanW);
+      }
+      pk.cards[key].obtainedAt = Date.now();
+    }
+    if (cleanW && !pk.masteredWords.includes(cleanW)) {
+      pk.masteredWords.push(cleanW);
+    }
+    save();
+    return { isNew: isNew, card: clone(pk.cards[key]), totalOwned: Object.keys(pk.cards).length };
+  }
+
+  function advancePokemonWordCursor(grade, nextIdx) {
+    const pk = getPokemonState();
+    const g = Number(grade) === 2 ? 2 : 1;
+    pk.wordCursorByGrade[g] = Math.max(0, Math.floor(Number(nextIdx) || 0));
+    save();
+    return pk.wordCursorByGrade[g];
   }
 
   /* ===================== 진행 중 던전 저장 / 이어하기 / 초기화 ===================== */
@@ -837,6 +945,12 @@
     isArcadeUnlocked: isArcadeUnlocked,
     setArcadeUnlocked: setArcadeUnlocked,
     recordArcadeResult: recordArcadeResult,
+    getPokemonState: getPokemonState,
+    savePokemonCycle: savePokemonCycle,
+    clearPokemonCycle: clearPokemonCycle,
+    setPokemonPartner: setPokemonPartner,
+    grantPokemonCard: grantPokemonCard,
+    advancePokemonWordCursor: advancePokemonWordCursor,
     getActiveDungeon: getActiveDungeon,
     saveActiveDungeon: saveActiveDungeon,
     saveActiveDungeonForProfile: saveActiveDungeonForProfile,
