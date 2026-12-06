@@ -19,6 +19,7 @@
   const PROFILE_PREFIX = 'mathworld_v2_profile_p_';
   const SNAPSHOT_KEY = 'mathworld_v2_saved_snapshot';
   const MYHOME_UNLOCK_KEY = 'mathworld_v2_myhome_unlocked';
+  const ARCADE_UNLOCK_KEY = 'mathworld_v2_arcade_unlocked';
 
   const DUNGEON_QUESTION_COUNT = 15;
   const CASH_PER_QUESTION = 5;
@@ -60,6 +61,7 @@
       },
       activeDungeon: null, // 진행 중 산 던전 저장
       desertSeenIds: [],   // 사막 던전 출제 이력 (미출제 문제 우선 출제용)
+      arcadeBest: { smash: 0, parkour: 0, slime: 0, rain: 0, maze: 0 },
       settings: {
         muted: false,
         autoRead: true,
@@ -162,6 +164,9 @@
           }
           if (Array.isArray(p.desertSeenIds)) {
             base.desertSeenIds = uniq(p.desertSeenIds);
+          }
+          if (p.arcadeBest && typeof p.arcadeBest === 'object') {
+            base.arcadeBest = Object.assign(base.arcadeBest, p.arcadeBest);
           }
         }
       }
@@ -356,6 +361,35 @@
       global.localStorage.setItem(MYHOME_UNLOCK_KEY, unlocked ? '1' : '0');
     } catch (_) {}
     return unlocked;
+  }
+
+  function isArcadeUnlocked() {
+    try {
+      return global.localStorage.getItem(ARCADE_UNLOCK_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setArcadeUnlocked(flag) {
+    const unlocked = !!flag;
+    try {
+      global.localStorage.setItem(ARCADE_UNLOCK_KEY, unlocked ? '1' : '0');
+    } catch (_) {}
+    return unlocked;
+  }
+
+  function recordArcadeResult(gameId, score, cashReward) {
+    const s = get();
+    s.arcadeBest = s.arcadeBest || { smash: 0, parkour: 0, slime: 0, rain: 0, maze: 0 };
+    const prevBest = Number(s.arcadeBest[gameId] || 0);
+    const sc = Math.max(0, Math.floor(Number(score) || 0));
+    const isNewBest = sc > prevBest;
+    if (isNewBest) s.arcadeBest[gameId] = sc;
+    const bonus = Math.max(0, Math.floor(Number(cashReward) || 0));
+    if (bonus > 0) s.cash += bonus;
+    save();
+    return { isNewBest: isNewBest, best: s.arcadeBest[gameId], bonus: bonus };
   }
 
   /* ===================== 진행 중 던전 저장 / 이어하기 / 초기화 ===================== */
@@ -800,6 +834,9 @@
     spendCash: spendCash,
     isMyHomeUnlocked: isMyHomeUnlocked,
     setMyHomeUnlocked: setMyHomeUnlocked,
+    isArcadeUnlocked: isArcadeUnlocked,
+    setArcadeUnlocked: setArcadeUnlocked,
+    recordArcadeResult: recordArcadeResult,
     getActiveDungeon: getActiveDungeon,
     saveActiveDungeon: saveActiveDungeon,
     saveActiveDungeonForProfile: saveActiveDungeonForProfile,

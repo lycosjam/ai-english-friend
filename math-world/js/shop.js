@@ -575,6 +575,8 @@
     const onSettingsChanged = opts.onSettingsChanged || function () {};
     const onMyHomeLockChanged = opts.onMyHomeLockChanged || function () {};
     const onTestMyHome = opts.onTestMyHome || function () {};
+    const onArcadeLockChanged = opts.onArcadeLockChanged || function () {};
+    const onTestArcade = opts.onTestArcade || function () {};
     const onClosed = opts.onClosed || function () {};
     const root = getModalRoot();
 
@@ -587,6 +589,10 @@
       const g = WorldApp.state.getGrade();
       const s = WorldApp.state.get();
       const myHomeUnlocked = WorldApp.state.isMyHomeUnlocked ? WorldApp.state.isMyHomeUnlocked() : false;
+      const arcadeUnlocked = WorldApp.state.isArcadeUnlocked ? WorldApp.state.isArcadeUnlocked() : false;
+      const curRoomLevel = (WorldApp.myhome && typeof WorldApp.myhome.getRoomLevel === 'function')
+        ? WorldApp.myhome.getRoomLevel(activeId, g)
+        : 1;
       const curStages = WorldApp.stages.getStages(g);
       const curStageIdx = WorldApp.state.getGradeStageIndex(g);
       const snapMeta = WorldApp.state.getSnapshotMeta();
@@ -696,22 +702,41 @@
                 '</div>' +
               '</div>' +
 
-              // 4) 마이홈 잠금 관리 (부모 확인 후 개방 + 테스트 입장 + 가구 전체 개방)
+              // 4) 마이홈 잠금 관리 (부모 확인 후 개방 + 테스트 입장 + 가구 전체 개방 + 집 확장 확인)
               '<div class="setting-section">' +
                 '<div class="setting-label"><span>🏠 마이홈 잠금 관리</span><small style="color:' + (myHomeUnlocked ? '#059669' : '#DC2626') + ';font-weight:800;">' + (myHomeUnlocked ? '🔓 개방됨' : '🔒 잠김 (기본)') + '</small></div>' +
                 '<div class="setting-toggle-row">' +
                   '<span>마이홈 잠금 해제 (아이에게 공개)</span>' +
                   '<input type="checkbox" id="set-myhome-unlock" style="width:20px;height:20px;"' + (myHomeUnlocked ? ' checked' : '') + ' />' +
                 '</div>' +
+                '<div class="stage-row" style="margin-top:8px;">' +
+                  '<span class="stage-row-title">📐 방 크기 테스트 (집 확장 확인 · 현재 Lv.' + curRoomLevel + ')</span>' +
+                  '<div class="grade-switch-row" style="grid-template-columns:repeat(3,1fr);">' +
+                    '<button type="button" class="grade-choice-btn' + (curRoomLevel === 1 ? ' active' : '') + '" data-room-lv="1">Lv.1<br/><small style="font-size:10.5px;opacity:.85;">6×6 기본</small></button>' +
+                    '<button type="button" class="grade-choice-btn' + (curRoomLevel === 2 ? ' active' : '') + '" data-room-lv="2">Lv.2<br/><small style="font-size:10.5px;opacity:.85;">8×8 확장</small></button>' +
+                    '<button type="button" class="grade-choice-btn' + (curRoomLevel === 3 ? ' active' : '') + '" data-room-lv="3">Lv.3<br/><small style="font-size:10.5px;opacity:.85;">10×10 대저택</small></button>' +
+                  '</div>' +
+                '</div>' +
                 '<button type="button" class="w-primary-btn is-green" id="btn-test-myhome" style="width:100%;margin-top:8px;">🏠 부모님 테스트 입장 (' + escAttr(profileName) + ')</button>' +
                 '<div class="btn-row-2">' +
                   '<button type="button" class="w-primary-btn" id="btn-unlock-myhome-all">✨ 가구 전체 개방</button>' +
                   '<button type="button" class="w-primary-btn is-danger" id="btn-reset-myhome">🔄 마이홈 초기화</button>' +
                 '</div>' +
-                '<div class="mini-hint">• <b>[가구 전체 개방]</b> 후 <b>[부모님 테스트 입장]</b>으로 모든 가구·벽지·이불 배치를 테스트해 보실 수 있어요.<br/>• 준비되면 위 잠금 해제를 켜서 아이에게 공개해 주세요.</div>' +
+                '<div class="mini-hint">• 방 크기(Lv.1~3)와 <b>[가구 전체 개방]</b> 후 <b>[부모님 테스트 입장]</b>으로 확장 방·배치를 바로 확인해 보세요.</div>' +
               '</div>' +
 
-              // 5) 장비 관리 (모든 장비 개방 / 장비 초기화)
+              // 5) 신전 게임장 (3D 미니게임 5종) 잠금 관리
+              '<div class="setting-section">' +
+                '<div class="setting-label"><span>🎮 신전 게임장 (미니게임 5종)</span><small style="color:' + (arcadeUnlocked ? '#059669' : '#DC2626') + ';font-weight:800;">' + (arcadeUnlocked ? '🔓 개방됨' : '🔒 잠김 (기본)') + '</small></div>' +
+                '<div class="setting-toggle-row">' +
+                  '<span>신전 게임장 잠금 해제 (아이에게 공개)</span>' +
+                  '<input type="checkbox" id="set-arcade-unlock" style="width:20px;height:20px;"' + (arcadeUnlocked ? ' checked' : '') + ' />' +
+                '</div>' +
+                '<button type="button" class="w-primary-btn is-blue" id="btn-test-arcade" style="width:100%;margin-top:8px;">🎮 부모님 테스트 입장 (5종 미니게임)</button>' +
+                '<div class="mini-hint">• 티켓 제한 없이 5종 미니게임을 자유롭게 테스트한 뒤, 준비되면 위 잠금 해제를 켜 주세요.</div>' +
+              '</div>' +
+
+              // 6) 장비 관리 (모든 장비 개방 / 장비 초기화)
               '<div class="setting-section">' +
                 '<div class="setting-label"><span>🧰 장비 관리 (' + escAttr(profileName) + ')</span></div>' +
                 '<div class="btn-row-2" style="margin-top:0;">' +
@@ -888,6 +913,35 @@
         WorldApp.myhome.resetMyHome(activeId, g);
         statusNotice = '🔄 ' + profileName + '의 마이홈을 초기 상태로 되돌렸어요!';
         render();
+      });
+
+      // 마이홈 방 크기(집 확장 Lv.1~3) 즉시 전환
+      root.querySelectorAll('[data-room-lv]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (!WorldApp.myhome || typeof WorldApp.myhome.setRoomLevel !== 'function') return;
+          const lv = Number(b.getAttribute('data-room-lv'));
+          const applied = WorldApp.myhome.setRoomLevel(lv, activeId, g);
+          const sizeTxt = applied === 3 ? '10×10 대저택' : (applied === 2 ? '8×8 확장 방' : '6×6 기본 방');
+          statusNotice = '📐 ' + profileName + '의 마이홈 방 크기를 Lv.' + applied + ' (' + sizeTxt + ')으로 변경했어요!';
+          render();
+        });
+      });
+
+      // 신전 게임장 잠금 해제 토글
+      document.getElementById('set-arcade-unlock').addEventListener('change', function (e) {
+        const nextUnlocked = !!e.target.checked;
+        if (WorldApp.state.setArcadeUnlocked) WorldApp.state.setArcadeUnlocked(nextUnlocked);
+        statusNotice = nextUnlocked
+          ? '🔓 신전 게임장 잠금이 해제되었어요! 메인월드에서 입장할 수 있어요.'
+          : '🔒 신전 게임장을 다시 잠갔어요.';
+        onArcadeLockChanged(nextUnlocked);
+        render();
+      });
+
+      // 신전 게임장 부모님 테스트 입장 (잠금 상태여도 5종 미니게임 바로 확인)
+      document.getElementById('btn-test-arcade').addEventListener('click', function () {
+        root.innerHTML = '';
+        onTestArcade();
       });
 
       // 모든 장비 개방

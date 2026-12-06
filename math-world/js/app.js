@@ -126,8 +126,13 @@
     document.getElementById('btn-cam-zoom').classList.toggle('is-active', !!s.settings.camClose);
 
     const inDungeon = !!dungeonSession;
-    document.getElementById('btn-return-hub').classList.toggle('is-hidden', !inDungeon);
+    const inArcade = !!(engine && engine.isInArcade && engine.isInArcade());
+    document.getElementById('btn-return-hub').classList.toggle('is-hidden', !(inDungeon || inArcade));
     document.getElementById('hud-dungeon-progress').classList.toggle('is-hidden', !inDungeon);
+    const stagePill = document.getElementById('hud-stage-pill');
+    if (stagePill) stagePill.classList.toggle('is-hidden', inArcade);
+    const arcPill = document.getElementById('hud-arcade-status');
+    if (arcPill) arcPill.classList.toggle('is-hidden', !inArcade);
 
     if (inDungeon) {
       const solvedCnt = Object.keys(dungeonSession.solvedMap || {}).length;
@@ -136,7 +141,7 @@
     }
 
     const boxBtn = document.getElementById('btn-open-pending-box');
-    const showBoxes = !inDungeon && s.pendingBoxes > 0;
+    const showBoxes = !inDungeon && !inArcade && s.pendingBoxes > 0;
     boxBtn.classList.toggle('is-hidden', !showBoxes);
     document.getElementById('hud-box-count').textContent = String(s.pendingBoxes);
 
@@ -265,6 +270,7 @@
   function returnToHub() {
     weaponDrawerOpen = false;
     resetJoystickFn();
+    const wasArcade = !!(engine && engine.isInArcade && engine.isInArcade());
     const wasDesert = !!(dungeonSession && dungeonSession.dungeonType === 'desert');
     if (dungeonSession && !wasDesert) {
       persistDungeonSession(); // 산 던전은 나가기 직전 현재 상태 저장!
@@ -272,7 +278,7 @@
     dungeonSession = null;
     engine.returnToHub();
     syncHUD();
-    showToast(wasDesert ? '🏝️ 메인 섬으로 돌아왔어요!' : '🏝️ 진행을 저장하고 메인 섬으로 돌아왔어요!');
+    showToast((wasDesert || wasArcade) ? '🏝️ 메인 섬으로 돌아왔어요!' : '🏝️ 진행을 저장하고 메인 섬으로 돌아왔어요!');
   }
 
   function openDungeonQuiz(nodeIndex) {
@@ -457,6 +463,70 @@
     });
   }
 
+  function startArcadeGame(gameId) {
+    closeWeaponDrawer();
+    resetJoystickFn();
+    dungeonSession = null;
+    if (engine && engine.enterArcadeGame) {
+      engine.enterArcadeGame(gameId);
+    }
+    syncHUD();
+  }
+
+  function openArcadeLobby() {
+    if (!WorldApp.arcadeUI) {
+      showToast('🎮 신전 게임장을 불러오는 중이에요!');
+      return;
+    }
+    closeWeaponDrawer();
+    pauseEngine();
+    WorldApp.arcadeUI.openLobbyModal({
+      onSelectGame: function (gid) {
+        startArcadeGame(gid);
+      },
+      onClosed: function () {
+        engine.setPaused(false);
+        syncHUD();
+      }
+    });
+  }
+
+  function handleArcadeHud(info) {
+    if (!info) return;
+    const nm = document.getElementById('hud-arcade-name');
+    const tm = document.getElementById('hud-arcade-time');
+    const sc = document.getElementById('hud-arcade-score');
+    if (nm) nm.textContent = (info.icon || '🎮') + ' ' + (info.name || '게임장');
+    if (tm) tm.textContent = String(info.timeLeft);
+    if (sc) sc.textContent = String(info.score);
+  }
+
+  function handleArcadeFinish(result) {
+    closeWeaponDrawer();
+    pauseEngine();
+    if (!WorldApp.arcadeUI) {
+      returnToHub();
+      engine.setPaused(false);
+      return;
+    }
+    WorldApp.arcadeUI.openResultModal(result, {
+      onReplay: function (gid) {
+        startArcadeGame(gid);
+      },
+      onLobby: function () {
+        engine.returnToHub();
+        syncHUD();
+        openArcadeLobby();
+      },
+      onHub: function () {
+        engine.returnToHub();
+        engine.setPaused(false);
+        syncHUD();
+      }
+    });
+    syncHUD();
+  }
+
   function openParentSettingsFlow() {
     closeWeaponDrawer();
     pauseEngine();
@@ -467,6 +537,8 @@
             if (dungeonSession) {
               persistDungeonSession(); // 전환 전, 원래 아이 프로필에 안전 저장
               dungeonSession = null;
+              engine.returnToHub();
+            } else if (engine && engine.isInArcade && engine.isInArcade()) {
               engine.returnToHub();
             }
           },
@@ -516,6 +588,14 @@
           },
           onTestMyHome: function () {
             openMyHome();
+          },
+          onArcadeLockChanged: function (unlocked) {
+            if (engine && engine.refreshArcadeLockState) engine.refreshArcadeLockState();
+            syncHUD();
+            showToast(unlocked ? '🔓 신전 게임장 잠금이 해제되었어요!' : '🔒 신전 게임장을 다시 잠갔어요.');
+          },
+          onTestArcade: function () {
+            openArcadeLobby();
           },
           onClosed: function () {
             engine.setPaused(false);
@@ -753,6 +833,9 @@
       onEnterMountain: startOrResumeMountainDungeon,
       onEnterDesert: startDesertDungeon,
       onEnterMyHome: openMyHome,
+      onOpenArcade: openArcadeLobby,
+      onArcadeHud: handleArcadeHud,
+      onArcadeFinish: handleArcadeFinish,
       onOpenQuiz: openDungeonQuiz,
       onOpenSummitChest: openSummitChest,
       onNodesChanged: function () { persistDungeonSession(); },

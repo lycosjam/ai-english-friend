@@ -7,6 +7,7 @@
    ========================================================= */
 import * as THREE from '../../math-myth-2/vendor/three.module.js';
 import { CuteChibiHeroRig } from '../../math-myth-2/js/myth-3d.js';
+import { ArcadeManager } from './minigames.js?v=20261206j';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -350,9 +351,61 @@ function buildHubGroup() {
     mesh: homeGrp
   });
 
-  // (C) 잠금 시설 & 잠금 던전 2곳
+  // (B-4) 신전 게임장 (기존 신전 박물관 자리 전환 · 부모 설정으로 잠금 해제)
+  const arcGrp = new THREE.Group();
+  arcGrp.position.set(-6.5, 0, -5.8);
+  const arcBase = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.4, 3.4), toonMat(0xF5F3FF));
+  arcBase.position.y = 1.2;
+  arcBase.castShadow = true;
+  arcBase.receiveShadow = true;
+  const arcRoof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.5, 4), toonMat(0x7C3AED));
+  arcRoof.position.y = 3.15;
+  arcRoof.rotation.y = Math.PI / 4;
+  arcRoof.castShadow = true;
+  const arcDoor = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.65, 0.16), toonMat(0x4C1D95));
+  arcDoor.position.set(0, 0.82, 1.72);
+  const arcPadOpenMat = toonMat(0x8B5CF6, { emissive: 0x7C3AED, emissiveIntensity: 0.72 });
+  const arcPadLockMat = toonMat(0x64748B);
+  const arcPad = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.11, 8, 28), arcPadLockMat);
+  arcPad.rotation.x = Math.PI / 2;
+  arcPad.position.set(0, 0.08, 2.45);
+  const arcLblOpen = createLabelSprite('🎮 신전 게임장 · 5종 미니게임', { bg: 'rgba(124, 58, 237, 0.94)', border: '#FEF08A', w: 4.2 });
+  arcLblOpen.position.set(0, 4.5, 0);
+  const arcLblLocked = createLabelSprite('🎮 신전 게임장 🔒', { bg: 'rgba(51, 65, 85, 0.92)', border: '#94A3B8', fg: '#E2E8F0', w: 3.6 });
+  arcLblLocked.position.set(0, 4.5, 0);
+  arcGrp.add(arcBase, arcRoof, arcDoor, arcPad, arcLblOpen, arcLblLocked);
+  grp.add(arcGrp);
+
+  let arcadeIsUnlocked = false;
+  function setArcadeUnlocked(unlocked) {
+    arcadeIsUnlocked = !!unlocked;
+    arcLblOpen.visible = arcadeIsUnlocked;
+    arcLblLocked.visible = !arcadeIsUnlocked;
+    arcPad.material = arcadeIsUnlocked ? arcPadOpenMat : arcPadLockMat;
+    if (!arcadeIsUnlocked) arcPad.scale.setScalar(1);
+  }
+  setArcadeUnlocked(WorldApp.state && WorldApp.state.isArcadeUnlocked ? WorldApp.state.isArcadeUnlocked() : false);
+
+  animated.push((t) => {
+    if (arcadeIsUnlocked) {
+      arcPad.scale.setScalar(1 + Math.sin(t * 3.8 + 2.0) * 0.07);
+    }
+  });
+
+  interactables.push({
+    id: 'portal-arcade',
+    type: 'arcade',
+    x: -6.5,
+    z: -3.45,
+    radius: 2.5,
+    actionIco: '🎮',
+    actionLabel: '신전 게임장 열기!',
+    guide: '🎮 신전 게임장에서 5가지 3D 미니게임을 신나게 즐겨 보자!',
+    mesh: arcGrp
+  });
+
+  // (C) 잠금 던전 1곳
   const lockedSpots = [
-    { id: 'lock-museum',  x: -6.5, z: -5.8, title: '🏛️ 신전 박물관 🔒', color: 0xCBD5E1, roof: 0x94A3B8, shape: 'temple' },
     { id: 'lock-sea',     x: 7.4,  z: -7.5, title: '🌊 바다 던전 🔒',   color: 0x0284C7, roof: 0x38BDF8, shape: 'portal' }
   ];
 
@@ -364,28 +417,20 @@ function buildHubGroup() {
     // 사막 던전 포털 뒤쪽 피라미드
     { minX: 6.8, maxX: 10.6, minZ: -1.8, maxZ: 0.6, topY: 3.5 },
     // 마이홈 하우스 건물
-    { minX: 5.65, maxX: 9.15, minZ: 5.75, maxZ: 8.65, topY: 3.4 }
+    { minX: 5.65, maxX: 9.15, minZ: 5.75, maxZ: 8.65, topY: 3.4 },
+    // 신전 게임장 건물
+    { minX: -8.65, maxX: -4.35, minZ: -7.45, maxZ: -4.15, topY: 3.5 }
   ];
 
   lockedSpots.forEach((spot) => {
     const sg = new THREE.Group();
     sg.position.set(spot.x, 0, spot.z);
-    if (spot.shape === 'temple') {
-      const base = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.4, 3.4), toonMat(0xE2E8F0));
-      base.position.y = 1.2;
-      const roof = new THREE.Mesh(new THREE.ConeGeometry(3.4, 1.5, 4), toonMat(0xB91C1C));
-      roof.position.y = 3.15;
-      roof.rotation.y = Math.PI / 4;
-      sg.add(base, roof);
-      colliders.push({ minX: spot.x - 2.15, maxX: spot.x + 2.15, minZ: spot.z - 1.65, maxZ: spot.z + 1.65, topY: 3.2 });
-    } else {
-      const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 1.4), toonMat(spot.color));
-      pillar.position.y = 1.1;
-      const topCap = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.45, 1.8), toonMat(spot.roof));
-      topCap.position.y = 2.35;
-      sg.add(pillar, topCap);
-      colliders.push({ minX: spot.x - 1.25, maxX: spot.x + 1.25, minZ: spot.z - 0.65, maxZ: spot.z + 0.65, topY: 2.6 });
-    }
+    const pillar = new THREE.Mesh(new THREE.BoxGeometry(2.6, 2.2, 1.4), toonMat(spot.color));
+    pillar.position.y = 1.1;
+    const topCap = new THREE.Mesh(new THREE.BoxGeometry(3.0, 0.45, 1.8), toonMat(spot.roof));
+    topCap.position.y = 2.35;
+    sg.add(pillar, topCap);
+    colliders.push({ minX: spot.x - 1.25, maxX: spot.x + 1.25, minZ: spot.z - 0.65, maxZ: spot.z + 0.65, topY: 2.6 });
     const lockPad = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.08, 8, 20), toonMat(0x64748B));
     lockPad.rotation.x = Math.PI / 2;
     lockPad.position.set(0, 0.07, 2.0);
@@ -411,7 +456,7 @@ function buildHubGroup() {
     grp.add(buildVoxelTree(tx, tz, sc, tz < -4));
   });
 
-  return { group: grp, interactables, animated, platforms: [], colliders, bounds: 11.4, setMyHomeUnlocked };
+  return { group: grp, interactables, animated, platforms: [], colliders, bounds: 11.4, setMyHomeUnlocked, setArcadeUnlocked };
 }
 
 function buildVoxelCactus(x, z, scale = 1) {
@@ -752,6 +797,35 @@ class WorldEngine3D {
     this.raycaster = new THREE.Raycaster();
     this.pointerDownInfo = null;
 
+    this.arcade = new ArcadeManager({
+      scene: this.scene,
+      playerPivot: this.playerPivot,
+      heroRig: this.heroRig,
+      spawnBurst: (x, y, z, col, cnt) => this.spawnBurst(x, y, z, col, cnt),
+      resetPlayerPos: (x, y, z) => {
+        this.resetPlayerPos(x, y, z);
+        this._snapCamera();
+      },
+      showGuideArrow: (flag) => { this.guideArrow.visible = !!flag; },
+      pointArrowTo: (tx, tz) => {
+        const px = this.playerPivot.position.x;
+        const pz = this.playerPivot.position.z;
+        this.guideArrow.position.set(px, this.playerPivot.position.y + 0.05, pz);
+        this.guideArrow.rotation.y = Math.atan2(tx - px, tz - pz);
+      },
+      jump: () => this.jump(),
+      isGrounded: () => this.grounded,
+      getVelY: () => this.velY,
+      setVelY: (v) => {
+        this.velY = v;
+        if (v > 0.5) this.grounded = false;
+      },
+      onHudUpdate: (info) => { if (this.cb.onArcadeHud) this.cb.onArcadeHud(info); },
+      onGuideUpdate: (info) => { if (this.cb.onContextChange) this.cb.onContextChange(info); },
+      onToast: (msg) => { if (this.cb.onToast) this.cb.onToast(msg); },
+      onFinish: (result) => { if (this.cb.onArcadeFinish) this.cb.onArcadeFinish(result); }
+    });
+
     this.resetPlayerPos(0, 0, 7.2);
     this._snapCamera();
     this._bindEvents();
@@ -866,6 +940,10 @@ class WorldEngine3D {
     );
     this.raycaster.setFromCamera(ndc, this.camera);
 
+    if (this.mode === 'arcade') {
+      if (this.arcade) this.arcade.triggerTap();
+      return;
+    }
     if ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData) {
       const hits = this.raycaster.intersectObjects(this.dungeonData.group.children, true);
       for (const h of hits) {
@@ -954,6 +1032,18 @@ class WorldEngine3D {
     }
   }
 
+  refreshArcadeLockState() {
+    if (this.hubData && typeof this.hubData.setArcadeUnlocked === 'function') {
+      const unlocked = !!(WorldApp.state && WorldApp.state.isArcadeUnlocked && WorldApp.state.isArcadeUnlocked());
+      this.hubData.setArcadeUnlocked(unlocked);
+      if (this.paused && !this.suspended) this.renderOnce();
+    }
+  }
+
+  isInArcade() {
+    return this.mode === 'arcade' && !!(this.arcade && this.arcade.isActive());
+  }
+
   refreshHero(equipped, changedSlot) {
     WorldApp.state.sync3DUnequipRuntime();
     if (this.heroRig) {
@@ -1012,6 +1102,7 @@ class WorldEngine3D {
   }
 
   enterMountainDungeon(rockCount, hitsPerRock, savedNodesState) {
+    if (this.arcade) this.arcade.stop();
     this.mode = 'mountain';
     this.hubData.group.visible = false;
     this._disposeDungeonData();
@@ -1025,6 +1116,7 @@ class WorldEngine3D {
   }
 
   enterDesertDungeon(rockCount, hitsPerRock) {
+    if (this.arcade) this.arcade.stop();
     this.mode = 'desert';
     this.hubData.group.visible = false;
     this._disposeDungeonData();
@@ -1037,7 +1129,17 @@ class WorldEngine3D {
     if (this.paused) this.renderOnce();
   }
 
+  enterArcadeGame(gameId) {
+    this.hubData.group.visible = false;
+    this._disposeDungeonData();
+    this.mode = 'arcade';
+    if (this.arcade) this.arcade.start(gameId);
+    this.setPaused(false);
+    this._snapCamera();
+  }
+
   returnToHub() {
+    if (this.arcade) this.arcade.stop();
     this.mode = 'hub';
     this._disposeDungeonData();
     this.hubData.group.visible = true;
@@ -1165,6 +1267,10 @@ class WorldEngine3D {
   }
 
   interactNearest() {
+    if (this.mode === 'arcade') {
+      if (this.arcade) this.arcade.triggerAction();
+      return;
+    }
     if (this.mode === 'hub') {
       const target = this._findNearestHubTarget();
       if (!target) return;
@@ -1176,6 +1282,12 @@ class WorldEngine3D {
           if (this.cb.onEnterMyHome) this.cb.onEnterMyHome();
         } else if (this.cb.onToast) {
           this.cb.onToast('🔒 부모님 설정에서 마이홈 잠금을 해제하면 들어갈 수 있어요!');
+        }
+      } else if (target.type === 'arcade') {
+        if (WorldApp.state && WorldApp.state.isArcadeUnlocked && WorldApp.state.isArcadeUnlocked()) {
+          if (this.cb.onOpenArcade) this.cb.onOpenArcade();
+        } else if (this.cb.onToast) {
+          this.cb.onToast('🔒 부모님 설정에서 신전 게임장 잠금을 해제하면 들어갈 수 있어요!');
         }
       }
       else if (target.type === 'locked' && this.cb.onToast) this.cb.onToast('🔒 아직 준비 중이야! 산·사막 던전으로 가자!');
@@ -1197,6 +1309,7 @@ class WorldEngine3D {
 
     if (this.mode === 'hub') {
       const myHomeOpen = !!(WorldApp.state && WorldApp.state.isMyHomeUnlocked && WorldApp.state.isMyHomeUnlocked());
+      const arcadeOpen = !!(WorldApp.state && WorldApp.state.isArcadeUnlocked && WorldApp.state.isArcadeUnlocked());
       const near = this._findNearestHubTarget();
       if (near) {
         let ico = near.actionIco;
@@ -1213,14 +1326,20 @@ class WorldEngine3D {
           ico = '🔒';
           label = '마이홈 잠겨 있어요';
           guide = '🔒 부모님 설정에서 마이홈 잠금을 해제하면 들어갈 수 있어요!';
+        } else if (near.type === 'arcade' && !arcadeOpen) {
+          ico = '🔒';
+          label = '신전 게임장 잠겨 있어요';
+          guide = '🔒 부모님 설정에서 신전 게임장 잠금을 해제하면 들어갈 수 있어요!';
         }
         this.cb.onContextChange({ visible: true, ico: ico, label: label, guide: guide });
       } else {
+        const spots = ['⛰️ 산 던전', '🏜️ 사막 던전'];
+        if (arcadeOpen) spots.push('🎮 게임장');
+        if (myHomeOpen) spots.push('🏠 마이홈');
+        spots.push('🛍️ 꾸미기 가게');
         this.cb.onContextChange({
           visible: false,
-          guide: myHomeOpen
-            ? '⛰️ 산 던전 · 🏜️ 사막 던전 · 🏠 마이홈 · 🛍️ 꾸미기 가게로 가 보자!'
-            : '⛰️ 산 던전(연산) · 🏜️ 사막 던전(상식) · 🛍️ 꾸미기 가게로 가 보자!'
+          guide: spots.join(' · ') + '로 가 보자!'
         });
       }
       return;
@@ -1363,10 +1482,18 @@ class WorldEngine3D {
       if (this.grounded) this.walkPhase += dt * 13;
     }
 
-    const activeEnv = (this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData ? this.dungeonData : this.hubData;
-    this._resolveHorizontalCollisions(activeEnv);
+    const isArcade = this.mode === 'arcade' && this.arcade && this.arcade.isActive();
+    const activeEnv = isArcade
+      ? this.arcade.getActiveEnv()
+      : ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData ? this.dungeonData : this.hubData);
 
-    let groundY = 0;
+    if (isArcade) {
+      this.arcade.clampPlayerPosition(this.playerPivot.position, 0.45);
+    } else {
+      this._resolveHorizontalCollisions(activeEnv);
+    }
+
+    let groundY = activeEnv.noFloorClamp ? -99 : 0;
     const px = this.playerPivot.position.x;
     const pz = this.playerPivot.position.z;
     for (const pl of activeEnv.platforms) {
@@ -1387,6 +1514,7 @@ class WorldEngine3D {
       this.grounded = false;
     }
 
+    this.playerShadow.visible = groundY > -50;
     this.playerShadow.position.set(px, groundY + 0.03, pz);
     const shadowS = Math.max(0.42, 1 - (this.playerPivot.position.y - groundY) * 0.24);
     this.playerShadow.scale.setScalar(shadowS);
@@ -1401,7 +1529,9 @@ class WorldEngine3D {
       this.heroRig.bodyBounce.position.y = Math.abs(Math.cos(this.walkPhase)) * 0.09;
     }
 
-    if ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData && this.guideArrow.visible) {
+    if (isArcade) {
+      this.arcade.update(dt, elapsed);
+    } else if ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData && this.guideArrow.visible) {
       this.guideArrow.position.set(px, this.playerPivot.position.y + 0.05, pz);
       let tx = 0, tz = -13.2;
       let hasTarget = this.dungeonData.hasSummitChest && this.dungeonData.chestGrp.visible;
@@ -1418,7 +1548,9 @@ class WorldEngine3D {
       }
     }
 
-    for (const fn of activeEnv.animated) fn(elapsed, dt);
+    if (activeEnv.animated) {
+      for (const fn of activeEnv.animated) fn(elapsed, dt);
+    }
 
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
@@ -1437,7 +1569,7 @@ class WorldEngine3D {
       }
     }
 
-    this._updateProximityUI();
+    if (!isArcade) this._updateProximityUI();
 
     const camDistZ = this.camClose ? 6.8 : 10.6;
     const camDistY = this.camClose ? 5.8 : 9.2;

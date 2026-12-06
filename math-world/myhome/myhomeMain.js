@@ -378,12 +378,53 @@ export function resetMyHome(profileId = null, grade = 1) {
   }
 }
 
+/**
+ * 부모님 설정용: 지정 아이 프로필의 마이홈 방 크기 단계 조회 (1 | 2 | 3)
+ */
+export function getRoomLevel(profileId = null, grade = 1) {
+  const { storageKey, legacyStorageKey } = resolveMyHomeStorageKeys(profileId, grade);
+  try {
+    let raw = window.localStorage.getItem(storageKey);
+    if (!raw && legacyStorageKey) raw = window.localStorage.getItem(legacyStorageKey);
+    if (!raw) return 1;
+    const parsed = myhomeStore.normalizeState(JSON.parse(raw), true);
+    return parsed.roomLevel || 1;
+  } catch (_) {
+    return 1;
+  }
+}
+
+/**
+ * 부모님 설정용: 지정 아이 프로필의 마이홈 방 크기(집 확장 Lv.1~3) 즉시 변경
+ */
+export function setRoomLevel(level, profileId = null, grade = 1) {
+  const { storageKey, legacyStorageKey } = resolveMyHomeStorageKeys(profileId, grade);
+  const nextLevel = Math.min(3, Math.max(1, Math.floor(Number(level) || 1)));
+  try {
+    let raw = window.localStorage.getItem(storageKey);
+    if (!raw && legacyStorageKey) raw = window.localStorage.getItem(legacyStorageKey);
+    const state = raw ? myhomeStore.normalizeState(JSON.parse(raw), true) : createInitialMyHomeState(true);
+    state.roomLevel = nextLevel;
+    window.localStorage.setItem(storageKey, JSON.stringify(state));
+    if (myhomeStore.storageKey === storageKey) {
+      myhomeStore.load(true);
+      myhomeStore.notify('expand');
+    }
+    return nextLevel;
+  } catch (err) {
+    console.warn('[MyHome] 방 크기 변경 실패:', err);
+    return 1;
+  }
+}
+
 export const myhomeMain = {
   mount: mountMyHome,
   unmount: unmountMyHome,
   isMounted: isMyHomeMounted,
   unlockAllFurniture,
   resetMyHome,
+  getRoomLevel,
+  setRoomLevel,
 };
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
