@@ -78,7 +78,7 @@
 
     function speakNow() {
       if (global.MathBank && global.MathBank.speech && q.speechText) {
-        global.MathBank.speech.speak(q.speechText);
+        global.MathBank.speech.speak(q.speechText, true);
       }
     }
 
@@ -103,12 +103,12 @@
         locked = true;
         if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
         fbEl.className = 'quiz-feedback is-ok';
-        fbEl.textContent = '🎉 정답이야! 대단해!';
+        fbEl.textContent = '🎉 정답이야! +5 캐쉬!';
         setTimeout(function () {
           if (global.MathBank && global.MathBank.speech) global.MathBank.speech.stop();
           root.innerHTML = '';
           onSolved({ firstTry: firstTry });
-        }, 520);
+        }, 480);
       } else {
         firstTry = false;
         typed = '';
@@ -149,14 +149,14 @@
     } else if (summary.outcome === 'down') {
       badgeHtml = '<div class="refund-pill" style="background:#EFF6FF;border-color:#60A5FA;color:#1D4ED8;">🌱 기초를 탄탄히! 다음엔 ' + summary.nextStage.fullLabel + ' 도전!</div>';
     } else {
-      badgeHtml = '<div class="refund-pill" style="background:#ECFDF5;border-color:#34D399;color:#047857;">💪 현재 단계 유지! 한 번 더 도전해 승급하자!</div>';
+      badgeHtml = '<div class="refund-pill" style="background:#ECFDF5;border-color:#34D399;color:#047857;">💪 현재 단계 유지! (13문제 이상 첫 시도 정답 시 승급!)</div>';
     }
 
     root.innerHTML =
       '<div class="w-backdrop">' +
         '<div class="w-modal" role="dialog" aria-modal="true" aria-label="산 던전 클리어">' +
           '<div class="w-modal-head">' +
-            '<h2 class="w-modal-title">⛰️ 산 던전 올클리어!</h2>' +
+            '<h2 class="w-modal-title">⛰️ 산 던전 15문제 올클리어!</h2>' +
           '</div>' +
           '<div class="w-modal-body">' +
             '<div class="result-box">' +
@@ -164,7 +164,7 @@
               '<h3 class="result-headline">' + summary.firstTryCorrect + ' / ' + summary.totalQuestions + ' 문제 첫 시도 정답!</h3>' +
               badgeHtml +
               '<div class="result-stat-grid">' +
-                '<div class="result-stat-card"><div class="result-stat-label">이번 던전 획득 캐쉬</div><div class="result-stat-val">💰 +' + summary.earnedCash + '</div></div>' +
+                '<div class="result-stat-card"><div class="result-stat-label">총 획득 캐쉬</div><div class="result-stat-val">💰 +' + (summary.earnedCash + (summary.levelUpBonus || 0)) + '</div></div>' +
                 '<div class="result-stat-card"><div class="result-stat-label">보상 상자</div><div class="result-stat-val">🎁 +1개</div></div>' +
               '</div>' +
               '<button type="button" class="w-primary-btn" id="res-open-box" style="width:100%;">🎁 보상 상자 바로 열기!</button>' +

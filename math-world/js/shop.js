@@ -1,5 +1,5 @@
 /* =========================================================
-   js/shop.js · 꾸미기 가게 · 통합 보상 상자(가챠) · 학년 설정 모달
+   js/shop.js · 꾸미기 가게(벗기기 포함) · A안 통합 가챠 상자 · 부모 확인 게이트 & 부모 설정
    ========================================================= */
 (function (global) {
   'use strict';
@@ -31,7 +31,7 @@
     return kind === 'hero' ? '⚡' : '⚔️';
   }
 
-  /* ===================== 1. 꾸미기 가게 모달 ===================== */
+  /* ===================== 1. 꾸미기 가게 모달 (투구·의상·무기 벗기기 내장) ===================== */
   function openShopModal(opts) {
     opts = opts || {};
     const onChanged = opts.onChanged || function () {};
@@ -40,9 +40,9 @@
     if (!data) return;
 
     disposeShopViewer();
-    let activeTab = 'weapon'; // 'weapon' | 'helmet' | 'outfit' | 'hero'
+    let activeTab = 'weapon';
     let previewEq = Object.assign({}, WorldApp.state.get().equipped);
-    let selected = { kind: 'item', slot: 'weapon', id: previewEq.weaponId };
+    let selected = { kind: 'item', slot: 'weapon', id: previewEq.weaponId || 'weapon_wood' };
 
     const root = getModalRoot();
     root.innerHTML =
@@ -56,6 +56,11 @@
             '<div class="shop-3d-host" id="shop-3d-host"></div>' +
             '<div class="shop-preview-badge" id="shop-hero-badge">꼬마 아폴론</div>' +
             '<div class="shop-cash-badge">💰 <span id="shop-cash-val">0</span></div>' +
+            '<div class="shop-unequip-bar" id="shop-unequip-bar">' +
+              '<button type="button" class="shop-unequip-btn" data-unslot="helmet">투구 벗기</button>' +
+              '<button type="button" class="shop-unequip-btn" data-unslot="outfit">의상 벗기</button>' +
+              '<button type="button" class="shop-unequip-btn" data-unslot="weapon">무기 벗기</button>' +
+            '</div>' +
           '</div>' +
           '<div class="shop-tabs" id="shop-tabs">' +
             '<button type="button" class="shop-tab active" data-tab="weapon">⚔️ 무기</button>' +
@@ -74,12 +79,23 @@
         '</div>' +
       '</div>';
 
-    // 3D 미리보기 마운트
+    WorldApp.state.sync3DUnequipRuntime();
     const host = document.getElementById('shop-3d-host');
     if (global.MythRPG && global.MythRPG.viewer3d) {
       shopViewer = global.MythRPG.viewer3d.mount(host, {
         mode: 'wardrobe',
         equipped: previewEq
+      });
+    }
+
+    function syncUnequipBar() {
+      const s = WorldApp.state.get();
+      document.querySelectorAll('#shop-unequip-bar .shop-unequip-btn').forEach(function (btn) {
+        const sl = btn.getAttribute('data-unslot');
+        const isOff = !!s.unequipped[sl] || !s.equipped[sl + 'Id'];
+        btn.classList.toggle('is-off', isOff);
+        const lbl = sl === 'helmet' ? '투구' : sl === 'outfit' ? '의상' : '무기';
+        btn.textContent = isOff ? (lbl + ' 벗음') : (lbl + ' 벗기');
       });
     }
 
@@ -93,7 +109,7 @@
           if (oa !== ob) return oa - ob;
           return (rankOrder[a.rarity] || 1) - (rankOrder[b.rarity] || 1);
         }).map(function (h) {
-          return { kind: 'hero', slot: 'hero', id: h.id, name: h.name, sub: h.title, rarity: h.rarity };
+          return { kind: 'hero', slot: 'hero', id: h.id, name: h.name, rarity: h.rarity };
         });
       }
       return data.ITEMS.filter(function (it) { return it.slot === tab; })
@@ -104,7 +120,7 @@
           return (rankOrder[a.rarity] || 1) - (rankOrder[b.rarity] || 1);
         })
         .map(function (it) {
-          return { kind: 'item', slot: it.slot, id: it.id, name: it.name, sub: it.setName || it.slotLabel, rarity: it.rarity };
+          return { kind: 'item', slot: it.slot, id: it.id, name: it.name, rarity: it.rarity };
         });
     }
 
@@ -113,6 +129,7 @@
       document.getElementById('shop-cash-val').textContent = s.cash.toLocaleString();
       const hObj = data.getHero(previewEq.heroId);
       document.getElementById('shop-hero-badge').textContent = hObj ? hObj.name : '영웅';
+      syncUnequipBar();
 
       const nameEl = document.getElementById('shop-sel-name');
       const subEl = document.getElementById('shop-sel-sub');
@@ -121,16 +138,19 @@
       if (!selected) return;
       const isHero = selected.kind === 'hero';
       const entry = isHero ? data.getHero(selected.id) : data.getItem(selected.id);
+      if (!entry) return;
       const rInfo = WorldApp.state.getRarityInfo(entry.rarity);
       const owned = isHero ? s.unlockedHeroes.includes(selected.id) : s.unlockedItems.includes(selected.id);
       const eqKey = selected.slot === 'hero' ? 'heroId' : selected.slot + 'Id';
-      const equipped = s.equipped[eqKey] === selected.id;
+      const isOff = selected.slot !== 'hero' && !!s.unequipped[selected.slot];
+      const equipped = s.equipped[eqKey] === selected.id && !isOff;
+      const weaponHint = selected.slot === 'weapon' ? (' · 바위 ' + rInfo.hits + '타 채굴') : '';
 
       nameEl.textContent = '[' + rInfo.label + '] ' + entry.name;
       if (owned) {
         if (equipped) {
-          subEl.textContent = '현재 장착 중인 아이템이에요';
-          if (selected.slot === 'helmet' || selected.slot === 'outfit') {
+          subEl.textContent = '현재 장착 중' + weaponHint;
+          if (selected.slot !== 'hero') {
             btn.className = 'w-primary-btn is-blue';
             btn.disabled = false;
             btn.textContent = '벗기';
@@ -140,13 +160,13 @@
             btn.textContent = '장착 중';
           }
         } else {
-          subEl.textContent = '보유 중 · 바로 장착할 수 있어요';
+          subEl.textContent = '보유 중 · 바로 장착 가능' + weaponHint;
           btn.className = 'w-primary-btn is-green';
           btn.disabled = false;
           btn.textContent = '장착하기';
         }
       } else {
-        subEl.textContent = '가격: 💰 ' + rInfo.price.toLocaleString() + ' 캐쉬';
+        subEl.textContent = '가격: 💰 ' + rInfo.price.toLocaleString() + ' 캐쉬' + weaponHint;
         btn.className = 'w-primary-btn';
         btn.disabled = s.cash < rInfo.price;
         btn.textContent = s.cash >= rInfo.price ? ('💰 ' + rInfo.price + ' 구매') : ('캐쉬 부족 (' + rInfo.price + ')');
@@ -158,12 +178,13 @@
       const list = getListForTab(activeTab);
       const wrap = document.getElementById('shop-grid-wrap');
       const eqKey = activeTab === 'hero' ? 'heroId' : activeTab + 'Id';
+      const isOff = activeTab !== 'hero' && !!s.unequipped[activeTab];
 
       wrap.innerHTML = '<div class="shop-grid">' + list.map(function (entry) {
         const owned = entry.kind === 'hero'
           ? s.unlockedHeroes.includes(entry.id)
           : s.unlockedItems.includes(entry.id);
-        const isEq = s.equipped[eqKey] === entry.id;
+        const isEq = s.equipped[eqKey] === entry.id && !isOff;
         const isSel = selected && selected.id === entry.id;
         const rInfo = WorldApp.state.getRarityInfo(entry.rarity);
         const pillCls = isEq ? 'is-equipped' : owned ? 'is-owned' : '';
@@ -171,7 +192,7 @@
 
         return (
           '<button type="button" class="shop-card' + (isEq ? ' is-equipped' : '') + (isSel ? ' is-selected' : '') + '" data-kind="' + entry.kind + '" data-slot="' + entry.slot + '" data-id="' + entry.id + '">' +
-            '<span class="shop-rarity-tag" style="background:' + rInfo.color + ';">' + rInfo.label + '</span>' +
+            '<span class="shop-rarity-tag" style="background:' + rInfo.color + ';">' + rInfo.label + (entry.slot === 'weapon' ? ' ' + rInfo.hits + '타' : '') + '</span>' +
             '<div class="shop-art">' + renderThumbSVG(entry.kind, entry.id) + '</div>' +
             '<div class="shop-item-name">' + entry.name + '</div>' +
             '<span class="shop-price-pill ' + pillCls + '">' + pillText + '</span>' +
@@ -181,6 +202,20 @@
 
       syncPreviewAndFooter();
     }
+
+    document.getElementById('shop-unequip-bar').addEventListener('click', function (e) {
+      const b = e.target.closest('[data-unslot]');
+      if (!b) return;
+      const sl = b.getAttribute('data-unslot');
+      const s = WorldApp.state.get();
+      if (!s.equipped[sl + 'Id']) return;
+      WorldApp.state.toggleUnequip(sl);
+      previewEq = Object.assign({}, WorldApp.state.get().equipped);
+      if (shopViewer) shopViewer.equip(previewEq, null);
+      if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+      onChanged(sl);
+      renderGrid();
+    });
 
     document.getElementById('shop-tabs').addEventListener('click', function (e) {
       const tBtn = e.target.closest('[data-tab]');
@@ -192,6 +227,7 @@
       const list = getListForTab(activeTab);
       if (list.length) selected = { kind: list[0].kind, slot: list[0].slot, id: list[0].id };
       previewEq = Object.assign({}, WorldApp.state.get().equipped);
+      WorldApp.state.sync3DUnequipRuntime();
       if (shopViewer) shopViewer.equip(previewEq, null);
       renderGrid();
     });
@@ -204,10 +240,15 @@
       const id = card.getAttribute('data-id');
       selected = { kind: kind, slot: slot, id: id };
 
-      // 3D 미리 입어보기
+      // 3D 미리 입어보기 (미리보기 시 해당 슬롯 벗기기 일시 해제해 정확히 보여줌)
       previewEq = Object.assign({}, WorldApp.state.get().equipped);
+      const previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
       if (slot === 'hero') previewEq.heroId = id;
-      else previewEq[slot + 'Id'] = id;
+      else {
+        previewEq[slot + 'Id'] = id;
+        previewUneq[slot] = false;
+      }
+      WorldApp.state.sync3DUnequipRuntime(previewEq, previewUneq);
       if (shopViewer) shopViewer.equip(previewEq, slot);
       if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
       renderGrid();
@@ -219,9 +260,10 @@
       const isHero = selected.kind === 'hero';
       const owned = isHero ? s.unlockedHeroes.includes(selected.id) : s.unlockedItems.includes(selected.id);
       const eqKey = selected.slot === 'hero' ? 'heroId' : selected.slot + 'Id';
+      const isOff = selected.slot !== 'hero' && !!s.unequipped[selected.slot];
 
       if (owned) {
-        if (s.equipped[eqKey] === selected.id && (selected.slot === 'helmet' || selected.slot === 'outfit')) {
+        if (s.equipped[eqKey] === selected.id && !isOff && selected.slot !== 'hero') {
           WorldApp.state.equip(selected.slot, null);
         } else {
           WorldApp.state.equip(selected.slot, selected.id);
@@ -248,6 +290,7 @@
 
     document.getElementById('shop-close').addEventListener('click', function () {
       disposeShopViewer();
+      WorldApp.state.sync3DUnequipRuntime();
       root.innerHTML = '';
       onClosed();
     });
@@ -255,7 +298,7 @@
     renderGrid();
   }
 
-  /* ===================== 2. 통합 보상 상자 (가챠) 모달 ===================== */
+  /* ===================== 2. A안 통합 보상 상자 (캐쉬 65% · 아이템 35%, 5회 천장) ===================== */
   function openGachaModal(opts) {
     opts = opts || {};
     const onChanged = opts.onChanged || function () {};
@@ -263,24 +306,32 @@
     const root = getModalRoot();
 
     function renderClosedChest() {
-      const remain = WorldApp.state.get().pendingBoxes;
-      if (remain <= 0) {
+      const s = WorldApp.state.get();
+      if (s.pendingBoxes <= 0) {
         root.innerHTML = '';
         onClosed();
         return;
       }
+      const pityRemain = Math.max(1, 5 - s.cashMissStreak);
+      const pityMsg = s.cashMissStreak >= 4
+        ? '✨ 이번 상자는 <b>아이템 100% 확정!</b>'
+        : ('아이템 확정 천장까지 앞으로 <b>' + pityRemain + '회</b>');
+
       root.innerHTML =
         '<div class="w-backdrop">' +
           '<div class="w-modal" role="dialog" aria-modal="true" aria-label="보상 상자 열기">' +
             '<div class="w-modal-head">' +
-              '<h2 class="w-modal-title">🎁 올림포스 보상 상자 (' + remain + '개)</h2>' +
+              '<h2 class="w-modal-title">🎁 올림포스 보상 상자 (' + s.pendingBoxes + '개)</h2>' +
               '<button type="button" class="w-close-btn" id="gx-close">✕</button>' +
             '</div>' +
             '<div class="w-modal-body">' +
               '<div class="result-box">' +
                 '<div class="gacha-chest" id="gx-chest-btn" title="눌러서 열기">🎁</div>' +
                 '<h3 class="result-headline">상자를 톡 눌러 열어 보자!</h3>' +
-                '<div style="font-size:13px;color:#64748B;font-weight:700;">영웅 · 무기 · 투구 · 의상이 모두 나와요!<br/>중복 아이템은 정가 100% 캐쉬로 환급돼요 💰</div>' +
+                '<div class="gacha-odds-box">' +
+                  '💰 캐쉬 65% (+30 / +60 / +120) · ⚔️ 아이템 35% (일반20 · 희귀10 · 영웅4 · 전설1)<br/>' +
+                  pityMsg + ' · 중복 아이템은 정가 100% 캐쉬 환급!' +
+                '</div>' +
                 '<button type="button" class="w-primary-btn" id="gx-open-btn" style="width:100%;">✨ 상자 열기!</button>' +
               '</div>' +
             '</div>' +
@@ -292,7 +343,9 @@
         if (!reward) return;
         if (global.MathBank && global.MathBank.sound) {
           global.MathBank.sound.playVictory();
-          global.MathBank.sound.burstConfetti(reward.rarity === 'legendary' ? 45 : 24);
+          global.MathBank.sound.burstConfetti(
+            reward.rewardType === 'item' && reward.rarity === 'legendary' ? 45 : 22
+          );
         }
         onChanged();
         renderReveal(reward);
@@ -306,49 +359,71 @@
     }
 
     function renderReveal(reward) {
-      const rInfo = reward.rarityInfo;
-      const dupHtml = reward.isDuplicate
-        ? '<div class="refund-pill">♻️ 이미 보유 중! 정가 100% <b>+' + reward.refundCash.toLocaleString() + ' 캐쉬</b> 환급!</div>'
-        : '<div class="refund-pill" style="background:#DCFCE7;border-color:#22C55E;color:#15803D;">✨ NEW! 새로운 ' + reward.slotLabel + ' 획득!</div>';
-
-      const equipBtnHtml = !reward.isDuplicate
-        ? '<button type="button" class="w-primary-btn is-green" id="gx-equip" style="width:100%;">바로 장착하기!</button>'
-        : '';
-
       const nextBtnText = reward.remainingBoxes > 0
         ? ('🎁 남은 상자 열기 (' + reward.remainingBoxes + '개)')
         : '확인';
 
-      root.innerHTML =
-        '<div class="w-backdrop">' +
-          '<div class="w-modal" role="dialog" aria-modal="true" aria-label="상자 결과">' +
-            '<div class="w-modal-head" style="background:' + rInfo.color + ';">' +
-              '<h2 class="w-modal-title">✨ ' + rInfo.label + ' 등급 획득!</h2>' +
-            '</div>' +
-            '<div class="w-modal-body">' +
-              '<div class="result-box">' +
-                '<div class="gacha-reveal-card" style="border-color:' + rInfo.color + ';">' +
-                  '<span class="shop-rarity-tag" style="background:' + rInfo.color + ';font-size:13px;padding:4px 12px;">' + rInfo.label + ' · ' + reward.slotLabel + '</span>' +
-                  '<div class="gacha-art-big">' + renderThumbSVG(reward.kind, reward.id) + '</div>' +
-                  '<h3 class="result-headline">' + reward.name + '</h3>' +
-                  dupHtml +
+      if (reward.rewardType === 'cash') {
+        root.innerHTML =
+          '<div class="w-backdrop">' +
+            '<div class="w-modal" role="dialog" aria-modal="true" aria-label="캐쉬 획득">' +
+              '<div class="w-modal-head" style="background:' + reward.color + ';">' +
+                '<h2 class="w-modal-title">💰 캐쉬 당첨!</h2>' +
+              '</div>' +
+              '<div class="w-modal-body">' +
+                '<div class="result-box">' +
+                  '<div class="gacha-reveal-card" style="border-color:' + reward.color + ';">' +
+                    '<span class="shop-rarity-tag" style="background:' + reward.color + ';font-size:13px;padding:4px 12px;">' + reward.title + '</span>' +
+                    '<div class="gacha-art-big">💰</div>' +
+                    '<h3 class="result-headline">+' + reward.cashAmount.toLocaleString() + ' 캐쉬!</h3>' +
+                    '<div class="refund-pill">꾸미기 가게에서 원하는 장비를 살 수 있어!</div>' +
+                  '</div>' +
+                  '<button type="button" class="w-primary-btn is-blue" id="gx-next" style="width:100%;">' + nextBtnText + '</button>' +
                 '</div>' +
-                equipBtnHtml +
-                '<button type="button" class="w-primary-btn is-blue" id="gx-next" style="width:100%;">' + nextBtnText + '</button>' +
               '</div>' +
             '</div>' +
-          '</div>' +
-        '</div>';
+          '</div>';
+      } else {
+        const rInfo = reward.rarityInfo;
+        const dupHtml = reward.isDuplicate
+          ? '<div class="refund-pill">♻️ 이미 보유 중! 정가 100% <b>+' + reward.refundCash.toLocaleString() + ' 캐쉬</b> 환급!</div>'
+          : '<div class="refund-pill" style="background:#DCFCE7;border-color:#22C55E;color:#15803D;">✨ NEW! 새로운 ' + reward.slotLabel + ' 획득!' + (reward.pityTriggered ? ' (천장 확정!)' : '') + '</div>';
 
-      const eqBtn = document.getElementById('gx-equip');
-      if (eqBtn) {
-        eqBtn.addEventListener('click', function () {
-          WorldApp.state.equip(reward.slot, reward.id);
-          if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playEquip();
-          onChanged(reward.slot);
-          eqBtn.disabled = true;
-          eqBtn.textContent = '장착 완료!';
-        });
+        const equipBtnHtml = !reward.isDuplicate
+          ? '<button type="button" class="w-primary-btn is-green" id="gx-equip" style="width:100%;">바로 장착하기!</button>'
+          : '';
+
+        root.innerHTML =
+          '<div class="w-backdrop">' +
+            '<div class="w-modal" role="dialog" aria-modal="true" aria-label="아이템 획득">' +
+              '<div class="w-modal-head" style="background:' + rInfo.color + ';">' +
+                '<h2 class="w-modal-title">✨ ' + rInfo.label + ' 등급 획득!</h2>' +
+              '</div>' +
+              '<div class="w-modal-body">' +
+                '<div class="result-box">' +
+                  '<div class="gacha-reveal-card" style="border-color:' + rInfo.color + ';">' +
+                    '<span class="shop-rarity-tag" style="background:' + rInfo.color + ';font-size:13px;padding:4px 12px;">' + rInfo.label + ' · ' + reward.slotLabel + '</span>' +
+                    '<div class="gacha-art-big">' + renderThumbSVG(reward.kind, reward.id) + '</div>' +
+                    '<h3 class="result-headline">' + reward.name + '</h3>' +
+                    dupHtml +
+                  '</div>' +
+                  equipBtnHtml +
+                  '<button type="button" class="w-primary-btn is-blue" id="gx-next" style="width:100%;">' + nextBtnText + '</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>';
+
+        const eqBtn = document.getElementById('gx-equip');
+        if (eqBtn) {
+          eqBtn.addEventListener('click', function () {
+            WorldApp.state.equip(reward.slot, reward.id);
+            if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playEquip();
+            onChanged(reward.slot);
+            eqBtn.disabled = true;
+            eqBtn.textContent = '장착 완료!';
+          });
+        }
       }
 
       document.getElementById('gx-next').addEventListener('click', function () {
@@ -360,71 +435,286 @@
     renderClosedChest();
   }
 
-  /* ===================== 3. 설정 모달 (1학년/2학년 전환 + 단계 조정 + TTS) ===================== */
-  function openSettingsModal(opts) {
+  /* ===================== 3. 부모 확인 게이트 (설정 입장 전 곱셈 문제) ===================== */
+  const PARENT_GATE_POOL = [
+    { a: 12, b: 4 }, { a: 13, b: 4 }, { a: 14, b: 3 }, { a: 15, b: 3 },
+    { a: 16, b: 3 }, { a: 17, b: 3 }, { a: 18, b: 3 }, { a: 19, b: 3 },
+    { a: 14, b: 4 }, { a: 15, b: 4 }, { a: 16, b: 4 }, { a: 12, b: 6 },
+    { a: 13, b: 5 }, { a: 14, b: 5 }, { a: 12, b: 7 }, { a: 13, b: 6 },
+    { a: 17, b: 4 }, { a: 18, b: 4 }
+  ];
+
+  function makeParentQuiz() {
+    const p = PARENT_GATE_POOL[Math.floor(Math.random() * PARENT_GATE_POOL.length)];
+    const ans = p.a * p.b;
+    const set = {};
+    set[ans] = true;
+    const deltas = [-12, -10, -8, -6, -4, -3, 3, 4, 6, 8, 10, 12];
+    const choices = [ans];
+    while (choices.length < 4) {
+      const d = deltas[Math.floor(Math.random() * deltas.length)];
+      const cand = ans + d;
+      if (cand > 15 && !set[cand]) { set[cand] = true; choices.push(cand); }
+    }
+    for (let i = choices.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      const tmp = choices[i]; choices[i] = choices[j]; choices[j] = tmp;
+    }
+    return { expr: p.a + ' × ' + p.b + ' = ?', ans: ans, choices: choices };
+  }
+
+  function openParentGateModal(opts) {
     opts = opts || {};
-    const onGradeSwitch = opts.onGradeSwitch || function () {};
-    const onSettingsChanged = opts.onSettingsChanged || function () {};
-    const onClosed = opts.onClosed || function () {};
+    const onPassed = opts.onPassed || function () {};
+    const onCancel = opts.onCancel || function () {};
     const root = getModalRoot();
+    let quiz = makeParentQuiz();
+    let errText = '';
 
     function render() {
-      const g = WorldApp.state.getGrade();
-      const s = WorldApp.state.get();
-      const stages = WorldApp.stages.getStages(g);
-
-      const optionsHtml = stages.map(function (st) {
-        return '<option value="' + st.index + '"' + (st.index === s.stageIndex ? ' selected' : '') + '>' + st.fullLabel + '</option>';
-      }).join('');
-
       root.innerHTML =
         '<div class="w-backdrop">' +
-          '<div class="w-modal" role="dialog" aria-modal="true" aria-label="설정">' +
+          '<div class="w-modal" style="max-width:390px;" role="dialog" aria-modal="true" aria-label="부모님 확인">' +
             '<div class="w-modal-head">' +
-              '<h2 class="w-modal-title">⚙️ 게임 설정</h2>' +
-              '<button type="button" class="w-close-btn" id="set-close">✕</button>' +
+              '<h2 class="w-modal-title">🔒 부모님 확인</h2>' +
+              '<button type="button" class="w-close-btn" id="pg-close">✕</button>' +
             '</div>' +
             '<div class="w-modal-body">' +
-              '<div class="setting-section">' +
-                '<div class="setting-label">🎒 학년 모드 전환 (프로필 자동 분리 저장)</div>' +
-                '<div class="grade-switch-row">' +
-                  '<button type="button" class="grade-choice-btn' + (g === 1 ? ' active' : '') + '" data-grade="1">1학년 모드<br/><small style="font-size:12px;opacity:.85;">33단계 연산</small></button>' +
-                  '<button type="button" class="grade-choice-btn' + (g === 2 ? ' active' : '') + '" data-grade="2">2학년 모드<br/><small style="font-size:12px;opacity:.85;">54단계 (덧뺄→구구단)</small></button>' +
+              '<div class="result-box">' +
+                '<div style="font-size:14px;font-weight:800;color:#475569;">설정 메뉴는 부모님 전용이에요.<br/>아래 곱셈의 정답을 눌러 입장해 주세요.</div>' +
+                '<div class="pg-expr">' + quiz.expr + '</div>' +
+                (errText ? '<div style="color:#DC2626;font-weight:800;font-size:13px;">' + errText + '</div>' : '') +
+                '<div class="pg-choices">' +
+                  quiz.choices.map(function (c) {
+                    return '<button type="button" class="pg-choice-btn" data-ans="' + c + '">' + c + '</button>';
+                  }).join('') +
                 '</div>' +
               '</div>' +
-              '<div class="setting-section">' +
-                '<div class="setting-label">⛰️ 현재 산 던전 연산 단계 (직접 조정 가능)</div>' +
-                '<select class="stage-select" id="set-stage-sel">' + optionsHtml + '</select>' +
-              '</div>' +
-              '<div class="setting-section">' +
-                '<div class="setting-toggle-row">' +
-                  '<span>🔊 문제 자동 읽어주기 (TTS)</span>' +
-                  '<input type="checkbox" id="set-autoread" style="width:22px;height:22px;"' + (s.settings.autoRead ? ' checked' : '') + ' />' +
-                '</div>' +
-                '<div class="setting-toggle-row">' +
-                  '<span>🎵 효과음 켜기</span>' +
-                  '<input type="checkbox" id="set-sound" style="width:22px;height:22px;"' + (!s.settings.muted ? ' checked' : '') + ' />' +
-                '</div>' +
-              '</div>' +
-              '<button type="button" class="w-primary-btn is-blue" id="set-done" style="width:100%;">확인</button>' +
             '</div>' +
           '</div>' +
         '</div>';
 
+      document.getElementById('pg-close').addEventListener('click', function () {
+        root.innerHTML = '';
+        onCancel();
+      });
+
+      root.querySelectorAll('.pg-choice-btn').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const v = Number(b.getAttribute('data-ans'));
+          if (v === quiz.ans) {
+            if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playPop();
+            root.innerHTML = '';
+            onPassed();
+          } else {
+            if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playGentleWrong();
+            errText = '앗, 틀렸어요! 새 문제로 다시 확인해 주세요.';
+            quiz = makeParentQuiz();
+            render();
+          }
+        });
+      });
+    }
+    render();
+  }
+
+  /* ===================== 4. 부모님 설정 모달 ===================== */
+  function openSettingsModal(opts) {
+    opts = opts || {};
+    const onGradeSwitch = opts.onGradeSwitch || function () {};
+    const onSettingsChanged = opts.onSettingsChanged || function () {};
+    const onToast = opts.onToast || function () {};
+    const onClosed = opts.onClosed || function () {};
+    const root = getModalRoot();
+
+    let statusNotice = '';
+
+    function render() {
+      const g = WorldApp.state.getGrade();
+      const s = WorldApp.state.get();
+      const g1Stages = WorldApp.stages.getStages(1);
+      const g2Stages = WorldApp.stages.getStages(2);
+      const g1Cur = WorldApp.state.getGradeStageIndex(1);
+      const g2Cur = WorldApp.state.getGradeStageIndex(2);
+      const snapMeta = WorldApp.state.getSnapshotMeta();
+      const snapStr = snapMeta
+        ? ('마지막 저장: ' + new Date(snapMeta.savedAt).toLocaleString('ko-KR'))
+        : '저장된 스냅샷 없음';
+
+      // 구글 라이브 TTS 상태 확인
+      const sp = global.MathBank && global.MathBank.speech;
+      const spSt = sp && sp.getStatus ? sp.getStatus() : { mode: 'device', hasKey: false, sharedKey: false, connected: false, voice: 'Aoede', engine: 'auto' };
+      const spCfg = sp && sp.getLiveConfig ? sp.getLiveConfig() : { apiKey: '', voice: 'Aoede', engine: 'auto' };
+
+      let ttsBadgeCls = 'is-device';
+      let ttsBadgeTxt = '기기 기본 TTS';
+      if (spSt.mode === 'live' && spSt.connected) {
+        ttsBadgeCls = 'is-live';
+        ttsBadgeTxt = '🟢 구글 라이브 TTS 연결됨';
+      } else if (spSt.mode === 'live' && spSt.hasKey) {
+        ttsBadgeCls = 'is-ready';
+        ttsBadgeTxt = '🔵 구글 라이브 TTS 준비됨 (테스트 시 연결)';
+      }
+
+      const keySourceTxt = spSt.hasKey
+        ? (spSt.sharedKey ? '다른 앱(word/문제은행) 공유 API 키 자동 연동 중' : '직접 입력된 API 키 사용 중')
+        : 'API 키 미등록 (현재 기기 기본 음성으로 동작)';
+
+      root.innerHTML =
+        '<div class="w-backdrop">' +
+          '<div class="w-modal" role="dialog" aria-modal="true" aria-label="부모님 설정">' +
+            '<div class="w-modal-head">' +
+              '<h2 class="w-modal-title">⚙️ 부모님 관리 설정</h2>' +
+              '<button type="button" class="w-close-btn" id="set-close">✕</button>' +
+            '</div>' +
+            '<div class="w-modal-body">' +
+              (statusNotice ? '<div class="refund-pill" style="display:block;text-align:center;margin-bottom:10px;background:#DCFCE7;border-color:#22C55E;color:#15803D;">' + statusNotice + '</div>' : '') +
+
+              // 1) 학년 모드 전환
+              '<div class="setting-section">' +
+                '<div class="setting-label"><span>🎒 현재 플레이 학년 모드</span><small style="color:#64748B;">프로필 분리 저장</small></div>' +
+                '<div class="grade-switch-row">' +
+                  '<button type="button" class="grade-choice-btn' + (g === 1 ? ' active' : '') + '" data-grade="1">1학년 모드<br/><small style="font-size:11px;opacity:.85;">33단계 연산</small></button>' +
+                  '<button type="button" class="grade-choice-btn' + (g === 2 ? ' active' : '') + '" data-grade="2">2학년 모드<br/><small style="font-size:11px;opacity:.85;">54단계 (덧뺄→구구단)</small></button>' +
+                '</div>' +
+              '</div>' +
+
+              // 2) 학년별 연산 단계 수정 & 현 단계 저장
+              '<div class="setting-section">' +
+                '<div class="setting-label"><span>⛰️ 학년별 연산 단계 수정 & 저장</span></div>' +
+                '<div class="stage-row">' +
+                  '<span class="stage-row-title">1학년 연산 단계 (1~' + g1Stages.length + '단계)</span>' +
+                  '<select class="stage-select" id="set-g1-stage">' +
+                    g1Stages.map(function (st) {
+                      return '<option value="' + st.index + '"' + (st.index === g1Cur ? ' selected' : '') + '>' + st.fullLabel + '</option>';
+                    }).join('') +
+                  '</select>' +
+                '</div>' +
+                '<div class="stage-row">' +
+                  '<span class="stage-row-title">2학년 연산 단계 (1~' + g2Stages.length + '단계)</span>' +
+                  '<select class="stage-select" id="set-g2-stage">' +
+                    g2Stages.map(function (st) {
+                      return '<option value="' + st.index + '"' + (st.index === g2Cur ? ' selected' : '') + '>' + st.fullLabel + '</option>';
+                    }).join('') +
+                  '</select>' +
+                '</div>' +
+                '<div class="btn-row-2">' +
+                  '<button type="button" class="w-primary-btn is-green" id="btn-save-stage-snap">💾 현 단계 저장</button>' +
+                  '<button type="button" class="w-primary-btn is-slate" id="btn-restore-snap"' + (snapMeta ? '' : ' disabled') + '>📂 저장본 복원</button>' +
+                '</div>' +
+                '<div class="mini-hint">' + snapStr + ' · 단계를 변경하고 저장하면 다음 던전 입장부터 바로 적용됩니다.</div>' +
+              '</div>' +
+
+              // 3) 구글 라이브 TTS 연결 확인
+              '<div class="setting-section">' +
+                '<div class="setting-label"><span>🔊 구글 라이브 TTS 연결 확인</span></div>' +
+                '<div class="tts-status-card">' +
+                  '<div>상태: <span class="tts-badge ' + ttsBadgeCls + '" id="tts-st-badge">' + ttsBadgeTxt + '</span></div>' +
+                  '<div>API 키: <b>' + keySourceTxt + '</b></div>' +
+                '</div>' +
+                '<div class="btn-row-2" style="margin-top:0;margin-bottom:8px;">' +
+                  '<select class="stage-select" id="set-tts-engine">' +
+                    '<option value="auto"' + (spCfg.engine !== 'device' ? ' selected' : '') + '>엔진: 자동 (Live 우선)</option>' +
+                    '<option value="device"' + (spCfg.engine === 'device' ? ' selected' : '') + '>엔진: 기기 기본만</option>' +
+                  '</select>' +
+                  '<select class="stage-select" id="set-tts-voice">' +
+                    '<option value="Aoede"' + (spCfg.voice !== 'Puck' ? ' selected' : '') + '>👩 여자 선생님 (Aoede)</option>' +
+                    '<option value="Puck"' + (spCfg.voice === 'Puck' ? ' selected' : '') + '>👨 남자 선생님 (Puck)</option>' +
+                  '</select>' +
+                '</div>' +
+                '<input type="password" class="setting-input" id="set-tts-apikey" placeholder="Gemini API 키 직접 입력 (비워두면 공유 키 사용)" value="' + (spCfg.apiKey || '') + '" />' +
+                '<div class="btn-row-2">' +
+                  '<button type="button" class="w-primary-btn is-blue" id="btn-tts-save">🔑 키·음성 저장</button>' +
+                  '<button type="button" class="w-primary-btn is-green" id="btn-tts-test">🔊 연결 테스트</button>' +
+                '</div>' +
+                '<div class="setting-toggle-row" style="margin-top:6px;">' +
+                  '<span>문제 열릴 때 자동 읽어주기</span>' +
+                  '<input type="checkbox" id="set-autoread" style="width:20px;height:20px;"' + (s.settings.autoRead ? ' checked' : '') + ' />' +
+                '</div>' +
+                '<div class="setting-toggle-row">' +
+                  '<span>효과음 켜기</span>' +
+                  '<input type="checkbox" id="set-sound" style="width:20px;height:20px;"' + (!s.settings.muted ? ' checked' : '') + ' />' +
+                '</div>' +
+              '</div>' +
+
+              // 4) 장비 관리 (모든 장비 개방 / 장비 초기화)
+              '<div class="setting-section">' +
+                '<div class="setting-label"><span>🧰 장비 관리 (' + g + '학년 프로필)</span></div>' +
+                '<div class="btn-row-2" style="margin-top:0;">' +
+                  '<button type="button" class="w-primary-btn" id="btn-unlock-all">✨ 모든 장비 개방</button>' +
+                  '<button type="button" class="w-primary-btn is-danger" id="btn-reset-equip">🔄 장비 초기화</button>' +
+                '</div>' +
+                '<div class="mini-hint">• <b>장비 초기화</b>: 캐쉬 0, 기본 영웅(아폴론) + 나무 검 1개로 되돌림 (연산 단계는 유지)<br/>• <b>기존 올림푸스 수학게임</b>의 데이터와는 전혀 공유되지 않습니다.</div>' +
+              '</div>' +
+
+              '<button type="button" class="w-primary-btn is-blue" id="set-done" style="width:100%;">설정 닫기</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      // 학년 전환
       root.querySelectorAll('[data-grade]').forEach(function (b) {
         b.addEventListener('click', function () {
           const nextG = Number(b.getAttribute('data-grade'));
           if (nextG !== WorldApp.state.getGrade()) {
             WorldApp.state.setGrade(nextG);
+            statusNotice = '🎒 ' + nextG + '학년 모드로 전환했어요!';
             onGradeSwitch(nextG);
             render();
           }
         });
       });
 
-      document.getElementById('set-stage-sel').addEventListener('change', function (e) {
-        WorldApp.state.setStageIndex(Number(e.target.value));
+      // 학년별 단계 수정 & 현 단계 저장
+      document.getElementById('btn-save-stage-snap').addEventListener('click', function () {
+        const g1Idx = Number(document.getElementById('set-g1-stage').value);
+        const g2Idx = Number(document.getElementById('set-g2-stage').value);
+        WorldApp.state.setGradeStageIndex(1, g1Idx);
+        WorldApp.state.setGradeStageIndex(2, g2Idx);
+        WorldApp.state.saveSnapshot();
+        statusNotice = '💾 1학년(' + (g1Idx + 1) + '단계) · 2학년(' + (g2Idx + 1) + '단계) 현 단계 저장 완료!';
         onSettingsChanged();
+        render();
+      });
+
+      document.getElementById('btn-restore-snap').addEventListener('click', function () {
+        if (!global.confirm('마지막으로 저장한 단계와 프로필 스냅샷으로 복원할까요?')) return;
+        if (WorldApp.state.restoreSnapshot()) {
+          statusNotice = '📂 저장된 스냅샷으로 복원했어요!';
+          onGradeSwitch(WorldApp.state.getGrade());
+          render();
+        }
+      });
+
+      // 구글 라이브 TTS 설정 저장 & 테스트
+      document.getElementById('btn-tts-save').addEventListener('click', function () {
+        if (sp && sp.setLiveConfig) {
+          sp.setLiveConfig({
+            engine: document.getElementById('set-tts-engine').value,
+            voice: document.getElementById('set-tts-voice').value,
+            apiKey: document.getElementById('set-tts-apikey').value.trim()
+          });
+          statusNotice = '🔑 구글 라이브 TTS 설정을 저장했어요!';
+          render();
+        }
+      });
+
+      document.getElementById('btn-tts-test').addEventListener('click', function () {
+        if (!sp) return;
+        sp.setLiveConfig({
+          engine: document.getElementById('set-tts-engine').value,
+          voice: document.getElementById('set-tts-voice').value,
+          apiKey: document.getElementById('set-tts-apikey').value.trim()
+        });
+        statusNotice = '🔊 테스트 음성을 재생하고 연결을 확인 중이에요...';
+        render();
+        sp.speak('안녕하세요! 올림포스 수학 월드 음성이 정상적으로 연결되었습니다.', true, function () {
+          const after = sp.getStatus ? sp.getStatus() : {};
+          statusNotice = after.connected
+            ? '🟢 구글 라이브 TTS 연결 성공!'
+            : (after.hasKey ? '🟡 Live 연결 응답 지연으로 기기 음성 폴백됨' : '⚪ 기기 기본 음성으로 정상 재생됨');
+          if (document.getElementById('set-close')) render();
+        });
       });
 
       document.getElementById('set-autoread').addEventListener('change', function (e) {
@@ -439,7 +729,29 @@
         onSettingsChanged();
       });
 
-      const closeFn = function () { root.innerHTML = ''; onClosed(); };
+      // 모든 장비 개방
+      document.getElementById('btn-unlock-all').addEventListener('click', function () {
+        if (!global.confirm(g + '학년 프로필의 모든 영웅·무기·투구·의상을 개방할까요?')) return;
+        WorldApp.state.unlockAllEquipment();
+        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playVictory();
+        statusNotice = '✨ ' + g + '학년 모든 영웅과 장비를 개방했어요!';
+        onSettingsChanged();
+        render();
+      });
+
+      // 장비 초기화 (2중 확인)
+      document.getElementById('btn-reset-equip').addEventListener('click', function () {
+        if (!global.confirm(g + '학년 프로필의 보유 캐쉬와 장비를 초기 상태(아폴론 + 나무 검 1개)로 되돌릴까요?')) return;
+        WorldApp.state.resetEquipmentOnly();
+        statusNotice = '🔄 ' + g + '학년 장비를 초기 상태로 되돌렸어요!';
+        onGradeSwitch(g);
+        render();
+      });
+
+      const closeFn = function () {
+        root.innerHTML = '';
+        onClosed();
+      };
       document.getElementById('set-close').addEventListener('click', closeFn);
       document.getElementById('set-done').addEventListener('click', closeFn);
     }
@@ -450,6 +762,7 @@
   WorldApp.shop = {
     openShopModal: openShopModal,
     openGachaModal: openGachaModal,
+    openParentGateModal: openParentGateModal,
     openSettingsModal: openSettingsModal
   };
 })(window);

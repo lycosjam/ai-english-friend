@@ -1,12 +1,12 @@
 /* =========================================================
-   js/app.js · 올림포스 3D 수학 월드 메인 컨트롤러
+   js/app.js · 올림포스 3D 수학 월드 v2 메인 컨트롤러
    ========================================================= */
 (function (global) {
   'use strict';
   const WorldApp = (global.WorldApp = global.WorldApp || {});
 
   let engine = null;
-  let dungeonSession = null; // { stage, questions, solvedMap, firstTryCount, streak, earnedCash }
+  let dungeonSession = null; // { grade, stageIndex, stage, questions, nodesState, solvedMap, firstTryCount, earnedCash }
   let weaponDrawerOpen = false;
 
   function showToast(msg) {
@@ -19,19 +19,29 @@
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2250);
   }
 
+  function persistDungeonSession() {
+    if (!dungeonSession) return;
+    if (engine) dungeonSession.nodesState = engine.exportNodesState();
+    WorldApp.state.saveActiveDungeon(dungeonSession);
+  }
+
   function renderWeaponSlot() {
     const s = WorldApp.state.get();
     const data = global.MythRPG && global.MythRPG.data;
     const art = global.MythRPG && global.MythRPG.art;
-    const w = data && data.getItem(s.equipped.weaponId);
+    const isOff = !!s.unequipped.weapon || !s.equipped.weaponId;
+    const w = !isOff && data ? data.getItem(s.equipped.weaponId) : null;
     const rInfo = WorldApp.state.getRarityInfo(w ? w.rarity : 'common');
+    const hits = WorldApp.state.getWeaponMiningHits();
 
     const dot = document.getElementById('ws-rarity-dot');
+    const hitsBadge = document.getElementById('ws-hits-badge');
     const ico = document.getElementById('ws-icon');
     const nm = document.getElementById('ws-name');
-    if (dot) dot.style.background = rInfo.color;
-    if (ico) ico.innerHTML = (art && art.renderItemThumb && w) ? art.renderItemThumb(w, false) : '🗡️';
-    if (nm) nm.textContent = w ? w.name : '나무 검';
+    if (dot) dot.style.background = isOff ? '#94A3B8' : rInfo.color;
+    if (hitsBadge) hitsBadge.textContent = hits + '타';
+    if (ico) ico.innerHTML = (w && art && art.renderItemThumb) ? art.renderItemThumb(w, false) : '✋';
+    if (nm) nm.textContent = w ? w.name : '맨손';
   }
 
   function renderWeaponDrawer() {
@@ -44,17 +54,29 @@
     const s = WorldApp.state.get();
     const owned = WorldApp.state.getOwnedWeapons();
     const art = global.MythRPG && global.MythRPG.art;
+    const isBare = !!s.unequipped.weapon || !s.equipped.weaponId;
 
-    listEl.innerHTML = owned.map(function (w) {
-      const isEq = s.equipped.weaponId === w.id;
+    const bareCard =
+      '<button type="button" class="wd-item' + (isBare ? ' is-equipped' : '') + '" data-wid="__bare__">' +
+        '<div class="wd-item-ico">✋</div>' +
+        '<div class="wd-item-name">맨손(벗기)</div>' +
+        '<div class="wd-item-hits">6타</div>' +
+      '</button>';
+
+    const weaponCards = owned.map(function (w) {
+      const isEq = !isBare && s.equipped.weaponId === w.id;
       const thumb = (art && art.renderItemThumb) ? art.renderItemThumb(w, false) : '⚔️';
+      const rInfo = WorldApp.state.getRarityInfo(w.rarity);
       return (
         '<button type="button" class="wd-item' + (isEq ? ' is-equipped' : '') + '" data-wid="' + w.id + '">' +
           '<div class="wd-item-ico">' + thumb + '</div>' +
           '<div class="wd-item-name">' + w.name + '</div>' +
+          '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타</div>' +
         '</button>'
       );
     }).join('');
+
+    listEl.innerHTML = weaponCards + bareCard;
   }
 
   function syncHUD() {
@@ -74,9 +96,9 @@
     document.getElementById('hud-dungeon-progress').classList.toggle('is-hidden', !inDungeon);
 
     if (inDungeon) {
-      const solvedCnt = Object.keys(dungeonSession.solvedMap).length;
+      const solvedCnt = Object.keys(dungeonSession.solvedMap || {}).length;
       document.getElementById('hud-rock-count').textContent = solvedCnt + ' / ' + dungeonSession.questions.length;
-      document.getElementById('hud-correct-count').textContent = String(dungeonSession.firstTryCount);
+      document.getElementById('hud-correct-count').textContent = String(dungeonSession.firstTryCount || 0);
     }
 
     const boxBtn = document.getElementById('btn-open-pending-box');
@@ -88,33 +110,52 @@
     renderWeaponDrawer();
   }
 
-  function startMountainDungeon() {
+  function startOrResumeMountainDungeon() {
     weaponDrawerOpen = false;
     const g = WorldApp.state.getGrade();
     const s = WorldApp.state.get();
-    const gen = WorldApp.stages.generateDungeonQuestions(g, s.stageIndex, 10);
+    const hits = WorldApp.state.getWeaponMiningHits();
+    const saved = WorldApp.state.getActiveDungeon();
 
+    // 저장된 진행 중 던전이 있고 현재 학년과 일치하면 이어하기!
+    if (saved && saved.grade === g && Array.isArray(saved.questions) && saved.questions.length > 0) {
+      dungeonSession = saved;
+      engine.enterMountainDungeon(saved.questions.length, hits, saved.nodesState || null);
+      syncHUD();
+      const solvedCnt = Object.keys(saved.solvedMap || {}).length;
+      showToast('⛰️ 산 던전 이어하기! (' + solvedCnt + ' / ' + saved.questions.length + ')');
+      return;
+    }
+
+    // 새로 시작: 매번 새로운 랜덤 연산 문제 15개 생성
+    const gen = WorldApp.stages.generateDungeonQuestions(g, s.stageIndex, WorldApp.state.DUNGEON_QUESTION_COUNT);
     dungeonSession = {
+      grade: g,
+      stageIndex: s.stageIndex,
       stage: gen.stage,
       questions: gen.questions,
+      nodesState: null,
       solvedMap: {},
       firstTryCount: 0,
-      streak: 0,
-      earnedCash: 0
+      earnedCash: 0,
+      createdAt: Date.now()
     };
 
-    const hits = WorldApp.state.getWeaponMiningHits();
-    engine.enterMountainDungeon(gen.questions.length, hits);
+    engine.enterMountainDungeon(gen.questions.length, hits, null);
+    persistDungeonSession();
     syncHUD();
-    showToast('⛰️ ' + gen.stage.fullLabel + ' 시작!');
+    showToast('⛰️ ' + gen.stage.fullLabel + ' (15문제) 시작!');
   }
 
   function returnToHub() {
     weaponDrawerOpen = false;
+    if (dungeonSession) {
+      persistDungeonSession(); // 나가기 직전 현재 상태 저장!
+    }
     dungeonSession = null;
     engine.returnToHub();
     syncHUD();
-    showToast('🏝️ 메인 섬으로 돌아왔어요!');
+    showToast('🏝️ 진행을 저장하고 메인 섬으로 돌아왔어요!');
   }
 
   function openDungeonQuiz(nodeIndex) {
@@ -134,24 +175,16 @@
         dungeonSession.solvedMap[nodeIndex] = true;
         if (res.firstTry) {
           dungeonSession.firstTryCount += 1;
-          dungeonSession.streak += 1;
-        } else {
-          dungeonSession.streak = 0;
         }
 
-        const reward = WorldApp.state.calcQuestionCash(
-          WorldApp.state.get().stageIndex,
-          res.firstTry,
-          dungeonSession.streak
-        );
+        const reward = WorldApp.state.calcQuestionCash();
         WorldApp.state.addCash(reward.total);
         dungeonSession.earnedCash += reward.total;
 
         engine.completeMineNode(nodeIndex);
+        persistDungeonSession();
         syncHUD();
-
-        const bonusTxt = reward.comboBonus > 0 ? (' (🔥 콤보 +' + reward.comboBonus + '!)') : '';
-        showToast('💰 +' + reward.total + ' 캐쉬 획득!' + bonusTxt);
+        showToast('💰 +' + reward.total + ' 캐쉬 획득!');
       },
       onCancel: function () {
         engine.setPaused(false);
@@ -201,6 +234,9 @@
     WorldApp.shop.openShopModal({
       onChanged: function (slot) {
         engine.refreshHero(WorldApp.state.get().equipped, slot);
+        if (slot === 'weapon') {
+          engine.updateWeaponMiningPower(WorldApp.state.getWeaponMiningHits());
+        }
         syncHUD();
       },
       onClosed: function () {
@@ -217,6 +253,9 @@
     WorldApp.shop.openGachaModal({
       onChanged: function (slot) {
         engine.refreshHero(WorldApp.state.get().equipped, slot);
+        if (slot === 'weapon') {
+          engine.updateWeaponMiningPower(WorldApp.state.getWeaponMiningHits());
+        }
         syncHUD();
       },
       onClosed: function () {
@@ -226,31 +265,41 @@
     });
   }
 
-  function openSettings() {
+  function openParentSettingsFlow() {
     weaponDrawerOpen = false;
     renderWeaponDrawer();
     engine.setPaused(true);
-    WorldApp.shop.openSettingsModal({
-      onGradeSwitch: function (nextG) {
-        if (dungeonSession) {
-          dungeonSession = null;
-          engine.returnToHub();
-        }
-        engine.refreshHero(WorldApp.state.get().equipped, null);
-        syncHUD();
-        showToast('🎒 ' + nextG + '학년 모드로 전환했어요!');
+    WorldApp.shop.openParentGateModal({
+      onPassed: function () {
+        WorldApp.shop.openSettingsModal({
+          onGradeSwitch: function (nextG) {
+            if (dungeonSession) {
+              persistDungeonSession();
+              dungeonSession = null;
+              engine.returnToHub();
+            }
+            engine.refreshHero(WorldApp.state.get().equipped, null);
+            syncHUD();
+            showToast('🎒 ' + nextG + '학년 프로필 적용!');
+          },
+          onSettingsChanged: function () {
+            engine.refreshHero(WorldApp.state.get().equipped, null);
+            syncHUD();
+          },
+          onToast: showToast,
+          onClosed: function () {
+            engine.setPaused(false);
+            syncHUD();
+          }
+        });
       },
-      onSettingsChanged: function () {
-        syncHUD();
-      },
-      onClosed: function () {
+      onCancel: function () {
         engine.setPaused(false);
-        syncHUD();
       }
     });
   }
 
-  /* ===================== 가상 조이스틱 바인딩 ===================== */
+  /* ===================== 가상 조이스틱 + 이동 중 멀티터치 점프 바인딩 ===================== */
   function bindJoystick() {
     const base = document.getElementById('joystick-base');
     const knob = document.getElementById('joystick-knob');
@@ -279,6 +328,7 @@
 
     base.addEventListener('pointerdown', function (e) {
       e.preventDefault();
+      if (activeId !== null) return;
       activeId = e.pointerId;
       const rect = base.getBoundingClientRect();
       cx = rect.left + rect.width / 2;
@@ -304,20 +354,28 @@
     });
   }
 
-  /* ===================== UI 버튼 바인딩 ===================== */
   function bindUI() {
     bindJoystick();
 
-    document.getElementById('btn-jump').addEventListener('click', function () {
+    // 점프 버튼: pointerdown으로 즉시 반응 (조이스틱과 동시 멀티터치 이동+점프 완벽 지원!)
+    const jumpBtn = document.getElementById('btn-jump');
+    jumpBtn.addEventListener('pointerdown', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      jumpBtn.classList.add('is-pressed');
       if (engine) engine.jump();
     });
+    const clearJumpPress = function () { jumpBtn.classList.remove('is-pressed'); };
+    jumpBtn.addEventListener('pointerup', clearJumpPress);
+    jumpBtn.addEventListener('pointercancel', clearJumpPress);
+    jumpBtn.addEventListener('pointerleave', clearJumpPress);
 
     document.getElementById('btn-context-action').addEventListener('click', function () {
       if (engine) engine.interactNearest();
     });
 
-    document.getElementById('btn-grade-badge').addEventListener('click', openSettings);
-    document.getElementById('btn-settings').addEventListener('click', openSettings);
+    document.getElementById('btn-grade-badge').addEventListener('click', openParentSettingsFlow);
+    document.getElementById('btn-settings').addEventListener('click', openParentSettingsFlow);
     document.getElementById('btn-open-pending-box').addEventListener('click', openGacha);
     document.getElementById('btn-return-hub').addEventListener('click', returnToHub);
 
@@ -337,7 +395,6 @@
       syncHUD();
     });
 
-    // 보유 무기 빠른 교체 슬롯
     document.getElementById('btn-weapon-slot').addEventListener('click', function () {
       weaponDrawerOpen = !weaponDrawerOpen;
       renderWeaponDrawer();
@@ -347,13 +404,34 @@
       const item = e.target.closest('[data-wid]');
       if (!item) return;
       const wid = item.getAttribute('data-wid');
-      WorldApp.state.equip('weapon', wid);
+      if (wid === '__bare__') {
+        WorldApp.state.equip('weapon', null);
+        showToast('✋ 맨손 상태 (6타 채굴)');
+      } else {
+        WorldApp.state.equip('weapon', wid);
+        const w = global.MythRPG && global.MythRPG.data && global.MythRPG.data.getItem(wid);
+        const hits = WorldApp.state.getWeaponMiningHits();
+        if (w) showToast('⚔️ ' + w.name + ' 장착! (' + hits + '타 채굴)');
+      }
       if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playEquip();
-      if (engine) engine.refreshHero(WorldApp.state.get().equipped, 'weapon');
+      if (engine) {
+        engine.refreshHero(WorldApp.state.get().equipped, 'weapon');
+        engine.updateWeaponMiningPower(WorldApp.state.getWeaponMiningHits());
+      }
       weaponDrawerOpen = false;
       syncHUD();
-      const w = global.MythRPG && global.MythRPG.data && global.MythRPG.data.getItem(wid);
-      if (w) showToast('⚔️ ' + w.name + ' 장착!');
+    });
+
+    // 앱 백그라운드 전환 시 현재 던전 상태 자동 저장
+    document.addEventListener('visibilitychange', function () {
+      if (document.visibilityState === 'hidden') {
+        persistDungeonSession();
+        WorldApp.state.save();
+      }
+    });
+    global.addEventListener('pagehide', function () {
+      persistDungeonSession();
+      WorldApp.state.save();
     });
   }
 
@@ -374,9 +452,10 @@
 
     engine = WorldApp.world3d.create(canvasWrap, {
       onOpenShop: openShop,
-      onEnterMountain: startMountainDungeon,
+      onEnterMountain: startOrResumeMountainDungeon,
       onOpenQuiz: openDungeonQuiz,
       onOpenSummitChest: openSummitChest,
+      onNodesChanged: function () { persistDungeonSession(); },
       onToast: showToast,
       onContextChange: function (info) {
         if (info.guide && info.guide !== lastGuide) {

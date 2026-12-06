@@ -3,6 +3,7 @@
    - 기존 math-bank-1/js/drill-bank.js 의 1학년 13종 · 2학년 20종을
      가로셈 → 세로셈 → 가로+세로 혼합으로 세분화
    - 2학년은 덧셈·뺄셈 10종 완료 후 곱셈구구(2→5→3→4→6→7→8→9→0·1단→□찾기) 순서
+   - 던전 입장 시마다 crypto 난수 기반 고유 시드로 매번 새로운 문제 15개 출제
    ========================================================= */
 (function (global) {
   'use strict';
@@ -14,7 +15,6 @@
     mix:   { suffix: '가로·세로 혼합', badge: '혼합' }
   };
 
-  /* 1학년 13개 유형 (순차 난이도 정렬) */
   const G1_RAW = [
     { topicId: 'g1-compose',    name: '수 모으기 (10 이하)',     supportsVert: true },
     { topicId: 'g1-split',      name: '10 만들기·가르기 □찾기',  supportsVert: false },
@@ -31,9 +31,8 @@
     { topicId: 'g1-sub-2d1d-b', name: '두 자리 − 한 자리(내림)', supportsVert: true }
   ];
 
-  /* 2학년 20개 유형: 덧셈·뺄셈 먼저 완료 → 그다음 곱셈구구 */
   const G2_RAW = [
-    // Part A: 덧셈·뺄셈
+    // Part A: 덧셈·뺄셈 먼저 완료
     { topicId: 'g2-add-2d1d-nc', name: '두 자리 + 한 자리(무)',   supportsVert: true },
     { topicId: 'g2-sub-2d1d-nc', name: '두 자리 − 한 자리(무)',   supportsVert: true },
     { topicId: 'g2-add-2d1d-c',  name: '두 자리 + 한 자리(올림)', supportsVert: true },
@@ -95,13 +94,25 @@
     return list[i];
   }
 
+  function makeFreshSeed(grade, stageNo) {
+    let randPart = '';
+    try {
+      if (global.crypto && global.crypto.getRandomValues) {
+        const arr = new Uint32Array(2);
+        global.crypto.getRandomValues(arr);
+        randPart = arr[0].toString(36) + '-' + arr[1].toString(36);
+      }
+    } catch (_) {}
+    if (!randPart) randPart = Math.random().toString(36).slice(2) + '-' + Math.floor(Math.random() * 999999);
+    return 'MW2-G' + grade + '-S' + stageNo + '-' + Date.now().toString(36) + '-' + randPart;
+  }
+
   function generateDungeonQuestions(grade, stageIndex, count) {
     const stage = getStage(grade, stageIndex);
-    const qCount = Math.max(4, Math.min(20, Number(count) || 10));
+    const qCount = Math.max(4, Math.min(20, Number(count) || 15));
 
-    // 기존 math-bank-1/js/drill-bank.js 직접 호출
     if (global.MathBank && global.MathBank.drillBank && global.MathBank.drillBank.buildRound) {
-      const seed = 'MW-G' + stage.grade + '-S' + stage.stageNo + '-' + Date.now().toString(36) + '-' + Math.floor(Math.random() * 9999);
+      const seed = makeFreshSeed(stage.grade, stage.stageNo);
       const round = global.MathBank.drillBank.buildRound({
         seed: seed,
         topicIds: [stage.topicId],
@@ -110,24 +121,30 @@
       });
       if (round && Array.isArray(round.questions) && round.questions.length) {
         return {
+          seed: seed,
           stage: stage,
           questions: round.questions.map(function (q, idx) {
-            return Object.assign({}, q, {
+            return {
               num: idx + 1,
-              hints: [] // 연산 문제는 힌트 없음
-            });
+              fp: q.fp || ('q_' + idx),
+              prompt: q.prompt || '계산해 보세요.',
+              speechText: q.speechText || '',
+              visual: q.visual || null,
+              answer: String(q.answer),
+              hints: [] // 연산 문제 힌트 없음
+            };
           })
         };
       }
     }
 
-    // 혹시 외부 스크립트가 로드되지 않았을 때를 위한 안전 폴백
     const fallbackQs = [];
     for (let i = 0; i < qCount; i++) {
       const a = Math.floor(Math.random() * 8) + 1;
       const b = Math.floor(Math.random() * (9 - a)) + 1;
       fallbackQs.push({
         num: i + 1,
+        fp: 'fb_' + i + '_' + a + '_' + b,
         prompt: '계산해 보세요.',
         speechText: a + ' 더하기 ' + b + '는 얼마인가요?',
         visual: { type: 'formula-card', html: '<b>' + a + ' + ' + b + ' =</b> <span class="inline-blank"></span>' },
@@ -135,7 +152,7 @@
         hints: []
       });
     }
-    return { stage: stage, questions: fallbackQs };
+    return { seed: makeFreshSeed(stage.grade, stage.stageNo), stage: stage, questions: fallbackQs };
   }
 
   WorldApp.stages = {

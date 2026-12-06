@@ -1,15 +1,15 @@
 /* =========================================================
-   js/world3d.js · 올림포스 3D 월드맵 & 산 던전 실시간 탐험 엔진
-   - 기존 math-myth-2/vendor/three.module.js & CuteChibiHeroRig 재활용
+   js/world3d.js · 올림포스 3D 월드맵 & 산 던전 실시간 탐험 엔진 (v2)
    - 메인월드: 꾸미기 가게(개방), 산 던전 포털(개방), 바다·사막·화산·박물관(잠금)
-   - 산 던전: 10개 채굴 바위(바위→흙→비석 3단계), 점프 단차, 3D 방향 화살표, 정상 보물상자
+   - 산 던전: 15개 채굴 바위(점프 발판 3개 포함), 바위→흙→비석 3단계, 3D 방향 화살표, 정상 보물상자
+   - 이동 중 점프 완벽 지원 (공중 수평이동 + 점프 발판 착지)
+   - 던전 진행 이어하기 복원 & 무기 교체 시 남은 타격수 즉시 반영
    ========================================================= */
 import * as THREE from '../../math-myth-2/vendor/three.module.js';
 import { CuteChibiHeroRig } from '../../math-myth-2/js/myth-3d.js';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
-/* ===================== 유틸리티: 3D 플로팅 표지판 스프라이트 ===================== */
 function createLabelSprite(text, opts = {}) {
   const cvs = document.createElement('canvas');
   cvs.width = 512;
@@ -20,9 +20,8 @@ function createLabelSprite(text, opts = {}) {
   const fg = opts.fg || '#FFFFFF';
 
   ctx.clearRect(0, 0, 512, 128);
-  const r = 34;
   ctx.beginPath();
-  ctx.roundRect(18, 18, 476, 92, r);
+  ctx.roundRect(18, 18, 476, 92, 34);
   ctx.fillStyle = bg;
   ctx.fill();
   ctx.lineWidth = 8;
@@ -85,23 +84,21 @@ function buildVoxelTree(x, z, scale = 1, pine = false) {
   return g;
 }
 
-/* ===================== 1. 메인월드 (올림포스 허브 섬) 빌더 ===================== */
+/* ===================== 1. 메인월드 (허브 섬) ===================== */
 function buildHubGroup() {
   const grp = new THREE.Group();
   grp.name = 'HubWorld';
   const interactables = [];
   const animated = [];
 
-  // 바다 바닥
   const ocean = new THREE.Mesh(
-    new THREE.PlaneGeometry(140, 140),
+    new THREE.PlaneGeometry(150, 150),
     toonMat(0x38BDF8, { rough: 0.35, metal: 0.1 })
   );
   ocean.rotation.x = -Math.PI / 2;
   ocean.position.y = -0.55;
   grp.add(ocean);
 
-  // 메인 섬 대지 (초원 + 모래 테두리)
   const sandBase = new THREE.Mesh(new THREE.BoxGeometry(27.5, 1.1, 27.5), toonMat(0xFDE68A));
   sandBase.position.y = -0.62;
   sandBase.receiveShadow = true;
@@ -112,7 +109,6 @@ function buildHubGroup() {
   grassTop.receiveShadow = true;
   grp.add(grassTop);
 
-  // 중앙 십자(+) 돌길
   const pathNS = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 22), toonMat(0xFEF3C7));
   pathNS.position.y = 0.02;
   pathNS.receiveShadow = true;
@@ -121,30 +117,27 @@ function buildHubGroup() {
   pathEW.receiveShadow = true;
   grp.add(pathNS, pathEW);
 
-  // 중앙 광장 원형 바닥
   const plaza = new THREE.Mesh(new THREE.CylinderGeometry(2.8, 2.8, 0.1, 24), toonMat(0xFFFBEB));
   plaza.position.y = 0.03;
   plaza.receiveShadow = true;
   grp.add(plaza);
 
-  // 꽃 장식 점들
   const flowerCols = [0xF472B6, 0xFACC15, 0xFFFFFF, 0xC084FC];
   for (let i = 0; i < 28; i++) {
-    const fx = (Math.sin(i * 12.7) * 10.5);
-    const fz = (Math.cos(i * 19.3) * 10.5);
+    const fx = Math.sin(i * 12.7) * 10.5;
+    const fz = Math.cos(i * 19.3) * 10.5;
     if (Math.abs(fx) < 2.2 || Math.abs(fz) < 2.2) continue;
     const fl = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.24, 0.24), toonMat(flowerCols[i % flowerCols.length]));
     fl.position.set(fx, 0.12, fz);
     grp.add(fl);
   }
 
-  // ----- (A) 꾸미기 가게 [개방] (좌측 광장 x=-6.2, z=2.2) -----
+  // (A) 꾸미기 가게 [개방]
   const shopGrp = new THREE.Group();
   shopGrp.position.set(-6.2, 0, 2.2);
   const shopBody = new THREE.Mesh(new THREE.BoxGeometry(4.2, 2.6, 3.2), toonMat(0xFFFBEB));
   shopBody.position.y = 1.3;
   shopBody.castShadow = true;
-  // 줄무늬 차양 지붕
   for (let i = 0; i < 5; i++) {
     const stripe = new THREE.Mesh(
       new THREE.BoxGeometry(0.92, 0.28, 3.8),
@@ -181,17 +174,15 @@ function buildHubGroup() {
     mesh: shopGrp
   });
 
-  // ----- (B) ⛰️ 산 던전 포털 [유일 개방 던전] (북쪽 정면 x=0, z=-9.2) -----
+  // (B) 산 던전 포털 [유일 개방 던전]
   const mtnGrp = new THREE.Group();
   mtnGrp.position.set(0, 0, -9.2);
-  // 미니 산 봉우리 배경
   const peak1 = new THREE.Mesh(new THREE.ConeGeometry(2.6, 3.8, 5), toonMat(0x64748B));
   peak1.position.set(-1.3, 1.9, -1.2);
   const peak2 = new THREE.Mesh(new THREE.ConeGeometry(3.2, 4.9, 5), toonMat(0x475569));
   peak2.position.set(0.6, 2.45, -1.6);
   const snowCap = new THREE.Mesh(new THREE.ConeGeometry(1.2, 1.8, 5), toonMat(0xFFFFFF));
   snowCap.position.set(0.6, 4.05, -1.6);
-  // 빛나는 포털 아치
   const portalArch = new THREE.Mesh(
     new THREE.TorusGeometry(1.45, 0.22, 10, 24, Math.PI),
     toonMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.45 })
@@ -222,25 +213,24 @@ function buildHubGroup() {
     type: 'mountain',
     x: 0,
     z: -7.2,
-    radius: 2.5,
+    radius: 2.55,
     actionIco: '⛰️',
     actionLabel: '산 던전 입장!',
-    guide: '⛰️ 산 던전 입구야! 입장해서 연산 바위를 깨 보자!',
+    guide: '⛰️ 산 던전 입구야! 입장해서 15개 연산 바위를 깨 보자!',
     mesh: mtnGrp
   });
 
-  // ----- (C) 잠금 시설 & 잠금 던전 4곳 (추후 확장용) -----
+  // (C) 잠금 시설 & 잠금 던전 4곳
   const lockedSpots = [
-    { id: 'lock-museum', x: -6.5, z: -5.8, title: '🏛️ 신전 박물관 🔒', color: 0xCBD5E1, roof: 0x94A3B8, shape: 'temple' },
-    { id: 'lock-sea',    x: 7.4,  z: -7.5, title: '🌊 바다 던전 🔒',   color: 0x0284C7, roof: 0x38BDF8, shape: 'portal' },
-    { id: 'lock-desert', x: 8.6,  z: 0.2,  title: '🏜️ 사막 던전 🔒',   color: 0xD97706, roof: 0xFCD34D, shape: 'portal' },
-    { id: 'lock-volcano',x: 7.4,  z: 7.2,  title: '🌋 화산 던전 🔒',   color: 0x991B1B, roof: 0xF97316, shape: 'portal' }
+    { id: 'lock-museum',  x: -6.5, z: -5.8, title: '🏛️ 신전 박물관 🔒', color: 0xCBD5E1, roof: 0x94A3B8, shape: 'temple' },
+    { id: 'lock-sea',     x: 7.4,  z: -7.5, title: '🌊 바다 던전 🔒',   color: 0x0284C7, roof: 0x38BDF8, shape: 'portal' },
+    { id: 'lock-desert',  x: 8.6,  z: 0.2,  title: '🏜️ 사막 던전 🔒',   color: 0xD97706, roof: 0xFCD34D, shape: 'portal' },
+    { id: 'lock-volcano', x: 7.4,  z: 7.2,  title: '🌋 화산 던전 🔒',   color: 0x991B1B, roof: 0xF97316, shape: 'portal' }
   ];
 
   lockedSpots.forEach((spot) => {
     const sg = new THREE.Group();
     sg.position.set(spot.x, 0, spot.z);
-
     if (spot.shape === 'temple') {
       const base = new THREE.Mesh(new THREE.BoxGeometry(4.4, 2.4, 3.4), toonMat(0xE2E8F0));
       base.position.y = 1.2;
@@ -255,7 +245,6 @@ function buildHubGroup() {
       topCap.position.y = 2.35;
       sg.add(pillar, topCap);
     }
-
     const lockPad = new THREE.Mesh(new THREE.TorusGeometry(1.25, 0.08, 8, 20), toonMat(0x64748B));
     lockPad.rotation.x = Math.PI / 2;
     lockPad.position.set(0, 0.07, 2.0);
@@ -277,7 +266,6 @@ function buildHubGroup() {
     });
   });
 
-  // 나무 장식
   [[-10.2, 8.5, 1.1], [-10.5, -1.8, 0.95], [-10.0, -10.0, 1.15], [3.8, -10.5, 0.9], [-3.8, -10.5, 0.9], [10.4, -3.5, 1.05], [10.2, 4.2, 0.95], [-4.5, 9.8, 1.05], [3.6, 9.8, 1.1]].forEach(([tx, tz, sc]) => {
     grp.add(buildVoxelTree(tx, tz, sc, tz < -4));
   });
@@ -285,26 +273,26 @@ function buildHubGroup() {
   return { group: grp, interactables, animated, platforms: [], bounds: 11.4 };
 }
 
-/* ===================== 2. 산 던전 (연산 채굴 맵) 빌더 ===================== */
-function buildMountainDungeonGroup(rockCount = 10, maxHits = 3) {
+/* ===================== 2. 산 던전 (15문제 연산 채굴 맵) ===================== */
+function buildMountainDungeonGroup(rockCount = 15, maxHits = 6, savedNodesState = null) {
   const grp = new THREE.Group();
   grp.name = 'MountainDungeon';
   const nodes = [];
   const platforms = [];
   const animated = [];
 
-  // 산 지형 바닥 (고원 초원 + 바위 테두리)
-  const floor = new THREE.Mesh(new THREE.BoxGeometry(30, 0.6, 30), toonMat(0x65A30D));
+  // 15개 바위가 쾌적하게 들어가도록 36x36 고원 바닥
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(36, 0.6, 36), toonMat(0x65A30D));
   floor.position.y = -0.3;
   floor.receiveShadow = true;
   grp.add(floor);
 
-  const cliffOuter = new THREE.Mesh(new THREE.BoxGeometry(33, 2.2, 33), toonMat(0x57534E));
-  cliffOuter.position.y = -1.6;
+  const cliffOuter = new THREE.Mesh(new THREE.BoxGeometry(39, 2.4, 39), toonMat(0x57534E));
+  cliffOuter.position.y = -1.7;
   grp.add(cliffOuter);
 
-  // 배경 산봉우리 둘러싸기
-  [[-13.5, -13.5, 4.5, 7.5], [0, -14.5, 5.5, 9.5], [13.5, -13.5, 4.8, 8.0], [-14.5, 2, 4.0, 6.2], [14.5, 2, 4.2, 6.5]].forEach(([mx, mz, mr, mh]) => {
+  // 배경 산봉우리
+  [[-16.5, -16.5, 5.2, 8.8], [0, -17.5, 6.2, 10.5], [16.5, -16.5, 5.4, 9.2], [-17.5, 2, 4.5, 7.0], [17.5, 2, 4.5, 7.2]].forEach(([mx, mz, mr, mh]) => {
     const m = new THREE.Mesh(new THREE.ConeGeometry(mr, mh, 5), toonMat(0x64748B));
     m.position.set(mx, mh * 0.5 - 0.3, mz);
     const cap = new THREE.Mesh(new THREE.ConeGeometry(mr * 0.38, mh * 0.35, 5), toonMat(0xF8FAFC));
@@ -313,44 +301,48 @@ function buildMountainDungeonGroup(rockCount = 10, maxHits = 3) {
   });
 
   // 소나무 장식
-  [[-11, -7, 1.2], [11, -7, 1.15], [-11, 5, 1.1], [11, 6, 1.2], [-6, -11, 1.05], [6, -11, 1.0], [-9, 10, 1.15], [9, 10, 1.0]].forEach(([tx, tz, sc]) => {
+  [[-14, -9, 1.2], [14, -9, 1.15], [-14, 6, 1.15], [14, 6, 1.2], [-8, -14, 1.05], [8, -14, 1.05], [-12, 12.5, 1.15], [12, 12.5, 1.1]].forEach(([tx, tz, sc]) => {
     grp.add(buildVoxelTree(tx, tz, sc, true));
   });
 
-  // 10개 채굴 바위 좌표 (2개는 점프 발판 위 배치!)
+  // 15개 채굴 바위 배치 (3개 점프 발판 위)
   const layout = [
-    { x: -3.8, z:  5.8, y: 0 },
-    { x:  3.8, z:  5.5, y: 0 },
-    { x: -7.5, z:  1.8, y: 0 },
-    { x:  0.0, z:  1.2, y: 1.0, hasBlock: true },  // 점프 발판 1
-    { x:  7.5, z:  1.5, y: 0 },
-    { x: -5.8, z: -3.2, y: 0 },
-    { x:  5.8, z: -3.0, y: 0 },
-    { x: -8.0, z: -7.5, y: 0 },
-    { x:  0.0, z: -5.8, y: 1.0, hasBlock: true },  // 점프 발판 2
-    { x:  7.8, z: -7.2, y: 0 }
+    { x: -5.2, z:  9.2, y: 0 },
+    { x:  5.2, z:  9.0, y: 0 },
+    { x: -10.5, z: 5.5, y: 0 },
+    { x:  0.0, z:  5.0, y: 1.0, hasBlock: true },  // 점프 발판 1
+    { x:  10.5, z: 5.2, y: 0 },
+    { x: -6.8, z:  1.2, y: 0 },
+    { x:  6.8, z:  1.0, y: 0 },
+    { x: -11.2, z: -2.8, y: 0 },
+    { x:  0.0, z: -1.8, y: 1.0, hasBlock: true },  // 점프 발판 2
+    { x:  11.2, z: -2.6, y: 0 },
+    { x: -6.5, z: -6.6, y: 0 },
+    { x:  6.5, z: -6.4, y: 0 },
+    { x: -10.8, z: -10.4, y: 0 },
+    { x:  0.0, z: -8.6, y: 1.0, hasBlock: true },  // 점프 발판 3
+    { x:  10.8, z: -10.2, y: 0 }
   ];
 
   const total = Math.min(rockCount, layout.length);
   for (let i = 0; i < total; i++) {
     const pt = layout[i];
 
-    // 점프 발판 블록
     if (pt.hasBlock) {
-      const blk = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.0, 3.2), toonMat(0x84CC16));
+      const blk = new THREE.Mesh(new THREE.BoxGeometry(3.6, 1.0, 3.6), toonMat(0x84CC16));
       blk.position.set(pt.x, 0.5, pt.z);
       blk.receiveShadow = true;
       blk.castShadow = true;
-      const rim = new THREE.Mesh(new THREE.BoxGeometry(3.32, 0.22, 3.32), toonMat(0xA3E635));
+      const rim = new THREE.Mesh(new THREE.BoxGeometry(3.72, 0.22, 3.72), toonMat(0xA3E635));
       rim.position.set(pt.x, 0.92, pt.z);
       grp.add(blk, rim);
-      platforms.push({ minX: pt.x - 1.65, maxX: pt.x + 1.65, minZ: pt.z - 1.65, maxZ: pt.z + 1.65, topY: 1.0 });
+      platforms.push({ minX: pt.x - 1.85, maxX: pt.x + 1.85, minZ: pt.z - 1.85, maxZ: pt.z + 1.85, topY: 1.0 });
     }
 
     const nodeGrp = new THREE.Group();
     nodeGrp.position.set(pt.x, pt.y, pt.z);
 
-    // 1단계: 크리스탈 박힌 바위
+    // 1단계: 크리스탈 바위
     const rockGrp = new THREE.Group();
     const rockMain = new THREE.Mesh(new THREE.DodecahedronGeometry(0.92, 0), toonMat(0x78716C));
     rockMain.scale.set(1.15, 0.82, 1.05);
@@ -364,14 +356,13 @@ function buildMountainDungeonGroup(rockCount = 10, maxHits = 3) {
     crys2.rotation.z = -0.32;
     rockGrp.add(rockMain, crys1, crys2);
 
-    // 2단계: 파낼 흙더미
+    // 2단계: 흙더미
     const dirtGrp = new THREE.Group();
     const dirtMound = new THREE.Mesh(new THREE.CylinderGeometry(0.75, 1.05, 0.55, 8), toonMat(0x92400E));
     dirtMound.position.y = 0.28;
     const dirtGlow = new THREE.Mesh(new THREE.BoxGeometry(0.55, 0.35, 0.55), toonMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.5 }));
     dirtGlow.position.y = 0.45;
     dirtGrp.add(dirtMound, dirtGlow);
-    dirtGrp.visible = false;
 
     // 3단계: 연산 비석
     const steleGrp = new THREE.Group();
@@ -380,15 +371,25 @@ function buildMountainDungeonGroup(rockCount = 10, maxHits = 3) {
     const rune = new THREE.Mesh(new THREE.OctahedronGeometry(0.24, 0), toonMat(0xFACC15, { emissive: 0xFACC15, emissiveIntensity: 0.85 }));
     rune.position.set(0, 1.62, 0);
     steleGrp.add(tablet, rune);
-    steleGrp.visible = false;
 
-    // 바닥 반짝임 링
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(1.15, 0.07, 6, 20),
       toonMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.65 })
     );
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.05;
+
+    // 저장된 상태 복원 (이어하기 지원)
+    const saved = savedNodesState && savedNodesState[i];
+    const initPhase = saved && saved.phase ? saved.phase : 'rock';
+    const initHits = (saved && typeof saved.hitsLeft === 'number')
+      ? Math.max(1, Math.min(maxHits, saved.hitsLeft))
+      : maxHits;
+
+    rockGrp.visible = initPhase === 'rock';
+    dirtGrp.visible = initPhase === 'dirt';
+    steleGrp.visible = initPhase === 'stele';
+    ring.visible = initPhase !== 'done';
 
     nodeGrp.add(rockGrp, dirtGrp, steleGrp, ring);
     grp.add(nodeGrp);
@@ -399,8 +400,8 @@ function buildMountainDungeonGroup(rockCount = 10, maxHits = 3) {
       y: pt.y,
       z: pt.z,
       isElevated: !!pt.hasBlock,
-      phase: 'rock', // 'rock' | 'dirt' | 'stele' | 'done'
-      hitsLeft: maxHits,
+      phase: initPhase,
+      hitsLeft: initHits,
       maxHits: maxHits,
       group: nodeGrp,
       rockGrp,
@@ -410,7 +411,6 @@ function buildMountainDungeonGroup(rockCount = 10, maxHits = 3) {
       rune,
       wobbleT: 0
     };
-    // Raycaster에서 노드 식별 가능하게 태깅
     nodeGrp.traverse((ch) => { ch.userData.mineNodeIndex = i; });
     nodes.push(nodeObj);
 
@@ -431,19 +431,21 @@ function buildMountainDungeonGroup(rockCount = 10, maxHits = 3) {
     });
   }
 
-  // 정상 보물 상자 (10문제 올클리어 시 등장!)
+  // 정상 보물 상자 (15문제 올클리어 시 등장!)
   const chestGrp = new THREE.Group();
-  chestGrp.position.set(0, 0, -9.8);
-  const chestBase = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.9, 1.05), toonMat(0xB45309));
-  chestBase.position.y = 0.45;
-  const chestLid = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.42, 1.12), toonMat(0xF59E0B, { emissive: 0xD97706, emissiveIntensity: 0.3 }));
-  chestLid.position.y = 1.08;
-  const chestLock = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.34, 0.14), toonMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.85 }));
-  chestLock.position.set(0, 0.88, 0.56);
+  chestGrp.position.set(0, 0, -13.2);
+  const chestBase = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.95, 1.1), toonMat(0xB45309));
+  chestBase.position.y = 0.48;
+  const chestLid = new THREE.Mesh(new THREE.BoxGeometry(1.66, 0.44, 1.16), toonMat(0xF59E0B, { emissive: 0xD97706, emissiveIntensity: 0.32 }));
+  chestLid.position.y = 1.14;
+  const chestLock = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.36, 0.15), toonMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.85 }));
+  chestLock.position.set(0, 0.92, 0.6);
   const chestLabel = createLabelSprite('🎁 보상 상자 열기!', { bg: 'rgba(217, 119, 6, 0.95)', border: '#FEF08A' });
-  chestLabel.position.set(0, 2.4, 0);
+  chestLabel.position.set(0, 2.5, 0);
   chestGrp.add(chestBase, chestLid, chestLock, chestLabel);
-  chestGrp.visible = false;
+
+  const allDoneInitially = nodes.every((n) => n.phase === 'done');
+  chestGrp.visible = allDoneInitially;
   chestGrp.traverse((ch) => { ch.userData.isSummitChest = true; });
   grp.add(chestGrp);
 
@@ -454,15 +456,15 @@ function buildMountainDungeonGroup(rockCount = 10, maxHits = 3) {
     }
   });
 
-  return { group: grp, nodes, platforms, animated, chestGrp, bounds: 12.8 };
+  return { group: grp, nodes, platforms, animated, chestGrp, bounds: 15.4 };
 }
 
-/* ===================== 3. 메인 3D 월드 엔진 클래스 ===================== */
+/* ===================== 3. 메인 3D 월드 엔진 ===================== */
 class WorldEngine3D {
   constructor(container, callbacks) {
     this.container = container;
     this.cb = callbacks || {};
-    this.mode = 'hub'; // 'hub' | 'mountain'
+    this.mode = 'hub';
     this.camClose = false;
     this.paused = false;
 
@@ -471,9 +473,9 @@ class WorldEngine3D {
 
     this.scene = new THREE.Scene();
     this.scene.background = new THREE.Color(0x7DD3FC);
-    this.scene.fog = new THREE.Fog(0xBAE6FD, 28, 64);
+    this.scene.fog = new THREE.Fog(0xBAE6FD, 30, 72);
 
-    this.camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 120);
+    this.camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 130);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -485,34 +487,28 @@ class WorldEngine3D {
     container.innerHTML = '';
     container.appendChild(this.renderer.domElement);
 
-    // 조명
     const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xA7F3D0, 0.85);
     const sun = new THREE.DirectionalLight(0xFFFBEB, 1.35);
-    sun.position.set(12, 22, 14);
+    sun.position.set(14, 24, 16);
     sun.castShadow = true;
     sun.shadow.mapSize.set(1024, 1024);
     sun.shadow.camera.near = 2;
-    sun.shadow.camera.far = 55;
-    const d = 18;
+    sun.shadow.camera.far = 64;
+    const d = 22;
     sun.shadow.camera.left = -d;
     sun.shadow.camera.right = d;
     sun.shadow.camera.top = d;
     sun.shadow.camera.bottom = -d;
     this.scene.add(hemi, sun);
 
-    // 플레이어 그룹 + 기존 CuteChibiHeroRig 장착
     this.playerPivot = new THREE.Group();
     this.scene.add(this.playerPivot);
 
-    // 벗기기 상태가 무기를 숨기지 않도록 보장
-    if (window.MythRPG && window.MythRPG.viewer3d && window.MythRPG.viewer3d.setUnequipState) {
-      window.MythRPG.viewer3d.setUnequipState({ helmet: false, outfit: false, weapon: false });
-    }
+    WorldApp.state.sync3DUnequipRuntime();
     this.heroRig = new CuteChibiHeroRig(WorldApp.state.get().equipped);
     this.heroRig.root.scale.setScalar(0.88);
     this.playerPivot.add(this.heroRig.root);
 
-    // 발밑 그림자 원
     const pShadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.55, 20),
       new THREE.MeshBasicMaterial({ color: 0x0F172A, transparent: true, opacity: 0.25 })
@@ -522,7 +518,6 @@ class WorldEngine3D {
     this.playerShadow = pShadow;
     this.scene.add(pShadow);
 
-    // 3D 방향 안내 화살표 (산 던전용)
     this.guideArrow = new THREE.Group();
     const arrowCone = new THREE.Mesh(
       new THREE.ConeGeometry(0.28, 0.65, 4),
@@ -534,23 +529,19 @@ class WorldEngine3D {
     this.guideArrow.visible = false;
     this.scene.add(this.guideArrow);
 
-    // 채굴 파편 파티클 풀
     this.particles = [];
     this.particleGroup = new THREE.Group();
     this.scene.add(this.particleGroup);
 
-    // 허브 맵 빌드
     this.hubData = buildHubGroup();
     this.scene.add(this.hubData.group);
     this.dungeonData = null;
 
-    // 물리 & 입력 상태
     this.input = { x: 0, z: 0 };
     this.keys = {};
     this.velY = 0;
     this.grounded = true;
     this.walkPhase = 0;
-    this.lastNearestId = null;
 
     this.raycaster = new THREE.Raycaster();
     this.pointerDownPos = null;
@@ -570,14 +561,12 @@ class WorldEngine3D {
       this.renderer.setSize(w, h);
     });
 
-    // PC 키보드 지원
     window.addEventListener('keydown', (e) => {
       this.keys[e.code] = true;
       if (e.code === 'Space' && !this.paused) this.jump();
     });
     window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
 
-    // 3D 오브젝트 직접 터치 (바위 톡톡 채굴!)
     const el = this.renderer.domElement;
     el.addEventListener('pointerdown', (e) => {
       this.pointerDownPos = { x: e.clientX, y: e.clientY };
@@ -611,7 +600,7 @@ class WorldEngine3D {
           const node = this.dungeonData.nodes[nIdx];
           if (node && node.phase !== 'done') {
             const d = Math.hypot(node.x - this.playerPivot.position.x, node.z - this.playerPivot.position.z);
-            if (d <= 3.6) {
+            if (d <= 3.7) {
               this.hitMineNode(node);
             } else if (this.cb.onToast) {
               this.cb.onToast('🏃 바위 가까이 다가가서 톡톡 눌러 봐!');
@@ -620,8 +609,7 @@ class WorldEngine3D {
           }
         }
       }
-      // 터치 지점이 정확히 바위가 아니어도 바로 옆에 바위가 있으면 쳐주기(어린이 편의)
-      const near = this._findNearestMineNode(3.1);
+      const near = this._findNearestMineNode(3.2);
       if (near) this.hitMineNode(near);
     } else if (this.mode === 'hub') {
       const near = this._findNearestHubTarget();
@@ -634,9 +622,7 @@ class WorldEngine3D {
     this.input.z = nz;
   }
 
-  setCamClose(flag) {
-    this.camClose = !!flag;
-  }
+  setCamClose(flag) { this.camClose = !!flag; }
 
   setPaused(flag) {
     this.paused = !!flag;
@@ -647,39 +633,61 @@ class WorldEngine3D {
   }
 
   refreshHero(equipped, changedSlot) {
+    WorldApp.state.sync3DUnequipRuntime();
     if (this.heroRig) {
       this.heroRig.applyEquipped(equipped, changedSlot || null);
     }
   }
 
+  /* 무기 교체 시 던전 내 바위들의 남은 타격수 실시간 반영 */
+  updateWeaponMiningPower(newMaxHits) {
+    if (!this.dungeonData) return;
+    const mh = Math.max(1, Number(newMaxHits) || 6);
+    for (const node of this.dungeonData.nodes) {
+      if (node.phase === 'rock') {
+        const untouched = node.hitsLeft === node.maxHits;
+        node.maxHits = mh;
+        node.hitsLeft = untouched ? mh : Math.max(1, Math.min(node.hitsLeft, mh));
+      } else {
+        node.maxHits = mh;
+      }
+    }
+    if (this.cb.onNodesChanged) this.cb.onNodesChanged(this.exportNodesState());
+  }
+
+  exportNodesState() {
+    if (!this.dungeonData) return [];
+    return this.dungeonData.nodes.map((n) => ({ phase: n.phase, hitsLeft: n.hitsLeft }));
+  }
+
   resetPlayerPos(x, y, z) {
     this.playerPivot.position.set(x, y, z);
-    this.playerPivot.rotation.y = Math.PI; // 북쪽(화면 안쪽) 바라보기
+    this.playerPivot.rotation.y = Math.PI;
     this.velY = 0;
     this.grounded = true;
   }
 
+  /* 이동 중에도 즉시 발동하는 점프 (공중 이동 완벽 유지) */
   jump() {
-    if (!this.grounded) return;
-    this.velY = 9.4;
+    if (this.paused || !this.grounded) return;
+    this.velY = 10.2;
     this.grounded = false;
-    this.heroRig.playAnim('jump', 0.55);
+    this.heroRig.playAnim('jump', 0.52);
     if (window.MythRPG && window.MythRPG.audio) window.MythRPG.audio.playJump();
   }
 
-  enterMountainDungeon(rockCount, hitsPerRock) {
+  enterMountainDungeon(rockCount, hitsPerRock, savedNodesState) {
     this.mode = 'mountain';
     this.hubData.group.visible = false;
     if (this.dungeonData) {
       this.scene.remove(this.dungeonData.group);
       this.dungeonData = null;
     }
-    this.dungeonData = buildMountainDungeonGroup(rockCount || 10, hitsPerRock || 3);
+    this.dungeonData = buildMountainDungeonGroup(rockCount || 15, hitsPerRock || 6, savedNodesState || null);
     this.scene.add(this.dungeonData.group);
     this.scene.background = new THREE.Color(0x93C5FD);
     this.guideArrow.visible = true;
-    this.resetPlayerPos(0, 0, 9.8);
-    this.lastNearestId = null;
+    this.resetPlayerPos(0, 0, 12.6);
   }
 
   returnToHub() {
@@ -692,7 +700,6 @@ class WorldEngine3D {
     this.scene.background = new THREE.Color(0x7DD3FC);
     this.guideArrow.visible = false;
     this.resetPlayerPos(0, 0, 6.8);
-    this.lastNearestId = null;
   }
 
   spawnBurst(x, y, z, colorHex, count = 12) {
@@ -715,17 +722,15 @@ class WorldEngine3D {
     }
   }
 
-  /* 바위 → 흙 → 연산 비석 3단계 채굴 */
   hitMineNode(node) {
     if (!node || node.phase === 'done') return;
 
-    // 바위 방향 바라보기 + 무기 휘두르기
     const dx = node.x - this.playerPivot.position.x;
     const dz = node.z - this.playerPivot.position.z;
     this.playerPivot.rotation.y = Math.atan2(dx, dz);
 
     if (node.phase === 'rock') {
-      this.heroRig.playAnim('attack', 0.36);
+      this.heroRig.playAnim('attack', 0.32);
       node.wobbleT = 1.0;
       node.hitsLeft -= 1;
       this.spawnBurst(node.x, node.y + 0.9, node.z, 0x38BDF8, 10);
@@ -741,8 +746,9 @@ class WorldEngine3D {
         node.dirtGrp.visible = true;
         this.spawnBurst(node.x, node.y + 0.8, node.z, 0xFACC15, 16);
       }
+      if (this.cb.onNodesChanged) this.cb.onNodesChanged(this.exportNodesState());
     } else if (node.phase === 'dirt') {
-      this.heroRig.playAnim('attack', 0.34);
+      this.heroRig.playAnim('attack', 0.30);
       node.wobbleT = 1.0;
       node.phase = 'stele';
       node.dirtGrp.visible = false;
@@ -750,6 +756,7 @@ class WorldEngine3D {
       this.spawnBurst(node.x, node.y + 0.7, node.z, 0xB45309, 14);
       this.spawnBurst(node.x, node.y + 1.1, node.z, 0xFEF08A, 12);
       if (window.MathBank && window.MathBank.sound) window.MathBank.sound.playPop();
+      if (this.cb.onNodesChanged) this.cb.onNodesChanged(this.exportNodesState());
     } else if (node.phase === 'stele') {
       if (this.cb.onOpenQuiz) this.cb.onOpenQuiz(node.index);
     }
@@ -765,14 +772,14 @@ class WorldEngine3D {
     node.steleGrp.visible = false;
     node.ring.visible = false;
     this.spawnBurst(node.x, node.y + 1.0, node.z, 0xFACC15, 22);
-    this.heroRig.playAnim('cheer', 0.8);
+    this.heroRig.playAnim('cheer', 0.75);
 
-    // 모두 완료 시 정상 보물 상자 등장!
     const remain = this.dungeonData.nodes.filter((n) => n.phase !== 'done').length;
     if (remain === 0) {
       this.dungeonData.chestGrp.visible = true;
-      this.spawnBurst(0, 1.2, -9.8, 0xFACC15, 30);
+      this.spawnBurst(0, 1.2, -13.2, 0xFACC15, 34);
     }
+    if (this.cb.onNodesChanged) this.cb.onNodesChanged(this.exportNodesState());
   }
 
   _findNearestHubTarget() {
@@ -782,15 +789,12 @@ class WorldEngine3D {
     let bestD = Infinity;
     for (const it of this.hubData.interactables) {
       const d = Math.hypot(it.x - px, it.z - pz);
-      if (d <= it.radius && d < bestD) {
-        best = it;
-        bestD = d;
-      }
+      if (d <= it.radius && d < bestD) { best = it; bestD = d; }
     }
     return best;
   }
 
-  _findNearestMineNode(maxDist = 2.8) {
+  _findNearestMineNode(maxDist = 2.95) {
     if (!this.dungeonData) return null;
     const px = this.playerPivot.position.x;
     const pz = this.playerPivot.position.z;
@@ -799,10 +803,7 @@ class WorldEngine3D {
     for (const n of this.dungeonData.nodes) {
       if (n.phase === 'done') continue;
       const d = Math.hypot(n.x - px, n.z - pz);
-      if (d <= maxDist && d < bestD) {
-        best = n;
-        bestD = d;
-      }
+      if (d <= maxDist && d < bestD) { best = n; bestD = d; }
     }
     return best;
   }
@@ -816,13 +817,13 @@ class WorldEngine3D {
       else if (target.type === 'locked' && this.cb.onToast) this.cb.onToast('🔒 아직 준비 중이야! 산 던전으로 가자!');
     } else if (this.mode === 'mountain' && this.dungeonData) {
       if (this.dungeonData.chestGrp.visible) {
-        const dc = Math.hypot(0 - this.playerPivot.position.x, -9.8 - this.playerPivot.position.z);
-        if (dc <= 3.2 && this.cb.onOpenSummitChest) {
+        const dc = Math.hypot(0 - this.playerPivot.position.x, -13.2 - this.playerPivot.position.z);
+        if (dc <= 3.4 && this.cb.onOpenSummitChest) {
           this.cb.onOpenSummitChest();
           return;
         }
       }
-      const near = this._findNearestMineNode(3.1);
+      const near = this._findNearestMineNode(3.2);
       if (near) this.hitMineNode(near);
     }
   }
@@ -833,16 +834,21 @@ class WorldEngine3D {
     if (this.mode === 'hub') {
       const near = this._findNearestHubTarget();
       if (near) {
-        this.cb.onContextChange({
-          visible: true,
-          ico: near.actionIco,
-          label: near.actionLabel,
-          guide: near.guide
-        });
+        let label = near.actionLabel;
+        let guide = near.guide;
+        if (near.type === 'mountain') {
+          const saved = WorldApp.state.getActiveDungeon();
+          if (saved && saved.grade === WorldApp.state.getGrade()) {
+            const solvedCnt = Object.keys(saved.solvedMap || {}).length;
+            label = '산 던전 이어하기 (' + solvedCnt + '/' + saved.questions.length + ')';
+            guide = '⛰️ 하던 산 던전(' + solvedCnt + '/' + saved.questions.length + ')을 이어서 풀 수 있어!';
+          }
+        }
+        this.cb.onContextChange({ visible: true, ico: near.actionIco, label: label, guide: guide });
       } else {
         this.cb.onContextChange({
           visible: false,
-          guide: '⛰️ 북쪽 산 던전에서 연산을 풀거나 🛍️ 꾸미기 가게에 가 보자!'
+          guide: '⛰️ 북쪽 산 던전에서 15개 연산 바위를 깨거나 🛍️ 꾸미기 가게에 가 보자!'
         });
       }
       return;
@@ -850,23 +856,23 @@ class WorldEngine3D {
 
     if (this.mode === 'mountain' && this.dungeonData) {
       if (this.dungeonData.chestGrp.visible) {
-        const dc = Math.hypot(0 - this.playerPivot.position.x, -9.8 - this.playerPivot.position.z);
+        const dc = Math.hypot(0 - this.playerPivot.position.x, -13.2 - this.playerPivot.position.z);
         this.cb.onContextChange({
-          visible: dc <= 3.2,
+          visible: dc <= 3.4,
           ico: '🎁',
           label: '보상 상자 열기!',
-          guide: '🎉 모든 바위를 깼어! 화살표를 따라 정상 보물 상자를 열자!'
+          guide: '🎉 15개 바위를 모두 깼어! 화살표를 따라 정상 보물 상자를 열자!'
         });
         return;
       }
 
-      const near = this._findNearestMineNode(2.9);
+      const near = this._findNearestMineNode(3.0);
       if (near) {
         if (near.phase === 'rock') {
           this.cb.onContextChange({
             visible: true,
             ico: '⚔️',
-            label: '무기로 부수기! (' + near.hitsLeft + ')',
+            label: '무기로 부수기! (' + near.hitsLeft + '타 남음)',
             guide: '⚔️ 바위를 톡톡 눌러 무기로 부숴 봐!'
           });
         } else if (near.phase === 'dirt') {
@@ -885,15 +891,14 @@ class WorldEngine3D {
           });
         }
       } else {
-        // 가장 가까운 미완료 노드가 점프 발판 위인지 체크
         let closest = null, bestD = Infinity;
         for (const n of this.dungeonData.nodes) {
           if (n.phase === 'done') continue;
           const d = Math.hypot(n.x - this.playerPivot.position.x, n.z - this.playerPivot.position.z);
           if (d < bestD) { closest = n; bestD = d; }
         }
-        const guideMsg = (closest && closest.isElevated && bestD < 5.2)
-          ? '⬆️ 블록 위 바위야! 점프 버튼으로 올라가 보자!'
+        const guideMsg = (closest && closest.isElevated && bestD < 5.5)
+          ? '⬆️ 블록 위 바위야! 이동하면서 점프 버튼으로 올라가 보자!'
           : '🧭 발밑 노란 화살표를 따라 바위를 찾아가자!';
         this.cb.onContextChange({ visible: false, guide: guideMsg });
       }
@@ -906,7 +911,6 @@ class WorldEngine3D {
     const elapsed = this.clock.elapsedTime;
 
     if (!this.paused) {
-      // 1) 이동 입력 결합 (조이스틱 + 키보드)
       let mx = this.input.x;
       let mz = this.input.z;
       if (this.keys.ArrowLeft || this.keys.KeyA) mx -= 1;
@@ -915,7 +919,7 @@ class WorldEngine3D {
       if (this.keys.ArrowDown || this.keys.KeyS) mz += 1;
 
       const mag = Math.hypot(mx, mz);
-      const speed = 7.4;
+      const speed = this.grounded ? 7.6 : 7.0; // 공중에서도 부드럽게 수평 이동!
       const isMoving = mag > 0.08;
       if (isMoving) {
         const nx = mx / Math.max(1, mag);
@@ -927,10 +931,9 @@ class WorldEngine3D {
         while (diff > Math.PI) diff -= Math.PI * 2;
         while (diff < -Math.PI) diff += Math.PI * 2;
         this.playerPivot.rotation.y += diff * Math.min(1, dt * 14);
-        this.walkPhase += dt * 13;
+        if (this.grounded) this.walkPhase += dt * 13;
       }
 
-      // 2) 경계 & 점프·발판 물리
       const activeEnv = this.mode === 'mountain' && this.dungeonData ? this.dungeonData : this.hubData;
       const lim = activeEnv.bounds;
       this.playerPivot.position.x = Math.max(-lim, Math.min(lim, this.playerPivot.position.x));
@@ -941,13 +944,13 @@ class WorldEngine3D {
       const pz = this.playerPivot.position.z;
       for (const pl of activeEnv.platforms) {
         if (px >= pl.minX && px <= pl.maxX && pz >= pl.minZ && pz <= pl.maxZ) {
-          if (this.playerPivot.position.y >= pl.topY - 0.45) {
+          if (this.playerPivot.position.y >= pl.topY - 0.55) {
             groundY = Math.max(groundY, pl.topY);
           }
         }
       }
 
-      this.velY -= 25.0 * dt;
+      this.velY -= 24.5 * dt;
       this.playerPivot.position.y += this.velY * dt;
       if (this.playerPivot.position.y <= groundY) {
         this.playerPivot.position.y = groundY;
@@ -958,10 +961,9 @@ class WorldEngine3D {
       }
 
       this.playerShadow.position.set(px, groundY + 0.03, pz);
-      const shadowS = Math.max(0.45, 1 - (this.playerPivot.position.y - groundY) * 0.25);
+      const shadowS = Math.max(0.42, 1 - (this.playerPivot.position.y - groundY) * 0.24);
       this.playerShadow.scale.setScalar(shadowS);
 
-      // 3) 영웅 리그 애니메이션 + 걷기 모션
       this.heroRig.update(dt);
       if (isMoving && this.grounded && this.heroRig.animMode === 'idle') {
         const sw = Math.sin(this.walkPhase);
@@ -972,10 +974,9 @@ class WorldEngine3D {
         this.heroRig.bodyBounce.position.y = Math.abs(Math.cos(this.walkPhase)) * 0.09;
       }
 
-      // 4) 산 던전 3D 방향 화살표 업데이트
       if (this.mode === 'mountain' && this.dungeonData && this.guideArrow.visible) {
         this.guideArrow.position.set(px, this.playerPivot.position.y + 0.05, pz);
-        let tx = 0, tz = -9.8;
+        let tx = 0, tz = -13.2;
         if (!this.dungeonData.chestGrp.visible) {
           let bestD = Infinity;
           for (const n of this.dungeonData.nodes) {
@@ -987,10 +988,8 @@ class WorldEngine3D {
         this.guideArrow.rotation.y = Math.atan2(tx - px, tz - pz);
       }
 
-      // 5) 환경 애니메이션
       for (const fn of activeEnv.animated) fn(elapsed, dt);
 
-      // 6) 파티클 업데이트
       for (let i = this.particles.length - 1; i >= 0; i--) {
         const p = this.particles[i];
         p.userData.life += dt;
@@ -1008,19 +1007,14 @@ class WorldEngine3D {
         }
       }
 
-      // 7) 근접 상호작용 안내 갱신
       this._updateProximityUI();
     }
 
-    // 8) 3인칭 추적 카메라 (세로모드 시야각 최적화)
     const camDistZ = this.camClose ? 6.8 : 10.6;
     const camDistY = this.camClose ? 5.8 : 9.2;
-    const targetCamX = this.playerPivot.position.x;
-    const targetCamY = this.playerPivot.position.y + camDistY;
-    const targetCamZ = this.playerPivot.position.z + camDistZ;
-    this.camera.position.x += (targetCamX - this.camera.position.x) * Math.min(1, dt * 7);
-    this.camera.position.y += (targetCamY - this.camera.position.y) * Math.min(1, dt * 7);
-    this.camera.position.z += (targetCamZ - this.camera.position.z) * Math.min(1, dt * 7);
+    this.camera.position.x += (this.playerPivot.position.x - this.camera.position.x) * Math.min(1, dt * 7);
+    this.camera.position.y += (this.playerPivot.position.y + camDistY - this.camera.position.y) * Math.min(1, dt * 7);
+    this.camera.position.z += (this.playerPivot.position.z + camDistZ - this.camera.position.z) * Math.min(1, dt * 7);
     this.camera.lookAt(
       this.playerPivot.position.x,
       this.playerPivot.position.y + 0.9,

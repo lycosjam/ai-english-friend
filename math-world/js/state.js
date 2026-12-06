@@ -1,54 +1,68 @@
 /* =========================================================
-   js/state.js · 학년 모드(1학년/2학년) 독립 저장 + 캐쉬 경제 + 통합 보상 상자
-   - 초기 영웅: 꼬마 아폴론 (그리스 로마 신화 기본 영웅)
-   - 초기 아이템: 나무 검 1개만 보유 (투구/의상 미보유, 곡괭이 없음)
-   - 중복 가챠 획득 시 해당 아이템 정가(100%) 캐쉬 즉시 환급
+   js/state.js · 올림포스 3D 수학 월드 v2 전용 상태 관리 (기존 올림푸스 게임과 100% 독립)
+   - 초기 영웅: 꼬마 아폴론 / 초기 아이템: 나무 검 1개 (투구·의상 미보유)
+   - 무기 타격 수: 일반(맨손) 6타 / 희귀 4타 / 영웅 2타 / 전설 1타
+   - 문제 1개당 5캐쉬 / 15문제 기준 13+ 승급(+25캐쉬) · 10~12 유지 · 9이하 하강
+   - 보상 상자 A안: 캐쉬 65%(+30:40%, +60:18%, +120:7%) · 아이템 35%(일반20/희귀10/영웅4/전설1)
+     * 4연속 캐쉬 시 5번째 상자 아이템 확정 천장
+     * 중복 아이템 획득 시 정가 100% 캐쉬 즉시 환급
+   - 산 던전 진행 중 퇴장/종료 시에도 activeDungeon 자동 저장 및 이어하기 지원
    ========================================================= */
 (function (global) {
   'use strict';
   const WorldApp = (global.WorldApp = global.WorldApp || {});
 
-  const GRADE_KEY = 'olympus_world_active_grade_v1';
-  const STORE_PREFIX = 'olympus_world_profile_g';
-  const STORE_VER = '_v1';
+  const GRADE_KEY = 'mathworld_v2_active_grade';
+  const STORE_PREFIX = 'mathworld_v2_profile_g';
+  const SNAPSHOT_KEY = 'mathworld_v2_saved_snapshot';
+
+  const DUNGEON_QUESTION_COUNT = 15;
+  const CASH_PER_QUESTION = 5;
+  const LEVEL_UP_BONUS_CASH = 25;
 
   const RARITY_ECONOMY = {
-    common:    { id: 'common',    label: '일반', price: 100,  rate: 55, color: '#22C55E', bg: '#DCFCE7' },
-    rare:      { id: 'rare',      label: '희귀', price: 300,  rate: 28, color: '#3B82F6', bg: '#DBEAFE' },
-    epic:      { id: 'epic',      label: '영웅', price: 700,  rate: 13, color: '#9333EA', bg: '#F3E8FF' },
-    legendary: { id: 'legendary', label: '전설', price: 1500, rate: 4,  color: '#F59E0B', bg: '#FEF3C7' }
+    common:    { id: 'common',    label: '일반', price: 100,  hits: 6, itemWeight: 20, color: '#22C55E', bg: '#DCFCE7' },
+    rare:      { id: 'rare',      label: '희귀', price: 300,  hits: 4, itemWeight: 10, color: '#3B82F6', bg: '#DBEAFE' },
+    epic:      { id: 'epic',      label: '영웅', price: 700,  hits: 2, itemWeight: 4,  color: '#9333EA', bg: '#F3E8FF' },
+    legendary: { id: 'legendary', label: '전설', price: 1500, hits: 1, itemWeight: 1,  color: '#F59E0B', bg: '#FEF3C7' }
   };
 
-  const DEFAULT_PROFILE = {
-    version: 1,
-    cash: 0,
-    stageIndex: 0,      // 0부터 시작 (1단계)
-    maxStageIndex: 0,
-    dungeonClears: 0,
-    totalSolved: 0,
-    pendingBoxes: 0,
-    boxPity: 0,         // 5회차 희귀 이상 보장
-    unlockedHeroes: ['apollo_kid'],
-    unlockedItems: ['weapon_wood'], // 초기 아이템은 기본 무기 1개뿐
-    equipped: {
-      heroId: 'apollo_kid',
-      helmetId: null,
-      outfitId: null,
-      weaponId: 'weapon_wood'
-    },
-    settings: {
-      muted: false,
-      autoRead: true,
-      camClose: false
-    }
-  };
+  function makeDefaultProfile() {
+    return {
+      version: 2,
+      cash: 0,
+      stageIndex: 0,
+      maxStageIndex: 0,
+      dungeonClears: 0,
+      totalSolved: 0,
+      pendingBoxes: 0,
+      cashMissStreak: 0, // 4연속 캐쉬 시 5회차 아이템 확정
+      unlockedHeroes: ['apollo_kid'],
+      unlockedItems: ['weapon_wood'],
+      equipped: {
+        heroId: 'apollo_kid',
+        helmetId: null,
+        outfitId: null,
+        weaponId: 'weapon_wood'
+      },
+      unequipped: {
+        helmet: false,
+        outfit: false,
+        weapon: false
+      },
+      activeDungeon: null, // 진행 중 산 던전 저장
+      settings: {
+        muted: false,
+        autoRead: true,
+        camClose: false
+      }
+    };
+  }
 
   let activeGrade = 1;
   let profile = null;
 
-  function clone(o) {
-    return JSON.parse(JSON.stringify(o));
-  }
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
 
   function uniq(arr) {
     const out = [];
@@ -60,7 +74,7 @@
   }
 
   function getStoreKey(grade) {
-    return STORE_PREFIX + (Number(grade) === 2 ? '2' : '1') + STORE_VER;
+    return STORE_PREFIX + (Number(grade) === 2 ? '2' : '1');
   }
 
   function loadActiveGrade() {
@@ -71,9 +85,9 @@
     return 1;
   }
 
-  function loadProfile(grade) {
+  function loadProfileForGrade(grade) {
     const g = Number(grade) === 2 ? 2 : 1;
-    const base = clone(DEFAULT_PROFILE);
+    const base = makeDefaultProfile();
     try {
       const raw = global.localStorage.getItem(getStoreKey(g));
       if (raw) {
@@ -85,32 +99,61 @@
           base.dungeonClears = Math.max(0, Math.floor(Number(p.dungeonClears) || 0));
           base.totalSolved = Math.max(0, Math.floor(Number(p.totalSolved) || 0));
           base.pendingBoxes = Math.max(0, Math.floor(Number(p.pendingBoxes) || 0));
-          base.boxPity = Math.max(0, Math.floor(Number(p.boxPity) || 0));
+          base.cashMissStreak = Math.max(0, Math.min(4, Math.floor(Number(p.cashMissStreak) || 0)));
           base.unlockedHeroes = uniq(['apollo_kid'].concat(p.unlockedHeroes || []));
           base.unlockedItems = uniq(['weapon_wood'].concat(p.unlockedItems || []));
-          base.equipped = Object.assign(clone(DEFAULT_PROFILE.equipped), p.equipped || {});
-          base.settings = Object.assign(clone(DEFAULT_PROFILE.settings), p.settings || {});
+          base.equipped = Object.assign(base.equipped, p.equipped || {});
+          base.unequipped = Object.assign(base.unequipped, p.unequipped || {});
+          base.settings = Object.assign(base.settings, p.settings || {});
+          if (p.activeDungeon && Array.isArray(p.activeDungeon.questions) && p.activeDungeon.questions.length > 0) {
+            base.activeDungeon = p.activeDungeon;
+          }
         }
       }
     } catch (_) {}
 
-    // 단계 범위 안전 보정
     const maxLen = WorldApp.stages ? WorldApp.stages.getStages(g).length : 1;
     base.stageIndex = Math.max(0, Math.min(maxLen - 1, base.stageIndex));
     base.maxStageIndex = Math.max(base.stageIndex, Math.min(maxLen - 1, base.maxStageIndex));
 
-    // 보유하지 않은 장비가 장착되어 있지 않도록 보정
     if (!base.unlockedHeroes.includes(base.equipped.heroId)) base.equipped.heroId = 'apollo_kid';
-    if (!base.unlockedItems.includes(base.equipped.weaponId)) base.equipped.weaponId = 'weapon_wood';
+    if (base.equipped.weaponId && !base.unlockedItems.includes(base.equipped.weaponId)) base.equipped.weaponId = 'weapon_wood';
     if (base.equipped.helmetId && !base.unlockedItems.includes(base.equipped.helmetId)) base.equipped.helmetId = null;
     if (base.equipped.outfitId && !base.unlockedItems.includes(base.equipped.outfitId)) base.equipped.outfitId = null;
 
     return base;
   }
 
+  function saveProfileForGrade(grade, profObj) {
+    try {
+      global.localStorage.setItem(getStoreKey(grade), JSON.stringify(profObj));
+    } catch (_) {}
+  }
+
+  /* myth-3d.js 가 참조하는 격리된 런타임 벗기기 상태 동기화 */
+  function sync3DUnequipRuntime(overrideEq, overrideUneq) {
+    const s = get();
+    const eq = overrideEq || s.equipped;
+    const un = overrideUneq || s.unequipped;
+    const runtimeState = {
+      helmet: !!un.helmet || !eq.helmetId,
+      outfit: !!un.outfit || !eq.outfitId,
+      weapon: !!un.weapon || !eq.weaponId
+    };
+    if (global.MythRPG && global.MythRPG.viewer3d && global.MythRPG.viewer3d.setUnequipState) {
+      global.MythRPG.viewer3d.setUnequipState(runtimeState);
+    } else {
+      try {
+        global.localStorage.setItem('olympus_3d_unequip_v1', JSON.stringify(runtimeState));
+      } catch (_) {}
+    }
+    return runtimeState;
+  }
+
   function init() {
     activeGrade = loadActiveGrade();
-    profile = loadProfile(activeGrade);
+    profile = loadProfileForGrade(activeGrade);
+    sync3DUnequipRuntime();
     return profile;
   }
 
@@ -118,21 +161,20 @@
     if (!profile) return;
     try {
       global.localStorage.setItem(GRADE_KEY, String(activeGrade));
-      global.localStorage.setItem(getStoreKey(activeGrade), JSON.stringify(profile));
+      saveProfileForGrade(activeGrade, profile);
     } catch (_) {}
   }
 
-  function getGrade() {
-    return activeGrade;
-  }
+  function getGrade() { return activeGrade; }
 
   function setGrade(nextGrade) {
     const g = Number(nextGrade) === 2 ? 2 : 1;
     if (g !== activeGrade) {
       save();
       activeGrade = g;
-      profile = loadProfile(activeGrade);
+      profile = loadProfileForGrade(activeGrade);
       save();
+      sync3DUnequipRuntime();
     }
     return profile;
   }
@@ -150,51 +192,69 @@
     return getRarityInfo(rarity).price;
   }
 
-  /* 문제 1개 정답 시 지급할 캐쉬 (단계가 높을수록 소폭 증가) */
-  function calcQuestionCash(stageIndex, firstTry, streak) {
-    const base = 15 + Math.floor((Number(stageIndex) || 0) / 3) * 3;
-    const earned = firstTry ? base : Math.max(8, Math.round(base * 0.6));
-    const comboBonus = (firstTry && streak > 0 && streak % 3 === 0) ? 15 : 0;
-    return { earned: earned, comboBonus: comboBonus, total: earned + comboBonus };
+  function getWeaponHitsByRarity(rarity) {
+    return getRarityInfo(rarity).hits;
   }
 
-  /* 단계 승급 보너스 캐쉬 */
-  function calcLevelUpCash(nextStageNo) {
-    return 60 + Math.max(0, Number(nextStageNo) - 1) * 8;
+  /* 현재 장착 무기 기준 바위 채굴 타격 수 (일반/맨손 6, 희귀 4, 영웅 2, 전설 1) */
+  function getWeaponMiningHits() {
+    const s = get();
+    if (s.unequipped.weapon || !s.equipped.weaponId) return 6;
+    const data = global.MythRPG && global.MythRPG.data;
+    const w = data && data.getItem(s.equipped.weaponId);
+    return getWeaponHitsByRarity((w && w.rarity) || 'common');
+  }
+
+  /* 문제 1개 정답 시 지급 캐쉬: 고정 5캐쉬 */
+  function calcQuestionCash() {
+    return { earned: CASH_PER_QUESTION, total: CASH_PER_QUESTION };
   }
 
   function addCash(amount) {
     const s = get();
-    const n = Math.max(0, Math.floor(Number(amount) || 0));
-    s.cash += n;
+    s.cash += Math.max(0, Math.floor(Number(amount) || 0));
     save();
     return s.cash;
   }
 
-  /* 라운드(10문제) 완료 시 승급 / 유지 / 하강 판정 */
+  /* ===================== 진행 중 던전 저장 / 이어하기 / 초기화 ===================== */
+  function getActiveDungeon() {
+    const s = get();
+    return s.activeDungeon || null;
+  }
+
+  function saveActiveDungeon(sessionObj) {
+    const s = get();
+    s.activeDungeon = sessionObj ? clone(sessionObj) : null;
+    save();
+  }
+
+  function clearActiveDungeon() {
+    const s = get();
+    s.activeDungeon = null;
+    save();
+  }
+
+  /* 15문제 올클리어 판정 (13~15 승급 +25캐쉬 / 10~12 유지 / 9이하 하강) */
   function applyDungeonClear(firstTryCorrect, totalQuestions) {
     const s = get();
-    const total = Math.max(1, Number(totalQuestions) || 10);
-    const ratio = firstTryCorrect / total;
+    const total = Math.max(1, Number(totalQuestions) || DUNGEON_QUESTION_COUNT);
     const stagesList = WorldApp.stages.getStages(activeGrade);
     const prevIdx = s.stageIndex;
-    let outcome = 'stay'; // 'up' | 'stay' | 'down'
+    let outcome = 'stay';
     let levelUpBonus = 0;
 
-    if (ratio >= 0.9) {
+    if (firstTryCorrect >= 13 || (total < 15 && firstTryCorrect / total >= 0.86)) {
       if (prevIdx < stagesList.length - 1) {
         s.stageIndex = prevIdx + 1;
         s.maxStageIndex = Math.max(s.maxStageIndex, s.stageIndex);
         outcome = 'up';
-        levelUpBonus = calcLevelUpCash(s.stageIndex + 1);
-        s.cash += levelUpBonus;
       } else {
-        // 최고 단계 마스터 시에도 보너스 지급
         outcome = 'master';
-        levelUpBonus = calcLevelUpCash(stagesList.length);
-        s.cash += levelUpBonus;
       }
-    } else if (ratio <= 0.6) {
+      levelUpBonus = LEVEL_UP_BONUS_CASH;
+      s.cash += levelUpBonus;
+    } else if (firstTryCorrect <= 9 && (total >= 15 || firstTryCorrect / total <= 0.6)) {
       if (prevIdx > 0) {
         s.stageIndex = prevIdx - 1;
         outcome = 'down';
@@ -206,7 +266,9 @@
     }
 
     s.dungeonClears += 1;
+    s.totalSolved += total;
     s.pendingBoxes += 1;
+    s.activeDungeon = null; // 클리어 완료 → 다음 입장 시 새 랜덤 문제 생성
     save();
 
     return {
@@ -218,7 +280,7 @@
     };
   }
 
-  /* 보유 무기 목록 */
+  /* ===================== 보유 무기 / 구매 / 장착 / 벗기기 ===================== */
   function getOwnedWeapons() {
     const s = get();
     const data = global.MythRPG && global.MythRPG.data;
@@ -228,7 +290,6 @@
       .filter(function (it) { return it && it.slot === 'weapon'; });
   }
 
-  /* 무기/투구/의상/영웅 캐쉬 구매 */
   function buyEntry(kind, id) {
     const s = get();
     const data = global.MythRPG && global.MythRPG.data;
@@ -244,6 +305,7 @@
       s.unlockedHeroes.push(id);
       s.equipped.heroId = id;
       save();
+      sync3DUnequipRuntime();
       return { ok: true, entry: hero, price: price };
     } else {
       const item = data.getItem(id);
@@ -253,10 +315,11 @@
       if (s.cash < price) return { ok: false, reason: '캐쉬가 부족해요!' };
       s.cash -= price;
       s.unlockedItems.push(id);
-      if (item.slot === 'weapon') s.equipped.weaponId = id;
-      else if (item.slot === 'helmet') s.equipped.helmetId = id;
-      else if (item.slot === 'outfit') s.equipped.outfitId = id;
+      if (item.slot === 'weapon') { s.equipped.weaponId = id; s.unequipped.weapon = false; }
+      else if (item.slot === 'helmet') { s.equipped.helmetId = id; s.unequipped.helmet = false; }
+      else if (item.slot === 'outfit') { s.equipped.outfitId = id; s.unequipped.outfit = false; }
       save();
+      sync3DUnequipRuntime();
       return { ok: true, entry: item, price: price };
     }
   }
@@ -267,58 +330,109 @@
       if (!s.unlockedHeroes.includes(id)) return false;
       s.equipped.heroId = id;
     } else if (slot === 'weapon') {
-      if (!s.unlockedItems.includes(id)) return false;
-      s.equipped.weaponId = id;
+      if (id === null) {
+        s.unequipped.weapon = true;
+      } else {
+        if (!s.unlockedItems.includes(id)) return false;
+        s.equipped.weaponId = id;
+        s.unequipped.weapon = false;
+      }
     } else if (slot === 'helmet') {
-      if (id !== null && !s.unlockedItems.includes(id)) return false;
-      s.equipped.helmetId = id;
+      if (id === null) {
+        s.unequipped.helmet = true;
+      } else {
+        if (!s.unlockedItems.includes(id)) return false;
+        s.equipped.helmetId = id;
+        s.unequipped.helmet = false;
+      }
     } else if (slot === 'outfit') {
-      if (id !== null && !s.unlockedItems.includes(id)) return false;
-      s.equipped.outfitId = id;
+      if (id === null) {
+        s.unequipped.outfit = true;
+      } else {
+        if (!s.unlockedItems.includes(id)) return false;
+        s.equipped.outfitId = id;
+        s.unequipped.outfit = false;
+      }
     }
     save();
+    sync3DUnequipRuntime();
     return true;
   }
 
-  /* 통합 보상 상자 개봉: 모든 영웅 + 무기 + 투구 + 의상 풀에서 희귀도 확률 추첨
-     중복 시 해당 아이템 정가(100%) 캐쉬 지급! */
+  function toggleUnequip(slot) {
+    const s = get();
+    if (slot !== 'helmet' && slot !== 'outfit' && slot !== 'weapon') return false;
+    s.unequipped[slot] = !s.unequipped[slot];
+    save();
+    sync3DUnequipRuntime();
+    return s.unequipped[slot];
+  }
+
+  /* ===================== A안 통합 보상 상자 (캐쉬 65% : 아이템 35%, 5회 천장) ===================== */
   function openRewardBox() {
     const s = get();
     const data = global.MythRPG && global.MythRPG.data;
     if (!data || s.pendingBoxes <= 0) return null;
 
     s.pendingBoxes -= 1;
-    s.boxPity += 1;
 
-    // 1) 희귀도 추첨 (5회 천장: 희귀 이상 보장)
-    let rarity = 'common';
-    if (s.boxPity >= 5) {
-      s.boxPity = 0;
-      const rRoll = Math.random() * (28 + 13 + 4);
-      if (rRoll < 4) rarity = 'legendary';
-      else if (rRoll < 17) rarity = 'epic';
-      else rarity = 'rare';
-    } else {
-      const roll = Math.random() * 100;
-      if (roll < 4) rarity = 'legendary';
-      else if (roll < 17) rarity = 'epic';
-      else if (roll < 45) rarity = 'rare';
-      else rarity = 'common';
+    // 4연속 캐쉬였다면 5회차 아이템 100% 확정!
+    const forceItem = s.cashMissStreak >= 4;
+    const masterRoll = Math.random() * 100;
+    const isItemDrop = forceItem || masterRoll >= 65;
+
+    // (1) 캐쉬 당첨 (65% 구간: +30[40%], +60[18%], +120[7%])
+    if (!isItemDrop) {
+      s.cashMissStreak += 1;
+      let cashGain = 30;
+      let cashTierLabel = '소박한 캐쉬 주머니';
+      let cashColor = '#0EA5E9';
+      if (masterRoll < 40) {
+        cashGain = 30;
+        cashTierLabel = '반짝 캐쉬 주머니';
+        cashColor = '#0EA5E9';
+      } else if (masterRoll < 58) {
+        cashGain = 60;
+        cashTierLabel = '두둑한 보물 주머니';
+        cashColor = '#8B5CF6';
+      } else {
+        cashGain = 120;
+        cashTierLabel = '대박 황금 주머니!';
+        cashColor = '#F59E0B';
+      }
+      s.cash += cashGain;
+      save();
+      return {
+        rewardType: 'cash',
+        cashAmount: cashGain,
+        title: cashTierLabel,
+        color: cashColor,
+        cashMissStreak: s.cashMissStreak,
+        remainingBoxes: s.pendingBoxes
+      };
     }
 
-    // 2) 해당 희귀도의 전체 풀 구성 (기본 apollo_kid, weapon_wood 제외)
+    // (2) 아이템 당첨 (35% 구간 내부 비중: 일반 20 / 희귀 10 / 영웅 4 / 전설 1)
+    s.cashMissStreak = 0;
+    const rRoll = Math.random() * 35;
+    let rarity = 'common';
+    if (rRoll < 1) rarity = 'legendary';
+    else if (rRoll < 5) rarity = 'epic';
+    else if (rRoll < 15) rarity = 'rare';
+    else rarity = 'common';
+
     const heroes = (data.HEROES || [])
       .filter(function (h) { return h.id !== 'apollo_kid' && h.rarity === rarity; })
-      .map(function (h) { return { kind: 'hero', slot: 'hero', slotLabel: '영웅', id: h.id, name: h.name, rarity: h.rarity, raw: h }; });
+      .map(function (h) { return { kind: 'hero', slot: 'hero', slotLabel: '영웅', id: h.id, name: h.name, rarity: h.rarity }; });
 
     const items = (data.ITEMS || [])
       .filter(function (it) { return it.id !== 'weapon_wood' && it.rarity === rarity; })
-      .map(function (it) { return { kind: 'item', slot: it.slot, slotLabel: it.slotLabel, id: it.id, name: it.name, rarity: it.rarity, raw: it }; });
+      .map(function (it) { return { kind: 'item', slot: it.slot, slotLabel: it.slotLabel, id: it.id, name: it.name, rarity: it.rarity }; });
 
     let pool = heroes.concat(items);
     if (!pool.length) {
       pool = (data.ITEMS || []).map(function (it) {
-        return { kind: 'item', slot: it.slot, slotLabel: it.slotLabel, id: it.id, name: it.name, rarity: it.rarity, raw: it };
+        return { kind: 'item', slot: it.slot, slotLabel: it.slotLabel, id: it.id, name: it.name, rarity: it.rarity };
       });
     }
 
@@ -344,6 +458,8 @@
 
     save();
     return {
+      rewardType: 'item',
+      pityTriggered: forceItem,
       kind: picked.kind,
       slot: picked.slot,
       slotLabel: picked.slotLabel,
@@ -357,6 +473,99 @@
     };
   }
 
+  /* ===================== 부모님 관리 기능 (단계수정 / 초기화 / 전체개방 / 스냅샷 저장·복원) ===================== */
+  function getGradeStageIndex(grade) {
+    const g = Number(grade) === 2 ? 2 : 1;
+    if (g === activeGrade) return get().stageIndex;
+    return loadProfileForGrade(g).stageIndex;
+  }
+
+  function setGradeStageIndex(grade, idx) {
+    const g = Number(grade) === 2 ? 2 : 1;
+    const list = WorldApp.stages.getStages(g);
+    const clamped = Math.max(0, Math.min(list.length - 1, Math.floor(Number(idx) || 0)));
+
+    if (g === activeGrade) {
+      const s = get();
+      if (s.stageIndex !== clamped) {
+        s.stageIndex = clamped;
+        s.maxStageIndex = Math.max(s.maxStageIndex, clamped);
+        s.activeDungeon = null; // 단계가 바뀌면 이전 단계 진행 중 던전 초기화
+        save();
+      }
+    } else {
+      const other = loadProfileForGrade(g);
+      if (other.stageIndex !== clamped) {
+        other.stageIndex = clamped;
+        other.maxStageIndex = Math.max(other.maxStageIndex, clamped);
+        other.activeDungeon = null;
+        saveProfileForGrade(g, other);
+      }
+    }
+    return clamped;
+  }
+
+  function unlockAllEquipment() {
+    const s = get();
+    const data = global.MythRPG && global.MythRPG.data;
+    if (!data) return false;
+    s.unlockedHeroes = uniq((data.HEROES || []).map(function (h) { return h.id; }));
+    s.unlockedItems = uniq((data.ITEMS || []).map(function (it) { return it.id; }));
+    save();
+    return true;
+  }
+
+  function resetEquipmentOnly() {
+    const s = get();
+    s.cash = 0;
+    s.pendingBoxes = 0;
+    s.cashMissStreak = 0;
+    s.unlockedHeroes = ['apollo_kid'];
+    s.unlockedItems = ['weapon_wood'];
+    s.equipped = { heroId: 'apollo_kid', helmetId: null, outfitId: null, weaponId: 'weapon_wood' };
+    s.unequipped = { helmet: false, outfit: false, weapon: false };
+    save();
+    sync3DUnequipRuntime();
+    return s;
+  }
+
+  function saveSnapshot() {
+    save();
+    const snap = {
+      savedAt: Date.now(),
+      activeGrade: activeGrade,
+      g1: activeGrade === 1 ? clone(get()) : loadProfileForGrade(1),
+      g2: activeGrade === 2 ? clone(get()) : loadProfileForGrade(2)
+    };
+    try {
+      global.localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snap));
+    } catch (_) {}
+    return snap;
+  }
+
+  function getSnapshotMeta() {
+    try {
+      const raw = global.localStorage.getItem(SNAPSHOT_KEY);
+      if (!raw) return null;
+      const snap = JSON.parse(raw);
+      return snap && snap.savedAt ? snap : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function restoreSnapshot() {
+    const snap = getSnapshotMeta();
+    if (!snap || !snap.g1 || !snap.g2) return false;
+    saveProfileForGrade(1, snap.g1);
+    saveProfileForGrade(2, snap.g2);
+    activeGrade = snap.activeGrade === 2 ? 2 : 1;
+    profile = loadProfileForGrade(activeGrade);
+    save();
+    sync3DUnequipRuntime();
+    return true;
+  }
+
   function updateSettings(patch) {
     const s = get();
     Object.assign(s.settings, patch || {});
@@ -364,27 +573,10 @@
     return s.settings;
   }
 
-  function setStageIndex(idx) {
-    const s = get();
-    const list = WorldApp.stages.getStages(activeGrade);
-    s.stageIndex = Math.max(0, Math.min(list.length - 1, Math.floor(Number(idx) || 0)));
-    save();
-    return s.stageIndex;
-  }
-
-  /* 무기 등급에 따른 바위 채굴 필요 타격 수 (보유한 무기로 채굴!) */
-  function getWeaponMiningHits() {
-    const s = get();
-    const data = global.MythRPG && global.MythRPG.data;
-    const w = data && data.getItem(s.equipped.weaponId);
-    const r = (w && w.rarity) || 'common';
-    if (r === 'legendary') return 1;
-    if (r === 'epic') return 2;
-    if (r === 'rare') return 2;
-    return 3;
-  }
-
   WorldApp.state = {
+    DUNGEON_QUESTION_COUNT: DUNGEON_QUESTION_COUNT,
+    CASH_PER_QUESTION: CASH_PER_QUESTION,
+    LEVEL_UP_BONUS_CASH: LEVEL_UP_BONUS_CASH,
     RARITY_ECONOMY: RARITY_ECONOMY,
     init: init,
     get: get,
@@ -393,16 +585,27 @@
     setGrade: setGrade,
     getRarityInfo: getRarityInfo,
     getItemPrice: getItemPrice,
+    getWeaponHitsByRarity: getWeaponHitsByRarity,
+    getWeaponMiningHits: getWeaponMiningHits,
     calcQuestionCash: calcQuestionCash,
-    calcLevelUpCash: calcLevelUpCash,
     addCash: addCash,
+    getActiveDungeon: getActiveDungeon,
+    saveActiveDungeon: saveActiveDungeon,
+    clearActiveDungeon: clearActiveDungeon,
     applyDungeonClear: applyDungeonClear,
     getOwnedWeapons: getOwnedWeapons,
     buyEntry: buyEntry,
     equip: equip,
+    toggleUnequip: toggleUnequip,
+    sync3DUnequipRuntime: sync3DUnequipRuntime,
     openRewardBox: openRewardBox,
-    updateSettings: updateSettings,
-    setStageIndex: setStageIndex,
-    getWeaponMiningHits: getWeaponMiningHits
+    getGradeStageIndex: getGradeStageIndex,
+    setGradeStageIndex: setGradeStageIndex,
+    unlockAllEquipment: unlockAllEquipment,
+    resetEquipmentOnly: resetEquipmentOnly,
+    saveSnapshot: saveSnapshot,
+    getSnapshotMeta: getSnapshotMeta,
+    restoreSnapshot: restoreSnapshot,
+    updateSettings: updateSettings
   };
 })(window);
