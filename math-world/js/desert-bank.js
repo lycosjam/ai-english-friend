@@ -8,7 +8,7 @@
   'use strict';
   const WorldApp = (global.WorldApp = global.WorldApp || {});
 
-  const DATA_URL = './data/desert-questions.json?v=20261206d';
+  const DATA_URL = './data/desert-questions.json?v=20261206e';
   let cachedList = null;
   let loadingPromise = null;
 
