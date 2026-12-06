@@ -681,6 +681,7 @@ class WorldEngine3D {
     this.dungeonData = null;
 
     this.input = { x: 0, z: 0 };
+    this.dragInput = { x: 0, z: 0 };
     this.keys = {};
     this.velY = 0;
     this.grounded = true;
@@ -737,24 +738,58 @@ class WorldEngine3D {
     window.addEventListener('keyup', (e) => { this.keys[e.code] = false; });
 
     const el = this.renderer.domElement;
+    el.style.touchAction = 'none';
+    const clearDrag = (pointerId) => {
+      this.dragInput.x = 0;
+      this.dragInput.z = 0;
+      if (pointerId != null && el.releasePointerCapture) {
+        try { el.releasePointerCapture(pointerId); } catch (_) {}
+      }
+    };
     el.addEventListener('pointerdown', (e) => {
       if (this.cb.onCanvasPointerDown) this.cb.onCanvasPointerDown();
+      if (this.paused) return;
       if (this.pointerDownInfo === null) {
-        this.pointerDownInfo = { id: e.pointerId, x: e.clientX, y: e.clientY };
+        this.pointerDownInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false };
+        if (el.setPointerCapture) {
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+      }
+    });
+    el.addEventListener('pointermove', (e) => {
+      const down = this.pointerDownInfo;
+      if (!down || e.pointerId !== down.id) return;
+      if (this.paused) {
+        this.pointerDownInfo = null;
+        clearDrag(e.pointerId);
+        return;
+      }
+      const dx = e.clientX - down.x;
+      const dy = e.clientY - down.y;
+      const dist = Math.hypot(dx, dy);
+      if (dist > 14) down.dragging = true;
+      if (down.dragging) {
+        const maxDrag = 52;
+        const clamped = Math.min(dist, maxDrag);
+        const ang = Math.atan2(dy, dx);
+        this.dragInput.x = (Math.cos(ang) * clamped) / maxDrag;
+        this.dragInput.z = (Math.sin(ang) * clamped) / maxDrag;
       }
     });
     el.addEventListener('pointerup', (e) => {
       if (!this.pointerDownInfo || e.pointerId !== this.pointerDownInfo.id) return;
       const down = this.pointerDownInfo;
       this.pointerDownInfo = null;
+      clearDrag(e.pointerId);
       if (this.paused) return;
       const dist = Math.hypot(e.clientX - down.x, e.clientY - down.y);
-      if (dist > 18) return;
+      if (down.dragging || dist > 18) return;
       this._handleCanvasTap(e.clientX, e.clientY);
     });
     el.addEventListener('pointercancel', (e) => {
       if (this.pointerDownInfo && e.pointerId === this.pointerDownInfo.id) {
         this.pointerDownInfo = null;
+        clearDrag(e.pointerId);
       }
     });
   }
@@ -824,6 +859,8 @@ class WorldEngine3D {
     if (flag) {
       this.input.x = 0;
       this.input.z = 0;
+      this.dragInput.x = 0;
+      this.dragInput.z = 0;
       this.keys = {};
       this.pointerDownInfo = null;
     }
@@ -1196,8 +1233,8 @@ class WorldEngine3D {
     if (this.paused) return;
 
     const elapsed = this.clock.elapsedTime;
-    let mx = this.input.x;
-    let mz = this.input.z;
+    let mx = this.input.x + this.dragInput.x;
+    let mz = this.input.z + this.dragInput.z;
     if (this.keys.ArrowLeft || this.keys.KeyA) mx -= 1;
     if (this.keys.ArrowRight || this.keys.KeyD) mx += 1;
     if (this.keys.ArrowUp || this.keys.KeyW) mz -= 1;
