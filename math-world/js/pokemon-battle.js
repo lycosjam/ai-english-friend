@@ -845,19 +845,21 @@ class PokemonBattleArena3D {
 /* ===================== 5. 중앙 포켓몬볼 3D 배틀 모달 (4스텝 → 6스텝 → 크리티컬 피니시 → 카드 획득) ===================== */
 export function openPokeballBattleModal(cycle, callbacks = {}) {
   const dex = getDex();
-  const onProgressSaved = callbacks.onProgressSaved || (() => {});
-  const onBattleCleared = callbacks.onBattleCleared || (() => {});
-  const onExitMidway = callbacks.onExitMidway || (() => {});
-  const onNextCycle = callbacks.onNextCycle || (() => {});
+  const opts = cycle || {};
+  const cbs = (callbacks && Object.keys(callbacks).length > 0) ? callbacks : opts;
+  const onProgressSaved = cbs.onProgressSaved || cbs.onProgressSave || (() => {});
+  const onBattleCleared = cbs.onBattleCleared || (() => {});
+  const onExitMidway = cbs.onExitMidway || cbs.onExit || (() => {});
+  const onNextCycle = cbs.onNextCycle || cbs.onNextWord || (() => {});
 
   const pkState = WorldApp.state.getPokemonState();
-  const partnerId = pkState.partnerId || 25;
-  const enemyId = cycle.enemyId || 25;
+  const partnerId = opts.partnerId || pkState.partnerId || 25;
+  const enemyId = opts.wildId || opts.enemyId || 25;
   const partner = dex.getPokemonById(partnerId);
   const enemy = dex.getPokemonById(enemyId);
-  const wordObj = cycle.word;
-  const cleanEn = dex.cleanWordText(wordObj.word);
-  const prog = Object.assign({ step4Done: false, step6Done: false, cleared: false }, cycle.battleProgress || {});
+  const wordObj = opts.wordObj || opts.word;
+  const cleanEn = dex.cleanWordText(wordObj && wordObj.word ? wordObj.word : '');
+  const prog = Object.assign({ step4Done: false, step6Done: false, cleared: false }, opts.battleProgress || {});
 
   const root = getModalRoot();
   let arena = null;
@@ -1205,8 +1207,10 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
 
     const rewardInfo = onBattleCleared({
       enemyId,
+      wildId: enemyId,
       wordText: cleanEn,
-      critBonus: critBonus || 0
+      critBonus: critBonus || 0,
+      critical: (critBonus || 0) > 0
     }) || {};
 
     const panel = document.getElementById('pk-battle-panel');
@@ -1224,7 +1228,7 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
 
     dex.bindHoloCardTilt(panel);
     document.getElementById('pk-win-stay').addEventListener('click', () => {
-      closeAndDispose();
+      closeAndDispose(() => onExitMidway(prog));
     });
     document.getElementById('pk-win-next').addEventListener('click', () => {
       closeAndDispose(() => onNextCycle());
