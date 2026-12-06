@@ -316,52 +316,89 @@ export function getTypeMeta(typeKey) {
   return TYPES[typeKey] || TYPES.normal;
 }
 
-/* ===================== 실물 퀄리티 3D 틸트 홀로그램 카드 ===================== */
+/* ===================== 실물 TCG 퀄리티 3D 틸트 홀로그램 카드 (pokemon-cards-css 스타일) ===================== */
 const RARITY_STYLES = {
-  C:  { label: 'C',  border: '#94A3B8', bg: 'linear-gradient(155deg,#F8FAFC,#E2E8F0)', badge: '#64748B' },
-  R:  { label: 'R',  border: '#38BDF8', bg: 'linear-gradient(155deg,#EFF6FF,#BAE6FD)', badge: '#0284C7' },
-  SR: { label: 'SR', border: '#A855F7', bg: 'linear-gradient(155deg,#FAF5FF,#DDD6FE)', badge: '#7C3AED' },
-  EX: { label: 'EX', border: '#F59E0B', bg: 'linear-gradient(155deg,#FFFBEB,#FDE68A)', badge: '#D97706' }
+  C:  { label: 'COMMON', short: 'C',  hp: 60,  power: 30, stars: '●' },
+  R:  { label: 'HOLO R', short: 'R',  hp: 90,  power: 50, stars: '★' },
+  SR: { label: 'VMAX SR', short: 'SR', hp: 140, power: 90, stars: '★★' },
+  EX: { label: 'GOLD EX', short: 'EX', hp: 220, power: 150, stars: '★★★' }
+};
+
+const TYPE_CARD_THEMES = {
+  electric: { bg1: '#FEF08A', bg2: '#F59E0B', bg3: '#B45309', ink: '#1E293B', frame: '#FACC15', artBg: 'radial-gradient(circle at 50% 42%, #FEF9C3 0%, #FACC15 55%, #B45309 100%)' },
+  fire:     { bg1: '#FED7AA', bg2: '#F97316', bg3: '#9A3412', ink: '#1E293B', frame: '#FB923C', artBg: 'radial-gradient(circle at 50% 42%, #FFEDD5 0%, #F97316 55%, #7C2D12 100%)' },
+  water:    { bg1: '#BAE6FD', bg2: '#0EA5E9', bg3: '#1E3A8A', ink: '#0F172A', frame: '#38BDF8', artBg: 'radial-gradient(circle at 50% 42%, #E0F2FE 0%, #0284C7 55%, #1E3A8A 100%)' },
+  grass:    { bg1: '#BBF7D0', bg2: '#22C55E', bg3: '#14532D', ink: '#0F172A', frame: '#4ADE80', artBg: 'radial-gradient(circle at 50% 42%, #DCFCE7 0%, #16A34A 55%, #14532D 100%)' },
+  psychic:  { bg1: '#E9D5FF', bg2: '#A855F7', bg3: '#4C1D95', ink: '#1E1B4B', frame: '#C084FC', artBg: 'radial-gradient(circle at 50% 42%, #F3E8FF 0%, #9333EA 55%, #3B0764 100%)' },
+  dragon:   { bg1: '#FDE68A', bg2: '#D97706', bg3: '#312E81', ink: '#1E1B4B', frame: '#F59E0B', artBg: 'radial-gradient(circle at 50% 42%, #FEF3C7 0%, #B45309 48%, #1E1B4B 100%)' },
+  dark:     { bg1: '#CBD5E1', bg2: '#334155', bg3: '#0F172A', ink: '#F8FAFC', frame: '#64748B', artBg: 'radial-gradient(circle at 50% 42%, #475569 0%, #1E293B 55%, #020617 100%)' },
+  steel:    { bg1: '#E2E8F0', bg2: '#94A3B8', bg3: '#334155', ink: '#0F172A', frame: '#CBD5E1', artBg: 'radial-gradient(circle at 50% 42%, #F8FAFC 0%, #94A3B8 55%, #334155 100%)' },
+  fairy:    { bg1: '#FBCFE8', bg2: '#EC4899', bg3: '#831843', ink: '#1E293B', frame: '#F472B6', artBg: 'radial-gradient(circle at 50% 42%, #FCE7F3 0%, #EC4899 55%, #831843 100%)' },
+  fighting: { bg1: '#FECACA', bg2: '#DC2626', bg3: '#7F1D1D', ink: '#1E293B', frame: '#EF4444', artBg: 'radial-gradient(circle at 50% 42%, #FEE2E2 0%, #DC2626 55%, #7F1D1D 100%)' },
+  normal:   { bg1: '#F1F5F9', bg2: '#CBD5E1', bg3: '#64748B', ink: '#0F172A', frame: '#E2E8F0', artBg: 'radial-gradient(circle at 50% 42%, #FFFFFF 0%, #CBD5E1 55%, #475569 100%)' }
 };
 
 export function renderHoloCardHtml(pokeId, cardRecord, opts = {}) {
   const p = getPokemonById(pokeId);
   const t = getTypeMeta(p.type);
   const rs = RARITY_STYLES[p.rarity] || RARITY_STYLES.C;
+  const theme = TYPE_CARD_THEMES[p.type] || TYPE_CARD_THEMES.normal;
   const words = (cardRecord && Array.isArray(cardRecord.words) && cardRecord.words.length)
     ? cardRecord.words
     : [];
   const lastWord = opts.stampWord || (words.length ? words[words.length - 1] : '');
+  const cleanStamp = lastWord && lastWord !== 'START' ? cleanWordText(lastWord) : '';
   const evoNext = p.evoTo ? getPokemonById(p.evoTo) : null;
   const compactCls = opts.compact ? ' is-compact' : '';
+  const hpVal = rs.hp + ((p.id % 5) * 10);
 
   return (
     '<div class="pk-holo-wrap' + compactCls + '">' +
-      '<div class="pk-holo-card pk-rarity-' + p.rarity + '" data-tilt-card="1" style="border-color:' + rs.border + ';background:' + rs.bg + ';">' +
-        '<div class="pk-holo-shine"></div>' +
-        '<div class="pk-card-top">' +
-          '<span class="pk-rarity-badge" style="background:' + rs.badge + ';">' + rs.label + '</span>' +
-          '<span class="pk-card-no">No.' + String(p.id).padStart(3, '0') + '</span>' +
-          '<span class="pk-type-badge" style="background:' + t.color + ';">' + t.icon + ' ' + t.ko + '</span>' +
+      '<div class="pk-holo-card pk-rarity-' + p.rarity + ' pk-type-' + p.type + '" data-tilt-card="1"' +
+        ' style="--card-bg1:' + theme.bg1 + ';--card-bg2:' + theme.bg2 + ';--card-bg3:' + theme.bg3 + ';--card-ink:' + theme.ink + ';--card-frame:' + theme.frame + ';--art-bg:' + theme.artBg + ';--mx:50%;--my:50%;--posx:50%;--posy:50%;--hyp:0;--o:0.45;">' +
+        '<div class="pk-card-inner">' +
+          '<div class="pk-tcg-head">' +
+            '<span class="pk-tcg-stage">' + rs.short + '</span>' +
+            '<span class="pk-card-name" data-speak-ko="' + p.ko + '">' + p.ko + '</span>' +
+            '<span class="pk-tcg-hp"><small>HP</small>' + hpVal + '</span>' +
+            '<span class="pk-tcg-orb" style="background:' + t.color + ';" title="' + t.ko + '">' + t.icon + '</span>' +
+          '</div>' +
+          '<div class="pk-card-art-frame">' +
+            '<div class="pk-card-art-box">' +
+              '<img class="pk-card-art" src="' + pokeArtUrl(p.id) + '" alt="' + p.ko + '" onerror="this.onerror=null;this.src=\'' + POKEBALL_SVG + '\';" />' +
+            '</div>' +
+            '<div class="pk-tcg-caption">No.' + String(p.id).padStart(3, '0') + ' · ' + t.ko + ' 포켓몬 · ' + rs.label + '</div>' +
+          '</div>' +
+          '<div class="pk-tcg-skill">' +
+            (cleanStamp
+              ? '<button type="button" class="pk-word-stamp" data-speak-en="' + cleanStamp + '">' +
+                  '<span class="pk-skill-orb" style="background:' + t.color + ';">' + t.icon + '</span>' +
+                  '<span class="pk-skill-word">' + cleanStamp + ' 🔊</span>' +
+                  '<span class="pk-skill-dmg">' + rs.power + '</span>' +
+                '</button>'
+              : '<div class="pk-word-stamp is-starter">' +
+                  '<span class="pk-skill-orb" style="background:' + t.color + ';">⭐</span>' +
+                  '<span class="pk-skill-word">기본 파트너</span>' +
+                  '<span class="pk-skill-dmg">' + rs.power + '</span>' +
+                '</div>') +
+          '</div>' +
+          '<div class="pk-tcg-foot">' +
+            '<span class="pk-card-evo">' + (evoNext ? ('진화 → ' + evoNext.ko) : '✨ 최종 진화') + '</span>' +
+            '<span class="pk-tcg-stars">' + rs.stars + ' ' + rs.short + '</span>' +
+          '</div>' +
         '</div>' +
-        '<div class="pk-card-art-box">' +
-          '<img class="pk-card-art" src="' + pokeArtUrl(p.id) + '" alt="' + p.ko + '" onerror="this.onerror=null;this.src=\'' + POKEBALL_SVG + '\';" />' +
-        '</div>' +
-        '<div class="pk-card-name" data-speak-ko="' + p.ko + '">' + p.ko + '</div>' +
-        (lastWord && lastWord !== 'START'
-          ? '<button type="button" class="pk-word-stamp" data-speak-en="' + cleanWordText(lastWord) + '">🏅 ' + cleanWordText(lastWord) + ' 🔊</button>'
-          : '<div class="pk-word-stamp is-starter">⭐ 기본 파트너</div>') +
-        (evoNext ? '<div class="pk-card-evo">진화 → ' + evoNext.ko + '</div>' : '<div class="pk-card-evo">✨ 최종 진화</div>') +
+        '<div class="pk-card-shine"></div>' +
+        '<div class="pk-card-sparkle"></div>' +
+        '<div class="pk-card-glare"></div>' +
       '</div>' +
     '</div>'
   );
 }
 
-/* 손가락 드래그 3D 기울기(Tilt) + 무지개 홀로그램 반사광 바인딩 */
+/* 손가락 드래그 / 마우스 3D 기울기(Tilt) + pokemon-cards-css 다층 홀로그램(Foil + Sparkle + Glare) 바인딩 */
 export function bindHoloCardTilt(containerEl) {
   if (!containerEl) return;
   containerEl.querySelectorAll('[data-tilt-card="1"]').forEach((card) => {
-    const shine = card.querySelector('.pk-holo-shine');
     let activePid = null;
 
     const applyTilt = (clientX, clientY) => {
@@ -369,19 +406,30 @@ export function bindHoloCardTilt(containerEl) {
       if (!rect.width || !rect.height) return;
       const px = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
       const py = Math.max(0, Math.min(1, (clientY - rect.top) / rect.height));
-      const rotY = (px - 0.5) * 28;
-      const rotX = (0.5 - py) * 24;
-      card.style.transform = `perspective(700px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale(1.03)`;
-      if (shine) {
-        shine.style.opacity = '0.78';
-        shine.style.backgroundPosition = `${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%`;
-      }
+      const rotY = (px - 0.5) * 32;
+      const rotX = (0.5 - py) * 26;
+      const hyp = Math.min(1, Math.hypot(px - 0.5, py - 0.5) * 1.6);
+
+      card.classList.add('is-tilting');
+      card.style.transform = `perspective(820px) rotateX(${rotX.toFixed(1)}deg) rotateY(${rotY.toFixed(1)}deg) scale3d(1.04, 1.04, 1.04)`;
+      card.style.setProperty('--mx', `${(px * 100).toFixed(1)}%`);
+      card.style.setProperty('--my', `${(py * 100).toFixed(1)}%`);
+      card.style.setProperty('--posx', `${(50 + (px - 0.5) * 60).toFixed(1)}%`);
+      card.style.setProperty('--posy', `${(50 + (py - 0.5) * 60).toFixed(1)}%`);
+      card.style.setProperty('--hyp', hyp.toFixed(2));
+      card.style.setProperty('--o', '0.92');
     };
 
     const resetTilt = () => {
       activePid = null;
-      card.style.transform = 'perspective(700px) rotateX(0deg) rotateY(0deg) scale(1)';
-      if (shine) shine.style.opacity = '0.28';
+      card.classList.remove('is-tilting');
+      card.style.transform = 'perspective(820px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)';
+      card.style.setProperty('--mx', '50%');
+      card.style.setProperty('--my', '50%');
+      card.style.setProperty('--posx', '50%');
+      card.style.setProperty('--posy', '50%');
+      card.style.setProperty('--hyp', '0');
+      card.style.setProperty('--o', '0.45');
     };
 
     card.addEventListener('pointerdown', (e) => {
