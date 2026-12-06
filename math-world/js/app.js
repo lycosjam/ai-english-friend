@@ -23,7 +23,10 @@
   function persistDungeonSession() {
     if (!dungeonSession || dungeonSession.dungeonType === 'desert') return;
     if (engine) dungeonSession.nodesState = engine.exportNodesState();
-    WorldApp.state.saveActiveDungeonForGrade(dungeonSession.grade, dungeonSession);
+    WorldApp.state.saveActiveDungeonForProfile(
+      dungeonSession.profileId || WorldApp.state.getActiveProfileId(),
+      dungeonSession
+    );
   }
 
   function syncAudioAndCameraFromState() {
@@ -111,7 +114,7 @@
     const st = WorldApp.stages.getStage(g, s.stageIndex);
 
     const isDesert = !!(dungeonSession && dungeonSession.dungeonType === 'desert');
-    document.getElementById('hud-grade-text').textContent = g + '학년';
+    document.getElementById('hud-grade-text').textContent = WorldApp.state.getProfileName();
     document.getElementById('hud-cash-val').textContent = s.cash.toLocaleString();
     document.getElementById('hud-stage-text').textContent = isDesert
       ? '🏜️ 사막 던전 · 초등 1~2학년 상식'
@@ -144,6 +147,7 @@
   function startOrResumeMountainDungeon() {
     weaponDrawerOpen = false;
     resetJoystickFn();
+    const pid = WorldApp.state.getActiveProfileId();
     const g = WorldApp.state.getGrade();
     const s = WorldApp.state.get();
     const hits = WorldApp.state.getWeaponMiningHits();
@@ -152,6 +156,7 @@
     // 저장된 진행 중 던전이 있고 현재 학년과 일치하면 이어하기!
     if (saved && saved.grade === g && Array.isArray(saved.questions) && saved.questions.length > 0) {
       dungeonSession = saved;
+      dungeonSession.profileId = pid;
       dungeonSession.dungeonType = 'mountain';
       dungeonSession.solvedMap = dungeonSession.solvedMap || {};
       dungeonSession.wrongMap = dungeonSession.wrongMap || {};
@@ -165,6 +170,7 @@
     // 새로 시작: 매번 새로운 랜덤 연산 문제 15개 생성
     const gen = WorldApp.stages.generateDungeonQuestions(g, s.stageIndex, WorldApp.state.DUNGEON_QUESTION_COUNT);
     dungeonSession = {
+      profileId: pid,
       dungeonType: 'mountain',
       grade: g,
       stageIndex: s.stageIndex,
@@ -191,6 +197,7 @@
     }
     weaponDrawerOpen = false;
     resetJoystickFn();
+    const pid = WorldApp.state.getActiveProfileId();
     const g = WorldApp.state.getGrade();
     const hits = WorldApp.state.getWeaponMiningHits();
     const seenIds = WorldApp.state.getDesertSeenIds();
@@ -204,6 +211,7 @@
         }
         WorldApp.state.recordDesertSeenIds(qs.map(function (q) { return q.id; }), picked.resetSeen);
         dungeonSession = {
+          profileId: pid,
           dungeonType: 'desert',
           grade: g,
           questions: qs,
@@ -418,22 +426,26 @@
     WorldApp.shop.openParentGateModal({
       onPassed: function () {
         WorldApp.shop.openSettingsModal({
-          onBeforeGradeSwitch: function () {
+          onBeforeProfileSwitch: function () {
             if (dungeonSession) {
-              persistDungeonSession(); // 전환 전, 원래 학년 프로필에 안전 저장
+              persistDungeonSession(); // 전환 전, 원래 아이 프로필에 안전 저장
               dungeonSession = null;
               engine.returnToHub();
             }
           },
-          onGradeSwitch: function (nextG) {
+          onProfileSwitch: function () {
             syncAudioAndCameraFromState();
             engine.refreshHero(WorldApp.state.get().equipped, null);
+            engine.updateWeaponMiningPower(WorldApp.state.getWeaponMiningHits());
             syncHUD();
-            showToast('🎒 ' + nextG + '학년 프로필 적용!');
+            showToast('👦 ' + WorldApp.state.getProfileName() + ' 프로필 적용!');
           },
-          onStageChanged: function (changedGrade) {
-            // 현재 플레이 중인 던전의 단계가 바뀌면 이전 단계 세션을 안전하게 종료하고 허브 복귀
-            if (dungeonSession && dungeonSession.grade === changedGrade) {
+          onProfileRenamed: function () {
+            syncHUD();
+          },
+          onStageChanged: function () {
+            // 현재 플레이 중인 산 던전의 학년·단계가 바뀌면 이전 세션을 안전 종료하고 허브 복귀
+            if (dungeonSession && dungeonSession.dungeonType === 'mountain') {
               dungeonSession = null;
               engine.returnToHub();
             }

@@ -1578,3 +1578,24 @@ html, body {
   .weapon-slot-btn { width: 74px; height: 74px; }
   .jump-btn { width: 84px; height: 84px; }
 }
+
+.profile-rename-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.profile-rename-row .setting-input {
+  flex: 1;
+  min-width: 0;
+  margin-top: 0;
+}
+
+.profile-rename-row .w-primary-btn {
+  flex: 0 0 auto;
+  padding: 10px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+

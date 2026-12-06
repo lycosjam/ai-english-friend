@@ -12,8 +12,11 @@
   'use strict';
   const WorldApp = (global.WorldApp = global.WorldApp || {});
 
-  const GRADE_KEY = 'mathworld_v2_active_grade';
-  const STORE_PREFIX = 'mathworld_v2_profile_g';
+  const LEGACY_GRADE_KEY = 'mathworld_v2_active_grade';
+  const LEGACY_STORE_PREFIX = 'mathworld_v2_profile_g';
+  const PROFILES_LIST_KEY = 'mathworld_v2_profiles_list';
+  const ACTIVE_PROFILE_KEY = 'mathworld_v2_active_profile';
+  const PROFILE_PREFIX = 'mathworld_v2_profile_p_';
   const SNAPSHOT_KEY = 'mathworld_v2_saved_snapshot';
 
   const DUNGEON_QUESTION_COUNT = 15;
@@ -27,12 +30,16 @@
     legendary: { id: 'legendary', label: '전설', price: 1500, hits: 1, itemWeight: 1,  color: '#F59E0B', bg: '#FEF3C7' }
   };
 
-  function makeDefaultProfile() {
+  function makeDefaultProfile(name, grade) {
+    const g = Number(grade) === 2 ? 2 : 1;
     return {
-      version: 2,
+      version: 3,
+      name: String(name || '아이 1'),
+      grade: g,
       cash: 0,
       stageIndex: 0,
       maxStageIndex: 0,
+      stageIndexByGrade: { 1: 0, 2: 0 },
       dungeonClears: 0,
       totalSolved: 0,
       pendingBoxes: 0,
@@ -60,7 +67,8 @@
     };
   }
 
-  let activeGrade = 1;
+  let profilesList = [];
+  let activeProfileId = 'p1';
   let profile = null;
 
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
@@ -74,29 +82,71 @@
     return out;
   }
 
-  function getStoreKey(grade) {
-    return STORE_PREFIX + (Number(grade) === 2 ? '2' : '1');
+  function getProfileStoreKey(pid) {
+    return PROFILE_PREFIX + String(pid || 'p1');
   }
 
-  function loadActiveGrade() {
+  function loadProfilesList() {
     try {
-      const saved = global.localStorage.getItem(GRADE_KEY);
-      if (saved === '2') return 2;
+      const raw = global.localStorage.getItem(PROFILES_LIST_KEY);
+      if (raw) {
+        const arr = JSON.parse(raw);
+        if (Array.isArray(arr) && arr.length > 0) {
+          return arr.map(function (it, idx) {
+            return {
+              id: String(it.id || ('p' + (idx + 1))),
+              name: String(it.name || ('아이 ' + (idx + 1))).trim() || ('아이 ' + (idx + 1))
+            };
+          });
+        }
+      }
     } catch (_) {}
-    return 1;
+    return [
+      { id: 'p1', name: '아이 1' },
+      { id: 'p2', name: '아이 2' }
+    ];
   }
 
-  function loadProfileForGrade(grade) {
-    const g = Number(grade) === 2 ? 2 : 1;
-    const base = makeDefaultProfile();
+  function saveProfilesList() {
     try {
-      const raw = global.localStorage.getItem(getStoreKey(g));
+      global.localStorage.setItem(PROFILES_LIST_KEY, JSON.stringify(profilesList));
+    } catch (_) {}
+  }
+
+  function loadActiveProfileId() {
+    try {
+      const saved = global.localStorage.getItem(ACTIVE_PROFILE_KEY);
+      if (saved && profilesList.some(function (p) { return p.id === saved; })) return saved;
+      // 기존 학년 키 마이그레이션
+      const legG = global.localStorage.getItem(LEGACY_GRADE_KEY);
+      if (legG === '2' && profilesList.some(function (p) { return p.id === 'p2'; })) return 'p2';
+    } catch (_) {}
+    return profilesList[0] ? profilesList[0].id : 'p1';
+  }
+
+  function loadProfileById(pid) {
+    const meta = profilesList.find(function (m) { return m.id === pid; }) || { id: pid, name: pid === 'p2' ? '아이 2' : '아이 1' };
+    const defaultGrade = pid === 'p2' ? 2 : 1;
+    const base = makeDefaultProfile(meta.name, defaultGrade);
+    try {
+      let raw = global.localStorage.getItem(getProfileStoreKey(pid));
+      // 기존 학년별 프로필(g1/g2) 자동 마이그레이션
+      if (!raw && (pid === 'p1' || pid === 'p2')) {
+        raw = global.localStorage.getItem(LEGACY_STORE_PREFIX + (pid === 'p2' ? '2' : '1'));
+      }
       if (raw) {
         const p = JSON.parse(raw);
         if (p && typeof p === 'object') {
+          base.name = meta.name;
+          base.grade = Number(p.grade) === 2 ? 2 : (Number(p.grade) === 1 ? 1 : defaultGrade);
           base.cash = Math.max(0, Math.floor(Number(p.cash) || 0));
           base.stageIndex = Math.max(0, Math.floor(Number(p.stageIndex) || 0));
           base.maxStageIndex = Math.max(base.stageIndex, Math.floor(Number(p.maxStageIndex) || 0));
+          base.stageIndexByGrade = {
+            1: Math.max(0, Math.floor(Number((p.stageIndexByGrade && p.stageIndexByGrade[1]) != null ? p.stageIndexByGrade[1] : (base.grade === 1 ? base.stageIndex : 0)) || 0)),
+            2: Math.max(0, Math.floor(Number((p.stageIndexByGrade && p.stageIndexByGrade[2]) != null ? p.stageIndexByGrade[2] : (base.grade === 2 ? base.stageIndex : 0)) || 0))
+          };
+          base.stageIndex = base.stageIndexByGrade[base.grade];
           base.dungeonClears = Math.max(0, Math.floor(Number(p.dungeonClears) || 0));
           base.totalSolved = Math.max(0, Math.floor(Number(p.totalSolved) || 0));
           base.pendingBoxes = Math.max(0, Math.floor(Number(p.pendingBoxes) || 0));
@@ -116,9 +166,13 @@
       }
     } catch (_) {}
 
-    const maxLen = WorldApp.stages ? WorldApp.stages.getStages(g).length : 1;
-    base.stageIndex = Math.max(0, Math.min(maxLen - 1, base.stageIndex));
-    base.maxStageIndex = Math.max(base.stageIndex, Math.min(maxLen - 1, base.maxStageIndex));
+    const g1Max = WorldApp.stages ? WorldApp.stages.getStages(1).length : 1;
+    const g2Max = WorldApp.stages ? WorldApp.stages.getStages(2).length : 1;
+    base.stageIndexByGrade[1] = Math.max(0, Math.min(g1Max - 1, base.stageIndexByGrade[1]));
+    base.stageIndexByGrade[2] = Math.max(0, Math.min(g2Max - 1, base.stageIndexByGrade[2]));
+    base.stageIndex = base.stageIndexByGrade[base.grade];
+    const curMax = base.grade === 2 ? g2Max : g1Max;
+    base.maxStageIndex = Math.max(base.stageIndex, Math.min(curMax - 1, base.maxStageIndex));
 
     if (!base.unlockedHeroes.includes(base.equipped.heroId)) base.equipped.heroId = 'apollo_kid';
     if (base.equipped.weaponId && !base.unlockedItems.includes(base.equipped.weaponId)) base.equipped.weaponId = 'weapon_wood';
@@ -128,9 +182,9 @@
     return base;
   }
 
-  function saveProfileForGrade(grade, profObj) {
+  function saveProfileById(pid, profObj) {
     try {
-      global.localStorage.setItem(getStoreKey(grade), JSON.stringify(profObj));
+      global.localStorage.setItem(getProfileStoreKey(pid), JSON.stringify(profObj));
     } catch (_) {}
   }
 
@@ -155,8 +209,11 @@
   }
 
   function init() {
-    activeGrade = loadActiveGrade();
-    profile = loadProfileForGrade(activeGrade);
+    profilesList = loadProfilesList();
+    activeProfileId = loadActiveProfileId();
+    profile = loadProfileById(activeProfileId);
+    saveProfilesList();
+    save();
     sync3DUnequipRuntime();
     return profile;
   }
@@ -164,23 +221,76 @@
   function save() {
     if (!profile) return;
     try {
-      global.localStorage.setItem(GRADE_KEY, String(activeGrade));
-      saveProfileForGrade(activeGrade, profile);
+      global.localStorage.setItem(ACTIVE_PROFILE_KEY, String(activeProfileId));
+      saveProfileById(activeProfileId, profile);
     } catch (_) {}
   }
 
-  function getGrade() { return activeGrade; }
+  function getProfiles() {
+    if (!profilesList.length) init();
+    return profilesList.map(function (m) {
+      const p = m.id === activeProfileId && profile ? profile : loadProfileById(m.id);
+      return { id: m.id, name: m.name, grade: p.grade };
+    });
+  }
 
-  function setGrade(nextGrade) {
-    const g = Number(nextGrade) === 2 ? 2 : 1;
-    if (g !== activeGrade) {
+  function getActiveProfileId() {
+    if (!profile) init();
+    return activeProfileId;
+  }
+
+  function getProfileName() {
+    const s = get();
+    return s.name || '아이 1';
+  }
+
+  function switchProfile(pid) {
+    if (!profilesList.some(function (m) { return m.id === pid; })) return get();
+    if (pid !== activeProfileId) {
       save();
-      activeGrade = g;
-      profile = loadProfileForGrade(activeGrade);
+      activeProfileId = pid;
+      profile = loadProfileById(activeProfileId);
       save();
       sync3DUnequipRuntime();
     }
     return profile;
+  }
+
+  function renameProfile(pid, newName) {
+    const cleaned = String(newName || '').trim().slice(0, 12);
+    if (!cleaned) return false;
+    const meta = profilesList.find(function (m) { return m.id === pid; });
+    if (!meta) return false;
+    meta.name = cleaned;
+    saveProfilesList();
+    if (pid === activeProfileId && profile) {
+      profile.name = cleaned;
+      save();
+    } else {
+      const other = loadProfileById(pid);
+      other.name = cleaned;
+      saveProfileById(pid, other);
+    }
+    return true;
+  }
+
+  function getGrade() {
+    return get().grade === 2 ? 2 : 1;
+  }
+
+  function setGrade(nextGrade) {
+    const s = get();
+    const g = Number(nextGrade) === 2 ? 2 : 1;
+    if (g !== s.grade) {
+      s.stageIndexByGrade = s.stageIndexByGrade || { 1: 0, 2: 0 };
+      s.stageIndexByGrade[s.grade] = s.stageIndex;
+      s.grade = g;
+      const maxLen = WorldApp.stages ? WorldApp.stages.getStages(g).length : 1;
+      s.stageIndex = Math.max(0, Math.min(maxLen - 1, Number(s.stageIndexByGrade[g]) || 0));
+      s.activeDungeon = null;
+      save();
+    }
+    return s;
   }
 
   function get() {
@@ -227,23 +337,23 @@
     return s.activeDungeon || null;
   }
 
-  function saveActiveDungeonForGrade(grade, sessionObj) {
-    const g = Number(grade) === 2 ? 2 : 1;
+  function saveActiveDungeonForProfile(pid, sessionObj) {
+    const id = String(pid || activeProfileId);
     const payload = sessionObj ? clone(sessionObj) : null;
-    if (g === activeGrade) {
+    if (id === activeProfileId) {
       const s = get();
       s.activeDungeon = payload;
       save();
     } else {
-      const other = loadProfileForGrade(g);
+      const other = loadProfileById(id);
       other.activeDungeon = payload;
-      saveProfileForGrade(g, other);
+      saveProfileById(id, other);
     }
   }
 
   function saveActiveDungeon(sessionObj) {
-    if (sessionObj && (sessionObj.grade === 1 || sessionObj.grade === 2)) {
-      saveActiveDungeonForGrade(sessionObj.grade, sessionObj);
+    if (sessionObj && sessionObj.profileId) {
+      saveActiveDungeonForProfile(sessionObj.profileId, sessionObj);
       return;
     }
     const s = get();
@@ -260,8 +370,9 @@
   /* 15문제 올클리어 판정 (13~15 승급 +25캐쉬 / 10~12 유지 / 9이하 하강) */
   function applyDungeonClear(firstTryCorrect, totalQuestions) {
     const s = get();
+    const g = s.grade === 2 ? 2 : 1;
     const total = Math.max(1, Number(totalQuestions) || DUNGEON_QUESTION_COUNT);
-    const stagesList = WorldApp.stages.getStages(activeGrade);
+    const stagesList = WorldApp.stages.getStages(g);
     const prevIdx = s.stageIndex;
     let outcome = 'stay';
     let levelUpBonus = 0;
@@ -287,6 +398,8 @@
       outcome = 'stay';
     }
 
+    s.stageIndexByGrade = s.stageIndexByGrade || { 1: 0, 2: 0 };
+    s.stageIndexByGrade[g] = s.stageIndex;
     s.dungeonClears += 1;
     s.totalSolved += total;
     s.pendingBoxes += 1;
@@ -295,8 +408,8 @@
 
     return {
       outcome: outcome,
-      prevStage: WorldApp.stages.getStage(activeGrade, prevIdx),
-      nextStage: WorldApp.stages.getStage(activeGrade, s.stageIndex),
+      prevStage: WorldApp.stages.getStage(g, prevIdx),
+      nextStage: WorldApp.stages.getStage(g, s.stageIndex),
       levelUpBonus: levelUpBonus,
       pendingBoxes: s.pendingBoxes
     };
@@ -522,32 +635,26 @@
   /* ===================== 부모님 관리 기능 (단계수정 / 초기화 / 전체개방 / 스냅샷 저장·복원) ===================== */
   function getGradeStageIndex(grade) {
     const g = Number(grade) === 2 ? 2 : 1;
-    if (g === activeGrade) return get().stageIndex;
-    return loadProfileForGrade(g).stageIndex;
+    const s = get();
+    if (s.grade === g) return s.stageIndex;
+    return Math.max(0, Number((s.stageIndexByGrade && s.stageIndexByGrade[g]) || 0));
   }
 
   function setGradeStageIndex(grade, idx) {
     const g = Number(grade) === 2 ? 2 : 1;
     const list = WorldApp.stages.getStages(g);
     const clamped = Math.max(0, Math.min(list.length - 1, Math.floor(Number(idx) || 0)));
-
-    if (g === activeGrade) {
-      const s = get();
+    const s = get();
+    s.stageIndexByGrade = s.stageIndexByGrade || { 1: 0, 2: 0 };
+    s.stageIndexByGrade[g] = clamped;
+    if (s.grade === g) {
       if (s.stageIndex !== clamped) {
         s.stageIndex = clamped;
         s.maxStageIndex = Math.max(s.maxStageIndex, clamped);
         s.activeDungeon = null; // 단계가 바뀌면 이전 단계 진행 중 던전 초기화
-        save();
-      }
-    } else {
-      const other = loadProfileForGrade(g);
-      if (other.stageIndex !== clamped) {
-        other.stageIndex = clamped;
-        other.maxStageIndex = Math.max(other.maxStageIndex, clamped);
-        other.activeDungeon = null;
-        saveProfileForGrade(g, other);
       }
     }
+    save();
     return clamped;
   }
 
@@ -577,11 +684,16 @@
 
   function saveSnapshot() {
     save();
+    const profilesData = {};
+    profilesList.forEach(function (m) {
+      profilesData[m.id] = m.id === activeProfileId ? clone(get()) : loadProfileById(m.id);
+    });
     const snap = {
+      version: 3,
       savedAt: Date.now(),
-      activeGrade: activeGrade,
-      g1: activeGrade === 1 ? clone(get()) : loadProfileForGrade(1),
-      g2: activeGrade === 2 ? clone(get()) : loadProfileForGrade(2)
+      activeProfileId: activeProfileId,
+      profilesList: clone(profilesList),
+      profilesData: profilesData
     };
     try {
       global.localStorage.setItem(SNAPSHOT_KEY, JSON.stringify(snap));
@@ -602,14 +714,32 @@
 
   function restoreSnapshot() {
     const snap = getSnapshotMeta();
-    if (!snap || !snap.g1 || !snap.g2) return false;
-    saveProfileForGrade(1, snap.g1);
-    saveProfileForGrade(2, snap.g2);
-    activeGrade = snap.activeGrade === 2 ? 2 : 1;
-    profile = loadProfileForGrade(activeGrade);
-    save();
-    sync3DUnequipRuntime();
-    return true;
+    if (!snap) return false;
+    if (snap.version === 3 && Array.isArray(snap.profilesList) && snap.profilesData) {
+      profilesList = clone(snap.profilesList);
+      saveProfilesList();
+      profilesList.forEach(function (m) {
+        if (snap.profilesData[m.id]) {
+          saveProfileById(m.id, snap.profilesData[m.id]);
+        }
+      });
+      activeProfileId = snap.activeProfileId || (profilesList[0] && profilesList[0].id) || 'p1';
+      profile = loadProfileById(activeProfileId);
+      save();
+      sync3DUnequipRuntime();
+      return true;
+    }
+    // 구버전(v2) 스냅샷 호환 복원
+    if (snap.g1 && snap.g2) {
+      saveProfileById('p1', snap.g1);
+      saveProfileById('p2', snap.g2);
+      activeProfileId = snap.activeGrade === 2 ? 'p2' : 'p1';
+      profile = loadProfileById(activeProfileId);
+      save();
+      sync3DUnequipRuntime();
+      return true;
+    }
+    return false;
   }
 
   function updateSettings(patch) {
@@ -627,6 +757,11 @@
     init: init,
     get: get,
     save: save,
+    getProfiles: getProfiles,
+    getActiveProfileId: getActiveProfileId,
+    getProfileName: getProfileName,
+    switchProfile: switchProfile,
+    renameProfile: renameProfile,
     getGrade: getGrade,
     setGrade: setGrade,
     getRarityInfo: getRarityInfo,
@@ -637,7 +772,7 @@
     addCash: addCash,
     getActiveDungeon: getActiveDungeon,
     saveActiveDungeon: saveActiveDungeon,
-    saveActiveDungeonForGrade: saveActiveDungeonForGrade,
+    saveActiveDungeonForProfile: saveActiveDungeonForProfile,
     clearActiveDungeon: clearActiveDungeon,
     applyDungeonClear: applyDungeonClear,
     getDesertSeenIds: getDesertSeenIds,
