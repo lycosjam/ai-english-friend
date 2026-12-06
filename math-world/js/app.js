@@ -21,7 +21,7 @@
   }
 
   function persistDungeonSession() {
-    if (!dungeonSession) return;
+    if (!dungeonSession || dungeonSession.dungeonType === 'desert') return;
     if (engine) dungeonSession.nodesState = engine.exportNodesState();
     WorldApp.state.saveActiveDungeonForGrade(dungeonSession.grade, dungeonSession);
   }
@@ -110,9 +110,12 @@
     const s = WorldApp.state.get();
     const st = WorldApp.stages.getStage(g, s.stageIndex);
 
+    const isDesert = !!(dungeonSession && dungeonSession.dungeonType === 'desert');
     document.getElementById('hud-grade-text').textContent = g + '학년';
     document.getElementById('hud-cash-val').textContent = s.cash.toLocaleString();
-    document.getElementById('hud-stage-text').textContent = '⛰️ ' + st.shortLabel;
+    document.getElementById('hud-stage-text').textContent = isDesert
+      ? '🏜️ 사막 던전 · 초등 1~2학년 상식'
+      : ('⛰️ ' + st.shortLabel);
 
     document.getElementById('mute-ico').textContent = s.settings.muted ? '🔇' : '🔊';
     document.getElementById('cam-zoom-ico').textContent = s.settings.camClose ? '🔎' : '🔍';
@@ -149,6 +152,7 @@
     // 저장된 진행 중 던전이 있고 현재 학년과 일치하면 이어하기!
     if (saved && saved.grade === g && Array.isArray(saved.questions) && saved.questions.length > 0) {
       dungeonSession = saved;
+      dungeonSession.dungeonType = 'mountain';
       dungeonSession.solvedMap = dungeonSession.solvedMap || {};
       dungeonSession.wrongMap = dungeonSession.wrongMap || {};
       engine.enterMountainDungeon(saved.questions.length, hits, saved.nodesState || null);
@@ -161,6 +165,7 @@
     // 새로 시작: 매번 새로운 랜덤 연산 문제 15개 생성
     const gen = WorldApp.stages.generateDungeonQuestions(g, s.stageIndex, WorldApp.state.DUNGEON_QUESTION_COUNT);
     dungeonSession = {
+      dungeonType: 'mountain',
       grade: g,
       stageIndex: s.stageIndex,
       stage: gen.stage,
@@ -179,30 +184,133 @@
     showToast('⛰️ ' + gen.stage.fullLabel + ' (15문제) 시작!');
   }
 
+  function startDesertDungeon() {
+    if (!WorldApp.desertBank) {
+      showToast('🏜️ 사막 문제 은행을 불러오는 중이에요!');
+      return;
+    }
+    weaponDrawerOpen = false;
+    resetJoystickFn();
+    const g = WorldApp.state.getGrade();
+    const hits = WorldApp.state.getWeaponMiningHits();
+    const seenIds = WorldApp.state.getDesertSeenIds();
+
+    WorldApp.desertBank.pickQuestions(WorldApp.state.DUNGEON_QUESTION_COUNT, seenIds)
+      .then(function (picked) {
+        const qs = picked.questions || [];
+        if (!qs.length) {
+          showToast('🏜️ 출제할 사막 문제가 없어요.');
+          return;
+        }
+        WorldApp.state.recordDesertSeenIds(qs.map(function (q) { return q.id; }), picked.resetSeen);
+        dungeonSession = {
+          dungeonType: 'desert',
+          grade: g,
+          questions: qs,
+          nodesState: null,
+          solvedMap: {},
+          wrongMap: {},
+          firstTryCount: 0,
+          earnedCash: 0,
+          createdAt: Date.now()
+        };
+        engine.enterDesertDungeon(qs.length, hits);
+        syncHUD();
+        showToast('🏜️ 사막 던전 새 문제 ' + qs.length + '개 출제! (총 ' + picked.totalBankSize + '문제 풀)');
+      })
+      .catch(function () {
+        showToast('⚠️ 사막 문제 파일을 불러오지 못했어요. 다시 시도해 주세요.');
+      });
+  }
+
+  function finishDesertDungeon() {
+    if (!dungeonSession || dungeonSession.dungeonType !== 'desert') return;
+    closeWeaponDrawer();
+    pauseEngine();
+    const total = dungeonSession.questions.length;
+    const correctCount = dungeonSession.firstTryCount;
+    const earned = dungeonSession.earnedCash;
+
+    WorldApp.state.applyDesertClear(correctCount, total);
+    if (global.MathBank && global.MathBank.sound) {
+      global.MathBank.sound.playVictory();
+      global.MathBank.sound.burstConfetti(32);
+    }
+
+    dungeonSession = null;
+    syncHUD();
+
+    WorldApp.quiz.openDesertClearModal(
+      { correctCount: correctCount, totalQuestions: total, earnedCash: earned },
+      function onRetry() {
+        engine.setPaused(false);
+        startDesertDungeon();
+      },
+      function onGoHub() {
+        engine.returnToHub();
+        engine.setPaused(false);
+        syncHUD();
+      }
+    );
+  }
+
   function returnToHub() {
     weaponDrawerOpen = false;
     resetJoystickFn();
-    if (dungeonSession) {
-      persistDungeonSession(); // 나가기 직전 현재 상태 저장!
+    const wasDesert = !!(dungeonSession && dungeonSession.dungeonType === 'desert');
+    if (dungeonSession && !wasDesert) {
+      persistDungeonSession(); // 산 던전은 나가기 직전 현재 상태 저장!
     }
     dungeonSession = null;
     engine.returnToHub();
     syncHUD();
-    showToast('🏝️ 진행을 저장하고 메인 섬으로 돌아왔어요!');
+    showToast(wasDesert ? '🏝️ 메인 섬으로 돌아왔어요!' : '🏝️ 진행을 저장하고 메인 섬으로 돌아왔어요!');
   }
 
   function openDungeonQuiz(nodeIndex) {
     if (!dungeonSession || dungeonSession.solvedMap[nodeIndex]) return;
-    dungeonSession.wrongMap = dungeonSession.wrongMap || {};
     closeWeaponDrawer();
     pauseEngine();
 
     const q = dungeonSession.questions[nodeIndex];
+    const rockNo = Object.keys(dungeonSession.solvedMap).length + 1;
+    const totalRocks = dungeonSession.questions.length;
+
+    if (dungeonSession.dungeonType === 'desert') {
+      WorldApp.quiz.openDesertQuestionModal({
+        question: q,
+        rockNo: rockNo,
+        totalRocks: totalRocks,
+        onFinished: function (res) {
+          engine.setPaused(false);
+          if (!dungeonSession) return;
+          dungeonSession.solvedMap[nodeIndex] = true;
+          if (res && res.correct) {
+            dungeonSession.firstTryCount += 1;
+            const reward = WorldApp.state.calcQuestionCash();
+            WorldApp.state.addCash(reward.total);
+            dungeonSession.earnedCash += reward.total;
+            showToast('💰 +' + reward.total + ' 캐쉬 획득!');
+          }
+          engine.completeMineNode(nodeIndex);
+          syncHUD();
+          if (Object.keys(dungeonSession.solvedMap).length >= dungeonSession.questions.length) {
+            setTimeout(finishDesertDungeon, 420);
+          }
+        },
+        onCancel: function () {
+          engine.setPaused(false);
+        }
+      });
+      return;
+    }
+
+    dungeonSession.wrongMap = dungeonSession.wrongMap || {};
     WorldApp.quiz.openQuestionModal({
       question: q,
       stage: dungeonSession.stage,
-      rockNo: Object.keys(dungeonSession.solvedMap).length + 1,
-      totalRocks: dungeonSession.questions.length,
+      rockNo: rockNo,
+      totalRocks: totalRocks,
       alreadyWrong: !!dungeonSession.wrongMap[nodeIndex],
       onWrong: function () {
         if (!dungeonSession) return;
@@ -529,6 +637,7 @@
     engine = WorldApp.world3d.create(canvasWrap, {
       onOpenShop: openShop,
       onEnterMountain: startOrResumeMountainDungeon,
+      onEnterDesert: startDesertDungeon,
       onOpenQuiz: openDungeonQuiz,
       onOpenSummitChest: openSummitChest,
       onNodesChanged: function () { persistDungeonSession(); },

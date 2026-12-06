@@ -51,6 +51,7 @@
         weapon: false
       },
       activeDungeon: null, // 진행 중 산 던전 저장
+      desertSeenIds: [],   // 사막 던전 출제 이력 (미출제 문제 우선 출제용)
       settings: {
         muted: false,
         autoRead: true,
@@ -107,6 +108,9 @@
           base.settings = Object.assign(base.settings, p.settings || {});
           if (p.activeDungeon && Array.isArray(p.activeDungeon.questions) && p.activeDungeon.questions.length > 0) {
             base.activeDungeon = p.activeDungeon;
+          }
+          if (Array.isArray(p.desertSeenIds)) {
+            base.desertSeenIds = uniq(p.desertSeenIds);
           }
         }
       }
@@ -295,6 +299,30 @@
       nextStage: WorldApp.stages.getStage(activeGrade, s.stageIndex),
       levelUpBonus: levelUpBonus,
       pendingBoxes: s.pendingBoxes
+    };
+  }
+
+  /* ===================== 사막 던전 (난이도 변경 없음 · 클리어 보상 상자 없음) ===================== */
+  function getDesertSeenIds() {
+    const s = get();
+    return Array.isArray(s.desertSeenIds) ? s.desertSeenIds.slice() : [];
+  }
+
+  function recordDesertSeenIds(ids, resetBeforeAdd) {
+    const s = get();
+    const base = resetBeforeAdd ? [] : (Array.isArray(s.desertSeenIds) ? s.desertSeenIds : []);
+    s.desertSeenIds = uniq(base.concat(ids || []));
+    save();
+  }
+
+  function applyDesertClear(correctCount, totalQuestions) {
+    const s = get();
+    const total = Math.max(1, Number(totalQuestions) || DUNGEON_QUESTION_COUNT);
+    s.totalSolved += total;
+    save();
+    return {
+      correctCount: Math.max(0, Number(correctCount) || 0),
+      totalQuestions: total
     };
   }
 
@@ -612,6 +640,9 @@
     saveActiveDungeonForGrade: saveActiveDungeonForGrade,
     clearActiveDungeon: clearActiveDungeon,
     applyDungeonClear: applyDungeonClear,
+    getDesertSeenIds: getDesertSeenIds,
+    recordDesertSeenIds: recordDesertSeenIds,
+    applyDesertClear: applyDesertClear,
     getOwnedWeapons: getOwnedWeapons,
     buyEntry: buyEntry,
     equip: equip,
