@@ -696,7 +696,7 @@
                 '</div>' +
               '</div>' +
 
-              // 4) 마이홈 잠금 관리 (부모 확인 후 개방 + 테스트 입장)
+              // 4) 마이홈 잠금 관리 (부모 확인 후 개방 + 테스트 입장 + 가구 전체 개방)
               '<div class="setting-section">' +
                 '<div class="setting-label"><span>🏠 마이홈 잠금 관리</span><small style="color:' + (myHomeUnlocked ? '#059669' : '#DC2626') + ';font-weight:800;">' + (myHomeUnlocked ? '🔓 개방됨' : '🔒 잠김 (기본)') + '</small></div>' +
                 '<div class="setting-toggle-row">' +
@@ -704,7 +704,11 @@
                   '<input type="checkbox" id="set-myhome-unlock" style="width:20px;height:20px;"' + (myHomeUnlocked ? ' checked' : '') + ' />' +
                 '</div>' +
                 '<button type="button" class="w-primary-btn is-green" id="btn-test-myhome" style="width:100%;margin-top:8px;">🏠 부모님 테스트 입장 (' + escAttr(profileName) + ')</button>' +
-                '<div class="mini-hint">• 먼저 <b>[부모님 테스트 입장]</b>으로 동작을 확인한 뒤, 준비되면 위 잠금 해제를 켜 주세요.<br/>• 아이별로 마이홈 방·가구·방 친구(최대 3명)가 독립 저장됩니다.</div>' +
+                '<div class="btn-row-2">' +
+                  '<button type="button" class="w-primary-btn" id="btn-unlock-myhome-all">✨ 가구 전체 개방</button>' +
+                  '<button type="button" class="w-primary-btn is-danger" id="btn-reset-myhome">🔄 마이홈 초기화</button>' +
+                '</div>' +
+                '<div class="mini-hint">• <b>[가구 전체 개방]</b> 후 <b>[부모님 테스트 입장]</b>으로 모든 가구·벽지·이불 배치를 테스트해 보실 수 있어요.<br/>• 준비되면 위 잠금 해제를 켜서 아이에게 공개해 주세요.</div>' +
               '</div>' +
 
               // 5) 장비 관리 (모든 장비 개방 / 장비 초기화)
@@ -861,6 +865,29 @@
       document.getElementById('btn-test-myhome').addEventListener('click', function () {
         root.innerHTML = '';
         onTestMyHome();
+      });
+
+      // 마이홈 가구 전체 개방 (테스트 배치용)
+      document.getElementById('btn-unlock-myhome-all').addEventListener('click', function () {
+        if (!WorldApp.myhome || typeof WorldApp.myhome.unlockAllFurniture !== 'function') {
+          statusNotice = '⚠️ 마이홈 모듈을 불러오는 중이에요. 잠시 후 다시 시도해 주세요.';
+          render();
+          return;
+        }
+        if (!global.confirm(profileName + ' 프로필의 마이홈 모든 가구·벽장식·이불·벽지·바닥재를 개방할까요?')) return;
+        WorldApp.myhome.unlockAllFurniture(activeId, g);
+        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playVictory();
+        statusNotice = '✨ ' + profileName + '의 마이홈 가구를 모두 개방했어요! [부모님 테스트 입장]으로 배치해 보세요.';
+        render();
+      });
+
+      // 마이홈 초기화
+      document.getElementById('btn-reset-myhome').addEventListener('click', function () {
+        if (!WorldApp.myhome || typeof WorldApp.myhome.resetMyHome !== 'function') return;
+        if (!global.confirm(profileName + ' 프로필의 마이홈 방 크기와 배치 가구를 초기 상태로 되돌릴까요?')) return;
+        WorldApp.myhome.resetMyHome(activeId, g);
+        statusNotice = '🔄 ' + profileName + '의 마이홈을 초기 상태로 되돌렸어요!';
+        render();
       });
 
       // 모든 장비 개방

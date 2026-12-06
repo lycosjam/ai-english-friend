@@ -7,6 +7,7 @@
  */
 
 import { CuteChibiHeroRig } from '../../math-myth-2/js/myth-3d.js';
+import { MYHOME_ITEMS, createInitialMyHomeState } from './myhomeCatalog.js';
 import { myhomeStore } from './myhomeStore.js';
 import { createFallbackHeroMesh } from './myhomeMeshes.js';
 import { MyHomeScene } from './myhomeScene.js';
@@ -320,10 +321,69 @@ export function isMyHomeMounted() {
   return Boolean(activeInstance);
 }
 
+function resolveMyHomeStorageKeys(profileId = null, grade = 1) {
+  const storageKey = profileId
+    ? `math_world_myhome_v2_${String(profileId)}`
+    : `math_world_myhome_v1_g${grade === 2 ? 2 : 1}`;
+  const legacyStorageKey =
+    profileId === 'p1'
+      ? 'math_world_myhome_v1_g1'
+      : profileId === 'p2'
+      ? 'math_world_myhome_v1_g2'
+      : null;
+  return { storageKey, legacyStorageKey };
+}
+
+/**
+ * 부모님 설정용: 지정 아이 프로필의 마이홈 가구·이불·벽지·바닥재 전체 개방 (방 최대 크기 포함)
+ */
+export function unlockAllFurniture(profileId = null, grade = 1) {
+  const { storageKey, legacyStorageKey } = resolveMyHomeStorageKeys(profileId, grade);
+  try {
+    let raw = window.localStorage.getItem(storageKey);
+    if (!raw && legacyStorageKey) raw = window.localStorage.getItem(legacyStorageKey);
+    const state = raw ? myhomeStore.normalizeState(JSON.parse(raw), true) : createInitialMyHomeState(true);
+    MYHOME_ITEMS.forEach((item) => {
+      const minCount = item.unique ? 1 : 2;
+      state.inventory[item.id] = Math.max(Number(state.inventory[item.id]) || 0, minCount);
+    });
+    window.localStorage.setItem(storageKey, JSON.stringify(state));
+    if (myhomeStore.storageKey === storageKey) {
+      myhomeStore.load(true);
+      myhomeStore.notify('buy');
+    }
+    return true;
+  } catch (err) {
+    console.warn('[MyHome] 가구 전체 개방 실패:', err);
+    return false;
+  }
+}
+
+/**
+ * 부모님 설정용: 지정 아이 프로필의 마이홈 상태 초기화
+ */
+export function resetMyHome(profileId = null, grade = 1) {
+  const { storageKey } = resolveMyHomeStorageKeys(profileId, grade);
+  try {
+    const fresh = createInitialMyHomeState(true);
+    window.localStorage.setItem(storageKey, JSON.stringify(fresh));
+    if (myhomeStore.storageKey === storageKey) {
+      myhomeStore.load(true);
+      myhomeStore.notify('reset');
+    }
+    return true;
+  } catch (err) {
+    console.warn('[MyHome] 마이홈 초기화 실패:', err);
+    return false;
+  }
+}
+
 export const myhomeMain = {
   mount: mountMyHome,
   unmount: unmountMyHome,
   isMounted: isMyHomeMounted,
+  unlockAllFurniture,
+  resetMyHome,
 };
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});

@@ -617,8 +617,65 @@
       if (engine) engine.interactNearest();
     });
 
-    document.getElementById('btn-grade-badge').addEventListener('click', openParentSettingsFlow);
-    document.getElementById('btn-settings').addEventListener('click', openParentSettingsFlow);
+    function bindLongPress(el, holdMs, onTrigger, onShortTap) {
+      if (!el) return;
+      let timer = null;
+      let triggered = false;
+      let activePid = null;
+
+      const cancel = function (notifyShort) {
+        if (timer) {
+          clearTimeout(timer);
+          timer = null;
+        }
+        el.classList.remove('is-holding');
+        if (activePid !== null && el.releasePointerCapture) {
+          try { el.releasePointerCapture(activePid); } catch (_) {}
+        }
+        activePid = null;
+        if (notifyShort && !triggered && typeof onShortTap === 'function') {
+          onShortTap();
+        }
+      };
+
+      el.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+      el.addEventListener('pointerdown', function (e) {
+        if (e.button && e.button !== 0) return;
+        e.preventDefault();
+        closeWeaponDrawer();
+        triggered = false;
+        activePid = e.pointerId;
+        el.classList.add('is-holding');
+        if (el.setPointerCapture) {
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        timer = setTimeout(function () {
+          timer = null;
+          triggered = true;
+          el.classList.remove('is-holding');
+          if (activePid !== null && el.releasePointerCapture) {
+            try { el.releasePointerCapture(activePid); } catch (_) {}
+          }
+          activePid = null;
+          onTrigger();
+        }, holdMs);
+      });
+      el.addEventListener('pointerup', function (e) {
+        if (e.pointerId === activePid) cancel(true);
+      });
+      el.addEventListener('pointercancel', function (e) {
+        if (e.pointerId === activePid) cancel(false);
+      });
+      el.addEventListener('pointerleave', function (e) {
+        if (e.pointerId === activePid) cancel(false);
+      });
+    }
+
+    const notifyLongPressHint = function () {
+      showToast('⚙️ 설정 버튼을 1초간 길게 누르면 부모님 설정이 열려요!');
+    };
+    bindLongPress(document.getElementById('btn-grade-badge'), 1000, openParentSettingsFlow, notifyLongPressHint);
+    bindLongPress(document.getElementById('btn-settings'), 1000, openParentSettingsFlow, notifyLongPressHint);
     document.getElementById('btn-open-pending-box').addEventListener('click', openGacha);
     document.getElementById('btn-return-hub').addEventListener('click', returnToHub);
 
