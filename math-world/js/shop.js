@@ -577,6 +577,8 @@
     const onTestMyHome = opts.onTestMyHome || function () {};
     const onArcadeLockChanged = opts.onArcadeLockChanged || function () {};
     const onTestArcade = opts.onTestArcade || function () {};
+    const onPokemonLockChanged = opts.onPokemonLockChanged || function () {};
+    const onTestPokemon = opts.onTestPokemon || function () {};
     const onClosed = opts.onClosed || function () {};
     const root = getModalRoot();
 
@@ -590,6 +592,7 @@
       const s = WorldApp.state.get();
       const myHomeUnlocked = WorldApp.state.isMyHomeUnlocked ? WorldApp.state.isMyHomeUnlocked() : false;
       const arcadeUnlocked = WorldApp.state.isArcadeUnlocked ? WorldApp.state.isArcadeUnlocked() : false;
+      const pokemonUnlocked = WorldApp.state.isPokemonUnlocked ? WorldApp.state.isPokemonUnlocked() : false;
       const curRoomLevel = (WorldApp.myhome && typeof WorldApp.myhome.getRoomLevel === 'function')
         ? WorldApp.myhome.getRoomLevel(activeId, g)
         : 1;
@@ -734,6 +737,17 @@
                 '</div>' +
                 '<button type="button" class="w-primary-btn is-blue" id="btn-test-arcade" style="width:100%;margin-top:8px;">🎮 부모님 테스트 입장 (5종 미니게임)</button>' +
                 '<div class="mini-hint">• 티켓 제한 없이 5종 미니게임을 자유롭게 테스트한 뒤, 준비되면 위 잠금 해제를 켜 주세요.</div>' +
+              '</div>' +
+
+              // 5-B) 포켓몬 던전 (영단어 배틀) 잠금 관리
+              '<div class="setting-section">' +
+                '<div class="setting-label"><span>⚽ 포켓몬 던전 (영단어 배틀)</span><small style="color:' + (pokemonUnlocked ? '#059669' : '#DC2626') + ';font-weight:800;">' + (pokemonUnlocked ? '🔓 개방됨' : '🔒 잠김 (기본)') + '</small></div>' +
+                '<div class="setting-toggle-row">' +
+                  '<span>포켓몬 던전 잠금 해제 (아이에게 공개)</span>' +
+                  '<input type="checkbox" id="set-pokemon-unlock" style="width:20px;height:20px;"' + (pokemonUnlocked ? ' checked' : '') + ' />' +
+                '</div>' +
+                '<button type="button" class="w-primary-btn is-green" id="btn-test-pokemon" style="width:100%;margin-top:8px;">⚽ 부모님 테스트 입장 (포켓몬 축구장)</button>' +
+                '<div class="mini-hint">• 잠금 상태에서는 메인월드에서 입장이 제한되며, <b>[부모님 테스트 입장]</b>으로 먼저 확인해 볼 수 있어요.</div>' +
               '</div>' +
 
               // 6) 장비 관리 (모든 장비 개방 / 장비 초기화)
@@ -942,6 +956,23 @@
       document.getElementById('btn-test-arcade').addEventListener('click', function () {
         root.innerHTML = '';
         onTestArcade();
+      });
+
+      // 포켓몬 던전 잠금 해제 토글
+      document.getElementById('set-pokemon-unlock').addEventListener('change', function (e) {
+        const nextUnlocked = !!e.target.checked;
+        if (WorldApp.state.setPokemonUnlocked) WorldApp.state.setPokemonUnlocked(nextUnlocked);
+        statusNotice = nextUnlocked
+          ? '🔓 포켓몬 던전 잠금이 해제되었어요! 메인월드에서 입장할 수 있어요.'
+          : '🔒 포켓몬 던전을 다시 잠갔어요.';
+        onPokemonLockChanged(nextUnlocked);
+        render();
+      });
+
+      // 포켓몬 던전 부모님 테스트 입장 (잠금 상태여도 바로 확인)
+      document.getElementById('btn-test-pokemon').addEventListener('click', function () {
+        root.innerHTML = '';
+        onTestPokemon();
       });
 
       // 모든 장비 개방

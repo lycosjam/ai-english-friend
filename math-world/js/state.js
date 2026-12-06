@@ -20,6 +20,7 @@
   const SNAPSHOT_KEY = 'mathworld_v2_saved_snapshot';
   const MYHOME_UNLOCK_KEY = 'mathworld_v2_myhome_unlocked';
   const ARCADE_UNLOCK_KEY = 'mathworld_v2_arcade_unlocked';
+  const POKEMON_UNLOCK_KEY = 'mathworld_v2_pokemon_unlocked';
 
   const DUNGEON_QUESTION_COUNT = 15;
   const CASH_PER_QUESTION = 5;
@@ -404,6 +405,22 @@
     const unlocked = !!flag;
     try {
       global.localStorage.setItem(ARCADE_UNLOCK_KEY, unlocked ? '1' : '0');
+    } catch (_) {}
+    return unlocked;
+  }
+
+  function isPokemonUnlocked() {
+    try {
+      return global.localStorage.getItem(POKEMON_UNLOCK_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setPokemonUnlocked(flag) {
+    const unlocked = !!flag;
+    try {
+      global.localStorage.setItem(POKEMON_UNLOCK_KEY, unlocked ? '1' : '0');
     } catch (_) {}
     return unlocked;
   }
@@ -944,6 +961,8 @@
     setMyHomeUnlocked: setMyHomeUnlocked,
     isArcadeUnlocked: isArcadeUnlocked,
     setArcadeUnlocked: setArcadeUnlocked,
+    isPokemonUnlocked: isPokemonUnlocked,
+    setPokemonUnlocked: setPokemonUnlocked,
     recordArcadeResult: recordArcadeResult,
     getPokemonState: getPokemonState,
     savePokemonCycle: savePokemonCycle,

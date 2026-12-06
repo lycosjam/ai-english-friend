@@ -844,6 +844,15 @@
           onTestArcade: function () {
             openArcadeLobby();
           },
+          onPokemonLockChanged: function (unlocked) {
+            if (engine && engine.refreshPokemonLockState) engine.refreshPokemonLockState();
+            syncHUD();
+            showToast(unlocked ? '🔓 포켓몬 던전 잠금이 해제되었어요!' : '🔒 포켓몬 던전을 다시 잠갔어요.');
+          },
+          onTestPokemon: function () {
+            if (engine) engine.setPaused(false);
+            enterPokemonStadium();
+          },
           onClosed: function () {
             engine.setPaused(false);
             syncHUD();

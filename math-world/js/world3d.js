@@ -433,18 +433,34 @@ function buildHubGroup() {
   pbBtn.position.set(0, 0, 0.47);
   pBall.add(pbTop, pbBot, pbBelt, pbBtn);
 
-  const pPad = new THREE.Mesh(new THREE.TorusGeometry(1.38, 0.1, 8, 24), toonMat(0x22C55E, { emissive: 0x16A34A, emissiveIntensity: 0.4 }));
+  const pPadOpenMat = toonMat(0x22C55E, { emissive: 0x16A34A, emissiveIntensity: 0.4 });
+  const pPadLockMat = toonMat(0x64748B, { emissive: 0x334155, emissiveIntensity: 0.15 });
+  const pPad = new THREE.Mesh(new THREE.TorusGeometry(1.38, 0.1, 8, 24), pPadOpenMat);
   pPad.rotation.x = Math.PI / 2;
   pPad.position.set(0, 0.08, 2.05);
-  const pLbl = createLabelSprite('⚽ 포켓몬 배틀 · 영단어', { bg: 'rgba(6, 95, 70, 0.94)', border: '#6EE7B7', fg: '#ECFDF5', w: 4.1 });
-  pLbl.position.set(0, 4.15, 0);
-  pokeGrp.add(pTurf, pLine, pPostL, pPostR, pCross, pNet, pBall, pPad, pLbl);
+  const pLblOpen = createLabelSprite('⚽ 포켓몬 배틀 · 영단어', { bg: 'rgba(6, 95, 70, 0.94)', border: '#6EE7B7', fg: '#ECFDF5', w: 4.1 });
+  pLblOpen.position.set(0, 4.15, 0);
+  const pLblLocked = createLabelSprite('🔒 포켓몬 배틀 (준비 중)', { bg: 'rgba(51, 65, 85, 0.94)', border: '#94A3B8', fg: '#E2E8F0', w: 4.2 });
+  pLblLocked.position.set(0, 4.15, 0);
+  pokeGrp.add(pTurf, pLine, pPostL, pPostR, pCross, pNet, pBall, pPad, pLblOpen, pLblLocked);
   grp.add(pokeGrp);
 
+  let pokemonIsUnlocked = false;
+  function setPokemonUnlocked(unlocked) {
+    pokemonIsUnlocked = !!unlocked;
+    pLblOpen.visible = pokemonIsUnlocked;
+    pLblLocked.visible = !pokemonIsUnlocked;
+    pPad.material = pokemonIsUnlocked ? pPadOpenMat : pPadLockMat;
+    if (!pokemonIsUnlocked) pPad.scale.setScalar(1);
+  }
+  setPokemonUnlocked(WorldApp.state && WorldApp.state.isPokemonUnlocked ? WorldApp.state.isPokemonUnlocked() : false);
+
   animated.push((t) => {
-    pBall.rotation.y = t * 1.45;
-    pBall.position.y = 1.45 + Math.sin(t * 2.8) * 0.18;
-    pPad.scale.setScalar(1 + Math.sin(t * 3.6) * 0.05);
+    if (pokemonIsUnlocked) {
+      pBall.rotation.y = t * 1.45;
+      pBall.position.y = 1.45 + Math.sin(t * 2.8) * 0.18;
+      pPad.scale.setScalar(1 + Math.sin(t * 3.6) * 0.05);
+    }
   });
 
   const colliders = [
@@ -478,7 +494,7 @@ function buildHubGroup() {
     grp.add(buildVoxelTree(tx, tz, sc, tz < -4));
   });
 
-  return { group: grp, interactables, animated, platforms: [], colliders, bounds: 11.4, setMyHomeUnlocked, setArcadeUnlocked };
+  return { group: grp, interactables, animated, platforms: [], colliders, bounds: 11.4, setMyHomeUnlocked, setArcadeUnlocked, setPokemonUnlocked };
 }
 
 function buildVoxelCactus(x, z, scale = 1) {
@@ -1360,6 +1376,14 @@ class WorldEngine3D {
     }
   }
 
+  refreshPokemonLockState() {
+    if (this.hubData && typeof this.hubData.setPokemonUnlocked === 'function') {
+      const unlocked = !!(WorldApp.state && WorldApp.state.isPokemonUnlocked && WorldApp.state.isPokemonUnlocked());
+      this.hubData.setPokemonUnlocked(unlocked);
+      if (this.paused && !this.suspended) this.renderOnce();
+    }
+  }
+
   isInArcade() {
     return this.mode === 'arcade' && !!(this.arcade && this.arcade.isActive());
   }
@@ -1663,7 +1687,13 @@ class WorldEngine3D {
       if (target.type === 'shop' && this.cb.onOpenShop) this.cb.onOpenShop();
       else if (target.type === 'mountain' && this.cb.onEnterMountain) this.cb.onEnterMountain();
       else if (target.type === 'desert' && this.cb.onEnterDesert) this.cb.onEnterDesert();
-      else if (target.type === 'pokemon' && this.cb.onEnterPokemon) this.cb.onEnterPokemon();
+      else if (target.type === 'pokemon') {
+        if (WorldApp.state && WorldApp.state.isPokemonUnlocked && WorldApp.state.isPokemonUnlocked()) {
+          if (this.cb.onEnterPokemon) this.cb.onEnterPokemon();
+        } else if (this.cb.onToast) {
+          this.cb.onToast('🔒 부모님 설정에서 포켓몬 던전 잠금을 해제하면 들어갈 수 있어요!');
+        }
+      }
       else if (target.type === 'myhome') {
         if (WorldApp.state && WorldApp.state.isMyHomeUnlocked && WorldApp.state.isMyHomeUnlocked()) {
           if (this.cb.onEnterMyHome) this.cb.onEnterMyHome();
@@ -1697,6 +1727,7 @@ class WorldEngine3D {
     if (this.mode === 'hub') {
       const myHomeOpen = !!(WorldApp.state && WorldApp.state.isMyHomeUnlocked && WorldApp.state.isMyHomeUnlocked());
       const arcadeOpen = !!(WorldApp.state && WorldApp.state.isArcadeUnlocked && WorldApp.state.isArcadeUnlocked());
+      const pokemonOpen = !!(WorldApp.state && WorldApp.state.isPokemonUnlocked && WorldApp.state.isPokemonUnlocked());
       const near = this._findNearestHubTarget();
       if (near) {
         let ico = near.actionIco;
@@ -1717,10 +1748,15 @@ class WorldEngine3D {
           ico = '🔒';
           label = '신전 게임장 잠겨 있어요';
           guide = '🔒 부모님 설정에서 신전 게임장 잠금을 해제하면 들어갈 수 있어요!';
+        } else if (near.type === 'pokemon' && !pokemonOpen) {
+          ico = '🔒';
+          label = '포켓몬 던전 잠겨 있어요';
+          guide = '🔒 부모님 설정에서 포켓몬 던전 잠금을 해제하면 들어갈 수 있어요!';
         }
         this.cb.onContextChange({ visible: true, ico: ico, label: label, guide: guide });
       } else {
-        const spots = ['⛰️ 산 던전', '🏜️ 사막 던전', '⚽ 포켓몬 배틀'];
+        const spots = ['⛰️ 산 던전', '🏜️ 사막 던전'];
+        if (pokemonOpen) spots.push('⚽ 포켓몬 배틀');
         if (arcadeOpen) spots.push('🎮 게임장');
         if (myHomeOpen) spots.push('🏠 마이홈');
         spots.push('🛍️ 꾸미기 가게');
