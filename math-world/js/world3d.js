@@ -289,11 +289,71 @@ function buildHubGroup() {
     mesh: desGrp
   });
 
-  // (C) 잠금 시설 & 잠금 던전 3곳
+  // (B-3) 마이홈 하우스 (기존 화산 던전 자리 전환 · 부모 설정으로 잠금 해제)
+  const homeGrp = new THREE.Group();
+  homeGrp.position.set(7.4, 0, 7.2);
+  const homeBody = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 2.8), toonMat(0xFFF7ED));
+  homeBody.position.y = 1.1;
+  homeBody.castShadow = true;
+  homeBody.receiveShadow = true;
+  const homeRoof = new THREE.Mesh(new THREE.ConeGeometry(2.85, 1.55, 4), toonMat(0xFB7185));
+  homeRoof.position.y = 2.95;
+  homeRoof.rotation.y = Math.PI / 4;
+  homeRoof.castShadow = true;
+  const homeChimney = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.9, 0.45), toonMat(0xF97316));
+  homeChimney.position.set(0.85, 3.0, -0.45);
+  const homeDoor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.45, 0.14), toonMat(0x92400E));
+  homeDoor.position.set(0, 0.72, 1.42);
+  const homeWinMat = toonMat(0xBAE6FD, { emissive: 0x38BDF8, emissiveIntensity: 0.35 });
+  const homeWinL = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.12), homeWinMat);
+  homeWinL.position.set(-1.02, 1.32, 1.42);
+  const homeWinR = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.12), homeWinMat);
+  homeWinR.position.set(1.02, 1.32, 1.42);
+  const homePadOpenMat = toonMat(0xFB7185, { emissive: 0xF43F5E, emissiveIntensity: 0.72 });
+  const homePadLockMat = toonMat(0x64748B);
+  const homePad = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.11, 8, 28), homePadLockMat);
+  homePad.rotation.x = Math.PI / 2;
+  homePad.position.set(0, 0.08, 2.25);
+  const homeLblOpen = createLabelSprite('🏠 마이홈 · 집 꾸미기', { bg: 'rgba(244, 63, 94, 0.94)', border: '#FEF08A', w: 3.9 });
+  homeLblOpen.position.set(0, 4.45, 0);
+  const homeLblLocked = createLabelSprite('🏠 마이홈 🔒', { bg: 'rgba(51, 65, 85, 0.92)', border: '#94A3B8', fg: '#E2E8F0', w: 3.4 });
+  homeLblLocked.position.set(0, 4.45, 0);
+  homeGrp.add(homeBody, homeRoof, homeChimney, homeDoor, homeWinL, homeWinR, homePad, homeLblOpen, homeLblLocked);
+  grp.add(homeGrp);
+
+  let myHomeIsUnlocked = false;
+  function setMyHomeUnlocked(unlocked) {
+    myHomeIsUnlocked = !!unlocked;
+    homeLblOpen.visible = myHomeIsUnlocked;
+    homeLblLocked.visible = !myHomeIsUnlocked;
+    homePad.material = myHomeIsUnlocked ? homePadOpenMat : homePadLockMat;
+    if (!myHomeIsUnlocked) homePad.scale.setScalar(1);
+    homeWinMat.emissiveIntensity = myHomeIsUnlocked ? 0.55 : 0.1;
+  }
+  setMyHomeUnlocked(WorldApp.state && WorldApp.state.isMyHomeUnlocked ? WorldApp.state.isMyHomeUnlocked() : false);
+
+  animated.push((t) => {
+    if (myHomeIsUnlocked) {
+      homePad.scale.setScalar(1 + Math.sin(t * 3.5 + 0.6) * 0.07);
+    }
+  });
+
+  interactables.push({
+    id: 'portal-myhome',
+    type: 'myhome',
+    x: 7.4,
+    z: 9.45,
+    radius: 2.45,
+    actionIco: '🏠',
+    actionLabel: '마이홈 들어가기!',
+    guide: '🏠 나만의 마이홈에서 방을 꾸미고 영웅 친구들과 놀아 보자!',
+    mesh: homeGrp
+  });
+
+  // (C) 잠금 시설 & 잠금 던전 2곳
   const lockedSpots = [
     { id: 'lock-museum',  x: -6.5, z: -5.8, title: '🏛️ 신전 박물관 🔒', color: 0xCBD5E1, roof: 0x94A3B8, shape: 'temple' },
-    { id: 'lock-sea',     x: 7.4,  z: -7.5, title: '🌊 바다 던전 🔒',   color: 0x0284C7, roof: 0x38BDF8, shape: 'portal' },
-    { id: 'lock-volcano', x: 7.4,  z: 7.2,  title: '🌋 화산 던전 🔒',   color: 0x991B1B, roof: 0xF97316, shape: 'portal' }
+    { id: 'lock-sea',     x: 7.4,  z: -7.5, title: '🌊 바다 던전 🔒',   color: 0x0284C7, roof: 0x38BDF8, shape: 'portal' }
   ];
 
   const colliders = [
@@ -302,7 +362,9 @@ function buildHubGroup() {
     // 산 던전 포털 뒤쪽 봉우리
     { minX: -3.2, maxX: 3.2, minZ: -12.0, maxZ: -8.65, topY: 5.0 },
     // 사막 던전 포털 뒤쪽 피라미드
-    { minX: 6.8, maxX: 10.6, minZ: -1.8, maxZ: 0.6, topY: 3.5 }
+    { minX: 6.8, maxX: 10.6, minZ: -1.8, maxZ: 0.6, topY: 3.5 },
+    // 마이홈 하우스 건물
+    { minX: 5.65, maxX: 9.15, minZ: 5.75, maxZ: 8.65, topY: 3.4 }
   ];
 
   lockedSpots.forEach((spot) => {
@@ -349,7 +411,7 @@ function buildHubGroup() {
     grp.add(buildVoxelTree(tx, tz, sc, tz < -4));
   });
 
-  return { group: grp, interactables, animated, platforms: [], colliders, bounds: 11.4 };
+  return { group: grp, interactables, animated, platforms: [], colliders, bounds: 11.4, setMyHomeUnlocked };
 }
 
 function buildVoxelCactus(x, z, scale = 1) {
@@ -694,6 +756,8 @@ class WorldEngine3D {
     this._snapCamera();
     this._bindEvents();
     this.clock = new THREE.Clock();
+    this._rafId = null;
+    this.suspended = false;
     this._tick();
   }
 
@@ -863,6 +927,30 @@ class WorldEngine3D {
       this.dragInput.z = 0;
       this.keys = {};
       this.pointerDownInfo = null;
+    }
+  }
+
+  setSuspended(flag) {
+    const next = !!flag;
+    if (next === this.suspended) return;
+    this.suspended = next;
+    if (next) {
+      this.setPaused(true);
+      if (this._rafId != null) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+    } else {
+      this.clock.getDelta();
+      this._tick();
+    }
+  }
+
+  refreshMyHomeLockState() {
+    if (this.hubData && typeof this.hubData.setMyHomeUnlocked === 'function') {
+      const unlocked = !!(WorldApp.state && WorldApp.state.isMyHomeUnlocked && WorldApp.state.isMyHomeUnlocked());
+      this.hubData.setMyHomeUnlocked(unlocked);
+      if (this.paused && !this.suspended) this.renderOnce();
     }
   }
 
@@ -1083,6 +1171,13 @@ class WorldEngine3D {
       if (target.type === 'shop' && this.cb.onOpenShop) this.cb.onOpenShop();
       else if (target.type === 'mountain' && this.cb.onEnterMountain) this.cb.onEnterMountain();
       else if (target.type === 'desert' && this.cb.onEnterDesert) this.cb.onEnterDesert();
+      else if (target.type === 'myhome') {
+        if (WorldApp.state && WorldApp.state.isMyHomeUnlocked && WorldApp.state.isMyHomeUnlocked()) {
+          if (this.cb.onEnterMyHome) this.cb.onEnterMyHome();
+        } else if (this.cb.onToast) {
+          this.cb.onToast('🔒 부모님 설정에서 마이홈 잠금을 해제하면 들어갈 수 있어요!');
+        }
+      }
       else if (target.type === 'locked' && this.cb.onToast) this.cb.onToast('🔒 아직 준비 중이야! 산·사막 던전으로 가자!');
     } else if ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData) {
       if (this.dungeonData.hasSummitChest && this.dungeonData.chestGrp.visible) {
@@ -1101,8 +1196,10 @@ class WorldEngine3D {
     if (!this.cb.onContextChange) return;
 
     if (this.mode === 'hub') {
+      const myHomeOpen = !!(WorldApp.state && WorldApp.state.isMyHomeUnlocked && WorldApp.state.isMyHomeUnlocked());
       const near = this._findNearestHubTarget();
       if (near) {
+        let ico = near.actionIco;
         let label = near.actionLabel;
         let guide = near.guide;
         if (near.type === 'mountain') {
@@ -1112,12 +1209,18 @@ class WorldEngine3D {
             label = '산 던전 이어하기 (' + solvedCnt + '/' + saved.questions.length + ')';
             guide = '⛰️ 하던 산 던전(' + solvedCnt + '/' + saved.questions.length + ')을 이어서 풀 수 있어!';
           }
+        } else if (near.type === 'myhome' && !myHomeOpen) {
+          ico = '🔒';
+          label = '마이홈 잠겨 있어요';
+          guide = '🔒 부모님 설정에서 마이홈 잠금을 해제하면 들어갈 수 있어요!';
         }
-        this.cb.onContextChange({ visible: true, ico: near.actionIco, label: label, guide: guide });
+        this.cb.onContextChange({ visible: true, ico: ico, label: label, guide: guide });
       } else {
         this.cb.onContextChange({
           visible: false,
-          guide: '⛰️ 산 던전(연산) · 🏜️ 사막 던전(상식) · 🛍️ 꾸미기 가게로 가 보자!'
+          guide: myHomeOpen
+            ? '⛰️ 산 던전 · 🏜️ 사막 던전 · 🏠 마이홈 · 🛍️ 꾸미기 가게로 가 보자!'
+            : '⛰️ 산 던전(연산) · 🏜️ 사막 던전(상식) · 🛍️ 꾸미기 가게로 가 보자!'
         });
       }
       return;
@@ -1228,7 +1331,11 @@ class WorldEngine3D {
   }
 
   _tick() {
-    requestAnimationFrame(() => this._tick());
+    if (this.suspended) {
+      this._rafId = null;
+      return;
+    }
+    this._rafId = requestAnimationFrame(() => this._tick());
     const dt = Math.min(0.05, this.clock.getDelta());
     if (this.paused) return;
 

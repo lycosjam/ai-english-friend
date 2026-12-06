@@ -420,6 +420,43 @@
     });
   }
 
+  function openMyHome() {
+    if (!WorldApp.myhome || typeof WorldApp.myhome.mount !== 'function') {
+      showToast('🏠 마이홈을 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
+      return;
+    }
+    closeWeaponDrawer();
+    resetJoystickFn();
+    // 메인월드 WebGL 렌더 루프를 완전히 일시 중지하여 모바일 발열·프레임 저하 방지
+    if (engine && engine.setSuspended) engine.setSuspended(true);
+    else pauseEngine();
+
+    const s = WorldApp.state.get();
+    WorldApp.myhome.mount({
+      profileId: WorldApp.state.getActiveProfileId(),
+      grade: WorldApp.state.getGrade(),
+      parentEl: document.body,
+      cashAdapter: {
+        getCash: function () { return WorldApp.state.get().cash; },
+        spendCash: function (amount) { return WorldApp.state.spendCash(amount); }
+      },
+      unlockedHeroes: (s.unlockedHeroes || ['apollo_kid']).slice(),
+      equipped: Object.assign({}, s.equipped),
+      unequipped: Object.assign({}, s.unequipped),
+      muted: !!(s.settings && s.settings.muted),
+      onExit: function () {
+        WorldApp.state.sync3DUnequipRuntime();
+        if (engine) {
+          if (engine.setSuspended) engine.setSuspended(false);
+          engine.setPaused(false);
+          engine.refreshHero(WorldApp.state.get().equipped, null);
+          engine.refreshMyHomeLockState && engine.refreshMyHomeLockState();
+        }
+        syncHUD();
+      }
+    });
+  }
+
   function openParentSettingsFlow() {
     closeWeaponDrawer();
     pauseEngine();
@@ -471,6 +508,14 @@
             syncAudioAndCameraFromState();
             engine.refreshHero(WorldApp.state.get().equipped, null);
             syncHUD();
+          },
+          onMyHomeLockChanged: function (unlocked) {
+            if (engine && engine.refreshMyHomeLockState) engine.refreshMyHomeLockState();
+            syncHUD();
+            showToast(unlocked ? '🔓 마이홈 잠금이 해제되었어요!' : '🔒 마이홈을 다시 잠갔어요.');
+          },
+          onTestMyHome: function () {
+            openMyHome();
           },
           onClosed: function () {
             engine.setPaused(false);
@@ -650,6 +695,7 @@
       onOpenShop: openShop,
       onEnterMountain: startOrResumeMountainDungeon,
       onEnterDesert: startDesertDungeon,
+      onEnterMyHome: openMyHome,
       onOpenQuiz: openDungeonQuiz,
       onOpenSummitChest: openSummitChest,
       onNodesChanged: function () { persistDungeonSession(); },

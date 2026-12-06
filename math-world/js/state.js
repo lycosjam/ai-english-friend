@@ -18,6 +18,7 @@
   const ACTIVE_PROFILE_KEY = 'mathworld_v2_active_profile';
   const PROFILE_PREFIX = 'mathworld_v2_profile_p_';
   const SNAPSHOT_KEY = 'mathworld_v2_saved_snapshot';
+  const MYHOME_UNLOCK_KEY = 'mathworld_v2_myhome_unlocked';
 
   const DUNGEON_QUESTION_COUNT = 15;
   const CASH_PER_QUESTION = 5;
@@ -271,7 +272,7 @@
       other.name = cleaned;
       saveProfileById(pid, other);
     }
-    return true;
+    return cleaned;
   }
 
   function getGrade() {
@@ -329,6 +330,32 @@
     s.cash += Math.max(0, Math.floor(Number(amount) || 0));
     save();
     return s.cash;
+  }
+
+  function spendCash(amount) {
+    const s = get();
+    const cost = Math.max(0, Math.floor(Number(amount) || 0));
+    if (cost <= 0) return true;
+    if (s.cash < cost) return false;
+    s.cash -= cost;
+    save();
+    return true;
+  }
+
+  function isMyHomeUnlocked() {
+    try {
+      return global.localStorage.getItem(MYHOME_UNLOCK_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function setMyHomeUnlocked(flag) {
+    const unlocked = !!flag;
+    try {
+      global.localStorage.setItem(MYHOME_UNLOCK_KEY, unlocked ? '1' : '0');
+    } catch (_) {}
+    return unlocked;
   }
 
   /* ===================== 진행 중 던전 저장 / 이어하기 / 초기화 ===================== */
@@ -770,6 +797,9 @@
     getWeaponMiningHits: getWeaponMiningHits,
     calcQuestionCash: calcQuestionCash,
     addCash: addCash,
+    spendCash: spendCash,
+    isMyHomeUnlocked: isMyHomeUnlocked,
+    setMyHomeUnlocked: setMyHomeUnlocked,
     getActiveDungeon: getActiveDungeon,
     saveActiveDungeon: saveActiveDungeon,
     saveActiveDungeonForProfile: saveActiveDungeonForProfile,

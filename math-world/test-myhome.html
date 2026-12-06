@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>올림포스 3D 수학 월드 - 마이홈 단독 테스트</title>
+</head>
+<body style="margin:0;overflow:hidden;background:#dceeff;">
+  <script src="../math-myth-2/js/myth-data.js"></script>
+  <script src="../math-myth-2/js/myth-art.js"></script>
+  <script type="module">
+    import { mountMyHome } from './myhome/myhomeMain.js';
+    mountMyHome({
+      profileId: 'test',
+      grade: 1,
+      unlockedHeroes: ['apollo_kid', 'hermes', 'athena', 'zeus'],
+      equipped: { heroId: 'apollo_kid', helmetId: null, outfitId: null, weaponId: 'weapon_wood' },
+      unequipped: { helmet: false, outfit: false, weapon: false },
+      onExit: () => alert('메인월드로 복귀합니다! (단독 테스트 모드)'),
+    });
+  </script>
+</body>
+</html>

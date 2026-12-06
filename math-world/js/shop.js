@@ -573,6 +573,8 @@
     const onSnapshotRestored = opts.onSnapshotRestored || function () {};
     const onEquipmentReset = opts.onEquipmentReset || function () {};
     const onSettingsChanged = opts.onSettingsChanged || function () {};
+    const onMyHomeLockChanged = opts.onMyHomeLockChanged || function () {};
+    const onTestMyHome = opts.onTestMyHome || function () {};
     const onClosed = opts.onClosed || function () {};
     const root = getModalRoot();
 
@@ -584,6 +586,7 @@
       const profileName = WorldApp.state.getProfileName();
       const g = WorldApp.state.getGrade();
       const s = WorldApp.state.get();
+      const myHomeUnlocked = WorldApp.state.isMyHomeUnlocked ? WorldApp.state.isMyHomeUnlocked() : false;
       const curStages = WorldApp.stages.getStages(g);
       const curStageIdx = WorldApp.state.getGradeStageIndex(g);
       const snapMeta = WorldApp.state.getSnapshotMeta();
@@ -693,7 +696,18 @@
                 '</div>' +
               '</div>' +
 
-              // 4) 장비 관리 (모든 장비 개방 / 장비 초기화)
+              // 4) 마이홈 잠금 관리 (부모 확인 후 개방 + 테스트 입장)
+              '<div class="setting-section">' +
+                '<div class="setting-label"><span>🏠 마이홈 잠금 관리</span><small style="color:' + (myHomeUnlocked ? '#059669' : '#DC2626') + ';font-weight:800;">' + (myHomeUnlocked ? '🔓 개방됨' : '🔒 잠김 (기본)') + '</small></div>' +
+                '<div class="setting-toggle-row">' +
+                  '<span>마이홈 잠금 해제 (아이에게 공개)</span>' +
+                  '<input type="checkbox" id="set-myhome-unlock" style="width:20px;height:20px;"' + (myHomeUnlocked ? ' checked' : '') + ' />' +
+                '</div>' +
+                '<button type="button" class="w-primary-btn is-green" id="btn-test-myhome" style="width:100%;margin-top:8px;">🏠 부모님 테스트 입장 (' + escAttr(profileName) + ')</button>' +
+                '<div class="mini-hint">• 먼저 <b>[부모님 테스트 입장]</b>으로 동작을 확인한 뒤, 준비되면 위 잠금 해제를 켜 주세요.<br/>• 아이별로 마이홈 방·가구·방 친구(최대 3명)가 독립 저장됩니다.</div>' +
+              '</div>' +
+
+              // 5) 장비 관리 (모든 장비 개방 / 장비 초기화)
               '<div class="setting-section">' +
                 '<div class="setting-label"><span>🧰 장비 관리 (' + escAttr(profileName) + ')</span></div>' +
                 '<div class="btn-row-2" style="margin-top:0;">' +
@@ -830,6 +844,23 @@
         WorldApp.state.updateSettings({ muted: muted });
         if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.setMuted(muted);
         onSettingsChanged();
+      });
+
+      // 마이홈 잠금 해제 토글
+      document.getElementById('set-myhome-unlock').addEventListener('change', function (e) {
+        const nextUnlocked = !!e.target.checked;
+        if (WorldApp.state.setMyHomeUnlocked) WorldApp.state.setMyHomeUnlocked(nextUnlocked);
+        statusNotice = nextUnlocked
+          ? '🔓 마이홈 잠금이 해제되었어요! 메인월드에서 입장할 수 있어요.'
+          : '🔒 마이홈을 다시 잠갔어요.';
+        onMyHomeLockChanged(nextUnlocked);
+        render();
+      });
+
+      // 부모님 테스트 입장 (잠금 상태여도 바로 동작 확인 가능)
+      document.getElementById('btn-test-myhome').addEventListener('click', function () {
+        root.innerHTML = '';
+        onTestMyHome();
       });
 
       // 모든 장비 개방
