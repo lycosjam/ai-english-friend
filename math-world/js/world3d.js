@@ -3238,20 +3238,20 @@ class WorldEngine3D {
         if (WorldApp.state && WorldApp.state.isPokemonUnlocked && WorldApp.state.isPokemonUnlocked()) {
           if (this.cb.onEnterPokemon) this.cb.onEnterPokemon();
         } else if (this.cb.onToast) {
-          this.cb.onToast('🔒 부모님 설정에서 포켓몬 던전 잠금을 해제하면 들어갈 수 있어요!');
+          this.cb.onToast('🔒 아직 잠겨 있어요! (준비 중)');
         }
       }
       else if (target.type === 'myhome') {
         if (WorldApp.state && WorldApp.state.isMyHomeUnlocked && WorldApp.state.isMyHomeUnlocked()) {
           if (this.cb.onEnterMyHome) this.cb.onEnterMyHome();
         } else if (this.cb.onToast) {
-          this.cb.onToast('🔒 부모님 설정에서 마이홈 잠금을 해제하면 들어갈 수 있어요!');
+          this.cb.onToast('🔒 아직 잠겨 있어요! (준비 중)');
         }
       } else if (target.type === 'arcade') {
         if (WorldApp.state && WorldApp.state.isArcadeUnlocked && WorldApp.state.isArcadeUnlocked()) {
           if (this.cb.onOpenArcade) this.cb.onOpenArcade();
         } else if (this.cb.onToast) {
-          this.cb.onToast('🔒 부모님 설정에서 신전 게임장 잠금을 해제하면 들어갈 수 있어요!');
+          this.cb.onToast('🔒 아직 잠겨 있어요! (준비 중)');
         }
       }
       else if (target.type === 'locked' && this.cb.onToast) this.cb.onToast('🔒 아직 준비 중이야! 산·사막 던전으로 가자!');
@@ -3290,15 +3290,15 @@ class WorldEngine3D {
         } else if (near.type === 'myhome' && !myHomeOpen) {
           ico = '🔒';
           label = '마이홈 잠겨 있어요';
-          guide = '🔒 부모님 설정에서 마이홈 잠금을 해제하면 들어갈 수 있어요!';
+          guide = '🔒 아직 잠겨 있어요! (준비 중)';
         } else if (near.type === 'arcade' && !arcadeOpen) {
           ico = '🔒';
           label = '신전 게임장 잠겨 있어요';
-          guide = '🔒 부모님 설정에서 신전 게임장 잠금을 해제하면 들어갈 수 있어요!';
+          guide = '🔒 아직 잠겨 있어요! (준비 중)';
         } else if (near.type === 'pokemon' && !pokemonOpen) {
           ico = '🔒';
           label = '포켓몬 던전 잠겨 있어요';
-          guide = '🔒 부모님 설정에서 포켓몬 던전 잠금을 해제하면 들어갈 수 있어요!';
+          guide = '🔒 아직 잠겨 있어요! (준비 중)';
         }
         this.cb.onContextChange({ visible: true, ico: ico, label: label, guide: guide });
       } else {
