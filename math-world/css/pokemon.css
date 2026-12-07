@@ -59,12 +59,16 @@
   color: #FFFFFF;
   flex-shrink: 0;
 }
-.pk-modal-head h3 {
+.pk-modal-head h3,
+.pk-modal-head .w-modal-title {
   margin: 0;
   font-family: 'Jua', 'Noto Sans KR', sans-serif;
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 800;
-  letter-spacing: -0.01em;
+  letter-spacing: -0.02em;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .pk-modal-head .modal-close-x {
   width: 32px;
@@ -1784,10 +1788,258 @@
   cursor: pointer;
 }
 
-/* ── 세로모드 컴팩트 높이 대응 (무스크롤 100dvh 보장) ── */
-@media (max-height: 760px) {
+/* ── 전역 TTS 재생 중 버튼 잠금 (닫기/나가기 버튼은 항상 클릭 허용) ── */
+#world-modal-root.pk-tts-locked .pk-step-modal button:not(.w-close-btn),
+#world-modal-root.pk-tts-locked .pk-trace-modal button:not(.w-close-btn),
+#world-modal-root.pk-tts-locked .pk-trace-modal canvas,
+#world-modal-root.pk-tts-locked .pk-battle-fullscreen button:not(.pk-battle-exit-btn),
+#world-modal-root.pk-tts-locked .pk-dex-modal button:not(.w-close-btn):not(.pk-back-btn),
+#world-modal-root.pk-tts-locked .pk-reward-modal button:not(.w-close-btn) {
+  pointer-events: none !important;
+  opacity: 0.72;
+  cursor: wait;
+}
+#world-modal-root.pk-tts-locked .w-close-btn,
+#world-modal-root.pk-tts-locked .pk-back-btn,
+#world-modal-root.pk-tts-locked .pk-battle-exit-btn {
+  pointer-events: auto !important;
+  opacity: 1 !important;
+}
+
+/* ── 열쇠 1: 2회 재생 후 터치 공개 & 영어/한글 터치 확인 ── */
+.pk-wave-box.is-compact {
+  padding: 8px 10px;
+}
+.pk-wave-box.is-compact .pk-wave-bars {
+  display: none;
+}
+.pk-step1-tap-area {
+  width: 100%;
+  min-height: 140px;
+  border-radius: 16px;
+  border: 2.5px dashed #38BDF8;
+  background: linear-gradient(180deg, #F0F9FF 0%, #E0F2FE 100%);
+  color: #0369A1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 16px 12px;
+  cursor: pointer;
+  font-family: 'Jua', 'Noto Sans KR', sans-serif;
+  box-shadow: 0 6px 18px rgba(14, 165, 233, 0.16);
+}
+.pk-step1-tap-area.is-hidden {
+  display: none;
+}
+.pk-tap-hand {
+  font-size: 34px;
+  line-height: 1;
+  animation: pkTapBounce 0.9s ease-in-out infinite alternate;
+}
+.pk-tap-txt {
+  font-size: 16px;
+  font-weight: 900;
+  text-align: center;
+}
+@keyframes pkTapBounce {
+  from { transform: translateY(0) scale(1); }
+  to   { transform: translateY(-6px) scale(1.08); }
+}
+
+.pk-reveal-card .pk-big-word-btn,
+.pk-reveal-card .pk-big-mean-btn {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+.pk-touched-badge {
+  font-size: 11px;
+  font-weight: 900;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.1);
+  color: #475569;
+  font-family: 'Noto Sans KR', sans-serif;
+}
+.pk-big-word-btn.is-touched,
+.pk-big-mean-btn.is-touched {
+  border-color: #22C55E;
+  background: linear-gradient(180deg, #F0FDF4, #DCFCE7);
+  color: #14532D;
+  box-shadow: 0 3px 0 #86EFAC;
+}
+.pk-big-word-btn.is-touched .pk-touched-badge,
+.pk-big-mean-btn.is-touched .pk-touched-badge {
+  background: #16A34A;
+  color: #FFFFFF;
+}
+
+/* ── 4지선다 선택 상태 & 하단 확인 버튼 ── */
+.pk-choice-btn.is-selected {
+  background: linear-gradient(180deg, #DBEAFE 0%, #BFDBFE 100%);
+  border-color: #2563EB;
+  color: #1E3A8A;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.25), 0 3px 0 #2563EB;
+}
+.pk-choice-3d.is-selected {
+  background: linear-gradient(180deg, #FEF9C3 0%, #FDE047 100%);
+  border-color: #F59E0B;
+  color: #451A03;
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.4), 0 4px 0 #D97706;
+}
+.pk-confirm-btn {
+  width: 100%;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 900;
+}
+.pk-confirm-btn:disabled {
+  opacity: 0.45;
+  filter: grayscale(0.45);
+  cursor: not-allowed;
+}
+.pk-s6-confirm {
+  min-height: 40px;
+  padding: 8px 12px;
+  font-size: 15px;
+  border-radius: 12px;
+  flex-shrink: 0;
+}
+.pk-feedback.is-glass.is-empty {
+  min-height: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+}
+
+/* ── 배틀 1단계 한글 뜻 (영단어 빈칸 바로 아래) ── */
+.pk-s4-mean-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+/* ── 배틀 3D 무대 최하단 진행 단계 아이콘 바 (1단계 · 2단계 · 회심) ── */
+.pk-stage-steps {
+  align-self: center;
+  margin-bottom: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.68);
+  border: 1.5px solid rgba(255, 255, 255, 0.24);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  z-index: 5;
+  pointer-events: none;
+  box-shadow: 0 4px 14px rgba(2, 6, 23, 0.45);
+}
+.pk-stage-step {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 900;
+  color: rgba(226, 232, 240, 0.6);
+  background: rgba(255, 255, 255, 0.06);
+  transition: all 0.2s ease;
+}
+.pk-stage-step.is-active {
+  background: linear-gradient(135deg, #FACC15, #F59E0B);
+  color: #451A03;
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.55);
+  transform: scale(1.05);
+}
+.pk-stage-step.is-done {
+  background: rgba(34, 197, 94, 0.28);
+  color: #86EFAC;
+  border: 1px solid rgba(74, 222, 128, 0.5);
+}
+.pk-stage-step-sep {
+  color: rgba(148, 163, 184, 0.6);
+  font-size: 12px;
+  font-weight: 900;
+}
+
+/* ── 회심의 일격: 다시 듣기 상단 행 ── */
+.pk-crit-replay-row {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.pk-crit-replay-btn {
+  padding: 6px 18px;
+  font-size: 13px;
+}
+
+/* ── 세로모드(갤럭시 S25 360×780 · 390×844) 무스크롤 100dvh 최적화 ── */
+@media (max-height: 860px) {
+  .pk-battle-stage-zone {
+    flex: 0 0 56%;
+    height: 56%;
+  }
   .pk-battle-glass-dock {
-    padding: 7px 10px calc(var(--safe-bottom) + 7px);
+    flex: 0 0 44%;
+    height: 44%;
+    padding: 8px calc(var(--safe-right) + 11px) calc(var(--safe-bottom) + 8px) calc(var(--safe-left) + 11px);
+    gap: 5px;
+    justify-content: space-evenly;
+  }
+  .pk-step-body {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .pk-step-footer {
+    padding: 8px 12px 10px;
+  }
+  .pk-sticker-img {
+    width: 78px;
+    height: 78px;
+  }
+  .pk-big-word-btn {
+    font-size: 24px;
+    padding: 7px 14px;
+  }
+  .pk-choice-btn {
+    min-height: 48px;
+    padding: 8px 6px;
+    font-size: 15px;
+  }
+  .pk-s6-sent-box {
+    padding: 6px 9px;
+    gap: 3px;
+  }
+  .pk-s6-en { font-size: 15px; }
+  .pk-s6-ko { font-size: 12px; padding: 2px 7px; }
+  .pk-choice-3d {
+    min-height: 42px;
+    padding: 5px 6px;
+    font-size: 16px;
+  }
+  .pk-mic-wave-btn {
+    height: 68px;
+    min-width: 166px;
+  }
+}
+
+@media (max-height: 760px) {
+  .pk-battle-stage-zone {
+    flex: 0 0 54%;
+    height: 54%;
+  }
+  .pk-battle-glass-dock {
+    flex: 0 0 46%;
+    height: 46%;
+    padding: 6px 10px calc(var(--safe-bottom) + 6px);
     gap: 4px;
   }
   .pk-s4-slot {
@@ -1800,9 +2052,10 @@
     height: 40px;
     font-size: 18px;
   }
-  .pk-s6-en { font-size: 15px; }
-  .pk-choice-3d { min-height: 40px; font-size: 15.5px; }
-  .pk-mic-wave-btn { height: 66px; }
+  .pk-s6-en { font-size: 14.5px; }
+  .pk-choice-3d { min-height: 38px; font-size: 15px; }
+  .pk-s6-confirm { min-height: 36px; padding: 6px 10px; font-size: 14.5px; }
+  .pk-mic-wave-btn { height: 62px; }
 }
 
 @media (max-height: 700px) {
