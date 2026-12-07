@@ -343,11 +343,6 @@
         onClosed();
         return;
       }
-      const pityRemain = Math.max(1, 5 - s.cashMissStreak);
-      const pityMsg = s.cashMissStreak >= 4
-        ? '✨ 이번 상자는 <b>아이템 100% 확정!</b>'
-        : ('아이템 확정 천장까지 앞으로 <b>' + pityRemain + '회</b>');
-
       root.innerHTML =
         '<div class="w-backdrop">' +
           '<div class="w-modal" role="dialog" aria-modal="true" aria-label="보상 상자 열기">' +
@@ -359,10 +354,6 @@
               '<div class="result-box">' +
                 '<div class="gacha-chest" id="gx-chest-btn" title="눌러서 열기">🎁</div>' +
                 '<h3 class="result-headline">상자를 톡 눌러 열어 보자!</h3>' +
-                '<div class="gacha-odds-box">' +
-                  '💰 캐쉬 65% (+30 / +60 / +120) · ⚔️ 아이템 35% (일반20 · 희귀10 · 영웅4 · 전설1)<br/>' +
-                  pityMsg + ' · 중복 아이템은 정가 100% 캐쉬 환급!' +
-                '</div>' +
                 '<button type="button" class="w-primary-btn" id="gx-open-btn" style="width:100%;">✨ 상자 열기!</button>' +
               '</div>' +
             '</div>' +

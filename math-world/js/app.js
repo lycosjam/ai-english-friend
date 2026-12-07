@@ -168,7 +168,7 @@
     }
 
     const boxBtn = document.getElementById('btn-open-pending-box');
-    const showBoxes = !inDungeon && !inArcade && !inPokemon && s.pendingBoxes > 0;
+    const showBoxes = !inArcade && !inPokemon && s.pendingBoxes > 0;
     boxBtn.classList.toggle('is-hidden', !showBoxes);
     document.getElementById('hud-box-count').textContent = String(s.pendingBoxes);
 
