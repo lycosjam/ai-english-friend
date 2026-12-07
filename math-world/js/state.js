@@ -648,17 +648,15 @@
     return getPlayTimeStatus();
   }
 
-  function recordArcadeResult(gameId, score, cashReward) {
+  function recordArcadeResult(gameId, score) {
     const s = get();
     s.arcadeBest = s.arcadeBest || { smash: 0, parkour: 0, slime: 0, rain: 0, maze: 0 };
     const prevBest = Number(s.arcadeBest[gameId] || 0);
     const sc = Math.max(0, Math.floor(Number(score) || 0));
     const isNewBest = sc > prevBest;
     if (isNewBest) s.arcadeBest[gameId] = sc;
-    const bonus = Math.max(0, Math.floor(Number(cashReward) || 0));
-    if (bonus > 0) s.cash += bonus;
     save();
-    return { isNewBest: isNewBest, best: s.arcadeBest[gameId], bonus: bonus };
+    return { isNewBest: isNewBest, best: s.arcadeBest[gameId], bonus: 0 };
   }
 
   /* ===================== 포켓몬 배틀 & 도감 상태 (아이 프로필별 완전 분리) ===================== */

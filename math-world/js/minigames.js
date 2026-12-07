@@ -188,14 +188,12 @@ export class ArcadeManager {
   _complete() {
     if (this.ended || !this.gameMeta) return;
     this.ended = true;
-    // 보너스 캐쉬 계산 (스트레스 해소용 보너스: 15 ~ 35 캐쉬)
-    const cashReward = Math.min(35, Math.max(15, 15 + Math.floor(this.score / 25)));
     const payload = {
       gameId: this.gameMeta.id,
       name: this.gameMeta.name,
       icon: this.gameMeta.icon,
       score: this.score,
-      cashReward: cashReward
+      cashReward: 0
     };
     if (this.hooks.onFinish) this.hooks.onFinish(payload);
   }

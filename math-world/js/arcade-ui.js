@@ -65,20 +65,16 @@
     grantTicket: function () {
       return 0;
     },
-    recordResult: function (gameId, score, cashReward) {
+    recordResult: function (gameId, score) {
       if (WorldApp.state && typeof WorldApp.state.recordArcadeResult === 'function') {
-        return WorldApp.state.recordArcadeResult(gameId, score, cashReward);
+        return WorldApp.state.recordArcadeResult(gameId, score, 0);
       }
       const fb = loadFallbackStore();
       const prevBest = Number(fb.best[gameId] || 0);
       const isNewBest = score > prevBest;
       if (isNewBest) fb.best[gameId] = score;
       saveFallbackStore(fb);
-      const bonus = Math.max(0, Math.floor(Number(cashReward) || 0));
-      if (WorldApp.state && typeof WorldApp.state.addCash === 'function') {
-        WorldApp.state.addCash(bonus);
-      }
-      return { isNewBest: isNewBest, best: fb.best[gameId], bonus: bonus };
+      return { isNewBest: isNewBest, best: fb.best[gameId], bonus: 0 };
     }
   };
 
@@ -110,7 +106,7 @@
         '💰 입장료: 캐쉬 ' + ARCADE_PLAY_COST + ' · 보유 캐쉬 ' + curCash +
       '</span>';
     const hintBanner = canAfford
-      ? '<div class="arcade-tip-notice">🎮 1판당 캐쉬 ' + ARCADE_PLAY_COST + '를 사용해 플레이 · 보너스 캐쉬 +15~35 획득!</div>'
+      ? '<div class="arcade-tip-notice">🎮 1판당 캐쉬 ' + ARCADE_PLAY_COST + '를 사용해 신나게 플레이해요!</div>'
       : '<div class="arcade-tip-notice" style="color:#B91C1C;border-color:#FCA5A5;background:#FEF2F2;">💰 캐쉬가 부족해요! 산·사막 던전에서 캐쉬 ' + ARCADE_PLAY_COST + ' 이상을 모아 오세요.</div>';
 
     const cardsHtml = catalog.map(function (g) {
@@ -188,7 +184,7 @@
               (rec.isNewBest ? '<div class="refund-pill">🏆 NEW 최고 기록 경신!</div>' : '') +
               '<div class="result-stat-grid">' +
                 '<div class="result-stat-card"><div class="result-stat-label">최고 기록</div><div class="result-stat-val">🏆 ' + rec.best + '점</div></div>' +
-                '<div class="result-stat-card"><div class="result-stat-label">보너스 캐쉬</div><div class="result-stat-val">💰 +' + rec.bonus + '</div></div>' +
+                '<div class="result-stat-card"><div class="result-stat-label">보유 캐쉬</div><div class="result-stat-val">💰 ' + curCash + '</div></div>' +
               '</div>' +
               '<button type="button" class="w-primary-btn" id="ar-replay" style="width:100%;"' + (canReplay ? '' : ' disabled') + '>🔄 한 번 더 하기 (💰 ' + ARCADE_PLAY_COST + ')</button>' +
               '<button type="button" class="w-primary-btn is-green" id="ar-lobby" style="width:100%;">🎮 다른 게임 고르기</button>' +
