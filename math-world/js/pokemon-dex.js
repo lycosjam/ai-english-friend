@@ -263,19 +263,30 @@ const PkLiveTts = (() => {
     return a;
   }
 
-  function schedF32(f32, seq, isCached) {
+  function getEnTtsRate() {
+    try {
+      const fn = window.WorldApp && window.WorldApp.state && window.WorldApp.state.getEnglishTtsRate;
+      const r = typeof fn === 'function' ? Number(fn()) : 1.0;
+      if (Number.isFinite(r) && r >= 0.5 && r <= 1.0) return r;
+    } catch (_) {}
+    return 1.0;
+  }
+
+  function schedF32(f32, seq, isCached, rate) {
     if (seq !== activeSeq || !f32.length) return;
     const ctx = ensureCtx();
     if (!ctx) { finishUtterance(seq); return; }
+    const r = Math.max(0.5, Math.min(1.0, Number(rate) || 1.0));
     const buf = ctx.createBuffer(1, f32.length, 24000);
     buf.getChannelData(0).set(f32);
     const src = ctx.createBufferSource();
     src.buffer = buf;
+    src.playbackRate.value = r;
     src.connect(ctx.destination);
     const now = ctx.currentTime;
     if (playAt < now + 0.005) playAt = now + (isCached ? 0.015 : 0.045);
     src.start(playAt);
-    playAt += buf.duration;
+    playAt += buf.duration / r;
     activeSources.push(src);
     src.onended = () => {
       activeSources = activeSources.filter((s) => s !== src);
@@ -305,12 +316,13 @@ const PkLiveTts = (() => {
       u.lang = isKo ? 'ko-KR' : 'en-US';
       if (isKo && koVoice) u.voice = koVoice;
       else if (!isKo && enVoice) u.voice = enVoice;
-      u.rate = isKo ? 0.96 : 0.84;
+      u.rate = isKo ? 0.96 : getEnTtsRate();
       u.pitch = 1.03;
       u.onend = doneFn;
       u.onerror = doneFn;
       window.speechSynthesis.speak(u);
-      fallbackTimer = setTimeout(doneFn, Math.max(1500, Math.min(6000, req.clean.length * 145 + 1100)));
+      const baseMs = Math.max(1500, Math.min(6000, req.clean.length * 145 + 1100));
+      fallbackTimer = setTimeout(doneFn, Math.round(baseMs / Math.max(0.5, u.rate)));
     } catch (_) {
       doneFn();
     }
@@ -458,7 +470,10 @@ const PkLiveTts = (() => {
           receivedAudio = true;
           const bytes = b64ToU8(part.inlineData.data);
           if (activeCacheKey) rawChunks.push(bytes);
-          if (activeTurnSeq === activeSeq) schedF32(pcmToF32(bytes), activeTurnSeq, false);
+          if (activeTurnSeq === activeSeq) {
+            const playRate = (activeTurnReq && activeTurnReq.kind === 'ko') ? 1.0 : getEnTtsRate();
+            schedF32(pcmToF32(bytes), activeTurnSeq, false, playRate);
+          }
         }
       }
       if (sc.turnComplete) {
@@ -539,7 +554,7 @@ const PkLiveTts = (() => {
       if (mySeq !== activeSeq) return;
       if (hit && hit.byteLength > 0) {
         ensureCtx();
-        schedF32(pcmToF32(hit), mySeq, true);
+        schedF32(pcmToF32(hit), mySeq, true, kind === 'ko' ? 1.0 : getEnTtsRate());
         if (!ws || ws.readyState === WebSocket.CLOSED) connect(cfg);
         return;
       }

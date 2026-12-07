@@ -82,15 +82,36 @@
     }
   };
 
+  const ARCADE_PLAY_COST = 5;
+
+  function getCurrentCash() {
+    const s = WorldApp.state && WorldApp.state.get ? WorldApp.state.get() : null;
+    return s ? Math.max(0, Math.floor(Number(s.cash) || 0)) : 0;
+  }
+
+  function trySpendArcadeCash() {
+    if (WorldApp.state && typeof WorldApp.state.spendCash === 'function') {
+      return WorldApp.state.spendCash(ARCADE_PLAY_COST);
+    }
+    return false;
+  }
+
   function openLobbyModal(opts) {
     opts = opts || {};
     const onSelectGame = opts.onSelectGame || function () {};
     const onClosed = opts.onClosed || function () {};
 
     const catalog = WorldApp.arcadeCatalog || [];
+    const curCash = getCurrentCash();
+    const canAfford = curCash >= ARCADE_PLAY_COST;
 
-    const ticketPill = '<span class="arcade-ticket-badge is-free">✨ 무제한 자유 플레이</span>';
-    const hintBanner = '<div class="arcade-tip-notice">🎮 티켓 제한 없이 자유롭게 플레이 · 보너스 캐쉬 +15~35 획득!</div>';
+    const ticketPill =
+      '<span class="arcade-ticket-badge' + (canAfford ? ' is-free' : '') + '">' +
+        '💰 입장료: 캐쉬 ' + ARCADE_PLAY_COST + ' · 보유 캐쉬 ' + curCash +
+      '</span>';
+    const hintBanner = canAfford
+      ? '<div class="arcade-tip-notice">🎮 1판당 캐쉬 ' + ARCADE_PLAY_COST + '를 사용해 플레이 · 보너스 캐쉬 +15~35 획득!</div>'
+      : '<div class="arcade-tip-notice" style="color:#B91C1C;border-color:#FCA5A5;background:#FEF2F2;">💰 캐쉬가 부족해요! 산·사막 던전에서 캐쉬 ' + ARCADE_PLAY_COST + ' 이상을 모아 오세요.</div>';
 
     const cardsHtml = catalog.map(function (g) {
       const best = storeAdapter.getBest(g.id);
@@ -102,7 +123,7 @@
             '<div class="arcade-card-sub">' + g.sub + '</div>' +
             '<div class="arcade-card-best">🏆 최고 기록: <b>' + best + '점</b></div>' +
           '</div>' +
-          '<button type="button" class="arcade-play-btn" data-gid="' + g.id + '">시작!</button>' +
+          '<button type="button" class="arcade-play-btn" data-gid="' + g.id + '"' + (canAfford ? '' : ' disabled style="opacity:0.5;cursor:not-allowed;"') + '>💰 ' + ARCADE_PLAY_COST + ' 시작!</button>' +
         '</div>'
       );
     }).join('');
@@ -130,6 +151,11 @@
 
     root.querySelectorAll('[data-gid]').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        if (!trySpendArcadeCash()) {
+          if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playWrong();
+          openLobbyModal(opts);
+          return;
+        }
         const gid = btn.getAttribute('data-gid');
         if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playPop();
         root.innerHTML = '';
@@ -145,6 +171,8 @@
     const onHub = callbacks.onHub || function () {};
 
     const rec = storeAdapter.recordResult(result.gameId, result.score, result.cashReward);
+    const curCash = getCurrentCash();
+    const canReplay = curCash >= ARCADE_PLAY_COST;
 
     const root = getModalRoot();
     root.innerHTML =
@@ -162,7 +190,7 @@
                 '<div class="result-stat-card"><div class="result-stat-label">최고 기록</div><div class="result-stat-val">🏆 ' + rec.best + '점</div></div>' +
                 '<div class="result-stat-card"><div class="result-stat-label">보너스 캐쉬</div><div class="result-stat-val">💰 +' + rec.bonus + '</div></div>' +
               '</div>' +
-              '<button type="button" class="w-primary-btn" id="ar-replay" style="width:100%;">🔄 한 번 더 하기</button>' +
+              '<button type="button" class="w-primary-btn" id="ar-replay" style="width:100%;"' + (canReplay ? '' : ' disabled') + '>🔄 한 번 더 하기 (💰 ' + ARCADE_PLAY_COST + ')</button>' +
               '<button type="button" class="w-primary-btn is-green" id="ar-lobby" style="width:100%;">🎮 다른 게임 고르기</button>' +
               '<button type="button" class="w-primary-btn is-blue" id="ar-hub" style="width:100%;">🏝️ 메인 섬으로 돌아가기</button>' +
             '</div>' +
@@ -171,6 +199,10 @@
       '</div>';
 
     document.getElementById('ar-replay').addEventListener('click', function () {
+      if (!trySpendArcadeCash()) {
+        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playWrong();
+        return;
+      }
       root.innerHTML = '';
       onReplay(result.gameId);
     });

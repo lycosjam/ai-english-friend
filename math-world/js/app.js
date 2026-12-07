@@ -1090,11 +1090,8 @@
       });
     }
 
-    const notifyLongPressHint = function () {
-      showToast('⚙️ 설정 버튼을 1초간 길게 누르면 부모님 설정이 열려요!');
-    };
-    bindLongPress(document.getElementById('btn-grade-badge'), 1000, openParentSettingsFlow, notifyLongPressHint);
-    bindLongPress(document.getElementById('btn-settings'), 1000, openParentSettingsFlow, notifyLongPressHint);
+    bindLongPress(document.getElementById('btn-grade-badge'), 1000, openParentSettingsFlow);
+    bindLongPress(document.getElementById('btn-settings'), 1000, openParentSettingsFlow);
     document.getElementById('btn-open-pending-box').addEventListener('click', openGacha);
     document.getElementById('btn-return-hub').addEventListener('click', returnToHub);
     const pkDexBtn = document.getElementById('btn-pokemon-dex');
@@ -1205,8 +1202,87 @@
     });
     syncAudioAndCameraFromState();
 
+    function syncPlayTimerHUD() {
+      const pill = document.getElementById('hud-play-timer');
+      const fill = document.getElementById('hud-play-timer-fill');
+      const txt = document.getElementById('hud-play-timer-text');
+      if (!pill || !fill || !txt || !WorldApp.state || !WorldApp.state.getPlayTimeStatus) return;
+      const st = WorldApp.state.getPlayTimeStatus();
+      if (st.isUnlimited) {
+        fill.style.width = '100%';
+        fill.classList.remove('is-warn', 'is-danger');
+        pill.classList.remove('is-danger');
+        txt.textContent = '무제한';
+        return;
+      }
+      const pct = Math.round(st.ratio * 100);
+      const mm = Math.floor(st.remainSec / 60);
+      const ss = st.remainSec % 60;
+      fill.style.width = pct + '%';
+      const isDanger = st.remainSec <= 180 || st.ratio <= 0.1;
+      const isWarn = !isDanger && (st.remainSec <= 450 || st.ratio <= 0.25);
+      fill.classList.toggle('is-danger', isDanger);
+      fill.classList.toggle('is-warn', isWarn);
+      pill.classList.toggle('is-danger', isDanger);
+      txt.textContent = String(mm).padStart(2, '0') + ':' + String(ss).padStart(2, '0');
+    }
+
+    let timeUpModalShown = false;
+    function openTimeUpModal() {
+      if (timeUpModalShown) return;
+      const root = document.getElementById('world-modal-root');
+      if (!root) return;
+      timeUpModalShown = true;
+      closeWeaponDrawer();
+      pauseEngine();
+      root.innerHTML =
+        '<div class="w-backdrop">' +
+          '<div class="w-modal" role="dialog" aria-modal="true" aria-label="플레이 시간 종료">' +
+            '<div class="w-modal-head">' +
+              '<h2 class="w-modal-title">⏰ 오늘의 플레이 시간 종료!</h2>' +
+            '</div>' +
+            '<div class="w-modal-body">' +
+              '<div class="result-box">' +
+                '<div class="result-big-ico">🌙</div>' +
+                '<h3 class="result-headline">약속한 시간이 모두 지났어요!</h3>' +
+                '<p style="margin:6px 0 14px;color:#475569;font-size:14px;font-weight:700;line-height:1.5;">눈을 잠시 쉬어 주세요. 시간을 더 늘리려면 부모님 설정에서 조정할 수 있어요.</p>' +
+                '<button type="button" class="w-primary-btn is-blue" id="btn-timeup-parent" style="width:100%;">⚙️ 부모님 설정 (시간 조정)</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+      const pBtn = document.getElementById('btn-timeup-parent');
+      if (pBtn) {
+        pBtn.addEventListener('click', function () {
+          timeUpModalShown = false;
+          root.innerHTML = '';
+          openParentSettingsFlow();
+        });
+      }
+    }
+
     bindUI();
     syncHUD();
+    syncPlayTimerHUD();
+
+    setInterval(function () {
+      if (!WorldApp.state || !WorldApp.state.getPlayTimeStatus) return;
+      const root = document.getElementById('world-modal-root');
+      const isParentOpen = !!(root && root.querySelector('.settings-modal, .gate-modal'));
+      if (isParentOpen) {
+        syncPlayTimerHUD();
+        return;
+      }
+      const st = WorldApp.state.tickPlayTime(1);
+      syncPlayTimerHUD();
+      if (st.isExpired) {
+        openTimeUpModal();
+      } else if (timeUpModalShown) {
+        timeUpModalShown = false;
+        if (root) root.innerHTML = '';
+        if (engine) engine.setPaused(false);
+      }
+    }, 1000);
   }
 
   function waitAndBoot() {

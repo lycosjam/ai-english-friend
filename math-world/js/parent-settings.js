@@ -138,8 +138,12 @@
       const g = WorldApp.state.getGrade();
       const s = WorldApp.state.get();
       const myHomeUnlocked = WorldApp.state.isMyHomeUnlocked ? WorldApp.state.isMyHomeUnlocked() : false;
-      const arcadeUnlocked = WorldApp.state.isArcadeUnlocked ? WorldApp.state.isArcadeUnlocked() : false;
-      const pokemonUnlocked = WorldApp.state.isPokemonUnlocked ? WorldApp.state.isPokemonUnlocked() : false;
+      const enTtsRate = WorldApp.state.getEnglishTtsRate ? WorldApp.state.getEnglishTtsRate() : 1.0;
+      const playLimitMin = WorldApp.state.getPlayLimitMinutes ? WorldApp.state.getPlayLimitMinutes() : 30;
+      const playTimeSt = WorldApp.state.getPlayTimeStatus ? WorldApp.state.getPlayTimeStatus() : { isUnlimited: false, remainSec: 1800 };
+      const remainLabel = playTimeSt.isUnlimited
+        ? '무제한'
+        : (Math.floor(playTimeSt.remainSec / 60) + '분 ' + String(playTimeSt.remainSec % 60).padStart(2, '0') + '초 남음');
       const curRoomLevel = (WorldApp.myhome && typeof WorldApp.myhome.getRoomLevel === 'function')
         ? WorldApp.myhome.getRoomLevel(activeId, g)
         : 1;
@@ -242,6 +246,17 @@
                   '<button type="button" class="w-primary-btn is-blue" id="btn-tts-save">🔑 키·음성 저장</button>' +
                   '<button type="button" class="w-primary-btn is-green" id="btn-tts-test">🔊 연결 테스트</button>' +
                 '</div>' +
+                '<div class="stage-row" style="margin-top:8px;">' +
+                  '<span class="stage-row-title">🗣️ 영어 TTS 읽기 속도 (0.5배 ~ 1.0배)</span>' +
+                  '<select class="stage-select" id="set-en-tts-rate">' +
+                    '<option value="0.5"' + (enTtsRate === 0.5 ? ' selected' : '') + '>0.5배속 (아주 천천히)</option>' +
+                    '<option value="0.6"' + (enTtsRate === 0.6 ? ' selected' : '') + '>0.6배속</option>' +
+                    '<option value="0.7"' + (enTtsRate === 0.7 ? ' selected' : '') + '>0.7배속 (천천히)</option>' +
+                    '<option value="0.8"' + (enTtsRate === 0.8 ? ' selected' : '') + '>0.8배속 (조금 천천히)</option>' +
+                    '<option value="0.9"' + (enTtsRate === 0.9 ? ' selected' : '') + '>0.9배속</option>' +
+                    '<option value="1.0"' + (enTtsRate === 1.0 ? ' selected' : '') + '>1.0배속 (기본 속도)</option>' +
+                  '</select>' +
+                '</div>' +
                 '<div class="setting-toggle-row" style="margin-top:6px;">' +
                   '<span>문제 열릴 때 자동 읽어주기</span>' +
                   '<input type="checkbox" id="set-autoread" style="width:20px;height:20px;"' + (s.settings.autoRead ? ' checked' : '') + ' />' +
@@ -275,29 +290,26 @@
                 '<div class="mini-hint">• 방 크기(Lv.1~3)와 <b>[가구 전체 개방]</b> 후 <b>[부모님 테스트 입장]</b>으로 확장 방·배치를 바로 확인해 보세요.</div>' +
               '</div>' +
 
-              // 5) 신전 게임장 (3D 미니게임 5종) 잠금 관리
+              // 4-B) 플레이 제한 시간 설정
               '<div class="setting-section">' +
-                '<div class="setting-label"><span>🎮 신전 게임장 (미니게임 5종)</span><small style="color:' + (arcadeUnlocked ? '#059669' : '#DC2626') + ';font-weight:800;">' + (arcadeUnlocked ? '🔓 개방됨' : '🔒 잠김 (기본)') + '</small></div>' +
-                '<div class="setting-toggle-row">' +
-                  '<span>신전 게임장 잠금 해제 (아이에게 공개)</span>' +
-                  '<input type="checkbox" id="set-arcade-unlock" style="width:20px;height:20px;"' + (arcadeUnlocked ? ' checked' : '') + ' />' +
+                '<div class="setting-label"><span>⏳ 플레이 제한 시간 설정</span><small style="color:#0369A1;font-weight:800;">' + remainLabel + '</small></div>' +
+                '<div class="stage-row" style="margin-top:4px;">' +
+                  '<span class="stage-row-title">하루 플레이 제한 시간 (기본 30분)</span>' +
+                  '<select class="stage-select" id="set-play-limit">' +
+                    '<option value="10"' + (playLimitMin === 10 ? ' selected' : '') + '>10분</option>' +
+                    '<option value="15"' + (playLimitMin === 15 ? ' selected' : '') + '>15분</option>' +
+                    '<option value="20"' + (playLimitMin === 20 ? ' selected' : '') + '>20분</option>' +
+                    '<option value="30"' + (playLimitMin === 30 ? ' selected' : '') + '>30분 (기본)</option>' +
+                    '<option value="45"' + (playLimitMin === 45 ? ' selected' : '') + '>45분</option>' +
+                    '<option value="60"' + (playLimitMin === 60 ? ' selected' : '') + '>60분</option>' +
+                    '<option value="0"' + (playLimitMin === 0 ? ' selected' : '') + '>무제한 (제한 없음)</option>' +
+                  '</select>' +
                 '</div>' +
-                '<button type="button" class="w-primary-btn is-blue" id="btn-test-arcade" style="width:100%;margin-top:8px;">🎮 부모님 테스트 입장 (5종 미니게임)</button>' +
-                '<div class="mini-hint">• 티켓 제한 없이 5종 미니게임을 자유롭게 테스트한 뒤, 준비되면 위 잠금 해제를 켜 주세요.</div>' +
+                '<button type="button" class="w-primary-btn is-blue" id="btn-reset-play-time" style="width:100%;margin-top:8px;">🔄 오늘 남은 시간 초기화 (' + escAttr(profileName) + ')</button>' +
+                '<div class="mini-hint">• 월드맵 왼쪽 상단 게이지에 남은 시간이 표시되며, 시간이 끝나면 부모님 설정에서 연장·초기화할 수 있어요.</div>' +
               '</div>' +
 
-              // 5-B) 포켓몬 던전 (영단어 배틀) 잠금 관리
-              '<div class="setting-section">' +
-                '<div class="setting-label"><span>⚽ 포켓몬 던전 (영단어 배틀)</span><small style="color:' + (pokemonUnlocked ? '#059669' : '#DC2626') + ';font-weight:800;">' + (pokemonUnlocked ? '🔓 개방됨' : '🔒 잠김 (기본)') + '</small></div>' +
-                '<div class="setting-toggle-row">' +
-                  '<span>포켓몬 던전 잠금 해제 (아이에게 공개)</span>' +
-                  '<input type="checkbox" id="set-pokemon-unlock" style="width:20px;height:20px;"' + (pokemonUnlocked ? ' checked' : '') + ' />' +
-                '</div>' +
-                '<button type="button" class="w-primary-btn is-green" id="btn-test-pokemon" style="width:100%;margin-top:8px;">⚽ 부모님 테스트 입장 (포켓몬 축구장)</button>' +
-                '<div class="mini-hint">• 잠금 상태에서는 메인월드에서 입장이 제한되며, <b>[부모님 테스트 입장]</b>으로 먼저 확인해 볼 수 있어요.</div>' +
-              '</div>' +
-
-              // 6) 장비 관리 (모든 장비 개방 / 장비 초기화)
+              // 5) 장비 관리 (모든 장비 개방 / 장비 초기화)
               '<div class="setting-section">' +
                 '<div class="setting-label"><span>🧰 장비 관리 (' + escAttr(profileName) + ')</span></div>' +
                 '<div class="btn-row-2" style="margin-top:0;">' +
@@ -488,39 +500,43 @@
         });
       });
 
-      // 신전 게임장 잠금 해제 토글
-      document.getElementById('set-arcade-unlock').addEventListener('change', function (e) {
-        const nextUnlocked = !!e.target.checked;
-        if (WorldApp.state.setArcadeUnlocked) WorldApp.state.setArcadeUnlocked(nextUnlocked);
-        statusNotice = nextUnlocked
-          ? '🔓 신전 게임장 잠금이 해제되었어요! 메인월드에서 입장할 수 있어요.'
-          : '🔒 신전 게임장을 다시 잠갔어요.';
-        onArcadeLockChanged(nextUnlocked);
-        render();
-      });
+      // 영어 TTS 속도 변경
+      const enRateSel = document.getElementById('set-en-tts-rate');
+      if (enRateSel) {
+        enRateSel.addEventListener('change', function (e) {
+          const applied = WorldApp.state.setEnglishTtsRate
+            ? WorldApp.state.setEnglishTtsRate(Number(e.target.value))
+            : Number(e.target.value);
+          statusNotice = '🗣️ 영어 TTS 속도를 ' + applied.toFixed(1) + '배속으로 설정했어요!';
+          render();
+        });
+      }
 
-      // 신전 게임장 부모님 테스트 입장
-      document.getElementById('btn-test-arcade').addEventListener('click', function () {
-        root.innerHTML = '';
-        onTestArcade();
-      });
+      // 플레이 제한 시간 변경
+      const playLimitSel = document.getElementById('set-play-limit');
+      if (playLimitSel) {
+        playLimitSel.addEventListener('change', function (e) {
+          const mins = WorldApp.state.setPlayLimitMinutes
+            ? WorldApp.state.setPlayLimitMinutes(Number(e.target.value))
+            : Number(e.target.value);
+          statusNotice = mins <= 0
+            ? '⏳ 플레이 제한 시간을 무제한으로 변경했어요!'
+            : '⏳ 플레이 제한 시간을 ' + mins + '분으로 변경했어요!';
+          onSettingsChanged();
+          render();
+        });
+      }
 
-      // 포켓몬 던전 잠금 해제 토글
-      document.getElementById('set-pokemon-unlock').addEventListener('change', function (e) {
-        const nextUnlocked = !!e.target.checked;
-        if (WorldApp.state.setPokemonUnlocked) WorldApp.state.setPokemonUnlocked(nextUnlocked);
-        statusNotice = nextUnlocked
-          ? '🔓 포켓몬 던전 잠금이 해제되었어요! 메인월드에서 입장할 수 있어요.'
-          : '🔒 포켓몬 던전을 다시 잠갔어요.';
-        onPokemonLockChanged(nextUnlocked);
-        render();
-      });
-
-      // 포켓몬 던전 부모님 테스트 입장
-      document.getElementById('btn-test-pokemon').addEventListener('click', function () {
-        root.innerHTML = '';
-        onTestPokemon();
-      });
+      // 오늘 남은 시간 초기화
+      const resetTimeBtn = document.getElementById('btn-reset-play-time');
+      if (resetTimeBtn) {
+        resetTimeBtn.addEventListener('click', function () {
+          if (WorldApp.state.resetPlayTime) WorldApp.state.resetPlayTime();
+          statusNotice = '🔄 ' + profileName + '의 오늘 플레이 시간을 초기화했어요!';
+          onSettingsChanged();
+          render();
+        });
+      }
 
       // 모든 장비 개방
       document.getElementById('btn-unlock-all').addEventListener('click', function () {

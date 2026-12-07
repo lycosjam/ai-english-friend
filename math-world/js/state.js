@@ -21,6 +21,9 @@
   const MYHOME_UNLOCK_KEY = 'mathworld_v2_myhome_unlocked';
   const ARCADE_UNLOCK_KEY = 'mathworld_v2_arcade_unlocked';
   const POKEMON_UNLOCK_KEY = 'mathworld_v2_pokemon_unlocked';
+  const EN_TTS_RATE_KEY = 'mathworld_v2_en_tts_rate';
+  const PLAY_LIMIT_MIN_KEY = 'mathworld_v2_play_limit_min';
+  const PLAY_TIME_USED_PREFIX = 'mathworld_v2_play_used_p_';
 
   const DUNGEON_QUESTION_COUNT = 15;
   const CASH_PER_QUESTION = 5;
@@ -482,35 +485,136 @@
   }
 
   function isArcadeUnlocked() {
-    try {
-      return global.localStorage.getItem(ARCADE_UNLOCK_KEY) === '1';
-    } catch (_) {
-      return false;
-    }
+    return true;
   }
 
-  function setArcadeUnlocked(flag) {
-    const unlocked = !!flag;
-    try {
-      global.localStorage.setItem(ARCADE_UNLOCK_KEY, unlocked ? '1' : '0');
-    } catch (_) {}
-    return unlocked;
+  function setArcadeUnlocked() {
+    return true;
   }
 
   function isPokemonUnlocked() {
-    try {
-      return global.localStorage.getItem(POKEMON_UNLOCK_KEY) === '1';
-    } catch (_) {
-      return false;
-    }
+    return true;
   }
 
-  function setPokemonUnlocked(flag) {
-    const unlocked = !!flag;
+  function setPokemonUnlocked() {
+    return true;
+  }
+
+  function getEnglishTtsRate() {
     try {
-      global.localStorage.setItem(POKEMON_UNLOCK_KEY, unlocked ? '1' : '0');
+      const raw = Number(global.localStorage.getItem(EN_TTS_RATE_KEY));
+      if (Number.isFinite(raw) && raw >= 0.5 && raw <= 1.0) {
+        return Math.round(raw * 10) / 10;
+      }
     } catch (_) {}
-    return unlocked;
+    return 1.0;
+  }
+
+  function setEnglishTtsRate(rate) {
+    const num = Number(rate);
+    const clamped = Number.isFinite(num)
+      ? Math.round(Math.max(0.5, Math.min(1.0, num)) * 10) / 10
+      : 1.0;
+    try {
+      global.localStorage.setItem(EN_TTS_RATE_KEY, String(clamped));
+    } catch (_) {}
+    return clamped;
+  }
+
+  function getTodayDateKey() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function getPlayLimitMinutes() {
+    try {
+      const raw = global.localStorage.getItem(PLAY_LIMIT_MIN_KEY);
+      if (raw !== null && raw !== '') {
+        const n = Math.floor(Number(raw));
+        if (Number.isFinite(n) && n >= 0 && n <= 180) return n;
+      }
+    } catch (_) {}
+    return 30;
+  }
+
+  function setPlayLimitMinutes(mins) {
+    const n = Math.floor(Number(mins));
+    const clamped = Number.isFinite(n) ? Math.max(0, Math.min(180, n)) : 30;
+    try {
+      global.localStorage.setItem(PLAY_LIMIT_MIN_KEY, String(clamped));
+    } catch (_) {}
+    return clamped;
+  }
+
+  function readPlayTimeUsed() {
+    const today = getTodayDateKey();
+    const key = PLAY_TIME_USED_PREFIX + getActiveProfileId();
+    try {
+      const raw = global.localStorage.getItem(key);
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.date === today && Number.isFinite(Number(parsed.usedSec))) {
+          return Math.max(0, Math.floor(Number(parsed.usedSec)));
+        }
+      }
+    } catch (_) {}
+    return 0;
+  }
+
+  function writePlayTimeUsed(usedSec) {
+    const today = getTodayDateKey();
+    const key = PLAY_TIME_USED_PREFIX + getActiveProfileId();
+    try {
+      global.localStorage.setItem(key, JSON.stringify({
+        date: today,
+        usedSec: Math.max(0, Math.floor(Number(usedSec) || 0))
+      }));
+    } catch (_) {}
+  }
+
+  function getPlayTimeStatus() {
+    const limitMin = getPlayLimitMinutes();
+    const usedSec = readPlayTimeUsed();
+    if (limitMin <= 0) {
+      return {
+        limitMin: 0,
+        limitSec: 0,
+        usedSec: usedSec,
+        remainSec: Infinity,
+        ratio: 1,
+        isUnlimited: true,
+        isExpired: false
+      };
+    }
+    const limitSec = limitMin * 60;
+    const remainSec = Math.max(0, limitSec - usedSec);
+    return {
+      limitMin: limitMin,
+      limitSec: limitSec,
+      usedSec: usedSec,
+      remainSec: remainSec,
+      ratio: limitSec > 0 ? Math.max(0, Math.min(1, remainSec / limitSec)) : 0,
+      isUnlimited: false,
+      isExpired: remainSec <= 0
+    };
+  }
+
+  function tickPlayTime(deltaSec) {
+    const st = getPlayTimeStatus();
+    if (st.isUnlimited) return st;
+    const add = Math.max(0, Math.floor(Number(deltaSec) || 0));
+    if (add > 0 && !st.isExpired) {
+      writePlayTimeUsed(Math.min(st.limitSec, st.usedSec + add));
+    }
+    return getPlayTimeStatus();
+  }
+
+  function resetPlayTime() {
+    writePlayTimeUsed(0);
+    return getPlayTimeStatus();
   }
 
   function recordArcadeResult(gameId, score, cashReward) {
@@ -1250,6 +1354,13 @@
     setArcadeUnlocked: setArcadeUnlocked,
     isPokemonUnlocked: isPokemonUnlocked,
     setPokemonUnlocked: setPokemonUnlocked,
+    getEnglishTtsRate: getEnglishTtsRate,
+    setEnglishTtsRate: setEnglishTtsRate,
+    getPlayLimitMinutes: getPlayLimitMinutes,
+    setPlayLimitMinutes: setPlayLimitMinutes,
+    getPlayTimeStatus: getPlayTimeStatus,
+    tickPlayTime: tickPlayTime,
+    resetPlayTime: resetPlayTime,
     recordArcadeResult: recordArcadeResult,
     getPokemonState: getPokemonState,
     savePokemonCycle: savePokemonCycle,
