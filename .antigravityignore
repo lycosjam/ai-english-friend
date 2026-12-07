@@ -1,0 +1,29 @@
+# ============================================================
+# Antigravity / AI IDE 인덱싱 제외 목록 (github-sync 루트 배치용)
+# math-world 작업 시 대용량 레거시·정적 데이터로 인한 토큰 낭비 방지
+# ============================================================
+
+# 1. 대용량 정적 자산 & 타 프로젝트 파일
+phonics_assets.js
+word.html
+worksheet.html
+alphablocks_word_explorer_v4.html
+index_v1.html
+index_v2.html
+index_v3.html
+index_v4.html
+*.zip
+
+# 2. 바이너리·미디어 폴더
+images/
+sounds/
+icons/
+math-world/icons/
+
+# 3. math-world 내 대용량 JSON 데이터 (문제 추가 시에만 명시적으로 열기)
+math-world/data/desert-questions.json
+
+# 4. 읽기 전용 형제 프로젝트 (필요 시 특정 파일만 직접 지정)
+math/
+math-concept-2-1/
+math-myth-1/
