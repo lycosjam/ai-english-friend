@@ -657,3 +657,31 @@
     break-after: auto;
   }
 }
+
+
+/* 변형 · 오개념 · 다단원 출처 뱃지 */
+.pq-lvl.is-var { border-style: dashed; }
+.pq-misc {
+  display: inline-block;
+  font-size: 7.8pt;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #FFF1F2;
+  color: #BE123C;
+  border: 1.2px solid #FB7185;
+  margin-right: 4px;
+  vertical-align: 1px;
+}
+.pq-unit-tag {
+  display: inline-block;
+  font-size: 7.6pt;
+  font-weight: 800;
+  padding: 1px 5px;
+  border-radius: 5px;
+  background: #F1F5F9;
+  color: #475569;
+  border: 1px solid #CBD5E1;
+  margin-right: 5px;
+  vertical-align: 1px;
+}

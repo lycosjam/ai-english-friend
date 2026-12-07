@@ -1,4 +1,4 @@
-/* js/app-state.js · 앱 공유 상태 & 유틸리티 */
+/* js/app-state.js · 앱 공유 상태 & 유틸리티 (초등 1학년) */
 (function (global) {
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
@@ -11,44 +11,51 @@
       activeLessonId: '',
       activeQuizOpts: null,
 
-  // 차시별 웹앱 풀이 상태: 'mission'(오늘미션) | 'challenge'(도전문제) | 'levels'(단계별 풀기) | 'wrong'(오답노트)
+      // 차시별 웹앱 풀이 상태: 'mission'(오늘미션) | 'challenge'(도전문제) | 'levels'(단계별 풀기) | 'wrong'(오답노트)
       lessonBankState: {
-    mode: 'mission',
-    missionDay: 1,
-    stepLevel: 1,
-    stepCount: 5,
-    autoRead: false,
-    lastFps: {}
-  },
+        mode: 'mission',
+        missionDay: 1,
+        stepLevel: 1,
+        stepCount: 5,
+        autoRead: false,
+        lastFps: {}
+      },
 
-  // Tab 2: 1·2·3학년 세분화 순수 연산 드릴 상태
+      // Tab 2: 1·2·3학년 세분화 순수 연산 드릴 상태
       drillState: {
-    activeGrade: 1,
-    topicIds: ['g1-add-1d-nc', 'g1-sub-1d'],
-    count: 10,
-    styleMode: 'mix', // 'mix' | 'horiz' | 'vert'
-    roundsCount: 1,
-    includeAnswers: true,
-    seed: MathBank.prng.makeCode('DR')
-  },
+        activeGrade: 1,
+        topicIds: ['g1-add-1d-nc', 'g1-sub-1d'],
+        count: 10,
+        styleMode: 'mix', // 'mix' | 'horiz' | 'vert'
+        roundsCount: 1,
+        includeAnswers: true,
+        seed: MathBank.prng.makeCode('DR')
+      },
 
-  // Tab 3: 학습지 만들기 상태 (단원별 문제집형 + 오답노트 유형 맞춤 복습지)
+      // Tab 3: 학습지 만들기 상태 (전 학기·다중 단원/차시·난이도·변형/오개념 자유 혼합 인쇄)
       sheetState: {
-    source: 'curriculum', // 'curriculum' | 'wrong'
-    semester: '1-1',
-    unitIds: ['1-1-u1'],
-    lessonId: 'all',
-    counts: { 1: 6, 2: 8, 3: 4, 4: 2 },
-    wrongScope: 'all',    // 'all' | 'drill' | unitId | 'lesson:<lessonId>'
-    wrongCountMode: 8,    // 'exact' | 8 | 10 | 12 | 16 | 20
-    wrongExplainAll: true,
-    includeConcept: true,
-    includeAnswers: true,
-    roundsCount: 1,
-    seed: MathBank.prng.makeCode('WB')
-  },
+        source: 'curriculum',     // 'curriculum' | 'wrong'
+        semester: '1-1', // '1-1' | '1-2' | 'all'
+        unitIds: ['1-1-u1'],
+        lessonId: 'all',          // 하위 호환용 ('all' | 단일차시id | 'custom')
+        lessonMap: {},            // { [unitId]: [lessonId, ...] } 비어있으면 단원 전체
+        sourceMode: 'all',        // 'all' | 'base' | 'variant' | 'misconception' | 'split'
+        counts: { 1: 6, 2: 8, 3: 4, 4: 2 },
+        variantCounts: { 1: 2, 2: 2, 3: 1, 4: 1 },
+        orderMode: 'mixed',       // 'level'(난이도순) | 'mixed'(완전섞기) | 'unit'(단원순)
+        balanceUnits: true,       // 다중 단원 선택 시 단원별 균등 배분
+        showUnitBadge: true,      // 혼합 학습지 문항별 단원 출처 표시
+        expandedLessonPanel: false,
+        wrongScope: 'all',        // 'all' | 'drill' | unitId | 'lesson:<lessonId>'
+        wrongCountMode: 8,        // 'exact' | 8 | 10 | 12 | 16 | 20
+        wrongExplainAll: true,
+        includeConcept: true,
+        includeAnswers: true,
+        roundsCount: 1,
+        seed: MathBank.prng.makeCode('WB')
+      },
 
-  // A4 미리보기 표시 모드: 'fit'(한 화면에 A4 전체 맞춤) | 'actual'(100% 크게 보기)
+      // A4 미리보기 표시 모드: 'fit'(한 화면에 A4 전체 맞춤) | 'actual'(100% 크게 보기)
       previewZoomMode: 'fit',
       previewResizeTimer: null,
       activeBackExitHandler: null
@@ -72,7 +79,6 @@
     const sheets = Array.from(stream.querySelectorAll('.a4-sheet'));
     if (!sheets.length) return;
 
-    // 각 .a4-sheet를 축소 슬롯으로 감싸 인쇄 DOM(#print-root)은 전혀 건드리지 않고 화면만 비율 축소
     sheets.forEach(function (sheet) {
       if (!sheet.parentElement || !sheet.parentElement.classList.contains('a4-preview-slot')) {
         const slot = document.createElement('div');
@@ -125,6 +131,11 @@
     }
   }
 
+  global.addEventListener('resize', function () {
+    if (S.previewResizeTimer) global.clearTimeout(S.previewResizeTimer);
+    S.previewResizeTimer = global.setTimeout(applyPreviewScale, 90);
+  });
+
   function esc(s) {
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;')
@@ -134,6 +145,7 @@
   }
 
   function sumCounts(c) {
+    if (!c) return 0;
     return (Number(c[1]) || 0) + (Number(c[2]) || 0) + (Number(c[3]) || 0) + (Number(c[4]) || 0);
   }
 
@@ -157,7 +169,6 @@
       wrongEl.classList.toggle('has-items', cnt > 0);
     }
   }
-
 
   A.renderPreviewZoomToggle = renderPreviewZoomToggle;
   A.applyPreviewScale = applyPreviewScale;

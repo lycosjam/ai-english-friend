@@ -1,0 +1,279 @@
+/* =========================================================
+   css/visuals-var.css · 변형·오개념 확장 SVG 도판 10종 스타일 (인앱 & A4 인쇄 공용)
+   ========================================================= */
+
+.vv-caption {
+  margin-top: 5px;
+  text-align: center;
+  font-size: 12px;
+  font-weight: 800;
+  color: #475569;
+}
+
+/* 1. vertical-calc-work */
+.vv-vcw-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  margin: 4px auto;
+  padding: 10px 16px;
+  background: #F8FAFC;
+  border: 2px solid #CBD5E1;
+  border-radius: 14px;
+}
+.vv-vcw-wrap.is-wrong {
+  background: #FFF1F2;
+  border-color: #FDA4AF;
+}
+.vv-vcw-label {
+  font-size: 12px;
+  font-weight: 900;
+  color: #1E40AF;
+  background: #DBEAFE;
+  padding: 2px 10px;
+  border-radius: 999px;
+}
+.vv-vcw-wrap.is-wrong .vv-vcw-label {
+  color: #BE123C;
+  background: #FFE4E6;
+}
+.vv-vcw-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.vcw-row {
+  display: grid;
+  grid-template-columns: 24px repeat(var(--vcw-cols, 2), 34px);
+  align-items: center;
+  justify-items: center;
+}
+.vcw-row.is-line {
+  border-bottom: 2.6px solid #0F172A;
+  padding-bottom: 4px;
+  margin-bottom: 3px;
+}
+.vcw-op {
+  font-size: 20px;
+  font-weight: 900;
+  color: #334155;
+}
+.vcw-carry {
+  font-size: 12px;
+  font-weight: 900;
+  color: #DC2626;
+  line-height: 1;
+}
+.vcw-cell {
+  width: 30px;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 900;
+  color: #0F172A;
+  position: relative;
+}
+.vcw-cell.is-blank {
+  background: #EFF6FF;
+  border: 2px dashed #2563EB;
+  border-radius: 7px;
+  color: #1D4ED8;
+  font-size: 17px;
+}
+.vcw-cell.is-strike::after {
+  content: '';
+  position: absolute;
+  left: 4px;
+  right: 4px;
+  top: 50%;
+  border-top: 2.2px solid #DC2626;
+  transform: rotate(-28deg);
+}
+.vcw-cell.is-wrong-num { color: #DC2626; }
+.vcw-cell.is-err-hl {
+  background: #FEE2E2;
+  border-radius: 6px;
+  color: #B91C1C;
+}
+.vcw-ans-blank {
+  width: 100%;
+  height: 28px;
+  background: #EFF6FF;
+  border: 2px solid #93C5FD;
+  border-radius: 7px;
+}
+.vv-vcw-note {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #64748B;
+}
+
+/* 2. composite-pair */
+.vv-comp {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+.vv-comp.is-col {
+  flex-direction: column;
+}
+.vv-comp-card {
+  flex: 1 1 0;
+  min-width: 0;
+  background: #F8FAFC;
+  border: 1.8px solid #CBD5E1;
+  border-radius: 12px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.vv-comp-lbl {
+  align-self: flex-start;
+  font-size: 12px;
+  font-weight: 900;
+  color: #1E3A8A;
+  background: #DBEAFE;
+  padding: 2px 9px;
+  border-radius: 7px;
+}
+.vv-comp-body {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+}
+.vv-comp-conn {
+  align-self: center;
+  font-size: 18px;
+  font-weight: 900;
+  color: #2563EB;
+  padding: 0 2px;
+  flex: none;
+}
+
+/* 3~7 SVG max sizing */
+.vv-tmb-svg { max-width: 420px; margin: 0 auto; }
+.vv-ebal-svg { max-width: 310px; margin: 0 auto; }
+.vv-geo-svg { max-width: 195px; margin: 0 auto; }
+.vv-rerr-svg { max-width: 480px; margin: 0 auto; }
+.vv-cbar-svg { max-width: 460px; margin: 0 auto; }
+
+/* 8. chart-puzzle */
+.vv-cpuz-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.vv-cpuz-title {
+  font-size: 12px;
+  font-weight: 900;
+  color: #0E7490;
+}
+.vv-cpuz-table {
+  border-collapse: separate;
+  border-spacing: 3px;
+}
+.vv-cpuz-table td {
+  width: 38px;
+  height: 36px;
+  text-align: center;
+  vertical-align: middle;
+  font-size: 15px;
+  font-weight: 900;
+  border-radius: 7px;
+}
+.vv-cpuz-table td.is-void {
+  background: transparent;
+  border: none;
+}
+.vv-cpuz-table td.is-num {
+  background: #FFFFFF;
+  border: 2px solid #94A3B8;
+  color: #0F172A;
+}
+.vv-cpuz-table td.is-blank {
+  background: #EFF6FF;
+  border: 2px dashed #2563EB;
+  color: #1D4ED8;
+}
+.vv-cpuz-table td.is-hl {
+  background: #FEF3C7;
+  border-color: #D97706;
+  color: #92400E;
+}
+
+/* 9. shop-menu */
+.vv-shop-wrap {
+  width: 100%;
+  background: #FFFBEB;
+  border: 2px solid #F59E0B;
+  border-radius: 13px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+.vv-shop-head {
+  text-align: center;
+  font-size: 13px;
+  font-weight: 900;
+  color: #92400E;
+  background: #FEF3C7;
+  border-radius: 8px;
+  padding: 3px 8px;
+}
+.vv-shop-grid {
+  display: grid;
+  grid-template-columns: repeat(var(--shop-cols, 3), minmax(0, 1fr));
+  gap: 7px;
+}
+.vv-shop-card {
+  position: relative;
+  background: #FFFFFF;
+  border: 1.6px solid #FCD34D;
+  border-radius: 10px;
+  padding: 7px 5px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+.vv-shop-badge {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  font-size: 9.5px;
+  font-weight: 900;
+  background: #FEE2E2;
+  color: #B91C1C;
+  padding: 1px 4px;
+  border-radius: 5px;
+}
+.vv-shop-ic { width: 28px; height: 28px; display: block; }
+.vv-shop-name { font-size: 12.5px; font-weight: 900; color: #0F172A; }
+.vv-shop-price { font-size: 12.5px; font-weight: 900; color: #2563EB; }
+
+/* A4 인쇄 시 크기 최적화 */
+.a4-sheet .vv-vcw-wrap { padding: 6px 12px; }
+.a4-sheet .vcw-row { grid-template-columns: 18px repeat(var(--vcw-cols, 2), 26px); }
+.a4-sheet .vcw-cell { width: 24px; height: 26px; font-size: 15pt; }
+.a4-sheet .vcw-cell.is-blank { font-size: 12pt; }
+.a4-sheet .vv-tmb-svg { max-height: 36mm; width: auto; max-width: 100%; }
+.a4-sheet .vv-ebal-svg { max-height: 36mm; width: auto; max-width: 100%; }
+.a4-sheet .vv-geo-svg { max-height: 38mm; width: auto; max-width: 100%; }
+.a4-sheet .vv-rerr-svg { max-height: 30mm; width: auto; max-width: 100%; }
+.a4-sheet .vv-cbar-svg { max-height: 34mm; width: auto; max-width: 100%; }
+.a4-sheet .vv-cpuz-table td { width: 30px; height: 28px; font-size: 11.5pt; }
+.a4-sheet .vv-shop-wrap { padding: 6px 8px; }
+.a4-sheet .vv-shop-ic { width: 22px; height: 22px; }
+.a4-sheet .vv-shop-name, .a4-sheet .vv-shop-price { font-size: 9.5pt; }
+.a4-sheet .vv-comp-card { padding: 5px 7px; }

@@ -496,3 +496,170 @@
 .vis-classify-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
 .cls-card { width: 42px; height: 42px; border-radius: 10px; background: #FFFFFF; border: 1.8px solid #CBD5E1; display: inline-flex; align-items: center; justify-content: center; }
 .cls-card.is-sm .pat-svg { width: 20px; height: 20px; }
+
+
+/* =========================================================
+   다중 학기·단원·차시 혼합 & 변형/오개념 스튜디오 확장 스타일
+   ========================================================= */
+.sh-quick-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+.sh-quick-btn {
+  flex: 1;
+  min-width: 82px;
+  padding: 5px 8px;
+  border-radius: 9px;
+  border: 1.5px solid #CBD5E1;
+  background: #F1F5F9;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.sh-quick-btn:hover { border-color: #2563EB; color: #1D4ED8; background: #EFF6FF; }
+
+.sh-sem-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 6px 8px;
+  border-radius: 11px;
+  background: #F8FAFC;
+  border: 1.5px solid #E2E8F0;
+}
+.sh-sem-cap {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #475569;
+}
+.sh-chip-sub {
+  display: inline-block;
+  margin-left: 5px;
+  padding: 1px 5px;
+  border-radius: 6px;
+  background: #2563EB;
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 900;
+}
+
+.sh-lesson-toggle-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 10px;
+  background: #F8FAFC;
+  border: 1.5px dashed #CBD5E1;
+}
+.sh-lesson-sum {
+  font-size: 12px;
+  font-weight: 800;
+  color: #334155;
+}
+.sh-mini-toggle {
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1.5px solid #93C5FD;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 11.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.sh-lesson-panel {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 11px;
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+}
+.sh-lesson-unit-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.sh-lesson-unit-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  font-weight: 900;
+  color: #0F172A;
+}
+.sh-mini-link {
+  border: 1.2px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #475569;
+  font-size: 11px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 7px;
+  cursor: pointer;
+}
+.sh-mini-link.is-on {
+  border-color: #2563EB;
+  background: #EFF6FF;
+  color: #1D4ED8;
+}
+.sh-lesson-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.sh-lchip {
+  padding: 4px 7px;
+  border-radius: 8px;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #334155;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  max-width: 100%;
+  text-align: left;
+}
+.sh-lchip.active {
+  border-color: #2563EB;
+  background: #DBEAFE;
+  color: #1E3A8A;
+}
+
+.sh-pool-bar {
+  font-size: 11.8px;
+  font-weight: 800;
+  color: #475569;
+  background: #F1F5F9;
+  border-radius: 8px;
+  padding: 5px 9px;
+}
+.sh-pool-bar b { color: #0F172A; }
+
+.cs-lvl-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+}
+.cs-pool-cnt {
+  font-size: 11px;
+  font-weight: 800;
+  color: #64748B;
+}
+.clean-stepper.is-empty-pool { opacity: 0.62; }
+
+.sh-split-subhead {
+  font-size: 12px;
+  font-weight: 900;
+  color: #1E3A8A;
+  margin-top: 2px;
+}
+.sh-split-subhead.is-var { color: #9D174D; margin-top: 6px; }

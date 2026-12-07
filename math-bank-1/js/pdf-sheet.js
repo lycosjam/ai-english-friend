@@ -95,6 +95,7 @@
       });
       const keys = Object.keys(sems);
       if (keys.length === 1) return sems[keys[0]] + ' 누적 종합';
+      if (keys.length > 1) return '초등 1학년 1·2학기 누적 종합';
     }
     return '초등 1학년 누적 종합';
   }
@@ -162,15 +163,24 @@
         '</div>';
     }
 
+    const baseLbl = q.level === 4 ? '★심화' : lvl.name;
+    const lvlLabel = q.variant ? (baseLbl + '변형') : baseLbl;
     const lvlTag = opts.showLevelBadge
-      ? '<span class="pq-lvl" style="background:' + lvl.soft + ';color:' + lvl.dark + ';border-color:' + lvl.color + ';">' + (q.level === 4 ? '★심화' : lvl.name) + '</span>'
+      ? '<span class="pq-lvl' + (q.variant ? ' is-var' : '') + '" style="background:' + lvl.soft + ';color:' + lvl.dark + ';border-color:' + lvl.color + ';">' + lvlLabel + '</span>'
+      : '';
+    const miscTag = (opts.showLevelBadge && q.misconception)
+      ? '<span class="pq-misc">오개념</span>'
+      : '';
+    const unitObj = (opts.showUnitBadge && q.unitId) ? MathBank.curriculum.getUnit(q.unitId) : null;
+    const unitTag = unitObj
+      ? '<span class="pq-unit-tag">' + esc(unitObj.semester + ' ' + unitObj.num + '단원') + '</span>'
       : '';
 
     return (
       '<article class="pq-card' + (q.layoutWidth === 'full' ? ' span-full' : '') + (q.level === 4 ? ' is-adv' : '') + '">' +
         '<div class="pq-head">' +
           '<span class="pq-num">' + q.num + '</span>' +
-          '<div class="pq-prompt">' + lvlTag + q.prompt + '</div>' +
+          '<div class="pq-prompt">' + lvlTag + miscTag + unitTag + q.prompt + '</div>' +
         '</div>' +
         visualHTML +
         answerArea +
@@ -330,8 +340,11 @@
     const subheadSample = '<div class="p-subhead"><span>' + esc(roundSet.title) + ' · ' + roundSet.roundNo + '회차</span><span>코드 ' + esc(roundSet.seed) + '</span></div>';
     const footerSample = '<footer class="p-footer"><span>코드 ' + esc(roundSet.seed) + '</span><span>- 1 / 1 -</span><span>' + esc(roundSet.title) + '</span></footer>';
 
+    const rowPrefs = Object.assign({}, prefs || {}, {
+      showUnitBadge: (prefs && prefs.showUnitBadge != null) ? !!prefs.showUnitBadge : !!roundSet.showUnitBadge
+    });
     const rows = buildWorkbookRows(roundSet.questions || []);
-    const pages = paginateWorkbookRowsDOM(rows, headerHTML, conceptHTML, subheadSample, footerSample, prefs, theme);
+    const pages = paginateWorkbookRowsDOM(rows, headerHTML, conceptHTML, subheadSample, footerSample, rowPrefs, theme);
 
     return pages.map(function (pageObj, pIdx) {
       const pageRows = pageObj.rows || [];
@@ -339,7 +352,7 @@
       const lastRow = pageRows[pageRows.length - 1];
       const lastQ = lastRow && lastRow.items[lastRow.items.length - 1];
       const rangeLabel = firstQ && lastQ ? (firstQ.num + '~' + lastQ.num + '번') : '';
-      const bodyHTML = pageRows.map(function (r) { return renderRowHTML(r, prefs); }).join('');
+      const bodyHTML = pageRows.map(function (r) { return renderRowHTML(r, rowPrefs); }).join('');
       // 내용이 충분히 찬 페이지(3행 이상 & 62% 이상)만 미세하게 균등 확장해, 마지막 장(1~2행) 카드가 과도하게 늘어나지 않게 함
       const fillRatio = pageObj.budgetPx > 0 ? (pageObj.usedPx / pageObj.budgetPx) : 0;
       const fillCls = (pageRows.length >= 3 && fillRatio >= 0.62) ? ' fill-even' : '';
@@ -397,7 +410,7 @@
       const isPureDrill = !!first.isPureDrill;
       const explainList = isPureDrill
         ? []
-        : (prefs.explainMode === 'all' ? qs : qs.filter(function (q) { return q.level >= 3; }));
+        : (prefs.explainMode === 'all' ? qs : qs.filter(function (q) { return q.level >= 3 || q.misconception; }));
 
       const explainToShow = isPureDrill ? [] : (explainList.length > 0 ? explainList : qs.slice(0, 8));
       const firstPageExplain = explainToShow.slice(0, 8);
@@ -450,7 +463,7 @@
       const hardNotes = [];
       rounds.forEach(function (r) {
         r.questions.forEach(function (q) {
-          if (q.level >= 3) hardNotes.push({ roundNo: r.roundNo, q: q });
+          if (q.level >= 3 || q.misconception) hardNotes.push({ roundNo: r.roundNo, q: q });
         });
       });
       const perPage = 10;
@@ -472,11 +485,13 @@
 
   function renderExplainItem(q, roundNo) {
     const lvl = MathBank.curriculum.getLevel(q.level);
+    const uObj = q.unitId ? MathBank.curriculum.getUnit(q.unitId) : null;
+    const tagText = (q.variant ? (lvl.name + '변형') : lvl.name) + (q.misconception ? ' · 오개념' : '') + (uObj ? (' · ' + uObj.semester + ' ' + uObj.num + '단원') : '');
     return (
       '<div class="ae-item">' +
         '<div class="ae-top">' +
           '<span class="ae-badge" style="background:' + lvl.soft + ';color:' + lvl.dark + ';">' +
-            (roundNo ? roundNo + '회 ' : '') + q.num + '번 · ' + lvl.name +
+            (roundNo ? roundNo + '회 ' : '') + q.num + '번 · ' + esc(tagText) +
           '</span>' +
           '<span class="ae-ans">정답: <b>' + esc(q.answerDisplay || q.answer) + '</b></span>' +
         '</div>' +
