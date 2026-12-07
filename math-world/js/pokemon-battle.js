@@ -1,733 +1,23 @@
 /* =========================================================
-   js/pokemon-battle.js · 포켓몬 영단어 열쇠(1·5·3스텝) & 풀스크린 3D 스타디움 배틀(4·6스텝 + 회심의 일격 + 몬스터볼 포획)
-   - 기존 world3d.js 풀스크린 WebGL 3D 캔버스를 pokemon_battle 스타디움 아레나 모드로 직접 전환
-   - 세로모드 알파벳 따라쓰기: 원래 영단어 전체가 캔버스 바로 위에 항상 고정 표시됨
-   - 전역 터치 발음: 4스텝 제외 모든 화면에서 영단어 터치→원어민 발음, 한글 뜻 터치→한국어 음성
+   js/pokemon-battle.js · 풀스크린 3D 스타디움 배틀(4·6스텝 + 회심의 일격 + 몬스터볼 포획)
+   - 열쇠 스텝(1·5·3스텝)과 알파벳 SVG 경로는 js/pokemon/* 로 분리됨
+   - WorldApp.pokemonBattle 공개 인터페이스 100% 유지
    ========================================================= */
+import {
+  getDex,
+  getModalRoot,
+  playSound,
+  bindTouchSpeak,
+  openKeyStep1Modal,
+  openKeyStep5Modal,
+  openKeyStep3TraceModal
+} from './pokemon/key-steps.js?v=20261207f';
+
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
-function getDex() {
-  return WorldApp.pokemonDex;
-}
+export { openKeyStep1Modal, openKeyStep5Modal, openKeyStep3TraceModal };
 
-function getModalRoot() {
-  let el = document.getElementById('world-modal-root');
-  if (!el) {
-    el = document.createElement('div');
-    el.id = 'world-modal-root';
-    document.body.appendChild(el);
-  }
-  return el;
-}
-
-function playSound(kind) {
-  const mb = window.MathBank && window.MathBank.sound;
-  const mr = window.MythRPG && window.MythRPG.audio;
-  if (kind === 'ok') { if (mb) mb.playCorrect(); }
-  else if (kind === 'bad') { if (mr) mr.playGentleWrong(); else if (mb) mb.playWrong(); }
-  else if (kind === 'pop') { if (mb) mb.playPop(); }
-  else if (kind === 'win') { if (mb) { mb.playVictory(); mb.burstConfetti(34); } }
-  else if (kind === 'hit') { if (mr) mr.playAttack('slash'); else if (mb) mb.playPop(); }
-}
-
-function bindTouchSpeak(container) {
-  const dex = getDex();
-  if (!container || !dex) return;
-  container.querySelectorAll('[data-speak-en]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (dex.isSpeaking && dex.isSpeaking()) return;
-      dex.speakEnglish(el.getAttribute('data-speak-en'));
-    });
-  });
-  container.querySelectorAll('[data-speak-ko]').forEach((el) => {
-    el.addEventListener('click', (e) => {
-      e.stopPropagation();
-      if (dex.isSpeaking && dex.isSpeaking()) return;
-      dex.speakKorean(el.getAttribute('data-speak-ko'));
-    });
-  });
-}
-
-/* ===================== 알파벳 A-Z / a-z 부드러운 SVG Cubic Bezier 따라쓰기 경로 (0..100 좌표계) ===================== */
-const LETTER_PATHS = {
-  a: [
-    'M 68 38 C 62 27 42 26 34 38 C 26 50 28 69 42 76 C 53 81 65 74 68 63',
-    'M 68 32 C 68 48 68 64 69 78'
-  ],
-  b: [
-    'M 32 16 L 32 80',
-    'M 32 45 C 40 30 62 30 69 44 C 75 56 70 72 56 78 C 45 81 36 77 32 70'
-  ],
-  c: [
-    'M 69 38 C 60 26 39 27 32 42 C 26 55 31 73 46 78 C 57 81 65 76 70 68'
-  ],
-  d: [
-    'M 67 43 C 60 30 39 30 32 44 C 26 57 31 73 46 78 C 56 81 64 75 67 66',
-    'M 67 16 L 67 80'
-  ],
-  e: [
-    'M 32 54 L 70 54 C 71 38 61 29 49 29 C 35 29 28 42 29 56 C 30 72 42 79 56 78 C 63 77 68 74 71 70'
-  ],
-  f: [
-    'M 64 21 C 57 14 44 16 42 28 L 42 80',
-    'M 29 44 L 62 44'
-  ],
-  g: [
-    'M 67 38 C 60 27 41 27 34 39 C 27 51 32 66 46 69 C 56 71 64 65 67 58',
-    'M 67 33 L 67 74 C 67 86 54 91 42 89 C 36 88 32 85 30 82'
-  ],
-  h: [
-    'M 32 16 L 32 80',
-    'M 32 47 C 39 32 59 31 65 44 C 67 51 67 66 67 80'
-  ],
-  i: [
-    'M 50 36 L 50 78',
-    'M 50 20 L 50 24'
-  ],
-  j: [
-    'M 56 34 L 56 73 C 56 85 45 90 34 86 C 31 85 29 83 28 81',
-    'M 56 18 L 56 22'
-  ],
-  k: [
-    'M 32 16 L 32 80',
-    'M 66 36 L 34 57',
-    'M 42 52 L 68 80'
-  ],
-  l: [
-    'M 50 16 L 50 80'
-  ],
-  m: [
-    'M 21 35 L 21 78',
-    'M 21 46 C 27 32 45 32 50 45 L 50 78',
-    'M 50 46 C 56 32 74 32 79 45 L 79 78'
-  ],
-  n: [
-    'M 32 34 L 32 78',
-    'M 32 46 C 39 31 61 31 67 45 L 67 78'
-  ],
-  o: [
-    'M 50 30 C 34 30 27 44 29 58 C 31 73 43 80 54 78 C 68 76 74 61 71 46 C 68 34 59 30 50 30'
-  ],
-  p: [
-    'M 33 32 L 33 88',
-    'M 33 42 C 41 29 62 30 68 44 C 73 56 66 69 52 71 C 43 72 36 68 33 62'
-  ],
-  q: [
-    'M 67 41 C 60 29 40 29 33 42 C 27 54 32 69 47 71 C 57 72 64 67 67 60',
-    'M 67 32 L 67 88'
-  ],
-  r: [
-    'M 36 34 L 36 78',
-    'M 36 48 C 42 34 56 32 67 36'
-  ],
-  s: [
-    'M 66 37 C 59 27 40 27 35 37 C 31 46 39 51 52 54 C 65 57 71 65 65 73 C 58 81 40 81 32 71'
-  ],
-  t: [
-    'M 48 18 L 48 70 C 48 78 55 81 63 78',
-    'M 32 38 L 65 38'
-  ],
-  u: [
-    'M 32 34 L 32 62 C 32 76 44 81 56 77 C 62 75 66 70 67 64',
-    'M 67 34 L 67 78'
-  ],
-  v: [
-    'M 28 34 L 50 78 L 72 34'
-  ],
-  w: [
-    'M 20 34 L 34 78 L 50 45 L 66 78 L 80 34'
-  ],
-  x: [
-    'M 30 34 L 70 78',
-    'M 70 34 L 30 78'
-  ],
-  y: [
-    'M 30 34 L 50 66',
-    'M 70 34 L 42 88'
-  ],
-  z: [
-    'M 30 34 L 70 34 L 30 78 L 70 78'
-  ],
-  I: [
-    'M 34 20 L 66 20',
-    'M 50 20 L 50 80',
-    'M 34 80 L 66 80'
-  ]
-};
-
-const _svgPathSampleCache = new Map();
-let _svgPathProbe = null;
-
-function getPathSpecForChar(ch) {
-  if (LETTER_PATHS[ch]) return LETTER_PATHS[ch];
-  const low = String(ch || 'a').toLowerCase();
-  return LETTER_PATHS[low] || LETTER_PATHS.a;
-}
-
-function sampleSvgPathNorm(dStr, stepCount = 48) {
-  const key = dStr + '|' + stepCount;
-  if (_svgPathSampleCache.has(key)) return _svgPathSampleCache.get(key);
-  let pts = [];
-  try {
-    if (!_svgPathProbe) {
-      _svgPathProbe = document.createElementNS('http://www.w3.org/2000/svg', 'path');
-    }
-    _svgPathProbe.setAttribute('d', dStr);
-    const total = _svgPathProbe.getTotalLength();
-    if (total > 0.01) {
-      for (let i = 0; i <= stepCount; i++) {
-        const pt = _svgPathProbe.getPointAtLength((i / stepCount) * total);
-        pts.push([pt.x / 100, pt.y / 100]);
-      }
-    }
-  } catch (_) {}
-  if (pts.length < 2) {
-    pts = [[0.35, 0.35], [0.65, 0.65]];
-  }
-  _svgPathSampleCache.set(key, pts);
-  return pts;
-}
-
-function drawSmoothSamples(ctx, samples, W, H, maxIdx) {
-  const end = Math.min(samples.length - 1, typeof maxIdx === 'number' ? maxIdx : samples.length - 1);
-  if (end < 1) return;
-  ctx.beginPath();
-  ctx.moveTo(samples[0][0] * W, samples[0][1] * H);
-  for (let i = 1; i < end; i++) {
-    const xc = ((samples[i][0] + samples[i + 1][0]) * 0.5) * W;
-    const yc = ((samples[i][1] + samples[i + 1][1]) * 0.5) * H;
-    ctx.quadraticCurveTo(samples[i][0] * W, samples[i][1] * H, xc, yc);
-  }
-  ctx.lineTo(samples[end][0] * W, samples[end][1] * H);
-  ctx.stroke();
-}
-
-/* ===================== 1. 열쇠 1 — 1스텝 (음파 2회 듣기 → 터치 공개 → 영단어·한글뜻 모두 터치 확인) ===================== */
-export function openKeyStep1Modal(wordObj, callbacks = {}) {
-  const dex = getDex();
-  const onDone = callbacks.onDone || (() => {});
-  const onCancel = callbacks.onCancel || (() => {});
-  const root = getModalRoot();
-  const cleanEn = dex.cleanWordText(wordObj.word);
-
-  let audioDone = false;
-  let revealed = false;
-  let touchedEn = false;
-  let touchedKo = false;
-  let closed = false;
-
-  root.innerHTML =
-    '<div class="w-backdrop">' +
-      '<div class="w-modal pk-step-modal" role="dialog" aria-modal="true" aria-label="1스텝 음파 듣기">' +
-        '<div class="w-modal-head pk-modal-head">' +
-          '<h2 class="w-modal-title">🔑 열쇠 1 · 1스텝 음파 듣기</h2>' +
-          '<button type="button" class="w-close-btn" id="pk-s1-close">✕</button>' +
-        '</div>' +
-        '<div class="w-modal-body pk-step-body">' +
-          '<div class="pk-wave-box" id="pk-wave-box">' +
-            '<div class="pk-wave-bars is-playing" id="pk-wave-bars">' +
-              '<span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span>' +
-            '</div>' +
-            '<div class="pk-wave-status" id="pk-wave-status">🎧 원어민 발음을 2번 귀 기울여 들어 보자! (1/2)</div>' +
-          '</div>' +
-          '<button type="button" class="pk-step1-tap-area is-hidden" id="pk-s1-tap">' +
-            '<span class="pk-tap-hand">👆</span>' +
-            '<span class="pk-tap-txt">화면을 터치해서 그림과 단어를 확인해 보자!</span>' +
-          '</button>' +
-          '<div class="pk-reveal-card is-hidden" id="pk-s1-reveal">' +
-            '<img class="pk-sticker-img" id="pk-s1-img" alt="' + cleanEn + '" />' +
-            '<button type="button" class="pk-big-word-btn" id="pk-s1-en-btn">' +
-              '<span>' + cleanEn + '</span>' +
-              '<span class="pk-touched-badge" id="pk-s1-en-chk">터치</span>' +
-            '</button>' +
-            '<button type="button" class="pk-big-mean-btn" id="pk-s1-ko-btn">' +
-              '<span>' + wordObj.meaning + '</span>' +
-              '<span class="pk-touched-badge" id="pk-s1-ko-chk">터치</span>' +
-            '</button>' +
-          '</div>' +
-          '<div class="pk-step-footer">' +
-            '<button type="button" class="w-primary-btn is-green" id="pk-s1-ok" style="flex:1;" disabled>🔑 열쇠 받기! (+5캐쉬)</button>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
-
-  const imgEl = document.getElementById('pk-s1-img');
-  if (imgEl) dex.setStickerImg(imgEl, wordObj);
-
-  const waveBox = document.getElementById('pk-wave-box');
-  const bars = document.getElementById('pk-wave-bars');
-  const statusEl = document.getElementById('pk-wave-status');
-  const tapArea = document.getElementById('pk-s1-tap');
-  const revealEl = document.getElementById('pk-s1-reveal');
-  const enBtn = document.getElementById('pk-s1-en-btn');
-  const koBtn = document.getElementById('pk-s1-ko-btn');
-  const enChk = document.getElementById('pk-s1-en-chk');
-  const koChk = document.getElementById('pk-s1-ko-chk');
-  const okBtn = document.getElementById('pk-s1-ok');
-
-  function updateUnlockState() {
-    if (touchedEn && touchedKo) {
-      if (okBtn) okBtn.disabled = false;
-      if (statusEl) statusEl.textContent = '✨ 영어와 한글을 모두 확인했어! 열쇠를 받아 보자!';
-    } else if (revealed) {
-      if (statusEl) statusEl.textContent = '👆 영어와 한글 뜻을 하나씩 눌러 소리를 들어 보자!';
-    }
-  }
-
-  // 2회 연속 발음 재생 (재생 중 버튼 자동 잠금)
-  dex.speakSequence([
-    {
-      text: cleanEn,
-      lang: 'en',
-      pauseMs: 420,
-      onStart: () => {
-        if (closed) return;
-        if (bars) bars.classList.add('is-playing');
-        if (statusEl) statusEl.textContent = '🎧 원어민 발음을 귀 기울여 들어 보자! (1/2)';
-      }
-    },
-    {
-      text: cleanEn,
-      lang: 'en',
-      pauseMs: 0,
-      onStart: () => {
-        if (closed) return;
-        if (statusEl) statusEl.textContent = '🎧 한 번 더 잘 들어 보자! (2/2)';
-      }
-    }
-  ], () => {
-    if (closed) return;
-    audioDone = true;
-    if (bars) bars.classList.remove('is-playing');
-    if (statusEl) statusEl.textContent = '✨ 소리가 끝났어! 아래 화면을 터치해 봐!';
-    if (tapArea) tapArea.classList.remove('is-hidden');
-  });
-
-  if (tapArea) {
-    tapArea.addEventListener('click', () => {
-      if (!audioDone || revealed || (dex.isSpeaking && dex.isSpeaking())) return;
-      revealed = true;
-      playSound('pop');
-      tapArea.classList.add('is-hidden');
-      if (waveBox) waveBox.classList.add('is-compact');
-      if (revealEl) revealEl.classList.remove('is-hidden');
-      updateUnlockState();
-    });
-  }
-
-  if (enBtn) {
-    enBtn.addEventListener('click', () => {
-      if (dex.isSpeaking && dex.isSpeaking()) return;
-      touchedEn = true;
-      enBtn.classList.add('is-touched');
-      if (enChk) enChk.textContent = '✓';
-      dex.speakEnglish(cleanEn, () => {
-        if (!closed) updateUnlockState();
-      });
-    });
-  }
-
-  if (koBtn) {
-    koBtn.addEventListener('click', () => {
-      if (dex.isSpeaking && dex.isSpeaking()) return;
-      touchedKo = true;
-      koBtn.classList.add('is-touched');
-      if (koChk) koChk.textContent = '✓';
-      dex.speakKorean(wordObj.meaning, () => {
-        if (!closed) updateUnlockState();
-      });
-    });
-  }
-
-  okBtn.addEventListener('click', () => {
-    if (!touchedEn || !touchedKo || (dex.isSpeaking && dex.isSpeaking())) return;
-    closed = true;
-    if (dex.stopSpeech) dex.stopSpeech();
-    playSound('ok');
-    root.innerHTML = '';
-    onDone();
-  });
-
-  document.getElementById('pk-s1-close').addEventListener('click', () => {
-    closed = true;
-    if (dex.stopSpeech) dex.stopSpeech();
-    root.innerHTML = '';
-    onCancel();
-  });
-}
-
-/* ===================== 2. 열쇠 2 & 외곽 열쇠 — 5스텝 (한글 뜻 4지선다 + 확인 버튼 제출) ===================== */
-export function openKeyStep5Modal(wordObj, opts = {}) {
-  const dex = getDex();
-  const title = opts.title || '🔑 열쇠 2 · 5스텝 한글 뜻 맞히기';
-  const onDone = opts.onDone || (() => {});
-  const onCancel = opts.onCancel || (() => {});
-  const root = getModalRoot();
-  const cleanEn = dex.cleanWordText(wordObj.word);
-  const choices = dex.buildStep5Choices(wordObj);
-  let locked = false;
-  let selectedIdx = null;
-
-  root.innerHTML =
-    '<div class="w-backdrop">' +
-      '<div class="w-modal pk-step-modal" role="dialog" aria-modal="true" aria-label="5스텝 한글 뜻 4지선다">' +
-        '<div class="w-modal-head pk-modal-head">' +
-          '<h2 class="w-modal-title">' + title + '</h2>' +
-          '<button type="button" class="w-close-btn" id="pk-s5-close">✕</button>' +
-        '</div>' +
-        '<div class="w-modal-body pk-step-body">' +
-          '<div class="pk-s5-prompt">' +
-            '<button type="button" class="pk-big-word-btn" data-speak-en="' + cleanEn + '">' + cleanEn + '</button>' +
-          '</div>' +
-          '<div class="pk-feedback" id="pk-s5-fb"></div>' +
-          '<div class="pk-choice-grid">' +
-            choices.map((c, idx) => (
-              '<button type="button" class="pk-choice-btn" data-cidx="' + idx + '">' + c.meaning + '</button>'
-            )).join('') +
-          '</div>' +
-          '<div class="pk-step-footer">' +
-            '<button type="button" class="w-primary-btn is-green pk-confirm-btn" id="pk-s5-submit" disabled>확인</button>' +
-          '</div>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
-
-  bindTouchSpeak(root);
-  dex.speakEnglish(cleanEn);
-
-  const submitBtn = document.getElementById('pk-s5-submit');
-  const choiceBtns = Array.from(root.querySelectorAll('[data-cidx]'));
-
-  choiceBtns.forEach((btn) => {
-    btn.addEventListener('click', () => {
-      if (locked || btn.disabled || (dex.isSpeaking && dex.isSpeaking())) return;
-      const idx = Number(btn.getAttribute('data-cidx'));
-      selectedIdx = idx;
-      choiceBtns.forEach((b) => b.classList.toggle('is-selected', b === btn));
-      if (submitBtn) submitBtn.disabled = false;
-      playSound('pop');
-      dex.speakKorean(choices[idx].meaning);
-    });
-  });
-
-  if (submitBtn) {
-    submitBtn.addEventListener('click', () => {
-      if (locked || selectedIdx === null || (dex.isSpeaking && dex.isSpeaking())) return;
-      const pick = choices[selectedIdx];
-      const btn = choiceBtns[selectedIdx];
-      const fb = document.getElementById('pk-s5-fb');
-      if (pick.isCorrect) {
-        locked = true;
-        if (btn) {
-          btn.classList.remove('is-selected');
-          btn.classList.add('is-correct');
-        }
-        submitBtn.disabled = true;
-        if (fb) {
-          fb.className = 'pk-feedback is-ok';
-          fb.textContent = '⭕ 정답! "' + cleanEn + '" = ' + wordObj.meaning + ' (+5캐쉬!)';
-        }
-        playSound('ok');
-        setTimeout(() => {
-          if (dex.stopSpeech) dex.stopSpeech();
-          root.innerHTML = '';
-          onDone();
-        }, 700);
-      } else {
-        if (btn) {
-          btn.classList.remove('is-selected');
-          btn.classList.add('is-wrong');
-          btn.disabled = true;
-        }
-        selectedIdx = null;
-        submitBtn.disabled = true;
-        if (fb) {
-          fb.className = 'pk-feedback is-bad';
-          fb.textContent = '앗, 다시 생각해 볼까? 다른 뜻을 골라 확인을 눌러 봐!';
-        }
-        playSound('bad');
-      }
-    });
-  }
-
-  document.getElementById('pk-s5-close').addEventListener('click', () => {
-    if (dex.stopSpeech) dex.stopSpeech();
-    root.innerHTML = '';
-    onCancel();
-  });
-}
-
-/* ===================== 3. 열쇠 3 — 3스텝 (부드러운 SVG 베지어 알파벳 따라쓰기) ===================== */
-export function openKeyStep3TraceModal(wordObj, callbacks = {}) {
-  const dex = getDex();
-  const onDone = callbacks.onDone || (() => {});
-  const onCancel = callbacks.onCancel || (() => {});
-  const root = getModalRoot();
-  const cleanEn = dex.cleanWordText(wordObj.word);
-  const letters = [...cleanEn].filter((c) => /[a-zA-Z]/.test(c));
-  if (!letters.length) letters.push('a');
-
-  let letterIdx = 0;
-  let strokeIdx = 0;
-  let progressIdx = 0;
-  let drawing = false;
-  let activePid = null;
-  let starPopTimer = null;
-
-  root.innerHTML =
-    '<div class="w-backdrop">' +
-      '<div class="w-modal pk-trace-modal" role="dialog" aria-modal="true" aria-label="3스텝 알파벳 따라쓰기">' +
-        '<div class="w-modal-head pk-modal-head">' +
-          '<h2 class="w-modal-title">🔑 열쇠 3 · 3스텝 따라쓰기</h2>' +
-          '<button type="button" class="w-close-btn" id="pk-s3-close">✕</button>' +
-        '</div>' +
-        '<div class="w-modal-body pk-trace-body">' +
-          '<div class="pk-trace-word-strip">' +
-            '<div class="pk-trace-letters" id="pk-trace-letters" data-speak-en="' + cleanEn + '" title="누르면 영어 발음 재생"></div>' +
-            '<div class="pk-trace-meta-row">' +
-              '<button type="button" class="pk-trace-mean-chip" data-speak-ko="' + wordObj.meaning + '">' + wordObj.meaning + '</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="pk-trace-pad-wrap">' +
-            '<canvas id="pk-trace-canvas" width="240" height="240"></canvas>' +
-            '<div class="pk-trace-star-fx is-hidden" id="pk-trace-star">⭐ 참 잘했어!</div>' +
-          '</div>' +
-          '<div class="pk-trace-guide" id="pk-trace-guide">🟡 노란 점에서 부드러운 회색 길을 따라 그어 보자!</div>' +
-        '</div>' +
-      '</div>' +
-    '</div>';
-
-  bindTouchSpeak(root);
-  dex.speakEnglish(cleanEn);
-
-  const canvas = document.getElementById('pk-trace-canvas');
-  const dpr = Math.min(2, window.devicePixelRatio || 1);
-  const CSS_SIZE = 236;
-  canvas.width = Math.round(CSS_SIZE * dpr);
-  canvas.height = Math.round(CSS_SIZE * dpr);
-  const ctx = canvas.getContext('2d');
-  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-  const guideEl = document.getElementById('pk-trace-guide');
-  const lettersEl = document.getElementById('pk-trace-letters');
-  const starEl = document.getElementById('pk-trace-star');
-
-  function renderWordStrip() {
-    lettersEl.innerHTML = letters.map((ch, idx) => {
-      const cls = idx < letterIdx ? 'is-done' : (idx === letterIdx ? 'is-current' : 'is-todo');
-      return '<span class="pk-tl-char ' + cls + '">' + ch + '</span>';
-    }).join('');
-  }
-
-  let curSamples = [];
-  let allStrokeSamples = [];
-
-  function loadCurrentStroke() {
-    const ch = letters[letterIdx];
-    const pathSpecs = getPathSpecForChar(ch);
-    allStrokeSamples = pathSpecs.map((d) => sampleSvgPathNorm(d, 48));
-    curSamples = allStrokeSamples[strokeIdx] || allStrokeSamples[0];
-    progressIdx = 0;
-    renderWordStrip();
-    redrawCanvas();
-  }
-
-  function redrawCanvas() {
-    const W = CSS_SIZE;
-    const H = CSS_SIZE;
-    ctx.clearRect(0, 0, W, H);
-
-    // 1) 4분할 점선 가이드 격자
-    ctx.fillStyle = '#FFFDF7';
-    ctx.fillRect(0, 0, W, H);
-    ctx.strokeStyle = '#CBD5E1';
-    ctx.lineWidth = 1.4;
-    ctx.setLineDash([6, 6]);
-    ctx.beginPath();
-    ctx.moveTo(W / 2, 10); ctx.lineTo(W / 2, H - 10);
-    ctx.moveTo(10, H / 2); ctx.lineTo(W - 10, H / 2);
-    ctx.stroke();
-    ctx.setLineDash([]);
-
-    // 2) 현재 글자 연한 워터마크
-    const ch = letters[letterIdx];
-    ctx.save();
-    ctx.fillStyle = 'rgba(148, 163, 184, 0.14)';
-    ctx.font = '800 172px "Noto Sans KR", sans-serif';
-    ctx.textAlign = 'center';
-    ctx.textBaseline = 'middle';
-    ctx.fillText(ch, W / 2, H / 2 + 8);
-    ctx.restore();
-
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-
-    // 3) 이미 완성한 이전 획 (부드러운 핑크 곡선)
-    for (let i = 0; i < strokeIdx; i++) {
-      ctx.strokeStyle = '#EC4899';
-      ctx.lineWidth = 17;
-      drawSmoothSamples(ctx, allStrokeSamples[i], W, H);
-    }
-
-    // 4) 현재 획 회색 부드러운 트랙 가이드
-    ctx.strokeStyle = '#CBD5E1';
-    ctx.lineWidth = 22;
-    drawSmoothSamples(ctx, curSamples, W, H);
-
-    // 5) 따라 그린 핑크색 부드러운 곡선
-    if (progressIdx > 0) {
-      ctx.strokeStyle = '#EC4899';
-      ctx.lineWidth = 17;
-      drawSmoothSamples(ctx, curSamples, W, H, progressIdx);
-    }
-
-    // 6) 노란 시작점 / 현재 위치 점
-    const dotPt = curSamples[Math.min(progressIdx, curSamples.length - 1)];
-    if (dotPt) {
-      ctx.fillStyle = 'rgba(250, 204, 21, 0.35)';
-      ctx.beginPath();
-      ctx.arc(dotPt[0] * W, dotPt[1] * H, 19, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = '#FACC15';
-      ctx.strokeStyle = '#D97706';
-      ctx.lineWidth = 3;
-      ctx.beginPath();
-      ctx.arc(dotPt[0] * W, dotPt[1] * H, 11, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
-    }
-  }
-
-  function showStarPraise(msg) {
-    if (!starEl) return;
-    starEl.textContent = msg;
-    starEl.classList.remove('is-hidden');
-    clearTimeout(starPopTimer);
-    starPopTimer = setTimeout(() => {
-      starEl.classList.add('is-hidden');
-    }, 680);
-  }
-
-  function getNormPos(e) {
-    const rect = canvas.getBoundingClientRect();
-    return [
-      (e.clientX - rect.left) / rect.width,
-      (e.clientY - rect.top) / rect.height
-    ];
-  }
-
-  function completeStroke() {
-    drawing = false;
-    activePid = null;
-    playSound('pop');
-    if (strokeIdx + 1 < allStrokeSamples.length) {
-      strokeIdx += 1;
-      showStarPraise('⭐ 잘했어! 다음 획!');
-      loadCurrentStroke();
-      return;
-    }
-
-    letterIdx += 1;
-    strokeIdx = 0;
-    if (letterIdx >= letters.length) {
-      renderWordStrip();
-      showStarPraise('🎉 완성! ' + cleanEn + ' (+5캐쉬!)');
-      playSound('ok');
-      dex.speakEnglish(cleanEn);
-      setTimeout(() => {
-        if (dex.stopSpeech) dex.stopSpeech();
-        root.innerHTML = '';
-        onDone();
-      }, 820);
-    } else {
-      showStarPraise('⭐ 멋져! 다음 글자 "' + letters[letterIdx] + '"!');
-      loadCurrentStroke();
-    }
-  }
-
-  canvas.addEventListener('pointerdown', (e) => {
-    e.preventDefault();
-    if (dex.isSpeaking && dex.isSpeaking()) return;
-    const [nx, ny] = getNormPos(e);
-    const startPt = curSamples[progressIdx] || curSamples[0];
-    const d = Math.hypot(nx - startPt[0], ny - startPt[1]);
-    if (d <= 0.22) {
-      drawing = true;
-      activePid = e.pointerId;
-      canvas.setPointerCapture?.(e.pointerId);
-      const span = Math.hypot(
-        curSamples[0][0] - curSamples[curSamples.length - 1][0],
-        curSamples[0][1] - curSamples[curSamples.length - 1][1]
-      );
-      if (curSamples.length <= 2 || span < 0.08) {
-        progressIdx = curSamples.length - 1;
-        redrawCanvas();
-        completeStroke();
-      }
-    } else if (guideEl) {
-      guideEl.textContent = '🟡 노란 동그라미에서 시작해 보자!';
-    }
-  });
-
-  canvas.addEventListener('pointermove', (e) => {
-    if (!drawing || e.pointerId !== activePid) return;
-    e.preventDefault();
-    const [nx, ny] = getNormPos(e);
-
-    const lookAhead = Math.min(curSamples.length - 1, progressIdx + 10);
-    let bestIdx = progressIdx;
-    let bestD = Infinity;
-    for (let i = progressIdx; i <= lookAhead; i++) {
-      const d = Math.hypot(nx - curSamples[i][0], ny - curSamples[i][1]);
-      if (d < bestD) { bestD = d; bestIdx = i; }
-    }
-
-    if (bestD > 0.24) {
-      drawing = false;
-      activePid = null;
-      progressIdx = 0;
-      if (guideEl) guideEl.textContent = '↩️ 회색 길 밖으로 나갔어! 노란 점에서 다시 천천히 그어 보자!';
-      redrawCanvas();
-      return;
-    }
-
-    if (bestIdx > progressIdx) {
-      progressIdx = bestIdx;
-      redrawCanvas();
-      if (progressIdx >= curSamples.length - 2) {
-        progressIdx = curSamples.length - 1;
-        redrawCanvas();
-        completeStroke();
-      }
-    }
-  });
-
-  const endDraw = (e) => {
-    if (e.pointerId !== activePid) return;
-    drawing = false;
-    activePid = null;
-    if (progressIdx < curSamples.length - 2) {
-      progressIdx = 0;
-      redrawCanvas();
-    }
-  };
-  canvas.addEventListener('pointerup', endDraw);
-  canvas.addEventListener('pointercancel', endDraw);
-
-  loadCurrentStroke();
-
-  document.getElementById('pk-s3-close').addEventListener('click', () => {
-    clearTimeout(starPopTimer);
-    if (dex.stopSpeech) dex.stopSpeech();
-    root.innerHTML = '';
-    onCancel();
-  });
-}
-
-/* ===================== 4. 몬스터볼 전용 Web Audio 효과음 (투척 / 흡수 / 흔들림 / 찰칵!) ===================== */
+/* ===================== 1. 몬스터볼 전용 Web Audio 효과음 (투척 / 흡수 / 흔들림 / 찰칵!) ===================== */
 let _pkAudioCtx = null;
 function getPkAudioCtx() {
   try {
@@ -779,7 +69,6 @@ function playBallSfx(kind) {
       osc.connect(gain); gain.connect(ctx.destination);
       osc.start(now); osc.stop(now + 0.16);
     } else if (kind === 'click') {
-      // 찰칵! (짧은 기계음 + 맑은 포획 확정 화음)
       [1180, 1568, 2093].forEach((freq, idx) => {
         const osc = ctx.createOscillator();
         const gain = ctx.createGain();
@@ -795,7 +84,7 @@ function playBallSfx(kind) {
   } catch (_) {}
 }
 
-/* ===================== 5. 풀스크린 3D 스타디움 포켓몬 배틀 (4스텝 → 6스텝 → 크리티컬 → 3D 몬스터볼 포획 → 실물 홀로그램 카드) ===================== */
+/* ===================== 2. 풀스크린 3D 스타디움 포켓몬 배틀 ===================== */
 export function openPokeballBattleModal(cycle, callbacks = {}) {
   const dex = getDex();
   const opts = cycle || {};
@@ -833,7 +122,6 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
   let closed = false;
   let capturing = false;
 
-  // 기존 world3d.js 풀스크린 3D 캔버스를 pokemon_battle 스타디움 아레나 모드로 전환!
   if (engine && engine.enterPokemonBattleArena) {
     engine.enterPokemonBattleArena({
       partnerId,
@@ -861,13 +149,11 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
     if (typeof cb === 'function') cb();
   }
 
-  // 풀스크린 100dvh 오버레이: 상단 3D 스타디움 무대 + 닌텐도 스타일 HUD + 하단 단계 아이콘 / 하단 글래스모피즘 퀴즈 패널
   root.innerHTML =
     '<div class="pk-battle-fullscreen" role="dialog" aria-modal="true" aria-label="포켓몬 풀스크린 3D 스타디움 배틀">' +
       '<div class="pk-battle-stage-zone">' +
         '<div class="pk-battle-topbar">' +
           '<div class="pk-battle-hud">' +
-            // 좌상단: 야생 / 보스 포켓몬 플레이트
             '<div class="pk-hud-plate is-enemy' + (enemyIsBoss ? ' is-boss' : '') + '">' +
               '<div class="pk-hud-plate-inner">' +
                 '<div class="pk-hud-meta">' +
@@ -888,7 +174,6 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
                 '</div>' +
               '</div>' +
             '</div>' +
-            // 우상단: 내 파트너 포켓몬 플레이트
             '<div class="pk-hud-plate is-ally">' +
               '<div class="pk-hud-plate-inner">' +
                 '<div class="pk-hud-meta">' +
@@ -1014,7 +299,7 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
     }
   }
 
-  /* ----- 배틀 1단계: 4스텝 (영단어 빈칸 + 바로 아래 한글 뜻 · 영단어 전체 터치 발음 잠금, 한글 뜻 터치 TTS 유지!) ----- */
+  /* ----- 배틀 1단계: 4스텝 (영단어 빈칸 + 바로 아래 한글 뜻) ----- */
   function renderStep4() {
     const panel = document.getElementById('pk-battle-panel');
     if (!panel || closed) return;
@@ -1035,7 +320,6 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
       )).join('');
 
       panel.innerHTML =
-        // 4스텝은 영단어 전체 발음 터치 의도적 잠금 (규칙 유지!)
         '<div class="pk-s4-slots">' + slotHtml + '</div>' +
         '<div class="pk-s4-mean-row">' +
           '<button type="button" class="pk-mean-pill" data-speak-ko="' + wordObj.meaning + '">' + wordObj.meaning + '</button>' +
@@ -1123,20 +407,20 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
     draw();
   }
 
-  /* ----- 배틀 2단계: 6스텝 (진입 시 한글 안내 + 영어 문장 2회 자동 재생 · 보기 선택 후 확인 버튼 제출) ----- */
+  /* ----- 배틀 2단계: 6스텝 (영어 문장 2회 자동 재생 · 보기 선택 후 확인 버튼 제출) ----- */
   function renderStep6() {
     const panel = document.getElementById('pk-battle-panel');
     if (!panel || closed) return;
     updateStageSteps('step6');
     const choices = dex.buildStep6Choices(wordObj);
-    const maskedEn = String(wordObj.sentEn || ('I see {{' + cleanEn + '}}.')).replace(/\{\{.*?\}\}/g, ' [ ___ ] ');
+    const maskedFinal = String(wordObj.sentEn || ('I see {{' + cleanEn + '}}.')).replace(/\{\{.*?\}\}/g, ' [ ___ ] ');
     const fullEn = dex.cleanWordText(wordObj.sentEn || cleanEn);
     let locked = false;
     let selectedIdx = null;
 
     panel.innerHTML =
       '<div class="pk-s6-sent-box is-glass">' +
-        '<button type="button" class="pk-s6-en" data-speak-en="' + fullEn + '">' + maskedEn + '</button>' +
+        '<button type="button" class="pk-s6-en" data-speak-en="' + fullEn + '">' + maskedFinal + '</button>' +
         '<button type="button" class="pk-s6-ko" data-speak-ko="' + wordObj.sentKo + '">' + wordObj.sentKo + '</button>' +
       '</div>' +
       '<div class="pk-feedback is-glass is-empty" id="pk-s6-fb"></div>' +
@@ -1149,7 +433,6 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
 
     bindTouchSpeak(panel);
 
-    // 진입 시: 한글 멘트("문장에 알맞은 영단어를 골라 공격하자") → 영어 문장 2회 연속 재생 (재생 중 버튼 자동 잠금)
     dex.speakSequence([
       { text: '문장에 알맞은 영단어를 골라 공격하자', lang: 'ko', pauseMs: 360 },
       { text: fullEn, lang: 'en', pauseMs: 440 },
@@ -1551,5 +834,3 @@ WorldApp.pokemonBattle = {
   openKeyStep3TraceModal,
   openPokeballBattleModal
 };
-
-window.dispatchEvent(new Event('pokemonbattle:ready'));

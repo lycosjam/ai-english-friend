@@ -23,33 +23,38 @@
 
 ---
 
-## 2. 현재 파일 구조 & 모듈별 역할 (2단계 반영 완료)
+## 2. 현재 파일 구조 & 모듈별 역할 (1~4단계 완료)
 
-| 경로 | 크기 | 방식 | 1줄 역할 | 비고 |
+| 경로 | 크기 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :---: | :--- | :--- |
-| `index.html` | 9KB | HTML | 메인 셸, 2단 HUD, 하단 컨트롤 독, 스크립트 로드 진입점 | `?v=20261207d` |
-| `sw.js` | 1.3KB | SW | Network-first PWA 캐시 (`math-world-pwa-v11`) | 배포 시 버전업 |
-| `js/isolate.js` | 1.8KB | IIFE | `localStorage` 키 격리 (`<head>` 최우선 로드) | 수정 주의 |
+| `index.html` | 9KB | HTML | 메인 셸, 2단 HUD, 하단 컨트롤 독, 스크립트 로드 진입점 | `?v=20261207f` |
+| `sw.js` | 1.3KB | SW | Network-first PWA 캐시 (`math-world-pwa-v13`) | 배포 시 버전업 |
+| `js/isolate.js` | 1.8KB | IIFE | `localStorage` 키 격리 (`<head>` 최우선 로드) | 유지 |
 | `js/stages.js` | 7.8KB | IIFE | 1학년(33단계)·2학년(54단계) 세분화 연산 단계표 & 문제 생성 | 경량 (유지) |
 | `js/desert-bank.js` | 4.0KB | IIFE | `data/desert-questions.json` 비동기 로더·미출제 우선 셔플 | 경량 (유지) |
-| `js/state.js` | 45KB | IIFE | 프로필(2명), 캐쉬, 산/사막/게임장/포켓몬 상태, 가챠, 스냅샷 | **4단계 분리 예정** |
-| `js/world3d.js` | **135KB** | ESM | Three.js 메인 엔진 + 허브/산/사막/포켓몬 3D 맵 빌더 | **3단계 최우선 분리** |
-| `js/minigames.js` | 6KB | ESM | 신전 게임장 통합 매니저 (`ArcadeManager`, `js/arcade/*` 위임) | **2단계 분리 완료** |
-| `js/arcade/shared.js` | 3KB | ESM | 5종 카탈로그(`ARCADE_CATALOG`), 머티리얼·효과음·무기 파워 | **2단계 신설** |
-| `js/arcade/smash.js` | 7KB | ESM | 미니게임 1: 대장간 파쇄장 (35초) | **2단계 신설** |
-| `js/arcade/parkour.js` | 7KB | ESM | 미니게임 2: 하늘섬 점프 파쿠르 (50초) | **2단계 신설** |
-| `js/arcade/slime.js` | 5KB | ESM | 미니게임 3: 슬라임 팡팡 목장 (35초) | **2단계 신설** |
-| `js/arcade/rain.js` | 5KB | ESM | 미니게임 4: 보물 캐치! 낙하 소나기 (35초) | **2단계 신설** |
-| `js/arcade/maze.js` | 6KB | ESM | 미니게임 5: 미로 보물찾기 (60초) | **2단계 신설** |
+| `js/state.js` | 45KB | IIFE | 프로필(2명), 캐쉬, 산/사막/게임장/포켓몬 상태, 가챠, 스냅샷 | 코어 상태 |
+| `js/world3d.js` | 44KB | ESM | Three.js 메인 탐험 코어 엔진 (구 135KB → 44KB) | **3단계 완료** |
+| `js/world/three-utils.js` | 4KB | ESM | 3D 라벨, 툰 머티리얼, `disposeObject3D`, 복셀 나무·선인장 | **3단계 신설** |
+| `js/world/map-hub.js` | 20KB | ESM | 메인월드 허브 섬 빌더 (가게·던전 포털·마이홈·게임장·게시판) | **3단계 신설** |
+| `js/world/map-dungeon.js` | 9KB | ESM | 산 던전(연산) & 사막 던전(상식) 공용 3D 맵·15개 채굴 바위 | **3단계 신설** |
+| `js/world/map-stadium.js` | 11KB | ESM | 포켓몬 배틀 축구장 3D 맵 (황금 열쇠 3개·보너스 열쇠·포켓몬볼) | **3단계 신설** |
+| `js/world/pokemon-arena.js` | 45KB | ESM | 풀스크린 3D 포켓몬 스타디움 배틀 아레나 (셰이더·GSAP) | **3단계 신설** |
+| `js/minigames.js` | 7KB | ESM | 신전 게임장 통합 매니저 (`ArcadeManager`, `js/arcade/*` 위임) | **2단계 완료** |
+| `js/arcade/shared.js` | 4KB | ESM | 5종 카탈로그(`ARCADE_CATALOG`), 머티리얼·효과음·무기 파워 | **2단계 신설** |
+| `js/arcade/{smash,parkour,slime,rain,maze}.js` | 각 5~8KB | ESM | 3D 미니게임 5종 개별 모듈 | **2단계 신설** |
 | `js/arcade-ui.js` | 7.8KB | IIFE | 신전 게임장 로비 & 결과 모달 UI | 경량 (유지) |
-| `js/shop-wardrobe.js` | 11KB | IIFE | 꾸미기 가게 모달 (3D 미리보기·구매·장착·벗기기) | **2단계 신설** |
-| `js/shop-gacha.js` | 6KB | IIFE | 보상 상자(가챠) 모달 (A안 확률·천장·중복 환급) | **2단계 신설** |
-| `js/parent-settings.js` | 21KB | IIFE | 부모 확인 게이트(곱셈) & 부모님 관리 설정 모달 | **2단계 신설** |
-| `js/quiz.js` | 45KB | IIFE | 산 연산 키패드, 사막 상식, 단계 선택, 기록판/타임어택 모달 | **4단계 분리 검토** |
-| `js/pokemon-dex.js` | 51KB | ESM | 보충 영단어, 전역 TTS 잠금, 3D 홀로그램 도감 모달 | **4단계 분리 예정** |
-| `js/pokemon-battle.js` | 60KB | ESM | 알파벳 SVG 경로(`LETTER_PATHS`), 열쇠 스텝, 3D 배틀 | **4단계 데이터 분리** |
+| `js/shop-wardrobe.js` | 15KB | IIFE | 꾸미기 가게 모달 (3D 미리보기·구매·장착·벗기기) | **2단계 신설** |
+| `js/shop-gacha.js` | 7KB | IIFE | 보상 상자(가챠) 모달 (A안 확률·천장·중복 환급) | **2단계 신설** |
+| `js/parent-settings.js` | 31KB | IIFE | 부모 확인 게이트(곱셈) & 부모님 관리 설정 모달 | **2단계 신설** |
+| `js/quiz.js` | 45KB | IIFE | 산 연산 키패드, 사막 상식, 단계 선택, 기록판/타임어택 모달 | 퀴즈 UI |
+| `js/pokemon-dex.js` | 51KB | ESM | 보충 영단어, 전역 TTS 잠금, 3D 홀로그램 도감 모달 | 도감·TTS |
+| `js/pokemon-battle.js` | 34KB | ESM | 풀스크린 3D 스타디움 배틀(4·6스텝·회심·포획) (구 60KB → 34KB) | **4단계 완료** |
+| `js/pokemon/key-steps.js` | 20KB | ESM | 포켓몬 영단어 열쇠 모달 (1스텝 음파·5스텝 뜻·3스텝 따라쓰기) | **4단계 신설** |
+| `js/pokemon/letter-paths.js` | 4KB | ESM | 알파벳 A-Z / a-z SVG 베지어 따라쓰기 경로 & 샘플링 유틸 | **4단계 신설** |
 | `js/app.js` | 45KB | IIFE | 전체 HUD 동기화, 조이스틱/점프 바인딩, 각 모듈 이벤트 연결 | 진입 컨트롤러 |
-| `myhome/*` (6파일) | 174KB | ESM | 마이홈(집 꾸미기) 독립 모듈 (상세는 `MYHOME_SPEC.md` 참조) | `myhomeUI.js` CSS 분리 예정 |
+| `myhome/myhomeUI.js` | 27KB | ESM | 마이홈 세로모드 오버레이 UI 로직 (구 41KB → 27KB) | **4단계 완료** |
+| `myhome/myhome.css` | 12KB | CSS | 마이홈 오버레이 UI 전용 스타일시트 (`myhomeUI.js`에서 추출) | **4단계 신설** |
+| `myhome/*` (기타 5파일) | 133KB | ESM | `myhomeMain`, `myhomeScene`, `myhomeMeshes`, `myhomeStore`, `myhomeCatalog` | 상세 `MYHOME_SPEC.md` |
 | `css/*.css` (3파일) | 95KB | CSS | `world.css`, `arcade.css`, `pokemon.css` | 세로모드 전용 |
 | `data/desert-questions.json` | 115KB | JSON | 초등 1~2학년 상식 문제 데이터 | **로직 작업 시 열기 금지** |
 
@@ -63,20 +68,21 @@
    - `../math-bank-2/js/speech.js`
    - `../math-myth-2/js/{myth-data,myth-audio,myth-art}.js` + `myth-3d.js` (`type="module"`)
 2. **내부 모듈:**
+   - CSS: `css/world.css`, `css/arcade.css`, `css/pokemon.css`, `myhome/myhome.css`
    - `js/isolate.js` (`<head>`)
    - `js/stages.js` → `js/desert-bank.js` → `js/state.js`
-   - `type="module"`: `js/pokemon-dex.js`, `js/pokemon-battle.js`, `js/world3d.js` (내부에서 `minigames.js` → `arcade/*.js` 로드), `myhome/myhomeMain.js`
+   - `type="module"`: `js/pokemon-dex.js`, `js/pokemon-battle.js` (내부에서 `pokemon/key-steps.js` → `pokemon/letter-paths.js` 로드), `js/world3d.js` (내부에서 `minigames.js` → `arcade/*.js` 및 `world/*.js` 로드), `myhome/myhomeMain.js`
    - `js/quiz.js` → `js/shop-wardrobe.js` → `js/shop-gacha.js` → `js/parent-settings.js` → `js/arcade-ui.js` → `js/app.js`
 
 ### 3.2 `window.WorldApp` 네임스페이스 요약
 - **`WorldApp.state`**: 프로필(2명), 캐쉬, 산/사막/게임장/포켓몬 상태, 가챠, 스냅샷 백업
 - **`WorldApp.stages`**: `getStages`, `getStage`, `generateDungeonQuestions`
 - **`WorldApp.desertBank`**: `load`, `pickQuestions`, `getTotalCount`
-- **`WorldApp.world3d`**: `create(container, callbacks)`
+- **`WorldApp.world3d`**: `create(container, callbacks)` (`js/world3d.js` + `js/world/*`)
 - **`WorldApp.shop`**: `openShopModal`(`shop-wardrobe.js`), `openGachaModal`(`shop-gacha.js`), `openParentGateModal` & `openSettingsModal`(`parent-settings.js`)
 - **`WorldApp.quiz`**: `openQuestionModal`, `openDesertQuestionModal`, `openClearSummaryModal`, `openDesertClearModal`, `openMountainStageSelectModal`, `openRecordBoardModal`, `openTimeAttackModal`
 - **`WorldApp.arcadeCatalog` / `WorldApp.arcadeUI`**: 5종 카탈로그(`arcade/shared.js`), `openLobbyModal`, `openResultModal`
-- **`WorldApp.pokemonDex` / `WorldApp.pokemonBattle`**: 단어/TTS/도감, 열쇠 스텝·배틀
+- **`WorldApp.pokemonDex` / `WorldApp.pokemonBattle`**: 단어/TTS/도감, 열쇠 스텝(`pokemon/key-steps.js`)·배틀(`pokemon-battle.js`)
 - **`WorldApp.myhome`**: `mount`, `unmount`, `getRoomLevel`, `setRoomLevel`, `unlockAllFurniture`, `resetMyHome`
 
 > **참고 (부모님 설정 진입 방식):** 상단 `⚙️` 또는 아이 이름 버튼을 **1초간 길게 누름(Long Press)** → 곱셈 확인 게이트 통과 후 열림 (`js/app.js`의 `bindLongPress`).
@@ -98,16 +104,15 @@
 
 ---
 
-## 5. 단계별 토큰 최적화 리팩토링 로드맵
+## 5. 단계별 토큰 최적화 리팩토링 로드맵 (완료)
 
 - [x] **1단계 (기반 잡기):** `MATH_WORLD_MAP.md`, `.ai-rules.md`, 루트 `.antigravityignore` 구축
 - [x] **2단계 (최고 가성비):**
-  - `js/shop.js` (53KB) → `js/shop-wardrobe.js`, `js/shop-gacha.js`, `js/parent-settings.js` 3분할 (기존 `shop.js`는 스텁 처리)
-  - `js/minigames.js` (45KB) → `js/minigames.js` (6KB 매니저) + `js/arcade/{shared,smash,parkour,slime,rain,maze}.js` 6파일 분리
-  - `index.html` (`?v=20261207d`), `sw.js` (`math-world-pwa-v11`) 갱신
-- [ ] **3단계 (최대 토큰 절감):**
-  - `js/world3d.js` (135KB) → 공용 유틸(`three-utils.js`) + 맵 빌더(`map-hub.js`, `map-mountain.js`, `map-desert.js`, `map-pokemon.js`) + 코어 엔진(`world3d.js`) 분리
-- [ ] **4단계 (데이터·UI 경량화):**
-  - `js/pokemon-battle.js`에서 `LETTER_PATHS` 데이터 분리 (`js/pokemon-letter-paths.js`)
-  - `myhome/myhomeUI.js`에서 인라인 CSS를 `myhome/myhome.css`로 추출
-  - 필요 시 `js/state.js` 및 `js/quiz.js` 도메인별 추가 분리
+  - `js/shop.js` (53KB) → `js/shop-wardrobe.js`, `js/shop-gacha.js`, `js/parent-settings.js` 3분할
+  - `js/minigames.js` (45KB) → `js/minigames.js` (7KB 매니저) + `js/arcade/{shared,smash,parkour,slime,rain,maze}.js` 6파일 분리
+- [x] **3단계 (최대 토큰 절감):**
+  - `js/world3d.js` (135KB) → `js/world3d.js` (44KB 코어 엔진) + `js/world/{three-utils,map-hub,map-dungeon,map-stadium,pokemon-arena}.js` 5파일 분리
+- [x] **4단계 (데이터·UI 경량화):**
+  - `js/pokemon-battle.js` (60KB) → `js/pokemon-battle.js` (34KB) + `js/pokemon/key-steps.js` (20KB) + `js/pokemon/letter-paths.js` (4KB) 3분할
+  - `myhome/myhomeUI.js` (41KB) → `myhome/myhomeUI.js` (27KB) + `myhome/myhome.css` (12KB) 분리
+  - `index.html` (`?v=20261207f`), `sw.js` (`math-world-pwa-v13`) 갱신
