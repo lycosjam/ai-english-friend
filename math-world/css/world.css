@@ -1931,3 +1931,22 @@ html, body {
   font-weight: 800;
   color: #CBD5E1;
 }
+
+.quiz-stage-tag.is-clickable {
+  cursor: pointer;
+  border: 1.5px solid #93C5FD;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+.quiz-stage-tag.is-clickable .m-stars-row {
+  font-size: 13px;
+}

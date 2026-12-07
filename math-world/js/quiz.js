@@ -38,6 +38,14 @@
     const onSolved = opts.onSolved || function () {};
     const onWrong = opts.onWrong || function () {};
     const onCancel = opts.onCancel || function () {};
+    const onOpenStageSelect = typeof opts.onOpenStageSelect === 'function' ? opts.onOpenStageSelect : null;
+    const prog = (WorldApp.state && WorldApp.state.getMountainProgress)
+      ? WorldApp.state.getMountainProgress(stage.grade, stage.index)
+      : { stars: 0 };
+    const stageTagInner = escHtml(stage.shortLabel) + ' ' + renderStarIcons(prog.stars);
+    const stageTagHtml = onOpenStageSelect
+      ? '<button type="button" class="quiz-stage-tag is-clickable" id="q-stage-tag-btn" title="단계 선택">' + stageTagInner + '</button>'
+      : '<span class="quiz-stage-tag">' + stageTagInner + '</span>';
 
     let typed = '';
     let firstTry = !opts.alreadyWrong;
@@ -54,7 +62,7 @@
           '</div>' +
           '<div class="w-modal-body">' +
             '<div class="quiz-top-meta">' +
-              '<span class="quiz-stage-tag">' + stage.grade + '학년 ' + stage.fullLabel + '</span>' +
+              stageTagHtml +
               '<button type="button" class="quiz-tts-btn" id="q-tts">🔊 읽어주기</button>' +
             '</div>' +
             '<div class="quiz-card" id="q-card">' +
@@ -104,6 +112,13 @@
     document.getElementById('q-tts').addEventListener('click', function () {
       speakNow(true);
     });
+    const stageTagBtn = document.getElementById('q-stage-tag-btn');
+    if (stageTagBtn && onOpenStageSelect) {
+      stageTagBtn.addEventListener('click', function () {
+        closeModal();
+        onOpenStageSelect();
+      });
+    }
 
     function closeModal() {
       if (locked) return;
@@ -201,7 +216,7 @@
     return html;
   }
 
-  function openClearSummaryModal(summary, onOpenBox, onReturnHub) {
+  function openClearSummaryModal(summary, onOpenBox, onReturnHub, onNextStage, onRetrySame) {
     const root = getModalRoot();
     const tierMeta = {
       perfect: { label: 'PERFECT! (100%)', ico: '🏆', cls: 'is-perfect' },
@@ -235,6 +250,20 @@
     }
 
     const canOpenBox = (summary.pendingBoxes || 0) > 0;
+    const prevIdx = summary.prevStage ? summary.prevStage.index : 0;
+    const grade = summary.prevStage ? summary.prevStage.grade : 1;
+    const totalStages = WorldApp.stages ? WorldApp.stages.getStages(grade).length : 1;
+    const hasNextStage = newStars >= 2.0 && prevIdx < totalStages - 1;
+
+    let actionBtnsHtml = '';
+    if (hasNextStage) {
+      actionBtnsHtml += '<button type="button" class="w-primary-btn is-green" id="res-next-stage" style="width:100%;">다음 단계로 가기 ▶</button>';
+      if (newStars < 3.0) {
+        actionBtnsHtml += '<button type="button" class="w-primary-btn" id="res-retry-same" style="width:100%;background:#F59E0B;">⭐ 별 3개 채우기 (한 번 더)</button>';
+      }
+    } else {
+      actionBtnsHtml += '<button type="button" class="w-primary-btn is-green" id="res-retry-same" style="width:100%;">⛰️ 계속 도전하기</button>';
+    }
 
     root.innerHTML =
       '<div class="w-backdrop">' +
@@ -262,6 +291,7 @@
                 '<div class="result-stat-card"><div class="result-stat-label">총 획득 캐쉬</div><div class="result-stat-val">💰 +' + totalCash + '</div></div>' +
                 '<div class="result-stat-card"><div class="result-stat-label">획득 보물상자</div><div class="result-stat-val">🎁 +' + totalBoxes + '개</div></div>' +
               '</div>' +
+              actionBtnsHtml +
               (canOpenBox ? '<button type="button" class="w-primary-btn" id="res-open-box" style="width:100%;">🎁 보상 상자 바로 열기! (보유 ' + summary.pendingBoxes + '개)</button>' : '') +
               '<button type="button" class="w-primary-btn is-blue" id="res-go-hub" style="width:100%;">🏝️ 메인 섬으로 돌아가기</button>' +
             '</div>' +
@@ -274,6 +304,20 @@
       if (bar) bar.style.width = newPct + '%';
     }, 80);
 
+    const nextBtn = document.getElementById('res-next-stage');
+    if (nextBtn && typeof onNextStage === 'function') {
+      nextBtn.addEventListener('click', function () {
+        root.innerHTML = '';
+        onNextStage(prevIdx + 1);
+      });
+    }
+    const retryBtn = document.getElementById('res-retry-same');
+    if (retryBtn && typeof onRetrySame === 'function') {
+      retryBtn.addEventListener('click', function () {
+        root.innerHTML = '';
+        onRetrySame(prevIdx);
+      });
+    }
     const openBtn = document.getElementById('res-open-box');
     if (openBtn) {
       openBtn.addEventListener('click', function () {

@@ -225,7 +225,7 @@
     showToast('⛰️ ' + gen.stage.fullLabel + ' (15문제) 시작!');
   }
 
-  function startOrResumeMountainDungeon() {
+  function openHiddenMountainStageSelect() {
     closeWeaponDrawer();
     pauseEngine();
     const g = WorldApp.state.getGrade();
@@ -245,6 +245,17 @@
         syncHUD();
       }
     });
+  }
+
+  function startOrResumeMountainDungeon() {
+    const g = WorldApp.state.getGrade();
+    const s = WorldApp.state.get();
+    const saved = WorldApp.state.getActiveDungeon();
+    if (saved && saved.grade === g && Array.isArray(saved.questions) && saved.questions.length > 0) {
+      launchMountainStage(saved.stageIndex, true);
+    } else {
+      launchMountainStage(s.stageIndex || 0, false);
+    }
   }
 
   function openRecordBoard() {
@@ -413,6 +424,7 @@
       rockNo: rockNo,
       totalRocks: totalRocks,
       alreadyWrong: !!dungeonSession.wrongMap[nodeIndex],
+      onOpenStageSelect: openHiddenMountainStageSelect,
       onWrong: function () {
         if (!dungeonSession) return;
         dungeonSession.wrongMap = dungeonSession.wrongMap || {};
@@ -473,6 +485,12 @@
         engine.returnToHub();
         engine.setPaused(false);
         syncHUD();
+      },
+      function onNextStage(nextIdx) {
+        launchMountainStage(nextIdx, false);
+      },
+      function onRetrySame(sameIdx) {
+        launchMountainStage(sameIdx, false);
       }
     );
   }
