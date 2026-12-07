@@ -1,7 +1,7 @@
 /* =========================================================
    js/arcade/slime.js · 3. 슬라임 팡팡 목장 (무기 공격 방어전 · 35초)
    ========================================================= */
-import * as THREE from '../../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../../vendor/three.module.js';
 import { mMat, playSfx, getWeaponPower } from './shared.js?v=20261207d';
 
 export function createSlimeGame(host) {

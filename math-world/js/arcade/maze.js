@@ -1,7 +1,7 @@
 /* =========================================================
    js/arcade/maze.js · 5. 미로 보물찾기 (랜덤 3D 미로 + 방향 화살표 · 60초)
    ========================================================= */
-import * as THREE from '../../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../../vendor/three.module.js';
 import { mMat, playSfx } from './shared.js?v=20261207d';
 
 function generateMazeGrid(size = 9) {

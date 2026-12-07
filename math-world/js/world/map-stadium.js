@@ -2,7 +2,7 @@
    js/world/map-stadium.js · ⚽ 포켓몬 배틀 축구장 스타디움 3D 맵 빌더
    - 황금 열쇠 3개 + 외곽 보너스 열쇠 2개 + 중앙 포켓몬볼
    ========================================================= */
-import * as THREE from '../../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../../vendor/three.module.js';
 import { createLabelSprite, toonMat } from './three-utils.js?v=20261207e';
 
 function buildVoxelKey3D(colorHex, ringHex) {

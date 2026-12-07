@@ -1,7 +1,7 @@
 /* =========================================================
    js/arcade/parkour.js · 2. 하늘섬 점프 파쿠르 (오르기 경주 · 50초)
    ========================================================= */
-import * as THREE from '../../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../../vendor/three.module.js';
 import { mMat, playSfx } from './shared.js?v=20261207d';
 
 export function createParkourGame(host) {

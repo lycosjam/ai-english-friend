@@ -3,7 +3,7 @@
    - 산/사막 × monsterA/monsterB (4군 12종) 복셀 메쉬 + 3D HP바 + 순찰/넉백/그로기
    - 소형 7(HP 6) · 중형 5(HP 8) · 발판 위 대형 3(HP 10)
    ========================================================= */
-import * as THREE from '../../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../../vendor/three.module.js';
 import { toonMat } from './three-utils.js?v=20261207l';
 
 const MED = new Set([1, 5, 6, 10, 11]);

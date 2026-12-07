@@ -2,7 +2,7 @@
    js/world/map-hub.js · 메인월드 (올림포스 허브 섬) 3D 맵 빌더
    - 꾸미기 가게 · 산 던전 · 사막 던전 · 마이홈 · 신전 게임장 · 포켓몬 배틀 · 신기록 게시판
    ========================================================= */
-import * as THREE from '../../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../../vendor/three.module.js';
 import { createLabelSprite, toonMat, buildVoxelTree } from './three-utils.js?v=20261207e';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});

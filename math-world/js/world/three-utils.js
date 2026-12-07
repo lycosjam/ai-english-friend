@@ -1,7 +1,7 @@
 /* =========================================================
    js/world/three-utils.js · 3D 월드맵 공용 머티리얼 · 라벨 · 복셀 소품 · 메모리 해제
    ========================================================= */
-import * as THREE from '../../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../../vendor/three.module.js';
 
 export function createLabelSprite(text, opts = {}) {
   const cvs = document.createElement('canvas');

@@ -1,7 +1,7 @@
 /* =========================================================
    js/arcade/rain.js · 4. 보물 캐치! 낙하 소나기 (피하고 줍기 + 피버타임 · 35초)
    ========================================================= */
-import * as THREE from '../../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../../vendor/three.module.js';
 import { mMat, playSfx } from './shared.js?v=20261207d';
 
 export function createRainGame(host) {

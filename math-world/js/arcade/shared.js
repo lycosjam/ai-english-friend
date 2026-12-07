@@ -1,7 +1,7 @@
 /* =========================================================
    js/arcade/shared.js · 신전 게임장 5종 공용 카탈로그·머티리얼·효과음·무기 파워
    ========================================================= */
-import * as THREE from '../../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../../vendor/three.module.js';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 

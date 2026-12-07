@@ -2,7 +2,7 @@
    js/minigames.js · 신전 게임장 통합 매니저 (5종 게임 js/arcade/* 로 분리)
    - world3d.js 의 import { ArcadeManager } from './minigames.js' 100% 호환 유지
    ========================================================= */
-import * as THREE from '../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../vendor/three.module.js';
 import { ARCADE_CATALOG } from './arcade/shared.js?v=20261207d';
 import { createSmashGame } from './arcade/smash.js?v=20261207d';
 import { createParkourGame } from './arcade/parkour.js?v=20261207d';

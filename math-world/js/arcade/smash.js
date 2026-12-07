@@ -1,7 +1,7 @@
 /* =========================================================
    js/arcade/smash.js · 1. 대장간 파쇄장 (부수기 아레나 · 35초)
    ========================================================= */
-import * as THREE from '../../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../../vendor/three.module.js';
 import { mMat, playSfx, getWeaponPower } from './shared.js?v=20261207d';
 
 export function createSmashGame(host) {

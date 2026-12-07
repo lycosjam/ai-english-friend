@@ -7,7 +7,7 @@
  * - myhomeUI.js에서 startNewItemDrag / updateExternalDrag / endExternalDrag / cycleCameraView 호출
  */
 
-import * as THREE from '../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../vendor/three.module.js';
 import {
   MYHOME_CONFIG,
   getItemById,

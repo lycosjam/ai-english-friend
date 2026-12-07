@@ -2,7 +2,7 @@
    js/world/map-dungeon.js · 산 던전(연산) & 사막 던전(상식) 공용 3D 맵 빌더
    - 15개 채굴 바위(점프 발판 3개 포함), 바위→흙→비석 3단계, 정상 보물상자
    ========================================================= */
-import * as THREE from '../../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../../vendor/three.module.js';
 import { createLabelSprite, toonMat, buildVoxelTree, buildVoxelCactus } from './three-utils.js?v=20261207l';
 import { buildMonsterNode } from './dungeon-monsters.js?v=20261207l';
 

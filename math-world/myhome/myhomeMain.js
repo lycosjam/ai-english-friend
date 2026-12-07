@@ -6,7 +6,7 @@
  * - 메인월드 ↔ 마이홈 왕복 시 WebGL·이벤트·오디오 누수 방지
  */
 
-import { CuteChibiHeroRig } from '../../math-myth-2/js/myth-3d.js';
+import { CuteChibiHeroRig } from '../js/myth-3d.js';
 import { MYHOME_ITEMS, createInitialMyHomeState } from './myhomeCatalog.js';
 import { myhomeStore } from './myhomeStore.js';
 import { createFallbackHeroMesh } from './myhomeMeshes.js';

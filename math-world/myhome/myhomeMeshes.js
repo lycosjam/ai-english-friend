@@ -7,7 +7,7 @@
  * - 벽걸이 가구: 뒷면 중앙 (0, 0, 0) 기준, 앞면이 +Z 방향 (wall_north: rotY=0, wall_west: rotY=Math.PI/2)
  */
 
-import * as THREE from '../../math-myth-2/vendor/three.module.js';
+import * as THREE from '../vendor/three.module.js';
 import { MYHOME_CONFIG, getItemById } from './myhomeCatalog.js';
 
 const UNIT = MYHOME_CONFIG.GRID_UNIT; // 0.5m

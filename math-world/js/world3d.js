@@ -3,8 +3,8 @@
    - 맵 빌더 및 배틀 아레나는 js/world/* 로 분리됨
    - WorldApp.world3d.create(container, callbacks) 인터페이스 100% 유지
    ========================================================= */
-import * as THREE from '../../math-myth-2/vendor/three.module.js';
-import { CuteChibiHeroRig } from '../../math-myth-2/js/myth-3d.js';
+import * as THREE from '../vendor/three.module.js';
+import { CuteChibiHeroRig } from '../js/myth-3d.js';
 import { ArcadeManager } from './minigames.js?v=20261207e';
 import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
 import { buildHubGroup } from './world/map-hub.js?v=20261207e';
