@@ -358,6 +358,8 @@
     let wasCorrect = false;
     let hintShown = false;
     let autoReadTimer = null;
+    let selectedBtn = null;
+    let selectedAns = null;
 
     const root = getModalRoot();
     const isOX = q.type === 'ox';
@@ -412,6 +414,7 @@
               '</div>' +
             '</div>' +
             choicesHtml +
+            '<button type="button" class="w-primary-btn is-blue" id="dq-submit-btn" style="width:100%;margin-top:4px;" disabled>✅ 확인 (정답 제출)</button>' +
             '<div class="quiz-feedback" id="dq-feedback"></div>' +
             '<div class="desert-explain-box is-hidden" id="dq-explain-box">' +
               '<div class="de-head">' +
@@ -489,6 +492,7 @@
     });
 
     const choicesWrap = document.getElementById('dq-choices');
+    const submitBtn = document.getElementById('dq-submit-btn');
     const fbEl = document.getElementById('dq-feedback');
     const expBox = document.getElementById('dq-explain-box');
     const expBody = document.getElementById('dq-exp-body');
@@ -522,18 +526,33 @@
       const btn = e.target.closest('[data-ans]');
       if (!btn) return;
 
+      selectedBtn = btn;
+      selectedAns = btn.getAttribute('data-ans');
+      choicesWrap.querySelectorAll('[data-ans]').forEach(function (b) {
+        b.classList.toggle('is-selected', b === btn);
+      });
+      submitBtn.disabled = false;
+      if (global.MathBank && global.MathBank.sound && global.MathBank.sound.playPop) {
+        global.MathBank.sound.playPop();
+      }
+    });
+
+    submitBtn.addEventListener('click', function () {
+      if (answered || !selectedBtn) return;
+
       answered = true;
       if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
 
-      const picked = btn.getAttribute('data-ans');
-      wasCorrect = picked === q.answer;
+      wasCorrect = selectedAns === q.answer;
+      submitBtn.classList.add('is-hidden');
 
       // 모든 선택지 잠금 + 정답/오답 강조
       choicesWrap.querySelectorAll('[data-ans]').forEach(function (b) {
         b.disabled = true;
+        b.classList.remove('is-selected');
         const val = b.getAttribute('data-ans');
         if (val === q.answer) b.classList.add('is-correct');
-        else if (b === btn && !wasCorrect) b.classList.add('is-wrong');
+        else if (b === selectedBtn && !wasCorrect) b.classList.add('is-wrong');
       });
 
       const ansLabel = q.answer === 'O' ? 'O, 맞아요' : q.answer === 'X' ? 'X, 틀려요' : q.answer;
