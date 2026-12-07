@@ -56,12 +56,13 @@ function initVoices() {
   if (!('speechSynthesis' in window)) return;
   const vs = window.speechSynthesis.getVoices() || [];
   enVoice =
-    vs.find((v) => /en-US/i.test(v.lang) && /Google|Samantha|Aria|Jenny|Natural/i.test(v.name)) ||
+    vs.find((v) => /en-US/i.test(v.lang) && /Samantha|Aria|Jenny|Zira|Female|Google US English/i.test(v.name)) ||
+    vs.find((v) => /en-US/i.test(v.lang) && /Google|Natural/i.test(v.name)) ||
     vs.find((v) => /^en-US/i.test(v.lang)) ||
     vs.find((v) => /^en/i.test(v.lang)) ||
     null;
   koVoice =
-    vs.find((v) => /ko-KR/i.test(v.lang) && /Google|Yuna|Sora|Natural/i.test(v.name)) ||
+    vs.find((v) => /ko-KR/i.test(v.lang) && /Yuna|Sora|Female|Google/i.test(v.name)) ||
     vs.find((v) => /^ko/i.test(v.lang)) ||
     null;
 }
@@ -121,6 +122,8 @@ const PkLiveTts = (() => {
   let outCtx = null;
   let playAt = 0;
   let activeSources = [];
+  let activeHtmlAudio = null;
+  let activeAudioUrl = '';
   let activeSeq = 0;
   let activeOnEnd = null;
   let activeOnEndCalled = false;
@@ -244,8 +247,83 @@ const PkLiveTts = (() => {
     clearTimeout(fallbackTimer);
     activeSources.forEach((s) => { try { s.onended = null; s.stop(); } catch (_) {} });
     activeSources = [];
+    if (activeHtmlAudio) {
+      try {
+        activeHtmlAudio.onended = null;
+        activeHtmlAudio.onerror = null;
+        activeHtmlAudio.pause();
+        activeHtmlAudio.src = '';
+      } catch (_) {}
+      activeHtmlAudio = null;
+    }
+    if (activeAudioUrl) {
+      try { URL.revokeObjectURL(activeAudioUrl); } catch (_) {}
+      activeAudioUrl = '';
+    }
     if (outCtx) playAt = outCtx.currentTime;
     try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (_) {}
+  }
+
+  function pcmToWavBlob(pcmBytes, sampleRate) {
+    const sr = sampleRate || 24000;
+    const dataLen = pcmBytes.byteLength;
+    const buf = new ArrayBuffer(44 + dataLen);
+    const dv = new DataView(buf);
+    const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+    writeStr(0, 'RIFF');
+    dv.setUint32(4, 36 + dataLen, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true);
+    dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true);
+    dv.setUint32(28, sr * 2, true);
+    dv.setUint16(32, 2, true);
+    dv.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    dv.setUint32(40, dataLen, true);
+    new Uint8Array(buf, 44).set(pcmBytes);
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+
+  function concatU8(chunks) {
+    let total = 0;
+    for (const c of chunks) total += c.byteLength;
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (const c of chunks) {
+      out.set(c, off);
+      off += c.byteLength;
+    }
+    return out;
+  }
+
+  function playPcmPitchPreserved(pcmBytes, seq, rate) {
+    if (seq !== activeSeq || !pcmBytes || !pcmBytes.byteLength) return;
+    const r = Math.max(0.5, Math.min(1.0, Number(rate) || 1.0));
+    const blob = pcmToWavBlob(pcmBytes, 24000);
+    const url = URL.createObjectURL(blob);
+    const audio = new Audio(url);
+    audio.preservesPitch = true;
+    audio.mozPreservesPitch = true;
+    audio.webkitPreservesPitch = true;
+    audio.playbackRate = r;
+    activeHtmlAudio = audio;
+    activeAudioUrl = url;
+    const done = () => {
+      if (activeHtmlAudio === audio) {
+        activeHtmlAudio = null;
+      }
+      if (activeAudioUrl === url) {
+        try { URL.revokeObjectURL(url); } catch (_) {}
+        activeAudioUrl = '';
+      }
+      if (seq === activeSeq) finishUtterance(seq);
+    };
+    audio.onended = done;
+    audio.onerror = done;
+    audio.play().catch(done);
   }
 
   function pcmToF32(bytes) {
@@ -272,21 +350,19 @@ const PkLiveTts = (() => {
     return 1.0;
   }
 
-  function schedF32(f32, seq, isCached, rate) {
+  function schedF32(f32, seq, isCached) {
     if (seq !== activeSeq || !f32.length) return;
     const ctx = ensureCtx();
     if (!ctx) { finishUtterance(seq); return; }
-    const r = Math.max(0.5, Math.min(1.0, Number(rate) || 1.0));
     const buf = ctx.createBuffer(1, f32.length, 24000);
     buf.getChannelData(0).set(f32);
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    src.playbackRate.value = r;
     src.connect(ctx.destination);
     const now = ctx.currentTime;
     if (playAt < now + 0.005) playAt = now + (isCached ? 0.015 : 0.045);
     src.start(playAt);
-    playAt += buf.duration / r;
+    playAt += buf.duration;
     activeSources.push(src);
     src.onended = () => {
       activeSources = activeSources.filter((s) => s !== src);
@@ -469,10 +545,10 @@ const PkLiveTts = (() => {
         if (part.inlineData && String(part.inlineData.mimeType || '').startsWith('audio/pcm') && part.inlineData.data) {
           receivedAudio = true;
           const bytes = b64ToU8(part.inlineData.data);
-          if (activeCacheKey) rawChunks.push(bytes);
-          if (activeTurnSeq === activeSeq) {
-            const playRate = (activeTurnReq && activeTurnReq.kind === 'ko') ? 1.0 : getEnTtsRate();
-            schedF32(pcmToF32(bytes), activeTurnSeq, false, playRate);
+          const playRate = (activeTurnReq && activeTurnReq.kind === 'ko') ? 1.0 : getEnTtsRate();
+          if (activeCacheKey || playRate < 0.99) rawChunks.push(bytes);
+          if (activeTurnSeq === activeSeq && playRate >= 0.99) {
+            schedF32(pcmToF32(bytes), activeTurnSeq, false);
           }
         }
       }
@@ -483,6 +559,7 @@ const PkLiveTts = (() => {
         const had = receivedAudio;
         const sk = activeCacheKey;
         const ch = rawChunks.slice();
+        const playRate = (fReq && fReq.kind === 'ko') ? 1.0 : getEnTtsRate();
         turnInFlight = false;
         activeTurnReq = null;
         activeCacheKey = '';
@@ -496,6 +573,7 @@ const PkLiveTts = (() => {
         }
         if (fSeq === activeSeq) {
           if (!had && fReq) fallbackSpeak(fReq);
+          else if (playRate < 0.99 && ch.length) playPcmPitchPreserved(concatU8(ch), fSeq, playRate);
           else if (activeSources.length === 0) finishUtterance(fSeq);
         }
       }
@@ -553,8 +631,13 @@ const PkLiveTts = (() => {
       const hit = await getCached(cacheKey);
       if (mySeq !== activeSeq) return;
       if (hit && hit.byteLength > 0) {
-        ensureCtx();
-        schedF32(pcmToF32(hit), mySeq, true, kind === 'ko' ? 1.0 : getEnTtsRate());
+        const playRate = kind === 'ko' ? 1.0 : getEnTtsRate();
+        if (playRate < 0.99) {
+          playPcmPitchPreserved(hit, mySeq, playRate);
+        } else {
+          ensureCtx();
+          schedF32(pcmToF32(hit), mySeq, true);
+        }
         if (!ws || ws.readyState === WebSocket.CLOSED) connect(cfg);
         return;
       }
