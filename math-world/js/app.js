@@ -52,6 +52,21 @@
     renderWeaponDrawer();
   }
 
+  function isMonsterDungeonActive() {
+    return !!(dungeonSession && dungeonSession.waveType && dungeonSession.waveType !== 'static');
+  }
+
+  function getWaveBannerLabel(theme, waveType) {
+    if (theme === 'desert') {
+      if (waveType === 'monsterA') return '🦂 모래 파충류·벌레군';
+      if (waveType === 'monsterB') return '🏺 고대 유적 수호자군';
+      return '';
+    }
+    if (waveType === 'monsterA') return '🌿 숲속 정령군';
+    if (waveType === 'monsterB') return '❄️ 설산 야수군';
+    return '';
+  }
+
   function renderWeaponSlot() {
     const s = WorldApp.state.get();
     const data = global.MythRPG && global.MythRPG.data;
@@ -60,13 +75,14 @@
     const w = !isOff && data ? data.getItem(s.equipped.weaponId) : null;
     const rInfo = WorldApp.state.getRarityInfo(w ? w.rarity : 'common');
     const hits = WorldApp.state.getWeaponMiningHits();
+    const atk = WorldApp.state.getWeaponAttackPower ? WorldApp.state.getWeaponAttackPower() : 1;
 
     const dot = document.getElementById('ws-rarity-dot');
     const hitsBadge = document.getElementById('ws-hits-badge');
     const ico = document.getElementById('ws-icon');
     const nm = document.getElementById('ws-name');
     if (dot) dot.style.background = isOff ? '#94A3B8' : rInfo.color;
-    if (hitsBadge) hitsBadge.textContent = hits + '타';
+    if (hitsBadge) hitsBadge.textContent = isMonsterDungeonActive() ? ('힘' + atk) : (hits + '타');
     if (ico) ico.innerHTML = (w && art && art.renderItemThumb) ? art.renderItemThumb(w, false) : '✋';
     if (nm) nm.textContent = w ? w.name : '맨손';
   }
@@ -89,18 +105,19 @@
       '<button type="button" class="wd-item' + (isBare ? ' is-equipped' : '') + '" data-wid="__bare__">' +
         '<div class="wd-item-ico">✋</div>' +
         '<div class="wd-item-name">맨손(벗기)</div>' +
-        '<div class="wd-item-hits">6타</div>' +
+        '<div class="wd-item-hits">6타 · 힘1</div>' +
       '</button>';
 
     const weaponCards = owned.map(function (w) {
       const isEq = !isBare && s.equipped.weaponId === w.id;
       const thumb = (art && art.renderItemThumb) ? art.renderItemThumb(w, false) : '⚔️';
       const rInfo = WorldApp.state.getRarityInfo(w.rarity);
+      const atk = rInfo.attack || 1;
       return (
         '<button type="button" class="wd-item' + (isEq ? ' is-equipped' : '') + '" data-wid="' + w.id + '">' +
           '<div class="wd-item-ico">' + thumb + '</div>' +
           '<div class="wd-item-name">' + w.name + '</div>' +
-          '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타</div>' +
+          '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타 · 힘' + atk + '</div>' +
         '</button>'
       );
     }).join('');
@@ -185,16 +202,22 @@
     const saved = WorldApp.state.getActiveDungeon();
 
     if (resumeSaved && saved && saved.grade === g && Array.isArray(saved.questions) && saved.questions.length > 0) {
+      const savedWaveType = saved.waveType || 'static';
       dungeonSession = saved;
       dungeonSession.profileId = pid;
       dungeonSession.dungeonType = 'mountain';
+      dungeonSession.waveType = savedWaveType;
       dungeonSession.solvedMap = dungeonSession.solvedMap || {};
       dungeonSession.wrongMap = dungeonSession.wrongMap || {};
-      engine.enterMountainDungeon(saved.questions.length, hits, saved.nodesState || null);
+      engine.enterMountainDungeon(saved.questions.length, hits, saved.nodesState || null, savedWaveType);
       engine.setPaused(false);
       syncHUD();
       const solvedCnt = Object.keys(dungeonSession.solvedMap).length;
-      showToast('⛰️ 산 던전 이어하기! (' + solvedCnt + ' / ' + saved.questions.length + ')');
+      const waveLabel = getWaveBannerLabel('mountain', savedWaveType);
+      showToast(
+        (waveLabel ? (waveLabel + ' 이어하기! ') : '⛰️ 산 던전 이어하기! ') +
+        '(' + solvedCnt + ' / ' + saved.questions.length + ')'
+      );
       return;
     }
 
@@ -202,10 +225,14 @@
     if (WorldApp.state.setGradeStageIndex) {
       WorldApp.state.setGradeStageIndex(g, targetIdx);
     }
+    const waveType = WorldApp.state.getDungeonWaveType
+      ? WorldApp.state.getDungeonWaveType('mountain')
+      : 'static';
     const gen = WorldApp.stages.generateDungeonQuestions(g, targetIdx, WorldApp.state.DUNGEON_QUESTION_COUNT);
     dungeonSession = {
       profileId: pid,
       dungeonType: 'mountain',
+      waveType: waveType,
       grade: g,
       stageIndex: targetIdx,
       stage: gen.stage,
@@ -218,11 +245,14 @@
       createdAt: Date.now()
     };
 
-    engine.enterMountainDungeon(gen.questions.length, hits, null);
+    engine.enterMountainDungeon(gen.questions.length, hits, null, waveType);
     engine.setPaused(false);
     persistDungeonSession();
     syncHUD();
-    showToast('⛰️ ' + gen.stage.fullLabel + ' (15문제) 시작!');
+    const waveLabel = getWaveBannerLabel('mountain', waveType);
+    showToast(waveLabel
+      ? (waveLabel + ' 등장! ' + gen.stage.fullLabel + ' (15마리)')
+      : ('⛰️ ' + gen.stage.fullLabel + ' (15문제) 시작!'));
   }
 
   function openHiddenMountainStageSelect() {
@@ -304,6 +334,9 @@
     const g = WorldApp.state.getGrade();
     const hits = WorldApp.state.getWeaponMiningHits();
     const seenIds = WorldApp.state.getDesertSeenIds();
+    const waveType = WorldApp.state.getDungeonWaveType
+      ? WorldApp.state.getDungeonWaveType('desert')
+      : 'static';
 
     WorldApp.desertBank.pickQuestions(WorldApp.state.DUNGEON_QUESTION_COUNT, seenIds)
       .then(function (picked) {
@@ -316,6 +349,7 @@
         dungeonSession = {
           profileId: pid,
           dungeonType: 'desert',
+          waveType: waveType,
           grade: g,
           questions: qs,
           nodesState: null,
@@ -325,9 +359,12 @@
           earnedCash: 0,
           createdAt: Date.now()
         };
-        engine.enterDesertDungeon(qs.length, hits);
+        engine.enterDesertDungeon(qs.length, hits, waveType);
         syncHUD();
-        showToast('🏜️ 사막 던전 새 문제 ' + qs.length + '개 출제! (총 ' + picked.totalBankSize + '문제 풀)');
+        const waveLabel = getWaveBannerLabel('desert', waveType);
+        showToast(waveLabel
+          ? (waveLabel + ' 등장! 사막 던전 ' + qs.length + '마리')
+          : ('🏜️ 사막 던전 새 문제 ' + qs.length + '개 출제! (총 ' + picked.totalBankSize + '문제 풀)'));
       })
       .catch(function () {
         showToast('⚠️ 사막 문제 파일을 불러오지 못했어요. 다시 시도해 주세요.');

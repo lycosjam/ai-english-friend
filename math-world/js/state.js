@@ -30,10 +30,10 @@
   const LEVEL_UP_BONUS_CASH = 25;
 
   const RARITY_ECONOMY = {
-    common:    { id: 'common',    label: '일반', price: 100,  hits: 6, itemWeight: 20, color: '#22C55E', bg: '#DCFCE7' },
-    rare:      { id: 'rare',      label: '희귀', price: 300,  hits: 4, itemWeight: 10, color: '#3B82F6', bg: '#DBEAFE' },
-    epic:      { id: 'epic',      label: '영웅', price: 700,  hits: 2, itemWeight: 4,  color: '#9333EA', bg: '#F3E8FF' },
-    legendary: { id: 'legendary', label: '전설', price: 1500, hits: 1, itemWeight: 1,  color: '#F59E0B', bg: '#FEF3C7' }
+    common:    { id: 'common',    label: '일반', price: 100,  hits: 6, attack: 1, itemWeight: 20, color: '#22C55E', bg: '#DCFCE7' },
+    rare:      { id: 'rare',      label: '희귀', price: 300,  hits: 4, attack: 2, itemWeight: 10, color: '#3B82F6', bg: '#DBEAFE' },
+    epic:      { id: 'epic',      label: '영웅', price: 700,  hits: 2, attack: 3, itemWeight: 4,  color: '#9333EA', bg: '#F3E8FF' },
+    legendary: { id: 'legendary', label: '전설', price: 1500, hits: 1, attack: 5, itemWeight: 1,  color: '#F59E0B', bg: '#FEF3C7' }
   };
 
   function getTodayDateStr() {
@@ -98,6 +98,7 @@
         weapon: false
       },
       activeDungeon: null, // 진행 중 산 던전 저장
+      dungeonCycle: { mountain: 0, desert: 0 }, // 던전 3주기 순환(0:바위, 1:몬스터A, 2:몬스터B)
       desertSeenIds: [],   // 사막 던전 출제 이력 (미출제 문제 우선 출제용)
       arcadeBest: { smash: 0, parkour: 0, slime: 0, rain: 0, maze: 0 },
       pokemon: {
@@ -206,6 +207,12 @@
           base.settings = Object.assign(base.settings, p.settings || {});
           if (p.activeDungeon && Array.isArray(p.activeDungeon.questions) && p.activeDungeon.questions.length > 0) {
             base.activeDungeon = p.activeDungeon;
+          }
+          if (p.dungeonCycle && typeof p.dungeonCycle === 'object') {
+            base.dungeonCycle = {
+              mountain: ((Math.floor(Number(p.dungeonCycle.mountain) || 0) % 3) + 3) % 3,
+              desert: ((Math.floor(Number(p.dungeonCycle.desert) || 0) % 3) + 3) % 3
+            };
           }
           if (Array.isArray(p.desertSeenIds)) {
             base.desertSeenIds = uniq(p.desertSeenIds);
@@ -444,6 +451,30 @@
     const data = global.MythRPG && global.MythRPG.data;
     const w = data && data.getItem(s.equipped.weaponId);
     return getWeaponHitsByRarity((w && w.rarity) || 'common');
+  }
+
+  /* 무기 등급별 몬스터 공격력 (일반/맨손 1, 희귀 2, 영웅 3, 전설 5) */
+  function getWeaponAttackByRarity(rarity) {
+    return getRarityInfo(rarity).attack || 1;
+  }
+
+  function getWeaponAttackPower() {
+    const s = get();
+    if (s.unequipped.weapon || !s.equipped.weaponId) return 1;
+    const data = global.MythRPG && global.MythRPG.data;
+    const w = data && data.getItem(s.equipped.weaponId);
+    return getWeaponAttackByRarity((w && w.rarity) || 'common');
+  }
+
+  /* 던전 3주기 순환 회차 타입 반환 ('static' | 'monsterA' | 'monsterB') */
+  function getDungeonWaveType(theme) {
+    const s = get();
+    const key = theme === 'desert' ? 'desert' : 'mountain';
+    s.dungeonCycle = s.dungeonCycle || { mountain: 0, desert: 0 };
+    const cycle = ((Math.floor(Number(s.dungeonCycle[key]) || 0) % 3) + 3) % 3;
+    if (cycle === 1) return 'monsterA';
+    if (cycle === 2) return 'monsterB';
+    return 'static';
   }
 
   /* 문제 1개 정답 시 지급 캐쉬: 고정 5캐쉬 */
@@ -901,6 +932,8 @@
     s.maxStageIndex = Math.max(s.maxStageIndex, s.stageIndex);
     s.dungeonClears += 1;
     s.totalSolved += total;
+    s.dungeonCycle = s.dungeonCycle || { mountain: 0, desert: 0 };
+    s.dungeonCycle.mountain = (((Math.floor(Number(s.dungeonCycle.mountain) || 0) + 1) % 3) + 3) % 3;
     s.activeDungeon = null; // 클리어 완료 → 다음 입장 시 새 랜덤 문제 생성
     save();
 
@@ -1009,6 +1042,8 @@
     const s = get();
     const total = Math.max(1, Number(totalQuestions) || DUNGEON_QUESTION_COUNT);
     s.totalSolved += total;
+    s.dungeonCycle = s.dungeonCycle || { mountain: 0, desert: 0 };
+    s.dungeonCycle.desert = (((Math.floor(Number(s.dungeonCycle.desert) || 0) + 1) % 3) + 3) % 3;
     save();
     return {
       correctCount: Math.max(0, Number(correctCount) || 0),
@@ -1345,6 +1380,9 @@
     getItemPrice: getItemPrice,
     getWeaponHitsByRarity: getWeaponHitsByRarity,
     getWeaponMiningHits: getWeaponMiningHits,
+    getWeaponAttackByRarity: getWeaponAttackByRarity,
+    getWeaponAttackPower: getWeaponAttackPower,
+    getDungeonWaveType: getDungeonWaveType,
     calcQuestionCash: calcQuestionCash,
     addCash: addCash,
     spendCash: spendCash,

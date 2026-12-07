@@ -27,16 +27,17 @@
 
 | 경로 | 크기 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :---: | :--- | :--- |
-| `index.html` | 9KB | HTML | 메인 셸, 2단 HUD, 하단 컨트롤 독, 스크립트 로드 진입점 | `?v=20261207f` |
-| `sw.js` | 1.3KB | SW | Network-first PWA 캐시 (`math-world-pwa-v13`) | 배포 시 버전업 |
+| `index.html` | 9KB | HTML | 메인 셸, 2단 HUD, 하단 컨트롤 독, 스크립트 로드 진입점 | `?v=20261207l` |
+| `sw.js` | 1.3KB | SW | Network-first PWA 캐시 (`math-world-pwa-v19`) | 배포 시 버전업 |
 | `js/isolate.js` | 1.8KB | IIFE | `localStorage` 키 격리 (`<head>` 최우선 로드) | 유지 |
 | `js/stages.js` | 7.8KB | IIFE | 1학년(33단계)·2학년(54단계) 세분화 연산 단계표 & 문제 생성 | 경량 (유지) |
 | `js/desert-bank.js` | 4.0KB | IIFE | `data/desert-questions.json` 비동기 로더·미출제 우선 셔플 | 경량 (유지) |
-| `js/state.js` | 45KB | IIFE | 프로필(2명), 캐쉬, 산/사막/게임장/포켓몬 상태, 가챠, 스냅샷 | 코어 상태 |
-| `js/world3d.js` | 44KB | ESM | Three.js 메인 탐험 코어 엔진 (구 135KB → 44KB) | **3단계 완료** |
+| `js/state.js` | 49KB | IIFE | 프로필(2명), 캐쉬, 던전 3주기 순환(`dungeonCycle`), 무기 공격력, 가챠, 스냅샷 | 코어 상태 |
+| `js/world3d.js` | 47KB | ESM | Three.js 메인 탐험 코어 엔진 (바위 채굴 & 몬스터 전투/그로기 연동) | **3단계 완료** |
 | `js/world/three-utils.js` | 4KB | ESM | 3D 라벨, 툰 머티리얼, `disposeObject3D`, 복셀 나무·선인장 | **3단계 신설** |
 | `js/world/map-hub.js` | 20KB | ESM | 메인월드 허브 섬 빌더 (가게·던전 포털·마이홈·게임장·게시판) | **3단계 신설** |
-| `js/world/map-dungeon.js` | 9KB | ESM | 산 던전(연산) & 사막 던전(상식) 공용 3D 맵·15개 채굴 바위 | **3단계 신설** |
+| `js/world/map-dungeon.js` | 10KB | ESM | 산·사막 던전 공용 3D 맵 (1회차 바위·흙·비석 / 2~3회차 몬스터 웨이브 위임) | **3주기 순환 연동** |
+| `js/world/dungeon-monsters.js` | 14KB | ESM | 산·사막 4군 12종 복셀 몬스터 메쉬, 3D HP바, 구역 순찰 AI, 피격·그로기 연출 | **신설** |
 | `js/world/map-stadium.js` | 11KB | ESM | 포켓몬 배틀 축구장 3D 맵 (황금 열쇠 3개·보너스 열쇠·포켓몬볼) | **3단계 신설** |
 | `js/world/pokemon-arena.js` | 45KB | ESM | 풀스크린 3D 포켓몬 스타디움 배틀 아레나 (셰이더·GSAP) | **3단계 신설** |
 | `js/minigames.js` | 7KB | ESM | 신전 게임장 통합 매니저 (`ArcadeManager`, `js/arcade/*` 위임) | **2단계 완료** |

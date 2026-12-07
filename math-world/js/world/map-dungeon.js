@@ -3,10 +3,13 @@
    - 15개 채굴 바위(점프 발판 3개 포함), 바위→흙→비석 3단계, 정상 보물상자
    ========================================================= */
 import * as THREE from '../../../math-myth-2/vendor/three.module.js';
-import { createLabelSprite, toonMat, buildVoxelTree, buildVoxelCactus } from './three-utils.js?v=20261207e';
+import { createLabelSprite, toonMat, buildVoxelTree, buildVoxelCactus } from './three-utils.js?v=20261207l';
+import { buildMonsterNode } from './dungeon-monsters.js?v=20261207l';
 
-export function buildDungeonGroup(theme = 'mountain', rockCount = 15, maxHits = 6, savedNodesState = null) {
+export function buildDungeonGroup(theme = 'mountain', rockCount = 15, maxHits = 6, savedNodesState = null, waveType = 'static') {
   const isDesert = theme === 'desert';
+  const normalizedWave = (waveType === 'monsterA' || waveType === 'monsterB') ? waveType : 'static';
+  const isMonsterWave = normalizedWave !== 'static';
   const grp = new THREE.Group();
   grp.name = isDesert ? 'DesertDungeon' : 'MountainDungeon';
   const nodes = [];
@@ -94,6 +97,22 @@ export function buildDungeonGroup(theme = 'mountain', rockCount = 15, maxHits = 
       const box = { minX: pt.x - 2.0, maxX: pt.x + 2.0, minZ: pt.z - 2.0, maxZ: pt.z + 2.0, topY: 1.0 };
       platforms.push(box);
       colliders.push(box);
+    }
+
+    if (isMonsterWave) {
+      const saved = savedNodesState && savedNodesState[i];
+      const { nodeObj, updateFn } = buildMonsterNode({
+        index: i,
+        pt,
+        theme,
+        waveType: normalizedWave,
+        saved,
+        bounds: 15.4
+      });
+      grp.add(nodeObj.group);
+      nodes.push(nodeObj);
+      animated.push(updateFn);
+      continue;
     }
 
     const nodeGrp = new THREE.Group();
@@ -229,5 +248,5 @@ export function buildDungeonGroup(theme = 'mountain', rockCount = 15, maxHits = 
     }
   });
 
-  return { group: grp, theme, hasSummitChest, nodes, platforms, colliders, animated, chestGrp, bounds: 15.4 };
+  return { group: grp, theme, waveType: normalizedWave, hasSummitChest, nodes, platforms, colliders, animated, chestGrp, bounds: 15.4 };
 }

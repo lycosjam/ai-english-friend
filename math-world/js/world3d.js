@@ -6,9 +6,9 @@
 import * as THREE from '../../math-myth-2/vendor/three.module.js';
 import { CuteChibiHeroRig } from '../../math-myth-2/js/myth-3d.js';
 import { ArcadeManager } from './minigames.js?v=20261207e';
-import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207e';
+import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
 import { buildHubGroup } from './world/map-hub.js?v=20261207e';
-import { buildDungeonGroup } from './world/map-dungeon.js?v=20261207e';
+import { buildDungeonGroup } from './world/map-dungeon.js?v=20261207l';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261207e';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
 
@@ -274,14 +274,21 @@ class WorldEngine3D {
           if (node && node.phase !== 'done') {
             const d = Math.hypot(node.x - this.playerPivot.position.x, node.z - this.playerPivot.position.z);
             const py = this.playerPivot.position.y;
+            const maxTapDist = node.isMonster ? 4.0 : 3.7;
             if (node.isElevated && py < node.y - 0.45) {
-              if (this.cb.onToast) this.cb.onToast('⬆️ 점프해서 블록 위로 올라가서 부숴 봐!');
+              if (this.cb.onToast) {
+                this.cb.onToast(node.isMonster
+                  ? '⬆️ 점프해서 발판 위로 올라가서 몬스터를 쓰러뜨려 봐!'
+                  : '⬆️ 점프해서 블록 위로 올라가서 부숴 봐!');
+              }
               return;
             }
-            if (d <= 3.7 && Math.abs(node.y - py) <= 0.75) {
+            if (d <= maxTapDist && Math.abs(node.y - py) <= 0.75) {
               this.hitMineNode(node);
             } else if (this.cb.onToast) {
-              this.cb.onToast('🏃 바위 가까이 다가가서 톡톡 눌러 봐!');
+              this.cb.onToast(node.isMonster
+                ? '🏃 몬스터 가까이 다가가서 공격해 봐!'
+                : '🏃 바위 가까이 다가가서 톡톡 눌러 봐!');
             }
             return;
           }
@@ -405,11 +412,12 @@ class WorldEngine3D {
     if (this.paused) this.renderOnce();
   }
 
-  /* 무기 교체 시 던전 내 바위들의 남은 타격수 실시간 반영 */
+  /* 무기 교체 시 던전 내 바위들의 남은 타격수 실시간 반영 (몬스터 HP는 고정 유지) */
   updateWeaponMiningPower(newMaxHits) {
     if (!this.dungeonData) return;
     const mh = Math.max(1, Number(newMaxHits) || 6);
     for (const node of this.dungeonData.nodes) {
+      if (node.isMonster) continue;
       if (node.phase === 'rock') {
         const untouched = node.hitsLeft === node.maxHits;
         node.maxHits = mh;
@@ -423,12 +431,25 @@ class WorldEngine3D {
 
   exportNodesState() {
     if (!this.dungeonData) return [];
-    return this.dungeonData.nodes.map((n) => ({
-      phase: n.phase,
-      hitsLeft: n.hitsLeft,
-      maxHits: n.maxHits,
-      damaged: n.phase === 'rock' && n.hitsLeft < n.maxHits
-    }));
+    return this.dungeonData.nodes.map((n) => {
+      if (n.isMonster) {
+        return {
+          isMonster: true,
+          phase: n.phase,
+          hp: n.hp,
+          maxHp: n.maxHp,
+          hitsLeft: n.hp,
+          maxHits: n.maxHp,
+          damaged: n.phase === 'rock' && n.hp < n.maxHp
+        };
+      }
+      return {
+        phase: n.phase,
+        hitsLeft: n.hitsLeft,
+        maxHits: n.maxHits,
+        damaged: n.phase === 'rock' && n.hitsLeft < n.maxHits
+      };
+    });
   }
 
   resetPlayerPos(x, y, z) {
@@ -558,14 +579,14 @@ class WorldEngine3D {
     return { x: window.innerWidth * 0.65, y: window.innerHeight * 0.28 };
   }
 
-  enterMountainDungeon(rockCount, hitsPerRock, savedNodesState) {
+  enterMountainDungeon(rockCount, hitsPerRock, savedNodesState, waveType = 'static') {
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
     this.mode = 'mountain';
     this.hubData.group.visible = false;
     this._disposeDungeonData();
     this._disposeStadiumData();
-    this.dungeonData = buildDungeonGroup('mountain', rockCount || 15, hitsPerRock || 6, savedNodesState || null);
+    this.dungeonData = buildDungeonGroup('mountain', rockCount || 15, hitsPerRock || 6, savedNodesState || null, waveType || 'static');
     this.scene.add(this.dungeonData.group);
     this.scene.background = new THREE.Color(0x93C5FD);
     this.guideArrow.visible = true;
@@ -574,14 +595,14 @@ class WorldEngine3D {
     if (this.paused) this.renderOnce();
   }
 
-  enterDesertDungeon(rockCount, hitsPerRock) {
+  enterDesertDungeon(rockCount, hitsPerRock, waveType = 'static') {
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
     this.mode = 'desert';
     this.hubData.group.visible = false;
     this._disposeDungeonData();
     this._disposeStadiumData();
-    this.dungeonData = buildDungeonGroup('desert', rockCount || 15, hitsPerRock || 6, null);
+    this.dungeonData = buildDungeonGroup('desert', rockCount || 15, hitsPerRock || 6, null, waveType || 'static');
     this.scene.add(this.dungeonData.group);
     this.scene.background = new THREE.Color(0xFDE68A);
     this.guideArrow.visible = true;
@@ -674,6 +695,34 @@ class WorldEngine3D {
     const dz = node.z - this.playerPivot.position.z;
     this.playerPivot.rotation.y = Math.atan2(dx, dz);
 
+    if (node.isMonster) {
+      if (node.phase === 'rock') {
+        this.heroRig.playAnim('attack', 0.32);
+        const dmg = (WorldApp.state && WorldApp.state.getWeaponAttackPower)
+          ? WorldApp.state.getWeaponAttackPower()
+          : 1;
+        const res = node.onHit
+          ? node.onHit(this.playerPivot.position.x, this.playerPivot.position.z, dmg)
+          : { knockedOut: false };
+        this.spawnBurst(node.x, node.y + 0.9, node.z, node.accentColor || 0x38BDF8, 10);
+        this.spawnBurst(node.x, node.y + 0.75, node.z, 0xFFFFFF, 7);
+        if (window.MythRPG && window.MythRPG.audio) {
+          const st = WorldApp.state.get();
+          const isBare = !!st.unequipped.weapon || !st.equipped.weaponId;
+          const w = !isBare && window.MythRPG.data ? window.MythRPG.data.getItem(st.equipped.weaponId) : null;
+          window.MythRPG.audio.playAttack((w && w.effect) || 'slash');
+        }
+        if ((res && res.knockedOut) || node.phase === 'stele') {
+          this.spawnBurst(node.x, node.y + 1.1, node.z, 0xFACC15, 18);
+          if (window.MathBank && window.MathBank.sound) window.MathBank.sound.playPop();
+        }
+        if (this.cb.onNodesChanged) this.cb.onNodesChanged(this.exportNodesState());
+      } else if (node.phase === 'stele') {
+        if (this.cb.onOpenQuiz) this.cb.onOpenQuiz(node.index);
+      }
+      return;
+    }
+
     if (node.phase === 'rock') {
       this.heroRig.playAnim('attack', 0.32);
       node.wobbleT = 1.0;
@@ -714,11 +763,17 @@ class WorldEngine3D {
     const node = this.dungeonData.nodes[nodeIndex];
     if (!node) return;
     node.phase = 'done';
-    node.rockGrp.visible = false;
-    node.dirtGrp.visible = false;
-    node.steleGrp.visible = false;
-    node.ring.visible = false;
-    this.spawnBurst(node.x, node.y + 1.0, node.z, 0xFACC15, 22);
+    if (node.isMonster) {
+      if (node.onComplete) node.onComplete();
+      this.spawnBurst(node.x, node.y + 1.0, node.z, 0xFACC15, 22);
+      this.spawnBurst(node.x, node.y + 1.25, node.z, 0xFEF08A, 12);
+    } else {
+      node.rockGrp.visible = false;
+      node.dirtGrp.visible = false;
+      node.steleGrp.visible = false;
+      node.ring.visible = false;
+      this.spawnBurst(node.x, node.y + 1.0, node.z, 0xFACC15, 22);
+    }
     this.heroRig.playAnim('cheer', 0.75);
 
     const remain = this.dungeonData.nodes.filter((n) => n.phase !== 'done').length;
@@ -751,8 +806,9 @@ class WorldEngine3D {
     for (const n of this.dungeonData.nodes) {
       if (n.phase === 'done') continue;
       if (Math.abs(n.y - py) > 0.65) continue;
+      const reach = n.isMonster ? maxDist + 0.35 : maxDist;
       const d = Math.hypot(n.x - px, n.z - pz);
-      if (d <= maxDist && d < bestD) { best = n; bestD = d; }
+      if (d <= reach && d < bestD) { best = n; bestD = d; }
     }
     return best;
   }
@@ -920,20 +976,42 @@ class WorldEngine3D {
     }
 
     if ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData) {
+      const isMonsterWave = !!(this.dungeonData.waveType && this.dungeonData.waveType !== 'static');
       if (this.dungeonData.hasSummitChest && this.dungeonData.chestGrp.visible) {
         const dc = Math.hypot(0 - this.playerPivot.position.x, -13.2 - this.playerPivot.position.z);
         this.cb.onContextChange({
           visible: dc <= 3.4,
           ico: '🎁',
           label: '보상 상자 열기!',
-          guide: '🎉 15개 바위를 모두 깼어! 화살표를 따라 정상 보물 상자를 열자!'
+          guide: isMonsterWave
+            ? '🎉 15마리 몬스터를 모두 퇴치했어! 화살표를 따라 정상 보물 상자를 열자!'
+            : '🎉 15개 바위를 모두 깼어! 화살표를 따라 정상 보물 상자를 열자!'
         });
         return;
       }
 
       const near = this._findNearestMineNode(3.0);
       if (near) {
-        if (near.phase === 'rock') {
+        if (near.isMonster) {
+          if (near.phase === 'rock') {
+            this.cb.onContextChange({
+              visible: true,
+              ico: '⚔️',
+              label: near.monsterName + ' 공격! (HP ' + near.hp + '/' + near.maxHp + ')',
+              guide: '⚔️ ' + near.monsterName + '을(를) 톡톡 눌러 무기로 쓰러뜨려 봐!'
+            });
+          } else if (near.phase === 'stele') {
+            const isDesert = this.mode === 'desert';
+            this.cb.onContextChange({
+              visible: true,
+              ico: isDesert ? '🏜️' : '📜',
+              label: '문제 풀기!',
+              guide: isDesert
+                ? '💫 기절한 ' + near.monsterName + '을(를) 눌러 상식 퀴즈를 풀어 보자!'
+                : '💫 기절한 ' + near.monsterName + '을(를) 눌러 연산 문제를 풀어 보자!'
+            });
+          }
+        } else if (near.phase === 'rock') {
           this.cb.onContextChange({
             visible: true,
             ico: '⚔️',
@@ -964,8 +1042,12 @@ class WorldEngine3D {
           if (d < bestD) { closest = n; bestD = d; }
         }
         const guideMsg = (closest && closest.isElevated && bestD < 5.5)
-          ? '⬆️ 블록 위 바위야! 이동하면서 점프 버튼으로 올라가 보자!'
-          : '🧭 발밑 노란 화살표를 따라 바위를 찾아가자!';
+          ? (isMonsterWave
+            ? '⬆️ 발판 위 대형 몬스터야! 이동하면서 점프 버튼으로 올라가 보자!'
+            : '⬆️ 블록 위 바위야! 이동하면서 점프 버튼으로 올라가 보자!')
+          : (isMonsterWave
+            ? '🧭 발밑 노란 화살표를 따라 몬스터를 찾아가자!'
+            : '🧭 발밑 노란 화살표를 따라 바위를 찾아가자!');
         this.cb.onContextChange({ visible: false, guide: guideMsg });
       }
     }
@@ -998,10 +1080,10 @@ class WorldEngine3D {
     }
 
     if ((this.mode === 'mountain' || this.mode === 'desert') && activeEnv.nodes) {
-      const minSep = 0.98;
       for (const n of activeEnv.nodes) {
         if (n.phase === 'done') continue;
         if (Math.abs(py - n.y) > 0.85) continue;
+        const minSep = n.isMonster ? (n.hitRadius || 0.98) : 0.98;
         const dx = px - n.x;
         const dz = pz - n.z;
         const dist = Math.hypot(dx, dz);
