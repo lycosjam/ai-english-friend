@@ -1607,3 +1607,327 @@ html, body {
 }
 
 
+
+/* =========================================================
+   산 던전 3성 마스터리 & 신기록 게시판(타임어택) UI
+   ========================================================= */
+.m-stars-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 18px;
+  line-height: 1;
+}
+
+.m-star.is-full {
+  color: #F59E0B;
+  text-shadow: 0 1px 2px rgba(217, 119, 6, 0.35);
+}
+
+.m-star.is-half {
+  position: relative;
+  color: #CBD5E1;
+  background: linear-gradient(90deg, #F59E0B 50%, #CBD5E1 50%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.m-star.is-empty {
+  color: #CBD5E1;
+}
+
+.result-tier-badge {
+  display: inline-block;
+  padding: 6px 16px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 900;
+  margin-bottom: 6px;
+}
+
+.result-tier-badge.is-perfect { background: #FEF3C7; color: #B45309; border: 2px solid #F59E0B; }
+.result-tier-badge.is-great   { background: #DCFCE7; color: #15803D; border: 2px solid #22C55E; }
+.result-tier-badge.is-good    { background: #DBEAFE; color: #1D4ED8; border: 2px solid #60A5FA; }
+.result-tier-badge.is-retry   { background: #F1F5F9; color: #475569; border: 2px solid #94A3B8; }
+
+.mastery-gauge-card {
+  width: 100%;
+  background: #FFFBEB;
+  border: 2px solid #FDE68A;
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin: 8px 0;
+  text-align: left;
+}
+
+.mastery-gauge-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.mastery-star-num {
+  font-size: 15px;
+  font-weight: 900;
+  color: #92400E;
+}
+
+.mastery-plus {
+  color: #16A34A;
+}
+
+.mastery-bar-track {
+  position: relative;
+  width: 100%;
+  height: 14px;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.mastery-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #FBBF24, #F59E0B);
+  border-radius: 999px;
+  transition: width 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.mastery-bar-mark {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background: rgba(180, 83, 9, 0.55);
+}
+
+.mastery-bar-legend {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: #78350F;
+  margin-top: 4px;
+}
+
+.refund-pill.is-master {
+  background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+  border-color: #F59E0B;
+  color: #92400E;
+}
+
+.refund-pill.is-peak-ok {
+  background: #ECFDF5;
+  border-color: #34D399;
+  color: #065F46;
+  font-size: 12px;
+}
+
+.refund-pill.is-peak-warn {
+  background: #FFF7ED;
+  border-color: #FDBA74;
+  color: #9A3412;
+  font-size: 12px;
+}
+
+.m-select-modal {
+  max-height: 86vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.m-select-body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: 12px !important;
+}
+
+.m-peak-banner {
+  padding: 8px 12px;
+  border-radius: 12px;
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
+  margin-bottom: 10px;
+}
+
+.m-peak-banner.is-ok {
+  background: #ECFDF5;
+  color: #065F46;
+  border: 1.5px solid #6EE7B7;
+}
+
+.m-peak-banner.is-warn {
+  background: #FFF7ED;
+  color: #9A3412;
+  border: 1.5px solid #FDBA74;
+}
+
+.m-stage-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  overflow-y: auto;
+  max-height: 58vh;
+  padding-right: 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.m-stage-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 2px solid #CBD5E1;
+  background: #FFFFFF;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.m-stage-card:active {
+  transform: scale(0.98);
+}
+
+.m-stage-card.is-current {
+  border-color: #10B981;
+  background: #ECFDF5;
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.18);
+}
+
+.m-stage-card.is-mastered {
+  border-color: #F59E0B;
+  background: #FFFBEB;
+}
+
+.m-stage-card.is-locked {
+  opacity: 0.62;
+  background: #F1F5F9;
+  border-style: dashed;
+  cursor: default;
+}
+
+.m-stage-card-left {
+  flex: 1;
+  min-width: 0;
+}
+
+.m-stage-no {
+  font-size: 12px;
+  font-weight: 800;
+  color: #64748B;
+}
+
+.m-stage-name {
+  font-size: 15px;
+  font-weight: 900;
+  color: #0F172A;
+  margin: 2px 0 4px;
+}
+
+.m-stage-style {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 800;
+  background: #E2E8F0;
+  color: #334155;
+  margin-left: 4px;
+}
+
+.m-stage-meta {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #475569;
+}
+
+.m-stage-crown {
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #B45309;
+  font-size: 11px;
+}
+
+.m-stage-rec,
+.ta-rec-badge.has-rec {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #92400E;
+  font-size: 12px;
+  font-weight: 900;
+}
+
+.ta-rec-badge.no-rec {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #64748B;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.m-stage-go {
+  flex: 0 0 auto;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: #10B981;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
+.m-stage-go.is-gold {
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+}
+
+.ta-board-head {
+  background: linear-gradient(135deg, #B45309, #D97706) !important;
+}
+
+.ta-rules-box {
+  background: #FFFBEB;
+  border: 1.5px solid #FDE68A;
+  border-radius: 12px;
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  color: #78350F;
+  margin-bottom: 10px;
+}
+
+.ta-timer-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #0F172A;
+  color: #F8FAFC;
+  border-radius: 12px;
+  padding: 8px 14px;
+  margin-bottom: 8px;
+}
+
+.ta-timer-live {
+  font-size: 20px;
+  font-weight: 900;
+  color: #FACC15;
+  font-variant-numeric: tabular-nums;
+}
+
+.ta-timer-best {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #CBD5E1;
+}

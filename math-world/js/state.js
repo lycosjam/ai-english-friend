@@ -33,16 +33,50 @@
     legendary: { id: 'legendary', label: '전설', price: 1500, hits: 1, itemWeight: 1,  color: '#F59E0B', bg: '#FEF3C7' }
   };
 
+  function getTodayDateStr() {
+    const d = new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return y + '-' + m + '-' + day;
+  }
+
+  function makeDefaultStageProgress() {
+    return {
+      stars: 0,
+      failStreak: 0,
+      mastered: false,
+      bestRecordSec: null
+    };
+  }
+
+  function sanitizeStageProgress(raw) {
+    const base = makeDefaultStageProgress();
+    if (!raw || typeof raw !== 'object') return base;
+    base.stars = Math.max(0, Math.min(3.0, Math.round((Number(raw.stars) || 0) * 100) / 100));
+    base.failStreak = Math.max(0, Math.floor(Number(raw.failStreak) || 0));
+    base.mastered = !!raw.mastered || base.stars >= 3.0;
+    if (raw.bestRecordSec != null && Number.isFinite(Number(raw.bestRecordSec)) && Number(raw.bestRecordSec) > 0) {
+      base.bestRecordSec = Math.round(Number(raw.bestRecordSec) * 100) / 100;
+    } else {
+      base.bestRecordSec = null;
+    }
+    return base;
+  }
+
   function makeDefaultProfile(name, grade) {
     const g = Number(grade) === 2 ? 2 : 1;
     return {
-      version: 3,
+      version: 4,
       name: String(name || '아이 1'),
       grade: g,
       cash: 0,
       stageIndex: 0,
       maxStageIndex: 0,
       stageIndexByGrade: { 1: 0, 2: 0 },
+      mountainProgress: { 1: {}, 2: {} },
+      dailyMountainClears: { date: getTodayDateStr(), count: 0 },
+      g2ResetV4Done: true,
       dungeonClears: 0,
       totalSolved: 0,
       pendingBoxes: 0,
@@ -198,6 +232,28 @@
               base.pokemon.activeCycle = clone(pk.activeCycle);
             }
           }
+          if (p.mountainProgress && typeof p.mountainProgress === 'object') {
+            [1, 2].forEach(function (gr) {
+              const srcMap = p.mountainProgress[gr];
+              if (srcMap && typeof srcMap === 'object') {
+                Object.keys(srcMap).forEach(function (k) {
+                  base.mountainProgress[gr][String(k)] = sanitizeStageProgress(srcMap[k]);
+                });
+              }
+            });
+          }
+          if (p.dailyMountainClears && typeof p.dailyMountainClears === 'object') {
+            const today = getTodayDateStr();
+            if (p.dailyMountainClears.date === today) {
+              base.dailyMountainClears = {
+                date: today,
+                count: Math.max(0, Math.floor(Number(p.dailyMountainClears.count) || 0))
+              };
+            } else {
+              base.dailyMountainClears = { date: today, count: 0 };
+            }
+          }
+          base.g2ResetV4Done = !!p.g2ResetV4Done;
         }
       }
     } catch (_) {}
@@ -209,6 +265,38 @@
     base.stageIndex = base.stageIndexByGrade[base.grade];
     const curMax = base.grade === 2 ? g2Max : g1Max;
     base.maxStageIndex = Math.max(base.stageIndex, Math.min(curMax - 1, base.maxStageIndex));
+
+    // 기존 진행도 마이그레이션: 이미 클리어/승급된 이전 단계들은 stars: 2.0 이상으로 안전 초기화
+    [1, 2].forEach(function (gr) {
+      const unlockedUntil = Math.max(
+        base.stageIndexByGrade[gr] || 0,
+        base.grade === gr ? (base.maxStageIndex || 0) : 0
+      );
+      for (let i = 0; i < unlockedUntil; i++) {
+        const key = String(i);
+        const cur = base.mountainProgress[gr][key];
+        if (!cur) {
+          base.mountainProgress[gr][key] = { stars: 2.0, failStreak: 0, mastered: false, bestRecordSec: null };
+        } else if (cur.stars < 2.0) {
+          cur.stars = 2.0;
+        }
+      }
+    });
+
+    // 2학년 모드 사용자의 2학년 연산드릴 시작을 처음(1단계)으로 1회 리셋
+    if (!base.g2ResetV4Done) {
+      if (base.grade === 2) {
+        base.stageIndexByGrade[2] = 0;
+        base.stageIndex = 0;
+        base.maxStageIndex = 0;
+        base.mountainProgress[2] = {};
+        if (base.activeDungeon && base.activeDungeon.grade === 2) {
+          base.activeDungeon = null;
+        }
+      }
+      base.g2ResetV4Done = true;
+      saveProfileById(pid, base);
+    }
 
     if (!base.unlockedHeroes.includes(base.equipped.heroId)) base.equipped.heroId = 'apollo_kid';
     if (base.equipped.weaponId && !base.unlockedItems.includes(base.equipped.weaponId)) base.equipped.weaponId = 'weapon_wood';
@@ -554,49 +642,248 @@
   }
 
   /* 15문제 올클리어 판정 (13~15 승급 +25캐쉬 / 10~12 유지 / 9이하 하강) */
-  function applyDungeonClear(firstTryCorrect, totalQuestions) {
+  function ensureMountainProgressSlot(s, grade, stageIndex) {
+    const g = Number(grade) === 2 ? 2 : 1;
+    const key = String(Math.max(0, Math.floor(Number(stageIndex) || 0)));
+    s.mountainProgress = s.mountainProgress || { 1: {}, 2: {} };
+    s.mountainProgress[g] = s.mountainProgress[g] || {};
+    if (!s.mountainProgress[g][key]) {
+      s.mountainProgress[g][key] = makeDefaultStageProgress();
+    } else {
+      s.mountainProgress[g][key] = sanitizeStageProgress(s.mountainProgress[g][key]);
+    }
+    return s.mountainProgress[g][key];
+  }
+
+  function getMountainProgress(grade, stageIndex) {
+    const s = get();
+    const g = Number(grade) === 2 ? 2 : (s.grade === 2 ? 2 : 1);
+    const key = String(Math.max(0, Math.floor(Number(stageIndex) || 0)));
+    const map = (s.mountainProgress && s.mountainProgress[g]) || {};
+    return sanitizeStageProgress(map[key]);
+  }
+
+  function getDailyMountainClears() {
+    const s = get();
+    const today = getTodayDateStr();
+    if (!s.dailyMountainClears || s.dailyMountainClears.date !== today) {
+      s.dailyMountainClears = { date: today, count: 0 };
+    }
+    return { date: today, count: Math.max(0, Math.floor(Number(s.dailyMountainClears.count) || 0)) };
+  }
+
+  function getUnlockedMountainStageCount(grade) {
+    const s = get();
+    const g = Number(grade) === 2 ? 2 : (s.grade === 2 ? 2 : 1);
+    const total = WorldApp.stages ? WorldApp.stages.getStages(g).length : 1;
+    let unlocked = 1;
+    for (let i = 0; i < total - 1; i++) {
+      const prog = getMountainProgress(g, i);
+      if (prog.stars >= 2.0) {
+        unlocked = Math.max(unlocked, i + 2);
+      } else {
+        break;
+      }
+    }
+    const curStageIdx = (s.stageIndexByGrade && s.stageIndexByGrade[g] != null)
+      ? Math.max(0, Math.floor(Number(s.stageIndexByGrade[g]) || 0))
+      : 0;
+    unlocked = Math.max(unlocked, Math.min(total, curStageIdx + 1));
+    return Math.min(total, unlocked);
+  }
+
+  function isMountainStageUnlocked(grade, stageIndex) {
+    const idx = Math.max(0, Math.floor(Number(stageIndex) || 0));
+    if (idx === 0) return true;
+    return idx < getUnlockedMountainStageCount(grade);
+  }
+
+  function applyDungeonClear(firstTryCorrect, totalQuestions, stageIndexOverride) {
     const s = get();
     const g = s.grade === 2 ? 2 : 1;
     const total = Math.max(1, Number(totalQuestions) || DUNGEON_QUESTION_COUNT);
     const stagesList = WorldApp.stages.getStages(g);
-    const prevIdx = s.stageIndex;
-    let outcome = 'stay';
-    let levelUpBonus = 0;
+    const targetIdx = Math.max(
+      0,
+      Math.min(stagesList.length - 1, stageIndexOverride != null ? Math.floor(Number(stageIndexOverride) || 0) : s.stageIndex)
+    );
+    const prog = ensureMountainProgressSlot(s, g, targetIdx);
+    const prevStars = prog.stars;
+    const ratio = firstTryCorrect / total;
 
-    if (firstTryCorrect >= 13 || (total < 15 && firstTryCorrect / total >= 0.86)) {
-      if (prevIdx < stagesList.length - 1) {
-        s.stageIndex = prevIdx + 1;
-        s.maxStageIndex = Math.max(s.maxStageIndex, s.stageIndex);
-        outcome = 'up';
-      } else {
-        outcome = 'master';
-      }
-      levelUpBonus = LEVEL_UP_BONUS_CASH;
-      s.cash += levelUpBonus;
-    } else if (firstTryCorrect <= 9 && (total >= 15 || firstTryCorrect / total <= 0.6)) {
-      if (prevIdx > 0) {
-        s.stageIndex = prevIdx - 1;
-        outcome = 'down';
-      } else {
-        outcome = 'stay';
-      }
+    // 1회 등반 판정표
+    let tier = 'retry';
+    let baseStars = 0;
+    let tierBonusCash = 0;
+    let baseBoxes = 0;
+
+    if (firstTryCorrect >= total) {
+      tier = 'perfect';
+      baseStars = 1.5;
+      tierBonusCash = 35;
+      baseBoxes = 2;
+    } else if (firstTryCorrect >= 13 || (total < 15 && ratio >= 0.86)) {
+      tier = 'great';
+      baseStars = 1.0;
+      tierBonusCash = 25;
+      baseBoxes = 1;
+    } else if (firstTryCorrect >= 10 || (total < 15 && ratio > 0.6)) {
+      tier = 'good';
+      baseStars = 0.5;
+      tierBonusCash = 10;
+      baseBoxes = 1;
     } else {
-      outcome = 'stay';
+      tier = 'retry';
+      baseStars = 0;
+      tierBonusCash = 0;
+      baseBoxes = 0;
     }
 
+    // 일일 피크 속도 조절 (하루 3회까지 별 100% + 상자 지급, 4회차부터 별 0.5배 + 상자 0)
+    const daily = getDailyMountainClears();
+    const isDailyPeak = daily.count < 3;
+    const earnedStars = isDailyPeak ? baseStars : Math.round(baseStars * 0.5 * 100) / 100;
+    const earnedBoxes = isDailyPeak ? baseBoxes : 0;
+    s.dailyMountainClears = { date: daily.date, count: daily.count + 1 };
+
+    const newStars = Math.min(3.0, Math.round((prevStars + earnedStars) * 100) / 100);
+    prog.stars = newStars;
+
+    // 연속 실패 추적 & 하강 조건 완화 (stars === 0 상태에서 연속 2회 RETRY 시에만 하강)
+    let outcome = 'stay';
+    let unlockedNext = false;
+    let newlyMastered = false;
+    let masterBonusCash = 0;
+    let masterBonusBoxes = 0;
+
+    if (tier === 'retry') {
+      prog.failStreak = (prog.failStreak || 0) + 1;
+      if (prog.stars === 0 && prog.failStreak >= 2 && targetIdx > 0) {
+        prog.failStreak = 0;
+        s.stageIndex = targetIdx - 1;
+        outcome = 'down';
+      }
+    } else {
+      prog.failStreak = 0;
+    }
+
+    // 2.0별 이상 달성 시 다음 단계 해금
+    if (prevStars < 2.0 && newStars >= 2.0) {
+      if (targetIdx < stagesList.length - 1) {
+        unlockedNext = true;
+        if (s.stageIndex <= targetIdx) {
+          s.stageIndex = targetIdx + 1;
+        }
+        outcome = 'up';
+      }
+    }
+
+    // 3.0별 최초 달성 시 마스터 졸업 보너스 (+100 캐쉬 + 보물상자 2개)
+    if (!prog.mastered && newStars >= 3.0) {
+      prog.mastered = true;
+      newlyMastered = true;
+      masterBonusCash = 100;
+      masterBonusBoxes = 2;
+      outcome = 'master';
+    }
+
+    const totalBonusCash = tierBonusCash + masterBonusCash;
+    const totalBoxes = earnedBoxes + masterBonusBoxes;
+
+    s.cash += totalBonusCash;
+    s.pendingBoxes += totalBoxes;
     s.stageIndexByGrade = s.stageIndexByGrade || { 1: 0, 2: 0 };
     s.stageIndexByGrade[g] = s.stageIndex;
+    s.maxStageIndex = Math.max(s.maxStageIndex, s.stageIndex);
     s.dungeonClears += 1;
     s.totalSolved += total;
-    s.pendingBoxes += 1;
     s.activeDungeon = null; // 클리어 완료 → 다음 입장 시 새 랜덤 문제 생성
     save();
 
     return {
       outcome: outcome,
-      prevStage: WorldApp.stages.getStage(g, prevIdx),
+      tier: tier,
+      prevStars: prevStars,
+      newStars: newStars,
+      earnedStars: earnedStars,
+      isDailyPeak: isDailyPeak,
+      dailyClearCount: s.dailyMountainClears.count,
+      unlockedNext: unlockedNext,
+      newlyMastered: newlyMastered,
+      tierBonusCash: tierBonusCash,
+      masterBonusCash: masterBonusCash,
+      levelUpBonus: totalBonusCash,
+      earnedBoxes: earnedBoxes,
+      masterBonusBoxes: masterBonusBoxes,
+      totalBoxes: totalBoxes,
+      prevStage: WorldApp.stages.getStage(g, targetIdx),
       nextStage: WorldApp.stages.getStage(g, s.stageIndex),
-      levelUpBonus: levelUpBonus,
+      pendingBoxes: s.pendingBoxes
+    };
+  }
+
+  /* ===================== 게시판 3문제 신기록(타임 어택) 모드 ===================== */
+  function applyTimeAttackResult(grade, stageIndex, elapsedSec, isAllCorrect) {
+    const s = get();
+    const g = Number(grade) === 2 ? 2 : (s.grade === 2 ? 2 : 1);
+    const stagesList = WorldApp.stages.getStages(g);
+    const idx = Math.max(0, Math.min(stagesList.length - 1, Math.floor(Number(stageIndex) || 0)));
+    const prog = ensureMountainProgressSlot(s, g, idx);
+    const prevBest = prog.bestRecordSec;
+
+    if (!isAllCorrect) {
+      return {
+        resultType: 'fail',
+        elapsedSec: Math.max(0, Math.round((Number(elapsedSec) || 0) * 100) / 100),
+        prevBest: prevBest,
+        bestRecordSec: prevBest,
+        diffSec: null,
+        cashGain: 0,
+        boxGain: 0,
+        stage: WorldApp.stages.getStage(g, idx),
+        pendingBoxes: s.pendingBoxes
+      };
+    }
+
+    const sec = Math.max(0.01, Math.round((Number(elapsedSec) || 0.01) * 100) / 100);
+    let resultType = 'normal';
+    let cashGain = 0;
+    let boxGain = 0;
+    let diffSec = null;
+
+    if (prevBest === null) {
+      resultType = 'first';
+      prog.bestRecordSec = sec;
+      cashGain = 30;
+    } else if (sec < prevBest) {
+      resultType = 'record';
+      diffSec = Math.round((prevBest - sec) * 100) / 100;
+      prog.bestRecordSec = sec;
+      cashGain = 100;
+      boxGain = 1;
+    } else if (sec - prevBest <= 1.0) {
+      resultType = 'close';
+      diffSec = Math.round((sec - prevBest) * 100) / 100;
+      cashGain = 15;
+    } else {
+      resultType = 'normal';
+      diffSec = Math.round((sec - prevBest) * 100) / 100;
+    }
+
+    if (cashGain > 0) s.cash += cashGain;
+    if (boxGain > 0) s.pendingBoxes += boxGain;
+    s.totalSolved += 3;
+    save();
+
+    return {
+      resultType: resultType,
+      elapsedSec: sec,
+      prevBest: prevBest,
+      bestRecordSec: prog.bestRecordSec,
+      diffSec: diffSec,
+      cashGain: cashGain,
+      boxGain: boxGain,
+      stage: WorldApp.stages.getStage(g, idx),
       pendingBoxes: s.pendingBoxes
     };
   }
@@ -974,7 +1261,12 @@
     saveActiveDungeon: saveActiveDungeon,
     saveActiveDungeonForProfile: saveActiveDungeonForProfile,
     clearActiveDungeon: clearActiveDungeon,
+    getMountainProgress: getMountainProgress,
+    getDailyMountainClears: getDailyMountainClears,
+    getUnlockedMountainStageCount: getUnlockedMountainStageCount,
+    isMountainStageUnlocked: isMountainStageUnlocked,
     applyDungeonClear: applyDungeonClear,
+    applyTimeAttackResult: applyTimeAttackResult,
     getDesertSeenIds: getDesertSeenIds,
     recordDesertSeenIds: recordDesertSeenIds,
     applyDesertClear: applyDesertClear,

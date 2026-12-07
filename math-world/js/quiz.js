@@ -185,45 +185,102 @@
     });
   }
 
+  function renderStarIcons(stars) {
+    const val = Math.max(0, Math.min(3.0, Number(stars) || 0));
+    let html = '<span class="m-stars-row" aria-label="별 ' + val.toFixed(1) + '점">';
+    for (let i = 1; i <= 3; i++) {
+      if (val >= i) {
+        html += '<span class="m-star is-full">★</span>';
+      } else if (val >= i - 0.5) {
+        html += '<span class="m-star is-half">★</span>';
+      } else {
+        html += '<span class="m-star is-empty">☆</span>';
+      }
+    }
+    html += '</span>';
+    return html;
+  }
+
   function openClearSummaryModal(summary, onOpenBox, onReturnHub) {
     const root = getModalRoot();
-    let badgeHtml = '';
-    if (summary.outcome === 'up') {
-      badgeHtml = '<div class="refund-pill">🔥 다음 단계 승급! (' + summary.nextStage.fullLabel + ')<br/>승급 보너스 +' + summary.levelUpBonus + ' 캐쉬!</div>';
-    } else if (summary.outcome === 'master') {
-      badgeHtml = '<div class="refund-pill">👑 최고 단계 완벽 정복! 보너스 +' + summary.levelUpBonus + ' 캐쉬!</div>';
-    } else if (summary.outcome === 'down') {
-      badgeHtml = '<div class="refund-pill" style="background:#EFF6FF;border-color:#60A5FA;color:#1D4ED8;">🌱 기초를 탄탄히! 다음엔 ' + summary.nextStage.fullLabel + ' 도전!</div>';
-    } else {
-      badgeHtml = '<div class="refund-pill" style="background:#ECFDF5;border-color:#34D399;color:#047857;">💪 현재 단계 유지! (13문제 이상 첫 시도 정답 시 승급!)</div>';
+    const tierMeta = {
+      perfect: { label: 'PERFECT! (100%)', ico: '🏆', cls: 'is-perfect' },
+      great:   { label: 'GREAT! (86%+)',   ico: '🌟', cls: 'is-great' },
+      good:    { label: 'GOOD! (67%+)',    ico: '👍', cls: 'is-good' },
+      retry:   { label: 'RETRY (60% 이하)', ico: '🌱', cls: 'is-retry' }
+    }[summary.tier || 'good'] || { label: '클리어!', ico: '🏆', cls: 'is-good' };
+
+    const prevStars = Number(summary.prevStars || 0);
+    const newStars = Number(summary.newStars || 0);
+    const earnedStars = Number(summary.earnedStars || 0);
+    const prevPct = Math.round((prevStars / 3.0) * 100);
+    const newPct = Math.round((newStars / 3.0) * 100);
+    const totalCash = (summary.earnedCash || 0) + (summary.levelUpBonus || 0);
+    const totalBoxes = Number(summary.totalBoxes != null ? summary.totalBoxes : 1);
+
+    const pills = [];
+    if (summary.newlyMastered) {
+      pills.push('<div class="refund-pill is-master">👑 3성 마스터 달성! 완주 보너스 +100 캐쉬 · 보물상자 +2개!</div>');
     }
+    if (summary.unlockedNext && summary.nextStage) {
+      pills.push('<div class="refund-pill">🔓 2.0별 돌파! 다음 단계 해금: ' + escHtml(summary.nextStage.shortLabel) + '</div>');
+    }
+    if (summary.outcome === 'down' && summary.nextStage) {
+      pills.push('<div class="refund-pill" style="background:#EFF6FF;border-color:#60A5FA;color:#1D4ED8;">🌱 기초를 탄탄히! ' + escHtml(summary.nextStage.shortLabel) + '에서 복습하자!</div>');
+    }
+    if (!summary.isDailyPeak) {
+      pills.push('<div class="refund-pill is-peak-warn">⚡ 오늘 ' + summary.dailyClearCount + '회차 등반 (일일 피크 3회 이후: 별 0.5배 · 일반 상자 미지급)</div>');
+    } else {
+      pills.push('<div class="refund-pill is-peak-ok">🔥 오늘 일일 피크 등반 ' + summary.dailyClearCount + ' / 3회 (별 100% + 상자 지급!)</div>');
+    }
+
+    const canOpenBox = (summary.pendingBoxes || 0) > 0;
 
     root.innerHTML =
       '<div class="w-backdrop">' +
         '<div class="w-modal" role="dialog" aria-modal="true" aria-label="산 던전 클리어">' +
           '<div class="w-modal-head">' +
-            '<h2 class="w-modal-title">⛰️ 산 던전 15문제 올클리어!</h2>' +
+            '<h2 class="w-modal-title">⛰️ ' + escHtml(summary.prevStage ? summary.prevStage.shortLabel : '산 던전') + ' 클리어!</h2>' +
           '</div>' +
           '<div class="w-modal-body">' +
             '<div class="result-box">' +
-              '<div class="result-big-ico">🏆</div>' +
+              '<div class="result-tier-badge ' + tierMeta.cls + '">' + tierMeta.ico + ' ' + tierMeta.label + '</div>' +
               '<h3 class="result-headline">' + summary.firstTryCorrect + ' / ' + summary.totalQuestions + ' 문제 첫 시도 정답!</h3>' +
-              badgeHtml +
-              '<div class="result-stat-grid">' +
-                '<div class="result-stat-card"><div class="result-stat-label">총 획득 캐쉬</div><div class="result-stat-val">💰 +' + (summary.earnedCash + (summary.levelUpBonus || 0)) + '</div></div>' +
-                '<div class="result-stat-card"><div class="result-stat-label">보상 상자</div><div class="result-stat-val">🎁 +1개</div></div>' +
+              '<div class="mastery-gauge-card">' +
+                '<div class="mastery-gauge-top">' +
+                  renderStarIcons(newStars) +
+                  '<span class="mastery-star-num">' + newStars.toFixed(1) + ' / 3.0' + (earnedStars > 0 ? (' <b class="mastery-plus">(+' + earnedStars.toFixed(earnedStars % 0.5 === 0 ? 1 : 2) + ')</b>') : '') + '</span>' +
+                '</div>' +
+                '<div class="mastery-bar-track">' +
+                  '<div class="mastery-bar-fill" id="res-star-bar" style="width:' + prevPct + '%;"></div>' +
+                  '<div class="mastery-bar-mark" style="left:66.6%;" title="2.0별 다음 단계 해금"></div>' +
+                '</div>' +
+                '<div class="mastery-bar-legend"><span>0</span><span>2.0 해금</span><span>3.0 👑마스터</span></div>' +
               '</div>' +
-              '<button type="button" class="w-primary-btn" id="res-open-box" style="width:100%;">🎁 보상 상자 바로 열기!</button>' +
+              pills.join('') +
+              '<div class="result-stat-grid">' +
+                '<div class="result-stat-card"><div class="result-stat-label">총 획득 캐쉬</div><div class="result-stat-val">💰 +' + totalCash + '</div></div>' +
+                '<div class="result-stat-card"><div class="result-stat-label">획득 보물상자</div><div class="result-stat-val">🎁 +' + totalBoxes + '개</div></div>' +
+              '</div>' +
+              (canOpenBox ? '<button type="button" class="w-primary-btn" id="res-open-box" style="width:100%;">🎁 보상 상자 바로 열기! (보유 ' + summary.pendingBoxes + '개)</button>' : '') +
               '<button type="button" class="w-primary-btn is-blue" id="res-go-hub" style="width:100%;">🏝️ 메인 섬으로 돌아가기</button>' +
             '</div>' +
           '</div>' +
         '</div>' +
       '</div>';
 
-    document.getElementById('res-open-box').addEventListener('click', function () {
-      root.innerHTML = '';
-      onOpenBox();
-    });
+    setTimeout(function () {
+      const bar = document.getElementById('res-star-bar');
+      if (bar) bar.style.width = newPct + '%';
+    }, 80);
+
+    const openBtn = document.getElementById('res-open-box');
+    if (openBtn) {
+      openBtn.addEventListener('click', function () {
+        root.innerHTML = '';
+        onOpenBox();
+      });
+    }
     document.getElementById('res-go-hub').addEventListener('click', function () {
       root.innerHTML = '';
       onReturnHub();
@@ -501,9 +558,419 @@
     });
   }
 
+  function openMountainStageSelectModal(opts) {
+    const root = getModalRoot();
+    const grade = opts.grade === 2 ? 2 : 1;
+    const stages = WorldApp.stages.getStages(grade);
+    const unlockedCount = WorldApp.state.getUnlockedMountainStageCount(grade);
+    const curIdx = WorldApp.state.get().stageIndex || 0;
+    const daily = WorldApp.state.getDailyMountainClears();
+    const savedDungeon = opts.savedDungeon || null;
+    const onSelectStage = opts.onSelectStage || function () {};
+    const onResumeDungeon = opts.onResumeDungeon || function () {};
+    const onClose = opts.onClose || function () {};
+
+    const showCount = Math.min(stages.length, unlockedCount + 1);
+    const cardsHtml = [];
+    for (let i = 0; i < showCount; i++) {
+      const st = stages[i];
+      const unlocked = i < unlockedCount;
+      const prog = WorldApp.state.getMountainProgress(grade, i);
+      const isCurrent = i === curIdx;
+      const recHtml = prog.bestRecordSec != null
+        ? '<span class="m-stage-rec">⏱️ ' + prog.bestRecordSec.toFixed(2) + '초</span>'
+        : '';
+      const masterHtml = prog.mastered
+        ? '<span class="m-stage-crown">👑 마스터</span>'
+        : '';
+
+      if (unlocked) {
+        cardsHtml.push(
+          '<button type="button" class="m-stage-card' + (isCurrent ? ' is-current' : '') + (prog.mastered ? ' is-mastered' : '') + '" data-stage-idx="' + i + '">' +
+            '<div class="m-stage-card-left">' +
+              '<div class="m-stage-no">' + st.stageNo + '단계' + (isCurrent ? ' · 현재' : '') + '</div>' +
+              '<div class="m-stage-name">' + escHtml(st.name) + ' <span class="m-stage-style">' + escHtml(st.styleLabel) + '</span></div>' +
+              '<div class="m-stage-meta">' + renderStarIcons(prog.stars) + ' <span class="m-stage-star-txt">' + prog.stars.toFixed(1) + '/3.0</span>' + masterHtml + recHtml + '</div>' +
+            '</div>' +
+            '<div class="m-stage-go">등반 ▶</div>' +
+          '</button>'
+        );
+      } else {
+        cardsHtml.push(
+          '<div class="m-stage-card is-locked">' +
+            '<div class="m-stage-card-left">' +
+              '<div class="m-stage-no">🔒 ' + st.stageNo + '단계 (잠김)</div>' +
+              '<div class="m-stage-name">' + escHtml(st.name) + ' <span class="m-stage-style">' + escHtml(st.styleLabel) + '</span></div>' +
+              '<div class="m-stage-meta"><span class="m-stage-lock-hint">이전 단계 별 2.0 달성 시 해금!</span></div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+    }
+
+    const resumeHtml = (savedDungeon && savedDungeon.grade === grade && Array.isArray(savedDungeon.questions) && savedDungeon.questions.length > 0)
+      ? '<button type="button" class="w-primary-btn is-green" id="m-resume-btn" style="width:100%;margin-bottom:10px;">▶ 진행 중인 산 던전 이어하기 (' + Object.keys(savedDungeon.solvedMap || {}).length + '/' + savedDungeon.questions.length + ')</button>'
+      : '';
+
+    const peakText = daily.count < 3
+      ? '🔥 오늘 일일 피크 ' + daily.count + ' / 3회 (별 100% + 보물상자 지급)'
+      : '⚡ 오늘 일일 피크 3회 완료 (' + daily.count + '회차 진행 · 별 0.5배 · 일반 상자 미지급)';
+
+    root.innerHTML =
+      '<div class="w-backdrop">' +
+        '<div class="w-modal m-select-modal" role="dialog" aria-modal="true" aria-label="산 던전 단계 선택">' +
+          '<div class="w-modal-head">' +
+            '<h2 class="w-modal-title">⛰️ 산 던전 · ' + grade + '학년 단계 선택 (' + unlockedCount + '/' + stages.length + ')</h2>' +
+            '<button type="button" class="w-modal-close" id="m-sel-close">✕</button>' +
+          '</div>' +
+          '<div class="w-modal-body m-select-body">' +
+            '<div class="m-peak-banner ' + (daily.count < 3 ? 'is-ok' : 'is-warn') + '">' + peakText + '</div>' +
+            resumeHtml +
+            '<div class="m-stage-list" id="m-stage-list">' + cardsHtml.join('') + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById('m-sel-close').addEventListener('click', function () {
+      root.innerHTML = '';
+      onClose();
+    });
+
+    const resumeBtn = document.getElementById('m-resume-btn');
+    if (resumeBtn) {
+      resumeBtn.addEventListener('click', function () {
+        root.innerHTML = '';
+        onResumeDungeon();
+      });
+    }
+
+    const listEl = document.getElementById('m-stage-list');
+    listEl.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-stage-idx]');
+      if (!btn) return;
+      const idx = Number(btn.getAttribute('data-stage-idx'));
+      root.innerHTML = '';
+      onSelectStage(idx);
+    });
+
+    const curBtn = listEl.querySelector('.m-stage-card.is-current');
+    if (curBtn && curBtn.scrollIntoView) {
+      setTimeout(function () { curBtn.scrollIntoView({ block: 'center', behavior: 'instant' }); }, 20);
+    }
+  }
+
+  function openRecordBoardModal(opts) {
+    const root = getModalRoot();
+    const grade = opts.grade === 2 ? 2 : 1;
+    const stages = WorldApp.stages.getStages(grade);
+    const unlockedCount = WorldApp.state.getUnlockedMountainStageCount(grade);
+    const onChallenge = opts.onChallenge || function () {};
+    const onClose = opts.onClose || function () {};
+
+    const rowsHtml = [];
+    for (let i = 0; i < unlockedCount; i++) {
+      const st = stages[i];
+      const prog = WorldApp.state.getMountainProgress(grade, i);
+      const recBadge = prog.bestRecordSec != null
+        ? '<span class="ta-rec-badge has-rec">⏱️ ' + prog.bestRecordSec.toFixed(2) + '초</span>'
+        : '<span class="ta-rec-badge no-rec">기록 없음</span>';
+
+      rowsHtml.push(
+        '<button type="button" class="m-stage-card ta-board-row" data-ta-idx="' + i + '">' +
+          '<div class="m-stage-card-left">' +
+            '<div class="m-stage-no">' + st.stageNo + '단계' + (prog.mastered ? ' 👑' : '') + '</div>' +
+            '<div class="m-stage-name">' + escHtml(st.name) + ' <span class="m-stage-style">' + escHtml(st.styleLabel) + '</span></div>' +
+            '<div class="m-stage-meta">' + recBadge + '</div>' +
+          '</div>' +
+          '<div class="m-stage-go is-gold">⚡ 도전</div>' +
+        '</button>'
+      );
+    }
+
+    root.innerHTML =
+      '<div class="w-backdrop">' +
+        '<div class="w-modal m-select-modal" role="dialog" aria-modal="true" aria-label="신기록 도전 게시판">' +
+          '<div class="w-modal-head ta-board-head">' +
+            '<h2 class="w-modal-title">🏆 신기록 도전 게시판 · ' + grade + '학년</h2>' +
+            '<button type="button" class="w-modal-close" id="ta-board-close">✕</button>' +
+          '</div>' +
+          '<div class="w-modal-body m-select-body">' +
+            '<div class="ta-rules-box">' +
+              '<b>⚡ 3문제 타임어택 규칙 (3/3 전부 정답 시 인정!)</b><br/>' +
+              '🥇 최초 기록 +30캐쉬 · 👑 신기록 경신 +100캐쉬 &amp; 상자 1개 · 🔥 1초 이내 아까운 실패 +15캐쉬' +
+            '</div>' +
+            '<div class="m-stage-list" id="ta-board-list">' + rowsHtml.join('') + '</div>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    document.getElementById('ta-board-close').addEventListener('click', function () {
+      root.innerHTML = '';
+      onClose();
+    });
+
+    document.getElementById('ta-board-list').addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-ta-idx]');
+      if (!btn) return;
+      const idx = Number(btn.getAttribute('data-ta-idx'));
+      root.innerHTML = '';
+      onChallenge(idx);
+    });
+  }
+
+  function openTimeAttackModal(opts) {
+    const root = getModalRoot();
+    const grade = opts.grade === 2 ? 2 : 1;
+    const stageIndex = opts.stageIndex || 0;
+    const onFinished = opts.onFinished || function () {};
+    const onBackToBoard = opts.onBackToBoard || function () {};
+    const onClose = opts.onClose || function () {};
+
+    const gen = WorldApp.stages.generateDungeonQuestions(grade, stageIndex, 3);
+    const stage = gen.stage;
+    const questions = gen.questions;
+    const prog = WorldApp.state.getMountainProgress(grade, stageIndex);
+
+    let qIdx = 0;
+    let typed = '';
+    let locked = false;
+    let finished = false;
+    let startTime = performance.now();
+    let rafId = null;
+
+    function stopTimer() {
+      if (rafId != null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+    }
+
+    function getElapsedSec() {
+      return Math.max(0.01, (performance.now() - startTime) / 1000);
+    }
+
+    function tickTimer() {
+      if (finished) return;
+      const el = document.getElementById('ta-timer-val');
+      if (el) el.textContent = getElapsedSec().toFixed(2) + '초';
+      rafId = requestAnimationFrame(tickTimer);
+    }
+
+    function cleanup() {
+      finished = true;
+      stopTimer();
+      global.removeEventListener('keydown', onKeyDown);
+    }
+
+    function showResult(res) {
+      cleanup();
+      let ico = '⏱️';
+      let headline = '완주 완료! (' + res.elapsedSec.toFixed(2) + '초)';
+      let subHtml = '';
+
+      if (res.resultType === 'fail') {
+        ico = '❌';
+        headline = '아쉽다! 오답으로 기록 무효!';
+        subHtml = '<div class="refund-pill" style="background:#FEF2F2;border-color:#F87171;color:#B91C1C;">3문제를 모두 한 번에 맞혀야 기록이 인정돼! 다시 도전해 보자!</div>';
+      } else if (res.resultType === 'first') {
+        ico = '🥇';
+        headline = '최초 기록 수립! ' + res.elapsedSec.toFixed(2) + '초';
+        subHtml = '<div class="refund-pill">🥇 첫 타임어택 기록 등록! 보너스 +30 캐쉬!</div>';
+        if (global.MathBank && global.MathBank.sound) {
+          global.MathBank.sound.playVictory();
+          global.MathBank.sound.burstConfetti(26);
+        }
+      } else if (res.resultType === 'record') {
+        ico = '👑';
+        headline = '신기록 경신! ' + res.elapsedSec.toFixed(2) + '초';
+        subHtml = '<div class="refund-pill is-master">👑 이전 기록(' + res.prevBest.toFixed(2) + '초)보다 ' + res.diffSec.toFixed(2) + '초 단축!<br/>+100 캐쉬 · 보물상자 +1개!</div>';
+        if (global.MathBank && global.MathBank.sound) {
+          global.MathBank.sound.playVictory();
+          global.MathBank.sound.burstConfetti(42);
+        }
+      } else if (res.resultType === 'close') {
+        ico = '🔥';
+        headline = '아까운 실패! ' + res.elapsedSec.toFixed(2) + '초';
+        subHtml = '<div class="refund-pill" style="background:#FFF7ED;border-color:#FB923C;color:#C2410C;">🔥 최고 기록(' + res.prevBest.toFixed(2) + '초)과 단 ' + res.diffSec.toFixed(2) + '초 차이!<br/>격려 보너스 +15 캐쉬!</div>';
+        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
+      } else {
+        ico = '⏱️';
+        headline = '완주! ' + res.elapsedSec.toFixed(2) + '초';
+        subHtml = '<div class="refund-pill" style="background:#F1F5F9;border-color:#94A3B8;color:#334155;">현재 최고 기록: ' + res.bestRecordSec.toFixed(2) + '초 (조금 더 빠르게 도전해 보자!)</div>';
+      }
+
+      onFinished(res);
+
+      root.innerHTML =
+        '<div class="w-backdrop">' +
+          '<div class="w-modal" role="dialog" aria-modal="true" aria-label="타임어택 결과">' +
+            '<div class="w-modal-head ta-board-head">' +
+              '<h2 class="w-modal-title">🏆 타임어택 결과 · ' + escHtml(stage.shortLabel) + '</h2>' +
+            '</div>' +
+            '<div class="w-modal-body">' +
+              '<div class="result-box">' +
+                '<div class="result-big-ico">' + ico + '</div>' +
+                '<h3 class="result-headline">' + headline + '</h3>' +
+                subHtml +
+                '<div class="result-stat-grid">' +
+                  '<div class="result-stat-card"><div class="result-stat-label">최고 기록</div><div class="result-stat-val">⏱️ ' + (res.bestRecordSec != null ? res.bestRecordSec.toFixed(2) + '초' : '-') + '</div></div>' +
+                  '<div class="result-stat-card"><div class="result-stat-label">획득 보상</div><div class="result-stat-val">💰 +' + res.cashGain + (res.boxGain > 0 ? ' · 🎁 +' + res.boxGain : '') + '</div></div>' +
+                '</div>' +
+                '<button type="button" class="w-primary-btn" id="ta-res-retry" style="width:100%;">🔁 같은 단계 다시 도전!</button>' +
+                '<button type="button" class="w-primary-btn is-green" id="ta-res-board" style="width:100%;">📋 신기록 게시판으로</button>' +
+                '<button type="button" class="w-primary-btn is-blue" id="ta-res-close" style="width:100%;">🏝️ 메인 섬으로 돌아가기</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      document.getElementById('ta-res-retry').addEventListener('click', function () {
+        root.innerHTML = '';
+        openTimeAttackModal(opts);
+      });
+      document.getElementById('ta-res-board').addEventListener('click', function () {
+        root.innerHTML = '';
+        onBackToBoard();
+      });
+      document.getElementById('ta-res-close').addEventListener('click', function () {
+        root.innerHTML = '';
+        onClose();
+      });
+    }
+
+    function renderQuestion() {
+      const q = questions[qIdx];
+      typed = '';
+      const visualHtml = (global.MathBank && global.MathBank.visuals && q.visual)
+        ? global.MathBank.visuals.render(q.visual)
+        : '<div style="font-size:28px;font-weight:900;">' + escHtml(q.prompt || '계산해 보세요.') + '</div>';
+
+      const bestTxt = prog.bestRecordSec != null ? ('최고 ' + prog.bestRecordSec.toFixed(2) + '초') : '첫 기록 도전';
+
+      root.innerHTML =
+        '<div class="w-backdrop">' +
+          '<div class="w-modal quiz-modal" role="dialog" aria-modal="true" aria-label="신기록 타임어택">' +
+            '<div class="w-modal-head ta-board-head">' +
+              '<h2 class="w-modal-title">⚡ 타임어택 (' + (qIdx + 1) + ' / ' + questions.length + ')</h2>' +
+              '<button type="button" class="w-modal-close" id="ta-close-btn">✕</button>' +
+            '</div>' +
+            '<div class="w-modal-body">' +
+              '<div class="ta-timer-bar">' +
+                '<span class="ta-timer-live">⏱️ <b id="ta-timer-val">' + getElapsedSec().toFixed(2) + '초</b></span>' +
+                '<span class="ta-timer-best">' + escHtml(bestTxt) + '</span>' +
+              '</div>' +
+              '<div class="quiz-stage-bar">' +
+                '<span class="quiz-stage-tag">' + grade + '학년 ' + escHtml(stage.shortLabel) + '</span>' +
+              '</div>' +
+              '<div class="quiz-prompt-box">' +
+                '<div class="quiz-visual-wrap">' + visualHtml + '</div>' +
+              '</div>' +
+              '<div class="quiz-answer-bar">' +
+                '<div class="quiz-answer-display" id="ta-ans-display">?</div>' +
+              '</div>' +
+              '<div class="quiz-feedback" id="ta-feedback"></div>' +
+              '<div class="quiz-keypad" id="ta-keypad">' +
+                ['1','2','3','4','5','6','7','8','9'].map(function (n) {
+                  return '<button type="button" class="kp-btn" data-key="' + n + '">' + n + '</button>';
+                }).join('') +
+                '<button type="button" class="kp-btn is-del" data-key="del">⌫</button>' +
+                '<button type="button" class="kp-btn" data-key="0">0</button>' +
+                '<button type="button" class="kp-btn is-ok" data-key="ok">정답!</button>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      document.getElementById('ta-close-btn').addEventListener('click', function () {
+        cleanup();
+        root.innerHTML = '';
+        onBackToBoard();
+      });
+
+      document.getElementById('ta-keypad').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-key]');
+        if (!btn || locked || finished) return;
+        handleKey(btn.getAttribute('data-key'));
+      });
+    }
+
+    function updateDisplay() {
+      const dispEl = document.getElementById('ta-ans-display');
+      if (!dispEl) return;
+      dispEl.textContent = typed === '' ? '?' : typed;
+      dispEl.classList.toggle('has-val', typed !== '');
+    }
+
+    function handleKey(k) {
+      if (locked || finished) return;
+      if (k === 'del') {
+        typed = typed.slice(0, -1);
+        updateDisplay();
+        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+        return;
+      }
+      if (k === 'ok') {
+        if (typed === '') return;
+        locked = true;
+        const q = questions[qIdx];
+        const ok = String(Number(typed)) === String(Number(q.answer)) || typed === String(q.answer).trim();
+        if (ok) {
+          if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
+          qIdx += 1;
+          if (qIdx >= questions.length) {
+            const elapsed = getElapsedSec();
+            const res = WorldApp.state.applyTimeAttackResult(grade, stageIndex, elapsed, true);
+            showResult(res);
+          } else {
+            locked = false;
+            renderQuestion();
+          }
+        } else {
+          if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playWrong();
+          const elapsed = getElapsedSec();
+          const res = WorldApp.state.applyTimeAttackResult(grade, stageIndex, elapsed, false);
+          showResult(res);
+        }
+        return;
+      }
+      if (/^\d$/.test(k) && typed.length < 4) {
+        typed += k;
+        updateDisplay();
+        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+      }
+    }
+
+    function onKeyDown(e) {
+      if (locked || finished) return;
+      if (e.key >= '0' && e.key <= '9') {
+        e.preventDefault();
+        handleKey(e.key);
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        handleKey('del');
+      } else if (e.key === 'Enter') {
+        e.preventDefault();
+        handleKey('ok');
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        cleanup();
+        root.innerHTML = '';
+        onBackToBoard();
+      }
+    }
+
+    global.addEventListener('keydown', onKeyDown);
+    startTime = performance.now();
+    renderQuestion();
+    tickTimer();
+  }
+
   WorldApp.quiz = {
     openQuestionModal: openQuestionModal,
     openClearSummaryModal: openClearSummaryModal,
+    openMountainStageSelectModal: openMountainStageSelectModal,
+    openRecordBoardModal: openRecordBoardModal,
+    openTimeAttackModal: openTimeAttackModal,
     openDesertQuestionModal: openDesertQuestionModal,
     openDesertClearModal: openDesertClearModal
   };

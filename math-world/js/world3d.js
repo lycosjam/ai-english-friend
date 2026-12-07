@@ -463,7 +463,62 @@ function buildHubGroup() {
     }
   });
 
+  // (D) 🏆 신기록 게시판 (산 던전 3문제 타임어택 도전)
+  const boardGrp = new THREE.Group();
+  boardGrp.position.set(3.6, 0, -4.3);
+  const bPostL = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.5, 0.24), toonMat(0x78350F));
+  bPostL.position.set(-1.05, 1.25, 0);
+  bPostL.castShadow = true;
+  const bPostR = new THREE.Mesh(new THREE.BoxGeometry(0.24, 2.5, 0.24), toonMat(0x78350F));
+  bPostR.position.set(1.05, 1.25, 0);
+  bPostR.castShadow = true;
+  const bFrame = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.65, 0.2), toonMat(0x92400E));
+  bFrame.position.set(0, 1.85, 0);
+  bFrame.castShadow = true;
+  const bCork = new THREE.Mesh(new THREE.BoxGeometry(2.15, 1.32, 0.24), toonMat(0xFDE68A));
+  bCork.position.set(0, 1.85, 0.02);
+  const bPaper1 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.8, 0.05), toonMat(0xFFFFFF));
+  bPaper1.position.set(-0.55, 1.9, 0.15);
+  bPaper1.rotation.z = 0.06;
+  const bPaper2 = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.72, 0.05), toonMat(0xE0F2FE));
+  bPaper2.position.set(0.35, 1.82, 0.15);
+  bPaper2.rotation.z = -0.05;
+  const bRoof = new THREE.Mesh(new THREE.BoxGeometry(2.75, 0.22, 0.65), toonMat(0xB45309));
+  bRoof.position.set(0, 2.75, 0.05);
+  const bCrown = new THREE.Mesh(new THREE.OctahedronGeometry(0.32, 0), toonMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.5 }));
+  bCrown.position.set(0, 3.2, 0.05);
+  const bRing = new THREE.Mesh(
+    new THREE.TorusGeometry(1.25, 0.09, 8, 24),
+    toonMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.65 })
+  );
+  bRing.rotation.x = Math.PI / 2;
+  bRing.position.set(0, 0.08, 1.25);
+  const bLabel = createLabelSprite('🏆 신기록 게시판 · 타임어택', { bg: 'rgba(180, 83, 9, 0.94)', border: '#FDE047', fg: '#FEF9C3', w: 4.1 });
+  bLabel.position.set(0, 4.05, 0);
+  boardGrp.add(bPostL, bPostR, bFrame, bCork, bPaper1, bPaper2, bRoof, bCrown, bRing, bLabel);
+  grp.add(boardGrp);
+
+  animated.push((t) => {
+    bCrown.rotation.y = t * 1.8;
+    bCrown.position.y = 3.2 + Math.sin(t * 3.0) * 0.12;
+    bRing.scale.setScalar(1 + Math.sin(t * 3.5 + 1.0) * 0.06);
+  });
+
+  interactables.push({
+    id: 'hub-board',
+    type: 'board',
+    x: 3.6,
+    z: -3.05,
+    radius: 2.35,
+    actionIco: '🏆',
+    actionLabel: '신기록 게시판 열기!',
+    guide: '🏆 신기록 게시판! 3문제 타임어택으로 최고 기록에 도전해 보자!',
+    mesh: boardGrp
+  });
+
   const colliders = [
+    // 신기록 게시판
+    { minX: 2.35, maxX: 4.85, minZ: -4.75, maxZ: -3.85, topY: 3.0 },
     // 꾸미기 가게 건물
     { minX: -8.25, maxX: -4.15, minZ: 0.65, maxZ: 3.75, topY: 3.2 },
     // 산 던전 포털 뒤쪽 봉우리
@@ -1685,6 +1740,7 @@ class WorldEngine3D {
       const target = this._findNearestHubTarget();
       if (!target) return;
       if (target.type === 'shop' && this.cb.onOpenShop) this.cb.onOpenShop();
+      else if (target.type === 'board' && this.cb.onOpenBoard) this.cb.onOpenBoard();
       else if (target.type === 'mountain' && this.cb.onEnterMountain) this.cb.onEnterMountain();
       else if (target.type === 'desert' && this.cb.onEnterDesert) this.cb.onEnterDesert();
       else if (target.type === 'pokemon') {

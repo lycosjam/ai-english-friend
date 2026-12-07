@@ -176,36 +176,38 @@
     renderWeaponDrawer();
   }
 
-  function startOrResumeMountainDungeon() {
+  function launchMountainStage(stageIndex, resumeSaved) {
     weaponDrawerOpen = false;
     resetJoystickFn();
     const pid = WorldApp.state.getActiveProfileId();
     const g = WorldApp.state.getGrade();
-    const s = WorldApp.state.get();
     const hits = WorldApp.state.getWeaponMiningHits();
     const saved = WorldApp.state.getActiveDungeon();
 
-    // 저장된 진행 중 던전이 있고 현재 학년과 일치하면 이어하기!
-    if (saved && saved.grade === g && Array.isArray(saved.questions) && saved.questions.length > 0) {
+    if (resumeSaved && saved && saved.grade === g && Array.isArray(saved.questions) && saved.questions.length > 0) {
       dungeonSession = saved;
       dungeonSession.profileId = pid;
       dungeonSession.dungeonType = 'mountain';
       dungeonSession.solvedMap = dungeonSession.solvedMap || {};
       dungeonSession.wrongMap = dungeonSession.wrongMap || {};
       engine.enterMountainDungeon(saved.questions.length, hits, saved.nodesState || null);
+      engine.setPaused(false);
       syncHUD();
       const solvedCnt = Object.keys(dungeonSession.solvedMap).length;
       showToast('⛰️ 산 던전 이어하기! (' + solvedCnt + ' / ' + saved.questions.length + ')');
       return;
     }
 
-    // 새로 시작: 매번 새로운 랜덤 연산 문제 15개 생성
-    const gen = WorldApp.stages.generateDungeonQuestions(g, s.stageIndex, WorldApp.state.DUNGEON_QUESTION_COUNT);
+    const targetIdx = Math.max(0, Math.floor(Number(stageIndex) || 0));
+    if (WorldApp.state.setGradeStageIndex) {
+      WorldApp.state.setGradeStageIndex(g, targetIdx);
+    }
+    const gen = WorldApp.stages.generateDungeonQuestions(g, targetIdx, WorldApp.state.DUNGEON_QUESTION_COUNT);
     dungeonSession = {
       profileId: pid,
       dungeonType: 'mountain',
       grade: g,
-      stageIndex: s.stageIndex,
+      stageIndex: targetIdx,
       stage: gen.stage,
       questions: gen.questions,
       nodesState: null,
@@ -217,9 +219,67 @@
     };
 
     engine.enterMountainDungeon(gen.questions.length, hits, null);
+    engine.setPaused(false);
     persistDungeonSession();
     syncHUD();
     showToast('⛰️ ' + gen.stage.fullLabel + ' (15문제) 시작!');
+  }
+
+  function startOrResumeMountainDungeon() {
+    closeWeaponDrawer();
+    pauseEngine();
+    const g = WorldApp.state.getGrade();
+    const saved = WorldApp.state.getActiveDungeon();
+
+    WorldApp.quiz.openMountainStageSelectModal({
+      grade: g,
+      savedDungeon: saved,
+      onResumeDungeon: function () {
+        launchMountainStage(saved ? saved.stageIndex : 0, true);
+      },
+      onSelectStage: function (idx) {
+        launchMountainStage(idx, false);
+      },
+      onClose: function () {
+        engine.setPaused(false);
+        syncHUD();
+      }
+    });
+  }
+
+  function openRecordBoard() {
+    closeWeaponDrawer();
+    pauseEngine();
+    const g = WorldApp.state.getGrade();
+
+    function showBoard() {
+      WorldApp.quiz.openRecordBoardModal({
+        grade: g,
+        onChallenge: function (stageIdx) {
+          WorldApp.quiz.openTimeAttackModal({
+            grade: g,
+            stageIndex: stageIdx,
+            onFinished: function () {
+              syncHUD();
+            },
+            onBackToBoard: function () {
+              syncHUD();
+              showBoard();
+            },
+            onClose: function () {
+              engine.setPaused(false);
+              syncHUD();
+            }
+          });
+        },
+        onClose: function () {
+          engine.setPaused(false);
+          syncHUD();
+        }
+      });
+    }
+
+    showBoard();
   }
 
   function startDesertDungeon() {
@@ -389,7 +449,7 @@
     const firstTry = dungeonSession.firstTryCount;
     const earned = dungeonSession.earnedCash;
 
-    const clearInfo = WorldApp.state.applyDungeonClear(firstTry, total);
+    const clearInfo = WorldApp.state.applyDungeonClear(firstTry, total, dungeonSession.stageIndex);
     if (global.MathBank && global.MathBank.sound) {
       global.MathBank.sound.playVictory();
       global.MathBank.sound.burstConfetti(36);
@@ -1090,6 +1150,7 @@
 
     engine = WorldApp.world3d.create(canvasWrap, {
       onOpenShop: openShop,
+      onOpenBoard: openRecordBoard,
       onEnterMountain: startOrResumeMountainDungeon,
       onEnterDesert: startDesertDungeon,
       onEnterPokemon: enterPokemonStadium,

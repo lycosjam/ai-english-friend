@@ -109,7 +109,8 @@
 
   function generateDungeonQuestions(grade, stageIndex, count) {
     const stage = getStage(grade, stageIndex);
-    const qCount = Math.max(4, Math.min(20, Number(count) || 15));
+    const wantCount = Math.max(1, Math.min(20, Number(count) || 15));
+    const qCount = Math.max(4, wantCount);
 
     if (global.MathBank && global.MathBank.drillBank && global.MathBank.drillBank.buildRound) {
       const seed = makeFreshSeed(stage.grade, stage.stageNo);
@@ -123,7 +124,7 @@
         return {
           seed: seed,
           stage: stage,
-          questions: round.questions.map(function (q, idx) {
+          questions: round.questions.slice(0, wantCount).map(function (q, idx) {
             return {
               num: idx + 1,
               fp: q.fp || ('q_' + idx),
@@ -139,7 +140,7 @@
     }
 
     const fallbackQs = [];
-    for (let i = 0; i < qCount; i++) {
+    for (let i = 0; i < wantCount; i++) {
       const a = Math.floor(Math.random() * 8) + 1;
       const b = Math.floor(Math.random() * (9 - a)) + 1;
       fallbackQs.push({
