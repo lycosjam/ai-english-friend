@@ -894,32 +894,30 @@
       root.innerHTML =
         '<div class="w-backdrop">' +
           '<div class="w-modal quiz-modal" role="dialog" aria-modal="true" aria-label="신기록 타임어택">' +
-            '<div class="w-modal-head ta-board-head">' +
+            '<div class="w-modal-head quiz-head ta-board-head">' +
               '<h2 class="w-modal-title">⚡ 타임어택 (' + (qIdx + 1) + ' / ' + questions.length + ')</h2>' +
-              '<button type="button" class="w-modal-close" id="ta-close-btn">✕</button>' +
+              '<button type="button" class="w-close-btn" id="ta-close-btn" aria-label="닫기">✕</button>' +
             '</div>' +
             '<div class="w-modal-body">' +
               '<div class="ta-timer-bar">' +
                 '<span class="ta-timer-live">⏱️ <b id="ta-timer-val">' + getElapsedSec().toFixed(2) + '초</b></span>' +
                 '<span class="ta-timer-best">' + escHtml(bestTxt) + '</span>' +
               '</div>' +
-              '<div class="quiz-stage-bar">' +
+              '<div class="quiz-top-meta">' +
                 '<span class="quiz-stage-tag">' + grade + '학년 ' + escHtml(stage.shortLabel) + '</span>' +
               '</div>' +
-              '<div class="quiz-prompt-box">' +
-                '<div class="quiz-visual-wrap">' + visualHtml + '</div>' +
-              '</div>' +
-              '<div class="quiz-answer-bar">' +
-                '<div class="quiz-answer-display" id="ta-ans-display">?</div>' +
+              '<div class="quiz-card" id="ta-card">' +
+                '<div class="quiz-prompt">' + (q.prompt || '계산해 보세요.') + '</div>' +
+                '<div id="ta-visual-wrap">' + renderVisualHTML(q, typed) + '</div>' +
               '</div>' +
               '<div class="quiz-feedback" id="ta-feedback"></div>' +
-              '<div class="quiz-keypad" id="ta-keypad">' +
+              '<div class="keypad-grid" id="ta-keypad">' +
                 ['1','2','3','4','5','6','7','8','9'].map(function (n) {
                   return '<button type="button" class="kp-btn" data-key="' + n + '">' + n + '</button>';
                 }).join('') +
-                '<button type="button" class="kp-btn is-del" data-key="del">⌫</button>' +
+                '<button type="button" class="kp-btn kp-del" data-key="del">⌫ 지움</button>' +
                 '<button type="button" class="kp-btn" data-key="0">0</button>' +
-                '<button type="button" class="kp-btn is-ok" data-key="ok">정답!</button>' +
+                '<button type="button" class="kp-btn kp-submit" data-key="ok">정답!</button>' +
               '</div>' +
             '</div>' +
           '</div>' +
@@ -939,10 +937,10 @@
     }
 
     function updateDisplay() {
-      const dispEl = document.getElementById('ta-ans-display');
-      if (!dispEl) return;
-      dispEl.textContent = typed === '' ? '?' : typed;
-      dispEl.classList.toggle('has-val', typed !== '');
+      const visWrap = document.getElementById('ta-visual-wrap');
+      const q = questions[qIdx];
+      if (!visWrap || !q) return;
+      visWrap.innerHTML = renderVisualHTML(q, typed);
     }
 
     function handleKey(k) {
