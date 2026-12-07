@@ -795,7 +795,7 @@
       return;
     }
 
-    // 3) 중앙 포켓몬볼 3D 배틀
+    // 3) 중앙 포켓몬볼 풀스크린 3D 스타디움 배틀
     if (target.kind === 'pokeball') {
       if (doneMain < 3) {
         showToast('🔒 황금 열쇠 3개를 모두 모아야 포켓몬볼에 도전할 수 있어! (' + doneMain + '/3)');
@@ -803,9 +803,6 @@
       }
       closeWeaponDrawer();
       resetJoystickFn();
-      // 메인월드 WebGL 컨텍스트 일시 정지 (3D 배틀 아레나 WebGL 단독 실행)
-      if (engine && engine.setSuspended) engine.setSuspended(true);
-      else pauseEngine();
 
       const pk = WorldApp.state.getPokemonState();
       // 이미 클리어한 사이클에서 재도전 시 배틀 진행도만 새로 시작
@@ -814,6 +811,7 @@
         : Object.assign({ step4Done: false, step6Done: false }, cyc.battleProgress || {});
 
       WorldApp.pokemonBattle.openPokeballBattleModal({
+        engine: engine,
         wordObj: cyc.wordObj,
         partnerId: pk.partnerId || 25,
         wildId: cyc.wildPokemonId || 1,
@@ -828,21 +826,28 @@
           cyc.battleProgress = { step4Done: true, step6Done: true };
           cyc.battleCleared = true;
           WorldApp.state.savePokemonCycle(cyc);
-          WorldApp.state.grantPokemonCard(res.wildId, cyc.wordObj.word);
+          const grantRes = WorldApp.state.grantPokemonCard(res.wildId, cyc.wordObj.word);
           const bonusCash = res.critical ? 20 : 15;
           WorldApp.state.addCash(bonusCash);
           showToast('🎉 포켓몬 카드 획득! +' + bonusCash + ' 캐쉬!');
+          return Object.assign({ bonusCash: bonusCash }, grantRes || {});
+        },
+        onPartnerChanged: function (p) {
+          syncHUD();
+          if (p && (p.ko || p.name)) {
+            showToast('⭐ ' + (p.ko || p.name) + '을(를) 내 파트너 포켓몬으로 지정했어!');
+          }
         },
         onNextWord: function () {
           if (engine) {
-            if (engine.setSuspended) engine.setSuspended(false);
+            if (engine.exitPokemonBattleArena) engine.exitPokemonBattleArena();
             engine.setPaused(false);
           }
           startNextPokemonWordCycle();
         },
         onExit: function () {
           if (engine) {
-            if (engine.setSuspended) engine.setSuspended(false);
+            if (engine.exitPokemonBattleArena) engine.exitPokemonBattleArena();
             engine.setPaused(false);
             engine.syncPokemonStadium(cyc);
           }

@@ -1,11 +1,9 @@
 /* =========================================================
-   js/pokemon-battle.js · 포켓몬 영단어 열쇠(1·5·3스텝) & 3D 포켓몬볼 배틀(4·6스텝 + 크리티컬 피니시)
-   - Three.js 3D 축구장 배틀 아레나 + 2.5D 커스텀 셰이더 빌보드 스탠드 (300종 무수정 지원)
+   js/pokemon-battle.js · 포켓몬 영단어 열쇠(1·5·3스텝) & 풀스크린 3D 스타디움 배틀(4·6스텝 + 회심의 일격 + 몬스터볼 포획)
+   - 기존 world3d.js 풀스크린 WebGL 3D 캔버스를 pokemon_battle 스타디움 아레나 모드로 직접 전환
    - 세로모드 알파벳 따라쓰기: 원래 영단어 전체가 캔버스 바로 위에 항상 고정 표시됨
    - 전역 터치 발음: 4스텝 제외 모든 화면에서 영단어 터치→원어민 발음, 한글 뜻 터치→한국어 음성
    ========================================================= */
-import * as THREE from '../../math-myth-2/vendor/three.module.js';
-
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
 function getDex() {
@@ -632,223 +630,83 @@ export function openKeyStep3TraceModal(wordObj, callbacks = {}) {
   });
 }
 
-/* ===================== 4. Three.js 3D 배틀 아레나 + 2.5D 셰이더 빌보드 스탠드 ===================== */
-class PokemonBattleArena3D {
-  constructor(container, partnerId, enemyId) {
-    this.container = container;
-    this.disposed = false;
-    this.rafId = null;
-    this.attackAnim = null;
-    this.hitFlash = 0;
-
-    const w = Math.max(260, container.clientWidth || 340);
-    const h = Math.max(170, container.clientHeight || 200);
-
-    this.scene = new THREE.Scene();
-    this.scene.background = new THREE.Color(0x0F172A);
-
-    this.camera = new THREE.PerspectiveCamera(40, w / h, 0.1, 60);
-    this.camera.position.set(0, 2.75, 6.4);
-    this.camera.lookAt(0, 0.95, 0);
-
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    this.renderer.setSize(w, h);
-    this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    container.innerHTML = '';
-    container.appendChild(this.renderer.domElement);
-
-    const hemi = new THREE.HemisphereLight(0xFFFFFF, 0x166534, 1.0);
-    const spot = new THREE.DirectionalLight(0xFFFBEB, 1.15);
-    spot.position.set(3, 8, 5);
-    this.scene.add(hemi, spot);
-
-    // 축구장 스타일 3D 배틀 잔디 아레나
-    const turf = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.4, 4.7, 0.35, 32),
-      new THREE.MeshStandardMaterial({ color: 0x22C55E, roughness: 0.72 })
-    );
-    turf.position.y = -0.18;
-    const centerRing = new THREE.Mesh(
-      new THREE.RingGeometry(1.0, 1.12, 32),
-      new THREE.MeshBasicMaterial({ color: 0xFFFFFF, side: THREE.DoubleSide })
-    );
-    centerRing.rotation.x = -Math.PI / 2;
-    centerRing.position.y = 0.015;
-    const outerRim = new THREE.Mesh(
-      new THREE.TorusGeometry(4.35, 0.1, 8, 40),
-      new THREE.MeshStandardMaterial({ color: 0xFACC15, emissive: 0xF59E0B, emissiveIntensity: 0.55 })
-    );
-    outerRim.rotation.x = Math.PI / 2;
-    outerRim.position.y = 0.05;
-    this.scene.add(turf, centerRing, outerRim);
-
-    // 2.5D 커스텀 셰이더 빌보드 스탠드 (왼쪽 파트너, 오른쪽 야생 포켓몬)
-    this.partnerStand = this._createBillboardStand(partnerId, -1.65, 0.35, 0x38BDF8);
-    this.enemyStand = this._createBillboardStand(enemyId, 1.65, -0.35, 0xF43F5E);
-    this.scene.add(this.partnerStand.group, this.enemyStand.group);
-
-    this.particles = [];
-    this.pGeo = new THREE.OctahedronGeometry(0.11, 0);
-    this.pMatCrit = new THREE.MeshBasicMaterial({ color: 0xFACC15 });
-    this.pMatHit = new THREE.MeshBasicMaterial({ color: 0x38BDF8 });
-
-    this.clock = new THREE.Clock();
-    this._tick();
-  }
-
-  _createBillboardStand(pokeId, x, z, ringColor) {
-    const dex = getDex();
-    const grp = new THREE.Group();
-    grp.position.set(x, 0, z);
-
-    const ped = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.85, 0.95, 0.14, 24),
-      new THREE.MeshStandardMaterial({ color: ringColor, emissive: ringColor, emissiveIntensity: 0.35 })
-    );
-    ped.position.y = 0.07;
-    grp.add(ped);
-
-    const texLoader = new THREE.TextureLoader();
-    texLoader.setCrossOrigin('anonymous');
-    const tex = texLoader.load(dex.pokeArtUrl(pokeId));
-    tex.colorSpace = THREE.SRGBColorSpace;
-
-    const mat = new THREE.ShaderMaterial({
-      transparent: true,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-      uniforms: {
-        uMap: { value: tex },
-        uFlash: { value: 0.0 },
-        uTime: { value: 0.0 }
-      },
-      vertexShader: `
-        varying vec2 vUv;
-        void main() {
-          vUv = uv;
-          gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-        }
-      `,
-      fragmentShader: `
-        uniform sampler2D uMap;
-        uniform float uFlash;
-        varying vec2 vUv;
-        void main() {
-          vec4 c = texture2D(uMap, vUv);
-          if (c.a < 0.08) discard;
-          vec3 col = mix(c.rgb, vec3(1.0, 0.96, 0.72), clamp(uFlash, 0.0, 1.0));
-          gl_FragColor = vec4(col, c.a);
-        }
-      `
-    });
-
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(2.1, 2.1), mat);
-    plane.position.y = 1.18;
-    grp.add(plane);
-
-    return { group: grp, plane, mat, baseX: x, baseZ: z };
-  }
-
-  playAttackEffect(isCritical = false) {
-    this.attackAnim = { t: 0, dur: isCritical ? 0.65 : 0.45, crit: isCritical };
-    this.hitFlash = 1.0;
-    const mat = isCritical ? this.pMatCrit : this.pMatHit;
-    const cnt = isCritical ? 22 : 12;
-    for (let i = 0; i < cnt; i++) {
-      const m = new THREE.Mesh(this.pGeo, mat);
-      m.position.set(this.enemyStand.baseX, 1.1, this.enemyStand.baseZ);
-      const a = Math.random() * Math.PI * 2;
-      const sp = 1.6 + Math.random() * (isCritical ? 3.2 : 2.0);
-      m.userData = { vx: Math.cos(a) * sp, vy: 1.5 + Math.random() * 2.5, vz: Math.sin(a) * sp, life: 0, max: 0.6 };
-      this.scene.add(m);
-      this.particles.push(m);
-    }
-  }
-
-  _tick() {
-    if (this.disposed) return;
-    this.rafId = requestAnimationFrame(() => this._tick());
-    const dt = Math.min(0.05, this.clock.getDelta());
-    const t = this.clock.elapsedTime;
-
-    this.partnerStand.plane.position.y = 1.18 + Math.sin(t * 3.0) * 0.07;
-    this.enemyStand.plane.position.y = 1.18 + Math.sin(t * 2.7 + 1.4) * 0.07;
-    this.partnerStand.plane.lookAt(this.camera.position);
-    this.enemyStand.plane.lookAt(this.camera.position);
-
-    if (this.attackAnim) {
-      this.attackAnim.t += dt;
-      const p = Math.min(1, this.attackAnim.t / this.attackAnim.dur);
-      const lunge = Math.sin(p * Math.PI);
-      this.partnerStand.group.position.x = this.partnerStand.baseX + lunge * 1.4;
-      this.enemyStand.group.position.x = this.enemyStand.baseX + Math.sin(p * Math.PI * 6) * 0.16 * (1 - p);
-      if (p >= 1) {
-        this.partnerStand.group.position.x = this.partnerStand.baseX;
-        this.enemyStand.group.position.x = this.enemyStand.baseX;
-        this.attackAnim = null;
-      }
-    }
-
-    if (this.hitFlash > 0) {
-      this.hitFlash = Math.max(0, this.hitFlash - dt * 2.8);
-      this.enemyStand.mat.uniforms.uFlash.value = this.hitFlash;
-    }
-
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const p = this.particles[i];
-      p.userData.life += dt;
-      if (p.userData.life >= p.userData.max) {
-        this.scene.remove(p);
-        this.particles.splice(i, 1);
-      } else {
-        p.position.x += p.userData.vx * dt;
-        p.position.y += p.userData.vy * dt;
-        p.position.z += p.userData.vz * dt;
-        p.userData.vy -= 5.0 * dt;
-        p.scale.setScalar(Math.max(0.01, 1 - p.userData.life / p.userData.max));
-      }
-    }
-
-    this.renderer.render(this.scene, this.camera);
-  }
-
-  dispose() {
-    if (this.disposed) return;
-    this.disposed = true;
-    if (this.rafId) cancelAnimationFrame(this.rafId);
-    const seenG = new Set();
-    const seenM = new Set();
-    this.scene.traverse((o) => {
-      if (o.geometry && !seenG.has(o.geometry)) { seenG.add(o.geometry); try { o.geometry.dispose(); } catch (_) {} }
-      const ms = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
-      ms.forEach((m) => {
-        if (!m || seenM.has(m)) return;
-        seenM.add(m);
-        if (m.uniforms && m.uniforms.uMap && m.uniforms.uMap.value) {
-          try { m.uniforms.uMap.value.dispose(); } catch (_) {}
-        }
-        if (m.map) { try { m.map.dispose(); } catch (_) {} }
-        try { m.dispose(); } catch (_) {}
-      });
-    });
-    this.pGeo?.dispose();
-    this.pMatCrit?.dispose();
-    this.pMatHit?.dispose();
-    this.renderer.dispose();
-    if (this.renderer.domElement.parentNode) {
-      this.renderer.domElement.parentNode.removeChild(this.renderer.domElement);
-    }
+/* ===================== 4. 몬스터볼 전용 Web Audio 효과음 (투척 / 흡수 / 흔들림 / 찰칵!) ===================== */
+let _pkAudioCtx = null;
+function getPkAudioCtx() {
+  try {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return null;
+    if (!_pkAudioCtx) _pkAudioCtx = new AC();
+    if (_pkAudioCtx.state === 'suspended') _pkAudioCtx.resume().catch(() => {});
+    return _pkAudioCtx;
+  } catch (_) {
+    return null;
   }
 }
 
-/* ===================== 5. 중앙 포켓몬볼 3D 배틀 모달 (4스텝 → 6스텝 → 크리티컬 피니시 → 카드 획득) ===================== */
+function playBallSfx(kind) {
+  const s = WorldApp.state && WorldApp.state.get ? WorldApp.state.get() : null;
+  if (s && s.settings && s.settings.muted) return;
+  const ctx = getPkAudioCtx();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  try {
+    if (kind === 'throw') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(320, now);
+      osc.frequency.exponentialRampToValueAtTime(760, now + 0.18);
+      gain.gain.setValueAtTime(0.16, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.23);
+    } else if (kind === 'absorb') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'triangle';
+      osc.frequency.setValueAtTime(920, now);
+      osc.frequency.exponentialRampToValueAtTime(220, now + 0.30);
+      gain.gain.setValueAtTime(0.18, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.34);
+    } else if (kind === 'shake') {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(240, now);
+      osc.frequency.exponentialRampToValueAtTime(160, now + 0.12);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.15);
+      osc.connect(gain); gain.connect(ctx.destination);
+      osc.start(now); osc.stop(now + 0.16);
+    } else if (kind === 'click') {
+      // 찰칵! (짧은 기계음 + 맑은 포획 확정 화음)
+      [1180, 1568, 2093].forEach((freq, idx) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = idx === 0 ? 'square' : 'triangle';
+        const st = now + idx * 0.055;
+        osc.frequency.setValueAtTime(freq, st);
+        gain.gain.setValueAtTime(idx === 0 ? 0.12 : 0.16, st);
+        gain.gain.exponentialRampToValueAtTime(0.001, st + (idx === 0 ? 0.06 : 0.35));
+        osc.connect(gain); gain.connect(ctx.destination);
+        osc.start(st); osc.stop(st + 0.38);
+      });
+    }
+  } catch (_) {}
+}
+
+/* ===================== 5. 풀스크린 3D 스타디움 포켓몬 배틀 (4스텝 → 6스텝 → 크리티컬 → 3D 몬스터볼 포획 → 실물 홀로그램 카드) ===================== */
 export function openPokeballBattleModal(cycle, callbacks = {}) {
   const dex = getDex();
   const opts = cycle || {};
   const cbs = (callbacks && Object.keys(callbacks).length > 0) ? callbacks : opts;
+  const engine = opts.engine || cbs.engine || null;
   const onProgressSaved = cbs.onProgressSaved || cbs.onProgressSave || (() => {});
   const onBattleCleared = cbs.onBattleCleared || (() => {});
+  const onPartnerChanged = cbs.onPartnerChanged || (() => {});
   const onExitMidway = cbs.onExitMidway || cbs.onExit || (() => {});
   const onNextCycle = cbs.onNextCycle || cbs.onNextWord || (() => {});
 
@@ -857,86 +715,227 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
   const enemyId = opts.wildId || opts.enemyId || 25;
   const partner = dex.getPokemonById(partnerId);
   const enemy = dex.getPokemonById(enemyId);
+  const partnerType = dex.getTypeMeta(partner.type);
+  const enemyType = dex.getTypeMeta(enemy.type);
+  const partnerEl = dex.getElementColor ? dex.getElementColor(partner.type) : { hex: partnerType.color };
+  const enemyEl = dex.getElementColor ? dex.getElementColor(enemy.type) : { hex: enemyType.color };
+  const enemyIsBoss = dex.isBossPokemon ? dex.isBossPokemon(enemy) : (enemy.stage >= 2 || enemy.rarity === 'EX');
+  const enemyStageBadge = enemy.rarity === 'EX'
+    ? 'EX 보스'
+    : (enemyIsBoss ? '👑 보스' : (dex.getEvoStageLabel ? dex.getEvoStageLabel(enemy) : '1단계'));
+  const enemyLv = enemy.rarity === 'EX' ? 50 : (enemy.rarity === 'SR' ? 36 : (enemy.rarity === 'R' ? 22 : 12));
+  const partnerLv = partner.rarity === 'EX' ? 50 : (partner.rarity === 'SR' ? 38 : (partner.rarity === 'R' ? 24 : 15));
+
   const wordObj = opts.wordObj || opts.word;
   const cleanEn = dex.cleanWordText(wordObj && wordObj.word ? wordObj.word : '');
   const prog = Object.assign({ step4Done: false, step6Done: false, cleared: false }, opts.battleProgress || {});
 
   const root = getModalRoot();
-  let arena = null;
   let phase = prog.step6Done ? 'crit_choice' : (prog.step4Done ? 'step6' : 'step4');
   let enemyHp = prog.step6Done ? 10 : (prog.step4Done ? 45 : 100);
+  let closed = false;
+  let capturing = false;
+
+  // 기존 world3d.js 풀스크린 3D 캔버스를 pokemon_battle 스타디움 아레나 모드로 전환!
+  if (engine && engine.enterPokemonBattleArena) {
+    engine.enterPokemonBattleArena({
+      partnerId,
+      enemyId,
+      partnerType: partner.type,
+      enemyType: enemy.type,
+      isBoss: enemyIsBoss
+    });
+  }
+
+  function hpColorClass(pct) {
+    if (pct <= 20) return 'is-low';
+    if (pct <= 50) return 'is-mid';
+    return 'is-high';
+  }
 
   function closeAndDispose(cb) {
-    if (arena) { arena.dispose(); arena = null; }
+    if (closed) return;
+    closed = true;
     root.innerHTML = '';
+    if (engine && engine.exitPokemonBattleArena) {
+      engine.exitPokemonBattleArena();
+    }
     if (typeof cb === 'function') cb();
   }
 
-  // 상단 3D 아레나 + HP 바 + 하단 단계별 패널 구조
+  // 풀스크린 100dvh 오버레이: 상단 62% 투명 3D 스타디움 무대 + 닌텐도 스타일 HUD / 하단 38% 글래스모피즘 퀴즈 패널
   root.innerHTML =
-    '<div class="w-backdrop">' +
-      '<div class="w-modal pk-battle-modal" role="dialog" aria-modal="true" aria-label="포켓몬 3D 배틀">' +
-        '<div class="w-modal-head pk-modal-head">' +
-          '<h2 class="w-modal-title">⚽ 포켓몬 배틀 · ' + enemy.ko + '</h2>' +
-          '<button type="button" class="w-close-btn" id="pk-btl-close" title="잠시 나가기 (진행 저장)">✕</button>' +
-        '</div>' +
-        '<div class="pk-arena-shell">' +
-          '<div class="pk-hp-overlay">' +
-            '<div class="pk-hp-chip is-ally"><span>⭐ ' + partner.ko + '</span><div class="pk-hp-bar"><div class="pk-hp-fill is-ally" style="width:100%;"></div></div></div>' +
-            '<div class="pk-hp-chip is-enemy"><span>🔥 ' + enemy.ko + '</span><div class="pk-hp-bar"><div class="pk-hp-fill is-enemy" id="pk-enemy-hp" style="width:' + enemyHp + '%;"></div></div></div>' +
+    '<div class="pk-battle-fullscreen" role="dialog" aria-modal="true" aria-label="포켓몬 풀스크린 3D 스타디움 배틀">' +
+      '<div class="pk-battle-stage-zone">' +
+        '<div class="pk-battle-topbar">' +
+          '<div class="pk-battle-hud">' +
+            // 좌상단: 야생 / 보스 포켓몬 플레이트
+            '<div class="pk-hud-plate is-enemy' + (enemyIsBoss ? ' is-boss' : '') + '">' +
+              '<div class="pk-hud-plate-inner">' +
+                '<div class="pk-hud-meta">' +
+                  '<span class="pk-hud-badge is-enemy">' + enemyStageBadge + '</span>' +
+                  '<span class="pk-hud-lv">Lv.' + enemyLv + '</span>' +
+                  '<span class="pk-hud-type-pill" style="background:' + enemyEl.hex + ';">' + enemyType.icon + ' ' + enemyType.ko + '</span>' +
+                '</div>' +
+                '<div class="pk-hud-name-row">' +
+                  '<button type="button" class="pk-hud-name" data-speak-ko="' + enemy.ko + '">' + enemy.ko + '</button>' +
+                  '<span class="pk-hud-hp-num" id="pk-enemy-hp-num">' + enemyHp + '/100</span>' +
+                '</div>' +
+                '<div class="pk-dual-hp">' +
+                  '<span class="pk-hp-tag">HP</span>' +
+                  '<div class="pk-hp-track">' +
+                    '<div class="pk-hp-trail" id="pk-enemy-hp-trail" style="width:' + enemyHp + '%;"></div>' +
+                    '<div class="pk-hp-fill ' + hpColorClass(enemyHp) + '" id="pk-enemy-hp" style="width:' + enemyHp + '%;"></div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+            // 우상단: 내 파트너 포켓몬 플레이트
+            '<div class="pk-hud-plate is-ally">' +
+              '<div class="pk-hud-plate-inner">' +
+                '<div class="pk-hud-meta">' +
+                  '<span class="pk-hud-badge is-ally">파트너</span>' +
+                  '<span class="pk-hud-lv">Lv.' + partnerLv + '</span>' +
+                  '<span class="pk-hud-type-pill" style="background:' + partnerEl.hex + ';">' + partnerType.icon + ' ' + partnerType.ko + '</span>' +
+                '</div>' +
+                '<div class="pk-hud-name-row">' +
+                  '<button type="button" class="pk-hud-name" data-speak-ko="' + partner.ko + '">' + partner.ko + '</button>' +
+                  '<span class="pk-hud-hp-num">100/100</span>' +
+                '</div>' +
+                '<div class="pk-dual-hp">' +
+                  '<span class="pk-hp-tag">HP</span>' +
+                  '<div class="pk-hp-track">' +
+                    '<div class="pk-hp-trail" style="width:100%;"></div>' +
+                    '<div class="pk-hp-fill is-high" style="width:100%;"></div>' +
+                  '</div>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
           '</div>' +
-          '<div class="pk-arena-canvas" id="pk-arena-canvas"></div>' +
+          '<button type="button" class="pk-battle-exit-btn" id="pk-btl-close" title="잠시 나가기 (진행 저장)">✕ 나가기</button>' +
         '</div>' +
-        '<div class="w-modal-body pk-battle-panel" id="pk-battle-panel"></div>' +
+        '<div class="pk-dmg-layer" id="pk-dmg-layer"></div>' +
+        '<div class="pk-capture-banner is-hidden" id="pk-capture-banner"></div>' +
       '</div>' +
+      '<div class="pk-battle-glass-dock" id="pk-battle-panel"></div>' +
     '</div>';
 
-  arena = new PokemonBattleArena3D(document.getElementById('pk-arena-canvas'), partnerId, enemyId);
+  bindTouchSpeak(root);
   dex.playPokeCrySafe(enemyId);
 
   document.getElementById('pk-btl-close').addEventListener('click', () => {
+    if (capturing) return;
     closeAndDispose(() => onExitMidway(prog));
   });
 
   function updateHpBar(val) {
     enemyHp = Math.max(0, Math.min(100, val));
-    const el = document.getElementById('pk-enemy-hp');
-    if (el) el.style.width = enemyHp + '%';
+    const fill = document.getElementById('pk-enemy-hp');
+    const trail = document.getElementById('pk-enemy-hp-trail');
+    const num = document.getElementById('pk-enemy-hp-num');
+    if (fill) {
+      fill.style.width = enemyHp + '%';
+      fill.className = 'pk-hp-fill ' + hpColorClass(enemyHp);
+    }
+    if (trail) {
+      // 흰색 잔상 바가 약간의 시차를 두고 따라 줄어듦
+      setTimeout(() => {
+        if (trail) trail.style.width = enemyHp + '%';
+      }, 240);
+    }
+    if (num) num.textContent = enemyHp + '/100';
   }
 
-  /* ----- 배틀 1단계: 4스텝 (핵심 파닉스 음가 빈칸 · 터치 발음 제외!) ----- */
+  function spawnFloatingDamage(screenPos, text, isCritical) {
+    const layer = document.getElementById('pk-dmg-layer');
+    if (!layer) return;
+    const x = screenPos && Number.isFinite(screenPos.x) ? screenPos.x : window.innerWidth * 0.68;
+    const y = screenPos && Number.isFinite(screenPos.y) ? screenPos.y : window.innerHeight * 0.25;
+    const el = document.createElement('div');
+    el.className = 'pk-dmg-pop' + (isCritical ? ' is-crit' : '');
+    el.textContent = text;
+    el.style.left = Math.max(54, Math.min(window.innerWidth - 54, x)) + 'px';
+    el.style.top = Math.max(88, Math.min(window.innerHeight * 0.54, y)) + 'px';
+    layer.appendChild(el);
+
+    if (window.gsap) {
+      window.gsap.fromTo(
+        el,
+        { scale: isCritical ? 0.35 : 0.55, y: 12, opacity: 0 },
+        {
+          scale: isCritical ? 1.18 : 1.0,
+          y: -46,
+          opacity: 1,
+          duration: 0.34,
+          ease: 'back.out(2.0)',
+          onComplete: () => {
+            window.gsap.to(el, {
+              y: -86,
+              opacity: 0,
+              duration: 0.65,
+              delay: 0.28,
+              ease: 'power2.in',
+              onComplete: () => { if (el.parentNode) el.parentNode.removeChild(el); }
+            });
+          }
+        }
+      );
+    } else {
+      setTimeout(() => { if (el.parentNode) el.parentNode.removeChild(el); }, 1100);
+    }
+  }
+
+  function setCaptureBanner(msg) {
+    const b = document.getElementById('pk-capture-banner');
+    if (!b) return;
+    if (!msg) {
+      b.classList.add('is-hidden');
+      return;
+    }
+    b.textContent = msg;
+    b.classList.remove('is-hidden');
+    if (window.gsap) {
+      window.gsap.fromTo(b, { scale: 0.82, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.24, ease: 'back.out(1.7)' });
+    }
+  }
+
+  /* ----- 배틀 1단계: 4스텝 (핵심 파닉스 음가 빈칸 · 영단어 전체 터치 발음 잠금, 한글 뜻 터치 TTS 유지!) ----- */
   function renderStep4() {
     const panel = document.getElementById('pk-battle-panel');
+    if (!panel || closed) return;
     const mask = dex.buildExMaskData(wordObj);
     const slots = mask.slots;
     const blocks = mask.blocks;
+    let attackLocked = false;
 
     function draw() {
       const slotHtml = slots.map((s, idx) => {
         if (s.fixed) return '<span class="pk-s4-slot is-fixed">' + s.ch + '</span>';
-        return '<button type="button" class="pk-s4-slot is-blank' + (s.filled ? ' is-filled' : '') + '" data-sidx="' + idx + '">' + (s.filled ? s.userCh : '_') + '</button>';
+        return '<button type="button" class="pk-s4-slot is-blank' + (s.filled ? ' is-filled' : '') + '" data-sidx="' + idx + '">' + (s.filled ? s.userCh : '') + '</button>';
       }).join('');
 
       const blkHtml = blocks.map((b) => (
-        '<button type="button" class="pk-s4-blk" data-bid="' + b.id + '"' + (b.used ? ' disabled' : '') + '>' + b.ch + '</button>'
+        '<button type="button" class="pk-s4-blk' + (b.used ? ' is-used' : '') + '" data-bid="' + b.id + '"' + (b.used ? ' disabled' : '') + '>' + b.ch + '</button>'
       )).join('');
 
       panel.innerHTML =
-        '<div class="pk-phase-tag">⚔️ 배틀 1단계 · 4스텝 핵심 파닉스 빈칸</div>' +
-        '<div class="pk-s4-hint-row">' +
-          '<button type="button" class="pk-mean-pill" data-speak-ko="' + wordObj.meaning + '">뜻: ' + wordObj.meaning + ' 🔊</button>' +
-          (wordObj.phonics ? '<span class="pk-phonics-pill">' + wordObj.phonics + '</span>' : '') +
+        '<div class="pk-dock-head">' +
+          '<span class="pk-phase-tag">⚔️ 배틀 1단계 · 핵심 파닉스 빈칸</span>' +
+          '<div class="pk-s4-hint-row">' +
+            '<button type="button" class="pk-mean-pill" data-speak-ko="' + wordObj.meaning + '">💬 ' + wordObj.meaning + ' 🔊</button>' +
+            (wordObj.phonics ? '<span class="pk-phonics-pill">🔤 ' + wordObj.phonics + '</span>' : '') +
+          '</div>' +
         '</div>' +
-        // 4스텝에서는 영단어 터치 발음 의도적으로 제외 (스펙 준수)
+        // 4스텝은 영단어 전체 발음 터치 의도적 잠금 (규칙 유지!)
         '<div class="pk-s4-slots">' + slotHtml + '</div>' +
-        '<div class="pk-feedback" id="pk-s4-fb">빈칸에 알맞은 파닉스 글자를 눌러 채워 보자!</div>' +
+        '<div class="pk-feedback is-glass" id="pk-s4-fb">빛나는 빈칸에 알맞은 파닉스 글자를 눌러 공격하자!</div>' +
         '<div class="pk-s4-blocks">' + blkHtml + '</div>';
 
       bindTouchSpeak(panel);
 
-      // 채워진 빈칸을 누르면 되돌리기
       panel.querySelectorAll('[data-sidx]').forEach((el) => {
         el.addEventListener('click', () => {
+          if (attackLocked) return;
           const si = Number(el.getAttribute('data-sidx'));
           const sl = slots[si];
           if (!sl || sl.fixed || !sl.filled) return;
@@ -949,9 +948,9 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
         });
       });
 
-      // 글자 블록 선택
       panel.querySelectorAll('[data-bid]').forEach((el) => {
         el.addEventListener('click', () => {
+          if (attackLocked) return;
           const bid = Number(el.getAttribute('data-bid'));
           const blk = blocks.find((b) => b.id === bid);
           if (!blk || blk.used) return;
@@ -970,24 +969,39 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
             const ok = slots.every((s) => s.fixed || s.userCh.toLowerCase() === s.ch.toLowerCase());
             const fb = document.getElementById('pk-s4-fb');
             if (ok) {
-              if (fb) { fb.className = 'pk-feedback is-ok'; fb.textContent = '⚡ 명중! ' + partner.ko + '의 파닉스 공격!'; }
+              attackLocked = true;
+              if (fb) { fb.className = 'pk-feedback is-glass is-ok'; fb.textContent = '⚡ 명중! ' + partner.ko + '의 파닉스 에너지탄 발사!'; }
               playSound('hit');
-              arena.playAttackEffect(false);
-              updateHpBar(45);
               prog.step4Done = true;
               onProgressSaved(prog);
-              setTimeout(() => {
+
+              const goNext = () => {
+                if (closed) return;
                 phase = 'step6';
                 renderStep6();
-              }, 820);
+              };
+              if (engine && engine.playPokemonBattleAttack) {
+                engine.playPokemonBattleAttack({
+                  isCritical: false,
+                  onImpact: (pos) => {
+                    spawnFloatingDamage(pos, '-55 HP!', false);
+                    updateHpBar(45);
+                  },
+                  onComplete: () => setTimeout(goNext, 260)
+                });
+              } else {
+                updateHpBar(45);
+                setTimeout(goNext, 800);
+              }
             } else {
-              if (fb) { fb.className = 'pk-feedback is-bad'; fb.textContent = '앗, 글자가 조금 달라! 다시 넣어 보자!'; }
+              if (fb) { fb.className = 'pk-feedback is-glass is-bad'; fb.textContent = '앗, 글자가 조금 달라! 뜻을 눌러 듣고 다시 넣어 보자!'; }
               playSound('bad');
               setTimeout(() => {
+                if (closed) return;
                 slots.forEach((s) => { if (!s.fixed) { s.filled = false; s.userCh = ''; s.blockId = null; } });
                 blocks.forEach((b) => { b.used = false; });
                 draw();
-              }, 620);
+              }, 640);
             }
           }
         });
@@ -997,24 +1011,27 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
     draw();
   }
 
-  /* ----- 배틀 2단계: 6스텝 (문장 속 빈칸 4지선다) ----- */
+  /* ----- 배틀 2단계: 6스텝 (문장 속 단어 4지선다) ----- */
   function renderStep6() {
     const panel = document.getElementById('pk-battle-panel');
+    if (!panel || closed) return;
     const choices = dex.buildStep6Choices(wordObj);
     const maskedEn = String(wordObj.sentEn || ('I see {{' + cleanEn + '}}.')).replace(/\{\{.*?\}\}/g, ' [ ___ ] ');
     const fullEn = dex.cleanWordText(wordObj.sentEn || cleanEn);
     let locked = false;
 
     panel.innerHTML =
-      '<div class="pk-phase-tag">⚔️ 배틀 2단계 · 6스텝 문장 속 단어 찾기</div>' +
-      '<div class="pk-s6-sent-box">' +
+      '<div class="pk-dock-head">' +
+        '<span class="pk-phase-tag is-s6">⚔️ 배틀 2단계 · 문장 속 단어 4지선다</span>' +
+      '</div>' +
+      '<div class="pk-s6-sent-box is-glass">' +
         '<button type="button" class="pk-s6-en" data-speak-en="' + fullEn + '">' + maskedEn + ' 🔊</button>' +
         '<button type="button" class="pk-s6-ko" data-speak-ko="' + wordObj.sentKo + '">' + wordObj.sentKo + ' 🔊</button>' +
       '</div>' +
-      '<div class="pk-feedback" id="pk-s6-fb">빈칸에 알맞은 영단어를 골라 공격하자!</div>' +
-      '<div class="pk-choice-grid">' +
+      '<div class="pk-feedback is-glass" id="pk-s6-fb">문장에 알맞은 영단어를 골라 2차 공격하자!</div>' +
+      '<div class="pk-choice-grid pk-choice-grid-3d">' +
         choices.map((c, idx) => (
-          '<button type="button" class="pk-choice-btn is-en" data-s6idx="' + idx + '">' + c.word + '</button>'
+          '<button type="button" class="pk-choice-btn pk-choice-3d is-en" data-s6idx="' + idx + '">' + c.word + '</button>'
         )).join('') +
       '</div>';
 
@@ -1030,77 +1047,101 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
         if (pick.isCorrect) {
           locked = true;
           btn.classList.add('is-correct');
-          if (fb) { fb.className = 'pk-feedback is-ok'; fb.textContent = '💥 대성공! ' + enemy.ko + '이(가) 흔들리고 있어!'; }
+          if (fb) { fb.className = 'pk-feedback is-glass is-ok'; fb.textContent = '💥 대성공! ' + enemy.ko + '의 체력이 간당간당해!'; }
           playSound('hit');
-          arena.playAttackEffect(false);
-          updateHpBar(10);
           prog.step6Done = true;
           onProgressSaved(prog);
-          setTimeout(() => {
+
+          const goNext = () => {
+            if (closed) return;
             phase = 'crit_choice';
             renderCritChoice();
-          }, 820);
+          };
+          if (engine && engine.playPokemonBattleAttack) {
+            engine.playPokemonBattleAttack({
+              isCritical: false,
+              onImpact: (pos) => {
+                spawnFloatingDamage(pos, '-35 HP!', false);
+                updateHpBar(10);
+              },
+              onComplete: () => setTimeout(goNext, 260)
+            });
+          } else {
+            updateHpBar(10);
+            setTimeout(goNext, 800);
+          }
         } else {
           btn.classList.add('is-wrong');
           btn.disabled = true;
-          if (fb) { fb.className = 'pk-feedback is-bad'; fb.textContent = '아쉬워! 문장 뜻을 눌러 듣고 다시 골라 봐!'; }
+          if (fb) { fb.className = 'pk-feedback is-glass is-bad'; fb.textContent = '아쉬워! 예문이나 뜻을 눌러 듣고 다시 골라 봐!'; }
           playSound('bad');
         }
       });
     });
   }
 
-  /* ----- 보너스 피니시 선택 & 크리티컬 회심의 일격 (따라 말하기) ----- */
+  /* ----- 보너스 선택: 회심의 일격 or 바로 몬스터볼 포획 ----- */
   function renderCritChoice() {
     const panel = document.getElementById('pk-battle-panel');
+    if (!panel || closed) return;
     panel.innerHTML =
-      '<div class="pk-phase-tag">⚡ 보너스 피니시 · 회심의 일격 (선택)</div>' +
-      '<div class="pk-crit-desc">' +
-        '<b>' + enemy.ko + '</b> 체력이 거의 다 떨어졌어!<br/>원어민 발음을 듣고 따라 외쳐 <b>크리티컬(+15캐쉬)</b>에 도전할까?' +
+      '<div class="pk-dock-head">' +
+        '<span class="pk-phase-tag is-crit">⚡ 보너스 피니시 · 회심의 일격 (선택)</span>' +
+      '</div>' +
+      '<div class="pk-crit-desc is-glass">' +
+        '<b>' + enemy.ko + '</b> 체력이 거의 다 떨어졌어!<br/>원어민 발음을 따라 외쳐 <b>⚡ 회심의 일격(+15캐쉬)</b>으로 마무리할까?' +
       '</div>' +
       '<div class="pk-crit-btns">' +
-        '<button type="button" class="w-primary-btn" id="pk-try-crit" style="width:100%;">⚡ 크리티컬 따라 말하기 도전! (+15캐쉬)</button>' +
-        '<button type="button" class="w-primary-btn is-green" id="pk-skip-crit" style="width:100%;">🎾 바로 포켓몬 잡기!</button>' +
+        '<button type="button" class="pk-glass-cta is-gold" id="pk-try-crit">🎤 회심의 일격 도전! (+15캐쉬)</button>' +
+        '<button type="button" class="pk-glass-cta is-catch" id="pk-skip-crit">🔴 바로 몬스터볼 던지기!</button>' +
       '</div>';
 
     document.getElementById('pk-try-crit').addEventListener('click', renderCritMicStep);
-    document.getElementById('pk-skip-crit').addEventListener('click', () => finishAndReward(0));
+    document.getElementById('pk-skip-crit').addEventListener('click', () => startCaptureSequence(0));
   }
 
   function renderCritMicStep() {
     const panel = document.getElementById('pk-battle-panel');
+    if (!panel || closed) return;
     let listening = false;
 
     panel.innerHTML =
-      '<div class="pk-phase-tag">🎤 회심의 일격 · 발음만 듣고 따라 말하기!</div>' +
-      '<div class="pk-crit-desc">소리를 잘 듣고 아래 <b>[🎤 공격 외치기!]</b> 버튼을 눌러 따라 말해 봐!</div>' +
-      '<div class="pk-feedback" id="pk-crit-fb">🔊 발음을 재생 중이에요...</div>' +
-      '<div class="pk-crit-btns">' +
-        '<button type="button" class="w-primary-btn is-blue" id="pk-crit-hear" style="width:100%;">🔊 발음 다시 듣기</button>' +
-        '<button type="button" class="w-primary-btn" id="pk-crit-mic" style="width:100%;">🎤 공격 외치기!</button>' +
-        '<button type="button" class="w-primary-btn is-slate" id="pk-crit-pass" style="width:100%;">🎾 그냥 바로 잡기</button>' +
+      '<div class="pk-dock-head">' +
+        '<span class="pk-phase-tag is-crit">🎤 회심의 일격 · 따라 외치기!</span>' +
+        '<button type="button" class="pk-mini-glass-btn" id="pk-crit-hear">🔊 다시 듣기</button>' +
+      '</div>' +
+      '<div class="pk-feedback is-glass" id="pk-crit-fb">🎧 원어민 발음을 잘 들어 보자!</div>' +
+      '<div class="pk-mic-zone">' +
+        '<button type="button" class="pk-mic-wave-btn" id="pk-crit-mic">' +
+          '<span class="pk-mic-ring r1"></span>' +
+          '<span class="pk-mic-ring r2"></span>' +
+          '<span class="pk-mic-core">🎤</span>' +
+          '<span class="pk-mic-lbl" id="pk-mic-lbl">눌러서 공격 외치기!</span>' +
+        '</button>' +
+        '<button type="button" class="pk-mini-glass-btn is-pass" id="pk-crit-pass">🔴 바로 포획</button>' +
       '</div>';
 
     const fb = document.getElementById('pk-crit-fb');
     const micBtn = document.getElementById('pk-crit-mic');
+    const micLbl = document.getElementById('pk-mic-lbl');
 
     const hearWord = () => {
-      if (fb) { fb.className = 'pk-feedback'; fb.textContent = '🎧 잘 들어 보자!'; }
+      if (fb) { fb.className = 'pk-feedback is-glass'; fb.textContent = '🎧 원어민 발음을 잘 들어 보자!'; }
       dex.speakEnglish(cleanEn, () => {
-        if (fb) fb.textContent = '🎤 이제 [공격 외치기!]를 누르고 따라 말해 봐!';
+        if (fb && !listening) fb.textContent = '🎤 마이크 버튼을 누르고 영단어를 힘차게 외쳐 봐!';
       });
     };
     hearWord();
 
     document.getElementById('pk-crit-hear').addEventListener('click', hearWord);
-    document.getElementById('pk-crit-pass').addEventListener('click', () => finishAndReward(0));
+    document.getElementById('pk-crit-pass').addEventListener('click', () => startCaptureSequence(0));
 
     micBtn.addEventListener('click', () => {
-      if (listening) return;
+      if (listening || capturing) return;
       listening = true;
-      micBtn.disabled = true;
-      micBtn.textContent = '🎤 듣는 중... 크게 외쳐 봐!';
-      if (fb) { fb.className = 'pk-feedback'; fb.textContent = '🎤 지금 영단어를 따라 말해 봐!'; }
+      micBtn.classList.add('is-listening');
+      if (micLbl) micLbl.textContent = '듣는 중... 크게 외쳐!';
+      if (fb) { fb.className = 'pk-feedback is-glass'; fb.textContent = '🎤 지금 영단어를 따라 말해 봐!'; }
 
       let resolved = false;
       let stream = null;
@@ -1111,31 +1152,41 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
         if (resolved) return;
         resolved = true;
         listening = false;
+        micBtn.classList.remove('is-listening');
         try { if (recog) recog.stop(); } catch (_) {}
         try { if (stream) stream.getTracks().forEach((t) => t.stop()); } catch (_) {}
         try { if (aCtx) aCtx.close(); } catch (_) {}
 
         if (success) {
           if (fb) {
-            fb.className = 'pk-feedback is-ok';
-            fb.textContent = '⚡ 회심의 일격(크리티컬) 발동!' + (heardTxt ? (' ("' + heardTxt + '")') : '') + ' (+15캐쉬!)';
+            fb.className = 'pk-feedback is-glass is-ok';
+            fb.textContent = '⚡ 회심의 일격 발동!' + (heardTxt ? (' ("' + heardTxt + '")') : '') + ' (+15캐쉬!)';
           }
-          playSound('win');
-          arena.playAttackEffect(true);
-          updateHpBar(0);
-          setTimeout(() => finishAndReward(15), 900);
+          if (micLbl) micLbl.textContent = '⚡ 크리티컬!';
+          playSound('hit');
+          if (engine && engine.playPokemonBattleAttack) {
+            engine.playPokemonBattleAttack({
+              isCritical: true,
+              onImpact: (pos) => {
+                spawnFloatingDamage(pos, '⚡ 회심의 일격! -100 HP!', true);
+                updateHpBar(0);
+              },
+              onComplete: () => setTimeout(() => startCaptureSequence(15), 320)
+            });
+          } else {
+            updateHpBar(0);
+            setTimeout(() => startCaptureSequence(15), 600);
+          }
         } else {
-          micBtn.disabled = false;
-          micBtn.textContent = '🎤 다시 공격 외치기!';
+          if (micLbl) micLbl.textContent = '🎤 다시 공격 외치기!';
           if (fb) {
-            fb.className = 'pk-feedback is-bad';
-            fb.textContent = '다시 공격해 보자! 조금 더 크게 따라 말해 봐!';
+            fb.className = 'pk-feedback is-glass is-bad';
+            fb.textContent = '조금 더 크게 외쳐 볼까? 발음 흉내만 내도 크리티컬!';
           }
           playSound('bad');
         }
       };
 
-      // 1) Web Speech API (SpeechRecognition)
       const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
       if (SR) {
         try {
@@ -1154,7 +1205,6 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
         } catch (_) {}
       }
 
-      // 2) 마이크 볼륨 감지 병행 (저학년 아이 발음 흉내도 관대하게 성공 판정!)
       if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
         navigator.mediaDevices.getUserMedia({ audio: true })
           .then((s) => {
@@ -1178,8 +1228,8 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
                 sum += v * v;
               }
               const rms = Math.sqrt(sum / data.length);
-              if (rms > 0.045) loudFrames += 1;
-              if (loudFrames >= 4) {
+              if (rms > 0.042) loudFrames += 1;
+              if (loudFrames >= 3) {
                 finishAttempt(true, '');
                 return;
               }
@@ -1187,9 +1237,7 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
             };
             requestAnimationFrame(checkVol);
           })
-          .catch(() => {
-            // 마이크 권한이 없거나 미지원 환경이면 SpeechRecognition 결과 또는 타임아웃으로 안내
-          });
+          .catch(() => {});
       }
 
       setTimeout(() => {
@@ -1198,12 +1246,64 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
     });
   }
 
-  /* ----- 최종 클리어 & 실물 퀄리티 포켓몬 카드 획득! ----- */
-  function finishAndReward(critBonus) {
+  /* ----- 최종 클리어: 3D 몬스터볼 포획 연출 → 실물 홀로그램 카드 획득 모달 ----- */
+  function startCaptureSequence(critBonus) {
+    if (capturing || closed) return;
+    capturing = true;
     updateHpBar(0);
+
+    const panel = document.getElementById('pk-battle-panel');
+    if (panel) {
+      panel.innerHTML =
+        '<div class="pk-capture-dock-msg">' +
+          '<div class="pk-capture-ball-ico">🔴</div>' +
+          '<div class="pk-capture-dock-txt" id="pk-cap-dock-txt">몬스터볼을 던졌어! ' + enemy.ko + '을(를) 잡는 중...</div>' +
+        '</div>';
+    }
+
+    const updateDockTxt = (txt) => {
+      const el = document.getElementById('pk-cap-dock-txt');
+      if (el) el.textContent = txt;
+    };
+
+    if (engine && engine.playPokemonBattleCapture) {
+      engine.playPokemonBattleCapture({
+        onThrow: () => {
+          playBallSfx('throw');
+          setCaptureBanner('🔴 가라! 몬스터볼!');
+        },
+        onAbsorb: () => {
+          playBallSfx('absorb');
+          setCaptureBanner('✨ 붉은 빛으로 ' + enemy.ko + ' 흡수!');
+          updateDockTxt(enemy.ko + '이(가) 몬스터볼 안으로 들어갔어!');
+        },
+        onShake: (num) => {
+          playBallSfx('shake');
+          const dots = '.'.repeat(num);
+          setCaptureBanner('두근두근' + dots + ' (' + num + '/3)');
+          updateDockTxt('흔들흔들' + dots + ' 제발 잡혀라! (' + num + '/3)');
+        },
+        onCaught: (pos) => {
+          playBallSfx('click');
+          playSound('win');
+          dex.playPokeCrySafe(enemyId);
+          spawnFloatingDamage(pos, '⭐ 찰칵! 포획 성공!', true);
+          setCaptureBanner('🎉 찰칵! 야생 ' + enemy.ko + ' 포획 성공!');
+          updateDockTxt('🎉 신난다! ' + enemy.ko + ' 실물 홀로그램 카드를 획득했어!');
+          setTimeout(() => showHoloRewardModal(critBonus), 1050);
+        }
+      });
+    } else {
+      playBallSfx('click');
+      playSound('win');
+      dex.playPokeCrySafe(enemyId);
+      setTimeout(() => showHoloRewardModal(critBonus), 450);
+    }
+  }
+
+  function showHoloRewardModal(critBonus) {
+    if (closed) return;
     prog.cleared = true;
-    playSound('win');
-    dex.playPokeCrySafe(enemyId);
 
     const rewardInfo = onBattleCleared({
       enemyId,
@@ -1213,26 +1313,75 @@ export function openPokeballBattleModal(cycle, callbacks = {}) {
       critical: (critBonus || 0) > 0
     }) || {};
 
-    const panel = document.getElementById('pk-battle-panel');
-    panel.innerHTML =
-      '<div class="pk-phase-tag" style="background:#FEF3C7;color:#B45309;">🎉 포켓몬 포획 성공!</div>' +
-      dex.renderHoloCardHtml(enemyId, rewardInfo.card || { words: [cleanEn] }, { stampWord: cleanEn, compact: true }) +
-      '<div class="pk-crit-desc" style="margin-top:6px;">' +
-        '<b>' + enemy.ko + '</b> 카드 획득!' +
-        (critBonus > 0 ? (' · ⚡ 크리티컬 보너스 <b>+' + critBonus + '캐쉬</b>!') : '') +
-      '</div>' +
-      '<div class="pk-det-actions">' +
-        '<button type="button" class="w-primary-btn is-blue" id="pk-win-stay">⚽ 구장에서 보너스 연습</button>' +
-        '<button type="button" class="w-primary-btn is-green" id="pk-win-next">✨ 다음 새 단어로!</button>' +
-      '</div>';
+    const curPk = WorldApp.state.getPokemonState();
+    let isNowPartner = (curPk.partnerId || 25) === enemyId;
 
-    dex.bindHoloCardTilt(panel);
-    document.getElementById('pk-win-stay').addEventListener('click', () => {
-      closeAndDispose(() => onExitMidway(prog));
-    });
-    document.getElementById('pk-win-next').addEventListener('click', () => {
-      closeAndDispose(() => onNextCycle());
-    });
+    const renderReward = () => {
+      root.innerHTML =
+        '<div class="w-backdrop pk-reward-backdrop">' +
+          '<div class="w-modal pk-reward-modal" role="dialog" aria-modal="true" aria-label="포켓몬 홀로그램 카드 획득">' +
+            '<div class="w-modal-head pk-modal-head pk-reward-head">' +
+              '<h2 class="w-modal-title">🎉 ' + enemy.ko + ' 포획 완료!</h2>' +
+              '<button type="button" class="w-close-btn" id="pk-win-close">✕</button>' +
+            '</div>' +
+            '<div class="w-modal-body pk-reward-body">' +
+              '<div class="pk-tilt-hint">👆 카드를 손가락으로 기울여 홀로그램 광택을 감상해 보세요!</div>' +
+              dex.renderHoloCardHtml(enemyId, rewardInfo.card || { words: [cleanEn] }, {
+                stampWord: cleanEn,
+                stampMeaning: wordObj && wordObj.meaning ? wordObj.meaning : ''
+              }) +
+              '<div class="pk-reward-summary">' +
+                '<b>' + enemy.ko + '</b> 실물 홀로그램 카드 획득! ' +
+                '<span class="pk-reward-cash">+' + (rewardInfo.bonusCash || (critBonus > 0 ? 20 : 15)) + '캐쉬</span>' +
+                (critBonus > 0 ? ' <span class="pk-reward-crit-tag">⚡ 회심의 일격!</span>' : '') +
+              '</div>' +
+              '<div class="pk-reward-actions">' +
+                '<button type="button" class="w-primary-btn ' + (isNowPartner ? 'is-slate' : 'is-gold') + '" id="pk-win-partner"' + (isNowPartner ? ' disabled' : '') + '>' +
+                  (isNowPartner ? '⭐ 현재 파트너' : '⭐ 파트너로 지정하기') +
+                '</button>' +
+                '<div class="pk-reward-row">' +
+                  '<button type="button" class="w-primary-btn is-blue" id="pk-win-stay">⚽ 구장 복습</button>' +
+                  '<button type="button" class="w-primary-btn is-green" id="pk-win-next">✨ 다음 새 단어!</button>' +
+                '</div>' +
+              '</div>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      dex.bindHoloCardTilt(root);
+      if (window.gsap) {
+        const cardEl = root.querySelector('.pk-holo-card');
+        if (cardEl) {
+          window.gsap.fromTo(
+            cardEl,
+            { scale: 0.55, rotateY: -36, opacity: 0 },
+            { scale: 1, rotateY: 0, opacity: 1, duration: 0.65, ease: 'back.out(1.45)' }
+          );
+        }
+      }
+
+      const partnerBtn = document.getElementById('pk-win-partner');
+      if (partnerBtn && !isNowPartner) {
+        partnerBtn.addEventListener('click', () => {
+          WorldApp.state.setPokemonPartner(enemyId);
+          dex.playPokeCrySafe(enemyId);
+          isNowPartner = true;
+          onPartnerChanged({ id: enemyId, name: enemy.ko, ko: enemy.ko });
+          renderReward();
+        });
+      }
+      document.getElementById('pk-win-close').addEventListener('click', () => {
+        closeAndDispose(() => onExitMidway(prog));
+      });
+      document.getElementById('pk-win-stay').addEventListener('click', () => {
+        closeAndDispose(() => onExitMidway(prog));
+      });
+      document.getElementById('pk-win-next').addEventListener('click', () => {
+        closeAndDispose(() => onNextCycle());
+      });
+    };
+
+    renderReward();
   }
 
   if (phase === 'step4') renderStep4();
