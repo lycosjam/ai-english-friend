@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#38BDF8" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="3D 수학월드" />
+  <link rel="manifest" href="./manifest.webmanifest?v=20261207a" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <title>올림포스 3D 수학 월드 · 산 던전 &amp; 사막 던전 &amp; 포켓몬 배틀</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/world.css?v=20261207d" />
+  <link rel="stylesheet" href="./css/arcade.css?v=20261207d" />
+  <link rel="stylesheet" href="./css/pokemon.css?v=20261207d" />
+  <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
+  <!-- 기존 올림푸스 게임과 상태 완전 격리 (최우선 로드) -->
+  <script src="./js/isolate.js?v=20261207d"></script>
+</head>
+<body>
+  <div id="game-shell">
+    <!-- 3D 캔버스 풀스크린 영역 -->
+    <div id="world-canvas-wrap" aria-label="3D 월드맵 화면"></div>
+
+    <!-- 상단 HUD (겹침 방지 2단 플렉스 + 하단 플로우 토스트) -->
+    <header id="hud-top">
+      <div class="hud-row hud-row-main">
+        <div class="hud-left-cluster">
+          <button type="button" class="hud-pill grade-pill" id="btn-grade-badge" title="부모 설정에서 아이 프로필 변경">
+            <span class="pill-ico">👦</span>
+            <span id="hud-grade-text">아이 1</span>
+          </button>
+          <div class="hud-pill cash-pill" id="hud-cash-pill">
+            <span class="pill-ico">💰</span>
+            <span id="hud-cash-val">0</span>
+          </div>
+        </div>
+        <div class="hud-right-cluster">
+          <button type="button" class="hud-icon-btn" id="btn-cam-zoom" aria-label="카메라 거리 전환" title="가까이/멀리">
+            <span id="cam-zoom-ico">🔍</span>
+            <span class="icon-sub" id="cam-zoom-lbl">가까이</span>
+          </button>
+          <button type="button" class="hud-icon-btn" id="btn-mute" aria-label="소리 켜기/끄기" title="소리">
+            <span id="mute-ico">🔊</span>
+          </button>
+          <button type="button" class="hud-icon-btn" id="btn-settings" aria-label="부모 설정 열기" title="부모 설정">
+            <span>⚙️</span>
+          </button>
+          <button type="button" class="hud-pill exit-pill is-hidden" id="btn-return-hub">
+            <span>🏝️</span><span>섬으로</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="hud-row hud-row-sub">
+        <div class="hud-sub-pill stage-pill" id="hud-stage-pill">
+          <span id="hud-stage-text">⛰️ 1단계 · 수 모으기(가로)</span>
+        </div>
+        <div class="hud-sub-pill arcade-hud-pill is-hidden" id="hud-arcade-status">
+          <span id="hud-arcade-name">🎮 게임장</span>
+          <span class="arcade-hud-sep">·</span>
+          <span>⏱️ <b id="hud-arcade-time">35</b>초</span>
+          <span class="arcade-hud-sep">·</span>
+          <span>⭐ <b id="hud-arcade-score">0</b>점</span>
+        </div>
+        <div class="hud-sub-pill pokemon-hud-pill is-hidden" id="hud-pokemon-status">
+          <span>⚽</span>
+          <b id="hud-pokemon-word">...</b>
+          <span class="prog-sep">·</span>
+          <span>🔑 <b id="hud-pokemon-keys">0/3</b></span>
+        </div>
+        <button type="button" class="hud-sub-pill pokemon-next-btn is-hidden" id="btn-pokemon-next">
+          <span>✨ 다음 단어</span>
+        </button>
+        <button type="button" class="hud-sub-pill pokemon-dex-btn is-hidden" id="btn-pokemon-dex">
+          <span>📖 도감 <b id="hud-dex-count">1</b></span>
+        </button>
+        <div class="hud-sub-pill progress-pill is-hidden" id="hud-dungeon-progress">
+          <span>🪨</span>
+          <span id="hud-rock-count">0 / 15</span>
+          <span class="prog-sep">·</span>
+          <span>⭕</span>
+          <span id="hud-correct-count">0</span>
+        </div>
+        <button type="button" class="hud-sub-pill box-pill is-hidden" id="btn-open-pending-box">
+          <span>🎁</span>
+          <span>상자 <b id="hud-box-count">0</b></span>
+        </button>
+      </div>
+
+      <!-- 중앙 토스트 / 캐쉬 획득 팝업 레이어 (HUD 바로 아래 자동 배치 · 겹침 0%) -->
+      <div id="fx-toast-layer" aria-live="polite"></div>
+    </header>
+
+    <!-- 하단 1줄 가이드 배너 + 상황별 액션 버튼 -->
+    <div id="bottom-prompt-zone">
+      <button type="button" class="context-action-btn is-hidden" id="btn-context-action">
+        <span id="ctx-act-ico">⚔️</span>
+        <span id="ctx-act-label">상호작용</span>
+      </button>
+      <div class="guide-banner" id="guide-banner">
+        ⛰️ 산 던전 포털로 걸어가 보자!
+      </div>
+    </div>
+
+    <!-- 하단 컨트롤 독 (좌: 조이스틱 / 중: 보유 무기 슬롯 / 우: 점프) -->
+    <footer id="hud-controls">
+      <div class="ctrl-col ctrl-left">
+        <div class="joystick-base" id="joystick-base" aria-label="이동 조이스틱">
+          <div class="joystick-ring"></div>
+          <div class="joystick-knob" id="joystick-knob"></div>
+        </div>
+      </div>
+
+      <div class="ctrl-col ctrl-center">
+        <!-- 보유 무기 빠른 교체 팝오버 -->
+        <div class="weapon-drawer is-hidden" id="weapon-drawer" role="dialog" aria-label="보유 무기 교체">
+          <div class="wd-title">⚔️ 보유 무기 교체 (채굴 타격수)</div>
+          <div class="wd-list" id="weapon-drawer-list"></div>
+        </div>
+        <button type="button" class="weapon-slot-btn" id="btn-weapon-slot" aria-label="무기 교체">
+          <span class="ws-rarity-dot" id="ws-rarity-dot"></span>
+          <span class="ws-hits-badge" id="ws-hits-badge">6타</span>
+          <span class="ws-icon" id="ws-icon">🗡️</span>
+          <span class="ws-name" id="ws-name">나무 검</span>
+        </button>
+      </div>
+
+      <div class="ctrl-col ctrl-right">
+        <button type="button" class="jump-btn" id="btn-jump" aria-label="점프">
+          <span class="jump-ico">⬆️</span>
+          <span class="jump-lbl">점프</span>
+        </button>
+      </div>
+    </footer>
+  </div>
+
+  <!-- 모달 루트 (퀴즈 / 꾸미기 가게 / 보상 상자 / 부모 확인 / 부모 설정) -->
+  <div id="world-modal-root"></div>
+
+  <!-- 1) 기존 math-bank-1 순수 연산 엔진 & math-bank-2 하이브리드 TTS 재활용 -->
+  <script src="../math-bank-1/js/korean.js"></script>
+  <script src="../math-bank-1/js/sound.js"></script>
+  <script src="../math-bank-1/js/prng.js"></script>
+  <script src="../math-bank-1/js/visuals.js"></script>
+  <script src="../math-bank-1/js/drill-bank.js"></script>
+  <script src="../math-bank-2/js/speech.js"></script>
+
+  <!-- 2) 기존 math-myth-2 영웅·장비 데이터·오디오·2D 아이콘·3D 영웅 리그 재활용 -->
+  <script src="../math-myth-2/js/myth-data.js"></script>
+  <script src="../math-myth-2/js/myth-audio.js"></script>
+  <script src="../math-myth-2/js/myth-art.js"></script>
+  <script type="module" src="../math-myth-2/js/myth-3d.js"></script>
+
+  <!-- 3) 신규 3D 월드맵 탐험 · 세분화 연산 · 사막 상식 · 포켓몬 배틀 · 마이홈 · 상점/가챠/부모설정 모듈 -->
+  <script src="./js/stages.js?v=20261207d"></script>
+  <script src="./js/desert-bank.js?v=20261207d"></script>
+  <script src="./js/state.js?v=20261207d"></script>
+  <script type="module" src="./js/pokemon-dex.js?v=20261207d"></script>
+  <script type="module" src="./js/pokemon-battle.js?v=20261207d"></script>
+  <script type="module" src="./js/world3d.js?v=20261207d"></script>
+  <script type="module" src="./myhome/myhomeMain.js?v=20261207d"></script>
+  <script src="./js/quiz.js?v=20261207d"></script>
+  <script src="./js/shop-wardrobe.js?v=20261207d"></script>
+  <script src="./js/shop-gacha.js?v=20261207d"></script>
+  <script src="./js/parent-settings.js?v=20261207d"></script>
+  <script src="./js/arcade-ui.js?v=20261207d"></script>
+  <script src="./js/app.js?v=20261207d"></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', function () {
+        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+      });
+    }
+  </script>
+</body>
+</html>
