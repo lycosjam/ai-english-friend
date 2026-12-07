@@ -175,12 +175,17 @@
     const unitTag = unitObj
       ? '<span class="pq-unit-tag">' + esc(unitObj.semester + ' ' + unitObj.num + '단원') + '</span>'
       : '';
+    const metaTags = lvlTag + miscTag + unitTag;
+    const numDisp = String(q.num).padStart(2, '0');
 
     return (
       '<article class="pq-card' + (q.layoutWidth === 'full' ? ' span-full' : '') + (q.level === 4 ? ' is-adv' : '') + '">' +
         '<div class="pq-head">' +
-          '<span class="pq-num">' + q.num + '</span>' +
-          '<div class="pq-prompt">' + lvlTag + miscTag + unitTag + q.prompt + '</div>' +
+          '<span class="pq-num">' + numDisp + '</span>' +
+          '<div class="pq-head-body">' +
+            (metaTags ? '<div class="pq-meta-row">' + metaTags + '</div>' : '') +
+            '<div class="pq-prompt">' + q.prompt + '</div>' +
+          '</div>' +
         '</div>' +
         visualHTML +
         answerArea +
@@ -260,7 +265,7 @@
     sheetEl.style.height = 'auto';
     sheetEl.appendChild(rowBox);
 
-    const rowGapPx = 15.2; // 4mm gap in px at 96dpi
+    const rowGapPx = 11.4; // 3mm gap in px at 96dpi
     const rowHeights = rows.map(function (r) {
       rowBox.innerHTML = renderRowHTML(r, prefs);
       return Math.ceil(rowBox.firstElementChild.getBoundingClientRect().height);
@@ -312,7 +317,7 @@
               const isVert = q.drillStyle === 'vert';
               return (
                 '<div class="drill-cell' + (isVert ? ' is-vert' : '') + '">' +
-                  '<span class="pq-num sm">' + q.num + '</span>' +
+                  '<span class="pq-num sm">' + String(q.num).padStart(2, '0') + '</span>' +
                   '<div class="drill-body">' + (q.drillHTML || '') + '</div>' +
                 '</div>'
               );
@@ -428,7 +433,7 @@
               const lvl = MathBank.curriculum.getLevel(q.level);
               return (
                 '<div class="aq-cell">' +
-                  '<span class="aq-num" style="background:' + (isPureDrill ? theme.soft : lvl.soft) + ';color:' + (isPureDrill ? theme.dark : lvl.dark) + ';">' + q.num + '</span>' +
+                  '<span class="aq-num" style="background:' + (isPureDrill ? theme.soft : lvl.soft) + ';color:' + (isPureDrill ? theme.dark : lvl.dark) + ';">' + String(q.num).padStart(2, '0') + '</span>' +
                   '<span class="aq-val">' + esc(q.answerDisplay || q.answer) + '</span>' +
                 '</div>'
               );
