@@ -632,6 +632,8 @@
 
       if (tplId && templateMap[tplId]) {
         variant = instantiateFromTemplate(templateMap[tplId], rng, usedFps, 32, { lessonId: lessonId });
+      } else if (drillTopicId && MathBank.principleDrill && MathBank.principleDrill.hasTopic(drillTopicId)) {
+        variant = MathBank.principleDrill.makeVariant(w, rng, usedFps);
       } else if (drillTopicId && MathBank.drillBank && MathBank.drillBank.makeVariant) {
         variant = MathBank.drillBank.makeVariant(w, rng, usedFps);
       }
@@ -716,6 +718,12 @@
           seenKeys[k] = true;
           entries.push({ kind: 'tpl', tpl: templateMap[tplId], lessonId: w.lessonId || '' });
         }
+      } else if (drillTopicId && MathBank.principleDrill && MathBank.principleDrill.hasTopic(drillTopicId)) {
+        const k = 'pdr:' + drillTopicId + ':' + (w.principleStrategy || '');
+        if (!seenKeys[k] || targetCount === 'exact') {
+          seenKeys[k] = true;
+          entries.push({ kind: 'pdrill', wrong: w });
+        }
       } else if (drillTopicId && MathBank.drillBank && MathBank.drillBank.makeVariant) {
         const k = 'dr:' + drillTopicId + ':' + (w.drillStyle || 'horiz');
         if (!seenKeys[k] || targetCount === 'exact') {
@@ -755,6 +763,8 @@
       let q = null;
       if (item.kind === 'tpl') {
         q = instantiateFromTemplate(item.tpl, rng, usedFps, 28, { lessonId: item.lessonId });
+      } else if (item.kind === 'pdrill') {
+        q = MathBank.principleDrill.makeVariant(item.wrong, rng, usedFps);
       } else if (item.kind === 'drill') {
         q = MathBank.drillBank.makeVariant(item.wrong, rng, usedFps);
       } else if (item.kind === 'static' && item.wrong && item.wrong.question) {
@@ -770,6 +780,21 @@
       }
     }
 
+    if (opts.mixReview && questions.length > 0) {
+      const extraTarget = Math.max(2, Math.round(questions.length * 0.65));
+      const revUnits = Object.keys(unitSet);
+      const simPool = getTemplates({ unitIds: revUnits.length ? revUnits : [DEFAULT_UNIT_ID] }).filter(function (t) { return t.level <= 2; });
+      if (simPool.length) {
+        const simQs = pickBalancedFromPool(simPool, extraTarget, rng, usedFps, null, revUnits.length > 1, '');
+        simQs.forEach(function (sq) {
+          sq.isSimilarMix = true;
+          sq.patternGroup = classifyTemplatePatternGroup(sq);
+          sq.patternGroupLabel = '유사복습';
+          questions.push(sq);
+          counts[sq.level || 1] = (counts[sq.level || 1] || 0) + 1;
+        });
+      }
+    }
     questions.sort(function (a, b) { return (a.level || 1) - (b.level || 1); });
     const packedQuestions = packQuestionsForLayout(questions);
 
@@ -880,7 +905,322 @@
     return counts;
   }
 
+
+  /* =========================================================
+     v3 확장: 6대 직관 유형 팔레트 · 워밍업/지그재그 배치 · 단건 교체 · 오답 유형 그룹화
+     ========================================================= */
+  const PATTERN_GROUPS = [
+    { id: 'concept', label: '교과 개념', short: '개념', emoji: '📘', color: '#2563EB' },
+    { id: 'basic',   label: '기본 유형', short: '유형', emoji: '✏️', color: '#059669' },
+    { id: 'repr',    label: '그림·표·식 전환', short: '표현전환', emoji: '🖼️', color: '#0284C7' },
+    { id: 'misc',    label: '오개념·함정 찾기', short: '오개념', emoji: '🔍', color: '#E11D48' },
+    { id: 'word',    label: '문장·거꾸로 풀기', short: '문장역산', emoji: '📖', color: '#D97706' },
+    { id: 'adv',     label: '응용·심화 추론', short: '응용심화', emoji: '⭐', color: '#7C3AED' }
+  ];
+
+  const REPR_PTYPES = ['repr-switch', 'blank-shift', 'composite-interpret'];
+  const MISC_PTYPES = ['error-diag', 'extra-info', 'odd-one-out'];
+  const WORD_PTYPES = ['reverse-word', 'condition-filter'];
+  const ADV_PTYPES  = ['case-count', 'cross-inference', 'cryptarithm'];
+
+  function classifyTemplatePatternGroup(t) {
+    if (!t) return 'basic';
+    const pt = String(t.patternType || '');
+    if (t.misconception || MISC_PTYPES.indexOf(pt) !== -1) return 'misc';
+    if (REPR_PTYPES.indexOf(pt) !== -1) return 'repr';
+    if (WORD_PTYPES.indexOf(pt) !== -1) return 'word';
+    if (ADV_PTYPES.indexOf(pt) !== -1) return 'adv';
+    if (Number(t.level || 1) >= 3) return 'adv';
+    if (!t.variant && Number(t.level || 1) === 1) return 'concept';
+    return 'basic';
+  }
+
+  function getPatternGroupMeta(gid) {
+    return PATTERN_GROUPS.find(function (g) { return g.id === gid; }) || PATTERN_GROUPS[1];
+  }
+
+  function getPatternGroupStats(filter) {
+    const all = getTemplates({
+      unitIds: filter && filter.unitIds,
+      unitLessonMap: filter && filter.unitLessonMap,
+      lessonIds: filter && filter.lessonIds
+    });
+    const map = { concept: 0, basic: 0, repr: 0, misc: 0, word: 0, adv: 0 };
+    all.forEach(function (t) {
+      const g = classifyTemplatePatternGroup(t);
+      map[g] = (map[g] || 0) + 1;
+    });
+    return map;
+  }
+
+  /* 같은 유형·같은 시각 도판이 연속 출현하지 않도록 지그재그 분산 */
+  function arrangeZigzag(questions, rng) {
+    const rem = rng.shuffle(questions.slice());
+    const out = [];
+    while (rem.length) {
+      const prev = out[out.length - 1];
+      let pickIdx = 0;
+      if (prev) {
+        const prevGrp = prev.patternGroup || classifyTemplatePatternGroup(prev);
+        const prevVis = prev.visual && prev.visual.type ? prev.visual.type : '';
+        let bestScore = -1;
+        for (let i = 0; i < rem.length; i++) {
+          const c = rem[i];
+          const cGrp = c.patternGroup || classifyTemplatePatternGroup(c);
+          const cVis = c.visual && c.visual.type ? c.visual.type : '';
+          let score = 0;
+          if (cGrp !== prevGrp) score += 2;
+          if (!prevVis || cVis !== prevVis) score += 1;
+          if (c.unitId && prev.unitId && c.unitId !== prev.unitId) score += 1;
+          if (score > bestScore) {
+            bestScore = score;
+            pickIdx = i;
+            if (score >= 4) break;
+          }
+        }
+      }
+      out.push(rem.splice(pickIdx, 1)[0]);
+    }
+    return out;
+  }
+
+  /* 워밍업(개념) -> 핵심(유형/전환/오개념/문장 교차) -> 도전(심화) 배치 */
+  function arrangeQuestionsByMode(questions, arrangeMode, unitIds, rng) {
+    if (!questions || questions.length <= 1) return (questions || []).slice();
+    if (arrangeMode === 'mixed') {
+      return rng.shuffle(questions.slice());
+    }
+    if (arrangeMode === 'unitBlock' || arrangeMode === 'unit') {
+      const unitRank = {};
+      (unitIds || []).forEach(function (id, idx) { unitRank[id] = idx; });
+      return questions.slice().sort(function (a, b) {
+        const ua = unitRank[a.unitId] != null ? unitRank[a.unitId] : 999;
+        const ub = unitRank[b.unitId] != null ? unitRank[b.unitId] : 999;
+        if (ua !== ub) return ua - ub;
+        if (a.lessonId !== b.lessonId) return String(a.lessonId || '').localeCompare(String(b.lessonId || ''));
+        return (a.level || 1) - (b.level || 1);
+      });
+    }
+    if (arrangeMode === 'zigzag') {
+      return arrangeZigzag(questions, rng);
+    }
+    const warm = [];
+    const mid = [];
+    const hard = [];
+    questions.forEach(function (q) {
+      const g = q.patternGroup || classifyTemplatePatternGroup(q);
+      if (g === 'concept' || Number(q.level || 1) === 1) warm.push(q);
+      else if (g === 'adv' || Number(q.level || 1) >= 4) hard.push(q);
+      else mid.push(q);
+    });
+    return rng.shuffle(warm).concat(arrangeZigzag(mid, rng), rng.shuffle(hard));
+  }
+
+  /* 6대 유형 팔레트 기반 맞춤형 학습지 생성 */
+  function buildPatternSet(opts) {
+    opts = opts || {};
+    const seed = opts.seed || MathBank.prng.makeCode('WB');
+    const rng = MathBank.prng.create(seed);
+    const unitIds = opts.unitIds && opts.unitIds.length ? opts.unitIds.slice() : [DEFAULT_UNIT_ID];
+    const unitLessonMap = normalizeUnitLessonMap(unitIds, opts.lessonIds, opts.unitLessonMap);
+    const patternCounts = opts.patternCounts || { concept: 3, basic: 4, repr: 2, misc: 2, word: 1, adv: 2 };
+    const arrangeMode = opts.arrangeMode || 'warmup';
+    const balanceUnits = opts.balanceUnits !== false && unitIds.length > 1;
+    const usedFps = opts.sharedUsedFps || {};
+
+    const allPool = getTemplates({ unitIds: unitIds, unitLessonMap: unitLessonMap });
+    const byGroup = { concept: [], basic: [], repr: [], misc: [], word: [], adv: [] };
+    allPool.forEach(function (t) {
+      const g = classifyTemplatePatternGroup(t);
+      if (byGroup[g]) byGroup[g].push(t);
+    });
+
+    let questions = [];
+    PATTERN_GROUPS.forEach(function (pg) {
+      const target = Math.max(0, Math.min(30, Number(patternCounts[pg.id] || 0)));
+      if (!target) return;
+      let pool = byGroup[pg.id] || [];
+      if (!pool.length) {
+        const fbLvl = pg.id === 'concept' ? 1 : (pg.id === 'adv' ? 3 : 2);
+        pool = allPool.filter(function (t) { return t.level === fbLvl; });
+        if (!pool.length) pool = allPool;
+      }
+      if (!pool.length) return;
+      const picked = pickBalancedFromPool(pool, target, rng, usedFps, unitLessonMap, balanceUnits, '');
+      picked.forEach(function (q) {
+        q.patternGroup = pg.id;
+        q.patternGroupLabel = pg.short;
+      });
+      questions = questions.concat(picked);
+    });
+
+    questions = arrangeQuestionsByMode(questions, arrangeMode, unitIds, rng);
+    questions = packQuestionsForLayout(questions);
+
+    const actualCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    questions.forEach(function (q) {
+      if (!q.patternGroup) {
+        q.patternGroup = classifyTemplatePatternGroup(q);
+        q.patternGroupLabel = getPatternGroupMeta(q.patternGroup).short;
+      }
+      actualCounts[q.level || 1] = (actualCounts[q.level || 1] || 0) + 1;
+    });
+
+    const arrangeLbl = arrangeMode === 'warmup' ? '워밍업형'
+      : arrangeMode === 'zigzag' ? '유형교차형'
+      : arrangeMode === 'unitBlock' ? '단원블록형' : '완전섞기';
+
+    return {
+      seed: seed,
+      roundNo: opts.roundNo || 1,
+      title: opts.title || buildDefaultTitle(unitIds, null, actualCounts, unitLessonMap),
+      subtitle: opts.subtitle || ('맞춤 유형 구성 ' + questions.length + '문항 · ' + arrangeLbl),
+      unitIds: unitIds,
+      unitLessonMap: unitLessonMap,
+      counts: actualCounts,
+      arrangeMode: arrangeMode,
+      showUnitBadge: opts.showUnitBadge != null ? !!opts.showUnitBadge : unitIds.length > 1,
+      layout: 'workbook',
+      includeConcept: opts.includeConcept !== false,
+      questions: questions
+    };
+  }
+
+  function buildPatternMultiRoundBatch(opts, roundsCount) {
+    const n = Math.max(1, Math.min(7, Number(roundsCount || 1)));
+    const baseSeed = opts.seed || MathBank.prng.makeCode('WB');
+    const sharedUsedFps = {};
+    const rounds = [];
+    for (let r = 1; r <= n; r++) {
+      rounds.push(buildPatternSet(Object.assign({}, opts, {
+        seed: n === 1 ? baseSeed : (baseSeed + '-R' + r),
+        roundNo: r,
+        sharedUsedFps: sharedUsedFps
+      })));
+    }
+    return rounds;
+  }
+
+  function rerollSingleQuestion(currentQ, mode, opts) {
+    opts = opts || {};
+    if (!currentQ) return null;
+    rerollSeq += 1;
+    const rng = MathBank.prng.create('SLOT-' + Date.now().toString(36) + '-' + rerollSeq);
+    const usedFps = Object.assign({}, opts.usedFps || {});
+    if (currentQ.fp) usedFps[currentQ.fp] = true;
+
+    if (mode === 'numbers') {
+      if (currentQ.templateId && templateMap[currentQ.templateId]) {
+        const nextQ = instantiateFromTemplate(templateMap[currentQ.templateId], rng, usedFps, 28, { lessonId: currentQ.lessonId || '' });
+        if (nextQ) {
+          nextQ.patternGroup = currentQ.patternGroup || classifyTemplatePatternGroup(nextQ);
+          nextQ.patternGroupLabel = getPatternGroupMeta(nextQ.patternGroup).short;
+          return nextQ;
+        }
+      }
+      if (currentQ.drillTopicId && MathBank.principleDrill && MathBank.principleDrill.hasTopic(currentQ.drillTopicId)) {
+        return MathBank.principleDrill.makeVariant(currentQ, rng, usedFps);
+      }
+      if (currentQ.drillTopicId && MathBank.drillBank && MathBank.drillBank.makeVariant) {
+        return MathBank.drillBank.makeVariant(currentQ, rng, usedFps);
+      }
+      return null;
+    }
+
+    const unitIds = (opts.unitIds && opts.unitIds.length) ? opts.unitIds : (currentQ.unitId ? [currentQ.unitId] : [DEFAULT_UNIT_ID]);
+    const pool = getTemplates({ unitIds: unitIds, unitLessonMap: opts.unitLessonMap || null });
+    if (!pool.length) return null;
+    const curGroup = currentQ.patternGroup || classifyTemplatePatternGroup(currentQ);
+    let candidates = pool.filter(function (t) {
+      return t.id !== currentQ.templateId && classifyTemplatePatternGroup(t) !== curGroup;
+    });
+    if (!candidates.length) {
+      candidates = pool.filter(function (t) { return t.id !== currentQ.templateId; });
+    }
+    if (!candidates.length) candidates = pool;
+    const pickedTpl = rng.pick(candidates);
+    const nextQ = instantiateFromTemplate(pickedTpl, rng, usedFps, 28, {});
+    if (nextQ) {
+      nextQ.patternGroup = classifyTemplatePatternGroup(pickedTpl);
+      nextQ.patternGroupLabel = getPatternGroupMeta(nextQ.patternGroup).short;
+    }
+    return nextQ;
+  }
+
+  function getWrongGroupKey(w) {
+    if (!w) return '';
+    const q = w.question || {};
+    const tplId = w.templateId || q.templateId || '';
+    const drillId = w.drillTopicId || q.drillTopicId || '';
+    const pStrat = w.principleStrategy || q.principleStrategy || '';
+    if (tplId) return 'tpl:' + tplId + ':' + (w.lessonId || '');
+    if (drillId && (w.isPrincipleDrill || q.isPrincipleDrill || (MathBank.principleDrill && MathBank.principleDrill.hasTopic(drillId)))) {
+      return 'pdr:' + drillId + ':' + pStrat;
+    }
+    if (drillId) return 'dr:' + drillId + ':' + (w.drillStyle || 'horiz');
+    return 'raw:' + (w.key || w.id || '');
+  }
+
+  function getGroupedWrongStats(wrongNotes) {
+    const groupsMap = {};
+    const groups = [];
+    (wrongNotes || []).forEach(function (w) {
+      if (!w) return;
+      const gk = getWrongGroupKey(w);
+      const q = w.question || {};
+      const tpl = (w.templateId && templateMap[w.templateId]) ? templateMap[w.templateId] : null;
+      const pGroup = classifyTemplatePatternGroup(tpl || w);
+      const pMeta = getPatternGroupMeta(pGroup);
+      const wCnt = Math.max(1, Number(w.wrongCount) || 1);
+      const lastAt = w.lastWrongAt || w.addedAt || '';
+
+      if (!groupsMap[gk]) {
+        const entry = {
+          groupKey: gk,
+          unitId: w.unitId || q.unitId || '',
+          lessonId: w.lessonId || q.lessonId || '',
+          level: w.level || q.level || 1,
+          templateId: w.templateId || q.templateId || '',
+          drillTopicId: w.drillTopicId || q.drillTopicId || '',
+          principleStrategy: w.principleStrategy || q.principleStrategy || '',
+          isPrincipleDrill: !!(w.isPrincipleDrill || q.isPrincipleDrill || (MathBank.principleDrill && MathBank.principleDrill.hasTopic(w.drillTopicId || q.drillTopicId || ''))),
+          patternGroup: pGroup,
+          patternLabel: (w.isPrincipleDrill || q.isPrincipleDrill) ? ('원리·' + (q.stratLabel || '전략')) : (w.sourceTag || pMeta.label),
+          misconception: !!(w.misconception || q.misconception || (tpl && tpl.misconception)),
+          itemCount: 0,
+          totalWrongCount: 0,
+          lastWrongAt: lastAt,
+          samplePrompt: String(w.prompt || q.prompt || q.expr || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
+          items: []
+        };
+        groupsMap[gk] = entry;
+        groups.push(entry);
+      }
+      const g = groupsMap[gk];
+      g.itemCount += 1;
+      g.totalWrongCount += wCnt;
+      if (lastAt && (!g.lastWrongAt || lastAt > g.lastWrongAt)) g.lastWrongAt = lastAt;
+      g.items.push(w);
+    });
+
+    groups.sort(function (a, b) {
+      if (b.totalWrongCount !== a.totalWrongCount) return b.totalWrongCount - a.totalWrongCount;
+      return String(b.lastWrongAt || '').localeCompare(String(a.lastWrongAt || ''));
+    });
+    return groups;
+  }
+
   MathBank.engine = {
+    PATTERN_GROUPS: PATTERN_GROUPS,
+    classifyTemplatePatternGroup: classifyTemplatePatternGroup,
+    getPatternGroupMeta: getPatternGroupMeta,
+    getPatternGroupStats: getPatternGroupStats,
+    arrangeQuestionsByMode: arrangeQuestionsByMode,
+    buildPatternSet: buildPatternSet,
+    buildPatternMultiRoundBatch: buildPatternMultiRoundBatch,
+    rerollSingleQuestion: rerollSingleQuestion,
+    getWrongGroupKey: getWrongGroupKey,
+    getGroupedWrongStats: getGroupedWrongStats,
     registerTemplates: registerTemplates,
     getTemplates: getTemplates,
     getPoolStats: getPoolStats,

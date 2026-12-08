@@ -29,7 +29,16 @@
         styleMode: 'mix', // 'mix' | 'horiz' | 'vert'
         roundsCount: 1,
         includeAnswers: true,
-        seed: MathBank.prng.makeCode('DR')
+        seed: MathBank.prng.makeCode('DR'),
+        drillMode: 'pure', // 'pure' | 'principle'
+        principle: {
+          grade: 2,
+          topicId: 'p2-add-2d',
+          strategyIds: ['place-split', 'round-adjust'],
+          compareMode: false,
+          showExample: true,
+          count: 6
+        }
       },
 
       // Tab 3: 학습지 만들기 상태 (전 학기·다중 단원/차시·난이도·변형/오개념 자유 혼합 인쇄)
@@ -52,7 +61,18 @@
         includeConcept: true,
         includeAnswers: true,
         roundsCount: 1,
-        seed: MathBank.prng.makeCode('WB')
+        seed: MathBank.prng.makeCode('WB'),
+        // v3 3탭 직관 학습지 상태
+        activeTab: 'quick', // 'quick' | 'custom' | 'wrong'
+        quickRecipe: 'review', // 'preview' | 'review' | 'unitTest' | 'miscTrap'
+        quickCount: 12,
+        patternCounts: { concept: 3, basic: 4, repr: 2, misc: 2, word: 1, adv: 2 },
+        arrangeMode: 'warmup', // 'warmup' | 'zigzag' | 'unitBlock' | 'mixed'
+        customSlots: null, // { sig, questions, lockedIds }
+        wrongFilter: 'all', // 'all' | 'repeat' | 'misc' | 'recent'
+        selectedWrongKeys: [],
+        wrongRepeatMult: 2,
+        wrongMixReview: false
       },
 
       // A4 미리보기 표시 모드: 'fit'(한 화면에 A4 전체 맞춤) | 'actual'(100% 크게 보기)

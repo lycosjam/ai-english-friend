@@ -128,16 +128,32 @@
 
     const first = list[0];
     const isMulti = list.length > 1;
-    let bodyHTML = '';
+    const missedMap = {};
 
+    function cellKey(rIdx, qIdx) {
+      return rIdx + ':' + qIdx;
+    }
+
+    function getMissedQuestions() {
+      const out = [];
+      Object.keys(missedMap).forEach(function (k) {
+        if (missedMap[k]) out.push(missedMap[k]);
+      });
+      return out;
+    }
+
+    let bodyHTML = '';
     if (isMulti) {
       const maxQ = Math.max.apply(null, list.map(function (r) { return (r.questions || []).length; }));
       let rows = '';
       for (let i = 0; i < maxQ; i++) {
         rows += '<tr><td class="pam-num">' + (i + 1) + '</td>' +
-          list.map(function (r) {
+          list.map(function (r, rIdx) {
             const q = r.questions && r.questions[i];
-            return '<td>' + (q ? A.esc(q.answerDisplay || q.answer) : '-') + '</td>';
+            if (!q) return '<td>-</td>';
+            return '<td class="pam-mcell" data-pam-r="' + rIdx + '" data-pam-q="' + i + '" title="클릭해서 틀린 문제 체크">' +
+              A.esc(q.answerDisplay || q.answer) +
+            '</td>';
           }).join('') +
         '</tr>';
       }
@@ -152,15 +168,20 @@
       const qs = first.questions || [];
       bodyHTML =
         '<div class="pam-quick-grid">' +
-          qs.map(function (q) {
-            return '<div class="pam-cell"><span class="pam-badge">' + q.num + '</span><b class="pam-ans">' + A.esc(q.answerDisplay || q.answer) + '</b></div>';
+          qs.map(function (q, qIdx) {
+            return '<div class="pam-cell is-gradeable" data-pam-r="0" data-pam-q="' + qIdx + '" title="틀린 문항이면 눌러 체크하세요">' +
+              '<span class="pam-badge">' + q.num + '</span>' +
+              '<b class="pam-ans">' + A.esc(q.answerDisplay || q.answer) + '</b>' +
+              '<span class="pam-miss-pill">✓</span>' +
+            '</div>';
           }).join('') +
         '</div>' +
         (!first.isPureDrill
           ? '<div class="pam-explain-list">' +
               qs.map(function (q) {
+                const patTxt = q.patternGroupLabel ? (' · [' + A.esc(q.patternGroupLabel) + ']') : (q.stratLabel ? (' · [' + A.esc(q.stratLabel) + ']') : '');
                 return '<div class="pam-exp-item">' +
-                  '<div class="pam-exp-head"><b>' + q.num + '번</b> · 정답 <span>' + A.esc(q.answerDisplay || q.answer) + '</span></div>' +
+                  '<div class="pam-exp-head"><b>' + q.num + '번</b> · 정답 <span>' + A.esc(q.answerDisplay || q.answer) + '</span>' + patTxt + '</div>' +
                   '<div class="pam-exp-txt">' + (q.explanation || '') + '</div>' +
                   (q.parentTip ? '<div class="pam-exp-tip">💬 ' + A.esc(q.parentTip) + '</div>' : '') +
                 '</div>';
@@ -175,12 +196,21 @@
     modal.innerHTML =
       '<div class="modal-card parent-ans-card">' +
         '<div class="modal-head">' +
-          '<h2>👩‍👧 부모 확인용 정답표</h2>' +
+          '<h2>👩‍👧 부모 확인용 정답표 & 채점</h2>' +
           '<button class="icon-btn" id="pam-close" aria-label="닫기">✕</button>' +
         '</div>' +
         '<div class="modal-body">' +
           '<p class="m-note"><b>' + A.esc(first.title || '학습지') + '</b> · 코드 ' + A.esc(first.seed || '') + (isMulti ? (' (1~' + list.length + '회차)') : '') + '</p>' +
+          '<div class="pam-grade-bar">' +
+            '<span>📝 종이 학습지에서 <b>틀린 번호</b>를 톡톡 눌러 체크하세요</span>' +
+            '<span id="pam-miss-count">선택 0문항</span>' +
+          '</div>' +
           bodyHTML +
+          '<div class="pam-grade-actions">' +
+            '<button class="btn btn-soft btn-sm" id="pam-save-wrong" disabled>📥 틀린 유형 오답노트 저장</button>' +
+            '<button class="btn btn-primary btn-sm" id="pam-reissue-wrong" disabled>🔁 틀린 유형만 바로 재출제</button>' +
+          '</div>' +
+          '<div class="pam-grade-toast" id="pam-toast" style="display:none;"></div>' +
         '</div>' +
         '<div class="modal-foot cm-foot">' +
           '<button class="btn btn-gold" id="pam-print-ans">🖨️ 정답지만 인쇄</button>' +
@@ -189,6 +219,77 @@
       '</div>';
 
     document.body.appendChild(modal);
+
+    function refreshGradeControls() {
+      const cnt = getMissedQuestions().length;
+      const cntEl = modal.querySelector('#pam-miss-count');
+      if (cntEl) cntEl.textContent = '선택 ' + cnt + '문항';
+      const saveBtn = modal.querySelector('#pam-save-wrong');
+      const reBtn = modal.querySelector('#pam-reissue-wrong');
+      if (saveBtn) saveBtn.disabled = cnt === 0;
+      if (reBtn) reBtn.disabled = cnt === 0;
+    }
+
+    modal.querySelectorAll('[data-pam-r][data-pam-q]').forEach(function (el) {
+      el.addEventListener('click', function () {
+        const rIdx = Number(el.getAttribute('data-pam-r'));
+        const qIdx = Number(el.getAttribute('data-pam-q'));
+        const q = list[rIdx] && list[rIdx].questions && list[rIdx].questions[qIdx];
+        if (!q) return;
+        MathBank.sound.playTap();
+        const k = cellKey(rIdx, qIdx);
+        if (missedMap[k]) {
+          delete missedMap[k];
+          el.classList.remove('is-missed');
+          const pill = el.querySelector('.pam-miss-pill');
+          if (pill) pill.textContent = '✓';
+        } else {
+          missedMap[k] = q;
+          el.classList.add('is-missed');
+          const pill = el.querySelector('.pam-miss-pill');
+          if (pill) pill.textContent = '✕ 틀림';
+        }
+        refreshGradeControls();
+      });
+    });
+
+    modal.querySelector('#pam-save-wrong').addEventListener('click', function () {
+      const missed = getMissedQuestions();
+      if (!missed.length) return;
+      MathBank.sound.playPop();
+      MathBank.state.recordWrongBatch(missed);
+      if (A.syncNavStats) A.syncNavStats();
+      const toast = modal.querySelector('#pam-toast');
+      if (toast) {
+        toast.style.display = 'block';
+        toast.textContent = '✅ 틀린 문항 ' + missed.length + '개를 오답노트에 저장했습니다. [학습지 만들기 > 오답 분석]에서 언제든 재출제할 수 있어요.';
+      }
+    });
+
+    modal.querySelector('#pam-reissue-wrong').addEventListener('click', function () {
+      const missed = getMissedQuestions();
+      if (!missed.length) return;
+      MathBank.sound.playPop();
+      const saved = MathBank.state.recordWrongBatch(missed);
+      if (A.syncNavStats) A.syncNavStats();
+      const keys = [];
+      saved.forEach(function (w) {
+        const gk = MathBank.engine.getWrongGroupKey ? MathBank.engine.getWrongGroupKey(w) : w.key;
+        if (gk && keys.indexOf(gk) === -1) keys.push(gk);
+      });
+      S.sheetState.source = 'wrong';
+      S.sheetState.activeTab = 'wrong';
+      S.sheetState.wrongScope = 'all';
+      S.sheetState.wrongFilter = 'all';
+      S.sheetState.selectedWrongKeys = keys;
+      S.sheetState.wrongRepeatMult = Math.min(3, Math.max(2, Math.ceil(8 / Math.max(1, keys.length))));
+      S.sheetState.roundsCount = 1;
+      S.sheetState.seed = MathBank.prng.makeCode('REV');
+      modal.remove();
+      S.currentView = 'sheet';
+      A.render();
+    });
+
     modal.querySelector('#pam-close').addEventListener('click', function () { modal.remove(); });
     modal.querySelector('#pam-done').addEventListener('click', function () { modal.remove(); });
     modal.addEventListener('click', function (e) { if (e.target === modal) modal.remove(); });

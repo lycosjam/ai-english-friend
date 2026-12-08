@@ -90,6 +90,7 @@
     let revealed = false;
     let lastWrongNotice = false;
     let typed = '';
+    let stepDone = false;
     let autoRead = !!opts.autoRead;
     let showResumeNotice = !!(initProg && (idx > 0 || firstTryWrong || hintLevel > 0));
 
@@ -148,6 +149,7 @@
       revealed = false;
       lastWrongNotice = false;
       typed = '';
+      stepDone = false;
     }
 
     function speakCurrent(q) {
@@ -163,6 +165,32 @@
       if (!actual) return;
 
       showResumeNotice = false;
+
+      if (q.guideStep && !stepDone) {
+        if (actual === String(q.guideStep.answer).trim()) {
+          stepDone = true;
+          typed = '';
+          lastWrongNotice = false;
+          MathBank.sound.playPop();
+          render();
+        } else {
+          if (!firstTryWrong) {
+            wrongInSession++;
+            if (mode !== 'wrong') MathBank.state.recordAnswer(false, q);
+            else MathBank.state.recordAnswer(false);
+          } else {
+            MathBank.state.recordAnswer(false);
+          }
+          firstTryWrong = true;
+          lastWrongNotice = true;
+          if (hintLevel === 0 && q.hints && q.hints.length > 0) hintLevel = 1;
+          MathBank.sound.playWrong();
+          typed = '';
+          onStateChange();
+          render();
+        }
+        return;
+      }
 
       if (actual === expected) {
         clearAutoTimer();
@@ -425,7 +453,7 @@
         inputHTML =
           '<div class="kp-wrap">' +
             '<div class="kp-display-box' + (revealed ? ' is-revealed' : solved ? ' is-solved' : '') + '">' +
-              '<span class="kp-lbl">정답</span>' +
+              '<span class="kp-lbl">' + ((q.guideStep && !stepDone && !locked) ? '1단계' : '정답') + '</span>' +
               '<span class="kp-val" id="kp-display">' + (locked ? q.answer : (typed || '___')) + '</span>' +
               (q.answerUnit ? '<span class="kp-unit">' + q.answerUnit + '</span>' : '') +
             '</div>' +
@@ -575,6 +603,18 @@
                 assistHTML +
               '</div>' +
               '<div class="q-interact">' +
+                ((q.guideStep && !locked)
+                  ? '<div class="qz-step-box">' +
+                      '<div class="qz-step-head">' +
+                        '<div class="qz-step-pills">' +
+                          '<span class="qz-step-pill ' + (!stepDone ? 'is-now' : 'is-done') + '">1단계 과정</span>' +
+                          '<span class="qz-step-pill ' + (stepDone ? 'is-now' : '') + '">2단계 최종 답</span>' +
+                        '</div>' +
+                        (!stepDone ? '<button class="qz-step-skip" id="qz-skip-step">바로 최종 답 쓰기 ↷</button>' : '') +
+                      '</div>' +
+                      '<div class="qz-step-msg">' + (!stepDone ? ('✏️ ' + q.guideStep.prompt) : ('✅ 1단계 완료(' + q.guideStep.answer + ')! 이제 최종 답을 입력하세요.')) + '</div>' +
+                    '</div>'
+                  : '') +
                 inputHTML +
               '</div>' +
             '</div>' +
@@ -584,6 +624,15 @@
         '</div>';
 
       // Events
+      const skipStepBtn = container.querySelector('#qz-skip-step');
+      if (skipStepBtn) {
+        skipStepBtn.addEventListener('click', function () {
+          MathBank.sound.playTap();
+          stepDone = true;
+          typed = '';
+          render();
+        });
+      }
       const restartBtn = container.querySelector('#q-restart-session');
       if (restartBtn && onResetSession) {
         restartBtn.addEventListener('click', function () {

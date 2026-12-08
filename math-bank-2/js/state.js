@@ -80,6 +80,20 @@
       state.challengeCounts = sanitizeCounts(state.challengeCounts, DEFAULT_STATE.challengeCounts);
       state.unitQuizCounts = sanitizeCounts(state.unitQuizCounts, DEFAULT_STATE.unitQuizCounts);
       if (!Array.isArray(state.wrongNotes)) state.wrongNotes = [];
+      state.wrongNotes = state.wrongNotes.map(function (w) {
+        if (!w || typeof w !== 'object') return w;
+        const q = w.question || {};
+        return Object.assign({
+          wrongCount: 1,
+          passCount: 0,
+          patternType: q.patternType || '',
+          sourceTag: q.sourceTag || '',
+          misconception: !!q.misconception,
+          principleStrategy: q.principleStrategy || '',
+          isPrincipleDrill: !!q.isPrincipleDrill,
+          lastWrongAt: w.addedAt || new Date().toISOString()
+        }, w);
+      }).filter(Boolean);
       if (!Array.isArray(state.recentRounds)) state.recentRounds = [];
       if (!state.lessonProgress || typeof state.lessonProgress !== 'object') state.lessonProgress = {};
       if (!state.activeSessions || typeof state.activeSessions !== 'object') state.activeSessions = {};
@@ -141,6 +155,56 @@
     return s.unitQuizCounts;
   }
 
+  function upsertWrongEntry(s, wrongItem) {
+    if (!wrongItem) return null;
+    const key = wrongItem.fp || ((wrongItem.templateId || wrongItem.drillTopicId || 'q') + ':' + (wrongItem.prompt || wrongItem.expr || ''));
+    const exists = s.wrongNotes.findIndex(function (w) { return w.key === key; });
+    const nowIso = new Date().toISOString();
+    const prev = exists >= 0 ? s.wrongNotes[exists] : null;
+    const entry = {
+      id: (prev && prev.id) || ('wn_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
+      key: key,
+      fp: wrongItem.fp || key,
+      unitId: wrongItem.unitId || '',
+      lessonId: wrongItem.lessonId || '',
+      level: wrongItem.level || 1,
+      templateId: wrongItem.templateId || '',
+      drillTopicId: wrongItem.drillTopicId || '',
+      drillStyle: wrongItem.drillStyle || 'horiz',
+      principleStrategy: wrongItem.principleStrategy || '',
+      isPrincipleDrill: !!wrongItem.isPrincipleDrill,
+      patternType: wrongItem.patternType || '',
+      sourceTag: wrongItem.sourceTag || '',
+      misconception: !!wrongItem.misconception,
+      prompt: wrongItem.prompt || wrongItem.expr || '',
+      answer: wrongItem.answer,
+      answerUnit: wrongItem.answerUnit || '',
+      explanation: wrongItem.explanation || '',
+      question: wrongItem,
+      wrongCount: prev ? ((Number(prev.wrongCount) || 1) + 1) : 1,
+      passCount: prev ? (Number(prev.passCount) || 0) : 0,
+      addedAt: (prev && prev.addedAt) || nowIso,
+      lastWrongAt: nowIso
+    };
+    if (exists >= 0) {
+      s.wrongNotes.splice(exists, 1);
+    }
+    s.wrongNotes.unshift(entry);
+    if (s.wrongNotes.length > 120) s.wrongNotes = s.wrongNotes.slice(0, 120);
+    return entry;
+  }
+
+  function recordWrongBatch(questions) {
+    const s = get();
+    const saved = [];
+    (questions || []).forEach(function (q) {
+      const e = upsertWrongEntry(s, q);
+      if (e) saved.push(e);
+    });
+    save();
+    return saved;
+  }
+
   function recordAnswer(isCorrect, wrongItem) {
     const s = get();
     s.totalSolved += 1;
@@ -148,31 +212,7 @@
       s.totalCorrect += 1;
       s.stars += 1;
     } else if (wrongItem) {
-      const key = wrongItem.fp || (wrongItem.templateId + ':' + wrongItem.prompt);
-      const exists = s.wrongNotes.findIndex(function (w) { return w.key === key; });
-      const entry = {
-        id: 'wn_' + Date.now() + '_' + Math.floor(Math.random() * 1000),
-        key: key,
-        fp: wrongItem.fp || key,
-        unitId: wrongItem.unitId || '',
-        lessonId: wrongItem.lessonId || '',
-        level: wrongItem.level || 1,
-        templateId: wrongItem.templateId || '',
-        drillTopicId: wrongItem.drillTopicId || '',
-        drillStyle: wrongItem.drillStyle || 'horiz',
-        prompt: wrongItem.prompt || '',
-        answer: wrongItem.answer,
-        answerUnit: wrongItem.answerUnit || '',
-        explanation: wrongItem.explanation || '',
-        question: wrongItem,
-        addedAt: new Date().toISOString()
-      };
-      if (exists >= 0) {
-        s.wrongNotes[exists] = entry;
-      } else {
-        s.wrongNotes.unshift(entry);
-        if (s.wrongNotes.length > 80) s.wrongNotes = s.wrongNotes.slice(0, 80);
-      }
+      upsertWrongEntry(s, wrongItem);
     }
     save();
   }
@@ -461,6 +501,7 @@
     updateChallengeCounts: updateChallengeCounts,
     updateUnitQuizCounts: updateUnitQuizCounts,
     recordAnswer: recordAnswer,
+    recordWrongBatch: recordWrongBatch,
     removeWrongNote: removeWrongNote,
     clearWrongNotes: clearWrongNotes,
     getLessonMissionStatus: getLessonMissionStatus,

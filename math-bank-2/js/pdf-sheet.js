@@ -175,11 +175,28 @@
     const unitTag = unitObj
       ? '<span class="pq-unit-tag">' + esc(unitObj.semester + ' ' + unitObj.num + '단원') + '</span>'
       : '';
-    const metaTags = lvlTag + miscTag + unitTag;
+    const patLabel = q.patternGroupLabel || '';
+    const patTag = (opts.showLevelBadge && patLabel && patLabel !== '개념' && patLabel !== '유형')
+      ? '<span class="pq-pat-tag">' + esc(patLabel) + '</span>'
+      : '';
+    const metaTags = lvlTag + miscTag + patTag + unitTag;
     const numDisp = String(q.num).padStart(2, '0');
+    const slotIdx = (q._slotIdx != null) ? q._slotIdx : (Number(q.num || 1) - 1);
+    const isLocked = !!q._slotLocked;
+    const slotToolsHTML = opts.enableSlotTools
+      ? '<div class="pq-slot-tools" data-slot-tools="' + slotIdx + '">' +
+          '<button type="button" class="pq-st-btn' + (isLocked ? ' is-locked' : '') + '" data-slot-act="lock" data-slot-idx="' + slotIdx + '" title="' + (isLocked ? '고정 해제' : '이 문항 고정') + '">' + (isLocked ? '🔒' : '🔓') + '</button>' +
+          '<button type="button" class="pq-st-btn" data-slot-act="num" data-slot-idx="' + slotIdx + '" title="같은 유형 · 새 숫자로 변경">🔄</button>' +
+          '<button type="button" class="pq-st-btn" data-slot-act="type" data-slot-idx="' + slotIdx + '" title="다른 유형 문제로 교체">🔀</button>' +
+          '<button type="button" class="pq-st-btn" data-slot-act="up" data-slot-idx="' + slotIdx + '" title="위로 이동">↑</button>' +
+          '<button type="button" class="pq-st-btn" data-slot-act="down" data-slot-idx="' + slotIdx + '" title="아래로 이동">↓</button>' +
+          '<button type="button" class="pq-st-btn is-del" data-slot-act="del" data-slot-idx="' + slotIdx + '" title="문항 삭제">✕</button>' +
+        '</div>'
+      : '';
 
     return (
-      '<article class="pq-card' + (q.layoutWidth === 'full' ? ' span-full' : '') + (q.level === 4 ? ' is-adv' : '') + '">' +
+      '<article class="pq-card' + (q.layoutWidth === 'full' ? ' span-full' : '') + (q.level === 4 ? ' is-adv' : '') + (isLocked ? ' is-slot-locked' : '') + '">' +
+        slotToolsHTML +
         '<div class="pq-head">' +
           '<span class="pq-num">' + numDisp + '</span>' +
           '<div class="pq-head-body">' +
@@ -333,9 +350,80 @@
     }).join('');
   }
 
+
+  /* ---------- 원리·전략 연산 드릴 A4 렌더러 (1·2·3학년 공용) ---------- */
+  function renderPrincipleDrillPages(roundSet, profile, theme, totalRounds) {
+    const qs = roundSet.questions || [];
+    const isCmp = !!roundSet.compareMode;
+    const perPage = isCmp ? 3 : 6;
+    const chunks = [];
+    for (let i = 0; i < qs.length; i += perPage) chunks.push(qs.slice(i, i + perPage));
+
+    function renderExBox(ex) {
+      if (!ex) return '';
+      if (ex.compareMode && ex.secondaryView) {
+        return (
+          '<div class="pdrill-example-box">' +
+            '<div class="pdrill-ex-head"><span class="pdrill-ex-badge">💡 예시 따라하기</span><span>' + esc(ex.expr) + ' = ' + esc(ex.answer) + ' (두 가지 방법 비교)</span></div>' +
+            '<div class="pdrill-compare-pair">' +
+              '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 1 · ' + esc(ex.primaryView.stratLabel) + '</span>' + MathBank.visuals.render(ex.primaryView.visual) + '</div>' +
+              '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 2 · ' + esc(ex.secondaryView.stratLabel) + '</span>' + MathBank.visuals.render(ex.secondaryView.visual) + '</div>' +
+            '</div>' +
+          '</div>'
+        );
+      }
+      return (
+        '<div class="pdrill-example-box">' +
+          '<div class="pdrill-ex-head"><span class="pdrill-ex-badge">💡 예시 따라하기</span><span>' + esc(ex.stratLabel) + '</span></div>' +
+          '<div class="pdrill-ex-body">' +
+            '<div class="pdrill-ex-expr">' + esc(ex.expr) + ' = ' + esc(ex.answer) + '</div>' +
+            MathBank.visuals.render(ex.primaryView.visual) +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    return chunks.map(function (chunk, pIdx) {
+      return (
+        '<section class="a4-sheet pdrill-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + (theme.border || '#CBD5E1') + ';">' +
+          (pIdx === 0
+            ? buildHeaderHTML(roundSet, profile, theme, totalRounds) + renderExBox(roundSet.exampleQuestion)
+            : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>코드: ' + esc(roundSet.seed) + '</span></div>') +
+          '<div class="pdrill-grid' + (isCmp ? ' is-compare' : '') + '">' +
+            chunk.map(function (q) {
+              const body = (q.compareMode && q.secondaryView)
+                ? '<div class="pdrill-compare-pair">' +
+                    '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 1 · ' + esc(q.primaryView.stratLabel) + '</span>' + MathBank.visuals.render(q.primaryView.visual) + '</div>' +
+                    '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 2 · ' + esc(q.secondaryView.stratLabel) + '</span>' + MathBank.visuals.render(q.secondaryView.visual) + '</div>' +
+                  '</div>'
+                : MathBank.visuals.render(q.primaryView.visual);
+              return (
+                '<article class="pdrill-card">' +
+                  '<div class="pdrill-card-hd">' +
+                    '<div class="pdrill-card-left"><span class="pq-num sm">' + String(q.num).padStart(2, '0') + '</span><span class="pdrill-expr">' + esc(q.expr) + '</span></div>' +
+                    '<span class="pdrill-strat-tag">' + esc(q.stratLabel) + '</span>' +
+                  '</div>' +
+                  '<div class="pdrill-card-body">' + body + '</div>' +
+                '</article>'
+              );
+            }).join('') +
+          '</div>' +
+          '<footer class="p-footer">' +
+            '<span>' + esc(roundSet.ribbonLabel || '원리·전략 연산 드릴') + ' · 코드 ' + esc(roundSet.seed) + '</span>' +
+            '<span>- ' + roundSet.roundNo + '회차 -</span>' +
+            '<span>' + esc(roundSet.title) + '</span>' +
+          '</footer>' +
+        '</section>'
+      );
+    }).join('');
+  }
+
   /* ---------- 단일 회차 문제지 A4 페이지들 렌더링 ---------- */
   function renderRoundProblemSheets(roundSet, profile, prefs, totalRounds) {
     const theme = getPrimaryTheme(roundSet);
+    if (roundSet.layout === 'principle-drill' || roundSet.isPrincipleDrill) {
+      return renderPrincipleDrillPages(roundSet, profile, theme, totalRounds);
+    }
     if (roundSet.layout === 'drill' || roundSet.isPureDrill) {
       return renderDrillPages(roundSet, profile, theme, totalRounds);
     }
@@ -346,7 +434,8 @@
     const footerSample = '<footer class="p-footer"><span>코드 ' + esc(roundSet.seed) + '</span><span>- 1 / 1 -</span><span>' + esc(roundSet.title) + '</span></footer>';
 
     const rowPrefs = Object.assign({}, prefs || {}, {
-      showUnitBadge: (prefs && prefs.showUnitBadge != null) ? !!prefs.showUnitBadge : !!roundSet.showUnitBadge
+      showUnitBadge: (prefs && prefs.showUnitBadge != null) ? !!prefs.showUnitBadge : !!roundSet.showUnitBadge,
+      enableSlotTools: !!(prefs && prefs.enableSlotTools && Number(roundSet.roundNo || 1) === 1)
     });
     const rows = buildWorkbookRows(roundSet.questions || []);
     const pages = paginateWorkbookRowsDOM(rows, headerHTML, conceptHTML, subheadSample, footerSample, rowPrefs, theme);
@@ -524,7 +613,8 @@
   function triggerPrint(rounds, profile, prefs) {
     const printRoot = document.getElementById('print-root');
     if (!printRoot) return;
-    printRoot.innerHTML = renderBatchHTML(rounds, profile, prefs);
+    const printPrefs = Object.assign({}, prefs || {}, { enableSlotTools: false });
+    printRoot.innerHTML = renderBatchHTML(rounds, profile, printPrefs);
     const titlePrev = document.title;
     const first = Array.isArray(rounds) ? rounds[0] : rounds;
     if (first && first.title) {
