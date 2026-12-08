@@ -413,6 +413,50 @@ export function buildHubGroup() {
     mesh: boardGrp
   });
 
+  // (E) ⚔️ 영웅 합체 경기장 (머지 RPG 포털)
+  const mergeGrp = new THREE.Group();
+  mergeGrp.position.set(-7.4, 0, 7.8);
+  const mBase = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.35, 0.36, 16), toonMat(0xFFFDF5));
+  mBase.position.y = 0.18;
+  mBase.receiveShadow = true;
+  const mArch = new THREE.Mesh(
+    new THREE.TorusGeometry(1.45, 0.2, 10, 24, Math.PI),
+    toonMat(0xFACC15, { emissive: 0xD97706, emissiveIntensity: 0.45 })
+  );
+  mArch.position.set(0, 0.85, 0);
+  mArch.rotation.y = Math.PI / 2;
+  const mGlow = new THREE.Mesh(
+    new THREE.CircleGeometry(1.25, 20),
+    toonMat(0x3B82F6, { emissive: 0x2563EB, emissiveIntensity: 0.72, transparent: true, opacity: 0.72 })
+  );
+  mGlow.position.set(0, 1.25, 0);
+  mGlow.rotation.y = Math.PI / 2;
+  const mPad = new THREE.Mesh(
+    new THREE.TorusGeometry(1.42, 0.11, 8, 28),
+    toonMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.75 })
+  );
+  mPad.rotation.x = Math.PI / 2;
+  mPad.position.set(2.6, 0.08, -0.4);
+  const mLabel = createLabelSprite('⚔️ 영웅 합체 · 머지 RPG', { bg: 'rgba(29, 78, 216, 0.94)', border: '#FDE047', w: 4.3 });
+  mLabel.position.set(0, 3.9, 0);
+  mergeGrp.add(mBase, mArch, mGlow, mPad, mLabel);
+  grp.add(mergeGrp);
+  animated.push((t) => {
+    mPad.scale.setScalar(1 + Math.sin(t * 3.6) * 0.07);
+    mGlow.material.opacity = 0.6 + Math.sin(t * 4.2) * 0.16;
+  });
+  interactables.push({
+    id: 'portal-merge-rpg',
+    type: 'merge_rpg',
+    x: -4.8,
+    z: 7.4,
+    radius: 2.45,
+    actionIco: '⚔️',
+    actionLabel: '영웅 합체 경기장 입장!',
+    guide: '⚔️ 영웅을 소환·합체해서 3D 자동 전투에 도전해 보자!',
+    mesh: mergeGrp
+  });
+
   const colliders = [
     // 신기록 게시판
     { minX: 2.35, maxX: 4.85, minZ: -4.75, maxZ: -3.85, topY: 3.0 },
@@ -427,7 +471,9 @@ export function buildHubGroup() {
     // 신전 게임장 건물
     { minX: -8.65, maxX: -4.35, minZ: -7.45, maxZ: -4.15, topY: 3.5 },
     // 포켓몬 배틀 축구장 골대 기둥
-    { minX: 5.75, maxX: 9.05, minZ: -8.35, maxZ: -7.1, topY: 2.7 }
+    { minX: 5.75, maxX: 9.05, minZ: -8.35, maxZ: -7.1, topY: 2.7 },
+    // 영웅 합체 경기장 포털
+    { minX: -9.5, maxX: -5.3, minZ: 5.7, maxZ: 9.9, topY: 3.4 }
   ];
 
   interactables.push({

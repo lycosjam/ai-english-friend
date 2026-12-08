@@ -7,7 +7,7 @@ import * as THREE from '../vendor/three.module.js';
 import { CuteChibiHeroRig } from '../js/myth-3d.js';
 import { ArcadeManager } from './minigames.js?v=20261207e';
 import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
-import { buildHubGroup } from './world/map-hub.js?v=20261207e';
+import { buildHubGroup } from './world/map-hub.js?v=20261209a';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261207l';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261207e';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
@@ -855,6 +855,7 @@ class WorldEngine3D {
       else if (target.type === 'board' && this.cb.onOpenBoard) this.cb.onOpenBoard();
       else if (target.type === 'mountain' && this.cb.onEnterMountain) this.cb.onEnterMountain();
       else if (target.type === 'desert' && this.cb.onEnterDesert) this.cb.onEnterDesert();
+      else if (target.type === 'merge_rpg' && this.cb.onEnterMergeRpg) this.cb.onEnterMergeRpg();
       else if (target.type === 'pokemon') {
         if (WorldApp.state && WorldApp.state.isPokemonUnlocked && WorldApp.state.isPokemonUnlocked()) {
           if (this.cb.onEnterPokemon) this.cb.onEnterPokemon();
@@ -923,7 +924,7 @@ class WorldEngine3D {
         }
         this.cb.onContextChange({ visible: true, ico: ico, label: label, guide: guide });
       } else {
-        const spots = ['⛰️ 산 던전', '🏜️ 사막 던전'];
+        const spots = ['⛰️ 산 던전', '🏜️ 사막 던전', '⚔️ 영웅 합체'];
         if (pokemonOpen) spots.push('⚽ 포켓몬 배틀');
         if (arcadeOpen) spots.push('🎮 게임장');
         if (myHomeOpen) spots.push('🏠 마이홈');
