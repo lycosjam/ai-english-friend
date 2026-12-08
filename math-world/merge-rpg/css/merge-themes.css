@@ -1,0 +1,76 @@
+/* ==========================================================================
+   merge-rpg/css/merge-themes.css
+   듀얼 비주얼 테마 디자인 토큰 (단독 수정 시 이 파일만 열기)
+   - 기본(안 1): .mrg-root[data-theme="olympus"] 밝은 올림포스·영웅전
+   - 전환(안 2): .mrg-root[data-theme="scroll"]  고대 영웅 모험 두루마리
+   ========================================================================== */
+.mrg-root,
+.mrg-root[data-theme="olympus"] {
+  --mrg-outer-bg: linear-gradient(180deg, #bae6fd 0%, #e0f2fe 50%, #fef9c3 100%);
+  --mrg-shell-bg: linear-gradient(180deg, #eff6ff 0%, #fffdf5 46%, #f0fdf4 100%);
+  --mrg-panel-bg: #fffdf5;
+  --mrg-panel-soft: #f8f5e8;
+  --mrg-panel-border: #d4a74a;
+  --mrg-panel-border-soft: #e6cfa0;
+  --mrg-panel-shadow: 0 3px 0 #c49334;
+  --mrg-hud-bg: linear-gradient(180deg, #fffef8 0%, #fef6de 100%);
+  --mrg-ink-main: #1e293b;
+  --mrg-ink-sub: #64748b;
+  --mrg-ribbon-bg: linear-gradient(135deg, #1d4ed8 0%, #2563eb 100%);
+  --mrg-ribbon-border: #facc15;
+  --mrg-ribbon-text: #ffffff;
+  --mrg-btn-battle-top: #3b82f6;
+  --mrg-btn-battle-bot: #1d4ed8;
+  --mrg-btn-battle-shadow: #1e3a8a;
+  --mrg-btn-merge-top: #10b981;
+  --mrg-btn-merge-bot: #047857;
+  --mrg-btn-merge-shadow: #064e3b;
+  --mrg-btn-summon-top: #f59e0b;
+  --mrg-btn-summon-bot: #d97706;
+  --mrg-btn-summon-shadow: #92400e;
+  --mrg-btn-accent-top: #7c3aed;
+  --mrg-btn-accent-bot: #5b21b6;
+  --mrg-btn-accent-shadow: #3b0764;
+  --mrg-nav-bg: linear-gradient(180deg, #fffdf5 0%, #f5ebd1 100%);
+  --mrg-nav-active-bg: linear-gradient(180deg, #2563eb 0%, #1d4ed8 100%);
+  --mrg-nav-active-border: #facc15;
+  --mrg-summon-banner-bg: linear-gradient(135deg, #1d4ed8 0%, #0ea5e9 55%, #f59e0b 100%);
+  --mrg-arena-frame: #c89b3c;
+  --mrg-sim-bg: #1e293b;
+  --mrg-sim-border: #d4a74a;
+}
+
+.mrg-root[data-theme="scroll"] {
+  --mrg-outer-bg: linear-gradient(180deg, #d6c29f 0%, #e8d8bc 55%, #c9b08a 100%);
+  --mrg-shell-bg: linear-gradient(180deg, #f8eed9 0%, #fbf3e0 50%, #f0e1c0 100%);
+  --mrg-panel-bg: #fcf6e8;
+  --mrg-panel-soft: #f3e6cc;
+  --mrg-panel-border: #9a6734;
+  --mrg-panel-border-soft: #d2b48c;
+  --mrg-panel-shadow: 0 3px 0 #7c4f24;
+  --mrg-hud-bg: linear-gradient(180deg, #f9efd8 0%, #eedbb7 100%);
+  --mrg-ink-main: #2d1e12;
+  --mrg-ink-sub: #785a3d;
+  --mrg-ribbon-bg: linear-gradient(135deg, #b91c1c 0%, #991b1b 100%);
+  --mrg-ribbon-border: #f59e0b;
+  --mrg-ribbon-text: #fef9c3;
+  --mrg-btn-battle-top: #dc2626;
+  --mrg-btn-battle-bot: #991b1b;
+  --mrg-btn-battle-shadow: #631111;
+  --mrg-btn-merge-top: #0f766e;
+  --mrg-btn-merge-bot: #115e59;
+  --mrg-btn-merge-shadow: #0b3c39;
+  --mrg-btn-summon-top: #d97706;
+  --mrg-btn-summon-bot: #b45309;
+  --mrg-btn-summon-shadow: #78350f;
+  --mrg-btn-accent-top: #0d9488;
+  --mrg-btn-accent-bot: #0f766e;
+  --mrg-btn-accent-shadow: #134e4a;
+  --mrg-nav-bg: linear-gradient(180deg, #f5e6c8 0%, #e5cca0 100%);
+  --mrg-nav-active-bg: linear-gradient(180deg, #b91c1c 0%, #7f1d1d 100%);
+  --mrg-nav-active-border: #fbbf24;
+  --mrg-summon-banner-bg: linear-gradient(135deg, #7f1d1d 0%, #b91c1c 55%, #d97706 100%);
+  --mrg-arena-frame: #8c5a2b;
+  --mrg-sim-bg: #291d14;
+  --mrg-sim-border: #b45309;
+}
