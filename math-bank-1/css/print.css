@@ -853,7 +853,7 @@
 .a4-sheet .g1-hchart td { width: 5.6mm; height: 5mm; }
 .a4-sheet .g1-ord-cell { width: 7mm; height: 7mm; padding: 0.6mm; }
 
-/* 2단(half) / 1단(full) 수직선 인쇄·미리보기 규격 최적화 */
+/* 2단(half) / 1단(full) 도판 인쇄·미리보기 규격 최적화 */
 .a4-sheet .pq-card:not(.span-full) .vis-box {
   margin-top: 1.5mm;
   margin-bottom: 1.5mm;
@@ -868,6 +868,18 @@
 .a4-sheet .pq-card.span-full .vis-nl svg {
   max-height: 30mm;
 }
+.a4-sheet .pq-card:not(.span-full) .vis-clock-svg { width: 25mm; height: auto; }
+.a4-sheet .pq-card:not(.span-full) .vis-clocks-row { gap: 2mm; }
+.a4-sheet .pq-card:not(.span-full) .clock-arrow { font-size: 12pt; }
+.a4-sheet .pq-card:not(.span-full) .vis-ruler { max-height: 23mm; }
+.a4-sheet .pq-card:not(.span-full) .vis-tape { max-height: 24mm; }
+.a4-sheet .pq-card:not(.span-full) .vis-tline { max-height: 22mm; }
+.a4-sheet .pq-card:not(.span-full) .vis-pat-strip { gap: 2px; flex-wrap: nowrap; }
+.a4-sheet .pq-card:not(.span-full) .pat-tile { width: 20px; height: 20px; }
+.a4-sheet .pq-card:not(.span-full) .vis-block-steps { gap: 4px; }
+.a4-sheet .pq-card:not(.span-full) .vis-info-table { font-size: 8.4pt; }
+.a4-sheet .pq-card:not(.span-full) .vis-info-table th,
+.a4-sheet .pq-card:not(.span-full) .vis-info-table td { padding: 2.5px 2px; }
 
 /* =========================================================
    실제 인쇄 (@media print)

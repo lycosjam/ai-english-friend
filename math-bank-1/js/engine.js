@@ -160,22 +160,41 @@
       const bars = v.bars || v.items || [];
       return bars.length <= 2 ? 'half' : 'full';
     }
-    if (t === 'ruler-error' || t === 'ruler-measure' || t === 'clip-measure' || t === 'tape-overlap' || t === 'time-line') {
+    if (t === 'tape-overlap') return 'half';
+    if (t === 'ruler-measure') {
+      const minV = v.minVal != null ? Number(v.minVal) : 0;
+      const maxV = v.maxVal != null ? Number(v.maxVal) : 12;
+      const stepV = Number(v.step) || 1;
+      const tickCnt = Math.round(Math.max(1, maxV - minV) / stepV);
+      return tickCnt <= 12 ? 'half' : 'full';
+    }
+    if (t === 'time-line') {
+      const nodes = Array.isArray(v.nodes) ? v.nodes : [];
+      return nodes.length <= 4 ? 'half' : 'full';
+    }
+    if (t === 'ruler-error' || t === 'clip-measure') {
       return 'full';
     }
-    if (t === 'composite-pair' && v.layout !== 'col') return 'full';
+    if (t === 'composite-pair') return 'half';
     if (t === 'shop-menu' && Array.isArray(v.items) && v.items.length >= 4) return 'full';
-    if (t === 'clock-diag' && Array.isArray(v.clocks) && v.clocks.length >= 2) return 'full';
-    if (t === 'pattern-strip' || t === 'block-steps') return 'full';
-    if (t === 'analog-clock' && Array.isArray(v.clocks) && v.clocks.length >= 2) return 'full';
+    if (t === 'clock-diag' && Array.isArray(v.clocks) && v.clocks.length >= 3) return 'full';
+    if (t === 'pattern-strip') {
+      const items = Array.isArray(v.items) ? v.items : [];
+      return items.length <= 10 ? 'half' : 'full';
+    }
+    if (t === 'block-steps') {
+      const steps = Array.isArray(v.steps) ? v.steps : [];
+      return steps.length <= 4 ? 'half' : 'full';
+    }
+    if (t === 'analog-clock' && Array.isArray(v.clocks) && v.clocks.length >= 3) return 'full';
     if (t === 'data-table' && ((v.headers && v.headers.length >= 6) || (v.items && v.items.length >= 5))) return 'full';
     if (t === 'dot-graph' && v.items && v.items.length >= 5) return 'full';
-    if (t === 'info-table' && v.headers && v.headers.length >= 5) return 'full';
+    if (t === 'info-table' && v.headers && v.headers.length >= 6) return 'full';
     if (t === 'hundred-chart') return 'full';
     if (t === 'ten-frame' && v.total === 20) return 'full';
-    if (t === 'number-strip' && Array.isArray(v.cells) && v.cells.length >= 6) return 'full';
-    if (t === 'ordinal-line' && Array.isArray(v.items) && v.items.length >= 6) return 'full';
-    if (t === 'icon-strip' && Array.isArray(v.items) && v.items.length >= 7) return 'full';
+    if (t === 'number-strip' && Array.isArray(v.cells) && v.cells.length >= 7) return 'full';
+    if (t === 'ordinal-line' && Array.isArray(v.items) && v.items.length >= 8) return 'full';
+    if (t === 'icon-strip' && Array.isArray(v.items) && v.items.length >= 9) return 'full';
     return 'half';
   }
 
