@@ -825,6 +825,22 @@
   word-break: keep-all;
 }
 
+/* 2단(half) / 1단(full) 수직선 인쇄·미리보기 규격 최적화 */
+.a4-sheet .pq-card:not(.span-full) .vis-box {
+  margin-top: 1.5mm;
+  margin-bottom: 1.5mm;
+}
+.a4-sheet .pq-card:not(.span-full) .vis-nl,
+.a4-sheet .pq-card:not(.span-full) .vis-nl svg {
+  max-height: 22mm;
+  margin-top: 1.5mm;
+  margin-bottom: 1.5mm;
+}
+.a4-sheet .pq-card.span-full .vis-nl,
+.a4-sheet .pq-card.span-full .vis-nl svg {
+  max-height: 30mm;
+}
+
 /* =========================================================
    실제 인쇄 (@media print)
    ========================================================= */
@@ -850,5 +866,25 @@
   .a4-sheet:last-child {
     page-break-after: auto;
     break-after: auto;
+  }
+  .pq-grade-badge,
+  .pq-grade-ans,
+  .sh-grade-bar {
+    display: none !important;
+  }
+  .pq-grade-card.is-grade-wrong,
+  .pq-grade-card.is-grade-unsure {
+    outline: none !important;
+    background-color: transparent !important;
+  }
+  .pq-card:not(.span-full) .vis-nl,
+  .pq-card:not(.span-full) .vis-nl svg {
+    max-height: 22mm !important;
+    margin-top: 1.5mm !important;
+    margin-bottom: 1.5mm !important;
+  }
+  .pq-card.span-full .vis-nl,
+  .pq-card.span-full .vis-nl svg {
+    max-height: 30mm !important;
   }
 }

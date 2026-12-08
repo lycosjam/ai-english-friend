@@ -17,7 +17,8 @@
     totalSolved: 0,
     totalCorrect: 0,
     lessonProgress: {}, // lessonId -> { completed, completedDays: [1,2,3], totalDays: 3, dayScores: {}, bestPct, attempts, updatedAt }
-    wrongNotes: [],     // [{ id, key, fp, unitId, lessonId, level, templateId, drillTopicId, drillStyle, prompt, answer, answerUnit, explanation, addedAt, question }]
+    wrongNotes: [],     // [{ id, key, fp, unitId, lessonId, level, templateId, drillTopicId, drillStyle, prompt, answer, answerUnit, explanation, addedAt, question, lastQuestion, status }]
+    printedSheets: [],  // [{ id, createdAt, title, seed, unitIds, totalCount, rounds, marks, gradedAt, syncedAt, snapshotHash }]
     recentRounds: [],   // [{ id, title, seed, unitIds, counts, createdAt }]
     activeSessions: {}, // sessionKey -> { key, kind, title, mode, unitId, lessonId, lessonMode, missionDay, stepLevel, stepCount, roundSet, idx, total, firstTryCorrect, wrongInSession, firstTryWrong, hintLevel, updatedAt }
     missionCounts: { 1: 5, 2: 3, 3: 0, 4: 0 },   // 오늘미션 기본: 8문제 (교과서 개념 5 / 익힘 유형 3)
@@ -82,8 +83,9 @@
       if (!Array.isArray(state.wrongNotes)) state.wrongNotes = [];
       state.wrongNotes = state.wrongNotes.map(function (w) {
         if (!w || typeof w !== 'object') return w;
-        const q = w.question || {};
+        const q = w.question || w.lastQuestion || {};
         return Object.assign({
+          status: 'wrong',
           wrongCount: 1,
           passCount: 0,
           patternType: q.patternType || '',
@@ -91,9 +93,14 @@
           misconception: !!q.misconception,
           principleStrategy: q.principleStrategy || '',
           isPrincipleDrill: !!q.isPrincipleDrill,
+          lastQuestion: w.lastQuestion || w.question || null,
+          lastSheetId: w.lastSheetId || '',
           lastWrongAt: w.addedAt || new Date().toISOString()
-        }, w);
+        }, w, {
+          status: w.status === 'unsure' ? 'unsure' : 'wrong'
+        });
       }).filter(Boolean);
+      if (!Array.isArray(state.printedSheets)) state.printedSheets = [];
       if (!Array.isArray(state.recentRounds)) state.recentRounds = [];
       if (!state.lessonProgress || typeof state.lessonProgress !== 'object') state.lessonProgress = {};
       if (!state.activeSessions || typeof state.activeSessions !== 'object') state.activeSessions = {};
@@ -155,12 +162,17 @@
     return s.unitQuizCounts;
   }
 
-  function upsertWrongEntry(s, wrongItem) {
+  function upsertWrongEntry(s, wrongItem, opts) {
     if (!wrongItem) return null;
+    opts = opts || {};
+    const status = opts.status === 'unsure' ? 'unsure' : 'wrong';
+    const sourceSheetId = opts.sourceSheetId || '';
     const key = wrongItem.fp || ((wrongItem.templateId || wrongItem.drillTopicId || 'q') + ':' + (wrongItem.prompt || wrongItem.expr || ''));
     const exists = s.wrongNotes.findIndex(function (w) { return w.key === key; });
     const nowIso = new Date().toISOString();
     const prev = exists >= 0 ? s.wrongNotes[exists] : null;
+    const sameSheet = !!(prev && sourceSheetId && prev.lastSheetId === sourceSheetId);
+    const snapshot = deepClone(wrongItem);
     const entry = {
       id: (prev && prev.id) || ('wn_' + Date.now() + '_' + Math.floor(Math.random() * 1000)),
       key: key,
@@ -176,12 +188,15 @@
       patternType: wrongItem.patternType || '',
       sourceTag: wrongItem.sourceTag || '',
       misconception: !!wrongItem.misconception,
+      status: status,
+      lastSheetId: sourceSheetId || (prev && prev.lastSheetId) || '',
       prompt: wrongItem.prompt || wrongItem.expr || '',
       answer: wrongItem.answer,
       answerUnit: wrongItem.answerUnit || '',
       explanation: wrongItem.explanation || '',
-      question: wrongItem,
-      wrongCount: prev ? ((Number(prev.wrongCount) || 1) + 1) : 1,
+      question: snapshot,
+      lastQuestion: snapshot,
+      wrongCount: prev ? ((Number(prev.wrongCount) || 1) + (sameSheet ? 0 : 1)) : 1,
       passCount: prev ? (Number(prev.passCount) || 0) : 0,
       addedAt: (prev && prev.addedAt) || nowIso,
       lastWrongAt: nowIso
@@ -475,6 +490,139 @@
     });
   }
 
+  /* ===================== 발행 학습지 스냅샷 & 1:1 터치 채점 관리 ===================== */
+  const MAX_PRINTED_SHEETS = 30;
+
+  function makeSlotKey(roundIdx, qIdx) {
+    return 'r' + roundIdx + '_q' + qIdx;
+  }
+
+  function makeSnapshotHash(title, seed, rounds) {
+    const ids = [];
+    (rounds || []).forEach(function (r) {
+      const list = (r && (r.questions || r.items)) || [];
+      list.forEach(function (q) {
+        ids.push((q.unitId || '') + ':' + (q.templateId || q.id || '') + ':' + (q.answer != null ? q.answer : ''));
+      });
+    });
+    return (title || '') + '|' + (seed || '') + '|' + ids.join(',');
+  }
+
+  function getPrintedSheets() {
+    const s = get();
+    if (!Array.isArray(s.printedSheets)) s.printedSheets = [];
+    return s.printedSheets;
+  }
+
+  function getPrintedSheetById(id) {
+    if (!id) return null;
+    return getPrintedSheets().find(function (item) { return item.id === id; }) || null;
+  }
+
+  function savePrintedSheet(opts) {
+    opts = opts || {};
+    const s = get();
+    if (!Array.isArray(s.printedSheets)) s.printedSheets = [];
+    const clonedRounds = deepClone(opts.rounds || []);
+    let totalCount = 0;
+    clonedRounds.forEach(function (r) {
+      totalCount += ((r && (r.questions || r.items)) || []).length;
+    });
+    if (totalCount <= 0) return null;
+
+    const title = opts.title || (clonedRounds[0] && clonedRounds[0].title) || '맞춤 수학 학습지';
+    const seed = opts.seed || (clonedRounds[0] && clonedRounds[0].seed) || '';
+    const hash = makeSnapshotHash(title, seed, clonedRounds);
+    const nowIso = new Date().toISOString();
+
+    if (s.printedSheets[0] && s.printedSheets[0].snapshotHash === hash) {
+      s.printedSheets[0].createdAt = nowIso;
+      save();
+      return s.printedSheets[0];
+    }
+
+    const record = {
+      id: 'ps_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      createdAt: nowIso,
+      title: title,
+      seed: seed,
+      unitIds: Array.isArray(opts.unitIds) ? opts.unitIds.slice() : [],
+      totalCount: totalCount,
+      rounds: clonedRounds,
+      marks: {},
+      gradedAt: null,
+      syncedAt: null,
+      snapshotHash: hash
+    };
+
+    s.printedSheets.unshift(record);
+    if (s.printedSheets.length > MAX_PRINTED_SHEETS) {
+      s.printedSheets = s.printedSheets.slice(0, MAX_PRINTED_SHEETS);
+    }
+    save();
+    return record;
+  }
+
+  function deletePrintedSheet(id) {
+    const s = get();
+    if (!Array.isArray(s.printedSheets)) return;
+    s.printedSheets = s.printedSheets.filter(function (item) { return item.id !== id; });
+    save();
+  }
+
+  function saveSheetGrading(sheetId, marksMap) {
+    const s = get();
+    if (!Array.isArray(s.printedSheets)) return null;
+    const sheet = s.printedSheets.find(function (item) { return item.id === sheetId; });
+    if (!sheet) return null;
+
+    const cleanMarks = {};
+    Object.keys(marksMap || {}).forEach(function (k) {
+      if (marksMap[k] === 'wrong' || marksMap[k] === 'unsure') {
+        cleanMarks[k] = marksMap[k];
+      }
+    });
+    const nowIso = new Date().toISOString();
+    sheet.marks = cleanMarks;
+    sheet.gradedAt = nowIso;
+    sheet.syncedAt = nowIso;
+
+    const activeKeys = {};
+    (sheet.rounds || []).forEach(function (round, rIdx) {
+      const list = (round && (round.questions || round.items)) || [];
+      list.forEach(function (q, qIdx) {
+        const slotKey = makeSlotKey(rIdx, qIdx);
+        const stVal = cleanMarks[slotKey];
+        const qKey = q.fp || ((q.templateId || q.drillTopicId || 'q') + ':' + (q.prompt || q.expr || ''));
+        if (stVal === 'wrong' || stVal === 'unsure') {
+          activeKeys[qKey] = true;
+          upsertWrongEntry(s, q, { status: stVal, sourceSheetId: sheet.id });
+        }
+      });
+    });
+
+    // 같은 학습지에서 방금 체크 해제한 항목(다른 출처 이력이 없는 경우) 정리
+    s.wrongNotes = (s.wrongNotes || []).filter(function (w) {
+      if (w.lastSheetId === sheet.id && !activeKeys[w.key] && (Number(w.wrongCount) || 1) <= 1) {
+        return false;
+      }
+      return true;
+    });
+
+    save();
+    return sheet;
+  }
+
+  function getNotesByStatus(filter) {
+    const s = get();
+    const f = filter || 'all';
+    return (s.wrongNotes || []).map(function (w) {
+      return Object.assign({}, w, { status: w.status === 'unsure' ? 'unsure' : 'wrong' });
+    }).filter(function (w) {
+      return f === 'all' ? true : w.status === f;
+    });
+  }
+
   function exportJSON() {
     return JSON.stringify(get(), null, 2);
   }
@@ -485,6 +633,7 @@
     state = Object.assign(deepClone(DEFAULT_STATE), parsed);
     state.missionCounts = sanitizeCounts(state.missionCounts, DEFAULT_STATE.missionCounts);
     state.missionTotalDays = sanitizeMissionDaysPref(state.missionTotalDays, DEFAULT_STATE.missionTotalDays);
+    if (!Array.isArray(state.printedSheets)) state.printedSheets = [];
     save();
     return state;
   }
@@ -504,6 +653,12 @@
     recordWrongBatch: recordWrongBatch,
     removeWrongNote: removeWrongNote,
     clearWrongNotes: clearWrongNotes,
+    getPrintedSheets: getPrintedSheets,
+    getPrintedSheetById: getPrintedSheetById,
+    savePrintedSheet: savePrintedSheet,
+    deletePrintedSheet: deletePrintedSheet,
+    saveSheetGrading: saveSheetGrading,
+    getNotesByStatus: getNotesByStatus,
     getLessonMissionStatus: getLessonMissionStatus,
     markMissionDayComplete: markMissionDayComplete,
     getUnitMissionSummary: getUnitMissionSummary,

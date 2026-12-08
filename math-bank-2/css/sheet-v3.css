@@ -2,24 +2,25 @@
    css/sheet-v3.css · 3단계 학습지 만들기 3탭 메뉴 · 유형 팔레트 · 슬롯 제어 · 오답 분석 · 채점 모달
    ========================================================= */
 
-/* 3탭 상단 네비게이션 */
+/* 4탭 상단 네비게이션 */
 .sh3-tabs {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 5px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 4px;
   margin-bottom: 10px;
 }
 .sh3-tab {
-  padding: 8px 4px;
-  border-radius: 10px;
-  border: 2px solid #CBD5E1;
+  padding: 8px 3px;
+  border-radius: 9px;
+  border: 1.8px solid #CBD5E1;
   background: #F8FAFC;
   color: #334155;
-  font-size: 12px;
-  font-weight: 900;
+  font-size: 11.5px;
+  font-weight: 800;
   cursor: pointer;
   text-align: center;
   line-height: 1.25;
+  letter-spacing: -0.02em;
 }
 .sh3-tab.active {
   background: #1E293B;
@@ -31,8 +32,12 @@
   border-color: #1D4ED8;
 }
 .sh3-tab.active.is-wrong {
-  background: #E11D48;
-  border-color: #BE123C;
+  background: #DC2626;
+  border-color: #B91C1C;
+}
+.sh3-tab.active.is-history {
+  background: #0F766E;
+  border-color: #115E59;
 }
 
 /* 빠른 구성 레시피 카드 */
@@ -349,7 +354,242 @@
   font-weight: 800;
 }
 
+/* ===== v4: 1:1 터치 채점 · 발행 기록 · 빈 상태 · 복습 끼워넣기 ===== */
+.pq-rev-tag {
+  font-size: 7.5pt;
+  font-weight: 800;
+  color: #B45309;
+  background: #FEF3C7;
+  border: 1px solid #FCD34D;
+  padding: 0.2mm 1.5mm;
+  border-radius: 4px;
+}
+
+.pq-grade-card {
+  position: relative;
+  cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: box-shadow 0.12s ease, background-color 0.12s ease;
+}
+.pq-grade-card:hover {
+  outline: 1.5px dashed #94A3B8;
+  outline-offset: -2px;
+}
+.pq-grade-card.is-grade-wrong {
+  outline: 2.5px solid #DC2626;
+  outline-offset: -2px;
+  background-color: rgba(254, 226, 226, 0.35);
+}
+.pq-grade-card.is-grade-unsure {
+  outline: 2.5px solid #D97706;
+  outline-offset: -2px;
+  background-color: rgba(254, 243, 199, 0.42);
+}
+
+.pq-grade-badge {
+  position: absolute;
+  top: 4px;
+  left: 6px;
+  z-index: 5;
+  display: none;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  pointer-events: none;
+}
+.pq-grade-card.is-grade-wrong .pq-grade-badge {
+  display: inline-block;
+  background: #DC2626;
+  color: #FFFFFF;
+}
+.pq-grade-card.is-grade-unsure .pq-grade-badge {
+  display: inline-block;
+  background: #D97706;
+  color: #FFFFFF;
+}
+
+.pq-grade-ans {
+  position: absolute;
+  top: 4px;
+  right: 6px;
+  z-index: 5;
+  padding: 2px 7px;
+  border-radius: 6px;
+  background: #F1F5F9;
+  border: 1px solid #CBD5E1;
+  color: #1E293B;
+  font-size: 11px;
+  font-weight: 700;
+  pointer-events: none;
+}
+
+.sh-grade-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  padding: 10px 14px;
+  margin-bottom: 12px;
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+}
+.sh-grade-stats {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #1E293B;
+}
+.sh-gs-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 800;
+  background: #E2E8F0;
+  color: #334155;
+}
+.sh-gs-pill.is-wrong { background: #FEE2E2; color: #B91C1C; }
+.sh-gs-pill.is-unsure { background: #FEF3C7; color: #B45309; }
+.sh-gs-pill.is-score { background: #DBEAFE; color: #1D4ED8; }
+.sh-grade-controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.sh-grade-toast {
+  width: 100%;
+  padding: 6px 10px;
+  border-radius: 7px;
+  background: #ECFDF5;
+  border: 1px solid #6EE7B7;
+  color: #065F46;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.sh-empty-preview {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 360px;
+  border: 1.5px dashed #CBD5E1;
+  border-radius: 12px;
+  background: #F8FAFC;
+  color: #475569;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: center;
+  padding: 24px;
+  gap: 8px;
+}
+.sh-empty-preview p {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 500;
+  color: #64748B;
+}
+
+/* 발행 목록 리스트 */
+.sh-hist-list {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  max-height: 360px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+.sh-hist-card {
+  border: 1.6px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 8px 10px;
+  background: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.sh-hist-card.active {
+  border-color: #0F766E;
+  background: #F0FDFA;
+}
+.sh-hist-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+.sh-hist-title {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #0F172A;
+  line-height: 1.3;
+}
+.sh-hist-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #64748B;
+}
+.sh-hist-status {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #475569;
+}
+.sh-hist-status.is-graded {
+  background: #CCFBF1;
+  color: #0F766E;
+}
+.sh-hist-actions {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+/* 복습 문항 끼워 넣기 박스 */
+.sh-inject-box {
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 10px;
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.sh-inject-sub {
+  font-size: 11px;
+  color: #64748B;
+  line-height: 1.35;
+}
+
+/* 오답 분석 상태 배지 */
+.sh3-wc-st {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+.sh3-wc-st.is-wrong { background: #FEE2E2; color: #B91C1C; }
+.sh3-wc-st.is-unsure { background: #FEF3C7; color: #B45309; }
+
 @media print {
-  .pq-slot-tools { display: none !important; }
+  .pq-slot-tools,
+  .pq-grade-badge,
+  .pq-grade-ans,
+  .sh-grade-bar { display: none !important; }
   .pq-card.is-slot-locked { box-shadow: none !important; }
 }

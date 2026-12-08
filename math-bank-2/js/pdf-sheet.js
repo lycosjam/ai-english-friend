@@ -179,11 +179,15 @@
     const patTag = (opts.showLevelBadge && patLabel && patLabel !== '개념' && patLabel !== '유형')
       ? '<span class="pq-pat-tag">' + esc(patLabel) + '</span>'
       : '';
-    const metaTags = lvlTag + miscTag + patTag + unitTag;
+    const revTag = q._reviewTag
+      ? '<span class="pq-rev-tag">' + esc(q._reviewTag) + '</span>'
+      : '';
+    const metaTags = revTag + lvlTag + miscTag + patTag + unitTag;
     const numDisp = String(q.num).padStart(2, '0');
     const slotIdx = (q._slotIdx != null) ? q._slotIdx : (Number(q.num || 1) - 1);
     const isLocked = !!q._slotLocked;
-    const slotToolsHTML = opts.enableSlotTools
+    const isGrading = !!opts.gradingMode;
+    const slotToolsHTML = (!isGrading && opts.enableSlotTools)
       ? '<div class="pq-slot-tools" data-slot-tools="' + slotIdx + '">' +
           '<button type="button" class="pq-st-btn' + (isLocked ? ' is-locked' : '') + '" data-slot-act="lock" data-slot-idx="' + slotIdx + '" title="' + (isLocked ? '고정 해제' : '이 문항 고정') + '">' + (isLocked ? '🔒' : '🔓') + '</button>' +
           '<button type="button" class="pq-st-btn" data-slot-act="num" data-slot-idx="' + slotIdx + '" title="같은 유형 · 새 숫자로 변경">🔄</button>' +
@@ -194,9 +198,29 @@
         '</div>'
       : '';
 
+    const rIdx = Number(opts.roundIdx || 0);
+    const qIdx = (q._qIdx != null) ? q._qIdx : (Number(q.num || 1) - 1);
+    const gradeSlotKey = 'r' + rIdx + '_q' + qIdx;
+    const gradeMark = isGrading && opts.gradingMarks ? (opts.gradingMarks[gradeSlotKey] || '') : '';
+    const gradeCls = isGrading
+      ? (' pq-grade-card' + (gradeMark === 'wrong' ? ' is-grade-wrong' : gradeMark === 'unsure' ? ' is-grade-unsure' : ''))
+      : '';
+    const gradeAttr = isGrading ? (' data-slot-key="' + gradeSlotKey + '"') : '';
+    const gradeBadgeHTML = isGrading
+      ? '<span class="pq-grade-badge">' + (gradeMark === 'wrong' ? '✕ 틀림' : gradeMark === 'unsure' ? '△ 아리송' : '') + '</span>'
+      : '';
+    const ansText = q.answerDisplay != null && q.answerDisplay !== ''
+      ? String(q.answerDisplay)
+      : (String(q.answer != null ? q.answer : '') + (q.answerUnit ? (' ' + q.answerUnit) : ''));
+    const gradeAnsHTML = (isGrading && opts.gradingShowAnswers)
+      ? '<span class="pq-grade-ans">정답 ' + esc(ansText) + '</span>'
+      : '';
+
     return (
-      '<article class="pq-card' + (q.layoutWidth === 'full' ? ' span-full' : '') + (q.level === 4 ? ' is-adv' : '') + (isLocked ? ' is-slot-locked' : '') + '">' +
+      '<article class="pq-card' + (q.layoutWidth === 'full' ? ' span-full' : '') + (q.level === 4 ? ' is-adv' : '') + (isLocked ? ' is-slot-locked' : '') + gradeCls + '"' + gradeAttr + '>' +
         slotToolsHTML +
+        gradeBadgeHTML +
+        gradeAnsHTML +
         '<div class="pq-head">' +
           '<span class="pq-num">' + numDisp + '</span>' +
           '<div class="pq-head-body">' +
@@ -419,7 +443,7 @@
   }
 
   /* ---------- 단일 회차 문제지 A4 페이지들 렌더링 ---------- */
-  function renderRoundProblemSheets(roundSet, profile, prefs, totalRounds) {
+  function renderRoundProblemSheets(roundSet, profile, prefs, totalRounds, roundIdx) {
     const theme = getPrimaryTheme(roundSet);
     if (roundSet.layout === 'principle-drill' || roundSet.isPrincipleDrill) {
       return renderPrincipleDrillPages(roundSet, profile, theme, totalRounds);
@@ -434,10 +458,14 @@
     const footerSample = '<footer class="p-footer"><span>코드 ' + esc(roundSet.seed) + '</span><span>- 1 / 1 -</span><span>' + esc(roundSet.title) + '</span></footer>';
 
     const rowPrefs = Object.assign({}, prefs || {}, {
+      roundIdx: Number(roundIdx || 0),
       showUnitBadge: (prefs && prefs.showUnitBadge != null) ? !!prefs.showUnitBadge : !!roundSet.showUnitBadge,
-      enableSlotTools: !!(prefs && prefs.enableSlotTools && Number(roundSet.roundNo || 1) === 1)
+      enableSlotTools: !!(prefs && !prefs.gradingMode && prefs.enableSlotTools && Number(roundSet.roundNo || 1) === 1)
     });
-    const rows = buildWorkbookRows(roundSet.questions || []);
+    const indexedQs = (roundSet.questions || []).map(function (q, idx) {
+      return Object.assign({}, q, { _qIdx: idx });
+    });
+    const rows = buildWorkbookRows(indexedQs);
     const pages = paginateWorkbookRowsDOM(rows, headerHTML, conceptHTML, subheadSample, footerSample, rowPrefs, theme);
 
     return pages.map(function (pageObj, pIdx) {
@@ -598,8 +626,8 @@
   function renderBatchHTML(rounds, profile, prefs) {
     const list = Array.isArray(rounds) ? rounds : [rounds];
     let html = '';
-    list.forEach(function (r) {
-      html += renderRoundProblemSheets(r, profile, prefs, list.length);
+    list.forEach(function (r, rIdx) {
+      html += renderRoundProblemSheets(r, profile, prefs, list.length, rIdx);
     });
     html += renderAnswerSheets(list, prefs);
     return html;
@@ -613,7 +641,11 @@
   function triggerPrint(rounds, profile, prefs) {
     const printRoot = document.getElementById('print-root');
     if (!printRoot) return;
-    const printPrefs = Object.assign({}, prefs || {}, { enableSlotTools: false });
+    const printPrefs = Object.assign({}, prefs || {}, {
+      enableSlotTools: false,
+      gradingMode: false,
+      gradingShowAnswers: false
+    });
     printRoot.innerHTML = renderBatchHTML(rounds, profile, printPrefs);
     const titlePrev = document.title;
     const first = Array.isArray(rounds) ? rounds[0] : rounds;
