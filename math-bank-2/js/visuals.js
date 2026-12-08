@@ -138,18 +138,25 @@
     const ticks = v.ticks || [];
     const jumps = v.jumps || [];
     const n = Math.max(2, ticks.length);
-    const W = 520;
-    const H = jumps.length ? 116 : 84;
-    const padX = 42;
-    const axisY = jumps.length ? 68 : 42;
+    const maxLabelLen = ticks.reduce(function (m, tk) {
+      const s = String(typeof tk === 'object' && tk ? (tk.label != null ? tk.label : (tk.value != null ? tk.value : '')) : (tk != null ? tk : ''));
+      return Math.max(m, s.length);
+    }, 0);
+    const isCompact = ticks.length <= 6 && maxLabelLen <= 4 && jumps.length <= 2;
+    const W = isCompact ? 320 : 520;
+    const H = isCompact ? (jumps.length ? 96 : 72) : (jumps.length ? 116 : 84);
+    const padX = isCompact ? 26 : 42;
+    const axisY = isCompact ? (jumps.length ? 54 : 34) : (jumps.length ? 68 : 42);
+    const fontSize = isCompact ? 13 : 13.5;
     const span = W - padX * 2;
     const stepX = span / (n - 1);
 
-    let svg = '<svg class="vis-svg vis-nl" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="수직선">';
+    let svg = '<svg class="vis-svg vis-nl' + (isCompact ? ' is-compact' : '') + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="수직선">';
     // Axis line with arrows
-    svg += '<line x1="16" y1="' + axisY + '" x2="' + (W - 16) + '" y2="' + axisY + '" stroke="#334155" stroke-width="2.6" stroke-linecap="round"/>';
-    svg += '<polyline points="23,' + (axisY - 5) + ' 15,' + axisY + ' 23,' + (axisY + 5) + '" fill="none" stroke="#334155" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
-    svg += '<polyline points="' + (W - 23) + ',' + (axisY - 5) + ' ' + (W - 15) + ',' + axisY + ' ' + (W - 23) + ',' + (axisY + 5) + '" fill="none" stroke="#334155" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    const arrowMargin = isCompact ? 10 : 16;
+    svg += '<line x1="' + arrowMargin + '" y1="' + axisY + '" x2="' + (W - arrowMargin) + '" y2="' + axisY + '" stroke="#334155" stroke-width="2.4" stroke-linecap="round"/>';
+    svg += '<polyline points="' + (arrowMargin + 6) + ',' + (axisY - 5) + ' ' + (arrowMargin - 1) + ',' + axisY + ' ' + (arrowMargin + 6) + ',' + (axisY + 5) + '" fill="none" stroke="#334155" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
+    svg += '<polyline points="' + (W - arrowMargin - 6) + ',' + (axisY - 5) + ' ' + (W - arrowMargin + 1) + ',' + axisY + ' ' + (W - arrowMargin - 6) + ',' + (axisY + 5) + '" fill="none" stroke="#334155" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>';
 
     // Optional minor sub-ticks
     if (v.subTicks && v.subTicks > 1) {
@@ -167,15 +174,15 @@
       const x1 = padX + j.fromIdx * stepX;
       const x2 = padX + j.toIdx * stepX;
       const midX = (x1 + x2) / 2;
-      const peakY = axisY - 38;
+      const peakY = axisY - (isCompact ? 31 : 38);
       const col = j.color || '#2563EB';
-      svg += '<path d="M ' + x1.toFixed(1) + ' ' + (axisY - 7) + ' Q ' + midX.toFixed(1) + ' ' + peakY + ' ' + x2.toFixed(1) + ' ' + (axisY - 7) + '" fill="none" stroke="' + col + '" stroke-width="2.2" stroke-dasharray="4,2"/>';
-      // Arrowhead near x2
+      svg += '<path d="M ' + x1.toFixed(1) + ' ' + (axisY - 7) + ' Q ' + midX.toFixed(1) + ' ' + peakY + ' ' + x2.toFixed(1) + ' ' + (axisY - 7) + '" fill="none" stroke="' + col + '" stroke-width="2.1" stroke-dasharray="4,2"/>';
       const dir = x2 >= x1 ? 1 : -1;
-      svg += '<polygon points="' + x2.toFixed(1) + ',' + (axisY - 7) + ' ' + (x2 - dir * 7).toFixed(1) + ',' + (axisY - 14) + ' ' + (x2 - dir * 1.5).toFixed(1) + ',' + (axisY - 16) + '" fill="' + col + '"/>';
+      svg += '<polygon points="' + x2.toFixed(1) + ',' + (axisY - 7) + ' ' + (x2 - dir * 6.5).toFixed(1) + ',' + (axisY - 13) + ' ' + (x2 - dir * 1.5).toFixed(1) + ',' + (axisY - 15) + '" fill="' + col + '"/>';
       if (j.label) {
-        svg += '<rect x="' + (midX - 24).toFixed(1) + '" y="' + (peakY - 8) + '" width="48" height="19" rx="9" fill="#EFF6FF" stroke="' + col + '" stroke-width="1.4"/>';
-        svg += '<text x="' + midX.toFixed(1) + '" y="' + (peakY + 5) + '" text-anchor="middle" font-size="11.5" font-weight="900" fill="' + col + '">' + esc(j.label) + '</text>';
+        const pw = isCompact ? 42 : 48;
+        svg += '<rect x="' + (midX - pw / 2).toFixed(1) + '" y="' + (peakY - 8) + '" width="' + pw + '" height="18" rx="9" fill="#EFF6FF" stroke="' + col + '" stroke-width="1.4"/>';
+        svg += '<text x="' + midX.toFixed(1) + '" y="' + (peakY + 4.5) + '" text-anchor="middle" font-size="11" font-weight="900" fill="' + col + '">' + esc(j.label) + '</text>';
       }
     });
 
@@ -183,17 +190,18 @@
     ticks.forEach(function (tk, i) {
       const x = padX + i * stepX;
       const hi = !!tk.highlight;
-      svg += '<line x1="' + x.toFixed(1) + '" y1="' + (axisY - 9) + '" x2="' + x.toFixed(1) + '" y2="' + (axisY + 9) + '" stroke="' + (hi ? '#EF4444' : '#1E293B') + '" stroke-width="' + (hi ? '3' : '2.2') + '"/>';
+      svg += '<line x1="' + x.toFixed(1) + '" y1="' + (axisY - 8) + '" x2="' + x.toFixed(1) + '" y2="' + (axisY + 8) + '" stroke="' + (hi ? '#EF4444' : '#1E293B') + '" stroke-width="' + (hi ? '2.8' : '2.1') + '"/>';
       if (tk.arrowLabel) {
-        svg += '<text x="' + x.toFixed(1) + '" y="' + (axisY - 22) + '" text-anchor="middle" font-size="13" font-weight="900" fill="#EF4444">' + esc(tk.arrowLabel) + '</text>';
-        svg += '<path d="M ' + x.toFixed(1) + ' ' + (axisY - 18) + ' L ' + x.toFixed(1) + ' ' + (axisY - 11) + '" stroke="#EF4444" stroke-width="2"/>';
+        svg += '<text x="' + x.toFixed(1) + '" y="' + (axisY - 20) + '" text-anchor="middle" font-size="12.5" font-weight="900" fill="#EF4444">' + esc(tk.arrowLabel) + '</text>';
+        svg += '<path d="M ' + x.toFixed(1) + ' ' + (axisY - 16) + ' L ' + x.toFixed(1) + ' ' + (axisY - 10) + '" stroke="#EF4444" stroke-width="2"/>';
       }
       if (tk.blank) {
-        const bw = 46;
-        svg += '<rect x="' + (x - bw / 2).toFixed(1) + '" y="' + (axisY + 14) + '" width="' + bw + '" height="24" rx="5" fill="#EFF6FF" stroke="#3B82F6" stroke-width="2"/>';
-        svg += '<text x="' + x.toFixed(1) + '" y="' + (axisY + 30.5) + '" text-anchor="middle" font-size="13" font-weight="900" fill="#2563EB">' + esc(tk.placeholder || '?') + '</text>';
+        const bw = isCompact ? 38 : 46;
+        const bh = isCompact ? 22 : 24;
+        svg += '<rect x="' + (x - bw / 2).toFixed(1) + '" y="' + (axisY + 12) + '" width="' + bw + '" height="' + bh + '" rx="5" fill="#EFF6FF" stroke="#3B82F6" stroke-width="1.9"/>';
+        svg += '<text x="' + x.toFixed(1) + '" y="' + (axisY + 12 + bh * 0.68).toFixed(1) + '" text-anchor="middle" font-size="' + fontSize + '" font-weight="900" fill="#2563EB">' + esc(tk.placeholder || '?') + '</text>';
       } else if (tk.label !== '' && tk.label != null) {
-        svg += '<text x="' + x.toFixed(1) + '" y="' + (axisY + 30) + '" text-anchor="middle" font-size="13.5" font-weight="800" fill="' + (hi ? '#DC2626' : '#1E293B') + '">' + esc(tk.label) + '</text>';
+        svg += '<text x="' + x.toFixed(1) + '" y="' + (axisY + (isCompact ? 27 : 30)) + '" text-anchor="middle" font-size="' + fontSize + '" font-weight="800" fill="' + (hi ? '#DC2626' : '#1E293B') + '">' + esc(tk.label) + '</text>';
       }
     });
 

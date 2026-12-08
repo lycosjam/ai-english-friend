@@ -128,29 +128,68 @@
     return stats;
   }
 
-  /* 정말 가로로 넓은 대형 도판만 1단(full), 나머지는 균일한 2단(half)으로 자동 판정 */
+  /* 데이터 밀도에 따라 대형 도판만 1단(full), 컴팩트한 도판은 2단(half)으로 자동 판정 */
   function resolvePrintWidth(q) {
     const v = q && q.visual;
     if (!v || !v.type) return 'half';
-    if (v.fullWidth === true) return 'full';
-    if (v.fullWidth === false) return 'half';
+    if (v.fullWidth === true || v.printWidth === 'full' || v.wide === true) return 'full';
+    if (v.fullWidth === false || v.printWidth === 'half' || v.compact === true) return 'half';
     const t = v.type;
-    if (t === 'ruler-error' || t === 'compare-bar' || t === 'ten-make-bridge') return 'full';
-    if (t === 'composite-pair' && v.layout !== 'col') return 'full';
-    if (t === 'shop-menu' && Array.isArray(v.items) && v.items.length >= 4) return 'full';
-    if (t === 'clock-diag' && Array.isArray(v.clocks) && v.clocks.length >= 2) return 'full';
-    if (
-      t === 'number-line' || t === 'interval-line' ||
-      t === 'ruler-measure' || t === 'clip-measure' ||
-      t === 'tape-overlap' || t === 'tape-part-whole' ||
-      t === 'time-line' || t === 'pattern-strip' || t === 'block-steps'
-    ) {
+
+    if (t === 'number-line') {
+      const ticks = Array.isArray(v.ticks) ? v.ticks : [];
+      const jumps = Array.isArray(v.jumps) ? v.jumps : [];
+      const maxLabelLen = ticks.reduce(function (mx, tk) {
+        const txt = String(typeof tk === 'object' && tk ? (tk.label != null ? tk.label : (tk.value != null ? tk.value : '')) : (tk != null ? tk : ''));
+        return Math.max(mx, txt.length);
+      }, 0);
+      return (ticks.length <= 6 && maxLabelLen <= 4 && jumps.length <= 2) ? 'half' : 'full';
+    }
+    if (t === 'interval-line') {
+      const cnt = (v.ticks || v.items || []).length;
+      return cnt <= 5 ? 'half' : 'full';
+    }
+    if (t === 'tape-part-whole' || t === 'ten-make-bridge') {
+      const rawLabels = [v.total, v.partA, v.partB].concat(Array.isArray(v.parts) ? v.parts : []);
+      const maxLen = rawLabels.reduce(function (mx, x) {
+        return Math.max(mx, String(x != null ? x : '').length);
+      }, 0);
+      return maxLen <= 5 ? 'half' : 'full';
+    }
+    if (t === 'compare-bar') {
+      const bars = v.bars || v.items || [];
+      return bars.length <= 2 ? 'half' : 'full';
+    }
+    if (t === 'tape-overlap') return 'half';
+    if (t === 'ruler-measure') {
+      const minV = v.minVal != null ? Number(v.minVal) : 0;
+      const maxV = v.maxVal != null ? Number(v.maxVal) : 12;
+      const stepV = Number(v.step) || 1;
+      const tickCnt = Math.round(Math.max(1, maxV - minV) / stepV);
+      return tickCnt <= 12 ? 'half' : 'full';
+    }
+    if (t === 'time-line') {
+      const nodes = Array.isArray(v.nodes) ? v.nodes : [];
+      return nodes.length <= 4 ? 'half' : 'full';
+    }
+    if (t === 'ruler-error' || t === 'clip-measure') {
       return 'full';
     }
-    if (t === 'analog-clock' && Array.isArray(v.clocks) && v.clocks.length >= 2) return 'full';
+    if (t === 'composite-pair') return 'half';
+    if (t === 'shop-menu' && Array.isArray(v.items) && v.items.length >= 4) return 'full';
+    if (t === 'clock-diag' && Array.isArray(v.clocks) && v.clocks.length >= 3) return 'full';
+    if (t === 'pattern-strip') {
+      const items = Array.isArray(v.items) ? v.items : [];
+      return items.length <= 10 ? 'half' : 'full';
+    }
+    if (t === 'block-steps') {
+      const steps = Array.isArray(v.steps) ? v.steps : [];
+      return steps.length <= 4 ? 'half' : 'full';
+    }
+    if (t === 'analog-clock' && Array.isArray(v.clocks) && v.clocks.length >= 3) return 'full';
     if (t === 'data-table' && ((v.headers && v.headers.length >= 6) || (v.items && v.items.length >= 5))) return 'full';
     if (t === 'dot-graph' && v.items && v.items.length >= 5) return 'full';
-    if (t === 'info-table' && v.headers && v.headers.length >= 5) return 'full';
+    if (t === 'info-table' && v.headers && v.headers.length >= 6) return 'full';
     return 'half';
   }
 
@@ -1142,6 +1181,29 @@
     return nextQ;
   }
 
+  function generateSingleByType(unitId, templateId, opts) {
+    opts = opts || {};
+    rerollSeq += 1;
+    const rng = MathBank.prng.create('REV1-' + Date.now().toString(36) + '-' + rerollSeq);
+    const usedFps = Object.assign({}, opts.usedFps || {});
+    let tpl = (templateId && templateMap[templateId]) ? templateMap[templateId] : null;
+    if (!tpl && unitId) {
+      const pool = getTemplates({ unitIds: [unitId] });
+      if (templateId) {
+        tpl = pool.find(function (t) { return t.id === templateId; }) || null;
+      }
+      if (!tpl && pool.length) tpl = rng.pick(pool);
+    }
+    if (!tpl) return null;
+    const nextQ = instantiateFromTemplate(tpl, rng, usedFps, 28, { lessonId: opts.lessonId || '' });
+    if (nextQ) {
+      nextQ.patternGroup = classifyTemplatePatternGroup(tpl);
+      nextQ.patternGroupLabel = getPatternGroupMeta(nextQ.patternGroup).short;
+      nextQ.layoutWidth = resolvePrintWidth(nextQ);
+    }
+    return nextQ;
+  }
+
   function getWrongGroupKey(w) {
     if (!w) return '';
     const q = w.question || {};
@@ -1168,6 +1230,7 @@
       const pMeta = getPatternGroupMeta(pGroup);
       const wCnt = Math.max(1, Number(w.wrongCount) || 1);
       const lastAt = w.lastWrongAt || w.addedAt || '';
+      const stVal = w.status === 'unsure' ? 'unsure' : 'wrong';
 
       if (!groupsMap[gk]) {
         const entry = {
@@ -1184,6 +1247,9 @@
           misconception: !!(w.misconception || q.misconception || (tpl && tpl.misconception)),
           itemCount: 0,
           totalWrongCount: 0,
+          hasWrong: false,
+          hasUnsure: false,
+          primaryStatus: stVal,
           lastWrongAt: lastAt,
           samplePrompt: String(w.prompt || q.prompt || q.expr || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim(),
           items: []
@@ -1194,6 +1260,8 @@
       const g = groupsMap[gk];
       g.itemCount += 1;
       g.totalWrongCount += wCnt;
+      if (stVal === 'unsure') g.hasUnsure = true; else g.hasWrong = true;
+      g.primaryStatus = g.hasWrong ? 'wrong' : 'unsure';
       if (lastAt && (!g.lastWrongAt || lastAt > g.lastWrongAt)) g.lastWrongAt = lastAt;
       g.items.push(w);
     });
@@ -1214,6 +1282,7 @@
     buildPatternSet: buildPatternSet,
     buildPatternMultiRoundBatch: buildPatternMultiRoundBatch,
     rerollSingleQuestion: rerollSingleQuestion,
+    generateSingleByType: generateSingleByType,
     getWrongGroupKey: getWrongGroupKey,
     getGroupedWrongStats: getGroupedWrongStats,
     registerTemplates: registerTemplates,

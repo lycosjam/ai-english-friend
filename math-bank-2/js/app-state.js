@@ -45,7 +45,7 @@
       sheetState: {
         source: 'curriculum',     // 'curriculum' | 'wrong'
         semester: '2-2', // '2-1' | '2-2' | 'all'
-        unitIds: ['2-2-u1'],
+        unitIds: [],
         lessonId: 'all',          // 하위 호환용 ('all' | 단일차시id | 'custom')
         lessonMap: {},            // { [unitId]: [lessonId, ...] } 비어있으면 단원 전체
         sourceMode: 'all',        // 'all' | 'base' | 'variant' | 'misconception' | 'split'
@@ -62,17 +62,25 @@
         includeAnswers: true,
         roundsCount: 1,
         seed: MathBank.prng.makeCode('WB'),
-        // v3 3탭 직관 학습지 상태
-        activeTab: 'quick', // 'quick' | 'custom' | 'wrong'
+        // v4 4탭 직관 학습지 · 발행·채점 · 복습 끼워넣기 상태
+        activeTab: 'quick', // 'quick' | 'custom' | 'wrong' | 'history'
         quickRecipe: 'review', // 'preview' | 'review' | 'unitTest' | 'miscTrap'
         quickCount: 12,
         patternCounts: { concept: 3, basic: 4, repr: 2, misc: 2, word: 1, adv: 2 },
         arrangeMode: 'warmup', // 'warmup' | 'zigzag' | 'unitBlock' | 'mixed'
-        customSlots: null, // { sig, questions, lockedIds }
-        wrongFilter: 'all', // 'all' | 'repeat' | 'misc' | 'recent'
+        customSlots: null, // { sig, questions, lockedMap }
+        wrongFilter: 'all', // 'all' | 'wrong' | 'unsure' | 'repeat' | 'misc' | 'recent'
+        wrongReissueMode: 'variant', // 'variant' | 'exact'
         selectedWrongKeys: [],
         wrongRepeatMult: 2,
-        wrongMixReview: false
+        wrongMixReview: false,
+        reviewInjectCount: 0, // 0 | 2 | 4
+        reviewInjectFilter: 'all', // 'all' | 'wrong' | 'unsure'
+        gradingSheetId: null,
+        gradingShowAnswers: true,
+        gradingReviewFilter: 'all', // 'all' | 'wrong' | 'unsure'
+        gradingReviewMode: 'variant', // 'variant' | 'exact'
+        historyReviewRounds: null
       },
 
       // A4 미리보기 표시 모드: 'fit'(한 화면에 A4 전체 맞춤) | 'actual'(100% 크게 보기)
