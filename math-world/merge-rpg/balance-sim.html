@@ -6,21 +6,40 @@
   <title>Merge RPG 자동 밸런스 시뮬레이터</title>
   <style>
     :root { color-scheme: light only; }
-    body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 16px; }
-    .wrap { max-width: 960px; margin: 0 auto; }
-    h1 { font-size: 20px; margin: 0 0 12px; }
-    .panel { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Noto Sans KR', system-ui, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 14px; }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    h1 { font-size: 19px; margin: 0 0 10px; }
+    .panel { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 14px; margin-bottom: 12px; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; align-items: end; }
     label { display: flex; flex-direction: column; gap: 4px; font-size: 12px; font-weight: 700; color: #334155; }
-    input, select { padding: 7px 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; }
-    button { background: #2563eb; color: #fff; border: 0; border-radius: 8px; padding: 10px 16px; font-size: 14px; font-weight: 800; cursor: pointer; }
-    button:hover { background: #1d4ed8; }
-    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    input, select { padding: 8px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 14px; background: #fff; color: #0f172a; }
+    .btn-row { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    button { border: 0; border-radius: 8px; padding: 10px 14px; font-size: 13.5px; font-weight: 800; cursor: pointer; }
+    .btn-primary { background: #2563eb; color: #fff; }
+    .btn-primary:hover { background: #1d4ed8; }
+    .btn-copy { background: #059669; color: #fff; }
+    .btn-copy:hover { background: #047857; }
+    .btn-compare { background: #7c3aed; color: #fff; }
+    .btn-compare:hover { background: #6d28d9; }
+    .btn-ghost { background: #e2e8f0; color: #1e293b; }
+    .status { font-size: 12.5px; font-weight: 700; padding: 8px 10px; border-radius: 8px; margin-bottom: 12px; display: none; }
+    .status.is-ok { display: block; background: #ecfdf5; color: #065f46; border: 1px solid #6ee7b7; }
+    .status.is-err { display: block; background: #fef2f2; color: #991b1b; border: 1px solid #fca5a5; }
+    .summary { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; margin-bottom: 12px; }
     .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px 12px; }
     .card small { display: block; color: #64748b; font-size: 11px; }
-    .card strong { font-size: 18px; color: #0f172a; }
-    table { width: 100%; border-collapse: collapse; background: #fff; font-size: 13px; border: 1px solid #cbd5e1; }
-    th, td { padding: 7px 8px; border-bottom: 1px solid #e2e8f0; text-align: center; }
+    .card strong { font-size: 17px; color: #0f172a; }
+    .copy-wrap { display: none; margin-bottom: 12px; }
+    .copy-wrap.is-open { display: block; }
+    .copy-wrap textarea {
+      width: 100%; height: 220px; font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px; padding: 10px; border: 1px solid #94a3b8; border-radius: 10px;
+      background: #fff; color: #0f172a; resize: vertical;
+    }
+    .table-wrap { overflow-x: auto; border: 1px solid #cbd5e1; border-radius: 10px; background: #fff; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 600px; }
+    th, td { padding: 7px 6px; border-bottom: 1px solid #e2e8f0; text-align: center; }
     th { background: #f1f5f9; font-weight: 800; position: sticky; top: 0; }
     tr.is-wall { background: #fef2f2; }
     .badge { display: inline-block; padding: 2px 6px; border-radius: 999px; font-size: 11px; font-weight: 800; background: #e2e8f0; }
@@ -31,6 +50,8 @@
 <body>
   <div class="wrap">
     <h1>신화·삼국지 머지 RPG 자동 밸런스 시뮬레이터</h1>
+
+    <div id="status" class="status"></div>
 
     <div class="panel">
       <div class="grid">
@@ -50,87 +71,118 @@
           <input id="runs" type="number" min="1" max="30" value="10" />
         </label>
         <label>
-          재료 EXP 비율 (현재 1.0 / 권장 0.3)
+          재료 EXP 비율 (원본 1.0 / 권장 0.3)
           <input id="feedRatio" type="number" step="0.05" min="0.1" max="1.5" value="1.0" />
         </label>
         <label>
-          물약 EXP (현재 20 / 권장 10)
-          <input id="potionExp" type="number" step="1" min="5" max="50" value="20" />
+          물약 EXP (원본 자동 로드 / 권장 10)
+          <input id="potionExp" type="number" step="1" min="5" max="100" value="20" />
         </label>
-        <button id="runBtn" type="button">자동 시뮬레이션 실행</button>
       </div>
+
+      <div class="btn-row">
+        <button id="runBtn" class="btn-primary" type="button">시뮬레이션 실행</button>
+        <button id="copyBtn" class="btn-copy" type="button">현재 결과 복사</button>
+        <button id="compareCopyBtn" class="btn-compare" type="button">원본 vs 권장(0.3/10) 비교 복사</button>
+        <button id="toggleBoxBtn" class="btn-ghost" type="button">텍스트 미리보기</button>
+      </div>
+
       <div class="note">
-        * <strong>재료 EXP 비율</strong>을 <code>1.0</code>(현재 코드)과 <code>0.3</code>(약 3~4마리=Lv.5)으로 번갈아 실행해 일일 클리어 속도를 비교해 보세요.<br/>
-        * 붉은 행은 당일 추가 클리어가 0.5개 미만인 <strong>정체(막힘) 구간</strong>입니다. 기존 플레이 세이브(아이1·아이2)는 건드리지 않습니다.
+        * 설정값을 바꾼 뒤 바로 <strong>현재 결과 복사</strong>를 눌러도 새 설정으로 자동 재계산하여 복사합니다.<br/>
+        * 복사 리포트에는 화면 설정값뿐 아니라 <code>merge-config.js</code>의 실제 등급별 전투력·만렙EXP·재료EXP·스테이지 배율이 함께 포함됩니다.<br/>
+        * 붉은 행은 당일 추가 돌파가 0.5개 미만인 <strong>막힘(정체) 구간</strong>이며, 기존 플레이 세이브(아이1·아이2)는 건드리지 않습니다.
       </div>
     </div>
 
+    <div id="copyWrap" class="copy-wrap">
+      <textarea id="copyBox" readonly placeholder="복사할 리포트 텍스트가 여기에 표시됩니다."></textarea>
+    </div>
+
     <div id="summary" class="summary"></div>
-    <div id="output"></div>
+    <div id="output" class="table-wrap"></div>
   </div>
 
   <script type="module">
-    import { GRADES, GRADE_MAP, RULES } from './js/data/merge-config.js?v=20261209h';
-    import { EQUIP_CATALOG, EQUIP_GRADE_MAP } from './js/data/merge-catalog.js?v=20261209h';
-    import { HERO_MAP } from './js/data/merge-heroes.js?v=20261209h';
-    import { mergeStore } from './js/core/merge-store.js?v=20261209h';
-    import {
-      summonAll, usePotion, feedHeroes, mergeHeroes, getMergeReadyGrades,
-      canUseAsMaterial, getRemainingExpToMax, computeHeroStats, getPartyTotalPower, setPartySlot
-    } from './js/core/merge-roster.js?v=20261209h';
-    import { buyEquipment, upgradeEquipment, autoEquipParty } from './js/core/merge-shop.js?v=20261209h';
-    import { MergeBattleSim } from './js/core/merge-battle-sim.js?v=20261209h';
+    const statusEl = document.getElementById('status');
+    const copyWrapEl = document.getElementById('copyWrap');
+    const copyBoxEl = document.getElementById('copyBox');
 
-    const GRADE_NAMES = GRADES.map((g) => g.name);
+    function setStatus(msg, isError = false) {
+      statusEl.textContent = msg;
+      statusEl.className = 'status ' + (isError ? 'is-err' : 'is-ok');
+    }
+
+    async function loadEngineModules() {
+      const bases = ['./js', './merge-rpg/js'];
+      const v = '?v=20261209h';
+      let lastErr = null;
+      for (const base of bases) {
+        try {
+          const [cfg, cat, heroes, store, roster, shop, battle] = await Promise.all([
+            import(`${base}/data/merge-config.js${v}`),
+            import(`${base}/data/merge-catalog.js${v}`),
+            import(`${base}/data/merge-heroes.js${v}`),
+            import(`${base}/core/merge-store.js${v}`),
+            import(`${base}/core/merge-roster.js${v}`),
+            import(`${base}/core/merge-shop.js${v}`),
+            import(`${base}/core/merge-battle-sim.js${v}`)
+          ]);
+          return { base, ...cfg, ...cat, ...heroes, ...store, ...roster, ...shop, ...battle };
+        } catch (err) {
+          lastErr = err;
+        }
+      }
+      throw lastErr || new Error('merge-rpg JS 파일을 찾을 수 없습니다.');
+    }
+
+    let M = null;
+    let lastReport = null;
 
     function optimizeParty(s) {
       const scored = [...s.heroes].map((h) => ({
         h,
-        role: HERO_MAP[h.heroId].role,
-        power: computeHeroStats(h, s).power
+        role: M.HERO_MAP[h.heroId].role,
+        power: M.computeHeroStats(h, s).power
       })).sort((a, b) => b.power - a.power);
 
       const top3 = scored.slice(0, 3);
       if (top3.length === 0) return;
 
-      // 근거리(탱커)가 있으면 앞줄(0번) 우선 배치
       const meleeIdx = top3.findIndex((x) => x.role === 'melee');
       if (meleeIdx > 0) {
         const [m] = top3.splice(meleeIdx, 1);
         top3.unshift(m);
       }
       for (let i = 0; i < 3; i++) {
-        setPartySlot(i, top3[i] ? top3[i].h.uid : null);
+        M.setPartySlot(i, top3[i] ? top3[i].h.uid : null);
       }
-      autoEquipParty();
+      M.autoEquipParty();
     }
 
     function autoShop(s) {
-      // 캐쉬가 충분하면 가장 높은 등급 장비 구매 → 남으면 장착 무기/의상 강화
       const slots = ['weapon', 'armor', 'helm'];
       const gradesDesc = ['legendary', 'rare', 'uncommon', 'common'];
 
       for (const gId of gradesDesc) {
-        const price = EQUIP_GRADE_MAP[gId].price;
+        const price = M.EQUIP_GRADE_MAP[gId].price;
         for (const sl of slots) {
           const ownedSameOrBetter = s.equipments.filter(
-            (e) => e.slot === sl && GRADE_MAP[e.grade].order >= GRADE_MAP[gId].order
+            (e) => e.slot === sl && M.GRADE_MAP[e.grade].order >= M.GRADE_MAP[gId].order
           ).length;
-          if (ownedSameOrBetter < 3 && mergeStore.getCash() >= price) {
-            const cat = EQUIP_CATALOG.find((c) => c.slot === sl && c.grade === gId);
-            if (cat) buyEquipment(cat.key);
+          if (ownedSameOrBetter < 3 && M.mergeStore.getCash() >= price) {
+            const cat = M.EQUIP_CATALOG.find((c) => c.slot === sl && c.grade === gId);
+            if (cat) M.buyEquipment(cat.key);
           }
         }
       }
-      autoEquipParty();
+      M.autoEquipParty();
 
-      // 장착 중인 무기/의상 강화
       const equipped = s.equipments
         .filter((e) => e.equippedBy && e.slot !== 'helm' && e.level < 5)
-        .sort((a, b) => GRADE_MAP[b.grade].order - GRADE_MAP[a.grade].order);
+        .sort((a, b) => M.GRADE_MAP[b.grade].order - M.GRADE_MAP[a.grade].order);
       for (const eq of equipped) {
         while (eq.level < 5) {
-          const res = upgradeEquipment(eq.uid);
+          const res = M.upgradeEquipment(eq.uid);
           if (!res.ok) break;
         }
       }
@@ -140,17 +192,15 @@
       for (let guard = 0; guard < 40; guard++) {
         let progressed = false;
 
-        // 1) Lv.5 합체 짝꿍이 있으면 최우선 합성
-        const ready = getMergeReadyGrades();
+        const ready = M.getMergeReadyGrades();
         if (ready.length > 0) {
           const top = ready[ready.length - 1];
-          const res = mergeHeroes(top.heroes[0].uid, top.heroes[1].uid, { allowPartyReplace: true });
+          const res = M.mergeHeroes(top.heroes[0].uid, top.heroes[1].uid, { allowPartyReplace: true });
           if (res.ok) { progressed = true; continue; }
         }
 
         optimizeParty(s);
 
-        // 2) 육성 대상 선정: 같은 등급 2명 이상(합성 후보) 중 최고 등급 → 없으면 파티 주력
         const byGrade = {};
         s.heroes.forEach((h) => {
           if (h.grade === 'mythic') return;
@@ -159,9 +209,9 @@
         });
 
         let target = null;
-        for (let i = GRADES.length - 2; i >= 0; i--) {
-          const gId = GRADES[i].id;
-          const list = (byGrade[gId] || []).filter((h) => getRemainingExpToMax(h) > 0);
+        for (let i = M.GRADES.length - 2; i >= 0; i--) {
+          const gId = M.GRADES[i].id;
+          const list = (byGrade[gId] || []).filter((h) => M.getRemainingExpToMax(h) > 0);
           if ((byGrade[gId] || []).length >= 2 && list.length > 0) {
             list.sort((a, b) => b.level - a.level || b.exp - a.exp);
             target = list[0];
@@ -171,24 +221,22 @@
         if (!target) {
           const partyTargets = s.party
             .map((uid) => s.heroes.find((h) => h.uid === uid))
-            .filter((h) => h && getRemainingExpToMax(h) > 0)
-            .sort((a, b) => GRADE_MAP[b.grade].order - GRADE_MAP[a.grade].order || b.level - a.level);
+            .filter((h) => h && M.getRemainingExpToMax(h) > 0)
+            .sort((a, b) => M.GRADE_MAP[b.grade].order - M.GRADE_MAP[a.grade].order || b.level - a.level);
           target = partyTargets[0] || null;
         }
 
-        // 3) 물약 우선 사용
         if (target && s.potions > 0) {
-          const res = usePotion(target.uid, 1);
+          const res = M.usePotion(target.uid, 1);
           if (res.ok) { progressed = true; continue; }
         }
 
-        // 4) 잉여 재료 영웅 먹이기 (합성 짝꿍 2명은 남기고, 하위 등급 또는 3마리 이상일 때만 재료 사용)
         if (target) {
-          const tOrder = GRADE_MAP[target.grade].order;
+          const tOrder = M.GRADE_MAP[target.grade].order;
           const fodder = s.heroes.find((m) => {
             if (m.uid === target.uid) return false;
-            if (!canUseAsMaterial(m, 'feed').ok) return false;
-            const mOrder = GRADE_MAP[m.grade].order;
+            if (!M.canUseAsMaterial(m, 'feed').ok) return false;
+            const mOrder = M.GRADE_MAP[m.grade].order;
             if (mOrder > tOrder) return false;
             const sameCnt = (byGrade[m.grade] || []).length;
             if (mOrder === tOrder && sameCnt < 3) return false;
@@ -196,7 +244,7 @@
             return true;
           });
           if (fodder) {
-            const res = feedHeroes(target.uid, [fodder.uid]);
+            const res = M.feedHeroes(target.uid, [fodder.uid]);
             if (res.ok) { progressed = true; continue; }
           }
         }
@@ -210,7 +258,7 @@
 
     function runHeadlessBattle(stageNum) {
       let finishRes = null;
-      const sim = new MergeBattleSim({
+      const sim = new M.MergeBattleSim({
         onFinish(r) { finishRes = r; }
       });
       sim.setSpeed(2);
@@ -225,17 +273,23 @@
       return { victory: Boolean(finishRes && finishRes.victory), elapsed: sim.elapsed };
     }
 
-    function runSimulation() {
-      const mode = document.getElementById('mode').value;
-      const days = Math.max(1, Math.min(90, Number(document.getElementById('days').value) || 30));
-      const runs = Math.max(1, Math.min(30, Number(document.getElementById('runs').value) || 10));
-      const feedRatio = Math.max(0.1, Number(document.getElementById('feedRatio').value) || 1.0);
-      const potionExp = Math.max(5, Number(document.getElementById('potionExp').value) || 20);
+    function executeSim(params) {
+      const { mode, days, runs, feedRatio, potionExp } = params;
+      const GRADE_NAMES = M.GRADES.map((g) => g.name);
+      const origFeeds = M.GRADES.map((g) => g.feedExp);
+      const origPotion = M.RULES.POTION_EXP;
+      const origSave = M.mergeStore.save;
+      const prevPid = M.mergeStore.getState().profileId;
 
-      const origFeeds = GRADES.map((g) => g.feedExp);
-      const origPotion = RULES.POTION_EXP;
-      const origSave = mergeStore.save;
-      const prevPid = mergeStore.getState().profileId;
+      const appliedGrades = M.GRADES.map((g, i) => ({
+        name: g.name,
+        power: g.basePower,
+        lv5: g.totalToLv5,
+        feed: g.id === 'mythic' ? 0 : Math.max(1, Math.round(origFeeds[i] * feedRatio))
+      }));
+      const stageMults = [5, 10, 20, 30]
+        .map((st) => `ST.${st}=x${M.getStageMultiplier(st).toFixed(2)}`)
+        .join(', ');
 
       const dayStats = Array.from({ length: days }, () => ({
         clearedSum: 0, clearedMin: Infinity, clearedMax: 0,
@@ -244,41 +298,39 @@
       }));
 
       try {
-        GRADES.forEach((g, i) => {
-          if (g.id !== 'mythic') g.feedExp = Math.max(1, Math.round(origFeeds[i] * feedRatio));
+        M.GRADES.forEach((g, i) => {
+          if (g.id !== 'mythic') g.feedExp = appliedGrades[i].feed;
         });
-        RULES.POTION_EXP = potionExp;
-        mergeStore.save = () => {};
+        M.RULES.POTION_EXP = potionExp;
+        M.mergeStore.save = () => {};
 
         for (let r = 0; r < runs; r++) {
-          mergeStore.loadProfile('sim_bench');
-          mergeStore.resetCurrentProfile();
+          M.mergeStore.loadProfile('sim_bench');
+          M.mergeStore.resetCurrentProfile();
 
           for (let d = 0; d < days; d++) {
-            const s = mergeStore.getState();
-            if (d > 0) mergeStore.resetDailyCounters(true);
+            const s = M.mergeStore.getState();
+            if (d > 0) M.mergeStore.resetDailyCounters(true);
 
-            // 당일 학습 보상 수급
             const mLoops = mode === 'max' ? 3 : 1;
             const dLoops = mode === 'max' ? 2 : 1;
-            for (let i = 0; i < mLoops; i++) mergeStore.recordDungeonClear('mountain', { grantCash: true });
-            for (let i = 0; i < dLoops; i++) mergeStore.recordDungeonClear('desert', { grantCash: true });
-            mergeStore.recordDungeonClear('english', { grantCash: true });
+            for (let i = 0; i < mLoops; i++) M.mergeStore.recordDungeonClear('mountain', { grantCash: true });
+            for (let i = 0; i < dLoops; i++) M.mergeStore.recordDungeonClear('desert', { grantCash: true });
+            M.mergeStore.recordDungeonClear('english', { grantCash: true });
 
-            summonAll();
+            M.summonAll();
             autoGrow(s);
 
             const beforeCleared = s.stage.highestCleared;
             let wallStage = s.stage.current;
 
-            for (let tries = 0; tries < 40; tries++) {
+            for (let tries = 0; tries < 50; tries++) {
               const targetStage = s.stage.current;
               const bRes = runHeadlessBattle(targetStage);
               dayStats[d].battleTimeSum += bRes.elapsed;
               dayStats[d].battleCnt += 1;
 
               if (bRes.victory) {
-                // 보스 클리어 물약 보상 즉시 반영
                 if (s.potions > 0) autoGrow(s);
                 wallStage = s.stage.current;
               } else {
@@ -293,71 +345,194 @@
             st.clearedMin = Math.min(st.clearedMin, curCleared);
             st.clearedMax = Math.max(st.clearedMax, curCleared);
             st.deltaSum += (curCleared - beforeCleared);
-            st.powerSum += getPartyTotalPower(s);
-            const maxG = Math.max(...s.heroes.map((h) => GRADE_MAP[h.grade].order));
+            st.powerSum += M.getPartyTotalPower(s);
+            const maxG = Math.max(...s.heroes.map((h) => M.GRADE_MAP[h.grade].order));
             st.topGradeSum += maxG;
             st.wallCounts[wallStage] = (st.wallCounts[wallStage] || 0) + 1;
           }
         }
       } finally {
-        GRADES.forEach((g, i) => { g.feedExp = origFeeds[i]; });
-        RULES.POTION_EXP = origPotion;
-        mergeStore.save = origSave;
-        mergeStore.loadProfile(prevPid);
+        M.GRADES.forEach((g, i) => { g.feedExp = origFeeds[i]; });
+        M.RULES.POTION_EXP = origPotion;
+        M.mergeStore.save = origSave;
+        M.mergeStore.loadProfile(prevPid);
       }
 
-      // 요약 카드 & 결과 표 렌더링
-      const last = dayStats[days - 1];
-      const day1 = dayStats[0];
-      const day7 = dayStats[Math.min(6, days - 1)];
+      const rows = dayStats.map((st, idx) => {
+        const avgCleared = st.clearedSum / runs;
+        const avgDelta = st.deltaSum / runs;
+        const avgPower = Math.round(st.powerSum / runs);
+        const avgGradeIdx = Math.min(GRADE_NAMES.length - 1, Math.round(st.topGradeSum / runs));
+        const avgSec = st.battleCnt ? Number((st.battleTimeSum / st.battleCnt).toFixed(1)) : 0;
+        const topWall = Object.entries(st.wallCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
+        return {
+          day: idx + 1,
+          avgCleared,
+          minCleared: st.clearedMin,
+          maxCleared: st.clearedMax,
+          avgDelta,
+          topWall,
+          isBossWall: topWall !== '-' && Number(topWall) % 5 === 0,
+          avgPower,
+          topGrade: GRADE_NAMES[avgGradeIdx],
+          avgSec,
+          isWallDay: avgDelta < 0.5
+        };
+      });
+
+      return { params, appliedGrades, stageMults, rows };
+    }
+
+    function formatSingleReport(rep, title) {
+      const { params, appliedGrades, stageMults, rows } = rep;
+      const modeLabel = params.mode === 'max' ? '최대 1턴(420C/뽑기3/물약5)' : '기본 1턴(195C/뽑기3/물약2)';
+      const pick = (d) => rows[Math.min(d, rows.length) - 1];
+      const d1 = pick(1), d7 = pick(7), d14 = pick(14), dLast = rows[rows.length - 1];
+      const wallDays = rows.filter((r) => r.isWallDay).map((r) => `D${r.day}(ST.${r.topWall})`);
+      const gradeSpec = appliedGrades
+        .map((g) => `${g.name}(전투력${g.power}/만렙${g.lv5}/재료${g.feed})`)
+        .join(', ');
+
+      const lines = [
+        `[${title}]`,
+        `- 조건: ${modeLabel} | ${params.days}일 × ${params.runs}회 평균 | 재료비율=${params.feedRatio} | 물약EXP=${params.potionExp}`,
+        `- 등급스펙: ${gradeSpec}`,
+        `- 스테이지배율: ${stageMults}`,
+        `- 핵심 도달: 1일차 ST.${d1.avgCleared.toFixed(1)} / 7일차 ST.${d7.avgCleared.toFixed(1)} / 14일차 ST.${d14.avgCleared.toFixed(1)} / ${params.days}일차 ST.${dLast.avgCleared.toFixed(1)} (일평균 +${(dLast.avgCleared / params.days).toFixed(2)})`,
+        `- 정체일(돌파<0.5): ${wallDays.length ? wallDays.join(', ') : '없음'}`,
+        '',
+        '일차 | 평균도달(최소~최대) | 당일돌파 | 주막힘 | 전투력 | 최고등급 | 전투시간',
+        ...rows.map((r) =>
+          `Day ${r.day} | ${r.avgCleared.toFixed(1)} (${r.minCleared}~${r.maxCleared}) | +${r.avgDelta.toFixed(1)} | ST.${r.topWall}${r.isBossWall ? '(B)' : ''} | ${r.avgPower} | ${r.topGrade} | ${r.avgSec}초`
+        )
+      ];
+      return lines.join('\n');
+    }
+
+    function renderReport(rep) {
+      const { params, rows } = rep;
+      const d1 = rows[0];
+      const d7 = rows[Math.min(6, rows.length - 1)];
+      const dLast = rows[rows.length - 1];
+
       document.getElementById('summary').innerHTML = `
-        <div class="card"><small>1일차 평균 도달</small><strong>STAGE ${(day1.clearedSum / runs).toFixed(1)}</strong></div>
-        <div class="card"><small>7일차 평균 도달</small><strong>STAGE ${(day7.clearedSum / runs).toFixed(1)}</strong></div>
-        <div class="card"><small>${days}일차 평균 도달</small><strong>STAGE ${(last.clearedSum / runs).toFixed(1)}</strong></div>
-        <div class="card"><small>하루 평균 전진</small><strong>+${(last.clearedSum / runs / days).toFixed(2)} 스테이지</strong></div>
+        <div class="card"><small>1일차 평균 도달</small><strong>STAGE ${d1.avgCleared.toFixed(1)}</strong></div>
+        <div class="card"><small>7일차 평균 도달</small><strong>STAGE ${d7.avgCleared.toFixed(1)}</strong></div>
+        <div class="card"><small>${params.days}일차 평균 도달</small><strong>STAGE ${dLast.avgCleared.toFixed(1)}</strong></div>
+        <div class="card"><small>하루 평균 전진</small><strong>+${(dLast.avgCleared / params.days).toFixed(2)} 스테이지</strong></div>
       `;
 
-      const rows = dayStats.map((st, idx) => {
-        const avgCleared = (st.clearedSum / runs).toFixed(1);
-        const avgDelta = st.deltaSum / runs;
-        const avgPower = Math.round(st.powerSum / runs).toLocaleString();
-        const avgGradeIdx = Math.min(GRADE_NAMES.length - 1, Math.round(st.topGradeSum / runs));
-        const avgSec = st.battleCnt ? (st.battleTimeSum / st.battleCnt).toFixed(1) : '-';
-        const topWall = Object.entries(st.wallCounts).sort((a, b) => b[1] - a[1])[0]?.[0] || '-';
-        const isBossWall = topWall !== '-' && Number(topWall) % 5 === 0;
-        const wallClass = avgDelta < 0.5 ? 'is-wall' : '';
-
-        return `<tr class="${wallClass}">
-          <td><strong>Day ${idx + 1}</strong></td>
-          <td>${avgCleared} <small style="color:#64748b">(${st.clearedMin}~${st.clearedMax})</small></td>
-          <td>+${avgDelta.toFixed(1)}</td>
-          <td><span class="badge ${isBossWall ? 'boss' : ''}">ST.${topWall}${isBossWall ? ' BOSS' : ''}</span></td>
-          <td>${avgPower}</td>
-          <td>${GRADE_NAMES[avgGradeIdx]}</td>
-          <td>${avgSec}초</td>
-        </tr>`;
-      }).join('');
+      const tbody = rows.map((r) => `
+        <tr class="${r.isWallDay ? 'is-wall' : ''}">
+          <td><strong>Day ${r.day}</strong></td>
+          <td>${r.avgCleared.toFixed(1)} <small style="color:#64748b">(${r.minCleared}~${r.maxCleared})</small></td>
+          <td>+${r.avgDelta.toFixed(1)}</td>
+          <td><span class="badge ${r.isBossWall ? 'boss' : ''}">ST.${r.topWall}${r.isBossWall ? ' BOSS' : ''}</span></td>
+          <td>${r.avgPower.toLocaleString()}</td>
+          <td>${r.topGrade}</td>
+          <td>${r.avgSec}초</td>
+        </tr>
+      `).join('');
 
       document.getElementById('output').innerHTML = `
         <table>
           <thead>
             <tr>
               <th>일차</th>
-              <th>평균 도달 스테이지 (최소~최대)</th>
-              <th>당일 돌파 수</th>
-              <th>주로 막힌 스테이지</th>
-              <th>평균 파티 전투력</th>
-              <th>최고 영웅 등급</th>
-              <th>평균 전투 시간</th>
+              <th>평균 도달 (최소~최대)</th>
+              <th>당일 돌파</th>
+              <th>주 막힘</th>
+              <th>파티 전투력</th>
+              <th>최고 등급</th>
+              <th>전투 시간</th>
             </tr>
           </thead>
-          <tbody>${rows}</tbody>
+          <tbody>${tbody}</tbody>
         </table>
       `;
     }
 
-    document.getElementById('runBtn').addEventListener('click', runSimulation);
-    runSimulation();
+    function readParams() {
+      return {
+        mode: document.getElementById('mode').value,
+        days: Math.max(1, Math.min(90, Number(document.getElementById('days').value) || 30)),
+        runs: Math.max(1, Math.min(30, Number(document.getElementById('runs').value) || 10)),
+        feedRatio: Math.max(0.1, Number(document.getElementById('feedRatio').value) || 1.0),
+        potionExp: Math.max(5, Number(document.getElementById('potionExp').value) || 20)
+      };
+    }
+
+    async function copyText(text, label) {
+      copyBoxEl.value = text;
+      let copied = false;
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        try {
+          await navigator.clipboard.writeText(text);
+          copied = true;
+        } catch (_) {}
+      }
+      if (!copied) {
+        copyWrapEl.classList.add('is-open');
+        copyBoxEl.focus();
+        copyBoxEl.select();
+        try { copied = document.execCommand('copy'); } catch (_) {}
+      }
+      if (copied) {
+        setStatus(`${label} 클립보드 복사 완료! 채팅창에 그대로 붙여넣기 해 주세요.`);
+      } else {
+        copyWrapEl.classList.add('is-open');
+        setStatus('자동 복사가 차단되었습니다. 아래 텍스트 박스를 길게 눌러 복사해 주세요.', true);
+      }
+    }
+
+    function runCurrent() {
+      if (!M) return;
+      const params = readParams();
+      lastReport = executeSim(params);
+      renderReport(lastReport);
+      copyBoxEl.value = formatSingleReport(lastReport, 'Merge RPG 밸런스 시뮬레이션');
+      setStatus(`실행 완료 (모듈 경로: ${M.base}) — "현재 결과 복사" 또는 "비교 복사"를 눌러 주세요.`);
+    }
+
+    document.getElementById('runBtn').addEventListener('click', runCurrent);
+
+    document.getElementById('copyBtn').addEventListener('click', () => {
+      runCurrent();
+      if (!lastReport) return;
+      copyText(formatSingleReport(lastReport, 'Merge RPG 밸런스 시뮬레이션'), '현재 결과');
+    });
+
+    document.getElementById('compareCopyBtn').addEventListener('click', () => {
+      if (!M) return;
+      const base = readParams();
+      const origPotionExp = M.RULES.POTION_EXP;
+      const repA = executeSim({ ...base, feedRatio: 1.0, potionExp: origPotionExp });
+      const repB = executeSim({ ...base, feedRatio: 0.3, potionExp: 10 });
+      lastReport = repB;
+      renderReport(repB);
+      const merged = [
+        formatSingleReport(repA, `A. 원본 설정 (재료비율 1.0 / 물약 ${origPotionExp})`),
+        '',
+        '==================================================',
+        '',
+        formatSingleReport(repB, 'B. 권장 경험치 테스트 (재료비율 0.3 / 물약 10)')
+      ].join('\n');
+      copyText(merged, '원본 vs 권장 비교 리포트');
+    });
+
+    document.getElementById('toggleBoxBtn').addEventListener('click', () => {
+      copyWrapEl.classList.toggle('is-open');
+    });
+
+    loadEngineModules()
+      .then((mods) => {
+        M = mods;
+        document.getElementById('potionExp').value = M.RULES.POTION_EXP;
+        runCurrent();
+      })
+      .catch((err) => {
+        setStatus(`모듈 로드 실패: ${err && err.message ? err.message : err} (merge-rpg 폴더와 같은 위치인지 확인해 주세요)`, true);
+      });
   </script>
 </body>
 </html>
