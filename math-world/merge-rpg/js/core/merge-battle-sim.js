@@ -5,11 +5,11 @@
  */
 import {
   ROLES, SKILLS, RULES, FORMATION_SLOTS, getStageMultiplier
-} from '../data/merge-config.js?v=20261209q';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209q';
-import { CONSUMABLES, MONSTERS, EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209q';
-import { mergeStore } from './merge-store.js?v=20261209q';
-import { computeHeroStats } from './merge-roster.js?v=20261209q';
+} from '../data/merge-config.js?v=20261209r';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209r';
+import { CONSUMABLES, MONSTERS, EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209r';
+import { mergeStore } from './merge-store.js?v=20261209r';
+import { computeHeroStats } from './merge-roster.js?v=20261209r';
 
 export function getStageInfo(stageNum, arenaNum = 1) {
   const arena = Math.max(1, Math.floor(Number(arenaNum) || 1));
@@ -23,13 +23,8 @@ export function getStageInfo(stageNum, arenaNum = 1) {
   let waves;
 
   if (isBoss) {
-    // 보스 1 + 호위 몬스터 (5단계 2마리 → 10~15단계 3마리 → 20~25단계 4마리 → 30~35단계 5마리 → 40+단계 6마리)
-    escortCount = Math.min(6, 2 + Math.floor((totalStage - 5) / 10) + (totalStage >= 10 ? 1 : 0));
-    if (totalStage === 5) escortCount = 2;
-    else if (totalStage <= 15) escortCount = 3;
-    else if (totalStage <= 25) escortCount = 4;
-    else if (totalStage <= 35) escortCount = 5;
-    else escortCount = 6;
+    // 보스 1 + 호위 몬스터 (<=15: 2마리, >15: 3마리 상한)
+    escortCount = totalStage <= 15 ? 2 : 3;
     monsterCount = 1 + escortCount;
     waves = [monsterCount];
   } else {
@@ -57,7 +52,7 @@ export function getStageInfo(stageNum, arenaNum = 1) {
 
   const baseMonster = MONSTERS[(totalStage - 1) % MONSTERS.length];
   const bossMonster = MONSTERS[(Math.floor(totalStage / 5) * 3 + 2) % MONSTERS.length];
-  const recommendedPower = Math.round((isBoss ? 360 : 210) * mult);
+  const recommendedPower = Math.round((isBoss ? 275 : 210) * mult);
 
   return { arena, stage, totalStage, isBoss, mult, monsterCount, escortCount, waves, baseMonster, bossMonster, recommendedPower };
 }
@@ -220,8 +215,8 @@ export class MergeBattleSim {
       const escortShare = Math.pow(2 / Math.max(2, escorts), 0.45);
       const escortHp = Math.round(150 * escortShare * mult);
       const escortAtk = Math.round(9.5 * escortShare * mult);
-      const bossHp = Math.round(160 * 5.2 * mult);
-      const bossAtk = Math.round(10 * 2.6 * mult);
+      const bossHp = Math.round(160 * 3.4 * mult);
+      const bossAtk = Math.round(10 * 1.85 * mult);
 
       const ePts = layoutTopGrid(escorts, -1.45, 0.95, 3);
       ePts.forEach((pt, idx) => {

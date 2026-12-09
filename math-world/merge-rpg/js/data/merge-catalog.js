@@ -2,7 +2,7 @@
  * merge-rpg/js/data/merge-catalog.js
  * 장비 3슬롯 × 4등급 · 1판용 소모품 2종 · 기존 dungeon-monsters.js 실데이터 12종
  */
-import { RULES } from './merge-config.js?v=20261209q';
+import { RULES } from './merge-config.js?v=20261209r';
 
 export const EQUIP_SLOTS = {
   weapon: { id: 'weapon', name: '무기', statLabel: '공격력',   statKey: 'atkPct', upgradeable: true },
