@@ -2,9 +2,9 @@
  * merge-rpg/js/ui/merge-ui-icons.js
  * 게임형 컬러 RPG SVG 아이콘 풀세트 + 기존 MythRPG.art 영웅/장비 일러스트 직결
  */
-import { GRADE_MAP } from '../data/merge-config.js?v=20261209m';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209m';
-import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209m';
+import { GRADE_MAP } from '../data/merge-config.js?v=20261209n';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209n';
+import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209n';
 
 const ICON_PATHS = {
   // 재화·상태

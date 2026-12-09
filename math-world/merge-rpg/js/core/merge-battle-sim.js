@@ -5,11 +5,11 @@
  */
 import {
   ROLES, SKILLS, RULES, FORMATION_SLOTS, getStageMultiplier
-} from '../data/merge-config.js?v=20261209m';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209m';
-import { CONSUMABLES, MONSTERS, EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209m';
-import { mergeStore } from './merge-store.js?v=20261209m';
-import { computeHeroStats } from './merge-roster.js?v=20261209m';
+} from '../data/merge-config.js?v=20261209n';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209n';
+import { CONSUMABLES, MONSTERS, EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209n';
+import { mergeStore } from './merge-store.js?v=20261209n';
+import { computeHeroStats } from './merge-roster.js?v=20261209n';
 
 export function getStageInfo(stageNum, arenaNum = 1) {
   const arena = Math.max(1, Math.floor(Number(arenaNum) || 1));
@@ -33,22 +33,26 @@ export function getStageInfo(stageNum, arenaNum = 1) {
     monsterCount = 1 + escortCount;
     waves = [monsterCount];
   } else {
-    // 일반 스테이지 몬스터 수: 스테이지가 올라갈수록 점진 증가 (최대 12마리 · 2웨이브 분할)
-    if (totalStage <= 2) monsterCount = 2;
-    else if (totalStage <= 4) monsterCount = 3;
-    else if (totalStage <= 9) monsterCount = 4;
-    else if (totalStage <= 14) monsterCount = 5;
-    else if (totalStage <= 19) monsterCount = 6;
-    else if (totalStage <= 24) monsterCount = 7;
-    else if (totalStage <= 29) monsterCount = 8;
-    else if (totalStage <= 34) monsterCount = 9;
-    else if (totalStage <= 39) monsterCount = 10;
-    else if (totalStage <= 44) monsterCount = 11;
-    else monsterCount = 12;
-
-    waves = monsterCount <= 6
-      ? [monsterCount]
-      : [Math.ceil(monsterCount / 2), Math.floor(monsterCount / 2)];
+    // 일반 스테이지 몬스터 수: 초반 밀도 상향 및 totalStage >= 6부터 2웨이브 분할
+    if (totalStage <= 2) {
+      monsterCount = 3;
+      waves = [3];
+    } else if (totalStage <= 4) {
+      monsterCount = 4;
+      waves = [4];
+    } else if (totalStage <= 9) {
+      monsterCount = 6;
+      waves = [3, 3];
+    } else if (totalStage <= 19) {
+      monsterCount = 8;
+      waves = [4, 4];
+    } else if (totalStage <= 29) {
+      monsterCount = 10;
+      waves = [5, 5];
+    } else {
+      monsterCount = 12;
+      waves = [6, 6];
+    }
   }
 
   const baseMonster = MONSTERS[(totalStage - 1) % MONSTERS.length];
