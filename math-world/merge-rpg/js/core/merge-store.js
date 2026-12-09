@@ -2,9 +2,9 @@
  * merge-rpg/js/core/merge-store.js
  * 프로필별 단일 JSON 세이브 · 일일 상한 카운터 · 머지 전용 이용시간 타이머
  */
-import { RULES } from '../data/merge-config.js?v=20261209n';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209n';
-import { mergeBridge } from './merge-bridge.js?v=20261209n';
+import { RULES } from '../data/merge-config.js?v=20261209o';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209o';
+import { mergeBridge } from './merge-bridge.js?v=20261209o';
 
 const STORAGE_PREFIX_INTEGRATED = 'math_world_merge_v1_';
 const STORAGE_PREFIX_STANDALONE = 'merge_rpg_standalone_v2_';
@@ -70,8 +70,8 @@ function createInitialState(profileId) {
     profileId,
     simDay: 1,
     cash: 0, // 단독 모드 전용 (통합 모드는 mergeBridge.getCash() 사용)
-    tickets: 0,
-    potions: 0,
+    tickets: 5,
+    potions: 5,
     pityCommonStreak: 0,
     daily: createEmptyDaily(1, today),
     heroes: [starterMelee, starterSpecial, starterRanged],

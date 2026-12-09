@@ -4,41 +4,41 @@
  * - 4탭: 전투 · 대기실(3D 드래그 합성/물약 + 뽑기) · 도감 · 상점
  * - 전투 3D 영웅 드래그 위치 교체 + 하단 카드 탭 영웅/장비 즉시 변경
  */
-import { mergeBridge } from './core/merge-bridge.js?v=20261209n';
-import { mergeStore } from './core/merge-store.js?v=20261209n';
+import { mergeBridge } from './core/merge-bridge.js?v=20261209o';
+import { mergeStore } from './core/merge-store.js?v=20261209o';
 import {
   summonOne, summonAll, usePotion, feedHeroes, mergeHeroes,
   toggleLock, setPartySlot, swapPartySlots, getMergeReadyGrades, getRemainingExpToMax,
   autoSelectBestParty
-} from './core/merge-roster.js?v=20261209n';
+} from './core/merge-roster.js?v=20261209o';
 import {
   findEquip, buyEquipment, upgradeEquipment, equipItem, unequipItem,
   sellEquipment, autoEquipParty, buyConsumable, selectBattleConsumable
-} from './core/merge-shop.js?v=20261209n';
-import { MergeBattleSim } from './core/merge-battle-sim.js?v=20261209n';
-import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261209n';
-import { Merge3DLounge } from './scene3d/merge-3d-lounge.js?v=20261209n';
-import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261209n';
-import { HERO_MAP } from './data/merge-heroes.js?v=20261209n';
-import { CONSUMABLES } from './data/merge-catalog.js?v=20261209n';
-import { svgIcon } from './ui/merge-ui-icons.js?v=20261209n';
-import { renderHudHTML, syncNavBadges, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261209n';
-import { renderSimModalHTML, runSimAction, runCheatAction, setPromoteBonus, setSimTab } from './ui/merge-ui-sim.js?v=20261209n';
+} from './core/merge-shop.js?v=20261209o';
+import { MergeBattleSim } from './core/merge-battle-sim.js?v=20261209o';
+import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261209o';
+import { Merge3DLounge } from './scene3d/merge-3d-lounge.js?v=20261209o';
+import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261209o';
+import { HERO_MAP } from './data/merge-heroes.js?v=20261209o';
+import { CONSUMABLES } from './data/merge-catalog.js?v=20261209o';
+import { svgIcon } from './ui/merge-ui-icons.js?v=20261209o';
+import { renderHudHTML, syncNavBadges, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261209o';
+import { renderSimModalHTML, runSimAction, runCheatAction, setPromoteBonus, setSimTab } from './ui/merge-ui-sim.js?v=20261209o';
 import {
   renderBattleTabHTML, renderSlotEditModalHTML, renderSlotHeroPickerModalHTML, renderBattleResultModalHTML
-} from './ui/merge-ui-battle.js?v=20261209n';
+} from './ui/merge-ui-battle.js?v=20261209o';
 import {
   renderCodexTabHTML, renderCodexHeroPreviewHTML, renderSummonChoiceModalHTML, renderSummonResultModalHTML
-} from './ui/merge-ui-summon.js?v=20261209n';
+} from './ui/merge-ui-summon.js?v=20261209o';
 import {
   LOUNGE_PAGE_SIZE, getFilteredLoungeHeroes, renderHeroesLoungeTabHTML,
   renderDragMergeConfirmHTML, renderMergePhotoResultHTML, renderDragFeedConfirmHTML,
   renderHeroDetailModalHTML, renderEquipPickerModalHTML, renderFeedModalHTML
-} from './ui/merge-ui-heroes.js?v=20261209n';
-import { renderShopTabHTML, renderLegendSellConfirmHTML } from './ui/merge-ui-shop.js?v=20261209n';
+} from './ui/merge-ui-heroes.js?v=20261209o';
+import { renderShopTabHTML, renderLegendSellConfirmHTML } from './ui/merge-ui-shop.js?v=20261209o';
 import {
   renderTutorialModalHTML, runTutorialStepAction, applyCompletedTutorialState
-} from './ui/merge-ui-tutorial.js?v=20261209n';
+} from './ui/merge-ui-tutorial.js?v=20261209o';
 
 let active = null;
 
@@ -528,8 +528,7 @@ export function mountMergeRpg(options = {}) {
         ui.selectedStage = 1;
         ui.loungePage = 0;
         mergeStore.resetCurrentProfile();
-        showToast('초기화 완료! 체험학습을 시작해요!', 'warn');
-        openModal(renderTutorialModalHTML(1));
+        showToast('초기화 완료! 초심자 선물팩(소환권 5 · 물약 5) 지급!', 'ok');
         return;
       case 'tutorial-step': {
         const stepNum = Number(btn.dataset.step) || 1;
@@ -884,9 +883,6 @@ export function mountMergeRpg(options = {}) {
 
   mergeStore.loadProfile(options.profileId || mergeBridge.getProfileId());
   renderAll();
-  if (!mergeStore.getState().tutorialDone) {
-    openModal(renderTutorialModalHTML(1));
-  }
 
   active = {
     rootEl,

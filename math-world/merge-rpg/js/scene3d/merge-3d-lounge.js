@@ -2,12 +2,12 @@
  * merge-rpg/js/scene3d/merge-3d-lounge.js
  * 3D 영웅 대기실 (컴팩트 3×3 배치 · 등급 아이콘+Lv.X 이름표 · 드래그 합성/경험치 · 물약 드래그 먹이기)
  */
-import { GRADE_MAP } from '../data/merge-config.js?v=20261209n';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209n';
-import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209n';
-import { canUseAsMaterial, getRemainingExpToMax, previewFeedResult } from '../core/merge-roster.js?v=20261209n';
-import { buildHeroActor3D, drawGradeGemOnCanvas, disposeObject3D } from './merge-3d-actors.js?v=20261209n';
-import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209n';
+import { GRADE_MAP } from '../data/merge-config.js?v=20261209o';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209o';
+import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209o';
+import { canUseAsMaterial, getRemainingExpToMax, previewFeedResult } from '../core/merge-roster.js?v=20261209o';
+import { buildHeroActor3D, drawGradeGemOnCanvas, disposeObject3D } from './merge-3d-actors.js?v=20261209o';
+import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209o';
 
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -105,27 +105,46 @@ function makeLoungeFloorTex(THREE, theme) {
  * 2행: [등급 한글 배지] + 출전/잠금 태그 + ★ 레벨 별
  */
 function createLoungeLabelSprite(THREE, hero, state) {
-  const cvs = document.createElement('canvas');
-  cvs.width = 300;
-  cvs.height = 104;
-  const ctx = cvs.getContext('2d');
   const meta = HERO_MAP[hero.heroId];
   const g = GRADE_MAP[hero.grade];
   const partyIdx = state.party.indexOf(hero.uid);
+  const inParty = partyIdx !== -1;
+  const topPad = inParty ? 34 : 0;
 
-  ctx.clearRect(0, 0, 300, 104);
+  const cvs = document.createElement('canvas');
+  cvs.width = 300;
+  cvs.height = 104 + topPad;
+  const ctx = cvs.getContext('2d');
+
+  ctx.clearRect(0, 0, 300, cvs.height);
+
+  if (inParty) {
+    // 출전 중 전용 상단 배지 (이름표 위)
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath();
+    ctx.roundRect(72, 2, 156, 28, 14);
+    ctx.fill();
+    ctx.lineWidth = 2.5;
+    ctx.strokeStyle = '#fef08a';
+    ctx.stroke();
+    ctx.font = '900 17px "Jua","Noto Sans KR",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('⚔️ 출전 중', 150, 16);
+  }
 
   // 어두운 둥근 카드 배경 + 선명한 등급색 테두리
   ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
   ctx.beginPath();
-  ctx.roundRect(8, 6, 284, 92, 20);
+  ctx.roundRect(8, 6 + topPad, 284, 92, 20);
   ctx.fill();
   ctx.lineWidth = 4.5;
   ctx.strokeStyle = g.color;
   ctx.stroke();
 
   // 1행 좌측: 등급 컬러 보석/방패 아이콘
-  drawGradeGemOnCanvas(ctx, hero.grade, 34, 34, 15);
+  drawGradeGemOnCanvas(ctx, hero.grade, 34, 34 + topPad, 15);
 
   // 1행 중앙: 영웅 이름
   ctx.font = '900 25px "Jua","Noto Sans KR",sans-serif';
@@ -133,41 +152,41 @@ function createLoungeLabelSprite(THREE, hero, state) {
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
   const shortName = meta.name.length > 6 ? meta.name.slice(0, 6) : meta.name;
-  ctx.fillText(shortName, 56, 35);
+  ctx.fillText(shortName, 56, 35 + topPad);
 
   // 1행 우측: 명확한 숫자 레벨 알약 (Lv.X)
   const lvTxt = `Lv.${hero.level}`;
   ctx.fillStyle = hero.level >= 5 ? '#f59e0b' : '#2563eb';
   ctx.beginPath();
-  ctx.roundRect(216, 16, 68, 34, 12);
+  ctx.roundRect(216, 16 + topPad, 68, 34, 12);
   ctx.fill();
   ctx.font = '900 20px "Jua","Noto Sans KR",sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(lvTxt, 250, 34);
+  ctx.fillText(lvTxt, 250, 34 + topPad);
 
   // 2행 좌측: 등급 한글 배지 (일반/고급/희귀/영웅/전설/신화)
   ctx.fillStyle = g.color;
   ctx.beginPath();
-  ctx.roundRect(20, 60, 64, 28, 10);
+  ctx.roundRect(20, 60 + topPad, 64, 28, 10);
   ctx.fill();
   ctx.font = '900 18px "Jua","Noto Sans KR",sans-serif';
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ffffff';
-  ctx.fillText(g.name, 52, 75);
+  ctx.fillText(g.name, 52, 75 + topPad);
 
   // 2행 중앙/우측: 출전 태그 또는 잠금 + 별 표시
   ctx.textAlign = 'left';
   let curX = 94;
-  if (partyIdx !== -1) {
+  if (inParty) {
     ctx.fillStyle = '#fde047';
     ctx.font = '900 18px "Jua","Noto Sans KR",sans-serif';
-    ctx.fillText(`[${['앞', '중', '뒤'][partyIdx]}]`, curX, 75);
+    ctx.fillText(`[${['앞', '중', '뒤'][partyIdx]}]`, curX, 75 + topPad);
     curX += 44;
   } else if (hero.locked) {
     ctx.fillStyle = '#fbbf24';
     ctx.font = '900 17px sans-serif';
-    ctx.fillText('🔒', curX, 75);
+    ctx.fillText('🔒', curX, 75 + topPad);
     curX += 26;
   }
 
@@ -175,13 +194,13 @@ function createLoungeLabelSprite(THREE, hero, state) {
   const starTxt = '★'.repeat(stars) + '☆'.repeat(Math.max(0, 5 - stars));
   ctx.font = '900 20px sans-serif';
   ctx.fillStyle = hero.level >= 5 ? '#fde047' : '#fbbf24';
-  ctx.fillText(starTxt, curX, 75);
+  ctx.fillText(starTxt, curX, 75 + topPad);
 
   const tex = new THREE.CanvasTexture(cvs);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  sprite.scale.set(1.26, 0.44, 1);
-  sprite.position.set(0, 1.32, 0);
+  sprite.scale.set(1.26, inParty ? 0.58 : 0.44, 1);
+  sprite.position.set(0, inParty ? 1.40 : 1.32, 0);
   sprite.renderOrder = 22;
   return sprite;
 }
