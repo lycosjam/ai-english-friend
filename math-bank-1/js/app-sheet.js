@@ -97,6 +97,18 @@
     const ss = S.sheetState;
     if (!ss.lessonMap || typeof ss.lessonMap !== 'object') ss.lessonMap = {};
     if (!Array.isArray(ss.unitIds)) ss.unitIds = [];
+    if (!ss._restoredLastSelection) {
+      ss._restoredLastSelection = true;
+      if (ss.unitIds.length === 0 && MathBank.state.getLastSheetSelection) {
+        const savedSel = MathBank.state.getLastSheetSelection();
+        if (savedSel && Array.isArray(savedSel.unitIds) && savedSel.unitIds.length) {
+          if (savedSel.semester) ss.semester = savedSel.semester;
+          ss.unitIds = savedSel.unitIds.slice();
+          ss.lessonMap = (savedSel.lessonMap && typeof savedSel.lessonMap === 'object') ? savedSel.lessonMap : {};
+          ss.lessonId = 'custom';
+        }
+      }
+    }
     if (!ss.activeTab) ss.activeTab = ss.source === 'wrong' ? 'wrong' : 'quick';
     // 외부 진입(오답노트 버튼 / 단원학습 버튼)과의 source <-> activeTab 동기화
     if (ss.source === 'wrong' && ss.activeTab !== 'wrong') ss.activeTab = 'wrong';
@@ -1538,6 +1550,14 @@
     document.getElementById('sh-print').addEventListener('click', function () {
       if (!rounds.length) return;
       MathBank.sound.playTap();
+      // 마지막 출력한 단원·차시 선택 상태 기기 저장
+      if (!isWrongTab && !isHistoryTab && ss.unitIds.length > 0 && MathBank.state.saveLastSheetSelection) {
+        MathBank.state.saveLastSheetSelection({
+          semester: ss.semester,
+          unitIds: ss.unitIds,
+          lessonMap: ss.lessonMap
+        });
+      }
       // 발행 기록 자동 저장 (이미 저장된 발행 기록을 그대로 재인쇄하는 경우가 아닐 때)
       if ((!isHistoryTab || isHistoryReviewMode) && MathBank.state.savePrintedSheet) {
         const firstRound = rounds[0] || {};

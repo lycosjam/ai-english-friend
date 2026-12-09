@@ -19,6 +19,7 @@
     lessonProgress: {}, // lessonId -> { completed, completedDays: [1,2,3], totalDays: 3, dayScores: {}, bestPct, attempts, updatedAt }
     wrongNotes: [],     // [{ id, key, fp, unitId, lessonId, level, templateId, drillTopicId, drillStyle, prompt, answer, answerUnit, explanation, addedAt, question, lastQuestion, status }]
     printedSheets: [],  // [{ id, createdAt, title, seed, unitIds, totalCount, rounds, marks, gradedAt, syncedAt, snapshotHash }]
+    lastSheetSelection: null, // { semester, unitIds, lessonMap, savedAt }
     recentRounds: [],   // [{ id, title, seed, unitIds, counts, createdAt }]
     activeSessions: {}, // sessionKey -> { key, kind, title, mode, unitId, lessonId, lessonMode, missionDay, stepLevel, stepCount, roundSet, idx, total, firstTryCorrect, wrongInSession, firstTryWrong, hintLevel, updatedAt }
     missionCounts: { 1: 5, 2: 3, 3: 0, 4: 0 },   // 오늘미션 기본: 8문제 (교과서 개념 5 / 익힘 유형 3)
@@ -647,6 +648,25 @@
     });
   }
 
+  function getLastSheetSelection() {
+    const s = get();
+    const sel = s.lastSheetSelection;
+    if (!sel || !Array.isArray(sel.unitIds) || !sel.unitIds.length) return null;
+    return deepClone(sel);
+  }
+
+  function saveLastSheetSelection(sel) {
+    if (!sel || !Array.isArray(sel.unitIds) || !sel.unitIds.length) return;
+    const s = get();
+    s.lastSheetSelection = {
+      semester: sel.semester || '',
+      unitIds: sel.unitIds.slice(),
+      lessonMap: sel.lessonMap ? deepClone(sel.lessonMap) : {},
+      savedAt: new Date().toISOString()
+    };
+    save();
+  }
+
   function exportJSON() {
     return JSON.stringify(get(), null, 2);
   }
@@ -683,6 +703,8 @@
     deletePrintedSheet: deletePrintedSheet,
     saveSheetGrading: saveSheetGrading,
     getNotesByStatus: getNotesByStatus,
+    getLastSheetSelection: getLastSheetSelection,
+    saveLastSheetSelection: saveLastSheetSelection,
     getLessonMissionStatus: getLessonMissionStatus,
     markMissionDayComplete: markMissionDayComplete,
     getUnitMissionSummary: getUnitMissionSummary,
