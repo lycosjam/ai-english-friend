@@ -73,7 +73,6 @@ function createShellHTML(integrated) {
             ${integrated
               ? '<button type="button" class="mrg-btn-primary" data-action="exit-world">모험 지도로 가기</button>'
               : '<button type="button" class="mrg-btn-primary" data-action="sim-nextday">다음 날 (Day+1)</button>'}
-            <button type="button" class="mrg-btn-secondary" data-action="open-parent">부모님 설정</button>
           </div>
         </div>
       </div>
