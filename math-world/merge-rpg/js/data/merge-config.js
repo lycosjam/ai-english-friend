@@ -80,9 +80,9 @@ export function getStageMultiplier(stage, arena = 1) {
   let m = 1.0;
   for (let s = 2; s <= totalStage; s++) {
     if (s <= 25) {
-      m *= (s % 5 === 0) ? 1.20 : 1.145;
+      m *= (s % 5 === 0) ? 1.14 : 1.095;
     } else if (s <= RULES.MAX_STAGE_PER_ARENA) {
-      m *= (s % 5 === 0) ? 1.025 : 1.015;
+      m *= (s % 5 === 0) ? 1.036 : 1.022;
     } else {
       m *= (s % 5 === 0) ? 1.028 : 1.016;
     }

@@ -2,9 +2,9 @@
  * merge-rpg/js/core/merge-store.js
  * 프로필별 단일 JSON 세이브 · 일일 상한 카운터 · 머지 전용 이용시간 타이머
  */
-import { RULES } from '../data/merge-config.js?v=20261209o';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209o';
-import { mergeBridge } from './merge-bridge.js?v=20261209o';
+import { RULES } from '../data/merge-config.js?v=20261209p';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209p';
+import { mergeBridge } from './merge-bridge.js?v=20261209p';
 
 const STORAGE_PREFIX_INTEGRATED = 'math_world_merge_v1_';
 const STORAGE_PREFIX_STANDALONE = 'merge_rpg_standalone_v2_';
