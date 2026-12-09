@@ -4,14 +4,14 @@
  * - 체험에 사용한 영웅·장비·부스터는 완료 후 그대로 유저에게 지급
  * - balance-sim.html 에서도 applyCompletedTutorialState()를 호출해 동일 초기 능력치 동기화
  */
-import { mergeStore } from '../core/merge-store.js?v=20261209r';
+import { mergeStore } from '../core/merge-store.js?v=20261209s';
 import {
   usePotion, mergeHeroes, createTutorialHelperHero, autoSelectBestParty
-} from '../core/merge-roster.js?v=20261209r';
+} from '../core/merge-roster.js?v=20261209s';
 import {
   buyEquipment, buyConsumable, upgradeEquipment, autoEquipParty
-} from '../core/merge-shop.js?v=20261209r';
-import { svgIcon, heroPortraitSvg, equipThumbSvg, gradeIconTag } from './merge-ui-icons.js?v=20261209r';
+} from '../core/merge-shop.js?v=20261209s';
+import { svgIcon, heroPortraitSvg, equipThumbSvg, gradeIconTag } from './merge-ui-icons.js?v=20261209s';
 
 export function runTutorialStepAction(step) {
   const s = mergeStore.getState();

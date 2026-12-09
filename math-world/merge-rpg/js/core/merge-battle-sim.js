@@ -5,11 +5,11 @@
  */
 import {
   ROLES, SKILLS, RULES, FORMATION_SLOTS, getStageMultiplier
-} from '../data/merge-config.js?v=20261209r';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209r';
-import { CONSUMABLES, MONSTERS, EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209r';
-import { mergeStore } from './merge-store.js?v=20261209r';
-import { computeHeroStats } from './merge-roster.js?v=20261209r';
+} from '../data/merge-config.js?v=20261209s';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209s';
+import { CONSUMABLES, MONSTERS, EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209s';
+import { mergeStore } from './merge-store.js?v=20261209s';
+import { computeHeroStats } from './merge-roster.js?v=20261209s';
 
 export function getStageInfo(stageNum, arenaNum = 1) {
   const arena = Math.max(1, Math.floor(Number(arenaNum) || 1));
@@ -52,7 +52,7 @@ export function getStageInfo(stageNum, arenaNum = 1) {
 
   const baseMonster = MONSTERS[(totalStage - 1) % MONSTERS.length];
   const bossMonster = MONSTERS[(Math.floor(totalStage / 5) * 3 + 2) % MONSTERS.length];
-  const recommendedPower = Math.round((isBoss ? 275 : 210) * mult);
+  const recommendedPower = Math.round((isBoss ? 265 : 210) * mult);
 
   return { arena, stage, totalStage, isBoss, mult, monsterCount, escortCount, waves, baseMonster, bossMonster, recommendedPower };
 }
@@ -215,8 +215,8 @@ export class MergeBattleSim {
       const escortShare = Math.pow(2 / Math.max(2, escorts), 0.45);
       const escortHp = Math.round(150 * escortShare * mult);
       const escortAtk = Math.round(9.5 * escortShare * mult);
-      const bossHp = Math.round(160 * 3.4 * mult);
-      const bossAtk = Math.round(10 * 1.85 * mult);
+      const bossHp = Math.round(160 * 3.2 * mult);
+      const bossAtk = Math.round(10 * 1.75 * mult);
 
       const ePts = layoutTopGrid(escorts, -1.45, 0.95, 3);
       ePts.forEach((pt, idx) => {

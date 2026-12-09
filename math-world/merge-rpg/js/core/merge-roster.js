@@ -5,10 +5,10 @@
 import {
   GRADES, GRADE_MAP, ROLES, RULES,
   getExpNeededForNextLevel, getTotalExpAtLevel, getNextGrade
-} from '../data/merge-config.js?v=20261209r';
-import { HERO_MAP, getHeroesByGrade } from '../data/merge-heroes.js?v=20261209r';
-import { getEquipBonus } from '../data/merge-catalog.js?v=20261209r';
-import { mergeStore, uid } from './merge-store.js?v=20261209r';
+} from '../data/merge-config.js?v=20261209s';
+import { HERO_MAP, getHeroesByGrade } from '../data/merge-heroes.js?v=20261209s';
+import { getEquipBonus } from '../data/merge-catalog.js?v=20261209s';
+import { mergeStore, uid } from './merge-store.js?v=20261209s';
 
 export function findHero(heroUid) {
   return mergeStore.getState().heroes.find((h) => h.uid === heroUid) || null;
