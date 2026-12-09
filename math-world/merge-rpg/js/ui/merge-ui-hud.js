@@ -2,10 +2,10 @@
  * merge-rpg/js/ui/merge-ui-hud.js
  * 미취학 초직관 상단 HUD (코인·뽑기권·물약 3개 + 톱니바퀴 설정) · 하단 4탭(전투·대기실·도감·상점)
  */
-import { mergeBridge } from '../core/merge-bridge.js?v=20261209p';
-import { mergeStore } from '../core/merge-store.js?v=20261209p';
-import { getMergeReadyGrades } from '../core/merge-roster.js?v=20261209p';
-import { svgIcon } from './merge-ui-icons.js?v=20261209p';
+import { mergeBridge } from '../core/merge-bridge.js?v=20261209q';
+import { mergeStore } from '../core/merge-store.js?v=20261209q';
+import { getMergeReadyGrades } from '../core/merge-roster.js?v=20261209q';
+import { svgIcon } from './merge-ui-icons.js?v=20261209q';
 
 export function formatTimer(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -21,7 +21,7 @@ export function renderHudHTML(state, uiState) {
     <div class="mrg-hud-bar-one">
       ${integrated
         ? `<button type="button" class="mrg-exit-btn" data-action="exit-world">${svgIcon('map', 16)}<span>지도</span></button>`
-        : `<button type="button" class="mrg-exit-btn" data-action="open-sim-modal">${svgIcon('sparkle', 15)}<span>테스트</span></button>`}
+        : `<button type="button" class="mrg-exit-btn" data-action="open-sim-modal" title="3초간 누르면 테스트 메뉴가 열려요">${svgIcon('gear', 16)}<span>설정</span></button>`}
 
       <div class="mrg-hud-pills">
         <div class="mrg-res-chip">${svgIcon('cash', 20)}<strong>${cash.toLocaleString()}</strong></div>
