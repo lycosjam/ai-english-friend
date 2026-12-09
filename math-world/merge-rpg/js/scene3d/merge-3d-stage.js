@@ -2,12 +2,12 @@
  * merge-rpg/js/scene3d/merge-3d-stage.js
  * Three.js 단일 WebGL 3D 전장 스테이지 (화려한 아레나 환경 + 보스 등장 연출 + 검기/스파크)
  */
-import { GRADE_MAP, FORMATION_SLOTS } from '../data/merge-config.js?v=20261209k';
+import { GRADE_MAP, FORMATION_SLOTS } from '../data/merge-config.js?v=20261209l';
 import {
   buildHeroActor3D, buildMonsterActor3D, updateHudSprite, disposeObject3D
-} from './merge-3d-actors.js?v=20261209k';
-import { buildArenaEnvironment, buildCrystalPads } from './merge-3d-env.js?v=20261209k';
-import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209k';
+} from './merge-3d-actors.js?v=20261209l';
+import { buildArenaEnvironment, buildCrystalPads } from './merge-3d-env.js?v=20261209l';
+import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209l';
 
 let cachedDeps = null;
 

@@ -2,9 +2,9 @@
  * merge-rpg/js/ui/merge-ui-summon.js
  * 도감 메인 탭(수집률 게이지·세계관 필터·영웅 미리보기) + 대기실 뽑기 선택/사진 결과 모달
  */
-import { GRADES, GRADE_MAP, ROLES, SKILLS, WORLDS } from '../data/merge-config.js?v=20261209k';
-import { HERO_MAP, getHeroesByGrade } from '../data/merge-heroes.js?v=20261209k';
-import { svgIcon, gradeBadgeSvg, gradeIconTag, heroPortraitSvg, roleIconName } from './merge-ui-icons.js?v=20261209k';
+import { GRADES, GRADE_MAP, ROLES, SKILLS, WORLDS } from '../data/merge-config.js?v=20261209l';
+import { HERO_MAP, getHeroesByGrade } from '../data/merge-heroes.js?v=20261209l';
+import { svgIcon, gradeBadgeSvg, gradeIconTag, heroPortraitSvg, roleIconName } from './merge-ui-icons.js?v=20261209l';
 
 export function renderCodexTabHTML(state, worldFilter = 'all') {
   const totalCount = 36;
