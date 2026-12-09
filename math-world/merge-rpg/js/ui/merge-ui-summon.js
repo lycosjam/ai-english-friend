@@ -2,9 +2,9 @@
  * merge-rpg/js/ui/merge-ui-summon.js
  * 미취학 아동 초직관 영웅 뽑기 제단 · 안심 보정 불빛 · 36종 도감
  */
-import { GRADES, GRADE_MAP, ROLES, WORLDS } from '../data/merge-config.js?v=20261209f';
-import { getHeroesByGrade } from '../data/merge-heroes.js?v=20261209f';
-import { svgIcon, heroPortraitSvg, roleIconName } from './merge-ui-icons.js?v=20261209f';
+import { GRADES, GRADE_MAP, ROLES, WORLDS } from '../data/merge-config.js?v=20261209g';
+import { getHeroesByGrade } from '../data/merge-heroes.js?v=20261209g';
+import { svgIcon, heroPortraitSvg, roleIconName } from './merge-ui-icons.js?v=20261209g';
 
 export function renderSummonTabHTML(state, summonResults) {
   const codexCnt = Object.keys(state.codex).length;

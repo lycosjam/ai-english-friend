@@ -4,12 +4,12 @@
  * - 최대 9명(3×3)씩 쾌적한 3D 대기실 배치 (페이지 전환 지원 · 단일 WebGL 컨텍스트 유지)
  * - math-world 통합/단독(상위 assets 존재) 시 Three.js + CuteChibiHeroRig 풀 3D, 없으면 2D 자동 폴백
  */
-import { GRADE_MAP, ROLES } from '../data/merge-config.js?v=20261209f';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209f';
-import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209f';
-import { canUseAsMaterial, getRemainingExpToMax, previewFeedResult, isInParty } from '../core/merge-roster.js?v=20261209f';
-import { buildHeroActor3D, disposeObject3D } from './merge-3d-actors.js?v=20261209f';
-import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209f';
+import { GRADE_MAP, ROLES } from '../data/merge-config.js?v=20261209g';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209g';
+import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209g';
+import { canUseAsMaterial, getRemainingExpToMax, previewFeedResult, isInParty } from '../core/merge-roster.js?v=20261209g';
+import { buildHeroActor3D, disposeObject3D } from './merge-3d-actors.js?v=20261209g';
+import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209g';
 
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -205,11 +205,27 @@ export class Merge3DLounge {
     this.bannerEl.className = 'mrg-lounge-ta-da';
     this.overlayLayer.appendChild(this.bannerEl);
 
-    if (this.is3D) this._initThree();
-    else this._initFallback2D();
+    if (this.is3D) {
+      try {
+        this._initThree();
+        this.setHeroes(heroesList, state);
+      } catch (err) {
+        console.error('[Merge3DLounge] 3D init failed, falling back to 2D:', err);
+        this.is3D = false;
+        if (this.renderer) { try { this.renderer.dispose(); } catch (_) {} this.renderer = null; }
+        this.container.innerHTML = '';
+        this._initFallback2D();
+        this.setHeroes(heroesList, state);
+      }
+    } else {
+      this._initFallback2D();
+      this.setHeroes(heroesList, state);
+    }
 
     this.container.appendChild(this.overlayLayer);
-    this.setHeroes(heroesList, state);
+    if (this.is3D && this._onResize) {
+      requestAnimationFrame(() => { if (!this.disposed) this._onResize(); });
+    }
 
     this.lastTs = performance.now();
     this._loop(this.lastTs);
@@ -230,6 +246,9 @@ export class Merge3DLounge {
     this.renderer.setSize(w, h);
     if (THREE.SRGBColorSpace) this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.shadowMap.enabled = true;
+    this.renderer.domElement.style.width = '100%';
+    this.renderer.domElement.style.height = '100%';
+    this.renderer.domElement.style.display = 'block';
     this.container.appendChild(this.renderer.domElement);
 
     const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xFDE68A, 1.05);
@@ -331,6 +350,7 @@ export class Merge3DLounge {
   }
 
   setHeroes(heroesList, state) {
+    const THREE = this.THREE;
     this.stateRef = state;
     this.drag = null;
     this._hideStatusBadge();
@@ -392,7 +412,7 @@ export class Merge3DLounge {
         // 넉넉한 터치 히트 실린더 (미취학 아이 손가락 터치 최적화)
         const hitMesh = new THREE.Mesh(
           new THREE.CylinderGeometry(0.72, 0.72, 1.85, 12),
-          new THREE.MeshBasicMaterial({ visible: false })
+          new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
         );
         hitMesh.position.y = 0.9;
         hitMesh.userData.loungeUid = hero.uid;

@@ -3,31 +3,31 @@
  * 통합 진입·종료 컨트롤러 (WorldApp.mergeRpg + 단독 실행 자동 부트)
  * - 단일 [테스트] 모달 버튼 · 3D 전투 로비 · 3D 영웅 대기실(드래그앤드롭 합성/경험치 + 짠! 등장)
  */
-import { mergeBridge } from './core/merge-bridge.js?v=20261209f';
-import { mergeStore } from './core/merge-store.js?v=20261209f';
+import { mergeBridge } from './core/merge-bridge.js?v=20261209g';
+import { mergeStore } from './core/merge-store.js?v=20261209g';
 import {
   summonOne, summonAll, usePotion, feedHeroes, mergeHeroes,
   toggleLock, setPartySlot, swapPartySlots, getMergeReadyGrades
-} from './core/merge-roster.js?v=20261209f';
+} from './core/merge-roster.js?v=20261209g';
 import {
   findEquip, buyEquipment, upgradeEquipment, equipItem, unequipItem,
   sellEquipment, autoEquipParty, buyConsumable, selectBattleConsumable
-} from './core/merge-shop.js?v=20261209f';
-import { MergeBattleSim } from './core/merge-battle-sim.js?v=20261209f';
-import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261209f';
-import { Merge3DLounge } from './scene3d/merge-3d-lounge.js?v=20261209f';
-import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261209f';
-import { svgIcon } from './ui/merge-ui-icons.js?v=20261209f';
-import { renderHudHTML, syncNavBadges, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261209f';
-import { renderSimModalHTML, runSimAction, runCheatAction, setPromoteBonus, setSimTab } from './ui/merge-ui-sim.js?v=20261209f';
-import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261209f';
-import { renderSummonTabHTML, renderSummonCinematicHTML, renderCodexModalHTML } from './ui/merge-ui-summon.js?v=20261209f';
+} from './core/merge-shop.js?v=20261209g';
+import { MergeBattleSim } from './core/merge-battle-sim.js?v=20261209g';
+import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261209g';
+import { Merge3DLounge } from './scene3d/merge-3d-lounge.js?v=20261209g';
+import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261209g';
+import { svgIcon } from './ui/merge-ui-icons.js?v=20261209g';
+import { renderHudHTML, syncNavBadges, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261209g';
+import { renderSimModalHTML, runSimAction, runCheatAction, setPromoteBonus, setSimTab } from './ui/merge-ui-sim.js?v=20261209g';
+import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261209g';
+import { renderSummonTabHTML, renderSummonCinematicHTML, renderCodexModalHTML } from './ui/merge-ui-summon.js?v=20261209g';
 import {
   LOUNGE_PAGE_SIZE, getFilteredLoungeHeroes, renderHeroesLoungeTabHTML,
   renderDragMergeConfirmHTML, renderDragFeedConfirmHTML,
   renderHeroDetailModalHTML, renderEquipPickerModalHTML, renderFeedModalHTML
-} from './ui/merge-ui-heroes.js?v=20261209f';
-import { renderShopTabHTML, renderLegendSellConfirmHTML } from './ui/merge-ui-shop.js?v=20261209f';
+} from './ui/merge-ui-heroes.js?v=20261209g';
+import { renderShopTabHTML, renderLegendSellConfirmHTML } from './ui/merge-ui-shop.js?v=20261209g';
 
 let active = null;
 
