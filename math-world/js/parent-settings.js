@@ -306,6 +306,25 @@
                   '</select>' +
                 '</div>' +
                 '<button type="button" class="w-primary-btn is-blue" id="btn-reset-play-time" style="width:100%;margin-top:8px;">🔄 오늘 남은 시간 초기화 (' + escAttr(profileName) + ')</button>' +
+                (function () {
+                  const mr = WorldApp.mergeRpg;
+                  if (!mr || typeof mr.getPlayTimeStatus !== 'function') return '';
+                  const ms = mr.getPlayTimeStatus();
+                  const mMin = ms.limitMin;
+                  const mRem = Math.floor(ms.remainSec / 60) + '분 ' + (ms.remainSec % 60) + '초 남음';
+                  return '<div class="stage-row" style="margin-top:12px;padding-top:10px;border-top:1px dashed #CBD5E1;">' +
+                    '<span class="stage-row-title">⚔️ 영웅 합체(머지 RPG) 하루 시간 · <b style="color:#2563EB;">' + mRem + '</b></span>' +
+                    '<select class="stage-select" id="set-merge-play-limit">' +
+                      '<option value="10"' + (mMin === 10 ? ' selected' : '') + '>10분</option>' +
+                      '<option value="20"' + (mMin === 20 ? ' selected' : '') + '>20분 (기본)</option>' +
+                      '<option value="30"' + (mMin === 30 ? ' selected' : '') + '>30분</option>' +
+                      '<option value="45"' + (mMin === 45 ? ' selected' : '') + '>45분</option>' +
+                      '<option value="60"' + (mMin === 60 ? ' selected' : '') + '>60분</option>' +
+                      '<option value="120"' + (mMin === 120 ? ' selected' : '') + '>120분</option>' +
+                    '</select>' +
+                  '</div>' +
+                  '<button type="button" class="w-primary-btn" id="btn-reset-merge-play-time" style="width:100%;margin-top:6px;">🔄 머지 RPG 남은 시간 초기화</button>';
+                })() +
                 '<div class="mini-hint">• 월드맵 왼쪽 상단 게이지에 남은 시간이 표시되며, 시간이 끝나면 부모님 설정에서 연장·초기화할 수 있어요.</div>' +
               '</div>' +
 
@@ -535,6 +554,32 @@
           statusNotice = '🔄 ' + profileName + '의 오늘 플레이 시간을 초기화했어요!';
           onSettingsChanged();
           render();
+        });
+      }
+
+      // 머지 RPG 제한 시간 변경
+      const mergeLimitSel = document.getElementById('set-merge-play-limit');
+      if (mergeLimitSel) {
+        mergeLimitSel.addEventListener('change', function (e) {
+          if (WorldApp.mergeRpg && WorldApp.mergeRpg.setPlayLimitMinutes) {
+            const st = WorldApp.mergeRpg.setPlayLimitMinutes(Number(e.target.value));
+            statusNotice = '⚔️ 머지 RPG 제한 시간을 ' + st.limitMin + '분으로 변경했어요!';
+            onSettingsChanged();
+            render();
+          }
+        });
+      }
+
+      // 머지 RPG 남은 시간 초기화
+      const resetMergeBtn = document.getElementById('btn-reset-merge-play-time');
+      if (resetMergeBtn) {
+        resetMergeBtn.addEventListener('click', function () {
+          if (WorldApp.mergeRpg && WorldApp.mergeRpg.resetPlayTimer) {
+            WorldApp.mergeRpg.resetPlayTimer();
+            statusNotice = '🔄 ' + profileName + '의 머지 RPG 남은 시간을 초기화했어요!';
+            onSettingsChanged();
+            render();
+          }
         });
       }
 

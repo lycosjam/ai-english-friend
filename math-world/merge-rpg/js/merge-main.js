@@ -931,6 +931,29 @@ export function unmountMergeRpg({ invokeOnExit = false } = {}) {
 export function isMergeRpgMounted() { return Boolean(active); }
 export function recordDungeonClear(dungeonId, opts = {}) { return mergeStore.recordDungeonClear(dungeonId, opts); }
 export function getDailyRewardStatus() { return mergeStore.getDailyRewardStatus(); }
+export function getPlayTimeStatus() {
+  const s = mergeStore.getState();
+  const limitSec = s.playTimer.limitSec || 1200;
+  const usedSec = s.playTimer.usedSec || 0;
+  return {
+    limitMin: Math.round(limitSec / 60),
+    remainSec: Math.max(0, limitSec - usedSec),
+    locked: Boolean(s.playTimer.locked)
+  };
+}
+export function setPlayLimitMinutes(minutes) {
+  mergeStore.setPlayLimitMinutes(minutes);
+  return getPlayTimeStatus();
+}
+export function resetPlayTimer() {
+  const s = mergeStore.getState();
+  s.playTimer.usedSec = 0;
+  s.playTimer.locked = false;
+  s.playTimer.pendingLockAfterBattle = false;
+  mergeStore.save();
+  mergeStore.notify('timer');
+  return getPlayTimeStatus();
+}
 export function getMergeSummary() {
   const s = mergeStore.getState();
   return { tickets: s.tickets, potions: s.potions, mergeReadyCount: getMergeReadyGrades().length, stage: s.stage.current };
@@ -942,6 +965,9 @@ export const mergeRpgMain = {
   isMounted: isMergeRpgMounted,
   recordDungeonClear,
   getDailyRewardStatus,
+  getPlayTimeStatus,
+  setPlayLimitMinutes,
+  resetPlayTimer,
   getSummary: getMergeSummary
 };
 
