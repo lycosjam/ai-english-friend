@@ -179,7 +179,7 @@
     }
 
     const mergeBtn = document.getElementById('btn-open-merge-rpg');
-    if (mergeBtn) mergeBtn.classList.toggle('is-hidden', inDungeon || inArcade || inPokemon);
+    if (mergeBtn) mergeBtn.classList.add('is-hidden');
 
     if (inDungeon) {
       const solvedCnt = Object.keys(dungeonSession.solvedMap || {}).length;
@@ -617,6 +617,9 @@
   }
 
   function openMergeRpg() {
+    showToast('🔒 영웅 합체 경기장은 아직 준비 중이에요!');
+    return;
+    // (아래 기존 mount 코드는 개발 완료 후 위 2줄만 지우면 즉시 재개방됨)
     if (!WorldApp.mergeRpg || typeof WorldApp.mergeRpg.mount !== 'function') {
       showToast('⚔️ 영웅 합체 경기장을 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
       return;

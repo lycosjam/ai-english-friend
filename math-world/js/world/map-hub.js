@@ -433,11 +433,11 @@ export function buildHubGroup() {
   mGlow.rotation.y = Math.PI / 2;
   const mPad = new THREE.Mesh(
     new THREE.TorusGeometry(1.42, 0.11, 8, 28),
-    toonMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.75 })
+    toonMat(0x64748B)
   );
   mPad.rotation.x = Math.PI / 2;
   mPad.position.set(2.6, 0.08, -0.4);
-  const mLabel = createLabelSprite('⚔️ 영웅 합체 · 머지 RPG', { bg: 'rgba(29, 78, 216, 0.94)', border: '#FDE047', w: 4.3 });
+  const mLabel = createLabelSprite('🔒 영웅 합체 (준비 중)', { bg: 'rgba(51, 65, 85, 0.92)', border: '#94A3B8', fg: '#E2E8F0', w: 4.3 });
   mLabel.position.set(0, 3.9, 0);
   mergeGrp.add(mBase, mArch, mGlow, mPad, mLabel);
   grp.add(mergeGrp);
@@ -451,9 +451,9 @@ export function buildHubGroup() {
     x: -4.8,
     z: 7.4,
     radius: 2.45,
-    actionIco: '⚔️',
-    actionLabel: '영웅 합체 경기장 입장!',
-    guide: '⚔️ 영웅을 소환·합체해서 3D 자동 전투에 도전해 보자!',
+    actionIco: '🔒',
+    actionLabel: '영웅 합체 (준비 중)',
+    guide: '🔒 영웅 합체 경기장은 아직 준비 중이에요!',
     mesh: mergeGrp
   });
 
