@@ -1,111 +1,104 @@
 /**
  * merge-rpg/js/ui/merge-ui-battle.js
- * 안 A(3D 전투 로비 직행형) UI · 진형 슬롯 · 1판 부스터 · 전투 결과 모달
+ * 미취학 아동 초직관 원스크린(Zero-Scroll) 3D 전투 로비 · 대형 출격 버튼
  */
 import { GRADE_MAP, FORMATION_SLOTS } from '../data/merge-config.js';
 import { HERO_MAP } from '../data/merge-heroes.js';
 import { CONSUMABLES } from '../data/merge-catalog.js';
-import { computeHeroStats } from '../core/merge-roster.js';
 import { getStageInfo } from '../core/merge-battle-sim.js';
-import { svgIcon, heroPortraitSvg } from './merge-ui-icons.js';
+import { svgIcon, heroPortraitSvg, roleIconName } from './merge-ui-icons.js';
+
+const SLOT_COLORS = ['#ea580c', '#9333ea', '#0284c7'];
+const SLOT_ICONS = ['shield', 'bolt', 'bow'];
 
 export function renderBattleTabHTML(state, uiState) {
   const stageNum = uiState.selectedStage || state.stage.current;
   const stInfo = getStageInfo(stageNum);
   const bossDone = Boolean(state.stage.bossRewardedStages[String(stInfo.stage)]);
 
-  const partyHTML = FORMATION_SLOTS.map((slot) => {
+  // 보유량이 1개 이상인 부스터만 전장 좌하단에 반짝이는 방울로 표시 (0개일 때는 숨김)
+  const ownedBoosters = Object.values(CONSUMABLES)
+    .filter((c) => (state.consumables[c.id] || 0) > 0)
+    .map((c) => {
+      const cnt = state.consumables[c.id] || 0;
+      const active = state.selectedConsumable === c.id;
+      const ico = c.id === 'lightning_candy' ? 'bolt' : 'flame';
+      return `<button type="button" class="mrg-bubble-btn ${active ? 'is-active' : ''}" data-action="toggle-cons" data-id="${c.id}" title="${c.name}">
+        ${svgIcon(ico, 22)}
+        <span class="mrg-bubble-cnt">${cnt}</span>
+      </button>`;
+    }).join('');
+
+  // 콤팩트 3인 진형 독 (얼굴·등급색·역할 아이콘 중심)
+  const partyHTML = FORMATION_SLOTS.map((slot, idx) => {
     const hUid = state.party[slot.idx];
     const hero = hUid ? state.heroes.find((h) => h.uid === hUid) : null;
     const sel = uiState.selectedSwapSlot === slot.idx;
     if (!hero) {
-      return `<button type="button" class="mrg-party-slot is-empty ${sel ? 'is-selected' : ''}" data-action="tap-slot" data-idx="${slot.idx}">
-        <span class="mrg-slot-tag">${slot.label} (${slot.roleHint})</span>
+      return `<button type="button" class="mrg-slot-pill is-empty ${sel ? 'is-selected' : ''}" data-action="tap-slot" data-idx="${slot.idx}">
+        <span class="mrg-slot-role-dot" style="background:${SLOT_COLORS[idx]}">${svgIcon(SLOT_ICONS[idx], 10)} ${slot.label}</span>
         <span>+ 빈 자리</span>
       </button>`;
     }
     const meta = HERO_MAP[hero.heroId];
     const g = GRADE_MAP[hero.grade];
-    const st = computeHeroStats(hero, state);
-    return `<button type="button" class="mrg-party-slot ${sel ? 'is-selected' : ''}" style="border-color:${g.color}" data-action="tap-slot" data-idx="${slot.idx}">
-      <span class="mrg-slot-tag">${slot.label}</span>
+    return `<button type="button" class="mrg-slot-pill ${sel ? 'is-selected' : ''}" style="border-color:${g.color}" data-action="tap-slot" data-idx="${slot.idx}">
+      <span class="mrg-slot-role-dot" style="background:${SLOT_COLORS[idx]}">${svgIcon(roleIconName(meta.role), 10)} ${slot.label}</span>
       ${heroPortraitSvg(hero.heroId, 44)}
-      <strong class="mrg-p-name">${meta.name}</strong>
-      <span class="mrg-p-sub" style="color:${g.color}">${g.name} Lv.${hero.level}</span>
-      <span class="mrg-p-pow">${svgIcon('star', 11)} ${st.power}</span>
-    </button>`;
-  }).join('');
-
-  const consHTML = Object.values(CONSUMABLES).map((c) => {
-    const cnt = state.consumables[c.id] || 0;
-    const active = state.selectedConsumable === c.id;
-    return `<button type="button" class="mrg-cons-chip ${active ? 'is-active' : ''}" data-action="toggle-cons" data-id="${c.id}">
-      <span>${c.name}</span><strong>${cnt}개</strong>
+      <div class="mrg-slot-meta">
+        <strong>${meta.name}</strong>
+        <span style="color:${g.color}">Lv.${hero.level}</span>
+      </div>
     </button>`;
   }).join('');
 
   return `
     <div class="mrg-stage-bar ${stInfo.isBoss ? 'is-boss' : ''}">
       <button type="button" class="mrg-stage-nav" data-action="stage-prev" ${stageNum <= 1 ? 'disabled' : ''}>◀</button>
-      <div class="mrg-stage-title">
-        <div class="mrg-stage-main">
-          <strong>STAGE ${stInfo.stage}</strong>
-          ${stInfo.isBoss ? '<span class="mrg-boss-badge">BOSS</span>' : ''}
-        </div>
-        <div class="mrg-stage-meta">
-          ${stInfo.isBoss
-            ? (bossDone ? '보스 최초 보상 수령 완료' : '최초 클리어 보상: 경험치 물약 +1')
-            : `몬스터 ${stInfo.monsterCount}마리 · 권장 전투력 ${stInfo.recommendedPower.toLocaleString()}`}
-        </div>
+      <div class="mrg-stage-center">
+        ${stInfo.isBoss ? `<span class="mrg-boss-chip">${svgIcon('crown', 14)} BOSS</span>` : ''}
+        <span class="mrg-stage-num">STAGE ${stInfo.stage}</span>
+        ${stInfo.isBoss && !bossDone ? `<span class="mrg-stage-reward-chip">${svgIcon('potion', 13)} +1</span>` : ''}
       </div>
       <button type="button" class="mrg-stage-nav" data-action="stage-next" ${stageNum >= state.stage.current ? 'disabled' : ''}>▶</button>
     </div>
 
     <div class="mrg-arena-wrap">
       <div class="mrg-arena-stage" data-role="arena-stage"></div>
-      <div class="mrg-buff-pill" data-role="buff-pill">공격력 +25%</div>
+      <div class="mrg-buff-pill" data-role="buff-pill">${svgIcon('flame', 13)} 공격력 UP!</div>
       <div class="mrg-arena-tools">
-        <button type="button" class="mrg-tool-btn" data-action="toggle-speed">${uiState.battleSpeed}x</button>
-        <button type="button" class="mrg-tool-btn" data-action="auto-equip">자동장착</button>
+        <button type="button" class="mrg-bubble-btn is-speed" data-action="toggle-speed" title="배속">${uiState.battleSpeed}x</button>
+        <button type="button" class="mrg-bubble-btn" data-action="auto-equip" title="최강 장비 자동장착">${svgIcon('sparkle', 20)}</button>
       </div>
+      ${ownedBoosters ? `<div class="mrg-arena-boosters">${ownedBoosters}</div>` : ''}
     </div>
 
-    <div class="mrg-sec-head">
-      <span>앞·중·뒤 진형 (바닥 발판이나 카드를 차례로 탭해 교체)</span>
-    </div>
-    <div class="mrg-party-grid">${partyHTML}</div>
+    <div class="mrg-formation-dock">${partyHTML}</div>
 
-    <div class="mrg-battle-ctrl">
-      <div class="mrg-cons-row">
-        <span class="mrg-cons-lbl">1판 부스터:</span>
-        ${consHTML}
-      </div>
-      <button type="button" class="mrg-btn-start" data-action="start-battle">
-        STAGE ${stInfo.stage} 전투 시작!
-      </button>
-    </div>
+    <button type="button" class="mrg-btn-start" data-action="start-battle">
+      ${svgIcon('navBattle', 24)} <span>출격!</span>
+    </button>
   `;
 }
 
 export function renderBattleResultModalHTML(res) {
   const rewardHTML = res.bossPotionReward > 0
-    ? `<div class="mrg-reward-box">${svgIcon('potion', 18)} 보스 최초 클리어 보상: <strong>경험치 물약 +1 (20 EXP)</strong></div>`
-    : `<p class="mrg-modal-sub">${res.victory ? '다음 스테이지가 열렸습니다.' : '진형을 바꾸거나 영웅·장비를 강화해 다시 도전해 보세요.'}</p>`;
+    ? `<div class="mrg-reward-box">${svgIcon('potion', 22)} 보스 보상! <strong>물약 +1</strong></div>`
+    : `<p class="mrg-modal-sub">${res.victory ? '멋지게 이겼어요! 다음 스테이지로 가자!' : '영웅을 키우거나 자리를 바꿔 다시 도전해요!'}</p>`;
 
   const lockHTML = res.lockedNow
-    ? `<div class="mrg-warn-box">오늘 머지게임 이용시간이 끝나 전투 마무리 후 자동 저장·잠금되었습니다.</div>`
+    ? `<div class="mrg-warn-box">오늘 게임 시간이 끝나 자동 저장되었어요!</div>`
     : '';
 
   const actionsHTML = res.victory
-    ? `<button type="button" class="mrg-btn-primary" data-action="battle-next">STAGE ${res.stage + 1} 준비</button>
+    ? `<button type="button" class="mrg-btn-primary" data-action="battle-next">STAGE ${res.stage + 1} 가자!</button>
        <button type="button" class="mrg-btn-secondary" data-action="close-modal">확인</button>`
-    : `<button type="button" class="mrg-btn-primary" data-action="retry-battle">다시 도전</button>
-       <button type="button" class="mrg-btn-secondary" data-action="goto-tab" data-tab="heroes">영웅 키우기</button>
-       <button type="button" class="mrg-btn-secondary" data-action="goto-tab" data-tab="shop">장비 상점</button>`;
+    : `<button type="button" class="mrg-btn-primary" data-action="retry-battle">다시 도전!</button>
+       <button type="button" class="mrg-btn-secondary" data-action="goto-tab" data-tab="heroes">영웅 키우기</button>`;
 
   return `
     <div class="mrg-result ${res.victory ? 'is-win' : 'is-lose'}">
-      <h3>STAGE ${res.stage} ${res.victory ? '승리!' : '아쉬운 패배'}</h3>
+      <h3>${res.victory ? svgIcon('crown', 26) : ''} STAGE ${res.stage} ${res.victory ? '승리!' : '다시 도전!'}</h3>
       ${rewardHTML}
       ${lockHTML}
       <div class="mrg-modal-actions">${actionsHTML}</div>

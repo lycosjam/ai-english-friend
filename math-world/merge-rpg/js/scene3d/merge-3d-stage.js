@@ -1,14 +1,13 @@
 /**
  * merge-rpg/js/scene3d/merge-3d-stage.js
- * Three.js 단일 WebGL 3D 전장 스테이지 (안1 올림포스 / 안2 두루마리 듀얼 3D 배경 · 발판 직접 탭)
- * - math-world 통합 시 ../../../vendor/three.module.js + CuteChibiHeroRig 자동 연결
- * - 단독 실행 시 2D 캔버스 렌더러 자동 폴백 (오류 없음)
+ * Three.js 단일 WebGL 3D 전장 스테이지 (화려한 아레나 환경 + 보스 등장 연출 + 검기/스파크)
  */
 import { GRADE_MAP, FORMATION_SLOTS } from '../data/merge-config.js';
 import {
   buildHeroActor3D, buildMonsterActor3D, updateHudSprite, disposeObject3D
 } from './merge-3d-actors.js';
-import { Merge3DFx, mergeSfx } from './merge-3d-fx.js';
+import { buildArenaEnvironment, buildCrystalPads } from './merge-3d-env.js';
+import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js';
 
 let cachedDeps = null;
 
@@ -40,7 +39,7 @@ export class Merge3DStage {
     this.scene = null;
     this.camera = null;
     this.renderer = null;
-    this.envGroup = null;
+    this.envObj = null;
     this.actorsGroup = null;
     this.padsGroup = null;
     this.padMeshes = [];
@@ -56,7 +55,8 @@ export class Merge3DStage {
     this.disposed = false;
     this.rafId = null;
     this.lastTs = 0;
-    this.baseCamPos = { x: 0, y: 6.4, z: 9.6 };
+    this.baseCamPos = { x: 0, y: 5.9, z: 9.8 };
+    this.camOffset = { x: 0, y: 0, z: 0 };
   }
 
   async init(theme, stageInfo) {
@@ -73,14 +73,11 @@ export class Merge3DStage {
     this.overlayLayer = document.createElement('div');
     this.overlayLayer.className = 'mrg-arena-fx-layer';
 
-    if (this.is3D) {
-      this._initThree();
-    } else {
-      this._initFallback2D();
-    }
+    if (this.is3D) this._initThree();
+    else this._initFallback2D();
+
     this.container.appendChild(this.overlayLayer);
     this.syncFromSim(true);
-
     this.lastTs = performance.now();
     this._loop(this.lastTs);
   }
@@ -88,12 +85,12 @@ export class Merge3DStage {
   _initThree() {
     const THREE = this.THREE;
     const w = Math.max(300, this.container.clientWidth || 400);
-    const h = Math.max(220, this.container.clientHeight || 280);
+    const h = Math.max(240, this.container.clientHeight || 320);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 80);
+    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 110);
     this.camera.position.set(this.baseCamPos.x, this.baseCamPos.y, this.baseCamPos.z);
-    this.camera.lookAt(0, 0.8, 0);
+    this.camera.lookAt(0, 0.9, -0.3);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -102,96 +99,32 @@ export class Merge3DStage {
     this.renderer.shadowMap.enabled = true;
     this.container.appendChild(this.renderer.domElement);
 
-    const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xA7F3D0, 0.95);
-    const sun = new THREE.DirectionalLight(0xFFFBEB, 1.35);
-    sun.position.set(8, 16, 10);
+    const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xA7F3D0, 1.0);
+    const sun = new THREE.DirectionalLight(0xFFFBEB, 1.4);
+    sun.position.set(9, 18, 11);
     sun.castShadow = true;
     this.scene.add(hemi, sun);
 
-    this.envGroup = new THREE.Group();
-    this.padsGroup = new THREE.Group();
     this.actorsGroup = new THREE.Group();
-    this.scene.add(this.envGroup, this.padsGroup, this.actorsGroup);
+    const pads = buildCrystalPads(THREE);
+    this.padsGroup = pads.group;
+    this.padMeshes = pads.padMeshes;
+    this.scene.add(this.padsGroup, this.actorsGroup);
 
     this.fx = new Merge3DFx(THREE, this.scene, this.overlayLayer);
-    this._buildEnvironment3D();
-    this._buildFormationPads3D();
+    this._rebuildEnvironment();
     this._bind3DEvents();
   }
 
-  _buildEnvironment3D() {
-    const THREE = this.THREE;
-    if (!THREE || !this.envGroup) return;
-    while (this.envGroup.children.length > 0) {
-      const ch = this.envGroup.children.pop();
-      this.envGroup.remove(ch);
-      disposeObject3D(ch);
+  _rebuildEnvironment() {
+    if (!this.THREE || !this.scene) return;
+    if (this.envObj) {
+      this.scene.remove(this.envObj.group);
+      this.envObj.dispose();
+      this.envObj = null;
     }
-
-    const scroll = this.theme === 'scroll';
-    const skyCol = this.isBoss
-      ? (scroll ? 0x7C2D12 : 0xB45309)
-      : (scroll ? 0xFEF3C7 : 0x7DD3FC);
-    this.scene.background = new THREE.Color(skyCol);
-
-    const floorCol = this.isBoss
-      ? 0x92400E
-      : (scroll ? 0xD6B485 : 0x4ADE80);
-    const floor = new THREE.Mesh(
-      new THREE.BoxGeometry(22, 0.6, 12),
-      new THREE.MeshToonMaterial({ color: floorCol })
-    );
-    floor.position.set(0, -0.3, 0);
-    floor.receiveShadow = true;
-    this.envGroup.add(floor);
-
-    const arenaCol = this.isBoss ? 0xB45309 : (scroll ? 0xF3E2C3 : 0xFFFDF5);
-    const ringFloor = new THREE.Mesh(
-      new THREE.CylinderGeometry(5.6, 5.8, 0.08, 32),
-      new THREE.MeshToonMaterial({ color: arenaCol })
-    );
-    ringFloor.scale.set(1.05, 1, 0.56);
-    ringFloor.position.set(0, 0.01, 0);
-    ringFloor.receiveShadow = true;
-    this.envGroup.add(ringFloor);
-
-    // 원경 장식: 안1 올림포스 대리석 신전 기둥 / 안2 고대 성벽·붉은 깃발
-    if (scroll) {
-      const wall = new THREE.Mesh(new THREE.BoxGeometry(16, 2.2, 0.8), new THREE.MeshToonMaterial({ color: 0x8C5A2B }));
-      wall.position.set(0, 1.1, -4.4);
-      this.envGroup.add(wall);
-      [-5.5, 0, 5.5].forEach((bx) => {
-        const flag = new THREE.Mesh(new THREE.BoxGeometry(0.9, 1.2, 0.08), new THREE.MeshToonMaterial({ color: 0xDC2626 }));
-        flag.position.set(bx, 3.0, -4.1);
-        this.envGroup.add(flag);
-      });
-    } else {
-      const colMat = new THREE.MeshToonMaterial({ color: this.isBoss ? 0xFDE68A : 0xFFFDF5 });
-      [-5.6, -2.8, 0, 2.8, 5.6].forEach((px) => {
-        const col = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.36, 3.4, 10), colMat);
-        col.position.set(px, 1.7, -4.3);
-        this.envGroup.add(col);
-      });
-      const beam = new THREE.Mesh(new THREE.BoxGeometry(13.2, 0.45, 0.9), colMat);
-      beam.position.set(0, 3.5, -4.3);
-      this.envGroup.add(beam);
-    }
-  }
-
-  _buildFormationPads3D() {
-    const THREE = this.THREE;
-    this.padMeshes = [];
-    FORMATION_SLOTS.forEach((slot) => {
-      const pad = new THREE.Mesh(
-        new THREE.RingGeometry(0.55, 0.84, 24),
-        new THREE.MeshBasicMaterial({ color: 0xFACC15, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
-      );
-      pad.rotation.x = -Math.PI / 2;
-      pad.position.set(slot.x, 0.06, slot.z);
-      pad.userData.formationSlotIdx = slot.idx;
-      this.padsGroup.add(pad);
-      this.padMeshes.push(pad);
-    });
+    this.envObj = buildArenaEnvironment(this.THREE, this.theme, this.isBoss);
+    this.scene.add(this.envObj.group);
   }
 
   _bind3DEvents() {
@@ -218,7 +151,7 @@ export class Merge3DStage {
     this._onResize = () => {
       if (!this.renderer || !this.camera || this.disposed) return;
       const w = Math.max(260, this.container.clientWidth || 400);
-      const h = Math.max(200, this.container.clientHeight || 280);
+      const h = Math.max(200, this.container.clientHeight || 320);
       this.renderer.setSize(w, h);
       this.camera.aspect = w / h;
       this.camera.updateProjectionMatrix();
@@ -229,7 +162,7 @@ export class Merge3DStage {
   _initFallback2D() {
     const cvs = document.createElement('canvas');
     cvs.width = 440;
-    cvs.height = 250;
+    cvs.height = 280;
     cvs.className = 'mrg-fallback-canvas';
     this.container.appendChild(cvs);
     this.fallbackCanvas = cvs;
@@ -250,7 +183,7 @@ export class Merge3DStage {
   }
 
   _worldTo2D(wx, wz) {
-    return { x: 220 + wx * 40, y: 148 + wz * 34 };
+    return { x: 220 + wx * 40, y: 170 + wz * 34 };
   }
 
   _projectScreen(wx, wy, wz) {
@@ -258,18 +191,18 @@ export class Merge3DStage {
       const v = new this.THREE.Vector3(wx, wy, wz);
       v.project(this.camera);
       const w = this.container.clientWidth || 400;
-      const h = this.container.clientHeight || 280;
+      const h = this.container.clientHeight || 300;
       return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
     }
     const p = this._worldTo2D(wx, wz);
-    const scaleX = (this.container.clientWidth || 440) / 440;
-    const scaleY = (this.container.clientHeight || 250) / 250;
-    return { x: p.x * scaleX, y: (p.y - wy * 16) * scaleY };
+    const sx = (this.container.clientWidth || 440) / 440;
+    const sy = (this.container.clientHeight || 280) / 280;
+    return { x: p.x * sx, y: (p.y - wy * 16) * sy };
   }
 
   setTheme(themeId) {
     this.theme = themeId === 'scroll' ? 'scroll' : 'olympus';
-    if (this.is3D) this._buildEnvironment3D();
+    if (this.is3D) this._rebuildEnvironment();
   }
 
   setSelectedSlot(idx) {
@@ -281,7 +214,7 @@ export class Merge3DStage {
     const nextBoss = Boolean(snap.stageInfo && snap.stageInfo.isBoss);
     if (nextBoss !== this.isBoss) {
       this.isBoss = nextBoss;
-      if (this.is3D) this._buildEnvironment3D();
+      if (this.is3D) this._rebuildEnvironment();
     }
     if (!this.is3D || !rebuildActors) return;
 
@@ -304,50 +237,81 @@ export class Merge3DStage {
     });
   }
 
+  _playBossIntroZoom() {
+    if (!this.is3D || !window.gsap) return;
+    window.gsap.killTweensOf(this.camOffset);
+    window.gsap.fromTo(
+      this.camOffset,
+      { x: 1.6, y: -0.7, z: -2.2 },
+      { x: 0, y: 0, z: 0, duration: 0.95, ease: 'power2.out' }
+    );
+  }
+
   handleSimEvent(type, payload) {
     if (type === 'start' || type === 'wave') {
       this.syncFromSim(true);
+      if (type === 'start' && payload.stageInfo && payload.stageInfo.isBoss) {
+        this._playBossIntroZoom();
+      }
       if (type === 'wave') {
-        const pt = this._projectScreen(0, 1.8, 0);
-        this.fx.spawnDamagePop(pt.x, pt.y, `WAVE ${payload.waveIndex + 1}`, { big: true, color: '#38bdf8' });
+        const pt = this._projectScreen(0, 1.9, 0);
+        this.fx.spawnDamagePop(pt.x, pt.y, `WAVE ${payload.waveIndex + 1}!`, { big: true, color: '#38bdf8' });
       }
       return;
     }
     if (type === 'attack') {
-      const actor = this.actors.get(payload.attacker.uid);
+      const { attacker, target } = payload;
+      const actor = this.actors.get(attacker.uid);
       if (actor && actor.rig && typeof actor.rig.playAnim === 'function') {
         actor.rig.playAnim('attack', 0.30);
       }
+      if (attacker.side === 'ally' && attacker.role === 'melee') {
+        const col = parseInt((attacker.meta.colors[0] || '#facc15').slice(1), 16);
+        this.fx.spawnSlashArc(target.x - 0.35, target.z, col, true);
+      }
     } else if (type === 'hit') {
       const { target, dmg, isLucky, colorOverride, isBossSlam } = payload;
-      const pt = this._projectScreen(target.x, target.isBoss ? 2.1 : 1.5, target.z);
-      this.fx.spawnDamagePop(pt.x, pt.y, isLucky ? `${dmg}!` : `${dmg}`, {
+      const pt = this._projectScreen(target.x, target.isBoss ? 2.2 : 1.5, target.z);
+      this.fx.spawnDamagePop(pt.x, pt.y, isLucky ? `★ ${dmg}!` : `${dmg}`, {
         big: isLucky || isBossSlam,
-        color: colorOverride || (isLucky ? '#f59e0b' : '#ffffff')
+        color: colorOverride || (isLucky ? '#facc15' : '#ffffff')
       });
+      this.fx.spawnSparkBurst(
+        target.x,
+        target.isBoss ? 1.5 : 1.0,
+        target.z,
+        isLucky ? 0xFACC15 : (isBossSlam ? 0xEF4444 : 0xFFFFFF),
+        isLucky || isBossSlam ? 14 : 6
+      );
       if (isLucky || isBossSlam) {
         mergeSfx.crit();
-        this.fx.triggerShake(isBossSlam ? 0.24 : 0.16);
+        this.fx.triggerShake(isBossSlam ? 0.25 : 0.16);
       } else {
         mergeSfx.hit();
       }
     } else if (type === 'skill') {
       const { caster, target, skill } = payload;
       mergeSfx.skill();
-      const pt = this._projectScreen(caster.x, 2.0, caster.z);
+      const pt = this._projectScreen(caster.x, 2.1, caster.z);
       this.fx.spawnDamagePop(pt.x, pt.y, caster.meta.skillTitle, { big: true, color: skill.color });
       const rx = skill.id === 'atk_buff' ? caster.x : target.x;
       const rz = skill.id === 'atk_buff' ? caster.z : target.z;
-      this.fx.spawnRing(rx, rz, skill.hex, skill.radius || 2.2, 0.5);
+      this.fx.spawnRing(rx, rz, skill.hex, skill.radius || 2.3, 0.52);
+      this.fx.spawnSparkBurst(rx, 1.2, rz, skill.hex, 12);
     } else if (type === 'boss_telegraph') {
-      const pt = this._projectScreen(payload.attacker.x, 2.6, payload.attacker.z);
-      this.fx.spawnDamagePop(pt.x, pt.y, '강타 예고!', { big: true, color: '#fca5a5' });
+      const pt = this._projectScreen(payload.attacker.x, 2.7, payload.attacker.z);
+      this.fx.spawnDamagePop(pt.x, pt.y, '강타 주의!', { big: true, color: '#fca5a5' });
       this.fx.spawnTelegraph(payload.target.x, payload.target.z, 0.75);
     } else if (type === 'boss_slam') {
       mergeSfx.skill();
-      this.fx.spawnRing(payload.target.x, payload.target.z, 0xEF4444, 2.2, 0.38);
+      this.fx.spawnRing(payload.target.x, payload.target.z, 0xEF4444, 2.5, 0.42);
     } else if (type === 'finish') {
-      if (payload.victory) mergeSfx.win(); else mergeSfx.lose();
+      if (payload.victory) {
+        mergeSfx.win();
+        burstCelebrationConfetti(payload.isBoss ? 'big' : 'normal');
+      } else {
+        mergeSfx.lose();
+      }
     }
   }
 
@@ -365,11 +329,16 @@ export class Merge3DStage {
 
   _render3D(dt, elapsed) {
     const snap = this.sim.getSnapshot();
+    if (this.envObj) this.envObj.update(elapsed, dt);
+
     this.padsGroup.visible = !snap.running;
     this.padMeshes.forEach((pad, idx) => {
       const sel = this.selectedSlot === idx;
-      pad.material.color.setHex(sel ? 0x38BDF8 : 0xFACC15);
-      pad.scale.setScalar(sel ? 1.18 : 1 + Math.sin(elapsed * 3.5 + idx) * 0.05);
+      const ring = pad.userData.ringMesh;
+      if (ring) {
+        ring.material.color.setHex(sel ? 0xFACC15 : pad.userData.baseColor);
+        ring.scale.setScalar(sel ? 1.18 : 1 + Math.sin(elapsed * 3.8 + idx) * 0.06);
+      }
     });
 
     const syncUnit = (u) => {
@@ -389,10 +358,10 @@ export class Merge3DStage {
 
       if (actor.side === 'ally') {
         if (actor.rig && typeof actor.rig.update === 'function') actor.rig.update(dt);
-        if (actor.aura) actor.aura.rotation.y += dt * 1.4;
+        if (actor.aura) actor.aura.rotation.y += dt * 1.6;
       } else {
         if (actor.slowRing) actor.slowRing.visible = u.slowTimer > 0;
-        actor.bodyGrp.position.y = Math.abs(Math.sin(elapsed * 5.2 + actor.hopSeed)) * 0.12;
+        actor.bodyGrp.position.y = Math.abs(Math.sin(elapsed * 5.2 + actor.hopSeed)) * 0.14;
       }
     };
 
@@ -401,16 +370,14 @@ export class Merge3DStage {
     this.fx.syncProjectiles(snap.projectiles);
     this.fx.update(dt);
 
-    if (this.fx.shakeTimer > 0) {
-      const m = 0.22 * (this.fx.shakeTimer / 0.24);
-      this.camera.position.set(
-        this.baseCamPos.x + (Math.random() * 2 - 1) * m,
-        this.baseCamPos.y + (Math.random() * 2 - 1) * m,
-        this.baseCamPos.z
-      );
-    } else {
-      this.camera.position.set(this.baseCamPos.x, this.baseCamPos.y, this.baseCamPos.z);
-    }
+    const breatheX = snap.running ? 0 : Math.sin(elapsed * 0.65) * 0.28;
+    const shakeM = this.fx.shakeTimer > 0 ? 0.24 * (this.fx.shakeTimer / 0.25) : 0;
+    this.camera.position.set(
+      this.baseCamPos.x + this.camOffset.x + breatheX + (Math.random() * 2 - 1) * shakeM,
+      this.baseCamPos.y + this.camOffset.y + (Math.random() * 2 - 1) * shakeM,
+      this.baseCamPos.z + this.camOffset.z
+    );
+    this.camera.lookAt(0, 0.9, -0.3);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -424,24 +391,33 @@ export class Merge3DStage {
 
     const scroll = this.theme === 'scroll';
     const g = ctx.createLinearGradient(0, 0, 0, h);
-    if (this.isBoss) { g.addColorStop(0, '#9a3412'); g.addColorStop(0.5, '#ea580c'); g.addColorStop(1, '#92400e'); }
-    else if (scroll) { g.addColorStop(0, '#7dd3fc'); g.addColorStop(0.45, '#fef3c7'); g.addColorStop(1, '#b68c58'); }
-    else { g.addColorStop(0, '#38bdf8'); g.addColorStop(0.45, '#bae6fd'); g.addColorStop(1, '#16a34a'); }
+    if (this.isBoss) { g.addColorStop(0, '#581c87'); g.addColorStop(0.5, '#ea580c'); g.addColorStop(1, '#92400e'); }
+    else if (scroll) { g.addColorStop(0, '#0284c7'); g.addColorStop(0.45, '#fde68a'); g.addColorStop(1, '#c7a274'); }
+    else { g.addColorStop(0, '#0ea5e9'); g.addColorStop(0.45, '#e0f2fe'); g.addColorStop(1, '#fffbeb'); }
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
+
+    // 원형 황금 경기장 표시
+    ctx.fillStyle = this.isBoss ? 'rgba(254,215,170,0.3)' : 'rgba(255,253,245,0.75)';
+    ctx.strokeStyle = '#f59e0b';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.ellipse(w / 2, h * 0.65, w * 0.44, 72, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
 
     if (!snap.running) {
       FORMATION_SLOTS.forEach((slot) => {
         const pt = this._worldTo2D(slot.x, slot.z);
-        ctx.strokeStyle = this.selectedSlot === slot.idx ? '#38bdf8' : '#facc15';
-        ctx.lineWidth = 2.5;
+        ctx.strokeStyle = this.selectedSlot === slot.idx ? '#38bdf8' : '#f59e0b';
+        ctx.lineWidth = 3;
         ctx.beginPath();
         ctx.arc(pt.x, pt.y + 8, 22, 0, Math.PI * 2);
         ctx.stroke();
       });
     }
 
-    const drawUnit = (u) => {
+    [...snap.allies, ...snap.enemies].sort((a, b) => a.z - b.z).forEach((u) => {
       if (!u.alive) return;
       const pt = this._worldTo2D(u.x, u.z);
       const r = u.isBoss ? 26 : 16;
@@ -452,21 +428,6 @@ export class Merge3DStage {
       ctx.strokeStyle = u.side === 'ally' ? GRADE_MAP[u.grade].color : (u.isBoss ? '#facc15' : '#0f172a');
       ctx.lineWidth = 2.5;
       ctx.stroke();
-
-      const bw = u.isBoss ? 54 : 34;
-      ctx.fillStyle = 'rgba(15,23,42,0.8)';
-      ctx.fillRect(pt.x - bw / 2, pt.y - r - 11, bw, 5);
-      ctx.fillStyle = u.side === 'ally' ? '#22c55e' : '#ef4444';
-      ctx.fillRect(pt.x - bw / 2, pt.y - r - 11, bw * Math.max(0, u.hp / u.maxHp), 5);
-    };
-
-    [...snap.allies, ...snap.enemies].sort((a, b) => a.z - b.z).forEach(drawUnit);
-    snap.projectiles.forEach((p) => {
-      const pt = this._worldTo2D(p.x, p.z);
-      ctx.fillStyle = p.color || '#facc15';
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y - 4, 5, 0, Math.PI * 2);
-      ctx.fill();
     });
   }
 
@@ -477,11 +438,9 @@ export class Merge3DStage {
     if (this.renderer && this._onPointerUp) this.renderer.domElement.removeEventListener('pointerup', this._onPointerUp);
     if (this.fallbackCanvas && this._onPointerUp) this.fallbackCanvas.removeEventListener('pointerup', this._onPointerUp);
     if (this.fx) this.fx.clearAll();
+    if (this.envObj) this.envObj.dispose();
     if (this.scene) disposeObject3D(this.scene);
-    if (this.renderer) {
-      this.renderer.dispose();
-      this.renderer = null;
-    }
+    if (this.renderer) { this.renderer.dispose(); this.renderer = null; }
     this.actors.clear();
   }
 }

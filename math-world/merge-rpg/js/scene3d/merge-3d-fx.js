@@ -1,40 +1,104 @@
 /**
  * merge-rpg/js/scene3d/merge-3d-fx.js
- * 3D 투사체·스킬 링·보스 강타 예고·GSAP 데미지 팝업·화면 흔들림·경량 SFX
+ * 화려한 3D 검기 궤적·별빛 스파크·스킬 링·보스 예고·GSAP 데미지·다층 RPG SFX·축포
  */
 import { mergeBridge } from '../core/merge-bridge.js';
 
 let audioCtx = null;
 
-function playTone(freq, dur, type, vol) {
-  if (mergeBridge.isMuted()) return;
+function getAudioCtx() {
+  if (mergeBridge.isMuted()) return null;
   try {
     const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
+    if (!AC) return null;
     if (!audioCtx) audioCtx = new AC();
     if (audioCtx.state === 'suspended') audioCtx.resume();
-    const now = audioCtx.currentTime;
-    const osc = audioCtx.createOscillator();
-    const gain = audioCtx.createGain();
-    osc.type = type || 'triangle';
-    osc.frequency.setValueAtTime(freq, now);
-    gain.gain.setValueAtTime(vol || 0.045, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + (dur || 0.08));
-    osc.connect(gain);
-    gain.connect(audioCtx.destination);
-    osc.start(now);
-    osc.stop(now + (dur || 0.08));
-  } catch (_) {}
+    return audioCtx;
+  } catch (_) {
+    return null;
+  }
+}
+
+function tone(freq, dur, type, vol, delay = 0, endFreq = 0) {
+  const c = getAudioCtx();
+  if (!c) return;
+  const now = c.currentTime + delay;
+  const osc = c.createOscillator();
+  const gain = c.createGain();
+  osc.type = type || 'triangle';
+  osc.frequency.setValueAtTime(freq, now);
+  if (endFreq > 0) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(vol || 0.08, now + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  osc.connect(gain);
+  gain.connect(c.destination);
+  osc.start(now);
+  osc.stop(now + dur + 0.02);
+}
+
+function noiseBurst(dur, vol, filterFreq = 1600, delay = 0) {
+  const c = getAudioCtx();
+  if (!c) return;
+  const now = c.currentTime + delay;
+  const len = Math.max(1, Math.floor(c.sampleRate * dur));
+  const buf = c.createBuffer(1, len, c.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+  const src = c.createBufferSource();
+  src.buffer = buf;
+  const flt = c.createBiquadFilter();
+  flt.type = 'bandpass';
+  flt.frequency.setValueAtTime(filterFreq, now);
+  const gain = c.createGain();
+  gain.gain.setValueAtTime(vol, now);
+  gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+  src.connect(flt);
+  flt.connect(gain);
+  gain.connect(c.destination);
+  src.start(now);
+  src.stop(now + dur + 0.02);
 }
 
 export const mergeSfx = {
-  hit:    () => playTone(250, 0.06, 'triangle', 0.035),
-  crit:   () => { playTone(560, 0.08, 'sine', 0.06); setTimeout(() => playTone(860, 0.10, 'sine', 0.05), 40); },
-  skill:  () => { playTone(420, 0.11, 'sawtooth', 0.04); setTimeout(() => playTone(660, 0.13, 'triangle', 0.05), 55); },
-  summon: () => { [440, 554, 659, 880].forEach((f, i) => setTimeout(() => playTone(f, 0.12, 'triangle', 0.05), i * 65)); },
-  win:    () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.14, 'triangle', 0.06), i * 85)); },
-  lose:   () => { [330, 293, 246].forEach((f, i) => setTimeout(() => playTone(f, 0.16, 'sawtooth', 0.04), i * 105)); }
+  pop:    () => tone(560, 0.07, 'sine', 0.08, 0, 880),
+  coin:   () => { tone(987, 0.08, 'sine', 0.09, 0); tone(1318, 0.14, 'triangle', 0.1, 0.06); },
+  hit:    () => { noiseBurst(0.08, 0.06, 1900); tone(320, 0.07, 'triangle', 0.07, 0, 140); },
+  crit:   () => {
+    noiseBurst(0.12, 0.09, 2400);
+    tone(660, 0.10, 'triangle', 0.11, 0, 1180);
+    tone(1046, 0.15, 'sine', 0.10, 0.05, 1568);
+  },
+  skill:  () => {
+    if (!mergeBridge.isMuted() && window.MythRPG && window.MythRPG.audio && window.MythRPG.audio.playAttack) {
+      window.MythRPG.audio.playAttack('sky_thunder');
+      return;
+    }
+    noiseBurst(0.18, 0.09, 1300);
+    tone(440, 0.14, 'sawtooth', 0.07, 0, 880);
+    tone(880, 0.18, 'triangle', 0.09, 0.07, 1320);
+  },
+  summon: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.14, 'triangle', 0.09, i * 0.06)); },
+  win:    () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.18, 'triangle', 0.11, i * 0.08)); },
+  lose:   () => { [392, 349, 293].forEach((f, i) => tone(f, 0.18, 'sine', 0.08, i * 0.11)); }
 };
+
+export function burstCelebrationConfetti(intensity = 'normal') {
+  if (typeof window.confetti === 'function') {
+    const count = intensity === 'big' ? 90 : 48;
+    window.confetti({ particleCount: count, spread: 75, origin: { y: 0.62 }, zIndex: 1200 });
+    if (intensity === 'big') {
+      setTimeout(() => {
+        window.confetti({ particleCount: 55, angle: 60, spread: 60, origin: { x: 0.1, y: 0.65 }, zIndex: 1200 });
+        window.confetti({ particleCount: 55, angle: 120, spread: 60, origin: { x: 0.9, y: 0.65 }, zIndex: 1200 });
+      }, 180);
+    }
+    return;
+  }
+  if (window.MathBank && window.MathBank.sound && window.MathBank.sound.burstConfetti) {
+    window.MathBank.sound.burstConfetti(intensity === 'big' ? 42 : 24);
+  }
+}
 
 export class Merge3DFx {
   constructor(THREE, scene, overlayLayer) {
@@ -42,6 +106,8 @@ export class Merge3DFx {
     this.scene = scene;
     this.overlayLayer = overlayLayer;
     this.rings = [];
+    this.slashes = [];
+    this.sparks = [];
     this.projMeshes = new Map();
     this.telegraphs = [];
     this.shakeTimer = 0;
@@ -51,28 +117,77 @@ export class Merge3DFx {
     this.shakeTimer = Math.max(this.shakeTimer, sec);
   }
 
-  spawnRing(x, z, colorHex, maxRadius = 2.2, duration = 0.45) {
+  spawnSlashArc(x, z, colorHex = 0xFEF08A, facingRight = true) {
     const THREE = this.THREE;
     if (!THREE || !this.scene) return;
     const mesh = new THREE.Mesh(
-      new THREE.RingGeometry(0.28, 0.44, 24),
-      new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 0.9, side: THREE.DoubleSide })
+      new THREE.RingGeometry(0.45, 1.05, 16, 1, -Math.PI * 0.45, Math.PI * 0.9),
+      new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.92,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    mesh.position.set(x + (facingRight ? 0.2 : -0.2), 1.05, z);
+    mesh.rotation.set(Math.PI * 0.35, facingRight ? 0 : Math.PI, -0.35);
+    this.scene.add(mesh);
+    this.slashes.push({ mesh, life: 0.22, maxLife: 0.22 });
+  }
+
+  spawnSparkBurst(x, y, z, colorHex = 0xFACC15, count = 10) {
+    const THREE = this.THREE;
+    if (!THREE || !this.scene) return;
+    const geo = new THREE.OctahedronGeometry(0.11, 0);
+    const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+    for (let i = 0; i < count; i++) {
+      const m = new THREE.Mesh(geo, mat.clone());
+      m.position.set(x, y, z);
+      const a = Math.random() * Math.PI * 2;
+      const spd = 2.0 + Math.random() * 3.4;
+      this.scene.add(m);
+      this.sparks.push({
+        mesh: m,
+        vx: Math.cos(a) * spd,
+        vy: 2.2 + Math.random() * 3.0,
+        vz: Math.sin(a) * spd,
+        life: 0.38 + Math.random() * 0.18,
+        maxLife: 0.56
+      });
+    }
+  }
+
+  spawnRing(x, z, colorHex, maxRadius = 2.4, duration = 0.48) {
+    const THREE = this.THREE;
+    if (!THREE || !this.scene) return;
+    const mesh = new THREE.Mesh(
+      new THREE.RingGeometry(0.28, 0.52, 28),
+      new THREE.MeshBasicMaterial({
+        color: colorHex,
+        transparent: true,
+        opacity: 0.92,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
     );
     mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x, 0.12, z);
+    mesh.position.set(x, 0.14, z);
     this.scene.add(mesh);
-    this.rings.push({ mesh, life: duration, maxLife: duration, maxScale: maxRadius / 0.44 });
+    this.rings.push({ mesh, life: duration, maxLife: duration, maxScale: maxRadius / 0.52 });
   }
 
   spawnTelegraph(x, z, duration = 0.75) {
     const THREE = this.THREE;
     if (!THREE || !this.scene) return;
     const mesh = new THREE.Mesh(
-      new THREE.CircleGeometry(1.55, 24),
-      new THREE.MeshBasicMaterial({ color: 0xEF4444, transparent: true, opacity: 0.42, side: THREE.DoubleSide })
+      new THREE.CircleGeometry(1.65, 28),
+      new THREE.MeshBasicMaterial({ color: 0xEF4444, transparent: true, opacity: 0.45, side: THREE.DoubleSide })
     );
     mesh.rotation.x = -Math.PI / 2;
-    mesh.position.set(x, 0.09, z);
+    mesh.position.set(x, 0.1, z);
     this.scene.add(mesh);
     this.telegraphs.push({ mesh, life: duration, maxLife: duration });
   }
@@ -82,27 +197,35 @@ export class Merge3DFx {
     if (!THREE || !this.scene) return;
     const aliveIds = new Set(projectiles.map((p) => p.id));
 
-    for (const [id, mesh] of this.projMeshes.entries()) {
+    for (const [id, grp] of this.projMeshes.entries()) {
       if (!aliveIds.has(id)) {
-        this.scene.remove(mesh);
-        mesh.geometry.dispose();
-        mesh.material.dispose();
+        this.scene.remove(grp);
+        grp.traverse((ch) => { if (ch.geometry) ch.geometry.dispose(); if (ch.material) ch.material.dispose(); });
         this.projMeshes.delete(id);
       }
     }
 
     for (const p of projectiles) {
-      let mesh = this.projMeshes.get(p.id);
-      if (!mesh) {
+      let grp = this.projMeshes.get(p.id);
+      if (!grp) {
         const col = parseInt((p.color || '#facc15').slice(1), 16);
-        mesh = new THREE.Mesh(
-          new THREE.SphereGeometry(0.18, 10, 8),
-          new THREE.MeshBasicMaterial({ color: col })
+        grp = new THREE.Group();
+        const orb = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), new THREE.MeshBasicMaterial({ color: 0xFFFFFF }));
+        const halo = new THREE.Mesh(
+          new THREE.SphereGeometry(0.32, 10, 8),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false })
         );
-        this.scene.add(mesh);
-        this.projMeshes.set(p.id, mesh);
+        const tail = new THREE.Mesh(
+          new THREE.ConeGeometry(0.18, 0.72, 8),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55 })
+        );
+        tail.rotation.z = Math.PI / 2;
+        tail.position.x = -0.38;
+        grp.add(orb, halo, tail);
+        this.scene.add(grp);
+        this.projMeshes.set(p.id, grp);
       }
-      mesh.position.set(p.x, 0.95, p.z);
+      grp.position.set(p.x, 1.0, p.z);
     }
   }
 
@@ -119,16 +242,16 @@ export class Merge3DFx {
     if (window.gsap) {
       window.gsap.fromTo(
         el,
-        { scale: opts.big ? 0.45 : 0.65, y: 8, opacity: 0 },
+        { scale: opts.big ? 0.35 : 0.6, y: 10, opacity: 0 },
         {
-          scale: opts.big ? 1.18 : 1.0,
-          y: -34,
+          scale: opts.big ? 1.25 : 1.02,
+          y: -36,
           opacity: 1,
           duration: 0.24,
-          ease: 'back.out(2)',
+          ease: 'back.out(2.2)',
           onComplete: () => {
             window.gsap.to(el, {
-              y: -58,
+              y: -62,
               opacity: 0,
               duration: 0.45,
               delay: 0.16,
@@ -145,18 +268,49 @@ export class Merge3DFx {
   update(dt) {
     if (this.shakeTimer > 0) this.shakeTimer = Math.max(0, this.shakeTimer - dt);
 
+    for (let i = this.slashes.length - 1; i >= 0; i--) {
+      const s = this.slashes[i];
+      s.life -= dt;
+      if (s.life <= 0) {
+        this.scene.remove(s.mesh); s.mesh.geometry.dispose(); s.mesh.material.dispose();
+        this.slashes.splice(i, 1);
+      } else {
+        const p = 1 - s.life / s.maxLife;
+        s.mesh.scale.setScalar(0.8 + p * 0.9);
+        s.mesh.rotation.z = -0.5 + p * 1.4;
+        s.mesh.material.opacity = (1 - p) * 0.92;
+      }
+    }
+
+    for (let i = this.sparks.length - 1; i >= 0; i--) {
+      const sp = this.sparks[i];
+      sp.life -= dt;
+      if (sp.life <= 0) {
+        this.scene.remove(sp.mesh); sp.mesh.geometry.dispose(); sp.mesh.material.dispose();
+        this.sparks.splice(i, 1);
+      } else {
+        sp.mesh.position.x += sp.vx * dt;
+        sp.mesh.position.y += sp.vy * dt;
+        sp.mesh.position.z += sp.vz * dt;
+        sp.vy -= 11 * dt;
+        sp.mesh.rotation.x += 9 * dt;
+        sp.mesh.rotation.y += 7 * dt;
+        const r = Math.max(0.05, sp.life / sp.maxLife);
+        sp.mesh.scale.setScalar(r);
+        sp.mesh.material.opacity = r;
+      }
+    }
+
     for (let i = this.rings.length - 1; i >= 0; i--) {
       const r = this.rings[i];
       r.life -= dt;
       if (r.life <= 0) {
-        this.scene.remove(r.mesh);
-        r.mesh.geometry.dispose();
-        r.mesh.material.dispose();
+        this.scene.remove(r.mesh); r.mesh.geometry.dispose(); r.mesh.material.dispose();
         this.rings.splice(i, 1);
       } else {
-        const prog = 1 - r.life / r.maxLife;
-        r.mesh.scale.setScalar(1 + prog * (r.maxScale - 1));
-        r.mesh.material.opacity = (1 - prog) * 0.9;
+        const p = 1 - r.life / r.maxLife;
+        r.mesh.scale.setScalar(1 + p * (r.maxScale - 1));
+        r.mesh.material.opacity = (1 - p) * 0.92;
       }
     }
 
@@ -164,21 +318,25 @@ export class Merge3DFx {
       const t = this.telegraphs[i];
       t.life -= dt;
       if (t.life <= 0) {
-        this.scene.remove(t.mesh);
-        t.mesh.geometry.dispose();
-        t.mesh.material.dispose();
+        this.scene.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh.material.dispose();
         this.telegraphs.splice(i, 1);
       } else {
-        t.mesh.material.opacity = 0.28 + Math.abs(Math.sin(t.life * 16)) * 0.34;
+        t.mesh.material.opacity = 0.28 + Math.abs(Math.sin(t.life * 16)) * 0.36;
       }
     }
   }
 
   clearAll() {
-    for (const r of this.rings) { this.scene.remove(r.mesh); r.mesh.geometry.dispose(); r.mesh.material.dispose(); }
-    for (const t of this.telegraphs) { this.scene.remove(t.mesh); t.mesh.geometry.dispose(); t.mesh.material.dispose(); }
-    for (const m of this.projMeshes.values()) { this.scene.remove(m); m.geometry.dispose(); m.material.dispose(); }
+    [...this.rings, ...this.telegraphs, ...this.slashes, ...this.sparks].forEach((it) => {
+      this.scene.remove(it.mesh); it.mesh.geometry.dispose(); it.mesh.material.dispose();
+    });
+    for (const grp of this.projMeshes.values()) {
+      this.scene.remove(grp);
+      grp.traverse((ch) => { if (ch.geometry) ch.geometry.dispose(); if (ch.material) ch.material.dispose(); });
+    }
     this.rings = [];
+    this.slashes = [];
+    this.sparks = [];
     this.telegraphs = [];
     this.projMeshes.clear();
     if (this.overlayLayer) this.overlayLayer.innerHTML = '';
