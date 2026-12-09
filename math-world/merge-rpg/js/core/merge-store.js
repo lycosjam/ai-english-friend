@@ -2,8 +2,9 @@
  * merge-rpg/js/core/merge-store.js
  * 프로필별 단일 JSON 세이브 · 일일 상한 카운터 · 머지 전용 이용시간 타이머
  */
-import { RULES } from '../data/merge-config.js?v=20261209i';
-import { mergeBridge } from './merge-bridge.js?v=20261209i';
+import { RULES } from '../data/merge-config.js?v=20261209j';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209j';
+import { mergeBridge } from './merge-bridge.js?v=20261209j';
 
 const STORAGE_PREFIX_INTEGRATED = 'math_world_merge_v1_';
 const STORAGE_PREFIX_STANDALONE = 'merge_rpg_standalone_v2_';
@@ -43,10 +44,26 @@ function createEmptyDaily(simDay, dateKey) {
   };
 }
 
+function createStarterHeroInstance(heroMeta, weaponUid = null) {
+  return {
+    uid: uid('hero'),
+    heroId: heroMeta.id,
+    grade: heroMeta.grade,
+    level: 1,
+    exp: 0,
+    locked: heroMeta.grade === 'mythic',
+    equips: { weapon: weaponUid, armor: null, helm: null },
+    createdAt: Date.now()
+  };
+}
+
 function createInitialState(profileId) {
-  const heroUid = uid('hero');
   const weaponUid = uid('eq');
   const today = getTodayDateKey();
+  // 3클래스(근거리·특수형·원거리) 일반 Lv.1 기본 영웅 각 1기 생성 및 진형 배치
+  const starterMelee = createStarterHeroInstance(HERO_MAP.apollo_kid, weaponUid);
+  const starterSpecial = createStarterHeroInstance(HERO_MAP.midas);
+  const starterRanged = createStarterHeroInstance(HERO_MAP.icarus);
 
   return {
     version: 2,
@@ -57,19 +74,8 @@ function createInitialState(profileId) {
     potions: 0,
     pityCommonStreak: 0,
     daily: createEmptyDaily(1, today),
-    heroes: [
-      {
-        uid: heroUid,
-        heroId: 'apollo_kid',
-        grade: 'common',
-        level: 1,
-        exp: 0,
-        locked: false,
-        equips: { weapon: weaponUid, armor: null, helm: null },
-        createdAt: Date.now()
-      }
-    ],
-    party: [heroUid, null, null],
+    heroes: [starterMelee, starterSpecial, starterRanged],
+    party: [starterMelee.uid, starterSpecial.uid, starterRanged.uid],
     equipments: [
       {
         uid: weaponUid,
@@ -78,12 +84,12 @@ function createInitialState(profileId) {
         grade: 'common',
         level: 1,
         totalSpent: 100,
-        equippedBy: heroUid
+        equippedBy: starterMelee.uid
       }
     ],
     consumables: { lightning_candy: 0, power_potion: 0 },
     selectedConsumable: null,
-    codex: { apollo_kid: true },
+    codex: { apollo_kid: true, midas: true, icarus: true },
     arena: 1,
     stage: { current: 1, highestCleared: 0, bossRewardedStages: {} },
     playTimer: {

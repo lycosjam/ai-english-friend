@@ -4,13 +4,13 @@
  * - 3D 영웅 드래그앤드롭으로 앞/중/뒤 자리 교체
  * - 하단 캐릭터 이름/카드 탭으로 해당 자리 영웅·장비 즉시 변경
  */
-import { GRADE_MAP, FORMATION_SLOTS, ROLES } from '../data/merge-config.js?v=20261209i';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209i';
-import { CONSUMABLES, EQUIP_SLOTS, EQUIP_CATALOG_MAP, getEquipBonus } from '../data/merge-catalog.js?v=20261209i';
-import { getStageInfo } from '../core/merge-battle-sim.js?v=20261209i';
-import { sortHeroes, computeHeroStats } from '../core/merge-roster.js?v=20261209i';
-import { findEquip } from '../core/merge-shop.js?v=20261209i';
-import { svgIcon, gradeBadgeSvg, gradeIconTag, heroPortraitSvg, equipThumbSvg, roleIconName } from './merge-ui-icons.js?v=20261209i';
+import { GRADE_MAP, FORMATION_SLOTS, ROLES } from '../data/merge-config.js?v=20261209j';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209j';
+import { CONSUMABLES, EQUIP_SLOTS, EQUIP_CATALOG_MAP, getEquipBonus } from '../data/merge-catalog.js?v=20261209j';
+import { getStageInfo } from '../core/merge-battle-sim.js?v=20261209j';
+import { sortHeroes, computeHeroStats } from '../core/merge-roster.js?v=20261209j';
+import { findEquip } from '../core/merge-shop.js?v=20261209j';
+import { svgIcon, gradeBadgeSvg, gradeIconTag, heroPortraitSvg, equipThumbSvg, roleIconName } from './merge-ui-icons.js?v=20261209j';
 
 const SLOT_COLORS = ['#ea580c', '#9333ea', '#0284c7'];
 const SLOT_ICONS = ['shield', 'bolt', 'bow'];
