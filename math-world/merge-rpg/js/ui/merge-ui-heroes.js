@@ -5,15 +5,15 @@
 import {
   GRADES, GRADE_MAP, ROLES, SKILLS, WORLDS,
   getExpNeededForNextLevel, getNextGrade
-} from '../data/merge-config.js?v=20261209j';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209j';
-import { EQUIP_SLOTS, EQUIP_CATALOG_MAP, getEquipBonus } from '../data/merge-catalog.js?v=20261209j';
+} from '../data/merge-config.js?v=20261209k';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209k';
+import { EQUIP_SLOTS, EQUIP_CATALOG_MAP, getEquipBonus } from '../data/merge-catalog.js?v=20261209k';
 import {
   findHero, sortHeroesForLounge, computeHeroStats,
   getMergeReadyGrades, canUseAsMaterial, getFeedExpValue, previewFeedResult, isInParty
-} from '../core/merge-roster.js?v=20261209j';
-import { findEquip } from '../core/merge-shop.js?v=20261209j';
-import { svgIcon, gradeIconTag, heroPortraitSvg, equipThumbSvg, roleIconName } from './merge-ui-icons.js?v=20261209j';
+} from '../core/merge-roster.js?v=20261209k';
+import { findEquip } from '../core/merge-shop.js?v=20261209k';
+import { svgIcon, gradeIconTag, heroPortraitSvg, equipThumbSvg, roleIconName } from './merge-ui-icons.js?v=20261209k';
 
 export const LOUNGE_PAGE_SIZE = 9;
 
