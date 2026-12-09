@@ -1,7 +1,7 @@
 /**
  * merge-rpg/js/merge-main.js
  * 통합 진입·종료 컨트롤러 (WorldApp.mergeRpg + 단독 실행 자동 부트)
- * - 미취학 원스크린 전투 로비 · 대형 아이콘 4탭 도크 · 축포/SFX 연동
+ * - 단일 [테스트] 모달 버튼 · 3D 전투 로비 · 3D 영웅 대기실(드래그앤드롭 합성/경험치 + 짠! 등장)
  */
 import { mergeBridge } from './core/merge-bridge.js';
 import { mergeStore } from './core/merge-store.js';
@@ -15,15 +15,17 @@ import {
 } from './core/merge-shop.js';
 import { MergeBattleSim } from './core/merge-battle-sim.js';
 import { Merge3DStage } from './scene3d/merge-3d-stage.js';
+import { Merge3DLounge } from './scene3d/merge-3d-lounge.js';
 import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js';
 import { svgIcon } from './ui/merge-ui-icons.js';
 import { renderHudHTML, syncNavBadges, renderParentModalHTML } from './ui/merge-ui-hud.js';
-import { renderSimDrawerHTML, runSimAction, runCheatAction, setPromoteBonus, setSimTab } from './ui/merge-ui-sim.js';
+import { renderSimModalHTML, runSimAction, runCheatAction, setPromoteBonus, setSimTab } from './ui/merge-ui-sim.js';
 import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js';
 import { renderSummonTabHTML, renderSummonCinematicHTML, renderCodexModalHTML } from './ui/merge-ui-summon.js';
 import {
-  renderHeroesTabHTML, renderHeroDetailModalHTML, renderEquipPickerModalHTML,
-  renderFeedModalHTML, renderMergeModalHTML, renderMergeConfirmHTML, renderMergeResultHTML
+  LOUNGE_PAGE_SIZE, getFilteredLoungeHeroes, renderHeroesLoungeTabHTML,
+  renderDragMergeConfirmHTML, renderDragFeedConfirmHTML,
+  renderHeroDetailModalHTML, renderEquipPickerModalHTML, renderFeedModalHTML
 } from './ui/merge-ui-heroes.js';
 import { renderShopTabHTML, renderLegendSellConfirmHTML } from './ui/merge-ui-shop.js';
 
@@ -33,7 +35,6 @@ function createShellHTML(integrated) {
   return `
     <div class="mrg-shell">
       <header class="mrg-hud" data-role="hud"></header>
-      <section class="mrg-sim-drawer" data-role="sim"></section>
       <main class="mrg-content is-battle-mode" data-role="content"></main>
       <nav class="mrg-nav">
         <button type="button" class="mrg-nav-btn is-active" data-action="nav-tab" data-tab="battle">
@@ -44,7 +45,7 @@ function createShellHTML(integrated) {
           <i class="mrg-nav-badge" data-badge="summon"></i>
         </button>
         <button type="button" class="mrg-nav-btn" data-action="nav-tab" data-tab="heroes">
-          <span class="mrg-nav-ico">${svgIcon('navMerge', 24)}</span><span>합체</span>
+          <span class="mrg-nav-ico">${svgIcon('navMerge', 24)}</span><span>대기실</span>
           <i class="mrg-nav-badge" data-badge="merge"></i>
         </button>
         <button type="button" class="mrg-nav-btn" data-action="nav-tab" data-tab="shop">
@@ -87,7 +88,6 @@ export function mountMergeRpg(options = {}) {
 
   const refs = {
     hud: rootEl.querySelector('[data-role="hud"]'),
-    sim: rootEl.querySelector('[data-role="sim"]'),
     content: rootEl.querySelector('[data-role="content"]'),
     modalOv: rootEl.querySelector('[data-role="modal-ov"]'),
     modalBody: rootEl.querySelector('[data-role="modal-body"]'),
@@ -99,17 +99,18 @@ export function mountMergeRpg(options = {}) {
     tab: 'battle',
     shopSub: 'buy',
     heroFilter: 'all',
-    simOpen: !integrated,
+    loungePage: 0,
     battleSpeed: 1,
     selectedStage: null,
     selectedSwapSlot: null,
-    mergePickA: null,
-    mergePickB: null,
     summonResults: [],
-    theme: mergeStore.getTheme()
+    theme: mergeStore.getTheme(),
+    simModalOpen: false,
+    loungeCinematicActive: false
   };
 
   let stage3d = null;
+  let lounge3d = null;
   let sim = null;
 
   const showToast = (msg, tone = 'info') => {
@@ -120,7 +121,8 @@ export function mountMergeRpg(options = {}) {
     refs.toast._tid = setTimeout(() => { refs.toast.className = 'mrg-toast'; }, 2200);
   };
 
-  const openModal = (html) => {
+  const openModal = (html, isSimModal = false) => {
+    ui.simModalOpen = isSimModal;
     refs.modalBody.innerHTML = html;
     refs.modalOv.classList.add('is-open');
     const cine = refs.modalBody.querySelector('[data-animate="cinema"]');
@@ -130,12 +132,17 @@ export function mountMergeRpg(options = {}) {
   };
 
   const closeModal = () => {
+    ui.simModalOpen = false;
     refs.modalOv.classList.remove('is-open');
   };
 
   const disposeStage = () => {
     if (sim) sim.stop();
     if (stage3d) { stage3d.dispose(); stage3d = null; }
+  };
+
+  const disposeLounge = () => {
+    if (lounge3d) { lounge3d.dispose(); lounge3d = null; }
   };
 
   const handleBattleFinish = (res) => {
@@ -155,6 +162,7 @@ export function mountMergeRpg(options = {}) {
   });
 
   const mountArenaStage = () => {
+    disposeLounge();
     disposeStage();
     const host = refs.content.querySelector('[data-role="arena-stage"]');
     if (!host) return;
@@ -167,6 +175,41 @@ export function mountMergeRpg(options = {}) {
     });
     stage3d.setSelectedSlot(ui.selectedSwapSlot);
     stage3d.init(ui.theme, snap.stageInfo);
+  };
+
+  const getCurrentLoungeSlice = (s) => {
+    const filtered = getFilteredLoungeHeroes(s, ui.heroFilter);
+    const totalPages = Math.max(1, Math.ceil(filtered.length / LOUNGE_PAGE_SIZE));
+    ui.loungePage = Math.max(0, Math.min(totalPages - 1, ui.loungePage));
+    const start = ui.loungePage * LOUNGE_PAGE_SIZE;
+    return filtered.slice(start, start + LOUNGE_PAGE_SIZE);
+  };
+
+  const mountLoungeStage = () => {
+    disposeStage();
+    disposeLounge();
+    const host = refs.content.querySelector('[data-role="lounge-stage"]');
+    if (!host) return;
+    const s = mergeStore.getState();
+    const slice = getCurrentLoungeSlice(s);
+    lounge3d = new Merge3DLounge(host, {
+      onTapHero: (heroUid) => {
+        mergeSfx.pop();
+        openModal(renderHeroDetailModalHTML(mergeStore.getState(), heroUid));
+      },
+      onDropMerge: (uidA, uidB) => {
+        mergeSfx.pop();
+        openModal(renderDragMergeConfirmHTML(uidA, uidB));
+      },
+      onDropFeed: (targetUid, materialUid) => {
+        mergeSfx.pop();
+        openModal(renderDragFeedConfirmHTML(targetUid, materialUid));
+      },
+      onDropBlocked: (msg) => {
+        showToast(msg, 'warn');
+      }
+    });
+    lounge3d.init(ui.theme, slice, s);
   };
 
   const handleSlotTap = (idx) => {
@@ -187,19 +230,9 @@ export function mountMergeRpg(options = {}) {
     }
   };
 
-  const renderHeaderAndSim = (s) => {
+  const renderHeader = (s) => {
     refs.hud.innerHTML = renderHudHTML(s, ui);
     refs.lockOv.classList.toggle('is-open', Boolean(s.playTimer.locked));
-    const shellEl = rootEl.querySelector('.mrg-shell');
-    if (!integrated && ui.simOpen) {
-      refs.sim.classList.add('is-open');
-      if (shellEl) shellEl.classList.add('is-sim-open');
-      refs.sim.innerHTML = renderSimDrawerHTML(s, ui.selectedStage);
-    } else {
-      refs.sim.classList.remove('is-open');
-      if (shellEl) shellEl.classList.remove('is-sim-open');
-      refs.sim.innerHTML = '';
-    }
     syncNavBadges(rootEl, s, ui.tab);
   };
 
@@ -211,8 +244,13 @@ export function mountMergeRpg(options = {}) {
 
   const renderMain = (s) => {
     if (sim.running && ui.tab === 'battle') return;
+    if (ui.loungeCinematicActive && ui.tab === 'heroes') return;
+
     refs.content.classList.toggle('is-battle-mode', ui.tab === 'battle');
+    refs.content.classList.toggle('is-lounge-mode', ui.tab === 'heroes');
+
     if (ui.tab !== 'battle') disposeStage();
+    if (ui.tab !== 'heroes') disposeLounge();
 
     if (ui.tab === 'battle') {
       if (ui.selectedStage === null || ui.selectedStage > s.stage.current) ui.selectedStage = s.stage.current;
@@ -221,7 +259,8 @@ export function mountMergeRpg(options = {}) {
     } else if (ui.tab === 'summon') {
       refs.content.innerHTML = renderSummonTabHTML(s, ui.summonResults);
     } else if (ui.tab === 'heroes') {
-      refs.content.innerHTML = renderHeroesTabHTML(s, ui.heroFilter);
+      refs.content.innerHTML = renderHeroesLoungeTabHTML(s, ui.heroFilter, ui.loungePage);
+      mountLoungeStage();
     } else if (ui.tab === 'shop') {
       refs.content.innerHTML = renderShopTabHTML(s, ui.shopSub);
     }
@@ -229,8 +268,11 @@ export function mountMergeRpg(options = {}) {
 
   const renderAll = () => {
     const s = mergeStore.getState();
-    renderHeaderAndSim(s);
+    renderHeader(s);
     renderMain(s);
+    if (ui.simModalOpen) {
+      refs.modalBody.innerHTML = renderSimModalHTML(s, ui.selectedStage);
+    }
   };
 
   const onPointerUp = (e) => {
@@ -241,8 +283,9 @@ export function mountMergeRpg(options = {}) {
 
     const allowedWhenLocked = [
       'exit-world', 'open-parent', 'unlock-timer', 'save-parent',
-      'close-modal', 'set-theme', 'toggle-mute', 'toggle-sim',
-      'sim-nextday', 'switch-profile', 'sim-reset', 'sim-tab', 'cheat-run', 'cheat-stage-go', 'cheat-stage-quick', 'cheat-stage-delta', 'stop-battle'
+      'close-modal', 'set-theme', 'toggle-mute', 'open-sim-modal',
+      'sim-nextday', 'switch-profile', 'sim-reset', 'sim-tab',
+      'cheat-run', 'cheat-stage-go', 'cheat-stage-quick', 'cheat-stage-delta', 'stop-battle'
     ];
     if (s.playTimer.locked && !allowedWhenLocked.includes(act)) {
       showToast('오늘 게임 시간이 끝났어요!', 'warn');
@@ -255,7 +298,16 @@ export function mountMergeRpg(options = {}) {
         mergeSfx.pop();
         unmountMergeRpg({ invokeOnExit: true });
         return;
+      case 'open-sim-modal':
+        mergeSfx.pop();
+        openModal(renderSimModalHTML(s, ui.selectedStage), true);
+        return;
+      case 'sim-tab':
+        setSimTab(btn.dataset.tab);
+        openModal(renderSimModalHTML(mergeStore.getState(), ui.selectedStage), true);
+        return;
       case 'nav-tab':
+        if (ui.loungeCinematicActive) return;
         if (sim.running) {
           if (!integrated) {
             sim.stop();
@@ -279,6 +331,7 @@ export function mountMergeRpg(options = {}) {
         ui.theme = mergeStore.setTheme(btn.dataset.themeId);
         rootEl.setAttribute('data-theme', ui.theme);
         if (stage3d) stage3d.setTheme(ui.theme);
+        if (lounge3d) lounge3d.setTheme(ui.theme);
         openModal(renderParentModalHTML(mergeStore.getState(), ui));
         showToast(ui.theme === 'olympus' ? '안 1: 올림포스 테마!' : '안 2: 고대 두루마리 테마!', 'info');
         return;
@@ -286,14 +339,6 @@ export function mountMergeRpg(options = {}) {
       case 'toggle-mute':
         mergeBridge.setMuted(!mergeBridge.isMuted());
         openModal(renderParentModalHTML(mergeStore.getState(), ui));
-        return;
-      case 'toggle-sim':
-        ui.simOpen = !ui.simOpen;
-        renderHeaderAndSim(s);
-        return;
-      case 'sim-tab':
-        setSimTab(btn.dataset.tab);
-        renderHeaderAndSim(s);
         return;
       case 'stop-battle':
         if (sim.running) {
@@ -304,9 +349,7 @@ export function mountMergeRpg(options = {}) {
         return;
       case 'cheat-run': {
         const kind = btn.dataset.kind;
-        if (sim.running && ['legend_gear', 'max_gear', 'party_lv5', 'mythic'].includes(kind)) {
-          sim.stop();
-        }
+        if (sim.running && ['legend_gear', 'max_gear', 'party_lv5', 'mythic'].includes(kind)) sim.stop();
         const msg = runCheatAction(kind);
         mergeSfx.coin();
         showToast(msg, 'ok');
@@ -318,7 +361,7 @@ export function mountMergeRpg(options = {}) {
         if (sim.running) sim.stop();
         let nextSt = ui.selectedStage || s.stage.current;
         if (act === 'cheat-stage-go') {
-          const inp = refs.sim.querySelector('#mrgStageJumpInput');
+          const inp = refs.modalBody.querySelector('#mrgStageJumpInput');
           nextSt = inp ? Number(inp.value) : nextSt;
         } else if (act === 'cheat-stage-quick') {
           nextSt = Number(btn.dataset.stage);
@@ -328,6 +371,7 @@ export function mountMergeRpg(options = {}) {
         nextSt = Math.max(1, Math.min(200, Math.floor(nextSt || 1)));
         ui.selectedStage = nextSt;
         ui.tab = 'battle';
+        closeModal();
         const msg = runCheatAction('stage', nextSt);
         mergeSfx.pop();
         showToast(msg, 'ok');
@@ -348,12 +392,14 @@ export function mountMergeRpg(options = {}) {
         showToast(runSimAction('nextday'), 'ok');
         return;
       case 'sim-timetest':
+        closeModal();
         showToast(runSimAction('timetest'), 'warn');
         return;
       case 'switch-profile': {
         if (sim.running) sim.stop();
         const nextP = s.profileId === 'p1' ? 'p2' : 'p1';
         ui.selectedStage = null;
+        ui.loungePage = 0;
         ui.summonResults = [];
         mergeStore.loadProfile(nextP);
         showToast(`${nextP === 'p1' ? '아이 1' : '아이 2'} 프로필`, 'info');
@@ -362,6 +408,7 @@ export function mountMergeRpg(options = {}) {
       case 'sim-reset':
         if (sim.running) sim.stop();
         ui.selectedStage = 1;
+        ui.loungePage = 0;
         ui.summonResults = [];
         mergeStore.resetCurrentProfile();
         showToast('초기화 완료!', 'warn');
@@ -437,8 +484,69 @@ export function mountMergeRpg(options = {}) {
         return;
       case 'filter-hero':
         ui.heroFilter = btn.dataset.grade;
+        ui.loungePage = 0;
         renderAll();
         return;
+      case 'lounge-prev':
+        mergeSfx.pop();
+        ui.loungePage = Math.max(0, ui.loungePage - 1);
+        renderAll();
+        return;
+      case 'lounge-next':
+        mergeSfx.pop();
+        ui.loungePage += 1;
+        renderAll();
+        return;
+      case 'exec-drag-merge': {
+        const uidA = btn.dataset.a;
+        const uidB = btn.dataset.b;
+        closeModal();
+        ui.loungeCinematicActive = true;
+        const res = mergeHeroes(uidA, uidB, { allowPartyReplace: true });
+        if (!res.ok) {
+          ui.loungeCinematicActive = false;
+          showToast(res.reason, 'warn');
+          renderAll();
+          return;
+        }
+        // 새 영웅이 대기실 첫 화면에 보이도록 필터 전체 전환
+        ui.heroFilter = 'all';
+        ui.loungePage = 0;
+        const afterState = mergeStore.getState();
+        renderHeader(afterState);
+
+        if (lounge3d) {
+          lounge3d.setHeroes(getCurrentLoungeSlice(afterState).filter((h) => h.uid !== res.instance.uid), afterState);
+          lounge3d.playMergeEmergence(res.instance, afterState, () => {
+            ui.loungeCinematicActive = false;
+            renderAll();
+            if (res.returnedEquips.length > 0) {
+              showToast(`장비 ${res.returnedEquips.length}개가 가방으로 안전 반환되었어요!`, 'info');
+            }
+          });
+        } else {
+          ui.loungeCinematicActive = false;
+          renderAll();
+        }
+        return;
+      }
+      case 'exec-drag-feed': {
+        const targetUid = btn.dataset.target;
+        const matUid = btn.dataset.mat;
+        closeModal();
+        const res = feedHeroes(targetUid, [matUid]);
+        if (!res.ok) { showToast(res.reason, 'warn'); return; }
+        const afterState = mergeStore.getState();
+        renderHeader(afterState);
+        if (lounge3d) {
+          lounge3d.setHeroes(getCurrentLoungeSlice(afterState), afterState);
+          lounge3d.playFeedEffect(targetUid, res.leveledUp);
+        } else {
+          renderAll();
+        }
+        showToast(res.leveledUp ? `레벨업! Lv.${res.afterLevel} 달성!` : `경험치 +${res.expGained} EXP!`, 'ok');
+        return;
+      }
       case 'open-hero':
         mergeSfx.pop();
         openModal(renderHeroDetailModalHTML(s, btn.dataset.uid));
@@ -486,32 +594,6 @@ export function mountMergeRpg(options = {}) {
         if (res.ok) mergeSfx.coin();
         showToast(res.ok ? `레벨업! (+${res.expGained} EXP)` : res.reason, res.ok ? 'ok' : 'warn');
         if (res.ok) openModal(renderHeroDetailModalHTML(mergeStore.getState(), btn.dataset.uid));
-        return;
-      }
-      case 'open-merge':
-        openModal(renderMergeModalHTML(s, ui.mergePickA, ui.mergePickB));
-        return;
-      case 'pick-merge': {
-        mergeSfx.pop();
-        const id = btn.dataset.uid;
-        if (ui.mergePickA === id) ui.mergePickA = null;
-        else if (ui.mergePickB === id) ui.mergePickB = null;
-        else if (!ui.mergePickA) ui.mergePickA = id;
-        else if (!ui.mergePickB) ui.mergePickB = id;
-        openModal(renderMergeModalHTML(s, ui.mergePickA, ui.mergePickB));
-        return;
-      }
-      case 'ask-merge-confirm':
-        openModal(renderMergeConfirmHTML(ui.mergePickA, ui.mergePickB));
-        return;
-      case 'exec-merge': {
-        const res = mergeHeroes(ui.mergePickA, ui.mergePickB);
-        ui.mergePickA = null;
-        ui.mergePickB = null;
-        if (!res.ok) { showToast(res.reason, 'warn'); openModal(renderMergeModalHTML(mergeStore.getState(), null, null)); return; }
-        mergeSfx.summon();
-        burstCelebrationConfetti('big');
-        openModal(renderMergeResultHTML(res));
         return;
       }
       case 'shop-sub':
@@ -597,7 +679,8 @@ export function mountMergeRpg(options = {}) {
   window.addEventListener('keydown', onKeyDown);
 
   const unsub = mergeStore.subscribe((snap, reason) => {
-    if (reason === 'timer') { renderHeaderAndSim(snap); return; }
+    if (reason === 'timer') { renderHeader(snap); return; }
+    if (ui.loungeCinematicActive) { renderHeader(snap); return; }
     renderAll();
   });
 
@@ -605,10 +688,10 @@ export function mountMergeRpg(options = {}) {
     const s = mergeStore.getState();
     if (s.playTimer.locked) return;
     const tick = mergeStore.tickPlayTimer(1, sim.running);
-    renderHeaderAndSim(mergeStore.getState());
+    renderHeader(mergeStore.getState());
     if (tick.pending && !sim.running) {
       mergeStore.finalizePendingTimeLock();
-      renderHeaderAndSim(mergeStore.getState());
+      renderHeader(mergeStore.getState());
     }
   }, 1000);
 
@@ -621,6 +704,7 @@ export function mountMergeRpg(options = {}) {
       clearInterval(timerId);
       unsub();
       disposeStage();
+      disposeLounge();
       rootEl.removeEventListener('pointerup', onPointerUp);
       rootEl.removeEventListener('change', onChange);
       window.removeEventListener('keydown', onKeyDown);

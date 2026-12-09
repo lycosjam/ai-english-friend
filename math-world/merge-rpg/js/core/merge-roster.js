@@ -149,13 +149,38 @@ export function getFeedExpValue(hero) {
   return g.feedExp + getTotalExpAtLevel(hero.grade, hero.level, hero.exp);
 }
 
-export function canUseAsMaterial(hero, purpose) {
+export function canUseAsMaterial(hero, purpose, opts = {}) {
   if (!hero) return { ok: false, reason: '대상 없음' };
-  if (isInParty(hero.uid)) return { ok: false, reason: '출전 중' };
+  if (!opts.allowParty && isInParty(hero.uid)) return { ok: false, reason: '출전 중' };
   if (hero.locked) return { ok: false, reason: '잠금 상태' };
   if (hero.grade === 'mythic') return { ok: false, reason: '신화 보호' };
   if (purpose === 'merge' && hero.level < 5) return { ok: false, reason: 'Lv.5 필요' };
   return { ok: true, reason: '' };
+}
+
+export function previewFeedResult(targetUid, materialUid) {
+  const target = findHero(targetUid);
+  const mat = findHero(materialUid);
+  if (!target || !mat) return null;
+  const g = GRADE_MAP[target.grade];
+  const expGain = getFeedExpValue(mat);
+  let lv = target.level;
+  let exp = target.exp;
+  let rem = expGain;
+  while (rem > 0 && lv < g.maxLevel) {
+    const need = getExpNeededForNextLevel(target.grade, lv);
+    const toNext = need - exp;
+    if (rem >= toNext) { rem -= toNext; lv += 1; exp = 0; }
+    else { exp += rem; rem = 0; }
+  }
+  if (lv >= g.maxLevel) exp = 0;
+  return {
+    expGain,
+    beforeLevel: target.level,
+    afterLevel: lv,
+    leveledUp: lv > target.level,
+    reachesMax: lv >= g.maxLevel
+  };
 }
 
 export function feedHeroes(targetUid, materialUids) {
@@ -190,7 +215,7 @@ export function feedHeroes(targetUid, materialUids) {
   return { ok: true, consumedCount: mats.length, expGained: totalExp, returnedEquips, ...res };
 }
 
-export function mergeHeroes(uidA, uidB) {
+export function mergeHeroes(uidA, uidB, opts = {}) {
   const s = mergeStore.getState();
   if (uidA === uidB) return { ok: false, reason: '서로 다른 영웅 2명을 선택해 주세요.' };
   const hA = findHero(uidA);
@@ -198,13 +223,17 @@ export function mergeHeroes(uidA, uidB) {
   if (!hA || !hB) return { ok: false, reason: '영웅을 찾을 수 없습니다.' };
   if (hA.grade !== hB.grade) return { ok: false, reason: '같은 등급 2명만 합성할 수 있습니다.' };
 
-  const cA = canUseAsMaterial(hA, 'merge');
+  const allowParty = Boolean(opts.allowPartyReplace);
+  const cA = canUseAsMaterial(hA, 'merge', { allowParty });
   if (!cA.ok) return { ok: false, reason: `재료 1 합성 불가 (${cA.reason})` };
-  const cB = canUseAsMaterial(hB, 'merge');
+  const cB = canUseAsMaterial(hB, 'merge', { allowParty });
   if (!cB.ok) return { ok: false, reason: `재료 2 합성 불가 (${cB.reason})` };
 
   const nextGrade = getNextGrade(hA.grade);
   if (!nextGrade) return { ok: false, reason: '최고 등급은 합성할 수 없습니다.' };
+
+  const partySlotA = s.party.indexOf(uidA);
+  const partySlotB = s.party.indexOf(uidB);
 
   const returnedEquips = [...unequipAllFromHero(hA, s), ...unequipAllFromHero(hB, s)];
   s.heroes = s.heroes.filter((h) => h.uid !== uidA && h.uid !== uidB);
@@ -217,16 +246,24 @@ export function mergeHeroes(uidA, uidB) {
   s.heroes.push(created);
   s.stats.totalMerges += 1;
 
+  // 출전 중 영웅을 합성했다면 새로 태어난 상위 영웅을 그 자리에 자동 배치
+  if (partySlotA !== -1) s.party[partySlotA] = null;
+  if (partySlotB !== -1) s.party[partySlotB] = null;
+  const inheritSlot = partySlotB !== -1 ? partySlotB : partySlotA;
+  if (inheritSlot !== -1) {
+    s.party[inheritSlot] = created.uid;
+  }
+
   mergeStore.save();
   mergeStore.notify('merge');
-  return { ok: true, instance: created, meta: chosen, isNew, returnedEquips };
+  return { ok: true, instance: created, meta: chosen, isNew, returnedEquips, inheritedParty: inheritSlot !== -1 };
 }
 
 export function getMergeReadyGrades() {
   const s = mergeStore.getState();
   const groups = {};
   s.heroes.forEach((h) => {
-    if (canUseAsMaterial(h, 'merge').ok) {
+    if (canUseAsMaterial(h, 'merge', { allowParty: true }).ok) {
       groups[h.grade] = groups[h.grade] || [];
       groups[h.grade].push(h);
     }

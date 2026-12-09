@@ -1,6 +1,6 @@
 /**
  * merge-rpg/js/ui/merge-ui-heroes.js
- * 미취학 직관 영웅 보관함 · 별 5개 레벨 표시 · 육성 · Lv.5 합체소 · 2단계 보호 확인
+ * 3D 영웅 대기실 UI · 드래그앤드롭 합성/경험치 확인 모달 · 영웅 상세(장비/물약/출전/잠금)
  */
 import {
   GRADES, GRADE_MAP, ROLES, SKILLS, WORLDS,
@@ -10,28 +10,23 @@ import { HERO_MAP } from '../data/merge-heroes.js';
 import { EQUIP_SLOTS, EQUIP_CATALOG_MAP, getEquipBonus } from '../data/merge-catalog.js';
 import {
   findHero, sortHeroes, computeHeroStats,
-  getMergeReadyGrades, canUseAsMaterial, getFeedExpValue
+  getMergeReadyGrades, canUseAsMaterial, getFeedExpValue, previewFeedResult, isInParty
 } from '../core/merge-roster.js';
 import { findEquip } from '../core/merge-shop.js';
-import { svgIcon, heroPortraitSvg, equipThumbSvg, renderLevelStars, roleIconName } from './merge-ui-icons.js';
+import { svgIcon, heroPortraitSvg, equipThumbSvg, roleIconName } from './merge-ui-icons.js';
 
-export function renderHeroesTabHTML(state, heroFilter) {
-  const ready = getMergeReadyGrades();
+export const LOUNGE_PAGE_SIZE = 9;
+
+export function getFilteredLoungeHeroes(state, heroFilter) {
   const sorted = sortHeroes(state.heroes, state);
-  const list = heroFilter === 'all' ? sorted : sorted.filter((h) => h.grade === heroFilter);
+  return heroFilter === 'all' ? sorted : sorted.filter((h) => h.grade === heroFilter);
+}
 
-  const banner = ready.length > 0
-    ? `<div class="mrg-merge-alert">
-        <div>
-          <strong>합체할 수 있어요!</strong>
-          <span>${ready.map((m) => `${m.grade.name} ★5 (${m.heroes.length}명)`).join(', ')}</span>
-        </div>
-        <button type="button" class="mrg-btn-merge" data-action="open-merge">${svgIcon('navMerge', 18)} 합체!</button>
-      </div>`
-    : `<div class="mrg-merge-subtle">
-        <span>★5 영웅 2명 → 더 강한 영웅 합체!</span>
-        <button type="button" class="mrg-mini-btn is-accent" data-action="open-merge">합체소</button>
-      </div>`;
+export function renderHeroesLoungeTabHTML(state, heroFilter, pageIdx) {
+  const ready = getMergeReadyGrades();
+  const filtered = getFilteredLoungeHeroes(state, heroFilter);
+  const totalPages = Math.max(1, Math.ceil(filtered.length / LOUNGE_PAGE_SIZE));
+  const safePage = Math.max(0, Math.min(totalPages - 1, pageIdx || 0));
 
   const filters = [
     `<button type="button" class="mrg-filter-pill ${heroFilter === 'all' ? 'is-active' : ''}" data-action="filter-hero" data-grade="all">전체 ${state.heroes.length}</button>`,
@@ -42,25 +37,101 @@ export function renderHeroesTabHTML(state, heroFilter) {
     })
   ].join('');
 
-  const cards = list.map((h) => {
-    const meta = HERO_MAP[h.heroId];
-    const g = GRADE_MAP[h.grade];
-    const st = computeHeroStats(h, state);
-    const pIdx = state.party.indexOf(h.uid);
-    return `<div class="mrg-hero-card" style="border-color:${g.color}" data-action="open-hero" data-uid="${h.uid}">
-      <div class="mrg-hc-top">
-        <span class="mrg-grade-tag" style="background:${g.color}">${g.name}</span>
-        ${pIdx !== -1 ? `<span class="mrg-party-tag">${['앞', '중', '뒤'][pIdx]}</span>` : ''}
-        ${h.locked ? svgIcon('lock', 13) : ''}
-      </div>
-      ${heroPortraitSvg(h.heroId, 58)}
-      <strong class="mrg-hc-name">${meta.name}</strong>
-      ${renderLevelStars(h.level, g.maxLevel)}
-      <div class="mrg-hc-pow">${svgIcon('star', 11)} ${st.power}</div>
-    </div>`;
-  }).join('');
+  const readyPill = ready.length > 0
+    ? `<span class="mrg-lounge-ready-chip">${svgIcon('sparkle', 13)} ${ready.map((m) => `${m.grade.name} ★5`).join(', ')} 합성 가능!</span>`
+    : '';
 
-  return `${banner}<div class="mrg-filter-row">${filters}</div><div class="mrg-card-grid">${cards || '<div class="mrg-empty-box">영웅을 뽑아 보세요!</div>'}</div>`;
+  const pagerHTML = totalPages > 1
+    ? `<div class="mrg-lounge-pager">
+        <button type="button" class="mrg-mini-btn" data-action="lounge-prev" ${safePage <= 0 ? 'disabled' : ''}>◀ 이전</button>
+        <span>대기실 ${safePage + 1} / ${totalPages}</span>
+        <button type="button" class="mrg-mini-btn" data-action="lounge-next" ${safePage >= totalPages - 1 ? 'disabled' : ''}>다음 ▶</button>
+      </div>`
+    : '';
+
+  return `
+    <div class="mrg-lounge-top">
+      <div class="mrg-filter-row" style="margin-bottom:0;padding-bottom:2px;">${filters}</div>
+    </div>
+
+    <div class="mrg-lounge-wrap">
+      <div class="mrg-arena-stage" data-role="lounge-stage"></div>
+      ${readyPill}
+    </div>
+
+    ${pagerHTML}
+
+    <div class="mrg-lounge-hint">
+      ${svgIcon('navMerge', 16)}
+      <span>영웅을 <strong>끌어서 다른 영웅 위에 놓으면</strong> 합성 · 경험치! · <strong>톡 누르면</strong> 장비·물약</span>
+    </div>
+  `;
+}
+
+export function renderDragMergeConfirmHTML(uidA, uidB) {
+  const hA = findHero(uidA);
+  const hB = findHero(uidB);
+  if (!hA || !hB) return '';
+  const nextG = getNextGrade(hA.grade);
+  const partyNote = (isInParty(uidA) || isInParty(uidB))
+    ? '<br/><small style="color:#2563eb;font-weight:900;">출전 중인 영웅 자리에 새 영웅이 바로 들어가요!</small>'
+    : '';
+
+  return `
+    <div class="mrg-result">
+      <h3>${svgIcon('navMerge', 22)} 합성하겠습니까?</h3>
+      <p class="mrg-modal-sub">
+        두 ★5 영웅을 합쳐 <strong style="color:${nextG.color}">${nextG.name}</strong> 영웅을 소환해요!${partyNote}
+      </p>
+      <div class="mrg-confirm-pair">
+        <div>${heroPortraitSvg(hA.heroId, 60)}<strong>${HERO_MAP[hA.heroId].name}</strong><small>★5</small></div>
+        <strong style="align-self:center;font-size:20px;color:#d97706;">+</strong>
+        <div>${heroPortraitSvg(hB.heroId, 60)}<strong>${HERO_MAP[hB.heroId].name}</strong><small>★5</small></div>
+        <strong style="align-self:center;font-size:20px;color:#d97706;">→</strong>
+        <div>
+          <span class="mrg-art-wrap" style="width:60px;height:60px;background:${nextG.bg};border:2.5px solid ${nextG.color};">${svgIcon('sparkle', 34)}</span>
+          <strong style="color:${nextG.color}">${nextG.name}!</strong>
+          <small>Lv.1</small>
+        </div>
+      </div>
+      <div class="mrg-modal-actions">
+        <button type="button" class="mrg-btn-primary" data-action="exec-drag-merge" data-a="${uidA}" data-b="${uidB}">합성하기!</button>
+        <button type="button" class="mrg-btn-secondary" data-action="close-modal">취소</button>
+      </div>
+    </div>
+  `;
+}
+
+export function renderDragFeedConfirmHTML(targetUid, materialUid) {
+  const target = findHero(targetUid);
+  const mat = findHero(materialUid);
+  if (!target || !mat) return '';
+  const prev = previewFeedResult(targetUid, materialUid);
+  const tMeta = HERO_MAP[target.heroId];
+  const mMeta = HERO_MAP[mat.heroId];
+  const tG = GRADE_MAP[target.grade];
+
+  return `
+    <div class="mrg-result">
+      <h3>${svgIcon('potion', 22)} 경험치를 먹이겠습니까?</h3>
+      <p class="mrg-modal-sub">
+        <strong>${mMeta.name}</strong>을(를) 재료로 먹여 <strong style="color:${tG.color}">${tMeta.name}</strong>에게 <strong>+${prev.expGain} EXP</strong>를 줘요!
+      </p>
+      <div class="mrg-confirm-pair">
+        <div>${heroPortraitSvg(mat.heroId, 56)}<strong>${mMeta.name}</strong><small>재료 (사라짐)</small></div>
+        <strong style="align-self:center;font-size:22px;color:#10b981;">→</strong>
+        <div>
+          ${heroPortraitSvg(target.heroId, 62)}
+          <strong>${tMeta.name}</strong>
+          <small style="color:#059669;font-weight:900;">Lv.${prev.beforeLevel} → Lv.${prev.afterLevel}${prev.reachesMax ? ' (MAX!)' : ''}</small>
+        </div>
+      </div>
+      <div class="mrg-modal-actions">
+        <button type="button" class="mrg-btn-primary" data-action="exec-drag-feed" data-target="${targetUid}" data-mat="${materialUid}">경험치 먹이기!</button>
+        <button type="button" class="mrg-btn-secondary" data-action="close-modal">취소</button>
+      </div>
+    </div>
+  `;
 }
 
 export function renderHeroDetailModalHTML(state, heroUid) {
@@ -118,7 +189,7 @@ export function renderHeroDetailModalHTML(state, heroUid) {
       <div class="mrg-btn-row">
         <button type="button" class="mrg-mini-btn is-primary" data-action="use-potion" data-uid="${h.uid}" data-count="1" ${isMax || state.potions < 1 ? 'disabled' : ''}>물약 1개</button>
         <button type="button" class="mrg-mini-btn is-accent" data-action="use-potion" data-uid="${h.uid}" data-count="99" ${isMax || state.potions < 1 ? 'disabled' : ''}>최대 먹이기</button>
-        <button type="button" class="mrg-mini-btn" data-action="open-feed" data-uid="${h.uid}" ${isMax || feedCnt === 0 ? 'disabled' : ''}>영웅 재료(${feedCnt})</button>
+        <button type="button" class="mrg-mini-btn" data-action="open-feed" data-uid="${h.uid}" ${isMax || feedCnt === 0 ? 'disabled' : ''}>재료 선택(${feedCnt})</button>
       </div>
     </div>
 
@@ -188,85 +259,6 @@ export function renderFeedModalHTML(state, targetUid) {
     <div class="mrg-modal-actions">
       <button type="button" class="mrg-btn-primary" data-action="confirm-feed" data-uid="${targetUid}">먹이기!</button>
       <button type="button" class="mrg-btn-secondary" data-action="open-hero" data-uid="${targetUid}">취소</button>
-    </div>
-  `;
-}
-
-export function renderMergeModalHTML(state, pickA, pickB) {
-  const candidates = state.heroes
-    .filter((h) => canUseAsMaterial(h, 'merge').ok)
-    .sort((a, b) => GRADE_MAP[b.grade].order - GRADE_MAP[a.grade].order);
-  const hA = pickA ? findHero(pickA) : null;
-  const hB = pickB ? findHero(pickB) : null;
-  const canExec = Boolean(hA && hB && hA.grade === hB.grade);
-  const nextG = canExec ? getNextGrade(hA.grade) : null;
-
-  const grid = candidates.map((h) => {
-    const meta = HERO_MAP[h.heroId];
-    const g = GRADE_MAP[h.grade];
-    const picked = h.uid === pickA || h.uid === pickB;
-    const disabled = Boolean(hA && !picked && h.grade !== hA.grade);
-    return `<button type="button" class="mrg-merge-pick ${picked ? 'is-picked' : ''}" style="border-color:${g.color}" data-action="pick-merge" data-uid="${h.uid}" ${disabled ? 'disabled' : ''}>
-      ${heroPortraitSvg(h.heroId, 48)}
-      <strong>${meta.name}</strong>
-      <span style="color:${g.color}">${g.name} ★5</span>
-    </button>`;
-  }).join('');
-
-  return `
-    <h3>${svgIcon('navMerge', 20)} 영웅 합체!</h3>
-    <div class="mrg-merge-stage">
-      <div class="mrg-ms-slot">${hA ? `${heroPortraitSvg(hA.heroId, 48)}<span>${HERO_MAP[hA.heroId].name}</span>` : '<span>1번 영웅</span>'}</div>
-      <strong>+</strong>
-      <div class="mrg-ms-slot">${hB ? `${heroPortraitSvg(hB.heroId, 48)}<span>${HERO_MAP[hB.heroId].name}</span>` : '<span>2번 영웅</span>'}</div>
-      <strong>→</strong>
-      <div class="mrg-ms-slot" style="${nextG ? `border-color:${nextG.color};background:${nextG.bg}` : ''}">
-        ${svgIcon('sparkle', 24)}
-        <span>${nextG ? `${nextG.name}!` : '???'}</span>
-      </div>
-    </div>
-    <div class="mrg-card-grid" style="max-height:215px;overflow-y:auto">${grid || '<div class="mrg-empty-box" style="grid-column:1/-1">★5(Lv.5) 만들고 출전 해제한 영웅 2명이 필요해요!</div>'}</div>
-    <div class="mrg-modal-actions">
-      <button type="button" class="mrg-btn-primary" data-action="ask-merge-confirm" ${canExec ? '' : 'disabled'}>합체하기!</button>
-      <button type="button" class="mrg-btn-secondary" data-action="close-modal">닫기</button>
-    </div>
-  `;
-}
-
-export function renderMergeConfirmHTML(uidA, uidB) {
-  const hA = findHero(uidA);
-  const hB = findHero(uidB);
-  if (!hA || !hB) return '';
-  const nextG = getNextGrade(hA.grade);
-  return `
-    <h3>정말 합체할까요?</h3>
-    <p class="mrg-modal-sub">두 영웅이 합쳐져 <strong style="color:${nextG.color}">${nextG.name}</strong> 영웅이 탄생해요!</p>
-    <div class="mrg-confirm-pair">
-      <div>${heroPortraitSvg(hA.heroId, 58)}<strong>${HERO_MAP[hA.heroId].name}</strong></div>
-      <div>${heroPortraitSvg(hB.heroId, 58)}<strong>${HERO_MAP[hB.heroId].name}</strong></div>
-    </div>
-    <div class="mrg-modal-actions">
-      <button type="button" class="mrg-btn-primary" data-action="exec-merge">합체 변신!</button>
-      <button type="button" class="mrg-btn-secondary" data-action="open-merge">다시 고르기</button>
-    </div>
-  `;
-}
-
-export function renderMergeResultHTML(res) {
-  const g = GRADE_MAP[res.meta.grade];
-  return `
-    <div class="mrg-result is-win">
-      <h3>${svgIcon('crown', 24)} 합체 대성공!</h3>
-      <div class="mrg-cinema-hero" data-animate="cinema">
-        ${heroPortraitSvg(res.meta.id, 94)}
-        <strong style="color:${g.color};font-size:19px">[${g.name}] ${res.meta.name}</strong>
-        <span style="font-weight:800">${res.isNew ? '도감 새 영웅 등장!' : '더 강해졌어요!'}</span>
-        ${res.returnedEquips.length > 0 ? `<small>끼고 있던 장비 ${res.returnedEquips.length}개는 가방에 안전 보관!</small>` : ''}
-      </div>
-      <div class="mrg-modal-actions">
-        <button type="button" class="mrg-btn-primary" data-action="open-hero" data-uid="${res.instance.uid}">영웅 보기</button>
-        <button type="button" class="mrg-btn-secondary" data-action="close-modal">신난다!</button>
-      </div>
     </div>
   `;
 }

@@ -26,7 +26,8 @@
 | **3D 전장 배경 (신전·폭포·무지개·구름·성곽·깃발)** | `js/scene3d/merge-3d-env.js` | 19.1KB | GLSL 스카이돔, 1024px 룬 바닥, 안1/안2/보스 3D 환경, 크리스탈 발판 |
 | 3D 영웅·복셀 몬스터 12종·3D HP바·오라 | `js/scene3d/merge-3d-actors.js` | 12.6KB | `CuteChibiHeroRig` 안전 래퍼 + 12종 복셀 메쉬 |
 | 3D 검기 궤적·별빛 스파크·다층 SFX·축포 | `js/scene3d/merge-3d-fx.js` | 11.9KB | Additive 검기 아크, 스파크, 꼬리 투사체, `canvas-confetti` |
-| Three.js 3D 아레나 컨트롤러·보스 줌인 카메라 | `js/scene3d/merge-3d-stage.js` | 16.2KB | `vendor/three.module.js` 동적 로드, 보스 등장 카메라, 2D 폴백 |
+| Three.js 3D 아레나 컨트롤러·보스 줌인 카메라 | `js/scene3d/merge-3d-stage.js` | 16.4KB | `vendor/three.module.js` 동적 로드, 세로 구도 전투, 2D 폴백 |
+| **3D 영웅 대기실 (드래그&드롭 합성·경험치·짠! 연출)** | `js/scene3d/merge-3d-lounge.js` | 21KB | Pointer Events 3D 드래그 합성·경험치 먹이기, 3D 등장 시네마틱 |
 | 컬러 RPG SVG 아이콘 · `MythRPG.art` 일러스트 직결 | `js/ui/merge-ui-icons.js` | 10.2KB | 4탭/역할/재화 컬러 SVG, `renderHeroThumb`·`renderItemThumb` 직결 |
 | 다이어트 1줄 HUD · 춤추는 배지 · 부모님 설정 모달 | `js/ui/merge-ui-hud.js` | 4.5KB | 코인·뽑기권·물약 3개 + 톱니바퀴(안1/안2 테마·소리·시간) |
 | 단독 QA 치트(장비·풀강·스테이지 점프) & 학습 시뮬 | `js/ui/merge-ui-sim.js` | 8.6KB | 통합 시 자동 숨김, 단독 실행 전용 테스트 패널 |

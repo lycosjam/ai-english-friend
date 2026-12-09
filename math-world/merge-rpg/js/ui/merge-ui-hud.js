@@ -21,7 +21,7 @@ export function renderHudHTML(state, uiState) {
     <div class="mrg-hud-bar-one">
       ${integrated
         ? `<button type="button" class="mrg-exit-btn" data-action="exit-world">${svgIcon('map', 16)}<span>지도</span></button>`
-        : `<button type="button" class="mrg-exit-btn" data-action="toggle-sim">테스트 ${uiState.simOpen ? '▲' : '▼'}</button>`}
+        : `<button type="button" class="mrg-exit-btn" data-action="open-sim-modal">${svgIcon('sparkle', 15)}<span>테스트</span></button>`}
 
       <div class="mrg-hud-pills">
         <div class="mrg-res-chip">${svgIcon('cash', 20)}<strong>${cash.toLocaleString()}</strong></div>

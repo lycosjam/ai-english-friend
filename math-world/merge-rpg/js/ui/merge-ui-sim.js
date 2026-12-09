@@ -265,3 +265,90 @@ export function renderSimDrawerHTML(state, currentSelectedStage) {
     </div>
   `;
 }
+export function renderSimModalHTML(state, currentSelectedStage) {
+  const curSt = currentSelectedStage || state.stage.current;
+  const tCnt = (state.daily.ticketsClaimed.mountain ? 1 : 0) + (state.daily.ticketsClaimed.desert ? 1 : 0) + (state.daily.ticketsClaimed.english ? 1 : 0);
+  const pCnt = state.daily.potionsClaimed.mountain + state.daily.potionsClaimed.desert;
+
+  const tabs = `
+    <div class="mrg-sub-tabs" style="margin-bottom:10px;">
+      <button type="button" class="mrg-sub-tab ${simTab === 'cheat' ? 'is-active' : ''}" data-action="sim-tab" data-tab="cheat">테스트 · 치트</button>
+      <button type="button" class="mrg-sub-tab ${simTab === 'learn' ? 'is-active' : ''}" data-action="sim-tab" data-tab="learn">학습 시뮬 (Day ${state.simDay})</button>
+    </div>
+  `;
+
+  const body = simTab === 'cheat'
+    ? `
+      <div class="mrg-exp-box">
+        <div class="mrg-exp-top"><span>재화 · 소모품 즉시 지급</span></div>
+        <div class="mrg-sim-modal-grid is-2">
+          <button type="button" class="mrg-mini-btn is-primary" data-action="cheat-run" data-kind="cash">+5,000 캐쉬</button>
+          <button type="button" class="mrg-mini-btn is-primary" data-action="cheat-run" data-kind="tickets">뽑기권 +10장</button>
+          <button type="button" class="mrg-mini-btn is-accent" data-action="cheat-run" data-kind="potions">경험치 물약 +20</button>
+          <button type="button" class="mrg-mini-btn is-accent" data-action="cheat-run" data-kind="boosters">부스터 각 +5개</button>
+        </div>
+      </div>
+
+      <div class="mrg-exp-box">
+        <div class="mrg-exp-top"><span>장비 · 영웅 · 합체 즉시 테스트</span></div>
+        <div class="mrg-sim-modal-grid is-3">
+          <button type="button" class="mrg-mini-btn" data-action="cheat-run" data-kind="legend_gear">전설장비 세트</button>
+          <button type="button" class="mrg-mini-btn" data-action="cheat-run" data-kind="max_gear">보유장비 Lv.5</button>
+          <button type="button" class="mrg-mini-btn" data-action="cheat-run" data-kind="party_lv5">출전영웅 Lv.5</button>
+          <button type="button" class="mrg-mini-btn" data-action="cheat-run" data-kind="mythic">신화영웅 +1</button>
+          <button type="button" class="mrg-mini-btn is-accent" data-action="cheat-run" data-kind="merge_pair">합체재료 ★5 ×2</button>
+          <button type="button" class="mrg-mini-btn" data-action="auto-equip">최강 자동장착</button>
+        </div>
+      </div>
+
+      <div class="mrg-exp-box">
+        <div class="mrg-exp-top"><span>스테이지 즉시 이동 (현재 STAGE ${curSt})</span></div>
+        <div class="mrg-parent-row" style="margin-bottom:8px;">
+          <input type="number" id="mrgStageJumpInput" min="1" max="200" value="${curSt}" style="flex:1;" />
+          <button type="button" class="mrg-mini-btn is-primary" data-action="cheat-stage-go">스테이지 이동</button>
+        </div>
+        <div class="mrg-sim-modal-grid is-6">
+          <button type="button" class="mrg-mini-btn" data-action="cheat-stage-quick" data-stage="1">1</button>
+          <button type="button" class="mrg-mini-btn" data-action="cheat-stage-quick" data-stage="5">5B</button>
+          <button type="button" class="mrg-mini-btn" data-action="cheat-stage-quick" data-stage="15">15B</button>
+          <button type="button" class="mrg-mini-btn" data-action="cheat-stage-quick" data-stage="30">30B</button>
+          <button type="button" class="mrg-mini-btn" data-action="cheat-stage-quick" data-stage="50">50B</button>
+          <button type="button" class="mrg-mini-btn is-accent" data-action="cheat-stage-delta" data-delta="5">+5</button>
+        </div>
+      </div>
+    `
+    : `
+      <div class="mrg-exp-box">
+        <div class="mrg-exp-top"><span>던전 1회 클리어 시뮬</span><span>뽑기권 ${tCnt}/3 · 물약 ${pCnt}/5</span></div>
+        <div class="mrg-sim-modal-grid is-3" style="margin-bottom:8px;">
+          <button type="button" class="mrg-mini-btn" data-action="sim-dungeon" data-id="mountain">산 +15문제</button>
+          <button type="button" class="mrg-mini-btn" data-action="sim-dungeon" data-id="desert">사막 +15문제</button>
+          <button type="button" class="mrg-mini-btn" data-action="sim-dungeon" data-id="english">영어 3단어</button>
+        </div>
+        <div class="mrg-sim-modal-grid is-3">
+          <button type="button" class="mrg-mini-btn is-primary" data-action="sim-basic">기본 1턴</button>
+          <button type="button" class="mrg-mini-btn is-accent" data-action="sim-max">최대 1턴</button>
+          <button type="button" class="mrg-mini-btn" data-action="sim-nextday">다음 날(+1)</button>
+        </div>
+        <div class="mrg-btn-row" style="margin-top:8px;justify-content:space-between;">
+          <label style="font-size:12px;font-weight:800;display:flex;align-items:center;gap:5px;">
+            <input type="checkbox" data-action="sim-promote" ${promoteBonus ? 'checked' : ''} /> 산 승급(+25C)
+          </label>
+          <button type="button" class="mrg-mini-btn" data-action="sim-timetest">15초 남김 테스트</button>
+        </div>
+      </div>
+    `;
+
+  return `
+    <h3>테스트 설정</h3>
+    ${tabs}
+    ${body}
+    <div class="mrg-btn-row" style="justify-content:space-between;margin-top:8px;">
+      <button type="button" class="mrg-mini-btn" data-action="switch-profile">${state.profileId === 'p1' ? '아이 2 프로필 전환' : '아이 1 프로필 전환'}</button>
+      <button type="button" class="mrg-mini-btn is-danger" data-action="sim-reset">데이터 초기화</button>
+    </div>
+    <div class="mrg-modal-actions">
+      <button type="button" class="mrg-btn-secondary" data-action="close-modal">닫기</button>
+    </div>
+  `;
+}
