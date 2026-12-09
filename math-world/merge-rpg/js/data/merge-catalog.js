@@ -2,7 +2,7 @@
  * merge-rpg/js/data/merge-catalog.js
  * 장비 3슬롯 × 4등급 · 1판용 소모품 2종 · 기존 dungeon-monsters.js 실데이터 12종
  */
-import { RULES } from './merge-config.js?v=20261209l';
+import { RULES } from './merge-config.js?v=20261209m';
 
 export const EQUIP_SLOTS = {
   weapon: { id: 'weapon', name: '무기', statLabel: '공격력',   statKey: 'atkPct', upgradeable: true },
@@ -22,19 +22,19 @@ export const EQUIP_GRADE_MAP = Object.fromEntries(EQUIP_GRADES.map((g) => [g.id,
 // 기존 math-world myth-data.js 장비 ID 1:1 매핑
 export const EQUIP_CATALOG = [
   { key: 'weapon_common',    slot: 'weapon', grade: 'common',    mythEquipId: 'weapon_wood',         name: '수련용 나무검' },
-  { key: 'weapon_uncommon',  slot: 'weapon', grade: 'uncommon',  mythEquipId: 'weapon_iron_sword',   name: '청동 장검' },
-  { key: 'weapon_rare',      slot: 'weapon', grade: 'rare',      mythEquipId: 'weapon_silver_spear', name: '은빛 용창' },
+  { key: 'weapon_uncommon',  slot: 'weapon', grade: 'uncommon',  mythEquipId: 'weapon_bronze_spear', name: '청동 장검' },
+  { key: 'weapon_rare',      slot: 'weapon', grade: 'rare',      mythEquipId: 'weapon_athena_spear', name: '은빛 용창' },
   { key: 'weapon_legendary', slot: 'weapon', grade: 'legendary', mythEquipId: 'weapon_zeus_bolt',    name: '황금 신화검' },
 
   { key: 'armor_common',     slot: 'armor',  grade: 'common',    mythEquipId: 'armor_trainee',       name: '견습 천갑옷' },
   { key: 'armor_uncommon',   slot: 'armor',  grade: 'uncommon',  mythEquipId: 'armor_bronze',        name: '청동 흉갑' },
-  { key: 'armor_rare',       slot: 'armor',  grade: 'rare',      mythEquipId: 'armor_silver',        name: '백은 전포' },
-  { key: 'armor_legendary',  slot: 'armor',  grade: 'legendary', mythEquipId: 'armor_gold_king',     name: '황금 용포' },
+  { key: 'armor_rare',       slot: 'armor',  grade: 'rare',      mythEquipId: 'armor_athena',        name: '백은 전포' },
+  { key: 'armor_legendary',  slot: 'armor',  grade: 'legendary', mythEquipId: 'armor_zeus',          name: '황금 용포' },
 
   { key: 'helm_common',      slot: 'helm',   grade: 'common',    mythEquipId: 'helm_trainee',        name: '바람 머리띠' },
   { key: 'helm_uncommon',    slot: 'helm',   grade: 'uncommon',  mythEquipId: 'helm_bronze',         name: '날개 청동투구' },
-  { key: 'helm_rare',        slot: 'helm',   grade: 'rare',      mythEquipId: 'helm_wing_silver',    name: '질풍 은관' },
-  { key: 'helm_legendary',   slot: 'helm',   grade: 'legendary', mythEquipId: 'helm_gold_crown',     name: '번개 황금관' }
+  { key: 'helm_rare',        slot: 'helm',   grade: 'rare',      mythEquipId: 'helm_artemis',        name: '질풍 은관' },
+  { key: 'helm_legendary',   slot: 'helm',   grade: 'legendary', mythEquipId: 'helm_zeus',           name: '번개 황금관' }
 ];
 
 export const EQUIP_CATALOG_MAP = Object.fromEntries(EQUIP_CATALOG.map((item) => [item.key, item]));

@@ -2020,3 +2020,17 @@ html, body {
   50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
 }
 
+.merge-daily-pill {
+  background: rgba(15, 23, 42, 0.84);
+  border-color: rgba(250, 204, 21, 0.72);
+  color: #FEF9C3;
+  font-size: 12px;
+  gap: 5px;
+  padding: 3px 10px;
+}
+.merge-daily-pill b {
+  color: #FDE047;
+  font-weight: 900;
+}
+
+

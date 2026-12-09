@@ -2,12 +2,12 @@
  * merge-rpg/js/scene3d/merge-3d-lounge.js
  * 3D 영웅 대기실 (컴팩트 3×3 배치 · 등급 아이콘+Lv.X 이름표 · 드래그 합성/경험치 · 물약 드래그 먹이기)
  */
-import { GRADE_MAP } from '../data/merge-config.js?v=20261209l';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209l';
-import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209l';
-import { canUseAsMaterial, getRemainingExpToMax, previewFeedResult } from '../core/merge-roster.js?v=20261209l';
-import { buildHeroActor3D, drawGradeGemOnCanvas, disposeObject3D } from './merge-3d-actors.js?v=20261209l';
-import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209l';
+import { GRADE_MAP } from '../data/merge-config.js?v=20261209m';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209m';
+import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209m';
+import { canUseAsMaterial, getRemainingExpToMax, previewFeedResult } from '../core/merge-roster.js?v=20261209m';
+import { buildHeroActor3D, drawGradeGemOnCanvas, disposeObject3D } from './merge-3d-actors.js?v=20261209m';
+import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209m';
 
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {

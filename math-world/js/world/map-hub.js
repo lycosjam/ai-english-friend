@@ -457,31 +457,66 @@ export function buildHubGroup() {
     mesh: mergeGrp
   });
 
+  // 모든 허브 던전·건물 크기 50% 축소 (라벨은 가독성 유지하도록 보정)
+  const halfBuildings = [
+    { g: shopGrp,  labels: [shopLabel] },
+    { g: mtnGrp,   labels: [mtnLabel] },
+    { g: desGrp,   labels: [desLabel] },
+    { g: homeGrp,  labels: [homeLblOpen, homeLblLocked] },
+    { g: arcGrp,   labels: [arcLblOpen, arcLblLocked] },
+    { g: pokeGrp,  labels: [pLblOpen, pLblLocked] },
+    { g: boardGrp, labels: [bLabel] },
+    { g: mergeGrp, labels: [mLabel] }
+  ];
+  halfBuildings.forEach(({ g, labels }) => {
+    g.scale.setScalar(0.5);
+    labels.forEach((lbl) => {
+      if (!lbl) return;
+      lbl.scale.multiplyScalar(1.65);
+      lbl.position.y += 1.1;
+    });
+  });
+
+  // 축소된 포털 패드 위치에 맞춰 interactables 좌표 보정
+  const padCoords = {
+    'hub-shop':        { x: -6.2, z: 3.58, radius: 2.15 },
+    'portal-mountain': { x: 0,    z: -8.2, radius: 2.25 },
+    'portal-desert':   { x: 8.6,  z: 1.2,  radius: 2.25 },
+    'portal-myhome':   { x: 7.4,  z: 8.33, radius: 2.2 },
+    'portal-arcade':   { x: -6.5, z: -4.58, radius: 2.2 },
+    'hub-board':       { x: 3.6,  z: -3.68, radius: 2.05 },
+    'portal-merge-rpg':{ x: -6.1, z: 7.6,  radius: 2.15 }
+  };
+  interactables.forEach((it) => {
+    const p = padCoords[it.id];
+    if (p) { it.x = p.x; it.z = p.z; it.radius = p.radius; }
+  });
+
   const colliders = [
-    // 신기록 게시판
-    { minX: 2.35, maxX: 4.85, minZ: -4.75, maxZ: -3.85, topY: 3.0 },
-    // 꾸미기 가게 건물
-    { minX: -8.25, maxX: -4.15, minZ: 0.65, maxZ: 3.75, topY: 3.2 },
-    // 산 던전 포털 뒤쪽 봉우리
-    { minX: -3.2, maxX: 3.2, minZ: -12.0, maxZ: -8.65, topY: 5.0 },
-    // 사막 던전 포털 뒤쪽 피라미드
-    { minX: 6.8, maxX: 10.6, minZ: -1.8, maxZ: 0.6, topY: 3.5 },
-    // 마이홈 하우스 건물
-    { minX: 5.65, maxX: 9.15, minZ: 5.75, maxZ: 8.65, topY: 3.4 },
-    // 신전 게임장 건물
-    { minX: -8.65, maxX: -4.35, minZ: -7.45, maxZ: -4.15, topY: 3.5 },
-    // 포켓몬 배틀 축구장 골대 기둥
-    { minX: 5.75, maxX: 9.05, minZ: -8.35, maxZ: -7.1, topY: 2.7 },
-    // 영웅 합체 경기장 포털
-    { minX: -9.5, maxX: -5.3, minZ: 5.7, maxZ: 9.9, topY: 3.4 }
+    // 신기록 게시판 (절반 크기)
+    { minX: 2.97, maxX: 4.23, minZ: -4.53, maxZ: -4.07, topY: 1.5 },
+    // 꾸미기 가게 건물 (절반 크기)
+    { minX: -7.25, maxX: -5.15, minZ: 1.42, maxZ: 2.98, topY: 1.6 },
+    // 산 던전 포털 뒤쪽 봉우리 (절반 크기)
+    { minX: -1.6, maxX: 1.6, minZ: -10.6, maxZ: -8.92, topY: 2.5 },
+    // 사막 던전 포털 뒤쪽 피라미드 (절반 크기)
+    { minX: 7.7, maxX: 9.6, minZ: -0.8, maxZ: 0.4, topY: 1.75 },
+    // 마이홈 하우스 건물 (절반 크기)
+    { minX: 6.52, maxX: 8.28, minZ: 6.47, maxZ: 7.93, topY: 1.7 },
+    // 신전 게임장 건물 (절반 크기)
+    { minX: -7.58, maxX: -5.42, minZ: -6.63, maxZ: -4.97, topY: 1.75 },
+    // 포켓몬 배틀 축구장 골대 기둥 (절반 크기)
+    { minX: 6.57, maxX: 8.23, minZ: -7.93, maxZ: -7.3, topY: 1.35 },
+    // 영웅 합체 경기장 포털 (절반 크기)
+    { minX: -8.45, maxX: -6.35, minZ: 6.75, maxZ: 8.85, topY: 1.7 }
   ];
 
   interactables.push({
     id: 'portal-pokemon',
     type: 'pokemon',
     x: 7.4,
-    z: -5.45,
-    radius: 2.55,
+    z: -6.48,
+    radius: 2.25,
     actionIco: '⚽',
     actionLabel: '포켓몬 축구장 입장!',
     guide: '⚽ 축구장 던전에서 영단어 열쇠 3개를 모아 포켓몬 배틀에 도전하자!',

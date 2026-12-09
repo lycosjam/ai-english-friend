@@ -2,8 +2,8 @@
  * merge-rpg/js/scene3d/merge-3d-env.js
  * B안 화려한 프로시저럴 3D 아레나 환경 빌더 (안1 올림포스 하늘 경기장 / 안2 삼국지 성곽 / 보스전)
  */
-import { FORMATION_SLOTS } from '../data/merge-config.js?v=20261209l';
-import { disposeObject3D } from './merge-3d-actors.js?v=20261209l';
+import { FORMATION_SLOTS } from '../data/merge-config.js?v=20261209m';
+import { disposeObject3D } from './merge-3d-actors.js?v=20261209m';
 
 const SKY_VERT = `
   varying vec3 vWorldPos;

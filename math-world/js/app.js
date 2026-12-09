@@ -181,6 +181,18 @@
     const mergeBtn = document.getElementById('btn-open-merge-rpg');
     if (mergeBtn) mergeBtn.classList.add('is-hidden');
 
+    const dailyRow = document.getElementById('hud-merge-daily-row');
+    if (dailyRow) {
+      dailyRow.classList.toggle('is-hidden', inArcade);
+      if (WorldApp.mergeRpg && typeof WorldApp.mergeRpg.getDailyRewardStatus === 'function') {
+        const ds = WorldApp.mergeRpg.getDailyRewardStatus();
+        const tEl = document.getElementById('hud-daily-tickets');
+        const pEl = document.getElementById('hud-daily-potions');
+        if (tEl) tEl.textContent = ds.ticketsClaimed + '/' + ds.ticketsMax;
+        if (pEl) pEl.textContent = ds.potionsClaimed + '/' + ds.potionsMax;
+      }
+    }
+
     if (inDungeon) {
       const solvedCnt = Object.keys(dungeonSession.solvedMap || {}).length;
       document.getElementById('hud-rock-count').textContent = solvedCnt + ' / ' + dungeonSession.questions.length;
@@ -385,7 +397,16 @@
     WorldApp.state.applyDesertClear(correctCount, total);
     if (WorldApp.mergeRpg && WorldApp.mergeRpg.recordDungeonClear) {
       const mr = WorldApp.mergeRpg.recordDungeonClear('desert', { correctCount: correctCount });
-      if (mr.ticketGain || mr.potionGain) showToast('🎟️ 소환권 +' + mr.ticketGain + ' · 🧪 물약 +' + mr.potionGain);
+      const dInfo = mr.dailyStatus && mr.dailyStatus.dungeons && mr.dailyStatus.dungeons.desert;
+      const gainTxt = (mr.ticketGain ? ('🎟️ 소환권 +' + mr.ticketGain) : '') +
+        (mr.ticketGain && mr.potionGain ? ' · ' : '') +
+        (mr.potionGain ? ('🧪 물약 +' + mr.potionGain) : '');
+      const remTxt = dInfo
+        ? ((dInfo.ticketRemain === 0 && dInfo.potionRemain === 0)
+          ? '사막 던전 오늘 보상 모두 완료!'
+          : ('사막 남은 보상: 소환권 ' + dInfo.ticketRemain + ' · 물약 ' + dInfo.potionRemain))
+        : '';
+      if (gainTxt || remTxt) showToast((gainTxt ? (gainTxt + ' | ') : '🏜️ ') + remTxt);
     }
     if (global.MathBank && global.MathBank.sound) {
       global.MathBank.sound.playVictory();
@@ -508,7 +529,16 @@
     const clearInfo = WorldApp.state.applyDungeonClear(firstTry, total, dungeonSession.stageIndex);
     if (WorldApp.mergeRpg && WorldApp.mergeRpg.recordDungeonClear) {
       const mr = WorldApp.mergeRpg.recordDungeonClear('mountain', { correctCount: firstTry, promoted: clearInfo.outcome === 'up' });
-      if (mr.ticketGain || mr.potionGain) showToast('🎟️ 소환권 +' + mr.ticketGain + ' · 🧪 물약 +' + mr.potionGain);
+      const mInfo = mr.dailyStatus && mr.dailyStatus.dungeons && mr.dailyStatus.dungeons.mountain;
+      const gainTxt = (mr.ticketGain ? ('🎟️ 소환권 +' + mr.ticketGain) : '') +
+        (mr.ticketGain && mr.potionGain ? ' · ' : '') +
+        (mr.potionGain ? ('🧪 물약 +' + mr.potionGain) : '');
+      const remTxt = mInfo
+        ? ((mInfo.ticketRemain === 0 && mInfo.potionRemain === 0)
+          ? '산 던전 오늘 보상 모두 완료!'
+          : ('산 남은 보상: 소환권 ' + mInfo.ticketRemain + ' · 물약 ' + mInfo.potionRemain))
+        : '';
+      if (gainTxt || remTxt) showToast((gainTxt ? (gainTxt + ' | ') : '⛰️ ') + remTxt);
     }
     if (global.MathBank && global.MathBank.sound) {
       global.MathBank.sound.playVictory();
@@ -912,7 +942,15 @@
           const grantRes = WorldApp.state.grantPokemonCard(res.wildId, cyc.wordObj.word);
           if (WorldApp.mergeRpg && WorldApp.mergeRpg.recordDungeonClear) {
             const mr = WorldApp.mergeRpg.recordDungeonClear('english_word');
-            if (mr.ticketGain) showToast('🎟️ 영단어 3개 완료! 영웅 소환권 +1 획득!');
+            const eInfo = mr.dailyStatus && mr.dailyStatus.dungeons && mr.dailyStatus.dungeons.english;
+            if (mr.ticketGain) {
+              showToast('🎟️ 영단어 3개 완료! 소환권 +1 (오늘 영어 소환권 완료!)');
+            } else if (eInfo && eInfo.ticketRemain > 0) {
+              showToast('📖 영단어 ' + eInfo.wordsDone + '/' + eInfo.wordsNeeded + ' 완료! ' + eInfo.wordsRemain + '개 더 풀면 🎟️ 소환권 +1!');
+            } else {
+              showToast('⚽ 영어 던전 오늘 소환권 보상 완료!');
+            }
+            syncHUD();
           }
           const bonusCash = res.critical ? 20 : 15;
           WorldApp.state.addCash(bonusCash);
@@ -1354,6 +1392,7 @@
     bindUI();
     syncHUD();
     syncPlayTimerHUD();
+    global.addEventListener('mergerpg:ready', syncHUD);
 
     setInterval(function () {
       if (!WorldApp.state || !WorldApp.state.getPlayTimeStatus) return;

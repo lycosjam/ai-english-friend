@@ -114,20 +114,21 @@
 
     async function loadEngineModules() {
       const bases = ['./js', './merge-rpg/js'];
-      const v = '?v=20261209l';
+      const v = '?v=20261209m';
       let lastErr = null;
       for (const base of bases) {
         try {
-          const [cfg, cat, heroes, store, roster, shop, battle] = await Promise.all([
+          const [cfg, cat, heroes, store, roster, shop, battle, tutorial] = await Promise.all([
             import(`${base}/data/merge-config.js${v}`),
             import(`${base}/data/merge-catalog.js${v}`),
             import(`${base}/data/merge-heroes.js${v}`),
             import(`${base}/core/merge-store.js${v}`),
             import(`${base}/core/merge-roster.js${v}`),
             import(`${base}/core/merge-shop.js${v}`),
-            import(`${base}/core/merge-battle-sim.js${v}`)
+            import(`${base}/core/merge-battle-sim.js${v}`),
+            import(`${base}/ui/merge-ui-tutorial.js${v}`)
           ]);
-          return { base, ...cfg, ...cat, ...heroes, ...store, ...roster, ...shop, ...battle };
+          return { base, ...cfg, ...cat, ...heroes, ...store, ...roster, ...shop, ...battle, ...tutorial };
         } catch (err) {
           lastErr = err;
         }
@@ -321,6 +322,9 @@
         for (let r = 0; r < runs; r++) {
           M.mergeStore.loadProfile('sim_bench');
           M.mergeStore.resetCurrentProfile();
+          if (typeof M.applyCompletedTutorialState === 'function') {
+            M.applyCompletedTutorialState();
+          }
 
           for (let d = 0; d < days; d++) {
             const s = M.mergeStore.getState();

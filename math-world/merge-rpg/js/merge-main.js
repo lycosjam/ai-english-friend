@@ -4,36 +4,41 @@
  * - 4탭: 전투 · 대기실(3D 드래그 합성/물약 + 뽑기) · 도감 · 상점
  * - 전투 3D 영웅 드래그 위치 교체 + 하단 카드 탭 영웅/장비 즉시 변경
  */
-import { mergeBridge } from './core/merge-bridge.js?v=20261209l';
-import { mergeStore } from './core/merge-store.js?v=20261209l';
+import { mergeBridge } from './core/merge-bridge.js?v=20261209m';
+import { mergeStore } from './core/merge-store.js?v=20261209m';
 import {
   summonOne, summonAll, usePotion, feedHeroes, mergeHeroes,
-  toggleLock, setPartySlot, swapPartySlots, getMergeReadyGrades, getRemainingExpToMax
-} from './core/merge-roster.js?v=20261209l';
+  toggleLock, setPartySlot, swapPartySlots, getMergeReadyGrades, getRemainingExpToMax,
+  autoSelectBestParty
+} from './core/merge-roster.js?v=20261209m';
 import {
   findEquip, buyEquipment, upgradeEquipment, equipItem, unequipItem,
   sellEquipment, autoEquipParty, buyConsumable, selectBattleConsumable
-} from './core/merge-shop.js?v=20261209l';
-import { MergeBattleSim } from './core/merge-battle-sim.js?v=20261209l';
-import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261209l';
-import { Merge3DLounge } from './scene3d/merge-3d-lounge.js?v=20261209l';
-import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261209l';
-import { HERO_MAP } from './data/merge-heroes.js?v=20261209l';
-import { svgIcon } from './ui/merge-ui-icons.js?v=20261209l';
-import { renderHudHTML, syncNavBadges, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261209l';
-import { renderSimModalHTML, runSimAction, runCheatAction, setPromoteBonus, setSimTab } from './ui/merge-ui-sim.js?v=20261209l';
+} from './core/merge-shop.js?v=20261209m';
+import { MergeBattleSim } from './core/merge-battle-sim.js?v=20261209m';
+import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261209m';
+import { Merge3DLounge } from './scene3d/merge-3d-lounge.js?v=20261209m';
+import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261209m';
+import { HERO_MAP } from './data/merge-heroes.js?v=20261209m';
+import { CONSUMABLES } from './data/merge-catalog.js?v=20261209m';
+import { svgIcon } from './ui/merge-ui-icons.js?v=20261209m';
+import { renderHudHTML, syncNavBadges, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261209m';
+import { renderSimModalHTML, runSimAction, runCheatAction, setPromoteBonus, setSimTab } from './ui/merge-ui-sim.js?v=20261209m';
 import {
   renderBattleTabHTML, renderSlotEditModalHTML, renderSlotHeroPickerModalHTML, renderBattleResultModalHTML
-} from './ui/merge-ui-battle.js?v=20261209l';
+} from './ui/merge-ui-battle.js?v=20261209m';
 import {
   renderCodexTabHTML, renderCodexHeroPreviewHTML, renderSummonChoiceModalHTML, renderSummonResultModalHTML
-} from './ui/merge-ui-summon.js?v=20261209l';
+} from './ui/merge-ui-summon.js?v=20261209m';
 import {
   LOUNGE_PAGE_SIZE, getFilteredLoungeHeroes, renderHeroesLoungeTabHTML,
   renderDragMergeConfirmHTML, renderMergePhotoResultHTML, renderDragFeedConfirmHTML,
   renderHeroDetailModalHTML, renderEquipPickerModalHTML, renderFeedModalHTML
-} from './ui/merge-ui-heroes.js?v=20261209l';
-import { renderShopTabHTML, renderLegendSellConfirmHTML } from './ui/merge-ui-shop.js?v=20261209l';
+} from './ui/merge-ui-heroes.js?v=20261209m';
+import { renderShopTabHTML, renderLegendSellConfirmHTML } from './ui/merge-ui-shop.js?v=20261209m';
+import {
+  renderTutorialModalHTML, runTutorialStepAction, applyCompletedTutorialState
+} from './ui/merge-ui-tutorial.js?v=20261209m';
 
 let active = null;
 
@@ -523,8 +528,28 @@ export function mountMergeRpg(options = {}) {
         ui.selectedStage = 1;
         ui.loungePage = 0;
         mergeStore.resetCurrentProfile();
-        showToast('초기화 완료!', 'warn');
+        showToast('초기화 완료! 체험학습을 시작해요!', 'warn');
+        openModal(renderTutorialModalHTML(1));
         return;
+      case 'tutorial-step': {
+        const stepNum = Number(btn.dataset.step) || 1;
+        const res = runTutorialStepAction(stepNum);
+        mergeSfx.coin();
+        if (res.nextStep === 4) burstCelebrationConfetti('normal');
+        if (res.toast) showToast(res.toast, 'ok');
+        openModal(renderTutorialModalHTML(res.nextStep));
+        renderAll();
+        return;
+      }
+      case 'tutorial-skip': {
+        applyCompletedTutorialState();
+        mergeSfx.coin();
+        burstCelebrationConfetti('normal');
+        showToast('🎁 체험학습 선물이 모두 지급되었어요!', 'ok');
+        openModal(renderTutorialModalHTML(4));
+        renderAll();
+        return;
+      }
       case 'stage-prev':
         mergeSfx.pop();
         ui.selectedStage = Math.max(1, (ui.selectedStage || 1) - 1);
@@ -552,6 +577,12 @@ export function mountMergeRpg(options = {}) {
         showToast('출전 영웅을 바꿨어요!', 'ok');
         return;
       }
+      case 'auto-party':
+        if (sim.running && !integrated) sim.stop();
+        autoSelectBestParty();
+        mergeSfx.coin();
+        showToast('최강 유닛 3명 자동 장착!', 'ok');
+        return;
       case 'auto-equip':
         if (sim.running && !integrated) sim.stop();
         autoEquipParty();
@@ -559,7 +590,13 @@ export function mountMergeRpg(options = {}) {
         showToast('최강 장비 자동 장착!', 'ok');
         return;
       case 'toggle-cons': {
-        const res = selectBattleConsumable(btn.dataset.id);
+        const consId = btn.dataset.id;
+        if ((s.consumables[consId] || 0) <= 0) {
+          const item = CONSUMABLES[consId];
+          showToast(item ? `상점에서 ${item.name}(${item.price}C)을 살 수 있어요!` : '상점에서 부스터를 구매해 보세요!', 'info');
+          return;
+        }
+        const res = selectBattleConsumable(consId);
         if (!res.ok) showToast(res.reason, 'warn');
         else mergeSfx.pop();
         return;
@@ -847,6 +884,9 @@ export function mountMergeRpg(options = {}) {
 
   mergeStore.loadProfile(options.profileId || mergeBridge.getProfileId());
   renderAll();
+  if (!mergeStore.getState().tutorialDone) {
+    openModal(renderTutorialModalHTML(1));
+  }
 
   active = {
     rootEl,
@@ -875,6 +915,7 @@ export function unmountMergeRpg({ invokeOnExit = false } = {}) {
 
 export function isMergeRpgMounted() { return Boolean(active); }
 export function recordDungeonClear(dungeonId, opts = {}) { return mergeStore.recordDungeonClear(dungeonId, opts); }
+export function getDailyRewardStatus() { return mergeStore.getDailyRewardStatus(); }
 export function getMergeSummary() {
   const s = mergeStore.getState();
   return { tickets: s.tickets, potions: s.potions, mergeReadyCount: getMergeReadyGrades().length, stage: s.stage.current };
@@ -885,6 +926,7 @@ export const mergeRpgMain = {
   unmount: unmountMergeRpg,
   isMounted: isMergeRpgMounted,
   recordDungeonClear,
+  getDailyRewardStatus,
   getSummary: getMergeSummary
 };
 

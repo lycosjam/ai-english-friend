@@ -5,11 +5,11 @@
  */
 import {
   ROLES, SKILLS, RULES, FORMATION_SLOTS, getStageMultiplier
-} from '../data/merge-config.js?v=20261209l';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209l';
-import { CONSUMABLES, MONSTERS, EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209l';
-import { mergeStore } from './merge-store.js?v=20261209l';
-import { computeHeroStats } from './merge-roster.js?v=20261209l';
+} from '../data/merge-config.js?v=20261209m';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209m';
+import { CONSUMABLES, MONSTERS, EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209m';
+import { mergeStore } from './merge-store.js?v=20261209m';
+import { computeHeroStats } from './merge-roster.js?v=20261209m';
 
 export function getStageInfo(stageNum, arenaNum = 1) {
   const arena = Math.max(1, Math.floor(Number(arenaNum) || 1));

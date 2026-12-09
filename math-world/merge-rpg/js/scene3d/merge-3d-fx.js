@@ -2,7 +2,7 @@
  * merge-rpg/js/scene3d/merge-3d-fx.js
  * 화려한 3D 검기 궤적·별빛 스파크·스킬 링·보스 예고·GSAP 데미지·다층 RPG SFX·축포
  */
-import { mergeBridge } from '../core/merge-bridge.js?v=20261209l';
+import { mergeBridge } from '../core/merge-bridge.js?v=20261209m';
 
 let audioCtx = null;
 

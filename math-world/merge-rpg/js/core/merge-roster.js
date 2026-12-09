@@ -5,10 +5,10 @@
 import {
   GRADES, GRADE_MAP, ROLES, RULES,
   getExpNeededForNextLevel, getTotalExpAtLevel, getNextGrade
-} from '../data/merge-config.js?v=20261209l';
-import { HERO_MAP, getHeroesByGrade } from '../data/merge-heroes.js?v=20261209l';
-import { getEquipBonus } from '../data/merge-catalog.js?v=20261209l';
-import { mergeStore, uid } from './merge-store.js?v=20261209l';
+} from '../data/merge-config.js?v=20261209m';
+import { HERO_MAP, getHeroesByGrade } from '../data/merge-heroes.js?v=20261209m';
+import { getEquipBonus } from '../data/merge-catalog.js?v=20261209m';
+import { mergeStore, uid } from './merge-store.js?v=20261209m';
 
 export function findHero(heroUid) {
   return mergeStore.getState().heroes.find((h) => h.uid === heroUid) || null;
@@ -60,6 +60,18 @@ function createHeroInstance(heroMeta) {
     equips: { weapon: null, armor: null, helm: null },
     createdAt: Date.now()
   };
+}
+
+export function createTutorialHelperHero(heroId, level = 5) {
+  const s = mergeStore.getState();
+  const meta = HERO_MAP[heroId] || HERO_MAP.weiyan;
+  const inst = createHeroInstance(meta);
+  inst.level = Math.min(GRADE_MAP[meta.grade].maxLevel, Math.max(1, level));
+  s.codex[meta.id] = true;
+  s.heroes.push(inst);
+  mergeStore.save();
+  mergeStore.notify('tutorial');
+  return inst;
 }
 
 export function summonCount(count) {
@@ -239,7 +251,9 @@ export function mergeHeroes(uidA, uidB, opts = {}) {
   s.heroes = s.heroes.filter((h) => h.uid !== uidA && h.uid !== uidB);
 
   const pool = getHeroesByGrade(nextGrade.id);
-  const chosen = pool[Math.floor(Math.random() * pool.length)];
+  const chosen = (opts.forceHeroId && HERO_MAP[opts.forceHeroId] && HERO_MAP[opts.forceHeroId].grade === nextGrade.id)
+    ? HERO_MAP[opts.forceHeroId]
+    : pool[Math.floor(Math.random() * pool.length)];
   const created = createHeroInstance(chosen);
   const isNew = !s.codex[chosen.id];
   s.codex[chosen.id] = true;
@@ -406,4 +420,46 @@ export function sortHeroesForLounge(heroes, stateObj) {
 
   const rest = baseSorted.filter((h) => !pairedIds.has(h.uid));
   return [...frontPairs, ...rest];
+}
+
+/**
+ * 최강 영웅 3명 자동 배치 (앞줄: 근거리 탱커 우선 · 중간: 특수형 우선 · 뒷줄: 원거리 우선)
+ */
+export function autoSelectBestParty() {
+  const s = mergeStore.getState();
+  if (!s.heroes || s.heroes.length === 0) return { ok: false, party: [] };
+
+  const scored = s.heroes
+    .map((h) => ({
+      hero: h,
+      role: (HERO_MAP[h.heroId] && HERO_MAP[h.heroId].role) || 'melee',
+      power: computeHeroStats(h, s).power
+    }))
+    .sort((a, b) => b.power - a.power);
+
+  const top3 = scored.slice(0, 3);
+  const slots = [null, null, null];
+  const remaining = [...top3];
+
+  // 0번(앞줄): 근거리 우선
+  const meleeIdx = remaining.findIndex((x) => x.role === 'melee');
+  if (meleeIdx !== -1) slots[0] = remaining.splice(meleeIdx, 1)[0];
+  // 2번(뒷줄): 원거리 우선
+  const rangedIdx = remaining.findIndex((x) => x.role === 'ranged');
+  if (rangedIdx !== -1) slots[2] = remaining.splice(rangedIdx, 1)[0];
+  // 1번(중간): 특수형 우선
+  const specIdx = remaining.findIndex((x) => x.role === 'special');
+  if (specIdx !== -1) slots[1] = remaining.splice(specIdx, 1)[0];
+
+  // 남은 영웅을 빈 슬롯(앞->중->뒤)에 채우기
+  for (let i = 0; i < 3; i++) {
+    if (!slots[i] && remaining.length > 0) {
+      slots[i] = remaining.shift();
+    }
+  }
+
+  s.party = slots.map((x) => (x ? x.hero.uid : null));
+  mergeStore.save();
+  mergeStore.notify('party');
+  return { ok: true, party: s.party.slice() };
 }

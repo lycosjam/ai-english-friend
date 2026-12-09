@@ -2,9 +2,9 @@
  * merge-rpg/js/core/merge-store.js
  * 프로필별 단일 JSON 세이브 · 일일 상한 카운터 · 머지 전용 이용시간 타이머
  */
-import { RULES } from '../data/merge-config.js?v=20261209l';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209l';
-import { mergeBridge } from './merge-bridge.js?v=20261209l';
+import { RULES } from '../data/merge-config.js?v=20261209m';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209m';
+import { mergeBridge } from './merge-bridge.js?v=20261209m';
 
 const STORAGE_PREFIX_INTEGRATED = 'math_world_merge_v1_';
 const STORAGE_PREFIX_STANDALONE = 'merge_rpg_standalone_v2_';
@@ -90,6 +90,7 @@ function createInitialState(profileId) {
     consumables: { lightning_candy: 0, power_potion: 0 },
     selectedConsumable: null,
     codex: { apollo_kid: true, midas: true, icarus: true },
+    tutorialDone: false,
     arena: 1,
     stage: { current: 1, highestCleared: 0, bossRewardedStages: {} },
     playTimer: {
@@ -111,6 +112,15 @@ function normalizeState(raw, pid) {
   const merged = Object.assign(base, raw);
   merged.profileId = pid;
   merged.arena = Math.max(1, Math.floor(Number(raw.arena) || 1));
+  if (typeof raw.tutorialDone === 'boolean') {
+    merged.tutorialDone = raw.tutorialDone;
+  } else {
+    const hasProgress = Boolean(
+      (raw.stats && (raw.stats.totalBattlesWon > 0 || raw.stats.totalSummons > 0 || raw.stats.totalMerges > 0)) ||
+      (raw.stage && raw.stage.highestCleared > 0)
+    );
+    merged.tutorialDone = hasProgress;
+  }
   merged.daily = Object.assign(createEmptyDaily(merged.simDay || 1, getTodayDateKey()), raw.daily || {});
   merged.daily.ticketsClaimed = Object.assign({ mountain: false, desert: false, english: false }, merged.daily.ticketsClaimed || {});
   merged.daily.potionsClaimed = Object.assign({ mountain: 0, desert: 0 }, merged.daily.potionsClaimed || {});
@@ -303,7 +313,49 @@ export const mergeStore = {
       ticketGain,
       potionGain,
       englishWordsToday: s.daily.englishWordsToday || 0,
-      notes
+      notes,
+      dailyStatus: this.getDailyRewardStatus()
+    };
+  },
+
+  getDailyRewardStatus() {
+    const s = this.getState();
+    if (mergeBridge.isIntegrated() && s.daily.dateKey !== getTodayDateKey()) {
+      s.daily = createEmptyDaily(s.simDay, getTodayDateKey());
+      this.save();
+    }
+    const tc = s.daily.ticketsClaimed || {};
+    const pc = s.daily.potionsClaimed || {};
+    const mPot = Math.min(RULES.DAILY_MOUNTAIN_POTION_LIMIT, pc.mountain || 0);
+    const dPot = Math.min(RULES.DAILY_DESERT_POTION_LIMIT, pc.desert || 0);
+    const ticketsClaimedCount = (tc.mountain ? 1 : 0) + (tc.desert ? 1 : 0) + (tc.english ? 1 : 0);
+    const potionsClaimedCount = mPot + dPot;
+    const potionsMax = RULES.DAILY_MOUNTAIN_POTION_LIMIT + RULES.DAILY_DESERT_POTION_LIMIT;
+    const engWords = s.daily.englishWordsToday || 0;
+
+    return {
+      ticketsClaimed: ticketsClaimedCount,
+      ticketsMax: RULES.DAILY_TICKET_LIMIT,
+      potionsClaimed: potionsClaimedCount,
+      potionsMax,
+      dungeons: {
+        mountain: {
+          ticketRemain: tc.mountain ? 0 : 1,
+          potionRemain: Math.max(0, RULES.DAILY_MOUNTAIN_POTION_LIMIT - mPot),
+          potionMax: RULES.DAILY_MOUNTAIN_POTION_LIMIT
+        },
+        desert: {
+          ticketRemain: tc.desert ? 0 : 1,
+          potionRemain: Math.max(0, RULES.DAILY_DESERT_POTION_LIMIT - dPot),
+          potionMax: RULES.DAILY_DESERT_POTION_LIMIT
+        },
+        english: {
+          ticketRemain: tc.english ? 0 : 1,
+          wordsDone: engWords,
+          wordsNeeded: RULES.ENGLISH_WORDS_PER_TICKET,
+          wordsRemain: tc.english ? 0 : Math.max(0, RULES.ENGLISH_WORDS_PER_TICKET - engWords)
+        }
+      }
     };
   },
 

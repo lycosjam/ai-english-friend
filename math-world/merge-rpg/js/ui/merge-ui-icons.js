@@ -2,9 +2,9 @@
  * merge-rpg/js/ui/merge-ui-icons.js
  * 게임형 컬러 RPG SVG 아이콘 풀세트 + 기존 MythRPG.art 영웅/장비 일러스트 직결
  */
-import { GRADE_MAP } from '../data/merge-config.js?v=20261209l';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209l';
-import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209l';
+import { GRADE_MAP } from '../data/merge-config.js?v=20261209m';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209m';
+import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209m';
 
 const ICON_PATHS = {
   // 재화·상태
@@ -36,7 +36,8 @@ const ICON_PATHS = {
   clock:   '<circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3 2" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
   merge:   '<path d="M7 5v5l5 4 5-4V5M12 14v6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
   volOn:   '<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-  volOff:  '<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+  volOff:  '<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  autoParty: '<circle cx="12" cy="7.5" r="3.2" fill="#f59e0b" stroke="#92400e" stroke-width="1.5"/><path d="M6.5 18.5c0-3 2.4-5 5.5-5s5.5 2 5.5 5" fill="#fbbf24" stroke="#92400e" stroke-width="1.5" stroke-linecap="round"/><circle cx="5.2" cy="10.5" r="2.2" fill="#38bdf8" stroke="#0369a1" stroke-width="1.3"/><path d="M2 18.5c0-2 1.3-3.4 3.2-3.4" fill="none" stroke="#0369a1" stroke-width="1.6" stroke-linecap="round"/><circle cx="18.8" cy="10.5" r="2.2" fill="#a855f7" stroke="#6b21a8" stroke-width="1.3"/><path d="M22 18.5c0-2-1.3-3.4-3.2-3.4" fill="none" stroke="#6b21a8" stroke-width="1.6" stroke-linecap="round"/>'
 };
 
 export function svgIcon(name, size = 18) {
@@ -62,23 +63,19 @@ export function renderLevelStars(level, maxLevel = 5) {
 }
 
 /**
- * 기존 math-world MythRPG.art.renderHeroThumb 직결 (단독 모드에서는 커스텀 치비 SVG 폴백)
+ * 기존 math-world MythRPG.art.renderHeroPortrait 직결 (단독 모드 미로드 시 치비 SVG 폴백)
  */
-export function heroPortraitSvg(heroId, size = 50) {
+export function heroPortraitSvg(heroId, size = 50, locked = false) {
   const meta = HERO_MAP[heroId];
   if (!meta) return '';
   const g = GRADE_MAP[meta.grade];
 
   try {
-    const mythData = window.MythRPG && window.MythRPG.data;
     const mythArt = window.MythRPG && window.MythRPG.art;
-    if (mythData && mythArt && typeof mythData.getHero === 'function' && typeof mythArt.renderHeroThumb === 'function') {
-      const mythHero = mythData.getHero(heroId);
-      if (mythHero) {
-        const thumb = mythArt.renderHeroThumb(mythHero, false);
-        if (thumb && thumb.indexOf('<svg') !== -1) {
-          return `<span class="mrg-art-wrap" style="width:${size}px;height:${size}px;background:${g.bg};border:2.2px solid ${g.color};">${thumb}</span>`;
-        }
+    if (mythArt && typeof mythArt.renderHeroPortrait === 'function') {
+      const thumb = mythArt.renderHeroPortrait(heroId, Boolean(locked));
+      if (thumb && thumb.indexOf('<svg') !== -1) {
+        return `<span class="mrg-art-wrap" style="width:${size}px;height:${size}px;background:${g.bg};border:2.2px solid ${g.color};">${thumb}</span>`;
       }
     }
   } catch (_) {}

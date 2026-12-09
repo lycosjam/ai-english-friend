@@ -4,13 +4,13 @@
  * - 3D 영웅 드래그앤드롭으로 앞/중/뒤 자리 교체
  * - 하단 캐릭터 이름/카드 탭으로 해당 자리 영웅·장비 즉시 변경
  */
-import { GRADE_MAP, FORMATION_SLOTS, ROLES } from '../data/merge-config.js?v=20261209l';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209l';
-import { CONSUMABLES, EQUIP_SLOTS, EQUIP_CATALOG_MAP, getEquipBonus } from '../data/merge-catalog.js?v=20261209l';
-import { getStageInfo } from '../core/merge-battle-sim.js?v=20261209l';
-import { sortHeroes, computeHeroStats } from '../core/merge-roster.js?v=20261209l';
-import { findEquip } from '../core/merge-shop.js?v=20261209l';
-import { svgIcon, gradeBadgeSvg, gradeIconTag, heroPortraitSvg, equipThumbSvg, roleIconName } from './merge-ui-icons.js?v=20261209l';
+import { GRADE_MAP, FORMATION_SLOTS, ROLES } from '../data/merge-config.js?v=20261209m';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209m';
+import { CONSUMABLES, EQUIP_SLOTS, EQUIP_CATALOG_MAP, getEquipBonus } from '../data/merge-catalog.js?v=20261209m';
+import { getStageInfo } from '../core/merge-battle-sim.js?v=20261209m';
+import { sortHeroes, computeHeroStats } from '../core/merge-roster.js?v=20261209m';
+import { findEquip } from '../core/merge-shop.js?v=20261209m';
+import { svgIcon, gradeBadgeSvg, gradeIconTag, heroPortraitSvg, equipThumbSvg, roleIconName } from './merge-ui-icons.js?v=20261209m';
 
 const SLOT_COLORS = ['#ea580c', '#9333ea', '#0284c7'];
 const SLOT_ICONS = ['shield', 'bolt', 'bow'];
@@ -23,13 +23,14 @@ export function renderBattleTabHTML(state, uiState) {
   const bossDone = Boolean(state.stage.bossRewardedStages[bossKey]);
 
   const ownedBoosters = Object.values(CONSUMABLES)
-    .filter((c) => (state.consumables[c.id] || 0) > 0)
     .map((c) => {
       const cnt = state.consumables[c.id] || 0;
-      const active = state.selectedConsumable === c.id;
+      const active = state.selectedConsumable === c.id && cnt > 0;
       const ico = c.id === 'lightning_candy' ? 'bolt' : 'flame';
-      return `<button type="button" class="mrg-bubble-btn ${active ? 'is-active' : ''}" data-action="toggle-cons" data-id="${c.id}" title="${c.name}">
-        ${svgIcon(ico, 22)}
+      const shortLbl = c.id === 'lightning_candy' ? '사탕' : '힘물약';
+      return `<button type="button" class="mrg-bubble-btn is-booster ${cnt > 0 ? 'is-ready' : 'is-empty'} ${active ? 'is-active' : ''}" data-action="toggle-cons" data-id="${c.id}" title="${c.name} (${c.desc})">
+        ${svgIcon(ico, 20)}
+        <span class="mrg-bubble-lbl">${shortLbl}</span>
         <span class="mrg-bubble-cnt">${cnt}</span>
       </button>`;
     }).join('');
@@ -74,10 +75,11 @@ export function renderBattleTabHTML(state, uiState) {
       <div class="mrg-buff-pill" data-role="buff-pill">${svgIcon('flame', 13)} 공격력 UP!</div>
       <div class="mrg-arena-tools">
         <button type="button" class="mrg-bubble-btn is-speed" data-action="toggle-speed" title="배속">${uiState.battleSpeed}x</button>
-        <button type="button" class="mrg-bubble-btn" data-action="auto-equip" title="최강 장비 자동장착">${svgIcon('sparkle', 20)}</button>
+        <button type="button" class="mrg-bubble-btn" data-action="auto-party" title="최강 유닛 자동장착">${svgIcon('autoParty', 20)}<span class="mrg-bubble-lbl">유닛</span></button>
+        <button type="button" class="mrg-bubble-btn" data-action="auto-equip" title="최강 장비 자동장착">${svgIcon('sparkle', 18)}<span class="mrg-bubble-lbl">장비</span></button>
         <button type="button" class="mrg-bubble-btn is-stop" data-role="stop-btn" data-action="stop-battle" title="전투 중단" style="display:none;">중단</button>
       </div>
-      ${ownedBoosters ? `<div class="mrg-arena-boosters">${ownedBoosters}</div>` : ''}
+      <div class="mrg-arena-boosters">${ownedBoosters}</div>
     </div>
 
     <div class="mrg-formation-dock">${partyHTML}</div>
