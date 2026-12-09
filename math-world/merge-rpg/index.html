@@ -4,18 +4,23 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="color-scheme" content="light only" />
-  <title>신화·삼국지 머지 RPG (v2.1)</title>
+  <title>신화·삼국지 머지 RPG (단독 테스트 v2.3)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/merge-themes.css" />
-  <link rel="stylesheet" href="./css/merge-layout.css" />
-  <link rel="stylesheet" href="./css/merge-components.css" />
+  <link rel="stylesheet" href="./css/merge-themes.css?v=20261209d" />
+  <link rel="stylesheet" href="./css/merge-layout.css?v=20261209d" />
+  <link rel="stylesheet" href="./css/merge-components.css?v=20261209d" />
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
+  <!-- math-world/merge-rpg/ 위치에서 단독 실행 시 3D 영웅·장비 일러스트·세이브 격리 자동 연결 (미존재 시 안전 폴백) -->
+  <script src="../js/isolate.js"></script>
+  <script src="../js/myth-data.js"></script>
+  <script src="../js/myth-art.js"></script>
+  <script src="../js/myth-audio.js"></script>
 </head>
 <body style="margin:0;padding:0;overflow:hidden;">
   <div id="merge-standalone-host"></div>
-  <script type="module" src="./js/merge-main.js"></script>
+  <script type="module" src="./js/merge-main.js?v=20261209d"></script>
 </body>
 </html>

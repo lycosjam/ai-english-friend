@@ -1,6 +1,6 @@
 /**
  * merge-rpg/js/data/merge-config.js
- * 확정 밸런스 상수·등급·역할·스킬·스테이지 배율 공식 (단독 수정용 경량 파일)
+ * 확정 밸런스 상수·등급·역할·스킬·스테이지 배율·세로형(하단 아군 vs 상단 몬스터) 진형 좌표
  */
 
 export const GRADES = [
@@ -15,15 +15,15 @@ export const GRADES = [
 export const GRADE_MAP = Object.fromEntries(GRADES.map((g) => [g.id, g]));
 
 export const ROLES = {
-  melee:   { id: 'melee',   name: '근거리', desc: '앞줄 탱커',  hpMult: 1.30, atkMult: 0.90, baseSpd: 1.00, range: 1.55, color: '#ea580c' },
-  ranged:  { id: 'ranged',  name: '원거리', desc: '뒷줄 딜러',  hpMult: 0.80, atkMult: 1.20, baseSpd: 1.00, range: 5.30, color: '#0284c7' },
-  special: { id: 'special', name: '특수형', desc: '중거리 스킬', hpMult: 1.00, atkMult: 0.95, baseSpd: 0.95, range: 3.55, color: '#9333ea' }
+  melee:   { id: 'melee',   name: '근거리', desc: '앞줄 탱커',  hpMult: 1.30, atkMult: 0.90, baseSpd: 1.00, range: 1.15, color: '#ea580c' },
+  ranged:  { id: 'ranged',  name: '원거리', desc: '뒷줄 딜러',  hpMult: 0.80, atkMult: 1.20, baseSpd: 1.00, range: 4.85, color: '#0284c7' },
+  special: { id: 'special', name: '특수형', desc: '중거리 스킬', hpMult: 1.00, atkMult: 0.95, baseSpd: 0.95, range: 3.25, color: '#9333ea' }
 };
 
 export const SKILLS = {
   atk_buff: { id: 'atk_buff', name: '공격력 증가', short: '공증', color: '#f59e0b', hex: 0xf59e0b, desc: '4초간 아군 전체 공격력 +25%',      duration: 4.0, atkBonus: 0.25 },
-  slow:     { id: 'slow',     name: '적 느리게',   short: '감속', color: '#06b6d4', hex: 0x38bdf8, desc: '4초간 주변 적 이동·공속 -30%',    duration: 4.0, slowRate: 0.30, radius: 2.5 },
-  aoe:      { id: 'aoe',      name: '광역 공격',   short: '광역', color: '#ef4444', hex: 0xef4444, desc: '주변 모든 적에게 ATK 140% 피해', multiplier: 1.40, radius: 2.6 }
+  slow:     { id: 'slow',     name: '적 느리게',   short: '감속', color: '#06b6d4', hex: 0x38bdf8, desc: '4초간 주변 적 이동·공속 -30%',    duration: 4.0, slowRate: 0.30, radius: 2.35 },
+  aoe:      { id: 'aoe',      name: '광역 공격',   short: '광역', color: '#ef4444', hex: 0xef4444, desc: '주변 모든 적에게 ATK 140% 피해', multiplier: 1.40, radius: 2.45 }
 };
 
 export const WORLDS = {
@@ -50,11 +50,11 @@ export const RULES = {
   DEFAULT_PLAY_LIMIT_MIN: 20
 };
 
-// 3D 전장 기준 앞(0)·중(1)·뒤(2) 진형 좌표
+// 세로 구도 3D 전장 기준 — 아래쪽(+Z) 아군 진형 앞(0)·중(1)·뒤(2)
 export const FORMATION_SLOTS = [
-  { idx: 0, label: '앞줄', roleHint: '탱커', x: -1.65, z: 0.0 },
-  { idx: 1, label: '중간', roleHint: '지원', x: -3.05, z: -1.15 },
-  { idx: 2, label: '뒷줄', roleHint: '딜러', x: -4.05, z: 1.05 }
+  { idx: 0, label: '앞줄', roleHint: '탱커', x: 0.0,   z: 1.45 },
+  { idx: 1, label: '중간', roleHint: '지원', x: -1.35, z: 2.55 },
+  { idx: 2, label: '뒷줄', roleHint: '딜러', x: 1.35,  z: 3.35 }
 ];
 
 export function getExpNeededForNextLevel(gradeId, currentLevel) {

@@ -368,3 +368,71 @@
 .mrg-toast.is-show { opacity: 1; transform: translateY(0); }
 .mrg-toast.is-ok   { background: #047857; border-color: #6ee7b7; }
 .mrg-toast.is-warn { background: #b91c1c; border-color: #fca5a5; }
+/* QA/Cheat Drawer Extensions */
+.mrg-sim-tabs { display: flex; gap: 4px; }
+.mrg-sim-tab {
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #cbd5e1;
+  border-radius: 7px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.mrg-sim-tab.is-active { background: #f59e0b; border-color: #fde047; color: #1e293b; }
+.mrg-sim-row.is-4 { grid-template-columns: repeat(4, 1fr); }
+.mrg-sim-row.is-5 { grid-template-columns: repeat(5, 1fr); }
+.mrg-sim-row.is-5 .mrg-sim-btn { font-size: 10px; padding: 5px 2px; }
+.mrg-sim-stage-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+}
+.mrg-sim-st-lbl { font-size: 10.5px; font-weight: 900; color: #fde047; white-space: nowrap; }
+.mrg-sim-st-input {
+  width: 50px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1.5px solid #facc15;
+  background: #ffffff;
+  color: #0f172a;
+  font-size: 12px;
+  font-weight: 900;
+  text-align: center;
+  padding: 0 3px;
+}
+.mrg-sim-st-go {
+  height: 26px;
+  padding: 0 8px;
+  border-radius: 6px;
+  border: none;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mrg-sim-st-q {
+  height: 26px;
+  padding: 0 6px;
+  border-radius: 6px;
+  border: 1px solid rgba(255, 255, 255, 0.3);
+  background: rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.mrg-sim-st-q.is-plus { background: #059669; border-color: #34d399; }
+.mrg-bubble-btn.is-stop {
+  background: linear-gradient(180deg, #ef4444 0%, #b91c1c 100%);
+  color: #ffffff;
+  border-color: #fecaca;
+  font-size: 11px;
+}
+.mrg-shell.is-sim-open .mrg-arena-wrap { min-height: 155px; }

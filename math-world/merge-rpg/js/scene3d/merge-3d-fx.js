@@ -117,11 +117,11 @@ export class Merge3DFx {
     this.shakeTimer = Math.max(this.shakeTimer, sec);
   }
 
-  spawnSlashArc(x, z, colorHex = 0xFEF08A, facingRight = true) {
+  spawnSlashArc(x, z, colorHex = 0xFEF08A, angleY = Math.PI) {
     const THREE = this.THREE;
     if (!THREE || !this.scene) return;
     const mesh = new THREE.Mesh(
-      new THREE.RingGeometry(0.45, 1.05, 16, 1, -Math.PI * 0.45, Math.PI * 0.9),
+      new THREE.RingGeometry(0.32, 0.78, 16, 1, -Math.PI * 0.45, Math.PI * 0.9),
       new THREE.MeshBasicMaterial({
         color: colorHex,
         transparent: true,
@@ -131,8 +131,8 @@ export class Merge3DFx {
         depthWrite: false
       })
     );
-    mesh.position.set(x + (facingRight ? 0.2 : -0.2), 1.05, z);
-    mesh.rotation.set(Math.PI * 0.35, facingRight ? 0 : Math.PI, -0.35);
+    mesh.position.set(x, 0.72, z);
+    mesh.rotation.set(Math.PI * 0.48, angleY, 0);
     this.scene.add(mesh);
     this.slashes.push({ mesh, life: 0.22, maxLife: 0.22 });
   }
@@ -216,16 +216,17 @@ export class Merge3DFx {
           new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.65, blending: THREE.AdditiveBlending, depthWrite: false })
         );
         const tail = new THREE.Mesh(
-          new THREE.ConeGeometry(0.18, 0.72, 8),
+          new THREE.ConeGeometry(0.14, 0.56, 8),
           new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.55 })
         );
-        tail.rotation.z = Math.PI / 2;
-        tail.position.x = -0.38;
+        tail.rotation.x = -Math.PI / 2;
+        tail.position.z = -0.30;
         grp.add(orb, halo, tail);
         this.scene.add(grp);
         this.projMeshes.set(p.id, grp);
       }
-      grp.position.set(p.x, 1.0, p.z);
+      grp.position.set(p.x, 0.72, p.z);
+      if (typeof p.angle === 'number') grp.rotation.y = p.angle;
     }
   }
 

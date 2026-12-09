@@ -18,7 +18,7 @@ import { Merge3DStage } from './scene3d/merge-3d-stage.js';
 import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js';
 import { svgIcon } from './ui/merge-ui-icons.js';
 import { renderHudHTML, syncNavBadges, renderParentModalHTML } from './ui/merge-ui-hud.js';
-import { renderSimDrawerHTML, runSimAction, setPromoteBonus } from './ui/merge-ui-sim.js';
+import { renderSimDrawerHTML, runSimAction, runCheatAction, setPromoteBonus, setSimTab } from './ui/merge-ui-sim.js';
 import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js';
 import { renderSummonTabHTML, renderSummonCinematicHTML, renderCodexModalHTML } from './ui/merge-ui-summon.js';
 import {
@@ -190,11 +190,14 @@ export function mountMergeRpg(options = {}) {
   const renderHeaderAndSim = (s) => {
     refs.hud.innerHTML = renderHudHTML(s, ui);
     refs.lockOv.classList.toggle('is-open', Boolean(s.playTimer.locked));
+    const shellEl = rootEl.querySelector('.mrg-shell');
     if (!integrated && ui.simOpen) {
       refs.sim.classList.add('is-open');
-      refs.sim.innerHTML = renderSimDrawerHTML(s);
+      if (shellEl) shellEl.classList.add('is-sim-open');
+      refs.sim.innerHTML = renderSimDrawerHTML(s, ui.selectedStage);
     } else {
       refs.sim.classList.remove('is-open');
+      if (shellEl) shellEl.classList.remove('is-sim-open');
       refs.sim.innerHTML = '';
     }
     syncNavBadges(rootEl, s, ui.tab);
@@ -239,7 +242,7 @@ export function mountMergeRpg(options = {}) {
     const allowedWhenLocked = [
       'exit-world', 'open-parent', 'unlock-timer', 'save-parent',
       'close-modal', 'set-theme', 'toggle-mute', 'toggle-sim',
-      'sim-nextday', 'switch-profile', 'sim-reset'
+      'sim-nextday', 'switch-profile', 'sim-reset', 'sim-tab', 'cheat-run', 'cheat-stage-go', 'cheat-stage-quick', 'cheat-stage-delta', 'stop-battle'
     ];
     if (s.playTimer.locked && !allowedWhenLocked.includes(act)) {
       showToast('오늘 게임 시간이 끝났어요!', 'warn');
@@ -253,7 +256,15 @@ export function mountMergeRpg(options = {}) {
         unmountMergeRpg({ invokeOnExit: true });
         return;
       case 'nav-tab':
-        if (sim.running) { showToast('전투가 끝난 뒤 이동해요!', 'warn'); return; }
+        if (sim.running) {
+          if (!integrated) {
+            sim.stop();
+            showToast('전투를 잠시 멈추고 이동했어요.', 'info');
+          } else {
+            showToast('전투가 끝난 뒤 이동해요!', 'warn');
+            return;
+          }
+        }
         mergeSfx.pop();
         ui.tab = btn.dataset.tab;
         ui.selectedSwapSlot = null;
@@ -280,6 +291,49 @@ export function mountMergeRpg(options = {}) {
         ui.simOpen = !ui.simOpen;
         renderHeaderAndSim(s);
         return;
+      case 'sim-tab':
+        setSimTab(btn.dataset.tab);
+        renderHeaderAndSim(s);
+        return;
+      case 'stop-battle':
+        if (sim.running) {
+          sim.stop();
+          showToast('전투를 중단했습니다.', 'info');
+          renderAll();
+        }
+        return;
+      case 'cheat-run': {
+        const kind = btn.dataset.kind;
+        if (sim.running && ['legend_gear', 'max_gear', 'party_lv5', 'mythic'].includes(kind)) {
+          sim.stop();
+        }
+        const msg = runCheatAction(kind);
+        mergeSfx.coin();
+        showToast(msg, 'ok');
+        return;
+      }
+      case 'cheat-stage-go':
+      case 'cheat-stage-quick':
+      case 'cheat-stage-delta': {
+        if (sim.running) sim.stop();
+        let nextSt = ui.selectedStage || s.stage.current;
+        if (act === 'cheat-stage-go') {
+          const inp = refs.sim.querySelector('#mrgStageJumpInput');
+          nextSt = inp ? Number(inp.value) : nextSt;
+        } else if (act === 'cheat-stage-quick') {
+          nextSt = Number(btn.dataset.stage);
+        } else {
+          nextSt = (ui.selectedStage || s.stage.current) + Number(btn.dataset.delta || 5);
+        }
+        nextSt = Math.max(1, Math.min(200, Math.floor(nextSt || 1)));
+        ui.selectedStage = nextSt;
+        ui.tab = 'battle';
+        const msg = runCheatAction('stage', nextSt);
+        mergeSfx.pop();
+        showToast(msg, 'ok');
+        renderAll();
+        return;
+      }
       case 'sim-dungeon':
         showToast(runSimAction('dungeon', btn.dataset.id), 'ok');
         return;
@@ -326,6 +380,7 @@ export function mountMergeRpg(options = {}) {
         handleSlotTap(Number(btn.dataset.idx));
         return;
       case 'auto-equip':
+        if (sim.running && !integrated) sim.stop();
         autoEquipParty();
         mergeSfx.coin();
         showToast('최강 장비 자동 장착!', 'ok');
@@ -349,6 +404,8 @@ export function mountMergeRpg(options = {}) {
         mergeSfx.pop();
         btn.disabled = true;
         btn.innerHTML = '<span>전투 중...</span>';
+        const stopBtn = refs.content.querySelector('[data-role="stop-btn"]');
+        if (stopBtn) stopBtn.style.display = 'flex';
         return;
       }
       case 'battle-next':

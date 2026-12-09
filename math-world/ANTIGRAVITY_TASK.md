@@ -1,61 +1,66 @@
-# Antigravity IDE 초저토큰 v2.1 업그레이드 지시서 (`merge-rpg` → `math-world`)
+# Antigravity IDE 초저토큰 v2.3 작업 지시서 (math-world 진입 차단 + 단독 테스트 모드)
 
 > **에이전트 필독 (토큰 절약 규칙):**
 > - 전체 폴더를 스캔하지 마세요. `merge-rpg/` 폴더 내부 코드는 이미 완성·검증되었으므로 **절대 읽거나 수정하지 마세요.**
 > - 상위 형제 폴더(`../math-myth-2/` 등) 수정 금지.
-> - 이미 이전 1차 통합(`map-hub.js`, `world3d.js`, `app.js`)이 되어 있다면 **아래 [빠른 업그레이드: 2개 파일 패치]만 실행**하세요!
+> - 목적: 미완성 개발 단계이므로 **메인 `math-world`에서는 아이들이 진입할 수 없게 차단**하고, 개발자는 **`math-world/merge-rpg/index.html`로 단독 실행·테스트**할 수 있게 유지합니다.
 
 ---
 
 ## 사전 준비 (사용자가 완료할 1단계)
 압축 파일의 `merge-rpg/` 폴더 전체를 기존 `math-world/merge-rpg/`에 **그대로 덮어쓰기** 합니다.
-*(신설된 `js/scene3d/merge-3d-env.js`와 개편된 CSS/UI/3D 파일이 한 번에 반영됩니다.)*
 
 ---
 
-## [빠른 업그레이드] 이미 1차 통합된 경우 — 2개 파일만 최소 수정
+## `math-world` 진입 차단 최소 패치 (4개 파일)
 
 ### 1) `math-world/index.html`
-1. `<head>` 상단 `viewport` 메타 태그 바로 아래에 삼성 인터넷 강제 다크모드 차단 메타 1줄 추가:
+1. 상단 HUD의 `#btn-open-merge-rpg` 버튼에 `is-hidden` 클래스를 추가해 화면에서 숨깁니다:
+```html
+  <button type="button" class="hud-sub-pill is-hidden" id="btn-open-merge-rpg" style="background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#fff;border-color:#FACC15;">
+    <span>⚔️ 영웅 합체</span>
+  </button>
+```
+2. `<head>`에 아래 2줄이 없다면 추가합니다 (이미 있으면 유지):
 ```html
   <meta name="color-scheme" content="light only" />
-```
-2. `<head>`의 Google Fonts 링크에 `Black+Han+Sans` 추가 (선택 사항 — 기존 `Jua` 유지):
-```html
-  <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@600;700;800;900&display=swap" rel="stylesheet" />
-```
-3. `<head>`의 `gsap.min.js` 바로 아래에 축하 축포 오픈소스 `canvas-confetti` CDN 1줄 추가:
-```html
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 ```
-4. `merge-rpg` CSS 3줄과 `merge-main.js`의 캐시 쿼리 버전을 `?v=20261209b`로 갱신:
-```html
-  <link rel="stylesheet" href="./merge-rpg/css/merge-themes.css?v=20261209b" />
-  <link rel="stylesheet" href="./merge-rpg/css/merge-layout.css?v=20261209b" />
-  <link rel="stylesheet" href="./merge-rpg/css/merge-components.css?v=20261209b" />
-```
-```html
-  <script type="module" src="./merge-rpg/js/merge-main.js?v=20261209b"></script>
-```
+3. `merge-rpg` CSS 3줄과 `merge-main.js` 쿼리 버전을 `?v=20261209d`로 맞춥니다.
 
-### 2) `math-world/sw.js`
-1번째 줄 `CACHE_NAME`을 1단계 올리기 (예: `v22` → `v23`):
+### 2) `math-world/js/world/map-hub.js`
+남서쪽 영웅 합체 포털(`portal-merge-rpg`)을 **준비 중 잠금 상태**로 표시합니다:
+- `mPad` 재질 색상을 `0x64748B` (회색)으로 변경
+- `mLabel` 텍스트를 `'🔒 영웅 합체 (준비 중)'`, 배경을 `'rgba(51, 65, 85, 0.92)'`로 변경
+- `interactables` 항목의 `actionIco: '🔒'`, `actionLabel: '영웅 합체 (준비 중)'`, `guide: '🔒 영웅 합체 경기장은 아직 준비 중이에요!'`로 변경
+
+### 3) `math-world/js/app.js`
+1. `openMergeRpg()` 함수 최상단에 진입 차단 2줄 추가 (메인 월드에서 클릭·포털 진입 불가):
 ```js
-const CACHE_NAME = 'math-world-pwa-v23';
+  function openMergeRpg() {
+    showToast('🔒 영웅 합체 경기장은 아직 준비 중이에요!');
+    return;
+    // (아래 기존 mount 코드는 개발 완료 후 위 2줄만 지우면 즉시 재개방됨)
+```
+2. `syncHUD()`에서 `#btn-open-merge-rpg`를 항상 숨김 유지:
+```js
+  const mergeBtn = document.getElementById('btn-open-merge-rpg');
+  if (mergeBtn) mergeBtn.classList.add('is-hidden');
+```
+
+### 4) `math-world/sw.js`
+1번째 줄 캐시 이름 버전업:
+```js
+const CACHE_NAME = 'math-world-pwa-v25';
 ```
 
 ---
 
-## [확인용 체크리스트 — 패치 후 1분 검증]
-1. 삼성 인터넷 다크모드에서도 **안 1(밝은 올림포스 아이보리·황금 UI)**가 검정으로 뒤집히지 않고 밝게 유지되는지 확인
-2. 전투 탭 첫 화면에서 **스크롤 없이** 화려한 3D 부유 아레나(신전 기둥·폭포·무지개·구름 바다·화로·크리스탈 발판) + 진형 3슬롯 + 대형 **`[출격!]`** 버튼이 한 화면에 모두 들어오는지 확인
-3. 전투 시 3D 검기 궤적·별빛 스파크·승리 시 `canvas-confetti` 축포가 터지는지 확인
-4. 영웅 탭·상점 탭에서 기존 `MythRPG.art` 실물 영웅/장비 일러스트가 정상 표시되는지 확인
-5. 상단 우측 톱니바퀴(`⚙️`) 안에서 **`안1 올림포스` ↔ `안2 두루마리`** 전환 시 3D 성벽·붉은 깃발·벚꽃 배경으로 즉시 바뀌는지 확인
-
----
-
-## [참고] 아직 1차 통합을 하지 않은 경우에만 확인 (기존 3개 파일 연동 요약)
-- `js/world/map-hub.js`: 남서쪽(`-7.4, 7.8`, 패드 `-4.8, 7.4`)에 `type: 'merge_rpg'` 포털 추가
-- `js/world3d.js`: `interactNearest()`에 `else if (target.type === 'merge_rpg' && this.cb.onEnterMergeRpg) this.cb.onEnterMergeRpg();` 추가
-- `js/app.js`: `openMergeRpg()`(`WorldApp.mergeRpg.mount(...)`), `#btn-open-merge-rpg` 클릭 바인딩, 산/사막/영어(`english_word`) 던전 보상 훅 3곳, 글로벌 타이머 중복 차감 가드(`WorldApp.mergeRpg.isMounted()`) 유지
+## 단독 실행 및 테스트 방법 (개발자 전용)
+- 브라우저에서 **`math-world/merge-rpg/index.html`** (예: 로컬 서버 `http://localhost:포트/math-world/merge-rpg/` 또는 GitHub Pages `.../math-world/merge-rpg/`)로 직접 접속합니다.
+- `math-world`의 3D 영웅(`CuteChibiHeroRig`)·`MythRPG.art` 일러스트·효과음은 그대로 불러오면서, 세이브 데이터는 단독 전용 키(`merge_rpg_standalone_v2_*`)로 완전히 분리되어 아이들 실제 기록에 영향을 주지 않습니다.
+- 화면 상단의 **`테스트 ▲/▼`** 패널에서 아래 기능을 진행 중 언제든 바로 테스트할 수 있습니다:
+  - **재화·소모품:** `+5,000C` · `뽑기 +10` · `물약 +20` · `부스터 +5`
+  - **장비·영웅 즉시 테스트:** `전설장비`(지급+자동장착) · `장비풀강`(보유 무기/의상 Lv.5) · `출전Lv.5` · `신화+1` · `합체재료+2`
+  - **스테이지 즉시 이동:** `1 ~ 200` 숫자 직접 입력 후 `[이동]` 또는 `1 / 5B / 15B / 30B / 50B / +5` 원터치 점프
+  - **전투 중단 & 즉시 강화:** 전투 중 우측 **`[중단]`** 버튼 또는 하단 탭 터치로 즉시 멈추고 아이템 구매·강화·합체 후 재도전 가능

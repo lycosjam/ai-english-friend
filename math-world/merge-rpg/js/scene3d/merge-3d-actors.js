@@ -41,8 +41,8 @@ export function createHudSprite(THREE, unit) {
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(unit.isBoss ? 2.5 : 1.75, unit.isBoss ? 0.82 : 0.58, 1);
-  sprite.position.set(0, unit.isBoss ? 3.2 : (unit.side === 'ally' ? 2.35 : 1.95), 0);
+  sprite.scale.set(unit.isBoss ? 2.15 : 1.38, unit.isBoss ? 0.70 : 0.45, 1);
+  sprite.position.set(0, unit.isBoss ? 2.55 : (unit.side === 'ally' ? 1.65 : 1.42), 0);
   sprite.renderOrder = 20;
   sprite.userData._hud = { cvs, ctx, tex, lastKey: '' };
   updateHudSprite(sprite, unit);
@@ -95,7 +95,7 @@ function buildGradeAura(THREE, gradeId) {
   const g = GRADE_MAP[gradeId];
   const grp = new THREE.Group();
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.56, 0.76, 24),
+    new THREE.RingGeometry(0.40, 0.56, 24),
     new THREE.MeshBasicMaterial({ color: g.hex, transparent: true, opacity: 0.78, side: THREE.DoubleSide })
   );
   ring.rotation.x = -Math.PI / 2;
@@ -104,7 +104,7 @@ function buildGradeAura(THREE, gradeId) {
 
   if (gradeId === 'mythic') {
     const inner = new THREE.Mesh(
-      new THREE.TorusGeometry(0.68, 0.045, 6, 16),
+      new THREE.TorusGeometry(0.48, 0.036, 6, 16),
       new THREE.MeshBasicMaterial({ color: 0xFACC15 })
     );
     inner.rotation.x = Math.PI / 2;
@@ -161,15 +161,15 @@ export function buildHeroActor3D(THREE, CuteChibiHeroRig, unit) {
   }
 
   if (!rig) rig = buildFallbackHeroGroup(THREE, unit);
-  rig.root.scale.setScalar(0.86);
-  rig.root.rotation.y = Math.PI / 2; // 오른쪽(+X) 적군 주시
+  rig.root.scale.setScalar(0.58);
+  rig.root.rotation.y = Math.PI; // 위쪽(-Z) 몬스터 주시
   root.add(rig.root);
 
   const aura = buildGradeAura(THREE, unit.grade);
   if (aura) root.add(aura);
 
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.54, 18),
+    new THREE.CircleGeometry(0.38, 18),
     new THREE.MeshBasicMaterial({ color: 0x0F172A, transparent: true, opacity: 0.25 })
   );
   shadow.rotation.x = -Math.PI / 2;
@@ -226,13 +226,13 @@ export function buildMonsterActor3D(THREE, unit) {
     }
   }
 
-  const sc = unit.isBoss ? 1.55 : 0.92;
+  const sc = unit.isBoss ? 1.12 : 0.62;
   bodyGrp.scale.setScalar(sc);
-  bodyGrp.rotation.y = -Math.PI / 2; // 왼쪽(-X) 아군 주시
+  bodyGrp.rotation.y = 0; // 아래쪽(+Z) 아군 주시
   root.add(bodyGrp);
 
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(unit.isBoss ? 1.0 : 0.56, 18),
+    new THREE.CircleGeometry(unit.isBoss ? 0.74 : 0.38, 18),
     new THREE.MeshBasicMaterial({ color: 0x0F172A, transparent: true, opacity: 0.28 })
   );
   shadow.rotation.x = -Math.PI / 2;
@@ -240,7 +240,7 @@ export function buildMonsterActor3D(THREE, unit) {
   root.add(shadow);
 
   const slowRing = new THREE.Mesh(
-    new THREE.RingGeometry(unit.isBoss ? 0.95 : 0.58, unit.isBoss ? 1.15 : 0.72, 20),
+    new THREE.RingGeometry(unit.isBoss ? 0.72 : 0.40, unit.isBoss ? 0.88 : 0.52, 20),
     new THREE.MeshBasicMaterial({ color: 0x38BDF8, transparent: true, opacity: 0.85, side: THREE.DoubleSide })
   );
   slowRing.rotation.x = -Math.PI / 2;

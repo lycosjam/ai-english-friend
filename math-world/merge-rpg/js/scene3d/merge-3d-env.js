@@ -111,8 +111,8 @@ function makeArenaFloorTexture(THREE, theme, isBoss) {
   ctx.lineWidth = 6;
   ctx.setLineDash([18, 12]);
   ctx.beginPath();
-  ctx.moveTo(0, -430);
-  ctx.lineTo(0, 430);
+  ctx.moveTo(-430, 0);
+  ctx.lineTo(430, 0);
   ctx.stroke();
   ctx.restore();
 
@@ -339,7 +339,7 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
     new THREE.CylinderGeometry(6.3, 6.6, 0.28, 40),
     new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.55, metalness: 0.08 })
   );
-  arenaTop.scale.set(1.06, 1, 0.62);
+  arenaTop.scale.set(0.72, 1, 0.96);
   arenaTop.position.set(0, -0.14, 0);
   arenaTop.receiveShadow = true;
   grp.add(arenaTop);
@@ -350,7 +350,7 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
     new THREE.MeshToonMaterial({ color: isBoss ? 0xEF4444 : 0xF59E0B })
   );
   rim.rotation.x = Math.PI / 2;
-  rim.scale.set(1.06, 0.62, 1);
+  rim.scale.set(0.72, 0.96, 1);
   rim.position.set(0, 0.02, 0);
   grp.add(rim);
 
@@ -358,7 +358,7 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
     new THREE.CylinderGeometry(6.4, 4.1, 1.85, 16),
     new THREE.MeshToonMaterial({ color: theme === 'scroll' ? 0x78502A : 0x94A3B8 })
   );
-  islandBase.scale.set(1.06, 1, 0.62);
+  islandBase.scale.set(0.72, 1, 0.96);
   islandBase.position.set(0, -1.2, 0);
   grp.add(islandBase);
 
@@ -370,33 +370,33 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
     // [안 2] 삼국지 성곽 + 기와 성루 + 펄럭이는 붉은 용 깃발 + 벚꽃 나무
     const wallMat = new THREE.MeshToonMaterial({ color: 0x8C6239 });
     const wall = new THREE.Mesh(new THREE.BoxGeometry(15.2, 2.2, 0.9), wallMat);
-    wall.position.set(0, 1.1, -4.6);
+    wall.position.set(0, 1.1, -6.1);
     grp.add(wall);
     for (let x = -7.0; x <= 7.0; x += 1.4) {
       const merlon = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.55, 1.0), wallMat);
-      merlon.position.set(x, 2.45, -4.6);
+      merlon.position.set(x, 2.45, -6.1);
       grp.add(merlon);
     }
 
     // 중앙 기와 성루
     const gate = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.8, 1.3), new THREE.MeshToonMaterial({ color: 0xB91C1C }));
-    gate.position.set(0, 1.4, -4.7);
+    gate.position.set(0, 1.4, -6.2);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(3.0, 1.25, 4), new THREE.MeshToonMaterial({ color: 0x1E293B }));
     roof.rotation.y = Math.PI / 4;
-    roof.position.set(0, 3.35, -4.7);
+    roof.position.set(0, 3.35, -6.2);
     const ridge = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.2, 0.25), new THREE.MeshToonMaterial({ color: 0xFACC15 }));
-    ridge.position.set(0, 3.95, -4.7);
+    ridge.position.set(0, 3.95, -6.2);
     grp.add(gate, roof, ridge);
 
     // 펄럭이는 붉은 깃발 4개
     const flags = [];
     [-5.6, -2.5, 2.5, 5.6].forEach((fx, idx) => {
       const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.08, 3.8, 6), new THREE.MeshToonMaterial({ color: 0x78350F }));
-      pole.position.set(fx, 2.4, -4.25);
+      pole.position.set(fx, 2.4, -5.75);
       const cloth = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.72, 0.06), new THREE.MeshToonMaterial({ color: idx % 2 === 0 ? 0xDC2626 : 0xB91C1C }));
-      cloth.position.set(fx + 0.58, 3.85, -4.25);
+      cloth.position.set(fx + 0.58, 3.85, -5.75);
       const goldTrim = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.1, 0.08), new THREE.MeshToonMaterial({ color: 0xFACC15 }));
-      goldTrim.position.set(fx + 0.58, 3.52, -4.25);
+      goldTrim.position.set(fx + 0.58, 3.52, -5.75);
       grp.add(pole, cloth, goldTrim);
       flags.push({ cloth, goldTrim, seed: idx * 1.4 });
     });
@@ -409,10 +409,10 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
     });
 
     // 벚꽃 나무 + 청동 화로
-    grp.add(buildStylizedTree(THREE, -6.2, -2.8, 1.15, [0xF472B6, 0xFBCFE8, 0xEC4899]));
-    grp.add(buildStylizedTree(THREE, 6.2, -2.8, 1.15, [0xF472B6, 0xFBCFE8, 0xEC4899]));
-    grp.add(buildBrazier(THREE, -4.5, -3.5, isBoss, animList));
-    grp.add(buildBrazier(THREE, 4.5, -3.5, isBoss, animList));
+    grp.add(buildStylizedTree(THREE, -5.0, -4.4, 1.15, [0xF472B6, 0xFBCFE8, 0xEC4899]));
+    grp.add(buildStylizedTree(THREE, 5.0, -4.4, 1.15, [0xF472B6, 0xFBCFE8, 0xEC4899]));
+    grp.add(buildBrazier(THREE, -6.0, -3.5, isBoss, animList));
+    grp.add(buildBrazier(THREE, 3.8, -5.0, isBoss, animList));
   } else {
     // [안 1] 올림포스 황금 신전 + 무지개 아치 + 반짝이는 폭포 + 동화풍 나무·수정·화로
     const marbleMat = new THREE.MeshToonMaterial({ color: isBoss ? 0xFEF3C7 : 0xFFFDF5 });
@@ -421,19 +421,19 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
     // 대리석 신전 기둥 6개 + 황금 띠 + 지붕 페디먼트
     [-5.4, -3.2, -1.2, 1.2, 3.2, 5.4].forEach((px) => {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.34, 3.3, 10), marbleMat);
-      col.position.set(px, 1.65, -4.5);
+      col.position.set(px, 1.65, -6.0);
       const cap = new THREE.Mesh(new THREE.BoxGeometry(0.84, 0.24, 0.84), goldMat);
-      cap.position.set(px, 3.35, -4.5);
+      cap.position.set(px, 3.35, -6.0);
       const base = new THREE.Mesh(new THREE.BoxGeometry(0.86, 0.26, 0.86), marbleMat);
-      base.position.set(px, 0.13, -4.5);
+      base.position.set(px, 0.13, -6.0);
       grp.add(col, cap, base);
     });
     const beam = new THREE.Mesh(new THREE.BoxGeometry(12.2, 0.42, 1.1), marbleMat);
-    beam.position.set(0, 3.65, -4.5);
+    beam.position.set(0, 3.65, -6.0);
     const roof = new THREE.Mesh(new THREE.ConeGeometry(6.6, 1.5, 4), goldMat);
     roof.rotation.y = Math.PI / 4;
     roof.scale.set(1.32, 1, 0.24);
-    roof.position.set(0, 4.55, -4.5);
+    roof.position.set(0, 4.55, -6.0);
     grp.add(beam, roof);
 
     // 반짝이는 폭포 (중앙 뒤편)
@@ -442,7 +442,7 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
       new THREE.PlaneGeometry(1.75, 4.4),
       new THREE.MeshBasicMaterial({ map: wfTex, transparent: true, opacity: 0.86 })
     );
-    wf.position.set(0, 1.2, -4.95);
+    wf.position.set(0, 1.2, -6.45);
     grp.add(wf);
     animList.push((t, dt) => { wfTex.offset.y += dt * 1.1; });
 
@@ -460,12 +460,12 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
     }
 
     // 동화풍 푸른 나무 + 마법 수정 + 황금 화로
-    grp.add(buildStylizedTree(THREE, -6.4, -2.5, 1.15, [0x22C55E, 0x4ADE80, 0x86EFAC]));
-    grp.add(buildStylizedTree(THREE, 6.4, -2.5, 1.15, [0x22C55E, 0x4ADE80, 0x86EFAC]));
-    grp.add(buildCrystalCluster(THREE, -5.8, 1.8, isBoss ? 0xEF4444 : 0x38BDF8, animList));
-    grp.add(buildCrystalCluster(THREE, 5.8, 1.8, isBoss ? 0xF59E0B : 0xA855F7, animList));
-    grp.add(buildBrazier(THREE, -4.4, -3.4, isBoss, animList));
-    grp.add(buildBrazier(THREE, 4.4, -3.4, isBoss, animList));
+    grp.add(buildStylizedTree(THREE, -5.1, -4.3, 1.15, [0x22C55E, 0x4ADE80, 0x86EFAC]));
+    grp.add(buildStylizedTree(THREE, 5.1, -4.3, 1.15, [0x22C55E, 0x4ADE80, 0x86EFAC]));
+    grp.add(buildCrystalCluster(THREE, -4.3, 1.6, isBoss ? 0xEF4444 : 0x38BDF8, animList));
+    grp.add(buildCrystalCluster(THREE, 4.3, 1.6, isBoss ? 0xF59E0B : 0xA855F7, animList));
+    grp.add(buildBrazier(THREE, -3.8, -5.0, isBoss, animList));
+    grp.add(buildBrazier(THREE, 3.8, -5.0, isBoss, animList));
   }
 
   // 5. 꽃밭 소품 (아레나 뒤쪽 가장자리)
@@ -473,7 +473,7 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
   [-5.1, -3.8, -2.4, 2.4, 3.8, 5.1].forEach((fx, i) => {
     const bush = new THREE.Mesh(new THREE.SphereGeometry(0.36, 8, 6), new THREE.MeshToonMaterial({ color: 0x16A34A }));
     bush.scale.set(1.2, 0.72, 1.0);
-    bush.position.set(fx, 0.2, -3.45 - (i % 2) * 0.35);
+    bush.position.set(fx * 0.75, 0.2, -5.15 - (i % 2) * 0.25);
     const fl = new THREE.Mesh(new THREE.OctahedronGeometry(0.14, 0), new THREE.MeshBasicMaterial({ color: fCols[i % fCols.length] }));
     fl.position.set(fx, 0.48, bush.position.z + 0.08);
     grp.add(bush, fl);
@@ -503,18 +503,18 @@ export function buildCrystalPads(THREE) {
     ped.position.set(slot.x, 0.04, slot.z);
 
     const disc = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.84, 0.94, 0.1, 24),
+      new THREE.CylinderGeometry(0.62, 0.70, 0.08, 24),
       new THREE.MeshToonMaterial({ color: 0xFFFDF5 })
     );
     const ring = new THREE.Mesh(
-      new THREE.TorusGeometry(0.86, 0.08, 8, 28),
+      new THREE.TorusGeometry(0.64, 0.065, 8, 28),
       new THREE.MeshBasicMaterial({ color: slotColors[idx] })
     );
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.06;
 
     const hitMesh = new THREE.Mesh(
-      new THREE.CircleGeometry(0.98, 20),
+      new THREE.CircleGeometry(0.76, 20),
       new THREE.MeshBasicMaterial({ color: 0xFACC15, transparent: true, opacity: 0.25, side: THREE.DoubleSide })
     );
     hitMesh.rotation.x = -Math.PI / 2;

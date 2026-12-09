@@ -1,7 +1,7 @@
 /**
  * merge-rpg/js/core/merge-battle-sim.js
- * 렌더러 독립형 3인 자동 전투 시뮬레이션 엔진 (3D 월드 좌표계 x:-5.2..5.2, z:-2.2..2.2)
- * - 앞·중·뒤 진형, 역할 AI, 특수형 4타→5타 자동 스킬 3종, ±10%·10% 1.5배 대박, 보스 강타 예고
+ * 세로 구도(상단 몬스터 -Z vs 하단 아군 +Z) 3인 자동 전투 시뮬레이션 엔진
+ * - 스테이지 상승에 따라 몬스터 수 점진 증가 (일반 2→12마리 / 보스 호위 2→6마리)
  */
 import {
   ROLES, SKILLS, RULES, FORMATION_SLOTS, getStageMultiplier
@@ -14,19 +14,45 @@ import { computeHeroStats } from './merge-roster.js';
 export function getStageInfo(stageNum) {
   const isBoss = stageNum % 5 === 0;
   const mult = getStageMultiplier(stageNum);
-  let monsterCount = 3;
-  if (!isBoss) {
-    if (stageNum >= 26) monsterCount = 5;
-    else if (stageNum >= 11) monsterCount = 4;
+
+  let monsterCount;
+  let escortCount = 0;
+  let waves;
+
+  if (isBoss) {
+    // 보스 1 + 호위 몬스터 (5단계 2마리 → 10~15단계 3마리 → 20~25단계 4마리 → 30~35단계 5마리 → 40+단계 6마리)
+    escortCount = Math.min(6, 2 + Math.floor((stageNum - 5) / 10) + (stageNum >= 10 ? 1 : 0));
+    if (stageNum === 5) escortCount = 2;
+    else if (stageNum <= 15) escortCount = 3;
+    else if (stageNum <= 25) escortCount = 4;
+    else if (stageNum <= 35) escortCount = 5;
+    else escortCount = 6;
+    monsterCount = 1 + escortCount;
+    waves = [monsterCount];
+  } else {
+    // 일반 스테이지 몬스터 수: 스테이지가 올라갈수록 점진 증가 (최대 12마리 · 2웨이브 분할)
+    if (stageNum <= 2) monsterCount = 2;
+    else if (stageNum <= 4) monsterCount = 3;
+    else if (stageNum <= 9) monsterCount = 4;
+    else if (stageNum <= 14) monsterCount = 5;
+    else if (stageNum <= 19) monsterCount = 6;
+    else if (stageNum <= 24) monsterCount = 7;
+    else if (stageNum <= 29) monsterCount = 8;
+    else if (stageNum <= 34) monsterCount = 9;
+    else if (stageNum <= 39) monsterCount = 10;
+    else if (stageNum <= 44) monsterCount = 11;
+    else monsterCount = 12;
+
+    waves = monsterCount <= 6
+      ? [monsterCount]
+      : [Math.ceil(monsterCount / 2), Math.floor(monsterCount / 2)];
   }
-  const waves = isBoss
-    ? [3]
-    : (monsterCount <= 3 ? [monsterCount] : [Math.ceil(monsterCount / 2), Math.floor(monsterCount / 2)]);
+
   const baseMonster = MONSTERS[(stageNum - 1) % MONSTERS.length];
   const bossMonster = MONSTERS[(Math.floor(stageNum / 5) * 3 + 2) % MONSTERS.length];
   const recommendedPower = Math.round((isBoss ? 360 : 210) * mult);
 
-  return { stage: stageNum, isBoss, mult, monsterCount, waves, baseMonster, bossMonster, recommendedPower };
+  return { stage: stageNum, isBoss, mult, monsterCount, escortCount, waves, baseMonster, bossMonster, recommendedPower };
 }
 
 function resolveHeroMythEquips(hero, state) {
@@ -42,6 +68,25 @@ function resolveHeroMythEquips(hero, state) {
     else if (slot === 'helm') out.helmetId = cat.mythEquipId;
   });
   return out;
+}
+
+// 상단(-Z) 다열 몬스터 배치 좌표 생성 (좌우 x:-2.35..+2.35, 상하 z:-1.45..-3.95)
+function layoutTopGrid(count, startZ = -1.55, rowStep = 1.05, maxCols = 3) {
+  const pts = [];
+  let left = count;
+  let row = 0;
+  while (left > 0) {
+    const inRow = Math.min(maxCols, left);
+    const span = inRow === 1 ? 0 : (inRow === 2 ? 1.9 : (inRow === 3 ? 3.5 : 4.2));
+    for (let c = 0; c < inRow; c++) {
+      const x = inRow === 1 ? 0 : (-span / 2 + (span * c) / (inRow - 1));
+      const z = startZ - row * rowStep - (c % 2 === 1 && inRow >= 3 ? 0.18 : 0);
+      pts.push({ x, z });
+    }
+    left -= inRow;
+    row += 1;
+  }
+  return pts;
 }
 
 export class MergeBattleSim {
@@ -136,16 +181,17 @@ export class MergeBattleSim {
         slotIdx: idx,
         x: pos.x,
         z: pos.z,
+        facing: Math.PI, // 위쪽(-Z) 몬스터 주시
         hp: st.maxHp,
         maxHp: st.maxHp,
         baseAtk: st.atk,
         baseSpd: st.spd,
         range: role.range,
-        moveSpd: 1.95,
-        cooldown: 0.32 + idx * 0.08,
+        moveSpd: 1.85,
+        cooldown: 0.30 + idx * 0.08,
         hitCount: 0,
         alive: true,
-        radius: 0.52,
+        radius: 0.38,
         flashTimer: 0
       });
     });
@@ -160,34 +206,40 @@ export class MergeBattleSim {
     this.enemies = [];
 
     if (info.isBoss) {
-      const escortHp = Math.round(160 * 1.1 * mult);
-      const escortAtk = Math.round(10 * 1.1 * mult);
-      const bossHp = Math.round(160 * 5.5 * mult);
-      const bossAtk = Math.round(10 * 2.8 * mult);
+      const escorts = info.escortCount;
+      // 호위 수가 늘어나면 개체당 스탯을 부드럽게 분배
+      const escortShare = Math.pow(2 / Math.max(2, escorts), 0.45);
+      const escortHp = Math.round(150 * escortShare * mult);
+      const escortAtk = Math.round(9.5 * escortShare * mult);
+      const bossHp = Math.round(160 * 5.2 * mult);
+      const bossAtk = Math.round(10 * 2.6 * mult);
 
-      [{ x: 2.35, z: -1.25 }, { x: 2.35, z: 1.25 }].forEach((p, idx) => {
+      const ePts = layoutTopGrid(escorts, -1.45, 0.95, 3);
+      ePts.forEach((pt, idx) => {
+        const mTpl = MONSTERS[(info.stage - 1 + idx) % MONSTERS.length];
         this.enemies.push({
           uid: `escort_${idx}`,
           side: 'enemy',
-          monsterId: info.baseMonster.id,
-          name: info.baseMonster.name,
-          color: info.baseMonster.color,
-          accent: info.baseMonster.accent,
+          monsterId: mTpl.id,
+          name: mTpl.name,
+          color: mTpl.color,
+          accent: mTpl.accent,
           isBoss: false,
-          x: p.x,
-          z: p.z,
+          x: pt.x,
+          z: pt.z,
+          facing: 0, // 아래쪽(+Z) 아군 주시
           hp: escortHp,
           maxHp: escortHp,
           atk: escortAtk,
           baseSpd: 0.72,
-          range: 1.35,
-          moveSpd: 1.45,
-          cooldown: 0.65 + idx * 0.2,
+          range: 1.05,
+          moveSpd: 1.35,
+          cooldown: 0.65 + idx * 0.14,
           hitCount: 0,
           slowTimer: 0,
           telegraphTimer: 0,
           alive: true,
-          radius: 0.50,
+          radius: 0.36,
           flashTimer: 0
         });
       });
@@ -200,28 +252,33 @@ export class MergeBattleSim {
         color: info.bossMonster.color,
         accent: info.bossMonster.accent,
         isBoss: true,
-        x: 3.75,
-        z: 0.0,
+        x: 0.0,
+        z: escorts > 3 ? -3.65 : -3.15,
+        facing: 0,
         hp: bossHp,
         maxHp: bossHp,
         atk: bossAtk,
         baseSpd: 0.75,
-        range: 1.75,
-        moveSpd: 1.20,
+        range: 1.45,
+        moveSpd: 1.15,
         cooldown: 0.95,
         hitCount: 0,
         slowTimer: 0,
         telegraphTimer: 0,
         alive: true,
-        radius: 0.88,
+        radius: 0.65,
         flashTimer: 0
       });
     } else {
-      const hp = Math.round(160 * mult);
-      const atk = Math.round(10 * mult);
-      const zs = count === 1 ? [0] : count === 2 ? [-1.05, 1.05] : [-1.45, 0, 1.45];
+      // 몬스터 수가 늘어날수록 개체당 스탯을 완만히 보정해 물량전 손맛 유지
+      const swarmFactor = Math.pow(3 / Math.max(2, info.monsterCount), 0.55);
+      const hp = Math.max(45, Math.round(160 * swarmFactor * mult));
+      const atk = Math.max(4, Math.round(10 * swarmFactor * mult));
+      const maxCols = count >= 4 ? 3 : count;
+      const pts = layoutTopGrid(count, -1.55, 1.08, maxCols);
+
       for (let i = 0; i < count; i++) {
-        const mTpl = MONSTERS[(info.stage - 1 + i + wIdx) % MONSTERS.length];
+        const mTpl = MONSTERS[(info.stage - 1 + i + wIdx * 2) % MONSTERS.length];
         this.enemies.push({
           uid: `e_${wIdx}_${i}`,
           side: 'enemy',
@@ -230,20 +287,21 @@ export class MergeBattleSim {
           color: mTpl.color,
           accent: mTpl.accent,
           isBoss: false,
-          x: 2.85 + (i % 2) * 0.75,
-          z: zs[i % zs.length],
+          x: pts[i].x,
+          z: pts[i].z,
+          facing: 0,
           hp,
           maxHp: hp,
           atk,
           baseSpd: 0.72,
-          range: 1.35,
-          moveSpd: 1.50,
-          cooldown: 0.55 + i * 0.14,
+          range: 1.05,
+          moveSpd: 1.42,
+          cooldown: 0.50 + (i % 4) * 0.14,
           hitCount: 0,
           slowTimer: 0,
           telegraphTimer: 0,
           alive: true,
-          radius: 0.50,
+          radius: 0.36,
           flashTimer: 0
         });
       }
@@ -273,6 +331,7 @@ export class MergeBattleSim {
       if (a.flashTimer > 0) a.flashTimer = Math.max(0, a.flashTimer - dt);
       const { target, dist } = this._findNearest(a, this.enemies);
       if (!target) continue;
+      a.facing = Math.atan2(target.x - a.x, target.z - a.z);
       if (dist > a.range + target.radius) {
         a.x += ((target.x - a.x) / dist) * a.moveSpd * dt;
         a.z += ((target.z - a.z) / dist) * a.moveSpd * dt;
@@ -306,6 +365,7 @@ export class MergeBattleSim {
 
       const { target, dist } = this._findNearest(e, this.allies);
       if (!target) continue;
+      e.facing = Math.atan2(target.x - e.x, target.z - e.z);
       if (dist > e.range + target.radius) {
         e.x += ((target.x - e.x) / dist) * e.moveSpd * slowMult * dt;
         e.z += ((target.z - e.z) / dist) * e.moveSpd * slowMult * dt;
@@ -327,14 +387,31 @@ export class MergeBattleSim {
       }
     }
 
+    // 몬스터끼리 살짝 겹침 방지(부드러운 분산)
+    for (let i = 0; i < aliveEnemies.length; i++) {
+      for (let j = i + 1; j < aliveEnemies.length; j++) {
+        const a = aliveEnemies[i], b = aliveEnemies[j];
+        const dx = b.x - a.x, dz = b.z - a.z;
+        const d = Math.hypot(dx, dz);
+        const minSep = a.radius + b.radius + 0.14;
+        if (d > 0.001 && d < minSep) {
+          const push = (minSep - d) * 0.35;
+          const nx = dx / d, nz = dz / d;
+          a.x -= nx * push; a.z -= nz * push;
+          b.x += nx * push; b.z += nz * push;
+        }
+      }
+    }
+
     for (let i = this.projectiles.length - 1; i >= 0; i--) {
       const p = this.projectiles[i];
       if (!p.target.alive) { this.projectiles.splice(i, 1); continue; }
       const dx = p.target.x - p.x;
       const dz = p.target.z - p.z;
       const d = Math.hypot(dx, dz);
+      p.angle = Math.atan2(dx, dz);
       const step = p.speed * dt;
-      if (d <= step + p.target.radius * 0.4) {
+      if (d <= step + p.target.radius * 0.45) {
         this._applyDamage(p.target, p.dmg, p.isLucky, null, false);
         this.projectiles.splice(i, 1);
       } else {
@@ -396,10 +473,11 @@ export class MergeBattleSim {
     } else {
       const proj = {
         id: `p_${++this._projSeq}`,
-        x: a.x + 0.35,
-        z: a.z,
+        x: a.x,
+        z: a.z - 0.25,
+        angle: Math.atan2(target.x - a.x, target.z - a.z),
         target,
-        speed: 8.8,
+        speed: 8.6,
         dmg,
         isLucky,
         color: a.meta.colors[0]

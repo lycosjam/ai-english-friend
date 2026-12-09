@@ -29,7 +29,7 @@
 | Three.js 3D 아레나 컨트롤러·보스 줌인 카메라 | `js/scene3d/merge-3d-stage.js` | 16.2KB | `vendor/three.module.js` 동적 로드, 보스 등장 카메라, 2D 폴백 |
 | 컬러 RPG SVG 아이콘 · `MythRPG.art` 일러스트 직결 | `js/ui/merge-ui-icons.js` | 10.2KB | 4탭/역할/재화 컬러 SVG, `renderHeroThumb`·`renderItemThumb` 직결 |
 | 다이어트 1줄 HUD · 춤추는 배지 · 부모님 설정 모달 | `js/ui/merge-ui-hud.js` | 4.5KB | 코인·뽑기권·물약 3개 + 톱니바퀴(안1/안2 테마·소리·시간) |
-| 단독 테스트용 가상 학습 시뮬레이터 | `js/ui/merge-ui-sim.js` | 4.8KB | 통합 모드에서는 자동 숨김 |
+| 단독 QA 치트(장비·풀강·스테이지 점프) & 학습 시뮬 | `js/ui/merge-ui-sim.js` | 8.6KB | 통합 시 자동 숨김, 단독 실행 전용 테스트 패널 |
 | 미취학 원스크린 3D 전투 로비 · 대형 `[출격!]` 버튼 | `js/ui/merge-ui-battle.js` | 5.6KB | 스크롤 ZERO 로비, 둥근 진형 독, 보유 시 노출 부스터 방울 |
 | 영웅 뽑기 제단 · 점 3개 보너스 · 36종 도감 | `js/ui/merge-ui-summon.js` | 4.3KB | 1회/일괄 뽑기, 동그라미 천장 표시, 시네마틱 |
 | 영웅 보관함(★5 별 표시) · 육성 · Lv.5 합체소 | `js/ui/merge-ui-heroes.js` | 14.2KB | 별 5개 레벨, 장비 일러스트, 2단계 확인, 합체 시네마틱 |

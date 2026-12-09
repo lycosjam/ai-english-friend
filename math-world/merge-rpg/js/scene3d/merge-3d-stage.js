@@ -55,7 +55,7 @@ export class Merge3DStage {
     this.disposed = false;
     this.rafId = null;
     this.lastTs = 0;
-    this.baseCamPos = { x: 0, y: 5.9, z: 9.8 };
+    this.baseCamPos = { x: 0, y: 10.6, z: 10.2 };
     this.camOffset = { x: 0, y: 0, z: 0 };
   }
 
@@ -88,9 +88,9 @@ export class Merge3DStage {
     const h = Math.max(240, this.container.clientHeight || 320);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 110);
+    this.camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 110);
     this.camera.position.set(this.baseCamPos.x, this.baseCamPos.y, this.baseCamPos.z);
-    this.camera.lookAt(0, 0.9, -0.3);
+    this.camera.lookAt(0, 0.3, -0.5);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -183,7 +183,7 @@ export class Merge3DStage {
   }
 
   _worldTo2D(wx, wz) {
-    return { x: 220 + wx * 40, y: 170 + wz * 34 };
+    return { x: 220 + wx * 46, y: 145 + wz * 26 };
   }
 
   _projectScreen(wx, wy, wz) {
@@ -242,7 +242,7 @@ export class Merge3DStage {
     window.gsap.killTweensOf(this.camOffset);
     window.gsap.fromTo(
       this.camOffset,
-      { x: 1.6, y: -0.7, z: -2.2 },
+      { x: 0, y: -1.8, z: -3.2 },
       { x: 0, y: 0, z: 0, duration: 0.95, ease: 'power2.out' }
     );
   }
@@ -267,7 +267,7 @@ export class Merge3DStage {
       }
       if (attacker.side === 'ally' && attacker.role === 'melee') {
         const col = parseInt((attacker.meta.colors[0] || '#facc15').slice(1), 16);
-        this.fx.spawnSlashArc(target.x - 0.35, target.z, col, true);
+        this.fx.spawnSlashArc(target.x, target.z + 0.25, col, attacker.facing || Math.PI);
       }
     } else if (type === 'hit') {
       const { target, dmg, isLucky, colorOverride, isBossSlam } = payload;
@@ -358,10 +358,12 @@ export class Merge3DStage {
 
       if (actor.side === 'ally') {
         if (actor.rig && typeof actor.rig.update === 'function') actor.rig.update(dt);
+        if (actor.rig && actor.rig.root && typeof u.facing === 'number') actor.rig.root.rotation.y = u.facing;
         if (actor.aura) actor.aura.rotation.y += dt * 1.6;
       } else {
         if (actor.slowRing) actor.slowRing.visible = u.slowTimer > 0;
-        actor.bodyGrp.position.y = Math.abs(Math.sin(elapsed * 5.2 + actor.hopSeed)) * 0.14;
+        if (typeof u.facing === 'number') actor.bodyGrp.rotation.y = u.facing;
+        actor.bodyGrp.position.y = Math.abs(Math.sin(elapsed * 5.2 + actor.hopSeed)) * 0.11;
       }
     };
 
@@ -377,7 +379,7 @@ export class Merge3DStage {
       this.baseCamPos.y + this.camOffset.y + (Math.random() * 2 - 1) * shakeM,
       this.baseCamPos.z + this.camOffset.z
     );
-    this.camera.lookAt(0, 0.9, -0.3);
+    this.camera.lookAt(0, 0.3, -0.5);
     this.renderer.render(this.scene, this.camera);
   }
 

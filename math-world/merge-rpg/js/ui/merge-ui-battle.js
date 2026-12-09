@@ -58,6 +58,7 @@ export function renderBattleTabHTML(state, uiState) {
       <div class="mrg-stage-center">
         ${stInfo.isBoss ? `<span class="mrg-boss-chip">${svgIcon('crown', 14)} BOSS</span>` : ''}
         <span class="mrg-stage-num">STAGE ${stInfo.stage}</span>
+        <span class="mrg-stage-reward-chip">×${stInfo.monsterCount}</span>
         ${stInfo.isBoss && !bossDone ? `<span class="mrg-stage-reward-chip">${svgIcon('potion', 13)} +1</span>` : ''}
       </div>
       <button type="button" class="mrg-stage-nav" data-action="stage-next" ${stageNum >= state.stage.current ? 'disabled' : ''}>▶</button>
@@ -69,6 +70,7 @@ export function renderBattleTabHTML(state, uiState) {
       <div class="mrg-arena-tools">
         <button type="button" class="mrg-bubble-btn is-speed" data-action="toggle-speed" title="배속">${uiState.battleSpeed}x</button>
         <button type="button" class="mrg-bubble-btn" data-action="auto-equip" title="최강 장비 자동장착">${svgIcon('sparkle', 20)}</button>
+        <button type="button" class="mrg-bubble-btn is-stop" data-role="stop-btn" data-action="stop-battle" title="전투 중단" style="display:none;">중단</button>
       </div>
       ${ownedBoosters ? `<div class="mrg-arena-boosters">${ownedBoosters}</div>` : ''}
     </div>
