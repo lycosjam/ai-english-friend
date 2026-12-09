@@ -2,8 +2,8 @@
  * merge-rpg/js/core/merge-store.js
  * 프로필별 단일 JSON 세이브 · 일일 상한 카운터 · 머지 전용 이용시간 타이머
  */
-import { RULES } from '../data/merge-config.js?v=20261209h';
-import { mergeBridge } from './merge-bridge.js?v=20261209h';
+import { RULES } from '../data/merge-config.js?v=20261209i';
+import { mergeBridge } from './merge-bridge.js?v=20261209i';
 
 const STORAGE_PREFIX_INTEGRATED = 'math_world_merge_v1_';
 const STORAGE_PREFIX_STANDALONE = 'merge_rpg_standalone_v2_';
@@ -84,6 +84,7 @@ function createInitialState(profileId) {
     consumables: { lightning_candy: 0, power_potion: 0 },
     selectedConsumable: null,
     codex: { apollo_kid: true },
+    arena: 1,
     stage: { current: 1, highestCleared: 0, bossRewardedStages: {} },
     playTimer: {
       limitSec: RULES.DEFAULT_PLAY_LIMIT_MIN * 60,
@@ -103,6 +104,7 @@ function normalizeState(raw, pid) {
   const base = createInitialState(pid);
   const merged = Object.assign(base, raw);
   merged.profileId = pid;
+  merged.arena = Math.max(1, Math.floor(Number(raw.arena) || 1));
   merged.daily = Object.assign(createEmptyDaily(merged.simDay || 1, getTodayDateKey()), raw.daily || {});
   merged.daily.ticketsClaimed = Object.assign({ mountain: false, desert: false, english: false }, merged.daily.ticketsClaimed || {});
   merged.daily.potionsClaimed = Object.assign({ mountain: 0, desert: 0 }, merged.daily.potionsClaimed || {});

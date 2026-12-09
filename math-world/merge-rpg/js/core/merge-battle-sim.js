@@ -5,15 +5,18 @@
  */
 import {
   ROLES, SKILLS, RULES, FORMATION_SLOTS, getStageMultiplier
-} from '../data/merge-config.js?v=20261209h';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209h';
-import { CONSUMABLES, MONSTERS, EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209h';
-import { mergeStore } from './merge-store.js?v=20261209h';
-import { computeHeroStats } from './merge-roster.js?v=20261209h';
+} from '../data/merge-config.js?v=20261209i';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209i';
+import { CONSUMABLES, MONSTERS, EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209i';
+import { mergeStore } from './merge-store.js?v=20261209i';
+import { computeHeroStats } from './merge-roster.js?v=20261209i';
 
-export function getStageInfo(stageNum) {
-  const isBoss = stageNum % 5 === 0;
-  const mult = getStageMultiplier(stageNum);
+export function getStageInfo(stageNum, arenaNum = 1) {
+  const arena = Math.max(1, Math.floor(Number(arenaNum) || 1));
+  const stage = Math.max(1, Math.floor(Number(stageNum) || 1));
+  const totalStage = (arena - 1) * RULES.MAX_STAGE_PER_ARENA + stage;
+  const isBoss = stage % 5 === 0;
+  const mult = getStageMultiplier(stage, arena);
 
   let monsterCount;
   let escortCount = 0;
@@ -21,26 +24,26 @@ export function getStageInfo(stageNum) {
 
   if (isBoss) {
     // 보스 1 + 호위 몬스터 (5단계 2마리 → 10~15단계 3마리 → 20~25단계 4마리 → 30~35단계 5마리 → 40+단계 6마리)
-    escortCount = Math.min(6, 2 + Math.floor((stageNum - 5) / 10) + (stageNum >= 10 ? 1 : 0));
-    if (stageNum === 5) escortCount = 2;
-    else if (stageNum <= 15) escortCount = 3;
-    else if (stageNum <= 25) escortCount = 4;
-    else if (stageNum <= 35) escortCount = 5;
+    escortCount = Math.min(6, 2 + Math.floor((totalStage - 5) / 10) + (totalStage >= 10 ? 1 : 0));
+    if (totalStage === 5) escortCount = 2;
+    else if (totalStage <= 15) escortCount = 3;
+    else if (totalStage <= 25) escortCount = 4;
+    else if (totalStage <= 35) escortCount = 5;
     else escortCount = 6;
     monsterCount = 1 + escortCount;
     waves = [monsterCount];
   } else {
     // 일반 스테이지 몬스터 수: 스테이지가 올라갈수록 점진 증가 (최대 12마리 · 2웨이브 분할)
-    if (stageNum <= 2) monsterCount = 2;
-    else if (stageNum <= 4) monsterCount = 3;
-    else if (stageNum <= 9) monsterCount = 4;
-    else if (stageNum <= 14) monsterCount = 5;
-    else if (stageNum <= 19) monsterCount = 6;
-    else if (stageNum <= 24) monsterCount = 7;
-    else if (stageNum <= 29) monsterCount = 8;
-    else if (stageNum <= 34) monsterCount = 9;
-    else if (stageNum <= 39) monsterCount = 10;
-    else if (stageNum <= 44) monsterCount = 11;
+    if (totalStage <= 2) monsterCount = 2;
+    else if (totalStage <= 4) monsterCount = 3;
+    else if (totalStage <= 9) monsterCount = 4;
+    else if (totalStage <= 14) monsterCount = 5;
+    else if (totalStage <= 19) monsterCount = 6;
+    else if (totalStage <= 24) monsterCount = 7;
+    else if (totalStage <= 29) monsterCount = 8;
+    else if (totalStage <= 34) monsterCount = 9;
+    else if (totalStage <= 39) monsterCount = 10;
+    else if (totalStage <= 44) monsterCount = 11;
     else monsterCount = 12;
 
     waves = monsterCount <= 6
@@ -48,11 +51,11 @@ export function getStageInfo(stageNum) {
       : [Math.ceil(monsterCount / 2), Math.floor(monsterCount / 2)];
   }
 
-  const baseMonster = MONSTERS[(stageNum - 1) % MONSTERS.length];
-  const bossMonster = MONSTERS[(Math.floor(stageNum / 5) * 3 + 2) % MONSTERS.length];
+  const baseMonster = MONSTERS[(totalStage - 1) % MONSTERS.length];
+  const bossMonster = MONSTERS[(Math.floor(totalStage / 5) * 3 + 2) % MONSTERS.length];
   const recommendedPower = Math.round((isBoss ? 360 : 210) * mult);
 
-  return { stage: stageNum, isBoss, mult, monsterCount, escortCount, waves, baseMonster, bossMonster, recommendedPower };
+  return { arena, stage, totalStage, isBoss, mult, monsterCount, escortCount, waves, baseMonster, bossMonster, recommendedPower };
 }
 
 function resolveHeroMythEquips(hero, state) {
@@ -113,9 +116,10 @@ export class MergeBattleSim {
     if (typeof this.cb.onEvent === 'function') this.cb.onEvent(type, payload);
   }
 
-  buildPreview(stageNum) {
+  buildPreview(stageNum, arenaNum) {
     const s = mergeStore.getState();
-    this.stageInfo = getStageInfo(stageNum);
+    const arena = arenaNum || s.arena || 1;
+    this.stageInfo = getStageInfo(stageNum, arena);
     this.waveIndex = 0;
     this.projectiles = [];
     this.partyAtkBuffTimer = 0;
@@ -125,7 +129,7 @@ export class MergeBattleSim {
     return this.getSnapshot();
   }
 
-  start(stageNum) {
+  start(stageNum, arenaNum) {
     const s = mergeStore.getState();
     if (s.party.filter(Boolean).length === 0) {
       return { ok: false, reason: '출전할 영웅을 1명 이상 배치해 주세요.' };
@@ -141,8 +145,9 @@ export class MergeBattleSim {
       mergeStore.notify('consumable');
     }
 
+    const arena = arenaNum || s.arena || 1;
     this.activeConsumable = cons;
-    this.stageInfo = getStageInfo(stageNum);
+    this.stageInfo = getStageInfo(stageNum, arena);
     this.waveIndex = 0;
     this.projectiles = [];
     this.partyAtkBuffTimer = 0;
@@ -513,14 +518,28 @@ export class MergeBattleSim {
     this.running = false;
     const s = mergeStore.getState();
     const stNum = this.stageInfo.stage;
+    const arenaNum = this.stageInfo.arena || s.arena || 1;
+    const totalStage = this.stageInfo.totalStage || ((arenaNum - 1) * RULES.MAX_STAGE_PER_ARENA + stNum);
+    const bossKey = arenaNum > 1 ? `${arenaNum}-${stNum}` : String(stNum);
     let bossPotionReward = 0;
+    let arenaAdvanced = false;
+    let nextArena = arenaNum;
 
     if (victory) {
       s.stats.totalBattlesWon += 1;
-      if (stNum > s.stage.highestCleared) s.stage.highestCleared = stNum;
-      if (stNum === s.stage.current) s.stage.current = stNum + 1;
-      if (this.stageInfo.isBoss && !s.stage.bossRewardedStages[String(stNum)]) {
-        s.stage.bossRewardedStages[String(stNum)] = true;
+      if (totalStage > s.stage.highestCleared) s.stage.highestCleared = totalStage;
+      if (arenaNum === (s.arena || 1) && stNum === s.stage.current) {
+        if (stNum >= RULES.MAX_STAGE_PER_ARENA) {
+          s.arena = arenaNum + 1;
+          s.stage.current = 1;
+          arenaAdvanced = true;
+          nextArena = s.arena;
+        } else {
+          s.stage.current = stNum + 1;
+        }
+      }
+      if (this.stageInfo.isBoss && !s.stage.bossRewardedStages[bossKey]) {
+        s.stage.bossRewardedStages[bossKey] = true;
         s.potions += 1;
         bossPotionReward = 1;
       }
@@ -529,7 +548,17 @@ export class MergeBattleSim {
     }
 
     const lockedNow = mergeStore.finalizePendingTimeLock();
-    const result = { victory, stage: stNum, isBoss: this.stageInfo.isBoss, bossPotionReward, lockedNow };
+    const result = {
+      victory,
+      arena: arenaNum,
+      stage: stNum,
+      totalStage,
+      isBoss: this.stageInfo.isBoss,
+      bossPotionReward,
+      lockedNow,
+      arenaAdvanced,
+      nextArena
+    };
     this.emit('finish', result);
     if (typeof this.cb.onFinish === 'function') this.cb.onFinish(result);
   }

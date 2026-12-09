@@ -4,21 +4,23 @@
  * - 3D 영웅 드래그앤드롭으로 앞/중/뒤 자리 교체
  * - 하단 캐릭터 이름/카드 탭으로 해당 자리 영웅·장비 즉시 변경
  */
-import { GRADE_MAP, FORMATION_SLOTS, ROLES } from '../data/merge-config.js?v=20261209h';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209h';
-import { CONSUMABLES, EQUIP_SLOTS, EQUIP_CATALOG_MAP, getEquipBonus } from '../data/merge-catalog.js?v=20261209h';
-import { getStageInfo } from '../core/merge-battle-sim.js?v=20261209h';
-import { sortHeroes, computeHeroStats } from '../core/merge-roster.js?v=20261209h';
-import { findEquip } from '../core/merge-shop.js?v=20261209h';
-import { svgIcon, gradeBadgeSvg, gradeIconTag, heroPortraitSvg, equipThumbSvg, roleIconName } from './merge-ui-icons.js?v=20261209h';
+import { GRADE_MAP, FORMATION_SLOTS, ROLES } from '../data/merge-config.js?v=20261209i';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209i';
+import { CONSUMABLES, EQUIP_SLOTS, EQUIP_CATALOG_MAP, getEquipBonus } from '../data/merge-catalog.js?v=20261209i';
+import { getStageInfo } from '../core/merge-battle-sim.js?v=20261209i';
+import { sortHeroes, computeHeroStats } from '../core/merge-roster.js?v=20261209i';
+import { findEquip } from '../core/merge-shop.js?v=20261209i';
+import { svgIcon, gradeBadgeSvg, gradeIconTag, heroPortraitSvg, equipThumbSvg, roleIconName } from './merge-ui-icons.js?v=20261209i';
 
 const SLOT_COLORS = ['#ea580c', '#9333ea', '#0284c7'];
 const SLOT_ICONS = ['shield', 'bolt', 'bow'];
 
 export function renderBattleTabHTML(state, uiState) {
+  const arenaNum = state.arena || 1;
   const stageNum = uiState.selectedStage || state.stage.current;
-  const stInfo = getStageInfo(stageNum);
-  const bossDone = Boolean(state.stage.bossRewardedStages[String(stInfo.stage)]);
+  const stInfo = getStageInfo(stageNum, arenaNum);
+  const bossKey = arenaNum > 1 ? `${arenaNum}-${stInfo.stage}` : String(stInfo.stage);
+  const bossDone = Boolean(state.stage.bossRewardedStages[bossKey]);
 
   const ownedBoosters = Object.values(CONSUMABLES)
     .filter((c) => (state.consumables[c.id] || 0) > 0)
@@ -60,7 +62,7 @@ export function renderBattleTabHTML(state, uiState) {
       <button type="button" class="mrg-stage-nav" data-action="stage-prev" ${stageNum <= 1 ? 'disabled' : ''}>◀</button>
       <div class="mrg-stage-center">
         ${stInfo.isBoss ? `<span class="mrg-boss-chip">${svgIcon('crown', 14)} BOSS</span>` : ''}
-        <span class="mrg-stage-num">STAGE ${stInfo.stage}</span>
+        <span class="mrg-stage-num">제${arenaNum}경기장 · ST.${stInfo.stage}</span>
         <span class="mrg-stage-reward-chip">×${stInfo.monsterCount}</span>
         ${stInfo.isBoss && !bossDone ? `<span class="mrg-stage-reward-chip">${svgIcon('potion', 13)} +1</span>` : ''}
       </div>
@@ -185,23 +187,33 @@ export function renderSlotHeroPickerModalHTML(state, slotIdx) {
 }
 
 export function renderBattleResultModalHTML(res) {
+  const arenaNum = res.arena || 1;
+  const arenaHTML = res.arenaAdvanced
+    ? `<div class="mrg-reward-box">${svgIcon('crown', 22)} 제${arenaNum}경기장 100스테이지 정복! <strong>제${res.nextArena}경기장</strong> 개방!</div>`
+    : '';
+
   const rewardHTML = res.bossPotionReward > 0
     ? `<div class="mrg-reward-box">${svgIcon('potion', 22)} 보스 보상! <strong>물약 +1</strong></div>`
-    : `<p class="mrg-modal-sub">${res.victory ? '멋지게 이겼어요! 다음 스테이지로 가자!' : '영웅을 키우거나 자리를 바꿔 다시 도전해요!'}</p>`;
+    : (!res.arenaAdvanced ? `<p class="mrg-modal-sub">${res.victory ? '멋지게 이겼어요! 다음 스테이지로 가자!' : '영웅을 키우거나 자리를 바꿔 다시 도전해요!'}</p>` : '');
 
   const lockHTML = res.lockedNow
     ? `<div class="mrg-warn-box">오늘 게임 시간이 끝나 자동 저장되었어요!</div>`
     : '';
 
+  const nextLabel = res.arenaAdvanced
+    ? `제${res.nextArena}경기장 ST.1 가자!`
+    : `제${arenaNum}경기장 ST.${res.stage + 1} 가자!`;
+
   const actionsHTML = res.victory
-    ? `<button type="button" class="mrg-btn-primary" data-action="battle-next">STAGE ${res.stage + 1} 가자!</button>
+    ? `<button type="button" class="mrg-btn-primary" data-action="battle-next">${nextLabel}</button>
        <button type="button" class="mrg-btn-secondary" data-action="close-modal">확인</button>`
     : `<button type="button" class="mrg-btn-primary" data-action="retry-battle">다시 도전!</button>
        <button type="button" class="mrg-btn-secondary" data-action="goto-tab" data-tab="heroes">대기실 가기</button>`;
 
   return `
     <div class="mrg-result ${res.victory ? 'is-win' : 'is-lose'}">
-      <h3>${res.victory ? svgIcon('crown', 26) : ''} STAGE ${res.stage} ${res.victory ? '승리!' : '다시 도전!'}</h3>
+      <h3>${res.victory ? svgIcon('crown', 26) : ''} 제${arenaNum}경기장 ST.${res.stage} ${res.victory ? '승리!' : '다시 도전!'}</h3>
+      ${arenaHTML}
       ${rewardHTML}
       ${lockHTML}
       <div class="mrg-modal-actions">${actionsHTML}</div>

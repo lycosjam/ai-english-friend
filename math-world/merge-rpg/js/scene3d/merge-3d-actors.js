@@ -2,7 +2,7 @@
  * merge-rpg/js/scene3d/merge-3d-actors.js
  * 3D 영웅(CuteChibiHeroRig 안전 래퍼 + 등급 오라) · 복셀 몬스터 12종 · 3D HP/스킬 게이지
  */
-import { GRADE_MAP, SKILLS } from '../data/merge-config.js?v=20261209h';
+import { GRADE_MAP, SKILLS } from '../data/merge-config.js?v=20261209i';
 
 const golemParts = (b, h, sh, a, l, co, ey, op) => [
   ['b', [1.2, 1.1, .84], [0, 1.07, 0], b], ['b', [.66, .54, .6], [0, 1.8, .04], h],

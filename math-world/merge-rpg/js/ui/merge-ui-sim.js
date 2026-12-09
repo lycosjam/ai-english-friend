@@ -3,11 +3,11 @@
  * 단독 실행 전용 [테스트·치트 / 학습 시뮬] 도구 (통합 모드에서는 자동 숨김)
  * - 게임 진행 중 재화·장비·풀강·영웅 Lv.5·신화·합체재료·스테이지 점프 즉시 테스트 지원
  */
-import { GRADE_MAP, GRADES } from '../data/merge-config.js?v=20261209h';
-import { getHeroesByGrade } from '../data/merge-heroes.js?v=20261209h';
-import { EQUIP_SLOTS, EQUIP_CATALOG_MAP, EQUIP_GRADE_MAP } from '../data/merge-catalog.js?v=20261209h';
-import { mergeStore, uid } from '../core/merge-store.js?v=20261209h';
-import { autoEquipParty } from '../core/merge-shop.js?v=20261209h';
+import { GRADE_MAP, GRADES } from '../data/merge-config.js?v=20261209i';
+import { getHeroesByGrade } from '../data/merge-heroes.js?v=20261209i';
+import { EQUIP_SLOTS, EQUIP_CATALOG_MAP, EQUIP_GRADE_MAP } from '../data/merge-catalog.js?v=20261209i';
+import { mergeStore, uid } from '../core/merge-store.js?v=20261209i';
+import { autoEquipParty } from '../core/merge-shop.js?v=20261209i';
 
 let promoteBonus = false;
 let simTab = 'cheat'; // 'cheat' | 'learn'
@@ -188,11 +188,14 @@ export function runCheatAction(kind, value) {
   }
   if (kind === 'stage') {
     const target = Math.max(1, Math.min(200, Math.floor(Number(value) || 1)));
-    s.stage.current = target;
+    const arena = Math.floor((target - 1) / 100) + 1;
+    const stageInArena = ((target - 1) % 100) + 1;
+    s.arena = arena;
+    s.stage.current = stageInArena;
     s.stage.highestCleared = Math.max(s.stage.highestCleared || 0, target - 1);
     mergeStore.save();
     mergeStore.notify('stage_jump');
-    return `STAGE ${target}${target % 5 === 0 ? ' (BOSS)' : ''}로 즉시 이동!`;
+    return `제${arena}경기장 ST.${stageInArena}${stageInArena % 5 === 0 ? ' (BOSS)' : ''}로 즉시 이동!`;
   }
   return '';
 }

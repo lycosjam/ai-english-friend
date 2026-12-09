@@ -4,11 +4,11 @@
  */
 
 export const GRADES = [
-  { id: 'common',    name: '일반', order: 0, color: '#64748b', bg: '#f1f5f9', border: '#cbd5e1', hex: 0x94a3b8, basePower: 100,  maxLevel: 5,  expPerLv: 5,  totalToLv5: 20,  feedExp: 20,  summonWeight: 70 },
-  { id: 'uncommon',  name: '고급', order: 1, color: '#16a34a', bg: '#dcfce7', border: '#86efac', hex: 0x22c55e, basePower: 220,  maxLevel: 5,  expPerLv: 10, totalToLv5: 40,  feedExp: 40,  summonWeight: 25 },
-  { id: 'rare',      name: '희귀', order: 2, color: '#2563eb', bg: '#dbeafe', border: '#93c5fd', hex: 0x3b82f6, basePower: 480,  maxLevel: 5,  expPerLv: 20, totalToLv5: 80,  feedExp: 80,  summonWeight: 5  },
-  { id: 'epic',      name: '영웅', order: 3, color: '#7c3aed', bg: '#ede9fe', border: '#c4b5fd', hex: 0x9333ea, basePower: 1050, maxLevel: 5,  expPerLv: 35, totalToLv5: 140, feedExp: 140, summonWeight: 0  },
-  { id: 'legendary', name: '전설', order: 4, color: '#d97706', bg: '#fef3c7', border: '#fcd34d', hex: 0xf59e0b, basePower: 2300, maxLevel: 5,  expPerLv: 60, totalToLv5: 240, feedExp: 240, summonWeight: 0  },
+  { id: 'common',    name: '일반', order: 0, color: '#64748b', bg: '#f1f5f9', border: '#cbd5e1', hex: 0x94a3b8, basePower: 100,  maxLevel: 5,  expPerLv: 5,  totalToLv5: 20,  feedExp: 9,   summonWeight: 70 },
+  { id: 'uncommon',  name: '고급', order: 1, color: '#16a34a', bg: '#dcfce7', border: '#86efac', hex: 0x22c55e, basePower: 220,  maxLevel: 5,  expPerLv: 10, totalToLv5: 40,  feedExp: 18,  summonWeight: 25 },
+  { id: 'rare',      name: '희귀', order: 2, color: '#2563eb', bg: '#dbeafe', border: '#93c5fd', hex: 0x3b82f6, basePower: 480,  maxLevel: 5,  expPerLv: 20, totalToLv5: 80,  feedExp: 36,  summonWeight: 5  },
+  { id: 'epic',      name: '영웅', order: 3, color: '#7c3aed', bg: '#ede9fe', border: '#c4b5fd', hex: 0x9333ea, basePower: 1050, maxLevel: 5,  expPerLv: 35, totalToLv5: 140, feedExp: 63,  summonWeight: 0  },
+  { id: 'legendary', name: '전설', order: 4, color: '#d97706', bg: '#fef3c7', border: '#fcd34d', hex: 0xf59e0b, basePower: 2300, maxLevel: 5,  expPerLv: 60, totalToLv5: 240, feedExp: 108, summonWeight: 0  },
   { id: 'mythic',    name: '신화', order: 5, color: '#dc2626', bg: '#fee2e2', border: '#fca5a5', hex: 0xef4444, basePower: 5000, maxLevel: 20, expPerLv: 80, totalToLv5: 320, feedExp: 0,   summonWeight: 0, expAfterLv5: 100 }
 ];
 
@@ -32,7 +32,8 @@ export const WORLDS = {
 };
 
 export const RULES = {
-  POTION_EXP: 20,
+  POTION_EXP: 12,
+  MAX_STAGE_PER_ARENA: 100,
   CASH_PER_ANSWER: 5,
   MAX_SPD_BONUS: 0.60,
   SELL_REFUND_RATE: 0.60,
@@ -72,10 +73,17 @@ export function getTotalExpAtLevel(gradeId, level, currentExp) {
   return sum;
 }
 
-export function getStageMultiplier(stage) {
+export function getStageMultiplier(stage, arena = 1) {
+  const a = Math.max(1, Math.floor(Number(arena) || 1));
+  const st = Math.max(1, Math.floor(Number(stage) || 1));
+  const totalStage = (a - 1) * RULES.MAX_STAGE_PER_ARENA + st;
   let m = 1.0;
-  for (let s = 2; s <= stage; s++) {
-    m *= (s % 5 === 0) ? 1.15 : 1.08;
+  for (let s = 2; s <= totalStage; s++) {
+    if (s <= RULES.MAX_STAGE_PER_ARENA) {
+      m *= (s % 5 === 0) ? 1.045 : 1.028;
+    } else {
+      m *= (s % 5 === 0) ? 1.028 : 1.016;
+    }
   }
   return m;
 }

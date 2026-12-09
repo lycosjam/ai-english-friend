@@ -2,10 +2,10 @@
  * merge-rpg/js/ui/merge-ui-hud.js
  * 미취학 초직관 상단 HUD (코인·뽑기권·물약 3개 + 톱니바퀴 설정) · 하단 4탭(전투·대기실·도감·상점)
  */
-import { mergeBridge } from '../core/merge-bridge.js?v=20261209h';
-import { mergeStore } from '../core/merge-store.js?v=20261209h';
-import { getMergeReadyGrades } from '../core/merge-roster.js?v=20261209h';
-import { svgIcon } from './merge-ui-icons.js?v=20261209h';
+import { mergeBridge } from '../core/merge-bridge.js?v=20261209i';
+import { mergeStore } from '../core/merge-store.js?v=20261209i';
+import { getMergeReadyGrades } from '../core/merge-roster.js?v=20261209i';
+import { svgIcon } from './merge-ui-icons.js?v=20261209i';
 
 export function formatTimer(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -72,7 +72,7 @@ export function renderParentModalHTML(state, uiState) {
     <div class="mrg-stat-grid">
       <div><span>프로필</span><strong>${mergeBridge.getProfileName()}</strong></div>
       <div><span>남은 시간</span><strong>${formatTimer(remain)}</strong></div>
-      <div><span>최고 스테이지</span><strong>${state.stage.highestCleared}</strong></div>
+      <div><span>최고 스테이지</span><strong>제${state.arena || 1}경기장 · 누적 ${state.stage.highestCleared}</strong></div>
     </div>
 
     <div class="mrg-exp-box">
