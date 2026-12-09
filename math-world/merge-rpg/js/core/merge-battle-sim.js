@@ -5,11 +5,11 @@
  */
 import {
   ROLES, SKILLS, RULES, FORMATION_SLOTS, getStageMultiplier
-} from '../data/merge-config.js';
-import { HERO_MAP } from '../data/merge-heroes.js';
-import { CONSUMABLES, MONSTERS, EQUIP_CATALOG_MAP } from '../data/merge-catalog.js';
-import { mergeStore } from './merge-store.js';
-import { computeHeroStats } from './merge-roster.js';
+} from '../data/merge-config.js?v=20261209f';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209f';
+import { CONSUMABLES, MONSTERS, EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209f';
+import { mergeStore } from './merge-store.js?v=20261209f';
+import { computeHeroStats } from './merge-roster.js?v=20261209f';
 
 export function getStageInfo(stageNum) {
   const isBoss = stageNum % 5 === 0;

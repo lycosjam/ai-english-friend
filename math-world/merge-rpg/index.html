@@ -4,23 +4,45 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="color-scheme" content="light only" />
-  <title>신화·삼국지 머지 RPG (단독 테스트 v2.4)</title>
+  <title>신화·삼국지 머지 RPG (단독 테스트 v2.4.1)</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Jua&family=Noto+Sans+KR:wght@700;800;900&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./css/merge-themes.css?v=20261209e" />
-  <link rel="stylesheet" href="./css/merge-layout.css?v=20261209e" />
-  <link rel="stylesheet" href="./css/merge-components.css?v=20261209e" />
+  <link rel="stylesheet" href="./css/merge-themes.css?v=20261209f" />
+  <link rel="stylesheet" href="./css/merge-layout.css?v=20261209f" />
+  <link rel="stylesheet" href="./css/merge-components.css?v=20261209f" />
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
-  <!-- math-world/merge-rpg/ 위치에서 단독 실행 시 3D 영웅·장비 일러스트·세이브 격리 자동 연결 (미존재 시 안전 폴백) -->
+  <!-- math-world/merge-rpg/ 위치에서 단독 실행 시 3D 영웅·장비 일러스트·세이브 격리 자동 연결 -->
   <script src="../js/isolate.js"></script>
   <script src="../js/myth-data.js"></script>
   <script src="../js/myth-art.js"></script>
   <script src="../js/myth-audio.js"></script>
 </head>
-<body style="margin:0;padding:0;overflow:hidden;">
-  <div id="merge-standalone-host"></div>
-  <script type="module" src="./js/merge-main.js?v=20261209e"></script>
+<body style="margin:0;padding:0;overflow:hidden;background:#e0f2fe;">
+  <div id="merge-standalone-host" style="display:flex;align-items:center;justify-content:center;height:100dvh;font-family:'Jua',sans-serif;color:#1e293b;font-size:18px;font-weight:800;">
+    ⚔️ 영웅 합체 경기장 불러오는 중...
+  </div>
+  <script>
+    (function () {
+      function showBootErr(title, detail) {
+        var host = document.getElementById('merge-standalone-host');
+        if (!host || host.querySelector('#merge-rpg-root')) return;
+        host.style.display = 'block';
+        host.style.padding = '18px';
+        host.style.overflow = 'auto';
+        host.innerHTML = '<div style="background:#fff;border:2px solid #ef4444;border-radius:14px;padding:14px;color:#b91c1c;font-family:sans-serif;">' +
+          '<h3 style="margin:0 0 8px;">' + title + '</h3>' +
+          '<pre style="white-space:pre-wrap;font-size:12px;color:#1e293b;margin:0;">' + detail + '</pre></div>';
+      }
+      window.addEventListener('error', function (e) {
+        showBootErr('스크립트 실행 오류', (e.message || '') + '\n' + (e.filename || '') + ':' + (e.lineno || ''));
+      });
+      window.addEventListener('unhandledrejection', function (e) {
+        showBootErr('모듈 로드 오류', String(e.reason && e.reason.stack ? e.reason.stack : e.reason));
+      });
+    })();
+  </script>
+  <script type="module" src="./js/merge-main.js?v=20261209f"></script>
 </body>
 </html>

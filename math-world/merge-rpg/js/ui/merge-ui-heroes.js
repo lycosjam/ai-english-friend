@@ -5,15 +5,15 @@
 import {
   GRADES, GRADE_MAP, ROLES, SKILLS, WORLDS,
   getExpNeededForNextLevel, getNextGrade
-} from '../data/merge-config.js';
-import { HERO_MAP } from '../data/merge-heroes.js';
-import { EQUIP_SLOTS, EQUIP_CATALOG_MAP, getEquipBonus } from '../data/merge-catalog.js';
+} from '../data/merge-config.js?v=20261209f';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209f';
+import { EQUIP_SLOTS, EQUIP_CATALOG_MAP, getEquipBonus } from '../data/merge-catalog.js?v=20261209f';
 import {
   findHero, sortHeroes, computeHeroStats,
   getMergeReadyGrades, canUseAsMaterial, getFeedExpValue, previewFeedResult, isInParty
-} from '../core/merge-roster.js';
-import { findEquip } from '../core/merge-shop.js';
-import { svgIcon, heroPortraitSvg, equipThumbSvg, roleIconName } from './merge-ui-icons.js';
+} from '../core/merge-roster.js?v=20261209f';
+import { findEquip } from '../core/merge-shop.js?v=20261209f';
+import { svgIcon, heroPortraitSvg, equipThumbSvg, roleIconName } from './merge-ui-icons.js?v=20261209f';
 
 export const LOUNGE_PAGE_SIZE = 9;
 

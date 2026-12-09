@@ -2,11 +2,11 @@
  * merge-rpg/js/ui/merge-ui-battle.js
  * 미취학 아동 초직관 원스크린(Zero-Scroll) 3D 전투 로비 · 대형 출격 버튼
  */
-import { GRADE_MAP, FORMATION_SLOTS } from '../data/merge-config.js';
-import { HERO_MAP } from '../data/merge-heroes.js';
-import { CONSUMABLES } from '../data/merge-catalog.js';
-import { getStageInfo } from '../core/merge-battle-sim.js';
-import { svgIcon, heroPortraitSvg, roleIconName } from './merge-ui-icons.js';
+import { GRADE_MAP, FORMATION_SLOTS } from '../data/merge-config.js?v=20261209f';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209f';
+import { CONSUMABLES } from '../data/merge-catalog.js?v=20261209f';
+import { getStageInfo } from '../core/merge-battle-sim.js?v=20261209f';
+import { svgIcon, heroPortraitSvg, roleIconName } from './merge-ui-icons.js?v=20261209f';
 
 const SLOT_COLORS = ['#ea580c', '#9333ea', '#0284c7'];
 const SLOT_ICONS = ['shield', 'bolt', 'bow'];

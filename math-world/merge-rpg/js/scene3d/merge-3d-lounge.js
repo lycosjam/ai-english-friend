@@ -4,12 +4,25 @@
  * - 최대 9명(3×3)씩 쾌적한 3D 대기실 배치 (페이지 전환 지원 · 단일 WebGL 컨텍스트 유지)
  * - math-world 통합/단독(상위 assets 존재) 시 Three.js + CuteChibiHeroRig 풀 3D, 없으면 2D 자동 폴백
  */
-import { GRADE_MAP, ROLES } from '../data/merge-config.js';
-import { HERO_MAP } from '../data/merge-heroes.js';
-import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js';
-import { canUseAsMaterial, getRemainingExpToMax, previewFeedResult, isInParty } from '../core/merge-roster.js';
-import { buildHeroActor3D, disposeObject3D } from './merge-3d-actors.js';
-import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js';
+import { GRADE_MAP, ROLES } from '../data/merge-config.js?v=20261209f';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209f';
+import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209f';
+import { canUseAsMaterial, getRemainingExpToMax, previewFeedResult, isInParty } from '../core/merge-roster.js?v=20261209f';
+import { buildHeroActor3D, disposeObject3D } from './merge-3d-actors.js?v=20261209f';
+import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209f';
+
+if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
+  CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
+    const rad = Math.min(r || 0, w / 2, h / 2);
+    this.moveTo(x + rad, y);
+    this.arcTo(x + w, y, x + w, y + h, rad);
+    this.arcTo(x + w, y + h, x, y + h, rad);
+    this.arcTo(x, y + h, x, y, rad);
+    this.arcTo(x, y, x + w, y, rad);
+    this.closePath();
+    return this;
+  };
+}
 
 let cachedDeps = null;
 

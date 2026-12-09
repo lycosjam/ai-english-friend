@@ -2,10 +2,10 @@
  * merge-rpg/js/ui/merge-ui-hud.js
  * 미취학 초직관 상단 HUD (코인·뽑기권·물약 3개 + 톱니바퀴 설정) · 하단 4탭 춤추는 배지
  */
-import { mergeBridge } from '../core/merge-bridge.js';
-import { mergeStore } from '../core/merge-store.js';
-import { getMergeReadyGrades } from '../core/merge-roster.js';
-import { svgIcon } from './merge-ui-icons.js';
+import { mergeBridge } from '../core/merge-bridge.js?v=20261209f';
+import { mergeStore } from '../core/merge-store.js?v=20261209f';
+import { getMergeReadyGrades } from '../core/merge-roster.js?v=20261209f';
+import { svgIcon } from './merge-ui-icons.js?v=20261209f';
 
 export function formatTimer(sec) {
   const s = Math.max(0, Math.floor(sec));
