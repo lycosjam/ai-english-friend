@@ -178,6 +178,9 @@
       if (cntEl) cntEl.textContent = String(Object.keys(pk.cards || {}).length);
     }
 
+    const mergeBtn = document.getElementById('btn-open-merge-rpg');
+    if (mergeBtn) mergeBtn.classList.toggle('is-hidden', inDungeon || inArcade || inPokemon);
+
     if (inDungeon) {
       const solvedCnt = Object.keys(dungeonSession.solvedMap || {}).length;
       document.getElementById('hud-rock-count').textContent = solvedCnt + ' / ' + dungeonSession.questions.length;
@@ -380,6 +383,10 @@
     const earned = dungeonSession.earnedCash;
 
     WorldApp.state.applyDesertClear(correctCount, total);
+    if (WorldApp.mergeRpg && WorldApp.mergeRpg.recordDungeonClear) {
+      const mr = WorldApp.mergeRpg.recordDungeonClear('desert', { correctCount: correctCount });
+      if (mr.ticketGain || mr.potionGain) showToast('🎟️ 소환권 +' + mr.ticketGain + ' · 🧪 물약 +' + mr.potionGain);
+    }
     if (global.MathBank && global.MathBank.sound) {
       global.MathBank.sound.playVictory();
       global.MathBank.sound.burstConfetti(32);
@@ -499,6 +506,10 @@
     const earned = dungeonSession.earnedCash;
 
     const clearInfo = WorldApp.state.applyDungeonClear(firstTry, total, dungeonSession.stageIndex);
+    if (WorldApp.mergeRpg && WorldApp.mergeRpg.recordDungeonClear) {
+      const mr = WorldApp.mergeRpg.recordDungeonClear('mountain', { correctCount: firstTry, promoted: clearInfo.outcome === 'up' });
+      if (mr.ticketGain || mr.potionGain) showToast('🎟️ 소환권 +' + mr.ticketGain + ' · 🧪 물약 +' + mr.potionGain);
+    }
     if (global.MathBank && global.MathBank.sound) {
       global.MathBank.sound.playVictory();
       global.MathBank.sound.burstConfetti(36);
@@ -599,6 +610,38 @@
           engine.setPaused(false);
           engine.refreshHero(WorldApp.state.get().equipped, null);
           engine.refreshMyHomeLockState && engine.refreshMyHomeLockState();
+        }
+        syncHUD();
+      }
+    });
+  }
+
+  function openMergeRpg() {
+    if (!WorldApp.mergeRpg || typeof WorldApp.mergeRpg.mount !== 'function') {
+      showToast('⚔️ 영웅 합체 경기장을 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
+      return;
+    }
+    closeWeaponDrawer();
+    resetJoystickFn();
+    if (engine && engine.setSuspended) engine.setSuspended(true);
+    else pauseEngine();
+
+    const s = WorldApp.state.get();
+    WorldApp.mergeRpg.mount({
+      profileId: WorldApp.state.getActiveProfileId(),
+      parentEl: document.body,
+      cashAdapter: {
+        getCash: function () { return WorldApp.state.get().cash; },
+        addCash: function (amt) { return WorldApp.state.addCash(amt); },
+        spendCash: function (amt) { return WorldApp.state.spendCash(amt); }
+      },
+      muted: !!(s.settings && s.settings.muted),
+      onExit: function () {
+        WorldApp.state.sync3DUnequipRuntime();
+        if (engine) {
+          if (engine.setSuspended) engine.setSuspended(false);
+          engine.setPaused(false);
+          engine.refreshHero(WorldApp.state.get().equipped, null);
         }
         syncHUD();
       }
@@ -864,6 +907,10 @@
           cyc.battleCleared = true;
           WorldApp.state.savePokemonCycle(cyc);
           const grantRes = WorldApp.state.grantPokemonCard(res.wildId, cyc.wordObj.word);
+          if (WorldApp.mergeRpg && WorldApp.mergeRpg.recordDungeonClear) {
+            const mr = WorldApp.mergeRpg.recordDungeonClear('english_word');
+            if (mr.ticketGain) showToast('🎟️ 영단어 3개 완료! 영웅 소환권 +1 획득!');
+          }
           const bonusCash = res.critical ? 20 : 15;
           WorldApp.state.addCash(bonusCash);
           showToast('🎉 포켓몬 카드 획득! +' + bonusCash + ' 캐쉬!');
@@ -1135,6 +1182,8 @@
     if (pkDexBtn) pkDexBtn.addEventListener('click', openPokemonDex);
     const pkNextBtn = document.getElementById('btn-pokemon-next');
     if (pkNextBtn) pkNextBtn.addEventListener('click', startNextPokemonWordCycle);
+    const mergeBtn = document.getElementById('btn-open-merge-rpg');
+    if (mergeBtn) mergeBtn.addEventListener('click', openMergeRpg);
 
     document.getElementById('btn-mute').addEventListener('click', function () {
       closeWeaponDrawer();
@@ -1213,6 +1262,7 @@
       onEnterPokemon: enterPokemonStadium,
       onPokemonInteract: handlePokemonInteract,
       onEnterMyHome: openMyHome,
+      onEnterMergeRpg: openMergeRpg,
       onOpenArcade: openArcadeLobby,
       onArcadeHud: handleArcadeHud,
       onArcadeFinish: handleArcadeFinish,
@@ -1306,7 +1356,8 @@
       if (!WorldApp.state || !WorldApp.state.getPlayTimeStatus) return;
       const root = document.getElementById('world-modal-root');
       const isParentOpen = !!(root && root.querySelector('.settings-modal, .gate-modal'));
-      if (isParentOpen) {
+      const isMergeOpen = !!(WorldApp.mergeRpg && WorldApp.mergeRpg.isMounted && WorldApp.mergeRpg.isMounted());
+      if (isParentOpen || isMergeOpen) {
         syncPlayTimerHUD();
         return;
       }
