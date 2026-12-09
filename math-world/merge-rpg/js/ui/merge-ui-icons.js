@@ -2,9 +2,9 @@
  * merge-rpg/js/ui/merge-ui-icons.js
  * 게임형 컬러 RPG SVG 아이콘 풀세트 + 기존 MythRPG.art 영웅/장비 일러스트 직결
  */
-import { GRADE_MAP } from '../data/merge-config.js?v=20261209g';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209g';
-import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209g';
+import { GRADE_MAP } from '../data/merge-config.js?v=20261209h';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209h';
+import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209h';
 
 const ICON_PATHS = {
   // 재화·상태
@@ -18,6 +18,7 @@ const ICON_PATHS = {
   navBattle: '<path d="M5 19l5-5m9-9l-9 9m0 0l-3-3m12-6l-4 1-7 7m1 4l-3-3" stroke="#ef4444" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M19 19l-5-5M5 5l9 9" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round"/>',
   navSummon: '<polygon points="12,2 14.8,8.5 22,9.3 16.5,14 18.2,21 12,17.3 5.8,21 7.5,14 2,9.3 9.2,8.5" fill="#facc15" stroke="#b45309" stroke-width="1.8"/><circle cx="12" cy="12" r="3" fill="#fff"/>',
   navMerge:  '<circle cx="7" cy="7" r="4" fill="#38bdf8" stroke="#0369a1" stroke-width="1.6"/><circle cx="17" cy="7" r="4" fill="#fb923c" stroke="#c2410c" stroke-width="1.6"/><path d="M7 11v2a3 3 0 0 0 3 3h4a3 3 0 0 0 3-3v-2M12 16v5" fill="none" stroke="#10b981" stroke-width="2.4" stroke-linecap="round"/><polygon points="12,22 9,18.5 15,18.5" fill="#10b981"/>',
+  navCodex:  '<path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5A2.5 2.5 0 0 0 4 22V4.5z" fill="#fbbf24" stroke="#92400e" stroke-width="1.8"/><path d="M8 6.5h8M8 10.5h6" stroke="#92400e" stroke-width="1.8" stroke-linecap="round"/><polygon points="14.5,12.5 15.6,14.8 18,15.1 16.2,16.8 16.7,19.2 14.5,18 12.3,19.2 12.8,16.8 11,15.1 13.4,14.8" fill="#ef4444"/>',
   navShop:   '<path d="M4 9l1.5-5h13L20 9v2a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0V9z" fill="#ef4444" stroke="#991b1b" stroke-width="1.6"/><path d="M5 13v7h14v-7" fill="#fef3c7" stroke="#b45309" stroke-width="1.8"/><rect x="10" y="15" width="4" height="5" fill="#d97706"/>',
   // 역할·장비·소모품·유틸
   sword:   '<path d="M14.5 3.5l6 6-9.5 9.5-3.5.5.5-3.5L17.5 6.5z" fill="#f97316" stroke="#9a3412" stroke-width="1.8"/><path d="M6 14l4 4" stroke="#9a3412" stroke-width="2.2"/>',
@@ -131,4 +132,27 @@ export function equipThumbSvg(catalogKey, size = 46) {
 
   const ico = cat.slot === 'weapon' ? 'sword' : (cat.slot === 'armor' ? 'shield' : 'helm');
   return `<span class="mrg-art-wrap" style="width:${size}px;height:${size}px;background:${g.bg};border:2px solid ${g.color};">${svgIcon(ico, Math.round(size * 0.65))}</span>`;
+}
+export function gradeBadgeSvg(gradeId, size = 15) {
+  const g = GRADE_MAP[gradeId] || GRADE_MAP.common;
+  let shape = '';
+  if (gradeId === 'common') {
+    shape = `<circle cx="12" cy="12" r="8.5" fill="${g.color}" stroke="#ffffff" stroke-width="2.2"/>`;
+  } else if (gradeId === 'uncommon') {
+    shape = `<polygon points="12,2.5 20.5,12 12,21.5 3.5,12" fill="${g.color}" stroke="#ffffff" stroke-width="2.2"/>`;
+  } else if (gradeId === 'rare') {
+    shape = `<polygon points="12,2.2 20.5,7 20.5,17 12,21.8 3.5,17 3.5,7" fill="${g.color}" stroke="#ffffff" stroke-width="2.2"/>`;
+  } else if (gradeId === 'epic') {
+    shape = `<polygon points="12,2 20,8 17.2,19.5 12,22 6.8,19.5 4,8" fill="${g.color}" stroke="#ffffff" stroke-width="2.2"/>`;
+  } else if (gradeId === 'legendary') {
+    shape = `<path d="M3 18L4.5 7l4.5 4L12 4.5 15 11l4.5-4L21 18H3z" fill="${g.color}" stroke="#ffffff" stroke-width="2" stroke-linejoin="round"/>`;
+  } else {
+    shape = `<polygon points="12,1.5 14.8,8 22,8.8 16.5,13.6 18.2,21 12,17.2 5.8,21 7.5,13.6 2,8.8 9.2,8" fill="${g.color}" stroke="#fde047" stroke-width="1.8"/>`;
+  }
+  return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" class="mrg-ico mrg-grade-ico" aria-hidden="true">${shape}<circle cx="9.5" cy="9" r="2" fill="rgba(255,255,255,0.65)"/></svg>`;
+}
+
+export function gradeIconTag(gradeId) {
+  const g = GRADE_MAP[gradeId] || GRADE_MAP.common;
+  return `<span class="mrg-grade-tag" style="background:${g.color}">${gradeBadgeSvg(gradeId, 12)}<span>${g.name}</span></span>`;
 }

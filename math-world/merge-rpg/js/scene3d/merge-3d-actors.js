@@ -2,7 +2,7 @@
  * merge-rpg/js/scene3d/merge-3d-actors.js
  * 3D 영웅(CuteChibiHeroRig 안전 래퍼 + 등급 오라) · 복셀 몬스터 12종 · 3D HP/스킬 게이지
  */
-import { GRADE_MAP, SKILLS } from '../data/merge-config.js?v=20261209g';
+import { GRADE_MAP, SKILLS } from '../data/merge-config.js?v=20261209h';
 
 const golemParts = (b, h, sh, a, l, co, ey, op) => [
   ['b', [1.2, 1.1, .84], [0, 1.07, 0], b], ['b', [.66, .54, .6], [0, 1.8, .04], h],
@@ -32,17 +32,83 @@ const MOPT = {
   t: { emissive: 0x0891B2, emissiveIntensity: 0.45 }
 };
 
+/**
+ * 3D Canvas 이름표 좌측에 그리는 등급별 컬러 보석/방패 아이콘
+ */
+export function drawGradeGemOnCanvas(ctx, gradeId, cx, cy, r = 13) {
+  const g = GRADE_MAP[gradeId] || GRADE_MAP.common;
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.fillStyle = g.color;
+  ctx.strokeStyle = '#ffffff';
+  ctx.lineWidth = 2.6;
+
+  ctx.beginPath();
+  if (gradeId === 'common') {
+    ctx.arc(0, 0, r * 0.88, 0, Math.PI * 2);
+  } else if (gradeId === 'uncommon') {
+    ctx.moveTo(0, -r);
+    ctx.lineTo(r * 0.92, 0);
+    ctx.lineTo(0, r);
+    ctx.lineTo(-r * 0.92, 0);
+    ctx.closePath();
+  } else if (gradeId === 'rare') {
+    for (let i = 0; i < 6; i++) {
+      const a = (i * Math.PI) / 3 - Math.PI / 6;
+      const px = Math.cos(a) * r, py = Math.sin(a) * r;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  } else if (gradeId === 'epic') {
+    ctx.moveTo(0, -r * 1.05);
+    ctx.lineTo(r * 0.88, -r * 0.35);
+    ctx.lineTo(r * 0.65, r * 0.92);
+    ctx.lineTo(0, r * 1.1);
+    ctx.lineTo(-r * 0.65, r * 0.92);
+    ctx.lineTo(-r * 0.88, -r * 0.35);
+    ctx.closePath();
+  } else if (gradeId === 'legendary') {
+    // 왕관 형태
+    ctx.moveTo(-r * 0.95, r * 0.72);
+    ctx.lineTo(-r * 0.95, -r * 0.45);
+    ctx.lineTo(-r * 0.38, r * 0.08);
+    ctx.lineTo(0, -r * 0.95);
+    ctx.lineTo(r * 0.38, r * 0.08);
+    ctx.lineTo(r * 0.95, -r * 0.45);
+    ctx.lineTo(r * 0.95, r * 0.72);
+    ctx.closePath();
+  } else {
+    // 신화 8각 별
+    for (let i = 0; i < 16; i++) {
+      const a = (i * Math.PI) / 8 - Math.PI / 2;
+      const rad = i % 2 === 0 ? r * 1.12 : r * 0.56;
+      const px = Math.cos(a) * rad, py = Math.sin(a) * rad;
+      if (i === 0) ctx.moveTo(px, py); else ctx.lineTo(px, py);
+    }
+    ctx.closePath();
+  }
+  ctx.fill();
+  ctx.stroke();
+
+  // 중앙 반짝임 하이라이트
+  ctx.fillStyle = 'rgba(255,255,255,0.68)';
+  ctx.beginPath();
+  ctx.arc(-r * 0.24, -r * 0.26, r * 0.22, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+}
+
 export function createHudSprite(THREE, unit) {
   const cvs = document.createElement('canvas');
-  cvs.width = 256;
-  cvs.height = 84;
+  cvs.width = 300;
+  cvs.height = 92;
   const ctx = cvs.getContext('2d');
   const tex = new THREE.CanvasTexture(cvs);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   const mat = new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false });
   const sprite = new THREE.Sprite(mat);
-  sprite.scale.set(unit.isBoss ? 2.15 : 1.38, unit.isBoss ? 0.70 : 0.45, 1);
-  sprite.position.set(0, unit.isBoss ? 2.55 : (unit.side === 'ally' ? 1.65 : 1.42), 0);
+  sprite.scale.set(unit.isBoss ? 2.25 : 1.56, unit.isBoss ? 0.69 : 0.48, 1);
+  sprite.position.set(0, unit.isBoss ? 2.55 : (unit.side === 'ally' ? 1.62 : 1.40), 0);
   sprite.renderOrder = 20;
   sprite.userData._hud = { cvs, ctx, tex, lastKey: '' };
   updateHudSprite(sprite, unit);
@@ -52,7 +118,7 @@ export function createHudSprite(THREE, unit) {
 export function updateHudSprite(sprite, unit) {
   const d = sprite && sprite.userData && sprite.userData._hud;
   if (!d) return;
-  const key = `${unit.hp}|${unit.maxHp}|${unit.hitCount || 0}|${unit.slowTimer > 0 ? 1 : 0}`;
+  const key = `${unit.hp}|${unit.maxHp}|${unit.hitCount || 0}|${unit.slowTimer > 0 ? 1 : 0}|${unit.level || 0}`;
   if (d.lastKey === key) return;
   d.lastKey = key;
 
@@ -60,21 +126,49 @@ export function updateHudSprite(sprite, unit) {
   const w = cvs.width, h = cvs.height;
   ctx.clearRect(0, 0, w, h);
 
-  // 이름 배지
-  const label = unit.side === 'ally' ? `${unit.meta.name} Lv.${unit.level}` : unit.name;
-  ctx.font = '900 22px "Jua","Noto Sans KR",sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 5;
-  ctx.strokeStyle = 'rgba(15,23,42,0.88)';
-  ctx.strokeText(label, w / 2, 22);
-  ctx.fillStyle = unit.isBoss ? '#fde047' : '#ffffff';
-  ctx.fillText(label, w / 2, 22);
+  if (unit.side === 'ally') {
+    const g = GRADE_MAP[unit.grade] || GRADE_MAP.common;
+    // 어두운 둥근 이름표 바 + 등급색 테두리
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.84)';
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(10, 4, w - 20, 38, 14);
+    else ctx.rect(10, 4, w - 20, 38);
+    ctx.fill();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = g.color;
+    ctx.stroke();
+
+    // 이름 왼쪽 등급 아이콘
+    drawGradeGemOnCanvas(ctx, unit.grade, 30, 23, 12);
+
+    // 영웅 이름
+    ctx.font = '900 21px "Jua","Noto Sans KR",sans-serif';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText(unit.meta.name, 48, 24);
+
+    // 오른쪽 숫자 레벨 배지 (Lv.X)
+    const lvTxt = `Lv.${unit.level}`;
+    ctx.font = '900 18px "Jua","Noto Sans KR",sans-serif';
+    ctx.textAlign = 'right';
+    ctx.fillStyle = unit.level >= 5 ? '#fde047' : '#93c5fd';
+    ctx.fillText(lvTxt, w - 20, 24);
+  } else {
+    ctx.font = '900 24px "Jua","Noto Sans KR",sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = 'rgba(15,23,42,0.88)';
+    ctx.strokeText(unit.name, w / 2, 23);
+    ctx.fillStyle = unit.isBoss ? '#fde047' : '#ffffff';
+    ctx.fillText(unit.name, w / 2, 23);
+  }
 
   // HP 바
-  const bx = 24, by = 42, bw = w - 48, bh = 18;
+  const bx = 24, by = 48, bw = w - 48, bh = 18;
   const ratio = unit.maxHp > 0 ? Math.max(0, Math.min(1, unit.hp / unit.maxHp)) : 0;
-  ctx.fillStyle = 'rgba(15,23,42,0.82)';
+  ctx.fillStyle = 'rgba(15,23,42,0.85)';
   ctx.fillRect(bx - 2, by - 2, bw + 4, bh + 4);
   ctx.fillStyle = unit.side === 'ally' ? '#22c55e' : (unit.isBoss ? '#f97316' : '#ef4444');
   ctx.fillRect(bx, by, Math.round(bw * ratio), bh);
@@ -82,9 +176,10 @@ export function updateHudSprite(sprite, unit) {
   // 특수형 4칸 스킬 게이지
   if (unit.side === 'ally' && unit.role === 'special' && unit.skill) {
     const skColor = SKILLS[unit.skill].color;
+    const stepW = Math.floor((bw - 18) / 4);
     for (let i = 0; i < 4; i++) {
       ctx.fillStyle = i < (unit.hitCount || 0) ? skColor : 'rgba(255,255,255,0.28)';
-      ctx.fillRect(bx + i * 53, 66, 46, 10);
+      ctx.fillRect(bx + i * (stepW + 6), 72, stepW, 10);
     }
   }
   tex.needsUpdate = true;
@@ -186,8 +281,16 @@ export function buildHeroActor3D(THREE, CuteChibiHeroRig, unit) {
     }
   });
 
+  const hitMesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(0.68, 0.68, 1.75, 10),
+    new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+  );
+  hitMesh.position.y = 0.88;
+  hitMesh.userData.allySlotIdx = typeof unit.slotIdx === 'number' ? unit.slotIdx : -1;
+  root.add(hitMesh);
+
   root.position.set(unit.x, 0, unit.z);
-  return { uid: unit.uid, side: 'ally', root, rig, aura, hud, flashMats, walkPhase: Math.random() * 6 };
+  return { uid: unit.uid, side: 'ally', slotIdx: unit.slotIdx, root, rig, aura, hud, hitMesh, flashMats, walkPhase: Math.random() * 6 };
 }
 
 export function buildMonsterActor3D(THREE, unit) {

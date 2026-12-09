@@ -445,3 +445,84 @@
 .mrg-merge-pick:disabled { opacity: 0.35; cursor: not-allowed; }
 .mrg-confirm-pair { display: flex; justify-content: center; gap: 18px; margin: 12px 0; }
 .mrg-confirm-pair > div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 13px; font-weight: 900; }
+/* v2.5 Grade Icon Inline Tag, Photo Reveal Card with NEW Ribbon, Codex Banner */
+.mrg-grade-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.mrg-slot-name-row {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-width: 0;
+  max-width: 100%;
+}
+.mrg-photo-reveal {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
+  padding: 18px 14px 14px;
+  border-radius: 18px;
+  border: 3.5px solid #f59e0b;
+  margin: 10px 0;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.14);
+}
+.mrg-photo-name { font-size: 21px; font-weight: 900; }
+.mrg-photo-power {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.85);
+  color: #b45309;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.mrg-new-ribbon {
+  position: absolute;
+  top: -10px;
+  right: 12px;
+  background: linear-gradient(180deg, #ef4444, #b91c1c);
+  color: #ffffff;
+  border: 2.5px solid #fde047;
+  border-radius: 999px;
+  padding: 3px 12px;
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.6px;
+  box-shadow: 0 4px 10px rgba(220, 38, 38, 0.45);
+}
+.mrg-photo-reveal.is-locked-preview .mrg-art-wrap { filter: grayscale(1) brightness(0.65); }
+
+.mrg-codex-banner {
+  background: var(--mrg-summon-banner-bg);
+  color: #ffffff;
+  border: 3px solid #fde047;
+  border-radius: 16px;
+  padding: 12px 14px;
+  margin-bottom: 10px;
+  box-shadow: 0 4px 0 rgba(0, 0, 0, 0.2);
+}
+.mrg-codex-banner-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.mrg-codex-banner-top h3 { margin: 0; font-size: 17px; display: flex; align-items: center; gap: 6px; }
+.mrg-codex-banner-top strong { font-size: 14px; color: #fef08a; }
+.mrg-codex-bar {
+  height: 11px;
+  background: rgba(0, 0, 0, 0.28);
+  border-radius: 999px;
+  overflow: hidden;
+}
+.mrg-codex-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, #fde047, #34d399);
+}
+.mrg-codex-card { cursor: pointer; border-width: 2.5px; }

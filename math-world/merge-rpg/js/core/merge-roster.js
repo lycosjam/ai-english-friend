@@ -5,10 +5,10 @@
 import {
   GRADES, GRADE_MAP, ROLES, RULES,
   getExpNeededForNextLevel, getTotalExpAtLevel, getNextGrade
-} from '../data/merge-config.js?v=20261209g';
-import { HERO_MAP, getHeroesByGrade } from '../data/merge-heroes.js?v=20261209g';
-import { getEquipBonus } from '../data/merge-catalog.js?v=20261209g';
-import { mergeStore, uid } from './merge-store.js?v=20261209g';
+} from '../data/merge-config.js?v=20261209h';
+import { HERO_MAP, getHeroesByGrade } from '../data/merge-heroes.js?v=20261209h';
+import { getEquipBonus } from '../data/merge-catalog.js?v=20261209h';
+import { mergeStore, uid } from './merge-store.js?v=20261209h';
 
 export function findHero(heroUid) {
   return mergeStore.getState().heroes.find((h) => h.uid === heroUid) || null;
@@ -372,4 +372,38 @@ export function sortHeroes(heroes, stateObj) {
     if (a.level !== b.level) return b.level - a.level;
     return b.exp - a.exp;
   });
+}
+/**
+ * 3D 대기실 전용 정렬:
+ * 1) 합성 가능한 같은 등급 ★5 짝꿍(2명 단위)을 최우선으로 나란히 배치 (1페이지 인접 보장)
+ * 2) 나머지 영웅은 출전 중 -> 높은 등급 -> 높은 레벨 -> 높은 EXP 순
+ */
+export function sortHeroesForLounge(heroes, stateObj) {
+  const s = stateObj || mergeStore.getState();
+  const baseSorted = sortHeroes(heroes, s);
+  const byGradeMergeable = {};
+
+  baseSorted.forEach((h) => {
+    if (canUseAsMaterial(h, 'merge', { allowParty: true }).ok) {
+      byGradeMergeable[h.grade] = byGradeMergeable[h.grade] || [];
+      byGradeMergeable[h.grade].push(h);
+    }
+  });
+
+  const pairedIds = new Set();
+  const frontPairs = [];
+
+  // 높은 등급부터 짝수 쌍(2, 4, 6...) 우선 인접 배치
+  [...GRADES].reverse().forEach((g) => {
+    const grp = byGradeMergeable[g.id];
+    if (!grp || grp.length < 2) return;
+    const pairCount = Math.floor(grp.length / 2) * 2;
+    for (let i = 0; i < pairCount; i++) {
+      frontPairs.push(grp[i]);
+      pairedIds.add(grp[i].uid);
+    }
+  });
+
+  const rest = baseSorted.filter((h) => !pairedIds.has(h.uid));
+  return [...frontPairs, ...rest];
 }

@@ -2,12 +2,12 @@
  * merge-rpg/js/scene3d/merge-3d-stage.js
  * Three.js 단일 WebGL 3D 전장 스테이지 (화려한 아레나 환경 + 보스 등장 연출 + 검기/스파크)
  */
-import { GRADE_MAP, FORMATION_SLOTS } from '../data/merge-config.js?v=20261209g';
+import { GRADE_MAP, FORMATION_SLOTS } from '../data/merge-config.js?v=20261209h';
 import {
   buildHeroActor3D, buildMonsterActor3D, updateHudSprite, disposeObject3D
-} from './merge-3d-actors.js?v=20261209g';
-import { buildArenaEnvironment, buildCrystalPads } from './merge-3d-env.js?v=20261209g';
-import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209g';
+} from './merge-3d-actors.js?v=20261209h';
+import { buildArenaEnvironment, buildCrystalPads } from './merge-3d-env.js?v=20261209h';
+import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209h';
 
 let cachedDeps = null;
 
@@ -52,6 +52,7 @@ export class Merge3DStage {
     this.theme = 'olympus';
     this.isBoss = false;
     this.selectedSlot = null;
+    this.battleDrag = null; // { fromIdx, actor, pointerId, startX, startY, dragging, curX, curZ, hoverIdx }
     this.disposed = false;
     this.rafId = null;
     this.lastTs = 0;
@@ -130,23 +131,97 @@ export class Merge3DStage {
   _bind3DEvents() {
     const THREE = this.THREE;
     const raycaster = new THREE.Raycaster();
+    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
     const dom = this.renderer.domElement;
+    dom.style.touchAction = 'none';
 
-    this._onPointerUp = (e) => {
-      if (this.sim.running || !this.cb.onPadTap) return;
+    const toNdc = (clientX, clientY) => {
       const rect = dom.getBoundingClientRect();
-      const ndc = new THREE.Vector2(
-        ((e.clientX - rect.left) / rect.width) * 2 - 1,
-        -((e.clientY - rect.top) / rect.height) * 2 + 1
+      return new THREE.Vector2(
+        ((clientX - rect.left) / rect.width) * 2 - 1,
+        -((clientY - rect.top) / rect.height) * 2 + 1
       );
-      raycaster.setFromCamera(ndc, this.camera);
-      const hits = raycaster.intersectObjects(this.padMeshes, false);
-      if (hits.length > 0) {
-        const idx = hits[0].object.userData.formationSlotIdx;
-        if (typeof idx === 'number') this.cb.onPadTap(idx);
+    };
+
+    this._onPointerDown = (e) => {
+      if (this.sim.running) return;
+      raycaster.setFromCamera(toNdc(e.clientX, e.clientY), this.camera);
+
+      // 아군 영웅 히트 영역 우선 검사, 다음 발판 검사
+      const allyActors = [...this.actors.values()].filter((a) => a.side === 'ally' && a.hitMesh);
+      const targets = [...allyActors.map((a) => a.hitMesh), ...this.padMeshes];
+      const hits = raycaster.intersectObjects(targets, false);
+      if (hits.length === 0) return;
+
+      const ud = hits[0].object.userData;
+      const slotIdx = typeof ud.allySlotIdx === 'number' && ud.allySlotIdx >= 0
+        ? ud.allySlotIdx
+        : ud.formationSlotIdx;
+      if (typeof slotIdx !== 'number' || slotIdx < 0) return;
+
+      const actor = allyActors.find((a) => a.slotIdx === slotIdx) || null;
+      const slot = FORMATION_SLOTS[slotIdx];
+      try { dom.setPointerCapture(e.pointerId); } catch (_) {}
+      this.battleDrag = {
+        fromIdx: slotIdx,
+        actor,
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        dragging: false,
+        curX: slot.x,
+        curZ: slot.z,
+        hoverIdx: slotIdx
+      };
+    };
+
+    this._onPointerMove = (e) => {
+      if (!this.battleDrag || e.pointerId !== this.battleDrag.pointerId) return;
+      if (this.sim.running) { this.battleDrag = null; return; }
+      const d = this.battleDrag;
+      if (!d.actor) return;
+      const distPx = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
+      if (!d.dragging && distPx > 10) {
+        d.dragging = true;
+        mergeSfx.pop();
+      }
+      if (!d.dragging) return;
+
+      raycaster.setFromCamera(toNdc(e.clientX, e.clientY), this.camera);
+      const hitPt = new THREE.Vector3();
+      if (raycaster.ray.intersectPlane(groundPlane, hitPt)) {
+        d.curX = Math.max(-2.6, Math.min(2.6, hitPt.x));
+        d.curZ = Math.max(0.2, Math.min(4.2, hitPt.z));
+        // 가장 가까운 아군 진형 발판 스냅
+        let bestIdx = d.fromIdx, bestD = Infinity;
+        FORMATION_SLOTS.forEach((sl) => {
+          const dist = Math.hypot(sl.x - d.curX, sl.z - d.curZ);
+          if (dist < bestD) { bestD = dist; bestIdx = sl.idx; }
+        });
+        d.hoverIdx = bestIdx;
       }
     };
+
+    this._onPointerUp = (e) => {
+      if (!this.battleDrag || e.pointerId !== this.battleDrag.pointerId) return;
+      try { dom.releasePointerCapture(e.pointerId); } catch (_) {}
+      const d = this.battleDrag;
+      this.battleDrag = null;
+      if (this.sim.running) return;
+
+      if (d.dragging) {
+        if (typeof d.hoverIdx === 'number' && d.hoverIdx !== d.fromIdx) {
+          if (this.cb.onSwapSlots) this.cb.onSwapSlots(d.fromIdx, d.hoverIdx);
+        }
+      } else {
+        if (this.cb.onPadTap) this.cb.onPadTap(d.fromIdx);
+      }
+    };
+
+    dom.addEventListener('pointerdown', this._onPointerDown);
+    dom.addEventListener('pointermove', this._onPointerMove);
     dom.addEventListener('pointerup', this._onPointerUp);
+    dom.addEventListener('pointercancel', this._onPointerUp);
 
     this._onResize = () => {
       if (!this.renderer || !this.camera || this.disposed) return;
@@ -331,13 +406,14 @@ export class Merge3DStage {
     const snap = this.sim.getSnapshot();
     if (this.envObj) this.envObj.update(elapsed, dt);
 
+    const drag = this.battleDrag && this.battleDrag.dragging ? this.battleDrag : null;
     this.padsGroup.visible = !snap.running;
     this.padMeshes.forEach((pad, idx) => {
-      const sel = this.selectedSlot === idx;
+      const sel = this.selectedSlot === idx || (drag && drag.hoverIdx === idx);
       const ring = pad.userData.ringMesh;
       if (ring) {
         ring.material.color.setHex(sel ? 0xFACC15 : pad.userData.baseColor);
-        ring.scale.setScalar(sel ? 1.18 : 1 + Math.sin(elapsed * 3.8 + idx) * 0.06);
+        ring.scale.setScalar(sel ? 1.24 : 1 + Math.sin(elapsed * 3.8 + idx) * 0.06);
       }
     });
 
@@ -346,8 +422,17 @@ export class Merge3DStage {
       if (!actor) return;
       actor.root.visible = u.alive;
       if (!u.alive) return;
-      actor.root.position.x = u.x;
-      actor.root.position.z = u.z;
+      const isDragged = drag && actor.side === 'ally' && actor.slotIdx === drag.fromIdx;
+      const tx = isDragged ? drag.curX : u.x;
+      const tz = isDragged ? drag.curZ : u.z;
+      const ty = isDragged ? 0.85 : 0;
+      if (snap.running) {
+        actor.root.position.set(tx, 0, tz);
+      } else {
+        actor.root.position.x += (tx - actor.root.position.x) * Math.min(1, dt * 18);
+        actor.root.position.z += (tz - actor.root.position.z) * Math.min(1, dt * 18);
+        actor.root.position.y += (ty - actor.root.position.y) * Math.min(1, dt * 16);
+      }
       updateHudSprite(actor.hud, u);
 
       const flashRatio = u.flashTimer > 0 ? Math.min(1, u.flashTimer / 0.16) : 0;
@@ -437,7 +522,13 @@ export class Merge3DStage {
     this.disposed = true;
     if (this.rafId) cancelAnimationFrame(this.rafId);
     if (this._onResize) window.removeEventListener('resize', this._onResize);
-    if (this.renderer && this._onPointerUp) this.renderer.domElement.removeEventListener('pointerup', this._onPointerUp);
+    if (this.renderer && this._onPointerUp) {
+      const dom = this.renderer.domElement;
+      if (this._onPointerDown) dom.removeEventListener('pointerdown', this._onPointerDown);
+      if (this._onPointerMove) dom.removeEventListener('pointermove', this._onPointerMove);
+      dom.removeEventListener('pointerup', this._onPointerUp);
+      dom.removeEventListener('pointercancel', this._onPointerUp);
+    }
     if (this.fallbackCanvas && this._onPointerUp) this.fallbackCanvas.removeEventListener('pointerup', this._onPointerUp);
     if (this.fx) this.fx.clearAll();
     if (this.envObj) this.envObj.dispose();

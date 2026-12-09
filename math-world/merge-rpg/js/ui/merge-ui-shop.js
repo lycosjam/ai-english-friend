@@ -2,14 +2,14 @@
  * merge-rpg/js/ui/merge-ui-shop.js
  * 미취학 그림 중심 상점 (장비 12종 MythRPG.art 일러스트 · 무기/의상 Lv.5 강화 · 60% 환급)
  */
-import { GRADE_MAP } from '../data/merge-config.js?v=20261209g';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209g';
+import { GRADE_MAP } from '../data/merge-config.js?v=20261209h';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209h';
 import {
   EQUIP_SLOTS, EQUIP_GRADE_MAP, EQUIP_CATALOG, EQUIP_CATALOG_MAP, CONSUMABLES,
   getEquipBonus, getEquipUpgradeCost, getSellRefund
-} from '../data/merge-catalog.js?v=20261209g';
-import { mergeStore } from '../core/merge-store.js?v=20261209g';
-import { svgIcon, equipThumbSvg } from './merge-ui-icons.js?v=20261209g';
+} from '../data/merge-catalog.js?v=20261209h';
+import { mergeStore } from '../core/merge-store.js?v=20261209h';
+import { svgIcon, equipThumbSvg } from './merge-ui-icons.js?v=20261209h';
 
 export function renderShopTabHTML(state, shopSub) {
   const cash = mergeStore.getCash();

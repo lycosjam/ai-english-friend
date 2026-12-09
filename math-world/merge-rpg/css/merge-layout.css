@@ -563,3 +563,77 @@
 .mrg-sim-modal-grid.is-2 { grid-template-columns: repeat(2, 1fr); }
 .mrg-sim-modal-grid.is-3 { grid-template-columns: repeat(3, 1fr); }
 .mrg-sim-modal-grid.is-6 { grid-template-columns: repeat(6, 1fr); }
+/* v2.5 Floating Summon & Draggable Potion Buttons on 3D Lounge */
+.mrg-lounge-floats {
+  position: absolute;
+  right: 8px;
+  top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 10;
+}
+
+.mrg-float-action {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  border: 2.5px solid #ffffff;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  font-size: 11px;
+  font-weight: 900;
+  color: #ffffff;
+  cursor: pointer;
+  touch-action: none;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.mrg-float-action.is-summon {
+  background: linear-gradient(180deg, #fbbf24 0%, #d97706 100%);
+  box-shadow: 0 4px 0 #92400e, 0 6px 14px rgba(0, 0, 0, 0.25);
+}
+.mrg-float-action.is-potion {
+  background: linear-gradient(180deg, #34d399 0%, #059669 100%);
+  box-shadow: 0 4px 0 #065f46, 0 6px 14px rgba(0, 0, 0, 0.25);
+}
+.mrg-float-action.is-hop { animation: mrg-hop 1.2s ease-in-out infinite; }
+.mrg-float-action:active { transform: translateY(2px); }
+
+.mrg-float-cnt {
+  position: absolute;
+  top: -6px;
+  right: -5px;
+  min-width: 21px;
+  height: 21px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #ef4444;
+  border: 2px solid #ffffff;
+  color: #ffffff;
+  font-style: normal;
+  font-size: 10.5px;
+  font-weight: 900;
+  line-height: 17px;
+  text-align: center;
+}
+.mrg-float-cnt.is-green { background: #1d4ed8; }
+
+.mrg-potion-ghost {
+  position: fixed;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: radial-gradient(circle, #a7f3d0 0%, #10b981 72%);
+  border: 3px solid #ffffff;
+  box-shadow: 0 8px 22px rgba(5, 150, 105, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(1.1);
+  z-index: 1100;
+}

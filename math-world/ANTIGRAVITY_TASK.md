@@ -1,4 +1,4 @@
-# Antigravity IDE 초저토큰 v2.4 작업 지시서 (math-world 진입 차단 + 단독 테스트 모드)
+# Antigravity IDE 초저토큰 v2.5 작업 지시서 (math-world 진입 차단 + 단독 테스트 모드)
 
 > **에이전트 필독 (토큰 절약 규칙):**
 > - 전체 폴더를 스캔하지 마세요. `merge-rpg/` 폴더 내부 코드는 이미 완성·검증되었으므로 **절대 읽거나 수정하지 마세요.**
@@ -26,7 +26,7 @@
   <meta name="color-scheme" content="light only" />
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
 ```
-3. `merge-rpg` CSS 3줄과 `merge-main.js` 쿼리 버전을 `?v=20261209e`로 맞춥니다.
+3. `merge-rpg` CSS 3줄과 `merge-main.js` 쿼리 버전을 `?v=20261209h`로 맞춥니다.
 
 ### 2) `math-world/js/world/map-hub.js`
 남서쪽 영웅 합체 포털(`portal-merge-rpg`)을 **준비 중 잠금 상태**로 표시합니다:
@@ -51,7 +51,7 @@
 ### 4) `math-world/sw.js`
 1번째 줄 캐시 이름 버전업:
 ```js
-const CACHE_NAME = 'math-world-pwa-v26';
+const CACHE_NAME = 'math-world-pwa-v27';
 ```
 
 ---

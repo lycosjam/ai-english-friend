@@ -1,15 +1,13 @@
 /**
  * merge-rpg/js/scene3d/merge-3d-lounge.js
- * 3D 영웅 대기실 (Pointer Events 드래그앤드롭 합성 · 경험치 먹이기 · 짠! 3D 등장 연출)
- * - 최대 9명(3×3)씩 쾌적한 3D 대기실 배치 (페이지 전환 지원 · 단일 WebGL 컨텍스트 유지)
- * - math-world 통합/단독(상위 assets 존재) 시 Three.js + CuteChibiHeroRig 풀 3D, 없으면 2D 자동 폴백
+ * 3D 영웅 대기실 (컴팩트 3×3 배치 · 등급 아이콘+Lv.X 이름표 · 드래그 합성/경험치 · 물약 드래그 먹이기)
  */
-import { GRADE_MAP, ROLES } from '../data/merge-config.js?v=20261209g';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261209g';
-import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209g';
-import { canUseAsMaterial, getRemainingExpToMax, previewFeedResult, isInParty } from '../core/merge-roster.js?v=20261209g';
-import { buildHeroActor3D, disposeObject3D } from './merge-3d-actors.js?v=20261209g';
-import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209g';
+import { GRADE_MAP } from '../data/merge-config.js?v=20261209h';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261209h';
+import { EQUIP_CATALOG_MAP } from '../data/merge-catalog.js?v=20261209h';
+import { canUseAsMaterial, getRemainingExpToMax, previewFeedResult } from '../core/merge-roster.js?v=20261209h';
+import { buildHeroActor3D, drawGradeGemOnCanvas, disposeObject3D } from './merge-3d-actors.js?v=20261209h';
+import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209h';
 
 if (typeof CanvasRenderingContext2D !== 'undefined' && !CanvasRenderingContext2D.prototype.roundRect) {
   CanvasRenderingContext2D.prototype.roundRect = function (x, y, w, h, r) {
@@ -42,11 +40,11 @@ async function loadThreeDeps() {
   return cachedDeps;
 }
 
-// 3×3 3D 대기실 타일 좌표 (세로 모바일 화면에 딱 맞게 중앙 배치)
+// 세로 모바일 화면에서 좌우·상하 겹침 ZERO 검증 완료된 3×3 좌표
 const LOUNGE_SLOTS = [
-  { x: -1.85, z: -1.65 }, { x: 0.0, z: -1.65 }, { x: 1.85, z: -1.65 },
-  { x: -1.85, z:  0.10 }, { x: 0.0, z:  0.10 }, { x: 1.85, z:  0.10 },
-  { x: -1.85, z:  1.85 }, { x: 0.0, z:  1.85 }, { x: 1.85, z:  1.85 }
+  { x: -1.62, z: -2.05 }, { x: 0.0, z: -2.05 }, { x: 1.62, z: -2.05 },
+  { x: -1.62, z:  0.10 }, { x: 0.0, z:  0.10 }, { x: 1.62, z:  0.10 },
+  { x: -1.62, z:  2.25 }, { x: 0.0, z:  2.25 }, { x: 1.62, z:  2.25 }
 ];
 
 function resolveHeroEquips(hero, state) {
@@ -84,7 +82,6 @@ function makeLoungeFloorTex(THREE, theme) {
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, 512, 512);
 
-  // 따뜻한 대리석/바닥 격자 타일
   ctx.strokeStyle = scroll ? 'rgba(138, 86, 36, 0.2)' : 'rgba(202, 152, 52, 0.22)';
   ctx.lineWidth = 3;
   for (let i = 0; i <= 8; i++) {
@@ -93,55 +90,98 @@ function makeLoungeFloorTex(THREE, theme) {
     ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(512, p); ctx.stroke();
   }
 
-  // 중앙 황금 장식 원
-  ctx.strokeStyle = scroll ? 'rgba(185, 28, 28, 0.35)' : 'rgba(217, 119, 6, 0.38)';
-  ctx.lineWidth = 7;
-  ctx.beginPath(); ctx.arc(256, 256, 178, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = scroll ? 'rgba(185, 28, 28, 0.32)' : 'rgba(217, 119, 6, 0.35)';
+  ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.arc(256, 256, 185, 0, Math.PI * 2); ctx.stroke();
 
   const tex = new THREE.CanvasTexture(cvs);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
+/**
+ * 대기실 3D 이름표:
+ * 1행: [등급 보석 아이콘] 영웅 이름 [Lv.X]
+ * 2행: [등급 한글 배지] + 출전/잠금 태그 + ★ 레벨 별
+ */
 function createLoungeLabelSprite(THREE, hero, state) {
   const cvs = document.createElement('canvas');
-  cvs.width = 256;
-  cvs.height = 96;
+  cvs.width = 300;
+  cvs.height = 104;
   const ctx = cvs.getContext('2d');
   const meta = HERO_MAP[hero.heroId];
   const g = GRADE_MAP[hero.grade];
   const partyIdx = state.party.indexOf(hero.uid);
 
-  ctx.clearRect(0, 0, 256, 96);
-  // 둥근 배지 배경
-  ctx.fillStyle = 'rgba(15, 23, 42, 0.78)';
+  ctx.clearRect(0, 0, 300, 104);
+
+  // 어두운 둥근 카드 배경 + 선명한 등급색 테두리
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.86)';
   ctx.beginPath();
-  ctx.roundRect(14, 6, 228, 82, 18);
+  ctx.roundRect(8, 6, 284, 92, 20);
   ctx.fill();
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 4.5;
   ctx.strokeStyle = g.color;
   ctx.stroke();
 
-  // 이름 + 출전/잠금 태그
-  ctx.font = '900 24px "Jua","Noto Sans KR",sans-serif';
-  ctx.textAlign = 'center';
+  // 1행 좌측: 등급 컬러 보석/방패 아이콘
+  drawGradeGemOnCanvas(ctx, hero.grade, 34, 34, 15);
+
+  // 1행 중앙: 영웅 이름
+  ctx.font = '900 25px "Jua","Noto Sans KR",sans-serif';
+  ctx.textAlign = 'left';
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
-  const prefix = partyIdx !== -1 ? `[${['앞', '중', '뒤'][partyIdx]}] ` : (hero.locked ? '🔒 ' : '');
-  ctx.fillText(prefix + meta.name, 128, 32);
+  const shortName = meta.name.length > 6 ? meta.name.slice(0, 6) : meta.name;
+  ctx.fillText(shortName, 56, 35);
 
-  // 별(★) 레벨 표시
+  // 1행 우측: 명확한 숫자 레벨 알약 (Lv.X)
+  const lvTxt = `Lv.${hero.level}`;
+  ctx.fillStyle = hero.level >= 5 ? '#f59e0b' : '#2563eb';
+  ctx.beginPath();
+  ctx.roundRect(216, 16, 68, 34, 12);
+  ctx.fill();
+  ctx.font = '900 20px "Jua","Noto Sans KR",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(lvTxt, 250, 34);
+
+  // 2행 좌측: 등급 한글 배지 (일반/고급/희귀/영웅/전설/신화)
+  ctx.fillStyle = g.color;
+  ctx.beginPath();
+  ctx.roundRect(20, 60, 64, 28, 10);
+  ctx.fill();
+  ctx.font = '900 18px "Jua","Noto Sans KR",sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(g.name, 52, 75);
+
+  // 2행 중앙/우측: 출전 태그 또는 잠금 + 별 표시
+  ctx.textAlign = 'left';
+  let curX = 94;
+  if (partyIdx !== -1) {
+    ctx.fillStyle = '#fde047';
+    ctx.font = '900 18px "Jua","Noto Sans KR",sans-serif';
+    ctx.fillText(`[${['앞', '중', '뒤'][partyIdx]}]`, curX, 75);
+    curX += 44;
+  } else if (hero.locked) {
+    ctx.fillStyle = '#fbbf24';
+    ctx.font = '900 17px sans-serif';
+    ctx.fillText('🔒', curX, 75);
+    curX += 26;
+  }
+
   const stars = Math.min(5, hero.level);
-  const starTxt = '★'.repeat(stars) + '☆'.repeat(Math.max(0, 5 - stars)) + (hero.level > 5 ? `+${hero.level - 5}` : '');
-  ctx.font = '900 22px sans-serif';
+  const starTxt = '★'.repeat(stars) + '☆'.repeat(Math.max(0, 5 - stars));
+  ctx.font = '900 20px sans-serif';
   ctx.fillStyle = hero.level >= 5 ? '#fde047' : '#fbbf24';
-  ctx.fillText(starTxt, 128, 65);
+  ctx.fillText(starTxt, curX, 75);
 
   const tex = new THREE.CanvasTexture(cvs);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  sprite.scale.set(1.52, 0.56, 1);
-  sprite.position.set(0, 1.62, 0);
+  sprite.scale.set(1.26, 0.44, 1);
+  sprite.position.set(0, 1.32, 0);
   sprite.renderOrder = 22;
   return sprite;
 }
@@ -162,17 +202,17 @@ export class Merge3DLounge {
     this.fx = null;
     this.overlayLayer = null;
     this.statusBadge = null;
-    this.bannerEl = null;
 
     this.fallbackCanvas = null;
     this.fallbackCtx = null;
 
     this.theme = 'olympus';
-    this.entries = []; // { uid, hero, slotIdx, baseX, baseZ, root, rig, ring, hitMesh, aura, phase }
+    this.entries = [];
     this.stateRef = null;
 
-    // Drag state
-    this.drag = null; // { entry, pointerId, startX, startY, dragging, hoverEntry, hoverResult }
+    this.drag = null;
+    this.externalHoverUid = null;
+    this.externalHoverMode = 'none';
     this.cinematicLock = false;
     this.cinematicObj = null;
 
@@ -200,10 +240,6 @@ export class Merge3DLounge {
     this.statusBadge = document.createElement('div');
     this.statusBadge.className = 'mrg-lounge-drag-pill';
     this.overlayLayer.appendChild(this.statusBadge);
-
-    this.bannerEl = document.createElement('div');
-    this.bannerEl.className = 'mrg-lounge-ta-da';
-    this.overlayLayer.appendChild(this.bannerEl);
 
     if (this.is3D) {
       try {
@@ -237,9 +273,9 @@ export class Merge3DLounge {
     const h = Math.max(280, this.container.clientHeight || 420);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(42, w / h, 0.1, 80);
-    this.camera.position.set(0, 7.8, 7.6);
-    this.camera.lookAt(0, 0.3, 0.1);
+    this.camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 80);
+    this.camera.position.set(0, 10.2, 9.6);
+    this.camera.lookAt(0, 0.2, 0.15);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -281,42 +317,42 @@ export class Merge3DLounge {
     const scroll = this.theme === 'scroll';
     this.scene.background = new THREE.Color(scroll ? 0xFDE68A : 0xBAE6FD);
 
-    // 대기실 바닥
     const floorTex = makeLoungeFloorTex(THREE, this.theme);
     const floor = new THREE.Mesh(
-      new THREE.CylinderGeometry(4.5, 4.7, 0.3, 36),
+      new THREE.CylinderGeometry(4.6, 4.85, 0.3, 36),
       new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.5 })
     );
+    floor.scale.set(0.82, 1, 1.05);
     floor.position.set(0, -0.15, 0.1);
     floor.receiveShadow = true;
     this.envGroup.add(floor);
 
     const rim = new THREE.Mesh(
-      new THREE.TorusGeometry(4.55, 0.14, 10, 40),
+      new THREE.TorusGeometry(4.65, 0.14, 10, 40),
       new THREE.MeshToonMaterial({ color: scroll ? 0xB45309 : 0xF59E0B })
     );
     rim.rotation.x = Math.PI / 2;
+    rim.scale.set(0.82, 1.05, 1);
     rim.position.set(0, 0.02, 0.1);
     this.envGroup.add(rim);
 
-    // 뒤쪽 난간 기둥 & 장식 나무
+    // 뒤쪽 난간 기둥
     const colColor = scroll ? 0x991B1B : 0xFFFDF5;
-    const capColor = 0xFACC15;
     [-3.1, -1.55, 0, 1.55, 3.1].forEach((px) => {
       const col = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.22, 2.2, 8), new THREE.MeshToonMaterial({ color: colColor }));
-      col.position.set(px, 1.1, -3.5);
-      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.18, 0.54), new THREE.MeshToonMaterial({ color: capColor }));
-      cap.position.set(px, 2.25, -3.5);
+      col.position.set(px, 1.1, -4.6);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(0.54, 0.18, 0.54), new THREE.MeshToonMaterial({ color: 0xFACC15 }));
+      cap.position.set(px, 2.25, -4.6);
       this.envGroup.add(col, cap);
     });
-    const beam = new THREE.Mesh(new THREE.BoxGeometry(7.0, 0.3, 0.65), new THREE.MeshToonMaterial({ color: scroll ? 0x78350F : 0xFFFDF5 }));
-    beam.position.set(0, 2.46, -3.5);
+    const beam = new THREE.Mesh(new THREE.BoxGeometry(7.2, 0.3, 0.65), new THREE.MeshToonMaterial({ color: scroll ? 0x78350F : 0xFFFDF5 }));
+    beam.position.set(0, 2.46, -4.6);
     this.envGroup.add(beam);
 
-    // 9개 대기실 발판 베이스 (항상 은은하게 보여 자리 감각 제공)
+    // 9개 컴팩트 대기실 발판
     LOUNGE_SLOTS.forEach((slot) => {
       const tile = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.62, 0.68, 0.05, 20),
+        new THREE.CylinderGeometry(0.48, 0.54, 0.05, 20),
         new THREE.MeshToonMaterial({ color: scroll ? 0xF3E6CC : 0xFEF9E7 })
       );
       tile.position.set(slot.x, 0.02, slot.z);
@@ -327,7 +363,7 @@ export class Merge3DLounge {
   _initFallback2D() {
     const cvs = document.createElement('canvas');
     cvs.width = 440;
-    cvs.height = 420;
+    cvs.height = 460;
     cvs.className = 'mrg-fallback-canvas';
     this.container.appendChild(cvs);
     this.fallbackCanvas = cvs;
@@ -337,11 +373,11 @@ export class Merge3DLounge {
   }
 
   _worldTo2D(wx, wz) {
-    return { x: 220 + wx * 72, y: 205 + wz * 64 };
+    return { x: 220 + wx * 78, y: 230 + wz * 64 };
   }
 
   _2DToWorld(px, py) {
-    return { x: (px - 220) / 72, z: (py - 205) / 64 };
+    return { x: (px - 220) / 78, z: (py - 230) / 64 };
   }
 
   setTheme(themeId) {
@@ -353,6 +389,7 @@ export class Merge3DLounge {
     const THREE = this.THREE;
     this.stateRef = state;
     this.drag = null;
+    this.externalHoverUid = null;
     this._hideStatusBadge();
 
     if (this.is3D && this.actorsGroup) {
@@ -385,36 +422,38 @@ export class Merge3DLounge {
           hp: 100,
           maxHp: 100
         };
-        const actor = buildHeroActor3D(this.THREE, this.CuteChibiHeroRig, unitLike);
-        // 기존 전투용 HP바 제거 후 대기실 전용 이름+별 라벨로 교체
+        const actor = buildHeroActor3D(THREE, this.CuteChibiHeroRig, unitLike);
         if (actor.hud) {
           actor.root.remove(actor.hud);
           disposeObject3D(actor.hud);
         }
-        const label = createLoungeLabelSprite(this.THREE, hero, state);
+        if (actor.hitMesh) {
+          actor.root.remove(actor.hitMesh);
+          disposeObject3D(actor.hitMesh);
+        }
+
+        const label = createLoungeLabelSprite(THREE, hero, state);
         actor.root.add(label);
 
-        // 대기실에서는 카메라 정면(+Z)을 바라보고 귀여운 대기 모션
+        // 컴팩트 3D 영웅 크기 (0.46) — 9명이 겹침·잘림 없이 한눈에 보임
         if (actor.rig && actor.rig.root) {
-          actor.rig.root.scale.setScalar(0.68);
+          actor.rig.root.scale.setScalar(0.46);
           actor.rig.root.rotation.y = 0;
         }
 
-        // 바닥 등급 링 (드래그 시 하이라이트용)
         const ring = new THREE.Mesh(
-          new THREE.TorusGeometry(0.66, 0.065, 8, 28),
+          new THREE.TorusGeometry(0.50, 0.055, 8, 26),
           new THREE.MeshBasicMaterial({ color: g.hex })
         );
         ring.rotation.x = Math.PI / 2;
-        ring.position.y = 0.07;
+        ring.position.y = 0.06;
         actor.root.add(ring);
 
-        // 넉넉한 터치 히트 실린더 (미취학 아이 손가락 터치 최적화)
         const hitMesh = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.72, 0.72, 1.85, 12),
+          new THREE.CylinderGeometry(0.62, 0.62, 1.55, 10),
           new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
         );
-        hitMesh.position.y = 0.9;
+        hitMesh.position.y = 0.78;
         hitMesh.userData.loungeUid = hero.uid;
         actor.root.add(hitMesh);
 
@@ -456,12 +495,31 @@ export class Merge3DLounge {
   }
 
   /**
-   * 드래그 중인 영웅(src)을 대상 영웅(dst) 위에 올렸을 때 합성 / 경험치 가능 여부 판정
+   * 외부(플로팅 물약 드래그 등)에서 화면 좌표로 가장 가까운 3D 영웅을 탐색
    */
+  hitTestHeroAtScreen(clientX, clientY) {
+    const direct = this._pickEntryAt(clientX, clientY);
+    if (direct) return direct.hero;
+    const gp = this._screenToGround(clientX, clientY);
+    if (!gp) return null;
+    let best = null, bestD = 1.05;
+    for (const en of this.entries) {
+      const d = Math.hypot(en.baseX - gp.x, en.baseZ - gp.z);
+      if (d < bestD) { bestD = d; best = en.hero; }
+    }
+    return best;
+  }
+
+  setExternalHover(heroUid, mode, labelText) {
+    this.externalHoverUid = heroUid || null;
+    this.externalHoverMode = mode || 'none';
+    if (labelText) this._showStatusBadge(labelText, mode);
+    else this._hideStatusBadge();
+  }
+
   _evaluateInteraction(srcHero, dstHero) {
     if (!srcHero || !dstHero || srcHero.uid === dstHero.uid) return { mode: 'none' };
 
-    // 1순위: 같은 등급 + 둘 다 Lv.5 (신화/잠금 제외) → 합성!
     if (srcHero.grade === dstHero.grade && srcHero.level >= 5 && dstHero.level >= 5) {
       const cA = canUseAsMaterial(srcHero, 'merge', { allowParty: true });
       const cB = canUseAsMaterial(dstHero, 'merge', { allowParty: true });
@@ -472,12 +530,11 @@ export class Merge3DLounge {
       return { mode: 'blocked', label: `합성 불가 (${reason})` };
     }
 
-    // 2순위: 대상 영웅이 최대 레벨 미만이면 → 경험치 먹이기!
     const remainExp = getRemainingExpToMax(dstHero);
     if (remainExp <= 0) {
       return {
         mode: 'blocked',
-        label: dstHero.grade === 'mythic' ? '최대 레벨(Lv.20)이에요!' : '★5 최대 레벨! 같은 등급 ★5끼리 합성해요!'
+        label: dstHero.grade === 'mythic' ? '최대 레벨(Lv.20)이에요!' : 'Lv.5 최대 레벨! 같은 등급 Lv.5끼리 합성해요!'
       };
     }
 
@@ -505,6 +562,7 @@ export class Merge3DLounge {
   _screenToGround(clientX, clientY) {
     if (this.is3D) {
       const rect = this.renderer.domElement.getBoundingClientRect();
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
       const ndc = new this.THREE.Vector2(
         ((clientX - rect.left) / rect.width) * 2 - 1,
         -((clientY - rect.top) / rect.height) * 2 + 1
@@ -512,7 +570,7 @@ export class Merge3DLounge {
       this.raycaster.setFromCamera(ndc, this.camera);
       const hitPt = new this.THREE.Vector3();
       if (this.raycaster.ray.intersectPlane(this.groundPlane, hitPt)) {
-        return { x: Math.max(-3.2, Math.min(3.2, hitPt.x)), z: Math.max(-2.7, Math.min(2.8, hitPt.z)) };
+        return { x: Math.max(-3.0, Math.min(3.0, hitPt.x)), z: Math.max(-3.0, Math.min(3.2, hitPt.z)) };
       }
       return null;
     }
@@ -525,6 +583,7 @@ export class Merge3DLounge {
   _pickEntryAt(clientX, clientY) {
     if (this.is3D) {
       const rect = this.renderer.domElement.getBoundingClientRect();
+      if (clientX < rect.left || clientX > rect.right || clientY < rect.top || clientY > rect.bottom) return null;
       const ndc = new this.THREE.Vector2(
         ((clientX - rect.left) / rect.width) * 2 - 1,
         -((clientY - rect.top) / rect.height) * 2 + 1
@@ -541,7 +600,7 @@ export class Merge3DLounge {
     const rect = this.fallbackCanvas.getBoundingClientRect();
     const px = ((clientX - rect.left) / rect.width) * this.fallbackCanvas.width;
     const py = ((clientY - rect.top) / rect.height) * this.fallbackCanvas.height;
-    let best = null, bestD = 42;
+    let best = null, bestD = 38;
     this.entries.forEach((en) => {
       const pt = this._worldTo2D(en.curX, en.curZ);
       const d = Math.hypot(px - pt.x, py - pt.y);
@@ -584,9 +643,8 @@ export class Merge3DLounge {
       this.drag.entry.curX = gp.x;
       this.drag.entry.curZ = gp.z;
 
-      // 가장 가까운 다른 영웅 탐색 (자석 스냅 반경 1.15)
       let nearest = null;
-      let bestD = 1.15;
+      let bestD = 1.05;
       for (const other of this.entries) {
         if (other.uid === this.drag.entry.uid) continue;
         const d = Math.hypot(other.baseX - gp.x, other.baseZ - gp.z);
@@ -610,12 +668,10 @@ export class Merge3DLounge {
       this.drag = null;
       this._hideStatusBadge();
 
-      // 원위치 복귀
       d.entry.curX = d.entry.baseX;
       d.entry.curZ = d.entry.baseZ;
 
       if (!d.dragging) {
-        // 짧은 탭 → 영웅 상세(장비·물약·출전·잠금) 열기
         if (this.cb.onTapHero) this.cb.onTapHero(d.entry.uid);
         return;
       }
@@ -649,104 +705,55 @@ export class Merge3DLounge {
   }
 
   /**
-   * 3D 합체 "짠!" 등장 시네마틱 → 완료 후 대기실 슬롯으로 자연스럽게 안착
+   * 3D 합성 빛기둥·축포 이펙트 후 -> 사진(일러스트 카드) 확인 모달로 자연스럽게 연결
    */
-  playMergeEmergence(newHeroInstance, state, onComplete) {
+  playMergeFlash(gradeId, onComplete) {
     this.cinematicLock = true;
-    const meta = HERO_MAP[newHeroInstance.heroId];
-    const g = GRADE_MAP[newHeroInstance.grade];
-
+    const g = GRADE_MAP[gradeId] || GRADE_MAP.common;
     mergeSfx.summon();
     burstCelebrationConfetti('big');
 
-    // 상단 "짠!" 축하 배너 표시
-    if (this.bannerEl) {
-      this.bannerEl.innerHTML = `
-        <span class="mrg-tada-grade" style="background:${g.color}">${g.name}</span>
-        <strong>짠! ${meta.name} 등장!</strong>
-      `;
-      this.bannerEl.classList.add('is-show');
-    }
-
     if (!this.is3D) {
       setTimeout(() => {
-        if (this.bannerEl) this.bannerEl.classList.remove('is-show');
         this.cinematicLock = false;
         if (onComplete) onComplete();
-      }, 1700);
+      }, 650);
       return;
     }
 
-    // 3D 빛기둥 + 신규 영웅 중앙 짠! 등장 + 회전·환호 → 대기실 안착
     const THREE = this.THREE;
-    this.fx.spawnRing(0, 0.1, g.hex, 3.6, 0.9);
-    this.fx.spawnRing(0, 0.1, 0xFACC15, 2.8, 0.7);
-    this.fx.spawnSparkBurst(0, 1.1, 0.1, g.hex, 22);
+    this.fx.spawnRing(0, 0.1, g.hex, 3.8, 0.75);
+    this.fx.spawnRing(0, 0.1, 0xFACC15, 2.8, 0.65);
+    this.fx.spawnSparkBurst(0, 1.0, 0.1, g.hex, 24);
     this.fx.spawnSparkBurst(0, 1.3, 0.1, 0xFACC15, 16);
 
     const beam = new THREE.Mesh(
-      new THREE.CylinderGeometry(1.05, 1.25, 6.5, 20, 1, true),
+      new THREE.CylinderGeometry(0.95, 1.25, 6.8, 20, 1, true),
       new THREE.MeshBasicMaterial({
         color: g.hex,
         transparent: true,
-        opacity: 0.45,
+        opacity: 0.55,
         side: THREE.DoubleSide,
         blending: THREE.AdditiveBlending,
         depthWrite: false
       })
     );
-    beam.position.set(0, 3.2, 0.1);
+    beam.position.set(0, 3.3, 0.1);
     this.scene.add(beam);
 
-    const unitLike = {
-      uid: newHeroInstance.uid,
-      side: 'ally',
-      meta,
-      grade: newHeroInstance.grade,
-      level: newHeroInstance.level,
-      role: meta.role,
-      skill: meta.skill,
-      mythEquips: resolveHeroEquips(newHeroInstance, state),
-      x: 0,
-      z: 0.1,
-      hp: 100,
-      maxHp: 100
-    };
-    const starActor = buildHeroActor3D(THREE, this.CuteChibiHeroRig, unitLike);
-    if (starActor.hud) { starActor.root.remove(starActor.hud); disposeObject3D(starActor.hud); }
-    if (starActor.rig && starActor.rig.root) {
-      starActor.rig.root.scale.setScalar(1.05);
-      starActor.rig.root.rotation.y = 0;
-      if (typeof starActor.rig.playAnim === 'function') starActor.rig.playAnim('cheer', 1.5);
-    }
-    starActor.root.position.set(0, 2.6, 0.1);
-    this.scene.add(starActor.root);
-
-    this.cinematicObj = { starActor, beam, t: 0, dur: 1.95 };
-
     if (window.gsap) {
-      window.gsap.to(starActor.root.position, { y: 0.12, duration: 0.55, ease: 'bounce.out' });
-      window.gsap.to(beam.material, { opacity: 0, duration: 1.2, delay: 0.5 });
-    } else {
-      starActor.root.position.y = 0.12;
+      window.gsap.to(beam.material, { opacity: 0, duration: 0.85, ease: 'power2.out' });
     }
 
     setTimeout(() => {
       if (this.disposed) return;
-      if (this.bannerEl) this.bannerEl.classList.remove('is-show');
       this.scene.remove(beam);
       disposeObject3D(beam);
-      this.scene.remove(starActor.root);
-      disposeObject3D(starActor.root);
-      this.cinematicObj = null;
       this.cinematicLock = false;
       if (onComplete) onComplete();
-    }, 1950);
+    }, 850);
   }
 
-  /**
-   * 3D 경험치 먹이기 레벨업 반짝 연출
-   */
   playFeedEffect(targetUid, leveledUp) {
     const entry = this.entries.find((e) => e.uid === targetUid);
     mergeSfx.coin();
@@ -754,11 +761,14 @@ export class Merge3DLounge {
     if (!entry) return;
 
     if (this.is3D) {
-      this.fx.spawnRing(entry.baseX, entry.baseZ, leveledUp ? 0xFACC15 : 0x10B981, 2.0, 0.65);
-      this.fx.spawnSparkBurst(entry.baseX, 1.0, entry.baseZ, leveledUp ? 0xFACC15 : 0x34D399, leveledUp ? 18 : 10);
+      this.fx.spawnRing(entry.baseX, entry.baseZ, leveledUp ? 0xFACC15 : 0x10B981, 1.9, 0.62);
+      this.fx.spawnSparkBurst(entry.baseX, 0.9, entry.baseZ, leveledUp ? 0xFACC15 : 0x34D399, leveledUp ? 18 : 10);
       if (entry.rig && typeof entry.rig.playAnim === 'function') entry.rig.playAnim('cheer', 0.9);
-      const pt = this._projectScreen(entry.baseX, 1.6, entry.baseZ);
-      this.fx.spawnDamagePop(pt.x, pt.y, leveledUp ? 'LEVEL UP! ★' : 'EXP UP!', { big: true, color: leveledUp ? '#fde047' : '#34d399' });
+      const pt = this._projectScreen(entry.baseX, 1.4, entry.baseZ);
+      this.fx.spawnDamagePop(pt.x, pt.y, leveledUp ? `LEVEL UP! Lv.${entry.hero.level}` : 'EXP UP!', {
+        big: true,
+        color: leveledUp ? '#fde047' : '#34d399'
+      });
     }
   }
 
@@ -789,16 +799,9 @@ export class Merge3DLounge {
   _render3D(dt, elapsed) {
     this.fx.update(dt);
 
-    if (this.cinematicObj && this.cinematicObj.starActor) {
-      const sa = this.cinematicObj.starActor;
-      if (sa.rig && typeof sa.rig.update === 'function') sa.rig.update(dt);
-      if (sa.rig && sa.rig.root) sa.rig.root.rotation.y = Math.sin(elapsed * 5.0) * 0.45;
-      if (sa.aura) sa.aura.rotation.y += dt * 3.0;
-    }
-
     const draggedUid = this.drag && this.drag.dragging ? this.drag.entry.uid : null;
-    const hoverUid = this.drag && this.drag.hoverEntry ? this.drag.hoverEntry.uid : null;
-    const hoverMode = this.drag && this.drag.hoverResult ? this.drag.hoverResult.mode : 'none';
+    const hoverUid = (this.drag && this.drag.hoverEntry ? this.drag.hoverEntry.uid : null) || this.externalHoverUid;
+    const hoverMode = (this.drag && this.drag.hoverEntry ? this.drag.hoverResult.mode : null) || this.externalHoverMode;
 
     for (const en of this.entries) {
       const isDragged = en.uid === draggedUid;
@@ -807,7 +810,7 @@ export class Merge3DLounge {
       if (en.rig && typeof en.rig.update === 'function') en.rig.update(dt);
       if (en.aura) en.aura.rotation.y += dt * 1.4;
 
-      const targetY = isDragged ? 0.85 : Math.abs(Math.sin(elapsed * 2.4 + en.phase)) * 0.07;
+      const targetY = isDragged ? 0.85 : Math.abs(Math.sin(elapsed * 2.4 + en.phase)) * 0.06;
       en.root.position.x += (en.curX - en.root.position.x) * Math.min(1, dt * 18);
       en.root.position.z += (en.curZ - en.root.position.z) * Math.min(1, dt * 18);
       en.root.position.y += (targetY - en.root.position.y) * Math.min(1, dt * 16);
@@ -819,7 +822,7 @@ export class Merge3DLounge {
         } else if (isHovered) {
           const col = hoverMode === 'merge' ? 0xFACC15 : (hoverMode === 'feed' ? 0x10B981 : 0xEF4444);
           en.ring.material.color.setHex(col);
-          en.ring.scale.setScalar(1.25 + Math.sin(elapsed * 12) * 0.08);
+          en.ring.scale.setScalar(1.26 + Math.sin(elapsed * 12) * 0.08);
         } else {
           en.ring.material.color.setHex(en.grade.hex);
           en.ring.scale.setScalar(1.0);
@@ -827,10 +830,9 @@ export class Merge3DLounge {
       }
     }
 
-    // 대기실 전체가 살아 보이도록 카메라 미세 호흡
-    const bx = this.drag && this.drag.dragging ? 0 : Math.sin(elapsed * 0.5) * 0.18;
-    this.camera.position.set(bx, 7.8, 7.6);
-    this.camera.lookAt(0, 0.3, 0.1);
+    const bx = this.drag && this.drag.dragging ? 0 : Math.sin(elapsed * 0.45) * 0.14;
+    this.camera.position.set(bx, 10.2, 9.6);
+    this.camera.lookAt(0, 0.2, 0.15);
     this.renderer.render(this.scene, this.camera);
   }
 
@@ -848,8 +850,8 @@ export class Merge3DLounge {
     ctx.fillRect(0, 0, w, h);
 
     const draggedUid = this.drag && this.drag.dragging ? this.drag.entry.uid : null;
-    const hoverUid = this.drag && this.drag.hoverEntry ? this.drag.hoverEntry.uid : null;
-    const hoverMode = this.drag && this.drag.hoverResult ? this.drag.hoverResult.mode : 'none';
+    const hoverUid = (this.drag && this.drag.hoverEntry ? this.drag.hoverEntry.uid : null) || this.externalHoverUid;
+    const hoverMode = (this.drag && this.drag.hoverEntry ? this.drag.hoverResult.mode : null) || this.externalHoverMode;
 
     LOUNGE_SLOTS.forEach((slot) => {
       const pt = this._worldTo2D(slot.x, slot.z);
@@ -857,7 +859,7 @@ export class Merge3DLounge {
       ctx.strokeStyle = 'rgba(217, 155, 38, 0.45)';
       ctx.lineWidth = 2;
       ctx.beginPath();
-      ctx.ellipse(pt.x, pt.y + 12, 34, 18, 0, 0, Math.PI * 2);
+      ctx.ellipse(pt.x, pt.y + 10, 28, 14, 0, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
     });
@@ -867,20 +869,20 @@ export class Merge3DLounge {
       const pt = this._worldTo2D(en.curX, en.curZ);
       const isDrag = en.uid === draggedUid;
       const isHov = en.uid === hoverUid;
-      const dy = isDrag ? -18 : Math.sin(elapsed * 3 + en.phase) * 2;
+      const dy = isDrag ? -16 : Math.sin(elapsed * 3 + en.phase) * 2;
 
       ctx.fillStyle = en.meta.colors[0];
       ctx.beginPath();
-      ctx.arc(pt.x, pt.y + dy, isDrag ? 26 : 22, 0, Math.PI * 2);
+      ctx.arc(pt.x, pt.y + dy, isDrag ? 22 : 18, 0, Math.PI * 2);
       ctx.fill();
       ctx.strokeStyle = isHov ? (hoverMode === 'merge' ? '#facc15' : (hoverMode === 'feed' ? '#10b981' : '#ef4444')) : en.grade.color;
-      ctx.lineWidth = isHov || isDrag ? 4.5 : 3;
+      ctx.lineWidth = isHov || isDrag ? 4 : 2.5;
       ctx.stroke();
 
-      ctx.font = '900 11px sans-serif';
+      ctx.font = '900 10.5px sans-serif';
       ctx.textAlign = 'center';
       ctx.fillStyle = '#0f172a';
-      ctx.fillText(`${en.meta.name} ★${en.hero.level}`, pt.x, pt.y + dy - 28);
+      ctx.fillText(`[${en.grade.name}] ${en.meta.name} Lv.${en.hero.level}`, pt.x, pt.y + dy - 24);
     });
   }
 

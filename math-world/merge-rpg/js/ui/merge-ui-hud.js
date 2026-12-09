@@ -1,11 +1,11 @@
 /**
  * merge-rpg/js/ui/merge-ui-hud.js
- * 미취학 초직관 상단 HUD (코인·뽑기권·물약 3개 + 톱니바퀴 설정) · 하단 4탭 춤추는 배지
+ * 미취학 초직관 상단 HUD (코인·뽑기권·물약 3개 + 톱니바퀴 설정) · 하단 4탭(전투·대기실·도감·상점)
  */
-import { mergeBridge } from '../core/merge-bridge.js?v=20261209g';
-import { mergeStore } from '../core/merge-store.js?v=20261209g';
-import { getMergeReadyGrades } from '../core/merge-roster.js?v=20261209g';
-import { svgIcon } from './merge-ui-icons.js?v=20261209g';
+import { mergeBridge } from '../core/merge-bridge.js?v=20261209h';
+import { mergeStore } from '../core/merge-store.js?v=20261209h';
+import { getMergeReadyGrades } from '../core/merge-roster.js?v=20261209h';
+import { svgIcon } from './merge-ui-icons.js?v=20261209h';
 
 export function formatTimer(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -38,22 +38,27 @@ export function renderHudHTML(state, uiState) {
 
 export function syncNavBadges(rootEl, state, activeTab) {
   const ready = getMergeReadyGrades();
+  const loungeAlert = ready.length > 0 || state.tickets > 0;
+
   rootEl.querySelectorAll('.mrg-nav-btn').forEach((btn) => {
     const tab = btn.dataset.tab;
     btn.classList.toggle('is-active', tab === activeTab);
-    const hasAlert = (tab === 'summon' && state.tickets > 0) || (tab === 'heroes' && ready.length > 0);
+    const hasAlert = tab === 'heroes' && loungeAlert;
     btn.classList.toggle('is-alert', hasAlert && tab !== activeTab);
   });
 
-  const bSummon = rootEl.querySelector('[data-badge="summon"]');
-  if (bSummon) {
-    bSummon.textContent = state.tickets > 0 ? String(state.tickets) : '';
-    bSummon.classList.toggle('is-show', state.tickets > 0);
-  }
-  const bMerge = rootEl.querySelector('[data-badge="merge"]');
-  if (bMerge) {
-    bMerge.textContent = ready.length > 0 ? '!' : '';
-    bMerge.classList.toggle('is-show', ready.length > 0);
+  const bLounge = rootEl.querySelector('[data-badge="lounge"]');
+  if (bLounge) {
+    if (ready.length > 0) {
+      bLounge.textContent = '합체';
+      bLounge.classList.add('is-show');
+    } else if (state.tickets > 0) {
+      bLounge.textContent = String(state.tickets);
+      bLounge.classList.add('is-show');
+    } else {
+      bLounge.textContent = '';
+      bLounge.classList.remove('is-show');
+    }
   }
 }
 
