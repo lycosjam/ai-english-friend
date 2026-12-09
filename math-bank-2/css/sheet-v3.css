@@ -585,6 +585,14 @@
 }
 .sh3-wc-st.is-wrong { background: #FEE2E2; color: #B91C1C; }
 .sh3-wc-st.is-unsure { background: #FEF3C7; color: #B45309; }
+.sh3-wc-pass {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #DCFCE7;
+  color: #15803D;
+}
 
 @media print {
   .pq-slot-tools,

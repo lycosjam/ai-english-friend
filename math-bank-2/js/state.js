@@ -588,6 +588,9 @@
     sheet.syncedAt = nowIso;
 
     const activeKeys = {};
+    const passedMatchIds = {};
+    let passedCount = 0;
+
     (sheet.rounds || []).forEach(function (round, rIdx) {
       const list = (round && (round.questions || round.items)) || [];
       list.forEach(function (q, qIdx) {
@@ -597,6 +600,26 @@
         if (stVal === 'wrong' || stVal === 'unsure') {
           activeKeys[qKey] = true;
           upsertWrongEntry(s, q, { status: stVal, sourceSheetId: sheet.id });
+        } else {
+          // 체크하지 않은 문항(= 맞은 문항): 기존 오답 목록과 대조해 맞힘 횟수만 +1 (자동 삭제 안 함)
+          let matched = (s.wrongNotes || []).find(function (w) {
+            return w && w.key === qKey && w.lastSheetId !== sheet.id;
+          });
+          if (!matched && q.templateId) {
+            matched = (s.wrongNotes || []).find(function (w) {
+              return w && w.templateId === q.templateId && w.lastSheetId !== sheet.id && !passedMatchIds[w.id];
+            });
+          }
+          if (matched) {
+            if (!Array.isArray(matched.passedSheetIds)) matched.passedSheetIds = [];
+            if (matched.passedSheetIds.indexOf(sheet.id) === -1) {
+              matched.passCount = (Number(matched.passCount) || 0) + 1;
+              matched.passedSheetIds.push(sheet.id);
+              matched.lastPassedAt = nowIso;
+              passedMatchIds[matched.id] = true;
+              passedCount += 1;
+            }
+          }
         }
       });
     });
@@ -609,6 +632,7 @@
       return true;
     });
 
+    sheet._lastPassedCount = passedCount;
     save();
     return sheet;
   }

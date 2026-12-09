@@ -1252,6 +1252,7 @@
           misconception: !!(w.misconception || q.misconception || (tpl && tpl.misconception)),
           itemCount: 0,
           totalWrongCount: 0,
+          totalPassCount: 0,
           hasWrong: false,
           hasUnsure: false,
           primaryStatus: stVal,
@@ -1265,6 +1266,7 @@
       const g = groupsMap[gk];
       g.itemCount += 1;
       g.totalWrongCount += wCnt;
+      g.totalPassCount += Math.max(0, Number(w.passCount) || 0);
       if (stVal === 'unsure') g.hasUnsure = true; else g.hasWrong = true;
       g.primaryStatus = g.hasWrong ? 'wrong' : 'unsure';
       if (lastAt && (!g.lastWrongAt || lastAt > g.lastWrongAt)) g.lastWrongAt = lastAt;

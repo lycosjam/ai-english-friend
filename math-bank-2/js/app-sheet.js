@@ -805,7 +805,8 @@
                       '<span class="sh3-wc-unit">' + A.esc(unitLbl) + '</span>' +
                       statusBadges +
                       '<span class="sh3-wc-pat">' + A.esc(g.patternLabel) + '</span>' +
-                      '<span class="sh3-wc-cnt' + (isHot ? ' is-hot' : '') + '">' + g.totalWrongCount + '회</span>' +
+                      (g.totalPassCount > 0 ? '<span class="sh3-wc-pass">맞힘 ' + g.totalPassCount + '회</span>' : '') +
+                      '<span class="sh3-wc-cnt' + (isHot ? ' is-hot' : '') + '">오답 ' + g.totalWrongCount + '회</span>' +
                     '</div>' +
                     '<div class="sh3-wc-prompt">' + A.esc(g.samplePrompt || '유형 문제') + '</div>' +
                   '</div>' +
@@ -1381,8 +1382,11 @@
       saveGradeBtn.addEventListener('click', function () {
         MathBank.sound.playPop();
         const draftMarks = (ss._gradingDraft && ss._gradingDraft.marks) || {};
-        MathBank.state.saveSheetGrading(activeGradingSheet.id, draftMarks);
-        ss._gradeSavedMsg = '채점이 저장되어 오답 노트에 반영되었습니다.';
+        const savedSheet = MathBank.state.saveSheetGrading(activeGradingSheet.id, draftMarks);
+        const pCnt = (savedSheet && savedSheet._lastPassedCount) || 0;
+        ss._gradeSavedMsg = pCnt > 0
+          ? ('채점이 저장되었습니다. (기존 오답 유형 맞힘 +' + pCnt + '회 반영)')
+          : '채점이 저장되어 오답 노트에 반영되었습니다.';
         renderSheetBuilder();
       });
     }
