@@ -418,8 +418,6 @@ export function mountMergeRpg(options = {}) {
         unmountMergeRpg({ invokeOnExit: true });
         return;
       case 'open-sim-modal':
-        mergeSfx.pop();
-        openModal(renderSimModalHTML(s, ui.selectedStage), true);
         return;
       case 'sim-tab':
         setSimTab(btn.dataset.tab);
