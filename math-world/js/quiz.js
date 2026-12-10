@@ -800,6 +800,7 @@
     let finished = false;
     let startTime = performance.now();
     let rafId = null;
+    const taRecords = [];
 
     function stopTimer() {
       if (rafId != null) {
@@ -862,6 +863,9 @@
         subHtml = '<div class="refund-pill" style="background:#F1F5F9;border-color:#94A3B8;color:#334155;">현재 최고 기록: ' + res.bestRecordSec.toFixed(2) + '초 (조금 더 빠르게 도전해 보자!)</div>';
       }
 
+      if (WorldApp.bankBridge && WorldApp.bankBridge.reportTimeAttack) {
+        WorldApp.bankBridge.reportTimeAttack(grade, stage, taRecords);
+      }
       onFinished(res);
 
       root.innerHTML =
@@ -976,6 +980,7 @@
         const q = questions[qIdx];
         const ok = String(Number(typed)) === String(Number(q.answer)) || typed === String(q.answer).trim();
         if (ok) {
+          taRecords.push({ q: q, correct: true });
           if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
           qIdx += 1;
           if (qIdx >= questions.length) {
@@ -987,6 +992,7 @@
             renderQuestion();
           }
         } else {
+          taRecords.push({ q: q, correct: false });
           if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playWrong();
           const elapsed = getElapsedSec();
           const res = WorldApp.state.applyTimeAttackResult(grade, stageIndex, elapsed, false);
@@ -1027,6 +1033,11 @@
   }
 
   WorldApp.quiz = {
+    openUnitQuizModal: function (opts) {
+      if (WorldApp.bankBridge && WorldApp.bankBridge.openUnitQuizModal) {
+        return WorldApp.bankBridge.openUnitQuizModal(opts);
+      }
+    },
     openQuestionModal: openQuestionModal,
     openClearSummaryModal: openClearSummaryModal,
     openMountainStageSelectModal: openMountainStageSelectModal,

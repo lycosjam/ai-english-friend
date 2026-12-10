@@ -181,6 +181,9 @@
     const mergeBtn = document.getElementById('btn-open-merge-rpg');
     if (mergeBtn) mergeBtn.classList.toggle('is-hidden', inDungeon || inArcade || inPokemon);
 
+    const unitBtn = document.getElementById('btn-open-unit-quiz');
+    if (unitBtn) unitBtn.classList.toggle('is-hidden', inDungeon || inArcade || inPokemon);
+
     const dailyRow = document.getElementById('hud-merge-daily-row');
     if (dailyRow) {
       dailyRow.classList.toggle('is-hidden', inArcade);
@@ -526,6 +529,9 @@
     const firstTry = dungeonSession.firstTryCount;
     const earned = dungeonSession.earnedCash;
 
+    if (WorldApp.bankBridge && WorldApp.bankBridge.reportMountainClear) {
+      WorldApp.bankBridge.reportMountainClear(dungeonSession);
+    }
     const clearInfo = WorldApp.state.applyDungeonClear(firstTry, total, dungeonSession.stageIndex);
     if (WorldApp.mergeRpg && WorldApp.mergeRpg.recordDungeonClear) {
       const mr = WorldApp.mergeRpg.recordDungeonClear('mountain', { correctCount: firstTry, promoted: clearInfo.outcome === 'up' });
@@ -571,6 +577,30 @@
         launchMountainStage(sameIdx, false);
       }
     );
+  }
+
+  function openUnitQuiz() {
+    if (!WorldApp.quiz || typeof WorldApp.quiz.openUnitQuizModal !== 'function') {
+      showToast('📘 단원 퀴즈를 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
+      return;
+    }
+    closeWeaponDrawer();
+    pauseEngine();
+    WorldApp.quiz.openUnitQuizModal({
+      childId: WorldApp.state.getActiveProfileId(),
+      grade: WorldApp.state.getGrade(),
+      count: 5,
+      onRewardCash: function (baseCash) {
+        const reward = WorldApp.state.calcQuestionCash ? WorldApp.state.calcQuestionCash() : { total: baseCash || 5 };
+        WorldApp.state.addCash(reward.total);
+        syncHUD();
+        return reward.total;
+      },
+      onClosed: function () {
+        engine.setPaused(false);
+        syncHUD();
+      }
+    });
   }
 
   function openShop() {
@@ -1222,6 +1252,8 @@
     if (pkNextBtn) pkNextBtn.addEventListener('click', startNextPokemonWordCycle);
     const mergeBtn = document.getElementById('btn-open-merge-rpg');
     if (mergeBtn) mergeBtn.addEventListener('click', openMergeRpg);
+    const unitBtn = document.getElementById('btn-open-unit-quiz');
+    if (unitBtn) unitBtn.addEventListener('click', openUnitQuiz);
 
     document.getElementById('btn-mute').addEventListener('click', function () {
       closeWeaponDrawer();
