@@ -1,0 +1,1056 @@
+/* =========================================================
+   js/bank-2-2-u4.js · 2학년 2학기 4단원 [시각과 시간] 문제은행
+   - 2022 개정 2-2 교과서(82~103쪽) & 수학익힘(53~68쪽) 100% 준수
+   - 7개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 26종 파라미터 템플릿
+   - 선행 금지: 초(seconds), 윤년(2월 29일) 절대 금지
+   ========================================================= */
+(function (global) {
+  'use strict';
+  const MathBank = (global.MathBank = global.MathBank || {});
+  const ko = MathBank.ko;
+
+  const NAMES = ['지아', '수찬', '민준', '서연', '하윤', '도윤', '재이', '시우', '연우', '세미', '혜린'];
+  const DOWS = ['일', '월', '화', '수', '목', '금', '토'];
+
+  function fmtClock(h, m) {
+    if (m === 0) return h + '시';
+    return h + '시 ' + m + '분';
+  }
+
+  function nextHour(h) {
+    return h === 12 ? 1 : h + 1;
+  }
+
+  function prevHour(h) {
+    return h === 1 ? 12 : h - 1;
+  }
+
+  function addMinutes(h, m, delta) {
+    let total = ((h % 12) * 60 + m + delta) % 720;
+    if (total < 0) total += 720;
+    const nh = Math.floor(total / 60) || 12;
+    const nm = total % 60;
+    return { h: nh, m: nm };
+  }
+
+  function uniqueChoices(rng, correct, candidates) {
+    const set = [correct];
+    candidates.forEach(function (c) {
+      if (c && set.indexOf(c) === -1 && set.length < 4) set.push(c);
+    });
+    return rng.shuffle(set);
+  }
+
+  const templates = [
+    /* ======================== LV.1 개념문제 (7종) ======================== */
+    {
+      id: 'u4_lv1_read_5min',
+      lessonIds: ['2-2-u4-l1'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const h = rng.int(1, 12);
+        const m = rng.int(1, 11) * 5;
+        const ans = fmtClock(h, m);
+        const d1 = fmtClock(nextHour(h), m);
+        const d2 = fmtClock(h, (m + 5) % 60 || 55);
+        const d3 = fmtClock(h, Math.max(5, m - 5));
+        return {
+          fp: 'u4_r5_' + h + '_' + m,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l1',
+          sourceTag: '교과서 개념',
+          prompt: '시계가 가리키는 시각을 바르게 읽은 것을 고르세요.',
+          speechText: '그림의 시계는 몇 시 몇 분을 가리키고 있나요?',
+          visual: { type: 'analog-clock', h: h, m: m },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [d1, d2, d3, fmtClock(prevHour(h), m), fmtClock(h, (m + 10) % 60 || 10)]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '짧은바늘(초록색)은 ' + h + '와 ' + nextHour(h) + ' 사이에 있으므로 ' + h + '시예요.',
+            '긴바늘(빨간색)은 숫자 ' + (m / 5) + '을 가리켜요. 숫자 1칸은 5분이에요.',
+            '5 × ' + (m / 5) + ' = ' + m + '분이므로 ' + ans + '예요!'
+          ],
+          explanation: '짧은바늘이 ' + h + '을 지나고 긴바늘이 ' + (m / 5) + '을 가리키므로 ' + ans + '입니다.',
+          parentTip: '5분 단위 시계 읽기는 5단 곱셈구구(5×숫자)와 연결하면 아이가 아주 빠르게 익힙니다.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv1_read_1min',
+      lessonIds: ['2-2-u4-l2'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const h = rng.int(1, 12);
+        const base5 = rng.int(0, 10) * 5;
+        const off = rng.int(1, 4);
+        const m = base5 + off;
+        const ans = fmtClock(h, m);
+        const d1 = fmtClock(h, Math.max(1, m - 1));
+        const d2 = fmtClock(h, Math.min(59, m + 1));
+        const d3 = fmtClock(nextHour(h), m);
+        return {
+          fp: 'u4_r1_' + h + '_' + m,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l2',
+          sourceTag: '교과서 개념',
+          prompt: '시계의 작은 눈금을 잘 보고 시각을 바르게 읽은 것을 고르세요.',
+          speechText: '작은 눈금을 보고 몇 시 몇 분인지 읽어 보세요.',
+          visual: { type: 'analog-clock', h: h, m: m },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [d1, d2, d3, fmtClock(prevHour(h), m), fmtClock(h, (m + 3) % 60 || 4)]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '짧은바늘이 ' + h + '을 지났으므로 ' + h + '시예요.',
+            '긴바늘은 ' + base5 + '분 눈금에서 작은 눈금 ' + off + '칸 더 갔어요.',
+            base5 + ' + ' + off + ' = ' + m + '분이므로 ' + ans + '예요!'
+          ],
+          explanation: '긴바늘이 ' + base5 + '분에서 ' + off + '칸 더 갔으므로 ' + ans + '입니다.',
+          parentTip: '5분 눈금에서 1, 2, 3, 4칸만 더 세어 읽는 연습을 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv1_before_read',
+      lessonIds: ['2-2-u4-l3'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const h = rng.int(1, 11);
+        const rem = rng.pick([5, 10, 15, 20]);
+        const m = 60 - rem;
+        const nh = nextHour(h);
+        const ans = nh + '시 ' + rem + '분 전';
+        return {
+          fp: 'u4_bef1_' + h + '_' + rem,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
+          sourceTag: '교과서 개념',
+          prompt: '<b>' + fmtClock(h, m) + '</b>을 ‘몇 시 몇 분 전’으로 바르게 읽은 것을 고르세요.',
+          speechText: fmtClock(h, m) + '을 몇 시 몇 분 전으로 읽으면 어떻게 될까요?',
+          visual: { type: 'analog-clock', h: h, m: m },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            h + '시 ' + rem + '분 전',
+            nh + '시 ' + (rem + 5) + '분 전',
+            nh + '시 ' + Math.max(1, rem - 5) + '분 전'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            fmtClock(h, m) + '은 곧 ' + nh + '시가 되려는 시각이에요.',
+            nh + '시가 되려면 60 − ' + m + ' = ' + rem + '분 남았어요.',
+            '따라서 ' + ans + '이라고 읽어요!'
+          ],
+          explanation: fmtClock(h, m) + '은 ' + nh + '시가 되기 ' + rem + '분 전이므로 ' + ans + '입니다.',
+          parentTip: '‘7시 50분 = 8시 10분 전’처럼 앞의 시가 1 커진다는 점을 꼭 짚어 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv1_hour_to_min',
+      lessonIds: ['2-2-u4-l4'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng, ctx) {
+        const hr = rng.pick([1, 1, 1, 2]);
+        const mn = rng.pick([5, 10, 15, 20, 25, 30, 35, 40, 45, 50]);
+        const total = hr * 60 + mn;
+        return {
+          fp: 'u4_h2m_' + hr + '_' + mn,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
+          sourceTag: '교과서 개념',
+          prompt: '□ 안에 알맞은 수를 써넣으세요.',
+          speechText: hr + '시간 ' + mn + '분은 모두 몇 분인가요?',
+          visual: { type: 'formula-card', html: '<b>' + hr + '시간 ' + mn + '분 =</b> <span class="inline-blank"></span> <b>분</b>' },
+          inputType: 'keypad',
+          unit: '분',
+          answer: String(total),
+          answerDisplay: total + '분',
+          hints: [
+            '1시간은 60분이에요.',
+            hr + '시간은 ' + (hr * 60) + '분이에요.',
+            (hr * 60) + ' + ' + mn + ' = ' + total + '분이에요!'
+          ],
+          explanation: '1시간 = 60분이므로 ' + hr + '시간 ' + mn + '분 = ' + (hr * 60) + '분 + ' + mn + '분 = ' + total + '분입니다.',
+          parentTip: '1시간 = 60분, 2시간 = 120분을 기본 짝꿍으로 익히게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv1_elapsed_same_hr',
+      lessonIds: ['2-2-u4-l5'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const h = rng.int(2, 9);
+        const m1 = rng.pick([5, 10, 15, 20]);
+        const dur = rng.pick([15, 20, 25, 30, 35]);
+        const m2 = m1 + dur;
+        return {
+          fp: 'u4_el1_' + h + '_' + m1 + '_' + dur,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
+          sourceTag: '교과서 개념',
+          prompt: '책을 읽기 시작한 시각과 다 읽은 시각입니다. 책을 읽는 데 걸린 시간은 몇 분인가요?',
+          speechText: fmtClock(h, m1) + '부터 ' + fmtClock(h, m2) + '까지 걸린 시간은 몇 분인가요?',
+          visual: {
+            type: 'analog-clock',
+            clocks: [
+              { h: h, m: m1, label: '시작 시각' },
+              { h: h, m: m2, label: '끝난 시각' }
+            ],
+            arrowLabel: '?분'
+          },
+          inputType: 'keypad',
+          unit: '분',
+          answer: String(dur),
+          answerDisplay: dur + '분',
+          hints: [
+            '시작 시각은 ' + fmtClock(h, m1) + ', 끝난 시각은 ' + fmtClock(h, m2) + '이에요.',
+            '같은 ' + h + '시 안이므로 끝난 분에서 시작한 분을 빼면 돼요.',
+            m2 + ' − ' + m1 + ' = ' + dur + '분 걸렸어요!'
+          ],
+          explanation: fmtClock(h, m1) + '부터 ' + fmtClock(h, m2) + '까지이므로 ' + m2 + ' − ' + m1 + ' = ' + dur + '분입니다.',
+          parentTip: '두 시계에서 긴바늘이 몇 칸(5분씩 몇 번) 움직였는지 손가락으로 짚어 보게 하세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv1_day_am_pm',
+      lessonIds: ['2-2-u4-l6'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng, ctx) {
+        const qs = [
+          { q: '하루는 모두 몇 시간인가요?', ans: '24', unit: '시간', h1: '오전 12시간과 오후 12시간이 합쳐져 하루가 돼요.', h2: '12 + 12 = 24시간이에요!' },
+          { q: '낮 12시부터 밤 12시까지는 모두 몇 시간인가요?', ans: '12', unit: '시간', h1: '낮 12시부터 밤 12시까지를 오후라고 해요.', h2: '오후는 모두 12시간이에요!' },
+          { q: '오전 9시부터 오전 12시(낮 12시)까지는 몇 시간인가요?', ans: '3', unit: '시간', h1: '9시에서 12시까지 몇 시간 지났는지 빼 보세요.', h2: '12 − 9 = 3시간이에요!' },
+          { q: '오후 2시부터 오후 7시까지는 몇 시간인가요?', ans: '5', unit: '시간', h1: '같은 오후이므로 7 − 2로 구해요.', h2: '7 − 2 = 5시간이에요!' },
+          { q: '오전 8시부터 오전 11시까지는 몇 시간인가요?', ans: '3', unit: '시간', h1: '같은 오전이므로 11 − 8로 구해요.', h2: '11 − 8 = 3시간이에요!' }
+        ];
+        const it = rng.pick(qs);
+        return {
+          fp: 'u4_day1_' + it.q.slice(0, 10),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
+          sourceTag: '교과서 개념',
+          prompt: it.q,
+          speechText: it.q,
+          inputType: 'keypad',
+          unit: it.unit,
+          answer: it.ans,
+          answerDisplay: it.ans + it.unit,
+          hints: [it.h1, it.h2, '정답은 ' + it.ans + it.unit + '이에요!'],
+          explanation: it.h1 + ' 따라서 ' + it.ans + it.unit + '입니다.',
+          parentTip: '밤 12시~낮 12시 = 오전(12시간), 낮 12시~밤 12시 = 오후(12시간), 합쳐 하루 = 24시간입니다.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv1_cal_basic',
+      lessonIds: ['2-2-u4-l7'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng, ctx) {
+        const mode = rng.int(0, 2);
+        if (mode === 0) {
+          const w = rng.int(2, 5);
+          const ans = w * 7;
+          return {
+            fp: 'u4_calw_' + w,
+            lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
+            sourceTag: '교과서 개념',
+            prompt: '<b>' + w + '주일</b>은 모두 며칠인가요?',
+            speechText: w + '주일은 모두 며칠인가요?',
+            visual: { type: 'formula-card', html: '<b>' + w + '주일 =</b> <span class="inline-blank"></span> <b>일</b>' },
+            inputType: 'keypad',
+            unit: '일',
+            answer: String(ans),
+            answerDisplay: ans + '일',
+            hints: ['1주일은 7일이에요.', '7단 곱셈구구로 7 × ' + w + '을 계산해 보세요.', '7 × ' + w + ' = ' + ans + '일이에요!'],
+            explanation: '1주일 = 7일이므로 ' + w + '주일 = 7 × ' + w + ' = ' + ans + '일입니다.',
+            parentTip: '달력에서 한 줄이 7일(일~토)임을 짚어 주면 1주일 = 7일을 자연스럽게 외웁니다.'
+          };
+        }
+        if (mode === 1) {
+          const mExtra = rng.int(1, 9);
+          const ans = 12 + mExtra;
+          return {
+            fp: 'u4_caly_' + mExtra,
+            lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
+            sourceTag: '교과서 개념',
+            prompt: '<b>1년 ' + mExtra + '개월</b>은 모두 몇 개월인가요?',
+            speechText: '1년 ' + mExtra + '개월은 모두 몇 개월인가요?',
+            visual: { type: 'formula-card', html: '<b>1년 ' + mExtra + '개월 =</b> <span class="inline-blank"></span> <b>개월</b>' },
+            inputType: 'keypad',
+            unit: '개월',
+            answer: String(ans),
+            answerDisplay: ans + '개월',
+            hints: ['1년은 1월부터 12월까지 12개월이에요.', '12개월에 ' + mExtra + '개월을 더해요.', '12 + ' + mExtra + ' = ' + ans + '개월이에요!'],
+            explanation: '1년 = 12개월이므로 12 + ' + mExtra + ' = ' + ans + '개월입니다.',
+            parentTip: '1년 = 12개월 개념은 아이 생일이 몇 월인지 함께 이야기하며 익히면 좋습니다.'
+          };
+        }
+        const m31 = rng.pick([1, 3, 5, 7, 8, 10, 12]);
+        const m30 = rng.pick([4, 6, 9, 11]);
+        const ask31 = rng.bool();
+        const target = ask31 ? m31 : m30;
+        const ans = ask31 ? '31' : '30';
+        return {
+          fp: 'u4_calmd_' + target,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
+          sourceTag: '교과서 개념',
+          prompt: '<b>' + target + '월</b>은 마지막 날이 며칠까지 있나요?',
+          speechText: target + '월은 며칠까지 있나요?',
+          inputType: 'keypad',
+          unit: '일',
+          answer: ans,
+          answerDisplay: ans + '일',
+          hints: [
+            '주먹을 쥐고 튀어나온 뼈는 31일, 들어간 곳은 30일(2월은 28일)이에요.',
+            '31일까지 있는 달: 1, 3, 5, 7, 8, 10, 12월 / 30일까지 있는 달: 4, 6, 9, 11월',
+            target + '월은 ' + ans + '일까지 있어요!'
+          ],
+          explanation: target + '월은 ' + ans + '일까지 있는 달입니다.',
+          parentTip: '주먹 마디로 큰달(31일)과 작은달(30일) 세는 법을 아이와 함께 해 보세요!'
+        };
+      }
+    },
+
+    /* ======================== LV.2 유형문제 (7종) ======================== */
+    {
+      id: 'u4_lv2_read_near_hour',
+      lessonIds: ['2-2-u4-l1', '2-2-u4-l2'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const h = rng.int(1, 11);
+        const m = rng.pick([47, 51, 52, 53, 54, 56, 57, 58]);
+        const ans = fmtClock(h, m);
+        const nh = nextHour(h);
+        return {
+          fp: 'u4_near_' + h + '_' + m,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l2',
+          sourceTag: '익힘 핵심유형',
+          prompt: '짧은바늘의 위치에 주의하여 시계가 가리키는 시각을 고르세요.',
+          speechText: '짧은바늘 위치에 주의하여 시계의 시각을 읽어 보세요.',
+          visual: { type: 'analog-clock', h: h, m: m },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            fmtClock(nh, m),
+            fmtClock(h, m - 2),
+            fmtClock(nh, 60 - m)
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '짧은바늘이 ' + nh + '에 아주 가깝지만 아직 ' + nh + '을 넘지 않았어요!',
+            '따라서 ' + nh + '시가 아니라 ' + h + '시예요.',
+            '긴바늘이 ' + m + '분을 가리키므로 ' + ans + '예요!'
+          ],
+          explanation: '긴바늘이 12를 넘기 전이므로 짧은바늘은 아직 ' + nh + '에 닿지 않았습니다. 따라서 ' + ans + '입니다.',
+          parentTip: '50~59분일 때 다음 시로 잘못 읽기 쉽습니다. ‘긴바늘이 12를 지나야 다음 시!’를 강조해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv2_before_to_normal',
+      lessonIds: ['2-2-u4-l3'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.5,
+      generate: function (rng, ctx) {
+        const nh = rng.int(2, 12);
+        const rem = rng.pick([3, 5, 7, 8, 10, 12, 15, 18, 20]);
+        const h = prevHour(nh);
+        const m = 60 - rem;
+        const ans = fmtClock(h, m);
+        return {
+          fp: 'u4_b2n_' + nh + '_' + rem,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
+          sourceTag: '익힘 핵심유형',
+          prompt: '<b>' + nh + '시 ' + rem + '분 전</b>과 같은 시각을 고르세요.',
+          speechText: nh + '시 ' + rem + '분 전은 몇 시 몇 분인가요?',
+          visual: { type: 'formula-card', html: '<b>' + nh + '시 ' + rem + '분 전 =</b> <span class="inline-blank sm"></span> <b>시</b> <span class="inline-blank sm"></span> <b>분</b>' },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            fmtClock(nh, rem),
+            fmtClock(nh, m),
+            fmtClock(h, rem)
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            nh + '시가 아직 되지 않았으므로 ' + h + '시예요.',
+            '분은 60분에서 ' + rem + '분을 빼서 구해요.',
+            '60 − ' + rem + ' = ' + m + '분이므로 ' + ans + '예요!'
+          ],
+          explanation: nh + '시보다 ' + rem + '분 전이므로 시는 ' + h + '시, 분은 60 − ' + rem + ' = ' + m + '분 → ' + ans + '입니다.',
+          parentTip: '‘몇 분 전’은 시는 1 작아지고, 분은 60에서 빼면 된다고 정리해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv2_min_to_hr',
+      lessonIds: ['2-2-u4-l4'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.5,
+      generate: function (rng, ctx) {
+        const hr = rng.pick([1, 2]);
+        const mn = rng.pick([10, 15, 20, 25, 30, 35, 40, 45, 50]);
+        const total = hr * 60 + mn;
+        const ans = hr + '시간 ' + mn + '분';
+        return {
+          fp: 'u4_m2h_' + total,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
+          sourceTag: '익힘 핵심유형',
+          prompt: '<b>' + total + '분</b>을 몇 시간 몇 분으로 바르게 나타낸 것을 고르세요.',
+          speechText: total + '분은 몇 시간 몇 분인가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            hr + '시간 ' + (mn + 10 <= 55 ? mn + 10 : mn - 10) + '분',
+            (hr === 1 ? 2 : 1) + '시간 ' + mn + '분',
+            hr + '시간 ' + Math.max(5, mn - 5) + '분'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '1시간은 60분, 2시간은 120분이에요.',
+            total + '분에서 ' + (hr * 60) + '분(=' + hr + '시간)을 빼면 ' + mn + '분이 남아요.',
+            '따라서 ' + ans + '이에요!'
+          ],
+          explanation: total + '분 = ' + (hr * 60) + '분 + ' + mn + '분 = ' + ans + '입니다.',
+          parentTip: '100분 = 1시간 40분처럼 60씩 묶어 덜어내는 연습을 많이 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv2_compare_time',
+      lessonIds: ['2-2-u4-l4', '2-2-u4-l5'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.5,
+      generate: function (rng, ctx) {
+        const m1 = rng.pick([70, 75, 80, 85, 90, 95, 100, 105, 110, 130]);
+        const delta = rng.pick([-15, -10, 0, 10, 15, 20]);
+        const m2 = Math.max(65, m1 + delta);
+        const h1 = Math.floor(m1 / 60), r1 = m1 % 60;
+        const leftTxt = h1 + '시간 ' + r1 + '분';
+        const rightTxt = m2 + '분';
+        const ans = m1 > m2 ? '>' : (m1 < m2 ? '<' : '=');
+        return {
+          fp: 'u4_tcmp_' + m1 + '_' + m2,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
+          sourceTag: '익힘 핵심유형',
+          prompt: '두 시간의 길이를 비교하여 ○ 안에 <b>&gt;, =, &lt;</b>를 알맞게 써넣으세요.',
+          speechText: leftTxt + '과 ' + rightTxt + ' 중 어느 시간이 더 긴가요?',
+          visual: { type: 'compare-box', left: leftTxt, right: rightTxt },
+          inputType: 'compare',
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '왼쪽 시간을 모두 분으로 바꾸어 비교해 보세요.',
+            leftTxt + ' = ' + (h1 * 60) + ' + ' + r1 + ' = ' + m1 + '분이에요.',
+            m1 + '분 ' + ans + ' ' + m2 + '분이므로 ' + ans + '예요!'
+          ],
+          explanation: leftTxt + ' = ' + m1 + '분이므로 ' + m1 + '분 ' + ans + ' ' + m2 + '분입니다.',
+          parentTip: '시간 비교는 모두 ‘분’으로 통일하면 헷갈리지 않습니다.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv2_end_time_simple',
+      lessonIds: ['2-2-u4-l5', '2-2-u4-l1'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const h = rng.int(1, 9);
+        const m = rng.pick([10, 15, 20, 25]);
+        const addH = rng.pick([1, 2]);
+        const addM = rng.pick([10, 15, 20, 25]);
+        const end = addMinutes(h, m, addH * 60 + addM);
+        const ans = fmtClock(end.h, end.m);
+        return {
+          fp: 'u4_end1_' + h + '_' + m + '_' + addH + '_' + addM,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
+          sourceTag: '익힘 핵심유형',
+          prompt: '그림의 시각에서 <b>' + addH + '시간 ' + addM + '분 뒤</b>는 몇 시 몇 분인가요?',
+          speechText: fmtClock(h, m) + '에서 ' + addH + '시간 ' + addM + '분 뒤는 몇 시 몇 분인가요?',
+          visual: {
+            type: 'time-line',
+            nodes: [
+              { label: fmtClock(h, m) },
+              { label: fmtClock(h + addH, m) },
+              { label: '?', blank: true }
+            ],
+            hops: ['+' + addH + '시간', '+' + addM + '분']
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            fmtClock(end.h + 1, end.m),
+            fmtClock(end.h, end.m + 5 <= 55 ? end.m + 5 : end.m - 5),
+            fmtClock(end.h, Math.max(5, end.m - 10))
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            fmtClock(h, m) + '에서 ' + addH + '시간 뒤는 ' + fmtClock(h + addH, m) + '이에요.',
+            '거기서 ' + addM + '분을 더하면 ' + (m + addM) + '분이 돼요.',
+            '따라서 ' + ans + '이에요!'
+          ],
+          explanation: fmtClock(h, m) + ' → (+' + addH + '시간) ' + fmtClock(h + addH, m) + ' → (+' + addM + '분) ' + ans + '입니다.',
+          parentTip: '시간 수직선처럼 ‘시간 먼저 더하고 분 더하기’로 단계를 나누어 계산하면 정확합니다.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv2_am_to_pm',
+      lessonIds: ['2-2-u4-l6'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const amH = rng.int(8, 11);
+        const pmH = rng.int(1, 5);
+        const dur = (12 - amH) + pmH;
+        return {
+          fp: 'u4_ampm_' + amH + '_' + pmH,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
+          sourceTag: '익힘 핵심유형',
+          prompt: '<b>오전 ' + amH + '시</b>부터 같은 날 <b>오후 ' + pmH + '시</b>까지는 모두 몇 시간인가요?',
+          speechText: '오전 ' + amH + '시부터 오후 ' + pmH + '시까지는 몇 시간인가요?',
+          visual: {
+            type: 'time-line',
+            nodes: [{ label: '오전 ' + amH + '시' }, { label: '낮 12시' }, { label: '오후 ' + pmH + '시' }],
+            hops: ['+' + (12 - amH) + '시간', '+' + pmH + '시간']
+          },
+          inputType: 'keypad',
+          unit: '시간',
+          answer: String(dur),
+          answerDisplay: dur + '시간',
+          hints: [
+            '오전에서 오후로 넘어갈 때는 낮 12시를 기준으로 나누어 세어요.',
+            '오전 ' + amH + '시 → 낮 12시는 ' + (12 - amH) + '시간, 낮 12시 → 오후 ' + pmH + '시는 ' + pmH + '시간이에요.',
+            (12 - amH) + ' + ' + pmH + ' = ' + dur + '시간이에요!'
+          ],
+          explanation: '오전 ' + amH + '시부터 낮 12시까지 ' + (12 - amH) + '시간, 낮 12시부터 오후 ' + pmH + '시까지 ' + pmH + '시간이므로 모두 ' + dur + '시간입니다.',
+          parentTip: '낮 12시를 징검다리로 삼아 앞뒤 시간을 따로 더해 주는 전략이 핵심입니다.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv2_cal_read_dow',
+      lessonIds: ['2-2-u4-l7'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 2.1,
+      generate: function (rng, ctx) {
+        const month = rng.pick([3, 5, 7, 8, 10]);
+        const startDow = rng.int(0, 6);
+        const day1 = rng.int(4, 12);
+        const weeks = rng.pick([1, 2]);
+        const targetDay = day1 + weeks * 7;
+        const dow = DOWS[(startDow + day1 - 1) % 7];
+        return {
+          fp: 'u4_cal2_' + month + '_' + startDow + '_' + day1 + '_' + weeks,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
+          sourceTag: '익힘 핵심유형',
+          prompt: month + '월 달력에서 <b>' + day1 + '일</b>(' + dow + '요일)로부터 꼭 <b>' + weeks + '주일 뒤</b>는 ' + month + '월 며칠인가요?',
+          speechText: month + '월 ' + day1 + '일에서 ' + weeks + '주일 뒤는 며칠인가요?',
+          visual: {
+            type: 'mini-calendar',
+            month: month, startDow: startDow, daysInMonth: 31,
+            highlights: [{ day: day1, tag: '기준' }]
+          },
+          inputType: 'keypad',
+          unit: '일',
+          answer: String(targetDay),
+          answerDisplay: month + '월 ' + targetDay + '일 (' + dow + '요일)',
+          hints: [
+            '1주일은 7일이므로 ' + weeks + '주일은 ' + (weeks * 7) + '일이에요.',
+            '달력에서 ' + day1 + '일의 바로 아래로 ' + weeks + '칸 내려가도 바로 찾을 수 있어요!',
+            day1 + ' + ' + (weeks * 7) + ' = ' + targetDay + '일이에요!'
+          ],
+          explanation: weeks + '주일은 ' + (weeks * 7) + '일이므로 ' + day1 + ' + ' + (weeks * 7) + ' = ' + targetDay + '일(' + dow + '요일)입니다.',
+          parentTip: '달력에서 같은 세로줄은 모두 같은 요일이고 아래로 한 칸마다 7씩 커짐을 확인해 보세요.'
+        };
+      }
+    },
+
+    /* ======================== LV.3 응용문제 (6종) ======================== */
+    {
+      id: 'u4_lv3_cross_hour_elapsed',
+      lessonIds: ['2-2-u4-l5', '2-2-u4-l1', '2-2-u4-l2'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 2.2,
+      generate: function (rng, ctx) {
+        const h1 = rng.int(1, 10);
+        const m1 = rng.pick([35, 40, 45, 50]);
+        const afterMin = rng.pick([10, 15, 20, 25, 30]);
+        const h2 = nextHour(h1);
+        const dur = (60 - m1) + afterMin;
+        return {
+          fp: 'u4_cross_' + h1 + '_' + m1 + '_' + afterMin,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
+          sourceTag: '응용 · 정시 넘기기',
+          prompt: '미술 수업을 시작한 시각과 끝난 시각입니다. 미술 수업을 한 시간은 모두 몇 분인가요?',
+          speechText: fmtClock(h1, m1) + '부터 ' + fmtClock(h2, afterMin) + '까지 걸린 시간은 몇 분인가요?',
+          visual: {
+            type: 'analog-clock',
+            clocks: [
+              { h: h1, m: m1, label: '시작: ' + fmtClock(h1, m1) },
+              { h: h2, m: afterMin, label: '끝: ' + fmtClock(h2, afterMin) }
+            ],
+            arrowLabel: '?분'
+          },
+          inputType: 'keypad',
+          unit: '분',
+          answer: String(dur),
+          answerDisplay: dur + '분',
+          hints: [
+            '정시인 ' + h2 + '시를 기준으로 나누어 계산해 보세요.',
+            fmtClock(h1, m1) + ' → ' + h2 + '시까지 ' + (60 - m1) + '분, ' + h2 + '시 → ' + fmtClock(h2, afterMin) + '까지 ' + afterMin + '분이에요.',
+            (60 - m1) + ' + ' + afterMin + ' = ' + dur + '분이에요!'
+          ],
+          explanation: fmtClock(h1, m1) + '에서 ' + h2 + '시까지 ' + (60 - m1) + '분, ' + h2 + '시에서 ' + fmtClock(h2, afterMin) + '까지 ' + afterMin + '분이므로 모두 ' + dur + '분입니다.',
+          parentTip: '정시를 넘어가는 걸린 시간은 ‘정시까지 남은 분 + 정시 이후 분’ 2단계로 쪼개면 쉽습니다.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv3_cross_hour_end',
+      lessonIds: ['2-2-u4-l5', '2-2-u4-l3'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 2.1,
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const h1 = rng.int(1, 9);
+        const m1 = rng.pick([35, 40, 45, 50]);
+        const dur = rng.pick([25, 30, 35, 40, 45]);
+        const end = addMinutes(h1, m1, dur);
+        const ans = fmtClock(end.h, end.m);
+        return {
+          fp: 'u4_cend_' + h1 + '_' + m1 + '_' + dur,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
+          sourceTag: '응용 · 끝난 시각',
+          prompt: ko.w(name, '은/는') + ' <b>' + fmtClock(h1, m1) + '</b>부터 <b>' + dur + '분</b> 동안 피아노를 연습했습니다. 연습이 끝난 시각은 몇 시 몇 분인가요?',
+          speechText: fmtClock(h1, m1) + '부터 ' + dur + '분 동안 연습하면 몇 시 몇 분에 끝나나요?',
+          visual: { type: 'digital-clock', h: h1, m: m1, label: '시작 시각' },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            fmtClock(h1, Math.min(55, m1 + 10)),
+            fmtClock(end.h, (end.m + 10) % 60),
+            fmtClock(end.h, Math.max(5, end.m - 5)),
+            fmtClock(nextHour(end.h), end.m),
+            fmtClock(end.h, (end.m + 15) % 60)
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            fmtClock(h1, m1) + '에서 다음 정시(' + end.h + '시)까지 ' + (60 - m1) + '분이 걸려요.',
+            '전체 ' + dur + '분 중 ' + (60 - m1) + '분을 쓰고 나면 ' + end.m + '분이 남아요.',
+            end.h + '시에서 ' + end.m + '분 더 지나면 ' + ans + '이에요!'
+          ],
+          explanation: (60 - m1) + '분이 지나면 ' + end.h + '시가 되고, 나머지 ' + end.m + '분이 더 지나면 ' + ans + '입니다.',
+          parentTip: '60분을 채워 정시를 먼저 만든 뒤 남은 분을 더하는 ‘60 만들기’ 연습을 해 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv3_before_elapsed',
+      lessonIds: ['2-2-u4-l3', '2-2-u4-l4'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 2.0,
+      generate: function (rng, ctx) {
+        const targetH = rng.int(3, 10);
+        const rem = rng.pick([10, 15, 20]);
+        const after = rng.pick([15, 20, 25, 30]);
+        const dur = rem + after;
+        return {
+          fp: 'u4_bela_' + targetH + '_' + rem + '_' + after,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
+          sourceTag: '응용 · 몇 분 전 연계',
+          prompt: '공연이 <b>' + targetH + '시 ' + rem + '분 전</b>에 시작하여 <b>' + fmtClock(targetH, after) + '</b>에 끝났습니다. 공연을 한 시간은 모두 몇 분인가요?',
+          speechText: targetH + '시 ' + rem + '분 전에 시작해서 ' + fmtClock(targetH, after) + '에 끝났다면 모두 몇 분인가요?',
+          inputType: 'keypad',
+          unit: '분',
+          answer: String(dur),
+          answerDisplay: dur + '분',
+          hints: [
+            targetH + '시 ' + rem + '분 전부터 ' + targetH + '시까지는 딱 ' + rem + '분이에요!',
+            targetH + '시부터 ' + fmtClock(targetH, after) + '까지는 ' + after + '분이에요.',
+            rem + ' + ' + after + ' = ' + dur + '분이에요!'
+          ],
+          explanation: targetH + '시까지 ' + rem + '분, ' + targetH + '시 이후 ' + after + '분이므로 모두 ' + rem + ' + ' + after + ' = ' + dur + '분입니다.',
+          parentTip: '‘몇 분 전’ 표현을 이용하면 정시까지 남은 시간을 계산하지 않고도 바로 더할 수 있습니다!'
+        };
+      }
+    },
+    {
+      id: 'u4_lv3_am_pm_word',
+      lessonIds: ['2-2-u4-l6', '2-2-u4-l4'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 2.0,
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const startAm = rng.int(9, 11);
+        const durH = rng.int(4, 7);
+        const endPm = startAm + durH - 12;
+        const ans = '오후 ' + endPm + '시';
+        return {
+          fp: 'u4_ampmw_' + startAm + '_' + durH,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
+          sourceTag: '응용 · 하루의 시간',
+          prompt: ko.w(name, '은/는') + ' <b>오전 ' + startAm + '시</b>에 동물원에 들어가서 <b>' + durH + '시간</b> 동안 구경했습니다. 동물원에서 나온 시각은 언제인가요?',
+          speechText: '오전 ' + startAm + '시부터 ' + durH + '시간 뒤는 오전 또는 오후 몇 시인가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            '오전 ' + endPm + '시',
+            '오후 ' + (endPm + 1) + '시',
+            '오후 ' + (endPm > 1 ? endPm - 1 : endPm + 2) + '시',
+            '오전 ' + (endPm + 1) + '시'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '오전 ' + startAm + '시에서 낮 12시까지는 ' + (12 - startAm) + '시간이 지나요.',
+            '전체 ' + durH + '시간 중 남은 시간은 ' + durH + ' − ' + (12 - startAm) + ' = ' + endPm + '시간이에요.',
+            '낮 12시에서 ' + endPm + '시간이 더 지나면 ' + ans + '예요!'
+          ],
+          explanation: '낮 12시까지 ' + (12 - startAm) + '시간이 지나고 남은 ' + endPm + '시간이 지나면 ' + ans + '입니다.',
+          parentTip: '낮 12시를 지나면 오전이 ‘오후’로 바뀐다는 점을 확인해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv3_cal_cross_days',
+      lessonIds: ['2-2-u4-l7'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 2.1,
+      generate: function (rng, ctx) {
+        const month = rng.pick([4, 6, 9, 11]); // 30일 달
+        const startDow = rng.int(0, 6);
+        const day1 = rng.int(10, 18);
+        const addDays = rng.pick([9, 10, 11, 12]);
+        const targetDay = day1 + addDays;
+        const dow1 = DOWS[(startDow + day1 - 1) % 7];
+        const targetDow = DOWS[(startDow + targetDay - 1) % 7] + '요일';
+        return {
+          fp: 'u4_caldow_' + month + '_' + startDow + '_' + day1 + '_' + addDays,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
+          sourceTag: '응용 · 달력 요일',
+          prompt: month + '월 <b>' + day1 + '일</b>(' + dow1 + '요일)로부터 <b>' + addDays + '일 뒤</b>는 무슨 요일인가요?',
+          speechText: month + '월 ' + day1 + '일 ' + dow1 + '요일에서 ' + addDays + '일 뒤는 무슨 요일인가요?',
+          visual: {
+            type: 'mini-calendar',
+            month: month, startDow: startDow, daysInMonth: 30,
+            highlights: [{ day: day1, tag: '출발' }]
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, targetDow, [
+            DOWS[(startDow + targetDay) % 7] + '요일',
+            DOWS[(startDow + targetDay + 5) % 7] + '요일',
+            dow1 + '요일',
+            DOWS[(startDow + targetDay + 1) % 7] + '요일'
+          ]),
+          answer: targetDow,
+          answerDisplay: targetDow + ' (' + month + '월 ' + targetDay + '일)',
+          hints: [
+            day1 + '일에서 ' + addDays + '일 뒤는 ' + day1 + ' + ' + addDays + ' = ' + targetDay + '일이에요.',
+            '달력에서 ' + targetDay + '일이 어느 요일 줄에 있는지 찾아보세요.',
+            targetDay + '일은 ' + targetDow + '이에요!'
+          ],
+          explanation: day1 + ' + ' + addDays + ' = ' + targetDay + '일이며 달력에서 ' + targetDay + '일은 ' + targetDow + '입니다.',
+          parentTip: '7일 뒤(같은 요일)로 한 칸 내려간 뒤 남은 ' + (addDays - 7) + '일만큼 오른쪽으로 세는 방법도 알려 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv3_sum_activities',
+      lessonIds: ['2-2-u4-l4', '2-2-u4-l5'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 2.0,
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const a = rng.pick([35, 40, 45, 50]);
+        const b = rng.pick([25, 30, 35, 40]);
+        const total = a + b;
+        const hr = Math.floor(total / 60);
+        const mn = total % 60;
+        const ans = hr + '시간 ' + mn + '분';
+        return {
+          fp: 'u4_act_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
+          sourceTag: '응용 · 시간의 합',
+          prompt: ko.w(name, '은/는') + ' 줄넘기를 <b>' + a + '분</b> 하고, 자전거를 <b>' + b + '분</b> 탔습니다. 운동한 시간은 모두 몇 시간 몇 분인가요?',
+          speechText: a + '분과 ' + b + '분을 합치면 모두 몇 시간 몇 분인가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            hr + '시간 ' + (mn + 10 <= 55 ? mn + 10 : mn - 10) + '분',
+            '2시간 ' + mn + '분',
+            hr + '시간 ' + (mn + 5 <= 55 ? mn + 5 : mn - 5) + '분',
+            hr + '시간 ' + (mn + 20 <= 55 ? mn + 20 : mn - 15) + '분'
+          ]),
+          answer: ans,
+          answerDisplay: ans + ' (' + total + '분)',
+          hints: [
+            '먼저 분끼리 모두 더해요: ' + a + ' + ' + b + ' = ' + total + '분',
+            '60분은 1시간이므로 ' + total + '분에서 60분을 1시간으로 바꿔요.',
+            total + '분 = 60분 + ' + mn + '분 = ' + ans + '이에요!'
+          ],
+          explanation: a + '분 + ' + b + '분 = ' + total + '분 = ' + ans + '입니다.',
+          parentTip: '합이 60분을 넘을 때 1시간으로 받아올림하는 감각이 3학년 시간 덧셈의 기초가 됩니다.'
+        };
+      }
+    },
+
+    /* ======================== LV.4 ★심화문제 (6종) ======================== */
+    {
+      id: 'u4_lv4_reverse_start',
+      lessonIds: ['2-2-u4-l5', '2-2-u4-l2', '2-2-u4-l3'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.5,
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const endH = rng.int(2, 11);
+        const endM = rng.pick([10, 15, 20, 25]);
+        const dur = rng.pick([30, 35, 40, 45, 50]);
+        const st = addMinutes(endH, endM, -dur);
+        const ans = fmtClock(st.h, st.m);
+        return {
+          fp: 'u4_rev_' + endH + '_' + endM + '_' + dur,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
+          sourceTag: '★심화 · 거꾸로 추론',
+          prompt: ko.w(name, '이/가') + ' 그림 그리기를 <b>' + dur + '분</b> 동안 하고 끝냈더니 시계가 <b>' + fmtClock(endH, endM) + '</b>을 가리켰습니다. 그림 그리기를 시작한 시각은 몇 시 몇 분인가요?',
+          speechText: dur + '분 동안 그림을 그려서 ' + fmtClock(endH, endM) + '에 끝났다면 시작한 시각은 몇 시 몇 분인가요?',
+          visual: { type: 'analog-clock', h: endH, m: endM, label: '끝난 시각' },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            fmtClock(st.h, (st.m + 10) % 60),
+            fmtClock(endH, endM + 10),
+            fmtClock(st.h, Math.max(5, st.m - 5)),
+            fmtClock(nextHour(st.h), st.m)
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '끝난 시각 ' + fmtClock(endH, endM) + '에서 ' + dur + '분을 거꾸로 되돌아가요!',
+            '먼저 ' + endM + '분 되돌아가면 딱 ' + endH + '시가 돼요. 이제 ' + (dur - endM) + '분만 더 되돌아가면 돼요.',
+            endH + '시에서 ' + (dur - endM) + '분 전은 ' + ans + '이에요!'
+          ],
+          explanation: fmtClock(endH, endM) + ' → (−' + endM + '분) ' + endH + '시 → (−' + (dur - endM) + '분) ' + ans + '입니다.',
+          parentTip: '‘끝난 시각 → 정시로 되돌아가기 → 남은 분 더 되돌아가기’ 2단계 역산 전략을 연습해 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv4_fast_slow_clock',
+      lessonIds: ['2-2-u4-l1', '2-2-u4-l2', '2-2-u4-l3'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.5,
+      generate: function (rng, ctx) {
+        const isFast = rng.bool();
+        const err = rng.pick([5, 10, 12, 15]);
+        const realH = rng.int(2, 10);
+        const realM = rng.pick([15, 20, 25, 30, 35, 40]);
+        const shown = addMinutes(realH, realM, isFast ? err : -err);
+        const ans = fmtClock(realH, realM);
+        const trap = addMinutes(shown.h, shown.m, isFast ? err : -err);
+        return {
+          fp: 'u4_brk_' + (isFast ? 'f' : 's') + '_' + realH + '_' + realM + '_' + err,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l2',
+          sourceTag: '★심화 · 고장 난 시계',
+          prompt: '실제 시각보다 <b>' + err + '분 ' + (isFast ? '빠른' : '느린') + '</b> 시계가 그림과 같이 가리키고 있습니다. 지금의 <b>바른 시각</b>은 몇 시 몇 분인가요?',
+          speechText: '실제보다 ' + err + '분 ' + (isFast ? '빠른' : '느린') + ' 시계가 ' + fmtClock(shown.h, shown.m) + '을 가리키면 지금 바른 시각은 몇 시 몇 분인가요?',
+          visual: { type: 'analog-clock', h: shown.h, m: shown.m, label: '고장 난 시계' },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            fmtClock(trap.h, trap.m),
+            fmtClock(shown.h, shown.m),
+            fmtClock(realH, (realM + 5) % 60),
+            fmtClock(realH, (realM + 10) % 60),
+            fmtClock(nextHour(realH), realM)
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '고장 난 시계가 가리키는 시각은 ' + fmtClock(shown.h, shown.m) + '이에요.',
+            isFast ? (err + '분 빠른 시계이므로 바른 시각은 ' + err + '분 더 전이에요! (' + err + '분을 빼요)') : (err + '분 느린 시계이므로 바른 시각은 ' + err + '분 더 뒤예요! (' + err + '분을 더해요)'),
+            '따라서 지금 바른 시각은 ' + ans + '이에요!'
+          ],
+          explanation: '시계가 ' + fmtClock(shown.h, shown.m) + '을 가리키고 ' + err + '분 ' + (isFast ? '빠르므로 ' + err + '분을 빼면 ' : '느리므로 ' + err + '분을 더하면 ') + ans + '입니다.',
+          parentTip: '‘빠른 시계는 빼고, 느린 시계는 더한다’를 헷갈리기 쉬우니 실제 시계 바늘을 떠올려 확인해 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv4_schedule_gap',
+      lessonIds: ['2-2-u4-l4', '2-2-u4-l5'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.5,
+      generate: function (rng, ctx) {
+        const classLen = rng.pick([40, 45]);
+        const breakLen = rng.pick([10, 15]);
+        const startH = 9;
+        const startM = 0;
+        const totalMin = classLen * 2 + breakLen;
+        const end = addMinutes(startH, startM, totalMin);
+        const ans = fmtClock(end.h, end.m);
+        return {
+          fp: 'u4_sched_' + classLen + '_' + breakLen,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
+          sourceTag: '★심화 · 시간표 추론',
+          prompt: '수업 한 교시는 <b>' + classLen + '분</b>이고, 쉬는 시간은 <b>' + breakLen + '분</b>입니다. 1교시가 <b>오전 9시</b>에 시작했을 때, <b>2교시가 끝나는 시각</b>은 몇 시 몇 분인가요?',
+          speechText: '한 교시가 ' + classLen + '분, 쉬는 시간이 ' + breakLen + '분일 때 9시에 시작하면 2교시가 끝나는 시각은 몇 시 몇 분인가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            fmtClock(end.h, (end.m + breakLen) % 60),
+            fmtClock(end.h, Math.max(0, end.m - breakLen)),
+            fmtClock(end.h + 1, end.m)
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '1교시(' + classLen + '분) + 쉬는 시간(' + breakLen + '분) + 2교시(' + classLen + '분)가 지나요!',
+            '모두 ' + classLen + ' + ' + breakLen + ' + ' + classLen + ' = ' + totalMin + '분 = 1시간 ' + (totalMin - 60) + '분이에요.',
+            '9시에서 1시간 ' + (totalMin - 60) + '분 뒤는 ' + ans + '이에요!'
+          ],
+          explanation: '총 걸린 시간은 ' + classLen + ' + ' + breakLen + ' + ' + classLen + ' = ' + totalMin + '분(= 1시간 ' + (totalMin - 60) + '분)이므로 9시에서 더하면 ' + ans + '입니다.',
+          parentTip: '2교시 끝날 때까지 쉬는 시간은 2번이 아니라 ‘1번’만 들어간다는 점을 짚어 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv4_sleep_overnight',
+      lessonIds: ['2-2-u4-l6'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.5,
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const sleepPm = rng.pick([9, 10]);
+        const wakeAm = rng.pick([6, 7, 8]);
+        const total = (12 - sleepPm) + wakeAm;
+        return {
+          fp: 'u4_sleep_' + sleepPm + '_' + wakeAm,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
+          sourceTag: '★심화 · 밤 12시 넘기기',
+          prompt: ko.w(name, '은/는') + ' 어제 <b>오후 ' + sleepPm + '시</b>에 잠이 들어 오늘 <b>오전 ' + wakeAm + '시</b>에 일어났습니다. ' + ko.w(name, '이/가') + ' 잠을 잔 시간은 모두 몇 시간인가요?',
+          speechText: '어제 오후 ' + sleepPm + '시부터 오늘 오전 ' + wakeAm + '시까지 잠을 잔 시간은 모두 몇 시간인가요?',
+          visual: {
+            type: 'time-line',
+            nodes: [{ label: '오후 ' + sleepPm + '시' }, { label: '밤 12시' }, { label: '오전 ' + wakeAm + '시' }],
+            hops: ['+' + (12 - sleepPm) + '시간', '+' + wakeAm + '시간']
+          },
+          inputType: 'keypad',
+          unit: '시간',
+          answer: String(total),
+          answerDisplay: total + '시간',
+          hints: [
+            '날짜가 바뀔 때는 밤 12시를 기준으로 나누어 구해요.',
+            '어제 오후 ' + sleepPm + '시 → 밤 12시: ' + (12 - sleepPm) + '시간, 밤 12시 → 오늘 오전 ' + wakeAm + '시: ' + wakeAm + '시간',
+            (12 - sleepPm) + ' + ' + wakeAm + ' = ' + total + '시간이에요!'
+          ],
+          explanation: '어제 밤 12시까지 ' + (12 - sleepPm) + '시간, 오늘 아침까지 ' + wakeAm + '시간이므로 모두 ' + total + '시간 잤습니다.',
+          parentTip: '밤 12시(자정)를 기준으로 어제 시간과 오늘 시간을 나누어 더하면 쉽게 풀립니다.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv4_cal_next_month',
+      lessonIds: ['2-2-u4-l7'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.5,
+      generate: function (rng, ctx) {
+        const months = [
+          { m: 4, days: 30, next: 5 },
+          { m: 5, days: 31, next: 6 },
+          { m: 6, days: 30, next: 7 },
+          { m: 7, days: 31, next: 8 },
+          { m: 9, days: 30, next: 10 },
+          { m: 10, days: 31, next: 11 }
+        ];
+        const info = rng.pick(months);
+        const startDay = info.days - rng.int(3, 7);
+        const add = rng.int(8, 12);
+        const nextDay = startDay + add - info.days;
+        const ans = info.next + '월 ' + nextDay + '일';
+        return {
+          fp: 'u4_cnm_' + info.m + '_' + startDay + '_' + add,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
+          sourceTag: '★심화 · 달 넘기기',
+          prompt: '오늘은 <b>' + info.m + '월 ' + startDay + '일</b>입니다. 오늘로부터 <b>' + add + '일 뒤</b>는 몇 월 며칠인가요?',
+          speechText: info.m + '월 ' + startDay + '일에서 ' + add + '일 뒤는 몇 월 며칠인가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            info.next + '월 ' + (nextDay + 1) + '일',
+            info.next + '월 ' + Math.max(1, nextDay - 1) + '일',
+            info.next + '월 ' + (nextDay + 2) + '일'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '먼저 ' + info.m + '월은 며칠까지 있는지 떠올려 보세요! (' + info.days + '일까지 있어요)',
+            info.m + '월 ' + startDay + '일에서 ' + info.m + '월 ' + info.days + '일까지는 ' + (info.days - startDay) + '일이 지나요.',
+            '남은 날은 ' + add + ' − ' + (info.days - startDay) + ' = ' + nextDay + '일이므로 ' + ans + '이에요!'
+          ],
+          explanation: info.m + '월은 ' + info.days + '일까지 있으므로 ' + (info.days - startDay) + '일이 지나면 말일이 되고, 남은 ' + nextDay + '일이 지나면 ' + ans + '입니다.',
+          parentTip: '달이 바뀔 때는 해당 달이 30일인지 31일인지 먼저 확인하는 습관이 중요합니다.'
+        };
+      }
+    },
+    {
+      id: 'u4_lv4_cal_nth_dow',
+      lessonIds: ['2-2-u4-l7', '2-2-u4-l6'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.5,
+      generate: function (rng, ctx) {
+        const month = rng.pick([3, 5, 8, 10]);
+        const firstDay = rng.int(2, 6); // 첫 번째 토요일 날짜
+        const dowName = rng.pick(['수요일', '금요일', '토요일']);
+        const nth = rng.pick([3, 4]);
+        const ans = firstDay + (nth - 1) * 7;
+        return {
+          fp: 'u4_nthd_' + firstDay + '_' + nth,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
+          sourceTag: '★심화 · 몇째 주 날짜',
+          prompt: '어느 달의 <b>첫째 주 ' + dowName + '</b>이 <b>' + firstDay + '일</b>입니다. 같은 달의 <b>' + (nth === 3 ? '셋째' : '넷째') + ' 주 ' + dowName + '</b>은 며칠인가요?',
+          speechText: '첫째 주 ' + dowName + '이 ' + firstDay + '일이면 ' + (nth === 3 ? '셋째' : '넷째') + ' 주 ' + dowName + '은 며칠인가요?',
+          inputType: 'keypad',
+          unit: '일',
+          answer: String(ans),
+          answerDisplay: ans + '일',
+          hints: [
+            '같은 요일은 1주일(= 7일)마다 돌아와요!',
+            '첫째 ' + firstDay + '일 → 둘째 ' + (firstDay + 7) + '일 → 셋째 ' + (firstDay + 14) + '일' + (nth === 4 ? (' → 넷째 ' + ans + '일') : ''),
+            '따라서 ' + ans + '일이에요!'
+          ],
+          explanation: '같은 요일은 7씩 커지므로 ' + firstDay + ' + ' + ((nth - 1) * 7) + ' = ' + ans + '일입니다.',
+          parentTip: '첫째에서 셋째까지는 3주일이 아니라 ‘2주일(+14일)’ 뒤라는 점을 손가락으로 짚어 보세요.'
+        };
+      }
+    }
+  ];
+
+  MathBank.engine.registerTemplates('2-2-u4', templates);
+})(window);

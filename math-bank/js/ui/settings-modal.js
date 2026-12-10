@@ -1,0 +1,395 @@
+/* =========================================================
+   js/ui/settings-modal.js · 아이 프로필(1~N명) · 가족 6자리 코드 · 기기 여백 · Drive 백업 · TTS 설정
+   ========================================================= */
+(function (global) {
+  'use strict';
+  const MathBank = (global.MathBank = global.MathBank || {});
+  const UI = (MathBank.ui = MathBank.ui || {});
+
+  function esc(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+
+  const AVATARS = ['🦁', '🐻', '🐰', '🦊', '🐯', '🐼', '🐶', '🐱'];
+
+  function openSettingsModal(opts) {
+    opts = opts || {};
+    const root = document.getElementById('modal-root');
+    if (!root) return;
+
+    let addingChild = false;
+    let newAvatar = AVATARS[0];
+    let busyCloud = false;
+
+    function close() {
+      root.innerHTML = '';
+      if (opts.onDone) opts.onDone();
+    }
+
+    function render() {
+      const children = MathBank.state.getChildren();
+      const device = MathBank.state.getDevice();
+      const cloud = MathBank.cloud || null;
+      const fctx = (cloud && cloud.getFamilyContext) ? cloud.getFamilyContext() : { configured: false, signedIn: false, familyId: 'local_guest' };
+      const isCloud = !!(fctx.signedIn && fctx.familyId && fctx.familyId !== 'local_guest');
+      const ttsCfg = (MathBank.speech && MathBank.speech.getLiveConfig) ? MathBank.speech.getLiveConfig() : null;
+
+      const childrenHTML = children.map(function (c) {
+        return (
+          '<div class="set-child-row">' +
+            '<div class="set-child-info">' +
+              '<span style="font-size:20px;">' + esc(c.avatar || '🙂') + '</span>' +
+              '<div>' +
+                '<div style="font-size:14px;font-weight:800;color:var(--ink-900);">' + esc(c.name) + ' <span style="font-size:11.5px;color:var(--ink-500);">(' + esc(c.id) + ')</span></div>' +
+                '<div style="font-size:12px;color:var(--ink-500);">초등 ' + c.grade + '학년</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:5px;">' +
+              '<select class="ad-mini-select" data-ch-grade="' + esc(c.id) + '" aria-label="학년">' +
+                [1, 2, 3].map(function (g) {
+                  return '<option value="' + g + '"' + (Number(c.grade) === g ? ' selected' : '') + '>' + g + '학년</option>';
+                }).join('') +
+              '</select>' +
+              '<button type="button" class="mb-btn-surface mb-btn-sm" data-ch-rename="' + esc(c.id) + '">이름</button>' +
+              (children.length > 1
+                ? '<button type="button" class="mb-btn-danger-soft mb-btn-sm" data-ch-archive="' + esc(c.id) + '">숨김</button>'
+                : '') +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
+      const addChildFormHTML = !addingChild ? '' : (
+        '<div class="mb-card" style="display:flex;flex-direction:column;gap:8px;box-shadow:none;">' +
+          '<div class="mb-field">' +
+            '<label for="set-new-name">아이 이름 (또는 별명)</label>' +
+            '<input class="mb-input" id="set-new-name" type="text" placeholder="예: 아이 3" />' +
+          '</div>' +
+          '<div class="set-btn-row">' +
+            '<select class="mb-input" id="set-new-grade">' +
+              '<option value="1">초등 1학년</option>' +
+              '<option value="2">초등 2학년</option>' +
+              '<option value="3">초등 3학년</option>' +
+            '</select>' +
+            '<div class="st-chip-scroll">' +
+              AVATARS.map(function (av) {
+                return '<button type="button" class="mb-chip' + (newAvatar === av ? ' is-selected' : '') + '" data-pick-av="' + av + '">' + av + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="set-btn-row">' +
+            '<button type="button" class="mb-btn-surface" id="set-cancel-add">취소</button>' +
+            '<button type="button" class="mb-btn-primary" id="set-confirm-add">아이 추가</button>' +
+          '</div>' +
+        '</div>'
+      );
+
+      const familyHTML = isCloud
+        ? '<div style="font-size:13px;color:var(--ink-700);">연결됨: <b>' + esc(fctx.familyName || '우리 가족') + '</b> (' + esc(fctx.email) + ')</div>' +
+          (fctx.joinCode
+            ? '<div class="set-join-code-box">' +
+                '<div style="font-size:12px;font-weight:700;color:var(--brand-700);">배우자 폰 합류 코드 (24시간 유효)</div>' +
+                '<div class="set-join-code-num tnum">' + esc(fctx.joinCode) + '</div>' +
+                '<button type="button" class="mb-btn-soft mb-btn-sm" id="set-copy-code">📋 코드 복사</button>' +
+              '</div>'
+            : '') +
+          '<div class="set-btn-row">' +
+            '<button type="button" class="mb-btn-soft" id="set-issue-code"' + (busyCloud ? ' disabled' : '') + '>🔑 6자리 합류 코드 발급</button>' +
+            '<button type="button" class="mb-btn-surface" id="set-sync-now"' + (busyCloud ? ' disabled' : '') + '>🔄 지금 동기화</button>' +
+          '</div>' +
+          '<button type="button" class="mb-btn-danger-soft mb-btn-block" id="set-sign-out">로그아웃 (로컬 모드 전환)</button>'
+        : '<div style="font-size:13px;color:var(--ink-500);line-height:1.5;">현재 <b>로컬 체험 모드</b>입니다. 가족 공간을 연결하면 엄마·아빠 폰과 태블릿에서 출제·채점·통계가 실시간 동기화됩니다.</div>' +
+          '<button type="button" class="mb-btn-primary mb-btn-block" id="set-open-onboarding">👨‍👩‍👧‍👦 구글 로그인 · 가족 연결하기</button>';
+
+      const ttsSectionHTML = !ttsCfg ? '' : (
+        '<section class="set-section">' +
+          '<h3 class="set-section-title">🔊 음성 읽어주기 (기기별 선택 설정)</h3>' +
+          '<div class="mb-seg">' +
+            [['auto', '자동 (키 있으면 Live)'], ['device', '기기 기본 음성만']].map(function (p) {
+              return '<button type="button" class="mb-seg-btn' + (ttsCfg.engine === p[0] ? ' is-active' : '') + '" data-tts-eng="' + p[0] + '">' + p[1] + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="mb-field">' +
+            '<label for="set-tts-key">Gemini Live API 키 (선택 · 이 기기 로컬에만 저장)</label>' +
+            '<input class="mb-input" id="set-tts-key" type="password" placeholder="미입력 시 기기 기본 한국어 음성 자동 사용" value="' + esc(ttsCfg.apiKey || '') + '" />' +
+          '</div>' +
+          '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-save-tts">음성 설정 저장</button>' +
+        '</section>'
+      );
+
+      root.innerHTML =
+        '<div class="mb-modal-backdrop" id="set-backdrop">' +
+          '<div class="mb-modal-sheet" role="dialog" aria-modal="true" aria-label="설정">' +
+            '<div class="mb-modal-head">' +
+              '<h2>⚙️ 가족 · 기기 · 백업 설정</h2>' +
+              '<button type="button" class="mb-icon-btn" id="set-close" aria-label="닫기">✕</button>' +
+            '</div>' +
+            '<div class="mb-modal-body">' +
+              '<section class="set-section">' +
+                '<h3 class="set-section-title"><span>👶 아이 프로필 (' + children.length + '명)</span>' +
+                  '<button type="button" class="mb-btn-soft mb-btn-sm" id="set-toggle-add">+ 아이 추가</button>' +
+                '</h3>' +
+                childrenHTML +
+                addChildFormHTML +
+              '</section>' +
+
+              '<section class="set-section">' +
+                '<h3 class="set-section-title">☁️ 가족 클라우드 동기화</h3>' +
+                familyHTML +
+              '</section>' +
+
+              '<section class="set-section">' +
+                '<h3 class="set-section-title">📱 이 기기 & A4 인쇄 여백 보정</h3>' +
+                '<div class="mb-field">' +
+                  '<label for="set-dev-alias">기기 별칭</label>' +
+                  '<input class="mb-input" id="set-dev-alias" type="text" value="' + esc(device.alias || '') + '" />' +
+                '</div>' +
+                '<div class="mb-field">' +
+                  '<label>앱 열 때 기본 탭</label>' +
+                  '<div class="mb-seg">' +
+                    [['builder', '출제'], ['grading', '채점'], ['stats', '통계'], ['admin', 'DB']].map(function (p) {
+                      return '<button type="button" class="mb-seg-btn' + (device.defaultTab === p[0] ? ' is-active' : '') + '" data-dev-tab="' + p[0] + '">' + p[1] + '</button>';
+                    }).join('') +
+                  '</div>' +
+                '</div>' +
+                '<div class="sb-row-between" style="padding-top:2px;">' +
+                  '<span class="sb-label">A4 인쇄 여백 보정 (<span class="tnum">' + (device.printMarginMm >= 0 ? ('+' + device.printMarginMm) : device.printMarginMm) + 'mm</span>)</span>' +
+                  '<div class="mb-stepper">' +
+                    '<button type="button" class="mb-step-btn" data-margin-step="-1">−</button>' +
+                    '<span class="mb-step-val">' + device.printMarginMm + '</span>' +
+                    '<button type="button" class="mb-step-btn" data-margin-step="+1">+</button>' +
+                  '</div>' +
+                '</div>' +
+                '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-save-device">기기 별칭 저장</button>' +
+              '</section>' +
+
+              '<section class="set-section">' +
+                '<h3 class="set-section-title">💾 Google Drive 백업 · 복원</h3>' +
+                '<div class="set-btn-row">' +
+                  '<button type="button" class="mb-btn-soft" id="set-export-json">📤 JSON 백업 저장</button>' +
+                  '<button type="button" class="mb-btn-surface" id="set-import-json">📥 JSON 백업 복원</button>' +
+                '</div>' +
+                '<input type="file" id="set-import-file" accept=".json,application/json" style="display:none;" />' +
+                '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-import-legacy">♻️ 기존 1·2학년 문제은행 오답 가져오기</button>' +
+              '</section>' +
+
+              ttsSectionHTML +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      document.getElementById('set-close').addEventListener('click', close);
+      document.getElementById('set-backdrop').addEventListener('click', function (e) {
+        if (e.target.id === 'set-backdrop') close();
+      });
+
+      document.getElementById('set-toggle-add').addEventListener('click', function () {
+        addingChild = !addingChild;
+        render();
+      });
+
+      root.querySelectorAll('[data-pick-av]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          newAvatar = b.getAttribute('data-pick-av');
+          render();
+        });
+      });
+
+      const cancelAdd = document.getElementById('set-cancel-add');
+      if (cancelAdd) cancelAdd.addEventListener('click', function () { addingChild = false; render(); });
+
+      const confirmAdd = document.getElementById('set-confirm-add');
+      if (confirmAdd) {
+        confirmAdd.addEventListener('click', function () {
+          const nm = (document.getElementById('set-new-name').value || '').trim();
+          const gr = Number(document.getElementById('set-new-grade').value || 1);
+          MathBank.state.addChild({ name: nm || ('아이 ' + (children.length + 1)), grade: gr, avatar: newAvatar });
+          addingChild = false;
+          if (UI.showToast) UI.showToast('새 아이 프로필을 추가했습니다.');
+          render();
+        });
+      }
+
+      root.querySelectorAll('[data-ch-grade]').forEach(function (sel) {
+        sel.addEventListener('change', function () {
+          MathBank.state.updateChild(sel.getAttribute('data-ch-grade'), { grade: Number(sel.value) });
+          if (UI.showToast) UI.showToast('학년을 변경했습니다.');
+          render();
+        });
+      });
+
+      root.querySelectorAll('[data-ch-rename]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const cid = b.getAttribute('data-ch-rename');
+          const cur = children.find(function (c) { return c.id === cid; });
+          const nextName = global.prompt ? global.prompt('새 이름을 입력해 주세요:', (cur && cur.name) || '') : '';
+          if (nextName && nextName.trim()) {
+            MathBank.state.updateChild(cid, { name: nextName.trim() });
+            render();
+          }
+        });
+      });
+
+      root.querySelectorAll('[data-ch-archive]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const cid = b.getAttribute('data-ch-archive');
+          if (!global.confirm || global.confirm('이 아이 프로필을 목록에서 숨길까요? (기록은 유지됩니다)')) {
+            MathBank.state.updateChild(cid, { archived: true });
+            render();
+          }
+        });
+      });
+
+      const obBtn = document.getElementById('set-open-onboarding');
+      if (obBtn) {
+        obBtn.addEventListener('click', function () {
+          if (UI.onboardingModal) UI.onboardingModal.open({ onDone: function () { openSettingsModal(opts); } });
+        });
+      }
+
+      const issueBtn = document.getElementById('set-issue-code');
+      if (issueBtn && cloud) {
+        issueBtn.addEventListener('click', function () {
+          busyCloud = true;
+          render();
+          cloud.issueJoinCode().then(function () {
+            busyCloud = false;
+            if (UI.showToast) UI.showToast('6자리 합류 코드를 발급했습니다 (24시간 유효).');
+            render();
+          }).catch(function (err) {
+            busyCloud = false;
+            if (UI.showToast) UI.showToast((err && err.message) || '코드 발급 실패');
+            render();
+          });
+        });
+      }
+
+      const copyCodeBtn = document.getElementById('set-copy-code');
+      if (copyCodeBtn && fctx.joinCode) {
+        copyCodeBtn.addEventListener('click', function () {
+          if (global.navigator && global.navigator.clipboard) {
+            global.navigator.clipboard.writeText(fctx.joinCode).then(function () {
+              if (UI.showToast) UI.showToast('합류 코드 ' + fctx.joinCode + ' 복사 완료!');
+            }).catch(function () {});
+          }
+        });
+      }
+
+      const syncBtn = document.getElementById('set-sync-now');
+      if (syncBtn && cloud) {
+        syncBtn.addEventListener('click', function () {
+          busyCloud = true;
+          render();
+          cloud.syncAll().then(function () {
+            busyCloud = false;
+            if (UI.showToast) UI.showToast('클라우드 동기화를 완료했습니다.');
+            render();
+          }).catch(function () {
+            busyCloud = false;
+            if (UI.showToast) UI.showToast('동기화 중 오류가 발생했습니다.');
+            render();
+          });
+        });
+      }
+
+      const signOutBtn = document.getElementById('set-sign-out');
+      if (signOutBtn && cloud) {
+        signOutBtn.addEventListener('click', function () {
+          cloud.signOut().then(function () {
+            if (UI.showToast) UI.showToast('로그아웃되었습니다.');
+            render();
+          });
+        });
+      }
+
+      root.querySelectorAll('[data-dev-tab]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          MathBank.state.updateDevice({ defaultTab: b.getAttribute('data-dev-tab') });
+          render();
+        });
+      });
+
+      root.querySelectorAll('[data-margin-step]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const next = Number(device.printMarginMm || 0) + Number(b.getAttribute('data-margin-step'));
+          const updated = MathBank.state.updateDevice({ printMarginMm: next });
+          if (UI.previewModal && UI.previewModal.applyPrintMarginOffset) {
+            UI.previewModal.applyPrintMarginOffset(updated.printMarginMm);
+          }
+          render();
+        });
+      });
+
+      document.getElementById('set-save-device').addEventListener('click', function () {
+        const alias = (document.getElementById('set-dev-alias').value || '').trim();
+        MathBank.state.updateDevice({ alias: alias });
+        if (UI.showToast) UI.showToast('기기 별칭을 저장했습니다.');
+        render();
+      });
+
+      document.getElementById('set-export-json').addEventListener('click', function () {
+        MathBank.backup.exportFamilyJSON().then(function () {
+          if (UI.showToast) UI.showToast('가족 백업 JSON을 내보냈습니다.');
+        });
+      });
+
+      const fileInput = document.getElementById('set-import-file');
+      document.getElementById('set-import-json').addEventListener('click', function () {
+        if (fileInput) fileInput.click();
+      });
+      if (fileInput) {
+        fileInput.addEventListener('change', function (e) {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = function () {
+            try {
+              const res = MathBank.backup.importFamilyJSON(String(reader.result || ''), { mode: 'merge' });
+              if (UI.showToast) UI.showToast('복원 완료! 학습지 ' + res.sheetsCount + '건 · 오답 ' + res.wrongNotesCount + '건 병합');
+              render();
+            } catch (err) {
+              if (UI.showToast) UI.showToast((err && err.message) || '백업 파일을 읽을 수 없습니다.');
+            }
+          };
+          reader.readAsText(file, 'utf-8');
+        });
+      }
+
+      document.getElementById('set-import-legacy').addEventListener('click', function () {
+        const g1Child = children.find(function (c) { return Number(c.grade) === 1; });
+        const g2Child = children.find(function (c) { return Number(c.grade) === 2; });
+        const res = MathBank.state.importLegacyLocalStorage({
+          1: g1Child ? g1Child.id : MathBank.state.getActiveChildId(),
+          2: g2Child ? g2Child.id : MathBank.state.getActiveChildId()
+        });
+        if (UI.showToast) {
+          UI.showToast(res.importedNotes > 0
+            ? ('기존 문제은행 오답 ' + res.importedNotes + '건을 가져왔습니다.')
+            : '이 브라우저에 저장된 기존 1·2학년 오답 기록이 없습니다.');
+        }
+      });
+
+      root.querySelectorAll('[data-tts-eng]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          if (MathBank.speech) MathBank.speech.setLiveConfig({ engine: b.getAttribute('data-tts-eng') });
+          render();
+        });
+      });
+
+      const saveTtsBtn = document.getElementById('set-save-tts');
+      if (saveTtsBtn && MathBank.speech) {
+        saveTtsBtn.addEventListener('click', function () {
+          const key = (document.getElementById('set-tts-key').value || '').trim();
+          MathBank.speech.setLiveConfig({ apiKey: key });
+          if (UI.showToast) UI.showToast('이 기기의 음성 설정을 저장했습니다.');
+          render();
+        });
+      }
+    }
+
+    render();
+  }
+
+  UI.settingsModal = { open: openSettingsModal };
+})(window);

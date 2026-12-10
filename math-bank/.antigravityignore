@@ -1,0 +1,38 @@
+# =========================================================
+# .antigravityignore — 통합 math-bank 토큰 절감 규칙
+# =========================================================
+
+# 1. 학년별 정적 문제 데이터 & 변형 모듈 (문항 내용 수정 시에만 명시적으로 열기)
+grades/g1/bank-*.js
+grades/g1/variants/**
+grades/g1/visuals-g1.js
+grades/g2/curriculum-g2.js
+grades/g2/bank-*.js
+grades/g2/variants/**
+grades/g3/curriculum-g3.js
+grades/g3/bank-*.js
+grades/g3/variants/**
+
+# 2. 대형 SVG 렌더링 파일 (도판 버그 수정 시에만 열기)
+js/core/visuals.js
+js/core/visuals-var.js
+js/core/visuals-drill.js
+
+# 3. 기존 레거시 폴더 및 백업/개인 내보내기 파일
+../math-bank-1/**
+../math-bank-2/**
+**/*.zip
+**/*.bak
+backups/**
+exports/**
+
+# 4. 타 형제 앱 대용량 정적 데이터
+../math-world/data/desert-questions.json
+../math-world/vendor/**
+../poket_eng/**
+
+# 5. 기타 시스템/로컬 비밀 설정
+.git/**
+.DS_Store
+node_modules/**
+.env*

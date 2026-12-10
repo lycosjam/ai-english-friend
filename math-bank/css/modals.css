@@ -1,0 +1,571 @@
+/* ---------- 모달 & 맞춤 출제 설정 & 콘페티 ---------- */
+.modal-backdrop { position: fixed; inset: 0; background: rgba(15, 23, 42, 0.5); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 999; }
+.modal-card { width: 100%; max-width: 500px; background: #FFFFFF; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 0 8px 0 var(--ink); overflow: hidden; }
+.modal-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 14px 18px; border-bottom: 2px solid #E2E8F0; background: #FFFBEB; }
+.modal-head h2 { margin: 0; font-size: 17px; font-weight: 900; margin-right: auto; }
+.modal-body { padding: 16px 18px; display: flex; flex-direction: column; gap: 14px; max-height: 70dvh; overflow-y: auto; }
+.m-section h3 { margin: 0 0 8px; font-size: 14px; font-weight: 900; }
+.m-note { margin: 0; font-size: 12.5px; color: #475569; background: #F1F5F9; padding: 8px 10px; border-radius: 10px; }
+.m-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 8px; }
+.modal-body label:not(.cm-lvl-check) { display: flex; flex-direction: column; gap: 4px; font-size: 12.5px; font-weight: 800; color: #475569; }
+.modal-body input[type="text"], .modal-body input[type="password"], .modal-body select { padding: 8px 10px; border-radius: 10px; border: 2px solid #CBD5E1; font-size: 14px; font-weight: 700; }
+.m-full { margin-bottom: 8px; }
+.avatar-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.av-btn { width: 38px; height: 38px; border-radius: 10px; font-size: 20px; border: 2px solid #CBD5E1; background: #F8FAFC; }
+.av-btn.active { border-color: #2563EB; background: #DBEAFE; }
+.modal-foot { padding: 12px 18px; border-top: 2px solid #E2E8F0; }
+
+.cm-presets { display: flex; flex-wrap: wrap; gap: 6px; }
+.cm-lvl-list { display: flex; flex-direction: column; gap: 8px; }
+.cm-lvl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  border: 2px solid #E2E8F0;
+  background: #F8FAFC;
+  transition: background 0.12s ease, border-color 0.12s ease;
+}
+.cm-lvl-row.on {
+  background: var(--l-soft);
+  border-color: var(--l-main);
+}
+.cm-lvl-check {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+  flex: 1;
+  min-width: 0;
+}
+.cm-lvl-check input { width: 17px; height: 17px; accent-color: var(--l-main); flex-shrink: 0; }
+.cm-lvl-ico { font-size: 20px; flex-shrink: 0; }
+.cm-lvl-check b { display: block; font-size: 14.5px; font-weight: 900; color: var(--ink); line-height: 1.2; }
+.cm-lvl-check small { display: block; font-size: 11.5px; color: #64748B; font-weight: 700; }
+.cm-lvl-row .cs-step-btns { width: 114px; flex-shrink: 0; }
+.cm-foot { display: flex; gap: 8px; }
+.cm-apply { flex: 1; }
+
+.confetti-layer { position: fixed; left: 50%; top: 44%; pointer-events: none; z-index: 1200; }
+.confetti-piece { position: absolute; width: 10px; height: 10px; border-radius: 3px; animation: confetti-pop 0.9s cubic-bezier(.15, .8, .3, 1) forwards; }
+@keyframes confetti-pop { 0% { transform: translate(0, 0) rotate(0); opacity: 1; } 100% { transform: translate(var(--tx), var(--ty)) rotate(var(--rot)); opacity: 0; } }
+
+/* ---------- 집중 풀이 모드 (상단 패널 최소화) ---------- */
+.focus-mode {
+  background: #F6F8FC;
+}
+.focus-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-bottom: 2px solid #CBD5E1;
+}
+.focus-bar-inner {
+  max-width: 940px;
+  margin: 0 auto;
+  padding: 7px 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+}
+.fb-back {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: #F1F5F9;
+  border: 2px solid var(--ink);
+  font-size: 17px;
+  font-weight: 900;
+  color: var(--ink);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.fb-back:hover { background: #E2E8F0; }
+.fb-title-group {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+  flex: 1;
+}
+.fb-order {
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--u-soft, #EFF6FF);
+  color: var(--u-dark, #1D4ED8);
+  border: 1.5px solid var(--u-main, #3B82F6);
+  font-size: 11.5px;
+  font-weight: 900;
+  flex-shrink: 0;
+}
+.fb-title {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.fb-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.fb-tool {
+  height: 32px;
+  padding: 0 9px;
+  border-radius: 9px;
+  background: #F8FAFC;
+  border: 1.8px solid #CBD5E1;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+.fb-tool:hover { border-color: var(--ink); background: #FFFFFF; }
+.fb-tool.is-blue { background: #EFF6FF; border-color: #93C5FD; color: #1D4ED8; }
+.fb-tool.is-gold { background: #FEF9C3; border-color: #FACC15; color: #854D0E; }
+.fb-tool.is-on { background: #2563EB; border-color: var(--ink); color: #FFFFFF; }
+
+.focus-mode .lesson-bank-main {
+  padding-top: 10px;
+}
+.focus-quiz-main {
+  padding: 0 0 36px;
+  max-width: none;
+}
+.focus-quiz-main .quiz-card,
+.focus-quiz-main .summary-card {
+  max-width: 900px;
+  margin: 12px auto 0;
+}
+.focus-quiz-main .quiz-shell {
+  padding: 0;
+}
+.focus-quiz-main .quiz-card {
+  margin-left: auto;
+  margin-right: auto;
+}
+
+/* 1줄 초슬림 4모드 탭 스트립 (오늘미션·도전문제·단계별·오답노트) */
+.lpb-mode-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 5px;
+  background: #E2E8F0;
+  padding: 4px;
+  border-radius: 14px;
+  margin-bottom: 10px;
+}
+.lpb-mode-tab {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 6px;
+  border-radius: 10px;
+  background: transparent;
+  border: 1.8px solid transparent;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #475569;
+  white-space: nowrap;
+  transition: background 0.12s ease, color 0.12s ease;
+}
+.lpb-mode-tab:hover:not(.active) {
+  background: rgba(255, 255, 255, 0.72);
+  color: var(--ink);
+}
+.lpb-mode-tab.active {
+  background: var(--lb-main);
+  color: #FFFFFF;
+  border-color: var(--ink);
+  box-shadow: 0 2px 0 var(--ink);
+}
+.lpb-mt-ico { font-size: 14.5px; line-height: 1; }
+.lpb-mt-short { display: none; }
+.lpb-mt-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #F43F5E;
+  color: #FFFFFF;
+  font-size: 10.5px;
+  font-weight: 900;
+}
+.lpb-mode-tab.active .lpb-mt-badge {
+  background: #FFFFFF;
+  color: var(--lb-dark);
+}
+
+/* 퀴즈 카드 상단 슬림 프로그레스 바 + 1줄 메타 */
+.q-prog-track {
+  height: 5px;
+  background: #E2E8F0;
+  border-radius: 999px;
+  overflow: hidden;
+  margin-bottom: 10px;
+}
+.q-prog-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #3B82F6, #22C55E);
+  border-radius: 999px;
+  transition: width 0.25s ease;
+}
+.quiz-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  padding-bottom: 10px;
+  border-bottom: 1.5px solid #F1F5F9;
+  margin-bottom: 12px;
+}
+.q-meta-left, .q-meta-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.q-prompt-text {
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+/* ---------- 🔒 부모님 확인 모달 & 👩‍👧 부모 확인용 정답표 & 오답 PDF ---------- */
+.parent-gate-card { max-width: 420px; }
+.pg-head { background: #EFF6FF; }
+.pg-body { text-align: center; gap: 12px; }
+.pg-desc { margin: 0; font-size: 13.5px; color: #334155; line-height: 1.55; word-break: keep-all; }
+.pg-quiz-box {
+  background: #F8FAFC;
+  border: 2px solid #93C5FD;
+  border-radius: 16px;
+  padding: 12px 14px;
+}
+.pg-quiz-tag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 900;
+  color: #1D4ED8;
+  background: #DBEAFE;
+  padding: 2px 10px;
+  border-radius: 999px;
+  margin-bottom: 5px;
+}
+.pg-expr {
+  font-size: 28px;
+  font-weight: 900;
+  color: var(--ink);
+  letter-spacing: 1px;
+}
+.pg-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+.pg-choice-btn {
+  padding: 13px 10px;
+  border-radius: 14px;
+  border: 2.5px solid var(--ink);
+  background: #FFFFFF;
+  box-shadow: 0 3.5px 0 var(--ink);
+  font-size: 20px;
+  font-weight: 900;
+  color: var(--ink);
+}
+.pg-choice-btn:hover { background: #EFF6FF; }
+.pg-msg {
+  min-height: 20px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #DC2626;
+}
+.pg-msg.empty { min-height: 2px; }
+
+.parent-ans-card { max-width: 560px; }
+.pam-quick-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 7px;
+}
+.pam-cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 8px;
+  border-radius: 10px;
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  font-size: 13.5px;
+  min-width: 0;
+}
+.pam-badge {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: #2563EB;
+  color: #FFFFFF;
+  font-size: 11.5px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.pam-ans {
+  color: var(--ink);
+  font-weight: 900;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.pam-table-wrap { overflow-x: auto; }
+.pam-matrix {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  text-align: center;
+}
+.pam-matrix th {
+  background: #1E293B;
+  color: #FFFFFF;
+  padding: 6px 5px;
+  border: 1px solid #334155;
+  font-weight: 900;
+}
+.pam-matrix td {
+  padding: 6px 5px;
+  border: 1px solid #CBD5E1;
+  font-weight: 800;
+}
+.pam-matrix td.pam-num {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-weight: 900;
+}
+.pam-explain-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.pam-exp-item {
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 12px;
+  padding: 9px 11px;
+  font-size: 13px;
+}
+.pam-exp-head {
+  font-size: 13px;
+  font-weight: 800;
+  margin-bottom: 3px;
+}
+.pam-exp-head span {
+  color: #047857;
+  font-weight: 900;
+}
+.pam-exp-txt {
+  color: #334155;
+  line-height: 1.45;
+}
+.pam-exp-tip {
+  margin-top: 4px;
+  font-size: 12px;
+  color: #92400E;
+  background: #FFFBEB;
+  padding: 4px 8px;
+  border-radius: 8px;
+}
+
+.ptb-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.sh-src-tabs .seg-btn.active.is-rose {
+  background: #E11D48;
+  border-color: #9F1239;
+  color: #FFFFFF;
+}
+.total-badge.rose { background: #E11D48; }
+.cs-mini-note {
+  margin: 0;
+  font-size: 12px;
+  color: #64748B;
+  line-height: 1.45;
+}
+.cs-empty-hint {
+  background: #FFF1F2;
+  border: 1.8px dashed #FDA4AF;
+  border-radius: 12px;
+  padding: 12px;
+  font-size: 12.5px;
+  color: #9F123C;
+  line-height: 1.55;
+  font-weight: 700;
+}
+.empty-wrong-preview h3 {
+  margin: 6px 0 6px;
+  color: var(--ink);
+}
+.empty-wrong-preview p {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: #475569;
+  line-height: 1.55;
+}
+
+/* ---------- 📌 자동 저장 · 이어풀기 & 풀이 중 이탈 방지 ---------- */
+.resume-banner {
+  background: #FFFFFF;
+  border: 2.5px solid var(--ink);
+  border-radius: 18px;
+  box-shadow: 0 4px 0 var(--ink);
+  padding: 12px 15px;
+  margin-bottom: 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.resume-banner.unit-resume {
+  background: #EFF6FF;
+  border-color: #2563EB;
+  box-shadow: 0 4px 0 #1E40AF;
+}
+.rb-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  flex: 1;
+}
+.rb-tag {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1.8px solid #F59E0B;
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.rb-txt {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.rb-txt b {
+  font-size: 15px;
+  font-weight: 900;
+  color: var(--ink);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.rb-txt span {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #475569;
+}
+.rb-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-shrink: 0;
+}
+.rb-close {
+  width: 30px;
+  height: 30px;
+  font-size: 13px;
+}
+
+.clr-title-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.clr-prog-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1.5px solid #F59E0B;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.clean-lesson-row.in-progress:not(.done) {
+  background: #FFFBEB;
+  border-color: #FCD34D;
+}
+
+.q-resume-strip {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 10px;
+  margin-bottom: 9px;
+  border-radius: 10px;
+  background: #EFF6FF;
+  border: 1.5px solid #93C5FD;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #1E40AF;
+}
+.q-resume-reset {
+  padding: 2px 8px;
+  border-radius: 8px;
+  background: #FFFFFF;
+  border: 1.5px solid #93C5FD;
+  color: #1D4ED8;
+  font-size: 11.5px;
+  font-weight: 900;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.q-resume-reset:hover { background: #DBEAFE; }
+
+.leave-guard-card { max-width: 400px; }
+.lg-head { background: #FFFBEB; }
+.lg-body { text-align: center; }
+.lg-desc {
+  margin: 0;
+  font-size: 14.5px;
+  line-height: 1.6;
+  color: #334155;
+  word-break: keep-all;
+}
+.lg-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}

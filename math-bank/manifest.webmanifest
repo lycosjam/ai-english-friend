@@ -1,0 +1,16 @@
+{
+  "name": "초등 수학 문제은행 · 학습지 허브",
+  "short_name": "수학학습지",
+  "description": "초등 1~3학년 연산·단원 통합 A4 학습지 출제, 원터치 채점, 오답·통계 관리",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F5F7FB",
+  "theme_color": "#2563EB",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

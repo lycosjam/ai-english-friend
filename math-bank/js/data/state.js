@@ -1,0 +1,736 @@
+/* =========================================================
+   js/data/state.js · 멀티 가족 로컬 캐시 · 아이 프로필 · 회차 채점 · 오답 상태 머신
+   - families/{familyId} 단위 로컬 스토리지 완전 격리
+   - 비로그인(local_guest)과 클라우드(Firebase) 간 무중단 전환 및 병합 지원
+   - 채점(O/△/✕) 시 오답노트 자동 갱신 + stats-engine용 solveEvent 자동 생성
+   ========================================================= */
+(function (global) {
+  'use strict';
+  const MathBank = (global.MathBank = global.MathBank || {});
+
+  const FAMILY_ID_KEY = 'mathbank_hub_family_id';
+  const ACTIVE_CHILD_KEY = 'mathbank_hub_active_child';
+  const DEVICE_ID_KEY = 'mathbank_hub_device_id';
+  const CACHE_PREFIX = 'mathbank_hub_cache_v1_';
+  const QUEUE_PREFIX = 'mathbank_hub_pending_queue_';
+
+  const MAX_SHEETS = 200;
+  const MAX_EVENTS = 600;
+  const MAX_QUEUE = 200;
+
+  let activeFamilyId = 'local_guest';
+  let activeChildId = 'p1';
+  let data = null;
+  const listeners = [];
+
+  function nowISO() {
+    return new Date().toISOString();
+  }
+
+  function deepClone(obj) {
+    return JSON.parse(JSON.stringify(obj));
+  }
+
+  function makeId(prefix) {
+    return prefix + '_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+  }
+
+  function detectDeviceKind() {
+    try {
+      if (typeof window === 'undefined') return 'phone';
+      const w = Math.min(window.innerWidth || 400, window.screen ? window.screen.width : 400);
+      if (w < 640) return 'phone';
+      if (w < 1024) return 'tablet';
+      return 'pc';
+    } catch (_) {
+      return 'phone';
+    }
+  }
+
+  function getOrCreateDeviceId() {
+    try {
+      let id = global.localStorage && global.localStorage.getItem(DEVICE_ID_KEY);
+      if (!id) {
+        id = 'dev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 8);
+        if (global.localStorage) global.localStorage.setItem(DEVICE_ID_KEY, id);
+      }
+      return id;
+    } catch (_) {
+      return 'dev_local';
+    }
+  }
+
+  function createDefaultCache() {
+    const devKind = detectDeviceKind();
+    return {
+      schemaVersion: 2,
+      familyName: '우리 가족',
+      children: [
+        { id: 'p1', name: '아이 1', grade: 2, avatar: '🦁', presets: [], archived: false, updatedAt: nowISO() },
+        { id: 'p2', name: '아이 2', grade: 1, avatar: '🐻', presets: [], archived: false, updatedAt: nowISO() }
+      ],
+      device: {
+        id: getOrCreateDeviceId(),
+        alias: devKind === 'phone' ? '내 스마트폰' : (devKind === 'tablet' ? '태블릿' : 'PC'),
+        kind: devKind,
+        defaultTab: 'builder',
+        printMarginMm: 0,
+        updatedAt: nowISO()
+      },
+      sheets: [],
+      wrongNotes: [],
+      solveEvents: [],
+      interopConfig: {
+        units: {},
+        templates: {}
+      },
+      updatedAt: nowISO()
+    };
+  }
+
+  function storageGet(key) {
+    try {
+      return global.localStorage ? global.localStorage.getItem(key) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function storageSet(key, val) {
+    try {
+      if (global.localStorage) global.localStorage.setItem(key, val);
+    } catch (_) {}
+  }
+
+  function emitChange(reason) {
+    listeners.forEach(function (cb) {
+      try { cb({ reason: reason || 'update', familyId: activeFamilyId, childId: activeChildId }); } catch (_) {}
+    });
+  }
+
+  function persistLocal() {
+    if (!data) return;
+    data.updatedAt = nowISO();
+    storageSet(CACHE_PREFIX + activeFamilyId, JSON.stringify(data));
+  }
+
+  function loadFamilyCache(familyId) {
+    activeFamilyId = String(familyId || 'local_guest');
+    storageSet(FAMILY_ID_KEY, activeFamilyId);
+
+    const raw = storageGet(CACHE_PREFIX + activeFamilyId);
+    const base = createDefaultCache();
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        data = Object.assign(base, parsed || {});
+        if (!Array.isArray(data.children) || !data.children.length) data.children = base.children;
+        data.device = Object.assign(base.device, data.device || {});
+        data.device.id = getOrCreateDeviceId();
+        if (!Array.isArray(data.sheets)) data.sheets = [];
+        if (!Array.isArray(data.wrongNotes)) data.wrongNotes = [];
+        if (!Array.isArray(data.solveEvents)) data.solveEvents = [];
+        if (!data.interopConfig || typeof data.interopConfig !== 'object') {
+          data.interopConfig = { units: {}, templates: {} };
+        }
+        if (!data.interopConfig.units) data.interopConfig.units = {};
+        if (!data.interopConfig.templates) data.interopConfig.templates = {};
+      } catch (_) {
+        data = base;
+      }
+    } else {
+      data = base;
+    }
+
+    const storedChild = storageGet(ACTIVE_CHILD_KEY);
+    const activeList = data.children.filter(function (c) { return !c.archived; });
+    const found = activeList.find(function (c) { return c.id === storedChild; });
+    activeChildId = found ? found.id : ((activeList[0] && activeList[0].id) || 'p1');
+    storageSet(ACTIVE_CHILD_KEY, activeChildId);
+    return data;
+  }
+
+  function ensureLoaded() {
+    if (!data) {
+      const savedFid = storageGet(FAMILY_ID_KEY) || 'local_guest';
+      loadFamilyCache(savedFid);
+    }
+    return data;
+  }
+
+  /* ---------- 오프라인 대기열 ---------- */
+  function readPendingQueue(familyId) {
+    const fid = familyId || activeFamilyId;
+    try {
+      const raw = storageGet(QUEUE_PREFIX + fid);
+      const arr = raw ? JSON.parse(raw) : [];
+      return Array.isArray(arr) ? arr : [];
+    } catch (_) {
+      return [];
+    }
+  }
+
+  function writePendingQueue(arr, familyId) {
+    const fid = familyId || activeFamilyId;
+    const trimmed = Array.isArray(arr) ? arr.slice(-MAX_QUEUE) : [];
+    storageSet(QUEUE_PREFIX + fid, JSON.stringify(trimmed));
+  }
+
+  function enqueueCloudOp(type, payload) {
+    const q = readPendingQueue(activeFamilyId);
+    q.push({ type: type, queuedAt: nowISO(), payload: payload });
+    writePendingQueue(q, activeFamilyId);
+  }
+
+  function notifyCloud(methodName, arg, queueType) {
+    if (activeFamilyId === 'local_guest') return;
+    if (MathBank.cloud && typeof MathBank.cloud[methodName] === 'function' && MathBank.cloud.getUid && MathBank.cloud.getUid()) {
+      Promise.resolve(MathBank.cloud[methodName](arg)).catch(function () {
+        if (queueType) enqueueCloudOp(queueType, arg);
+      });
+    } else if (queueType) {
+      enqueueCloudOp(queueType, arg);
+    }
+  }
+
+  /* ---------- 아이 프로필 관리 (1~N명 동적) ---------- */
+  function getChildren(includeArchived) {
+    ensureLoaded();
+    return data.children.filter(function (c) {
+      return includeArchived ? true : !c.archived;
+    }).map(deepClone);
+  }
+
+  function getActiveChild() {
+    ensureLoaded();
+    const list = data.children.filter(function (c) { return !c.archived; });
+    return deepClone(list.find(function (c) { return c.id === activeChildId; }) || list[0] || data.children[0]);
+  }
+
+  function setActiveChild(childId) {
+    ensureLoaded();
+    const hit = data.children.find(function (c) { return c.id === childId && !c.archived; });
+    if (!hit) return getActiveChild();
+    activeChildId = hit.id;
+    storageSet(ACTIVE_CHILD_KEY, activeChildId);
+    emitChange('child_switch');
+    return deepClone(hit);
+  }
+
+  function nextChildId() {
+    ensureLoaded();
+    const used = {};
+    data.children.forEach(function (c) { used[c.id] = true; });
+    let n = 1;
+    while (used['p' + n]) n++;
+    return 'p' + n;
+  }
+
+  function addChild(opts) {
+    ensureLoaded();
+    opts = opts || {};
+    const child = {
+      id: opts.id || nextChildId(),
+      name: String(opts.name || ('아이 ' + (data.children.length + 1))).trim(),
+      grade: Math.max(1, Math.min(3, Number(opts.grade || 1))),
+      avatar: String(opts.avatar || '🙂'),
+      presets: Array.isArray(opts.presets) ? opts.presets : [],
+      archived: false,
+      updatedAt: nowISO()
+    };
+    data.children.push(child);
+    persistLocal();
+    notifyCloud('pushChild', child, 'child');
+    emitChange('child_add');
+    return deepClone(child);
+  }
+
+  function updateChild(childId, patch) {
+    ensureLoaded();
+    const target = data.children.find(function (c) { return c.id === childId; });
+    if (!target) return null;
+    if (patch.name != null) target.name = String(patch.name).trim() || target.name;
+    if (patch.grade != null) target.grade = Math.max(1, Math.min(3, Number(patch.grade) || 1));
+    if (patch.avatar != null) target.avatar = String(patch.avatar);
+    if (Array.isArray(patch.presets)) target.presets = deepClone(patch.presets);
+    if (patch.archived != null) target.archived = !!patch.archived;
+    target.updatedAt = nowISO();
+    persistLocal();
+    notifyCloud('pushChild', target, 'child');
+    emitChange('child_update');
+    return deepClone(target);
+  }
+
+  /* ---------- 기기 설정 ---------- */
+  function getDevice() {
+    ensureLoaded();
+    return deepClone(data.device);
+  }
+
+  function updateDevice(patch) {
+    ensureLoaded();
+    if (!patch || typeof patch !== 'object') return getDevice();
+    if (patch.alias != null) data.device.alias = String(patch.alias).trim() || data.device.alias;
+    if (patch.defaultTab != null) data.device.defaultTab = String(patch.defaultTab);
+    if (patch.printMarginMm != null) {
+      data.device.printMarginMm = Math.max(-3, Math.min(5, Number(patch.printMarginMm) || 0));
+    }
+    data.device.updatedAt = nowISO();
+    persistLocal();
+    notifyCloud('pushDevice', data.device, 'device');
+    emitChange('device_update');
+    return getDevice();
+  }
+
+  /* ---------- 오답 노트 키 & 상태 머신 (wrong / unsure / reviewing / mastered) ---------- */
+  function makeWrongNoteKey(item) {
+    if (!item) return 'raw_unknown';
+    if (item.templateId) return 'tpl_' + item.templateId + (item.lessonId ? ('_' + item.lessonId) : '');
+    if (item.drillTopicId) {
+      if (item.isPrincipleDrill || item.kind === 'principle') {
+        return 'pdr_' + item.drillTopicId + '_' + (item.principleStrategy || 'std');
+      }
+      return 'dr_' + item.drillTopicId + '_' + (item.drillStyle || 'mix');
+    }
+    return 'fp_' + String(item.fp || makeId('q')).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+  }
+
+  function applyOutcomeToWrongNote(childId, item, outcome, meta) {
+    ensureLoaded();
+    const key = makeWrongNoteKey(item);
+    const noteId = childId + '__' + key;
+    const ts = (meta && meta.at) || nowISO();
+    let existing = data.wrongNotes.find(function (w) { return w.id === noteId; });
+
+    if (outcome === 'wrong' || outcome === 'unsure') {
+      if (!existing) {
+        existing = {
+          id: noteId,
+          childId: childId,
+          key: key,
+          kind: item.kind === 'unit' ? 'unit' : (item.isPrincipleDrill ? 'principle' : 'calc'),
+          grade: Number(item.grade || (meta && meta.grade) || 1),
+          unitId: item.unitId || '',
+          lessonId: item.lessonId || '',
+          level: Number(item.level || 1),
+          templateId: item.templateId || '',
+          drillTopicId: item.drillTopicId || '',
+          drillStyle: item.drillStyle || '',
+          isPrincipleDrill: !!item.isPrincipleDrill,
+          principleStrategy: item.principleStrategy || '',
+          misconception: !!item.misconception,
+          patternType: item.patternType || '',
+          prompt: item.prompt || item.expr || '',
+          answer: item.answer != null ? String(item.answer) : '',
+          answerUnit: item.answerUnit || '',
+          explanation: item.explanation || '',
+          status: outcome,
+          wrongCount: 1,
+          passCount: 0,
+          consecutivePass: 0,
+          lastSheetId: (meta && meta.sheetId) || '',
+          lastWrongAt: ts,
+          updatedAt: ts,
+          lastQuestion: item.rawQuestion || item
+        };
+        data.wrongNotes.unshift(existing);
+      } else {
+        existing.status = (outcome === 'wrong' || existing.status === 'wrong') ? 'wrong' : 'unsure';
+        existing.wrongCount = (Number(existing.wrongCount) || 0) + 1;
+        existing.consecutivePass = 0;
+        existing.lastWrongAt = ts;
+        existing.updatedAt = ts;
+        if (meta && meta.sheetId) existing.lastSheetId = meta.sheetId;
+        if (item.prompt) existing.prompt = item.prompt;
+        if (item.answer != null) existing.answer = String(item.answer);
+        existing.lastQuestion = item.rawQuestion || item;
+      }
+      notifyCloud('pushWrongNote', existing, 'wrong_note');
+      return existing;
+    }
+
+    // 정답(correct)일 때: 기존 활성 오답이 있으면 2연속 정답 졸업 상태 머신 적용
+    if (existing && existing.status !== 'mastered') {
+      existing.passCount = (Number(existing.passCount) || 0) + 1;
+      existing.consecutivePass = (Number(existing.consecutivePass) || 0) + 1;
+      existing.status = existing.consecutivePass >= 2 ? 'mastered' : 'reviewing';
+      existing.updatedAt = ts;
+      if (existing.status === 'mastered') existing.masteredAt = ts;
+      notifyCloud('pushWrongNote', existing, 'wrong_note');
+      return existing;
+    }
+    return null;
+  }
+
+  function getWrongNotesForChild(childId, opts) {
+    ensureLoaded();
+    opts = opts || {};
+    const cid = childId || activeChildId;
+    return data.wrongNotes.filter(function (w) {
+      if (!w || w.childId !== cid) return false;
+      if (!opts.includeMastered && w.status === 'mastered') return false;
+      if (opts.grade != null && Number(w.grade) !== Number(opts.grade)) return false;
+      if (opts.status && opts.status !== 'all' && w.status !== opts.status) return false;
+      return true;
+    }).sort(function (a, b) {
+      return String(b.lastWrongAt || b.updatedAt || '').localeCompare(String(a.lastWrongAt || a.updatedAt || ''));
+    }).map(deepClone);
+  }
+
+  function setWrongNoteStatus(noteId, status) {
+    ensureLoaded();
+    const hit = data.wrongNotes.find(function (w) { return w.id === noteId; });
+    if (!hit) return null;
+    hit.status = status;
+    hit.updatedAt = nowISO();
+    if (status === 'mastered') hit.masteredAt = hit.updatedAt;
+    persistLocal();
+    notifyCloud('pushWrongNote', hit, 'wrong_note');
+    emitChange('wrong_note_update');
+    return deepClone(hit);
+  }
+
+  function removeWrongNote(noteId) {
+    ensureLoaded();
+    const idx = data.wrongNotes.findIndex(function (w) { return w.id === noteId; });
+    if (idx === -1) return false;
+    data.wrongNotes.splice(idx, 1);
+    persistLocal();
+    notifyCloud('deleteWrongNote', noteId, 'wrong_note_delete');
+    emitChange('wrong_note_delete');
+    return true;
+  }
+
+  /* ---------- 학습지 발행 이력 & 원터치 채점 ---------- */
+  function savePrintedSheet(sheetInput) {
+    ensureLoaded();
+    const rounds = Array.isArray(sheetInput.rounds) ? sheetInput.rounds : [];
+    let totalCount = 0;
+    const unitSet = {};
+    rounds.forEach(function (r) {
+      const qs = (r && r.questions) || [];
+      totalCount += qs.length;
+      (r.unitIds || []).forEach(function (uid) { unitSet[uid] = true; });
+    });
+
+    const sheet = {
+      id: sheetInput.id || makeId('WS'),
+      childId: sheetInput.childId || activeChildId,
+      grade: Number(sheetInput.grade || (rounds[0] && rounds[0].grade) || getActiveChild().grade || 1),
+      title: sheetInput.title || (rounds[0] && rounds[0].title) || '맞춤 일일학습지',
+      seed: sheetInput.seed || (rounds[0] && rounds[0].seed) || '',
+      unitIds: Object.keys(unitSet),
+      totalCount: totalCount,
+      rounds: deepClone(rounds),
+      marks: sheetInput.marks || {},
+      score: null,
+      gradedAt: null,
+      createdAt: sheetInput.createdAt || nowISO(),
+      updatedAt: nowISO()
+    };
+
+    data.sheets.unshift(sheet);
+    if (data.sheets.length > MAX_SHEETS) data.sheets.length = MAX_SHEETS;
+    persistLocal();
+    notifyCloud('pushSheet', sheet, 'sheet');
+    emitChange('sheet_saved');
+    return deepClone(sheet);
+  }
+
+  function getSheetsForChild(childId) {
+    ensureLoaded();
+    const cid = childId || activeChildId;
+    return data.sheets.filter(function (s) { return s.childId === cid; }).map(deepClone);
+  }
+
+  function getSheetById(sheetId) {
+    ensureLoaded();
+    const hit = data.sheets.find(function (s) { return s.id === sheetId; });
+    return hit ? deepClone(hit) : null;
+  }
+
+  function saveSheetGrading(sheetId, marks) {
+    ensureLoaded();
+    const sheet = data.sheets.find(function (s) { return s.id === sheetId; });
+    if (!sheet) return null;
+
+    const cleanMarks = {};
+    Object.keys(marks || {}).forEach(function (k) {
+      if (marks[k] === 'wrong' || marks[k] === 'unsure') cleanMarks[k] = marks[k];
+    });
+    sheet.marks = cleanMarks;
+
+    const ts = nowISO();
+    const items = [];
+    let wrongN = 0;
+    let unsureN = 0;
+    let totalN = 0;
+
+    (sheet.rounds || []).forEach(function (round, rIdx) {
+      const qs = (round && round.questions) || [];
+      qs.forEach(function (q, qIdx) {
+        totalN++;
+        const mk = cleanMarks['r' + rIdx + '_q' + qIdx] || 'correct';
+        if (mk === 'wrong') wrongN++;
+        else if (mk === 'unsure') unsureN++;
+
+        const isCalc = !!(q.isPureDrill || q.drillTopicId || q.kind === 'calc' || q.isPrincipleDrill);
+        const item = {
+          kind: isCalc ? (q.isPrincipleDrill ? 'principle' : 'calc') : 'unit',
+          grade: Number(q.grade || sheet.grade || 1),
+          drillTopicId: q.drillTopicId || null,
+          drillStyle: q.drillStyle || null,
+          isPrincipleDrill: !!q.isPrincipleDrill,
+          principleStrategy: q.principleStrategy || null,
+          unitId: q.unitId || null,
+          lessonId: q.lessonId || null,
+          templateId: q.templateId || null,
+          level: q.level != null ? Number(q.level) : 1,
+          misconception: !!q.misconception,
+          fp: q.fp || ('ws_' + sheet.id + '_' + rIdx + '_' + qIdx),
+          result: mk,
+          firstTry: mk === 'correct',
+          prompt: q.prompt || q.expr || '',
+          answer: q.answerDisplay != null ? String(q.answerDisplay) : String(q.answer != null ? q.answer : ''),
+          rawQuestion: q
+        };
+        items.push(item);
+        applyOutcomeToWrongNote(sheet.childId, item, mk, { at: ts, sheetId: sheet.id, grade: sheet.grade });
+      });
+    });
+
+    sheet.totalCount = totalN;
+    sheet.wrongCount = wrongN;
+    sheet.unsureCount = unsureN;
+    sheet.correctCount = Math.max(0, totalN - wrongN - unsureN);
+    sheet.score = totalN > 0 ? Math.round(((totalN - wrongN) / totalN) * 100) : 0;
+    sheet.gradedAt = ts;
+    sheet.updatedAt = ts;
+
+    // 통계 원천 이벤트 생성/갱신 (동일 sheetId 재채점 시 덮어쓰기)
+    const evId = 'ev_sheet_' + sheet.id;
+    const solveEvent = {
+      id: evId,
+      familyId: activeFamilyId,
+      childId: sheet.childId,
+      source: 'paper_sheet',
+      sessionId: sheet.id,
+      title: sheet.title,
+      playedAt: sheet.createdAt || ts,
+      gradedAt: ts,
+      grade: sheet.grade,
+      items: items.map(function (it) {
+        const slim = Object.assign({}, it);
+        delete slim.rawQuestion;
+        return slim;
+      })
+    };
+
+    const existingEvIdx = data.solveEvents.findIndex(function (e) { return e.id === evId; });
+    if (existingEvIdx >= 0) data.solveEvents[existingEvIdx] = solveEvent;
+    else data.solveEvents.unshift(solveEvent);
+    if (data.solveEvents.length > MAX_EVENTS) data.solveEvents.length = MAX_EVENTS;
+
+    persistLocal();
+    notifyCloud('pushSheet', sheet, 'sheet');
+    notifyCloud('pushSolveEvents', [solveEvent], 'solve_event');
+    emitChange('sheet_graded');
+    return deepClone(sheet);
+  }
+
+  /* ---------- 외부 웹앱(math-world) 풀이 이벤트 수신 ---------- */
+  function ingestExternalSolveEvent(normalized) {
+    ensureLoaded();
+    if (!normalized || !Array.isArray(normalized.items) || !normalized.items.length) return null;
+    const evId = 'ev_' + String(normalized.source || 'ext') + '_' + String(normalized.sessionId || Date.now());
+    const ev = Object.assign({ id: evId }, normalized);
+
+    const idx = data.solveEvents.findIndex(function (e) { return e.id === evId; });
+    if (idx >= 0) data.solveEvents[idx] = ev;
+    else data.solveEvents.unshift(ev);
+    if (data.solveEvents.length > MAX_EVENTS) data.solveEvents.length = MAX_EVENTS;
+
+    ev.items.forEach(function (it) {
+      applyOutcomeToWrongNote(ev.childId, it, it.result, {
+        at: ev.playedAt,
+        sheetId: ev.sessionId,
+        grade: ev.grade
+      });
+    });
+
+    persistLocal();
+    emitChange('external_event');
+    return deepClone(ev);
+  }
+
+  function getSolveEventsForChild(childId) {
+    ensureLoaded();
+    const cid = childId || activeChildId;
+    return data.solveEvents.filter(function (e) { return e.childId === cid; }).map(deepClone);
+  }
+
+  /* ---------- 4번 탭(DB·연동) 오버라이드 설정 ---------- */
+  function getInteropConfig() {
+    ensureLoaded();
+    return deepClone(data.interopConfig);
+  }
+
+  function setInteropOverride(scope, key, patch) {
+    ensureLoaded();
+    const bucket = scope === 'units' ? data.interopConfig.units : data.interopConfig.templates;
+    bucket[key] = Object.assign({}, bucket[key] || {}, patch || {}, { updatedAt: nowISO() });
+    persistLocal();
+    notifyCloud('saveInteropOverride', { scope: scope, key: key, patch: bucket[key] }, 'interop_override');
+    emitChange('interop_update');
+    return deepClone(bucket[key]);
+  }
+
+  /* ---------- 클라우드 스냅샷 적용 & 게스트 병합 ---------- */
+  function applyRemoteSnapshot(remote) {
+    ensureLoaded();
+    if (!remote || typeof remote !== 'object') return;
+    if (remote.familyName) data.familyName = remote.familyName;
+    if (Array.isArray(remote.children) && remote.children.length) data.children = remote.children;
+    if (Array.isArray(remote.sheets)) {
+      data.sheets = mergeById(data.sheets, remote.sheets, 'updatedAt').slice(0, MAX_SHEETS);
+    }
+    if (Array.isArray(remote.wrongNotes)) {
+      data.wrongNotes = mergeById(data.wrongNotes, remote.wrongNotes, 'updatedAt');
+    }
+    if (Array.isArray(remote.solveEvents)) {
+      data.solveEvents = mergeById(data.solveEvents, remote.solveEvents, 'playedAt').slice(0, MAX_EVENTS);
+    }
+    if (remote.interopConfig && typeof remote.interopConfig === 'object') {
+      data.interopConfig = {
+        units: Object.assign({}, data.interopConfig.units, remote.interopConfig.units || {}),
+        templates: Object.assign({}, data.interopConfig.templates, remote.interopConfig.templates || {})
+      };
+    }
+    persistLocal();
+    emitChange('remote_sync');
+  }
+
+  function mergeById(localArr, remoteArr, timeField) {
+    const map = {};
+    (localArr || []).forEach(function (item) {
+      if (item && item.id) map[item.id] = item;
+    });
+    (remoteArr || []).forEach(function (item) {
+      if (!item || !item.id) return;
+      const prev = map[item.id];
+      if (!prev) {
+        map[item.id] = item;
+      } else {
+        const pt = String(prev[timeField] || prev.createdAt || '');
+        const nt = String(item[timeField] || item.createdAt || '');
+        if (nt >= pt) map[item.id] = item;
+      }
+    });
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
+      return String(b[timeField] || b.createdAt || '').localeCompare(String(a[timeField] || a.createdAt || ''));
+    });
+  }
+
+  function readGuestDataForMerge() {
+    const raw = storageGet(CACHE_PREFIX + 'local_guest');
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      const hasData = (parsed.sheets && parsed.sheets.length) ||
+        (parsed.wrongNotes && parsed.wrongNotes.length) ||
+        (parsed.solveEvents && parsed.solveEvents.length);
+      return hasData ? parsed : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function clearGuestCacheAfterMerge() {
+    try {
+      if (global.localStorage) {
+        global.localStorage.removeItem(CACHE_PREFIX + 'local_guest');
+        global.localStorage.removeItem(QUEUE_PREFIX + 'local_guest');
+      }
+    } catch (_) {}
+  }
+
+  /* ---------- 구버전 math-bank-1 / math-bank-2 로컬 기록 선택 이관 ---------- */
+  function importLegacyLocalStorage(targetChildMap) {
+    ensureLoaded();
+    const map = Object.assign({ 1: 'p2', 2: 'p1' }, targetChildMap || {});
+    let importedNotes = 0;
+    [1, 2].forEach(function (g) {
+      const raw = storageGet('mathbank' + g + '_state_v1');
+      if (!raw) return;
+      try {
+        const old = JSON.parse(raw);
+        const cid = map[g] || activeChildId;
+        (old.wrongNotes || []).forEach(function (w) {
+          applyOutcomeToWrongNote(cid, Object.assign({}, w, { grade: g }), w.status === 'unsure' ? 'unsure' : 'wrong', {
+            at: w.lastWrongAt || w.addedAt || nowISO(),
+            grade: g
+          });
+          importedNotes++;
+        });
+      } catch (_) {}
+    });
+    if (importedNotes > 0) {
+      persistLocal();
+      emitChange('legacy_import');
+    }
+    return { importedNotes: importedNotes };
+  }
+
+  function exportRawSnapshot() {
+    ensureLoaded();
+    return deepClone(data);
+  }
+
+  function replaceFullSnapshot(nextData) {
+    ensureLoaded();
+    data = Object.assign(createDefaultCache(), deepClone(nextData || {}));
+    data.device.id = getOrCreateDeviceId();
+    persistLocal();
+    emitChange('restore_snapshot');
+    return deepClone(data);
+  }
+
+  ensureLoaded();
+
+  MathBank.state = {
+    getFamilyId: function () { ensureLoaded(); return activeFamilyId; },
+    getFamilyName: function () { ensureLoaded(); return data.familyName || '우리 가족'; },
+    setFamilyName: function (name) { ensureLoaded(); data.familyName = String(name || '우리 가족').trim(); persistLocal(); emitChange('family_name'); },
+    switchFamily: function (familyId) { const d = loadFamilyCache(familyId); emitChange('family_switch'); return deepClone(d); },
+    getChildren: getChildren,
+    getActiveChild: getActiveChild,
+    getActiveChildId: function () { ensureLoaded(); return activeChildId; },
+    setActiveChild: setActiveChild,
+    addChild: addChild,
+    updateChild: updateChild,
+    getDevice: getDevice,
+    updateDevice: updateDevice,
+    getWrongNotesForChild: getWrongNotesForChild,
+    setWrongNoteStatus: setWrongNoteStatus,
+    removeWrongNote: removeWrongNote,
+    savePrintedSheet: savePrintedSheet,
+    getSheetsForChild: getSheetsForChild,
+    getSheetById: getSheetById,
+    saveSheetGrading: saveSheetGrading,
+    ingestExternalSolveEvent: ingestExternalSolveEvent,
+    getSolveEventsForChild: getSolveEventsForChild,
+    getInteropConfig: getInteropConfig,
+    setInteropOverride: setInteropOverride,
+    applyRemoteSnapshot: applyRemoteSnapshot,
+    readPendingQueue: readPendingQueue,
+    writePendingQueue: writePendingQueue,
+    readGuestDataForMerge: readGuestDataForMerge,
+    clearGuestCacheAfterMerge: clearGuestCacheAfterMerge,
+    importLegacyLocalStorage: importLegacyLocalStorage,
+    exportRawSnapshot: exportRawSnapshot,
+    replaceFullSnapshot: replaceFullSnapshot,
+    onChange: function (cb) {
+      if (typeof cb === 'function') listeners.push(cb);
+    }
+  };
+})(window);
