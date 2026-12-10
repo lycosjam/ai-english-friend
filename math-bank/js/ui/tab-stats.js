@@ -61,10 +61,11 @@
     const sum = tbl.summary;
 
     const kpiHTML =
-      '<div class="st-kpi-grid">' +
-        '<div class="st-kpi-item"><span class="st-kpi-lbl">연산 출제</span><span class="st-kpi-val tnum">' + sum.total + '문항</span></div>' +
-        '<div class="st-kpi-item"><span class="st-kpi-lbl">연산 정답률</span><span class="st-kpi-val is-brand tnum">' + (sum.accuracy != null ? (sum.accuracy + '%') : '-') + '</span></div>' +
-        '<div class="st-kpi-item"><span class="st-kpi-lbl">오답 · 애매</span><span class="st-kpi-val is-err tnum">' + (sum.wrong + sum.unsure) + '문항</span></div>' +
+      '<div class="st-kpi-grid is-4col">' +
+        '<div class="st-kpi-item"><span class="st-kpi-lbl">연산 출제</span><span class="st-kpi-val tnum">' + sum.total + '문</span></div>' +
+        '<div class="st-kpi-item"><span class="st-kpi-lbl">정답률</span><span class="st-kpi-val is-brand tnum">' + (sum.accuracy != null ? (sum.accuracy + '%') : '-') + '</span></div>' +
+        '<div class="st-kpi-item"><span class="st-kpi-lbl">✕ 틀림</span><span class="st-kpi-val is-err tnum">' + sum.wrong + '문</span></div>' +
+        '<div class="st-kpi-item"><span class="st-kpi-lbl">△ 애매</span><span class="st-kpi-val is-warn tnum">' + sum.unsure + '문</span></div>' +
       '</div>';
 
     if (!tbl.rows.length) {
@@ -138,7 +139,10 @@
 
       const cellHTML = function (c) {
         if (!c || !c.total) return '<span class="st-acc is-none">-</span>';
-        return '<div class="st-cell-stack"><span class="st-cell-cnt">' + c.total + '문</span>' + accBadgeHTML(c.accuracy) + '</div>';
+        const sub = [];
+        if (c.wrong > 0) sub.push('<span class="st-mini-tag is-wrong">✕' + c.wrong + '</span>');
+        if (c.unsure > 0) sub.push('<span class="st-mini-tag is-unsure">△' + c.unsure + '</span>');
+        return '<div class="st-cell-stack"><span class="st-cell-cnt">' + c.total + '문</span>' + accBadgeHTML(c.accuracy) + (sub.length ? '<div class="st-cell-sub-badges">' + sub.join('') + '</div>' : '') + '</div>';
       };
 
       const rowsHTML = tbl.rows.map(function (r) {

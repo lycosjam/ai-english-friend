@@ -1,6 +1,5 @@
 /* =========================================================
-   js/ui/tab-grading.js · 2탭: 인쇄 회차 원터치 채점(O/△/✕) · 학습지 삭제 · 오답노트
-   - 채점 중 상태 영속화 & 스마트폰 뒤로가기(History API) 연동
+   js/ui/tab-grading.js · 2탭: 인쇄 회차 채점(스크롤 고정) · 재인쇄 · 학습지 삭제 · 오답노트
    ========================================================= */
 (function (global) {
   'use strict';
@@ -81,8 +80,21 @@
     persistLocalState();
   }
 
+  function reprintSavedSheet(sheet, child) {
+    if (!sheet || !Array.isArray(sheet.rounds) || !sheet.rounds.length) return;
+    if (!UI.previewModal || !UI.previewModal.printNow) return;
+    const first = sheet.rounds[0] || {};
+    UI.previewModal.printNow(
+      sheet.rounds,
+      child,
+      { includeAnswers: true, includeConcept: !!first.includeConcept },
+      { saveToHistory: false }
+    );
+    if (UI.showToast) UI.showToast('「' + (sheet.title || '학습지') + '」 재인쇄 창을 열었습니다.');
+  }
+
   function confirmAndDeleteSheet(sheetId, sheetTitle, ctx) {
-    const msg = '「' + (sheetTitle || '학습지') + '」 기록을 삭제할까요?\n(이 학습지의 채점 통계도 함께 삭제됩니다)';
+    const msg = '「' + (sheetTitle || '학습지') + '」 기록을 삭제할까요?\n(이 학습지의 채점 통계와 오답 이력도 함께 정리됩니다)';
     if (typeof global.confirm === 'function' && !global.confirm(msg)) return false;
     const ok = MathBank.state.deleteSheet(sheetId);
     if (ok) {
@@ -116,12 +128,8 @@
     return raw;
   }
 
-  function renderGradingWorkspace(container, child, sheet, ctx) {
-    const st = ensureLocalState();
-    const marks = st.draftMarks || {};
-    const gradeMode = st.gradeMode === 'sheet' ? 'sheet' : 'quick';
+  function computeSheetSummary(sheet, marks) {
     let totalN = 0, wrongN = 0, unsureN = 0;
-
     (sheet.rounds || []).forEach(function (round, rIdx) {
       const qs = (round && round.questions) || [];
       qs.forEach(function (q, qIdx) {
@@ -131,6 +139,16 @@
         else if (mk === 'unsure') unsureN++;
       });
     });
+    const okN = Math.max(0, totalN - wrongN - unsureN);
+    const estScore = totalN > 0 ? Math.round(((totalN - wrongN) / totalN) * 100) : 0;
+    return { totalN: totalN, okN: okN, unsureN: unsureN, wrongN: wrongN, estScore: estScore };
+  }
+
+  function renderGradingWorkspace(container, child, sheet, ctx) {
+    const st = ensureLocalState();
+    const marks = st.draftMarks || {};
+    const gradeMode = st.gradeMode === 'sheet' ? 'sheet' : 'quick';
+    const sum = computeSheetSummary(sheet, marks);
 
     let workspaceBodyHTML = '';
     if (gradeMode === 'sheet' && MathBank.pdfSheet && MathBank.pdfSheet.renderBatchHTML) {
@@ -151,7 +169,7 @@
       });
       workspaceBodyHTML =
         '<div class="mb-card" style="padding:10px;">' +
-          '<div style="font-size:12px;font-weight:700;color:var(--ink-500);margin-bottom:8px;text-align:center;">학습지 위 문항을 터치하면 O → ✕ → △ 순서로 채점됩니다.</div>' +
+          '<div style="font-size:12px;font-weight:700;color:var(--ink-500);margin-bottom:8px;text-align:center;">학습지 위 문항을 터치하면 제자리에서 O → ✕ → △ 순서로 채점됩니다.</div>' +
           '<div class="pv-stream is-fit" id="gr-sheet-stream" style="padding:6px 0;background:#E2E8F0;border-radius:12px;">' + sheetHTML + '</div>' +
         '</div>';
     } else {
@@ -185,22 +203,21 @@
       }).join('');
     }
 
-    const estScore = totalN > 0 ? Math.round(((totalN - wrongN) / totalN) * 100) : 0;
-
     container.innerHTML =
       '<div class="mb-card">' +
         '<div class="mb-card-head">' +
           '<button type="button" class="mb-btn-surface mb-btn-sm" id="gr-back-list">← 목록</button>' +
-          '<div style="display:flex;align-items:center;gap:6px;">' +
-            '<button type="button" class="mb-chip' + (st.showAnswers ? ' is-selected' : '') + '" id="gr-toggle-ans" style="min-height:36px;">' +
-              (st.showAnswers ? '👁️ 정답 표시' : '정답 숨김') +
+          '<div style="display:flex;align-items:center;gap:5px;">' +
+            '<button type="button" class="mb-btn-soft mb-btn-sm" id="gr-reprint-current" title="이 학습지 다시 인쇄">🖨️ 재인쇄</button>' +
+            '<button type="button" class="mb-chip' + (st.showAnswers ? ' is-selected' : '') + '" id="gr-toggle-ans" style="min-height:36px;padding:0 10px;">' +
+              (st.showAnswers ? '👁️ 정답' : '정답 숨김') +
             '</button>' +
-            '<button type="button" class="mb-btn-danger-soft mb-btn-sm" id="gr-del-current">🗑️ 삭제</button>' +
+            '<button type="button" class="mb-btn-danger-soft mb-btn-sm" id="gr-del-current" title="학습지 삭제">🗑️</button>' +
           '</div>' +
         '</div>' +
         '<div style="font-size:15.5px;font-weight:800;color:var(--ink-900);margin-bottom:4px;">' + esc(sheet.title) + '</div>' +
-        '<div class="tnum" style="font-size:12.5px;color:var(--ink-500);margin-bottom:10px;">' +
-          formatMDHM(sheet.createdAt) + ' · 예상 점수 <b style="color:var(--brand-700);">' + estScore + '점</b> (O ' + (totalN - wrongN - unsureN) + ' · △ ' + unsureN + ' · ✕ ' + wrongN + ')' +
+        '<div class="tnum" id="gr-live-summary" style="font-size:12.5px;color:var(--ink-500);margin-bottom:10px;">' +
+          formatMDHM(sheet.createdAt) + ' · 예상 점수 <b style="color:var(--brand-700);">' + sum.estScore + '점</b> (O ' + sum.okN + ' · △ ' + sum.unsureN + ' · ✕ ' + sum.wrongN + ')' +
         '</div>' +
         '<div class="mb-seg">' +
           '<button type="button" class="mb-seg-btn' + (gradeMode === 'quick' ? ' is-active' : '') + '" data-gr-mode="quick">🔢 간편 채점</button>' +
@@ -210,7 +227,7 @@
       workspaceBodyHTML +
       '<div class="sb-action-dock">' +
         '<div class="sb-dock-btns">' +
-          '<button type="button" class="mb-btn-soft" id="gr-reissue-wrong"' + (wrongN + unsureN === 0 ? ' disabled' : '') + '>🔁 틀린 문제 다시 뽑기</button>' +
+          '<button type="button" class="mb-btn-soft" id="gr-reissue-wrong"' + (sum.wrongN + sum.unsureN === 0 ? ' disabled' : '') + '>🔁 틀린 문제 다시 뽑기</button>' +
           '<button type="button" class="mb-btn-primary" id="gr-save-done">✅ 채점 저장 · 통계 반영</button>' +
         '</div>' +
       '</div>';
@@ -222,6 +239,38 @@
       }
     }
 
+    function updateSummaryAndDockInPlace() {
+      const s2 = computeSheetSummary(sheet, st.draftMarks || {});
+      const sumEl = document.getElementById('gr-live-summary');
+      if (sumEl) {
+        sumEl.innerHTML =
+          formatMDHM(sheet.createdAt) +
+          ' · 예상 점수 <b style="color:var(--brand-700);">' + s2.estScore + '점</b>' +
+          ' (O ' + s2.okN + ' · △ ' + s2.unsureN + ' · ✕ ' + s2.wrongN + ')';
+      }
+      const reissueBtnEl = document.getElementById('gr-reissue-wrong');
+      if (reissueBtnEl) {
+        reissueBtnEl.disabled = (s2.wrongN + s2.unsureN) === 0;
+      }
+    }
+
+    function cycleMarkValue(k) {
+      const cur = st.draftMarks[k] || 'correct';
+      let next = 'correct';
+      if (cur === 'correct') {
+        st.draftMarks[k] = 'wrong';
+        next = 'wrong';
+      } else if (cur === 'wrong') {
+        st.draftMarks[k] = 'unsure';
+        next = 'unsure';
+      } else {
+        delete st.draftMarks[k];
+        next = 'correct';
+      }
+      persistLocalState();
+      return next;
+    }
+
     document.getElementById('gr-back-list').addEventListener('click', function () {
       st.activeSheetId = null;
       persistLocalState();
@@ -229,10 +278,16 @@
       ctx.rerender();
     });
 
+    document.getElementById('gr-reprint-current').addEventListener('click', function () {
+      reprintSavedSheet(sheet, child);
+    });
+
     document.getElementById('gr-toggle-ans').addEventListener('click', function () {
+      const y = global.scrollY || 0;
       st.showAnswers = !st.showAnswers;
       persistLocalState();
       ctx.rerender();
+      setTimeout(function () { global.scrollTo && global.scrollTo(0, y); }, 30);
     });
 
     document.getElementById('gr-del-current').addEventListener('click', function () {
@@ -247,24 +302,30 @@
       });
     });
 
-    function toggleMark(k) {
-      const cur = st.draftMarks[k] || 'correct';
-      if (cur === 'correct') st.draftMarks[k] = 'wrong';
-      else if (cur === 'wrong') st.draftMarks[k] = 'unsure';
-      else delete st.draftMarks[k];
-      persistLocalState();
-      ctx.rerender();
-    }
-
     container.querySelectorAll('[data-grade-key]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        toggleMark(btn.getAttribute('data-grade-key'));
+        const k = btn.getAttribute('data-grade-key');
+        const next = cycleMarkValue(k);
+        btn.classList.remove('is-correct', 'is-wrong', 'is-unsure');
+        btn.classList.add(next === 'wrong' ? 'is-wrong' : (next === 'unsure' ? 'is-unsure' : 'is-correct'));
+        const markEl = btn.querySelector('.gb-mark');
+        if (markEl) markEl.textContent = next === 'wrong' ? '✕' : (next === 'unsure' ? '△' : 'O');
+        updateSummaryAndDockInPlace();
       });
     });
 
     container.querySelectorAll('.pq-grade-card[data-slot-key]').forEach(function (card) {
-      card.addEventListener('click', function () {
-        toggleMark(card.getAttribute('data-slot-key'));
+      card.addEventListener('click', function (e) {
+        e.preventDefault();
+        const k = card.getAttribute('data-slot-key');
+        const next = cycleMarkValue(k);
+        card.classList.toggle('is-grade-wrong', next === 'wrong');
+        card.classList.toggle('is-grade-unsure', next === 'unsure');
+        const badgeEl = card.querySelector('.pq-grade-badge');
+        if (badgeEl) {
+          badgeEl.textContent = next === 'wrong' ? '✕ 틀림' : (next === 'unsure' ? '△ 아리송' : '');
+        }
+        updateSummaryAndDockInPlace();
       });
     });
 
@@ -318,23 +379,27 @@
         bodyHTML =
           '<div class="mb-card mb-empty-box">' +
             '<div class="eb-ico">🖨️</div>' +
-            '아직 인쇄한 학습지가 없어요.<br/><b>[출제]</b> 탭에서 학습지를 인쇄하면 이곳에 자동으로 쌓여 원터치 채점을 할 수 있습니다.' +
+            '아직 인쇄한 학습지가 없어요.<br/><b>[출제]</b> 탭에서 학습지를 인쇄하면 이곳에 자동으로 쌓여 원터치 채점·재인쇄를 할 수 있습니다.' +
           '</div>';
       } else {
         bodyHTML = sheets.map(function (s, idx) {
           const roundNo = sheets.length - idx;
           const graded = !!s.gradedAt;
+          const subDetail = graded
+            ? ('O ' + (s.correctCount || 0) + ' · △ ' + (s.unsureCount || 0) + ' · ✕ ' + (s.wrongCount || 0))
+            : (s.totalCount + '문항');
           return (
             '<div class="gr-sheet-row">' +
               '<button type="button" class="gr-sheet-item" data-open-sheet="' + esc(s.id) + '">' +
                 '<div class="gr-sheet-meta">' +
                   '<div class="gr-sheet-title tnum">#' + roundNo + ' · ' + esc(s.title) + '</div>' +
-                  '<div class="gr-sheet-sub tnum">' + formatMDHM(s.createdAt) + ' · ' + s.totalCount + '문항</div>' +
+                  '<div class="gr-sheet-sub tnum">' + formatMDHM(s.createdAt) + ' · ' + subDetail + '</div>' +
                 '</div>' +
                 '<span class="gr-score-pill tnum ' + (graded ? 'is-graded' : 'is-pending') + '">' +
                   (graded ? (s.score + '점') : '채점 대기') +
                 '</span>' +
               '</button>' +
+              '<button type="button" class="gr-sheet-print-btn" data-reprint-sheet="' + esc(s.id) + '" aria-label="재인쇄" title="이 학습지 재인쇄">🖨️</button>' +
               '<button type="button" class="gr-sheet-del-btn" data-del-sheet="' + esc(s.id) + '" data-del-title="' + esc(s.title) + '" aria-label="학습지 삭제" title="저장된 학습지 삭제">🗑️</button>' +
             '</div>'
           );
@@ -359,13 +424,17 @@
         (filtered.length
           ? filtered.map(function (w) {
               const stCls = 'is-' + (w.status || 'wrong');
+              const cntParts = [];
+              if (Number(w.wrongCount || 0) > 0) cntParts.push('오답 ' + w.wrongCount + '회');
+              if (Number(w.unsureCount || 0) > 0) cntParts.push('애매 ' + w.unsureCount + '회');
+              const cntLabel = cntParts.length ? cntParts.join(' · ') : (w.status === 'unsure' ? '애매 1회' : '오답 1회');
               return (
                 '<div class="wn-item-card">' +
                   '<div class="wn-item-top">' +
                     '<div class="wn-badges">' +
                       '<span class="wn-tag ' + stCls + '">' + (statusLabel[w.status] || '오답') + '</span>' +
                       '<span class="wn-tag" style="background:var(--bg-track);color:var(--ink-700);">' + (w.kind === 'unit' ? ('단원 Lv.' + (w.level || 1)) : '연산') + '</span>' +
-                      '<span class="tnum" style="font-size:11.5px;color:var(--ink-500);">' + (w.status === 'unsure' ? ('애매 ' + (w.unsureCount || 1) + '회') : ('오답 ' + (w.wrongCount || 1) + '회')) + '</span>' +
+                      '<span class="tnum" style="font-size:11.5px;color:var(--ink-500);">' + cntLabel + '</span>' +
                     '</div>' +
                     '<div style="display:flex;gap:5px;">' +
                       (w.status !== 'mastered'
@@ -405,6 +474,14 @@
       btn.addEventListener('click', function () {
         openSheetForGrading(btn.getAttribute('data-open-sheet'));
         ctx.rerender();
+      });
+    });
+
+    container.querySelectorAll('[data-reprint-sheet]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        const target = MathBank.state.getSheetById(btn.getAttribute('data-reprint-sheet'));
+        if (target) reprintSavedSheet(target, child);
       });
     });
 

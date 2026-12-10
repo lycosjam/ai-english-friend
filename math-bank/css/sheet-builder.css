@@ -458,3 +458,16 @@
   gap: 9px;
 }
 
+
+/* 재인쇄 소프트 버튼 (목록 우측) */
+.gr-sheet-print-btn {
+  flex: 0 0 44px;
+  border-radius: 14px;
+  border: 1px solid var(--brand-200);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}

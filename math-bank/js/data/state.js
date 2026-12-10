@@ -120,7 +120,9 @@
       solveEvents: [],
       interopConfig: {
         units: {},
-        templates: {}
+        lessons: {},
+        templates: {},
+        gameByGrade: {}
       },
       updatedAt: nowISO()
     };
@@ -178,10 +180,12 @@
         if (!Array.isArray(data.wrongNotes)) data.wrongNotes = [];
         if (!Array.isArray(data.solveEvents)) data.solveEvents = [];
         if (!data.interopConfig || typeof data.interopConfig !== 'object') {
-          data.interopConfig = { units: {}, templates: {} };
+          data.interopConfig = { units: {}, lessons: {}, templates: {}, gameByGrade: {} };
         }
         if (!data.interopConfig.units) data.interopConfig.units = {};
+        if (!data.interopConfig.lessons) data.interopConfig.lessons = {};
         if (!data.interopConfig.templates) data.interopConfig.templates = {};
+        if (!data.interopConfig.gameByGrade) data.interopConfig.gameByGrade = {};
       } catch (_) {
         data = base;
       }
@@ -329,7 +333,7 @@
     return getDevice();
   }
 
-  /* ---------- 오답 노트 키 & 상태 머신 (wrong / unsure / reviewing / mastered) ---------- */
+  /* ---------- 오답 노트 키 & 회차 단위 결정론적 상태 머신 (즉시졸업 방지 · 재채점/삭제 정합성) ---------- */
   function makeWrongNoteKey(item) {
     if (!item) return 'raw_unknown';
     if (item.templateId) return 'tpl_' + item.templateId + (item.lessonId ? ('_' + item.lessonId) : '');
@@ -342,91 +346,185 @@
     return 'fp_' + String(item.fp || makeId('q')).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
   }
 
-  function applyOutcomeToWrongNote(childId, item, outcome, meta) {
-    ensureLoaded();
-    const key = makeWrongNoteKey(item);
-    const noteId = childId + '__' + key;
-    const ts = (meta && meta.at) || nowISO();
-    let existing = data.wrongNotes.find(function (w) { return w.id === noteId; });
+  function ensureNoteHistory(note) {
+    if (note.history && typeof note.history === 'object') return note.history;
+    const h = {};
+    const baseAt = note.lastWrongAt || note.updatedAt || nowISO();
+    if (note.countedSheets && typeof note.countedSheets === 'object' && Object.keys(note.countedSheets).length) {
+      Object.keys(note.countedSheets).forEach(function (sid) {
+        const oc = note.countedSheets[sid] === 'unsure' ? 'unsure' : 'wrong';
+        h[sid] = { outcome: oc, wrongN: oc === 'wrong' ? 1 : 0, unsureN: oc === 'unsure' ? 1 : 0, at: baseAt };
+      });
+    } else if (note.wrongCount > 0 || note.unsureCount > 0) {
+      const sid = note.lastSheetId || 'legacy_init';
+      const oc = note.wrongCount > 0 ? 'wrong' : 'unsure';
+      h[sid] = { outcome: oc, wrongN: Number(note.wrongCount || 0), unsureN: Number(note.unsureCount || 0), at: baseAt };
+    }
+    note.history = h;
+    return h;
+  }
 
-    if (outcome === 'wrong' || outcome === 'unsure') {
-      if (!existing) {
-        existing = {
-          id: noteId,
-          childId: childId,
-          key: key,
-          kind: item.kind === 'unit' ? 'unit' : (item.isPrincipleDrill ? 'principle' : 'calc'),
-          grade: Number(item.grade || (meta && meta.grade) || 1),
-          unitId: item.unitId || '',
-          lessonId: item.lessonId || '',
-          level: Number(item.level || 1),
-          templateId: item.templateId || '',
-          drillTopicId: item.drillTopicId || '',
-          drillStyle: item.drillStyle || '',
-          isPrincipleDrill: !!item.isPrincipleDrill,
-          principleStrategy: item.principleStrategy || '',
-          misconception: !!item.misconception,
-          patternType: item.patternType || '',
-          prompt: item.prompt || item.expr || '',
-          answer: item.answer != null ? String(item.answer) : '',
-          answerUnit: item.answerUnit || '',
-          explanation: item.explanation || '',
-          status: outcome,
-          wrongCount: outcome === 'wrong' ? 1 : 0,
-          unsureCount: outcome === 'unsure' ? 1 : 0,
-          passCount: 0,
-          consecutivePass: 0,
-          lastSheetId: (meta && meta.sheetId) || '',
-          countedSheets: (meta && meta.sheetId) ? (function () { const o = {}; o[meta.sheetId] = outcome; return o; })() : {},
-          lastWrongAt: ts,
-          updatedAt: ts,
-          lastQuestion: item.rawQuestion || item
-        };
-        data.wrongNotes.unshift(existing);
-      } else {
-        const sid = (meta && meta.sheetId) || '';
-        const prevSheetOutcome = (sid && existing.countedSheets) ? existing.countedSheets[sid] : null;
-        if (!sid || !prevSheetOutcome) {
-          if (outcome === 'wrong') existing.wrongCount = (Number(existing.wrongCount) || 0) + 1;
-          else if (outcome === 'unsure') existing.unsureCount = (Number(existing.unsureCount) || 0) + 1;
-          if (sid) {
-            existing.countedSheets = existing.countedSheets || {};
-            existing.countedSheets[sid] = outcome;
-          }
-        } else if (prevSheetOutcome !== outcome) {
-          if (prevSheetOutcome === 'unsure' && outcome === 'wrong') {
-            existing.unsureCount = Math.max(0, (Number(existing.unsureCount) || 0) - 1);
-            existing.wrongCount = (Number(existing.wrongCount) || 0) + 1;
-          } else if (prevSheetOutcome === 'wrong' && outcome === 'unsure') {
-            existing.wrongCount = Math.max(0, (Number(existing.wrongCount) || 0) - 1);
-            existing.unsureCount = (Number(existing.unsureCount) || 0) + 1;
-          }
-          existing.countedSheets[sid] = outcome;
-        }
-        existing.status = (outcome === 'wrong' || existing.status === 'wrong') ? 'wrong' : 'unsure';
-        existing.consecutivePass = 0;
-        existing.lastWrongAt = ts;
-        existing.updatedAt = ts;
-        if (sid) existing.lastSheetId = sid;
-        if (item.prompt) existing.prompt = item.prompt;
-        if (item.answer != null) existing.answer = String(item.answer);
-        existing.lastQuestion = item.rawQuestion || item;
+  function recomputeWrongNoteFromHistory(note) {
+    const h = ensureNoteHistory(note);
+    const entries = Object.keys(h).map(function (sid) {
+      return Object.assign({ sid: sid }, h[sid]);
+    }).sort(function (a, b) {
+      return String(a.at || '').localeCompare(String(b.at || ''));
+    });
+
+    let wrongTotal = 0;
+    let unsureTotal = 0;
+    let passCount = 0;
+    let consecutivePass = 0;
+    let hasSeenBad = false;
+    let lastBadOutcome = null;
+    let lastWrongAt = note.lastWrongAt || '';
+    let lastPassAt = '';
+
+    entries.forEach(function (e) {
+      const wn = Number(e.wrongN || (e.outcome === 'wrong' ? 1 : 0));
+      const un = Number(e.unsureN || (e.outcome === 'unsure' ? 1 : 0));
+      if (e.outcome === 'wrong' || wn > 0) {
+        wrongTotal += Math.max(1, wn);
+        unsureTotal += Math.max(0, un);
+        hasSeenBad = true;
+        lastBadOutcome = 'wrong';
+        consecutivePass = 0;
+        lastWrongAt = e.at || lastWrongAt;
+      } else if (e.outcome === 'unsure' || un > 0) {
+        unsureTotal += Math.max(1, un);
+        hasSeenBad = true;
+        lastBadOutcome = 'unsure';
+        consecutivePass = 0;
+        lastWrongAt = e.at || lastWrongAt;
+      } else if (e.outcome === 'correct' && hasSeenBad) {
+        passCount++;
+        consecutivePass++;
+        lastPassAt = e.at || lastPassAt;
       }
-      notifyCloud('pushWrongNote', existing, 'wrong_note');
-      return existing;
+    });
+
+    note.wrongCount = wrongTotal;
+    note.unsureCount = unsureTotal;
+    note.passCount = passCount;
+    note.consecutivePass = consecutivePass;
+    if (lastWrongAt) note.lastWrongAt = lastWrongAt;
+
+    if (wrongTotal === 0 && unsureTotal === 0) {
+      return 'remove';
     }
 
-    // 정답(correct)일 때: 기존 활성 오답이 있으면 2연속 정답 졸업 상태 머신 적용
-    if (existing && existing.status !== 'mastered') {
-      existing.passCount = (Number(existing.passCount) || 0) + 1;
-      existing.consecutivePass = (Number(existing.consecutivePass) || 0) + 1;
-      existing.status = existing.consecutivePass >= 2 ? 'mastered' : 'reviewing';
-      existing.updatedAt = ts;
-      if (existing.status === 'mastered') existing.masteredAt = ts;
-      notifyCloud('pushWrongNote', existing, 'wrong_note');
-      return existing;
+    if (note.manualStatus === 'mastered') {
+      note.status = 'mastered';
+    } else if (consecutivePass >= 2) {
+      note.status = 'mastered';
+      note.masteredAt = lastPassAt || note.masteredAt || nowISO();
+    } else if (consecutivePass === 1) {
+      note.status = 'reviewing';
+    } else {
+      note.status = lastBadOutcome === 'unsure' ? 'unsure' : 'wrong';
     }
-    return null;
+    return 'keep';
+  }
+
+  function applySessionGroupsToWrongNotes(childId, items, meta) {
+    ensureLoaded();
+    const sid = (meta && meta.sheetId) || ('sess_' + Date.now().toString(36));
+    const ts = (meta && meta.at) || nowISO();
+    const grade = Number((meta && meta.grade) || 1);
+
+    const groups = {};
+    (items || []).forEach(function (item) {
+      const key = makeWrongNoteKey(item);
+      if (!groups[key]) {
+        groups[key] = { key: key, wrongN: 0, unsureN: 0, correctN: 0, sampleWrong: null, sampleUnsure: null, sampleAny: item };
+      }
+      const g = groups[key];
+      if (item.result === 'wrong') {
+        g.wrongN++;
+        if (!g.sampleWrong) g.sampleWrong = item;
+      } else if (item.result === 'unsure') {
+        g.unsureN++;
+        if (!g.sampleUnsure) g.sampleUnsure = item;
+      } else {
+        g.correctN++;
+      }
+    });
+
+    Object.keys(groups).forEach(function (key) {
+      const g = groups[key];
+      const noteId = childId + '__' + key;
+      const existingIdx = data.wrongNotes.findIndex(function (w) { return w.id === noteId; });
+      const existing = existingIdx >= 0 ? data.wrongNotes[existingIdx] : null;
+      const outcome = g.wrongN > 0 ? 'wrong' : (g.unsureN > 0 ? 'unsure' : 'correct');
+      const rep = g.sampleWrong || g.sampleUnsure || g.sampleAny;
+
+      if (outcome === 'wrong' || outcome === 'unsure') {
+        let note = existing;
+        if (!note) {
+          note = {
+            id: noteId,
+            childId: childId,
+            key: key,
+            kind: rep.kind === 'unit' ? 'unit' : (rep.isPrincipleDrill ? 'principle' : 'calc'),
+            grade: Number(rep.grade || grade || 1),
+            unitId: rep.unitId || '',
+            lessonId: rep.lessonId || '',
+            level: Number(rep.level || 1),
+            templateId: rep.templateId || '',
+            drillTopicId: rep.drillTopicId || '',
+            drillStyle: rep.drillStyle || '',
+            isPrincipleDrill: !!rep.isPrincipleDrill,
+            principleStrategy: rep.principleStrategy || '',
+            misconception: !!rep.misconception,
+            patternType: rep.patternType || '',
+            prompt: rep.prompt || rep.expr || '',
+            answer: rep.answer != null ? String(rep.answer) : '',
+            answerUnit: rep.answerUnit || '',
+            explanation: rep.explanation || '',
+            status: outcome,
+            wrongCount: 0,
+            unsureCount: 0,
+            passCount: 0,
+            consecutivePass: 0,
+            lastSheetId: sid,
+            history: {},
+            lastWrongAt: ts,
+            updatedAt: ts,
+            lastQuestion: rep.rawQuestion || rep
+          };
+          data.wrongNotes.unshift(note);
+        }
+        const h = ensureNoteHistory(note);
+        h[sid] = { outcome: outcome, wrongN: g.wrongN, unsureN: g.unsureN, at: (h[sid] && h[sid].at) || ts };
+        delete note.manualStatus;
+        note.lastSheetId = sid;
+        note.updatedAt = ts;
+        if (rep.prompt) note.prompt = rep.prompt;
+        if (rep.answer != null) note.answer = String(rep.answer);
+        note.lastQuestion = rep.rawQuestion || rep;
+        recomputeWrongNoteFromHistory(note);
+        notifyCloud('pushWrongNote', note, 'wrong_note');
+      } else if (existing) {
+        const h = ensureNoteHistory(existing);
+        if (!h[sid] && existing.status === 'mastered') return;
+        h[sid] = { outcome: 'correct', wrongN: 0, unsureN: 0, at: (h[sid] && h[sid].at) || ts };
+        existing.updatedAt = ts;
+        const action = recomputeWrongNoteFromHistory(existing);
+        if (action === 'remove') {
+          data.wrongNotes.splice(existingIdx, 1);
+          notifyCloud('deleteWrongNote', existing.id, 'wrong_note_delete');
+        } else {
+          notifyCloud('pushWrongNote', existing, 'wrong_note');
+        }
+      }
+    });
+  }
+
+  function applyOutcomeToWrongNote(childId, item, outcome, meta) {
+    const it = Object.assign({}, item, { result: outcome });
+    applySessionGroupsToWrongNotes(childId, [it], meta);
+    return data.wrongNotes.find(function (w) { return w.id === childId + '__' + makeWrongNoteKey(item); }) || null;
   }
 
   function getWrongNotesForChild(childId, opts) {
@@ -450,7 +548,13 @@
     if (!hit) return null;
     hit.status = status;
     hit.updatedAt = nowISO();
-    if (status === 'mastered') hit.masteredAt = hit.updatedAt;
+    if (status === 'mastered') {
+      hit.manualStatus = 'mastered';
+      hit.masteredAt = hit.updatedAt;
+    } else {
+      delete hit.manualStatus;
+      hit.consecutivePass = 0;
+    }
     persistLocal();
     notifyCloud('pushWrongNote', hit, 'wrong_note');
     emitChange('wrong_note_update');
@@ -524,6 +628,24 @@
     const evId = 'ev_sheet_' + sheetId;
     const evIdx = data.solveEvents.findIndex(function (e) { return e.id === evId; });
     if (evIdx >= 0) data.solveEvents.splice(evIdx, 1);
+
+    // 삭제된 학습지에서 기록된 오답 이력도 함께 정리
+    for (let i = data.wrongNotes.length - 1; i >= 0; i--) {
+      const w = data.wrongNotes[i];
+      if (!w) continue;
+      const h = ensureNoteHistory(w);
+      if (h[sheetId]) {
+        delete h[sheetId];
+        w.updatedAt = nowISO();
+        if (recomputeWrongNoteFromHistory(w) === 'remove') {
+          data.wrongNotes.splice(i, 1);
+          notifyCloud('deleteWrongNote', w.id, 'wrong_note_delete');
+        } else {
+          notifyCloud('pushWrongNote', w, 'wrong_note');
+        }
+      }
+    }
+
     persistLocal();
     notifyCloud('deleteSheet', sheetId, 'sheet_delete');
     emitChange('sheet_deleted');
@@ -534,9 +656,6 @@
     ensureLoaded();
     const sheet = data.sheets.find(function (s) { return s.id === sheetId; });
     if (!sheet) return null;
-
-    const isRegrade = !!sheet.gradedAt;
-    const prevMarks = sheet.marks || {};
 
     const cleanMarks = {};
     Object.keys(marks || {}).forEach(function (k) {
@@ -556,12 +675,11 @@
         totalN++;
         const markKey = 'r' + rIdx + '_q' + qIdx;
         const mk = cleanMarks[markKey] || 'correct';
-        const prevMk = isRegrade ? (prevMarks[markKey] || 'correct') : null;
         if (mk === 'wrong') wrongN++;
         else if (mk === 'unsure') unsureN++;
 
         const isCalc = !!(q.isPureDrill || q.drillTopicId || q.kind === 'calc' || q.isPrincipleDrill);
-        const item = {
+        items.push({
           kind: isCalc ? (q.isPrincipleDrill ? 'principle' : 'calc') : 'unit',
           grade: Number(q.grade || sheet.grade || 1),
           drillTopicId: q.drillTopicId || null,
@@ -579,12 +697,15 @@
           prompt: q.prompt || q.expr || '',
           answer: q.answerDisplay != null ? String(q.answerDisplay) : String(q.answer != null ? q.answer : ''),
           rawQuestion: q
-        };
-        items.push(item);
-        if (!isRegrade || prevMk !== mk) {
-          applyOutcomeToWrongNote(sheet.childId || activeChildId, item, mk, { at: ts, sheetId: sheet.id, grade: sheet.grade, isRegrade: isRegrade });
-        }
+        });
       });
+    });
+
+    // 회차 단위 그룹 집계로 오답노트 반영 (같은 학습지 내 즉시 자동 졸업 완전 차단)
+    applySessionGroupsToWrongNotes(sheet.childId || activeChildId, items, {
+      at: sheet.createdAt || ts,
+      sheetId: sheet.id,
+      grade: sheet.grade
     });
 
     sheet.totalCount = totalN;
@@ -595,7 +716,6 @@
     sheet.gradedAt = ts;
     sheet.updatedAt = ts;
 
-    // 통계 원천 이벤트 생성/갱신 (동일 sheetId 재채점 시 덮어쓰기)
     const evId = 'ev_sheet_' + sheet.id;
     const solveEvent = {
       id: evId,
@@ -638,12 +758,10 @@
     else data.solveEvents.unshift(ev);
     if (data.solveEvents.length > MAX_EVENTS) data.solveEvents.length = MAX_EVENTS;
 
-    ev.items.forEach(function (it) {
-      applyOutcomeToWrongNote(ev.childId, it, it.result, {
-        at: ev.playedAt,
-        sheetId: ev.sessionId,
-        grade: ev.grade
-      });
+    applySessionGroupsToWrongNotes(ev.childId, ev.items, {
+      at: ev.playedAt,
+      sheetId: ev.sessionId || evId,
+      grade: ev.grade
     });
 
     persistLocal();
@@ -665,12 +783,30 @@
 
   function setInteropOverride(scope, key, patch) {
     ensureLoaded();
-    const bucket = scope === 'units' ? data.interopConfig.units : data.interopConfig.templates;
+    const validScopes = { units: 'units', lessons: 'lessons', templates: 'templates', gameByGrade: 'gameByGrade' };
+    const targetScope = validScopes[scope] || 'templates';
+    if (!data.interopConfig[targetScope]) data.interopConfig[targetScope] = {};
+    const bucket = data.interopConfig[targetScope];
     bucket[key] = Object.assign({}, bucket[key] || {}, patch || {}, { updatedAt: nowISO() });
     persistLocal();
-    notifyCloud('saveInteropOverride', { scope: scope, key: key, patch: bucket[key] }, 'interop_override');
+    notifyCloud('saveInteropOverride', { scope: targetScope, key: key, patch: bucket[key] }, 'interop_override');
     emitChange('interop_update');
     return deepClone(bucket[key]);
+  }
+
+  function getInteropGameConfig(grade) {
+    ensureLoaded();
+    const g = String(Number(grade || 1));
+    const raw = (data.interopConfig.gameByGrade && data.interopConfig.gameByGrade[g]) || {};
+    return {
+      stageMode: raw.stageMode || 'review',
+      prioritizeWrong: raw.prioritizeWrong !== false
+    };
+  }
+
+  function setInteropGameConfig(grade, patch) {
+    const g = String(Number(grade || 1));
+    return setInteropOverride('gameByGrade', g, patch);
   }
 
   /* ---------- 1클릭 프리셋(레시피) 관리 ---------- */
@@ -747,7 +883,9 @@
     if (remote.interopConfig && typeof remote.interopConfig === 'object') {
       data.interopConfig = {
         units: Object.assign({}, data.interopConfig.units, remote.interopConfig.units || {}),
-        templates: Object.assign({}, data.interopConfig.templates, remote.interopConfig.templates || {})
+        lessons: Object.assign({}, data.interopConfig.lessons, remote.interopConfig.lessons || {}),
+        templates: Object.assign({}, data.interopConfig.templates, remote.interopConfig.templates || {}),
+        gameByGrade: Object.assign({}, data.interopConfig.gameByGrade, remote.interopConfig.gameByGrade || {})
       };
     }
     persistLocal();
@@ -892,6 +1030,8 @@
     getSolveEventsForChild: getSolveEventsForChild,
     getInteropConfig: getInteropConfig,
     setInteropOverride: setInteropOverride,
+    getInteropGameConfig: getInteropGameConfig,
+    setInteropGameConfig: setInteropGameConfig,
     applyRemoteSnapshot: applyRemoteSnapshot,
     readPendingQueue: readPendingQueue,
     writePendingQueue: writePendingQueue,

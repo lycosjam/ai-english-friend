@@ -462,3 +462,64 @@
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+
+/* 4칸 KPI + △ 애매 시맨틱 + 단원표 △/✕ 미니배지 + DB·연동 차시 다중 선택 칩 */
+.st-kpi-grid.is-4col {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+}
+.st-kpi-grid.is-4col .st-kpi-item {
+  padding: 10px 7px;
+}
+.st-kpi-grid.is-4col .st-kpi-val {
+  font-size: 15.5px;
+}
+.st-kpi-val.is-warn {
+  color: var(--warn-ink);
+}
+.st-cell-sub-badges {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  margin-top: 1px;
+}
+.st-mini-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 4px;
+  border-radius: 6px;
+}
+.st-mini-tag.is-wrong {
+  background: var(--err-bg);
+  color: var(--err-ink);
+}
+.st-mini-tag.is-unsure {
+  background: var(--warn-bg);
+  color: var(--warn-ink);
+}
+.ad-lesson-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.ad-lesson-chip {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: #FFFFFF;
+  color: var(--ink-500);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  line-height: 1.25;
+}
+.ad-lesson-chip.is-selected {
+  border-color: var(--brand-600);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-weight: 700;
+  box-shadow: 0 0 0 1px var(--brand-500) inset;
+}

@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-bank-hub-v6';
+const CACHE_NAME = 'math-bank-hub-v8';
 const APP_SHELL = [
   './',
   './index.html',

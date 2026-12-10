@@ -1,11 +1,40 @@
 /* =========================================================
    js/data/firebase-sync.js · families/{familyId} Firestore 실시간 동기화 & 오프라인 큐
-   - 모든 가족 문서를 /families/{familyId}/{subcollection} 하위에 격리 저장
-   - 월별 통계 롤업(statsRollup/{childId}_{YYYYMM}) 자동 업데이트
+   - Firestore 중첩 배열(2D 배열 도판) 및 undefined 안전 인코딩/디코딩
+   - units / lessons / templates / gameByGrade / recipes 전체 동기화
    ========================================================= */
 import { getFirebaseHandles } from './family-auth.js';
 
 const MathBank = (window.MathBank = window.MathBank || {});
+
+function encodeForFirestore(val) {
+  if (val === undefined) return null;
+  if (val === null || typeof val !== 'object') return val;
+  if (Array.isArray(val)) {
+    return val.map((item) => {
+      if (Array.isArray(item)) return { __mbNestedArr: encodeForFirestore(item) };
+      return encodeForFirestore(item);
+    });
+  }
+  const out = {};
+  Object.keys(val).forEach((k) => {
+    const v = val[k];
+    if (v !== undefined) out[k] = encodeForFirestore(v);
+  });
+  return out;
+}
+
+function decodeFromFirestore(val) {
+  if (val === null || typeof val !== 'object') return val;
+  if (Array.isArray(val)) return val.map(decodeFromFirestore);
+  const keys = Object.keys(val);
+  if (keys.length === 1 && keys[0] === '__mbNestedArr' && Array.isArray(val.__mbNestedArr)) {
+    return val.__mbNestedArr.map(decodeFromFirestore);
+  }
+  const out = {};
+  keys.forEach((k) => { out[k] = decodeFromFirestore(val[k]); });
+  return out;
+}
 
 async function requireContext() {
   const h = await getFirebaseHandles();
@@ -30,23 +59,21 @@ function famDoc(ctx, sub, id) {
 async function pushChild(child) {
   const ctx = await requireContext();
   if (!ctx || !child || !child.id) return false;
-  await ctx.fsMod.setDoc(famDoc(ctx, 'children', child.id), child, { merge: true });
+  await ctx.fsMod.setDoc(famDoc(ctx, 'children', child.id), encodeForFirestore(child), { merge: true });
   return true;
 }
 
 async function pushDevice(device) {
   const ctx = await requireContext();
   if (!ctx || !device || !device.id) return false;
-  await ctx.fsMod.setDoc(famDoc(ctx, 'devices', device.id), device, { merge: true });
+  await ctx.fsMod.setDoc(famDoc(ctx, 'devices', device.id), encodeForFirestore(device), { merge: true });
   return true;
 }
 
 async function pushSheet(sheet) {
   const ctx = await requireContext();
   if (!ctx || !sheet || !sheet.id) return false;
-  // Firestore 문서 크기 한도(1MB) 보호를 위해 문항 내 불필요한 대형 캐시 제외
-  const payload = JSON.parse(JSON.stringify(sheet));
-  await ctx.fsMod.setDoc(famDoc(ctx, 'sheets', sheet.id), payload, { merge: true });
+  await ctx.fsMod.setDoc(famDoc(ctx, 'sheets', sheet.id), encodeForFirestore(sheet), { merge: true });
   return true;
 }
 
@@ -65,7 +92,7 @@ async function pushRecipes(recipes) {
   const ctx = await requireContext();
   if (!ctx || !Array.isArray(recipes)) return false;
   await ctx.fsMod.setDoc(famDoc(ctx, 'interopConfig', 'recipes'), {
-    list: recipes,
+    list: encodeForFirestore(recipes),
     updatedAt: new Date().toISOString()
   }, { merge: true });
   return true;
@@ -74,12 +101,13 @@ async function pushRecipes(recipes) {
 async function pushWrongNote(note) {
   const ctx = await requireContext();
   if (!ctx || !note || !note.id) return false;
-  await ctx.fsMod.setDoc(famDoc(ctx, 'wrongNotes', note.id), note, { merge: true });
+  await ctx.fsMod.setDoc(famDoc(ctx, 'wrongNotes', note.id), encodeForFirestore(note), { merge: true });
   return true;
 }
 
-async function deleteWrongNote(noteId) {
+async function deleteWrongNote(noteIdOrObj) {
   const ctx = await requireContext();
+  const noteId = typeof noteIdOrObj === 'object' && noteIdOrObj ? noteIdOrObj.id : noteIdOrObj;
   if (!ctx || !noteId) return false;
   await ctx.fsMod.deleteDoc(famDoc(ctx, 'wrongNotes', noteId));
   return true;
@@ -91,18 +119,19 @@ async function updateMonthlyRollup(ctx, ev) {
   const ym = isNaN(d.getTime())
     ? '000000'
     : (String(d.getFullYear()) + String(d.getMonth() + 1).padStart(2, '0'));
-  const docId = `${ev.childId}_${ym}`;
+  const docId = ev.childId + '_' + ym;
   const ref = famDoc(ctx, 'statsRollup', docId);
 
   let calcTotal = 0, calcCorrect = 0, unitTotal = 0, unitCorrect = 0;
   ev.items.forEach((it) => {
     const isCalc = it.kind === 'calc' || it.kind === 'principle';
+    const isPass = it.result === 'correct' || it.result === 'unsure';
     if (isCalc) {
       calcTotal++;
-      if (it.result === 'correct') calcCorrect++;
+      if (isPass) calcCorrect++;
     } else {
       unitTotal++;
-      if (it.result === 'correct') unitCorrect++;
+      if (isPass) unitCorrect++;
     }
   });
 
@@ -123,7 +152,7 @@ async function pushSolveEvents(events) {
   for (const ev of events) {
     const id = ev.id || ('ev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
     const docData = Object.assign({ id }, ev, { familyId: ctx.familyId });
-    await ctx.fsMod.setDoc(famDoc(ctx, 'solveEvents', id), docData, { merge: true });
+    await ctx.fsMod.setDoc(famDoc(ctx, 'solveEvents', id), encodeForFirestore(docData), { merge: true });
     await updateMonthlyRollup(ctx, docData);
   }
   return true;
@@ -132,16 +161,18 @@ async function pushSolveEvents(events) {
 async function loadInteropOverrides() {
   const ctx = await requireContext();
   if (!ctx) {
-    return MathBank.state ? MathBank.state.getInteropConfig() : { units: {}, templates: {} };
+    return MathBank.state ? MathBank.state.getInteropConfig() : { units: {}, lessons: {}, templates: {}, gameByGrade: {} };
   }
   const snap = await ctx.fsMod.getDoc(famDoc(ctx, 'interopConfig', 'default'));
-  return snap.exists() ? snap.data() : { units: {}, templates: {} };
+  return snap.exists() ? decodeFromFirestore(snap.data()) : { units: {}, lessons: {}, templates: {}, gameByGrade: {} };
 }
 
 async function saveInteropOverride({ scope, key, patch }) {
   const ctx = await requireContext();
   if (!ctx || !scope || !key) return false;
-  const fieldPath = scope === 'units' ? { units: { [key]: patch } } : { templates: { [key]: patch } };
+  const valid = ['units', 'lessons', 'templates', 'gameByGrade'];
+  const bucket = valid.indexOf(scope) !== -1 ? scope : 'templates';
+  const fieldPath = { [bucket]: { [key]: encodeForFirestore(patch) } };
   await ctx.fsMod.setDoc(famDoc(ctx, 'interopConfig', 'default'), fieldPath, { merge: true });
   return true;
 }
@@ -186,7 +217,7 @@ async function pushFullLocalCache() {
   for (const w of (snap.wrongNotes || [])) await pushWrongNote(w);
   if ((snap.solveEvents || []).length) await pushSolveEvents(snap.solveEvents.slice(0, 100));
   if (snap.interopConfig) {
-    await ctx.fsMod.setDoc(famDoc(ctx, 'interopConfig', 'default'), snap.interopConfig, { merge: true });
+    await ctx.fsMod.setDoc(famDoc(ctx, 'interopConfig', 'default'), encodeForFirestore(snap.interopConfig), { merge: true });
   }
   return true;
 }
@@ -207,12 +238,12 @@ async function syncAll() {
   ]);
 
   const remote = {
-    children: childSnap.docs.map((d) => d.data()),
-    sheets: sheetSnap.docs.map((d) => d.data()),
-    wrongNotes: noteSnap.docs.map((d) => d.data()),
-    solveEvents: evSnap.docs.map((d) => d.data()),
-    interopConfig: interopSnap.exists() ? interopSnap.data() : { units: {}, templates: {} },
-    recipes: (recipesSnap.exists() && Array.isArray(recipesSnap.data().list)) ? recipesSnap.data().list : null
+    children: childSnap.docs.map((d) => decodeFromFirestore(d.data())),
+    sheets: sheetSnap.docs.map((d) => decodeFromFirestore(d.data())),
+    wrongNotes: noteSnap.docs.map((d) => decodeFromFirestore(d.data())),
+    solveEvents: evSnap.docs.map((d) => decodeFromFirestore(d.data())),
+    interopConfig: interopSnap.exists() ? decodeFromFirestore(interopSnap.data()) : { units: {}, lessons: {}, templates: {}, gameByGrade: {} },
+    recipes: (recipesSnap.exists() && Array.isArray(recipesSnap.data().list)) ? decodeFromFirestore(recipesSnap.data().list) : null
   };
 
   MathBank.state.applyRemoteSnapshot(remote);
@@ -228,6 +259,8 @@ async function syncAll() {
 }
 
 MathBank.cloud = Object.assign(MathBank.cloud || {}, {
+  encodeForFirestore,
+  decodeFromFirestore,
   pushChild,
   pushDevice,
   pushSheet,

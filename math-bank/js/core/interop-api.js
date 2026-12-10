@@ -1,8 +1,6 @@
 /* =========================================================
    js/core/interop-api.js · 외부 웹앱(math-world 등) 통합 브리지 API
-   - 멀티 가족 격리(familyId / childId) + 비로그인 로컬 체험(local_guest) 지원
-   - 4번 탭(DB·연동)의 부모 오버라이드(enabled, levelOverride, weight) 반영
-   - 단원 문제 visualHTML 사전 렌더링 & 풀이 결과 Firebase/로컬 큐 전송
+   - 4번 탭(DB·연동) 5단계 게임 출제 단계 + 단원·차시 다중 선택 오버라이드 반영
    ========================================================= */
 (function (global) {
   'use strict';
@@ -12,6 +10,14 @@
   const ACTIVE_CHILD_KEY = 'mathbank_hub_active_child';
   const CACHE_PREFIX = 'mathbank_hub_cache_v1_';
   const QUEUE_PREFIX = 'mathbank_hub_pending_queue_';
+
+  const STAGE_RULES = {
+    concept: { levels: [1, 2], preferBase: true, preferMisc: false },
+    review: { levels: [1, 2], preferBase: false, preferMisc: false },
+    apply: { levels: [2, 3], preferBase: false, preferMisc: false },
+    unitTest: { levels: [2, 3, 4], preferBase: false, preferMisc: false },
+    miscTrap: { levels: [2, 3, 4], preferBase: false, preferMisc: true }
+  };
 
   function safeReadJSON(key, fallback) {
     try {
@@ -26,9 +32,7 @@
 
   function safeWriteJSON(key, value) {
     try {
-      if (global.localStorage) {
-        global.localStorage.setItem(key, JSON.stringify(value));
-      }
+      if (global.localStorage) global.localStorage.setItem(key, JSON.stringify(value));
     } catch (_) {}
   }
 
@@ -47,6 +51,29 @@
 
   function readFamilyCache(familyId) {
     return safeReadJSON(CACHE_PREFIX + familyId, {});
+  }
+
+  function normalizeOverrides(raw) {
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    return {
+      units: (src.units && typeof src.units === 'object') ? src.units : {},
+      lessons: (src.lessons && typeof src.lessons === 'object') ? src.lessons : {},
+      templates: (src.templates && typeof src.templates === 'object') ? src.templates : {},
+      gameByGrade: (src.gameByGrade && typeof src.gameByGrade === 'object') ? src.gameByGrade : {}
+    };
+  }
+
+  function loadParentOverrides(familyId) {
+    const fid = resolveFamilyId(familyId);
+    if (MathBank.state && typeof MathBank.state.getInteropConfig === 'function') {
+      return Promise.resolve(normalizeOverrides(MathBank.state.getInteropConfig()));
+    }
+    if (MathBank.cloud && typeof MathBank.cloud.loadInteropOverrides === 'function') {
+      return Promise.resolve(MathBank.cloud.loadInteropOverrides(fid)).then(normalizeOverrides).catch(function () {
+        return normalizeOverrides(readFamilyCache(fid).interopConfig);
+      });
+    }
+    return Promise.resolve(normalizeOverrides(readFamilyCache(fid).interopConfig));
   }
 
   function getActiveContext() {
@@ -76,37 +103,9 @@
       familyId: familyId,
       activeChildId: activeChildId,
       children: children.map(function (c) {
-        return {
-          id: c.id,
-          name: c.name,
-          grade: Number(c.grade || 1),
-          avatar: c.avatar || '🙂'
-        };
+        return { id: c.id, name: c.name, grade: Number(c.grade || 1), avatar: c.avatar || '🙂' };
       })
     });
-  }
-
-  function loadParentOverrides(familyId) {
-    const fid = resolveFamilyId(familyId);
-    if (MathBank.cloud && typeof MathBank.cloud.loadInteropOverrides === 'function') {
-      return Promise.resolve(MathBank.cloud.loadInteropOverrides(fid)).then(function (cfg) {
-        return normalizeOverrides(cfg);
-      }).catch(function () {
-        return normalizeOverrides(readFamilyCache(fid).interopConfig);
-      });
-    }
-    if (MathBank.state && typeof MathBank.state.getInteropConfig === 'function') {
-      return Promise.resolve(normalizeOverrides(MathBank.state.getInteropConfig()));
-    }
-    return Promise.resolve(normalizeOverrides(readFamilyCache(fid).interopConfig));
-  }
-
-  function normalizeOverrides(raw) {
-    const src = (raw && typeof raw === 'object') ? raw : {};
-    return {
-      units: (src.units && typeof src.units === 'object') ? src.units : {},
-      templates: (src.templates && typeof src.templates === 'object') ? src.templates : {}
-    };
   }
 
   function getActiveWrongNotes(familyId, childId) {
@@ -116,21 +115,32 @@
       notes = MathBank.state.getWrongNotesForChild(childId) || [];
     } else {
       const cache = readFamilyCache(familyId);
-      const map = cache.wrongNotesByChild || {};
-      notes = Array.isArray(map[childId]) ? map[childId] : (Array.isArray(cache.wrongNotes) ? cache.wrongNotes : []);
+      notes = Array.isArray(cache.wrongNotes) ? cache.wrongNotes : [];
     }
-    return notes.filter(function (w) {
-      return w && w.status !== 'mastered';
-    });
+    return notes.filter(function (w) { return w && w.status !== 'mastered'; });
   }
 
   function renderVisualSafe(visual) {
     if (!visual || !MathBank.visuals || typeof MathBank.visuals.render !== 'function') return '';
-    try {
-      return MathBank.visuals.render(visual) || '';
-    } catch (_) {
-      return '';
-    }
+    try { return MathBank.visuals.render(visual) || ''; } catch (_) { return ''; }
+  }
+
+  function getTemplateLessonIds(tpl) {
+    if (Array.isArray(tpl.lessonIds) && tpl.lessonIds.length) return tpl.lessonIds.slice();
+    if (tpl.lessonId) return [tpl.lessonId];
+    return [];
+  }
+
+  function isTemplateEnabledByLessons(tpl, overrides, unitEnabled) {
+    if (!unitEnabled) return false;
+    const tOv = overrides.templates[tpl.id] || {};
+    if (tOv.enabled === false) return false;
+    const lids = getTemplateLessonIds(tpl);
+    if (!lids.length) return true;
+    return lids.some(function (lid) {
+      const lOv = overrides.lessons[lid];
+      return !lOv || lOv.enabled !== false;
+    });
   }
 
   function requestDrillQuestions(opts) {
@@ -164,11 +174,33 @@
 
     return Promise.all([ensure, loadParentOverrides(fid)]).then(function (pair) {
       const overrides = pair[1];
+      const rawGame = (overrides.gameByGrade && overrides.gameByGrade[String(g)]) || {};
+      const gameConfig = {
+        stageMode: rawGame.stageMode || 'review',
+        prioritizeWrong: rawGame.prioritizeWrong !== false
+      };
+
       const units = MathBank.curriculum ? MathBank.curriculum.getUnitsByGrade(g) : [];
       const resultUnits = units.map(function (u) {
         const uOv = overrides.units[u.id] || {};
         const unitEnabled = uOv.enabled !== false;
         const tpls = MathBank.engine ? MathBank.engine.getTemplates({ unitIds: [u.id] }) : [];
+
+        const lessonsList = (Array.isArray(u.lessons) ? u.lessons : []).map(function (l, idx) {
+          const lOv = overrides.lessons[l.id] || {};
+          const lEnabled = unitEnabled && lOv.enabled !== false;
+          const matched = tpls.filter(function (t) {
+            return getTemplateLessonIds(t).indexOf(l.id) !== -1;
+          });
+          return {
+            id: l.id,
+            order: l.order || (idx + 1),
+            title: l.title || ((idx + 1) + '차시'),
+            enabled: lEnabled,
+            templateCount: matched.length
+          };
+        });
+
         const tplList = tpls.map(function (t) {
           const tOv = overrides.templates[t.id] || {};
           const effLevel = Number(tOv.levelOverride || t.level || 1);
@@ -176,15 +208,19 @@
             id: t.id,
             unitId: u.id,
             lessonId: t.lessonId || (t.lessonIds && t.lessonIds[0]) || '',
+            lessonIds: getTemplateLessonIds(t),
             baseLevel: Number(t.level || 1),
             effectiveLevel: effLevel,
             variant: !!t.variant,
             misconception: !!t.misconception,
             patternType: t.patternType || '',
-            enabled: unitEnabled && tOv.enabled !== false,
+            enabled: isTemplateEnabledByLessons(t, overrides, unitEnabled),
+            templateExplicitEnabled: tOv.enabled !== false,
             weight: Number(tOv.weight || 1)
           };
         });
+
+        const enabledLessonCount = lessonsList.filter(function (x) { return x.enabled; }).length;
         return {
           id: u.id,
           grade: u.grade,
@@ -192,16 +228,21 @@
           title: u.title,
           shortTitle: u.shortTitle,
           ready: !!u.ready,
-          enabled: unitEnabled,
-          weight: Number(uOv.weight || 1),
+          enabled: unitEnabled && (lessonsList.length === 0 || enabledLessonCount > 0),
+          unitExplicitEnabled: unitEnabled,
+          lessonCount: lessonsList.length,
+          enabledLessonCount: enabledLessonCount,
+          lessons: lessonsList,
           templateCount: tplList.length,
           enabledTemplateCount: tplList.filter(function (x) { return x.enabled; }).length,
           templates: tplList
         };
       });
+
       return {
         grade: g,
         familyId: fid,
+        gameConfig: gameConfig,
         units: resultUnits
       };
     });
@@ -216,7 +257,6 @@
     const applyOv = opts.applyParentOverrides !== false;
     const inputTypes = Array.isArray(opts.inputTypes) && opts.inputTypes.length ? opts.inputTypes : ['all'];
     const wantAllInput = inputTypes.indexOf('all') !== -1;
-    const levels = Array.isArray(opts.levels) && opts.levels.length ? opts.levels.map(Number) : [1, 2, 3, 4];
     const seed = opts.seed || (MathBank.prng ? MathBank.prng.makeCode('MWU') : ('MWU-' + Date.now()));
     const rng = MathBank.prng.create(seed);
 
@@ -224,9 +264,16 @@
       ? MathBank.gradeLoader.ensureGrade(grade)
       : Promise.resolve();
 
-    return Promise.all([ensure, applyOv ? loadParentOverrides(familyId) : Promise.resolve({ units: {}, templates: {} })])
+    return Promise.all([ensure, applyOv ? loadParentOverrides(familyId) : Promise.resolve({ units: {}, lessons: {}, templates: {}, gameByGrade: {} })])
       .then(function (pair) {
         const overrides = pair[1];
+        const savedGame = (overrides.gameByGrade && overrides.gameByGrade[String(grade)]) || {};
+        const stageMode = opts.stageMode || (applyOv ? savedGame.stageMode : null) || null;
+        const stageRule = stageMode && STAGE_RULES[stageMode] ? STAGE_RULES[stageMode] : null;
+        const levels = stageRule
+          ? stageRule.levels
+          : (Array.isArray(opts.levels) && opts.levels.length ? opts.levels.map(Number) : [1, 2, 3, 4]);
+
         const allGradeUnits = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(grade) : [];
         let targetUnitIds = (Array.isArray(opts.unitIds) && opts.unitIds.length)
           ? opts.unitIds.slice()
@@ -244,22 +291,37 @@
           sourceMode: opts.sourceMode || 'all'
         });
 
-        const eligible = rawPool.filter(function (tpl) {
+        const explicitLessonIds = Array.isArray(opts.lessonIds) && opts.lessonIds.length ? opts.lessonIds : null;
+
+        let eligible = rawPool.filter(function (tpl) {
+          if (applyOv && !isTemplateEnabledByLessons(tpl, overrides, true)) return false;
+          if (explicitLessonIds) {
+            const lids = getTemplateLessonIds(tpl);
+            if (!lids.some(function (id) { return explicitLessonIds.indexOf(id) !== -1; })) return false;
+          }
           const tOv = applyOv ? (overrides.templates[tpl.id] || {}) : {};
-          if (tOv.enabled === false) return false;
           const effLvl = Number(tOv.levelOverride || tpl.level || 1);
           return levels.indexOf(effLvl) !== -1;
         });
 
         if (!eligible.length) {
+          eligible = rawPool.filter(function (tpl) {
+            return !applyOv || isTemplateEnabledByLessons(tpl, overrides, true);
+          });
+        }
+
+        if (!eligible.length) {
           return { schemaVersion: '1.0', familyId: familyId, childId: childId, seed: seed, grade: grade, questions: [] };
         }
 
-        // 가중치 반영 후보 리스트 구성
         const weightedPool = [];
         eligible.forEach(function (tpl) {
           const tOv = applyOv ? (overrides.templates[tpl.id] || {}) : {};
-          const w = Math.max(1, Math.min(3, Math.round(Number(tOv.weight || 1))));
+          let w = Math.max(1, Math.min(3, Math.round(Number(tOv.weight || 1))));
+          if (stageRule) {
+            if (stageRule.preferBase && !tpl.variant && Number(tpl.level || 1) === 1) w += 2;
+            if (stageRule.preferMisc && (tpl.misconception || Number(tpl.level || 1) >= 3)) w += 2;
+          }
           for (let i = 0; i < w; i++) weightedPool.push(tpl);
         });
 
@@ -302,8 +364,8 @@
           };
         }
 
-        // 1) 오답 우선 배정 (옵션 활성화 시)
-        const wrongRate = Number(opts.prioritizeWrongRate || 0);
+        const allowWrongPrio = applyOv ? (savedGame.prioritizeWrong !== false) : true;
+        const wrongRate = allowWrongPrio ? Number(opts.prioritizeWrongRate || 0) : 0;
         if (wrongRate > 0 && childId) {
           const wrongTarget = Math.min(count, Math.round(count * wrongRate));
           const wrongNotes = getActiveWrongNotes(familyId, childId);
@@ -319,7 +381,6 @@
           }
         }
 
-        // 2) 나머지 일반 추출
         let order = rng.shuffle(weightedPool);
         let cursor = 0;
         let guard = 0;
@@ -341,6 +402,7 @@
           childId: childId,
           seed: seed,
           grade: grade,
+          stageMode: stageMode,
           questions: out
         };
       });
@@ -349,12 +411,7 @@
   function appendPendingExternalEvent(familyId, eventPayload) {
     const qKey = QUEUE_PREFIX + familyId;
     const queue = safeReadJSON(qKey, []);
-    queue.push({
-      type: 'solve_event',
-      queuedAt: new Date().toISOString(),
-      payload: eventPayload
-    });
-    // 큐 과다 누적 방지 (최근 200건 유지)
+    queue.push({ type: 'solve_event', queuedAt: new Date().toISOString(), payload: eventPayload });
     if (queue.length > 200) queue.splice(0, queue.length - 200);
     safeWriteJSON(qKey, queue);
   }

@@ -115,7 +115,7 @@
 
         if (!sessionAgg[tid]) sessionAgg[tid] = { total: 0, correct: 0 };
         sessionAgg[tid].total++;
-        if (it.result === 'correct') sessionAgg[tid].correct++;
+        if (it.result === 'correct' || it.result === 'unsure') sessionAgg[tid].correct++;
       });
 
       Object.keys(sessionAgg).forEach(function (tid) {
@@ -134,7 +134,7 @@
       unsureAll += r.unsure;
       wrongAll += r.wrong;
 
-      const accuracy = calcAcc(r.correct, r.total);
+      const accuracy = calcAcc(r.correct + r.unsure, r.total);
       let trend = 'new';
       if (r.sessionRates.length >= 2) {
         const recent = r.sessionRates.slice(-3);
@@ -174,7 +174,7 @@
         correct: correctAll,
         unsure: unsureAll,
         wrong: wrongAll,
-        accuracy: calcAcc(correctAll, totalAll)
+        accuracy: calcAcc(correctAll + unsureAll, totalAll)
       }
     };
   }
@@ -251,7 +251,7 @@
       const r = unitMap[uid];
       [1, 2, 3, 4].forEach(function (lv) {
         const c = r.byLevel[lv];
-        c.accuracy = calcAcc(c.correct, c.total);
+        c.accuracy = calcAcc(c.correct + c.unsure, c.total);
         summary.byLevel[lv].total += c.total;
         summary.byLevel[lv].correct += c.correct;
         summary.byLevel[lv].unsure += c.unsure;
@@ -261,15 +261,15 @@
       summary.correct += r.correct;
       summary.unsure += r.unsure;
       summary.wrong += r.wrong;
-      r.accuracy = calcAcc(r.correct, r.total);
+      r.accuracy = calcAcc(r.correct + r.unsure, r.total);
       r.weakFlag = r.accuracy != null && r.accuracy < 75 && r.total >= 3;
       return r;
     });
 
     [1, 2, 3, 4].forEach(function (lv) {
-      summary.byLevel[lv].accuracy = calcAcc(summary.byLevel[lv].correct, summary.byLevel[lv].total);
+      summary.byLevel[lv].accuracy = calcAcc(summary.byLevel[lv].correct + summary.byLevel[lv].unsure, summary.byLevel[lv].total);
     });
-    summary.accuracy = calcAcc(summary.correct, summary.total);
+    summary.accuracy = calcAcc(summary.correct + summary.unsure, summary.total);
 
     rows.sort(function (a, b) {
       if (a.semester !== b.semester) return String(a.semester).localeCompare(String(b.semester));
@@ -327,10 +327,10 @@
         correct: b.correct,
         unsure: b.unsure,
         wrong: b.wrong,
-        accuracy: calcAcc(b.correct, b.total)
+        accuracy: calcAcc(b.correct + b.unsure, b.total)
       };
     });
-    misc.accuracy = calcAcc(misc.correct, misc.total);
+    misc.accuracy = calcAcc(misc.correct + misc.unsure, misc.total);
 
     return { rows: rows, misconception: misc };
   }
@@ -375,7 +375,7 @@
           correct: correct,
           unsure: unsure,
           wrong: wrong,
-          accuracy: graded ? calcAcc(correct, total) : null,
+          accuracy: graded ? calcAcc(correct + unsure, total) : null,
           graded: graded
         });
       });
@@ -404,7 +404,7 @@
           correct: c,
           unsure: u,
           wrong: w,
-          accuracy: calcAcc(c, items.length),
+          accuracy: calcAcc(c + u, items.length),
           graded: true
         });
       });
@@ -478,13 +478,14 @@
         if (scope === 'unit' && isCalc) return;
         matchedAny = true;
         row.total++;
-        if (it.result === 'correct') row.correct++;
+        const isPass = it.result === 'correct' || it.result === 'unsure';
+        if (isPass) row.correct++;
         if (isCalc) {
           row.calcTotal++;
-          if (it.result === 'correct') row.calcCorrect++;
+          if (isPass) row.calcCorrect++;
         } else {
           row.unitTotal++;
-          if (it.result === 'correct') row.unitCorrect++;
+          if (isPass) row.unitCorrect++;
         }
       });
       if (matchedAny) row.sessionCount++;
