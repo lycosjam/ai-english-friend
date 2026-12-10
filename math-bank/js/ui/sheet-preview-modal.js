@@ -273,6 +273,7 @@
   UI.previewModal = {
     open: openPreviewModal,
     printNow: printRoundsNow,
-    applyPrintMarginOffset: applyPrintMarginOffset
+    applyPrintMarginOffset: applyPrintMarginOffset,
+    scaleSheets: scalePreviewSheets
   };
 })(window);

@@ -38,6 +38,7 @@
         activeSheetId: null,
         draftMarks: {},
         showAnswers: true,
+        gradeMode: 'quick',
         noteFilter: 'all'
       }, saved || {});
     }
@@ -97,45 +98,92 @@
     return ok;
   }
 
+  const CIRCLED_NUMS = ['①', '②', '③', '④', '⑤'];
+
+  function formatConciseAnswer(q) {
+    const raw = (q.answerDisplay != null && q.answerDisplay !== '')
+      ? String(q.answerDisplay)
+      : String(q.answer != null ? q.answer : '');
+    if (q.inputType === 'choice' && Array.isArray(q.choices) && q.choices.length) {
+      const norm = function (s) { return String(s == null ? '' : s).replace(/\s+/g, '').trim(); };
+      const idx = q.choices.findIndex(function (c) {
+        return norm(c) === norm(raw) || norm(c) === norm(q.answer);
+      });
+      if (idx >= 0 && idx < CIRCLED_NUMS.length) {
+        return CIRCLED_NUMS[idx] + ' ' + raw;
+      }
+    }
+    return raw;
+  }
+
   function renderGradingWorkspace(container, child, sheet, ctx) {
     const st = ensureLocalState();
     const marks = st.draftMarks || {};
+    const gradeMode = st.gradeMode === 'sheet' ? 'sheet' : 'quick';
     let totalN = 0, wrongN = 0, unsureN = 0;
 
-    const roundsHTML = (sheet.rounds || []).map(function (round, rIdx) {
+    (sheet.rounds || []).forEach(function (round, rIdx) {
       const qs = (round && round.questions) || [];
-      const btns = qs.map(function (q, qIdx) {
+      qs.forEach(function (q, qIdx) {
         totalN++;
-        const key = 'r' + rIdx + '_q' + qIdx;
-        const mk = marks[key] || 'correct';
+        const mk = marks['r' + rIdx + '_q' + qIdx] || 'correct';
         if (mk === 'wrong') wrongN++;
         else if (mk === 'unsure') unsureN++;
+      });
+    });
 
-        const cls = mk === 'wrong' ? 'is-wrong' : (mk === 'unsure' ? 'is-unsure' : 'is-correct');
-        const markSym = mk === 'wrong' ? '✕' : (mk === 'unsure' ? '△' : 'O');
-        const ans = q.answerDisplay != null && q.answerDisplay !== ''
-          ? String(q.answerDisplay)
-          : String(q.answer != null ? q.answer : '');
+    let workspaceBodyHTML = '';
+    if (gradeMode === 'sheet' && MathBank.pdfSheet && MathBank.pdfSheet.renderBatchHTML) {
+      const printProfile = {
+        name: child.name || '학생',
+        school: '초등 ' + (sheet.grade || child.grade || 1) + '학년',
+        grade: sheet.grade || child.grade || 1
+      };
+      const sheetHTML = MathBank.pdfSheet.renderBatchHTML(sheet.rounds || [], printProfile, {
+        includeConcept: false,
+        includeAnswers: false,
+        showLevelBadge: true,
+        showUnitBadge: true,
+        enableSlotTools: false,
+        gradingMode: true,
+        gradingMarks: marks,
+        gradingShowAnswers: st.showAnswers
+      });
+      workspaceBodyHTML =
+        '<div class="mb-card" style="padding:10px;">' +
+          '<div style="font-size:12px;font-weight:700;color:var(--ink-500);margin-bottom:8px;text-align:center;">학습지 위 문항을 터치하면 O → ✕ → △ 순서로 채점됩니다.</div>' +
+          '<div class="pv-stream is-fit" id="gr-sheet-stream" style="padding:6px 0;background:#E2E8F0;border-radius:12px;">' + sheetHTML + '</div>' +
+        '</div>';
+    } else {
+      workspaceBodyHTML = (sheet.rounds || []).map(function (round, rIdx) {
+        const qs = (round && round.questions) || [];
+        const btns = qs.map(function (q, qIdx) {
+          const key = 'r' + rIdx + '_q' + qIdx;
+          const mk = marks[key] || 'correct';
+          const cls = mk === 'wrong' ? 'is-wrong' : (mk === 'unsure' ? 'is-unsure' : 'is-correct');
+          const markSym = mk === 'wrong' ? '✕' : (mk === 'unsure' ? '△' : 'O');
+          const ans = formatConciseAnswer(q);
+
+          return (
+            '<button type="button" class="mb-grade-btn ' + cls + '" data-grade-key="' + key + '">' +
+              '<span>' + (qIdx + 1) + '번</span>' +
+              '<span class="gb-mark">' + markSym + '</span>' +
+              (st.showAnswers ? '<span class="gr-ans-mini">' + esc(ans) + '</span>' : '') +
+            '</button>'
+          );
+        }).join('');
 
         return (
-          '<button type="button" class="mb-grade-btn ' + cls + '" data-grade-key="' + key + '">' +
-            '<span>' + (qIdx + 1) + '번</span>' +
-            '<span class="gb-mark">' + markSym + '</span>' +
-            (st.showAnswers ? '<span class="gr-ans-mini">' + esc(ans) + '</span>' : '') +
-          '</button>'
+          '<div class="mb-card">' +
+            '<div class="mb-card-head">' +
+              '<h3 class="mb-card-title">' + (sheet.rounds.length > 1 ? (round.roundNo + '회차 채점') : '문항 번호 터치 (O → ✕ → △)') + '</h3>' +
+              '<span class="mb-card-sub tnum">' + qs.length + '문항</span>' +
+            '</div>' +
+            '<div class="gr-num-grid">' + btns + '</div>' +
+          '</div>'
         );
       }).join('');
-
-      return (
-        '<div class="mb-card">' +
-          '<div class="mb-card-head">' +
-            '<h3 class="mb-card-title">' + (sheet.rounds.length > 1 ? (round.roundNo + '회차 채점') : '문항 번호 터치 (O → ✕ → △)') + '</h3>' +
-            '<span class="mb-card-sub tnum">' + qs.length + '문항</span>' +
-          '</div>' +
-          '<div class="gr-num-grid">' + btns + '</div>' +
-        '</div>'
-      );
-    }).join('');
+    }
 
     const estScore = totalN > 0 ? Math.round(((totalN - wrongN) / totalN) * 100) : 0;
 
@@ -151,17 +199,28 @@
           '</div>' +
         '</div>' +
         '<div style="font-size:15.5px;font-weight:800;color:var(--ink-900);margin-bottom:4px;">' + esc(sheet.title) + '</div>' +
-        '<div class="tnum" style="font-size:12.5px;color:var(--ink-500);">' +
+        '<div class="tnum" style="font-size:12.5px;color:var(--ink-500);margin-bottom:10px;">' +
           formatMDHM(sheet.createdAt) + ' · 예상 점수 <b style="color:var(--brand-700);">' + estScore + '점</b> (O ' + (totalN - wrongN - unsureN) + ' · △ ' + unsureN + ' · ✕ ' + wrongN + ')' +
         '</div>' +
+        '<div class="mb-seg">' +
+          '<button type="button" class="mb-seg-btn' + (gradeMode === 'quick' ? ' is-active' : '') + '" data-gr-mode="quick">🔢 간편 채점</button>' +
+          '<button type="button" class="mb-seg-btn' + (gradeMode === 'sheet' ? ' is-active' : '') + '" data-gr-mode="sheet">📄 학습지 위 채점</button>' +
+        '</div>' +
       '</div>' +
-      roundsHTML +
+      workspaceBodyHTML +
       '<div class="sb-action-dock">' +
         '<div class="sb-dock-btns">' +
           '<button type="button" class="mb-btn-soft" id="gr-reissue-wrong"' + (wrongN + unsureN === 0 ? ' disabled' : '') + '>🔁 틀린 문제 다시 뽑기</button>' +
           '<button type="button" class="mb-btn-primary" id="gr-save-done">✅ 채점 저장 · 통계 반영</button>' +
         '</div>' +
       '</div>';
+
+    if (gradeMode === 'sheet') {
+      const streamEl = document.getElementById('gr-sheet-stream');
+      if (streamEl && UI.previewModal && UI.previewModal.scaleSheets) {
+        setTimeout(function () { UI.previewModal.scaleSheets(streamEl, 'fit'); }, 20);
+      }
+    }
 
     document.getElementById('gr-back-list').addEventListener('click', function () {
       st.activeSheetId = null;
@@ -180,15 +239,32 @@
       confirmAndDeleteSheet(sheet.id, sheet.title, ctx);
     });
 
-    container.querySelectorAll('[data-grade-key]').forEach(function (btn) {
+    container.querySelectorAll('[data-gr-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        const k = btn.getAttribute('data-grade-key');
-        const cur = st.draftMarks[k] || 'correct';
-        if (cur === 'correct') st.draftMarks[k] = 'wrong';
-        else if (cur === 'wrong') st.draftMarks[k] = 'unsure';
-        else delete st.draftMarks[k];
+        st.gradeMode = btn.getAttribute('data-gr-mode') || 'quick';
         persistLocalState();
         ctx.rerender();
+      });
+    });
+
+    function toggleMark(k) {
+      const cur = st.draftMarks[k] || 'correct';
+      if (cur === 'correct') st.draftMarks[k] = 'wrong';
+      else if (cur === 'wrong') st.draftMarks[k] = 'unsure';
+      else delete st.draftMarks[k];
+      persistLocalState();
+      ctx.rerender();
+    }
+
+    container.querySelectorAll('[data-grade-key]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        toggleMark(btn.getAttribute('data-grade-key'));
+      });
+    });
+
+    container.querySelectorAll('.pq-grade-card[data-slot-key]').forEach(function (card) {
+      card.addEventListener('click', function () {
+        toggleMark(card.getAttribute('data-slot-key'));
       });
     });
 

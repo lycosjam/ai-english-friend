@@ -245,8 +245,13 @@
 
 .gr-num-grid {
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 7px;
+}
+
+.gr-num-grid > .mb-grade-btn {
+  min-width: 0;
+  overflow: hidden;
 }
 
 .gr-ans-mini {
