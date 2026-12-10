@@ -50,8 +50,9 @@ async function pushSheet(sheet) {
   return true;
 }
 
-async function deleteSheet(sheetId) {
+async function deleteSheet(sheetIdOrObj) {
   const ctx = await requireContext();
+  const sheetId = typeof sheetIdOrObj === 'object' && sheetIdOrObj ? sheetIdOrObj.id : sheetIdOrObj;
   if (!ctx || !sheetId) return false;
   await ctx.fsMod.deleteDoc(famDoc(ctx, 'sheets', sheetId));
   try {

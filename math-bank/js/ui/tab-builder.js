@@ -14,9 +14,19 @@
   }
 
   const UNIT_RATIOS = {
-    review: { concept: 0.25, basic: 0.3, repr: 0.2, misc: 0.15, word: 0.05, adv: 0.05 },
-    unitTest: { concept: 0.1, basic: 0.25, repr: 0.15, misc: 0.2, word: 0.15, adv: 0.15 },
-    miscTrap: { concept: 0, basic: 0.15, repr: 0.2, misc: 0.4, word: 0.15, adv: 0.1 }
+    concept: { concept: 0.70, basic: 0.30, repr: 0, misc: 0, word: 0, adv: 0 },
+    review: { concept: 0.10, basic: 0.40, repr: 0.30, misc: 0.20, word: 0, adv: 0 },
+    apply: { concept: 0, basic: 0.15, repr: 0.20, misc: 0.15, word: 0.35, adv: 0.15 },
+    unitTest: { concept: 0.05, basic: 0.30, repr: 0.15, misc: 0.15, word: 0.15, adv: 0.20 },
+    miscTrap: { concept: 0, basic: 0.10, repr: 0.10, misc: 0.40, word: 0.10, adv: 0.30 }
+  };
+
+  const UNIT_MODE_SHORT = {
+    concept: '1.차시개념',
+    review: '2.차시유형',
+    apply: '3.차시응용',
+    unitTest: '4.단원평가',
+    miscTrap: '5.심화클리닉'
   };
 
   let draftByGrade = null;
@@ -42,7 +52,7 @@
       return MathBank.state.getRecipes();
     }
     return [
-      { id: 'routine', ico: '☀️', name: '오늘의 루틴', desc: '연산 8 · 단원 4 · 오답 2', calc: 8, calcStyle: 'mix', unit: 4, unitMode: 'review', wrong: 2, wrongMode: 'variant' }
+      { id: 'stage1_concept', ico: '🌱', name: '1. 차시 개념', desc: '단원 8', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'concept', includeConcept: true, wrong: 0, wrongMode: 'variant' }
     ];
   }
 
@@ -50,7 +60,7 @@
     const store = ensureDraftStore();
     const g = Number(childGrade || 1);
     const recipes = getRecipes();
-    const firstRc = recipes[0] || { id: 'routine', calc: 8, calcStyle: 'mix', unit: 4, unitMode: 'review', wrong: 2, wrongMode: 'variant' };
+    const firstRc = recipes[0] || { id: 'stage1_concept', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'concept', includeConcept: true, wrong: 0, wrongMode: 'variant' };
 
     if (!store[g]) {
       const calcTopics = MathBank.drillBank ? MathBank.drillBank.getTopicsByGrade(g) : [];
@@ -72,7 +82,7 @@
         wrongFilter: 'all',
         roundsCount: 1,
         includeAnswers: true,
-        includeConcept: false
+        includeConcept: firstRc.includeConcept != null ? !!firstRc.includeConcept : (firstRc.unitMode === 'concept')
       };
     }
 
@@ -153,7 +163,7 @@
               unitIds: draft.unitIds.slice(),
               unitLessonMap: cleanLessonMap,
               patternCounts: buildPatternCounts(draft.unitMode, draft.unitCount),
-              arrangeMode: draft.unitMode === 'unitTest' ? 'zigzag' : 'warmup'
+              arrangeMode: (draft.unitMode === 'unitTest' || draft.unitMode === 'miscTrap') ? 'zigzag' : 'warmup'
             }
           : null,
         wrong: effWrongCount > 0
@@ -182,7 +192,8 @@
       return sum + arr.length;
     }, 0);
     const lessonPart = selectedLessonCount > 0 ? (' · ' + selectedLessonCount + '차시') : ' · 전체차시';
-    return effUnit + '문항 · ' + d.unitGrade + '학년 ' + d.unitIds.length + '단원' + lessonPart;
+    const modePart = UNIT_MODE_SHORT[d.unitMode] ? (' · ' + UNIT_MODE_SHORT[d.unitMode]) : '';
+    return effUnit + '문항 · ' + d.unitGrade + '학년 ' + d.unitIds.length + '단원' + lessonPart + modePart;
   }
 
   function renderBuilder(container, ctx) {
@@ -335,14 +346,6 @@
                 : '<div class="mb-empty-box" style="padding:14px;">' + uGrade + '학년 단원 데이터 준비 중입니다. (연산 출제는 지금 바로 가능해요)</div>')) +
         '</div>' +
         lessonsSectionHTML +
-        '<div class="sb-step-box">' +
-          '<div class="sb-step-cap"><span>출제 성격</span></div>' +
-          '<div class="mb-seg">' +
-            [['review', '균형 복습'], ['unitTest', '실전 평가'], ['miscTrap', '오개념 집중']].map(function (pair) {
-              return '<button type="button" class="mb-seg-btn' + (d.unitMode === pair[0] ? ' is-active' : '') + '" data-unit-mode="' + pair[0] + '">' + pair[1] + '</button>';
-            }).join('') +
-          '</div>' +
-        '</div>' +
       '</div>'
     );
 
@@ -389,8 +392,11 @@
     container.innerHTML =
       '<section class="mb-card">' +
         '<div class="mb-card-head">' +
-          '<h2 class="mb-card-title">⚡ 1클릭 빠른 레시피</h2>' +
-          '<span class="mb-card-sub">' + esc(child.name) + ' · ' + grade + '학년</span>' +
+          '<h2 class="mb-card-title">🎯 학습 단계 프리셋</h2>' +
+          '<div style="display:flex;align-items:center;gap:6px;">' +
+            '<span class="mb-card-sub">' + esc(child.name) + ' · ' + grade + '학년</span>' +
+            '<button type="button" class="mb-btn-surface mb-btn-sm" id="sb-open-recipe-edit" style="min-height:28px;padding:0 9px;font-size:11.5px;">⚙️ 편집</button>' +
+          '</div>' +
         '</div>' +
         '<div class="sb-recipe-row">' + recipesHTML + '</div>' +
       '</section>' +
@@ -459,7 +465,10 @@
         d.calcCount = Number(rc.calc || 0);
         if (rc.calcStyle) d.calcStyle = rc.calcStyle;
         d.unitCount = Number(rc.unit || 0);
-        if (rc.unitMode) d.unitMode = rc.unitMode;
+        if (rc.unitMode) {
+          d.unitMode = rc.unitMode;
+          d.includeConcept = rc.includeConcept != null ? !!rc.includeConcept : (rc.unitMode === 'concept');
+        }
         d.wrongCount = Number(rc.wrong || 0);
         if (rc.wrongMode) d.wrongMode = rc.wrongMode;
         persistDrafts();
@@ -594,13 +603,14 @@
       });
     });
 
-    container.querySelectorAll('[data-unit-mode]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        d.unitMode = btn.getAttribute('data-unit-mode');
-        persistDrafts();
-        ctx.rerender();
+    const editRcBtn = document.getElementById('sb-open-recipe-edit');
+    if (editRcBtn) {
+      editRcBtn.addEventListener('click', function () {
+        if (UI.settingsModal && UI.settingsModal.open) {
+          UI.settingsModal.open({ onDone: ctx.rerender });
+        }
       });
-    });
+    }
 
     container.querySelectorAll('[data-wrong-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () {

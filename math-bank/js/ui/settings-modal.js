@@ -13,7 +13,7 @@
   }
 
   const AVATARS = ['🦁', '🐻', '🐰', '🦊', '🐯', '🐼', '🐶', '🐱'];
-  const RECIPE_ICONS = ['☀️', '⚡', '📘', '🏆', '🔁', '🧮', '🎯', '🌟', '🔥', '🧩'];
+  const RECIPE_ICONS = ['🌱', '✏️', '🔥', '🏆', '💎', '⚡', '☀️', '📘', '🔁', '🧮', '🎯', '🧩'];
 
   function openSettingsModal(opts) {
     opts = opts || {};
@@ -45,16 +45,17 @@
       if (idx === 'new') {
         editingRecipeIdx = 'new';
         recipeDraft = {
-          id: 'rc_' + Date.now().toString(36),
-          ico: '🎯',
-          name: '나만의 루틴',
-          calc: 8,
-          calcStyle: 'mix',
-          unit: 4,
-          unitMode: 'review',
-          wrong: 2,
-          wrongMode: 'variant'
-        };
+        id: 'rc_' + Date.now().toString(36),
+        ico: '🎯',
+        name: '나만의 루틴',
+        calc: 0,
+        calcStyle: 'mix',
+        unit: 8,
+        unitMode: 'review',
+        includeConcept: false,
+        wrong: 2,
+        wrongMode: 'variant'
+      };
       } else {
         const src = recipes[idx];
         if (!src) return;
@@ -105,10 +106,13 @@
               '<button type="button" class="mb-step-btn" data-rc-step="unit:+2">+</button>' +
             '</div>' +
           '</div>' +
-          '<div class="mb-seg">' +
-            [['review', '균형 복습'], ['unitTest', '실전 평가'], ['miscTrap', '오개념 집중']].map(function (p) {
-              return '<button type="button" class="mb-seg-btn' + (d.unitMode === p[0] ? ' is-active' : '') + '" data-rc-umode="' + p[0] + '">' + p[1] + '</button>';
+          '<div class="sb-chip-wrap">' +
+            [['concept', '🌱 1.개념'], ['review', '✏️ 2.유형'], ['apply', '🔥 3.응용'], ['unitTest', '🏆 4.평가'], ['miscTrap', '💎 5.심화']].map(function (p) {
+              return '<button type="button" class="mb-chip' + (d.unitMode === p[0] ? ' is-selected' : '') + '" data-rc-umode="' + p[0] + '" style="min-height:32px;padding:0 10px;font-size:12px;">' + p[1] + '</button>';
             }).join('') +
+          '</div>' +
+          '<div class="sb-chip-wrap">' +
+            '<button type="button" class="mb-chip' + (d.includeConcept ? ' is-selected' : '') + '" id="set-rc-concept-toggle" style="min-height:32px;padding:0 10px;font-size:12px;">' + (d.includeConcept ? '✓ ' : '') + '단원·차시 개념박스 포함</button>' +
           '</div>' +
           '<div class="sb-row-between" style="padding-top:2px;">' +
             '<span class="sb-label">🔁 오답 복습 수</span>' +
@@ -383,8 +387,20 @@
           b.addEventListener('click', function () { recipeDraft.calcStyle = b.getAttribute('data-rc-cstyle'); render(); });
         });
         root.querySelectorAll('[data-rc-umode]').forEach(function (b) {
-          b.addEventListener('click', function () { recipeDraft.unitMode = b.getAttribute('data-rc-umode'); render(); });
+        b.addEventListener('click', function () {
+          const m = b.getAttribute('data-rc-umode');
+          recipeDraft.unitMode = m;
+          recipeDraft.includeConcept = (m === 'concept');
+          render();
         });
+      });
+      const rcConceptBtn = document.getElementById('set-rc-concept-toggle');
+      if (rcConceptBtn) {
+        rcConceptBtn.addEventListener('click', function () {
+          recipeDraft.includeConcept = !recipeDraft.includeConcept;
+          render();
+        });
+      }
         root.querySelectorAll('[data-rc-wmode]').forEach(function (b) {
           b.addEventListener('click', function () { recipeDraft.wrongMode = b.getAttribute('data-rc-wmode'); render(); });
         });

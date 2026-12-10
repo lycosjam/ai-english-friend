@@ -19,12 +19,14 @@
   const MAX_EVENTS = 600;
   const MAX_QUEUE = 200;
 
+  const VALID_UNIT_MODES = ['concept', 'review', 'apply', 'unitTest', 'miscTrap'];
+
   const DEFAULT_RECIPES = [
-    { id: 'routine', ico: '☀️', name: '오늘의 루틴', calc: 8, calcStyle: 'mix', unit: 4, unitMode: 'review', wrong: 2, wrongMode: 'variant' },
-    { id: 'calcOnly', ico: '⚡', name: '연산 집중', calc: 16, calcStyle: 'mix', unit: 0, unitMode: 'review', wrong: 0, wrongMode: 'variant' },
-    { id: 'unitReview', ico: '📘', name: '단원 핵심 복습', calc: 0, calcStyle: 'mix', unit: 12, unitMode: 'review', wrong: 0, wrongMode: 'variant' },
-    { id: 'unitTest', ico: '🏆', name: '실전 단원평가', calc: 0, calcStyle: 'mix', unit: 16, unitMode: 'unitTest', wrong: 0, wrongMode: 'variant' },
-    { id: 'wrongClinic', ico: '🔁', name: '오답 클리닉', calc: 4, calcStyle: 'mix', unit: 0, unitMode: 'miscTrap', wrong: 8, wrongMode: 'variant' }
+    { id: 'stage1_concept', ico: '🌱', name: '1. 차시 개념', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'concept', includeConcept: true, wrong: 0, wrongMode: 'variant' },
+    { id: 'stage2_review', ico: '✏️', name: '2. 차시 유형', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'review', includeConcept: false, wrong: 2, wrongMode: 'variant' },
+    { id: 'stage3_apply', ico: '🔥', name: '3. 차시 응용', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'apply', includeConcept: false, wrong: 2, wrongMode: 'variant' },
+    { id: 'stage4_test', ico: '🏆', name: '4. 단원평가', calc: 0, calcStyle: 'mix', unit: 16, unitMode: 'unitTest', includeConcept: false, wrong: 2, wrongMode: 'variant' },
+    { id: 'stage5_clinic', ico: '💎', name: '5. 심화·클리닉', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'miscTrap', includeConcept: false, wrong: 4, wrongMode: 'variant' }
   ];
 
   function normalizeRecipe(rc, idx) {
@@ -32,18 +34,21 @@
     const calc = Math.max(0, Math.min(20, Number(rc.calc || 0)));
     const unit = Math.max(0, Math.min(20, Number(rc.unit || 0)));
     const wrong = Math.max(0, Math.min(12, Number(rc.wrong || 0)));
+    const unitMode = VALID_UNIT_MODES.indexOf(rc.unitMode) !== -1 ? rc.unitMode : 'review';
+    const includeConcept = rc.includeConcept != null ? !!rc.includeConcept : (unitMode === 'concept');
     const parts = [];
     if (calc > 0) parts.push('연산 ' + calc);
     if (unit > 0) parts.push('단원 ' + unit);
     if (wrong > 0) parts.push('오답 ' + wrong);
     return {
       id: String(rc.id || ('rc_' + (idx || 0) + '_' + Date.now().toString(36))),
-      ico: String(rc.ico || '📘'),
+      ico: String(rc.ico || '🌱'),
       name: String(rc.name || '맞춤 프리셋').trim() || '맞춤 프리셋',
       calc: calc,
       calcStyle: rc.calcStyle === 'horiz' || rc.calcStyle === 'vert' ? rc.calcStyle : 'mix',
       unit: unit,
-      unitMode: rc.unitMode === 'unitTest' || rc.unitMode === 'miscTrap' ? rc.unitMode : 'review',
+      unitMode: unitMode,
+      includeConcept: includeConcept,
       wrong: wrong,
       wrongMode: rc.wrongMode === 'exact' ? 'exact' : 'variant',
       desc: parts.length ? parts.join(' · ') : '문항 없음'
@@ -160,7 +165,11 @@
         if (!Array.isArray(data.children) || !data.children.length) data.children = base.children;
         data.device = Object.assign(base.device, data.device || {});
         data.device.id = getOrCreateDeviceId();
-        if (!Array.isArray(data.recipes) || !data.recipes.length) {
+        const isOldDefault = Array.isArray(data.recipes) &&
+          data.recipes.length === 5 &&
+          data.recipes[0] && data.recipes[0].id === 'routine' &&
+          data.recipes[2] && data.recipes[2].id === 'unitReview';
+        if (!Array.isArray(data.recipes) || !data.recipes.length || isOldDefault) {
           data.recipes = DEFAULT_RECIPES.map(normalizeRecipe);
         } else {
           data.recipes = data.recipes.map(normalizeRecipe);
