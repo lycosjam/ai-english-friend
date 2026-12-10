@@ -19,6 +19,22 @@
     sourceFilter: 'all', // 'all' | 'base' | 'variant' | 'misconception'
     openUnitId: ''
   };
+  let adminHydrated = false;
+
+  function hydrateAdminState() {
+    if (adminHydrated) return;
+    adminHydrated = true;
+    if (MathBank.state && MathBank.state.loadUIState) {
+      const saved = MathBank.state.loadUIState('adminState', null);
+      if (saved && typeof saved === 'object') Object.assign(ad, saved);
+    }
+  }
+
+  function persistAdminState() {
+    if (MathBank.state && MathBank.state.saveUIState) {
+      MathBank.state.saveUIState('adminState', ad);
+    }
+  }
 
   let renderSeq = 0;
 
@@ -51,7 +67,18 @@
     const root = document.getElementById('modal-root');
     if (!root) return;
 
-    function close() { root.innerHTML = ''; }
+    let closed = false;
+    function close(fromPopState) {
+      if (closed) return;
+      closed = true;
+      root.innerHTML = '';
+      if (UI.history && UI.history.unregisterModal) {
+        UI.history.unregisterModal('admin_preview', !!fromPopState);
+      }
+    }
+    if (UI.history && UI.history.registerModal) {
+      UI.history.registerModal('admin_preview', close);
+    }
 
     function draw() {
       const check = validateTemplateSample(tplMeta.id);
@@ -102,10 +129,10 @@
           '</div>' +
         '</div>';
 
-      document.getElementById('ad-pv-close').addEventListener('click', close);
-      document.getElementById('ad-pv-ok').addEventListener('click', close);
+      document.getElementById('ad-pv-close').addEventListener('click', function () { close(false); });
+      document.getElementById('ad-pv-ok').addEventListener('click', function () { close(false); });
       document.getElementById('ad-pv-backdrop').addEventListener('click', function (e) {
-        if (e.target.id === 'ad-pv-backdrop') close();
+        if (e.target.id === 'ad-pv-backdrop') close(false);
       });
       document.getElementById('ad-pv-reroll').addEventListener('click', draw);
     }
@@ -114,6 +141,7 @@
   }
 
   function renderAdminTab(container, ctx) {
+    hydrateAdminState();
     if (ad.grade == null) ad.grade = Number(ctx.child.grade || 1);
     const grade = ad.grade;
     const mySeq = ++renderSeq;
@@ -244,22 +272,24 @@
           ad.grade = Number(b.getAttribute('data-ad-grade'));
           ad.semester = 'all';
           ad.openUnitId = '';
+          persistAdminState();
           renderAdminTab(container, ctx);
         });
       });
       container.querySelectorAll('[data-ad-sem]').forEach(function (b) {
-        b.addEventListener('click', function () { ad.semester = b.getAttribute('data-ad-sem'); renderAdminTab(container, ctx); });
+        b.addEventListener('click', function () { ad.semester = b.getAttribute('data-ad-sem'); persistAdminState(); renderAdminTab(container, ctx); });
       });
       container.querySelectorAll('[data-ad-lvl]').forEach(function (b) {
-        b.addEventListener('click', function () { ad.levelFilter = b.getAttribute('data-ad-lvl'); renderAdminTab(container, ctx); });
+        b.addEventListener('click', function () { ad.levelFilter = b.getAttribute('data-ad-lvl'); persistAdminState(); renderAdminTab(container, ctx); });
       });
       container.querySelectorAll('[data-ad-src]').forEach(function (b) {
-        b.addEventListener('click', function () { ad.sourceFilter = b.getAttribute('data-ad-src'); renderAdminTab(container, ctx); });
+        b.addEventListener('click', function () { ad.sourceFilter = b.getAttribute('data-ad-src'); persistAdminState(); renderAdminTab(container, ctx); });
       });
       container.querySelectorAll('[data-ad-open-unit]').forEach(function (b) {
         b.addEventListener('click', function () {
           const uid = b.getAttribute('data-ad-open-unit');
           ad.openUnitId = ad.openUnitId === uid ? '' : uid;
+          persistAdminState();
           renderAdminTab(container, ctx);
         });
       });

@@ -169,8 +169,15 @@
 }
 
 /* ===================== 2탭: 채점 · 오답노트 ===================== */
+.gr-sheet-row {
+  display: flex;
+  align-items: stretch;
+  gap: 7px;
+}
+
 .gr-sheet-item {
-  width: 100%;
+  flex: 1 1 auto;
+  min-width: 0;
   padding: 13px 14px;
   border-radius: 14px;
   border: 1px solid var(--border-subtle);
@@ -181,6 +188,18 @@
   gap: 10px;
   text-align: left;
   box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.06);
+}
+
+.gr-sheet-del-btn {
+  flex: 0 0 44px;
+  border-radius: 14px;
+  border: 1px solid var(--err-border);
+  background: var(--err-bg);
+  color: var(--err-ink);
+  font-size: 16px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 .gr-sheet-meta {
@@ -292,6 +311,66 @@
   color: var(--ink-500);
 }
 
+/* ===================== 단원 4단계(학년→학기→단원→차시) 선택 ===================== */
+.sb-step-box {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sb-step-cap {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-500);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.sb-lesson-group {
+  background: #F8FAFC;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sb-lesson-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-900);
+}
+
+.sb-lesson-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 34px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: #FFFFFF;
+  color: var(--ink-700);
+  font-size: 12px;
+  font-weight: 600;
+  text-align: left;
+  line-height: 1.25;
+}
+
+.sb-lesson-chip.is-selected {
+  border-color: var(--brand-600);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  font-weight: 700;
+  box-shadow: 0 0 0 1px var(--brand-500) inset;
+}
+
 /* ===================== 전체화면 A4 미리보기 모달 ===================== */
 .pv-modal-full {
   width: 100%;
@@ -319,6 +398,7 @@
 .pv-stream {
   flex: 1 1 auto;
   overflow: auto;
+  -webkit-overflow-scrolling: touch;
   padding: 14px 10px 28px;
   display: flex;
   flex-direction: column;
@@ -326,15 +406,30 @@
   gap: 14px;
 }
 
+.pv-stream.is-fit {
+  overflow-x: hidden;
+  align-items: center;
+}
+
+.pv-stream.is-actual {
+  overflow-x: auto;
+  align-items: flex-start;
+}
+
 .pv-a4-slot {
   position: relative;
+  flex: 0 0 auto;
   overflow: hidden;
-  border-radius: 6px;
+  border-radius: 4px;
   box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
   background: #FFFFFF;
 }
 
 .pv-a4-slot > .a4-sheet {
+  position: absolute;
+  top: 0;
+  left: 0;
+  margin: 0;
   transform-origin: top left;
 }
 
@@ -346,3 +441,15 @@
   grid-template-columns: 1fr 1.4fr;
   gap: 8px;
 }
+
+/* 설정 모달 프리셋 편집 카드 */
+.set-recipe-editor {
+  background: #FFFFFF;
+  border: 1.5px solid var(--brand-200);
+  border-radius: 14px;
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+

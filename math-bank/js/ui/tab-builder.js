@@ -1,5 +1,7 @@
 /* =========================================================
-   js/ui/tab-builder.js · 1탭: 연산 + 원리연산 + 단원 + 오답 통합 출제 빌더 (모바일 최적화)
+   js/ui/tab-builder.js · 1탭: 연산 + 단원(학년·학기·단원·차시) + 오답 통합 출제 빌더
+   - 초기 접속 시 모든 아코디언 접힘(openPanel: '')
+   - 사용자 설정 프리셋(1클릭 빠른 레시피) 연동 & UI 상태 영속 저장
    ========================================================= */
 (function (global) {
   'use strict';
@@ -11,49 +13,77 @@
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
 
-  const RECIPES = [
-    { id: 'routine', ico: '☀️', name: '오늘의 루틴', desc: '연산 8 · 단원 4 · 오답 2', calc: 8, unit: 4, wrong: 2, unitMode: 'review' },
-    { id: 'calcOnly', ico: '⚡', name: '연산 집중', desc: '순수 연산 16문항 1쪽', calc: 16, unit: 0, wrong: 0, unitMode: 'review' },
-    { id: 'unitReview', ico: '📘', name: '단원 핵심 복습', desc: '단원 12문항 균형 배치', calc: 0, unit: 12, wrong: 0, unitMode: 'review' },
-    { id: 'unitTest', ico: '🏆', name: '실전 단원평가', desc: '응용·심화·오개념 16문항', calc: 0, unit: 16, wrong: 0, unitMode: 'unitTest' },
-    { id: 'wrongClinic', ico: '🔁', name: '오답 클리닉', desc: '오답 8 · 연산 워밍업 4', calc: 4, unit: 0, wrong: 8, unitMode: 'miscTrap' }
-  ];
-
   const UNIT_RATIOS = {
     review: { concept: 0.25, basic: 0.3, repr: 0.2, misc: 0.15, word: 0.05, adv: 0.05 },
     unitTest: { concept: 0.1, basic: 0.25, repr: 0.15, misc: 0.2, word: 0.15, adv: 0.15 },
     miscTrap: { concept: 0, basic: 0.15, repr: 0.2, misc: 0.4, word: 0.15, adv: 0.1 }
   };
 
-  // 학년별 빌더 상태 캐시
-  const draftByGrade = {};
+  let draftByGrade = null;
+  let loadingUnitGrade = null;
 
-  function getDraft(grade) {
-    const g = Number(grade || 1);
-    if (!draftByGrade[g]) {
+  function ensureDraftStore() {
+    if (!draftByGrade) {
+      draftByGrade = (MathBank.state && MathBank.state.loadUIState)
+        ? (MathBank.state.loadUIState('builderDrafts', {}) || {})
+        : {};
+    }
+    return draftByGrade;
+  }
+
+  function persistDrafts() {
+    if (draftByGrade && MathBank.state && MathBank.state.saveUIState) {
+      MathBank.state.saveUIState('builderDrafts', draftByGrade);
+    }
+  }
+
+  function getRecipes() {
+    if (MathBank.state && typeof MathBank.state.getRecipes === 'function') {
+      return MathBank.state.getRecipes();
+    }
+    return [
+      { id: 'routine', ico: '☀️', name: '오늘의 루틴', desc: '연산 8 · 단원 4 · 오답 2', calc: 8, calcStyle: 'mix', unit: 4, unitMode: 'review', wrong: 2, wrongMode: 'variant' }
+    ];
+  }
+
+  function getDraft(childGrade) {
+    const store = ensureDraftStore();
+    const g = Number(childGrade || 1);
+    const recipes = getRecipes();
+    const firstRc = recipes[0] || { id: 'routine', calc: 8, calcStyle: 'mix', unit: 4, unitMode: 'review', wrong: 2, wrongMode: 'variant' };
+
+    if (!store[g]) {
       const calcTopics = MathBank.drillBank ? MathBank.drillBank.getTopicsByGrade(g) : [];
       const units = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(g) : [];
-      draftByGrade[g] = {
-        recipeId: 'routine',
-        openPanel: 'calc', // 'calc' | 'unit' | 'wrong' | 'opts'
-        calcCount: 8,
-        calcStyle: 'mix',
+      store[g] = {
+        recipeId: firstRc.id,
+        openPanel: '', // 초기 접속 시 드랍 펼침 안 함
+        calcCount: Number(firstRc.calc || 0),
+        calcStyle: firstRc.calcStyle || 'mix',
         calcTopicIds: calcTopics.length ? [calcTopics[0].id] : [],
-        unitCount: 4,
+        unitCount: Number(firstRc.unit || 0),
+        unitGrade: g,
         unitSemester: g + '-1',
         unitIds: units.length ? [units[0].id] : [],
-        unitMode: 'review',
-        wrongCount: 2,
-        wrongMode: 'variant', // 'variant' | 'exact'
-        wrongFilter: 'all',   // 'all' | 'wrong' | 'unsure'
+        unitLessonMap: {},
+        unitMode: firstRc.unitMode || 'review',
+        wrongCount: Number(firstRc.wrong || 0),
+        wrongMode: firstRc.wrongMode || 'variant',
+        wrongFilter: 'all',
         roundsCount: 1,
         includeAnswers: true,
         includeConcept: false
       };
     }
-    // 지연 로드 후 단원이 비어 있으면 첫 단원 자동 채움
-    const d = draftByGrade[g];
-    const readyUnits = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(g) : [];
+
+    const d = store[g];
+    if (!d.unitGrade) d.unitGrade = g;
+    if (!d.unitSemester || !String(d.unitSemester).startsWith(d.unitGrade + '-')) {
+      d.unitSemester = d.unitGrade + '-1';
+    }
+    if (!d.unitLessonMap || typeof d.unitLessonMap !== 'object') d.unitLessonMap = {};
+
+    const readyUnits = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(d.unitGrade) : [];
     if (!d.unitIds.length && readyUnits.length) {
       d.unitIds = [readyUnits[0].id];
       d.unitSemester = readyUnits[0].semester;
@@ -81,8 +111,22 @@
     return out;
   }
 
+  function buildCleanUnitLessonMap(unitIds, rawMap) {
+    const clean = {};
+    let hasAny = false;
+    (unitIds || []).forEach(function (uid) {
+      const arr = rawMap && Array.isArray(rawMap[uid]) ? rawMap[uid] : [];
+      if (arr.length > 0) {
+        clean[uid] = arr.slice();
+        hasAny = true;
+      }
+    });
+    return hasAny ? clean : null;
+  }
+
   function buildRoundsFromDraft(child, draft, seedOverride) {
     const grade = Number(child.grade || 1);
+    const unitGrade = Number(draft.unitGrade || grade);
     const notes = MathBank.state.getWrongNotesForChild(child.id, {
       grade: grade,
       status: draft.wrongFilter === 'all' ? 'all' : draft.wrongFilter
@@ -92,10 +136,11 @@
     const sharedUsedFps = {};
     const rounds = [];
     const nRounds = Math.max(1, Math.min(5, Number(draft.roundsCount || 1)));
+    const cleanLessonMap = buildCleanUnitLessonMap(draft.unitIds, draft.unitLessonMap);
 
     for (let r = 1; r <= nRounds; r++) {
       const round = MathBank.engine.buildUnifiedSheetRound({
-        grade: grade,
+        grade: draft.calcCount > 0 ? grade : unitGrade,
         roundNo: r,
         seed: nRounds === 1 ? baseSeed : (baseSeed + '-R' + r),
         sharedUsedFps: sharedUsedFps,
@@ -106,6 +151,7 @@
         unit: draft.unitCount > 0 && draft.unitIds.length
           ? {
               unitIds: draft.unitIds.slice(),
+              unitLessonMap: cleanLessonMap,
               patternCounts: buildPatternCounts(draft.unitMode, draft.unitCount),
               arrangeMode: draft.unitMode === 'unitTest' ? 'zigzag' : 'warmup'
             }
@@ -126,12 +172,33 @@
     }
     if (d.calcCount < 6) d.calcCount = 8;
     d.openPanel = 'calc';
+    persistDrafts();
+  }
+
+  function formatUnitHeaderBadge(d, effUnit) {
+    if (effUnit === 0) return '0문항';
+    const selectedLessonCount = (d.unitIds || []).reduce(function (sum, uid) {
+      const arr = d.unitLessonMap && Array.isArray(d.unitLessonMap[uid]) ? d.unitLessonMap[uid] : [];
+      return sum + arr.length;
+    }, 0);
+    const lessonPart = selectedLessonCount > 0 ? (' · ' + selectedLessonCount + '차시') : ' · 전체차시';
+    return effUnit + '문항 · ' + d.unitGrade + '학년 ' + d.unitIds.length + '단원' + lessonPart;
   }
 
   function renderBuilder(container, ctx) {
     const child = ctx.child;
     const grade = Number(child.grade || 1);
     const d = getDraft(grade);
+    const recipes = getRecipes();
+
+    // 선택된 unitGrade가 아직 로드되지 않았다면 자동 로드
+    if (d.unitGrade !== grade && MathBank.gradeLoader && !MathBank.gradeLoader.isLoaded(d.unitGrade) && loadingUnitGrade !== d.unitGrade) {
+      loadingUnitGrade = d.unitGrade;
+      MathBank.gradeLoader.ensureGrade(d.unitGrade).finally(function () {
+        loadingUnitGrade = null;
+        ctx.rerender();
+      });
+    }
 
     const calcTopics = MathBank.drillBank ? MathBank.drillBank.getTopicsByGrade(grade) : [];
     const calcByCat = {};
@@ -144,10 +211,15 @@
       calcByCat[t.category].push(t);
     });
 
-    const sem1 = grade + '-1';
-    const sem2 = grade + '-2';
-    const allUnits = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(grade) : [];
+    const uGrade = Number(d.unitGrade || grade);
+    const sem1 = uGrade + '-1';
+    const sem2 = uGrade + '-2';
+    const allUnits = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(uGrade) : [];
     const semUnits = allUnits.filter(function (u) { return u.semester === d.unitSemester; });
+    const selectedUnitObjs = d.unitIds.map(function (uid) {
+      return MathBank.curriculum ? MathBank.curriculum.getUnit(uid) : null;
+    }).filter(Boolean);
+
     const activeWrongNotes = MathBank.state.getWrongNotesForChild(child.id, {
       grade: grade,
       status: d.wrongFilter === 'all' ? 'all' : d.wrongFilter
@@ -158,10 +230,10 @@
     const effWrong = Math.min(d.wrongCount, activeWrongNotes.length);
     const totalQ = effCalc + effUnit + effWrong;
 
-    const recipesHTML = RECIPES.map(function (rc) {
+    const recipesHTML = recipes.map(function (rc) {
       return (
-        '<button type="button" class="sb-recipe-card' + (d.recipeId === rc.id ? ' is-active' : '') + '" data-recipe="' + rc.id + '">' +
-          '<span class="rc-ico">' + rc.ico + '</span>' +
+        '<button type="button" class="sb-recipe-card' + (d.recipeId === rc.id ? ' is-active' : '') + '" data-recipe="' + esc(rc.id) + '">' +
+          '<span class="rc-ico">' + esc(rc.ico) + '</span>' +
           '<span class="rc-name">' + esc(rc.name) + '</span>' +
           '<span class="rc-desc">' + esc(rc.desc) + '</span>' +
         '</button>'
@@ -199,6 +271,32 @@
       '</div>'
     );
 
+    const lessonsSectionHTML = !selectedUnitObjs.length ? '' : (
+      '<div class="sb-step-box">' +
+        '<div class="sb-step-cap"><span>4. 차시(회차) 선택</span><span>미선택 시 단원 전체</span></div>' +
+        selectedUnitObjs.map(function (u) {
+          const lessons = Array.isArray(u.lessons) ? u.lessons : [];
+          if (!lessons.length) return '';
+          const picked = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id] : [];
+          const isAll = picked.length === 0;
+          return (
+            '<div class="sb-lesson-group">' +
+              '<div class="sb-lesson-hd">' +
+                '<span>' + esc(u.semester + ' · ' + u.shortTitle) + '</span>' +
+                '<button type="button" class="mb-chip' + (isAll ? ' is-selected' : '') + '" data-lesson-all="' + esc(u.id) + '" style="min-height:28px;padding:0 9px;font-size:11.5px;">전체 차시</button>' +
+              '</div>' +
+              '<div class="sb-chip-wrap">' +
+                lessons.map(function (l, lIdx) {
+                  const on = picked.indexOf(l.id) !== -1;
+                  return '<button type="button" class="sb-lesson-chip' + (on ? ' is-selected' : '') + '" data-lesson-uid="' + esc(u.id) + '" data-lesson-id="' + esc(l.id) + '">' + (lIdx + 1) + '차시 · ' + esc(l.title) + '</button>';
+                }).join('') +
+              '</div>' +
+            '</div>'
+          );
+        }).join('') +
+      '</div>'
+    );
+
     const unitBodyHTML = d.openPanel !== 'unit' ? '' : (
       '<div class="sb-acc-body">' +
         '<div class="sb-row-between">' +
@@ -209,22 +307,41 @@
             '<button type="button" class="mb-step-btn" data-step="unit:+2">+</button>' +
           '</div>' +
         '</div>' +
-        '<div class="mb-seg">' +
-          '<button type="button" class="mb-seg-btn' + (d.unitSemester === sem1 ? ' is-active' : '') + '" data-unit-sem="' + sem1 + '">' + grade + '학년 1학기</button>' +
-          '<button type="button" class="mb-seg-btn' + (d.unitSemester === sem2 ? ' is-active' : '') + '" data-unit-sem="' + sem2 + '">' + grade + '학년 2학기</button>' +
+        '<div class="sb-step-box">' +
+          '<div class="sb-step-cap"><span>1. 학년 · 2. 학기</span></div>' +
+          '<div class="mb-seg">' +
+            [1, 2, 3].map(function (g) {
+              return '<button type="button" class="mb-seg-btn' + (uGrade === g ? ' is-active' : '') + '" data-unit-grade="' + g + '">' + g + '학년</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="mb-seg">' +
+            '<button type="button" class="mb-seg-btn' + (d.unitSemester === sem1 ? ' is-active' : '') + '" data-unit-sem="' + sem1 + '">' + uGrade + '학년 1학기</button>' +
+            '<button type="button" class="mb-seg-btn' + (d.unitSemester === sem2 ? ' is-active' : '') + '" data-unit-sem="' + sem2 + '">' + uGrade + '학년 2학기</button>' +
+          '</div>' +
         '</div>' +
-        (semUnits.length
-          ? '<div class="sb-chip-wrap">' +
-              semUnits.map(function (u) {
-                const sel = d.unitIds.indexOf(u.id) !== -1;
-                return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-unit-id="' + u.id + '">' + esc(u.shortTitle) + '</button>';
-              }).join('') +
-            '</div>'
-          : '<div class="mb-empty-box" style="padding:14px;">' + grade + '학년 단원 데이터 준비 중입니다. (연산 출제는 지금 바로 가능해요)</div>') +
-        '<div class="mb-seg">' +
-          [['review', '균형 복습'], ['unitTest', '실전 평가'], ['miscTrap', '오개념 집중']].map(function (pair) {
-            return '<button type="button" class="mb-seg-btn' + (d.unitMode === pair[0] ? ' is-active' : '') + '" data-unit-mode="' + pair[0] + '">' + pair[1] + '</button>';
-          }).join('') +
+        '<div class="sb-step-box">' +
+          '<div class="sb-step-cap"><span>3. 단원 선택 (복수 선택 가능)</span><span class="tnum">' + d.unitIds.length + '개 선택</span></div>' +
+          (loadingUnitGrade === uGrade
+            ? '<div class="mb-empty-box" style="padding:14px;">⏳ ' + uGrade + '학년 단원을 불러오는 중입니다...</div>'
+            : (semUnits.length
+                ? '<div class="sb-chip-wrap">' +
+                    semUnits.map(function (u) {
+                      const sel = d.unitIds.indexOf(u.id) !== -1;
+                      const pickedCnt = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id].length : 0;
+                      const badge = sel && pickedCnt > 0 ? (' (' + pickedCnt + '차시)') : '';
+                      return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-unit-id="' + u.id + '">' + esc(u.shortTitle) + badge + '</button>';
+                    }).join('') +
+                  '</div>'
+                : '<div class="mb-empty-box" style="padding:14px;">' + uGrade + '학년 단원 데이터 준비 중입니다. (연산 출제는 지금 바로 가능해요)</div>')) +
+        '</div>' +
+        lessonsSectionHTML +
+        '<div class="sb-step-box">' +
+          '<div class="sb-step-cap"><span>출제 성격</span></div>' +
+          '<div class="mb-seg">' +
+            [['review', '균형 복습'], ['unitTest', '실전 평가'], ['miscTrap', '오개념 집중']].map(function (pair) {
+              return '<button type="button" class="mb-seg-btn' + (d.unitMode === pair[0] ? ' is-active' : '') + '" data-unit-mode="' + pair[0] + '">' + pair[1] + '</button>';
+            }).join('') +
+          '</div>' +
         '</div>' +
       '</div>'
     );
@@ -293,7 +410,7 @@
         '<button type="button" class="sb-acc-head" data-acc="unit">' +
           '<div class="sb-acc-left">' +
             '<span class="sb-acc-title">📘 단원 · 변형 문제</span>' +
-            '<span class="sb-acc-badge tnum' + (effUnit === 0 ? ' is-zero' : '') + '">' + effUnit + '문항 · ' + d.unitIds.length + '단원</span>' +
+            '<span class="sb-acc-badge tnum' + (effUnit === 0 ? ' is-zero' : '') + '">' + esc(formatUnitHeaderBadge(d, effUnit)) + '</span>' +
           '</div>' +
           '<span>' + (d.openPanel === 'unit' ? '▲' : '▼') + '</span>' +
         '</button>' +
@@ -336,13 +453,16 @@
     // 이벤트 바인딩
     container.querySelectorAll('[data-recipe]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        const rc = RECIPES.find(function (x) { return x.id === btn.getAttribute('data-recipe'); });
+        const rc = recipes.find(function (x) { return x.id === btn.getAttribute('data-recipe'); });
         if (!rc) return;
         d.recipeId = rc.id;
-        d.calcCount = rc.calc;
-        d.unitCount = rc.unit;
-        d.wrongCount = rc.wrong;
-        d.unitMode = rc.unitMode;
+        d.calcCount = Number(rc.calc || 0);
+        if (rc.calcStyle) d.calcStyle = rc.calcStyle;
+        d.unitCount = Number(rc.unit || 0);
+        if (rc.unitMode) d.unitMode = rc.unitMode;
+        d.wrongCount = Number(rc.wrong || 0);
+        if (rc.wrongMode) d.wrongMode = rc.wrongMode;
+        persistDrafts();
         ctx.rerender();
       });
     });
@@ -351,6 +471,7 @@
       btn.addEventListener('click', function () {
         const key = btn.getAttribute('data-acc');
         d.openPanel = d.openPanel === key ? '' : key;
+        persistDrafts();
         ctx.rerender();
       });
     });
@@ -365,6 +486,7 @@
         if (target === 'unit') d.unitCount = Math.max(0, Math.min(20, d.unitCount + delta));
         if (target === 'wrong') d.wrongCount = Math.max(0, Math.min(12, d.wrongCount + delta));
         if (target === 'rounds') d.roundsCount = Math.max(1, Math.min(5, d.roundsCount + delta));
+        persistDrafts();
         ctx.rerender();
       });
     });
@@ -372,6 +494,7 @@
     container.querySelectorAll('[data-calc-style]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         d.calcStyle = btn.getAttribute('data-calc-style');
+        persistDrafts();
         ctx.rerender();
       });
     });
@@ -383,13 +506,49 @@
         if (idx >= 0) d.calcTopicIds.splice(idx, 1);
         else d.calcTopicIds.push(tid);
         if (d.calcCount === 0 && d.calcTopicIds.length > 0) d.calcCount = 8;
+        persistDrafts();
         ctx.rerender();
+      });
+    });
+
+    container.querySelectorAll('[data-unit-grade]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const nextG = Number(btn.getAttribute('data-unit-grade'));
+        if (nextG === d.unitGrade) return;
+        d.unitGrade = nextG;
+        d.unitSemester = nextG + '-1';
+        d.unitIds = [];
+        d.unitLessonMap = {};
+        persistDrafts();
+        if (MathBank.gradeLoader && !MathBank.gradeLoader.isLoaded(nextG)) {
+          loadingUnitGrade = nextG;
+          ctx.rerender();
+          MathBank.gradeLoader.ensureGrade(nextG).finally(function () {
+            loadingUnitGrade = null;
+            const list = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(nextG) : [];
+            if (list.length) {
+              d.unitIds = [list[0].id];
+              d.unitSemester = list[0].semester;
+              persistDrafts();
+            }
+            ctx.rerender();
+          });
+        } else {
+          const list = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(nextG) : [];
+          if (list.length) {
+            d.unitIds = [list[0].id];
+            d.unitSemester = list[0].semester;
+          }
+          persistDrafts();
+          ctx.rerender();
+        }
       });
     });
 
     container.querySelectorAll('[data-unit-sem]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         d.unitSemester = btn.getAttribute('data-unit-sem');
+        persistDrafts();
         ctx.rerender();
       });
     });
@@ -398,9 +557,39 @@
       btn.addEventListener('click', function () {
         const uid = btn.getAttribute('data-unit-id');
         const idx = d.unitIds.indexOf(uid);
-        if (idx >= 0) d.unitIds.splice(idx, 1);
-        else d.unitIds.push(uid);
+        if (idx >= 0) {
+          d.unitIds.splice(idx, 1);
+          if (d.unitLessonMap) delete d.unitLessonMap[uid];
+        } else {
+          d.unitIds.push(uid);
+        }
         if (d.unitCount === 0 && d.unitIds.length > 0) d.unitCount = 6;
+        persistDrafts();
+        ctx.rerender();
+      });
+    });
+
+    container.querySelectorAll('[data-lesson-all]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const uid = btn.getAttribute('data-lesson-all');
+        if (d.unitLessonMap) delete d.unitLessonMap[uid];
+        persistDrafts();
+        ctx.rerender();
+      });
+    });
+
+    container.querySelectorAll('[data-lesson-id]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const uid = btn.getAttribute('data-lesson-uid');
+        const lid = btn.getAttribute('data-lesson-id');
+        if (!d.unitLessonMap) d.unitLessonMap = {};
+        if (!Array.isArray(d.unitLessonMap[uid])) d.unitLessonMap[uid] = [];
+        const arr = d.unitLessonMap[uid];
+        const idx = arr.indexOf(lid);
+        if (idx >= 0) arr.splice(idx, 1);
+        else arr.push(lid);
+        if (!arr.length) delete d.unitLessonMap[uid];
+        persistDrafts();
         ctx.rerender();
       });
     });
@@ -408,6 +597,7 @@
     container.querySelectorAll('[data-unit-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         d.unitMode = btn.getAttribute('data-unit-mode');
+        persistDrafts();
         ctx.rerender();
       });
     });
@@ -415,6 +605,7 @@
     container.querySelectorAll('[data-wrong-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         d.wrongMode = btn.getAttribute('data-wrong-mode');
+        persistDrafts();
         ctx.rerender();
       });
     });
@@ -422,6 +613,7 @@
     container.querySelectorAll('[data-wrong-filter]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         d.wrongFilter = btn.getAttribute('data-wrong-filter');
+        persistDrafts();
         ctx.rerender();
       });
     });
@@ -430,6 +622,7 @@
       btn.addEventListener('click', function () {
         const k = btn.getAttribute('data-toggle-opt');
         d[k] = !d[k];
+        persistDrafts();
         ctx.rerender();
       });
     });

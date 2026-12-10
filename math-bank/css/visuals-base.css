@@ -1,0 +1,268 @@
+/* =========================================================
+   css/visuals-base.css · 공용 수학 도판(.vis-*) + 1학년 SVG 도판(.g1-*) + 혼합 연산(.pq-drill-inline)
+   - A4 미리보기, 실제 인쇄(#print-root), 4탭 문제 검수 모달 공용
+   ========================================================= */
+
+/* ---------- 공용 도판(Visuals: 수모형 · 화폐 · 세로셈 · 시계 · 달력 · 표 · 도형) ---------- */
+.vis-b10-grid {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
+  gap: 8px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 8px;
+}
+.b10-col { background: #FFFFFF; border-radius: 9px; border: 1px solid #E2E8F0; padding: 6px; text-align: center; }
+.b10-col-head { font-size: 11px; font-weight: 900; margin-bottom: 5px; border-radius: 6px; padding: 2px 4px; }
+.b10-col.th .b10-col-head { background: #D1FAE5; color: #065F46; }
+.b10-col.h .b10-col-head { background: #FEF3C7; color: #92400E; }
+.b10-col.t .b10-col-head { background: #DBEAFE; color: #1E40AF; }
+.b10-col.o .b10-col-head { background: #FCE7F3; color: #9D174D; }
+.b10-col-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 3px; min-height: 26px; align-items: center; }
+.b10-th { width: 34px; height: 34px; }
+.b10-h { width: 26px; height: 26px; }
+.b10-t { width: 14px; height: 28px; }
+.b10-o { width: 15px; height: 15px; }
+.b10-zero { font-size: 11px; color: #94A3B8; font-weight: 700; }
+
+.vis-money-wrap { display: flex; flex-direction: column; gap: 7px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 9px; }
+.money-group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.money-bill { width: 64px; height: 29px; }
+.money-coin { width: 28px; height: 28px; }
+.vis-box { width: 100%; overflow: hidden; }
+.vis-svg { width: 100%; height: auto; display: block; }
+.vis-cards-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; padding: 6px 0; }
+.vis-digit-card { width: 44px; height: 52px; border-radius: 10px; border: 2.5px solid; display: inline-flex; align-items: center; justify-content: center; font-size: 24px; font-weight: 900; box-shadow: 0 3px 0 rgba(30,41,59,0.22); }
+.vis-place-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; border: 1.5px solid #94A3B8; }
+.vis-place-table th { padding: 5px 4px; font-weight: 900; font-size: 11.5px; border: 1px solid #CBD5E1; }
+.vis-place-table th.pt-th { background: #D1FAE5; color: #065F46; }
+.vis-place-table th.pt-h { background: #FEF3C7; color: #92400E; }
+.vis-place-table th.pt-t { background: #DBEAFE; color: #1E40AF; }
+.vis-place-table th.pt-o { background: #FCE7F3; color: #9D174D; }
+.vis-place-table td { padding: 7px 4px; font-weight: 900; font-size: 16px; border: 1px solid #CBD5E1; background: #FFFFFF; }
+.vis-skip-train { display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: wrap; padding: 6px 0; }
+.skip-node { min-width: 54px; padding: 6px 9px; border-radius: 10px; border: 2px solid #94A3B8; background: #F8FAFC; font-weight: 900; font-size: 15px; text-align: center; }
+.skip-node.blank { background: #EFF6FF; border-color: #3B82F6; color: #2563EB; }
+.skip-arrow { color: #64748B; font-weight: 900; font-size: 13px; }
+.vis-skip2d-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.skip2d-legend { display: flex; gap: 12px; font-size: 11.5px; font-weight: 800; color: #1D4ED8; }
+.vis-skip2d-table { border-collapse: separate; border-spacing: 4px; }
+.vis-skip2d-table td { width: 64px; height: 32px; text-align: center; font-weight: 900; font-size: 13.5px; border-radius: 7px; }
+.vis-skip2d-table td.filled { background: #F1F5F9; border: 1.5px solid #94A3B8; }
+.vis-skip2d-table td.blank { background: #FEF3C7; border: 2px solid #F59E0B; color: #B45309; }
+.vis-skip2d-table td.empty { background: transparent; border: none; }
+.vis-mul-groups { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; padding: 6px; }
+.mul-group-tray { display: inline-flex; flex-wrap: wrap; justify-content: center; gap: 3px; padding: 6px 8px; border-radius: 12px; background: #F8FAFC; border: 2px solid #93C5FD; max-width: 96px; }
+.mul-ic { width: 20px; height: 20px; }
+
+.vis-vmul { display: inline-flex; flex-direction: column; align-items: flex-end; padding: 6px 14px; font-size: 22px; font-weight: 900; line-height: 1.3; font-variant-numeric: tabular-nums; }
+.vmul-row { display: flex; align-items: center; justify-content: space-between; min-width: 74px; width: auto; gap: 8px; }
+.vmul-line { border-bottom: 2.5px solid #1E293B; padding-bottom: 3px; margin-bottom: 6px; }
+.vmul-op { width: 20px; text-align: left; }
+
+.vis-mul-table { margin: 0 auto; border-collapse: collapse; text-align: center; font-size: 14px; }
+.vis-mul-table th, .vis-mul-table td { width: 38px; height: 30px; border: 1.5px solid #94A3B8; font-weight: 900; }
+.vis-mul-table th { background: #EDE9FE; color: #5B21B6; }
+.vis-mul-table th.mt-corner { background: #8B5CF6; color: #FFFFFF; }
+.vis-mul-table td.mt-blank { background: #FEF3C7; color: #D97706; font-size: 16px; }
+.vis-compare-row { display: flex; align-items: center; justify-content: center; gap: 14px; padding: 8px 0; }
+.cmp-side { padding: 8px 16px; border-radius: 12px; background: #F8FAFC; border: 2px solid #CBD5E1; font-size: 19px; font-weight: 900; }
+.cmp-circle { width: 34px; height: 34px; border-radius: 50%; border: 2.5px solid #3B82F6; background: #EFF6FF; color: #3B82F6; display: inline-flex; align-items: center; justify-content: center; font-weight: 900; font-size: 18px; }
+.vis-info-table { width: 100%; border-collapse: collapse; font-size: 13px; text-align: center; }
+.vis-info-table th, .vis-info-table td { border: 1.5px solid #94A3B8; padding: 6px 8px; font-weight: 800; }
+.vis-info-table th { background: #EDE9FE; color: #5B21B6; }
+.vis-info-table td.it-head { background: #F8FAFC; font-weight: 900; }
+.vis-clue-box { background: #FFFBEB; border: 2px solid #F59E0B; border-radius: 12px; padding: 10px 13px; }
+.clue-title { font-size: 12.5px; font-weight: 900; color: #B45309; margin-bottom: 5px; }
+.clue-list { margin: 0; padding-left: 18px; font-size: 13.5px; }
+.vis-formula-card { background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 10px 14px; text-align: center; font-size: 20px; font-weight: 800; }
+.inline-blank { display: inline-block; vertical-align: middle; width: 46px; height: 28px; border-radius: 6px; border: 2px solid #60A5FA; background: #EFF6FF; }
+.inline-blank.sm { width: 32px; height: 26px; }
+.inline-blank.wide { width: 58px; height: 30px; }
+
+.vis-unit-vcalc {
+  display: inline-flex; flex-direction: column; align-items: flex-end;
+  padding: 8px 16px; border-radius: 12px; background: #FFF7ED; border: 1.8px solid #FDBA74;
+  font-size: 20px; font-weight: 900; line-height: 1.4; font-variant-numeric: tabular-nums;
+}
+.uvc-row { display: grid; grid-template-columns: 22px 64px 76px; align-items: center; text-align: right; gap: 4px; }
+.uvc-op { text-align: center; color: #C2410C; }
+.uvc-line { border-bottom: 2.5px solid #1E293B; padding-bottom: 4px; margin-bottom: 7px; }
+.uvc-ans { display: flex; align-items: center; gap: 5px; font-size: 16px; color: #334155; }
+
+.vis-clocks-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
+.vis-clock-svg { width: 156px; height: auto; display: block; flex-shrink: 0; }
+.clock-arrow-box { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.clock-arrow { font-size: 24px; font-weight: 900; color: #0369A1; }
+.clock-arrow-lbl { font-size: 12px; font-weight: 900; color: #C2410C; background: #FFF7ED; border: 1.5px solid #FDBA74; border-radius: 999px; padding: 2px 8px; }
+
+.vis-dclock {
+  display: inline-flex; align-items: center; gap: 8px;
+  padding: 10px 18px; border-radius: 14px; background: #0F172A; color: #38BDF8;
+  border: 3px solid #334155; font-variant-numeric: tabular-nums;
+}
+.dc-period { font-size: 13px; font-weight: 900; padding: 2px 7px; border-radius: 6px; background: #1E293B; color: #FDE047; }
+.dc-time { font-size: 28px; font-weight: 900; letter-spacing: 2px; color: #E0F2FE; }
+.dc-lbl { font-size: 12px; font-weight: 800; color: #94A3B8; }
+
+.vis-cal-wrap { max-width: 340px; margin: 0 auto; background: #FFFFFF; border: 2px solid #7DD3FC; border-radius: 12px; overflow: hidden; }
+.vis-cal-head { background: #0EA5E9; color: #FFFFFF; text-align: center; font-weight: 900; font-size: 14px; padding: 5px 8px; }
+.vis-cal-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 13px; }
+.vis-cal-table th { padding: 4px 2px; background: #F0F9FF; font-weight: 900; border-bottom: 1.5px solid #BAE6FD; }
+.vis-cal-table td { padding: 4px 2px; height: 28px; font-weight: 800; border: 1px solid #E2E8F0; position: relative; }
+.vis-cal-table th.sun, .vis-cal-table td.sun { color: #DC2626; }
+.vis-cal-table th.sat, .vis-cal-table td.sat { color: #2563EB; }
+.vis-cal-table td.hl { background: #FEF08A; }
+.vis-cal-table td.hl .cal-d { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: #F59E0B; color: #FFFFFF; font-weight: 900; }
+.cal-tag { display: block; font-size: 9px; font-weight: 900; color: #B45309; line-height: 1.1; }
+
+.vis-survey-box { background: #FFFBEB; border: 1.8px solid #FCD34D; border-radius: 12px; padding: 10px 12px; }
+.vis-survey-title { font-size: 12.5px; font-weight: 900; color: #92400E; margin-bottom: 7px; }
+.vis-survey-chips { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+.survey-chip { padding: 4px 10px; border-radius: 999px; border: 1.8px solid; font-size: 13px; font-weight: 900; }
+
+.vis-dt-wrap { width: 100%; }
+.vis-dt-title { text-align: center; font-size: 13px; font-weight: 900; color: #334155; margin-bottom: 5px; }
+.vis-dt-table { width: 100%; border-collapse: collapse; text-align: center; font-size: 13.5px; }
+.vis-dt-table th, .vis-dt-table td { border: 1.5px solid #94A3B8; padding: 6px 5px; font-weight: 800; }
+.vis-dt-table th { background: #FEF3C7; color: #92400E; font-weight: 900; }
+.vis-dt-table .dt-corner { background: #F8FAFC; color: #334155; font-weight: 900; white-space: nowrap; }
+.vis-dt-table .dt-tot-h { background: #FDE68A; color: #78350F; }
+.vis-dt-table .dt-tot-v { background: #FFFBEB; font-weight: 900; }
+.vis-dt-table .dt-blank { background: #EFF6FF; color: #2563EB; font-size: 16px; font-weight: 900; }
+
+.vis-dotgraph { max-width: 390px; margin: 0 auto; }
+
+.vis-pat-strip { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 8px; background: #FDF2F8; border: 1.8px solid #F9A8D4; border-radius: 12px; }
+.pat-tile { width: 42px; height: 42px; border-radius: 10px; background: #FFFFFF; border: 1.8px solid #CBD5E1; display: inline-flex; align-items: center; justify-content: center; }
+.pat-tile.is-blank { background: #EFF6FF; border: 2px dashed #3B82F6; color: #2563EB; font-size: 20px; font-weight: 900; }
+.pat-svg { width: 32px; height: 32px; display: block; }
+
+.vis-pat-grid { margin: 0 auto; border-collapse: separate; border-spacing: 4px; background: #FDF2F8; padding: 6px; border-radius: 12px; border: 1.8px solid #F9A8D4; }
+.vis-pat-grid td { width: 42px; height: 42px; text-align: center; vertical-align: middle; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 8px; }
+.vis-pat-grid td .pat-svg { margin: 0 auto; }
+.vis-pat-grid td.is-blank { background: #FEF3C7; border: 2px dashed #D97706; color: #B45309; font-size: 19px; font-weight: 900; }
+
+.vis-block-steps { display: flex; align-items: flex-end; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 8px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; }
+.blk-step-card { display: flex; flex-direction: column; align-items: center; gap: 4px; background: #FFFFFF; border: 1.5px solid #E2E8F0; border-radius: 10px; padding: 6px 8px; }
+.blk-step-svg { display: block; }
+.blk-step-lbl { font-size: 11.5px; font-weight: 900; color: #475569; }
+
+.vis-mul-table.is-add th { background: #D1FAE5; color: #065F46; }
+.vis-mul-table.is-add th.mt-corner { background: #10B981; color: #FFFFFF; }
+
+.vis-center { display: flex; justify-content: center; }
+.vis-shape-gallery { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; padding: 6px 0; }
+.sg-card { position: relative; width: 88px; height: 88px; border-radius: 14px; background: #F8FAFC; border: 2px solid #CBD5E1; display: inline-flex; align-items: center; justify-content: center; }
+.sg-lbl { position: absolute; top: 4px; left: 6px; font-size: 13px; font-weight: 900; color: #1E293B; }
+.sg-svg { width: 70px; height: 70px; display: block; }
+.vis-tangram-svg { width: 170px; height: 170px; display: block; }
+.vis-hidden-svg { width: 220px; max-width: 100%; height: auto; display: block; }
+.vis-cube3d-svg { width: 230px; max-width: 100%; height: auto; display: block; }
+.vis-classify-box { background: #FFFBEB; border: 1.8px solid #FCD34D; border-radius: 12px; padding: 10px 12px; }
+.vis-classify-grid { display: flex; flex-wrap: wrap; justify-content: center; gap: 7px; }
+.cls-card { width: 42px; height: 42px; border-radius: 10px; background: #FFFFFF; border: 1.8px solid #CBD5E1; display: inline-flex; align-items: center; justify-content: center; }
+.cls-card.is-sm .pat-svg { width: 20px; height: 20px; }
+
+/* ---------- 혼합 학습지 내 연산 문항 조판 (.pq-drill-inline) ---------- */
+.pq-drill-inline {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 3.5mm 2mm 3mm;
+  font-size: 15.5pt;
+  font-weight: 800;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
+.pq-drill-inline .vis-vmul {
+  font-size: 15pt;
+  line-height: 1.22;
+  padding: 1.5mm 4mm 6.5mm;
+}
+.pq-drill-inline .vmul-row {
+  min-width: 64px;
+  width: auto;
+  gap: 8px;
+}
+.pq-drill-inline .vmul-line {
+  border-bottom: 2px solid #1E293B;
+  padding-bottom: 2px;
+  margin-bottom: 2px;
+}
+.pq-drill-inline .drill-blank {
+  width: 18mm;
+  height: 8mm;
+  border: 1.5px solid #64748B;
+  border-radius: 4px;
+  background: #FAFBFD;
+}
+
+/* ---------- 초등 1학년 전용 SVG 도판 스타일 (.g1-*) ---------- */
+.g1-box { display: flex; justify-content: center; align-items: center; width: 100%; overflow: hidden; }
+.g1-svg { display: block; max-width: 100%; height: auto; }
+.g1-tenframe { max-width: 340px; }
+.g1-tensones { max-width: 340px; }
+.g1-partwhole { max-width: 210px; }
+.g1-canvas { max-width: 240px; max-height: 200px; }
+.g1-lenh { max-width: 360px; }
+.g1-lenv { max-width: 280px; max-height: 180px; }
+.g1-balance { max-width: 280px; max-height: 175px; }
+.g1-count { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
+.g1-count-group { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 10px; background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 12px; }
+.g1-count-group.is-multi { width: 100%; }
+.g1-count-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.g1-ic { position: relative; display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; }
+.g1-sz-sm .g1-ic { width: 24px; height: 24px; }
+.g1-sz-lg .g1-ic { width: 36px; height: 36px; }
+.g1-ic-svg { width: 100%; height: 100%; display: block; }
+.g1-ic.is-crossed .g1-ic-svg { opacity: 0.42; }
+.g1-xmark { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.g1-zero { font-size: 13px; font-weight: 800; color: #64748B; padding: 4px 10px; }
+.g1-solids, .g1-flats, .g1-area, .g1-cups { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 10px; width: 100%; }
+.g1-solid, .g1-flat, .g1-area-item, .g1-cup-item { margin: 0; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 8px; background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 10px; }
+.g1-solid-svg { width: 64px; height: 68px; display: block; }
+.g1-flat-svg { width: 58px; height: 58px; display: block; }
+.g1-sz-sm .g1-solid-svg { width: 52px; height: 55px; }
+.g1-sz-sm .g1-flat-svg { width: 48px; height: 48px; }
+.g1-solid figcaption, .g1-flat figcaption, .g1-area-item figcaption, .g1-cup-item figcaption { font-size: 13px; font-weight: 900; color: #1E293B; }
+.g1-area-svg, .g1-cup-svg { display: block; max-width: 100%; height: auto; }
+.g1-nstrip, .g1-istrip { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 6px; width: 100%; }
+.g1-nbox, .g1-itile { display: inline-flex; align-items: center; justify-content: center; min-width: 38px; height: 38px; padding: 0 8px; font-size: 17px; font-weight: 900; color: #0F172A; background: #FFFFFF; border: 2px solid #94A3B8; border-radius: 9px; }
+.g1-nstrip.is-circle .g1-nbox { border-radius: 999px; }
+.g1-nbox.is-blank, .g1-itile.is-blank { background: #EFF6FF; border: 2px dashed #2563EB; color: #2563EB; }
+.g1-nbox.is-hl { background: #FEF3C7; border-color: #D97706; color: #92400E; }
+.g1-itile { width: 38px; padding: 4px; }
+.g1-hchart-wrap { width: 100%; overflow-x: auto; display: flex; justify-content: center; }
+.g1-hchart { border-collapse: collapse; font-size: 12.5px; font-weight: 800; background: #FFFFFF; }
+.g1-hchart td { width: 28px; height: 25px; text-align: center; border: 1.5px solid #CBD5E1; color: #0F172A; padding: 1px; }
+.g1-hchart td.is-off { border: none; background: transparent; }
+.g1-hchart td.is-blank { background: #EFF6FF; color: #2563EB; border: 2px dashed #2563EB; }
+.g1-hchart td.is-blank::after { content: '?'; font-weight: 900; }
+.g1-hchart td.is-hl { background: #FEF08A; color: #854D0E; }
+.g1-hchart td.is-hidden { color: transparent; }
+.g1-ord { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; flex-wrap: wrap; }
+.g1-ord-v { flex-direction: column; gap: 4px; }
+.g1-ord-cells { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; justify-content: center; }
+.g1-ord-v .g1-ord-cells { flex-direction: column; }
+.g1-ord-cell { display: inline-flex; align-items: center; justify-content: center; width: 34px; height: 34px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 8px; padding: 3px; }
+.g1-ord-cell.is-mark { background: #FEF3C7; border: 2.5px solid #D97706; }
+.g1-ord-svg { width: 100%; height: 100%; display: block; }
+.g1-ord-lab { font-size: 12px; font-weight: 900; color: #1D4ED8; background: #EFF6FF; border: 1.5px solid #93C5FD; border-radius: 999px; padding: 2px 8px; }
+.g1-ord-arrow { font-size: 16px; font-weight: 900; color: #475569; }
+
+/* 1학년 A4 인쇄/미리보기 보정 */
+.a4-sheet .g1-box { margin: 1mm 0; display: flex; justify-content: center; }
+.a4-sheet .g1-tenframe { max-width: 72mm; }
+.a4-sheet .g1-tensones { max-width: 72mm; }
+.a4-sheet .g1-partwhole { max-width: 44mm; }
+.a4-sheet .g1-canvas { max-width: 50mm; max-height: 42mm; }
+.a4-sheet .g1-lenh { max-width: 78mm; }
+.a4-sheet .g1-lenv { max-width: 62mm; max-height: 38mm; }
+.a4-sheet .g1-balance { max-width: 62mm; max-height: 38mm; }
+.a4-sheet .g1-ic { width: 6mm; height: 6mm; }
+.a4-sheet .g1-sz-sm .g1-ic { width: 5mm; height: 5mm; }
+.a4-sheet .g1-solid-svg { width: 13mm; height: 14mm; }
+.a4-sheet .g1-flat-svg { width: 12mm; height: 12mm; }
+.a4-sheet .g1-solid, .a4-sheet .g1-flat, .a4-sheet .g1-area-item, .a4-sheet .g1-cup-item { padding: 1.2mm 1.6mm; gap: 0.8mm; }
+.a4-sheet .g1-nbox, .a4-sheet .g1-itile { min-width: 7.5mm; height: 7.5mm; font-size: 9.5pt; }
+.a4-sheet .g1-hchart { font-size: 7.5pt; }
+.a4-sheet .g1-hchart td { width: 5.6mm; height: 5mm; }
+.a4-sheet .g1-ord-cell { width: 7mm; height: 7mm; padding: 0.6mm; }

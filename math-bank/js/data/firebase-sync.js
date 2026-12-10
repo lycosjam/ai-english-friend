@@ -50,6 +50,26 @@ async function pushSheet(sheet) {
   return true;
 }
 
+async function deleteSheet(sheetId) {
+  const ctx = await requireContext();
+  if (!ctx || !sheetId) return false;
+  await ctx.fsMod.deleteDoc(famDoc(ctx, 'sheets', sheetId));
+  try {
+    await ctx.fsMod.deleteDoc(famDoc(ctx, 'solveEvents', 'ev_sheet_' + sheetId));
+  } catch (_) {}
+  return true;
+}
+
+async function pushRecipes(recipes) {
+  const ctx = await requireContext();
+  if (!ctx || !Array.isArray(recipes)) return false;
+  await ctx.fsMod.setDoc(famDoc(ctx, 'interopConfig', 'recipes'), {
+    list: recipes,
+    updatedAt: new Date().toISOString()
+  }, { merge: true });
+  return true;
+}
+
 async function pushWrongNote(note) {
   const ctx = await requireContext();
   if (!ctx || !note || !note.id) return false;
@@ -138,6 +158,8 @@ async function flushPendingQueue() {
       if (op.type === 'child') await pushChild(op.payload);
       else if (op.type === 'device') await pushDevice(op.payload);
       else if (op.type === 'sheet') await pushSheet(op.payload);
+      else if (op.type === 'sheet_delete') await deleteSheet(op.payload);
+      else if (op.type === 'recipes') await pushRecipes(op.payload);
       else if (op.type === 'wrong_note') await pushWrongNote(op.payload);
       else if (op.type === 'wrong_note_delete') await deleteWrongNote(op.payload);
       else if (op.type === 'solve_event') await pushSolveEvents([op.payload]);
@@ -158,6 +180,7 @@ async function pushFullLocalCache() {
 
   for (const c of (snap.children || [])) await pushChild(c);
   if (snap.device) await pushDevice(snap.device);
+  if (Array.isArray(snap.recipes) && snap.recipes.length) await pushRecipes(snap.recipes);
   for (const s of (snap.sheets || []).slice(0, 60)) await pushSheet(s);
   for (const w of (snap.wrongNotes || [])) await pushWrongNote(w);
   if ((snap.solveEvents || []).length) await pushSolveEvents(snap.solveEvents.slice(0, 100));
@@ -173,12 +196,13 @@ async function syncAll() {
 
   await flushPendingQueue();
 
-  const [childSnap, sheetSnap, noteSnap, evSnap, interopSnap] = await Promise.all([
+  const [childSnap, sheetSnap, noteSnap, evSnap, interopSnap, recipesSnap] = await Promise.all([
     ctx.fsMod.getDocs(famCol(ctx, 'children')),
     ctx.fsMod.getDocs(ctx.fsMod.query(famCol(ctx, 'sheets'), ctx.fsMod.orderBy('createdAt', 'desc'), ctx.fsMod.limit(100))),
     ctx.fsMod.getDocs(famCol(ctx, 'wrongNotes')),
     ctx.fsMod.getDocs(ctx.fsMod.query(famCol(ctx, 'solveEvents'), ctx.fsMod.orderBy('playedAt', 'desc'), ctx.fsMod.limit(200))),
-    ctx.fsMod.getDoc(famDoc(ctx, 'interopConfig', 'default'))
+    ctx.fsMod.getDoc(famDoc(ctx, 'interopConfig', 'default')),
+    ctx.fsMod.getDoc(famDoc(ctx, 'interopConfig', 'recipes'))
   ]);
 
   const remote = {
@@ -186,7 +210,8 @@ async function syncAll() {
     sheets: sheetSnap.docs.map((d) => d.data()),
     wrongNotes: noteSnap.docs.map((d) => d.data()),
     solveEvents: evSnap.docs.map((d) => d.data()),
-    interopConfig: interopSnap.exists() ? interopSnap.data() : { units: {}, templates: {} }
+    interopConfig: interopSnap.exists() ? interopSnap.data() : { units: {}, templates: {} },
+    recipes: (recipesSnap.exists() && Array.isArray(recipesSnap.data().list)) ? recipesSnap.data().list : null
   };
 
   MathBank.state.applyRemoteSnapshot(remote);
@@ -205,6 +230,8 @@ MathBank.cloud = Object.assign(MathBank.cloud || {}, {
   pushChild,
   pushDevice,
   pushSheet,
+  deleteSheet,
+  pushRecipes,
   pushWrongNote,
   deleteWrongNote,
   pushSolveEvents,

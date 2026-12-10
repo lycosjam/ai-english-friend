@@ -1,5 +1,6 @@
 /* =========================================================
-   js/ui/settings-modal.js · 아이 프로필(1~N명) · 가족 6자리 코드 · 기기 여백 · Drive 백업 · TTS 설정
+   js/ui/settings-modal.js · 프리셋(레시피) 편집 · 아이 프로필 · 가족 6자리 코드 · 기기 여백 · 백업 · TTS
+   - 스마트폰 뒤로가기(History API) 닫기 지원
    ========================================================= */
 (function (global) {
   'use strict';
@@ -12,6 +13,7 @@
   }
 
   const AVATARS = ['🦁', '🐻', '🐰', '🦊', '🐯', '🐼', '🐶', '🐱'];
+  const RECIPE_ICONS = ['☀️', '⚡', '📘', '🏆', '🔁', '🧮', '🎯', '🌟', '🔥', '🧩'];
 
   function openSettingsModal(opts) {
     opts = opts || {};
@@ -21,19 +23,142 @@
     let addingChild = false;
     let newAvatar = AVATARS[0];
     let busyCloud = false;
+    let editingRecipeIdx = -1; // -1: none, 0..N: edit existing, 'new': adding new
+    let recipeDraft = null;
+    let closed = false;
 
-    function close() {
+    function close(fromPopState) {
+      if (closed) return;
+      closed = true;
       root.innerHTML = '';
+      if (UI.history && UI.history.unregisterModal) {
+        UI.history.unregisterModal('settings', !!fromPopState);
+      }
       if (opts.onDone) opts.onDone();
+    }
+
+    if (UI.history && UI.history.registerModal) {
+      UI.history.registerModal('settings', close);
+    }
+
+    function startEditRecipe(idx, recipes) {
+      if (idx === 'new') {
+        editingRecipeIdx = 'new';
+        recipeDraft = {
+          id: 'rc_' + Date.now().toString(36),
+          ico: '🎯',
+          name: '나만의 루틴',
+          calc: 8,
+          calcStyle: 'mix',
+          unit: 4,
+          unitMode: 'review',
+          wrong: 2,
+          wrongMode: 'variant'
+        };
+      } else {
+        const src = recipes[idx];
+        if (!src) return;
+        editingRecipeIdx = idx;
+        recipeDraft = Object.assign({}, src);
+      }
+      render();
+    }
+
+    function renderRecipeEditorHTML() {
+      if (editingRecipeIdx === -1 || !recipeDraft) return '';
+      const d = recipeDraft;
+      return (
+        '<div class="set-recipe-editor">' +
+          '<div style="font-size:13.5px;font-weight:800;color:var(--brand-700);">' +
+            (editingRecipeIdx === 'new' ? '✨ 새 프리셋 추가' : '✏️ 프리셋 수정') +
+          '</div>' +
+          '<div class="mb-field">' +
+            '<label>아이콘</label>' +
+            '<div class="st-chip-scroll">' +
+              RECIPE_ICONS.map(function (ico) {
+                return '<button type="button" class="mb-chip' + (d.ico === ico ? ' is-selected' : '') + '" data-rc-ico="' + ico + '">' + ico + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="mb-field">' +
+            '<label for="set-rc-name">프리셋 이름</label>' +
+            '<input class="mb-input" id="set-rc-name" type="text" maxlength="16" value="' + esc(d.name) + '" placeholder="예: 평일 연산 루틴" />' +
+          '</div>' +
+          '<div class="sb-row-between" style="padding-top:2px;">' +
+            '<span class="sb-label">🧮 연산 문항 수</span>' +
+            '<div class="mb-stepper">' +
+              '<button type="button" class="mb-step-btn" data-rc-step="calc:-2">−</button>' +
+              '<span class="mb-step-val">' + d.calc + '</span>' +
+              '<button type="button" class="mb-step-btn" data-rc-step="calc:+2">+</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="mb-seg">' +
+            [['mix', '연산 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (p) {
+              return '<button type="button" class="mb-seg-btn' + (d.calcStyle === p[0] ? ' is-active' : '') + '" data-rc-cstyle="' + p[0] + '">' + p[1] + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="sb-row-between" style="padding-top:2px;">' +
+            '<span class="sb-label">📘 단원 문항 수</span>' +
+            '<div class="mb-stepper">' +
+              '<button type="button" class="mb-step-btn" data-rc-step="unit:-2">−</button>' +
+              '<span class="mb-step-val">' + d.unit + '</span>' +
+              '<button type="button" class="mb-step-btn" data-rc-step="unit:+2">+</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="mb-seg">' +
+            [['review', '균형 복습'], ['unitTest', '실전 평가'], ['miscTrap', '오개념 집중']].map(function (p) {
+              return '<button type="button" class="mb-seg-btn' + (d.unitMode === p[0] ? ' is-active' : '') + '" data-rc-umode="' + p[0] + '">' + p[1] + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="sb-row-between" style="padding-top:2px;">' +
+            '<span class="sb-label">🔁 오답 복습 수</span>' +
+            '<div class="mb-stepper">' +
+              '<button type="button" class="mb-step-btn" data-rc-step="wrong:-1">−</button>' +
+              '<span class="mb-step-val">' + d.wrong + '</span>' +
+              '<button type="button" class="mb-step-btn" data-rc-step="wrong:+1">+</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="mb-seg">' +
+            [['variant', '숫자 변형'], ['exact', '틀린 문제 그대로']].map(function (p) {
+              return '<button type="button" class="mb-seg-btn' + (d.wrongMode === p[0] ? ' is-active' : '') + '" data-rc-wmode="' + p[0] + '">' + p[1] + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="set-btn-row">' +
+            '<button type="button" class="mb-btn-surface" id="set-rc-cancel">취소</button>' +
+            '<button type="button" class="mb-btn-primary" id="set-rc-save">프리셋 저장</button>' +
+          '</div>' +
+        '</div>'
+      );
     }
 
     function render() {
       const children = MathBank.state.getChildren();
+      const recipes = MathBank.state.getRecipes ? MathBank.state.getRecipes() : [];
       const device = MathBank.state.getDevice();
       const cloud = MathBank.cloud || null;
       const fctx = (cloud && cloud.getFamilyContext) ? cloud.getFamilyContext() : { configured: false, signedIn: false, familyId: 'local_guest' };
       const isCloud = !!(fctx.signedIn && fctx.familyId && fctx.familyId !== 'local_guest');
       const ttsCfg = (MathBank.speech && MathBank.speech.getLiveConfig) ? MathBank.speech.getLiveConfig() : null;
+
+      const recipesListHTML = recipes.map(function (rc, idx) {
+        return (
+          '<div class="set-child-row">' +
+            '<div class="set-child-info">' +
+              '<span style="font-size:20px;">' + esc(rc.ico) + '</span>' +
+              '<div style="min-width:0;">' +
+                '<div style="font-size:13.5px;font-weight:800;color:var(--ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(rc.name) + '</div>' +
+                '<div class="tnum" style="font-size:11.5px;color:var(--ink-500);">' + esc(rc.desc) + '</div>' +
+              '</div>' +
+            '</div>' +
+            '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
+              '<button type="button" class="mb-btn-soft mb-btn-sm" data-rc-edit="' + idx + '">수정</button>' +
+              (recipes.length > 1
+                ? '<button type="button" class="mb-btn-danger-soft mb-btn-sm" data-rc-del="' + idx + '">삭제</button>'
+                : '') +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
 
       const childrenHTML = children.map(function (c) {
         return (
@@ -122,10 +247,22 @@
         '<div class="mb-modal-backdrop" id="set-backdrop">' +
           '<div class="mb-modal-sheet" role="dialog" aria-modal="true" aria-label="설정">' +
             '<div class="mb-modal-head">' +
-              '<h2>⚙️ 가족 · 기기 · 백업 설정</h2>' +
+              '<h2>⚙️ 가족 · 프리셋 · 기기 설정</h2>' +
               '<button type="button" class="mb-icon-btn" id="set-close" aria-label="닫기">✕</button>' +
             '</div>' +
             '<div class="mb-modal-body">' +
+              '<section class="set-section">' +
+                '<h3 class="set-section-title">' +
+                  '<span>⚡ 1클릭 프리셋 편집 (' + recipes.length + '개)</span>' +
+                  '<div style="display:flex;gap:5px;">' +
+                    '<button type="button" class="mb-btn-soft mb-btn-sm" id="set-rc-add">+ 추가</button>' +
+                    '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-rc-reset">초기화</button>' +
+                  '</div>' +
+                '</h3>' +
+                recipesListHTML +
+                renderRecipeEditorHTML() +
+              '</section>' +
+
               '<section class="set-section">' +
                 '<h3 class="set-section-title"><span>👶 아이 프로필 (' + children.length + '명)</span>' +
                   '<button type="button" class="mb-btn-soft mb-btn-sm" id="set-toggle-add">+ 아이 추가</button>' +
@@ -146,7 +283,7 @@
                   '<input class="mb-input" id="set-dev-alias" type="text" value="' + esc(device.alias || '') + '" />' +
                 '</div>' +
                 '<div class="mb-field">' +
-                  '<label>앱 열 때 기본 탭</label>' +
+                  '<label>앱 처음 열 때 기본 탭</label>' +
                   '<div class="mb-seg">' +
                     [['builder', '출제'], ['grading', '채점'], ['stats', '통계'], ['admin', 'DB']].map(function (p) {
                       return '<button type="button" class="mb-seg-btn' + (device.defaultTab === p[0] ? ' is-active' : '') + '" data-dev-tab="' + p[0] + '">' + p[1] + '</button>';
@@ -179,11 +316,98 @@
           '</div>' +
         '</div>';
 
-      document.getElementById('set-close').addEventListener('click', close);
+      document.getElementById('set-close').addEventListener('click', function () { close(false); });
       document.getElementById('set-backdrop').addEventListener('click', function (e) {
-        if (e.target.id === 'set-backdrop') close();
+        if (e.target.id === 'set-backdrop') close(false);
       });
 
+      /* ---------- 프리셋(레시피) 편집 바인딩 ---------- */
+      document.getElementById('set-rc-add').addEventListener('click', function () {
+        startEditRecipe('new', recipes);
+      });
+
+      document.getElementById('set-rc-reset').addEventListener('click', function () {
+        if (!global.confirm || global.confirm('1클릭 프리셋 목록을 기본값(5개)으로 되돌릴까요?')) {
+          MathBank.state.resetRecipes();
+          editingRecipeIdx = -1;
+          recipeDraft = null;
+          if (UI.showToast) UI.showToast('프리셋을 기본값으로 초기화했습니다.');
+          render();
+        }
+      });
+
+      root.querySelectorAll('[data-rc-edit]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          startEditRecipe(Number(b.getAttribute('data-rc-edit')), recipes);
+        });
+      });
+
+      root.querySelectorAll('[data-rc-del]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const idx = Number(b.getAttribute('data-rc-del'));
+          const next = recipes.slice();
+          next.splice(idx, 1);
+          MathBank.state.saveRecipes(next);
+          editingRecipeIdx = -1;
+          recipeDraft = null;
+          if (UI.showToast) UI.showToast('프리셋을 삭제했습니다.');
+          render();
+        });
+      });
+
+      if (recipeDraft) {
+        const rcNameInput = document.getElementById('set-rc-name');
+        if (rcNameInput) {
+          rcNameInput.addEventListener('input', function () {
+            recipeDraft.name = rcNameInput.value;
+          });
+        }
+        root.querySelectorAll('[data-rc-ico]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            recipeDraft.ico = b.getAttribute('data-rc-ico');
+            render();
+          });
+        });
+        root.querySelectorAll('[data-rc-step]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            const p = b.getAttribute('data-rc-step').split(':');
+            const k = p[0];
+            const delta = Number(p[1]);
+            if (k === 'calc') recipeDraft.calc = Math.max(0, Math.min(20, Number(recipeDraft.calc || 0) + delta));
+            if (k === 'unit') recipeDraft.unit = Math.max(0, Math.min(20, Number(recipeDraft.unit || 0) + delta));
+            if (k === 'wrong') recipeDraft.wrong = Math.max(0, Math.min(12, Number(recipeDraft.wrong || 0) + delta));
+            render();
+          });
+        });
+        root.querySelectorAll('[data-rc-cstyle]').forEach(function (b) {
+          b.addEventListener('click', function () { recipeDraft.calcStyle = b.getAttribute('data-rc-cstyle'); render(); });
+        });
+        root.querySelectorAll('[data-rc-umode]').forEach(function (b) {
+          b.addEventListener('click', function () { recipeDraft.unitMode = b.getAttribute('data-rc-umode'); render(); });
+        });
+        root.querySelectorAll('[data-rc-wmode]').forEach(function (b) {
+          b.addEventListener('click', function () { recipeDraft.wrongMode = b.getAttribute('data-rc-wmode'); render(); });
+        });
+        document.getElementById('set-rc-cancel').addEventListener('click', function () {
+          editingRecipeIdx = -1;
+          recipeDraft = null;
+          render();
+        });
+        document.getElementById('set-rc-save').addEventListener('click', function () {
+          const nameVal = (document.getElementById('set-rc-name').value || '').trim();
+          recipeDraft.name = nameVal || '맞춤 프리셋';
+          const next = recipes.slice();
+          if (editingRecipeIdx === 'new') next.push(recipeDraft);
+          else next[editingRecipeIdx] = recipeDraft;
+          MathBank.state.saveRecipes(next);
+          editingRecipeIdx = -1;
+          recipeDraft = null;
+          if (UI.showToast) UI.showToast('프리셋을 저장했습니다.');
+          render();
+        });
+      }
+
+      /* ---------- 아이 프로필 바인딩 ---------- */
       document.getElementById('set-toggle-add').addEventListener('click', function () {
         addingChild = !addingChild;
         render();
@@ -244,6 +468,8 @@
       const obBtn = document.getElementById('set-open-onboarding');
       if (obBtn) {
         obBtn.addEventListener('click', function () {
+          closed = true;
+          if (UI.history && UI.history.unregisterModal) UI.history.unregisterModal('settings', true);
           if (UI.onboardingModal) UI.onboardingModal.open({ onDone: function () { openSettingsModal(opts); } });
         });
       }

@@ -13,10 +13,42 @@
   const DEVICE_ID_KEY = 'mathbank_hub_device_id';
   const CACHE_PREFIX = 'mathbank_hub_cache_v1_';
   const QUEUE_PREFIX = 'mathbank_hub_pending_queue_';
+  const UI_STATE_KEY = 'mathbank_hub_ui_state_v1';
 
   const MAX_SHEETS = 200;
   const MAX_EVENTS = 600;
   const MAX_QUEUE = 200;
+
+  const DEFAULT_RECIPES = [
+    { id: 'routine', ico: '☀️', name: '오늘의 루틴', calc: 8, calcStyle: 'mix', unit: 4, unitMode: 'review', wrong: 2, wrongMode: 'variant' },
+    { id: 'calcOnly', ico: '⚡', name: '연산 집중', calc: 16, calcStyle: 'mix', unit: 0, unitMode: 'review', wrong: 0, wrongMode: 'variant' },
+    { id: 'unitReview', ico: '📘', name: '단원 핵심 복습', calc: 0, calcStyle: 'mix', unit: 12, unitMode: 'review', wrong: 0, wrongMode: 'variant' },
+    { id: 'unitTest', ico: '🏆', name: '실전 단원평가', calc: 0, calcStyle: 'mix', unit: 16, unitMode: 'unitTest', wrong: 0, wrongMode: 'variant' },
+    { id: 'wrongClinic', ico: '🔁', name: '오답 클리닉', calc: 4, calcStyle: 'mix', unit: 0, unitMode: 'miscTrap', wrong: 8, wrongMode: 'variant' }
+  ];
+
+  function normalizeRecipe(rc, idx) {
+    rc = rc || {};
+    const calc = Math.max(0, Math.min(20, Number(rc.calc || 0)));
+    const unit = Math.max(0, Math.min(20, Number(rc.unit || 0)));
+    const wrong = Math.max(0, Math.min(12, Number(rc.wrong || 0)));
+    const parts = [];
+    if (calc > 0) parts.push('연산 ' + calc);
+    if (unit > 0) parts.push('단원 ' + unit);
+    if (wrong > 0) parts.push('오답 ' + wrong);
+    return {
+      id: String(rc.id || ('rc_' + (idx || 0) + '_' + Date.now().toString(36))),
+      ico: String(rc.ico || '📘'),
+      name: String(rc.name || '맞춤 프리셋').trim() || '맞춤 프리셋',
+      calc: calc,
+      calcStyle: rc.calcStyle === 'horiz' || rc.calcStyle === 'vert' ? rc.calcStyle : 'mix',
+      unit: unit,
+      unitMode: rc.unitMode === 'unitTest' || rc.unitMode === 'miscTrap' ? rc.unitMode : 'review',
+      wrong: wrong,
+      wrongMode: rc.wrongMode === 'exact' ? 'exact' : 'variant',
+      desc: parts.length ? parts.join(' · ') : '문항 없음'
+    };
+  }
 
   let activeFamilyId = 'local_guest';
   let activeChildId = 'p1';
@@ -77,6 +109,7 @@
         printMarginMm: 0,
         updatedAt: nowISO()
       },
+      recipes: DEFAULT_RECIPES.map(normalizeRecipe),
       sheets: [],
       wrongNotes: [],
       solveEvents: [],
@@ -127,6 +160,11 @@
         if (!Array.isArray(data.children) || !data.children.length) data.children = base.children;
         data.device = Object.assign(base.device, data.device || {});
         data.device.id = getOrCreateDeviceId();
+        if (!Array.isArray(data.recipes) || !data.recipes.length) {
+          data.recipes = DEFAULT_RECIPES.map(normalizeRecipe);
+        } else {
+          data.recipes = data.recipes.map(normalizeRecipe);
+        }
         if (!Array.isArray(data.sheets)) data.sheets = [];
         if (!Array.isArray(data.wrongNotes)) data.wrongNotes = [];
         if (!Array.isArray(data.solveEvents)) data.solveEvents = [];
@@ -449,6 +487,20 @@
     return hit ? deepClone(hit) : null;
   }
 
+  function deleteSheet(sheetId) {
+    ensureLoaded();
+    const idx = data.sheets.findIndex(function (s) { return s.id === sheetId; });
+    if (idx === -1) return false;
+    data.sheets.splice(idx, 1);
+    const evId = 'ev_sheet_' + sheetId;
+    const evIdx = data.solveEvents.findIndex(function (e) { return e.id === evId; });
+    if (evIdx >= 0) data.solveEvents.splice(evIdx, 1);
+    persistLocal();
+    notifyCloud('deleteSheet', sheetId, 'sheet_delete');
+    emitChange('sheet_deleted');
+    return true;
+  }
+
   function saveSheetGrading(sheetId, marks) {
     ensureLoaded();
     const sheet = data.sheets.find(function (s) { return s.id === sheetId; });
@@ -585,12 +637,68 @@
     return deepClone(bucket[key]);
   }
 
+  /* ---------- 1클릭 프리셋(레시피) 관리 ---------- */
+  function getRecipes() {
+    ensureLoaded();
+    if (!Array.isArray(data.recipes) || !data.recipes.length) {
+      data.recipes = DEFAULT_RECIPES.map(normalizeRecipe);
+    }
+    return deepClone(data.recipes);
+  }
+
+  function saveRecipes(list) {
+    ensureLoaded();
+    const cleaned = (Array.isArray(list) ? list : []).map(normalizeRecipe);
+    if (!cleaned.length) return getRecipes();
+    data.recipes = cleaned;
+    persistLocal();
+    notifyCloud('pushRecipes', data.recipes, 'recipes');
+    emitChange('recipes_update');
+    return deepClone(data.recipes);
+  }
+
+  function resetRecipes() {
+    ensureLoaded();
+    data.recipes = DEFAULT_RECIPES.map(normalizeRecipe);
+    persistLocal();
+    notifyCloud('pushRecipes', data.recipes, 'recipes');
+    emitChange('recipes_update');
+    return deepClone(data.recipes);
+  }
+
+  /* ---------- 앱 UI 상태 영속 저장 (앱 종료·새로고침 후에도 현상태 유지) ---------- */
+  function readAllUIState() {
+    try {
+      const raw = storageGet(UI_STATE_KEY);
+      const parsed = raw ? JSON.parse(raw) : {};
+      return (parsed && typeof parsed === 'object') ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function loadUIState(section, fallback) {
+    const all = readAllUIState();
+    return (section in all && all[section] !== undefined) ? deepClone(all[section]) : fallback;
+  }
+
+  function saveUIState(section, value) {
+    try {
+      const all = readAllUIState();
+      all[section] = value;
+      storageSet(UI_STATE_KEY, JSON.stringify(all));
+    } catch (_) {}
+  }
+
   /* ---------- 클라우드 스냅샷 적용 & 게스트 병합 ---------- */
   function applyRemoteSnapshot(remote) {
     ensureLoaded();
     if (!remote || typeof remote !== 'object') return;
     if (remote.familyName) data.familyName = remote.familyName;
     if (Array.isArray(remote.children) && remote.children.length) data.children = remote.children;
+    if (Array.isArray(remote.recipes) && remote.recipes.length) {
+      data.recipes = remote.recipes.map(normalizeRecipe);
+    }
     if (Array.isArray(remote.sheets)) {
       data.sheets = mergeById(data.sheets, remote.sheets, 'updatedAt').slice(0, MAX_SHEETS);
     }
@@ -690,6 +798,11 @@
     ensureLoaded();
     data = Object.assign(createDefaultCache(), deepClone(nextData || {}));
     data.device.id = getOrCreateDeviceId();
+    if (!Array.isArray(data.recipes) || !data.recipes.length) {
+      data.recipes = DEFAULT_RECIPES.map(normalizeRecipe);
+    } else {
+      data.recipes = data.recipes.map(normalizeRecipe);
+    }
     persistLocal();
     emitChange('restore_snapshot');
     return deepClone(data);
@@ -710,12 +823,18 @@
     updateChild: updateChild,
     getDevice: getDevice,
     updateDevice: updateDevice,
+    getRecipes: getRecipes,
+    saveRecipes: saveRecipes,
+    resetRecipes: resetRecipes,
+    loadUIState: loadUIState,
+    saveUIState: saveUIState,
     getWrongNotesForChild: getWrongNotesForChild,
     setWrongNoteStatus: setWrongNoteStatus,
     removeWrongNote: removeWrongNote,
     savePrintedSheet: savePrintedSheet,
     getSheetsForChild: getSheetsForChild,
     getSheetById: getSheetById,
+    deleteSheet: deleteSheet,
     saveSheetGrading: saveSheetGrading,
     ingestExternalSolveEvent: ingestExternalSolveEvent,
     getSolveEventsForChild: getSolveEventsForChild,

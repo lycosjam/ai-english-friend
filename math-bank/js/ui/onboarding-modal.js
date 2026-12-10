@@ -22,9 +22,20 @@
     let busy = false;
     let errMsg = '';
 
-    function close() {
+    let closed = false;
+
+    function close(fromPopState) {
+      if (closed) return;
+      closed = true;
       root.innerHTML = '';
+      if (UI.history && UI.history.unregisterModal) {
+        UI.history.unregisterModal('onboarding', !!fromPopState);
+      }
       if (opts.onDone) opts.onDone();
+    }
+
+    if (UI.history && UI.history.registerModal) {
+      UI.history.registerModal('onboarding', close);
     }
 
     function render() {
@@ -89,9 +100,9 @@
           '</div>' +
         '</div>';
 
-      document.getElementById('ob-close').addEventListener('click', close);
+      document.getElementById('ob-close').addEventListener('click', function () { close(false); });
       document.getElementById('ob-backdrop').addEventListener('click', function (e) {
-        if (e.target.id === 'ob-backdrop') close();
+        if (e.target.id === 'ob-backdrop') close(false);
       });
 
       root.querySelectorAll('[data-ob-mode]').forEach(function (btn) {
@@ -103,7 +114,7 @@
       });
 
       const guestBtn = document.getElementById('ob-guest-start');
-      if (guestBtn) guestBtn.addEventListener('click', close);
+      if (guestBtn) guestBtn.addEventListener('click', function () { close(false); });
 
       const loginBtn = document.getElementById('ob-google-login');
       if (loginBtn && cloud) {

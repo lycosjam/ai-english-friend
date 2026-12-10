@@ -557,7 +557,7 @@
         ? []
         : (prefs.explainMode === 'all' ? explainCandidates : explainCandidates.filter(function (q) { return q.level >= 3 || q.misconception; }));
 
-      const explainToShow = isPureDrill ? [] : (explainList.length > 0 ? explainList : qs.slice(0, 8));
+      const explainToShow = isPureDrill ? [] : (explainList.length > 0 ? explainList : explainCandidates.slice(0, 8));
       const firstPageExplain = explainToShow.slice(0, 8);
       const overflowExplain = explainToShow.slice(8);
 

@@ -1,5 +1,5 @@
 /* =========================================================
-   js/ui/app-shell.js · 모바일 4탭 앱 셸 · 학년 지연 로더 연동 · 토스트 알림
+   js/ui/app-shell.js · 모바일 4탭 앱 셸 · 뒤로가기(History API) · 상태 영속화 · 토스트
    ========================================================= */
 (function (global) {
   'use strict';
@@ -22,6 +22,104 @@
   let loadingGrade = false;
   let toastTimer = null;
 
+  /* ---------- 스마트폰 뒤로가기 스와이프 / 뒤로가기 버튼 히스토리 관리 ---------- */
+  let activeModal = null; // { name, closeFn }
+  let ignoreNextPop = false;
+
+  function canUseHistory() {
+    try {
+      return typeof global.history !== 'undefined' && typeof global.history.pushState === 'function';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function buildHistoryState(extra) {
+    return Object.assign({
+      mbNav: true,
+      mbTab: activeTab,
+      mbSheetId: (UI.tabGrading && UI.tabGrading.getActiveSheetId) ? UI.tabGrading.getActiveSheetId() : null
+    }, extra || {});
+  }
+
+  function pushViewState(extra) {
+    if (!canUseHistory()) return;
+    try {
+      global.history.pushState(buildHistoryState(extra), '');
+    } catch (_) {}
+  }
+
+  function replaceViewState(extra) {
+    if (!canUseHistory()) return;
+    try {
+      global.history.replaceState(buildHistoryState(extra), '');
+    } catch (_) {}
+  }
+
+  function registerModal(name, closeFn) {
+    activeModal = { name: String(name || 'modal'), closeFn: closeFn };
+    if (canUseHistory()) {
+      try {
+        global.history.pushState(buildHistoryState({ mbModal: activeModal.name }), '');
+      } catch (_) {}
+    }
+  }
+
+  function unregisterModal(name, fromPopState) {
+    if (!activeModal) return;
+    if (name && activeModal.name !== name) return;
+    const modalName = activeModal.name;
+    activeModal = null;
+    if (!fromPopState && canUseHistory()) {
+      try {
+        const cur = global.history.state;
+        if (cur && cur.mbNav && cur.mbModal === modalName) {
+          ignoreNextPop = true;
+          global.history.back();
+        }
+      } catch (_) {}
+    }
+  }
+
+  if (typeof global.addEventListener === 'function') {
+    global.addEventListener('popstate', function (e) {
+      if (ignoreNextPop) {
+        ignoreNextPop = false;
+        return;
+      }
+      if (activeModal) {
+        const fn = activeModal.closeFn;
+        activeModal = null;
+        if (typeof fn === 'function') fn(true);
+        return;
+      }
+      const st = e.state;
+      if (st && st.mbNav) {
+        if (st.mbTab && TABS.some(function (t) { return t.id === st.mbTab; })) {
+          activeTab = st.mbTab;
+          saveActiveTab();
+        }
+        if (UI.tabGrading && typeof UI.tabGrading.syncFromHistory === 'function') {
+          UI.tabGrading.syncFromHistory(st.mbSheetId || null);
+        }
+        renderApp();
+      }
+    });
+  }
+
+  UI.history = {
+    pushView: pushViewState,
+    replaceView: replaceViewState,
+    registerModal: registerModal,
+    unregisterModal: unregisterModal
+  };
+
+  function saveActiveTab() {
+    if (MathBank.state && MathBank.state.saveUIState) {
+      MathBank.state.saveUIState('activeTab', activeTab);
+    }
+  }
+
   function showToast(msg) {
     let el = document.getElementById('mb-toast-el');
     if (!el) {
@@ -41,9 +139,15 @@
   UI.showToast = showToast;
 
   function navigateTo(tabId, opts) {
-    activeTab = tabId || 'builder';
+    const nextTab = tabId || 'builder';
+    const changedTab = nextTab !== activeTab;
+    activeTab = nextTab;
+    saveActiveTab();
     if (opts && opts.openSheetId && UI.tabGrading && UI.tabGrading.openSheetForGrading) {
-      UI.tabGrading.openSheetForGrading(opts.openSheetId);
+      UI.tabGrading.openSheetForGrading(opts.openSheetId, { skipHistory: true });
+      pushViewState({ mbTab: activeTab, mbSheetId: opts.openSheetId });
+    } else if (changedTab && !(opts && opts.skipHistory)) {
+      pushViewState({ mbTab: activeTab, mbSheetId: null });
     }
     renderApp();
   }
@@ -130,7 +234,6 @@
 
     document.getElementById('btn-open-settings').addEventListener('click', function () {
       if (UI.settingsModal && UI.settingsModal.open) UI.settingsModal.open({ onDone: renderApp });
-      else showToast('설정 화면은 Step 4B에서 연결됩니다.');
     });
 
     root.querySelectorAll('[data-switch-child]').forEach(function (btn) {
@@ -142,8 +245,13 @@
 
     root.querySelectorAll('[data-nav-tab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
-        activeTab = btn.getAttribute('data-nav-tab');
-        renderApp();
+        const nextTab = btn.getAttribute('data-nav-tab');
+        if (nextTab !== activeTab) {
+          activeTab = nextTab;
+          saveActiveTab();
+          pushViewState({ mbTab: activeTab, mbSheetId: null });
+          renderApp();
+        }
       });
     });
 
@@ -167,14 +275,21 @@
 
   function boot() {
     if (MathBank.state) {
+      const savedTab = MathBank.state.loadUIState ? MathBank.state.loadUIState('activeTab', null) : null;
       const dev = MathBank.state.getDevice();
-      if (dev && dev.defaultTab && TABS.some(function (t) { return t.id === dev.defaultTab; })) {
+      if (savedTab && TABS.some(function (t) { return t.id === savedTab; })) {
+        activeTab = savedTab;
+      } else if (dev && dev.defaultTab && TABS.some(function (t) { return t.id === dev.defaultTab; })) {
         activeTab = dev.defaultTab;
+      }
+      if (UI.previewModal && UI.previewModal.applyPrintMarginOffset && dev) {
+        UI.previewModal.applyPrintMarginOffset(dev.printMarginMm || 0);
       }
       MathBank.state.onChange(function () {
         renderApp();
       });
     }
+    replaceViewState({ mbTab: activeTab });
     if (MathBank.cloud && MathBank.cloud.onAuthChange) {
       MathBank.cloud.onAuthChange(function (fctx) {
         if (fctx && fctx.needsOnboarding && UI.onboardingModal) {

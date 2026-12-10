@@ -17,8 +17,9 @@
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 
-  <!-- 인쇄/도판 공용 CSS (기존 자산 유지) -->
-  <link rel="stylesheet" href="./css/print.css?v=20261210a" />
+  <!-- 인쇄/도판 공용 CSS (기존 자산 유지 + 공용/1학년 도판 베이스) -->
+  <link rel="stylesheet" href="./css/visuals-base.css?v=20261210d" />
+  <link rel="stylesheet" href="./css/print.css?v=20261210d" />
   <link rel="stylesheet" href="./css/sheet-v3.css?v=20261210a" />
   <link rel="stylesheet" href="./css/visuals-var.css?v=20261210a" />
   <link rel="stylesheet" href="./css/visuals-drill.css?v=20261210a" />
@@ -26,7 +27,7 @@
   <!-- 프리미엄 모바일 UI CSS (테마 A: 모던 로열 블루) -->
   <link rel="stylesheet" href="./css/ui-tokens.css?v=20261210a" />
   <link rel="stylesheet" href="./css/app-mobile.css?v=20261210a" />
-  <link rel="stylesheet" href="./css/sheet-builder.css?v=20261210a" />
+  <link rel="stylesheet" href="./css/sheet-builder.css?v=20261210d" />
   <link rel="stylesheet" href="./css/stats-table.css?v=20261210b" />
 </head>
 <body>
@@ -56,27 +57,27 @@
   <script src="./js/core/drill-bank.js?v=20261210a"></script>
   <script src="./js/core/drill-principle.js?v=20261210a"></script>
   <script src="./js/core/engine.js?v=20261210a"></script>
-  <script src="./js/core/pdf-sheet.js?v=20261210a"></script>
+  <script src="./js/core/pdf-sheet.js?v=20261210d"></script>
   <script src="./js/core/grade-loader.js?v=20261210a"></script>
   <script src="./js/core/interop-api.js?v=20261210a"></script>
 
   <!-- 2) 멀티 가족 데이터 · 통계 · 백업 계층 -->
   <script src="./js/data/firebase-config.js?v=20261210a"></script>
-  <script src="./js/data/state.js?v=20261210a"></script>
+  <script src="./js/data/state.js?v=20261210d"></script>
   <script src="./js/data/stats-engine.js?v=20261210a"></script>
   <script src="./js/data/drive-backup.js?v=20261210a"></script>
   <script type="module" src="./js/data/family-auth.js?v=20261210a"></script>
-  <script type="module" src="./js/data/firebase-sync.js?v=20261210a"></script>
+  <script type="module" src="./js/data/firebase-sync.js?v=20261210d"></script>
 
   <!-- 3) 모바일 4탭 UI 계층 -->
-  <script src="./js/ui/sheet-preview-modal.js?v=20261210a"></script>
-  <script src="./js/ui/onboarding-modal.js?v=20261210a"></script>
-  <script src="./js/ui/settings-modal.js?v=20261210b"></script>
-  <script src="./js/ui/tab-builder.js?v=20261210a"></script>
-  <script src="./js/ui/tab-grading.js?v=20261210a"></script>
-  <script src="./js/ui/tab-stats.js?v=20261210b"></script>
-  <script src="./js/ui/tab-bank-admin.js?v=20261210b"></script>
-  <script src="./js/ui/app-shell.js?v=20261210a"></script>
+  <script src="./js/ui/sheet-preview-modal.js?v=20261210d"></script>
+  <script src="./js/ui/onboarding-modal.js?v=20261210d"></script>
+  <script src="./js/ui/settings-modal.js?v=20261210d"></script>
+  <script src="./js/ui/tab-builder.js?v=20261210d"></script>
+  <script src="./js/ui/tab-grading.js?v=20261210d"></script>
+  <script src="./js/ui/tab-stats.js?v=20261210d"></script>
+  <script src="./js/ui/tab-bank-admin.js?v=20261210d"></script>
+  <script src="./js/ui/app-shell.js?v=20261210d"></script>
 
   <script>
     if ('serviceWorker' in navigator) {

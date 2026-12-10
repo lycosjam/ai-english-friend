@@ -22,6 +22,22 @@
     granularity: 'week',   // 'day' | 'week' | 'month'
     periodScope: 'all'     // 'all' | 'calc' | 'unit'
   };
+  let hydrated = false;
+
+  function hydrateStatsState() {
+    if (hydrated) return;
+    hydrated = true;
+    if (MathBank.state && MathBank.state.loadUIState) {
+      const saved = MathBank.state.loadUIState('statsState', null);
+      if (saved && typeof saved === 'object') Object.assign(st, saved);
+    }
+  }
+
+  function persistStatsState() {
+    if (MathBank.state && MathBank.state.saveUIState) {
+      MathBank.state.saveUIState('statsState', st);
+    }
+  }
 
   function accBadgeHTML(acc) {
     if (acc == null) return '<span class="st-acc is-none">-</span>';
@@ -277,6 +293,7 @@
   }
 
   function renderStatsTab(container, ctx) {
+    hydrateStatsState();
     const child = ctx.child;
 
     const filterHeaderHTML =
@@ -309,28 +326,29 @@
     container.innerHTML = filterHeaderHTML + contentHTML + exportBarHTML;
 
     container.querySelectorAll('[data-st-main]').forEach(function (b) {
-      b.addEventListener('click', function () { st.mainTab = b.getAttribute('data-st-main'); ctx.rerender(); });
+      b.addEventListener('click', function () { st.mainTab = b.getAttribute('data-st-main'); persistStatsState(); ctx.rerender(); });
     });
     container.querySelectorAll('[data-st-src]').forEach(function (b) {
-      b.addEventListener('click', function () { st.source = b.getAttribute('data-st-src'); ctx.rerender(); });
+      b.addEventListener('click', function () { st.source = b.getAttribute('data-st-src'); persistStatsState(); ctx.rerender(); });
     });
     container.querySelectorAll('[data-st-range]').forEach(function (b) {
-      b.addEventListener('click', function () { st.range = b.getAttribute('data-st-range'); ctx.rerender(); });
+      b.addEventListener('click', function () { st.range = b.getAttribute('data-st-range'); persistStatsState(); ctx.rerender(); });
     });
     container.querySelectorAll('[data-st-uview]').forEach(function (b) {
-      b.addEventListener('click', function () { st.unitView = b.getAttribute('data-st-uview'); ctx.rerender(); });
+      b.addEventListener('click', function () { st.unitView = b.getAttribute('data-st-uview'); persistStatsState(); ctx.rerender(); });
     });
     container.querySelectorAll('[data-st-gran]').forEach(function (b) {
-      b.addEventListener('click', function () { st.granularity = b.getAttribute('data-st-gran'); ctx.rerender(); });
+      b.addEventListener('click', function () { st.granularity = b.getAttribute('data-st-gran'); persistStatsState(); ctx.rerender(); });
     });
     container.querySelectorAll('[data-st-scope]').forEach(function (b) {
-      b.addEventListener('click', function () { st.periodScope = b.getAttribute('data-st-scope'); ctx.rerender(); });
+      b.addEventListener('click', function () { st.periodScope = b.getAttribute('data-st-scope'); persistStatsState(); ctx.rerender(); });
     });
 
     const weakSortBtn = document.getElementById('st-toggle-weak-sort');
     if (weakSortBtn) {
       weakSortBtn.addEventListener('click', function () {
         st.calcSort = st.calcSort === 'weak' ? 'default' : 'weak';
+        persistStatsState();
         ctx.rerender();
       });
     }
@@ -339,6 +357,7 @@
     if (emptyUnitsBtn) {
       emptyUnitsBtn.addEventListener('click', function () {
         st.includeEmptyUnits = !st.includeEmptyUnits;
+        persistStatsState();
         ctx.rerender();
       });
     }
