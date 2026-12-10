@@ -321,7 +321,10 @@
     else contentHTML = renderPeriodSection(child);
 
     const exportBarHTML =
-      '<button type="button" class="mb-btn-soft mb-btn-block" id="st-export-csv">📥 현재 통계 표 CSV로 내보내기 (구글 시트 호환)</button>';
+      '<div style="display:flex;flex-direction:column;gap:8px;">' +
+        '<button type="button" class="mb-btn-soft mb-btn-block" id="st-export-csv">📥 현재 통계 표 CSV로 내보내기 (구글 시트 호환)</button>' +
+        '<button type="button" class="mb-btn-danger-soft mb-btn-block" id="st-reset-child">🗑️ ' + esc(child.name) + ' 통계 · 학습지 · 오답 초기화</button>' +
+      '</div>';
 
     container.innerHTML = filterHeaderHTML + contentHTML + exportBarHTML;
 
@@ -395,6 +398,18 @@
         }).then(function () {
           if (UI.showToast) UI.showToast('통계 CSV 파일을 생성했습니다.');
         });
+      });
+    }
+
+    const resetBtn = container.querySelector('#st-reset-child');
+    if (resetBtn) {
+      resetBtn.addEventListener('click', function () {
+        if (!global.confirm('[' + child.name + ']의 저장된 학습지, 오답노트, 통계 기록을 모두 초기화할까요?\n(테스트용 초기화이며 되돌릴 수 없습니다.)')) return;
+        if (MathBank.state && typeof MathBank.state.resetChildData === 'function') {
+          MathBank.state.resetChildData(child.id);
+          if (UI.showToast) UI.showToast(child.name + '의 통계와 기록을 초기화했습니다.');
+          ctx.rerender();
+        }
       });
     }
   }

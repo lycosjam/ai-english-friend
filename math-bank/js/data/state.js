@@ -363,22 +363,42 @@
           answerUnit: item.answerUnit || '',
           explanation: item.explanation || '',
           status: outcome,
-          wrongCount: 1,
+          wrongCount: outcome === 'wrong' ? 1 : 0,
+          unsureCount: outcome === 'unsure' ? 1 : 0,
           passCount: 0,
           consecutivePass: 0,
           lastSheetId: (meta && meta.sheetId) || '',
+          countedSheets: (meta && meta.sheetId) ? (function () { const o = {}; o[meta.sheetId] = outcome; return o; })() : {},
           lastWrongAt: ts,
           updatedAt: ts,
           lastQuestion: item.rawQuestion || item
         };
         data.wrongNotes.unshift(existing);
       } else {
+        const sid = (meta && meta.sheetId) || '';
+        const prevSheetOutcome = (sid && existing.countedSheets) ? existing.countedSheets[sid] : null;
+        if (!sid || !prevSheetOutcome) {
+          if (outcome === 'wrong') existing.wrongCount = (Number(existing.wrongCount) || 0) + 1;
+          else if (outcome === 'unsure') existing.unsureCount = (Number(existing.unsureCount) || 0) + 1;
+          if (sid) {
+            existing.countedSheets = existing.countedSheets || {};
+            existing.countedSheets[sid] = outcome;
+          }
+        } else if (prevSheetOutcome !== outcome) {
+          if (prevSheetOutcome === 'unsure' && outcome === 'wrong') {
+            existing.unsureCount = Math.max(0, (Number(existing.unsureCount) || 0) - 1);
+            existing.wrongCount = (Number(existing.wrongCount) || 0) + 1;
+          } else if (prevSheetOutcome === 'wrong' && outcome === 'unsure') {
+            existing.wrongCount = Math.max(0, (Number(existing.wrongCount) || 0) - 1);
+            existing.unsureCount = (Number(existing.unsureCount) || 0) + 1;
+          }
+          existing.countedSheets[sid] = outcome;
+        }
         existing.status = (outcome === 'wrong' || existing.status === 'wrong') ? 'wrong' : 'unsure';
-        existing.wrongCount = (Number(existing.wrongCount) || 0) + 1;
         existing.consecutivePass = 0;
         existing.lastWrongAt = ts;
         existing.updatedAt = ts;
-        if (meta && meta.sheetId) existing.lastSheetId = meta.sheetId;
+        if (sid) existing.lastSheetId = sid;
         if (item.prompt) existing.prompt = item.prompt;
         if (item.answer != null) existing.answer = String(item.answer);
         existing.lastQuestion = item.rawQuestion || item;
@@ -506,6 +526,9 @@
     const sheet = data.sheets.find(function (s) { return s.id === sheetId; });
     if (!sheet) return null;
 
+    const isRegrade = !!sheet.gradedAt;
+    const prevMarks = sheet.marks || {};
+
     const cleanMarks = {};
     Object.keys(marks || {}).forEach(function (k) {
       if (marks[k] === 'wrong' || marks[k] === 'unsure') cleanMarks[k] = marks[k];
@@ -522,7 +545,9 @@
       const qs = (round && round.questions) || [];
       qs.forEach(function (q, qIdx) {
         totalN++;
-        const mk = cleanMarks['r' + rIdx + '_q' + qIdx] || 'correct';
+        const markKey = 'r' + rIdx + '_q' + qIdx;
+        const mk = cleanMarks[markKey] || 'correct';
+        const prevMk = isRegrade ? (prevMarks[markKey] || 'correct') : null;
         if (mk === 'wrong') wrongN++;
         else if (mk === 'unsure') unsureN++;
 
@@ -547,7 +572,9 @@
           rawQuestion: q
         };
         items.push(item);
-        applyOutcomeToWrongNote(sheet.childId, item, mk, { at: ts, sheetId: sheet.id, grade: sheet.grade });
+        if (!isRegrade || prevMk !== mk) {
+          applyOutcomeToWrongNote(sheet.childId || activeChildId, item, mk, { at: ts, sheetId: sheet.id, grade: sheet.grade, isRegrade: isRegrade });
+        }
       });
     });
 
@@ -810,6 +837,21 @@
 
   ensureLoaded();
 
+  function resetChildData(childId) {
+    ensureLoaded();
+    const cid = childId || activeChildId;
+    const removedSheets = data.sheets.filter(function (s) { return s.childId === cid; }).map(function (s) { return s.id; });
+    const removedNotes = data.wrongNotes.filter(function (w) { return w.childId === cid; }).map(function (w) { return w.id; });
+    data.sheets = data.sheets.filter(function (s) { return s.childId !== cid; });
+    data.wrongNotes = data.wrongNotes.filter(function (w) { return w.childId !== cid; });
+    data.solveEvents = data.solveEvents.filter(function (e) { return e.childId !== cid; });
+    persistLocal();
+    removedSheets.forEach(function (sid) { notifyCloud('deleteSheet', { id: sid, childId: cid }, 'sheet_delete'); });
+    removedNotes.forEach(function (nid) { notifyCloud('deleteWrongNote', { id: nid, childId: cid }, 'wrong_note_delete'); });
+    emitChange('stats_reset');
+    return true;
+  }
+
   MathBank.state = {
     getFamilyId: function () { ensureLoaded(); return activeFamilyId; },
     getFamilyName: function () { ensureLoaded(); return data.familyName || '우리 가족'; },
@@ -836,6 +878,7 @@
     getSheetById: getSheetById,
     deleteSheet: deleteSheet,
     saveSheetGrading: saveSheetGrading,
+    resetChildData: resetChildData,
     ingestExternalSolveEvent: ingestExternalSolveEvent,
     getSolveEventsForChild: getSolveEventsForChild,
     getInteropConfig: getInteropConfig,

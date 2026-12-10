@@ -365,7 +365,7 @@
                     '<div class="wn-badges">' +
                       '<span class="wn-tag ' + stCls + '">' + (statusLabel[w.status] || '오답') + '</span>' +
                       '<span class="wn-tag" style="background:var(--bg-track);color:var(--ink-700);">' + (w.kind === 'unit' ? ('단원 Lv.' + (w.level || 1)) : '연산') + '</span>' +
-                      '<span class="tnum" style="font-size:11.5px;color:var(--ink-500);">오답 ' + (w.wrongCount || 1) + '회</span>' +
+                      '<span class="tnum" style="font-size:11.5px;color:var(--ink-500);">' + (w.status === 'unsure' ? ('애매 ' + (w.unsureCount || 1) + '회') : ('오답 ' + (w.wrongCount || 1) + '회')) + '</span>' +
                     '</div>' +
                     '<div style="display:flex;gap:5px;">' +
                       (w.status !== 'mastered'
