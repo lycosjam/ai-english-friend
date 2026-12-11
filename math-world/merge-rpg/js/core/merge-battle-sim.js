@@ -4,10 +4,10 @@
  */
 import {
   BOARD_SLOTS, MONSTERS, RULES, SKILLS, getStageMultiplier
-} from '../data/merge-config.js?v=20261211d';
-import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261211d';
-import { consumeSelectedBooster } from './merge-shop.js?v=20261211d';
-import { mergeStore } from './merge-store.js?v=20261211d';
+} from '../data/merge-config.js?v=20261211e';
+import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261211e';
+import { consumeSelectedBooster } from './merge-shop.js?v=20261211e';
+import { mergeStore } from './merge-store.js?v=20261211e';
 
 const ARENA_MONSTER_POOLS = {
   1: ['slime', 'goblin', 'golem', 'bat', 'wolf', 'yeti'],
@@ -166,18 +166,19 @@ export class MergeBattleSim {
     const mod = totalStage % 5;
     const pool = ARENA_MONSTER_POOLS[((arena - 1) % 2) + 1];
 
-    // 스테이지 총합 예산(HP/ATK)을 마릿수에 따라 분배하여 마릿수가 달라도 난이도 곡선을 균일하게 유지
-    const totalHp = 2200 * mult;
-    const totalAtk = 115 * mult;
+    // 5스테이지 순환(보스/3정예/6무리/4균형/8떼거지) 실전 체감 난이도 균일화 보정
+    const modMults = [1.12, 0.95, 0.95, 0.97, 1.01];
+    const mAdj = modMults[mod] || 1.0;
+    const totalHp = 2200 * mult * mAdj;
+    const totalAtk = 115 * mult * mAdj;
 
     if (mod === 0) {
       const bossId = pool[(Math.floor(totalStage / 5) - 1 + pool.length) % pool.length];
       const escortId = pool[totalStage % pool.length];
-      const bossScale = 0.86;
-      const bossHp = Math.round(totalHp * bossScale * 0.65);
-      const bossAtk = Math.round(totalAtk * bossScale * 0.55);
-      const escHp = Math.round(totalHp * bossScale * 0.175);
-      const escAtk = Math.round(totalAtk * bossScale * 0.225);
+      const bossHp = Math.round(totalHp * 0.60);
+      const bossAtk = Math.round(totalAtk * 0.52);
+      const escHp = Math.round(totalHp * 0.20);
+      const escAtk = Math.round(totalAtk * 0.24);
 
       return [[
         this._makeEnemy(bossId, {

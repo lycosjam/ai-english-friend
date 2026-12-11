@@ -2,7 +2,7 @@
  * merge-rpg/js/ui/merge-ui-tutorial.js (v3.0)
  * 2단계 안내 배너: 꼬마 아폴론 소환 → 드래그 합체(테세우스 변신) → 전투 시작
  */
-import { svgIcon } from './merge-ui-icons.js?v=20261211d';
+import { svgIcon } from './merge-ui-icons.js?v=20261211e';
 
 export function renderTutorialBannerHTML(state) {
   if (!state || state.tutorialDone) return '';

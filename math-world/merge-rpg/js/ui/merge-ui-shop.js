@@ -2,9 +2,9 @@
  * merge-rpg/js/ui/merge-ui-shop.js (v3.0)
  * 캐쉬 상점: 추가 소환권(50C 고정가·무제한) + 1판용 부스터 3종(30C)
  */
-import { CONSUMABLES, RULES } from '../data/merge-config.js?v=20261211d';
-import { mergeStore } from '../core/merge-store.js?v=20261211d';
-import { svgIcon, boosterIconName } from './merge-ui-icons.js?v=20261211d';
+import { CONSUMABLES, RULES } from '../data/merge-config.js?v=20261211e';
+import { mergeStore } from '../core/merge-store.js?v=20261211e';
+import { svgIcon, boosterIconName } from './merge-ui-icons.js?v=20261211e';
 
 export function renderShopTabHTML(state) {
   const cash = mergeStore.getCash();

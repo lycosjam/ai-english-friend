@@ -2,9 +2,9 @@
  * merge-rpg/js/core/merge-store.js (v3.0)
  * 15칸 보드 상태 · 일일 무료 소환권(접속2·산2·사막1·영어1) · 캐쉬·부스터·도감·이용시간 저장소
  */
-import { BOARD_SIZE, MAX_TIER, RULES } from '../data/merge-config.js?v=20261211d';
-import { getHeroByBranchTier, HERO_MAP } from '../data/merge-heroes.js?v=20261211d';
-import { mergeBridge } from './merge-bridge.js?v=20261211d';
+import { BOARD_SIZE, MAX_TIER, RULES } from '../data/merge-config.js?v=20261211e';
+import { getHeroByBranchTier, HERO_MAP } from '../data/merge-heroes.js?v=20261211e';
+import { mergeBridge } from './merge-bridge.js?v=20261211e';
 
 const STORAGE_PREFIX_INTEGRATED = 'math_world_merge_v1_';
 const STORAGE_PREFIX_STANDALONE = 'merge_rpg_standalone_v3_';
