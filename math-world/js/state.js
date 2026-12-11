@@ -273,8 +273,10 @@
     return runtimeState;
   }
 
-  /* ---------- math-bank 아이 프로필 양방향 동기화 ---------- */
-  function syncFromMathBank(explicitChildren) {
+  /* ---------- math-bank 아이 프로필 양방향 동기화 (동적 프로필 p1~pN 지원) ---------- */
+  function syncFromMathBank(explicitChildren, opts) {
+    opts = opts || {};
+    const syncGrades = opts.syncGrades !== false;
     if (!profilesList.length) profilesList = loadProfilesList();
     let children = Array.isArray(explicitChildren) ? explicitChildren : null;
     if (!children && global.MathBank && global.MathBank.state && typeof global.MathBank.state.getChildren === 'function') {
@@ -301,17 +303,19 @@
         target.name = cname;
         dirty = true;
       }
-      if (target.bankGrade !== bGrade) {
-        target.bankGrade = bGrade;
-        dirty = true;
-      }
-      if (target.grade !== wGrade) {
-        target.stageIndexByGrade = target.stageIndexByGrade || { 1: 0, 2: 0 };
-        target.stageIndexByGrade[target.grade] = target.stageIndex;
-        target.grade = wGrade;
-        const maxLen = WorldApp.stages ? WorldApp.stages.getStages(wGrade).length : 1;
-        target.stageIndex = Math.max(0, Math.min(maxLen - 1, Number(target.stageIndexByGrade[wGrade]) || 0));
-        dirty = true;
+      if (syncGrades) {
+        if (target.bankGrade !== bGrade) {
+          target.bankGrade = bGrade;
+          dirty = true;
+        }
+        if (target.grade !== wGrade) {
+          target.stageIndexByGrade = target.stageIndexByGrade || { 1: 0, 2: 0 };
+          target.stageIndexByGrade[target.grade] = target.stageIndex;
+          target.grade = wGrade;
+          const maxLen = WorldApp.stages ? WorldApp.stages.getStages(wGrade).length : 1;
+          target.stageIndex = Math.max(0, Math.min(maxLen - 1, Number(target.stageIndexByGrade[wGrade]) || 0));
+          dirty = true;
+        }
       }
       if (dirty) {
         saveProfileById(cid, target);
@@ -329,6 +333,70 @@
       sync3DUnequipRuntime();
     } else if (profile) {
       save();
+    }
+    return true;
+  }
+
+  function nextAvailableProfileId() {
+    if (!profilesList.length) profilesList = loadProfilesList();
+    const used = {};
+    profilesList.forEach(function (m) { used[m.id] = true; });
+    let n = 1;
+    while (used['p' + n]) n++;
+    return 'p' + n;
+  }
+
+  function addTestProfile(opts) {
+    opts = opts || {};
+    if (!profilesList.length) profilesList = loadProfilesList();
+    const pid = opts.id || nextAvailableProfileId();
+    const idxNum = Number(String(pid).replace(/^\D+/, '')) || (profilesList.length + 1);
+    const name = String(opts.name || ('아이 ' + idxNum + ' (테스트)')).trim().slice(0, 12);
+    const bg = Math.max(1, Math.min(3, Number(opts.grade || 2)));
+    const wGrade = bg >= 2 ? 2 : 1;
+
+    const prof = makeDefaultProfile(name, wGrade, bg);
+    prof.cash = Math.max(0, Number(opts.cash != null ? opts.cash : 1000) || 1000);
+    saveProfileById(pid, prof);
+
+    if (!profilesList.some(function (m) { return m.id === pid; })) {
+      profilesList.push({ id: pid, name: name });
+      saveProfilesList();
+    }
+
+    try {
+      const MB = global.MathBank;
+      if (MB && MB.state && typeof MB.state.addChild === 'function') {
+        const existing = (MB.state.getChildren ? MB.state.getChildren(true) : []).find(function (c) { return c.id === pid; });
+        if (!existing) {
+          MB.state.addChild({ id: pid, name: name, grade: bg, avatar: '🧪' });
+        }
+      }
+    } catch (_) {}
+
+    return { id: pid, name: name, grade: wGrade, bankGrade: bg };
+  }
+
+  function removeTestProfile(pid) {
+    const targetId = String(pid || '');
+    if (!targetId || targetId === 'p1' || targetId === 'p2') return false;
+    if (!profilesList.length) profilesList = loadProfilesList();
+    const filtered = profilesList.filter(function (m) { return m.id !== targetId; });
+    if (filtered.length === profilesList.length) return false;
+    profilesList = filtered;
+    saveProfilesList();
+    try { global.localStorage.removeItem(getProfileStoreKey(targetId)); } catch (_) {}
+    try {
+      const MB = global.MathBank;
+      if (MB && MB.state && typeof MB.state.updateChild === 'function') {
+        MB.state.updateChild(targetId, { archived: true });
+      }
+    } catch (_) {}
+    if (activeProfileId === targetId) {
+      activeProfileId = profilesList[0] ? profilesList[0].id : 'p1';
+      profile = loadProfileById(activeProfileId);
+      save();
+      sync3DUnequipRuntime();
     }
     return true;
   }
@@ -1061,6 +1129,58 @@
     return false;
   }
 
+
+  function swapRawLocalStorageKeys(keyA, keyB) {
+    try {
+      const valA = global.localStorage.getItem(keyA);
+      const valB = global.localStorage.getItem(keyB);
+      if (valB !== null) global.localStorage.setItem(keyA, valB);
+      else global.localStorage.removeItem(keyA);
+      if (valA !== null) global.localStorage.setItem(keyB, valA);
+      else global.localStorage.removeItem(keyB);
+    } catch (_) {}
+  }
+
+  function swapProfilesData() {
+    save();
+    // 1) 자동 안전 백업 먼저 생성
+    saveSnapshot();
+
+    const p1Before = loadProfileById('p1');
+    const p2Before = loadProfileById('p2');
+
+    // 이름·학년 메타는 각 슬롯(p1=아이1·2학년, p2=아이2·1학년)의 고유 기준을 유지하고
+    // 게임 데이터(캐쉬, 장비, 영웅, 단계기록, 포켓몬, 상자, 던전진행 등)만 서로 맞바꿈
+    const nextP1 = clone(p2Before);
+    nextP1.name = p1Before.name;
+    nextP1.grade = p1Before.grade;
+    nextP1.bankGrade = p1Before.bankGrade;
+
+    const nextP2 = clone(p1Before);
+    nextP2.name = p2Before.name;
+    nextP2.grade = p2Before.grade;
+    nextP2.bankGrade = p2Before.bankGrade;
+
+    saveProfileById('p1', nextP1);
+    saveProfileById('p2', nextP2);
+
+    // 2) 마이홈 · 머지 RPG · 플레이시간 · 게임장 · 사막 영단어 저장소도 함께 맞바꿈
+    swapRawLocalStorageKeys('math_world_myhome_v2_p1', 'math_world_myhome_v2_p2');
+    swapRawLocalStorageKeys('math_world_merge_v1_p1', 'math_world_merge_v1_p2');
+    swapRawLocalStorageKeys(PLAY_TIME_USED_PREFIX + 'p1', PLAY_TIME_USED_PREFIX + 'p2');
+    swapRawLocalStorageKeys('mw2_arcade_store_p_p1', 'mw2_arcade_store_p_p2');
+    swapRawLocalStorageKeys('mw_desert_daily_words_v1_p1', 'mw_desert_daily_words_v1_p2');
+
+    // 3) 현재 선택된 프로필도 반대 슬롯으로 자동 전환해 아이가 쓰던 캐릭터·장비 화면이 그대로 이어지게 함
+    if (activeProfileId === 'p1') activeProfileId = 'p2';
+    else if (activeProfileId === 'p2') activeProfileId = 'p1';
+
+    profile = loadProfileById(activeProfileId);
+    save();
+    sync3DUnequipRuntime();
+    return { activeProfileId: activeProfileId, activeName: profile.name, grade: profile.grade };
+  }
+
   function updateSettings(patch) {
     const s = get();
     Object.assign(s.settings, patch || {});
@@ -1070,7 +1190,7 @@
 
   WorldApp.state = {
     DUNGEON_QUESTION_COUNT, CASH_PER_QUESTION, LEVEL_UP_BONUS_CASH, RARITY_ECONOMY,
-    init, get, save, syncFromMathBank, getProfiles, getActiveProfileId, getProfileName, switchProfile, renameProfile,
+    init, get, save, syncFromMathBank, getProfiles, getActiveProfileId, getProfileName, switchProfile, renameProfile, addTestProfile, removeTestProfile,
     getGrade, getBankGrade, setGrade, getRarityInfo, getItemPrice, getWeaponHitsByRarity, getWeaponMiningHits,
     getWeaponAttackByRarity, getWeaponAttackPower, getDungeonWaveType, calcQuestionCash, addCash, spendCash,
     isMyHomeUnlocked, setMyHomeUnlocked, isArcadeUnlocked, setArcadeUnlocked, isPokemonUnlocked, setPokemonUnlocked,
@@ -1081,6 +1201,6 @@
     getUnlockedMountainStageCount, isMountainStageUnlocked, applyDungeonClear, applyTimeAttackResult,
     getDesertSeenIds, recordDesertSeenIds, applyDesertClear, getOwnedWeapons, buyEntry, equip, toggleUnequip,
     sync3DUnequipRuntime, openRewardBox, getGradeStageIndex, setGradeStageIndex, unlockAllEquipment,
-    resetEquipmentOnly, saveSnapshot, getSnapshotMeta, restoreSnapshot, updateSettings
+    resetEquipmentOnly, saveSnapshot, getSnapshotMeta, restoreSnapshot, swapProfilesData, updateSettings
   };
 })(window);

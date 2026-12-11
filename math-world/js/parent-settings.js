@@ -176,7 +176,7 @@
             '<div class="w-modal-body">' +
               (statusNotice ? '<div class="refund-pill" style="display:block;text-align:center;margin-bottom:10px;background:#DCFCE7;border-color:#22C55E;color:#15803D;">' + statusNotice + '</div>' : '') +
 
-              // 1) 아이 프로필 선택 & 이름 변경
+              // 1) 아이 프로필 선택 & 이름 변경 & 테스트 프로필 추가
               '<div class="setting-section">' +
                 '<div class="setting-label"><span>👦 아이 프로필 선택 & 이름 변경</span><small style="color:#64748B;">문제은행 자동 연동</small></div>' +
                 '<div class="grade-switch-row">' +
@@ -194,17 +194,24 @@
                   '<input type="text" class="setting-input" id="set-profile-name" maxlength="12" placeholder="아이 이름 입력" value="' + escAttr(profileName) + '" />' +
                   '<button type="button" class="w-primary-btn is-blue" id="btn-rename-profile">✏️ 이름 저장</button>' +
                 '</div>' +
-                '<div class="mini-hint">• 학년 변경과 산 던전 출제(연산·단원)는 <b>수학 학습지 허브(문제은행)</b>에서 아이별로 설정하면 자동 반영됩니다.</div>' +
+                '<div class="btn-row-2" style="margin-top:8px;">' +
+                  '<button type="button" class="w-primary-btn is-slate" id="btn-add-test-profile">🧪 테스트 프로필 추가</button>' +
+                  (activeId !== 'p1' && activeId !== 'p2'
+                    ? '<button type="button" class="w-primary-btn is-danger" id="btn-remove-test-profile">🗑️ 테스트 프로필 삭제</button>'
+                    : '<button type="button" class="w-primary-btn is-slate" disabled style="opacity:0.45;">기본 슬롯 보호</button>') +
+                '</div>' +
+                '<div class="mini-hint">• 부모님 기기 테스트용 프로필(아이 3 등)을 따로 만들어 쓰면 실제 아이의 장비·통계와 섞이지 않습니다.<br/>• 학년 변경과 산 던전 출제(연산·단원)는 <b>수학 학습지 허브(문제은행)</b>에서 아이별로 설정하면 자동 반영됩니다.</div>' +
               '</div>' +
 
-              // 2) 현재 상태 백업 · 불러오기 (독립 섹션)
+              // 2) 현재 상태 백업 · 불러오기 & 프로필 데이터 맞바꾸기 (독립 섹션)
               '<div class="setting-section">' +
                 '<div class="setting-label"><span>💾 현재 상태 백업 · 불러오기</span><small style="color:#0369A1;font-weight:800;">전체 프로필</small></div>' +
                 '<div class="btn-row-2" style="margin-top:0;">' +
                   '<button type="button" class="w-primary-btn is-green" id="btn-save-stage-snap">💾 현재 상태 저장</button>' +
                   '<button type="button" class="w-primary-btn is-slate" id="btn-restore-snap"' + (snapMeta ? '' : ' disabled') + '>📂 저장본 불러오기</button>' +
                 '</div>' +
-                '<div class="mini-hint">' + snapStr + '<br/>• 모든 아이의 캐쉬, 장비, 포켓몬, 마이홈, 신기록 상태를 통째로 저장하고 복원합니다.</div>' +
+                '<button type="button" class="w-primary-btn" id="btn-swap-p1-p2" style="width:100%;margin-top:8px;background:#7C3AED;">🔄 아이 1(p1) ↔ 아이 2(p2) 기기 데이터 맞바꾸기</button>' +
+                '<div class="mini-hint">' + snapStr + '<br/>• 이 기기의 <b>아이 1</b>과 <b>아이 2</b>에 저장된 장비·캐쉬·포켓몬·마이홈·머지 데이터를 서로 맞바꿉니다. (실행 전 자동 백업됨)</div>' +
               '</div>' +
 
               // 3) 구글 라이브 TTS 연결 확인
@@ -355,6 +362,37 @@
         render();
       });
 
+
+      // 테스트 프로필 추가(아이 3 등)
+      const addTestBtn = document.getElementById('btn-add-test-profile');
+      if (addTestBtn) {
+        addTestBtn.addEventListener('click', function () {
+          if (!WorldApp.state.addTestProfile) return;
+          onBeforeProfileSwitch();
+          const created = WorldApp.state.addTestProfile({ grade: g, cash: 1000 });
+          WorldApp.state.switchProfile(created.id);
+          statusNotice = '🧪 테스트 프로필 [' + created.name + ' · ' + created.bankGrade + '학년]을 추가하고 전환했어요!';
+          onProfileSwitch(created.id);
+          render();
+        });
+      }
+
+      // 테스트 프로필 삭제 (p1, p2 기본 슬롯 보호)
+      const delTestBtn = document.getElementById('btn-remove-test-profile');
+      if (delTestBtn) {
+        delTestBtn.addEventListener('click', function () {
+          if (!WorldApp.state.removeTestProfile) return;
+          if (!global.confirm('테스트 프로필 [' + profileName + ']을 삭제할까요?')) return;
+          onBeforeProfileSwitch();
+          const ok = WorldApp.state.removeTestProfile(activeId);
+          if (ok) {
+            statusNotice = '🗑️ 테스트 프로필을 삭제하고 기본 프로필로 돌아왔어요!';
+            onProfileSwitch(WorldApp.state.getActiveProfileId());
+            render();
+          }
+        });
+      }
+
       // 현재 상태 전체 스냅샷 백업 저장
       document.getElementById('btn-save-stage-snap').addEventListener('click', function () {
         WorldApp.state.saveSnapshot();
@@ -362,6 +400,27 @@
         onSettingsChanged();
         render();
       });
+
+
+      // 아이 1(p1) <-> 아이 2(p2) 기기 데이터 맞바꾸기
+      const swapBtn = document.getElementById('btn-swap-p1-p2');
+      if (swapBtn) {
+        swapBtn.addEventListener('click', function () {
+          const p1Meta = profiles.find(function (p) { return p.id === 'p1'; }) || { name: '아이 1', grade: 2 };
+          const p2Meta = profiles.find(function (p) { return p.id === 'p2'; }) || { name: '아이 2', grade: 1 };
+          const msg =
+            '이 기기의 [' + p1Meta.name + ']와 [' + p2Meta.name + ']의 모든 게임 데이터(장비, 캐쉬, 포켓몬, 마이홈, 머지 영웅)를 서로 맞바꿀까요?\n\n' +
+            '• 실행 직전 자동 백업이 저장됩니다.\n' +
+            '• 각 슬롯의 학년 설정은 그대로 유지됩니다.';
+          if (!global.confirm(msg)) return;
+          onBeforeProfileSwitch();
+          const res = WorldApp.state.swapProfilesData();
+          if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playVictory();
+          statusNotice = '🔄 데이터 맞바꾸기 완료! 현재 [' + res.activeName + ' · ' + res.grade + '학년] 상태로 전환되었어요!';
+          onSnapshotRestored();
+          render();
+        });
+      }
 
       // 스냅샷 복원
       document.getElementById('btn-restore-snap').addEventListener('click', function () {
