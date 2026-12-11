@@ -1,8 +1,7 @@
 /* =========================================================
    math-world/js/bank-bridge.js · 통합 math-bank(C안) 멀티 가족 연동 브리지
-   - 산 던전(15문항) & 타임어택(3문항) 풀이 결과를 math-bank 통계/오답노트로 전송
-   - math-bank 4번 탭(DB·연동) 설정과 오답 우선 출제를 반영한 단원 퀴즈 모달 제공
-   - 로그인 가족(families/{familyId}) 및 비로그인 게스트(local_guest) 자동 호환
+   - 산 던전(연산 7 + 단원풀이 3) 풀이 결과를 연산/단원 통계로 분리 전송
+   - 신기록 타임어택(3문항) & 단원 퀴즈 모달 연동
    ========================================================= */
 (function (global) {
   'use strict';
@@ -31,7 +30,8 @@
       '.mw-unit-text-input { flex:1 1 auto; min-height:48px; padding:0 12px; border-radius:12px; border:2px solid #93C5FD; font-size:18px; font-weight:800; text-align:center; color:#0F172A; background:#FFFFFF; }',
       '.mw-unit-hint-box { margin-top:8px; padding:10px 12px; border-radius:12px; background:#FFFBEB; border:1px solid #FCD34D; color:#92400E; font-size:13px; font-weight:700; line-height:1.45; }',
       '.mw-unit-exp-box { margin-top:8px; padding:10px 12px; border-radius:12px; background:#F0FDF4; border:1px solid #86EFAC; color:#166534; font-size:13px; font-weight:700; line-height:1.5; }'
-    ].join('\n');
+    ].join('
+');
     document.head.appendChild(style);
   }
 
@@ -52,44 +52,84 @@
     });
   }
 
-  /* ---------- 1. 산 던전 15문항 클리어 결과 전송 ---------- */
   function reportMountainClear(session) {
     if (!session || !Array.isArray(session.questions) || !session.questions.length) {
       return Promise.resolve({ ok: false, reason: 'empty_session' });
     }
     const stage = session.stage || {};
     const wrongMap = session.wrongMap || {};
-    const items = session.questions.map(function (q, idx) {
+    const childId = session.profileId || getActiveChildId();
+    const grade = Number(session.grade || stage.grade || 1);
+    const playedAt = new Date().toISOString();
+    const baseSid = String(session.createdAt || Date.now());
+
+    const calcItems = [];
+    const unitItems = [];
+
+    session.questions.forEach(function (q, idx) {
       const wasWrong = !!wrongMap[idx];
-      return {
-        kind: 'calc',
-        drillTopicId: stage.topicId || q.drillTopicId || 'calc_unknown',
-        drillStyle: stage.styleMode || q.drillStyle || 'mix',
-        unitId: null,
-        lessonId: null,
-        templateId: null,
-        level: null,
-        fp: q.fp || ('mw_mtn_' + idx),
-        result: wasWrong ? 'wrong' : 'correct',
-        firstTry: !wasWrong,
-        prompt: q.prompt || '',
-        answer: q.answer != null ? String(q.answer) : '',
-        visual: q.visual || null
-      };
+      if (q.kind === 'unit') {
+        unitItems.push({
+          kind: 'unit',
+          drillTopicId: null,
+          drillStyle: null,
+          unitId: q.unitId || null,
+          lessonId: q.lessonId || null,
+          templateId: q.templateId || null,
+          level: Number(q.level || 1),
+          misconception: !!q.misconception,
+          fp: q.fp || ('mw_mtn_u_' + idx),
+          result: wasWrong ? 'wrong' : 'correct',
+          firstTry: !wasWrong,
+          prompt: q.prompt || '',
+          answer: q.answer != null ? String(q.answer) : '',
+          visual: q.visual || null
+        });
+      } else {
+        calcItems.push({
+          kind: 'calc',
+          drillTopicId: stage.topicId || q.drillTopicId || 'calc_unknown',
+          drillStyle: stage.styleMode || q.drillStyle || 'mix',
+          unitId: null,
+          lessonId: null,
+          templateId: null,
+          level: null,
+          fp: q.fp || ('mw_mtn_c_' + idx),
+          result: wasWrong ? 'wrong' : 'correct',
+          firstTry: !wasWrong,
+          prompt: q.prompt || '',
+          answer: q.answer != null ? String(q.answer) : '',
+          visual: q.visual || null
+        });
+      }
     });
 
-    return sendExternalReport({
-      childId: session.profileId || getActiveChildId(),
-      source: 'math_world_calc',
-      sessionId: 'MW-MTN-' + String(session.createdAt || Date.now()),
-      title: '산 던전 · ' + (stage.shortLabel || (session.grade + '학년 연산')),
-      playedAt: new Date().toISOString(),
-      grade: Number(session.grade || stage.grade || 1),
-      items: items
-    });
+    const tasks = [];
+    if (calcItems.length > 0) {
+      tasks.push(sendExternalReport({
+        childId: childId,
+        source: 'math_world_calc',
+        sessionId: 'MW-MTN-C-' + baseSid,
+        title: '산 던전 연산 · ' + (stage.shortLabel || (grade + '학년 연산')),
+        playedAt: playedAt,
+        grade: grade,
+        items: calcItems
+      }));
+    }
+    if (unitItems.length > 0) {
+      tasks.push(sendExternalReport({
+        childId: childId,
+        source: 'math_world_unit',
+        sessionId: 'MW-MTN-U-' + baseSid,
+        title: '산 던전 단원 · ' + grade + '학년 단원풀이',
+        playedAt: playedAt,
+        grade: grade,
+        items: unitItems
+      }));
+    }
+    return Promise.all(tasks);
   }
 
-  /* ---------- 2. 신기록 타임어택(3문항) 결과 전송 ---------- */
   function reportTimeAttack(grade, stage, records) {
     if (!Array.isArray(records) || !records.length) {
       return Promise.resolve({ ok: false, reason: 'empty_records' });
@@ -99,8 +139,8 @@
       const q = rec.q || {};
       return {
         kind: 'calc',
-        drillTopicId: st.topicId || 'calc_unknown',
-        drillStyle: st.styleMode || 'mix',
+        drillTopicId: st.topicId || q.drillTopicId || 'calc_unknown',
+        drillStyle: st.styleMode || q.drillStyle || 'mix',
         unitId: null,
         lessonId: null,
         templateId: null,
@@ -125,7 +165,6 @@
     });
   }
 
-  /* ---------- 3. 통합 단원학습 퀴즈 모달 (4번 탭 설정 & 오답 우선 출제 반영) ---------- */
   function openUnitQuizModal(opts) {
     opts = opts || {};
     injectBridgeStyles();
@@ -180,7 +219,7 @@
               '<div class="w-modal-body" style="text-align:center;padding:22px 14px;line-height:1.6;">' +
                 '<div style="font-size:30px;margin-bottom:8px;">🗂️</div>' +
                 '<b>출제할 단원 문제가 아직 없어요.</b><br/>' +
-                '문제은행 앱의 <b>[DB·연동]</b> 탭에서 ' + grade + '학년 단원 연동을 켜거나 3학년 단원을 추가해 주세요.' +
+                '문제은행 앱의 <b>[DB·연동]</b> 탭에서 ' + grade + '학년 단원 연동을 켜 주세요.' +
                 '<button type="button" class="w-primary-btn is-blue" id="uq-empty-ok" style="width:100%;margin-top:14px;">돌아가기</button>' +
               '</div>' +
             '</div>' +

@@ -1,5 +1,5 @@
 /* =========================================================
-   js/quiz.js · 산 던전 순수 연산 퀴즈 팝업 (힌트 없음 · TTS · 대형 키패드)
+   js/quiz.js · 산 던전(연산 7 + 단원 3) & 사막 던전(상식 7 + 오늘의 영단어 3) 퀴즈 팝업
    ========================================================= */
 (function (global) {
   'use strict';
@@ -7,6 +7,14 @@
 
   function getModalRoot() {
     return document.getElementById('world-modal-root');
+  }
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
   }
 
   function renderVisualHTML(q, typedStr) {
@@ -24,7 +32,7 @@
     }
     const rawHtml = v.html || ('<b>' + (q.prompt || '계산해 보세요') + '</b>');
     const filled = rawHtml.replace(
-      /<span class="inline-blank[^"]*"><\/span>/g,
+      /<span class="inline-blank"[^"]*><\/span>/g,
       '<span class="inline-blank" id="q-typed-slot">' + (shown || '?') + '</span>'
     );
     return '<div class="quiz-formula">' + filled + '</div>';
@@ -35,6 +43,7 @@
     const stage = opts.stage;
     const rockNo = opts.rockNo;
     const totalRocks = opts.totalRocks;
+    const qCash = Number(q.cashReward) || (q.kind === 'unit' ? 10 : 5);
     const onSolved = opts.onSolved || function () {};
     const onWrong = opts.onWrong || function () {};
     const onCancel = opts.onCancel || function () {};
@@ -47,17 +56,45 @@
       ? '<button type="button" class="quiz-stage-tag is-clickable" id="q-stage-tag-btn" title="단계 선택">' + stageTagInner + '</button>'
       : '<span class="quiz-stage-tag">' + stageTagInner + '</span>';
 
+    const isChoiceUnit = q.kind === 'unit' && q.inputType === 'choice' && Array.isArray(q.options) && q.options.length >= 2;
     let typed = '';
+    let selectedChoice = null;
     let firstTry = !opts.alreadyWrong;
     let locked = false;
     let autoReadTimer = null;
 
     const root = getModalRoot();
+    const inputAreaHtml = isChoiceUnit
+      ? ('<div class="desert-choices" id="q-unit-choices">' +
+          q.options.map(function (opt, idx) {
+            return (
+              '<div class="desert-choice-row">' +
+                '<button type="button" class="desert-choice-btn" data-uans="' + escHtml(opt) + '">' +
+                  '<span class="dc-num">' + (idx + 1) + '</span>' +
+                  '<span class="dc-text">' + escHtml(opt) + '</span>' +
+                '</button>' +
+              '</div>'
+            );
+          }).join('') +
+        '</div>' +
+        '<button type="button" class="w-primary-btn is-blue" id="q-choice-submit" style="width:100%;margin-top:8px;" disabled>✅ 정답 확인</button>')
+      : ('<div id="q-visual-wrap">' + renderVisualHTML(q, '') + '</div>' +
+        '<div class="keypad-grid" id="q-keypad">' +
+          ['1','2','3','4','5','6','7','8','9'].map(function (n) {
+            return '<button type="button" class="kp-btn" data-key="' + n + '">' + n + '</button>';
+          }).join('') +
+          '<button type="button" class="kp-btn kp-del" data-key="del">⌫ 지움</button>' +
+          '<button type="button" class="kp-btn" data-key="0">0</button>' +
+          '<button type="button" class="kp-btn kp-submit" data-key="ok">정답!</button>' +
+        '</div>');
+
+    const kindBadge = q.kind === 'unit' ? '📘 단원풀이' : '📜 비석 연산';
+
     root.innerHTML =
       '<div class="w-backdrop" id="quiz-backdrop">' +
-        '<div class="w-modal quiz-modal" role="dialog" aria-modal="true" aria-label="연산 문제">' +
+        '<div class="w-modal quiz-modal" role="dialog" aria-modal="true" aria-label="산 던전 문제">' +
           '<div class="w-modal-head quiz-head">' +
-            '<h2 class="w-modal-title">📜 비석 연산 (' + rockNo + ' / ' + totalRocks + ')</h2>' +
+            '<h2 class="w-modal-title">' + kindBadge + ' (' + rockNo + ' / ' + totalRocks + ')</h2>' +
             '<button type="button" class="w-close-btn" id="q-close" aria-label="닫기">✕</button>' +
           '</div>' +
           '<div class="w-modal-body">' +
@@ -66,18 +103,11 @@
               '<button type="button" class="quiz-tts-btn" id="q-tts">🔊 읽어주기</button>' +
             '</div>' +
             '<div class="quiz-card" id="q-card">' +
-              '<div class="quiz-prompt">' + (q.prompt || '계산해 보세요.') + '</div>' +
-              '<div id="q-visual-wrap">' + renderVisualHTML(q, '') + '</div>' +
+              '<div class="quiz-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
+              (q.visualHTML ? '<div class="mw-unit-visual">' + q.visualHTML + '</div>' : '') +
             '</div>' +
             '<div class="quiz-feedback" id="q-feedback"></div>' +
-            '<div class="keypad-grid" id="q-keypad">' +
-              ['1','2','3','4','5','6','7','8','9'].map(function (n) {
-                return '<button type="button" class="kp-btn" data-key="' + n + '">' + n + '</button>';
-              }).join('') +
-              '<button type="button" class="kp-btn kp-del" data-key="del">⌫ 지움</button>' +
-              '<button type="button" class="kp-btn" data-key="0">0</button>' +
-              '<button type="button" class="kp-btn kp-submit" data-key="ok">정답!</button>' +
-            '</div>' +
+            inputAreaHtml +
           '</div>' +
         '</div>' +
       '</div>';
@@ -87,8 +117,9 @@
     const fbEl = document.getElementById('q-feedback');
 
     function speakNow(force) {
-      if (global.MathBank && global.MathBank.speech && q.speechText) {
-        global.MathBank.speech.speak(q.speechText, !!force);
+      const txt = q.speechText || String(q.prompt || '').replace(/<[^>]+>/g, ' ');
+      if (global.MathBank && global.MathBank.speech && txt) {
+        global.MathBank.speech.speak(txt, !!force);
       }
     }
 
@@ -102,7 +133,7 @@
     }
 
     const st = WorldApp.state.get().settings;
-    if (st.autoRead && !st.muted) {
+    if (st && st.autoRead && !st.muted) {
       autoReadTimer = setTimeout(function () {
         autoReadTimer = null;
         speakNow(false);
@@ -112,6 +143,7 @@
     document.getElementById('q-tts').addEventListener('click', function () {
       speakNow(true);
     });
+
     const stageTagBtn = document.getElementById('q-stage-tag-btn');
     if (stageTagBtn && onOpenStageSelect) {
       stageTagBtn.addEventListener('click', function () {
@@ -130,44 +162,82 @@
     document.getElementById('q-close').addEventListener('click', closeModal);
 
     function refreshTyped() {
-      visWrap.innerHTML = renderVisualHTML(q, typed);
+      if (visWrap) visWrap.innerHTML = renderVisualHTML(q, typed);
     }
 
-    function submitAnswer() {
+    function markSolved() {
+      locked = true;
+      if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+      if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
+      fbEl.className = 'quiz-feedback is-ok';
+      fbEl.textContent = '🎉 정답이야! +' + qCash + ' 캐쉬!';
+      setTimeout(function () {
+        cleanup();
+        root.innerHTML = '';
+        onSolved({ firstTry: firstTry });
+      }, 480);
+    }
+
+    function markWrong() {
+      firstTry = false;
+      onWrong();
+      if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playGentleWrong();
+      fbEl.className = 'quiz-feedback is-bad';
+      fbEl.textContent = '앗, 다시 한 번 생각해 보자!';
+      cardEl.classList.remove('shake');
+      void cardEl.offsetWidth;
+      cardEl.classList.add('shake');
+    }
+
+    if (isChoiceUnit) {
+      const choicesEl = document.getElementById('q-unit-choices');
+      const choiceSubBtn = document.getElementById('q-choice-submit');
+      choicesEl.addEventListener('click', function (e) {
+        if (locked) return;
+        const b = e.target.closest('[data-uans]');
+        if (!b) return;
+        selectedChoice = b.getAttribute('data-uans');
+        choicesEl.querySelectorAll('[data-uans]').forEach(function (it) {
+          it.classList.toggle('is-selected', it === b);
+        });
+        choiceSubBtn.disabled = false;
+        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+      });
+      choiceSubBtn.addEventListener('click', function () {
+        if (locked || !selectedChoice) return;
+        const normA = String(selectedChoice).replace(/\s+/g, '').trim();
+        const normAns = String(q.answer || '').replace(/\s+/g, '').trim();
+        const normDisp = String(q.answerDisplay || '').replace(/\s+/g, '').trim();
+        if (normA === normAns || (normDisp && normA === normDisp)) {
+          markSolved();
+        } else {
+          markWrong();
+        }
+      });
+    }
+
+    function submitKeypadAnswer() {
       if (locked || !typed) return;
-      if (String(typed).trim() === String(q.answer).trim()) {
-        locked = true;
-        if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
-        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
-        fbEl.className = 'quiz-feedback is-ok';
-        fbEl.textContent = '🎉 정답이야! +5 캐쉬!';
-        setTimeout(function () {
-          cleanup();
-          root.innerHTML = '';
-          onSolved({ firstTry: firstTry });
-        }, 480);
+      const normTyped = String(typed).replace(/\s+/g, '').trim();
+      const normAns = String(q.answer || '').replace(/\s+/g, '').trim();
+      const normDisp = String(q.answerDisplay || '').replace(/\s+/g, '').trim();
+      if (normTyped === normAns || (normDisp && normTyped === normDisp)) {
+        markSolved();
       } else {
-        firstTry = false;
-        onWrong();
         typed = '';
         refreshTyped();
-        if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playGentleWrong();
-        fbEl.className = 'quiz-feedback is-bad';
-        fbEl.textContent = '앗, 다시 한 번 계산해 보자!';
-        cardEl.classList.remove('shake');
-        void cardEl.offsetWidth;
-        cardEl.classList.add('shake');
+        markWrong();
       }
     }
 
     function handleKey(k) {
-      if (locked) return;
+      if (locked || isChoiceUnit) return;
       if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
       if (k === 'del') {
         typed = typed.slice(0, -1);
         refreshTyped();
       } else if (k === 'ok') {
-        submitAnswer();
+        submitKeypadAnswer();
       } else if (typed.length < 4) {
         typed += k;
         refreshTyped();
@@ -176,13 +246,13 @@
 
     function onKeyDown(e) {
       if (locked) return;
-      if (e.key >= '0' && e.key <= '9') {
+      if (!isChoiceUnit && e.key >= '0' && e.key <= '9') {
         e.preventDefault();
         handleKey(e.key);
-      } else if (e.key === 'Backspace') {
+      } else if (!isChoiceUnit && e.key === 'Backspace') {
         e.preventDefault();
         handleKey('del');
-      } else if (e.key === 'Enter') {
+      } else if (!isChoiceUnit && e.key === 'Enter') {
         e.preventDefault();
         handleKey('ok');
       } else if (e.key === 'Escape') {
@@ -193,11 +263,14 @@
 
     global.addEventListener('keydown', onKeyDown);
 
-    document.getElementById('q-keypad').addEventListener('click', function (e) {
-      const btn = e.target.closest('[data-key]');
-      if (!btn || locked) return;
-      handleKey(btn.getAttribute('data-key'));
-    });
+    const kpEl = document.getElementById('q-keypad');
+    if (kpEl) {
+      kpEl.addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-key]');
+        if (!btn || locked) return;
+        handleKey(btn.getAttribute('data-key'));
+      });
+    }
   }
 
   function renderStarIcons(stars) {
@@ -220,9 +293,9 @@
     const root = getModalRoot();
     const tierMeta = {
       perfect: { label: 'PERFECT! (100%)', ico: '🏆', cls: 'is-perfect' },
-      great:   { label: 'GREAT! (86%+)',   ico: '🌟', cls: 'is-great' },
-      good:    { label: 'GOOD! (67%+)',    ico: '👍', cls: 'is-good' },
-      retry:   { label: 'RETRY (60% 이하)', ico: '🌱', cls: 'is-retry' }
+      great:   { label: 'GREAT! (90%+)', ico: '🌟', cls: 'is-great' },
+      good:    { label: 'GOOD! (70%+)', ico: '👍', cls: 'is-good' },
+      retry:   { label: 'RETRY', ico: '🌱', cls: 'is-retry' }
     }[summary.tier || 'good'] || { label: '클리어!', ico: '🏆', cls: 'is-good' };
 
     const prevStars = Number(summary.prevStars || 0);
@@ -331,15 +404,8 @@
     });
   }
 
-  function escHtml(s) {
-    return String(s == null ? '' : s)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
-
   function subjectIcon(subj) {
+    if (subj === '오늘의 영단어') return '🔤';
     if (subj === '과학') return '🔬';
     if (subj === '사회') return '🏛️';
     if (subj === '한국역사') return '📜';
@@ -351,6 +417,7 @@
     const q = opts.question;
     const rockNo = opts.rockNo;
     const totalRocks = opts.totalRocks;
+    const qCash = Number(q.cashReward) || (q.kind === 'english' ? 10 : 5);
     const onFinished = opts.onFinished || function () {};
     const onCancel = opts.onCancel || function () {};
 
@@ -363,6 +430,30 @@
 
     const root = getModalRoot();
     const isOX = q.type === 'ox';
+    const isEngWord = q.kind === 'english' || q.type === 'english_choice';
+
+    function speakWithLang(text, force, langOverride) {
+      if (!text || !global.MathBank || !global.MathBank.speech) return;
+      if (langOverride === 'en-US' && typeof global.speechSynthesis !== 'undefined' && global.speechSynthesis) {
+        try {
+          global.speechSynthesis.cancel();
+          var utter = new SpeechSynthesisUtterance(String(text));
+          utter.lang = 'en-US';
+          var rate = (WorldApp.state && WorldApp.state.getEnglishTtsRate) ? WorldApp.state.getEnglishTtsRate() : 0.9;
+          utter.rate = Math.max(0.5, Math.min(1.2, Number(rate) || 0.9));
+          var voices = global.speechSynthesis.getVoices ? global.speechSynthesis.getVoices() : [];
+          var enV = voices.find(function (v) { return /^en-US/i.test(v.lang); }) || voices.find(function (v) { return /^en/i.test(v.lang); });
+          if (enV) utter.voice = enV;
+          global.speechSynthesis.speak(utter);
+          return;
+        } catch (_) {}
+      }
+      global.MathBank.speech.speak(text, !!force);
+    }
+
+    function speakText(text, force) {
+      speakWithLang(text, force, isEngWord ? 'en-US' : 'ko-KR');
+    }
 
     const choicesHtml = isOX
       ? (
@@ -391,6 +482,15 @@
         '</div>'
       );
 
+    const tagLabel = isEngWord
+      ? '🔤 오늘의 영단어 · 뜻 고르기'
+      : (subjectIcon(q.subject) + ' ' + escHtml(q.subject) + ' · ' + (isOX ? 'O/X 퀴즈' : '4지선다'));
+
+    const qCardInner = isEngWord
+      ? ('<div class="desert-q-text" style="font-size:28px;letter-spacing:0.5px;">' + escHtml(q.question) + '</div>' +
+         '<div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:4px;">알맞은 한글 뜻을 4개 중 골라 보세요!</div>')
+      : ('<div class="desert-q-text">' + escHtml(q.question) + '</div>');
+
     root.innerHTML =
       '<div class="w-backdrop" id="desert-quiz-backdrop">' +
         '<div class="w-modal desert-modal" role="dialog" aria-modal="true" aria-label="사막 던전 퀴즈">' +
@@ -400,12 +500,10 @@
           '</div>' +
           '<div class="w-modal-body">' +
             '<div class="quiz-top-meta">' +
-              '<span class="desert-subject-tag">' + subjectIcon(q.subject) + ' ' + escHtml(q.subject) + ' · ' + (isOX ? 'O/X 퀴즈' : '4지선다') + '</span>' +
-              '<button type="button" class="quiz-tts-btn" id="dq-tts">🔊 문제 듣기</button>' +
+              '<span class="desert-subject-tag">' + tagLabel + '</span>' +
+              '<button type="button" class="quiz-tts-btn" id="dq-tts">' + (isEngWord ? '🔊 단어 발음' : '🔊 문제 듣기') + '</button>' +
             '</div>' +
-            '<div class="quiz-card desert-q-card" id="dq-card">' +
-              '<div class="desert-q-text">' + escHtml(q.question) + '</div>' +
-            '</div>' +
+            '<div class="quiz-card desert-q-card" id="dq-card">' + qCardInner + '</div>' +
             '<div class="desert-hint-area">' +
               '<button type="button" class="desert-hint-btn" id="dq-hint-btn">💡 힌트 보기 (음성 읽기)</button>' +
               '<div class="desert-hint-box is-hidden" id="dq-hint-box" role="button" tabindex="0" title="눌러서 힌트 다시 듣기">' +
@@ -428,13 +526,10 @@
         '</div>' +
       '</div>';
 
-    function speakText(text, force) {
-      if (global.MathBank && global.MathBank.speech && text) {
-        global.MathBank.speech.speak(text, !!force);
-      }
-    }
-
     function buildQuestionSpeech() {
+      if (isEngWord) {
+        return q.speechText || q.question;
+      }
       if (isOX) {
         return q.question + ' 맞으면 O, 틀리면 X를 눌러 보세요.';
       }
@@ -449,11 +544,12 @@
         clearTimeout(autoReadTimer);
         autoReadTimer = null;
       }
+      try { if (global.speechSynthesis) global.speechSynthesis.cancel(); } catch (_) {}
       if (global.MathBank && global.MathBank.speech) global.MathBank.speech.stop();
     }
 
     const st = WorldApp.state.get().settings;
-    if (st.autoRead && !st.muted) {
+    if ((isEngWord || (st && st.autoRead)) && !(st && st.muted)) {
       autoReadTimer = setTimeout(function () {
         autoReadTimer = null;
         speakText(buildQuestionSpeech(), false);
@@ -468,7 +564,7 @@
     const hintBox = document.getElementById('dq-hint-box');
     function readHint() {
       const hTxt = q.hint || '천천히 생각해서 골라 보자!';
-      speakText('힌트예요. ' + hTxt, true);
+      speakWithLang('힌트예요. ' + hTxt, true, 'ko-KR');
     }
     hintBtn.addEventListener('click', function () {
       if (!hintShown) {
@@ -502,7 +598,7 @@
     let expSpeechText = '';
 
     document.getElementById('dq-exp-tts').addEventListener('click', function () {
-      if (expSpeechText) speakText(expSpeechText, true);
+      if (expSpeechText) speakWithLang(expSpeechText, true, 'ko-KR');
     });
 
     nextBtn.addEventListener('click', function () {
@@ -512,13 +608,12 @@
     });
 
     choicesWrap.addEventListener('click', function (e) {
-      // 개별 보기 읽어주기 버튼
       const optTtsBtn = e.target.closest('[data-opt-tts]');
       if (optTtsBtn) {
         e.stopPropagation();
         const idx = Number(optTtsBtn.getAttribute('data-opt-tts'));
         const txt = (q.options || [])[idx];
-        if (txt) speakText((idx + 1) + '번, ' + txt, true);
+        if (txt) speakWithLang((idx + 1) + '번, ' + txt, true, 'ko-KR');
         return;
       }
 
@@ -546,7 +641,6 @@
       wasCorrect = selectedAns === q.answer;
       submitBtn.classList.add('is-hidden');
 
-      // 모든 선택지 잠금 + 정답/오답 강조
       choicesWrap.querySelectorAll('[data-ans]').forEach(function (b) {
         b.disabled = true;
         b.classList.remove('is-selected');
@@ -561,7 +655,7 @@
       if (wasCorrect) {
         if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
         fbEl.className = 'quiz-feedback is-ok';
-        fbEl.textContent = '🎉 정답이야! +5 캐쉬!';
+        fbEl.textContent = '🎉 정답이야! +' + qCash + ' 캐쉬!';
         expSpeechText = '정답이에요! ' + expTxt;
       } else {
         if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playGentleWrong();
@@ -577,11 +671,10 @@
       expBox.classList.remove('is-hidden');
       nextBtn.classList.remove('is-hidden');
 
-      // 해설 자동 음성 읽기 (음소거가 아니면 자동 재생, 수동 버튼은 언제든 강제 재생)
       if (!WorldApp.state.get().settings.muted) {
         setTimeout(function () {
           if (document.getElementById('dq-explain-box')) {
-            speakText(expSpeechText, false);
+            speakWithLang(expSpeechText, false, 'ko-KR');
           }
         }, 260);
       }
@@ -594,7 +687,7 @@
       '<div class="w-backdrop">' +
         '<div class="w-modal" role="dialog" aria-modal="true" aria-label="사막 던전 완료">' +
           '<div class="w-modal-head desert-head">' +
-            '<h2 class="w-modal-title">🏜️ 사막 던전 15문제 완료!</h2>' +
+            '<h2 class="w-modal-title">🏜️ 사막 던전 ' + (summary.totalQuestions || 10) + '문제 완료!</h2>' +
           '</div>' +
           '<div class="w-modal-body">' +
             '<div class="result-box">' +
@@ -604,7 +697,7 @@
                 '<div class="result-stat-card"><div class="result-stat-label">정답 수</div><div class="result-stat-val">⭕ ' + summary.correctCount + '개</div></div>' +
                 '<div class="result-stat-card"><div class="result-stat-label">획득 캐쉬</div><div class="result-stat-val">💰 +' + summary.earnedCash + '</div></div>' +
               '</div>' +
-              '<button type="button" class="w-primary-btn" id="dres-retry" style="width:100%;">🏜️ 새 문제로 다시 도전!</button>' +
+              '<button type="button" class="w-primary-btn" id="dres-retry" style="width:100%;">🏜️ 다시 도전!</button>' +
               '<button type="button" class="w-primary-btn is-blue" id="dres-go-hub" style="width:100%;">🏝️ 메인 섬으로 돌아가기</button>' +
             '</div>' +
           '</div>' +
@@ -760,7 +853,7 @@
           '<div class="w-modal-body m-select-body">' +
             '<div class="ta-rules-box">' +
               '<b>⚡ 3문제 타임어택 규칙 (3/3 전부 정답 시 인정!)</b><br/>' +
-              '🥇 최초 기록 +30캐쉬 · 👑 신기록 경신 +100캐쉬 &amp; 상자 1개 · 🔥 1초 이내 아까운 실패 +15캐쉬' +
+              '🥉 최초 기록 +30캐쉬 · 👑 신기록 경신 +100캐쉬 &amp; 상자 1개 · 🔥 1초 이내 아까운 실패 +15캐쉬' +
             '</div>' +
             '<div class="m-stage-list" id="ta-board-list">' + rowsHtml.join('') + '</div>' +
           '</div>' +
@@ -837,9 +930,9 @@
         headline = '아쉽다! 오답으로 기록 무효!';
         subHtml = '<div class="refund-pill" style="background:#FEF2F2;border-color:#F87171;color:#B91C1C;">3문제를 모두 한 번에 맞혀야 기록이 인정돼! 다시 도전해 보자!</div>';
       } else if (res.resultType === 'first') {
-        ico = '🥇';
+        ico = '🥉';
         headline = '최초 기록 수립! ' + res.elapsedSec.toFixed(2) + '초';
-        subHtml = '<div class="refund-pill">🥇 첫 타임어택 기록 등록! 보너스 +30 캐쉬!</div>';
+        subHtml = '<div class="refund-pill">🥉 첫 타임어택 기록 등록! 보너스 +30 캐쉬!</div>';
         if (global.MathBank && global.MathBank.sound) {
           global.MathBank.sound.playVictory();
           global.MathBank.sound.burstConfetti(26);
@@ -908,10 +1001,6 @@
     function renderQuestion() {
       const q = questions[qIdx];
       typed = '';
-      const visualHtml = (global.MathBank && global.MathBank.visuals && q.visual)
-        ? global.MathBank.visuals.render(q.visual)
-        : '<div style="font-size:28px;font-weight:900;">' + escHtml(q.prompt || '계산해 보세요.') + '</div>';
-
       const bestTxt = prog.bestRecordSec != null ? ('최고 ' + prog.bestRecordSec.toFixed(2) + '초') : '첫 기록 도전';
 
       root.innerHTML =
