@@ -2,13 +2,13 @@
  * merge-rpg/js/scene3d/merge-3d-stage.js (v3.0)
  * Three.js 단일 WebGL 3D 전장: 5x3(15칸) 기지 격자 + 포인터 드래그 이동/교체/즉시 합체 + 자동 전투
  */
-import { BOARD_SIZE, BOARD_SLOTS, getTierInfo } from '../data/merge-config.js?v=20261211b';
-import { canMergeUnits } from '../core/merge-roster.js?v=20261211b';
+import { BOARD_SIZE, BOARD_SLOTS, getTierInfo } from '../data/merge-config.js?v=20261211c';
+import { canMergeUnits } from '../core/merge-roster.js?v=20261211c';
 import {
   buildHeroActor3D, buildMonsterActor3D, updateHudSprite, disposeObject3D
-} from './merge-3d-actors.js?v=20261211b';
-import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261211b';
-import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261211b';
+} from './merge-3d-actors.js?v=20261211c';
+import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261211c';
+import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261211c';
 
 let cachedDeps = null;
 

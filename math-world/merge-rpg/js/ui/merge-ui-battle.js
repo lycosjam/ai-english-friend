@@ -2,12 +2,12 @@
  * merge-rpg/js/ui/merge-ui-battle.js (v3.0)
  * 풀스크린 3D 아레나 + 내부 플로팅 상단 스테이지 바 / 하단 소환·출격 독
  */
-import { CONSUMABLES, RULES, getTierBadgeText } from '../data/merge-config.js?v=20261211b';
-import { getHeroMeta } from '../data/merge-heroes.js?v=20261211b';
-import { getBoardTotalPower } from '../core/merge-roster.js?v=20261211b';
-import { getStageInfo } from '../core/merge-battle-sim.js?v=20261211b';
-import { mergeStore } from '../core/merge-store.js?v=20261211b';
-import { svgIcon, boosterIconName } from './merge-ui-icons.js?v=20261211b';
+import { CONSUMABLES, RULES, getTierBadgeText } from '../data/merge-config.js?v=20261211c';
+import { getHeroMeta } from '../data/merge-heroes.js?v=20261211c';
+import { getBoardTotalPower } from '../core/merge-roster.js?v=20261211c';
+import { getStageInfo } from '../core/merge-battle-sim.js?v=20261211c';
+import { mergeStore } from '../core/merge-store.js?v=20261211c';
+import { svgIcon, boosterIconName } from './merge-ui-icons.js?v=20261211c';
 
 export function renderBattleTabHTML(state, uiState) {
   const arenaNum = state.arena || 1;

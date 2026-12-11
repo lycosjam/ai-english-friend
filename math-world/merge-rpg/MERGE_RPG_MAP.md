@@ -1,7 +1,7 @@
 # MERGE_RPG_MAP.md — 올림포스 영웅 합체 v3.0 아키텍처 지도
 
 - **핵심 컨셉:** 5×3(15칸) 단일 화면 3D 기지 + 그리스 신화 2갈래 9단계(18명) 순수 변신 머지 + 전원 출격 자동 전투
-- **캐시 버전:** `?v=20261211b`
+- **캐시 버전:** `?v=20261211c`
 - **폐지된 v2.5 파일 (삭제 대상):** `js/data/merge-catalog.js`, `js/scene3d/merge-3d-lounge.js`, `js/ui/merge-ui-heroes.js`
 
 ## 파일 구조

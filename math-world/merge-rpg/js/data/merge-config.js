@@ -154,5 +154,5 @@ export function getStageMultiplier(stage, arena = 1) {
   const st = Math.max(1, Math.floor(Number(stage) || 1));
   const totalStage = (a - 1) * RULES.MAX_STAGE_PER_ARENA + st;
   const x = Math.max(0, totalStage - 1);
-  return 1.0 + 0.19 * x + 0.015 * Math.pow(x, 1.5);
+  return 1.0 + 0.82 * x;
 }

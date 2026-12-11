@@ -4,10 +4,10 @@
  */
 import {
   BOARD_SLOTS, MONSTERS, RULES, SKILLS, getStageMultiplier
-} from '../data/merge-config.js?v=20261211b';
-import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261211b';
-import { consumeSelectedBooster } from './merge-shop.js?v=20261211b';
-import { mergeStore } from './merge-store.js?v=20261211b';
+} from '../data/merge-config.js?v=20261211c';
+import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261211c';
+import { consumeSelectedBooster } from './merge-shop.js?v=20261211c';
+import { mergeStore } from './merge-store.js?v=20261211c';
 
 const ARENA_MONSTER_POOLS = {
   1: ['slime', 'goblin', 'golem', 'bat', 'wolf', 'yeti'],
@@ -18,13 +18,23 @@ export function getStageInfo(stageNum, arenaNum = 1) {
   const arena = Math.max(1, Math.floor(Number(arenaNum) || 1));
   const stage = Math.max(1, Math.floor(Number(stageNum) || 1));
   const totalStage = (arena - 1) * RULES.MAX_STAGE_PER_ARENA + stage;
-  const isBoss = (stage % 5 === 0);
+  const mod = totalStage % 5;
+  const isBoss = (mod === 0);
   const mult = getStageMultiplier(stage, arena);
   const pool = ARENA_MONSTER_POOLS[((arena - 1) % 2) + 1];
-  const escortCount = isBoss ? Math.min(4, 2 + Math.floor(totalStage / 75)) : 0;
-  const waveCount = isBoss ? 1 : (totalStage >= 6 ? 2 : 1);
-  const perWave = isBoss ? (1 + escortCount) : Math.min(6, 3 + Math.floor(totalStage / 50));
-  const monsterCount = isBoss ? (1 + escortCount) : (waveCount * perWave);
+  let waveCount = 1, perWave = 3, escortCount = 0;
+  if (isBoss) {
+    waveCount = 1; escortCount = 2; perWave = 3;
+  } else if (mod === 1) {
+    waveCount = 1; perWave = 3;
+  } else if (mod === 2) {
+    waveCount = 2; perWave = 3;
+  } else if (mod === 3) {
+    waveCount = 1; perWave = 4;
+  } else {
+    waveCount = 2; perWave = 4;
+  }
+  const monsterCount = waveCount * perWave;
   const bossMonsterId = pool[(Math.floor(totalStage / 5) - 1 + pool.length) % pool.length];
   return {
     arena,
@@ -153,65 +163,65 @@ export class MergeBattleSim {
   _createStageWaves(stage, arena) {
     const totalStage = (arena - 1) * RULES.MAX_STAGE_PER_ARENA + stage;
     const mult = getStageMultiplier(stage, arena);
-    const isBoss = (stage % 5 === 0);
+    const mod = totalStage % 5;
     const pool = ARENA_MONSTER_POOLS[((arena - 1) % 2) + 1];
-    const baseHp = 480 * mult;
-    const baseAtk = 32 * mult;
 
-    if (isBoss) {
+    // 스테이지 총합 예산(HP/ATK)을 마릿수에 따라 분배하여 마릿수가 달라도 난이도 곡선을 균일하게 유지
+    const totalHp = 2200 * mult;
+    const totalAtk = 115 * mult;
+
+    if (mod === 0) {
       const bossId = pool[(Math.floor(totalStage / 5) - 1 + pool.length) % pool.length];
       const escortId = pool[totalStage % pool.length];
-      const escortCount = Math.min(4, 2 + Math.floor(totalStage / 75));
-      const wave = [];
+      const bossScale = 0.86;
+      const bossHp = Math.round(totalHp * bossScale * 0.65);
+      const bossAtk = Math.round(totalAtk * bossScale * 0.55);
+      const escHp = Math.round(totalHp * bossScale * 0.175);
+      const escAtk = Math.round(totalAtk * bossScale * 0.225);
 
-      wave.push(this._makeEnemy(bossId, {
-        isBoss: true,
-        hp: Math.round(baseHp * 3.6),
-        atk: Math.round(baseAtk * 1.38),
-        spd: 0.78,
-        range: 1.55,
-        x: 0,
-        z: -2.45,
-        scale: 1.55
-      }));
-
-      for (let i = 0; i < escortCount; i++) {
-        const offset = (i - (escortCount - 1) / 2) * 1.25;
-        wave.push(this._makeEnemy(escortId, {
-          isBoss: false,
-          hp: Math.round(baseHp * 0.85),
-          atk: Math.round(baseAtk * 0.72),
-          spd: 0.92,
-          range: 1.15,
-          x: offset,
-          z: -1.35,
-          scale: 0.92
-        }));
-      }
-      return [wave];
+      return [[
+        this._makeEnemy(bossId, {
+          isBoss: true, hp: bossHp, atk: bossAtk,
+          spd: 0.80, range: 1.55, x: 0, z: -2.45, scale: 1.55
+        }),
+        this._makeEnemy(escortId, {
+          isBoss: false, hp: escHp, atk: escAtk,
+          spd: 0.90, range: 1.15, x: -1.25, z: -1.45, scale: 0.90
+        }),
+        this._makeEnemy(escortId, {
+          isBoss: false, hp: escHp, atk: escAtk,
+          spd: 0.90, range: 1.15, x: 1.25, z: -1.45, scale: 0.90
+        })
+      ]];
     }
 
-    const waveCount = totalStage >= 6 ? 2 : 1;
-    const perWave = Math.min(6, 3 + Math.floor(totalStage / 50));
+    // 5스테이지 순환 마릿수 패턴: 1(3정예) -> 2(6무리) -> 3(4균형) -> 4(8떼거지) -> 5(보스+호위2)
+    let waveCount = 1, perWave = 3, unitScale = 1.08;
+    if (mod === 1)      { waveCount = 1; perWave = 3; unitScale = 1.12; }
+    else if (mod === 2) { waveCount = 2; perWave = 3; unitScale = 0.94; }
+    else if (mod === 3) { waveCount = 1; perWave = 4; unitScale = 1.02; }
+    else                { waveCount = 2; perWave = 4; unitScale = 0.88; }
+
+    const nTotal = waveCount * perWave;
+    const hpEach = Math.max(20, Math.round(totalHp / nTotal));
+    const atkEach = Math.max(2, Math.round(totalAtk / perWave));
     const waves = [];
 
     for (let w = 0; w < waveCount; w++) {
       const wave = [];
       for (let i = 0; i < perWave; i++) {
-        const mId = pool[(stage + w + i) % pool.length];
-        const col = i % 3;
-        const row = Math.floor(i / 3);
-        const x = (col - 1) * 1.35 + (row * 0.22);
-        const z = -1.65 - row * 1.02;
+        const mId = pool[(totalStage + w + i) % pool.length];
+        const x = (i - (perWave - 1) / 2) * 1.18;
+        const z = -1.65 - (i % 2) * 0.25;
         wave.push(this._makeEnemy(mId, {
           isBoss: false,
-          hp: Math.round(baseHp * (w === 1 ? 1.08 : 0.95)),
-          atk: Math.round(baseAtk * 0.85),
+          hp: hpEach,
+          atk: atkEach,
           spd: 0.90,
           range: 1.15,
           x,
           z,
-          scale: 0.96
+          scale: unitScale
         }));
       }
       waves.push(wave);
