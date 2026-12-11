@@ -230,9 +230,6 @@
     const mergeBtn = document.getElementById('btn-open-merge-rpg');
     if (mergeBtn) mergeBtn.classList.toggle('is-hidden', inDungeon || inArcade || inPokemon);
 
-    const unitBtn = document.getElementById('btn-open-unit-quiz');
-    if (unitBtn) unitBtn.classList.toggle('is-hidden', inDungeon || inArcade || inPokemon);
-
     const dailyRow = document.getElementById('hud-merge-daily-row');
     if (dailyRow) {
       dailyRow.classList.toggle('is-hidden', inArcade);
@@ -376,13 +373,15 @@
   function openRecordBoard() {
     closeWeaponDrawer();
     pauseEngine();
-    const g = WorldApp.state.getGrade();
+    let curBoardGrade = WorldApp.state.getGrade();
     function showBoard() {
       WorldApp.quiz.openRecordBoardModal({
-        grade: g,
-        onChallenge: function (stageIdx) {
+        grade: curBoardGrade,
+        onChallenge: function (stageIdx, selectedGrade) {
+          const runGrade = selectedGrade === 2 ? 2 : (selectedGrade === 1 ? 1 : curBoardGrade);
+          curBoardGrade = runGrade;
           WorldApp.quiz.openTimeAttackModal({
-            grade: g,
+            grade: runGrade,
             stageIndex: stageIdx,
             onFinished: function () { syncHUD(); },
             onBackToBoard: function () { syncHUD(); showBoard(); },
@@ -1026,8 +1025,6 @@
     if (pkNextBtn) pkNextBtn.addEventListener('click', startNextPokemonWordCycle);
     const mergeBtn = document.getElementById('btn-open-merge-rpg');
     if (mergeBtn) mergeBtn.addEventListener('click', openMergeRpg);
-    const unitBtn = document.getElementById('btn-open-unit-quiz');
-    if (unitBtn) unitBtn.addEventListener('click', openUnitQuiz);
 
     document.getElementById('btn-mute').addEventListener('click', function () {
       closeWeaponDrawer();

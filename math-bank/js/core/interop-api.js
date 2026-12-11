@@ -77,7 +77,7 @@
       calcCount = 7;
       unitCount = 3;
     }
-    const calcSource = src.calcSource === 'bank_custom' ? 'bank_custom' : 'world_stage';
+    const calcSource = src.calcSource === 'world_stage' ? 'world_stage' : 'bank_custom';
     const calcStyle = (src.calcStyle === 'horiz' || src.calcStyle === 'vert') ? src.calcStyle : 'mix';
     const seen = {};
     const calcTopicIds = Array.isArray(src.calcTopicIds)

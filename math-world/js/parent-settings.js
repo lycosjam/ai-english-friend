@@ -1,7 +1,7 @@
 /* =========================================================
    js/parent-settings.js · 부모 확인 게이트 & 부모님 관리 설정 모달
-   - 기존 js/shop.js에서 분리됨
-   - WorldApp.shop.openParentGateModal / openSettingsModal 인터페이스 100% 유지
+   - 산 던전 연산/단원은 math-bank DB·연동에서 관리
+   - 현재 상태 저장/불러오기는 독립된 백업·복원 섹션으로 분리
    ========================================================= */
 (function (global) {
   'use strict';
@@ -52,7 +52,7 @@
     function render() {
       root.innerHTML =
         '<div class="w-backdrop">' +
-          '<div class="w-modal" style="max-width:390px;" role="dialog" aria-modal="true" aria-label="부모님 확인">' +
+          '<div class="w-modal gate-modal" style="max-width:390px;" role="dialog" aria-modal="true" aria-label="부모님 확인">' +
             '<div class="w-modal-head">' +
               '<h2 class="w-modal-title">🔒 부모님 확인</h2>' +
               '<button type="button" class="w-close-btn" id="pg-close">✕</button>' +
@@ -116,16 +116,11 @@
     const onBeforeProfileSwitch = opts.onBeforeProfileSwitch || opts.onBeforeGradeSwitch || function () {};
     const onProfileSwitch = opts.onProfileSwitch || opts.onGradeSwitch || function () {};
     const onProfileRenamed = opts.onProfileRenamed || function () {};
-    const onStageChanged = opts.onStageChanged || function () {};
     const onSnapshotRestored = opts.onSnapshotRestored || function () {};
     const onEquipmentReset = opts.onEquipmentReset || function () {};
     const onSettingsChanged = opts.onSettingsChanged || function () {};
     const onMyHomeLockChanged = opts.onMyHomeLockChanged || function () {};
     const onTestMyHome = opts.onTestMyHome || function () {};
-    const onArcadeLockChanged = opts.onArcadeLockChanged || function () {};
-    const onTestArcade = opts.onTestArcade || function () {};
-    const onPokemonLockChanged = opts.onPokemonLockChanged || function () {};
-    const onTestPokemon = opts.onTestPokemon || function () {};
     const onClosed = opts.onClosed || function () {};
     const root = getModalRoot();
 
@@ -147,8 +142,6 @@
       const curRoomLevel = (WorldApp.myhome && typeof WorldApp.myhome.getRoomLevel === 'function')
         ? WorldApp.myhome.getRoomLevel(activeId, g)
         : 1;
-      const curStages = WorldApp.stages.getStages(g);
-      const curStageIdx = WorldApp.state.getGradeStageIndex(g);
       const snapMeta = WorldApp.state.getSnapshotMeta();
       const snapStr = snapMeta
         ? ('마지막 백업: ' + new Date(snapMeta.savedAt).toLocaleString('ko-KR'))
@@ -175,7 +168,7 @@
 
       root.innerHTML =
         '<div class="w-backdrop">' +
-          '<div class="w-modal" role="dialog" aria-modal="true" aria-label="부모님 설정">' +
+          '<div class="w-modal settings-modal" role="dialog" aria-modal="true" aria-label="부모님 설정">' +
             '<div class="w-modal-head">' +
               '<h2 class="w-modal-title">⚙️ 부모님 관리 설정</h2>' +
               '<button type="button" class="w-close-btn" id="set-close">✕</button>' +
@@ -185,13 +178,14 @@
 
               // 1) 아이 프로필 선택 & 이름 변경
               '<div class="setting-section">' +
-                '<div class="setting-label"><span>👦 아이 프로필 선택 & 이름 변경</span><small style="color:#64748B;">아이별 완전 분리</small></div>' +
+                '<div class="setting-label"><span>👦 아이 프로필 선택 & 이름 변경</span><small style="color:#64748B;">문제은행 자동 연동</small></div>' +
                 '<div class="grade-switch-row">' +
                   profiles.map(function (p) {
                     const isAct = p.id === activeId;
+                    const dispGrade = p.bankGrade || p.grade;
                     return (
                       '<button type="button" class="grade-choice-btn' + (isAct ? ' active' : '') + '" data-profile-id="' + escAttr(p.id) + '">' +
-                        escAttr(p.name) + '<br/><small style="font-size:11px;opacity:.85;">' + p.grade + '학년 연산</small>' +
+                        escAttr(p.name) + '<br/><small style="font-size:11px;opacity:.85;">' + dispGrade + '학년</small>' +
                       '</button>'
                     );
                   }).join('') +
@@ -200,28 +194,17 @@
                   '<input type="text" class="setting-input" id="set-profile-name" maxlength="12" placeholder="아이 이름 입력" value="' + escAttr(profileName) + '" />' +
                   '<button type="button" class="w-primary-btn is-blue" id="btn-rename-profile">✏️ 이름 저장</button>' +
                 '</div>' +
+                '<div class="mini-hint">• 학년 변경과 산 던전 출제(연산·단원)는 <b>수학 학습지 허브(문제은행)</b>에서 아이별로 설정하면 자동 반영됩니다.</div>' +
               '</div>' +
 
-              // 2) 현재 아이의 연산 학년 & 단계 수정 & 스냅샷 백업/복원
+              // 2) 현재 상태 백업 · 불러오기 (독립 섹션)
               '<div class="setting-section">' +
-                '<div class="setting-label"><span>⛰️ ' + escAttr(profileName) + ' · 연산 학년 & 단계</span></div>' +
-                '<div class="grade-switch-row" style="margin-bottom:8px;">' +
-                  '<button type="button" class="grade-choice-btn' + (g === 1 ? ' active' : '') + '" data-grade="1">1학년 연산<br/><small style="font-size:11px;opacity:.85;">33단계</small></button>' +
-                  '<button type="button" class="grade-choice-btn' + (g === 2 ? ' active' : '') + '" data-grade="2">2학년 연산<br/><small style="font-size:11px;opacity:.85;">54단계 (덧뺄→구구단)</small></button>' +
-                '</div>' +
-                '<div class="stage-row">' +
-                  '<span class="stage-row-title">' + g + '학년 연산 단계 (1~' + curStages.length + '단계 · 선택 시 즉시 적용)</span>' +
-                  '<select class="stage-select" id="set-cur-stage">' +
-                    curStages.map(function (st) {
-                      return '<option value="' + st.index + '"' + (st.index === curStageIdx ? ' selected' : '') + '>' + st.fullLabel + '</option>';
-                    }).join('') +
-                  '</select>' +
-                '</div>' +
-                '<div class="btn-row-2">' +
-                  '<button type="button" class="w-primary-btn is-green" id="btn-save-stage-snap">💾 현 단계 저장</button>' +
+                '<div class="setting-label"><span>💾 현재 상태 백업 · 불러오기</span><small style="color:#0369A1;font-weight:800;">전체 프로필</small></div>' +
+                '<div class="btn-row-2" style="margin-top:0;">' +
+                  '<button type="button" class="w-primary-btn is-green" id="btn-save-stage-snap">💾 현재 상태 저장</button>' +
                   '<button type="button" class="w-primary-btn is-slate" id="btn-restore-snap"' + (snapMeta ? '' : ' disabled') + '>📂 저장본 불러오기</button>' +
                 '</div>' +
-                '<div class="mini-hint">' + snapStr + ' · 학년을 바꿔도 ' + escAttr(profileName) + '의 캐쉬와 장비는 그대로 유지됩니다.</div>' +
+                '<div class="mini-hint">' + snapStr + '<br/>• 모든 아이의 캐쉬, 장비, 포켓몬, 마이홈, 신기록 상태를 통째로 저장하고 복원합니다.</div>' +
               '</div>' +
 
               // 3) 구글 라이브 TTS 연결 확인
@@ -335,7 +318,7 @@
                   '<button type="button" class="w-primary-btn" id="btn-unlock-all">✨ 모든 장비 개방</button>' +
                   '<button type="button" class="w-primary-btn is-danger" id="btn-reset-equip">🔄 장비 초기화</button>' +
                 '</div>' +
-                '<div class="mini-hint">• <b>장비 초기화</b>: 캐쉬 0, 기본 영웅(아폴론) + 나무 검 1개로 되돌림 (연산 단계는 유지)<br/>• <b>기존 올림푸스 수학게임</b>의 데이터와는 전혀 공유되지 않습니다.</div>' +
+                '<div class="mini-hint">• <b>장비 초기화</b>: 캐쉬 0, 기본 영웅(아폴론) + 나무 검 1개로 되돌림<br/>• <b>기존 올림푸스 수학게임</b>의 데이터와는 전혀 공유되지 않습니다.</div>' +
               '</div>' +
 
               '<button type="button" class="w-primary-btn is-blue" id="set-done" style="width:100%;">설정 닫기</button>' +
@@ -372,45 +355,17 @@
         render();
       });
 
-      // 현재 아이의 연산 학년 전환 (캐쉬·장비는 그대로 유지)
-      root.querySelectorAll('[data-grade]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          const nextG = Number(b.getAttribute('data-grade'));
-          if (nextG !== WorldApp.state.getGrade()) {
-            WorldApp.state.setGrade(nextG);
-            statusNotice = '⛰️ ' + WorldApp.state.getProfileName() + '의 연산을 ' + nextG + '학년 과정으로 변경했어요!';
-            onStageChanged(nextG, WorldApp.state.getGradeStageIndex(nextG));
-            render();
-          }
-        });
-      });
-
-      // 현재 학년 연산 단계 드롭다운 변경 시 즉시 적용
-      document.getElementById('set-cur-stage').addEventListener('change', function (e) {
-        const idx = Number(e.target.value);
-        const curG = WorldApp.state.getGrade();
-        WorldApp.state.setGradeStageIndex(curG, idx);
-        statusNotice = '✅ ' + WorldApp.state.getProfileName() + ' · ' + curG + '학년 연산 단계를 ' + (idx + 1) + '단계로 변경했어요!';
-        onStageChanged(curG, idx);
-        render();
-      });
-
-      // 현 단계/프로필 전체 스냅샷 백업 저장
+      // 현재 상태 전체 스냅샷 백업 저장
       document.getElementById('btn-save-stage-snap').addEventListener('click', function () {
-        const curG = WorldApp.state.getGrade();
-        const curIdx = Number(document.getElementById('set-cur-stage').value);
-        const prevIdx = WorldApp.state.getGradeStageIndex(curG);
-        WorldApp.state.setGradeStageIndex(curG, curIdx);
-        if (prevIdx !== curIdx) onStageChanged(curG, curIdx);
         WorldApp.state.saveSnapshot();
-        statusNotice = '💾 전체 아이 프로필 백업 저장 완료!';
+        statusNotice = '💾 전체 아이 프로필 현재 상태 백업 저장 완료!';
         onSettingsChanged();
         render();
       });
 
       // 스냅샷 복원
       document.getElementById('btn-restore-snap').addEventListener('click', function () {
-        if (!global.confirm('마지막으로 저장한 단계와 프로필 백업으로 복원할까요?')) return;
+        if (!global.confirm('마지막으로 저장한 전체 아이 프로필 백업으로 복원할까요?')) return;
         if (WorldApp.state.restoreSnapshot()) {
           statusNotice = '📂 저장된 백업으로 복원했어요!';
           onSnapshotRestored();

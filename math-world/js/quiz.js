@@ -778,61 +778,76 @@
 
   function openRecordBoardModal(opts) {
     const root = getModalRoot();
-    const grade = opts.grade === 2 ? 2 : 1;
-    const stages = WorldApp.stages.getStages(grade);
-    const unlockedCount = WorldApp.state.getUnlockedMountainStageCount(grade);
+    let boardGrade = opts.grade === 2 ? 2 : 1;
     const onChallenge = opts.onChallenge || function () {};
     const onClose = opts.onClose || function () {};
 
-    const rowsHtml = [];
-    for (let i = 0; i < unlockedCount; i++) {
-      const st = stages[i];
-      const prog = WorldApp.state.getMountainProgress(grade, i);
-      const recBadge = prog.bestRecordSec != null
-        ? '<span class="ta-rec-badge has-rec">⏱️ ' + prog.bestRecordSec.toFixed(2) + '초</span>'
-        : '<span class="ta-rec-badge no-rec">기록 없음</span>';
+    function drawBoard() {
+      const stages = WorldApp.stages.getStages(boardGrade);
+      const rowsHtml = stages.map(function (st, i) {
+        const prog = WorldApp.state.getMountainProgress(boardGrade, i);
+        const recBadge = prog.bestRecordSec != null
+          ? '<span class="ta-rec-badge has-rec">⏱️ ' + prog.bestRecordSec.toFixed(2) + '초</span>'
+          : '<span class="ta-rec-badge no-rec">기록 없음</span>';
 
-      rowsHtml.push(
-        '<button type="button" class="m-stage-card ta-board-row" data-ta-idx="' + i + '">' +
-          '<div class="m-stage-card-left">' +
-            '<div class="m-stage-no">' + st.stageNo + '단계' + (prog.stars >= 5 ? ' 👑' : '') + '</div>' +
-            '<div class="m-stage-name">' + escHtml(st.name) + ' <span class="m-stage-style">' + escHtml(st.styleLabel) + '</span></div>' +
-            '<div class="m-stage-meta">' + recBadge + '</div>' +
+        return (
+          '<button type="button" class="m-stage-card ta-board-row" data-ta-idx="' + i + '">' +
+            '<div class="m-stage-card-left">' +
+              '<div class="m-stage-no">' + st.stageNo + '단계' + (prog.stars >= 5 ? ' 👑' : '') + '</div>' +
+              '<div class="m-stage-name">' + escHtml(st.name) + ' <span class="m-stage-style">' + escHtml(st.styleLabel) + '</span></div>' +
+              '<div class="m-stage-meta">' + recBadge + '</div>' +
+            '</div>' +
+            '<div class="m-stage-go is-gold">⚡ 도전</div>' +
+          '</button>'
+        );
+      });
+
+      root.innerHTML =
+        '<div class="w-backdrop">' +
+          '<div class="w-modal m-select-modal" role="dialog" aria-modal="true" aria-label="신기록 도전 게시판">' +
+            '<div class="w-modal-head ta-board-head">' +
+              '<h2 class="w-modal-title">🏆 신기록 도전 게시판 · ' + boardGrade + '학년 (' + stages.length + '단계)</h2>' +
+              '<button type="button" class="w-modal-close" id="ta-board-close">✕</button>' +
+            '</div>' +
+            '<div class="w-modal-body m-select-body">' +
+              '<div class="grade-switch-row" style="margin-bottom:8px;">' +
+                '<button type="button" class="grade-choice-btn' + (boardGrade === 1 ? ' active' : '') + '" data-ta-grade="1">1학년 전체 (33단계)</button>' +
+                '<button type="button" class="grade-choice-btn' + (boardGrade === 2 ? ' active' : '') + '" data-ta-grade="2">2학년 전체 (54단계)</button>' +
+              '</div>' +
+              '<div class="ta-rules-box">' +
+                '<b>⚡ 3문제 타임어택 규칙 (3/3 전부 정답 시 인정!)</b><br/>' +
+                '🥉 최초 기록 +30캐쉬 · 👑 신기록 경신 +100캐쉬 &amp; 상자 1개 · 🔥 1초 이내 아까운 실패 +15캐쉬' +
+              '</div>' +
+              '<div class="m-stage-list" id="ta-board-list">' + rowsHtml.join('') + '</div>' +
+            '</div>' +
           '</div>' +
-          '<div class="m-stage-go is-gold">⚡ 도전</div>' +
-        '</button>'
-      );
+        '</div>';
+
+      document.getElementById('ta-board-close').addEventListener('click', function () {
+        root.innerHTML = '';
+        onClose();
+      });
+
+      root.querySelectorAll('[data-ta-grade]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const nextG = Number(btn.getAttribute('data-ta-grade'));
+          if (nextG !== boardGrade) {
+            boardGrade = nextG;
+            drawBoard();
+          }
+        });
+      });
+
+      document.getElementById('ta-board-list').addEventListener('click', function (e) {
+        const btn = e.target.closest('[data-ta-idx]');
+        if (!btn) return;
+        const idx = Number(btn.getAttribute('data-ta-idx'));
+        root.innerHTML = '';
+        onChallenge(idx, boardGrade);
+      });
     }
 
-    root.innerHTML =
-      '<div class="w-backdrop">' +
-        '<div class="w-modal m-select-modal" role="dialog" aria-modal="true" aria-label="신기록 도전 게시판">' +
-          '<div class="w-modal-head ta-board-head">' +
-            '<h2 class="w-modal-title">🏆 신기록 도전 게시판 · ' + grade + '학년</h2>' +
-            '<button type="button" class="w-modal-close" id="ta-board-close">✕</button>' +
-          '</div>' +
-          '<div class="w-modal-body m-select-body">' +
-            '<div class="ta-rules-box">' +
-              '<b>⚡ 3문제 타임어택 규칙 (3/3 전부 정답 시 인정!)</b><br/>' +
-              '🥉 최초 기록 +30캐쉬 · 👑 신기록 경신 +100캐쉬 &amp; 상자 1개 · 🔥 1초 이내 아까운 실패 +15캐쉬' +
-            '</div>' +
-            '<div class="m-stage-list" id="ta-board-list">' + rowsHtml.join('') + '</div>' +
-          '</div>' +
-        '</div>' +
-      '</div>';
-
-    document.getElementById('ta-board-close').addEventListener('click', function () {
-      root.innerHTML = '';
-      onClose();
-    });
-
-    document.getElementById('ta-board-list').addEventListener('click', function (e) {
-      const btn = e.target.closest('[data-ta-idx]');
-      if (!btn) return;
-      const idx = Number(btn.getAttribute('data-ta-idx'));
-      root.innerHTML = '';
-      onChallenge(idx);
-    });
+    drawBoard();
   }
 
   function openTimeAttackModal(opts) {

@@ -8,7 +8,7 @@
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-title" content="3D 수학월드" />
-  <link rel="manifest" href="./manifest.webmanifest?v=20261211g" />
+  <link rel="manifest" href="./manifest.webmanifest?v=20261211i" />
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png" />
   <link rel="apple-touch-icon" href="./icons/icon-192.png" />
   <title>올림포스 3D 수학 월드 · 산 던전 &amp; 사막 던전 &amp; 포켓몬 배틀</title>
@@ -18,7 +18,7 @@
   <link rel="stylesheet" href="./css/world.css?v=20261209r" />
   <link rel="stylesheet" href="./css/arcade.css?v=20261209r" />
   <link rel="stylesheet" href="./css/pokemon.css?v=20261209r" />
-  <link rel="stylesheet" href="../math-bank/css/visuals-var.css?v=20261211a" />
+  <link rel="stylesheet" href="../math-bank/css/visuals-var.css?v=20261211b" />
   <link rel="stylesheet" href="./myhome/myhome.css?v=20261209r" />
   <link rel="stylesheet" href="./merge-rpg/css/merge-themes.css?v=20261211f" />
   <link rel="stylesheet" href="./merge-rpg/css/merge-layout.css?v=20261211f" />
@@ -94,9 +94,6 @@
         <button type="button" class="hud-sub-pill" id="btn-open-merge-rpg" style="background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#fff;border-color:#FACC15;">
           <span>⚔️ 영웅 합체</span>
         </button>
-        <button type="button" class="hud-sub-pill is-hidden" id="btn-open-unit-quiz" style="background:linear-gradient(135deg,#2563EB,#1D4ED8);color:#fff;border-color:#93C5FD;">
-          <span>📘 단원 퀴즈</span>
-        </button>
         <div class="hud-sub-pill progress-pill is-hidden" id="hud-dungeon-progress">
           <span>🪨</span>
           <span id="hud-rock-count">0 / 10</span>
@@ -169,23 +166,23 @@
   <div id="world-modal-root"></div>
 
   <!-- 1) 통합 math-bank 공용 코어 · 단원학습 · 멀티 가족 Firebase 동기화 연동 (C안) -->
-  <script src="../math-bank/js/core/korean.js?v=20261211a"></script>
-  <script src="../math-bank/js/core/sound.js?v=20261211a"></script>
-  <script src="../math-bank/js/core/prng.js?v=20261211a"></script>
-  <script src="../math-bank/js/core/curriculum.js?v=20261211a"></script>
-  <script src="../math-bank/js/core/bank-helpers.js?v=20261211a"></script>
-  <script src="../math-bank/js/core/visuals.js?v=20261211a"></script>
-  <script src="../math-bank/js/core/visuals-var.js?v=20261211a"></script>
-  <script src="../math-bank/js/core/drill-bank.js?v=20261211a"></script>
-  <script src="../math-bank/js/core/engine.js?v=20261211a"></script>
-  <script src="../math-bank/js/core/grade-loader.js?v=20261211a"></script>
-  <script src="../math-bank/js/core/speech.js?v=20261211a"></script>
-  <script src="../math-bank/js/core/interop-api.js?v=20261211a"></script>
-  <script src="../math-bank/js/data/firebase-config.js?v=20261211a"></script>
-  <script src="../math-bank/js/data/state.js?v=20261211a"></script>
-  <script type="module" src="../math-bank/js/data/family-auth.js?v=20261211a"></script>
-  <script type="module" src="../math-bank/js/data/firebase-sync.js?v=20261211a"></script>
-  <script src="./js/bank-bridge.js?v=20261211g"></script>
+  <script src="../math-bank/js/core/korean.js?v=20261211b"></script>
+  <script src="../math-bank/js/core/sound.js?v=20261211b"></script>
+  <script src="../math-bank/js/core/prng.js?v=20261211b"></script>
+  <script src="../math-bank/js/core/curriculum.js?v=20261211b"></script>
+  <script src="../math-bank/js/core/bank-helpers.js?v=20261211b"></script>
+  <script src="../math-bank/js/core/visuals.js?v=20261211b"></script>
+  <script src="../math-bank/js/core/visuals-var.js?v=20261211b"></script>
+  <script src="../math-bank/js/core/drill-bank.js?v=20261211b"></script>
+  <script src="../math-bank/js/core/engine.js?v=20261211b"></script>
+  <script src="../math-bank/js/core/grade-loader.js?v=20261211b"></script>
+  <script src="../math-bank/js/core/speech.js?v=20261211b"></script>
+  <script src="../math-bank/js/core/interop-api.js?v=20261211b"></script>
+  <script src="../math-bank/js/data/firebase-config.js?v=20261211b"></script>
+  <script src="../math-bank/js/data/state.js?v=20261211b"></script>
+  <script type="module" src="../math-bank/js/data/family-auth.js?v=20261211b"></script>
+  <script type="module" src="../math-bank/js/data/firebase-sync.js?v=20261211b"></script>
+  <script src="./js/bank-bridge.js?v=20261211i"></script>
 
   <!-- 2) 기존 math-myth-2 영웅·장비 데이터·오디오·2D 아이콘·3D 영웅 리그 재활용 -->
   <script src="./js/myth-data.js"></script>
@@ -194,20 +191,20 @@
   <script type="module" src="./js/myth-3d.js"></script>
 
   <!-- 3) 신규 3D 월드맵 탐험 · 세분화 연산 · 사막 상식 · 포켓몬 배틀 · 마이홈 · 상점/가챠/부모설정 모듈 -->
-  <script src="./js/stages.js?v=20261211g"></script>
+  <script src="./js/stages.js?v=20261211i"></script>
   <script src="./js/desert-bank.js?v=20261209r"></script>
-  <script src="./js/state.js?v=20261211g"></script>
+  <script src="./js/state.js?v=20261211i"></script>
   <script type="module" src="./js/pokemon-dex.js?v=20261209r"></script>
   <script type="module" src="./js/pokemon-battle.js?v=20261209r"></script>
   <script type="module" src="./js/world3d.js?v=20261209r"></script>
   <script type="module" src="./myhome/myhomeMain.js?v=20261209r"></script>
   <script type="module" src="./merge-rpg/js/merge-main.js?v=20261211f"></script>
-  <script src="./js/quiz.js?v=20261211g"></script>
+  <script src="./js/quiz.js?v=20261211i"></script>
   <script src="./js/shop-wardrobe.js?v=20261209r"></script>
   <script src="./js/shop-gacha.js?v=20261209r"></script>
-  <script src="./js/parent-settings.js?v=20261209r"></script>
+  <script src="./js/parent-settings.js?v=20261211i"></script>
   <script src="./js/arcade-ui.js?v=20261209r"></script>
-  <script src="./js/app.js?v=20261211g"></script>
+  <script src="./js/app.js?v=20261211i"></script>
   <script src="./js/back-nav.js?v=20261211f"></script>
   <script>
     if ('serviceWorker' in navigator) {
