@@ -1,8 +1,6 @@
 /**
- * merge-rpg/js/core/merge-bridge.js
+ * merge-rpg/js/core/merge-bridge.js (v3.0)
  * 기존 math-world(WorldApp.state) 직결 브리지 · 단독 실행 자동 폴백
- * - 통합 모드: 캐쉬·프로필·음소거를 WorldApp.state와 실시간 공유 (중복 캐쉬 지급 방지)
- * - 단독 모드: 내장 로컬 프로필(p1/p2)로 독립 동작
  */
 
 const STANDALONE_PROFILES = [
@@ -26,6 +24,7 @@ export const mergeBridge = {
   },
 
   isIntegrated() {
+    if (mountOptions && mountOptions.standalone) return false;
     return Boolean(getWorldState());
   },
 
@@ -40,7 +39,7 @@ export const mergeBridge = {
     const ws = getWorldState();
     if (ws && typeof ws.getActiveProfileId === 'function') return String(ws.getActiveProfileId());
     try {
-      return window.localStorage.getItem('merge_rpg_active_profile_v2') || 'p1';
+      return window.localStorage.getItem('merge_rpg_active_profile_v3') || 'p1';
     } catch (_) {
       return 'p1';
     }
@@ -56,7 +55,7 @@ export const mergeBridge = {
 
   getCash(fallbackCash) {
     if (mountOptions && mountOptions.cashAdapter && typeof mountOptions.cashAdapter.getCash === 'function') {
-      return mountOptions.cashAdapter.getCash();
+      return Number(mountOptions.cashAdapter.getCash()) || 0;
     }
     const ws = getWorldState();
     if (ws && typeof ws.get === 'function') return Number(ws.get().cash) || 0;

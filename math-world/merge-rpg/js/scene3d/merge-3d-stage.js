@@ -1,13 +1,14 @@
 /**
- * merge-rpg/js/scene3d/merge-3d-stage.js
- * Three.js 단일 WebGL 3D 전장 스테이지 (화려한 아레나 환경 + 보스 등장 연출 + 검기/스파크)
+ * merge-rpg/js/scene3d/merge-3d-stage.js (v3.0)
+ * Three.js 단일 WebGL 3D 전장: 5x3(15칸) 기지 격자 + 포인터 드래그 이동/교체/즉시 합체 + 자동 전투
  */
-import { GRADE_MAP, FORMATION_SLOTS } from '../data/merge-config.js?v=20261209s';
+import { BOARD_SIZE, BOARD_SLOTS, getTierInfo } from '../data/merge-config.js?v=20261211a';
+import { canMergeUnits } from '../core/merge-roster.js?v=20261211a';
 import {
   buildHeroActor3D, buildMonsterActor3D, updateHudSprite, disposeObject3D
-} from './merge-3d-actors.js?v=20261209s';
-import { buildArenaEnvironment, buildCrystalPads } from './merge-3d-env.js?v=20261209s';
-import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261209s';
+} from './merge-3d-actors.js?v=20261211a';
+import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261211a';
+import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261211a';
 
 let cachedDeps = null;
 
@@ -28,10 +29,9 @@ async function loadThreeDeps() {
 }
 
 export class Merge3DStage {
-  constructor(container, sim, callbacks = {}) {
+  constructor(container, callbacks = {}) {
     this.container = container;
-    this.sim = sim;
-    this.cb = callbacks;
+    this.cb = callbacks; // { onDropSlot, onSelectSlot, onTick }
     this.THREE = null;
     this.CuteChibiHeroRig = null;
     this.is3D = false;
@@ -41,9 +41,10 @@ export class Merge3DStage {
     this.renderer = null;
     this.envObj = null;
     this.actorsGroup = null;
-    this.padsGroup = null;
-    this.padMeshes = [];
-    this.actors = new Map();
+    this.gridGroup = null;
+    this.tileMeshes = [];
+    this.allyActors = new Map();  // uid -> actor
+    this.enemyActors = new Map(); // enemyId -> actor
     this.fx = null;
     this.overlayLayer = null;
     this.fallbackCanvas = null;
@@ -51,18 +52,23 @@ export class Merge3DStage {
 
     this.theme = 'olympus';
     this.isBoss = false;
-    this.selectedSlot = null;
-    this.battleDrag = null; // { fromIdx, actor, pointerId, startX, startY, dragging, curX, curZ, hoverIdx }
+    this._stateRef = null;
+    this._previewEnemies = [];
+    this._simRef = null;
+    this._inBattle = false;
+    this._drag = null; // { fromIdx, unit, actor, pointerId, startX, startY, dragging, curX, curZ, hoverIdx }
     this.disposed = false;
-    this.rafId = null;
+    this.ready = false;
+    this.rafId = 0;
     this.lastTs = 0;
-    this.baseCamPos = { x: 0, y: 10.6, z: 10.2 };
+    this.elapsed = 0;
+    this.baseCamPos = { x: 0, y: 11.2, z: 10.6 };
     this.camOffset = { x: 0, y: 0, z: 0 };
   }
 
-  async init(theme, stageInfo) {
+  async init(theme, isBoss = false) {
     this.theme = theme === 'scroll' ? 'scroll' : 'olympus';
-    this.isBoss = Boolean(stageInfo && stageInfo.isBoss);
+    this.isBoss = Boolean(isBoss);
     const deps = await loadThreeDeps();
     if (this.disposed) return;
 
@@ -78,20 +84,24 @@ export class Merge3DStage {
     else this._initFallback2D();
 
     this.container.appendChild(this.overlayLayer);
-    this.syncFromSim(true);
+    this.ready = true;
+
+    if (this._stateRef) this.syncBoard(this._stateRef);
+    if (this._previewEnemies.length) this.syncPreviewEnemies(this._previewEnemies);
+
     this.lastTs = performance.now();
     this._loop(this.lastTs);
   }
 
   _initThree() {
     const THREE = this.THREE;
-    const w = Math.max(300, this.container.clientWidth || 400);
-    const h = Math.max(240, this.container.clientHeight || 320);
+    const w = Math.max(280, this.container.clientWidth || 380);
+    const h = Math.max(240, this.container.clientHeight || 420);
 
     this.scene = new THREE.Scene();
     this.camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 110);
     this.camera.position.set(this.baseCamPos.x, this.baseCamPos.y, this.baseCamPos.z);
-    this.camera.lookAt(0, 0.3, -0.5);
+    this.camera.lookAt(0, 0.2, 0.35);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -101,16 +111,16 @@ export class Merge3DStage {
     this.container.appendChild(this.renderer.domElement);
 
     const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xA7F3D0, 1.0);
-    const sun = new THREE.DirectionalLight(0xFFFBEB, 1.4);
+    const sun = new THREE.DirectionalLight(0xFFFBEB, 1.38);
     sun.position.set(9, 18, 11);
     sun.castShadow = true;
     this.scene.add(hemi, sun);
 
     this.actorsGroup = new THREE.Group();
-    const pads = buildCrystalPads(THREE);
-    this.padsGroup = pads.group;
-    this.padMeshes = pads.padMeshes;
-    this.scene.add(this.padsGroup, this.actorsGroup);
+    const grid = buildBoardGrid(THREE);
+    this.gridGroup = grid.group;
+    this.tileMeshes = grid.tileMeshes;
+    this.scene.add(this.gridGroup, this.actorsGroup);
 
     this.fx = new Merge3DFx(THREE, this.scene, this.overlayLayer);
     this._rebuildEnvironment();
@@ -128,6 +138,28 @@ export class Merge3DStage {
     this.scene.add(this.envObj.group);
   }
 
+  setTheme(themeId) {
+    this.theme = themeId === 'scroll' ? 'scroll' : 'olympus';
+    if (this.is3D) this._rebuildEnvironment();
+  }
+
+  setBossMode(isBoss) {
+    const next = Boolean(isBoss);
+    if (next !== this.isBoss) {
+      this.isBoss = next;
+      if (this.is3D) this._rebuildEnvironment();
+    }
+  }
+
+  resize() {
+    if (!this.renderer || !this.camera || !this.container || this.disposed) return;
+    const w = Math.max(260, this.container.clientWidth || 380);
+    const h = Math.max(200, this.container.clientHeight || 360);
+    this.renderer.setSize(w, h);
+    this.camera.aspect = w / h;
+    this.camera.updateProjectionMatrix();
+  }
+
   _bind3DEvents() {
     const THREE = this.THREE;
     const raycaster = new THREE.Raycaster();
@@ -143,45 +175,63 @@ export class Merge3DStage {
       );
     };
 
+    const findClosestSlot = (pt, maxDist = 0.78) => {
+      let best = -1;
+      let bestD = maxDist;
+      for (let i = 0; i < BOARD_SIZE; i++) {
+        const sl = BOARD_SLOTS[i];
+        const d = Math.hypot(pt.x - sl.x, pt.z - sl.z);
+        if (d < bestD) { bestD = d; best = i; }
+      }
+      return best;
+    };
+
     this._onPointerDown = (e) => {
-      if (this.sim.running) return;
+      if (this._inBattle || !this._stateRef) return;
       raycaster.setFromCamera(toNdc(e.clientX, e.clientY), this.camera);
 
-      // 아군 영웅 히트 영역 우선 검사, 다음 발판 검사
-      const allyActors = [...this.actors.values()].filter((a) => a.side === 'ally' && a.hitMesh);
-      const targets = [...allyActors.map((a) => a.hitMesh), ...this.padMeshes];
+      const allyList = [...this.allyActors.values()];
+      const targets = [...allyList.map((a) => a.hitMesh), ...this.tileMeshes];
       const hits = raycaster.intersectObjects(targets, false);
-      if (hits.length === 0) return;
+      let slotIdx = -1;
+      if (hits.length > 0) {
+        const ud = hits[0].object.userData;
+        if (typeof ud.allySlotIdx === 'number' && ud.allySlotIdx >= 0) slotIdx = ud.allySlotIdx;
+        else if (typeof ud.slotIdx === 'number' && ud.slotIdx >= 0) slotIdx = ud.slotIdx;
+      } else {
+        const pt = new THREE.Vector3();
+        if (raycaster.ray.intersectPlane(groundPlane, pt)) {
+          slotIdx = findClosestSlot(pt, 0.72);
+        }
+      }
+      if (slotIdx < 0) return;
+      const unit = this._stateRef.board[slotIdx];
+      if (!unit) return;
+      const actor = this.allyActors.get(unit.uid);
+      if (!actor) return;
 
-      const ud = hits[0].object.userData;
-      const slotIdx = typeof ud.allySlotIdx === 'number' && ud.allySlotIdx >= 0
-        ? ud.allySlotIdx
-        : ud.formationSlotIdx;
-      if (typeof slotIdx !== 'number' || slotIdx < 0) return;
-
-      const actor = allyActors.find((a) => a.slotIdx === slotIdx) || null;
-      const slot = FORMATION_SLOTS[slotIdx];
+      const sl = BOARD_SLOTS[slotIdx];
       try { dom.setPointerCapture(e.pointerId); } catch (_) {}
-      this.battleDrag = {
+      this._drag = {
         fromIdx: slotIdx,
+        unit,
         actor,
         pointerId: e.pointerId,
         startX: e.clientX,
         startY: e.clientY,
         dragging: false,
-        curX: slot.x,
-        curZ: slot.z,
+        curX: sl.x,
+        curZ: sl.z,
         hoverIdx: slotIdx
       };
     };
 
     this._onPointerMove = (e) => {
-      if (!this.battleDrag || e.pointerId !== this.battleDrag.pointerId) return;
-      if (this.sim.running) { this.battleDrag = null; return; }
-      const d = this.battleDrag;
-      if (!d.actor) return;
+      if (!this._drag || e.pointerId !== this._drag.pointerId) return;
+      if (this._inBattle) { this._cancelDrag(); return; }
+      const d = this._drag;
       const distPx = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
-      if (!d.dragging && distPx > 10) {
+      if (!d.dragging && distPx > 8) {
         d.dragging = true;
         mergeSfx.pop();
       }
@@ -190,31 +240,28 @@ export class Merge3DStage {
       raycaster.setFromCamera(toNdc(e.clientX, e.clientY), this.camera);
       const hitPt = new THREE.Vector3();
       if (raycaster.ray.intersectPlane(groundPlane, hitPt)) {
-        d.curX = Math.max(-2.6, Math.min(2.6, hitPt.x));
-        d.curZ = Math.max(0.2, Math.min(4.2, hitPt.z));
-        // 가장 가까운 아군 진형 발판 스냅
-        let bestIdx = d.fromIdx, bestD = Infinity;
-        FORMATION_SLOTS.forEach((sl) => {
-          const dist = Math.hypot(sl.x - d.curX, sl.z - d.curZ);
-          if (dist < bestD) { bestD = dist; bestIdx = sl.idx; }
-        });
-        d.hoverIdx = bestIdx;
+        d.curX = Math.max(-2.8, Math.min(2.8, hitPt.x));
+        d.curZ = Math.max(0.45, Math.min(3.9, hitPt.z));
+        d.hoverIdx = findClosestSlot(hitPt, 0.85);
       }
     };
 
     this._onPointerUp = (e) => {
-      if (!this.battleDrag || e.pointerId !== this.battleDrag.pointerId) return;
+      if (!this._drag || e.pointerId !== this._drag.pointerId) return;
       try { dom.releasePointerCapture(e.pointerId); } catch (_) {}
-      const d = this.battleDrag;
-      this.battleDrag = null;
-      if (this.sim.running) return;
+      const d = this._drag;
+      this._drag = null;
+      if (this._inBattle) return;
 
       if (d.dragging) {
-        if (typeof d.hoverIdx === 'number' && d.hoverIdx !== d.fromIdx) {
-          if (this.cb.onSwapSlots) this.cb.onSwapSlots(d.fromIdx, d.hoverIdx);
+        if (d.hoverIdx >= 0 && d.hoverIdx !== d.fromIdx) {
+          if (this.cb.onDropSlot) this.cb.onDropSlot(d.fromIdx, d.hoverIdx);
+        } else {
+          const sl = BOARD_SLOTS[d.fromIdx];
+          if (sl && d.actor) d.actor.root.position.set(sl.x, 0, sl.z);
         }
       } else {
-        if (this.cb.onPadTap) this.cb.onPadTap(d.fromIdx);
+        if (this.cb.onSelectSlot) this.cb.onSelectSlot(d.fromIdx);
       }
     };
 
@@ -223,170 +270,308 @@ export class Merge3DStage {
     dom.addEventListener('pointerup', this._onPointerUp);
     dom.addEventListener('pointercancel', this._onPointerUp);
 
-    this._onResize = () => {
-      if (!this.renderer || !this.camera || this.disposed) return;
-      const w = Math.max(260, this.container.clientWidth || 400);
-      const h = Math.max(200, this.container.clientHeight || 320);
-      this.renderer.setSize(w, h);
-      this.camera.aspect = w / h;
-      this.camera.updateProjectionMatrix();
-    };
+    this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
+  }
+
+  _cancelDrag() {
+    if (!this._drag) return;
+    const { fromIdx, actor } = this._drag;
+    const sl = BOARD_SLOTS[fromIdx];
+    if (sl && actor) actor.root.position.set(sl.x, 0, sl.z);
+    this._drag = null;
   }
 
   _initFallback2D() {
     const cvs = document.createElement('canvas');
     cvs.width = 440;
-    cvs.height = 280;
+    cvs.height = 360;
     cvs.className = 'mrg-fallback-canvas';
     this.container.appendChild(cvs);
     this.fallbackCanvas = cvs;
     this.fallbackCtx = cvs.getContext('2d');
     this.fx = new Merge3DFx(null, null, this.overlayLayer);
 
-    this._onPointerUp = (e) => {
-      if (this.sim.running || !this.cb.onPadTap) return;
+    let drag2D = null;
+    const toPt = (e) => {
       const rect = cvs.getBoundingClientRect();
-      const px = ((e.clientX - rect.left) / rect.width) * cvs.width;
-      const py = ((e.clientY - rect.top) / rect.height) * cvs.height;
-      FORMATION_SLOTS.forEach((slot) => {
-        const pt = this._worldTo2D(slot.x, slot.z);
-        if (Math.hypot(px - pt.x, py - pt.y) <= 28) this.cb.onPadTap(slot.idx);
-      });
+      return {
+        x: ((e.clientX - rect.left) / rect.width) * cvs.width,
+        y: ((e.clientY - rect.top) / rect.height) * cvs.height
+      };
     };
+    const hitSlot = (px, py) => {
+      let best = -1, bestD = 32;
+      BOARD_SLOTS.forEach((sl) => {
+        const p = this._worldTo2D(sl.x, sl.z);
+        const d = Math.hypot(px - p.x, py - p.y);
+        if (d < bestD) { bestD = d; best = sl.idx; }
+      });
+      return best;
+    };
+
+    this._onPointerDown = (e) => {
+      if (this._inBattle || !this._stateRef) return;
+      const pt = toPt(e);
+      const idx = hitSlot(pt.x, pt.y);
+      if (idx >= 0 && this._stateRef.board[idx]) drag2D = { fromIdx: idx };
+    };
+    this._onPointerUp = (e) => {
+      if (!drag2D || this._inBattle) { drag2D = null; return; }
+      const pt = toPt(e);
+      const toIdx = hitSlot(pt.x, pt.y);
+      const fromIdx = drag2D.fromIdx;
+      drag2D = null;
+      if (toIdx >= 0 && toIdx !== fromIdx && this.cb.onDropSlot) {
+        this.cb.onDropSlot(fromIdx, toIdx);
+      }
+    };
+    cvs.addEventListener('pointerdown', this._onPointerDown);
     cvs.addEventListener('pointerup', this._onPointerUp);
   }
 
   _worldTo2D(wx, wz) {
-    return { x: 220 + wx * 46, y: 145 + wz * 26 };
+    return { x: 220 + wx * 62, y: 175 + wz * 42 };
   }
 
   _projectScreen(wx, wy, wz) {
     if (this.is3D && this.camera && this.renderer) {
       const v = new this.THREE.Vector3(wx, wy, wz);
       v.project(this.camera);
-      const w = this.container.clientWidth || 400;
-      const h = this.container.clientHeight || 300;
+      const w = this.container.clientWidth || 380;
+      const h = this.container.clientHeight || 360;
       return { x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h };
     }
     const p = this._worldTo2D(wx, wz);
     const sx = (this.container.clientWidth || 440) / 440;
-    const sy = (this.container.clientHeight || 280) / 280;
+    const sy = (this.container.clientHeight || 360) / 360;
     return { x: p.x * sx, y: (p.y - wy * 16) * sy };
   }
 
-  setTheme(themeId) {
-    this.theme = themeId === 'scroll' ? 'scroll' : 'olympus';
-    if (this.is3D) this._rebuildEnvironment();
-  }
+  setBattleMode(isBattle, simRef = null) {
+    this._inBattle = !!isBattle;
+    this._simRef = isBattle ? simRef : null;
+    if (this._inBattle) this._cancelDrag();
+    if (this.gridGroup) this.gridGroup.visible = !this._inBattle;
 
-  setSelectedSlot(idx) {
-    this.selectedSlot = idx;
-  }
-
-  syncFromSim(rebuildActors = false) {
-    const snap = this.sim.getSnapshot();
-    const nextBoss = Boolean(snap.stageInfo && snap.stageInfo.isBoss);
-    if (nextBoss !== this.isBoss) {
-      this.isBoss = nextBoss;
-      if (this.is3D) this._rebuildEnvironment();
+    for (const actor of this.allyActors.values()) {
+      if (actor.hud) actor.hud.visible = this._inBattle;
     }
-    if (!this.is3D || !rebuildActors) return;
+    for (const actor of this.enemyActors.values()) {
+      if (actor.hud) actor.hud.visible = this._inBattle;
+    }
+    if (!this._inBattle && this.fx) this.fx.clearAll();
+  }
 
-    for (const actor of this.actors.values()) {
+  syncBoard(state) {
+    this._stateRef = state;
+    if (!this.ready || !this.is3D || this._inBattle) return;
+
+    const activeUids = new Set();
+    for (let i = 0; i < BOARD_SIZE; i++) {
+      const unit = state.board[i];
+      if (!unit) continue;
+      activeUids.add(unit.uid);
+
+      let actor = this.allyActors.get(unit.uid);
+      if (!actor) {
+        actor = buildHeroActor3D(this.THREE, this.CuteChibiHeroRig, unit, i);
+        this.actorsGroup.add(actor.root);
+        this.allyActors.set(unit.uid, actor);
+      }
+      const sl = BOARD_SLOTS[i];
+      actor.slotIdx = i;
+      actor.unit = unit;
+      actor.hitMesh.userData.allySlotIdx = i;
+      actor.root.visible = true;
+      actor.root.position.set(sl.x, 0, sl.z);
+      if (actor.rig && actor.rig.root) actor.rig.root.rotation.y = Math.PI;
+      if (actor.hud) {
+        actor.hud.visible = false;
+        updateHudSprite(actor.hud, 1, 1, actor.meta.skill, 0);
+      }
+    }
+
+    for (const [uid, actor] of this.allyActors.entries()) {
+      if (!activeUids.has(uid)) {
+        this.actorsGroup.remove(actor.root);
+        disposeObject3D(actor.root);
+        this.allyActors.delete(uid);
+      }
+    }
+  }
+
+  syncPreviewEnemies(enemies = []) {
+    this._previewEnemies = enemies || [];
+    if (!this.ready || !this.is3D) return;
+
+    for (const actor of this.enemyActors.values()) {
       this.actorsGroup.remove(actor.root);
       disposeObject3D(actor.root);
     }
-    this.actors.clear();
-    if (this.fx) this.fx.clearAll();
+    this.enemyActors.clear();
 
-    snap.allies.forEach((u) => {
-      const a = buildHeroActor3D(this.THREE, this.CuteChibiHeroRig, u);
-      this.actors.set(u.uid, a);
-      this.actorsGroup.add(a.root);
-    });
-    snap.enemies.forEach((u) => {
-      const m = buildMonsterActor3D(this.THREE, u);
-      this.actors.set(u.uid, m);
-      this.actorsGroup.add(m.root);
-    });
+    for (const e of this._previewEnemies) {
+      const actor = buildMonsterActor3D(this.THREE, e);
+      this.actorsGroup.add(actor.root);
+      this.enemyActors.set(e.id, actor);
+    }
   }
 
-  _playBossIntroZoom() {
+  syncBattleFrame(sim) {
+    this._simRef = sim;
+    if (!sim || !this.ready || !this.is3D) return;
+
+    for (const a of sim.allies) {
+      const actor = this.allyActors.get(a.id);
+      if (!actor) continue;
+      actor.root.visible = a.alive;
+      if (!a.alive) continue;
+      actor.root.position.set(a.x, 0, a.z);
+      if (actor.rig && actor.rig.root && typeof a.facing === 'number') {
+        actor.rig.root.rotation.y = a.facing;
+      }
+      if (actor.hud) {
+        actor.hud.visible = true;
+        updateHudSprite(actor.hud, a.hp, a.maxHp, a.skill, a.hitCount);
+      }
+      this._applyFlash(actor, a.flashTimer);
+    }
+
+    const activeEnemyIds = new Set();
+    for (const e of sim.enemies) {
+      activeEnemyIds.add(e.id);
+      let actor = this.enemyActors.get(e.id);
+      if (!actor) {
+        actor = buildMonsterActor3D(this.THREE, e);
+        this.actorsGroup.add(actor.root);
+        this.enemyActors.set(e.id, actor);
+      }
+      actor.root.visible = e.alive;
+      if (!e.alive) continue;
+      actor.root.position.set(e.x, 0, e.z);
+      if (typeof e.facing === 'number') actor.bodyGrp.rotation.y = e.facing;
+      if (actor.slowRing) actor.slowRing.visible = e.slowTimer > 0;
+      if (actor.hud) {
+        actor.hud.visible = true;
+        updateHudSprite(actor.hud, e.hp, e.maxHp);
+      }
+      this._applyFlash(actor, e.flashTimer);
+    }
+
+    for (const [id, actor] of this.enemyActors.entries()) {
+      if (!activeEnemyIds.has(id)) {
+        this.actorsGroup.remove(actor.root);
+        disposeObject3D(actor.root);
+        this.enemyActors.delete(id);
+      }
+    }
+
+    if (this.fx) this.fx.syncProjectiles(sim.projectiles || []);
+  }
+
+  _applyFlash(actor, flashTimer) {
+    const ratio = flashTimer > 0 ? Math.min(1, flashTimer / 0.14) : 0;
+    for (const fm of actor.flashMats) {
+      if (ratio > 0) {
+        fm.mat.emissive.setHex(0xFFFFFF);
+        fm.mat.emissiveIntensity = 0.85 * ratio;
+      } else {
+        fm.mat.emissive.setHex(fm.baseE);
+        fm.mat.emissiveIntensity = fm.baseI;
+      }
+    }
+  }
+
+  playBossIntroZoom() {
     if (!this.is3D || !window.gsap) return;
     window.gsap.killTweensOf(this.camOffset);
     window.gsap.fromTo(
       this.camOffset,
-      { x: 0, y: -1.8, z: -3.2 },
-      { x: 0, y: 0, z: 0, duration: 0.95, ease: 'power2.out' }
+      { x: 0, y: -1.6, z: -2.8 },
+      { x: 0, y: 0, z: 0, duration: 0.85, ease: 'power2.out' }
     );
   }
 
-  handleSimEvent(type, payload) {
-    if (type === 'start' || type === 'wave') {
-      this.syncFromSim(true);
-      if (type === 'start' && payload.stageInfo && payload.stageInfo.isBoss) {
-        this._playBossIntroZoom();
-      }
-      if (type === 'wave') {
-        const pt = this._projectScreen(0, 1.9, 0);
-        this.fx.spawnDamagePop(pt.x, pt.y, `WAVE ${payload.waveIndex + 1}!`, { big: true, color: '#38bdf8' });
-      }
-      return;
+  playMergeFx(slotIdx, tier = 2) {
+    const sl = BOARD_SLOTS[slotIdx];
+    mergeSfx.merge();
+    if (!sl || !this.fx) return;
+    const tInfo = getTierInfo(tier);
+    this.fx.spawnSparkBurst(sl.x, 0.7, sl.z, tInfo.hex, 18);
+    this.fx.spawnRing(sl.x, sl.z, tInfo.hex, 1.85, 0.45);
+    const pt = this._projectScreen(sl.x, 1.5, sl.z);
+    this.fx.spawnDamagePop(pt.x, pt.y, `${tier}단계 변신!`, { big: true, color: '#facc15' });
+  }
+
+  playAttackFx(attacker, target) {
+    const actor = this.allyActors.get(attacker.id);
+    if (actor && actor.rig && typeof actor.rig.playAnim === 'function') {
+      actor.rig.playAnim('attack', 0.28);
     }
-    if (type === 'attack') {
-      const { attacker, target } = payload;
-      const actor = this.actors.get(attacker.uid);
-      if (actor && actor.rig && typeof actor.rig.playAnim === 'function') {
-        actor.rig.playAnim('attack', 0.30);
-      }
-      if (attacker.side === 'ally' && attacker.role === 'melee') {
-        const col = parseInt((attacker.meta.colors[0] || '#facc15').slice(1), 16);
-        this.fx.spawnSlashArc(target.x, target.z + 0.25, col, attacker.facing || Math.PI);
-      }
-    } else if (type === 'hit') {
-      const { target, dmg, isLucky, colorOverride, isBossSlam } = payload;
-      const pt = this._projectScreen(target.x, target.isBoss ? 2.2 : 1.5, target.z);
-      this.fx.spawnDamagePop(pt.x, pt.y, isLucky ? `★ ${dmg}!` : `${dmg}`, {
-        big: isLucky || isBossSlam,
-        color: colorOverride || (isLucky ? '#facc15' : '#ffffff')
-      });
-      this.fx.spawnSparkBurst(
-        target.x,
-        target.isBoss ? 1.5 : 1.0,
-        target.z,
-        isLucky ? 0xFACC15 : (isBossSlam ? 0xEF4444 : 0xFFFFFF),
-        isLucky || isBossSlam ? 14 : 6
-      );
-      if (isLucky || isBossSlam) {
-        mergeSfx.crit();
-        this.fx.triggerShake(isBossSlam ? 0.25 : 0.16);
-      } else {
-        mergeSfx.hit();
-      }
-    } else if (type === 'skill') {
-      const { caster, target, skill } = payload;
-      mergeSfx.skill();
-      const pt = this._projectScreen(caster.x, 2.1, caster.z);
-      this.fx.spawnDamagePop(pt.x, pt.y, caster.meta.skillTitle, { big: true, color: skill.color });
-      const rx = skill.id === 'atk_buff' ? caster.x : target.x;
-      const rz = skill.id === 'atk_buff' ? caster.z : target.z;
-      this.fx.spawnRing(rx, rz, skill.hex, skill.radius || 2.3, 0.52);
-      this.fx.spawnSparkBurst(rx, 1.2, rz, skill.hex, 12);
-    } else if (type === 'boss_telegraph') {
-      const pt = this._projectScreen(payload.attacker.x, 2.7, payload.attacker.z);
-      this.fx.spawnDamagePop(pt.x, pt.y, '강타 주의!', { big: true, color: '#fca5a5' });
-      this.fx.spawnTelegraph(payload.target.x, payload.target.z, 0.75);
-    } else if (type === 'boss_slam') {
-      mergeSfx.skill();
-      this.fx.spawnRing(payload.target.x, payload.target.z, 0xEF4444, 2.5, 0.42);
-    } else if (type === 'finish') {
-      if (payload.victory) {
-        mergeSfx.win();
-        burstCelebrationConfetti(payload.isBoss ? 'big' : 'normal');
-      } else {
-        mergeSfx.lose();
-      }
+    if (attacker.role === 'melee' && this.fx) {
+      const col = parseInt((attacker.meta?.colors?.[0] || '#facc15').slice(1), 16);
+      this.fx.spawnSlashArc(target.x, target.z + 0.2, col, attacker.facing || Math.PI);
+    }
+  }
+
+  playHitFx(target, dmg, isCrit = false, sourceSide = 'ally') {
+    if (!target || !this.fx) return;
+    const pt = this._projectScreen(target.x, target.isBoss ? 2.1 : 1.4, target.z);
+    this.fx.spawnDamagePop(pt.x, pt.y, isCrit ? `★ ${dmg}!` : `${dmg}`, {
+      big: isCrit,
+      color: sourceSide === 'enemy' ? '#fca5a5' : (isCrit ? '#facc15' : '#ffffff')
+    });
+    this.fx.spawnSparkBurst(
+      target.x, target.isBoss ? 1.4 : 0.9, target.z,
+      isCrit ? 0xFACC15 : (sourceSide === 'enemy' ? 0xEF4444 : 0xFFFFFF),
+      isCrit ? 12 : 5
+    );
+    if (isCrit) {
+      mergeSfx.crit();
+      this.fx.triggerShake(0.16);
+    } else {
+      mergeSfx.hit();
+    }
+  }
+
+  playSkillFx(caster, skill, target) {
+    if (!this.fx) return;
+    mergeSfx.skill();
+    const pt = this._projectScreen(caster.x, 1.9, caster.z);
+    this.fx.spawnDamagePop(pt.x, pt.y, caster.meta?.skillTitle || skill.name, { big: true, color: skill.color });
+    const rx = skill.id === 'atk_buff' ? caster.x : target.x;
+    const rz = skill.id === 'atk_buff' ? caster.z : target.z;
+    this.fx.spawnRing(rx, rz, skill.hex, skill.radius || 2.3, 0.50);
+    this.fx.spawnSparkBurst(rx, 1.1, rz, skill.hex, 12);
+  }
+
+  playBossTelegraph(attacker, target) {
+    if (!this.fx) return;
+    const pt = this._projectScreen(attacker.x, 2.5, attacker.z);
+    this.fx.spawnDamagePop(pt.x, pt.y, '강타 주의!', { big: true, color: '#fca5a5' });
+    this.fx.spawnTelegraph(target.x, target.z, 0.72);
+  }
+
+  playBossSlam(target) {
+    if (!this.fx) return;
+    mergeSfx.skill();
+    this.fx.spawnRing(target.x, target.z, 0xEF4444, 2.4, 0.42);
+    this.fx.triggerShake(0.24);
+  }
+
+  playWaveBanner(waveIndex) {
+    if (!this.fx) return;
+    const pt = this._projectScreen(0, 1.8, -0.5);
+    this.fx.spawnDamagePop(pt.x, pt.y, `WAVE ${waveIndex + 1}!`, { big: true, color: '#38bdf8' });
+  }
+
+  playBattleEndFx(victory, isBoss) {
+    if (victory) {
+      mergeSfx.win();
+      burstCelebrationConfetti(isBoss ? 'big' : 'normal');
+    } else {
+      mergeSfx.lose();
     }
   }
 
@@ -394,127 +579,139 @@ export class Merge3DStage {
     if (this.disposed) return;
     const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
     this.lastTs = ts;
+    this.elapsed += dt;
 
-    if (this.sim.running) this.sim.step(dt);
-    if (this.is3D) this._render3D(dt, ts * 0.001);
+    if (this.cb.onTick) this.cb.onTick(dt);
+    if (this.is3D) this._render3D(dt, this.elapsed);
     else this._renderFallback2D(dt);
 
     this.rafId = requestAnimationFrame((t) => this._loop(t));
   }
 
   _render3D(dt, elapsed) {
-    const snap = this.sim.getSnapshot();
     if (this.envObj) this.envObj.update(elapsed, dt);
 
-    const drag = this.battleDrag && this.battleDrag.dragging ? this.battleDrag : null;
-    this.padsGroup.visible = !snap.running;
-    this.padMeshes.forEach((pad, idx) => {
-      const sel = this.selectedSlot === idx || (drag && drag.hoverIdx === idx);
-      const ring = pad.userData.ringMesh;
-      if (ring) {
-        ring.material.color.setHex(sel ? 0xFACC15 : pad.userData.baseColor);
-        ring.scale.setScalar(sel ? 1.24 : 1 + Math.sin(elapsed * 3.8 + idx) * 0.06);
+    const drag = this._drag && this._drag.dragging ? this._drag : null;
+    if (this.gridGroup) {
+      this.gridGroup.visible = !this._inBattle;
+      if (!this._inBattle) {
+        for (let i = 0; i < this.tileMeshes.length; i++) {
+          const { fillMat, borderMat } = this.tileMeshes[i].userData;
+          if (drag && this._stateRef) {
+            const targetUnit = this._stateRef.board[i];
+            const mergeable = i !== drag.fromIdx && canMergeUnits(drag.unit, targetUnit);
+            if (i === drag.hoverIdx && mergeable) {
+              fillMat.color.setHex(0xF59E0B);
+              fillMat.opacity = 0.68;
+              borderMat.color.setHex(0xFEF08A);
+            } else if (mergeable) {
+              fillMat.color.setHex(0xFBBF24);
+              fillMat.opacity = 0.40 + Math.sin(elapsed * 7) * 0.14;
+              borderMat.color.setHex(0xFDE047);
+            } else if (i === drag.hoverIdx) {
+              fillMat.color.setHex(0x38BDF8);
+              fillMat.opacity = 0.50;
+              borderMat.color.setHex(0xBAE6FD);
+            } else {
+              fillMat.color.setHex(0xFFFFFF);
+              fillMat.opacity = 0.20;
+              borderMat.color.setHex(0xD97706);
+            }
+          } else {
+            fillMat.color.setHex(0xFFFFFF);
+            fillMat.opacity = 0.25;
+            borderMat.color.setHex(0xD97706);
+          }
+        }
       }
-    });
+    }
 
-    const syncUnit = (u) => {
-      const actor = this.actors.get(u.uid);
-      if (!actor) return;
-      actor.root.visible = u.alive;
-      if (!u.alive) return;
-      const isDragged = drag && actor.side === 'ally' && actor.slotIdx === drag.fromIdx;
-      const tx = isDragged ? drag.curX : u.x;
-      const tz = isDragged ? drag.curZ : u.z;
-      const ty = isDragged ? 0.85 : 0;
-      if (snap.running) {
-        actor.root.position.set(tx, 0, tz);
-      } else {
-        actor.root.position.x += (tx - actor.root.position.x) * Math.min(1, dt * 18);
-        actor.root.position.z += (tz - actor.root.position.z) * Math.min(1, dt * 18);
-        actor.root.position.y += (ty - actor.root.position.y) * Math.min(1, dt * 16);
+    // 아군 애니메이션 + 드래그 보간
+    let idx = 0;
+    for (const actor of this.allyActors.values()) {
+      if (!actor.root.visible) continue;
+      if (actor.rig && typeof actor.rig.update === 'function') actor.rig.update(dt);
+      if (actor.aura) actor.aura.rotation.z += dt * 1.5;
+      if (!this._inBattle) {
+        const isDragged = drag && drag.actor === actor;
+        if (isDragged) {
+          actor.root.position.x += (drag.curX - actor.root.position.x) * Math.min(1, dt * 22);
+          actor.root.position.z += (drag.curZ - actor.root.position.z) * Math.min(1, dt * 22);
+          actor.root.position.y += (0.65 - actor.root.position.y) * Math.min(1, dt * 18);
+        } else {
+          const sl = BOARD_SLOTS[actor.slotIdx];
+          if (sl) {
+            actor.root.position.x += (sl.x - actor.root.position.x) * Math.min(1, dt * 18);
+            actor.root.position.z += (sl.z - actor.root.position.z) * Math.min(1, dt * 18);
+            actor.root.position.y = Math.sin(elapsed * 3.0 + idx * 0.7) * 0.025;
+          }
+        }
       }
-      updateHudSprite(actor.hud, u);
+      idx += 1;
+    }
 
-      const flashRatio = u.flashTimer > 0 ? Math.min(1, u.flashTimer / 0.16) : 0;
-      for (const fm of actor.flashMats) {
-        if (flashRatio > 0) { fm.mat.emissive.setHex(0xFFFFFF); fm.mat.emissiveIntensity = 0.85 * flashRatio; }
-        else { fm.mat.emissive.setHex(fm.baseE); fm.mat.emissiveIntensity = fm.baseI; }
-      }
+    for (const actor of this.enemyActors.values()) {
+      if (!actor.root.visible) continue;
+      actor.bodyGrp.position.y = Math.abs(Math.sin(elapsed * 5.0 + actor.hopSeed)) * 0.10;
+    }
 
-      if (actor.side === 'ally') {
-        if (actor.rig && typeof actor.rig.update === 'function') actor.rig.update(dt);
-        if (actor.rig && actor.rig.root && typeof u.facing === 'number') actor.rig.root.rotation.y = u.facing;
-        if (actor.aura) actor.aura.rotation.y += dt * 1.6;
-      } else {
-        if (actor.slowRing) actor.slowRing.visible = u.slowTimer > 0;
-        if (typeof u.facing === 'number') actor.bodyGrp.rotation.y = u.facing;
-        actor.bodyGrp.position.y = Math.abs(Math.sin(elapsed * 5.2 + actor.hopSeed)) * 0.11;
-      }
-    };
+    if (this.fx) this.fx.update(dt);
 
-    snap.allies.forEach(syncUnit);
-    snap.enemies.forEach(syncUnit);
-    this.fx.syncProjectiles(snap.projectiles);
-    this.fx.update(dt);
-
-    const breatheX = snap.running ? 0 : Math.sin(elapsed * 0.65) * 0.28;
-    const shakeM = this.fx.shakeTimer > 0 ? 0.24 * (this.fx.shakeTimer / 0.25) : 0;
+    const breatheX = this._inBattle ? 0 : Math.sin(elapsed * 0.65) * 0.22;
+    const shakeM = this.fx && this.fx.shakeTimer > 0 ? 0.22 * (this.fx.shakeTimer / 0.24) : 0;
     this.camera.position.set(
       this.baseCamPos.x + this.camOffset.x + breatheX + (Math.random() * 2 - 1) * shakeM,
       this.baseCamPos.y + this.camOffset.y + (Math.random() * 2 - 1) * shakeM,
       this.baseCamPos.z + this.camOffset.z
     );
-    this.camera.lookAt(0, 0.3, -0.5);
+    this.camera.lookAt(0, 0.2, 0.35);
     this.renderer.render(this.scene, this.camera);
   }
 
   _renderFallback2D(dt) {
     const ctx = this.fallbackCtx;
     if (!ctx) return;
-    this.fx.update(dt);
-    const snap = this.sim.getSnapshot();
+    if (this.fx) this.fx.update(dt);
     const w = this.fallbackCanvas.width, h = this.fallbackCanvas.height;
     ctx.clearRect(0, 0, w, h);
 
-    const scroll = this.theme === 'scroll';
     const g = ctx.createLinearGradient(0, 0, 0, h);
     if (this.isBoss) { g.addColorStop(0, '#581c87'); g.addColorStop(0.5, '#ea580c'); g.addColorStop(1, '#92400e'); }
-    else if (scroll) { g.addColorStop(0, '#0284c7'); g.addColorStop(0.45, '#fde68a'); g.addColorStop(1, '#c7a274'); }
     else { g.addColorStop(0, '#0ea5e9'); g.addColorStop(0.45, '#e0f2fe'); g.addColorStop(1, '#fffbeb'); }
     ctx.fillStyle = g;
     ctx.fillRect(0, 0, w, h);
 
-    // 원형 황금 경기장 표시
-    ctx.fillStyle = this.isBoss ? 'rgba(254,215,170,0.3)' : 'rgba(255,253,245,0.75)';
-    ctx.strokeStyle = '#f59e0b';
-    ctx.lineWidth = 4;
-    ctx.beginPath();
-    ctx.ellipse(w / 2, h * 0.65, w * 0.44, 72, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-
-    if (!snap.running) {
-      FORMATION_SLOTS.forEach((slot) => {
-        const pt = this._worldTo2D(slot.x, slot.z);
-        ctx.strokeStyle = this.selectedSlot === slot.idx ? '#38bdf8' : '#f59e0b';
-        ctx.lineWidth = 3;
-        ctx.beginPath();
-        ctx.arc(pt.x, pt.y + 8, 22, 0, Math.PI * 2);
-        ctx.stroke();
+    if (!this._inBattle) {
+      BOARD_SLOTS.forEach((sl) => {
+        const pt = this._worldTo2D(sl.x, sl.z);
+        ctx.fillStyle = 'rgba(255,255,255,0.45)';
+        ctx.strokeStyle = '#d97706';
+        ctx.lineWidth = 2;
+        ctx.fillRect(pt.x - 24, pt.y - 16, 48, 32);
+        ctx.strokeRect(pt.x - 24, pt.y - 16, 48, 32);
       });
     }
 
-    [...snap.allies, ...snap.enemies].sort((a, b) => a.z - b.z).forEach((u) => {
+    const allies = this._inBattle && this._simRef ? this._simRef.allies : (
+      this._stateRef ? this._stateRef.board.map((u, i) => u ? { ...u, ...BOARD_SLOTS[i], alive: true } : null).filter(Boolean) : []
+    );
+    const enemies = this._inBattle && this._simRef ? this._simRef.enemies : this._previewEnemies;
+
+    allies.forEach((u) => {
       if (!u.alive) return;
       const pt = this._worldTo2D(u.x, u.z);
-      const r = u.isBoss ? 26 : 16;
-      ctx.fillStyle = u.flashTimer > 0 ? '#ffffff' : (u.side === 'ally' ? u.meta.colors[0] : u.color);
-      ctx.beginPath();
-      ctx.arc(pt.x, pt.y, r, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.strokeStyle = u.side === 'ally' ? GRADE_MAP[u.grade].color : (u.isBoss ? '#facc15' : '#0f172a');
-      ctx.lineWidth = 2.5;
-      ctx.stroke();
+      const tInfo = getTierInfo(u.tier);
+      ctx.fillStyle = tInfo.color;
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, 15, 0, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(String(u.tier), pt.x, pt.y);
+    });
+
+    enemies.forEach((e) => {
+      if (!e.alive) return;
+      const pt = this._worldTo2D(e.x, e.z);
+      ctx.fillStyle = e.color || '#ef4444';
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, e.isBoss ? 22 : 14, 0, Math.PI * 2); ctx.fill();
     });
   }
 
@@ -522,18 +719,24 @@ export class Merge3DStage {
     this.disposed = true;
     if (this.rafId) cancelAnimationFrame(this.rafId);
     if (this._onResize) window.removeEventListener('resize', this._onResize);
-    if (this.renderer && this._onPointerUp) {
+    if (this.renderer) {
       const dom = this.renderer.domElement;
       if (this._onPointerDown) dom.removeEventListener('pointerdown', this._onPointerDown);
       if (this._onPointerMove) dom.removeEventListener('pointermove', this._onPointerMove);
-      dom.removeEventListener('pointerup', this._onPointerUp);
-      dom.removeEventListener('pointercancel', this._onPointerUp);
+      if (this._onPointerUp) {
+        dom.removeEventListener('pointerup', this._onPointerUp);
+        dom.removeEventListener('pointercancel', this._onPointerUp);
+      }
     }
-    if (this.fallbackCanvas && this._onPointerUp) this.fallbackCanvas.removeEventListener('pointerup', this._onPointerUp);
+    if (this.fallbackCanvas) {
+      if (this._onPointerDown) this.fallbackCanvas.removeEventListener('pointerdown', this._onPointerDown);
+      if (this._onPointerUp) this.fallbackCanvas.removeEventListener('pointerup', this._onPointerUp);
+    }
     if (this.fx) this.fx.clearAll();
     if (this.envObj) this.envObj.dispose();
     if (this.scene) disposeObject3D(this.scene);
     if (this.renderer) { this.renderer.dispose(); this.renderer = null; }
-    this.actors.clear();
+    this.allyActors.clear();
+    this.enemyActors.clear();
   }
 }
