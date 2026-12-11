@@ -42,7 +42,7 @@
       <button id="copyBtn" class="copy" type="button">리포트 복사</button>
     </div>
     <div id="tableWrap"></div>
-    <h3>복사용 요약 리포트</h3>
+    <h3>복사용 일별(1일 단위) 리포트</h3>
     <pre id="reportBox">실행 중...</pre>
   </div>
 
@@ -203,12 +203,17 @@
         </table>
       `;
 
-      const picks = [1, 3, 7, 14, 21, 30].filter((d) => d <= totalDays);
-      const lines = [`[올림포스 영웅 합체 v3.0 Balance Sim | mode=${mode} | runs=${runs}]`];
-      picks.forEach((d) => {
-        const r = avgRows[d - 1];
-        lines.push(`Day ${r.day}: ${r.stageLabel} (+${r.avgClears.toFixed(1)}) | Power ${r.avgPower.toLocaleString()} | Top ${r.topUnit}`);
+      const wallList = [];
+      const lines = [`[올림포스 영웅 합체 v3.0 Balance Sim | mode=${mode} | days=${totalDays} | runs=${runs}]`];
+      avgRows.forEach((r) => {
+        const isWall = r.avgClears < 0.5;
+        if (isWall) wallList.push(`D${r.day}(${r.stageLabel})`);
+        const dayStr = String(r.day).padStart(2, ' ');
+        const wallTag = isWall ? ' [막힘]' : '';
+        lines.push(`Day ${dayStr}: ${r.stageLabel} (+${r.avgClears.toFixed(1)}) | Power ${r.avgPower.toLocaleString()} | Top ${r.topUnit}${wallTag}`);
       });
+      lines.push('---');
+      lines.push(`막힘(당일 +0.5 미만): ${wallList.length}일${wallList.length ? ' — ' + wallList.join(', ') : ' (없음)'}`);
       document.getElementById('reportBox').textContent = lines.join('\n');
     }
 
