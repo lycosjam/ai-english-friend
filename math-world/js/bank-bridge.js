@@ -1,6 +1,7 @@
 /* =========================================================
    math-world/js/bank-bridge.js · 통합 math-bank(C안) 멀티 가족 연동 브리지
-   - 산 던전(연산 7 + 단원풀이 3) 풀이 결과를 연산/단원 통계로 분리 전송
+   - 클라우드 가족 프로필 · 아이별 DB·연동(연산/단원) 자동 동기화
+   - 산 던전(연산 + 단원풀이) 풀이 결과를 연산/단원 통계로 분리 전송
    - 신기록 타임어택(3문항) & 단원 퀴즈 모달 연동
    ========================================================= */
 (function (global) {
@@ -30,8 +31,7 @@
       '.mw-unit-text-input { flex:1 1 auto; min-height:48px; padding:0 12px; border-radius:12px; border:2px solid #93C5FD; font-size:18px; font-weight:800; text-align:center; color:#0F172A; background:#FFFFFF; }',
       '.mw-unit-hint-box { margin-top:8px; padding:10px 12px; border-radius:12px; background:#FFFBEB; border:1px solid #FCD34D; color:#92400E; font-size:13px; font-weight:700; line-height:1.45; }',
       '.mw-unit-exp-box { margin-top:8px; padding:10px 12px; border-radius:12px; background:#F0FDF4; border:1px solid #86EFAC; color:#166534; font-size:13px; font-weight:700; line-height:1.5; }'
-    ].join('
-');
+    ].join('\n');
     document.head.appendChild(style);
   }
 
@@ -40,6 +40,97 @@
       return String(WorldApp.state.getActiveProfileId() || 'p1');
     }
     return 'p1';
+  }
+
+  let cloudSyncInFlight = null;
+  let lastCloudSyncAt = 0;
+  let cloudListenersBound = false;
+
+  function applyProfilesSyncAndNotify() {
+    if (WorldApp.state && typeof WorldApp.state.syncFromMathBank === 'function') {
+      WorldApp.state.syncFromMathBank();
+    }
+    try {
+      global.dispatchEvent(new CustomEvent('mathworld:bank-synced'));
+    } catch (_) {}
+  }
+
+  function syncFromCloud(force) {
+    const MB = global.MathBank;
+    if (!MB || !MB.cloud || typeof MB.cloud.syncAll !== 'function') {
+      applyProfilesSyncAndNotify();
+      return Promise.resolve({ synced: false });
+    }
+    const now = Date.now();
+    if (!force && now - lastCloudSyncAt < 8000) {
+      return Promise.resolve({ synced: true, cached: true });
+    }
+    if (cloudSyncInFlight) return cloudSyncInFlight;
+    cloudSyncInFlight = Promise.resolve(MB.cloud.syncAll())
+      .then(function (res) {
+        lastCloudSyncAt = Date.now();
+        applyProfilesSyncAndNotify();
+        return res || { synced: true };
+      })
+      .catch(function () {
+        applyProfilesSyncAndNotify();
+        return { synced: false };
+      })
+      .finally(function () {
+        cloudSyncInFlight = null;
+      });
+    return cloudSyncInFlight;
+  }
+
+  function bindCloudSyncListeners() {
+    if (cloudListenersBound) return;
+    cloudListenersBound = true;
+    const MB = global.MathBank;
+    if (MB && MB.state && typeof MB.state.onChange === 'function') {
+      MB.state.onChange(function (ev) {
+        if (!ev) return;
+        if (ev.reason === 'remote_sync' || ev.reason === 'family_switch' || ev.reason === 'restore_snapshot') {
+          applyProfilesSyncAndNotify();
+        }
+      });
+    }
+    function tryAttachAuth() {
+      const c = global.MathBank && global.MathBank.cloud;
+      if (c && typeof c.onAuthChange === 'function') {
+        c.onAuthChange(function (fctx) {
+          if (fctx && fctx.signedIn && fctx.familyId && fctx.familyId !== 'local_guest') {
+            syncFromCloud(true);
+          }
+        });
+        return true;
+      }
+      return false;
+    }
+    if (!tryAttachAuth()) {
+      setTimeout(tryAttachAuth, 600);
+      setTimeout(tryAttachAuth, 1800);
+    }
+  }
+
+  function getMountainConfig(childId) {
+    const cid = String(childId || getActiveChildId());
+    const fallback = {
+      childId: cid,
+      calcCount: 7,
+      unitCount: 3,
+      calcSource: 'world_stage',
+      calcTopicIds: [],
+      calcStyle: 'mix'
+    };
+    const MB = global.MathBank;
+    if (!MB || !MB.interop || typeof MB.interop.getMountainConfig !== 'function') {
+      return Promise.resolve(fallback);
+    }
+    return Promise.resolve(MB.interop.getMountainConfig(cid)).then(function (cfg) {
+      return Object.assign({}, fallback, cfg || {});
+    }).catch(function () {
+      return fallback;
+    });
   }
 
   function sendExternalReport(payload) {
@@ -59,7 +150,7 @@
     const stage = session.stage || {};
     const wrongMap = session.wrongMap || {};
     const childId = session.profileId || getActiveChildId();
-    const grade = Number(session.grade || stage.grade || 1);
+    const grade = Number(session.bankGrade || session.grade || stage.grade || 1);
     const playedAt = new Date().toISOString();
     const baseSid = String(session.createdAt || Date.now());
 
@@ -71,6 +162,7 @@
       if (q.kind === 'unit') {
         unitItems.push({
           kind: 'unit',
+          grade: Number(q.grade || grade),
           drillTopicId: null,
           drillStyle: null,
           unitId: q.unitId || null,
@@ -88,8 +180,9 @@
       } else {
         calcItems.push({
           kind: 'calc',
-          drillTopicId: stage.topicId || q.drillTopicId || 'calc_unknown',
-          drillStyle: stage.styleMode || q.drillStyle || 'mix',
+          grade: Number(q.grade || grade),
+          drillTopicId: q.drillTopicId || stage.topicId || 'calc_unknown',
+          drillStyle: q.drillStyle || stage.styleMode || 'mix',
           unitId: null,
           lessonId: null,
           templateId: null,
@@ -106,11 +199,14 @@
 
     const tasks = [];
     if (calcItems.length > 0) {
+      const calcTitle = session.calcSource === 'bank_custom'
+        ? ('산 던전 맞춤 연산 (' + calcItems.length + '문항)')
+        : ('산 던전 연산 · ' + (stage.shortLabel || (grade + '학년 연산')));
       tasks.push(sendExternalReport({
         childId: childId,
         source: 'math_world_calc',
         sessionId: 'MW-MTN-C-' + baseSid,
-        title: '산 던전 연산 · ' + (stage.shortLabel || (grade + '학년 연산')),
+        title: calcTitle,
         playedAt: playedAt,
         grade: grade,
         items: calcItems
@@ -139,8 +235,9 @@
       const q = rec.q || {};
       return {
         kind: 'calc',
-        drillTopicId: st.topicId || q.drillTopicId || 'calc_unknown',
-        drillStyle: st.styleMode || q.drillStyle || 'mix',
+        grade: Number(q.grade || grade || st.grade || 1),
+        drillTopicId: q.drillTopicId || st.topicId || 'calc_unknown',
+        drillStyle: q.drillStyle || st.styleMode || 'mix',
         unitId: null,
         lessonId: null,
         templateId: null,
@@ -185,7 +282,7 @@
     }
 
     const childId = opts.childId || getActiveChildId();
-    const grade = Number(opts.grade || (WorldApp.state && WorldApp.state.getGrade ? WorldApp.state.getGrade() : 1));
+    const grade = Number(opts.grade || (WorldApp.state && WorldApp.state.getBankGrade ? WorldApp.state.getBankGrade() : (WorldApp.state && WorldApp.state.getGrade ? WorldApp.state.getGrade() : 1)));
     const count = Math.max(3, Math.min(10, Number(opts.count || 5)));
 
     root.innerHTML =
@@ -470,6 +567,7 @@
 
         records.push({
           kind: 'unit',
+          grade: session.grade,
           drillTopicId: null,
           drillStyle: null,
           unitId: q.unitId || null,
@@ -500,9 +598,17 @@
     renderCurrent();
   }
 
+  bindCloudSyncListeners();
+
   WorldApp.bankBridge = {
+    syncFromCloud: syncFromCloud,
+    getMountainConfig: getMountainConfig,
     reportMountainClear: reportMountainClear,
     reportTimeAttack: reportTimeAttack,
     openUnitQuizModal: openUnitQuizModal
   };
+
+  WorldApp.quiz = Object.assign(WorldApp.quiz || {}, {
+    openUnitQuizModal: openUnitQuizModal
+  });
 })(window);

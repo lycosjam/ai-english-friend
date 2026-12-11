@@ -3,6 +3,7 @@
    - families/{familyId} 단위 로컬 스토리지 완전 격리
    - 비로그인(local_guest)과 클라우드(Firebase) 간 무중단 전환 및 병합 지원
    - 채점(O/△/✕) 시 오답노트 자동 갱신 + stats-engine용 solveEvent 자동 생성
+   - 4번 탭(DB·연동) 아이별(byChild) 단원·차시·산 던전 연산/비연산 설정 완전 분리
    ========================================================= */
 (function (global) {
   'use strict';
@@ -53,6 +54,62 @@
       wrongMode: rc.wrongMode === 'exact' ? 'exact' : 'variant',
       desc: parts.length ? parts.join(' · ') : '문항 없음'
     };
+  }
+
+  function normalizeMountainConfig(raw) {
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    let calcCount = src.calcCount != null ? Math.max(0, Math.min(10, Math.floor(Number(src.calcCount)))) : 7;
+    let unitCount = src.unitCount != null ? Math.max(0, Math.min(10, Math.floor(Number(src.unitCount)))) : 3;
+    if (!Number.isFinite(calcCount)) calcCount = 7;
+    if (!Number.isFinite(unitCount)) unitCount = 3;
+    if (calcCount === 0 && unitCount === 0) {
+      calcCount = 7;
+      unitCount = 3;
+    }
+    const calcSource = src.calcSource === 'bank_custom' ? 'bank_custom' : 'world_stage';
+    const calcStyle = (src.calcStyle === 'horiz' || src.calcStyle === 'vert') ? src.calcStyle : 'mix';
+    const seen = {};
+    const calcTopicIds = Array.isArray(src.calcTopicIds)
+      ? src.calcTopicIds.map(String).filter(function (id) {
+          if (!id || seen[id]) return false;
+          seen[id] = true;
+          return true;
+        })
+      : [];
+    const out = {
+      calcCount: calcCount,
+      unitCount: unitCount,
+      calcSource: calcSource,
+      calcTopicIds: calcTopicIds,
+      calcStyle: calcStyle
+    };
+    if (src.updatedAt) out.updatedAt = String(src.updatedAt);
+    return out;
+  }
+
+  function normalizeInteropConfig(raw) {
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    const out = {
+      units: (src.units && typeof src.units === 'object') ? src.units : {},
+      lessons: (src.lessons && typeof src.lessons === 'object') ? src.lessons : {},
+      templates: (src.templates && typeof src.templates === 'object') ? src.templates : {},
+      gameByGrade: (src.gameByGrade && typeof src.gameByGrade === 'object') ? src.gameByGrade : {},
+      byChild: {}
+    };
+    if (src.byChild && typeof src.byChild === 'object') {
+      Object.keys(src.byChild).forEach(function (cid) {
+        const c = src.byChild[cid];
+        if (!c || typeof c !== 'object') return;
+        out.byChild[cid] = {
+          units: (c.units && typeof c.units === 'object') ? c.units : {},
+          lessons: (c.lessons && typeof c.lessons === 'object') ? c.lessons : {},
+          templates: (c.templates && typeof c.templates === 'object') ? c.templates : {},
+          gameByGrade: (c.gameByGrade && typeof c.gameByGrade === 'object') ? c.gameByGrade : {},
+          mountain: normalizeMountainConfig(c.mountain)
+        };
+      });
+    }
+    return out;
   }
 
   let activeFamilyId = 'local_guest';
@@ -118,12 +175,7 @@
       sheets: [],
       wrongNotes: [],
       solveEvents: [],
-      interopConfig: {
-        units: {},
-        lessons: {},
-        templates: {},
-        gameByGrade: {}
-      },
+      interopConfig: normalizeInteropConfig(null),
       updatedAt: nowISO()
     };
   }
@@ -179,13 +231,7 @@
         if (!Array.isArray(data.sheets)) data.sheets = [];
         if (!Array.isArray(data.wrongNotes)) data.wrongNotes = [];
         if (!Array.isArray(data.solveEvents)) data.solveEvents = [];
-        if (!data.interopConfig || typeof data.interopConfig !== 'object') {
-          data.interopConfig = { units: {}, lessons: {}, templates: {}, gameByGrade: {} };
-        }
-        if (!data.interopConfig.units) data.interopConfig.units = {};
-        if (!data.interopConfig.lessons) data.interopConfig.lessons = {};
-        if (!data.interopConfig.templates) data.interopConfig.templates = {};
-        if (!data.interopConfig.gameByGrade) data.interopConfig.gameByGrade = {};
+        data.interopConfig = normalizeInteropConfig(data.interopConfig);
       } catch (_) {
         data = base;
       }
@@ -629,7 +675,6 @@
     const evIdx = data.solveEvents.findIndex(function (e) { return e.id === evId; });
     if (evIdx >= 0) data.solveEvents.splice(evIdx, 1);
 
-    // 삭제된 학습지에서 기록된 오답 이력도 함께 정리
     for (let i = data.wrongNotes.length - 1; i >= 0; i--) {
       const w = data.wrongNotes[i];
       if (!w) continue;
@@ -701,7 +746,6 @@
       });
     });
 
-    // 회차 단위 그룹 집계로 오답노트 반영 (같은 학습지 내 즉시 자동 졸업 완전 차단)
     applySessionGroupsToWrongNotes(sheet.childId || activeChildId, items, {
       at: sheet.createdAt || ts,
       sheetId: sheet.id,
@@ -775,38 +819,123 @@
     return data.solveEvents.filter(function (e) { return e.childId === cid; }).map(deepClone);
   }
 
-  /* ---------- 4번 탭(DB·연동) 오버라이드 설정 ---------- */
+  /* ---------- 4번 탭(DB·연동) 아이별(byChild) 오버라이드 & 산 던전 연산/비연산 설정 ---------- */
+  function ensureChildInteropBucket(childId) {
+    ensureLoaded();
+    const cid = String(childId || activeChildId || 'p1');
+    if (!data.interopConfig || typeof data.interopConfig !== 'object') {
+      data.interopConfig = normalizeInteropConfig(null);
+    }
+    if (!data.interopConfig.byChild || typeof data.interopConfig.byChild !== 'object') {
+      data.interopConfig.byChild = {};
+    }
+    if (!data.interopConfig.byChild[cid] || typeof data.interopConfig.byChild[cid] !== 'object') {
+      data.interopConfig.byChild[cid] = {
+        units: {},
+        lessons: {},
+        templates: {},
+        gameByGrade: {},
+        mountain: normalizeMountainConfig(null)
+      };
+    }
+    const b = data.interopConfig.byChild[cid];
+    if (!b.units || typeof b.units !== 'object') b.units = {};
+    if (!b.lessons || typeof b.lessons !== 'object') b.lessons = {};
+    if (!b.templates || typeof b.templates !== 'object') b.templates = {};
+    if (!b.gameByGrade || typeof b.gameByGrade !== 'object') b.gameByGrade = {};
+    b.mountain = normalizeMountainConfig(b.mountain);
+    return { cid: cid, bucket: b };
+  }
+
   function getInteropConfig() {
     ensureLoaded();
     return deepClone(data.interopConfig);
   }
 
-  function setInteropOverride(scope, key, patch) {
+  function getInteropConfigForChild(childId) {
     ensureLoaded();
+    const cid = String(childId || activeChildId || 'p1');
+    const rootCfg = data.interopConfig || {};
+    const childCfg = (rootCfg.byChild && rootCfg.byChild[cid]) || {};
+    return deepClone({
+      units: Object.assign({}, rootCfg.units || {}, childCfg.units || {}),
+      lessons: Object.assign({}, rootCfg.lessons || {}, childCfg.lessons || {}),
+      templates: Object.assign({}, rootCfg.templates || {}, childCfg.templates || {}),
+      gameByGrade: Object.assign({}, rootCfg.gameByGrade || {}, childCfg.gameByGrade || {}),
+      mountain: normalizeMountainConfig(childCfg.mountain)
+    });
+  }
+
+  function setInteropOverride(scope, key, patch, childId) {
     const validScopes = { units: 'units', lessons: 'lessons', templates: 'templates', gameByGrade: 'gameByGrade' };
     const targetScope = validScopes[scope] || 'templates';
-    if (!data.interopConfig[targetScope]) data.interopConfig[targetScope] = {};
-    const bucket = data.interopConfig[targetScope];
+    const res = ensureChildInteropBucket(childId);
+    const cid = res.cid;
+    const bucket = res.bucket[targetScope];
     bucket[key] = Object.assign({}, bucket[key] || {}, patch || {}, { updatedAt: nowISO() });
     persistLocal();
-    notifyCloud('saveInteropOverride', { scope: targetScope, key: key, patch: bucket[key] }, 'interop_override');
+    notifyCloud('saveInteropOverride', { childId: cid, scope: targetScope, key: key, patch: bucket[key] }, 'interop_override');
     emitChange('interop_update');
     return deepClone(bucket[key]);
   }
 
-  function getInteropGameConfig(grade) {
-    ensureLoaded();
+  function setInteropBatch(sectionPatches, childId) {
+    if (!sectionPatches || typeof sectionPatches !== 'object') return null;
+    const res = ensureChildInteropBucket(childId);
+    const cid = res.cid;
+    const b = res.bucket;
+    const ts = nowISO();
+    const cloudPatch = {};
+    ['units', 'lessons', 'templates', 'gameByGrade'].forEach(function (sc) {
+      const map = sectionPatches[sc];
+      if (!map || typeof map !== 'object') return;
+      cloudPatch[sc] = {};
+      Object.keys(map).forEach(function (k) {
+        b[sc][k] = Object.assign({}, b[sc][k] || {}, map[k] || {}, { updatedAt: ts });
+        cloudPatch[sc][k] = b[sc][k];
+      });
+    });
+    if (sectionPatches.mountain && typeof sectionPatches.mountain === 'object') {
+      b.mountain = normalizeMountainConfig(Object.assign({}, b.mountain, sectionPatches.mountain, { updatedAt: ts }));
+      cloudPatch.mountain = b.mountain;
+    }
+    persistLocal();
+    notifyCloud('saveInteropChildPatch', { childId: cid, patch: cloudPatch }, 'interop_child_patch');
+    emitChange('interop_update');
+    return getInteropConfigForChild(cid);
+  }
+
+  function getInteropGameConfig(grade, childId) {
+    const eff = getInteropConfigForChild(childId);
     const g = String(Number(grade || 1));
-    const raw = (data.interopConfig.gameByGrade && data.interopConfig.gameByGrade[g]) || {};
+    const raw = (eff.gameByGrade && eff.gameByGrade[g]) || {};
     return {
       stageMode: raw.stageMode || 'review',
       prioritizeWrong: raw.prioritizeWrong !== false
     };
   }
 
-  function setInteropGameConfig(grade, patch) {
+  function setInteropGameConfig(grade, patch, childId) {
     const g = String(Number(grade || 1));
-    return setInteropOverride('gameByGrade', g, patch);
+    return setInteropOverride('gameByGrade', g, patch, childId);
+  }
+
+  function getMountainConfig(childId) {
+    ensureLoaded();
+    const cid = String(childId || activeChildId || 'p1');
+    const childCfg = (data.interopConfig.byChild && data.interopConfig.byChild[cid]) || {};
+    return normalizeMountainConfig(childCfg.mountain);
+  }
+
+  function setMountainConfig(patch, childId) {
+    const res = ensureChildInteropBucket(childId);
+    const cid = res.cid;
+    const next = normalizeMountainConfig(Object.assign({}, res.bucket.mountain, patch || {}, { updatedAt: nowISO() }));
+    res.bucket.mountain = next;
+    persistLocal();
+    notifyCloud('saveInteropChildPatch', { childId: cid, patch: { mountain: next } }, 'interop_child_patch');
+    emitChange('interop_update');
+    return deepClone(next);
   }
 
   /* ---------- 1클릭 프리셋(레시피) 관리 ---------- */
@@ -863,6 +992,50 @@
   }
 
   /* ---------- 클라우드 스냅샷 적용 & 게스트 병합 ---------- */
+  function mergeOverrideMap(localMap, remoteMap) {
+    const out = Object.assign({}, localMap || {});
+    Object.keys(remoteMap || {}).forEach(function (k) {
+      const r = remoteMap[k];
+      const l = out[k];
+      if (!l) {
+        out[k] = r;
+      } else {
+        const lt = String((l && l.updatedAt) || '');
+        const rt = String((r && r.updatedAt) || '');
+        if (rt >= lt) out[k] = r;
+      }
+    });
+    return out;
+  }
+
+  function mergeByChildInterop(localByChild, remoteByChild) {
+    const out = {};
+    const ids = {};
+    Object.keys(localByChild || {}).forEach(function (id) { ids[id] = true; });
+    Object.keys(remoteByChild || {}).forEach(function (id) { ids[id] = true; });
+
+    Object.keys(ids).forEach(function (cid) {
+      const l = (localByChild && localByChild[cid]) || {};
+      const r = (remoteByChild && remoteByChild[cid]) || {};
+      const lM = l.mountain ? normalizeMountainConfig(l.mountain) : null;
+      const rM = r.mountain ? normalizeMountainConfig(r.mountain) : null;
+      let mergedMountain;
+      if (!lM && !rM) mergedMountain = normalizeMountainConfig(null);
+      else if (!lM) mergedMountain = rM;
+      else if (!rM) mergedMountain = lM;
+      else mergedMountain = String(rM.updatedAt || '') >= String(lM.updatedAt || '') ? rM : lM;
+
+      out[cid] = {
+        units: mergeOverrideMap(l.units, r.units),
+        lessons: mergeOverrideMap(l.lessons, r.lessons),
+        templates: mergeOverrideMap(l.templates, r.templates),
+        gameByGrade: mergeOverrideMap(l.gameByGrade, r.gameByGrade),
+        mountain: mergedMountain
+      };
+    });
+    return out;
+  }
+
   function applyRemoteSnapshot(remote) {
     ensureLoaded();
     if (!remote || typeof remote !== 'object') return;
@@ -881,11 +1054,14 @@
       data.solveEvents = mergeById(data.solveEvents, remote.solveEvents, 'playedAt').slice(0, MAX_EVENTS);
     }
     if (remote.interopConfig && typeof remote.interopConfig === 'object') {
+      const loc = normalizeInteropConfig(data.interopConfig);
+      const rem = normalizeInteropConfig(remote.interopConfig);
       data.interopConfig = {
-        units: Object.assign({}, data.interopConfig.units, remote.interopConfig.units || {}),
-        lessons: Object.assign({}, data.interopConfig.lessons, remote.interopConfig.lessons || {}),
-        templates: Object.assign({}, data.interopConfig.templates, remote.interopConfig.templates || {}),
-        gameByGrade: Object.assign({}, data.interopConfig.gameByGrade, remote.interopConfig.gameByGrade || {})
+        units: mergeOverrideMap(loc.units, rem.units),
+        lessons: mergeOverrideMap(loc.lessons, rem.lessons),
+        templates: mergeOverrideMap(loc.templates, rem.templates),
+        gameByGrade: mergeOverrideMap(loc.gameByGrade, rem.gameByGrade),
+        byChild: mergeByChildInterop(loc.byChild, rem.byChild)
       };
     }
     persistLocal();
@@ -972,6 +1148,7 @@
     ensureLoaded();
     data = Object.assign(createDefaultCache(), deepClone(nextData || {}));
     data.device.id = getOrCreateDeviceId();
+    data.interopConfig = normalizeInteropConfig(data.interopConfig);
     if (!Array.isArray(data.recipes) || !data.recipes.length) {
       data.recipes = DEFAULT_RECIPES.map(normalizeRecipe);
     } else {
@@ -1029,9 +1206,13 @@
     ingestExternalSolveEvent: ingestExternalSolveEvent,
     getSolveEventsForChild: getSolveEventsForChild,
     getInteropConfig: getInteropConfig,
+    getInteropConfigForChild: getInteropConfigForChild,
     setInteropOverride: setInteropOverride,
+    setInteropBatch: setInteropBatch,
     getInteropGameConfig: getInteropGameConfig,
     setInteropGameConfig: setInteropGameConfig,
+    getMountainConfig: getMountainConfig,
+    setMountainConfig: setMountainConfig,
     applyRemoteSnapshot: applyRemoteSnapshot,
     readPendingQueue: readPendingQueue,
     writePendingQueue: writePendingQueue,

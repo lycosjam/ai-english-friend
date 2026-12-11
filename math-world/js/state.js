@@ -1,6 +1,6 @@
 /* =========================================================
    js/state.js · 올림포스 3D 수학 월드 전용 상태 관리 (기존 올림푸스 게임과 100% 독립)
-   - 산 던전 10문제 기준 판정: 9+ GREAT(+25C) · 7~8 GOOD(+10C) · 6 이하 RETRY
+   - math-bank 아이 프로필(p1=2학년, p2=1학년 · 이름/학년/목록) 자동 동기화 연동
    ========================================================= */
 (function (global) {
   'use strict';
@@ -22,10 +22,10 @@
   const LEVEL_UP_BONUS_CASH = 25;
 
   const RARITY_ECONOMY = {
-    common:    { id: 'common',    label: '일반', price: 100,  hits: 6, attack: 1, itemWeight: 20, color: '#22C55E', bg: '#DCFCE7' },
-    rare:      { id: 'rare',      label: '희귀', price: 300,  hits: 4, attack: 2, itemWeight: 10, color: '#3B82F6', bg: '#DBEAFE' },
-    epic:      { id: 'epic',      label: '영웅', price: 700,  hits: 2, attack: 3, itemWeight: 4,  color: '#9333EA', bg: '#F3E8FF' },
-    legendary: { id: 'legendary', label: '전설', price: 1500, hits: 1, attack: 5, itemWeight: 1,  color: '#F59E0B', bg: '#FEF3C7' }
+    common: { id: 'common', label: '일반', price: 100, hits: 6, attack: 1, itemWeight: 20, color: '#22C55E', bg: '#DCFCE7' },
+    rare: { id: 'rare', label: '희귀', price: 300, hits: 4, attack: 2, itemWeight: 10, color: '#3B82F6', bg: '#DBEAFE' },
+    epic: { id: 'epic', label: '영웅', price: 700, hits: 2, attack: 3, itemWeight: 4, color: '#9333EA', bg: '#F3E8FF' },
+    legendary: { id: 'legendary', label: '전설', price: 1500, hits: 1, attack: 5, itemWeight: 1, color: '#F59E0B', bg: '#FEF3C7' }
   };
 
   function getTodayDateStr() {
@@ -43,9 +43,9 @@
   function sanitizeStageProgress(raw) {
     const base = makeDefaultStageProgress();
     if (!raw || typeof raw !== 'object') return base;
-    base.stars = Math.max(0, Math.min(3.0, Math.round((Number(raw.stars) || 0) * 100) / 100));
-    base.failStreak = Math.max(0, Math.floor(Number(raw.failStreak) || 0));
-    base.mastered = !!raw.mastered || base.stars >= 3.0;
+    base.stars = Math.max(0, Math.min(5, Math.floor(Number(raw.stars) || 0)));
+    base.failStreak = 0;
+    base.mastered = base.stars >= 5;
     if (raw.bestRecordSec != null && Number.isFinite(Number(raw.bestRecordSec)) && Number(raw.bestRecordSec) > 0) {
       base.bestRecordSec = Math.round(Number(raw.bestRecordSec) * 100) / 100;
     } else {
@@ -54,12 +54,19 @@
     return base;
   }
 
-  function makeDefaultProfile(name, grade) {
-    const g = Number(grade) === 2 ? 2 : 1;
+  function defaultGradeForProfileId(pid) {
+    // math-bank 기본값과 일치: p1(아이 1)=2학년, p2(아이 2)=1학년
+    return String(pid) === 'p2' ? 1 : 2;
+  }
+
+  function makeDefaultProfile(name, grade, bankGrade) {
+    const bg = Math.max(1, Math.min(3, Number(bankGrade || grade || 1)));
+    const g = bg >= 2 ? 2 : 1;
     return {
-      version: 4,
+      version: 5,
       name: String(name || '아이 1'),
       grade: g,
+      bankGrade: bg,
       cash: 0,
       stageIndex: 0,
       maxStageIndex: 0,
@@ -136,25 +143,27 @@
       const saved = global.localStorage.getItem(ACTIVE_PROFILE_KEY);
       if (saved && profilesList.some(function (p) { return p.id === saved; })) return saved;
       const legG = global.localStorage.getItem(LEGACY_GRADE_KEY);
-      if (legG === '2' && profilesList.some(function (p) { return p.id === 'p2'; })) return 'p2';
+      if (legG === '2' && profilesList.some(function (p) { return p.id === 'p1'; })) return 'p1';
     } catch (_) {}
     return profilesList[0] ? profilesList[0].id : 'p1';
   }
 
   function loadProfileById(pid) {
     const meta = profilesList.find(function (m) { return m.id === pid; }) || { id: pid, name: pid === 'p2' ? '아이 2' : '아이 1' };
-    const defaultGrade = pid === 'p2' ? 2 : 1;
-    const base = makeDefaultProfile(meta.name, defaultGrade);
+    const defaultGrade = defaultGradeForProfileId(pid);
+    const base = makeDefaultProfile(meta.name, defaultGrade, defaultGrade);
     try {
       let raw = global.localStorage.getItem(getProfileStoreKey(pid));
       if (!raw && (pid === 'p1' || pid === 'p2')) {
-        raw = global.localStorage.getItem(LEGACY_STORE_PREFIX + (pid === 'p2' ? '2' : '1'));
+        raw = global.localStorage.getItem(LEGACY_STORE_PREFIX + (pid === 'p2' ? '1' : '2'));
       }
       if (raw) {
         const p = JSON.parse(raw);
         if (p && typeof p === 'object') {
           base.name = meta.name;
+          const storedBankGrade = p.bankGrade != null ? Math.max(1, Math.min(3, Number(p.bankGrade) || defaultGrade)) : null;
           base.grade = Number(p.grade) === 2 ? 2 : (Number(p.grade) === 1 ? 1 : defaultGrade);
+          base.bankGrade = storedBankGrade || base.grade;
           base.cash = Math.max(0, Math.floor(Number(p.cash) || 0));
           base.stageIndex = Math.max(0, Math.floor(Number(p.stageIndex) || 0));
           base.maxStageIndex = Math.max(base.stageIndex, Math.floor(Number(p.maxStageIndex) || 0));
@@ -226,15 +235,7 @@
     const curMax = base.grade === 2 ? g2Max : g1Max;
     base.maxStageIndex = Math.max(base.stageIndex, Math.min(curMax - 1, base.maxStageIndex));
 
-    [1, 2].forEach(function (gr) {
-      const unlockedUntil = Math.max(base.stageIndexByGrade[gr] || 0, base.grade === gr ? (base.maxStageIndex || 0) : 0);
-      for (let i = 0; i < unlockedUntil; i++) {
-        const key = String(i);
-        const cur = base.mountainProgress[gr][key];
-        if (!cur) base.mountainProgress[gr][key] = { stars: 2.0, failStreak: 0, mastered: false, bestRecordSec: null };
-        else if (cur.stars < 2.0) cur.stars = 2.0;
-      }
-    });
+    // 5단계 단판 별 보상 체계: 별 누적·자동 해금 미사용
 
     if (!base.g2ResetV4Done) {
       if (base.grade === 2) {
@@ -272,10 +273,82 @@
     return runtimeState;
   }
 
+  /* ---------- math-bank 아이 프로필 양방향 동기화 ---------- */
+  function syncFromMathBank(explicitChildren) {
+    if (!profilesList.length) profilesList = loadProfilesList();
+    let children = Array.isArray(explicitChildren) ? explicitChildren : null;
+    if (!children && global.MathBank && global.MathBank.state && typeof global.MathBank.state.getChildren === 'function') {
+      children = global.MathBank.state.getChildren();
+    }
+    if (!Array.isArray(children) || !children.length) return false;
+
+    const nextList = [];
+    const seen = {};
+    children.forEach(function (c, idx) {
+      if (!c || c.archived) return;
+      const cid = String(c.id || ('p' + (idx + 1)));
+      if (seen[cid]) return;
+      seen[cid] = true;
+      const cname = String(c.name || ('아이 ' + (idx + 1))).trim() || ('아이 ' + (idx + 1));
+      const bGrade = Math.max(1, Math.min(3, Number(c.grade || defaultGradeForProfileId(cid))));
+      const wGrade = bGrade >= 2 ? 2 : 1;
+
+      nextList.push({ id: cid, name: cname });
+
+      const target = (cid === activeProfileId && profile) ? profile : loadProfileById(cid);
+      let dirty = false;
+      if (target.name !== cname) {
+        target.name = cname;
+        dirty = true;
+      }
+      if (target.bankGrade !== bGrade) {
+        target.bankGrade = bGrade;
+        dirty = true;
+      }
+      if (target.grade !== wGrade) {
+        target.stageIndexByGrade = target.stageIndexByGrade || { 1: 0, 2: 0 };
+        target.stageIndexByGrade[target.grade] = target.stageIndex;
+        target.grade = wGrade;
+        const maxLen = WorldApp.stages ? WorldApp.stages.getStages(wGrade).length : 1;
+        target.stageIndex = Math.max(0, Math.min(maxLen - 1, Number(target.stageIndexByGrade[wGrade]) || 0));
+        dirty = true;
+      }
+      if (dirty) {
+        saveProfileById(cid, target);
+      }
+    });
+
+    if (!nextList.length) return false;
+    profilesList = nextList;
+    saveProfilesList();
+
+    if (!profilesList.some(function (m) { return m.id === activeProfileId; })) {
+      activeProfileId = profilesList[0].id;
+      profile = loadProfileById(activeProfileId);
+      save();
+      sync3DUnequipRuntime();
+    } else if (profile) {
+      save();
+    }
+    return true;
+  }
+
+  function pushProfilePatchToMathBank(pid, patch) {
+    try {
+      const MB = global.MathBank;
+      if (!MB || !MB.state || typeof MB.state.updateChild !== 'function') return;
+      const existing = (MB.state.getChildren ? MB.state.getChildren(true) : []).find(function (c) { return c.id === pid; });
+      if (existing) {
+        MB.state.updateChild(pid, patch);
+      }
+    } catch (_) {}
+  }
+
   function init() {
     profilesList = loadProfilesList();
     activeProfileId = loadActiveProfileId();
     profile = loadProfileById(activeProfileId);
+    syncFromMathBank();
     saveProfilesList();
     save();
     sync3DUnequipRuntime();
@@ -294,7 +367,7 @@
     if (!profilesList.length) init();
     return profilesList.map(function (m) {
       const p = m.id === activeProfileId && profile ? profile : loadProfileById(m.id);
-      return { id: m.id, name: m.name, grade: p.grade };
+      return { id: m.id, name: m.name, grade: p.grade, bankGrade: p.bankGrade || p.grade };
     });
   }
 
@@ -334,6 +407,7 @@
       other.name = cleaned;
       saveProfileById(pid, other);
     }
+    pushProfilePatchToMathBank(pid, { name: cleaned });
     return cleaned;
   }
 
@@ -341,9 +415,16 @@
     return get().grade === 2 ? 2 : 1;
   }
 
+  function getBankGrade() {
+    const s = get();
+    return Math.max(1, Math.min(3, Number(s.bankGrade || s.grade || 1)));
+  }
+
   function setGrade(nextGrade) {
     const s = get();
-    const g = Number(nextGrade) === 2 ? 2 : 1;
+    const bg = Math.max(1, Math.min(3, Number(nextGrade) || 1));
+    const g = bg >= 2 ? 2 : 1;
+    s.bankGrade = bg;
     if (g !== s.grade) {
       s.stageIndexByGrade = s.stageIndexByGrade || { 1: 0, 2: 0 };
       s.stageIndexByGrade[s.grade] = s.stageIndex;
@@ -351,8 +432,9 @@
       const maxLen = WorldApp.stages ? WorldApp.stages.getStages(g).length : 1;
       s.stageIndex = Math.max(0, Math.min(maxLen - 1, Number(s.stageIndexByGrade[g]) || 0));
       s.activeDungeon = null;
-      save();
     }
+    save();
+    pushProfilePatchToMathBank(activeProfileId, { grade: bg });
     return s;
   }
 
@@ -664,92 +746,53 @@
   function getUnlockedMountainStageCount(grade) {
     const s = get();
     const g = Number(grade) === 2 ? 2 : (s.grade === 2 ? 2 : 1);
-    const total = WorldApp.stages ? WorldApp.stages.getStages(g).length : 1;
-    let unlocked = 1;
-    for (let i = 0; i < total - 1; i++) {
-      if (getMountainProgress(g, i).stars >= 2.0) unlocked = Math.max(unlocked, i + 2);
-      else break;
-    }
-    const curStageIdx = (s.stageIndexByGrade && s.stageIndexByGrade[g] != null)
-      ? Math.max(0, Math.floor(Number(s.stageIndexByGrade[g]) || 0))
-      : 0;
-    unlocked = Math.max(unlocked, Math.min(total, curStageIdx + 1));
-    return Math.min(total, unlocked);
+    return WorldApp.stages ? WorldApp.stages.getStages(g).length : 1;
   }
 
-  function isMountainStageUnlocked(grade, stageIndex) {
-    const idx = Math.max(0, Math.floor(Number(stageIndex) || 0));
-    if (idx === 0) return true;
-    return idx < getUnlockedMountainStageCount(grade);
+  function isMountainStageUnlocked() {
+    return true;
   }
 
   function applyDungeonClear(firstTryCorrect, totalQuestions, stageIndexOverride) {
     const s = get();
     const g = s.grade === 2 ? 2 : 1;
     const total = Math.max(1, Number(totalQuestions) || DUNGEON_QUESTION_COUNT);
+    const correct = Math.max(0, Math.min(total, Math.floor(Number(firstTryCorrect) || 0)));
     const stagesList = WorldApp.stages.getStages(g);
     const targetIdx = Math.max(0, Math.min(stagesList.length - 1, stageIndexOverride != null ? Math.floor(Number(stageIndexOverride) || 0) : s.stageIndex));
     const prog = ensureMountainProgressSlot(s, g, targetIdx);
-    const prevStars = prog.stars;
-    const ratio = firstTryCorrect / total;
+    const ratio = correct / total;
 
-    let tier = 'retry';
-    let baseStars = 0;
-    let tierBonusCash = 0;
-    let baseBoxes = 0;
+    // 5단계 단판 별 보상 체계 (완화안: 완주만 해도 최소 1별 + 상자 1개, 만점 시 5별 + 상자 2개)
+    let stars = 1;
+    let tier = 'star1';
+    let tierLabel = '끝까지 해냈어!';
+    let tierBonusCash = 10;
+    let baseBoxes = 1;
 
-    if (firstTryCorrect >= total) {
-      tier = 'perfect'; baseStars = 1.5; tierBonusCash = 35; baseBoxes = 2;
-    } else if (firstTryCorrect >= 9 || ratio >= 0.85) {
-      tier = 'great'; baseStars = 1.0; tierBonusCash = 25; baseBoxes = 1;
-    } else if (firstTryCorrect >= 7 || ratio >= 0.65) {
-      tier = 'good'; baseStars = 0.5; tierBonusCash = 10; baseBoxes = 1;
-    } else {
-      tier = 'retry'; baseStars = 0; tierBonusCash = 0; baseBoxes = 0;
+    if (correct >= total) {
+      stars = 5; tier = 'star5'; tierLabel = '퍼펙트 영웅!'; tierBonusCash = 50; baseBoxes = 2;
+    } else if (ratio >= 0.8) {
+      stars = 4; tier = 'star4'; tierLabel = '최고의 실력!'; tierBonusCash = 35; baseBoxes = 1;
+    } else if (ratio >= 0.6) {
+      stars = 3; tier = 'star3'; tierLabel = '멋진 모험가!'; tierBonusCash = 25; baseBoxes = 1;
+    } else if (ratio >= 0.4) {
+      stars = 2; tier = 'star2'; tierLabel = '씩씩한 도전자!'; tierBonusCash = 15; baseBoxes = 1;
     }
 
     const daily = getDailyMountainClears();
     const isDailyPeak = daily.count < 3;
-    const earnedStars = isDailyPeak ? baseStars : Math.round(baseStars * 0.5 * 100) / 100;
     const earnedBoxes = isDailyPeak ? baseBoxes : 0;
     s.dailyMountainClears = { date: daily.date, count: daily.count + 1 };
 
-    const newStars = Math.min(3.0, Math.round((prevStars + earnedStars) * 100) / 100);
-    prog.stars = newStars;
+    // 최고 단판 별 기록만 보존 (자동 진급·강등 없음)
+    const prevBestStars = Math.max(0, Math.min(5, Math.floor(Number(prog.stars) || 0)));
+    prog.stars = Math.max(prevBestStars, stars);
+    prog.failStreak = 0;
+    prog.mastered = prog.stars >= 5;
 
-    let outcome = 'stay', unlockedNext = false, newlyMastered = false, masterBonusCash = 0, masterBonusBoxes = 0;
-    if (tier === 'retry') {
-      prog.failStreak = (prog.failStreak || 0) + 1;
-      if (prog.stars === 0 && prog.failStreak >= 2 && targetIdx > 0) {
-        prog.failStreak = 0;
-        s.stageIndex = targetIdx - 1;
-        outcome = 'down';
-      }
-    } else {
-      prog.failStreak = 0;
-    }
-
-    if (prevStars < 2.0 && newStars >= 2.0 && targetIdx < stagesList.length - 1) {
-      unlockedNext = true;
-      if (s.stageIndex <= targetIdx) s.stageIndex = targetIdx + 1;
-      outcome = 'up';
-    }
-
-    if (!prog.mastered && newStars >= 3.0) {
-      prog.mastered = true;
-      newlyMastered = true;
-      masterBonusCash = 100;
-      masterBonusBoxes = 2;
-      outcome = 'master';
-    }
-
-    const totalBonusCash = tierBonusCash + masterBonusCash;
-    const totalBoxes = earnedBoxes + masterBonusBoxes;
-    s.cash += totalBonusCash;
-    s.pendingBoxes += totalBoxes;
-    s.stageIndexByGrade = s.stageIndexByGrade || { 1: 0, 2: 0 };
-    s.stageIndexByGrade[g] = s.stageIndex;
-    s.maxStageIndex = Math.max(s.maxStageIndex, s.stageIndex);
+    s.cash += tierBonusCash;
+    s.pendingBoxes += earnedBoxes;
     s.dungeonClears += 1;
     s.totalSolved += total;
     s.dungeonCycle = s.dungeonCycle || { mountain: 0, desert: 0 };
@@ -758,10 +801,22 @@
     save();
 
     return {
-      outcome, tier, prevStars, newStars, earnedStars, isDailyPeak,
+      outcome: 'clear',
+      tier: tier,
+      tierLabel: tierLabel,
+      stars: stars,
+      maxStars: 5,
+      bestStars: prog.stars,
+      isDailyPeak: isDailyPeak,
       dailyClearCount: s.dailyMountainClears.count,
-      unlockedNext, newlyMastered, tierBonusCash, masterBonusCash,
-      levelUpBonus: totalBonusCash, earnedBoxes, masterBonusBoxes, totalBoxes,
+      unlockedNext: false,
+      newlyMastered: false,
+      tierBonusCash: tierBonusCash,
+      masterBonusCash: 0,
+      levelUpBonus: tierBonusCash,
+      earnedBoxes: earnedBoxes,
+      masterBonusBoxes: 0,
+      totalBoxes: earnedBoxes,
       prevStage: WorldApp.stages.getStage(g, targetIdx),
       nextStage: WorldApp.stages.getStage(g, s.stageIndex),
       pendingBoxes: s.pendingBoxes
@@ -997,8 +1052,8 @@
       return true;
     }
     if (snap.g1 && snap.g2) {
-      saveProfileById('p1', snap.g1); saveProfileById('p2', snap.g2);
-      activeProfileId = snap.activeGrade === 2 ? 'p2' : 'p1';
+      saveProfileById('p2', snap.g1); saveProfileById('p1', snap.g2);
+      activeProfileId = snap.activeGrade === 2 ? 'p1' : 'p2';
       profile = loadProfileById(activeProfileId);
       save(); sync3DUnequipRuntime();
       return true;
@@ -1015,8 +1070,8 @@
 
   WorldApp.state = {
     DUNGEON_QUESTION_COUNT, CASH_PER_QUESTION, LEVEL_UP_BONUS_CASH, RARITY_ECONOMY,
-    init, get, save, getProfiles, getActiveProfileId, getProfileName, switchProfile, renameProfile,
-    getGrade, setGrade, getRarityInfo, getItemPrice, getWeaponHitsByRarity, getWeaponMiningHits,
+    init, get, save, syncFromMathBank, getProfiles, getActiveProfileId, getProfileName, switchProfile, renameProfile,
+    getGrade, getBankGrade, setGrade, getRarityInfo, getItemPrice, getWeaponHitsByRarity, getWeaponMiningHits,
     getWeaponAttackByRarity, getWeaponAttackPower, getDungeonWaveType, calcQuestionCash, addCash, spendCash,
     isMyHomeUnlocked, setMyHomeUnlocked, isArcadeUnlocked, setArcadeUnlocked, isPokemonUnlocked, setPokemonUnlocked,
     getEnglishTtsRate, setEnglishTtsRate, getPlayLimitMinutes, setPlayLimitMinutes, getPlayTimeStatus,

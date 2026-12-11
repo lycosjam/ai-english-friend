@@ -1,5 +1,5 @@
 /* =========================================================
-   js/quiz.js · 산 던전(연산 7 + 단원 3) & 사막 던전(상식 7 + 오늘의 영단어 3) 퀴즈 팝업
+   js/quiz.js · 산 던전(연산/단원 맞춤 출제 · 5단계 별 보상) & 사막 던전(상식 7 + 영단어 3) 퀴즈 팝업
    ========================================================= */
 (function (global) {
   'use strict';
@@ -32,15 +32,30 @@
     }
     const rawHtml = v.html || ('<b>' + (q.prompt || '계산해 보세요') + '</b>');
     const filled = rawHtml.replace(
-      /<span class="inline-blank"[^"]*><\/span>/g,
+      /<span class="inline-blank[^"]*"[^>]*><\/span>/g,
       '<span class="inline-blank" id="q-typed-slot">' + (shown || '?') + '</span>'
     );
     return '<div class="quiz-formula">' + filled + '</div>';
   }
 
+  function renderStarIcons(stars, maxStars) {
+    const total = maxStars || 5;
+    const val = Math.max(0, Math.min(total, Math.floor(Number(stars) || 0)));
+    let html = '<span class="m-stars-row" aria-label="별 ' + val + '개 / ' + total + '개" style="display:inline-flex;gap:2px;align-items:center;">';
+    for (let i = 1; i <= total; i++) {
+      if (i <= val) {
+        html += '<span class="m-star is-full" style="color:#F59E0B;text-shadow:0 1px 2px rgba(245,158,11,0.35);">★</span>';
+      } else {
+        html += '<span class="m-star is-empty" style="color:#FCD34D;opacity:0.42;">★</span>';
+      }
+    }
+    html += '</span>';
+    return html;
+  }
+
   function openQuestionModal(opts) {
     const q = opts.question;
-    const stage = opts.stage;
+    const stage = opts.stage || { grade: 1, index: 0, shortLabel: '산 던전' };
     const rockNo = opts.rockNo;
     const totalRocks = opts.totalRocks;
     const qCash = Number(q.cashReward) || (q.kind === 'unit' ? 10 : 5);
@@ -48,13 +63,13 @@
     const onWrong = opts.onWrong || function () {};
     const onCancel = opts.onCancel || function () {};
     const onOpenStageSelect = typeof opts.onOpenStageSelect === 'function' ? opts.onOpenStageSelect : null;
-    const prog = (WorldApp.state && WorldApp.state.getMountainProgress)
-      ? WorldApp.state.getMountainProgress(stage.grade, stage.index)
-      : { stars: 0 };
-    const stageTagInner = escHtml(stage.shortLabel) + ' ' + renderStarIcons(prog.stars);
-    const stageTagHtml = onOpenStageSelect
-      ? '<button type="button" class="quiz-stage-tag is-clickable" id="q-stage-tag-btn" title="단계 선택">' + stageTagInner + '</button>'
-      : '<span class="quiz-stage-tag">' + stageTagInner + '</span>';
+
+    const topTagLabel = q.kind === 'unit'
+      ? ('📘 ' + (q.grade ? (q.grade + '학년 ') : '') + '단원풀이')
+      : (q.gradeLabel ? escHtml(q.gradeLabel) : escHtml(stage.shortLabel));
+    const stageTagHtml = (onOpenStageSelect && q.kind !== 'unit')
+      ? '<button type="button" class="quiz-stage-tag is-clickable" id="q-stage-tag-btn" title="단계 선택">' + topTagLabel + '</button>'
+      : '<span class="quiz-stage-tag">' + topTagLabel + '</span>';
 
     const isChoiceUnit = q.kind === 'unit' && q.inputType === 'choice' && Array.isArray(q.options) && q.options.length >= 2;
     let typed = '';
@@ -238,7 +253,7 @@
         refreshTyped();
       } else if (k === 'ok') {
         submitKeypadAnswer();
-      } else if (typed.length < 4) {
+      } else if (typed.length < 5) {
         typed += k;
         refreshTyped();
       }
@@ -273,98 +288,71 @@
     }
   }
 
-  function renderStarIcons(stars) {
-    const val = Math.max(0, Math.min(3.0, Number(stars) || 0));
-    let html = '<span class="m-stars-row" aria-label="별 ' + val.toFixed(1) + '점">';
-    for (let i = 1; i <= 3; i++) {
-      if (val >= i) {
-        html += '<span class="m-star is-full">★</span>';
-      } else if (val >= i - 0.5) {
-        html += '<span class="m-star is-half">★</span>';
-      } else {
-        html += '<span class="m-star is-empty">☆</span>';
-      }
-    }
-    html += '</span>';
-    return html;
-  }
-
   function openClearSummaryModal(summary, onOpenBox, onReturnHub, onNextStage, onRetrySame) {
     const root = getModalRoot();
-    const tierMeta = {
-      perfect: { label: 'PERFECT! (100%)', ico: '🏆', cls: 'is-perfect' },
-      great:   { label: 'GREAT! (90%+)', ico: '🌟', cls: 'is-great' },
-      good:    { label: 'GOOD! (70%+)', ico: '👍', cls: 'is-good' },
-      retry:   { label: 'RETRY', ico: '🌱', cls: 'is-retry' }
-    }[summary.tier || 'good'] || { label: '클리어!', ico: '🏆', cls: 'is-good' };
+    const stars = Math.max(1, Math.min(5, Math.floor(Number(summary.stars) || 1)));
+    const tierStyles = {
+      5: { ico: '🏆', label: '퍼펙트 영웅! (만점)', cls: 'is-perfect', bg: '#FEF3C7', border: '#F59E0B', color: '#B45309' },
+      4: { ico: '🌟', label: '최고의 실력!', cls: 'is-great', bg: '#DBEAFE', border: '#3B82F6', color: '#1D4ED8' },
+      3: { ico: '✨', label: '멋진 모험가!', cls: 'is-good', bg: '#DCFCE7', border: '#22C55E', color: '#15803D' },
+      2: { ico: '💪', label: '씩씩한 도전자!', cls: 'is-good', bg: '#E0F2FE', border: '#38BDF8', color: '#0369A1' },
+      1: { ico: '🌱', label: '끝까지 해냈어!', cls: 'is-good', bg: '#F0FDF4', border: '#4ADE80', color: '#166534' }
+    };
+    const meta = tierStyles[stars] || tierStyles[1];
 
-    const prevStars = Number(summary.prevStars || 0);
-    const newStars = Number(summary.newStars || 0);
-    const earnedStars = Number(summary.earnedStars || 0);
-    const prevPct = Math.round((prevStars / 3.0) * 100);
-    const newPct = Math.round((newStars / 3.0) * 100);
-    const totalCash = (summary.earnedCash || 0) + (summary.levelUpBonus || 0);
-    const totalBoxes = Number(summary.totalBoxes != null ? summary.totalBoxes : 1);
+    const earnedCash = Number(summary.earnedCash || 0);
+    const bonusCash = Number(summary.tierBonusCash != null ? summary.tierBonusCash : (summary.levelUpBonus || 0));
+    const totalCash = earnedCash + bonusCash;
+    const totalBoxes = Number(summary.totalBoxes != null ? summary.totalBoxes : 0);
+
+    const modalTitle = summary.customTitle
+      ? summary.customTitle
+      : (summary.prevStage ? summary.prevStage.shortLabel : '산 던전');
 
     const pills = [];
-    if (summary.newlyMastered) {
-      pills.push('<div class="refund-pill is-master">👑 3성 마스터 달성! 완주 보너스 +100 캐쉬 · 보물상자 +2개!</div>');
-    }
-    if (summary.unlockedNext && summary.nextStage) {
-      pills.push('<div class="refund-pill">🔓 2.0별 돌파! 다음 단계 해금: ' + escHtml(summary.nextStage.shortLabel) + '</div>');
-    }
-    if (summary.outcome === 'down' && summary.nextStage) {
-      pills.push('<div class="refund-pill" style="background:#EFF6FF;border-color:#60A5FA;color:#1D4ED8;">🌱 기초를 탄탄히! ' + escHtml(summary.nextStage.shortLabel) + '에서 복습하자!</div>');
-    }
-    if (!summary.isDailyPeak) {
-      pills.push('<div class="refund-pill is-peak-warn">⚡ 오늘 ' + summary.dailyClearCount + '회차 등반 (일일 피크 3회 이후: 별 0.5배 · 일반 상자 미지급)</div>');
+    pills.push(
+      '<div class="refund-pill" style="background:#EFF6FF;border-color:#93C5FD;color:#1D4ED8;">' +
+        '⭐ 별 ' + stars + '개 보상! 클리어 보너스 +' + bonusCash + 'C (문제 보상 +' + earnedCash + 'C 포함)' +
+      '</div>'
+    );
+    if (summary.isDailyPeak) {
+      pills.push(
+        '<div class="refund-pill is-peak-ok">' +
+          '🎁 오늘 보상 상자 ' + summary.dailyClearCount + ' / 3회 (보물상자 +' + totalBoxes + '개 지급!)' +
+        '</div>'
+      );
     } else {
-      pills.push('<div class="refund-pill is-peak-ok">🔥 오늘 일일 피크 등반 ' + summary.dailyClearCount + ' / 3회 (별 100% + 상자 지급!)</div>');
+      pills.push(
+        '<div class="refund-pill is-peak-warn">' +
+          '⚡ 오늘 ' + summary.dailyClearCount + '회차 완주 (하루 3회 상자 보상 완료 · 별과 캐쉬는 계속 지급!)' +
+        '</div>'
+      );
     }
 
     const canOpenBox = (summary.pendingBoxes || 0) > 0;
     const prevIdx = summary.prevStage ? summary.prevStage.index : 0;
-    const grade = summary.prevStage ? summary.prevStage.grade : 1;
-    const totalStages = WorldApp.stages ? WorldApp.stages.getStages(grade).length : 1;
-    const hasNextStage = newStars >= 2.0 && prevIdx < totalStages - 1;
-
-    let actionBtnsHtml = '';
-    if (hasNextStage) {
-      actionBtnsHtml += '<button type="button" class="w-primary-btn is-green" id="res-next-stage" style="width:100%;">다음 단계로 가기 ▶</button>';
-      if (newStars < 3.0) {
-        actionBtnsHtml += '<button type="button" class="w-primary-btn" id="res-retry-same" style="width:100%;background:#F59E0B;">⭐ 별 3개 채우기 (한 번 더)</button>';
-      }
-    } else {
-      actionBtnsHtml += '<button type="button" class="w-primary-btn is-green" id="res-retry-same" style="width:100%;">⛰️ 계속 도전하기</button>';
-    }
 
     root.innerHTML =
       '<div class="w-backdrop">' +
         '<div class="w-modal" role="dialog" aria-modal="true" aria-label="산 던전 클리어">' +
           '<div class="w-modal-head">' +
-            '<h2 class="w-modal-title">⛰️ ' + escHtml(summary.prevStage ? summary.prevStage.shortLabel : '산 던전') + ' 클리어!</h2>' +
+            '<h2 class="w-modal-title">⛰️ ' + escHtml(modalTitle) + ' 완료!</h2>' +
           '</div>' +
           '<div class="w-modal-body">' +
             '<div class="result-box">' +
-              '<div class="result-tier-badge ' + tierMeta.cls + '">' + tierMeta.ico + ' ' + tierMeta.label + '</div>' +
-              '<h3 class="result-headline">' + summary.firstTryCorrect + ' / ' + summary.totalQuestions + ' 문제 첫 시도 정답!</h3>' +
-              '<div class="mastery-gauge-card">' +
-                '<div class="mastery-gauge-top">' +
-                  renderStarIcons(newStars) +
-                  '<span class="mastery-star-num">' + newStars.toFixed(1) + ' / 3.0' + (earnedStars > 0 ? (' <b class="mastery-plus">(+' + earnedStars.toFixed(earnedStars % 0.5 === 0 ? 1 : 2) + ')</b>') : '') + '</span>' +
-                '</div>' +
-                '<div class="mastery-bar-track">' +
-                  '<div class="mastery-bar-fill" id="res-star-bar" style="width:' + prevPct + '%;"></div>' +
-                  '<div class="mastery-bar-mark" style="left:66.6%;" title="2.0별 다음 단계 해금"></div>' +
-                '</div>' +
-                '<div class="mastery-bar-legend"><span>0</span><span>2.0 해금</span><span>3.0 👑마스터</span></div>' +
+              '<div class="result-tier-badge ' + meta.cls + '" style="background:' + meta.bg + ';border:2px solid ' + meta.border + ';color:' + meta.color + ';">' +
+                meta.ico + ' ' + escHtml(summary.tierLabel || meta.label) +
               '</div>' +
+              '<div style="font-size:34px;line-height:1.15;margin:8px 0 4px;letter-spacing:3px;">' +
+                renderStarIcons(stars, 5) +
+              '</div>' +
+              '<h3 class="result-headline">' + summary.firstTryCorrect + ' / ' + summary.totalQuestions + ' 문제 첫 시도 정답!</h3>' +
               pills.join('') +
               '<div class="result-stat-grid">' +
                 '<div class="result-stat-card"><div class="result-stat-label">총 획득 캐쉬</div><div class="result-stat-val">💰 +' + totalCash + '</div></div>' +
                 '<div class="result-stat-card"><div class="result-stat-label">획득 보물상자</div><div class="result-stat-val">🎁 +' + totalBoxes + '개</div></div>' +
               '</div>' +
-              actionBtnsHtml +
+              '<button type="button" class="w-primary-btn is-green" id="res-retry-same" style="width:100%;">⛰️ 산 던전 한 번 더 도전!</button>' +
               (canOpenBox ? '<button type="button" class="w-primary-btn" id="res-open-box" style="width:100%;">🎁 보상 상자 바로 열기! (보유 ' + summary.pendingBoxes + '개)</button>' : '') +
               '<button type="button" class="w-primary-btn is-blue" id="res-go-hub" style="width:100%;">🏝️ 메인 섬으로 돌아가기</button>' +
             '</div>' +
@@ -372,18 +360,6 @@
         '</div>' +
       '</div>';
 
-    setTimeout(function () {
-      const bar = document.getElementById('res-star-bar');
-      if (bar) bar.style.width = newPct + '%';
-    }, 80);
-
-    const nextBtn = document.getElementById('res-next-stage');
-    if (nextBtn && typeof onNextStage === 'function') {
-      nextBtn.addEventListener('click', function () {
-        root.innerHTML = '';
-        onNextStage(prevIdx + 1);
-      });
-    }
     const retryBtn = document.getElementById('res-retry-same');
     if (retryBtn && typeof onRetrySame === 'function') {
       retryBtn.addEventListener('click', function () {
@@ -718,7 +694,6 @@
     const root = getModalRoot();
     const grade = opts.grade === 2 ? 2 : 1;
     const stages = WorldApp.stages.getStages(grade);
-    const unlockedCount = WorldApp.state.getUnlockedMountainStageCount(grade);
     const curIdx = WorldApp.state.get().stageIndex || 0;
     const daily = WorldApp.state.getDailyMountainClears();
     const savedDungeon = opts.savedDungeon || null;
@@ -726,42 +701,28 @@
     const onResumeDungeon = opts.onResumeDungeon || function () {};
     const onClose = opts.onClose || function () {};
 
-    const showCount = Math.min(stages.length, unlockedCount + 1);
     const cardsHtml = [];
-    for (let i = 0; i < showCount; i++) {
+    for (let i = 0; i < stages.length; i++) {
       const st = stages[i];
-      const unlocked = i < unlockedCount;
       const prog = WorldApp.state.getMountainProgress(grade, i);
       const isCurrent = i === curIdx;
       const recHtml = prog.bestRecordSec != null
         ? '<span class="m-stage-rec">⏱️ ' + prog.bestRecordSec.toFixed(2) + '초</span>'
         : '';
-      const masterHtml = prog.mastered
-        ? '<span class="m-stage-crown">👑 마스터</span>'
-        : '';
+      const bestStarHtml = prog.stars > 0
+        ? (renderStarIcons(prog.stars, 5) + ' <span class="m-stage-star-txt">최고 ' + prog.stars + '/5</span>')
+        : '<span class="m-stage-star-txt" style="opacity:0.65;">자유 선택 가능</span>';
 
-      if (unlocked) {
-        cardsHtml.push(
-          '<button type="button" class="m-stage-card' + (isCurrent ? ' is-current' : '') + (prog.mastered ? ' is-mastered' : '') + '" data-stage-idx="' + i + '">' +
-            '<div class="m-stage-card-left">' +
-              '<div class="m-stage-no">' + st.stageNo + '단계' + (isCurrent ? ' · 현재' : '') + '</div>' +
-              '<div class="m-stage-name">' + escHtml(st.name) + ' <span class="m-stage-style">' + escHtml(st.styleLabel) + '</span></div>' +
-              '<div class="m-stage-meta">' + renderStarIcons(prog.stars) + ' <span class="m-stage-star-txt">' + prog.stars.toFixed(1) + '/3.0</span>' + masterHtml + recHtml + '</div>' +
-            '</div>' +
-            '<div class="m-stage-go">등반 ▶</div>' +
-          '</button>'
-        );
-      } else {
-        cardsHtml.push(
-          '<div class="m-stage-card is-locked">' +
-            '<div class="m-stage-card-left">' +
-              '<div class="m-stage-no">🔒 ' + st.stageNo + '단계 (잠김)</div>' +
-              '<div class="m-stage-name">' + escHtml(st.name) + ' <span class="m-stage-style">' + escHtml(st.styleLabel) + '</span></div>' +
-              '<div class="m-stage-meta"><span class="m-stage-lock-hint">이전 단계 별 2.0 달성 시 해금!</span></div>' +
-            '</div>' +
-          '</div>'
-        );
-      }
+      cardsHtml.push(
+        '<button type="button" class="m-stage-card' + (isCurrent ? ' is-current' : '') + (prog.stars >= 5 ? ' is-mastered' : '') + '" data-stage-idx="' + i + '">' +
+          '<div class="m-stage-card-left">' +
+            '<div class="m-stage-no">' + st.stageNo + '단계' + (isCurrent ? ' · 현재' : '') + '</div>' +
+            '<div class="m-stage-name">' + escHtml(st.name) + ' <span class="m-stage-style">' + escHtml(st.styleLabel) + '</span></div>' +
+            '<div class="m-stage-meta">' + bestStarHtml + recHtml + '</div>' +
+          '</div>' +
+          '<div class="m-stage-go">등반 ▶</div>' +
+        '</button>'
+      );
     }
 
     const resumeHtml = (savedDungeon && savedDungeon.grade === grade && Array.isArray(savedDungeon.questions) && savedDungeon.questions.length > 0)
@@ -769,14 +730,14 @@
       : '';
 
     const peakText = daily.count < 3
-      ? '🔥 오늘 일일 피크 ' + daily.count + ' / 3회 (별 100% + 보물상자 지급)'
-      : '⚡ 오늘 일일 피크 3회 완료 (' + daily.count + '회차 진행 · 별 0.5배 · 일반 상자 미지급)';
+      ? '🎁 오늘 보상 상자 ' + daily.count + ' / 3회 (완주 시 상자 지급 · 만점 2개!)'
+      : '⚡ 오늘 상자 보상 3회 완료 (' + daily.count + '회차 진행 · 별과 캐쉬는 계속 지급!)';
 
     root.innerHTML =
       '<div class="w-backdrop">' +
         '<div class="w-modal m-select-modal" role="dialog" aria-modal="true" aria-label="산 던전 단계 선택">' +
           '<div class="w-modal-head">' +
-            '<h2 class="w-modal-title">⛰️ 산 던전 · ' + grade + '학년 단계 선택 (' + unlockedCount + '/' + stages.length + ')</h2>' +
+            '<h2 class="w-modal-title">⛰️ 산 던전 · ' + grade + '학년 연산 단계 (' + stages.length + '단계)</h2>' +
             '<button type="button" class="w-modal-close" id="m-sel-close">✕</button>' +
           '</div>' +
           '<div class="w-modal-body m-select-body">' +
@@ -834,7 +795,7 @@
       rowsHtml.push(
         '<button type="button" class="m-stage-card ta-board-row" data-ta-idx="' + i + '">' +
           '<div class="m-stage-card-left">' +
-            '<div class="m-stage-no">' + st.stageNo + '단계' + (prog.mastered ? ' 👑' : '') + '</div>' +
+            '<div class="m-stage-no">' + st.stageNo + '단계' + (prog.stars >= 5 ? ' 👑' : '') + '</div>' +
             '<div class="m-stage-name">' + escHtml(st.name) + ' <span class="m-stage-style">' + escHtml(st.styleLabel) + '</span></div>' +
             '<div class="m-stage-meta">' + recBadge + '</div>' +
           '</div>' +
@@ -1089,7 +1050,7 @@
         }
         return;
       }
-      if (/^\d$/.test(k) && typed.length < 4) {
+      if (/^\d$/.test(k) && typed.length < 5) {
         typed += k;
         updateDisplay();
         if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
@@ -1129,10 +1090,10 @@
     },
     openQuestionModal: openQuestionModal,
     openClearSummaryModal: openClearSummaryModal,
+    openDesertQuestionModal: openDesertQuestionModal,
+    openDesertClearModal: openDesertClearModal,
     openMountainStageSelectModal: openMountainStageSelectModal,
     openRecordBoardModal: openRecordBoardModal,
-    openTimeAttackModal: openTimeAttackModal,
-    openDesertQuestionModal: openDesertQuestionModal,
-    openDesertClearModal: openDesertClearModal
+    openTimeAttackModal: openTimeAttackModal
   };
 })(window);

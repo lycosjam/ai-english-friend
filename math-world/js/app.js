@@ -1,5 +1,6 @@
 /* =========================================================
    js/app.js · 올림포스 3D 수학 월드 메인 컨트롤러
+   - math-bank 프로필·클라우드 동기화 및 아이별 산 던전(연산/단원) 출제 연동
    ========================================================= */
 (function (global) {
   'use strict';
@@ -18,6 +19,37 @@
     el.textContent = msg;
     layer.appendChild(el);
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2250);
+  }
+
+  function makeMountainConfigSig(mCfg) {
+    if (!mCfg || typeof mCfg !== 'object') return 'default';
+    return [
+      Number(mCfg.calcCount != null ? mCfg.calcCount : 7),
+      Number(mCfg.unitCount != null ? mCfg.unitCount : 3),
+      String(mCfg.calcSource || 'world_stage'),
+      String(mCfg.calcStyle || 'mix'),
+      (Array.isArray(mCfg.calcTopicIds) ? mCfg.calcTopicIds.slice().sort().join(',') : '')
+    ].join('|');
+  }
+
+  function formatMountainCompositionLabel(calcCount, unitCount, calcSource) {
+    if (calcCount > 0 && unitCount > 0) {
+      return (calcSource === 'bank_custom' ? '맞춤연산' : '연산') + calcCount + '+단원' + unitCount;
+    }
+    if (calcCount > 0) {
+      return (calcSource === 'bank_custom' ? '맞춤연산 ' : '연산 ') + calcCount + '문항';
+    }
+    return '단원풀이 ' + unitCount + '문항';
+  }
+
+  function getCachedMountainConfigSync(pid) {
+    try {
+      const MB = global.MathBank;
+      if (MB && MB.state && typeof MB.state.getMountainConfig === 'function') {
+        return MB.state.getMountainConfig(pid);
+      }
+    } catch (_) {}
+    return null;
   }
 
   function persistDungeonSession() {
@@ -124,16 +156,35 @@
   }
 
   function syncHUD() {
+    const pid = WorldApp.state.getActiveProfileId();
     const g = WorldApp.state.getGrade();
     const s = WorldApp.state.get();
     const st = WorldApp.stages.getStage(g, s.stageIndex);
+    const mCfg = getCachedMountainConfigSync(pid);
 
     const isDesert = !!(dungeonSession && dungeonSession.dungeonType === 'desert');
     document.getElementById('hud-grade-text').textContent = WorldApp.state.getProfileName();
     document.getElementById('hud-cash-val').textContent = s.cash.toLocaleString();
-    document.getElementById('hud-stage-text').textContent = isDesert
-      ? '🏜️ 사막 던전 · 상식7+영단어3'
-      : ('⛰️ ' + st.shortLabel);
+
+    let stageText = '⛰️ ' + st.shortLabel;
+    if (isDesert) {
+      stageText = '🏜️ 사막 던전 · 상식7+영단어3';
+    } else if (dungeonSession && dungeonSession.dungeonType === 'mountain') {
+      const comp = formatMountainCompositionLabel(
+        dungeonSession.calcCount != null ? dungeonSession.calcCount : 7,
+        dungeonSession.unitCount != null ? dungeonSession.unitCount : 3,
+        dungeonSession.calcSource || 'world_stage'
+      );
+      stageText = dungeonSession.calcSource === 'bank_custom' || dungeonSession.calcCount === 0
+        ? ('⛰️ 산 던전 · ' + comp)
+        : ('⛰️ ' + st.shortLabel + ' · ' + comp);
+    } else if (mCfg && (mCfg.calcSource === 'bank_custom' || mCfg.calcCount === 0 || mCfg.unitCount === 0 || mCfg.calcCount !== 7 || mCfg.unitCount !== 3)) {
+      const comp = formatMountainCompositionLabel(mCfg.calcCount, mCfg.unitCount, mCfg.calcSource);
+      stageText = mCfg.calcSource === 'bank_custom' || mCfg.calcCount === 0
+        ? ('⛰️ 산 던전 · ' + comp)
+        : ('⛰️ ' + st.shortLabel + ' · ' + comp);
+    }
+    document.getElementById('hud-stage-text').textContent = stageText;
 
     document.getElementById('mute-ico').textContent = s.settings.muted ? '🔇' : '🔊';
     document.getElementById('cam-zoom-ico').textContent = s.settings.camClose ? '🔎' : '🔍';
@@ -212,59 +263,88 @@
     resetJoystickFn();
     const pid = WorldApp.state.getActiveProfileId();
     const g = WorldApp.state.getGrade();
+    const bankGrade = WorldApp.state.getBankGrade ? WorldApp.state.getBankGrade() : g;
     const hits = WorldApp.state.getWeaponMiningHits();
     const saved = WorldApp.state.getActiveDungeon();
 
-    if (resumeSaved && saved && saved.grade === g && Array.isArray(saved.questions) && saved.questions.length > 0) {
-      const savedWaveType = saved.waveType || 'static';
-      dungeonSession = saved;
-      dungeonSession.profileId = pid;
-      dungeonSession.dungeonType = 'mountain';
-      dungeonSession.waveType = savedWaveType;
-      dungeonSession.solvedMap = dungeonSession.solvedMap || {};
-      dungeonSession.wrongMap = dungeonSession.wrongMap || {};
-      engine.enterMountainDungeon(saved.questions.length, hits, saved.nodesState || null, savedWaveType);
-      engine.setPaused(false);
-      syncHUD();
-      const solvedCnt = Object.keys(dungeonSession.solvedMap).length;
-      const waveLabel = getWaveBannerLabel('mountain', savedWaveType);
-      showToast((waveLabel ? (waveLabel + ' 이어하기! ') : '⛰️ 산 던전 이어하기! ') + '(' + solvedCnt + ' / ' + saved.questions.length + ')');
-      return;
-    }
+    const cfgPromise = (WorldApp.bankBridge && typeof WorldApp.bankBridge.getMountainConfig === 'function')
+      ? WorldApp.bankBridge.getMountainConfig(pid)
+      : Promise.resolve({ calcCount: 7, unitCount: 3, calcSource: 'world_stage', calcTopicIds: [], calcStyle: 'mix' });
 
-    const targetIdx = Math.max(0, Math.floor(Number(stageIndex) || 0));
-    if (WorldApp.state.setGradeStageIndex) WorldApp.state.setGradeStageIndex(g, targetIdx);
-    const waveType = WorldApp.state.getDungeonWaveType ? WorldApp.state.getDungeonWaveType('mountain') : 'static';
+    cfgPromise.then(function (mCfg) {
+      const cfgSig = makeMountainConfigSig(mCfg);
+      const savedSolvedCount = saved && saved.solvedMap ? Object.keys(saved.solvedMap).length : 0;
+      const canResume = resumeSaved &&
+        saved &&
+        saved.grade === g &&
+        Array.isArray(saved.questions) &&
+        saved.questions.length > 0 &&
+        (savedSolvedCount > 0 || saved.configSig === cfgSig);
 
-    const mixFn = (WorldApp.stages && WorldApp.stages.generateMixedMountainDungeon)
-      ? WorldApp.stages.generateMixedMountainDungeon({ grade: g, stageIndex: targetIdx, calcCount: 7, unitCount: 3, childId: pid })
-      : Promise.resolve(WorldApp.stages.generateDungeonQuestions(g, targetIdx, 10));
+      if (canResume) {
+        const savedWaveType = saved.waveType || 'static';
+        dungeonSession = saved;
+        dungeonSession.profileId = pid;
+        dungeonSession.dungeonType = 'mountain';
+        dungeonSession.waveType = savedWaveType;
+        dungeonSession.solvedMap = dungeonSession.solvedMap || {};
+        dungeonSession.wrongMap = dungeonSession.wrongMap || {};
+        engine.enterMountainDungeon(saved.questions.length, hits, saved.nodesState || null, savedWaveType);
+        engine.setPaused(false);
+        syncHUD();
+        const solvedCnt = Object.keys(dungeonSession.solvedMap).length;
+        const waveLabel = getWaveBannerLabel('mountain', savedWaveType);
+        showToast((waveLabel ? (waveLabel + ' 이어하기! ') : '⛰️ 산 던전 이어하기! ') + '(' + solvedCnt + ' / ' + saved.questions.length + ')');
+        return;
+      }
 
-    mixFn.then(function (gen) {
-      dungeonSession = {
-        profileId: pid,
-        dungeonType: 'mountain',
-        waveType: waveType,
-        grade: g,
-        stageIndex: targetIdx,
-        stage: gen.stage,
-        questions: gen.questions,
-        nodesState: null,
-        solvedMap: {},
-        wrongMap: {},
-        firstTryCount: 0,
-        earnedCash: 0,
-        createdAt: Date.now()
-      };
+      const targetIdx = Math.max(0, Math.floor(Number(stageIndex) || 0));
+      if (WorldApp.state.setGradeStageIndex) WorldApp.state.setGradeStageIndex(g, targetIdx);
+      const waveType = WorldApp.state.getDungeonWaveType ? WorldApp.state.getDungeonWaveType('mountain') : 'static';
 
-      engine.enterMountainDungeon(gen.questions.length, hits, null, waveType);
-      engine.setPaused(false);
-      persistDungeonSession();
-      syncHUD();
-      const waveLabel = getWaveBannerLabel('mountain', waveType);
-      showToast(waveLabel
-        ? (waveLabel + ' 등장! ' + gen.stage.fullLabel + ' (' + gen.questions.length + '마리)')
-        : ('⛰️ ' + gen.stage.fullLabel + ' (연산7+단원3) 시작!'));
+      const mixFn = (WorldApp.stages && WorldApp.stages.generateMixedMountainDungeon)
+        ? WorldApp.stages.generateMixedMountainDungeon({
+            grade: g,
+            bankGrade: bankGrade,
+            stageIndex: targetIdx,
+            childId: pid,
+            mountainConfig: mCfg
+          })
+        : Promise.resolve(WorldApp.stages.generateDungeonQuestions(g, targetIdx, 10));
+
+      mixFn.then(function (gen) {
+        dungeonSession = {
+          profileId: pid,
+          dungeonType: 'mountain',
+          waveType: waveType,
+          grade: g,
+          bankGrade: bankGrade,
+          stageIndex: targetIdx,
+          stage: gen.stage,
+          calcCount: gen.calcCount != null ? gen.calcCount : mCfg.calcCount,
+          unitCount: gen.unitCount != null ? gen.unitCount : mCfg.unitCount,
+          calcSource: gen.calcSource || mCfg.calcSource || 'world_stage',
+          calcTopicIds: gen.calcTopicIds || mCfg.calcTopicIds || [],
+          configSig: cfgSig,
+          questions: gen.questions,
+          nodesState: null,
+          solvedMap: {},
+          wrongMap: {},
+          firstTryCount: 0,
+          earnedCash: 0,
+          createdAt: Date.now()
+        };
+
+        engine.enterMountainDungeon(gen.questions.length, hits, null, waveType);
+        engine.setPaused(false);
+        persistDungeonSession();
+        syncHUD();
+        const waveLabel = getWaveBannerLabel('mountain', waveType);
+        const compLabel = formatMountainCompositionLabel(dungeonSession.calcCount, dungeonSession.unitCount, dungeonSession.calcSource);
+        showToast(waveLabel
+          ? (waveLabel + ' 등장! ' + compLabel + ' (' + gen.questions.length + '마리)')
+          : ('⛰️ 산 던전 (' + compLabel + ') 시작!'));
+      });
     });
   }
 
@@ -485,25 +565,39 @@
     const total = dungeonSession.questions.length;
     const firstTry = dungeonSession.firstTryCount;
     const earned = dungeonSession.earnedCash;
+    const compLabel = formatMountainCompositionLabel(
+      dungeonSession.calcCount != null ? dungeonSession.calcCount : 7,
+      dungeonSession.unitCount != null ? dungeonSession.unitCount : 3,
+      dungeonSession.calcSource || 'world_stage'
+    );
+    const customTitle = (dungeonSession.calcSource === 'bank_custom' || dungeonSession.calcCount === 0)
+      ? ('산 던전 · ' + compLabel)
+      : '';
 
     if (WorldApp.bankBridge && WorldApp.bankBridge.reportMountainClear) {
       WorldApp.bankBridge.reportMountainClear(dungeonSession);
     }
     const clearInfo = WorldApp.state.applyDungeonClear(firstTry, total, dungeonSession.stageIndex);
     if (WorldApp.mergeRpg && WorldApp.mergeRpg.recordDungeonClear) {
-      const mr = WorldApp.mergeRpg.recordDungeonClear('mountain', { correctCount: firstTry, promoted: clearInfo.outcome === 'up' });
+      const mr = WorldApp.mergeRpg.recordDungeonClear('mountain', { correctCount: firstTry, promoted: false });
       if (mr && mr.ticketGain) showToast('🎟️ 산 첫 클리어 보상! 소환권 +' + mr.ticketGain + '장');
     }
     if (global.MathBank && global.MathBank.sound) {
       global.MathBank.sound.playVictory();
-      global.MathBank.sound.burstConfetti(36);
+      global.MathBank.sound.burstConfetti(clearInfo.stars >= 4 ? 42 : 24);
     }
 
     dungeonSession = null;
     syncHUD();
 
     WorldApp.quiz.openClearSummaryModal(
-      Object.assign({}, clearInfo, { firstTryCorrect: firstTry, totalQuestions: total, earnedCash: earned }),
+      Object.assign({}, clearInfo, {
+        firstTryCorrect: firstTry,
+        totalQuestions: total,
+        earnedCash: earned,
+        compositionLabel: compLabel,
+        customTitle: customTitle
+      }),
       function onOpenBox() { engine.returnToHub(); syncHUD(); openGacha(); },
       function onGoHub() { engine.returnToHub(); engine.setPaused(false); syncHUD(); },
       function onNextStage(nextIdx) { launchMountainStage(nextIdx, false); },
@@ -520,7 +614,7 @@
     pauseEngine();
     WorldApp.quiz.openUnitQuizModal({
       childId: WorldApp.state.getActiveProfileId(),
-      grade: WorldApp.state.getGrade(),
+      grade: WorldApp.state.getBankGrade ? WorldApp.state.getBankGrade() : WorldApp.state.getGrade(),
       count: 5,
       onRewardCash: function (baseCash) {
         const reward = WorldApp.state.calcQuestionCash ? WorldApp.state.calcQuestionCash(baseCash || 5) : { total: baseCash || 5 };
@@ -979,7 +1073,14 @@
     });
 
     document.addEventListener('visibilitychange', function () {
-      if (document.visibilityState === 'hidden') { persistDungeonSession(); WorldApp.state.save(); }
+      if (document.visibilityState === 'hidden') {
+        persistDungeonSession();
+        WorldApp.state.save();
+      } else if (document.visibilityState === 'visible') {
+        if (WorldApp.bankBridge && typeof WorldApp.bankBridge.syncFromCloud === 'function') {
+          WorldApp.bankBridge.syncFromCloud(false);
+        }
+      }
     });
     global.addEventListener('pagehide', function () {
       persistDungeonSession(); WorldApp.state.save();
@@ -1064,6 +1165,11 @@
 
     bindUI(); syncHUD(); syncPlayTimerHUD();
     global.addEventListener('mergerpg:ready', syncHUD);
+    global.addEventListener('mathworld:bank-synced', syncHUD);
+
+    if (WorldApp.bankBridge && typeof WorldApp.bankBridge.syncFromCloud === 'function') {
+      WorldApp.bankBridge.syncFromCloud(true);
+    }
 
     setInterval(function () {
       if (!WorldApp.state || !WorldApp.state.getPlayTimeStatus) return;
@@ -1089,6 +1195,9 @@
     setTimeout(tryBoot, 350);
   }
 
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', waitAndBoot);
-  else waitAndBoot();
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', waitAndBoot);
+  } else {
+    waitAndBoot();
+  }
 })(window);

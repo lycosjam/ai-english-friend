@@ -1,6 +1,7 @@
 /* =========================================================
    js/core/interop-api.js · 외부 웹앱(math-world 등) 통합 브리지 API
-   - 4번 탭(DB·연동) 5단계 게임 출제 단계 + 단원·차시 다중 선택 오버라이드 반영
+   - 4번 탭(DB·연동) 아이별(byChild) 단원·차시·5단계 프리셋 + 산 던전 연산/비연산 설정 반영
+   - 연산 복수 유형(타 학년 포함) 및 0문항 출제 지원
    ========================================================= */
 (function (global) {
   'use strict';
@@ -49,8 +50,50 @@
     return 'local_guest';
   }
 
+  function resolveChildId(explicitChildId) {
+    if (explicitChildId) return String(explicitChildId);
+    if (MathBank.state && typeof MathBank.state.getActiveChildId === 'function') {
+      const active = MathBank.state.getActiveChildId();
+      if (active) return String(active);
+    }
+    try {
+      const stored = global.localStorage && global.localStorage.getItem(ACTIVE_CHILD_KEY);
+      if (stored) return stored;
+    } catch (_) {}
+    return 'p1';
+  }
+
   function readFamilyCache(familyId) {
     return safeReadJSON(CACHE_PREFIX + familyId, {});
+  }
+
+  function normalizeMountainConfig(raw) {
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    let calcCount = src.calcCount != null ? Math.max(0, Math.min(10, Math.floor(Number(src.calcCount)))) : 7;
+    let unitCount = src.unitCount != null ? Math.max(0, Math.min(10, Math.floor(Number(src.unitCount)))) : 3;
+    if (!Number.isFinite(calcCount)) calcCount = 7;
+    if (!Number.isFinite(unitCount)) unitCount = 3;
+    if (calcCount === 0 && unitCount === 0) {
+      calcCount = 7;
+      unitCount = 3;
+    }
+    const calcSource = src.calcSource === 'bank_custom' ? 'bank_custom' : 'world_stage';
+    const calcStyle = (src.calcStyle === 'horiz' || src.calcStyle === 'vert') ? src.calcStyle : 'mix';
+    const seen = {};
+    const calcTopicIds = Array.isArray(src.calcTopicIds)
+      ? src.calcTopicIds.map(String).filter(function (id) {
+          if (!id || seen[id]) return false;
+          seen[id] = true;
+          return true;
+        })
+      : [];
+    return {
+      calcCount: calcCount,
+      unitCount: unitCount,
+      calcSource: calcSource,
+      calcTopicIds: calcTopicIds,
+      calcStyle: calcStyle
+    };
   }
 
   function normalizeOverrides(raw) {
@@ -59,7 +102,23 @@
       units: (src.units && typeof src.units === 'object') ? src.units : {},
       lessons: (src.lessons && typeof src.lessons === 'object') ? src.lessons : {},
       templates: (src.templates && typeof src.templates === 'object') ? src.templates : {},
-      gameByGrade: (src.gameByGrade && typeof src.gameByGrade === 'object') ? src.gameByGrade : {}
+      gameByGrade: (src.gameByGrade && typeof src.gameByGrade === 'object') ? src.gameByGrade : {},
+      byChild: (src.byChild && typeof src.byChild === 'object') ? src.byChild : {}
+    };
+  }
+
+  function resolveChildOverrides(rawOverrides, childId) {
+    const norm = normalizeOverrides(rawOverrides);
+    const cid = resolveChildId(childId);
+    const childBucket = (norm.byChild && norm.byChild[cid] && typeof norm.byChild[cid] === 'object')
+      ? norm.byChild[cid]
+      : {};
+    return {
+      units: Object.assign({}, norm.units, childBucket.units || {}),
+      lessons: Object.assign({}, norm.lessons, childBucket.lessons || {}),
+      templates: Object.assign({}, norm.templates, childBucket.templates || {}),
+      gameByGrade: Object.assign({}, norm.gameByGrade, childBucket.gameByGrade || {}),
+      mountain: normalizeMountainConfig(childBucket.mountain)
     };
   }
 
@@ -143,37 +202,106 @@
     });
   }
 
-  function requestDrillQuestions(opts) {
-    opts = opts || {};
-    if (!MathBank.drillBank || typeof MathBank.drillBank.buildRound !== 'function') {
-      return Promise.reject(new Error('MathBank.drillBank.buildRound가 로드되지 않았습니다.'));
-    }
-    const seed = opts.seed || (MathBank.prng ? MathBank.prng.makeCode('EXTDR') : ('EXTDR-' + Date.now()));
-    const round = MathBank.drillBank.buildRound({
-      seed: seed,
-      topicIds: opts.topicIds || ['g1-add-1d-nc'],
-      count: Number(opts.count || 15),
-      styleMode: opts.styleMode || 'mix'
-    });
-    return Promise.resolve({
-      schemaVersion: '1.0',
-      familyId: resolveFamilyId(opts.familyId),
-      childId: opts.childId || 'p1',
-      seed: seed,
-      grade: Number(opts.grade || 1),
-      questions: (round && round.questions) || []
+  function getMountainConfig(childId, familyId) {
+    const cid = resolveChildId(childId);
+    const fid = resolveFamilyId(familyId);
+    return loadParentOverrides(fid).then(function (rawOv) {
+      const eff = resolveChildOverrides(rawOv, cid);
+      return Object.assign({}, eff.mountain, {
+        childId: cid,
+        familyId: fid
+      });
     });
   }
 
-  function getInteropCatalog(grade, familyId) {
+  function requestDrillQuestions(opts) {
+    opts = opts || {};
+    const familyId = resolveFamilyId(opts.familyId);
+    const childId = resolveChildId(opts.childId);
+    const grade = Number(opts.grade || 1);
+    const rawCount = opts.count != null ? Math.floor(Number(opts.count)) : 10;
+    const reqCount = Math.max(0, Math.min(20, Number.isFinite(rawCount) ? rawCount : 10));
+    const seed = opts.seed || (MathBank.prng ? MathBank.prng.makeCode('EXTDR') : ('EXTDR-' + Date.now()));
+
+    if (reqCount === 0) {
+      return Promise.resolve({
+        schemaVersion: '1.0',
+        familyId: familyId,
+        childId: childId,
+        seed: seed,
+        grade: grade,
+        questions: []
+      });
+    }
+
+    if (!MathBank.drillBank || typeof MathBank.drillBank.buildRound !== 'function') {
+      return Promise.reject(new Error('MathBank.drillBank.buildRound가 로드되지 않았습니다.'));
+    }
+
+    const needParent = (!Array.isArray(opts.topicIds) || !opts.topicIds.length) && opts.applyParentOverrides !== false;
+    const prep = needParent ? getMountainConfig(childId, familyId) : Promise.resolve(null);
+
+    return prep.then(function (mCfg) {
+      let topicIds = (Array.isArray(opts.topicIds) && opts.topicIds.length)
+        ? opts.topicIds.slice()
+        : (mCfg && Array.isArray(mCfg.calcTopicIds) && mCfg.calcTopicIds.length ? mCfg.calcTopicIds.slice() : []);
+
+      if (!topicIds.length) {
+        const gradeTopics = MathBank.drillBank.getTopicsByGrade ? MathBank.drillBank.getTopicsByGrade(grade) : [];
+        topicIds = gradeTopics.length ? [gradeTopics[0].id] : ['g1-add-1d-nc'];
+      }
+
+      const styleMode = opts.styleMode || (mCfg && mCfg.calcStyle) || 'mix';
+      const round = MathBank.drillBank.buildRound({
+        seed: seed,
+        topicIds: topicIds,
+        count: Math.max(4, reqCount),
+        styleMode: styleMode
+      });
+
+      const list = ((round && round.questions) || []).slice(0, reqCount).map(function (q, idx) {
+        const tMeta = (MathBank.drillBank.getTopic && q.drillTopicId)
+          ? MathBank.drillBank.getTopic(q.drillTopicId)
+          : null;
+        return Object.assign({}, q, {
+          num: idx + 1,
+          kind: 'calc',
+          grade: (tMeta && tMeta.grade) ? Number(tMeta.grade) : grade
+        });
+      });
+
+      return {
+        schemaVersion: '1.0',
+        familyId: familyId,
+        childId: childId,
+        seed: seed,
+        grade: grade,
+        topicIds: topicIds,
+        styleMode: styleMode,
+        questions: list
+      };
+    });
+  }
+
+  function getInteropCatalog(grade, familyIdOrOpts, maybeChildId) {
     const g = Number(grade || 1);
-    const fid = resolveFamilyId(familyId);
+    let explicitFamilyId = null;
+    let explicitChildId = null;
+    if (familyIdOrOpts && typeof familyIdOrOpts === 'object') {
+      explicitFamilyId = familyIdOrOpts.familyId || null;
+      explicitChildId = familyIdOrOpts.childId || null;
+    } else {
+      explicitFamilyId = familyIdOrOpts || null;
+      explicitChildId = maybeChildId || null;
+    }
+    const fid = resolveFamilyId(explicitFamilyId);
+    const cid = resolveChildId(explicitChildId);
     const ensure = (MathBank.gradeLoader && typeof MathBank.gradeLoader.ensureGrade === 'function')
       ? MathBank.gradeLoader.ensureGrade(g)
       : Promise.resolve();
 
     return Promise.all([ensure, loadParentOverrides(fid)]).then(function (pair) {
-      const overrides = pair[1];
+      const overrides = resolveChildOverrides(pair[1], cid);
       const rawGame = (overrides.gameByGrade && overrides.gameByGrade[String(g)]) || {};
       const gameConfig = {
         stageMode: rawGame.stageMode || 'review',
@@ -242,7 +370,9 @@
       return {
         grade: g,
         familyId: fid,
+        childId: cid,
         gameConfig: gameConfig,
+        mountainConfig: overrides.mountain,
         units: resultUnits
       };
     });
@@ -252,21 +382,37 @@
     opts = opts || {};
     const grade = Number(opts.grade || 1);
     const familyId = resolveFamilyId(opts.familyId);
-    const childId = opts.childId || 'p1';
-    const count = Math.max(1, Math.min(30, Number(opts.count || 10)));
+    const childId = resolveChildId(opts.childId);
+    const rawCount = opts.count != null ? Math.floor(Number(opts.count)) : 10;
+    const count = Math.max(0, Math.min(30, Number.isFinite(rawCount) ? rawCount : 10));
+    const seed = opts.seed || (MathBank.prng ? MathBank.prng.makeCode('MWU') : ('MWU-' + Date.now()));
+
+    if (count === 0) {
+      return Promise.resolve({
+        schemaVersion: '1.0',
+        familyId: familyId,
+        childId: childId,
+        seed: seed,
+        grade: grade,
+        stageMode: opts.stageMode || null,
+        questions: []
+      });
+    }
+
     const applyOv = opts.applyParentOverrides !== false;
     const inputTypes = Array.isArray(opts.inputTypes) && opts.inputTypes.length ? opts.inputTypes : ['all'];
     const wantAllInput = inputTypes.indexOf('all') !== -1;
-    const seed = opts.seed || (MathBank.prng ? MathBank.prng.makeCode('MWU') : ('MWU-' + Date.now()));
     const rng = MathBank.prng.create(seed);
 
     const ensure = (MathBank.gradeLoader && typeof MathBank.gradeLoader.ensureGrade === 'function')
       ? MathBank.gradeLoader.ensureGrade(grade)
       : Promise.resolve();
 
-    return Promise.all([ensure, applyOv ? loadParentOverrides(familyId) : Promise.resolve({ units: {}, lessons: {}, templates: {}, gameByGrade: {} })])
+    return Promise.all([ensure, applyOv ? loadParentOverrides(familyId) : Promise.resolve(normalizeOverrides(null))])
       .then(function (pair) {
-        const overrides = pair[1];
+        const overrides = applyOv
+          ? resolveChildOverrides(pair[1], childId)
+          : { units: {}, lessons: {}, templates: {}, gameByGrade: {}, mountain: normalizeMountainConfig(null) };
         const savedGame = (overrides.gameByGrade && overrides.gameByGrade[String(grade)]) || {};
         const stageMode = opts.stageMode || (applyOv ? savedGame.stageMode : null) || null;
         const stageRule = stageMode && STAGE_RULES[stageMode] ? STAGE_RULES[stageMode] : null;
@@ -467,6 +613,7 @@
   MathBank.interop = {
     getActiveContext: getActiveContext,
     getInteropCatalog: getInteropCatalog,
+    getMountainConfig: getMountainConfig,
     requestDrillQuestions: requestDrillQuestions,
     requestUnitQuestions: requestUnitQuestions,
     reportExternalResult: reportExternalResult

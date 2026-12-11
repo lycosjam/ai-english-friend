@@ -1,7 +1,7 @@
 /* =========================================================
    js/data/firebase-sync.js · families/{familyId} Firestore 실시간 동기화 & 오프라인 큐
    - Firestore 중첩 배열(2D 배열 도판) 및 undefined 안전 인코딩/디코딩
-   - units / lessons / templates / gameByGrade / recipes 전체 동기화
+   - units / lessons / templates / gameByGrade / byChild(아이별 단원·연산 설정) / recipes 전체 동기화
    ========================================================= */
 import { getFirebaseHandles } from './family-auth.js';
 
@@ -161,18 +161,32 @@ async function pushSolveEvents(events) {
 async function loadInteropOverrides() {
   const ctx = await requireContext();
   if (!ctx) {
-    return MathBank.state ? MathBank.state.getInteropConfig() : { units: {}, lessons: {}, templates: {}, gameByGrade: {} };
+    return MathBank.state
+      ? MathBank.state.getInteropConfig()
+      : { units: {}, lessons: {}, templates: {}, gameByGrade: {}, byChild: {} };
   }
   const snap = await ctx.fsMod.getDoc(famDoc(ctx, 'interopConfig', 'default'));
-  return snap.exists() ? decodeFromFirestore(snap.data()) : { units: {}, lessons: {}, templates: {}, gameByGrade: {} };
+  return snap.exists()
+    ? decodeFromFirestore(snap.data())
+    : { units: {}, lessons: {}, templates: {}, gameByGrade: {}, byChild: {} };
 }
 
-async function saveInteropOverride({ scope, key, patch }) {
+async function saveInteropOverride({ childId, scope, key, patch }) {
   const ctx = await requireContext();
   if (!ctx || !scope || !key) return false;
   const valid = ['units', 'lessons', 'templates', 'gameByGrade'];
   const bucket = valid.indexOf(scope) !== -1 ? scope : 'templates';
-  const fieldPath = { [bucket]: { [key]: encodeForFirestore(patch) } };
+  const fieldPath = childId
+    ? { byChild: { [String(childId)]: { [bucket]: { [key]: encodeForFirestore(patch) } } } }
+    : { [bucket]: { [key]: encodeForFirestore(patch) } };
+  await ctx.fsMod.setDoc(famDoc(ctx, 'interopConfig', 'default'), fieldPath, { merge: true });
+  return true;
+}
+
+async function saveInteropChildPatch({ childId, patch }) {
+  const ctx = await requireContext();
+  if (!ctx || !childId || !patch || typeof patch !== 'object') return false;
+  const fieldPath = { byChild: { [String(childId)]: encodeForFirestore(patch) } };
   await ctx.fsMod.setDoc(famDoc(ctx, 'interopConfig', 'default'), fieldPath, { merge: true });
   return true;
 }
@@ -196,6 +210,7 @@ async function flushPendingQueue() {
       else if (op.type === 'wrong_note_delete') await deleteWrongNote(op.payload);
       else if (op.type === 'solve_event') await pushSolveEvents([op.payload]);
       else if (op.type === 'interop_override') await saveInteropOverride(op.payload);
+      else if (op.type === 'interop_child_patch') await saveInteropChildPatch(op.payload);
       flushed++;
     } catch (_) {
       remaining.push(op);
@@ -242,7 +257,9 @@ async function syncAll() {
     sheets: sheetSnap.docs.map((d) => decodeFromFirestore(d.data())),
     wrongNotes: noteSnap.docs.map((d) => decodeFromFirestore(d.data())),
     solveEvents: evSnap.docs.map((d) => decodeFromFirestore(d.data())),
-    interopConfig: interopSnap.exists() ? decodeFromFirestore(interopSnap.data()) : { units: {}, lessons: {}, templates: {}, gameByGrade: {} },
+    interopConfig: interopSnap.exists()
+      ? decodeFromFirestore(interopSnap.data())
+      : { units: {}, lessons: {}, templates: {}, gameByGrade: {}, byChild: {} },
     recipes: (recipesSnap.exists() && Array.isArray(recipesSnap.data().list)) ? decodeFromFirestore(recipesSnap.data().list) : null
   };
 
@@ -271,6 +288,7 @@ MathBank.cloud = Object.assign(MathBank.cloud || {}, {
   pushSolveEvents,
   loadInteropOverrides,
   saveInteropOverride,
+  saveInteropChildPatch,
   flushPendingQueue,
   pushFullLocalCache,
   syncAll

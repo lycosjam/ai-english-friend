@@ -1,5 +1,5 @@
 /* =========================================================
-   js/stages.js · 산 던전 (연산 7 + 단원풀이 3 = 총 10문항 랜덤 혼합) & 타임어택
+   js/stages.js · 산 던전 (아이별 DB·연동 연산/단원 비율·복수 연산단계 출제) & 타임어택
    ========================================================= */
 (function (global) {
   'use strict';
@@ -7,8 +7,8 @@
 
   const STYLE_META = {
     horiz: { suffix: '가로셈', badge: '가로' },
-    vert:  { suffix: '세로셈', badge: '세로' },
-    mix:   { suffix: '가로·세로 혼합', badge: '혼합' }
+    vert: { suffix: '세로셈', badge: '세로' },
+    mix: { suffix: '가로·세로 혼합', badge: '혼합' }
   };
 
   const G1_RAW = [
@@ -79,7 +79,7 @@
   };
 
   function getStages(grade) {
-    return STAGES_BY_GRADE[Number(grade) === 2 ? 2 : 1];
+    return STAGES_BY_GRADE[Number(grade) >= 2 ? 2 : 1];
   }
 
   function getStage(grade, stageIndex) {
@@ -112,6 +112,28 @@
     return 'MW2-G' + grade + '-S' + stageNo + '-' + Date.now().toString(36) + '-' + randPart;
   }
 
+  function normalizeCalcVisual(visual) {
+    if (!visual || typeof visual !== 'object') return visual;
+    if (visual.html && typeof visual.html === 'string') {
+      return Object.assign({}, visual, {
+        html: visual.html.replace(/class="inline-blank[^"]*"/g, 'class="inline-blank"')
+      });
+    }
+    return visual;
+  }
+
+  function normalizeCalcQuestion(q, fallbackTopicId, fallbackStyle, fallbackGrade, idx) {
+    return Object.assign({}, q, {
+      kind: 'calc',
+      cashReward: 5,
+      grade: Number(q.grade || fallbackGrade || 1),
+      visual: normalizeCalcVisual(q.visual),
+      drillTopicId: q.drillTopicId || fallbackTopicId || 'calc_unknown',
+      drillStyle: q.drillStyle || fallbackStyle || 'mix',
+      fp: q.fp || ('mw_calc_' + (q.drillTopicId || fallbackTopicId || 'x') + '_' + idx)
+    });
+  }
+
   function buildFallbackCalcQuestion(stage, idx) {
     const isMul = String(stage.topicId || '').indexOf('mul-') !== -1;
     let a = 6 + (idx % 7);
@@ -133,6 +155,7 @@
     return {
       id: 'fb_calc_' + idx + '_' + Math.random().toString(36).slice(2, 6),
       kind: 'calc',
+      grade: stage.grade || 1,
       cashReward: 5,
       prompt: a + ' ' + op + ' ' + b + ' = ?',
       answer: String(ans),
@@ -146,27 +169,26 @@
 
   function generateCalcQuestions(grade, stageIndex, count) {
     const stage = getStage(grade, stageIndex);
-    const qCount = Math.max(1, Math.min(20, Number(count) || 7));
+    const rawCount = count != null ? Math.floor(Number(count)) : 7;
+    const qCount = Math.max(0, Math.min(20, Number.isFinite(rawCount) ? rawCount : 7));
     const seed = makeFreshSeed(grade, stage.stageNo);
 
-    if (global.MathBank && global.MathBank.drillBank && typeof global.MathBank.drillBank.generate === 'function') {
+    if (qCount === 0) {
+      return { stage: stage, questions: [], seed: seed };
+    }
+
+    const db = global.MathBank && global.MathBank.drillBank;
+    if (db && typeof db.buildRound === 'function') {
       try {
-        const res = global.MathBank.drillBank.generate({
-          grade: grade,
-          topicId: stage.topicId,
+        const res = db.buildRound({
+          seed: seed,
+          topicIds: [stage.topicId],
           styleMode: stage.styleMode,
-          count: qCount,
-          seed: seed
+          count: Math.max(4, qCount)
         });
         if (res && Array.isArray(res.questions) && res.questions.length > 0) {
           const out = res.questions.slice(0, qCount).map(function (q, i) {
-            return Object.assign({}, q, {
-              kind: 'calc',
-              cashReward: 5,
-              drillTopicId: q.drillTopicId || stage.topicId,
-              drillStyle: q.drillStyle || stage.styleMode,
-              fp: q.fp || ('mw_calc_' + stage.topicId + '_' + i)
-            });
+            return normalizeCalcQuestion(q, stage.topicId, stage.styleMode, stage.grade, i);
           });
           while (out.length < qCount) {
             out.push(buildFallbackCalcQuestion(stage, out.length));
@@ -174,7 +196,7 @@
           return { stage: stage, questions: out, seed: seed };
         }
       } catch (e) {
-        console.warn('[stages.js] drillBank fallback:', e);
+        console.warn('[stages.js] drillBank.buildRound fallback:', e);
       }
     }
 
@@ -183,8 +205,51 @@
     return { stage: stage, questions: fallbackList, seed: seed };
   }
 
+  function fetchCustomCalcQuestions(opts) {
+    opts = opts || {};
+    const rawCount = opts.count != null ? Math.floor(Number(opts.count)) : 7;
+    const qCount = Math.max(0, Math.min(20, Number.isFinite(rawCount) ? rawCount : 7));
+    const grade = Math.max(1, Math.min(3, Number(opts.bankGrade || opts.grade || 1)));
+    const stage = getStage(grade >= 2 ? 2 : 1, opts.stageIndex || 0);
+    const seed = makeFreshSeed(grade, 0);
+
+    if (qCount === 0) {
+      return Promise.resolve({ stage: stage, questions: [], seed: seed });
+    }
+
+    const MB = global.MathBank;
+    if (MB && MB.interop && typeof MB.interop.requestDrillQuestions === 'function') {
+      return MB.interop.requestDrillQuestions({
+        childId: opts.childId || 'p1',
+        grade: grade,
+        topicIds: Array.isArray(opts.topicIds) && opts.topicIds.length ? opts.topicIds : undefined,
+        styleMode: opts.styleMode || 'mix',
+        count: qCount,
+        seed: seed,
+        applyParentOverrides: true
+      }).then(function (pack) {
+        const rawQs = (pack && Array.isArray(pack.questions)) ? pack.questions : [];
+        const out = rawQs.slice(0, qCount).map(function (q, i) {
+          return normalizeCalcQuestion(q, stage.topicId, opts.styleMode || 'mix', q.grade || grade, i);
+        });
+        while (out.length < qCount) {
+          out.push(buildFallbackCalcQuestion(stage, out.length));
+        }
+        return {
+          stage: stage,
+          questions: out,
+          seed: (pack && pack.seed) || seed
+        };
+      }).catch(function () {
+        return generateCalcQuestions(grade >= 2 ? 2 : 1, opts.stageIndex || 0, qCount);
+      });
+    }
+
+    return Promise.resolve(generateCalcQuestions(grade >= 2 ? 2 : 1, opts.stageIndex || 0, qCount));
+  }
+
   function buildFallbackUnitQuestions(grade, count) {
-    const g = Number(grade) === 2 ? 2 : 1;
+    const g = Number(grade) >= 2 ? 2 : 1;
     const pool = g === 2
       ? [
           { prompt: '사과가 한 줄에 4개씩 3줄 있어요. 모두 몇 개일까요?', answer: '12', choices: ['10', '12', '14', '16'], exp: '4개씩 3줄이므로 4 × 3 = 12개예요.' },
@@ -199,10 +264,13 @@
           { prompt: '네모난 모양의 변은 몇 개일까요?', answer: '4', choices: ['2', '3', '4', '6'], exp: '사각형은 곧은 선분 4개로 이루어져 있어요.' }
         ];
 
-    return shuffleArray(pool).slice(0, count).map(function (it, i) {
-      return {
+    const out = [];
+    for (let i = 0; i < count; i++) {
+      const it = pool[i % pool.length];
+      out.push({
         id: 'fb_unit_' + g + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
         kind: 'unit',
+        grade: g,
         cashReward: 10,
         prompt: it.prompt,
         inputType: 'choice',
@@ -216,14 +284,20 @@
         level: 1,
         misconception: false,
         fp: 'mw_fb_unit_' + g + '_' + i
-      };
-    });
+      });
+    }
+    return shuffleArray(out);
   }
 
   function fetchUnitQuestionsForMountain(opts) {
     opts = opts || {};
-    const count = Math.max(1, Math.min(10, Number(opts.count) || 3));
-    const grade = Number(opts.grade) === 2 ? 2 : 1;
+    const rawCount = opts.count != null ? Math.floor(Number(opts.count)) : 3;
+    const count = Math.max(0, Math.min(10, Number.isFinite(rawCount) ? rawCount : 3));
+    if (count === 0) {
+      return Promise.resolve({ questions: [], seed: 'MW-UNIT-NONE-' + Date.now() });
+    }
+
+    const grade = Math.max(1, Math.min(3, Number(opts.bankGrade || opts.grade || 1)));
     const childId = opts.childId || 'p1';
     const MB = global.MathBank;
 
@@ -249,6 +323,7 @@
         return {
           id: String(q.id || ('unit_' + i + '_' + Math.random().toString(36).slice(2, 6))),
           kind: 'unit',
+          grade: Number(q.grade || grade),
           cashReward: 10,
           prompt: q.prompt || '단원 문제를 풀어 보세요.',
           inputType: isChoice ? 'choice' : 'number',
@@ -298,25 +373,66 @@
 
   function generateMixedMountainDungeon(opts) {
     opts = opts || {};
-    const grade = Number(opts.grade) === 2 ? 2 : 1;
+    const grade = Number(opts.grade) >= 2 ? 2 : 1;
+    const bankGrade = Math.max(1, Math.min(3, Number(opts.bankGrade || grade)));
     const stageIndex = Math.max(0, Math.floor(Number(opts.stageIndex) || 0));
-    const calcCount = Math.max(0, Math.min(10, Number(opts.calcCount != null ? opts.calcCount : 7)));
-    const unitCount = Math.max(0, Math.min(10, Number(opts.unitCount != null ? opts.unitCount : 3)));
-    const childId = opts.childId || 'p1';
+    const childId = String(opts.childId || 'p1');
 
-    const calcGen = generateCalcQuestions(grade, stageIndex, calcCount);
-    return fetchUnitQuestionsForMountain({
-      childId: childId,
-      grade: grade,
-      count: unitCount
-    }).then(function (unitGen) {
-      const combined = shuffleArray(calcGen.questions.concat(unitGen.questions));
-      return {
-        stage: calcGen.stage,
-        questions: combined,
-        calcSeed: calcGen.seed,
-        unitSeed: unitGen.seed
-      };
+    const loadCfg = (opts.mountainConfig && typeof opts.mountainConfig === 'object')
+      ? Promise.resolve(opts.mountainConfig)
+      : ((global.MathBank && global.MathBank.interop && typeof global.MathBank.interop.getMountainConfig === 'function')
+          ? global.MathBank.interop.getMountainConfig(childId)
+          : Promise.resolve({ calcCount: 7, unitCount: 3, calcSource: 'world_stage', calcTopicIds: [], calcStyle: 'mix' }));
+
+    return loadCfg.then(function (mCfg) {
+      let calcCount = opts.calcCount != null ? Math.floor(Number(opts.calcCount)) : Math.floor(Number(mCfg.calcCount != null ? mCfg.calcCount : 7));
+      let unitCount = opts.unitCount != null ? Math.floor(Number(opts.unitCount)) : Math.floor(Number(mCfg.unitCount != null ? mCfg.unitCount : 3));
+      calcCount = Math.max(0, Math.min(10, Number.isFinite(calcCount) ? calcCount : 7));
+      unitCount = Math.max(0, Math.min(10, Number.isFinite(unitCount) ? unitCount : 3));
+      if (calcCount === 0 && unitCount === 0) {
+        calcCount = 7;
+        unitCount = 3;
+      }
+
+      const calcSource = opts.calcSource || mCfg.calcSource || 'world_stage';
+      const calcTopicIds = Array.isArray(opts.calcTopicIds) ? opts.calcTopicIds : (Array.isArray(mCfg.calcTopicIds) ? mCfg.calcTopicIds : []);
+      const calcStyle = opts.calcStyle || mCfg.calcStyle || 'mix';
+
+      const calcPromise = (calcSource === 'bank_custom' && calcCount > 0)
+        ? fetchCustomCalcQuestions({
+            childId: childId,
+            grade: grade,
+            bankGrade: bankGrade,
+            stageIndex: stageIndex,
+            topicIds: calcTopicIds,
+            styleMode: calcStyle,
+            count: calcCount
+          })
+        : Promise.resolve(generateCalcQuestions(grade, stageIndex, calcCount));
+
+      const unitPromise = fetchUnitQuestionsForMountain({
+        childId: childId,
+        grade: grade,
+        bankGrade: bankGrade,
+        count: unitCount
+      });
+
+      return Promise.all([calcPromise, unitPromise]).then(function (pair) {
+        const calcGen = pair[0];
+        const unitGen = pair[1];
+        const combined = shuffleArray((calcGen.questions || []).concat(unitGen.questions || []));
+        return {
+          stage: calcGen.stage || getStage(grade, stageIndex),
+          questions: combined,
+          calcCount: (calcGen.questions || []).length,
+          unitCount: (unitGen.questions || []).length,
+          calcSource: calcSource,
+          calcTopicIds: calcTopicIds.slice(),
+          calcStyle: calcStyle,
+          calcSeed: calcGen.seed,
+          unitSeed: unitGen.seed
+        };
+      });
     });
   }
 

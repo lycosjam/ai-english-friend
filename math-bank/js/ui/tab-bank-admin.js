@@ -1,5 +1,7 @@
 /* =========================================================
-   js/ui/tab-bank-admin.js · 4탭: 수학월드 연동 5단계 프리셋 · 단원/차시 다중 선택 · 문항 검수
+   js/ui/tab-bank-admin.js · 4탭: 아이별 수학월드 산 던전(연산+단원) 출제 설정 · 문항 검수
+   - 상단 아이 전환 시 아이별(byChild) 연산·단원 설정 즉시 분리 표시/저장
+   - 산 던전 10문항 연산/단원 비율 설정 + 1~3학년 연산 단계 복수 선택(타 학년 혼합 지원)
    ========================================================= */
 (function (global) {
   'use strict';
@@ -19,28 +21,66 @@
     { id: 'miscTrap', label: '💎 5. 심화·클리닉' }
   ];
 
-  const ad = {
-    grade: null,
-    semester: 'all',
-    openUnitId: '',
-    showQaForUnit: ''
-  };
-  let adminHydrated = false;
+  const RATIO_PRESETS = [
+    { id: 'calc_only', label: '연산만 (10+0)', calc: 10, unit: 0 },
+    { id: 'mix_73', label: '혼합 기본 (7+3)', calc: 7, unit: 3 },
+    { id: 'mix_55', label: '반반 (5+5)', calc: 5, unit: 5 },
+    { id: 'unit_only', label: '단원만 (0+10)', calc: 0, unit: 10 }
+  ];
+
+  const STYLE_OPTIONS = [
+    { id: 'mix', label: '가로·세로 혼합' },
+    { id: 'horiz', label: '가로셈만' },
+    { id: 'vert', label: '세로셈만' }
+  ];
+
+  let viewByChild = null;
   let renderSeq = 0;
 
-  function hydrateAdminState() {
-    if (adminHydrated) return;
-    adminHydrated = true;
-    if (MathBank.state && MathBank.state.loadUIState) {
-      const saved = MathBank.state.loadUIState('adminState', null);
-      if (saved && typeof saved === 'object') Object.assign(ad, saved);
+  function ensureViewStore() {
+    if (!viewByChild) {
+      const saved = (MathBank.state && MathBank.state.loadUIState)
+        ? MathBank.state.loadUIState('adminStateByChild', null)
+        : null;
+      viewByChild = (saved && typeof saved === 'object') ? saved : {};
+    }
+    return viewByChild;
+  }
+
+  function persistViewStore() {
+    if (viewByChild && MathBank.state && MathBank.state.saveUIState) {
+      MathBank.state.saveUIState('adminStateByChild', viewByChild);
     }
   }
 
-  function persistAdminState() {
-    if (MathBank.state && MathBank.state.saveUIState) {
-      MathBank.state.saveUIState('adminState', ad);
+  function getChildViewState(child) {
+    const store = ensureViewStore();
+    const cid = String((child && child.id) || 'p1');
+    const cGrade = Math.max(1, Math.min(3, Number((child && child.grade) || 1)));
+    if (!store[cid] || typeof store[cid] !== 'object') {
+      store[cid] = {
+        unitGrade: cGrade,
+        calcGrade: cGrade,
+        lastChildGrade: cGrade,
+        semester: 'all',
+        openUnitId: '',
+        showQaForUnit: ''
+      };
     }
+    const v = store[cid];
+    if (v.lastChildGrade !== cGrade) {
+      v.unitGrade = cGrade;
+      v.calcGrade = cGrade;
+      v.lastChildGrade = cGrade;
+      v.semester = 'all';
+      v.openUnitId = '';
+      v.showQaForUnit = '';
+      persistViewStore();
+    }
+    if (!v.unitGrade) v.unitGrade = cGrade;
+    if (!v.calcGrade) v.calcGrade = cGrade;
+    if (!v.semester) v.semester = 'all';
+    return v;
   }
 
   function validateTemplateSample(tplId) {
@@ -103,7 +143,9 @@
                 '<span class="ad-tag">Lv.' + tplMeta.baseLevel + '</span>' +
                 (tplMeta.variant ? '<span class="ad-tag is-var">변형</span>' : '') +
                 (tplMeta.misconception ? '<span class="ad-tag is-misc">오개념</span>' : '') +
-                (check.ok ? '<span class="ad-tag" style="background:var(--ok-bg);color:var(--ok-ink);">✓ 정상</span>' : ('<span class="ad-tag is-warn">⚠ ' + esc(check.issues.join(', ')) + '</span>')) +
+                (check.ok
+                  ? '<span class="ad-tag" style="background:var(--ok-bg);color:var(--ok-ink);">✓ 정상</span>'
+                  : ('<span class="ad-tag is-warn">⚠ ' + esc(check.issues.join(', ')) + '</span>')) +
               '</div>' +
               (q
                 ? '<div class="ad-preview-card">' +
@@ -135,49 +177,221 @@
     draw();
   }
 
+  function groupDrillTopicsByCategory(topics) {
+    const groups = [];
+    const byCat = {};
+    (topics || []).forEach(function (t) {
+      const cat = t.category || '연산';
+      if (!byCat[cat]) {
+        byCat[cat] = { category: cat, items: [] };
+        groups.push(byCat[cat]);
+      }
+      byCat[cat].items.push(t);
+    });
+    return groups;
+  }
+
+  function renderMountainCalcCard(child, mCfg, vState) {
+    const selectedIds = Array.isArray(mCfg.calcTopicIds) ? mCfg.calcTopicIds : [];
+    const selectedMap = {};
+    selectedIds.forEach(function (id) { selectedMap[id] = true; });
+
+    const countByGrade = { 1: 0, 2: 0, 3: 0 };
+    const selectedTopicObjs = [];
+    if (MathBank.drillBank && MathBank.drillBank.getTopic) {
+      selectedIds.forEach(function (id) {
+        const t = MathBank.drillBank.getTopic(id);
+        if (t && t.id === id) {
+          selectedTopicObjs.push(t);
+          if (countByGrade[t.grade] != null) countByGrade[t.grade]++;
+        }
+      });
+    }
+
+    const totalQ = Number(mCfg.calcCount || 0) + Number(mCfg.unitCount || 0);
+    const ratioBadge = mCfg.calcCount > 0 && mCfg.unitCount > 0
+      ? ('연산 ' + mCfg.calcCount + ' + 단원 ' + mCfg.unitCount)
+      : (mCfg.calcCount > 0 ? ('연산만 ' + mCfg.calcCount + '문') : ('단원만 ' + mCfg.unitCount + '문'));
+
+    const calcGrade = Number(vState.calcGrade || child.grade || 1);
+    const gradeTopics = (MathBank.drillBank && MathBank.drillBank.getTopicsByGrade)
+      ? MathBank.drillBank.getTopicsByGrade(calcGrade)
+      : [];
+    const catGroups = groupDrillTopicsByCategory(gradeTopics);
+
+    const calcSectionHTML = mCfg.calcCount <= 0
+      ? '<div style="font-size:12.5px;color:var(--ink-500);background:var(--bg-track);padding:10px 12px;border-radius:10px;line-height:1.45;">' +
+          '현재 산 던전은 <b>단원(비연산) 문제만</b> 출제되도록 설정되어 있어요. 연산 문제를 함께 출제하려면 위에서 연산 문항 수를 1개 이상으로 올려 주세요.' +
+        '</div>'
+      : (
+        '<div class="sb-step-box" style="margin-top:8px;">' +
+          '<div class="sb-step-cap"><span>연산 출제 방식</span></div>' +
+          '<div class="mb-seg">' +
+            '<button type="button" class="mb-seg-btn' + (mCfg.calcSource === 'bank_custom' ? ' is-active' : '') + '" data-mtn-src="bank_custom">매스뱅크 지정 연산</button>' +
+            '<button type="button" class="mb-seg-btn' + (mCfg.calcSource !== 'bank_custom' ? ' is-active' : '') + '" data-mtn-src="world_stage">수학월드 현재 단계</button>' +
+          '</div>' +
+          (mCfg.calcSource !== 'bank_custom'
+            ? '<div style="font-size:12px;color:var(--ink-500);line-height:1.45;margin-top:6px;">' +
+                '수학월드 앱 안에서 <b>' + esc(child.name) + '</b>이(가) 선택해 둔 연산 단계대로 출제합니다. 학년·연산단계를 복수 선택해 출제하려면 <b>[매스뱅크 지정 연산]</b>을 눌러 주세요.' +
+              '</div>'
+            : (
+              '<div style="margin-top:8px;display:flex;flex-direction:column;gap:8px;">' +
+                '<div>' +
+                  '<div class="sb-cat-title" style="margin-top:0;">식 형태</div>' +
+                  '<div class="mb-seg">' +
+                    STYLE_OPTIONS.map(function (so) {
+                      return '<button type="button" class="mb-seg-btn' + (mCfg.calcStyle === so.id ? ' is-active' : '') + '" data-mtn-style="' + so.id + '">' + so.label + '</button>';
+                    }).join('') +
+                  '</div>' +
+                '</div>' +
+                '<div>' +
+                  '<div class="sb-lesson-hd" style="margin-bottom:4px;">' +
+                    '<span>선택된 연산 단계 (' + selectedTopicObjs.length + '개 · 타 학년 혼합 가능)</span>' +
+                    (selectedTopicObjs.length
+                      ? '<button type="button" class="mb-btn-surface mb-btn-sm" id="ad-calc-clear-all" style="min-height:26px;padding:0 8px;font-size:11px;">전체 해제</button>'
+                      : '') +
+                  '</div>' +
+                  (selectedTopicObjs.length
+                    ? '<div class="sb-chip-wrap">' +
+                        selectedTopicObjs.map(function (t) {
+                          return '<button type="button" class="mb-chip is-selected" data-mtn-remove-topic="' + esc(t.id) + '" style="min-height:30px;padding:0 9px;font-size:11.5px;">' +
+                            t.grade + '학년 · ' + esc(t.shortLabel) + ' ✕</button>';
+                        }).join('') +
+                      '</div>'
+                    : '<div style="font-size:12px;color:var(--warn-ink);background:var(--warn-bg);padding:8px 10px;border-radius:10px;">' +
+                        '아직 선택된 연산이 없습니다. 아래에서 학년·연산 단계를 1개 이상 눌러 주세요. (미선택 시 ' + child.grade + '학년 기본 연산으로 출제)' +
+                      '</div>') +
+                '</div>' +
+                '<div>' +
+                  '<div class="mb-seg" style="margin-bottom:6px;">' +
+                    [1, 2, 3].map(function (g) {
+                      const cnt = countByGrade[g] || 0;
+                      return '<button type="button" class="mb-seg-btn' + (calcGrade === g ? ' is-active' : '') + '" data-calc-grade="' + g + '">' +
+                        g + '학년' + (cnt > 0 ? (' (' + cnt + ')') : '') +
+                      '</button>';
+                    }).join('') +
+                  '</div>' +
+                  '<div style="display:flex;justify-content:flex-end;gap:5px;margin-bottom:4px;">' +
+                    '<button type="button" class="mb-btn-soft mb-btn-sm" id="ad-calc-grade-on" style="min-height:28px;padding:0 9px;font-size:11.5px;">' + calcGrade + '학년 전체 선택</button>' +
+                    '<button type="button" class="mb-btn-surface mb-btn-sm" id="ad-calc-grade-off" style="min-height:28px;padding:0 9px;font-size:11.5px;">' + calcGrade + '학년 해제</button>' +
+                  '</div>' +
+                  catGroups.map(function (grp) {
+                    return (
+                      '<div class="sb-cat-title">' + esc(grp.category) + '</div>' +
+                      '<div class="sb-chip-wrap">' +
+                        grp.items.map(function (t) {
+                          const on = !!selectedMap[t.id];
+                          return '<button type="button" class="mb-chip' + (on ? ' is-selected' : '') + '" data-mtn-topic="' + esc(t.id) + '" style="min-height:34px;padding:0 10px;font-size:12px;">' +
+                            (on ? '✓ ' : '') + esc(t.shortLabel) +
+                          '</button>';
+                        }).join('') +
+                      '</div>'
+                    );
+                  }).join('') +
+                '</div>' +
+              '</div>'
+            )) +
+        '</div>'
+      );
+
+    return (
+      '<div class="mb-card">' +
+        '<div class="mb-card-head">' +
+          '<h2 class="mb-card-title">⛰️ ' + esc(child.avatar || '🙂') + ' ' + esc(child.name) + ' · 산 던전 출제 설정</h2>' +
+          '<span class="mb-card-sub tnum">' + esc(ratioBadge) + ' (총 ' + totalQ + '문)</span>' +
+        '</div>' +
+        '<div style="font-size:12.5px;color:var(--ink-500);line-height:1.45;margin-bottom:10px;">' +
+          '상단에서 선택한 <b>' + esc(child.name) + ' (' + child.grade + '학년)</b> 전용 설정입니다. 다른 아이와 완전히 분리되어 저장됩니다.' +
+        '</div>' +
+        '<div class="sb-step-box">' +
+          '<div class="sb-step-cap"><span>산 던전 문항 구성 (총 10문항)</span></div>' +
+          '<div class="sb-chip-wrap">' +
+            RATIO_PRESETS.map(function (rp) {
+              const on = mCfg.calcCount === rp.calc && mCfg.unitCount === rp.unit;
+              return '<button type="button" class="mb-chip' + (on ? ' is-selected' : '') + '" data-mtn-preset="' + rp.calc + ':' + rp.unit + '" style="min-height:34px;padding:0 10px;font-size:12px;">' + rp.label + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="sb-row-between" style="padding-top:6px;">' +
+            '<span class="sb-label">🧮 연산 문항 수</span>' +
+            '<div class="mb-stepper">' +
+              '<button type="button" class="mb-step-btn" data-mtn-step="calc:-1">−</button>' +
+              '<span class="mb-step-val tnum">' + mCfg.calcCount + '</span>' +
+              '<button type="button" class="mb-step-btn" data-mtn-step="calc:+1">+</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sb-row-between" style="padding-top:4px;">' +
+            '<span class="sb-label">📘 단원(비연산) 문항 수</span>' +
+            '<div class="mb-stepper">' +
+              '<button type="button" class="mb-step-btn" data-mtn-step="unit:-1">−</button>' +
+              '<span class="mb-step-val tnum">' + mCfg.unitCount + '</span>' +
+              '<button type="button" class="mb-step-btn" data-mtn-step="unit:+1">+</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>' +
+        calcSectionHTML +
+      '</div>'
+    );
+  }
+
   function renderAdminTab(container, ctx) {
-    hydrateAdminState();
-    if (ad.grade == null) ad.grade = Number(ctx.child.grade || 1);
-    const grade = ad.grade;
+    const child = (ctx && ctx.child) || (MathBank.state && MathBank.state.getActiveChild()) || { id: 'p1', name: '아이 1', grade: 2, avatar: '🦁' };
+    const childId = String(child.id || 'p1');
+    const vState = getChildViewState(child);
+    const grade = Number(vState.unitGrade || child.grade || 1);
     const mySeq = ++renderSeq;
     const prevScrollY = global.scrollY || 0;
 
     if (!MathBank.gradeLoader || !MathBank.gradeLoader.isLoaded(grade)) {
       container.innerHTML =
-        '<div class="mb-card mb-empty-box"><div class="eb-ico">🗂️</div>초등 ' + grade + '학년 단원 문제은행을 불러오는 중입니다...</div>';
+        '<div class="mb-card mb-empty-box"><div class="eb-ico">🗂️</div>' +
+        esc(child.name) + '의 초등 ' + grade + '학년 단원 문제은행을 불러오는 중입니다...</div>';
     }
 
-    MathBank.interop.getInteropCatalog(grade).then(function (catalog) {
+    MathBank.interop.getInteropCatalog(grade, { childId: childId }).then(function (catalog) {
       if (mySeq !== renderSeq) return;
       const units = (catalog && catalog.units) || [];
       const gameCfg = (catalog && catalog.gameConfig) || { stageMode: 'review', prioritizeWrong: true };
+      const mCfg = (catalog && catalog.mountainConfig) || {
+        calcCount: 7,
+        unitCount: 3,
+        calcSource: 'world_stage',
+        calcTopicIds: [],
+        calcStyle: 'mix'
+      };
       const sem1 = grade + '-1';
       const sem2 = grade + '-2';
 
       const filteredUnits = units.filter(function (u) {
-        if (ad.semester !== 'all' && u.semester !== ad.semester) return false;
+        if (vState.semester !== 'all' && u.semester !== vState.semester) return false;
         return true;
       });
 
       const totalLessons = filteredUnits.reduce(function (s, u) { return s + (u.lessonCount || 0); }, 0);
       const enabledLessons = filteredUnits.reduce(function (s, u) { return s + (u.enabledLessonCount || 0); }, 0);
 
-      const headerHTML =
+      const mountainCardHTML = renderMountainCalcCard(child, mCfg, vState);
+
+      const unitHeaderHTML =
         '<div class="mb-card">' +
           '<div class="mb-card-head">' +
-            '<h2 class="mb-card-title">🎮 수학월드 단원 연동</h2>' +
+            '<h2 class="mb-card-title">📘 ' + esc(child.name) + ' · 단원(비연산) 출제 범위</h2>' +
             '<span class="mb-card-sub tnum">활성 ' + enabledLessons + ' / ' + totalLessons + '차시</span>' +
           '</div>' +
           '<div style="font-size:12.5px;color:var(--ink-500);line-height:1.45;margin-bottom:10px;">' +
-            '수학월드 단원 퀴즈에 나갈 <b>학습 단계</b>와 아이가 배운 <b>단원·차시 범위(다중 선택)</b>를 켜고 끕니다.' +
+            '<b>' + esc(child.name) + '</b>의 산 던전 단원풀이 및 단원 퀴즈에 나갈 <b>학습 단계</b>와 <b>단원·차시 범위(다중 선택)</b>를 설정합니다.' +
           '</div>' +
+          (mCfg.unitCount === 0
+            ? '<div style="font-size:12px;color:var(--warn-ink);background:var(--warn-bg);padding:8px 10px;border-radius:10px;margin-bottom:8px;">' +
+                '현재 산 던전의 단원 문항 수가 <b>0개</b>입니다. 위에서 단원 문항 수를 1개 이상으로 올리면 아래 범위에서 출제됩니다.' +
+              '</div>'
+            : '') +
           '<div class="mb-seg" style="margin-bottom:8px;">' +
             [1, 2, 3].map(function (g) {
               return '<button type="button" class="mb-seg-btn' + (grade === g ? ' is-active' : '') + '" data-ad-grade="' + g + '">' + g + '학년</button>';
             }).join('') +
           '</div>' +
           '<div class="sb-step-box" style="margin-bottom:10px;">' +
-            '<div class="sb-step-cap"><span>1. 게임 출제 단계 (5단계 프리셋)</span></div>' +
+            '<div class="sb-step-cap"><span>1. 단원 출제 단계 (5단계 프리셋)</span></div>' +
             '<div class="sb-chip-wrap">' +
               GAME_STAGES.map(function (stObj) {
                 return '<button type="button" class="mb-chip' + (gameCfg.stageMode === stObj.id ? ' is-selected' : '') + '" data-game-stage="' + stObj.id + '">' + stObj.label + '</button>';
@@ -192,7 +406,7 @@
           '<div class="st-filter-row">' +
             '<div class="st-chip-scroll">' +
               [['all', '전체 학기'], [sem1, '1학기'], [sem2, '2학기']].map(function (p) {
-                return '<button type="button" class="mb-chip' + (ad.semester === p[0] ? ' is-selected' : '') + '" data-ad-sem="' + p[0] + '">' + p[1] + '</button>';
+                return '<button type="button" class="mb-chip' + (vState.semester === p[0] ? ' is-selected' : '') + '" data-ad-sem="' + p[0] + '">' + p[1] + '</button>';
               }).join('') +
             '</div>' +
             (filteredUnits.length
@@ -210,8 +424,8 @@
           '<div class="mb-card mb-empty-box"><div class="eb-ico">🚧</div>초등 ' + grade + '학년 단원 데이터는 확장 슬롯(grades/g3)에 추가될 예정입니다.</div>';
       } else {
         listHTML = filteredUnits.map(function (u) {
-          const isOpen = ad.openUnitId === u.id;
-          const showQa = ad.showQaForUnit === u.id;
+          const isOpen = vState.openUnitId === u.id;
+          const showQa = vState.showQaForUnit === u.id;
           const lessons = u.lessons || [];
 
           const bodyHTML = !isOpen ? '' : (
@@ -273,18 +487,120 @@
         }).join('');
       }
 
-      container.innerHTML = headerHTML + listHTML;
+      container.innerHTML = mountainCardHTML + unitHeaderHTML + listHTML;
       if (prevScrollY > 0 && global.scrollTo) {
         setTimeout(function () { global.scrollTo(0, prevScrollY); }, 0);
       }
 
+      /* ---------- 산 던전 출제 비율 & 연산 복수 선택 이벤트 ---------- */
+      container.querySelectorAll('[data-mtn-preset]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const parts = String(b.getAttribute('data-mtn-preset') || '7:3').split(':');
+          const cN = Math.max(0, Math.min(10, Number(parts[0]) || 0));
+          const uN = Math.max(0, Math.min(10, Number(parts[1]) || 0));
+          MathBank.state.setMountainConfig({ calcCount: cN, unitCount: uN }, childId);
+        });
+      });
+
+      container.querySelectorAll('[data-mtn-step]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const parts = String(b.getAttribute('data-mtn-step') || '').split(':');
+          const kind = parts[0];
+          const delta = Number(parts[1] || 0);
+          if (kind === 'calc') {
+            const nextCalc = Math.max(0, Math.min(10, Number(mCfg.calcCount || 0) + delta));
+            const nextUnit = 10 - nextCalc;
+            MathBank.state.setMountainConfig({ calcCount: nextCalc, unitCount: nextUnit }, childId);
+          } else if (kind === 'unit') {
+            const nextUnit = Math.max(0, Math.min(10, Number(mCfg.unitCount || 0) + delta));
+            const nextCalc = 10 - nextUnit;
+            MathBank.state.setMountainConfig({ calcCount: nextCalc, unitCount: nextUnit }, childId);
+          }
+        });
+      });
+
+      container.querySelectorAll('[data-mtn-src]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const src = b.getAttribute('data-mtn-src');
+          MathBank.state.setMountainConfig({ calcSource: src }, childId);
+        });
+      });
+
+      container.querySelectorAll('[data-mtn-style]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const stId = b.getAttribute('data-mtn-style');
+          MathBank.state.setMountainConfig({ calcStyle: stId }, childId);
+        });
+      });
+
+      container.querySelectorAll('[data-calc-grade]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          vState.calcGrade = Number(b.getAttribute('data-calc-grade') || 1);
+          persistViewStore();
+          renderAdminTab(container, ctx);
+        });
+      });
+
+      container.querySelectorAll('[data-mtn-topic]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const tid = b.getAttribute('data-mtn-topic');
+          const cur = Array.isArray(mCfg.calcTopicIds) ? mCfg.calcTopicIds.slice() : [];
+          const idx = cur.indexOf(tid);
+          if (idx >= 0) cur.splice(idx, 1);
+          else cur.push(tid);
+          MathBank.state.setMountainConfig({ calcSource: 'bank_custom', calcTopicIds: cur }, childId);
+        });
+      });
+
+      container.querySelectorAll('[data-mtn-remove-topic]').forEach(function (b) {
+        b.addEventListener('click', function () {
+          const tid = b.getAttribute('data-mtn-remove-topic');
+          const cur = (Array.isArray(mCfg.calcTopicIds) ? mCfg.calcTopicIds : []).filter(function (id) { return id !== tid; });
+          MathBank.state.setMountainConfig({ calcTopicIds: cur }, childId);
+        });
+      });
+
+      const clearAllCalcBtn = document.getElementById('ad-calc-clear-all');
+      if (clearAllCalcBtn) {
+        clearAllCalcBtn.addEventListener('click', function () {
+          MathBank.state.setMountainConfig({ calcTopicIds: [] }, childId);
+          if (UI.showToast) UI.showToast(child.name + '의 선택 연산을 모두 해제했습니다.');
+        });
+      }
+
+      const calcGradeOnBtn = document.getElementById('ad-calc-grade-on');
+      if (calcGradeOnBtn) {
+        calcGradeOnBtn.addEventListener('click', function () {
+          const g = Number(vState.calcGrade || child.grade || 1);
+          const list = (MathBank.drillBank && MathBank.drillBank.getTopicsByGrade) ? MathBank.drillBank.getTopicsByGrade(g) : [];
+          const next = Array.isArray(mCfg.calcTopicIds) ? mCfg.calcTopicIds.slice() : [];
+          list.forEach(function (t) {
+            if (next.indexOf(t.id) === -1) next.push(t.id);
+          });
+          MathBank.state.setMountainConfig({ calcSource: 'bank_custom', calcTopicIds: next }, childId);
+        });
+      }
+
+      const calcGradeOffBtn = document.getElementById('ad-calc-grade-off');
+      if (calcGradeOffBtn) {
+        calcGradeOffBtn.addEventListener('click', function () {
+          const g = Number(vState.calcGrade || child.grade || 1);
+          const list = (MathBank.drillBank && MathBank.drillBank.getTopicsByGrade) ? MathBank.drillBank.getTopicsByGrade(g) : [];
+          const removeSet = {};
+          list.forEach(function (t) { removeSet[t.id] = true; });
+          const next = (Array.isArray(mCfg.calcTopicIds) ? mCfg.calcTopicIds : []).filter(function (id) { return !removeSet[id]; });
+          MathBank.state.setMountainConfig({ calcTopicIds: next }, childId);
+        });
+      }
+
+      /* ---------- 단원(비연산) 출제 범위 이벤트 (아이별 분리 저장) ---------- */
       container.querySelectorAll('[data-ad-grade]').forEach(function (b) {
         b.addEventListener('click', function () {
-          ad.grade = Number(b.getAttribute('data-ad-grade'));
-          ad.semester = 'all';
-          ad.openUnitId = '';
-          ad.showQaForUnit = '';
-          persistAdminState();
+          vState.unitGrade = Number(b.getAttribute('data-ad-grade'));
+          vState.semester = 'all';
+          vState.openUnitId = '';
+          vState.showQaForUnit = '';
+          persistViewStore();
           renderAdminTab(container, ctx);
         });
       });
@@ -292,21 +608,21 @@
       container.querySelectorAll('[data-game-stage]').forEach(function (b) {
         b.addEventListener('click', function () {
           const stId = b.getAttribute('data-game-stage');
-          MathBank.state.setInteropGameConfig(grade, { stageMode: stId });
+          MathBank.state.setInteropGameConfig(grade, { stageMode: stId }, childId);
         });
       });
 
       const wrongPrioBtn = document.getElementById('ad-toggle-wrong-prio');
       if (wrongPrioBtn) {
         wrongPrioBtn.addEventListener('click', function () {
-          MathBank.state.setInteropGameConfig(grade, { prioritizeWrong: !gameCfg.prioritizeWrong });
+          MathBank.state.setInteropGameConfig(grade, { prioritizeWrong: !gameCfg.prioritizeWrong }, childId);
         });
       }
 
       container.querySelectorAll('[data-ad-sem]').forEach(function (b) {
         b.addEventListener('click', function () {
-          ad.semester = b.getAttribute('data-ad-sem');
-          persistAdminState();
+          vState.semester = b.getAttribute('data-ad-sem');
+          persistViewStore();
           renderAdminTab(container, ctx);
         });
       });
@@ -314,32 +630,37 @@
       const bulkOn = document.getElementById('ad-bulk-on');
       if (bulkOn) {
         bulkOn.addEventListener('click', function () {
+          const unitPatch = {};
+          const lessonPatch = {};
           filteredUnits.forEach(function (u) {
-            MathBank.state.setInteropOverride('units', u.id, { enabled: true });
+            unitPatch[u.id] = { enabled: true };
             (u.lessons || []).forEach(function (l) {
-              MathBank.state.setInteropOverride('lessons', l.id, { enabled: true });
+              lessonPatch[l.id] = { enabled: true };
             });
           });
-          if (UI.showToast) UI.showToast('표시된 모든 단원·차시를 켰습니다.');
+          MathBank.state.setInteropBatch({ units: unitPatch, lessons: lessonPatch }, childId);
+          if (UI.showToast) UI.showToast(child.name + '의 표시된 모든 단원·차시를 켰습니다.');
         });
       }
 
       const bulkOff = document.getElementById('ad-bulk-off');
       if (bulkOff) {
         bulkOff.addEventListener('click', function () {
+          const unitPatch = {};
           filteredUnits.forEach(function (u) {
-            MathBank.state.setInteropOverride('units', u.id, { enabled: false });
+            unitPatch[u.id] = { enabled: false };
           });
-          if (UI.showToast) UI.showToast('표시된 모든 단원을 껐습니다.');
+          MathBank.state.setInteropBatch({ units: unitPatch }, childId);
+          if (UI.showToast) UI.showToast(child.name + '의 표시된 모든 단원을 껐습니다.');
         });
       }
 
       container.querySelectorAll('[data-ad-open-unit]').forEach(function (b) {
         b.addEventListener('click', function () {
           const uid = b.getAttribute('data-ad-open-unit');
-          ad.openUnitId = ad.openUnitId === uid ? '' : uid;
-          if (ad.openUnitId !== ad.showQaForUnit) ad.showQaForUnit = '';
-          persistAdminState();
+          vState.openUnitId = vState.openUnitId === uid ? '' : uid;
+          if (vState.openUnitId !== vState.showQaForUnit) vState.showQaForUnit = '';
+          persistViewStore();
           renderAdminTab(container, ctx);
         });
       });
@@ -348,15 +669,18 @@
         b.addEventListener('click', function () {
           const uid = b.getAttribute('data-unit-toggle');
           const nextOn = b.getAttribute('data-unit-cur') !== '1';
-          MathBank.state.setInteropOverride('units', uid, { enabled: nextOn });
+          const unitPatch = {};
+          unitPatch[uid] = { enabled: nextOn };
+          const lessonPatch = {};
           if (nextOn) {
             const uObj = units.find(function (x) { return x.id === uid; });
             if (uObj && uObj.enabledLessonCount === 0) {
               (uObj.lessons || []).forEach(function (l) {
-                MathBank.state.setInteropOverride('lessons', l.id, { enabled: true });
+                lessonPatch[l.id] = { enabled: true };
               });
             }
           }
+          MathBank.state.setInteropBatch({ units: unitPatch, lessons: lessonPatch }, childId);
         });
       });
 
@@ -365,10 +689,13 @@
           const lid = b.getAttribute('data-lesson-toggle');
           const uid = b.getAttribute('data-lesson-uid');
           const nextOn = b.getAttribute('data-lesson-cur') !== '1';
+          const patches = { lessons: {} };
+          patches.lessons[lid] = { enabled: nextOn };
           if (nextOn) {
-            MathBank.state.setInteropOverride('units', uid, { enabled: true });
+            patches.units = {};
+            patches.units[uid] = { enabled: true };
           }
-          MathBank.state.setInteropOverride('lessons', lid, { enabled: nextOn });
+          MathBank.state.setInteropBatch(patches, childId);
         });
       });
 
@@ -378,18 +705,21 @@
           const on = b.getAttribute('data-val') === '1';
           const uObj = units.find(function (x) { return x.id === uid; });
           if (!uObj) return;
-          MathBank.state.setInteropOverride('units', uid, { enabled: on });
+          const unitPatch = {};
+          unitPatch[uid] = { enabled: on };
+          const lessonPatch = {};
           (uObj.lessons || []).forEach(function (l) {
-            MathBank.state.setInteropOverride('lessons', l.id, { enabled: on });
+            lessonPatch[l.id] = { enabled: on };
           });
+          MathBank.state.setInteropBatch({ units: unitPatch, lessons: lessonPatch }, childId);
         });
       });
 
       container.querySelectorAll('[data-toggle-qa]').forEach(function (b) {
         b.addEventListener('click', function () {
           const uid = b.getAttribute('data-toggle-qa');
-          ad.showQaForUnit = ad.showQaForUnit === uid ? '' : uid;
-          persistAdminState();
+          vState.showQaForUnit = vState.showQaForUnit === uid ? '' : uid;
+          persistViewStore();
           renderAdminTab(container, ctx);
         });
       });
@@ -398,7 +728,7 @@
         b.addEventListener('click', function () {
           const tid = b.getAttribute('data-tpl-toggle');
           const nextOn = b.getAttribute('data-tpl-cur') !== '1';
-          MathBank.state.setInteropOverride('templates', tid, { enabled: nextOn });
+          MathBank.state.setInteropOverride('templates', tid, { enabled: nextOn }, childId);
         });
       });
 
