@@ -20,9 +20,9 @@
   <link rel="stylesheet" href="./css/pokemon.css?v=20261209r" />
   <link rel="stylesheet" href="../math-bank/css/visuals-var.css?v=20261210c" />
   <link rel="stylesheet" href="./myhome/myhome.css?v=20261209r" />
-  <link rel="stylesheet" href="./merge-rpg/css/merge-themes.css?v=20261209r" />
-  <link rel="stylesheet" href="./merge-rpg/css/merge-layout.css?v=20261209r" />
-  <link rel="stylesheet" href="./merge-rpg/css/merge-components.css?v=20261209r" />
+  <link rel="stylesheet" href="./merge-rpg/css/merge-themes.css?v=20261211d" />
+  <link rel="stylesheet" href="./merge-rpg/css/merge-layout.css?v=20261211d" />
+  <link rel="stylesheet" href="./merge-rpg/css/merge-components.css?v=20261211d" />
   <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.3/dist/confetti.browser.min.js"></script>
   <!-- 기존 올림푸스 게임과 상태 완전 격리 (최우선 로드) -->
@@ -111,10 +111,10 @@
       </div>
 
       <div class="hud-row hud-row-sub" id="hud-merge-daily-row">
-        <div class="hud-sub-pill merge-daily-pill" id="hud-merge-daily" aria-label="오늘 획득한 소환권과 경험치 물약">
-          <span>🎟️ 소환권 <b id="hud-daily-tickets">0/3</b></span>
-          <span class="prog-sep">·</span>
-          <span>🧪 경험치물약 <b id="hud-daily-potions">0/5</b></span>
+        <div class="hud-sub-pill merge-daily-pill" id="hud-merge-daily" aria-label="오늘 획득한 소환권">
+          <span>🎟️ 소환권 <b id="hud-daily-tickets">2/6</b></span>
+          <span class="prog-sep" style="display:none;">·</span>
+          <span style="display:none;">🧪 경험치물약 <b id="hud-daily-potions">0/0</b></span>
         </div>
       </div>
 
@@ -201,13 +201,14 @@
   <script type="module" src="./js/pokemon-battle.js?v=20261209r"></script>
   <script type="module" src="./js/world3d.js?v=20261209r"></script>
   <script type="module" src="./myhome/myhomeMain.js?v=20261209r"></script>
-  <script type="module" src="./merge-rpg/js/merge-main.js?v=20261209r"></script>
+  <script type="module" src="./merge-rpg/js/merge-main.js?v=20261211d"></script>
   <script src="./js/quiz.js?v=20261210c"></script>
   <script src="./js/shop-wardrobe.js?v=20261209r"></script>
   <script src="./js/shop-gacha.js?v=20261209r"></script>
   <script src="./js/parent-settings.js?v=20261209r"></script>
   <script src="./js/arcade-ui.js?v=20261209r"></script>
   <script src="./js/app.js?v=20261210c"></script>
+  <script src="./js/back-nav.js?v=20261211d"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', function () {

@@ -2,8 +2,8 @@
  * merge-rpg/js/ui/merge-ui-icons.js (v3.0)
  * 컬러 RPG SVG 아이콘 세트 + MythRPG.art 영웅 일러스트 직결
  */
-import { getTierInfo } from '../data/merge-config.js?v=20261211c';
-import { HERO_MAP } from '../data/merge-heroes.js?v=20261211c';
+import { getTierInfo } from '../data/merge-config.js?v=20261211d';
+import { HERO_MAP } from '../data/merge-heroes.js?v=20261211d';
 
 const ICON_PATHS = {
   cash: '<circle cx="12" cy="12" r="9.5" fill="#fbbf24" stroke="#b45309" stroke-width="2"/><circle cx="12" cy="12" r="6.5" fill="#f59e0b" stroke="#fef08a" stroke-width="1.2"/><text x="12" y="16" text-anchor="middle" font-size="11" font-weight="900" fill="#fff">C</text>',
@@ -18,6 +18,7 @@ const ICON_PATHS = {
   bolt: '<polygon points="13,2 4,14 11,14 10,22 20,10 13,10" fill="#38bdf8" stroke="#0369a1" stroke-width="1.7" stroke-linejoin="round"/>',
   flame: '<path d="M12 2c2 4 6 5.5 6 10.5a6 6 0 1 1-12 0c0-3 1.5-5 3-6.5 0 2 1.2 3 2 3 0-3 1-5 1-7z" fill="#ef4444" stroke="#991b1b" stroke-width="1.6"/><path d="M12 11c1.5 1.8 2.5 3 2.5 5a2.5 2.5 0 1 1-5 0c0-2 1.5-3.5 2.5-5z" fill="#fde047"/>',
   sparkle: '<path d="M12 2l2.2 6.8L21 11l-6.8 2.2L12 20l-2.2-6.8L3 11l6.8-2.2L12 2z" fill="#facc15" stroke="#b45309" stroke-width="1.4"/>',
+  backArrow: '<path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/><path d="M9 12h11" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>',
   map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z" fill="#fef3c7" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#d97706" stroke-width="1.5"/>',
   gear: '<circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
   volOn: '<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',

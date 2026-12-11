@@ -2,7 +2,7 @@
  * merge-rpg/js/scene3d/merge-3d-fx.js (v3.0)
  * 3D 검기 궤적 · 별빛 스파크 · 스킬 링 · 보스 예고 · 데미지 팝 · 다층 SFX · 축포
  */
-import { mergeBridge } from '../core/merge-bridge.js?v=20261211c';
+import { mergeBridge } from '../core/merge-bridge.js?v=20261211d';
 
 let audioCtx = null;
 

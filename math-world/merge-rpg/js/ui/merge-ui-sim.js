@@ -2,9 +2,9 @@
  * merge-rpg/js/ui/merge-ui-sim.js (v3.0)
  * 단독 실행 전용 테스트 패널 (통합 모드에서는 자동 숨김)
  */
-import { CONSUMABLES, RULES } from '../data/merge-config.js?v=20261211c';
-import { mergeStore } from '../core/merge-store.js?v=20261211c';
-import { mergeBridge } from '../core/merge-bridge.js?v=20261211c';
+import { CONSUMABLES, RULES } from '../data/merge-config.js?v=20261211d';
+import { mergeStore } from '../core/merge-store.js?v=20261211d';
+import { mergeBridge } from '../core/merge-bridge.js?v=20261211d';
 
 export function renderSimDrawerHTML(state, open) {
   if (!open) return '';

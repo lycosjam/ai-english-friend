@@ -4,10 +4,10 @@
  */
 import {
   BOARD_SLOTS, MONSTERS, RULES, SKILLS, getStageMultiplier
-} from '../data/merge-config.js?v=20261211c';
-import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261211c';
-import { consumeSelectedBooster } from './merge-shop.js?v=20261211c';
-import { mergeStore } from './merge-store.js?v=20261211c';
+} from '../data/merge-config.js?v=20261211d';
+import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261211d';
+import { consumeSelectedBooster } from './merge-shop.js?v=20261211d';
+import { mergeStore } from './merge-store.js?v=20261211d';
 
 const ARENA_MONSTER_POOLS = {
   1: ['slime', 'goblin', 'golem', 'bat', 'wolf', 'yeti'],

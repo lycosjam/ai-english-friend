@@ -1,10 +1,10 @@
 /**
  * merge-rpg/js/ui/merge-ui-hud.js (v3.0)
- * 상단 HUD: 타이틀('올림포스 영웅 합체'), 2종 재화 칩(캐쉬·소환권), 지도 복귀/테스트, 부모님 설정
+ * 상단 HUD: 항상 표시되는 [← 나가기] 버튼, 타이틀('올림포스 영웅 합체'), 2종 재화 칩, 단독 테스트/부모 설정
  */
-import { mergeBridge } from '../core/merge-bridge.js?v=20261211c';
-import { mergeStore } from '../core/merge-store.js?v=20261211c';
-import { svgIcon } from './merge-ui-icons.js?v=20261211c';
+import { mergeBridge } from '../core/merge-bridge.js?v=20261211d';
+import { mergeStore } from '../core/merge-store.js?v=20261211d';
+import { svgIcon } from './merge-ui-icons.js?v=20261211d';
 
 export function formatTimer(sec) {
   const s = Math.max(0, Math.floor(sec));
@@ -19,9 +19,9 @@ export function renderHudHTML(state) {
 
   return `
     <div class="mrg-hud-bar-one">
-      ${integrated
-        ? `<button type="button" class="mrg-exit-btn" data-action="exit-world">${svgIcon('map', 16)}<span>지도</span></button>`
-        : `<button type="button" class="mrg-exit-btn" data-action="toggle-sim" title="단독 테스트 패널">${svgIcon('gear', 15)}<span>테스트</span></button>`}
+      <button type="button" class="mrg-exit-btn" data-action="exit-world" title="${integrated ? '메인 섬으로 나가기' : '수학 월드로 나가기'}">
+        ${svgIcon('backArrow', 16)}<span>나가기</span>
+      </button>
 
       <div class="mrg-hud-title-box">
         <div class="mrg-hud-title">올림포스 영웅 합체</div>
@@ -32,6 +32,10 @@ export function renderHudHTML(state) {
         <div class="mrg-res-chip is-cash" title="보유 캐쉬">${svgIcon('cash', 18)}<strong>${cash.toLocaleString()}</strong></div>
         <div class="mrg-res-chip is-ticket" title="보유 소환권">${svgIcon('ticket', 18)}<strong>${tickets.toLocaleString()}</strong></div>
       </div>
+
+      ${!integrated
+        ? `<button type="button" class="mrg-sim-toggle-btn" data-action="toggle-sim" title="단독 테스트 패널">테스트</button>`
+        : ''}
 
       <button type="button" class="mrg-gear-btn ${remain <= 60 ? 'is-warn' : ''}" data-action="open-parent" aria-label="설정">
         ${svgIcon('gear', 19)}

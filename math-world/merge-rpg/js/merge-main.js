@@ -3,24 +3,24 @@
  * 올림포스 15칸 원스크린 순수 변신 머지 RPG 통합 진입·종료 컨트롤러
  * - window.WorldApp.mergeRpg 공개 인터페이스 100% 호환 (app.js & parent-settings.js 직결)
  */
-import { getTierInfo, getTierBadgeText, CONSUMABLES } from './data/merge-config.js?v=20261211c';
-import { getHeroMeta } from './data/merge-heroes.js?v=20261211c';
-import { mergeBridge } from './core/merge-bridge.js?v=20261211c';
-import { mergeStore } from './core/merge-store.js?v=20261211c';
+import { getTierInfo, getTierBadgeText, CONSUMABLES } from './data/merge-config.js?v=20261211d';
+import { getHeroMeta } from './data/merge-heroes.js?v=20261211d';
+import { mergeBridge } from './core/merge-bridge.js?v=20261211d';
+import { mergeStore } from './core/merge-store.js?v=20261211d';
 import {
   summonUnit, moveOrMergeSlot, placeOverflowToBoard, findMergeablePairs
-} from './core/merge-roster.js?v=20261211c';
-import { buyTickets, buyConsumable, selectBattleConsumable } from './core/merge-shop.js?v=20261211c';
-import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261211c';
-import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261211c';
-import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261211c';
-import { svgIcon, heroPortraitSvg } from './ui/merge-ui-icons.js?v=20261211c';
-import { renderHudHTML, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261211c';
-import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261211c';
-import { renderCodexTabHTML, renderCodexHeroPreviewHTML } from './ui/merge-ui-summon.js?v=20261211c';
-import { renderShopTabHTML } from './ui/merge-ui-shop.js?v=20261211c';
-import { renderTutorialBannerHTML } from './ui/merge-ui-tutorial.js?v=20261211c';
-import { renderSimDrawerHTML, runSimTestAction } from './ui/merge-ui-sim.js?v=20261211c';
+} from './core/merge-roster.js?v=20261211d';
+import { buyTickets, buyConsumable, selectBattleConsumable } from './core/merge-shop.js?v=20261211d';
+import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261211d';
+import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261211d';
+import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261211d';
+import { svgIcon, heroPortraitSvg } from './ui/merge-ui-icons.js?v=20261211d';
+import { renderHudHTML, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261211d';
+import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261211d';
+import { renderCodexTabHTML, renderCodexHeroPreviewHTML } from './ui/merge-ui-summon.js?v=20261211d';
+import { renderShopTabHTML } from './ui/merge-ui-shop.js?v=20261211d';
+import { renderTutorialBannerHTML } from './ui/merge-ui-tutorial.js?v=20261211d';
+import { renderSimDrawerHTML, runSimTestAction } from './ui/merge-ui-sim.js?v=20261211d';
 
 let active = null;
 
@@ -334,9 +334,7 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
 
     switch (act) {
       case 'exit-world':
-        if (sim.running) { showToast('전투가 끝난 뒤 이동할 수 있어요!', 'warn'); return; }
-        mergeSfx.pop();
-        unmountMergeRpg({ invokeOnExit: true });
+        doExitWorld();
         return;
 
       case 'toggle-sim':
@@ -557,11 +555,84 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
     }
   };
 
+  const doExitWorld = () => {
+    if (sim && sim.running) sim.stop();
+    mergeSfx.pop();
+    if (integrated) {
+      unmountMergeRpg({ invokeOnExit: true });
+    } else {
+      window.location.href = '../index.html';
+    }
+  };
+
+  const handleBackAction = () => {
+    if (refs.modalOv.classList.contains('is-open')) {
+      closeModal();
+      return true;
+    }
+    if (!integrated && ui.simOpen) {
+      ui.simOpen = false;
+      renderHeader(mergeStore.state);
+      return true;
+    }
+    if (ui.tab !== 'battle') {
+      mergeSfx.pop();
+      ui.tab = 'battle';
+      renderAll(true);
+      return true;
+    }
+    if (sim && sim.running) {
+      sim.stop();
+      showToast('전투를 중단하고 기지로 복귀했어요.', 'info');
+      return true;
+    }
+    doExitWorld();
+    return true;
+  };
+
   const onKeyDown = (e) => {
     if (e.key !== 'Escape') return;
-    if (refs.modalOv.classList.contains('is-open')) closeModal();
-    else if (integrated && !sim.running) unmountMergeRpg({ invokeOnExit: true });
+    e.stopImmediatePropagation();
+    handleBackAction();
   };
+
+  // 단독 실행(merge-rpg/index.html) 시 안드로이드 뒤로가기/스와이프 가로채기
+  let onStandalonePopState = null;
+  let onStandaloneTouchInit = null;
+  if (!integrated) {
+    const pushStandaloneGuard = () => {
+      try {
+        if (!window.history.state || window.history.state.mrgGuard !== 'active') {
+          window.history.pushState({ mrgGuard: 'active' }, '');
+        }
+      } catch (_) {}
+    };
+    try {
+      window.history.replaceState({ mrgGuard: 'base' }, '');
+      window.history.pushState({ mrgGuard: 'active' }, '');
+    } catch (_) {}
+
+    onStandaloneTouchInit = () => { pushStandaloneGuard(); };
+    window.addEventListener('pointerdown', onStandaloneTouchInit, { passive: true });
+
+    onStandalonePopState = () => {
+      if (!active) return;
+      // 전투 대기 화면에서 뒤로가기를 누르면 수학 월드(../index.html)로 나감
+      const atTopLevel = (
+        !refs.modalOv.classList.contains('is-open') &&
+        !ui.simOpen &&
+        ui.tab === 'battle' &&
+        !(sim && sim.running)
+      );
+      if (atTopLevel) {
+        doExitWorld();
+        return;
+      }
+      handleBackAction();
+      pushStandaloneGuard();
+    };
+    window.addEventListener('popstate', onStandalonePopState);
+  }
 
   rootEl.addEventListener('click', onClick);
   window.addEventListener('keydown', onKeyDown);
@@ -593,12 +664,15 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
 
   active = {
     rootEl,
+    handleBack: handleBackAction,
     dispose: () => {
       clearInterval(timerId);
       unsub();
       disposeStage();
       rootEl.removeEventListener('click', onClick);
       window.removeEventListener('keydown', onKeyDown);
+      if (onStandalonePopState) window.removeEventListener('popstate', onStandalonePopState);
+      if (onStandaloneTouchInit) window.removeEventListener('pointerdown', onStandaloneTouchInit);
       if (rootEl.parentNode) rootEl.parentNode.removeChild(rootEl);
     }
   };
@@ -628,10 +702,16 @@ export function getMergeSummary() {
   });
 }
 
+export function handleMergeRpgBack() {
+  if (!active || typeof active.handleBack !== 'function') return false;
+  return Boolean(active.handleBack());
+}
+
 export const mergeRpgMain = {
   mount: mountMergeRpg,
   unmount: unmountMergeRpg,
   isMounted: isMergeRpgMounted,
+  handleBack: handleMergeRpgBack,
   recordDungeonClear,
   getDailyRewardStatus,
   getPlayTimeStatus,

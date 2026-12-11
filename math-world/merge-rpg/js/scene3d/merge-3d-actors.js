@@ -3,8 +3,8 @@
  * 15칸 보드 3D 그리스 영웅(CuteChibiHeroRig 안전 래퍼 + 단계 스케일 + 대표 장비 + 발밑 숫자 배지 + 등급 링)
  * + 복셀 몬스터 12종 + 전투용 HP/스킬 게이지
  */
-import { SKILLS, getTierBadgeText, getTierInfo } from '../data/merge-config.js?v=20261211c';
-import { getHeroMeta } from '../data/merge-heroes.js?v=20261211c';
+import { SKILLS, getTierBadgeText, getTierInfo } from '../data/merge-config.js?v=20261211d';
+import { getHeroMeta } from '../data/merge-heroes.js?v=20261211d';
 
 const golemParts = (b, h, sh, a, l, co, ey, op) => [
   ['b', [1.2, 1.1, .84], [0, 1.07, 0], b], ['b', [.66, .54, .6], [0, 1.8, .04], h],

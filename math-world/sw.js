@@ -1,11 +1,12 @@
-const CACHE_NAME = 'math-world-pwa-v28';
+const CACHE_NAME = 'math-world-pwa-v29';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
   './icons/icon-192.png',
   './icons/icon-512.png',
-  './js/bank-bridge.js'
+  './js/bank-bridge.js',
+  './js/back-nav.js'
 ];
 
 self.addEventListener('install', (event) => {
