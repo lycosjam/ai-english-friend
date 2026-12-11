@@ -4,9 +4,9 @@
  */
 import {
   BOARD_SIZE, MAX_TIER, ROLES, RULES, getTierInfo
-} from '../data/merge-config.js?v=20261211a';
-import { getHeroByBranchTier, getHeroMeta } from '../data/merge-heroes.js?v=20261211a';
-import { mergeStore, makeInitialUnit } from './merge-store.js?v=20261211a';
+} from '../data/merge-config.js?v=20261211b';
+import { getHeroByBranchTier, getHeroMeta } from '../data/merge-heroes.js?v=20261211b';
+import { mergeStore, makeInitialUnit } from './merge-store.js?v=20261211b';
 
 export function canMergeUnits(uA, uB) {
   if (!uA || !uB) return false;

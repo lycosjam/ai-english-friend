@@ -47,10 +47,10 @@
   </div>
 
   <script type="module">
-    import { BOARD_SIZE, MAX_TIER, RULES } from './js/data/merge-config.js?v=20261211a';
-    import { createDefaultState, makeInitialUnit } from './js/core/merge-store.js?v=20261211a';
-    import { canMergeUnits, getBoardTotalPower } from './js/core/merge-roster.js?v=20261211a';
-    import { runHeadlessBattle } from './js/core/merge-battle-sim.js?v=20261211a';
+    import { BOARD_SIZE, MAX_TIER, RULES } from './js/data/merge-config.js?v=20261211b';
+    import { createDefaultState, makeInitialUnit } from './js/core/merge-store.js?v=20261211b';
+    import { canMergeUnits, getBoardTotalPower } from './js/core/merge-roster.js?v=20261211b';
+    import { runHeadlessBattle } from './js/core/merge-battle-sim.js?v=20261211b';
 
     function autoMergeAll(state) {
       let merged = true;
@@ -118,7 +118,7 @@
 
         let clearsToday = 0;
         let guard = 0;
-        while (guard < 25) {
+        while (guard < 35) {
           guard += 1;
           const res = runHeadlessBattle(state, state.stage.current, state.arena);
           if (!res.victory) break;
@@ -128,11 +128,9 @@
           }
           if (state.stage.current < RULES.MAX_STAGE_PER_ARENA) {
             state.stage.current += 1;
-          } else if (state.arena === 1) {
-            state.arena = 2;
-            state.stage.current = 1;
           } else {
-            break;
+            state.arena += 1;
+            state.stage.current = 1;
           }
         }
 
@@ -174,8 +172,8 @@
         const avgClears = slice.reduce((a, b) => a + b.clearsToday, 0) / runs;
         const avgPower = Math.round(slice.reduce((a, b) => a + b.power, 0) / runs);
         const topPick = slice.reduce((best, cur) => (cur.topScore > best.topScore ? cur : best), slice[0]);
-        const arena = avgStage > 100 ? 2 : 1;
-        const stDisp = avgStage > 100 ? (avgStage - 100) : avgStage;
+        const arena = Math.floor((avgStage - 1) / RULES.MAX_STAGE_PER_ARENA) + 1;
+        const stDisp = ((avgStage - 1) % RULES.MAX_STAGE_PER_ARENA) + 1;
         avgRows.push({
           day: d + 1,
           arena,

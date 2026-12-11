@@ -3,24 +3,24 @@
  * 올림포스 15칸 원스크린 순수 변신 머지 RPG 통합 진입·종료 컨트롤러
  * - window.WorldApp.mergeRpg 공개 인터페이스 100% 호환 (app.js & parent-settings.js 직결)
  */
-import { getTierInfo, getTierBadgeText, CONSUMABLES } from './data/merge-config.js?v=20261211a';
-import { getHeroMeta } from './data/merge-heroes.js?v=20261211a';
-import { mergeBridge } from './core/merge-bridge.js?v=20261211a';
-import { mergeStore } from './core/merge-store.js?v=20261211a';
+import { getTierInfo, getTierBadgeText, CONSUMABLES } from './data/merge-config.js?v=20261211b';
+import { getHeroMeta } from './data/merge-heroes.js?v=20261211b';
+import { mergeBridge } from './core/merge-bridge.js?v=20261211b';
+import { mergeStore } from './core/merge-store.js?v=20261211b';
 import {
   summonUnit, moveOrMergeSlot, placeOverflowToBoard, findMergeablePairs
-} from './core/merge-roster.js?v=20261211a';
-import { buyTickets, buyConsumable, selectBattleConsumable } from './core/merge-shop.js?v=20261211a';
-import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261211a';
-import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261211a';
-import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261211a';
-import { svgIcon, heroPortraitSvg } from './ui/merge-ui-icons.js?v=20261211a';
-import { renderHudHTML, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261211a';
-import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261211a';
-import { renderCodexTabHTML, renderCodexHeroPreviewHTML } from './ui/merge-ui-summon.js?v=20261211a';
-import { renderShopTabHTML } from './ui/merge-ui-shop.js?v=20261211a';
-import { renderTutorialBannerHTML } from './ui/merge-ui-tutorial.js?v=20261211a';
-import { renderSimDrawerHTML, runSimTestAction } from './ui/merge-ui-sim.js?v=20261211a';
+} from './core/merge-roster.js?v=20261211b';
+import { buyTickets, buyConsumable, selectBattleConsumable } from './core/merge-shop.js?v=20261211b';
+import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261211b';
+import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261211b';
+import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261211b';
+import { svgIcon, heroPortraitSvg } from './ui/merge-ui-icons.js?v=20261211b';
+import { renderHudHTML, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261211b';
+import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261211b';
+import { renderCodexTabHTML, renderCodexHeroPreviewHTML } from './ui/merge-ui-summon.js?v=20261211b';
+import { renderShopTabHTML } from './ui/merge-ui-shop.js?v=20261211b';
+import { renderTutorialBannerHTML } from './ui/merge-ui-tutorial.js?v=20261211b';
+import { renderSimDrawerHTML, runSimTestAction } from './ui/merge-ui-sim.js?v=20261211b';
 
 let active = null;
 
@@ -471,6 +471,8 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
         refs.content.querySelectorAll('.mrg-summon-btn, .mrg-stage-nav, .mrg-bubble-btn.is-booster').forEach((el) => {
           el.disabled = true;
         });
+        const dock = refs.content.querySelector('[data-role="action-dock"]');
+        if (dock) dock.classList.add('is-in-battle');
         const stopBtn = refs.content.querySelector('[data-role="stop-btn"]');
         if (stopBtn) stopBtn.style.display = 'flex';
         return;

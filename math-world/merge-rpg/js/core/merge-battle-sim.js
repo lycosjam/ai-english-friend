@@ -4,10 +4,10 @@
  */
 import {
   BOARD_SLOTS, MONSTERS, RULES, SKILLS, getStageMultiplier
-} from '../data/merge-config.js?v=20261211a';
-import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261211a';
-import { consumeSelectedBooster } from './merge-shop.js?v=20261211a';
-import { mergeStore } from './merge-store.js?v=20261211a';
+} from '../data/merge-config.js?v=20261211b';
+import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261211b';
+import { consumeSelectedBooster } from './merge-shop.js?v=20261211b';
+import { mergeStore } from './merge-store.js?v=20261211b';
 
 const ARENA_MONSTER_POOLS = {
   1: ['slime', 'goblin', 'golem', 'bat', 'wolf', 'yeti'],
@@ -17,14 +17,15 @@ const ARENA_MONSTER_POOLS = {
 export function getStageInfo(stageNum, arenaNum = 1) {
   const arena = Math.max(1, Math.floor(Number(arenaNum) || 1));
   const stage = Math.max(1, Math.floor(Number(stageNum) || 1));
+  const totalStage = (arena - 1) * RULES.MAX_STAGE_PER_ARENA + stage;
   const isBoss = (stage % 5 === 0);
   const mult = getStageMultiplier(stage, arena);
-  const pool = ARENA_MONSTER_POOLS[arena] || ARENA_MONSTER_POOLS[1];
-  const escortCount = isBoss ? Math.min(4, 2 + Math.floor(stage / 25)) : 0;
-  const waveCount = isBoss ? 1 : (stage >= 6 ? 2 : 1);
-  const perWave = isBoss ? (1 + escortCount) : Math.min(6, 3 + Math.floor(stage / 15));
+  const pool = ARENA_MONSTER_POOLS[((arena - 1) % 2) + 1];
+  const escortCount = isBoss ? Math.min(4, 2 + Math.floor(totalStage / 75)) : 0;
+  const waveCount = isBoss ? 1 : (totalStage >= 6 ? 2 : 1);
+  const perWave = isBoss ? (1 + escortCount) : Math.min(6, 3 + Math.floor(totalStage / 50));
   const monsterCount = isBoss ? (1 + escortCount) : (waveCount * perWave);
-  const bossMonsterId = pool[(Math.floor(stage / 5) - 1 + pool.length) % pool.length];
+  const bossMonsterId = pool[(Math.floor(totalStage / 5) - 1 + pool.length) % pool.length];
   return {
     arena,
     stage,
@@ -150,22 +151,23 @@ export class MergeBattleSim {
   }
 
   _createStageWaves(stage, arena) {
+    const totalStage = (arena - 1) * RULES.MAX_STAGE_PER_ARENA + stage;
     const mult = getStageMultiplier(stage, arena);
     const isBoss = (stage % 5 === 0);
-    const pool = ARENA_MONSTER_POOLS[arena] || ARENA_MONSTER_POOLS[1];
+    const pool = ARENA_MONSTER_POOLS[((arena - 1) % 2) + 1];
     const baseHp = 480 * mult;
     const baseAtk = 32 * mult;
 
     if (isBoss) {
-      const bossId = pool[(Math.floor(stage / 5) - 1 + pool.length) % pool.length];
-      const escortId = pool[stage % pool.length];
-      const escortCount = Math.min(4, 2 + Math.floor(stage / 25));
+      const bossId = pool[(Math.floor(totalStage / 5) - 1 + pool.length) % pool.length];
+      const escortId = pool[totalStage % pool.length];
+      const escortCount = Math.min(4, 2 + Math.floor(totalStage / 75));
       const wave = [];
 
       wave.push(this._makeEnemy(bossId, {
         isBoss: true,
-        hp: Math.round(baseHp * 4.4),
-        atk: Math.round(baseAtk * 1.55),
+        hp: Math.round(baseHp * 3.6),
+        atk: Math.round(baseAtk * 1.38),
         spd: 0.78,
         range: 1.55,
         x: 0,
@@ -189,8 +191,8 @@ export class MergeBattleSim {
       return [wave];
     }
 
-    const waveCount = stage >= 6 ? 2 : 1;
-    const perWave = Math.min(6, 3 + Math.floor(stage / 15));
+    const waveCount = totalStage >= 6 ? 2 : 1;
+    const perWave = Math.min(6, 3 + Math.floor(totalStage / 50));
     const waves = [];
 
     for (let w = 0; w < waveCount; w++) {
@@ -453,13 +455,13 @@ export class MergeBattleSim {
         if (this.stage < RULES.MAX_STAGE_PER_ARENA) {
           s.stage.current = this.stage + 1;
           advancedStage = true;
-        } else if (this.arena === 1) {
-          s.arena = 2;
+        } else {
+          s.arena = this.arena + 1;
           s.stage.current = 1;
           s.stage.highestCleared = 0;
           advancedStage = true;
           arenaAdvanced = true;
-          nextArena = 2;
+          nextArena = s.arena;
         }
       }
       mergeStore.save('battle_win');

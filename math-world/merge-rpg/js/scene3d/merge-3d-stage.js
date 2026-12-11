@@ -2,13 +2,13 @@
  * merge-rpg/js/scene3d/merge-3d-stage.js (v3.0)
  * Three.js 단일 WebGL 3D 전장: 5x3(15칸) 기지 격자 + 포인터 드래그 이동/교체/즉시 합체 + 자동 전투
  */
-import { BOARD_SIZE, BOARD_SLOTS, getTierInfo } from '../data/merge-config.js?v=20261211a';
-import { canMergeUnits } from '../core/merge-roster.js?v=20261211a';
+import { BOARD_SIZE, BOARD_SLOTS, getTierInfo } from '../data/merge-config.js?v=20261211b';
+import { canMergeUnits } from '../core/merge-roster.js?v=20261211b';
 import {
   buildHeroActor3D, buildMonsterActor3D, updateHudSprite, disposeObject3D
-} from './merge-3d-actors.js?v=20261211a';
-import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261211a';
-import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261211a';
+} from './merge-3d-actors.js?v=20261211b';
+import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261211b';
+import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261211b';
 
 let cachedDeps = null;
 
@@ -62,7 +62,7 @@ export class Merge3DStage {
     this.rafId = 0;
     this.lastTs = 0;
     this.elapsed = 0;
-    this.baseCamPos = { x: 0, y: 11.2, z: 10.6 };
+    this.baseCamPos = { x: 0, y: 8.2, z: 9.8 };
     this.camOffset = { x: 0, y: 0, z: 0 };
   }
 
@@ -99,9 +99,11 @@ export class Merge3DStage {
     const h = Math.max(240, this.container.clientHeight || 420);
 
     this.scene = new THREE.Scene();
-    this.camera = new THREE.PerspectiveCamera(44, w / h, 0.1, 110);
+    const aspect = w / h;
+    const fov = aspect < 0.68 ? 50 : (aspect < 0.85 ? 45 : 42);
+    this.camera = new THREE.PerspectiveCamera(fov, aspect, 0.1, 110);
     this.camera.position.set(this.baseCamPos.x, this.baseCamPos.y, this.baseCamPos.z);
-    this.camera.lookAt(0, 0.2, 0.35);
+    this.camera.lookAt(0, 0.35, 0.55);
 
     this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
@@ -156,7 +158,9 @@ export class Merge3DStage {
     const w = Math.max(260, this.container.clientWidth || 380);
     const h = Math.max(200, this.container.clientHeight || 360);
     this.renderer.setSize(w, h);
-    this.camera.aspect = w / h;
+    const aspect = w / h;
+    this.camera.aspect = aspect;
+    this.camera.fov = aspect < 0.68 ? 50 : (aspect < 0.85 ? 45 : 42);
     this.camera.updateProjectionMatrix();
   }
 
@@ -240,8 +244,8 @@ export class Merge3DStage {
       raycaster.setFromCamera(toNdc(e.clientX, e.clientY), this.camera);
       const hitPt = new THREE.Vector3();
       if (raycaster.ray.intersectPlane(groundPlane, hitPt)) {
-        d.curX = Math.max(-2.8, Math.min(2.8, hitPt.x));
-        d.curZ = Math.max(0.45, Math.min(3.9, hitPt.z));
+        d.curX = Math.max(-3.0, Math.min(3.0, hitPt.x));
+        d.curZ = Math.max(0.35, Math.min(4.1, hitPt.z));
         d.hoverIdx = findClosestSlot(hitPt, 0.85);
       }
     };
@@ -385,7 +389,7 @@ export class Merge3DStage {
       actor.hitMesh.userData.allySlotIdx = i;
       actor.root.visible = true;
       actor.root.position.set(sl.x, 0, sl.z);
-      if (actor.rig && actor.rig.root) actor.rig.root.rotation.y = Math.PI;
+      if (actor.rig && actor.rig.root) actor.rig.root.rotation.y = unit.branch === 'ranged' ? -0.24 : 0.24;
       if (actor.hud) {
         actor.hud.visible = false;
         updateHudSprite(actor.hud, 1, 1, actor.meta.skill, 0);
@@ -664,7 +668,7 @@ export class Merge3DStage {
       this.baseCamPos.y + this.camOffset.y + (Math.random() * 2 - 1) * shakeM,
       this.baseCamPos.z + this.camOffset.z
     );
-    this.camera.lookAt(0, 0.2, 0.35);
+    this.camera.lookAt(0, 0.35, 0.55);
     this.renderer.render(this.scene, this.camera);
   }
 

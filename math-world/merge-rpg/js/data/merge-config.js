@@ -58,8 +58,8 @@ export const BOARD_SLOTS = Array.from({ length: BOARD_SIZE }, (_, idx) => {
     row,
     col,
     label: `${ROW_LABELS[row]} ${col + 1}`,
-    x: Number(((col - 2) * 1.08).toFixed(2)),
-    z: Number((1.05 + row * 1.08).toFixed(2))
+    x: Number(((col - 2) * 1.14).toFixed(2)),
+    z: Number((0.95 + row * 1.14).toFixed(2))
   };
 });
 
@@ -153,19 +153,6 @@ export function getStageMultiplier(stage, arena = 1) {
   const a = Math.max(1, Math.floor(Number(arena) || 1));
   const st = Math.max(1, Math.floor(Number(stage) || 1));
   const totalStage = (a - 1) * RULES.MAX_STAGE_PER_ARENA + st;
-  let m = 1.0;
-  for (let s = 2; s <= totalStage; s++) {
-    if (s <= 10) {
-      m *= (s % 5 === 0) ? 1.30 : 1.26;
-    } else if (s <= 25) {
-      m *= (s % 5 === 0) ? 1.135 : 1.115;
-    } else if (s <= 60) {
-      m *= (s % 5 === 0) ? 1.062 : 1.052;
-    } else if (s <= RULES.MAX_STAGE_PER_ARENA) {
-      m *= (s % 5 === 0) ? 1.036 : 1.028;
-    } else {
-      m *= (s % 5 === 0) ? 1.028 : 1.022;
-    }
-  }
-  return m;
+  const x = Math.max(0, totalStage - 1);
+  return 1.0 + 0.19 * x + 0.015 * Math.pow(x, 1.5);
 }

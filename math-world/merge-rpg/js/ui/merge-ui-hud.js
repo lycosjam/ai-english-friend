@@ -2,9 +2,9 @@
  * merge-rpg/js/ui/merge-ui-hud.js (v3.0)
  * 상단 HUD: 타이틀('올림포스 영웅 합체'), 2종 재화 칩(캐쉬·소환권), 지도 복귀/테스트, 부모님 설정
  */
-import { mergeBridge } from '../core/merge-bridge.js?v=20261211a';
-import { mergeStore } from '../core/merge-store.js?v=20261211a';
-import { svgIcon } from './merge-ui-icons.js?v=20261211a';
+import { mergeBridge } from '../core/merge-bridge.js?v=20261211b';
+import { mergeStore } from '../core/merge-store.js?v=20261211b';
+import { svgIcon } from './merge-ui-icons.js?v=20261211b';
 
 export function formatTimer(sec) {
   const s = Math.max(0, Math.floor(sec));

@@ -2,9 +2,9 @@
  * merge-rpg/js/core/merge-store.js (v3.0)
  * 15칸 보드 상태 · 일일 무료 소환권(접속2·산2·사막1·영어1) · 캐쉬·부스터·도감·이용시간 저장소
  */
-import { BOARD_SIZE, MAX_TIER, RULES } from '../data/merge-config.js?v=20261211a';
-import { getHeroByBranchTier, HERO_MAP } from '../data/merge-heroes.js?v=20261211a';
-import { mergeBridge } from './merge-bridge.js?v=20261211a';
+import { BOARD_SIZE, MAX_TIER, RULES } from '../data/merge-config.js?v=20261211b';
+import { getHeroByBranchTier, HERO_MAP } from '../data/merge-heroes.js?v=20261211b';
+import { mergeBridge } from './merge-bridge.js?v=20261211b';
 
 const STORAGE_PREFIX_INTEGRATED = 'math_world_merge_v1_';
 const STORAGE_PREFIX_STANDALONE = 'merge_rpg_standalone_v3_';
@@ -115,7 +115,7 @@ function normalizeState(raw, profileId) {
     ...base,
     ...raw,
     profileId: String(profileId || raw.profileId || 'p1'),
-    arena: Math.max(1, Math.min(2, Math.floor(Number(raw.arena) || 1))),
+    arena: Math.max(1, Math.floor(Number(raw.arena) || 1)),
     tickets: Math.max(0, Math.floor(Number(raw.tickets) || 0)),
     cash: Math.max(0, Math.floor(Number(raw.cash) || 0)),
     daily: {

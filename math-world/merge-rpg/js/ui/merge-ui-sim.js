@@ -2,9 +2,9 @@
  * merge-rpg/js/ui/merge-ui-sim.js (v3.0)
  * 단독 실행 전용 테스트 패널 (통합 모드에서는 자동 숨김)
  */
-import { CONSUMABLES, RULES } from '../data/merge-config.js?v=20261211a';
-import { mergeStore } from '../core/merge-store.js?v=20261211a';
-import { mergeBridge } from '../core/merge-bridge.js?v=20261211a';
+import { CONSUMABLES, RULES } from '../data/merge-config.js?v=20261211b';
+import { mergeStore } from '../core/merge-store.js?v=20261211b';
+import { mergeBridge } from '../core/merge-bridge.js?v=20261211b';
 
 export function renderSimDrawerHTML(state, open) {
   if (!open) return '';
@@ -75,9 +75,14 @@ export function runSimTestAction(kind) {
     return `DAY ${res.simDay} 시작! 접속 보상 소환권 +${res.loginTickets}장`;
   }
   if (kind === 'jump5') {
-    s.stage.current = Math.min(RULES.MAX_STAGE_PER_ARENA, (s.stage.current || 1) + 5);
+    let nextSt = (s.stage.current || 1) + 5;
+    while (nextSt > RULES.MAX_STAGE_PER_ARENA) {
+      nextSt -= RULES.MAX_STAGE_PER_ARENA;
+      s.arena = (s.arena || 1) + 1;
+    }
+    s.stage.current = nextSt;
     mergeStore.save('sim_jump');
-    return `ST.${s.stage.current} 이동!`;
+    return `제${s.arena}경기장 ST.${s.stage.current} 이동!`;
   }
   if (kind === 'profile') {
     const nextP = s.profileId === 'p1' ? 'p2' : 'p1';

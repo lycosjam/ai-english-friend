@@ -3,8 +3,8 @@
  * 프로시저럴 3D 아레나 환경 빌더 (안1 올림포스 하늘 경기장 / 안2 고대 두루마리 / 보스전)
  * + 5x3(15칸) 아군 기지 격자 빌더
  */
-import { BOARD_SLOTS } from '../data/merge-config.js?v=20261211a';
-import { disposeObject3D } from './merge-3d-actors.js?v=20261211a';
+import { BOARD_SLOTS } from '../data/merge-config.js?v=20261211b';
+import { disposeObject3D } from './merge-3d-actors.js?v=20261211b';
 
 const SKY_VERT = `
   varying vec3 vWorldPos;
@@ -333,7 +333,7 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
     new THREE.CylinderGeometry(6.3, 6.6, 0.28, 40),
     new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.55, metalness: 0.08 })
   );
-  arenaTop.scale.set(0.84, 1, 1.0);
+  arenaTop.scale.set(0.92, 1, 1.06);
   arenaTop.position.set(0, -0.14, 0.15);
   arenaTop.receiveShadow = true;
   grp.add(arenaTop);
@@ -343,7 +343,7 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
     new THREE.MeshToonMaterial({ color: isBoss ? 0xEF4444 : 0xF59E0B })
   );
   rim.rotation.x = Math.PI / 2;
-  rim.scale.set(0.84, 1.0, 1);
+  rim.scale.set(0.92, 1.06, 1);
   rim.position.set(0, 0.02, 0.15);
   grp.add(rim);
 
@@ -351,7 +351,7 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
     new THREE.CylinderGeometry(6.4, 4.1, 1.85, 16),
     new THREE.MeshToonMaterial({ color: theme === 'scroll' ? 0x78502A : 0x94A3B8 })
   );
-  islandBase.scale.set(0.84, 1, 1.0);
+  islandBase.scale.set(0.92, 1, 1.06);
   islandBase.position.set(0, -1.2, 0.15);
   grp.add(islandBase);
 
@@ -446,8 +446,8 @@ export function buildArenaEnvironment(THREE, theme, isBoss) {
 export function buildBoardGrid(THREE) {
   const group = new THREE.Group();
   const tileMeshes = [];
-  const tileGeo = new THREE.PlaneGeometry(0.95, 0.95);
-  const borderGeo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(0.95, 0.95));
+  const tileGeo = new THREE.PlaneGeometry(1.02, 1.02);
+  const borderGeo = new THREE.EdgesGeometry(new THREE.PlaneGeometry(1.02, 1.02));
 
   BOARD_SLOTS.forEach((slot) => {
     const fillMat = new THREE.MeshBasicMaterial({

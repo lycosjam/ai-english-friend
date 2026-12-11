@@ -22,7 +22,7 @@
 
 .mrg-shell {
   width: 100%;
-  max-width: 480px;
+  max-width: 820px;
   height: 100dvh;
   background: var(--mrg-shell-bg);
   display: flex;
@@ -201,22 +201,44 @@
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  padding: 6px 10px 8px;
+  gap: 0;
+  padding: 0;
 }
 
-/* 3D 전장 */
+/* 3D 전장 (상단 HUD ~ 하단 탭 사이 100% 풀스크린) */
 .mrg-arena-wrap {
   position: relative;
   width: 100%;
   flex: 1;
-  min-height: 210px;
-  border-radius: 16px;
+  min-height: 240px;
+  border-radius: 0;
   overflow: hidden;
-  border: 3px solid var(--mrg-arena-frame);
+  border: none;
   background: #38bdf8;
-  box-shadow: 0 4px 0 rgba(120, 75, 20, 0.34);
 }
+
+.mrg-arena-top-float {
+  position: absolute;
+  top: 8px;
+  left: 10px;
+  right: 10px;
+  z-index: 12;
+  pointer-events: none;
+}
+.mrg-arena-top-float > * { pointer-events: auto; }
+
+.mrg-arena-bottom-float {
+  position: absolute;
+  bottom: 8px;
+  left: 10px;
+  right: 10px;
+  z-index: 12;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.mrg-arena-bottom-float > * { pointer-events: auto; }
 .mrg-arena-stage {
   position: relative;
   width: 100%;
@@ -238,8 +260,8 @@
 /* 전장 오버레이 배지/버튼 */
 .mrg-power-badge {
   position: absolute;
-  top: 7px;
-  left: 8px;
+  top: 56px;
+  left: 10px;
   z-index: 8;
   display: inline-flex;
   align-items: center;
@@ -255,7 +277,7 @@
 }
 .mrg-buff-pill {
   position: absolute;
-  top: 36px;
+  top: 56px;
   left: 50%;
   transform: translateX(-50%);
   z-index: 8;
@@ -275,8 +297,8 @@
 
 .mrg-arena-tools {
   position: absolute;
-  top: 7px;
-  right: 8px;
+  top: 56px;
+  right: 10px;
   z-index: 9;
   display: flex;
   flex-direction: column;
@@ -284,8 +306,8 @@
 }
 .mrg-arena-boosters {
   position: absolute;
-  top: 36px;
-  left: 8px;
+  top: 86px;
+  left: 10px;
   z-index: 9;
   display: flex;
   flex-direction: column;

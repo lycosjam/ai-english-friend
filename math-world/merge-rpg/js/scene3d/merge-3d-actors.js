@@ -3,8 +3,8 @@
  * 15칸 보드 3D 그리스 영웅(CuteChibiHeroRig 안전 래퍼 + 단계 스케일 + 대표 장비 + 발밑 숫자 배지 + 등급 링)
  * + 복셀 몬스터 12종 + 전투용 HP/스킬 게이지
  */
-import { SKILLS, getTierBadgeText, getTierInfo } from '../data/merge-config.js?v=20261211a';
-import { getHeroMeta } from '../data/merge-heroes.js?v=20261211a';
+import { SKILLS, getTierBadgeText, getTierInfo } from '../data/merge-config.js?v=20261211b';
+import { getHeroMeta } from '../data/merge-heroes.js?v=20261211b';
 
 const golemParts = (b, h, sh, a, l, co, ey, op) => [
   ['b', [1.2, 1.1, .84], [0, 1.07, 0], b], ['b', [.66, .54, .6], [0, 1.8, .04], h],
@@ -36,31 +36,55 @@ const MOPT = {
 
 const _badgeTextureCache = new Map();
 
-function getTierBadgeTexture(THREE, badgeText, bgColor, borderColor) {
-  const key = `${badgeText}_${bgColor}_${borderColor}`;
+function getHeroNameplateTexture(THREE, badgeText, heroName, tierColor, branch) {
+  const key = `${badgeText}|${heroName}|${tierColor}|${branch}`;
   if (_badgeTextureCache.has(key)) return _badgeTextureCache.get(key);
 
-  const canvas = document.createElement('canvas');
-  canvas.width = 128;
-  canvas.height = 128;
-  const ctx = canvas.getContext('2d');
+  const cvs = document.createElement('canvas');
+  cvs.width = 256;
+  cvs.height = 68;
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0, 0, cvs.width, cvs.height);
 
-  ctx.clearRect(0, 0, 128, 128);
+  const r = 28;
+  const x = 6, y = 6, w = cvs.width - 12, h = cvs.height - 12;
   ctx.beginPath();
-  ctx.arc(64, 64, 52, 0, Math.PI * 2);
-  ctx.fillStyle = bgColor || '#1e293b';
+  if (ctx.roundRect) {
+    ctx.roundRect(x, y, w, h, r);
+  } else {
+    ctx.rect(x, y, w, h);
+  }
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
   ctx.fill();
-  ctx.lineWidth = 10;
-  ctx.strokeStyle = borderColor || '#ffffff';
+  ctx.lineWidth = 4.5;
+  ctx.strokeStyle = branch === 'ranged' ? '#38bdf8' : '#fb923c';
+  ctx.stroke();
+
+  // 왼쪽 단계 배지 원
+  ctx.beginPath();
+  ctx.arc(38, 34, 22, 0, Math.PI * 2);
+  ctx.fillStyle = tierColor || '#64748b';
+  ctx.fill();
+  ctx.lineWidth = 3;
+  ctx.strokeStyle = '#ffffff';
   ctx.stroke();
 
   ctx.fillStyle = '#ffffff';
-  ctx.font = badgeText.length >= 3 ? '900 44px "Jua","Noto Sans KR",sans-serif' : '900 58px "Jua","Noto Sans KR",sans-serif';
+  ctx.font = badgeText.length >= 3 ? '900 22px "Jua","Noto Sans KR",sans-serif' : '900 28px "Jua","Noto Sans KR",sans-serif';
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
-  ctx.fillText(badgeText, 64, 68);
+  ctx.fillText(badgeText, 38, 36);
 
-  const tex = new THREE.CanvasTexture(canvas);
+  // 오른쪽 영웅 이름
+  const shortName = heroName.replace('꼬마 ', '');
+  const fontSize = shortName.length >= 6 ? 23 : (shortName.length >= 5 ? 26 : 30);
+  ctx.font = `900 ${fontSize}px "Jua","Noto Sans KR",sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(shortName, 152, 36);
+
+  const tex = new THREE.CanvasTexture(cvs);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
   tex.needsUpdate = true;
   _badgeTextureCache.set(key, tex);
@@ -169,18 +193,19 @@ export function buildHeroActor3D(THREE, CuteChibiHeroRig, unit, slotIdx) {
   }
 
   if (!rig) rig = buildFallbackHeroGroup(THREE, meta);
-  const s = 0.52 * (tierInfo.scale3d || 0.85);
+  const s = 0.84 * (tierInfo.scale3d || 0.85);
   rig.root.scale.setScalar(s);
-  rig.root.rotation.y = Math.PI; // 상단(-Z) 적 주시
+  rig.root.rotation.y = unit.branch === 'ranged' ? -0.24 : 0.24; // 대기 중 얼굴·무기가 잘 보이는 사선 정면
   root.add(rig.root);
 
-  // 단계 색상 바닥 링
+  // 근거리(주황) / 원거리(하늘) 계열 구분 바닥 링
+  const branchHex = unit.branch === 'ranged' ? 0x0EA5E9 : 0xF97316;
   const ring = new THREE.Mesh(
-    new THREE.RingGeometry(0.32, 0.44, 24),
+    new THREE.RingGeometry(0.36, 0.49, 24),
     new THREE.MeshBasicMaterial({
-      color: tierInfo.hex,
+      color: branchHex,
       transparent: true,
-      opacity: 0.88,
+      opacity: 0.90,
       side: THREE.DoubleSide
     })
   );
@@ -192,29 +217,29 @@ export function buildHeroActor3D(THREE, CuteChibiHeroRig, unit, slotIdx) {
   let aura = null;
   if (unit.tier >= 7 || (unit.transcend || 0) > 0) {
     aura = new THREE.Mesh(
-      new THREE.TorusGeometry(0.45, 0.03, 6, 20),
+      new THREE.TorusGeometry(0.51, 0.035, 6, 20),
       new THREE.MeshBasicMaterial({ color: (unit.transcend || 0) > 0 ? 0xFACC15 : tierInfo.hex })
     );
     aura.rotation.x = Math.PI / 2;
-    aura.position.y = 0.07;
+    aura.position.y = 0.075;
     root.add(aura);
   }
 
-  // 발밑 앞쪽 단계 숫자 배지 ('1'~'9', 초월 시 '9+1')
+  // 발밑 단계 + 이름 배지 ('1 아폴론', '2 테세우스', '9+1 제우스')
   const badgeText = getTierBadgeText(unit.tier, unit.transcend || 0);
-  const badgeTex = getTierBadgeTexture(THREE, badgeText, tierInfo.color, '#ffffff');
+  const badgeTex = getHeroNameplateTexture(THREE, badgeText, meta.name, tierInfo.color, unit.branch);
   const badgeMat = new THREE.SpriteMaterial({ map: badgeTex, transparent: true, depthTest: false });
   badgeMat.userData = { sharedTexture: true };
   const badge = new THREE.Sprite(badgeMat);
-  badge.scale.set(0.38, 0.38, 1);
-  badge.position.set(0.32, 0.24, 0.34);
+  badge.scale.set(1.04, 0.276, 1);
+  badge.position.set(0, 0.20, 0.50);
   badge.renderOrder = 25;
   root.add(badge);
 
   // 그림자
   const shadow = new THREE.Mesh(
-    new THREE.CircleGeometry(0.34, 16),
-    new THREE.MeshBasicMaterial({ color: 0x0F172A, transparent: true, opacity: 0.24 })
+    new THREE.CircleGeometry(0.42, 16),
+    new THREE.MeshBasicMaterial({ color: 0x0F172A, transparent: true, opacity: 0.25 })
   );
   shadow.rotation.x = -Math.PI / 2;
   shadow.position.y = 0.02;
@@ -222,7 +247,7 @@ export function buildHeroActor3D(THREE, CuteChibiHeroRig, unit, slotIdx) {
 
   // 전투용 HP/스킬 바 (대기 중 숨김)
   const hud = createHudSprite(THREE, true, false, Boolean(meta.skill));
-  hud.position.set(0, 1.05 + tierInfo.scale3d * 0.55, 0);
+  hud.position.set(0, 1.32 + tierInfo.scale3d * 0.82, 0);
   hud.visible = false;
   updateHudSprite(hud, 1, 1, meta.skill, 0);
   root.add(hud);
@@ -236,10 +261,10 @@ export function buildHeroActor3D(THREE, CuteChibiHeroRig, unit, slotIdx) {
 
   // 드래그 선택용 히트 실린더
   const hitMesh = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.48, 0.48, 1.45, 10),
+    new THREE.CylinderGeometry(0.54, 0.54, 1.85, 10),
     new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
   );
-  hitMesh.position.y = 0.72;
+  hitMesh.position.y = 0.92;
   hitMesh.userData.allySlotIdx = slotIdx;
   root.add(hitMesh);
 
