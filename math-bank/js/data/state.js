@@ -790,19 +790,25 @@
     return deepClone(sheet);
   }
 
-  /* ---------- 외부 웹앱(math-world) 풀이 이벤트 수신 ---------- */
+  /* ---------- 외부 웹앱(math-world) · 인앱풀기 풀이 이벤트 수신 ---------- */
   function ingestExternalSolveEvent(normalized) {
     ensureLoaded();
     if (!normalized || !Array.isArray(normalized.items) || !normalized.items.length) return null;
     const evId = 'ev_' + String(normalized.source || 'ext') + '_' + String(normalized.sessionId || Date.now());
-    const ev = Object.assign({ id: evId }, normalized);
+    const rawItems = normalized.items.slice();
+    const slimItems = rawItems.map(function (it) {
+      const copy = Object.assign({}, it);
+      delete copy.rawQuestion;
+      return copy;
+    });
+    const ev = Object.assign({ id: evId }, normalized, { items: slimItems });
 
     const idx = data.solveEvents.findIndex(function (e) { return e.id === evId; });
     if (idx >= 0) data.solveEvents[idx] = ev;
     else data.solveEvents.unshift(ev);
     if (data.solveEvents.length > MAX_EVENTS) data.solveEvents.length = MAX_EVENTS;
 
-    applySessionGroupsToWrongNotes(ev.childId, ev.items, {
+    applySessionGroupsToWrongNotes(ev.childId, rawItems, {
       at: ev.playedAt,
       sheetId: ev.sessionId || evId,
       grade: ev.grade
@@ -811,6 +817,57 @@
     persistLocal();
     emitChange('external_event');
     return deepClone(ev);
+  }
+
+  function recordInAppSolveEvent(payload) {
+    ensureLoaded();
+    if (!payload || !Array.isArray(payload.items) || !payload.items.length) return null;
+    const ts = payload.playedAt || nowISO();
+    const sessionId = String(payload.sessionId || ('INAPP-' + Date.now().toString(36)));
+    const cid = String(payload.childId || activeChildId || 'p1');
+    const grade = Number(payload.grade || getActiveChild().grade || 1);
+
+    const normalized = {
+      familyId: activeFamilyId,
+      childId: cid,
+      source: 'math_bank_inapp',
+      sessionId: sessionId,
+      title: String(payload.title || '인앱 문제 풀기'),
+      playedAt: ts,
+      gradedAt: ts,
+      grade: grade,
+      items: payload.items.map(function (it, idx) {
+        const isCalc = !!(it.isPureDrill || it.drillTopicId || it.kind === 'calc' || it.isPrincipleDrill);
+        return {
+          kind: isCalc ? (it.isPrincipleDrill ? 'principle' : 'calc') : 'unit',
+          grade: Number(it.grade || grade || 1),
+          drillTopicId: it.drillTopicId || null,
+          drillStyle: it.drillStyle || null,
+          isPrincipleDrill: !!it.isPrincipleDrill,
+          principleStrategy: it.principleStrategy || null,
+          unitId: it.unitId || null,
+          lessonId: it.lessonId || null,
+          templateId: it.templateId || null,
+          level: it.level != null ? Number(it.level) : 1,
+          misconception: !!it.misconception,
+          patternType: it.patternType || '',
+          fp: it.fp || ('inapp_' + sessionId + '_' + idx),
+          result: it.result === 'wrong' ? 'wrong' : (it.result === 'unsure' ? 'unsure' : 'correct'),
+          firstTry: it.result === 'correct',
+          prompt: it.prompt || '',
+          answer: it.answer != null ? String(it.answer) : '',
+          answerUnit: it.answerUnit || '',
+          explanation: it.explanation || '',
+          rawQuestion: it.rawQuestion || null
+        };
+      })
+    };
+
+    const savedEv = ingestExternalSolveEvent(normalized);
+    if (savedEv) {
+      notifyCloud('pushSolveEvents', [savedEv], 'solve_event');
+    }
+    return savedEv;
   }
 
   function getSolveEventsForChild(childId) {
@@ -1204,6 +1261,7 @@
     saveSheetGrading: saveSheetGrading,
     resetChildData: resetChildData,
     ingestExternalSolveEvent: ingestExternalSolveEvent,
+    recordInAppSolveEvent: recordInAppSolveEvent,
     getSolveEventsForChild: getSolveEventsForChild,
     getInteropConfig: getInteropConfig,
     getInteropConfigForChild: getInteropConfigForChild,

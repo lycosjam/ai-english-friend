@@ -308,7 +308,7 @@
       '</div>' +
       '<div class="st-filter-row">' +
         '<div class="st-chip-scroll">' +
-          [['all', '전체 출처'], ['paper_sheet', '학습지'], ['math_world', '수학월드']].map(function (p) {
+          [['all', '전체 출처'], ['paper_sheet', '학습지'], ['math_bank_inapp', '인앱풀기'], ['math_world', '수학월드']].map(function (p) {
             return '<button type="button" class="mb-chip' + (st.source === p[0] ? ' is-selected' : '') + '" data-st-src="' + p[0] + '">' + p[1] + '</button>';
           }).join('') +
         '</div>' +

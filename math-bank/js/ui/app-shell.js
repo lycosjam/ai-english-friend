@@ -13,6 +13,7 @@
 
   const TABS = [
     { id: 'builder', ico: '🖨️', label: '출제' },
+    { id: 'inapp', ico: '✏️', label: '인앱풀기' },
     { id: 'grading', ico: '✅', label: '채점·오답' },
     { id: 'stats', ico: '📊', label: '통계' },
     { id: 'admin', ico: '🗂️', label: 'DB·연동' }
@@ -268,6 +269,7 @@
     };
 
     if (activeTab === 'builder' && UI.tabBuilder) UI.tabBuilder.render(mount, ctx);
+    else if (activeTab === 'inapp' && UI.tabInApp) UI.tabInApp.render(mount, ctx);
     else if (activeTab === 'grading' && UI.tabGrading) UI.tabGrading.render(mount, ctx);
     else if (activeTab === 'stats' && UI.tabStats) UI.tabStats.render(mount, ctx);
     else if (activeTab === 'admin' && UI.tabBankAdmin) UI.tabBankAdmin.render(mount, ctx);

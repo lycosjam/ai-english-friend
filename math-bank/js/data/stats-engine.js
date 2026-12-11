@@ -25,6 +25,7 @@
   function matchesSource(evSource, filter) {
     if (!filter || filter === 'all') return true;
     if (filter === 'paper_sheet') return evSource === 'paper_sheet';
+    if (filter === 'math_bank_inapp') return evSource === 'math_bank_inapp';
     if (filter === 'math_world') return String(evSource || '').indexOf('math_world') === 0;
     return evSource === filter;
   }
@@ -377,6 +378,35 @@
           wrong: wrong,
           accuracy: graded ? calcAcc(correct + unsure, total) : null,
           graded: graded
+        });
+      });
+    }
+
+    if (sourceFilter === 'all' || sourceFilter === 'math_bank_inapp') {
+      const inappEvents = filterEvents(childId, { range: opts.range || 'all', source: 'math_bank_inapp' });
+      inappEvents.forEach(function (ev) {
+        const items = ev.items || [];
+        let c = 0, u = 0, w = 0;
+        items.forEach(function (it) {
+          if (it.result === 'wrong') w++;
+          else if (it.result === 'unsure') u++;
+          else c++;
+        });
+        rows.push({
+          id: ev.id,
+          roundNo: null,
+          dateIso: ev.playedAt,
+          dateLabel: formatDateMD(ev.playedAt),
+          source: 'math_bank_inapp',
+          sourceLabel: '인앱풀기',
+          grade: Number(ev.grade || 1),
+          title: ev.title || '인앱 문제 풀기',
+          total: items.length,
+          correct: c,
+          unsure: u,
+          wrong: w,
+          accuracy: calcAcc(c + u, items.length),
+          graded: true
         });
       });
     }

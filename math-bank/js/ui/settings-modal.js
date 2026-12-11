@@ -289,7 +289,7 @@
                 '<div class="mb-field">' +
                   '<label>앱 처음 열 때 기본 탭</label>' +
                   '<div class="mb-seg">' +
-                    [['builder', '출제'], ['grading', '채점'], ['stats', '통계'], ['admin', 'DB']].map(function (p) {
+                    [['builder', '출제'], ['inapp', '인앱풀기'], ['grading', '채점'], ['stats', '통계'], ['admin', 'DB']].map(function (p) {
                       return '<button type="button" class="mb-seg-btn' + (device.defaultTab === p[0] ? ' is-active' : '') + '" data-dev-tab="' + p[0] + '">' + p[1] + '</button>';
                     }).join('') +
                   '</div>' +
