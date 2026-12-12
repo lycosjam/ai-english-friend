@@ -175,6 +175,108 @@
     return rounds;
   }
 
+  function makeFreshRandomSeed() {
+    let randPart = '';
+    try {
+      if (global.crypto && global.crypto.getRandomValues) {
+        const arr = new Uint32Array(2);
+        global.crypto.getRandomValues(arr);
+        randPart = arr[0].toString(36) + arr[1].toString(36);
+      }
+    } catch (_) {}
+    if (!randPart) randPart = Math.random().toString(36).slice(2) + Math.floor(Math.random() * 99999);
+    return 'INAPP-' + Date.now().toString(36) + '-' + randPart;
+  }
+
+  function getDraftSummary(child) {
+    const grade = Number((child && child.grade) || 1);
+    const d = getDraft(grade);
+    const unitGrade = Number(d.unitGrade || grade);
+    const notes = MathBank.state.getWrongNotesForChild(child.id, {
+      grade: grade,
+      status: d.wrongFilter === 'all' ? 'all' : d.wrongFilter
+    });
+    const effCalc = d.calcTopicIds.length ? Number(d.calcCount || 0) : 0;
+    const effUnit = d.unitIds.length ? Number(d.unitCount || 0) : 0;
+    const effWrong = Math.min(Number(d.wrongCount || 0), notes.length);
+    const totalQ = effCalc + effUnit + effWrong;
+
+    const recipes = getRecipes();
+    const rc = recipes.find(function (x) { return x.id === d.recipeId; });
+    let titleBase = rc ? rc.name : '';
+    if (!titleBase) {
+      if (effCalc > 0 && effUnit === 0 && effWrong === 0) titleBase = grade + '학년 연산';
+      else if (effWrong > 0 && effCalc === 0 && effUnit === 0) titleBase = '오답 복습';
+      else if (effUnit > 0 && effCalc === 0 && effWrong === 0) titleBase = UNIT_MODE_SHORT[d.unitMode] || '단원 맞춤';
+      else titleBase = '맞춤 출제';
+    }
+    const unitNames = d.unitIds.map(function (uid) {
+      const u = MathBank.curriculum && MathBank.curriculum.getUnit(uid);
+      return u ? u.shortTitle : '';
+    }).filter(Boolean);
+    const scopeSuffix = effUnit > 0 && unitNames.length
+      ? (' · ' + unitNames[0] + (unitNames.length > 1 ? (' 외 ' + (unitNames.length - 1)) : ''))
+      : '';
+
+    return {
+      draft: d,
+      grade: grade,
+      unitGrade: unitGrade,
+      effCalc: effCalc,
+      effUnit: effUnit,
+      effWrong: effWrong,
+      totalQ: totalQ,
+      notes: notes,
+      title: titleBase + scopeSuffix
+    };
+  }
+
+  function buildInAppSession(child) {
+    const info = getDraftSummary(child);
+    const d = info.draft;
+    const seed = makeFreshRandomSeed();
+    const cleanLessonMap = buildCleanUnitLessonMap(d.unitIds, d.unitLessonMap);
+
+    let calcTopicIds = d.calcTopicIds.slice();
+    if (info.effCalc > 0 && !calcTopicIds.length && MathBank.drillBank) {
+      const ct = MathBank.drillBank.getTopicsByGrade(info.grade);
+      if (ct.length) calcTopicIds = [ct[0].id];
+    }
+
+    const round = MathBank.engine.buildUnifiedSheetRound({
+      grade: (info.effCalc > 0 && info.effUnit === 0) ? info.grade : info.unitGrade,
+      roundNo: 1,
+      seed: seed,
+      sharedUsedFps: {},
+      includeConcept: !!d.includeConcept,
+      calc: info.effCalc > 0 && calcTopicIds.length
+        ? { topicIds: calcTopicIds, count: info.effCalc, styleMode: d.calcStyle || 'mix' }
+        : null,
+      unit: info.effUnit > 0 && d.unitIds.length
+        ? {
+            unitIds: d.unitIds.slice(),
+            unitLessonMap: cleanLessonMap,
+            patternCounts: buildPatternCounts(d.unitMode || 'review', info.effUnit),
+            arrangeMode: (d.unitMode === 'unitTest' || d.unitMode === 'miscTrap') ? 'zigzag' : 'warmup'
+          }
+        : null,
+      wrong: info.effWrong > 0
+        ? { count: info.effWrong, mode: d.wrongMode || 'variant', notes: info.notes }
+        : null
+    });
+
+    return {
+      seed: seed,
+      grade: (info.effCalc > 0 && info.effUnit === 0) ? info.grade : info.unitGrade,
+      title: info.title,
+      includeConcept: !!d.includeConcept,
+      unitIds: d.unitIds.slice(),
+      unitLessonMap: cleanLessonMap,
+      questions: (round && Array.isArray(round.questions)) ? round.questions : [],
+      summary: info
+    };
+  }
+
   function addWeakCalcTopic(grade, topicId) {
     const d = getDraft(grade);
     if (topicId && d.calcTopicIds.indexOf(topicId) === -1) {
@@ -662,6 +764,9 @@
 
   UI.tabBuilder = {
     render: renderBuilder,
-    addWeakCalcTopic: addWeakCalcTopic
+    addWeakCalcTopic: addWeakCalcTopic,
+    getDraft: getDraft,
+    getDraftSummary: getDraftSummary,
+    buildInAppSession: buildInAppSession
   };
 })(window);

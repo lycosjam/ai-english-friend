@@ -247,6 +247,14 @@
     root.querySelectorAll('[data-nav-tab]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const nextTab = btn.getAttribute('data-nav-tab');
+        if (nextTab === 'inapp' && UI.tabInApp && typeof UI.tabInApp.launchFromBuilder === 'function') {
+          UI.tabInApp.launchFromBuilder(child, {
+            navigateTo: navigateTo,
+            rerender: renderApp,
+            tryFullscreen: true
+          });
+          return;
+        }
         if (nextTab !== activeTab) {
           activeTab = nextTab;
           saveActiveTab();

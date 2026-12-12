@@ -1,7 +1,8 @@
 /* =========================================================
-   js/ui/tab-inapp.js · 2탭: 인앱풀기 (학습 단계 프리셋 바로 풀기 · 랜덤 출제 · 중도 종료 시 푼 문제 자동 저장)
+   js/ui/tab-inapp.js · 2탭: 인앱풀기 (출제 탭 설정 즉시 전체화면 연동 · 세로/가로 반응형 · 중도 저장)
+   - 출제 탭의 상단 학습 단계 프리셋 및 중단 펼침메뉴(연산·단원·차시·오답) 설정을 그대로 반영
+   - 하단 '인앱풀기' 탭 클릭 시 즉시 꽉 찬 전체화면(세로모드/가로모드 자동 최적화)으로 문제풀이 시작
    - 매 실행마다 새로운 랜덤 시드로 문항 생성 (학습지 PDF 출제와 동일 엔진)
-   - choice / compare / keypad(숫자 키패드 + 텍스트 폴백) 전 문항 유형 지원
    - 완료 또는 중도 종료 시 지금까지 제출·채점한 문항만 오답노트와 통계 표에 자동 기록
    ========================================================= */
 (function (global) {
@@ -31,6 +32,53 @@
   let scopeByChild = null;
   let loadingUnitGrade = null;
   let pendingScrollY = null;
+
+  function getFullscreenEl() {
+    return document.fullscreenElement || document.webkitFullscreenElement || null;
+  }
+
+  function canUseBrowserFullscreen() {
+    const el = document.documentElement;
+    return !!(
+      (document.fullscreenEnabled || document.webkitFullscreenEnabled) &&
+      el &&
+      (typeof el.requestFullscreen === 'function' || typeof el.webkitRequestFullscreen === 'function')
+    );
+  }
+
+  function enterBrowserFullscreen() {
+    try {
+      const el = document.documentElement;
+      if (!el || getFullscreenEl()) return false;
+      if (typeof el.requestFullscreen === 'function') {
+        try {
+          const p = el.requestFullscreen({ navigationUI: 'hide' });
+          if (p && typeof p.catch === 'function') p.catch(function () {});
+        } catch (_) {
+          const p2 = el.requestFullscreen();
+          if (p2 && typeof p2.catch === 'function') p2.catch(function () {});
+        }
+        return true;
+      }
+      if (typeof el.webkitRequestFullscreen === 'function') {
+        el.webkitRequestFullscreen();
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function exitBrowserFullscreen() {
+    try {
+      if (!getFullscreenEl()) return;
+      if (typeof document.exitFullscreen === 'function') {
+        const p = document.exitFullscreen();
+        if (p && typeof p.catch === 'function') p.catch(function () {});
+      } else if (typeof document.webkitExitFullscreen === 'function') {
+        document.webkitExitFullscreen();
+      }
+    } catch (_) {}
+  }
 
   function captureScrollLock() {
     const y = global.scrollY || (document.documentElement && document.documentElement.scrollTop) || 0;
@@ -316,7 +364,7 @@
     const session = opts.session;
     const qs = (session && Array.isArray(session.questions)) ? session.questions : [];
     if (!qs.length) {
-      if (UI.showToast) UI.showToast('출제할 문제가 없습니다. 단원·연산 범위를 확인해 주세요.');
+      if (UI.showToast) UI.showToast('출제할 문제가 없습니다. 출제 탭에서 프리셋이나 문항 수를 확인해 주세요.');
       return;
     }
 
@@ -328,6 +376,15 @@
     let closed = false;
     let showConcept = false;
     let onKeyDownRef = null;
+    let requestedBrowserFs = false;
+
+    if (opts.tryFullscreen !== false && canUseBrowserFullscreen() && !getFullscreenEl()) {
+      requestedBrowserFs = enterBrowserFullscreen();
+    }
+
+    try {
+      document.documentElement.classList.add('ia-fs-open');
+    } catch (_) {}
 
     function stopSpeech() {
       try { if (MathBank.speech && MathBank.speech.stop) MathBank.speech.stop(); } catch (_) {}
@@ -337,6 +394,21 @@
       if (!text || !MathBank.speech || typeof MathBank.speech.speak !== 'function') return;
       MathBank.speech.speak(text, true);
     }
+
+    function syncFsButtonUI() {
+      const btn = document.getElementById('ia-fs-toggle');
+      if (!btn) return;
+      const isFs = !!getFullscreenEl();
+      btn.textContent = isFs ? '🗗' : '⛶';
+      btn.setAttribute('aria-label', isFs ? '전체화면 해제' : '브라우저 전체화면');
+      btn.title = isFs ? '전체화면 해제' : '브라우저 전체화면';
+    }
+
+    function onFsChange() {
+      syncFsButtonUI();
+    }
+    document.addEventListener('fullscreenchange', onFsChange);
+    document.addEventListener('webkitfullscreenchange', onFsChange);
 
     function flushSolvedRecords(silent) {
       if (!solvedRecords.length || solvedRecords.length <= flushedCount) return 0;
@@ -374,14 +446,22 @@
       }
     }
 
-    function close(fromPopState) {
+    function close(fromPopState, keepBrowserFs) {
       if (closed) return;
       closed = true;
       stopSpeech();
       detachKeyListener();
       global.removeEventListener('pagehide', onPageHide);
+      document.removeEventListener('fullscreenchange', onFsChange);
+      document.removeEventListener('webkitfullscreenchange', onFsChange);
       flushSolvedRecords(false);
       root.innerHTML = '';
+      try {
+        document.documentElement.classList.remove('ia-fs-open');
+      } catch (_) {}
+      if (!keepBrowserFs && (requestedBrowserFs || getFullscreenEl())) {
+        exitBrowserFullscreen();
+      }
       if (UI.history && UI.history.unregisterModal) {
         UI.history.unregisterModal('inapp_solve', !!fromPopState);
       }
@@ -389,7 +469,25 @@
     }
 
     if (UI.history && UI.history.registerModal) {
-      UI.history.registerModal('inapp_solve', close);
+      UI.history.registerModal('inapp_solve', function (fromPop) { close(fromPop, false); });
+    }
+
+    function bindHeaderActions() {
+      const closeBtn = document.getElementById('ia-close-btn');
+      if (closeBtn) closeBtn.addEventListener('click', function () { close(false, false); });
+
+      const fsBtn = document.getElementById('ia-fs-toggle');
+      if (fsBtn) {
+        syncFsButtonUI();
+        fsBtn.addEventListener('click', function () {
+          if (getFullscreenEl()) {
+            exitBrowserFullscreen();
+          } else {
+            requestedBrowserFs = true;
+            enterBrowserFullscreen();
+          }
+        });
+      }
     }
 
     function renderSummary() {
@@ -421,7 +519,7 @@
       const wrongReviewHTML = !wrongList.length
         ? '<div class="ia-fb is-ok">🎉 모든 문제를 힌트 없이 한 번에 맞혔어요!</div>'
         : (
-          '<div style="font-size:13px;font-weight:800;color:var(--ink-700);">🔁 오답노트 자동 등록 (' + wrongList.length + '문제)</div>' +
+          '<div class="ia-review-heading">🔁 오답노트 자동 등록 (' + wrongList.length + '문제)</div>' +
           '<div class="ia-wrong-review-list">' +
             wrongList.map(function (item) {
               const tag = item.rec.result === 'wrong' ? '✕ 틀림' : '△ 힌트 사용';
@@ -442,43 +540,57 @@
           '</div>'
         );
 
+      const fsToggleHTML = canUseBrowserFullscreen()
+        ? '<button type="button" class="ia-fs-tool-btn" id="ia-fs-toggle" aria-label="전체화면 전환">⛶</button>'
+        : '';
+
       root.innerHTML =
-        '<div class="mb-modal-backdrop" id="ia-backdrop">' +
-          '<div class="ia-modal-sheet" role="dialog" aria-modal="true" aria-label="인앱풀기 결과">' +
-            '<div class="ia-modal-head">' +
-              '<div class="ia-modal-head-row">' +
-                '<h2 class="ia-modal-title">🎓 인앱풀기 완료 · ' + esc(child.name) + '</h2>' +
-                '<button type="button" class="mb-icon-btn" id="ia-close-btn" aria-label="닫기">✕</button>' +
+        '<div class="ia-fs-backdrop" id="ia-backdrop">' +
+          '<div class="ia-fs-sheet" role="dialog" aria-modal="true" aria-label="인앱풀기 결과">' +
+            '<header class="ia-fs-head">' +
+              '<div class="ia-fs-head-row">' +
+                '<div class="ia-fs-title-wrap">' +
+                  '<h2 class="ia-fs-title">🎓 인앱풀기 완료 · ' + esc(child.name) + '</h2>' +
+                '</div>' +
+                '<div class="ia-fs-head-actions">' +
+                  fsToggleHTML +
+                  '<button type="button" class="ia-fs-close-btn" id="ia-close-btn">✕ 닫기</button>' +
+                '</div>' +
               '</div>' +
               '<div class="ia-prog-track"><div class="ia-prog-fill" style="width:100%;"></div></div>' +
-            '</div>' +
-            '<div class="ia-modal-body">' +
-              '<div class="ia-res-hero">' +
-                '<div style="font-size:13px;font-weight:700;color:var(--ink-500);">' + esc(session.title) + '</div>' +
-                '<div class="ia-res-score tnum">' + acc + '점</div>' +
-                '<div style="font-size:13px;color:var(--ink-700);font-weight:700;">' +
-                  '총 ' + total + '문제 · O ' + okN + ' · △ ' + unsureN + ' · ✕ ' + wrongN +
+            '</header>' +
+            '<div class="ia-fs-summary-body">' +
+              '<section class="ia-fs-summary-left">' +
+                '<div class="ia-res-hero">' +
+                  '<div style="font-size:13px;font-weight:700;color:var(--ink-500);">' + esc(session.title) + '</div>' +
+                  '<div class="ia-res-score tnum">' + acc + '점</div>' +
+                  '<div style="font-size:14px;color:var(--ink-700);font-weight:700;">' +
+                    '총 ' + total + '문제 · O ' + okN + ' · △ ' + unsureN + ' · ✕ ' + wrongN +
+                  '</div>' +
+                  '<div style="font-size:12px;color:var(--ok-ink);font-weight:700;">✓ 오답노트와 통계 표에 자동 기록되었습니다.</div>' +
                 '</div>' +
-                '<div style="font-size:12px;color:var(--ok-ink);font-weight:700;">✓ 오답노트와 통계 표에 자동 기록되었습니다.</div>' +
-              '</div>' +
-              wrongReviewHTML +
-              '<div class="set-btn-row" style="margin-top:4px;">' +
-                '<button type="button" class="mb-btn-soft" id="ia-btn-reroll">🎲 새 랜덤 문제 풀기</button>' +
-                '<button type="button" class="mb-btn-primary" id="ia-btn-stats">📊 통계 보기</button>' +
-              '</div>' +
-              '<button type="button" class="mb-btn-surface mb-btn-block" id="ia-btn-done">닫기</button>' +
+                '<div class="ia-summary-actions">' +
+                  '<button type="button" class="mb-btn-soft" id="ia-btn-reroll">🎲 새 랜덤 문제 풀기</button>' +
+                  '<button type="button" class="mb-btn-primary" id="ia-btn-stats">📊 통계 보기</button>' +
+                  '<button type="button" class="mb-btn-surface ia-span-full" id="ia-btn-done">닫기</button>' +
+                '</div>' +
+              '</section>' +
+              '<section class="ia-fs-summary-right">' +
+                wrongReviewHTML +
+              '</section>' +
             '</div>' +
           '</div>' +
         '</div>';
 
-      document.getElementById('ia-close-btn').addEventListener('click', function () { close(false); });
-      document.getElementById('ia-btn-done').addEventListener('click', function () { close(false); });
+      bindHeaderActions();
+      document.getElementById('ia-btn-done').addEventListener('click', function () { close(false, false); });
       document.getElementById('ia-btn-stats').addEventListener('click', function () {
-        close(false);
+        close(false, false);
         if (opts.onGoStats) opts.onGoStats();
       });
       document.getElementById('ia-btn-reroll').addEventListener('click', function () {
-        close(false);
+        const keepFs = !!getFullscreenEl();
+        close(false, keepFs);
         if (opts.onReplayRandom) opts.onReplayRandom();
       });
     }
@@ -510,18 +622,21 @@
 
       let inputHTML = '';
       if (isChoice) {
+        const isShortGrid = q.choices.length >= 2 && q.choices.length <= 4 && q.choices.every(function (c) {
+          return String(c == null ? '' : c).trim().length <= 14;
+        });
         inputHTML =
-          '<div class="ia-choice-list" id="ia-choices">' +
+          '<div class="ia-choice-list' + (isShortGrid ? ' is-grid2' : '') + '" id="ia-choices">' +
             q.choices.map(function (c, i) {
               return (
                 '<button type="button" class="ia-choice-btn" data-ia-choice="' + esc(c) + '">' +
                   '<span class="ia-choice-num">' + (CIRCLED_NUMS[i] || (i + 1)) + '</span>' +
-                  '<span>' + esc(c) + '</span>' +
+                  '<span class="ia-choice-txt">' + esc(c) + '</span>' +
                 '</button>'
               );
             }).join('') +
           '</div>' +
-          '<button type="button" class="mb-btn-primary mb-btn-block" id="ia-submit-btn" disabled>✅ 정답 확인</button>';
+          '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn" disabled>✅ 정답 확인</button>';
       } else if (isCompare) {
         const cmpChoices = (Array.isArray(q.choices) && q.choices.length >= 2) ? q.choices : ['>', '=', '<'];
         inputHTML =
@@ -530,7 +645,7 @@
               return '<button type="button" class="ia-compare-btn" data-ia-choice="' + esc(sym) + '">' + esc(sym) + '</button>';
             }).join('') +
           '</div>' +
-          '<button type="button" class="mb-btn-primary mb-btn-block" id="ia-submit-btn" disabled>✅ 정답 확인</button>';
+          '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn" disabled>✅ 정답 확인</button>';
       } else if (isPureDigits) {
         inputHTML =
           '<div class="ia-num-display is-empty tnum" id="ia-num-disp">' +
@@ -548,57 +663,74 @@
       } else {
         inputHTML =
           '<div class="mb-field">' +
-            '<input type="text" class="mb-input" id="ia-text-input" placeholder="정답을 입력하세요' + (q.answerUnit ? (' (' + esc(q.answerUnit) + ')') : '') + '" autocomplete="off" />' +
+            '<input type="text" class="mb-input ia-text-input" id="ia-text-input" placeholder="정답을 입력하세요' + (q.answerUnit ? (' (' + esc(q.answerUnit) + ')') : '') + '" autocomplete="off" />' +
           '</div>' +
-          '<button type="button" class="mb-btn-primary mb-btn-block" id="ia-submit-btn">✅ 정답 확인</button>';
+          '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn">✅ 정답 확인</button>';
       }
 
+      const fsToggleHTML = canUseBrowserFullscreen()
+        ? '<button type="button" class="ia-fs-tool-btn" id="ia-fs-toggle" aria-label="전체화면 전환">⛶</button>'
+        : '';
+
       root.innerHTML =
-        '<div class="mb-modal-backdrop" id="ia-backdrop">' +
-          '<div class="ia-modal-sheet" role="dialog" aria-modal="true" aria-label="인앱 문제 풀기">' +
-            '<div class="ia-modal-head">' +
-              '<div class="ia-modal-head-row">' +
-                '<h2 class="ia-modal-title">' + esc(session.title) + ' (' + (qIdx + 1) + ' / ' + qs.length + ')</h2>' +
-                '<button type="button" class="mb-btn-surface mb-btn-sm" id="ia-close-btn" style="min-height:34px;padding:0 10px;font-size:12px;">✕ 끝내기</button>' +
+        '<div class="ia-fs-backdrop" id="ia-backdrop">' +
+          '<div class="ia-fs-sheet" role="dialog" aria-modal="true" aria-label="인앱 문제 풀기">' +
+            '<header class="ia-fs-head">' +
+              '<div class="ia-fs-head-row">' +
+                '<div class="ia-fs-title-wrap">' +
+                  '<h2 class="ia-fs-title">' + esc(session.title) + '</h2>' +
+                  '<span class="ia-fs-counter tnum">' + (qIdx + 1) + ' / ' + qs.length + '</span>' +
+                '</div>' +
+                '<div class="ia-fs-head-actions">' +
+                  fsToggleHTML +
+                  '<button type="button" class="ia-fs-close-btn" id="ia-close-btn">✕ 끝내기</button>' +
+                '</div>' +
               '</div>' +
               '<div class="ia-prog-track"><div class="ia-prog-fill" style="width:' + pct + '%;"></div></div>' +
-            '</div>' +
-            '<div class="ia-modal-body">' +
-              '<div class="ia-meta-bar">' +
-                '<div class="ia-tags">' +
-                  '<span class="ia-tag">' + (q.sectionLabel || (q.isPureDrill ? '연산' : '단원')) + '</span>' +
-                  (q.level ? '<span class="ia-tag">Lv.' + q.level + '</span>' : '') +
-                  (unitObj ? '<span class="ia-tag">' + esc(unitObj.shortTitle) + '</span>' : '') +
-                  (q._reviewTag ? '<span class="ia-tag is-wrong">🔁 ' + esc(q._reviewTag) + '</span>' : '') +
+            '</header>' +
+            '<div class="ia-fs-body">' +
+              '<section class="ia-fs-question-pane" id="ia-question-pane">' +
+                '<div class="ia-meta-bar">' +
+                  '<div class="ia-tags">' +
+                    '<span class="ia-tag">' + esc(q.sectionLabel || (q.isPureDrill ? '연산' : '단원')) + '</span>' +
+                    (q.level ? '<span class="ia-tag">Lv.' + q.level + '</span>' : '') +
+                    (unitObj ? '<span class="ia-tag">' + esc(unitObj.shortTitle) + '</span>' : '') +
+                    (q._reviewTag ? '<span class="ia-tag is-wrong">🔁 ' + esc(q._reviewTag) + '</span>' : '') +
+                  '</div>' +
+                  '<div class="ia-q-tools">' +
+                    '<button type="button" class="ia-tts-btn" id="ia-tts-btn">🔊 듣기</button>' +
+                    (conceptHTML
+                      ? '<button type="button" class="ia-tool-chip" id="ia-concept-toggle">' + (showConcept ? '▲ 개념' : '💡 개념') + '</button>'
+                      : '') +
+                    (hints.length
+                      ? '<button type="button" class="ia-tool-chip" id="ia-hint-btn">💡 힌트 0/' + hints.length + '</button>'
+                      : '') +
+                  '</div>' +
                 '</div>' +
-                '<button type="button" class="ia-tts-btn" id="ia-tts-btn">🔊 문제 듣기</button>' +
-              '</div>' +
-              (conceptHTML
-                ? '<button type="button" class="mb-btn-soft mb-btn-sm" id="ia-concept-toggle" style="align-self:flex-start;">' + (showConcept ? '▲ 핵심 개념 접기' : '💡 핵심 개념 보기') + '</button>' +
-                  '<div id="ia-concept-wrap"' + (showConcept ? '' : ' style="display:none;"') + '>' + conceptHTML + '</div>'
-                : '') +
-              '<div class="ia-q-card">' +
-                '<div class="ia-q-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
-                (visualHTML ? '<div class="ia-q-visual">' + visualHTML + '</div>' : '') +
-              '</div>' +
-              (hints.length
-                ? '<button type="button" class="mb-btn-surface mb-btn-sm" id="ia-hint-btn" style="align-self:flex-start;">💡 힌트 보기 (0/' + hints.length + ')</button>' +
-                  '<div class="ia-hint-box" id="ia-hint-box" style="display:none;"></div>'
-                : '') +
-              '<div id="ia-input-area" style="display:flex;flex-direction:column;gap:8px;">' + inputHTML + '</div>' +
-              '<div id="ia-result-area" style="display:none;flex-direction:column;gap:8px;">' +
-                '<div class="ia-fb" id="ia-fb"></div>' +
-                '<div class="ia-exp-box" id="ia-exp"></div>' +
-                '<button type="button" class="mb-btn-primary mb-btn-block" id="ia-next-btn">' + (qIdx + 1 < qs.length ? '➡️ 다음 문제' : '🎓 결과 보기') + '</button>' +
-              '</div>' +
+                (conceptHTML
+                  ? '<div id="ia-concept-wrap"' + (showConcept ? '' : ' style="display:none;"') + '>' + conceptHTML + '</div>'
+                  : '') +
+                '<div class="ia-q-card">' +
+                  '<div class="ia-q-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
+                  (visualHTML ? '<div class="ia-q-visual">' + visualHTML + '</div>' : '') +
+                '</div>' +
+                (hints.length
+                  ? '<div class="ia-hint-box" id="ia-hint-box" style="display:none;"></div>'
+                  : '') +
+              '</section>' +
+              '<section class="ia-fs-answer-pane" id="ia-answer-pane">' +
+                '<div class="ia-input-area" id="ia-input-area">' + inputHTML + '</div>' +
+                '<div class="ia-result-area" id="ia-result-area" style="display:none;">' +
+                  '<div class="ia-fb" id="ia-fb"></div>' +
+                  '<div class="ia-exp-box" id="ia-exp"></div>' +
+                  '<button type="button" class="mb-btn-primary mb-btn-block ia-next-btn" id="ia-next-btn">' + (qIdx + 1 < qs.length ? '➡️ 다음 문제' : '🎓 결과 보기') + '</button>' +
+                '</div>' +
+              '</section>' +
             '</div>' +
           '</div>' +
         '</div>';
 
-      document.getElementById('ia-close-btn').addEventListener('click', function () { close(false); });
-      document.getElementById('ia-backdrop').addEventListener('click', function (e) {
-        if (e.target.id === 'ia-backdrop') close(false);
-      });
+      bindHeaderActions();
 
       document.getElementById('ia-tts-btn').addEventListener('click', function () {
         speakText(q.speechText || stripHtml(q.prompt));
@@ -610,7 +742,7 @@
         conceptBtn.addEventListener('click', function () {
           showConcept = !showConcept;
           conceptWrap.style.display = showConcept ? 'block' : 'none';
-          conceptBtn.textContent = showConcept ? '▲ 핵심 개념 접기' : '💡 핵심 개념 보기';
+          conceptBtn.textContent = showConcept ? '▲ 개념' : '💡 개념';
         });
       }
 
@@ -621,7 +753,7 @@
           if (answered) return;
           const h = hints[Math.min(hintIdx, hints.length - 1)];
           if (hintIdx < hints.length) hintIdx++;
-          hintBtn.textContent = '💡 힌트 보기 (' + hintIdx + '/' + hints.length + ')';
+          hintBtn.textContent = '💡 힌트 ' + hintIdx + '/' + hints.length;
           hintBox.style.display = 'block';
           hintBox.textContent = '💡 ' + h;
           if (MathBank.sound && MathBank.sound.playHint) MathBank.sound.playHint();
@@ -702,6 +834,14 @@
         submitBtn.addEventListener('click', function () {
           gradeSubmission(selectedVal);
         });
+        onKeyDownRef = function (e) {
+          if (answered && e.key === 'Enter') {
+            e.preventDefault();
+            const nb = document.getElementById('ia-next-btn');
+            if (nb) nb.click();
+          }
+        };
+        global.addEventListener('keydown', onKeyDownRef);
       } else if (isPureDigits) {
         const disp = document.getElementById('ia-num-disp');
         const valEl = document.getElementById('ia-num-val');
@@ -762,6 +902,14 @@
             }
           });
         }
+        onKeyDownRef = function (e) {
+          if (answered && e.key === 'Enter') {
+            e.preventDefault();
+            const nb = document.getElementById('ia-next-btn');
+            if (nb) nb.click();
+          }
+        };
+        global.addEventListener('keydown', onKeyDownRef);
       }
 
       document.getElementById('ia-next-btn').addEventListener('click', function () {
@@ -772,6 +920,64 @@
     }
 
     renderQuestion();
+  }
+
+  /* 출제 탭의 현재 프리셋·펼침메뉴 설정 그대로 즉시 전체화면 인앱풀기 실행 */
+  function launchFromBuilder(child, opts) {
+    opts = opts || {};
+    const targetChild = child || (MathBank.state && MathBank.state.getActiveChild ? MathBank.state.getActiveChild() : null);
+    if (!targetChild) return;
+
+    const grade = Number(targetChild.grade || 1);
+    const draft = (UI.tabBuilder && UI.tabBuilder.getDraft) ? UI.tabBuilder.getDraft(grade) : null;
+    const neededGrade = Number((draft && draft.unitGrade) || grade);
+
+    function startNow() {
+      let session = null;
+      if (UI.tabBuilder && typeof UI.tabBuilder.buildInAppSession === 'function') {
+        session = UI.tabBuilder.buildInAppSession(targetChild);
+      }
+      if (!session || !session.questions || !session.questions.length) {
+        if (UI.showToast) UI.showToast('출제할 문항이 없습니다. 출제 탭에서 프리셋이나 문항 수를 먼저 선택해 주세요.');
+        if (opts.navigateTo) opts.navigateTo('builder');
+        return;
+      }
+      openInAppSolveModal({
+        child: targetChild,
+        session: session,
+        tryFullscreen: opts.tryFullscreen !== false,
+        onReplayRandom: function () {
+          launchFromBuilder(targetChild, Object.assign({}, opts, { tryFullscreen: true }));
+        },
+        onGoStats: function () {
+          if (opts.navigateTo) opts.navigateTo('stats');
+        },
+        onDone: function () {
+          if (opts.rerender) opts.rerender();
+        }
+      });
+    }
+
+    const gradesToLoad = [];
+    if (MathBank.gradeLoader) {
+      if (!MathBank.gradeLoader.isLoaded(grade)) gradesToLoad.push(grade);
+      if (neededGrade !== grade && !MathBank.gradeLoader.isLoaded(neededGrade)) gradesToLoad.push(neededGrade);
+    }
+    if (gradesToLoad.length) {
+      if (opts.tryFullscreen !== false && canUseBrowserFullscreen() && !getFullscreenEl()) {
+        enterBrowserFullscreen();
+      }
+      if (UI.showToast) UI.showToast(gradesToLoad.join('·') + '학년 문제은행을 불러오는 중입니다...');
+      Promise.all(gradesToLoad.map(function (g) { return MathBank.gradeLoader.ensureGrade(g); }))
+        .then(startNow)
+        .catch(function () {
+          exitBrowserFullscreen();
+          if (UI.showToast) UI.showToast('문제은행을 불러오지 못했습니다. 다시 시도해 주세요.');
+        });
+      return;
+    }
+
+    startNow();
   }
 
   function formatMDHM(iso) {
@@ -789,6 +995,9 @@
     const grade = Number(child.grade || 1);
     const sc = getScope(child);
     const recipes = getRecipes();
+    const builderInfo = (UI.tabBuilder && UI.tabBuilder.getDraftSummary)
+      ? UI.tabBuilder.getDraftSummary(child)
+      : null;
 
     if (sc.unitGrade !== grade && MathBank.gradeLoader && !MathBank.gradeLoader.isLoaded(sc.unitGrade) && loadingUnitGrade !== sc.unitGrade) {
       loadingUnitGrade = sc.unitGrade;
@@ -798,44 +1007,17 @@
       });
     }
 
-    const uGrade = Number(sc.unitGrade || grade);
-    const sem1 = uGrade + '-1';
-    const sem2 = uGrade + '-2';
-    const allUnits = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(uGrade) : [];
-    const semUnits = allUnits.filter(function (u) { return u.semester === sc.unitSemester; });
-    const selectedUnitObjs = sc.unitIds.map(function (uid) {
-      return MathBank.curriculum ? MathBank.curriculum.getUnit(uid) : null;
-    }).filter(Boolean);
-
-    const calcTopics = MathBank.drillBank ? MathBank.drillBank.getTopicsByGrade(grade) : [];
-    const calcByCat = {};
-    const catOrder = [];
-    calcTopics.forEach(function (t) {
-      if (!calcByCat[t.category]) {
-        calcByCat[t.category] = [];
-        catOrder.push(t.category);
-      }
-      calcByCat[t.category].push(t);
-    });
-
     const activeWrongNotes = MathBank.state.getWrongNotesForChild(child.id, { grade: grade, status: 'all' });
     const recentInApp = (MathBank.state.getSolveEventsForChild(child.id) || [])
       .filter(function (ev) { return ev && ev.source === 'math_bank_inapp'; })
-      .slice(0, 5);
-
-    const selectedLessonCount = (sc.unitIds || []).reduce(function (sum, uid) {
-      const arr = sc.unitLessonMap && Array.isArray(sc.unitLessonMap[uid]) ? sc.unitLessonMap[uid] : [];
-      return sum + arr.length;
-    }, 0);
-    const scopeSummary = selectedUnitObjs.length
-      ? (uGrade + '학년 · ' + selectedUnitObjs.length + '단원' + (selectedLessonCount > 0 ? (' · ' + selectedLessonCount + '차시') : ' · 전체차시'))
-      : '단원 미선택';
+      .slice(0, 6);
 
     function launchPreset(rc) {
       const session = buildInAppRoundForPreset(child, sc, rc);
       openInAppSolveModal({
         child: child,
         session: session,
+        tryFullscreen: true,
         onReplayRandom: function () { launchPreset(rc); },
         onGoStats: function () { if (ctx.navigateTo) ctx.navigateTo('stats'); },
         onDone: function () { ctx.rerender(); }
@@ -861,86 +1043,18 @@
       launchPreset(rc);
     }
 
-    function launchCalcOnly() {
-      if (!sc.calcTopicIds.length) {
-        if (UI.showToast) UI.showToast('연산 유형을 1개 이상 선택해 주세요.');
-        return;
-      }
-      const rc = {
-        id: 'calc_quick',
-        ico: '🧮',
-        name: grade + '학년 연산 드릴',
-        calc: 10,
-        calcStyle: sc.calcStyle || 'mix',
-        unit: 0,
-        wrong: 0,
-        includeConcept: false
-      };
-      launchPreset(rc);
-    }
-
     const presetsHTML = recipes.map(function (rc) {
       return (
         '<button type="button" class="ia-preset-btn" data-ia-preset="' + esc(rc.id) + '">' +
           '<div class="ia-preset-top">' +
             '<span class="ia-preset-ico">' + esc(rc.ico) + '</span>' +
-            '<span class="ia-preset-play">▶ 풀기</span>' +
+            '<span class="ia-preset-play">▶ 전체화면</span>' +
           '</div>' +
           '<div class="ia-preset-name">' + esc(rc.name) + '</div>' +
           '<div class="ia-preset-desc">' + esc(rc.desc) + '</div>' +
         '</button>'
       );
     }).join('');
-
-    const lessonsSectionHTML = !selectedUnitObjs.length ? '' : (
-      '<div class="sb-step-box">' +
-        '<div class="sb-step-cap"><span>차시 선택</span><span>미선택 시 단원 전체</span></div>' +
-        selectedUnitObjs.map(function (u) {
-          const lessons = Array.isArray(u.lessons) ? u.lessons : [];
-          if (!lessons.length) return '';
-          const picked = (sc.unitLessonMap && Array.isArray(sc.unitLessonMap[u.id])) ? sc.unitLessonMap[u.id] : [];
-          const isAll = picked.length === 0;
-          return (
-            '<div class="sb-lesson-group">' +
-              '<div class="sb-lesson-hd">' +
-                '<span>' + esc(u.semester + ' · ' + u.shortTitle) + '</span>' +
-                '<button type="button" class="mb-chip' + (isAll ? ' is-selected' : '') + '" data-ia-lesson-all="' + esc(u.id) + '" style="min-height:28px;padding:0 9px;font-size:11.5px;">전체 차시</button>' +
-              '</div>' +
-              '<div class="sb-chip-wrap">' +
-                lessons.map(function (l, lIdx) {
-                  const on = picked.indexOf(l.id) !== -1;
-                  return '<button type="button" class="sb-lesson-chip' + (on ? ' is-selected' : '') + '" data-ia-lesson-uid="' + esc(u.id) + '" data-ia-lesson-id="' + esc(l.id) + '">' + (lIdx + 1) + '차시 · ' + esc(l.title) + '</button>';
-                }).join('') +
-              '</div>' +
-            '</div>'
-          );
-        }).join('') +
-      '</div>'
-    );
-
-    const calcBodyHTML = !sc.openCalcPanel ? '' : (
-      '<div class="sb-acc-body">' +
-        '<div class="mb-seg" style="margin-top:8px;">' +
-          [['mix', '가로·세로 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (pair) {
-            return '<button type="button" class="mb-seg-btn' + (sc.calcStyle === pair[0] ? ' is-active' : '') + '" data-ia-cstyle="' + pair[0] + '">' + pair[1] + '</button>';
-          }).join('') +
-        '</div>' +
-        catOrder.map(function (cat) {
-          return (
-            '<div>' +
-              '<div class="sb-cat-title">' + esc(cat) + '</div>' +
-              '<div class="sb-chip-wrap">' +
-                calcByCat[cat].map(function (t) {
-                  const sel = sc.calcTopicIds.indexOf(t.id) !== -1;
-                  return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-ia-ctopic="' + esc(t.id) + '">' + esc(t.shortLabel || t.label) + '</button>';
-                }).join('') +
-              '</div>' +
-            '</div>'
-          );
-        }).join('') +
-        '<button type="button" class="mb-btn-primary mb-btn-block" id="ia-btn-calc-only" style="margin-top:4px;">🧮 선택한 연산 10문제 바로 풀기</button>' +
-      '</div>'
-    );
 
     const historyHTML = !recentInApp.length ? '' : (
       '<section class="mb-card">' +
@@ -973,14 +1087,28 @@
       '</section>'
     );
 
+    const builderSummaryHTML = builderInfo
+      ? (
+        '<section class="mb-card">' +
+          '<div class="mb-card-head">' +
+            '<h2 class="mb-card-title">✏️ 출제 설정 바로 풀기</h2>' +
+            '<span class="mb-card-sub tnum">총 ' + builderInfo.totalQ + '문항</span>' +
+          '</div>' +
+          '<div style="font-size:13px;color:var(--ink-700);margin-bottom:10px;line-height:1.45;">' +
+            '<b>' + esc(builderInfo.title) + '</b><br/>' +
+            '<span class="tnum" style="color:var(--ink-500);">연산 ' + builderInfo.effCalc + ' · 단원 ' + builderInfo.effUnit + ' · 복습 ' + builderInfo.effWrong + '</span>' +
+          '</div>' +
+          '<button type="button" class="mb-btn-primary mb-btn-block" id="ia-btn-launch-builder"' + (builderInfo.totalQ === 0 ? ' disabled' : '') + '>▶ 현재 출제 설정으로 전체화면 풀기</button>' +
+        '</section>'
+      )
+      : '';
+
     container.innerHTML =
+      builderSummaryHTML +
       '<section class="mb-card">' +
         '<div class="mb-card-head">' +
           '<h2 class="mb-card-title">🎯 학습 단계 프리셋 바로 풀기</h2>' +
           '<button type="button" class="mb-btn-surface mb-btn-sm" id="ia-edit-recipes" style="min-height:28px;padding:0 9px;font-size:11.5px;">⚙️ 편집</button>' +
-        '</div>' +
-        '<div style="font-size:12.5px;color:var(--ink-500);line-height:1.45;margin-bottom:10px;">' +
-          '프리셋을 누르면 <b>매번 새로운 랜덤 문제</b>로 바로 풀기를 시작합니다. 중간에 닫아도 푼 문제까지 오답노트·통계에 자동 저장됩니다.' +
         '</div>' +
         '<div class="ia-preset-grid">' + presetsHTML + '</div>' +
         (activeWrongNotes.length > 0
@@ -990,56 +1118,20 @@
             '</button>'
           : '') +
       '</section>' +
-
-      '<section class="mb-card">' +
-        '<div class="mb-card-head">' +
-          '<h2 class="mb-card-title">📘 단원 · 차시 범위</h2>' +
-          '<span class="mb-card-sub tnum">' + esc(scopeSummary) + '</span>' +
-        '</div>' +
-        '<div class="sb-step-box" style="margin-bottom:8px;">' +
-          '<div class="sb-step-cap"><span>학년 · 학기</span></div>' +
-          '<div class="mb-seg">' +
-            [1, 2, 3].map(function (g) {
-              return '<button type="button" class="mb-seg-btn' + (uGrade === g ? ' is-active' : '') + '" data-ia-ugrade="' + g + '">' + g + '학년</button>';
-            }).join('') +
-          '</div>' +
-          '<div class="mb-seg">' +
-            '<button type="button" class="mb-seg-btn' + (sc.unitSemester === sem1 ? ' is-active' : '') + '" data-ia-usem="' + sem1 + '">' + uGrade + '학년 1학기</button>' +
-            '<button type="button" class="mb-seg-btn' + (sc.unitSemester === sem2 ? ' is-active' : '') + '" data-ia-usem="' + sem2 + '">' + uGrade + '학년 2학기</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="sb-step-box" style="margin-bottom:8px;">' +
-          '<div class="sb-step-cap"><span>단원 선택 (복수 선택 가능)</span><span class="tnum">' + sc.unitIds.length + '개 선택</span></div>' +
-          (loadingUnitGrade === uGrade
-            ? '<div class="mb-empty-box" style="padding:14px;">⏳ ' + uGrade + '학년 단원을 불러오는 중입니다...</div>'
-            : (semUnits.length
-                ? '<div class="sb-chip-wrap">' +
-                    semUnits.map(function (u) {
-                      const sel = sc.unitIds.indexOf(u.id) !== -1;
-                      const pickedCnt = (sc.unitLessonMap && Array.isArray(sc.unitLessonMap[u.id])) ? sc.unitLessonMap[u.id].length : 0;
-                      const badge = sel && pickedCnt > 0 ? (' (' + pickedCnt + '차시)') : '';
-                      return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-ia-uid="' + esc(u.id) + '">' + esc(u.shortTitle) + badge + '</button>';
-                    }).join('') +
-                  '</div>'
-                : '<div class="mb-empty-box" style="padding:14px;">' + uGrade + '학년 단원 데이터 준비 중입니다. (연산 풀기는 아래에서 바로 가능해요)</div>')) +
-        '</div>' +
-        lessonsSectionHTML +
-      '</section>' +
-
-      '<section class="sb-acc">' +
-        '<button type="button" class="sb-acc-head" id="ia-toggle-calc">' +
-          '<div class="sb-acc-left">' +
-            '<span class="sb-acc-title">🧮 연산 유형 설정 · 연산만 풀기</span>' +
-            '<span class="sb-acc-badge tnum">' + sc.calcTopicIds.length + '유형 선택</span>' +
-          '</div>' +
-          '<span>' + (sc.openCalcPanel ? '▲' : '▼') + '</span>' +
-        '</button>' +
-        calcBodyHTML +
-      '</section>' +
-
       historyHTML;
 
     restoreScrollLock();
+
+    const launchBuilderBtn = document.getElementById('ia-btn-launch-builder');
+    if (launchBuilderBtn) {
+      launchBuilderBtn.addEventListener('click', function () {
+        launchFromBuilder(child, {
+          navigateTo: ctx.navigateTo,
+          rerender: ctx.rerender,
+          tryFullscreen: true
+        });
+      });
+    }
 
     container.querySelectorAll('[data-ia-preset]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1051,137 +1143,17 @@
     const wrongBtn = document.getElementById('ia-btn-wrong-only');
     if (wrongBtn) wrongBtn.addEventListener('click', launchWrongOnly);
 
-    const calcOnlyBtn = document.getElementById('ia-btn-calc-only');
-    if (calcOnlyBtn) calcOnlyBtn.addEventListener('click', launchCalcOnly);
-
     const editBtn = document.getElementById('ia-edit-recipes');
     if (editBtn) {
       editBtn.addEventListener('click', function () {
         if (UI.settingsModal && UI.settingsModal.open) UI.settingsModal.open({ onDone: ctx.rerender });
       });
     }
-
-    container.querySelectorAll('[data-ia-ugrade]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        captureScrollLock();
-        const nextG = Number(btn.getAttribute('data-ia-ugrade'));
-        if (nextG === sc.unitGrade) return;
-        sc.unitGrade = nextG;
-        sc.unitSemester = nextG + '-1';
-        sc.unitIds = [];
-        sc.unitLessonMap = {};
-        persistScopeStore();
-        if (MathBank.gradeLoader && !MathBank.gradeLoader.isLoaded(nextG)) {
-          loadingUnitGrade = nextG;
-          ctx.rerender();
-          MathBank.gradeLoader.ensureGrade(nextG).finally(function () {
-            loadingUnitGrade = null;
-            const list = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(nextG) : [];
-            if (list.length) {
-              sc.unitIds = [list[0].id];
-              sc.unitSemester = list[0].semester;
-              persistScopeStore();
-            }
-            ctx.rerender();
-          });
-        } else {
-          const list = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(nextG) : [];
-          if (list.length) {
-            sc.unitIds = [list[0].id];
-            sc.unitSemester = list[0].semester;
-          }
-          persistScopeStore();
-          ctx.rerender();
-        }
-      });
-    });
-
-    container.querySelectorAll('[data-ia-usem]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        captureScrollLock();
-        sc.unitSemester = btn.getAttribute('data-ia-usem');
-        persistScopeStore();
-        ctx.rerender();
-      });
-    });
-
-    container.querySelectorAll('[data-ia-uid]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        captureScrollLock();
-        const uid = btn.getAttribute('data-ia-uid');
-        const idx = sc.unitIds.indexOf(uid);
-        if (idx >= 0) {
-          sc.unitIds.splice(idx, 1);
-          if (sc.unitLessonMap) delete sc.unitLessonMap[uid];
-        } else {
-          sc.unitIds.push(uid);
-        }
-        persistScopeStore();
-        ctx.rerender();
-      });
-    });
-
-    container.querySelectorAll('[data-ia-lesson-all]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        captureScrollLock();
-        const uid = btn.getAttribute('data-ia-lesson-all');
-        if (sc.unitLessonMap) delete sc.unitLessonMap[uid];
-        persistScopeStore();
-        ctx.rerender();
-      });
-    });
-
-    container.querySelectorAll('[data-ia-lesson-id]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        captureScrollLock();
-        const uid = btn.getAttribute('data-ia-lesson-uid');
-        const lid = btn.getAttribute('data-ia-lesson-id');
-        if (!sc.unitLessonMap) sc.unitLessonMap = {};
-        if (!Array.isArray(sc.unitLessonMap[uid])) sc.unitLessonMap[uid] = [];
-        const arr = sc.unitLessonMap[uid];
-        const idx = arr.indexOf(lid);
-        if (idx >= 0) arr.splice(idx, 1);
-        else arr.push(lid);
-        if (!arr.length) delete sc.unitLessonMap[uid];
-        persistScopeStore();
-        ctx.rerender();
-      });
-    });
-
-    const toggleCalcBtn = document.getElementById('ia-toggle-calc');
-    if (toggleCalcBtn) {
-      toggleCalcBtn.addEventListener('click', function () {
-        captureScrollLock();
-        sc.openCalcPanel = !sc.openCalcPanel;
-        persistScopeStore();
-        ctx.rerender();
-      });
-    }
-
-    container.querySelectorAll('[data-ia-cstyle]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        captureScrollLock();
-        sc.calcStyle = btn.getAttribute('data-ia-cstyle');
-        persistScopeStore();
-        ctx.rerender();
-      });
-    });
-
-    container.querySelectorAll('[data-ia-ctopic]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        captureScrollLock();
-        const tid = btn.getAttribute('data-ia-ctopic');
-        const idx = sc.calcTopicIds.indexOf(tid);
-        if (idx >= 0) sc.calcTopicIds.splice(idx, 1);
-        else sc.calcTopicIds.push(tid);
-        persistScopeStore();
-        ctx.rerender();
-      });
-    });
   }
 
   UI.tabInApp = {
     render: renderInAppTab,
-    openModal: openInAppSolveModal
+    openModal: openInAppSolveModal,
+    launchFromBuilder: launchFromBuilder
   };
 })(window);

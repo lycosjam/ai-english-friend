@@ -1,7 +1,13 @@
 /* =========================================================
-   css/inapp-solve.css · 2탭: 인앱풀기 (프리셋 바로 풀기 · 인터랙티브 풀이 모달)
-   - 테마 A(모던 로열 블루) 토큰 상속 · 모바일 세로모드 최적화
+   css/inapp-solve.css · 2탭: 인앱풀기 (세로모드·가로모드 꽉 찬 전체화면 문제풀이)
+   - 테마 A(모던 로열 블루) 토큰 상속 · 세로(상·중·하) / 가로(좌·우 2단) 자동 최적화
    ========================================================= */
+
+html.ia-fs-open,
+html.ia-fs-open body {
+  overflow: hidden !important;
+  overscroll-behavior: none;
+}
 
 .ia-preset-grid {
   display: grid;
@@ -119,47 +125,65 @@
   color: var(--ink-500);
 }
 
-/* ===================== 인앱 풀기 전체 모달 ===================== */
-.ia-modal-sheet {
-  width: 100%;
-  max-width: 580px;
-  height: 94dvh;
-  max-height: 94dvh;
+/* =========================================================
+   꽉 찬 전체화면 인앱풀기 컨테이너 (세로모드 · 가로모드 공통 베이스)
+   ========================================================= */
+.ia-fs-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 950;
+  width: 100vw;
+  height: 100dvh;
   background: var(--bg-canvas);
-  border-radius: 22px 22px 0 0;
+  display: flex;
+  flex-direction: column;
+  padding: 0;
+  margin: 0;
+}
+
+.ia-fs-sheet {
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  background: var(--bg-canvas);
   display: flex;
   flex-direction: column;
   overflow: hidden;
-  box-shadow: 0 -10px 30px rgba(15, 23, 42, 0.25);
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
 }
 
-@media (min-width: 640px) {
-  .ia-modal-sheet {
-    height: auto;
-    max-height: 90dvh;
-    border-radius: 22px;
-  }
-}
-
-.ia-modal-head {
-  padding: 13px 14px 10px;
+/* 상단 슬림 헤더 */
+.ia-fs-head {
+  flex: 0 0 auto;
+  padding: 8px 14px 7px;
   background: var(--bg-card);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 6px;
 }
 
-.ia-modal-head-row {
+.ia-fs-head-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
 }
 
-.ia-modal-title {
+.ia-fs-title-wrap {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.ia-fs-title {
   margin: 0;
-  font-size: 15.5px;
+  font-size: 15px;
   font-weight: 800;
   color: var(--ink-900);
   white-space: nowrap;
@@ -167,9 +191,56 @@
   text-overflow: ellipsis;
 }
 
+.ia-fs-counter {
+  flex: 0 0 auto;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: var(--r-pill);
+  background: var(--brand-50);
+  color: var(--brand-700);
+  border: 1px solid var(--brand-200);
+}
+
+.ia-fs-head-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.ia-fs-tool-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--ink-700);
+  font-size: 15px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.ia-fs-close-btn {
+  height: 34px;
+  padding: 0 11px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--ink-700);
+  font-size: 12.5px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+}
+
 .ia-prog-track {
   width: 100%;
-  height: 7px;
+  height: 6px;
   border-radius: var(--r-pill);
   background: var(--bg-track);
   overflow: hidden;
@@ -182,20 +253,54 @@
   transition: width 0.25s ease;
 }
 
-.ia-modal-body {
+/* =========================================================
+   기본(세로모드): 상단-중앙 문제 패인 + 하단 고정 입력 패인
+   ========================================================= */
+.ia-fs-body {
   flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  overflow: hidden;
+}
+
+.ia-fs-question-pane {
+  min-height: 0;
   overflow-y: auto;
-  padding: 12px 14px calc(var(--safe-bottom) + 18px);
+  -webkit-overflow-scrolling: touch;
+  padding: 10px 14px;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: 9px;
+}
+
+.ia-fs-answer-pane {
+  flex: 0 0 auto;
+  background: var(--bg-card);
+  border-top: 1px solid var(--border-subtle);
+  box-shadow: 0 -6px 18px -10px rgba(15, 23, 42, 0.12);
+  padding: 10px 14px calc(env(safe-area-inset-bottom, 0px) + 12px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 52dvh;
+  overflow-y: auto;
+}
+
+.ia-input-area,
+.ia-result-area {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
 }
 
 .ia-meta-bar {
+  flex: 0 0 auto;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
@@ -222,25 +327,40 @@
   border-color: var(--err-border);
 }
 
-.ia-tts-btn {
-  min-height: 34px;
-  padding: 0 11px;
+.ia-q-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.ia-tts-btn,
+.ia-tool-chip {
+  min-height: 32px;
+  padding: 0 10px;
   border-radius: var(--r-pill);
   border: 1px solid var(--brand-200);
   background: var(--bg-card);
   color: var(--brand-700);
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
+}
+
+.ia-tool-chip {
+  border-color: var(--border-strong);
+  color: var(--ink-700);
 }
 
 .ia-concept-box {
+  flex: 0 0 auto;
   background: #FFFBEB;
   border: 1px solid #FCD34D;
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 9px 12px;
   font-size: 12.5px;
   color: #78350F;
-  line-height: 1.5;
+  line-height: 1.48;
 }
 
 .ia-concept-box ul {
@@ -249,18 +369,20 @@
 }
 
 .ia-q-card {
+  flex: 1 0 auto;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
-  padding: 15px 14px;
+  padding: clamp(14px, 2.6vmin, 24px);
   box-shadow: var(--shadow-card);
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  justify-content: center;
+  gap: 12px;
 }
 
 .ia-q-prompt {
-  font-size: 16px;
+  font-size: clamp(16.5px, 2.6vmin, 22px);
   font-weight: 800;
   color: var(--ink-900);
   line-height: 1.55;
@@ -274,10 +396,16 @@
   border: 1px solid var(--border-subtle);
   overflow-x: auto;
   text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
 }
 
 .ia-q-visual svg {
   max-width: 100%;
+  max-height: 34dvh;
+  width: auto;
   height: auto;
 }
 
@@ -292,7 +420,8 @@
 }
 
 .ia-hint-box {
-  padding: 10px 12px;
+  flex: 0 0 auto;
+  padding: 9px 12px;
   border-radius: 12px;
   background: var(--warn-bg);
   border: 1px solid var(--warn-border);
@@ -309,20 +438,31 @@
   gap: 7px;
 }
 
+.ia-choice-list.is-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
 .ia-choice-btn {
   width: 100%;
   min-height: 48px;
-  padding: 10px 13px;
+  padding: 9px 12px;
   border-radius: 13px;
   border: 1.5px solid var(--border-strong);
   background: var(--bg-card);
   color: var(--ink-900);
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: 9px;
   text-align: left;
   font-size: 15px;
   font-weight: 700;
+}
+
+.ia-choice-txt {
+  min-width: 0;
+  word-break: keep-all;
 }
 
 .ia-choice-num {
@@ -369,12 +509,12 @@
 }
 
 .ia-compare-btn {
-  min-height: 56px;
+  min-height: 58px;
   border-radius: 14px;
   border: 1.5px solid var(--border-strong);
   background: var(--bg-card);
   color: var(--ink-900);
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 900;
 }
 
@@ -402,11 +542,11 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  min-height: 52px;
-  padding: 6px 14px;
-  border-radius: 14px;
+  min-height: 48px;
+  padding: 5px 14px;
+  border-radius: 13px;
   border: 2px solid var(--brand-200);
-  background: var(--bg-card);
+  background: #F8FAFC;
   font-size: 24px;
   font-weight: 900;
   color: var(--ink-900);
@@ -414,10 +554,11 @@
 
 .ia-num-display.is-empty {
   color: var(--ink-400);
+  font-size: 18px;
 }
 
 .ia-num-unit {
-  font-size: 16px;
+  font-size: 15px;
   font-weight: 800;
   color: var(--ink-500);
 }
@@ -429,12 +570,12 @@
 }
 
 .ia-kp-btn {
-  min-height: 48px;
+  min-height: clamp(46px, 6.4dvh, 62px);
   border-radius: 13px;
   border: 1px solid var(--border-strong);
   background: var(--bg-card);
   color: var(--ink-900);
-  font-size: 19px;
+  font-size: clamp(19px, 2.8vmin, 24px);
   font-weight: 800;
   box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05);
 }
@@ -460,7 +601,7 @@
 .ia-fb {
   padding: 11px 13px;
   border-radius: 12px;
-  font-size: 14px;
+  font-size: 14.5px;
   font-weight: 800;
   text-align: center;
 }
@@ -488,42 +629,248 @@
   border-radius: 12px;
   background: #F8FAFC;
   border: 1px solid var(--border-strong);
-  font-size: 13px;
+  font-size: 13.5px;
   color: var(--ink-700);
   line-height: 1.55;
 }
 
-/* 완료 결과 요약 */
+/* 완료 결과 요약 (세로모드 기본) */
+.ia-fs-summary-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 14px calc(env(safe-area-inset-bottom, 0px) + 20px);
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.ia-fs-summary-left,
+.ia-fs-summary-right {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
 .ia-res-hero {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 16px;
-  padding: 18px 14px;
+  padding: 20px 14px;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 8px;
+  box-shadow: var(--shadow-card);
 }
 
 .ia-res-score {
-  font-size: 36px;
+  font-size: 40px;
   font-weight: 900;
   color: var(--brand-700);
   line-height: 1.1;
 }
 
+.ia-summary-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.ia-summary-actions .ia-span-full {
+  grid-column: 1 / -1;
+}
+
+.ia-review-heading {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink-700);
+}
+
 .ia-wrong-review-list {
   display: flex;
   flex-direction: column;
-  gap: 7px;
+  gap: 8px;
 }
 
 .ia-wrong-review-item {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 12px;
-  padding: 10px 12px;
+  padding: 11px 13px;
   font-size: 13px;
   line-height: 1.45;
+}
+
+/* =========================================================
+   가로모드 (Landscape: 가로 스마트폰 · 태블릿 · DeX · 데스크톱)
+   좌측 문제 집중 + 우측 답안·키패드·해설 2단 분할로 화면 100% 활용
+   ========================================================= */
+@media (orientation: landscape) and (min-width: 600px) {
+  .ia-fs-head {
+    padding: 6px 16px 6px;
+    gap: 5px;
+  }
+
+  .ia-fs-body {
+    grid-template-columns: minmax(0, 1.32fr) minmax(270px, 0.92fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: clamp(10px, 1.8vw, 18px);
+    padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 10px);
+    align-items: stretch;
+  }
+
+  .ia-fs-question-pane {
+    padding: 0;
+    height: 100%;
+  }
+
+  .ia-fs-answer-pane {
+    height: 100%;
+    max-height: none;
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    box-shadow: var(--shadow-card);
+    padding: clamp(10px, 2vmin, 18px);
+    justify-content: center;
+  }
+
+  .ia-q-visual svg {
+    max-height: 48dvh;
+  }
+
+  .ia-kp-btn {
+    min-height: clamp(42px, 10.5dvh, 66px);
+  }
+
+  .ia-choice-btn {
+    min-height: clamp(46px, 9dvh, 60px);
+  }
+
+  /* 결과 요약 화면도 가로 2단 분할 */
+  .ia-fs-summary-body {
+    display: grid;
+    grid-template-columns: minmax(280px, 0.95fr) minmax(0, 1.25fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 16px;
+    padding: 14px 18px calc(env(safe-area-inset-bottom, 0px) + 14px);
+    overflow: hidden;
+  }
+
+  .ia-fs-summary-left {
+    justify-content: center;
+    overflow-y: auto;
+  }
+
+  .ia-fs-summary-right {
+    min-height: 0;
+    overflow-y: auto;
+    padding-right: 2px;
+  }
+}
+
+/* 짧은 가로 스마트폰(높이 500px 이하) 압축 보정 — 스크롤 없이 100% 핏 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .ia-fs-head {
+    padding: 5px 12px 4px;
+    gap: 4px;
+  }
+
+  .ia-fs-title {
+    font-size: 13.5px;
+  }
+
+  .ia-fs-tool-btn,
+  .ia-fs-close-btn {
+    height: 30px;
+    font-size: 12px;
+  }
+
+  .ia-fs-body {
+    padding: 7px 12px calc(env(safe-area-inset-bottom, 0px) + 7px);
+    gap: 10px;
+  }
+
+  .ia-q-card {
+    padding: 11px 13px;
+    gap: 8px;
+  }
+
+  .ia-q-prompt {
+    font-size: 15.5px;
+    line-height: 1.45;
+  }
+
+  .ia-q-visual {
+    padding: 6px;
+  }
+
+  .ia-q-visual svg {
+    max-height: 40dvh;
+  }
+
+  .ia-fs-answer-pane {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+
+  .ia-input-area,
+  .ia-result-area {
+    gap: 6px;
+  }
+
+  .ia-num-display {
+    min-height: 38px;
+    font-size: 20px;
+  }
+
+  .ia-keypad {
+    gap: 5px;
+  }
+
+  .ia-kp-btn {
+    min-height: 38px;
+    font-size: 17px;
+    border-radius: 10px;
+  }
+
+  .ia-kp-btn.is-del,
+  .ia-kp-btn.is-ok {
+    font-size: 13px;
+  }
+
+  .ia-choice-btn {
+    min-height: 40px;
+    padding: 6px 10px;
+    font-size: 14px;
+  }
+
+  .ia-compare-btn {
+    min-height: 48px;
+    font-size: 22px;
+  }
+
+  .ia-submit-btn,
+  .ia-next-btn {
+    min-height: 40px;
+    font-size: 14px;
+  }
+}
+
+/* 대형 태블릿 · DeX · 데스크톱 여유 타이포그래피 */
+@media (min-width: 960px) and (min-height: 600px) {
+  .ia-fs-body {
+    grid-template-columns: minmax(0, 1.4fr) minmax(340px, 0.85fr);
+    padding: 16px 24px calc(env(safe-area-inset-bottom, 0px) + 16px);
+    gap: 20px;
+  }
+
+  .ia-q-prompt {
+    font-size: 22px;
+  }
+
+  .ia-q-visual svg {
+    max-height: 54dvh;
+  }
 }
