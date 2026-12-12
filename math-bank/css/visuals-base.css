@@ -200,13 +200,13 @@
 /* ---------- 초등 1학년 전용 SVG 도판 스타일 (.g1-*) ---------- */
 .g1-box { display: flex; justify-content: center; align-items: center; width: 100%; overflow: hidden; }
 .g1-svg { display: block; max-width: 100%; height: auto; }
-.g1-tenframe { max-width: 340px; }
-.g1-tensones { max-width: 340px; }
-.g1-partwhole { max-width: 210px; }
-.g1-canvas { max-width: 240px; max-height: 200px; }
-.g1-lenh { max-width: 360px; }
-.g1-lenv { max-width: 280px; max-height: 180px; }
-.g1-balance { max-width: 280px; max-height: 175px; }
+.g1-tenframe { max-width: 340px; max-height: 130px; width: auto; height: auto; }
+.g1-tensones { max-width: 100%; max-height: 170px; width: auto; height: auto; }
+.g1-partwhole { max-width: 210px; max-height: 168px; width: auto; height: auto; }
+.g1-canvas { max-width: 240px; max-height: 190px; width: auto; height: auto; }
+.g1-lenh { max-width: 360px; max-height: 180px; width: auto; height: auto; }
+.g1-lenv { max-width: 280px; max-height: 180px; width: auto; height: auto; }
+.g1-balance { max-width: 280px; max-height: 175px; width: auto; height: auto; }
 .g1-count { display: flex; flex-direction: column; align-items: center; gap: 8px; width: 100%; }
 .g1-count-group { display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 10px; background: #F8FAFC; border: 1.5px solid #E2E8F0; border-radius: 12px; }
 .g1-count-group.is-multi { width: 100%; }
@@ -253,7 +253,7 @@
 /* 1학년 A4 인쇄/미리보기 보정 */
 .a4-sheet .g1-box { margin: 1mm 0; display: flex; justify-content: center; }
 .a4-sheet .g1-tenframe { max-width: 72mm; }
-.a4-sheet .g1-tensones { max-width: 72mm; }
+.a4-sheet .g1-tensones { max-width: 72mm; max-height: 36mm; }
 .a4-sheet .g1-partwhole { max-width: 44mm; }
 .a4-sheet .g1-canvas { max-width: 50mm; max-height: 42mm; }
 .a4-sheet .g1-lenh { max-width: 78mm; }

@@ -164,7 +164,7 @@
     const cell = 30, gap = 14;
     const W = frames * (5 * cell) + (frames - 1) * gap + 8;
     const H = 2 * cell + 8;
-    let svg = '<svg class="g1-svg g1-tenframe" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="10칸 틀">';
+    let svg = '<svg class="g1-svg g1-tenframe" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="10칸 틀">';
     let idx = 0;
     for (let f = 0; f < frames; f++) {
       const ox = 4 + f * (5 * cell + gap);
@@ -202,11 +202,11 @@
     const onesRows = ones ? Math.ceil(ones / perOnesRow) : 0;
     const onesW = onesCols ? onesCols * (u + 3) : 0;
     const gapMid = (tens && ones) ? 26 : 0;
-    const padX = 8;
+    const padX = (labels && tens > 0 && tensW < 64) ? Math.ceil((68 - tensW) / 2) : 10;
     const W = padX * 2 + Math.max(60, tensW + gapMid + onesW);
     const labelH = labels ? 22 : 0;
     const H = rodH + 12 + labelH + 6;
-    let svg = '<svg class="g1-svg g1-tensones" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="10개씩 묶음과 낱개">';
+    let svg = '<svg class="g1-svg g1-tensones" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="10개씩 묶음과 낱개">';
     for (let t = 0; t < tens; t++) {
       const x = padX + t * (rodW + rodGap);
       svg += '<rect x="' + x + '" y="6" width="' + rodW + '" height="' + rodH + '" rx="2" fill="#FDE68A" stroke="#B45309" stroke-width="1.6"/>';
@@ -242,7 +242,7 @@
       }
       return s;
     }
-    let svg = '<svg class="g1-svg g1-partwhole" viewBox="0 0 230 168" role="img" aria-label="모으기와 가르기">';
+    let svg = '<svg class="g1-svg g1-partwhole" width="230" height="168" viewBox="0 0 230 168" role="img" aria-label="모으기와 가르기">';
     svg += '<line x1="115" y1="64" x2="62" y2="104" stroke="#64748B" stroke-width="3.5" stroke-linecap="round"/>';
     svg += '<line x1="115" y1="64" x2="168" y2="104" stroke="#64748B" stroke-width="3.5" stroke-linecap="round"/>';
     svg += node(115, 38, v.whole, '#FEF3C7', '#D97706');
@@ -430,7 +430,7 @@
 
   function renderShapeCanvas(v) {
     const W = v.w || 200, H = v.h || 160;
-    let svg = '<svg class="g1-svg g1-canvas" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="도형으로 만든 그림">';
+    let svg = '<svg class="g1-svg g1-canvas" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="도형으로 만든 그림">';
     if (v.grid) {
       for (let gx = 0; gx <= W; gx += 20) svg += '<line x1="' + gx + '" y1="0" x2="' + gx + '" y2="' + H + '" stroke="#E2E8F0" stroke-width="1"/>';
       for (let gy = 0; gy <= H; gy += 20) svg += '<line x1="0" y1="' + gy + '" x2="' + W + '" y2="' + gy + '" stroke="#E2E8F0" stroke-width="1"/>';
@@ -579,7 +579,7 @@
       const colW = 56, baseH = 150, padB = hasLabel ? 28 : 12, padT = 14;
       const W = Math.max(120, items.length * colW + 20);
       const H = padT + baseH + padB;
-      let svg = '<svg class="g1-svg g1-lenv" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="높이 비교">';
+      let svg = '<svg class="g1-svg g1-lenv" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="높이 비교">';
       svg += '<line x1="6" y1="' + (padT + baseH) + '" x2="' + (W - 6) + '" y2="' + (padT + baseH) + '" stroke="#64748B" stroke-width="3" stroke-linecap="round"/>';
       items.forEach(function (it, i) {
         const color = it.color || BAR_COLORS[i % BAR_COLORS.length];
@@ -609,7 +609,7 @@
     const scale = v.cells ? cellPx : maxPx / maxLen;
     const W = labW + Math.round(maxLen * scale) + 50;
     const H = items.length * rowH + 12;
-    let svg = '<svg class="g1-svg g1-lenh" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="길이 비교">';
+    let svg = '<svg class="g1-svg g1-lenh" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="길이 비교">';
     if (v.align !== 'none') {
       svg += '<line x1="' + (labW - 2) + '" y1="2" x2="' + (labW - 2) + '" y2="' + (H - 2) + '" stroke="#94A3B8" stroke-width="2" stroke-dasharray="5 4"/>';
     }
@@ -639,7 +639,7 @@
     // tilt<0 → 왼쪽이 아래: 왼쪽 끝 y 증가
     const lx = px - half * Math.cos(rad), ly = py - half * Math.sin(rad) * -1;
     const rx = px + half * Math.cos(rad), ry = py + half * Math.sin(rad) * -1;
-    let svg = '<svg class="g1-svg g1-balance" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="양팔저울">';
+    let svg = '<svg class="g1-svg g1-balance" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="양팔저울">';
     svg += '<polygon points="150,58 128,170 172,170" fill="#CBD5E1" stroke="#475569" stroke-width="2.4" stroke-linejoin="round"/>';
     svg += '<rect x="108" y="170" width="84" height="10" rx="4" fill="#94A3B8" stroke="#475569" stroke-width="2"/>';
     svg += '<line x1="' + num(lx) + '" y1="' + num(ly) + '" x2="' + num(rx) + '" y2="' + num(ry) + '" stroke="#334155" stroke-width="6" stroke-linecap="round"/>';
