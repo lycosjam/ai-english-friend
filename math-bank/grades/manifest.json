@@ -4,11 +4,15 @@
     "1": {
       "label": "초등 1학년",
       "ready": true,
-      "semesters": ["1-1", "1-2"],
+      "semesters": [
+        "1-1",
+        "1-2"
+      ],
       "scripts": [
         "grades/g1/visuals-g1.js",
         "grades/g1/bank-1-1-u1.js",
         "grades/g1/bank-1-1-u2.js",
+        "grades/g1/bank-1-1-u2-fix.js",
         "grades/g1/bank-1-1-u3.js",
         "grades/g1/bank-1-1-u4.js",
         "grades/g1/bank-1-1-u5.js",
@@ -45,7 +49,10 @@
     "2": {
       "label": "초등 2학년",
       "ready": true,
-      "semesters": ["2-1", "2-2"],
+      "semesters": [
+        "2-1",
+        "2-2"
+      ],
       "scripts": [
         "grades/g2/curriculum-g2.js",
         "grades/g2/bank-2-1-u1.js",
@@ -89,7 +96,10 @@
     "3": {
       "label": "초등 3학년",
       "ready": false,
-      "semesters": ["3-1", "3-2"],
+      "semesters": [
+        "3-1",
+        "3-2"
+      ],
       "scripts": []
     }
   }
