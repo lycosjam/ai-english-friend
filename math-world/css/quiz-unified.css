@@ -1,0 +1,417 @@
+/* =========================================================
+   math-world/css/quiz-unified.css · 산 던전 통합 반응형 문제 모달
+   - 세로모드: 상(문제·도판) / 하(보기·비교·키패드)
+   - 가로모드(태블릿·iPlay 70·가로폰): 좌(문제·도판) / 우(보기·비교·키패드) 2단 분할
+   - 공용 math-bank/css/problem-card.css 와 100% 연동
+   ========================================================= */
+
+.mwq-modal {
+  width: min(95vw, 540px);
+  max-width: 95vw;
+  max-height: 94dvh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 20px;
+  background: #F8FAFC;
+}
+
+.mwq-modal .w-modal-head {
+  flex: 0 0 auto;
+}
+
+.mwq-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: 10px 12px 12px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  gap: 10px;
+  overflow: hidden;
+}
+
+.mwq-question-pane {
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.mwq-answer-pane {
+  flex: 0 0 auto;
+  background: #FFFFFF;
+  border: 1.5px solid #E2E8F0;
+  border-radius: 14px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 50dvh;
+  overflow-y: auto;
+}
+
+.mwq-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.mwq-meta-left {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.mwq-meta-tools {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+}
+
+.mwq-tool-btn {
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #1E293B;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.mwq-tool-btn.is-tts {
+  border-color: #93C5FD;
+  color: #1D4ED8;
+  background: #EFF6FF;
+}
+
+.mwq-tool-btn.is-hint-active {
+  border-color: #F59E0B;
+  background: #FEF3C7;
+  color: #92400E;
+}
+
+.mw-q-card {
+  flex: 1 0 auto;
+  background: #FFFFFF;
+  border: 2px solid #CBD5E1;
+  border-radius: 16px;
+  padding: clamp(12px, 2.2vmin, 20px);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  box-shadow: 0 3px 10px -4px rgba(15, 23, 42, 0.08);
+}
+
+.mwq-hint-box {
+  padding: 9px 12px;
+  border-radius: 12px;
+  background: #FFFBEB;
+  border: 1.5px solid #FCD34D;
+  color: #92400E;
+  font-size: 13px;
+  font-weight: 800;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.mwq-hint-box.is-hidden {
+  display: none;
+}
+
+/* 객관식 보기 (짧은 보기는 2x2 자동 격자) */
+.mwq-choices {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.mwq-choices.is-grid2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.mwq-choice-btn {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 11px;
+  border-radius: 12px;
+  border: 2px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #0F172A;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-align: left;
+  font-size: 14.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: transform 0.1s ease, border-color 0.14s ease, background 0.14s ease;
+}
+
+.mwq-choice-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+
+.mwq-choice-num {
+  flex: 0 0 25px;
+  height: 25px;
+  border-radius: 50%;
+  background: #E2E8F0;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mwq-choice-txt {
+  min-width: 0;
+  line-height: 1.3;
+  word-break: keep-all;
+}
+
+.mwq-choice-btn.is-selected {
+  border-color: #2563EB;
+  background: #EFF6FF;
+  color: #1D4ED8;
+}
+
+.mwq-choice-btn.is-selected .mwq-choice-num {
+  background: #2563EB;
+  color: #FFFFFF;
+}
+
+.mwq-choice-btn.is-correct {
+  border-color: #16A34A;
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.mwq-choice-btn.is-wrong {
+  border-color: #DC2626;
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+/* 크기 비교(>, =, <) 버튼 */
+.mwq-compare-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.mwq-compare-btn {
+  min-height: 56px;
+  border-radius: 14px;
+  border: 2px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 26px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.mwq-compare-btn.is-selected {
+  border-color: #2563EB;
+  background: #EFF6FF;
+  color: #1D4ED8;
+}
+
+.mwq-compare-btn.is-correct {
+  border-color: #16A34A;
+  background: #DCFCE7;
+  color: #166534;
+}
+
+.mwq-compare-btn.is-wrong {
+  border-color: #DC2626;
+  background: #FEE2E2;
+  color: #991B1B;
+}
+
+/* 숫자 입력창 + 단위 + 키패드 */
+.mwq-num-display {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 46px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  border: 2px solid #93C5FD;
+  background: #EFF6FF;
+  font-size: 23px;
+  font-weight: 900;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
+
+.mwq-num-display.is-empty {
+  color: #94A3B8;
+  font-size: 16px;
+}
+
+.mwq-num-unit {
+  font-size: 15px;
+  font-weight: 800;
+  color: #475569;
+}
+
+.mwq-keypad {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.mwq-kp-btn {
+  min-height: clamp(46px, 6.2dvh, 58px);
+  border-radius: 12px;
+  border: 1.5px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #0F172A;
+  font-size: clamp(19px, 2.8vmin, 23px);
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 2px 0 #CBD5E1;
+  font-variant-numeric: tabular-nums;
+}
+
+.mwq-kp-btn:active {
+  transform: translateY(1px);
+  background: #EFF6FF;
+}
+
+.mwq-kp-btn.is-del {
+  background: #F1F5F9;
+  font-size: 14px;
+  color: #334155;
+}
+
+.mwq-kp-btn.is-ok {
+  background: linear-gradient(135deg, #3B82F6, #1D4ED8);
+  border-color: #1D4ED8;
+  color: #FFFFFF;
+  font-size: 15px;
+  box-shadow: 0 2px 0 #1E3A8A;
+}
+
+.mwq-text-input {
+  width: 100%;
+  box-sizing: border-box;
+  min-height: 48px;
+  padding: 0 12px;
+  border-radius: 12px;
+  border: 2px solid #93C5FD;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 18px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.mwq-submit-btn {
+  width: 100%;
+  min-height: 48px;
+}
+
+.mwq-exp-box {
+  padding: 9px 11px;
+  border-radius: 11px;
+  background: #F0FDF4;
+  border: 1.5px solid #86EFAC;
+  color: #166534;
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.48;
+  word-break: keep-all;
+}
+
+.mwq-exp-box.is-hidden {
+  display: none;
+}
+
+/* =========================================================
+   가로모드 (태블릿 · iPlay 70 mini Pro · 가로 스마트폰)
+   좌측 문제·도판 + 우측 입력·키패드 2단 분할
+   ========================================================= */
+@media (orientation: landscape) and (min-width: 600px) {
+  .mwq-modal {
+    width: min(94vw, 880px);
+    max-height: 92dvh;
+  }
+
+  .mwq-body {
+    grid-template-columns: minmax(0, 1.32fr) minmax(260px, 0.94fr);
+    grid-template-rows: minmax(0, 1fr);
+    gap: 12px;
+    padding: 10px 14px 12px;
+    align-items: stretch;
+  }
+
+  .mwq-question-pane {
+    height: 100%;
+  }
+
+  .mwq-answer-pane {
+    height: 100%;
+    max-height: none;
+    justify-content: center;
+    padding: 12px;
+  }
+
+  .mwq-kp-btn {
+    min-height: clamp(42px, 9.6dvh, 60px);
+  }
+}
+
+/* 짧은 가로 스마트폰(높이 500px 이하) 압축 보정 */
+@media (orientation: landscape) and (max-height: 500px) {
+  .mwq-modal {
+    max-height: 96dvh;
+  }
+  .mwq-body {
+    padding: 7px 10px 8px;
+    gap: 8px;
+  }
+  .mw-q-card {
+    padding: 10px 12px;
+    gap: 7px;
+  }
+  .mwq-answer-pane {
+    padding: 8px;
+    gap: 6px;
+  }
+  .mwq-num-display {
+    min-height: 36px;
+    font-size: 19px;
+  }
+  .mwq-kp-btn {
+    min-height: 36px;
+    font-size: 17px;
+  }
+  .mwq-choice-btn {
+    min-height: 40px;
+    padding: 6px 9px;
+    font-size: 13.5px;
+  }
+  .mwq-compare-btn {
+    min-height: 46px;
+    font-size: 22px;
+  }
+  .mwq-submit-btn {
+    min-height: 40px;
+  }
+}

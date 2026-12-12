@@ -1,5 +1,6 @@
 /* =========================================================
    js/stages.js · 산 던전 (아이별 DB·연동 연산/단원 비율·복수 연산단계 출제) & 타임어택
+   - 2번 통합 패치: 단원 문제 choice / keypad / compare / number + 단위(answerUnit) 완전 연동
    ========================================================= */
 (function (global) {
   'use strict';
@@ -267,6 +268,7 @@
     const out = [];
     for (let i = 0; i < count; i++) {
       const it = pool[i % pool.length];
+      const optsShuffled = shuffleArray(it.choices);
       out.push({
         id: 'fb_unit_' + g + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
         kind: 'unit',
@@ -274,8 +276,10 @@
         cashReward: 10,
         prompt: it.prompt,
         inputType: 'choice',
-        options: shuffleArray(it.choices),
+        options: optsShuffled,
+        choices: optsShuffled,
         answer: it.answer,
+        answerUnit: '',
         explanation: it.exp,
         speechText: it.prompt,
         unitId: 'fallback_u' + g,
@@ -312,27 +316,41 @@
       childId: childId,
       grade: grade,
       levels: [1, 2, 3],
-      inputTypes: ['choice', 'number'],
+      inputTypes: ['choice', 'keypad', 'compare', 'number'],
       count: count,
       prioritizeWrongRate: 0.4,
       applyParentOverrides: true
     }).then(function (pack) {
       const rawQs = (pack && Array.isArray(pack.questions)) ? pack.questions : [];
       const list = rawQs.slice(0, count).map(function (q, i) {
-        const isChoice = q.inputType === 'choice' && Array.isArray(q.choices) && q.choices.length >= 2;
+        const rawType = q.inputType || 'choice';
+        const isChoice = rawType === 'choice' && Array.isArray(q.choices) && q.choices.length >= 2;
+        const isCompare = rawType === 'compare';
+        const resolvedType = isChoice ? 'choice' : (isCompare ? 'compare' : (rawType === 'keypad' ? 'keypad' : 'number'));
+        const resolvedChoices = isChoice
+          ? shuffleArray(q.choices)
+          : (isCompare ? (Array.isArray(q.choices) && q.choices.length >= 2 ? q.choices.slice() : ['>', '=', '<']) : []);
+
+        let visHTML = q.visualHTML || '';
+        if (!visHTML && q.visual && MB.visuals && typeof MB.visuals.render === 'function') {
+          try { visHTML = MB.visuals.render(q.visual) || ''; } catch (_) {}
+        }
+
         return {
           id: String(q.id || ('unit_' + i + '_' + Math.random().toString(36).slice(2, 6))),
           kind: 'unit',
           grade: Number(q.grade || grade),
           cashReward: 10,
           prompt: q.prompt || '단원 문제를 풀어 보세요.',
-          inputType: isChoice ? 'choice' : 'number',
-          options: isChoice ? shuffleArray(q.choices) : [],
-          visualHTML: q.visualHTML || '',
+          inputType: resolvedType,
+          options: resolvedChoices,
+          choices: resolvedChoices,
+          visualHTML: visHTML,
           visual: q.visual || null,
           hints: Array.isArray(q.hints) ? q.hints : [],
           answer: String(q.answer != null ? q.answer : ''),
           answerDisplay: q.answerDisplay != null ? String(q.answerDisplay) : '',
+          answerUnit: q.answerUnit || q.unit || '',
           explanation: q.explanation || '',
           speechText: q.speechText || String(q.prompt || '').replace(/<[^>]+>/g, ' '),
           unitId: q.unitId || null,

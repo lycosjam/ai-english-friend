@@ -18,7 +18,12 @@
   <link rel="stylesheet" href="./css/world.css?v=20261209r" />
   <link rel="stylesheet" href="./css/arcade.css?v=20261209r" />
   <link rel="stylesheet" href="./css/pokemon.css?v=20261209r" />
-  <link rel="stylesheet" href="../math-bank/css/visuals-var.css?v=20261211b" />
+  <!-- 공용 math-bank 도판 & 문제카드 CSS 통일 로드 -->
+  <link rel="stylesheet" href="../math-bank/css/visuals-base.css?v=20261212i" />
+  <link rel="stylesheet" href="../math-bank/css/visuals-var.css?v=20261212i" />
+  <link rel="stylesheet" href="../math-bank/css/visuals-drill.css?v=20261212i" />
+  <link rel="stylesheet" href="../math-bank/css/problem-card.css?v=20261212i" />
+  <link rel="stylesheet" href="./css/quiz-unified.css?v=20261212i" />
   <link rel="stylesheet" href="./myhome/myhome.css?v=20261209r" />
   <link rel="stylesheet" href="./merge-rpg/css/merge-themes.css?v=20261211f" />
   <link rel="stylesheet" href="./merge-rpg/css/merge-layout.css?v=20261211f" />
@@ -166,22 +171,24 @@
   <div id="world-modal-root"></div>
 
   <!-- 1) 통합 math-bank 공용 코어 · 단원학습 · 멀티 가족 Firebase 동기화 연동 (C안) -->
-  <script src="../math-bank/js/core/korean.js?v=20261211b"></script>
-  <script src="../math-bank/js/core/sound.js?v=20261211b"></script>
-  <script src="../math-bank/js/core/prng.js?v=20261211b"></script>
-  <script src="../math-bank/js/core/curriculum.js?v=20261211b"></script>
-  <script src="../math-bank/js/core/bank-helpers.js?v=20261211b"></script>
-  <script src="../math-bank/js/core/visuals.js?v=20261211b"></script>
-  <script src="../math-bank/js/core/visuals-var.js?v=20261211b"></script>
-  <script src="../math-bank/js/core/drill-bank.js?v=20261211b"></script>
-  <script src="../math-bank/js/core/engine.js?v=20261211b"></script>
-  <script src="../math-bank/js/core/grade-loader.js?v=20261211b"></script>
-  <script src="../math-bank/js/core/speech.js?v=20261211b"></script>
-  <script src="../math-bank/js/core/interop-api.js?v=20261211b"></script>
-  <script src="../math-bank/js/data/firebase-config.js?v=20261211b"></script>
-  <script src="../math-bank/js/data/state.js?v=20261211b"></script>
-  <script type="module" src="../math-bank/js/data/family-auth.js?v=20261211b"></script>
-  <script type="module" src="../math-bank/js/data/firebase-sync.js?v=20261211b"></script>
+  <script src="../math-bank/js/core/korean.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/sound.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/prng.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/curriculum.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/bank-helpers.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/visuals.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/visuals-var.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/visuals-drill.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/problem-card.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/drill-bank.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/engine.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/grade-loader.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/speech.js?v=20261212i"></script>
+  <script src="../math-bank/js/core/interop-api.js?v=20261212i"></script>
+  <script src="../math-bank/js/data/firebase-config.js?v=20261212i"></script>
+  <script src="../math-bank/js/data/state.js?v=20261212i"></script>
+  <script type="module" src="../math-bank/js/data/family-auth.js?v=20261212i"></script>
+  <script type="module" src="../math-bank/js/data/firebase-sync.js?v=20261212i"></script>
   <script src="./js/bank-bridge.js?v=20261212a"></script>
 
   <!-- 2) 기존 math-myth-2 영웅·장비 데이터·오디오·2D 아이콘·3D 영웅 리그 재활용 -->
@@ -191,7 +198,7 @@
   <script type="module" src="./js/myth-3d.js"></script>
 
   <!-- 3) 신규 3D 월드맵 탐험 · 세분화 연산 · 사막 상식 · 포켓몬 배틀 · 마이홈 · 상점/가챠/부모설정 모듈 -->
-  <script src="./js/stages.js?v=20261212a"></script>
+  <script src="./js/stages.js?v=20261212i"></script>
   <script src="./js/desert-bank.js?v=20261209r"></script>
   <script src="./js/state.js?v=20261212c"></script>
   <script type="module" src="./js/pokemon-dex.js?v=20261209r"></script>
@@ -200,6 +207,7 @@
   <script type="module" src="./myhome/myhomeMain.js?v=20261209r"></script>
   <script type="module" src="./merge-rpg/js/merge-main.js?v=20261212c"></script>
   <script src="./js/quiz.js?v=20261212a"></script>
+  <script src="./js/quiz-unified.js?v=20261212i"></script>
   <script src="./js/shop-wardrobe.js?v=20261209r"></script>
   <script src="./js/shop-gacha.js?v=20261209r"></script>
   <script src="./js/parent-settings.js?v=20261212a"></script>

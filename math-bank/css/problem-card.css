@@ -1,0 +1,199 @@
+/* =========================================================
+   math-bank/css/problem-card.css · PDF · 인앱풀기 · 산 던전 공용 문제 본체 & 반응형 자율조정
+   - 기존 visuals-base.css / visuals-var.css / visuals-drill.css 위에 얹는 공용 레이어
+   - 넓은 도판·표·SVG가 기기 가로/세로 크기를 넘길 때 잘림 없이 자동 비율 맞춤
+   ========================================================= */
+
+.pc-card,
+.ia-q-card,
+.mw-q-card {
+  box-sizing: border-box;
+  width: 100%;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.pc-prompt,
+.mw-q-prompt {
+  font-size: clamp(15.5px, 2.5vmin, 21px);
+  font-weight: 800;
+  color: #0F172A;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+.pc-visual-stage,
+.mw-q-visual {
+  position: relative;
+  width: 100%;
+  box-sizing: border-box;
+  padding: clamp(8px, 1.6vmin, 12px);
+  border-radius: 12px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  text-align: center;
+}
+
+/* 인앱풀기 기존 .ia-q-visual에도 동일한 자동 맞춤 컨테이너 특성 적용 */
+.ia-q-visual.pc-fit-ready,
+.mw-q-visual.pc-fit-ready,
+.pc-visual-stage.pc-fit-ready {
+  overflow: hidden;
+}
+
+.pc-fit-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  max-width: none;
+  transform-origin: top center;
+  will-change: transform;
+}
+
+.pc-visual-stage svg,
+.mw-q-visual svg,
+.ia-q-visual svg {
+  max-width: 100%;
+  height: auto;
+}
+
+/* 공용 인라인 빈칸(□) & 수식 카드 */
+.pc-visual-stage .inline-blank,
+.mw-q-visual .inline-blank,
+.ia-q-visual .inline-blank {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 38px;
+  min-height: 30px;
+  padding: 0 8px;
+  margin: 0 3px;
+  vertical-align: middle;
+  border: 2px solid #3B82F6;
+  border-radius: 8px;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-weight: 900;
+  font-size: 1.05em;
+  line-height: 1.1;
+}
+
+.pc-visual-stage .inline-blank.is-filled,
+.mw-q-visual .inline-blank.is-filled {
+  background: #DBEAFE;
+  border-color: #1D4ED8;
+  color: #0F172A;
+}
+
+.pc-formula-box {
+  font-size: clamp(20px, 3.6vmin, 30px);
+  font-weight: 900;
+  color: #0F172A;
+  line-height: 1.4;
+  letter-spacing: 0.02em;
+  padding: 6px 4px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* 공용 연산 세로셈 박스 */
+.pc-vcalc-box {
+  display: inline-grid;
+  grid-template-columns: 28px auto;
+  align-items: center;
+  justify-items: end;
+  row-gap: 4px;
+  column-gap: 8px;
+  padding: 10px 18px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 2px solid #CBD5E1;
+  font-size: clamp(24px, 4.4vmin, 34px);
+  font-weight: 900;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
+
+.pc-vcalc-op {
+  justify-self: center;
+  color: #2563EB;
+}
+
+.pc-vcalc-num {
+  letter-spacing: 0.08em;
+}
+
+.pc-vcalc-bar {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: #1E293B;
+  margin: 2px 0;
+}
+
+.pc-vcalc-ans {
+  grid-column: 1 / -1;
+  min-width: 72px;
+  min-height: 38px;
+  padding: 2px 12px;
+  border-radius: 10px;
+  border: 2px dashed #3B82F6;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  letter-spacing: 0.08em;
+}
+
+.pc-vcalc-ans.is-filled {
+  border-style: solid;
+  border-color: #1D4ED8;
+  background: #DBEAFE;
+  color: #0F172A;
+}
+
+/* 복합 비교(.vv-comp) 좁은 화면 안전 보정 */
+@media (max-width: 480px) {
+  .ia-q-visual .vv-comp,
+  .mw-q-visual .vv-comp,
+  .pc-visual-stage .vv-comp {
+    gap: 6px;
+  }
+  .ia-q-visual .vv-comp-card,
+  .mw-q-visual .vv-comp-card,
+  .pc-visual-stage .vv-comp-card {
+    padding: 6px 6px;
+  }
+}
+
+/* 화면 크기별 도판 높이 상한(세로/가로 자율조정 보조) */
+.mw-q-visual svg {
+  max-height: 34dvh;
+}
+
+@media (orientation: landscape) and (min-width: 600px) {
+  .mw-q-visual svg {
+    max-height: 46dvh;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  .mw-q-visual svg {
+    max-height: 36dvh;
+  }
+}
+
+/* PDF 인쇄 시에는 A4 조판 규칙을 절대 건드리지 않도록 완전 분리 */
+@media print {
+  .pc-fit-inner {
+    transform: none !important;
+  }
+}
