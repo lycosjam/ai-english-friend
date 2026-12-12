@@ -490,67 +490,119 @@
       }
     }
 
+    function buildRewardStarsSVG(earned) {
+      function oneStar(idx, filled, extraClass) {
+        const gid = 'iaStarGold_' + idx;
+        const fill = filled ? ('url(#' + gid + ')') : '#E2E8F0';
+        const stroke = filled ? '#D97706' : '#CBD5E1';
+        return (
+          '<svg class="ia-reward-star ' + (filled ? 'is-earned' : 'is-empty') + ' ' + extraClass + '" viewBox="0 0 48 48" aria-hidden="true">' +
+            (filled
+              ? '<defs><linearGradient id="' + gid + '" x1="0%" y1="0%" x2="0%" y2="100%"><stop offset="0%" stop-color="#FDE047"/><stop offset="100%" stop-color="#F59E0B"/></linearGradient></defs>'
+              : '') +
+            '<path d="M24 4.5l5.7 11.55 12.75 1.86-9.22 8.99 2.18 12.7L24 33.6l-11.41 6 2.18-12.7-9.22-8.99 12.75-1.86L24 4.5z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.4" stroke-linejoin="round"/>' +
+          '</svg>'
+        );
+      }
+      return (
+        '<div class="ia-reward-stars" aria-label="별 ' + earned + '개 획득">' +
+          oneStar(1, earned >= 1, 'is-side') +
+          oneStar(2, earned >= 2, 'is-center') +
+          oneStar(3, earned >= 3, 'is-side') +
+        '</div>'
+      );
+    }
+
+    function buildPraiseStampSVG(tier) {
+      let color = '#EA580C';
+      let bg = '#FFF7ED';
+      let line1 = '끝까지';
+      let line2 = '해냈어요';
+      if (tier === 3) {
+        color = '#DC2626';
+        bg = '#FEF2F2';
+        line1 = '참 잘했어요';
+        line2 = '최고예요';
+      } else if (tier === 2) {
+        color = '#2563EB';
+        bg = '#EFF6FF';
+        line1 = '잘하고';
+        line2 = '있어요';
+      }
+      return (
+        '<div class="ia-reward-stamp" aria-label="' + line1 + ' ' + line2 + ' 도장">' +
+          '<svg viewBox="0 0 120 120" aria-hidden="true">' +
+            '<circle cx="60" cy="60" r="54" fill="' + bg + '" stroke="' + color + '" stroke-width="4"/>' +
+            '<circle cx="60" cy="60" r="46" fill="none" stroke="' + color + '" stroke-width="1.8" stroke-dasharray="4 3"/>' +
+            '<path d="M60 18l2.5 5 5.5.8-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5-4-3.9 5.5-.8L60 18z" fill="' + color + '"/>' +
+            '<text x="60" y="61" text-anchor="middle" fill="' + color + '" font-size="16" font-weight="900" font-family="inherit">' + line1 + '</text>' +
+            '<text x="60" y="82" text-anchor="middle" fill="' + color + '" font-size="14" font-weight="800" font-family="inherit">' + line2 + '</text>' +
+          '</svg>' +
+        '</div>'
+      );
+    }
+
     function renderSummary() {
       stopSpeech();
       detachKeyListener();
       flushSolvedRecords(true);
 
       let okN = 0, unsureN = 0, wrongN = 0;
-      const wrongList = [];
+      const wrongQs = [];
       solvedRecords.forEach(function (r, idx) {
         if (r.result === 'wrong') {
           wrongN++;
-          wrongList.push({ no: idx + 1, rec: r });
+          if (qs[idx]) wrongQs.push(qs[idx]);
         } else if (r.result === 'unsure') {
           unsureN++;
-          wrongList.push({ no: idx + 1, rec: r });
         } else {
           okN++;
         }
       });
       const total = solvedRecords.length || 1;
-      const acc = Math.round(((okN + unsureN) / total) * 100);
+      const solvedRightN = okN + unsureN;
+      const acc = Math.round((solvedRightN / total) * 100);
 
-      if (MathBank.sound) {
-        if (acc >= 60 && MathBank.sound.playVictory) MathBank.sound.playVictory();
-        if (acc >= 80 && MathBank.sound.burstConfetti) MathBank.sound.burstConfetti(32);
+      let rewardTier = 1;
+      let headline = '끝까지 포기하지 않았어요!';
+      let subline = '다시 도전할 문제 ' + wrongN + '개를 차근차근 풀어 볼까요?';
+      if (wrongN === 0) {
+        rewardTier = 3;
+        headline = total + '문제 모두 해결! 멋져요!';
+        subline = '끝까지 집중해서 스스로 해냈어요.';
+      } else if (acc >= 50) {
+        rewardTier = 2;
+        headline = total + '문제 끝까지 완료!';
+        subline = '다시 도전할 문제 ' + wrongN + '개를 한 번 더 풀어 볼까요?';
       }
 
-      const wrongReviewHTML = !wrongList.length
-        ? '<div class="ia-fb is-ok">🎉 모든 문제를 힌트 없이 한 번에 맞혔어요!</div>'
-        : (
-          '<div class="ia-review-heading">🔁 오답노트 자동 등록 (' + wrongList.length + '문제)</div>' +
-          '<div class="ia-wrong-review-list">' +
-            wrongList.map(function (item) {
-              const tag = item.rec.result === 'wrong' ? '✕ 틀림' : '△ 힌트 사용';
-              const tagStyle = item.rec.result === 'wrong'
-                ? 'background:var(--err-bg);color:var(--err-ink);'
-                : 'background:var(--warn-bg);color:var(--warn-ink);';
-              return (
-                '<div class="ia-wrong-review-item">' +
-                  '<div style="display:flex;justify-content:space-between;gap:6px;margin-bottom:3px;">' +
-                    '<b>' + item.no + '번 문제</b>' +
-                    '<span style="font-size:11px;font-weight:800;padding:1px 7px;border-radius:999px;' + tagStyle + '">' + tag + '</span>' +
-                  '</div>' +
-                  '<div style="color:var(--ink-700);">' + esc(stripHtml(item.rec.prompt).slice(0, 72)) + '</div>' +
-                  '<div style="margin-top:3px;font-weight:800;color:var(--brand-700);">정답: ' + esc(item.rec.answer) + (item.rec.answerUnit ? (' ' + esc(item.rec.answerUnit)) : '') + '</div>' +
-                '</div>'
-              );
-            }).join('') +
-          '</div>'
-        );
+      if (MathBank.sound) {
+        if (MathBank.sound.playVictory) MathBank.sound.playVictory();
+        if (rewardTier === 3 && MathBank.sound.burstConfetti) MathBank.sound.burstConfetti(32);
+      }
 
       const fsToggleHTML = canUseBrowserFullscreen()
         ? '<button type="button" class="ia-fs-tool-btn" id="ia-fs-toggle" aria-label="전체화면 전환">⛶</button>'
         : '';
 
+      const actionsHTML = wrongQs.length > 0
+        ? (
+          '<button type="button" class="mb-btn-primary ia-span-full" id="ia-btn-retry-wrong">틀린 문제 다시 풀기 (' + wrongQs.length + '문제)</button>' +
+          '<button type="button" class="mb-btn-soft" id="ia-btn-reroll">새 랜덤 문제 풀기</button>' +
+          '<button type="button" class="mb-btn-surface" id="ia-btn-done">끝내기</button>'
+        )
+        : (
+          '<button type="button" class="mb-btn-primary ia-span-full" id="ia-btn-reroll">새 랜덤 문제 풀기</button>' +
+          '<button type="button" class="mb-btn-surface ia-span-full" id="ia-btn-done">끝내기</button>'
+        );
+
       root.innerHTML =
         '<div class="ia-fs-backdrop" id="ia-backdrop">' +
-          '<div class="ia-fs-sheet" role="dialog" aria-modal="true" aria-label="인앱풀기 결과">' +
+          '<div class="ia-fs-sheet" role="dialog" aria-modal="true" aria-label="인앱풀기 완료">' +
             '<header class="ia-fs-head">' +
               '<div class="ia-fs-head-row">' +
                 '<div class="ia-fs-title-wrap">' +
-                  '<h2 class="ia-fs-title">🎓 인앱풀기 완료 · ' + esc(child.name) + '</h2>' +
+                  '<h2 class="ia-fs-title">인앱풀기 완료 · ' + esc(child.name) + '</h2>' +
                 '</div>' +
                 '<div class="ia-fs-head-actions">' +
                   fsToggleHTML +
@@ -559,40 +611,60 @@
               '</div>' +
               '<div class="ia-prog-track"><div class="ia-prog-fill" style="width:100%;"></div></div>' +
             '</header>' +
-            '<div class="ia-fs-summary-body">' +
-              '<section class="ia-fs-summary-left">' +
-                '<div class="ia-res-hero">' +
-                  '<div style="font-size:13px;font-weight:700;color:var(--ink-500);">' + esc(session.title) + '</div>' +
-                  '<div class="ia-res-score tnum">' + acc + '점</div>' +
-                  '<div style="font-size:14px;color:var(--ink-700);font-weight:700;">' +
-                    '총 ' + total + '문제 · O ' + okN + ' · △ ' + unsureN + ' · ✕ ' + wrongN +
+            '<div class="ia-fs-summary-body is-child-center">' +
+              '<div class="ia-child-summary-card">' +
+                '<div class="ia-res-hero ia-res-reward">' +
+                  '<div class="ia-res-session-title">' + esc(session.title) + '</div>' +
+                  '<div class="ia-reward-visual">' +
+                    buildRewardStarsSVG(rewardTier) +
+                    buildPraiseStampSVG(rewardTier) +
                   '</div>' +
-                  '<div style="font-size:12px;color:var(--ok-ink);font-weight:700;">✓ 오답노트와 통계 표에 자동 기록되었습니다.</div>' +
+                  '<div class="ia-res-headline">' + esc(headline) + '</div>' +
+                  '<div class="ia-res-subline">' + esc(subline) + '</div>' +
                 '</div>' +
                 '<div class="ia-summary-actions">' +
-                  '<button type="button" class="mb-btn-soft" id="ia-btn-reroll">🎲 새 랜덤 문제 풀기</button>' +
-                  '<button type="button" class="mb-btn-primary" id="ia-btn-stats">📊 통계 보기</button>' +
-                  '<button type="button" class="mb-btn-surface ia-span-full" id="ia-btn-done">닫기</button>' +
+                  actionsHTML +
                 '</div>' +
-              '</section>' +
-              '<section class="ia-fs-summary-right">' +
-                wrongReviewHTML +
-              '</section>' +
+              '</div>' +
             '</div>' +
           '</div>' +
         '</div>';
 
       bindHeaderActions();
       document.getElementById('ia-btn-done').addEventListener('click', function () { close(false, false); });
-      document.getElementById('ia-btn-stats').addEventListener('click', function () {
-        close(false, false);
-        if (opts.onGoStats) opts.onGoStats();
-      });
       document.getElementById('ia-btn-reroll').addEventListener('click', function () {
         const keepFs = !!getFullscreenEl();
         close(false, keepFs);
         if (opts.onReplayRandom) opts.onReplayRandom();
       });
+
+      const retryBtn = document.getElementById('ia-btn-retry-wrong');
+      if (retryBtn && wrongQs.length > 0) {
+        retryBtn.addEventListener('click', function () {
+          const keepFs = !!getFullscreenEl();
+          const baseTitle = String(session.title || '인앱 문제 풀기').replace(/\s*·\s*오답 다시 풀기$/, '');
+          const retrySession = {
+            seed: makeFreshRandomSeed(),
+            grade: session.grade,
+            title: baseTitle + ' · 오답 다시 풀기',
+            includeConcept: !!session.includeConcept,
+            unitIds: Array.isArray(session.unitIds) ? session.unitIds.slice() : [],
+            unitLessonMap: session.unitLessonMap || {},
+            questions: wrongQs.map(function (origQ) {
+              return Object.assign({}, origQ, { _reviewTag: '다시 도전' });
+            })
+          };
+          close(false, keepFs);
+          openInAppSolveModal({
+            child: child,
+            session: retrySession,
+            tryFullscreen: keepFs || opts.tryFullscreen !== false,
+            onReplayRandom: opts.onReplayRandom,
+            onGoStats: opts.onGoStats,
+            onDone: opts.onDone
+          });
+        });
+      }
     }
 
     function renderQuestion() {
@@ -601,6 +673,7 @@
 
       const q = qs[qIdx];
       let answered = false;
+      let retryUsed = false;
       let selectedVal = null;
       let typed = '';
       let hintIdx = 0;
@@ -615,7 +688,8 @@
         : (q.drillHTML || '');
 
       const conceptHTML = buildConceptHTML(session);
-      const hints = Array.isArray(q.hints) ? q.hints.filter(Boolean) : [];
+      // 힌트는 최대 2단계까지만 제공 (3단계 정답 직접 노출 제외)
+      const hints = (Array.isArray(q.hints) ? q.hints.filter(Boolean) : []).slice(0, 2);
       const unitObj = (q.unitId && MathBank.curriculum && MathBank.curriculum.getUnit)
         ? MathBank.curriculum.getUnit(q.unitId)
         : null;
@@ -636,7 +710,7 @@
               );
             }).join('') +
           '</div>' +
-          '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn" disabled>✅ 정답 확인</button>';
+          '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn" disabled>정답 확인</button>';
       } else if (isCompare) {
         const cmpChoices = (Array.isArray(q.choices) && q.choices.length >= 2) ? q.choices : ['>', '=', '<'];
         inputHTML =
@@ -645,7 +719,7 @@
               return '<button type="button" class="ia-compare-btn" data-ia-choice="' + esc(sym) + '">' + esc(sym) + '</button>';
             }).join('') +
           '</div>' +
-          '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn" disabled>✅ 정답 확인</button>';
+          '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn" disabled>정답 확인</button>';
       } else if (isPureDigits) {
         inputHTML =
           '<div class="ia-num-display is-empty tnum" id="ia-num-disp">' +
@@ -665,7 +739,7 @@
           '<div class="mb-field">' +
             '<input type="text" class="mb-input ia-text-input" id="ia-text-input" placeholder="정답을 입력하세요' + (q.answerUnit ? (' (' + esc(q.answerUnit) + ')') : '') + '" autocomplete="off" />' +
           '</div>' +
-          '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn">✅ 정답 확인</button>';
+          '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn">정답 확인</button>';
       }
 
       const fsToggleHTML = canUseBrowserFullscreen()
@@ -695,15 +769,15 @@
                     '<span class="ia-tag">' + esc(q.sectionLabel || (q.isPureDrill ? '연산' : '단원')) + '</span>' +
                     (q.level ? '<span class="ia-tag">Lv.' + q.level + '</span>' : '') +
                     (unitObj ? '<span class="ia-tag">' + esc(unitObj.shortTitle) + '</span>' : '') +
-                    (q._reviewTag ? '<span class="ia-tag is-wrong">🔁 ' + esc(q._reviewTag) + '</span>' : '') +
+                    (q._reviewTag ? '<span class="ia-tag is-wrong">' + esc(q._reviewTag) + '</span>' : '') +
                   '</div>' +
                   '<div class="ia-q-tools">' +
-                    '<button type="button" class="ia-tts-btn" id="ia-tts-btn">🔊 듣기</button>' +
+                    '<button type="button" class="ia-tts-btn" id="ia-tts-btn">듣기</button>' +
                     (conceptHTML
-                      ? '<button type="button" class="ia-tool-chip" id="ia-concept-toggle">' + (showConcept ? '▲ 개념' : '💡 개념') + '</button>'
+                      ? '<button type="button" class="ia-tool-chip" id="ia-concept-toggle">' + (showConcept ? '▲ 개념' : '개념') + '</button>'
                       : '') +
                     (hints.length
-                      ? '<button type="button" class="ia-tool-chip" id="ia-hint-btn">💡 힌트 0/' + hints.length + '</button>'
+                      ? '<button type="button" class="ia-tool-chip" id="ia-hint-btn">힌트 0/' + hints.length + '</button>'
                       : '') +
                   '</div>' +
                 '</div>' +
@@ -719,11 +793,12 @@
                   : '') +
               '</section>' +
               '<section class="ia-fs-answer-pane" id="ia-answer-pane">' +
+                '<div class="ia-retry-banner" id="ia-retry-banner" style="display:none;"></div>' +
                 '<div class="ia-input-area" id="ia-input-area">' + inputHTML + '</div>' +
                 '<div class="ia-result-area" id="ia-result-area" style="display:none;">' +
                   '<div class="ia-fb" id="ia-fb"></div>' +
                   '<div class="ia-exp-box" id="ia-exp"></div>' +
-                  '<button type="button" class="mb-btn-primary mb-btn-block ia-next-btn" id="ia-next-btn">' + (qIdx + 1 < qs.length ? '➡️ 다음 문제' : '🎓 결과 보기') + '</button>' +
+                  '<button type="button" class="mb-btn-primary mb-btn-block ia-next-btn" id="ia-next-btn">' + (qIdx + 1 < qs.length ? '다음 문제' : '결과 보기') + '</button>' +
                 '</div>' +
               '</section>' +
             '</div>' +
@@ -742,7 +817,7 @@
         conceptBtn.addEventListener('click', function () {
           showConcept = !showConcept;
           conceptWrap.style.display = showConcept ? 'block' : 'none';
-          conceptBtn.textContent = showConcept ? '▲ 개념' : '💡 개념';
+          conceptBtn.textContent = showConcept ? '▲ 개념' : '개념';
         });
       }
 
@@ -753,22 +828,50 @@
           if (answered) return;
           const h = hints[Math.min(hintIdx, hints.length - 1)];
           if (hintIdx < hints.length) hintIdx++;
-          hintBtn.textContent = '💡 힌트 ' + hintIdx + '/' + hints.length;
+          hintBtn.textContent = '힌트 ' + hintIdx + '/' + hints.length;
+          hintBtn.classList.remove('is-highlight');
           hintBox.style.display = 'block';
-          hintBox.textContent = '💡 ' + h;
+          hintBox.textContent = '힌트 ' + hintIdx + ': ' + h;
           if (MathBank.sound && MathBank.sound.playHint) MathBank.sound.playHint();
         });
       }
 
+      let resetInputForRetry = function () {};
+
       function gradeSubmission(userAns) {
         if (answered) return;
         if (!normalizeAns(userAns)) return;
-        answered = true;
         stopSpeech();
 
         const ok = isCorrectAnswer(userAns, q);
+        const retryBanner = document.getElementById('ia-retry-banner');
+
+        // 1차 오답 시 정답·해설을 숨기고 1회 재도전 기회 부여
+        if (!ok && !retryUsed) {
+          retryUsed = true;
+          if (MathBank.sound && MathBank.sound.playWrong) MathBank.sound.playWrong();
+          if (retryBanner) {
+            retryBanner.textContent = hints.length
+              ? '조금 아쉽네요! 힌트를 보고 한 번 더 생각해 볼까요?'
+              : '조금 아쉽네요! 한 번 더 생각해 볼까요?';
+            retryBanner.style.display = 'block';
+            retryBanner.classList.remove('is-shake');
+            void retryBanner.offsetWidth;
+            retryBanner.classList.add('is-shake');
+          }
+          if (hintBtn && hintIdx < hints.length) {
+            hintBtn.classList.add('is-highlight');
+          }
+          resetInputForRetry();
+          return;
+        }
+
+        answered = true;
+        if (retryBanner) retryBanner.style.display = 'none';
+        if (hintBtn) hintBtn.classList.remove('is-highlight');
+
         const usedHint = hintIdx > 0;
-        const outcome = ok ? (usedHint ? 'unsure' : 'correct') : 'wrong';
+        const outcome = ok ? ((usedHint || retryUsed) ? 'unsure' : 'correct') : 'wrong';
 
         // 제출·채점이 완료된 문항만 즉시 기록 (중도 종료 시 이 배열만 저장됨)
         solvedRecords.push(formatRecordItem(q, outcome, session.grade, qIdx));
@@ -803,11 +906,13 @@
         if (outcome === 'correct') {
           if (MathBank.sound && MathBank.sound.playCorrect) MathBank.sound.playCorrect();
           fbEl.className = 'ia-fb is-ok';
-          fbEl.textContent = '🎉 정답이에요!';
+          fbEl.textContent = '정답이에요! 아주 잘했어요!';
         } else if (outcome === 'unsure') {
           if (MathBank.sound && MathBank.sound.playCorrect) MathBank.sound.playCorrect();
           fbEl.className = 'ia-fb is-unsure';
-          fbEl.textContent = '👏 힌트를 보고 맞혔어요! (복습 대상 △ 기록)';
+          fbEl.textContent = retryUsed
+            ? '다시 생각해서 맞혔어요! 멋져요!'
+            : '힌트를 보고 맞혔어요! 잘했어요!';
         } else {
           if (MathBank.sound && MathBank.sound.playWrong) MathBank.sound.playWrong();
           fbEl.className = 'ia-fb is-wrong';
@@ -820,6 +925,13 @@
       if (isChoice || isCompare) {
         const wrap = document.getElementById('ia-choices');
         const submitBtn = document.getElementById('ia-submit-btn');
+        resetInputForRetry = function () {
+          selectedVal = null;
+          wrap.querySelectorAll('[data-ia-choice]').forEach(function (b) {
+            b.classList.remove('is-selected');
+          });
+          submitBtn.disabled = true;
+        };
         wrap.addEventListener('click', function (e) {
           if (answered) return;
           const btn = e.target.closest('[data-ia-choice]');
@@ -855,6 +967,10 @@
             valEl.textContent = typed;
           }
         }
+        resetInputForRetry = function () {
+          typed = '';
+          refreshDisp();
+        };
         function handleKey(k) {
           if (answered) return;
           if (k === 'del') {
@@ -891,6 +1007,12 @@
       } else {
         const inputEl = document.getElementById('ia-text-input');
         const submitBtn = document.getElementById('ia-submit-btn');
+        resetInputForRetry = function () {
+          if (inputEl) {
+            inputEl.value = '';
+            inputEl.focus();
+          }
+        };
         submitBtn.addEventListener('click', function () {
           gradeSubmission(inputEl ? inputEl.value : '');
         });
@@ -918,7 +1040,6 @@
         else renderQuestion();
       });
     }
-
     renderQuestion();
   }
 
