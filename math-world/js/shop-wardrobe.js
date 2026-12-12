@@ -1,6 +1,9 @@
 /* =========================================================
-   js/shop-wardrobe.js · 올림포스 꾸미기 가게 (3D 미리보기 · 구매 · 장착 · 벗기기)
-   - 기존 js/shop.js에서 분리됨 (WorldApp.shop.openShopModal 인터페이스 100% 유지)
+   js/shop-wardrobe.js · 올림포스 꾸미기 가게 (3D 미리보기 · 구매 · 장착 · 벗기기 · 영웅 세트)
+   - 기존 WorldApp.shop.openShopModal / _getModalRoot / _renderThumbSVG 인터페이스 100% 유지
+   - 상단 탭 줄 확장: [무기] [투구] [의상] [영웅] [영웅세트]
+   - 영웅세트 선택 시 하단 테마 탭 [마블] [그리스로마] [삼국지] [이벤트] + 세트 단위 묶음(영웅·의상·투구·무기)
+   - 기존 부위 탭에서도 세트 소속(예: 제우스 세트) 배지 표시 및 스크롤 위치 유지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -43,7 +46,417 @@
   shop._getModalRoot = getModalRoot;
   shop._renderThumbSVG = renderThumbSVG;
 
-  /* ===================== 1. 꾸미기 가게 모달 (투구·의상·무기 벗기기 내장) ===================== */
+  /* ===================== 0. 영웅 세트 전용 스타일 자동 주입 (world.css 무수정 호환) ===================== */
+  function injectShopSetStyles() {
+    if (document.getElementById('shop-wardrobe-sets-style')) return;
+    const st = document.createElement('style');
+    st.id = 'shop-wardrobe-sets-style';
+    st.textContent =
+      /* 5탭 상단 줄 (모바일 세로 ~ 태블릿 대응, 줄바꿈 없음) */
+      '#shop-tabs.shop-tabs {' +
+        'grid-template-columns: 1fr 1fr 1fr 1fr 1.32fr;' +
+        'gap: 4px;' +
+        'padding: 7px 8px;' +
+      '}' +
+      '#shop-tabs .shop-tab {' +
+        'display: inline-flex;' +
+        'align-items: center;' +
+        'justify-content: center;' +
+        'gap: 2px;' +
+        'padding: 0 3px;' +
+        'font-size: 12.5px;' +
+        'white-space: nowrap;' +
+        'min-width: 0;' +
+        'overflow: hidden;' +
+      '}' +
+      '#shop-tabs .shop-tab.is-sets-tab {' +
+        'background: #FFFBEB;' +
+        'color: #B45309;' +
+        'border-color: #FDE68A;' +
+      '}' +
+      '#shop-tabs .shop-tab.is-sets-tab.active {' +
+        'background: linear-gradient(135deg, #F59E0B, #EA580C);' +
+        'color: #FFFFFF;' +
+        'border-color: #D97706;' +
+      '}' +
+      '@media (max-width: 380px) {' +
+        '#shop-tabs .shop-tab { font-size: 11px; gap: 1px; height: 34px; }' +
+        '#shop-tabs .shop-tab .tab-ico { font-size: 11px; }' +
+      '}' +
+      '@media (min-width: 500px) {' +
+        '#shop-tabs.shop-tabs { gap: 6px; padding: 8px 10px; }' +
+        '#shop-tabs .shop-tab { font-size: 14px; height: 38px; gap: 4px; }' +
+      '}' +
+
+      /* 기존 부위 카드 소속 태그 (누구 세트인지 즉시 표시) */
+      '.shop-owner-tag {' +
+        'font-size: 10px;' +
+        'font-weight: 800;' +
+        'color: #1D4ED8;' +
+        'background: #EFF6FF;' +
+        'border: 1px solid #BFDBFE;' +
+        'padding: 1px 6px;' +
+        'border-radius: 999px;' +
+        'max-width: 100%;' +
+        'white-space: nowrap;' +
+        'overflow: hidden;' +
+        'text-overflow: ellipsis;' +
+      '}' +
+      '.shop-owner-tag.is-solo {' +
+        'color: #64748B;' +
+        'background: #F1F5F9;' +
+        'border-color: #E2E8F0;' +
+      '}' +
+      '.shop-card.is-owned-card { background: #F8FAFC; border-color: #86EFAC; }' +
+      '.shop-card.is-equipped { background: #EFF6FF; border-color: #F59E0B; }' +
+
+      /* 영웅 세트 하단 테마 탭 바 */
+      '.shop-theme-tabs {' +
+        'display: grid;' +
+        'grid-template-columns: repeat(4, minmax(0, 1fr));' +
+        'gap: 5px;' +
+        'padding: 7px 10px;' +
+        'background: #FFFBEB;' +
+        'border-bottom: 1.5px solid #FDE68A;' +
+        'flex-shrink: 0;' +
+      '}' +
+      '.shop-theme-tabs.is-hidden { display: none !important; }' +
+      '.shop-theme-btn {' +
+        'display: inline-flex;' +
+        'align-items: center;' +
+        'justify-content: center;' +
+        'gap: 3px;' +
+        'height: 33px;' +
+        'padding: 0 4px;' +
+        'border-radius: 999px;' +
+        'border: 1.5px solid #E2E8F0;' +
+        'background: #FFFFFF;' +
+        'color: #475569;' +
+        'font-family: var(--font-display, "Jua", sans-serif);' +
+        'font-size: 12.5px;' +
+        'white-space: nowrap;' +
+        'cursor: pointer;' +
+        'min-width: 0;' +
+      '}' +
+      '.shop-theme-btn.active {' +
+        'background: #1E293B;' +
+        'border-color: #0F172A;' +
+        'color: #FEF08A;' +
+        'box-shadow: 0 2px 6px rgba(15, 23, 42, 0.22);' +
+      '}' +
+      '@media (max-width: 380px) {' +
+        '.shop-theme-btn { font-size: 11px; gap: 2px; height: 31px; }' +
+      '}' +
+
+      /* 세트 단위 묶음 리스트 & 카드 */
+      '.shop-set-list {' +
+        'display: flex;' +
+        'flex-direction: column;' +
+        'gap: 10px;' +
+      '}' +
+      '.shop-set-card {' +
+        'background: #FFFFFF;' +
+        'border: 2px solid #E2E8F0;' +
+        'border-radius: 18px;' +
+        'padding: 9px;' +
+        'display: flex;' +
+        'flex-direction: column;' +
+        'gap: 8px;' +
+        'box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);' +
+      '}' +
+      '.shop-set-card.is-complete {' +
+        'border-color: #F59E0B;' +
+        'background: linear-gradient(180deg, #FFFDF5 0%, #FFFFFF 100%);' +
+      '}' +
+      '.shop-set-head {' +
+        'display: flex;' +
+        'align-items: center;' +
+        'justify-content: space-between;' +
+        'gap: 6px;' +
+        'flex-wrap: wrap;' +
+      '}' +
+      '.shop-set-title-wrap {' +
+        'display: flex;' +
+        'align-items: center;' +
+        'gap: 5px;' +
+        'min-width: 0;' +
+        'flex: 1 1 auto;' +
+      '}' +
+      '.shop-set-name {' +
+        'font-family: var(--font-display, "Jua", sans-serif);' +
+        'font-size: 15px;' +
+        'color: #0F172A;' +
+        'white-space: nowrap;' +
+        'overflow: hidden;' +
+        'text-overflow: ellipsis;' +
+      '}' +
+      '.shop-set-prog {' +
+        'font-size: 10.5px;' +
+        'font-weight: 900;' +
+        'padding: 2px 7px;' +
+        'border-radius: 999px;' +
+        'background: #F1F5F9;' +
+        'color: #475569;' +
+        'white-space: nowrap;' +
+        'flex-shrink: 0;' +
+      '}' +
+      '.shop-set-prog.is-partial { background: #DCFCE7; color: #15803D; }' +
+      '.shop-set-prog.is-full { background: #FEF3C7; color: #B45309; border: 1px solid #F59E0B; }' +
+      '.shop-set-actions {' +
+        'display: inline-flex;' +
+        'align-items: center;' +
+        'gap: 4px;' +
+        'flex-shrink: 0;' +
+      '}' +
+      '.shop-set-btn {' +
+        'height: 26px;' +
+        'padding: 0 8px;' +
+        'border-radius: 999px;' +
+        'border: 1.5px solid #CBD5E1;' +
+        'background: #F8FAFC;' +
+        'color: #334155;' +
+        'font-size: 11px;' +
+        'font-weight: 900;' +
+        'cursor: pointer;' +
+        'white-space: nowrap;' +
+      '}' +
+      '.shop-set-btn:active { transform: scale(0.95); }' +
+      '.shop-set-btn.is-equip {' +
+        'background: #10B981;' +
+        'border-color: #059669;' +
+        'color: #FFFFFF;' +
+      '}' +
+      '.shop-set-btn.is-equip:disabled {' +
+        'background: #2563EB;' +
+        'border-color: #1D4ED8;' +
+        'color: #FFFFFF;' +
+        'opacity: 0.92;' +
+        'cursor: default;' +
+      '}' +
+
+      /* 세트 내부 4요소 묶음 (영웅 · 의상 · 투구 · 무기) */
+      '.shop-set-row {' +
+        'display: grid;' +
+        'grid-template-columns: repeat(4, minmax(0, 1fr));' +
+        'gap: 5px;' +
+      '}' +
+      '.shop-set-row.is-3col {' +
+        'grid-template-columns: repeat(3, minmax(0, 1fr));' +
+      '}' +
+      '.shop-set-slot.shop-card {' +
+        'padding: 6px 3px;' +
+        'border-radius: 13px;' +
+        'gap: 3px;' +
+        'min-width: 0;' +
+      '}' +
+      '.shop-set-slot .shop-slot-lbl {' +
+        'font-size: 9.5px;' +
+        'font-weight: 900;' +
+        'padding: 1px 6px;' +
+        'border-radius: 999px;' +
+        'background: #F1F5F9;' +
+        'color: #334155;' +
+        'white-space: nowrap;' +
+      '}' +
+      '.shop-set-slot .shop-slot-lbl.is-hero { background: #FEF3C7; color: #92400E; }' +
+      '.shop-set-slot .shop-art { width: 44px; height: 44px; }' +
+      '.shop-set-slot .shop-art svg { width: 44px; height: 44px; }' +
+      '.shop-set-slot .shop-item-name {' +
+        'font-size: 10.5px;' +
+        'min-height: 24px;' +
+        'line-height: 1.15;' +
+        'word-break: keep-all;' +
+      '}' +
+      '.shop-set-slot .shop-price-pill {' +
+        'font-size: 10px;' +
+        'padding: 2px 6px;' +
+      '}' +
+      '@media (min-width: 500px) {' +
+        '.shop-set-slot .shop-art { width: 52px; height: 52px; }' +
+        '.shop-set-slot .shop-art svg { width: 52px; height: 52px; }' +
+        '.shop-set-slot .shop-item-name { font-size: 11.5px; }' +
+      '}' +
+
+      /* 이벤트 탭 단독 컬렉션 섹션 & 빈 테마 안내 */
+      '.shop-col-head {' +
+        'display: flex;' +
+        'align-items: center;' +
+        'justify-content: space-between;' +
+        'gap: 6px;' +
+        'padding: 2px 2px 4px;' +
+        'border-bottom: 1.5px dashed #E2E8F0;' +
+      '}' +
+      '.shop-col-title {' +
+        'font-family: var(--font-display, "Jua", sans-serif);' +
+        'font-size: 14.5px;' +
+        'color: #1E293B;' +
+      '}' +
+      '.shop-empty-theme {' +
+        'text-align: center;' +
+        'padding: 28px 14px;' +
+        'border-radius: 18px;' +
+        'background: #F8FAFC;' +
+        'border: 2px dashed #CBD5E1;' +
+        'color: #475569;' +
+      '}' +
+      '.shop-empty-theme-ico { font-size: 38px; margin-bottom: 6px; }' +
+      '.shop-empty-theme-title {' +
+        'font-family: var(--font-display, "Jua", sans-serif);' +
+        'font-size: 16px;' +
+        'color: #0F172A;' +
+        'margin-bottom: 4px;' +
+      '}' +
+      '.shop-empty-theme-sub { font-size: 12px; font-weight: 700; line-height: 1.45; }';
+    document.head.appendChild(st);
+  }
+
+  /* ===================== 1. 테마 분류 & 세트-영웅 매칭 헬퍼 ===================== */
+  const THEME_TABS = [
+    { id: 'marvel', label: '마블', ico: '🦸' },
+    { id: 'greek',  label: '그리스로마', ico: '🏛️' },
+    { id: 'tk',     label: '삼국지', ico: '🐉' },
+    { id: 'event',  label: '이벤트', ico: '🎉' }
+  ];
+
+  const MARVEL_SET_RE = /^set_(mv|marvel)_|^set_(ironman|spiderman|captain_america|thor|hulk|dr_strange|black_panther|thanos|wolverine|scarlet_witch|hawkeye|venom)$/;
+  const TK_SET_IDS = {
+    set_lubu: 1, set_guanyu: 1, set_liubei: 1, set_zhangfei: 1,
+    set_zhaoyun: 1, set_huangzhong: 1, set_zhugeliang: 1, set_caocao: 1,
+    set_xiahoudun: 1, set_machao: 1, set_xuzhu: 1, set_zhouyu: 1
+  };
+  const EVENT_SET_IDS = {
+    set_champ_soccer: 1, set_fire_soccer: 1, set_youth_soccer: 1
+  };
+  const SET_HERO_OVERRIDE = {
+    set_trainee: 'apollo_kid'
+  };
+
+  function escHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function resolveSetTheme(set) {
+    if (!set) return 'event';
+    if (set.theme === 'marvel' || set.theme === 'greek' || set.theme === 'tk' || set.theme === 'event') {
+      return set.theme;
+    }
+    const id = String(set.id || '');
+    if (MARVEL_SET_RE.test(id)) return 'marvel';
+    if (TK_SET_IDS[id] || /^set_tk_/.test(id)) return 'tk';
+    if (EVENT_SET_IDS[id] || /^set_event_|soccer/.test(id)) return 'event';
+    return 'greek';
+  }
+
+  function resolveHeroForSet(set, data) {
+    if (!set || !data || !data.HERO_MAP) return null;
+    if (set.heroId && data.HERO_MAP[set.heroId]) return data.HERO_MAP[set.heroId];
+    if (SET_HERO_OVERRIDE[set.id] && data.HERO_MAP[SET_HERO_OVERRIDE[set.id]]) {
+      return data.HERO_MAP[SET_HERO_OVERRIDE[set.id]];
+    }
+    const rawSlug = String(set.id || '').replace(/^set_/, '');
+    if (data.HERO_MAP[rawSlug]) return data.HERO_MAP[rawSlug];
+    const stripped = rawSlug.replace(/^(mv|marvel|tk|gr|greek)_/, '');
+    if (data.HERO_MAP[stripped]) return data.HERO_MAP[stripped];
+    return null;
+  }
+
+  function getSetShortOwnerLabel(item, data) {
+    if (!item) return { text: '', solo: true };
+    if (!item.setId) {
+      if (item.slot === 'weapon') return { text: '푸드 단품', solo: true };
+      if (item.slot === 'helmet') return { text: '후드 단품', solo: true };
+      return { text: '단독 아이템', solo: true };
+    }
+    const set = data && data.getSet ? data.getSet(item.setId) : null;
+    if (set) {
+      const hero = resolveHeroForSet(set, data);
+      if (hero) return { text: hero.name + ' 세트', solo: false };
+      return { text: set.name.replace(/\s*세트$/, ''), solo: false };
+    }
+    return { text: item.setName || '세트', solo: false };
+  }
+
+  function buildSetEntries(set, data) {
+    const hero = resolveHeroForSet(set, data);
+    const entries = [];
+    if (hero) {
+      entries.push({
+        kind: 'hero',
+        slot: 'hero',
+        slotLabel: '영웅',
+        id: hero.id,
+        name: hero.name,
+        rarity: hero.rarity
+      });
+    }
+    // 세트 내부 순서: 영웅 · 의상 · 투구 · 무기
+    ['outfit', 'helmet', 'weapon'].forEach(function (sl) {
+      const part = set[sl];
+      if (!part) return;
+      const itemObj = (data && data.getItem && data.getItem(part.id)) || null;
+      entries.push({
+        kind: 'item',
+        slot: sl,
+        slotLabel: sl === 'outfit' ? '의상' : sl === 'helmet' ? '투구' : '무기',
+        id: part.id,
+        name: (itemObj && itemObj.name) || part.name,
+        rarity: (itemObj && itemObj.rarity) || set.rarity
+      });
+    });
+    return entries;
+  }
+
+  function getSetsForTheme(themeId, data) {
+    const rankDesc = { legendary: 4, epic: 3, rare: 2, common: 1 };
+    return (data.SETS || [])
+      .map(function (set, idx) { return { set: set, idx: idx }; })
+      .filter(function (w) { return resolveSetTheme(w.set) === themeId; })
+      .sort(function (a, b) {
+        const ra = rankDesc[a.set.rarity] || 1;
+        const rb = rankDesc[b.set.rarity] || 1;
+        if (ra !== rb) return rb - ra; // 높은 등급(전설) → 일반 순
+        return a.idx - b.idx;
+      })
+      .map(function (w) { return w.set; });
+  }
+
+  function getStandaloneCollections(data) {
+    const rankDesc = { legendary: 4, epic: 3, rare: 2, common: 1 };
+    const map = {};
+    const order = [];
+    (data.ITEMS || []).forEach(function (it) {
+      if (it.setId) return;
+      const title = it.setName || (it.slot === 'weapon' ? '스페셜 단품 무기' : '스페셜 단품 투구');
+      if (!map[title]) {
+        map[title] = {
+          title: title,
+          ico: it.slot === 'weapon' ? '🍗' : '🦖',
+          items: []
+        };
+        order.push(map[title]);
+      }
+      map[title].items.push({
+        kind: 'item',
+        slot: it.slot,
+        slotLabel: it.slotLabel || (it.slot === 'weapon' ? '무기' : it.slot === 'helmet' ? '투구' : '의상'),
+        id: it.id,
+        name: it.name,
+        rarity: it.rarity
+      });
+    });
+    order.forEach(function (col) {
+      col.items.sort(function (a, b) {
+        return (rankDesc[b.rarity] || 1) - (rankDesc[a.rarity] || 1);
+      });
+    });
+    return order;
+  }
+
+  /* ===================== 2. 꾸미기 가게 모달 (투구·의상·무기 벗기기 + 영웅 세트 내장) ===================== */
   function openShopModal(opts) {
     opts = opts || {};
     const onChanged = opts.onChanged || function () {};
@@ -51,8 +464,13 @@
     const data = global.MythRPG && global.MythRPG.data;
     if (!data) return;
 
+    injectShopSetStyles();
     disposeShopViewer();
-    let activeTab = 'weapon';
+
+    let activeTab = 'weapon'; // 'weapon' | 'helmet' | 'outfit' | 'hero' | 'sets'
+    const hasMarvelSets = getSetsForTheme('marvel', data).length > 0;
+    let activeTheme = hasMarvelSets ? 'marvel' : 'greek'; // 'marvel' | 'greek' | 'tk' | 'event'
+
     let previewEq = Object.assign({}, WorldApp.state.get().equipped);
     let previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
     let selected = { kind: 'item', slot: 'weapon', id: previewEq.weaponId || 'weapon_wood' };
@@ -76,10 +494,20 @@
             '</div>' +
           '</div>' +
           '<div class="shop-tabs" id="shop-tabs">' +
-            '<button type="button" class="shop-tab active" data-tab="weapon">⚔️ 무기</button>' +
-            '<button type="button" class="shop-tab" data-tab="helmet">🪖 투구</button>' +
-            '<button type="button" class="shop-tab" data-tab="outfit">🛡️ 의상</button>' +
-            '<button type="button" class="shop-tab" data-tab="hero">⚡ 영웅</button>' +
+            '<button type="button" class="shop-tab active" data-tab="weapon"><span class="tab-ico">⚔️</span><span>무기</span></button>' +
+            '<button type="button" class="shop-tab" data-tab="helmet"><span class="tab-ico">🪖</span><span>투구</span></button>' +
+            '<button type="button" class="shop-tab" data-tab="outfit"><span class="tab-ico">🛡️</span><span>의상</span></button>' +
+            '<button type="button" class="shop-tab" data-tab="hero"><span class="tab-ico">⚡</span><span>영웅</span></button>' +
+            '<button type="button" class="shop-tab is-sets-tab" data-tab="sets"><span class="tab-ico">👑</span><span>영웅세트</span></button>' +
+          '</div>' +
+          '<div class="shop-theme-tabs is-hidden" id="shop-theme-tabs">' +
+            THEME_TABS.map(function (t) {
+              return (
+                '<button type="button" class="shop-theme-btn' + (t.id === activeTheme ? ' active' : '') + '" data-theme="' + t.id + '">' +
+                  '<span>' + t.ico + '</span><span>' + t.label + '</span>' +
+                '</button>'
+              );
+            }).join('') +
           '</div>' +
           '<div class="w-modal-body" id="shop-grid-wrap"></div>' +
           '<div class="shop-footer">' +
@@ -99,6 +527,18 @@
         mode: 'wardrobe',
         equipped: previewEq
       });
+    }
+
+    function isEntryOwned(s, entry) {
+      return entry.kind === 'hero'
+        ? s.unlockedHeroes.includes(entry.id)
+        : s.unlockedItems.includes(entry.id);
+    }
+
+    function isEntryEquipped(s, entry) {
+      const eqKey = entry.slot === 'hero' ? 'heroId' : entry.slot + 'Id';
+      const isOff = entry.slot !== 'hero' && !!s.unequipped[entry.slot];
+      return s.equipped[eqKey] === entry.id && !isOff;
     }
 
     function syncUnequipBar() {
@@ -136,7 +576,7 @@
           return (rankOrder[a.rarity] || 1) - (rankOrder[b.rarity] || 1);
         })
         .map(function (it) {
-          return { kind: 'item', slot: it.slot, id: it.id, name: it.name, rarity: it.rarity };
+          return { kind: 'item', slot: it.slot, id: it.id, name: it.name, rarity: it.rarity, setId: it.setId, setName: it.setName };
         });
     }
 
@@ -151,7 +591,15 @@
       const subEl = document.getElementById('shop-sel-sub');
       const btn = document.getElementById('shop-action-btn');
 
-      if (!selected) return;
+      if (!selected) {
+        nameEl.textContent = '원하는 세트나 장비를 눌러보세요';
+        subEl.textContent = '3D 미리보기 후 바로 구매·장착할 수 있어요';
+        btn.className = 'w-primary-btn';
+        btn.disabled = true;
+        btn.textContent = '선택';
+        return;
+      }
+
       const isHero = selected.kind === 'hero';
       const entry = isHero ? data.getHero(selected.id) : data.getItem(selected.id);
       if (!entry) return;
@@ -160,12 +608,14 @@
       const eqKey = selected.slot === 'hero' ? 'heroId' : selected.slot + 'Id';
       const isOff = selected.slot !== 'hero' && !!s.unequipped[selected.slot];
       const equipped = s.equipped[eqKey] === selected.id && !isOff;
-      const weaponHint = selected.slot === 'weapon' ? (' · 바위 ' + rInfo.hits + '타 채굴') : '';
+      const weaponHint = selected.slot === 'weapon' ? (' · 바위 ' + rInfo.hits + '타') : '';
+      const ownerTag = !isHero ? getSetShortOwnerLabel(entry, data) : null;
+      const setHint = (ownerTag && !ownerTag.solo) ? (ownerTag.text + ' · ') : '';
 
       nameEl.textContent = '[' + rInfo.label + '] ' + entry.name;
       if (owned) {
         if (equipped) {
-          subEl.textContent = '현재 장착 중' + weaponHint;
+          subEl.textContent = setHint + '현재 장착 중' + weaponHint;
           if (selected.slot !== 'hero') {
             btn.className = 'w-primary-btn is-blue';
             btn.disabled = false;
@@ -176,47 +626,216 @@
             btn.textContent = '장착 중';
           }
         } else {
-          subEl.textContent = '보유 중 · 바로 장착 가능' + weaponHint;
+          subEl.textContent = setHint + '보유 중 · 바로 장착 가능' + weaponHint;
           btn.className = 'w-primary-btn is-green';
           btn.disabled = false;
           btn.textContent = '장착하기';
         }
       } else {
-        subEl.textContent = '가격: 💰 ' + rInfo.price.toLocaleString() + ' 캐쉬' + weaponHint;
+        subEl.textContent = setHint + '가격: 💰 ' + rInfo.price.toLocaleString() + ' 캐쉬' + weaponHint;
         btn.className = 'w-primary-btn';
         btn.disabled = s.cash < rInfo.price;
         btn.textContent = s.cash >= rInfo.price ? ('💰 ' + rInfo.price + ' 구매') : ('캐쉬 부족 (' + rInfo.price + ')');
       }
     }
 
-    function renderGrid() {
-      const s = WorldApp.state.get();
-      const list = getListForTab(activeTab);
-      const wrap = document.getElementById('shop-grid-wrap');
-      const eqKey = activeTab === 'hero' ? 'heroId' : activeTab + 'Id';
-      const isOff = activeTab !== 'hero' && !!s.unequipped[activeTab];
+    function renderSetCardHTML(set, s) {
+      const entries = buildSetEntries(set, data);
+      const rInfo = WorldApp.state.getRarityInfo(set.rarity);
+      let ownedCnt = 0;
+      let equippedOwnedCnt = 0;
 
-      wrap.innerHTML = '<div class="shop-grid">' + list.map(function (entry) {
-        const owned = entry.kind === 'hero'
-          ? s.unlockedHeroes.includes(entry.id)
-          : s.unlockedItems.includes(entry.id);
-        const isEq = s.equipped[eqKey] === entry.id && !isOff;
-        const isSel = selected && selected.id === entry.id;
+      entries.forEach(function (entry) {
+        if (isEntryOwned(s, entry)) {
+          ownedCnt++;
+          if (isEntryEquipped(s, entry)) equippedOwnedCnt++;
+        }
+      });
+
+      const totalCnt = entries.length;
+      const isFullOwned = totalCnt > 0 && ownedCnt === totalCnt;
+      const isAllOwnedEquipped = ownedCnt > 0 && ownedCnt === equippedOwnedCnt;
+      const progCls = isFullOwned ? 'is-full' : ownedCnt > 0 ? 'is-partial' : '';
+      const progTxt = isFullOwned ? ('✨ ' + ownedCnt + '/' + totalCnt + ' 보유') : (ownedCnt + '/' + totalCnt + ' 보유');
+
+      const equipBtnHtml = ownedCnt > 0
+        ? '<button type="button" class="shop-set-btn is-equip" data-set-equip="' + escHtml(set.id) + '"' + (isAllOwnedEquipped ? ' disabled' : '') + '>' +
+            (isAllOwnedEquipped ? '장착 중' : '⚡ 보유장착') +
+          '</button>'
+        : '';
+
+      const rowCls = entries.length <= 3 ? 'shop-set-row is-3col' : 'shop-set-row';
+      const slotsHtml = entries.map(function (entry) {
+        const owned = isEntryOwned(s, entry);
+        const isEq = isEntryEquipped(s, entry);
+        const isSel = selected && selected.kind === entry.kind && selected.id === entry.id;
+        const erInfo = WorldApp.state.getRarityInfo(entry.rarity);
+        const pillCls = isEq ? 'is-equipped' : owned ? 'is-owned' : '';
+        const pillText = isEq ? '장착 중' : owned ? '보유' : ('💰 ' + erInfo.price);
+        const slotTxt = entry.slot === 'weapon' ? (entry.slotLabel + ' ' + erInfo.hits + '타') : entry.slotLabel;
+
+        return (
+          '<button type="button" class="shop-card shop-set-slot' +
+            (owned && !isEq ? ' is-owned-card' : '') +
+            (isEq ? ' is-equipped' : '') +
+            (isSel ? ' is-selected' : '') +
+          '" data-kind="' + entry.kind + '" data-slot="' + entry.slot + '" data-id="' + escHtml(entry.id) + '">' +
+            '<span class="shop-slot-lbl' + (entry.kind === 'hero' ? ' is-hero' : '') + '">' + slotTxt + '</span>' +
+            '<div class="shop-art">' + renderThumbSVG(entry.kind, entry.id) + '</div>' +
+            '<div class="shop-item-name">' + escHtml(entry.name) + '</div>' +
+            '<span class="shop-price-pill ' + pillCls + '">' + pillText + '</span>' +
+          '</button>'
+        );
+      }).join('');
+
+      return (
+        '<div class="shop-set-card' + (isFullOwned ? ' is-complete' : '') + '" data-set-id="' + escHtml(set.id) + '">' +
+          '<div class="shop-set-head">' +
+            '<div class="shop-set-title-wrap">' +
+              '<span class="shop-rarity-tag" style="background:' + rInfo.color + ';">' + rInfo.label + '</span>' +
+              '<span class="shop-set-name">' + escHtml(set.name) + '</span>' +
+              '<span class="shop-set-prog ' + progCls + '">' + progTxt + '</span>' +
+            '</div>' +
+            '<div class="shop-set-actions">' +
+              '<button type="button" class="shop-set-btn" data-set-preview="' + escHtml(set.id) + '">👀 전체보기</button>' +
+              equipBtnHtml +
+            '</div>' +
+          '</div>' +
+          '<div class="' + rowCls + '">' + slotsHtml + '</div>' +
+        '</div>'
+      );
+    }
+
+    function renderEventCollectionHTML(col, s) {
+      let ownedCnt = 0;
+      col.items.forEach(function (entry) {
+        if (isEntryOwned(s, entry)) ownedCnt++;
+      });
+      const cardsHtml = col.items.map(function (entry) {
+        const owned = isEntryOwned(s, entry);
+        const isEq = isEntryEquipped(s, entry);
+        const isSel = selected && selected.kind === entry.kind && selected.id === entry.id;
         const rInfo = WorldApp.state.getRarityInfo(entry.rarity);
         const pillCls = isEq ? 'is-equipped' : owned ? 'is-owned' : '';
         const pillText = isEq ? '장착 중' : owned ? '보유' : ('💰 ' + rInfo.price);
 
         return (
-          '<button type="button" class="shop-card' + (isEq ? ' is-equipped' : '') + (isSel ? ' is-selected' : '') + '" data-kind="' + entry.kind + '" data-slot="' + entry.slot + '" data-id="' + entry.id + '">' +
+          '<button type="button" class="shop-card' +
+            (owned && !isEq ? ' is-owned-card' : '') +
+            (isEq ? ' is-equipped' : '') +
+            (isSel ? ' is-selected' : '') +
+          '" data-kind="' + entry.kind + '" data-slot="' + entry.slot + '" data-id="' + escHtml(entry.id) + '">' +
             '<span class="shop-rarity-tag" style="background:' + rInfo.color + ';">' + rInfo.label + (entry.slot === 'weapon' ? ' ' + rInfo.hits + '타' : '') + '</span>' +
             '<div class="shop-art">' + renderThumbSVG(entry.kind, entry.id) + '</div>' +
-            '<div class="shop-item-name">' + entry.name + '</div>' +
+            '<div class="shop-item-name">' + escHtml(entry.name) + '</div>' +
+            '<span class="shop-price-pill ' + pillCls + '">' + pillText + '</span>' +
+          '</button>'
+        );
+      }).join('');
+
+      return (
+        '<div class="shop-set-card">' +
+          '<div class="shop-col-head">' +
+            '<span class="shop-col-title">' + col.ico + ' ' + escHtml(col.title) + '</span>' +
+            '<span class="shop-set-prog' + (ownedCnt > 0 ? ' is-partial' : '') + '">' + ownedCnt + '/' + col.items.length + ' 보유</span>' +
+          '</div>' +
+          '<div class="shop-grid">' + cardsHtml + '</div>' +
+        '</div>'
+      );
+    }
+
+    function renderGrid(preserveScroll) {
+      const s = WorldApp.state.get();
+      const wrap = document.getElementById('shop-grid-wrap');
+      const prevScrollTop = preserveScroll ? wrap.scrollTop : 0;
+      const themeBar = document.getElementById('shop-theme-tabs');
+
+      if (activeTab === 'sets') {
+        themeBar.classList.remove('is-hidden');
+        document.querySelectorAll('#shop-theme-tabs .shop-theme-btn').forEach(function (b) {
+          b.classList.toggle('active', b.getAttribute('data-theme') === activeTheme);
+        });
+
+        const sets = getSetsForTheme(activeTheme, data);
+        const blocks = sets.map(function (set) { return renderSetCardHTML(set, s); });
+
+        if (activeTheme === 'event') {
+          const cols = getStandaloneCollections(data);
+          cols.forEach(function (col) { blocks.push(renderEventCollectionHTML(col, s)); });
+        }
+
+        if (blocks.length === 0) {
+          wrap.innerHTML =
+            '<div class="shop-empty-theme">' +
+              '<div class="shop-empty-theme-ico">' + (activeTheme === 'marvel' ? '🦸' : '✨') + '</div>' +
+              '<div class="shop-empty-theme-title">' + (activeTheme === 'marvel' ? '마블 영웅 12인 세트 준비 중!' : '등록된 세트가 아직 없어요') + '</div>' +
+              '<div class="shop-empty-theme-sub">' +
+                (activeTheme === 'marvel'
+                  ? '아이언맨 · 스파이더맨 · 캡틴 아메리카 · 토르 · 헐크 등<br/>12인 마블 세트가 추가되면 여기에 자동으로 묶여 나와요!'
+                  : '다른 테마 탭을 눌러 영웅 세트를 구경해 보세요.') +
+              '</div>' +
+            '</div>';
+        } else {
+          wrap.innerHTML = '<div class="shop-set-list">' + blocks.join('') + '</div>';
+        }
+
+        if (preserveScroll) wrap.scrollTop = prevScrollTop;
+        syncPreviewAndFooter();
+        return;
+      }
+
+      themeBar.classList.add('is-hidden');
+      const list = getListForTab(activeTab);
+
+      wrap.innerHTML = '<div class="shop-grid">' + list.map(function (entry) {
+        const owned = isEntryOwned(s, entry);
+        const isEq = isEntryEquipped(s, entry);
+        const isSel = selected && selected.kind === entry.kind && selected.id === entry.id;
+        const rInfo = WorldApp.state.getRarityInfo(entry.rarity);
+        const pillCls = isEq ? 'is-equipped' : owned ? 'is-owned' : '';
+        const pillText = isEq ? '장착 중' : owned ? '보유' : ('💰 ' + rInfo.price);
+        const ownerInfo = entry.kind === 'item' ? getSetShortOwnerLabel(entry, data) : null;
+        const ownerHtml = ownerInfo && ownerInfo.text
+          ? '<span class="shop-owner-tag' + (ownerInfo.solo ? ' is-solo' : '') + '">' + escHtml(ownerInfo.text) + '</span>'
+          : '';
+
+        return (
+          '<button type="button" class="shop-card' +
+            (owned && !isEq ? ' is-owned-card' : '') +
+            (isEq ? ' is-equipped' : '') +
+            (isSel ? ' is-selected' : '') +
+          '" data-kind="' + entry.kind + '" data-slot="' + entry.slot + '" data-id="' + escHtml(entry.id) + '">' +
+            '<span class="shop-rarity-tag" style="background:' + rInfo.color + ';">' + rInfo.label + (entry.slot === 'weapon' ? ' ' + rInfo.hits + '타' : '') + '</span>' +
+            '<div class="shop-art">' + renderThumbSVG(entry.kind, entry.id) + '</div>' +
+            ownerHtml +
+            '<div class="shop-item-name">' + escHtml(entry.name) + '</div>' +
             '<span class="shop-price-pill ' + pillCls + '">' + pillText + '</span>' +
           '</button>'
         );
       }).join('') + '</div>';
 
+      if (preserveScroll) wrap.scrollTop = prevScrollTop;
       syncPreviewAndFooter();
+    }
+
+    function selectFirstInActiveTheme() {
+      const sets = getSetsForTheme(activeTheme, data);
+      if (sets.length > 0) {
+        const entries = buildSetEntries(sets[0], data);
+        if (entries.length > 0) {
+          selected = { kind: entries[0].kind, slot: entries[0].slot, id: entries[0].id };
+          return;
+        }
+      }
+      if (activeTheme === 'event') {
+        const cols = getStandaloneCollections(data);
+        if (cols.length > 0 && cols[0].items.length > 0) {
+          const it = cols[0].items[0];
+          selected = { kind: it.kind, slot: it.slot, id: it.id };
+          return;
+        }
+      }
+      selected = null;
     }
 
     document.getElementById('shop-unequip-bar').addEventListener('click', function (e) {
@@ -224,8 +843,8 @@
       if (!b || b.disabled) return;
       const sl = b.getAttribute('data-unslot');
       const s = WorldApp.state.get();
-      if (!s.equipped[sl + 'Id']) {
-        // 미보유 부위 미리보기만 해제
+      if (!s.equipped[sl + 'Id'] || previewEq[sl + 'Id'] !== s.equipped[sl + 'Id']) {
+        // 미보유 부위 또는 전체보기 미리보기만 해제
         previewEq[sl + 'Id'] = null;
         previewUneq[sl] = true;
         WorldApp.state.sync3DUnequipRuntime(previewEq, previewUneq);
@@ -240,7 +859,7 @@
       if (shopViewer) shopViewer.equip(previewEq, null);
       if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
       onChanged(sl);
-      renderGrid();
+      renderGrid(true);
     });
 
     document.getElementById('shop-tabs').addEventListener('click', function (e) {
@@ -250,16 +869,96 @@
       document.querySelectorAll('#shop-tabs .shop-tab').forEach(function (b) {
         b.classList.toggle('active', b.getAttribute('data-tab') === activeTab);
       });
-      const list = getListForTab(activeTab);
-      if (list.length) selected = { kind: list[0].kind, slot: list[0].slot, id: list[0].id };
+      if (activeTab === 'sets') {
+        selectFirstInActiveTheme();
+      } else {
+        const list = getListForTab(activeTab);
+        if (list.length) selected = { kind: list[0].kind, slot: list[0].slot, id: list[0].id };
+      }
       previewEq = Object.assign({}, WorldApp.state.get().equipped);
       previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
       WorldApp.state.sync3DUnequipRuntime();
       if (shopViewer) shopViewer.equip(previewEq, null);
-      renderGrid();
+      if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+      renderGrid(false);
+    });
+
+    document.getElementById('shop-theme-tabs').addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-theme]');
+      if (!btn) return;
+      activeTheme = btn.getAttribute('data-theme');
+      selectFirstInActiveTheme();
+      previewEq = Object.assign({}, WorldApp.state.get().equipped);
+      previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
+      WorldApp.state.sync3DUnequipRuntime();
+      if (shopViewer) shopViewer.equip(previewEq, null);
+      if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+      renderGrid(false);
     });
 
     document.getElementById('shop-grid-wrap').addEventListener('click', function (e) {
+      // 1) 세트 '👀 전체보기' (영웅 + 의상 + 투구 + 무기 동시 3D 미리 입어보기)
+      const prevBtn = e.target.closest('[data-set-preview]');
+      if (prevBtn) {
+        const setId = prevBtn.getAttribute('data-set-preview');
+        const set = data.getSet && data.getSet(setId);
+        if (!set) return;
+        const hero = resolveHeroForSet(set, data);
+        previewEq = Object.assign({}, WorldApp.state.get().equipped);
+        previewUneq = { helmet: false, outfit: false, weapon: false };
+        if (hero) previewEq.heroId = hero.id;
+        if (set.helmet) previewEq.helmetId = set.helmet.id;
+        if (set.outfit) previewEq.outfitId = set.outfit.id;
+        if (set.weapon) previewEq.weaponId = set.weapon.id;
+
+        WorldApp.state.sync3DUnequipRuntime(previewEq, previewUneq);
+        if (shopViewer) shopViewer.equip(previewEq, 'set');
+        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+
+        // 이 세트의 첫 미보유 파츠(모두 보유 중이면 첫 파츠)를 푸터에 자동 선택
+        const s = WorldApp.state.get();
+        const entries = buildSetEntries(set, data);
+        const pick = entries.find(function (en) { return !isEntryOwned(s, en); }) || entries[0];
+        if (pick) {
+          selected = { kind: pick.kind, slot: pick.slot, id: pick.id };
+          const prevSel = document.querySelector('#shop-grid-wrap .shop-card.is-selected');
+          if (prevSel) prevSel.classList.remove('is-selected');
+          const setCardEl = prevBtn.closest('.shop-set-card');
+          const targetEl = setCardEl && setCardEl.querySelector('.shop-card[data-kind="' + pick.kind + '"][data-id="' + pick.id + '"]');
+          if (targetEl) targetEl.classList.add('is-selected');
+        }
+        syncPreviewAndFooter();
+        return;
+      }
+
+      // 2) 세트 '⚡ 보유장착' (보유 중인 세트 구성품 일괄 장착)
+      const eqBtn = e.target.closest('[data-set-equip]');
+      if (eqBtn && !eqBtn.disabled) {
+        const setId = eqBtn.getAttribute('data-set-equip');
+        const set = data.getSet && data.getSet(setId);
+        if (!set) return;
+        const s = WorldApp.state.get();
+        const entries = buildSetEntries(set, data);
+        let applied = false;
+        entries.forEach(function (entry) {
+          if (isEntryOwned(s, entry)) {
+            WorldApp.state.equip(entry.slot, entry.id);
+            applied = true;
+          }
+        });
+        if (applied) {
+          if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playEquip();
+          else if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playVictory();
+          previewEq = Object.assign({}, WorldApp.state.get().equipped);
+          previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
+          if (shopViewer) shopViewer.equip(previewEq, 'set');
+          onChanged('set');
+          renderGrid(true);
+        }
+        return;
+      }
+
+      // 3) 개별 카드 클릭 (기존 부위 탭 + 영웅 세트 내부 슬롯 공용)
       const card = e.target.closest('.shop-card');
       if (!card) return;
       const kind = card.getAttribute('data-kind');
@@ -279,7 +978,7 @@
       if (shopViewer) shopViewer.equip(previewEq, slot);
       if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
 
-      // 전체 DOM(71개 SVG)을 파괴하지 않고 선택 클래스만 갱신
+      // 전체 DOM을 파괴하지 않고 선택 클래스만 갱신
       const prevSel = document.querySelector('#shop-grid-wrap .shop-card.is-selected');
       if (prevSel && prevSel !== card) prevSel.classList.remove('is-selected');
       card.classList.add('is-selected');
@@ -308,7 +1007,7 @@
         // 벗기 시 changedSlot=null로 호출해 myth-3d.js의 자동 재장착·장착 파티클 방지
         if (shopViewer) shopViewer.equip(previewEq, isUnequip ? null : selected.slot);
         onChanged(selected.slot);
-        renderGrid();
+        renderGrid(true);
       } else {
         const res = WorldApp.state.buyEntry(selected.kind, selected.id);
         if (res.ok) {
@@ -320,7 +1019,7 @@
           previewUneq = Object.assign({}, WorldApp.state.get().unequipped);
           if (shopViewer) shopViewer.equip(previewEq, selected.slot);
           onChanged(selected.slot);
-          renderGrid();
+          renderGrid(true);
         }
       }
     });
@@ -332,8 +1031,9 @@
       onClosed();
     });
 
-    renderGrid();
+    renderGrid(false);
   }
 
   shop.openShopModal = openShopModal;
+  shop.disposeShopViewer = disposeShopViewer;
 })(window);
