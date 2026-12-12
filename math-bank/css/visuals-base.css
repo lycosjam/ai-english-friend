@@ -266,3 +266,62 @@
 .a4-sheet .g1-hchart { font-size: 7.5pt; }
 .a4-sheet .g1-hchart td { width: 5.6mm; height: 5mm; }
 .a4-sheet .g1-ord-cell { width: 7mm; height: 7mm; padding: 0.6mm; }
+
+/* =========================================================
+   v14: 인앱풀기·미리보기 공통 지문 강조 및 비주얼 보정
+   ========================================================= */
+.u-hl {
+  display: inline-block;
+  text-decoration: none;
+  border-bottom: 3px solid #2563EB;
+  color: #1D4ED8;
+  padding: 0 1px 1px;
+  line-height: 1.08;
+  font-weight: 900;
+}
+
+.prompt-big-num {
+  display: inline-block;
+  margin-top: 8px;
+  font-size: 1.55em;
+  font-weight: 900;
+  letter-spacing: 0.14em;
+  color: var(--ink-900, #0F172A);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+
+.prompt-hi {
+  display: inline-block;
+  margin-top: 8px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: #F1F5F9;
+  border: 1.5px solid #CBD5E1;
+  color: var(--ink-900, #0F172A);
+  font-weight: 800;
+  line-height: 1.45;
+}
+
+.drill-n {
+  min-width: 18px;
+  text-align: center;
+  display: inline-block;
+}
+
+.drill-op {
+  color: #334155;
+  font-weight: 700;
+}
+
+.vis-nl,
+.vis-interval,
+.vis-ruler,
+.vis-tape,
+.vis-tline,
+.vis-clipm {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}

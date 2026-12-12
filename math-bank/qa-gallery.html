@@ -1,0 +1,620 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>수학 문제은행 · 전 유형 렌더링 검수 갤러리</title>
+  <link rel="stylesheet" href="./css/ui-tokens.css?v=20261212e" />
+  <link rel="stylesheet" href="./css/visuals-base.css?v=20261212e" />
+  <link rel="stylesheet" href="./css/visuals-var.css?v=20261212e" />
+  <link rel="stylesheet" href="./css/visuals-drill.css?v=20261212e" />
+  <link rel="stylesheet" href="./css/inapp-solve.css?v=20261212e" />
+  <style>
+    :root {
+      --qa-bg: #F1F5F9;
+      --qa-card: #FFFFFF;
+      --qa-border: #CBD5E1;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      background: var(--qa-bg);
+      color: #0F172A;
+      font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif;
+    }
+    .qa-bar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--qa-border);
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .qa-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .qa-title {
+      font-size: 16px;
+      font-weight: 900;
+      margin-right: 6px;
+    }
+    .qa-select, .qa-btn, .qa-input {
+      height: 36px;
+      border-radius: 9px;
+      border: 1.5px solid #CBD5E1;
+      background: #FFFFFF;
+      color: #0F172A;
+      font-size: 13px;
+      font-weight: 700;
+      padding: 0 11px;
+    }
+    .qa-btn { cursor: pointer; }
+    .qa-btn.is-primary {
+      background: #2563EB;
+      border-color: #2563EB;
+      color: #FFFFFF;
+    }
+    .qa-btn.is-warn {
+      background: #FEF3C7;
+      border-color: #F59E0B;
+      color: #92400E;
+    }
+    .qa-btn.is-active {
+      background: #0F172A;
+      border-color: #0F172A;
+      color: #FFFFFF;
+    }
+    .qa-stats {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      font-size: 12.5px;
+      font-weight: 800;
+    }
+    .qa-pill {
+      padding: 4px 10px;
+      border-radius: 999px;
+      background: #E2E8F0;
+      color: #334155;
+    }
+    .qa-pill.is-err { background: #FEE2E2; color: #B91C1C; }
+    .qa-pill.is-ok { background: #DCFCE7; color: #166534; }
+    .qa-pill.is-mark { background: #FEF3C7; color: #92400E; }
+
+    .qa-grid {
+      padding: 16px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 440px) {
+      .qa-grid { grid-template-columns: 1fr; padding: 10px; }
+    }
+    .qa-card {
+      background: var(--qa-card);
+      border: 1.5px solid var(--qa-border);
+      border-radius: 14px;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+    }
+    .qa-card.has-issue { border-color: #EF4444; box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.14); }
+    .qa-card.is-flagged { border-color: #F59E0B; box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.2); }
+
+    .qa-card-head {
+      background: #F8FAFC;
+      border-bottom: 1px solid #E2E8F0;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .qa-meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 5px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .qa-id {
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      background: #E2E8F0;
+      color: #0F172A;
+      padding: 2px 6px;
+      border-radius: 6px;
+    }
+    .qa-tag {
+      padding: 2px 6px;
+      border-radius: 6px;
+      background: #EFF6FF;
+      color: #1D4ED8;
+    }
+    .qa-card-body {
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    /* 실제 인앱풀기 카드 스타일 그대로 재현 */
+    .qa-card-body .ia-q-card {
+      margin: 0;
+      min-height: 0;
+      padding: 14px;
+      border: 1px solid #E2E8F0;
+      border-radius: 12px;
+      background: #FFFFFF;
+    }
+    .qa-card-body .ia-q-visual {
+      overflow-x: auto;
+    }
+    .qa-issues {
+      background: #FEF2F2;
+      border: 1px solid #FCA5A5;
+      color: #991B1B;
+      border-radius: 9px;
+      padding: 7px 10px;
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.45;
+    }
+    .qa-choices {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .qa-choice {
+      font-size: 12px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: #F1F5F9;
+      border: 1px solid #CBD5E1;
+    }
+    .qa-choice.is-ans {
+      background: #DCFCE7;
+      border-color: #22C55E;
+      color: #166534;
+    }
+    .qa-ans-box {
+      font-size: 12.5px;
+      color: #334155;
+      background: #F8FAFC;
+      border-radius: 9px;
+      padding: 8px 10px;
+      line-height: 1.45;
+    }
+    .qa-card-actions {
+      display: flex;
+      gap: 6px;
+    }
+    .qa-mini-btn {
+      height: 28px;
+      padding: 0 9px;
+      border-radius: 7px;
+      border: 1px solid #CBD5E1;
+      background: #FFFFFF;
+      font-size: 11.5px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .qa-mini-btn.is-flagged {
+      background: #F59E0B;
+      border-color: #D97706;
+      color: #FFFFFF;
+    }
+    .qa-empty {
+      padding: 48px 16px;
+      text-align: center;
+      font-size: 14px;
+      font-weight: 800;
+      color: #64748B;
+      grid-column: 1 / -1;
+    }
+    .qa-toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 800;
+      z-index: 99;
+      display: none;
+    }
+  </style>
+</head>
+<body>
+  <header class="qa-bar">
+    <div class="qa-row">
+      <span class="qa-title">수학 문제은행 렌더링 검수 갤러리</span>
+      <select class="qa-select" id="qa-grade">
+        <option value="1">1학년 단원 문항</option>
+        <option value="2" selected>2학년 단원 문항</option>
+        <option value="drill-1">1학년 연산 드릴</option>
+        <option value="drill-2">2학년 연산 드릴</option>
+      </select>
+      <select class="qa-select" id="qa-unit">
+        <option value="all">전체 단원</option>
+      </select>
+      <select class="qa-select" id="qa-filter">
+        <option value="all">전체 보기</option>
+        <option value="issues">자동 감지 이슈만</option>
+        <option value="visual">비주얼(그림·표) 포함만</option>
+        <option value="flagged">내가 체크한 항목만</option>
+      </select>
+      <input class="qa-input" id="qa-search" type="search" placeholder="템플릿 ID·지문 검색" style="width:170px;" />
+      <button type="button" class="qa-btn is-primary" id="qa-reroll">새 숫자로 다시 뽑기</button>
+      <button type="button" class="qa-btn is-warn" id="qa-copy-flagged">체크한 ID 복사 (0)</button>
+      <a href="./index.html" class="qa-btn" style="display:inline-flex;align-items:center;text-decoration:none;">앱으로 돌아가기</a>
+    </div>
+    <div class="qa-stats" id="qa-stats">
+      <span class="qa-pill">로딩 준비 중...</span>
+    </div>
+  </header>
+
+  <main class="qa-grid" id="qa-grid">
+    <div class="qa-empty">문제은행을 불러오는 중입니다...</div>
+  </main>
+
+  <div class="qa-toast" id="qa-toast"></div>
+
+  <script src="./js/core/korean.js?v=20261212e"></script>
+  <script src="./js/core/prng.js?v=20261212e"></script>
+  <script src="./js/core/curriculum.js?v=20261212e"></script>
+  <script src="./js/core/bank-helpers.js?v=20261212e"></script>
+  <script src="./js/core/visuals.js?v=20261212e"></script>
+  <script src="./js/core/visuals-var.js?v=20261212e"></script>
+  <script src="./js/core/visuals-drill.js?v=20261212e"></script>
+  <script src="./js/core/drill-bank.js?v=20261212e"></script>
+  <script src="./js/core/drill-principle.js?v=20261212e"></script>
+  <script src="./js/core/engine.js?v=20261212e"></script>
+  <script src="./js/core/grade-loader.js?v=20261212e"></script>
+
+  <script>
+  (function () {
+    'use strict';
+    const MathBank = window.MathBank;
+    const gradeEl = document.getElementById('qa-grade');
+    const unitEl = document.getElementById('qa-unit');
+    const filterEl = document.getElementById('qa-filter');
+    const searchEl = document.getElementById('qa-search');
+    const rerollBtn = document.getElementById('qa-reroll');
+    const copyFlagBtn = document.getElementById('qa-copy-flagged');
+    const statsEl = document.getElementById('qa-stats');
+    const gridEl = document.getElementById('qa-grid');
+    const toastEl = document.getElementById('qa-toast');
+
+    let seedSalt = Date.now();
+    let currentItems = [];
+    const flaggedSet = new Set();
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = 'block';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(function () { toastEl.style.display = 'none'; }, 2200);
+    }
+
+    function updateCopyBtn() {
+      copyFlagBtn.textContent = '체크한 ID 복사 (' + flaggedSet.size + ')';
+    }
+
+    function hasLeakToken(str) {
+      if (!str) return false;
+      return /\b(?:undefined|NaN)\b|\[object Object\]/.test(String(str));
+    }
+
+    function buildUnitItems(grade) {
+      const units = MathBank.curriculum.getUnitsByGrade(grade) || [];
+      const unitMap = {};
+      units.forEach(function (u) { unitMap[u.id] = u; });
+      const unitIds = units.map(function (u) { return u.id; });
+      const tpls = MathBank.engine.getTemplates({ unitIds: unitIds }) || [];
+
+      return tpls.map(function (tpl) {
+        const issues = [];
+        let q = null;
+        let visualHTML = '';
+        try {
+          const rng = MathBank.prng.create('QAG-' + tpl.id + '-' + seedSalt);
+          q = MathBank.engine.instantiateTemplate(tpl, rng, {}, 8, {});
+          if (!q) {
+            issues.push('문항 생성 결과 없음');
+          } else {
+            if (!q.prompt || !String(q.prompt).trim()) issues.push('지문 누락');
+            if (q.answer == null || String(q.answer).trim() === '') issues.push('정답 누락');
+            if (q.inputType === 'choice' && (!Array.isArray(q.choices) || q.choices.length < 2)) {
+              issues.push('보기 부족');
+            }
+            if (hasLeakToken(q.prompt)) issues.push('지문에 NaN/undefined 노출');
+            if (hasLeakToken(q.answer) || hasLeakToken(q.answerDisplay)) issues.push('정답에 NaN/undefined 노출');
+            if (hasLeakToken(q.explanation)) issues.push('해설에 NaN/undefined 노출');
+            if (Array.isArray(q.choices) && q.choices.some(hasLeakToken)) issues.push('보기에 NaN/undefined 노출');
+
+            if (q.visual) {
+              try {
+                visualHTML = (MathBank.visuals && MathBank.visuals.render) ? MathBank.visuals.render(q.visual) : '';
+                if (!visualHTML || !String(visualHTML).trim()) {
+                  issues.push('비주얼 렌더링 빈 결과 (' + (q.visual.type || 'unknown') + ')');
+                } else if (hasLeakToken(visualHTML)) {
+                  issues.push('비주얼에 NaN/undefined 노출');
+                }
+              } catch (ve) {
+                issues.push('비주얼 렌더 오류: ' + (ve && ve.message ? ve.message : 'error'));
+              }
+            } else if (q.drillHTML) {
+              visualHTML = q.drillHTML;
+            }
+          }
+        } catch (e) {
+          issues.push('생성 예외: ' + (e && e.message ? e.message : 'unknown'));
+        }
+
+        const uObj = unitMap[tpl.unitId];
+        return {
+          id: tpl.id,
+          unitId: tpl.unitId || '',
+          unitTitle: uObj ? (uObj.shortTitle || uObj.title) : (tpl.unitId || ''),
+          level: tpl.level || (q && q.level) || '',
+          hasVisual: !!(q && (q.visual || q.drillHTML)),
+          q: q,
+          visualHTML: visualHTML,
+          issues: issues
+        };
+      });
+    }
+
+    function buildDrillItems(grade) {
+      const topics = (MathBank.drillBank && MathBank.drillBank.getTopicsByGrade)
+        ? MathBank.drillBank.getTopicsByGrade(grade)
+        : [];
+      const items = [];
+      topics.forEach(function (t) {
+        const issues = [];
+        let q = null;
+        let visualHTML = '';
+        try {
+          const round = MathBank.drillBank.buildRound({
+            grade: grade,
+            topicIds: [t.id],
+            count: 1,
+            styleMode: 'mix',
+            seed: 'QAD-' + t.id + '-' + seedSalt
+          });
+          q = round && round.questions && round.questions[0];
+          if (!q) {
+            issues.push('드릴 문항 생성 실패');
+          } else {
+            if (!q.prompt && !q.drillHTML) issues.push('지문/식 누락');
+            if (q.answer == null || String(q.answer).trim() === '') issues.push('정답 누락');
+            visualHTML = (q.visual && MathBank.visuals && MathBank.visuals.render)
+              ? MathBank.visuals.render(q.visual)
+              : (q.drillHTML || '');
+            if (hasLeakToken(q.prompt) || hasLeakToken(visualHTML) || hasLeakToken(q.answer)) {
+              issues.push('NaN/undefined 노출');
+            }
+          }
+        } catch (e) {
+          issues.push('생성 예외: ' + (e && e.message ? e.message : 'unknown'));
+        }
+        items.push({
+          id: t.id,
+          unitId: t.category || 'drill',
+          unitTitle: t.label || t.id,
+          level: t.level || '',
+          hasVisual: !!visualHTML,
+          q: q,
+          visualHTML: visualHTML,
+          issues: issues
+        });
+      });
+      return items;
+    }
+
+    function populateUnitSelect(modeVal) {
+      unitEl.innerHTML = '<option value="all">전체 단원</option>';
+      if (modeVal.startsWith('drill-')) {
+        unitEl.disabled = true;
+        return;
+      }
+      unitEl.disabled = false;
+      const units = MathBank.curriculum.getUnitsByGrade(Number(modeVal)) || [];
+      units.forEach(function (u) {
+        const opt = document.createElement('option');
+        opt.value = u.id;
+        opt.textContent = (u.semester ? '[' + u.semester + '] ' : '') + (u.shortTitle || u.title);
+        unitEl.appendChild(opt);
+      });
+    }
+
+    function renderList() {
+      const uFilter = unitEl.value;
+      const fMode = filterEl.value;
+      const qStr = (searchEl.value || '').trim().toLowerCase();
+
+      const filtered = currentItems.filter(function (it) {
+        if (uFilter !== 'all' && it.unitId !== uFilter) return false;
+        if (fMode === 'issues' && !it.issues.length) return false;
+        if (fMode === 'visual' && !it.hasVisual) return false;
+        if (fMode === 'flagged' && !flaggedSet.has(it.id)) return false;
+        if (qStr) {
+          const hay = (it.id + ' ' + it.unitTitle + ' ' + ((it.q && it.q.prompt) || '')).toLowerCase();
+          if (hay.indexOf(qStr) === -1) return false;
+        }
+        return true;
+      });
+
+      const totalIssueCount = currentItems.filter(function (x) { return x.issues.length > 0; }).length;
+      statsEl.innerHTML =
+        '<span class="qa-pill">전체 ' + currentItems.length + '개</span>' +
+        '<span class="qa-pill">표시 중 ' + filtered.length + '개</span>' +
+        '<span class="qa-pill ' + (totalIssueCount ? 'is-err' : 'is-ok') + '">자동 감지 이슈 ' + totalIssueCount + '건</span>' +
+        '<span class="qa-pill is-mark">수동 체크 ' + flaggedSet.size + '건</span>';
+
+      if (!filtered.length) {
+        gridEl.innerHTML = '<div class="qa-empty">조건에 맞는 문항이 없습니다.</div>';
+        return;
+      }
+
+      gridEl.innerHTML = filtered.map(function (it) {
+        const q = it.q;
+        const isFlagged = flaggedSet.has(it.id);
+        const choicesHTML = (q && q.inputType === 'choice' && Array.isArray(q.choices))
+          ? '<div class="qa-choices">' +
+              q.choices.map(function (c) {
+                const isAns = String(c) === String(q.answer) || String(c) === String(q.answerDisplay || '');
+                return '<span class="qa-choice' + (isAns ? ' is-ans' : '') + '">' + esc(c) + (isAns ? ' ✓' : '') + '</span>';
+              }).join('') +
+            '</div>'
+          : '';
+
+        return (
+          '<article class="qa-card' + (it.issues.length ? ' has-issue' : '') + (isFlagged ? ' is-flagged' : '') + '" data-qa-id="' + esc(it.id) + '">' +
+            '<div class="qa-card-head">' +
+              '<div class="qa-meta">' +
+                '<span class="qa-id">' + esc(it.id) + '</span>' +
+                '<span class="qa-tag">' + esc(it.unitTitle) + '</span>' +
+                (it.level ? '<span class="qa-tag">Lv.' + esc(it.level) + '</span>' : '') +
+              '</div>' +
+              '<div class="qa-card-actions">' +
+                '<button type="button" class="qa-mini-btn' + (isFlagged ? ' is-flagged' : '') + '" data-qa-flag="' + esc(it.id) + '">' + (isFlagged ? '체크됨' : '이슈 체크') + '</button>' +
+                '<button type="button" class="qa-mini-btn" data-qa-copy="' + esc(it.id) + '">ID 복사</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="qa-card-body">' +
+              (it.issues.length ? '<div class="qa-issues">⚠ ' + esc(it.issues.join(' / ')) + '</div>' : '') +
+              (q
+                ? '<div class="ia-q-card">' +
+                    '<div class="ia-q-prompt">' + (q.prompt || '(지문 없음)') + '</div>' +
+                    (it.visualHTML ? '<div class="ia-q-visual">' + it.visualHTML + '</div>' : '') +
+                  '</div>' +
+                  choicesHTML +
+                  '<div class="qa-ans-box">' +
+                    '<b>정답:</b> ' + esc(q.answerDisplay || q.answer) + (q.answerUnit ? (' ' + esc(q.answerUnit)) : '') +
+                    (q.explanation ? '<br/><b>해설:</b> ' + q.explanation : '') +
+                  '</div>'
+                : '<div class="qa-ans-box">문항 데이터 없음</div>') +
+            '</div>' +
+          '</article>'
+        );
+      }).join('');
+
+      // 렌더 직후 SVG 0px 깨짐이나 가로 넘침 자동 감지
+      requestAnimationFrame(function () {
+        let domOverflowCnt = 0;
+        gridEl.querySelectorAll('.qa-card').forEach(function (card) {
+          const vis = card.querySelector('.ia-q-visual');
+          if (!vis) return;
+          const svgs = vis.querySelectorAll('svg');
+          let badSvg = false;
+          svgs.forEach(function (s) {
+            const rect = s.getBoundingClientRect();
+            if (rect.width === 0 || rect.height === 0) badSvg = true;
+          });
+          if (badSvg) {
+            domOverflowCnt++;
+            card.classList.add('has-issue');
+            const body = card.querySelector('.qa-card-body');
+            if (body && !card.querySelector('.qa-dom-warn')) {
+              const w = document.createElement('div');
+              w.className = 'qa-issues qa-dom-warn';
+              w.textContent = '⚠ SVG 크기 0px 감지 (렌더링 깨짐 의심)';
+              body.insertBefore(w, body.firstChild);
+            }
+          }
+        });
+        if (domOverflowCnt > 0) {
+          showToast('SVG 크기 0px 의심 문항 ' + domOverflowCnt + '건 감지됨');
+        }
+      });
+    }
+
+    function loadAndRender() {
+      const val = gradeEl.value;
+      gridEl.innerHTML = '<div class="qa-empty">문제은행을 불러오는 중입니다...</div>';
+      const gradeNum = val.startsWith('drill-') ? Number(val.split('-')[1]) : Number(val);
+
+      MathBank.gradeLoader.ensureGrade(gradeNum).then(function () {
+        populateUnitSelect(val);
+        currentItems = val.startsWith('drill-') ? buildDrillItems(gradeNum) : buildUnitItems(gradeNum);
+        renderList();
+      }).catch(function (err) {
+        gridEl.innerHTML = '<div class="qa-empty">로딩 오류: ' + esc(err && err.message ? err.message : err) + '</div>';
+      });
+    }
+
+    gradeEl.addEventListener('change', loadAndRender);
+    unitEl.addEventListener('change', renderList);
+    filterEl.addEventListener('change', renderList);
+    searchEl.addEventListener('input', renderList);
+
+    rerollBtn.addEventListener('click', function () {
+      seedSalt = Date.now();
+      const val = gradeEl.value;
+      const gradeNum = val.startsWith('drill-') ? Number(val.split('-')[1]) : Number(val);
+      currentItems = val.startsWith('drill-') ? buildDrillItems(gradeNum) : buildUnitItems(gradeNum);
+      renderList();
+      showToast('모든 문항을 새 숫자로 다시 생성했습니다.');
+    });
+
+    gridEl.addEventListener('click', function (e) {
+      const flagBtn = e.target.closest('[data-qa-flag]');
+      if (flagBtn) {
+        const id = flagBtn.getAttribute('data-qa-flag');
+        if (flaggedSet.has(id)) flaggedSet.delete(id);
+        else flaggedSet.add(id);
+        updateCopyBtn();
+        renderList();
+        return;
+      }
+      const copyBtn = e.target.closest('[data-qa-copy]');
+      if (copyBtn) {
+        const id = copyBtn.getAttribute('data-qa-copy');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(id).then(function () { showToast('복사됨: ' + id); });
+        } else {
+          showToast('ID: ' + id);
+        }
+      }
+    });
+
+    copyFlagBtn.addEventListener('click', function () {
+      if (!flaggedSet.size) {
+        showToast('체크된 문항이 없습니다.');
+        return;
+      }
+      const text = Array.from(flaggedSet).join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          showToast('체크한 ' + flaggedSet.size + '개 템플릿 ID를 복사했습니다.');
+        });
+      } else {
+        window.prompt('아래 ID 목록을 복사하세요:', text);
+      }
+    });
+
+    loadAndRender();
+  })();
+  </script>
+</body>
+</html>

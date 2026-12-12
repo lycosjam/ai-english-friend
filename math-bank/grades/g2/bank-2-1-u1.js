@@ -224,7 +224,7 @@
         const pos = rng.int(0, 2); // 0=백, 1=십, 2=일
         const mult = pos === 0 ? 100 : (pos === 1 ? 10 : 1);
         const ans = d[pos] * mult;
-        const highlighted = numStr.slice(0, pos) + '<span class="u-hl">' + d[pos] + '</span>' + numStr.slice(pos + 1);
+        const highlighted = numStr.slice(0, pos) + '<u class="u-hl">' + d[pos] + '</u>' + numStr.slice(pos + 1);
         const placeName = pos === 0 ? '백의 자리' : (pos === 1 ? '십의 자리' : '일의 자리');
         return {
           fp: 'u21_1_dv_' + numStr + '_' + pos,

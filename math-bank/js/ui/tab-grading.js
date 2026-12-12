@@ -22,7 +22,7 @@
   }
 
   function stripHtml(s) {
-    return String(s || '').replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' ').trim();
+    return String(s || '').replace(/<br\s*\/?>|<\/(?:p|div|li)>/gi, ' ').replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim();
   }
 
   let localState = null;

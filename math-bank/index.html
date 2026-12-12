@@ -11,25 +11,25 @@
   <meta name="description" content="초등 1~3학년 연산·단원 통합 A4 학습지 PDF 생성, 원터치 채점, 오답·통계 관리" />
   <title>초등 수학 학습지 허브 (1~3학년 통합)</title>
   <link rel="icon" href="./icon.svg" type="image/svg+xml" />
-  <link rel="manifest" href="./manifest.webmanifest?v=20261212d" />
+  <link rel="manifest" href="./manifest.webmanifest?v=20261212e" />
 
   <!-- 추천 글씨체: Pretendard Variable (다이내믹 서브셋) -->
   <link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css" />
 
   <!-- 인쇄/도판 공용 CSS (기존 자산 유지 + 공용/1학년 도판 베이스) -->
-  <link rel="stylesheet" href="./css/visuals-base.css?v=20261212d" />
-  <link rel="stylesheet" href="./css/print.css?v=20261212d" />
-  <link rel="stylesheet" href="./css/sheet-v3.css?v=20261212d" />
-  <link rel="stylesheet" href="./css/visuals-var.css?v=20261212d" />
-  <link rel="stylesheet" href="./css/visuals-drill.css?v=20261212d" />
+  <link rel="stylesheet" href="./css/visuals-base.css?v=20261212e" />
+  <link rel="stylesheet" href="./css/print.css?v=20261212e" />
+  <link rel="stylesheet" href="./css/sheet-v3.css?v=20261212e" />
+  <link rel="stylesheet" href="./css/visuals-var.css?v=20261212e" />
+  <link rel="stylesheet" href="./css/visuals-drill.css?v=20261212e" />
 
   <!-- 프리미엄 모바일 UI CSS (테마 A: 모던 로열 블루) -->
-  <link rel="stylesheet" href="./css/ui-tokens.css?v=20261212d" />
-  <link rel="stylesheet" href="./css/app-mobile.css?v=20261212d" />
-  <link rel="stylesheet" href="./css/sheet-builder.css?v=20261212d" />
-  <link rel="stylesheet" href="./css/stats-table.css?v=20261212d" />
-  <link rel="stylesheet" href="./css/inapp-solve.css?v=20261212d" />
+  <link rel="stylesheet" href="./css/ui-tokens.css?v=20261212e" />
+  <link rel="stylesheet" href="./css/app-mobile.css?v=20261212e" />
+  <link rel="stylesheet" href="./css/sheet-builder.css?v=20261212e" />
+  <link rel="stylesheet" href="./css/stats-table.css?v=20261212e" />
+  <link rel="stylesheet" href="./css/inapp-solve.css?v=20261212e" />
 </head>
 <body>
   <div id="app-root">
@@ -46,40 +46,40 @@
   <div id="modal-root"></div>
 
   <!-- 1) 공용 코어 계층 -->
-  <script src="./js/core/korean.js?v=20261212d"></script>
-  <script src="./js/core/sound.js?v=20261212d"></script>
-  <script src="./js/core/prng.js?v=20261212d"></script>
-  <script src="./js/core/speech.js?v=20261212d"></script>
-  <script src="./js/core/curriculum.js?v=20261212d"></script>
-  <script src="./js/core/bank-helpers.js?v=20261212d"></script>
-  <script src="./js/core/visuals.js?v=20261212d"></script>
-  <script src="./js/core/visuals-var.js?v=20261212d"></script>
-  <script src="./js/core/visuals-drill.js?v=20261212d"></script>
-  <script src="./js/core/drill-bank.js?v=20261212d"></script>
-  <script src="./js/core/drill-principle.js?v=20261212d"></script>
-  <script src="./js/core/engine.js?v=20261212d"></script>
-  <script src="./js/core/pdf-sheet.js?v=20261212d"></script>
-  <script src="./js/core/grade-loader.js?v=20261212d"></script>
-  <script src="./js/core/interop-api.js?v=20261212d"></script>
+  <script src="./js/core/korean.js?v=20261212e"></script>
+  <script src="./js/core/sound.js?v=20261212e"></script>
+  <script src="./js/core/prng.js?v=20261212e"></script>
+  <script src="./js/core/speech.js?v=20261212e"></script>
+  <script src="./js/core/curriculum.js?v=20261212e"></script>
+  <script src="./js/core/bank-helpers.js?v=20261212e"></script>
+  <script src="./js/core/visuals.js?v=20261212e"></script>
+  <script src="./js/core/visuals-var.js?v=20261212e"></script>
+  <script src="./js/core/visuals-drill.js?v=20261212e"></script>
+  <script src="./js/core/drill-bank.js?v=20261212e"></script>
+  <script src="./js/core/drill-principle.js?v=20261212e"></script>
+  <script src="./js/core/engine.js?v=20261212e"></script>
+  <script src="./js/core/pdf-sheet.js?v=20261212e"></script>
+  <script src="./js/core/grade-loader.js?v=20261212e"></script>
+  <script src="./js/core/interop-api.js?v=20261212e"></script>
 
   <!-- 2) 멀티 가족 데이터 · 통계 · 백업 계층 -->
-  <script src="./js/data/firebase-config.js?v=20261212d"></script>
-  <script src="./js/data/state.js?v=20261212d"></script>
-  <script src="./js/data/stats-engine.js?v=20261212d"></script>
-  <script src="./js/data/drive-backup.js?v=20261212d"></script>
-  <script type="module" src="./js/data/family-auth.js?v=20261212d"></script>
-  <script type="module" src="./js/data/firebase-sync.js?v=20261212d"></script>
+  <script src="./js/data/firebase-config.js?v=20261212e"></script>
+  <script src="./js/data/state.js?v=20261212e"></script>
+  <script src="./js/data/stats-engine.js?v=20261212e"></script>
+  <script src="./js/data/drive-backup.js?v=20261212e"></script>
+  <script type="module" src="./js/data/family-auth.js?v=20261212e"></script>
+  <script type="module" src="./js/data/firebase-sync.js?v=20261212e"></script>
 
   <!-- 3) 모바일 4탭 UI 계층 -->
-  <script src="./js/ui/sheet-preview-modal.js?v=20261212d"></script>
-  <script src="./js/ui/onboarding-modal.js?v=20261212d"></script>
-  <script src="./js/ui/settings-modal.js?v=20261212d"></script>
-  <script src="./js/ui/tab-builder.js?v=20261212d"></script>
-  <script src="./js/ui/tab-inapp.js?v=20261212d"></script>
-  <script src="./js/ui/tab-grading.js?v=20261212d"></script>
-  <script src="./js/ui/tab-stats.js?v=20261212d"></script>
-  <script src="./js/ui/tab-bank-admin.js?v=20261212d"></script>
-  <script src="./js/ui/app-shell.js?v=20261212d"></script>
+  <script src="./js/ui/sheet-preview-modal.js?v=20261212e"></script>
+  <script src="./js/ui/onboarding-modal.js?v=20261212e"></script>
+  <script src="./js/ui/settings-modal.js?v=20261212e"></script>
+  <script src="./js/ui/tab-builder.js?v=20261212e"></script>
+  <script src="./js/ui/tab-inapp.js?v=20261212e"></script>
+  <script src="./js/ui/tab-grading.js?v=20261212e"></script>
+  <script src="./js/ui/tab-stats.js?v=20261212e"></script>
+  <script src="./js/ui/tab-bank-admin.js?v=20261212e"></script>
+  <script src="./js/ui/app-shell.js?v=20261212e"></script>
 
   <script>
     if ('serviceWorker' in navigator) {
