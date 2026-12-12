@@ -9,7 +9,7 @@ import { CuteChibiHeroRig } from '../js/myth-3d.js';
 import { ArcadeManager } from './minigames.js?v=20261207e';
 import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
 import { buildHubGroup } from './world/map-hub.js?v=20261209q';
-import { buildDungeonGroup } from './world/map-dungeon.js?v=20261207l';
+import { buildDungeonGroup } from './world/map-dungeon.js?v=20261212c';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261207e';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
 

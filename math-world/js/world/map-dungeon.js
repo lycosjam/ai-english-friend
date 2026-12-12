@@ -1,14 +1,17 @@
 /* =========================================================
    js/world/map-dungeon.js · 산 던전(연산) & 사막 던전(상식) 공용 3D 맵 빌더
    - 15개 채굴 바위(점프 발판 3개 포함), 바위→흙→비석 3단계, 정상 보물상자
+   - monster-catalog 기반 그리스·로마 신화 군단(greekA~D) 및 기존 군단(monsterA/B) 자동 지원
    ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { createLabelSprite, toonMat, buildVoxelTree, buildVoxelCactus } from './three-utils.js?v=20261207l';
-import { buildMonsterNode } from './dungeon-monsters.js?v=20261207l';
+import { buildMonsterNode, MONSTER_WAVES } from './dungeon-monsters.js?v=20261212c';
 
 export function buildDungeonGroup(theme = 'mountain', rockCount = 15, maxHits = 6, savedNodesState = null, waveType = 'static') {
   const isDesert = theme === 'desert';
-  const normalizedWave = (waveType === 'monsterA' || waveType === 'monsterB') ? waveType : 'static';
+  const themeKey = isDesert ? 'desert' : 'mountain';
+  const themeWaves = MONSTER_WAVES[themeKey] || {};
+  const normalizedWave = (waveType && waveType !== 'static' && themeWaves[waveType]) ? waveType : 'static';
   const isMonsterWave = normalizedWave !== 'static';
   const grp = new THREE.Group();
   grp.name = isDesert ? 'DesertDungeon' : 'MountainDungeon';

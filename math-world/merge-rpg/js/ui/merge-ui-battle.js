@@ -1,11 +1,11 @@
 /**
- * merge-rpg/js/ui/merge-ui-battle.js (v3.0)
+ * merge-rpg/js/ui/merge-ui-battle.js (v3.1)
  * 풀스크린 3D 아레나 + 내부 플로팅 상단 스테이지 바 / 하단 소환·출격 독
  */
 import { CONSUMABLES, RULES, getTierBadgeText } from '../data/merge-config.js?v=20261211f';
 import { getHeroMeta } from '../data/merge-heroes.js?v=20261211f';
 import { getBoardTotalPower } from '../core/merge-roster.js?v=20261211f';
-import { getStageInfo } from '../core/merge-battle-sim.js?v=20261211f';
+import { getStageInfo } from '../core/merge-battle-sim.js?v=20261212c';
 import { mergeStore } from '../core/merge-store.js?v=20261211f';
 import { svgIcon, boosterIconName } from './merge-ui-icons.js?v=20261211f';
 
@@ -54,6 +54,10 @@ export function renderBattleTabHTML(state, uiState) {
     `;
   })() : '';
 
+  const stageLabel = stInfo.isBoss && stInfo.bossName
+    ? `ST.${stInfo.stage} · ${stInfo.bossName}`
+    : `제${arenaNum}경기장 · ST.${stInfo.stage}`;
+
   return `
     <div class="mrg-arena-wrap">
       <div class="mrg-arena-stage" data-role="arena-stage"></div>
@@ -63,7 +67,7 @@ export function renderBattleTabHTML(state, uiState) {
           <button type="button" class="mrg-stage-nav" data-action="stage-prev" ${inBattle || stageNum <= 1 ? 'disabled' : ''}>◀</button>
           <div class="mrg-stage-center">
             ${stInfo.isBoss ? `<span class="mrg-boss-chip">${svgIcon('crown', 13)} BOSS</span>` : ''}
-            <span class="mrg-stage-num">제${arenaNum}경기장 · ST.${stInfo.stage}</span>
+            <span class="mrg-stage-num">${stageLabel}</span>
             ${stInfo.isBoss && !bossDone ? `<span class="mrg-stage-reward-chip">+${RULES.BOSS_CLEAR_CASH}C</span>` : ''}
           </div>
           <button type="button" class="mrg-stage-nav" data-action="stage-next" ${inBattle || stageNum >= state.stage.current ? 'disabled' : ''}>▶</button>

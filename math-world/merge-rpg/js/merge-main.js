@@ -1,5 +1,5 @@
 /**
- * merge-rpg/js/merge-main.js (v3.0)
+ * merge-rpg/js/merge-main.js (v3.1)
  * 올림포스 15칸 원스크린 순수 변신 머지 RPG 통합 진입·종료 컨트롤러
  * - window.WorldApp.mergeRpg 공개 인터페이스 100% 호환 (app.js & parent-settings.js 직결)
  */
@@ -11,12 +11,12 @@ import {
   summonUnit, moveOrMergeSlot, placeOverflowToBoard, findMergeablePairs
 } from './core/merge-roster.js?v=20261211f';
 import { buyTickets, buyConsumable, selectBattleConsumable } from './core/merge-shop.js?v=20261211f';
-import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261211f';
-import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261211f';
+import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261212c';
+import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261212c';
 import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261211f';
 import { svgIcon, heroPortraitSvg } from './ui/merge-ui-icons.js?v=20261211f';
 import { renderHudHTML, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261211f';
-import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261211f';
+import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261212c';
 import { renderCodexTabHTML, renderCodexHeroPreviewHTML } from './ui/merge-ui-summon.js?v=20261211f';
 import { renderShopTabHTML } from './ui/merge-ui-shop.js?v=20261211f';
 import { renderTutorialBannerHTML } from './ui/merge-ui-tutorial.js?v=20261211f';
@@ -291,7 +291,6 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
         refs.content.innerHTML = renderBattleTabHTML(s, ui);
         mountArenaStage();
       } else {
-        // 3D 캔버스 유지하면서 버튼·오버레이 수치만 깔끔히 갱신
         const prevCanvas = refs.content.querySelector('[data-role="arena-stage"]');
         refs.content.innerHTML = renderBattleTabHTML(s, ui);
         const newHost = refs.content.querySelector('[data-role="arena-stage"]');
@@ -596,7 +595,6 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
     handleBackAction();
   };
 
-  // 단독 실행(merge-rpg/index.html) 시 안드로이드 뒤로가기/스와이프 가로채기
   let onStandalonePopState = null;
   let onStandaloneTouchInit = null;
   if (!integrated) {
@@ -617,7 +615,6 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
 
     onStandalonePopState = () => {
       if (!active) return;
-      // 전투 대기 화면에서 뒤로가기를 누르면 수학 월드(../index.html)로 나감
       const atTopLevel = (
         !refs.modalOv.classList.contains('is-open') &&
         !ui.simOpen &&
@@ -644,6 +641,7 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
   });
 
   const timerId = setInterval(() => {
+    if (document.visibilityState === 'hidden') return;
     const s = mergeStore.state;
     if (s.playTimer.locked) return;
     const tick = mergeStore.tickPlayTimer(1, Boolean(sim && sim.running));

@@ -1,18 +1,20 @@
 /**
- * merge-rpg/js/core/merge-battle-sim.js (v3.0)
+ * merge-rpg/js/core/merge-battle-sim.js (v3.1)
  * 15칸 보드 전원 출격 자동 전투 엔진 (3D 전장 + headless balance-sim 공용)
+ * - 통합 monster-catalog.js 연동: 그리스·로마 신화 12종 + 기존 12종(총 24종) 5챕터 순환
  */
 import {
   BOARD_SLOTS, MONSTERS, RULES, SKILLS, getStageMultiplier
-} from '../data/merge-config.js?v=20261211f';
+} from '../data/merge-config.js?v=20261212c';
+import { MERGE_CHAPTER_POOLS } from '../../../js/world/monster-catalog.js?v=20261212c';
 import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261211f';
 import { consumeSelectedBooster } from './merge-shop.js?v=20261211f';
 import { mergeStore } from './merge-store.js?v=20261211f';
 
-const ARENA_MONSTER_POOLS = {
-  1: ['slime', 'goblin', 'golem', 'bat', 'wolf', 'yeti'],
-  2: ['scorp', 'lizard', 'giant', 'scarab', 'mummy', 'sphinx']
-};
+function getChapterForTotalStage(totalStage) {
+  const chapterIdx = Math.floor(Math.max(0, totalStage - 1) / 20) % MERGE_CHAPTER_POOLS.length;
+  return MERGE_CHAPTER_POOLS[chapterIdx] || MERGE_CHAPTER_POOLS[0];
+}
 
 export function getStageInfo(stageNum, arenaNum = 1) {
   const arena = Math.max(1, Math.floor(Number(arenaNum) || 1));
@@ -21,7 +23,8 @@ export function getStageInfo(stageNum, arenaNum = 1) {
   const mod = totalStage % 5;
   const isBoss = (mod === 0);
   const mult = getStageMultiplier(stage, arena);
-  const pool = ARENA_MONSTER_POOLS[((arena - 1) % 2) + 1];
+  const chapter = getChapterForTotalStage(totalStage);
+
   let waveCount = 1, perWave = 3, escortCount = 0;
   if (isBoss) {
     waveCount = 1; escortCount = 2; perWave = 3;
@@ -35,7 +38,11 @@ export function getStageInfo(stageNum, arenaNum = 1) {
     waveCount = 2; perWave = 4;
   }
   const monsterCount = waveCount * perWave;
-  const bossMonsterId = pool[(Math.floor(totalStage / 5) - 1 + pool.length) % pool.length];
+  const bossIdxInChapter = Math.floor(((totalStage - 1) % 20) / 5);
+  const bossPool = chapter.bosses && chapter.bosses.length ? chapter.bosses : chapter.regular;
+  const bossMonsterId = bossPool[bossIdxInChapter % bossPool.length];
+  const bossMeta = MONSTERS.find((m) => m.id === bossMonsterId) || MONSTERS[0];
+
   return {
     arena,
     stage,
@@ -45,7 +52,10 @@ export function getStageInfo(stageNum, arenaNum = 1) {
     perWave,
     escortCount,
     monsterCount,
-    bossMonsterId
+    bossMonsterId,
+    bossName: bossMeta ? bossMeta.name : '',
+    chapterId: chapter.id,
+    chapterName: chapter.name
   };
 }
 
@@ -164,7 +174,8 @@ export class MergeBattleSim {
     const totalStage = (arena - 1) * RULES.MAX_STAGE_PER_ARENA + stage;
     const mult = getStageMultiplier(stage, arena);
     const mod = totalStage % 5;
-    const pool = ARENA_MONSTER_POOLS[((arena - 1) % 2) + 1];
+    const chapter = getChapterForTotalStage(totalStage);
+    const pool = chapter.regular;
 
     // 5스테이지 순환(보스/3정예/6무리/4균형/8떼거지) 실전 체감 난이도 균일화 보정
     const modMults = [1.12, 0.95, 0.95, 0.97, 1.01];
@@ -173,8 +184,12 @@ export class MergeBattleSim {
     const totalAtk = 115 * mult * mAdj;
 
     if (mod === 0) {
-      const bossId = pool[(Math.floor(totalStage / 5) - 1 + pool.length) % pool.length];
-      const escortId = pool[totalStage % pool.length];
+      const bossIdx = Math.floor(((totalStage - 1) % 20) / 5);
+      const bossPool = chapter.bosses && chapter.bosses.length ? chapter.bosses : pool;
+      const escortPool = chapter.escorts && chapter.escorts.length ? chapter.escorts : pool;
+      const bossId = bossPool[bossIdx % bossPool.length];
+      const escortIdL = escortPool[bossIdx % escortPool.length];
+      const escortIdR = escortPool[(bossIdx + 1) % escortPool.length];
       const bossHp = Math.round(totalHp * 0.60);
       const bossAtk = Math.round(totalAtk * 0.52);
       const escHp = Math.round(totalHp * 0.20);
@@ -185,11 +200,11 @@ export class MergeBattleSim {
           isBoss: true, hp: bossHp, atk: bossAtk,
           spd: 0.80, range: 1.55, x: 0, z: -2.45, scale: 1.55
         }),
-        this._makeEnemy(escortId, {
+        this._makeEnemy(escortIdL, {
           isBoss: false, hp: escHp, atk: escAtk,
           spd: 0.90, range: 1.15, x: -1.25, z: -1.45, scale: 0.90
         }),
-        this._makeEnemy(escortId, {
+        this._makeEnemy(escortIdR, {
           isBoss: false, hp: escHp, atk: escAtk,
           spd: 0.90, range: 1.15, x: 1.25, z: -1.45, scale: 0.90
         })
@@ -198,10 +213,10 @@ export class MergeBattleSim {
 
     // 5스테이지 순환 마릿수 패턴: 1(3정예) -> 2(6무리) -> 3(4균형) -> 4(8떼거지) -> 5(보스+호위2)
     let waveCount = 1, perWave = 3, unitScale = 1.08;
-    if (mod === 1)      { waveCount = 1; perWave = 3; unitScale = 1.12; }
+    if (mod === 1) { waveCount = 1; perWave = 3; unitScale = 1.12; }
     else if (mod === 2) { waveCount = 2; perWave = 3; unitScale = 0.94; }
     else if (mod === 3) { waveCount = 1; perWave = 4; unitScale = 1.02; }
-    else                { waveCount = 2; perWave = 4; unitScale = 0.88; }
+    else { waveCount = 2; perWave = 4; unitScale = 0.88; }
 
     const nTotal = waveCount * perWave;
     const hpEach = Math.max(20, Math.round(totalHp / nTotal));
@@ -211,7 +226,7 @@ export class MergeBattleSim {
     for (let w = 0; w < waveCount; w++) {
       const wave = [];
       for (let i = 0; i < perWave; i++) {
-        const mId = pool[(totalStage + w + i) % pool.length];
+        const mId = pool[(totalStage + w * 2 + i) % pool.length];
         const x = (i - (perWave - 1) / 2) * 1.18;
         const z = -1.65 - (i % 2) * 0.25;
         wave.push(this._makeEnemy(mId, {

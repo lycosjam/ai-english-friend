@@ -89,10 +89,14 @@
 
   function getWaveBannerLabel(theme, waveType) {
     if (theme === 'desert') {
+      if (waveType === 'greekB') return '⚙️ 올림포스 청동군';
+      if (waveType === 'greekD') return '🔥 하데스 명계군';
       if (waveType === 'monsterA') return '🦎 모래 파충류·벌레군';
       if (waveType === 'monsterB') return '🏛️ 고대 유적 수호자군';
       return '';
     }
+    if (waveType === 'greekA') return '🏛️ 크레타 미궁군';
+    if (waveType === 'greekC') return '🦁 헤라클레스 12과업군';
     if (waveType === 'monsterA') return '🌿 숲속 정령군';
     if (waveType === 'monsterB') return '❄️ 설산 야수군';
     return '';

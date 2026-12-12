@@ -1,6 +1,7 @@
 /* =========================================================
    js/state.js · 올림포스 3D 수학 월드 전용 상태 관리 (기존 올림푸스 게임과 100% 독립)
    - math-bank 아이 프로필(p1=2학년, p2=1학년 · 이름/학년/목록) 자동 동기화 연동
+   - 산·사막 던전 5주기 몬스터 순환(바위 + 그리스 신화 2군단 + 기존 2군단) 지원
    ========================================================= */
 (function (global) {
   'use strict';
@@ -20,12 +21,13 @@
   const DUNGEON_QUESTION_COUNT = 10;
   const CASH_PER_QUESTION = 5;
   const LEVEL_UP_BONUS_CASH = 25;
+  const DUNGEON_WAVE_CYCLE_LEN = 5;
 
   const RARITY_ECONOMY = {
-    common: { id: 'common', label: '일반', price: 100, hits: 6, attack: 1, itemWeight: 20, color: '#22C55E', bg: '#DCFCE7' },
-    rare: { id: 'rare', label: '희귀', price: 300, hits: 4, attack: 2, itemWeight: 10, color: '#3B82F6', bg: '#DBEAFE' },
-    epic: { id: 'epic', label: '영웅', price: 700, hits: 2, attack: 3, itemWeight: 4, color: '#9333EA', bg: '#F3E8FF' },
-    legendary: { id: 'legendary', label: '전설', price: 1500, hits: 1, attack: 5, itemWeight: 1, color: '#F59E0B', bg: '#FEF3C7' }
+    common:    { id: 'common',    label: '일반', price: 100,  hits: 6, attack: 1, itemWeight: 20, color: '#22C55E', bg: '#DCFCE7' },
+    rare:      { id: 'rare',      label: '희귀', price: 300,  hits: 4, attack: 2, itemWeight: 10, color: '#3B82F6', bg: '#DBEAFE' },
+    epic:      { id: 'epic',      label: '영웅', price: 700,  hits: 2, attack: 3, itemWeight: 4,  color: '#9333EA', bg: '#F3E8FF' },
+    legendary: { id: 'legendary', label: '전설', price: 1500, hits: 1, attack: 5, itemWeight: 1,  color: '#F59E0B', bg: '#FEF3C7' }
   };
 
   function getTodayDateStr() {
@@ -186,8 +188,8 @@
           }
           if (p.dungeonCycle && typeof p.dungeonCycle === 'object') {
             base.dungeonCycle = {
-              mountain: ((Math.floor(Number(p.dungeonCycle.mountain) || 0) % 3) + 3) % 3,
-              desert: ((Math.floor(Number(p.dungeonCycle.desert) || 0) % 3) + 3) % 3
+              mountain: ((Math.floor(Number(p.dungeonCycle.mountain) || 0) % DUNGEON_WAVE_CYCLE_LEN) + DUNGEON_WAVE_CYCLE_LEN) % DUNGEON_WAVE_CYCLE_LEN,
+              desert: ((Math.floor(Number(p.dungeonCycle.desert) || 0) % DUNGEON_WAVE_CYCLE_LEN) + DUNGEON_WAVE_CYCLE_LEN) % DUNGEON_WAVE_CYCLE_LEN
             };
           }
           if (Array.isArray(p.desertSeenIds)) base.desertSeenIds = uniq(p.desertSeenIds);
@@ -234,8 +236,6 @@
     base.stageIndex = base.stageIndexByGrade[base.grade];
     const curMax = base.grade === 2 ? g2Max : g1Max;
     base.maxStageIndex = Math.max(base.stageIndex, Math.min(curMax - 1, base.maxStageIndex));
-
-    // 5단계 단판 별 보상 체계: 별 누적·자동 해금 미사용
 
     if (!base.g2ResetV4Done) {
       if (base.grade === 2) {
@@ -547,10 +547,13 @@
     const s = get();
     const key = theme === 'desert' ? 'desert' : 'mountain';
     s.dungeonCycle = s.dungeonCycle || { mountain: 0, desert: 0 };
-    const cycle = ((Math.floor(Number(s.dungeonCycle[key]) || 0) % 3) + 3) % 3;
-    if (cycle === 1) return 'monsterA';
-    if (cycle === 2) return 'monsterB';
-    return 'static';
+    const cycle = ((Math.floor(Number(s.dungeonCycle[key]) || 0) % DUNGEON_WAVE_CYCLE_LEN) + DUNGEON_WAVE_CYCLE_LEN) % DUNGEON_WAVE_CYCLE_LEN;
+    if (key === 'desert') {
+      const order = ['static', 'greekB', 'monsterA', 'greekD', 'monsterB'];
+      return order[cycle] || 'static';
+    }
+    const order = ['static', 'greekA', 'monsterA', 'greekC', 'monsterB'];
+    return order[cycle] || 'static';
   }
 
   function calcQuestionCash(customAmount) {
@@ -831,7 +834,6 @@
     const prog = ensureMountainProgressSlot(s, g, targetIdx);
     const ratio = correct / total;
 
-    // 5단계 단판 별 보상 체계 (완화안: 완주만 해도 최소 1별 + 상자 1개, 만점 시 5별 + 상자 2개)
     let stars = 1;
     let tier = 'star1';
     let tierLabel = '끝까지 해냈어!';
@@ -853,7 +855,6 @@
     const earnedBoxes = isDailyPeak ? baseBoxes : 0;
     s.dailyMountainClears = { date: daily.date, count: daily.count + 1 };
 
-    // 최고 단판 별 기록만 보존 (자동 진급·강등 없음)
     const prevBestStars = Math.max(0, Math.min(5, Math.floor(Number(prog.stars) || 0)));
     prog.stars = Math.max(prevBestStars, stars);
     prog.failStreak = 0;
@@ -864,7 +865,7 @@
     s.dungeonClears += 1;
     s.totalSolved += total;
     s.dungeonCycle = s.dungeonCycle || { mountain: 0, desert: 0 };
-    s.dungeonCycle.mountain = (((Math.floor(Number(s.dungeonCycle.mountain) || 0) + 1) % 3) + 3) % 3;
+    s.dungeonCycle.mountain = (((Math.floor(Number(s.dungeonCycle.mountain) || 0) + 1) % DUNGEON_WAVE_CYCLE_LEN) + DUNGEON_WAVE_CYCLE_LEN) % DUNGEON_WAVE_CYCLE_LEN;
     s.activeDungeon = null;
     save();
 
@@ -934,7 +935,7 @@
     const total = Math.max(1, Number(totalQuestions) || DUNGEON_QUESTION_COUNT);
     s.totalSolved += total;
     s.dungeonCycle = s.dungeonCycle || { mountain: 0, desert: 0 };
-    s.dungeonCycle.desert = (((Math.floor(Number(s.dungeonCycle.desert) || 0) + 1) % 3) + 3) % 3;
+    s.dungeonCycle.desert = (((Math.floor(Number(s.dungeonCycle.desert) || 0) + 1) % DUNGEON_WAVE_CYCLE_LEN) + DUNGEON_WAVE_CYCLE_LEN) % DUNGEON_WAVE_CYCLE_LEN;
     save();
     return { correctCount: Math.max(0, Number(correctCount) || 0), totalQuestions: total };
   }
@@ -1129,7 +1130,6 @@
     return false;
   }
 
-
   function swapRawLocalStorageKeys(keyA, keyB) {
     try {
       const valA = global.localStorage.getItem(keyA);
@@ -1143,14 +1143,11 @@
 
   function swapProfilesData() {
     save();
-    // 1) 자동 안전 백업 먼저 생성
     saveSnapshot();
 
     const p1Before = loadProfileById('p1');
     const p2Before = loadProfileById('p2');
 
-    // 이름·학년 메타는 각 슬롯(p1=아이1·2학년, p2=아이2·1학년)의 고유 기준을 유지하고
-    // 게임 데이터(캐쉬, 장비, 영웅, 단계기록, 포켓몬, 상자, 던전진행 등)만 서로 맞바꿈
     const nextP1 = clone(p2Before);
     nextP1.name = p1Before.name;
     nextP1.grade = p1Before.grade;
@@ -1164,14 +1161,12 @@
     saveProfileById('p1', nextP1);
     saveProfileById('p2', nextP2);
 
-    // 2) 마이홈 · 머지 RPG · 플레이시간 · 게임장 · 사막 영단어 저장소도 함께 맞바꿈
     swapRawLocalStorageKeys('math_world_myhome_v2_p1', 'math_world_myhome_v2_p2');
     swapRawLocalStorageKeys('math_world_merge_v1_p1', 'math_world_merge_v1_p2');
     swapRawLocalStorageKeys(PLAY_TIME_USED_PREFIX + 'p1', PLAY_TIME_USED_PREFIX + 'p2');
     swapRawLocalStorageKeys('mw2_arcade_store_p_p1', 'mw2_arcade_store_p_p2');
     swapRawLocalStorageKeys('mw_desert_daily_words_v1_p1', 'mw_desert_daily_words_v1_p2');
 
-    // 3) 현재 선택된 프로필도 반대 슬롯으로 자동 전환해 아이가 쓰던 캐릭터·장비 화면이 그대로 이어지게 함
     if (activeProfileId === 'p1') activeProfileId = 'p2';
     else if (activeProfileId === 'p2') activeProfileId = 'p1';
 

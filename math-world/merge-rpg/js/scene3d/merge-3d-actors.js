@@ -1,39 +1,17 @@
 /**
- * merge-rpg/js/scene3d/merge-3d-actors.js (v3.0)
+ * merge-rpg/js/scene3d/merge-3d-actors.js (v3.1)
  * 15칸 보드 3D 그리스 영웅(CuteChibiHeroRig 안전 래퍼 + 단계 스케일 + 대표 장비 + 발밑 숫자 배지 + 등급 링)
- * + 복셀 몬스터 12종 + 전투용 HP/스킬 게이지
+ * + 통합 monster-catalog.js 복셀 몬스터 24종(그리스 신화 12종 포함) + 전투용 HP/스킬 게이지
  */
 import { SKILLS, getTierBadgeText, getTierInfo } from '../data/merge-config.js?v=20261211f';
 import { getHeroMeta } from '../data/merge-heroes.js?v=20261211f';
+import {
+  MONSTER_PARTS,
+  MONSTER_CATALOG_MAP,
+  getMonsterMatOpts
+} from '../../../js/world/monster-catalog.js?v=20261212c';
 
-const golemParts = (b, h, sh, a, l, co, ey, op) => [
-  ['b', [1.2, 1.1, .84], [0, 1.07, 0], b], ['b', [.66, .54, .6], [0, 1.8, .04], h],
-  ['B', [.48, .32, .52], [.76, 1.49, 0], sh], ['B', [.39, .93, .43], [.83, .88, .12], a],
-  ['B', [.41, .56, .47], [.34, .28, 0], l], ['o', [.23], [0, 1.09, .43], co, op], ['B', [.16, .1, .08], [.16, 1.82, .33], ey, op]
-];
-const E = 0x0F172A;
-const MONSTER_PARTS = {
-  slime: [['s',[.56],[0,.44,0],0x22C55E,'s',0,[1.1,.82,1.05]],['b',[.68,.24,.68],[0,.14,0],0x16A34A],['B',[.14,.16,.08],[.18,.48,.5],E,'n'],['B',[.06,.06,.04],[.21,.52,.54],0xFFFFFF,'n'],['b',[.08,.22,.08],[0,.94,0],0x15803D],['b',[.28,.08,.16],[.14,1.04,0],0x4ADE80,0,[0,0,.35]]],
-  goblin: [['y',[.46,.5,1.02,8],[0,.68,0],0x78350F],['y',[.5,.52,.2,8],[0,1.24,0],0x22C55E],['C',[.12,.3,5],[.24,1.44,.05],0xF59E0B,0,[0,0,-.25]],['B',[.16,.12,.08],[.17,.84,.44],0xFEF08A,'y'],['B',[.22,.46,.22],[.56,.66,.08],0x92400E,0,[.3,0,-.25]],['B',[.24,.22,.28],[.22,.12,.04],0x451A03]],
-  golem: golemParts(0x64748B,0x475569,0x22C55E,0x78716C,0x57534E,0x38BDF8,0x7DD3FC,'c'),
-  giant: golemParts(0xD97706,0xB45309,0xFACC15,0xCA8A04,0x92400E,0xFEF08A,0xFEF08A,'y'),
-  yeti: [...golemParts(0xF8FAFC,0xE0F2FE,0xBAE6FD,0xE2E8F0,0xCBD5E1,0x38BDF8,0xFEF08A,'y'),['b',[.54,.32,.12],[0,1.78,.36],0x38BDF8],['C',[.14,.36,5],[.36,2.2,.06],0x94A3B8,0,[0,0,-.45]]],
-  bat: [['s',[.42],[0,.42,0],0x581C87],['C',[.13,.28,4],[.2,.84,0],0x3B0764,0,[0,0,-.25]],['B',[.62,.28,.08],[.56,.5,-.05],0x7E22CE,0,[0,-.25,-.28]],['B',[.13,.13,.08],[.14,.46,.38],0xFACC15,'y']],
-  wolf: [['b',[.64,.54,1.08],[0,.62,-.04],0x93C5FD],['b',[.54,.48,.52],[0,.94,.54],0xE0F2FE],['b',[.28,.22,.3],[0,.84,.88],0xBAE6FD],['C',[.11,.26,4],[.18,1.28,.48],0x3B82F6],['c',[.14,.36,5],[0,1.02,-.08],0x38BDF8,'c'],['b',[.2,.2,.46],[0,.82,-.7],0xDBEAFE,0,[.45,0,0]],['B',[.18,.42,.18],[.22,.21,.34],0x60A5FA],['B',[.18,.42,.18],[.22,.21,-.38],0x60A5FA],['B',[.12,.1,.06],[.14,.98,.8],0x0EA5E9,'c']],
-  scorp: [['b',[.64,.34,.78],[0,.3,0],0xEA580C],['B',[.22,.18,.46],[.38,.32,.44],0xF97316,0,[0,.3,0]],['b',[.2,.44,.2],[0,.54,-.44],0xC2410C,0,[.35,0,0]],['b',[.18,.36,.18],[0,.86,-.3],0xEA580C,0,[-.55,0,0]],['c',[.11,.26,5],[0,.96,-.08],0xFACC15,'y',[1.1,0,0]],['B',[.11,.11,.06],[.16,.38,.4],E,'n']],
-  lizard: [['b',[.64,.44,1.06],[0,.46,0],0x65A30D],['b',[.52,.38,.56],[0,.68,.62],0x84CC16],['y',[.56,.56,.08,8],[0,.68,.36],0xF59E0B,0,[Math.PI/2,0,0]],['b',[.22,.2,.74],[0,.38,-.82],0x4D7C0F,0,[.18,0,0]],['B',[.2,.28,.22],[.36,.14,.3],0x4D7C0F],['B',[.2,.28,.22],[.36,.14,-.3],0x4D7C0F],['B',[.13,.13,.08],[.18,.74,.88],0xFACC15,'y']],
-  scarab: [['s',[.48],[0,.42,0],0xFACC15,'m',0,[1.05,.72,1.25]],['b',[.24,.14,.72],[0,.66,-.02],0x06B6D4,'t'],['c',[.1,.3,4],[0,.56,.58],0xF59E0B,0,[.7,0,0]],['B',[.14,.16,.14],[.42,.16,.22],0x78350F],['B',[.14,.16,.14],[.42,.16,-.22],0x78350F],['B',[.1,.1,.06],[.16,.44,.56],E,'n']],
-  mummy: [['b',[.64,.74,.46],[0,.8,0],0xFEF3C7],['b',[.56,.54,.52],[0,1.44,0],0xFDE68A],['b',[.58,.14,.54],[0,1.62,0],0xF59E0B],['b',[.44,.16,.08],[0,1.42,.24],0x1E293B,'n'],['B',[.12,.1,.06],[.12,1.42,.28],0x34D399,'g'],['B',[.2,.2,.66],[.42,.96,.34],0xFEF3C7],['B',[.24,.44,.26],[.18,.22,0],0xE7E5E4]],
-  sphinx: [['b',[1.06,.84,1.38],[0,.66,-.06],0xEAB308,'m'],['b',[.68,.66,.66],[0,1.44,.56],0xFACC15,'m'],['b',[1.14,.72,.42],[0,1.48,.4],0x1D4ED8],['b',[1.18,.16,.46],[0,1.66,.42],0xFDE047],['b',[1.18,.14,.46],[0,1.32,.42],0xFDE047],['B',[.28,.26,.72],[.36,.16,.78],0xCA8A04],['B',[.34,.48,.46],[.38,.24,-.52],0xCA8A04],['B',[.15,.11,.08],[.16,1.48,.9],0x38BDF8,'c']]
-};
-
-const MOPT = {
-  y: { emissive: 0xFACC15, emissiveIntensity: 0.75 },
-  c: { emissive: 0x38BDF8, emissiveIntensity: 0.80 },
-  g: { emissive: 0x22C55E, emissiveIntensity: 0.75 },
-  t: { emissive: 0x0891B2, emissiveIntensity: 0.45 }
-};
-
+const IS_MOBILE_MERGE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1);
 const _badgeTextureCache = new Map();
 
 function getHeroNameplateTexture(THREE, badgeText, heroName, tierColor, branch) {
@@ -148,10 +126,10 @@ function buildFallbackHeroGroup(THREE, meta) {
   const c3 = parseInt((meta.colors[2] || '#1e3a8a').slice(1), 16);
   const body = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.70, 0.46), new THREE.MeshToonMaterial({ color: c1 }));
   body.position.y = 0.54;
-  body.castShadow = true;
+  body.castShadow = !IS_MOBILE_MERGE;
   const head = new THREE.Mesh(new THREE.SphereGeometry(0.36, 12, 10), new THREE.MeshToonMaterial({ color: 0xFDE68A }));
   head.position.y = 1.22;
-  head.castShadow = true;
+  head.castShadow = !IS_MOBILE_MERGE;
   const cap = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshToonMaterial({ color: c3 }));
   cap.position.y = 1.25;
   grp.add(body, head, cap);
@@ -181,7 +159,13 @@ export function buildHeroActor3D(THREE, CuteChibiHeroRig, unit, slotIdx) {
       };
       try { window.localStorage.setItem('olympus_3d_unequip_v1', JSON.stringify(runtimeUnequip)); } catch (_) {}
       rig = new CuteChibiHeroRig(eq);
-      if (typeof rig.dispose === 'function') rig.dispose(); // 전역 activeRigs 분리
+      // activeRigs 전역 목록에서만 분리 (지오메트리·재질은 유지)
+      if (rig && rig.root && typeof rig.dispose === 'function') {
+        const savedRoot = rig.root;
+        rig.root = null;
+        rig.dispose();
+        rig.root = savedRoot;
+      }
     } catch (_) {
       rig = null;
     } finally {
@@ -195,7 +179,7 @@ export function buildHeroActor3D(THREE, CuteChibiHeroRig, unit, slotIdx) {
   if (!rig) rig = buildFallbackHeroGroup(THREE, meta);
   const s = 0.84 * (tierInfo.scale3d || 0.85);
   rig.root.scale.setScalar(s);
-  rig.root.rotation.y = unit.branch === 'ranged' ? -0.24 : 0.24; // 대기 중 얼굴·무기가 잘 보이는 사선 정면
+  rig.root.rotation.y = unit.branch === 'ranged' ? -0.24 : 0.24;
   root.add(rig.root);
 
   // 근거리(주황) / 원거리(하늘) 계열 구분 바닥 링
@@ -225,7 +209,7 @@ export function buildHeroActor3D(THREE, CuteChibiHeroRig, unit, slotIdx) {
     root.add(aura);
   }
 
-  // 발밑 단계 + 이름 배지 ('1 아폴론', '2 테세우스', '9+1 제우스')
+  // 발밑 단계 + 이름 배지
   const badgeText = getTierBadgeText(unit.tier, unit.transcend || 0);
   const badgeTex = getHeroNameplateTexture(THREE, badgeText, meta.name, tierInfo.color, unit.branch);
   const badgeMat = new THREE.SpriteMaterial({ map: badgeTex, transparent: true, depthTest: false });
@@ -289,13 +273,14 @@ export function buildMonsterActor3D(THREE, enemy) {
   const root = new THREE.Group();
   const bodyGrp = new THREE.Group();
   const parts = MONSTER_PARTS[enemy.monsterId] || MONSTER_PARTS.slime;
+  const catalogMeta = MONSTER_CATALOG_MAP[enemy.monsterId] || null;
   const flashMats = [];
   const matCache = new Map();
 
   const getMat = (c, o) => {
     const k = `${c}|${o || ''}`;
     if (!matCache.has(k)) {
-      const m = new THREE.MeshToonMaterial(Object.assign({ color: c }, MOPT[o] || {}));
+      const m = new THREE.MeshToonMaterial(Object.assign({ color: c }, getMonsterMatOpts(o, true)));
       matCache.set(k, m);
       flashMats.push({ mat: m, baseE: m.emissive.getHex(), baseI: m.emissiveIntensity || 0 });
     }
@@ -316,7 +301,7 @@ export function buildMonsterActor3D(THREE, enemy) {
       m.position.set(p[0] * sg, p[1], p[2]);
       if (r) m.rotation.set(r[0], r[1] * sg, r[2] * sg);
       if (sc) m.scale.set(sc[0], sc[1], sc[2]);
-      if (o !== 'n') m.castShadow = true;
+      if (o !== 'n' && !IS_MOBILE_MERGE) m.castShadow = true;
       bodyGrp.add(m);
     }
   }
@@ -343,8 +328,9 @@ export function buildMonsterActor3D(THREE, enemy) {
   slowRing.visible = false;
   root.add(slowRing);
 
+  const hoverY = catalogMeta && catalogMeta.hover ? catalogMeta.hover * sc : 0;
   const hud = createHudSprite(THREE, false, enemy.isBoss, false);
-  hud.position.set(0, enemy.isBoss ? 2.45 : 1.38, 0);
+  hud.position.set(0, (enemy.isBoss ? 2.45 : 1.38) + hoverY, 0);
   hud.visible = false;
   updateHudSprite(hud, enemy.hp, enemy.maxHp);
   root.add(hud);
@@ -358,6 +344,7 @@ export function buildMonsterActor3D(THREE, enemy) {
     slowRing,
     hud,
     flashMats,
+    hoverY,
     hopSeed: Math.random() * 6
   };
 }
@@ -365,14 +352,14 @@ export function buildMonsterActor3D(THREE, enemy) {
 export function disposeObject3D(obj) {
   if (!obj) return;
   obj.traverse((ch) => {
-    if (ch.geometry) {
+    if (ch.geometry && !(ch.geometry.userData && ch.geometry.userData._sharedGeo)) {
       try { ch.geometry.dispose(); } catch (_) {}
     }
     if (ch.material) {
       const mats = Array.isArray(ch.material) ? ch.material : [ch.material];
       mats.forEach((m) => {
-        if (!m) return;
-        if (m.map && !(m.userData && m.userData.sharedTexture)) {
+        if (!m || (m.userData && m.userData._sharedMat)) return;
+        if (m.map && !(m.userData && m.userData.sharedTexture) && !(m.map.userData && m.map.userData._sharedTex)) {
           try { m.map.dispose(); } catch (_) {}
         }
         try { m.dispose(); } catch (_) {}

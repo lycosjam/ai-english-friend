@@ -1,7 +1,11 @@
 /**
- * merge-rpg/js/data/merge-config.js (v3.0)
- * 올림포스 15칸(5x3) 순수 변신 머지 RPG — 2갈래 9단계, 규칙, 1판 부스터 3종, 몬스터 12종
+ * merge-rpg/js/data/merge-config.js (v3.1)
+ * 올림포스 15칸(5x3) 순수 변신 머지 RPG — 2갈래 9단계, 규칙, 1판 부스터 3종, 통합 몬스터 24종(그리스 12종 포함)
  */
+import {
+  MONSTER_CATALOG,
+  MONSTER_CATALOG_MAP
+} from '../../../js/world/monster-catalog.js?v=20261212c';
 
 export const MAX_TIER = 9;
 export const BOARD_COLS = 5;
@@ -45,7 +49,7 @@ export const ROLES = {
 
 export const SKILLS = {
   atk_buff: { id: 'atk_buff', name: '공격력 증가', short: '공증', color: '#f59e0b', hex: 0xf59e0b, desc: '3.5초간 아군 전체 공격력 +8%', duration: 3.5, atkBonus: 0.08 },
-  slow:     { id: 'slow',     name: '적 느리게',   short: '감속', color: '#06b6d4', hex: 0x38bdf8, desc: '3초간 주변 적 이동·공속 -8%', duration: 3.0, slowRate: 0.08, radius: 2.35 },
+  slow:     { id: 'slow',     name: '적 느리게',   short: '감속', color: '#06b6d4', hex: 0x38bdf8, desc: '3초간 주변 적 이동·공속 -8%',  duration: 3.0, slowRate: 0.08, radius: 2.35 },
   aoe:      { id: 'aoe',      name: '광역 공격',   short: '광역', color: '#ef4444', hex: 0xef4444, desc: '주변 모든 적에게 ATK 130% 피해', multiplier: 1.30, radius: 2.45 }
 };
 
@@ -121,22 +125,8 @@ export const CONSUMABLES = {
   }
 };
 
-export const MONSTERS = [
-  { id: 'slime',  name: '숲 슬라임',     color: '#22c55e', accent: '#4ade80', hover: 0 },
-  { id: 'goblin', name: '통나무 도깨비', color: '#78350f', accent: '#a16207', hover: 0 },
-  { id: 'golem',  name: '바위 골렘',     color: '#64748b', accent: '#38bdf8', hover: 0 },
-  { id: 'bat',    name: '꼬마 박쥐',     color: '#581c87', accent: '#a855f7', hover: 0.38 },
-  { id: 'wolf',   name: '얼음 늑대',     color: '#60a5fa', accent: '#bae6fd', hover: 0 },
-  { id: 'yeti',   name: '눈보라 예티',   color: '#e2e8f0', accent: '#38bdf8', hover: 0 },
-  { id: 'scorp',  name: '아기 전갈',     color: '#ea580c', accent: '#fb923c', hover: 0 },
-  { id: 'lizard', name: '사막 도마뱀',   color: '#65a30d', accent: '#84cc16', hover: 0 },
-  { id: 'giant',  name: '모래 거인',     color: '#d97706', accent: '#f59e0b', hover: 0 },
-  { id: 'scarab', name: '황금 풍뎅이',   color: '#facc15', accent: '#06b6d4', hover: 0.08 },
-  { id: 'mummy',  name: '미라 병사',     color: '#fde68a', accent: '#34d399', hover: 0 },
-  { id: 'sphinx', name: '황금 스핑크스', color: '#eab308', accent: '#38bdf8', hover: 0 }
-];
-
-export const MONSTER_MAP = Object.fromEntries(MONSTERS.map((m) => [m.id, m]));
+export const MONSTERS = MONSTER_CATALOG;
+export const MONSTER_MAP = MONSTER_CATALOG_MAP;
 
 export function getTierInfo(tier) {
   const t = Math.max(1, Math.min(MAX_TIER, Math.floor(Number(tier) || 1)));

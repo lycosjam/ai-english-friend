@@ -1,12 +1,13 @@
 /**
- * merge-rpg/js/scene3d/merge-3d-stage.js (v3.0)
+ * merge-rpg/js/scene3d/merge-3d-stage.js (v3.1)
  * Three.js 단일 WebGL 3D 전장: 5x3(15칸) 기지 격자 + 포인터 드래그 이동/교체/즉시 합체 + 자동 전투
+ * - 통합 monster-catalog.js(24종) 연동 + 비행 몬스터 hoverY 부유 + 모바일 60fps·GPU 경량화
  */
 import { BOARD_SIZE, BOARD_SLOTS, getTierInfo } from '../data/merge-config.js?v=20261211f';
 import { canMergeUnits } from '../core/merge-roster.js?v=20261211f';
 import {
   buildHeroActor3D, buildMonsterActor3D, updateHudSprite, disposeObject3D
-} from './merge-3d-actors.js?v=20261211f';
+} from './merge-3d-actors.js?v=20261212c';
 import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261211f';
 import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261211f';
 
@@ -31,10 +32,14 @@ async function loadThreeDeps() {
 export class Merge3DStage {
   constructor(container, callbacks = {}) {
     this.container = container;
-    this.cb = callbacks; // { onDropSlot, onSelectSlot, onTick }
+    this.cb = callbacks;
     this.THREE = null;
     this.CuteChibiHeroRig = null;
     this.is3D = false;
+
+    this.isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1);
+    this._minFrameMs = this.isMobile ? 15.5 : 0;
+    this._lastRenderTs = 0;
 
     this.scene = null;
     this.camera = null;
@@ -43,8 +48,8 @@ export class Merge3DStage {
     this.actorsGroup = null;
     this.gridGroup = null;
     this.tileMeshes = [];
-    this.allyActors = new Map();  // uid -> actor
-    this.enemyActors = new Map(); // enemyId -> actor
+    this.allyActors = new Map();
+    this.enemyActors = new Map();
     this.fx = null;
     this.overlayLayer = null;
     this.fallbackCanvas = null;
@@ -56,7 +61,7 @@ export class Merge3DStage {
     this._previewEnemies = [];
     this._simRef = null;
     this._inBattle = false;
-    this._drag = null; // { fromIdx, unit, actor, pointerId, startX, startY, dragging, curX, curZ, hoverIdx }
+    this._drag = null;
     this.disposed = false;
     this.ready = false;
     this.rafId = 0;
@@ -105,17 +110,20 @@ export class Merge3DStage {
     this.camera.position.set(this.baseCamPos.x, this.baseCamPos.y, this.baseCamPos.z);
     this.camera.lookAt(0, 0.35, 0.55);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: !this.isMobile,
+      powerPreference: this.isMobile ? 'default' : 'high-performance'
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, this.isMobile ? 1.25 : 1.75));
     this.renderer.setSize(w, h);
     if (THREE.SRGBColorSpace) this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.shadowMap.enabled = true;
+    this.renderer.shadowMap.enabled = !this.isMobile;
     this.container.appendChild(this.renderer.domElement);
 
-    const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xA7F3D0, 1.0);
+    const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xA7F3D0, this.isMobile ? 1.08 : 1.0);
     const sun = new THREE.DirectionalLight(0xFFFBEB, 1.38);
     sun.position.set(9, 18, 11);
-    sun.castShadow = true;
+    sun.castShadow = !this.isMobile;
     this.scene.add(hemi, sun);
 
     this.actorsGroup = new THREE.Group();
@@ -581,6 +589,11 @@ export class Merge3DStage {
 
   _loop(ts) {
     if (this.disposed) return;
+    this.rafId = requestAnimationFrame((t) => this._loop(t));
+    if (this._minFrameMs > 0 && this._lastRenderTs > 0 && (ts - this._lastRenderTs) < this._minFrameMs) {
+      return;
+    }
+    this._lastRenderTs = ts;
     const dt = Math.min(0.05, Math.max(0.001, (ts - this.lastTs) / 1000));
     this.lastTs = ts;
     this.elapsed += dt;
@@ -588,8 +601,6 @@ export class Merge3DStage {
     if (this.cb.onTick) this.cb.onTick(dt);
     if (this.is3D) this._render3D(dt, this.elapsed);
     else this._renderFallback2D(dt);
-
-    this.rafId = requestAnimationFrame((t) => this._loop(t));
   }
 
   _render3D(dt, elapsed) {
@@ -656,7 +667,8 @@ export class Merge3DStage {
 
     for (const actor of this.enemyActors.values()) {
       if (!actor.root.visible) continue;
-      actor.bodyGrp.position.y = Math.abs(Math.sin(elapsed * 5.0 + actor.hopSeed)) * 0.10;
+      const baseH = actor.hoverY || 0;
+      actor.bodyGrp.position.y = baseH + Math.abs(Math.sin(elapsed * 5.0 + actor.hopSeed)) * 0.10;
     }
 
     if (this.fx) this.fx.update(dt);
