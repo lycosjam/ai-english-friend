@@ -47,7 +47,8 @@
     const aArr = toDigitCells(v.a);
     const bArr = toDigitCells(v.b);
     const rArr = v.result != null ? toDigitCells(v.result) : null;
-    const cols = Math.max(aArr.length, bArr.length, rArr ? rArr.length : 0, 2);
+    const carriesLen = Array.isArray(v.carries) ? v.carries.length : 0;
+    const cols = Math.max(aArr.length, bArr.length, rArr ? rArr.length : 0, carriesLen, 2);
 
     function padRight(arr) {
       const out = arr.slice();

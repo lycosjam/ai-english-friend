@@ -277,3 +277,16 @@
 .a4-sheet .vv-shop-ic { width: 22px; height: 22px; }
 .a4-sheet .vv-shop-name, .a4-sheet .vv-shop-price { font-size: 9.5pt; }
 .a4-sheet .vv-comp-card { padding: 5px 7px; }
+
+/* v16: composite-pair 내부 수모형·화폐 폭 보정 */
+.vv-comp-card .vis-b10-grid {
+  grid-template-columns: repeat(auto-fit, minmax(52px, 1fr));
+  gap: 4px;
+  padding: 5px;
+}
+.vv-comp-card .b10-col {
+  padding: 4px;
+}
+.vv-comp-card .vis-money-wrap {
+  padding: 6px;
+}

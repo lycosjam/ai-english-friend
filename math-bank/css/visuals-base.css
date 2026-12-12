@@ -5,10 +5,11 @@
 
 /* ---------- 공용 도판(Visuals: 수모형 · 화폐 · 세로셈 · 시계 · 달력 · 표 · 도형) ---------- */
 .vis-b10-grid {
-  display: grid; grid-template-columns: repeat(auto-fit, minmax(84px, 1fr));
-  gap: 8px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 8px;
+  width: 100%;
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(64px, 1fr));
+  gap: 6px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 8px;
 }
-.b10-col { background: #FFFFFF; border-radius: 9px; border: 1px solid #E2E8F0; padding: 6px; text-align: center; }
+.b10-col { min-width: 0; background: #FFFFFF; border-radius: 9px; border: 1px solid #E2E8F0; padding: 5px; text-align: center; }
 .b10-col-head { font-size: 11px; font-weight: 900; margin-bottom: 5px; border-radius: 6px; padding: 2px 4px; }
 .b10-col.th .b10-col-head { background: #D1FAE5; color: #065F46; }
 .b10-col.h .b10-col-head { background: #FEF3C7; color: #92400E; }
@@ -21,8 +22,8 @@
 .b10-o { width: 15px; height: 15px; }
 .b10-zero { font-size: 11px; color: #94A3B8; font-weight: 700; }
 
-.vis-money-wrap { display: flex; flex-direction: column; gap: 7px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 9px; }
-.money-group { display: flex; flex-wrap: wrap; gap: 5px; align-items: center; }
+.vis-money-wrap { width: 100%; display: flex; flex-direction: column; gap: 7px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 9px; }
+.money-group { width: 100%; display: flex; flex-wrap: wrap; gap: 5px; align-items: center; justify-content: center; }
 .money-bill { width: 64px; height: 29px; }
 .money-coin { width: 28px; height: 28px; }
 .vis-box { width: 100%; overflow: hidden; }
@@ -68,7 +69,7 @@
 .vis-info-table th, .vis-info-table td { border: 1.5px solid #94A3B8; padding: 6px 8px; font-weight: 800; }
 .vis-info-table th { background: #EDE9FE; color: #5B21B6; }
 .vis-info-table td.it-head { background: #F8FAFC; font-weight: 900; }
-.vis-clue-box { background: #FFFBEB; border: 2px solid #F59E0B; border-radius: 12px; padding: 10px 13px; }
+.vis-clue-box { background: #FFFBEB; border: 2px solid #F59E0B; border-radius: 12px; padding: 10px 13px; text-align: left; width: 100%; }
 .clue-title { font-size: 12.5px; font-weight: 900; color: #B45309; margin-bottom: 5px; }
 .clue-list { margin: 0; padding-left: 18px; font-size: 13.5px; }
 .vis-formula-card { background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 12px; padding: 10px 14px; text-align: center; font-size: 20px; font-weight: 800; }
@@ -86,9 +87,10 @@
 .uvc-line { border-bottom: 2.5px solid #1E293B; padding-bottom: 4px; margin-bottom: 7px; }
 .uvc-ans { display: flex; align-items: center; gap: 5px; font-size: 16px; color: #334155; }
 
-.vis-clocks-row { display: flex; align-items: center; justify-content: center; gap: 12px; flex-wrap: wrap; padding: 4px 0; }
-.vis-clock-svg { width: 156px; height: auto; display: block; flex-shrink: 0; }
-.clock-arrow-box { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.vis-clocks-row { width: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(6px, 2vw, 12px); flex-wrap: nowrap; padding: 4px 0; }
+.vis-clock-svg { width: min(148px, 40%); max-width: 156px; min-width: 88px; height: auto; display: block; flex: 0 1 148px; }
+.vis-clock-svg:only-child { width: min(156px, 70%); flex: 0 1 156px; }
+.clock-arrow-box { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 0 0 auto; }
 .clock-arrow { font-size: 24px; font-weight: 900; color: #0369A1; }
 .clock-arrow-lbl { font-size: 12px; font-weight: 900; color: #C2410C; background: #FFF7ED; border: 1.5px solid #FDBA74; border-radius: 999px; padding: 2px 8px; }
 
