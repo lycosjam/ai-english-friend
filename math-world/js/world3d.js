@@ -2,6 +2,7 @@
    js/world3d.js · 올림포스 3D 월드맵 실시간 탐험 코어 엔진 (3단계 모듈 분리 완료)
    - 맵 빌더 및 배틀 아레나는 js/world/* 로 분리됨
    - WorldApp.world3d.create(container, callbacks) 인터페이스 100% 유지
+   - 모바일/태블릿 최적화 패치 (60fps 상한 · 그림자/안티앨리어싱 경량화 · rAF 일시정지 중단 · UI 쓰로틀링)
    ========================================================= */
 import * as THREE from '../vendor/three.module.js';
 import { CuteChibiHeroRig } from '../js/myth-3d.js';
@@ -31,28 +32,41 @@ class WorldEngine3D {
 
     this.camera = new THREE.PerspectiveCamera(48, w / h, 0.1, 130);
 
-    this.renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1);
+    this.isMobile = isMobile;
+    this._minFrameMs = isMobile ? 15.5 : 0;
+    this._lastRenderTs = 0;
+    this._proxAcc = 0.2;
+
+    this.renderer = new THREE.WebGLRenderer({
+      antialias: !isMobile,
+      powerPreference: isMobile ? 'default' : 'high-performance'
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.25 : 1.75));
     this.renderer.setSize(w, h);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
-    this.renderer.shadowMap.enabled = true;
-    this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    this.renderer.shadowMap.enabled = !isMobile;
+    if (!isMobile) {
+      this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
 
     container.innerHTML = '';
     container.appendChild(this.renderer.domElement);
 
-    const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xA7F3D0, 0.85);
+    const hemi = new THREE.HemisphereLight(0xFFFFFF, 0xA7F3D0, isMobile ? 0.95 : 0.85);
     const sun = new THREE.DirectionalLight(0xFFFBEB, 1.35);
     sun.position.set(14, 24, 16);
-    sun.castShadow = true;
-    sun.shadow.mapSize.set(1024, 1024);
-    sun.shadow.camera.near = 2;
-    sun.shadow.camera.far = 64;
-    const d = 22;
-    sun.shadow.camera.left = -d;
-    sun.shadow.camera.right = d;
-    sun.shadow.camera.top = d;
-    sun.shadow.camera.bottom = -d;
+    sun.castShadow = !isMobile;
+    if (!isMobile) {
+      sun.shadow.mapSize.set(1024, 1024);
+      sun.shadow.camera.near = 2;
+      sun.shadow.camera.far = 64;
+      const d = 22;
+      sun.shadow.camera.left = -d;
+      sun.shadow.camera.right = d;
+      sun.shadow.camera.top = d;
+      sun.shadow.camera.bottom = -d;
+    }
     this.hemiLight = hemi;
     this.sunLight = sun;
     this.scene.add(hemi, sun);
@@ -349,14 +363,24 @@ class WorldEngine3D {
   }
 
   setPaused(flag) {
-    this.paused = !!flag;
-    if (flag) {
+    const next = !!flag;
+    this.paused = next;
+    if (next) {
       this.input.x = 0;
       this.input.z = 0;
       this.dragInput.x = 0;
       this.dragInput.z = 0;
       this.keys = {};
       this.pointerDownInfo = null;
+      if (this._rafId != null) {
+        cancelAnimationFrame(this._rafId);
+        this._rafId = null;
+      }
+    } else if (!this.suspended && this._rafId == null) {
+      this.clock.getDelta();
+      this._lastRenderTs = 0;
+      this._proxAcc = 0.2;
+      this._tick();
     }
   }
 
@@ -366,13 +390,12 @@ class WorldEngine3D {
     this.suspended = next;
     if (next) {
       this.setPaused(true);
-      if (this._rafId != null) {
-        cancelAnimationFrame(this._rafId);
-        this._rafId = null;
-      }
     } else {
       this.clock.getDelta();
-      this._tick();
+      this._lastRenderTs = 0;
+      if (!this.paused && this._rafId == null) {
+        this._tick();
+      }
     }
   }
 
@@ -514,8 +537,8 @@ class WorldEngine3D {
     if (this.mode === 'pokemon_battle') {
       this._disposePokemonBattleStage();
     }
-    this.setPaused(false);
     this.setSuspended(false);
+    this.setPaused(false);
 
     this._battleSavedState = {
       prevMode: this.mode,
@@ -670,8 +693,14 @@ class WorldEngine3D {
   }
 
   spawnBurst(x, y, z, colorHex, count = 12) {
+    const maxParticles = this.isMobile ? 42 : 96;
+    const actualCount = this.isMobile ? Math.max(4, Math.round(count * 0.65)) : count;
+    while (this.particles.length + actualCount > maxParticles && this.particles.length > 0) {
+      const old = this.particles.shift();
+      this.particleGroup.remove(old);
+    }
     const m = this._getParticleMat(colorHex);
-    for (let i = 0; i < count; i++) {
+    for (let i = 0; i < actualCount; i++) {
       const p = new THREE.Mesh(this.particleGeo, m);
       p.position.set(x, y, z);
       const ang = Math.random() * Math.PI * 2;
@@ -1104,15 +1133,20 @@ class WorldEngine3D {
     this.playerPivot.position.z = Math.max(-lim, Math.min(lim, pz));
   }
 
-  _tick() {
-    if (this.suspended) {
+  _tick(now) {
+    if (this.suspended || this.paused) {
       this._rafId = null;
       return;
     }
-    this._rafId = requestAnimationFrame(() => this._tick());
-    const dt = Math.min(0.05, this.clock.getDelta());
-    if (this.paused) return;
+    this._rafId = requestAnimationFrame((ts) => this._tick(ts));
 
+    const ts = typeof now === 'number' ? now : performance.now();
+    if (this._minFrameMs > 0 && this._lastRenderTs > 0 && (ts - this._lastRenderTs) < this._minFrameMs) {
+      return;
+    }
+    this._lastRenderTs = ts;
+
+    const dt = Math.min(0.05, this.clock.getDelta());
     const elapsed = this.clock.elapsedTime;
     if (this.mode === 'pokemon_battle' && this.pokemonBattleStage) {
       this.pokemonBattleStage.update(dt, elapsed);
@@ -1244,7 +1278,13 @@ class WorldEngine3D {
       }
     }
 
-    if (!isArcade) this._updateProximityUI();
+    if (!isArcade) {
+      this._proxAcc += dt;
+      if (this._proxAcc >= 0.12) {
+        this._proxAcc = 0;
+        this._updateProximityUI();
+      }
+    }
 
     const camDistZ = this.camClose ? 6.8 : 10.6;
     const camDistY = this.camClose ? 5.8 : 9.2;
@@ -1267,4 +1307,4 @@ WorldApp.world3d = {
   }
 };
 
-window.dispatchEvent(new CustomEvent('world3d:ready'));
+window.dispatchEvent(new Event('world3d:ready'));

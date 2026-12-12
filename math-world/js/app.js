@@ -1,6 +1,7 @@
 /* =========================================================
    js/app.js · 올림포스 3D 수학 월드 메인 컨트롤러
    - math-bank 프로필·클라우드 동기화 및 아이별 산 던전(연산/단원) 출제 연동
+   - 백그라운드 진입 시 3D 엔진 완전 중지 및 1초 타이머 스킵 최적화
    ========================================================= */
 (function (global) {
   'use strict';
@@ -133,9 +134,9 @@
 
     const bareCard =
       '<button type="button" class="wd-item' + (isBare ? ' is-equipped' : '') + '" data-wid="__bare__">' +
-        '<div class="wd-item-ico">✋</div>' +
-        '<div class="wd-item-name">맨손(벗기)</div>' +
-        '<div class="wd-item-hits">6타 · 힘1</div>' +
+      '<div class="wd-item-ico">✋</div>' +
+      '<div class="wd-item-name">맨손(벗기)</div>' +
+      '<div class="wd-item-hits">6타 · 힘1</div>' +
       '</button>';
 
     const weaponCards = owned.map(function (w) {
@@ -145,9 +146,9 @@
       const atk = rInfo.attack || 1;
       return (
         '<button type="button" class="wd-item' + (isEq ? ' is-equipped' : '') + '" data-wid="' + w.id + '">' +
-          '<div class="wd-item-ico">' + thumb + '</div>' +
-          '<div class="wd-item-name">' + w.name + '</div>' +
-          '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타 · 힘' + atk + '</div>' +
+        '<div class="wd-item-ico">' + thumb + '</div>' +
+        '<div class="wd-item-name">' + w.name + '</div>' +
+        '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타 · 힘' + atk + '</div>' +
         '</button>'
       );
     }).join('');
@@ -1069,11 +1070,25 @@
       syncHUD();
     });
 
+    let wasPausedBeforeHide = false;
     document.addEventListener('visibilitychange', function () {
       if (document.visibilityState === 'hidden') {
         persistDungeonSession();
         WorldApp.state.save();
+        if (engine && engine.setSuspended) {
+          wasPausedBeforeHide = !!(engine.isPaused && engine.isPaused());
+          engine.setSuspended(true);
+        }
       } else if (document.visibilityState === 'visible') {
+        if (engine && engine.setSuspended) {
+          const isOverlayMounted =
+            !!(WorldApp.myhome && WorldApp.myhome.isMounted && WorldApp.myhome.isMounted()) ||
+            !!(WorldApp.mergeRpg && WorldApp.mergeRpg.isMounted && WorldApp.mergeRpg.isMounted());
+          if (!isOverlayMounted) {
+            engine.setSuspended(false);
+            if (!wasPausedBeforeHide) engine.setPaused(false);
+          }
+        }
         if (WorldApp.bankBridge && typeof WorldApp.bankBridge.syncFromCloud === 'function') {
           WorldApp.bankBridge.syncFromCloud(false);
         }
@@ -1148,13 +1163,13 @@
       timeUpModalShown = true; closeWeaponDrawer(); pauseEngine();
       root.innerHTML =
         '<div class="w-backdrop"><div class="w-modal" role="dialog" aria-modal="true" aria-label="플레이 시간 종료">' +
-          '<div class="w-modal-head"><h2 class="w-modal-title">⏰ 오늘의 플레이 시간 종료!</h2></div>' +
-          '<div class="w-modal-body"><div class="result-box">' +
-            '<div class="result-big-ico">🌙</div>' +
-            '<h3 class="result-headline">약속한 시간이 모두 지났어요!</h3>' +
-            '<p style="margin:6px 0 14px;color:#475569;font-size:14px;font-weight:700;line-height:1.5;">눈을 잠시 쉬어 주세요. 시간을 더 늘리려면 부모님 설정에서 조정할 수 있어요.</p>' +
-            '<button type="button" class="w-primary-btn is-blue" id="btn-timeup-parent" style="width:100%;">⚙️ 부모님 설정 (시간 조정)</button>' +
-          '</div></div>' +
+        '<div class="w-modal-head"><h2 class="w-modal-title">⏰ 오늘의 플레이 시간 종료!</h2></div>' +
+        '<div class="w-modal-body"><div class="result-box">' +
+        '<div class="result-big-ico">🌙</div>' +
+        '<h3 class="result-headline">약속한 시간이 모두 지났어요!</h3>' +
+        '<p style="margin:6px 0 14px;color:#475569;font-size:14px;font-weight:700;line-height:1.5;">눈을 잠시 쉬어 주세요. 시간을 더 늘리려면 부모님 설정에서 조정할 수 있어요.</p>' +
+        '<button type="button" class="w-primary-btn is-blue" id="btn-timeup-parent" style="width:100%;">⚙️ 부모님 설정 (시간 조정)</button>' +
+        '</div></div>' +
         '</div></div>';
       const pBtn = document.getElementById('btn-timeup-parent');
       if (pBtn) pBtn.addEventListener('click', function () { timeUpModalShown = false; root.innerHTML = ''; openParentSettingsFlow(); });
@@ -1169,6 +1184,7 @@
     }
 
     setInterval(function () {
+      if (document.visibilityState === 'hidden') return;
       if (!WorldApp.state || !WorldApp.state.getPlayTimeStatus) return;
       const root = document.getElementById('world-modal-root');
       const isParentOpen = !!(root && root.querySelector('.settings-modal, .gate-modal'));

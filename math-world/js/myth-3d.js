@@ -5,6 +5,7 @@
    - 20종 개성 헤어 + 6종 앞머리 패턴 (그리스 신화 + 삼국지 전 영웅 자동 매칭)
    - 투구 · 갑옷 · 무기 벗기기 기능 내장 (홈 · 옷장 · 3D 월드맵 · 3D 배틀 100% 연동)
    - 기존 27종 의상 · 47종 투구(공룡/동물 포함) · 47종 무기(푸드 포함) · 오라 전체 유지
+   - 모바일/태블릿 최적화 패치: 파츠 교체·뷰어 종료 시 GPU 지오메트리/재질 dispose + 60fps 제한
    ========================================================= */
 import * as THREE from '../vendor/three.module.js';
 
@@ -73,6 +74,13 @@ const OUTLINE_MAT = new THREE.MeshBasicMaterial({
   color: 0x1A1829,
   side: THREE.BackSide
 });
+CEL_GRADIENT.userData = { _sharedTex: true };
+OUTLINE_MAT.userData = { _sharedMat: true };
+
+const IS_MOBILE_3D = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1);
+const VIEWER_PARTICLE_GEO = new THREE.OctahedronGeometry(0.075, 0);
+VIEWER_PARTICLE_GEO.userData = { _sharedGeo: true };
+const viewerParticleMatCache = {};
 
 function mat(color, opts = {}) {
   return new THREE.MeshToonMaterial({
@@ -84,6 +92,42 @@ function mat(color, opts = {}) {
     opacity: opts.opacity ?? 1,
     side: opts.doubleSide ? THREE.DoubleSide : THREE.FrontSide
   });
+}
+
+function getViewerParticleMat(colorHex) {
+  if (!viewerParticleMatCache[colorHex]) {
+    const m = mat(colorHex, { emissive: colorHex, emissiveIntensity: 0.85 });
+    m.userData._sharedMat = true;
+    viewerParticleMatCache[colorHex] = m;
+  }
+  return viewerParticleMatCache[colorHex];
+}
+
+function disposeSubtree(root) {
+  if (!root) return;
+  const seenGeo = new Set();
+  const seenMat = new Set();
+  root.traverse((obj) => {
+    if (obj.geometry && !(obj.geometry.userData && obj.geometry.userData._sharedGeo) && !seenGeo.has(obj.geometry)) {
+      seenGeo.add(obj.geometry);
+      try { obj.geometry.dispose(); } catch (_) {}
+    }
+    const mats = Array.isArray(obj.material) ? obj.material : (obj.material ? [obj.material] : []);
+    for (const m of mats) {
+      if (!m || m === OUTLINE_MAT || (m.userData && m.userData._sharedMat) || seenMat.has(m)) continue;
+      seenMat.add(m);
+      if (m.map && m.map !== CEL_GRADIENT && !(m.map.userData && m.map.userData._sharedTex)) {
+        try { m.map.dispose(); } catch (_) {}
+      }
+      try { m.dispose(); } catch (_) {}
+    }
+  });
+}
+
+function clearAndDisposeGroup(group) {
+  if (!group) return;
+  disposeSubtree(group);
+  group.clear();
 }
 
 function addOutline(mesh, scale = 1.052) {
@@ -125,33 +169,33 @@ function colorNum(hexStr, fallback) {
 
 /* ===================== 3. 의상 팔레트 (27종) ===================== */
 const OUTFIT_STYLES = {
-  armor_trainee: { body: 0xF7DC9C, sleeve: 0xF4C86A, trim: 0xB45309, pants: 0x92400E, boot: 0x9A5016, cape: null, emblem: 0xFACC15, metal: 0.14, rough: 0.56, pauldron: false, soccer: false },
-  armor_youth_soccer: { body: 0x38BDF8, sleeve: 0x0EA5E9, trim: 0xFFFFFF, pants: 0xF8FAFC, boot: 0x1E293B, cape: null, emblem: 0xFACC15, metal: 0.12, rough: 0.44, pauldron: false, soccer: true },
-  armor_bronze: { body: 0xE08A1E, sleeve: 0xB45309, trim: 0xFEF08A, pants: 0xB91C1C, boot: 0x78350F, cape: 0xDC2626, emblem: 0xFEF08A, metal: 0.52, rough: 0.34, pauldron: true, soccer: false },
-  armor_hermes: { body: 0xF0FDFA, sleeve: 0x2DD4BF, trim: 0x0EA5E9, pants: 0x0F766E, boot: 0xF59E0B, cape: 0x38BDF8, emblem: 0xFACC15, metal: 0.28, rough: 0.38, pauldron: false, soccer: false },
-  armor_fire_soccer: { body: 0xEF4444, sleeve: 0xDC2626, trim: 0xFACC15, pants: 0x1E293B, boot: 0xB91C1C, cape: null, emblem: 0xFEF08A, metal: 0.18, rough: 0.42, pauldron: false, soccer: true },
-  armor_artemis: { body: 0x14B8A6, sleeve: 0x0F766E, trim: 0xE2E8F0, pants: 0x1E1B4B, boot: 0x312E81, cape: 0x0D9488, emblem: 0xFEF08A, metal: 0.24, rough: 0.45, pauldron: false, soccer: false },
-  armor_hephaestus: { body: 0x475569, sleeve: 0x334155, trim: 0xF97316, pants: 0x1E293B, boot: 0x7C2D12, cape: null, emblem: 0xFACC15, metal: 0.62, rough: 0.34, pauldron: true, soccer: false },
-  armor_eros: { body: 0xFFF1F2, sleeve: 0xFBCFE8, trim: 0xFACC15, pants: 0xF472B6, boot: 0xEC4899, cape: 0xF9A8D4, emblem: 0xFB7185, metal: 0.22, rough: 0.34, pauldron: false, soccer: false },
-  armor_poseidon: { body: 0x06B6D4, sleeve: 0x0284C7, trim: 0xFACC15, pants: 0x0369A1, boot: 0xF59E0B, cape: 0x0284C7, emblem: 0x67E8F9, metal: 0.48, rough: 0.28, pauldron: true, soccer: false },
-  armor_athena: { body: 0xFFFFFF, sleeve: 0xE0F2FE, trim: 0xFACC15, pants: 0x2563EB, boot: 0xD97706, cape: 0x2563EB, emblem: 0x38BDF8, metal: 0.45, rough: 0.28, pauldron: true, soccer: false },
-  armor_heracles: { body: 0xFACC15, sleeve: 0xEAB308, trim: 0x92400E, pants: 0x78350F, boot: 0xB45309, cape: 0xD97706, emblem: 0xFEF08A, metal: 0.56, rough: 0.30, pauldron: true, soccer: false },
-  armor_ares: { body: 0x991B1B, sleeve: 0x450A0A, trim: 0xF59E0B, pants: 0x1E293B, boot: 0x7F1D1D, cape: 0xDC2626, emblem: 0xF97316, metal: 0.64, rough: 0.30, pauldron: true, soccer: false },
-  armor_champ_soccer: { body: 0x1E3A8A, sleeve: 0x1D4ED8, trim: 0xFACC15, pants: 0x0F172A, boot: 0xF59E0B, cape: 0xFACC15, emblem: 0xFEF08A, metal: 0.38, rough: 0.32, pauldron: false, soccer: true },
-  armor_zeus: { body: 0xFFFBEB, sleeve: 0xFEF3C7, trim: 0xFACC15, pants: 0x1D4ED8, boot: 0xF59E0B, cape: 0x2563EB, emblem: 0x38BDF8, metal: 0.54, rough: 0.25, pauldron: true, soccer: false },
-  armor_hades: { body: 0x1E1B4B, sleeve: 0x312E81, trim: 0xA855F7, pants: 0x0F172A, boot: 0x4C1D95, cape: 0x4C1D95, emblem: 0x38BDF8, metal: 0.58, rough: 0.26, pauldron: true, soccer: false },
-  armor_lubu: { body: 0xDC2626, sleeve: 0x991B1B, trim: 0xFACC15, pants: 0x1E293B, boot: 0x7F1D1D, cape: 0xB91C1C, emblem: 0xF59E0B, metal: 0.65, rough: 0.28, pauldron: true, soccer: false },
-  armor_guanyu: { body: 0x047857, sleeve: 0x065F46, trim: 0xFACC15, pants: 0x1E293B, boot: 0x064E3B, cape: 0x059669, emblem: 0x34D399, metal: 0.56, rough: 0.28, pauldron: true, soccer: false },
-  armor_liubei: { body: 0xB91C1C, sleeve: 0x991B1B, trim: 0xFACC15, pants: 0x78350F, boot: 0x92400E, cape: 0xFACC15, emblem: 0xFEF08A, metal: 0.48, rough: 0.30, pauldron: true, soccer: false },
-  armor_zhangfei: { body: 0x1E293B, sleeve: 0x0F172A, trim: 0xF59E0B, pants: 0x1E293B, boot: 0x451A03, cape: 0x7F1D1D, emblem: 0xF97316, metal: 0.68, rough: 0.30, pauldron: true, soccer: false },
-  armor_zhaoyun: { body: 0xF8FAFC, sleeve: 0xE2E8F0, trim: 0x38BDF8, pants: 0x0284C7, boot: 0xCBD5E1, cape: 0x0EA5E9, emblem: 0x38BDF8, metal: 0.62, rough: 0.24, pauldron: true, soccer: false },
-  armor_huangzhong: { body: 0xD97706, sleeve: 0x92400E, trim: 0xFACC15, pants: 0x78350F, boot: 0x451A03, cape: 0xB45309, emblem: 0xF59E0B, metal: 0.34, rough: 0.46, pauldron: false, soccer: false },
-  armor_zhugeliang: { body: 0xFFFFFF, sleeve: 0xE0F2FE, trim: 0x0284C7, pants: 0x1E293B, boot: 0x0F172A, cape: 0x38BDF8, emblem: 0xFACC15, metal: 0.16, rough: 0.42, pauldron: false, soccer: false },
-  armor_caocao: { body: 0x1E1B4B, sleeve: 0x312E81, trim: 0xFACC15, pants: 0x0F172A, boot: 0x312E81, cape: 0x6D28D9, emblem: 0xA855F7, metal: 0.62, rough: 0.26, pauldron: true, soccer: false },
-  armor_xiahoudun: { body: 0x334155, sleeve: 0x1E293B, trim: 0xDC2626, pants: 0x0F172A, boot: 0x1E293B, cape: 0x991B1B, emblem: 0xEF4444, metal: 0.72, rough: 0.28, pauldron: true, soccer: false },
-  armor_machao: { body: 0x0284C7, sleeve: 0xE2E8F0, trim: 0xFACC15, pants: 0x1E3A8A, boot: 0xCBD5E1, cape: 0xE2E8F0, emblem: 0x38BDF8, metal: 0.64, rough: 0.24, pauldron: true, soccer: false },
-  armor_xuzhu: { body: 0xB45309, sleeve: 0xF2C195, trim: 0x78350F, pants: 0x451A03, boot: 0x78350F, cape: null, emblem: 0xFACC15, metal: 0.32, rough: 0.54, pauldron: false, soccer: false },
-  armor_zhouyu: { body: 0xDC2626, sleeve: 0xB91C1C, trim: 0xFACC15, pants: 0xFFFBEB, boot: 0x991B1B, cape: 0xF97316, emblem: 0xFEF08A, metal: 0.42, rough: 0.30, pauldron: true, soccer: false }
+  armor_trainee:      { body: 0xF7DC9C, sleeve: 0xF4C86A, trim: 0xB45309, pants: 0x92400E, boot: 0x9A5016, cape: null,     emblem: 0xFACC15, metal: 0.14, rough: 0.56, pauldron: false, soccer: false },
+  armor_youth_soccer: { body: 0x38BDF8, sleeve: 0x0EA5E9, trim: 0xFFFFFF, pants: 0xF8FAFC, boot: 0x1E293B, cape: null,     emblem: 0xFACC15, metal: 0.12, rough: 0.44, pauldron: false, soccer: true  },
+  armor_bronze:       { body: 0xE08A1E, sleeve: 0xB45309, trim: 0xFEF08A, pants: 0xB91C1C, boot: 0x78350F, cape: 0xDC2626, emblem: 0xFEF08A, metal: 0.52, rough: 0.34, pauldron: true,  soccer: false },
+  armor_hermes:       { body: 0xF0FDFA, sleeve: 0x2DD4BF, trim: 0x0EA5E9, pants: 0x0F766E, boot: 0xF59E0B, cape: 0x38BDF8, emblem: 0xFACC15, metal: 0.28, rough: 0.38, pauldron: false, soccer: false },
+  armor_fire_soccer:  { body: 0xEF4444, sleeve: 0xDC2626, trim: 0xFACC15, pants: 0x1E293B, boot: 0xB91C1C, cape: null,     emblem: 0xFEF08A, metal: 0.18, rough: 0.42, pauldron: false, soccer: true  },
+  armor_artemis:      { body: 0x14B8A6, sleeve: 0x0F766E, trim: 0xE2E8F0, pants: 0x1E1B4B, boot: 0x312E81, cape: 0x0D9488, emblem: 0xFEF08A, metal: 0.24, rough: 0.45, pauldron: false, soccer: false },
+  armor_hephaestus:   { body: 0x475569, sleeve: 0x334155, trim: 0xF97316, pants: 0x1E293B, boot: 0x7C2D12, cape: null,     emblem: 0xFACC15, metal: 0.62, rough: 0.34, pauldron: true,  soccer: false },
+  armor_eros:         { body: 0xFFF1F2, sleeve: 0xFBCFE8, trim: 0xFACC15, pants: 0xF472B6, boot: 0xEC4899, cape: 0xF9A8D4, emblem: 0xFB7185, metal: 0.22, rough: 0.34, pauldron: false, soccer: false },
+  armor_poseidon:     { body: 0x06B6D4, sleeve: 0x0284C7, trim: 0xFACC15, pants: 0x0369A1, boot: 0xF59E0B, cape: 0x0284C7, emblem: 0x67E8F9, metal: 0.48, rough: 0.28, pauldron: true,  soccer: false },
+  armor_athena:       { body: 0xFFFFFF, sleeve: 0xE0F2FE, trim: 0xFACC15, pants: 0x2563EB, boot: 0xD97706, cape: 0x2563EB, emblem: 0x38BDF8, metal: 0.45, rough: 0.28, pauldron: true,  soccer: false },
+  armor_heracles:     { body: 0xFACC15, sleeve: 0xEAB308, trim: 0x92400E, pants: 0x78350F, boot: 0xB45309, cape: 0xD97706, emblem: 0xFEF08A, metal: 0.56, rough: 0.30, pauldron: true,  soccer: false },
+  armor_ares:         { body: 0x991B1B, sleeve: 0x450A0A, trim: 0xF59E0B, pants: 0x1E293B, boot: 0x7F1D1D, cape: 0xDC2626, emblem: 0xF97316, metal: 0.64, rough: 0.30, pauldron: true,  soccer: false },
+  armor_champ_soccer: { body: 0x1E3A8A, sleeve: 0x1D4ED8, trim: 0xFACC15, pants: 0x0F172A, boot: 0xF59E0B, cape: 0xFACC15, emblem: 0xFEF08A, metal: 0.38, rough: 0.32, pauldron: false, soccer: true  },
+  armor_zeus:         { body: 0xFFFBEB, sleeve: 0xFEF3C7, trim: 0xFACC15, pants: 0x1D4ED8, boot: 0xF59E0B, cape: 0x2563EB, emblem: 0x38BDF8, metal: 0.54, rough: 0.25, pauldron: true,  soccer: false },
+  armor_hades:        { body: 0x1E1B4B, sleeve: 0x312E81, trim: 0xA855F7, pants: 0x0F172A, boot: 0x4C1D95, cape: 0x4C1D95, emblem: 0x38BDF8, metal: 0.58, rough: 0.26, pauldron: true,  soccer: false },
+  armor_lubu:         { body: 0xDC2626, sleeve: 0x991B1B, trim: 0xFACC15, pants: 0x1E293B, boot: 0x7F1D1D, cape: 0xB91C1C, emblem: 0xF59E0B, metal: 0.65, rough: 0.28, pauldron: true,  soccer: false },
+  armor_guanyu:       { body: 0x047857, sleeve: 0x065F46, trim: 0xFACC15, pants: 0x1E293B, boot: 0x064E3B, cape: 0x059669, emblem: 0x34D399, metal: 0.56, rough: 0.28, pauldron: true,  soccer: false },
+  armor_liubei:       { body: 0xB91C1C, sleeve: 0x991B1B, trim: 0xFACC15, pants: 0x78350F, boot: 0x92400E, cape: 0xFACC15, emblem: 0xFEF08A, metal: 0.48, rough: 0.30, pauldron: true,  soccer: false },
+  armor_zhangfei:     { body: 0x1E293B, sleeve: 0x0F172A, trim: 0xF59E0B, pants: 0x1E293B, boot: 0x451A03, cape: 0x7F1D1D, emblem: 0xF97316, metal: 0.68, rough: 0.30, pauldron: true,  soccer: false },
+  armor_zhaoyun:      { body: 0xF8FAFC, sleeve: 0xE2E8F0, trim: 0x38BDF8, pants: 0x0284C7, boot: 0xCBD5E1, cape: 0x0EA5E9, emblem: 0x38BDF8, metal: 0.62, rough: 0.24, pauldron: true,  soccer: false },
+  armor_huangzhong:   { body: 0xD97706, sleeve: 0x92400E, trim: 0xFACC15, pants: 0x78350F, boot: 0x451A03, cape: 0xB45309, emblem: 0xF59E0B, metal: 0.34, rough: 0.46, pauldron: false, soccer: false },
+  armor_zhugeliang:   { body: 0xFFFFFF, sleeve: 0xE0F2FE, trim: 0x0284C7, pants: 0x1E293B, boot: 0x0F172A, cape: 0x38BDF8, emblem: 0xFACC15, metal: 0.16, rough: 0.42, pauldron: false, soccer: false },
+  armor_caocao:       { body: 0x1E1B4B, sleeve: 0x312E81, trim: 0xFACC15, pants: 0x0F172A, boot: 0x312E81, cape: 0x6D28D9, emblem: 0xA855F7, metal: 0.62, rough: 0.26, pauldron: true,  soccer: false },
+  armor_xiahoudun:    { body: 0x334155, sleeve: 0x1E293B, trim: 0xDC2626, pants: 0x0F172A, boot: 0x1E293B, cape: 0x991B1B, emblem: 0xEF4444, metal: 0.72, rough: 0.28, pauldron: true,  soccer: false },
+  armor_machao:       { body: 0x0284C7, sleeve: 0xE2E8F0, trim: 0xFACC15, pants: 0x1E3A8A, boot: 0xCBD5E1, cape: 0xE2E8F0, emblem: 0x38BDF8, metal: 0.64, rough: 0.24, pauldron: true,  soccer: false },
+  armor_xuzhu:        { body: 0xB45309, sleeve: 0xF2C195, trim: 0x78350F, pants: 0x451A03, boot: 0x78350F, cape: null,     emblem: 0xFACC15, metal: 0.32, rough: 0.54, pauldron: false, soccer: false },
+  armor_zhouyu:       { body: 0xDC2626, sleeve: 0xB91C1C, trim: 0xFACC15, pants: 0xFFFBEB, boot: 0x991B1B, cape: 0xF97316, emblem: 0xFEF08A, metal: 0.42, rough: 0.30, pauldron: true,  soccer: false }
 };
 
 /* ===================== 4. 영웅별 20종 헤어 + 6종 앞머리 + 5종 눈매 매칭 ===================== */
@@ -160,80 +204,80 @@ const HERO_STYLE_MAP = {
   apollo_kid:  { hair: 1,  bang: 'm_spike',    eye: 'playful' },
   hermes:      { hair: 2,  bang: 'asymmetric', eye: 'playful' },
   eros:        { hair: 3,  bang: 'curly',      eye: 'playful' },
-  theseus:     { hair: 4,  bang: 'curtain',    eye: 'hero'    },
-  hades:       { hair: 5,  bang: 'slickback',  eye: 'king'    },
+  theseus:     { hair: 4,  bang: 'curtain',    eye: 'hero' },
+  hades:       { hair: 5,  bang: 'slickback',  eye: 'king' },
   hephaestus:  { hair: 6,  bang: 'm_spike',    eye: 'general' },
   nike:        { hair: 7,  bang: 'fullbang',   eye: 'playful' },
-  aphrodite:   { hair: 14, bang: 'curtain',    eye: 'cool'    },
-  athena:      { hair: 13, bang: 'fullbang',   eye: 'cool'    },
-  artemis:     { hair: 11, bang: 'asymmetric', eye: 'cool'    },
-  hera:        { hair: 19, bang: 'curtain',    eye: 'cool'    },
-  zeus:        { hair: 18, bang: 'm_spike',    eye: 'king'    },
-  poseidon:    { hair: 9,  bang: 'curly',      eye: 'king'    },
-  heracles:    { hair: 1,  bang: 'm_spike',    eye: 'hero'    },
-  apollon:     { hair: 18, bang: 'm_spike',    eye: 'hero'    },
-  achilles:    { hair: 20, bang: 'asymmetric', eye: 'hero'    },
-  ares:        { hair: 5,  bang: 'm_spike',    eye: 'hero'    },
-  perseus:     { hair: 2,  bang: 'asymmetric', eye: 'king'    },
-  odysseus:    { hair: 6,  bang: 'curtain',    eye: 'king'    },
+  aphrodite:   { hair: 14, bang: 'curtain',    eye: 'cool' },
+  athena:      { hair: 13, bang: 'fullbang',   eye: 'cool' },
+  artemis:     { hair: 11, bang: 'asymmetric', eye: 'cool' },
+  hera:        { hair: 19, bang: 'curtain',    eye: 'cool' },
+  zeus:        { hair: 18, bang: 'm_spike',    eye: 'king' },
+  poseidon:    { hair: 9,  bang: 'curly',      eye: 'king' },
+  heracles:    { hair: 1,  bang: 'm_spike',    eye: 'hero' },
+  apollon:     { hair: 18, bang: 'm_spike',    eye: 'hero' },
+  achilles:    { hair: 20, bang: 'asymmetric', eye: 'hero' },
+  ares:        { hair: 5,  bang: 'm_spike',    eye: 'hero' },
+  perseus:     { hair: 2,  bang: 'asymmetric', eye: 'king' },
+  odysseus:    { hair: 6,  bang: 'curtain',    eye: 'king' },
 
   // 삼국지 주요 영웅
-  lubu:        { hair: 16, bang: 'slickback',  eye: 'king'    },
+  lubu:        { hair: 16, bang: 'slickback',  eye: 'king' },
   guanyu:      { hair: 16, bang: 'slickback',  eye: 'general' },
-  liubei:      { hair: 4,  bang: 'curtain',    eye: 'king'    },
+  liubei:      { hair: 4,  bang: 'curtain',    eye: 'king' },
   zhangfei:    { hair: 5,  bang: 'm_spike',    eye: 'general' },
-  zhaoyun:     { hair: 11, bang: 'asymmetric', eye: 'king'    },
+  zhaoyun:     { hair: 11, bang: 'asymmetric', eye: 'king' },
   huangzhong:  { hair: 16, bang: 'slickback',  eye: 'general' },
-  zhugeliang:  { hair: 8,  bang: 'curtain',    eye: 'cool'    },
-  caocao:      { hair: 5,  bang: 'slickback',  eye: 'king'    },
-  xiahoudun:   { hair: 2,  bang: 'asymmetric', eye: 'king'    },
-  machao:      { hair: 20, bang: 'asymmetric', eye: 'king'    },
+  zhugeliang:  { hair: 8,  bang: 'curtain',    eye: 'cool' },
+  caocao:      { hair: 5,  bang: 'slickback',  eye: 'king' },
+  xiahoudun:   { hair: 2,  bang: 'asymmetric', eye: 'king' },
+  machao:      { hair: 20, bang: 'asymmetric', eye: 'king' },
   xuzhu:       { hair: 1,  bang: 'slickback',  eye: 'general' },
-  zhouyu:      { hair: 8,  bang: 'curtain',    eye: 'cool'    },
+  zhouyu:      { hair: 8,  bang: 'curtain',    eye: 'cool' },
 
   // 그리스 추가 영웅
   icarus:      { hair: 2,  bang: 'asymmetric', eye: 'playful' },
   daedalus:    { hair: 9,  bang: 'curly',      eye: 'general' },
   orpheus:     { hair: 10, bang: 'curtain',    eye: 'playful' },
   paris:       { hair: 4,  bang: 'curtain',    eye: 'playful' },
-  andromeda:   { hair: 12, bang: 'fullbang',   eye: 'cool'    },
-  ariadne:     { hair: 15, bang: 'curtain',    eye: 'cool'    },
-  midas:       { hair: 4,  bang: 'slickback',  eye: 'king'    },
+  andromeda:   { hair: 12, bang: 'fullbang',   eye: 'cool' },
+  ariadne:     { hair: 15, bang: 'curtain',    eye: 'cool' },
+  midas:       { hair: 4,  bang: 'slickback',  eye: 'king' },
   patroclus:   { hair: 4,  bang: 'curtain',    eye: 'playful' },
-  diomedes:    { hair: 1,  bang: 'm_spike',    eye: 'hero'    },
-  cassandra:   { hair: 14, bang: 'fullbang',   eye: 'cool'    },
-  penelope:    { hair: 19, bang: 'curtain',    eye: 'cool'    },
+  diomedes:    { hair: 1,  bang: 'm_spike',    eye: 'hero' },
+  cassandra:   { hair: 14, bang: 'fullbang',   eye: 'cool' },
+  penelope:    { hair: 19, bang: 'curtain',    eye: 'cool' },
   narcissus:   { hair: 10, bang: 'curtain',    eye: 'playful' },
-  phaethon:    { hair: 18, bang: 'm_spike',    eye: 'hero'    },
-  atalanta:    { hair: 11, bang: 'asymmetric', eye: 'cool'    },
-  hippolyta:   { hair: 17, bang: 'fullbang',   eye: 'cool'    },
-  jason:       { hair: 2,  bang: 'asymmetric', eye: 'king'    },
+  phaethon:    { hair: 18, bang: 'm_spike',    eye: 'hero' },
+  atalanta:    { hair: 11, bang: 'asymmetric', eye: 'cool' },
+  hippolyta:   { hair: 17, bang: 'fullbang',   eye: 'cool' },
+  jason:       { hair: 2,  bang: 'asymmetric', eye: 'king' },
   hector:      { hair: 6,  bang: 'slickback',  eye: 'general' },
-  bellerophon: { hair: 11, bang: 'asymmetric', eye: 'king'    },
+  bellerophon: { hair: 11, bang: 'asymmetric', eye: 'king' },
   ajax:        { hair: 5,  bang: 'slickback',  eye: 'general' },
-  aeneas:      { hair: 20, bang: 'curtain',    eye: 'king'    },
+  aeneas:      { hair: 20, bang: 'curtain',    eye: 'king' },
 
   // 삼국지 추가 영웅
-  guanping:    { hair: 16, bang: 'm_spike',    eye: 'hero'    },
+  guanping:    { hair: 16, bang: 'm_spike',    eye: 'hero' },
   zhoucang:    { hair: 5,  bang: 'slickback',  eye: 'general' },
   liaohua:     { hair: 6,  bang: 'm_spike',    eye: 'general' },
-  masu:        { hair: 8,  bang: 'curtain',    eye: 'cool'    },
+  masu:        { hair: 8,  bang: 'curtain',    eye: 'cool' },
   yanyan:      { hair: 16, bang: 'slickback',  eye: 'general' },
-  yuejin:      { hair: 1,  bang: 'm_spike',    eye: 'hero'    },
-  lidian:      { hair: 4,  bang: 'curtain',    eye: 'cool'    },
+  yuejin:      { hair: 1,  bang: 'm_spike',    eye: 'hero' },
+  lidian:      { hair: 4,  bang: 'curtain',    eye: 'cool' },
   yujin:       { hair: 4,  bang: 'slickback',  eye: 'general' },
-  lingtong:    { hair: 20, bang: 'asymmetric', eye: 'hero'    },
+  lingtong:    { hair: 20, bang: 'asymmetric', eye: 'hero' },
   chengpu:     { hair: 16, bang: 'slickback',  eye: 'general' },
   xusheng:     { hair: 6,  bang: 'curtain',    eye: 'general' },
   dingfeng:    { hair: 2,  bang: 'asymmetric', eye: 'general' },
-  gaoshun:     { hair: 5,  bang: 'slickback',  eye: 'king'    },
+  gaoshun:     { hair: 5,  bang: 'slickback',  eye: 'king' },
   huaxiong:    { hair: 5,  bang: 'm_spike',    eye: 'general' },
   wenchou:     { hair: 18, bang: 'm_spike',    eye: 'general' },
-  weiyan:      { hair: 6,  bang: 'asymmetric', eye: 'king'    },
-  jiangwei:    { hair: 11, bang: 'curtain',    eye: 'hero'    },
-  pangde:      { hair: 20, bang: 'slickback',  eye: 'king'    },
-  ganning:     { hair: 18, bang: 'm_spike',    eye: 'hero'    },
-  lumeng:      { hair: 4,  bang: 'curtain',    eye: 'cool'    }
+  weiyan:      { hair: 6,  bang: 'asymmetric', eye: 'king' },
+  jiangwei:    { hair: 11, bang: 'curtain',    eye: 'hero' },
+  pangde:      { hair: 20, bang: 'slickback',  eye: 'king' },
+  ganning:     { hair: 18, bang: 'm_spike',    eye: 'hero' },
+  lumeng:      { hair: 4,  bang: 'curtain',    eye: 'cool' }
 };
 
 function getHeroStyleSpec(hero) {
@@ -254,7 +298,6 @@ function buildEyeOpenGroup5(side, eyeType, irisMat) {
   const lashM = new THREE.MeshBasicMaterial({ color: 0x1A1829 });
 
   if (eyeType === 'hero') {
-    // 열혈·영웅형: 당당한 세로형 눈 + 힘 있는 윗라인 + 2중 하이라이트
     const base = new THREE.Mesh(new THREE.SphereGeometry(0.126, 20, 16), pupilM);
     base.scale.set(0.86, 1.12, 0.30);
     const iris = new THREE.Mesh(new THREE.SphereGeometry(0.095, 16, 14), irisMat);
@@ -269,7 +312,6 @@ function buildEyeOpenGroup5(side, eyeType, irisMat) {
     lash.rotation.z = side * 0.14;
     openGrp.add(base, iris, hl1, hl2, lash);
   } else if (eyeType === 'cool') {
-    // 지혜·쿨뷰티형: 가로로 긴 아몬드형 + 우아한 속눈썹 윙
     const base = new THREE.Mesh(new THREE.SphereGeometry(0.122, 20, 16), pupilM);
     base.scale.set(1.08, 0.86, 0.28);
     const iris = new THREE.Mesh(new THREE.SphereGeometry(0.090, 16, 14), irisMat);
@@ -285,7 +327,6 @@ function buildEyeOpenGroup5(side, eyeType, irisMat) {
     wing.rotation.z = -side * 1.15;
     openGrp.add(base, iris, hl1, lash, wing);
   } else if (eyeType === 'playful') {
-    // 장난꾸러기형: 크고 동글동글한 반짝이 눈 + 3중 하이라이트
     const base = new THREE.Mesh(new THREE.SphereGeometry(0.136, 20, 16), pupilM);
     base.scale.set(0.96, 1.10, 0.30);
     const iris = new THREE.Mesh(new THREE.SphereGeometry(0.105, 16, 14), irisMat);
@@ -299,7 +340,6 @@ function buildEyeOpenGroup5(side, eyeType, irisMat) {
     hl3.position.set(0.036, 0.044, 0.039);
     openGrp.add(base, iris, hl1, hl2, hl3);
   } else if (eyeType === 'king') {
-    // 카리스마·신왕형: 눈꺼풀이 살짝 내려온 날카로운 눈매 + 강렬한 동공
     const base = new THREE.Mesh(new THREE.SphereGeometry(0.124, 20, 16), pupilM);
     base.scale.set(1.04, 0.78, 0.28);
     const iris = new THREE.Mesh(new THREE.SphereGeometry(0.082, 16, 14), irisMat);
@@ -312,7 +352,6 @@ function buildEyeOpenGroup5(side, eyeType, irisMat) {
     lid.rotation.z = -side * 0.14;
     openGrp.add(base, iris, hl1, lid);
   } else {
-    // 호쾌·장군형: 듬직하고 단단한 눈매 + 굵은 각진 윗라인
     const base = new THREE.Mesh(new THREE.SphereGeometry(0.118, 18, 14), pupilM);
     base.scale.set(0.92, 0.94, 0.28);
     const iris = new THREE.Mesh(new THREE.SphereGeometry(0.084, 14, 12), irisMat);
@@ -361,23 +400,19 @@ function buildHair3D(hero, hasDomeHelmet) {
 
   // 2) 6종 앞머리 패턴 (정면 인상을 확실히 차별화!)
   if (bangType === 'curtain') {
-    // 5:5 · 6:4 커튼 뱅: 이마 중앙이 트이고 양옆으로 부드럽게 갈라짐
     addPart(new THREE.CapsuleGeometry(0.102, 0.28, 8, 12), hairM, [-0.24, 0.77, 0.45], [0.22, 0.25, 0.42], [1.1, 1, 0.74]);
     addPart(new THREE.CapsuleGeometry(0.102, 0.28, 8, 12), hairM, [0.24, 0.77, 0.45], [0.22, -0.25, -0.42], [1.1, 1, 0.74]);
     addPart(new THREE.CapsuleGeometry(0.082, 0.24, 8, 10), shadeM, [-0.40, 0.66, 0.34], [0.15, 0.4, 0.25], [1, 1, 0.74]);
     addPart(new THREE.CapsuleGeometry(0.082, 0.24, 8, 10), shadeM, [0.40, 0.66, 0.34], [0.15, -0.4, -0.25], [1, 1, 0.74]);
   } else if (bangType === 'slickback') {
-    // 올백: 앞머리 없이 뒤로 깔끔하게 넘겨 이마와 눈썹 완전 노출
     for (let i = -2; i <= 2; i++) {
       addPart(new THREE.CapsuleGeometry(0.085, 0.24, 8, 10), i % 2 ? shadeM : hairM, [i * 0.14, 0.94 - Math.abs(i) * 0.04, 0.32 - Math.abs(i) * 0.05], [1.18, 0, -i * 0.12], [1.1, 1, 0.8]);
     }
   } else if (bangType === 'asymmetric') {
-    // 롱 비대칭: 한쪽 눈을 스치듯 사선으로 길게 내려오는 날렵한 앞머리
     addPart(new THREE.ConeGeometry(0.165, 0.46, 8), hairM, [-0.18, 0.72, 0.47], [0.24, 0, 0.56], [1.12, 1, 0.68]);
     addPart(new THREE.ConeGeometry(0.135, 0.36, 8), hairM, [0.06, 0.78, 0.49], [0.22, 0, 0.36], [1.05, 1, 0.68]);
     addPart(new THREE.ConeGeometry(0.115, 0.28, 8), shadeM, [0.30, 0.78, 0.42], [0.20, 0, -0.32], [1, 1, 0.70]);
   } else if (bangType === 'curly') {
-    // 곱슬 몽글 앞머리: 둥근 컬이 이마 위에 뽀글뽀글 배치
     [
       [-0.32, 0.77, 0.42, 0.112], [-0.14, 0.82, 0.48, 0.122],
       [0.05, 0.81, 0.49, 0.118], [0.22, 0.80, 0.46, 0.112], [0.35, 0.74, 0.38, 0.102]
@@ -385,12 +420,10 @@ function buildHair3D(hero, hasDomeHelmet) {
       addPart(new THREE.SphereGeometry(br, 12, 10), i % 2 ? shadeM : hairM, [bx, by, bz]);
     });
   } else if (bangType === 'fullbang') {
-    // 일자 풀뱅: 눈썹 위를 깔끔하게 덮는 단정한 일자 앞머리
     for (let i = -2; i <= 2; i++) {
       addPart(new THREE.BoxGeometry(0.162, 0.24, 0.105), hairM, [i * 0.135, 0.77, 0.48 - Math.abs(i) * 0.035], [0.18, -i * 0.22, 0]);
     }
   } else {
-    // m_spike (M자 전사 스파이크): 중앙 한 가닥 길게, 양옆은 위로 치솟음
     addPart(new THREE.ConeGeometry(0.098, 0.32, 7), hairM, [0, 0.76, 0.50], [0.28, 0, Math.PI]);
     [-1, 1].forEach((s) => {
       addPart(new THREE.ConeGeometry(0.108, 0.30, 7), shadeM, [s * 0.24, 0.84, 0.44], [0.18, 0, -s * 0.65]);
@@ -400,7 +433,7 @@ function buildHair3D(hero, hasDomeHelmet) {
 
   // 3) 20종 고유 헤어 실루엣 (투구 벗기면 전체 실루엣 100% 노출!)
   switch (styleNum) {
-    case 1: // 불꽃 스파이크
+    case 1:
       [-1, 1].forEach((s) => {
         addPart(new THREE.ConeGeometry(0.15, 0.42, 7), hairM, [s * 0.56, 0.68, -0.02], [0, 0, -s * 0.95]);
         addPart(new THREE.ConeGeometry(0.13, 0.34, 7), shadeM, [s * 0.55, 0.44, -0.05], [0, 0, -s * 1.25]);
@@ -411,20 +444,20 @@ function buildHair3D(hero, hasDomeHelmet) {
         });
       }
       break;
-    case 2: // 바람 비대칭
+    case 2:
       for (let i = 0; i < 3; i++) {
         addPart(new THREE.ConeGeometry(0.14 - i * 0.015, 0.40, 8), i === 1 ? shadeM : hairM, [-0.56 - i * 0.05, 0.64 - i * 0.16, -0.04], [0, 0, 1.18 + i * 0.14]);
       }
       addPart(new THREE.CapsuleGeometry(0.09, 0.24, 8, 10), shadeM, [0.50, 0.44, 0.08], [0, 0, -0.14]);
       break;
-    case 3: // 복슬 곱슬 컬
+    case 3:
       for (let i = 0; i < 10; i++) {
         const a = (i / 10) * Math.PI * 2;
         if (hasDomeHelmet && Math.sin(a) > 0.3) continue;
         addPart(new THREE.SphereGeometry(0.18, 12, 10), i % 2 ? shadeM : hairM, [Math.cos(a) * 0.56, 0.56 + Math.sin(a) * 0.28, -0.04 + Math.sin(a * 2) * 0.12]);
       }
       break;
-    case 4: // 단정 댄디 가르마
+    case 4:
       [-1, 1].forEach((s) => {
         addPart(new THREE.CapsuleGeometry(0.09, 0.20, 8, 10), shadeM, [s * 0.51, 0.49, 0.12], [0, 0, -s * 0.08]);
       });
@@ -432,7 +465,7 @@ function buildHair3D(hero, hasDomeHelmet) {
         addPart(new THREE.SphereGeometry(0.24, 14, 12), hairM, [-0.16, 1.02, 0.08], [0, 0, 0.25], [1.3, 0.72, 1.0]);
       }
       break;
-    case 5: // 와일드 올백 스파이크
+    case 5:
       [-1, 1].forEach((s) => {
         [0.72, 0.46, 0.24].forEach((yy, i) => {
           addPart(new THREE.ConeGeometry(0.15, 0.42, 7), i % 2 ? shadeM : hairM, [s * 0.57, yy, -0.06], [-0.25, 0, -s * (0.95 + i * 0.2)]);
@@ -444,20 +477,20 @@ function buildHair3D(hero, hasDomeHelmet) {
         });
       }
       break;
-    case 6: // 레이어드 울프컷
+    case 6:
       [-1, 1].forEach((s) => {
         addPart(new THREE.ConeGeometry(0.14, 0.36, 8), hairM, [s * 0.54, 0.48, 0.02], [0, 0, -s * 1.15]);
         addPart(new THREE.ConeGeometry(0.14, 0.42, 8), shadeM, [s * 0.52, 0.18, -0.06], [0, 0, -s * 2.55]);
       });
       addPart(new THREE.CapsuleGeometry(0.38, 0.30, 8, 12), shadeM, [0, 0.16, -0.44], null, [1.2, 1, 0.55]);
       break;
-    case 7: // 깔끔 단발 보브
+    case 7:
       [-1, 1].forEach((s) => {
         addPart(new THREE.CapsuleGeometry(0.15, 0.36, 10, 12), hairM, [s * 0.50, 0.34, 0.04], [0, 0, -s * 0.12], [0.95, 1, 1.15]);
       });
       addPart(new THREE.SphereGeometry(0.46, 16, 12), shadeM, [0, 0.26, -0.36], null, [1.18, 1.0, 0.72]);
       break;
-    case 8: // 반묶음 미디엄 장발
+    case 8:
       [-1, 1].forEach((s) => {
         addPart(new THREE.CapsuleGeometry(0.115, 0.46, 8, 12), hairM, [s * 0.50, 0.22, 0.04], [0, 0, s * 0.06]);
       });
@@ -467,7 +500,7 @@ function buildHair3D(hero, hasDomeHelmet) {
         addPart(new THREE.TorusGeometry(0.18, 0.032, 8, 18), bandM, [0, 1.00, -0.10], [Math.PI / 2, 0, 0]);
       }
       break;
-    case 9: // 짧은 웨이브 컬
+    case 9:
       [-1, 1].forEach((s) => {
         addPart(new THREE.SphereGeometry(0.17, 12, 10), hairM, [s * 0.54, 0.44, 0.02]);
         addPart(new THREE.SphereGeometry(0.16, 12, 10), shadeM, [s * 0.55, 0.22, -0.04]);
@@ -476,29 +509,29 @@ function buildHair3D(hero, hasDomeHelmet) {
         addPart(new THREE.SphereGeometry(0.18, 10, 10), shadeM, [x, 0.18, -0.44]);
       });
       break;
-    case 10: // C컬 보브
+    case 10:
       [-1, 1].forEach((s) => {
         addPart(new THREE.SphereGeometry(0.20, 14, 12), hairM, [s * 0.51, 0.34, 0.02], [0, 0, -s * 0.18], [0.95, 1.38, 1.05]);
       });
       break;
-    case 11: // 하이 에너지 포니테일
+    case 11:
       addPart(new THREE.SphereGeometry(0.12, 12, 10), redRibbonM, [0.46, 0.78, -0.24]);
       addPart(new THREE.CapsuleGeometry(0.16, 0.52, 10, 12), hairM, [0.66, 0.50, -0.34], [-0.15, 0, 0.38]);
       addPart(new THREE.ConeGeometry(0.15, 0.28, 8), shadeM, [0.78, 0.18, -0.38], [0, 0, Math.PI + 0.38]);
       break;
-    case 12: // 큐트 트윈테일
+    case 12:
       [-1, 1].forEach((s) => {
         addPart(new THREE.SphereGeometry(0.10, 10, 10), bandM, [s * 0.56, 0.72, -0.06]);
         addPart(new THREE.CapsuleGeometry(0.135, 0.56, 10, 12), hairM, [s * 0.72, 0.36, -0.08], [0, 0, s * 0.24]);
       });
       break;
-    case 13: // 롱 스트레이트 히메컷
+    case 13:
       [-1, 1].forEach((s) => {
         addPart(new THREE.CapsuleGeometry(0.11, 0.52, 8, 12), hairM, [s * 0.50, 0.20, 0.06], [0, 0, s * 0.04]);
       });
       addPart(new THREE.BoxGeometry(0.96, 0.76, 0.24), shadeM, [0, 0.14, -0.44]);
       break;
-    case 14: // 롱 웨이브 장발
+    case 14:
       [-1, 1].forEach((s) => {
         addPart(new THREE.SphereGeometry(0.175, 12, 10), hairM, [s * 0.53, 0.38, 0.04]);
         addPart(new THREE.SphereGeometry(0.17, 12, 10), shadeM, [s * 0.56, 0.16, -0.02]);
@@ -506,20 +539,20 @@ function buildHair3D(hero, hasDomeHelmet) {
       });
       addPart(new THREE.CapsuleGeometry(0.42, 0.42, 10, 12), shadeM, [0, 0.12, -0.45], null, [1.24, 1, 0.56]);
       break;
-    case 15: // 사이드 땋은머리
+    case 15:
       for (let i = 0; i < 4; i++) {
         addPart(new THREE.SphereGeometry(0.115 - i * 0.01, 10, 10), i % 2 ? shadeM : hairM, [-0.52 + i * 0.04, 0.34 - i * 0.15, 0.14 + i * 0.04]);
       }
       addPart(new THREE.SphereGeometry(0.065, 8, 8), bandM, [-0.36, -0.18, 0.28]);
       break;
-    case 16: // 하이 무사 상투 + 리본
+    case 16:
       if (!hasDomeHelmet) {
         addPart(new THREE.SphereGeometry(0.22, 14, 12), hairM, [0, 1.14, -0.04]);
         addPart(new THREE.TorusGeometry(0.18, 0.036, 8, 18), redRibbonM, [0, 1.02, -0.04], [Math.PI / 2, 0, 0]);
         addPart(new THREE.CapsuleGeometry(0.042, 0.24, 6, 8), redRibbonM, [0.24, 0.98, -0.06], [0, 0, -0.65]);
       }
       break;
-    case 17: // 더블 만두머리
+    case 17:
       if (!hasDomeHelmet) {
         [-1, 1].forEach((s) => {
           addPart(new THREE.SphereGeometry(0.21, 14, 12), hairM, [s * 0.46, 0.98, -0.02]);
@@ -527,7 +560,7 @@ function buildHair3D(hero, hasDomeHelmet) {
         });
       }
       break;
-    case 18: // 번개 업 스파이크
+    case 18:
       [-1, 1].forEach((s) => {
         addPart(new THREE.ConeGeometry(0.14, 0.44, 6), hairM, [s * 0.54, 0.72, -0.02], [0, 0, -s * 0.78]);
       });
@@ -537,13 +570,13 @@ function buildHair3D(hero, hasDomeHelmet) {
         });
       }
       break;
-    case 19: // 로열 땋은 올림머리
+    case 19:
       if (!hasDomeHelmet) {
         addPart(new THREE.TorusGeometry(0.38, 0.11, 10, 22), hairM, [0, 1.02, 0.02], [Math.PI / 2 - 0.18, 0, 0]);
         addPart(new THREE.SphereGeometry(0.26, 14, 12), shadeM, [0, 1.08, -0.06], null, [1.1, 0.75, 1.0]);
       }
       break;
-    case 20: // 롱 전사 포니테일
+    case 20:
     default:
       addPart(new THREE.SphereGeometry(0.11, 10, 10), bandM, [0.36, 0.34, -0.48]);
       addPart(new THREE.CapsuleGeometry(0.15, 0.54, 10, 12), hairM, [0.46, 0.06, -0.58], [-0.25, 0, 0.25]);
@@ -563,7 +596,6 @@ function buildHeroFaceFeatures3D(hero) {
   const browColor = id === 'zeus' ? 0xF1F5F9 : (id === 'apollon' || id === 'eros' ? 0xCA8A04 : hShade);
   const browM = new THREE.MeshBasicMaterial({ color: browColor });
 
-  // 눈매 5종과 절대 겹치지 않도록 눈썹 y 높이를 살짝 상향(0.655~0.668)
   let browTilt = 0.06;
   let browThick = 0.020;
   let browLen = 0.105;
@@ -599,7 +631,6 @@ function buildHeroFaceFeatures3D(hero) {
     g.add(brow);
   });
 
-  // 신화·삼국지 대표 수염 & 얼굴 포인트 마크
   if (id === 'zeus') {
     const cloudBeardM = mat(0xF8FAFC, { emissive: 0xE0F2FE, emissiveIntensity: 0.12 });
     [-1, 1].forEach((s) => {
@@ -1667,7 +1698,9 @@ function getJerseyNumberMat(numStr, bgHex, fgHex) {
     ctx.fillText(numStr, 64, 69);
     const tex = new THREE.CanvasTexture(cvs);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.userData = { _sharedTex: true };
     numberTexCache[key] = new THREE.MeshToonMaterial({ map: tex, gradientMap: CEL_GRADIENT, transparent: true });
+    numberTexCache[key].userData._sharedMat = true;
   }
   return numberTexCache[key];
 }
@@ -1675,17 +1708,16 @@ function getJerseyNumberMat(numStr, bgHex, fgHex) {
 /* ===================== 11. 27종 의상 3D 실루엣 빌더 (+ 벗기기 기본 튜닉) ===================== */
 function buildOutfitDetails3D(outfitId, st, rig, isStripped) {
   const extras = rig.outfitExtras;
-  extras.clear();
-  rig.armExtrasL.clear();
-  rig.armExtrasR.clear();
-  rig.legExtrasL.clear();
-  rig.legExtrasR.clear();
+  clearAndDisposeGroup(extras);
+  clearAndDisposeGroup(rig.armExtrasL);
+  clearAndDisposeGroup(rig.armExtrasR);
+  clearAndDisposeGroup(rig.legExtrasL);
+  clearAndDisposeGroup(rig.legExtrasR);
   rig.capeMesh = null;
 
   const goldM = mat(0xFACC15);
 
   if (isStripped) {
-    // 갑옷 벗기기: 깔끔한 고대 그리스 흰색 기본 튜닉 + 심플 황금 허리띠
     const belt = new THREE.Mesh(new THREE.TorusGeometry(0.332, 0.032, 8, 24), goldM);
     belt.rotation.x = Math.PI / 2;
     belt.position.y = 0.16;
@@ -3714,6 +3746,8 @@ export class CuteChibiHeroRig {
     });
 
     this.irisMat = new THREE.MeshBasicMaterial({ color: 0x3B82F6 });
+    [this.pantsMat, this.bootMat, this.bodyMat, this.sleeveMat, this.skinMat, this.irisMat]
+      .forEach((m) => { if (m) m.userData._sharedMat = true; });
     const lashM = new THREE.MeshBasicMaterial({ color: 0x1A1829 });
 
     this.eyeWraps = [];
@@ -3780,6 +3814,11 @@ export class CuteChibiHeroRig {
 
   dispose() {
     activeRigs.delete(this);
+    if (this.root) {
+      [this.pantsMat, this.bootMat, this.bodyMat, this.sleeveMat, this.skinMat, this.irisMat]
+        .forEach((m) => { if (m && m.userData) m.userData._sharedMat = false; });
+      disposeSubtree(this.root);
+    }
   }
 
   setMood(isHappy) {
@@ -3824,7 +3863,10 @@ export class CuteChibiHeroRig {
       this.curEyeType = spec.eye;
       const isHappy = this.mouthHappy.visible;
       this.eyeWraps.forEach((wrap, idx) => {
-        if (this.eyesOpen[idx]) wrap.remove(this.eyesOpen[idx]);
+        if (this.eyesOpen[idx]) {
+          disposeSubtree(this.eyesOpen[idx]);
+          wrap.remove(this.eyesOpen[idx]);
+        }
         const newOpen = buildEyeOpenGroup5(wrap.userData.side, spec.eye, this.irisMat);
         newOpen.visible = !isHappy;
         wrap.add(newOpen);
@@ -3861,17 +3903,17 @@ export class CuteChibiHeroRig {
     }
 
     // 1) 20종 헤어 + 6종 앞머리 교체
-    if (this.hairGroup) this.headGroup.remove(this.hairGroup);
+    if (this.hairGroup) { disposeSubtree(this.hairGroup); this.headGroup.remove(this.hairGroup); }
     this.hairGroup = buildHair3D(hero, hasDomeHelmet);
     this.headGroup.add(this.hairGroup);
 
     // 2) 영웅 얼굴 개성 (눈썹·수염·포인트 마크)
-    if (this.faceFeaturesGroup) this.headGroup.remove(this.faceFeaturesGroup);
+    if (this.faceFeaturesGroup) { disposeSubtree(this.faceFeaturesGroup); this.headGroup.remove(this.faceFeaturesGroup); }
     this.faceFeaturesGroup = buildHeroFaceFeatures3D(hero);
     this.headGroup.add(this.faceFeaturesGroup);
 
     // 3) 영웅 고유 신화 상징 오라
-    if (this.heroAuraGroup) this.torsoGroup.remove(this.heroAuraGroup);
+    if (this.heroAuraGroup) { disposeSubtree(this.heroAuraGroup); this.torsoGroup.remove(this.heroAuraGroup); }
     this.auraAnimators = [];
     this.heroAuraGroup = buildHeroSignatureAura3D(hero, this.auraAnimators);
     this.torsoGroup.add(this.heroAuraGroup);
@@ -3880,7 +3922,7 @@ export class CuteChibiHeroRig {
     buildOutfitDetails3D(outfitId, st, this, stripOutfit);
 
     // 5) 47종 투구 교체 (투구 벗기기 연동)
-    if (this.helmetGroup) this.headGroup.remove(this.helmetGroup);
+    if (this.helmetGroup) { disposeSubtree(this.helmetGroup); this.headGroup.remove(this.helmetGroup); }
     this.helmetGroup = buildHelmet3D(stripHelmet ? null : eq.helmetId);
     this.headGroup.add(this.helmetGroup);
     if (!stripHelmet && (changedSlot === 'helmet' || changedSlot === 'set')) {
@@ -3891,7 +3933,7 @@ export class CuteChibiHeroRig {
     }
 
     // 6) 47종 무기 교체 (무기 벗기기 연동)
-    if (this.weaponGroup) this.weaponAnchor.remove(this.weaponGroup);
+    if (this.weaponGroup) { disposeSubtree(this.weaponGroup); this.weaponAnchor.remove(this.weaponGroup); }
     this.weaponGroup = buildWeapon3D(stripWeapon ? null : eq.weaponId);
     this.weaponAnchor.add(this.weaponGroup);
 
@@ -3914,6 +3956,10 @@ export class CuteChibiHeroRig {
     this.topRarity = Object.values(slotRarities).reduce((best, r) => (rankMap[r] > rankMap[best] ? r : best), 'common');
 
     if (this.slotEffects) {
+      disposeSubtree(this.slotEffects.hero);
+      disposeSubtree(this.slotEffects.helmet);
+      disposeSubtree(this.slotEffects.outfit);
+      disposeSubtree(this.slotEffects.weapon);
       this.root.remove(this.slotEffects.hero);
       this.headGroup.remove(this.slotEffects.helmet);
       this.torsoGroup.remove(this.slotEffects.outfit);
@@ -4069,6 +4115,7 @@ function getMagicCircleMat(hexColor) {
     }
     const tex = new THREE.CanvasTexture(cvs);
     tex.colorSpace = THREE.SRGBColorSpace;
+    tex.userData = { _sharedTex: true };
     magicRuneCache[hexColor] = new THREE.MeshBasicMaterial({
       map: tex,
       transparent: true,
@@ -4076,6 +4123,7 @@ function getMagicCircleMat(hexColor) {
       depthWrite: false,
       side: THREE.DoubleSide
     });
+    magicRuneCache[hexColor].userData._sharedMat = true;
   }
   return magicRuneCache[hexColor];
 }
@@ -4246,6 +4294,8 @@ class Hero3DViewer {
     this.onTap = opts.onTap || null;
     this.disposed = false;
     this.equipped = Object.assign({}, opts.equipped);
+    this._minFrameMs = IS_MOBILE_3D ? 15.5 : 0;
+    this._lastRenderTs = 0;
 
     this.scene = new THREE.Scene();
     const w = Math.max(96, container.clientWidth || 260);
@@ -4266,8 +4316,12 @@ class Hero3DViewer {
       this.camera.lookAt(0, 0.96, 0);
     }
 
-    this.renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' });
-    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
+    this.renderer = new THREE.WebGLRenderer({
+      alpha: true,
+      antialias: !IS_MOBILE_3D,
+      powerPreference: IS_MOBILE_3D ? 'default' : 'high-performance'
+    });
+    this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, IS_MOBILE_3D ? 1.25 : 1.75));
     this.renderer.setSize(w, h);
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.LinearToneMapping;
@@ -4381,7 +4435,6 @@ class Hero3DViewer {
 
   equip(equipped, changedSlot) {
     this.equipped = Object.assign({}, equipped);
-    // 사용자가 옷장에서 새 투구/의상/무기를 직접 장착하면 해당 부위 벗기기 자동 해제
     if (changedSlot === 'helmet' && unequipState.helmet) {
       unequipState.helmet = false;
       saveUnequipState();
@@ -4467,7 +4520,10 @@ class Hero3DViewer {
   }
 
   spawnTransformRing() {
-    if (this.ringFX) this.scene.remove(this.ringFX);
+    if (this.ringFX) {
+      disposeSubtree(this.ringFX);
+      this.scene.remove(this.ringFX);
+    }
     const ring = new THREE.Mesh(
       new THREE.TorusGeometry(0.74, 0.055, 10, 28),
       mat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.9, transparent: true, opacity: 1 })
@@ -4480,11 +4536,11 @@ class Hero3DViewer {
   }
 
   burstParticles(colorHex, count = 16, yCenter = 1.3) {
-    const geo = new THREE.OctahedronGeometry(0.075, 0);
-    const pMat = mat(colorHex, { emissive: colorHex, emissiveIntensity: 0.85 });
-    for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(geo, pMat);
-      const a = (i / count) * Math.PI * 2 + Math.random() * 0.4;
+    const pMat = getViewerParticleMat(colorHex);
+    const actualCount = IS_MOBILE_3D ? Math.max(5, Math.round(count * 0.65)) : count;
+    for (let i = 0; i < actualCount; i++) {
+      const m = new THREE.Mesh(VIEWER_PARTICLE_GEO, pMat);
+      const a = (i / actualCount) * Math.PI * 2 + Math.random() * 0.4;
       const spd = 1.15 + Math.random() * 1.35;
       m.position.set(Math.cos(a) * 0.25, yCenter + (Math.random() - 0.5) * 0.28, Math.sin(a) * 0.25);
       m.userData = {
@@ -4499,13 +4555,18 @@ class Hero3DViewer {
     }
   }
 
-  _tick() {
+  _tick(now) {
     if (this.disposed) return;
-    this._raf = window.requestAnimationFrame(() => this._tick());
+    this._raf = window.requestAnimationFrame((ts) => this._tick(ts));
     if (this.mode === 'home' && document.querySelector('#myth-modal-root .myth-modal-backdrop')) {
       this.clock.getDelta();
       return;
     }
+    const ts = typeof now === 'number' ? now : performance.now();
+    if (this._minFrameMs > 0 && this._lastRenderTs > 0 && (ts - this._lastRenderTs) < this._minFrameMs) {
+      return;
+    }
+    this._lastRenderTs = ts;
     const dt = Math.min(0.05, this.clock.getDelta());
     const elapsed = this.clock.elapsedTime;
 
@@ -4544,6 +4605,7 @@ class Hero3DViewer {
       this.ringFX.userData.life += dt * 2.2;
       const l = this.ringFX.userData.life;
       if (l >= 1) {
+        disposeSubtree(this.ringFX);
         this.scene.remove(this.ringFX);
         this.ringFX = null;
       } else {
@@ -4579,6 +4641,7 @@ class Hero3DViewer {
     if (this._raf) window.cancelAnimationFrame(this._raf);
     if (this._cleanupPointer) this._cleanupPointer();
     if (this._ro) this._ro.disconnect();
+    disposeSubtree(this.scene);
     try {
       this.renderer.dispose();
       this.renderer.forceContextLoss();
