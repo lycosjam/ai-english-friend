@@ -1,6 +1,6 @@
 /* =========================================================
    js/world/dungeon-monsters.js · 던전 몬스터 빌더 & 순찰/피격/그로기 AI
-   - monster-catalog.js 단일 소스 연동 (기존 12종 + 그리스·로마 신화 12종 = 24종)
+   - monster-catalog.js 단일 소스 연동 (기존 12종 + 그리스·로마 신화 12종 + 아이큐 군단 3종 = 27종)
    - 소형 7(HP 6) · 중형 5(HP 8) · 발판 위 대형 3(HP 10)
    ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
@@ -9,13 +9,13 @@ import {
   MONSTER_PARTS,
   DUNGEON_MONSTER_WAVES,
   getMonsterMatOpts
-} from './monster-catalog.js?v=20261212c';
+} from './monster-catalog.js?v=20261213i';
 
 const MED = new Set([1, 5, 6, 10, 11]);
 const TIERS = {
-  small:  { maxHp: 6,  spd: 1.35, hF: 7.2, hA: .22, hitR: .88, ringR: .96,  lblY: 1.65, starY: 1.25 },
-  medium: { maxHp: 8,  spd: 1.08, hF: 5.8, hA: .18, hitR: .98, ringR: 1.15, lblY: 2.05, starY: 1.60 },
-  large:  { maxHp: 10, spd: 0.82, hF: 4.5, hA: .14, hitR: 1.08, ringR: 1.35, lblY: 2.55, starY: 2.05 }
+  small: { maxHp: 6, spd: 1.35, hF: 7.2, hA: .22, hitR: .88, ringR: .96, lblY: 1.65, starY: 1.25 },
+  medium: { maxHp: 8, spd: 1.08, hF: 5.8, hA: .18, hitR: .98, ringR: 1.15, lblY: 2.05, starY: 1.60 },
+  large: { maxHp: 10, spd: 0.82, hF: 4.5, hA: .14, hitR: 1.08, ringR: 1.35, lblY: 2.55, starY: 2.05 }
 };
 
 export const MONSTER_WAVES = DUNGEON_MONSTER_WAVES;
@@ -133,7 +133,9 @@ export function buildMonsterNode({ index, pt, theme, waveType, saved, bounds }) 
   const cvs = document.createElement('canvas'); cvs.width = 320; cvs.height = 96;
   const tex = new THREE.CanvasTexture(cvs); tex.colorSpace = THREE.SRGBColorSpace;
   const labelSprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false }));
-  labelSprite.scale.set(2.35, .7, 1); labelSprite.position.set(0, st.lblY, 0); labelSprite.renderOrder = 12;
+  labelSprite.scale.set(2.35, .7, 1);
+  labelSprite.position.set(0, st.lblY + (spec.lblOff || 0), 0);
+  labelSprite.renderOrder = 12;
   labelSprite.userData._hpLabel = { cvs, ctx: cvs.getContext('2d'), tex };
   drawMonsterLabel(labelSprite, spec.name, initHp, maxHp, initPhase);
   nodeGrp.add(labelSprite);

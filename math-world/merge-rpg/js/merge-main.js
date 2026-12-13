@@ -1,9 +1,9 @@
 /**
- * merge-rpg/js/merge-main.js (v3.1)
+ * merge-rpg/js/merge-main.js (v3.2)
  * 올림포스 15칸 원스크린 순수 변신 머지 RPG 통합 진입·종료 컨트롤러
  * - window.WorldApp.mergeRpg 공개 인터페이스 100% 호환 (app.js & parent-settings.js 직결)
  */
-import { getTierInfo, getTierBadgeText, CONSUMABLES } from './data/merge-config.js?v=20261211f';
+import { getTierInfo, getTierBadgeText, CONSUMABLES } from './data/merge-config.js?v=20261213i';
 import { getHeroMeta } from './data/merge-heroes.js?v=20261211f';
 import { mergeBridge } from './core/merge-bridge.js?v=20261211f';
 import { mergeStore } from './core/merge-store.js?v=20261211f';
@@ -11,12 +11,12 @@ import {
   summonUnit, moveOrMergeSlot, placeOverflowToBoard, findMergeablePairs
 } from './core/merge-roster.js?v=20261211f';
 import { buyTickets, buyConsumable, selectBattleConsumable } from './core/merge-shop.js?v=20261211f';
-import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261212c';
-import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261212c';
+import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261213i';
+import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261213i';
 import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261211f';
 import { svgIcon, heroPortraitSvg } from './ui/merge-ui-icons.js?v=20261211f';
 import { renderHudHTML, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261211f';
-import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261212c';
+import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261213i';
 import { renderCodexTabHTML, renderCodexHeroPreviewHTML } from './ui/merge-ui-summon.js?v=20261211f';
 import { renderShopTabHTML } from './ui/merge-ui-shop.js?v=20261211f';
 import { renderTutorialBannerHTML } from './ui/merge-ui-tutorial.js?v=20261211f';

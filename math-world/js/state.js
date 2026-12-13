@@ -1,7 +1,7 @@
 /* =========================================================
    js/state.js · 올림포스 3D 수학 월드 전용 상태 관리 (기존 올림푸스 게임과 100% 독립)
    - math-bank 아이 프로필(p1=2학년, p2=1학년 · 이름/학년/목록) 자동 동기화 연동
-   - 산·사막 던전 5주기 몬스터 순환(바위 + 그리스 신화 2군단 + 기존 2군단) 지원
+   - 산·사막 던전 6주기 몬스터 순환(바위 + 아이큐 군단 + 그리스 신화 2군단 + 기존 2군단) 지원
    ========================================================= */
 (function (global) {
   'use strict';
@@ -21,13 +21,13 @@
   const DUNGEON_QUESTION_COUNT = 10;
   const CASH_PER_QUESTION = 5;
   const LEVEL_UP_BONUS_CASH = 25;
-  const DUNGEON_WAVE_CYCLE_LEN = 5;
+  const DUNGEON_WAVE_CYCLE_LEN = 6;
 
   const RARITY_ECONOMY = {
-    common:    { id: 'common',    label: '일반', price: 100,  hits: 6, attack: 1, itemWeight: 20, color: '#22C55E', bg: '#DCFCE7' },
-    rare:      { id: 'rare',      label: '희귀', price: 300,  hits: 4, attack: 2, itemWeight: 10, color: '#3B82F6', bg: '#DBEAFE' },
-    epic:      { id: 'epic',      label: '영웅', price: 700,  hits: 2, attack: 3, itemWeight: 4,  color: '#9333EA', bg: '#F3E8FF' },
-    legendary: { id: 'legendary', label: '전설', price: 1500, hits: 1, attack: 5, itemWeight: 1,  color: '#F59E0B', bg: '#FEF3C7' }
+    common: { id: 'common', label: '일반', price: 100, hits: 6, attack: 1, itemWeight: 20, color: '#22C55E', bg: '#DCFCE7' },
+    rare: { id: 'rare', label: '희귀', price: 300, hits: 4, attack: 2, itemWeight: 10, color: '#3B82F6', bg: '#DBEAFE' },
+    epic: { id: 'epic', label: '영웅', price: 700, hits: 2, attack: 3, itemWeight: 4, color: '#9333EA', bg: '#F3E8FF' },
+    legendary: { id: 'legendary', label: '전설', price: 1500, hits: 1, attack: 5, itemWeight: 1, color: '#F59E0B', bg: '#FEF3C7' }
   };
 
   function getTodayDateStr() {
@@ -85,7 +85,7 @@
       equipped: { heroId: 'apollo_kid', helmetId: null, outfitId: null, weaponId: 'weapon_wood' },
       unequipped: { helmet: false, outfit: false, weapon: false },
       activeDungeon: null,
-      dungeonCycle: { mountain: 0, desert: 0 },
+      dungeonCycle: { mountain: 1, desert: 1 },
       desertSeenIds: [],
       arcadeBest: { smash: 0, parkour: 0, slime: 0, rain: 0, maze: 0 },
       pokemon: {
@@ -546,13 +546,13 @@
   function getDungeonWaveType(theme) {
     const s = get();
     const key = theme === 'desert' ? 'desert' : 'mountain';
-    s.dungeonCycle = s.dungeonCycle || { mountain: 0, desert: 0 };
+    s.dungeonCycle = s.dungeonCycle || { mountain: 1, desert: 1 };
     const cycle = ((Math.floor(Number(s.dungeonCycle[key]) || 0) % DUNGEON_WAVE_CYCLE_LEN) + DUNGEON_WAVE_CYCLE_LEN) % DUNGEON_WAVE_CYCLE_LEN;
     if (key === 'desert') {
-      const order = ['static', 'greekB', 'monsterA', 'greekD', 'monsterB'];
+      const order = ['static', 'iqA', 'greekB', 'monsterA', 'greekD', 'monsterB'];
       return order[cycle] || 'static';
     }
-    const order = ['static', 'greekA', 'monsterA', 'greekC', 'monsterB'];
+    const order = ['static', 'iqA', 'greekA', 'monsterA', 'greekC', 'monsterB'];
     return order[cycle] || 'static';
   }
 
@@ -864,7 +864,7 @@
     s.pendingBoxes += earnedBoxes;
     s.dungeonClears += 1;
     s.totalSolved += total;
-    s.dungeonCycle = s.dungeonCycle || { mountain: 0, desert: 0 };
+    s.dungeonCycle = s.dungeonCycle || { mountain: 1, desert: 1 };
     s.dungeonCycle.mountain = (((Math.floor(Number(s.dungeonCycle.mountain) || 0) + 1) % DUNGEON_WAVE_CYCLE_LEN) + DUNGEON_WAVE_CYCLE_LEN) % DUNGEON_WAVE_CYCLE_LEN;
     s.activeDungeon = null;
     save();
@@ -934,7 +934,7 @@
     const s = get();
     const total = Math.max(1, Number(totalQuestions) || DUNGEON_QUESTION_COUNT);
     s.totalSolved += total;
-    s.dungeonCycle = s.dungeonCycle || { mountain: 0, desert: 0 };
+    s.dungeonCycle = s.dungeonCycle || { mountain: 1, desert: 1 };
     s.dungeonCycle.desert = (((Math.floor(Number(s.dungeonCycle.desert) || 0) + 1) % DUNGEON_WAVE_CYCLE_LEN) + DUNGEON_WAVE_CYCLE_LEN) % DUNGEON_WAVE_CYCLE_LEN;
     save();
     return { correctCount: Math.max(0, Number(correctCount) || 0), totalQuestions: total };

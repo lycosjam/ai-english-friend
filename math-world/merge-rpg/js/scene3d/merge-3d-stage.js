@@ -1,13 +1,13 @@
 /**
- * merge-rpg/js/scene3d/merge-3d-stage.js (v3.1)
+ * merge-rpg/js/scene3d/merge-3d-stage.js (v3.2)
  * Three.js 단일 WebGL 3D 전장: 5x3(15칸) 기지 격자 + 포인터 드래그 이동/교체/즉시 합체 + 자동 전투
- * - 통합 monster-catalog.js(24종) 연동 + 비행 몬스터 hoverY 부유 + 모바일 60fps·GPU 경량화
+ * - 통합 monster-catalog.js(27종) 연동 + 일반·보스 몬스터 이름표 + 비행 몬스터 hoverY 부유 + 모바일 60fps·GPU 경량화
  */
-import { BOARD_SIZE, BOARD_SLOTS, getTierInfo } from '../data/merge-config.js?v=20261211f';
+import { BOARD_SIZE, BOARD_SLOTS, getTierInfo } from '../data/merge-config.js?v=20261213i';
 import { canMergeUnits } from '../core/merge-roster.js?v=20261211f';
 import {
   buildHeroActor3D, buildMonsterActor3D, updateHudSprite, disposeObject3D
-} from './merge-3d-actors.js?v=20261212c';
+} from './merge-3d-actors.js?v=20261213i';
 import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261211f';
 import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261211f';
 
@@ -726,8 +726,20 @@ export class Merge3DStage {
     enemies.forEach((e) => {
       if (!e.alive) return;
       const pt = this._worldTo2D(e.x, e.z);
+      const rad = e.isBoss ? 22 : 14;
       ctx.fillStyle = e.color || '#ef4444';
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, e.isBoss ? 22 : 14, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2); ctx.fill();
+      const label = e.isBoss ? `👑 ${e.displayName || String(e.name || '').replace(/^보스\s+/, '')}` : (e.displayName || e.name || '');
+      if (label) {
+        ctx.font = e.isBoss ? '900 12px "Jua","Noto Sans KR",sans-serif' : '800 11px "Jua","Noto Sans KR",sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillStyle = e.isBoss ? '#fef08a' : '#ffffff';
+        ctx.strokeStyle = 'rgba(15,23,42,0.9)';
+        ctx.lineWidth = 3;
+        ctx.strokeText(label, pt.x, pt.y - rad - 4);
+        ctx.fillText(label, pt.x, pt.y - rad - 4);
+      }
     });
   }
 

@@ -9,7 +9,7 @@ import { CuteChibiHeroRig } from '../js/myth-3d.js';
 import { ArcadeManager } from './minigames.js?v=20261207e';
 import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
 import { buildHubGroup } from './world/map-hub.js?v=20261209q';
-import { buildDungeonGroup } from './world/map-dungeon.js?v=20261212c';
+import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261207e';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
 
@@ -1014,8 +1014,8 @@ class WorldEngine3D {
           ico: '🎁',
           label: '보상 상자 열기!',
           guide: isMonsterWave
-            ? '🎉 15마리 몬스터를 모두 퇴치했어! 화살표를 따라 정상 보물 상자를 열자!'
-            : '🎉 15개 바위를 모두 깼어! 화살표를 따라 정상 보물 상자를 열자!'
+            ? '🎉 몬스터를 모두 퇴치했어! 화살표를 따라 정상 보물 상자를 열자!'
+            : '🎉 바위를 모두 깼어! 화살표를 따라 정상 보물 상자를 열자!'
         });
         return;
       }

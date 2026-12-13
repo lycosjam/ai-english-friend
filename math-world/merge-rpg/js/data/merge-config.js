@@ -1,11 +1,11 @@
 /**
- * merge-rpg/js/data/merge-config.js (v3.1)
- * 올림포스 15칸(5x3) 순수 변신 머지 RPG — 2갈래 9단계, 규칙, 1판 부스터 3종, 통합 몬스터 24종(그리스 12종 포함)
+ * merge-rpg/js/data/merge-config.js (v3.2)
+ * 올림포스 15칸(5x3) 순수 변신 머지 RPG — 2갈래 9단계, 규칙, 1판 부스터 3종, 통합 몬스터 27종(아이큐 3종·그리스 12종 포함)
  */
 import {
   MONSTER_CATALOG,
   MONSTER_CATALOG_MAP
-} from '../../../js/world/monster-catalog.js?v=20261212c';
+} from '../../../js/world/monster-catalog.js?v=20261213i';
 
 export const MAX_TIER = 9;
 export const BOARD_COLS = 5;
@@ -13,13 +13,13 @@ export const BOARD_ROWS = 3;
 export const BOARD_SIZE = BOARD_COLS * BOARD_ROWS; // 15
 
 export const TIERS = [
-  { tier: 1, id: 't1', name: '1단계', shortName: 'T1', color: '#64748b', bg: '#f1f5f9', border: '#cbd5e1', hex: 0x94a3b8, basePower: 100,   scale3d: 0.70 },
-  { tier: 2, id: 't2', name: '2단계', shortName: 'T2', color: '#16a34a', bg: '#dcfce7', border: '#86efac', hex: 0x22c55e, basePower: 204,   scale3d: 0.76 },
-  { tier: 3, id: 't3', name: '3단계', shortName: 'T3', color: '#0284c7', bg: '#e0f2fe', border: '#7dd3fc', hex: 0x0ea5e9, basePower: 416,   scale3d: 0.82 },
-  { tier: 4, id: 't4', name: '4단계', shortName: 'T4', color: '#2563eb', bg: '#dbeafe', border: '#93c5fd', hex: 0x3b82f6, basePower: 849,   scale3d: 0.88 },
-  { tier: 5, id: 't5', name: '5단계', shortName: 'T5', color: '#7c3aed', bg: '#ede9fe', border: '#c4b5fd', hex: 0x9333ea, basePower: 1732,  scale3d: 0.94 },
-  { tier: 6, id: 't6', name: '6단계', shortName: 'T6', color: '#db2777', bg: '#fce7f3', border: '#f9a8d4', hex: 0xec4899, basePower: 3533,  scale3d: 1.00 },
-  { tier: 7, id: 't7', name: '7단계', shortName: 'T7', color: '#ea580c', bg: '#ffedd5', border: '#fdba74', hex: 0xf97316, basePower: 7207,  scale3d: 1.06 },
+  { tier: 1, id: 't1', name: '1단계', shortName: 'T1', color: '#64748b', bg: '#f1f5f9', border: '#cbd5e1', hex: 0x94a3b8, basePower: 100, scale3d: 0.70 },
+  { tier: 2, id: 't2', name: '2단계', shortName: 'T2', color: '#16a34a', bg: '#dcfce7', border: '#86efac', hex: 0x22c55e, basePower: 204, scale3d: 0.76 },
+  { tier: 3, id: 't3', name: '3단계', shortName: 'T3', color: '#0284c7', bg: '#e0f2fe', border: '#7dd3fc', hex: 0x0ea5e9, basePower: 416, scale3d: 0.82 },
+  { tier: 4, id: 't4', name: '4단계', shortName: 'T4', color: '#2563eb', bg: '#dbeafe', border: '#93c5fd', hex: 0x3b82f6, basePower: 849, scale3d: 0.88 },
+  { tier: 5, id: 't5', name: '5단계', shortName: 'T5', color: '#7c3aed', bg: '#ede9fe', border: '#c4b5fd', hex: 0x9333ea, basePower: 1732, scale3d: 0.94 },
+  { tier: 6, id: 't6', name: '6단계', shortName: 'T6', color: '#db2777', bg: '#fce7f3', border: '#f9a8d4', hex: 0xec4899, basePower: 3533, scale3d: 1.00 },
+  { tier: 7, id: 't7', name: '7단계', shortName: 'T7', color: '#ea580c', bg: '#ffedd5', border: '#fdba74', hex: 0xf97316, basePower: 7207, scale3d: 1.06 },
   { tier: 8, id: 't8', name: '8단계', shortName: 'T8', color: '#d97706', bg: '#fef3c7', border: '#fcd34d', hex: 0xf59e0b, basePower: 14702, scale3d: 1.12 },
   { tier: 9, id: 't9', name: '9단계', shortName: 'T9', color: '#dc2626', bg: '#fee2e2', border: '#fca5a5', hex: 0xef4444, basePower: 29992, scale3d: 1.20 }
 ];
@@ -38,19 +38,19 @@ export const MERGE_TREES = {
 };
 
 export const BRANCHES = {
-  melee:  { id: 'melee',  name: '근거리 전사', short: '근거리', desc: '앞줄 탱커·전사', color: '#ea580c', hex: 0xea580c },
+  melee: { id: 'melee', name: '근거리 전사', short: '근거리', desc: '앞줄 탱커·전사', color: '#ea580c', hex: 0xea580c },
   ranged: { id: 'ranged', name: '원거리 신궁', short: '원거리', desc: '뒷줄 딜러·지원', color: '#0284c7', hex: 0x0284c7 }
 };
 
 export const ROLES = {
-  melee:  { id: 'melee',  name: '근거리', desc: '앞줄 탱커·전사', hpMult: 1.35, atkMult: 0.90, baseSpd: 1.00, range: 1.15, color: '#ea580c' },
+  melee: { id: 'melee', name: '근거리', desc: '앞줄 탱커·전사', hpMult: 1.35, atkMult: 0.90, baseSpd: 1.00, range: 1.15, color: '#ea580c' },
   ranged: { id: 'ranged', name: '원거리', desc: '뒷줄 딜러·지원', hpMult: 0.78, atkMult: 1.22, baseSpd: 1.00, range: 5.10, color: '#0284c7' }
 };
 
 export const SKILLS = {
   atk_buff: { id: 'atk_buff', name: '공격력 증가', short: '공증', color: '#f59e0b', hex: 0xf59e0b, desc: '3.5초간 아군 전체 공격력 +8%', duration: 3.5, atkBonus: 0.08 },
-  slow:     { id: 'slow',     name: '적 느리게',   short: '감속', color: '#06b6d4', hex: 0x38bdf8, desc: '3초간 주변 적 이동·공속 -8%',  duration: 3.0, slowRate: 0.08, radius: 2.35 },
-  aoe:      { id: 'aoe',      name: '광역 공격',   short: '광역', color: '#ef4444', hex: 0xef4444, desc: '주변 모든 적에게 ATK 130% 피해', multiplier: 1.30, radius: 2.45 }
+  slow: { id: 'slow', name: '적 느리게', short: '감속', color: '#06b6d4', hex: 0x38bdf8, desc: '3초간 주변 적 이동·공속 -8%', duration: 3.0, slowRate: 0.08, radius: 2.35 },
+  aoe: { id: 'aoe', name: '광역 공격', short: '광역', color: '#ef4444', hex: 0xef4444, desc: '주변 모든 적에게 ATK 130% 피해', multiplier: 1.30, radius: 2.45 }
 };
 
 const ROW_LABELS = ['앞줄', '중간', '뒷줄'];

@@ -1,11 +1,11 @@
 /**
- * merge-rpg/js/ui/merge-ui-battle.js (v3.1)
+ * merge-rpg/js/ui/merge-ui-battle.js (v3.2)
  * 풀스크린 3D 아레나 + 내부 플로팅 상단 스테이지 바 / 하단 소환·출격 독
  */
-import { CONSUMABLES, RULES, getTierBadgeText } from '../data/merge-config.js?v=20261211f';
+import { CONSUMABLES, RULES, getTierBadgeText } from '../data/merge-config.js?v=20261213i';
 import { getHeroMeta } from '../data/merge-heroes.js?v=20261211f';
 import { getBoardTotalPower } from '../core/merge-roster.js?v=20261211f';
-import { getStageInfo } from '../core/merge-battle-sim.js?v=20261212c';
+import { getStageInfo } from '../core/merge-battle-sim.js?v=20261213i';
 import { mergeStore } from '../core/merge-store.js?v=20261211f';
 import { svgIcon, boosterIconName } from './merge-ui-icons.js?v=20261211f';
 
@@ -30,11 +30,11 @@ export function renderBattleTabHTML(state, uiState) {
     const active = state.selectedConsumable === c.id && cnt > 0;
     return `
       <button type="button"
-        class="mrg-bubble-btn is-booster ${cnt > 0 ? 'is-ready' : 'is-empty'} ${active ? 'is-active' : ''}"
-        data-action="toggle-cons"
-        data-id="${c.id}"
-        title="${c.name} (${c.desc})"
-        ${inBattle ? 'disabled' : ''}>
+              class="mrg-bubble-btn is-booster ${cnt > 0 ? 'is-ready' : 'is-empty'} ${active ? 'is-active' : ''}"
+              data-action="toggle-cons"
+              data-id="${c.id}"
+              title="${c.name} (${c.desc})"
+              ${inBattle ? 'disabled' : ''}>
         ${svgIcon(boosterIconName(c.id), 18)}
         <span class="mrg-bubble-lbl">${c.shortName}</span>
         <span class="mrg-bubble-cnt">${cnt}</span>

@@ -1,15 +1,16 @@
 /**
- * merge-rpg/js/scene3d/merge-3d-actors.js (v3.1)
+ * merge-rpg/js/scene3d/merge-3d-actors.js (v3.2)
  * 15칸 보드 3D 그리스 영웅(CuteChibiHeroRig 안전 래퍼 + 단계 스케일 + 대표 장비 + 발밑 숫자 배지 + 등급 링)
- * + 통합 monster-catalog.js 복셀 몬스터 24종(그리스 신화 12종 포함) + 전투용 HP/스킬 게이지
+ * + 통합 monster-catalog.js 복셀 몬스터 27종(아이큐 군단 3종·그리스 신화 12종 포함)
+ * + 일반·보스 몬스터 머리 위 이름표 스프라이트 + 전투용 HP/스킬 게이지
  */
-import { SKILLS, getTierBadgeText, getTierInfo } from '../data/merge-config.js?v=20261211f';
+import { SKILLS, getTierBadgeText, getTierInfo } from '../data/merge-config.js?v=20261213i';
 import { getHeroMeta } from '../data/merge-heroes.js?v=20261211f';
 import {
   MONSTER_PARTS,
   MONSTER_CATALOG_MAP,
   getMonsterMatOpts
-} from '../../../js/world/monster-catalog.js?v=20261212c';
+} from '../../../js/world/monster-catalog.js?v=20261213i';
 
 const IS_MOBILE_MERGE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1);
 const _badgeTextureCache = new Map();
@@ -61,6 +62,49 @@ function getHeroNameplateTexture(THREE, badgeText, heroName, tierColor, branch) 
   ctx.textBaseline = 'middle';
   ctx.fillStyle = '#ffffff';
   ctx.fillText(shortName, 152, 36);
+
+  const tex = new THREE.CanvasTexture(cvs);
+  if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.needsUpdate = true;
+  _badgeTextureCache.set(key, tex);
+  return tex;
+}
+
+function getMonsterNameplateTexture(THREE, rawName, isBoss, accentColor) {
+  const cleanName = String(rawName || '몬스터').replace(/^보스\s+/, '').trim() || '몬스터';
+  const key = `mon|${cleanName}|${isBoss ? 'B' : 'R'}|${accentColor || ''}`;
+  if (_badgeTextureCache.has(key)) return _badgeTextureCache.get(key);
+
+  const cvs = document.createElement('canvas');
+  cvs.width = 320;
+  cvs.height = 72;
+  const ctx = cvs.getContext('2d');
+  ctx.clearRect(0, 0, cvs.width, cvs.height);
+
+  const r = 28;
+  const x = 6, y = 6, w = cvs.width - 12, h = cvs.height - 12;
+  ctx.beginPath();
+  if (ctx.roundRect) {
+    ctx.roundRect(x, y, w, h, r);
+  } else {
+    ctx.rect(x, y, w, h);
+  }
+  ctx.fillStyle = isBoss ? 'rgba(59, 7, 44, 0.94)' : 'rgba(15, 23, 42, 0.88)';
+  ctx.fill();
+  ctx.lineWidth = isBoss ? 5.5 : 4.2;
+  ctx.strokeStyle = isBoss ? '#facc15' : (accentColor || '#f87171');
+  ctx.stroke();
+
+  const labelText = isBoss ? `👑 ${cleanName}` : cleanName;
+  const len = cleanName.length;
+  const fontSize = isBoss
+    ? (len >= 9 ? 24 : (len >= 7 ? 27 : 31))
+    : (len >= 9 ? 23 : (len >= 7 ? 27 : 32));
+  ctx.font = `900 ${fontSize}px "Jua","Noto Sans KR",sans-serif`;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = isBoss ? '#fef08a' : '#ffffff';
+  ctx.fillText(labelText, cvs.width / 2, cvs.height / 2 + 1);
 
   const tex = new THREE.CanvasTexture(cvs);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
@@ -329,8 +373,33 @@ export function buildMonsterActor3D(THREE, enemy) {
   root.add(slowRing);
 
   const hoverY = catalogMeta && catalogMeta.hover ? catalogMeta.hover * sc : 0;
+
+  // 일반·보스 몬스터 머리 위 상시 이름표 스프라이트
+  const displayName = (catalogMeta && catalogMeta.name) || enemy.displayName || enemy.name || '몬스터';
+  const nameTex = getMonsterNameplateTexture(
+    THREE,
+    displayName,
+    Boolean(enemy.isBoss),
+    (catalogMeta && catalogMeta.accent) || enemy.color
+  );
+  const nameMat = new THREE.SpriteMaterial({ map: nameTex, transparent: true, depthTest: false });
+  nameMat.userData = { sharedTexture: true };
+  const nameplate = new THREE.Sprite(nameMat);
+  const nameY = enemy.isBoss
+    ? ((catalogMeta && catalogMeta.bossNameY) || 2.58)
+    : ((catalogMeta && catalogMeta.nameY) || 1.32);
+  if (enemy.isBoss) {
+    nameplate.scale.set(2.05, 0.46, 1);
+  } else {
+    nameplate.scale.set(1.36, 0.31, 1);
+  }
+  nameplate.position.set(0, nameY + hoverY, 0);
+  nameplate.renderOrder = 24;
+  root.add(nameplate);
+
+  // 전투용 HP 바 (이름표 바로 위에 겹침 없이 배치)
   const hud = createHudSprite(THREE, false, enemy.isBoss, false);
-  hud.position.set(0, (enemy.isBoss ? 2.45 : 1.38) + hoverY, 0);
+  hud.position.set(0, nameY + (enemy.isBoss ? 0.46 : 0.32) + hoverY, 0);
   hud.visible = false;
   updateHudSprite(hud, enemy.hp, enemy.maxHp);
   root.add(hud);
@@ -342,6 +411,7 @@ export function buildMonsterActor3D(THREE, enemy) {
     root,
     bodyGrp,
     slowRing,
+    nameplate,
     hud,
     flashMats,
     hoverY,

@@ -91,6 +91,7 @@
   }
 
   function getWaveBannerLabel(theme, waveType) {
+    if (waveType === 'iqA') return '🧠 아이큐 몬스터 군단';
     if (theme === 'desert') {
       if (waveType === 'greekB') return '⚙️ 올림포스 청동군';
       if (waveType === 'greekD') return '🔥 하데스 명계군';
@@ -141,9 +142,9 @@
 
     const bareCard =
       '<button type="button" class="wd-item' + (isBare ? ' is-equipped' : '') + '" data-wid="__bare__">' +
-        '<div class="wd-item-ico">✋</div>' +
-        '<div class="wd-item-name">맨손(벗기)</div>' +
-        '<div class="wd-item-hits">6타 · 힘1</div>' +
+      '<div class="wd-item-ico">✋</div>' +
+      '<div class="wd-item-name">맨손(벗기)</div>' +
+      '<div class="wd-item-hits">6타 · 힘1</div>' +
       '</button>';
 
     const weaponCards = owned.map(function (w) {
@@ -153,9 +154,9 @@
       const atk = rInfo.attack || 1;
       return (
         '<button type="button" class="wd-item' + (isEq ? ' is-equipped' : '') + '" data-wid="' + w.id + '">' +
-          '<div class="wd-item-ico">' + thumb + '</div>' +
-          '<div class="wd-item-name">' + w.name + '</div>' +
-          '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타 · 힘' + atk + '</div>' +
+        '<div class="wd-item-ico">' + thumb + '</div>' +
+        '<div class="wd-item-name">' + w.name + '</div>' +
+        '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타 · 힘' + atk + '</div>' +
         '</button>'
       );
     }).join('');
@@ -330,12 +331,12 @@
 
         const mixFn = (WorldApp.stages && WorldApp.stages.generateMixedMountainDungeon)
           ? WorldApp.stages.generateMixedMountainDungeon({
-            grade: g,
-            bankGrade: bankGrade,
-            stageIndex: targetIdx,
-            childId: pid,
-            mountainConfig: mCfg
-          })
+              grade: g,
+              bankGrade: bankGrade,
+              stageIndex: targetIdx,
+              childId: pid,
+              mountainConfig: mCfg
+            })
           : Promise.resolve(WorldApp.stages.generateDungeonQuestions(g, targetIdx, 10));
 
         return mixFn.then(function (gen) {
@@ -1218,13 +1219,13 @@
       timeUpModalShown = true; closeWeaponDrawer(); pauseEngine();
       root.innerHTML =
         '<div class="w-backdrop"><div class="w-modal" role="dialog" aria-modal="true" aria-label="플레이 시간 종료">' +
-          '<div class="w-modal-head"><h2 class="w-modal-title">⏰ 오늘의 플레이 시간 종료!</h2></div>' +
-          '<div class="w-modal-body"><div class="result-box">' +
-            '<div class="result-big-ico">🌙</div>' +
-            '<h3 class="result-headline">약속한 시간이 모두 지났어요!</h3>' +
-            '<p style="margin:6px 0 14px;color:#475569;font-size:14px;font-weight:700;line-height:1.5;">눈을 잠시 쉬어 주세요. 시간을 더 늘리려면 부모님 설정에서 조정할 수 있어요.</p>' +
-            '<button type="button" class="w-primary-btn is-blue" id="btn-timeup-parent" style="width:100%;">⚙️ 부모님 설정 (시간 조정)</button>' +
-          '</div></div>' +
+        '<div class="w-modal-head"><h2 class="w-modal-title">⏰ 오늘의 플레이 시간 종료!</h2></div>' +
+        '<div class="w-modal-body"><div class="result-box">' +
+        '<div class="result-big-ico">🌙</div>' +
+        '<h3 class="result-headline">약속한 시간이 모두 지났어요!</h3>' +
+        '<p style="margin:6px 0 14px;color:#475569;font-size:14px;font-weight:700;line-height:1.5;">눈을 잠시 쉬어 주세요. 시간을 더 늘리려면 부모님 설정에서 조정할 수 있어요.</p>' +
+        '<button type="button" class="w-primary-btn is-blue" id="btn-timeup-parent" style="width:100%;">⚙️ 부모님 설정 (시간 조정)</button>' +
+        '</div></div>' +
         '</div></div>';
       const pBtn = document.getElementById('btn-timeup-parent');
       if (pBtn) pBtn.addEventListener('click', function () { timeUpModalShown = false; root.innerHTML = ''; openParentSettingsFlow(); });

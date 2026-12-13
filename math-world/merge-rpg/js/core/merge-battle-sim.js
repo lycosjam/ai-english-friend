@@ -1,12 +1,12 @@
 /**
- * merge-rpg/js/core/merge-battle-sim.js (v3.1)
+ * merge-rpg/js/core/merge-battle-sim.js (v3.2)
  * 15칸 보드 전원 출격 자동 전투 엔진 (3D 전장 + headless balance-sim 공용)
- * - 통합 monster-catalog.js 연동: 그리스·로마 신화 12종 + 기존 12종(총 24종) 5챕터 순환
+ * - 통합 monster-catalog.js 연동: 아이큐 군단 3종 + 그리스·로마 신화 12종 + 기존 12종(총 27종) 5챕터 순환
  */
 import {
   BOARD_SLOTS, MONSTERS, RULES, SKILLS, getStageMultiplier
-} from '../data/merge-config.js?v=20261212c';
-import { MERGE_CHAPTER_POOLS } from '../../../js/world/monster-catalog.js?v=20261212c';
+} from '../data/merge-config.js?v=20261213i';
+import { MERGE_CHAPTER_POOLS } from '../../../js/world/monster-catalog.js?v=20261213i';
 import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261211f';
 import { consumeSelectedBooster } from './merge-shop.js?v=20261211f';
 import { mergeStore } from './merge-store.js?v=20261211f';
@@ -252,6 +252,7 @@ export class MergeBattleSim {
       side: 'enemy',
       monsterId: meta.id,
       name: spec.isBoss ? `보스 ${meta.name}` : meta.name,
+      displayName: meta.name,
       color: meta.color,
       isBoss: !!spec.isBoss,
       maxHp: Math.max(20, spec.hp),
