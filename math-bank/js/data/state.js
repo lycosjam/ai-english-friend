@@ -3,7 +3,8 @@
    - families/{familyId} 단위 로컬 스토리지 완전 격리
    - 비로그인(local_guest)과 클라우드(Firebase) 간 무중단 전환 및 병합 지원
    - 채점(O/△/✕) 시 오답노트 자동 갱신 + stats-engine용 solveEvent 자동 생성
-   - 4번 탭(DB·연동) 아이별(byChild) 단원·차시·산 던전 연산/비연산 설정 완전 분리
+   - 4번 탭(DB·연동) 아이별(byChild) 단원·차시·산 던전 설정 완전 격리 (레거시 공용 상속 차단)
+   - solveEvents 중복(동일 childId+source+sessionId) 자동 정화 & 초기화 시 클라우드 삭제 연동
    ========================================================= */
 (function (global) {
   'use strict';
@@ -24,10 +25,10 @@
 
   const DEFAULT_RECIPES = [
     { id: 'stage1_concept', ico: '🌱', name: '1. 차시 개념', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'concept', includeConcept: true, wrong: 0, wrongMode: 'variant' },
-    { id: 'stage2_review', ico: '✏️', name: '2. 차시 유형', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'review', includeConcept: false, wrong: 2, wrongMode: 'variant' },
-    { id: 'stage3_apply', ico: '🔥', name: '3. 차시 응용', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'apply', includeConcept: false, wrong: 2, wrongMode: 'variant' },
-    { id: 'stage4_test', ico: '🏆', name: '4. 단원평가', calc: 0, calcStyle: 'mix', unit: 16, unitMode: 'unitTest', includeConcept: false, wrong: 2, wrongMode: 'variant' },
-    { id: 'stage5_clinic', ico: '💎', name: '5. 심화·클리닉', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'miscTrap', includeConcept: false, wrong: 4, wrongMode: 'variant' }
+    { id: 'stage2_review',  ico: '✏️', name: '2. 차시 유형', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'review', includeConcept: false, wrong: 2, wrongMode: 'variant' },
+    { id: 'stage3_apply',   ico: '🔥', name: '3. 차시 응용', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'apply', includeConcept: false, wrong: 2, wrongMode: 'variant' },
+    { id: 'stage4_test',    ico: '🏆', name: '4. 단원평가',  calc: 0, calcStyle: 'mix', unit: 16, unitMode: 'unitTest', includeConcept: false, wrong: 2, wrongMode: 'variant' },
+    { id: 'stage5_clinic',  ico: '💎', name: '5. 심화·클리닉', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'miscTrap', includeConcept: false, wrong: 4, wrongMode: 'variant' }
   ];
 
   function normalizeRecipe(rc, idx) {
@@ -71,10 +72,10 @@
     const seen = {};
     const calcTopicIds = Array.isArray(src.calcTopicIds)
       ? src.calcTopicIds.map(String).filter(function (id) {
-          if (!id || seen[id]) return false;
-          seen[id] = true;
-          return true;
-        })
+        if (!id || seen[id]) return false;
+        seen[id] = true;
+        return true;
+      })
       : [];
     const out = {
       calcCount: calcCount,
@@ -110,6 +111,35 @@
       });
     }
     return out;
+  }
+
+  /* 기존 랜덤 ID 클라우드 중복 solveEvents 자동 정화 (childId + source + sessionId 기준) */
+  function dedupeSolveEvents(arr) {
+    const map = {};
+    (arr || []).forEach(function (ev) {
+      if (!ev || typeof ev !== 'object') return;
+      const key = (ev.childId && ev.source && ev.sessionId)
+        ? (String(ev.childId) + '::' + String(ev.source) + '::' + String(ev.sessionId))
+        : String(ev.id || makeId('ev'));
+      const prev = map[key];
+      if (!prev) {
+        map[key] = ev;
+        return;
+      }
+      const detId = (ev.source && ev.sessionId) ? ('ev_' + ev.source + '_' + ev.sessionId) : '';
+      const evScore = (ev.id === detId ? 4 : 0) + (ev.title ? 2 : 0) + ((ev.items && ev.items.length) ? 1 : 0);
+      const prevScore = (prev.id === detId ? 4 : 0) + (prev.title ? 2 : 0) + ((prev.items && prev.items.length) ? 1 : 0);
+      if (evScore > prevScore) {
+        map[key] = ev;
+      } else if (evScore === prevScore) {
+        const pt = String(prev.gradedAt || prev.playedAt || '');
+        const nt = String(ev.gradedAt || ev.playedAt || '');
+        if (nt >= pt) map[key] = ev;
+      }
+    });
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
+      return String(b.playedAt || b.gradedAt || '').localeCompare(String(a.playedAt || a.gradedAt || ''));
+    }).slice(0, MAX_EVENTS);
   }
 
   let activeFamilyId = 'local_guest';
@@ -230,7 +260,7 @@
         }
         if (!Array.isArray(data.sheets)) data.sheets = [];
         if (!Array.isArray(data.wrongNotes)) data.wrongNotes = [];
-        if (!Array.isArray(data.solveEvents)) data.solveEvents = [];
+        data.solveEvents = dedupeSolveEvents(Array.isArray(data.solveEvents) ? data.solveEvents : []);
         data.interopConfig = normalizeInteropConfig(data.interopConfig);
       } catch (_) {
         data = base;
@@ -379,7 +409,7 @@
     return getDevice();
   }
 
-  /* ---------- 오답 노트 키 & 회차 단위 결정론적 상태 머신 (즉시졸업 방지 · 재채점/삭제 정합성) ---------- */
+  /* ---------- 오답 노트 키 & 회차 단위 결정론적 상태 머신 ---------- */
   function makeWrongNoteKey(item) {
     if (!item) return 'raw_unknown';
     if (item.templateId) return 'tpl_' + item.templateId + (item.lessonId ? ('_' + item.lessonId) : '');
@@ -794,19 +824,21 @@
   function ingestExternalSolveEvent(normalized) {
     ensureLoaded();
     if (!normalized || !Array.isArray(normalized.items) || !normalized.items.length) return null;
-    const evId = 'ev_' + String(normalized.source || 'ext') + '_' + String(normalized.sessionId || Date.now());
+    const evId = String(normalized.id || ('ev_' + String(normalized.source || 'ext') + '_' + String(normalized.sessionId || Date.now())));
     const rawItems = normalized.items.slice();
     const slimItems = rawItems.map(function (it) {
       const copy = Object.assign({}, it);
       delete copy.rawQuestion;
       return copy;
     });
-    const ev = Object.assign({ id: evId }, normalized, { items: slimItems });
+    const ev = Object.assign({}, normalized, { id: evId, items: slimItems });
 
-    const idx = data.solveEvents.findIndex(function (e) { return e.id === evId; });
+    const idx = data.solveEvents.findIndex(function (e) {
+      return e.id === evId || (e.childId === ev.childId && e.source === ev.source && e.sessionId === ev.sessionId);
+    });
     if (idx >= 0) data.solveEvents[idx] = ev;
     else data.solveEvents.unshift(ev);
-    if (data.solveEvents.length > MAX_EVENTS) data.solveEvents.length = MAX_EVENTS;
+    data.solveEvents = dedupeSolveEvents(data.solveEvents);
 
     applySessionGroupsToWrongNotes(ev.childId, rawItems, {
       at: ev.playedAt,
@@ -828,6 +860,7 @@
     const grade = Number(payload.grade || getActiveChild().grade || 1);
 
     const normalized = {
+      id: 'ev_math_bank_inapp_' + sessionId,
       familyId: activeFamilyId,
       childId: cid,
       source: 'math_bank_inapp',
@@ -913,7 +946,17 @@
     ensureLoaded();
     const cid = String(childId || activeChildId || 'p1');
     const rootCfg = data.interopConfig || {};
+    const hasAnyByChild = !!(rootCfg.byChild && Object.keys(rootCfg.byChild).length > 0);
     const childCfg = (rootCfg.byChild && rootCfg.byChild[cid]) || {};
+    if (hasAnyByChild) {
+      return deepClone({
+        units: Object.assign({}, childCfg.units || {}),
+        lessons: Object.assign({}, childCfg.lessons || {}),
+        templates: Object.assign({}, childCfg.templates || {}),
+        gameByGrade: Object.assign({}, childCfg.gameByGrade || {}),
+        mountain: normalizeMountainConfig(childCfg.mountain)
+      });
+    }
     return deepClone({
       units: Object.assign({}, rootCfg.units || {}, childCfg.units || {}),
       lessons: Object.assign({}, rootCfg.lessons || {}, childCfg.lessons || {}),
@@ -1024,7 +1067,7 @@
     return deepClone(data.recipes);
   }
 
-  /* ---------- 앱 UI 상태 영속 저장 (앱 종료·새로고침 후에도 현상태 유지) ---------- */
+  /* ---------- 앱 UI 상태 영속 저장 ---------- */
   function readAllUIState() {
     try {
       const raw = storageGet(UI_STATE_KEY);
@@ -1093,38 +1136,6 @@
     return out;
   }
 
-  function applyRemoteSnapshot(remote) {
-    ensureLoaded();
-    if (!remote || typeof remote !== 'object') return;
-    if (remote.familyName) data.familyName = remote.familyName;
-    if (Array.isArray(remote.children) && remote.children.length) data.children = remote.children;
-    if (Array.isArray(remote.recipes) && remote.recipes.length) {
-      data.recipes = remote.recipes.map(normalizeRecipe);
-    }
-    if (Array.isArray(remote.sheets)) {
-      data.sheets = mergeById(data.sheets, remote.sheets, 'updatedAt').slice(0, MAX_SHEETS);
-    }
-    if (Array.isArray(remote.wrongNotes)) {
-      data.wrongNotes = mergeById(data.wrongNotes, remote.wrongNotes, 'updatedAt');
-    }
-    if (Array.isArray(remote.solveEvents)) {
-      data.solveEvents = mergeById(data.solveEvents, remote.solveEvents, 'playedAt').slice(0, MAX_EVENTS);
-    }
-    if (remote.interopConfig && typeof remote.interopConfig === 'object') {
-      const loc = normalizeInteropConfig(data.interopConfig);
-      const rem = normalizeInteropConfig(remote.interopConfig);
-      data.interopConfig = {
-        units: mergeOverrideMap(loc.units, rem.units),
-        lessons: mergeOverrideMap(loc.lessons, rem.lessons),
-        templates: mergeOverrideMap(loc.templates, rem.templates),
-        gameByGrade: mergeOverrideMap(loc.gameByGrade, rem.gameByGrade),
-        byChild: mergeByChildInterop(loc.byChild, rem.byChild)
-      };
-    }
-    persistLocal();
-    emitChange('remote_sync');
-  }
-
   function mergeById(localArr, remoteArr, timeField) {
     const map = {};
     (localArr || []).forEach(function (item) {
@@ -1144,6 +1155,38 @@
     return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
       return String(b[timeField] || b.createdAt || '').localeCompare(String(a[timeField] || a.createdAt || ''));
     });
+  }
+
+  function applyRemoteSnapshot(remote) {
+    ensureLoaded();
+    if (!remote || typeof remote !== 'object') return;
+    if (remote.familyName) data.familyName = remote.familyName;
+    if (Array.isArray(remote.children) && remote.children.length) data.children = remote.children;
+    if (Array.isArray(remote.recipes) && remote.recipes.length) {
+      data.recipes = remote.recipes.map(normalizeRecipe);
+    }
+    if (Array.isArray(remote.sheets)) {
+      data.sheets = mergeById(data.sheets, remote.sheets, 'updatedAt').slice(0, MAX_SHEETS);
+    }
+    if (Array.isArray(remote.wrongNotes)) {
+      data.wrongNotes = mergeById(data.wrongNotes, remote.wrongNotes, 'updatedAt');
+    }
+    if (Array.isArray(remote.solveEvents)) {
+      data.solveEvents = dedupeSolveEvents(mergeById(data.solveEvents, remote.solveEvents, 'playedAt'));
+    }
+    if (remote.interopConfig && typeof remote.interopConfig === 'object') {
+      const loc = normalizeInteropConfig(data.interopConfig);
+      const rem = normalizeInteropConfig(remote.interopConfig);
+      data.interopConfig = {
+        units: mergeOverrideMap(loc.units, rem.units),
+        lessons: mergeOverrideMap(loc.lessons, rem.lessons),
+        templates: mergeOverrideMap(loc.templates, rem.templates),
+        gameByGrade: mergeOverrideMap(loc.gameByGrade, rem.gameByGrade),
+        byChild: mergeByChildInterop(loc.byChild, rem.byChild)
+      };
+    }
+    persistLocal();
+    emitChange('remote_sync');
   }
 
   function readGuestDataForMerge() {
@@ -1169,7 +1212,6 @@
     } catch (_) {}
   }
 
-  /* ---------- 구버전 math-bank-1 / math-bank-2 로컬 기록 선택 이관 ---------- */
   function importLegacyLocalStorage(targetChildMap) {
     ensureLoaded();
     const map = Object.assign({ 1: 'p2', 2: 'p1' }, targetChildMap || {});
@@ -1206,6 +1248,7 @@
     data = Object.assign(createDefaultCache(), deepClone(nextData || {}));
     data.device.id = getOrCreateDeviceId();
     data.interopConfig = normalizeInteropConfig(data.interopConfig);
+    data.solveEvents = dedupeSolveEvents(Array.isArray(data.solveEvents) ? data.solveEvents : []);
     if (!Array.isArray(data.recipes) || !data.recipes.length) {
       data.recipes = DEFAULT_RECIPES.map(normalizeRecipe);
     } else {
@@ -1216,22 +1259,26 @@
     return deepClone(data);
   }
 
-  ensureLoaded();
-
   function resetChildData(childId) {
     ensureLoaded();
     const cid = childId || activeChildId;
     const removedSheets = data.sheets.filter(function (s) { return s.childId === cid; }).map(function (s) { return s.id; });
     const removedNotes = data.wrongNotes.filter(function (w) { return w.childId === cid; }).map(function (w) { return w.id; });
+    const removedEvents = data.solveEvents.filter(function (e) { return e.childId === cid; }).map(function (e) { return e.id; });
+
     data.sheets = data.sheets.filter(function (s) { return s.childId !== cid; });
     data.wrongNotes = data.wrongNotes.filter(function (w) { return w.childId !== cid; });
     data.solveEvents = data.solveEvents.filter(function (e) { return e.childId !== cid; });
+
     persistLocal();
     removedSheets.forEach(function (sid) { notifyCloud('deleteSheet', { id: sid, childId: cid }, 'sheet_delete'); });
     removedNotes.forEach(function (nid) { notifyCloud('deleteWrongNote', { id: nid, childId: cid }, 'wrong_note_delete'); });
+    removedEvents.forEach(function (eid) { notifyCloud('deleteSolveEvent', { id: eid, childId: cid }, 'solve_event_delete'); });
     emitChange('stats_reset');
     return true;
   }
+
+  ensureLoaded();
 
   MathBank.state = {
     getFamilyId: function () { ensureLoaded(); return activeFamilyId; },
@@ -1281,6 +1328,10 @@
     replaceFullSnapshot: replaceFullSnapshot,
     onChange: function (cb) {
       if (typeof cb === 'function') listeners.push(cb);
+      return function () {
+        const idx = listeners.indexOf(cb);
+        if (idx >= 0) listeners.splice(idx, 1);
+      };
     }
   };
 })(window);

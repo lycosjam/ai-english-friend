@@ -1,7 +1,8 @@
 /* =========================================================
    js/core/interop-api.js · 외부 웹앱(math-world 등) 통합 브리지 API
-   - 4번 탭(DB·연동) 아이별(byChild) 단원·차시·5단계 프리셋 + 산 던전 연산/비연산 설정 반영
-   - 연산 복수 유형(타 학년 포함) 및 0문항 출제 지원
+   - 4번 탭(DB·연동) 아이별(byChild) 단원·차시·5단계 프리셋 + 산 던전 연산/비연산 설정 완전 격리
+   - 통계 중복 방지(결정론적 ev.id 통일) + title / grade / misconception 필드 보존
+   - getScopeSignature(childId, grade) 제공으로 산 던전 범위 변경 즉시 감지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -13,9 +14,9 @@
   const QUEUE_PREFIX = 'mathbank_hub_pending_queue_';
 
   const STAGE_RULES = {
-    concept: { levels: [1, 2], preferBase: true, preferMisc: false },
-    review: { levels: [1, 2], preferBase: false, preferMisc: false },
-    apply: { levels: [2, 3], preferBase: false, preferMisc: false },
+    concept:  { levels: [1, 2], preferBase: true, preferMisc: false },
+    review:   { levels: [1, 2], preferBase: false, preferMisc: false },
+    apply:    { levels: [2, 3], preferBase: false, preferMisc: false },
     unitTest: { levels: [2, 3, 4], preferBase: false, preferMisc: false },
     miscTrap: { levels: [2, 3, 4], preferBase: false, preferMisc: true }
   };
@@ -82,10 +83,10 @@
     const seen = {};
     const calcTopicIds = Array.isArray(src.calcTopicIds)
       ? src.calcTopicIds.map(String).filter(function (id) {
-          if (!id || seen[id]) return false;
-          seen[id] = true;
-          return true;
-        })
+        if (!id || seen[id]) return false;
+        seen[id] = true;
+        return true;
+      })
       : [];
     return {
       calcCount: calcCount,
@@ -107,12 +108,25 @@
     };
   }
 
+  /* 아이별(byChild) 완전 격리: byChild 구조가 활성화되어 있으면 구버전 공용 root.units/lessons를 상속하지 않음 */
   function resolveChildOverrides(rawOverrides, childId) {
     const norm = normalizeOverrides(rawOverrides);
     const cid = resolveChildId(childId);
+    const hasAnyByChild = !!(norm.byChild && Object.keys(norm.byChild).length > 0);
     const childBucket = (norm.byChild && norm.byChild[cid] && typeof norm.byChild[cid] === 'object')
       ? norm.byChild[cid]
       : {};
+
+    if (hasAnyByChild) {
+      return {
+        units: Object.assign({}, childBucket.units || {}),
+        lessons: Object.assign({}, childBucket.lessons || {}),
+        templates: Object.assign({}, childBucket.templates || {}),
+        gameByGrade: Object.assign({}, childBucket.gameByGrade || {}),
+        mountain: normalizeMountainConfig(childBucket.mountain)
+      };
+    }
+
     return {
       units: Object.assign({}, norm.units, childBucket.units || {}),
       lessons: Object.assign({}, norm.lessons, childBucket.lessons || {}),
@@ -122,8 +136,19 @@
     };
   }
 
-  function loadParentOverrides(familyId) {
+  function loadParentOverrides(familyId, opts) {
     const fid = resolveFamilyId(familyId);
+    const preferCloud = !!(opts && opts.preferCloud);
+    if (preferCloud && MathBank.cloud && typeof MathBank.cloud.loadInteropOverrides === 'function') {
+      return Promise.resolve(MathBank.cloud.loadInteropOverrides(fid))
+        .then(normalizeOverrides)
+        .catch(function () {
+          if (MathBank.state && typeof MathBank.state.getInteropConfig === 'function') {
+            return normalizeOverrides(MathBank.state.getInteropConfig());
+          }
+          return normalizeOverrides(readFamilyCache(fid).interopConfig);
+        });
+    }
     if (MathBank.state && typeof MathBank.state.getInteropConfig === 'function') {
       return Promise.resolve(normalizeOverrides(MathBank.state.getInteropConfig()));
     }
@@ -211,6 +236,60 @@
         childId: cid,
         familyId: fid
       });
+    });
+  }
+
+  /* 연산 + 단원·차시·문항·5단계 프리셋 전체 설정 서명 (산 던전 변경 즉시 감지용) */
+  function buildScopeSignatureFromOverrides(eff, grade) {
+    const g = String(Number(grade || 1));
+    const prefix = g + '-';
+    const m = eff.mountain || normalizeMountainConfig(null);
+    const gm = (eff.gameByGrade && eff.gameByGrade[g]) || {};
+
+    const mPart = [
+      m.calcCount, m.unitCount, m.calcSource, m.calcStyle,
+      (m.calcTopicIds || []).slice().sort().join(',')
+    ].join('|');
+
+    const gPart = [
+      gm.stageMode || 'review',
+      gm.prioritizeWrong !== false ? '1' : '0'
+    ].join('|');
+
+    const uPart = Object.keys(eff.units || {})
+      .filter(function (k) { return k.indexOf(prefix) === 0; })
+      .sort()
+      .map(function (k) { return k + ':' + (eff.units[k] && eff.units[k].enabled === false ? '0' : '1'); })
+      .join(',');
+
+    const lPart = Object.keys(eff.lessons || {})
+      .filter(function (k) { return k.indexOf(prefix) === 0; })
+      .sort()
+      .map(function (k) { return k + ':' + (eff.lessons[k] && eff.lessons[k].enabled === false ? '0' : '1'); })
+      .join(',');
+
+    const tPart = Object.keys(eff.templates || {})
+      .sort()
+      .filter(function (k) {
+        const tv = eff.templates[k];
+        return tv && (tv.enabled === false || tv.levelOverride != null || tv.weight != null);
+      })
+      .map(function (k) {
+        const tv = eff.templates[k];
+        return k + ':' + (tv.enabled === false ? '0' : '1') + ':' + (tv.levelOverride || '') + ':' + (tv.weight || '');
+      })
+      .join(',');
+
+    return 'V2##' + g + '##' + mPart + '##' + gPart + '##' + uPart + '##' + lPart + '##' + tPart;
+  }
+
+  function getScopeSignature(childId, grade, familyId) {
+    const cid = resolveChildId(childId);
+    const fid = resolveFamilyId(familyId);
+    const g = Number(grade || 1);
+    return loadParentOverrides(fid).then(function (rawOv) {
+      const eff = resolveChildOverrides(rawOv, cid);
+      return buildScopeSignatureFromOverrides(eff, g);
     });
   }
 
@@ -373,6 +452,7 @@
         childId: cid,
         gameConfig: gameConfig,
         mountainConfig: overrides.mountain,
+        scopeSignature: buildScopeSignatureFromOverrides(overrides, g),
         units: resultUnits
       };
     });
@@ -395,6 +475,7 @@
         seed: seed,
         grade: grade,
         stageMode: opts.stageMode || null,
+        allUnitsDisabled: false,
         questions: []
       });
     }
@@ -457,7 +538,16 @@
         }
 
         if (!eligible.length) {
-          return { schemaVersion: '1.0', familyId: familyId, childId: childId, seed: seed, grade: grade, questions: [] };
+          return {
+            schemaVersion: '1.0',
+            familyId: familyId,
+            childId: childId,
+            seed: seed,
+            grade: grade,
+            stageMode: stageMode,
+            allUnitsDisabled: targetUnitIds.length === 0 || eligible.length === 0,
+            questions: []
+          };
         }
 
         const weightedPool = [];
@@ -549,6 +639,7 @@
           seed: seed,
           grade: grade,
           stageMode: stageMode,
+          allUnitsDisabled: false,
           questions: out
         };
       });
@@ -567,27 +658,45 @@
       return Promise.resolve({ ok: false, reason: 'empty_items' });
     }
     const familyId = resolveFamilyId(payload.familyId);
+    const source = String(payload.source || 'math_world_calc');
+    const sessionId = String(payload.sessionId || ('EXT-' + Date.now()));
+    const playedAt = payload.playedAt || new Date().toISOString();
+    const evGrade = Number(payload.grade || 1);
+    // 로컬·클라우드 완전 동일 ID 사용 (동기화 시 2배 중복 집계 차단!)
+    const evId = String(payload.id || ('ev_' + source + '_' + sessionId));
+
     const normalized = {
+      id: evId,
       familyId: familyId,
       childId: String(payload.childId || 'p1'),
-      source: String(payload.source || 'math_world_calc'),
-      sessionId: String(payload.sessionId || ('EXT-' + Date.now())),
-      playedAt: payload.playedAt || new Date().toISOString(),
-      grade: Number(payload.grade || 1),
+      source: source,
+      sessionId: sessionId,
+      title: String(payload.title || (source === 'math_world_unit' ? '수학월드 단원 퀴즈' : '수학월드 산 던전')),
+      playedAt: playedAt,
+      gradedAt: payload.gradedAt || playedAt,
+      grade: evGrade,
       items: payload.items.map(function (it) {
+        const kind = it.kind === 'unit' ? 'unit' : (it.kind === 'principle' || it.isPrincipleDrill ? 'principle' : 'calc');
         return {
-          kind: it.kind === 'unit' ? 'unit' : 'calc',
+          kind: kind,
+          grade: Number(it.grade || evGrade || 1),
           drillTopicId: it.drillTopicId || null,
           drillStyle: it.drillStyle || null,
+          isPrincipleDrill: !!it.isPrincipleDrill,
+          principleStrategy: it.principleStrategy || null,
           unitId: it.unitId || null,
           lessonId: it.lessonId || null,
           templateId: it.templateId || null,
           level: it.level != null ? Number(it.level) : null,
+          misconception: !!it.misconception,
+          patternType: it.patternType || '',
           fp: it.fp || '',
           result: it.result === 'wrong' ? 'wrong' : (it.result === 'unsure' ? 'unsure' : 'correct'),
           firstTry: it.firstTry !== false,
           prompt: it.prompt || '',
           answer: it.answer != null ? String(it.answer) : '',
+          answerUnit: it.answerUnit || '',
+          explanation: it.explanation || '',
           visual: it.visual || null
         };
       })
@@ -599,21 +708,22 @@
 
     if (MathBank.cloud && typeof MathBank.cloud.pushSolveEvents === 'function') {
       return Promise.resolve(MathBank.cloud.pushSolveEvents([normalized]))
-        .then(function () { return { ok: true, synced: true, familyId: familyId }; })
+        .then(function () { return { ok: true, synced: true, id: evId, familyId: familyId }; })
         .catch(function () {
           appendPendingExternalEvent(familyId, normalized);
-          return { ok: true, synced: false, queued: true, familyId: familyId };
+          return { ok: true, synced: false, queued: true, id: evId, familyId: familyId };
         });
     }
 
     appendPendingExternalEvent(familyId, normalized);
-    return Promise.resolve({ ok: true, synced: false, queued: true, familyId: familyId });
+    return Promise.resolve({ ok: true, synced: false, queued: true, id: evId, familyId: familyId });
   }
 
   MathBank.interop = {
     getActiveContext: getActiveContext,
     getInteropCatalog: getInteropCatalog,
     getMountainConfig: getMountainConfig,
+    getScopeSignature: getScopeSignature,
     requestDrillQuestions: requestDrillQuestions,
     requestUnitQuestions: requestUnitQuestions,
     reportExternalResult: reportExternalResult

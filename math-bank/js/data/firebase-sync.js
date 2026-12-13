@@ -2,6 +2,7 @@
    js/data/firebase-sync.js · families/{familyId} Firestore 실시간 동기화 & 오프라인 큐
    - Firestore 중첩 배열(2D 배열 도판) 및 undefined 안전 인코딩/디코딩
    - units / lessons / templates / gameByGrade / byChild(아이별 단원·연산 설정) / recipes 전체 동기화
+   - solveEvents 결정론적 ID 보존 + deleteSolveEvent 클라우드 삭제 지원
    ========================================================= */
 import { getFirebaseHandles } from './family-auth.js';
 
@@ -113,6 +114,14 @@ async function deleteWrongNote(noteIdOrObj) {
   return true;
 }
 
+async function deleteSolveEvent(eventIdOrObj) {
+  const ctx = await requireContext();
+  const evId = typeof eventIdOrObj === 'object' && eventIdOrObj ? eventIdOrObj.id : eventIdOrObj;
+  if (!ctx || !evId) return false;
+  await ctx.fsMod.deleteDoc(famDoc(ctx, 'solveEvents', evId));
+  return true;
+}
+
 async function updateMonthlyRollup(ctx, ev) {
   if (!ev || !ev.childId || !Array.isArray(ev.items)) return;
   const d = new Date(ev.playedAt || Date.now());
@@ -150,8 +159,10 @@ async function pushSolveEvents(events) {
   const ctx = await requireContext();
   if (!ctx || !Array.isArray(events) || !events.length) return false;
   for (const ev of events) {
-    const id = ev.id || ('ev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6));
-    const docData = Object.assign({ id }, ev, { familyId: ctx.familyId });
+    const id = ev.id || (ev.source && ev.sessionId
+      ? ('ev_' + ev.source + '_' + ev.sessionId)
+      : ('ev_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 6)));
+    const docData = Object.assign({ id }, ev, { id, familyId: ctx.familyId });
     await ctx.fsMod.setDoc(famDoc(ctx, 'solveEvents', id), encodeForFirestore(docData), { merge: true });
     await updateMonthlyRollup(ctx, docData);
   }
@@ -209,6 +220,7 @@ async function flushPendingQueue() {
       else if (op.type === 'wrong_note') await pushWrongNote(op.payload);
       else if (op.type === 'wrong_note_delete') await deleteWrongNote(op.payload);
       else if (op.type === 'solve_event') await pushSolveEvents([op.payload]);
+      else if (op.type === 'solve_event_delete') await deleteSolveEvent(op.payload);
       else if (op.type === 'interop_override') await saveInteropOverride(op.payload);
       else if (op.type === 'interop_child_patch') await saveInteropChildPatch(op.payload);
       flushed++;
@@ -285,6 +297,7 @@ MathBank.cloud = Object.assign(MathBank.cloud || {}, {
   pushRecipes,
   pushWrongNote,
   deleteWrongNote,
+  deleteSolveEvent,
   pushSolveEvents,
   loadInteropOverrides,
   saveInteropOverride,

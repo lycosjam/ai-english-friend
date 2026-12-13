@@ -1,7 +1,9 @@
 /* =========================================================
    js/ui/tab-bank-admin.js · 4탭: 아이별 수학월드 산 던전(연산+단원) 출제 설정 · 문항 검수
    - 상단 아이 전환 시 아이별(byChild) 연산·단원 설정 즉시 분리 표시/저장
-   - 산 던전 10문항 연산/단원 비율 설정 + 1~3학년 연산 단계 복수 선택(타 학년 혼합 지원)
+   - [개선] 단원(비연산) 출제 범위는 선택한 아이의 프로필 학년(child.grade) 전용으로 고정 (혼동 방지)
+   - [유지] 연산 단계는 1~3학년 탭을 유지해 복습/예습 혼합 출제 가능
+   - [개선] 전체 학년 활성 단원 수 표시 + 학기 필터별 ON/OFF 버튼 명칭 및 숨은 학기 경고 표시
    ========================================================= */
 (function (global) {
   'use strict';
@@ -14,24 +16,24 @@
   }
 
   const GAME_STAGES = [
-    { id: 'concept', label: '🌱 1. 차시 개념' },
-    { id: 'review', label: '✏️ 2. 차시 유형' },
-    { id: 'apply', label: '🔥 3. 차시 응용' },
+    { id: 'concept',  label: '🌱 1. 차시 개념' },
+    { id: 'review',   label: '✏️ 2. 차시 유형' },
+    { id: 'apply',    label: '🔥 3. 차시 응용' },
     { id: 'unitTest', label: '🏆 4. 단원평가' },
     { id: 'miscTrap', label: '💎 5. 심화·클리닉' }
   ];
 
   const RATIO_PRESETS = [
     { id: 'calc_only', label: '연산만 (10+0)', calc: 10, unit: 0 },
-    { id: 'mix_73', label: '혼합 기본 (7+3)', calc: 7, unit: 3 },
-    { id: 'mix_55', label: '반반 (5+5)', calc: 5, unit: 5 },
+    { id: 'mix_73',    label: '혼합 기본 (7+3)', calc: 7, unit: 3 },
+    { id: 'mix_55',    label: '반반 (5+5)', calc: 5, unit: 5 },
     { id: 'unit_only', label: '단원만 (0+10)', calc: 0, unit: 10 }
   ];
 
   const STYLE_OPTIONS = [
-    { id: 'mix', label: '가로·세로 혼합' },
+    { id: 'mix',   label: '가로·세로 혼합' },
     { id: 'horiz', label: '가로셈만' },
-    { id: 'vert', label: '세로셈만' }
+    { id: 'vert',  label: '세로셈만' }
   ];
 
   let viewByChild = null;
@@ -106,9 +108,12 @@
       v.showQaForUnit = '';
       persistViewStore();
     }
-    if (!v.unitGrade) v.unitGrade = cGrade;
+    // 단원 범위는 항상 프로필 학년에 고정
+    v.unitGrade = cGrade;
     if (!v.calcGrade) v.calcGrade = cGrade;
-    if (!v.semester) v.semester = 'all';
+    if (!v.semester || (v.semester !== 'all' && v.semester.indexOf(cGrade + '-') !== 0)) {
+      v.semester = 'all';
+    }
     return v;
   }
 
@@ -265,7 +270,7 @@
             '</div>' +
             '<div>' +
               '<div class="sb-lesson-hd" style="margin-bottom:4px;">' +
-                '<span>선택된 연산 단계 (' + selectedTopicObjs.length + '개 · 타 학년 혼합 가능)</span>' +
+                '<span>선택된 연산 단계 (' + selectedTopicObjs.length + '개 · 타 학년 복습/예습 혼합 가능)</span>' +
                 (selectedTopicObjs.length
                   ? '<button type="button" class="mb-btn-surface mb-btn-sm" id="ad-calc-clear-all" style="min-height:26px;padding:0 8px;font-size:11px;">전체 해제</button>'
                   : '') +
@@ -319,7 +324,7 @@
           '<span class="mb-card-sub tnum">' + esc(ratioBadge) + ' (총 ' + totalQ + '문)</span>' +
         '</div>' +
         '<div style="font-size:12.5px;color:var(--ink-500);line-height:1.45;margin-bottom:10px;">' +
-          '상단에서 선택한 <b>' + esc(child.name) + ' (' + child.grade + '학년)</b> 전용 설정입니다. 다른 아이와 완전히 분리되어 저장됩니다.' +
+          '상단에서 선택한 <b>' + esc(child.name) + ' (' + child.grade + '학년)</b> 전용 설정입니다. 다른 아이 프로필과 완전히 분리되어 저장됩니다.' +
         '</div>' +
         '<div class="sb-step-box">' +
           '<div class="sb-step-cap"><span>산 던전 문항 구성 (총 10문항)</span></div>' +
@@ -355,7 +360,8 @@
     const child = (ctx && ctx.child) || (MathBank.state && MathBank.state.getActiveChild()) || { id: 'p1', name: '아이 1', grade: 2, avatar: '🦁' };
     const childId = String(child.id || 'p1');
     const vState = getChildViewState(child);
-    const grade = Number(vState.unitGrade || child.grade || 1);
+    // 단원 출제 범위는 항상 선택된 아이의 프로필 학년(child.grade) 전용으로 고정
+    const grade = Math.max(1, Math.min(3, Number(child.grade || 1)));
     const mySeq = ++renderSeq;
 
     if (!MathBank.gradeLoader || !MathBank.gradeLoader.isLoaded(grade)) {
@@ -383,30 +389,39 @@
         return true;
       });
 
+      const allEnabledUnits = units.filter(function (u) { return u.enabled; }).length;
+      const otherSemEnabledUnits = units.filter(function (u) {
+        return vState.semester !== 'all' && u.semester !== vState.semester && u.enabled;
+      }).length;
       const totalLessons = filteredUnits.reduce(function (s, u) { return s + (u.lessonCount || 0); }, 0);
       const enabledLessons = filteredUnits.reduce(function (s, u) { return s + (u.enabledLessonCount || 0); }, 0);
 
+      const bulkScopeLabel = vState.semester === sem1 ? '1학기' : (vState.semester === sem2 ? '2학기' : '전체');
       const mountainCardHTML = renderMountainCalcCard(child, mCfg, vState);
 
       const unitHeaderHTML =
         '<div class="mb-card">' +
           '<div class="mb-card-head">' +
-            '<h2 class="mb-card-title">📘 ' + esc(child.name) + ' · 단원(비연산) 출제 범위</h2>' +
-            '<span class="mb-card-sub tnum">활성 ' + enabledLessons + ' / ' + totalLessons + '차시</span>' +
+            '<h2 class="mb-card-title">📘 ' + esc(child.name) + ' (' + grade + '학년) · 단원 출제 범위</h2>' +
+            '<span class="mb-card-sub tnum">활성 ' + allEnabledUnits + '/' + units.length + '단원 (' + enabledLessons + '/' + totalLessons + '차시)</span>' +
           '</div>' +
-          '<div style="font-size:12.5px;color:var(--ink-500);line-height:1.45;margin-bottom:10px;">' +
-            '<b>' + esc(child.name) + '</b>의 산 던전 단원풀이에 나갈 <b>학습 단계</b>와 <b>단원·차시 범위(다중 선택)</b>를 설정합니다.' +
+          '<div style="font-size:12px;font-weight:700;color:var(--brand-700);background:var(--brand-50);border:1px solid var(--brand-200);padding:7px 10px;border-radius:10px;line-height:1.45;margin-bottom:10px;">' +
+            '🔒 <b>' + esc(child.name) + ' (' + grade + '학년)</b> 프로필 학년 단원만 표시됩니다. 다른 아이 설정과 섞이지 않고, 켜진 단원·차시에서만 산 던전 단원문제가 출제됩니다.' +
           '</div>' +
           (mCfg.unitCount === 0
             ? '<div style="font-size:12px;color:var(--warn-ink);background:var(--warn-bg);padding:8px 10px;border-radius:10px;margin-bottom:8px;">' +
                 '현재 산 던전의 단원 문항 수가 <b>0개</b>입니다. 위에서 단원 문항 수를 1개 이상으로 올리면 아래 범위에서 출제됩니다.' +
               '</div>'
+            : (allEnabledUnits === 0 && units.length > 0
+              ? '<div style="font-size:12px;color:var(--err-ink);background:var(--err-bg);border:1px solid var(--err-border);padding:8px 10px;border-radius:10px;margin-bottom:8px;">' +
+                  '⚠️ 현재 ' + grade + '학년 단원이 모두 <b>OFF</b> 상태입니다. 출제할 단원을 1개 이상 켜 주세요!' +
+                '</div>'
+              : '')) +
+          (otherSemEnabledUnits > 0
+            ? '<div style="font-size:11.5px;color:var(--warn-ink);background:var(--warn-bg);padding:7px 10px;border-radius:10px;margin-bottom:8px;">' +
+                '💡 다른 학기(' + (vState.semester === sem1 ? '2학기' : '1학기') + ')에도 활성 단원이 <b>' + otherSemEnabledUnits + '개</b> 켜져 있습니다. 전체 출제 범위를 보려면 <b>전체 학기</b>를 눌러 확인하세요.' +
+              '</div>'
             : '') +
-          '<div class="mb-seg" style="margin-bottom:8px;">' +
-            [1, 2, 3].map(function (g) {
-              return '<button type="button" class="mb-seg-btn' + (grade === g ? ' is-active' : '') + '" data-ad-grade="' + g + '">' + g + '학년</button>';
-            }).join('') +
-          '</div>' +
           '<div class="sb-step-box" style="margin-bottom:10px;">' +
             '<div class="sb-step-cap"><span>1. 단원 출제 단계 (5단계 프리셋)</span></div>' +
             '<div class="sb-chip-wrap">' +
@@ -428,8 +443,8 @@
             '</div>' +
             (filteredUnits.length
               ? '<div style="display:flex;gap:5px;">' +
-                  '<button type="button" class="mb-btn-soft mb-btn-sm" id="ad-bulk-on">전체 ON</button>' +
-                  '<button type="button" class="mb-btn-surface mb-btn-sm" id="ad-bulk-off">전체 OFF</button>' +
+                  '<button type="button" class="mb-btn-soft mb-btn-sm" id="ad-bulk-on">' + bulkScopeLabel + ' ON</button>' +
+                  '<button type="button" class="mb-btn-surface mb-btn-sm" id="ad-bulk-off">' + bulkScopeLabel + ' OFF</button>' +
                 '</div>'
               : '') +
           '</div>' +
@@ -468,23 +483,23 @@
               '</button>' +
               (showQa
                 ? u.templates.map(function (t) {
-                    return (
-                      '<div class="ad-tpl-row' + (!t.enabled ? ' is-disabled' : '') + '">' +
-                        '<div class="ad-tpl-top">' +
-                          '<div class="ad-tpl-tags">' +
-                            '<span class="ad-tag">Lv.' + t.baseLevel + '</span>' +
-                            (t.variant ? '<span class="ad-tag is-var">변형</span>' : '<span class="ad-tag">기본</span>') +
-                            (t.misconception ? '<span class="ad-tag is-misc">오개념</span>' : '') +
-                            '<span class="ad-tpl-id" style="font-size:11.5px;color:var(--ink-500);">' + esc(t.id) + '</span>' +
-                          '</div>' +
-                          '<div style="display:flex;gap:5px;flex-shrink:0;">' +
-                            '<button type="button" class="mb-btn-soft mb-btn-sm" data-tpl-preview="' + esc(t.id) + '" data-tpl-unit="' + esc(u.id) + '">👁️ 검수</button>' +
-                            '<button type="button" class="ad-toggle' + (t.templateExplicitEnabled ? ' is-on' : '') + '" data-tpl-toggle="' + esc(t.id) + '" data-tpl-cur="' + (t.templateExplicitEnabled ? '1' : '0') + '" style="min-width:50px;">' + (t.templateExplicitEnabled ? '노출' : '숨김') + '</button>' +
-                          '</div>' +
+                  return (
+                    '<div class="ad-tpl-row' + (!t.enabled ? ' is-disabled' : '') + '">' +
+                      '<div class="ad-tpl-top">' +
+                        '<div class="ad-tpl-tags">' +
+                          '<span class="ad-tag">Lv.' + t.baseLevel + '</span>' +
+                          (t.variant ? '<span class="ad-tag is-var">변형</span>' : '<span class="ad-tag">기본</span>') +
+                          (t.misconception ? '<span class="ad-tag is-misc">오개념</span>' : '') +
+                          '<span class="ad-tpl-id" style="font-size:11.5px;color:var(--ink-500);">' + esc(t.id) + '</span>' +
                         '</div>' +
-                      '</div>'
-                    );
-                  }).join('')
+                        '<div style="display:flex;gap:5px;flex-shrink:0;">' +
+                          '<button type="button" class="mb-btn-soft mb-btn-sm" data-tpl-preview="' + esc(t.id) + '" data-tpl-unit="' + esc(u.id) + '">👁️ 검수</button>' +
+                          '<button type="button" class="ad-toggle' + (t.templateExplicitEnabled ? ' is-on' : '') + '" data-tpl-toggle="' + esc(t.id) + '" data-tpl-cur="' + (t.templateExplicitEnabled ? '1' : '0') + '" style="min-width:50px;">' + (t.templateExplicitEnabled ? '노출' : '숨김') + '</button>' +
+                        '</div>' +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join('')
                 : '') +
             '</div>'
           );
@@ -611,18 +626,6 @@
       }
 
       /* ---------- 단원(비연산) 출제 범위 이벤트 (아이별 분리 저장) ---------- */
-      container.querySelectorAll('[data-ad-grade]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          captureScrollLock();
-          vState.unitGrade = Number(b.getAttribute('data-ad-grade'));
-          vState.semester = 'all';
-          vState.openUnitId = '';
-          vState.showQaForUnit = '';
-          persistViewStore();
-          renderAdminTab(container, ctx);
-        });
-      });
-
       container.querySelectorAll('[data-game-stage]').forEach(function (b) {
         b.addEventListener('click', function () {
           captureScrollLock();
@@ -661,7 +664,7 @@
             });
           });
           MathBank.state.setInteropBatch({ units: unitPatch, lessons: lessonPatch }, childId);
-          if (UI.showToast) UI.showToast(child.name + '의 표시된 모든 단원·차시를 켰습니다.');
+          if (UI.showToast) UI.showToast(child.name + '의 ' + bulkScopeLabel + ' 단원·차시를 모두 켰습니다.');
         });
       }
 
@@ -674,7 +677,7 @@
             unitPatch[u.id] = { enabled: false };
           });
           MathBank.state.setInteropBatch({ units: unitPatch }, childId);
-          if (UI.showToast) UI.showToast(child.name + '의 표시된 모든 단원을 껐습니다.');
+          if (UI.showToast) UI.showToast(child.name + '의 ' + bulkScopeLabel + ' 단원을 모두 껐습니다.');
         });
       }
 
