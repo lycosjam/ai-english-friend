@@ -1,6 +1,6 @@
 /* =========================================================
    js/world/map-stadium.js · ⚽ 포켓몬 배틀 축구장 스타디움 3D 맵 빌더
-   - 황금 열쇠 3개 + 외곽 보너스 열쇠 2개 + 중앙 포켓몬볼
+   - 황금 열쇠 3개 + 축구공 퀴즈 6개 + 중앙 포켓몬볼 (총 10문제 턴제)
    ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { createLabelSprite, toonMat } from './three-utils.js?v=20261207e';
@@ -24,6 +24,45 @@ function buildVoxelKey3D(colorHex, ringHex) {
   aura.position.y = 0.07;
   g.add(head, shaft, tooth1, tooth2, aura);
   return { group: g, aura };
+}
+
+function buildSoccerBall3D() {
+  const g = new THREE.Group();
+  const ballBody = new THREE.Group();
+  ballBody.position.y = 0.68;
+
+  const whiteMat = toonMat(0xFFFFFF, { emissive: 0xE2E8F0, emissiveIntensity: 0.08 });
+  const patchMat = toonMat(0x111827);
+  const sphere = new THREE.Mesh(new THREE.SphereGeometry(0.54, 18, 14), whiteMat);
+  ballBody.add(sphere);
+
+  // 클래식 축구공 검정 오각형 패치 배치 (6방향 + 대각선)
+  const patchGeo = new THREE.CylinderGeometry(0.16, 0.16, 0.05, 5);
+  const dirs = [
+    [0, 1, 0], [0, -1, 0],
+    [0, 0.32, 0.95], [0, 0.32, -0.95],
+    [0.95, 0.32, 0], [-0.95, 0.32, 0],
+    [0.67, -0.35, 0.67], [-0.67, -0.35, 0.67],
+    [0.67, -0.35, -0.67], [-0.67, -0.35, -0.67]
+  ];
+  const up = new THREE.Vector3(0, 1, 0);
+  dirs.forEach(([dx, dy, dz]) => {
+    const n = new THREE.Vector3(dx, dy, dz).normalize();
+    const patch = new THREE.Mesh(patchGeo, patchMat);
+    patch.position.copy(n).multiplyScalar(0.53);
+    patch.quaternion.setFromUnitVectors(up, n);
+    ballBody.add(patch);
+  });
+
+  const aura = new THREE.Mesh(
+    new THREE.TorusGeometry(0.76, 0.07, 8, 22),
+    toonMat(0x10B981, { emissive: 0x059669, emissiveIntensity: 0.42 })
+  );
+  aura.rotation.x = Math.PI / 2;
+  aura.position.y = 0.07;
+
+  g.add(ballBody, aura);
+  return { group: g, ballBody, aura };
 }
 
 export function buildStadiumGroup(cycleState) {
@@ -165,26 +204,30 @@ export function buildStadiumGroup(cycleState) {
     return { kind: 'mainKey', idx, x: pos.x, z: pos.z, group: built.group, aura: built.aura };
   });
 
-  // 7) 외곽 보너스 열쇠 2개 (열쇠 3개 완성 후 5스텝 연습 + 캐쉬용)
-  const outerKeyPos = [
-    { x: -8.3, z: -0.6 },
-    { x: 8.3, z: -0.6 }
+  // 7) 구장 잔디 필드 내부 3D 축구공 6개 (처음부터 모두 표시 · 푼 공만 숨김)
+  const soccerBallPos = [
+    { x: -7.2, z: -7.8 },
+    { x: 7.2, z: -7.8 },
+    { x: -7.8, z: -0.5 },
+    { x: 7.8, z: -0.5 },
+    { x: -7.6, z: 8.2 },
+    { x: 7.6, z: 8.2 }
   ];
-  const outerKeys = outerKeyPos.map((pos, idx) => {
-    const built = buildVoxelKey3D(0x38BDF8, 0x0EA5E9);
+  const soccerBalls = soccerBallPos.map((pos, idx) => {
+    const built = buildSoccerBall3D();
     built.group.position.set(pos.x, 0, pos.z);
-    const lbl = createLabelSprite('💎 보너스 열쇠 (5스텝)', { bg: 'rgba(3, 105, 161, 0.92)', border: '#7DD3FC', fg: '#E0F2FE', w: 3.8 });
-    lbl.position.set(0, 2.15, 0);
+    const lbl = createLabelSprite('⚽ 퀴즈 공', { bg: 'rgba(6, 95, 70, 0.92)', border: '#34D399', fg: '#ECFDF5', w: 2.7 });
+    lbl.position.set(0, 1.85, 0);
     built.group.add(lbl);
     built.group.traverse((ch) => {
-      if (ch.isMesh) ch.userData.pokeTarget = { kind: 'outerKey', idx };
+      if (ch.isMesh) ch.userData.pokeTarget = { kind: 'soccerBall', idx };
     });
-    built.group.visible = false;
     grp.add(built.group);
-    return { kind: 'outerKey', idx, x: pos.x, z: pos.z, group: built.group, aura: built.aura };
+    return { kind: 'soccerBall', idx, x: pos.x, z: pos.z, group: built.group, ballBody: built.ballBody, aura: built.aura };
   });
 
   let ballReady = false;
+  let battleCleared = false;
   let lastLabelText = '';
 
   function setBallLabel(text, bg, border) {
@@ -202,16 +245,19 @@ export function buildStadiumGroup(cycleState) {
 
   function syncCycle(c) {
     const keysArr = (c && Array.isArray(c.keysCollected)) ? c.keysCollected : [false, false, false];
-    const outerArr = (c && Array.isArray(c.outerKeysCollected)) ? c.outerKeysCollected : [false, false];
+    const soccerSolvedArr = (c && Array.isArray(c.soccerSolved))
+      ? c.soccerSolved
+      : [false, false, false, false, false, false];
     const doneMain = keysArr.filter(Boolean).length;
     ballReady = doneMain >= 3;
+    battleCleared = !!(c && c.battleCleared);
     const bp = (c && c.battleProgress) || {};
 
     mainKeys.forEach((k, i) => {
-      k.group.visible = !ballReady && !keysArr[i];
+      k.group.visible = !keysArr[i];
     });
-    outerKeys.forEach((k, i) => {
-      k.group.visible = ballReady && !outerArr[i];
+    soccerBalls.forEach((b, i) => {
+      b.group.visible = !soccerSolvedArr[i];
     });
 
     if (!ballReady) {
@@ -219,11 +265,11 @@ export function buildStadiumGroup(cycleState) {
       ballRingMat.emissive.setHex(0x334155);
       bBtnMat.emissive.setHex(0x64748B);
       setBallLabel('🔒 열쇠 ' + doneMain + '/3 모으기', 'rgba(51, 65, 85, 0.92)', '#94A3B8');
-    } else if (c && c.battleCleared) {
+    } else if (battleCleared) {
       ballRingMat.color.setHex(0xFACC15);
       ballRingMat.emissive.setHex(0xD97706);
       bBtnMat.emissive.setHex(0xFACC15);
-      setBallLabel('🏆 배틀 클리어! (다시 도전)', 'rgba(180, 83, 9, 0.94)', '#FDE047');
+      setBallLabel('🏆 배틀 완료! (다시 도전)', 'rgba(180, 83, 9, 0.94)', '#FDE047');
     } else if (bp.step4Done) {
       ballRingMat.color.setHex(0x38BDF8);
       ballRingMat.emissive.setHex(0x0284C7);
@@ -245,12 +291,12 @@ export function buildStadiumGroup(cycleState) {
       k.group.position.y = Math.sin(t * 3.1 + i * 1.3) * 0.14;
       k.aura.scale.setScalar(1 + Math.sin(t * 4 + i) * 0.08);
     });
-    outerKeys.forEach((k, i) => {
-      if (!k.group.visible) return;
-      k.group.children[0].rotation.y = -t * 2.2 + i;
-      k.group.children[1].rotation.y = -t * 2.2 + i;
-      k.group.position.y = Math.sin(t * 3.2 + i) * 0.14;
-      k.aura.scale.setScalar(1 + Math.sin(t * 4 + i) * 0.08);
+    soccerBalls.forEach((b, i) => {
+      if (!b.group.visible) return;
+      b.ballBody.rotation.y = t * 1.5 + i * 0.9;
+      b.ballBody.rotation.x = Math.sin(t * 1.4 + i) * 0.22;
+      b.ballBody.position.y = 0.68 + Math.abs(Math.sin(t * 2.8 + i * 0.8)) * 0.16;
+      b.aura.scale.setScalar(1 + Math.sin(t * 3.8 + i) * 0.08);
     });
     ballBody.rotation.y = t * (ballReady ? 1.8 : 0.45);
     ballBody.position.y = 1.05 + (ballReady ? Math.abs(Math.sin(t * 3.4)) * 0.28 : Math.sin(t * 1.5) * 0.05);
@@ -262,9 +308,11 @@ export function buildStadiumGroup(cycleState) {
   return {
     group: grp,
     mainKeys,
-    outerKeys,
+    soccerBalls,
+    outerKeys: [],
     ballPos: { x: 0, z: 0 },
     isBallReady: () => ballReady,
+    isBattleCleared: () => battleCleared,
     syncCycle,
     platforms,
     colliders,

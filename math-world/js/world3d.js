@@ -10,7 +10,7 @@ import { ArcadeManager } from './minigames.js?v=20261207e';
 import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
 import { buildHubGroup } from './world/map-hub.js?v=20261209q';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
-import { buildStadiumGroup } from './world/map-stadium.js?v=20261207e';
+import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
@@ -320,15 +320,17 @@ class WorldEngine3D {
             const k = this.stadiumData.mainKeys[pt.idx];
             if (!k || !k.group.visible) vis = false;
             else { tx = k.x; tz = k.z; }
-          } else if (pt.kind === 'outerKey') {
-            const k = this.stadiumData.outerKeys[pt.idx];
-            if (!k || !k.group.visible) vis = false;
-            else { tx = k.x; tz = k.z; }
+          } else if (pt.kind === 'soccerBall') {
+            const b = this.stadiumData.soccerBalls && this.stadiumData.soccerBalls[pt.idx];
+            if (!b || !b.group.visible) vis = false;
+            else { tx = b.x; tz = b.z; }
           }
           if (vis) {
             const d = Math.hypot(tx - this.playerPivot.position.x, tz - this.playerPivot.position.z);
             if (d <= 3.9) {
-              if (this.cb.onPokemonInteract) this.cb.onPokemonInteract(pt);
+              if (this.cb.onPokemonInteract) {
+                this.cb.onPokemonInteract(Object.assign({}, pt, { x: tx, z: tz }));
+              }
             } else if (this.cb.onToast) {
               this.cb.onToast('🏃 가까이 다가가서 터치해 봐!');
             }
@@ -854,10 +856,10 @@ class WorldEngine3D {
       const d = Math.hypot(k.x - px, k.z - pz);
       if (d <= maxDist && d < bestD) { best = { kind: 'mainKey', idx: k.idx, x: k.x, z: k.z }; bestD = d; }
     }
-    for (const k of this.stadiumData.outerKeys) {
-      if (!k.group.visible) continue;
-      const d = Math.hypot(k.x - px, k.z - pz);
-      if (d <= maxDist && d < bestD) { best = { kind: 'outerKey', idx: k.idx, x: k.x, z: k.z }; bestD = d; }
+    for (const b of (this.stadiumData.soccerBalls || [])) {
+      if (!b.group.visible) continue;
+      const d = Math.hypot(b.x - px, b.z - pz);
+      if (d <= maxDist && d < bestD) { best = { kind: 'soccerBall', idx: b.idx, x: b.x, z: b.z }; bestD = d; }
     }
     const db = Math.hypot(0 - px, 0 - pz);
     if (db <= 3.3 && db < bestD) {
@@ -969,6 +971,7 @@ class WorldEngine3D {
     if (this.mode === 'pokemon' && this.stadiumData) {
       const near = this._findNearestPokemonTarget(3.3);
       const ready = this.stadiumData.isBallReady();
+      const battleCleared = !!(this.stadiumData.isBattleCleared && this.stadiumData.isBattleCleared());
       if (near) {
         if (near.kind === 'mainKey') {
           this.cb.onContextChange({
@@ -977,18 +980,18 @@ class WorldEngine3D {
             label: '영단어 열쇠 줍기!',
             guide: '🔑 영단어 열쇠를 눌러 문제를 풀고 열쇠와 캐쉬를 얻자!'
           });
-        } else if (near.kind === 'outerKey') {
+        } else if (near.kind === 'soccerBall') {
           this.cb.onContextChange({
             visible: true,
-            ico: '💎',
-            label: '보너스 열쇠 풀기! (5스텝)',
-            guide: '💎 외곽 보너스 열쇠로 5스텝 복습하고 캐쉬를 받자!'
+            ico: '⚽',
+            label: '축구공 퀴즈 풀기!',
+            guide: '⚽ 축구공을 터치해서 퀴즈를 풀고 캐쉬를 받자!'
           });
         } else if (near.kind === 'pokeball') {
           this.cb.onContextChange({
             visible: true,
             ico: ready ? '🔴' : '🔒',
-            label: ready ? '포켓몬볼 3D 배틀 도전!' : '열쇠 3개가 필요해!',
+            label: ready ? (battleCleared ? '포켓몬볼 다시 배틀!' : '포켓몬볼 3D 배틀 도전!') : '열쇠 3개가 필요해!',
             guide: ready
               ? '🔴 포켓몬볼을 터치해서 야생 포켓몬과 3D 배틀을 시작하자!'
               : '🔒 바닥의 황금 열쇠 3개를 먼저 모두 모아야 포켓몬볼이 열려!'
@@ -997,9 +1000,11 @@ class WorldEngine3D {
       } else {
         this.cb.onContextChange({
           visible: false,
-          guide: ready
-            ? '🔴 중앙 포켓몬볼에서 배틀하거나 외곽 보너스 열쇠 2개를 풀어 보자!'
-            : '🔑 화살표를 따라 구장 바닥의 황금 열쇠 3개를 모아 보자!'
+          guide: ready && battleCleared
+            ? '⚽ 구장 안의 남은 축구공 퀴즈를 모두 풀어 10문제를 완성해 보자!'
+            : (ready
+              ? '🔴 중앙 포켓몬볼에서 배틀하고 구장 안 ⚽ 축구공 6개도 풀어 보자!'
+              : '🔑 황금 열쇠 3개와 ⚽ 축구공 6개를 모두 풀어 10문제를 완성해 보자!')
         });
       }
       return;
@@ -1231,12 +1236,27 @@ class WorldEngine3D {
     } else if (this.mode === 'pokemon' && this.stadiumData && this.guideArrow.visible) {
       this.guideArrow.position.set(px, this.playerPivot.position.y + 0.05, pz);
       let tx = 0, tz = 0;
-      if (!this.stadiumData.isBallReady()) {
-        let bestD = Infinity;
-        for (const k of this.stadiumData.mainKeys) {
-          if (!k.group.visible) continue;
-          const d = Math.hypot(k.x - px, k.z - pz);
-          if (d < bestD) { bestD = d; tx = k.x; tz = k.z; }
+      let hasTarget = false;
+      // 1순위: 아직 안 주운 mainKeys 중 가장 가까운 것
+      let bestD = Infinity;
+      for (const k of this.stadiumData.mainKeys) {
+        if (!k.group.visible) continue;
+        const d = Math.hypot(k.x - px, k.z - pz);
+        if (d < bestD) { bestD = d; tx = k.x; tz = k.z; hasTarget = true; }
+      }
+      // 2순위: 열쇠 3개 완료 && 포켓몬볼 미클리어 시 중앙 (0, 0)
+      if (!hasTarget && this.stadiumData.isBallReady() && !(this.stadiumData.isBattleCleared && this.stadiumData.isBattleCleared())) {
+        tx = 0;
+        tz = 0;
+        hasTarget = true;
+      }
+      // 3순위: 아직 안 푼 soccerBalls 중 가장 가까운 것
+      if (!hasTarget) {
+        bestD = Infinity;
+        for (const b of (this.stadiumData.soccerBalls || [])) {
+          if (!b.group.visible) continue;
+          const d = Math.hypot(b.x - px, b.z - pz);
+          if (d < bestD) { bestD = d; tx = b.x; tz = b.z; hasTarget = true; }
         }
       }
       this.guideArrow.rotation.y = Math.atan2(tx - px, tz - pz);
