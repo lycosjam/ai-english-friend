@@ -184,6 +184,32 @@
     });
   }
 
+  function getDesertConfig(childId) {
+    const cid = String(childId || getActiveChildId());
+    const MB = global.MathBank;
+    if (!MB || !MB.state || typeof MB.state.getDesertConfig !== 'function') {
+      return null;
+    }
+    try {
+      return MB.state.getDesertConfig(cid);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function saveDesertConfig(childId, cfg) {
+    const cid = String(childId || getActiveChildId());
+    const MB = global.MathBank;
+    if (!MB || !MB.state || typeof MB.state.setDesertConfig !== 'function') {
+      return null;
+    }
+    try {
+      return MB.state.setDesertConfig(cfg || {}, cid);
+    } catch (_) {
+      return null;
+    }
+  }
+
   function getScopeSignature(childId, grade) {
     const cid = String(childId || getActiveChildId());
     const g = Number(grade || (WorldApp.state && WorldApp.state.getBankGrade ? WorldApp.state.getBankGrade() : 1));
@@ -703,6 +729,8 @@
     syncInteropFromCloud: syncInteropFromCloud,
     syncFromCloudWithTimeout: syncFromCloudWithTimeout,
     getMountainConfig: getMountainConfig,
+    getDesertConfig: getDesertConfig,
+    saveDesertConfig: saveDesertConfig,
     getScopeSignature: getScopeSignature,
     reportMountainClear: reportMountainClear,
     reportTimeAttack: reportTimeAttack,

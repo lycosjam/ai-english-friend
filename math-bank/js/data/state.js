@@ -88,6 +88,11 @@
     return out;
   }
 
+  function normalizeDesertConfig(raw) {
+    if (!raw || typeof raw !== 'object') return null;
+    return deepClone(raw);
+  }
+
   function normalizeInteropConfig(raw) {
     const src = (raw && typeof raw === 'object') ? raw : {};
     const out = {
@@ -101,13 +106,17 @@
       Object.keys(src.byChild).forEach(function (cid) {
         const c = src.byChild[cid];
         if (!c || typeof c !== 'object') return;
-        out.byChild[cid] = {
+        const entry = {
           units: (c.units && typeof c.units === 'object') ? c.units : {},
           lessons: (c.lessons && typeof c.lessons === 'object') ? c.lessons : {},
           templates: (c.templates && typeof c.templates === 'object') ? c.templates : {},
           gameByGrade: (c.gameByGrade && typeof c.gameByGrade === 'object') ? c.gameByGrade : {},
           mountain: normalizeMountainConfig(c.mountain)
         };
+        if (c.desert && typeof c.desert === 'object') {
+          entry.desert = normalizeDesertConfig(c.desert);
+        }
+        out.byChild[cid] = entry;
       });
     }
     return out;
@@ -1144,6 +1153,7 @@
     if (!b.templates || typeof b.templates !== 'object') b.templates = {};
     if (!b.gameByGrade || typeof b.gameByGrade !== 'object') b.gameByGrade = {};
     b.mountain = normalizeMountainConfig(b.mountain);
+    if (b.desert && typeof b.desert === 'object') b.desert = normalizeDesertConfig(b.desert);
     return { cid: cid, bucket: b };
   }
 
@@ -1158,22 +1168,27 @@
     const rootCfg = data.interopConfig || {};
     const hasAnyByChild = !!(rootCfg.byChild && Object.keys(rootCfg.byChild).length > 0);
     const childCfg = (rootCfg.byChild && rootCfg.byChild[cid]) || {};
+    const desertCfg = normalizeDesertConfig(childCfg.desert);
     if (hasAnyByChild) {
-      return deepClone({
+      const out = {
         units: Object.assign({}, childCfg.units || {}),
         lessons: Object.assign({}, childCfg.lessons || {}),
         templates: Object.assign({}, childCfg.templates || {}),
         gameByGrade: Object.assign({}, childCfg.gameByGrade || {}),
         mountain: normalizeMountainConfig(childCfg.mountain)
-      });
+      };
+      if (desertCfg) out.desert = desertCfg;
+      return deepClone(out);
     }
-    return deepClone({
+    const out = {
       units: Object.assign({}, rootCfg.units || {}, childCfg.units || {}),
       lessons: Object.assign({}, rootCfg.lessons || {}, childCfg.lessons || {}),
       templates: Object.assign({}, rootCfg.templates || {}, childCfg.templates || {}),
       gameByGrade: Object.assign({}, rootCfg.gameByGrade || {}, childCfg.gameByGrade || {}),
       mountain: normalizeMountainConfig(childCfg.mountain)
-    });
+    };
+    if (desertCfg) out.desert = desertCfg;
+    return deepClone(out);
   }
 
   function setInteropOverride(scope, key, patch, childId) {
@@ -1208,6 +1223,10 @@
     if (sectionPatches.mountain && typeof sectionPatches.mountain === 'object') {
       b.mountain = normalizeMountainConfig(Object.assign({}, b.mountain, sectionPatches.mountain, { updatedAt: ts }));
       cloudPatch.mountain = b.mountain;
+    }
+    if (sectionPatches.desert && typeof sectionPatches.desert === 'object') {
+      b.desert = normalizeDesertConfig(Object.assign({}, b.desert || {}, sectionPatches.desert, { updatedAt: ts }));
+      cloudPatch.desert = b.desert;
     }
     persistLocal();
     notifyCloud('saveInteropChildPatch', { childId: cid, patch: cloudPatch }, 'interop_child_patch');
@@ -1244,6 +1263,26 @@
     res.bucket.mountain = next;
     persistLocal();
     notifyCloud('saveInteropChildPatch', { childId: cid, patch: { mountain: next } }, 'interop_child_patch');
+    emitChange('interop_update');
+    return deepClone(next);
+  }
+
+  function getDesertConfig(childId) {
+    ensureLoaded();
+    const cid = String(childId || activeChildId || 'p1');
+    const childCfg = (data.interopConfig.byChild && data.interopConfig.byChild[cid]) || {};
+    return normalizeDesertConfig(childCfg.desert);
+  }
+
+  function setDesertConfig(patch, childId) {
+    const res = ensureChildInteropBucket(childId);
+    const cid = res.cid;
+    const next = normalizeDesertConfig(Object.assign({}, res.bucket.desert || {}, patch || {}, {
+      updatedAt: (patch && patch.updatedAt) ? String(patch.updatedAt) : nowISO()
+    }));
+    res.bucket.desert = next;
+    persistLocal();
+    notifyCloud('saveInteropChildPatch', { childId: cid, patch: { desert: next } }, 'interop_child_patch');
     emitChange('interop_update');
     return deepClone(next);
   }
@@ -1335,13 +1374,24 @@
       else if (!rM) mergedMountain = lM;
       else mergedMountain = String(rM.updatedAt || '') >= String(lM.updatedAt || '') ? rM : lM;
 
-      out[cid] = {
+      const lD = normalizeDesertConfig(l.desert);
+      const rD = normalizeDesertConfig(r.desert);
+      let mergedDesert = null;
+      if (lD && rD) {
+        mergedDesert = String(rD.updatedAt || '') >= String(lD.updatedAt || '') ? rD : lD;
+      } else {
+        mergedDesert = rD || lD || null;
+      }
+
+      const mergedEntry = {
         units: mergeOverrideMap(l.units, r.units),
         lessons: mergeOverrideMap(l.lessons, r.lessons),
         templates: mergeOverrideMap(l.templates, r.templates),
         gameByGrade: mergeOverrideMap(l.gameByGrade, r.gameByGrade),
         mountain: mergedMountain
       };
+      if (mergedDesert) mergedEntry.desert = mergedDesert;
+      out[cid] = mergedEntry;
     });
     return out;
   }
@@ -1534,6 +1584,8 @@
     setInteropGameConfig: setInteropGameConfig,
     getMountainConfig: getMountainConfig,
     setMountainConfig: setMountainConfig,
+    getDesertConfig: getDesertConfig,
+    setDesertConfig: setDesertConfig,
     applyRemoteSnapshot: applyRemoteSnapshot,
     reloadFromLocal: reloadFromLocal,
     readPendingQueue: readPendingQueue,

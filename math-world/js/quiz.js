@@ -389,10 +389,11 @@
   }
 
   function subjectIcon(subj) {
-    if (subj === '오늘의 영단어') return '🔤';
+    if (subj === '오늘의 영단어' || subj === '영어' || subj === '영단어') return '🔤';
     if (subj === '과학') return '🔬';
     if (subj === '사회') return '🏛️';
     if (subj === '한국역사') return '📜';
+    if (subj === '일반상식') return '🌍';
     if (subj === '넌센스') return '😄';
     return '🌍';
   }
@@ -414,10 +415,16 @@
 
     const root = getModalRoot();
     const isOX = q.type === 'ox';
-    const isEngWord = q.kind === 'english' || q.type === 'english_choice';
+    const isEngWord = q.kind === 'english' || q.type === 'english_choice' ||
+      q.type === 'en_to_ko' || q.type === 'ko_to_en' || q.type === 'sentence_blank';
+    const wordType = isEngWord
+      ? (q.wordType || q.englishType || (q.type === 'ko_to_en' || q.type === 'sentence_blank' || q.type === 'en_to_ko' ? q.type : 'en_to_ko'))
+      : '';
+    const promptLang = q.promptLang || (wordType === 'ko_to_en' ? 'ko-KR' : (isEngWord ? 'en-US' : 'ko-KR'));
+    const optionLang = q.optionLang || ((wordType === 'ko_to_en' || wordType === 'sentence_blank') ? 'en-US' : 'ko-KR');
 
     function speakWithLang(text, force, langOverride) {
-      if (!text || !global.MathBank || !global.MathBank.speech) return;
+      if (!text) return;
       if (langOverride === 'en-US' && typeof global.speechSynthesis !== 'undefined' && global.speechSynthesis) {
         try {
           global.speechSynthesis.cancel();
@@ -432,11 +439,13 @@
           return;
         } catch (_) {}
       }
-      global.MathBank.speech.speak(text, !!force);
+      if (global.MathBank && global.MathBank.speech) {
+        global.MathBank.speech.speak(text, !!force);
+      }
     }
 
     function speakText(text, force) {
-      speakWithLang(text, force, isEngWord ? 'en-US' : 'ko-KR');
+      speakWithLang(text, force, promptLang);
     }
 
     const choicesHtml = isOX
@@ -453,27 +462,65 @@
       : (
         '<div class="desert-choices" id="dq-choices">' +
           (q.options || []).map(function (opt, idx) {
+            const optTtsLabel = optionLang === 'en-US' ? ('보기 ' + (idx + 1) + ' 영어 발음 듣기') : ('보기 ' + (idx + 1) + ' 듣기');
             return (
               '<div class="desert-choice-row">' +
                 '<button type="button" class="desert-choice-btn" data-ans="' + escHtml(opt) + '">' +
                   '<span class="dc-num">' + (idx + 1) + '</span>' +
                   '<span class="dc-text">' + escHtml(opt) + '</span>' +
                 '</button>' +
-                '<button type="button" class="desert-opt-tts" data-opt-tts="' + idx + '" aria-label="보기 ' + (idx + 1) + ' 듣기" title="보기 읽어주기">🔊</button>' +
+                '<button type="button" class="desert-opt-tts" data-opt-tts="' + idx + '" aria-label="' + optTtsLabel + '" title="' + optTtsLabel + '">🔊</button>' +
               '</div>'
             );
           }).join('') +
         '</div>'
       );
 
+    const engTypeLabel = wordType === 'ko_to_en'
+      ? '영단어 고르기'
+      : (wordType === 'sentence_blank' ? '예문 빈칸' : '뜻 고르기');
     const tagLabel = isEngWord
-      ? '🔤 오늘의 영단어 · 뜻 고르기'
+      ? (subjectIcon(q.subject || '영어') + ' ' + escHtml(q.subject || '영어') + ' · ' + engTypeLabel)
       : (subjectIcon(q.subject) + ' ' + escHtml(q.subject) + ' · ' + (isOX ? 'O/X 퀴즈' : '4지선다'));
 
-    const qCardInner = isEngWord
-      ? ('<div class="desert-q-text" style="font-size:28px;letter-spacing:0.5px;">' + escHtml(q.question) + '</div>' +
-         '<div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:4px;">알맞은 한글 뜻을 4개 중 골라 보세요!</div>')
-      : ('<div class="desert-q-text">' + escHtml(q.question) + '</div>');
+    const defaultSubGuide = wordType === 'ko_to_en'
+      ? '뜻에 알맞은 영단어를 골라 보세요!'
+      : (wordType === 'sentence_blank'
+        ? '빈칸에 들어갈 알맞은 영단어를 골라 보세요!'
+        : (isEngWord ? '알맞은 한글 뜻을 4개 중 골라 보세요!' : ''));
+    const guideText = q.subGuide != null ? String(q.subGuide) : defaultSubGuide;
+    const subPromptText = q.subPrompt != null ? String(q.subPrompt) : '';
+
+    let qCardInner = '';
+    if (isEngWord && wordType === 'sentence_blank') {
+      const highlighted = escHtml(q.question || '').replace(
+        /_{2,}/g,
+        '<span style="display:inline-block;padding:0 8px;margin:0 2px;border-bottom:3px solid #2563EB;color:#2563EB;font-weight:900;background:#EFF6FF;border-radius:6px;">_____</span>'
+      );
+      qCardInner =
+        '<div class="desert-q-text" style="font-size:21px;line-height:1.5;letter-spacing:0.2px;">' + highlighted + '</div>' +
+        (subPromptText ? '<div style="font-size:13.5px;font-weight:700;color:#475569;margin-top:8px;line-height:1.45;">' + escHtml(subPromptText) + '</div>' : '') +
+        (guideText ? '<div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:6px;">' + escHtml(guideText) + '</div>' : '');
+    } else if (isEngWord && wordType === 'ko_to_en') {
+      qCardInner =
+        '<div class="desert-q-text" style="font-size:26px;letter-spacing:0.2px;">' + escHtml(q.question) + '</div>' +
+        (subPromptText ? '<div style="font-size:13px;font-weight:700;color:#475569;margin-top:6px;">' + escHtml(subPromptText) + '</div>' : '') +
+        (guideText ? '<div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:4px;">' + escHtml(guideText) + '</div>' : '');
+    } else if (isEngWord) {
+      qCardInner =
+        '<div class="desert-q-text" style="font-size:28px;letter-spacing:0.5px;">' + escHtml(q.question) + '</div>' +
+        (subPromptText ? '<div style="font-size:13px;font-weight:700;color:#475569;margin-top:6px;">' + escHtml(subPromptText) + '</div>' : '') +
+        (guideText ? '<div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:4px;">' + escHtml(guideText) + '</div>' : '');
+    } else {
+      qCardInner =
+        '<div class="desert-q-text">' + escHtml(q.question) + '</div>' +
+        (subPromptText ? '<div style="font-size:13px;font-weight:700;color:#475569;margin-top:6px;">' + escHtml(subPromptText) + '</div>' : '') +
+        (guideText ? '<div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:4px;">' + escHtml(guideText) + '</div>' : '');
+    }
+
+    const ttsBtnLabel = isEngWord
+      ? (wordType === 'sentence_blank' ? '🔊 문장 듣기' : (promptLang === 'en-US' ? '🔊 단어 발음' : '🔊 뜻 듣기'))
+      : '🔊 문제 듣기';
 
     root.innerHTML =
       '<div class="w-backdrop" id="desert-quiz-backdrop">' +
@@ -485,7 +532,7 @@
           '<div class="w-modal-body">' +
             '<div class="quiz-top-meta">' +
               '<span class="desert-subject-tag">' + tagLabel + '</span>' +
-              '<button type="button" class="quiz-tts-btn" id="dq-tts">' + (isEngWord ? '🔊 단어 발음' : '🔊 문제 듣기') + '</button>' +
+              '<button type="button" class="quiz-tts-btn" id="dq-tts">' + ttsBtnLabel + '</button>' +
             '</div>' +
             '<div class="quiz-card desert-q-card" id="dq-card">' + qCardInner + '</div>' +
             '<div class="desert-hint-area">' +
@@ -512,7 +559,11 @@
 
     function buildQuestionSpeech() {
       if (isEngWord) {
-        return q.speechText || q.question;
+        const raw = q.speechText || q.question || '';
+        if (wordType === 'sentence_blank') {
+          return String(raw).replace(/_{2,}/g, ', ');
+        }
+        return raw;
       }
       if (isOX) {
         return q.question + ' 맞으면 O, 틀리면 X를 눌러 보세요.';
@@ -597,7 +648,10 @@
         e.stopPropagation();
         const idx = Number(optTtsBtn.getAttribute('data-opt-tts'));
         const txt = (q.options || [])[idx];
-        if (txt) speakWithLang((idx + 1) + '번, ' + txt, true, 'ko-KR');
+        if (txt) {
+          if (optionLang === 'en-US') speakWithLang(txt, true, 'en-US');
+          else speakWithLang((idx + 1) + '번, ' + txt, true, 'ko-KR');
+        }
         return;
       }
 

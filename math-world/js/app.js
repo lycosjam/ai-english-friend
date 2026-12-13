@@ -464,7 +464,23 @@
     const seenIds = WorldApp.state.getDesertSeenIds();
     const waveType = WorldApp.state.getDungeonWaveType ? WorldApp.state.getDungeonWaveType('desert') : 'static';
 
-    WorldApp.desertBank.pickQuestions(WorldApp.state.DUNGEON_QUESTION_COUNT, seenIds, { profileId: pid, wordCount: 3 })
+    const syncP = (WorldApp.bankBridge && typeof WorldApp.bankBridge.syncFromCloudWithTimeout === 'function')
+      ? WorldApp.bankBridge.syncFromCloudWithTimeout(true, 1800).catch(function () {})
+      : Promise.resolve();
+
+    syncP.then(function () {
+      const desertCfg = (WorldApp.state && typeof WorldApp.state.getDesertConfig === 'function')
+        ? WorldApp.state.getDesertConfig(pid)
+        : null;
+      const wrongWords = (WorldApp.state && typeof WorldApp.state.getWrongWords === 'function')
+        ? WorldApp.state.getWrongWords(pid)
+        : [];
+      const pickOpts = { profileId: pid, wordCount: 3, desertConfig: desertCfg, wrongWords: wrongWords };
+      if (typeof WorldApp.desertBank.pickFromSharedDeck === 'function') {
+        return WorldApp.desertBank.pickFromSharedDeck(WorldApp.state.DUNGEON_QUESTION_COUNT, seenIds, pickOpts);
+      }
+      return WorldApp.desertBank.pickQuestions(WorldApp.state.DUNGEON_QUESTION_COUNT, seenIds, pickOpts);
+    })
       .then(function (picked) {
         const qs = picked.questions || [];
         if (!qs.length) {
@@ -490,7 +506,7 @@
         const waveLabel = getWaveBannerLabel('desert', waveType);
         showToast(waveLabel
           ? (waveLabel + ' 등장! 사막 던전 ' + qs.length + '마리')
-          : ('🏜️ 사막 던전 (상식7+영단어3) 시작!'));
+          : ('🏜️ 사막 던전 ' + qs.length + '문제 시작!'));
       })
       .catch(function () {
         showToast('⚠️ 사막 문제 파일을 불러오지 못했어요. 다시 시도해 주세요.');
@@ -555,13 +571,18 @@
           engine.setPaused(false);
           if (!dungeonSession) return;
           dungeonSession.solvedMap[nodeIndex] = true;
+          const isEngQ = q.kind === 'english' || q.type === 'english_choice' || q.type === 'en_to_ko' || q.type === 'ko_to_en' || q.type === 'sentence_blank';
+          const targetWord = q.word || (q.wordType === 'en_to_ko' ? q.question : '');
+          if (isEngQ && targetWord && WorldApp.state && typeof WorldApp.state.recordWordResult === 'function') {
+            WorldApp.state.recordWordResult(targetWord, !!(res && res.correct));
+          }
           if (res && res.correct) {
             dungeonSession.firstTryCount += 1;
             const unitCash = Number(q.cashReward) || (q.kind === 'english' ? 10 : 5);
             const reward = WorldApp.state.calcQuestionCash(unitCash);
             WorldApp.state.addCash(reward.total);
             dungeonSession.earnedCash += reward.total;
-            if (q.kind === 'english' && WorldApp.mergeRpg && WorldApp.mergeRpg.recordDungeonClear) {
+            if (isEngQ && WorldApp.mergeRpg && WorldApp.mergeRpg.recordDungeonClear) {
               const mr = WorldApp.mergeRpg.recordDungeonClear('english_word', { wordsCount: 1 });
               if (mr && mr.ticketGain) {
                 showToast('💰 +' + reward.total + 'C · 🎟️ 오늘 영단어 소환권 +' + mr.ticketGain + '장!');

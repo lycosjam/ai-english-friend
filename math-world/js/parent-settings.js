@@ -203,6 +203,8 @@
                 '<div class="mini-hint">• 부모님 기기 테스트용 프로필(아이 3 등)을 따로 만들어 쓰면 실제 아이의 장비·통계와 섞이지 않습니다.<br/>• 학년 변경과 산 던전 출제(연산·단원)는 <b>수학 학습지 허브(문제은행)</b>에서 아이별로 설정하면 자동 반영됩니다.</div>' +
               '</div>' +
 
+              '<div id="parent-quiz-settings-slot"></div>' +
+
               // 2) 현재 상태 백업 · 불러오기 & 프로필 데이터 맞바꾸기 (독립 섹션)
               '<div class="setting-section">' +
                 '<div class="setting-label"><span>💾 현재 상태 백업 · 불러오기</span><small style="color:#0369A1;font-weight:800;">전체 프로필</small></div>' +
@@ -332,6 +334,15 @@
             '</div>' +
           '</div>' +
         '</div>';
+
+      const pqSlot = document.getElementById('parent-quiz-settings-slot');
+      if (pqSlot && WorldApp.parentQuizUI && typeof WorldApp.parentQuizUI.mount === 'function') {
+        WorldApp.parentQuizUI.mount(pqSlot, {
+          profileId: activeId,
+          profileName: profileName,
+          onSaved: function (msg) { statusNotice = msg; render(); }
+        });
+      }
 
       // 아이 프로필 전환 (전환 전에 현재 프로필 던전 진행 안전 저장)
       root.querySelectorAll('[data-profile-id]').forEach(function (b) {

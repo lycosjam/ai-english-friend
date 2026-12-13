@@ -61,6 +61,93 @@
     return String(pid) === 'p2' ? 1 : 2;
   }
 
+  const DESERT_QUOTA_KEYS = ['english', 'science', 'society', 'history', 'general', 'nonsense'];
+  const DESERT_LEVEL_SUBJECTS = ['science', 'society', 'history', 'general', 'nonsense'];
+  const DESERT_WORD_TYPES = ['en_to_ko', 'ko_to_en', 'sentence_blank'];
+
+  function makeDefaultDesertConfig() {
+    return {
+      quotas: { english: 6, science: 2, society: 2, history: 2, general: 2, nonsense: 2 },
+      levelsBySubject: {
+        science: ['1-2학년'],
+        society: ['1-2학년'],
+        history: ['1-2학년'],
+        general: ['1-2학년'],
+        nonsense: ['1-2학년']
+      },
+      englishFilter: {
+        phonicsGroups: [],
+        topics: [],
+        wordTypes: ['en_to_ko', 'ko_to_en', 'sentence_blank'],
+        prioritizeWrong: true
+      },
+      updatedAt: ''
+    };
+  }
+
+  function sanitizeDesertConfig(raw) {
+    const base = makeDefaultDesertConfig();
+    if (!raw || typeof raw !== 'object') return base;
+    if (raw.quotas && typeof raw.quotas === 'object') {
+      DESERT_QUOTA_KEYS.forEach(function (k) {
+        if (raw.quotas[k] != null && Number.isFinite(Number(raw.quotas[k]))) {
+          base.quotas[k] = Math.max(0, Math.min(16, Math.floor(Number(raw.quotas[k]))));
+        }
+      });
+    }
+    if (raw.levelsBySubject && typeof raw.levelsBySubject === 'object') {
+      DESERT_LEVEL_SUBJECTS.forEach(function (subj) {
+        const arr = Array.isArray(raw.levelsBySubject[subj])
+          ? uniq(raw.levelsBySubject[subj].map(function (v) { return String(v || '').trim(); }).filter(Boolean))
+          : [];
+        base.levelsBySubject[subj] = arr.length ? arr : ['1-2학년'];
+      });
+    }
+    if (raw.englishFilter && typeof raw.englishFilter === 'object') {
+      const ef = raw.englishFilter;
+      base.englishFilter.phonicsGroups = Array.isArray(ef.phonicsGroups)
+        ? uniq(ef.phonicsGroups.map(function (v) { return String(v || '').trim(); }).filter(Boolean))
+        : [];
+      base.englishFilter.topics = Array.isArray(ef.topics)
+        ? uniq(ef.topics.map(function (v) { return String(v || '').trim(); }).filter(Boolean))
+        : [];
+      const wt = Array.isArray(ef.wordTypes)
+        ? uniq(ef.wordTypes.filter(function (t) { return DESERT_WORD_TYPES.indexOf(t) >= 0; }))
+        : [];
+      base.englishFilter.wordTypes = wt.length ? wt : DESERT_WORD_TYPES.slice();
+      base.englishFilter.prioritizeWrong = ef.prioritizeWrong !== false;
+    }
+    base.updatedAt = raw.updatedAt ? String(raw.updatedAt) : '';
+    return base;
+  }
+
+  function sanitizeWrongWords(raw) {
+    const out = {};
+    if (!raw || typeof raw !== 'object') return out;
+    Object.keys(raw).forEach(function (k) {
+      const it = raw[k];
+      if (!it || typeof it !== 'object') return;
+      const w = String(it.word || k || '').trim();
+      if (!w) return;
+      const key = w.toLowerCase();
+      out[key] = {
+        word: w,
+        wrongCount: Math.max(1, Math.floor(Number(it.wrongCount) || 1)),
+        streak: Math.max(0, Math.floor(Number(it.streak) || 0)),
+        lastWrongAt: it.lastWrongAt ? String(it.lastWrongAt) : ''
+      };
+    });
+    return out;
+  }
+
+  function sanitizeNonMathDeck(raw) {
+    if (!raw || typeof raw !== 'object') return { configSig: '', items: [] };
+    return {
+      configSig: raw.configSig ? String(raw.configSig) : '',
+      items: Array.isArray(raw.items) ? clone(raw.items) : []
+    };
+  }
+
   function makeDefaultProfile(name, grade, bankGrade) {
     const bg = Math.max(1, Math.min(3, Number(bankGrade || grade || 1)));
     const g = bg >= 2 ? 2 : 1;
@@ -87,6 +174,9 @@
       activeDungeon: null,
       dungeonCycle: { mountain: 1, desert: 1 },
       desertSeenIds: [],
+      desertConfig: makeDefaultDesertConfig(),
+      wrongWords: {},
+      nonMathDeck: { configSig: '', items: [] },
       arcadeBest: { smash: 0, parkour: 0, slime: 0, rain: 0, maze: 0 },
       pokemon: {
         partnerId: 25,
@@ -193,6 +283,9 @@
             };
           }
           if (Array.isArray(p.desertSeenIds)) base.desertSeenIds = uniq(p.desertSeenIds);
+          if (p.desertConfig && typeof p.desertConfig === 'object') base.desertConfig = sanitizeDesertConfig(p.desertConfig);
+          if (p.wrongWords && typeof p.wrongWords === 'object') base.wrongWords = sanitizeWrongWords(p.wrongWords);
+          if (p.nonMathDeck && typeof p.nonMathDeck === 'object') base.nonMathDeck = sanitizeNonMathDeck(p.nonMathDeck);
           if (p.arcadeBest && typeof p.arcadeBest === 'object') base.arcadeBest = Object.assign(base.arcadeBest, p.arcadeBest);
           if (p.pokemon && typeof p.pokemon === 'object') {
             const pk = p.pokemon;
@@ -940,6 +1033,125 @@
     return { correctCount: Math.max(0, Number(correctCount) || 0), totalQuestions: total };
   }
 
+  function getProfileTarget(pid) {
+    const id = String(pid || getActiveProfileId());
+    const isActive = id === activeProfileId;
+    return {
+      id: id,
+      isActive: isActive,
+      prof: isActive ? get() : loadProfileById(id)
+    };
+  }
+
+  function commitProfileTarget(target) {
+    if (target.isActive) save();
+    else saveProfileById(target.id, target.prof);
+  }
+
+  function getDesertConfig(pid) {
+    const target = getProfileTarget(pid);
+    const localCfg = sanitizeDesertConfig(target.prof.desertConfig);
+    let cloudCfg = null;
+    try {
+      if (global.MathBank && global.MathBank.state && typeof global.MathBank.state.getDesertConfig === 'function') {
+        cloudCfg = global.MathBank.state.getDesertConfig(target.id);
+      } else if (WorldApp.bankBridge && typeof WorldApp.bankBridge.getDesertConfig === 'function') {
+        cloudCfg = WorldApp.bankBridge.getDesertConfig(target.id);
+      }
+    } catch (_) {}
+    if (cloudCfg && typeof cloudCfg === 'object') {
+      const cleanCloud = sanitizeDesertConfig(cloudCfg);
+      const localTs = String(localCfg.updatedAt || '');
+      const cloudTs = String(cleanCloud.updatedAt || '');
+      if (cloudTs && cloudTs > localTs) {
+        target.prof.desertConfig = cleanCloud;
+        commitProfileTarget(target);
+        return clone(cleanCloud);
+      }
+    }
+    return clone(localCfg);
+  }
+
+  function setDesertConfig(pid, cfg) {
+    let targetPid = pid;
+    let rawCfg = cfg;
+    if (pid && typeof pid === 'object' && cfg === undefined) {
+      targetPid = getActiveProfileId();
+      rawCfg = pid;
+    }
+    const target = getProfileTarget(targetPid);
+    const next = sanitizeDesertConfig(rawCfg);
+    next.updatedAt = new Date().toISOString();
+    target.prof.desertConfig = next;
+    target.prof.nonMathDeck = { configSig: '', items: [] };
+    commitProfileTarget(target);
+    try {
+      if (WorldApp.bankBridge && typeof WorldApp.bankBridge.saveDesertConfig === 'function') {
+        WorldApp.bankBridge.saveDesertConfig(target.id, next);
+      } else if (global.MathBank && global.MathBank.state && typeof global.MathBank.state.setDesertConfig === 'function') {
+        global.MathBank.state.setDesertConfig(next, target.id);
+      }
+    } catch (_) {}
+    return clone(next);
+  }
+
+  function recordWordResult(word, isCorrect, pid) {
+    const clean = String(word || '').trim();
+    if (!clean) return null;
+    const key = clean.toLowerCase();
+    const target = getProfileTarget(pid);
+    target.prof.wrongWords = sanitizeWrongWords(target.prof.wrongWords);
+    const hadEntry = !!target.prof.wrongWords[key];
+    let graduated = false;
+    if (isCorrect) {
+      if (hadEntry) {
+        target.prof.wrongWords[key].streak = (Number(target.prof.wrongWords[key].streak) || 0) + 1;
+        delete target.prof.wrongWords[key];
+        graduated = true;
+      }
+    } else {
+      const prev = target.prof.wrongWords[key] || { word: clean, wrongCount: 0, streak: 0, lastWrongAt: '' };
+      target.prof.wrongWords[key] = {
+        word: clean,
+        wrongCount: (Number(prev.wrongCount) || 0) + 1,
+        streak: 0,
+        lastWrongAt: new Date().toISOString()
+      };
+    }
+    commitProfileTarget(target);
+    return {
+      word: clean,
+      isCorrect: !!isCorrect,
+      graduated: graduated,
+      remainingCount: Object.keys(target.prof.wrongWords).length
+    };
+  }
+
+  function getWrongWords(pid) {
+    const target = getProfileTarget(pid);
+    const map = sanitizeWrongWords(target.prof.wrongWords);
+    return Object.keys(map).map(function (k) { return map[k].word; });
+  }
+
+  function getNonMathDeck(pid) {
+    const target = getProfileTarget(pid);
+    return sanitizeNonMathDeck(target.prof.nonMathDeck);
+  }
+
+  function saveNonMathDeck(deckObj, pid) {
+    const target = getProfileTarget(pid);
+    target.prof.nonMathDeck = sanitizeNonMathDeck(deckObj);
+    commitProfileTarget(target);
+    return clone(target.prof.nonMathDeck);
+  }
+
+  function clearNonMathDeck(pid) {
+    const target = getProfileTarget(pid);
+    target.prof.nonMathDeck = { configSig: '', items: [] };
+    commitProfileTarget(target);
+    return { configSig: '', items: [] };
+  }
+
   function getOwnedWeapons() {
     const s = get();
     const data = global.MythRPG && global.MythRPG.data;
@@ -1194,7 +1406,9 @@
     setPokemonPartner, grantPokemonCard, advancePokemonWordCursor, getActiveDungeon, saveActiveDungeon,
     saveActiveDungeonForProfile, clearActiveDungeon, getMountainProgress, getDailyMountainClears,
     getUnlockedMountainStageCount, isMountainStageUnlocked, applyDungeonClear, applyTimeAttackResult,
-    getDesertSeenIds, recordDesertSeenIds, applyDesertClear, getOwnedWeapons, buyEntry, equip, toggleUnequip,
+    getDesertSeenIds, recordDesertSeenIds, applyDesertClear,
+    getDesertConfig, setDesertConfig, recordWordResult, getWrongWords, getNonMathDeck, saveNonMathDeck, clearNonMathDeck,
+    getOwnedWeapons, buyEntry, equip, toggleUnequip,
     sync3DUnequipRuntime, openRewardBox, getGradeStageIndex, setGradeStageIndex, unlockAllEquipment,
     resetEquipmentOnly, saveSnapshot, getSnapshotMeta, restoreSnapshot, swapProfilesData, updateSettings
   };
