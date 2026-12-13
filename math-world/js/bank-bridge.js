@@ -83,23 +83,54 @@
     return cloudSyncInFlight;
   }
 
+  /* 산 던전 입장 전 최신 설정 수신 (1) 같은 기기 다른 탭 localStorage 즉시 재로딩 -> (2) Firestore interopConfig 단일 문서 고속 조회 */
+  function syncInteropFromCloud(timeoutMs) {
+    const ms = Math.max(400, Math.min(5000, Number(timeoutMs) || 2200));
+    const MB = global.MathBank;
+    if (MB && MB.state && typeof MB.state.reloadFromLocal === 'function') {
+      try { MB.state.reloadFromLocal(); } catch (_) {}
+    }
+    if (!MB || !MB.cloud || typeof MB.cloud.loadInteropOverrides !== 'function' || !MB.state || typeof MB.state.applyRemoteSnapshot !== 'function') {
+      return Promise.resolve({ synced: false, localReloaded: true });
+    }
+    const fetchP = Promise.resolve(MB.cloud.loadInteropOverrides())
+      .then(function (remoteInterop) {
+        if (remoteInterop && typeof remoteInterop === 'object') {
+          MB.state.applyRemoteSnapshot({ interopConfig: remoteInterop });
+        }
+        applyProfilesSyncAndNotify();
+        return { synced: true, fastInterop: true };
+      })
+      .catch(function () {
+        applyProfilesSyncAndNotify();
+        return { synced: false, localReloaded: true };
+      });
+    const timerP = new Promise(function (resolve) {
+      setTimeout(function () { resolve({ synced: false, timedOut: true, localReloaded: true }); }, ms);
+    });
+    return Promise.race([fetchP, timerP]);
+  }
+
   /* 산 던전 입장 전 최신 클라우드 설정 수신 대기 (오프라인/지연 시 timeoutMs 후 즉시 로컬 진행) */
   function syncFromCloudWithTimeout(force, timeoutMs) {
-    const ms = Math.max(300, Math.min(5000, Number(timeoutMs) || 1800));
+    const ms = Math.max(400, Math.min(5000, Number(timeoutMs) || 2200));
     const MB = global.MathBank;
-    if (!MB || !MB.cloud || typeof MB.cloud.syncAll !== 'function') {
+    if (MB && MB.state && typeof MB.state.reloadFromLocal === 'function') {
+      try { MB.state.reloadFromLocal(); } catch (_) {}
+    }
+    if (!MB || !MB.cloud) {
       applyProfilesSyncAndNotify();
       return Promise.resolve({ synced: false });
     }
-    // 1.5초 이내에 방금 동기화했다면 중복 요청 생략
-    if (Date.now() - lastCloudSyncAt < 1500 && !cloudSyncInFlight) {
+    // 1.5초 이내에 방금 동기화했고 강제(force)가 아닐 때만 중복 요청 생략
+    if (!force && Date.now() - lastCloudSyncAt < 1500 && !cloudSyncInFlight) {
       return Promise.resolve({ synced: true, recent: true });
     }
-    const syncP = syncFromCloud(!!force);
-    const timerP = new Promise(function (resolve) {
-      setTimeout(function () { resolve({ synced: false, timedOut: true }); }, ms);
-    });
-    return Promise.race([syncP, timerP]);
+    // 전체 syncAll(300+문서)은 백그라운드로 돌리고, 입장 전에는 단일 문서(interopConfig/default)만 고속 대기
+    if (typeof MB.cloud.syncAll === 'function') {
+      syncFromCloud(!!force).catch(function () {});
+    }
+    return syncInteropFromCloud(ms);
   }
 
   function bindCloudSyncListeners() {
@@ -669,6 +700,7 @@
 
   WorldApp.bankBridge = {
     syncFromCloud: syncFromCloud,
+    syncInteropFromCloud: syncInteropFromCloud,
     syncFromCloudWithTimeout: syncFromCloudWithTimeout,
     getMountainConfig: getMountainConfig,
     getScopeSignature: getScopeSignature,

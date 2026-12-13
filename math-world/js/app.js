@@ -375,14 +375,21 @@
           syncHUD();
           const waveLabel = getWaveBannerLabel('mountain', waveType);
           const compLabel = formatMountainCompositionLabel(dungeonSession.calcCount, dungeonSession.unitCount, dungeonSession.calcSource);
+          const topicCnt = Array.isArray(dungeonSession.calcTopicIds) ? dungeonSession.calcTopicIds.length : 0;
+          const topicNote = (dungeonSession.calcSource === 'bank_custom' && dungeonSession.calcCount > 0 && topicCnt > 0)
+            ? (' · 연산 ' + topicCnt + '유형')
+            : '';
           if (gen.unitFallbackToCalc) {
             showToast('⚠️ 활성 단원이 없어 연산 문제로 출제했어요! (문제은행 DB·연동 확인)');
+          } else if (dungeonSession.calcSource === 'bank_custom' && dungeonSession.calcCount > 0 && topicCnt === 0) {
+            const pName = (WorldApp.state && WorldApp.state.getProfileName) ? WorldApp.state.getProfileName() : '현재 아이';
+            showToast('⚠️ ' + pName + '의 선택 연산이 없어 기본 1단계로 출제했어요! (DB·연동 확인)');
           } else if (scopeChanged) {
-            showToast('🔄 문제은행 새 설정 반영! ' + compLabel + ' 시작!');
+            showToast('🔄 문제은행 새 설정 반영! ' + compLabel + topicNote + ' 시작!');
           } else {
             showToast(waveLabel
-              ? (waveLabel + ' 등장! ' + compLabel + ' (' + gen.questions.length + '마리)')
-              : ('⛰️ 산 던전 (' + compLabel + ') 시작!'));
+              ? (waveLabel + ' 등장! ' + compLabel + topicNote + ' (' + gen.questions.length + '마리)')
+              : ('⛰️ 산 던전 (' + compLabel + topicNote + ') 시작!'));
           }
         });
       });

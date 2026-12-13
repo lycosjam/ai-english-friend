@@ -399,6 +399,22 @@
     return data;
   }
 
+  function reloadFromLocal(reason) {
+    const savedFid = storageGet(FAMILY_ID_KEY) || activeFamilyId || 'local_guest';
+    loadFamilyCache(savedFid);
+    if (reason) emitChange(reason);
+    return data;
+  }
+
+  if (typeof global.addEventListener === 'function') {
+    global.addEventListener('storage', function (e) {
+      if (!e || !e.key) return;
+      if (e.key === FAMILY_ID_KEY || e.key === (CACHE_PREFIX + activeFamilyId) || e.key.indexOf(CACHE_PREFIX) === 0) {
+        reloadFromLocal('storage_sync');
+      }
+    });
+  }
+
   /* ---------- 오프라인 대기열 ---------- */
   function readPendingQueue(familyId) {
     const fid = familyId || activeFamilyId;
@@ -1519,6 +1535,7 @@
     getMountainConfig: getMountainConfig,
     setMountainConfig: setMountainConfig,
     applyRemoteSnapshot: applyRemoteSnapshot,
+    reloadFromLocal: reloadFromLocal,
     readPendingQueue: readPendingQueue,
     writePendingQueue: writePendingQueue,
     readGuestDataForMerge: readGuestDataForMerge,
