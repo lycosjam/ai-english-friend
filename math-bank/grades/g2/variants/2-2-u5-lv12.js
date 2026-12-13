@@ -191,7 +191,7 @@
         return {
           fp: 'u22_5_v2_tgm_' + vals.join('_') + '_' + badIdx,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l3',
-          prompt: '왼쪽 표를 보고 오른쪽 그래프로 옮겨 그렸는데 <b>딱 한 항목의 ○ 개수가 잘못 그려졌습니다</b>. 잘못 그려진 과일은 무엇인가요?',
+          prompt: '위 표를 보고 아래 그래프로 옮겨 그렸는데 <b>딱 한 항목의 ○ 개수가 잘못 그려졌습니다</b>. 잘못 그려진 과일은 무엇인가요?',
           speechText: '표를 보고 그린 그래프에서 오 개수가 잘못 그려진 과일은 무엇인가요?',
           visual: {
             type: 'composite-pair',
@@ -310,7 +310,7 @@
           speechText: '조사 카드와 표를 비교해 잘못 센 항목을 찾으세요.',
           visual: {
             type: 'composite-pair',
-            layout: 'row',
+            layout: 'col',
             items: [
               { label: '조사 카드 (' + tot + '장)', visual: { type: 'survey-cards', items: rng.shuffle(items) } },
               {

@@ -191,11 +191,11 @@
         return {
           fp: 'u21_5_v2_tm_' + bd.rC + '_' + bd.bC + '_' + bd.gC,
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l3',
-          prompt: H.withJosa(name, '이/가') + ' 왼쪽 카드를 색깔별로 세어 오른쪽 표로 정리했는데 <b>한 칸을 잘못 세었습니다</b>. 잘못 센 항목은 어느 것인가요?',
+          prompt: H.withJosa(name, '이/가') + ' 위 카드를 색깔별로 세어 아래 표로 정리했는데 <b>한 칸을 잘못 세었습니다</b>. 잘못 센 항목은 어느 것인가요?',
           speechText: '카드를 색깔별로 세어 만든 표에서 잘못 센 항목은 어느 것인가요?',
           visual: {
             type: 'composite-pair',
-            layout: 'row',
+            layout: 'col',
             items: [
               { label: '카드 모음 (' + bd.total + '개)', visual: { type: 'classify-board', items: bd.items } },
               {

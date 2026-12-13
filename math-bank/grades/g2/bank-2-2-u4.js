@@ -637,7 +637,8 @@
         const name = rng.pick(NAMES);
         const h1 = rng.int(1, 9);
         const m1 = rng.pick([35, 40, 45, 50]);
-        const dur = rng.pick([25, 30, 35, 40, 45]);
+        const durPool = [25, 30, 35, 40, 45].filter(function (d) { return (m1 + d) > 60 && (m1 + d) % 60 !== 0; });
+        const dur = rng.pick(durPool);
         const end = addMinutes(h1, m1, dur);
         const ans = fmtClock(end.h, end.m);
         return {

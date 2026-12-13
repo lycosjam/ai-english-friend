@@ -290,3 +290,43 @@
 .vv-comp-card .vis-money-wrap {
   padding: 6px;
 }
+
+/* composite-pair 내부 표(data-table / info-table) 모바일 가로 잘림 방지 */
+.vv-comp-card .vis-dt-wrap {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto;
+}
+.vv-comp-card .vis-dt-table,
+.vv-comp-card .vis-info-table {
+  width: 100%;
+  table-layout: auto;
+  font-size: 12.5px;
+}
+.vv-comp-card .vis-dt-table th,
+.vv-comp-card .vis-dt-table td,
+.vv-comp-card .vis-info-table th,
+.vv-comp-card .vis-info-table td {
+  padding: 5px 4px;
+  word-break: keep-all;
+}
+.vv-comp-card .vis-dt-table .dt-tot-h {
+  white-space: nowrap;
+}
+@media (max-width: 480px) {
+  .vv-comp-card .vis-dt-table,
+  .vv-comp-card .vis-info-table {
+    font-size: 11.5px;
+  }
+  .vv-comp-card .vis-dt-table th,
+  .vv-comp-card .vis-dt-table td,
+  .vv-comp-card .vis-info-table th,
+  .vv-comp-card .vis-info-table td {
+    padding: 4px 3px;
+  }
+  .vv-comp-card .vis-dt-table .dt-corner {
+    white-space: normal;
+    line-height: 1.2;
+  }
+}
+

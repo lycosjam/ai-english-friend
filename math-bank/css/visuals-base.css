@@ -125,9 +125,14 @@
 .vis-dt-table th, .vis-dt-table td { border: 1.5px solid #94A3B8; padding: 6px 5px; font-weight: 800; }
 .vis-dt-table th { background: #FEF3C7; color: #92400E; font-weight: 900; }
 .vis-dt-table .dt-corner { background: #F8FAFC; color: #334155; font-weight: 900; white-space: nowrap; }
-.vis-dt-table .dt-tot-h { background: #FDE68A; color: #78350F; }
+.vis-dt-table .dt-tot-h { background: #FDE68A; color: #78350F; white-space: nowrap; }
 .vis-dt-table .dt-tot-v { background: #FFFBEB; font-weight: 900; }
 .vis-dt-table .dt-blank { background: #EFF6FF; color: #2563EB; font-size: 16px; font-weight: 900; }
+@media (max-width: 420px) {
+  .vis-dt-table { font-size: 12px; }
+  .vis-dt-table th, .vis-dt-table td { padding: 5px 3px; word-break: keep-all; }
+  .vis-dt-table .dt-corner { white-space: normal; line-height: 1.2; }
+}
 
 .vis-dotgraph { max-width: 390px; margin: 0 auto; }
 

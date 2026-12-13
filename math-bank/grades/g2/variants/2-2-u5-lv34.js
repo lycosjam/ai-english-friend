@@ -149,7 +149,7 @@
         return {
           fp: 'u22_5_v4_2bt_' + a + '_' + b + '_' + c + '_' + d,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
-          prompt: '합계가 <b>' + tot + '명</b>인 표에서 <b>딸기</b>를 고른 학생이 <b>포도</b>보다 <b>' + diff + '명 더 많습니다</b>. 딸기를 고른 학생은 몇 명인가요?',
+          prompt: '합계가 <b>' + tot + '명</b>인 표에서 <b>딸기(㉠)</b>를 고른 학생이 <b>포도(㉡)</b>보다 <b>' + diff + '명 더 많습니다</b>. <b>딸기(㉠)</b>를 고른 학생은 몇 명인가요?',
           speechText: '합계가 ' + tot + '명이고 딸기가 포도보다 ' + diff + '명 더 많을 때 딸기는 몇 명인가요?',
           visual: {
             type: 'data-table',

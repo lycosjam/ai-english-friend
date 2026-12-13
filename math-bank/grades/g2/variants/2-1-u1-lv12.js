@@ -145,7 +145,7 @@
         const name = H.pickName(rng);
         const h = rng.int(6, 9);
         const need = 10 - h;
-        const choices = H.buildConceptChoices(rng, '1000', ['110', '10010', '910']);
+        const choices = H.buildConceptChoices(rng, '1000', ['110', '990', '910']);
         return {
           fp: 'u21_1_v1_th_' + h,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l1',
@@ -257,7 +257,7 @@
         const start = step === 1 ? (h * 100 + 97) : (h * 100 + 70);
         const seq = [start, start + step, start + step * 2, start + step * 3];
         const ans = seq[3];
-        const wrongB = step === 1 ? (h + '100') : (h + '100');
+        const wrongB = String(h * 100);
         const choices = H.buildConceptChoices(rng, String(ans), [wrongB, String(ans - 10), String(ans + 10)], [String(ans + 1)]);
         return {
           fp: 'u21_1_v2_sb_' + step + '_' + start,

@@ -392,6 +392,193 @@
         return /\b(?:undefined|NaN)\b|\[object Object\]/.test(String(str));
       }
 
+      function stripHtmlText(str) {
+        return String(str || '')
+          .replace(/<br\s*\/?>|<\/(?:p|div|li|tr|td|th)>/gi, ' ')
+          .replace(/<[^>]+>/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+      }
+
+      const QA_BLANK_RE = /^(?:\?|□|★|㉠|㉡|㉢|㉣|▲)$/;
+
+      function isBlankCellVal(val) {
+        const s = String(val == null ? '' : val).trim();
+        return QA_BLANK_RE.test(s) || /[□★㉠㉡㉢]/.test(s);
+      }
+
+      function collectVisualDiagnostics(v, pathPrefix) {
+        const out = { schemaErrors: [], blanks: [], overflowRisks: [] };
+        if (!v || typeof v !== 'object') return out;
+        const t = v.type || '';
+        const pfx = pathPrefix || t || 'visual';
+
+        if (t === 'data-table') {
+          if (v.headers || v.rows) {
+            out.schemaErrors.push('표 스키마 불일치: data-table에 headers/rows 전달 (cols 필요 또는 info-table 사용)');
+          }
+          if (!Array.isArray(v.cols) || !v.cols.length) {
+            out.schemaErrors.push('표 스키마 불일치: data-table cols 누락');
+          } else {
+            v.cols.forEach(function (c, idx) {
+              if (!c || typeof c !== 'object') {
+                out.schemaErrors.push('표 스키마 불일치: data-table cols[' + idx + '] 형식 오류');
+                return;
+              }
+              if (isBlankCellVal(c.val)) {
+                const tok = String(c.val).trim() === '?' ? '□' : String(c.val).trim();
+                out.blanks.push({ token: tok, label: String(c.label || ('col' + idx)) });
+              }
+            });
+            if (v.showTotal !== false) {
+              if (v.totalVal == null || String(v.totalVal).trim() === '') {
+                out.schemaErrors.push('표 스키마 불일치: data-table totalVal 누락');
+              } else if (isBlankCellVal(v.totalVal)) {
+                const tv = String(v.totalVal).trim();
+                out.blanks.push({ token: tv === '?' ? '□' : tv, label: '합계' });
+              }
+            }
+          }
+        } else if (t === 'info-table') {
+          if (v.cols && !v.headers) {
+            out.schemaErrors.push('표 스키마 불일치: info-table에 cols 전달 (headers/rows 필요)');
+          }
+          if (!Array.isArray(v.headers) || !v.headers.length || !Array.isArray(v.rows) || !v.rows.length) {
+            out.schemaErrors.push('표 스키마 불일치: info-table headers/rows 누락');
+          } else {
+            const hLen = v.headers.length;
+            v.rows.forEach(function (r, rIdx) {
+              if (!Array.isArray(r) || r.length !== hLen) {
+                out.schemaErrors.push('표 스키마 불일치: info-table rows[' + rIdx + '] 열 수 불일치');
+                return;
+              }
+              r.forEach(function (cell, cIdx) {
+                if (isBlankCellVal(cell)) {
+                  const cs = String(cell).trim();
+                  out.blanks.push({
+                    token: cs === '?' ? '□' : cs,
+                    label: String(r[0] || '') + '/' + String(v.headers[cIdx] || '')
+                  });
+                }
+              });
+            });
+          }
+        } else if (t === 'chart-puzzle') {
+          if (!Array.isArray(v.cells) || !v.cells.length) {
+            out.schemaErrors.push('표 스키마 불일치: chart-puzzle cells 누락');
+          } else {
+            v.cells.forEach(function (row, rIdx) {
+              (row || []).forEach(function (cell, cIdx) {
+                if (cell == null) return;
+                const val = typeof cell === 'object'
+                  ? (cell.mark != null ? cell.mark : (cell.val != null ? cell.val : '?'))
+                  : cell;
+                const isB = (typeof cell === 'object' && !!cell.blank) || isBlankCellVal(val);
+                if (isB) {
+                  const s = String(val).trim();
+                  out.blanks.push({ token: s === '?' ? '□' : s, label: 'r' + rIdx + 'c' + cIdx });
+                }
+              });
+            });
+          }
+        } else if (t === 'composite-pair') {
+          if (!Array.isArray(v.items) || !v.items.length) {
+            out.schemaErrors.push('도판 스키마 불일치: composite-pair items 누락');
+          } else {
+            const isRow = v.layout !== 'col';
+            const tableTypes = ['data-table', 'info-table', 'add-mul-table', 'mul-table-grid', 'place-table', 'place-table-3d'];
+            let hasTableChild = false;
+            v.items.forEach(function (it, idx) {
+              if (!it || (!it.visual && !it.html)) {
+                out.schemaErrors.push('도판 스키마 불일치: composite-pair items[' + idx + '] 비어 있음');
+                return;
+              }
+              if (it.visual) {
+                if (tableTypes.indexOf(it.visual.type) !== -1) hasTableChild = true;
+                const sub = collectVisualDiagnostics(it.visual, pfx + '[' + idx + ']');
+                out.schemaErrors = out.schemaErrors.concat(sub.schemaErrors);
+                out.overflowRisks = out.overflowRisks.concat(sub.overflowRisks);
+                sub.blanks.forEach(function (b) {
+                  out.blanks.push({ token: b.token, label: (it.label ? it.label + ':' : '') + b.label });
+                });
+              }
+            });
+            if (isRow && hasTableChild && v.items.length >= 2) {
+              out.overflowRisks.push('가로 넘침 위험: composite-pair 가로 배치 내부에 표 포함 (360px 잘림 주의)');
+            }
+            if (isRow && v.items.length >= 3) {
+              out.overflowRisks.push('가로 넘침 위험: composite-pair 3개 이상 가로 배치');
+            }
+          }
+        } else if (t === 'add-mul-table' || t === 'mul-table-grid') {
+          if (Array.isArray(v.hideList)) {
+            v.hideList.forEach(function (h, i) {
+              const tok = (h && h.mark) ? String(h.mark) : '□';
+              out.blanks.push({ token: tok === '?' ? '□' : tok, label: 'cell' + i });
+            });
+          }
+        } else if (t === 'skip-train') {
+          (v.items || []).forEach(function (it, i) {
+            const val = typeof it === 'object' && it ? (it.mark != null ? it.mark : it.val) : it;
+            if ((typeof it === 'object' && it && it.blank) || isBlankCellVal(val)) {
+              const s = String(val == null ? '□' : val).trim();
+              out.blanks.push({ token: s === '?' ? '□' : s, label: 'pos' + i });
+            }
+          });
+        } else if (t === 'skip-grid-2d') {
+          (v.grid || []).forEach(function (row, rIdx) {
+            (row || []).forEach(function (cell, cIdx) {
+              const val = typeof cell === 'object' && cell ? (cell.mark != null ? cell.mark : cell.val) : cell;
+              if ((typeof cell === 'object' && cell && cell.blank) || isBlankCellVal(val)) {
+                const s = String(val == null ? '□' : val).trim();
+                out.blanks.push({ token: s === '?' ? '□' : s, label: 'r' + rIdx + 'c' + cIdx });
+              }
+            });
+          });
+        }
+        return out;
+      }
+
+      function detectMultiBlankAmbiguity(q, diag) {
+        if (!q || !diag || !diag.blanks || diag.blanks.length < 2) return null;
+        const p = stripHtmlText(q.prompt || '');
+        const sentences = p.split(/[.!]\s+/).filter(Boolean);
+        const qPart = sentences.length ? sentences[sentences.length - 1] : p;
+        const tokens = diag.blanks.map(function (b) { return b.token; });
+        const uniq = Array.from(new Set(tokens));
+
+        // 합·차·각각·같은 수 등 복수 빈칸을 함께 요구하는 지문은 정상
+        if (/(?:두\s*(?:수|빈칸|칸)|수의\s*합|수의\s*차|㉠\s*\+\s*㉡|㉠\s*[−-]\s*㉡|㉡\s*[−-]\s*㉠|★\s*\+\s*▲|모두\s*더|공통|서로\s*같|각각\s*구)/.test(p)) {
+          return null;
+        }
+
+        // 서로 다른 기호(예: ★, □ 또는 ㉠, ㉡)가 있고 질문 문장(또는 전체 지문)에 그중 정확히 하나가 명시된 경우
+        if (uniq.length >= 2) {
+          const explicitInQ = uniq.filter(function (tok) { return tok !== '□' && tok !== '?' && qPart.indexOf(tok) !== -1; });
+          if (explicitInQ.length === 1) return null;
+          const explicitSym = uniq.filter(function (tok) { return tok !== '□' && tok !== '?' && p.indexOf(tok) !== -1; });
+          if (explicitSym.length === 1) return null;
+        }
+
+        // 빈칸 중 단 하나의 항목명(열/행 라벨)이 질문 문장(또는 전체 지문)에 명시된 경우
+        function countLabelHits(text) {
+          return diag.blanks.filter(function (b) {
+            const parts = String(b.label || '').split(/[:/]/).filter(function (x) {
+              return x.length >= 2 && !/^(?:col|row|pos|cell|r\d+c\d+)/.test(x);
+            });
+            return parts.some(function (lbl) { return text.indexOf(lbl) !== -1; });
+          }).length;
+        }
+        if (countLabelHits(qPart) === 1 || countLabelHits(p) === 1) return null;
+
+        // 순서/위치로 단일 칸을 명시한 경우 (예: 다섯째, 마지막 등)
+        if (/(?:첫\s*번째|두\s*번째|세\s*번째|네\s*번째|다섯째|여섯째|일곱째|마지막|맨\s*(?:앞|뒤|오른쪽|왼쪽))/.test(qPart) && uniq.length >= 2) {
+          return null;
+        }
+
+        return '복수 빈칸 미지정 (' + tokens.join(', ') + ' 중 어느 칸인지 지문 불명확)';
+      }
+
       function renderPdfCardPreview(it, idx) {
         const q = it.q;
         if (!q) return '<div class="qa-ans-box">문항 데이터 없음</div>';
@@ -480,6 +667,12 @@
               if (Array.isArray(q.choices) && q.choices.some(hasLeakToken)) issues.push('보기에 NaN/undefined 노출');
 
               if (q.visual) {
+                const visDiag = collectVisualDiagnostics(q.visual);
+                visDiag.schemaErrors.forEach(function (msg) { issues.push(msg); });
+                visDiag.overflowRisks.forEach(function (msg) { issues.push(msg); });
+                const mbIssue = detectMultiBlankAmbiguity(q, visDiag);
+                if (mbIssue) issues.push(mbIssue);
+
                 try {
                   visualHTML = (MathBank.visuals && MathBank.visuals.render) ? MathBank.visuals.render(q.visual) : '';
                   if (!visualHTML || !String(visualHTML).trim()) {
@@ -660,36 +853,86 @@
           );
         }).join('');
 
-        // 공용 자동 크기 맞춤 + SVG 0px 깨짐 자동 감지
+        // 공용 자동 크기 맞춤 + SVG 0px 깨짐 및 가로 넘침 자동 감지 -> 자동 감지 이슈 필터/집계 반영
         requestAnimationFrame(function () {
           if (MathBank.problemCard && typeof MathBank.problemCard.fitVisuals === 'function') {
             MathBank.problemCard.fitVisuals(gridEl);
           }
-          let domOverflowCnt = 0;
+          const itemById = {};
+          currentItems.forEach(function (it) { itemById[it.id] = it; });
+
+          let domIssueCnt = 0;
+          let addedNewIssue = false;
+
           gridEl.querySelectorAll('.qa-card').forEach(function (card) {
+            const qid = card.getAttribute('data-qa-id');
+            const itemObj = qid ? itemById[qid] : null;
             const visNodes = card.querySelectorAll('.ia-q-visual, .pq-visual');
             if (!visNodes.length) return;
+
             let badSvg = false;
+            let overflowPx = 0;
+
             visNodes.forEach(function (vis) {
               vis.querySelectorAll('svg').forEach(function (s) {
                 const rect = s.getBoundingClientRect();
                 if (rect.width === 0 || rect.height === 0) badSvg = true;
               });
+
+              const hostRect = vis.getBoundingClientRect();
+              if (vis.scrollWidth > vis.clientWidth + 3) {
+                overflowPx = Math.max(overflowPx, Math.round(vis.scrollWidth - vis.clientWidth));
+              }
+              vis.querySelectorAll('.vv-comp-card, .vis-dt-wrap, .vis-dt-table, .vis-info-table, .vis-place-table, .vis-mul-table').forEach(function (el) {
+                if (el.scrollWidth > el.clientWidth + 3) {
+                  overflowPx = Math.max(overflowPx, Math.round(el.scrollWidth - el.clientWidth));
+                }
+                const er = el.getBoundingClientRect();
+                if (hostRect.width > 0 && er.right > hostRect.right + 3) {
+                  overflowPx = Math.max(overflowPx, Math.round(er.right - hostRect.right));
+                }
+              });
             });
-            if (badSvg) {
-              domOverflowCnt++;
+
+            const domMsgs = [];
+            if (badSvg) domMsgs.push('SVG 크기 0px 감지 (렌더링 깨짐 의심)');
+            if (overflowPx > 0) domMsgs.push('가로 넘침 감지 (+' + overflowPx + 'px)');
+
+            if (domMsgs.length) {
+              domIssueCnt++;
               card.classList.add('has-issue');
+              if (itemObj) {
+                domMsgs.forEach(function (m) {
+                  const prefix = m.split(' ')[0];
+                  const exists = itemObj.issues.some(function (x) { return x.indexOf(prefix) === 0; });
+                  if (!exists) {
+                    itemObj.issues.push(m);
+                    addedNewIssue = true;
+                  }
+                });
+              }
               const body = card.querySelector('.qa-card-body');
               if (body && !card.querySelector('.qa-dom-warn')) {
                 const w = document.createElement('div');
                 w.className = 'qa-issues qa-dom-warn';
-                w.textContent = '⚠ SVG 크기 0px 감지 (렌더링 깨짐 의심)';
+                w.textContent = '⚠ ' + domMsgs.join(' / ');
                 body.insertBefore(w, body.firstChild);
               }
             }
           });
-          if (domOverflowCnt > 0) {
-            showToast('SVG 크기 0px 의심 문항 ' + domOverflowCnt + '건 감지됨');
+
+          if (addedNewIssue) {
+            const totalIssueCount = currentItems.filter(function (x) { return x.issues.length > 0; }).length;
+            const visibleCount = gridEl.querySelectorAll('.qa-card').length;
+            statsEl.innerHTML =
+              '<span class="qa-pill">전체 ' + currentItems.length + '개</span>' +
+              '<span class="qa-pill">표시 중 ' + visibleCount + '개</span>' +
+              '<span class="qa-pill ' + (totalIssueCount ? 'is-err' : 'is-ok') + '">자동 감지 이슈 ' + totalIssueCount + '건</span>' +
+              '<span class="qa-pill is-mark">수동 체크 ' + flaggedSet.size + '건</span>';
+          }
+
+          if (domIssueCnt > 0) {
+            showToast('DOM 렌더링 이상(SVG 0px/가로 넘침) ' + domIssueCnt + '건 감지됨');
           }
         });
       }

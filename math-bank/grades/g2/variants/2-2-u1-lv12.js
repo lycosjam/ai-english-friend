@@ -115,8 +115,8 @@
         const ans = th * 1000 + t * 10 + o; // hundreds = 0
         const word = read4D(ans);
         const wrongDrop = th * 100 + t * 10 + o;
-        const wrongZero = th + '000' + t + o;
-        const choices = H.buildConceptChoices(rng, String(ans), [String(wrongDrop), wrongZero, String(th * 1000 + t * 100 + o)]);
+        const wrongSwap = t !== o ? (th * 1000 + o * 10 + t) : (th * 1000 + t * 100 + o * 10);
+        const choices = H.buildConceptChoices(rng, String(ans), [String(wrongDrop), String(wrongSwap), String(th * 1000 + t * 100 + o)]);
         return {
           fp: 'u22_1_v1_mz4_' + ans,
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l3',
@@ -191,8 +191,8 @@
         const o = rng.int(1, 6);
         const ans = th * 1000 + h * 100 + t * 10 + o;
         const wrongNoCarry = th * 1000 + (h - 10) * 100 + t * 10 + o;
-        const wrongConcat = String(th) + String(h) + String(t) + String(o);
-        const choices = H.buildConceptChoices(rng, String(ans), [String(wrongNoCarry), wrongConcat, String(ans + 100)]);
+        const wrongCarry2 = (th + 2) * 1000 + (h - 10) * 100 + t * 10 + o;
+        const choices = H.buildConceptChoices(rng, String(ans), [String(wrongNoCarry), String(wrongCarry2), String(ans + 100)]);
         return {
           fp: 'u22_1_v2_rh_' + th + '_' + h + '_' + t + '_' + o,
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l3',
@@ -263,9 +263,9 @@
         const start = th * 1000 + 970;
         const seq = [start, start + 10, start + 20, start + 30];
         const ans = seq[3];
-        const wrongBounce = th + '9100';
+        const wrongOver = ans + 100;
         const wrongSameTh = th * 1000;
-        const choices = H.buildConceptChoices(rng, String(ans), [wrongBounce, String(wrongSameTh), String(ans - 100)]);
+        const choices = H.buildConceptChoices(rng, String(ans), [String(wrongOver), String(wrongSameTh), String(ans - 100)]);
         return {
           fp: 'u22_1_v2_sb4_' + start,
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l5',

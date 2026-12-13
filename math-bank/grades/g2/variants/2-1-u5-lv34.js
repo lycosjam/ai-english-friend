@@ -24,11 +24,11 @@
         return {
           fp: 'u21_5_v3_tti_' + c1 + '_' + c2 + '_' + s1,
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l4',
-          prompt: '똑같은 단추를 왼쪽은 <b>색깔별</b>, 오른쪽은 <b>구멍 수별</b>로 분류했습니다. <b>□</b> 안에 알맞은 수는 얼마인가요?',
-          speechText: '똑같은 단추를 두 가지 기준으로 분류한 표에서 빈칸에 알맞은 수는 얼마인가요?',
+          prompt: '똑같은 단추를 위는 <b>색깔별</b>, 아래는 <b>구멍 수별</b>로 분류했습니다. 구멍이 <b>4개인 단추(★)</b>는 몇 개인가요?',
+          speechText: '똑같은 단추를 두 가지 기준으로 분류한 표에서 구멍이 4개인 단추는 몇 개인가요?',
           visual: {
             type: 'composite-pair',
-            layout: 'row',
+            layout: 'col',
             items: [
               {
                 label: '색깔별 분류',
@@ -36,7 +36,7 @@
               },
               {
                 label: '구멍 수별 분류',
-                visual: { type: 'data-table', rowHead: '구멍', valHead: '개수', cols: [{ label: '2개', val: s1 }, { label: '4개', val: '□' }], totalVal: '?' }
+                visual: { type: 'data-table', rowHead: '구멍', valHead: '개수', cols: [{ label: '2개', val: s1 }, { label: '4개', val: '★' }], totalVal: '?' }
               }
             ]
           },
@@ -46,10 +46,10 @@
           answerDisplay: s2 + '개',
           hints: [
             '똑같은 단추를 분류했으므로 두 표의 합계는 모두 ' + tot + '개로 같아요!',
-            '오른쪽 표의 합계도 ' + tot + '개예요.',
+            '아래 표의 합계(□)도 ' + tot + '개예요.',
             tot + ' − ' + s1 + ' = ' + s2 + '개예요.'
           ],
-          explanation: '전체 합계는 ' + tot + '개로 같으므로 □ = ' + tot + ' − ' + s1 + ' = ' + s2 + '개입니다.',
+          explanation: '전체 합계(□)는 ' + tot + '개로 같으므로 ★ = ' + tot + ' − ' + s1 + ' = ' + s2 + '개입니다.',
           parentTip: '기준이 다른 두 표의 합계가 같다는 성질을 이용해 빈칸을 추론하는 응용 문제입니다.'
         };
       }
@@ -191,7 +191,7 @@
         return {
           fp: 'u21_5_v4_2bc_' + a + '_' + b + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l4',
-          prompt: '합계가 <b>' + tot + '명</b>인 표에서 <b>고양이</b>를 고른 학생이 <b>토끼</b>보다 <b>' + d + '명 더 많습니다</b>. 고양이를 고른 학생은 몇 명인가요?',
+          prompt: '합계가 <b>' + tot + '명</b>인 표에서 <b>고양이(㉠)</b>를 고른 학생이 <b>토끼(㉡)</b>보다 <b>' + d + '명 더 많습니다</b>. <b>고양이(㉠)</b>를 고른 학생은 몇 명인가요?',
           speechText: '합계가 ' + tot + '명이고 고양이가 토끼보다 ' + d + '명 더 많을 때 고양이는 몇 명인가요?',
           visual: {
             type: 'data-table',
