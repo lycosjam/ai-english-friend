@@ -70,7 +70,7 @@
 
     if (!tbl.rows.length) {
       return kpiHTML +
-        '<div class="mb-card mb-empty-box"><div class="eb-ico">🧮</div>선택한 기간에 기록된 연산 채점 이력이 아직 없어요.<br/>학습지 채점 또는 수학월드 산 던전을 풀면 유형별 표가 자동으로 채워집니다.</div>';
+        '<div class="mb-card mb-empty-box"><div class="eb-ico">🧮</div>선택한 기간에 기록된 연산 채점 이력이 아직 없어요.<br/>학습지 채점 또는 수학월드에서 문제를 풀면 유형별 표가 자동으로 채워집니다.</div>';
     }
 
     const bodyRows = tbl.rows.map(function (r) {
@@ -183,10 +183,14 @@
       }
       const rowsHTML = tbl.rows.map(function (r) {
         const clickable = r.source === 'paper_sheet';
+        const isWorld = !!(r.isMathWorld || String(r.source || '').indexOf('math_world') === 0);
+        const worldBadge = isWorld
+          ? ' <span class="st-mini-tag" style="background:#EFF6FF;color:#1D4ED8;">수학월드</span>'
+          : '';
         return (
           '<tr class="' + (clickable ? 'is-clickable' : '') + '"' + (clickable ? (' data-jump-sheet="' + esc(r.id) + '"') : '') + '>' +
-            '<td><b>' + esc(r.dateLabel) + (r.roundNo ? (' #' + r.roundNo) : '') + '</b><span class="st-row-sub">' + esc(r.sourceLabel) + ' · ' + r.grade + '학년</span></td>' +
-            '<td style="text-align:left;max-width:140px;overflow:hidden;text-overflow:ellipsis;">' + esc(r.title) + '</td>' +
+            '<td><b>' + esc(r.dateLabel) + (r.roundNo ? (' #' + r.roundNo) : '') + '</b><span class="st-row-sub">' + (isWorld ? (r.grade + '학년') : (esc(r.sourceLabel) + ' · ' + r.grade + '학년')) + '</span></td>' +
+            '<td style="text-align:left;max-width:155px;overflow:hidden;text-overflow:ellipsis;"><b>' + esc(r.title) + '</b>' + worldBadge + '</td>' +
             '<td>' + r.total + '</td>' +
             '<td>' + (r.graded ? (r.correct + '/' + r.unsure + '/' + r.wrong) : '-') + '</td>' +
             '<td>' + (r.graded ? accBadgeHTML(r.accuracy) : '<span class="st-acc is-mid">대기</span>') + '</td>' +

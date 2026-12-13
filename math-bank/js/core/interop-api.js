@@ -653,6 +653,114 @@
     safeWriteJSON(qKey, queue);
   }
 
+  const FALLBACK_UNIT_TITLES = {
+    '1-1-u1': '1. 9까지의 수', '1-1-u2': '2. 여러 가지 모양', '1-1-u3': '3. 덧셈과 뺄셈',
+    '1-1-u4': '4. 비교하기', '1-1-u5': '5. 50까지의 수',
+    '1-2-u1': '1. 100까지의 수', '1-2-u2': '2. 덧셈과 뺄셈(1)', '1-2-u3': '3. 모양과 시각',
+    '1-2-u4': '4. 덧셈과 뺄셈(2)', '1-2-u5': '5. 규칙 찾기', '1-2-u6': '6. 덧셈과 뺄셈(3)',
+    '2-1-u1': '1. 세 자리 수', '2-1-u2': '2. 여러 가지 도형', '2-1-u3': '3. 덧셈과 뺄셈',
+    '2-1-u4': '4. 길이 재기', '2-1-u5': '5. 분류하기', '2-1-u6': '6. 곱셈',
+    '2-2-u1': '1. 네 자리 수', '2-2-u2': '2. 곱셈구구', '2-2-u3': '3. 길이 재기',
+    '2-2-u4': '4. 시각과 시간', '2-2-u5': '5. 표와 그래프', '2-2-u6': '6. 규칙 찾기'
+  };
+
+  function inferUnitIdFromItem(it) {
+    if (!it || typeof it !== 'object') return null;
+    if (it.unitId && /^[1-3]-[12]-u[1-9]$/.test(String(it.unitId).trim())) {
+      return String(it.unitId).trim();
+    }
+    if (it.lessonId) {
+      const lm = String(it.lessonId).trim().match(/^([1-3]-[12]-u[1-9])(?:-l\d+)?/i);
+      if (lm) return lm[1].toLowerCase();
+    }
+    const candidates = [it.templateId, it.fp, it.uid];
+    for (let i = 0; i < candidates.length; i++) {
+      const raw = candidates[i] ? String(candidates[i]).trim() : '';
+      if (!raw) continue;
+      const direct = raw.match(/([1-3]-[12]-u[1-9])/i);
+      if (direct) return direct[1].toLowerCase();
+      const full = raw.match(/^u([1-3])([12])_([1-9])_/i);
+      if (full) return full[1] + '-' + full[2] + '-u' + full[3];
+      const legacy22 = raw.match(/^u([1-6])_/i);
+      if (legacy22) return '2-2-u' + legacy22[1];
+    }
+    return null;
+  }
+
+  function resolveUnitTitle(unitId) {
+    if (!unitId) return '';
+    const uid = String(unitId).trim();
+    if (MathBank.curriculum && typeof MathBank.curriculum.getUnit === 'function') {
+      const u = MathBank.curriculum.getUnit(uid);
+      if (u && (u.shortTitle || u.title)) return u.shortTitle || u.title;
+    }
+    return FALLBACK_UNIT_TITLES[uid] || uid;
+  }
+
+  function resolveCalcTopicTitle(topicId, isPrinciple) {
+    if (!topicId) return '';
+    const tid = String(topicId).trim();
+    if (isPrinciple && MathBank.principleDrill && typeof MathBank.principleDrill.getTopic === 'function') {
+      const pt = MathBank.principleDrill.getTopic(tid);
+      if (pt && (pt.label || pt.shortLabel)) return pt.label || pt.shortLabel;
+    }
+    if (MathBank.drillBank && typeof MathBank.drillBank.getTopic === 'function') {
+      const dt = MathBank.drillBank.getTopic(tid);
+      if (dt && dt.id === tid && (dt.label || dt.shortLabel)) return dt.label || dt.shortLabel;
+    }
+    return tid === 'calc_unknown' || tid === 'calc_misc' ? '' : tid;
+  }
+
+  function isGenericWorldTitle(title) {
+    const t = String(title || '').trim();
+    if (!t) return true;
+    if (t.indexOf('산 던전') !== -1) return true;
+    if (/^수학월드(?:\s*\d학년)?\s*(?:단원\s*퀴즈|단원\s*풀이|연산)?$/.test(t)) return true;
+    return false;
+  }
+
+  function buildSessionTitle(source, items, explicitTitle, evGrade) {
+    const g = Number(evGrade || 1);
+    const list = Array.isArray(items) ? items : [];
+    const unitTitles = [];
+    const unitSeen = {};
+    const calcTitles = [];
+    const calcSeen = {};
+
+    list.forEach(function (it) {
+      if (!it) return;
+      if (it.kind === 'unit' || it.unitId) {
+        const uid = inferUnitIdFromItem(it);
+        const lbl = resolveUnitTitle(uid);
+        if (lbl && !unitSeen[lbl]) {
+          unitSeen[lbl] = true;
+          unitTitles.push(lbl);
+        }
+      } else {
+        const lbl = resolveCalcTopicTitle(it.drillTopicId, it.kind === 'principle' || !!it.isPrincipleDrill);
+        if (lbl && !calcSeen[lbl]) {
+          calcSeen[lbl] = true;
+          calcTitles.push(lbl);
+        }
+      }
+    });
+
+    const preferDerived = String(source || '').indexOf('math_world') === 0 || isGenericWorldTitle(explicitTitle);
+    if (!preferDerived && explicitTitle && String(explicitTitle).trim()) {
+      return String(explicitTitle).trim();
+    }
+
+    if (unitTitles.length === 1) return unitTitles[0];
+    if (unitTitles.length === 2) return unitTitles[0] + ' · ' + unitTitles[1];
+    if (unitTitles.length > 2) return unitTitles[0] + ' 외 ' + (unitTitles.length - 1) + '단원';
+
+    if (calcTitles.length === 1) return calcTitles[0];
+    if (calcTitles.length >= 2) return calcTitles[0] + ' 외 ' + (calcTitles.length - 1) + '유형';
+
+    if (explicitTitle && !isGenericWorldTitle(explicitTitle)) return String(explicitTitle).trim();
+    return source === 'math_world_unit' ? (g + '학년 단원 풀이') : (g + '학년 연산 풀이');
+  }
+
   function reportExternalResult(payload) {
     if (!payload || !Array.isArray(payload.items) || !payload.items.length) {
       return Promise.resolve({ ok: false, reason: 'empty_items' });
@@ -665,41 +773,49 @@
     // 로컬·클라우드 완전 동일 ID 사용 (동기화 시 2배 중복 집계 차단!)
     const evId = String(payload.id || ('ev_' + source + '_' + sessionId));
 
+    const normalizedItems = payload.items.map(function (it) {
+      const kind = it.kind === 'unit' ? 'unit' : (it.kind === 'principle' || it.isPrincipleDrill ? 'principle' : 'calc');
+      const resolvedUnitId = kind === 'unit' ? inferUnitIdFromItem(it) : (it.unitId || null);
+      const resolvedLessonId = it.lessonId || (Array.isArray(it.lessonIds) && it.lessonIds[0]) || null;
+      const resolvedDrillTopicId = kind !== 'unit' ? (it.drillTopicId || 'calc_unknown') : (it.drillTopicId || null);
+      const inferredGrade = resolvedUnitId ? Number(String(resolvedUnitId).split('-')[0]) : null;
+      return {
+        kind: kind,
+        grade: Number(it.grade || inferredGrade || evGrade || 1),
+        drillTopicId: resolvedDrillTopicId,
+        drillStyle: it.drillStyle || null,
+        isPrincipleDrill: !!it.isPrincipleDrill,
+        principleStrategy: it.principleStrategy || null,
+        unitId: resolvedUnitId,
+        lessonId: resolvedLessonId,
+        templateId: it.templateId || null,
+        level: it.level != null ? Number(it.level) : null,
+        misconception: !!it.misconception,
+        patternType: it.patternType || '',
+        fp: it.fp || '',
+        result: it.result === 'wrong' ? 'wrong' : (it.result === 'unsure' ? 'unsure' : 'correct'),
+        firstTry: it.firstTry !== false,
+        prompt: it.prompt || '',
+        answer: it.answer != null ? String(it.answer) : '',
+        answerUnit: it.answerUnit || '',
+        explanation: it.explanation || '',
+        visual: it.visual || null
+      };
+    });
+
+    const resolvedTitle = buildSessionTitle(source, normalizedItems, payload.title, evGrade);
+
     const normalized = {
       id: evId,
       familyId: familyId,
       childId: String(payload.childId || 'p1'),
       source: source,
       sessionId: sessionId,
-      title: String(payload.title || (source === 'math_world_unit' ? '수학월드 단원 퀴즈' : '수학월드 산 던전')),
+      title: resolvedTitle,
       playedAt: playedAt,
       gradedAt: payload.gradedAt || playedAt,
       grade: evGrade,
-      items: payload.items.map(function (it) {
-        const kind = it.kind === 'unit' ? 'unit' : (it.kind === 'principle' || it.isPrincipleDrill ? 'principle' : 'calc');
-        return {
-          kind: kind,
-          grade: Number(it.grade || evGrade || 1),
-          drillTopicId: it.drillTopicId || null,
-          drillStyle: it.drillStyle || null,
-          isPrincipleDrill: !!it.isPrincipleDrill,
-          principleStrategy: it.principleStrategy || null,
-          unitId: it.unitId || null,
-          lessonId: it.lessonId || null,
-          templateId: it.templateId || null,
-          level: it.level != null ? Number(it.level) : null,
-          misconception: !!it.misconception,
-          patternType: it.patternType || '',
-          fp: it.fp || '',
-          result: it.result === 'wrong' ? 'wrong' : (it.result === 'unsure' ? 'unsure' : 'correct'),
-          firstTry: it.firstTry !== false,
-          prompt: it.prompt || '',
-          answer: it.answer != null ? String(it.answer) : '',
-          answerUnit: it.answerUnit || '',
-          explanation: it.explanation || '',
-          visual: it.visual || null
-        };
-      })
+      items: normalizedItems
     };
 
     if (MathBank.state && typeof MathBank.state.ingestExternalSolveEvent === 'function') {
@@ -726,6 +842,10 @@
     getScopeSignature: getScopeSignature,
     requestDrillQuestions: requestDrillQuestions,
     requestUnitQuestions: requestUnitQuestions,
-    reportExternalResult: reportExternalResult
+    reportExternalResult: reportExternalResult,
+    inferUnitIdFromItem: inferUnitIdFromItem,
+    resolveUnitTitle: resolveUnitTitle,
+    resolveCalcTopicTitle: resolveCalcTopicTitle,
+    buildSessionTitle: buildSessionTitle
   };
 })(window);

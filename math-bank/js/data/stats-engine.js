@@ -213,14 +213,21 @@
     events.forEach(function (ev) {
       (ev.items || []).forEach(function (it) {
         if (it.kind !== 'unit') return;
-        const uid = it.unitId || 'unit_unknown';
+        const inferredUid = (MathBank.interop && typeof MathBank.interop.inferUnitIdFromItem === 'function')
+          ? MathBank.interop.inferUnitIdFromItem(it)
+          : null;
+        const uid = (it.unitId && it.unitId !== 'unit_unknown') ? it.unitId : (inferredUid || 'unit_unknown');
         if (!unitMap[uid]) {
           const uObj = MathBank.curriculum ? MathBank.curriculum.getUnit(uid) : null;
+          const fallbackTitle = (MathBank.interop && typeof MathBank.interop.resolveUnitTitle === 'function')
+            ? MathBank.interop.resolveUnitTitle(uid)
+            : uid;
+          const semFallback = /^[1-3]-[12]-u/.test(uid) ? uid.slice(0, 3) : '';
           unitMap[uid] = {
             unitId: uid,
             grade: (uObj && uObj.grade) || Number(it.grade || targetGrade || 1),
-            semester: (uObj && uObj.semester) || '',
-            shortTitle: (uObj && uObj.shortTitle) || uid,
+            semester: (uObj && uObj.semester) || semFallback,
+            shortTitle: (uObj && (uObj.shortTitle || uObj.title)) || fallbackTitle || uid,
             byLevel: { 1: createEmptyBucket(), 2: createEmptyBucket(), 3: createEmptyBucket(), 4: createEmptyBucket() },
             total: 0,
             correct: 0,
@@ -421,15 +428,20 @@
           else if (it.result === 'unsure') u++;
           else c++;
         });
+        const evGrade = Number(ev.grade || 1);
+        const resolvedTitle = (MathBank.interop && typeof MathBank.interop.buildSessionTitle === 'function')
+          ? MathBank.interop.buildSessionTitle(ev.source, items, ev.title, evGrade)
+          : (ev.title || (ev.source === 'math_world_unit' ? (evGrade + '학년 단원 풀이') : (evGrade + '학년 연산 풀이')));
         rows.push({
           id: ev.id,
           roundNo: null,
           dateIso: ev.playedAt,
           dateLabel: formatDateMD(ev.playedAt),
           source: ev.source,
-          sourceLabel: ev.source === 'math_world_unit' ? '월드·단원' : '월드·연산',
-          grade: Number(ev.grade || 1),
-          title: ev.title || (ev.source === 'math_world_unit' ? '수학월드 단원 퀴즈' : '수학월드 산 던전'),
+          sourceLabel: '수학월드',
+          isMathWorld: true,
+          grade: evGrade,
+          title: resolvedTitle,
           total: items.length,
           correct: c,
           unsure: u,

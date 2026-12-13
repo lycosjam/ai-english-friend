@@ -189,18 +189,28 @@
     const calcItems = [];
     const unitItems = [];
 
+    const MB = global.MathBank;
+    const inferUnitId = (MB && MB.interop && typeof MB.interop.inferUnitIdFromItem === 'function')
+      ? MB.interop.inferUnitIdFromItem
+      : function (it) { return (it && it.unitId) || null; };
+    const buildTitle = (MB && MB.interop && typeof MB.interop.buildSessionTitle === 'function')
+      ? MB.interop.buildSessionTitle
+      : function (src, items, fb, g) { return fb || (g + '학년 풀이'); };
+
     session.questions.forEach(function (q, idx) {
       const wasWrong = !!wrongMap[idx];
       if (q.kind === 'unit') {
         // 임시 대체(오프라인/오류) 문항은 실제 단원 통계를 오염시키지 않도록 제외
         if (q.isFallbackUnit || String(q.unitId || '').indexOf('fallback_') === 0) return;
+        const resolvedUnitId = inferUnitId(q) || q.unitId || null;
+        const resolvedLessonId = q.lessonId || (Array.isArray(q.lessonIds) && q.lessonIds[0]) || null;
         unitItems.push({
           kind: 'unit',
-          grade: Number(q.grade || grade),
+          grade: Number(q.grade || (resolvedUnitId ? String(resolvedUnitId).split('-')[0] : grade) || grade),
           drillTopicId: null,
           drillStyle: null,
-          unitId: q.unitId || null,
-          lessonId: q.lessonId || null,
+          unitId: resolvedUnitId,
+          lessonId: resolvedLessonId,
           templateId: q.templateId || null,
           level: Number(q.level || 1),
           misconception: !!q.misconception,
@@ -237,9 +247,8 @@
 
     const tasks = [];
     if (calcItems.length > 0) {
-      const calcTitle = session.calcSource === 'bank_custom'
-        ? ('산 던전 맞춤 연산 (' + calcItems.length + '문항)')
-        : ('산 던전 연산 · ' + (stage.shortLabel || (grade + '학년 연산')));
+      const calcFallback = stage.shortLabel || (grade + '학년 연산');
+      const calcTitle = buildTitle('math_world_calc', calcItems, calcFallback, grade);
       tasks.push(sendExternalReport({
         childId: childId,
         source: 'math_world_calc',
@@ -251,11 +260,12 @@
       }));
     }
     if (unitItems.length > 0) {
+      const unitTitle = buildTitle('math_world_unit', unitItems, grade + '학년 단원 풀이', grade);
       tasks.push(sendExternalReport({
         childId: childId,
         source: 'math_world_unit',
         sessionId: 'MW-MTN-U-' + baseSid,
-        title: '산 던전 단원 · ' + grade + '학년 단원풀이',
+        title: unitTitle,
         playedAt: playedAt,
         grade: grade,
         items: unitItems
@@ -269,11 +279,12 @@
       return Promise.resolve({ ok: false, reason: 'empty_records' });
     }
     const st = stage || {};
+    const g = Number(grade || st.grade || 1);
     const items = records.map(function (rec, idx) {
       const q = rec.q || {};
       return {
         kind: 'calc',
-        grade: Number(q.grade || grade || st.grade || 1),
+        grade: Number(q.grade || g),
         drillTopicId: q.drillTopicId || st.topicId || 'calc_unknown',
         drillStyle: q.drillStyle || st.styleMode || 'mix',
         unitId: null,
@@ -289,13 +300,18 @@
       };
     });
 
+    const MB = global.MathBank;
+    const taTitle = (MB && MB.interop && typeof MB.interop.buildSessionTitle === 'function')
+      ? MB.interop.buildSessionTitle('math_world_calc', items, st.shortLabel || (g + '학년 연산'), g)
+      : (st.shortLabel || (g + '학년 연산'));
+
     return sendExternalReport({
       childId: getActiveChildId(),
       source: 'math_world_calc',
       sessionId: 'MW-TA-' + Date.now(),
-      title: '타임어택 · ' + (st.shortLabel || (grade + '학년 연산')),
+      title: taTitle,
       playedAt: new Date().toISOString(),
-      grade: Number(grade || st.grade || 1),
+      grade: g,
       items: items
     });
   }
@@ -401,11 +417,15 @@
     function finishSession(completedAll) {
       stopSpeech();
       if (records.length > 0) {
+        const MB = global.MathBank;
+        const quizTitle = (MB && MB.interop && typeof MB.interop.buildSessionTitle === 'function')
+          ? MB.interop.buildSessionTitle('math_world_unit', records, session.grade + '학년 단원 풀이', session.grade)
+          : (session.grade + '학년 단원 풀이');
         sendExternalReport({
           childId: session.childId,
           source: 'math_world_unit',
           sessionId: 'MW-UNIT-' + (session.seed || Date.now()),
-          title: '수학월드 ' + session.grade + '학년 단원 퀴즈',
+          title: quizTitle,
           playedAt: new Date().toISOString(),
           grade: session.grade,
           items: records

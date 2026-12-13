@@ -142,6 +142,116 @@
     }).slice(0, MAX_EVENTS);
   }
 
+  /* ---------- 과거 수학월드('산 던전') 기록 단원명·unitId 자동 복원 마이그레이션 ---------- */
+  function inferUnitIdSafe(item) {
+    if (!item || typeof item !== 'object') return null;
+    if (MathBank.interop && typeof MathBank.interop.inferUnitIdFromItem === 'function') {
+      return MathBank.interop.inferUnitIdFromItem(item);
+    }
+    if (item.unitId && /^[1-3]-[12]-u[1-9]$/.test(String(item.unitId).trim())) {
+      return String(item.unitId).trim();
+    }
+    if (item.lessonId) {
+      const lm = String(item.lessonId).trim().match(/^([1-3]-[12]-u[1-9])(?:-l\d+)?/i);
+      if (lm) return lm[1].toLowerCase();
+    }
+    const cands = [item.templateId, item.fp, item.uid];
+    for (let i = 0; i < cands.length; i++) {
+      const raw = cands[i] ? String(cands[i]).trim() : '';
+      if (!raw) continue;
+      const d = raw.match(/([1-3]-[12]-u[1-9])/i);
+      if (d) return d[1].toLowerCase();
+      const full = raw.match(/^u([1-3])([12])_([1-9])_/i);
+      if (full) return full[1] + '-' + full[2] + '-u' + full[3];
+      const leg = raw.match(/^u([1-6])_/i);
+      if (leg) return '2-2-u' + leg[1];
+    }
+    return null;
+  }
+
+  function needsTitleRepair(title) {
+    const t = String(title || '').trim();
+    if (!t) return true;
+    if (t.indexOf('산 던전') !== -1) return true;
+    if (/^수학월드(?:\s*\d학년)?\s*(?:단원\s*퀴즈|단원\s*풀이|연산)?$/.test(t)) return true;
+    return false;
+  }
+
+  function buildRepairedEventTitle(ev) {
+    if (MathBank.interop && typeof MathBank.interop.buildSessionTitle === 'function') {
+      return MathBank.interop.buildSessionTitle(ev.source, ev.items, ev.title, ev.grade);
+    }
+    const g = Number(ev.grade || 1);
+    return ev.source === 'math_world_unit' ? (g + '학년 단원 풀이') : (g + '학년 연산 풀이');
+  }
+
+  function migrateMathWorldRecordsInData(targetData) {
+    if (!targetData || typeof targetData !== 'object') return { changed: false, repairedEvents: [], repairedNotes: [] };
+    let changed = false;
+    const repairedEvents = [];
+    const repairedNotes = [];
+
+    (targetData.solveEvents || []).forEach(function (ev) {
+      if (!ev || typeof ev !== 'object') return;
+      const isWorld = String(ev.source || '').indexOf('math_world') === 0;
+      if (!isWorld) return;
+
+      let evChanged = false;
+      (ev.items || []).forEach(function (it) {
+        if (!it || typeof it !== 'object') return;
+        const isUnitLike = it.kind === 'unit' || (ev.source === 'math_world_unit' && !it.drillTopicId);
+        if (isUnitLike) {
+          if (it.kind !== 'unit') { it.kind = 'unit'; evChanged = true; }
+          if (!it.unitId || it.unitId === 'unit_unknown') {
+            const inferred = inferUnitIdSafe(it);
+            if (inferred) {
+              it.unitId = inferred;
+              const gFromUid = Number(inferred.split('-')[0]);
+              if (gFromUid && !it.grade) it.grade = gFromUid;
+              evChanged = true;
+            }
+          }
+          if (it.lessonId === undefined) it.lessonId = null;
+          if (it.drillTopicId === undefined) it.drillTopicId = null;
+        } else {
+          if (!it.drillTopicId && it.topicId) {
+            it.drillTopicId = String(it.topicId);
+            evChanged = true;
+          }
+          if (it.unitId === undefined) it.unitId = null;
+          if (it.lessonId === undefined) it.lessonId = null;
+        }
+      });
+
+      if (evChanged || needsTitleRepair(ev.title)) {
+        const nextTitle = buildRepairedEventTitle(ev);
+        if (nextTitle && nextTitle !== ev.title) {
+          ev.title = nextTitle;
+          evChanged = true;
+        }
+      }
+
+      if (evChanged) {
+        changed = true;
+        repairedEvents.push(ev);
+      }
+    });
+
+    (targetData.wrongNotes || []).forEach(function (w) {
+      if (!w || typeof w !== 'object') return;
+      if (w.kind === 'unit' && (!w.unitId || w.unitId === 'unit_unknown')) {
+        const inferred = inferUnitIdSafe(w) || (w.lastQuestion ? inferUnitIdSafe(w.lastQuestion) : null);
+        if (inferred) {
+          w.unitId = inferred;
+          changed = true;
+          repairedNotes.push(w);
+        }
+      }
+    });
+
+    return { changed: changed, repairedEvents: repairedEvents, repairedNotes: repairedNotes };
+  }
+
   let activeFamilyId = 'local_guest';
   let activeChildId = 'p1';
   let data = null;
@@ -262,6 +372,10 @@
         if (!Array.isArray(data.wrongNotes)) data.wrongNotes = [];
         data.solveEvents = dedupeSolveEvents(Array.isArray(data.solveEvents) ? data.solveEvents : []);
         data.interopConfig = normalizeInteropConfig(data.interopConfig);
+        const mig = migrateMathWorldRecordsInData(data);
+        if (mig.changed) {
+          persistLocal();
+        }
       } catch (_) {
         data = base;
       }
@@ -1174,6 +1288,7 @@
     if (Array.isArray(remote.solveEvents)) {
       data.solveEvents = dedupeSolveEvents(mergeById(data.solveEvents, remote.solveEvents, 'playedAt'));
     }
+    const remMig = migrateMathWorldRecordsInData(data);
     if (remote.interopConfig && typeof remote.interopConfig === 'object') {
       const loc = normalizeInteropConfig(data.interopConfig);
       const rem = normalizeInteropConfig(remote.interopConfig);
@@ -1186,6 +1301,9 @@
       };
     }
     persistLocal();
+    if (remMig.changed && remMig.repairedEvents.length) {
+      notifyCloud('pushSolveEvents', remMig.repairedEvents, 'solve_event');
+    }
     emitChange('remote_sync');
   }
 
@@ -1249,6 +1367,7 @@
     data.device.id = getOrCreateDeviceId();
     data.interopConfig = normalizeInteropConfig(data.interopConfig);
     data.solveEvents = dedupeSolveEvents(Array.isArray(data.solveEvents) ? data.solveEvents : []);
+    migrateMathWorldRecordsInData(data);
     if (!Array.isArray(data.recipes) || !data.recipes.length) {
       data.recipes = DEFAULT_RECIPES.map(normalizeRecipe);
     } else {
