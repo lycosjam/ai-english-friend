@@ -1091,6 +1091,7 @@
           question: q,
           rockNo: rockNo,
           totalRocks: 10,
+          modalTitle: '⚽ 축구공 퀴즈',
           onFinished: function (res) {
             if (engine) engine.setPaused(false);
             cyc.soccerSolved[target.idx] = true;

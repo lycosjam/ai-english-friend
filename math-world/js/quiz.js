@@ -402,6 +402,7 @@
     const q = opts.question;
     const rockNo = opts.rockNo;
     const totalRocks = opts.totalRocks;
+    const modalTitle = opts.modalTitle || '🏜️ 사막 퀴즈';
     const qCash = Number(q.cashReward) || (q.kind === 'english' ? 10 : 5);
     const onFinished = opts.onFinished || function () {};
     const onCancel = opts.onCancel || function () {};
@@ -410,6 +411,7 @@
     let wasCorrect = false;
     let hintShown = false;
     let autoReadTimer = null;
+    let postSubmitTimer = null;
     let selectedBtn = null;
     let selectedAns = null;
 
@@ -423,11 +425,34 @@
     const promptLang = q.promptLang || (wordType === 'ko_to_en' ? 'ko-KR' : (isEngWord ? 'en-US' : 'ko-KR'));
     const optionLang = q.optionLang || ((wordType === 'ko_to_en' || wordType === 'sentence_blank') ? 'en-US' : 'ko-KR');
 
+    function isMuted() {
+      const curSt = WorldApp.state && WorldApp.state.get && WorldApp.state.get().settings;
+      return !!(curSt && curSt.muted);
+    }
+
+    function stopAllTts() {
+      if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.stopSpeech === 'function') {
+        try { WorldApp.pokemonDex.stopSpeech(); } catch (_) {}
+      }
+      if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.stop === 'function') {
+        try { global.MathBank.speech.stop(); } catch (_) {}
+      }
+      if (typeof global.speechSynthesis !== 'undefined' && global.speechSynthesis) {
+        try { global.speechSynthesis.cancel(); } catch (_) {}
+      }
+      try {
+        if (document && document.body) document.body.classList.remove('pk-tts-locked');
+      } catch (_) {}
+    }
+
+    // 모달 진입 시 기존 포켓몬/수학월드 TTS 및 잠금 상태 즉시 정리
+    stopAllTts();
+
     function speakWithLang(text, force, langOverride) {
-      if (!text) return;
+      if (!text || isMuted()) return;
+      stopAllTts();
       if (langOverride === 'en-US' && typeof global.speechSynthesis !== 'undefined' && global.speechSynthesis) {
         try {
-          global.speechSynthesis.cancel();
           var utter = new SpeechSynthesisUtterance(String(text));
           utter.lang = 'en-US';
           var rate = (WorldApp.state && WorldApp.state.getEnglishTtsRate) ? WorldApp.state.getEnglishTtsRate() : 0.9;
@@ -439,13 +464,19 @@
           return;
         } catch (_) {}
       }
-      if (global.MathBank && global.MathBank.speech) {
+      if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.speak === 'function') {
         global.MathBank.speech.speak(text, !!force);
       }
     }
 
-    function speakText(text, force) {
-      speakWithLang(text, force, promptLang);
+    function speakChoiceKo(text) {
+      if (!text || isMuted()) return;
+      stopAllTts();
+      if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.speakChoice === 'function') {
+        global.MathBank.speech.speakChoice(text);
+      } else if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.speak === 'function') {
+        global.MathBank.speech.speak(text, true);
+      }
     }
 
     const choicesHtml = isOX
@@ -462,15 +493,11 @@
       : (
         '<div class="desert-choices" id="dq-choices">' +
           (q.options || []).map(function (opt, idx) {
-            const optTtsLabel = optionLang === 'en-US' ? ('보기 ' + (idx + 1) + ' 영어 발음 듣기') : ('보기 ' + (idx + 1) + ' 듣기');
             return (
-              '<div class="desert-choice-row">' +
-                '<button type="button" class="desert-choice-btn" data-ans="' + escHtml(opt) + '">' +
-                  '<span class="dc-num">' + (idx + 1) + '</span>' +
-                  '<span class="dc-text">' + escHtml(opt) + '</span>' +
-                '</button>' +
-                '<button type="button" class="desert-opt-tts" data-opt-tts="' + idx + '" aria-label="' + optTtsLabel + '" title="' + optTtsLabel + '">🔊</button>' +
-              '</div>'
+              '<button type="button" class="desert-choice-btn" data-ans="' + escHtml(opt) + '">' +
+                '<span class="dc-num">' + (idx + 1) + '</span>' +
+                '<span class="dc-text">' + escHtml(opt) + '</span>' +
+              '</button>'
             );
           }).join('') +
         '</div>'
@@ -490,6 +517,9 @@
         : (isEngWord ? '알맞은 한글 뜻을 4개 중 골라 보세요!' : ''));
     const guideText = q.subGuide != null ? String(q.subGuide) : defaultSubGuide;
     const subPromptText = q.subPrompt != null ? String(q.subPrompt) : '';
+    const fullSentenceEn = isEngWord && wordType === 'sentence_blank'
+      ? (q.fullSentenceEn || String(q.question || '').replace(/_{2,}/g, String(q.answer || '')))
+      : '';
 
     let qCardInner = '';
     if (isEngWord && wordType === 'sentence_blank') {
@@ -498,19 +528,25 @@
         '<span style="display:inline-block;padding:0 8px;margin:0 2px;border-bottom:3px solid #2563EB;color:#2563EB;font-weight:900;background:#EFF6FF;border-radius:6px;">_____</span>'
       );
       qCardInner =
-        '<div class="desert-q-text" style="font-size:21px;line-height:1.5;letter-spacing:0.2px;">' + highlighted + '</div>' +
-        (subPromptText ? '<div style="font-size:13.5px;font-weight:700;color:#475569;margin-top:8px;line-height:1.45;">' + escHtml(subPromptText) + '</div>' : '') +
-        (guideText ? '<div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:6px;">' + escHtml(guideText) + '</div>' : '');
+        '<button type="button" id="dq-prompt-btn" style="display:block;width:100%;background:none;border:none;padding:0;margin:0;cursor:pointer;text-align:inherit;font:inherit;color:inherit;" aria-label="문제 다시 듣기">' +
+          '<div class="desert-q-text" style="font-size:21px;line-height:1.5;letter-spacing:0.2px;">' + highlighted + '</div>' +
+          (subPromptText ? '<div style="font-size:13.5px;font-weight:700;color:#475569;margin-top:8px;line-height:1.45;">' + escHtml(subPromptText) + '</div>' : '') +
+          (guideText ? '<div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:6px;">' + escHtml(guideText) + '</div>' : '') +
+        '</button>';
     } else if (isEngWord && wordType === 'ko_to_en') {
       qCardInner =
-        '<div class="desert-q-text" style="font-size:26px;letter-spacing:0.2px;">' + escHtml(q.question) + '</div>' +
-        (subPromptText ? '<div style="font-size:13px;font-weight:700;color:#475569;margin-top:6px;">' + escHtml(subPromptText) + '</div>' : '') +
-        (guideText ? '<div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:4px;">' + escHtml(guideText) + '</div>' : '');
+        '<button type="button" id="dq-prompt-btn" style="display:block;width:100%;background:none;border:none;padding:0;margin:0;cursor:pointer;text-align:inherit;font:inherit;color:inherit;" aria-label="뜻 다시 듣기">' +
+          '<div class="desert-q-text" style="font-size:26px;letter-spacing:0.2px;">' + escHtml(q.question) + '</div>' +
+          (subPromptText ? '<div style="font-size:13px;font-weight:700;color:#475569;margin-top:6px;">' + escHtml(subPromptText) + '</div>' : '') +
+          (guideText ? '<div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:4px;">' + escHtml(guideText) + '</div>' : '') +
+        '</button>';
     } else if (isEngWord) {
       qCardInner =
-        '<div class="desert-q-text" style="font-size:28px;letter-spacing:0.5px;">' + escHtml(q.question) + '</div>' +
-        (subPromptText ? '<div style="font-size:13px;font-weight:700;color:#475569;margin-top:6px;">' + escHtml(subPromptText) + '</div>' : '') +
-        (guideText ? '<div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:4px;">' + escHtml(guideText) + '</div>' : '');
+        '<button type="button" id="dq-prompt-btn" style="display:block;width:100%;background:none;border:none;padding:0;margin:0;cursor:pointer;text-align:inherit;font:inherit;color:inherit;" aria-label="단어 발음 다시 듣기">' +
+          '<div class="desert-q-text" style="font-size:28px;letter-spacing:0.5px;">' + escHtml(q.question) + '</div>' +
+          (subPromptText ? '<div style="font-size:13px;font-weight:700;color:#475569;margin-top:6px;">' + escHtml(subPromptText) + '</div>' : '') +
+          (guideText ? '<div style="font-size:12.5px;font-weight:800;color:#0284c7;margin-top:4px;">' + escHtml(guideText) + '</div>' : '') +
+        '</button>';
     } else {
       qCardInner =
         '<div class="desert-q-text">' + escHtml(q.question) + '</div>' +
@@ -519,14 +555,14 @@
     }
 
     const ttsBtnLabel = isEngWord
-      ? (wordType === 'sentence_blank' ? '🔊 문장 듣기' : (promptLang === 'en-US' ? '🔊 단어 발음' : '🔊 뜻 듣기'))
+      ? (wordType === 'sentence_blank' ? (subPromptText ? '🔊 뜻 듣기' : '🔊 문장 듣기') : (promptLang === 'en-US' ? '🔊 단어 발음' : '🔊 뜻 듣기'))
       : '🔊 문제 듣기';
 
     root.innerHTML =
       '<div class="w-backdrop" id="desert-quiz-backdrop">' +
-        '<div class="w-modal desert-modal" role="dialog" aria-modal="true" aria-label="사막 던전 퀴즈">' +
+        '<div class="w-modal desert-modal" role="dialog" aria-modal="true" aria-label="' + escHtml(modalTitle) + '">' +
           '<div class="w-modal-head desert-head">' +
-            '<h2 class="w-modal-title">🏜️ 사막 퀴즈 (' + rockNo + ' / ' + totalRocks + ')</h2>' +
+            '<h2 class="w-modal-title">' + escHtml(modalTitle) + ' (' + rockNo + ' / ' + totalRocks + ')</h2>' +
             '<button type="button" class="w-close-btn" id="dq-close" aria-label="닫기">✕</button>' +
           '</div>' +
           '<div class="w-modal-body">' +
@@ -557,21 +593,30 @@
         '</div>' +
       '</div>';
 
-    function buildQuestionSpeech() {
+    function speakPrompt(force) {
+      if (isMuted()) return;
       if (isEngWord) {
-        const raw = q.speechText || q.question || '';
         if (wordType === 'sentence_blank') {
-          return String(raw).replace(/_{2,}/g, ', ');
+          if (answered && fullSentenceEn) {
+            speakWithLang(fullSentenceEn, !!force, 'en-US');
+          } else if (subPromptText) {
+            speakWithLang(subPromptText, !!force, 'ko-KR');
+          } else {
+            const blankRaw = String(q.question || '').replace(/_{2,}/g, ', ');
+            speakWithLang(blankRaw, !!force, 'en-US');
+          }
+          return;
         }
-        return raw;
+        if (wordType === 'ko_to_en') {
+          speakWithLang(q.speechText || q.question || '', !!force, 'ko-KR');
+          return;
+        }
+        speakWithLang(q.speechText || q.cleanWord || q.question || '', !!force, 'en-US');
+        return;
       }
-      if (isOX) {
-        return q.question + ' 맞으면 O, 틀리면 X를 눌러 보세요.';
-      }
-      const optsRead = (q.options || []).map(function (o, i) {
-        return (i + 1) + '번 ' + o;
-      }).join(', ');
-      return q.question + ' 보기: ' + optsRead;
+      // 상식·미취학 문제: 산 던전 방식과 동일하게 문제 본문만 읽기
+      const bodyTxt = q.speechText || String(q.question || '');
+      speakWithLang(bodyTxt, !!force, 'ko-KR');
     }
 
     function cleanup() {
@@ -579,25 +624,37 @@
         clearTimeout(autoReadTimer);
         autoReadTimer = null;
       }
-      try { if (global.speechSynthesis) global.speechSynthesis.cancel(); } catch (_) {}
-      if (global.MathBank && global.MathBank.speech) global.MathBank.speech.stop();
+      if (postSubmitTimer) {
+        clearTimeout(postSubmitTimer);
+        postSubmitTimer = null;
+      }
+      stopAllTts();
     }
 
     const st = WorldApp.state.get().settings;
-    if ((isEngWord || (st && st.autoRead)) && !(st && st.muted)) {
+    if ((isEngWord || (st && st.autoRead)) && !isMuted()) {
       autoReadTimer = setTimeout(function () {
         autoReadTimer = null;
-        speakText(buildQuestionSpeech(), false);
+        speakPrompt(false);
       }, 120);
     }
 
-    document.getElementById('dq-tts').addEventListener('click', function () {
-      speakText(buildQuestionSpeech(), true);
+    const ttsBtn = document.getElementById('dq-tts');
+    ttsBtn.addEventListener('click', function () {
+      speakPrompt(true);
     });
+
+    const promptBtn = document.getElementById('dq-prompt-btn');
+    if (promptBtn) {
+      promptBtn.addEventListener('click', function () {
+        speakPrompt(true);
+      });
+    }
 
     const hintBtn = document.getElementById('dq-hint-btn');
     const hintBox = document.getElementById('dq-hint-box');
     function readHint() {
+      if (isMuted()) return;
       const hTxt = q.hint || '천천히 생각해서 골라 보자!';
       speakWithLang('힌트예요. ' + hTxt, true, 'ko-KR');
     }
@@ -633,6 +690,7 @@
     let expSpeechText = '';
 
     document.getElementById('dq-exp-tts').addEventListener('click', function () {
+      if (isMuted()) return;
       if (expSpeechText) speakWithLang(expSpeechText, true, 'ko-KR');
     });
 
@@ -643,18 +701,6 @@
     });
 
     choicesWrap.addEventListener('click', function (e) {
-      const optTtsBtn = e.target.closest('[data-opt-tts]');
-      if (optTtsBtn) {
-        e.stopPropagation();
-        const idx = Number(optTtsBtn.getAttribute('data-opt-tts'));
-        const txt = (q.options || [])[idx];
-        if (txt) {
-          if (optionLang === 'en-US') speakWithLang(txt, true, 'en-US');
-          else speakWithLang((idx + 1) + '번, ' + txt, true, 'ko-KR');
-        }
-        return;
-      }
-
       if (answered) return;
       const btn = e.target.closest('[data-ans]');
       if (!btn) return;
@@ -668,6 +714,20 @@
       if (global.MathBank && global.MathBank.sound && global.MathBank.sound.playPop) {
         global.MathBank.sound.playPop();
       }
+
+      stopAllTts();
+      if (!isMuted() && selectedAns) {
+        if (!isEngWord) {
+          const choiceSpeech = isOX
+            ? (selectedAns === 'O' ? 'O, 맞아요' : 'X, 틀려요')
+            : selectedAns;
+          speakChoiceKo(choiceSpeech);
+        } else if (optionLang === 'en-US') {
+          speakWithLang(selectedAns, true, 'en-US');
+        } else {
+          speakChoiceKo(selectedAns);
+        }
+      }
     });
 
     submitBtn.addEventListener('click', function () {
@@ -675,6 +735,8 @@
 
       answered = true;
       if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+      if (postSubmitTimer) { clearTimeout(postSubmitTimer); postSubmitTimer = null; }
+      stopAllTts();
 
       wasCorrect = selectedAns === q.answer;
       submitBtn.classList.add('is-hidden');
@@ -709,9 +771,17 @@
       expBox.classList.remove('is-hidden');
       nextBtn.classList.remove('is-hidden');
 
-      if (!WorldApp.state.get().settings.muted) {
-        setTimeout(function () {
-          if (document.getElementById('dq-explain-box')) {
+      if (isEngWord && wordType === 'sentence_blank' && fullSentenceEn) {
+        ttsBtn.textContent = '🔊 문장 듣기';
+      }
+
+      if (!isMuted()) {
+        postSubmitTimer = setTimeout(function () {
+          postSubmitTimer = null;
+          if (!document.getElementById('dq-explain-box')) return;
+          if (isEngWord && wordType === 'sentence_blank' && fullSentenceEn) {
+            speakWithLang(fullSentenceEn, false, 'en-US');
+          } else {
             speakWithLang(expSpeechText, false, 'ko-KR');
           }
         }, 260);
