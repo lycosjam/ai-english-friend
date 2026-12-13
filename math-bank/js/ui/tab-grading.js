@@ -94,9 +94,12 @@
   }
 
   function confirmAndDeleteSheet(sheetId, sheetTitle, ctx) {
-    const msg = '「' + (sheetTitle || '학습지') + '」 기록을 삭제할까요?\n(이 학습지의 채점 통계와 오답 이력도 함께 정리됩니다)';
+    const msg = '「' + (sheetTitle || '학습지') + '」 기록을 삭제할까요?\n삭제하면 해당 회차의 통계와 오답 기록도 함께 반영됩니다.';
     if (typeof global.confirm === 'function' && !global.confirm(msg)) return false;
-    const ok = MathBank.state.deleteSheet(sheetId);
+    const childId = (ctx && ctx.child && ctx.child.id) || (MathBank.state.getActiveChildId ? MathBank.state.getActiveChildId() : null);
+    const ok = (MathBank.state && typeof MathBank.state.deleteSolveRecord === 'function')
+      ? MathBank.state.deleteSolveRecord(childId, sheetId, 'paper_sheet')
+      : MathBank.state.deleteSheet(sheetId);
     if (ok) {
       const st = ensureLocalState();
       if (st.activeSheetId === sheetId) {
@@ -104,7 +107,7 @@
         st.draftMarks = {};
         persistLocalState();
       }
-      if (UI.showToast) UI.showToast('저장된 학습지를 삭제했습니다.');
+      if (UI.showToast) UI.showToast('회차 기록을 삭제했습니다.');
       if (ctx && ctx.rerender) ctx.rerender();
     }
     return ok;
@@ -212,7 +215,7 @@
             '<button type="button" class="mb-chip' + (st.showAnswers ? ' is-selected' : '') + '" id="gr-toggle-ans" style="min-height:36px;padding:0 10px;">' +
               (st.showAnswers ? '👁️ 정답' : '정답 숨김') +
             '</button>' +
-            '<button type="button" class="mb-btn-danger-soft mb-btn-sm" id="gr-del-current" title="학습지 삭제">🗑️</button>' +
+            '<button type="button" class="mb-btn-danger-soft mb-btn-sm" id="gr-del-current" title="현재 회차 삭제">🗑️ 회차 삭제</button>' +
           '</div>' +
         '</div>' +
         '<div style="font-size:15.5px;font-weight:800;color:var(--ink-900);margin-bottom:4px;">' + esc(sheet.title) + '</div>' +

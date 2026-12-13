@@ -194,6 +194,7 @@
             '<td>' + r.total + '</td>' +
             '<td>' + (r.graded ? (r.correct + '/' + r.unsure + '/' + r.wrong) : '-') + '</td>' +
             '<td>' + (r.graded ? accBadgeHTML(r.accuracy) : '<span class="st-acc is-mid">대기</span>') + '</td>' +
+            '<td><button type="button" class="mb-btn-danger-soft mb-btn-sm" style="min-height:28px;padding:0 8px;font-size:12px;" data-del-round="' + esc(r.id) + '" data-del-source="' + esc(r.source) + '" data-del-title="' + esc(r.title) + '" aria-label="회차 삭제" title="이 회차 삭제">🗑️</button></td>' +
           '</tr>'
         );
       }).join('');
@@ -204,7 +205,7 @@
           '<div class="st-table-head"><h3 class="mb-card-title">📋 회차별 성취 표</h3><span class="mb-card-sub">학습지 행 터치 시 채점 이동</span></div>' +
           '<div class="st-table-wrap">' +
             '<table class="st-table">' +
-              '<thead><tr><th>날짜·회차</th><th>학습 제목</th><th>문항</th><th>O/△/✕</th><th>정답률</th></tr></thead>' +
+              '<thead><tr><th>날짜·회차</th><th>학습 제목</th><th>문항</th><th>O/△/✕</th><th>정답률</th><th>삭제</th></tr></thead>' +
               '<tbody>' + rowsHTML + '</tbody>' +
             '</table>' +
           '</div>' +
@@ -385,8 +386,28 @@
       });
     });
 
+    container.querySelectorAll('[data-del-round]').forEach(function (btn) {
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        e.preventDefault();
+        const rid = btn.getAttribute('data-del-round');
+        const src = btn.getAttribute('data-del-source') || '';
+        const title = btn.getAttribute('data-del-title') || '학습 회차';
+        const msg = '「' + title + '」 기록을 삭제할까요?\n삭제하면 해당 회차의 통계와 오답 기록도 함께 반영됩니다.';
+        if (typeof global.confirm === 'function' && !global.confirm(msg)) return;
+        if (MathBank.state && typeof MathBank.state.deleteSolveRecord === 'function') {
+          const ok = MathBank.state.deleteSolveRecord(child.id, rid, src);
+          if (ok) {
+            if (UI.showToast) UI.showToast('회차 기록을 삭제했습니다.');
+            ctx.rerender();
+          }
+        }
+      });
+    });
+
     container.querySelectorAll('[data-jump-sheet]').forEach(function (tr) {
-      tr.addEventListener('click', function () {
+      tr.addEventListener('click', function (e) {
+        if (e && e.target && e.target.closest && e.target.closest('[data-del-round]')) return;
         ctx.navigateTo('grading', { openSheetId: tr.getAttribute('data-jump-sheet') });
       });
     });

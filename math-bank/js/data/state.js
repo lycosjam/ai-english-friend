@@ -810,35 +810,115 @@
     return hit ? deepClone(hit) : null;
   }
 
-  function deleteSheet(sheetId) {
-    ensureLoaded();
-    const idx = data.sheets.findIndex(function (s) { return s.id === sheetId; });
-    if (idx === -1) return false;
-    data.sheets.splice(idx, 1);
-    const evId = 'ev_sheet_' + sheetId;
-    const evIdx = data.solveEvents.findIndex(function (e) { return e.id === evId; });
-    if (evIdx >= 0) data.solveEvents.splice(evIdx, 1);
+  function purgeSessionFromWrongNotes(childId, sessionKeys) {
+    const keyMap = {};
+    (sessionKeys || []).forEach(function (k) {
+      if (k != null && String(k).trim()) keyMap[String(k).trim()] = true;
+    });
+    const keys = Object.keys(keyMap);
+    if (!keys.length) return 0;
 
+    let touched = 0;
     for (let i = data.wrongNotes.length - 1; i >= 0; i--) {
       const w = data.wrongNotes[i];
       if (!w) continue;
+      if (childId && w.childId !== childId) continue;
       const h = ensureNoteHistory(w);
-      if (h[sheetId]) {
-        delete h[sheetId];
+      let removedAny = false;
+      keys.forEach(function (k) {
+        if (Object.prototype.hasOwnProperty.call(h, k)) {
+          delete h[k];
+          removedAny = true;
+        }
+      });
+      if (removedAny) {
+        touched++;
         w.updatedAt = nowISO();
         if (recomputeWrongNoteFromHistory(w) === 'remove') {
           data.wrongNotes.splice(i, 1);
-          notifyCloud('deleteWrongNote', w.id, 'wrong_note_delete');
+          notifyCloud('deleteWrongNote', { id: w.id, childId: w.childId }, 'wrong_note_delete');
         } else {
           notifyCloud('pushWrongNote', w, 'wrong_note');
         }
       }
     }
+    return touched;
+  }
 
+  function deleteSolveRecord(childId, recordId, source) {
+    ensureLoaded();
+    const cid = childId ? String(childId) : null;
+    const rid = String(recordId || '').trim();
+    const src = String(source || '').trim();
+    if (!rid) return false;
+
+    const isSheet = src === 'paper_sheet' || (!src && data.sheets.some(function (s) {
+      return s && s.id === rid && (!cid || s.childId === cid);
+    }));
+
+    if (isSheet) {
+      const sIdx = data.sheets.findIndex(function (s) {
+        return s && s.id === rid && (!cid || s.childId === cid);
+      });
+      if (sIdx === -1) return false;
+      const sheet = data.sheets[sIdx];
+      const targetCid = sheet.childId || cid || activeChildId;
+      data.sheets.splice(sIdx, 1);
+
+      const evId = 'ev_sheet_' + rid;
+      const removedEvents = [];
+      const sessionKeys = [rid, evId];
+      for (let i = data.solveEvents.length - 1; i >= 0; i--) {
+        const e = data.solveEvents[i];
+        if (!e) continue;
+        if (e.id === evId || (e.source === 'paper_sheet' && e.sessionId === rid && (!targetCid || e.childId === targetCid))) {
+          removedEvents.push(e);
+          if (e.id) sessionKeys.push(e.id);
+          if (e.sessionId) sessionKeys.push(e.sessionId);
+          data.solveEvents.splice(i, 1);
+        }
+      }
+
+      purgeSessionFromWrongNotes(targetCid, sessionKeys);
+      persistLocal();
+      notifyCloud('deleteSheet', { id: rid, childId: targetCid }, 'sheet_delete');
+      removedEvents.forEach(function (e) {
+        notifyCloud('deleteSolveEvent', { id: e.id, childId: e.childId || targetCid }, 'solve_event_delete');
+      });
+      emitChange('record_deleted');
+      return true;
+    }
+
+    const removedEvents = [];
+    const sessionKeys = [rid];
+    for (let i = data.solveEvents.length - 1; i >= 0; i--) {
+      const e = data.solveEvents[i];
+      if (!e) continue;
+      if (cid && e.childId !== cid) continue;
+      const idMatch = e.id === rid || e.sessionId === rid;
+      const srcMatch = !src || e.source === src || (src === 'math_world' && String(e.source || '').indexOf('math_world') === 0);
+      if (idMatch && srcMatch) {
+        removedEvents.push(e);
+        if (e.id) sessionKeys.push(e.id);
+        if (e.sessionId) sessionKeys.push(e.sessionId);
+        data.solveEvents.splice(i, 1);
+      }
+    }
+
+    if (!removedEvents.length) return false;
+
+    const targetCid = (removedEvents[0] && removedEvents[0].childId) || cid || activeChildId;
+    purgeSessionFromWrongNotes(targetCid, sessionKeys);
     persistLocal();
-    notifyCloud('deleteSheet', sheetId, 'sheet_delete');
-    emitChange('sheet_deleted');
+    removedEvents.forEach(function (e) {
+      notifyCloud('deleteSolveEvent', { id: e.id, childId: e.childId || targetCid }, 'solve_event_delete');
+    });
+    emitChange('record_deleted');
     return true;
+  }
+
+  function deleteSheet(sheetId) {
+    return deleteSolveRecord(null, sheetId, 'paper_sheet');
   }
 
   function saveSheetGrading(sheetId, marks) {
@@ -1424,6 +1504,7 @@
     getSheetsForChild: getSheetsForChild,
     getSheetById: getSheetById,
     deleteSheet: deleteSheet,
+    deleteSolveRecord: deleteSolveRecord,
     saveSheetGrading: saveSheetGrading,
     resetChildData: resetChildData,
     ingestExternalSolveEvent: ingestExternalSolveEvent,
