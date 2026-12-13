@@ -7,6 +7,11 @@
       "icon": "🔬",
       "levels": [
         {
+          "id": "미취학",
+          "file": "./data/trivia/science-pre.json",
+          "count": 40
+        },
+        {
           "id": "1-2학년",
           "file": "./data/trivia/science-g12.json",
           "count": 80
@@ -18,6 +23,11 @@
       "label": "사회",
       "icon": "🏘️",
       "levels": [
+        {
+          "id": "미취학",
+          "file": "./data/trivia/society-pre.json",
+          "count": 40
+        },
         {
           "id": "1-2학년",
           "file": "./data/trivia/society-g12.json",
@@ -31,6 +41,11 @@
       "icon": "🏛️",
       "levels": [
         {
+          "id": "미취학",
+          "file": "./data/trivia/history-pre.json",
+          "count": 40
+        },
+        {
           "id": "1-2학년",
           "file": "./data/trivia/history-g12.json",
           "count": 80
@@ -43,6 +58,11 @@
       "icon": "💡",
       "levels": [
         {
+          "id": "미취학",
+          "file": "./data/trivia/general-pre.json",
+          "count": 40
+        },
+        {
           "id": "1-2학년",
           "file": "./data/trivia/general-g12.json",
           "count": 80
@@ -54,6 +74,11 @@
       "label": "넌센스",
       "icon": "😆",
       "levels": [
+        {
+          "id": "미취학",
+          "file": "./data/trivia/nonsense-pre.json",
+          "count": 20
+        },
         {
           "id": "1-2학년",
           "file": "./data/trivia/nonsense-g12.json",

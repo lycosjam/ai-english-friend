@@ -1,8 +1,8 @@
 /* =========================================================
    math-world/js/parent-settings-quiz.js · 사막(10) · 축구공(6) 통합 출제 설정 UI
    - WorldApp.parentQuizUI.mount(container, opts)
-   - 모바일 세로모드 44px+ 터치 타겟 준수
-   - quiz-manifest.json / words-index.json 동적 반영
+   - 단순·직관형 모바일 컴팩트 레이아웃 (프리셋 제거, 접이식 스크롤 필터)
+   - quiz-manifest.json / words-index.json 동적 반영 (미취학·1-2학년 등 다중 선택)
    - 로컬 + Firebase 멀티 가족 클라우드(byChild[childId].desert) 동시 저장 및 공유 덱 초기화
    ========================================================= */
 (function (global) {
@@ -10,27 +10,6 @@
   const WorldApp = (global.WorldApp = global.WorldApp || {});
 
   const TOTAL_TARGET = 16;
-
-  const PRESETS = [
-    {
-      id: 'balanced',
-      label: '균형 종합',
-      sub: '영6·과2·사2·역2·상2·넌2',
-      quotas: { english: 6, science: 2, society: 2, history: 2, general: 2, nonsense: 2 }
-    },
-    {
-      id: 'english',
-      label: '영어 집중',
-      sub: '영10·과2·사1·역1·상1·넌1',
-      quotas: { english: 10, science: 2, society: 1, history: 1, general: 1, nonsense: 1 }
-    },
-    {
-      id: 'knowledge',
-      label: '상식 집중',
-      sub: '영2·과3·사3·역3·상3·넌2',
-      quotas: { english: 2, science: 3, society: 3, history: 3, general: 3, nonsense: 2 }
-    }
-  ];
 
   const DEFAULT_SUBJECT_ROWS = [
     { key: 'english', icon: '🔤', label: '영어', hasLevels: false },
@@ -42,8 +21,8 @@
   ];
 
   const WORD_TYPE_ITEMS = [
-    { id: 'en_to_ko', label: '뜻 고르기(영→한)' },
-    { id: 'ko_to_en', label: '영단어 고르기(한→영)' },
+    { id: 'en_to_ko', label: '영→한 뜻' },
+    { id: 'ko_to_en', label: '한→영 단어' },
     { id: 'sentence_blank', label: '예문 빈칸' }
   ];
 
@@ -69,35 +48,41 @@
     const st = document.createElement('style');
     st.id = 'mw-parent-quiz-ui-style';
     st.textContent = [
-      '.pq-preset-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; margin-bottom:10px; }',
-      '.pq-preset-btn { min-height:48px; padding:6px 4px; border-radius:12px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#0F172A; font-weight:800; font-size:12px; line-height:1.25; cursor:pointer; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:2px; }',
-      '.pq-preset-btn small { font-size:10px; font-weight:700; color:#475569; }',
-      '.pq-preset-btn.is-active { background:#EFF6FF; border-color:#2563EB; color:#1D4ED8; }',
-      '.pq-sum-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:10px 12px; border-radius:12px; font-size:13px; font-weight:800; margin-bottom:10px; }',
+      '.pq-wrap { display:flex; flex-direction:column; gap:10px; }',
+      '.pq-sum-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; border-radius:12px; font-size:13px; font-weight:800; }',
       '.pq-sum-bar.is-ok { background:#DCFCE7; color:#166534; border:1px solid #86EFAC; }',
       '.pq-sum-bar.is-err { background:#FEF2F2; color:#B91C1C; border:1px solid #FCA5A5; }',
-      '.pq-rows { display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }',
-      '.pq-row { padding:8px 10px; border-radius:12px; background:#F8FAFC; border:1px solid #E2E8F0; display:flex; flex-direction:column; gap:6px; }',
+      '.pq-rows { display:flex; flex-direction:column; gap:6px; }',
+      '.pq-row { padding:7px 10px; border-radius:11px; background:#F8FAFC; border:1px solid #E2E8F0; display:flex; flex-direction:column; gap:6px; }',
       '.pq-row-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }',
-      '.pq-subj-name { font-size:14px; font-weight:800; color:#0F172A; display:flex; align-items:center; gap:5px; }',
-      '.pq-stepper { display:inline-flex; align-items:center; gap:6px; }',
-      '.pq-step-btn { min-width:44px; min-height:44px; border-radius:10px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:18px; font-weight:900; cursor:pointer; }',
+      '.pq-subj-left { display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap; }',
+      '.pq-subj-name { font-size:13.5px; font-weight:800; color:#0F172A; display:inline-flex; align-items:center; gap:4px; }',
+      '.pq-single-lv { font-size:11px; font-weight:700; color:#1D4ED8; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:999px; padding:2px 7px; }',
+      '.pq-stepper { display:inline-flex; align-items:center; gap:4px; flex-shrink:0; }',
+      '.pq-step-btn { min-width:36px; min-height:36px; border-radius:9px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:17px; font-weight:900; cursor:pointer; line-height:1; }',
       '.pq-step-btn:disabled { opacity:0.35; cursor:not-allowed; }',
-      '.pq-step-val { min-width:26px; text-align:center; font-size:16px; font-weight:900; color:#1D4ED8; }',
-      '.pq-chips { display:flex; flex-wrap:wrap; gap:6px; }',
-      '.pq-chip { min-height:44px; padding:6px 10px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:4px; }',
-      '.pq-chip small { font-size:10.5px; font-weight:700; opacity:0.78; }',
+      '.pq-step-val { min-width:24px; text-align:center; font-size:15px; font-weight:900; color:#1D4ED8; }',
+      '.pq-lv-chips { display:flex; flex-wrap:wrap; gap:5px; }',
+      '.pq-lv-chip { min-height:32px; padding:4px 10px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#475569; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:3px; }',
+      '.pq-lv-chip small { font-size:10px; opacity:0.75; }',
+      '.pq-lv-chip.is-on { background:#DBEAFE; border-color:#2563EB; color:#1D4ED8; }',
+      '.pq-eng-card { border:1px solid #CBD5E1; border-radius:12px; background:#FFFFFF; padding:10px; display:flex; flex-direction:column; gap:8px; }',
+      '.pq-eng-title { font-size:13px; font-weight:800; color:#1E293B; display:flex; align-items:center; justify-content:space-between; }',
+      '.pq-seg-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }',
+      '.pq-seg-btn { min-height:38px; padding:5px 4px; border-radius:9px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#475569; font-size:12px; font-weight:800; cursor:pointer; text-align:center; }',
+      '.pq-seg-btn.is-on { background:#DBEAFE; border-color:#2563EB; color:#1D4ED8; }',
+      '.pq-toggle-row { min-height:40px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12.5px; font-weight:800; color:#92400E; cursor:pointer; }',
+      '.pq-sub-details { border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; padding:6px 9px; }',
+      '.pq-sub-summary { min-height:34px; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12.5px; font-weight:800; color:#334155; cursor:pointer; list-style:none; }',
+      '.pq-sub-summary::-webkit-details-marker { display:none; }',
+      '.pq-sub-right { display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:#2563EB; }',
+      '.pq-chip-scroll { margin-top:7px; padding-top:7px; border-top:1px dashed #CBD5E1; max-height:165px; overflow-y:auto; display:flex; flex-wrap:wrap; gap:5px; }',
+      '.pq-chip { min-height:32px; padding:4px 9px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:3px; }',
+      '.pq-chip small { font-size:10px; font-weight:700; opacity:0.72; }',
       '.pq-chip.is-on { background:#DBEAFE; border-color:#2563EB; color:#1D4ED8; }',
-      '.pq-eng-details { border:1px solid #CBD5E1; border-radius:12px; background:#FFFFFF; padding:8px 10px; margin-bottom:10px; }',
-      '.pq-eng-summary { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13.5px; font-weight:800; color:#1E293B; cursor:pointer; list-style:none; }',
-      '.pq-eng-summary-meta { font-size:11px; font-weight:700; color:#475569; margin-top:2px; }',
-      '.pq-eng-body { padding-top:8px; border-top:1px dashed #E2E8F0; display:flex; flex-direction:column; gap:10px; }',
-      '.pq-sub-lbl { font-size:12px; font-weight:800; color:#475569; margin-bottom:4px; display:flex; align-items:center; justify-content:space-between; }',
-      '.pq-check-list { display:flex; flex-wrap:wrap; gap:6px; }',
-      '.pq-check-lbl { min-height:44px; padding:6px 10px; border-radius:10px; border:1.5px solid #CBD5E1; background:#F8FAFC; font-size:12.5px; font-weight:800; color:#0F172A; display:inline-flex; align-items:center; gap:6px; cursor:pointer; }',
-      '.pq-check-lbl.is-on { background:#EFF6FF; border-color:#2563EB; color:#1D4ED8; }',
-      '.pq-toggle-row { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12.5px; font-weight:800; color:#92400E; cursor:pointer; }',
-      '.pq-save-btn { width:100%; min-height:48px; font-size:15px; }',
+      '.pq-clear-btn { margin-top:6px; border:none; background:none; color:#64748B; font-size:11.5px; font-weight:800; text-decoration:underline; cursor:pointer; padding:2px 0; align-self:flex-end; }',
+      '.pq-warn { font-size:12px; font-weight:800; color:#DC2626; text-align:center; }',
+      '.pq-save-btn { width:100%; min-height:46px; font-size:14.5px; }',
       '.pq-save-btn:disabled { opacity:0.45; cursor:not-allowed; }'
     ].join('\n');
     document.head.appendChild(st);
@@ -230,14 +215,6 @@
       });
     }
 
-    if (Array.isArray(raw.words) || Array.isArray(raw)) {
-      const wordsArr = Array.isArray(raw) ? raw : raw.words;
-      wordsArr.forEach(function (w) {
-        if (!w || typeof w !== 'object') return;
-        if (w.phonicsGroup || w.phonics) addItem(phonics, seenP, w.phonicsGroup || w.phonics, w.phonicsGroup || w.phonics, 0);
-        if (w.topic || w.theme) addItem(topics, seenT, w.topic || w.theme, w.topic || w.theme, 0);
-      });
-    }
     return {
       phonics: phonics,
       topics: topics,
@@ -290,12 +267,6 @@
     }, 0);
   }
 
-  function matchesPreset(quotas, preset, subjectRows) {
-    return (subjectRows || DEFAULT_SUBJECT_ROWS).every(function (r) {
-      return Number(quotas[r.key] || 0) === Number(preset.quotas[r.key] || 0);
-    });
-  }
-
   function reconcileDraftWithMeta(draft, meta) {
     if (!draft || !meta) return;
     draft.quotas = draft.quotas || {};
@@ -309,7 +280,7 @@
       const availIds = avail.map(function (lv) { return lv.id; });
       const cur = Array.isArray(draft.levelsBySubject[r.key]) ? draft.levelsBySubject[r.key] : [];
       const valid = cur.filter(function (id) { return availIds.indexOf(id) >= 0; });
-      draft.levelsBySubject[r.key] = valid.length ? valid : [availIds[0] || '1-2학년'];
+      draft.levelsBySubject[r.key] = valid.length ? valid : [availIds[availIds.length - 1] || '1-2학년'];
     });
   }
 
@@ -343,7 +314,8 @@
       };
 
     let draft = clone(initial);
-    let engDetailsOpen = false;
+    let phonicsOpen = false;
+    let topicsOpen = false;
     let inlineWarn = '';
     const defaultParsed = extractSubjectsAndLevels(null);
     let meta = cachedMeta || {
@@ -360,40 +332,38 @@
       const isOk = diff === 0;
       const sumNote = isOk
         ? '✅ 저장 가능'
-        : (diff < 0 ? ('⚠️ ' + Math.abs(diff) + '문항 부족 (합계 16 필요)') : ('⚠️ ' + diff + '문항 초과 (합계 16 필요)'));
+        : (diff < 0 ? ('⚠️ ' + Math.abs(diff) + '문항 부족') : ('⚠️ ' + diff + '문항 초과'));
       const wrongWords = (WorldApp.state && typeof WorldApp.state.getWrongWords === 'function')
         ? WorldApp.state.getWrongWords(profileId)
         : [];
 
-      const presetsHtml = PRESETS.map(function (p) {
-        const active = matchesPreset(draft.quotas, p, subjectRows) ? ' is-active' : '';
-        return (
-          '<button type="button" class="pq-preset-btn' + active + '" data-pq-preset="' + p.id + '">' +
-            '<span>' + esc(p.label) + '</span>' +
-            '<small>' + esc(p.sub) + '</small>' +
-          '</button>'
-        );
-      }).join('');
-
       const rowsHtml = subjectRows.map(function (r) {
         const val = Math.max(0, Math.floor(Number(draft.quotas[r.key]) || 0));
+        let singleBadge = '';
         let chipsHtml = '';
         if (r.hasLevels) {
           const avail = meta.levelsBySubject[r.key] || DEFAULT_LEVELS;
           const selected = Array.isArray(draft.levelsBySubject[r.key]) ? draft.levelsBySubject[r.key] : [avail[0].id];
-          chipsHtml =
-            '<div class="pq-chips">' +
-              avail.map(function (lv) {
-                const on = selected.indexOf(lv.id) >= 0;
-                const cntTxt = lv.count > 0 ? (' <small>(' + lv.count + ')</small>') : '';
-                return '<button type="button" class="pq-chip' + (on ? ' is-on' : '') + '" data-pq-level="' + esc(lv.id) + '" data-pq-subj="' + esc(r.key) + '">' + esc(lv.label) + cntTxt + '</button>';
-              }).join('') +
-            '</div>';
+          if (avail.length <= 1) {
+            singleBadge = '<span class="pq-single-lv">' + esc(avail[0].label) + '</span>';
+          } else {
+            chipsHtml =
+              '<div class="pq-lv-chips">' +
+                avail.map(function (lv) {
+                  const on = selected.indexOf(lv.id) >= 0;
+                  const cntTxt = lv.count > 0 ? (' <small>(' + lv.count + ')</small>') : '';
+                  return '<button type="button" class="pq-lv-chip' + (on ? ' is-on' : '') + '" data-pq-level="' + esc(lv.id) + '" data-pq-subj="' + esc(r.key) + '">' + esc(lv.label) + cntTxt + '</button>';
+                }).join('') +
+              '</div>';
+          }
         }
         return (
           '<div class="pq-row">' +
             '<div class="pq-row-top">' +
-              '<span class="pq-subj-name">' + r.icon + ' ' + esc(r.label) + '</span>' +
+              '<div class="pq-subj-left">' +
+                '<span class="pq-subj-name">' + r.icon + ' ' + esc(r.label) + '</span>' +
+                singleBadge +
+              '</div>' +
               '<div class="pq-stepper">' +
                 '<button type="button" class="pq-step-btn" data-pq-step="-1" data-pq-subj="' + esc(r.key) + '"' + (val <= 0 ? ' disabled' : '') + ' aria-label="' + esc(r.label) + ' 줄이기">−</button>' +
                 '<span class="pq-step-val">' + val + '</span>' +
@@ -407,13 +377,8 @@
 
       const ef = draft.englishFilter || { phonicsGroups: [], topics: [], wordTypes: ['en_to_ko', 'ko_to_en', 'sentence_blank'], prioritizeWrong: true };
       const wordTypesHtml = WORD_TYPE_ITEMS.map(function (wt) {
-        const checked = ef.wordTypes.indexOf(wt.id) >= 0;
-        return (
-          '<label class="pq-check-lbl' + (checked ? ' is-on' : '') + '">' +
-            '<input type="checkbox" data-pq-wtype="' + wt.id + '"' + (checked ? ' checked' : '') + ' style="width:18px;height:18px;" />' +
-            '<span>' + esc(wt.label) + '</span>' +
-          '</label>'
-        );
+        const on = ef.wordTypes.indexOf(wt.id) >= 0;
+        return '<button type="button" class="pq-seg-btn' + (on ? ' is-on' : '') + '" data-pq-wtype="' + wt.id + '">' + (on ? '✓ ' : '') + esc(wt.label) + '</button>';
       }).join('');
 
       const phonicsList = meta.wordsIndex.phonics || [];
@@ -423,7 +388,7 @@
           const cntTxt = it.count > 0 ? (' <small>(' + it.count + ')</small>') : '';
           return '<button type="button" class="pq-chip' + (on ? ' is-on' : '') + '" data-pq-phonics="' + esc(it.id) + '">' + esc(it.label) + cntTxt + '</button>';
         }).join('')
-        : '<span style="font-size:12px;color:#64748B;">파닉스 목록 불러오는 중... (미선택 시 전체)</span>';
+        : '<span style="font-size:11.5px;color:#64748B;">불러오는 중...</span>';
 
       const topicsList = meta.wordsIndex.topics || [];
       const topicsHtml = topicsList.length
@@ -432,55 +397,44 @@
           const cntTxt = it.count > 0 ? (' <small>(' + it.count + ')</small>') : '';
           return '<button type="button" class="pq-chip' + (on ? ' is-on' : '') + '" data-pq-topic="' + esc(it.id) + '">' + esc(it.label) + cntTxt + '</button>';
         }).join('')
-        : '<span style="font-size:12px;color:#64748B;">테마 목록 불러오는 중... (미선택 시 전체)</span>';
-
-      const engSummaryMeta =
-        '유형 ' + ef.wordTypes.length + '개 · ' +
-        '파닉스 ' + (ef.phonicsGroups.length ? (ef.phonicsGroups.length + '개') : '전체') + ' · ' +
-        '테마 ' + (ef.topics.length ? (ef.topics.length + '개') : '전체') + ' · ' +
-        '오답복습 ' + (ef.prioritizeWrong !== false ? 'ON' : 'OFF') + ' (' + wrongWords.length + ')';
+        : '<span style="font-size:11.5px;color:#64748B;">불러오는 중...</span>';
 
       container.innerHTML =
-        '<div class="setting-section" id="pq-root-section">' +
-          '<div class="setting-label">' +
-            '<span>🏜️ 사막(10) · ⚽ 축구공(6) 통합 출제 설정 (' + esc(profileName) + ')</span>' +
-          '</div>' +
-          '<div class="pq-preset-grid">' + presetsHtml + '</div>' +
+        '<div class="pq-wrap" id="pq-root-section">' +
           '<div class="pq-sum-bar ' + (isOk ? 'is-ok' : 'is-err') + '">' +
-            '<span>현재 합계: ' + total + ' / ' + TOTAL_TARGET + '문항</span>' +
+            '<span>🏜️ 사막(10) · ⚽ 축구공(6) &nbsp;<b>' + total + ' / ' + TOTAL_TARGET + '</b></span>' +
             '<span>' + sumNote + '</span>' +
           '</div>' +
+
           '<div class="pq-rows">' + rowsHtml + '</div>' +
-          '<details class="pq-eng-details" id="pq-eng-details"' + (engDetailsOpen ? ' open' : '') + '>' +
-            '<summary class="pq-eng-summary">' +
-              '<div>' +
-                '<div>🔤 영어 세부 필터 (유형 · 파닉스 · 테마 · 오답)</div>' +
-                '<div class="pq-eng-summary-meta">' + esc(engSummaryMeta) + '</div>' +
-              '</div>' +
-              '<span id="pq-eng-arrow">' + (engDetailsOpen ? '▲' : '▼') + '</span>' +
-            '</summary>' +
-            '<div class="pq-eng-body">' +
-              '<div>' +
-                '<div class="pq-sub-lbl"><span>출제 유형 (최소 1개 유지)</span></div>' +
-                '<div class="pq-check-list">' + wordTypesHtml + '</div>' +
-              '</div>' +
-              '<div>' +
-                '<div class="pq-sub-lbl"><span>파닉스 음가 선택</span><small>' + (ef.phonicsGroups.length ? (ef.phonicsGroups.length + '개 선택') : '미선택 시 전체') + '</small></div>' +
-                '<div class="pq-chips">' + phonicsHtml + '</div>' +
-              '</div>' +
-              '<div>' +
-                '<div class="pq-sub-lbl"><span>테마 선택</span><small>' + (ef.topics.length ? (ef.topics.length + '개 선택') : '미선택 시 전체') + '</small></div>' +
-                '<div class="pq-chips">' + topicsHtml + '</div>' +
-              '</div>' +
-              '<label class="pq-toggle-row">' +
-                '<span>🔁 오답단어 우선복습 (미복습 ' + wrongWords.length + '개)</span>' +
-                '<input type="checkbox" id="pq-prioritize-wrong"' + (ef.prioritizeWrong !== false ? ' checked' : '') + ' style="width:22px;height:22px;" />' +
-              '</label>' +
-            '</div>' +
-          '</details>' +
-          (inlineWarn ? '<div style="font-size:12px;font-weight:800;color:#DC2626;margin-bottom:8px;text-align:center;">' + esc(inlineWarn) + '</div>' : '') +
+
+          '<div class="pq-eng-card">' +
+            '<div class="pq-eng-title"><span>🔤 영어 세부 설정</span><small style="color:#64748B;font-size:11px;">유형 최소 1개</small></div>' +
+            '<div class="pq-seg-grid">' + wordTypesHtml + '</div>' +
+            '<label class="pq-toggle-row">' +
+              '<span>🔁 오답단어 우선복습 (미복습 ' + wrongWords.length + '개)</span>' +
+              '<input type="checkbox" id="pq-prioritize-wrong"' + (ef.prioritizeWrong !== false ? ' checked' : '') + ' style="width:20px;height:20px;" />' +
+            '</label>' +
+            '<details class="pq-sub-details" id="pq-phonics-details"' + (phonicsOpen ? ' open' : '') + '>' +
+              '<summary class="pq-sub-summary">' +
+                '<span>파닉스 음가</span>' +
+                '<span class="pq-sub-right">' + (ef.phonicsGroups.length ? (ef.phonicsGroups.length + '개 선택') : '전체') + ' <b id="pq-ph-arrow">' + (phonicsOpen ? '▲' : '▼') + '</b></span>' +
+              '</summary>' +
+              '<div class="pq-chip-scroll">' + phonicsHtml + '</div>' +
+              (ef.phonicsGroups.length ? '<button type="button" class="pq-clear-btn" id="pq-clear-phonics">선택 초기화 (전체)</button>' : '') +
+            '</details>' +
+            '<details class="pq-sub-details" id="pq-topics-details"' + (topicsOpen ? ' open' : '') + '>' +
+              '<summary class="pq-sub-summary">' +
+                '<span>영어 테마</span>' +
+                '<span class="pq-sub-right">' + (ef.topics.length ? (ef.topics.length + '개 선택') : '전체') + ' <b id="pq-tp-arrow">' + (topicsOpen ? '▲' : '▼') + '</b></span>' +
+              '</summary>' +
+              '<div class="pq-chip-scroll">' + topicsHtml + '</div>' +
+              (ef.topics.length ? '<button type="button" class="pq-clear-btn" id="pq-clear-topics">선택 초기화 (전체)</button>' : '') +
+            '</details>' +
+          '</div>' +
+
+          (inlineWarn ? '<div class="pq-warn">' + esc(inlineWarn) + '</div>' : '') +
           '<button type="button" class="w-primary-btn is-green pq-save-btn" id="pq-save-btn"' + (isOk ? '' : ' disabled') + '>💾 출제 설정 저장</button>' +
-          '<div class="mini-hint">• 합계가 정확히 16문항일 때 저장되며, 이 기기와 클라우드에 동기화되고 사막·축구공 공유 덱이 새 설정으로 즉시 갱신됩니다.</div>' +
         '</div>';
 
       bindEvents();
@@ -488,29 +442,24 @@
 
     function bindEvents() {
       const subjectRows = meta.subjectRows || DEFAULT_SUBJECT_ROWS;
-      const detailsEl = container.querySelector('#pq-eng-details');
-      if (detailsEl) {
-        detailsEl.addEventListener('toggle', function () {
-          engDetailsOpen = !!detailsEl.open;
-          const arrow = container.querySelector('#pq-eng-arrow');
-          if (arrow) arrow.textContent = engDetailsOpen ? '▲' : '▼';
+
+      const phDetails = container.querySelector('#pq-phonics-details');
+      if (phDetails) {
+        phDetails.addEventListener('toggle', function () {
+          phonicsOpen = !!phDetails.open;
+          const ar = container.querySelector('#pq-ph-arrow');
+          if (ar) ar.textContent = phonicsOpen ? '▲' : '▼';
         });
       }
 
-      container.querySelectorAll('[data-pq-preset]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          const pid = btn.getAttribute('data-pq-preset');
-          const found = PRESETS.find(function (p) { return p.id === pid; });
-          if (!found) return;
-          const nextQuotas = {};
-          subjectRows.forEach(function (r) {
-            nextQuotas[r.key] = Number(found.quotas[r.key] || 0);
-          });
-          draft.quotas = nextQuotas;
-          inlineWarn = '';
-          renderSection();
+      const tpDetails = container.querySelector('#pq-topics-details');
+      if (tpDetails) {
+        tpDetails.addEventListener('toggle', function () {
+          topicsOpen = !!tpDetails.open;
+          const ar = container.querySelector('#pq-tp-arrow');
+          if (ar) ar.textContent = topicsOpen ? '▲' : '▼';
         });
-      });
+      }
 
       container.querySelectorAll('[data-pq-step]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -546,21 +495,20 @@
         });
       });
 
-      container.querySelectorAll('[data-pq-wtype]').forEach(function (inp) {
-        inp.addEventListener('change', function () {
-          const wt = inp.getAttribute('data-pq-wtype');
+      container.querySelectorAll('[data-pq-wtype]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const wt = btn.getAttribute('data-pq-wtype');
           const arr = draft.englishFilter.wordTypes.slice();
-          if (inp.checked) {
-            if (arr.indexOf(wt) < 0) arr.push(wt);
-          } else {
+          const idx = arr.indexOf(wt);
+          if (idx >= 0) {
             if (arr.length <= 1) {
-              inp.checked = true;
               inlineWarn = '⚠️ 영어 출제 유형은 최소 1개 이상 선택해야 해요.';
               renderSection();
               return;
             }
-            const idx = arr.indexOf(wt);
-            if (idx >= 0) arr.splice(idx, 1);
+            arr.splice(idx, 1);
+          } else {
+            arr.push(wt);
           }
           draft.englishFilter.wordTypes = arr;
           inlineWarn = '';
@@ -580,6 +528,14 @@
         });
       });
 
+      const clearPh = container.querySelector('#pq-clear-phonics');
+      if (clearPh) {
+        clearPh.addEventListener('click', function () {
+          draft.englishFilter.phonicsGroups = [];
+          renderSection();
+        });
+      }
+
       container.querySelectorAll('[data-pq-topic]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           const id = btn.getAttribute('data-pq-topic');
@@ -592,11 +548,18 @@
         });
       });
 
+      const clearTp = container.querySelector('#pq-clear-topics');
+      if (clearTp) {
+        clearTp.addEventListener('click', function () {
+          draft.englishFilter.topics = [];
+          renderSection();
+        });
+      }
+
       const prioInp = container.querySelector('#pq-prioritize-wrong');
       if (prioInp) {
         prioInp.addEventListener('change', function () {
           draft.englishFilter.prioritizeWrong = !!prioInp.checked;
-          renderSection();
         });
       }
 
@@ -616,7 +579,7 @@
           if (global.MathBank && global.MathBank.sound && global.MathBank.sound.playPop) {
             global.MathBank.sound.playPop();
           }
-          const msg = '💾 ' + profileName + ' 사막·축구공 출제 설정을 저장하고 동기화했어요!';
+          const msg = '💾 ' + profileName + ' 출제 설정을 저장하고 동기화했어요!';
           showLocalToast(msg);
           onSaved(msg);
         });
@@ -633,7 +596,6 @@
 
   WorldApp.parentQuizUI = {
     mount: mount,
-    PRESETS: PRESETS,
     TOTAL_TARGET: TOTAL_TARGET
   };
 })(window);
