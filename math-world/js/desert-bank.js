@@ -131,7 +131,7 @@
       num: idx + 1,
       id: `EN_${qType}_${entry.id || idx}_${Math.random().toString(36).slice(2, 6)}`,
       kind: 'english', cashReward: 10, subject: '영어', subjectId: 'english',
-      type: 'english_choice', quizType: qType, wordId: entry.id,
+      type: 'english_choice', wordType: qType, quizType: qType, wordId: entry.id,
       word: entry.word, cleanWord: cleanW, meaning: entry.meaning,
       phonicsGroup: entry.phonicsGroup || '', topic: entry.topic || '',
       isReviewWrong: !!entry._isReviewWrong,
@@ -230,24 +230,26 @@
   function normalizeCtx(ctx) {
     ctx = ctx || {};
     const rawQ = ctx.quotas || {};
+    const extraKeys = Object.keys(rawQ).filter((k) => k && k !== 'english' && !TRIVIA_SUBJECTS.includes(k));
+    const triviaKeys = TRIVIA_SUBJECTS.concat(extraKeys);
     const hasCustom = Object.keys(rawQ).length > 0;
     const quotas = {};
     let sum = 0;
-    ['english'].concat(TRIVIA_SUBJECTS).forEach((k) => {
-      quotas[k] = hasCustom ? Math.max(0, Number(rawQ[k]) || 0) : DEFAULT_QUOTAS[k];
+    ['english'].concat(triviaKeys).forEach((k) => {
+      quotas[k] = hasCustom ? Math.max(0, Number(rawQ[k]) || 0) : (DEFAULT_QUOTAS[k] || 0);
       sum += quotas[k];
     });
     if (sum === 0) Object.assign(quotas, DEFAULT_QUOTAS);
 
-    const en = ctx.english || {};
+    const en = ctx.english || ctx.englishFilter || {};
     const phonicsGroups = Array.isArray(en.phonicsGroups) ? en.phonicsGroups : (ctx.phonicsGroups || []);
     const topics = Array.isArray(en.topics) ? en.topics : (ctx.topics || []);
-    const rawT = en.types || en.quizTypes || ctx.englishTypes;
+    const rawT = en.wordTypes || en.types || en.quizTypes || ctx.wordTypes || ctx.englishTypes;
     const englishTypes = typeof rawT === 'string' && EN_TYPES.includes(rawT)
       ? [rawT]
       : (Array.isArray(rawT) && rawT.some((t) => EN_TYPES.includes(t)) ? rawT.filter((t) => EN_TYPES.includes(t)) : EN_TYPES.slice());
-    const prioritizeWrong = Boolean(en.prioritizeWrong != null ? en.prioritizeWrong : ctx.prioritizeWrong);
-    const levelsMap = ctx.levels || {};
+    const prioritizeWrong = Boolean(en.prioritizeWrong != null ? en.prioritizeWrong : (ctx.prioritizeWrong != null ? ctx.prioritizeWrong : true));
+    const levelsMap = ctx.levels || ctx.levelsBySubject || {};
     const defaultLevels = ctx.levelIds || null;
     const configSig = ctx.configSig ? String(ctx.configSig) : JSON.stringify({
       q: quotas, lv: levelsMap, dlv: defaultLevels,
@@ -256,7 +258,7 @@
     });
     return {
       profileId: String(ctx.profileId || 'default'),
-      configSig, quotas, levelsMap, defaultLevels, phonicsGroups, topics, englishTypes,
+      configSig, quotas, triviaKeys, levelsMap, defaultLevels, phonicsGroups, topics, englishTypes,
       prioritizeWrong, wrongWords: ctx.wrongWords || en.wrongWords || [],
       seenIds: Array.isArray(ctx.seenIds) ? ctx.seenIds : []
     };
@@ -266,7 +268,8 @@
     const loader = getLoader();
     const seenSet = Object.fromEntries(cfg.seenIds.map((id) => [id, true]));
     const usedTrivia = new Set(excludeTrivia || []);
-    const tasks = TRIVIA_SUBJECTS.filter((sid) => cfg.quotas[sid] > 0).map((sid) =>
+    const triviaList = Array.isArray(cfg.triviaKeys) && cfg.triviaKeys.length ? cfg.triviaKeys : TRIVIA_SUBJECTS;
+    const tasks = triviaList.filter((sid) => cfg.quotas[sid] > 0).map((sid) =>
       loader.loadTriviaPool(sid, cfg.levelsMap[sid] != null ? cfg.levelsMap[sid] : cfg.defaultLevels)
         .then((pool) => ({ kind: 'trivia', sid, pool }))
     );
@@ -304,7 +307,16 @@
     const cfg = normalizeCtx(ctx);
     let state = sharedDecks.get(cfg.profileId);
     if (!state || state.configSig !== cfg.configSig) {
-      state = { configSig: cfg.configSig, queue: [], resetSeen: false, totalBankSize: 0 };
+      let restoredQueue = [];
+      try {
+        if (WorldApp.state && typeof WorldApp.state.getNonMathDeck === 'function') {
+          const saved = WorldApp.state.getNonMathDeck(cfg.profileId);
+          if (saved && saved.configSig === cfg.configSig && Array.isArray(saved.items) && saved.items.length) {
+            restoredQueue = saved.items.slice();
+          }
+        }
+      } catch (_) {}
+      state = { configSig: cfg.configSig, queue: restoredQueue, resetSeen: false, totalBankSize: 0 };
       sharedDecks.set(cfg.profileId, state);
     }
     const ensure = () => {
@@ -323,6 +335,11 @@
       const taken = state.queue.splice(0, need).map((it, i) => Object.assign({}, it, { num: i + 1 }));
       const resetSeen = state.resetSeen;
       state.resetSeen = false;
+      try {
+        if (WorldApp.state && typeof WorldApp.state.saveNonMathDeck === 'function') {
+          WorldApp.state.saveNonMathDeck({ configSig: state.configSig, items: state.queue }, cfg.profileId);
+        }
+      } catch (_) {}
       return {
         questions: taken, remainingInDeck: state.queue.length,
         configSig: state.configSig, resetSeen, totalBankSize: state.totalBankSize,

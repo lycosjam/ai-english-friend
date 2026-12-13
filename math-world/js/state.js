@@ -89,14 +89,18 @@
     const base = makeDefaultDesertConfig();
     if (!raw || typeof raw !== 'object') return base;
     if (raw.quotas && typeof raw.quotas === 'object') {
-      DESERT_QUOTA_KEYS.forEach(function (k) {
+      const qKeys = uniq(DESERT_QUOTA_KEYS.concat(Object.keys(raw.quotas)));
+      qKeys.forEach(function (k) {
+        if (!k) return;
         if (raw.quotas[k] != null && Number.isFinite(Number(raw.quotas[k]))) {
           base.quotas[k] = Math.max(0, Math.min(16, Math.floor(Number(raw.quotas[k]))));
         }
       });
     }
     if (raw.levelsBySubject && typeof raw.levelsBySubject === 'object') {
-      DESERT_LEVEL_SUBJECTS.forEach(function (subj) {
+      const lKeys = uniq(DESERT_LEVEL_SUBJECTS.concat(Object.keys(raw.levelsBySubject)));
+      lKeys.forEach(function (subj) {
+        if (!subj || subj === 'english') return;
         const arr = Array.isArray(raw.levelsBySubject[subj])
           ? uniq(raw.levelsBySubject[subj].map(function (v) { return String(v || '').trim(); }).filter(Boolean))
           : [];
@@ -1065,7 +1069,13 @@
       const cloudTs = String(cleanCloud.updatedAt || '');
       if (cloudTs && cloudTs > localTs) {
         target.prof.desertConfig = cleanCloud;
+        target.prof.nonMathDeck = { configSig: '', items: [] };
         commitProfileTarget(target);
+        try {
+          if (WorldApp.desertBank && typeof WorldApp.desertBank.resetSharedDeck === 'function') {
+            WorldApp.desertBank.resetSharedDeck(target.id);
+          }
+        } catch (_) {}
         return clone(cleanCloud);
       }
     }
@@ -1085,6 +1095,11 @@
     target.prof.desertConfig = next;
     target.prof.nonMathDeck = { configSig: '', items: [] };
     commitProfileTarget(target);
+    try {
+      if (WorldApp.desertBank && typeof WorldApp.desertBank.resetSharedDeck === 'function') {
+        WorldApp.desertBank.resetSharedDeck(target.id);
+      }
+    } catch (_) {}
     try {
       if (WorldApp.bankBridge && typeof WorldApp.bankBridge.saveDesertConfig === 'function') {
         WorldApp.bankBridge.saveDesertConfig(target.id, next);
@@ -1149,6 +1164,11 @@
     const target = getProfileTarget(pid);
     target.prof.nonMathDeck = { configSig: '', items: [] };
     commitProfileTarget(target);
+    try {
+      if (WorldApp.desertBank && typeof WorldApp.desertBank.resetSharedDeck === 'function') {
+        WorldApp.desertBank.resetSharedDeck(target.id);
+      }
+    } catch (_) {}
     return { configSig: '', items: [] };
   }
 

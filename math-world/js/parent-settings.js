@@ -340,7 +340,11 @@
         WorldApp.parentQuizUI.mount(pqSlot, {
           profileId: activeId,
           profileName: profileName,
-          onSaved: function (msg) { statusNotice = msg; render(); }
+          onSaved: function (msg) {
+            statusNotice = msg;
+            onSettingsChanged();
+            render();
+          }
         });
       }
 

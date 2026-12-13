@@ -2,7 +2,8 @@
    math-world/js/parent-settings-quiz.js · 사막(10) · 축구공(6) 통합 출제 설정 UI
    - WorldApp.parentQuizUI.mount(container, opts)
    - 모바일 세로모드 44px+ 터치 타겟 준수
-   - 로컬 + Firebase 멀티 가족 클라우드(setDesertConfig) 동시 저장 및 덱 초기화
+   - quiz-manifest.json / words-index.json 동적 반영
+   - 로컬 + Firebase 멀티 가족 클라우드(byChild[childId].desert) 동시 저장 및 공유 덱 초기화
    ========================================================= */
 (function (global) {
   'use strict';
@@ -31,13 +32,13 @@
     }
   ];
 
-  const SUBJECT_ROWS = [
+  const DEFAULT_SUBJECT_ROWS = [
     { key: 'english', icon: '🔤', label: '영어', hasLevels: false },
     { key: 'science', icon: '🔬', label: '과학', hasLevels: true },
-    { key: 'society', icon: '🏛️', label: '사회', hasLevels: true },
-    { key: 'history', icon: '📜', label: '한국역사', hasLevels: true },
-    { key: 'general', icon: '🌍', label: '일반상식', hasLevels: true },
-    { key: 'nonsense', icon: '😄', label: '넌센스', hasLevels: true }
+    { key: 'society', icon: '🏘️', label: '사회', hasLevels: true },
+    { key: 'history', icon: '🏛️', label: '한국역사', hasLevels: true },
+    { key: 'general', icon: '💡', label: '일반상식', hasLevels: true },
+    { key: 'nonsense', icon: '😆', label: '넌센스', hasLevels: true }
   ];
 
   const WORD_TYPE_ITEMS = [
@@ -46,7 +47,7 @@
     { id: 'sentence_blank', label: '예문 빈칸' }
   ];
 
-  const DEFAULT_LEVELS = ['1-2학년', '3-4학년', '5-6학년'];
+  const DEFAULT_LEVELS = [{ id: '1-2학년', label: '1-2학년', count: 0 }];
 
   let cachedMeta = null;
   let metaPromise = null;
@@ -85,43 +86,99 @@
       '.pq-step-val { min-width:26px; text-align:center; font-size:16px; font-weight:900; color:#1D4ED8; }',
       '.pq-chips { display:flex; flex-wrap:wrap; gap:6px; }',
       '.pq-chip { min-height:44px; padding:6px 10px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:12px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:4px; }',
+      '.pq-chip small { font-size:10.5px; font-weight:700; opacity:0.78; }',
       '.pq-chip.is-on { background:#DBEAFE; border-color:#2563EB; color:#1D4ED8; }',
       '.pq-eng-details { border:1px solid #CBD5E1; border-radius:12px; background:#FFFFFF; padding:8px 10px; margin-bottom:10px; }',
-      '.pq-eng-summary { min-height:44px; display:flex; align-items:center; justify-content:space-between; font-size:13.5px; font-weight:800; color:#1E293B; cursor:pointer; list-style:none; }',
+      '.pq-eng-summary { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:8px; font-size:13.5px; font-weight:800; color:#1E293B; cursor:pointer; list-style:none; }',
+      '.pq-eng-summary-meta { font-size:11px; font-weight:700; color:#475569; margin-top:2px; }',
       '.pq-eng-body { padding-top:8px; border-top:1px dashed #E2E8F0; display:flex; flex-direction:column; gap:10px; }',
       '.pq-sub-lbl { font-size:12px; font-weight:800; color:#475569; margin-bottom:4px; display:flex; align-items:center; justify-content:space-between; }',
       '.pq-check-list { display:flex; flex-wrap:wrap; gap:6px; }',
       '.pq-check-lbl { min-height:44px; padding:6px 10px; border-radius:10px; border:1.5px solid #CBD5E1; background:#F8FAFC; font-size:12.5px; font-weight:800; color:#0F172A; display:inline-flex; align-items:center; gap:6px; cursor:pointer; }',
       '.pq-check-lbl.is-on { background:#EFF6FF; border-color:#2563EB; color:#1D4ED8; }',
-      '.pq-toggle-row { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12.5px; font-weight:800; color:#92400E; }',
-      '.pq-save-btn { width:100%; min-height:48px; font-size:15px; }'
+      '.pq-toggle-row { min-height:44px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12.5px; font-weight:800; color:#92400E; cursor:pointer; }',
+      '.pq-save-btn { width:100%; min-height:48px; font-size:15px; }',
+      '.pq-save-btn:disabled { opacity:0.45; cursor:not-allowed; }'
     ].join('\n');
     document.head.appendChild(st);
   }
 
-  function extractLevelsBySubject(manifest) {
-    const out = {};
-    SUBJECT_ROWS.forEach(function (r) {
-      if (r.hasLevels) out[r.key] = DEFAULT_LEVELS.slice();
-    });
-    if (!manifest || typeof manifest !== 'object') return out;
-    const subjMap = manifest.subjects || manifest.levelsBySubject || manifest.pools || manifest;
-    SUBJECT_ROWS.forEach(function (r) {
-      if (!r.hasLevels) return;
-      const entry = subjMap[r.key];
-      if (Array.isArray(entry) && entry.length) {
-        out[r.key] = entry.map(function (v) { return typeof v === 'string' ? v : String(v.level || v.id || v.label || ''); }).filter(Boolean);
-      } else if (entry && typeof entry === 'object') {
-        if (Array.isArray(entry.levels) && entry.levels.length) {
-          out[r.key] = entry.levels.map(function (v) { return typeof v === 'string' ? v : String(v.level || v.id || v.label || ''); }).filter(Boolean);
-        } else if (entry.files && typeof entry.files === 'object') {
-          const ks = Object.keys(entry.files).filter(Boolean);
-          if (ks.length) out[r.key] = ks;
+  function normalizeLevelList(rawLevels) {
+    if (!Array.isArray(rawLevels) || !rawLevels.length) return DEFAULT_LEVELS.slice();
+    const out = [];
+    const seen = {};
+    rawLevels.forEach(function (v) {
+      if (typeof v === 'string') {
+        const id = v.trim();
+        if (id && !seen[id]) {
+          seen[id] = true;
+          out.push({ id: id, label: id, count: 0 });
+        }
+      } else if (v && typeof v === 'object') {
+        const id = String(v.id || v.level || v.label || '').trim();
+        if (id && !seen[id]) {
+          seen[id] = true;
+          out.push({
+            id: id,
+            label: String(v.label || v.id || id).trim(),
+            count: Math.max(0, Math.floor(Number(v.count) || 0))
+          });
         }
       }
-      if (!out[r.key] || !out[r.key].length) out[r.key] = DEFAULT_LEVELS.slice();
     });
-    return out;
+    return out.length ? out : DEFAULT_LEVELS.slice();
+  }
+
+  function extractSubjectsAndLevels(manifest) {
+    const rows = [DEFAULT_SUBJECT_ROWS[0]];
+    const levelsBySubject = {};
+    const seenSubj = { english: true };
+
+    if (manifest && Array.isArray(manifest.subjects) && manifest.subjects.length) {
+      manifest.subjects.forEach(function (s) {
+        if (!s || typeof s !== 'object') return;
+        const key = String(s.id || '').trim();
+        if (!key || seenSubj[key]) return;
+        seenSubj[key] = true;
+        rows.push({
+          key: key,
+          icon: String(s.icon || '📚'),
+          label: String(s.label || key),
+          hasLevels: true
+        });
+        levelsBySubject[key] = normalizeLevelList(s.levels);
+      });
+    } else if (manifest && typeof manifest === 'object') {
+      const subjMap = (manifest.subjects && !Array.isArray(manifest.subjects))
+        ? manifest.subjects
+        : (manifest.levelsBySubject || manifest.pools || manifest);
+      DEFAULT_SUBJECT_ROWS.slice(1).forEach(function (r) {
+        seenSubj[r.key] = true;
+        rows.push(r);
+        const entry = subjMap[r.key];
+        if (Array.isArray(entry)) {
+          levelsBySubject[r.key] = normalizeLevelList(entry);
+        } else if (entry && typeof entry === 'object' && Array.isArray(entry.levels)) {
+          levelsBySubject[r.key] = normalizeLevelList(entry.levels);
+        } else if (entry && typeof entry === 'object' && entry.files && typeof entry.files === 'object') {
+          levelsBySubject[r.key] = normalizeLevelList(Object.keys(entry.files));
+        } else {
+          levelsBySubject[r.key] = DEFAULT_LEVELS.slice();
+        }
+      });
+    }
+
+    if (rows.length <= 1) {
+      DEFAULT_SUBJECT_ROWS.slice(1).forEach(function (r) {
+        if (!seenSubj[r.key]) {
+          seenSubj[r.key] = true;
+          rows.push(r);
+          levelsBySubject[r.key] = DEFAULT_LEVELS.slice();
+        }
+      });
+    }
+
+    return { subjectRows: rows, levelsBySubject: levelsBySubject };
   }
 
   function extractWordsIndex(raw) {
@@ -130,38 +187,46 @@
     const seenP = {};
     const seenT = {};
 
-    function addItem(arr, seen, val, label) {
+    function addItem(arr, seen, val, label, count) {
       const id = String(val || '').trim();
       if (!id || seen[id]) return;
       seen[id] = true;
-      arr.push({ id: id, label: String(label || id).trim() });
+      arr.push({
+        id: id,
+        label: String(label || id).trim(),
+        count: Math.max(0, Math.floor(Number(count) || 0))
+      });
     }
 
-    if (!raw || typeof raw !== 'object') return { phonics: phonics, topics: topics };
+    if (!raw || typeof raw !== 'object') return { phonics: phonics, topics: topics, totalCount: 0 };
 
     const pList = raw.phonicsGroups || raw.phonics || [];
     if (Array.isArray(pList)) {
       pList.forEach(function (it) {
-        if (typeof it === 'string') addItem(phonics, seenP, it, it);
-        else if (it && typeof it === 'object') addItem(phonics, seenP, it.id || it.code || it.name || it.label, it.label || it.name || it.id);
+        if (typeof it === 'string') addItem(phonics, seenP, it, it, 0);
+        else if (it && typeof it === 'object') {
+          addItem(phonics, seenP, it.id || it.code || it.name || it.label, it.label || it.name || it.id, it.count);
+        }
       });
     } else if (pList && typeof pList === 'object') {
       Object.keys(pList).forEach(function (k) {
         const v = pList[k];
-        addItem(phonics, seenP, k, (v && v.label) || k);
+        addItem(phonics, seenP, k, (v && v.label) || k, v && v.count);
       });
     }
 
     const tList = raw.topics || raw.themes || [];
     if (Array.isArray(tList)) {
       tList.forEach(function (it) {
-        if (typeof it === 'string') addItem(topics, seenT, it, it);
-        else if (it && typeof it === 'object') addItem(topics, seenT, it.id || it.code || it.name || it.label, it.label || it.name || it.id);
+        if (typeof it === 'string') addItem(topics, seenT, it, it, 0);
+        else if (it && typeof it === 'object') {
+          addItem(topics, seenT, it.id || it.code || it.name || it.label, it.label || it.name || it.id, it.count);
+        }
       });
     } else if (tList && typeof tList === 'object') {
       Object.keys(tList).forEach(function (k) {
         const v = tList[k];
-        addItem(topics, seenT, k, (v && v.label) || k);
+        addItem(topics, seenT, k, (v && v.label) || k, v && v.count);
       });
     }
 
@@ -169,11 +234,15 @@
       const wordsArr = Array.isArray(raw) ? raw : raw.words;
       wordsArr.forEach(function (w) {
         if (!w || typeof w !== 'object') return;
-        if (w.phonicsGroup || w.phonics) addItem(phonics, seenP, w.phonicsGroup || w.phonics, w.phonicsGroup || w.phonics);
-        if (w.topic || w.theme) addItem(topics, seenT, w.topic || w.theme, w.topic || w.theme);
+        if (w.phonicsGroup || w.phonics) addItem(phonics, seenP, w.phonicsGroup || w.phonics, w.phonicsGroup || w.phonics, 0);
+        if (w.topic || w.theme) addItem(topics, seenT, w.topic || w.theme, w.topic || w.theme, 0);
       });
     }
-    return { phonics: phonics, topics: topics };
+    return {
+      phonics: phonics,
+      topics: topics,
+      totalCount: Math.max(0, Math.floor(Number(raw.totalCount) || 0))
+    };
   }
 
   function loadMeta() {
@@ -184,34 +253,63 @@
     const manifestP = (loader && typeof loader.loadManifest === 'function')
       ? Promise.resolve(loader.loadManifest()).catch(function () { return null; })
       : (typeof fetch === 'function'
-        ? fetch('./data/manifest.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+        ? fetch('./data/quiz-manifest.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
         : Promise.resolve(null));
 
-    const wordsP = (loader && typeof loader.loadWordsIndex === 'function')
-      ? Promise.resolve(loader.loadWordsIndex()).catch(function () { return null; })
-      : (typeof fetch === 'function'
-        ? fetch('./data/words-index.json').then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
-        : Promise.resolve(null));
+    const wordsP = (loader && typeof loader.loadEnglishIndex === 'function')
+      ? Promise.resolve(loader.loadEnglishIndex()).catch(function () { return null; })
+      : ((loader && typeof loader.loadWordsIndex === 'function')
+        ? Promise.resolve(loader.loadWordsIndex()).catch(function () { return null; })
+        : (typeof fetch === 'function'
+          ? fetch('./data/english/words-index.json', { cache: 'no-cache' }).then(function (r) { return r.ok ? r.json() : null; }).catch(function () { return null; })
+          : Promise.resolve(null)));
 
     metaPromise = Promise.all([manifestP, wordsP]).then(function (pair) {
+      const parsed = extractSubjectsAndLevels(pair[0]);
       cachedMeta = {
-        levelsBySubject: extractLevelsBySubject(pair[0]),
+        subjectRows: parsed.subjectRows,
+        levelsBySubject: parsed.levelsBySubject,
         wordsIndex: extractWordsIndex(pair[1])
       };
       return cachedMeta;
+    }).catch(function () {
+      metaPromise = null;
+      const fallback = extractSubjectsAndLevels(null);
+      return {
+        subjectRows: fallback.subjectRows,
+        levelsBySubject: fallback.levelsBySubject,
+        wordsIndex: { phonics: [], topics: [], totalCount: 0 }
+      };
     });
     return metaPromise;
   }
 
-  function calcTotal(quotas) {
-    return SUBJECT_ROWS.reduce(function (sum, r) {
+  function calcTotal(quotas, subjectRows) {
+    return (subjectRows || DEFAULT_SUBJECT_ROWS).reduce(function (sum, r) {
       return sum + Math.max(0, Math.floor(Number(quotas[r.key]) || 0));
     }, 0);
   }
 
-  function matchesPreset(quotas, preset) {
-    return SUBJECT_ROWS.every(function (r) {
+  function matchesPreset(quotas, preset, subjectRows) {
+    return (subjectRows || DEFAULT_SUBJECT_ROWS).every(function (r) {
       return Number(quotas[r.key] || 0) === Number(preset.quotas[r.key] || 0);
+    });
+  }
+
+  function reconcileDraftWithMeta(draft, meta) {
+    if (!draft || !meta) return;
+    draft.quotas = draft.quotas || {};
+    draft.levelsBySubject = draft.levelsBySubject || {};
+    (meta.subjectRows || DEFAULT_SUBJECT_ROWS).forEach(function (r) {
+      if (draft.quotas[r.key] == null || !Number.isFinite(Number(draft.quotas[r.key]))) {
+        draft.quotas[r.key] = 0;
+      }
+      if (!r.hasLevels) return;
+      const avail = meta.levelsBySubject[r.key] || DEFAULT_LEVELS;
+      const availIds = avail.map(function (lv) { return lv.id; });
+      const cur = Array.isArray(draft.levelsBySubject[r.key]) ? draft.levelsBySubject[r.key] : [];
+      const valid = cur.filter(function (id) { return availIds.indexOf(id) >= 0; });
+      draft.levelsBySubject[r.key] = valid.length ? valid : [availIds[0] || '1-2학년'];
     });
   }
 
@@ -247,24 +345,28 @@
     let draft = clone(initial);
     let engDetailsOpen = false;
     let inlineWarn = '';
+    const defaultParsed = extractSubjectsAndLevels(null);
     let meta = cachedMeta || {
-      levelsBySubject: extractLevelsBySubject(null),
-      wordsIndex: { phonics: [], topics: [] }
+      subjectRows: defaultParsed.subjectRows,
+      levelsBySubject: defaultParsed.levelsBySubject,
+      wordsIndex: { phonics: [], topics: [], totalCount: 0 }
     };
+    reconcileDraftWithMeta(draft, meta);
 
     function renderSection() {
-      const total = calcTotal(draft.quotas);
+      const subjectRows = meta.subjectRows || DEFAULT_SUBJECT_ROWS;
+      const total = calcTotal(draft.quotas, subjectRows);
       const diff = total - TOTAL_TARGET;
       const isOk = diff === 0;
       const sumNote = isOk
         ? '✅ 저장 가능'
-        : (diff < 0 ? ('⚠️ ' + Math.abs(diff) + '문항 부족') : ('⚠️ ' + diff + '문항 초과'));
+        : (diff < 0 ? ('⚠️ ' + Math.abs(diff) + '문항 부족 (합계 16 필요)') : ('⚠️ ' + diff + '문항 초과 (합계 16 필요)'));
       const wrongWords = (WorldApp.state && typeof WorldApp.state.getWrongWords === 'function')
         ? WorldApp.state.getWrongWords(profileId)
         : [];
 
       const presetsHtml = PRESETS.map(function (p) {
-        const active = matchesPreset(draft.quotas, p) ? ' is-active' : '';
+        const active = matchesPreset(draft.quotas, p, subjectRows) ? ' is-active' : '';
         return (
           '<button type="button" class="pq-preset-btn' + active + '" data-pq-preset="' + p.id + '">' +
             '<span>' + esc(p.label) + '</span>' +
@@ -273,17 +375,18 @@
         );
       }).join('');
 
-      const rowsHtml = SUBJECT_ROWS.map(function (r) {
+      const rowsHtml = subjectRows.map(function (r) {
         const val = Math.max(0, Math.floor(Number(draft.quotas[r.key]) || 0));
         let chipsHtml = '';
         if (r.hasLevels) {
           const avail = meta.levelsBySubject[r.key] || DEFAULT_LEVELS;
-          const selected = Array.isArray(draft.levelsBySubject[r.key]) ? draft.levelsBySubject[r.key] : ['1-2학년'];
+          const selected = Array.isArray(draft.levelsBySubject[r.key]) ? draft.levelsBySubject[r.key] : [avail[0].id];
           chipsHtml =
             '<div class="pq-chips">' +
               avail.map(function (lv) {
-                const on = selected.indexOf(lv) >= 0;
-                return '<button type="button" class="pq-chip' + (on ? ' is-on' : '') + '" data-pq-level="' + esc(lv) + '" data-pq-subj="' + r.key + '">' + esc(lv) + '</button>';
+                const on = selected.indexOf(lv.id) >= 0;
+                const cntTxt = lv.count > 0 ? (' <small>(' + lv.count + ')</small>') : '';
+                return '<button type="button" class="pq-chip' + (on ? ' is-on' : '') + '" data-pq-level="' + esc(lv.id) + '" data-pq-subj="' + esc(r.key) + '">' + esc(lv.label) + cntTxt + '</button>';
               }).join('') +
             '</div>';
         }
@@ -292,9 +395,9 @@
             '<div class="pq-row-top">' +
               '<span class="pq-subj-name">' + r.icon + ' ' + esc(r.label) + '</span>' +
               '<div class="pq-stepper">' +
-                '<button type="button" class="pq-step-btn" data-pq-step="-1" data-pq-subj="' + r.key + '"' + (val <= 0 ? ' disabled' : '') + ' aria-label="' + esc(r.label) + ' 줄이기">−</button>' +
+                '<button type="button" class="pq-step-btn" data-pq-step="-1" data-pq-subj="' + esc(r.key) + '"' + (val <= 0 ? ' disabled' : '') + ' aria-label="' + esc(r.label) + ' 줄이기">−</button>' +
                 '<span class="pq-step-val">' + val + '</span>' +
-                '<button type="button" class="pq-step-btn" data-pq-step="1" data-pq-subj="' + r.key + '"' + (val >= TOTAL_TARGET ? ' disabled' : '') + ' aria-label="' + esc(r.label) + ' 늘리기">+</button>' +
+                '<button type="button" class="pq-step-btn" data-pq-step="1" data-pq-subj="' + esc(r.key) + '"' + (val >= TOTAL_TARGET ? ' disabled' : '') + ' aria-label="' + esc(r.label) + ' 늘리기">+</button>' +
               '</div>' +
             '</div>' +
             chipsHtml +
@@ -317,17 +420,25 @@
       const phonicsHtml = phonicsList.length
         ? phonicsList.map(function (it) {
           const on = ef.phonicsGroups.indexOf(it.id) >= 0;
-          return '<button type="button" class="pq-chip' + (on ? ' is-on' : '') + '" data-pq-phonics="' + esc(it.id) + '">' + esc(it.label) + '</button>';
+          const cntTxt = it.count > 0 ? (' <small>(' + it.count + ')</small>') : '';
+          return '<button type="button" class="pq-chip' + (on ? ' is-on' : '') + '" data-pq-phonics="' + esc(it.id) + '">' + esc(it.label) + cntTxt + '</button>';
         }).join('')
-        : '<span style="font-size:12px;color:#64748B;">전체 파닉스 음가 자동 출제</span>';
+        : '<span style="font-size:12px;color:#64748B;">파닉스 목록 불러오는 중... (미선택 시 전체)</span>';
 
       const topicsList = meta.wordsIndex.topics || [];
       const topicsHtml = topicsList.length
         ? topicsList.map(function (it) {
           const on = ef.topics.indexOf(it.id) >= 0;
-          return '<button type="button" class="pq-chip' + (on ? ' is-on' : '') + '" data-pq-topic="' + esc(it.id) + '">' + esc(it.label) + '</button>';
+          const cntTxt = it.count > 0 ? (' <small>(' + it.count + ')</small>') : '';
+          return '<button type="button" class="pq-chip' + (on ? ' is-on' : '') + '" data-pq-topic="' + esc(it.id) + '">' + esc(it.label) + cntTxt + '</button>';
         }).join('')
-        : '<span style="font-size:12px;color:#64748B;">전체 테마 자동 출제</span>';
+        : '<span style="font-size:12px;color:#64748B;">테마 목록 불러오는 중... (미선택 시 전체)</span>';
+
+      const engSummaryMeta =
+        '유형 ' + ef.wordTypes.length + '개 · ' +
+        '파닉스 ' + (ef.phonicsGroups.length ? (ef.phonicsGroups.length + '개') : '전체') + ' · ' +
+        '테마 ' + (ef.topics.length ? (ef.topics.length + '개') : '전체') + ' · ' +
+        '오답복습 ' + (ef.prioritizeWrong !== false ? 'ON' : 'OFF') + ' (' + wrongWords.length + ')';
 
       container.innerHTML =
         '<div class="setting-section" id="pq-root-section">' +
@@ -341,7 +452,13 @@
           '</div>' +
           '<div class="pq-rows">' + rowsHtml + '</div>' +
           '<details class="pq-eng-details" id="pq-eng-details"' + (engDetailsOpen ? ' open' : '') + '>' +
-            '<summary class="pq-eng-summary"><span>🔤 영어 세부 필터 (유형 · 파닉스 · 테마 · 오답)</span><span>' + (engDetailsOpen ? '▲' : '▼') + '</span></summary>' +
+            '<summary class="pq-eng-summary">' +
+              '<div>' +
+                '<div>🔤 영어 세부 필터 (유형 · 파닉스 · 테마 · 오답)</div>' +
+                '<div class="pq-eng-summary-meta">' + esc(engSummaryMeta) + '</div>' +
+              '</div>' +
+              '<span id="pq-eng-arrow">' + (engDetailsOpen ? '▲' : '▼') + '</span>' +
+            '</summary>' +
             '<div class="pq-eng-body">' +
               '<div>' +
                 '<div class="pq-sub-lbl"><span>출제 유형 (최소 1개 유지)</span></div>' +
@@ -363,17 +480,20 @@
           '</details>' +
           (inlineWarn ? '<div style="font-size:12px;font-weight:800;color:#DC2626;margin-bottom:8px;text-align:center;">' + esc(inlineWarn) + '</div>' : '') +
           '<button type="button" class="w-primary-btn is-green pq-save-btn" id="pq-save-btn"' + (isOk ? '' : ' disabled') + '>💾 출제 설정 저장</button>' +
-          '<div class="mini-hint">• 저장하면 이 기기와 클라우드에 동기화되고, 기존 사막·축구공 공유 덱이 새 설정으로 초기화됩니다.</div>' +
+          '<div class="mini-hint">• 합계가 정확히 16문항일 때 저장되며, 이 기기와 클라우드에 동기화되고 사막·축구공 공유 덱이 새 설정으로 즉시 갱신됩니다.</div>' +
         '</div>';
 
       bindEvents();
     }
 
     function bindEvents() {
+      const subjectRows = meta.subjectRows || DEFAULT_SUBJECT_ROWS;
       const detailsEl = container.querySelector('#pq-eng-details');
       if (detailsEl) {
         detailsEl.addEventListener('toggle', function () {
           engDetailsOpen = !!detailsEl.open;
+          const arrow = container.querySelector('#pq-eng-arrow');
+          if (arrow) arrow.textContent = engDetailsOpen ? '▲' : '▼';
         });
       }
 
@@ -382,7 +502,11 @@
           const pid = btn.getAttribute('data-pq-preset');
           const found = PRESETS.find(function (p) { return p.id === pid; });
           if (!found) return;
-          draft.quotas = clone(found.quotas);
+          const nextQuotas = {};
+          subjectRows.forEach(function (r) {
+            nextQuotas[r.key] = Number(found.quotas[r.key] || 0);
+          });
+          draft.quotas = nextQuotas;
           inlineWarn = '';
           renderSection();
         });
@@ -403,7 +527,8 @@
         btn.addEventListener('click', function () {
           const subj = btn.getAttribute('data-pq-subj');
           const lv = btn.getAttribute('data-pq-level');
-          const arr = Array.isArray(draft.levelsBySubject[subj]) ? draft.levelsBySubject[subj].slice() : ['1-2학년'];
+          const avail = meta.levelsBySubject[subj] || DEFAULT_LEVELS;
+          const arr = Array.isArray(draft.levelsBySubject[subj]) ? draft.levelsBySubject[subj].slice() : [avail[0].id];
           const idx = arr.indexOf(lv);
           if (idx >= 0) {
             if (arr.length <= 1) {
@@ -471,18 +596,22 @@
       if (prioInp) {
         prioInp.addEventListener('change', function () {
           draft.englishFilter.prioritizeWrong = !!prioInp.checked;
+          renderSection();
         });
       }
 
       const saveBtn = container.querySelector('#pq-save-btn');
       if (saveBtn) {
         saveBtn.addEventListener('click', function () {
-          if (calcTotal(draft.quotas) !== TOTAL_TARGET) return;
+          if (calcTotal(draft.quotas, subjectRows) !== TOTAL_TARGET) return;
           if (WorldApp.state && typeof WorldApp.state.setDesertConfig === 'function') {
             WorldApp.state.setDesertConfig(profileId, draft);
           }
           if (WorldApp.state && typeof WorldApp.state.clearNonMathDeck === 'function') {
             WorldApp.state.clearNonMathDeck(profileId);
+          }
+          if (WorldApp.desertBank && typeof WorldApp.desertBank.resetSharedDeck === 'function') {
+            WorldApp.desertBank.resetSharedDeck(profileId);
           }
           if (global.MathBank && global.MathBank.sound && global.MathBank.sound.playPop) {
             global.MathBank.sound.playPop();
@@ -497,6 +626,7 @@
     renderSection();
     loadMeta().then(function (loaded) {
       meta = loaded;
+      reconcileDraftWithMeta(draft, meta);
       if (container.isConnected) renderSection();
     });
   }
