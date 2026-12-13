@@ -157,7 +157,30 @@
     let statusNotice = '';
     let openAcc = { profile: true, myhome: false, equip: false, backup: false, tts: false };
 
+    root.innerHTML =
+      '<div class="w-backdrop">' +
+        '<div class="w-modal settings-modal" role="dialog" aria-modal="true" aria-label="부모님 설정">' +
+          '<div class="w-modal-head">' +
+            '<h2 class="w-modal-title">⚙️ 부모님 관리 설정</h2>' +
+            '<button type="button" class="w-close-btn" id="set-close">✕</button>' +
+          '</div>' +
+          '<div class="w-modal-body">' +
+            '<div id="ps-body-inner"></div>' +
+            '<button type="button" class="w-primary-btn is-blue ps-btn-fix" id="set-done" style="width:100%;margin-top:8px;">설정 닫기</button>' +
+          '</div>' +
+        '</div>' +
+      '</div>';
+
+    const closeFn = function () {
+      root.innerHTML = '';
+      onClosed();
+    };
+    document.getElementById('set-close').addEventListener('click', closeFn);
+    document.getElementById('set-done').addEventListener('click', closeFn);
+
     function render() {
+      const bodyInner = document.getElementById('ps-body-inner');
+      if (!bodyInner) return;
       const profiles = WorldApp.state.getProfiles();
       const activeId = WorldApp.state.getActiveProfileId();
       const profileName = WorldApp.state.getProfileName();
@@ -363,22 +386,11 @@
           '</details>';
       }
 
-      root.innerHTML =
-        '<div class="w-backdrop">' +
-          '<div class="w-modal settings-modal" role="dialog" aria-modal="true" aria-label="부모님 설정">' +
-            '<div class="w-modal-head">' +
-              '<h2 class="w-modal-title">⚙️ 부모님 관리 설정</h2>' +
-              '<button type="button" class="w-close-btn" id="set-close">✕</button>' +
-            '</div>' +
-            '<div class="w-modal-body">' +
-              childBarHtml +
-              tabBarHtml +
-              (statusNotice ? '<div class="ps-notice">' + statusNotice + '</div>' : '') +
-              tabBodyHtml +
-              '<button type="button" class="w-primary-btn is-blue ps-btn-fix" id="set-done" style="width:100%;margin-top:8px;">설정 닫기</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
+      bodyInner.innerHTML =
+        childBarHtml +
+        tabBarHtml +
+        (statusNotice ? '<div class="ps-notice">' + statusNotice + '</div>' : '') +
+        tabBodyHtml;
 
       // 상단 아이 프로필 전환
       root.querySelectorAll('[data-profile-id]').forEach(function (b) {
@@ -674,13 +686,6 @@
           render();
         });
       }
-
-      const closeFn = function () {
-        root.innerHTML = '';
-        onClosed();
-      };
-      document.getElementById('set-close').addEventListener('click', closeFn);
-      document.getElementById('set-done').addEventListener('click', closeFn);
     }
 
     render();

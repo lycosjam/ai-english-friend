@@ -79,7 +79,8 @@
         phonicsGroups: [],
         topics: [],
         wordTypes: ['en_to_ko', 'ko_to_en', 'sentence_blank'],
-        prioritizeWrong: true
+        prioritizeWrong: true,
+        dailyWordLimit: 5
       },
       updatedAt: ''
     };
@@ -120,6 +121,9 @@
         : [];
       base.englishFilter.wordTypes = wt.length ? wt : DESERT_WORD_TYPES.slice();
       base.englishFilter.prioritizeWrong = ef.prioritizeWrong !== false;
+      if (ef.dailyWordLimit != null && Number.isFinite(Number(ef.dailyWordLimit))) {
+        base.englishFilter.dailyWordLimit = Math.max(0, Math.min(20, Math.floor(Number(ef.dailyWordLimit))));
+      }
     }
     base.updatedAt = raw.updatedAt ? String(raw.updatedAt) : '';
     return base;

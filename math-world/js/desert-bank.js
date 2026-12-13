@@ -165,8 +165,94 @@
     });
   }
 
+  function getTodayDateKey() {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  }
+
+  function getDailyWordPool(limit, filtered, allWords, opts) {
+    const n = Math.max(1, Math.min(20, Math.floor(Number(limit) || 0)));
+    const today = getTodayDateKey();
+    const pid = String(opts.profileId || 'p1');
+    const filterSig = JSON.stringify({
+      n,
+      pg: (opts.phonicsGroups || []).slice().sort(),
+      tp: (opts.topics || []).slice().sort(),
+      sbOnly: opts.englishTypes && opts.englishTypes.length === 1 && opts.englishTypes[0] === 'sentence_blank'
+    });
+    const sKey = 'mw_desert_daily_pool_v3_' + pid;
+
+    try {
+      const saved = JSON.parse((global.localStorage && global.localStorage.getItem(sKey)) || 'null');
+      if (saved && saved.date === today && saved.filterSig === filterSig && Array.isArray(saved.words) && saved.words.length === n) {
+        const wrongSet = new Set(opts.prioritizeWrong ? extractWrongKeys(opts.wrongWords) : []);
+        const resolved = saved.words
+          .map((wk) => allWords.find((w) => wordKey(w.word) === wordKey(wk)))
+          .filter(Boolean)
+          .map((w) => (wrongSet.has(wordKey(w.word)) ? Object.assign({}, w, { _isReviewWrong: true }) : w));
+        if (resolved.length === n) return resolved;
+      }
+    } catch (_) {}
+
+    const picked = [];
+    const used = new Set();
+    if (opts.prioritizeWrong) {
+      const wSet = new Set(extractWrongKeys(opts.wrongWords));
+      if (wSet.size) {
+        let cands = filtered.filter((w) => wSet.has(wordKey(w.word)) && !used.has(wordKey(w.word)));
+        if (!cands.length) cands = allWords.filter((w) => wSet.has(wordKey(w.word)) && !used.has(wordKey(w.word)));
+        shuffle(cands).slice(0, Math.min(n, Math.ceil(n * 0.5))).forEach((w) => {
+          used.add(wordKey(w.word));
+          picked.push(Object.assign({}, w, { _isReviewWrong: true }));
+        });
+      }
+    }
+    const fill = (pool) => {
+      for (const w of shuffle(pool)) {
+        if (picked.length >= n) break;
+        const k = wordKey(w.word);
+        if (!used.has(k)) { used.add(k); picked.push(w); }
+      }
+    };
+    if (opts.englishTypes && opts.englishTypes.length === 1 && opts.englishTypes[0] === 'sentence_blank' && picked.length < n) {
+      fill(filtered.filter((w) => w.hasGoodSentence));
+    }
+    if (picked.length < n) fill(filtered);
+    if (picked.length < n) fill(allWords);
+
+    const finalPool = picked.slice(0, n);
+    try {
+      if (global.localStorage && finalPool.length) {
+        global.localStorage.setItem(sKey, JSON.stringify({
+          date: today,
+          filterSig,
+          words: finalPool.map((w) => w.word)
+        }));
+      }
+    } catch (_) {}
+    return finalPool;
+  }
+
   function selectEnglishEntries(quota, filtered, allWords, opts, excludeKeys) {
     if (quota <= 0 || !allWords.length) return [];
+
+    // 하루 지정 영단어 수 제한이 켜져 있으면(>0) 오늘 고정된 N개 단어만 반복 출제
+    const dailyLimit = Math.max(0, Math.floor(Number(opts.dailyWordLimit) || 0));
+    if (dailyLimit > 0) {
+      const dailyPool = getDailyWordPool(dailyLimit, filtered, allWords, opts);
+      if (dailyPool.length) {
+        const picked = [];
+        while (picked.length < quota) {
+          const batch = shuffle(dailyPool);
+          for (const w of batch) {
+            if (picked.length >= quota) break;
+            picked.push(w);
+          }
+        }
+        return picked.slice(0, quota);
+      }
+    }
+
     const picked = [];
     const used = new Set(excludeKeys || []);
     if (opts.prioritizeWrong) {
@@ -249,17 +335,22 @@
       ? [rawT]
       : (Array.isArray(rawT) && rawT.some((t) => EN_TYPES.includes(t)) ? rawT.filter((t) => EN_TYPES.includes(t)) : EN_TYPES.slice());
     const prioritizeWrong = Boolean(en.prioritizeWrong != null ? en.prioritizeWrong : (ctx.prioritizeWrong != null ? ctx.prioritizeWrong : true));
+    const rawDaily = en.dailyWordLimit != null ? en.dailyWordLimit : ctx.dailyWordLimit;
+    const dailyWordLimit = rawDaily != null && Number.isFinite(Number(rawDaily))
+      ? Math.max(0, Math.min(20, Math.floor(Number(rawDaily))))
+      : 5;
     const levelsMap = ctx.levels || ctx.levelsBySubject || {};
     const defaultLevels = ctx.levelIds || null;
     const configSig = ctx.configSig ? String(ctx.configSig) : JSON.stringify({
       q: quotas, lv: levelsMap, dlv: defaultLevels,
       pg: phonicsGroups.slice().sort(), tp: topics.slice().sort(),
-      et: englishTypes.slice().sort(), pw: prioritizeWrong
+      et: englishTypes.slice().sort(), pw: prioritizeWrong, dl: dailyWordLimit,
+      day: dailyWordLimit > 0 ? getTodayDateKey() : ''
     });
     return {
       profileId: String(ctx.profileId || 'default'),
       configSig, quotas, triviaKeys, levelsMap, defaultLevels, phonicsGroups, topics, englishTypes,
-      prioritizeWrong, wrongWords: ctx.wrongWords || en.wrongWords || [],
+      prioritizeWrong, dailyWordLimit, wrongWords: ctx.wrongWords || en.wrongWords || [],
       seenIds: Array.isArray(ctx.seenIds) ? ctx.seenIds : []
     };
   }

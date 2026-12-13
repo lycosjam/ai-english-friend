@@ -1,8 +1,8 @@
 /* =========================================================
    math-world/js/parent-settings-quiz.js · 사막(10) · 축구공(6) 통합 출제 설정 UI
    - WorldApp.parentQuizUI.mount(container, opts)
-   - 단순·직관형 모바일 컴팩트 레이아웃 (프리셋 제거, 접이식 스크롤 필터)
-   - quiz-manifest.json / words-index.json 동적 반영 (미취학·1-2학년 등 다중 선택)
+   - 1줄 영역 행: [과목명] [< 단계 >] [- 숫자 +]
+   - 하루 영단어 노출 개수 지정(dailyWordLimit) + 영어 세부 필터
    - 로컬 + Firebase 멀티 가족 클라우드(byChild[childId].desert) 동시 저장 및 공유 덱 초기화
    ========================================================= */
 (function (global) {
@@ -52,32 +52,32 @@
       '.pq-sum-bar { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:9px 12px; border-radius:12px; font-size:13px; font-weight:800; }',
       '.pq-sum-bar.is-ok { background:#DCFCE7; color:#166534; border:1px solid #86EFAC; }',
       '.pq-sum-bar.is-err { background:#FEF2F2; color:#B91C1C; border:1px solid #FCA5A5; }',
-      '.pq-rows { display:flex; flex-direction:column; gap:6px; }',
-      '.pq-row { padding:7px 10px; border-radius:11px; background:#F8FAFC; border:1px solid #E2E8F0; display:flex; flex-direction:column; gap:6px; }',
-      '.pq-row-top { display:flex; align-items:center; justify-content:space-between; gap:8px; }',
-      '.pq-subj-left { display:flex; align-items:center; gap:6px; min-width:0; flex-wrap:wrap; }',
-      '.pq-subj-name { font-size:13.5px; font-weight:800; color:#0F172A; display:inline-flex; align-items:center; gap:4px; }',
-      '.pq-single-lv { font-size:11px; font-weight:700; color:#1D4ED8; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:999px; padding:2px 7px; }',
-      '.pq-stepper { display:inline-flex; align-items:center; gap:4px; flex-shrink:0; }',
-      '.pq-step-btn { min-width:36px; min-height:36px; border-radius:9px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:17px; font-weight:900; cursor:pointer; line-height:1; }',
+      '.pq-rows { display:flex; flex-direction:column; gap:5px; }',
+      '.pq-row { padding:6px 8px; border-radius:11px; background:#F8FAFC; border:1px solid #E2E8F0; display:flex; align-items:center; justify-content:space-between; gap:6px; }',
+      '.pq-subj-name { font-size:13px; font-weight:800; color:#0F172A; display:inline-flex; align-items:center; gap:3px; white-space:nowrap; min-width:68px; flex-shrink:0; }',
+      '.pq-lv-nav { display:inline-flex; align-items:center; gap:2px; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:9px; padding:2px; flex-shrink:0; }',
+      '.pq-lv-arrow { width:26px; height:28px; border:none; border-radius:7px; background:#FFFFFF; color:#1D4ED8; font-size:14px; font-weight:900; cursor:pointer; display:inline-flex; align-items:center; justify-content:center; padding:0; }',
+      '.pq-lv-arrow:active { background:#DBEAFE; }',
+      '.pq-lv-label { min-width:52px; text-align:center; font-size:11.5px; font-weight:800; color:#1D4ED8; padding:0 3px; white-space:nowrap; }',
+      '.pq-lv-static { font-size:11px; font-weight:700; color:#1D4ED8; background:#EFF6FF; border:1px solid #BFDBFE; border-radius:8px; padding:4px 7px; white-space:nowrap; }',
+      '.pq-stepper { display:inline-flex; align-items:center; gap:3px; flex-shrink:0; }',
+      '.pq-step-btn { width:32px; height:32px; border-radius:8px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#0F172A; font-size:16px; font-weight:900; cursor:pointer; line-height:1; padding:0; }',
       '.pq-step-btn:disabled { opacity:0.35; cursor:not-allowed; }',
-      '.pq-step-val { min-width:24px; text-align:center; font-size:15px; font-weight:900; color:#1D4ED8; }',
-      '.pq-lv-chips { display:flex; flex-wrap:wrap; gap:5px; }',
-      '.pq-lv-chip { min-height:32px; padding:4px 10px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#475569; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:3px; }',
-      '.pq-lv-chip small { font-size:10px; opacity:0.75; }',
-      '.pq-lv-chip.is-on { background:#DBEAFE; border-color:#2563EB; color:#1D4ED8; }',
+      '.pq-step-val { min-width:22px; text-align:center; font-size:14.5px; font-weight:900; color:#1D4ED8; }',
       '.pq-eng-card { border:1px solid #CBD5E1; border-radius:12px; background:#FFFFFF; padding:10px; display:flex; flex-direction:column; gap:8px; }',
       '.pq-eng-title { font-size:13px; font-weight:800; color:#1E293B; display:flex; align-items:center; justify-content:space-between; }',
+      '.pq-daily-row { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 9px; border-radius:10px; background:#F0F9FF; border:1px solid #BAE6FD; font-size:12.5px; font-weight:800; color:#0369A1; }',
+      '.pq-daily-val { min-width:48px; text-align:center; font-size:13px; font-weight:900; color:#0284C7; }',
       '.pq-seg-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:5px; }',
-      '.pq-seg-btn { min-height:38px; padding:5px 4px; border-radius:9px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#475569; font-size:12px; font-weight:800; cursor:pointer; text-align:center; }',
+      '.pq-seg-btn { min-height:36px; padding:5px 4px; border-radius:9px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#475569; font-size:11.5px; font-weight:800; cursor:pointer; text-align:center; }',
       '.pq-seg-btn.is-on { background:#DBEAFE; border-color:#2563EB; color:#1D4ED8; }',
-      '.pq-toggle-row { min-height:40px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 10px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12.5px; font-weight:800; color:#92400E; cursor:pointer; }',
-      '.pq-sub-details { border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; padding:6px 9px; }',
-      '.pq-sub-summary { min-height:34px; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12.5px; font-weight:800; color:#334155; cursor:pointer; list-style:none; }',
+      '.pq-toggle-row { min-height:38px; display:flex; align-items:center; justify-content:space-between; gap:8px; padding:6px 9px; border-radius:10px; background:#FFFBEB; border:1px solid #FDE68A; font-size:12.5px; font-weight:800; color:#92400E; cursor:pointer; }',
+      '.pq-sub-details { border:1px solid #E2E8F0; border-radius:10px; background:#F8FAFC; padding:5px 9px; }',
+      '.pq-sub-summary { min-height:32px; display:flex; align-items:center; justify-content:space-between; gap:6px; font-size:12.5px; font-weight:800; color:#334155; cursor:pointer; list-style:none; }',
       '.pq-sub-summary::-webkit-details-marker { display:none; }',
       '.pq-sub-right { display:inline-flex; align-items:center; gap:6px; font-size:11.5px; color:#2563EB; }',
-      '.pq-chip-scroll { margin-top:7px; padding-top:7px; border-top:1px dashed #CBD5E1; max-height:165px; overflow-y:auto; display:flex; flex-wrap:wrap; gap:5px; }',
-      '.pq-chip { min-height:32px; padding:4px 9px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:3px; }',
+      '.pq-chip-scroll { margin-top:7px; padding-top:7px; border-top:1px dashed #CBD5E1; max-height:160px; overflow-y:auto; display:flex; flex-wrap:wrap; gap:5px; }',
+      '.pq-chip { min-height:30px; padding:4px 9px; border-radius:999px; border:1.5px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:11.5px; font-weight:800; cursor:pointer; display:inline-flex; align-items:center; gap:3px; }',
       '.pq-chip small { font-size:10px; font-weight:700; opacity:0.72; }',
       '.pq-chip.is-on { background:#DBEAFE; border-color:#2563EB; color:#1D4ED8; }',
       '.pq-clear-btn { margin-top:6px; border:none; background:none; color:#64748B; font-size:11.5px; font-weight:800; text-decoration:underline; cursor:pointer; padding:2px 0; align-self:flex-end; }',
@@ -267,10 +267,44 @@
     }, 0);
   }
 
+  function buildLevelChoices(avail) {
+    const list = (avail || DEFAULT_LEVELS).map(function (lv) {
+      return { key: lv.id, label: lv.label, ids: [lv.id] };
+    });
+    if (list.length >= 2) {
+      list.push({
+        key: '__all__',
+        label: '전체',
+        ids: avail.map(function (lv) { return lv.id; })
+      });
+    }
+    return list;
+  }
+
+  function findLevelChoiceIndex(selectedIds, choices) {
+    const sel = Array.isArray(selectedIds) ? selectedIds : [];
+    if (choices.length > 1 && sel.length >= choices.length - 1 && choices[choices.length - 1].key === '__all__') {
+      return choices.length - 1;
+    }
+    const first = sel[0];
+    const idx = choices.findIndex(function (c) { return c.key === first; });
+    return idx >= 0 ? idx : 0;
+  }
+
   function reconcileDraftWithMeta(draft, meta) {
     if (!draft || !meta) return;
     draft.quotas = draft.quotas || {};
     draft.levelsBySubject = draft.levelsBySubject || {};
+    draft.englishFilter = draft.englishFilter || {
+      phonicsGroups: [],
+      topics: [],
+      wordTypes: ['en_to_ko', 'ko_to_en', 'sentence_blank'],
+      prioritizeWrong: true,
+      dailyWordLimit: 5
+    };
+    if (draft.englishFilter.dailyWordLimit == null || !Number.isFinite(Number(draft.englishFilter.dailyWordLimit))) {
+      draft.englishFilter.dailyWordLimit = 5;
+    }
     (meta.subjectRows || DEFAULT_SUBJECT_ROWS).forEach(function (r) {
       if (draft.quotas[r.key] == null || !Number.isFinite(Number(draft.quotas[r.key]))) {
         draft.quotas[r.key] = 0;
@@ -309,7 +343,7 @@
       : {
         quotas: { english: 6, science: 2, society: 2, history: 2, general: 2, nonsense: 2 },
         levelsBySubject: { science: ['1-2학년'], society: ['1-2학년'], history: ['1-2학년'], general: ['1-2학년'], nonsense: ['1-2학년'] },
-        englishFilter: { phonicsGroups: [], topics: [], wordTypes: ['en_to_ko', 'ko_to_en', 'sentence_blank'], prioritizeWrong: true },
+        englishFilter: { phonicsGroups: [], topics: [], wordTypes: ['en_to_ko', 'ko_to_en', 'sentence_blank'], prioritizeWrong: true, dailyWordLimit: 5 },
         updatedAt: ''
       };
 
@@ -339,43 +373,39 @@
 
       const rowsHtml = subjectRows.map(function (r) {
         const val = Math.max(0, Math.floor(Number(draft.quotas[r.key]) || 0));
-        let singleBadge = '';
-        let chipsHtml = '';
+        let lvHtml = '';
         if (r.hasLevels) {
           const avail = meta.levelsBySubject[r.key] || DEFAULT_LEVELS;
-          const selected = Array.isArray(draft.levelsBySubject[r.key]) ? draft.levelsBySubject[r.key] : [avail[0].id];
-          if (avail.length <= 1) {
-            singleBadge = '<span class="pq-single-lv">' + esc(avail[0].label) + '</span>';
+          const choices = buildLevelChoices(avail);
+          if (choices.length <= 1) {
+            lvHtml = '<span class="pq-lv-static">' + esc(choices[0].label) + '</span>';
           } else {
-            chipsHtml =
-              '<div class="pq-lv-chips">' +
-                avail.map(function (lv) {
-                  const on = selected.indexOf(lv.id) >= 0;
-                  const cntTxt = lv.count > 0 ? (' <small>(' + lv.count + ')</small>') : '';
-                  return '<button type="button" class="pq-lv-chip' + (on ? ' is-on' : '') + '" data-pq-level="' + esc(lv.id) + '" data-pq-subj="' + esc(r.key) + '">' + esc(lv.label) + cntTxt + '</button>';
-                }).join('') +
+            const curIdx = findLevelChoiceIndex(draft.levelsBySubject[r.key], choices);
+            lvHtml =
+              '<div class="pq-lv-nav">' +
+                '<button type="button" class="pq-lv-arrow" data-pq-lv-dir="-1" data-pq-subj="' + esc(r.key) + '" aria-label="이전 단계">‹</button>' +
+                '<span class="pq-lv-label">' + esc(choices[curIdx].label) + '</span>' +
+                '<button type="button" class="pq-lv-arrow" data-pq-lv-dir="1" data-pq-subj="' + esc(r.key) + '" aria-label="다음 단계">›</button>' +
               '</div>';
           }
         }
         return (
           '<div class="pq-row">' +
-            '<div class="pq-row-top">' +
-              '<div class="pq-subj-left">' +
-                '<span class="pq-subj-name">' + r.icon + ' ' + esc(r.label) + '</span>' +
-                singleBadge +
-              '</div>' +
-              '<div class="pq-stepper">' +
-                '<button type="button" class="pq-step-btn" data-pq-step="-1" data-pq-subj="' + esc(r.key) + '"' + (val <= 0 ? ' disabled' : '') + ' aria-label="' + esc(r.label) + ' 줄이기">−</button>' +
-                '<span class="pq-step-val">' + val + '</span>' +
-                '<button type="button" class="pq-step-btn" data-pq-step="1" data-pq-subj="' + esc(r.key) + '"' + (val >= TOTAL_TARGET ? ' disabled' : '') + ' aria-label="' + esc(r.label) + ' 늘리기">+</button>' +
-              '</div>' +
+            '<span class="pq-subj-name">' + r.icon + ' ' + esc(r.label) + '</span>' +
+            lvHtml +
+            '<div class="pq-stepper">' +
+              '<button type="button" class="pq-step-btn" data-pq-step="-1" data-pq-subj="' + esc(r.key) + '"' + (val <= 0 ? ' disabled' : '') + ' aria-label="' + esc(r.label) + ' 줄이기">−</button>' +
+              '<span class="pq-step-val">' + val + '</span>' +
+              '<button type="button" class="pq-step-btn" data-pq-step="1" data-pq-subj="' + esc(r.key) + '"' + (val >= TOTAL_TARGET ? ' disabled' : '') + ' aria-label="' + esc(r.label) + ' 늘리기">+</button>' +
             '</div>' +
-            chipsHtml +
           '</div>'
         );
       }).join('');
 
-      const ef = draft.englishFilter || { phonicsGroups: [], topics: [], wordTypes: ['en_to_ko', 'ko_to_en', 'sentence_blank'], prioritizeWrong: true };
+      const ef = draft.englishFilter;
+      const dailyLimit = Math.max(0, Math.min(20, Math.floor(Number(ef.dailyWordLimit != null ? ef.dailyWordLimit : 5))));
+      const dailyLabel = dailyLimit === 0 ? '제한없음' : (dailyLimit + '개');
+
       const wordTypesHtml = WORD_TYPE_ITEMS.map(function (wt) {
         const on = ef.wordTypes.indexOf(wt.id) >= 0;
         return '<button type="button" class="pq-seg-btn' + (on ? ' is-on' : '') + '" data-pq-wtype="' + wt.id + '">' + (on ? '✓ ' : '') + esc(wt.label) + '</button>';
@@ -410,6 +440,14 @@
 
           '<div class="pq-eng-card">' +
             '<div class="pq-eng-title"><span>🔤 영어 세부 설정</span><small style="color:#64748B;font-size:11px;">유형 최소 1개</small></div>' +
+            '<div class="pq-daily-row">' +
+              '<span>📅 하루 노출 영단어</span>' +
+              '<div class="pq-stepper">' +
+                '<button type="button" class="pq-step-btn" data-pq-daily="-1"' + (dailyLimit <= 0 ? ' disabled' : '') + ' aria-label="하루 영단어 수 줄이기">−</button>' +
+                '<span class="pq-daily-val">' + dailyLabel + '</span>' +
+                '<button type="button" class="pq-step-btn" data-pq-daily="1"' + (dailyLimit >= 20 ? ' disabled' : '') + ' aria-label="하루 영단어 수 늘리기">+</button>' +
+              '</div>' +
+            '</div>' +
             '<div class="pq-seg-grid">' + wordTypesHtml + '</div>' +
             '<label class="pq-toggle-row">' +
               '<span>🔁 오답단어 우선복습 (미복습 ' + wrongWords.length + '개)</span>' +
@@ -472,25 +510,26 @@
         });
       });
 
-      container.querySelectorAll('[data-pq-level]').forEach(function (btn) {
+      container.querySelectorAll('[data-pq-lv-dir]').forEach(function (btn) {
         btn.addEventListener('click', function () {
           const subj = btn.getAttribute('data-pq-subj');
-          const lv = btn.getAttribute('data-pq-level');
+          const dir = Number(btn.getAttribute('data-pq-lv-dir')) || 1;
           const avail = meta.levelsBySubject[subj] || DEFAULT_LEVELS;
-          const arr = Array.isArray(draft.levelsBySubject[subj]) ? draft.levelsBySubject[subj].slice() : [avail[0].id];
-          const idx = arr.indexOf(lv);
-          if (idx >= 0) {
-            if (arr.length <= 1) {
-              inlineWarn = '⚠️ 각 영역은 최소 1개 등급을 선택해야 해요.';
-              renderSection();
-              return;
-            }
-            arr.splice(idx, 1);
-          } else {
-            arr.push(lv);
-          }
-          draft.levelsBySubject[subj] = arr;
+          const choices = buildLevelChoices(avail);
+          if (choices.length <= 1) return;
+          const curIdx = findLevelChoiceIndex(draft.levelsBySubject[subj], choices);
+          const nextIdx = (curIdx + dir + choices.length) % choices.length;
+          draft.levelsBySubject[subj] = choices[nextIdx].ids.slice();
           inlineWarn = '';
+          renderSection();
+        });
+      });
+
+      container.querySelectorAll('[data-pq-daily]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const delta = Number(btn.getAttribute('data-pq-daily')) || 0;
+          const cur = Math.max(0, Math.min(20, Math.floor(Number(draft.englishFilter.dailyWordLimit != null ? draft.englishFilter.dailyWordLimit : 5))));
+          draft.englishFilter.dailyWordLimit = Math.max(0, Math.min(20, cur + delta));
           renderSection();
         });
       });
