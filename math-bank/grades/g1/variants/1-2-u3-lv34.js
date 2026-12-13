@@ -34,7 +34,7 @@
           speechText: H.withJosa(name, '이/가') + ' 오후에 한 일 중에서 ' + (askSecond ? '두 번째로' : '가장 먼저') + ' 한 일은 무엇인가요?',
           visual: {
             type: 'composite-pair',
-            layout: 'row',
+            layout: 'col',
             items: items.map(function (it) {
               return { label: it.label, visual: { type: 'clock-diag', h: it.h, m: it.m, mode: 'normal' } };
             })

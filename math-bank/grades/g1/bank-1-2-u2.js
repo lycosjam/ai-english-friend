@@ -1531,7 +1531,7 @@
       printWeight: 2.6,
       generate: function (rng, ctx) {
         const big10 = rng.int(3, 6);
-        const small10 = rng.int(1, big10 - 1);
+        const small10 = rng.int(1, Math.min(big10 - 1, 9 - big10));
         const big = big10 * 10;
         const small = small10 * 10;
         const sum = big + small;

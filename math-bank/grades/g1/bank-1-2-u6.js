@@ -1532,9 +1532,9 @@
       layoutWidth: 'full',
       printWeight: 2.3,
       generate: function (rng, ctx) {
-        const a = rng.int(16, 32);
-        const b = rng.int(17, 34);
-        const c = rng.int(15, 29);
+        const a = rng.int(16, 28);
+        const b = rng.int(17, 29);
+        const c = rng.int(15, 25);
         const total = a + b + c;
         const choices = uniqueChoices(rng, total, [total - 10, total + 10, a + b, total - 2]);
         return {
@@ -1544,7 +1544,7 @@
           prompt: '표는 세 친구가 모은 재활용 병의 수입니다. 세 친구가 모은 병은 <b>모두 몇 개</b>인가요?',
           speechText: '지아 ' + a + '개, 민준 ' + b + '개, 서연 ' + c + '개일 때 모두 몇 개인가요?',
           visual: {
-            type: 'data-table',
+            type: 'info-table',
             headers: ['이름', '지아', '민준', '서연'],
             rows: [['모은 병(개)', String(a), String(b), String(c)]]
           },

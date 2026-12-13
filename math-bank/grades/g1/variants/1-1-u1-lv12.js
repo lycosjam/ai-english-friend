@@ -168,7 +168,7 @@
           speechText: '세 접시의 ' + it.name + ' 수를 모두 살펴보았을 때 가장 작은 수는 얼마인가요?',
           visual: {
             type: 'composite-pair',
-            layout: 'row',
+            layout: 'col',
             items: [
               { label: '가 접시', visual: { type: 'count-objects', kind: it.kind, count: a, perRow: 5 } },
               { label: '나 접시', visual: { type: 'count-objects', kind: it.kind, count: 0, perRow: 5 } },

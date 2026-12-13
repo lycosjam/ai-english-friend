@@ -1170,7 +1170,7 @@
       printWeight: 2.2,
       generate: function (rng, ctx) {
         const step = rng.pick([2, 5, 10]);
-        const start = step === 10 ? rng.int(1, 3) * 10 + rng.int(0, 4) : rng.int(3, 25);
+        const start = step === 10 ? rng.int(1, 2) * 10 + rng.int(0, 4) : rng.int(3, 25);
         const vals = [];
         for (let i = 0; i < 6; i++) vals.push(start + step * i);
         // 1번(idx1)과 4번(idx4) 빈칸 → 합이 두 자리 이내
@@ -1788,7 +1788,7 @@
       printWeight: 2.3,
       generate: function (rng, ctx) {
         const step = rng.pick([2, 5, 10]);
-        const start = step === 10 ? rng.int(1, 3) * 10 + rng.int(0, 5) : rng.int(5, 30);
+        const start = step === 10 ? rng.int(1, 2) * 10 + rng.int(0, 4) : rng.int(5, 30);
         const vals = [start, start + step, start + step * 2, start + step * 3, start + step * 4, start + step * 5];
         const a = vals[1], b = vals[4];
         const isSub = rng.bool();

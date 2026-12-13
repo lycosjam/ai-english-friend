@@ -42,7 +42,7 @@
           speechText: '세 그림의 개수를 비교했을 때 ' + (askSecond ? '두 번째로 많은' : '가장 적은') + ' 물건은 무엇인가요?',
           visual: {
             type: 'composite-pair',
-            layout: 'row',
+            layout: 'col',
             items: picked.map(function (it, i) {
               return { label: it.name, visual: { type: 'count-objects', kind: it.kind, count: vals[i], perRow: 5 } };
             })

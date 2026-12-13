@@ -96,7 +96,7 @@
         const name = H.pickName(rng);
         const t = rng.int(1, 4);
         const oPool = [];
-        for (let k = 1; k <= 9; k++) if (k !== t) oPool.push(k);
+        for (let k = 1; k <= 4; k++) if (k !== t) oPool.push(k);
         const o = rng.pick(oPool);
         const ans = t * 10 + o;
         const wrongRev = o * 10 + t;
@@ -132,15 +132,17 @@
       generate: function (rng, ctx) {
         const name = H.pickName(rng);
         const t = rng.int(2, 4);
-        const o = rng.int(1, 9);
+        const oPool = [];
+        for (let k = 1; k <= 4; k++) if (k !== t) oPool.push(k);
+        const o = rng.pick(oPool);
         const ans = t * 10 + o;
         const koWord = TENS_KO[t] + ONES_KO[o];
-        const wrongConcat = t + '0' + o;
-        const choices = H.buildConceptChoices(rng, String(ans), [wrongConcat, String(o * 10 + t), String(t * 10)], [String(ans + 1), String(ans - 1)]);
+        const wrongDrop = t * 10;
+        const choices = H.buildConceptChoices(rng, String(ans), [String(wrongDrop), String(o * 10 + t), String(t + o)], [String(ans + 1), String(ans - 1)]);
         return {
           fp: 'u11_5_v1_kc_' + t + '_' + o,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l4',
-          prompt: H.withJosa(name, '이/가') + ' <b>"' + koWord + '"</b>을 숫자로 <b>' + wrongConcat + '</b>이라고 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
+          prompt: H.withJosa(name, '이/가') + ' <b>"' + koWord + '"</b>을 숫자로 <b>' + wrongDrop + '</b>이라고 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
           speechText: koWord + '을 숫자로 바르게 쓴 것은 어느 것인가요?',
           visual: { type: 'tens-ones', tens: t, ones: o, labels: true },
           inputType: 'choice',
@@ -153,7 +155,7 @@
             '따라서 ' + koWord + '은 숫자로 ' + ans + '이에요.'
           ],
           explanation: koWord + '은 10개씩 묶음 ' + t + '개와 낱개 ' + o + '개이므로 ' + ans + '으로 씁니다.',
-          parentTip: '"서른둘"을 30과 2를 그대로 이어 "302"로 쓰는 자릿값 결합 오개념을 수 모형으로 교정해 주세요.'
+          parentTip: '"서른둘"처럼 우리말 수를 10개씩 묶음과 낱개로 나누어 정확히 쓰는 연습을 해 주세요.'
         };
       }
     },
@@ -171,9 +173,9 @@
         const t = rng.int(1, 3);
         const o = rng.int(11, 18);
         const ans = t * 10 + o; // 21..48
-        const wrongJoin = String(t) + String(o);
+        const wrongSum = t + o;
         const wrongDrop = (t * 10) + (o - 10);
-        const choices = H.buildConceptChoices(rng, String(ans), [wrongJoin, String(wrongDrop), String(ans - 1)], [String(ans + 1), String(Math.min(50, ans + 10))]);
+        const choices = H.buildConceptChoices(rng, String(ans), [String(wrongSum), String(wrongDrop), String(ans - 1)], [String(ans + 1), String(Math.min(50, ans + 10))]);
         return {
           fp: 'u11_5_v2_ro_' + t + '_' + o,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l4',
@@ -207,10 +209,10 @@
         const tens = rng.int(1, 4); // 19->20, 29->30, 39->40, 49->50
         const before = tens * 10 + 9;
         const ans = (tens + 1) * 10;
-        const wrongBound = tens + '10';
+        const wrongBound = String(tens * 10);
         const cells = [before - 2, before - 1, before, null];
         if (ans < 50) cells.push(ans + 1);
-        const choices = H.buildConceptChoices(rng, String(ans), [wrongBound, String(before - 10), String(Math.max(10, ans - 10))], [String(ans - 1), String(Math.min(50, ans + 1))]);
+        const choices = H.buildConceptChoices(rng, String(ans), [wrongBound, String(before - 10), String(ans - 1)], [String(Math.min(50, ans + 1)), String(before - 1)]);
         return {
           fp: 'u11_5_v2_db_' + before,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l5',
@@ -279,7 +281,7 @@
       generate: function (rng, ctx) {
         const t = rng.int(2, 4);
         const oPool = [];
-        for (let k = 1; k <= 8; k++) if (k !== t) oPool.push(k);
+        for (let k = 1; k <= 4; k++) if (k !== t) oPool.push(k);
         const o = rng.pick(oPool);
         const n = t * 10 + o;
         const ok1 = '10개씩 묶음 ' + t + '개와 낱개 ' + o + '개';

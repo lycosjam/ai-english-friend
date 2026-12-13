@@ -128,14 +128,16 @@
       generate: function (rng, ctx) {
         const name = H.pickName(rng);
         const t = rng.int(6, 9);
-        const o = rng.int(1, 9);
+        const oPool = [];
+        for (let k = 1; k <= 9; k++) if (k !== t) oPool.push(k);
+        const o = rng.pick(oPool);
         const ans = t * 10 + o;
-        const wrongConcat = (t * 10) + '' + o; // e.g. '708'
-        const choices = H.buildConceptChoices(rng, String(ans), [wrongConcat, String(o * 10 + t), String(t * 10)], [String(ans - 1), String(Math.min(100, ans + 1))]);
+        const wrongSwap = o * 10 + t;
+        const choices = H.buildConceptChoices(rng, String(ans), [String(wrongSwap), String(t * 10), String(t + o)], [String(ans - 1), String(Math.min(100, ans + 1))]);
         return {
           fp: 'u12_1_v1_pc_' + t + '_' + o,
           lessonId: (ctx && ctx.lessonId) || '1-2-u1-l2',
-          prompt: H.withJosa(name, '이/가') + ' <b>' + (t * 10) + '과 ' + o + '만큼인 수</b>를 <b>' + wrongConcat + '</b>이라고 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
+          prompt: H.withJosa(name, '이/가') + ' <b>' + (t * 10) + '과 ' + o + '만큼인 수</b>를 <b>' + wrongSwap + '</b>이라고 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
           speechText: (t * 10) + '과 ' + o + '만큼인 수를 바르게 쓴 것은 어느 것인가요?',
           visual: { type: 'tens-ones', tens: t, ones: o, labels: true },
           inputType: 'choice',
@@ -147,8 +149,8 @@
             '낱개 ' + o + '는 일의 자리 0 대신에 들어가야 해요.',
             '따라서 ' + ans + '으로 써야 해요.'
           ],
-          explanation: (t * 10) + '과 ' + o + '를 합치면 0 자리에 ' + o + '가 들어가 ' + ans + '입니다.',
-          parentTip: '70과 8을 이어 "708"로 적는 표기 오개념을 수 모형과 함께 교정해 주세요.'
+          explanation: (t * 10) + '과 ' + o + '를 합치면 십의 자리 ' + t + ', 일의 자리 ' + o + '인 ' + ans + '입니다.',
+          parentTip: '십의 자리와 일의 자리를 혼동하지 않도록 수 모형과 함께 확인해 주세요.'
         };
       }
     },
@@ -245,8 +247,8 @@
         const tens = rng.int(5, 8); // 59->60, 69->70, 79->80, 89->90
         const before = tens * 10 + 9;
         const ans = (tens + 1) * 10;
-        const wrongB = tens + '10';
-        const choices = H.buildConceptChoices(rng, String(ans), [wrongB, String(before + 10), String(ans - 10)], [String(ans + 1), String(before - 1)]);
+        const wrongB = String(tens * 10);
+        const choices = H.buildConceptChoices(rng, String(ans), [wrongB, String(before + 10), String(ans - 1)], [String(ans + 1), String(before - 1)]);
         return {
           fp: 'u12_1_v2_sb_' + before,
           lessonId: (ctx && ctx.lessonId) || '1-2-u1-l3',
