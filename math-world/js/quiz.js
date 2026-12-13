@@ -217,9 +217,17 @@
         });
         choiceSubBtn.disabled = false;
         if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+        const curSt = (WorldApp.state && WorldApp.state.get) ? WorldApp.state.get().settings : {};
+        if (!(curSt && curSt.muted) && global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.speakChoice === 'function') {
+          if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+          global.MathBank.speech.speakChoice(selectedChoice);
+        }
       });
       choiceSubBtn.addEventListener('click', function () {
         if (locked || !selectedChoice) return;
+        if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.stop === 'function') {
+          global.MathBank.speech.stop();
+        }
         const normA = String(selectedChoice).replace(/\s+/g, '').trim();
         const normAns = String(q.answer || '').replace(/\s+/g, '').trim();
         const normDisp = String(q.answerDisplay || '').replace(/\s+/g, '').trim();

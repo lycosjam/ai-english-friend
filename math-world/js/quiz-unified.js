@@ -352,9 +352,17 @@
         });
         submitBtn.disabled = false;
         if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+        const curSt = (WorldApp.state && WorldApp.state.get) ? WorldApp.state.get().settings : {};
+        if (modeInfo.mode === 'choice' && !(curSt && curSt.muted) && global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.speakChoice === 'function') {
+          if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+          global.MathBank.speech.speakChoice(selectedChoice);
+        }
       });
       submitBtn.addEventListener('click', function () {
         if (locked || !selectedChoice) return;
+        if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.stop === 'function') {
+          global.MathBank.speech.stop();
+        }
         if (checkAnswer(selectedChoice, q)) {
           markSolved();
         } else {
@@ -701,6 +709,10 @@
             });
             sb.disabled = false;
             if (MB.sound) MB.sound.playTap();
+            const curSt = (WorldApp.state && WorldApp.state.get) ? WorldApp.state.get().settings : {};
+            if (modeInfo.mode === 'choice' && !(curSt && curSt.muted) && MB.speech && typeof MB.speech.speakChoice === 'function') {
+              MB.speech.speakChoice(selectedVal);
+            }
           });
           sb.addEventListener('click', function () { submitVal(selectedVal); });
         } else if (modeInfo.mode === 'keypad') {

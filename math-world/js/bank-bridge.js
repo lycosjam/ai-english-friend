@@ -576,6 +576,10 @@
           });
           submitBtn.disabled = false;
           if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+          const curSt = (WorldApp.state && WorldApp.state.get) ? WorldApp.state.get().settings : {};
+          if (!(curSt && curSt.muted) && global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.speakChoice === 'function') {
+            global.MathBank.speech.speakChoice(selectedAns);
+          }
         });
       }
 

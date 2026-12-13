@@ -942,8 +942,12 @@
           });
           submitBtn.disabled = false;
           if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          if (MathBank.speech && typeof MathBank.speech.speakChoice === 'function') {
+            MathBank.speech.speakChoice(selectedVal, { respectSoundMute: true });
+          }
         });
         submitBtn.addEventListener('click', function () {
+          if (MathBank.speech && typeof MathBank.speech.stop === 'function') MathBank.speech.stop();
           gradeSubmission(selectedVal);
         });
         onKeyDownRef = function (e) {

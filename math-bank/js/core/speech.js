@@ -126,6 +126,20 @@
     return String(text)
       .replace(/<[^>]+>/g, ' ')
       .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+      .replace(/㉠/g, '기역')
+      .replace(/㉡/g, '니은')
+      .replace(/㉢/g, '디귿')
+      .replace(/㉣/g, '리을')
+      .replace(/㉤/g, '미음')
+      .replace(/(^|[\s(,:·])ㄱ(?=$|[\s),.:·?!가-힣])/g, '$1기역')
+      .replace(/(^|[\s(,:·])ㄴ(?=$|[\s),.:·?!가-힣])/g, '$1니은')
+      .replace(/(^|[\s(,:·])ㄷ(?=$|[\s),.:·?!가-힣])/g, '$1디귿')
+      .replace(/(^|[\s(,:·])ㄹ(?=$|[\s),.:·?!가-힣])/g, '$1리을')
+      .replace(/(^|[\s(,:·])ㅁ(?=$|[\s),.:·?!가-힣])/g, '$1미음')
+      .replace(/(^|[\s\d])km(?=$|[\s.,!?가-힣)])/gi, '$1킬로미터')
+      .replace(/(^|[\s\d])mm(?=$|[\s.,!?가-힣)])/gi, '$1밀리미터')
+      .replace(/(^|[\s\d])cm(?=$|[\s.,!?가-힣)])/gi, '$1센티미터')
+      .replace(/(^|[\s\d])m(?=$|[\s.,!?가-힣)])/gi, '$1미터')
       .replace(/□/g, '네모')
       .replace(/○/g, '동그라미')
       .replace(/×/g, ' 곱하기 ')
@@ -137,6 +151,30 @@
       .replace(/>/g, ' 보다 커요, ')
       .replace(/\s+/g, ' ')
       .trim();
+  }
+
+  function stripChoiceText(choiceText) {
+    if (choiceText == null) return '';
+    return String(choiceText)
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/^\s*[①②③④⑤⑥⑦⑧⑨⑩]\s*/, '')
+      .replace(/^\s*\(\d+\)\s*/, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function shouldSpeakChoice(choiceText) {
+    const raw = stripChoiceText(choiceText);
+    if (!raw) return false;
+    // 순수 숫자·부호·비교 기호만 있는 경우 제외
+    if (/^[0-9\s.,+\-−×÷=<>≤≥()\[\]]+$/.test(raw)) return false;
+    // 한글(완성형·자음·모음·원문자 자음 ㉠~㉭) 또는 영어(A-Za-z)가 1글자 이상 포함될 때만 읽기
+    return /[가-힣ㄱ-ㅎㅏ-ㅣ㉠-㉭A-Za-z]/.test(raw);
+  }
+
+  function prepareChoiceForSpeech(choiceText) {
+    if (!shouldSpeakChoice(choiceText)) return '';
+    return cleanForSpeech(stripChoiceText(choiceText));
   }
 
   function ensureOutCtx() {
@@ -848,11 +886,32 @@
     emitStatus();
   }
 
+  function speakChoice(choiceText, opts) {
+    opts = opts || {};
+    if (opts.muted) return false;
+    if (opts.respectSoundMute && MathBank.sound && typeof MathBank.sound.isMuted === 'function' && MathBank.sound.isMuted()) {
+      return false;
+    }
+    const spoken = prepareChoiceForSpeech(choiceText);
+    if (!spoken) return false;
+
+    // 이전 음성을 즉시 중단하고 새 보기 음성을 재생 (문제 다시듣기용 lastText는 보존)
+    stop();
+    const savedLast = lastText;
+    speak(spoken, true);
+    lastText = savedLast;
+    return true;
+  }
+
   loadLiveConfig();
 
   MathBank.speech = {
     VOICES: VOICES,
     speak: speak,
+    speakChoice: speakChoice,
+    cleanForSpeech: cleanForSpeech,
+    prepareChoiceForSpeech: prepareChoiceForSpeech,
+    shouldSpeakChoice: shouldSpeakChoice,
     speakSynced: speakSynced,
     replay: function () { if (lastText) speak(lastText, true); },
     stop: stop,
