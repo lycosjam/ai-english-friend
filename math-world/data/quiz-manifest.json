@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "subjects": [
+    {
+      "id": "science",
+      "label": "과학",
+      "icon": "🔬",
+      "levels": [
+        {
+          "id": "1-2학년",
+          "file": "./data/trivia/science-g12.json",
+          "count": 80
+        }
+      ]
+    },
+    {
+      "id": "society",
+      "label": "사회",
+      "icon": "🏘️",
+      "levels": [
+        {
+          "id": "1-2학년",
+          "file": "./data/trivia/society-g12.json",
+          "count": 80
+        }
+      ]
+    },
+    {
+      "id": "history",
+      "label": "한국역사",
+      "icon": "🏛️",
+      "levels": [
+        {
+          "id": "1-2학년",
+          "file": "./data/trivia/history-g12.json",
+          "count": 80
+        }
+      ]
+    },
+    {
+      "id": "general",
+      "label": "일반상식",
+      "icon": "💡",
+      "levels": [
+        {
+          "id": "1-2학년",
+          "file": "./data/trivia/general-g12.json",
+          "count": 80
+        }
+      ]
+    },
+    {
+      "id": "nonsense",
+      "label": "넌센스",
+      "icon": "😆",
+      "levels": [
+        {
+          "id": "1-2학년",
+          "file": "./data/trivia/nonsense-g12.json",
+          "count": 80
+        }
+      ]
+    }
+  ]
+}

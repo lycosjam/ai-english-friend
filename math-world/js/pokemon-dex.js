@@ -754,8 +754,15 @@ export function playPokeCrySafe(id) {
   } catch (_) {}
 }
 
+let jsonWordBank = null;
+
 function buildMergedPool() {
-  const base = Array.isArray(allWords) && allWords.length ? allWords.slice() : STARTER_WORDS.slice();
+  let base;
+  if (Array.isArray(jsonWordBank) && jsonWordBank.length > 0) {
+    base = jsonWordBank.slice();
+  } else {
+    base = Array.isArray(allWords) && allWords.length ? allWords.slice() : STARTER_WORDS.slice();
+  }
   const seen = new Set(base.map((w) => cleanWordText(w.word).toLowerCase()));
   EXTRA_CORE_WORDS.forEach((ew) => {
     const key = cleanWordText(ew.word).toLowerCase();
@@ -769,20 +776,43 @@ function buildMergedPool() {
 
 export async function ensureWordBankReady() {
   if (wordsReady && mergedWordPool.length > 0) return mergedWordPool;
-  let csvUrl = '';
-  try {
-    const raw = window.localStorage.getItem('word_day_app_cfg_v6');
-    if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.csvUrl) csvUrl = String(parsed.csvUrl).trim();
-    }
-  } catch (_) {}
   try {
     await loadLocalStickers();
   } catch (_) {}
-  if (csvUrl) {
-    try { await tryLoadCsvWords(csvUrl); } catch (_) {}
+
+  // 1순위: 정적 words-852.json 최우선 로드 (quizPoolLoader 캐시 재활용)
+  if (!jsonWordBank) {
+    try {
+      let loaded = null;
+      if (WorldApp.quizPoolLoader && typeof WorldApp.quizPoolLoader.loadEnglishWords === 'function') {
+        loaded = await WorldApp.quizPoolLoader.loadEnglishWords();
+      } else {
+        const res = await fetch('./data/english/words-852.json', { cache: 'no-cache' });
+        if (res.ok) loaded = await res.json();
+      }
+      if (Array.isArray(loaded) && loaded.length > 0) {
+        jsonWordBank = loaded;
+      }
+    } catch (_) {
+      jsonWordBank = null;
+    }
   }
+
+  // 폴백: 정적 JSON 실패 시 기존 사용자 CSV / STARTER_WORDS + EXTRA_CORE_WORDS 사용
+  if (!jsonWordBank) {
+    let csvUrl = '';
+    try {
+      const raw = window.localStorage.getItem('word_day_app_cfg_v6');
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        if (parsed && parsed.csvUrl) csvUrl = String(parsed.csvUrl).trim();
+      }
+    } catch (_) {}
+    if (csvUrl) {
+      try { await tryLoadCsvWords(csvUrl); } catch (_) {}
+    }
+  }
+
   buildMergedPool();
   wordsReady = true;
   return mergedWordPool;
