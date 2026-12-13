@@ -1,6 +1,8 @@
 /* =========================================================
    js/stages.js · 산 던전 (아이별 DB·연동 연산/단원 비율·복수 연산단계 출제) & 타임어택
-   - 2번 통합 패치: 단원 문제 choice / keypad / compare / number + 단위(answerUnit) 완전 연동
+   - [개선] DB·연동에서 단원이 모두 OFF(allUnitsDisabled)일 때 하드코딩 임시 문제 대체 차단
+     -> 연산 설정이 있으면 부족분만큼 연산 문제로 안전 충원, 단원만(0+10) 설정 시 안내 플래그 반환
+   - [개선] 통일 문제카드(problem-card / quiz-unified) 호환 필드(choices, answerUnit) 보존
    ========================================================= */
 (function (global) {
   'use strict';
@@ -8,22 +10,22 @@
 
   const STYLE_META = {
     horiz: { suffix: '가로셈', badge: '가로' },
-    vert: { suffix: '세로셈', badge: '세로' },
-    mix: { suffix: '가로·세로 혼합', badge: '혼합' }
+    vert:  { suffix: '세로셈', badge: '세로' },
+    mix:   { suffix: '가로·세로 혼합', badge: '혼합' }
   };
 
   const G1_RAW = [
-    { topicId: 'g1-compose', name: '수 모으기 (10 이하)', supportsVert: true },
-    { topicId: 'g1-split', name: '10 만들기·가르기 □찾기', supportsVert: false },
-    { topicId: 'g1-add-1d-nc', name: '한 자리 덧셈 (9 이하)', supportsVert: true },
-    { topicId: 'g1-sub-1d', name: '한 자리 뺄셈 (9 이하)', supportsVert: true },
-    { topicId: 'g1-box-9', name: '9 이하 덧·뺄셈 □찾기', supportsVert: false },
-    { topicId: 'g1-three-1d', name: '한 자리 세 수의 계산', supportsVert: false },
-    { topicId: 'g1-add-1d-c', name: '받아올림 한 자리 덧셈', supportsVert: true },
-    { topicId: 'g1-sub-teen', name: '십몇 − 한 자리 받아내림', supportsVert: true },
-    { topicId: 'g1-tens-nc', name: '몇십 ± 몇십', supportsVert: true },
-    { topicId: 'g1-2d1d-nc', name: '두 자리 ± 한 자리(무)', supportsVert: true },
-    { topicId: 'g1-2d2d-nc', name: '두 자리 ± 두 자리(무)', supportsVert: true },
+    { topicId: 'g1-compose',    name: '수 모으기 (10 이하)', supportsVert: true },
+    { topicId: 'g1-split',      name: '10 만들기·가르기 □찾기', supportsVert: false },
+    { topicId: 'g1-add-1d-nc',  name: '한 자리 덧셈 (9 이하)', supportsVert: true },
+    { topicId: 'g1-sub-1d',     name: '한 자리 뺄셈 (9 이하)', supportsVert: true },
+    { topicId: 'g1-box-9',      name: '9 이하 덧·뺄셈 □찾기', supportsVert: false },
+    { topicId: 'g1-three-1d',   name: '한 자리 세 수의 계산', supportsVert: false },
+    { topicId: 'g1-add-1d-c',   name: '받아올림 한 자리 덧셈', supportsVert: true },
+    { topicId: 'g1-sub-teen',   name: '십몇 − 한 자리 받아내림', supportsVert: true },
+    { topicId: 'g1-tens-nc',    name: '몇십 ± 몇십', supportsVert: true },
+    { topicId: 'g1-2d1d-nc',    name: '두 자리 ± 한 자리(무)', supportsVert: true },
+    { topicId: 'g1-2d2d-nc',    name: '두 자리 ± 두 자리(무)', supportsVert: true },
     { topicId: 'g1-add-2d1d-c', name: '두 자리 + 한 자리(올림)', supportsVert: true },
     { topicId: 'g1-sub-2d1d-b', name: '두 자리 − 한 자리(내림)', supportsVert: true }
   ];
@@ -31,24 +33,24 @@
   const G2_RAW = [
     { topicId: 'g2-add-2d1d-nc', name: '두 자리 + 한 자리(무)', supportsVert: true },
     { topicId: 'g2-sub-2d1d-nc', name: '두 자리 − 한 자리(무)', supportsVert: true },
-    { topicId: 'g2-add-2d1d-c', name: '두 자리 + 한 자리(올림)', supportsVert: true },
-    { topicId: 'g2-sub-2d1d-b', name: '두 자리 − 한 자리(내림)', supportsVert: true },
+    { topicId: 'g2-add-2d1d-c',  name: '두 자리 + 한 자리(올림)', supportsVert: true },
+    { topicId: 'g2-sub-2d1d-b',  name: '두 자리 − 한 자리(내림)', supportsVert: true },
     { topicId: 'g2-add-2d2d-nc', name: '두 자리 + 두 자리(무)', supportsVert: true },
     { topicId: 'g2-sub-2d2d-nc', name: '두 자리 − 두 자리(무)', supportsVert: true },
-    { topicId: 'g2-add-2d2d-c', name: '두 자리 + 두 자리(올림)', supportsVert: true },
-    { topicId: 'g2-sub-2d2d-b', name: '두 자리 − 두 자리(내림)', supportsVert: true },
-    { topicId: 'g2-three-2d', name: '두 자리 세 수의 계산', supportsVert: false },
-    { topicId: 'g2-addsub-box', name: '덧셈·뺄셈 □찾기', supportsVert: false },
-    { topicId: 'g2-mul-2', name: '곱셈구구 2단', supportsVert: true },
-    { topicId: 'g2-mul-5', name: '곱셈구구 5단', supportsVert: true },
-    { topicId: 'g2-mul-3', name: '곱셈구구 3단', supportsVert: true },
-    { topicId: 'g2-mul-4', name: '곱셈구구 4단', supportsVert: true },
-    { topicId: 'g2-mul-6', name: '곱셈구구 6단', supportsVert: true },
-    { topicId: 'g2-mul-7', name: '곱셈구구 7단', supportsVert: true },
-    { topicId: 'g2-mul-8', name: '곱셈구구 8단', supportsVert: true },
-    { topicId: 'g2-mul-9', name: '곱셈구구 9단', supportsVert: true },
-    { topicId: 'g2-mul-01', name: '곱셈구구 0·1단', supportsVert: true },
-    { topicId: 'g2-mul-box', name: '곱셈구구 □찾기', supportsVert: false }
+    { topicId: 'g2-add-2d2d-c',  name: '두 자리 + 두 자리(올림)', supportsVert: true },
+    { topicId: 'g2-sub-2d2d-b',  name: '두 자리 − 두 자리(내림)', supportsVert: true },
+    { topicId: 'g2-three-2d',    name: '두 자리 세 수의 계산', supportsVert: false },
+    { topicId: 'g2-addsub-box',  name: '덧셈·뺄셈 □찾기', supportsVert: false },
+    { topicId: 'g2-mul-2',       name: '곱셈구구 2단', supportsVert: true },
+    { topicId: 'g2-mul-5',       name: '곱셈구구 5단', supportsVert: true },
+    { topicId: 'g2-mul-3',       name: '곱셈구구 3단', supportsVert: true },
+    { topicId: 'g2-mul-4',       name: '곱셈구구 4단', supportsVert: true },
+    { topicId: 'g2-mul-6',       name: '곱셈구구 6단', supportsVert: true },
+    { topicId: 'g2-mul-7',       name: '곱셈구구 7단', supportsVert: true },
+    { topicId: 'g2-mul-8',       name: '곱셈구구 8단', supportsVert: true },
+    { topicId: 'g2-mul-9',       name: '곱셈구구 9단', supportsVert: true },
+    { topicId: 'g2-mul-01',      name: '곱셈구구 0·1단', supportsVert: true },
+    { topicId: 'g2-mul-box',     name: '곱셈구구 □찾기', supportsVert: false }
   ];
 
   function expandStages(grade, rawList) {
@@ -161,7 +163,7 @@
       prompt: a + ' ' + op + ' ' + b + ' = ?',
       answer: String(ans),
       speechText: a + ' ' + (op === '×' ? '곱하기' : (op === '−' ? '빼기' : '더하기')) + ' ' + b + '는 얼마일까요?',
-      visual: { type: 'inline-blank', html: '<b>' + a + ' ' + op + ' ' + b + ' = <span class="inline-blank"></span></b>' },
+      visual: { type: 'formula-card', html: '<b>' + a + ' ' + op + ' ' + b + ' =</b> <span class="inline-blank"></span>' },
       drillTopicId: stage.topicId,
       drillStyle: stage.styleMode,
       fp: 'mw_fb_calc_' + stage.topicId + '_' + idx
@@ -253,33 +255,33 @@
     const g = Number(grade) >= 2 ? 2 : 1;
     const pool = g === 2
       ? [
-          { prompt: '사과가 한 줄에 4개씩 3줄 있어요. 모두 몇 개일까요?', answer: '12', choices: ['10', '12', '14', '16'], exp: '4개씩 3줄이므로 4 × 3 = 12개예요.' },
-          { prompt: '25원에서 8원을 썼어요. 남은 돈은 몇 원일까요?', answer: '17', choices: ['15', '17', '18', '19'], exp: '25 − 8 = 17원이 남아요.' },
-          { prompt: '시계 긴바늘이 6에 있고 짧은바늘이 3과 4 사이에 있어요. 몇 시 몇 분일까요?', answer: '3시 30분', choices: ['3시 15분', '3시 30분', '4시 30분', '6시 15분'], exp: '짧은바늘이 3을 넘었고 긴바늘이 6(30분)을 가리켜요.' },
-          { prompt: '삼각형 꼭짓점은 몇 개일까요?', answer: '3', choices: ['2', '3', '4', '5'], exp: '삼각형은 변 3개, 꼭짓점 3개예요.' }
-        ]
+        { prompt: '사과가 한 줄에 4개씩 3줄 있어요. 모두 몇 개일까요?', answer: '12', choices: ['10', '12', '14', '16'], exp: '4개씩 3줄이므로 4 × 3 = 12개예요.' },
+        { prompt: '25원에서 8원을 썼어요. 남은 돈은 몇 원일까요?', answer: '17', choices: ['15', '17', '18', '19'], exp: '25 − 8 = 17원이 남아요.' },
+        { prompt: '시계 긴바늘이 6에 있고 짧은바늘이 3과 4 사이에 있어요. 몇 시 몇 분일까요?', answer: '3시 30분', choices: ['3시 15분', '3시 30분', '4시 30분', '6시 15분'], exp: '짧은바늘이 3을 넘었고 긴바늘이 6(30분)을 가리켜요.' },
+        { prompt: '삼각형 꼭짓점은 몇 개일까요?', answer: '3', choices: ['2', '3', '4', '5'], exp: '삼각형은 변 3개, 꼭짓점 3개예요.' }
+      ]
       : [
-          { prompt: '7을 3과 □로 가를 때 □ 안에 알맞은 수는 무엇일까요?', answer: '4', choices: ['3', '4', '5', '6'], exp: '3 + 4 = 7이므로 □는 4예요.' },
-          { prompt: '새가 5마리 앉아 있다가 2마리가 날아갔어요. 몇 마리 남았을까요?', answer: '3', choices: ['2', '3', '4', '7'], exp: '5 − 2 = 3마리가 남아요.' },
-          { prompt: '10보다 2 큰 수는 무엇일까요?', answer: '12', choices: ['8', '11', '12', '20'], exp: '10에서 2만큼 더 가면 12예요.' },
-          { prompt: '네모난 모양의 변은 몇 개일까요?', answer: '4', choices: ['2', '3', '4', '6'], exp: '사각형은 곧은 선분 4개로 이루어져 있어요.' }
-        ];
+        { prompt: '7을 3과 □로 가를 때 □ 안에 알맞은 수는 무엇일까요?', answer: '4', choices: ['3', '4', '5', '6'], exp: '3 + 4 = 7이므로 □는 4예요.' },
+        { prompt: '새가 5마리 앉아 있다가 2마리가 날아갔어요. 몇 마리 남았을까요?', answer: '3', choices: ['2', '3', '4', '7'], exp: '5 − 2 = 3마리가 남아요.' },
+        { prompt: '10보다 2 큰 수는 무엇일까요?', answer: '12', choices: ['8', '11', '12', '20'], exp: '10에서 2만큼 더 가면 12예요.' },
+        { prompt: '네모난 모양의 변은 몇 개일까요?', answer: '4', choices: ['2', '3', '4', '6'], exp: '사각형은 곧은 선분 4개로 이루어져 있어요.' }
+      ];
 
     const out = [];
     for (let i = 0; i < count; i++) {
       const it = pool[i % pool.length];
-      const optsShuffled = shuffleArray(it.choices);
+      const opts = shuffleArray(it.choices);
       out.push({
         id: 'fb_unit_' + g + '_' + i + '_' + Math.random().toString(36).slice(2, 6),
         kind: 'unit',
+        isFallbackUnit: true,
         grade: g,
         cashReward: 10,
         prompt: it.prompt,
         inputType: 'choice',
-        options: optsShuffled,
-        choices: optsShuffled,
+        options: opts,
+        choices: opts.slice(),
         answer: it.answer,
-        answerUnit: '',
         explanation: it.exp,
         speechText: it.prompt,
         unitId: 'fallback_u' + g,
@@ -298,7 +300,7 @@
     const rawCount = opts.count != null ? Math.floor(Number(opts.count)) : 3;
     const count = Math.max(0, Math.min(10, Number.isFinite(rawCount) ? rawCount : 3));
     if (count === 0) {
-      return Promise.resolve({ questions: [], seed: 'MW-UNIT-NONE-' + Date.now() });
+      return Promise.resolve({ questions: [], seed: 'MW-UNIT-NONE-' + Date.now(), allUnitsDisabled: false });
     }
 
     const grade = Math.max(1, Math.min(3, Number(opts.bankGrade || opts.grade || 1)));
@@ -308,7 +310,8 @@
     if (!MB || !MB.interop || typeof MB.interop.requestUnitQuestions !== 'function') {
       return Promise.resolve({
         questions: buildFallbackUnitQuestions(grade, count),
-        seed: 'MW-UNIT-FB-' + Date.now()
+        seed: 'MW-UNIT-FB-' + Date.now(),
+        allUnitsDisabled: false
       });
     }
 
@@ -316,41 +319,39 @@
       childId: childId,
       grade: grade,
       levels: [1, 2, 3],
-      inputTypes: ['choice', 'keypad', 'compare', 'number'],
+      inputTypes: ['choice', 'number'],
       count: count,
       prioritizeWrongRate: 0.4,
       applyParentOverrides: true
     }).then(function (pack) {
       const rawQs = (pack && Array.isArray(pack.questions)) ? pack.questions : [];
+      // 부모가 DB·연동에서 모든 단원을 의도적으로 OFF한 경우 임시 문항으로 덮어쓰지 않음!
+      if (!rawQs.length && pack && pack.allUnitsDisabled) {
+        return {
+          questions: [],
+          seed: (pack && pack.seed) || ('MW-UNIT-OFF-' + Date.now()),
+          allUnitsDisabled: true
+        };
+      }
+
       const list = rawQs.slice(0, count).map(function (q, i) {
-        const rawType = q.inputType || 'choice';
-        const isChoice = rawType === 'choice' && Array.isArray(q.choices) && q.choices.length >= 2;
-        const isCompare = rawType === 'compare';
-        const resolvedType = isChoice ? 'choice' : (isCompare ? 'compare' : (rawType === 'keypad' ? 'keypad' : 'number'));
-        const resolvedChoices = isChoice
-          ? shuffleArray(q.choices)
-          : (isCompare ? (Array.isArray(q.choices) && q.choices.length >= 2 ? q.choices.slice() : ['>', '=', '<']) : []);
-
-        let visHTML = q.visualHTML || '';
-        if (!visHTML && q.visual && MB.visuals && typeof MB.visuals.render === 'function') {
-          try { visHTML = MB.visuals.render(q.visual) || ''; } catch (_) {}
-        }
-
+        const isChoice = q.inputType === 'choice' && Array.isArray(q.choices) && q.choices.length >= 2;
+        const shuffledChoices = isChoice ? shuffleArray(q.choices) : [];
         return {
           id: String(q.id || ('unit_' + i + '_' + Math.random().toString(36).slice(2, 6))),
           kind: 'unit',
           grade: Number(q.grade || grade),
           cashReward: 10,
           prompt: q.prompt || '단원 문제를 풀어 보세요.',
-          inputType: resolvedType,
-          options: resolvedChoices,
-          choices: resolvedChoices,
-          visualHTML: visHTML,
+          inputType: isChoice ? 'choice' : 'number',
+          options: shuffledChoices,
+          choices: shuffledChoices.slice(),
+          visualHTML: q.visualHTML || '',
           visual: q.visual || null,
           hints: Array.isArray(q.hints) ? q.hints : [],
           answer: String(q.answer != null ? q.answer : ''),
           answerDisplay: q.answerDisplay != null ? String(q.answerDisplay) : '',
-          answerUnit: q.answerUnit || q.unit || '',
+          answerUnit: q.answerUnit || '',
           explanation: q.explanation || '',
           speechText: q.speechText || String(q.prompt || '').replace(/<[^>]+>/g, ' '),
           unitId: q.unitId || null,
@@ -358,23 +359,30 @@
           templateId: q.templateId || null,
           level: Number(q.effectiveLevel || q.level || 1),
           misconception: !!q.misconception,
+          patternType: q.patternType || '',
           fromWrongNote: !!q.fromWrongNote,
           fp: q.fp || ('mw_unit_' + i)
         };
       });
 
-      while (list.length < count) {
-        list.push(buildFallbackUnitQuestions(grade, 1)[0]);
+      if (!list.length) {
+        return {
+          questions: [],
+          seed: (pack && pack.seed) || ('MW-UNIT-EMPTY-' + Date.now()),
+          allUnitsDisabled: true
+        };
       }
 
       return {
         questions: list,
-        seed: (pack && pack.seed) || ('MW-UNIT-' + Date.now())
+        seed: (pack && pack.seed) || ('MW-UNIT-' + Date.now()),
+        allUnitsDisabled: false
       };
     }).catch(function () {
       return {
         questions: buildFallbackUnitQuestions(grade, count),
-        seed: 'MW-UNIT-CATCH-' + Date.now()
+        seed: 'MW-UNIT-CATCH-' + Date.now(),
+        allUnitsDisabled: false
       };
     });
   }
@@ -399,8 +407,8 @@
     const loadCfg = (opts.mountainConfig && typeof opts.mountainConfig === 'object')
       ? Promise.resolve(opts.mountainConfig)
       : ((global.MathBank && global.MathBank.interop && typeof global.MathBank.interop.getMountainConfig === 'function')
-          ? global.MathBank.interop.getMountainConfig(childId)
-          : Promise.resolve({ calcCount: 7, unitCount: 3, calcSource: 'world_stage', calcTopicIds: [], calcStyle: 'mix' }));
+        ? global.MathBank.interop.getMountainConfig(childId)
+        : Promise.resolve({ calcCount: 7, unitCount: 3, calcSource: 'world_stage', calcTopicIds: [], calcStyle: 'mix' }));
 
     return loadCfg.then(function (mCfg) {
       let calcCount = opts.calcCount != null ? Math.floor(Number(opts.calcCount)) : Math.floor(Number(mCfg.calcCount != null ? mCfg.calcCount : 7));
@@ -416,17 +424,20 @@
       const calcTopicIds = Array.isArray(opts.calcTopicIds) ? opts.calcTopicIds : (Array.isArray(mCfg.calcTopicIds) ? mCfg.calcTopicIds : []);
       const calcStyle = opts.calcStyle || mCfg.calcStyle || 'mix';
 
-      const calcPromise = (calcSource === 'bank_custom' && calcCount > 0)
-        ? fetchCustomCalcQuestions({
+      function loadCalc(cnt) {
+        if (cnt <= 0) return Promise.resolve({ stage: getStage(grade, stageIndex), questions: [], seed: 'MW-CALC-NONE' });
+        return (calcSource === 'bank_custom')
+          ? fetchCustomCalcQuestions({
             childId: childId,
             grade: grade,
             bankGrade: bankGrade,
             stageIndex: stageIndex,
             topicIds: calcTopicIds,
             styleMode: calcStyle,
-            count: calcCount
+            count: cnt
           })
-        : Promise.resolve(generateCalcQuestions(grade, stageIndex, calcCount));
+          : Promise.resolve(generateCalcQuestions(grade, stageIndex, cnt));
+      }
 
       const unitPromise = fetchUnitQuestionsForMountain({
         childId: childId,
@@ -435,21 +446,48 @@
         count: unitCount
       });
 
-      return Promise.all([calcPromise, unitPromise]).then(function (pair) {
-        const calcGen = pair[0];
-        const unitGen = pair[1];
-        const combined = shuffleArray((calcGen.questions || []).concat(unitGen.questions || []));
-        return {
-          stage: calcGen.stage || getStage(grade, stageIndex),
-          questions: combined,
-          calcCount: (calcGen.questions || []).length,
-          unitCount: (unitGen.questions || []).length,
-          calcSource: calcSource,
-          calcTopicIds: calcTopicIds.slice(),
-          calcStyle: calcStyle,
-          calcSeed: calcGen.seed,
-          unitSeed: unitGen.seed
-        };
+      return unitPromise.then(function (unitGen) {
+        const gotUnits = (unitGen && Array.isArray(unitGen.questions)) ? unitGen.questions : [];
+        const allUnitsDisabled = !!(unitCount > 0 && unitGen && unitGen.allUnitsDisabled && gotUnits.length === 0);
+
+        // 단원만(0+10) 설정인데 모든 단원이 OFF면 빈 결과 반환 (app.js에서 명확히 안내)
+        if (allUnitsDisabled && calcCount === 0) {
+          return {
+            stage: getStage(grade, stageIndex),
+            questions: [],
+            calcCount: 0,
+            unitCount: 0,
+            calcSource: calcSource,
+            calcTopicIds: calcTopicIds.slice(),
+            calcStyle: calcStyle,
+            allUnitsDisabled: true,
+            unitFallbackToCalc: false,
+            calcSeed: 'MW-CALC-NONE',
+            unitSeed: unitGen.seed
+          };
+        }
+
+        // 혼합 설정인데 단원이 모두 OFF면 부족분만큼 연산 문제로 안전 충원
+        const extraCalc = allUnitsDisabled ? unitCount : Math.max(0, unitCount - gotUnits.length);
+        const effCalcCount = Math.min(10, calcCount + extraCalc);
+
+        return loadCalc(effCalcCount).then(function (calcGen) {
+          const calcQs = (calcGen && Array.isArray(calcGen.questions)) ? calcGen.questions : [];
+          const combined = shuffleArray(calcQs.concat(gotUnits));
+          return {
+            stage: (calcGen && calcGen.stage) || getStage(grade, stageIndex),
+            questions: combined,
+            calcCount: calcQs.length,
+            unitCount: gotUnits.length,
+            calcSource: calcSource,
+            calcTopicIds: calcTopicIds.slice(),
+            calcStyle: calcStyle,
+            allUnitsDisabled: allUnitsDisabled,
+            unitFallbackToCalc: allUnitsDisabled && effCalcCount > calcCount,
+            calcSeed: calcGen.seed,
+            unitSeed: unitGen.seed
+          };
+        });
       });
     });
   }

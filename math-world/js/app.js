@@ -1,6 +1,8 @@
 /* =========================================================
    js/app.js · 올림포스 3D 수학 월드 메인 컨트롤러
    - math-bank 프로필·클라우드 동기화 및 아이별 산 던전(연산/단원) 출제 연동
+   - [개선] 산 던전 입장 전 클라우드 최신 설정 동기화 + 단원/차시/프리셋 포함 통합 configSig 비교
+   - [개선] 설정 변경 시 예전 범위 이어하기 방지 및 단원 전체 OFF 안내 처리
    - 백그라운드 진입 시 3D 엔진 완전 중지 및 1초 타이머 스킵 최적화
    ========================================================= */
 (function (global) {
@@ -19,10 +21,11 @@
     el.className = 'fx-toast';
     el.textContent = msg;
     layer.appendChild(el);
-    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2250);
+    setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2600);
   }
 
-  function makeMountainConfigSig(mCfg) {
+  function makeMountainConfigSig(mCfg, scopeSig) {
+    if (scopeSig && typeof scopeSig === 'string') return scopeSig;
     if (!mCfg || typeof mCfg !== 'object') return 'default';
     return [
       Number(mCfg.calcCount != null ? mCfg.calcCount : 7),
@@ -138,9 +141,9 @@
 
     const bareCard =
       '<button type="button" class="wd-item' + (isBare ? ' is-equipped' : '') + '" data-wid="__bare__">' +
-      '<div class="wd-item-ico">✋</div>' +
-      '<div class="wd-item-name">맨손(벗기)</div>' +
-      '<div class="wd-item-hits">6타 · 힘1</div>' +
+        '<div class="wd-item-ico">✋</div>' +
+        '<div class="wd-item-name">맨손(벗기)</div>' +
+        '<div class="wd-item-hits">6타 · 힘1</div>' +
       '</button>';
 
     const weaponCards = owned.map(function (w) {
@@ -150,9 +153,9 @@
       const atk = rInfo.attack || 1;
       return (
         '<button type="button" class="wd-item' + (isEq ? ' is-equipped' : '') + '" data-wid="' + w.id + '">' +
-        '<div class="wd-item-ico">' + thumb + '</div>' +
-        '<div class="wd-item-name">' + w.name + '</div>' +
-        '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타 · 힘' + atk + '</div>' +
+          '<div class="wd-item-ico">' + thumb + '</div>' +
+          '<div class="wd-item-name">' + w.name + '</div>' +
+          '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타 · 힘' + atk + '</div>' +
         '</button>'
       );
     }).join('');
@@ -260,93 +263,134 @@
     renderWeaponDrawer();
   }
 
+  let launchingMountain = false;
+
   function launchMountainStage(stageIndex, resumeSaved) {
+    if (launchingMountain) return;
+    launchingMountain = true;
     weaponDrawerOpen = false;
     resetJoystickFn();
-    const pid = WorldApp.state.getActiveProfileId();
-    const g = WorldApp.state.getGrade();
-    const bankGrade = WorldApp.state.getBankGrade ? WorldApp.state.getBankGrade() : g;
-    const hits = WorldApp.state.getWeaponMiningHits();
-    const saved = WorldApp.state.getActiveDungeon();
 
-    const cfgPromise = (WorldApp.bankBridge && typeof WorldApp.bankBridge.getMountainConfig === 'function')
-      ? WorldApp.bankBridge.getMountainConfig(pid)
-      : Promise.resolve({ calcCount: 7, unitCount: 3, calcSource: 'world_stage', calcTopicIds: [], calcStyle: 'mix' });
+    // 입장 직전 클라우드 최신 DB·연동 설정 수신 대기 (오프라인/지연 시 1.8초 후 즉시 로컬 진행)
+    const syncP = (WorldApp.bankBridge && typeof WorldApp.bankBridge.syncFromCloudWithTimeout === 'function')
+      ? WorldApp.bankBridge.syncFromCloudWithTimeout(true, 1800)
+      : Promise.resolve();
 
-    cfgPromise.then(function (mCfg) {
-      const cfgSig = makeMountainConfigSig(mCfg);
-      const savedSolvedCount = saved && saved.solvedMap ? Object.keys(saved.solvedMap).length : 0;
-      const canResume = resumeSaved &&
-        saved &&
-        saved.grade === g &&
-        Array.isArray(saved.questions) &&
-        saved.questions.length > 0 &&
-        (savedSolvedCount > 0 || saved.configSig === cfgSig);
+    syncP.then(function () {
+      const pid = WorldApp.state.getActiveProfileId();
+      const g = WorldApp.state.getGrade();
+      const bankGrade = WorldApp.state.getBankGrade ? WorldApp.state.getBankGrade() : g;
+      const hits = WorldApp.state.getWeaponMiningHits();
+      const saved = WorldApp.state.getActiveDungeon();
 
-      if (canResume) {
-        const savedWaveType = saved.waveType || 'static';
-        dungeonSession = saved;
-        dungeonSession.profileId = pid;
-        dungeonSession.dungeonType = 'mountain';
-        dungeonSession.waveType = savedWaveType;
-        dungeonSession.solvedMap = dungeonSession.solvedMap || {};
-        dungeonSession.wrongMap = dungeonSession.wrongMap || {};
-        engine.enterMountainDungeon(saved.questions.length, hits, saved.nodesState || null, savedWaveType);
-        engine.setPaused(false);
-        syncHUD();
-        const solvedCnt = Object.keys(dungeonSession.solvedMap).length;
-        const waveLabel = getWaveBannerLabel('mountain', savedWaveType);
-        showToast((waveLabel ? (waveLabel + ' 이어하기! ') : '⛰️ 산 던전 이어하기! ') + '(' + solvedCnt + ' / ' + saved.questions.length + ')');
-        return;
-      }
+      const cfgPromise = (WorldApp.bankBridge && typeof WorldApp.bankBridge.getMountainConfig === 'function')
+        ? WorldApp.bankBridge.getMountainConfig(pid)
+        : Promise.resolve({ calcCount: 7, unitCount: 3, calcSource: 'world_stage', calcTopicIds: [], calcStyle: 'mix' });
 
-      const targetIdx = Math.max(0, Math.floor(Number(stageIndex) || 0));
-      if (WorldApp.state.setGradeStageIndex) WorldApp.state.setGradeStageIndex(g, targetIdx);
-      const waveType = WorldApp.state.getDungeonWaveType ? WorldApp.state.getDungeonWaveType('mountain') : 'static';
+      const sigPromise = (WorldApp.bankBridge && typeof WorldApp.bankBridge.getScopeSignature === 'function')
+        ? WorldApp.bankBridge.getScopeSignature(pid, bankGrade)
+        : Promise.resolve('');
 
-      const mixFn = (WorldApp.stages && WorldApp.stages.generateMixedMountainDungeon)
-        ? WorldApp.stages.generateMixedMountainDungeon({
+      return Promise.all([cfgPromise, sigPromise]).then(function (pair) {
+        const mCfg = pair[0];
+        const scopeSig = pair[1];
+        const cfgSig = makeMountainConfigSig(mCfg, scopeSig);
+        const savedBankGrade = Number((saved && (saved.bankGrade || saved.grade)) || 0);
+        const scopeChanged = !!(saved && saved.configSig && saved.configSig !== cfgSig);
+
+        // 출제 범위(연산 + 단원·차시·5단계 프리셋)가 변경되었다면 예전 세션을 이어하지 않고 새 범위로 생성!
+        const canResume = resumeSaved &&
+          saved &&
+          saved.grade === g &&
+          savedBankGrade === bankGrade &&
+          Array.isArray(saved.questions) &&
+          saved.questions.length > 0 &&
+          saved.configSig === cfgSig;
+
+        if (canResume) {
+          const savedWaveType = saved.waveType || 'static';
+          dungeonSession = saved;
+          dungeonSession.profileId = pid;
+          dungeonSession.dungeonType = 'mountain';
+          dungeonSession.waveType = savedWaveType;
+          dungeonSession.solvedMap = dungeonSession.solvedMap || {};
+          dungeonSession.wrongMap = dungeonSession.wrongMap || {};
+          engine.enterMountainDungeon(saved.questions.length, hits, saved.nodesState || null, savedWaveType);
+          engine.setPaused(false);
+          syncHUD();
+          const solvedCnt = Object.keys(dungeonSession.solvedMap).length;
+          const waveLabel = getWaveBannerLabel('mountain', savedWaveType);
+          showToast((waveLabel ? (waveLabel + ' 이어하기! ') : '⛰️ 산 던전 이어하기! ') + '(' + solvedCnt + ' / ' + saved.questions.length + ')');
+          return;
+        }
+
+        const targetIdx = Math.max(0, Math.floor(Number(stageIndex) || 0));
+        if (WorldApp.state.setGradeStageIndex) WorldApp.state.setGradeStageIndex(g, targetIdx);
+        const waveType = WorldApp.state.getDungeonWaveType ? WorldApp.state.getDungeonWaveType('mountain') : 'static';
+
+        const mixFn = (WorldApp.stages && WorldApp.stages.generateMixedMountainDungeon)
+          ? WorldApp.stages.generateMixedMountainDungeon({
             grade: g,
             bankGrade: bankGrade,
             stageIndex: targetIdx,
             childId: pid,
             mountainConfig: mCfg
           })
-        : Promise.resolve(WorldApp.stages.generateDungeonQuestions(g, targetIdx, 10));
+          : Promise.resolve(WorldApp.stages.generateDungeonQuestions(g, targetIdx, 10));
 
-      mixFn.then(function (gen) {
-        dungeonSession = {
-          profileId: pid,
-          dungeonType: 'mountain',
-          waveType: waveType,
-          grade: g,
-          bankGrade: bankGrade,
-          stageIndex: targetIdx,
-          stage: gen.stage,
-          calcCount: gen.calcCount != null ? gen.calcCount : mCfg.calcCount,
-          unitCount: gen.unitCount != null ? gen.unitCount : mCfg.unitCount,
-          calcSource: gen.calcSource || mCfg.calcSource || 'world_stage',
-          calcTopicIds: gen.calcTopicIds || mCfg.calcTopicIds || [],
-          configSig: cfgSig,
-          questions: gen.questions,
-          nodesState: null,
-          solvedMap: {},
-          wrongMap: {},
-          firstTryCount: 0,
-          earnedCash: 0,
-          createdAt: Date.now()
-        };
+        return mixFn.then(function (gen) {
+          if (!gen || !Array.isArray(gen.questions) || gen.questions.length === 0) {
+            WorldApp.state.clearActiveDungeon();
+            if (engine) engine.setPaused(false);
+            syncHUD();
+            showToast('⚠️ 문제은행 [DB·연동]에서 ' + bankGrade + '학년 출제 단원을 1개 이상 켜 주세요!');
+            return;
+          }
 
-        engine.enterMountainDungeon(gen.questions.length, hits, null, waveType);
-        engine.setPaused(false);
-        persistDungeonSession();
-        syncHUD();
-        const waveLabel = getWaveBannerLabel('mountain', waveType);
-        const compLabel = formatMountainCompositionLabel(dungeonSession.calcCount, dungeonSession.unitCount, dungeonSession.calcSource);
-        showToast(waveLabel
-          ? (waveLabel + ' 등장! ' + compLabel + ' (' + gen.questions.length + '마리)')
-          : ('⛰️ 산 던전 (' + compLabel + ') 시작!'));
+          dungeonSession = {
+            profileId: pid,
+            dungeonType: 'mountain',
+            waveType: waveType,
+            grade: g,
+            bankGrade: bankGrade,
+            stageIndex: targetIdx,
+            stage: gen.stage,
+            calcCount: gen.calcCount != null ? gen.calcCount : mCfg.calcCount,
+            unitCount: gen.unitCount != null ? gen.unitCount : mCfg.unitCount,
+            calcSource: gen.calcSource || mCfg.calcSource || 'world_stage',
+            calcTopicIds: gen.calcTopicIds || mCfg.calcTopicIds || [],
+            configSig: cfgSig,
+            questions: gen.questions,
+            nodesState: null,
+            solvedMap: {},
+            wrongMap: {},
+            firstTryCount: 0,
+            earnedCash: 0,
+            createdAt: Date.now()
+          };
+
+          engine.enterMountainDungeon(gen.questions.length, hits, null, waveType);
+          engine.setPaused(false);
+          persistDungeonSession();
+          syncHUD();
+          const waveLabel = getWaveBannerLabel('mountain', waveType);
+          const compLabel = formatMountainCompositionLabel(dungeonSession.calcCount, dungeonSession.unitCount, dungeonSession.calcSource);
+          if (gen.unitFallbackToCalc) {
+            showToast('⚠️ 활성 단원이 없어 연산 문제로 출제했어요! (문제은행 DB·연동 확인)');
+          } else if (scopeChanged) {
+            showToast('🔄 문제은행 새 설정 반영! ' + compLabel + ' 시작!');
+          } else {
+            showToast(waveLabel
+              ? (waveLabel + ' 등장! ' + compLabel + ' (' + gen.questions.length + '마리)')
+              : ('⛰️ 산 던전 (' + compLabel + ') 시작!'));
+          }
+        });
       });
+    }).catch(function () {
+      if (engine) engine.setPaused(false);
+      showToast('⚠️ 산 던전을 준비하는 중 오류가 발생했어요. 다시 시도해 주세요.');
+    }).finally(function () {
+      launchingMountain = false;
     });
   }
 
@@ -779,7 +823,7 @@
       const picked = dex.getWordForCursor(grade, curIdx);
       const wild = dex.pickWildPokemon(pk.cards);
       cyc = {
-        grade, cursorIdx: picked.cursorIdx, word: picked.word.word, wordObj: picked.word,
+        grade: grade, cursorIdx: picked.cursorIdx, word: picked.word.word, wordObj: picked.word,
         keysCollected: [false, false, false], outerKeysCollected: [false, false],
         wildPokemonId: wild.id, battleProgress: { step4Done: false, step6Done: false }, battleCleared: false
       };
@@ -850,9 +894,9 @@
         showToast(nowDone >= 3 ? '🔑 열쇠 3개 완성! 중앙 포켓몬볼에 도전할 자격이 생겼어! (+5 캐쉬)' : ('🔑 열쇠 획득! (' + nowDone + '/3) +5 캐쉬!'));
       };
       const onCancel = function () { if (engine) engine.setPaused(false); };
-      if (doneMain === 0) WorldApp.pokemonBattle.openKeyStep1Modal(cyc.wordObj, { onDone: completeMainKey, onCancel });
-      else if (doneMain === 1) WorldApp.pokemonBattle.openKeyStep5Modal(cyc.wordObj, { title: '🔑 두 번째 열쇠 · 5스텝 한글 뜻 고르기', onDone: completeMainKey, onCancel });
-      else WorldApp.pokemonBattle.openKeyStep3TraceModal(cyc.wordObj, { onDone: completeMainKey, onCancel });
+      if (doneMain === 0) WorldApp.pokemonBattle.openKeyStep1Modal(cyc.wordObj, { onDone: completeMainKey, onCancel: onCancel });
+      else if (doneMain === 1) WorldApp.pokemonBattle.openKeyStep5Modal(cyc.wordObj, { title: '🔑 두 번째 열쇠 · 5스텝 한글 뜻 고르기', onDone: completeMainKey, onCancel: onCancel });
+      else WorldApp.pokemonBattle.openKeyStep3TraceModal(cyc.wordObj, { onDone: completeMainKey, onCancel: onCancel });
       return;
     }
 
@@ -880,7 +924,7 @@
       const pk = WorldApp.state.getPokemonState();
       const startProgress = cyc.battleCleared ? { step4Done: false, step6Done: false } : Object.assign({ step4Done: false, step6Done: false }, cyc.battleProgress || {});
       WorldApp.pokemonBattle.openPokeballBattleModal({
-        engine, wordObj: cyc.wordObj, partnerId: pk.partnerId || 25, wildId: cyc.wildPokemonId || 1,
+        engine: engine, wordObj: cyc.wordObj, partnerId: pk.partnerId || 25, wildId: cyc.wildPokemonId || 1,
         battleProgress: startProgress,
         onProgressSave: function (bp) { if (!cyc.battleCleared) { cyc.battleProgress = Object.assign({ step4Done: false, step6Done: false }, bp); WorldApp.state.savePokemonCycle(cyc); } },
         onBattleCleared: function (res) {
@@ -898,7 +942,7 @@
           const bonusCash = res.critical ? 20 : 15;
           WorldApp.state.addCash(bonusCash);
           showToast('🎉 포켓몬 카드 획득! +' + bonusCash + ' 캐쉬!');
-          return Object.assign({ bonusCash }, grantRes || {});
+          return Object.assign({ bonusCash: bonusCash }, grantRes || {});
         },
         onPartnerChanged: function (p) { syncHUD(); if (p && (p.ko || p.name)) showToast('⭐ ' + (p.ko || p.name) + '을(를) 내 파트너 포켓몬으로 지정했어!'); },
         onNextWord: function () { if (engine) { if (engine.exitPokemonBattleArena) engine.exitPokemonBattleArena(); engine.setPaused(false); } startNextPokemonWordCycle(); },
@@ -1167,13 +1211,13 @@
       timeUpModalShown = true; closeWeaponDrawer(); pauseEngine();
       root.innerHTML =
         '<div class="w-backdrop"><div class="w-modal" role="dialog" aria-modal="true" aria-label="플레이 시간 종료">' +
-        '<div class="w-modal-head"><h2 class="w-modal-title">⏰ 오늘의 플레이 시간 종료!</h2></div>' +
-        '<div class="w-modal-body"><div class="result-box">' +
-        '<div class="result-big-ico">🌙</div>' +
-        '<h3 class="result-headline">약속한 시간이 모두 지났어요!</h3>' +
-        '<p style="margin:6px 0 14px;color:#475569;font-size:14px;font-weight:700;line-height:1.5;">눈을 잠시 쉬어 주세요. 시간을 더 늘리려면 부모님 설정에서 조정할 수 있어요.</p>' +
-        '<button type="button" class="w-primary-btn is-blue" id="btn-timeup-parent" style="width:100%;">⚙️ 부모님 설정 (시간 조정)</button>' +
-        '</div></div>' +
+          '<div class="w-modal-head"><h2 class="w-modal-title">⏰ 오늘의 플레이 시간 종료!</h2></div>' +
+          '<div class="w-modal-body"><div class="result-box">' +
+            '<div class="result-big-ico">🌙</div>' +
+            '<h3 class="result-headline">약속한 시간이 모두 지났어요!</h3>' +
+            '<p style="margin:6px 0 14px;color:#475569;font-size:14px;font-weight:700;line-height:1.5;">눈을 잠시 쉬어 주세요. 시간을 더 늘리려면 부모님 설정에서 조정할 수 있어요.</p>' +
+            '<button type="button" class="w-primary-btn is-blue" id="btn-timeup-parent" style="width:100%;">⚙️ 부모님 설정 (시간 조정)</button>' +
+          '</div></div>' +
         '</div></div>';
       const pBtn = document.getElementById('btn-timeup-parent');
       if (pBtn) pBtn.addEventListener('click', function () { timeUpModalShown = false; root.innerHTML = ''; openParentSettingsFlow(); });

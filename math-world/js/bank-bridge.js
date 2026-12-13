@@ -1,7 +1,8 @@
 /* =========================================================
    math-world/js/bank-bridge.js · 통합 math-bank(C안) 멀티 가족 연동 브리지
    - 클라우드 가족 프로필 · 아이별 DB·연동(연산/단원) 자동 동기화
-   - 산 던전(연산 + 단원풀이) 풀이 결과를 연산/단원 통계로 분리 전송
+   - 산 던전 입장 전 클라우드 최신 설정 대기(최대 1.8초 타임아웃) + 통합 범위 서명(getScopeSignature) 제공
+   - 산 던전(연산 + 단원풀이) 풀이 결과를 연산/단원 통계로 분리 전송 (임시 대체 문제 통계 오염 차단)
    - 신기록 타임어택(3문항) & 단원 퀴즈 모달 연동
    ========================================================= */
 (function (global) {
@@ -82,6 +83,25 @@
     return cloudSyncInFlight;
   }
 
+  /* 산 던전 입장 전 최신 클라우드 설정 수신 대기 (오프라인/지연 시 timeoutMs 후 즉시 로컬 진행) */
+  function syncFromCloudWithTimeout(force, timeoutMs) {
+    const ms = Math.max(300, Math.min(5000, Number(timeoutMs) || 1800));
+    const MB = global.MathBank;
+    if (!MB || !MB.cloud || typeof MB.cloud.syncAll !== 'function') {
+      applyProfilesSyncAndNotify();
+      return Promise.resolve({ synced: false });
+    }
+    // 1.5초 이내에 방금 동기화했다면 중복 요청 생략
+    if (Date.now() - lastCloudSyncAt < 1500 && !cloudSyncInFlight) {
+      return Promise.resolve({ synced: true, recent: true });
+    }
+    const syncP = syncFromCloud(!!force);
+    const timerP = new Promise(function (resolve) {
+      setTimeout(function () { resolve({ synced: false, timedOut: true }); }, ms);
+    });
+    return Promise.race([syncP, timerP]);
+  }
+
   function bindCloudSyncListeners() {
     if (cloudListenersBound) return;
     cloudListenersBound = true;
@@ -89,7 +109,7 @@
     if (MB && MB.state && typeof MB.state.onChange === 'function') {
       MB.state.onChange(function (ev) {
         if (!ev) return;
-        if (ev.reason === 'remote_sync' || ev.reason === 'family_switch' || ev.reason === 'restore_snapshot') {
+        if (ev.reason === 'remote_sync' || ev.reason === 'family_switch' || ev.reason === 'restore_snapshot' || ev.reason === 'interop_update') {
           applyProfilesSyncAndNotify();
         }
       });
@@ -133,6 +153,18 @@
     });
   }
 
+  function getScopeSignature(childId, grade) {
+    const cid = String(childId || getActiveChildId());
+    const g = Number(grade || (WorldApp.state && WorldApp.state.getBankGrade ? WorldApp.state.getBankGrade() : 1));
+    const MB = global.MathBank;
+    if (!MB || !MB.interop || typeof MB.interop.getScopeSignature !== 'function') {
+      return Promise.resolve('');
+    }
+    return Promise.resolve(MB.interop.getScopeSignature(cid, g)).catch(function () {
+      return '';
+    });
+  }
+
   function sendExternalReport(payload) {
     const MB = global.MathBank;
     if (!MB || !MB.interop || typeof MB.interop.reportExternalResult !== 'function') {
@@ -160,6 +192,8 @@
     session.questions.forEach(function (q, idx) {
       const wasWrong = !!wrongMap[idx];
       if (q.kind === 'unit') {
+        // 임시 대체(오프라인/오류) 문항은 실제 단원 통계를 오염시키지 않도록 제외
+        if (q.isFallbackUnit || String(q.unitId || '').indexOf('fallback_') === 0) return;
         unitItems.push({
           kind: 'unit',
           grade: Number(q.grade || grade),
@@ -170,11 +204,14 @@
           templateId: q.templateId || null,
           level: Number(q.level || 1),
           misconception: !!q.misconception,
+          patternType: q.patternType || '',
           fp: q.fp || ('mw_mtn_u_' + idx),
           result: wasWrong ? 'wrong' : 'correct',
           firstTry: !wasWrong,
           prompt: q.prompt || '',
-          answer: q.answer != null ? String(q.answer) : '',
+          answer: q.answerDisplay != null && q.answerDisplay !== '' ? String(q.answerDisplay) : (q.answer != null ? String(q.answer) : ''),
+          answerUnit: q.answerUnit || '',
+          explanation: q.explanation || '',
           visual: q.visual || null
         });
       } else {
@@ -187,6 +224,7 @@
           lessonId: null,
           templateId: null,
           level: null,
+          misconception: false,
           fp: q.fp || ('mw_mtn_c_' + idx),
           result: wasWrong ? 'wrong' : 'correct',
           firstTry: !wasWrong,
@@ -295,14 +333,16 @@
         '</div>' +
       '</div>';
 
-    MB.interop.requestUnitQuestions({
-      childId: childId,
-      grade: grade,
-      levels: Array.isArray(opts.levels) && opts.levels.length ? opts.levels : [1, 2, 3],
-      inputTypes: ['choice', 'number'],
-      count: count,
-      prioritizeWrongRate: 0.3,
-      applyParentOverrides: true
+    syncFromCloudWithTimeout(true, 1500).then(function () {
+      return MB.interop.requestUnitQuestions({
+        childId: childId,
+        grade: grade,
+        levels: Array.isArray(opts.levels) && opts.levels.length ? opts.levels : [1, 2, 3],
+        inputTypes: ['choice', 'number'],
+        count: count,
+        prioritizeWrongRate: 0.3,
+        applyParentOverrides: true
+      });
     }).then(function (pack) {
       const qs = (pack && Array.isArray(pack.questions)) ? pack.questions : [];
       if (!qs.length) {
@@ -575,11 +615,14 @@
           templateId: q.templateId || null,
           level: Number(q.effectiveLevel || q.level || 1),
           misconception: !!q.misconception,
+          patternType: q.patternType || '',
           fp: q.fp || ('mw_u_' + qIdx),
           result: outcome,
           firstTry: isCorrect && !usedHints,
           prompt: q.prompt || '',
           answer: String(q.answerDisplay || q.answer || ''),
+          answerUnit: q.answerUnit || '',
+          explanation: q.explanation || '',
           visual: q.visual || null
         });
 
@@ -602,7 +645,9 @@
 
   WorldApp.bankBridge = {
     syncFromCloud: syncFromCloud,
+    syncFromCloudWithTimeout: syncFromCloudWithTimeout,
     getMountainConfig: getMountainConfig,
+    getScopeSignature: getScopeSignature,
     reportMountainClear: reportMountainClear,
     reportTimeAttack: reportTimeAttack,
     openUnitQuizModal: openUnitQuizModal
