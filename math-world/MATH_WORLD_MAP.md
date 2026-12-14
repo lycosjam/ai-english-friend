@@ -1,8 +1,8 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
 > **최종 동기화 기준:** 2026-12-14  
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v41`  
-> **정적 리소스 쿼리 (`index.html`):** 최대 `?v=20261213n` (`merge-rpg` CSS `?v=20261211f`, `merge-main.js` `?v=20261213i`)
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v43`  
+> **정적 리소스 쿼리 (`index.html`):** 최대 `?v=20261214b` (`merge-rpg` CSS `?v=20261211f`, `merge-main.js` `?v=20261213i`)
 
 ---
 
@@ -35,7 +35,7 @@
 | 파일 | 역할 |
 | :--- | :--- |
 | `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 외부/내부 스크립트 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v41'`) |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v43'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
 | `.ai-rules.md` | AI 작업 시 필수 준수 규칙 (형제 폴더 보호, 대용량 데이터 열기 금지 등) |
 | `MYHOME_SPEC.md` | 마이홈 시스템 설계 문서 |
@@ -58,6 +58,7 @@
   * `js/back-nav.js` (모바일/브라우저 뒤로가기 처리)
 * **하위 도메인 모듈:**
   * `js/world/`: 월드 맵, 이동, 던전 진입 및 HUD 제어
+    * `js/world/hub-pets.js`: 허브 섬 3D 파트너 포켓몬 스탠디(따라오기·산책·점프 동기화·미세 성장·쓰다듬기) 및 신비한 알 둥지(온기·실금·부화 연출) 컨트롤러
   * `js/arcade/`: 아케이드·미니게임 모듈
   * `js/pokemon/`: 포켓몬 축구장(영단어·파닉스) 모듈
 
@@ -77,5 +78,5 @@
 ## 4. 캐시 갱신 체크리스트
 
 코드 수정 후 모바일 기기 반영을 위해 아래 두 곳을 함께 갱신합니다.
-1. `sw.js`: `math-world-pwa-v41` → 다음 버전 번호로 증가
+1. `sw.js`: `math-world-pwa-v43` → 다음 버전 번호로 증가
 2. `index.html`: 수정한 CSS/JS 파일의 `?v=YYYYMMDDx` 쿼리 스트링 갱신

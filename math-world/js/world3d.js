@@ -12,6 +12,7 @@ import { buildHubGroup } from './world/map-hub.js?v=20261209q';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
+import { HubPetsController } from './world/hub-pets.js?v=20261214b';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -107,6 +108,13 @@ class WorldEngine3D {
 
     this.hubData = buildHubGroup();
     this.scene.add(this.hubData.group);
+    this.hubPets = new HubPetsController({
+      playerPivot: this.playerPivot,
+      colliders: this.hubData.colliders,
+      bounds: this.hubData.bounds,
+      spawnBurst: (x, y, z, col, cnt) => this.spawnBurst(x, y, z, col, cnt)
+    });
+    this.scene.add(this.hubPets.group);
     this.dungeonData = null;
     this.stadiumData = null;
     this.pokemonBattleStage = null;
@@ -341,6 +349,23 @@ class WorldEngine3D {
       const near = this._findNearestPokemonTarget(3.3);
       if (near && this.cb.onPokemonInteract) this.cb.onPokemonInteract(near);
     } else if (this.mode === 'hub') {
+      if (this.hubPets) {
+        const targets = this.hubPets.getRaycastTargets();
+        if (targets.length > 0) {
+          const hits = this.raycaster.intersectObjects(targets, false);
+          if (hits.length > 0) {
+            const petType = hits[0].object && hits[0].object.userData && hits[0].object.userData.hubPetType;
+            if (petType === 'egg') {
+              if (this.cb.onHubEggTap) this.cb.onHubEggTap();
+              return;
+            }
+            if (petType === 'partner') {
+              if (this.cb.onHubPetTap) this.cb.onHubPetTap();
+              return;
+            }
+          }
+        }
+      }
       const near = this._findNearestHubTarget();
       if (near) this.interactNearest();
     }
@@ -490,6 +515,7 @@ class WorldEngine3D {
     this.velY = 10.2;
     this.grounded = false;
     this.heroRig.playAnim('jump', 0.52);
+    if (this.mode === 'hub' && this.hubPets) this.hubPets.onHeroJump();
     if (window.MythRPG && window.MythRPG.audio) window.MythRPG.audio.playJump();
   }
 
@@ -553,6 +579,7 @@ class WorldEngine3D {
     };
 
     if (this.hubData) this.hubData.group.visible = false;
+    if (this.hubPets) this.hubPets.setVisible(false);
     if (this.dungeonData) this.dungeonData.group.visible = false;
     if (this.stadiumData) this.stadiumData.group.visible = false;
     this.playerPivot.visible = false;
@@ -581,6 +608,10 @@ class WorldEngine3D {
     this._disposePokemonBattleStage();
     this.mode = prevMode;
     if (prevMode === 'hub' && this.hubData) this.hubData.group.visible = true;
+    if (this.hubPets) {
+      this.hubPets.setVisible(prevMode === 'hub');
+      if (prevMode === 'hub') this.hubPets.refreshFromState();
+    }
     if ((prevMode === 'mountain' || prevMode === 'desert') && this.dungeonData) this.dungeonData.group.visible = true;
     if (prevMode === 'pokemon' && this.stadiumData) this.stadiumData.group.visible = true;
     this.setPaused(false);
@@ -609,6 +640,7 @@ class WorldEngine3D {
     this._disposePokemonBattleStage();
     this.mode = 'mountain';
     this.hubData.group.visible = false;
+    if (this.hubPets) this.hubPets.setVisible(false);
     this._disposeDungeonData();
     this._disposeStadiumData();
     this.dungeonData = buildDungeonGroup('mountain', rockCount || 15, hitsPerRock || 6, savedNodesState || null, waveType || 'static');
@@ -625,6 +657,7 @@ class WorldEngine3D {
     this._disposePokemonBattleStage();
     this.mode = 'desert';
     this.hubData.group.visible = false;
+    if (this.hubPets) this.hubPets.setVisible(false);
     this._disposeDungeonData();
     this._disposeStadiumData();
     this.dungeonData = buildDungeonGroup('desert', rockCount || 15, hitsPerRock || 6, null, waveType || 'static');
@@ -641,6 +674,7 @@ class WorldEngine3D {
     this._disposePokemonBattleStage();
     this.mode = 'pokemon';
     this.hubData.group.visible = false;
+    if (this.hubPets) this.hubPets.setVisible(false);
     this._disposeDungeonData();
     this._disposeStadiumData();
     this.stadiumData = buildStadiumGroup(cycleState || null);
@@ -665,6 +699,7 @@ class WorldEngine3D {
   enterArcadeGame(gameId) {
     this._disposePokemonBattleStage();
     this.hubData.group.visible = false;
+    if (this.hubPets) this.hubPets.setVisible(false);
     this._disposeDungeonData();
     this._disposeStadiumData();
     this.mode = 'arcade';
@@ -680,11 +715,55 @@ class WorldEngine3D {
     this._disposeDungeonData();
     this._disposeStadiumData();
     this.hubData.group.visible = true;
+    if (this.hubPets) {
+      this.hubPets.setVisible(true);
+      this.hubPets.refreshFromState();
+    }
     this.scene.background = new THREE.Color(0x7DD3FC);
     this.guideArrow.visible = false;
     this.resetPlayerPos(0, 0, 6.8);
     this._snapCamera();
     if (this.paused) this.renderOnce();
+  }
+
+  refreshHubPets() {
+    if (this.hubPets) {
+      this.hubPets.refreshFromState();
+      if (this.paused && !this.suspended) this.renderOnce();
+    }
+  }
+
+  playHubPetReaction(growthTierUp) {
+    if (this.hubPets) this.hubPets.playPetReaction(!!growthTierUp);
+  }
+
+  playHubEggReaction(crackStage) {
+    if (this.hubPets) this.hubPets.playEggWarmReaction(crackStage);
+  }
+
+  playHubEggHatch(onDone) {
+    if (this.hubPets) this.hubPets.playEggHatch(onDone);
+    else if (typeof onDone === 'function') onDone();
+  }
+
+  dispose() {
+    this.setPaused(true);
+    if (this.arcade) this.arcade.stop();
+    this._disposePokemonBattleStage();
+    this._disposeDungeonData();
+    this._disposeStadiumData();
+    if (this.hubPets) {
+      this.hubPets.dispose();
+      this.hubPets = null;
+    }
+    if (this.hubData) {
+      this.scene.remove(this.hubData.group);
+      disposeObject3D(this.hubData.group);
+      this.hubData = null;
+    }
+    if (this.renderer) {
+      try { this.renderer.dispose(); } catch (_) {}
+    }
   }
 
   _getParticleMat(colorHex) {
@@ -1316,6 +1395,10 @@ class WorldEngine3D {
       this.playerPivot.position.y + 0.9,
       this.playerPivot.position.z - 0.8
     );
+
+    if (this.mode === 'hub' && !this.paused && this.hubPets) {
+      this.hubPets.update(dt, elapsed, this.camera);
+    }
 
     this.renderer.render(this.scene, this.camera);
   }

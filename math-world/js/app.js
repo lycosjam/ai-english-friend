@@ -1045,7 +1045,11 @@
     closeWeaponDrawer();
     pauseEngine();
     WorldApp.pokemonDex.openDexModal({
-      onPartnerChanged: function (p) { syncHUD(); if (p) showToast('⭐ ' + p.name + '을(를) 내 파트너 포켓몬으로 정했어!'); },
+      onPartnerChanged: function (p) {
+        if (engine && engine.refreshHubPets) engine.refreshHubPets();
+        syncHUD();
+        if (p) showToast('⭐ ' + p.name + '을(를) 내 파트너 포켓몬으로 정했어!');
+      },
       onClosed: function () { engine.setPaused(false); syncHUD(); }
     });
   }
@@ -1158,7 +1162,7 @@
             showToast('🎉 포켓몬 카드 획득! +' + bonusCash + ' 캐쉬!');
             return Object.assign({ bonusCash: bonusCash }, grantRes || {});
           },
-          onPartnerChanged: function (p) { syncHUD(); if (p && (p.ko || p.name)) showToast('⭐ ' + (p.ko || p.name) + '을(를) 내 파트너 포켓몬으로 지정했어!'); },
+          onPartnerChanged: function (p) { if (engine && engine.refreshHubPets) engine.refreshHubPets(); syncHUD(); if (p && (p.ko || p.name)) showToast('⭐ ' + (p.ko || p.name) + '을(를) 내 파트너 포켓몬으로 지정했어!'); },
           onNextWord: function () {
             if (engine) {
               if (engine.exitPokemonBattleArena) engine.exitPokemonBattleArena();
@@ -1199,10 +1203,10 @@
             if (dungeonSession) { persistDungeonSession(); dungeonSession = null; engine.returnToHub(); }
             else if (engine && ((engine.isInArcade && engine.isInArcade()) || (engine.isInPokemonStadium && engine.isInPokemonStadium()))) engine.returnToHub();
           },
-          onProfileSwitch: function () { syncAudioAndCameraFromState(); engine.refreshHero(WorldApp.state.get().equipped, null); engine.updateWeaponMiningPower(WorldApp.state.getWeaponMiningHits()); syncHUD(); showToast('👦 ' + WorldApp.state.getProfileName() + ' 프로필 적용!'); },
+          onProfileSwitch: function () { syncAudioAndCameraFromState(); engine.refreshHero(WorldApp.state.get().equipped, null); engine.updateWeaponMiningPower(WorldApp.state.getWeaponMiningHits()); if (engine && engine.refreshHubPets) engine.refreshHubPets(); syncHUD(); showToast('👦 ' + WorldApp.state.getProfileName() + ' 프로필 적용!'); },
           onProfileRenamed: syncHUD,
           onStageChanged: function () { if (dungeonSession && dungeonSession.dungeonType === 'mountain') { dungeonSession = null; engine.returnToHub(); } syncHUD(); },
-          onSnapshotRestored: function () { if (dungeonSession) { dungeonSession = null; engine.returnToHub(); } syncAudioAndCameraFromState(); engine.refreshHero(WorldApp.state.get().equipped, null); syncHUD(); showToast('📂 저장된 백업을 복원했어요!'); },
+          onSnapshotRestored: function () { if (dungeonSession) { dungeonSession = null; engine.returnToHub(); } syncAudioAndCameraFromState(); engine.refreshHero(WorldApp.state.get().equipped, null); if (engine && engine.refreshHubPets) engine.refreshHubPets(); syncHUD(); showToast('📂 저장된 백업을 복원했어요!'); },
           onEquipmentReset: function () { engine.refreshHero(WorldApp.state.get().equipped, null); engine.updateWeaponMiningPower(WorldApp.state.getWeaponMiningHits()); syncHUD(); },
           onSettingsChanged: function () { syncAudioAndCameraFromState(); engine.refreshHero(WorldApp.state.get().equipped, null); syncHUD(); },
           onMyHomeLockChanged: function (unlocked) { if (engine && engine.refreshMyHomeLockState) engine.refreshMyHomeLockState(); syncHUD(); showToast(unlocked ? '🔓 마이홈 잠금이 해제되었어요!' : '🔒 마이홈을 다시 잠갔어요.'); },
@@ -1386,6 +1390,85 @@
     });
   }
 
+  let hubEggHatching = false;
+
+  function getPartnerDisplayName(partnerId) {
+    const dex = WorldApp.pokemonDex;
+    if (dex && typeof dex.getPokemonById === 'function') {
+      const info = dex.getPokemonById(partnerId);
+      if (info && (info.ko || info.name)) return info.ko || info.name;
+    }
+    return '파트너';
+  }
+
+  function pickEggHatchPokemon() {
+    const dex = WorldApp.pokemonDex;
+    const list = (dex && Array.isArray(dex.POKEDEX)) ? dex.POKEDEX : [];
+    const basePool = list.filter(function (p) { return p && (!p.stage || Number(p.stage) === 0); });
+    if (!basePool.length) return { id: 133, ko: '이브이', name: '이브이' };
+    const pk = WorldApp.state.getPokemonState();
+    const cards = (pk && pk.cards) || {};
+    const unowned = basePool.filter(function (p) { return !cards[String(p.id)]; });
+    const pool = unowned.length ? unowned : basePool;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
+  function handleHubPetTap() {
+    if (!WorldApp.state || typeof WorldApp.state.petPartner !== 'function') return;
+    const res = WorldApp.state.petPartner();
+    const name = getPartnerDisplayName(res.partnerId);
+    if (engine && engine.playHubPetReaction) engine.playHubPetReaction(!!res.growthTierUp);
+    if (res.growthTierUp) {
+      showToast('🌱 우와! ' + name + '이(가) 조금 더 쑥쑥 자랐어요! (함께한 지 ' + res.daysTogether + '일째)');
+    } else if (res.gained) {
+      showToast('💕 ' + name + '을(를) 쓰다듬었어요! 친밀도 +' + res.gain + ' (함께한 지 ' + res.daysTogether + '일째 · 오늘 ' + res.count + '/' + res.limit + ')');
+    } else {
+      showToast('💕 ' + name + '이(가) 반갑게 인사해요! (함께한 지 ' + res.daysTogether + '일째 · 오늘 쓰다듬기 완료)');
+    }
+  }
+
+  function handleHubEggTap() {
+    if (hubEggHatching) return;
+    if (!WorldApp.state || typeof WorldApp.state.getPetCareState !== 'function') return;
+    const st = WorldApp.state.getPetCareState();
+    if (!st || !st.egg || !st.egg.active) return;
+
+    if (st.canHatch) {
+      const picked = pickEggHatchPokemon();
+      hubEggHatching = true;
+      const finishHatch = function () {
+        hubEggHatching = false;
+        const hRes = WorldApp.state.hatchHubEgg(picked.id);
+        if (hRes && hRes.hatched) {
+          if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
+            WorldApp.pokemonDex.playPokeCrySafe(picked.id);
+          }
+          if (global.MathBank && global.MathBank.sound) {
+            global.MathBank.sound.playVictory();
+          }
+          showToast('🎉 알에서 「' + (picked.ko || picked.name || '포켓몬') + '」이(가) 태어났어요! 도감에 등록됐어요!');
+          if (engine && engine.refreshHubPets) engine.refreshHubPets();
+          syncHUD();
+        }
+      };
+      if (engine && engine.playHubEggHatch) engine.playHubEggHatch(finishHatch);
+      else finishHatch();
+      return;
+    }
+
+    const res = WorldApp.state.warmHubEgg(12);
+    if (engine && engine.playHubEggReaction) engine.playHubEggReaction(res.crackStage);
+    if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playPop();
+
+    if (res.canHatch) {
+      showToast('✨ 알이 크게 흔들려요! 한 번 더 터치해서 부화시켜 보자!');
+    } else if (res.dailyCapped && !res.warmed) {
+      showToast('🥚 오늘은 충분히 따뜻해요! 내일 또 안아주면 곧 깨어나요! (' + res.daysTended + '/' + res.eggMinDays + '일)');
+    } else {
+      showToast('🥚 알을 따뜻하게 안아줬어요! 온기 ' + res.warmth + '/' + res.eggGoal + ' · ' + res.daysTended + '/' + res.eggMinDays + '일');
+    }
+  }
+
   function boot() {
     WorldApp.state.init();
     const canvasWrap = document.getElementById('world-canvas-wrap');
@@ -1402,6 +1485,8 @@
       onEnterDesert: startDesertDungeon,
       onEnterPokemon: enterPokemonStadium,
       onPokemonInteract: handlePokemonInteract,
+      onHubPetTap: handleHubPetTap,
+      onHubEggTap: handleHubEggTap,
       onEnterMyHome: openMyHome,
       onEnterMergeRpg: openMergeRpg,
       onOpenArcade: openArcadeLobby,
@@ -1465,6 +1550,9 @@
     bindUI(); syncHUD(); syncPlayTimerHUD();
     global.addEventListener('mergerpg:ready', syncHUD);
     global.addEventListener('mathworld:bank-synced', syncHUD);
+    global.addEventListener('pokemondex:ready', function () {
+      if (engine && engine.refreshHubPets) engine.refreshHubPets();
+    });
 
     if (WorldApp.bankBridge && typeof WorldApp.bankBridge.syncFromCloud === 'function') {
       WorldApp.bankBridge.syncFromCloud(true);
