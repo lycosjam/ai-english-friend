@@ -1,0 +1,304 @@
+/* =========================================================
+   js/pet-care-ui.js · 허브 섬 파트너 포켓몬 돌봄 모달 UI (Phase 2)
+   - 포만감 · 친밀도 · 성장 배지 · 육성 일기 · 열매 먹이기 · 쓰다듬기 · 산책 모드 전환
+   - #world-modal-root > .w-backdrop > .w-modal.pet-care-modal + .w-close-btn (back-nav.js 호환)
+   ========================================================= */
+(function (global) {
+  'use strict';
+  const WorldApp = (global.WorldApp = global.WorldApp || {});
+
+  const GROWTH_BADGES = [
+    { tier: 0, label: '🌱 아기', cls: 'tier-0' },
+    { tier: 1, label: '🌿 쑥쑥', cls: 'tier-1' },
+    { tier: 2, label: '🌟 듬직', cls: 'tier-2' }
+  ];
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  function getPokemonName(partnerId) {
+    const dex = WorldApp.pokemonDex;
+    const info = dex && typeof dex.getPokemonById === 'function' ? dex.getPokemonById(partnerId) : null;
+    return (info && (info.ko || info.name)) || '파트너';
+  }
+
+  function getArtworkUrls(partnerId) {
+    const dex = WorldApp.pokemonDex;
+    const primary = dex && typeof dex.pokeHomeArtUrl === 'function' ? dex.pokeHomeArtUrl(partnerId) : '';
+    const fallback = dex && typeof dex.pokeArtUrl === 'function' ? dex.pokeArtUrl(partnerId) : '';
+    const svgFallback = (dex && dex.POKEBALL_SVG) || '';
+    return { primary: primary || fallback || svgFallback, fallback: fallback || svgFallback, svgFallback: svgFallback };
+  }
+
+  function playCry(partnerId) {
+    const dex = WorldApp.pokemonDex;
+    if (dex && typeof dex.playPokeCrySafe === 'function') {
+      try { dex.playPokeCrySafe(partnerId); } catch (_) {}
+    }
+  }
+
+  function openCareModal(opts) {
+    opts = opts || {};
+    const root = document.getElementById('world-modal-root');
+    if (!root || !WorldApp.state || typeof WorldApp.state.getPetCareState !== 'function') return;
+
+    const existing = root.querySelector('.pet-care-backdrop');
+    if (existing) existing.remove();
+
+    const backdrop = document.createElement('div');
+    backdrop.className = 'w-backdrop pet-care-backdrop';
+
+    let closed = false;
+    function closeModal() {
+      if (closed) return;
+      closed = true;
+      backdrop.remove();
+      if (typeof opts.onClosed === 'function') opts.onClosed();
+    }
+
+    let feedbackMsg = '';
+    let feedbackTone = 'info';
+
+    function setFeedback(msg, tone) {
+      feedbackMsg = msg || '';
+      feedbackTone = tone || 'info';
+      const el = backdrop.querySelector('.pc-feedback');
+      if (!el) return;
+      if (!feedbackMsg) {
+        el.textContent = '';
+        el.className = 'pc-feedback is-empty';
+        return;
+      }
+      el.textContent = feedbackMsg;
+      el.className = 'pc-feedback is-' + feedbackTone;
+    }
+
+    function triggerHeartPop() {
+      const wrap = backdrop.querySelector('.pc-art-wrap');
+      if (!wrap) return;
+      const pop = document.createElement('span');
+      pop.className = 'pc-heart-pop';
+      pop.textContent = '💕';
+      wrap.appendChild(pop);
+      setTimeout(function () { if (pop.parentNode) pop.remove(); }, 750);
+    }
+
+    function render() {
+      const st = WorldApp.state.getPetCareState();
+      const bal = WorldApp.state.getPetCareBalance();
+      const partnerId = st.partnerId || 25;
+      const pokeName = getPokemonName(partnerId);
+      const arts = getArtworkUrls(partnerId);
+      const badge = GROWTH_BADGES[st.growthTier] || GROWTH_BADGES[0];
+
+      const hungerVal = Math.round(Number(st.pet.hunger) || 0);
+      const hungerMax = bal.HUNGER_MAX || 100;
+      const hungerPct = Math.max(0, Math.min(100, Math.round((hungerVal / hungerMax) * 100)));
+      const hungerLow = hungerVal <= 35;
+
+      const affVal = Math.max(0, Math.floor(Number(st.pet.affection) || 0));
+      const affGoal = Math.max(1, Math.floor(Number(st.affectionGoal) || 250));
+      const affPct = Math.max(0, Math.min(100, Math.round((affVal / affGoal) * 100)));
+
+      const daysTogether = Math.max(1, Math.floor(Number(st.pet.daysTogether) || 1));
+      const minDays = Math.max(0, Math.floor(Number(st.minDaysRequired) || 0));
+      const totalFed = Math.max(0, Math.floor(Number(st.pet.totalFed) || 0));
+
+      const berries = Math.max(0, Math.floor(Number(st.care.berries) || 0));
+      const goldenBerries = Math.max(0, Math.floor(Number(st.care.goldenBerries) || 0));
+      const dailyFeedAff = Math.max(0, Math.floor(Number(st.care.dailyFeedAffection) || 0));
+      const dailyFeedCap = bal.DAILY_FEED_AFFECTION_CAP || 40;
+      const dailyPetCount = Math.max(0, Math.floor(Number(st.care.dailyPetCount) || 0));
+      const dailyPetLimit = bal.DAILY_PET_LIMIT || 3;
+      const followMode = st.care.followMode !== false;
+
+      const eggHtml = (st.egg && st.egg.active)
+        ? (
+          '<div class="pc-egg-bar">' +
+            '<div class="pc-egg-title">🥚 신비한 알 · 온기 <strong>' + st.egg.warmth + '/' + st.eggGoal + '</strong> · ' + st.egg.daysTended + '/' + st.eggMinDays + '일</div>' +
+            '<div class="pc-egg-sub">허브 섬 알 둥지를 터치해 따뜻하게 안아줄 수 있어요!</div>' +
+          '</div>'
+        )
+        : '';
+
+      const evolveHtml = st.canEvolve
+        ? '<div class="pc-evolve-ready">✨ 진화 준비 완료! (다음 업데이트에서 진화 의식 개방)</div>'
+        : (minDays > 0
+          ? '<div class="pc-cond-note">최소 ' + daysTogether + '/' + minDays + '일 함께하기</div>'
+          : '');
+
+      backdrop.innerHTML =
+        '<div class="w-modal pet-care-modal" role="dialog" aria-modal="true" aria-label="파트너 돌봄방">' +
+          '<div class="w-modal-head pc-head">' +
+            '<div class="w-modal-title">🐾 ' + esc(pokeName) + ' 돌봄방</div>' +
+            '<button type="button" class="w-close-btn" aria-label="닫기">✕</button>' +
+          '</div>' +
+          '<div class="w-modal-body pc-body">' +
+            '<div class="pc-profile-card">' +
+              '<button type="button" class="pc-art-wrap" aria-label="' + esc(pokeName) + ' 울음소리 듣기">' +
+                '<img class="pc-art-img" src="' + esc(arts.primary) + '" alt="' + esc(pokeName) + '" />' +
+              '</button>' +
+              '<div class="pc-profile-info">' +
+                '<div class="pc-name-row">' +
+                  '<span class="pc-name">' + esc(pokeName) + '</span>' +
+                  '<span class="pc-growth-badge ' + badge.cls + '">' + badge.label + '</span>' +
+                '</div>' +
+                '<div class="pc-diary">함께한 지 <strong>' + daysTogether + '일째</strong> · 먹인 열매 <strong>' + totalFed + '개</strong></div>' +
+                '<div class="pc-cry-hint">포켓몬을 터치하면 울음소리가 들려요!</div>' +
+              '</div>' +
+            '</div>' +
+
+            '<div class="pc-gauges">' +
+              '<div class="pc-gauge-row">' +
+                '<div class="pc-gauge-label">' +
+                  '<span>🍎 포만감</span>' +
+                  '<strong class="' + (hungerLow ? 'is-low' : '') + '">' + hungerVal + ' / ' + hungerMax + '</strong>' +
+                '</div>' +
+                '<div class="pc-bar-track">' +
+                  '<div class="pc-bar-fill pc-bar-hunger' + (hungerLow ? ' is-low' : '') + '" style="width:' + hungerPct + '%"></div>' +
+                '</div>' +
+              '</div>' +
+
+              '<div class="pc-gauge-row">' +
+                '<div class="pc-gauge-label">' +
+                  '<span>💖 친밀도</span>' +
+                  '<strong>' + affVal + ' / ' + affGoal + '</strong>' +
+                '</div>' +
+                '<div class="pc-bar-track">' +
+                  '<div class="pc-bar-fill pc-bar-affection' + (st.canEvolve ? ' is-ready' : '') + '" style="width:' + affPct + '%"></div>' +
+                '</div>' +
+                evolveHtml +
+              '</div>' +
+
+              '<div class="pc-daily-caption">오늘 먹이 친밀도 ' + dailyFeedAff + '/' + dailyFeedCap + ' · 쓰다듬기 ' + dailyPetCount + '/' + dailyPetLimit + '</div>' +
+            '</div>' +
+
+            '<div class="pc-feedback ' + (feedbackMsg ? ('is-' + feedbackTone) : 'is-empty') + '">' + esc(feedbackMsg) + '</div>' +
+
+            '<div class="pc-actions-grid">' +
+              '<button type="button" class="pc-action-btn pc-btn-normal" data-act="feed-normal"' + (berries <= 0 ? ' disabled' : '') + '>' +
+                '<span class="pc-act-ico">🍎</span>' +
+                '<span class="pc-act-title">일반 열매</span>' +
+                '<span class="pc-act-sub">보유 ' + berries + '개</span>' +
+              '</button>' +
+              '<button type="button" class="pc-action-btn pc-btn-golden" data-act="feed-golden"' + (goldenBerries <= 0 ? ' disabled' : '') + '>' +
+                '<span class="pc-act-ico">🌟</span>' +
+                '<span class="pc-act-title">황금 열매</span>' +
+                '<span class="pc-act-sub">보유 ' + goldenBerries + '개</span>' +
+              '</button>' +
+              '<button type="button" class="pc-action-btn pc-btn-pet" data-act="pet">' +
+                '<span class="pc-act-ico">💕</span>' +
+                '<span class="pc-act-title">쓰다듬기</span>' +
+                '<span class="pc-act-sub">' + dailyPetCount + '/' + dailyPetLimit + '</span>' +
+              '</button>' +
+              '<button type="button" class="pc-action-btn pc-btn-follow' + (followMode ? ' is-on' : '') + '" data-act="toggle-follow">' +
+                '<span class="pc-act-ico">🐾</span>' +
+                '<span class="pc-act-title">' + (followMode ? '따라오기 ON' : '자유 산책 중') + '</span>' +
+                '<span class="pc-act-sub">터치해 전환</span>' +
+              '</button>' +
+            '</div>' +
+
+            eggHtml +
+          '</div>' +
+        '</div>';
+
+      // 아트워크 폴백 처리
+      const img = backdrop.querySelector('.pc-art-img');
+      if (img) {
+        img.onerror = function () {
+          if (img.dataset.step !== '1' && arts.fallback && img.src !== arts.fallback) {
+            img.dataset.step = '1';
+            img.src = arts.fallback;
+          } else if (arts.svgFallback && img.src !== arts.svgFallback) {
+            img.onerror = null;
+            img.src = arts.svgFallback;
+          }
+        };
+      }
+
+      // 닫기 버튼
+      const closeBtn = backdrop.querySelector('.w-close-btn');
+      if (closeBtn) closeBtn.addEventListener('click', closeModal);
+
+      // 포켓몬 터치 -> 울음소리
+      const artBtn = backdrop.querySelector('.pc-art-wrap');
+      if (artBtn) {
+        artBtn.addEventListener('click', function () {
+          playCry(partnerId);
+          triggerHeartPop();
+        });
+      }
+
+      // 액션 버튼들
+      backdrop.querySelectorAll('.pc-action-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const act = btn.getAttribute('data-act');
+          if (act === 'feed-normal' || act === 'feed-golden') {
+            const kind = act === 'feed-golden' ? 'golden' : 'normal';
+            const res = WorldApp.state.feedPartnerPet(kind);
+            if (!res || !res.ok) {
+              if (res && res.reason === 'no_berry') {
+                setFeedback(kind === 'golden' ? '🌟 황금 열매가 부족해요! 던전 완주로 모아 보자!' : '🍎 일반 열매가 부족해요! 문제를 5개 풀면 1개 얻어요!', 'warn');
+              } else if (res && res.reason === 'full_and_capped') {
+                setFeedback('😋 배도 부르고 오늘 먹이 친밀도(40)도 가득 찼어요! 내일 또 먹여 줄까?', 'warn');
+              }
+              return;
+            }
+            const label = kind === 'golden' ? '🌟 황금 열매' : '🍎 일반 열매';
+            if (res.growthTierUp) {
+              feedbackMsg = '🎉 우와! ' + pokeName + '이(가) 한 뼘 더 자랐어요! (포만감 +' + Math.round(res.hungerGain) + ', 친밀도 +' + res.affectionGain + ')';
+              feedbackTone = 'celebrate';
+            } else if (res.dailyCapReached && res.affectionGain === 0) {
+              feedbackMsg = label + ' 냠냠! 포만감 +' + Math.round(res.hungerGain) + ' (오늘 먹이 친밀도 상한 달성)';
+              feedbackTone = 'info';
+            } else {
+              feedbackMsg = label + ' 냠냠! 포만감 +' + Math.round(res.hungerGain) + ' · 친밀도 +' + res.affectionGain + '!';
+              feedbackTone = 'good';
+            }
+            render();
+            triggerHeartPop();
+            if (typeof opts.onFeed === 'function') opts.onFeed(kind, res);
+          } else if (act === 'pet') {
+            const res = WorldApp.state.petPartner();
+            if (res && res.growthTierUp) {
+              feedbackMsg = '🎉 ' + pokeName + '이(가) 너무 좋아하며 한 뼘 더 자랐어요! (친밀도 +' + res.gain + ')';
+              feedbackTone = 'celebrate';
+            } else if (res && res.gained) {
+              feedbackMsg = '💕 ' + pokeName + '을(를) 쓰다듬었어요! 친밀도 +' + res.gain + ' (' + res.count + '/' + res.limit + ')';
+              feedbackTone = 'good';
+            } else {
+              feedbackMsg = '💕 ' + pokeName + '이(가) 방긋 웃어요! (오늘 쓰다듬기 보너스 완료)';
+              feedbackTone = 'info';
+            }
+            render();
+            triggerHeartPop();
+            if (typeof opts.onPet === 'function') opts.onPet(res);
+          } else if (act === 'toggle-follow') {
+            const nextMode = WorldApp.state.togglePetFollowMode();
+            feedbackMsg = nextMode ? '🐾 이제 ' + pokeName + '이(가) 나를 졸졸 따라다녀요!' : '🌿 ' + pokeName + '이(가) 섬을 자유롭게 산책해요!';
+            feedbackTone = 'info';
+            render();
+            if (typeof opts.onToggleFollow === 'function') opts.onToggleFollow(nextMode);
+          }
+        });
+      });
+    }
+
+    backdrop.addEventListener('click', function (e) {
+      if (e.target === backdrop) closeModal();
+    });
+
+    render();
+    root.appendChild(backdrop);
+    return { close: closeModal, refresh: render };
+  }
+
+  WorldApp.petCareUI = {
+    openCareModal: openCareModal
+  };
+})(window);

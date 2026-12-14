@@ -12,7 +12,7 @@ import { buildHubGroup } from './world/map-hub.js?v=20261209q';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
-import { HubPetsController } from './world/hub-pets.js?v=20261214b';
+import { HubPetsController } from './world/hub-pets.js?v=20261214c';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -354,7 +354,13 @@ class WorldEngine3D {
         if (targets.length > 0) {
           const hits = this.raycaster.intersectObjects(targets, false);
           if (hits.length > 0) {
-            const petType = hits[0].object && hits[0].object.userData && hits[0].object.userData.hubPetType;
+            const hitObj = hits[0].object;
+            const petType = hitObj && hitObj.userData && hitObj.userData.hubPetType;
+            if (petType === 'poop') {
+              const wPos = hitObj.getWorldPosition(new THREE.Vector3());
+              if (this.cb.onHubPoopTap) this.cb.onHubPoopTap(hitObj.userData.poopId, wPos);
+              return;
+            }
             if (petType === 'egg') {
               if (this.cb.onHubEggTap) this.cb.onHubEggTap();
               return;
@@ -735,6 +741,14 @@ class WorldEngine3D {
 
   playHubPetReaction(growthTierUp) {
     if (this.hubPets) this.hubPets.playPetReaction(!!growthTierUp);
+  }
+
+  playHubPetFeed(kind, growthTierUp) {
+    if (this.hubPets) this.hubPets.playFeedReaction(kind, !!growthTierUp);
+  }
+
+  playHubPoopClean(x, z) {
+    if (this.hubPets) this.hubPets.playPoopCleanReaction(x, z);
   }
 
   playHubEggReaction(crackStage) {

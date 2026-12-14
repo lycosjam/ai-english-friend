@@ -180,6 +180,13 @@ export class HubPetsController {
     this._eggWiggleTimer = 0;
     this._eggHatchState = null;
 
+    // 일일 응가 & 날아가는 열매 상태 (Phase 2)
+    this._poopEntries = new Map();
+    this._poopsGroup = new THREE.Group();
+    this._poopsGroup.name = 'HubPoopsGroup';
+    this.group.add(this._poopsGroup);
+    this._flyingBerries = [];
+
     this._buildPartnerStandee();
     this._buildEggNest();
     this.refreshFromState();
@@ -415,6 +422,71 @@ export class HubPetsController {
     }
   }
 
+  _createPoopEntry(poopData) {
+    const grp = new THREE.Group();
+    grp.name = 'HubPoop_' + poopData.id;
+    grp.position.set(poopData.x, 0, poopData.z);
+
+    const brownMat = toonMat(0x92400E, { rough: 0.78 });
+    const tier1 = new THREE.Mesh(new THREE.SphereGeometry(0.32, 14, 10), brownMat);
+    tier1.scale.set(1.15, 0.58, 1.15);
+    tier1.position.y = 0.16;
+    tier1.castShadow = true;
+
+    const tier2 = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), brownMat);
+    tier2.scale.set(1.08, 0.62, 1.08);
+    tier2.position.y = 0.36;
+    tier2.castShadow = true;
+
+    const tier3 = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.28, 12), brownMat);
+    tier3.position.y = 0.56;
+    tier3.castShadow = true;
+
+    const ringMat = toonMat(0xFACC15, {
+      emissive: 0xF59E0B,
+      emissiveIntensity: 0.75,
+      transparent: true,
+      opacity: 0.85
+    });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.055, 8, 22), ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.05;
+
+    // 터치하기 쉬운 투명 히트박스
+    const hitMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.62, 0.68, 0.9, 12),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    hitMesh.position.y = 0.45;
+    hitMesh.userData = { hubPetType: 'poop', poopId: poopData.id };
+
+    grp.add(tier1, tier2, tier3, ring, hitMesh);
+    this._poopsGroup.add(grp);
+    return { id: poopData.id, group: grp, ring: ring, ringMat: ringMat, hitMesh: hitMesh };
+  }
+
+  _syncPoops(poopsList) {
+    const list = Array.isArray(poopsList) ? poopsList : [];
+    const activeIds = new Set();
+    for (const p of list) {
+      if (!p || !p.id) continue;
+      activeIds.add(p.id);
+      if (!this._poopEntries.has(p.id)) {
+        this._poopEntries.set(p.id, this._createPoopEntry(p));
+      } else {
+        const entry = this._poopEntries.get(p.id);
+        entry.group.position.set(p.x, 0, p.z);
+      }
+    }
+    for (const [id, entry] of this._poopEntries.entries()) {
+      if (!activeIds.has(id)) {
+        this._poopsGroup.remove(entry.group);
+        disposeObject3D(entry.group);
+        this._poopEntries.delete(id);
+      }
+    }
+  }
+
   refreshFromState() {
     const st = (WorldApp.state && typeof WorldApp.state.getPetCareState === 'function')
       ? WorldApp.state.getPetCareState()
@@ -429,6 +501,7 @@ export class HubPetsController {
       this.eggActive = !!(st.egg && st.egg.active);
       this.crackStage = Number(st.crackStage) || 0;
       this.canHatch = !!st.canHatch;
+      this._syncPoops(st.care && st.care.poops);
     }
 
     if (this.loadedPartnerId !== this.partnerId || !this.petMat.map) {
@@ -447,6 +520,9 @@ export class HubPetsController {
   getRaycastTargets() {
     if (!this.group.visible) return [];
     const list = [];
+    for (const entry of this._poopEntries.values()) {
+      if (entry && entry.hitMesh && entry.group.visible) list.push(entry.hitMesh);
+    }
     if (this.petMesh && this.petRoot.visible) list.push(this.petMesh);
     if (this.eggActive && this.eggMesh && this.eggPivot.visible) list.push(this.eggMesh);
     return list;
@@ -482,6 +558,47 @@ export class HubPetsController {
       this.spawnBurst(this.petPos.x, this.petPos.y + 1.25, this.petPos.z, 0xFACC15, 20);
       this.spawnBurst(this.petPos.x, this.petPos.y + 1.0, this.petPos.z, 0x4ADE80, 12);
     }
+  }
+
+  playFeedReaction(kind, growthTierUp) {
+    this.refreshFromState();
+    const isGolden = kind === 'golden';
+    const berryColor = isGolden ? 0xFACC15 : 0xEF4444;
+    const berryMat = toonMat(berryColor, {
+      emissive: isGolden ? 0xF59E0B : 0xB91C1C,
+      emissiveIntensity: isGolden ? 0.55 : 0.25
+    });
+    const berryMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), berryMat);
+
+    const startPos = new THREE.Vector3();
+    if (this.playerPivot) {
+      startPos.set(
+        this.playerPivot.position.x,
+        this.playerPivot.position.y + 1.15,
+        this.playerPivot.position.z
+      );
+    } else {
+      startPos.set(this.petPos.x, this.petPos.y + 1.4, this.petPos.z + 1.6);
+    }
+    berryMesh.position.copy(startPos);
+    this.group.add(berryMesh);
+
+    this._flyingBerries.push({
+      mesh: berryMesh,
+      startPos: startPos,
+      elapsed: 0,
+      duration: 0.42,
+      isGolden: isGolden,
+      growthTierUp: !!growthTierUp
+    });
+  }
+
+  playPoopCleanReaction(x, z) {
+    const px = Number.isFinite(Number(x)) ? Number(x) : 0;
+    const pz = Number.isFinite(Number(z)) ? Number(z) : 0;
+    this.spawnBurst(px, 0.55, pz, 0x38BDF8, 14);
+    this.spawnBurst(px, 0.72, pz, 0xFACC15, 12);
+    this.refreshFromState();
   }
 
   playEggWarmReaction(crackStage) {
@@ -728,9 +845,74 @@ export class HubPetsController {
       const activeLbl = this.canHatch ? this.eggLabelReady : this.eggLabelNormal;
       if (activeLbl) activeLbl.position.y = 2.02 + Math.sin(t * 2.6) * 0.06;
     }
+
+    // 8) 일일 응가 바닥 반짝임 링 맥동
+    if (this._poopEntries.size > 0) {
+      let idx = 0;
+      for (const entry of this._poopEntries.values()) {
+        const phase = t * 3.8 + idx * 1.4;
+        if (entry.ring) entry.ring.scale.setScalar(1 + Math.sin(phase) * 0.09);
+        if (entry.ringMat) entry.ringMat.emissiveIntensity = 0.55 + Math.sin(phase * 1.2) * 0.3;
+        idx++;
+      }
+    }
+
+    // 9) 날아가는 열매 포물선 연출
+    if (this._flyingBerries.length > 0) {
+      for (let i = this._flyingBerries.length - 1; i >= 0; i--) {
+        const fb = this._flyingBerries[i];
+        fb.elapsed += step;
+        const p = Math.min(1, fb.elapsed / fb.duration);
+        const endX = this.petPos.x;
+        const endY = this.petPos.y + 0.85 * this.currentScale;
+        const endZ = this.petPos.z;
+        const arc = Math.sin(p * Math.PI) * 1.15;
+
+        fb.mesh.position.set(
+          fb.startPos.x + (endX - fb.startPos.x) * p,
+          fb.startPos.y + (endY - fb.startPos.y) * p + arc,
+          fb.startPos.z + (endZ - fb.startPos.z) * p
+        );
+        fb.mesh.rotation.y += step * 8.0;
+        fb.mesh.scale.setScalar(1 - p * 0.25);
+
+        if (p >= 1) {
+          this.group.remove(fb.mesh);
+          disposeObject3D(fb.mesh);
+          this._flyingBerries.splice(i, 1);
+
+          this._heartTimer = 2.2;
+          this._updateBubbleVisual();
+          if (this.petGrounded) {
+            this.petVelY = 6.8;
+            this.petGrounded = false;
+          }
+          if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
+            WorldApp.pokemonDex.playPokeCrySafe(this.partnerId);
+          }
+          this.spawnBurst(this.petPos.x, this.petPos.y + 1.0, this.petPos.z, fb.isGolden ? 0xFACC15 : 0xF472B6, 16);
+          if (fb.isGolden) {
+            this.spawnBurst(this.petPos.x, this.petPos.y + 1.15, this.petPos.z, 0xFEF08A, 12);
+          }
+          if (fb.growthTierUp) {
+            this.spawnBurst(this.petPos.x, this.petPos.y + 1.3, this.petPos.z, 0xFACC15, 22);
+            this.spawnBurst(this.petPos.x, this.petPos.y + 1.05, this.petPos.z, 0x4ADE80, 14);
+          }
+        }
+      }
+    }
   }
 
   dispose() {
+    for (const fb of this._flyingBerries) {
+      if (fb && fb.mesh) {
+        this.group.remove(fb.mesh);
+        disposeObject3D(fb.mesh);
+      }
+    }
+    this._flyingBerries = [];
+    this._poopEntries.clear();
+
     if (this.group.parent) {
       this.group.parent.remove(this.group);
     }

@@ -444,7 +444,13 @@
           WorldApp.quiz.openTimeAttackModal({
             grade: runGrade,
             stageIndex: stageIdx,
-            onFinished: function () { syncHUD(); },
+            onFinished: function (res) {
+              if (res && (res.resultType === 'first' || res.resultType === 'record') && WorldApp.state && WorldApp.state.grantBerries) {
+                WorldApp.state.grantBerries(0, 1);
+                showToast('🌟 신기록 보너스! 황금 열매 +1!');
+              }
+              syncHUD();
+            },
             onBackToBoard: function () { syncHUD(); showBoard(); },
             onClose: function () { engine.setPaused(false); syncHUD(); }
           });
@@ -542,6 +548,10 @@
     const earned = dungeonSession.earnedCash;
 
     WorldApp.state.applyDesertClear(correctCount, total);
+    if (WorldApp.state && WorldApp.state.grantBerries) {
+      WorldApp.state.grantBerries(0, 1);
+      showToast('🌟 사막 완주 보너스! 황금 열매 +1!');
+    }
     if (WorldApp.mergeRpg && WorldApp.mergeRpg.recordDungeonClear) {
       const mr = WorldApp.mergeRpg.recordDungeonClear('desert', { correctCount: correctCount });
       if (mr && mr.ticketGain) showToast('🎟️ 사막 첫 클리어 보상! 소환권 +' + mr.ticketGain + '장');
@@ -612,6 +622,10 @@
             } else {
               showToast('💰 +' + reward.total + ' 캐쉬 획득!');
             }
+            if (WorldApp.state && WorldApp.state.recordQuizAnswerForBerries) {
+              const br = WorldApp.state.recordQuizAnswerForBerries(1);
+              if (br && br.earnedBerries > 0) showToast('🍎 5문제 돌파! 열매 +' + br.earnedBerries + ' 획득!');
+            }
           }
           engine.completeMineNode(nodeIndex);
           syncHUD();
@@ -650,6 +664,10 @@
         persistDungeonSession();
         syncHUD();
         showToast('💰 +' + reward.total + ' 캐쉬 획득!');
+        if (WorldApp.state && WorldApp.state.recordQuizAnswerForBerries) {
+          const br = WorldApp.state.recordQuizAnswerForBerries(1);
+          if (br && br.earnedBerries > 0) showToast('🍎 5문제 돌파! 열매 +' + br.earnedBerries + ' 획득!');
+        }
       },
       onCancel: function () { engine.setPaused(false); }
     });
@@ -675,6 +693,11 @@
       WorldApp.bankBridge.reportMountainClear(dungeonSession);
     }
     const clearInfo = WorldApp.state.applyDungeonClear(firstTry, total, dungeonSession.stageIndex);
+    if (WorldApp.state && WorldApp.state.grantBerries) {
+      const bonusNormal = clearInfo.stars >= 5 ? 1 : 0;
+      WorldApp.state.grantBerries(bonusNormal, 1);
+      showToast(bonusNormal > 0 ? '🌟 산 던전 만점 완주! 황금 열매 +1 · 일반 열매 +1!' : '🌟 산 던전 완주 보너스! 황금 열매 +1!');
+    }
     if (WorldApp.mergeRpg && WorldApp.mergeRpg.recordDungeonClear) {
       const mr = WorldApp.mergeRpg.recordDungeonClear('mountain', { correctCount: firstTry, promoted: false });
       if (mr && mr.ticketGain) showToast('🎟️ 산 첫 클리어 보상! 소환권 +' + mr.ticketGain + '장');
@@ -1159,6 +1182,10 @@
             }
             const bonusCash = res.critical ? 20 : 15;
             WorldApp.state.addCash(bonusCash);
+            if (WorldApp.state && WorldApp.state.grantBerries) {
+              WorldApp.state.grantBerries(2, 1);
+              showToast('🍎 포켓몬 배틀 보상! 열매 +2 · 황금 열매 +1!');
+            }
             showToast('🎉 포켓몬 카드 획득! +' + bonusCash + ' 캐쉬!');
             return Object.assign({ bonusCash: bonusCash }, grantRes || {});
           },
@@ -1414,16 +1441,63 @@
   }
 
   function handleHubPetTap() {
-    if (!WorldApp.state || typeof WorldApp.state.petPartner !== 'function') return;
-    const res = WorldApp.state.petPartner();
-    const name = getPartnerDisplayName(res.partnerId);
-    if (engine && engine.playHubPetReaction) engine.playHubPetReaction(!!res.growthTierUp);
+    if (!WorldApp.petCareUI || typeof WorldApp.petCareUI.openCareModal !== 'function') {
+      if (!WorldApp.state || typeof WorldApp.state.petPartner !== 'function') return;
+      const res = WorldApp.state.petPartner();
+      if (engine && engine.playHubPetReaction) engine.playHubPetReaction(!!res.growthTierUp);
+      return;
+    }
+    closeWeaponDrawer();
+    pauseEngine();
+
+    let lastFeed = null;
+    WorldApp.petCareUI.openCareModal({
+      onFeed: function (kind, res) {
+        lastFeed = { kind: kind, growthTierUp: !!(res && res.growthTierUp) };
+        if (global.MathBank && global.MathBank.sound) {
+          if (res && res.growthTierUp) global.MathBank.sound.playVictory();
+          else global.MathBank.sound.playCorrect();
+        }
+        syncHUD();
+      },
+      onPet: function (res) {
+        if (global.MathBank && global.MathBank.sound) {
+          if (res && res.growthTierUp) global.MathBank.sound.playVictory();
+          else global.MathBank.sound.playPop();
+        }
+        if (res && WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
+          WorldApp.pokemonDex.playPokeCrySafe(res.partnerId);
+        }
+        syncHUD();
+      },
+      onToggleFollow: function () {
+        if (engine && engine.refreshHubPets) engine.refreshHubPets();
+      },
+      onClosed: function () {
+        engine.setPaused(false);
+        if (engine && engine.refreshHubPets) engine.refreshHubPets();
+        if (lastFeed && engine && engine.playHubPetFeed) {
+          engine.playHubPetFeed(lastFeed.kind, lastFeed.growthTierUp);
+        }
+        syncHUD();
+      }
+    });
+  }
+
+  function handleHubPoopTap(poopId, pos) {
+    if (!WorldApp.state || typeof WorldApp.state.cleanHubPoop !== 'function') return;
+    const res = WorldApp.state.cleanHubPoop(poopId);
+    if (!res || !res.ok) return;
+    const px = pos && Number.isFinite(Number(pos.x)) ? Number(pos.x) : 0;
+    const pz = pos && Number.isFinite(Number(pos.z)) ? Number(pos.z) : 0;
+    if (engine && engine.playHubPoopClean) engine.playHubPoopClean(px, pz);
+    if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
+    syncHUD();
+    showToast('🧹 반짝반짝 섬 청소 완료! +5 캐쉬 · 친밀도 +5!');
     if (res.growthTierUp) {
-      showToast('🌱 우와! ' + name + '이(가) 조금 더 쑥쑥 자랐어요! (함께한 지 ' + res.daysTogether + '일째)');
-    } else if (res.gained) {
-      showToast('💕 ' + name + '을(를) 쓰다듬었어요! 친밀도 +' + res.gain + ' (함께한 지 ' + res.daysTogether + '일째 · 오늘 ' + res.count + '/' + res.limit + ')');
-    } else {
-      showToast('💕 ' + name + '이(가) 반갑게 인사해요! (함께한 지 ' + res.daysTogether + '일째 · 오늘 쓰다듬기 완료)');
+      const pk = WorldApp.state.getPokemonState();
+      const name = getPartnerDisplayName(pk && pk.partnerId);
+      showToast('🌱 우와! ' + name + '이(가) 한 뼘 더 쑥쑥 자랐어요!');
     }
   }
 
@@ -1486,6 +1560,7 @@
       onEnterPokemon: enterPokemonStadium,
       onPokemonInteract: handlePokemonInteract,
       onHubPetTap: handleHubPetTap,
+      onHubPoopTap: handleHubPoopTap,
       onHubEggTap: handleHubEggTap,
       onEnterMyHome: openMyHome,
       onEnterMergeRpg: openMergeRpg,

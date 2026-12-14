@@ -182,6 +182,17 @@
     };
   }
 
+  const HUB_POOP_SPOTS = [
+    { x: -3.2, z: 5.4 },
+    { x: -9.4, z: 4.6 },
+    { x: -3.4, z: -6.8 },
+    { x: -9.4, z: -4.2 },
+    { x: 2.8, z: -7.8 },
+    { x: 6.2, z: -3.2 },
+    { x: 8.8, z: 4.6 },
+    { x: 2.8, z: 7.4 }
+  ];
+
   function makeDefaultPetRecord() {
     return {
       hunger: 80,
@@ -190,7 +201,8 @@
       daysTogether: 1,
       lastDayStr: getTodayDateStr(),
       hatchedAt: 0,
-      totalFed: 0
+      totalFed: 0,
+      lastFedAt: 0
     };
   }
 
@@ -207,18 +219,40 @@
     base.lastDayStr = raw.lastDayStr ? String(raw.lastDayStr) : getTodayDateStr();
     base.hatchedAt = Math.max(0, Math.floor(Number(raw.hatchedAt) || 0));
     base.totalFed = Math.max(0, Math.floor(Number(raw.totalFed) || 0));
+    base.lastFedAt = Math.max(0, Math.floor(Number(raw.lastFedAt) || 0));
     return base;
+  }
+
+  function sanitizeHubPoops(raw) {
+    if (!Array.isArray(raw)) return [];
+    const out = [];
+    const seen = {};
+    for (let i = 0; i < raw.length; i++) {
+      const it = raw[i];
+      if (!it || typeof it !== 'object') continue;
+      const id = String(it.id || '').trim();
+      const x = Number(it.x);
+      const z = Number(it.z);
+      if (!id || seen[id] || !Number.isFinite(x) || !Number.isFinite(z)) continue;
+      seen[id] = true;
+      out.push({ id: id, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 });
+      if (out.length >= PET_CARE_BALANCE.DAILY_POOP_COUNT) break;
+    }
+    return out;
   }
 
   function makeDefaultPetCare() {
     return {
       berries: PET_CARE_BALANCE.STARTER_BERRIES,
       goldenBerries: 0,
+      berryProgressCount: 0,
       followMode: true,
       lastTickAt: Date.now(),
       lastDailyDate: getTodayDateStr(),
+      dailyPoopSpawnedDate: '',
       dailyPetCount: 0,
       dailyFeedAffection: 0,
+      poops: [],
       egg: {
         active: true,
         warmth: 0,
@@ -241,12 +275,15 @@
     if (raw.goldenBerries != null && Number.isFinite(Number(raw.goldenBerries))) {
       base.goldenBerries = Math.max(0, Math.floor(Number(raw.goldenBerries)));
     }
+    base.berryProgressCount = Math.max(0, Math.floor(Number(raw.berryProgressCount) || 0));
     base.followMode = raw.followMode !== false;
     const lt = Number(raw.lastTickAt);
     base.lastTickAt = (Number.isFinite(lt) && lt > 0) ? Math.floor(lt) : Date.now();
     base.lastDailyDate = raw.lastDailyDate ? String(raw.lastDailyDate) : getTodayDateStr();
+    base.dailyPoopSpawnedDate = raw.dailyPoopSpawnedDate ? String(raw.dailyPoopSpawnedDate) : '';
     base.dailyPetCount = Math.max(0, Math.floor(Number(raw.dailyPetCount) || 0));
     base.dailyFeedAffection = Math.max(0, Math.floor(Number(raw.dailyFeedAffection) || 0));
+    base.poops = sanitizeHubPoops(raw.poops);
     if (raw.egg && typeof raw.egg === 'object') {
       base.egg = {
         active: raw.egg.active !== false,
@@ -1025,6 +1062,34 @@
       dirty = true;
     }
 
+    if (!Array.isArray(care.poops)) {
+      care.poops = [];
+      dirty = true;
+    }
+
+    if (care.dailyPoopSpawnedDate !== today) {
+      const maxPoops = PET_CARE_BALANCE.DAILY_POOP_COUNT;
+      const needed = Math.max(0, maxPoops - care.poops.length);
+      if (needed > 0) {
+        const available = HUB_POOP_SPOTS.filter(function (spot) {
+          return !care.poops.some(function (p) {
+            return Math.hypot(p.x - spot.x, p.z - spot.z) < 1.2;
+          });
+        });
+        for (let i = 0; i < needed && available.length > 0; i++) {
+          const pickIdx = Math.floor(Math.random() * available.length);
+          const spot = available.splice(pickIdx, 1)[0];
+          care.poops.push({
+            id: 'poop_' + today + '_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000),
+            x: spot.x,
+            z: spot.z
+          });
+        }
+      }
+      care.dailyPoopSpawnedDate = today;
+      dirty = true;
+    }
+
     if (pet.lastDayStr !== today) {
       if (pet.lastDayStr) {
         pet.daysTogether = Math.max(1, Math.floor(Number(pet.daysTogether) || 1)) + 1;
@@ -1279,6 +1344,125 @@
       isNew: isNew,
       card: clone(pk.cards[key]),
       totalOwned: Object.keys(pk.cards).length
+    };
+  }
+
+  function recordQuizAnswerForBerries(count) {
+    const synced = syncPetCareClock();
+    const care = synced.care;
+    const add = Math.max(0, Math.floor(Number(count != null ? count : 1) || 0));
+    const target = PET_CARE_BALANCE.QUESTIONS_PER_BERRY;
+    let earnedBerries = 0;
+    if (add > 0) {
+      care.berryProgressCount = (Math.floor(Number(care.berryProgressCount) || 0)) + add;
+      if (care.berryProgressCount >= target) {
+        earnedBerries = Math.floor(care.berryProgressCount / target);
+        care.berryProgressCount = care.berryProgressCount % target;
+        care.berries = Math.max(0, Math.floor(Number(care.berries) || 0)) + earnedBerries;
+      }
+      save();
+    }
+    return {
+      earnedBerries: earnedBerries,
+      progress: care.berryProgressCount,
+      target: target,
+      totalBerries: care.berries
+    };
+  }
+
+  function grantBerries(normalDelta, goldenDelta) {
+    const synced = syncPetCareClock();
+    const care = synced.care;
+    const nAdd = Math.max(0, Math.floor(Number(normalDelta) || 0));
+    const gAdd = Math.max(0, Math.floor(Number(goldenDelta) || 0));
+    if (nAdd > 0) care.berries = Math.max(0, Math.floor(Number(care.berries) || 0)) + nAdd;
+    if (gAdd > 0) care.goldenBerries = Math.max(0, Math.floor(Number(care.goldenBerries) || 0)) + gAdd;
+    if (nAdd > 0 || gAdd > 0) save();
+    return {
+      normalDelta: nAdd,
+      goldenDelta: gAdd,
+      berries: care.berries,
+      goldenBerries: care.goldenBerries
+    };
+  }
+
+  function feedPartnerPet(kind) {
+    const synced = syncPetCareClock();
+    const care = synced.care;
+    const partnerId = synced.partnerId;
+    const pet = synced.pet;
+    const berryKind = kind === 'golden' ? 'golden' : 'normal';
+    const isGolden = berryKind === 'golden';
+    const owned = isGolden ? (Number(care.goldenBerries) || 0) : (Number(care.berries) || 0);
+    if (owned <= 0) {
+      return { ok: false, reason: 'no_berry', kind: berryKind, careState: getPetCareState() };
+    }
+
+    const cap = PET_CARE_BALANCE.DAILY_FEED_AFFECTION_CAP;
+    const remainingCap = Math.max(0, cap - (Number(care.dailyFeedAffection) || 0));
+    if (remainingCap <= 0 && pet.hunger >= PET_CARE_BALANCE.HUNGER_MAX) {
+      return { ok: false, reason: 'full_and_capped', kind: berryKind, careState: getPetCareState() };
+    }
+
+    const gMeta = getPartnerGrowthMeta(partnerId);
+    const prevTier = calcGrowthTierAndScale(pet.affection, gMeta.affectionGoal);
+
+    if (isGolden) care.goldenBerries = Math.max(0, owned - 1);
+    else care.berries = Math.max(0, owned - 1);
+
+    const baseHunger = isGolden ? PET_CARE_BALANCE.GOLD_BERRY_HUNGER : PET_CARE_BALANCE.BERRY_HUNGER;
+    const baseAffection = isGolden ? PET_CARE_BALANCE.GOLD_BERRY_AFFECTION : PET_CARE_BALANCE.BERRY_AFFECTION;
+    const prevHunger = pet.hunger;
+    pet.hunger = Math.min(PET_CARE_BALANCE.HUNGER_MAX, Math.round((pet.hunger + baseHunger) * 100) / 100);
+    const hungerGain = Math.max(0, Math.round((pet.hunger - prevHunger) * 100) / 100);
+    const affectionGain = Math.min(baseAffection, remainingCap);
+
+    pet.affection += affectionGain;
+    care.dailyFeedAffection = Math.min(cap, (Number(care.dailyFeedAffection) || 0) + affectionGain);
+    pet.totalFed = Math.max(0, Math.floor(Number(pet.totalFed) || 0)) + 1;
+    pet.lastFedAt = Date.now();
+    care.lastTickAt = Date.now();
+    save();
+
+    const nextTier = calcGrowthTierAndScale(pet.affection, gMeta.affectionGoal);
+    return {
+      ok: true,
+      kind: berryKind,
+      hungerGain: hungerGain,
+      affectionGain: affectionGain,
+      dailyCapReached: care.dailyFeedAffection >= cap,
+      growthTierUp: nextTier.growthTier > prevTier.growthTier,
+      careState: getPetCareState()
+    };
+  }
+
+  function cleanHubPoop(poopId) {
+    const synced = syncPetCareClock();
+    const care = synced.care;
+    const partnerId = synced.partnerId;
+    const pet = synced.pet;
+    const targetId = String(poopId || '');
+    if (!targetId || !Array.isArray(care.poops)) return { ok: false };
+    const idx = care.poops.findIndex(function (p) { return p && p.id === targetId; });
+    if (idx < 0) return { ok: false };
+
+    care.poops.splice(idx, 1);
+    const gMeta = getPartnerGrowthMeta(partnerId);
+    const prevTier = calcGrowthTierAndScale(pet.affection, gMeta.affectionGoal);
+
+    const cashGain = PET_CARE_BALANCE.POOP_CASH_REWARD;
+    const affectionGain = PET_CARE_BALANCE.POOP_AFFECTION;
+    pet.affection += affectionGain;
+    addCash(cashGain);
+
+    const nextTier = calcGrowthTierAndScale(pet.affection, gMeta.affectionGoal);
+    return {
+      ok: true,
+      poopId: targetId,
+      cashGain: cashGain,
+      affectionGain: affectionGain,
+      remainingPoops: care.poops.length,
+      growthTierUp: nextTier.growthTier > prevTier.growthTier
     };
   }
 
@@ -1852,6 +2036,7 @@
     tickPlayTime, resetPlayTime, recordArcadeResult, getPokemonState, savePokemonCycle, clearPokemonCycle,
     setPokemonPartner, grantPokemonCard, advancePokemonWordCursor,
     getPetCareBalance, getPetCareState, petPartner, togglePetFollowMode, warmHubEgg, hatchHubEgg,
+    recordQuizAnswerForBerries, grantBerries, feedPartnerPet, cleanHubPoop,
     getActiveDungeon, saveActiveDungeon,
     saveActiveDungeonForProfile, clearActiveDungeon, getMountainProgress, getDailyMountainClears,
     getUnlockedMountainStageCount, isMountainStageUnlocked, applyDungeonClear, applyTimeAttackResult,
