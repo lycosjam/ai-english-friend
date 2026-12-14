@@ -331,7 +331,7 @@
     base.dailyPetCount = Math.max(0, Math.floor(Number(raw.dailyPetCount) || 0));
     base.dailyFeedAffection = Math.max(0, Math.floor(Number(raw.dailyFeedAffection) || 0));
     base.dailyTreasureCount = Math.max(0, Math.floor(Number(raw.dailyTreasureCount) || 0));
-    base.roamingIds = sanitizeRoamingIds(raw.roamingIds);
+    base.roamingIds = [];
     base.poops = sanitizeHubPoops(raw.poops);
     if (raw.egg && typeof raw.egg === 'object') {
       const rawPending = Math.max(0, Math.floor(Number(raw.egg.pendingFinalBaseId) || 0));
@@ -1133,26 +1133,9 @@
       dirty = true;
     }
 
-    if (!Array.isArray(care.roamingIds)) {
+    if (!Array.isArray(care.roamingIds) || care.roamingIds.length > 0) {
       care.roamingIds = [];
       dirty = true;
-    } else {
-      const cards = pk.cards || {};
-      const maxExtra = Math.max(0, PET_CARE_BALANCE.MAX_ROAMING_PETS - 1);
-      const filtered = [];
-      const seen = new Set();
-      for (let i = 0; i < care.roamingIds.length; i++) {
-        const rid = Math.floor(Number(care.roamingIds[i]));
-        if (!Number.isFinite(rid) || rid < 1 || rid === partnerId || seen.has(rid)) continue;
-        if (!cards[String(rid)]) continue;
-        seen.add(rid);
-        filtered.push(rid);
-        if (filtered.length >= maxExtra) break;
-      }
-      if (filtered.length !== care.roamingIds.length || filtered.some(function (id, idx) { return id !== care.roamingIds[idx]; })) {
-        care.roamingIds = filtered;
-        dirty = true;
-      }
     }
 
     if (!Array.isArray(care.poops)) {
@@ -1254,9 +1237,40 @@
 
   function getPetCareState() {
     const synced = syncPetCareClock();
+    const pk = synced.pk;
     const care = synced.care;
-    const partnerId = synced.partnerId;
-    const pet = synced.pet;
+    const cards = (pk && pk.cards) || {};
+    const hatchedBaseIds = Array.isArray(care.egg.hatchedBaseIds) ? care.egg.hatchedBaseIds : [];
+
+    const ownedHubPetIds = [];
+    if (cards['26']) ownedHubPetIds.push(26);
+    else ownedHubPetIds.push(25);
+
+    hatchedBaseIds.forEach(function (baseId) {
+      const chain = PET_CARE_BALANCE.CURATED_EGG_CHAINS[baseId];
+      if (!chain || !Array.isArray(chain.chainIds)) return;
+      let highestId = 0;
+      for (let i = chain.chainIds.length - 1; i >= 0; i--) {
+        const cid = Number(chain.chainIds[i]);
+        if (cards[String(cid)]) {
+          highestId = cid;
+          break;
+        }
+      }
+      if (highestId > 0 && ownedHubPetIds.indexOf(highestId) < 0) {
+        ownedHubPetIds.push(highestId);
+      }
+    });
+
+    let partnerId = synced.partnerId;
+    let pet = synced.pet;
+    if (ownedHubPetIds.indexOf(partnerId) < 0) {
+      partnerId = ownedHubPetIds[0] || 25;
+      pk.partnerId = partnerId;
+      pet = ensurePetRecord(care, partnerId);
+      save();
+    }
+
     const gMeta = getPartnerGrowthMeta(partnerId);
     const tierInfo = calcGrowthTierAndScale(pet.affection, gMeta.affectionGoal);
     const evoToId = gMeta.evoTo ? Number(gMeta.evoTo) : null;
@@ -1264,7 +1278,6 @@
       ? !!(pet.affection >= gMeta.affectionGoal && pet.daysTogether >= gMeta.minDaysRequired)
       : !!(pet.affection >= gMeta.affectionGoal);
     const eggMeta = calcEggMeta(care.egg);
-    const hatchedBaseIds = Array.isArray(care.egg.hatchedBaseIds) ? care.egg.hatchedBaseIds : [];
     const remainingEggPool = PET_CARE_BALANCE.CURATED_EGG_POOL.filter(function (id) {
       return hatchedBaseIds.indexOf(id) < 0;
     });
@@ -1273,11 +1286,11 @@
       ? clone(PET_CARE_BALANCE.CURATED_EGG_CHAINS[pendingFinalBaseId])
       : null;
     const allCuratedEggsHatched = remainingEggPool.length === 0 && !care.egg.active && !pendingFinalBaseId;
-    const roamingIds = Array.isArray(care.roamingIds) ? care.roamingIds.slice() : [];
-    const allHubPetIds = [partnerId].concat(roamingIds);
+    const roamingIds = [];
+    const allHubPetIds = [partnerId];
     const affectionRatio = gMeta.affectionGoal > 0 ? (pet.affection / gMeta.affectionGoal) : 0;
     const canFindTreasure = (care.dailyTreasureCount || 0) < PET_CARE_BALANCE.TREASURE_DAILY_LIMIT &&
-      (affectionRatio >= PET_CARE_BALANCE.TREASURE_MIN_AFFECTION_RATIO || (pet.bondLevel || 1) >= 2 || roamingIds.length >= 1);
+      (affectionRatio >= PET_CARE_BALANCE.TREASURE_MIN_AFFECTION_RATIO || (pet.bondLevel || 1) >= 2);
     return {
       care: clone(care),
       partnerId: partnerId,
@@ -1288,6 +1301,7 @@
       growthTier: tierInfo.growthTier,
       canEvolve: canEvolve,
       evoToId: evoToId,
+      ownedHubPetIds: ownedHubPetIds,
       roamingIds: roamingIds,
       allHubPetIds: allHubPetIds,
       canFindTreasure: canFindTreasure,
@@ -1718,30 +1732,16 @@
     };
   }
 
-  function setRoamingPets(ids) {
+  function setRoamingPets() {
     const synced = syncPetCareClock();
-    const pk = synced.pk;
     const care = synced.care;
     const partnerId = synced.partnerId;
-    const cards = pk.cards || {};
-    const maxExtra = Math.max(0, PET_CARE_BALANCE.MAX_ROAMING_PETS - 1);
-    const input = Array.isArray(ids) ? ids : [];
-    const seen = new Set();
-    const next = [];
-    for (let i = 0; i < input.length; i++) {
-      const id = Math.floor(Number(input[i]));
-      if (!Number.isFinite(id) || id < 1 || id === partnerId || seen.has(id)) continue;
-      if (!cards[String(id)]) continue;
-      seen.add(id);
-      next.push(id);
-      if (next.length >= maxExtra) break;
-    }
-    care.roamingIds = next;
+    care.roamingIds = [];
     save();
     return {
       ok: true,
-      roamingIds: care.roamingIds.slice(),
-      allHubPetIds: [partnerId].concat(care.roamingIds)
+      roamingIds: [],
+      allHubPetIds: [partnerId]
     };
   }
 

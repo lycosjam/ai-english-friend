@@ -12,7 +12,7 @@ import { buildHubGroup } from './world/map-hub.js?v=20261209q';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
-import { HubPetsController } from './world/hub-pets.js?v=20261214e';
+import { HubPetsController } from './world/hub-pets.js?v=20261214g';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -530,7 +530,9 @@ class WorldEngine3D {
     this.velY = 10.2;
     this.grounded = false;
     this.heroRig.playAnim('jump', 0.52);
-    if (this.mode === 'hub' && this.hubPets) this.hubPets.onHeroJump();
+    if ((this.mode === 'hub' || this.mode === 'mountain' || this.mode === 'desert' || this.mode === 'pokemon') && this.hubPets) {
+      this.hubPets.onHeroJump();
+    }
     if (window.MythRPG && window.MythRPG.audio) window.MythRPG.audio.playJump();
   }
 
@@ -594,7 +596,7 @@ class WorldEngine3D {
     };
 
     if (this.hubData) this.hubData.group.visible = false;
-    if (this.hubPets) this.hubPets.setVisible(false);
+    if (this.hubPets) this.hubPets.setSceneMode('hidden');
     if (this.dungeonData) this.dungeonData.group.visible = false;
     if (this.stadiumData) this.stadiumData.group.visible = false;
     this.playerPivot.visible = false;
@@ -624,8 +626,16 @@ class WorldEngine3D {
     this.mode = prevMode;
     if (prevMode === 'hub' && this.hubData) this.hubData.group.visible = true;
     if (this.hubPets) {
-      this.hubPets.setVisible(prevMode === 'hub');
-      if (prevMode === 'hub') this.hubPets.refreshFromState();
+      if (prevMode === 'hub') {
+        this.hubPets.setSceneMode('hub');
+        this.hubPets.refreshFromState();
+      } else if (prevMode === 'mountain' || prevMode === 'desert') {
+        this.hubPets.setSceneMode('dungeon', this.playerPivot.position, this.dungeonData ? this.dungeonData.bounds : undefined);
+      } else if (prevMode === 'pokemon') {
+        this.hubPets.setSceneMode('stadium', this.playerPivot.position, this.stadiumData ? this.stadiumData.bounds : undefined);
+      } else {
+        this.hubPets.setSceneMode('hidden');
+      }
     }
     if ((prevMode === 'mountain' || prevMode === 'desert') && this.dungeonData) this.dungeonData.group.visible = true;
     if (prevMode === 'pokemon' && this.stadiumData) this.stadiumData.group.visible = true;
@@ -655,7 +665,6 @@ class WorldEngine3D {
     this._disposePokemonBattleStage();
     this.mode = 'mountain';
     this.hubData.group.visible = false;
-    if (this.hubPets) this.hubPets.setVisible(false);
     this._disposeDungeonData();
     this._disposeStadiumData();
     this.dungeonData = buildDungeonGroup('mountain', rockCount || 15, hitsPerRock || 6, savedNodesState || null, waveType || 'static');
@@ -663,6 +672,9 @@ class WorldEngine3D {
     this.scene.background = new THREE.Color(0x93C5FD);
     this.guideArrow.visible = true;
     this.resetPlayerPos(0, 0, 12.6);
+    if (this.hubPets) {
+      this.hubPets.setSceneMode('dungeon', this.playerPivot.position, this.dungeonData ? this.dungeonData.bounds : undefined);
+    }
     this._snapCamera();
     if (this.paused) this.renderOnce();
   }
@@ -672,7 +684,6 @@ class WorldEngine3D {
     this._disposePokemonBattleStage();
     this.mode = 'desert';
     this.hubData.group.visible = false;
-    if (this.hubPets) this.hubPets.setVisible(false);
     this._disposeDungeonData();
     this._disposeStadiumData();
     this.dungeonData = buildDungeonGroup('desert', rockCount || 15, hitsPerRock || 6, null, waveType || 'static');
@@ -680,6 +691,9 @@ class WorldEngine3D {
     this.scene.background = new THREE.Color(0xFDE68A);
     this.guideArrow.visible = true;
     this.resetPlayerPos(0, 0, 12.6);
+    if (this.hubPets) {
+      this.hubPets.setSceneMode('dungeon', this.playerPivot.position, this.dungeonData ? this.dungeonData.bounds : undefined);
+    }
     this._snapCamera();
     if (this.paused) this.renderOnce();
   }
@@ -689,7 +703,6 @@ class WorldEngine3D {
     this._disposePokemonBattleStage();
     this.mode = 'pokemon';
     this.hubData.group.visible = false;
-    if (this.hubPets) this.hubPets.setVisible(false);
     this._disposeDungeonData();
     this._disposeStadiumData();
     this.stadiumData = buildStadiumGroup(cycleState || null);
@@ -697,6 +710,9 @@ class WorldEngine3D {
     this.scene.background = new THREE.Color(0x60A5FA);
     this.guideArrow.visible = true;
     this.resetPlayerPos(0, 0, 8.6);
+    if (this.hubPets) {
+      this.hubPets.setSceneMode('stadium', this.playerPivot.position, this.stadiumData ? this.stadiumData.bounds : undefined);
+    }
     this._snapCamera();
     if (this.paused) this.renderOnce();
   }
@@ -714,7 +730,7 @@ class WorldEngine3D {
   enterArcadeGame(gameId) {
     this._disposePokemonBattleStage();
     this.hubData.group.visible = false;
-    if (this.hubPets) this.hubPets.setVisible(false);
+    if (this.hubPets) this.hubPets.setSceneMode('hidden');
     this._disposeDungeonData();
     this._disposeStadiumData();
     this.mode = 'arcade';
@@ -731,7 +747,7 @@ class WorldEngine3D {
     this._disposeStadiumData();
     this.hubData.group.visible = true;
     if (this.hubPets) {
-      this.hubPets.setVisible(true);
+      this.hubPets.setSceneMode('hub');
       this.hubPets.refreshFromState();
     }
     this.scene.background = new THREE.Color(0x7DD3FC);
@@ -1436,7 +1452,7 @@ class WorldEngine3D {
       this.playerPivot.position.z - 0.8
     );
 
-    if (this.mode === 'hub' && !this.paused && this.hubPets) {
+    if ((this.mode === 'hub' || this.mode === 'mountain' || this.mode === 'desert' || this.mode === 'pokemon') && !this.paused && this.hubPets) {
       this.hubPets.update(dt, elapsed, this.camera);
     }
 

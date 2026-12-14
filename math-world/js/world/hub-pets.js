@@ -179,7 +179,11 @@ export class HubPetsController {
     this.targetScale = 0.82;
     this.currentScale = 0.82;
 
+    this.sceneMode = 'hub';
+    this.activeBounds = this.bounds;
+
     // 파트너 이동/점프/리액션 상태
+    this.petBaseY = 0;
     this.petPos = new THREE.Vector3(-1.8, 0, 5.2);
     this.petVelY = 0;
     this.petGrounded = true;
@@ -212,10 +216,11 @@ export class HubPetsController {
     this.group.add(this._poopsGroup);
     this._flyingBerries = [];
 
-    // Phase 3: 최대 3마리 방목 · 진화 의식 · 단짝 레벨업 · 보물 냄새 이벤트
+    // 진화 의식 · 단짝 레벨업 · 보물 냄새 이벤트 (1마리 단독 방목)
     this._roamingEntries = new Map();
     this._roamingGroup = new THREE.Group();
     this._roamingGroup.name = 'HubRoamingPetsGroup';
+    this._roamingGroup.visible = false;
     this.group.add(this._roamingGroup);
 
     this._evoState = null;
@@ -901,7 +906,9 @@ export class HubPetsController {
       this.pendingFinalChain = st.pendingFinalChain || null;
       this.allCuratedEggsHatched = !!st.allCuratedEggsHatched;
       this._syncPoops(st.care && st.care.poops);
-      this._syncRoamingPets(st.roamingIds);
+      if (this._roamingEntries.size > 0) {
+        this._syncRoamingPets([]);
+      }
       if (!this.canFindTreasure && this._activeTreasure) {
         this._clearActiveTreasure();
       }
@@ -920,12 +927,49 @@ export class HubPetsController {
     this._updateBubbleVisual();
   }
 
+  setSceneMode(mode, spawnPos, bounds) {
+    const nextMode = (mode === 'hub' || mode === 'dungeon' || mode === 'stadium') ? mode : 'hidden';
+    this.sceneMode = nextMode;
+    this.activeBounds = (typeof bounds === 'number' && Number.isFinite(bounds) && bounds > 2) ? bounds : this.bounds;
+
+    const showPartner = nextMode !== 'hidden';
+    const showHubObjects = nextMode === 'hub';
+
+    this.group.visible = showPartner;
+    this.petRoot.visible = showPartner;
+    this.petShadow.visible = showPartner;
+    this.eggNestGroup.visible = showHubObjects;
+    this._poopsGroup.visible = showHubObjects;
+    this._treasureGroup.visible = showHubObjects;
+    this._roamingGroup.visible = false;
+
+    if (nextMode === 'dungeon' || nextMode === 'stadium') {
+      const refPos = spawnPos || (this.playerPivot ? this.playerPivot.position : null);
+      const bx = refPos ? Number(refPos.x) || 0 : 0;
+      const by = refPos ? Math.max(0, Number(refPos.y) || 0) : 0;
+      const bz = refPos ? Number(refPos.z) || 0 : 0;
+      const lim = Math.max(2, this.activeBounds - 0.85);
+      const sx = Math.max(-lim, Math.min(lim, bx - 1.3));
+      const sz = Math.max(-lim, Math.min(lim, bz + 1.0));
+      this.petBaseY = by;
+      this.petPos.set(sx, by, sz);
+      this.petVelY = 0;
+      this.petGrounded = true;
+      this.petRoot.position.copy(this.petPos);
+      this.petShadow.position.set(sx, by + 0.03, sz);
+      this.lastPlayerPos.set(bx, by, bz);
+    } else if (nextMode === 'hub') {
+      this.petBaseY = 0;
+      if (this.petPos.y < 0) this.petPos.y = 0;
+    }
+  }
+
   setVisible(flag) {
-    this.group.visible = !!flag;
+    this.setSceneMode(flag ? 'hub' : 'hidden');
   }
 
   getRaycastTargets() {
-    if (!this.group.visible) return [];
+    if (!this.group.visible || this.sceneMode !== 'hub') return [];
     const list = [];
     if (this._activeTreasure && this._activeTreasure.hitMesh && this._activeTreasure.group.visible) {
       list.push(this._activeTreasure.hitMesh);
@@ -940,20 +984,12 @@ export class HubPetsController {
         list.push(this.petMesh);
       }
     }
-    for (const entry of this._roamingEntries.values()) {
-      if (!entry || !entry.root.visible) continue;
-      if (entry.is3D && entry.raycastMeshes && entry.raycastMeshes.length) {
-        for (const m of entry.raycastMeshes) list.push(m);
-      } else if (entry.mesh) {
-        list.push(entry.mesh);
-      }
-    }
     if (this.eggActive && this.eggMesh && this.eggPivot.visible) list.push(this.eggMesh);
     return list;
   }
 
   onHeroJump() {
-    if (!this.group.visible || !this.playerPivot || !this.petGrounded) return;
+    if (!this.group.visible || this.sceneMode === 'hidden' || !this.playerPivot || !this.petGrounded) return;
     const dx = this.playerPivot.position.x - this.petPos.x;
     const dz = this.playerPivot.position.z - this.petPos.z;
     if (Math.hypot(dx, dz) <= 5.0) {
@@ -1116,43 +1152,45 @@ export class HubPetsController {
   }
 
   _resolvePetCollisions() {
-    const r = 0.55;
     let px = this.petPos.x;
     let pz = this.petPos.z;
 
-    for (const c of this.colliders) {
-      const minX = c.minX - r;
-      const maxX = c.maxX + r;
-      const minZ = c.minZ - r;
-      const maxZ = c.maxZ + r;
-      if (px > minX && px < maxX && pz > minZ && pz < maxZ) {
-        const dLeft = px - minX;
-        const dRight = maxX - px;
-        const dFront = pz - minZ;
-        const dBack = maxZ - pz;
-        const m = Math.min(dLeft, dRight, dFront, dBack);
-        if (m === dLeft) px = minX;
-        else if (m === dRight) px = maxX;
-        else if (m === dFront) pz = minZ;
-        else pz = maxZ;
+    if (this.sceneMode === 'hub') {
+      const r = 0.55;
+      for (const c of this.colliders) {
+        const minX = c.minX - r;
+        const maxX = c.maxX + r;
+        const minZ = c.minZ - r;
+        const maxZ = c.maxZ + r;
+        if (px > minX && px < maxX && pz > minZ && pz < maxZ) {
+          const dLeft = px - minX;
+          const dRight = maxX - px;
+          const dFront = pz - minZ;
+          const dBack = maxZ - pz;
+          const m = Math.min(dLeft, dRight, dFront, dBack);
+          if (m === dLeft) px = minX;
+          else if (m === dRight) px = maxX;
+          else if (m === dFront) pz = minZ;
+          else pz = maxZ;
+        }
+      }
+
+      // 알 둥지 회피
+      const edx = px - HUB_EGG_NEST_POS.x;
+      const edz = pz - HUB_EGG_NEST_POS.z;
+      const edist = Math.hypot(edx, edz);
+      const eggMinSep = 1.25;
+      if (edist < eggMinSep) {
+        if (edist > 0.001) {
+          px = HUB_EGG_NEST_POS.x + (edx / edist) * eggMinSep;
+          pz = HUB_EGG_NEST_POS.z + (edz / edist) * eggMinSep;
+        } else {
+          px = HUB_EGG_NEST_POS.x - eggMinSep;
+        }
       }
     }
 
-    // 알 둥지 회피
-    const edx = px - HUB_EGG_NEST_POS.x;
-    const edz = pz - HUB_EGG_NEST_POS.z;
-    const edist = Math.hypot(edx, edz);
-    const eggMinSep = 1.25;
-    if (edist < eggMinSep) {
-      if (edist > 0.001) {
-        px = HUB_EGG_NEST_POS.x + (edx / edist) * eggMinSep;
-        pz = HUB_EGG_NEST_POS.z + (edz / edist) * eggMinSep;
-      } else {
-        px = HUB_EGG_NEST_POS.x - eggMinSep;
-      }
-    }
-
-    const lim = Math.max(2, this.bounds - 0.85);
+    const lim = Math.max(2, (this.activeBounds || this.bounds) - 0.85);
     this.petPos.x = Math.max(-lim, Math.min(lim, px));
     this.petPos.z = Math.max(-lim, Math.min(lim, pz));
   }
@@ -1181,8 +1219,10 @@ export class HubPetsController {
   }
 
   update(dt, t, camera) {
-    if (!this.group.visible) return;
+    if (!this.group.visible || this.sceneMode === 'hidden') return;
     const step = Math.min(0.05, Math.max(0, dt || 0));
+    const isHub = this.sceneMode === 'hub';
+    const isCompanion = this.sceneMode === 'dungeon' || this.sceneMode === 'stadium';
 
     // 1) 플레이어 이동 감지
     let playerMoved = false;
@@ -1198,15 +1238,17 @@ export class HubPetsController {
       }
     }
 
-    // 2) 파트너 이동 AI (따라오기 vs 자유 산책)
+    // 2) 파트너 이동 AI (던전·축구장은 항상 플레이어 뒤 1.8m 동행, 허브는 따라오기 vs 자유 산책)
     let isMoving = false;
     let moveDx = 0;
     let moveDz = 0;
-    if (this.playerPivot && this.followMode && (playerMoved || this.playerIdleTimer < 3.0)) {
+    const shouldFollow = this.playerPivot && (isCompanion || (this.followMode && (playerMoved || this.playerIdleTimer < 3.0)));
+    if (shouldFollow) {
       const pPos = this.playerPivot.position;
       const yaw = this.playerPivot.rotation.y;
-      const desiredX = pPos.x - Math.sin(yaw) * 1.9;
-      const desiredZ = pPos.z - Math.cos(yaw) * 1.9;
+      const followDist = isCompanion ? 1.8 : 1.9;
+      const desiredX = pPos.x - Math.sin(yaw) * followDist;
+      const desiredZ = pPos.z - Math.cos(yaw) * followDist;
       const dx = desiredX - this.petPos.x;
       const dz = desiredZ - this.petPos.z;
       const dist = Math.hypot(dx, dz);
@@ -1244,11 +1286,16 @@ export class HubPetsController {
 
     this._resolvePetCollisions();
 
-    // 3) 파트너 중력 & 점프
+    // 3) 파트너 기준 높이(baseY) 보간 + 중력 & 점프
+    const targetBaseY = (isCompanion && this.playerPivot)
+      ? Math.max(0, this.playerPivot.position.y)
+      : 0;
+    this.petBaseY += (targetBaseY - this.petBaseY) * Math.min(1, step * 8.0);
+
     this.petVelY -= 22.0 * step;
     this.petPos.y += this.petVelY * step;
-    if (this.petPos.y <= 0) {
-      this.petPos.y = 0;
+    if (this.petPos.y <= this.petBaseY) {
+      this.petPos.y = this.petBaseY;
       this.petVelY = 0;
       this.petGrounded = true;
     }
@@ -1298,8 +1345,8 @@ export class HubPetsController {
     }
 
     // 그림자 동기화
-    this.petShadow.position.set(this.petPos.x, 0.03, this.petPos.z);
-    const totalLift = this.petPos.y + walkHop;
+    this.petShadow.position.set(this.petPos.x, this.petBaseY + 0.03, this.petPos.z);
+    const totalLift = Math.max(0, (this.petPos.y - this.petBaseY) + walkHop);
     this.petShadow.scale.setScalar(Math.max(0.45, this.currentScale * (1 - totalLift * 0.22)));
 
     // 6) 머리 위 말풍선 타이머 & 위치
@@ -1315,6 +1362,8 @@ export class HubPetsController {
         this.bubbleSprite.position.y = 1.65 * this.currentScale + 0.35 + Math.sin(t * 4.5) * 0.07;
       }
     }
+
+    if (!isHub) return;
 
     // 7) 신비한 알 애니메이션 (흔들림 · 2단계 통통 튐 · 부화 빛기둥)
     if (this._eggHatchState) {

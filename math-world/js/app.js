@@ -1484,7 +1484,7 @@
           }
           if (engine && engine.refreshHubPets) engine.refreshHubPets();
           syncHUD();
-          showToast('⭐ 「' + getPartnerDisplayName(targetId) + '」이(가) 파트너가 되었어요!');
+          showToast('🐾 ' + getPartnerDisplayName(targetId) + '이(가) 함께 모험해요!');
         }
       },
       onEvolveRequest: function () {
@@ -1605,12 +1605,6 @@
           }
           if (global.MathBank && global.MathBank.sound) {
             global.MathBank.sound.playVictory();
-          }
-          const stAfter = WorldApp.state.getPetCareState();
-          const roamNow = Array.isArray(stAfter.roamingIds) ? stAfter.roamingIds : [];
-          if (roamNow.length < 2 && pickedId !== stAfter.partnerId && roamNow.indexOf(pickedId) < 0 &&
-              typeof WorldApp.state.setRoamingPets === 'function') {
-            WorldApp.state.setRoamingPets(roamNow.concat([pickedId]));
           }
           const hatchedName = getPartnerDisplayName(pickedId);
           const countText = '(' + hRes.hatchedEggCount + '/' + hRes.totalEggPoolCount + ')';

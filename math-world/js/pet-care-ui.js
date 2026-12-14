@@ -113,14 +113,10 @@
 
       const berries = Math.max(0, Math.floor(Number(st.care.berries) || 0));
       const goldenBerries = Math.max(0, Math.floor(Number(st.care.goldenBerries) || 0));
-      const dailyFeedAff = Math.max(0, Math.floor(Number(st.care.dailyFeedAffection) || 0));
-      const dailyFeedCap = bal.DAILY_FEED_AFFECTION_CAP || 40;
       const dailyPetCount = Math.max(0, Math.floor(Number(st.care.dailyPetCount) || 0));
       const dailyPetLimit = bal.DAILY_PET_LIMIT || 3;
       const followMode = st.care.followMode !== false;
 
-      const pkState = WorldApp.state.getPokemonState ? WorldApp.state.getPokemonState() : null;
-      const ownedCards = (pkState && pkState.cards) ? pkState.cards : {};
       const hatchedCount = Number(st.hatchedEggCount) || 0;
       const totalEggCount = Number(st.totalEggPoolCount) || 5;
 
@@ -128,42 +124,21 @@
       if (st.egg && st.egg.active) {
         eggHtml =
           '<div class="pc-egg-bar">' +
-            '<div class="pc-egg-title">🥚 특별 3D 알 (' + hatchedCount + '/' + totalEggCount + ') · 온기 <strong>' + st.egg.warmth + '/' + st.eggGoal + '</strong> · ' + st.egg.daysTended + '/' + st.eggMinDays + '일</div>' +
-            '<div class="pc-egg-sub">허브 섬 알 둥지를 터치해 따뜻하게 안아줄 수 있어요!</div>' +
+            '<div class="pc-egg-title">🥚 특별 알 (' + hatchedCount + '/' + totalEggCount + ') · 🔥 ' + st.egg.warmth + '/' + st.eggGoal + ' · 📅 ' + st.egg.daysTended + '/' + st.eggMinDays + '일</div>' +
           '</div>';
       } else if (st.allCuratedEggsHatched) {
         eggHtml =
           '<div class="pc-egg-bar">' +
-            '<div class="pc-egg-title">🏆 특별 3D 알 5종 모두 육성 완료!</div>' +
-            '<div class="pc-egg-sub">허브 섬 알 둥지에서 황금 트로피가 반짝이고 있어요!</div>' +
+            '<div class="pc-egg-title">🏆 특별 3D 알 ' + totalEggCount + '/' + totalEggCount + ' 완료!</div>' +
           '</div>';
       } else if (st.pendingFinalChain) {
         const chain = st.pendingFinalChain;
-        const chainIds = Array.isArray(chain.chainIds) ? chain.chainIds : [];
         const eggGoalTitle = chain.isStandalone
-          ? '🥚 「메타몽」 단짝 Lv.2 달성 시 다음 신비한 알 도착! (' + hatchedCount + '/' + totalEggCount + ')'
-          : '🥚 「' + esc(getPokemonName(chain.finalId)) + '」까지 진화시키면 다음 신비한 알 도착! (' + hatchedCount + '/' + totalEggCount + ')';
-
-        let switchBtnHtml = '';
-        if (chainIds.indexOf(partnerId) < 0) {
-          let latestOwnedId = chain.baseId;
-          for (let ci = chainIds.length - 1; ci >= 0; ci--) {
-            if (ownedCards[String(chainIds[ci])]) {
-              latestOwnedId = chainIds[ci];
-              break;
-            }
-          }
-          if (ownedCards[String(latestOwnedId)]) {
-            switchBtnHtml =
-              '<button type="button" class="pc-switch-partner-btn" id="pc-switch-pending-btn" data-target-id="' + latestOwnedId + '" style="margin-top:8px;padding:6px 12px;border-radius:999px;border:1.5px solid #F59E0B;background:#FEF3C7;color:#92400E;font-weight:700;font-size:12px;cursor:pointer;">' +
-                '⭐ 지금 바로 파트너로 키우기 (' + esc(getPokemonName(latestOwnedId)) + ')' +
-              '</button>';
-          }
-        }
+          ? '🥚 메타몽 단짝 Lv.2 시 새 알! (' + hatchedCount + '/' + totalEggCount + ')'
+          : '🥚 ' + esc(getPokemonName(chain.finalId)) + ' 진화 시 새 알! (' + hatchedCount + '/' + totalEggCount + ')';
         eggHtml =
           '<div class="pc-egg-bar">' +
             '<div class="pc-egg-title">' + eggGoalTitle + '</div>' +
-            switchBtnHtml +
           '</div>';
       }
 
@@ -173,38 +148,30 @@
           ? '<button type="button" class="pet-evo-btn" id="pc-evolve-btn">✨ 지금 진화하기! (→ ' + esc(getPokemonName(evoToId)) + ')</button>'
           : '<button type="button" class="pet-evo-btn is-bond" id="pc-evolve-btn">👑 단짝 레벨업! (🎁 보상 상자 +1개)</button>')
         : (evoToId
-          ? '<div class="pc-cond-note">진화 조건: 친밀도 ' + affVal + '/' + affGoal + ' · 함께한 날 ' + daysTogether + '/' + minDays + '일</div>'
-          : '<div class="pc-cond-note">다음 보상 상자까지 친밀도 ' + affVal + '/' + affGoal + '</div>');
+          ? '<div class="pc-cond-note">✨ 진화까지 📅 ' + daysTogether + '/' + minDays + '일</div>'
+          : '<div class="pc-cond-note">🎁 보상 상자까지 ' + affVal + '/' + affGoal + '</div>');
 
-      const roamingIds = Array.isArray(st.roamingIds) ? st.roamingIds.slice() : [];
-      const maxExtra = Math.max(0, (bal.MAX_ROAMING_PETS || 3) - 1);
-      const otherIds = Object.keys(ownedCards)
-        .map(function (k) { return Math.floor(Number(k)); })
-        .filter(function (id) { return Number.isFinite(id) && id >= 1 && id !== partnerId; })
-        .sort(function (a, b) { return a - b; });
+      const ownedHubPetIds = Array.isArray(st.ownedHubPetIds) && st.ownedHubPetIds.length
+        ? st.ownedHubPetIds
+        : [partnerId];
 
-      let roamListHtml = '';
-      if (otherIds.length === 0) {
-        roamListHtml = '<div class="pet-roam-empty">포켓몬 축구장이나 알 부화로 친구를 모으면 같이 놀 수 있어요!</div>';
-      } else {
-        roamListHtml = '<div class="pet-roam-list">' + otherIds.map(function (id) {
-          const isSel = roamingIds.indexOf(id) >= 0;
-          const is3D = POKEMON_3D_IDS.has(id);
-          const rArts = getArtworkUrls(id);
-          const rName = getPokemonName(id);
-          return '<button type="button" class="pet-roam-chip' + (isSel ? ' is-active' : '') + '" data-roam-id="' + id + '">' +
-            (isSel ? '<span class="pet-roam-check">✓</span>' : '') +
-            (is3D ? '<span class="pet-roam-3d" style="font-size:9px;font-weight:800;padding:1px 4px;border-radius:4px;background:#DBEAFE;color:#1D4ED8;margin-right:2px;">3D</span>' : '') +
-            '<img class="pet-roam-img" src="' + esc(rArts.primary) + '" data-fb="' + esc(rArts.fallback) + '" data-svg="' + esc(rArts.svgFallback) + '" alt="' + esc(rName) + '" />' +
-            '<span class="pet-roam-name">' + esc(rName) + '</span>' +
-          '</button>';
-        }).join('') + '</div>';
-      }
+      const ownedListHtml = '<div class="pet-roam-list">' + ownedHubPetIds.map(function (id) {
+        const isSel = id === partnerId;
+        const is3D = POKEMON_3D_IDS.has(id);
+        const rArts = getArtworkUrls(id);
+        const rName = getPokemonName(id);
+        return '<button type="button" class="pet-roam-chip' + (isSel ? ' is-active' : '') + '" data-owned-id="' + id + '">' +
+          (isSel ? '<span class="pet-roam-star" aria-label="선택됨">⭐</span>' : '') +
+          (is3D ? '<span class="pet-roam-3d">3D</span>' : '') +
+          '<img class="pet-roam-img" src="' + esc(rArts.primary) + '" data-fb="' + esc(rArts.fallback) + '" data-svg="' + esc(rArts.svgFallback) + '" alt="' + esc(rName) + '" />' +
+          '<span class="pet-roam-name">' + esc(rName) + '</span>' +
+        '</button>';
+      }).join('') + '</div>';
 
       const roamSectionHtml =
         '<div class="pet-roam-section">' +
-          '<div class="pet-roam-head">🏝️ 허브 섬 친구 선택 <strong>(' + roamingIds.length + '/' + maxExtra + ')</strong></div>' +
-          roamListHtml +
+          '<div class="pet-roam-head">🐾 보유 포켓몬 <strong>(' + ownedHubPetIds.length + ')</strong></div>' +
+          ownedListHtml +
         '</div>';
 
       backdrop.innerHTML =
@@ -223,8 +190,7 @@
                   '<span class="pc-name">' + esc(pokeName) + '</span>' +
                   '<span class="pc-growth-badge ' + badge.cls + '">' + badge.label + '</span>' +
                 '</div>' +
-                '<div class="pc-diary">함께한 지 <strong>' + daysTogether + '일째</strong> · 먹인 열매 <strong>' + totalFed + '개</strong></div>' +
-                '<div class="pc-cry-hint">포켓몬을 터치하면 울음소리가 들려요!</div>' +
+                '<div class="pc-diary">📅 <strong>' + daysTogether + '일째</strong> · 🍎 <strong>' + totalFed + '회</strong></div>' +
               '</div>' +
             '</div>' +
 
@@ -232,7 +198,7 @@
               '<div class="pc-gauge-row">' +
                 '<div class="pc-gauge-label">' +
                   '<span>🍎 포만감</span>' +
-                  '<strong class="' + (hungerLow ? 'is-low' : '') + '">' + hungerVal + ' / ' + hungerMax + '</strong>' +
+                  '<strong class="' + (hungerLow ? 'is-low' : '') + '">' + hungerVal + '/' + hungerMax + '</strong>' +
                 '</div>' +
                 '<div class="pc-bar-track">' +
                   '<div class="pc-bar-fill pc-bar-hunger' + (hungerLow ? ' is-low' : '') + '" style="width:' + hungerPct + '%"></div>' +
@@ -242,15 +208,13 @@
               '<div class="pc-gauge-row">' +
                 '<div class="pc-gauge-label">' +
                   '<span>💖 친밀도</span>' +
-                  '<strong>' + affVal + ' / ' + affGoal + '</strong>' +
+                  '<strong>' + affVal + '/' + affGoal + '</strong>' +
                 '</div>' +
                 '<div class="pc-bar-track">' +
                   '<div class="pc-bar-fill pc-bar-affection' + (st.canEvolve ? ' is-ready' : '') + '" style="width:' + affPct + '%"></div>' +
                 '</div>' +
                 evolveHtml +
               '</div>' +
-
-              '<div class="pc-daily-caption">오늘 먹이 친밀도 ' + dailyFeedAff + '/' + dailyFeedCap + ' · 쓰다듬기 ' + dailyPetCount + '/' + dailyPetLimit + '</div>' +
             '</div>' +
 
             '<div class="pc-feedback ' + (feedbackMsg ? ('is-' + feedbackTone) : 'is-empty') + '">' + esc(feedbackMsg) + '</div>' +
@@ -258,13 +222,13 @@
             '<div class="pc-actions-grid">' +
               '<button type="button" class="pc-action-btn pc-btn-normal" data-act="feed-normal"' + (berries <= 0 ? ' disabled' : '') + '>' +
                 '<span class="pc-act-ico">🍎</span>' +
-                '<span class="pc-act-title">일반 열매</span>' +
-                '<span class="pc-act-sub">보유 ' + berries + '개</span>' +
+                '<span class="pc-act-title">열매</span>' +
+                '<span class="pc-act-sub">' + berries + '개</span>' +
               '</button>' +
               '<button type="button" class="pc-action-btn pc-btn-golden" data-act="feed-golden"' + (goldenBerries <= 0 ? ' disabled' : '') + '>' +
                 '<span class="pc-act-ico">🌟</span>' +
-                '<span class="pc-act-title">황금 열매</span>' +
-                '<span class="pc-act-sub">보유 ' + goldenBerries + '개</span>' +
+                '<span class="pc-act-title">황금열매</span>' +
+                '<span class="pc-act-sub">' + goldenBerries + '개</span>' +
               '</button>' +
               '<button type="button" class="pc-action-btn pc-btn-pet" data-act="pet">' +
                 '<span class="pc-act-ico">💕</span>' +
@@ -273,8 +237,8 @@
               '</button>' +
               '<button type="button" class="pc-action-btn pc-btn-follow' + (followMode ? ' is-on' : '') + '" data-act="toggle-follow">' +
                 '<span class="pc-act-ico">🐾</span>' +
-                '<span class="pc-act-title">' + (followMode ? '따라오기 ON' : '자유 산책 중') + '</span>' +
-                '<span class="pc-act-sub">터치해 전환</span>' +
+                '<span class="pc-act-title">따라오기</span>' +
+                '<span class="pc-act-sub">' + (followMode ? 'ON' : 'OFF') + '</span>' +
               '</button>' +
             '</div>' +
 
@@ -324,24 +288,6 @@
         });
       }
 
-      // 특별 알 목표 포켓몬 원터치 파트너 전환 버튼
-      const switchPendingBtn = backdrop.querySelector('#pc-switch-pending-btn');
-      if (switchPendingBtn) {
-        switchPendingBtn.addEventListener('click', function () {
-          const targetId = Math.floor(Number(switchPendingBtn.getAttribute('data-target-id')));
-          if (!Number.isFinite(targetId) || targetId < 1) return;
-          if (typeof opts.onSwitchPartner === 'function') {
-            opts.onSwitchPartner(targetId);
-          } else if (WorldApp.state && typeof WorldApp.state.setPokemonPartner === 'function') {
-            WorldApp.state.setPokemonPartner(targetId);
-          }
-          feedbackMsg = '⭐ 「' + getPokemonName(targetId) + '」이(가) 파트너가 되었어요! 함께 키워 볼까요?';
-          feedbackTone = 'celebrate';
-          render();
-          triggerHeartPop();
-        });
-      }
-
       // 포켓몬 터치 -> 울음소리
       const artBtn = backdrop.querySelector('.pc-art-wrap');
       if (artBtn) {
@@ -351,29 +297,20 @@
         });
       }
 
-      // 방목 친구 선택 칩
+      // 보유 포켓몬 칩 선택 (단독 방목 · 던전/축구장 동행 파트너 교체)
       backdrop.querySelectorAll('.pet-roam-chip').forEach(function (chip) {
         chip.addEventListener('click', function () {
-          const rid = Math.floor(Number(chip.getAttribute('data-roam-id')));
-          if (!Number.isFinite(rid) || rid < 1) return;
-          const idx = roamingIds.indexOf(rid);
-          let nextIds;
-          if (idx >= 0) {
-            nextIds = roamingIds.filter(function (x) { return x !== rid; });
-          } else {
-            if (roamingIds.length >= maxExtra) {
-              setFeedback('파트너 포함 최대 3마리까지 허브에 나올 수 있어요!', 'warn');
-              return;
-            }
-            nextIds = roamingIds.concat([rid]);
+          const pid = Math.floor(Number(chip.getAttribute('data-owned-id')));
+          if (!Number.isFinite(pid) || pid < 1 || pid === partnerId) return;
+          if (typeof opts.onSwitchPartner === 'function') {
+            opts.onSwitchPartner(pid);
+          } else if (WorldApp.state && typeof WorldApp.state.setPokemonPartner === 'function') {
+            WorldApp.state.setPokemonPartner(pid);
           }
-          if (WorldApp.state && typeof WorldApp.state.setRoamingPets === 'function') {
-            WorldApp.state.setRoamingPets(nextIds);
-          }
-          feedbackMsg = idx >= 0 ? '🏝️ ' + getPokemonName(rid) + '을(를) 쉬게 해줬어요!' : '🏝️ ' + getPokemonName(rid) + '이(가) 허브 섬에 놀러 나왔어요!';
+          feedbackMsg = '🐾 ' + getPokemonName(pid) + '이(가) 함께 모험해요!';
           feedbackTone = 'good';
           render();
-          if (typeof opts.onRoamingChanged === 'function') opts.onRoamingChanged();
+          triggerHeartPop();
         });
       });
 
