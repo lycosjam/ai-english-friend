@@ -114,6 +114,7 @@ export class Merge3DFx {
     this.projMeshes = new Map();
     this.telegraphs = [];
     this.shakeTimer = 0;
+    this._sparkGeo = THREE ? new THREE.OctahedronGeometry(0.10, 0) : null;
   }
 
   triggerShake(sec = 0.18) {
@@ -143,10 +144,10 @@ export class Merge3DFx {
   spawnSparkBurst(x, y, z, colorHex = 0xFACC15, count = 10) {
     const THREE = this.THREE;
     if (!THREE || !this.scene) return;
-    const geo = new THREE.OctahedronGeometry(0.10, 0);
-    const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+    if (!this._sparkGeo) this._sparkGeo = new THREE.OctahedronGeometry(0.10, 0);
     for (let i = 0; i < count; i++) {
-      const m = new THREE.Mesh(geo, mat.clone());
+      const mat = new THREE.MeshBasicMaterial({ color: colorHex, transparent: true, opacity: 1 });
+      const m = new THREE.Mesh(this._sparkGeo, mat);
       m.position.set(x, y, z);
       const a = Math.random() * Math.PI * 2;
       const spd = 1.8 + Math.random() * 3.0;
@@ -290,7 +291,8 @@ export class Merge3DFx {
       const sp = this.sparks[i];
       sp.life -= dt;
       if (sp.life <= 0) {
-        this.scene.remove(sp.mesh); sp.mesh.geometry.dispose(); sp.mesh.material.dispose();
+        if (this.scene) this.scene.remove(sp.mesh);
+        if (sp.mesh.material) sp.mesh.material.dispose();
         this.sparks.splice(i, 1);
       } else {
         sp.mesh.position.x += sp.vx * dt;
@@ -331,11 +333,17 @@ export class Merge3DFx {
   }
 
   clearAll() {
-    [...this.rings, ...this.telegraphs, ...this.slashes, ...this.sparks].forEach((it) => {
-      this.scene.remove(it.mesh); it.mesh.geometry.dispose(); it.mesh.material.dispose();
+    [...this.rings, ...this.telegraphs, ...this.slashes].forEach((it) => {
+      if (this.scene) this.scene.remove(it.mesh);
+      if (it.mesh.geometry) it.mesh.geometry.dispose();
+      if (it.mesh.material) it.mesh.material.dispose();
+    });
+    this.sparks.forEach((sp) => {
+      if (this.scene) this.scene.remove(sp.mesh);
+      if (sp.mesh.material) sp.mesh.material.dispose();
     });
     for (const grp of this.projMeshes.values()) {
-      this.scene.remove(grp);
+      if (this.scene) this.scene.remove(grp);
       grp.traverse((ch) => { if (ch.geometry) ch.geometry.dispose(); if (ch.material) ch.material.dispose(); });
     }
     this.rings = [];
@@ -344,5 +352,13 @@ export class Merge3DFx {
     this.telegraphs = [];
     this.projMeshes.clear();
     if (this.overlayLayer) this.overlayLayer.innerHTML = '';
+  }
+
+  dispose() {
+    this.clearAll();
+    if (this._sparkGeo) {
+      try { this._sparkGeo.dispose(); } catch (_) {}
+      this._sparkGeo = null;
+    }
   }
 }

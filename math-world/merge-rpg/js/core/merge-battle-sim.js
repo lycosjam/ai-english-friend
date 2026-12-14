@@ -9,7 +9,7 @@ import {
 import { MERGE_CHAPTER_POOLS } from '../../../js/world/monster-catalog.js?v=20261213i';
 import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261211f';
 import { consumeSelectedBooster } from './merge-shop.js?v=20261211f';
-import { mergeStore } from './merge-store.js?v=20261211f';
+import { mergeStore } from './merge-store.js?v=20261214a';
 
 function getChapterForTotalStage(totalStage) {
   const chapterIdx = Math.floor(Math.max(0, totalStage - 1) / 20) % MERGE_CHAPTER_POOLS.length;

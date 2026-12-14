@@ -28,11 +28,22 @@ const SKY_FRAG = `
   }
 `;
 
+const IS_MOBILE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1);
+const _floorTexCache = new Map();
+const _waterfallTexCache = new Map();
+
 function makeArenaFloorTexture(THREE, theme, isBoss) {
+  const key = `${theme}|${isBoss ? 'boss' : 'normal'}`;
+  if (_floorTexCache.has(key)) return _floorTexCache.get(key);
+
+  const size = IS_MOBILE ? 512 : 1024;
+  const scale = size / 1024;
   const cvs = document.createElement('canvas');
-  cvs.width = 1024;
-  cvs.height = 1024;
+  cvs.width = size;
+  cvs.height = size;
   const ctx = cvs.getContext('2d');
+  ctx.save();
+  ctx.scale(scale, scale);
   const cx = 512, cy = 512;
 
   const bg = ctx.createRadialGradient(cx, cy, 30, cx, cy, 512);
@@ -110,14 +121,20 @@ function makeArenaFloorTexture(THREE, theme, isBoss) {
   ctx.lineTo(430, 0);
   ctx.stroke();
   ctx.restore();
+  ctx.restore();
 
   const tex = new THREE.CanvasTexture(cvs);
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
-  tex.anisotropy = 4;
+  tex.anisotropy = IS_MOBILE ? 2 : 4;
+  tex.userData = { _sharedTex: true };
+  _floorTexCache.set(key, tex);
   return tex;
 }
 
 function makeWaterfallTexture(THREE) {
+  const key = 'waterfall';
+  if (_waterfallTexCache.has(key)) return _waterfallTexCache.get(key);
+
   const cvs = document.createElement('canvas');
   cvs.width = 128;
   cvs.height = 256;
@@ -139,6 +156,8 @@ function makeWaterfallTexture(THREE) {
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
   if (THREE.SRGBColorSpace) tex.colorSpace = THREE.SRGBColorSpace;
+  tex.userData = { _sharedTex: true };
+  _waterfallTexCache.set(key, tex);
   return tex;
 }
 

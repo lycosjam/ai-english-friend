@@ -6,14 +6,14 @@
 import { getTierInfo, getTierBadgeText, CONSUMABLES } from './data/merge-config.js?v=20261213i';
 import { getHeroMeta } from './data/merge-heroes.js?v=20261211f';
 import { mergeBridge } from './core/merge-bridge.js?v=20261211f';
-import { mergeStore } from './core/merge-store.js?v=20261211f';
+import { mergeStore } from './core/merge-store.js?v=20261214a';
 import {
   summonUnit, moveOrMergeSlot, placeOverflowToBoard, findMergeablePairs
 } from './core/merge-roster.js?v=20261211f';
 import { buyTickets, buyConsumable, selectBattleConsumable } from './core/merge-shop.js?v=20261211f';
 import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261213i';
-import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261213i';
-import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261211f';
+import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261214a';
+import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261214a';
 import { svgIcon, heroPortraitSvg } from './ui/merge-ui-icons.js?v=20261211f';
 import { renderHudHTML, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261211f';
 import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261213i';
@@ -482,11 +482,15 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
         }
         return;
 
-      case 'battle-next':
+      case 'battle-next': {
         closeModal();
-        ui.selectedStage = mergeStore.state.stage.current;
-        renderAll(false);
+        const curStage = mergeStore.state.stage.current;
+        if (ui.selectedStage !== curStage) {
+          ui.selectedStage = curStage;
+          renderAll(false);
+        }
         return;
+      }
 
       case 'retry-battle':
         closeModal();
@@ -660,6 +664,17 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
     showToast(`오늘의 접속 보상! 소환권 +${loginBonus}장`, 'ok');
   }
 
+  const onPageHideSave = () => {
+    if (mergeStore._loaded) mergeStore.save('bg_save');
+  };
+  const onVisibilitySave = () => {
+    if (document.visibilityState === 'hidden' && mergeStore._loaded) {
+      mergeStore.save('bg_save');
+    }
+  };
+  window.addEventListener('pagehide', onPageHideSave);
+  document.addEventListener('visibilitychange', onVisibilitySave);
+
   active = {
     rootEl,
     handleBack: handleBackAction,
@@ -669,6 +684,8 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
       disposeStage();
       rootEl.removeEventListener('click', onClick);
       window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('pagehide', onPageHideSave);
+      document.removeEventListener('visibilitychange', onVisibilitySave);
       if (onStandalonePopState) window.removeEventListener('popstate', onStandalonePopState);
       if (onStandaloneTouchInit) window.removeEventListener('pointerdown', onStandaloneTouchInit);
       if (rootEl.parentNode) rootEl.parentNode.removeChild(rootEl);

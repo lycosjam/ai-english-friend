@@ -186,6 +186,15 @@ class MergeStore {
     this._state = createDefaultState('p1');
     this._listeners = new Set();
     this._pendingLoginReward = 0;
+    this._loaded = false;
+  }
+
+  ensureLoaded(explicitProfileId) {
+    const pid = String(explicitProfileId || mergeBridge.getProfileId() || this._profileId || 'p1');
+    if (!this._loaded || this._profileId !== pid) {
+      this.loadProfile(pid);
+    }
+    return this._state;
   }
 
   get state() {
@@ -242,6 +251,7 @@ class MergeStore {
 
     this._state = normalizeState(loaded, pid);
     this._pendingLoginReward = 0;
+    this._loaded = true;
 
     const today = getTodayKey();
     if (this._state.daily.dateKey !== today) {
@@ -263,6 +273,35 @@ class MergeStore {
   }
 
   save(reason = 'save') {
+    if (!this._loaded) return;
+    if (reason !== 'reset') {
+      try {
+        const rawPrev = window.localStorage.getItem(this._storageKey(this._profileId));
+        if (rawPrev) {
+          const prev = JSON.parse(rawPrev);
+          if (prev && typeof prev === 'object') {
+            const prevArena = Math.max(1, Math.floor(Number(prev.arena) || 1));
+            const curArena = Math.max(1, Math.floor(Number(this._state.arena) || 1));
+            const prevStage = Math.max(1, Math.floor(Number(prev.stage?.current) || 1));
+            const curStage = Math.max(1, Math.floor(Number(this._state.stage?.current) || 1));
+            if (
+              prevArena > curArena ||
+              (prevArena === curArena && prevStage > 1 && curStage === 1 && reason !== 'battle_win')
+            ) {
+              console.warn('[mergeStore] save blocked: abnormal stage regression detected', {
+                reason,
+                profileId: this._profileId,
+                prevArena,
+                prevStage,
+                curArena,
+                curStage
+              });
+              return;
+            }
+          }
+        }
+      } catch (_) {}
+    }
     this._state.updatedAt = Date.now();
     try {
       window.localStorage.setItem(this._storageKey(this._profileId), JSON.stringify(this._state));
@@ -306,6 +345,7 @@ class MergeStore {
   }
 
   getCash() {
+    this.ensureLoaded();
     if (mergeBridge.isIntegrated()) {
       return Math.max(0, Math.floor(Number(mergeBridge.getCash(this._state.cash)) || 0));
     }
@@ -313,6 +353,7 @@ class MergeStore {
   }
 
   addCash(amount, reason = 'cash') {
+    this.ensureLoaded();
     const amt = Math.max(0, Math.floor(Number(amount) || 0));
     if (amt <= 0) return this.getCash();
     if (mergeBridge.isIntegrated()) {
@@ -326,6 +367,7 @@ class MergeStore {
   }
 
   spendCash(amount, reason = 'spend_cash') {
+    this.ensureLoaded();
     const amt = Math.max(0, Math.floor(Number(amount) || 0));
     if (amt <= 0) return true;
     if (this.getCash() < amt) return false;
@@ -340,6 +382,7 @@ class MergeStore {
   }
 
   addTickets(count, reason = 'tickets') {
+    this.ensureLoaded();
     const n = Math.floor(Number(count) || 0);
     if (n <= 0) return this._state.tickets;
     this._state.tickets = (Number(this._state.tickets) || 0) + n;
@@ -348,6 +391,7 @@ class MergeStore {
   }
 
   getDailyRewardStatus() {
+    this.ensureLoaded();
     const s = this._state;
     const tc = s.daily.ticketsClaimed || {};
     const loginGot = s.daily.loginClaimed ? RULES.DAILY_LOGIN_TICKETS : 0;
@@ -381,6 +425,7 @@ class MergeStore {
   }
 
   recordDungeonClear(dungeonId, opts = {}) {
+    this.ensureLoaded();
     const s = this._state;
     const today = getTodayKey();
     if (s.daily.dateKey !== today) {
@@ -449,6 +494,7 @@ class MergeStore {
   }
 
   setPlayLimitMinutes(minutes) {
+    this.ensureLoaded();
     const mins = Math.max(1, Math.min(120, Math.floor(Number(minutes) || RULES.DEFAULT_PLAY_LIMIT_MIN)));
     this._state.playTimer.limitSec = mins * 60;
     if (this._state.playTimer.usedSec < this._state.playTimer.limitSec) {
@@ -460,6 +506,7 @@ class MergeStore {
   }
 
   resetPlayTimer() {
+    this.ensureLoaded();
     this._state.playTimer.usedSec = 0;
     this._state.playTimer.locked = false;
     this._state.playTimer.pendingLockAfterBattle = false;
@@ -495,6 +542,7 @@ class MergeStore {
   }
 
   getPlayTimeStatus() {
+    this.ensureLoaded();
     const pt = this._state.playTimer;
     const limitSec = Number(pt.limitSec) || (RULES.DEFAULT_PLAY_LIMIT_MIN * 60);
     const usedSec = Number(pt.usedSec) || 0;
@@ -506,6 +554,7 @@ class MergeStore {
   }
 
   getSummary() {
+    this.ensureLoaded();
     const s = this._state;
     return {
       version: SCHEMA_VERSION,

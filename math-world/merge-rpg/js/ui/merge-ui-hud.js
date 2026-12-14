@@ -3,7 +3,7 @@
  * 상단 HUD: 항상 표시되는 [← 나가기] 버튼, 타이틀('올림포스 영웅 합체'), 2종 재화 칩, 단독 테스트/부모 설정
  */
 import { mergeBridge } from '../core/merge-bridge.js?v=20261211f';
-import { mergeStore } from '../core/merge-store.js?v=20261211f';
+import { mergeStore } from '../core/merge-store.js?v=20261214a';
 import { svgIcon } from './merge-ui-icons.js?v=20261211f';
 
 export function formatTimer(sec) {

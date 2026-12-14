@@ -8,8 +8,8 @@ import { canMergeUnits } from '../core/merge-roster.js?v=20261211f';
 import {
   buildHeroActor3D, buildMonsterActor3D, updateHudSprite, disposeObject3D
 } from './merge-3d-actors.js?v=20261213i';
-import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261211f';
-import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261211f';
+import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261214a';
+import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261214a';
 
 let cachedDeps = null;
 
@@ -281,6 +281,9 @@ export class Merge3DStage {
     dom.addEventListener('pointermove', this._onPointerMove);
     dom.addEventListener('pointerup', this._onPointerUp);
     dom.addEventListener('pointercancel', this._onPointerUp);
+
+    this._onContextLost = (e) => { e.preventDefault(); };
+    dom.addEventListener('webglcontextlost', this._onContextLost, false);
 
     this._onResize = () => this.resize();
     window.addEventListener('resize', this._onResize);
@@ -755,12 +758,13 @@ export class Merge3DStage {
         dom.removeEventListener('pointerup', this._onPointerUp);
         dom.removeEventListener('pointercancel', this._onPointerUp);
       }
+      if (this._onContextLost) dom.removeEventListener('webglcontextlost', this._onContextLost, false);
     }
     if (this.fallbackCanvas) {
       if (this._onPointerDown) this.fallbackCanvas.removeEventListener('pointerdown', this._onPointerDown);
       if (this._onPointerUp) this.fallbackCanvas.removeEventListener('pointerup', this._onPointerUp);
     }
-    if (this.fx) this.fx.clearAll();
+    if (this.fx) this.fx.dispose();
     if (this.envObj) this.envObj.dispose();
     if (this.scene) disposeObject3D(this.scene);
     if (this.renderer) { this.renderer.dispose(); this.renderer = null; }
