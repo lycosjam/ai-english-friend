@@ -506,11 +506,57 @@
   font-weight: 800;
 }
 .mrg-parent-row input {
-  width: 84px;
+  width: 96px;
   padding: 6px 8px;
   border-radius: 9px;
   border: 2px solid var(--mrg-panel-border-soft);
   font-size: 14px;
   font-weight: 800;
   text-align: center;
+}
+
+.mrg-gear-btn.is-holding {
+  transform: scale(0.9);
+  box-shadow: 0 0 0 3px rgba(250, 204, 21, 0.9);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+
+.mrg-gate-expr {
+  font-size: 24px;
+  font-weight: 900;
+  text-align: center;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--mrg-panel-soft);
+  color: var(--mrg-ink);
+  letter-spacing: 0.5px;
+}
+
+.mrg-gate-err {
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #dc2626;
+}
+
+.mrg-gate-choices {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.mrg-gate-choice-btn {
+  padding: 12px 8px;
+  border-radius: 12px;
+  border: 2px solid var(--mrg-panel-border-soft);
+  background: #ffffff;
+  font-size: 18px;
+  font-weight: 900;
+  color: var(--mrg-ink);
+  cursor: pointer;
+}
+
+.mrg-gate-choice-btn:active {
+  transform: scale(0.96);
+  background: #fef9c3;
 }

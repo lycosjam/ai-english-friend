@@ -6,7 +6,7 @@
 import { getTierInfo, getTierBadgeText, CONSUMABLES } from './data/merge-config.js?v=20261213i';
 import { getHeroMeta } from './data/merge-heroes.js?v=20261211f';
 import { mergeBridge } from './core/merge-bridge.js?v=20261211f';
-import { mergeStore } from './core/merge-store.js?v=20261214a';
+import { mergeStore } from './core/merge-store.js?v=20261214b';
 import {
   summonUnit, moveOrMergeSlot, placeOverflowToBoard, findMergeablePairs
 } from './core/merge-roster.js?v=20261211f';
@@ -15,7 +15,9 @@ import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261
 import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261214a';
 import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261214a';
 import { svgIcon, heroPortraitSvg } from './ui/merge-ui-icons.js?v=20261211f';
-import { renderHudHTML, renderParentModalHTML } from './ui/merge-ui-hud.js?v=20261211f';
+import {
+  renderHudHTML, renderParentModalHTML, makeParentGateQuiz, renderParentGateModalHTML
+} from './ui/merge-ui-hud.js?v=20261214b';
 import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261213i';
 import { renderCodexTabHTML, renderCodexHeroPreviewHTML } from './ui/merge-ui-summon.js?v=20261211f';
 import { renderShopTabHTML } from './ui/merge-ui-shop.js?v=20261211f';
@@ -138,8 +140,17 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
     }
   };
 
+  let activeParentGateQuiz = null;
+
   const closeModal = () => {
+    activeParentGateQuiz = null;
     refs.modalOv.classList.remove('is-open');
+  };
+
+  const openParentGateFlow = () => {
+    mergeSfx.pop();
+    activeParentGateQuiz = makeParentGateQuiz();
+    openModal(renderParentGateModalHTML(activeParentGateQuiz));
   };
 
   const disposeStage = () => {
@@ -323,7 +334,7 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
     const s = mergeStore.state;
 
     const allowedWhenLocked = [
-      'exit-world', 'open-parent', 'unlock-timer', 'save-parent',
+      'exit-world', 'open-parent', 'parent-gate-choice', 'unlock-timer', 'save-parent',
       'close-modal', 'set-theme', 'toggle-mute', 'toggle-sim', 'sim-act', 'stop-battle'
     ];
     if (s.playTimer.locked && !allowedWhenLocked.includes(act)) {
@@ -521,9 +532,22 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
       }
 
       case 'open-parent':
-        mergeSfx.pop();
-        openModal(renderParentModalHTML(s, ui));
+        openParentGateFlow();
         return;
+
+      case 'parent-gate-choice': {
+        if (!activeParentGateQuiz) return;
+        const picked = Number(btn.dataset.ans);
+        if (picked === activeParentGateQuiz.ans) {
+          activeParentGateQuiz = null;
+          mergeSfx.pop();
+          openModal(renderParentModalHTML(mergeStore.state, ui));
+        } else {
+          activeParentGateQuiz = makeParentGateQuiz();
+          openModal(renderParentGateModalHTML(activeParentGateQuiz, '아쉽지만 틀렸어요! 다시 풀어보세요.'));
+        }
+        return;
+      }
 
       case 'set-theme':
         ui.theme = mergeStore.setTheme(btn.dataset.themeId);
@@ -539,10 +563,23 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
         return;
 
       case 'save-parent': {
-        const inp = refs.modalBody.querySelector('#mrgLimitMinInput');
-        if (inp) mergeStore.setPlayLimitMinutes(Number(inp.value));
+        const limitInp = refs.modalBody.querySelector('#mrgLimitMinInput');
+        const arenaInp = refs.modalBody.querySelector('#mrgParentArenaInput');
+        const stageInp = refs.modalBody.querySelector('#mrgParentStageInput');
+        const cashInp = refs.modalBody.querySelector('#mrgParentCashInput');
+        const ticketsInp = refs.modalBody.querySelector('#mrgParentTicketsInput');
+
+        if (limitInp) mergeStore.setPlayLimitMinutes(Number(limitInp.value));
+        mergeStore.applyParentSettings({
+          arena: arenaInp ? Number(arenaInp.value) : undefined,
+          stage: stageInp ? Number(stageInp.value) : undefined,
+          cash: cashInp ? Number(cashInp.value) : undefined,
+          tickets: ticketsInp ? Number(ticketsInp.value) : undefined
+        });
+        ui.selectedStage = mergeStore.state.stage.current;
         closeModal();
-        showToast('시간 설정을 저장했어요!', 'ok');
+        renderAll(false);
+        showToast('부모님 설정을 저장했어요!', 'ok');
         return;
       }
 
@@ -635,6 +672,67 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
     window.addEventListener('popstate', onStandalonePopState);
   }
 
+  let gearHoldTimer = null;
+  let gearHoldPid = null;
+  let gearHoldTriggered = false;
+  let gearHoldBtn = null;
+
+  const cancelGearHold = (notifyShort = false) => {
+    if (gearHoldTimer) {
+      clearTimeout(gearHoldTimer);
+      gearHoldTimer = null;
+    }
+    if (gearHoldBtn) {
+      gearHoldBtn.classList.remove('is-holding');
+      if (gearHoldPid !== null && gearHoldBtn.releasePointerCapture) {
+        try { gearHoldBtn.releasePointerCapture(gearHoldPid); } catch (_) {}
+      }
+    }
+    gearHoldBtn = null;
+    gearHoldPid = null;
+    if (notifyShort && !gearHoldTriggered) {
+      showToast('부모님 설정은 1초 이상 길게 눌러주세요!', 'info');
+    }
+  };
+
+  const onHudContextMenu = (e) => {
+    if (e.target.closest('[data-role="parent-gear-btn"]')) e.preventDefault();
+  };
+
+  const onHudPointerDown = (e) => {
+    const btn = e.target.closest('[data-role="parent-gear-btn"]');
+    if (!btn) return;
+    if (e.button && e.button !== 0) return;
+    e.preventDefault();
+    cancelGearHold(false);
+    gearHoldTriggered = false;
+    gearHoldPid = e.pointerId;
+    gearHoldBtn = btn;
+    btn.classList.add('is-holding');
+    if (btn.setPointerCapture) {
+      try { btn.setPointerCapture(e.pointerId); } catch (_) {}
+    }
+    gearHoldTimer = setTimeout(() => {
+      gearHoldTimer = null;
+      gearHoldTriggered = true;
+      cancelGearHold(false);
+      openParentGateFlow();
+    }, 1000);
+  };
+
+  const onHudPointerUp = (e) => {
+    if (gearHoldPid !== null && e.pointerId === gearHoldPid) cancelGearHold(true);
+  };
+
+  const onHudPointerCancel = (e) => {
+    if (gearHoldPid !== null && e.pointerId === gearHoldPid) cancelGearHold(false);
+  };
+
+  refs.hud.addEventListener('contextmenu', onHudContextMenu);
+  refs.hud.addEventListener('pointerdown', onHudPointerDown);
+  window.addEventListener('pointerup', onHudPointerUp);
+  window.addEventListener('pointercancel', onHudPointerCancel);
+
   rootEl.addEventListener('click', onClick);
   window.addEventListener('keydown', onKeyDown);
 
@@ -649,10 +747,10 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
     const s = mergeStore.state;
     if (s.playTimer.locked) return;
     const tick = mergeStore.tickPlayTimer(1, Boolean(sim && sim.running));
-    renderHeader(mergeStore.state);
+    if (!gearHoldTimer) renderHeader(mergeStore.state);
     if (tick.pending && !(sim && sim.running)) {
       mergeStore.finalizePendingTimeLock();
-      renderHeader(mergeStore.state);
+      if (!gearHoldTimer) renderHeader(mergeStore.state);
     }
   }, 1000);
 
@@ -680,8 +778,13 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
     handleBack: handleBackAction,
     dispose: () => {
       clearInterval(timerId);
+      cancelGearHold(false);
       unsub();
       disposeStage();
+      refs.hud.removeEventListener('contextmenu', onHudContextMenu);
+      refs.hud.removeEventListener('pointerdown', onHudPointerDown);
+      window.removeEventListener('pointerup', onHudPointerUp);
+      window.removeEventListener('pointercancel', onHudPointerCancel);
       rootEl.removeEventListener('click', onClick);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('pagehide', onPageHideSave);

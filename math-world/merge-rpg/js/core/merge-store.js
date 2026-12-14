@@ -274,7 +274,7 @@ class MergeStore {
 
   save(reason = 'save') {
     if (!this._loaded) return;
-    if (reason !== 'reset') {
+    if (reason !== 'reset' && reason !== 'parent_edit') {
       try {
         const rawPrev = window.localStorage.getItem(this._storageKey(this._profileId));
         if (rawPrev) {
@@ -567,6 +567,37 @@ class MergeStore {
       highestTierReached: s.stats.highestTierReached,
       codexCount: Object.keys(s.codex || {}).length
     };
+  }
+
+  applyParentSettings({ arena, stage, cash, tickets } = {}) {
+    this.ensureLoaded();
+    const s = this._state;
+    const maxStage = RULES.MAX_STAGE_PER_ARENA || 100;
+
+    if (arena !== undefined && arena !== null && Number.isFinite(Number(arena))) {
+      s.arena = Math.max(1, Math.floor(Number(arena)));
+    }
+    if (stage !== undefined && stage !== null && Number.isFinite(Number(stage))) {
+      const nextStage = Math.max(1, Math.min(maxStage, Math.floor(Number(stage))));
+      s.stage.current = nextStage;
+      s.stage.highestCleared = Math.max(0, nextStage - 1);
+    }
+    if (tickets !== undefined && tickets !== null && Number.isFinite(Number(tickets))) {
+      s.tickets = Math.max(0, Math.floor(Number(tickets)));
+    }
+    if (cash !== undefined && cash !== null && Number.isFinite(Number(cash))) {
+      const targetCash = Math.max(0, Math.floor(Number(cash)));
+      if (mergeBridge.isIntegrated()) {
+        const curCash = this.getCash();
+        const diff = targetCash - curCash;
+        if (diff > 0) mergeBridge.addCash(diff);
+        else if (diff < 0) mergeBridge.spendCash(-diff);
+      }
+      s.cash = targetCash;
+    }
+
+    this.save('parent_edit');
+    return this.getSummary();
   }
 }
 

@@ -6,7 +6,7 @@ import { CONSUMABLES, RULES, getTierBadgeText } from '../data/merge-config.js?v=
 import { getHeroMeta } from '../data/merge-heroes.js?v=20261211f';
 import { getBoardTotalPower } from '../core/merge-roster.js?v=20261211f';
 import { getStageInfo } from '../core/merge-battle-sim.js?v=20261213i';
-import { mergeStore } from '../core/merge-store.js?v=20261214a';
+import { mergeStore } from '../core/merge-store.js?v=20261214b';
 import { svgIcon, boosterIconName } from './merge-ui-icons.js?v=20261211f';
 
 export function renderBattleTabHTML(state, uiState) {
