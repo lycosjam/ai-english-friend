@@ -122,6 +122,59 @@
     return chosen;
   }
 
+  function getKoInitialHint(meaning) {
+    const first = String(meaning || '').replace(/\([^)]*\)/g, '').split(/[,;/·(（]/)[0].replace(/^~\s*/, '').trim();
+    if (!first) return '';
+    const CHO = ['ㄱ', 'ㄲ', 'ㄴ', 'ㄷ', 'ㄸ', 'ㄹ', 'ㅁ', 'ㅂ', 'ㅃ', 'ㅅ', 'ㅆ', 'ㅇ', 'ㅈ', 'ㅉ', 'ㅊ', 'ㅋ', 'ㅌ', 'ㅍ', 'ㅎ'];
+    let initials = '';
+    for (let i = 0; i < first.length; i++) {
+      const code = first.charCodeAt(i);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        initials += CHO[Math.floor((code - 0xAC00) / 588)];
+      }
+    }
+    return initials ? `한글 뜻 초성은 「${initials}」예요!` : '';
+  }
+
+  function buildHelpfulEnglishHint(entry, qType, cleanW) {
+    const cleanTopic = String((entry && entry.topic) || '')
+      .replace(/^[^·]*·\s*/, '')
+      .replace(/^\d+\s*[.\-·]?\s*/, '')
+      .trim();
+    const w = String(cleanW || '').trim();
+    const firstChar = w ? w.charAt(0) : '';
+    const lastChar = w ? w.charAt(w.length - 1) : '';
+
+    if (qType === 'ko_to_en') {
+      if (w.length >= 3) {
+        return `「${firstChar}」로 시작하고 「${lastChar}」로 끝나는 영단어예요!`;
+      }
+      if (firstChar) {
+        return `「${firstChar}」로 시작하는 영단어예요!`;
+      }
+      return '소리와 뜻을 잘 떠올려 보세요!';
+    }
+
+    if (qType === 'sentence_blank') {
+      if (firstChar) {
+        return `빈칸에는 「${entry.meaning}」라는 뜻의 「${firstChar}」로 시작하는 단어가 들어가요!`;
+      }
+      return `빈칸에는 「${entry.meaning}」라는 뜻의 단어가 들어가요!`;
+    }
+
+    const koHint = getKoInitialHint(entry && entry.meaning);
+    if (cleanTopic && koHint) {
+      return `「${cleanTopic}」과 관련된 말이에요. ${koHint}`;
+    }
+    if (cleanTopic) {
+      return `「${cleanTopic}」과 관련된 말이에요.`;
+    }
+    if (koHint) {
+      return koHint;
+    }
+    return '소리와 예문의 상황을 잘 떠올려 보세요!';
+  }
+
   function buildEnglishQuestion(entry, requestedType, preferredPool, fullPool, idx) {
     let qType = EN_TYPES.includes(requestedType) ? requestedType : 'en_to_ko';
     if (qType === 'sentence_blank' && !entry.hasGoodSentence) qType = idx % 2 === 0 ? 'en_to_ko' : 'ko_to_en';
@@ -135,7 +188,7 @@
       word: entry.word, cleanWord: cleanW, meaning: entry.meaning,
       phonicsGroup: entry.phonicsGroup || '', topic: entry.topic || '',
       isReviewWrong: !!entry._isReviewWrong,
-      hint: entry.phonics ? '파닉스 힌트: ' + entry.phonics : '소리와 뜻을 잘 떠올려 보세요!',
+      hint: buildHelpfulEnglishHint(entry, qType, cleanW),
       explanation: `${cleanW} 의 뜻은 「${entry.meaning}」 이에요.`
     };
     if (qType === 'ko_to_en') {

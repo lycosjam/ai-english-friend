@@ -2033,4 +2033,10 @@ html, body {
   font-weight: 900;
 }
 
+.is-tap-locked .desert-choice-btn,
+.is-tap-locked .desert-ox-btn {
+  opacity: 0.58;
+  transition: opacity 0.2s ease;
+}
+
 

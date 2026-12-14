@@ -76,6 +76,8 @@
     let selectedChoice = null;
     let firstTry = !opts.alreadyWrong;
     let locked = false;
+    let choiceLocked = isChoiceUnit;
+    let choiceUnlockTimer = null;
     let autoReadTimer = null;
 
     const root = getModalRoot();
@@ -143,6 +145,10 @@
         clearTimeout(autoReadTimer);
         autoReadTimer = null;
       }
+      if (choiceUnlockTimer) {
+        clearTimeout(choiceUnlockTimer);
+        choiceUnlockTimer = null;
+      }
       global.removeEventListener('keydown', onKeyDown);
       if (global.MathBank && global.MathBank.speech) global.MathBank.speech.stop();
     }
@@ -207,8 +213,24 @@
     if (isChoiceUnit) {
       const choicesEl = document.getElementById('q-unit-choices');
       const choiceSubBtn = document.getElementById('q-choice-submit');
+      if (choicesEl) {
+        choicesEl.classList.add('is-tap-locked');
+        choicesEl.querySelectorAll('[data-uans]').forEach(function (b) {
+          b.disabled = true;
+        });
+        choiceUnlockTimer = setTimeout(function () {
+          choiceUnlockTimer = null;
+          choiceLocked = false;
+          choicesEl.classList.remove('is-tap-locked');
+          if (!locked) {
+            choicesEl.querySelectorAll('[data-uans]').forEach(function (b) {
+              b.disabled = false;
+            });
+          }
+        }, 850);
+      }
       choicesEl.addEventListener('click', function (e) {
-        if (locked) return;
+        if (locked || choiceLocked) return;
         const b = e.target.closest('[data-uans]');
         if (!b) return;
         selectedChoice = b.getAttribute('data-uans');
@@ -410,6 +432,8 @@
     let answered = false;
     let wasCorrect = false;
     let hintShown = false;
+    let choicesLocked = true;
+    let choiceUnlockTimer = null;
     let autoReadTimer = null;
     let postSubmitTimer = null;
     let selectedBtn = null;
@@ -593,6 +617,24 @@
         '</div>' +
       '</div>';
 
+    const choicesWrap = document.getElementById('dq-choices');
+    if (choicesWrap) {
+      choicesWrap.classList.add('is-tap-locked');
+      choicesWrap.querySelectorAll('[data-ans]').forEach(function (b) {
+        b.disabled = true;
+      });
+      choiceUnlockTimer = setTimeout(function () {
+        choiceUnlockTimer = null;
+        choicesLocked = false;
+        choicesWrap.classList.remove('is-tap-locked');
+        if (!answered) {
+          choicesWrap.querySelectorAll('[data-ans]').forEach(function (b) {
+            b.disabled = false;
+          });
+        }
+      }, 850);
+    }
+
     function speakPrompt(force) {
       if (isMuted()) return;
       if (isEngWord) {
@@ -627,6 +669,10 @@
       if (postSubmitTimer) {
         clearTimeout(postSubmitTimer);
         postSubmitTimer = null;
+      }
+      if (choiceUnlockTimer) {
+        clearTimeout(choiceUnlockTimer);
+        choiceUnlockTimer = null;
       }
       stopAllTts();
     }
@@ -679,7 +725,6 @@
       }
     });
 
-    const choicesWrap = document.getElementById('dq-choices');
     const submitBtn = document.getElementById('dq-submit-btn');
     const fbEl = document.getElementById('dq-feedback');
     const expBox = document.getElementById('dq-explain-box');
@@ -701,7 +746,7 @@
     });
 
     choicesWrap.addEventListener('click', function (e) {
-      if (answered) return;
+      if (answered || choicesLocked) return;
       const btn = e.target.closest('[data-ans]');
       if (!btn) return;
 
