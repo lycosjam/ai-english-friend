@@ -1,12 +1,13 @@
 /* =========================================================
-   js/world/hub-pets.js · 허브 섬 3D 파트너 포켓몬 & 신비한 알 둥지 컨트롤러 (Phase 1~3)
-   - 파트너 포켓몬 2.5D 빌보드 스탠디 · 미세 성장(3단계) · 산책/따라오기 AI · 점프 동기화
+   js/world/hub-pets.js · 허브 섬 3D 파트너 포켓몬 & 신비한 알 둥지 컨트롤러
+   - 파트너 포켓몬 3D/2.5D 하이브리드 · 미세 성장(3단계) · 산책/따라오기 AI · 점프 동기화
+   - 3D 라이브 클로즈업 돌봄 모드 (정면 응시 · 전용 구형 터치 히트박스 · 문지르기/먹이/랜덤 기쁨 모션 3종)
    - 신비한 알 둥지 (3.9, 0, 3.6) · 온기 실금 3단계 · 부화 빛기둥 연출
-   - 최대 3마리 동시 방목 · 진화 의식 3D 빛기둥 연출 · 단짝 레벨업 · 보물 냄새 미니 이벤트
+   - 진화 의식 3D 빛기둥 연출 · 단짝 레벨업 · 보물 냄새 미니 이벤트 · 일일 응가
    ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { createLabelSprite, toonMat, disposeObject3D } from './three-utils.js?v=20261207l';
-import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from './pokemon-3d-catalog.js?v=20261214e';
+import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from './pokemon-3d-catalog.js?v=20261214h';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -21,6 +22,8 @@ const HUB_TREASURE_SPOTS = [
   { x: 2.6, z: 8.0 }
 ];
 
+const PET_REACTION_STYLES = ['spinJump', 'doubleHop', 'joyWiggle'];
+
 function createBubbleTexture(emoji) {
   const cvs = document.createElement('canvas');
   cvs.width = 128;
@@ -28,7 +31,6 @@ function createBubbleTexture(emoji) {
   const ctx = cvs.getContext('2d');
   ctx.clearRect(0, 0, 128, 128);
 
-  // 둥근 말풍선 배경
   ctx.beginPath();
   ctx.roundRect(14, 10, 100, 88, 30);
   ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
@@ -37,7 +39,6 @@ function createBubbleTexture(emoji) {
   ctx.strokeStyle = '#F59E0B';
   ctx.stroke();
 
-  // 말풍선 꼬리
   ctx.beginPath();
   ctx.moveTo(52, 96);
   ctx.lineTo(64, 118);
@@ -63,7 +64,6 @@ function createEggShellTexture(crackStage) {
   cvs.height = 256;
   const ctx = cvs.getContext('2d');
 
-  // 따뜻한 크림색 그라데이션 껍질
   const grad = ctx.createLinearGradient(0, 0, 0, 256);
   grad.addColorStop(0, '#FFFBEB');
   grad.addColorStop(0.55, '#FEF3C7');
@@ -71,7 +71,6 @@ function createEggShellTexture(crackStage) {
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 256, 256);
 
-  // 파스텔 민트·피치 무늬 점
   const spots = [
     { x: 46, y: 84, rx: 18, ry: 22, c: 'rgba(110, 231, 183, 0.65)' },
     { x: 132, y: 120, rx: 22, ry: 18, c: 'rgba(251, 191, 36, 0.45)' },
@@ -87,7 +86,6 @@ function createEggShellTexture(crackStage) {
   }
 
   if (crackStage >= 1) {
-    // 1단계 실금
     ctx.strokeStyle = crackStage >= 2 ? '#78350F' : '#92400E';
     ctx.lineWidth = crackStage >= 2 ? 6 : 3.5;
     ctx.lineCap = 'round';
@@ -108,7 +106,6 @@ function createEggShellTexture(crackStage) {
   }
 
   if (crackStage >= 2) {
-    // 2단계 굵은 금 + 황금빛 반짝임
     ctx.strokeStyle = '#FEF08A';
     ctx.lineWidth = 3;
     ctx.beginPath();
@@ -128,7 +125,6 @@ function createEggShellTexture(crackStage) {
     ctx.lineTo(164, 164);
     ctx.stroke();
 
-    // 반짝이 별
     const stars = [[70, 120], [156, 78], [202, 142], [118, 194]];
     ctx.fillStyle = '#FFFFFF';
     for (const [sx, sy] of stars) {
@@ -166,7 +162,6 @@ export class HubPetsController {
     this._bubbleTexCache = new Map();
     this._eggTexCache = new Map();
 
-    // 파트너 상태
     this.partnerId = 25;
     this.loadedPartnerId = 0;
     this.partnerIs3D = false;
@@ -182,7 +177,20 @@ export class HubPetsController {
     this.sceneMode = 'hub';
     this.activeBounds = this.bounds;
 
-    // 파트너 이동/점프/리액션 상태
+    // 3D 라이브 클로즈업 돌봄 모드 상태
+    this.careMode = false;
+    this.careCameraPos = new THREE.Vector3(0, 1.2, 3.0);
+    this._careRubActive = false;
+    this._careRubProgress = 0;
+    this._careRubSparkleAcc = 0;
+    this._careEatingTimer = 0;
+    this._careHappyTimer = 0;
+    this._careWiggleTimer = 0;
+    this._careHopQueue = 0;
+    this._careBubbleEmoji = '';
+    this._careBubbleTimer = 0;
+    this._lastReactionIdx = -1;
+
     this.petBaseY = 0;
     this.petPos = new THREE.Vector3(-1.8, 0, 5.2);
     this.petVelY = 0;
@@ -199,7 +207,6 @@ export class HubPetsController {
     this._heartTimer = 0;
     this._currentBubbleKey = '';
 
-    // 알 상태
     this.eggActive = true;
     this.crackStage = 0;
     this.canHatch = false;
@@ -209,14 +216,12 @@ export class HubPetsController {
     this._eggWiggleTimer = 0;
     this._eggHatchState = null;
 
-    // 일일 응가 & 날아가는 열매 상태 (Phase 2)
     this._poopEntries = new Map();
     this._poopsGroup = new THREE.Group();
     this._poopsGroup.name = 'HubPoopsGroup';
     this.group.add(this._poopsGroup);
     this._flyingBerries = [];
 
-    // 진화 의식 · 단짝 레벨업 · 보물 냄새 이벤트 (1마리 단독 방목)
     this._roamingEntries = new Map();
     this._roamingGroup = new THREE.Group();
     this._roamingGroup.name = 'HubRoamingPetsGroup';
@@ -260,6 +265,23 @@ export class HubPetsController {
 
     this.petRoot.add(this.petScaleGroup);
 
+    // 3D 라이브 클로즈업 돌봄 전용 넉넉한 투명 구형 터치 히트박스
+    const careHitGeo = new THREE.SphereGeometry(1.0, 14, 12);
+    const careHitMat = new THREE.MeshBasicMaterial({
+      color: 0xFFFFFF,
+      transparent: true,
+      opacity: 0,
+      depthWrite: false,
+      depthTest: false
+    });
+    this.careHitMesh = new THREE.Mesh(careHitGeo, careHitMat);
+    this.careHitMesh.name = 'HubPartnerCareHitbox';
+    this.careHitMesh.position.set(0, 0.7, 0);
+    this.careHitMesh.scale.setScalar(0.85);
+    this.careHitMesh.userData = { hubPetType: 'carePartner' };
+    this.careHitMesh.visible = false;
+    this.petRoot.add(this.careHitMesh);
+
     this.petShadow = new THREE.Mesh(
       new THREE.CircleGeometry(0.56, 20),
       new THREE.MeshBasicMaterial({ color: 0x0F172A, transparent: true, opacity: 0.24 })
@@ -283,7 +305,6 @@ export class HubPetsController {
     this.eggNestGroup.name = 'HubEggNest';
     this.eggNestGroup.position.set(HUB_EGG_NEST_POS.x, 0, HUB_EGG_NEST_POS.z);
 
-    // 따뜻한 나무 둥지 링 + 바닥 짚
     const nestRing = new THREE.Mesh(
       new THREE.TorusGeometry(0.74, 0.2, 10, 22),
       toonMat(0xB45309, { rough: 0.85 })
@@ -309,7 +330,6 @@ export class HubPetsController {
 
     this.eggNestGroup.add(nestFloor, nestRing, strawRing);
 
-    // 황금 오라 링 (2단계 금 / 부화 가능 시 반짝임)
     this.eggAuraMat = toonMat(0xFACC15, {
       emissive: 0xF59E0B,
       emissiveIntensity: 0.85,
@@ -325,7 +345,6 @@ export class HubPetsController {
     this.eggAuraRing.visible = false;
     this.eggNestGroup.add(this.eggAuraRing);
 
-    // 타원형 알 메쉬
     this.eggPivot = new THREE.Group();
     this.eggPivot.position.y = 0.22;
 
@@ -343,7 +362,6 @@ export class HubPetsController {
     this.eggPivot.add(this.eggMesh);
     this.eggNestGroup.add(this.eggPivot);
 
-    // 부화 빛기둥 (평소 숨김)
     this.hatchBeamMat = new THREE.MeshBasicMaterial({
       color: 0xFEF08A,
       transparent: true,
@@ -359,7 +377,6 @@ export class HubPetsController {
     this.hatchBeam.visible = false;
     this.eggNestGroup.add(this.hatchBeam);
 
-    // 머리 위 미니 라벨 (평상시 vs 부화 가능)
     this.eggLabelNormal = createLabelSprite('🥚 신비한 알', {
       bg: 'rgba(180, 83, 9, 0.92)',
       border: '#FDE68A',
@@ -379,7 +396,6 @@ export class HubPetsController {
     this.eggLabelReady.position.set(0, 2.05, 0);
     this.eggLabelReady.visible = false;
 
-    // 5/5 완료 시 작은 황금 별/트로피 장식
     this.eggTrophyGroup = new THREE.Group();
     this.eggTrophyGroup.position.set(0, 0.25, 0);
     const trophyBase = new THREE.Mesh(
@@ -443,9 +459,7 @@ export class HubPetsController {
           if (typeof onLoaded === 'function') onLoaded(tex, id);
         },
         undefined,
-        () => {
-          tryIndex(idx + 1);
-        }
+        () => { tryIndex(idx + 1); }
       );
     };
     tryIndex(0);
@@ -461,6 +475,22 @@ export class HubPetsController {
     }
     this.partnerRaycastMeshes = [];
     this.partnerIs3D = false;
+  }
+
+  _getPartnerVisualHeight() {
+    const baseH = (this.partnerIs3D && this.partnerModel3D && Number(this.partnerModel3D.baseHeight))
+      ? Number(this.partnerModel3D.baseHeight)
+      : 1.35;
+    return Math.max(0.85, baseH * (this.currentScale || this.targetScale || 0.85));
+  }
+
+  _syncCareHitbox() {
+    if (!this.careHitMesh) return;
+    const visualH = this._getPartnerVisualHeight();
+    const radius = Math.max(0.76, visualH * 0.58);
+    this.careHitMesh.scale.setScalar(radius);
+    this.careHitMesh.position.set(0, visualH * 0.48, 0);
+    this.careHitMesh.userData.pokemonId = this.partnerId;
   }
 
   _applyPartnerVisual(pokeId) {
@@ -485,15 +515,16 @@ export class HubPetsController {
         this.partnerModel3D = built;
         this.partnerRaycastMeshes = hitMeshes;
         this.partnerIs3D = true;
+        this._syncCareHitbox();
         return;
       }
     }
 
-    // 2.5D 빌보드 스탠디 폴백
     this.petMesh.visible = true;
     this.petMesh.userData.hubPetType = 'partner';
     this.petMesh.userData.pokemonId = targetId;
     this._loadPartnerTexture(targetId);
+    this._syncCareHitbox();
   }
 
   _loadPartnerTexture(pokeId) {
@@ -506,9 +537,16 @@ export class HubPetsController {
     });
   }
 
+  _showCareBubble(emoji, durationSec = 2.0) {
+    this._careBubbleEmoji = emoji || '';
+    this._careBubbleTimer = emoji ? Math.max(0.2, Number(durationSec) || 2.0) : 0;
+    this._updateBubbleVisual();
+  }
+
   _updateBubbleVisual() {
     let key = '';
-    if (this._activeTreasure && this._activeTreasure.finderType === 'partner') key = '❗';
+    if (this._careBubbleTimer > 0 && this._careBubbleEmoji) key = this._careBubbleEmoji;
+    else if (this._activeTreasure && this._activeTreasure.finderType === 'partner' && !this.careMode) key = '❗';
     else if (this._heartTimer > 0) key = '💕';
     else if (this.canEvolve) key = '✨';
     else if (this.hunger <= 35) key = '🍎';
@@ -639,12 +677,8 @@ export class HubPetsController {
       disposePokemon3D(entry.model3D.group);
       entry.model3D = null;
     }
-    if (entry.mesh) {
-      try { entry.mesh.geometry.dispose(); } catch (_) {}
-    }
-    if (entry.mat) {
-      try { entry.mat.dispose(); } catch (_) {}
-    }
+    if (entry.mesh) { try { entry.mesh.geometry.dispose(); } catch (_) {} }
+    if (entry.mat) { try { entry.mat.dispose(); } catch (_) {} }
     try { entry.shadow.geometry.dispose(); } catch (_) {}
     try { entry.shadow.material.dispose(); } catch (_) {}
     try { entry.bubbleMat.dispose(); } catch (_) {}
@@ -726,7 +760,6 @@ export class HubPetsController {
     grp.add(mound, gem, ring, hitMesh);
     this._treasureGroup.add(grp);
 
-    // 방목 친구가 있으면 첫 번째 방목 친구, 없으면 파트너가 보물 냄새를 맡음
     let finderType = 'partner';
     let finderId = this.partnerId;
     if (this._roamingEntries.size > 0) {
@@ -851,7 +884,6 @@ export class HubPetsController {
     ring.rotation.x = Math.PI / 2;
     ring.position.y = 0.05;
 
-    // 터치하기 쉬운 투명 히트박스
     const hitMesh = new THREE.Mesh(
       new THREE.CylinderGeometry(0.62, 0.68, 0.9, 12),
       new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
@@ -923,14 +955,100 @@ export class HubPetsController {
       this._applyPartnerVisual(this.partnerId);
     }
 
+    this._syncCareHitbox();
     this._applyEggVisuals();
     this._updateBubbleVisual();
+  }
+
+  setCareMode(flag, cameraWorldPos) {
+    const next = !!flag;
+    this.careMode = next;
+    if (cameraWorldPos) {
+      this.setCareCameraPos(cameraWorldPos);
+    }
+    if (this.careHitMesh) {
+      this.careHitMesh.visible = next;
+      this._syncCareHitbox();
+    }
+    if (!next) {
+      this._careRubActive = false;
+      this._careRubProgress = 0;
+      this._careRubSparkleAcc = 0;
+      this._careEatingTimer = 0;
+      this._careHappyTimer = 0;
+      this._careWiggleTimer = 0;
+      this._careHopQueue = 0;
+      this.petScaleGroup.rotation.z = 0;
+    } else {
+      this.refreshFromState();
+      this.petPos.y = this.petBaseY;
+      this.petVelY = 0;
+      this.petGrounded = true;
+    }
+    this._updateBubbleVisual();
+  }
+
+  setCareCameraPos(pos) {
+    if (!pos) return;
+    this.careCameraPos.set(
+      Number(pos.x) || 0,
+      Number(pos.y) || 1.2,
+      Number(pos.z) || 0
+    );
+  }
+
+  getCareAnchor() {
+    return {
+      pos: this.petPos.clone(),
+      baseY: this.petBaseY,
+      visualHeight: this._getPartnerVisualHeight(),
+      scale: this.currentScale || this.targetScale || 0.85,
+      partnerId: this.partnerId,
+      is3D: this.partnerIs3D
+    };
+  }
+
+  getCareRaycastTargets() {
+    if (!this.group.visible || !this.careMode || this._evoState || !this.petRoot.visible) return [];
+    const list = [];
+    if (this.careHitMesh) list.push(this.careHitMesh);
+    if (this.partnerIs3D && this.partnerRaycastMeshes.length) {
+      for (const m of this.partnerRaycastMeshes) list.push(m);
+    } else if (this.petMesh) {
+      list.push(this.petMesh);
+    }
+    return list;
+  }
+
+  setCareRubState(active, progress) {
+    this._careRubActive = !!active;
+    this._careRubProgress = active ? Math.max(0, Math.min(1, Number(progress) || 0)) : 0;
+    if (active) {
+      this._showCareBubble('🥰', 0.6);
+    }
+  }
+
+  playQuickTapReaction() {
+    this._careHappyTimer = Math.max(this._careHappyTimer, 0.55);
+    this._showCareBubble('💕', 1.4);
+    if (this.petGrounded && !this._evoState) {
+      this.petVelY = 4.9;
+      this.petGrounded = false;
+    }
+    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
+      WorldApp.pokemonDex.playPokeCrySafe(this.partnerId);
+    }
+    const visualH = this._getPartnerVisualHeight();
+    this.spawnBurst(this.petPos.x, this.petPos.y + visualH * 0.78, this.petPos.z, 0xF472B6, 7);
   }
 
   setSceneMode(mode, spawnPos, bounds) {
     const nextMode = (mode === 'hub' || mode === 'dungeon' || mode === 'stadium') ? mode : 'hidden';
     this.sceneMode = nextMode;
     this.activeBounds = (typeof bounds === 'number' && Number.isFinite(bounds) && bounds > 2) ? bounds : this.bounds;
+    if (nextMode !== 'hub' && this.careMode) {
+      this.setCareMode(false);
+    }
 
     const showPartner = nextMode !== 'hidden';
     const showHubObjects = nextMode === 'hub';
@@ -970,6 +1088,7 @@ export class HubPetsController {
 
   getRaycastTargets() {
     if (!this.group.visible || this.sceneMode !== 'hub') return [];
+    if (this.careMode) return this.getCareRaycastTargets();
     const list = [];
     if (this._activeTreasure && this._activeTreasure.hitMesh && this._activeTreasure.group.visible) {
       list.push(this._activeTreasure.hitMesh);
@@ -989,7 +1108,7 @@ export class HubPetsController {
   }
 
   onHeroJump() {
-    if (!this.group.visible || this.sceneMode === 'hidden' || !this.playerPivot || !this.petGrounded) return;
+    if (!this.group.visible || this.sceneMode === 'hidden' || this.careMode || !this.playerPivot || !this.petGrounded) return;
     const dx = this.playerPivot.position.x - this.petPos.x;
     const dz = this.playerPivot.position.z - this.petPos.z;
     if (Math.hypot(dx, dz) <= 5.0) {
@@ -998,45 +1117,98 @@ export class HubPetsController {
     }
   }
 
-  playPetReaction(growthTierUp) {
+  playPetReaction(growthTierUp, opts = {}) {
     this.refreshFromState();
-    this._petReactTimer = this._petReactDuration;
-    this._heartTimer = 2.2;
-    this._updateBubbleVisual();
+    this._careRubActive = false;
+    this._careRubProgress = 0;
 
-    if (this.petGrounded) {
-      this.petVelY = 6.6;
-      this.petGrounded = false;
+    let style = opts && typeof opts.style === 'string' ? opts.style : '';
+    if (PET_REACTION_STYLES.indexOf(style) < 0) {
+      let idx = Math.floor(Math.random() * PET_REACTION_STYLES.length);
+      if (idx === this._lastReactionIdx) {
+        idx = (idx + 1 + Math.floor(Math.random() * (PET_REACTION_STYLES.length - 1))) % PET_REACTION_STYLES.length;
+      }
+      this._lastReactionIdx = idx;
+      style = PET_REACTION_STYLES[idx];
+    }
+
+    const visualH = this._getPartnerVisualHeight();
+    const burstY = this.petPos.y + visualH * 0.76;
+
+    if (style === 'doubleHop') {
+      this._careHopQueue = 1;
+      this._careHappyTimer = 1.05;
+      this._heartTimer = 2.2;
+      this._showCareBubble('💕', 2.2);
+      if (this.petGrounded && !this._evoState) {
+        this.petVelY = 6.0;
+        this.petGrounded = false;
+      }
+      this.spawnBurst(this.petPos.x, burstY, this.petPos.z, 0xF472B6, 12);
+      this.spawnBurst(this.petPos.x, burstY + 0.15, this.petPos.z, 0xFACC15, 8);
+    } else if (style === 'joyWiggle') {
+      this._careWiggleTimer = 0.78;
+      this._careHappyTimer = 0.95;
+      this._heartTimer = 2.2;
+      this._showCareBubble('🎵', 2.2);
+      this.spawnBurst(this.petPos.x, burstY, this.petPos.z, 0xFACC15, 11);
+      this.spawnBurst(this.petPos.x, burstY + 0.12, this.petPos.z, 0xF472B6, 10);
+      this.spawnBurst(this.petPos.x, burstY + 0.22, this.petPos.z, 0xFFFFFF, 6);
+    } else {
+      this._petReactTimer = this._petReactDuration;
+      this._careHappyTimer = 0.95;
+      this._heartTimer = 2.2;
+      this._showCareBubble('💕', 2.2);
+      if (this.petGrounded && !this._evoState) {
+        this.petVelY = 6.6;
+        this.petGrounded = false;
+      }
+      this.spawnBurst(this.petPos.x, burstY, this.petPos.z, 0xF472B6, 14);
     }
 
     if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
       WorldApp.pokemonDex.playPokeCrySafe(this.partnerId);
     }
 
-    this.spawnBurst(this.petPos.x, this.petPos.y + 1.05, this.petPos.z, 0xF472B6, 12);
     if (growthTierUp) {
-      this.spawnBurst(this.petPos.x, this.petPos.y + 1.25, this.petPos.z, 0xFACC15, 20);
-      this.spawnBurst(this.petPos.x, this.petPos.y + 1.0, this.petPos.z, 0x4ADE80, 12);
+      this.spawnBurst(this.petPos.x, burstY + 0.2, this.petPos.z, 0xFACC15, 20);
+      this.spawnBurst(this.petPos.x, burstY, this.petPos.z, 0x4ADE80, 12);
     }
+    return style;
   }
 
-  playFeedReaction(kind, growthTierUp) {
+  playFeedReaction(kind, growthTierUp, launchWorldPos = null) {
     this.refreshFromState();
     const isGolden = kind === 'golden';
     const berryColor = isGolden ? 0xFACC15 : 0xEF4444;
     const berryMat = toonMat(berryColor, {
       emissive: isGolden ? 0xF59E0B : 0xB91C1C,
-      emissiveIntensity: isGolden ? 0.55 : 0.25
+      emissiveIntensity: isGolden ? 0.65 : 0.28
     });
     const berryMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), berryMat);
 
+    const leaf = new THREE.Mesh(
+      new THREE.ConeGeometry(0.06, 0.14, 6),
+      toonMat(0x22C55E, { emissive: 0x16A34A, emissiveIntensity: 0.25 })
+    );
+    leaf.position.set(0.04, 0.17, 0);
+    leaf.rotation.z = -0.4;
+    berryMesh.add(leaf);
+
     const startPos = new THREE.Vector3();
-    if (this.playerPivot) {
+    if (launchWorldPos && Number.isFinite(Number(launchWorldPos.x))) {
+      startPos.set(Number(launchWorldPos.x), Number(launchWorldPos.y), Number(launchWorldPos.z));
+    } else if (this.careMode) {
+      const dirX = this.careCameraPos.x - this.petPos.x;
+      const dirZ = this.careCameraPos.z - this.petPos.z;
+      const len = Math.hypot(dirX, dirZ) || 1;
       startPos.set(
-        this.playerPivot.position.x,
-        this.playerPivot.position.y + 1.15,
-        this.playerPivot.position.z
+        this.petPos.x + (dirX / len) * 1.9,
+        this.petPos.y + 0.65,
+        this.petPos.z + (dirZ / len) * 1.9
       );
+    } else if (this.playerPivot) {
+      startPos.set(this.playerPivot.position.x, this.playerPivot.position.y + 1.15, this.playerPivot.position.z);
     } else {
       startPos.set(this.petPos.x, this.petPos.y + 1.4, this.petPos.z + 1.6);
     }
@@ -1047,7 +1219,8 @@ export class HubPetsController {
       mesh: berryMesh,
       startPos: startPos,
       elapsed: 0,
-      duration: 0.42,
+      duration: this.careMode ? 0.40 : 0.42,
+      arcHeight: this.careMode ? 0.78 : 1.15,
       isGolden: isGolden,
       growthTierUp: !!growthTierUp
     });
@@ -1083,7 +1256,6 @@ export class HubPetsController {
   playEvolutionCeremony(prevId, nextId, onDone) {
     if (this._evoState) return;
     const targetNextId = Math.max(1, Math.floor(Number(nextId) || this.partnerId));
-    // 진화 후 텍스처 미리 로드
     this._loadTextureFor(targetNextId, null);
 
     const beamMat = new THREE.MeshBasicMaterial({
@@ -1117,14 +1289,13 @@ export class HubPetsController {
     this._bondJumpCount = 1;
     this.petVelY = 7.2;
     this.petGrounded = false;
+    this._careHappyTimer = 1.4;
     this._heartTimer = 2.6;
-    this._updateBubbleVisual();
+    this._showCareBubble('👑', 2.4);
     this.spawnBurst(this.petPos.x, this.petPos.y + 1.15, this.petPos.z, 0xFACC15, 22);
     this.spawnBurst(this.petPos.x, this.petPos.y + 1.0, this.petPos.z, 0xF472B6, 18);
     if (typeof window.confetti === 'function') {
-      try {
-        window.confetti({ particleCount: 55, spread: 70, origin: { y: 0.56 } });
-      } catch (_) {}
+      try { window.confetti({ particleCount: 55, spread: 70, origin: { y: 0.56 } }); } catch (_) {}
     }
   }
 
@@ -1175,7 +1346,6 @@ export class HubPetsController {
         }
       }
 
-      // 알 둥지 회피
       const edx = px - HUB_EGG_NEST_POS.x;
       const edz = pz - HUB_EGG_NEST_POS.z;
       const edist = Math.hypot(edx, edz);
@@ -1224,9 +1394,19 @@ export class HubPetsController {
     const isHub = this.sceneMode === 'hub';
     const isCompanion = this.sceneMode === 'dungeon' || this.sceneMode === 'stadium';
 
-    // 1) 플레이어 이동 감지
+    if (this._careEatingTimer > 0) this._careEatingTimer = Math.max(0, this._careEatingTimer - step);
+    if (this._careHappyTimer > 0) this._careHappyTimer = Math.max(0, this._careHappyTimer - step);
+    if (this._careWiggleTimer > 0) this._careWiggleTimer = Math.max(0, this._careWiggleTimer - step);
+    if (this._careBubbleTimer > 0) {
+      this._careBubbleTimer = Math.max(0, this._careBubbleTimer - step);
+      if (this._careBubbleTimer === 0) {
+        this._careBubbleEmoji = '';
+        this._updateBubbleVisual();
+      }
+    }
+
     let playerMoved = false;
-    if (this.playerPivot) {
+    if (this.playerPivot && !this.careMode) {
       const pPos = this.playerPivot.position;
       const movedDist = Math.hypot(pPos.x - this.lastPlayerPos.x, pPos.z - this.lastPlayerPos.z);
       if (movedDist > 0.015) {
@@ -1238,55 +1418,54 @@ export class HubPetsController {
       }
     }
 
-    // 2) 파트너 이동 AI (던전·축구장은 항상 플레이어 뒤 1.8m 동행, 허브는 따라오기 vs 자유 산책)
     let isMoving = false;
     let moveDx = 0;
     let moveDz = 0;
-    const shouldFollow = this.playerPivot && (isCompanion || (this.followMode && (playerMoved || this.playerIdleTimer < 3.0)));
-    if (shouldFollow) {
-      const pPos = this.playerPivot.position;
-      const yaw = this.playerPivot.rotation.y;
-      const followDist = isCompanion ? 1.8 : 1.9;
-      const desiredX = pPos.x - Math.sin(yaw) * followDist;
-      const desiredZ = pPos.z - Math.cos(yaw) * followDist;
-      const dx = desiredX - this.petPos.x;
-      const dz = desiredZ - this.petPos.z;
-      const dist = Math.hypot(dx, dz);
+    if (!this.careMode) {
+      const shouldFollow = this.playerPivot && (isCompanion || (this.followMode && (playerMoved || this.playerIdleTimer < 3.0)));
+      if (shouldFollow) {
+        const pPos = this.playerPivot.position;
+        const yaw = this.playerPivot.rotation.y;
+        const followDist = isCompanion ? 1.8 : 1.9;
+        const desiredX = pPos.x - Math.sin(yaw) * followDist;
+        const desiredZ = pPos.z - Math.cos(yaw) * followDist;
+        const dx = desiredX - this.petPos.x;
+        const dz = desiredZ - this.petPos.z;
+        const dist = Math.hypot(dx, dz);
 
-      if (dist > 0.32) {
-        isMoving = true;
-        const spd = dist > 4.0 ? 6.8 : (dist > 2.0 ? 4.8 : 3.2);
-        const move = Math.min(dist, spd * step);
-        moveDx = (dx / dist) * move;
-        moveDz = (dz / dist) * move;
-        this.petPos.x += moveDx;
-        this.petPos.z += moveDz;
-        this.petWalkPhase += step * 11.5;
-      }
-    } else {
-      const dx = this.wanderTarget.x - this.petPos.x;
-      const dz = this.wanderTarget.z - this.petPos.z;
-      const dist = Math.hypot(dx, dz);
-      if (dist > 0.35) {
-        isMoving = true;
-        const move = Math.min(dist, 1.85 * step);
-        moveDx = (dx / dist) * move;
-        moveDz = (dz / dist) * move;
-        this.petPos.x += moveDx;
-        this.petPos.z += moveDz;
-        this.petWalkPhase += step * 8.0;
+        if (dist > 0.32) {
+          isMoving = true;
+          const spd = dist > 4.0 ? 6.8 : (dist > 2.0 ? 4.8 : 3.2);
+          const move = Math.min(dist, spd * step);
+          moveDx = (dx / dist) * move;
+          moveDz = (dz / dist) * move;
+          this.petPos.x += moveDx;
+          this.petPos.z += moveDz;
+          this.petWalkPhase += step * 11.5;
+        }
       } else {
-        this.wanderWaitTimer -= step;
-        if (this.wanderWaitTimer <= 0) {
-          this._pickNewWanderTarget();
-          this.wanderWaitTimer = 2.6 + Math.random() * 2.8;
+        const dx = this.wanderTarget.x - this.petPos.x;
+        const dz = this.wanderTarget.z - this.petPos.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.35) {
+          isMoving = true;
+          const move = Math.min(dist, 1.85 * step);
+          moveDx = (dx / dist) * move;
+          moveDz = (dz / dist) * move;
+          this.petPos.x += moveDx;
+          this.petPos.z += moveDz;
+          this.petWalkPhase += step * 8.0;
+        } else {
+          this.wanderWaitTimer -= step;
+          if (this.wanderWaitTimer <= 0) {
+            this._pickNewWanderTarget();
+            this.wanderWaitTimer = 2.6 + Math.random() * 2.8;
+          }
         }
       }
+      this._resolvePetCollisions();
     }
 
-    this._resolvePetCollisions();
-
-    // 3) 파트너 기준 높이(baseY) 보간 + 중력 & 점프
     const targetBaseY = (isCompanion && this.playerPivot)
       ? Math.max(0, this.playerPivot.position.y)
       : 0;
@@ -1300,25 +1479,74 @@ export class HubPetsController {
       this.petGrounded = true;
     }
 
-    // 4) 미세 성장 스케일 보간 + 3D/2.5D 애니메이션
+    if (this._careHopQueue > 0 && this.petGrounded && !this._evoState) {
+      this._careHopQueue -= 1;
+      this.petVelY = 6.2;
+      this.petGrounded = false;
+    }
+
+    if (this.careMode && this._careRubActive && !this._evoState) {
+      this._careRubSparkleAcc += step;
+      if (this._careRubSparkleAcc >= 0.22) {
+        this._careRubSparkleAcc = 0;
+        const vh = this._getPartnerVisualHeight();
+        this.spawnBurst(this.petPos.x, this.petPos.y + vh * 0.72, this.petPos.z, 0xF9A8D4, 4);
+      }
+    }
+
+    let careMood = null;
+    if (this._careEatingTimer > 0) {
+      careMood = { mode: 'eating', progress: this._careEatingTimer / 0.68 };
+    } else if (this._careRubActive) {
+      careMood = { mode: 'petting', progress: this._careRubProgress };
+    } else if (this._careHappyTimer > 0) {
+      careMood = { mode: 'happy', progress: Math.min(1, this._careHappyTimer) };
+    }
+
     this.currentScale += (this.targetScale - this.currentScale) * Math.min(1, step * 5.0);
+    if (this.careMode) this._syncCareHitbox();
+
     let walkHop = 0;
     if (this.partnerIs3D && this.partnerModel3D) {
       this.petScaleGroup.scale.setScalar(this.currentScale);
       this.petRoot.position.set(this.petPos.x, this.petPos.y, this.petPos.z);
-      animatePokemon3D(this.partnerModel3D, step, t, isMoving);
+      animatePokemon3D(this.partnerModel3D, step, t, isMoving, careMood);
     } else {
-      const breathe = Math.sin(t * 3.1) * 0.03;
-      this.petScaleGroup.scale.set(
-        this.currentScale * (1 - breathe * 0.5),
-        this.currentScale * (1 + breathe),
-        this.currentScale
-      );
-      walkHop = (isMoving && this.petGrounded) ? Math.abs(Math.sin(this.petWalkPhase)) * 0.22 : 0;
+      let sx = this.currentScale;
+      let sy = this.currentScale;
+      if (careMood && careMood.mode === 'eating') {
+        const ch = Math.sin(t * 18.0) * 0.08;
+        sx = this.currentScale * (1 - ch * 0.5);
+        sy = this.currentScale * (1 + ch);
+        walkHop = Math.abs(Math.sin(t * 9.0)) * 0.12;
+      } else if (careMood && careMood.mode === 'petting') {
+        const sq = Math.sin(t * 11.0) * 0.065;
+        sx = this.currentScale * (1.03 - sq * 0.5);
+        sy = this.currentScale * (0.96 + sq);
+      } else if (careMood && careMood.mode === 'happy') {
+        const jy = Math.abs(Math.sin(t * 13.0)) * 0.07;
+        sx = this.currentScale * (1 - jy * 0.45);
+        sy = this.currentScale * (1 + jy);
+        walkHop = jy * 1.4;
+      } else {
+        const breathe = Math.sin(t * 3.1) * 0.03;
+        sx = this.currentScale * (1 - breathe * 0.5);
+        sy = this.currentScale * (1 + breathe);
+        walkHop = (isMoving && this.petGrounded) ? Math.abs(Math.sin(this.petWalkPhase)) * 0.22 : 0;
+      }
+      this.petScaleGroup.scale.set(sx, sy, this.currentScale);
       this.petRoot.position.set(this.petPos.x, this.petPos.y + walkHop, this.petPos.z);
     }
 
-    // 5) Y축 방향 회전 (3D: 이동 방향/플레이어 응시, 2.5D: 카메라 빌보드) + 쓰다듬기 360도 회전
+    if (this._careWiggleTimer > 0 && !this._evoState) {
+      const decay = Math.min(1, this._careWiggleTimer / 0.25);
+      this.petScaleGroup.rotation.z = Math.sin(t * 18.0) * 0.18 * decay;
+    } else if (this.careMode && this._careRubActive && !this.partnerIs3D) {
+      this.petScaleGroup.rotation.z = Math.sin(t * 9.5) * 0.12;
+    } else {
+      this.petScaleGroup.rotation.z += (0 - this.petScaleGroup.rotation.z) * Math.min(1, step * 12.0);
+    }
+
     let spin = 0;
     if (this._petReactTimer > 0) {
       this._petReactTimer = Math.max(0, this._petReactTimer - step);
@@ -1327,7 +1555,15 @@ export class HubPetsController {
     }
     if (!(this._evoState && !this._evoState.swapped)) {
       if (this.partnerIs3D) {
-        if (isMoving && Math.hypot(moveDx, moveDz) > 0.001) {
+        if (this.careMode) {
+          const camX = camera ? camera.position.x : this.careCameraPos.x;
+          const camZ = camera ? camera.position.z : this.careCameraPos.z;
+          const cdx = camX - this.petPos.x;
+          const cdz = camZ - this.petPos.z;
+          if (Math.hypot(cdx, cdz) > 0.05) {
+            this.partnerYaw = lerpAngle(this.partnerYaw, Math.atan2(cdx, cdz), step * 11.0);
+          }
+        } else if (isMoving && Math.hypot(moveDx, moveDz) > 0.001) {
           const targetYaw = Math.atan2(moveDx, moveDz);
           this.partnerYaw = lerpAngle(this.partnerYaw, targetYaw, step * 10.0);
         } else if (!isMoving && this.playerPivot) {
@@ -1344,12 +1580,10 @@ export class HubPetsController {
       }
     }
 
-    // 그림자 동기화
     this.petShadow.position.set(this.petPos.x, this.petBaseY + 0.03, this.petPos.z);
     const totalLift = Math.max(0, (this.petPos.y - this.petBaseY) + walkHop);
     this.petShadow.scale.setScalar(Math.max(0.45, this.currentScale * (1 - totalLift * 0.22)));
 
-    // 6) 머리 위 말풍선 타이머 & 위치
     if (this._heartTimer > 0) {
       this._heartTimer = Math.max(0, this._heartTimer - step);
       if (this._heartTimer === 0) this._updateBubbleVisual();
@@ -1357,15 +1591,14 @@ export class HubPetsController {
     if (this.bubbleSprite.visible) {
       if (this.partnerIs3D && this.partnerModel3D) {
         const bh = this.partnerModel3D.baseHeight || 1.2;
-        this.bubbleSprite.position.y = (bh + 0.48) * this.currentScale + Math.sin(t * 4.5) * 0.07;
+        this.bubbleSprite.position.y = (bh + 0.44) * this.currentScale + Math.sin(t * 4.5) * 0.06;
       } else {
-        this.bubbleSprite.position.y = 1.65 * this.currentScale + 0.35 + Math.sin(t * 4.5) * 0.07;
+        this.bubbleSprite.position.y = 1.65 * this.currentScale + 0.35 + Math.sin(t * 4.5) * 0.06;
       }
     }
 
     if (!isHub) return;
 
-    // 7) 신비한 알 애니메이션 (흔들림 · 2단계 통통 튐 · 부화 빛기둥)
     if (this._eggHatchState) {
       const hs = this._eggHatchState;
       hs.elapsed += step;
@@ -1388,9 +1621,7 @@ export class HubPetsController {
         this.spawnBurst(HUB_EGG_NEST_POS.x, 1.3, HUB_EGG_NEST_POS.z, 0xFFFFFF, 16);
         this.spawnBurst(HUB_EGG_NEST_POS.x, 1.0, HUB_EGG_NEST_POS.z, 0x38BDF8, 14);
         if (typeof window.confetti === 'function') {
-          try {
-            window.confetti({ particleCount: 55, spread: 72, origin: { y: 0.58 } });
-          } catch (_) {}
+          try { window.confetti({ particleCount: 55, spread: 72, origin: { y: 0.58 } }); } catch (_) {}
         }
         doneCb();
       }
@@ -1403,7 +1634,6 @@ export class HubPetsController {
         rotZ = Math.sin(this._eggWiggleTimer * 28) * 0.26 * decay;
         hopY = Math.abs(Math.sin(this._eggWiggleTimer * 14)) * 0.12 * decay;
       } else if (this.crackStage >= 2 || this.canHatch) {
-        // 주기적 통통 튐 + 살짝 흔들림
         const cycle = t % 2.4;
         if (cycle < 0.55) {
           hopY = Math.sin((cycle / 0.55) * Math.PI) * 0.24;
@@ -1429,7 +1659,6 @@ export class HubPetsController {
       }
     }
 
-    // 8) 일일 응가 바닥 반짝임 링 맥동
     if (this._poopEntries.size > 0) {
       let idx = 0;
       for (const entry of this._poopEntries.values()) {
@@ -1440,23 +1669,23 @@ export class HubPetsController {
       }
     }
 
-    // 9) 날아가는 열매 포물선 연출
     if (this._flyingBerries.length > 0) {
+      const visualH = this._getPartnerVisualHeight();
       for (let i = this._flyingBerries.length - 1; i >= 0; i--) {
         const fb = this._flyingBerries[i];
         fb.elapsed += step;
         const p = Math.min(1, fb.elapsed / fb.duration);
         const endX = this.petPos.x;
-        const endY = this.petPos.y + 0.85 * this.currentScale;
+        const endY = this.petPos.y + visualH * 0.58;
         const endZ = this.petPos.z;
-        const arc = Math.sin(p * Math.PI) * 1.15;
+        const arc = Math.sin(p * Math.PI) * (fb.arcHeight || 1.15);
 
         fb.mesh.position.set(
           fb.startPos.x + (endX - fb.startPos.x) * p,
           fb.startPos.y + (endY - fb.startPos.y) * p + arc,
           fb.startPos.z + (endZ - fb.startPos.z) * p
         );
-        fb.mesh.rotation.y += step * 8.0;
+        fb.mesh.rotation.y += step * 8.5;
         fb.mesh.scale.setScalar(1 - p * 0.25);
 
         if (p >= 1) {
@@ -1464,28 +1693,28 @@ export class HubPetsController {
           disposeObject3D(fb.mesh);
           this._flyingBerries.splice(i, 1);
 
+          this._careEatingTimer = 0.68;
           this._heartTimer = 2.2;
-          this._updateBubbleVisual();
-          if (this.petGrounded) {
-            this.petVelY = 6.8;
+          this._showCareBubble('😋', 2.0);
+          if (this.petGrounded && !this._evoState) {
+            this.petVelY = 6.2;
             this.petGrounded = false;
           }
           if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
             WorldApp.pokemonDex.playPokeCrySafe(this.partnerId);
           }
-          this.spawnBurst(this.petPos.x, this.petPos.y + 1.0, this.petPos.z, fb.isGolden ? 0xFACC15 : 0xF472B6, 16);
+          this.spawnBurst(this.petPos.x, this.petPos.y + visualH * 0.72, this.petPos.z, fb.isGolden ? 0xFACC15 : 0xF472B6, 16);
           if (fb.isGolden) {
-            this.spawnBurst(this.petPos.x, this.petPos.y + 1.15, this.petPos.z, 0xFEF08A, 12);
+            this.spawnBurst(this.petPos.x, this.petPos.y + visualH * 0.85, this.petPos.z, 0xFEF08A, 14);
           }
           if (fb.growthTierUp) {
-            this.spawnBurst(this.petPos.x, this.petPos.y + 1.3, this.petPos.z, 0xFACC15, 22);
-            this.spawnBurst(this.petPos.x, this.petPos.y + 1.05, this.petPos.z, 0x4ADE80, 14);
+            this.spawnBurst(this.petPos.x, this.petPos.y + visualH * 0.92, this.petPos.z, 0xFACC15, 22);
+            this.spawnBurst(this.petPos.x, this.petPos.y + visualH * 0.75, this.petPos.z, 0x4ADE80, 14);
           }
         }
       }
     }
 
-    // 10) 진화 의식 3D 연출
     if (this._evoState) {
       const es = this._evoState;
       es.elapsed += step;
@@ -1511,9 +1740,7 @@ export class HubPetsController {
           this.spawnBurst(this.petPos.x, this.petPos.y + 1.35, this.petPos.z, 0xFFFFFF, 18);
           this.spawnBurst(this.petPos.x, this.petPos.y + 1.0, this.petPos.z, 0x38BDF8, 16);
           if (typeof window.confetti === 'function') {
-            try {
-              window.confetti({ particleCount: 70, spread: 80, origin: { y: 0.55 } });
-            } catch (_) {}
+            try { window.confetti({ particleCount: 70, spread: 80, origin: { y: 0.55 } }); } catch (_) {}
           }
         }
       } else {
@@ -1525,20 +1752,19 @@ export class HubPetsController {
           this.group.remove(es.beam);
           disposeObject3D(es.beam);
           this._evoState = null;
+          this._syncCareHitbox();
           doneCb();
         }
       }
     }
 
-    // 11) 단짝 레벨업 2연속 점프
     if (this._bondJumpCount > 0 && this.petGrounded && !this._evoState) {
       this._bondJumpCount -= 1;
       this.petVelY = 6.8;
       this.petGrounded = false;
     }
 
-    // 12) 보물 냄새 이벤트 스폰 및 반짝임
-    if (this.canFindTreasure && !this._activeTreasure && !this._evoState) {
+    if (!this.careMode && this.canFindTreasure && !this._activeTreasure && !this._evoState) {
       this._treasureTimer -= step;
       if (this._treasureTimer <= 0) {
         this._spawnTreasureSpot();
@@ -1558,8 +1784,7 @@ export class HubPetsController {
       if (tr.ringMat) {
         tr.ringMat.emissiveIntensity = 0.7 + Math.sin(t * 5.2) * 0.3;
       }
-      // 파트너가 보물 발견자일 경우 보물 옆 1.1m로 이동 후 통통 뜀
-      if (tr.finderType === 'partner' && !this._evoState) {
+      if (!this.careMode && tr.finderType === 'partner' && !this._evoState) {
         const dx = (tr.x - 1.1) - this.petPos.x;
         const dz = tr.z - this.petPos.z;
         const dist = Math.hypot(dx, dz);
@@ -1577,7 +1802,6 @@ export class HubPetsController {
       }
     }
 
-    // 13) 최대 2마리 추가 방목 친구 산책 & 회피 AI
     if (this._roamingEntries.size > 0) {
       const allEntries = Array.from(this._roamingEntries.values());
       const lim = Math.max(2, this.bounds - 0.85);
@@ -1634,7 +1858,6 @@ export class HubPetsController {
           }
         }
 
-        // 건물·알 둥지·다른 포켓몬(최소 1.4m) 회피
         const r = 0.55;
         let px = entry.pos.x;
         let pz = entry.pos.z;
@@ -1656,7 +1879,6 @@ export class HubPetsController {
           px = HUB_EGG_NEST_POS.x + (edx / edist) * 1.25;
           pz = HUB_EGG_NEST_POS.z + (edz / edist) * 1.25;
         }
-        // 파트너와 최소 1.4m 간격
         const pdx = px - this.petPos.x;
         const pdz = pz - this.petPos.z;
         const pdist = Math.hypot(pdx, pdz);
@@ -1664,7 +1886,6 @@ export class HubPetsController {
           px = this.petPos.x + (pdx / pdist) * 1.4;
           pz = this.petPos.z + (pdz / pdist) * 1.4;
         }
-        // 다른 방목 친구와 최소 1.4m 간격
         for (const other of allEntries) {
           if (other === entry) continue;
           const odx = px - other.pos.x;
@@ -1678,7 +1899,6 @@ export class HubPetsController {
         entry.pos.x = Math.max(-lim, Math.min(lim, px));
         entry.pos.z = Math.max(-lim, Math.min(lim, pz));
 
-        // 중력 & 점프
         entry.velY -= 22.0 * step;
         entry.pos.y += entry.velY * step;
         if (entry.pos.y <= 0) {

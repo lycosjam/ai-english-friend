@@ -34,17 +34,17 @@
     EGG_GOAL_POINTS: 60,
     EGG_MIN_DAYS: 2,
     EGG_DAILY_WARM_CAP: 36,
-    EVO_GOAL_STAGE_0: 250,
-    EVO_MIN_DAYS_STAGE_0: 4,
-    EVO_GOAL_STAGE_1: 500,
-    EVO_MIN_DAYS_STAGE_1: 8,
-    BOND_LEVEL_GOAL: 400,
+    EVO_GOAL_STAGE_0: 160,
+    EVO_MIN_DAYS_STAGE_0: 3,
+    EVO_GOAL_STAGE_1: 320,
+    EVO_MIN_DAYS_STAGE_1: 5,
+    BOND_LEVEL_GOAL: 250,
     BERRY_HUNGER: 15,
-    BERRY_AFFECTION: 5,
+    BERRY_AFFECTION: 6,
     GOLD_BERRY_HUNGER: 30,
-    GOLD_BERRY_AFFECTION: 12,
-    DAILY_FEED_AFFECTION_CAP: 40,
-    PET_AFFECTION: 3,
+    GOLD_BERRY_AFFECTION: 15,
+    DAILY_FEED_AFFECTION_CAP: 45,
+    PET_AFFECTION: 5,
     DAILY_PET_LIMIT: 3,
     POOP_AFFECTION: 5,
     POOP_CASH_REWARD: 5,
@@ -63,10 +63,10 @@
     CURATED_EGG_POOL: [656, 4, 447, 813, 132],
     CURATED_EGG_CHAINS: {
       656: { baseId: 656, chainIds: [656, 657, 658], finalId: 658, isStandalone: false },
-      4:   { baseId: 4,   chainIds: [4, 5, 6],       finalId: 6,   isStandalone: false },
-      447: { baseId: 447, chainIds: [447, 448],      finalId: 448, isStandalone: false },
+      4: { baseId: 4, chainIds: [4, 5, 6], finalId: 6, isStandalone: false },
+      447: { baseId: 447, chainIds: [447, 448], finalId: 448, isStandalone: false },
       813: { baseId: 813, chainIds: [813, 814, 815], finalId: 815, isStandalone: false },
-      132: { baseId: 132, chainIds: [132],           finalId: 132, isStandalone: true }
+      132: { baseId: 132, chainIds: [132], finalId: 132, isStandalone: true }
     }
   };
 
@@ -97,7 +97,6 @@
   }
 
   function defaultGradeForProfileId(pid) {
-    // math-bank 기본값과 일치: p1(아이 1)=2학년, p2(아이 2)=1학년
     return String(pid) === 'p2' ? 1 : 2;
   }
 
@@ -348,7 +347,6 @@
         pendingFinalBaseId: validPending
       };
 
-      // 기존 Phase 1~3 세이브 마이그레이션 보정
       if (!base.egg.active &&
           PET_CARE_BALANCE.CURATED_EGG_POOL.indexOf(base.egg.hatchedPokemonId) >= 0 &&
           base.egg.hatchedBaseIds.indexOf(base.egg.hatchedPokemonId) < 0) {
@@ -595,7 +593,6 @@
     return runtimeState;
   }
 
-  /* ---------- math-bank 아이 프로필 양방향 동기화 (동적 프로필 p1~pN 지원) ---------- */
   function syncFromMathBank(explicitChildren, opts) {
     opts = opts || {};
     const syncGrades = opts.syncGrades !== false;
@@ -1086,7 +1083,6 @@
     return pk.wordCursorByGrade[g];
   }
 
-  /* ---------- 포켓몬 다마고치(Phase 1) 육성 · 성장 · 알 부화 ---------- */
   function ensurePetRecord(care, partnerId) {
     const key = String(Math.max(1, Math.floor(Number(partnerId) || 25)));
     if (!care.pets || typeof care.pets !== 'object') care.pets = {};
@@ -1644,7 +1640,7 @@
       }
       const gId = Number(graduatedId);
       const graduated = (!chain.isStandalone && !isBondLevelUp && gId === chain.finalId) ||
-                        (chain.isStandalone && isBondLevelUp && gId === chain.baseId);
+        (chain.isStandalone && isBondLevelUp && gId === chain.baseId);
       if (!graduated) {
         return { nextEggUnlocked: false, allCuratedEggsCompleted: false };
       }
@@ -1714,7 +1710,6 @@
       };
     }
 
-    // 최종진화체 단짝 레벨업
     prevPet.affection = Math.max(0, (Number(prevPet.affection) || 0) - PET_CARE_BALANCE.BOND_LEVEL_GOAL);
     prevPet.bondLevel = Math.max(1, Math.floor(Number(prevPet.bondLevel) || 1)) + 1;
     const profile = get();

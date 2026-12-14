@@ -1,6 +1,7 @@
 /* =========================================================
    js/world3d.js · 올림포스 3D 월드맵 실시간 탐험 코어 엔진 (3단계 모듈 분리 완료)
    - 맵 빌더 및 배틀 아레나는 js/world/* 로 분리됨
+   - 3D 라이브 클로즈업 돌봄 모드 (줌인 카메라 · 가림 방지 · 문지르기/톡 탭 라우팅) 지원
    - WorldApp.world3d.create(container, callbacks) 인터페이스 100% 유지
    - 모바일/태블릿 최적화 패치 (60fps 상한 · 그림자/안티앨리어싱 경량화 · rAF 일시정지 중단 · UI 쓰로틀링)
    ========================================================= */
@@ -12,9 +13,13 @@ import { buildHubGroup } from './world/map-hub.js?v=20261209q';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
-import { HubPetsController } from './world/hub-pets.js?v=20261214g';
+import { HubPetsController } from './world/hub-pets.js?v=20261214h';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
+
+const CARE_CAM_ANGLE_OFFSETS = [0, 0.785, -0.785, 1.57, -1.57, 2.356, -2.356, Math.PI];
+const CARE_RUB_THRESHOLD_PX = 195;
+const CARE_RUB_FX_STEP_PX = 30;
 
 class WorldEngine3D {
   constructor(container, callbacks) {
@@ -120,6 +125,15 @@ class WorldEngine3D {
     this.pokemonBattleStage = null;
     this._battleSavedState = null;
 
+    this.petCareActive = false;
+    this.petCareCallbacks = null;
+    this.petCareCamTarget = new THREE.Vector3();
+    this.petCareLookTarget = new THREE.Vector3();
+    this.petCareCurLook = new THREE.Vector3();
+    this._petCarePrevPlayerVisible = true;
+    this._petCarePrevShadowVisible = true;
+    this._carePointer = null;
+
     this.input = { x: 0, z: 0 };
     this.dragInput = { x: 0, z: 0 };
     this.keys = {};
@@ -183,6 +197,159 @@ class WorldEngine3D {
     );
   }
 
+  _isHubPointBlocked(x, z, margin = 0.45) {
+    const bounds = (this.hubData && Number(this.hubData.bounds)) || 11.4;
+    const lim = Math.max(2, bounds - 0.5);
+    if (Math.abs(x) > lim || Math.abs(z) > lim) return true;
+    const colliders = (this.hubData && Array.isArray(this.hubData.colliders)) ? this.hubData.colliders : [];
+    for (const c of colliders) {
+      if (x > c.minX - margin && x < c.maxX + margin && z > c.minZ - margin && z < c.maxZ + margin) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  _computePetCareCameraTargets() {
+    if (!this.hubPets || typeof this.hubPets.getCareAnchor !== 'function') return;
+    const anchor = this.hubPets.getCareAnchor();
+    const px = anchor.pos.x;
+    const pz = anchor.pos.z;
+    const baseY = anchor.baseY || 0;
+    const visualH = Math.max(0.9, Number(anchor.visualHeight) || 1.2);
+
+    let dirX = -px;
+    let dirZ = -pz;
+    const centerDist = Math.hypot(dirX, dirZ);
+    if (centerDist < 1.2) {
+      dirX = 0;
+      dirZ = 1;
+    } else {
+      dirX /= centerDist;
+      dirZ /= centerDist;
+    }
+
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    const aspect = (rect.width && rect.height)
+      ? (rect.width / rect.height)
+      : (window.innerWidth / Math.max(1, window.innerHeight));
+
+    let dist = Math.max(2.35, visualH * 2.05);
+    if (aspect > 0.9) dist *= 1.12;
+    else if (aspect < 0.55) dist *= 1.06;
+
+    const bounds = (this.hubData && Number(this.hubData.bounds)) || 11.4;
+    const lim = Math.max(2, bounds - 0.55);
+
+    let bestX = Math.max(-lim, Math.min(lim, px + dirX * dist));
+    let bestZ = Math.max(-lim, Math.min(lim, pz + dirZ * dist));
+
+    for (const ang of CARE_CAM_ANGLE_OFFSETS) {
+      const cos = Math.cos(ang);
+      const sin = Math.sin(ang);
+      const rx = dirX * cos - dirZ * sin;
+      const rz = dirX * sin + dirZ * cos;
+      const cx = px + rx * dist;
+      const cz = pz + rz * dist;
+      const midX = px + rx * (dist * 0.52);
+      const midZ = pz + rz * (dist * 0.52);
+      if (!this._isHubPointBlocked(cx, cz, 0.48) && !this._isHubPointBlocked(midX, midZ, 0.36)) {
+        bestX = cx;
+        bestZ = cz;
+        break;
+      }
+    }
+
+    const camY = baseY + Math.max(0.75, visualH * 0.62);
+    const lookY = baseY + visualH * 0.42;
+
+    this.petCareCamTarget.set(bestX, camY, bestZ);
+    this.petCareLookTarget.set(px, lookY, pz);
+    this.hubPets.setCareCameraPos(this.petCareCamTarget);
+  }
+
+  _hitTestCarePet(clientX, clientY) {
+    if (!this.petCareActive || !this.hubPets) return false;
+    const targets = this.hubPets.getCareRaycastTargets();
+    if (!targets.length) return false;
+    const rect = this.renderer.domElement.getBoundingClientRect();
+    if (!rect.width || !rect.height) return false;
+    const ndc = new THREE.Vector2(
+      ((clientX - rect.left) / rect.width) * 2 - 1,
+      -((clientY - rect.top) / rect.height) * 2 + 1
+    );
+    this.raycaster.setFromCamera(ndc, this.camera);
+    return this.raycaster.intersectObjects(targets, false).length > 0;
+  }
+
+  _getCareBerryLaunchWorldPos() {
+    const forward = new THREE.Vector3();
+    this.camera.getWorldDirection(forward);
+    const up = new THREE.Vector3(0, 1, 0).applyQuaternion(this.camera.quaternion).normalize();
+    return this.camera.position.clone()
+      .addScaledVector(forward, 0.72)
+      .addScaledVector(up, -0.42);
+  }
+
+  enterPetCareMode(callbacks = {}) {
+    if (this.mode !== 'hub' || !this.hubPets) return false;
+    this.setSuspended(false);
+    this.setPaused(false);
+    this.input.x = 0;
+    this.input.z = 0;
+    this.dragInput.x = 0;
+    this.dragInput.z = 0;
+    this.keys = {};
+    this.pointerDownInfo = null;
+    this._carePointer = null;
+
+    if (!this.petCareActive) {
+      this._petCarePrevPlayerVisible = this.playerPivot.visible;
+      this._petCarePrevShadowVisible = this.playerShadow.visible;
+      this.petCareCurLook.set(
+        this.playerPivot.position.x,
+        this.playerPivot.position.y + 0.9,
+        this.playerPivot.position.z - 0.8
+      );
+    }
+
+    this.petCareActive = true;
+    this.petCareCallbacks = callbacks || {};
+    this.playerPivot.visible = false;
+    this.playerShadow.visible = false;
+
+    this.hubPets.setCareMode(true);
+    this._computePetCareCameraTargets();
+    return true;
+  }
+
+  exitPetCareMode() {
+    if (!this.petCareActive) return;
+    this.petCareActive = false;
+    this.petCareCallbacks = null;
+    this._carePointer = null;
+    this.playerPivot.visible = this._petCarePrevPlayerVisible !== false;
+    this.playerShadow.visible = this._petCarePrevShadowVisible !== false;
+    if (this.hubPets) {
+      this.hubPets.setCareRubState(false, 0);
+      this.hubPets.setCareMode(false);
+    }
+  }
+
+  isInPetCareMode() {
+    return !!this.petCareActive;
+  }
+
+  refreshPetCareAnchor() {
+    if (this.hubPets) {
+      this.hubPets.refreshFromState();
+      if (this.petCareActive) {
+        this._computePetCareCameraTargets();
+      }
+      if (this.paused && !this.suspended) this.renderOnce();
+    }
+  }
+
   renderOnce() {
     this.renderer.render(this.scene, this.camera);
   }
@@ -202,12 +369,13 @@ class WorldEngine3D {
         this.camera.clearViewOffset();
         this.camera.aspect = w / h;
         this.camera.updateProjectionMatrix();
+        if (this.petCareActive) this._computePetCareCameraTargets();
       }
       if (this.paused) this.renderOnce();
     });
 
     window.addEventListener('keydown', (e) => {
-      if (this.paused || this.mode === 'pokemon_battle') return;
+      if (this.paused || this.mode === 'pokemon_battle' || this.petCareActive) return;
       this.keys[e.code] = true;
       if (e.code === 'Space') this.jump();
     });
@@ -222,9 +390,53 @@ class WorldEngine3D {
         try { el.releasePointerCapture(pointerId); } catch (_) {}
       }
     };
+
+    const endCarePointer = (e, isCancel) => {
+      const cp = this._carePointer;
+      if (!cp || e.pointerId !== cp.id) return;
+      this._carePointer = null;
+      if (el.releasePointerCapture) {
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+      if (this.hubPets) this.hubPets.setCareRubState(false, 0);
+      if (!isCancel && !cp.triggeredRub && cp.totalMove < 18) {
+        if (cp.onPet || this._hitTestCarePet(e.clientX, e.clientY)) {
+          this.playHubPetQuickTap();
+          if (this.petCareCallbacks && typeof this.petCareCallbacks.onQuickTap === 'function') {
+            this.petCareCallbacks.onQuickTap(e.clientX, e.clientY);
+          }
+        }
+      }
+    };
+
     el.addEventListener('pointerdown', (e) => {
       if (this.cb.onCanvasPointerDown) this.cb.onCanvasPointerDown();
       if (this.paused || this.mode === 'pokemon_battle') return;
+
+      if (this.petCareActive) {
+        if (this._carePointer !== null) return;
+        const hitPet = this._hitTestCarePet(e.clientX, e.clientY);
+        this._carePointer = {
+          id: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          lastX: e.clientX,
+          lastY: e.clientY,
+          totalMove: 0,
+          rubDist: 0,
+          lastFxRub: 0,
+          onPet: hitPet,
+          triggeredRub: false
+        };
+        if (el.setPointerCapture) {
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        if (hitPet && this.hubPets) {
+          this.hubPets.setCareRubState(true, 0.08);
+        }
+        return;
+      }
+
       if (this.pointerDownInfo === null) {
         this.pointerDownInfo = { id: e.pointerId, x: e.clientX, y: e.clientY, dragging: false };
         if (el.setPointerCapture) {
@@ -232,7 +444,49 @@ class WorldEngine3D {
         }
       }
     });
+
     el.addEventListener('pointermove', (e) => {
+      if (this.petCareActive) {
+        const cp = this._carePointer;
+        if (!cp || e.pointerId !== cp.id) return;
+        if (this.paused) {
+          endCarePointer(e, true);
+          return;
+        }
+        const stepDist = Math.hypot(e.clientX - cp.lastX, e.clientY - cp.lastY);
+        cp.lastX = e.clientX;
+        cp.lastY = e.clientY;
+        cp.totalMove += stepDist;
+
+        const hitNow = this._hitTestCarePet(e.clientX, e.clientY);
+        cp.onPet = hitNow;
+        if (hitNow && stepDist > 0.5) {
+          cp.rubDist += stepDist;
+          const progress = Math.min(1, cp.rubDist / CARE_RUB_THRESHOLD_PX);
+          if (this.hubPets) this.hubPets.setCareRubState(true, progress);
+
+          if (cp.rubDist - cp.lastFxRub >= CARE_RUB_FX_STEP_PX) {
+            cp.lastFxRub = cp.rubDist;
+            if (this.petCareCallbacks && typeof this.petCareCallbacks.onRubMove === 'function') {
+              this.petCareCallbacks.onRubMove(e.clientX, e.clientY, progress);
+            }
+          }
+
+          if (cp.rubDist >= CARE_RUB_THRESHOLD_PX) {
+            cp.rubDist = 0;
+            cp.lastFxRub = 0;
+            cp.triggeredRub = true;
+            if (this.hubPets) this.hubPets.setCareRubState(false, 0);
+            if (this.petCareCallbacks && typeof this.petCareCallbacks.onRubComplete === 'function') {
+              this.petCareCallbacks.onRubComplete(e.clientX, e.clientY);
+            }
+          }
+        } else if (!hitNow && this.hubPets) {
+          this.hubPets.setCareRubState(false, 0);
+        }
+        return;
+      }
+
       const down = this.pointerDownInfo;
       if (!down || e.pointerId !== down.id) return;
       if (this.paused || this.mode === 'pokemon_battle') {
@@ -252,7 +506,12 @@ class WorldEngine3D {
         this.dragInput.z = (Math.sin(ang) * clamped) / maxDrag;
       }
     });
+
     el.addEventListener('pointerup', (e) => {
+      if (this.petCareActive) {
+        endCarePointer(e, false);
+        return;
+      }
       if (!this.pointerDownInfo || e.pointerId !== this.pointerDownInfo.id) return;
       const down = this.pointerDownInfo;
       this.pointerDownInfo = null;
@@ -262,7 +521,12 @@ class WorldEngine3D {
       if (down.dragging || dist > 18) return;
       this._handleCanvasTap(e.clientX, e.clientY);
     });
+
     el.addEventListener('pointercancel', (e) => {
+      if (this.petCareActive) {
+        endCarePointer(e, true);
+        return;
+      }
       if (this.pointerDownInfo && e.pointerId === this.pointerDownInfo.id) {
         this.pointerDownInfo = null;
         clearDrag(e.pointerId);
@@ -271,7 +535,7 @@ class WorldEngine3D {
   }
 
   _handleCanvasTap(clientX, clientY) {
-    if (this.mode === 'pokemon_battle') return;
+    if (this.mode === 'pokemon_battle' || this.petCareActive) return;
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(
       ((clientX - rect.left) / rect.width) * 2 - 1,
@@ -387,7 +651,7 @@ class WorldEngine3D {
   }
 
   setMoveVector(nx, nz) {
-    if (this.paused) {
+    if (this.paused || this.petCareActive) {
       this.input.x = 0;
       this.input.z = 0;
       return;
@@ -398,7 +662,7 @@ class WorldEngine3D {
 
   setCamClose(flag) {
     this.camClose = !!flag;
-    if (this.paused) {
+    if (this.paused && !this.petCareActive) {
       this._snapCamera();
       this.renderOnce();
     }
@@ -414,6 +678,8 @@ class WorldEngine3D {
       this.dragInput.z = 0;
       this.keys = {};
       this.pointerDownInfo = null;
+      this._carePointer = null;
+      if (this.hubPets) this.hubPets.setCareRubState(false, 0);
       if (this._rafId != null) {
         cancelAnimationFrame(this._rafId);
         this._rafId = null;
@@ -477,7 +743,6 @@ class WorldEngine3D {
     if (this.paused) this.renderOnce();
   }
 
-  /* 무기 교체 시 던전 내 바위들의 남은 타격수 실시간 반영 (몬스터 HP는 고정 유지) */
   updateWeaponMiningPower(newMaxHits) {
     if (!this.dungeonData) return;
     const mh = Math.max(1, Number(newMaxHits) || 6);
@@ -524,9 +789,8 @@ class WorldEngine3D {
     this.grounded = true;
   }
 
-  /* 이동 중에도 즉시 발동하는 점프 (공중 이동 완벽 유지) */
   jump() {
-    if (this.paused || !this.grounded) return;
+    if (this.paused || this.petCareActive || !this.grounded) return;
     this.velY = 10.2;
     this.grounded = false;
     this.heroRig.playAnim('jump', 0.52);
@@ -579,6 +843,7 @@ class WorldEngine3D {
   }
 
   enterPokemonBattleArena(opts = {}) {
+    if (this.petCareActive) this.exitPetCareMode();
     if (this.mode === 'pokemon_battle') {
       this._disposePokemonBattleStage();
     }
@@ -661,6 +926,7 @@ class WorldEngine3D {
   }
 
   enterMountainDungeon(rockCount, hitsPerRock, savedNodesState, waveType = 'static') {
+    if (this.petCareActive) this.exitPetCareMode();
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
     this.mode = 'mountain';
@@ -680,6 +946,7 @@ class WorldEngine3D {
   }
 
   enterDesertDungeon(rockCount, hitsPerRock, waveType = 'static') {
+    if (this.petCareActive) this.exitPetCareMode();
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
     this.mode = 'desert';
@@ -699,6 +966,7 @@ class WorldEngine3D {
   }
 
   enterPokemonStadium(cycleState) {
+    if (this.petCareActive) this.exitPetCareMode();
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
     this.mode = 'pokemon';
@@ -728,6 +996,7 @@ class WorldEngine3D {
   }
 
   enterArcadeGame(gameId) {
+    if (this.petCareActive) this.exitPetCareMode();
     this._disposePokemonBattleStage();
     this.hubData.group.visible = false;
     if (this.hubPets) this.hubPets.setSceneMode('hidden');
@@ -740,6 +1009,7 @@ class WorldEngine3D {
   }
 
   returnToHub() {
+    if (this.petCareActive) this.exitPetCareMode();
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
     this.mode = 'hub';
@@ -760,16 +1030,24 @@ class WorldEngine3D {
   refreshHubPets() {
     if (this.hubPets) {
       this.hubPets.refreshFromState();
+      if (this.petCareActive) this._computePetCareCameraTargets();
       if (this.paused && !this.suspended) this.renderOnce();
     }
   }
 
-  playHubPetReaction(growthTierUp) {
-    if (this.hubPets) this.hubPets.playPetReaction(!!growthTierUp);
+  playHubPetQuickTap() {
+    if (this.hubPets) this.hubPets.playQuickTapReaction();
   }
 
-  playHubPetFeed(kind, growthTierUp) {
-    if (this.hubPets) this.hubPets.playFeedReaction(kind, !!growthTierUp);
+  playHubPetReaction(growthTierUp, opts) {
+    if (this.hubPets) return this.hubPets.playPetReaction(!!growthTierUp, opts);
+    return 'spinJump';
+  }
+
+  playHubPetFeed(kind, growthTierUp, launchWorldPos) {
+    if (!this.hubPets) return;
+    const launchPos = launchWorldPos || (this.petCareActive ? this._getCareBerryLaunchWorldPos() : null);
+    this.hubPets.playFeedReaction(kind, !!growthTierUp, launchPos);
   }
 
   playHubPoopClean(x, z) {
@@ -803,6 +1081,7 @@ class WorldEngine3D {
   }
 
   dispose() {
+    if (this.petCareActive) this.exitPetCareMode();
     this.setPaused(true);
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
@@ -1005,6 +1284,7 @@ class WorldEngine3D {
   }
 
   interactNearest() {
+    if (this.petCareActive) return;
     if (this.mode === 'arcade') {
       if (this.arcade) this.arcade.triggerAction();
       return;
@@ -1057,7 +1337,7 @@ class WorldEngine3D {
   }
 
   _updateProximityUI() {
-    if (!this.cb.onContextChange) return;
+    if (!this.cb.onContextChange || this.petCareActive) return;
 
     if (this.mode === 'hub') {
       const myHomeOpen = !!(WorldApp.state && WorldApp.state.isMyHomeUnlocked && WorldApp.state.isMyHomeUnlocked());
@@ -1076,17 +1356,11 @@ class WorldEngine3D {
             guide = '⛰️ 하던 산 던전(' + solvedCnt + '/' + saved.questions.length + ')을 이어서 풀 수 있어!';
           }
         } else if (near.type === 'myhome' && !myHomeOpen) {
-          ico = '🔒';
-          label = '마이홈 잠겨 있어요';
-          guide = '🔒 아직 잠겨 있어요! (준비 중)';
+          ico = '🔒'; label = '마이홈 잠겨 있어요'; guide = '🔒 아직 잠겨 있어요! (준비 중)';
         } else if (near.type === 'arcade' && !arcadeOpen) {
-          ico = '🔒';
-          label = '신전 게임장 잠겨 있어요';
-          guide = '🔒 아직 잠겨 있어요! (준비 중)';
+          ico = '🔒'; label = '신전 게임장 잠겨 있어요'; guide = '🔒 아직 잠겨 있어요! (준비 중)';
         } else if (near.type === 'pokemon' && !pokemonOpen) {
-          ico = '🔒';
-          label = '포켓몬 던전 잠겨 있어요';
-          guide = '🔒 아직 잠겨 있어요! (준비 중)';
+          ico = '🔒'; label = '포켓몬 던전 잠겨 있어요'; guide = '🔒 아직 잠겨 있어요! (준비 중)';
         }
         this.cb.onContextChange({ visible: true, ico: ico, label: label, guide: guide });
       } else {
@@ -1095,10 +1369,7 @@ class WorldEngine3D {
         if (arcadeOpen) spots.push('🎮 게임장');
         if (myHomeOpen) spots.push('🏠 마이홈');
         spots.push('🛍️ 꾸미기 가게');
-        this.cb.onContextChange({
-          visible: false,
-          guide: spots.join(' · ') + '로 가 보자!'
-        });
+        this.cb.onContextChange({ visible: false, guide: spots.join(' · ') + '로 가 보자!' });
       }
       return;
     }
@@ -1109,19 +1380,9 @@ class WorldEngine3D {
       const battleCleared = !!(this.stadiumData.isBattleCleared && this.stadiumData.isBattleCleared());
       if (near) {
         if (near.kind === 'mainKey') {
-          this.cb.onContextChange({
-            visible: true,
-            ico: '🔑',
-            label: '영단어 열쇠 줍기!',
-            guide: '🔑 영단어 열쇠를 눌러 문제를 풀고 열쇠와 캐쉬를 얻자!'
-          });
+          this.cb.onContextChange({ visible: true, ico: '🔑', label: '영단어 열쇠 줍기!', guide: '🔑 영단어 열쇠를 눌러 문제를 풀고 열쇠와 캐쉬를 얻자!' });
         } else if (near.kind === 'soccerBall') {
-          this.cb.onContextChange({
-            visible: true,
-            ico: '⚽',
-            label: '축구공 퀴즈 풀기!',
-            guide: '⚽ 축구공을 터치해서 퀴즈를 풀고 캐쉬를 받자!'
-          });
+          this.cb.onContextChange({ visible: true, ico: '⚽', label: '축구공 퀴즈 풀기!', guide: '⚽ 축구공을 터치해서 퀴즈를 풀고 캐쉬를 받자!' });
         } else if (near.kind === 'pokeball') {
           this.cb.onContextChange({
             visible: true,
@@ -1182,19 +1443,9 @@ class WorldEngine3D {
             });
           }
         } else if (near.phase === 'rock') {
-          this.cb.onContextChange({
-            visible: true,
-            ico: '⚔️',
-            label: '무기로 부수기! (' + near.hitsLeft + '타 남음)',
-            guide: '⚔️ 바위를 톡톡 눌러 무기로 부숴 봐!'
-          });
+          this.cb.onContextChange({ visible: true, ico: '⚔️', label: '무기로 부수기! (' + near.hitsLeft + '타 남음)', guide: '⚔️ 바위를 톡톡 눌러 무기로 부숴 봐!' });
         } else if (near.phase === 'dirt') {
-          this.cb.onContextChange({
-            visible: true,
-            ico: '💥',
-            label: '흙 파내기!',
-            guide: '💥 드러난 흙을 톡 눌러 파내자!'
-          });
+          this.cb.onContextChange({ visible: true, ico: '💥', label: '흙 파내기!', guide: '💥 드러난 흙을 톡 눌러 파내자!' });
         } else if (near.phase === 'stele') {
           const isDesert = this.mode === 'desert';
           this.cb.onContextChange({
@@ -1294,16 +1545,20 @@ class WorldEngine3D {
       return;
     }
 
-    let mx = this.input.x + this.dragInput.x;
-    let mz = this.input.z + this.dragInput.z;
-    if (this.keys.ArrowLeft || this.keys.KeyA) mx -= 1;
-    if (this.keys.ArrowRight || this.keys.KeyD) mx += 1;
-    if (this.keys.ArrowUp || this.keys.KeyW) mz -= 1;
-    if (this.keys.ArrowDown || this.keys.KeyS) mz += 1;
+    let mx = 0;
+    let mz = 0;
+    if (!this.petCareActive) {
+      mx = this.input.x + this.dragInput.x;
+      mz = this.input.z + this.dragInput.z;
+      if (this.keys.ArrowLeft || this.keys.KeyA) mx -= 1;
+      if (this.keys.ArrowRight || this.keys.KeyD) mx += 1;
+      if (this.keys.ArrowUp || this.keys.KeyW) mz -= 1;
+      if (this.keys.ArrowDown || this.keys.KeyS) mz += 1;
+    }
 
     const mag = Math.hypot(mx, mz);
     const speed = this.grounded ? 7.6 : 7.0;
-    const isMoving = mag > 0.08;
+    const isMoving = !this.petCareActive && mag > 0.08;
     if (isMoving) {
       const nx = mx / Math.max(1, mag);
       const nz = mz / Math.max(1, mag);
@@ -1324,68 +1579,67 @@ class WorldEngine3D {
         ? this.stadiumData
         : ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData ? this.dungeonData : this.hubData));
 
-    if (isArcade) {
-      this.arcade.clampPlayerPosition(this.playerPivot.position, 0.45);
-    } else {
-      this._resolveHorizontalCollisions(activeEnv);
-    }
+    if (!this.petCareActive) {
+      if (isArcade) {
+        this.arcade.clampPlayerPosition(this.playerPivot.position, 0.45);
+      } else {
+        this._resolveHorizontalCollisions(activeEnv);
+      }
 
-    let groundY = activeEnv.noFloorClamp ? -99 : 0;
-    const px = this.playerPivot.position.x;
-    const pz = this.playerPivot.position.z;
-    for (const pl of activeEnv.platforms) {
-      if (px >= pl.minX - 0.16 && px <= pl.maxX + 0.16 && pz >= pl.minZ - 0.16 && pz <= pl.maxZ + 0.16) {
-        if (this.playerPivot.position.y >= pl.topY - 0.38) {
-          groundY = Math.max(groundY, pl.topY);
+      let groundY = activeEnv.noFloorClamp ? -99 : 0;
+      const px = this.playerPivot.position.x;
+      const pz = this.playerPivot.position.z;
+      for (const pl of activeEnv.platforms) {
+        if (px >= pl.minX - 0.16 && px <= pl.maxX + 0.16 && pz >= pl.minZ - 0.16 && pz <= pl.maxZ + 0.16) {
+          if (this.playerPivot.position.y >= pl.topY - 0.38) {
+            groundY = Math.max(groundY, pl.topY);
+          }
         }
+      }
+
+      this.velY -= 24.5 * dt;
+      this.playerPivot.position.y += this.velY * dt;
+      if (this.playerPivot.position.y <= groundY) {
+        this.playerPivot.position.y = groundY;
+        this.velY = 0;
+        this.grounded = true;
+      } else {
+        this.grounded = false;
+      }
+
+      this.playerShadow.visible = groundY > -50;
+      this.playerShadow.position.set(px, groundY + 0.03, pz);
+      const shadowS = Math.max(0.42, 1 - (this.playerPivot.position.y - groundY) * 0.24);
+      this.playerShadow.scale.setScalar(shadowS);
+
+      this.heroRig.update(dt);
+      if (isMoving && this.grounded && this.heroRig.animMode === 'idle') {
+        const sw = Math.sin(this.walkPhase);
+        this.heroRig.legL.rotation.x = sw * 0.72;
+        this.heroRig.legR.rotation.x = -sw * 0.72;
+        this.heroRig.armL.rotation.x = -sw * 0.55;
+        this.heroRig.armR.rotation.x = sw * 0.45 - 0.18;
+        this.heroRig.bodyBounce.position.y = Math.abs(Math.cos(this.walkPhase)) * 0.09;
       }
     }
 
-    this.velY -= 24.5 * dt;
-    this.playerPivot.position.y += this.velY * dt;
-    if (this.playerPivot.position.y <= groundY) {
-      this.playerPivot.position.y = groundY;
-      this.velY = 0;
-      this.grounded = true;
-    } else {
-      this.grounded = false;
-    }
-
-    this.playerShadow.visible = groundY > -50;
-    this.playerShadow.position.set(px, groundY + 0.03, pz);
-    const shadowS = Math.max(0.42, 1 - (this.playerPivot.position.y - groundY) * 0.24);
-    this.playerShadow.scale.setScalar(shadowS);
-
-    this.heroRig.update(dt);
-    if (isMoving && this.grounded && this.heroRig.animMode === 'idle') {
-      const sw = Math.sin(this.walkPhase);
-      this.heroRig.legL.rotation.x = sw * 0.72;
-      this.heroRig.legR.rotation.x = -sw * 0.72;
-      this.heroRig.armL.rotation.x = -sw * 0.55;
-      this.heroRig.armR.rotation.x = sw * 0.45 - 0.18;
-      this.heroRig.bodyBounce.position.y = Math.abs(Math.cos(this.walkPhase)) * 0.09;
-    }
-
+    const px = this.playerPivot.position.x;
+    const pz = this.playerPivot.position.z;
     if (isArcade) {
       this.arcade.update(dt, elapsed);
     } else if (this.mode === 'pokemon' && this.stadiumData && this.guideArrow.visible) {
       this.guideArrow.position.set(px, this.playerPivot.position.y + 0.05, pz);
       let tx = 0, tz = 0;
       let hasTarget = false;
-      // 1순위: 아직 안 주운 mainKeys 중 가장 가까운 것
       let bestD = Infinity;
       for (const k of this.stadiumData.mainKeys) {
         if (!k.group.visible) continue;
         const d = Math.hypot(k.x - px, k.z - pz);
         if (d < bestD) { bestD = d; tx = k.x; tz = k.z; hasTarget = true; }
       }
-      // 2순위: 열쇠 3개 완료 && 포켓몬볼 미클리어 시 중앙 (0, 0)
       if (!hasTarget && this.stadiumData.isBallReady() && !(this.stadiumData.isBattleCleared && this.stadiumData.isBattleCleared())) {
-        tx = 0;
-        tz = 0;
-        hasTarget = true;
+        tx = 0; tz = 0; hasTarget = true;
       }
-      // 3순위: 아직 안 푼 soccerBalls 중 가장 가까운 것
       if (!hasTarget) {
         bestD = Infinity;
         for (const b of (this.stadiumData.soccerBalls || [])) {
@@ -1433,7 +1687,7 @@ class WorldEngine3D {
       }
     }
 
-    if (!isArcade) {
+    if (!isArcade && !this.petCareActive) {
       this._proxAcc += dt;
       if (this._proxAcc >= 0.12) {
         this._proxAcc = 0;
@@ -1441,16 +1695,25 @@ class WorldEngine3D {
       }
     }
 
-    const camDistZ = this.camClose ? 6.8 : 10.6;
-    const camDistY = this.camClose ? 5.8 : 9.2;
-    this.camera.position.x += (this.playerPivot.position.x - this.camera.position.x) * Math.min(1, dt * 7);
-    this.camera.position.y += (this.playerPivot.position.y + camDistY - this.camera.position.y) * Math.min(1, dt * 7);
-    this.camera.position.z += (this.playerPivot.position.z + camDistZ - this.camera.position.z) * Math.min(1, dt * 7);
-    this.camera.lookAt(
-      this.playerPivot.position.x,
-      this.playerPivot.position.y + 0.9,
-      this.playerPivot.position.z - 0.8
-    );
+    if (this.petCareActive && this.hubPets) {
+      this._computePetCareCameraTargets();
+      const camAlpha = Math.min(1, dt * 8.0);
+      const lookAlpha = Math.min(1, dt * 9.0);
+      this.camera.position.lerp(this.petCareCamTarget, camAlpha);
+      this.petCareCurLook.lerp(this.petCareLookTarget, lookAlpha);
+      this.camera.lookAt(this.petCareCurLook);
+    } else {
+      const camDistZ = this.camClose ? 6.8 : 10.6;
+      const camDistY = this.camClose ? 5.8 : 9.2;
+      this.camera.position.x += (this.playerPivot.position.x - this.camera.position.x) * Math.min(1, dt * 7);
+      this.camera.position.y += (this.playerPivot.position.y + camDistY - this.camera.position.y) * Math.min(1, dt * 7);
+      this.camera.position.z += (this.playerPivot.position.z + camDistZ - this.camera.position.z) * Math.min(1, dt * 7);
+      this.camera.lookAt(
+        this.playerPivot.position.x,
+        this.playerPivot.position.y + 0.9,
+        this.playerPivot.position.z - 0.8
+      );
+    }
 
     if ((this.mode === 'hub' || this.mode === 'mountain' || this.mode === 'desert' || this.mode === 'pokemon') && !this.paused && this.hubPets) {
       this.hubPets.update(dt, elapsed, this.camera);
@@ -1466,4 +1729,4 @@ WorldApp.world3d = {
   }
 };
 
-window.dispatchEvent(new Event('world3d:ready'));
+window.dispatchEvent(new CustomEvent('world3d:ready'));

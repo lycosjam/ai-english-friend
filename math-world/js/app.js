@@ -3,6 +3,7 @@
    - math-bank 프로필·클라우드 동기화 및 아이별 산 던전(연산/단원) 출제 연동
    - [개선] 산 던전 입장 전 클라우드 최신 설정 동기화 + 단원/차시/프리셋 포함 통합 configSig 비교
    - [개선] 설정 변경 시 예전 범위 이어하기 방지 및 단원 전체 OFF 안내 처리
+   - [개선] 3D 라이브 클로즈업 파트너 포켓몬 돌봄 모드 (실시간 문지르기·먹이·교체·진화 연출 연동)
    - 백그라운드 진입 시 3D 엔진 완전 중지 및 1초 타이머 스킵 최적화
    ========================================================= */
 (function (global) {
@@ -13,6 +14,7 @@
   let dungeonSession = null;
   let weaponDrawerOpen = false;
   let resetJoystickFn = function () {};
+  let activePetCareCtrl = null;
 
   function showToast(msg) {
     const layer = document.getElementById('fx-toast-layer');
@@ -22,6 +24,17 @@
     el.textContent = msg;
     layer.appendChild(el);
     setTimeout(function () { if (el.parentNode) el.parentNode.removeChild(el); }, 2600);
+  }
+
+  function closeLivePetCareIfOpen() {
+    if (activePetCareCtrl && typeof activePetCareCtrl.close === 'function') {
+      activePetCareCtrl.close(false);
+    } else if (WorldApp.petCareUI && typeof WorldApp.petCareUI.closeActiveCare === 'function') {
+      WorldApp.petCareUI.closeActiveCare();
+    } else if (engine && engine.exitPetCareMode) {
+      engine.exitPetCareMode();
+    }
+    activePetCareCtrl = null;
   }
 
   function makeMountainConfigSig(mCfg, scopeSig) {
@@ -142,9 +155,9 @@
 
     const bareCard =
       '<button type="button" class="wd-item' + (isBare ? ' is-equipped' : '') + '" data-wid="__bare__">' +
-      '<div class="wd-item-ico">✋</div>' +
-      '<div class="wd-item-name">맨손(벗기)</div>' +
-      '<div class="wd-item-hits">6타 · 힘1</div>' +
+        '<div class="wd-item-ico">✋</div>' +
+        '<div class="wd-item-name">맨손(벗기)</div>' +
+        '<div class="wd-item-hits">6타 · 힘1</div>' +
       '</button>';
 
     const weaponCards = owned.map(function (w) {
@@ -154,9 +167,9 @@
       const atk = rInfo.attack || 1;
       return (
         '<button type="button" class="wd-item' + (isEq ? ' is-equipped' : '') + '" data-wid="' + w.id + '">' +
-        '<div class="wd-item-ico">' + thumb + '</div>' +
-        '<div class="wd-item-name">' + w.name + '</div>' +
-        '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타 · 힘' + atk + '</div>' +
+          '<div class="wd-item-ico">' + thumb + '</div>' +
+          '<div class="wd-item-name">' + w.name + '</div>' +
+          '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타 · 힘' + atk + '</div>' +
         '</button>'
       );
     }).join('');
@@ -272,11 +285,11 @@
 
   function launchMountainStage(stageIndex, resumeSaved) {
     if (launchingMountain) return;
+    closeLivePetCareIfOpen();
     launchingMountain = true;
     weaponDrawerOpen = false;
     resetJoystickFn();
 
-    // 입장 직전 클라우드 최신 DB·연동 설정 수신 대기 (오프라인/지연 시 1.8초 후 즉시 로컬 진행)
     const syncP = (WorldApp.bankBridge && typeof WorldApp.bankBridge.syncFromCloudWithTimeout === 'function')
       ? WorldApp.bankBridge.syncFromCloudWithTimeout(true, 1800)
       : Promise.resolve();
@@ -303,7 +316,6 @@
         const savedBankGrade = Number((saved && (saved.bankGrade || saved.grade)) || 0);
         const scopeChanged = !!(saved && saved.configSig && saved.configSig !== cfgSig);
 
-        // 출제 범위(연산 + 단원·차시·5단계 프리셋)가 변경되었다면 예전 세션을 이어하지 않고 새 범위로 생성!
         const canResume = resumeSaved &&
           saved &&
           saved.grade === g &&
@@ -335,12 +347,12 @@
 
         const mixFn = (WorldApp.stages && WorldApp.stages.generateMixedMountainDungeon)
           ? WorldApp.stages.generateMixedMountainDungeon({
-              grade: g,
-              bankGrade: bankGrade,
-              stageIndex: targetIdx,
-              childId: pid,
-              mountainConfig: mCfg
-            })
+            grade: g,
+            bankGrade: bankGrade,
+            stageIndex: targetIdx,
+            childId: pid,
+            mountainConfig: mCfg
+          })
           : Promise.resolve(WorldApp.stages.generateDungeonQuestions(g, targetIdx, 10));
 
         return mixFn.then(function (gen) {
@@ -432,6 +444,7 @@
   }
 
   function openRecordBoard() {
+    closeLivePetCareIfOpen();
     closeWeaponDrawer();
     pauseEngine();
     let curBoardGrade = WorldApp.state.getGrade();
@@ -486,6 +499,7 @@
       showToast('🏜️ 사막 문제 은행을 불러오는 중이에요!');
       return;
     }
+    closeLivePetCareIfOpen();
     weaponDrawerOpen = false;
     resetJoystickFn();
     const pid = WorldApp.state.getActiveProfileId();
@@ -572,6 +586,7 @@
   }
 
   function returnToHub() {
+    closeLivePetCareIfOpen();
     weaponDrawerOpen = false;
     resetJoystickFn();
     const wasArcade = !!(engine && engine.isInArcade && engine.isInArcade());
@@ -730,6 +745,7 @@
       showToast('📘 단원 퀴즈를 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
       return;
     }
+    closeLivePetCareIfOpen();
     closeWeaponDrawer();
     pauseEngine();
     WorldApp.quiz.openUnitQuizModal({
@@ -747,6 +763,7 @@
   }
 
   function openShop() {
+    closeLivePetCareIfOpen();
     closeWeaponDrawer();
     pauseEngine();
     WorldApp.shop.openShopModal({
@@ -760,6 +777,7 @@
   }
 
   function openGacha() {
+    closeLivePetCareIfOpen();
     closeWeaponDrawer();
     pauseEngine();
     WorldApp.shop.openGachaModal({
@@ -777,6 +795,7 @@
       showToast('🏠 마이홈을 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
       return;
     }
+    closeLivePetCareIfOpen();
     closeWeaponDrawer();
     resetJoystickFn();
     if (engine && engine.setSuspended) engine.setSuspended(true);
@@ -813,6 +832,7 @@
       showToast('⚔️ 영웅 합체 경기장을 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
       return;
     }
+    closeLivePetCareIfOpen();
     closeWeaponDrawer();
     resetJoystickFn();
     if (engine && engine.setSuspended) engine.setSuspended(true);
@@ -841,6 +861,7 @@
   }
 
   function startArcadeGame(gameId) {
+    closeLivePetCareIfOpen();
     closeWeaponDrawer();
     resetJoystickFn();
     dungeonSession = null;
@@ -853,6 +874,7 @@
       showToast('🎮 신전 게임장을 불러오는 중이에요!');
       return;
     }
+    closeLivePetCareIfOpen();
     closeWeaponDrawer();
     pauseEngine();
     WorldApp.arcadeUI.openLobbyModal({
@@ -1003,7 +1025,6 @@
       });
     }
 
-    // 구버전 세이브 자동 마이그레이션 (soccerQuestions / soccerSolved 보충 및 outerKeysCollected 제거)
     const needMigrateQs = !Array.isArray(cyc.soccerQuestions) || cyc.soccerQuestions.length < 6;
     if (needMigrateQs) {
       return pickPokemonSoccerQuestions(6).then(function (soccerQs) {
@@ -1033,6 +1054,7 @@
       showToast('⚽ 포켓몬 배틀 모듈을 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
       return;
     }
+    closeLivePetCareIfOpen();
     weaponDrawerOpen = false;
     resetJoystickFn();
     WorldApp.pokemonDex.ensureWordBankReady()
@@ -1065,6 +1087,7 @@
 
   function openPokemonDex() {
     if (!WorldApp.pokemonDex) { showToast('📖 포켓몬 도감을 불러오는 중이에요!'); return; }
+    closeLivePetCareIfOpen();
     closeWeaponDrawer();
     pauseEngine();
     WorldApp.pokemonDex.openDexModal({
@@ -1222,6 +1245,7 @@
   }
 
   function openParentSettingsFlow() {
+    closeLivePetCareIfOpen();
     closeWeaponDrawer(); pauseEngine();
     WorldApp.shop.openParentGateModal({
       onPassed: function () {
@@ -1447,16 +1471,18 @@
       if (engine && engine.playHubPetReaction) engine.playHubPetReaction(!!res.growthTierUp);
       return;
     }
-    closeWeaponDrawer();
-    pauseEngine();
 
-    let lastFeed = null;
-    WorldApp.petCareUI.openCareModal({
+    closeWeaponDrawer();
+    resetJoystickFn();
+
+    const careCtrl = WorldApp.petCareUI.openCareModal({
       onFeed: function (kind, res) {
-        lastFeed = { kind: kind, growthTierUp: !!(res && res.growthTierUp) };
         if (global.MathBank && global.MathBank.sound) {
           if (res && res.growthTierUp) global.MathBank.sound.playVictory();
           else global.MathBank.sound.playCorrect();
+        }
+        if (engine && engine.playHubPetFeed) {
+          engine.playHubPetFeed(kind, !!(res && res.growthTierUp));
         }
         syncHUD();
       },
@@ -1465,15 +1491,14 @@
           if (res && res.growthTierUp) global.MathBank.sound.playVictory();
           else global.MathBank.sound.playPop();
         }
-        if (res && WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
+        if (engine && engine.playHubPetReaction) {
+          engine.playHubPetReaction(!!(res && res.growthTierUp));
+        } else if (res && WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
           WorldApp.pokemonDex.playPokeCrySafe(res.partnerId);
         }
         syncHUD();
       },
       onToggleFollow: function () {
-        if (engine && engine.refreshHubPets) engine.refreshHubPets();
-      },
-      onRoamingChanged: function () {
         if (engine && engine.refreshHubPets) engine.refreshHubPets();
       },
       onSwitchPartner: function (targetId) {
@@ -1484,7 +1509,6 @@
           }
           if (engine && engine.refreshHubPets) engine.refreshHubPets();
           syncHUD();
-          showToast('🐾 ' + getPartnerDisplayName(targetId) + '이(가) 함께 모험해요!');
         }
       },
       onEvolveRequest: function () {
@@ -1496,17 +1520,22 @@
             setTimeout(function () {
               showToast('🥚 축하해요! 허브 둥지에 새로운 신비한 알이 도착했어요!');
               if (engine && engine.refreshHubPets) engine.refreshHubPets();
+              if (activePetCareCtrl && activePetCareCtrl.syncUI) activePetCareCtrl.syncUI();
             }, 1600);
           } else if (res.allCuratedEggsCompleted) {
             setTimeout(function () {
               showToast('🏆 대단해요! 5종 특별 3D 포켓몬 육성을 모두 완료했어요!');
               if (engine && engine.refreshHubPets) engine.refreshHubPets();
+              if (activePetCareCtrl && activePetCareCtrl.syncUI) activePetCareCtrl.syncUI();
             }, 1600);
           }
         };
         if (res.mode === 'evolve') {
           const prevName = getPartnerDisplayName(res.prevId);
           const nextName = getPartnerDisplayName(res.nextId);
+          if (activePetCareCtrl && activePetCareCtrl.showBubble) {
+            activePetCareCtrl.showBubble('어라…? 몸에서 눈부신 빛이 나고 있어!', '✨ 진화 의식 진행 중!', 'celebrate', 1600);
+          }
           const finishEvo = function () {
             if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
               WorldApp.pokemonDex.playPokeCrySafe(res.nextId);
@@ -1514,6 +1543,14 @@
             if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playVictory();
             syncHUD();
             if (engine && engine.refreshHubPets) engine.refreshHubPets();
+            if (activePetCareCtrl) {
+              if (activePetCareCtrl.syncUI) activePetCareCtrl.syncUI();
+              const evoLine = WorldApp.petCareUI.getPokemonDialogue
+                ? WorldApp.petCareUI.getPokemonDialogue(res.nextId, 'greet')
+                : (nextName + '(으)로 진화했어!');
+              const bonusText = res.cashBonus > 0 ? (' (+' + res.cashBonus + ' 캐쉬!)') : '';
+              activePetCareCtrl.showBubble(evoLine, '✨ 「' + prevName + '」 → 「' + nextName + '」 진화 완료!' + bonusText, 'celebrate', 4000);
+            }
             const bonusText = res.cashBonus > 0 ? (' (+' + res.cashBonus + ' 캐쉬!)') : '';
             showToast('✨ 와아! 「' + prevName + '」이(가) 「' + nextName + '」으로 진화했어요!' + bonusText);
             notifyEggOutcome();
@@ -1525,19 +1562,43 @@
           if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playVictory();
           syncHUD();
           if (engine && engine.refreshHubPets) engine.refreshHubPets();
+          if (activePetCareCtrl) {
+            if (activePetCareCtrl.syncUI) activePetCareCtrl.syncUI();
+            activePetCareCtrl.showBubble('우리 우정은 영원해! 최고야!', '👑 단짝 Lv.' + res.bondLevel + ' 달성 · 🎁 보상 상자 +1개!', 'celebrate', 3800);
+          }
           showToast('👑 단짝 레벨 Lv.' + res.bondLevel + ' 달성! 🎁 올림포스 보상 상자 +1개 획득!');
           notifyEggOutcome();
         }
       },
       onClosed: function () {
-        engine.setPaused(false);
+        activePetCareCtrl = null;
+        if (engine && engine.exitPetCareMode) engine.exitPetCareMode();
         if (engine && engine.refreshHubPets) engine.refreshHubPets();
-        if (lastFeed && engine && engine.playHubPetFeed) {
-          engine.playHubPetFeed(lastFeed.kind, lastFeed.growthTierUp);
-        }
         syncHUD();
       }
     });
+
+    activePetCareCtrl = careCtrl;
+
+    if (engine && typeof engine.enterPetCareMode === 'function') {
+      engine.enterPetCareMode({
+        onRubMove: function (clientX, clientY, progress) {
+          if (activePetCareCtrl && activePetCareCtrl.spawnRubFx) {
+            activePetCareCtrl.spawnRubFx(clientX, clientY, progress);
+          }
+        },
+        onRubComplete: function (clientX, clientY) {
+          if (activePetCareCtrl && activePetCareCtrl.performPetAction) {
+            activePetCareCtrl.performPetAction(clientX, clientY);
+          }
+        },
+        onQuickTap: function (clientX, clientY) {
+          if (activePetCareCtrl && activePetCareCtrl.handleQuickTap) {
+            activePetCareCtrl.handleQuickTap(clientX, clientY);
+          }
+        }
+      });
+    }
   }
 
   function handleHubRoamingTap(pokemonId) {
@@ -1704,16 +1765,17 @@
       if (timeUpModalShown) return;
       const root = document.getElementById('world-modal-root');
       if (!root) return;
+      closeLivePetCareIfOpen();
       timeUpModalShown = true; closeWeaponDrawer(); pauseEngine();
       root.innerHTML =
         '<div class="w-backdrop"><div class="w-modal" role="dialog" aria-modal="true" aria-label="플레이 시간 종료">' +
-        '<div class="w-modal-head"><h2 class="w-modal-title">⏰ 오늘의 플레이 시간 종료!</h2></div>' +
-        '<div class="w-modal-body"><div class="result-box">' +
-        '<div class="result-big-ico">🌙</div>' +
-        '<h3 class="result-headline">약속한 시간이 모두 지났어요!</h3>' +
-        '<p style="margin:6px 0 14px;color:#475569;font-size:14px;font-weight:700;line-height:1.5;">눈을 잠시 쉬어 주세요. 시간을 더 늘리려면 부모님 설정에서 조정할 수 있어요.</p>' +
-        '<button type="button" class="w-primary-btn is-blue" id="btn-timeup-parent" style="width:100%;">⚙️ 부모님 설정 (시간 조정)</button>' +
-        '</div></div>' +
+          '<div class="w-modal-head"><h2 class="w-modal-title">⏰ 오늘의 플레이 시간 종료!</h2></div>' +
+          '<div class="w-modal-body"><div class="result-box">' +
+            '<div class="result-big-ico">🌙</div>' +
+            '<h3 class="result-headline">약속한 시간이 모두 지났어요!</h3>' +
+            '<p style="margin:6px 0 14px;color:#475569;font-size:14px;font-weight:700;line-height:1.5;">눈을 잠시 쉬어 주세요. 시간을 더 늘리려면 부모님 설정에서 조정할 수 있어요.</p>' +
+            '<button type="button" class="w-primary-btn is-blue" id="btn-timeup-parent" style="width:100%;">⚙️ 부모님 설정 (시간 조정)</button>' +
+          '</div></div>' +
         '</div></div>';
       const pBtn = document.getElementById('btn-timeup-parent');
       if (pBtn) pBtn.addEventListener('click', function () { timeUpModalShown = false; root.innerHTML = ''; openParentSettingsFlow(); });
@@ -1724,6 +1786,7 @@
     global.addEventListener('mathworld:bank-synced', syncHUD);
     global.addEventListener('pokemondex:ready', function () {
       if (engine && engine.refreshHubPets) engine.refreshHubPets();
+      if (activePetCareCtrl && activePetCareCtrl.syncUI) activePetCareCtrl.syncUI();
     });
 
     if (WorldApp.bankBridge && typeof WorldApp.bankBridge.syncFromCloud === 'function') {
@@ -1747,12 +1810,19 @@
   function waitAndBoot() {
     if (WorldApp.world3d && global.MythRPG && global.MythRPG.viewer3d) { boot(); return; }
     let booted = false;
+    let pollId = null;
     function tryBoot() {
-      if (!booted && WorldApp.world3d && global.MythRPG && global.MythRPG.viewer3d) { booted = true; boot(); }
+      if (!booted && WorldApp.world3d && global.MythRPG && global.MythRPG.viewer3d) {
+        booted = true;
+        if (pollId) { clearInterval(pollId); pollId = null; }
+        boot();
+      }
     }
     global.addEventListener('world3d:ready', tryBoot);
     global.addEventListener('myth3d:ready', tryBoot);
-    setTimeout(tryBoot, 350);
+    global.addEventListener('load', tryBoot);
+    pollId = setInterval(tryBoot, 60);
+    setTimeout(function () { if (pollId) { clearInterval(pollId); pollId = null; } }, 12000);
   }
 
   if (document.readyState === 'loading') {
