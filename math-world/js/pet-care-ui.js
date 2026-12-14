@@ -13,6 +13,8 @@
     { tier: 2, label: '🌟 듬직', cls: 'tier-2' }
   ];
 
+  const POKEMON_3D_IDS = new Set([25, 26, 656, 657, 658, 4, 5, 6, 447, 448, 813, 814, 815, 132]);
+
   function esc(str) {
     return String(str == null ? '' : str)
       .replace(/&/g, '&amp;')
@@ -117,14 +119,53 @@
       const dailyPetLimit = bal.DAILY_PET_LIMIT || 3;
       const followMode = st.care.followMode !== false;
 
-      const eggHtml = (st.egg && st.egg.active)
-        ? (
+      const pkState = WorldApp.state.getPokemonState ? WorldApp.state.getPokemonState() : null;
+      const ownedCards = (pkState && pkState.cards) ? pkState.cards : {};
+      const hatchedCount = Number(st.hatchedEggCount) || 0;
+      const totalEggCount = Number(st.totalEggPoolCount) || 5;
+
+      let eggHtml = '';
+      if (st.egg && st.egg.active) {
+        eggHtml =
           '<div class="pc-egg-bar">' +
-            '<div class="pc-egg-title">🥚 신비한 알 · 온기 <strong>' + st.egg.warmth + '/' + st.eggGoal + '</strong> · ' + st.egg.daysTended + '/' + st.eggMinDays + '일</div>' +
+            '<div class="pc-egg-title">🥚 특별 3D 알 (' + hatchedCount + '/' + totalEggCount + ') · 온기 <strong>' + st.egg.warmth + '/' + st.eggGoal + '</strong> · ' + st.egg.daysTended + '/' + st.eggMinDays + '일</div>' +
             '<div class="pc-egg-sub">허브 섬 알 둥지를 터치해 따뜻하게 안아줄 수 있어요!</div>' +
-          '</div>'
-        )
-        : '';
+          '</div>';
+      } else if (st.allCuratedEggsHatched) {
+        eggHtml =
+          '<div class="pc-egg-bar">' +
+            '<div class="pc-egg-title">🏆 특별 3D 알 5종 모두 육성 완료!</div>' +
+            '<div class="pc-egg-sub">허브 섬 알 둥지에서 황금 트로피가 반짝이고 있어요!</div>' +
+          '</div>';
+      } else if (st.pendingFinalChain) {
+        const chain = st.pendingFinalChain;
+        const chainIds = Array.isArray(chain.chainIds) ? chain.chainIds : [];
+        const eggGoalTitle = chain.isStandalone
+          ? '🥚 「메타몽」 단짝 Lv.2 달성 시 다음 신비한 알 도착! (' + hatchedCount + '/' + totalEggCount + ')'
+          : '🥚 「' + esc(getPokemonName(chain.finalId)) + '」까지 진화시키면 다음 신비한 알 도착! (' + hatchedCount + '/' + totalEggCount + ')';
+
+        let switchBtnHtml = '';
+        if (chainIds.indexOf(partnerId) < 0) {
+          let latestOwnedId = chain.baseId;
+          for (let ci = chainIds.length - 1; ci >= 0; ci--) {
+            if (ownedCards[String(chainIds[ci])]) {
+              latestOwnedId = chainIds[ci];
+              break;
+            }
+          }
+          if (ownedCards[String(latestOwnedId)]) {
+            switchBtnHtml =
+              '<button type="button" class="pc-switch-partner-btn" id="pc-switch-pending-btn" data-target-id="' + latestOwnedId + '" style="margin-top:8px;padding:6px 12px;border-radius:999px;border:1.5px solid #F59E0B;background:#FEF3C7;color:#92400E;font-weight:700;font-size:12px;cursor:pointer;">' +
+                '⭐ 지금 바로 파트너로 키우기 (' + esc(getPokemonName(latestOwnedId)) + ')' +
+              '</button>';
+          }
+        }
+        eggHtml =
+          '<div class="pc-egg-bar">' +
+            '<div class="pc-egg-title">' + eggGoalTitle + '</div>' +
+            switchBtnHtml +
+          '</div>';
+      }
 
       const evoToId = st.evoToId ? Number(st.evoToId) : null;
       const evolveHtml = st.canEvolve
@@ -135,8 +176,6 @@
           ? '<div class="pc-cond-note">진화 조건: 친밀도 ' + affVal + '/' + affGoal + ' · 함께한 날 ' + daysTogether + '/' + minDays + '일</div>'
           : '<div class="pc-cond-note">다음 보상 상자까지 친밀도 ' + affVal + '/' + affGoal + '</div>');
 
-      const pkState = WorldApp.state.getPokemonState ? WorldApp.state.getPokemonState() : null;
-      const ownedCards = (pkState && pkState.cards) ? pkState.cards : {};
       const roamingIds = Array.isArray(st.roamingIds) ? st.roamingIds.slice() : [];
       const maxExtra = Math.max(0, (bal.MAX_ROAMING_PETS || 3) - 1);
       const otherIds = Object.keys(ownedCards)
@@ -150,10 +189,12 @@
       } else {
         roamListHtml = '<div class="pet-roam-list">' + otherIds.map(function (id) {
           const isSel = roamingIds.indexOf(id) >= 0;
+          const is3D = POKEMON_3D_IDS.has(id);
           const rArts = getArtworkUrls(id);
           const rName = getPokemonName(id);
           return '<button type="button" class="pet-roam-chip' + (isSel ? ' is-active' : '') + '" data-roam-id="' + id + '">' +
             (isSel ? '<span class="pet-roam-check">✓</span>' : '') +
+            (is3D ? '<span class="pet-roam-3d" style="font-size:9px;font-weight:800;padding:1px 4px;border-radius:4px;background:#DBEAFE;color:#1D4ED8;margin-right:2px;">3D</span>' : '') +
             '<img class="pet-roam-img" src="' + esc(rArts.primary) + '" data-fb="' + esc(rArts.fallback) + '" data-svg="' + esc(rArts.svgFallback) + '" alt="' + esc(rName) + '" />' +
             '<span class="pet-roam-name">' + esc(rName) + '</span>' +
           '</button>';
@@ -280,6 +321,24 @@
         evoBtn.addEventListener('click', function () {
           closeModal();
           if (typeof opts.onEvolveRequest === 'function') opts.onEvolveRequest();
+        });
+      }
+
+      // 특별 알 목표 포켓몬 원터치 파트너 전환 버튼
+      const switchPendingBtn = backdrop.querySelector('#pc-switch-pending-btn');
+      if (switchPendingBtn) {
+        switchPendingBtn.addEventListener('click', function () {
+          const targetId = Math.floor(Number(switchPendingBtn.getAttribute('data-target-id')));
+          if (!Number.isFinite(targetId) || targetId < 1) return;
+          if (typeof opts.onSwitchPartner === 'function') {
+            opts.onSwitchPartner(targetId);
+          } else if (WorldApp.state && typeof WorldApp.state.setPokemonPartner === 'function') {
+            WorldApp.state.setPokemonPartner(targetId);
+          }
+          feedbackMsg = '⭐ 「' + getPokemonName(targetId) + '」이(가) 파트너가 되었어요! 함께 키워 볼까요?';
+          feedbackTone = 'celebrate';
+          render();
+          triggerHeartPop();
         });
       }
 

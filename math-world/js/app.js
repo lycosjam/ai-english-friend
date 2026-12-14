@@ -1476,10 +1476,34 @@
       onRoamingChanged: function () {
         if (engine && engine.refreshHubPets) engine.refreshHubPets();
       },
+      onSwitchPartner: function (targetId) {
+        if (!WorldApp.state || typeof WorldApp.state.setPokemonPartner !== 'function') return;
+        if (WorldApp.state.setPokemonPartner(targetId)) {
+          if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
+            WorldApp.pokemonDex.playPokeCrySafe(targetId);
+          }
+          if (engine && engine.refreshHubPets) engine.refreshHubPets();
+          syncHUD();
+          showToast('⭐ 「' + getPartnerDisplayName(targetId) + '」이(가) 파트너가 되었어요!');
+        }
+      },
       onEvolveRequest: function () {
         if (!WorldApp.state || typeof WorldApp.state.evolvePartnerPet !== 'function') return;
         const res = WorldApp.state.evolvePartnerPet();
         if (!res || !res.ok) return;
+        const notifyEggOutcome = function () {
+          if (res.nextEggUnlocked) {
+            setTimeout(function () {
+              showToast('🥚 축하해요! 허브 둥지에 새로운 신비한 알이 도착했어요!');
+              if (engine && engine.refreshHubPets) engine.refreshHubPets();
+            }, 1600);
+          } else if (res.allCuratedEggsCompleted) {
+            setTimeout(function () {
+              showToast('🏆 대단해요! 5종 특별 3D 포켓몬 육성을 모두 완료했어요!');
+              if (engine && engine.refreshHubPets) engine.refreshHubPets();
+            }, 1600);
+          }
+        };
         if (res.mode === 'evolve') {
           const prevName = getPartnerDisplayName(res.prevId);
           const nextName = getPartnerDisplayName(res.nextId);
@@ -1492,6 +1516,7 @@
             if (engine && engine.refreshHubPets) engine.refreshHubPets();
             const bonusText = res.cashBonus > 0 ? (' (+' + res.cashBonus + ' 캐쉬!)') : '';
             showToast('✨ 와아! 「' + prevName + '」이(가) 「' + nextName + '」으로 진화했어요!' + bonusText);
+            notifyEggOutcome();
           };
           if (engine && engine.playHubEvolution) engine.playHubEvolution(res.prevId, res.nextId, finishEvo);
           else finishEvo();
@@ -1501,6 +1526,7 @@
           syncHUD();
           if (engine && engine.refreshHubPets) engine.refreshHubPets();
           showToast('👑 단짝 레벨 Lv.' + res.bondLevel + ' 달성! 🎁 올림포스 보상 상자 +1개 획득!');
+          notifyEggOutcome();
         }
       },
       onClosed: function () {
@@ -1565,19 +1591,37 @@
     if (!st || !st.egg || !st.egg.active) return;
 
     if (st.canHatch) {
-      const picked = pickEggHatchPokemon();
+      const curatedId = (typeof WorldApp.state.pickNextCuratedEggPokemonId === 'function')
+        ? WorldApp.state.pickNextCuratedEggPokemonId()
+        : null;
+      const pickedId = curatedId != null ? curatedId : pickEggHatchPokemon().id;
       hubEggHatching = true;
       const finishHatch = function () {
         hubEggHatching = false;
-        const hRes = WorldApp.state.hatchHubEgg(picked.id);
+        const hRes = WorldApp.state.hatchHubEgg(pickedId);
         if (hRes && hRes.hatched) {
           if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
-            WorldApp.pokemonDex.playPokeCrySafe(picked.id);
+            WorldApp.pokemonDex.playPokeCrySafe(pickedId);
           }
           if (global.MathBank && global.MathBank.sound) {
             global.MathBank.sound.playVictory();
           }
-          showToast('🎉 알에서 「' + (picked.ko || picked.name || '포켓몬') + '」이(가) 태어났어요! 도감에 등록됐어요!');
+          const stAfter = WorldApp.state.getPetCareState();
+          const roamNow = Array.isArray(stAfter.roamingIds) ? stAfter.roamingIds : [];
+          if (roamNow.length < 2 && pickedId !== stAfter.partnerId && roamNow.indexOf(pickedId) < 0 &&
+              typeof WorldApp.state.setRoamingPets === 'function') {
+            WorldApp.state.setRoamingPets(roamNow.concat([pickedId]));
+          }
+          const hatchedName = getPartnerDisplayName(pickedId);
+          const countText = '(' + hRes.hatchedEggCount + '/' + hRes.totalEggPoolCount + ')';
+          if (Number(pickedId) === 132) {
+            showToast('🎉 3D 특별 알에서 「메타몽」이 태어났어요! 단짝 Lv.2를 달성하면 다음 알이 와요! ' + countText);
+          } else if (hRes.pendingFinalChain && hRes.pendingFinalChain.finalId) {
+            const finalName = getPartnerDisplayName(hRes.pendingFinalChain.finalId);
+            showToast('🎉 3D 특별 알에서 「' + hatchedName + '」이(가) 태어났어요! 「' + finalName + '」까지 진화시키면 다음 알이 와요! ' + countText);
+          } else {
+            showToast('🎉 알에서 「' + hatchedName + '」이(가) 태어났어요! 도감에 등록됐어요!');
+          }
           if (engine && engine.refreshHubPets) engine.refreshHubPets();
           syncHUD();
         }

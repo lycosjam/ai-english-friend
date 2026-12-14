@@ -12,7 +12,7 @@ import { buildHubGroup } from './world/map-hub.js?v=20261209q';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
-import { HubPetsController } from './world/hub-pets.js?v=20261214d';
+import { HubPetsController } from './world/hub-pets.js?v=20261214e';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 

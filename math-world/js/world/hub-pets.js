@@ -6,6 +6,7 @@
    ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { createLabelSprite, toonMat, disposeObject3D } from './three-utils.js?v=20261207l';
+import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from './pokemon-3d-catalog.js?v=20261214e';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -142,6 +143,13 @@ function createEggShellTexture(crackStage) {
   return tex;
 }
 
+function lerpAngle(cur, target, alpha) {
+  let diff = target - cur;
+  while (diff > Math.PI) diff -= Math.PI * 2;
+  while (diff < -Math.PI) diff += Math.PI * 2;
+  return cur + diff * Math.min(1, alpha);
+}
+
 export class HubPetsController {
   constructor(opts = {}) {
     this.playerPivot = opts.playerPivot || null;
@@ -161,6 +169,10 @@ export class HubPetsController {
     // 파트너 상태
     this.partnerId = 25;
     this.loadedPartnerId = 0;
+    this.partnerIs3D = false;
+    this.partnerModel3D = null;
+    this.partnerRaycastMeshes = [];
+    this.partnerYaw = 0;
     this.followMode = true;
     this.hunger = 80;
     this.canEvolve = false;
@@ -187,6 +199,9 @@ export class HubPetsController {
     this.eggActive = true;
     this.crackStage = 0;
     this.canHatch = false;
+    this.pendingFinalChain = null;
+    this.allCuratedEggsHatched = false;
+    this._emptyNestLabelText = '';
     this._eggWiggleTimer = 0;
     this._eggHatchState = null;
 
@@ -359,7 +374,26 @@ export class HubPetsController {
     this.eggLabelReady.position.set(0, 2.05, 0);
     this.eggLabelReady.visible = false;
 
-    this.eggNestGroup.add(this.eggLabelNormal, this.eggLabelReady);
+    // 5/5 완료 시 작은 황금 별/트로피 장식
+    this.eggTrophyGroup = new THREE.Group();
+    this.eggTrophyGroup.position.set(0, 0.25, 0);
+    const trophyBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.18, 0.24, 0.14, 14),
+      toonMat(0xD97706, { rough: 0.45 })
+    );
+    trophyBase.position.y = 0.07;
+    const trophyStar = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.28, 0),
+      toonMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.75 })
+    );
+    trophyStar.position.y = 0.42;
+    this.eggTrophyGroup.add(trophyBase, trophyStar);
+    this.eggTrophyGroup.visible = false;
+    this.eggTrophyStar = trophyStar;
+
+    this.eggLabelEmpty = null;
+
+    this.eggNestGroup.add(this.eggLabelNormal, this.eggLabelReady, this.eggTrophyGroup);
     this.group.add(this.eggNestGroup);
   }
 
@@ -412,6 +446,51 @@ export class HubPetsController {
     tryIndex(0);
   }
 
+  _disposePartner3D() {
+    if (this.partnerModel3D) {
+      if (this.partnerModel3D.group && this.partnerModel3D.group.parent) {
+        this.partnerModel3D.group.parent.remove(this.partnerModel3D.group);
+      }
+      disposePokemon3D(this.partnerModel3D.group);
+      this.partnerModel3D = null;
+    }
+    this.partnerRaycastMeshes = [];
+    this.partnerIs3D = false;
+  }
+
+  _applyPartnerVisual(pokeId) {
+    const targetId = Math.max(1, Math.floor(Number(pokeId) || 25));
+    this._disposePartner3D();
+
+    if (hasPokemon3D(targetId)) {
+      const built = buildPokemon3D(targetId);
+      if (built && built.group) {
+        this.petMesh.visible = false;
+        const hitMeshes = [];
+        built.group.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.userData.hubPetType = 'partner';
+            obj.userData.pokemonId = targetId;
+            if (!obj.userData._isOutline) {
+              hitMeshes.push(obj);
+            }
+          }
+        });
+        this.petScaleGroup.add(built.group);
+        this.partnerModel3D = built;
+        this.partnerRaycastMeshes = hitMeshes;
+        this.partnerIs3D = true;
+        return;
+      }
+    }
+
+    // 2.5D 빌보드 스탠디 폴백
+    this.petMesh.visible = true;
+    this.petMesh.userData.hubPetType = 'partner';
+    this.petMesh.userData.pokemonId = targetId;
+    this._loadPartnerTexture(targetId);
+  }
+
   _loadPartnerTexture(pokeId) {
     const targetId = Math.max(1, Math.floor(Number(pokeId) || 25));
     this._loadTextureFor(targetId, (tex, id) => {
@@ -454,17 +533,45 @@ export class HubPetsController {
     const scaleGroup = new THREE.Group();
     scaleGroup.scale.setScalar(0.90);
 
-    const planeGeo = new THREE.PlaneGeometry(1.55, 1.55);
-    const mat = new THREE.MeshBasicMaterial({
-      color: 0xFFFFFF,
-      transparent: true,
-      alphaTest: 0.08,
-      side: THREE.DoubleSide
-    });
-    const mesh = new THREE.Mesh(planeGeo, mat);
-    mesh.position.y = 0.78;
-    mesh.userData = { hubPetType: 'roaming', pokemonId: id };
-    scaleGroup.add(mesh);
+    let is3D = false;
+    let model3D = null;
+    let mesh = null;
+    let mat = null;
+    let raycastMeshes = [];
+
+    if (hasPokemon3D(id)) {
+      const built = buildPokemon3D(id);
+      if (built && built.group) {
+        is3D = true;
+        model3D = built;
+        built.group.traverse((obj) => {
+          if (obj.isMesh) {
+            obj.userData.hubPetType = 'roaming';
+            obj.userData.pokemonId = id;
+            if (!obj.userData._isOutline) {
+              raycastMeshes.push(obj);
+            }
+          }
+        });
+        scaleGroup.add(built.group);
+      }
+    }
+
+    if (!is3D) {
+      const planeGeo = new THREE.PlaneGeometry(1.55, 1.55);
+      mat = new THREE.MeshBasicMaterial({
+        color: 0xFFFFFF,
+        transparent: true,
+        alphaTest: 0.08,
+        side: THREE.DoubleSide
+      });
+      mesh = new THREE.Mesh(planeGeo, mat);
+      mesh.position.y = 0.78;
+      mesh.userData = { hubPetType: 'roaming', pokemonId: id };
+      scaleGroup.add(mesh);
+      raycastMeshes.push(mesh);
+    }
+
     root.add(scaleGroup);
 
     const shadow = new THREE.Mesh(
@@ -486,6 +593,10 @@ export class HubPetsController {
 
     const entry = {
       pokemonId: id,
+      is3D: is3D,
+      model3D: model3D,
+      raycastMeshes: raycastMeshes,
+      yaw: 0,
       root: root,
       scaleGroup: scaleGroup,
       mesh: mesh,
@@ -504,12 +615,14 @@ export class HubPetsController {
       reactDuration: 0.72
     };
 
-    this._loadTextureFor(id, (tex) => {
-      if (this._roamingEntries.get(id) === entry) {
-        entry.mat.map = tex;
-        entry.mat.needsUpdate = true;
-      }
-    });
+    if (!is3D) {
+      this._loadTextureFor(id, (tex) => {
+        if (this._roamingEntries.get(id) === entry && entry.mat) {
+          entry.mat.map = tex;
+          entry.mat.needsUpdate = true;
+        }
+      });
+    }
 
     return entry;
   }
@@ -517,8 +630,16 @@ export class HubPetsController {
   _disposeRoamingEntry(entry) {
     if (!entry) return;
     this._roamingGroup.remove(entry.root, entry.shadow);
-    try { entry.mesh.geometry.dispose(); } catch (_) {}
-    try { entry.mat.dispose(); } catch (_) {}
+    if (entry.is3D && entry.model3D) {
+      disposePokemon3D(entry.model3D.group);
+      entry.model3D = null;
+    }
+    if (entry.mesh) {
+      try { entry.mesh.geometry.dispose(); } catch (_) {}
+    }
+    if (entry.mat) {
+      try { entry.mat.dispose(); } catch (_) {}
+    }
     try { entry.shadow.geometry.dispose(); } catch (_) {}
     try { entry.shadow.material.dispose(); } catch (_) {}
     try { entry.bubbleMat.dispose(); } catch (_) {}
@@ -645,11 +766,53 @@ export class HubPetsController {
     this.eggLabelNormal.visible = this.eggActive && !this.canHatch;
     this.eggLabelReady.visible = this.eggActive && this.canHatch;
     this.eggAuraRing.visible = this.eggActive && (this.crackStage >= 2 || this.canHatch);
+    this.eggTrophyGroup.visible = !this.eggActive && this.allCuratedEggsHatched;
 
-    const tex = this._getEggTexture(this.crackStage);
-    if (this.eggMat.map !== tex) {
-      this.eggMat.map = tex;
-      this.eggMat.needsUpdate = true;
+    if (this.eggActive) {
+      if (this.eggLabelEmpty) this.eggLabelEmpty.visible = false;
+      const tex = this._getEggTexture(this.crackStage);
+      if (this.eggMat.map !== tex) {
+        this.eggMat.map = tex;
+        this.eggMat.needsUpdate = true;
+      }
+    } else {
+      let emptyText = '';
+      if (this.allCuratedEggsHatched) {
+        emptyText = '🏆 특별 3D 알 5/5 완료!';
+      } else if (this.pendingFinalChain) {
+        if (this.pendingFinalChain.isStandalone) {
+          emptyText = '🥚 메타몽 단짝 Lv.2 시 새 알!';
+        } else {
+          const dex = WorldApp.pokemonDex;
+          const info = (dex && typeof dex.getPokemonById === 'function')
+            ? dex.getPokemonById(this.pendingFinalChain.finalId)
+            : null;
+          const finalName = (info && (info.ko || info.name)) || ('#' + this.pendingFinalChain.finalId);
+          emptyText = '🥚 ' + finalName + ' 진화 시 새 알!';
+        }
+      }
+
+      if (emptyText) {
+        if (!this.eggLabelEmpty || this._emptyNestLabelText !== emptyText) {
+          if (this.eggLabelEmpty) {
+            this.eggNestGroup.remove(this.eggLabelEmpty);
+            disposeObject3D(this.eggLabelEmpty);
+          }
+          this.eggLabelEmpty = createLabelSprite(emptyText, {
+            bg: this.allCuratedEggsHatched ? 'rgba(217, 119, 6, 0.95)' : 'rgba(180, 83, 9, 0.90)',
+            border: '#FDE68A',
+            fg: '#FFFBEB',
+            w: 3.15,
+            h: 0.64
+          });
+          this.eggLabelEmpty.position.set(0, 1.52, 0);
+          this.eggNestGroup.add(this.eggLabelEmpty);
+          this._emptyNestLabelText = emptyText;
+        }
+        this.eggLabelEmpty.visible = true;
+      } else if (this.eggLabelEmpty) {
+        this.eggLabelEmpty.visible = false;
+      }
     }
   }
 
@@ -735,6 +898,8 @@ export class HubPetsController {
       this.eggActive = !!(st.egg && st.egg.active);
       this.crackStage = Number(st.crackStage) || 0;
       this.canHatch = !!st.canHatch;
+      this.pendingFinalChain = st.pendingFinalChain || null;
+      this.allCuratedEggsHatched = !!st.allCuratedEggsHatched;
       this._syncPoops(st.care && st.care.poops);
       this._syncRoamingPets(st.roamingIds);
       if (!this.canFindTreasure && this._activeTreasure) {
@@ -742,9 +907,13 @@ export class HubPetsController {
       }
     }
 
-    if (!this._evoState && (this.loadedPartnerId !== this.partnerId || !this.petMat.map)) {
+    const needsLoad = !this._evoState && (
+      this.loadedPartnerId !== this.partnerId ||
+      (!this.partnerIs3D && !this.petMat.map)
+    );
+    if (needsLoad) {
       this.loadedPartnerId = this.partnerId;
-      this._loadPartnerTexture(this.partnerId);
+      this._applyPartnerVisual(this.partnerId);
     }
 
     this._applyEggVisuals();
@@ -764,9 +933,20 @@ export class HubPetsController {
     for (const entry of this._poopEntries.values()) {
       if (entry && entry.hitMesh && entry.group.visible) list.push(entry.hitMesh);
     }
-    if (!this._evoState && this.petMesh && this.petRoot.visible) list.push(this.petMesh);
+    if (!this._evoState && this.petRoot.visible) {
+      if (this.partnerIs3D && this.partnerRaycastMeshes.length) {
+        for (const m of this.partnerRaycastMeshes) list.push(m);
+      } else if (this.petMesh) {
+        list.push(this.petMesh);
+      }
+    }
     for (const entry of this._roamingEntries.values()) {
-      if (entry && entry.mesh && entry.root.visible) list.push(entry.mesh);
+      if (!entry || !entry.root.visible) continue;
+      if (entry.is3D && entry.raycastMeshes && entry.raycastMeshes.length) {
+        for (const m of entry.raycastMeshes) list.push(m);
+      } else if (entry.mesh) {
+        list.push(entry.mesh);
+      }
     }
     if (this.eggActive && this.eggMesh && this.eggPivot.visible) list.push(this.eggMesh);
     return list;
@@ -1020,6 +1200,8 @@ export class HubPetsController {
 
     // 2) 파트너 이동 AI (따라오기 vs 자유 산책)
     let isMoving = false;
+    let moveDx = 0;
+    let moveDz = 0;
     if (this.playerPivot && this.followMode && (playerMoved || this.playerIdleTimer < 3.0)) {
       const pPos = this.playerPivot.position;
       const yaw = this.playerPivot.rotation.y;
@@ -1033,8 +1215,10 @@ export class HubPetsController {
         isMoving = true;
         const spd = dist > 4.0 ? 6.8 : (dist > 2.0 ? 4.8 : 3.2);
         const move = Math.min(dist, spd * step);
-        this.petPos.x += (dx / dist) * move;
-        this.petPos.z += (dz / dist) * move;
+        moveDx = (dx / dist) * move;
+        moveDz = (dz / dist) * move;
+        this.petPos.x += moveDx;
+        this.petPos.z += moveDz;
         this.petWalkPhase += step * 11.5;
       }
     } else {
@@ -1044,8 +1228,10 @@ export class HubPetsController {
       if (dist > 0.35) {
         isMoving = true;
         const move = Math.min(dist, 1.85 * step);
-        this.petPos.x += (dx / dist) * move;
-        this.petPos.z += (dz / dist) * move;
+        moveDx = (dx / dist) * move;
+        moveDz = (dz / dist) * move;
+        this.petPos.x += moveDx;
+        this.petPos.z += moveDz;
         this.petWalkPhase += step * 8.0;
       } else {
         this.wanderWaitTimer -= step;
@@ -1067,28 +1253,48 @@ export class HubPetsController {
       this.petGrounded = true;
     }
 
-    // 4) 미세 성장 스케일 보간
+    // 4) 미세 성장 스케일 보간 + 3D/2.5D 애니메이션
     this.currentScale += (this.targetScale - this.currentScale) * Math.min(1, step * 5.0);
-    const breathe = Math.sin(t * 3.1) * 0.03;
-    this.petScaleGroup.scale.set(
-      this.currentScale * (1 - breathe * 0.5),
-      this.currentScale * (1 + breathe),
-      this.currentScale
-    );
+    let walkHop = 0;
+    if (this.partnerIs3D && this.partnerModel3D) {
+      this.petScaleGroup.scale.setScalar(this.currentScale);
+      this.petRoot.position.set(this.petPos.x, this.petPos.y, this.petPos.z);
+      animatePokemon3D(this.partnerModel3D, step, t, isMoving);
+    } else {
+      const breathe = Math.sin(t * 3.1) * 0.03;
+      this.petScaleGroup.scale.set(
+        this.currentScale * (1 - breathe * 0.5),
+        this.currentScale * (1 + breathe),
+        this.currentScale
+      );
+      walkHop = (isMoving && this.petGrounded) ? Math.abs(Math.sin(this.petWalkPhase)) * 0.22 : 0;
+      this.petRoot.position.set(this.petPos.x, this.petPos.y + walkHop, this.petPos.z);
+    }
 
-    const walkHop = (isMoving && this.petGrounded) ? Math.abs(Math.sin(this.petWalkPhase)) * 0.22 : 0;
-    this.petRoot.position.set(this.petPos.x, this.petPos.y + walkHop, this.petPos.z);
-
-    // 5) Y축 빌보드 + 쓰다듬기 360도 회전 연출
-    if (camera) {
-      const baseYaw = Math.atan2(camera.position.x - this.petPos.x, camera.position.z - this.petPos.z);
-      let spin = 0;
-      if (this._petReactTimer > 0) {
-        this._petReactTimer = Math.max(0, this._petReactTimer - step);
-        const prog = 1 - (this._petReactTimer / this._petReactDuration);
-        spin = prog * Math.PI * 2;
+    // 5) Y축 방향 회전 (3D: 이동 방향/플레이어 응시, 2.5D: 카메라 빌보드) + 쓰다듬기 360도 회전
+    let spin = 0;
+    if (this._petReactTimer > 0) {
+      this._petReactTimer = Math.max(0, this._petReactTimer - step);
+      const prog = 1 - (this._petReactTimer / this._petReactDuration);
+      spin = prog * Math.PI * 2;
+    }
+    if (!(this._evoState && !this._evoState.swapped)) {
+      if (this.partnerIs3D) {
+        if (isMoving && Math.hypot(moveDx, moveDz) > 0.001) {
+          const targetYaw = Math.atan2(moveDx, moveDz);
+          this.partnerYaw = lerpAngle(this.partnerYaw, targetYaw, step * 10.0);
+        } else if (!isMoving && this.playerPivot) {
+          const pdx = this.playerPivot.position.x - this.petPos.x;
+          const pdz = this.playerPivot.position.z - this.petPos.z;
+          if (Math.hypot(pdx, pdz) <= 4.5) {
+            this.partnerYaw = lerpAngle(this.partnerYaw, Math.atan2(pdx, pdz), step * 6.0);
+          }
+        }
+        this.petScaleGroup.rotation.y = this.partnerYaw + spin;
+      } else if (camera) {
+        const baseYaw = Math.atan2(camera.position.x - this.petPos.x, camera.position.z - this.petPos.z);
+        this.petScaleGroup.rotation.y = baseYaw + spin;
       }
-      this.petScaleGroup.rotation.y = baseYaw + spin;
     }
 
     // 그림자 동기화
@@ -1102,7 +1308,12 @@ export class HubPetsController {
       if (this._heartTimer === 0) this._updateBubbleVisual();
     }
     if (this.bubbleSprite.visible) {
-      this.bubbleSprite.position.y = 1.65 * this.currentScale + 0.35 + Math.sin(t * 4.5) * 0.07;
+      if (this.partnerIs3D && this.partnerModel3D) {
+        const bh = this.partnerModel3D.baseHeight || 1.2;
+        this.bubbleSprite.position.y = (bh + 0.48) * this.currentScale + Math.sin(t * 4.5) * 0.07;
+      } else {
+        this.bubbleSprite.position.y = 1.65 * this.currentScale + 0.35 + Math.sin(t * 4.5) * 0.07;
+      }
     }
 
     // 7) 신비한 알 애니메이션 (흔들림 · 2단계 통통 튐 · 부화 빛기둥)
@@ -1159,6 +1370,14 @@ export class HubPetsController {
       }
       const activeLbl = this.canHatch ? this.eggLabelReady : this.eggLabelNormal;
       if (activeLbl) activeLbl.position.y = 2.02 + Math.sin(t * 2.6) * 0.06;
+    } else {
+      if (this.eggTrophyGroup && this.eggTrophyGroup.visible && this.eggTrophyStar) {
+        this.eggTrophyStar.rotation.y = t * 1.8;
+        this.eggTrophyStar.position.y = 0.42 + Math.sin(t * 3.0) * 0.05;
+      }
+      if (this.eggLabelEmpty && this.eggLabelEmpty.visible) {
+        this.eggLabelEmpty.position.y = 1.52 + Math.sin(t * 2.4) * 0.05;
+      }
     }
 
     // 8) 일일 응가 바닥 반짝임 링 맥동
@@ -1235,7 +1454,7 @@ export class HubPetsController {
           es.swapped = true;
           this.partnerId = es.nextId;
           this.loadedPartnerId = es.nextId;
-          this._loadPartnerTexture(es.nextId);
+          this._applyPartnerVisual(es.nextId);
           this.currentScale = this.targetScale * 1.35;
           this.petVelY = 7.4;
           this.petGrounded = false;
@@ -1316,6 +1535,8 @@ export class HubPetsController {
       for (const entry of allEntries) {
         const isFinder = !!(this._activeTreasure && this._activeTreasure.finderType === 'roaming' && this._activeTreasure.finderId === entry.pokemonId);
         let moving = false;
+        let rMoveDx = 0;
+        let rMoveDz = 0;
 
         if (isFinder) {
           const tx = this._activeTreasure.x - 1.1;
@@ -1326,8 +1547,10 @@ export class HubPetsController {
           if (dist > 0.32) {
             moving = true;
             const move = Math.min(dist, 2.3 * step);
-            entry.pos.x += (dx / dist) * move;
-            entry.pos.z += (dz / dist) * move;
+            rMoveDx = (dx / dist) * move;
+            rMoveDz = (dz / dist) * move;
+            entry.pos.x += rMoveDx;
+            entry.pos.z += rMoveDz;
             entry.walkPhase += step * 8.5;
           }
           if (entry.currentBubbleKey !== '❗') {
@@ -1347,8 +1570,10 @@ export class HubPetsController {
           if (dist > 0.35) {
             moving = true;
             const move = Math.min(dist, 1.65 * step);
-            entry.pos.x += (dx / dist) * move;
-            entry.pos.z += (dz / dist) * move;
+            rMoveDx = (dx / dist) * move;
+            rMoveDz = (dz / dist) * move;
+            entry.pos.x += rMoveDx;
+            entry.pos.z += rMoveDz;
             entry.walkPhase += step * 7.5;
           } else {
             entry.wanderWaitTimer -= step;
@@ -1413,28 +1638,45 @@ export class HubPetsController {
           entry.grounded = true;
         }
 
-        const hop = (moving && entry.grounded)
-          ? Math.abs(Math.sin(entry.walkPhase)) * 0.2
-          : ((isFinder && entry.grounded) ? Math.abs(Math.sin(t * 7.5)) * 0.22 : 0);
-        entry.root.position.set(entry.pos.x, entry.pos.y + hop, entry.pos.z);
+        let spin = 0;
+        if (entry.reactTimer > 0) {
+          entry.reactTimer = Math.max(0, entry.reactTimer - step);
+          spin = (1 - (entry.reactTimer / entry.reactDuration)) * Math.PI * 2;
+        }
 
-        const breatheR = Math.sin(t * 2.9 + entry.pokemonId) * 0.028;
-        entry.scaleGroup.scale.set(0.90 * (1 - breatheR * 0.5), 0.90 * (1 + breatheR), 0.90);
-
-        if (camera) {
-          const baseYaw = Math.atan2(camera.position.x - entry.pos.x, camera.position.z - entry.pos.z);
-          let spin = 0;
-          if (entry.reactTimer > 0) {
-            entry.reactTimer = Math.max(0, entry.reactTimer - step);
-            spin = (1 - (entry.reactTimer / entry.reactDuration)) * Math.PI * 2;
+        let hop = 0;
+        if (entry.is3D && entry.model3D) {
+          entry.root.position.set(entry.pos.x, entry.pos.y, entry.pos.z);
+          entry.scaleGroup.scale.setScalar(0.90);
+          animatePokemon3D(entry.model3D, step, t, moving);
+          if (moving && Math.hypot(rMoveDx, rMoveDz) > 0.001) {
+            entry.yaw = lerpAngle(entry.yaw, Math.atan2(rMoveDx, rMoveDz), step * 9.0);
           }
-          entry.scaleGroup.rotation.y = baseYaw + spin;
+          entry.scaleGroup.rotation.y = entry.yaw + spin;
+        } else {
+          hop = (moving && entry.grounded)
+            ? Math.abs(Math.sin(entry.walkPhase)) * 0.2
+            : ((isFinder && entry.grounded) ? Math.abs(Math.sin(t * 7.5)) * 0.22 : 0);
+          entry.root.position.set(entry.pos.x, entry.pos.y + hop, entry.pos.z);
+
+          const breatheR = Math.sin(t * 2.9 + entry.pokemonId) * 0.028;
+          entry.scaleGroup.scale.set(0.90 * (1 - breatheR * 0.5), 0.90 * (1 + breatheR), 0.90);
+
+          if (camera) {
+            const baseYaw = Math.atan2(camera.position.x - entry.pos.x, camera.position.z - entry.pos.z);
+            entry.scaleGroup.rotation.y = baseYaw + spin;
+          }
         }
 
         entry.shadow.position.set(entry.pos.x, 0.03, entry.pos.z);
         entry.shadow.scale.setScalar(Math.max(0.42, 0.90 * (1 - (entry.pos.y + hop) * 0.22)));
         if (entry.bubbleSprite.visible) {
-          entry.bubbleSprite.position.y = 1.78 + Math.sin(t * 4.5) * 0.07;
+          if (entry.is3D && entry.model3D) {
+            const bh = entry.model3D.baseHeight || 1.2;
+            entry.bubbleSprite.position.y = (bh + 0.48) * 0.90 + Math.sin(t * 4.5) * 0.07;
+          } else {
+            entry.bubbleSprite.position.y = 1.78 + Math.sin(t * 4.5) * 0.07;
+          }
         }
       }
     }
@@ -1446,6 +1688,7 @@ export class HubPetsController {
       disposeObject3D(this._evoState.beam);
       this._evoState = null;
     }
+    this._disposePartner3D();
     this._clearActiveTreasure();
     for (const entry of this._roamingEntries.values()) {
       this._disposeRoamingEntry(entry);

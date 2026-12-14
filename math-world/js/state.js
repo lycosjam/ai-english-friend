@@ -59,7 +59,15 @@
     TREASURE_DAILY_LIMIT: 2,
     TREASURE_MIN_AFFECTION_RATIO: 0.7,
     TREASURE_CASH_REWARD: 10,
-    TREASURE_AFFECTION: 3
+    TREASURE_AFFECTION: 3,
+    CURATED_EGG_POOL: [656, 4, 447, 813, 132],
+    CURATED_EGG_CHAINS: {
+      656: { baseId: 656, chainIds: [656, 657, 658], finalId: 658, isStandalone: false },
+      4:   { baseId: 4,   chainIds: [4, 5, 6],       finalId: 6,   isStandalone: false },
+      447: { baseId: 447, chainIds: [447, 448],      finalId: 448, isStandalone: false },
+      813: { baseId: 813, chainIds: [813, 814, 815], finalId: 815, isStandalone: false },
+      132: { baseId: 132, chainIds: [132],           finalId: 132, isStandalone: true }
+    }
   };
 
   function getTodayDateStr() {
@@ -283,10 +291,26 @@
         daysTended: 0,
         lastDayStr: '',
         hatchedAt: 0,
-        hatchedPokemonId: 0
+        hatchedPokemonId: 0,
+        hatchedBaseIds: [],
+        pendingFinalBaseId: 0
       },
       pets: {}
     };
+  }
+
+  function sanitizeHatchedBaseIds(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const pool = PET_CARE_BALANCE.CURATED_EGG_POOL;
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < rawList.length; i++) {
+      const id = Math.floor(Number(rawList[i]));
+      if (pool.indexOf(id) < 0 || seen.has(id)) continue;
+      seen.add(id);
+      out.push(id);
+    }
+    return out;
   }
 
   function sanitizePetCare(raw) {
@@ -310,6 +334,8 @@
     base.roamingIds = sanitizeRoamingIds(raw.roamingIds);
     base.poops = sanitizeHubPoops(raw.poops);
     if (raw.egg && typeof raw.egg === 'object') {
+      const rawPending = Math.max(0, Math.floor(Number(raw.egg.pendingFinalBaseId) || 0));
+      const validPending = PET_CARE_BALANCE.CURATED_EGG_CHAINS[rawPending] ? rawPending : 0;
       base.egg = {
         active: raw.egg.active !== false,
         warmth: Math.max(0, Math.min(PET_CARE_BALANCE.EGG_GOAL_POINTS, Math.floor(Number(raw.egg.warmth) || 0))),
@@ -317,8 +343,27 @@
         daysTended: Math.max(0, Math.floor(Number(raw.egg.daysTended) || 0)),
         lastDayStr: raw.egg.lastDayStr ? String(raw.egg.lastDayStr) : '',
         hatchedAt: Math.max(0, Math.floor(Number(raw.egg.hatchedAt) || 0)),
-        hatchedPokemonId: Math.max(0, Math.floor(Number(raw.egg.hatchedPokemonId) || 0))
+        hatchedPokemonId: Math.max(0, Math.floor(Number(raw.egg.hatchedPokemonId) || 0)),
+        hatchedBaseIds: sanitizeHatchedBaseIds(raw.egg.hatchedBaseIds),
+        pendingFinalBaseId: validPending
       };
+
+      // 기존 Phase 1~3 세이브 마이그레이션 보정
+      if (!base.egg.active &&
+          PET_CARE_BALANCE.CURATED_EGG_POOL.indexOf(base.egg.hatchedPokemonId) >= 0 &&
+          base.egg.hatchedBaseIds.indexOf(base.egg.hatchedPokemonId) < 0) {
+        base.egg.hatchedBaseIds.push(base.egg.hatchedPokemonId);
+        base.egg.pendingFinalBaseId = base.egg.hatchedPokemonId;
+      } else if (!base.egg.active && base.egg.hatchedBaseIds.length === 0) {
+        base.egg.active = true;
+        base.egg.warmth = 0;
+        base.egg.dailyWarmth = 0;
+        base.egg.daysTended = 0;
+        base.egg.lastDayStr = '';
+        base.egg.hatchedAt = 0;
+        base.egg.hatchedPokemonId = 0;
+        base.egg.pendingFinalBaseId = 0;
+      }
     }
     if (raw.pets && typeof raw.pets === 'object') {
       Object.keys(raw.pets).forEach(function (k) {
@@ -1219,6 +1264,15 @@
       ? !!(pet.affection >= gMeta.affectionGoal && pet.daysTogether >= gMeta.minDaysRequired)
       : !!(pet.affection >= gMeta.affectionGoal);
     const eggMeta = calcEggMeta(care.egg);
+    const hatchedBaseIds = Array.isArray(care.egg.hatchedBaseIds) ? care.egg.hatchedBaseIds : [];
+    const remainingEggPool = PET_CARE_BALANCE.CURATED_EGG_POOL.filter(function (id) {
+      return hatchedBaseIds.indexOf(id) < 0;
+    });
+    const pendingFinalBaseId = Number(care.egg.pendingFinalBaseId) || 0;
+    const pendingFinalChain = PET_CARE_BALANCE.CURATED_EGG_CHAINS[pendingFinalBaseId]
+      ? clone(PET_CARE_BALANCE.CURATED_EGG_CHAINS[pendingFinalBaseId])
+      : null;
+    const allCuratedEggsHatched = remainingEggPool.length === 0 && !care.egg.active && !pendingFinalBaseId;
     const roamingIds = Array.isArray(care.roamingIds) ? care.roamingIds.slice() : [];
     const allHubPetIds = [partnerId].concat(roamingIds);
     const affectionRatio = gMeta.affectionGoal > 0 ? (pet.affection / gMeta.affectionGoal) : 0;
@@ -1241,7 +1295,13 @@
       eggGoal: eggMeta.eggGoal,
       eggMinDays: eggMeta.eggMinDays,
       crackStage: eggMeta.crackStage,
-      canHatch: eggMeta.canHatch
+      canHatch: eggMeta.canHatch,
+      remainingEggPool: remainingEggPool,
+      hatchedEggCount: hatchedBaseIds.length,
+      totalEggPoolCount: PET_CARE_BALANCE.CURATED_EGG_POOL.length,
+      pendingFinalBaseId: pendingFinalBaseId,
+      pendingFinalChain: pendingFinalChain,
+      allCuratedEggsHatched: allCuratedEggsHatched
     };
   }
 
@@ -1359,6 +1419,13 @@
     };
   }
 
+  function pickNextCuratedEggPokemonId() {
+    const st = getPetCareState();
+    const pool = Array.isArray(st.remainingEggPool) ? st.remainingEggPool : [];
+    if (!pool.length) return null;
+    return pool[Math.floor(Math.random() * pool.length)];
+  }
+
   function hatchHubEgg(pokemonId) {
     const synced = syncPetCareClock();
     const pk = synced.pk;
@@ -1377,6 +1444,11 @@
     egg.active = false;
     egg.hatchedAt = now;
     egg.hatchedPokemonId = id;
+    if (!Array.isArray(egg.hatchedBaseIds)) egg.hatchedBaseIds = [];
+    if (PET_CARE_BALANCE.CURATED_EGG_POOL.indexOf(id) >= 0 && egg.hatchedBaseIds.indexOf(id) < 0) {
+      egg.hatchedBaseIds.push(id);
+    }
+    egg.pendingFinalBaseId = PET_CARE_BALANCE.CURATED_EGG_CHAINS[id] ? id : 0;
 
     const isNew = !pk.cards[key];
     if (!pk.cards[key]) {
@@ -1397,13 +1469,24 @@
     };
 
     save();
+    const remainingEggCount = PET_CARE_BALANCE.CURATED_EGG_POOL.filter(function (pid) {
+      return egg.hatchedBaseIds.indexOf(pid) < 0;
+    }).length;
+    const pendingFinalChain = PET_CARE_BALANCE.CURATED_EGG_CHAINS[egg.pendingFinalBaseId]
+      ? clone(PET_CARE_BALANCE.CURATED_EGG_CHAINS[egg.pendingFinalBaseId])
+      : null;
+
     return {
       ok: true,
       hatched: true,
       pokemonId: id,
       isNew: isNew,
       card: clone(pk.cards[key]),
-      totalOwned: Object.keys(pk.cards).length
+      totalOwned: Object.keys(pk.cards).length,
+      remainingEggCount: remainingEggCount,
+      hatchedEggCount: egg.hatchedBaseIds.length,
+      totalEggPoolCount: PET_CARE_BALANCE.CURATED_EGG_POOL.length,
+      pendingFinalChain: pendingFinalChain
     };
   }
 
@@ -1538,6 +1621,38 @@
     const dex = WorldApp.pokemonDex;
     const curPoke = (dex && typeof dex.getPokemonById === 'function') ? dex.getPokemonById(partnerId) : null;
 
+    function tryUnlockNextEggAfterGraduation(graduatedId, isBondLevelUp) {
+      const egg = care.egg;
+      const pendingBase = Number(egg && egg.pendingFinalBaseId) || 0;
+      const chain = pendingBase ? PET_CARE_BALANCE.CURATED_EGG_CHAINS[pendingBase] : null;
+      if (!chain) {
+        return { nextEggUnlocked: false, allCuratedEggsCompleted: false };
+      }
+      const gId = Number(graduatedId);
+      const graduated = (!chain.isStandalone && !isBondLevelUp && gId === chain.finalId) ||
+                        (chain.isStandalone && isBondLevelUp && gId === chain.baseId);
+      if (!graduated) {
+        return { nextEggUnlocked: false, allCuratedEggsCompleted: false };
+      }
+
+      egg.pendingFinalBaseId = 0;
+      const hatched = Array.isArray(egg.hatchedBaseIds) ? egg.hatchedBaseIds : [];
+      const remaining = PET_CARE_BALANCE.CURATED_EGG_POOL.filter(function (id) {
+        return hatched.indexOf(id) < 0;
+      });
+      if (remaining.length > 0) {
+        egg.active = true;
+        egg.warmth = 0;
+        egg.dailyWarmth = 0;
+        egg.daysTended = 0;
+        egg.lastDayStr = '';
+        egg.hatchedAt = 0;
+        egg.hatchedPokemonId = 0;
+        return { nextEggUnlocked: true, allCuratedEggsCompleted: false };
+      }
+      return { nextEggUnlocked: false, allCuratedEggsCompleted: true };
+    }
+
     if (curPoke && curPoke.evoTo) {
       const nextId = Number(curPoke.evoTo);
       const nextPoke = (dex && typeof dex.getPokemonById === 'function') ? dex.getPokemonById(nextId) : null;
@@ -1570,16 +1685,18 @@
       if (isFinalStage) {
         cashBonus = PET_CARE_BALANCE.EVO_FINAL_CASH_BONUS;
         addCash(cashBonus);
-      } else {
-        save();
       }
+      const eggRes = tryUnlockNextEggAfterGraduation(nextId, false);
+      save();
       return {
         ok: true,
         mode: 'evolve',
         prevId: partnerId,
         nextId: nextId,
         isFinalStage: isFinalStage,
-        cashBonus: cashBonus
+        cashBonus: cashBonus,
+        nextEggUnlocked: eggRes.nextEggUnlocked,
+        allCuratedEggsCompleted: eggRes.allCuratedEggsCompleted
       };
     }
 
@@ -1588,13 +1705,16 @@
     prevPet.bondLevel = Math.max(1, Math.floor(Number(prevPet.bondLevel) || 1)) + 1;
     const profile = get();
     profile.pendingBoxes = (Number(profile.pendingBoxes) || 0) + 1;
+    const eggRes = tryUnlockNextEggAfterGraduation(partnerId, true);
     save();
     return {
       ok: true,
       mode: 'bond_level_up',
       partnerId: partnerId,
       bondLevel: prevPet.bondLevel,
-      boxGain: 1
+      boxGain: 1,
+      nextEggUnlocked: eggRes.nextEggUnlocked,
+      allCuratedEggsCompleted: eggRes.allCuratedEggsCompleted
     };
   }
 
@@ -2233,7 +2353,7 @@
     getEnglishTtsRate, setEnglishTtsRate, getPlayLimitMinutes, setPlayLimitMinutes, getPlayTimeStatus,
     tickPlayTime, resetPlayTime, recordArcadeResult, getPokemonState, savePokemonCycle, clearPokemonCycle,
     setPokemonPartner, grantPokemonCard, advancePokemonWordCursor,
-    getPetCareBalance, getPetCareState, petPartner, togglePetFollowMode, warmHubEgg, hatchHubEgg,
+    getPetCareBalance, getPetCareState, petPartner, togglePetFollowMode, warmHubEgg, pickNextCuratedEggPokemonId, hatchHubEgg,
     recordQuizAnswerForBerries, grantBerries, feedPartnerPet, cleanHubPoop,
     evolvePartnerPet, setRoamingPets, claimHubTreasure,
     getActiveDungeon, saveActiveDungeon,
