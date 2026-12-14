@@ -12,7 +12,7 @@ import { buildHubGroup } from './world/map-hub.js?v=20261209q';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
-import { HubPetsController } from './world/hub-pets.js?v=20261214c';
+import { HubPetsController } from './world/hub-pets.js?v=20261214d';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -356,9 +356,18 @@ class WorldEngine3D {
           if (hits.length > 0) {
             const hitObj = hits[0].object;
             const petType = hitObj && hitObj.userData && hitObj.userData.hubPetType;
+            if (petType === 'treasure') {
+              const wPos = hitObj.getWorldPosition(new THREE.Vector3());
+              if (this.cb.onHubTreasureTap) this.cb.onHubTreasureTap(wPos);
+              return;
+            }
             if (petType === 'poop') {
               const wPos = hitObj.getWorldPosition(new THREE.Vector3());
               if (this.cb.onHubPoopTap) this.cb.onHubPoopTap(hitObj.userData.poopId, wPos);
+              return;
+            }
+            if (petType === 'roaming') {
+              if (this.cb.onHubRoamingTap) this.cb.onHubRoamingTap(hitObj.userData.pokemonId);
               return;
             }
             if (petType === 'egg') {
@@ -758,6 +767,23 @@ class WorldEngine3D {
   playHubEggHatch(onDone) {
     if (this.hubPets) this.hubPets.playEggHatch(onDone);
     else if (typeof onDone === 'function') onDone();
+  }
+
+  playHubEvolution(prevId, nextId, onDone) {
+    if (this.hubPets) this.hubPets.playEvolutionCeremony(prevId, nextId, onDone);
+    else if (typeof onDone === 'function') onDone();
+  }
+
+  playHubBondLevelUp() {
+    if (this.hubPets) this.hubPets.playBondLevelUpReaction();
+  }
+
+  playHubRoamingReaction(pokemonId) {
+    if (this.hubPets) this.hubPets.playRoamingReaction(pokemonId);
+  }
+
+  playHubTreasureDig(x, z) {
+    if (this.hubPets) this.hubPets.playTreasureDigReaction(x, z);
   }
 
   dispose() {

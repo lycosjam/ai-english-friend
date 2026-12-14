@@ -126,11 +126,45 @@
         )
         : '';
 
+      const evoToId = st.evoToId ? Number(st.evoToId) : null;
       const evolveHtml = st.canEvolve
-        ? '<div class="pc-evolve-ready">✨ 진화 준비 완료! (다음 업데이트에서 진화 의식 개방)</div>'
-        : (minDays > 0
-          ? '<div class="pc-cond-note">최소 ' + daysTogether + '/' + minDays + '일 함께하기</div>'
-          : '');
+        ? (evoToId
+          ? '<button type="button" class="pet-evo-btn" id="pc-evolve-btn">✨ 지금 진화하기! (→ ' + esc(getPokemonName(evoToId)) + ')</button>'
+          : '<button type="button" class="pet-evo-btn is-bond" id="pc-evolve-btn">👑 단짝 레벨업! (🎁 보상 상자 +1개)</button>')
+        : (evoToId
+          ? '<div class="pc-cond-note">진화 조건: 친밀도 ' + affVal + '/' + affGoal + ' · 함께한 날 ' + daysTogether + '/' + minDays + '일</div>'
+          : '<div class="pc-cond-note">다음 보상 상자까지 친밀도 ' + affVal + '/' + affGoal + '</div>');
+
+      const pkState = WorldApp.state.getPokemonState ? WorldApp.state.getPokemonState() : null;
+      const ownedCards = (pkState && pkState.cards) ? pkState.cards : {};
+      const roamingIds = Array.isArray(st.roamingIds) ? st.roamingIds.slice() : [];
+      const maxExtra = Math.max(0, (bal.MAX_ROAMING_PETS || 3) - 1);
+      const otherIds = Object.keys(ownedCards)
+        .map(function (k) { return Math.floor(Number(k)); })
+        .filter(function (id) { return Number.isFinite(id) && id >= 1 && id !== partnerId; })
+        .sort(function (a, b) { return a - b; });
+
+      let roamListHtml = '';
+      if (otherIds.length === 0) {
+        roamListHtml = '<div class="pet-roam-empty">포켓몬 축구장이나 알 부화로 친구를 모으면 같이 놀 수 있어요!</div>';
+      } else {
+        roamListHtml = '<div class="pet-roam-list">' + otherIds.map(function (id) {
+          const isSel = roamingIds.indexOf(id) >= 0;
+          const rArts = getArtworkUrls(id);
+          const rName = getPokemonName(id);
+          return '<button type="button" class="pet-roam-chip' + (isSel ? ' is-active' : '') + '" data-roam-id="' + id + '">' +
+            (isSel ? '<span class="pet-roam-check">✓</span>' : '') +
+            '<img class="pet-roam-img" src="' + esc(rArts.primary) + '" data-fb="' + esc(rArts.fallback) + '" data-svg="' + esc(rArts.svgFallback) + '" alt="' + esc(rName) + '" />' +
+            '<span class="pet-roam-name">' + esc(rName) + '</span>' +
+          '</button>';
+        }).join('') + '</div>';
+      }
+
+      const roamSectionHtml =
+        '<div class="pet-roam-section">' +
+          '<div class="pet-roam-head">🏝️ 허브 섬 친구 선택 <strong>(' + roamingIds.length + '/' + maxExtra + ')</strong></div>' +
+          roamListHtml +
+        '</div>';
 
       backdrop.innerHTML =
         '<div class="w-modal pet-care-modal" role="dialog" aria-modal="true" aria-label="파트너 돌봄방">' +
@@ -203,6 +237,7 @@
               '</button>' +
             '</div>' +
 
+            roamSectionHtml +
             eggHtml +
           '</div>' +
         '</div>';
@@ -221,9 +256,32 @@
         };
       }
 
+      backdrop.querySelectorAll('.pet-roam-img').forEach(function (rImg) {
+        rImg.onerror = function () {
+          const fb = rImg.getAttribute('data-fb');
+          const svg = rImg.getAttribute('data-svg');
+          if (rImg.dataset.step !== '1' && fb && rImg.src !== fb) {
+            rImg.dataset.step = '1';
+            rImg.src = fb;
+          } else if (svg && rImg.src !== svg) {
+            rImg.onerror = null;
+            rImg.src = svg;
+          }
+        };
+      });
+
       // 닫기 버튼
       const closeBtn = backdrop.querySelector('.w-close-btn');
       if (closeBtn) closeBtn.addEventListener('click', closeModal);
+
+      // 진화 / 단짝 레벨업 버튼
+      const evoBtn = backdrop.querySelector('#pc-evolve-btn');
+      if (evoBtn) {
+        evoBtn.addEventListener('click', function () {
+          closeModal();
+          if (typeof opts.onEvolveRequest === 'function') opts.onEvolveRequest();
+        });
+      }
 
       // 포켓몬 터치 -> 울음소리
       const artBtn = backdrop.querySelector('.pc-art-wrap');
@@ -233,6 +291,32 @@
           triggerHeartPop();
         });
       }
+
+      // 방목 친구 선택 칩
+      backdrop.querySelectorAll('.pet-roam-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          const rid = Math.floor(Number(chip.getAttribute('data-roam-id')));
+          if (!Number.isFinite(rid) || rid < 1) return;
+          const idx = roamingIds.indexOf(rid);
+          let nextIds;
+          if (idx >= 0) {
+            nextIds = roamingIds.filter(function (x) { return x !== rid; });
+          } else {
+            if (roamingIds.length >= maxExtra) {
+              setFeedback('파트너 포함 최대 3마리까지 허브에 나올 수 있어요!', 'warn');
+              return;
+            }
+            nextIds = roamingIds.concat([rid]);
+          }
+          if (WorldApp.state && typeof WorldApp.state.setRoamingPets === 'function') {
+            WorldApp.state.setRoamingPets(nextIds);
+          }
+          feedbackMsg = idx >= 0 ? '🏝️ ' + getPokemonName(rid) + '을(를) 쉬게 해줬어요!' : '🏝️ ' + getPokemonName(rid) + '이(가) 허브 섬에 놀러 나왔어요!';
+          feedbackTone = 'good';
+          render();
+          if (typeof opts.onRoamingChanged === 'function') opts.onRoamingChanged();
+        });
+      });
 
       // 액션 버튼들
       backdrop.querySelectorAll('.pc-action-btn').forEach(function (btn) {

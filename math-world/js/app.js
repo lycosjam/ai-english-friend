@@ -1473,6 +1473,36 @@
       onToggleFollow: function () {
         if (engine && engine.refreshHubPets) engine.refreshHubPets();
       },
+      onRoamingChanged: function () {
+        if (engine && engine.refreshHubPets) engine.refreshHubPets();
+      },
+      onEvolveRequest: function () {
+        if (!WorldApp.state || typeof WorldApp.state.evolvePartnerPet !== 'function') return;
+        const res = WorldApp.state.evolvePartnerPet();
+        if (!res || !res.ok) return;
+        if (res.mode === 'evolve') {
+          const prevName = getPartnerDisplayName(res.prevId);
+          const nextName = getPartnerDisplayName(res.nextId);
+          const finishEvo = function () {
+            if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
+              WorldApp.pokemonDex.playPokeCrySafe(res.nextId);
+            }
+            if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playVictory();
+            syncHUD();
+            if (engine && engine.refreshHubPets) engine.refreshHubPets();
+            const bonusText = res.cashBonus > 0 ? (' (+' + res.cashBonus + ' 캐쉬!)') : '';
+            showToast('✨ 와아! 「' + prevName + '」이(가) 「' + nextName + '」으로 진화했어요!' + bonusText);
+          };
+          if (engine && engine.playHubEvolution) engine.playHubEvolution(res.prevId, res.nextId, finishEvo);
+          else finishEvo();
+        } else if (res.mode === 'bond_level_up') {
+          if (engine && engine.playHubBondLevelUp) engine.playHubBondLevelUp();
+          if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playVictory();
+          syncHUD();
+          if (engine && engine.refreshHubPets) engine.refreshHubPets();
+          showToast('👑 단짝 레벨 Lv.' + res.bondLevel + ' 달성! 🎁 올림포스 보상 상자 +1개 획득!');
+        }
+      },
       onClosed: function () {
         engine.setPaused(false);
         if (engine && engine.refreshHubPets) engine.refreshHubPets();
@@ -1482,6 +1512,33 @@
         syncHUD();
       }
     });
+  }
+
+  function handleHubRoamingTap(pokemonId) {
+    if (engine && engine.playHubRoamingReaction) engine.playHubRoamingReaction(pokemonId);
+    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
+      WorldApp.pokemonDex.playPokeCrySafe(pokemonId);
+    }
+    const name = getPartnerDisplayName(pokemonId);
+    showToast('🐾 ' + name + '이(가) 허브 섬에서 신나게 놀고 있어요!');
+  }
+
+  function handleHubTreasureTap(pos) {
+    if (!WorldApp.state || typeof WorldApp.state.claimHubTreasure !== 'function') return;
+    const res = WorldApp.state.claimHubTreasure();
+    if (!res || !res.ok) return;
+    const tx = pos && Number.isFinite(Number(pos.x)) ? Number(pos.x) : 0;
+    const tz = pos && Number.isFinite(Number(pos.z)) ? Number(pos.z) : 0;
+    if (engine && engine.playHubTreasureDig) engine.playHubTreasureDig(tx, tz);
+    if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
+    syncHUD();
+    const rewardLabel = res.rewardType === 'berry' ? '일반 열매 +1' : '+10 캐쉬';
+    showToast('💎 포켓몬이 숨은 보물을 찾았어요! ' + rewardLabel + ' · 친밀도 +3!');
+    if (res.growthTierUp) {
+      const pk = WorldApp.state.getPokemonState();
+      const name = getPartnerDisplayName(pk && pk.partnerId);
+      showToast('🌱 우와! ' + name + '이(가) 한 뼘 더 쑥쑥 자랐어요!');
+    }
   }
 
   function handleHubPoopTap(poopId, pos) {
@@ -1562,6 +1619,8 @@
       onHubPetTap: handleHubPetTap,
       onHubPoopTap: handleHubPoopTap,
       onHubEggTap: handleHubEggTap,
+      onHubRoamingTap: handleHubRoamingTap,
+      onHubTreasureTap: handleHubTreasureTap,
       onEnterMyHome: openMyHome,
       onEnterMergeRpg: openMergeRpg,
       onOpenArcade: openArcadeLobby,

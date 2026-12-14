@@ -1,7 +1,8 @@
 /* =========================================================
-   js/world/hub-pets.js · 허브 섬 3D 파트너 포켓몬 & 신비한 알 둥지 컨트롤러 (Phase 1)
+   js/world/hub-pets.js · 허브 섬 3D 파트너 포켓몬 & 신비한 알 둥지 컨트롤러 (Phase 1~3)
    - 파트너 포켓몬 2.5D 빌보드 스탠디 · 미세 성장(3단계) · 산책/따라오기 AI · 점프 동기화
    - 신비한 알 둥지 (3.9, 0, 3.6) · 온기 실금 3단계 · 부화 빛기둥 연출
+   - 최대 3마리 동시 방목 · 진화 의식 3D 빛기둥 연출 · 단짝 레벨업 · 보물 냄새 미니 이벤트
    ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { createLabelSprite, toonMat, disposeObject3D } from './three-utils.js?v=20261207l';
@@ -9,6 +10,15 @@ import { createLabelSprite, toonMat, disposeObject3D } from './three-utils.js?v=
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
 export const HUB_EGG_NEST_POS = { x: 3.9, z: 3.6 };
+
+const HUB_TREASURE_SPOTS = [
+  { x: -6.8, z: 3.4 },
+  { x: -5.4, z: -2.2 },
+  { x: 6.2, z: -2.6 },
+  { x: 7.0, z: 2.2 },
+  { x: -2.2, z: 8.2 },
+  { x: 2.6, z: 8.0 }
+];
 
 function createBubbleTexture(emoji) {
   const cvs = document.createElement('canvas');
@@ -187,6 +197,22 @@ export class HubPetsController {
     this.group.add(this._poopsGroup);
     this._flyingBerries = [];
 
+    // Phase 3: 최대 3마리 방목 · 진화 의식 · 단짝 레벨업 · 보물 냄새 이벤트
+    this._roamingEntries = new Map();
+    this._roamingGroup = new THREE.Group();
+    this._roamingGroup.name = 'HubRoamingPetsGroup';
+    this.group.add(this._roamingGroup);
+
+    this._evoState = null;
+    this._bondJumpCount = 0;
+
+    this.canFindTreasure = false;
+    this._treasureTimer = 12.0;
+    this._activeTreasure = null;
+    this._treasureGroup = new THREE.Group();
+    this._treasureGroup.name = 'HubTreasureGroup';
+    this.group.add(this._treasureGroup);
+
     this._buildPartnerStandee();
     this._buildEggNest();
     this.refreshFromState();
@@ -352,12 +378,10 @@ export class HubPetsController {
     return this._bubbleTexCache.get(emoji);
   }
 
-  _loadPartnerTexture(pokeId) {
+  _loadTextureFor(pokeId, onLoaded) {
     const id = Math.max(1, Math.floor(Number(pokeId) || 25));
     if (this._texCache.has(id)) {
-      const cached = this._texCache.get(id);
-      this.petMat.map = cached;
-      this.petMat.needsUpdate = true;
+      if (typeof onLoaded === 'function') onLoaded(this._texCache.get(id), id);
       return;
     }
 
@@ -377,10 +401,7 @@ export class HubPetsController {
         (tex) => {
           tex.colorSpace = THREE.SRGBColorSpace;
           this._texCache.set(id, tex);
-          if (this.partnerId === id) {
-            this.petMat.map = tex;
-            this.petMat.needsUpdate = true;
-          }
+          if (typeof onLoaded === 'function') onLoaded(tex, id);
         },
         undefined,
         () => {
@@ -391,9 +412,20 @@ export class HubPetsController {
     tryIndex(0);
   }
 
+  _loadPartnerTexture(pokeId) {
+    const targetId = Math.max(1, Math.floor(Number(pokeId) || 25));
+    this._loadTextureFor(targetId, (tex, id) => {
+      if (this.partnerId === id) {
+        this.petMat.map = tex;
+        this.petMat.needsUpdate = true;
+      }
+    });
+  }
+
   _updateBubbleVisual() {
     let key = '';
-    if (this._heartTimer > 0) key = '💕';
+    if (this._activeTreasure && this._activeTreasure.finderType === 'partner') key = '❗';
+    else if (this._heartTimer > 0) key = '💕';
     else if (this.canEvolve) key = '✨';
     else if (this.hunger <= 35) key = '🍎';
 
@@ -407,6 +439,205 @@ export class HubPetsController {
     this.bubbleMat.map = this._getBubbleTexture(key);
     this.bubbleMat.needsUpdate = true;
     this.bubbleSprite.visible = true;
+  }
+
+  _createRoamingEntry(pokemonId, slotIndex) {
+    const id = Math.max(1, Math.floor(Number(pokemonId) || 1));
+    const startAngle = (slotIndex === 0 ? 0.8 : -0.9) + Math.random() * 0.4;
+    const startX = Math.max(-8.5, Math.min(8.5, Math.sin(startAngle) * 4.2));
+    const startZ = Math.max(-5.0, Math.min(8.0, Math.cos(startAngle) * 4.2 + 1.5));
+
+    const root = new THREE.Group();
+    root.name = 'HubRoamingPet_' + id;
+    root.position.set(startX, 0, startZ);
+
+    const scaleGroup = new THREE.Group();
+    scaleGroup.scale.setScalar(0.90);
+
+    const planeGeo = new THREE.PlaneGeometry(1.55, 1.55);
+    const mat = new THREE.MeshBasicMaterial({
+      color: 0xFFFFFF,
+      transparent: true,
+      alphaTest: 0.08,
+      side: THREE.DoubleSide
+    });
+    const mesh = new THREE.Mesh(planeGeo, mat);
+    mesh.position.y = 0.78;
+    mesh.userData = { hubPetType: 'roaming', pokemonId: id };
+    scaleGroup.add(mesh);
+    root.add(scaleGroup);
+
+    const shadow = new THREE.Mesh(
+      new THREE.CircleGeometry(0.50, 18),
+      new THREE.MeshBasicMaterial({ color: 0x0F172A, transparent: true, opacity: 0.22 })
+    );
+    shadow.rotation.x = -Math.PI / 2;
+    shadow.position.set(startX, 0.03, startZ);
+
+    const bubbleMat = new THREE.SpriteMaterial({ transparent: true, depthTest: false });
+    const bubbleSprite = new THREE.Sprite(bubbleMat);
+    bubbleSprite.scale.set(0.64, 0.64, 1);
+    bubbleSprite.position.set(0, 1.82, 0);
+    bubbleSprite.renderOrder = 12;
+    bubbleSprite.visible = false;
+    root.add(bubbleSprite);
+
+    this._roamingGroup.add(root, shadow);
+
+    const entry = {
+      pokemonId: id,
+      root: root,
+      scaleGroup: scaleGroup,
+      mesh: mesh,
+      mat: mat,
+      shadow: shadow,
+      bubbleMat: bubbleMat,
+      bubbleSprite: bubbleSprite,
+      currentBubbleKey: '',
+      pos: new THREE.Vector3(startX, 0, startZ),
+      velY: 0,
+      grounded: true,
+      walkPhase: Math.random() * Math.PI * 2,
+      wanderTarget: new THREE.Vector3(startX, 0, startZ),
+      wanderWaitTimer: 0.8 + Math.random() * 1.8,
+      reactTimer: 0,
+      reactDuration: 0.72
+    };
+
+    this._loadTextureFor(id, (tex) => {
+      if (this._roamingEntries.get(id) === entry) {
+        entry.mat.map = tex;
+        entry.mat.needsUpdate = true;
+      }
+    });
+
+    return entry;
+  }
+
+  _disposeRoamingEntry(entry) {
+    if (!entry) return;
+    this._roamingGroup.remove(entry.root, entry.shadow);
+    try { entry.mesh.geometry.dispose(); } catch (_) {}
+    try { entry.mat.dispose(); } catch (_) {}
+    try { entry.shadow.geometry.dispose(); } catch (_) {}
+    try { entry.shadow.material.dispose(); } catch (_) {}
+    try { entry.bubbleMat.dispose(); } catch (_) {}
+  }
+
+  _syncRoamingPets(roamingIds) {
+    const list = Array.isArray(roamingIds) ? roamingIds : [];
+    const activeIds = new Set();
+    let idx = 0;
+    for (const rawId of list) {
+      const id = Math.floor(Number(rawId));
+      if (!Number.isFinite(id) || id < 1 || id === this.partnerId) continue;
+      activeIds.add(id);
+      if (!this._roamingEntries.has(id)) {
+        this._roamingEntries.set(id, this._createRoamingEntry(id, idx));
+      }
+      idx++;
+    }
+    for (const [id, entry] of this._roamingEntries.entries()) {
+      if (!activeIds.has(id)) {
+        if (this._activeTreasure && this._activeTreasure.finderType === 'roaming' && this._activeTreasure.finderId === id) {
+          this._activeTreasure.finderType = 'partner';
+          this._activeTreasure.finderId = this.partnerId;
+          this._updateBubbleVisual();
+        }
+        this._disposeRoamingEntry(entry);
+        this._roamingEntries.delete(id);
+      }
+    }
+  }
+
+  _spawnTreasureSpot() {
+    if (this._activeTreasure) return;
+    const candidates = HUB_TREASURE_SPOTS.filter((spot) => {
+      for (const p of this._poopEntries.values()) {
+        if (p && p.group && Math.hypot(p.group.position.x - spot.x, p.group.position.z - spot.z) < 1.5) {
+          return false;
+        }
+      }
+      return true;
+    });
+    const pool = candidates.length ? candidates : HUB_TREASURE_SPOTS;
+    const spot = pool[Math.floor(Math.random() * pool.length)];
+
+    const grp = new THREE.Group();
+    grp.name = 'HubTreasureSpot';
+    grp.position.set(spot.x, 0, spot.z);
+
+    const mound = new THREE.Mesh(
+      new THREE.ConeGeometry(0.46, 0.34, 14),
+      toonMat(0xD97706, { rough: 0.72, emissive: 0x92400E, emissiveIntensity: 0.25 })
+    );
+    mound.position.y = 0.17;
+    mound.castShadow = true;
+
+    const gem = new THREE.Mesh(
+      new THREE.OctahedronGeometry(0.18, 0),
+      toonMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.9 })
+    );
+    gem.position.y = 0.42;
+
+    const ringMat = toonMat(0xFEF08A, {
+      emissive: 0xFACC15,
+      emissiveIntensity: 0.95,
+      transparent: true,
+      opacity: 0.88
+    });
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.06, 8, 24), ringMat);
+    ring.rotation.x = Math.PI / 2;
+    ring.position.y = 0.06;
+
+    const hitMesh = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.7, 0.75, 1.0, 12),
+      new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })
+    );
+    hitMesh.position.y = 0.5;
+    hitMesh.userData = { hubPetType: 'treasure' };
+
+    grp.add(mound, gem, ring, hitMesh);
+    this._treasureGroup.add(grp);
+
+    // 방목 친구가 있으면 첫 번째 방목 친구, 없으면 파트너가 보물 냄새를 맡음
+    let finderType = 'partner';
+    let finderId = this.partnerId;
+    if (this._roamingEntries.size > 0) {
+      const firstEntry = this._roamingEntries.values().next().value;
+      if (firstEntry) {
+        finderType = 'roaming';
+        finderId = firstEntry.pokemonId;
+      }
+    }
+
+    this._activeTreasure = {
+      x: spot.x,
+      z: spot.z,
+      group: grp,
+      gem: gem,
+      ring: ring,
+      ringMat: ringMat,
+      hitMesh: hitMesh,
+      finderType: finderType,
+      finderId: finderId
+    };
+    this._updateBubbleVisual();
+  }
+
+  _clearActiveTreasure() {
+    if (!this._activeTreasure) return;
+    const tr = this._activeTreasure;
+    this._activeTreasure = null;
+    this._treasureGroup.remove(tr.group);
+    disposeObject3D(tr.group);
+    for (const entry of this._roamingEntries.values()) {
+      if (entry.currentBubbleKey === '❗') {
+        entry.currentBubbleKey = '';
+        entry.bubbleSprite.visible = false;
+      }
+    }
+    this._updateBubbleVisual();
   }
 
   _applyEggVisuals() {
@@ -493,18 +724,25 @@ export class HubPetsController {
       : null;
 
     if (st) {
-      this.partnerId = st.partnerId || 25;
+      if (!this._evoState) {
+        this.partnerId = st.partnerId || 25;
+      }
       this.targetScale = Number(st.stageScale) || 0.82;
       this.followMode = !(st.care && st.care.followMode === false);
       this.hunger = st.pet ? Number(st.pet.hunger) : 80;
       this.canEvolve = !!st.canEvolve;
+      this.canFindTreasure = !!st.canFindTreasure;
       this.eggActive = !!(st.egg && st.egg.active);
       this.crackStage = Number(st.crackStage) || 0;
       this.canHatch = !!st.canHatch;
       this._syncPoops(st.care && st.care.poops);
+      this._syncRoamingPets(st.roamingIds);
+      if (!this.canFindTreasure && this._activeTreasure) {
+        this._clearActiveTreasure();
+      }
     }
 
-    if (this.loadedPartnerId !== this.partnerId || !this.petMat.map) {
+    if (!this._evoState && (this.loadedPartnerId !== this.partnerId || !this.petMat.map)) {
       this.loadedPartnerId = this.partnerId;
       this._loadPartnerTexture(this.partnerId);
     }
@@ -520,10 +758,16 @@ export class HubPetsController {
   getRaycastTargets() {
     if (!this.group.visible) return [];
     const list = [];
+    if (this._activeTreasure && this._activeTreasure.hitMesh && this._activeTreasure.group.visible) {
+      list.push(this._activeTreasure.hitMesh);
+    }
     for (const entry of this._poopEntries.values()) {
       if (entry && entry.hitMesh && entry.group.visible) list.push(entry.hitMesh);
     }
-    if (this.petMesh && this.petRoot.visible) list.push(this.petMesh);
+    if (!this._evoState && this.petMesh && this.petRoot.visible) list.push(this.petMesh);
+    for (const entry of this._roamingEntries.values()) {
+      if (entry && entry.mesh && entry.root.visible) list.push(entry.mesh);
+    }
     if (this.eggActive && this.eggMesh && this.eggPivot.visible) list.push(this.eggMesh);
     return list;
   }
@@ -618,6 +862,77 @@ export class HubPetsController {
     };
     this.hatchBeam.visible = true;
     this.hatchBeamMat.opacity = 0.1;
+  }
+
+  playEvolutionCeremony(prevId, nextId, onDone) {
+    if (this._evoState) return;
+    const targetNextId = Math.max(1, Math.floor(Number(nextId) || this.partnerId));
+    // 진화 후 텍스처 미리 로드
+    this._loadTextureFor(targetNextId, null);
+
+    const beamMat = new THREE.MeshBasicMaterial({
+      color: 0xFEF08A,
+      transparent: true,
+      opacity: 0.12,
+      side: THREE.DoubleSide,
+      depthWrite: false
+    });
+    const beam = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.45, 0.98, 6.8, 22, 1, true),
+      beamMat
+    );
+    beam.position.set(this.petPos.x, 3.4, this.petPos.z);
+    this.group.add(beam);
+
+    this._evoState = {
+      prevId: prevId,
+      nextId: targetNextId,
+      elapsed: 0,
+      swapAt: 0.7,
+      duration: 1.35,
+      swapped: false,
+      beam: beam,
+      beamMat: beamMat,
+      onDone: typeof onDone === 'function' ? onDone : () => {}
+    };
+  }
+
+  playBondLevelUpReaction() {
+    this._bondJumpCount = 1;
+    this.petVelY = 7.2;
+    this.petGrounded = false;
+    this._heartTimer = 2.6;
+    this._updateBubbleVisual();
+    this.spawnBurst(this.petPos.x, this.petPos.y + 1.15, this.petPos.z, 0xFACC15, 22);
+    this.spawnBurst(this.petPos.x, this.petPos.y + 1.0, this.petPos.z, 0xF472B6, 18);
+    if (typeof window.confetti === 'function') {
+      try {
+        window.confetti({ particleCount: 55, spread: 70, origin: { y: 0.56 } });
+      } catch (_) {}
+    }
+  }
+
+  playRoamingReaction(pokemonId) {
+    const id = Math.floor(Number(pokemonId));
+    const entry = this._roamingEntries.get(id);
+    if (!entry) return;
+    entry.reactTimer = entry.reactDuration;
+    if (entry.grounded) {
+      entry.velY = 6.4;
+      entry.grounded = false;
+    }
+    this.spawnBurst(entry.pos.x, entry.pos.y + 0.95, entry.pos.z, 0xF472B6, 12);
+  }
+
+  playTreasureDigReaction(x, z) {
+    const tx = Number.isFinite(Number(x)) ? Number(x) : (this._activeTreasure ? this._activeTreasure.x : 0);
+    const tz = Number.isFinite(Number(z)) ? Number(z) : (this._activeTreasure ? this._activeTreasure.z : 0);
+    this.spawnBurst(tx, 0.6, tz, 0xFACC15, 20);
+    this.spawnBurst(tx, 0.8, tz, 0x38BDF8, 14);
+    this.spawnBurst(tx, 0.7, tz, 0xFFFFFF, 10);
+    this._clearActiveTreasure();
+    this._treasureTimer = 24.0;
+    this.refreshFromState();
   }
 
   _resolvePetCollisions() {
@@ -901,9 +1216,242 @@ export class HubPetsController {
         }
       }
     }
+
+    // 10) 진화 의식 3D 연출
+    if (this._evoState) {
+      const es = this._evoState;
+      es.elapsed += step;
+      es.beam.position.set(this.petPos.x, 3.4, this.petPos.z);
+      es.beam.rotation.y = es.elapsed * 4.5;
+
+      if (!es.swapped) {
+        const pre = Math.min(1, es.elapsed / es.swapAt);
+        es.beamMat.opacity = 0.15 + pre * 0.72;
+        es.beam.scale.set(0.8 + pre * 0.65, 1, 0.8 + pre * 0.65);
+        this.petScaleGroup.rotation.y += step * (6 + pre * 26);
+        this.petRoot.position.y = Math.abs(Math.sin(es.elapsed * (12 + pre * 14))) * (0.28 + pre * 0.35);
+
+        if (es.elapsed >= es.swapAt) {
+          es.swapped = true;
+          this.partnerId = es.nextId;
+          this.loadedPartnerId = es.nextId;
+          this._loadPartnerTexture(es.nextId);
+          this.currentScale = this.targetScale * 1.35;
+          this.petVelY = 7.4;
+          this.petGrounded = false;
+          this.spawnBurst(this.petPos.x, this.petPos.y + 1.2, this.petPos.z, 0xFACC15, 28);
+          this.spawnBurst(this.petPos.x, this.petPos.y + 1.35, this.petPos.z, 0xFFFFFF, 18);
+          this.spawnBurst(this.petPos.x, this.petPos.y + 1.0, this.petPos.z, 0x38BDF8, 16);
+          if (typeof window.confetti === 'function') {
+            try {
+              window.confetti({ particleCount: 70, spread: 80, origin: { y: 0.55 } });
+            } catch (_) {}
+          }
+        }
+      } else {
+        const post = Math.min(1, (es.elapsed - es.swapAt) / Math.max(0.1, es.duration - es.swapAt));
+        es.beamMat.opacity = Math.max(0, (1 - post) * 0.85);
+        es.beam.scale.set(1.45 - post * 0.3, 1, 1.45 - post * 0.3);
+        if (es.elapsed >= es.duration) {
+          const doneCb = es.onDone;
+          this.group.remove(es.beam);
+          disposeObject3D(es.beam);
+          this._evoState = null;
+          doneCb();
+        }
+      }
+    }
+
+    // 11) 단짝 레벨업 2연속 점프
+    if (this._bondJumpCount > 0 && this.petGrounded && !this._evoState) {
+      this._bondJumpCount -= 1;
+      this.petVelY = 6.8;
+      this.petGrounded = false;
+    }
+
+    // 12) 보물 냄새 이벤트 스폰 및 반짝임
+    if (this.canFindTreasure && !this._activeTreasure && !this._evoState) {
+      this._treasureTimer -= step;
+      if (this._treasureTimer <= 0) {
+        this._spawnTreasureSpot();
+        this._treasureTimer = 24.0;
+      }
+    }
+    if (this._activeTreasure) {
+      const tr = this._activeTreasure;
+      if (tr.gem) {
+        tr.gem.rotation.y = t * 2.6;
+        tr.gem.position.y = 0.42 + Math.sin(t * 4.0) * 0.06;
+      }
+      if (tr.ring) {
+        tr.ring.rotation.z = t * 1.8;
+        tr.ring.scale.setScalar(1 + Math.sin(t * 4.5) * 0.1);
+      }
+      if (tr.ringMat) {
+        tr.ringMat.emissiveIntensity = 0.7 + Math.sin(t * 5.2) * 0.3;
+      }
+      // 파트너가 보물 발견자일 경우 보물 옆 1.1m로 이동 후 통통 뜀
+      if (tr.finderType === 'partner' && !this._evoState) {
+        const dx = (tr.x - 1.1) - this.petPos.x;
+        const dz = tr.z - this.petPos.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist > 0.35) {
+          const move = Math.min(dist, 2.4 * step);
+          this.petPos.x += (dx / dist) * move;
+          this.petPos.z += (dz / dist) * move;
+          this._resolvePetCollisions();
+          this.petRoot.position.x = this.petPos.x;
+          this.petRoot.position.z = this.petPos.z;
+          this.petShadow.position.set(this.petPos.x, 0.03, this.petPos.z);
+        } else if (this.petGrounded) {
+          this.petRoot.position.y = this.petPos.y + Math.abs(Math.sin(t * 7.5)) * 0.22;
+        }
+      }
+    }
+
+    // 13) 최대 2마리 추가 방목 친구 산책 & 회피 AI
+    if (this._roamingEntries.size > 0) {
+      const allEntries = Array.from(this._roamingEntries.values());
+      const lim = Math.max(2, this.bounds - 0.85);
+      for (const entry of allEntries) {
+        const isFinder = !!(this._activeTreasure && this._activeTreasure.finderType === 'roaming' && this._activeTreasure.finderId === entry.pokemonId);
+        let moving = false;
+
+        if (isFinder) {
+          const tx = this._activeTreasure.x - 1.1;
+          const tz = this._activeTreasure.z;
+          const dx = tx - entry.pos.x;
+          const dz = tz - entry.pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.32) {
+            moving = true;
+            const move = Math.min(dist, 2.3 * step);
+            entry.pos.x += (dx / dist) * move;
+            entry.pos.z += (dz / dist) * move;
+            entry.walkPhase += step * 8.5;
+          }
+          if (entry.currentBubbleKey !== '❗') {
+            entry.currentBubbleKey = '❗';
+            entry.bubbleMat.map = this._getBubbleTexture('❗');
+            entry.bubbleMat.needsUpdate = true;
+            entry.bubbleSprite.visible = true;
+          }
+        } else {
+          if (entry.currentBubbleKey === '❗') {
+            entry.currentBubbleKey = '';
+            entry.bubbleSprite.visible = false;
+          }
+          const dx = entry.wanderTarget.x - entry.pos.x;
+          const dz = entry.wanderTarget.z - entry.pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (dist > 0.35) {
+            moving = true;
+            const move = Math.min(dist, 1.65 * step);
+            entry.pos.x += (dx / dist) * move;
+            entry.pos.z += (dz / dist) * move;
+            entry.walkPhase += step * 7.5;
+          } else {
+            entry.wanderWaitTimer -= step;
+            if (entry.wanderWaitTimer <= 0) {
+              this._pickNewWanderTarget();
+              entry.wanderTarget.copy(this.wanderTarget);
+              entry.wanderWaitTimer = 2.4 + Math.random() * 3.0;
+            }
+          }
+        }
+
+        // 건물·알 둥지·다른 포켓몬(최소 1.4m) 회피
+        const r = 0.55;
+        let px = entry.pos.x;
+        let pz = entry.pos.z;
+        for (const c of this.colliders) {
+          const minX = c.minX - r, maxX = c.maxX + r, minZ = c.minZ - r, maxZ = c.maxZ + r;
+          if (px > minX && px < maxX && pz > minZ && pz < maxZ) {
+            const dL = px - minX, dR = maxX - px, dF = pz - minZ, dB = maxZ - pz;
+            const m = Math.min(dL, dR, dF, dB);
+            if (m === dL) px = minX;
+            else if (m === dR) px = maxX;
+            else if (m === dF) pz = minZ;
+            else pz = maxZ;
+          }
+        }
+        const edx = px - HUB_EGG_NEST_POS.x;
+        const edz = pz - HUB_EGG_NEST_POS.z;
+        const edist = Math.hypot(edx, edz);
+        if (edist < 1.25 && edist > 0.001) {
+          px = HUB_EGG_NEST_POS.x + (edx / edist) * 1.25;
+          pz = HUB_EGG_NEST_POS.z + (edz / edist) * 1.25;
+        }
+        // 파트너와 최소 1.4m 간격
+        const pdx = px - this.petPos.x;
+        const pdz = pz - this.petPos.z;
+        const pdist = Math.hypot(pdx, pdz);
+        if (pdist < 1.4 && pdist > 0.001) {
+          px = this.petPos.x + (pdx / pdist) * 1.4;
+          pz = this.petPos.z + (pdz / pdist) * 1.4;
+        }
+        // 다른 방목 친구와 최소 1.4m 간격
+        for (const other of allEntries) {
+          if (other === entry) continue;
+          const odx = px - other.pos.x;
+          const odz = pz - other.pos.z;
+          const odist = Math.hypot(odx, odz);
+          if (odist < 1.4 && odist > 0.001) {
+            px = other.pos.x + (odx / odist) * 1.4;
+            pz = other.pos.z + (odz / odist) * 1.4;
+          }
+        }
+        entry.pos.x = Math.max(-lim, Math.min(lim, px));
+        entry.pos.z = Math.max(-lim, Math.min(lim, pz));
+
+        // 중력 & 점프
+        entry.velY -= 22.0 * step;
+        entry.pos.y += entry.velY * step;
+        if (entry.pos.y <= 0) {
+          entry.pos.y = 0;
+          entry.velY = 0;
+          entry.grounded = true;
+        }
+
+        const hop = (moving && entry.grounded)
+          ? Math.abs(Math.sin(entry.walkPhase)) * 0.2
+          : ((isFinder && entry.grounded) ? Math.abs(Math.sin(t * 7.5)) * 0.22 : 0);
+        entry.root.position.set(entry.pos.x, entry.pos.y + hop, entry.pos.z);
+
+        const breatheR = Math.sin(t * 2.9 + entry.pokemonId) * 0.028;
+        entry.scaleGroup.scale.set(0.90 * (1 - breatheR * 0.5), 0.90 * (1 + breatheR), 0.90);
+
+        if (camera) {
+          const baseYaw = Math.atan2(camera.position.x - entry.pos.x, camera.position.z - entry.pos.z);
+          let spin = 0;
+          if (entry.reactTimer > 0) {
+            entry.reactTimer = Math.max(0, entry.reactTimer - step);
+            spin = (1 - (entry.reactTimer / entry.reactDuration)) * Math.PI * 2;
+          }
+          entry.scaleGroup.rotation.y = baseYaw + spin;
+        }
+
+        entry.shadow.position.set(entry.pos.x, 0.03, entry.pos.z);
+        entry.shadow.scale.setScalar(Math.max(0.42, 0.90 * (1 - (entry.pos.y + hop) * 0.22)));
+        if (entry.bubbleSprite.visible) {
+          entry.bubbleSprite.position.y = 1.78 + Math.sin(t * 4.5) * 0.07;
+        }
+      }
+    }
   }
 
   dispose() {
+    if (this._evoState && this._evoState.beam) {
+      this.group.remove(this._evoState.beam);
+      disposeObject3D(this._evoState.beam);
+      this._evoState = null;
+    }
+    this._clearActiveTreasure();
+    for (const entry of this._roamingEntries.values()) {
+      this._disposeRoamingEntry(entry);
+    }
+    this._roamingEntries.clear();
+
     for (const fb of this._flyingBerries) {
       if (fb && fb.mesh) {
         this.group.remove(fb.mesh);
