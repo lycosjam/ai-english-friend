@@ -1,7 +1,6 @@
 /* =========================================================
    js/ui/tab-inapp.js · 2탭: 인앱풀기 (출제 탭 설정 즉시 전체화면 연동 · 세로/가로 반응형 · 중도 저장)
-   - 출제 탭의 상단 학습 단계 프리셋 및 중단 펼침메뉴(연산·원리연산·단원·차시·오답) 설정을 그대로 반영
-   - 원리·전략 연산 2단계 가이드(중간 과정 → 최종 답) 및 2가지 방법 비교 도판 표시 지원
+   - 출제 탭의 상단 학습 단계 프리셋 및 중단 펼침메뉴(연산·단원·차시·오답) 설정을 그대로 반영
    - 하단 '인앱풀기' 탭 클릭 시 즉시 꽉 찬 전체화면(세로모드/가로모드 자동 최적화)으로 문제풀이 시작
    - 매 실행마다 새로운 랜덤 시드로 문항 생성 (학습지 PDF 출제와 동일 엔진)
    - 완료 또는 중도 종료 시 지금까지 제출·채점한 문항만 오답노트와 통계 표에 자동 기록
@@ -331,100 +330,6 @@
     return false;
   }
 
-  function isMatchValue(userAns, expected) {
-    const u = normalizeAns(userAns);
-    const e = normalizeAns(expected);
-    if (!u || !e) return false;
-    if (u === e) return true;
-    if (/^\d+$/.test(u) && /^\d+$/.test(e) && Number(u) === Number(e)) return true;
-    return false;
-  }
-
-  const COACH_VOICE_KEY = 'mathbank_principle_coach_voice_v1';
-
-  const FS_ENTER_SVG = '<svg class="ia-fs-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3H5a2 2 0 0 0-2 2v3"/><path d="M21 8V5a2 2 0 0 0-2-2h-3"/><path d="M3 16v3a2 2 0 0 0 2 2h3"/><path d="M16 21h3a2 2 0 0 0 2-2v-3"/></svg>';
-  const FS_EXIT_SVG = '<svg class="ia-fs-svg-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 3v3a2 2 0 0 1-2 2H3"/><path d="M21 8h-3a2 2 0 0 1-2-2V3"/><path d="M3 16h3a2 2 0 0 1 2 2v3"/><path d="M16 21v-3a2 2 0 0 1 2-2h3"/></svg>';
-
-  function readCoachVoicePref() {
-    try {
-      const raw = global.localStorage && global.localStorage.getItem(COACH_VOICE_KEY);
-      if (raw === '0' || raw === 'false') return false;
-    } catch (_) {}
-    return true;
-  }
-
-  function saveCoachVoicePref(on) {
-    try {
-      if (global.localStorage) global.localStorage.setItem(COACH_VOICE_KEY, on ? '1' : '0');
-    } catch (_) {}
-  }
-
-  function resolvePrincipleSteps(q) {
-    if (!q || !q.isPrincipleDrill) return [];
-    if (Array.isArray(q.steps) && q.steps.length) return q.steps;
-    if (q.primaryView && Array.isArray(q.primaryView.steps) && q.primaryView.steps.length) {
-      return q.primaryView.steps;
-    }
-    if (q.guideStep && q.guideStep.prompt && q.guideStep.answer != null && String(q.guideStep.answer).trim() !== '') {
-      return [
-        {
-          label: '생각 열기',
-          prompt: q.guideStep.prompt,
-          shortPrompt: q.guideStep.prompt,
-          speech: q.guideStep.prompt,
-          shortSpeech: q.guideStep.prompt,
-          answer: String(q.guideStep.answer),
-          hint: q.guideStep.hint || '',
-          hintSpeech: q.guideStep.hint || '',
-          praise: '잘했어요!'
-        },
-        {
-          label: '최종 답',
-          prompt: (q.expr || '이 식') + '의 최종 답을 구해 보세요!',
-          shortPrompt: (q.expr || '이 식') + '의 최종 답은?',
-          speech: (q.exprSpoken || q.expr || '이 식') + '의 최종 답을 구해 보세요.',
-          shortSpeech: '최종 답은 얼마일까요?',
-          answer: String(q.answer != null ? q.answer : ''),
-          hint: (Array.isArray(q.hints) && q.hints[0]) || '앞 단계 결과를 이용해 계산해 보세요.',
-          hintSpeech: (Array.isArray(q.hints) && q.hints[0]) || '앞 단계 결과를 이용해 계산해 보세요.',
-          praise: '정답이에요!'
-        }
-      ];
-    }
-    return [];
-  }
-
-  function renderInAppVisualHTML(q, principleState) {
-    if (!q) return '';
-    if (q.isPrincipleDrill && MathBank.problemCard && typeof MathBank.problemCard.renderVisualHTML === 'function') {
-      return MathBank.problemCard.renderVisualHTML(q, { principleState: principleState || null });
-    }
-    if (q.isPrincipleDrill && q.compareMode && q.primaryView && q.secondaryView && MathBank.visuals && MathBank.visuals.render) {
-      const v1 = principleState ? Object.assign({}, q.primaryView.visual, principleState) : q.primaryView.visual;
-      const v2 = (principleState && principleState.solved) ? Object.assign({}, q.secondaryView.visual, { solved: true }) : q.secondaryView.visual;
-      return (
-        '<div class="pdrill-compare-pair ia-compare-pair">' +
-          '<div class="pdrill-compare-col">' +
-            '<span class="pdrill-compare-lbl">방법 1 · ' + esc(q.primaryView.stratLabel) + '</span>' +
-            MathBank.visuals.render(v1) +
-          '</div>' +
-          '<div class="pdrill-compare-col">' +
-            '<span class="pdrill-compare-lbl">방법 2 · ' + esc(q.secondaryView.stratLabel) + '</span>' +
-            MathBank.visuals.render(v2) +
-          '</div>' +
-        '</div>'
-      );
-    }
-    if (q.isPrincipleDrill && q.primaryView && q.primaryView.visual && MathBank.visuals && MathBank.visuals.render) {
-      const v1 = principleState ? Object.assign({}, q.primaryView.visual, principleState) : q.primaryView.visual;
-      return MathBank.visuals.render(v1);
-    }
-    if (q.visual && MathBank.visuals && MathBank.visuals.render) {
-      return MathBank.visuals.render(q.visual);
-    }
-    return q.drillHTML || '';
-  }
-
   function formatRecordItem(q, outcome, defaultGrade, idx) {
     const isCalc = !!(q.isPureDrill || q.drillTopicId || q.kind === 'calc' || q.isPrincipleDrill);
     return {
@@ -466,9 +371,6 @@
     const sessionId = 'INAPP-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
     const playedAt = new Date().toISOString();
     const solvedRecords = [];
-    const seenStrategyMap = {};
-    let coachVoiceOn = readCoachVoicePref();
-    let autoSpeakTimer = null;
     let flushedCount = 0;
     let qIdx = 0;
     let closed = false;
@@ -484,20 +386,11 @@
       document.documentElement.classList.add('ia-fs-open');
     } catch (_) {}
 
-    function clearAutoSpeakTimer() {
-      if (autoSpeakTimer) {
-        clearTimeout(autoSpeakTimer);
-        autoSpeakTimer = null;
-      }
-    }
-
     function stopSpeech() {
-      clearAutoSpeakTimer();
       try { if (MathBank.speech && MathBank.speech.stop) MathBank.speech.stop(); } catch (_) {}
     }
 
     function speakText(text) {
-      clearAutoSpeakTimer();
       if (!text || !MathBank.speech || typeof MathBank.speech.speak !== 'function') return;
       MathBank.speech.speak(text, true);
     }
@@ -506,7 +399,7 @@
       const btn = document.getElementById('ia-fs-toggle');
       if (!btn) return;
       const isFs = !!getFullscreenEl();
-      btn.innerHTML = isFs ? FS_EXIT_SVG : FS_ENTER_SVG;
+      btn.textContent = isFs ? '🗗' : '⛶';
       btn.setAttribute('aria-label', isFs ? '전체화면 해제' : '브라우저 전체화면');
       btn.title = isFs ? '전체화면 해제' : '브라우저 전체화면';
     }
@@ -689,7 +582,7 @@
       }
 
       const fsToggleHTML = canUseBrowserFullscreen()
-        ? '<button type="button" class="ia-fs-tool-btn" id="ia-fs-toggle" aria-label="전체화면 전환">' + FS_ENTER_SVG + '</button>'
+        ? '<button type="button" class="ia-fs-tool-btn" id="ia-fs-toggle" aria-label="전체화면 전환">⛶</button>'
         : '';
 
       const actionsHTML = wrongQs.length > 0
@@ -785,102 +678,21 @@
       let typed = '';
       let hintIdx = 0;
 
-      const principleSteps = resolvePrincipleSteps(q);
-      const hasPrincipleSteps = principleSteps.length > 0;
-      const stratKey = (q.drillTopicId || '') + ':' + (q.primaryStrategyId || q.principleStrategy || '');
-      const isFirstOfStrategy = hasPrincipleSteps && !seenStrategyMap[stratKey];
-      if (hasPrincipleSteps) seenStrategyMap[stratKey] = true;
-
-      let stepIdx = 0;
-      let skippedToFinal = false;
-      let lastPraise = '';
-
-      function isFinalStep() {
-        return !hasPrincipleSteps || skippedToFinal || stepIdx >= principleSteps.length - 1;
-      }
-
-      function currentStepObj() {
-        if (!hasPrincipleSteps) return null;
-        return principleSteps[Math.min(stepIdx, principleSteps.length - 1)];
-      }
-
-      function getPrincipleVisualState() {
-        if (!hasPrincipleSteps) return null;
-        if (answered) return { solved: true };
-        if (skippedToFinal) {
-          return {
-            solved: false,
-            revealStep: 0,
-            activeStep: principleSteps.length - 1,
-            typedValue: typed
-          };
-        }
-        return {
-          solved: false,
-          revealStep: stepIdx,
-          activeStep: stepIdx,
-          typedValue: typed
-        };
-      }
-
       const pct = Math.round(((qIdx) / qs.length) * 100);
       const isChoice = q.inputType === 'choice' && Array.isArray(q.choices) && q.choices.length >= 2;
       const isCompare = q.inputType === 'compare';
       const isPureDigits = !isChoice && !isCompare && /^\d+$/.test(normalizeAns(q.answer));
 
-      const visualHTML = renderInAppVisualHTML(q, getPrincipleVisualState());
+      const visualHTML = (q.visual && MathBank.visuals && MathBank.visuals.render)
+        ? MathBank.visuals.render(q.visual)
+        : (q.drillHTML || '');
+
       const conceptHTML = buildConceptHTML(session);
+      // 힌트는 최대 2단계까지만 제공 (3단계 정답 직접 노출 제외)
       const hints = (Array.isArray(q.hints) ? q.hints.filter(Boolean) : []).slice(0, 2);
       const unitObj = (q.unitId && MathBank.curriculum && MathBank.curriculum.getUnit)
         ? MathBank.curriculum.getUnit(q.unitId)
         : null;
-
-      function buildGuideBoxInnerHTML() {
-        if (!hasPrincipleSteps) return '';
-        const curSt = currentStepObj();
-        const showIntro = isFirstOfStrategy && stepIdx === 0 && !skippedToFinal && !!q.conceptIntro;
-        const pillsHTML = principleSteps.map(function (st, idx) {
-          let cls = 'qz-step-pill';
-          let lbl = (idx + 1) + '.' + st.label;
-          if (skippedToFinal) {
-            if (idx < principleSteps.length - 1) {
-              cls += ' is-done';
-              lbl = (idx + 1) + '.건너뜀';
-            } else {
-              cls += ' is-now';
-            }
-          } else if (idx < stepIdx) {
-            cls += ' is-done';
-            lbl = (idx + 1) + '.' + st.label + ' ✓';
-          } else if (idx === stepIdx) {
-            cls += ' is-now';
-          }
-          return '<span class="' + cls + '">' + esc(lbl) + '</span>';
-        }).join('');
-
-        const msgText = skippedToFinal
-          ? ((q.expr || '이 식') + '의 최종 답을 입력해 보세요.')
-          : (isFirstOfStrategy ? curSt.prompt : (curSt.shortPrompt || curSt.prompt));
-
-        const showSkip = !skippedToFinal && principleSteps.length > 1 && stepIdx < principleSteps.length - 1;
-
-        return (
-          '<div class="qz-step-head">' +
-            '<div class="qz-step-pills">' + pillsHTML + '</div>' +
-            '<div class="qz-step-tools">' +
-              '<button type="button" class="qz-coach-btn' + (coachVoiceOn ? ' is-on' : '') + '" id="ia-coach-toggle" title="단계별 음성 설명 켜기/끄기">' + (coachVoiceOn ? '🔊 설명' : '🔇 설명') + '</button>' +
-              (showSkip ? '<button type="button" class="qz-step-skip" id="ia-guide-skip">바로 답 →</button>' : '') +
-            '</div>' +
-          '</div>' +
-          (showIntro ? '<div class="qz-step-concept">💡 ' + esc(q.conceptIntro) + '</div>' : '') +
-          (lastPraise ? '<div class="qz-step-praise">✨ ' + esc(lastPraise) + '</div>' : '') +
-          '<div class="qz-step-msg" id="ia-guide-msg" role="button" tabindex="0" title="눌러서 설명 다시 듣기">' + esc(msgText) + '</div>'
-        );
-      }
-
-      const guideStepHTML = hasPrincipleSteps
-        ? '<div class="qz-step-box" id="ia-guide-box">' + buildGuideBoxInnerHTML() + '</div>'
-        : '';
 
       let inputHTML = '';
       if (isChoice) {
@@ -909,20 +721,18 @@
           '</div>' +
           '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn" disabled>정답 확인</button>';
       } else if (isPureDigits) {
-        const initPlaceholder = (hasPrincipleSteps && !isFinalStep()) ? ((stepIdx + 1) + '단계 답 입력') : '정답 입력';
-        const initOkLabel = (hasPrincipleSteps && !isFinalStep()) ? ((stepIdx + 1) + '단계 확인') : '정답 확인';
         inputHTML =
           '<div class="ia-num-display is-empty tnum" id="ia-num-disp">' +
-            '<span id="ia-num-val">' + initPlaceholder + '</span>' +
+            '<span id="ia-num-val">정답 입력</span>' +
             (q.answerUnit ? '<span class="ia-num-unit">' + esc(q.answerUnit) + '</span>' : '') +
           '</div>' +
           '<div class="ia-keypad" id="ia-keypad">' +
-            ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (n) {
+            ['1','2','3','4','5','6','7','8','9'].map(function (n) {
               return '<button type="button" class="ia-kp-btn tnum" data-kp="' + n + '">' + n + '</button>';
             }).join('') +
             '<button type="button" class="ia-kp-btn is-del" data-kp="del">⌫ 지움</button>' +
             '<button type="button" class="ia-kp-btn tnum" data-kp="0">0</button>' +
-            '<button type="button" class="ia-kp-btn is-ok" data-kp="ok" id="ia-kp-ok">' + initOkLabel + '</button>' +
+            '<button type="button" class="ia-kp-btn is-ok" data-kp="ok">정답 확인</button>' +
           '</div>';
       } else {
         inputHTML =
@@ -933,12 +743,8 @@
       }
 
       const fsToggleHTML = canUseBrowserFullscreen()
-        ? '<button type="button" class="ia-fs-tool-btn" id="ia-fs-toggle" aria-label="전체화면 전환">' + FS_ENTER_SVG + '</button>'
+        ? '<button type="button" class="ia-fs-tool-btn" id="ia-fs-toggle" aria-label="전체화면 전환">⛶</button>'
         : '';
-
-      const primaryTag = q.isPrincipleDrill
-        ? '원리연산'
-        : (q.sectionLabel || (q.isPureDrill ? '연산' : '단원'));
 
       root.innerHTML =
         '<div class="ia-fs-backdrop" id="ia-backdrop">' +
@@ -960,9 +766,8 @@
               '<section class="ia-fs-question-pane" id="ia-question-pane">' +
                 '<div class="ia-meta-bar">' +
                   '<div class="ia-tags">' +
-                    '<span class="ia-tag">' + esc(primaryTag) + '</span>' +
-                    (q.isPrincipleDrill && q.stratLabel ? '<span class="ia-tag">' + esc(q.stratLabel) + '</span>' : '') +
-                    (!q.isPrincipleDrill && q.level ? '<span class="ia-tag">Lv.' + q.level + '</span>' : '') +
+                    '<span class="ia-tag">' + esc(q.sectionLabel || (q.isPureDrill ? '연산' : '단원')) + '</span>' +
+                    (q.level ? '<span class="ia-tag">Lv.' + q.level + '</span>' : '') +
                     (unitObj ? '<span class="ia-tag">' + esc(unitObj.shortTitle) + '</span>' : '') +
                     (q._reviewTag ? '<span class="ia-tag is-wrong">' + esc(q._reviewTag) + '</span>' : '') +
                   '</div>' +
@@ -981,14 +786,13 @@
                   : '') +
                 '<div class="ia-q-card">' +
                   '<div class="ia-q-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
-                  (visualHTML ? '<div class="ia-q-visual" id="ia-q-visual-wrap">' + visualHTML + '</div>' : '') +
+                  (visualHTML ? '<div class="ia-q-visual">' + visualHTML + '</div>' : '') +
                 '</div>' +
                 (hints.length
                   ? '<div class="ia-hint-box" id="ia-hint-box" style="display:none;"></div>'
                   : '') +
               '</section>' +
               '<section class="ia-fs-answer-pane" id="ia-answer-pane">' +
-                guideStepHTML +
                 '<div class="ia-retry-banner" id="ia-retry-banner" style="display:none;"></div>' +
                 '<div class="ia-input-area" id="ia-input-area">' + inputHTML + '</div>' +
                 '<div class="ia-result-area" id="ia-result-area" style="display:none;">' +
@@ -1003,115 +807,8 @@
 
       bindHeaderActions();
 
-      function refreshPrincipleVisual() {
-        if (!hasPrincipleSteps) return;
-        const wrap = document.getElementById('ia-q-visual-wrap');
-        if (!wrap) return;
-        wrap.innerHTML = renderInAppVisualHTML(q, getPrincipleVisualState());
-        if (MathBank.problemCard && typeof MathBank.problemCard.scheduleFit === 'function') {
-          MathBank.problemCard.scheduleFit(root);
-        }
-      }
-
-      function buildCurrentStepSpeech(isTransition) {
-        if (!hasPrincipleSteps) return q.speechText || stripHtml(q.prompt);
-        if (skippedToFinal) {
-          return (q.exprSpoken ? (q.exprSpoken + '은 얼마일까요?') : '최종 답을 입력해 보세요.');
-        }
-        const st = currentStepObj();
-        if (!st) return q.speechText || stripHtml(q.prompt);
-        if (isTransition) {
-          const body = isFirstOfStrategy ? st.speech : (st.shortSpeech || st.speech);
-          return (lastPraise ? (lastPraise + ' ') : '') + body;
-        }
-        if (stepIdx === 0) {
-          if (isFirstOfStrategy && q.conceptIntro) {
-            return q.conceptIntro + ' ' + st.speech;
-          }
-          const lead = q.exprSpoken ? (q.exprSpoken + '. ') : '';
-          return lead + (st.shortSpeech || st.speech);
-        }
-        return isFirstOfStrategy ? st.speech : (st.shortSpeech || st.speech);
-      }
-
-      function speakCurrentStep(isTransition, forceNow) {
-        if (!forceNow && !coachVoiceOn) return;
-        const txt = buildCurrentStepSpeech(!!isTransition);
-        if (txt) speakText(txt);
-      }
-
-      let resetInputForRetry = function () {};
-
-      function bindGuideBoxEvents() {
-        const coachBtn = document.getElementById('ia-coach-toggle');
-        if (coachBtn) {
-          coachBtn.addEventListener('click', function () {
-            coachVoiceOn = !coachVoiceOn;
-            saveCoachVoicePref(coachVoiceOn);
-            coachBtn.classList.toggle('is-on', coachVoiceOn);
-            coachBtn.textContent = coachVoiceOn ? '🔊 설명' : '🔇 설명';
-            if (coachVoiceOn) {
-              speakCurrentStep(false, true);
-            } else {
-              stopSpeech();
-            }
-          });
-        }
-        const skipBtn = document.getElementById('ia-guide-skip');
-        if (skipBtn) {
-          skipBtn.addEventListener('click', function () {
-            if (answered || skippedToFinal) return;
-            stopSpeech();
-            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
-            skippedToFinal = true;
-            stepIdx = principleSteps.length - 1;
-            lastPraise = '';
-            typed = '';
-            refreshGuideBoxUI();
-            refreshPrincipleVisual();
-            resetInputForRetry();
-          });
-        }
-        const msgEl = document.getElementById('ia-guide-msg');
-        if (msgEl) {
-          msgEl.addEventListener('click', function () {
-            if (!answered) speakCurrentStep(false, true);
-          });
-        }
-      }
-
-      function refreshGuideBoxUI() {
-        if (!hasPrincipleSteps) return;
-        const box = document.getElementById('ia-guide-box');
-        if (box) {
-          box.innerHTML = buildGuideBoxInnerHTML();
-          bindGuideBoxEvents();
-        }
-        const okBtn = document.getElementById('ia-kp-ok');
-        if (okBtn) {
-          okBtn.textContent = isFinalStep() ? '정답 확인' : ((stepIdx + 1) + '단계 확인');
-        }
-      }
-
-      bindGuideBoxEvents();
-
-      if (hasPrincipleSteps && coachVoiceOn) {
-        autoSpeakTimer = setTimeout(function () {
-          autoSpeakTimer = null;
-          if (!closed && !answered) speakCurrentStep(false, false);
-        }, 180);
-      }
-
       document.getElementById('ia-tts-btn').addEventListener('click', function () {
-        if (hasPrincipleSteps) {
-          if (answered) {
-            speakText(q.explanation || q.speechText || stripHtml(q.prompt));
-          } else {
-            speakCurrentStep(false, true);
-          }
-        } else {
-          speakText(q.speechText || stripHtml(q.prompt));
-        }
+        speakText(q.speechText || stripHtml(q.prompt));
       });
 
       const conceptBtn = document.getElementById('ia-concept-toggle');
@@ -1129,84 +826,38 @@
       if (hintBtn && hintBox && hints.length) {
         hintBtn.addEventListener('click', function () {
           if (answered) return;
-          const curSt = hasPrincipleSteps ? currentStepObj() : null;
-          const h = (curSt && curSt.hint && hintIdx === 0)
-            ? curSt.hint
-            : hints[Math.min(hintIdx, hints.length - 1)];
+          const h = hints[Math.min(hintIdx, hints.length - 1)];
           if (hintIdx < hints.length) hintIdx++;
           hintBtn.textContent = '힌트 ' + hintIdx + '/' + hints.length;
           hintBtn.classList.remove('is-highlight');
           hintBox.style.display = 'block';
           hintBox.textContent = '힌트 ' + hintIdx + ': ' + h;
           if (MathBank.sound && MathBank.sound.playHint) MathBank.sound.playHint();
-          if (hasPrincipleSteps && coachVoiceOn) {
-            speakText((curSt && curSt.hintSpeech && hintIdx === 1) ? curSt.hintSpeech : h);
-          }
         });
       }
+
+      let resetInputForRetry = function () {};
 
       function gradeSubmission(userAns) {
         if (answered) return;
         if (!normalizeAns(userAns)) return;
         stopSpeech();
 
+        const ok = isCorrectAnswer(userAns, q);
         const retryBanner = document.getElementById('ia-retry-banner');
 
-        if (hasPrincipleSteps && !isFinalStep()) {
-          const curSt = currentStepObj();
-          if (curSt && isMatchValue(userAns, curSt.answer)) {
-            if (MathBank.sound && MathBank.sound.playPop) MathBank.sound.playPop();
-            lastPraise = curSt.praise || '잘했어요!';
-            stepIdx++;
-            typed = '';
-            if (retryBanner) retryBanner.style.display = 'none';
-            refreshGuideBoxUI();
-            refreshPrincipleVisual();
-            resetInputForRetry();
-            if (coachVoiceOn) {
-              autoSpeakTimer = setTimeout(function () {
-                autoSpeakTimer = null;
-                if (!closed && !answered) speakCurrentStep(true, false);
-              }, 140);
-            }
-          } else {
-            if (MathBank.sound && MathBank.sound.playWrong) MathBank.sound.playWrong();
-            const hTxt = (curSt && curSt.hint) || '그림 속 강조된 빈칸을 다시 살펴보세요!';
-            if (retryBanner) {
-              retryBanner.textContent = (stepIdx + 1) + '단계 힌트: ' + hTxt;
-              retryBanner.style.display = 'block';
-              retryBanner.classList.remove('is-shake');
-              void retryBanner.offsetWidth;
-              retryBanner.classList.add('is-shake');
-            }
-            if (coachVoiceOn) {
-              speakText((curSt && curSt.hintSpeech) || hTxt);
-            }
-            resetInputForRetry();
-          }
-          return;
-        }
-
-        const ok = isCorrectAnswer(userAns, q);
-
+        // 1차 오답 시 정답·해설을 숨기고 1회 재도전 기회 부여
         if (!ok && !retryUsed) {
           retryUsed = true;
           if (MathBank.sound && MathBank.sound.playWrong) MathBank.sound.playWrong();
-          const curSt = hasPrincipleSteps ? currentStepObj() : null;
-          const retryMsg = (curSt && curSt.hint)
-            ? ('조금 아쉽네요! 힌트: ' + curSt.hint)
-            : (hints.length
-              ? '조금 아쉽네요! 힌트를 보고 한 번 더 생각해 볼까요?'
-              : '조금 아쉽네요! 한 번 더 생각해 볼까요?');
           if (retryBanner) {
-            retryBanner.textContent = retryMsg;
+            retryBanner.textContent = hints.length
+              ? '조금 아쉽네요! 힌트를 보고 한 번 더 생각해 볼까요?'
+              : '조금 아쉽네요! 한 번 더 생각해 볼까요?';
             retryBanner.style.display = 'block';
             retryBanner.classList.remove('is-shake');
             void retryBanner.offsetWidth;
             retryBanner.classList.add('is-shake');
-          }
-          if (hasPrincipleSteps && coachVoiceOn && curSt && (curSt.hintSpeech || curSt.hint)) {
-            speakText(curSt.hintSpeech || curSt.hint);
           }
           if (hintBtn && hintIdx < hints.length) {
             hintBtn.classList.add('is-highlight');
@@ -1218,16 +869,11 @@
         answered = true;
         if (retryBanner) retryBanner.style.display = 'none';
         if (hintBtn) hintBtn.classList.remove('is-highlight');
-        const guideBox = document.getElementById('ia-guide-box');
-        if (guideBox) guideBox.style.display = 'none';
-
-        if (hasPrincipleSteps) {
-          refreshPrincipleVisual();
-        }
 
         const usedHint = hintIdx > 0;
         const outcome = ok ? ((usedHint || retryUsed) ? 'unsure' : 'correct') : 'wrong';
 
+        // 제출·채점이 완료된 문항만 즉시 기록 (중도 종료 시 이 배열만 저장됨)
         solvedRecords.push(formatRecordItem(q, outcome, session.grade, qIdx));
 
         if (isChoice || isCompare) {
@@ -1319,13 +965,10 @@
         function refreshDisp() {
           if (!typed) {
             disp.classList.add('is-empty');
-            valEl.textContent = (hasPrincipleSteps && !isFinalStep()) ? ((stepIdx + 1) + '단계 답 입력') : '정답 입력';
+            valEl.textContent = '정답 입력';
           } else {
             disp.classList.remove('is-empty');
             valEl.textContent = typed;
-          }
-          if (hasPrincipleSteps && !answered) {
-            refreshPrincipleVisual();
           }
         }
         resetInputForRetry = function () {
@@ -1334,7 +977,6 @@
         };
         function handleKey(k) {
           if (answered) return;
-          stopSpeech();
           if (k === 'del') {
             typed = typed.slice(0, -1);
             refreshDisp();
@@ -1421,7 +1063,10 @@
         session = UI.tabBuilder.buildInAppSession(targetChild);
       }
       if (!session || !session.questions || !session.questions.length) {
-        if (UI.showToast) UI.showToast('출제할 문항이 없습니다. 출제 탭에서 프리셋이나 문항 수를 먼저 선택해 주세요.');
+        const msg = (draft && draft.calcMode === 'principle')
+          ? '원리·전략 연산은 학습지 PDF 전용입니다. [출제] 탭에서 PDF 미리보기·인쇄를 이용해 주세요.'
+          : '출제할 문항이 없습니다. 출제 탭에서 프리셋이나 문항 수를 먼저 선택해 주세요.';
+        if (UI.showToast) UI.showToast(msg);
         if (opts.navigateTo) opts.navigateTo('builder');
         return;
       }
@@ -1570,20 +1215,30 @@
       '</section>'
     );
 
-    const calcSumLabel = (builderInfo && builderInfo.calcMode === 'principle') ? '원리연산 ' : '연산 ';
+    const isPrincipleMode = !!(builderInfo && builderInfo.calcMode === 'principle');
+    const inAppBuilderTotal = builderInfo
+      ? ((isPrincipleMode ? 0 : builderInfo.effCalc) + builderInfo.effUnit + builderInfo.effWrong)
+      : 0;
+    const isPrincipleOnly = !!(isPrincipleMode && builderInfo.effCalc > 0 && inAppBuilderTotal === 0);
 
     const builderSummaryHTML = builderInfo
       ? (
         '<section class="mb-card">' +
           '<div class="mb-card-head">' +
             '<h2 class="mb-card-title">✏️ 출제 설정 바로 풀기</h2>' +
-            '<span class="mb-card-sub tnum">총 ' + builderInfo.totalQ + '문항</span>' +
+            '<span class="mb-card-sub tnum">총 ' + inAppBuilderTotal + '문항</span>' +
           '</div>' +
           '<div style="font-size:13px;color:var(--ink-700);margin-bottom:10px;line-height:1.45;">' +
             '<b>' + esc(builderInfo.title) + '</b><br/>' +
-            '<span class="tnum" style="color:var(--ink-500);">' + calcSumLabel + builderInfo.effCalc + ' · 단원 ' + builderInfo.effUnit + ' · 복습 ' + builderInfo.effWrong + '</span>' +
+            '<span class="tnum" style="color:var(--ink-500);">' +
+              (isPrincipleMode ? '원리·전략 연산(PDF 전용 · 인앱 제외)' : ('연산 ' + builderInfo.effCalc)) +
+              ' · 단원 ' + builderInfo.effUnit + ' · 복습 ' + builderInfo.effWrong +
+            '</span>' +
+            (isPrincipleOnly
+              ? '<div style="margin-top:6px;font-size:12px;color:#b45309;font-weight:700;">📄 원리·전략 연산은 학습지 PDF 전용입니다. [출제] 탭에서 PDF 미리보기·인쇄로 풀어 주세요.</div>'
+              : '') +
           '</div>' +
-          '<button type="button" class="mb-btn-primary mb-btn-block" id="ia-btn-launch-builder"' + (builderInfo.totalQ === 0 ? ' disabled' : '') + '>▶ 현재 출제 설정으로 전체화면 풀기</button>' +
+          '<button type="button" class="mb-btn-primary mb-btn-block" id="ia-btn-launch-builder"' + (inAppBuilderTotal === 0 ? ' disabled' : '') + '>▶ 현재 출제 설정으로 전체화면 풀기</button>' +
         '</section>'
       )
       : '';

@@ -1,8 +1,9 @@
 /* =========================================================
-   js/ui/tab-bank-admin.js · 4탭: 아이별 수학월드 산 던전(연산+원리·전략+단원) 출제 설정 · 문항 검수
+   js/ui/tab-bank-admin.js · 4탭: 아이별 수학월드 산 던전(연산+단원) 출제 설정 · 문항 검수
    - 상단 아이 전환 시 아이별(byChild) 연산·단원 설정 즉시 분리 표시/저장
-   - 순수 연산(drill-bank) + 원리·전략 연산(drill-principle · 여러 가지 방법) 모두 선택/혼합 출제 가능
-   - 단원(비연산) 출제 범위는 선택한 아이의 프로필 학년(child.grade) 전용으로 고정
+   - [개선] 단원(비연산) 출제 범위는 선택한 아이의 프로필 학년(child.grade) 전용으로 고정 (혼동 방지)
+   - [유지] 연산 단계는 1~3학년 탭을 유지해 복습/예습 혼합 출제 가능
+   - [개선] 전체 학년 활성 단원 수 표시 + 학기 필터별 ON/OFF 버튼 명칭 및 숨은 학기 경고 표시
    ========================================================= */
 (function (global) {
   'use strict';
@@ -15,24 +16,24 @@
   }
 
   const GAME_STAGES = [
-    { id: 'concept', label: '🌱 1. 차시 개념' },
-    { id: 'review', label: '✏️ 2. 차시 유형' },
-    { id: 'apply', label: '🔥 3. 차시 응용' },
+    { id: 'concept',  label: '🌱 1. 차시 개념' },
+    { id: 'review',   label: '✏️ 2. 차시 유형' },
+    { id: 'apply',    label: '🔥 3. 차시 응용' },
     { id: 'unitTest', label: '🏆 4. 단원평가' },
     { id: 'miscTrap', label: '💎 5. 심화·클리닉' }
   ];
 
   const RATIO_PRESETS = [
     { id: 'calc_only', label: '연산만 (10+0)', calc: 10, unit: 0 },
-    { id: 'mix_73', label: '혼합 기본 (7+3)', calc: 7, unit: 3 },
-    { id: 'mix_55', label: '반반 (5+5)', calc: 5, unit: 5 },
+    { id: 'mix_73',    label: '혼합 기본 (7+3)', calc: 7, unit: 3 },
+    { id: 'mix_55',    label: '반반 (5+5)', calc: 5, unit: 5 },
     { id: 'unit_only', label: '단원만 (0+10)', calc: 0, unit: 10 }
   ];
 
   const STYLE_OPTIONS = [
-    { id: 'mix', label: '가로·세로 혼합' },
+    { id: 'mix',   label: '가로·세로 혼합' },
     { id: 'horiz', label: '가로셈만' },
-    { id: 'vert', label: '세로셈만' }
+    { id: 'vert',  label: '세로셈만' }
   ];
 
   let viewByChild = null;
@@ -107,6 +108,7 @@
       v.showQaForUnit = '';
       persistViewStore();
     }
+    // 단원 범위는 항상 프로필 학년에 고정
     v.unitGrade = cGrade;
     if (!v.calcGrade) v.calcGrade = cGrade;
     if (!v.semester || (v.semester !== 'all' && v.semester.indexOf(cGrade + '-') !== 0)) {
@@ -156,10 +158,10 @@
 
       const choicesHTML = (q && q.inputType === 'choice' && Array.isArray(q.choices))
         ? '<div class="ad-choice-grid">' +
-          q.choices.map(function (c) {
-            const isAns = String(c) === String(q.answer) || String(c) === String(q.answerDisplay || '');
-            return '<div class="ad-choice-pill' + (isAns ? ' is-answer' : '') + '">' + esc(c) + (isAns ? ' ✓' : '') + '</div>';
-          }).join('') +
+            q.choices.map(function (c) {
+              const isAns = String(c) === String(q.answer) || String(c) === String(q.answerDisplay || '');
+              return '<div class="ad-choice-pill' + (isAns ? ' is-answer' : '') + '">' + esc(c) + (isAns ? ' ✓' : '') + '</div>';
+            }).join('') +
           '</div>'
         : '';
 
@@ -223,35 +225,6 @@
     return groups;
   }
 
-  function resolveAnyCalcTopic(id) {
-    if (!id) return null;
-    if (MathBank.principleDrill && MathBank.principleDrill.hasTopic && MathBank.principleDrill.hasTopic(id)) {
-      const pt = MathBank.principleDrill.getTopic(id);
-      if (pt) {
-        return {
-          id: pt.id,
-          grade: pt.grade,
-          shortLabel: pt.shortLabel || pt.label,
-          label: pt.label,
-          isPrinciple: true
-        };
-      }
-    }
-    if (MathBank.drillBank && MathBank.drillBank.getTopic) {
-      const dt = MathBank.drillBank.getTopic(id);
-      if (dt && dt.id === id) {
-        return {
-          id: dt.id,
-          grade: dt.grade,
-          shortLabel: dt.shortLabel || dt.label,
-          label: dt.label,
-          isPrinciple: false
-        };
-      }
-    }
-    return null;
-  }
-
   function renderMountainCalcCard(child, mCfg, vState) {
     const selectedIds = Array.isArray(mCfg.calcTopicIds) ? mCfg.calcTopicIds : [];
     const selectedMap = {};
@@ -259,13 +232,15 @@
 
     const countByGrade = { 1: 0, 2: 0, 3: 0 };
     const selectedTopicObjs = [];
-    selectedIds.forEach(function (id) {
-      const t = resolveAnyCalcTopic(id);
-      if (t) {
-        selectedTopicObjs.push(t);
-        if (countByGrade[t.grade] != null) countByGrade[t.grade]++;
-      }
-    });
+    if (MathBank.drillBank && MathBank.drillBank.getTopic) {
+      selectedIds.forEach(function (id) {
+        const t = MathBank.drillBank.getTopic(id);
+        if (t && t.id === id) {
+          selectedTopicObjs.push(t);
+          if (countByGrade[t.grade] != null) countByGrade[t.grade]++;
+        }
+      });
+    }
 
     const totalQ = Number(mCfg.calcCount || 0) + Number(mCfg.unitCount || 0);
     const ratioBadge = mCfg.calcCount > 0 && mCfg.unitCount > 0
@@ -277,23 +252,6 @@
       ? MathBank.drillBank.getTopicsByGrade(calcGrade)
       : [];
     const catGroups = groupDrillTopicsByCategory(gradeTopics);
-    const principleTopics = (MathBank.principleDrill && MathBank.principleDrill.getTopicsByGrade)
-      ? MathBank.principleDrill.getTopicsByGrade(calcGrade)
-      : [];
-
-    const principleSectionHTML = !principleTopics.length ? '' : (
-      '<div>' +
-        '<div class="sb-cat-title" style="color:#4338CA;">🧩 원리·전략 연산 (여러 가지 방법 · 수직선·10프레임·가르기)</div>' +
-        '<div class="sb-chip-wrap">' +
-          principleTopics.map(function (pt) {
-            const on = !!selectedMap[pt.id];
-            return '<button type="button" class="mb-chip' + (on ? ' is-selected' : '') + '" data-mtn-topic="' + esc(pt.id) + '" style="min-height:34px;padding:0 10px;font-size:12px;' + (on ? 'background:#4F46E5;border-color:#4338CA;' : 'border-color:#A5B4FC;color:#3730A3;') + '">' +
-              (on ? '✓ ' : '') + esc(pt.shortLabel || pt.label) +
-            '</button>';
-          }).join('') +
-        '</div>' +
-      '</div>'
-    );
 
     const calcSectionHTML = mCfg.calcCount <= 0
       ? '<div style="font-size:12.5px;color:var(--ink-500);background:var(--bg-track);padding:10px 12px;border-radius:10px;line-height:1.45;margin-top:8px;">' +
@@ -303,7 +261,7 @@
         '<div class="sb-step-box" style="margin-top:8px;">' +
           '<div style="display:flex;flex-direction:column;gap:8px;">' +
             '<div>' +
-              '<div class="sb-cat-title" style="margin-top:0;">순수 연산 식 형태</div>' +
+              '<div class="sb-cat-title" style="margin-top:0;">식 형태</div>' +
               '<div class="mb-seg">' +
                 STYLE_OPTIONS.map(function (so) {
                   return '<button type="button" class="mb-seg-btn' + (mCfg.calcStyle === so.id ? ' is-active' : '') + '" data-mtn-style="' + so.id + '">' + so.label + '</button>';
@@ -312,7 +270,7 @@
             '</div>' +
             '<div>' +
               '<div class="sb-lesson-hd" style="margin-bottom:4px;">' +
-                '<span>선택된 연산 단계 (' + selectedTopicObjs.length + '개 · 순수+원리 연산 혼합 가능)</span>' +
+                '<span>선택된 연산 단계 (' + selectedTopicObjs.length + '개 · 타 학년 복습/예습 혼합 가능)</span>' +
                 (selectedTopicObjs.length
                   ? '<button type="button" class="mb-btn-surface mb-btn-sm" id="ad-calc-clear-all" style="min-height:26px;padding:0 8px;font-size:11px;">전체 해제</button>'
                   : '') +
@@ -320,12 +278,8 @@
               (selectedTopicObjs.length
                 ? '<div class="sb-chip-wrap">' +
                     selectedTopicObjs.map(function (t) {
-                      const prefix = t.isPrinciple ? '🧩 ' : '';
-                      const pillStyle = t.isPrinciple
-                        ? 'min-height:30px;padding:0 9px;font-size:11.5px;background:#4F46E5;border-color:#4338CA;'
-                        : 'min-height:30px;padding:0 9px;font-size:11.5px;';
-                      return '<button type="button" class="mb-chip is-selected" data-mtn-remove-topic="' + esc(t.id) + '" style="' + pillStyle + '">' +
-                        prefix + t.grade + '학년 · ' + esc(t.shortLabel) + ' ✕</button>';
+                      return '<button type="button" class="mb-chip is-selected" data-mtn-remove-topic="' + esc(t.id) + '" style="min-height:30px;padding:0 9px;font-size:11.5px;">' +
+                        t.grade + '학년 · ' + esc(t.shortLabel) + ' ✕</button>';
                     }).join('') +
                   '</div>'
                 : '<div style="font-size:12px;color:var(--warn-ink);background:var(--warn-bg);padding:8px 10px;border-radius:10px;">' +
@@ -342,10 +296,9 @@
                 }).join('') +
               '</div>' +
               '<div style="display:flex;justify-content:flex-end;gap:5px;margin-bottom:4px;">' +
-                '<button type="button" class="mb-btn-soft mb-btn-sm" id="ad-calc-grade-on" style="min-height:28px;padding:0 9px;font-size:11.5px;">' + calcGrade + '학년 순수연산 전체</button>' +
-                '<button type="button" class="mb-btn-surface mb-btn-sm" id="ad-calc-grade-off" style="min-height:28px;padding:0 9px;font-size:11.5px;">' + calcGrade + '학년 모두 해제</button>' +
+                '<button type="button" class="mb-btn-soft mb-btn-sm" id="ad-calc-grade-on" style="min-height:28px;padding:0 9px;font-size:11.5px;">' + calcGrade + '학년 전체 선택</button>' +
+                '<button type="button" class="mb-btn-surface mb-btn-sm" id="ad-calc-grade-off" style="min-height:28px;padding:0 9px;font-size:11.5px;">' + calcGrade + '학년 해제</button>' +
               '</div>' +
-              principleSectionHTML +
               catGroups.map(function (grp) {
                 return (
                   '<div class="sb-cat-title">' + esc(grp.category) + '</div>' +
@@ -371,7 +324,7 @@
           '<span class="mb-card-sub tnum">' + esc(ratioBadge) + ' (총 ' + totalQ + '문)</span>' +
         '</div>' +
         '<div style="font-size:12.5px;color:var(--ink-500);line-height:1.45;margin-bottom:10px;">' +
-          '상단에서 선택한 <b>' + esc(child.name) + ' (' + child.grade + '학년)</b> 전용 설정입니다. 순수 연산과 원리·전략(여러 방법) 연산을 자유롭게 선택해 산 던전에 출제할 수 있습니다.' +
+          '상단에서 선택한 <b>' + esc(child.name) + ' (' + child.grade + '학년)</b> 전용 설정입니다. 다른 아이 프로필과 완전히 분리되어 저장됩니다.' +
         '</div>' +
         '<div class="sb-step-box">' +
           '<div class="sb-step-cap"><span>산 던전 문항 구성 (총 10문항)</span></div>' +
@@ -382,7 +335,7 @@
             }).join('') +
           '</div>' +
           '<div class="sb-row-between" style="padding-top:6px;">' +
-            '<span class="sb-label">🧮 연산(순수·원리) 문항 수</span>' +
+            '<span class="sb-label">🧮 연산 문항 수</span>' +
             '<div class="mb-stepper">' +
               '<button type="button" class="mb-step-btn" data-mtn-step="calc:-1">−</button>' +
               '<span class="mb-step-val tnum">' + mCfg.calcCount + '</span>' +
@@ -407,6 +360,7 @@
     const child = (ctx && ctx.child) || (MathBank.state && MathBank.state.getActiveChild()) || { id: 'p1', name: '아이 1', grade: 2, avatar: '🦁' };
     const childId = String(child.id || 'p1');
     const vState = getChildViewState(child);
+    // 단원 출제 범위는 항상 선택된 아이의 프로필 학년(child.grade) 전용으로 고정
     const grade = Math.max(1, Math.min(3, Number(child.grade || 1)));
     const mySeq = ++renderSeq;
 
@@ -529,23 +483,23 @@
               '</button>' +
               (showQa
                 ? u.templates.map(function (t) {
-                    return (
-                      '<div class="ad-tpl-row' + (!t.enabled ? ' is-disabled' : '') + '">' +
-                        '<div class="ad-tpl-top">' +
-                          '<div class="ad-tpl-tags">' +
-                            '<span class="ad-tag">Lv.' + t.baseLevel + '</span>' +
-                            (t.variant ? '<span class="ad-tag is-var">변형</span>' : '<span class="ad-tag">기본</span>') +
-                            (t.misconception ? '<span class="ad-tag is-misc">오개념</span>' : '') +
-                            '<span class="ad-tpl-id" style="font-size:11.5px;color:var(--ink-500);">' + esc(t.id) + '</span>' +
-                          '</div>' +
-                          '<div style="display:flex;gap:5px;flex-shrink:0;">' +
-                            '<button type="button" class="mb-btn-soft mb-btn-sm" data-tpl-preview="' + esc(t.id) + '" data-tpl-unit="' + esc(u.id) + '">👁️ 검수</button>' +
-                            '<button type="button" class="ad-toggle' + (t.templateExplicitEnabled ? ' is-on' : '') + '" data-tpl-toggle="' + esc(t.id) + '" data-tpl-cur="' + (t.templateExplicitEnabled ? '1' : '0') + '" style="min-width:50px;">' + (t.templateExplicitEnabled ? '노출' : '숨김') + '</button>' +
-                          '</div>' +
+                  return (
+                    '<div class="ad-tpl-row' + (!t.enabled ? ' is-disabled' : '') + '">' +
+                      '<div class="ad-tpl-top">' +
+                        '<div class="ad-tpl-tags">' +
+                          '<span class="ad-tag">Lv.' + t.baseLevel + '</span>' +
+                          (t.variant ? '<span class="ad-tag is-var">변형</span>' : '<span class="ad-tag">기본</span>') +
+                          (t.misconception ? '<span class="ad-tag is-misc">오개념</span>' : '') +
+                          '<span class="ad-tpl-id" style="font-size:11.5px;color:var(--ink-500);">' + esc(t.id) + '</span>' +
                         '</div>' +
-                      '</div>'
-                    );
-                  }).join('')
+                        '<div style="display:flex;gap:5px;flex-shrink:0;">' +
+                          '<button type="button" class="mb-btn-soft mb-btn-sm" data-tpl-preview="' + esc(t.id) + '" data-tpl-unit="' + esc(u.id) + '">👁️ 검수</button>' +
+                          '<button type="button" class="ad-toggle' + (t.templateExplicitEnabled ? ' is-on' : '') + '" data-tpl-toggle="' + esc(t.id) + '" data-tpl-cur="' + (t.templateExplicitEnabled ? '1' : '0') + '" style="min-width:50px;">' + (t.templateExplicitEnabled ? '노출' : '숨김') + '</button>' +
+                        '</div>' +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join('')
                 : '') +
             '</div>'
           );
@@ -663,11 +617,9 @@
         calcGradeOffBtn.addEventListener('click', function () {
           captureScrollLock();
           const g = Number(vState.calcGrade || child.grade || 1);
-          const pureList = (MathBank.drillBank && MathBank.drillBank.getTopicsByGrade) ? MathBank.drillBank.getTopicsByGrade(g) : [];
-          const prinList = (MathBank.principleDrill && MathBank.principleDrill.getTopicsByGrade) ? MathBank.principleDrill.getTopicsByGrade(g) : [];
+          const list = (MathBank.drillBank && MathBank.drillBank.getTopicsByGrade) ? MathBank.drillBank.getTopicsByGrade(g) : [];
           const removeSet = {};
-          pureList.forEach(function (t) { removeSet[t.id] = true; });
-          prinList.forEach(function (t) { removeSet[t.id] = true; });
+          list.forEach(function (t) { removeSet[t.id] = true; });
           const next = (Array.isArray(mCfg.calcTopicIds) ? mCfg.calcTopicIds : []).filter(function (id) { return !removeSet[id]; });
           MathBank.state.setMountainConfig({ calcSource: 'bank_custom', calcTopicIds: next }, childId);
         });
@@ -828,7 +780,5 @@
     });
   }
 
-  UI.tabBankAdmin = {
-    render: renderAdminTab
-  };
+  UI.tabBankAdmin = { render: renderAdminTab };
 })(window);

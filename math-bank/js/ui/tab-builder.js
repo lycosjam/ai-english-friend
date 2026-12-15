@@ -373,29 +373,10 @@
     const seed = makeFreshRandomSeed();
     const cleanLessonMap = buildCleanUnitLessonMap(d.unitIds, d.unitLessonMap);
     const isPrinciple = d.calcMode === 'principle';
-    const pTopic = isPrinciple ? getPrincipleTopicSafe(d.principleGrade || info.grade, d.principleTopicId) : null;
 
-    // 단독 원리·전략 연산 인앱풀기
-    if (isPrinciple && info.effCalc > 0 && info.effUnit === 0 && info.effWrong === 0 && MathBank.principleDrill && pTopic) {
-      const pRound = normalizePrincipleRound(MathBank.principleDrill.buildRound({
-        topicId: pTopic.id,
-        strategyIds: (d.principleStrategyIds || []).slice(),
-        compareMode: !!d.principleCompareMode,
-        showExample: false,
-        count: Math.max(2, Math.min(12, info.effCalc)),
-        roundNo: 1,
-        seed: seed
-      }), pTopic, info.effCalc);
-      return {
-        seed: seed,
-        grade: pTopic.grade,
-        title: info.title,
-        includeConcept: false,
-        unitIds: [],
-        unitLessonMap: null,
-        questions: (pRound && Array.isArray(pRound.questions)) ? pRound.questions : [],
-        summary: info
-      };
+    // 원리·전략 연산은 학습지 PDF 전용 (인앱풀기 제외)
+    if (isPrinciple && info.effUnit === 0 && info.effWrong === 0) {
+      return null;
     }
 
     let calcTopicIds = d.calcTopicIds.slice();
@@ -405,7 +386,7 @@
     }
 
     const round = MathBank.engine.buildUnifiedSheetRound({
-      grade: (info.effCalc > 0 && info.effUnit === 0) ? (isPrinciple && pTopic ? pTopic.grade : info.grade) : info.unitGrade,
+      grade: (!isPrinciple && info.effCalc > 0 && info.effUnit === 0) ? info.grade : info.unitGrade,
       roundNo: 1,
       seed: seed,
       sharedUsedFps: {},
@@ -413,14 +394,7 @@
       calc: (!isPrinciple && info.effCalc > 0 && calcTopicIds.length)
         ? { topicIds: calcTopicIds, count: info.effCalc, styleMode: d.calcStyle || 'mix' }
         : null,
-      principle: (isPrinciple && info.effCalc > 0 && pTopic && d.principleStrategyIds.length)
-        ? {
-            topicId: pTopic.id,
-            strategyIds: d.principleStrategyIds.slice(),
-            compareMode: !!d.principleCompareMode,
-            count: Math.max(1, Math.min(12, info.effCalc))
-          }
-        : null,
+      principle: null,
       unit: info.effUnit > 0 && d.unitIds.length
         ? {
             unitIds: d.unitIds.slice(),
@@ -434,15 +408,9 @@
         : null
     });
 
-    if (isPrinciple && pTopic && round && Array.isArray(round.questions)) {
-      round.questions.forEach(function (q) {
-        if (q.isPrincipleDrill && !q.grade) q.grade = pTopic.grade;
-      });
-    }
-
     return {
       seed: seed,
-      grade: (info.effCalc > 0 && info.effUnit === 0) ? (isPrinciple && pTopic ? pTopic.grade : info.grade) : info.unitGrade,
+      grade: (!isPrinciple && info.effCalc > 0 && info.effUnit === 0) ? info.grade : info.unitGrade,
       title: info.title,
       includeConcept: !!d.includeConcept,
       unitIds: d.unitIds.slice(),
