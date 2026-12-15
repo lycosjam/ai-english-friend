@@ -1,11 +1,10 @@
 /* =========================================================
-   js/app.js · 올림포스 3D 수학 월드 메인 컨트롤러
-   - math-bank 프로필·클라우드 동기화 및 아이별 산 던전(연산/단원) 출제 연동
-   - [개선] 산 던전 입장 전 클라우드 최신 설정 동기화 + 단원/차시/프리셋 포함 통합 configSig 비교
-   - [개선] 설정 변경 시 예전 범위 이어하기 방지 및 단원 전체 OFF 안내 처리
-   - [개선] 3D 라이브 클로즈업 파트너 포켓몬 돌봄 모드 (실시간 문지르기·먹이·교체·진화 연출 연동)
-   - 백그라운드 진입 시 3D 엔진 완전 중지 및 1초 타이머 스킵 최적화
-   ========================================================= */
+ * js/app.js · 올림포스 3D 수학 월드 메인 컨트롤러
+ * - math-bank 프로필·클라우드 동기화 및 아이별 산 던전(연산/단원) 출제 연동
+ * - 3D 라이브 클로즈업 파트너 포켓몬 돌봄 모드 연동
+ * - 포켓몬 야외 놀이터(world3d mode='playground') 진입·편집·상호작용 완전 통합
+ * - 백그라운드 진입 시 3D 엔진 완전 중지 및 1초 타이머 스킵 최적화
+ * ========================================================= */
 (function (global) {
   'use strict';
   const WorldApp = (global.WorldApp = global.WorldApp || {});
@@ -35,6 +34,17 @@
       engine.exitPetCareMode();
     }
     activePetCareCtrl = null;
+  }
+
+  function unmountPlaygroundUIIfOpen() {
+    if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.unmount === 'function') {
+      WorldApp.playgroundUI.unmount();
+    }
+    const shell = document.getElementById('game-shell');
+    if (shell) {
+      shell.classList.remove('is-playground');
+      shell.classList.remove('is-playground-build');
+    }
   }
 
   function makeMountainConfigSig(mCfg, scopeSig) {
@@ -155,9 +165,9 @@
 
     const bareCard =
       '<button type="button" class="wd-item' + (isBare ? ' is-equipped' : '') + '" data-wid="__bare__">' +
-        '<div class="wd-item-ico">✋</div>' +
-        '<div class="wd-item-name">맨손(벗기)</div>' +
-        '<div class="wd-item-hits">6타 · 힘1</div>' +
+      '<div class="wd-item-ico">✋</div>' +
+      '<div class="wd-item-name">맨손(벗기)</div>' +
+      '<div class="wd-item-hits">6타 · 힘1</div>' +
       '</button>';
 
     const weaponCards = owned.map(function (w) {
@@ -167,9 +177,9 @@
       const atk = rInfo.attack || 1;
       return (
         '<button type="button" class="wd-item' + (isEq ? ' is-equipped' : '') + '" data-wid="' + w.id + '">' +
-          '<div class="wd-item-ico">' + thumb + '</div>' +
-          '<div class="wd-item-name">' + w.name + '</div>' +
-          '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타 · 힘' + atk + '</div>' +
+        '<div class="wd-item-ico">' + thumb + '</div>' +
+        '<div class="wd-item-name">' + w.name + '</div>' +
+        '<div class="wd-item-hits" style="color:' + rInfo.color + ';">' + rInfo.label + ' · ' + rInfo.hits + '타 · 힘' + atk + '</div>' +
         '</button>'
       );
     }).join('');
@@ -216,10 +226,18 @@
     const inDungeon = !!dungeonSession;
     const inArcade = !!(engine && engine.isInArcade && engine.isInArcade());
     const inPokemon = !!(engine && engine.isInPokemonStadium && engine.isInPokemonStadium());
-    document.getElementById('btn-return-hub').classList.toggle('is-hidden', !(inDungeon || inArcade || inPokemon));
+    const inPlayground = !!(engine && engine.isInPlayground && engine.isInPlayground());
+
+    const shell = document.getElementById('game-shell');
+    if (shell) {
+      shell.classList.toggle('is-playground', inPlayground);
+      if (!inPlayground) shell.classList.remove('is-playground-build');
+    }
+
+    document.getElementById('btn-return-hub').classList.toggle('is-hidden', !(inDungeon || inArcade || inPokemon || inPlayground));
     document.getElementById('hud-dungeon-progress').classList.toggle('is-hidden', !inDungeon);
     const stagePill = document.getElementById('hud-stage-pill');
-    if (stagePill) stagePill.classList.toggle('is-hidden', inArcade || inPokemon);
+    if (stagePill) stagePill.classList.toggle('is-hidden', inArcade || inPokemon || inPlayground);
     const arcPill = document.getElementById('hud-arcade-status');
     if (arcPill) arcPill.classList.toggle('is-hidden', !inArcade);
 
@@ -246,7 +264,7 @@
       }
     }
     if (pkDexBtn) {
-      const showDex = !inDungeon && !inArcade;
+      const showDex = !inDungeon && !inArcade && !inPlayground;
       pkDexBtn.classList.toggle('is-hidden', !showDex);
       const pk = WorldApp.state.getPokemonState();
       const cntEl = document.getElementById('hud-dex-count');
@@ -254,11 +272,11 @@
     }
 
     const mergeBtn = document.getElementById('btn-open-merge-rpg');
-    if (mergeBtn) mergeBtn.classList.toggle('is-hidden', inDungeon || inArcade || inPokemon);
+    if (mergeBtn) mergeBtn.classList.toggle('is-hidden', inDungeon || inArcade || inPokemon || inPlayground);
 
     const dailyRow = document.getElementById('hud-merge-daily-row');
     if (dailyRow) {
-      dailyRow.classList.toggle('is-hidden', inArcade);
+      dailyRow.classList.toggle('is-hidden', inArcade || inPlayground);
       if (WorldApp.mergeRpg && typeof WorldApp.mergeRpg.getDailyRewardStatus === 'function') {
         const ds = WorldApp.mergeRpg.getDailyRewardStatus();
         const tEl = document.getElementById('hud-daily-tickets');
@@ -273,7 +291,7 @@
     }
 
     const boxBtn = document.getElementById('btn-open-pending-box');
-    const showBoxes = !inArcade && !inPokemon && s.pendingBoxes > 0;
+    const showBoxes = !inArcade && !inPokemon && !inPlayground && s.pendingBoxes > 0;
     boxBtn.classList.toggle('is-hidden', !showBoxes);
     document.getElementById('hud-box-count').textContent = String(s.pendingBoxes);
 
@@ -286,6 +304,7 @@
   function launchMountainStage(stageIndex, resumeSaved) {
     if (launchingMountain) return;
     closeLivePetCareIfOpen();
+    unmountPlaygroundUIIfOpen();
     launchingMountain = true;
     weaponDrawerOpen = false;
     resetJoystickFn();
@@ -347,12 +366,12 @@
 
         const mixFn = (WorldApp.stages && WorldApp.stages.generateMixedMountainDungeon)
           ? WorldApp.stages.generateMixedMountainDungeon({
-            grade: g,
-            bankGrade: bankGrade,
-            stageIndex: targetIdx,
-            childId: pid,
-            mountainConfig: mCfg
-          })
+              grade: g,
+              bankGrade: bankGrade,
+              stageIndex: targetIdx,
+              childId: pid,
+              mountainConfig: mCfg
+            })
           : Promise.resolve(WorldApp.stages.generateDungeonQuestions(g, targetIdx, 10));
 
         return mixFn.then(function (gen) {
@@ -500,6 +519,7 @@
       return;
     }
     closeLivePetCareIfOpen();
+    unmountPlaygroundUIIfOpen();
     weaponDrawerOpen = false;
     resetJoystickFn();
     const pid = WorldApp.state.getActiveProfileId();
@@ -587,15 +607,50 @@
 
   function returnToHub() {
     closeLivePetCareIfOpen();
+    unmountPlaygroundUIIfOpen();
     weaponDrawerOpen = false;
     resetJoystickFn();
     const wasArcade = !!(engine && engine.isInArcade && engine.isInArcade());
+    const wasPlayground = !!(engine && engine.isInPlayground && engine.isInPlayground());
     const wasDesert = !!(dungeonSession && dungeonSession.dungeonType === 'desert');
     if (dungeonSession && !wasDesert) persistDungeonSession();
     dungeonSession = null;
     engine.returnToHub();
     syncHUD();
-    showToast((wasDesert || wasArcade) ? '🏝️ 메인 섬으로 돌아왔어요!' : '🏝️ 진행을 저장하고 메인 섬으로 돌아왔어요!');
+    showToast((wasDesert || wasArcade || wasPlayground) ? '🏝️ 메인 섬으로 돌아왔어요!' : '🏝️ 진행을 저장하고 메인 섬으로 돌아왔어요!');
+  }
+
+  function enterPlayground() {
+    if (!engine || typeof engine.enterPlayground !== 'function') {
+      showToast('🎡 포켓몬 놀이터를 준비 중이에요! 잠시 후 다시 눌러 주세요.');
+      return;
+    }
+    closeLivePetCareIfOpen();
+    closeWeaponDrawer();
+    resetJoystickFn();
+    if (dungeonSession) {
+      if (dungeonSession.dungeonType !== 'desert') persistDungeonSession();
+      dungeonSession = null;
+    }
+
+    engine.setSuspended(false);
+    engine.setPaused(false);
+    engine.enterPlayground();
+
+    if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.mount === 'function') {
+      WorldApp.playgroundUI.mount({
+        engine: engine,
+        onExit: exitPlayground,
+        onToast: showToast,
+        onCashChanged: syncHUD
+      });
+    }
+    syncHUD();
+    showToast('🎡 포켓몬 야외 놀이터에 입장했어요!');
+  }
+
+  function exitPlayground() {
+    returnToHub();
   }
 
   function openDungeonQuiz(nodeIndex) {
@@ -740,28 +795,6 @@
     );
   }
 
-  function openUnitQuiz() {
-    if (!WorldApp.quiz || typeof WorldApp.quiz.openUnitQuizModal !== 'function') {
-      showToast('📘 단원 퀴즈를 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
-      return;
-    }
-    closeLivePetCareIfOpen();
-    closeWeaponDrawer();
-    pauseEngine();
-    WorldApp.quiz.openUnitQuizModal({
-      childId: WorldApp.state.getActiveProfileId(),
-      grade: WorldApp.state.getBankGrade ? WorldApp.state.getBankGrade() : WorldApp.state.getGrade(),
-      count: 5,
-      onRewardCash: function (baseCash) {
-        const reward = WorldApp.state.calcQuestionCash ? WorldApp.state.calcQuestionCash(baseCash || 5) : { total: baseCash || 5 };
-        WorldApp.state.addCash(reward.total);
-        syncHUD();
-        return reward.total;
-      },
-      onClosed: function () { engine.setPaused(false); syncHUD(); }
-    });
-  }
-
   function openShop() {
     closeLivePetCareIfOpen();
     closeWeaponDrawer();
@@ -790,49 +823,13 @@
     });
   }
 
-  function openMyHome() {
-    if (!WorldApp.myhome || typeof WorldApp.myhome.mount !== 'function') {
-      showToast('🏠 마이홈을 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
-      return;
-    }
-    closeLivePetCareIfOpen();
-    closeWeaponDrawer();
-    resetJoystickFn();
-    if (engine && engine.setSuspended) engine.setSuspended(true);
-    else pauseEngine();
-
-    const s = WorldApp.state.get();
-    WorldApp.myhome.mount({
-      profileId: WorldApp.state.getActiveProfileId(),
-      grade: WorldApp.state.getGrade(),
-      parentEl: document.body,
-      cashAdapter: {
-        getCash: function () { return WorldApp.state.get().cash; },
-        spendCash: function (amount) { return WorldApp.state.spendCash(amount); }
-      },
-      unlockedHeroes: (s.unlockedHeroes || ['apollo_kid']).slice(),
-      equipped: Object.assign({}, s.equipped),
-      unequipped: Object.assign({}, s.unequipped),
-      muted: !!(s.settings && s.settings.muted),
-      onExit: function () {
-        WorldApp.state.sync3DUnequipRuntime();
-        if (engine) {
-          if (engine.setSuspended) engine.setSuspended(false);
-          engine.setPaused(false);
-          engine.refreshHero(WorldApp.state.get().equipped, null);
-          engine.refreshMyHomeLockState && engine.refreshMyHomeLockState();
-        }
-        syncHUD();
-      }
-    });
-  }
-
   function openMergeRpg() {
     if (!WorldApp.mergeRpg || typeof WorldApp.mergeRpg.mount !== 'function') {
       showToast('⚔️ 영웅 합체 경기장을 불러오는 중이에요! 잠시 후 다시 눌러 주세요.');
       return;
     }
     closeLivePetCareIfOpen();
+    unmountPlaygroundUIIfOpen();
     closeWeaponDrawer();
     resetJoystickFn();
     if (engine && engine.setSuspended) engine.setSuspended(true);
@@ -862,6 +859,7 @@
 
   function startArcadeGame(gameId) {
     closeLivePetCareIfOpen();
+    unmountPlaygroundUIIfOpen();
     closeWeaponDrawer();
     resetJoystickFn();
     dungeonSession = null;
@@ -941,25 +939,25 @@
     const soccerCorrect = (cyc && typeof cyc.soccerCorrectCount === 'number') ? cyc.soccerCorrectCount : 6;
     root.innerHTML =
       '<div class="w-backdrop">' +
-        '<div class="w-modal" role="dialog" aria-modal="true" aria-label="포켓몬 축구장 10문제 턴 완료">' +
-          '<div class="w-modal-head desert-head" style="background:linear-gradient(135deg,#059669,#10B981);">' +
-            '<h2 class="w-modal-title">⚽ 포켓몬 축구장 10문제 턴 완료!</h2>' +
-          '</div>' +
-          '<div class="w-modal-body">' +
-            '<div class="result-box">' +
-              '<div class="result-big-ico">🏆</div>' +
-              '<h3 class="result-headline">10 / 10 문제 모두 완료!</h3>' +
-              (wordText ? '<p style="margin:0 0 10px;font-weight:800;color:#065F46;">오늘의 영단어: ' + wordText + '</p>' : '') +
-              '<div class="result-stat-grid">' +
-                '<div class="result-stat-card"><div class="result-stat-label">포켓몬 배틀</div><div class="result-stat-val">🔑 3/3 · 🔴 완료</div></div>' +
-                '<div class="result-stat-card"><div class="result-stat-label">축구공 퀴즈</div><div class="result-stat-val">⚽ 6/6 (정답 ' + soccerCorrect + ')</div></div>' +
-                '<div class="result-stat-card" style="grid-column:1 / -1;"><div class="result-stat-label">턴 완료 보너스</div><div class="result-stat-val">💰 +30C</div></div>' +
-              '</div>' +
-              '<button type="button" class="w-primary-btn" id="pk-turn-next" style="width:100%;">✨ 다음 라운드(새 10문제)</button>' +
-              '<button type="button" class="w-primary-btn is-blue" id="pk-turn-hub" style="width:100%;">🏝️ 메인 섬으로</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>' +
+      '<div class="w-modal" role="dialog" aria-modal="true" aria-label="포켓몬 축구장 10문제 턴 완료">' +
+      '<div class="w-modal-head desert-head" style="background:linear-gradient(135deg,#059669,#10B981);">' +
+      '<h2 class="w-modal-title">⚽ 포켓몬 축구장 10문제 턴 완료!</h2>' +
+      '</div>' +
+      '<div class="w-modal-body">' +
+      '<div class="result-box">' +
+      '<div class="result-big-ico">🏆</div>' +
+      '<h3 class="result-headline">10 / 10 문제 모두 완료!</h3>' +
+      (wordText ? '<p style="margin:0 0 10px;font-weight:800;color:#065F46;">오늘의 영단어: ' + wordText + '</p>' : '') +
+      '<div class="result-stat-grid">' +
+      '<div class="result-stat-card"><div class="result-stat-label">포켓몬 배틀</div><div class="result-stat-val">🔑 3/3 · 🔴 완료</div></div>' +
+      '<div class="result-stat-card"><div class="result-stat-label">축구공 퀴즈</div><div class="result-stat-val">⚽ 6/6 (정답 ' + soccerCorrect + ')</div></div>' +
+      '<div class="result-stat-card" style="grid-column:1 / -1;"><div class="result-stat-label">턴 완료 보너스</div><div class="result-stat-val">💰 +30C</div></div>' +
+      '</div>' +
+      '<button type="button" class="w-primary-btn" id="pk-turn-next" style="width:100%;">✨ 다음 라운드(새 10문제)</button>' +
+      '<button type="button" class="w-primary-btn is-blue" id="pk-turn-hub" style="width:100%;">🏝️ 메인 섬으로</button>' +
+      '</div>' +
+      '</div>' +
+      '</div>' +
       '</div>';
 
     document.getElementById('pk-turn-next').addEventListener('click', function () {
@@ -1055,6 +1053,7 @@
       return;
     }
     closeLivePetCareIfOpen();
+    unmountPlaygroundUIIfOpen();
     weaponDrawerOpen = false;
     resetJoystickFn();
     WorldApp.pokemonDex.ensureWordBankReady()
@@ -1251,17 +1250,51 @@
       onPassed: function () {
         WorldApp.shop.openSettingsModal({
           onBeforeProfileSwitch: function () {
+            unmountPlaygroundUIIfOpen();
             if (dungeonSession) { persistDungeonSession(); dungeonSession = null; engine.returnToHub(); }
-            else if (engine && ((engine.isInArcade && engine.isInArcade()) || (engine.isInPokemonStadium && engine.isInPokemonStadium()))) engine.returnToHub();
+            else if (engine && ((engine.isInArcade && engine.isInArcade()) || (engine.isInPokemonStadium && engine.isInPokemonStadium()) || (engine.isInPlayground && engine.isInPlayground()))) {
+              engine.returnToHub();
+            }
           },
-          onProfileSwitch: function () { syncAudioAndCameraFromState(); engine.refreshHero(WorldApp.state.get().equipped, null); engine.updateWeaponMiningPower(WorldApp.state.getWeaponMiningHits()); if (engine && engine.refreshHubPets) engine.refreshHubPets(); syncHUD(); showToast('👦 ' + WorldApp.state.getProfileName() + ' 프로필 적용!'); },
+          onProfileSwitch: function () {
+            syncAudioAndCameraFromState();
+            engine.refreshHero(WorldApp.state.get().equipped, null);
+            engine.updateWeaponMiningPower(WorldApp.state.getWeaponMiningHits());
+            if (engine && engine.refreshHubPets) engine.refreshHubPets();
+            if (engine && engine.refreshPlaygroundFromStore) engine.refreshPlaygroundFromStore();
+            syncHUD();
+            showToast('👦 ' + WorldApp.state.getProfileName() + ' 프로필 적용!');
+          },
           onProfileRenamed: syncHUD,
           onStageChanged: function () { if (dungeonSession && dungeonSession.dungeonType === 'mountain') { dungeonSession = null; engine.returnToHub(); } syncHUD(); },
-          onSnapshotRestored: function () { if (dungeonSession) { dungeonSession = null; engine.returnToHub(); } syncAudioAndCameraFromState(); engine.refreshHero(WorldApp.state.get().equipped, null); if (engine && engine.refreshHubPets) engine.refreshHubPets(); syncHUD(); showToast('📂 저장된 백업을 복원했어요!'); },
+          onSnapshotRestored: function () {
+            unmountPlaygroundUIIfOpen();
+            if (dungeonSession) { dungeonSession = null; engine.returnToHub(); }
+            else if (engine && engine.isInPlayground && engine.isInPlayground()) engine.returnToHub();
+            syncAudioAndCameraFromState();
+            engine.refreshHero(WorldApp.state.get().equipped, null);
+            if (engine && engine.refreshHubPets) engine.refreshHubPets();
+            syncHUD();
+            showToast('📂 저장된 백업을 복원했어요!');
+          },
           onEquipmentReset: function () { engine.refreshHero(WorldApp.state.get().equipped, null); engine.updateWeaponMiningPower(WorldApp.state.getWeaponMiningHits()); syncHUD(); },
           onSettingsChanged: function () { syncAudioAndCameraFromState(); engine.refreshHero(WorldApp.state.get().equipped, null); syncHUD(); },
-          onMyHomeLockChanged: function (unlocked) { if (engine && engine.refreshMyHomeLockState) engine.refreshMyHomeLockState(); syncHUD(); showToast(unlocked ? '🔓 마이홈 잠금이 해제되었어요!' : '🔒 마이홈을 다시 잠갔어요.'); },
-          onTestMyHome: openMyHome,
+          onPlaygroundLockChanged: function (unlocked) {
+            if (engine && engine.refreshPlaygroundLockState) engine.refreshPlaygroundLockState();
+            syncHUD();
+            showToast(unlocked ? '🔓 포켓몬 놀이터 잠금이 해제되었어요!' : '🔒 포켓몬 놀이터를 다시 잠갔어요.');
+          },
+          onPlaygroundDataChanged: function () {
+            if (engine && engine.refreshPlaygroundFromStore) engine.refreshPlaygroundFromStore();
+            if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.refresh === 'function') {
+              WorldApp.playgroundUI.refresh();
+            }
+            syncHUD();
+          },
+          onTestPlayground: function () {
+            if (engine) engine.setPaused(false);
+            enterPlayground();
+          },
           onArcadeLockChanged: function (unlocked) { if (engine && engine.refreshArcadeLockState) engine.refreshArcadeLockState(); syncHUD(); showToast(unlocked ? '🔓 신전 게임장 잠금이 해제되었어요!' : '🔒 신전 게임장을 다시 잠갔어요.'); },
           onTestArcade: openArcadeLobby,
           onPokemonLockChanged: function (unlocked) { if (engine && engine.refreshPokemonLockState) engine.refreshPokemonLockState(); syncHUD(); showToast(unlocked ? '🔓 포켓몬 던전 잠금이 해제되었어요!' : '🔒 포켓몬 던전을 다시 잠갔어요.'); },
@@ -1424,7 +1457,6 @@
       } else if (document.visibilityState === 'visible') {
         if (engine && engine.setSuspended) {
           const isOverlayMounted =
-            !!(WorldApp.myhome && WorldApp.myhome.isMounted && WorldApp.myhome.isMounted()) ||
             !!(WorldApp.mergeRpg && WorldApp.mergeRpg.isMounted && WorldApp.mergeRpg.isMounted());
           if (!isOverlayMounted) {
             engine.setSuspended(false);
@@ -1610,6 +1642,14 @@
     showToast('🐾 ' + name + '이(가) 허브 섬에서 신나게 놀고 있어요!');
   }
 
+  function handlePlaygroundPetTap(pokemonId) {
+    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
+      WorldApp.pokemonDex.playPokeCrySafe(pokemonId);
+    }
+    const name = getPartnerDisplayName(pokemonId);
+    showToast('🎡 ' + name + '이(가) 놀이터에서 신나게 놀고 있어요!');
+  }
+
   function handleHubTreasureTap(pos) {
     if (!WorldApp.state || typeof WorldApp.state.claimHubTreasure !== 'function') return;
     const res = WorldApp.state.claimHubTreasure();
@@ -1720,7 +1760,27 @@
       onHubEggTap: handleHubEggTap,
       onHubRoamingTap: handleHubRoamingTap,
       onHubTreasureTap: handleHubTreasureTap,
-      onEnterMyHome: openMyHome,
+      onEnterPlayground: enterPlayground,
+      onExitPlayground: exitPlayground,
+      onPlaygroundPetTap: handlePlaygroundPetTap,
+      onPlaygroundDraftChange: function (draft) {
+        if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.onDraftChange === 'function') {
+          WorldApp.playgroundUI.onDraftChange(draft);
+        }
+      },
+      onPlaygroundBuildModeChange: function (isBuild) {
+        const shell = document.getElementById('game-shell');
+        if (shell) shell.classList.toggle('is-playground-build', !!isBuild);
+        if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.onBuildModeChange === 'function') {
+          WorldApp.playgroundUI.onBuildModeChange(!!isBuild);
+        }
+      },
+      onPlaygroundChanged: function () {
+        if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.refresh === 'function') {
+          WorldApp.playgroundUI.refresh();
+        }
+        syncHUD();
+      },
       onEnterMergeRpg: openMergeRpg,
       onOpenArcade: openArcadeLobby,
       onArcadeHud: handleArcadeHud,
@@ -1769,13 +1829,13 @@
       timeUpModalShown = true; closeWeaponDrawer(); pauseEngine();
       root.innerHTML =
         '<div class="w-backdrop"><div class="w-modal" role="dialog" aria-modal="true" aria-label="플레이 시간 종료">' +
-          '<div class="w-modal-head"><h2 class="w-modal-title">⏰ 오늘의 플레이 시간 종료!</h2></div>' +
-          '<div class="w-modal-body"><div class="result-box">' +
-            '<div class="result-big-ico">🌙</div>' +
-            '<h3 class="result-headline">약속한 시간이 모두 지났어요!</h3>' +
-            '<p style="margin:6px 0 14px;color:#475569;font-size:14px;font-weight:700;line-height:1.5;">눈을 잠시 쉬어 주세요. 시간을 더 늘리려면 부모님 설정에서 조정할 수 있어요.</p>' +
-            '<button type="button" class="w-primary-btn is-blue" id="btn-timeup-parent" style="width:100%;">⚙️ 부모님 설정 (시간 조정)</button>' +
-          '</div></div>' +
+        '<div class="w-modal-head"><h2 class="w-modal-title">⏰ 오늘의 플레이 시간 종료!</h2></div>' +
+        '<div class="w-modal-body"><div class="result-box">' +
+        '<div class="result-big-ico">🌙</div>' +
+        '<h3 class="result-headline">약속한 시간이 모두 지났어요!</h3>' +
+        '<p style="margin:6px 0 14px;color:#475569;font-size:14px;font-weight:700;line-height:1.5;">눈을 잠시 쉬어 주세요. 시간을 더 늘리려면 부모님 설정에서 조정할 수 있어요.</p>' +
+        '<button type="button" class="w-primary-btn is-blue" id="btn-timeup-parent" style="width:100%;">⚙️ 부모님 설정 (시간 조정)</button>' +
+        '</div></div>' +
         '</div></div>';
       const pBtn = document.getElementById('btn-timeup-parent');
       if (pBtn) pBtn.addEventListener('click', function () { timeUpModalShown = false; root.innerHTML = ''; openParentSettingsFlow(); });
@@ -1822,12 +1882,11 @@
     global.addEventListener('myth3d:ready', tryBoot);
     global.addEventListener('load', tryBoot);
     pollId = setInterval(tryBoot, 60);
-    setTimeout(function () { if (pollId) { clearInterval(pollId); pollId = null; } }, 12000);
+    setTimeout(function () {
+      if (pollId) { clearInterval(pollId); pollId = null; }
+      tryBoot();
+    }, 5000);
   }
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', waitAndBoot);
-  } else {
-    waitAndBoot();
-  }
+  waitAndBoot();
 })(window);

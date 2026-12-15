@@ -1,17 +1,17 @@
 /* =========================================================
-   js/world3d.js · 올림포스 3D 월드맵 실시간 탐험 코어 엔진 (3단계 모듈 분리 완료)
-   - 맵 빌더 및 배틀 아레나는 js/world/* 로 분리됨
-   - 3D 라이브 클로즈업 돌봄 모드 (줌인 카메라 · 가림 방지 · 문지르기/톡 탭 라우팅) 지원
-   - WorldApp.world3d.create(container, callbacks) 인터페이스 100% 유지
-   - 모바일/태블릿 최적화 패치 (60fps 상한 · 그림자/안티앨리어싱 경량화 · rAF 일시정지 중단 · UI 쓰로틀링)
-   ========================================================= */
+ * js/world3d.js · 올림포스 3D 월드맵 실시간 탐험 코어 엔진
+ * - 허브 · 산/사막 던전 · 포켓몬 축구장 · 아케이드 · 포켓몬 배틀 · 3D 라이브 돌봄
+ * - mode='playground' 포켓몬 야외 놀이터 완전 통합 (임시배치/바닥드래그/회전/완료 · 영웅 기구 탑승 · 3마리 포켓몬 AI 연동)
+ * - WorldApp.world3d.create(container, callbacks) 인터페이스 100% 유지
+ * ========================================================= */
 import * as THREE from '../vendor/three.module.js';
 import { CuteChibiHeroRig } from '../js/myth-3d.js';
 import { ArcadeManager } from './minigames.js?v=20261207e';
 import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
-import { buildHubGroup } from './world/map-hub.js?v=20261209q';
+import { buildHubGroup } from './world/map-hub.js?v=20261215b';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
+import { buildPlaygroundGroup } from './world/map-playground.js?v=20261215a';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
 import { HubPetsController } from './world/hub-pets.js?v=20261214h';
 
@@ -20,6 +20,27 @@ const WorldApp = (window.WorldApp = window.WorldApp || {});
 const CARE_CAM_ANGLE_OFFSETS = [0, 0.785, -0.785, 1.57, -1.57, 2.356, -2.356, Math.PI];
 const CARE_RUB_THRESHOLD_PX = 195;
 const CARE_RUB_FX_STEP_PX = 30;
+const _tmpVec3 = new THREE.Vector3();
+
+function findPlaygroundUidInAncestors(obj) {
+  let cur = obj;
+  while (cur) {
+    if (cur.userData && cur.userData.playgroundUid) return cur.userData.playgroundUid;
+    cur = cur.parent;
+  }
+  return null;
+}
+
+function findPlaygroundPetIdInAncestors(obj) {
+  let cur = obj;
+  while (cur) {
+    if (cur.userData && typeof cur.userData.playgroundPetId === 'number') {
+      return cur.userData.playgroundPetId;
+    }
+    cur = cur.parent;
+  }
+  return null;
+}
 
 class WorldEngine3D {
   constructor(container, callbacks) {
@@ -120,8 +141,16 @@ class WorldEngine3D {
       spawnBurst: (x, y, z, col, cnt) => this.spawnBurst(x, y, z, col, cnt)
     });
     this.scene.add(this.hubPets.group);
+
     this.dungeonData = null;
     this.stadiumData = null;
+    this.playgroundData = null;
+    this.playgroundPets = null;
+    this._pgPetsLoading = false;
+    this.playgroundBuildMode = false;
+    this._pgDragPointer = null;
+    this.heroPlayState = null;
+
     this.pokemonBattleStage = null;
     this._battleSavedState = null;
 
@@ -409,6 +438,15 @@ class WorldEngine3D {
       }
     };
 
+    const endPgDragPointer = (e) => {
+      const dp = this._pgDragPointer;
+      if (!dp || e.pointerId !== dp.id) return;
+      this._pgDragPointer = null;
+      if (el.releasePointerCapture) {
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+    };
+
     el.addEventListener('pointerdown', (e) => {
       if (this.cb.onCanvasPointerDown) this.cb.onCanvasPointerDown();
       if (this.paused || this.mode === 'pokemon_battle') return;
@@ -433,6 +471,30 @@ class WorldEngine3D {
         }
         if (hitPet && this.hubPets) {
           this.hubPets.setCareRubState(true, 0.08);
+        }
+        return;
+      }
+
+      // 포켓몬 야외 놀이터: 임시 배치 드래프트 활성 중이면 바닥 터치/드래그로 기구 이동
+      if (this.mode === 'playground' && this.playgroundData && this.playgroundData.isDraftActive()) {
+        if (this._pgDragPointer !== null) return;
+        this._pgDragPointer = {
+          id: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          lastGx: null,
+          lastGz: null,
+          lastValid: null
+        };
+        if (el.setPointerCapture) {
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        const draft = this.playgroundData.updateDraftFromScreenPoint(e.clientX, e.clientY, el, this.camera);
+        if (draft) {
+          this._pgDragPointer.lastGx = draft.gx;
+          this._pgDragPointer.lastGz = draft.gz;
+          this._pgDragPointer.lastValid = draft.valid;
+          if (this.cb.onPlaygroundDraftChange) this.cb.onPlaygroundDraftChange(draft);
         }
         return;
       }
@@ -487,6 +549,21 @@ class WorldEngine3D {
         return;
       }
 
+      if (this._pgDragPointer && e.pointerId === this._pgDragPointer.id) {
+        if (this.paused || this.mode !== 'playground' || !this.playgroundData || !this.playgroundData.isDraftActive()) {
+          endPgDragPointer(e);
+          return;
+        }
+        const draft = this.playgroundData.updateDraftFromScreenPoint(e.clientX, e.clientY, el, this.camera);
+        if (draft && (draft.gx !== this._pgDragPointer.lastGx || draft.gz !== this._pgDragPointer.lastGz || draft.valid !== this._pgDragPointer.lastValid)) {
+          this._pgDragPointer.lastGx = draft.gx;
+          this._pgDragPointer.lastGz = draft.gz;
+          this._pgDragPointer.lastValid = draft.valid;
+          if (this.cb.onPlaygroundDraftChange) this.cb.onPlaygroundDraftChange(draft);
+        }
+        return;
+      }
+
       const down = this.pointerDownInfo;
       if (!down || e.pointerId !== down.id) return;
       if (this.paused || this.mode === 'pokemon_battle') {
@@ -512,6 +589,10 @@ class WorldEngine3D {
         endCarePointer(e, false);
         return;
       }
+      if (this._pgDragPointer && e.pointerId === this._pgDragPointer.id) {
+        endPgDragPointer(e);
+        return;
+      }
       if (!this.pointerDownInfo || e.pointerId !== this.pointerDownInfo.id) return;
       const down = this.pointerDownInfo;
       this.pointerDownInfo = null;
@@ -525,6 +606,10 @@ class WorldEngine3D {
     el.addEventListener('pointercancel', (e) => {
       if (this.petCareActive) {
         endCarePointer(e, true);
+        return;
+      }
+      if (this._pgDragPointer && e.pointerId === this._pgDragPointer.id) {
+        endPgDragPointer(e);
         return;
       }
       if (this.pointerDownInfo && e.pointerId === this.pointerDownInfo.id) {
@@ -547,6 +632,75 @@ class WorldEngine3D {
       if (this.arcade) this.arcade.triggerTap();
       return;
     }
+
+    if (this.mode === 'playground' && this.playgroundData) {
+      // 편집 모드: 설치된 기구를 톡 탭하면 이동/회전/회수 드래프트 시작
+      if (this.playgroundBuildMode) {
+        if (!this.playgroundData.isDraftActive()) {
+          const itemTargets = this.playgroundData.getPlacedRaycastTargets();
+          if (itemTargets.length > 0) {
+            const hits = this.raycaster.intersectObjects(itemTargets, true);
+            if (hits.length > 0) {
+              const uid = findPlaygroundUidInAncestors(hits[0].object);
+              if (uid) {
+                this.beginPlaygroundMoveDraft(uid);
+                return;
+              }
+            }
+          }
+        }
+        return;
+      }
+
+      // 놀이 모드 1) 포켓몬 친구 탭 반응
+      if (this.playgroundPets && typeof this.playgroundPets.getRaycastTargets === 'function') {
+        const petTargets = this.playgroundPets.getRaycastTargets();
+        if (petTargets.length > 0) {
+          const pHits = this.raycaster.intersectObjects(petTargets, true);
+          if (pHits.length > 0) {
+            const petId = findPlaygroundPetIdInAncestors(pHits[0].object);
+            if (petId != null) {
+              if (typeof this.playgroundPets.onPetTap === 'function') {
+                this.playgroundPets.onPetTap(petId);
+              }
+              if (this.cb.onPlaygroundPetTap) this.cb.onPlaygroundPetTap(petId);
+              return;
+            }
+          }
+        }
+      }
+
+      // 놀이 모드 2) 설치된 기구 직접 탭 → 탑승/상호작용
+      const itemTargets = this.playgroundData.getPlacedRaycastTargets();
+      if (itemTargets.length > 0) {
+        const hits = this.raycaster.intersectObjects(itemTargets, true);
+        if (hits.length > 0) {
+          const uid = findPlaygroundUidInAncestors(hits[0].object);
+          if (uid) {
+            if (this.heroPlayState && this.heroPlayState.uid === uid) {
+              this.exitHeroPlaygroundItem();
+              return;
+            }
+            const rt = this.playgroundData.getItemRuntime(uid);
+            if (rt) {
+              const d = Math.hypot(rt.wx - this.playerPivot.position.x, rt.wz - this.playerPivot.position.z);
+              const reach = ((rt.itemDef && rt.itemDef.interaction && rt.itemDef.interaction.radius) || 2.2) + 2.2;
+              if (d <= reach) {
+                this.startHeroPlaygroundItem(uid);
+              } else if (this.cb.onToast) {
+                this.cb.onToast('🏃 ' + rt.itemDef.name + ' 가까이 다가가서 타 보자!');
+              }
+              return;
+            }
+          }
+        }
+      }
+
+      const near = this._findNearestPlaygroundTarget();
+      if (near) this.interactNearest();
+      return;
+    }
+
     if ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData) {
       const hits = this.raycaster.intersectObjects(this.dungeonData.group.children, true);
       for (const h of hits) {
@@ -679,6 +833,7 @@ class WorldEngine3D {
       this.keys = {};
       this.pointerDownInfo = null;
       this._carePointer = null;
+      this._pgDragPointer = null;
       if (this.hubPets) this.hubPets.setCareRubState(false, 0);
       if (this._rafId != null) {
         cancelAnimationFrame(this._rafId);
@@ -707,10 +862,10 @@ class WorldEngine3D {
     }
   }
 
-  refreshMyHomeLockState() {
-    if (this.hubData && typeof this.hubData.setMyHomeUnlocked === 'function') {
-      const unlocked = !!(WorldApp.state && WorldApp.state.isMyHomeUnlocked && WorldApp.state.isMyHomeUnlocked());
-      this.hubData.setMyHomeUnlocked(unlocked);
+  refreshPlaygroundLockState() {
+    if (this.hubData && typeof this.hubData.setPlaygroundUnlocked === 'function') {
+      const unlocked = !!(WorldApp.state && WorldApp.state.isPlaygroundUnlocked && WorldApp.state.isPlaygroundUnlocked());
+      this.hubData.setPlaygroundUnlocked(unlocked);
       if (this.paused && !this.suspended) this.renderOnce();
     }
   }
@@ -733,6 +888,10 @@ class WorldEngine3D {
 
   isInArcade() {
     return this.mode === 'arcade' && !!(this.arcade && this.arcade.isActive());
+  }
+
+  isInPlayground() {
+    return this.mode === 'playground';
   }
 
   refreshHero(equipped, changedSlot) {
@@ -784,13 +943,22 @@ class WorldEngine3D {
 
   resetPlayerPos(x, y, z) {
     this.playerPivot.position.set(x, y, z);
-    this.playerPivot.rotation.y = Math.PI;
+    this.playerPivot.rotation.set(0, Math.PI, 0);
     this.velY = 0;
     this.grounded = true;
   }
 
   jump() {
-    if (this.paused || this.petCareActive || !this.grounded) return;
+    if (this.paused || this.petCareActive) return;
+    if (this.mode === 'playground' && this.heroPlayState) {
+      this.exitHeroPlaygroundItem();
+      this.velY = 8.4;
+      this.grounded = false;
+      this.heroRig.playAnim('jump', 0.45);
+      if (window.MythRPG && window.MythRPG.audio) window.MythRPG.audio.playJump();
+      return;
+    }
+    if (!this.grounded) return;
     this.velY = 10.2;
     this.grounded = false;
     this.heroRig.playAnim('jump', 0.52);
@@ -812,6 +980,23 @@ class WorldEngine3D {
     this.scene.remove(this.stadiumData.group);
     disposeObject3D(this.stadiumData.group);
     this.stadiumData = null;
+  }
+
+  _disposePlaygroundData() {
+    this.exitHeroPlaygroundItem(true);
+    this.playgroundBuildMode = false;
+    this._pgDragPointer = null;
+    if (this.playgroundPets) {
+      if (this.playgroundPets.group) this.scene.remove(this.playgroundPets.group);
+      if (typeof this.playgroundPets.dispose === 'function') this.playgroundPets.dispose();
+      this.playgroundPets = null;
+    }
+    if (this.playgroundData) {
+      if (typeof this.playgroundData.dispose === 'function') this.playgroundData.dispose();
+      else disposeObject3D(this.playgroundData.group);
+      this.scene.remove(this.playgroundData.group);
+      this.playgroundData = null;
+    }
   }
 
   _disposePokemonBattleStage() {
@@ -842,6 +1027,480 @@ class WorldEngine3D {
     }
   }
 
+  /* ===================== 포켓몬 야외 놀이터 모드 (mode='playground') ===================== */
+
+  _attachPlaygroundPetsController(ControllerCtor) {
+    if (!ControllerCtor || this.mode !== 'playground' || !this.playgroundData || this.playgroundPets) return;
+    try {
+      this.playgroundPets = new ControllerCtor({
+        playgroundData: this.playgroundData,
+        playerPivot: this.playerPivot,
+        bounds: this.playgroundData.bounds,
+        spawnBurst: (x, y, z, col, cnt) => this.spawnBurst(x, y, z, col, cnt)
+      });
+      if (this.playgroundPets && this.playgroundPets.group) {
+        this.scene.add(this.playgroundPets.group);
+      }
+    } catch (err) {
+      console.warn('PlaygroundPetsController init skipped:', err);
+      this.playgroundPets = null;
+    }
+  }
+
+  _ensurePlaygroundPetsLoaded() {
+    if (this.playgroundPets || this.mode !== 'playground' || !this.playgroundData) return;
+    if (WorldApp.PlaygroundPetsController) {
+      this._attachPlaygroundPetsController(WorldApp.PlaygroundPetsController);
+      return;
+    }
+    if (this._pgPetsLoading) return;
+    this._pgPetsLoading = true;
+    import('./world/playground-pets.js?v=20261215c')
+      .then((mod) => {
+        const Ctor = (mod && mod.PlaygroundPetsController) || WorldApp.PlaygroundPetsController;
+        if (Ctor) this._attachPlaygroundPetsController(Ctor);
+      })
+      .catch(() => null)
+      .finally(() => {
+        this._pgPetsLoading = false;
+      });
+  }
+
+  enterPlayground() {
+    if (this.petCareActive) this.exitPetCareMode();
+    if (this.arcade) this.arcade.stop();
+    this._disposePokemonBattleStage();
+    this._disposeDungeonData();
+    this._disposeStadiumData();
+    this._disposePlaygroundData();
+
+    this.mode = 'playground';
+    this.playgroundBuildMode = false;
+    this.hubData.group.visible = false;
+    if (this.hubPets) this.hubPets.setSceneMode('hidden');
+
+    this.playgroundData = buildPlaygroundGroup();
+    this.scene.add(this.playgroundData.group);
+    this.scene.background = new THREE.Color(0x7DD3FC);
+    this.guideArrow.visible = false;
+
+    const sp = this.playgroundData.spawnPos || { x: 0, y: 0, z: 7.2 };
+    this.resetPlayerPos(sp.x, sp.y, sp.z);
+    this._ensurePlaygroundPetsLoaded();
+    this._snapCamera();
+    this._proxAcc = 0.2;
+    this._updateProximityUI();
+    if (this.paused) this.renderOnce();
+  }
+
+  refreshPlaygroundFromStore() {
+    if (this.mode !== 'playground' || !this.playgroundData) return;
+    if (this.heroPlayState) {
+      const rt = this.playgroundData.getItemRuntime(this.heroPlayState.uid);
+      if (!rt) this.exitHeroPlaygroundItem(true);
+    }
+    this.playgroundData.syncFromStore();
+    if (this.playgroundPets && typeof this.playgroundPets.refreshFromState === 'function') {
+      this.playgroundPets.refreshFromState();
+    }
+    this._updateProximityUI();
+    if (this.paused && !this.suspended) this.renderOnce();
+  }
+
+  setPlaygroundBuildMode(flag) {
+    if (this.mode !== 'playground' || !this.playgroundData) return false;
+    const next = !!flag;
+    if (next) {
+      this.exitHeroPlaygroundItem(true);
+    } else {
+      this.playgroundData.cancelDraft();
+      this._pgDragPointer = null;
+      if (this.cb.onPlaygroundDraftChange) this.cb.onPlaygroundDraftChange(null);
+    }
+    this.playgroundBuildMode = next;
+    this.playgroundData.setGridVisible(next);
+    if (this.cb.onPlaygroundBuildModeChange) this.cb.onPlaygroundBuildModeChange(next);
+    this._updateProximityUI();
+    return next;
+  }
+
+  isPlaygroundBuildMode() {
+    return this.mode === 'playground' && this.playgroundBuildMode;
+  }
+
+  beginPlaygroundPlaceDraft(itemId) {
+    if (this.mode !== 'playground' || !this.playgroundData) return null;
+    this.exitHeroPlaygroundItem(true);
+    if (!this.playgroundBuildMode) {
+      this.playgroundBuildMode = true;
+      if (this.cb.onPlaygroundBuildModeChange) this.cb.onPlaygroundBuildModeChange(true);
+    }
+    const draft = this.playgroundData.beginPlaceDraft(itemId, this.camera, this.playerPivot.position);
+    if (this.cb.onPlaygroundDraftChange) this.cb.onPlaygroundDraftChange(draft);
+    this._updateProximityUI();
+    return draft;
+  }
+
+  beginPlaygroundMoveDraft(uid) {
+    if (this.mode !== 'playground' || !this.playgroundData) return null;
+    this.exitHeroPlaygroundItem(true);
+    if (!this.playgroundBuildMode) {
+      this.playgroundBuildMode = true;
+      if (this.cb.onPlaygroundBuildModeChange) this.cb.onPlaygroundBuildModeChange(true);
+    }
+    const draft = this.playgroundData.beginMoveDraft(uid);
+    if (this.cb.onPlaygroundDraftChange) this.cb.onPlaygroundDraftChange(draft);
+    this._updateProximityUI();
+    return draft;
+  }
+
+  rotatePlaygroundDraft() {
+    if (this.mode !== 'playground' || !this.playgroundData) return null;
+    const draft = this.playgroundData.rotateDraft();
+    if (draft && window.MathBank && window.MathBank.sound) {
+      try { window.MathBank.sound.playPop(); } catch (_) {}
+    }
+    if (this.cb.onPlaygroundDraftChange) this.cb.onPlaygroundDraftChange(draft);
+    return draft;
+  }
+
+  confirmPlaygroundDraft() {
+    if (this.mode !== 'playground' || !this.playgroundData) return { ok: false, reason: 'not_in_playground' };
+    const res = this.playgroundData.confirmDraft();
+    if (res && res.ok) {
+      this._pgDragPointer = null;
+      this.spawnBurst(res.wx || 0, 0.55, res.wz || 0, 0x22C55E, 18);
+      if (window.MathBank && window.MathBank.sound) {
+        try { window.MathBank.sound.playCorrect(); } catch (_) {}
+      }
+      if (this.playgroundBuildMode) {
+        this.playgroundData.setGridVisible(true);
+      }
+      if (this.playgroundPets && typeof this.playgroundPets.onLayoutChanged === 'function') {
+        this.playgroundPets.onLayoutChanged();
+      }
+      if (this.cb.onPlaygroundDraftChange) this.cb.onPlaygroundDraftChange(null);
+      if (this.cb.onPlaygroundChanged) this.cb.onPlaygroundChanged();
+    } else if (this.cb.onToast) {
+      const r = res && res.reason;
+      if (r === 'portal_zone') this.cb.onToast('🚫 귀환 포털 앞에는 기구를 놓을 수 없어요!');
+      else if (r === 'overlap') this.cb.onToast('🚫 다른 기구와 겹쳐 있어요! 빈 잔디로 옮겨 주세요.');
+      else this.cb.onToast('🚫 이곳에는 배치할 수 없어요!');
+    }
+    this._updateProximityUI();
+    return res;
+  }
+
+  cancelPlaygroundDraft() {
+    if (this.mode !== 'playground' || !this.playgroundData) return false;
+    const had = this.playgroundData.cancelDraft();
+    this._pgDragPointer = null;
+    if (this.playgroundBuildMode) {
+      this.playgroundData.setGridVisible(true);
+    }
+    if (this.cb.onPlaygroundDraftChange) this.cb.onPlaygroundDraftChange(null);
+    this._updateProximityUI();
+    return had;
+  }
+
+  storePlaygroundDraftToBag() {
+    if (this.mode !== 'playground' || !this.playgroundData) return { ok: false };
+    const res = this.playgroundData.storeDraftToBag();
+    this._pgDragPointer = null;
+    if (this.playgroundBuildMode) {
+      this.playgroundData.setGridVisible(true);
+    }
+    if (res && res.ok) {
+      if (this.playgroundPets && typeof this.playgroundPets.onLayoutChanged === 'function') {
+        this.playgroundPets.onLayoutChanged();
+      }
+      if (this.cb.onPlaygroundChanged) this.cb.onPlaygroundChanged();
+    }
+    if (this.cb.onPlaygroundDraftChange) this.cb.onPlaygroundDraftChange(null);
+    this._updateProximityUI();
+    return res;
+  }
+
+  getPlaygroundDraftState() {
+    return (this.playgroundData && this.playgroundData.getDraftState) ? this.playgroundData.getDraftState() : null;
+  }
+
+  /* ---------- 영웅 캐릭터 놀이기구 6종 탑승·상호작용 ---------- */
+
+  _resetHeroRigLimbs() {
+    if (!this.heroRig) return;
+    if (this.heroRig.legL) this.heroRig.legL.rotation.x = 0;
+    if (this.heroRig.legR) this.heroRig.legR.rotation.x = 0;
+    if (this.heroRig.armL) this.heroRig.armL.rotation.x = 0;
+    if (this.heroRig.armR) this.heroRig.armR.rotation.x = 0;
+    if (this.heroRig.bodyBounce) {
+      this.heroRig.bodyBounce.position.y = 0;
+      this.heroRig.bodyBounce.rotation.x = 0;
+    }
+    this.playerPivot.rotation.x = 0;
+  }
+
+  startHeroPlaygroundItem(uid) {
+    if (this.mode !== 'playground' || !this.playgroundData || this.playgroundBuildMode) return false;
+    if (this.heroPlayState && this.heroPlayState.uid === uid) return true;
+    this.exitHeroPlaygroundItem(true);
+
+    const claimed = this.playgroundData.claimItemSlot(uid, 'hero');
+    if (!claimed) {
+      if (this.cb.onToast) this.cb.onToast('🎈 친구들이 가득 타고 있어요! 잠시 뒤 타 보자!');
+      return false;
+    }
+
+    const inter = (claimed.itemDef && claimed.itemDef.interaction) || {};
+    const type = inter.type || 'sit';
+    this.heroPlayState = {
+      uid: claimed.uid,
+      itemId: claimed.itemId,
+      itemDef: claimed.itemDef,
+      slot: claimed,
+      meta: claimed.meta,
+      animParts: claimed.animParts,
+      type,
+      t: 0,
+      lastBurstT: 0,
+      savedExitX: this.playerPivot.position.x,
+      savedExitZ: this.playerPivot.position.z
+    };
+
+    this.velY = 0;
+    this.grounded = true;
+    this.spawnBurst(claimed.x, claimed.y + 0.4, claimed.z, claimed.itemDef.accentColor || 0xFACC15, 10);
+    if (window.MathBank && window.MathBank.sound) {
+      try { window.MathBank.sound.playPop(); } catch (_) {}
+    }
+    this._updateProximityUI();
+    return true;
+  }
+
+  exitHeroPlaygroundItem(silent = false) {
+    if (!this.heroPlayState) return false;
+    const st = this.heroPlayState;
+    this.heroPlayState = null;
+
+    if (this.playgroundData) {
+      this.playgroundData.releaseItemSlot(st.uid, 'hero');
+    }
+    this._resetHeroRigLimbs();
+
+    let ex = st.savedExitX;
+    let ez = st.savedExitZ;
+    if (st.type === 'slide' && st.meta && st.meta.exitPos) {
+      ex = st.meta.exitPos.x;
+      ez = st.meta.exitPos.z;
+    } else if (st.meta) {
+      // 기구 바깥쪽 안전 좌표로 살짝 이동 (충돌 박스 끼임 방지)
+      const dx = ex - st.meta.wx;
+      const dz = ez - st.meta.wz;
+      const dist = Math.hypot(dx, dz);
+      const safeDist = Math.max(st.meta.fw, st.meta.fd) * 0.5 + 0.65;
+      if (dist < safeDist) {
+        if (dist > 0.05) {
+          ex = st.meta.wx + (dx / dist) * safeDist;
+          ez = st.meta.wz + (dz / dist) * safeDist;
+        } else {
+          ex = st.meta.wx;
+          ez = st.meta.wz + safeDist;
+        }
+      }
+    }
+
+    const lim = (this.playgroundData && this.playgroundData.bounds) || 11.4;
+    this.playerPivot.position.set(
+      Math.max(-lim, Math.min(lim, ex)),
+      0,
+      Math.max(-lim, Math.min(lim, ez))
+    );
+    this.velY = 0;
+    this.grounded = true;
+    if (!silent) this._updateProximityUI();
+    return true;
+  }
+
+  _updateHeroPlaygroundRide(dt, elapsed) {
+    const st = this.heroPlayState;
+    if (!st || !this.playgroundData) return;
+
+    const rt = this.playgroundData.getItemRuntime(st.uid);
+    if (!rt || !rt.built || !rt.built.group.visible) {
+      this.exitHeroPlaygroundItem();
+      return;
+    }
+
+    st.t += dt;
+    const slot = st.slot;
+    const inter = (st.itemDef && st.itemDef.interaction) || {};
+    const rig = this.heroRig;
+
+    if (st.type === 'bounce') {
+      const surfaceY = inter.surfaceY || 0.44;
+      const jumpH = inter.jumpHeight || 1.35;
+      const s = Math.sin(st.t * 4.8);
+      const yOff = Math.abs(s) * jumpH;
+      this.playerPivot.position.set(slot.x, surfaceY + yOff, slot.z);
+      this.playerPivot.rotation.y = slot.faceAngle + Math.sin(st.t * 1.4) * 0.35;
+      this.playerShadow.visible = true;
+      this.playerShadow.position.set(slot.x, surfaceY + 0.03, slot.z);
+      this.playerShadow.scale.setScalar(Math.max(0.4, 1 - yOff * 0.32));
+
+      rig.update(dt);
+      if (rig.armL) rig.armL.rotation.x = -2.2 + Math.abs(s) * 0.6;
+      if (rig.armR) rig.armR.rotation.x = -2.2 + Math.abs(s) * 0.6;
+      if (rig.legL) rig.legL.rotation.x = Math.abs(s) * 0.45;
+      if (rig.legR) rig.legR.rotation.x = -Math.abs(s) * 0.45;
+
+      if (Math.abs(s) < 0.14 && st.t - st.lastBurstT > 0.55) {
+        st.lastBurstT = st.t;
+        this.spawnBurst(slot.x, surfaceY + 0.08, slot.z, 0x38BDF8, 6);
+        if (window.MythRPG && window.MythRPG.audio) window.MythRPG.audio.playJump();
+      }
+      return;
+    }
+
+    if (st.type === 'slide' && st.meta && st.meta.climbStart && st.meta.topPos && st.meta.slideEnd && st.meta.exitPos) {
+      const pClimb = st.meta.climbStart;
+      const pTop = st.meta.topPos;
+      const pEnd = st.meta.slideEnd;
+      const pExit = st.meta.exitPos;
+      const faceFwd = st.meta.rotRad;
+      rig.update(dt);
+
+      if (st.t < 1.35) {
+        const u = st.t / 1.35;
+        this.playerPivot.position.set(
+          pClimb.x + (pTop.x - pClimb.x) * u,
+          pClimb.y + (pTop.y - pClimb.y) * u,
+          pClimb.z + (pTop.z - pClimb.z) * u
+        );
+        this.playerPivot.rotation.y = faceFwd;
+        const sw = Math.sin(st.t * 14);
+        if (rig.legL) rig.legL.rotation.x = sw * 0.65;
+        if (rig.legR) rig.legR.rotation.x = -sw * 0.65;
+        if (rig.armL) rig.armL.rotation.x = -sw * 0.55;
+        if (rig.armR) rig.armR.rotation.x = sw * 0.55;
+      } else if (st.t < 1.68) {
+        this.playerPivot.position.set(pTop.x, pTop.y, pTop.z);
+        this.playerPivot.rotation.y = faceFwd;
+        if (rig.armL) rig.armL.rotation.x = -1.9;
+        if (rig.armR) rig.armR.rotation.x = -1.9;
+      } else if (st.t < 2.9) {
+        const u = (st.t - 1.68) / 1.22;
+        const ease = u * u * (3 - 2 * u);
+        this.playerPivot.position.set(
+          pTop.x + (pEnd.x - pTop.x) * ease,
+          pTop.y + (pEnd.y - pTop.y) * ease,
+          pTop.z + (pEnd.z - pTop.z) * ease
+        );
+        this.playerPivot.rotation.y = faceFwd;
+        this.playerPivot.rotation.x = -0.35;
+        if (rig.legL) rig.legL.rotation.x = -1.1;
+        if (rig.legR) rig.legR.rotation.x = -1.1;
+        if (rig.armL) rig.armL.rotation.x = -2.1;
+        if (rig.armR) rig.armR.rotation.x = -2.1;
+      } else if (st.t < 3.35) {
+        const u = (st.t - 2.9) / 0.45;
+        this.playerPivot.position.set(
+          pEnd.x + (pExit.x - pEnd.x) * u,
+          pEnd.y * (1 - u) + Math.sin(u * Math.PI) * 0.25,
+          pEnd.z + (pExit.z - pEnd.z) * u
+        );
+        this.playerPivot.rotation.y = faceFwd;
+        this.playerPivot.rotation.x = 0;
+      } else {
+        this.spawnBurst(pExit.x, 0.45, pExit.z, 0xFACC15, 14);
+        this.exitHeroPlaygroundItem();
+        this.heroRig.playAnim('cheer', 0.65);
+        return;
+      }
+      this.playerShadow.visible = true;
+      this.playerShadow.position.set(this.playerPivot.position.x, 0.04, this.playerPivot.position.z);
+      this.playerShadow.scale.setScalar(Math.max(0.45, 1 - this.playerPivot.position.y * 0.28));
+      return;
+    }
+
+    if (st.type === 'swing') {
+      const seatIdx = typeof slot.seatIndex === 'number' ? slot.seatIndex : 0;
+      const pivots = st.animParts && st.animParts.seatPivots;
+      const pivot = pivots && pivots[seatIdx];
+      const drop = inter.seatDrop || 1.56;
+      if (pivot) {
+        pivot.updateMatrixWorld(true);
+        _tmpVec3.set(0, -drop + 0.06, 0);
+        pivot.localToWorld(_tmpVec3);
+        this.playerPivot.position.copy(_tmpVec3);
+        const angle = (st.animParts.seatAngles && st.animParts.seatAngles[seatIdx]) || 0;
+        this.playerPivot.rotation.y = slot.faceAngle;
+        this.playerPivot.rotation.x = angle * 0.55;
+      } else {
+        this.playerPivot.position.set(slot.x, slot.y, slot.z);
+        this.playerPivot.rotation.y = slot.faceAngle;
+      }
+      this.playerShadow.visible = true;
+      this.playerShadow.position.set(this.playerPivot.position.x, 0.04, this.playerPivot.position.z);
+      this.playerShadow.scale.setScalar(0.75);
+
+      rig.update(dt);
+      if (rig.legL) rig.legL.rotation.x = -1.15;
+      if (rig.legR) rig.legR.rotation.x = -1.15;
+      if (rig.armL) rig.armL.rotation.x = -0.75;
+      if (rig.armR) rig.armR.rotation.x = -0.75;
+      return;
+    }
+
+    if (st.type === 'swim') {
+      const baseY = inter.surfaceY || 0.24;
+      const bob = Math.sin(st.t * 4.4) * 0.12;
+      this.playerPivot.position.set(slot.x, baseY + bob, slot.z);
+      this.playerPivot.rotation.y = slot.faceAngle + Math.sin(st.t * 1.9) * 0.45;
+      this.playerShadow.visible = false;
+
+      rig.update(dt);
+      if (rig.armL) rig.armL.rotation.x = -1.6 + Math.sin(st.t * 7.2) * 0.45;
+      if (rig.armR) rig.armR.rotation.x = -1.6 - Math.sin(st.t * 7.2) * 0.45;
+      if (rig.legL) rig.legL.rotation.x = -0.8;
+      if (rig.legR) rig.legR.rotation.x = -0.8;
+
+      if (st.t - st.lastBurstT > 1.25) {
+        st.lastBurstT = st.t;
+        const cols = [0xEC4899, 0xFACC15, 0x38BDF8, 0x4ADE80];
+        this.spawnBurst(slot.x, baseY + 0.35, slot.z, cols[Math.floor(elapsed * 3) % cols.length], 5);
+      }
+      return;
+    }
+
+    if (st.type === 'sit') {
+      this.playerPivot.position.set(slot.x, slot.y - 0.1, slot.z);
+      this.playerPivot.rotation.y = slot.faceAngle;
+      this.playerShadow.visible = true;
+      this.playerShadow.position.set(slot.x, 0.04, slot.z);
+      this.playerShadow.scale.setScalar(0.85);
+
+      rig.update(dt);
+      if (rig.legL) rig.legL.rotation.x = -1.2;
+      if (rig.legR) rig.legR.rotation.x = -1.2;
+      if (rig.armL) rig.armL.rotation.x = -0.25 + Math.sin(st.t * 2.2) * 0.08;
+      if (rig.armR) rig.armR.rotation.x = -0.25 - Math.sin(st.t * 2.2) * 0.08;
+      return;
+    }
+
+    // lounge (폼매트 등)
+    const baseY = inter.surfaceY || 0.06;
+    this.playerPivot.position.set(slot.x, baseY, slot.z);
+    this.playerPivot.rotation.y = slot.faceAngle + Math.sin(st.t * 1.5) * 0.25;
+    this.playerShadow.visible = true;
+    this.playerShadow.position.set(slot.x, baseY + 0.02, slot.z);
+    this.playerShadow.scale.setScalar(0.95);
+    rig.update(dt);
+    if (rig.legL) rig.legL.rotation.x = -1.05;
+    if (rig.legR) rig.legR.rotation.x = -1.05;
+    if (rig.armL) rig.armL.rotation.x = -0.6 + Math.sin(st.t * 3.2) * 0.22;
+    if (rig.armR) rig.armR.rotation.x = -0.6 - Math.sin(st.t * 3.2) * 0.22;
+  }
+
   enterPokemonBattleArena(opts = {}) {
     if (this.petCareActive) this.exitPetCareMode();
     if (this.mode === 'pokemon_battle') {
@@ -864,6 +1523,7 @@ class WorldEngine3D {
     if (this.hubPets) this.hubPets.setSceneMode('hidden');
     if (this.dungeonData) this.dungeonData.group.visible = false;
     if (this.stadiumData) this.stadiumData.group.visible = false;
+    if (this.playgroundData) this.playgroundData.group.visible = false;
     this.playerPivot.visible = false;
     this.playerShadow.visible = false;
     this.guideArrow.visible = false;
@@ -904,6 +1564,7 @@ class WorldEngine3D {
     }
     if ((prevMode === 'mountain' || prevMode === 'desert') && this.dungeonData) this.dungeonData.group.visible = true;
     if (prevMode === 'pokemon' && this.stadiumData) this.stadiumData.group.visible = true;
+    if (prevMode === 'playground' && this.playgroundData) this.playgroundData.group.visible = true;
     this.setPaused(false);
     this._snapCamera();
   }
@@ -929,6 +1590,7 @@ class WorldEngine3D {
     if (this.petCareActive) this.exitPetCareMode();
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
+    this._disposePlaygroundData();
     this.mode = 'mountain';
     this.hubData.group.visible = false;
     this._disposeDungeonData();
@@ -949,6 +1611,7 @@ class WorldEngine3D {
     if (this.petCareActive) this.exitPetCareMode();
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
+    this._disposePlaygroundData();
     this.mode = 'desert';
     this.hubData.group.visible = false;
     this._disposeDungeonData();
@@ -969,6 +1632,7 @@ class WorldEngine3D {
     if (this.petCareActive) this.exitPetCareMode();
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
+    this._disposePlaygroundData();
     this.mode = 'pokemon';
     this.hubData.group.visible = false;
     this._disposeDungeonData();
@@ -998,6 +1662,7 @@ class WorldEngine3D {
   enterArcadeGame(gameId) {
     if (this.petCareActive) this.exitPetCareMode();
     this._disposePokemonBattleStage();
+    this._disposePlaygroundData();
     this.hubData.group.visible = false;
     if (this.hubPets) this.hubPets.setSceneMode('hidden');
     this._disposeDungeonData();
@@ -1012,6 +1677,7 @@ class WorldEngine3D {
     if (this.petCareActive) this.exitPetCareMode();
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
+    this._disposePlaygroundData();
     this.mode = 'hub';
     this._disposeDungeonData();
     this._disposeStadiumData();
@@ -1085,6 +1751,7 @@ class WorldEngine3D {
     this.setPaused(true);
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
+    this._disposePlaygroundData();
     this._disposeDungeonData();
     this._disposeStadiumData();
     if (this.hubPets) {
@@ -1241,6 +1908,19 @@ class WorldEngine3D {
     return best;
   }
 
+  _findNearestPlaygroundTarget() {
+    if (!this.playgroundData) return null;
+    const px = this.playerPivot.position.x;
+    const pz = this.playerPivot.position.z;
+    let best = null;
+    let bestD = Infinity;
+    for (const it of this.playgroundData.interactables) {
+      const d = Math.hypot(it.x - px, it.z - pz);
+      if (d <= it.radius && d < bestD) { best = it; bestD = d; }
+    }
+    return best;
+  }
+
   _findNearestMineNode(maxDist = 2.95) {
     if (!this.dungeonData) return null;
     const px = this.playerPivot.position.x;
@@ -1289,6 +1969,22 @@ class WorldEngine3D {
       if (this.arcade) this.arcade.triggerAction();
       return;
     }
+    if (this.mode === 'playground' && this.playgroundData) {
+      if (this.playgroundBuildMode) return;
+      if (this.heroPlayState) {
+        this.exitHeroPlaygroundItem();
+        return;
+      }
+      const target = this._findNearestPlaygroundTarget();
+      if (!target) return;
+      if (target.type === 'exit_playground') {
+        if (this.cb.onExitPlayground) this.cb.onExitPlayground();
+        else this.returnToHub();
+      } else if (target.type === 'playground_item' && target.uid) {
+        this.startHeroPlaygroundItem(target.uid);
+      }
+      return;
+    }
     if (this.mode === 'pokemon' && this.stadiumData) {
       const near = this._findNearestPokemonTarget(3.4);
       if (near && this.cb.onPokemonInteract) this.cb.onPokemonInteract(near);
@@ -1308,11 +2004,11 @@ class WorldEngine3D {
         } else if (this.cb.onToast) {
           this.cb.onToast('🔒 아직 잠겨 있어요! (준비 중)');
         }
-      } else if (target.type === 'myhome') {
-        if (WorldApp.state && WorldApp.state.isMyHomeUnlocked && WorldApp.state.isMyHomeUnlocked()) {
-          if (this.cb.onEnterMyHome) this.cb.onEnterMyHome();
+      } else if (target.type === 'playground') {
+        if (WorldApp.state && WorldApp.state.isPlaygroundUnlocked && WorldApp.state.isPlaygroundUnlocked()) {
+          if (this.cb.onEnterPlayground) this.cb.onEnterPlayground();
         } else if (this.cb.onToast) {
-          this.cb.onToast('🔒 아직 잠겨 있어요! (준비 중)');
+          this.cb.onToast('🔒 아직 잠겨 있어요! 부모님 설정에서 열어 주세요.');
         }
       } else if (target.type === 'arcade') {
         if (WorldApp.state && WorldApp.state.isArcadeUnlocked && WorldApp.state.isArcadeUnlocked()) {
@@ -1339,8 +2035,53 @@ class WorldEngine3D {
   _updateProximityUI() {
     if (!this.cb.onContextChange || this.petCareActive) return;
 
+    if (this.mode === 'playground' && this.playgroundData) {
+      if (this.playgroundBuildMode) {
+        const draft = this.playgroundData.getDraftState();
+        if (draft) {
+          const msg = draft.valid
+            ? '👆 바닥을 드래그해 옮기고 회전 또는 ✅ 완료를 눌러 배치하세요!'
+            : '🚫 빨간색 위치는 배치할 수 없어요! 빈 잔디 위로 드래그하세요.';
+          this.cb.onContextChange({ visible: false, guide: msg });
+        } else {
+          this.cb.onContextChange({
+            visible: false,
+            guide: '🛠️ 아래 기구 서랍에서 기구를 고르거나, 설치된 기구를 눌러 옮겨 보세요!'
+          });
+        }
+        return;
+      }
+
+      if (this.heroPlayState) {
+        const nm = (this.heroPlayState.itemDef && this.heroPlayState.itemDef.name) || '놀이기구';
+        this.cb.onContextChange({
+          visible: true,
+          ico: '🏃',
+          label: nm + '에서 내리기',
+          guide: '🎉 ' + nm + ' 타는 중! 조이스틱을 움직이거나 점프하면 내려와요.'
+        });
+        return;
+      }
+
+      const near = this._findNearestPlaygroundTarget();
+      if (near) {
+        this.cb.onContextChange({
+          visible: true,
+          ico: near.actionIco,
+          label: near.actionLabel,
+          guide: near.guide
+        });
+      } else {
+        this.cb.onContextChange({
+          visible: false,
+          guide: '🎡 놀이기구 가까이 가서 타거나, 꾸미기 버튼으로 놀이터를 꾸며 보자!'
+        });
+      }
+      return;
+    }
+
     if (this.mode === 'hub') {
-      const myHomeOpen = !!(WorldApp.state && WorldApp.state.isMyHomeUnlocked && WorldApp.state.isMyHomeUnlocked());
+      const playgroundOpen = !!(WorldApp.state && WorldApp.state.isPlaygroundUnlocked && WorldApp.state.isPlaygroundUnlocked());
       const arcadeOpen = !!(WorldApp.state && WorldApp.state.isArcadeUnlocked && WorldApp.state.isArcadeUnlocked());
       const pokemonOpen = !!(WorldApp.state && WorldApp.state.isPokemonUnlocked && WorldApp.state.isPokemonUnlocked());
       const near = this._findNearestHubTarget();
@@ -1355,8 +2096,8 @@ class WorldEngine3D {
             label = '산 던전 이어하기 (' + solvedCnt + '/' + saved.questions.length + ')';
             guide = '⛰️ 하던 산 던전(' + solvedCnt + '/' + saved.questions.length + ')을 이어서 풀 수 있어!';
           }
-        } else if (near.type === 'myhome' && !myHomeOpen) {
-          ico = '🔒'; label = '마이홈 잠겨 있어요'; guide = '🔒 아직 잠겨 있어요! (준비 중)';
+        } else if (near.type === 'playground' && !playgroundOpen) {
+          ico = '🔒'; label = '포켓몬 놀이터 잠겨 있어요'; guide = '🔒 부모님 설정에서 포켓몬 놀이터를 열어 주세요!';
         } else if (near.type === 'arcade' && !arcadeOpen) {
           ico = '🔒'; label = '신전 게임장 잠겨 있어요'; guide = '🔒 아직 잠겨 있어요! (준비 중)';
         } else if (near.type === 'pokemon' && !pokemonOpen) {
@@ -1367,7 +2108,7 @@ class WorldEngine3D {
         const spots = ['⛰️ 산 던전', '🏜️ 사막 던전', '⚔️ 영웅 합체'];
         if (pokemonOpen) spots.push('⚽ 포켓몬 배틀');
         if (arcadeOpen) spots.push('🎮 게임장');
-        if (myHomeOpen) spots.push('🏠 마이홈');
+        if (playgroundOpen) spots.push('🎡 놀이터');
         spots.push('🛍️ 꾸미기 가게');
         this.cb.onContextChange({ visible: false, guide: spots.join(' · ') + '로 가 보자!' });
       }
@@ -1547,7 +2288,8 @@ class WorldEngine3D {
 
     let mx = 0;
     let mz = 0;
-    if (!this.petCareActive) {
+    const isPgDrafting = this.mode === 'playground' && this.playgroundData && this.playgroundData.isDraftActive();
+    if (!this.petCareActive && !isPgDrafting) {
       mx = this.input.x + this.dragInput.x;
       mz = this.input.z + this.dragInput.z;
       if (this.keys.ArrowLeft || this.keys.KeyA) mx -= 1;
@@ -1557,29 +2299,48 @@ class WorldEngine3D {
     }
 
     const mag = Math.hypot(mx, mz);
-    const speed = this.grounded ? 7.6 : 7.0;
-    const isMoving = !this.petCareActive && mag > 0.08;
-    if (isMoving) {
-      const nx = mx / Math.max(1, mag);
-      const nz = mz / Math.max(1, mag);
-      this.playerPivot.position.x += nx * speed * dt;
-      this.playerPivot.position.z += nz * speed * dt;
-      const targetRot = Math.atan2(nx, nz);
-      let diff = targetRot - this.playerPivot.rotation.y;
-      while (diff > Math.PI) diff -= Math.PI * 2;
-      while (diff < -Math.PI) diff += Math.PI * 2;
-      this.playerPivot.rotation.y += diff * Math.min(1, dt * 14);
-      if (this.grounded) this.walkPhase += dt * 13;
+
+    // 영웅이 놀이기구 탑승 중일 때 조이스틱/방향키를 움직이면 자동 하차
+    if (this.mode === 'playground' && this.heroPlayState) {
+      if (mag > 0.22 && this.heroPlayState.t > 0.28) {
+        this.exitHeroPlaygroundItem();
+      }
     }
+
+    const isRidingPlayground = this.mode === 'playground' && !!this.heroPlayState;
 
     const isArcade = this.mode === 'arcade' && this.arcade && this.arcade.isActive();
     const activeEnv = isArcade
       ? this.arcade.getActiveEnv()
-      : (this.mode === 'pokemon' && this.stadiumData
-        ? this.stadiumData
-        : ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData ? this.dungeonData : this.hubData));
+      : (this.mode === 'playground' && this.playgroundData
+        ? this.playgroundData
+        : (this.mode === 'pokemon' && this.stadiumData
+          ? this.stadiumData
+          : ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData ? this.dungeonData : this.hubData)));
 
-    if (!this.petCareActive) {
+    // 놀이터 기구 애니메이션 먼저 갱신 (그네 좌석 각도를 영웅/포켓몬 탑승 위치에 즉시 반영)
+    if (activeEnv.animated) {
+      for (const fn of activeEnv.animated) fn(elapsed, dt);
+    }
+
+    if (isRidingPlayground) {
+      this._updateHeroPlaygroundRide(dt, elapsed);
+    } else if (!this.petCareActive) {
+      const speed = this.grounded ? 7.6 : 7.0;
+      const isMoving = mag > 0.08;
+      if (isMoving) {
+        const nx = mx / Math.max(1, mag);
+        const nz = mz / Math.max(1, mag);
+        this.playerPivot.position.x += nx * speed * dt;
+        this.playerPivot.position.z += nz * speed * dt;
+        const targetRot = Math.atan2(nx, nz);
+        let diff = targetRot - this.playerPivot.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        this.playerPivot.rotation.y += diff * Math.min(1, dt * 14);
+        if (this.grounded) this.walkPhase += dt * 13;
+      }
+
       if (isArcade) {
         this.arcade.clampPlayerPosition(this.playerPivot.position, 0.45);
       } else {
@@ -1666,10 +2427,6 @@ class WorldEngine3D {
       }
     }
 
-    if (activeEnv.animated) {
-      for (const fn of activeEnv.animated) fn(elapsed, dt);
-    }
-
     for (let i = this.particles.length - 1; i >= 0; i--) {
       const p = this.particles[i];
       p.userData.life += dt;
@@ -1702,6 +2459,17 @@ class WorldEngine3D {
       this.camera.position.lerp(this.petCareCamTarget, camAlpha);
       this.petCareCurLook.lerp(this.petCareLookTarget, lookAlpha);
       this.camera.lookAt(this.petCareCurLook);
+    } else if (this.mode === 'playground' && this.playgroundBuildMode && this.playgroundData) {
+      // 편집/설치 모드: 20×20 격자가 모바일 세로 화면에서도 시원하게 보이도록 부감 줌아웃
+      const draft = this.playgroundData.getDraftState();
+      const focusX = draft ? draft.wx : this.playerPivot.position.x;
+      const focusZ = draft ? draft.wz : this.playerPivot.position.z;
+      const camDistZ = 10.8;
+      const camDistY = 13.4;
+      this.camera.position.x += (focusX - this.camera.position.x) * Math.min(1, dt * 6.5);
+      this.camera.position.y += (camDistY - this.camera.position.y) * Math.min(1, dt * 6.5);
+      this.camera.position.z += (focusZ + camDistZ - this.camera.position.z) * Math.min(1, dt * 6.5);
+      this.camera.lookAt(focusX, 0.3, focusZ - 0.5);
     } else {
       const camDistZ = this.camClose ? 6.8 : 10.6;
       const camDistY = this.camClose ? 5.8 : 9.2;
@@ -1717,6 +2485,9 @@ class WorldEngine3D {
 
     if ((this.mode === 'hub' || this.mode === 'mountain' || this.mode === 'desert' || this.mode === 'pokemon') && !this.paused && this.hubPets) {
       this.hubPets.update(dt, elapsed, this.camera);
+    }
+    if (this.mode === 'playground' && !this.paused && this.playgroundPets && typeof this.playgroundPets.update === 'function') {
+      this.playgroundPets.update(dt, elapsed, this.camera);
     }
 
     this.renderer.render(this.scene, this.camera);

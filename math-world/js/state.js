@@ -1,8 +1,9 @@
 /* =========================================================
-   js/state.js · 올림포스 3D 수학 월드 전용 상태 관리 (기존 올림푸스 게임과 100% 독립)
-   - math-bank 아이 프로필(p1=2학년, p2=1학년 · 이름/학년/목록) 자동 동기화 연동
-   - 산·사막 던전 6주기 몬스터 순환(바위 + 아이큐 군단 + 그리스 신화 2군단 + 기존 2군단) 지원
-   ========================================================= */
+ * js/state.js · 올림포스 3D 수학 월드 전용 상태 관리 (기존 올림푸스 게임과 100% 독립)
+ * - math-bank 아이 프로필(p1=2학년, p2=1학년 · 이름/학년/목록) 자동 동기화 연동
+ * - 산·사막 던전 6주기 몬스터 순환(바위 + 아이큐 군단 + 그리스 신화 2군단 + 기존 2군단) 지원
+ * - 포켓몬 야외 놀이터 전용 잠금 키(mathworld_v2_playground_unlocked, 기본 잠금) 관리
+ * ========================================================= */
 (function (global) {
   'use strict';
   const WorldApp = (global.WorldApp = global.WorldApp || {});
@@ -13,7 +14,7 @@
   const ACTIVE_PROFILE_KEY = 'mathworld_v2_active_profile';
   const PROFILE_PREFIX = 'mathworld_v2_profile_p_';
   const SNAPSHOT_KEY = 'mathworld_v2_saved_snapshot';
-  const MYHOME_UNLOCK_KEY = 'mathworld_v2_myhome_unlocked';
+  const PLAYGROUND_UNLOCK_KEY = 'mathworld_v2_playground_unlocked';
   const EN_TTS_RATE_KEY = 'mathworld_v2_en_tts_rate';
   const PLAY_LIMIT_MIN_KEY = 'mathworld_v2_play_limit_min';
   const PLAY_TIME_USED_PREFIX = 'mathworld_v2_play_used_p_';
@@ -250,21 +251,6 @@
       seen[id] = true;
       out.push({ id: id, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 });
       if (out.length >= PET_CARE_BALANCE.DAILY_POOP_COUNT) break;
-    }
-    return out;
-  }
-
-  function sanitizeRoamingIds(rawList) {
-    if (!Array.isArray(rawList)) return [];
-    const maxExtra = Math.max(0, PET_CARE_BALANCE.MAX_ROAMING_PETS - 1);
-    const seen = new Set();
-    const out = [];
-    for (let i = 0; i < rawList.length; i++) {
-      const id = Math.floor(Number(rawList[i]));
-      if (!Number.isFinite(id) || id < 1 || seen.has(id)) continue;
-      seen.add(id);
-      out.push(id);
-      if (out.length >= maxExtra) break;
     }
     return out;
   }
@@ -705,6 +691,7 @@
     profilesList = filtered;
     saveProfilesList();
     try { global.localStorage.removeItem(getProfileStoreKey(targetId)); } catch (_) {}
+    try { global.localStorage.removeItem('math_world_playground_v1_' + targetId); } catch (_) {}
     try {
       const MB = global.MathBank;
       if (MB && MB.state && typeof MB.state.updateChild === 'function') {
@@ -899,13 +886,13 @@
     return true;
   }
 
-  function isMyHomeUnlocked() {
-    try { return global.localStorage.getItem(MYHOME_UNLOCK_KEY) === '1'; } catch (_) { return false; }
+  function isPlaygroundUnlocked() {
+    try { return global.localStorage.getItem(PLAYGROUND_UNLOCK_KEY) === '1'; } catch (_) { return false; }
   }
 
-  function setMyHomeUnlocked(flag) {
+  function setPlaygroundUnlocked(flag) {
     const unlocked = !!flag;
-    try { global.localStorage.setItem(MYHOME_UNLOCK_KEY, unlocked ? '1' : '0'); } catch (_) {}
+    try { global.localStorage.setItem(PLAYGROUND_UNLOCK_KEY, unlocked ? '1' : '0'); } catch (_) {}
     return unlocked;
   }
 
@@ -1712,8 +1699,8 @@
 
     prevPet.affection = Math.max(0, (Number(prevPet.affection) || 0) - PET_CARE_BALANCE.BOND_LEVEL_GOAL);
     prevPet.bondLevel = Math.max(1, Math.floor(Number(prevPet.bondLevel) || 1)) + 1;
-    const profile = get();
-    profile.pendingBoxes = (Number(profile.pendingBoxes) || 0) + 1;
+    const curProf = get();
+    curProf.pendingBoxes = (Number(curProf.pendingBoxes) || 0) + 1;
     const eggRes = tryUnlockNextEggAfterGraduation(partnerId, true);
     save();
     return {
@@ -2317,7 +2304,7 @@
     saveProfileById('p1', nextP1);
     saveProfileById('p2', nextP2);
 
-    swapRawLocalStorageKeys('math_world_myhome_v2_p1', 'math_world_myhome_v2_p2');
+    swapRawLocalStorageKeys('math_world_playground_v1_p1', 'math_world_playground_v1_p2');
     swapRawLocalStorageKeys('math_world_merge_v1_p1', 'math_world_merge_v1_p2');
     swapRawLocalStorageKeys(PLAY_TIME_USED_PREFIX + 'p1', PLAY_TIME_USED_PREFIX + 'p2');
     swapRawLocalStorageKeys('mw2_arcade_store_p_p1', 'mw2_arcade_store_p_p2');
@@ -2344,7 +2331,7 @@
     init, get, save, syncFromMathBank, getProfiles, getActiveProfileId, getProfileName, switchProfile, renameProfile, addTestProfile, removeTestProfile,
     getGrade, getBankGrade, setGrade, getRarityInfo, getItemPrice, getWeaponHitsByRarity, getWeaponMiningHits,
     getWeaponAttackByRarity, getWeaponAttackPower, getDungeonWaveType, calcQuestionCash, addCash, spendCash,
-    isMyHomeUnlocked, setMyHomeUnlocked, isArcadeUnlocked, setArcadeUnlocked, isPokemonUnlocked, setPokemonUnlocked,
+    isPlaygroundUnlocked, setPlaygroundUnlocked, isArcadeUnlocked, setArcadeUnlocked, isPokemonUnlocked, setPokemonUnlocked,
     getEnglishTtsRate, setEnglishTtsRate, getPlayLimitMinutes, setPlayLimitMinutes, getPlayTimeStatus,
     tickPlayTime, resetPlayTime, recordArcadeResult, getPokemonState, savePokemonCycle, clearPokemonCycle,
     setPokemonPartner, grantPokemonCard, advancePokemonWordCursor,

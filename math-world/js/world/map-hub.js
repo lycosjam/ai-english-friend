@@ -1,9 +1,9 @@
 /* =========================================================
-   js/world/map-hub.js · 메인월드 (올림포스 허브 섬) 3D 맵 빌더
-   - 꾸미기 가게 · 산 던전 · 사막 던전 · 마이홈 · 신전 게임장 · 포켓몬 배틀 · 신기록 게시판
-   ========================================================= */
+ * js/world/map-hub.js · 메인월드 (올림포스 허브 섬) 3D 맵 빌더
+ * - 꾸미기 가게 · 산 던전 · 사막 던전 · 포켓몬 놀이터 · 신전 게임장 · 포켓몬 배틀 · 신기록 게시판 · 영웅 합체
+ * ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
-import { createLabelSprite, toonMat, buildVoxelTree } from './three-utils.js?v=20261207e';
+import { createLabelSprite, toonMat, buildVoxelTree } from './three-utils.js?v=20261207l';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -138,7 +138,7 @@ export function buildHubGroup() {
     radius: 2.55,
     actionIco: '⛰️',
     actionLabel: '산 던전 입장!',
-    guide: '⛰️ 산 던전 입구야! 입장해서 15개 연산 바위를 깨 보자!',
+    guide: '⛰️ 산 던전 입구야! 입장해서 연산 바위와 몬스터를 물리쳐 보자!',
     mesh: mtnGrp
   });
 
@@ -184,69 +184,94 @@ export function buildHubGroup() {
     radius: 2.55,
     actionIco: '🏜️',
     actionLabel: '사막 던전 입장!',
-    guide: '🏜️ 사막 던전 입구야! 입장해서 15개 상식 퀴즈를 풀어 보자!',
+    guide: '🏜️ 사막 던전 입구야! 입장해서 상식·영단어 퀴즈를 풀어 보자!',
     mesh: desGrp
   });
 
-  // (B-3) 마이홈 하우스 (부모 설정으로 잠금 해제)
-  const homeGrp = new THREE.Group();
-  homeGrp.position.set(7.4, 0, 7.2);
-  const homeBody = new THREE.Mesh(new THREE.BoxGeometry(3.4, 2.2, 2.8), toonMat(0xFFF7ED));
-  homeBody.position.y = 1.1;
-  homeBody.castShadow = true;
-  homeBody.receiveShadow = true;
-  const homeRoof = new THREE.Mesh(new THREE.ConeGeometry(2.85, 1.55, 4), toonMat(0xFB7185));
-  homeRoof.position.y = 2.95;
-  homeRoof.rotation.y = Math.PI / 4;
-  homeRoof.castShadow = true;
-  const homeChimney = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.9, 0.45), toonMat(0xF97316));
-  homeChimney.position.set(0.85, 3.0, -0.45);
-  const homeDoor = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.45, 0.14), toonMat(0x92400E));
-  homeDoor.position.set(0, 0.72, 1.42);
-  const homeWinMat = toonMat(0xBAE6FD, { emissive: 0x38BDF8, emissiveIntensity: 0.35 });
-  const homeWinL = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.12), homeWinMat);
-  homeWinL.position.set(-1.02, 1.32, 1.42);
-  const homeWinR = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.62, 0.12), homeWinMat);
-  homeWinR.position.set(1.02, 1.32, 1.42);
-  const homePadOpenMat = toonMat(0xFB7185, { emissive: 0xF43F5E, emissiveIntensity: 0.72 });
-  const homePadLockMat = toonMat(0x64748B);
-  const homePad = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.11, 8, 28), homePadLockMat);
-  homePad.rotation.x = Math.PI / 2;
-  homePad.position.set(0, 0.08, 2.25);
-  const homeLblOpen = createLabelSprite('🏠 마이홈 · 집 꾸미기', { bg: 'rgba(244, 63, 94, 0.94)', border: '#FEF08A', w: 3.9 });
-  homeLblOpen.position.set(0, 4.45, 0);
-  const homeLblLocked = createLabelSprite('🏠 마이홈 🔒', { bg: 'rgba(51, 65, 85, 0.92)', border: '#94A3B8', fg: '#E2E8F0', w: 3.4 });
-  homeLblLocked.position.set(0, 4.45, 0);
-  homeGrp.add(homeBody, homeRoof, homeChimney, homeDoor, homeWinL, homeWinR, homePad, homeLblOpen, homeLblLocked);
-  grp.add(homeGrp);
+  // (B-3) 🎡 포켓몬 야외 놀이터 포털 (부모 설정으로 잠금 해제)
+  const pgGrp = new THREE.Group();
+  pgGrp.position.set(7.4, 0, 7.2);
 
-  let myHomeIsUnlocked = false;
-  function setMyHomeUnlocked(unlocked) {
-    myHomeIsUnlocked = !!unlocked;
-    homeLblOpen.visible = myHomeIsUnlocked;
-    homeLblLocked.visible = !myHomeIsUnlocked;
-    homePad.material = myHomeIsUnlocked ? homePadOpenMat : homePadLockMat;
-    if (!myHomeIsUnlocked) homePad.scale.setScalar(1);
-    homeWinMat.emissiveIntensity = myHomeIsUnlocked ? 0.55 : 0.1;
+  const pgBase = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.24, 2.9), toonMat(0xFEF3C7));
+  pgBase.position.y = 0.12;
+  pgBase.receiveShadow = true;
+
+  const pgPostL = new THREE.Mesh(new THREE.BoxGeometry(0.38, 2.5, 0.38), toonMat(0xF97316));
+  pgPostL.position.set(-1.35, 1.35, 0.55);
+  pgPostL.castShadow = true;
+  const pgPostR = new THREE.Mesh(new THREE.BoxGeometry(0.38, 2.5, 0.38), toonMat(0x06B6D4));
+  pgPostR.position.set(1.35, 1.35, 0.55);
+  pgPostR.castShadow = true;
+
+  const pgArchMat = toonMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.35 });
+  const pgArch = new THREE.Mesh(new THREE.TorusGeometry(1.35, 0.22, 10, 24, Math.PI), pgArchMat);
+  pgArch.position.set(0, 2.2, 0.55);
+
+  // 아치 뒤쪽 미니 미끄럼틀 & 풍선 장식
+  const miniSlideTop = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 0.85), toonMat(0x3B82F6));
+  miniSlideTop.position.set(-0.55, 0.78, -0.65);
+  miniSlideTop.castShadow = true;
+  const miniChute = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.12, 1.5), toonMat(0xFACC15));
+  miniChute.position.set(0.35, 0.72, -0.45);
+  miniChute.rotation.z = -0.58;
+  miniChute.castShadow = true;
+
+  const pgBalloonL = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), toonMat(0xEC4899, { emissive: 0xEC4899, emissiveIntensity: 0.18 }));
+  pgBalloonL.position.set(-1.35, 3.05, 0.55);
+  const pgBalloonR = new THREE.Mesh(new THREE.SphereGeometry(0.38, 12, 10), toonMat(0x38BDF8, { emissive: 0x0EA5E9, emissiveIntensity: 0.18 }));
+  pgBalloonR.position.set(1.35, 3.05, 0.55);
+  const pgStar = new THREE.Mesh(new THREE.OctahedronGeometry(0.38, 0), toonMat(0xFDE047, { emissive: 0xF59E0B, emissiveIntensity: 0.55 }));
+  pgStar.position.set(0, 3.75, 0.55);
+
+  const pgPadOpenMat = toonMat(0x10B981, { emissive: 0x059669, emissiveIntensity: 0.72 });
+  const pgPadLockMat = toonMat(0x64748B);
+  const pgPad = new THREE.Mesh(new THREE.TorusGeometry(1.4, 0.11, 8, 28), pgPadLockMat);
+  pgPad.rotation.x = Math.PI / 2;
+  pgPad.position.set(0, 0.08, 2.25);
+
+  const pgLblOpen = createLabelSprite('🎡 포켓몬 놀이터 · 꾸미기', { bg: 'rgba(16, 185, 129, 0.94)', border: '#FEF08A', w: 4.1 });
+  pgLblOpen.position.set(0, 4.55, 0);
+  const pgLblLocked = createLabelSprite('🎡 포켓몬 놀이터 🔒', { bg: 'rgba(51, 65, 85, 0.92)', border: '#94A3B8', fg: '#E2E8F0', w: 3.8 });
+  pgLblLocked.position.set(0, 4.55, 0);
+
+  pgGrp.add(
+    pgBase, pgPostL, pgPostR, pgArch,
+    miniSlideTop, miniChute,
+    pgBalloonL, pgBalloonR, pgStar,
+    pgPad, pgLblOpen, pgLblLocked
+  );
+  grp.add(pgGrp);
+
+  let playgroundIsUnlocked = false;
+  function setPlaygroundUnlocked(unlocked) {
+    playgroundIsUnlocked = !!unlocked;
+    pgLblOpen.visible = playgroundIsUnlocked;
+    pgLblLocked.visible = !playgroundIsUnlocked;
+    pgPad.material = playgroundIsUnlocked ? pgPadOpenMat : pgPadLockMat;
+    if (!playgroundIsUnlocked) pgPad.scale.setScalar(1);
+    pgArchMat.emissiveIntensity = playgroundIsUnlocked ? 0.5 : 0.1;
   }
-  setMyHomeUnlocked(WorldApp.state && WorldApp.state.isMyHomeUnlocked ? WorldApp.state.isMyHomeUnlocked() : false);
+  setPlaygroundUnlocked(WorldApp.state && WorldApp.state.isPlaygroundUnlocked ? WorldApp.state.isPlaygroundUnlocked() : false);
 
   animated.push((t) => {
-    if (myHomeIsUnlocked) {
-      homePad.scale.setScalar(1 + Math.sin(t * 3.5 + 0.6) * 0.07);
+    pgBalloonL.position.y = 3.05 + Math.sin(t * 2.6) * 0.12;
+    pgBalloonR.position.y = 3.05 + Math.sin(t * 2.6 + 1.5) * 0.12;
+    pgStar.rotation.y = t * 1.9;
+    if (playgroundIsUnlocked) {
+      pgPad.scale.setScalar(1 + Math.sin(t * 3.5 + 0.6) * 0.07);
     }
   });
 
   interactables.push({
-    id: 'portal-myhome',
-    type: 'myhome',
+    id: 'portal-playground',
+    type: 'playground',
     x: 7.4,
     z: 9.45,
     radius: 2.45,
-    actionIco: '🏠',
-    actionLabel: '마이홈 들어가기!',
-    guide: '🏠 나만의 마이홈에서 방을 꾸미고 영웅 친구들과 놀아 보자!',
-    mesh: homeGrp
+    actionIco: '🎡',
+    actionLabel: '포켓몬 놀이터 가기!',
+    guide: '🎡 포켓몬 야외 놀이터에서 기구를 꾸미고 포켓몬 친구들과 신나게 놀아 보자!',
+    mesh: pgGrp
   });
 
   // (B-4) 신전 게임장 (부모 설정으로 잠금 해제)
@@ -459,12 +484,12 @@ export function buildHubGroup() {
 
   // 모든 허브 던전·건물 크기 50% 축소 (라벨은 가독성 유지하도록 보정)
   const halfBuildings = [
-    { g: shopGrp,  labels: [shopLabel] },
-    { g: mtnGrp,   labels: [mtnLabel] },
-    { g: desGrp,   labels: [desLabel] },
-    { g: homeGrp,  labels: [homeLblOpen, homeLblLocked] },
-    { g: arcGrp,   labels: [arcLblOpen, arcLblLocked] },
-    { g: pokeGrp,  labels: [pLblOpen, pLblLocked] },
+    { g: shopGrp, labels: [shopLabel] },
+    { g: mtnGrp, labels: [mtnLabel] },
+    { g: desGrp, labels: [desLabel] },
+    { g: pgGrp, labels: [pgLblOpen, pgLblLocked] },
+    { g: arcGrp, labels: [arcLblOpen, arcLblLocked] },
+    { g: pokeGrp, labels: [pLblOpen, pLblLocked] },
     { g: boardGrp, labels: [bLabel] },
     { g: mergeGrp, labels: [mLabel] }
   ];
@@ -479,13 +504,13 @@ export function buildHubGroup() {
 
   // 축소된 포털 패드 위치에 맞춰 interactables 좌표 보정
   const padCoords = {
-    'hub-shop':        { x: -6.2, z: 3.58, radius: 2.15 },
-    'portal-mountain': { x: 0,    z: -8.2, radius: 2.25 },
-    'portal-desert':   { x: 8.6,  z: 1.2,  radius: 2.25 },
-    'portal-myhome':   { x: 7.4,  z: 8.33, radius: 2.2 },
-    'portal-arcade':   { x: -6.5, z: -4.58, radius: 2.2 },
-    'hub-board':       { x: 3.6,  z: -3.68, radius: 2.05 },
-    'portal-merge-rpg':{ x: -6.1, z: 7.6,  radius: 2.15 }
+    'hub-shop': { x: -6.2, z: 3.58, radius: 2.15 },
+    'portal-mountain': { x: 0, z: -8.2, radius: 2.25 },
+    'portal-desert': { x: 8.6, z: 1.2, radius: 2.25 },
+    'portal-playground': { x: 7.4, z: 8.33, radius: 2.2 },
+    'portal-arcade': { x: -6.5, z: -4.58, radius: 2.2 },
+    'hub-board': { x: 3.6, z: -3.68, radius: 2.05 },
+    'portal-merge-rpg': { x: -6.1, z: 7.6, radius: 2.15 }
   };
   interactables.forEach((it) => {
     const p = padCoords[it.id];
@@ -501,7 +526,7 @@ export function buildHubGroup() {
     { minX: -1.6, maxX: 1.6, minZ: -10.6, maxZ: -8.92, topY: 2.5 },
     // 사막 던전 포털 뒤쪽 피라미드 (절반 크기)
     { minX: 7.7, maxX: 9.6, minZ: -0.8, maxZ: 0.4, topY: 1.75 },
-    // 마이홈 하우스 건물 (절반 크기)
+    // 포켓몬 놀이터 입구 아치 (절반 크기)
     { minX: 6.52, maxX: 8.28, minZ: 6.47, maxZ: 7.93, topY: 1.7 },
     // 신전 게임장 건물 (절반 크기)
     { minX: -7.58, maxX: -5.42, minZ: -6.63, maxZ: -4.97, topY: 1.75 },
@@ -523,9 +548,23 @@ export function buildHubGroup() {
     mesh: pokeGrp
   });
 
-  [[-10.2, 8.5, 1.1], [-10.5, -1.8, 0.95], [-10.0, -10.0, 1.15], [3.8, -10.5, 0.9], [-3.8, -10.5, 0.9], [10.4, -3.5, 1.05], [10.2, 4.2, 0.95], [-4.5, 9.8, 1.05], [3.6, 9.8, 1.1]].forEach(([tx, tz, sc]) => {
+  [
+    [-10.2, 8.5, 1.1], [-10.5, -1.8, 0.95], [-10.0, -10.0, 1.15],
+    [3.8, -10.5, 0.9], [-3.8, -10.5, 0.9], [10.4, -3.5, 1.05],
+    [10.2, 4.2, 0.95], [-4.5, 9.8, 1.05], [3.6, 9.8, 1.1]
+  ].forEach(([tx, tz, sc]) => {
     grp.add(buildVoxelTree(tx, tz, sc, tz < -4));
   });
 
-  return { group: grp, interactables, animated, platforms: [], colliders, bounds: 11.4, setMyHomeUnlocked, setArcadeUnlocked, setPokemonUnlocked };
+  return {
+    group: grp,
+    interactables,
+    animated,
+    platforms: [],
+    colliders,
+    bounds: 11.4,
+    setPlaygroundUnlocked,
+    setArcadeUnlocked,
+    setPokemonUnlocked
+  };
 }

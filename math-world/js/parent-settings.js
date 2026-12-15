@@ -1,8 +1,9 @@
 /* =========================================================
-   js/parent-settings.js · 부모 확인 게이트 & 부모님 관리 설정 모달
-   - 상단 아이 선택 바 + 4개 심플 탭 (📚 출제 / ⏳ 시간 / 🔊 소리 / 🧰 관리)
-   - 모바일 세로모드 글자 넘침·무한 스크롤 제거
-   ========================================================= */
+ * js/parent-settings.js · 부모 확인 게이트 & 부모님 관리 설정 모달
+ * - 상단 아이 선택 바 + 4개 심플 탭 (📚 출제 / ⏳ 시간 / 🔊 소리 / 🧰 관리)
+ * - 🧰 관리 탭: 포켓몬 놀이터 잠금/개방 토글 · 데이터 초기화 · 테스트용 전체 기구 개방 · 바로 입장
+ * - 모바일 세로모드 글자 넘침·무한 스크롤 제거
+ * ========================================================= */
 (function (global) {
   'use strict';
   const WorldApp = (global.WorldApp = global.WorldApp || {});
@@ -79,24 +80,24 @@
     function render() {
       root.innerHTML =
         '<div class="w-backdrop">' +
-          '<div class="w-modal gate-modal" style="max-width:390px;" role="dialog" aria-modal="true" aria-label="부모님 확인">' +
-            '<div class="w-modal-head">' +
-              '<h2 class="w-modal-title">🔒 부모님 확인</h2>' +
-              '<button type="button" class="w-close-btn" id="pg-close">✕</button>' +
-            '</div>' +
-            '<div class="w-modal-body">' +
-              '<div class="result-box">' +
-                '<div style="font-size:14px;font-weight:800;color:#475569;">설정 메뉴는 부모님 전용이에요.<br/>아래 곱셈의 정답을 눌러 입장해 주세요.</div>' +
-                '<div class="pg-expr">' + quiz.expr + '</div>' +
-                (errText ? '<div style="color:#DC2626;font-weight:800;font-size:13px;">' + errText + '</div>' : '') +
-                '<div class="pg-choices">' +
-                  quiz.choices.map(function (c) {
-                    return '<button type="button" class="pg-choice-btn" data-ans="' + c + '">' + c + '</button>';
-                  }).join('') +
-                '</div>' +
-              '</div>' +
-            '</div>' +
-          '</div>' +
+        '<div class="w-modal gate-modal" style="max-width:390px;" role="dialog" aria-modal="true" aria-label="부모님 확인">' +
+        '<div class="w-modal-head">' +
+        '<h2 class="w-modal-title">🔒 부모님 확인</h2>' +
+        '<button type="button" class="w-close-btn" id="pg-close">✕</button>' +
+        '</div>' +
+        '<div class="w-modal-body">' +
+        '<div class="result-box">' +
+        '<div style="font-size:14px;font-weight:800;color:#475569;">설정 메뉴는 부모님 전용이에요.<br/>아래 곱셈의 정답을 눌러 입장해 주세요.</div>' +
+        '<div class="pg-expr">' + quiz.expr + '</div>' +
+        (errText ? '<div style="color:#DC2626;font-weight:800;font-size:13px;">' + errText + '</div>' : '') +
+        '<div class="pg-choices">' +
+        quiz.choices.map(function (c) {
+          return '<button type="button" class="pg-choice-btn" data-ans="' + c + '">' + c + '</button>';
+        }).join('') +
+        '</div>' +
+        '</div>' +
+        '</div>' +
+        '</div>' +
         '</div>';
 
       document.getElementById('pg-close').addEventListener('click', function () {
@@ -146,8 +147,9 @@
     const onSnapshotRestored = opts.onSnapshotRestored || function () {};
     const onEquipmentReset = opts.onEquipmentReset || function () {};
     const onSettingsChanged = opts.onSettingsChanged || function () {};
-    const onMyHomeLockChanged = opts.onMyHomeLockChanged || function () {};
-    const onTestMyHome = opts.onTestMyHome || function () {};
+    const onPlaygroundLockChanged = opts.onPlaygroundLockChanged || function () {};
+    const onPlaygroundDataChanged = opts.onPlaygroundDataChanged || function () {};
+    const onTestPlayground = opts.onTestPlayground || function () {};
     const onClosed = opts.onClosed || function () {};
     const root = getModalRoot();
 
@@ -155,20 +157,20 @@
 
     let activeTab = 'quiz'; // 'quiz' | 'time' | 'sound' | 'manage'
     let statusNotice = '';
-    let openAcc = { profile: true, myhome: false, equip: false, backup: false, tts: false };
+    let openAcc = { profile: true, playground: true, equip: false, backup: false, tts: false };
 
     root.innerHTML =
       '<div class="w-backdrop">' +
-        '<div class="w-modal settings-modal" role="dialog" aria-modal="true" aria-label="부모님 설정">' +
-          '<div class="w-modal-head">' +
-            '<h2 class="w-modal-title">⚙️ 부모님 관리 설정</h2>' +
-            '<button type="button" class="w-close-btn" id="set-close">✕</button>' +
-          '</div>' +
-          '<div class="w-modal-body">' +
-            '<div id="ps-body-inner"></div>' +
-            '<button type="button" class="w-primary-btn is-blue ps-btn-fix" id="set-done" style="width:100%;margin-top:8px;">설정 닫기</button>' +
-          '</div>' +
-        '</div>' +
+      '<div class="w-modal settings-modal" role="dialog" aria-modal="true" aria-label="부모님 설정">' +
+      '<div class="w-modal-head">' +
+      '<h2 class="w-modal-title">⚙️ 부모님 관리 설정</h2>' +
+      '<button type="button" class="w-close-btn" id="set-close">✕</button>' +
+      '</div>' +
+      '<div class="w-modal-body">' +
+      '<div id="ps-body-inner"></div>' +
+      '<button type="button" class="w-primary-btn is-blue ps-btn-fix" id="set-done" style="width:100%;margin-top:8px;">설정 닫기</button>' +
+      '</div>' +
+      '</div>' +
       '</div>';
 
     const closeFn = function () {
@@ -186,16 +188,13 @@
       const profileName = WorldApp.state.getProfileName();
       const g = WorldApp.state.getGrade();
       const s = WorldApp.state.get();
-      const myHomeUnlocked = WorldApp.state.isMyHomeUnlocked ? WorldApp.state.isMyHomeUnlocked() : false;
+      const playgroundUnlocked = WorldApp.state.isPlaygroundUnlocked ? WorldApp.state.isPlaygroundUnlocked() : false;
       const enTtsRate = WorldApp.state.getEnglishTtsRate ? WorldApp.state.getEnglishTtsRate() : 1.0;
       const playLimitMin = WorldApp.state.getPlayLimitMinutes ? WorldApp.state.getPlayLimitMinutes() : 30;
       const playTimeSt = WorldApp.state.getPlayTimeStatus ? WorldApp.state.getPlayTimeStatus() : { isUnlimited: false, remainSec: 1800 };
       const remainLabel = playTimeSt.isUnlimited
         ? '무제한'
         : (Math.floor(playTimeSt.remainSec / 60) + '분 ' + String(playTimeSt.remainSec % 60).padStart(2, '0') + '초 남음');
-      const curRoomLevel = (WorldApp.myhome && typeof WorldApp.myhome.getRoomLevel === 'function')
-        ? WorldApp.myhome.getRoomLevel(activeId, g)
-        : 1;
       const snapMeta = WorldApp.state.getSnapshotMeta();
       const snapStr = snapMeta
         ? ('마지막 백업: ' + new Date(snapMeta.savedAt).toLocaleString('ko-KR'))
@@ -217,16 +216,16 @@
 
       const childBarHtml =
         '<div class="ps-child-bar">' +
-          profiles.map(function (p) {
-            const isAct = p.id === activeId;
-            const dispGrade = p.bankGrade || p.grade;
-            return (
-              '<button type="button" class="ps-child-pill' + (isAct ? ' is-active' : '') + '" data-profile-id="' + escAttr(p.id) + '">' +
-                '<span>' + escAttr(p.name) + '</span>' +
-                '<small>' + dispGrade + '학년</small>' +
-              '</button>'
-            );
-          }).join('') +
+        profiles.map(function (p) {
+          const isAct = p.id === activeId;
+          const dispGrade = p.bankGrade || p.grade;
+          return (
+            '<button type="button" class="ps-child-pill' + (isAct ? ' is-active' : '') + '" data-profile-id="' + escAttr(p.id) + '">' +
+            '<span>' + escAttr(p.name) + '</span>' +
+            '<small>' + dispGrade + '학년</small>' +
+            '</button>'
+          );
+        }).join('') +
         '</div>';
 
       const tabs = [
@@ -237,9 +236,9 @@
       ];
       const tabBarHtml =
         '<div class="ps-tab-bar" role="tablist">' +
-          tabs.map(function (t) {
-            return '<button type="button" role="tab" class="ps-tab-btn' + (activeTab === t.id ? ' is-active' : '') + '" data-ps-tab="' + t.id + '">' + t.label + '</button>';
-          }).join('') +
+        tabs.map(function (t) {
+          return '<button type="button" role="tab" class="ps-tab-btn' + (activeTab === t.id ? ' is-active' : '') + '" data-ps-tab="' + t.id + '">' + t.label + '</button>';
+        }).join('') +
         '</div>';
 
       let tabBodyHtml = '';
@@ -255,134 +254,129 @@
           const mRem = Math.floor(ms.remainSec / 60) + '분 ' + String(ms.remainSec % 60).padStart(2, '0') + '초 남음';
           mergeHtml =
             '<div class="ps-card">' +
-              '<div class="ps-card-head"><span>⚔️ 영웅 합체(머지 RPG)</span><small>' + mRem + '</small></div>' +
-              '<select class="stage-select" id="set-merge-play-limit">' +
-                '<option value="10"' + (mMin === 10 ? ' selected' : '') + '>10분</option>' +
-                '<option value="20"' + (mMin === 20 ? ' selected' : '') + '>20분 (기본)</option>' +
-                '<option value="30"' + (mMin === 30 ? ' selected' : '') + '>30분</option>' +
-                '<option value="45"' + (mMin === 45 ? ' selected' : '') + '>45분</option>' +
-                '<option value="60"' + (mMin === 60 ? ' selected' : '') + '>60분</option>' +
-                '<option value="120"' + (mMin === 120 ? ' selected' : '') + '>120분</option>' +
-              '</select>' +
-              '<button type="button" class="w-primary-btn ps-btn-fix" id="btn-reset-merge-play-time" style="width:100%;">🔄 머지 시간 초기화</button>' +
+            '<div class="ps-card-head"><span>⚔️ 영웅 합체(머지 RPG)</span><small>' + mRem + '</small></div>' +
+            '<select class="stage-select" id="set-merge-play-limit">' +
+            '<option value="10"' + (mMin === 10 ? ' selected' : '') + '>10분</option>' +
+            '<option value="20"' + (mMin === 20 ? ' selected' : '') + '>20분 (기본)</option>' +
+            '<option value="30"' + (mMin === 30 ? ' selected' : '') + '>30분</option>' +
+            '<option value="45"' + (mMin === 45 ? ' selected' : '') + '>45분</option>' +
+            '<option value="60"' + (mMin === 60 ? ' selected' : '') + '>60분</option>' +
+            '<option value="120"' + (mMin === 120 ? ' selected' : '') + '>120분</option>' +
+            '</select>' +
+            '<button type="button" class="w-primary-btn ps-btn-fix" id="btn-reset-merge-play-time" style="width:100%;">🔄 머지 시간 초기화</button>' +
             '</div>';
         }
         tabBodyHtml =
           '<div class="ps-card">' +
-            '<div class="ps-card-head"><span>⏳ 월드맵 하루 시간</span><small>' + remainLabel + '</small></div>' +
-            '<select class="stage-select" id="set-play-limit">' +
-              '<option value="10"' + (playLimitMin === 10 ? ' selected' : '') + '>10분</option>' +
-              '<option value="15"' + (playLimitMin === 15 ? ' selected' : '') + '>15분</option>' +
-              '<option value="20"' + (playLimitMin === 20 ? ' selected' : '') + '>20분</option>' +
-              '<option value="30"' + (playLimitMin === 30 ? ' selected' : '') + '>30분 (기본)</option>' +
-              '<option value="45"' + (playLimitMin === 45 ? ' selected' : '') + '>45분</option>' +
-              '<option value="60"' + (playLimitMin === 60 ? ' selected' : '') + '>60분</option>' +
-              '<option value="0"' + (playLimitMin === 0 ? ' selected' : '') + '>무제한</option>' +
-            '</select>' +
-            '<button type="button" class="w-primary-btn is-blue ps-btn-fix" id="btn-reset-play-time" style="width:100%;">🔄 오늘 시간 초기화</button>' +
+          '<div class="ps-card-head"><span>⏳ 월드맵 하루 시간</span><small>' + remainLabel + '</small></div>' +
+          '<select class="stage-select" id="set-play-limit">' +
+          '<option value="10"' + (playLimitMin === 10 ? ' selected' : '') + '>10분</option>' +
+          '<option value="15"' + (playLimitMin === 15 ? ' selected' : '') + '>15분</option>' +
+          '<option value="20"' + (playLimitMin === 20 ? ' selected' : '') + '>20분</option>' +
+          '<option value="30"' + (playLimitMin === 30 ? ' selected' : '') + '>30분 (기본)</option>' +
+          '<option value="45"' + (playLimitMin === 45 ? ' selected' : '') + '>45분</option>' +
+          '<option value="60"' + (playLimitMin === 60 ? ' selected' : '') + '>60분</option>' +
+          '<option value="0"' + (playLimitMin === 0 ? ' selected' : '') + '>무제한</option>' +
+          '</select>' +
+          '<button type="button" class="w-primary-btn is-blue ps-btn-fix" id="btn-reset-play-time" style="width:100%;">🔄 오늘 시간 초기화</button>' +
           '</div>' +
           mergeHtml;
       } else if (activeTab === 'sound') {
         tabBodyHtml =
           '<div class="ps-card">' +
-            '<div class="setting-toggle-row">' +
-              '<span>문제 자동 읽어주기</span>' +
-              '<input type="checkbox" id="set-autoread" style="width:20px;height:20px;"' + (s.settings.autoRead ? ' checked' : '') + ' />' +
-            '</div>' +
-            '<div class="setting-toggle-row">' +
-              '<span>효과음 켜기</span>' +
-              '<input type="checkbox" id="set-sound" style="width:20px;height:20px;"' + (!s.settings.muted ? ' checked' : '') + ' />' +
-            '</div>' +
-            '<div class="stage-row" style="margin-top:4px;">' +
-              '<span class="stage-row-title">🗣️ 영어 읽기 속도</span>' +
-              '<select class="stage-select" id="set-en-tts-rate">' +
-                '<option value="0.5"' + (enTtsRate === 0.5 ? ' selected' : '') + '>0.5배속 (아주 천천히)</option>' +
-                '<option value="0.6"' + (enTtsRate === 0.6 ? ' selected' : '') + '>0.6배속</option>' +
-                '<option value="0.7"' + (enTtsRate === 0.7 ? ' selected' : '') + '>0.7배속 (천천히)</option>' +
-                '<option value="0.8"' + (enTtsRate === 0.8 ? ' selected' : '') + '>0.8배속 (조금 천천히)</option>' +
-                '<option value="0.9"' + (enTtsRate === 0.9 ? ' selected' : '') + '>0.9배속</option>' +
-                '<option value="1.0"' + (enTtsRate === 1.0 ? ' selected' : '') + '>1.0배속 (기본)</option>' +
-              '</select>' +
-            '</div>' +
+          '<div class="setting-toggle-row">' +
+          '<span>문제 자동 읽어주기</span>' +
+          '<input type="checkbox" id="set-autoread" style="width:20px;height:20px;"' + (s.settings.autoRead ? ' checked' : '') + ' />' +
+          '</div>' +
+          '<div class="setting-toggle-row">' +
+          '<span>효과음 켜기</span>' +
+          '<input type="checkbox" id="set-sound" style="width:20px;height:20px;"' + (!s.settings.muted ? ' checked' : '') + ' />' +
+          '</div>' +
+          '<div class="stage-row" style="margin-top:4px;">' +
+          '<span class="stage-row-title">🗣️ 영어 읽기 속도</span>' +
+          '<select class="stage-select" id="set-en-tts-rate">' +
+          '<option value="0.5"' + (enTtsRate === 0.5 ? ' selected' : '') + '>0.5배속 (아주 천천히)</option>' +
+          '<option value="0.6"' + (enTtsRate === 0.6 ? ' selected' : '') + '>0.6배속</option>' +
+          '<option value="0.7"' + (enTtsRate === 0.7 ? ' selected' : '') + '>0.7배속 (천천히)</option>' +
+          '<option value="0.8"' + (enTtsRate === 0.8 ? ' selected' : '') + '>0.8배속 (조금 천천히)</option>' +
+          '<option value="0.9"' + (enTtsRate === 0.9 ? ' selected' : '') + '>0.9배속</option>' +
+          '<option value="1.0"' + (enTtsRate === 1.0 ? ' selected' : '') + '>1.0배속 (기본)</option>' +
+          '</select>' +
+          '</div>' +
           '</div>' +
           '<details class="ps-acc" data-acc="tts"' + (openAcc.tts ? ' open' : '') + '>' +
-            '<summary><span>🎙️ 구글 라이브 TTS 설정</span><span class="tts-badge ' + ttsBadgeCls + '">' + ttsBadgeTxt + '</span></summary>' +
-            '<div class="ps-acc-body">' +
-              '<div class="ps-row-2">' +
-                '<select class="stage-select" id="set-tts-engine">' +
-                  '<option value="auto"' + (spCfg.engine !== 'device' ? ' selected' : '') + '>자동 (Live 우선)</option>' +
-                  '<option value="device"' + (spCfg.engine === 'device' ? ' selected' : '') + '>기기 기본만</option>' +
-                '</select>' +
-                '<select class="stage-select" id="set-tts-voice">' +
-                  '<option value="Aoede"' + (spCfg.voice !== 'Puck' ? ' selected' : '') + '>👩 Aoede</option>' +
-                  '<option value="Puck"' + (spCfg.voice === 'Puck' ? ' selected' : '') + '>👨 Puck</option>' +
-                '</select>' +
-              '</div>' +
-              '<input type="password" class="setting-input" id="set-tts-apikey" placeholder="Gemini API 키 (비우면 공유 키 사용)" value="' + escAttr(spCfg.apiKey || '') + '" />' +
-              '<div class="ps-row-2">' +
-                '<button type="button" class="w-primary-btn is-blue ps-btn-fix" id="btn-tts-save">🔑 저장</button>' +
-                '<button type="button" class="w-primary-btn is-green ps-btn-fix" id="btn-tts-test">🔊 테스트</button>' +
-              '</div>' +
-            '</div>' +
+          '<summary><span>🎙️ 구글 라이브 TTS 설정</span><span class="tts-badge ' + ttsBadgeCls + '">' + ttsBadgeTxt + '</span></summary>' +
+          '<div class="ps-acc-body">' +
+          '<div class="ps-row-2">' +
+          '<select class="stage-select" id="set-tts-engine">' +
+          '<option value="auto"' + (spCfg.engine !== 'device' ? ' selected' : '') + '>자동 (Live 우선)</option>' +
+          '<option value="device"' + (spCfg.engine === 'device' ? ' selected' : '') + '>기기 기본만</option>' +
+          '</select>' +
+          '<select class="stage-select" id="set-tts-voice">' +
+          '<option value="Aoede"' + (spCfg.voice !== 'Puck' ? ' selected' : '') + '>👩 Aoede</option>' +
+          '<option value="Puck"' + (spCfg.voice === 'Puck' ? ' selected' : '') + '>👨 Puck</option>' +
+          '</select>' +
+          '</div>' +
+          '<input type="password" class="setting-input" id="set-tts-apikey" placeholder="Gemini API 키 (비우면 공유 키 사용)" value="' + escAttr(spCfg.apiKey || '') + '" />' +
+          '<div class="ps-row-2">' +
+          '<button type="button" class="w-primary-btn is-blue ps-btn-fix" id="btn-tts-save">🔑 저장</button>' +
+          '<button type="button" class="w-primary-btn is-green ps-btn-fix" id="btn-tts-test">🔊 테스트</button>' +
+          '</div>' +
+          '</div>' +
           '</details>';
       } else {
         tabBodyHtml =
           '<details class="ps-acc" data-acc="profile"' + (openAcc.profile ? ' open' : '') + '>' +
-            '<summary><span>👦 프로필 이름 · 테스트 슬롯</span><small style="color:#64748B;">' + escAttr(profileName) + '</small></summary>' +
-            '<div class="ps-acc-body">' +
-              '<div class="profile-rename-row">' +
-                '<input type="text" class="setting-input" id="set-profile-name" maxlength="12" placeholder="아이 이름 입력" value="' + escAttr(profileName) + '" />' +
-                '<button type="button" class="w-primary-btn is-blue ps-btn-fix" id="btn-rename-profile">이름 저장</button>' +
-              '</div>' +
-              '<div class="ps-row-2">' +
-                '<button type="button" class="w-primary-btn is-slate ps-btn-fix" id="btn-add-test-profile">🧪 테스트 추가</button>' +
-                (activeId !== 'p1' && activeId !== 'p2'
-                  ? '<button type="button" class="w-primary-btn is-danger ps-btn-fix" id="btn-remove-test-profile">🗑️ 테스트 삭제</button>'
-                  : '<button type="button" class="w-primary-btn is-slate ps-btn-fix" disabled style="opacity:0.45;">기본 슬롯 보호</button>') +
-              '</div>' +
-            '</div>' +
+          '<summary><span>👦 프로필 이름 · 테스트 슬롯</span><small style="color:#64748B;">' + escAttr(profileName) + '</small></summary>' +
+          '<div class="ps-acc-body">' +
+          '<div class="profile-rename-row">' +
+          '<input type="text" class="setting-input" id="set-profile-name" maxlength="12" placeholder="아이 이름 입력" value="' + escAttr(profileName) + '" />' +
+          '<button type="button" class="w-primary-btn is-blue ps-btn-fix" id="btn-rename-profile">이름 저장</button>' +
+          '</div>' +
+          '<div class="ps-row-2">' +
+          '<button type="button" class="w-primary-btn is-slate ps-btn-fix" id="btn-add-test-profile">🧪 테스트 추가</button>' +
+          (activeId !== 'p1' && activeId !== 'p2'
+            ? '<button type="button" class="w-primary-btn is-danger ps-btn-fix" id="btn-remove-test-profile">🗑️ 테스트 삭제</button>'
+            : '<button type="button" class="w-primary-btn is-slate ps-btn-fix" disabled style="opacity:0.45;">기본 슬롯 보호</button>') +
+          '</div>' +
+          '</div>' +
           '</details>' +
 
-          '<details class="ps-acc" data-acc="myhome"' + (openAcc.myhome ? ' open' : '') + '>' +
-            '<summary><span>🏠 마이홈 잠금 · 방 테스트</span><small style="color:' + (myHomeUnlocked ? '#059669' : '#DC2626') + ';">' + (myHomeUnlocked ? '🔓 개방' : '🔒 잠김') + '</small></summary>' +
-            '<div class="ps-acc-body">' +
-              '<div class="setting-toggle-row">' +
-                '<span>아이에게 마이홈 공개</span>' +
-                '<input type="checkbox" id="set-myhome-unlock" style="width:20px;height:20px;"' + (myHomeUnlocked ? ' checked' : '') + ' />' +
-              '</div>' +
-              '<div class="ps-row-3">' +
-                '<button type="button" class="grade-choice-btn' + (curRoomLevel === 1 ? ' active' : '') + '" data-room-lv="1">Lv.1<br/><small>6×6</small></button>' +
-                '<button type="button" class="grade-choice-btn' + (curRoomLevel === 2 ? ' active' : '') + '" data-room-lv="2">Lv.2<br/><small>8×8</small></button>' +
-                '<button type="button" class="grade-choice-btn' + (curRoomLevel === 3 ? ' active' : '') + '" data-room-lv="3">Lv.3<br/><small>10×10</small></button>' +
-              '</div>' +
-              '<button type="button" class="w-primary-btn is-green ps-btn-fix" id="btn-test-myhome" style="width:100%;">🏠 테스트 입장</button>' +
-              '<div class="ps-row-2">' +
-                '<button type="button" class="w-primary-btn ps-btn-fix" id="btn-unlock-myhome-all">✨ 가구 개방</button>' +
-                '<button type="button" class="w-primary-btn is-danger ps-btn-fix" id="btn-reset-myhome">🔄 초기화</button>' +
-              '</div>' +
-            '</div>' +
+          '<details class="ps-acc" data-acc="playground"' + (openAcc.playground ? ' open' : '') + '>' +
+          '<summary><span>🎡 포켓몬 놀이터 잠금 · 테스트</span><small style="color:' + (playgroundUnlocked ? '#059669' : '#DC2626') + ';">' + (playgroundUnlocked ? '🔓 개방' : '🔒 잠김') + '</small></summary>' +
+          '<div class="ps-acc-body">' +
+          '<div class="setting-toggle-row">' +
+          '<span>아이에게 포켓몬 놀이터 공개</span>' +
+          '<input type="checkbox" id="set-playground-unlock" style="width:20px;height:20px;"' + (playgroundUnlocked ? ' checked' : '') + ' />' +
+          '</div>' +
+          '<button type="button" class="w-primary-btn is-green ps-btn-fix" id="btn-test-playground" style="width:100%;">🎡 놀이터 바로 입장 (테스트)</button>' +
+          '<div class="ps-row-2">' +
+          '<button type="button" class="w-primary-btn ps-btn-fix" id="btn-unlock-playground-all">✨ 전체 가구 개방</button>' +
+          '<button type="button" class="w-primary-btn is-danger ps-btn-fix" id="btn-reset-playground">🔄 놀이터 초기화</button>' +
+          '</div>' +
+          '</div>' +
           '</details>' +
 
           '<details class="ps-acc" data-acc="equip"' + (openAcc.equip ? ' open' : '') + '>' +
-            '<summary><span>🧰 장비 관리</span><small style="color:#64748B;">' + escAttr(profileName) + '</small></summary>' +
-            '<div class="ps-acc-body">' +
-              '<div class="ps-row-2">' +
-                '<button type="button" class="w-primary-btn ps-btn-fix" id="btn-unlock-all">✨ 모든 장비 개방</button>' +
-                '<button type="button" class="w-primary-btn is-danger ps-btn-fix" id="btn-reset-equip">🔄 장비 초기화</button>' +
-              '</div>' +
-            '</div>' +
+          '<summary><span>🧰 장비 관리</span><small style="color:#64748B;">' + escAttr(profileName) + '</small></summary>' +
+          '<div class="ps-acc-body">' +
+          '<div class="ps-row-2">' +
+          '<button type="button" class="w-primary-btn ps-btn-fix" id="btn-unlock-all">✨ 모든 장비 개방</button>' +
+          '<button type="button" class="w-primary-btn is-danger ps-btn-fix" id="btn-reset-equip">🔄 장비 초기화</button>' +
+          '</div>' +
+          '</div>' +
           '</details>' +
 
           '<details class="ps-acc" data-acc="backup"' + (openAcc.backup ? ' open' : '') + '>' +
-            '<summary><span>💾 백업 · 복원 · 맞바꾸기</span><small style="color:#64748B;">전체</small></summary>' +
-            '<div class="ps-acc-body">' +
-              '<div class="ps-row-2">' +
-                '<button type="button" class="w-primary-btn is-green ps-btn-fix" id="btn-save-stage-snap">💾 현재 저장</button>' +
-                '<button type="button" class="w-primary-btn is-slate ps-btn-fix" id="btn-restore-snap"' + (snapMeta ? '' : ' disabled') + '>📂 불러오기</button>' +
-              '</div>' +
-              '<button type="button" class="w-primary-btn ps-btn-fix" id="btn-swap-p1-p2" style="width:100%;background:#7C3AED;">🔄 p1 ↔ p2 기기 데이터 맞바꾸기</button>' +
-              '<div class="mini-hint">' + snapStr + '</div>' +
-            '</div>' +
+          '<summary><span>💾 백업 · 복원 · 맞바꾸기</span><small style="color:#64748B;">전체</small></summary>' +
+          '<div class="ps-acc-body">' +
+          '<div class="ps-row-2">' +
+          '<button type="button" class="w-primary-btn is-green ps-btn-fix" id="btn-save-stage-snap">💾 현재 저장</button>' +
+          '<button type="button" class="w-primary-btn is-slate ps-btn-fix" id="btn-restore-snap"' + (snapMeta ? '' : ' disabled') + '>📂 불러오기</button>' +
+          '</div>' +
+          '<button type="button" class="w-primary-btn ps-btn-fix" id="btn-swap-p1-p2" style="width:100%;background:#7C3AED;">🔄 p1 ↔ p2 기기 데이터 맞바꾸기</button>' +
+          '<div class="mini-hint">' + snapStr + '</div>' +
+          '</div>' +
           '</details>';
       }
 
@@ -586,51 +580,64 @@
           }
         });
       }
-      const myHomeUnlockInp = document.getElementById('set-myhome-unlock');
-      if (myHomeUnlockInp) {
-        myHomeUnlockInp.addEventListener('change', function (e) {
+
+      // 4-1) 포켓몬 놀이터 잠금/개방 · 테스트 입장 · 전체 가구 개방 · 데이터 초기화
+      const pgUnlockInp = document.getElementById('set-playground-unlock');
+      if (pgUnlockInp) {
+        pgUnlockInp.addEventListener('change', function (e) {
           const nextUnlocked = !!e.target.checked;
-          if (WorldApp.state.setMyHomeUnlocked) WorldApp.state.setMyHomeUnlocked(nextUnlocked);
-          statusNotice = nextUnlocked ? '🔓 마이홈 잠금을 해제했어요!' : '🔒 마이홈을 다시 잠갔어요.';
-          onMyHomeLockChanged(nextUnlocked);
+          if (WorldApp.state.setPlaygroundUnlocked) WorldApp.state.setPlaygroundUnlocked(nextUnlocked);
+          statusNotice = nextUnlocked ? '🔓 포켓몬 놀이터 잠금을 해제했어요!' : '🔒 포켓몬 놀이터를 다시 잠갔어요.';
+          onPlaygroundLockChanged(nextUnlocked);
           render();
         });
       }
-      root.querySelectorAll('[data-room-lv]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          if (!WorldApp.myhome || typeof WorldApp.myhome.setRoomLevel !== 'function') return;
-          const applied = WorldApp.myhome.setRoomLevel(Number(b.getAttribute('data-room-lv')), activeId, g);
-          statusNotice = '📐 마이홈 방 크기를 Lv.' + applied + '로 변경했어요!';
-          render();
+      const testPgBtn = document.getElementById('btn-test-playground');
+      if (testPgBtn) {
+        testPgBtn.addEventListener('click', function () {
+          root.innerHTML = '';
+          onTestPlayground();
         });
-      });
-      const testMyHomeBtn = document.getElementById('btn-test-myhome');
-      if (testMyHomeBtn) {
-        testMyHomeBtn.addEventListener('click', function () { root.innerHTML = ''; onTestMyHome(); });
       }
-      const unlockMyHomeBtn = document.getElementById('btn-unlock-myhome-all');
-      if (unlockMyHomeBtn) {
-        unlockMyHomeBtn.addEventListener('click', function () {
-          if (!WorldApp.myhome || typeof WorldApp.myhome.unlockAllFurniture !== 'function') {
-            statusNotice = '⚠️ 마이홈 모듈을 불러오는 중이에요.'; render(); return;
+      const unlockPgAllBtn = document.getElementById('btn-unlock-playground-all');
+      if (unlockPgAllBtn) {
+        unlockPgAllBtn.addEventListener('click', function () {
+          if (!global.confirm(profileName + ' 프로필의 놀이터 핵심 6종 가구를 모두 개방할까요? (각 2개 지급)')) return;
+          if (WorldApp.playgroundStore && typeof WorldApp.playgroundStore.unlockAllItemsForTest === 'function') {
+            WorldApp.playgroundStore.unlockAllItemsForTest(2, activeId);
+          } else {
+            try {
+              const key = 'math_world_playground_v1_' + activeId;
+              const raw = global.localStorage.getItem(key);
+              const parsed = raw ? JSON.parse(raw) : { version: 1, inventory: {}, placed: [], activePetIds: [], petsCustomized: false };
+              parsed.inventory = Object.assign({}, parsed.inventory, {
+                trampoline: 2, slide: 2, swing: 2, ballpit: 2, bench: 2, foam_mat: 2
+              });
+              parsed.updatedAt = Date.now();
+              global.localStorage.setItem(key, JSON.stringify(parsed));
+            } catch (_) {}
           }
-          if (!global.confirm(profileName + ' 프로필의 마이홈 모든 가구를 개방할까요?')) return;
-          WorldApp.myhome.unlockAllFurniture(activeId, g);
           if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playVictory();
-          statusNotice = '✨ 마이홈 가구를 모두 개방했어요!';
+          statusNotice = '✨ ' + profileName + '의 놀이터 전체 가구(6종×2)를 개방했어요!';
+          onPlaygroundDataChanged();
           render();
         });
       }
-      const resetMyHomeBtn = document.getElementById('btn-reset-myhome');
-      if (resetMyHomeBtn) {
-        resetMyHomeBtn.addEventListener('click', function () {
-          if (!WorldApp.myhome || typeof WorldApp.myhome.resetMyHome !== 'function') return;
-          if (!global.confirm(profileName + ' 프로필의 마이홈을 초기화할까요?')) return;
-          WorldApp.myhome.resetMyHome(activeId, g);
-          statusNotice = '🔄 마이홈을 초기화했어요!';
+      const resetPgBtn = document.getElementById('btn-reset-playground');
+      if (resetPgBtn) {
+        resetPgBtn.addEventListener('click', function () {
+          if (!global.confirm(profileName + ' 프로필의 놀이터 배치·보유 기구를 초기 상태(트램펄린 1개)로 되돌릴까요?')) return;
+          if (WorldApp.playgroundStore && typeof WorldApp.playgroundStore.resetData === 'function') {
+            WorldApp.playgroundStore.resetData(activeId);
+          } else {
+            try { global.localStorage.removeItem('math_world_playground_v1_' + activeId); } catch (_) {}
+          }
+          statusNotice = '🔄 ' + profileName + '의 놀이터 데이터를 초기화했어요!';
+          onPlaygroundDataChanged();
           render();
         });
       }
+
       const unlockAllBtn = document.getElementById('btn-unlock-all');
       if (unlockAllBtn) {
         unlockAllBtn.addEventListener('click', function () {
