@@ -11,7 +11,7 @@ import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
 import { buildHubGroup } from './world/map-hub.js?v=20261215b';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
-import { buildPlaygroundGroup } from './world/map-playground.js?v=20261215a';
+import { buildPlaygroundGroup } from './world/map-playground.js?v=20261215e';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
 import { HubPetsController } from './world/hub-pets.js?v=20261214h';
 
@@ -475,26 +475,25 @@ class WorldEngine3D {
         return;
       }
 
-      // 포켓몬 야외 놀이터: 임시 배치 드래프트 활성 중이면 바닥 터치/드래그로 기구 이동
+      // 포켓몬 야외 놀이터: 임시 배치 드래프트 활성 중이면 상대 드래그(감속 보정)로 부드럽게 기구 이동
       if (this.mode === 'playground' && this.playgroundData && this.playgroundData.isDraftActive()) {
         if (this._pgDragPointer !== null) return;
+        const curDraft = this.playgroundData.getDraftState();
+        const startGround = this.playgroundData.raycastGround(e.clientX, e.clientY, el, this.camera);
         this._pgDragPointer = {
           id: e.pointerId,
           startX: e.clientX,
           startY: e.clientY,
-          lastGx: null,
-          lastGz: null,
-          lastValid: null
+          startGround: startGround,
+          startWx: curDraft ? curDraft.wx : 0,
+          startWz: curDraft ? curDraft.wz : 0,
+          dragging: false,
+          lastGx: curDraft ? curDraft.gx : null,
+          lastGz: curDraft ? curDraft.gz : null,
+          lastValid: curDraft ? curDraft.valid : null
         };
         if (el.setPointerCapture) {
           try { el.setPointerCapture(e.pointerId); } catch (_) {}
-        }
-        const draft = this.playgroundData.updateDraftFromScreenPoint(e.clientX, e.clientY, el, this.camera);
-        if (draft) {
-          this._pgDragPointer.lastGx = draft.gx;
-          this._pgDragPointer.lastGz = draft.gz;
-          this._pgDragPointer.lastValid = draft.valid;
-          if (this.cb.onPlaygroundDraftChange) this.cb.onPlaygroundDraftChange(draft);
         }
         return;
       }
@@ -554,11 +553,34 @@ class WorldEngine3D {
           endPgDragPointer(e);
           return;
         }
-        const draft = this.playgroundData.updateDraftFromScreenPoint(e.clientX, e.clientY, el, this.camera);
-        if (draft && (draft.gx !== this._pgDragPointer.lastGx || draft.gz !== this._pgDragPointer.lastGz || draft.valid !== this._pgDragPointer.lastValid)) {
-          this._pgDragPointer.lastGx = draft.gx;
-          this._pgDragPointer.lastGz = draft.gz;
-          this._pgDragPointer.lastValid = draft.valid;
+        const dp = this._pgDragPointer;
+        const movePx = Math.hypot(e.clientX - dp.startX, e.clientY - dp.startY);
+        if (!dp.dragging) {
+          if (movePx < 6) return;
+          dp.dragging = true;
+          const freshGround = this.playgroundData.raycastGround(e.clientX, e.clientY, el, this.camera);
+          if (freshGround) dp.startGround = freshGround;
+          const curDraft = this.playgroundData.getDraftState();
+          if (curDraft) {
+            dp.startWx = curDraft.wx;
+            dp.startWz = curDraft.wz;
+          }
+          return;
+        }
+        const curGround = this.playgroundData.raycastGround(e.clientX, e.clientY, el, this.camera);
+        if (!curGround) return;
+        if (!dp.startGround) {
+          dp.startGround = curGround;
+          return;
+        }
+        const DRAG_SPEED_SCALE = 0.52;
+        const targetWx = dp.startWx + (curGround.x - dp.startGround.x) * DRAG_SPEED_SCALE;
+        const targetWz = dp.startWz + (curGround.z - dp.startGround.z) * DRAG_SPEED_SCALE;
+        const draft = this.playgroundData.updateDraftFromWorldPoint(targetWx, targetWz);
+        if (draft && (draft.gx !== dp.lastGx || draft.gz !== dp.lastGz || draft.valid !== dp.lastValid)) {
+          dp.lastGx = draft.gx;
+          dp.lastGz = draft.gz;
+          dp.lastValid = draft.valid;
           if (this.cb.onPlaygroundDraftChange) this.cb.onPlaygroundDraftChange(draft);
         }
         return;
@@ -1055,7 +1077,7 @@ class WorldEngine3D {
     }
     if (this._pgPetsLoading) return;
     this._pgPetsLoading = true;
-    import('./world/playground-pets.js?v=20261215c')
+    import('./world/playground-pets.js?v=20261215e')
       .then((mod) => {
         const Ctor = (mod && mod.PlaygroundPetsController) || WorldApp.PlaygroundPetsController;
         if (Ctor) this._attachPlaygroundPetsController(Ctor);
@@ -1095,7 +1117,7 @@ class WorldEngine3D {
 
   refreshPlaygroundFromStore() {
     if (this.mode !== 'playground' || !this.playgroundData) return;
-    if (this.heroPlayState) {
+    if (this.heroPlayState && !this.heroPlayState.isHouse) {
       const rt = this.playgroundData.getItemRuntime(this.heroPlayState.uid);
       if (!rt) this.exitHeroPlaygroundItem(true);
     }
@@ -1184,6 +1206,7 @@ class WorldEngine3D {
     } else if (this.cb.onToast) {
       const r = res && res.reason;
       if (r === 'portal_zone') this.cb.onToast('🚫 귀환 포털 앞에는 기구를 놓을 수 없어요!');
+      else if (r === 'house_zone') this.cb.onToast('🚫 포켓몬 집 자리에는 기구를 놓을 수 없어요!');
       else if (r === 'overlap') this.cb.onToast('🚫 다른 기구와 겹쳐 있어요! 빈 잔디로 옮겨 주세요.');
       else this.cb.onToast('🚫 이곳에는 배치할 수 없어요!');
     }
@@ -1277,6 +1300,39 @@ class WorldEngine3D {
     return true;
   }
 
+  startHeroHouseRest() {
+    if (this.mode !== 'playground' || !this.playgroundData || this.playgroundBuildMode) return false;
+    if (this.heroPlayState && this.heroPlayState.isHouse) return true;
+    this.exitHeroPlaygroundItem(true);
+
+    const slot = this.playgroundData.claimHouseRestSlot ? this.playgroundData.claimHouseRestSlot('hero') : null;
+    if (!slot) return false;
+
+    this.heroPlayState = {
+      isHouse: true,
+      uid: '__house__',
+      itemId: 'pokemon_house',
+      itemDef: { name: '포켓몬 집', accentColor: 0xFACC15, interaction: { type: 'lounge', surfaceY: slot.y } },
+      slot,
+      meta: { wx: slot.houseWx, wz: slot.houseWz, fw: 3.6, fd: 3.5, exitPos: slot.doorPos },
+      animParts: null,
+      type: 'lounge',
+      t: 0,
+      lastBurstT: 0,
+      savedExitX: slot.doorPos ? slot.doorPos.x : this.playerPivot.position.x,
+      savedExitZ: slot.doorPos ? slot.doorPos.z : this.playerPivot.position.z
+    };
+
+    this.velY = 0;
+    this.grounded = true;
+    this.spawnBurst(slot.x, slot.y + 0.45, slot.z, 0xFACC15, 10);
+    if (window.MathBank && window.MathBank.sound) {
+      try { window.MathBank.sound.playPop(); } catch (_) {}
+    }
+    this._updateProximityUI();
+    return true;
+  }
+
   exitHeroPlaygroundItem(silent = false) {
     if (!this.heroPlayState) return false;
     const st = this.heroPlayState;
@@ -1325,10 +1381,12 @@ class WorldEngine3D {
     const st = this.heroPlayState;
     if (!st || !this.playgroundData) return;
 
-    const rt = this.playgroundData.getItemRuntime(st.uid);
-    if (!rt || !rt.built || !rt.built.group.visible) {
-      this.exitHeroPlaygroundItem();
-      return;
+    if (!st.isHouse) {
+      const rt = this.playgroundData.getItemRuntime(st.uid);
+      if (!rt || !rt.built || !rt.built.group.visible) {
+        this.exitHeroPlaygroundItem();
+        return;
+      }
     }
 
     st.t += dt;
@@ -1487,7 +1545,7 @@ class WorldEngine3D {
       return;
     }
 
-    // lounge (폼매트 등)
+    // lounge
     const baseY = inter.surfaceY || 0.06;
     this.playerPivot.position.set(slot.x, baseY, slot.z);
     this.playerPivot.rotation.y = slot.faceAngle + Math.sin(st.t * 1.5) * 0.25;
@@ -1980,6 +2038,8 @@ class WorldEngine3D {
       if (target.type === 'exit_playground') {
         if (this.cb.onExitPlayground) this.cb.onExitPlayground();
         else this.returnToHub();
+      } else if (target.type === 'playground_house') {
+        this.startHeroHouseRest();
       } else if (target.type === 'playground_item' && target.uid) {
         this.startHeroPlaygroundItem(target.uid);
       }
@@ -2460,16 +2520,20 @@ class WorldEngine3D {
       this.petCareCurLook.lerp(this.petCareLookTarget, lookAlpha);
       this.camera.lookAt(this.petCareCurLook);
     } else if (this.mode === 'playground' && this.playgroundBuildMode && this.playgroundData) {
-      // 편집/설치 모드: 20×20 격자가 모바일 세로 화면에서도 시원하게 보이도록 부감 줌아웃
-      const draft = this.playgroundData.getDraftState();
-      const focusX = draft ? draft.wx : this.playerPivot.position.x;
-      const focusZ = draft ? draft.wz : this.playerPivot.position.z;
-      const camDistZ = 10.8;
-      const camDistY = 13.4;
-      this.camera.position.x += (focusX - this.camera.position.x) * Math.min(1, dt * 6.5);
-      this.camera.position.y += (camDistY - this.camera.position.y) * Math.min(1, dt * 6.5);
-      this.camera.position.z += (focusZ + camDistZ - this.camera.position.z) * Math.min(1, dt * 6.5);
-      this.camera.lookAt(focusX, 0.3, focusZ - 0.5);
+      // 편집/설치 모드: 드래그 중에는 카메라를 고정해 좌표 튐 방지, 비드래그 시 전체 격자 부감 유지
+      if (!this._pgDragPointer) {
+        const draft = this.playgroundData.getDraftState();
+        const rawX = draft ? draft.wx * 0.45 : this.playerPivot.position.x * 0.5;
+        const rawZ = draft ? draft.wz * 0.45 : this.playerPivot.position.z * 0.5;
+        const focusX = Math.max(-4.5, Math.min(4.5, rawX));
+        const focusZ = Math.max(-4.5, Math.min(4.5, rawZ));
+        const camDistZ = 11.4;
+        const camDistY = 14.2;
+        this.camera.position.x += (focusX - this.camera.position.x) * Math.min(1, dt * 5.0);
+        this.camera.position.y += (camDistY - this.camera.position.y) * Math.min(1, dt * 5.0);
+        this.camera.position.z += (focusZ + camDistZ - this.camera.position.z) * Math.min(1, dt * 5.0);
+        this.camera.lookAt(focusX, 0.25, focusZ - 0.4);
+      }
     } else {
       const camDistZ = this.camClose ? 6.8 : 10.6;
       const camDistY = this.camClose ? 5.8 : 9.2;

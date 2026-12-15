@@ -29,6 +29,14 @@ export const PORTAL_KEEPOUT_RECT = {
   maxGz: 19
 };
 
+// 북서쪽 포켓몬 집 보호 구역 (격자 x: 0~3, z: 0~3 → 월드 x: -10~-6, z: -10~-6)
+export const HOUSE_KEEPOUT_RECT = {
+  minGx: 0,
+  maxGx: 3,
+  minGz: 0,
+  maxGz: 3
+};
+
 const listeners = new Set();
 
 function getActivePid(overridePid) {
@@ -61,6 +69,12 @@ function overlapsPortalKeepout(gx, gz, fw, fd) {
   const kw = PORTAL_KEEPOUT_RECT.maxGx - PORTAL_KEEPOUT_RECT.minGx + 1;
   const kd = PORTAL_KEEPOUT_RECT.maxGz - PORTAL_KEEPOUT_RECT.minGz + 1;
   return rectsOverlap(gx, gz, fw, fd, PORTAL_KEEPOUT_RECT.minGx, PORTAL_KEEPOUT_RECT.minGz, kw, kd);
+}
+
+function overlapsHouseKeepout(gx, gz, fw, fd) {
+  const kw = HOUSE_KEEPOUT_RECT.maxGx - HOUSE_KEEPOUT_RECT.minGx + 1;
+  const kd = HOUSE_KEEPOUT_RECT.maxGz - HOUSE_KEEPOUT_RECT.minGz + 1;
+  return rectsOverlap(gx, gz, fw, fd, HOUSE_KEEPOUT_RECT.minGx, HOUSE_KEEPOUT_RECT.minGz, kw, kd);
 }
 
 export function makeDefaultPlaygroundData() {
@@ -121,7 +135,7 @@ function sanitizePlaygroundData(raw) {
     const gz = Math.floor(Number(p.gz));
     if (!Number.isFinite(gx) || !Number.isFinite(gz)) continue;
     if (gx < 0 || gz < 0 || gx + fp.w > PLAYGROUND_GRID_SIZE || gz + fp.d > PLAYGROUND_GRID_SIZE) continue;
-    if (overlapsPortalKeepout(gx, gz, fp.w, fp.d)) continue;
+    if (overlapsPortalKeepout(gx, gz, fp.w, fp.d) || overlapsHouseKeepout(gx, gz, fp.w, fp.d)) continue;
 
     let blocked = false;
     for (const ex of placed) {
@@ -255,6 +269,10 @@ export function canPlaceAt(itemId, gx, gz, rot = 0, ignoreUid = null, pid = null
     return { ok: false, reason: 'portal_zone', gx: ix, gz: iz, rot: r, fw: fp.w, fd: fp.d, wx, wz };
   }
 
+  if (overlapsHouseKeepout(ix, iz, fp.w, fp.d)) {
+    return { ok: false, reason: 'house_zone', gx: ix, gz: iz, rot: r, fw: fp.w, fd: fp.d, wx, wz };
+  }
+
   const data = loadPlaygroundData(pid);
   for (const p of data.placed) {
     if (ignoreUid && p.uid === ignoreUid) continue;
@@ -299,7 +317,7 @@ export function findNearestValidGrid(itemId, targetWx = 0, targetWz = 0, preferr
 
     for (let gx = 0; gx <= maxGx; gx++) {
       for (let gz = 0; gz <= maxGz; gz++) {
-        if (overlapsPortalKeepout(gx, gz, fp.w, fp.d)) continue;
+        if (overlapsPortalKeepout(gx, gz, fp.w, fp.d) || overlapsHouseKeepout(gx, gz, fp.w, fp.d)) continue;
 
         let blocked = false;
         for (const p of data.placed) {
@@ -580,6 +598,7 @@ WorldApp.playgroundStore = {
   UNLOCK_KEY: PLAYGROUND_UNLOCK_KEY,
   MAX_PETS: MAX_PLAYGROUND_PETS,
   PORTAL_KEEPOUT_RECT,
+  HOUSE_KEEPOUT_RECT,
   getStorageKey: getPlaygroundStorageKey,
   load: loadPlaygroundData,
   save: savePlaygroundData,

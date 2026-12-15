@@ -17,7 +17,7 @@ import {
   getOwnedPokemonIds,
   getActivePlaygroundPetIds,
   toggleActivePlaygroundPet
-} from './world/playground-store.js?v=20261215a';
+} from './world/playground-store.js?v=20261215e';
 import { POKEMON_3D_IDS } from './world/pokemon-3d-catalog.js?v=20261214h';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
@@ -87,6 +87,7 @@ function notifyCash() {
 
 function getDraftReasonText(reason) {
   if (reason === 'portal_zone') return '포털 앞 금지';
+  if (reason === 'house_zone') return '포켓몬 집 자리';
   if (reason === 'overlap') return '다른 기구와 겹침';
   if (reason === 'out_of_bounds') return '배치 영역 밖';
   return '배치 불가';

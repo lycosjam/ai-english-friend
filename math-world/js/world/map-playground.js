@@ -19,6 +19,7 @@ import {
 } from './playground-catalog.js?v=20261215a';
 import {
   PORTAL_KEEPOUT_RECT,
+  HOUSE_KEEPOUT_RECT,
   loadPlaygroundData,
   canPlaceAt,
   findNearestValidGrid,
@@ -26,7 +27,7 @@ import {
   placePlaygroundItem,
   movePlacedItem,
   removePlacedItem
-} from './playground-store.js?v=20261215a';
+} from './playground-store.js?v=20261215e';
 
 const GROUND_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _tmpRaycaster = new THREE.Raycaster();
@@ -90,6 +91,23 @@ function buildGridOverlay() {
   keepoutPad.position.set(kc.wx, 0.035, kc.wz);
   overlay.add(keepoutPad);
 
+  // 북서쪽 포켓몬 집 배치 금지 구역 표시
+  const hw = HOUSE_KEEPOUT_RECT.maxGx - HOUSE_KEEPOUT_RECT.minGx + 1;
+  const hd = HOUSE_KEEPOUT_RECT.maxGz - HOUSE_KEEPOUT_RECT.minGz + 1;
+  const hc = gridToWorldCenter(HOUSE_KEEPOUT_RECT.minGx, HOUSE_KEEPOUT_RECT.minGz, hw, hd);
+  const houseKeepoutPad = new THREE.Mesh(
+    new THREE.PlaneGeometry(hw - 0.08, hd - 0.08),
+    new THREE.MeshBasicMaterial({
+      color: 0xEF4444,
+      transparent: true,
+      opacity: 0.22,
+      side: THREE.DoubleSide
+    })
+  );
+  houseKeepoutPad.rotation.x = -Math.PI / 2;
+  houseKeepoutPad.position.set(hc.wx, 0.035, hc.wz);
+  overlay.add(houseKeepoutPad);
+
   return overlay;
 }
 
@@ -126,6 +144,216 @@ function buildExitPortal() {
   portalGrp.add(postL, postR, arch, pad, label);
   return { group: portalGrp, pad };
 }
+
+function buildPokemonHouse() {
+  const hw = HOUSE_KEEPOUT_RECT.maxGx - HOUSE_KEEPOUT_RECT.minGx + 1;
+  const hd = HOUSE_KEEPOUT_RECT.maxGz - HOUSE_KEEPOUT_RECT.minGz + 1;
+  const center = gridToWorldCenter(HOUSE_KEEPOUT_RECT.minGx, HOUSE_KEEPOUT_RECT.minGz, hw, hd);
+  const hx = center.wx; // -8.0
+  const hz = center.wz; // -8.0
+
+  const grp = new THREE.Group();
+  grp.name = 'PlaygroundPokemonHouse';
+  grp.position.set(hx, 0, hz);
+
+  const deckMat = toonMat(0xD97706, { rough: 0.75 });
+  const trimWoodMat = toonMat(0x92400E, { rough: 0.78 });
+  const wallMat = toonMat(0xFFFBEB, { rough: 0.72 });
+  const roofRedMat = toonMat(0xEF4444, { rough: 0.55 });
+  const roofWhiteMat = toonMat(0xF8FAFC, { rough: 0.5 });
+  const winGlowMat = toonMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.55 });
+  const rugMat = toonMat(0xFDE68A, { rough: 0.85 });
+
+  // 1) 포근한 나무 데크 바닥 (3.6 × 3.5)
+  const deck = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.14, 3.5), deckMat);
+  deck.position.set(0, 0.07, 0.05);
+  deck.receiveShadow = true;
+  deck.castShadow = true;
+  grp.add(deck);
+
+  // 실내 포근한 러그
+  const rug = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.03, 1.9), rugMat);
+  rug.position.set(0, 0.155, -0.35);
+  rug.receiveShadow = true;
+  grp.add(rug);
+
+  // 2) 개방형 3면 벽 (포켓몬들이 쉬는 모습이 정면에서 잘 보이도록 앞면 오픈)
+  const backWall = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.85, 0.2), wallMat);
+  backWall.position.set(0, 1.06, -1.38);
+  backWall.castShadow = true;
+  backWall.receiveShadow = true;
+  grp.add(backWall);
+
+  const sideWallGeo = new THREE.BoxGeometry(0.2, 1.85, 2.3);
+  const leftWall = new THREE.Mesh(sideWallGeo, wallMat);
+  leftWall.position.set(-1.5, 1.06, -0.32);
+  leftWall.castShadow = true;
+  leftWall.receiveShadow = true;
+  const rightWall = new THREE.Mesh(sideWallGeo, wallMat);
+  rightWall.position.set(1.5, 1.06, -0.32);
+  rightWall.castShadow = true;
+  rightWall.receiveShadow = true;
+  grp.add(leftWall, rightWall);
+
+  // 좌·우 노란 불빛 창문
+  const winGeo = new THREE.BoxGeometry(0.24, 0.58, 0.68);
+  const winL = new THREE.Mesh(winGeo, winGlowMat);
+  winL.position.set(-1.5, 1.18, -0.42);
+  const winR = new THREE.Mesh(winGeo, winGlowMat);
+  winR.position.set(1.5, 1.18, -0.42);
+  grp.add(winL, winR);
+
+  // 앞쪽 테라스 기둥 2개 + 상단 들보
+  const postGeo = new THREE.BoxGeometry(0.22, 1.85, 0.22);
+  const postL = new THREE.Mesh(postGeo, trimWoodMat);
+  postL.position.set(-1.5, 1.06, 0.92);
+  postL.castShadow = true;
+  const postR = new THREE.Mesh(postGeo, trimWoodMat);
+  postR.position.set(1.5, 1.06, 0.92);
+  postR.castShadow = true;
+  const beam = new THREE.Mesh(new THREE.BoxGeometry(3.26, 0.2, 0.24), trimWoodMat);
+  beam.position.set(0, 1.94, 0.92);
+  beam.castShadow = true;
+  grp.add(postL, postR, beam);
+
+  // 3) 빨간 몬스터볼 박공 지붕
+  const roofSlopeGeo = new THREE.BoxGeometry(2.15, 0.16, 3.05);
+  const roofL = new THREE.Mesh(roofSlopeGeo, roofRedMat);
+  roofL.position.set(-0.92, 2.48, -0.2);
+  roofL.rotation.z = 0.52;
+  roofL.castShadow = true;
+  const roofR = new THREE.Mesh(roofSlopeGeo, roofRedMat);
+  roofR.position.set(0.92, 2.48, -0.2);
+  roofR.rotation.z = -0.52;
+  roofR.castShadow = true;
+  const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.22, 3.12), roofWhiteMat);
+  ridge.position.set(0, 2.98, -0.2);
+  grp.add(roofL, roofR, ridge);
+
+  // 앞면 박공 삼각판 + 몬스터볼 엠블럼
+  const gable = new THREE.Mesh(new THREE.ConeGeometry(1.52, 0.95, 4), wallMat);
+  gable.rotation.y = Math.PI / 4;
+  gable.scale.set(1.05, 1.0, 0.12);
+  gable.position.set(0, 2.42, 0.95);
+  grp.add(gable);
+
+  const badge = new THREE.Group();
+  badge.position.set(0, 2.42, 1.12);
+  const bTop = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 16, 1, false, 0, Math.PI), roofRedMat);
+  bTop.rotation.x = Math.PI / 2;
+  bTop.rotation.z = Math.PI / 2;
+  const bBot = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.08, 16, 1, false, Math.PI, Math.PI), roofWhiteMat);
+  bBot.rotation.x = Math.PI / 2;
+  bBot.rotation.z = Math.PI / 2;
+  const bBand = new THREE.Mesh(new THREE.BoxGeometry(0.66, 0.08, 0.095), toonMat(0x1E293B));
+  const bDot = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.11, 12), roofWhiteMat);
+  bDot.rotation.x = Math.PI / 2;
+  badge.add(bTop, bBot, bBand, bDot);
+  grp.add(badge);
+
+  // 4) 굴뚝 + 모락모락 연기 구슬 2개
+  const chimney = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.95, 0.42), toonMat(0xB45309));
+  chimney.position.set(0.95, 2.85, -0.95);
+  chimney.castShadow = true;
+  grp.add(chimney);
+
+  const smokeMat = new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.65 });
+  const smokeGeo = new THREE.SphereGeometry(0.18, 8, 6);
+  const smokes = [0, 1].map((idx) => {
+    const sm = new THREE.Mesh(smokeGeo, smokeMat.clone());
+    sm.position.set(0.95, 3.45 + idx * 0.45, -0.95);
+    sm.userData._phase = idx * 0.5;
+    grp.add(sm);
+    return sm;
+  });
+
+  // 5) 포근한 둥근 쿠션 침대 3개 (실내 좌/우 + 앞쪽 햇살 테라스)
+  const cushionSpecs = [
+    { id: 'bed_left', lx: -0.78, lz: -0.48, color: 0xFDA4AF, faceAngle: 0.25 },
+    { id: 'bed_right', lx: 0.78, lz: -0.48, color: 0x93C5FD, faceAngle: -0.25 },
+    { id: 'bed_porch', lx: 0.0, lz: 0.52, color: 0xFDE047, faceAngle: 0 }
+  ];
+  const restSlots = [];
+  cushionSpecs.forEach((sp, idx) => {
+    const cush = new THREE.Mesh(new THREE.CylinderGeometry(0.54, 0.58, 0.14, 16), toonMat(sp.color, { rough: 0.85 }));
+    cush.position.set(sp.lx, 0.21, sp.lz);
+    cush.receiveShadow = true;
+    const inner = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.4, 0.15, 14), toonMat(0xFFFFFF, { rough: 0.85 }));
+    inner.position.set(sp.lx, 0.215, sp.lz);
+    grp.add(cush, inner);
+    restSlots.push({
+      index: idx,
+      id: sp.id,
+      x: hx + sp.lx,
+      y: 0.26,
+      z: hz + sp.lz,
+      faceAngle: sp.faceAngle
+    });
+  });
+
+  // 영웅 전용 앞마당 휴식 매트 (포켓몬 3마리가 다 자고 있어도 영웅이 함께 쉴 수 있음)
+  const heroRestSlot = {
+    index: 3,
+    id: 'hero_porch',
+    x: hx,
+    y: 0.18,
+    z: hz + 1.28,
+    faceAngle: 0
+  };
+
+  // 입구 환영 링 + 간판 라벨
+  const porchRing = new THREE.Mesh(
+    new THREE.TorusGeometry(0.92, 0.075, 8, 24),
+    toonMat(0xFBBF24, { emissive: 0xF59E0B, emissiveIntensity: 0.55 })
+  );
+  porchRing.rotation.x = Math.PI / 2;
+  porchRing.position.set(0, 0.06, 2.08);
+  grp.add(porchRing);
+
+  const label = createLabelSprite('🏠 포켓몬 집', {
+    bg: 'rgba(220, 38, 38, 0.92)',
+    border: '#FEF08A',
+    w: 3.1
+  });
+  label.position.set(0, 3.9, 0);
+  grp.add(label);
+
+  const houseColliders = [
+    // 뒷벽
+    { minX: hx - 1.72, maxX: hx + 1.72, minZ: hz - 1.62, maxZ: hz - 1.15, topY: 2.2 },
+    // 왼쪽 벽
+    { minX: hx - 1.72, maxX: hx - 1.28, minZ: hz - 1.6, maxZ: hz + 1.05, topY: 2.2 },
+    // 오른쪽 벽
+    { minX: hx + 1.28, maxX: hx + 1.72, minZ: hz - 1.6, maxZ: hz + 1.05, topY: 2.2 }
+  ];
+
+  const meta = {
+    wx: hx,
+    wz: hz,
+    doorPos: { x: hx, z: hz + 2.15 },
+    restSlots,
+    heroRestSlot,
+    colliders: houseColliders
+  };
+
+  const update = (t) => {
+    porchRing.scale.setScalar(1 + Math.sin(t * 2.8) * 0.05);
+    for (const sm of smokes) {
+      const cyc = ((t * 0.42 + sm.userData._phase) % 1);
+      sm.position.set(
+        0.95 + Math.sin(t * 1.6 + sm.userData._phase * 6) * 0.14,
+        3.42 + cyc * 1.15,
+        -0.95 + Math.cos(t * 1.3) * 0.08
+      );
+      const sc = 0.65 + cyc * 0.9;
+      sm.scale.setScalar(sc);
+      sm.material.opacity = Math.sin(cyc * Math.PI) * 0.62;
+    }
+  };
+
+  return { group: grp, meta, update };
+}
+
 
 function buildPerimeterDecor(parent) {
   // 중앙 20×20 격자(-10 ~ +10) 바깥쪽 외곽(±10.7 ~ ±11.6)에만 나무·꽃·울타리 배치
@@ -214,13 +442,18 @@ export function buildPlaygroundGroup() {
   playLawn.receiveShadow = true;
   grp.add(playLawn);
 
-  // 2) 외곽 공원 소품 + 남쪽 귀환 포털
+  // 2) 외곽 공원 소품 + 남쪽 귀환 포털 + 북서쪽 포켓몬 집
   buildPerimeterDecor(grp);
   const exitPortal = buildExitPortal();
   grp.add(exitPortal.group);
 
+  const pokemonHouse = buildPokemonHouse();
+  grp.add(pokemonHouse.group);
+  const houseActiveActors = new Map(); // actorId -> slotIndex
+
   animated.push((t) => {
     exitPortal.pad.scale.setScalar(1 + Math.sin(t * 3.4) * 0.06);
+    pokemonHouse.update(t);
   });
 
   const EXIT_INTERACTABLE = {
@@ -233,6 +466,18 @@ export function buildPlaygroundGroup() {
     actionLabel: '메인 월드로 돌아가기',
     guide: '🏝️ 메인 월드(올림포스 허브 섬)로 돌아갈 수 있어!',
     mesh: exitPortal.group
+  };
+
+  const HOUSE_INTERACTABLE = {
+    id: 'playground-house',
+    type: 'playground_house',
+    x: pokemonHouse.meta.doorPos.x,
+    z: pokemonHouse.meta.doorPos.z,
+    radius: 2.35,
+    actionIco: '🏠',
+    actionLabel: '포켓몬 집에서 쉬기',
+    guide: '🏠 포켓몬 집이야! 포켓몬 친구들이 쉬었다가 놀러 나오는 곳이야!',
+    mesh: pokemonHouse.group
   };
 
   // 3) 20×20 격자 오버레이
@@ -258,7 +503,10 @@ export function buildPlaygroundGroup() {
     platforms.length = 0;
     interactables.length = 0;
 
-    interactables.push(EXIT_INTERACTABLE);
+    for (const hc of pokemonHouse.meta.colliders) {
+      colliders.push(hc);
+    }
+    interactables.push(EXIT_INTERACTABLE, HOUSE_INTERACTABLE);
 
     placedMap.forEach((rt) => {
       if (draftState && draftState.mode === 'move' && draftState.uid === rt.uid) {
@@ -474,7 +722,44 @@ export function buildPlaygroundGroup() {
     return rt.activeActors.delete(actorId);
   }
 
+  function claimHouseRestSlot(actorId) {
+    if (actorId === 'hero') {
+      return Object.assign({}, pokemonHouse.meta.heroRestSlot, {
+        doorPos: pokemonHouse.meta.doorPos,
+        houseWx: pokemonHouse.meta.wx,
+        houseWz: pokemonHouse.meta.wz
+      });
+    }
+    const slots = pokemonHouse.meta.restSlots;
+    if (houseActiveActors.has(actorId)) {
+      const idx = houseActiveActors.get(actorId);
+      const sl = slots[idx] || slots[0];
+      return Object.assign({}, sl, {
+        doorPos: pokemonHouse.meta.doorPos,
+        houseWx: pokemonHouse.meta.wx,
+        houseWz: pokemonHouse.meta.wz
+      });
+    }
+    const used = new Set(houseActiveActors.values());
+    for (let i = 0; i < slots.length; i++) {
+      if (!used.has(i)) {
+        houseActiveActors.set(actorId, i);
+        return Object.assign({}, slots[i], {
+          doorPos: pokemonHouse.meta.doorPos,
+          houseWx: pokemonHouse.meta.wx,
+          houseWz: pokemonHouse.meta.wz
+        });
+      }
+    }
+    return null;
+  }
+
+  function releaseHouseRestSlot(actorId) {
+    return houseActiveActors.delete(actorId);
+  }
+
   function releaseActorFromAll(actorId) {
+    houseActiveActors.delete(actorId);
     placedMap.forEach((rt) => {
       rt.activeActors.delete(actorId);
     });
@@ -817,6 +1102,9 @@ export function buildPlaygroundGroup() {
     getPlacedRaycastTargets,
     getItemRuntime,
     getAllItemRuntimes,
+    houseMeta: pokemonHouse.meta,
+    claimHouseRestSlot,
+    releaseHouseRestSlot,
     claimItemSlot,
     releaseItemSlot,
     releaseActorFromAll,

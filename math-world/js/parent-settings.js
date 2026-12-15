@@ -602,7 +602,7 @@
       const unlockPgAllBtn = document.getElementById('btn-unlock-playground-all');
       if (unlockPgAllBtn) {
         unlockPgAllBtn.addEventListener('click', function () {
-          if (!global.confirm(profileName + ' 프로필의 놀이터 핵심 6종 가구를 모두 개방할까요? (각 2개 지급)')) return;
+          if (!global.confirm(profileName + ' 프로필의 놀이터 핵심 5종 가구를 모두 개방할까요? (각 2개 지급)')) return;
           if (WorldApp.playgroundStore && typeof WorldApp.playgroundStore.unlockAllItemsForTest === 'function') {
             WorldApp.playgroundStore.unlockAllItemsForTest(2, activeId);
           } else {
@@ -611,14 +611,14 @@
               const raw = global.localStorage.getItem(key);
               const parsed = raw ? JSON.parse(raw) : { version: 1, inventory: {}, placed: [], activePetIds: [], petsCustomized: false };
               parsed.inventory = Object.assign({}, parsed.inventory, {
-                trampoline: 2, slide: 2, swing: 2, ballpit: 2, bench: 2, foam_mat: 2
+                trampoline: 2, slide: 2, swing: 2, ballpit: 2, bench: 2
               });
               parsed.updatedAt = Date.now();
               global.localStorage.setItem(key, JSON.stringify(parsed));
             } catch (_) {}
           }
           if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playVictory();
-          statusNotice = '✨ ' + profileName + '의 놀이터 전체 가구(6종×2)를 개방했어요!';
+          statusNotice = '✨ ' + profileName + '의 놀이터 전체 가구(5종×2)를 개방했어요!';
           onPlaygroundDataChanged();
           render();
         });

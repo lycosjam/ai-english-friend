@@ -2,7 +2,7 @@
  * js/world/playground-catalog.js · 포켓몬 야외 놀이터 1차 MVP 기구 6종 카탈로그 & 3D 빌더
  * - 완전 독립 모듈 (myhome/* 의존성 없음)
  * - 1:1 실측 비율 (치비 영웅 ~1.2m · 3D 포켓몬 1.05~1.65m 기준)
- * - 핵심 6종: 트램펄린(무료 스타터) · 미끄럼틀 · 그네 · 볼풀장 · 벤치 · 폼매트
+ * - 핵심 5종: 트램펄린(무료 스타터) · 미끄럼틀 · 그네 · 볼풀장 · 벤치
  * ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { toonMat, disposeObject3D } from './three-utils.js?v=20261207l';
@@ -155,34 +155,6 @@ export const PLAYGROUND_CATALOG = [
       slots: [
         { id: 'left', localPos: [-0.46, 0.48, 0.06], faceAngle: 0 },
         { id: 'right', localPos: [0.46, 0.48, 0.06], faceAngle: 0 }
-      ]
-    }
-  },
-  {
-    id: 'foam_mat',
-    name: '폼매트',
-    icon: '🧩',
-    category: 'floor',
-    layer: 'floor',
-    price: 60,
-    starterFree: false,
-    starterQty: 0,
-    footprint: { w: 2, d: 2 },
-    colliderHeight: 0,
-    walkable: true,
-    accentColor: 0x8B5CF6,
-    description: '알록달록 푹신한 퍼즐 놀이 매트! 위에 기구도 놓을 수 있어요.',
-    interaction: {
-      type: 'lounge',
-      ico: '🧩',
-      label: '매트에서 쉬기',
-      guide: '🧩 푹신한 폼매트 위에서 뒹굴뒹굴 쉬어 보자!',
-      radius: 1.9,
-      duration: 5.5,
-      surfaceY: 0.06,
-      slots: [
-        { id: 'm0', localPos: [-0.42, 0.06, -0.32], faceAngle: 0.3 },
-        { id: 'm1', localPos: [0.42, 0.06, 0.32], faceAngle: -0.4 }
       ]
     }
   }
@@ -672,45 +644,13 @@ function buildBenchMesh() {
   return { group, animParts: {}, update: () => {} };
 }
 
-function buildFoamMatMesh() {
-  const group = new THREE.Group();
-  group.name = 'PG_FoamMat';
-
-  const tileColors = [0xFDA4AF, 0x93C5FD, 0xFDE047, 0x86EFAC];
-  const tileGeo = new THREE.BoxGeometry(0.95, 0.06, 0.95);
-  const coords = [
-    [-0.49, -0.49],
-    [0.49, -0.49],
-    [-0.49, 0.49],
-    [0.49, 0.49]
-  ];
-
-  coords.forEach(([tx, tz], i) => {
-    const tile = new THREE.Mesh(tileGeo, toonMat(tileColors[i], { rough: 0.8 }));
-    tile.position.set(tx, 0.03, tz);
-    tile.receiveShadow = true;
-    group.add(tile);
-  });
-
-  // 중앙 흰색 별 쿠션 장식
-  const centerStar = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.28, 0.28, 0.068, 5),
-    toonMat(0xFFFFFF, { rough: 0.75 })
-  );
-  centerStar.position.y = 0.034;
-  centerStar.receiveShadow = true;
-  group.add(centerStar);
-
-  return { group, animParts: {}, update: () => {} };
-}
 
 const BUILDERS = {
   trampoline: buildTrampolineMesh,
   slide: buildSlideMesh,
   swing: buildSwingMesh,
   ballpit: buildBallpitMesh,
-  bench: buildBenchMesh,
-  foam_mat: buildFoamMatMesh
+  bench: buildBenchMesh
 };
 
 export function buildPlaygroundItemMesh(itemId, opts = {}) {

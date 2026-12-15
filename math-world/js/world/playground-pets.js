@@ -1,13 +1,13 @@
 /* =========================================================
- * js/world/playground-pets.js · 포켓몬 야외 놀이터 자율 놀이 AI 컨트롤러 (최대 3마리)
+ * js/world/playground-pets.js · 포켓몬 야외 놀이터 자율 놀이 & 집 휴식 AI 컨트롤러 (최대 3마리)
  * - 완전 독립 모듈 (3D 14종 + 미지원 2.5D 빌보드 폴백, 1:1 실측 비율 유지)
- * - 자율 AI 상태 머신: IDLE → MOVE_TO_ITEM → PLAYING(6종 기구 모션) → WANDER
- * - map-playground.js 슬롯 예약 API 연동 (영웅과 동일 기구 공용 사용 가능)
+ * - 자율 AI 상태 머신: RESTING(포켓몬 집 💤) → EXIT_HOME → MOVE_TO_ITEM → PLAYING → WANDER → GO_HOME
+ * - map-playground.js 기구 슬롯 및 포켓몬 집 쿠션 슬롯 예약 API 연동
  * ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { disposeObject3D } from './three-utils.js?v=20261207l';
 import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from './pokemon-3d-catalog.js?v=20261214h';
-import { getActivePlaygroundPetIds, MAX_PLAYGROUND_PETS } from './playground-store.js?v=20261215a';
+import { getActivePlaygroundPetIds, MAX_PLAYGROUND_PETS } from './playground-store.js?v=20261215e';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -38,7 +38,7 @@ function createEmojiBubbleTexture(emoji) {
   ctx.fillStyle = 'rgba(255, 255, 255, 0.95)';
   ctx.fill();
   ctx.lineWidth = 6;
-  ctx.strokeStyle = '#10B981';
+  ctx.strokeStyle = emoji === '💤' ? '#F59E0B' : '#10B981';
   ctx.stroke();
 
   ctx.beginPath();
@@ -135,13 +135,34 @@ export class PlaygroundPetsController {
 
   _createPetEntry(pokemonId, slotIdx) {
     const id = Math.max(1, Math.floor(Number(pokemonId) || 25));
+    const actorId = 'pet_' + id;
     const sp = SPAWN_SPOTS[slotIdx % SPAWN_SPOTS.length];
-    const startX = sp.x + (Math.random() - 0.5) * 1.1;
-    const startZ = sp.z + (Math.random() - 0.5) * 1.1;
+    let startX = sp.x + (Math.random() - 0.5) * 1.1;
+    let startZ = sp.z + (Math.random() - 0.5) * 1.1;
+    let startY = 0;
+    let initAiState = 'IDLE';
+    let initTimer = 0.9 + slotIdx * 0.65;
+    let initHouseSlot = null;
+
+    // 입장 직후 1~2마리는 포켓몬 집에서 쉬고 있다가 깨어나 놀러 나오는 장면 연출
+    const startAtHouse = slotIdx < 2 &&
+      this.playgroundData &&
+      typeof this.playgroundData.claimHouseRestSlot === 'function';
+    if (startAtHouse) {
+      const hSlot = this.playgroundData.claimHouseRestSlot(actorId);
+      if (hSlot) {
+        initHouseSlot = hSlot;
+        startX = hSlot.x;
+        startY = hSlot.y;
+        startZ = hSlot.z;
+        initAiState = 'RESTING';
+        initTimer = slotIdx === 0 ? 3.2 : 6.2;
+      }
+    }
 
     const root = new THREE.Group();
     root.name = 'PlaygroundPet_' + id;
-    root.position.set(startX, 0, startZ);
+    root.position.set(startX, startY, startZ);
     root.userData.playgroundPetId = id;
 
     const scaleGroup = new THREE.Group();
@@ -194,7 +215,7 @@ export class PlaygroundPetsController {
       new THREE.MeshBasicMaterial({ color: 0x0F172A, transparent: true, opacity: 0.23 })
     );
     shadow.rotation.x = -Math.PI / 2;
-    shadow.position.set(startX, 0.03, startZ);
+    shadow.position.set(startX, Math.max(0.03, startY + 0.02), startZ);
 
     const bubbleMat = new THREE.SpriteMaterial({ transparent: true, depthTest: false });
     const bubbleSprite = new THREE.Sprite(bubbleMat);
@@ -208,7 +229,7 @@ export class PlaygroundPetsController {
 
     const entry = {
       pokemonId: id,
-      actorId: 'pet_' + id,
+      actorId,
       is3D,
       model3D,
       billboardMesh,
@@ -222,16 +243,20 @@ export class PlaygroundPetsController {
       bubbleSprite,
       bubbleKey: '',
       bubbleTimer: 0,
-      pos: new THREE.Vector3(startX, 0, startZ),
+      pos: new THREE.Vector3(startX, startY, startZ),
       velY: 0,
       grounded: true,
-      yaw: Math.random() * Math.PI * 2,
+      yaw: initHouseSlot ? initHouseSlot.faceAngle : Math.random() * Math.PI * 2,
       walkPhase: Math.random() * Math.PI * 2,
-      // AI 상태 머신: 'IDLE' | 'MOVE_TO_ITEM' | 'PLAYING' | 'WANDER'
-      aiState: 'IDLE',
-      stateTimer: 0.9 + slotIdx * 0.75 + Math.random() * 1.1,
+      // AI 상태: 'IDLE' | 'MOVE_TO_ITEM' | 'PLAYING' | 'WANDER' | 'GO_HOME' | 'RESTING' | 'EXIT_HOME'
+      aiState: initAiState,
+      stateTimer: initTimer,
       moveTarget: new THREE.Vector3(startX, 0, startZ),
       claimed: null,
+      houseSlot: initHouseSlot,
+      goHomePhase: 'door', // 'door' -> 'bed'
+      playCount: 0,
+      restAfterPlays: 1 + (slotIdx % 2), // 1~2회 놀이 후 집에서 휴식
       playElapsed: 0,
       playDuration: 6.0,
       lastItemUid: null,
@@ -239,6 +264,10 @@ export class PlaygroundPetsController {
       reactTimer: 0,
       reactDuration: 0.65
     };
+
+    if (initAiState === 'RESTING') {
+      this._showBubble(entry, '💤', initTimer);
+    }
 
     if (!is3D) {
       this._loadTextureFor(id, (tex) => {
@@ -263,9 +292,18 @@ export class PlaygroundPetsController {
     entry.scaleGroup.rotation.z = 0;
   }
 
+  _releaseHouseSlot(entry) {
+    if (!entry || !entry.houseSlot) return;
+    if (this.playgroundData && typeof this.playgroundData.releaseHouseRestSlot === 'function') {
+      this.playgroundData.releaseHouseRestSlot(entry.actorId);
+    }
+    entry.houseSlot = null;
+  }
+
   _disposeEntry(entry) {
     if (!entry) return;
     this._releaseEntrySlot(entry);
+    this._releaseHouseSlot(entry);
     this.group.remove(entry.root, entry.shadow);
     if (entry.is3D && entry.model3D) {
       disposePokemon3D(entry.model3D.group);
@@ -326,12 +364,22 @@ export class PlaygroundPetsController {
     const entry = this.entries.get(id);
     if (!entry) return;
     entry.reactTimer = entry.reactDuration;
+    const vh = this._getEntryVisualHeight(entry);
+
+    // 집에서 쉬고 있는 포켓몬을 톡 누르면 반갑게 일어나서 놀이터로 나옴!
+    if (entry.aiState === 'RESTING') {
+      this._wakeUpAndExitHome(entry, true);
+      this._showBubble(entry, '💕', 2.2);
+      this.spawnBurst(entry.pos.x, entry.pos.y + vh * 0.78, entry.pos.z, 0xF472B6, 12);
+      this.spawnBurst(entry.pos.x, entry.pos.y + vh * 0.88, entry.pos.z, 0xFACC15, 8);
+      return;
+    }
+
     if (entry.aiState !== 'PLAYING' && entry.grounded) {
       entry.velY = 6.2;
       entry.grounded = false;
     }
     this._showBubble(entry, '💕', 2.2);
-    const vh = this._getEntryVisualHeight(entry);
     this.spawnBurst(entry.pos.x, entry.pos.y + vh * 0.78, entry.pos.z, 0xF472B6, 12);
     this.spawnBurst(entry.pos.x, entry.pos.y + vh * 0.88, entry.pos.z, 0xFACC15, 6);
   }
@@ -346,6 +394,8 @@ export class PlaygroundPetsController {
   _isPointBlocked(x, z, margin = 0.65) {
     const lim = Math.max(3, this.bounds - 1.5);
     if (Math.abs(x) > lim || Math.abs(z) > lim) return true;
+    // 포켓몬 집 구역 회피
+    if (x < -5.6 && z < -5.6) return true;
     const cols = (this.playgroundData && this.playgroundData.colliders) || [];
     for (const c of cols) {
       if (x > c.minX - margin && x < c.maxX + margin && z > c.minZ - margin && z < c.maxZ + margin) {
@@ -369,11 +419,60 @@ export class PlaygroundPetsController {
     entry.moveTarget.set((Math.random() - 0.5) * 4, 0, 5.2);
   }
 
-  _chooseNextActivity(entry) {
+  _sendEntryHome(entry) {
     this._releaseEntrySlot(entry);
+    if (this.playgroundData && typeof this.playgroundData.claimHouseRestSlot === 'function') {
+      const hSlot = this.playgroundData.claimHouseRestSlot(entry.actorId);
+      if (hSlot) {
+        entry.houseSlot = hSlot;
+        entry.goHomePhase = 'door';
+        entry.moveTarget.set(hSlot.doorPos.x, 0, hSlot.doorPos.z);
+        entry.aiState = 'GO_HOME';
+        entry.stateTimer = 14.0;
+        this._showBubble(entry, '🏠', 2.2);
+        return true;
+      }
+    }
+    return false;
+  }
 
-    // 72% 확률로 배치된 기구로 놀러 가기 시도
-    const wantPlay = Math.random() < 0.74;
+  _wakeUpAndExitHome(entry, fromTap = false) {
+    const hSlot = entry.houseSlot;
+    const doorPos = (hSlot && hSlot.doorPos) ||
+      (this.playgroundData && this.playgroundData.houseMeta && this.playgroundData.houseMeta.doorPos) ||
+      { x: -8.0, z: -5.85 };
+
+    this._releaseHouseSlot(entry);
+    entry.playCount = 0;
+    entry.restAfterPlays = 1 + Math.floor(Math.random() * 2); // 1~2회 놀이 후 다시 휴식
+    entry.pos.y = 0;
+    entry.velY = 5.4;
+    entry.grounded = false;
+    entry.moveTarget.set(
+      doorPos.x + (Math.random() - 0.5) * 0.7,
+      0,
+      doorPos.z + 0.75
+    );
+    entry.aiState = 'EXIT_HOME';
+    entry.stateTimer = 4.5;
+    if (!fromTap) {
+      this._showBubble(entry, '✨', 2.0);
+      const vh = this._getEntryVisualHeight(entry);
+      this.spawnBurst(entry.pos.x, entry.pos.y + vh * 0.7, entry.pos.z, 0xFACC15, 10);
+    }
+  }
+
+  _chooseNextActivity(entry, preferPlay = false) {
+    this._releaseEntrySlot(entry);
+    this._releaseHouseSlot(entry);
+
+    // 충분히 놀았으면 포켓몬 집으로 돌아가 휴식
+    if (!preferPlay && entry.playCount >= entry.restAfterPlays) {
+      if (this._sendEntryHome(entry)) return;
+    }
+
+    // 집에서 방금 나왔거나 놀이 선택 시 배치된 기구로 이동
+    const wantPlay = preferPlay || Math.random() < 0.78;
     if (wantPlay && this.playgroundData && typeof this.playgroundData.getAvailablePlayTargets === 'function') {
       let candidates = this.playgroundData.getAvailablePlayTargets(entry.lastItemUid);
       if (!candidates.length) {
@@ -390,7 +489,7 @@ export class PlaygroundPetsController {
             : { x: claimed.x, z: claimed.z };
           entry.moveTarget.set(approachPt.x, 0, approachPt.z);
           entry.aiState = 'MOVE_TO_ITEM';
-          entry.stateTimer = 9.0; // 최대 이동 타임아웃
+          entry.stateTimer = 11.0;
           this._showBubble(entry, (claimed.itemDef && claimed.itemDef.icon) || '🎵', 1.8);
           return;
         }
@@ -400,10 +499,10 @@ export class PlaygroundPetsController {
     // 기구가 없거나 산책 선택 시 자유 산책
     this._pickWanderPoint(entry);
     entry.aiState = 'WANDER';
-    entry.stateTimer = 7.0;
+    entry.stateTimer = 6.5;
   }
 
-  _resolveWalkCollisions(entry, ignoreUid = null) {
+  _resolveWalkCollisions(entry, ignoreUid = null, ignoreHouse = false) {
     const r = 0.48;
     let px = entry.pos.x;
     let pz = entry.pos.z;
@@ -411,6 +510,7 @@ export class PlaygroundPetsController {
     const cols = (this.playgroundData && this.playgroundData.colliders) || [];
     for (const c of cols) {
       if (ignoreUid && c.uid === ignoreUid) continue;
+      if (ignoreHouse && !c.uid) continue;
       const minX = c.minX - r;
       const maxX = c.maxX + r;
       const minZ = c.minZ - r;
@@ -430,11 +530,11 @@ export class PlaygroundPetsController {
 
     // 다른 포켓몬끼리 겹치지 않도록 부드러운 분리
     this.entries.forEach((other) => {
-      if (other === entry || other.aiState === 'PLAYING') return;
+      if (other === entry || other.aiState === 'PLAYING' || other.aiState === 'RESTING') return;
       const dx = px - other.pos.x;
       const dz = pz - other.pos.z;
       const dist = Math.hypot(dx, dz);
-      const minSep = 1.15;
+      const minSep = 1.1;
       if (dist < minSep && dist > 0.001) {
         const push = (minSep - dist) * 0.5;
         px += (dx / dist) * push;
@@ -460,6 +560,8 @@ export class PlaygroundPetsController {
     }
 
     this._releaseEntrySlot(entry);
+    entry.playCount += 1;
+
     const lim = Math.max(2.5, this.bounds - 0.9);
     entry.pos.set(
       Math.max(-lim, Math.min(lim, sx)),
@@ -471,9 +573,14 @@ export class PlaygroundPetsController {
     entry.root.rotation.x = 0;
     entry.scaleGroup.rotation.z = 0;
 
+    // 놀이 횟수 도달 시 포켓몬 집으로 돌아가 휴식!
+    if (entry.playCount >= entry.restAfterPlays) {
+      if (this._sendEntryHome(entry)) return;
+    }
+
     this._pickWanderPoint(entry);
     entry.aiState = 'WANDER';
-    entry.stateTimer = 6.5;
+    entry.stateTimer = 5.5;
   }
 
   _updatePlayingMotion(entry, step, t, camera) {
@@ -597,21 +704,11 @@ export class PlaygroundPetsController {
         this._finishPlayingToWander(entry);
         return;
       }
-    } else if (type === 'sit') {
+    } else {
+      // sit (벤치 등)
       entry.pos.set(cl.x, cl.y - 0.04, cl.z);
       entry.yaw = cl.faceAngle;
       careMood = { mode: 'petting', progress: 0.45 };
-      if (pt >= entry.playDuration) {
-        this._finishPlayingToWander(entry);
-        return;
-      }
-    } else {
-      // lounge (폼매트)
-      const baseY = inter.surfaceY || 0.06;
-      entry.pos.set(cl.x, baseY, cl.z);
-      entry.yaw = cl.faceAngle + Math.sin(pt * 1.4) * 0.3;
-      entry.scaleGroup.rotation.z = Math.sin(pt * 3.0) * 0.08;
-      careMood = { mode: 'petting', progress: 0.55 };
       if (pt >= entry.playDuration) {
         this._finishPlayingToWander(entry);
         return;
@@ -627,6 +724,46 @@ export class PlaygroundPetsController {
       const lift = Math.max(0, entry.pos.y - shadowY);
       entry.shadow.scale.setScalar(Math.max(0.4, entry.baseScale * (1 - lift * 0.24)));
     }
+  }
+
+  _updateRestingMotion(entry, step, t, camera) {
+    const hs = entry.houseSlot;
+    if (!hs) {
+      this._wakeUpAndExitHome(entry, false);
+      return;
+    }
+
+    entry.stateTimer -= step;
+    if (entry.stateTimer <= 0) {
+      this._wakeUpAndExitHome(entry, false);
+      return;
+    }
+
+    // 쿠션 위에서 새근새근 쉬는 자세
+    const breathe = Math.sin(t * 2.2 + entry.pokemonId);
+    entry.pos.set(hs.x, hs.y, hs.z);
+    entry.yaw = lerpAngle(entry.yaw, hs.faceAngle, step * 6.0);
+    entry.root.position.set(hs.x, hs.y, hs.z);
+    entry.root.rotation.x = 0;
+    entry.scaleGroup.rotation.z = breathe * 0.045;
+
+    if (entry.bubbleKey !== '💤' || entry.bubbleTimer < 0.4) {
+      this._showBubble(entry, '💤', Math.max(1.2, entry.stateTimer));
+    }
+
+    const restMood = { mode: 'petting', progress: 0.25 + (breathe * 0.5 + 0.5) * 0.15 };
+    this._applyVisualPose(entry, step, t, false, restMood, camera);
+
+    // 3D 모델도 새근새근 살짝 눌리는 호흡 표현
+    if (entry.is3D) {
+      const sy = entry.baseScale * (0.94 + breathe * 0.03);
+      const sxz = entry.baseScale * (1.03 - breathe * 0.015);
+      entry.scaleGroup.scale.set(sxz, sy, sxz);
+    }
+
+    entry.shadow.visible = true;
+    entry.shadow.position.set(hs.x, hs.y + 0.01, hs.z);
+    entry.shadow.scale.setScalar(entry.baseScale * 0.92);
   }
 
   _applyVisualPose(entry, step, t, isMoving, careMood, camera) {
@@ -669,6 +806,10 @@ export class PlaygroundPetsController {
         this._updatePlayingMotion(entry, step, t, camera);
         return;
       }
+      if (entry.aiState === 'RESTING') {
+        this._updateRestingMotion(entry, step, t, camera);
+        return;
+      }
 
       let isMoving = false;
       let moveDx = 0;
@@ -677,8 +818,62 @@ export class PlaygroundPetsController {
       if (entry.aiState === 'IDLE') {
         entry.stateTimer -= step;
         if (entry.stateTimer <= 0) {
-          this._chooseNextActivity(entry);
+          this._chooseNextActivity(entry, false);
         }
+      } else if (entry.aiState === 'GO_HOME') {
+        entry.stateTimer -= step;
+        const hs = entry.houseSlot;
+        if (!hs || entry.stateTimer <= 0) {
+          this._releaseHouseSlot(entry);
+          entry.aiState = 'IDLE';
+          entry.stateTimer = 1.0;
+        } else {
+          const dx = entry.moveTarget.x - entry.pos.x;
+          const dz = entry.moveTarget.z - entry.pos.z;
+          const dist = Math.hypot(dx, dz);
+          if (entry.goHomePhase === 'door' && dist <= 0.55) {
+            entry.goHomePhase = 'bed';
+            entry.moveTarget.set(hs.x, 0, hs.z);
+          } else if (entry.goHomePhase === 'bed' && dist <= 0.35) {
+            entry.aiState = 'RESTING';
+            entry.stateTimer = 5.5 + Math.random() * 3.0;
+            entry.pos.set(hs.x, hs.y, hs.z);
+            entry.velY = 0;
+            entry.grounded = true;
+            this._showBubble(entry, '💤', entry.stateTimer);
+            this._updateRestingMotion(entry, step, t, camera);
+            return;
+          } else {
+            isMoving = true;
+            const spd = entry.goHomePhase === 'bed' ? 2.1 : 2.5;
+            const mv = Math.min(dist, spd * step);
+            moveDx = (dx / dist) * mv;
+            moveDz = (dz / dist) * mv;
+            entry.pos.x += moveDx;
+            entry.pos.z += moveDz;
+            entry.walkPhase += step * 8.8;
+            this._resolveWalkCollisions(entry, null, entry.goHomePhase === 'bed');
+          }
+        }
+      } else if (entry.aiState === 'EXIT_HOME') {
+        entry.stateTimer -= step;
+        const dx = entry.moveTarget.x - entry.pos.x;
+        const dz = entry.moveTarget.z - entry.pos.z;
+        const dist = Math.hypot(dx, dz);
+        if (dist <= 0.45 || entry.stateTimer <= 0) {
+          // 집 밖으로 완전히 나온 뒤 바로 놀이터 기구로 출발!
+          this._chooseNextActivity(entry, true);
+          return;
+        }
+        isMoving = true;
+        const spd = 2.6;
+        const mv = Math.min(dist, spd * step);
+        moveDx = (dx / dist) * mv;
+        moveDz = (dz / dist) * mv;
+        entry.pos.x += moveDx;
+        entry.pos.z += moveDz;
+        entry.walkPhase += step * 9.5;
+        this._resolveWalkCollisions(entry, null, true);
       } else if (entry.aiState === 'MOVE_TO_ITEM') {
         entry.stateTimer -= step;
         const cl = entry.claimed;
@@ -691,7 +886,6 @@ export class PlaygroundPetsController {
           const dz = entry.moveTarget.z - entry.pos.z;
           const dist = Math.hypot(dx, dz);
           if (dist <= 0.65) {
-            // 기구 도착 → 탑승/놀이 시작!
             const inter = (cl.itemDef && cl.itemDef.interaction) || {};
             entry.aiState = 'PLAYING';
             entry.playElapsed = 0;
@@ -709,7 +903,7 @@ export class PlaygroundPetsController {
           entry.pos.x += moveDx;
           entry.pos.z += moveDz;
           entry.walkPhase += step * 9.5;
-          this._resolveWalkCollisions(entry, cl.uid);
+          this._resolveWalkCollisions(entry, cl.uid, false);
         }
       } else if (entry.aiState === 'WANDER') {
         entry.stateTimer -= step;
@@ -718,7 +912,7 @@ export class PlaygroundPetsController {
         const dist = Math.hypot(dx, dz);
         if (dist <= 0.4 || entry.stateTimer <= 0) {
           entry.aiState = 'IDLE';
-          entry.stateTimer = 1.4 + Math.random() * 2.1;
+          entry.stateTimer = 1.2 + Math.random() * 1.8;
         } else {
           isMoving = true;
           const spd = 2.05;
@@ -728,7 +922,7 @@ export class PlaygroundPetsController {
           entry.pos.x += moveDx;
           entry.pos.z += moveDz;
           entry.walkPhase += step * 8.2;
-          this._resolveWalkCollisions(entry, null);
+          this._resolveWalkCollisions(entry, null, false);
         }
       }
 

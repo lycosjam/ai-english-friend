@@ -204,7 +204,7 @@
   border-color: #BBF7D0;
 }
 
-/* ===================== 3. 하단 기구 6종 꾸미기 서랍 ===================== */
+/* ===================== 3. 하단 기구 5종 꾸미기 서랍 ===================== */
 .pg-build-drawer {
   pointer-events: auto;
   margin-top: auto;
@@ -509,10 +509,10 @@
   cursor: pointer;
 }
 
-/* 태블릿/넓은 화면에서 6종 카드 한 줄 표시 */
+/* 태블릿/넓은 화면에서 5종 카드 한 줄 표시 */
 @media (min-width: 680px) {
   .pg-item-grid {
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
   }
   .pg-pet-grid {
     grid-template-columns: repeat(4, minmax(0, 1fr));
