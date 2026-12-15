@@ -1,0 +1,538 @@
+/* =========================================================
+ * css/playground.css · 포켓몬 야외 놀이터 전용 HUD · 기구 서랍 · 포켓몬 시트
+ * - 모바일 세로모드 최우선 (Safe-Area 대응 · 큰 터치 타겟 · Pointer Events 호환)
+ * ========================================================= */
+
+/* 놀이터 놀이 모드: 무기 교체 슬롯 숨김 (조이스틱 · 점프 · 상호작용 유지) */
+#game-shell.is-playground #hud-controls .ctrl-center {
+  display: none !important;
+}
+
+/* 놀이터 꾸미기(편집) 모드: 하단 조이스틱/점프/배너 숨겨 기구 서랍·드래그 바 공간 확보 */
+#game-shell.is-playground-build #hud-controls,
+#game-shell.is-playground-build #bottom-prompt-zone {
+  display: none !important;
+}
+
+/* 오버레이 루트 (클릭은 내부 위젯만 수령, 나머지는 3D 캔버스 통과) */
+.pg-ui-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.pg-ui-layer.is-hidden {
+  display: none !important;
+}
+
+/* ===================== 1. 상단 놀이터 전용 액션 바 ===================== */
+.pg-top-bar {
+  margin-top: calc(var(--safe-top, 0px) + 88px);
+  padding: 0 calc(var(--safe-right, 0px) + 10px) 0 calc(var(--safe-left, 0px) + 10px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.pg-top-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(6, 95, 70, 0.88);
+  border: 2px solid #A7F3D0;
+  color: #ECFDF5;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 14px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.24);
+  backdrop-filter: blur(5px);
+  white-space: nowrap;
+}
+
+.pg-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.pg-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 13px;
+  border-radius: 999px;
+  border: 2px solid #FFFFFF;
+  color: #FFFFFF;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 14.5px;
+  letter-spacing: 0.2px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+  transition: transform 0.12s ease;
+}
+
+.pg-pill-btn:active {
+  transform: scale(0.94);
+}
+
+.pg-pill-btn.is-pets {
+  background: linear-gradient(135deg, #EC4899, #DB2777);
+  border-color: #FBCFE8;
+}
+
+.pg-pill-btn.is-build {
+  background: linear-gradient(135deg, #10B981, #059669);
+  border-color: #FEF08A;
+}
+
+.pg-pill-btn.is-done {
+  background: linear-gradient(135deg, #F59E0B, #EA580C);
+  border-color: #FEF08A;
+}
+
+/* ===================== 2. 임시 배치 / 이동 조절 바 (하단 플로팅) ===================== */
+.pg-draft-dock {
+  pointer-events: auto;
+  margin: auto calc(var(--safe-right, 0px) + 10px) calc(var(--safe-bottom, 0px) + 14px) calc(var(--safe-left, 0px) + 10px);
+  padding: 10px 12px;
+  border-radius: 20px;
+  background: rgba(15, 23, 42, 0.90);
+  border: 2px solid rgba(254, 240, 138, 0.72);
+  box-shadow: 0 10px 28px rgba(15, 23, 42, 0.42);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  max-width: 520px;
+  width: calc(100% - 20px);
+  align-self: center;
+}
+
+.pg-draft-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.pg-draft-title {
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 15.5px;
+  color: #FFFFFF;
+}
+
+.pg-draft-status {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 9px;
+  border-radius: 999px;
+}
+
+.pg-draft-status.is-ok {
+  background: rgba(34, 197, 94, 0.22);
+  border: 1px solid #4ADE80;
+  color: #BBF7D0;
+}
+
+.pg-draft-status.is-bad {
+  background: rgba(239, 68, 68, 0.24);
+  border: 1px solid #F87171;
+  color: #FECACA;
+}
+
+.pg-draft-btns {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.pg-act-btn {
+  flex: 1 1 0;
+  min-height: 46px;
+  padding: 0 8px;
+  border-radius: 14px;
+  border: 2px solid transparent;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 15px;
+  color: #FFFFFF;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.24);
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.pg-act-btn:active {
+  transform: scale(0.94);
+}
+
+.pg-act-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.pg-act-btn.is-rot {
+  background: linear-gradient(135deg, #3B82F6, #2563EB);
+  border-color: #93C5FD;
+}
+
+.pg-act-btn.is-store {
+  background: linear-gradient(135deg, #8B5CF6, #7C3AED);
+  border-color: #DDD6FE;
+}
+
+.pg-act-btn.is-cancel {
+  background: linear-gradient(135deg, #64748B, #475569);
+  border-color: #CBD5E1;
+}
+
+.pg-act-btn.is-confirm {
+  flex: 1.25 1 0;
+  background: linear-gradient(135deg, #22C55E, #16A34A);
+  border-color: #BBF7D0;
+}
+
+/* ===================== 3. 하단 기구 6종 꾸미기 서랍 ===================== */
+.pg-build-drawer {
+  pointer-events: auto;
+  margin-top: auto;
+  padding: 10px calc(var(--safe-right, 0px) + 10px) calc(var(--safe-bottom, 0px) + 12px) calc(var(--safe-left, 0px) + 10px);
+  background: rgba(255, 255, 255, 0.94);
+  border-top: 3px solid #34D399;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -8px 26px rgba(15, 23, 42, 0.26);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pg-drawer-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 0 2px;
+}
+
+.pg-drawer-tip {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #065F46;
+  line-height: 1.25;
+}
+
+.pg-drawer-cash {
+  flex-shrink: 0;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  border: 1.5px solid #F59E0B;
+  color: #92400E;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 13.5px;
+}
+
+.pg-item-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.pg-item-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  padding: 8px 5px 7px;
+  border-radius: 15px;
+  background: #F8FAFC;
+  border: 2px solid #CBD5E1;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.12s ease, border-color 0.15s ease;
+}
+
+.pg-item-card:active {
+  transform: scale(0.95);
+}
+
+.pg-item-card.is-ready {
+  background: #ECFDF5;
+  border-color: #10B981;
+  box-shadow: 0 3px 10px rgba(16, 185, 129, 0.18);
+}
+
+.pg-card-plus {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  border: 1px solid #F59E0B;
+  background: #FEF3C7;
+  color: #B45309;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+  line-height: 1.1;
+}
+
+.pg-card-ico {
+  font-size: 26px;
+  line-height: 1.05;
+}
+
+.pg-card-name {
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 14px;
+  color: #0F172A;
+  line-height: 1.15;
+}
+
+.pg-card-size {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748B;
+}
+
+.pg-card-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.pg-card-badge.is-avail {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.pg-card-badge.is-placed {
+  background: #E0F2FE;
+  color: #0369A1;
+}
+
+.pg-card-badge.is-lock {
+  background: #F1F5F9;
+  color: #64748B;
+}
+
+.pg-card-cta {
+  margin-top: 2px;
+  width: 100%;
+  padding: 4px 4px;
+  border-radius: 9px;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 12.5px;
+  line-height: 1.15;
+}
+
+.pg-card-cta.is-place {
+  background: #10B981;
+  color: #FFFFFF;
+}
+
+.pg-card-cta.is-buy {
+  background: #F59E0B;
+  color: #FFFFFF;
+}
+
+.pg-card-cta.is-poor {
+  background: #E2E8F0;
+  color: #64748B;
+}
+
+/* ===================== 4. 보유 포켓몬 3마리 선택 시트 ===================== */
+.pg-sheet-backdrop {
+  pointer-events: auto;
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(15, 23, 42, 0.56);
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  padding: 12px 10px calc(var(--safe-bottom, 0px) + 10px);
+}
+
+.pg-sheet-panel {
+  width: 100%;
+  max-width: 480px;
+  max-height: 76dvh;
+  background: #FFFFFF;
+  border-radius: 24px;
+  border: 3px solid #F472B6;
+  box-shadow: 0 16px 40px rgba(15, 23, 42, 0.35);
+  padding: 14px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.pg-sheet-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.pg-sheet-head h3 {
+  margin: 0;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 18px;
+  color: #0F172A;
+}
+
+.pg-sheet-close {
+  width: 36px;
+  height: 36px;
+  border-radius: 999px;
+  border: none;
+  background: #F1F5F9;
+  color: #334155;
+  font-size: 17px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.pg-sheet-sub {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #475569;
+}
+
+.pg-pet-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  overflow-y: auto;
+  padding: 2px 2px 4px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.pg-pet-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 9px 6px 8px;
+  border-radius: 16px;
+  border: 2px solid #E2E8F0;
+  background: #F8FAFC;
+  cursor: pointer;
+}
+
+.pg-pet-card.is-active {
+  background: #FDF2F8;
+  border-color: #EC4899;
+  box-shadow: 0 3px 10px rgba(236, 72, 153, 0.22);
+}
+
+.pg-pet-3d,
+.pg-pet-2d {
+  position: absolute;
+  top: 5px;
+  left: 5px;
+  font-size: 9.5px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 999px;
+}
+
+.pg-pet-3d {
+  background: #DBEAFE;
+  color: #1D4ED8;
+}
+
+.pg-pet-2d {
+  background: #F1F5F9;
+  color: #64748B;
+}
+
+.pg-pet-check {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  width: 20px;
+  height: 20px;
+  border-radius: 999px;
+  background: #EC4899;
+  color: #FFFFFF;
+  font-size: 12px;
+  font-weight: 900;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.pg-pet-img {
+  width: 58px;
+  height: 58px;
+  object-fit: contain;
+}
+
+.pg-pet-name {
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 13px;
+  color: #0F172A;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.pg-sheet-done {
+  min-height: 44px;
+  border-radius: 14px;
+  border: none;
+  background: linear-gradient(135deg, #EC4899, #DB2777);
+  color: #FFFFFF;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* 태블릿/넓은 화면에서 6종 카드 한 줄 표시 */
+@media (min-width: 680px) {
+  .pg-item-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+  .pg-pet-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 375px) {
+  .pg-top-badge {
+    font-size: 12.5px;
+    padding: 0 9px;
+  }
+  .pg-pill-btn {
+    font-size: 13px;
+    padding: 0 10px;
+    min-height: 36px;
+  }
+  .pg-card-ico {
+    font-size: 22px;
+  }
+  .pg-card-name {
+    font-size: 13px;
+  }
+}

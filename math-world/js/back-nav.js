@@ -1,14 +1,14 @@
 /* =========================================================
-   js/back-nav.js · 안드로이드 뒤로 스와이프 / 뒤로가기 버튼 통합 핸들러
-   - 기존 app.js 수정 없이 DOM 및 WorldApp 공개 API만으로 안전 연동
-   - 우선순위:
-     1) 머지 RPG (모달 -> 탭 -> 전투 중단 -> 메인 섬 복귀)
-     2) 마이홈 (상점/영웅 창 -> 메인 섬 복귀)
-     3) 열린 모달 팝업 (퀴즈·꾸미기 가게·상자·포켓몬 배틀/도감·게임장·부모 설정)
-     4) 무기 교체 서랍 닫기
-     5) 산/사막 던전 · 신전 게임장 · 포켓몬 축구장 -> 메인 섬 복귀 (산 던전 자동 저장)
-     6) 메인 섬 최상위: 2초 내 2연타 종료 보호 토스트
-   ========================================================= */
+ * js/back-nav.js · 안드로이드 뒤로 스와이프 / 뒤로가기 버튼 통합 핸들러
+ * - 기존 app.js 수정 없이 DOM 및 WorldApp 공개 API만으로 안전 연동
+ * - 우선순위:
+ *   1) 머지 RPG (모달 -> 탭 -> 전투 중단 -> 메인 섬 복귀)
+ *   2) 포켓몬 놀이터 UI (포켓몬 시트 -> 임시 배치 취소 -> 꾸미기 종료)
+ *   3) 열린 모달 팝업 (퀴즈·꾸미기 가게·상자·포켓몬 배틀/도감·게임장·부모 설정)
+ *   4) 무기 교체 서랍 닫기
+ *   5) 산/사막 던전 · 신전 게임장 · 포켓몬 축구장 · 포켓몬 놀이터 -> 메인 섬 복귀 (산 던전 자동 저장)
+ *   6) 메인 섬 최상위: 2초 내 2연타 종료 보호 토스트
+ * ========================================================= */
 (function (global) {
   'use strict';
 
@@ -127,16 +127,11 @@
       return true;
     }
 
-    // 2) 마이홈 실행 중 (Escape 키로 내부 상점/영웅 모달 -> 마이홈 종료 순차 처리)
-    if (WorldApp.myhome && typeof WorldApp.myhome.isMounted === 'function' && WorldApp.myhome.isMounted()) {
-      try {
-        global.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
-      } catch (_) {
-        if (typeof WorldApp.myhome.unmount === 'function') {
-          WorldApp.myhome.unmount({ invokeOnExit: true });
-        }
+    // 2) 포켓몬 놀이터 내부 UI (포켓몬 선택 시트 -> 배치 취소 -> 꾸미기 종료)
+    if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.isMounted === 'function' && WorldApp.playgroundUI.isMounted()) {
+      if (typeof WorldApp.playgroundUI.handleBack === 'function' && WorldApp.playgroundUI.handleBack()) {
+        return true;
       }
-      return true;
     }
 
     // 3) 열린 모달 팝업 (퀴즈, 꾸미기 가게, 상자, 포켓몬 배틀/도감, 신전 게임장 로비, 부모 설정 등)
@@ -152,7 +147,7 @@
       return true;
     }
 
-    // 5) 산/사막 던전 · 신전 게임장 · 포켓몬 축구장 입장 중 -> 메인 섬으로 복귀 (산 던전 자동 저장)
+    // 5) 산/사막 던전 · 신전 게임장 · 포켓몬 축구장 · 포켓몬 놀이터 입장 중 -> 메인 섬으로 복귀
     var returnHubBtn = document.getElementById('btn-return-hub');
     if (returnHubBtn && isVisibleEl(returnHubBtn)) {
       returnHubBtn.click();
@@ -189,10 +184,9 @@
     var tag = e.target && e.target.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
 
-    // 머지 RPG와 마이홈은 자체 Escape 키 핸들러를 사용하므로 중복 방지
+    // 머지 RPG는 자체 Escape 키 핸들러를 사용하므로 중복 방지
     var WorldApp = global.WorldApp || {};
     if (WorldApp.mergeRpg && WorldApp.mergeRpg.isMounted && WorldApp.mergeRpg.isMounted()) return;
-    if (WorldApp.myhome && WorldApp.myhome.isMounted && WorldApp.myhome.isMounted()) return;
 
     handleBackNavigation();
   }
