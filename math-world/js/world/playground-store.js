@@ -460,27 +460,44 @@ const PRIORITY_3D_IDS = [25, 26, 658, 657, 656, 6, 5, 4, 448, 447, 815, 814, 813
 
 export function getOwnedPokemonIds() {
   try {
-    if (WorldApp.state && typeof WorldApp.state.getPokemonState === 'function') {
-      const pk = WorldApp.state.getPokemonState();
-      const cards = (pk && pk.cards) || {};
-      const ids = Object.keys(cards)
-        .map((k) => Math.floor(Number(k)))
-        .filter((n) => Number.isFinite(n) && n >= 1);
-      if (ids.length > 0) {
-        const partnerId = Math.floor(Number(pk.partnerId) || 25);
-        ids.sort((a, b) => {
-          if (a === partnerId) return -1;
-          if (b === partnerId) return 1;
-          const ia = PRIORITY_3D_IDS.indexOf(a);
-          const ib = PRIORITY_3D_IDS.indexOf(b);
-          if (ia >= 0 && ib >= 0) return ia - ib;
-          if (ia >= 0) return -1;
-          if (ib >= 0) return 1;
-          return a - b;
-        });
-        return ids;
+    const idSet = new Set([25]); // 초기 지급 포켓몬(피카츄)
+    let partnerId = 25;
+
+    if (WorldApp.state) {
+      if (typeof WorldApp.state.getPokemonState === 'function') {
+        const pk = WorldApp.state.getPokemonState();
+        partnerId = Math.floor(Number(pk && pk.partnerId) || 25);
+      }
+      if (typeof WorldApp.state.getPetCareState === 'function') {
+        const care = WorldApp.state.getPetCareState();
+        const egg = care && care.egg;
+        if (egg) {
+          if (Array.isArray(egg.hatchedBaseIds)) {
+            for (const rawId of egg.hatchedBaseIds) {
+              const n = Math.floor(Number(rawId));
+              if (Number.isFinite(n) && n >= 1) idSet.add(n);
+            }
+          }
+          const lastHatched = Math.floor(Number(egg.hatchedPokemonId) || 0);
+          if (Number.isFinite(lastHatched) && lastHatched >= 1) {
+            idSet.add(lastHatched);
+          }
+        }
       }
     }
+
+    const ids = Array.from(idSet);
+    ids.sort((a, b) => {
+      if (a === partnerId) return -1;
+      if (b === partnerId) return 1;
+      const ia = PRIORITY_3D_IDS.indexOf(a);
+      const ib = PRIORITY_3D_IDS.indexOf(b);
+      if (ia >= 0 && ib >= 0) return ia - ib;
+      if (ia >= 0) return -1;
+      if (ib >= 0) return 1;
+      return a - b;
+    });
+    return ids;
   } catch (_) {}
   return [25];
 }
