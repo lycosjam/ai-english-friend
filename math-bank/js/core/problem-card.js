@@ -1,6 +1,7 @@
 /* =========================================================
    math-bank/js/core/problem-card.js · PDF · 인앱풀기 · 산 던전 공용 문제 카드 & 자동 크기 맞춤
    - 지문·도판(SVG/HTML)·세로셈·빈칸 렌더링 단일화
+   - 원리·전략 연산 실시간 빈칸 릴레이 상태(principleState: revealStep/activeStep/typedValue/solved) 지원
    - 기기 가로/세로 크기에 맞춰 넘치는 도판·표를 자동으로 비율 축소(fitVisuals)
    - 정답 정규화 및 판정 공용 유틸 제공
    ========================================================= */
@@ -38,7 +39,6 @@
     const a2 = normalizeAns(q.answerDisplay);
     if (u === a1 || (a2 && u === a2)) return true;
 
-    // 단위 제거 후 순수 숫자 비교 (예: "12" vs "12개" 또는 "12 cm")
     const unit = normalizeAns(q.answerUnit || q.unit || '');
     if (unit) {
       if (u + unit === a1 || u + unit === a2) return true;
@@ -59,14 +59,25 @@
     return !!(v && typeof v === 'object' && typeof v.html === 'string' && v.html.indexOf('inline-blank') !== -1);
   }
 
+  function mergePrincipleVisual(baseVis, pState) {
+    if (!baseVis || typeof baseVis !== 'object') return baseVis;
+    if (!pState || typeof pState !== 'object') return baseVis;
+    return Object.assign({}, baseVis, {
+      solved: pState.solved != null ? !!pState.solved : !!baseVis.solved,
+      revealStep: pState.revealStep != null ? Number(pState.revealStep) : baseVis.revealStep,
+      activeStep: pState.activeStep != null ? Number(pState.activeStep) : baseVis.activeStep,
+      typedValue: pState.typedValue != null ? String(pState.typedValue) : ''
+    });
+  }
+
   function renderVisualHTML(q, opts) {
     opts = opts || {};
     if (!q) return '';
     const typedStr = opts.typed != null ? String(opts.typed) : '';
     const showTypedSlot = !!opts.showTypedSlot;
     const v = q.visual || null;
+    const pState = opts.principleState || null;
 
-    // 1) 순수 연산 세로셈 (입력값 실시간 반영)
     if (showTypedSlot && isCalcVerticalVisual(v)) {
       const filledCls = typedStr ? ' is-filled' : '';
       return (
@@ -79,12 +90,11 @@
       );
     }
 
-    // 2) 인라인 빈칸(□) 수식 카드 (입력값 실시간 반영)
     if (showTypedSlot && isInlineFormulaVisual(v)) {
       const filledCls = typedStr ? ' is-filled' : '';
       const slotHtml =
         '<span class="inline-blank' + filledCls + '" id="' + escHtml(opts.slotId || 'pc-typed-slot') + '">' +
-        escHtml(typedStr || '?') +
+          escHtml(typedStr || '?') +
         '</span>';
       let replacedOnce = false;
       const filled = String(v.html).replace(/<span[^>]*class="[^"]*inline-blank[^"]*"[^>]*>[\s\S]*?<\/span>/gi, function () {
@@ -97,15 +107,44 @@
       return '<div class="pc-formula-box">' + filled + '</div>';
     }
 
-    // 3) 원리·전략 연산 드릴 도판
-    if (q.isPrincipleDrill && q.primaryView && q.primaryView.visual && MathBank.visuals && MathBank.visuals.render) {
-      try {
-        const rendered = MathBank.visuals.render(q.primaryView.visual);
-        if (rendered) return rendered;
-      } catch (_) {}
+    if (q.isPrincipleDrill && MathBank.visuals && MathBank.visuals.render) {
+      if (q.compareMode && q.primaryView && q.secondaryView) {
+        try {
+          const v1 = mergePrincipleVisual(q.primaryView.visual, pState);
+          const v2 = mergePrincipleVisual(
+            q.secondaryView.visual,
+            pState && pState.solved ? { solved: true } : null
+          );
+          return (
+            '<div class="pdrill-compare-pair ia-compare-pair">' +
+              '<div class="pdrill-compare-col">' +
+                '<span class="pdrill-compare-lbl">방법 1 · ' + escHtml(q.primaryView.stratLabel) + '</span>' +
+                MathBank.visuals.render(v1) +
+              '</div>' +
+              '<div class="pdrill-compare-col">' +
+                '<span class="pdrill-compare-lbl">방법 2 · ' + escHtml(q.secondaryView.stratLabel) + '</span>' +
+                MathBank.visuals.render(v2) +
+              '</div>' +
+            '</div>'
+          );
+        } catch (_) {}
+      }
+      if (q.primaryView && q.primaryView.visual) {
+        try {
+          const merged = mergePrincipleVisual(q.primaryView.visual, pState);
+          const rendered = MathBank.visuals.render(merged);
+          if (rendered) return rendered;
+        } catch (_) {}
+      }
+      if (v) {
+        try {
+          const mergedV = mergePrincipleVisual(v, pState);
+          const renderedV = MathBank.visuals.render(mergedV);
+          if (renderedV) return renderedV;
+        } catch (_) {}
+      }
     }
 
-    // 4) 일반 단원 도판 (MathBank.visuals 공용 렌더러 우선)
     if (v && MathBank.visuals && typeof MathBank.visuals.render === 'function') {
       try {
         const rendered = MathBank.visuals.render(v);
@@ -113,11 +152,9 @@
       } catch (_) {}
     }
 
-    // 5) 사전 렌더링된 visualHTML / drillHTML 폴백
     if (q.visualHTML && String(q.visualHTML).trim()) return String(q.visualHTML);
     if (q.drillHTML && String(q.drillHTML).trim()) return String(q.drillHTML);
 
-    // 6) 순수 연산 식에 visual이 없는 경우 안전 폴백
     if (showTypedSlot && q.kind === 'calc') {
       return '<div class="pc-formula-box"><b>' + (q.prompt || '계산해 보세요') + '</b></div>';
     }
@@ -152,7 +189,6 @@
 
   function fitSingleVisualBox(box) {
     if (!box || !box.isConnected) return;
-    // 인쇄 전용 영역(#print-root) 내부는 절대 건드리지 않음
     if (box.closest && box.closest('#print-root, .a4-sheet')) return;
 
     let inner = box.firstElementChild;
@@ -170,7 +206,6 @@
 
     box.classList.add('pc-fit-ready');
 
-    // 측정 전 초기화 (width:100% 유지로 반응형 SVG 0px 축소 방지)
     inner.style.transform = 'none';
     inner.style.width = '100%';
     box.style.height = '';
@@ -183,7 +218,6 @@
 
     const maxH = computeMaxHeightBudget(box);
 
-    // 실제 자연 폭/높이 측정
     const naturalW = Math.max(inner.scrollWidth || 0, inner.getBoundingClientRect().width || 0);
     const naturalH = Math.max(inner.scrollHeight || 0, inner.getBoundingClientRect().height || 0);
     if (naturalW <= 0 || naturalH <= 0) return;
@@ -196,7 +230,6 @@
     if (naturalH > maxH + 4) {
       scale = Math.min(scale, maxH / naturalH);
     }
-    // 가독성 보호를 위한 최소 축소 하한
     scale = Math.max(0.56, Math.min(1, scale));
 
     if (scale < 0.992) {

@@ -2,6 +2,7 @@
    js/speech.js · 하이브리드 한국어 음성 엔진 + 실시간 오디오-시각 큐 싱크
    1순위: Google Gemini Live TTS (gemini-3.8-live · Aoede/Puck, outputAudioTranscription + 캐시)
    2순위: 기기 기본 Web Speech API (오프라인/키 없음/오류 시 즉시 자동 폴백)
+   * Android Chrome cancel() 직후 발화 씹힘 방지 지연(60ms) 및 수식 기호 자연어 정제 강화
    * 같은 도메인의 word.html(tent_reader_live_v3) Gemini API 키 자동 연동 지원
    ========================================================= */
 (function (global) {
@@ -28,7 +29,6 @@
   let liveCfg = { apiKey: '', voice: 'Aoede', engine: 'auto' };
   const statusListeners = [];
 
-  // Gemini Live WebSocket & WebAudio playback state
   let ws = null;
   let wsConnected = false;
   let wsSetupDone = false;
@@ -46,12 +46,11 @@
   let turnCompleteReceived = false;
   let pendingOnEnd = null;
   let fallbackTimer = null;
+  let deviceStartTimer = null;
 
-  // Real-time audio-visual cue sync state
   let syncState = null;
   let syncInterval = null;
 
-  // cache entry: { chunks: Float32Array[], totalSec: number, cueOffsets: number[] | null }
   const audioCache = new Map();
 
   function loadLiveConfig() {
@@ -126,6 +125,7 @@
     return String(text)
       .replace(/<[^>]+>/g, ' ')
       .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
+      .replace(/\[([^\]]+)\]/g, ' $1 ')
       .replace(/㉠/g, '기역')
       .replace(/㉡/g, '니은')
       .replace(/㉢/g, '디귿')
@@ -142,13 +142,16 @@
       .replace(/(^|[\s\d])m(?=$|[\s.,!?가-힣)])/gi, '$1미터')
       .replace(/□/g, '네모')
       .replace(/○/g, '동그라미')
+      .replace(/÷/g, ' 나누기 ')
       .replace(/×/g, ' 곱하기 ')
       .replace(/\+/g, ' 더하기 ')
       .replace(/−/g, ' 빼기 ')
+      .replace(/(\d)\s*-\s*(\d)/g, '$1 빼기 $2')
       .replace(/➜|→/g, ', ')
       .replace(/=/g, ' 는 ')
       .replace(/</g, ' 보다 작아요, ')
       .replace(/>/g, ' 보다 커요, ')
+      .replace(/[()]/g, ' ')
       .replace(/\s+/g, ' ')
       .trim();
   }
@@ -166,9 +169,7 @@
   function shouldSpeakChoice(choiceText) {
     const raw = stripChoiceText(choiceText);
     if (!raw) return false;
-    // 순수 숫자·부호·비교 기호만 있는 경우 제외
     if (/^[0-9\s.,+\-−×÷=<>≤≥()\[\]]+$/.test(raw)) return false;
-    // 한글(완성형·자음·모음·원문자 자음 ㉠~㉭) 또는 영어(A-Za-z)가 1글자 이상 포함될 때만 읽기
     return /[가-힣ㄱ-ㅎㅏ-ㅣ㉠-㉭A-Za-z]/.test(raw);
   }
 
@@ -203,6 +204,13 @@
     }
   }
 
+  function clearDeviceStartTimer() {
+    if (deviceStartTimer) {
+      clearTimeout(deviceStartTimer);
+      deviceStartTimer = null;
+    }
+  }
+
   function firePendingOnEnd(token) {
     if (token !== speakToken) return;
     clearSyncLoop();
@@ -215,6 +223,7 @@
 
   function stopAudioOnly() {
     clearFallbackTimer();
+    clearDeviceStartTimer();
     clearSyncLoop();
     activeSources.forEach(function (s) {
       try { s.onended = null; s.stop(); } catch (_) {}
@@ -240,7 +249,6 @@
     emitStatus();
   }
 
-  /* ---------- 실시간 오디오-시각 큐 동기화 엔진 ---------- */
   function buildCuePlan(cues, opts) {
     const cleanedParts = cues.map(function (c) { return cleanForSpeech(c.text || ''); });
     const fullSpoken = cleanedParts.join(' ');
@@ -307,7 +315,6 @@
       const n = st.plan.cues.length;
       if (st.firedIdx + 1 >= n) return;
 
-      // Minimum dwell time on each cue so no cue is ever visually skipped
       const MIN_DWELL_SEC = 0.52;
       if (st.firedIdx >= 0 && (elapsed - st.lastFiredAt) < MIN_DWELL_SEC) return;
 
@@ -353,7 +360,6 @@
         t = st.plan.ratios[i] * totalSec;
       }
       if (t >= 0) {
-        // Guarantee strictly monotonic spacing of at least 0.55s between cues
         const minNext = prevTime + 0.55;
         const maxAllowed = Math.max(minNext, totalSec - (cues.length - i) * 0.45);
         t = Math.min(maxAllowed, Math.max(minNext, t));
@@ -629,7 +635,7 @@
     sock.onerror = function () {
       if (ws !== sock) return;
       if (!wsSetupDone && liveModelIdx + 1 < LIVE_MODELS.length) {
-        return; // onclose에서 다음 모델로 자동 재시도
+        return;
       }
       closeLiveSocket();
       if (onFail) onFail();
@@ -646,7 +652,6 @@
       pendingTurns = 0;
       emitStatus();
 
-      // setup 완료 전 1007 등으로 끊겼으면 다음 Live 모델로 자동 폴백 재시도
       if (!wasSetupDone && ev && ev.code !== 1000 && liveModelIdx + 1 < LIVE_MODELS.length) {
         liveModelIdx += 1;
         queued.forEach(function (fn) { wsReadyQueue.push(fn); });
@@ -659,15 +664,14 @@
     };
   }
 
-  /* ---------- 기기 기본 Web Speech API 폴백 (+ 큐 싱크 지원) ---------- */
   function pickKoreanVoice() {
     try {
       const synth = global.speechSynthesis;
       if (!synth) return null;
       const voices = synth.getVoices() || [];
       return voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('ko') === 0 && /Google|Yuna|Sora|Natural/i.test(v.name || ''); }) ||
-             voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('ko') === 0; }) ||
-             null;
+        voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('ko') === 0; }) ||
+        null;
     } catch (_) {
       return null;
     }
@@ -685,71 +689,81 @@
         firePendingOnEnd(token);
         return;
       }
-      const utter = new SpeechSynthesisUtterance(spoken);
-      utter.lang = 'ko-KR';
-      utter.rate = 0.92;
-      utter.pitch = 1.08;
-      const ko = pickKoreanVoice();
-      if (ko) utter.voice = ko;
 
-      let finished = false;
-      let firedIdx = -1;
-      let startedAt = 0;
-      const estMs = Math.max(1800, spoken.replace(/\s+/g, '').length * 160 + 450);
+      const runUtter = function () {
+        deviceStartTimer = null;
+        if (token !== speakToken) return;
+        try {
+          const utter = new SpeechSynthesisUtterance(spoken);
+          utter.lang = 'ko-KR';
+          utter.rate = 0.94;
+          utter.pitch = 1.04;
+          const ko = pickKoreanVoice();
+          if (ko) utter.voice = ko;
 
-      function triggerCue(idx) {
-        if (token !== speakToken || !plan || idx <= firedIdx || idx >= plan.cues.length) return;
-        firedIdx = idx;
-        if (plan.onCue) {
-          try { plan.onCue(idx); } catch (_) {}
-        }
-      }
+          let finished = false;
+          let firedIdx = -1;
+          let startedAt = 0;
+          const estMs = Math.max(1800, spoken.replace(/\s+/g, '').length * 160 + 450);
 
-      const startCueClock = function () {
-        if (startedAt || token !== speakToken) return;
-        startedAt = Date.now();
-        if (plan && plan.onStart) {
-          try { plan.onStart(); } catch (_) {}
-        }
-        triggerCue(0);
-        if (plan && plan.cues.length > 1) {
-          syncInterval = setInterval(function () {
-            if (token !== speakToken || finished) {
-              clearSyncLoop();
-              return;
+          function triggerCue(idx) {
+            if (token !== speakToken || !plan || idx <= firedIdx || idx >= plan.cues.length) return;
+            firedIdx = idx;
+            if (plan.onCue) {
+              try { plan.onCue(idx); } catch (_) {}
             }
-            const elapsed = Date.now() - startedAt;
+          }
+
+          const startCueClock = function () {
+            if (startedAt || token !== speakToken) return;
+            startedAt = Date.now();
+            if (plan && plan.onStart) {
+              try { plan.onStart(); } catch (_) {}
+            }
+            triggerCue(0);
+            if (plan && plan.cues.length > 1) {
+              syncInterval = setInterval(function () {
+                if (token !== speakToken || finished) {
+                  clearSyncLoop();
+                  return;
+                }
+                const elapsed = Date.now() - startedAt;
+                for (let i = firedIdx + 1; i < plan.cues.length; i++) {
+                  if (elapsed >= plan.ratios[i] * estMs) {
+                    triggerCue(i);
+                  }
+                }
+              }, 50);
+            }
+          };
+
+          utter.onstart = startCueClock;
+          utter.onboundary = function (ev) {
+            if (!plan || token !== speakToken || typeof ev.charIndex !== 'number') return;
+            if (!startedAt) startCueClock();
             for (let i = firedIdx + 1; i < plan.cues.length; i++) {
-              if (elapsed >= plan.ratios[i] * estMs) {
+              if (ev.charIndex >= plan.charStarts[i]) {
                 triggerCue(i);
               }
             }
-          }, 50);
+          };
+
+          const done = function () {
+            if (finished) return;
+            finished = true;
+            firePendingOnEnd(token);
+          };
+          utter.onend = done;
+          utter.onerror = done;
+          synth.speak(utter);
+          setTimeout(function () { if (!startedAt && !finished && token === speakToken) startCueClock(); }, 280);
+          fallbackTimer = setTimeout(done, Math.min(16000, estMs + 2400));
+        } catch (_) {
+          firePendingOnEnd(token);
         }
       };
 
-      utter.onstart = startCueClock;
-      utter.onboundary = function (ev) {
-        if (!plan || token !== speakToken || typeof ev.charIndex !== 'number') return;
-        if (!startedAt) startCueClock();
-        for (let i = firedIdx + 1; i < plan.cues.length; i++) {
-          if (ev.charIndex >= plan.charStarts[i]) {
-            triggerCue(i);
-          }
-        }
-      };
-
-      const done = function () {
-        if (finished) return;
-        finished = true;
-        firePendingOnEnd(token);
-      };
-      utter.onend = done;
-      utter.onerror = done;
-      synth.speak(utter);
-      // Mobile browsers sometimes delay or skip onstart
-      setTimeout(function () { if (!startedAt && !finished && token === speakToken) startCueClock(); }, 280);
-      fallbackTimer = setTimeout(done, Math.min(14000, estMs + 2200));
+      deviceStartTimer = setTimeout(runUtter, 60);
     } catch (_) {
       firePendingOnEnd(token);
     }
@@ -781,7 +795,7 @@
       speakDevice(spoken, token, plan, onEnd);
     };
 
-    fallbackTimer = setTimeout(triggerFallback, 5000);
+    fallbackTimer = setTimeout(triggerFallback, 2500);
 
     ensureLiveSocket(function () {
       if (token !== speakToken || !ws || ws.readyState !== WebSocket.OPEN) return;
@@ -846,7 +860,6 @@
     lastText = plan.fullSpoken;
 
     if ((!enabled && !force) || (MathBank.sound && MathBank.sound.isMuted() && !force)) {
-      // Visual-only fallback stepping when muted
       if (plan.onStart) plan.onStart();
       if (plan.onCue) plan.onCue(0);
       if (onEnd) setTimeout(onEnd, 900);
@@ -895,7 +908,6 @@
     const spoken = prepareChoiceForSpeech(choiceText);
     if (!spoken) return false;
 
-    // 이전 음성을 즉시 중단하고 새 보기 음성을 재생 (문제 다시듣기용 lastText는 보존)
     stop();
     const savedLast = lastText;
     speak(spoken, true);

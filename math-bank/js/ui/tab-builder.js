@@ -331,7 +331,8 @@
     if (!titleBase) {
       if (effCalc > 0 && effUnit === 0 && effWrong === 0) {
         if (isPrinciple && pTopic) {
-          titleBase = pTopic.shortLabel + (d.principleCompareMode ? ' (2가지 방법)' : ' 원리연산');
+          const cleanShort = String(pTopic.shortLabel || '').replace(/\s*원리$/, '');
+          titleBase = cleanShort + (d.principleCompareMode ? ' (2가지 방법)' : ' · 원리연산');
         } else {
           titleBase = grade + '학년 연산';
         }

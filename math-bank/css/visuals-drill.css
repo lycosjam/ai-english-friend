@@ -364,3 +364,91 @@
   text-decoration: underline;
 }
 .qz-step-msg { font-size: 13.5px; font-weight: 900; color: #1E1B4B; }
+/* 실시간 빈칸 릴레이 강조 스타일 (인앱풀기 · 산 던전 공용) */
+.vd-blank.is-active {
+  border-style: solid;
+  border-width: 2.2px;
+  border-color: #4F46E5;
+  background: #EEF2FF;
+  color: #4F46E5;
+  box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
+  min-width: 34px;
+}
+.vd-blank.is-active.is-typed {
+  color: #312E81;
+  background: #E0E7FF;
+}
+.vd-blank.is-active.is-ans {
+  border-color: #4F46E5;
+  background: #EEF2FF;
+  color: #4F46E5;
+}
+.vd-blank.is-active.is-typed.is-ans {
+  color: #312E81;
+  background: #E0E7FF;
+}
+.vd-hcw-table td.is-active-cell {
+  background: #EEF2FF !important;
+  border: 2.2px solid #4F46E5 !important;
+  color: #4F46E5 !important;
+  font-weight: 900;
+  box-shadow: inset 0 0 0 1px rgba(79, 70, 229, 0.2);
+}
+
+/* 다단계 코칭 가이드 박스 고도화 */
+.qz-step-head {
+  flex-wrap: wrap;
+  row-gap: 5px;
+}
+.qz-step-pills {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.qz-step-tools {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: auto;
+}
+.qz-coach-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 8px;
+  border-radius: 999px;
+  border: 1.4px solid #A5B4FC;
+  background: #FFFFFF;
+  color: #3730A3;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.qz-coach-btn.is-on {
+  background: #4F46E5;
+  border-color: #4338CA;
+  color: #FFFFFF;
+}
+.qz-step-concept {
+  font-size: 12px;
+  font-weight: 700;
+  color: #4338CA;
+  background: rgba(255, 255, 255, 0.78);
+  border-left: 3px solid #6366F1;
+  border-radius: 6px;
+  padding: 5px 8px;
+  line-height: 1.4;
+}
+.qz-step-msg {
+  cursor: pointer;
+  line-height: 1.42;
+}
+.qz-step-praise {
+  font-size: 12px;
+  font-weight: 800;
+  color: #047857;
+}
+.ia-fs-svg-ico {
+  width: 18px;
+  height: 18px;
+  display: block;
+}
