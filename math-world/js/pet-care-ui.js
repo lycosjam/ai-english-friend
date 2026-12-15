@@ -1,6 +1,6 @@
 /* =========================================================
    js/pet-care-ui.js · 3D 라이브 클로즈업 파트너 포켓몬 돌봄 HUD
-   - 배경 3D 엔진 실시간 유지 · 투명 상단 게이지 바 · 하단 교감 독 · 손가락 하트 트레일 FX
+   - 배경 3D 엔진 실시간 유지 · 좌측 상단 미니 상태 HUD · 하단 교감 독 · 손가락 하트 트레일 FX
    - 14종 3D 포켓몬 + 공통 폴백 성격별 말풍선 대사 (인사 · 쓰다듬기 · 열매 · 황금열매 · 배고픔 · 3회 완료 후)
    - 보유 포켓몬 교체 · 따라오기 전환 · 특별 알 현황은 슬라이드 업 시트로 분리
    - #world-modal-root > .pet-care-live-layer + .w-close-btn (back-nav.js 2단계 뒤로가기 호환)
@@ -8,12 +8,6 @@
 (function (global) {
   'use strict';
   const WorldApp = (global.WorldApp = global.WorldApp || {});
-
-  const GROWTH_BADGES = [
-    { tier: 0, label: '🌱 아기', cls: 'tier-0' },
-    { tier: 1, label: '🌿 쑥쑥', cls: 'tier-1' },
-    { tier: 2, label: '🌟 듬직', cls: 'tier-2' }
-  ];
 
   const POKEMON_3D_IDS = new Set([25, 26, 656, 657, 658, 4, 5, 6, 447, 448, 813, 814, 815, 132]);
 
@@ -184,27 +178,21 @@
       '<div class="pcl-fx-layer" aria-hidden="true"></div>' +
 
       '<div class="pcl-top-wrap">' +
-        '<div class="pcl-top-bar">' +
-          '<div class="pcl-top-head">' +
-            '<div class="pcl-title-cluster">' +
-              '<span class="pcl-name" id="pcl-name"></span>' +
-              '<span class="pc-growth-badge" id="pcl-badge"></span>' +
-              '<span class="pcl-days-pill" id="pcl-days"></span>' +
-            '</div>' +
-            '<button type="button" class="w-close-btn pcl-close-btn" aria-label="닫기">✕</button>' +
-          '</div>' +
-          '<div class="pcl-gauges-row">' +
+        '<div class="pcl-top-bar pcl-mini-hud">' +
+          '<div class="pcl-name" id="pcl-name"></div>' +
+          '<div class="pcl-gauges-col">' +
             '<div class="pcl-mini-gauge">' +
-              '<div class="pcl-mini-label"><span>🍎 포만감</span><strong id="pcl-hunger-txt"></strong></div>' +
+              '<div class="pcl-mini-label"><span>포만감</span><strong id="pcl-hunger-txt"></strong></div>' +
               '<div class="pc-bar-track pcl-track"><div class="pc-bar-fill pc-bar-hunger" id="pcl-hunger-fill"></div></div>' +
             '</div>' +
             '<div class="pcl-mini-gauge">' +
-              '<div class="pcl-mini-label"><span>💖 친밀도</span><strong id="pcl-aff-txt"></strong></div>' +
+              '<div class="pcl-mini-label"><span>친밀도</span><strong id="pcl-aff-txt"></strong></div>' +
               '<div class="pc-bar-track pcl-track"><div class="pc-bar-fill pc-bar-affection" id="pcl-aff-fill"></div></div>' +
             '</div>' +
           '</div>' +
-          '<div class="pcl-sub-meta" id="pcl-sub-meta"></div>' +
         '</div>' +
+
+        '<button type="button" class="w-close-btn pcl-close-btn" aria-label="닫기">✕</button>' +
 
         '<div class="pcl-speech-wrap">' +
           '<div class="pcl-speech-bubble is-hidden" id="pcl-speech">' +
@@ -247,13 +235,10 @@
 
     const fxLayer = layer.querySelector('.pcl-fx-layer');
     const nameEl = layer.querySelector('#pcl-name');
-    const badgeEl = layer.querySelector('#pcl-badge');
-    const daysEl = layer.querySelector('#pcl-days');
     const hungerTxtEl = layer.querySelector('#pcl-hunger-txt');
     const hungerFillEl = layer.querySelector('#pcl-hunger-fill');
     const affTxtEl = layer.querySelector('#pcl-aff-txt');
     const affFillEl = layer.querySelector('#pcl-aff-fill');
-    const subMetaEl = layer.querySelector('#pcl-sub-meta');
     const speechEl = layer.querySelector('#pcl-speech');
     const speechTextEl = layer.querySelector('#pcl-speech-text');
     const speechSubEl = layer.querySelector('#pcl-speech-sub');
@@ -503,7 +488,6 @@
       const bal = WorldApp.state.getPetCareBalance();
       const partnerId = st.partnerId || 25;
       const pokeName = getPokemonName(partnerId);
-      const badge = GROWTH_BADGES[st.growthTier] || GROWTH_BADGES[0];
 
       const hungerVal = Math.round(Number(st.pet.hunger) || 0);
       const hungerMax = bal.HUNGER_MAX || 100;
@@ -514,9 +498,6 @@
       const affGoal = Math.max(1, Math.floor(Number(st.affectionGoal) || 160));
       const affPct = Math.max(0, Math.min(100, Math.round((affVal / affGoal) * 100)));
 
-      const daysTogether = Math.max(1, Math.floor(Number(st.pet.daysTogether) || 1));
-      const minDays = Math.max(0, Math.floor(Number(st.minDaysRequired) || 0));
-
       const berries = Math.max(0, Math.floor(Number(st.care.berries) || 0));
       const goldenBerries = Math.max(0, Math.floor(Number(st.care.goldenBerries) || 0));
       const dailyPetCount = Math.max(0, Math.floor(Number(st.care.dailyPetCount) || 0));
@@ -524,9 +505,6 @@
       const ownedCount = Array.isArray(st.ownedHubPetIds) ? st.ownedHubPetIds.length : 1;
 
       nameEl.textContent = pokeName;
-      badgeEl.textContent = badge.label;
-      badgeEl.className = 'pc-growth-badge ' + badge.cls;
-      daysEl.textContent = '📅 ' + daysTogether + '일째';
 
       hungerTxtEl.textContent = hungerVal + '/' + hungerMax;
       hungerTxtEl.className = hungerLow ? 'is-low' : '';
@@ -547,14 +525,8 @@
           evoBtnEl.className = 'pet-evo-btn pcl-evo-btn is-bond';
           evoBtnEl.textContent = '👑 단짝 레벨업! (🎁 보상 상자 +1개)';
         }
-        subMetaEl.textContent = evoToId
-          ? '✨ 진화 준비 완료! 아래 버튼을 눌러 봐요!'
-          : '👑 단짝 레벨업 준비 완료! 보상 상자를 받아 봐요!';
       } else {
         evoBtnEl.classList.add('is-hidden');
-        subMetaEl.textContent = evoToId
-          ? ('✨ ' + getPokemonName(evoToId) + ' 진화 조건: 친밀도 ' + affVal + '/' + affGoal + ' · 📅 ' + daysTogether + '/' + minDays + '일')
-          : ('🎁 다음 보상 상자까지 친밀도 ' + affVal + '/' + affGoal + ' (단짝 Lv.' + (st.pet.bondLevel || 1) + ')');
       }
 
       berriesCntEl.textContent = berries + '개';
