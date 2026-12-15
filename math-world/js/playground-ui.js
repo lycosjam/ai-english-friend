@@ -18,7 +18,7 @@ import {
   getActivePlaygroundPetIds,
   toggleActivePlaygroundPet
 } from './world/playground-store.js?v=20261215e';
-import { POKEMON_3D_IDS } from './world/pokemon-3d-catalog.js?v=20261214h';
+import { POKEMON_3D_IDS } from './world/pokemon-3d-catalog.js?v=20261215g';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 

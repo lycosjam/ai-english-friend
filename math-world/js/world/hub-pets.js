@@ -7,7 +7,7 @@
    ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { createLabelSprite, toonMat, disposeObject3D } from './three-utils.js?v=20261207l';
-import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from './pokemon-3d-catalog.js?v=20261214h';
+import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from './pokemon-3d-catalog.js?v=20261215g';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
