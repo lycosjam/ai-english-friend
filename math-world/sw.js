@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-world-pwa-v51';
+const CACHE_NAME = 'math-world-pwa-v52';
 const APP_SHELL = [
   './',
   './index.html',

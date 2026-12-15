@@ -73,6 +73,182 @@
     }
   }
 
+  let _fbSeqToken = 0;
+  let _fbSpeakTimer = null;
+  let _fbWatchTimer = null;
+
+  function isMuted() {
+    const s = WorldApp.state && WorldApp.state.get && WorldApp.state.get().settings;
+    return !!(s && s.muted);
+  }
+
+  function stopAllTts() {
+    _fbSeqToken += 1;
+    if (_fbSpeakTimer) { clearTimeout(_fbSpeakTimer); _fbSpeakTimer = null; }
+    if (_fbWatchTimer) { clearTimeout(_fbWatchTimer); _fbWatchTimer = null; }
+    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.stopSpeech === 'function') {
+      try { WorldApp.pokemonDex.stopSpeech(); } catch (_) {}
+    }
+    if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.stop === 'function') {
+      try { global.MathBank.speech.stop(); } catch (_) {}
+    }
+    if (typeof global.speechSynthesis !== 'undefined' && global.speechSynthesis) {
+      try { global.speechSynthesis.cancel(); } catch (_) {}
+    }
+  }
+
+  function normalizeFallbackSpeech(rawText) {
+    let s = String(rawText == null ? '' : rawText);
+    s = s.replace(/\{\{|\}\}/g, '');
+    s = s.replace(/[()（）]/g, ' ');
+    s = s.replace(/([A-Za-z0-9가-힣])\s*(?:_{2,}|□+)\s*([A-Za-z0-9가-힣])/g, '$1, $2');
+    s = s.replace(/([A-Za-z0-9가-힣])\s*(?:_{2,}|□+)\s*([.,!?])/g, '$1$2');
+    s = s.replace(/_{2,}|□+/g, ' ');
+    s = s.replace(/(^|\s)_+(?=\s|$)/g, ' ');
+    return s.replace(/\s+/g, ' ').trim();
+  }
+
+  function splitMixedFallback(rawText) {
+    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.splitMixedSegments === 'function') {
+      return WorldApp.pokemonDex.splitMixedSegments(rawText);
+    }
+    const s = normalizeFallbackSpeech(rawText);
+    if (!s) return [];
+    const enWordRe = /[A-Za-z]+(?:['’\-][A-Za-z]+)*/g;
+    const rawParts = [];
+    let lastIdx = 0;
+    let m;
+    while ((m = enWordRe.exec(s)) !== null) {
+      if (m.index > lastIdx) rawParts.push({ text: s.slice(lastIdx, m.index), isEnMatch: false });
+      rawParts.push({ text: m[0], isEnMatch: true });
+      lastIdx = m.index + m[0].length;
+    }
+    if (lastIdx < s.length) rawParts.push({ text: s.slice(lastIdx), isEnMatch: false });
+    const segs = [];
+    let pendingEn = '';
+    let pendingPunct = '';
+    const flushEn = function () {
+      const t = (pendingEn + pendingPunct).replace(/\s+/g, ' ').trim();
+      if (t) segs.push({ text: t, lang: 'en' });
+      pendingEn = '';
+      pendingPunct = '';
+    };
+    for (let i = 0; i < rawParts.length; i++) {
+      const p = rawParts[i];
+      if (p.isEnMatch) {
+        if (pendingEn) {
+          pendingEn = pendingEn + (pendingPunct.replace(/['"”’]/g, ' ') || ' ') + p.text;
+          pendingPunct = '';
+        } else {
+          pendingEn = p.text;
+          pendingPunct = '';
+        }
+        continue;
+      }
+      const gap = p.text;
+      const hasHangulOrMath = /[가-힣ㄱ-ㅎㅏ-ㅣ+×÷=<>%‰°]/.test(gap);
+      const hasAnyContent = /[가-힣ㄱ-ㅎㅏ-ㅣ0-9+×÷=<>%‰°]/.test(gap);
+      if (!hasAnyContent) { if (pendingEn) pendingPunct += gap; continue; }
+      if (pendingEn && !hasHangulOrMath) { pendingPunct += gap; continue; }
+      if (pendingEn) {
+        const lp = gap.match(/^(['"”’.,!?]+)\s*/);
+        if (lp) {
+          pendingPunct += lp[1].replace(/['"”’]/g, '');
+          flushEn();
+          const rest = gap.slice(lp[0].length).trim();
+          if (rest) segs.push({ text: rest, lang: 'ko' });
+        } else {
+          flushEn();
+          if (gap.trim()) segs.push({ text: gap.trim(), lang: 'ko' });
+        }
+      } else if (gap.trim()) {
+        segs.push({ text: gap.trim(), lang: 'ko' });
+      }
+    }
+    if (pendingEn) flushEn();
+    return segs;
+  }
+
+  function speakMixedText(rawText) {
+    stopAllTts();
+    if (!rawText || isMuted()) return;
+    const text = String(rawText).trim();
+    if (!text) return;
+    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.speakMixed === 'function') {
+      WorldApp.pokemonDex.speakMixed(text, { lockUi: false });
+      return;
+    }
+    const segs = splitMixedFallback(text);
+    if (!segs.length) return;
+    if (typeof global.speechSynthesis === 'undefined' || !global.speechSynthesis) {
+      if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.speak === 'function') {
+        global.MathBank.speech.speak(segs.map(function (it) { return it.text; }).join(' '), true);
+      }
+      return;
+    }
+    const myTok = ++_fbSeqToken;
+    const enRate = (WorldApp.state && WorldApp.state.getEnglishTtsRate)
+      ? Math.max(0.5, Math.min(1.0, Number(WorldApp.state.getEnglishTtsRate()) || 0.9))
+      : 0.9;
+    const voices = global.speechSynthesis.getVoices ? global.speechSynthesis.getVoices() : [];
+    const enV = voices.find(function (v) { return /^en-US/i.test(v.lang); }) || voices.find(function (v) { return /^en/i.test(v.lang); });
+    const koV = voices.find(function (v) { return /^ko/i.test(v.lang); });
+
+    function runSeg(idx) {
+      if (myTok !== _fbSeqToken || isMuted() || idx >= segs.length) return;
+      const seg = segs[idx];
+      let done = false;
+      const next = function () {
+        if (done) return;
+        done = true;
+        if (_fbWatchTimer) { clearTimeout(_fbWatchTimer); _fbWatchTimer = null; }
+        if (myTok !== _fbSeqToken || isMuted()) return;
+        if (idx + 1 < segs.length) {
+          _fbSpeakTimer = setTimeout(function () { _fbSpeakTimer = null; runSeg(idx + 1); }, 80);
+        }
+      };
+      try {
+        const u = new SpeechSynthesisUtterance(seg.text);
+        u.lang = seg.lang === 'en' ? 'en-US' : 'ko-KR';
+        if (seg.lang === 'en' && enV) u.voice = enV;
+        else if (seg.lang !== 'en' && koV) u.voice = koV;
+        u.rate = seg.lang === 'en' ? enRate : 0.96;
+        u.onend = next;
+        u.onerror = next;
+        global.speechSynthesis.speak(u);
+        _fbWatchTimer = setTimeout(next, Math.round(Math.max(1500, Math.min(6000, seg.text.length * 145 + 1100)) / Math.max(0.5, u.rate)));
+      } catch (_) {
+        next();
+      }
+    }
+    runSeg(0);
+  }
+
+  function formatChoiceSpeechText(val, mode) {
+    const raw = String(val == null ? '' : val).trim();
+    if (mode === 'compare') {
+      if (raw === '>') return '크다';
+      if (raw === '=') return '같다';
+      if (raw === '<') return '작다';
+    }
+    return raw;
+  }
+
+  function bindTouchableSpeech(el, getTextFn) {
+    if (!el) return;
+    el.addEventListener('click', function () {
+      const txt = getTextFn();
+      if (txt) speakMixedText(txt);
+    });
+    el.addEventListener('keydown', function (e) {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        const txt = getTextFn();
+        if (txt) speakMixedText(txt);
+      }
+    });
+  }
+
   function detectInputMode(q) {
     const opts = Array.isArray(q.options) && q.options.length ? q.options : (Array.isArray(q.choices) ? q.choices : []);
     if (q.inputType === 'choice' && opts.length >= 2) {
@@ -175,17 +351,23 @@
 
     const modeInfo = detectInputMode(q);
     const isCalcInlineTyped = q.kind === 'calc' && modeInfo.mode === 'keypad';
+    const hasChoices = modeInfo.mode === 'choice' || modeInfo.mode === 'compare';
     const hints = (q.kind === 'unit' && Array.isArray(q.hints)) ? q.hints.filter(Boolean).slice(0, 2) : [];
 
     let typed = '';
     let selectedChoice = null;
     let hintIdx = 0;
+    let currentHintText = '';
     let firstTry = !opts.alreadyWrong;
     let locked = false;
+    let choicesLocked = hasChoices;
+    let choiceUnlockTimer = null;
     let autoReadTimer = null;
 
     const root = getModalRoot();
     if (!root) return;
+
+    stopAllTts();
 
     const kindBadge = q.kind === 'unit' ? '📘 단원풀이' : '📜 비석 연산';
     const visualHTML = renderUnifiedVisual(q, '', isCalcInlineTyped);
@@ -203,15 +385,14 @@
               '<div class="mwq-meta-row">' +
                 '<div class="mwq-meta-left">' + stageTagHtml + '</div>' +
                 '<div class="mwq-meta-tools">' +
-                  '<button type="button" class="mwq-tool-btn is-tts" id="q-tts">🔊 읽어주기</button>' +
                   (hints.length ? '<button type="button" class="mwq-tool-btn" id="mwq-hint-btn">💡 힌트 0/' + hints.length + '</button>' : '') +
                 '</div>' +
               '</div>' +
-              '<div class="mw-q-card" id="q-card">' +
+              '<div class="mw-q-card" id="q-card" role="button" tabindex="0" aria-label="문제 다시 듣기" style="cursor:pointer;touch-action:manipulation;">' +
                 '<div class="mw-q-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
                 (visualHTML ? '<div class="mw-q-visual" id="mwq-visual-wrap">' + visualHTML + '</div>' : '') +
               '</div>' +
-              (hints.length ? '<div class="mwq-hint-box is-hidden" id="mwq-hint-box"></div>' : '') +
+              (hints.length ? '<div class="mwq-hint-box is-hidden" id="mwq-hint-box" role="button" tabindex="0" aria-label="힌트 다시 듣기" style="cursor:pointer;touch-action:manipulation;"></div>' : '') +
             '</section>' +
             '<section class="mwq-answer-pane">' +
               '<div class="quiz-feedback" id="q-feedback"></div>' +
@@ -227,11 +408,14 @@
     const visWrap = document.getElementById('mwq-visual-wrap');
     const fbEl = document.getElementById('q-feedback');
 
-    function speakNow(force) {
-      const txt = q.speechText || stripHtml(q.prompt);
-      if (global.MathBank && global.MathBank.speech && txt) {
-        global.MathBank.speech.speak(txt, !!force);
-      }
+    function getPromptSpeechText() {
+      return q.speechText || stripHtml(q.prompt);
+    }
+
+    function speakPromptNow() {
+      if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+      const txt = getPromptSpeechText();
+      if (txt) speakMixedText(txt);
     }
 
     function cleanup() {
@@ -239,20 +423,25 @@
         clearTimeout(autoReadTimer);
         autoReadTimer = null;
       }
+      if (choiceUnlockTimer) {
+        clearTimeout(choiceUnlockTimer);
+        choiceUnlockTimer = null;
+      }
       global.removeEventListener('keydown', onKeyDown);
-      if (global.MathBank && global.MathBank.speech) global.MathBank.speech.stop();
+      stopAllTts();
     }
 
     const st = (WorldApp.state && WorldApp.state.get) ? WorldApp.state.get().settings : {};
     if (st && st.autoRead && !st.muted) {
       autoReadTimer = setTimeout(function () {
         autoReadTimer = null;
-        speakNow(false);
+        speakPromptNow();
       }, 120);
     }
 
-    document.getElementById('q-tts').addEventListener('click', function () {
-      speakNow(true);
+    bindTouchableSpeech(cardEl, function () {
+      if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+      return getPromptSpeechText();
     });
 
     const hintBtn = document.getElementById('mwq-hint-btn');
@@ -262,6 +451,7 @@
         if (locked) return;
         const curHint = hints[Math.min(hintIdx, hints.length - 1)];
         if (hintIdx < hints.length) hintIdx++;
+        currentHintText = curHint;
         hintBtn.textContent = '💡 힌트 ' + hintIdx + '/' + hints.length;
         hintBtn.classList.add('is-hint-active');
         hintBox.textContent = '💡 ' + curHint;
@@ -269,9 +459,12 @@
         if (global.MathBank && global.MathBank.sound && global.MathBank.sound.playHint) {
           global.MathBank.sound.playHint();
         }
-        if (global.MathBank && global.MathBank.speech) {
-          global.MathBank.speech.speak(curHint, true);
-        }
+        if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+        speakMixedText(curHint);
+      });
+      bindTouchableSpeech(hintBox, function () {
+        if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+        return currentHintText;
       });
     }
 
@@ -315,6 +508,8 @@
     function markSolved() {
       locked = true;
       if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+      if (choiceUnlockTimer) { clearTimeout(choiceUnlockTimer); choiceUnlockTimer = null; }
+      stopAllTts();
       if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
       fbEl.className = 'quiz-feedback is-ok';
       fbEl.textContent = '🎉 정답이야! +' + qCash + ' 캐쉬!';
@@ -339,11 +534,27 @@
       }
     }
 
-    if (modeInfo.mode === 'choice' || modeInfo.mode === 'compare') {
+    if (hasChoices) {
       const choicesEl = document.getElementById('mwq-choices');
       const submitBtn = document.getElementById('mwq-submit');
+      if (choicesEl) {
+        choicesEl.classList.add('is-tap-locked');
+        choicesEl.querySelectorAll('[data-mwq-ans]').forEach(function (b) {
+          b.disabled = true;
+        });
+        choiceUnlockTimer = setTimeout(function () {
+          choiceUnlockTimer = null;
+          choicesLocked = false;
+          choicesEl.classList.remove('is-tap-locked');
+          if (!locked) {
+            choicesEl.querySelectorAll('[data-mwq-ans]').forEach(function (b) {
+              b.disabled = false;
+            });
+          }
+        }, 850);
+      }
       choicesEl.addEventListener('click', function (e) {
-        if (locked) return;
+        if (locked || choicesLocked) return;
         const btn = e.target.closest('[data-mwq-ans]');
         if (!btn) return;
         selectedChoice = btn.getAttribute('data-mwq-ans');
@@ -352,17 +563,13 @@
         });
         submitBtn.disabled = false;
         if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
-        const curSt = (WorldApp.state && WorldApp.state.get) ? WorldApp.state.get().settings : {};
-        if (modeInfo.mode === 'choice' && !(curSt && curSt.muted) && global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.speakChoice === 'function') {
-          if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
-          global.MathBank.speech.speakChoice(selectedChoice);
-        }
+        if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+        const speechTxt = formatChoiceSpeechText(selectedChoice, modeInfo.mode);
+        if (speechTxt) speakMixedText(speechTxt);
       });
       submitBtn.addEventListener('click', function () {
-        if (locked || !selectedChoice) return;
-        if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.stop === 'function') {
-          global.MathBank.speech.stop();
-        }
+        if (locked || choicesLocked || !selectedChoice) return;
+        stopAllTts();
         if (checkAnswer(selectedChoice, q)) {
           markSolved();
         } else {
@@ -379,6 +586,7 @@
           refreshTyped();
         } else if (k === 'ok') {
           if (!typed) return;
+          stopAllTts();
           if (checkAnswer(typed, q)) {
             markSolved();
           } else {
@@ -406,6 +614,7 @@
         if (locked || !textEl) return;
         const val = textEl.value;
         if (!normalizeAns(val)) return;
+        stopAllTts();
         if (checkAnswer(val, q)) {
           markSolved();
         } else {
@@ -514,9 +723,10 @@
       let qIdx = 0;
       let totalCash = 0;
       let firstTryCorrectCount = 0;
+      let activeCleanup = function () { stopAllTts(); };
 
       function finishSession(completedAll) {
-        if (MB.speech) MB.speech.stop();
+        if (typeof activeCleanup === 'function') activeCleanup();
         if (records.length > 0 && MB.interop && MB.interop.reportExternalResult) {
           Promise.resolve(MB.interop.reportExternalResult({
             childId: childId,
@@ -567,11 +777,32 @@
       function renderCurrent() {
         const q = Object.assign({ kind: 'unit' }, qs[qIdx]);
         const modeInfo = detectInputMode(q);
+        const hasChoices = modeInfo.mode === 'choice' || modeInfo.mode === 'compare';
         const hints = Array.isArray(q.hints) ? q.hints.filter(Boolean).slice(0, 2) : [];
         let answered = false;
         let selectedVal = null;
         let typed = '';
         let hintIdx = 0;
+        let currentHintText = '';
+        let expSpeechText = '';
+        let choicesLocked = hasChoices;
+        let choiceUnlockTimer = null;
+        let autoReadTimer = null;
+
+        function cleanupCurrent() {
+          if (autoReadTimer) {
+            clearTimeout(autoReadTimer);
+            autoReadTimer = null;
+          }
+          if (choiceUnlockTimer) {
+            clearTimeout(choiceUnlockTimer);
+            choiceUnlockTimer = null;
+          }
+          stopAllTts();
+        }
+
+        if (typeof activeCleanup === 'function') activeCleanup();
+        activeCleanup = cleanupCurrent;
 
         const visualHTML = renderUnifiedVisual(q, '', false);
         const inputAreaHtml = buildInputAreaHTML(modeInfo, q, false);
@@ -590,20 +821,19 @@
                       '<span class="quiz-stage-tag">Lv.' + (q.effectiveLevel || q.level || 1) + ' · ' + escHtml(q.unitId || '') + '</span>' +
                     '</div>' +
                     '<div class="mwq-meta-tools">' +
-                      '<button type="button" class="mwq-tool-btn is-tts" id="uq-tts">🔊 듣기</button>' +
                       (hints.length ? '<button type="button" class="mwq-tool-btn" id="uq-hint-btn">💡 힌트 0/' + hints.length + '</button>' : '') +
                     '</div>' +
                   '</div>' +
-                  '<div class="mw-q-card">' +
+                  '<div class="mw-q-card" id="uq-card" role="button" tabindex="0" aria-label="문제 다시 듣기" style="cursor:pointer;touch-action:manipulation;">' +
                     '<div class="mw-q-prompt">' + (q.prompt || '') + '</div>' +
                     (visualHTML ? '<div class="mw-q-visual">' + visualHTML + '</div>' : '') +
                   '</div>' +
-                  (hints.length ? '<div class="mwq-hint-box is-hidden" id="uq-hint-box"></div>' : '') +
+                  (hints.length ? '<div class="mwq-hint-box is-hidden" id="uq-hint-box" role="button" tabindex="0" aria-label="힌트 다시 듣기" style="cursor:pointer;touch-action:manipulation;"></div>' : '') +
                 '</section>' +
                 '<section class="mwq-answer-pane">' +
                   '<div id="uq-input-wrap">' + inputAreaHtml + '</div>' +
                   '<div class="quiz-feedback" id="uq-fb"></div>' +
-                  '<div class="mwq-exp-box is-hidden" id="uq-exp"></div>' +
+                  '<div class="mwq-exp-box is-hidden" id="uq-exp" role="button" tabindex="0" aria-label="해설 다시 듣기" style="cursor:pointer;touch-action:manipulation;"></div>' +
                   '<button type="button" class="w-primary-btn is-green is-hidden" id="uq-next" style="width:100%;">' + (qIdx + 1 < qs.length ? '➡️ 다음 문제' : '🎓 결과 보기') + '</button>' +
                 '</section>' +
               '</div>' +
@@ -612,9 +842,27 @@
 
         fitModalVisuals(root);
 
-        document.getElementById('q-close').addEventListener('click', function () { finishSession(false); });
-        document.getElementById('uq-tts').addEventListener('click', function () {
-          if (MB.speech) MB.speech.speak(q.speechText || stripHtml(q.prompt), true);
+        function getPromptSpeechText() {
+          return q.speechText || stripHtml(q.prompt);
+        }
+
+        const st = (WorldApp.state && WorldApp.state.get) ? WorldApp.state.get().settings : {};
+        if (st && st.autoRead && !st.muted) {
+          autoReadTimer = setTimeout(function () {
+            autoReadTimer = null;
+            const txt = getPromptSpeechText();
+            if (txt) speakMixedText(txt);
+          }, 120);
+        }
+
+        document.getElementById('q-close').addEventListener('click', function () {
+          cleanupCurrent();
+          finishSession(false);
+        });
+
+        bindTouchableSpeech(document.getElementById('uq-card'), function () {
+          if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+          return getPromptSpeechText();
         });
 
         const hintBtn = document.getElementById('uq-hint-btn');
@@ -624,11 +872,18 @@
             if (answered) return;
             const cur = hints[Math.min(hintIdx, hints.length - 1)];
             if (hintIdx < hints.length) hintIdx++;
+            currentHintText = cur;
             hintBtn.textContent = '💡 힌트 ' + hintIdx + '/' + hints.length;
             hintBtn.classList.add('is-hint-active');
             hintBox.textContent = '💡 ' + cur;
             hintBox.classList.remove('is-hidden');
-            if (MB.speech) MB.speech.speak(cur, true);
+            if (MB.sound && MB.sound.playHint) MB.sound.playHint();
+            if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+            speakMixedText(cur);
+          });
+          bindTouchableSpeech(hintBox, function () {
+            if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+            return currentHintText;
           });
         }
 
@@ -636,16 +891,23 @@
         const expEl = document.getElementById('uq-exp');
         const nextBtn = document.getElementById('uq-next');
 
+        bindTouchableSpeech(expEl, function () {
+          if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+          return expSpeechText;
+        });
+
         function submitVal(val) {
           if (answered || !normalizeAns(val)) return;
           answered = true;
-          if (MB.speech) MB.speech.stop();
+          if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+          if (choiceUnlockTimer) { clearTimeout(choiceUnlockTimer); choiceUnlockTimer = null; }
+          stopAllTts();
 
           const ok = checkAnswer(val, q);
           const usedHints = hintIdx > 0;
           const outcome = ok ? (usedHints ? 'unsure' : 'correct') : 'wrong';
 
-          if (modeInfo.mode === 'choice' || modeInfo.mode === 'compare') {
+          if (hasChoices) {
             root.querySelectorAll('[data-mwq-ans]').forEach(function (b) {
               b.disabled = true;
               const v = b.getAttribute('data-mwq-ans');
@@ -691,16 +953,34 @@
             visual: q.visual || null
           });
 
-          expEl.innerHTML = '<b>해설:</b> ' + (q.explanation || ('정답은 ' + escHtml(q.answerDisplay || q.answer) + '입니다.'));
+          const rawExp = q.explanation || ('정답은 ' + escHtml(q.answerDisplay || q.answer) + '입니다.');
+          expEl.innerHTML = '<b>해설:</b> ' + rawExp;
+          expSpeechText = stripHtml(expEl.textContent);
           expEl.classList.remove('is-hidden');
           nextBtn.classList.remove('is-hidden');
         }
 
-        if (modeInfo.mode === 'choice' || modeInfo.mode === 'compare') {
+        if (hasChoices) {
           const wrap = document.getElementById('mwq-choices');
           const sb = document.getElementById('mwq-submit');
+          if (wrap) {
+            wrap.classList.add('is-tap-locked');
+            wrap.querySelectorAll('[data-mwq-ans]').forEach(function (b) {
+              b.disabled = true;
+            });
+            choiceUnlockTimer = setTimeout(function () {
+              choiceUnlockTimer = null;
+              choicesLocked = false;
+              wrap.classList.remove('is-tap-locked');
+              if (!answered) {
+                wrap.querySelectorAll('[data-mwq-ans]').forEach(function (b) {
+                  b.disabled = false;
+                });
+              }
+            }, 850);
+          }
           wrap.addEventListener('click', function (e) {
-            if (answered) return;
+            if (answered || choicesLocked) return;
             const b = e.target.closest('[data-mwq-ans]');
             if (!b) return;
             selectedVal = b.getAttribute('data-mwq-ans');
@@ -709,12 +989,14 @@
             });
             sb.disabled = false;
             if (MB.sound) MB.sound.playTap();
-            const curSt = (WorldApp.state && WorldApp.state.get) ? WorldApp.state.get().settings : {};
-            if (modeInfo.mode === 'choice' && !(curSt && curSt.muted) && MB.speech && typeof MB.speech.speakChoice === 'function') {
-              MB.speech.speakChoice(selectedVal);
-            }
+            if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
+            const speechTxt = formatChoiceSpeechText(selectedVal, modeInfo.mode);
+            if (speechTxt) speakMixedText(speechTxt);
           });
-          sb.addEventListener('click', function () { submitVal(selectedVal); });
+          sb.addEventListener('click', function () {
+            if (answered || choicesLocked || !selectedVal) return;
+            submitVal(selectedVal);
+          });
         } else if (modeInfo.mode === 'keypad') {
           const disp = document.getElementById('mwq-num-disp');
           const valEl = document.getElementById('mwq-num-val');
@@ -744,6 +1026,7 @@
         }
 
         nextBtn.addEventListener('click', function () {
+          cleanupCurrent();
           qIdx++;
           if (qIdx >= qs.length) finishSession(true);
           else renderCurrent();

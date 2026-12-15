@@ -508,6 +508,7 @@ const PkLiveTts = (() => {
       if (ws !== sock) return;
       let raw = ev.data;
       if (raw instanceof Blob) raw = await raw.text();
+      if (ws !== sock) return;
       let msg;
       try { msg = JSON.parse(raw); } catch (_) { return; }
       if (msg.error) {
@@ -607,10 +608,13 @@ const PkLiveTts = (() => {
     return true;
   }
 
-  async function speak(text, lang, onEnd) {
-    const clean = cleanWordText(text);
+  async function speak(text, lang, onEnd, opts) {
+    const clean = (opts && opts.preserveParens)
+      ? String(text || '').replace(/\{\{|\}\}/g, '').replace(/[()（）]/g, ' ').replace(/\s+/g, ' ').trim()
+      : cleanWordText(text);
     const done = () => { if (typeof onEnd === 'function') onEnd(); };
     if (!clean || isMuted()) {
+      stop();
       setTimeout(done, 150);
       return;
     }
@@ -629,7 +633,7 @@ const PkLiveTts = (() => {
 
     if (cfg.engine !== 'device' && cfg.apiKey) {
       const hit = await getCached(cacheKey);
-      if (mySeq !== activeSeq) return;
+      if (mySeq !== activeSeq || isMuted()) return;
       if (hit && hit.byteLength > 0) {
         const playRate = kind === 'ko' ? 1.0 : getEnTtsRate();
         if (playRate < 0.99) {
@@ -668,8 +672,117 @@ const PkLiveTts = (() => {
   return { speak, stop };
 })();
 
+let _seqPauseTimer = null;
+
+function parseSpeakArgs(arg2, arg3) {
+  let onEnd = null;
+  let lockUi = true;
+  if (typeof arg2 === 'function') {
+    onEnd = arg2;
+    if (arg3 && typeof arg3 === 'object' && arg3.lockUi === false) lockUi = false;
+  } else if (arg2 && typeof arg2 === 'object') {
+    if (typeof arg2.onEnd === 'function') onEnd = arg2.onEnd;
+    if (arg2.lockUi === false) lockUi = false;
+  }
+  return { onEnd, lockUi };
+}
+
+function normalizeForMixedSpeech(rawText) {
+  let s = String(rawText == null ? '' : rawText);
+  s = s.replace(/\{\{|\}\}/g, '');
+  s = s.replace(/[()（）]/g, ' ');
+  s = s.replace(/([A-Za-z0-9가-힣])\s*(?:_{2,}|□+)\s*([A-Za-z0-9가-힣])/g, '$1, $2');
+  s = s.replace(/([A-Za-z0-9가-힣])\s*(?:_{2,}|□+)\s*([.,!?])/g, '$1$2');
+  s = s.replace(/_{2,}|□+/g, ' ');
+  s = s.replace(/(^|\s)_+(?=\s|$)/g, ' ');
+  s = s.replace(/\s+/g, ' ').trim();
+  return s;
+}
+
+export function splitMixedSegments(rawText) {
+  const s = normalizeForMixedSpeech(rawText);
+  if (!s) return [];
+  const enWordRe = /[A-Za-z]+(?:['’\-][A-Za-z]+)*/g;
+  const rawParts = [];
+  let lastIdx = 0;
+  let m;
+  while ((m = enWordRe.exec(s)) !== null) {
+    if (m.index > lastIdx) {
+      rawParts.push({ text: s.slice(lastIdx, m.index), isEnMatch: false });
+    }
+    rawParts.push({ text: m[0], isEnMatch: true });
+    lastIdx = m.index + m[0].length;
+  }
+  if (lastIdx < s.length) {
+    rawParts.push({ text: s.slice(lastIdx), isEnMatch: false });
+  }
+
+  const segments = [];
+  let pendingEn = '';
+  let pendingPunct = '';
+
+  const flushEn = () => {
+    const t = (pendingEn + pendingPunct).replace(/\s+/g, ' ').trim();
+    if (t) segments.push({ text: t, lang: 'en' });
+    pendingEn = '';
+    pendingPunct = '';
+  };
+
+  for (let i = 0; i < rawParts.length; i++) {
+    const part = rawParts[i];
+    if (part.isEnMatch) {
+      if (pendingEn) {
+        const sep = pendingPunct.replace(/['"”’]/g, ' ');
+        pendingEn = pendingEn + (sep || ' ') + part.text;
+        pendingPunct = '';
+      } else {
+        pendingEn = part.text;
+        pendingPunct = '';
+      }
+      continue;
+    }
+
+    const gap = part.text;
+    const hasHangulOrMath = /[가-힣ㄱ-ㅎㅏ-ㅣ+×÷=<>%‰°]/.test(gap);
+    const hasAnyContent = /[가-힣ㄱ-ㅎㅏ-ㅣ0-9+×÷=<>%‰°]/.test(gap);
+
+    if (!hasAnyContent) {
+      if (pendingEn) pendingPunct += gap;
+      continue;
+    }
+
+    if (pendingEn && !hasHangulOrMath) {
+      pendingPunct += gap;
+      continue;
+    }
+
+    if (pendingEn) {
+      const leadPunct = gap.match(/^(['"”’.,!?]+)\s*/);
+      if (leadPunct) {
+        pendingPunct += leadPunct[1].replace(/['"”’]/g, '');
+        flushEn();
+        const rest = gap.slice(leadPunct[0].length).trim();
+        if (rest) segments.push({ text: rest, lang: 'ko' });
+      } else {
+        flushEn();
+        const cleanedGap = gap.trim();
+        if (cleanedGap) segments.push({ text: cleanedGap, lang: 'ko' });
+      }
+    } else {
+      const cleanedGap = gap.trim();
+      if (cleanedGap) segments.push({ text: cleanedGap, lang: 'ko' });
+    }
+  }
+  if (pendingEn) flushEn();
+  return segments;
+}
+
 export function stopSpeech() {
   _seqToken += 1;
+  if (_seqPauseTimer) {
+    clearTimeout(_seqPauseTimer);
+    _seqPauseTimer = null;
+  }
   PkLiveTts.stop();
   if (window.MathBank && window.MathBank.speech && window.MathBank.speech.stop) {
     try { window.MathBank.speech.stop(); } catch (_) {}
@@ -678,52 +791,63 @@ export function stopSpeech() {
 }
 
 /* 원어민 영어 발음 재생 (Google Gemini Live TTS 우선 + 기기 폴백 · 재생 중 버튼 자동 잠금) */
-export function speakEnglish(text, onEnd) {
+export function speakEnglish(text, arg2, arg3) {
+  const { onEnd, lockUi } = parseSpeakArgs(arg2, arg3);
   const clean = cleanWordText(text);
   const done = () => { if (typeof onEnd === 'function') onEnd(); };
+  stopSpeech();
   if (!clean || isMuted()) {
-    setTimeout(done, 160);
+    if (onEnd) setTimeout(done, 160);
     return;
   }
   const myTok = ++_seqToken;
-  setTtsBusy(true);
+  if (lockUi) setTtsBusy(true);
   PkLiveTts.speak(clean, 'en', () => {
-    if (myTok === _seqToken) setTtsBusy(false);
+    if (myTok === _seqToken && lockUi) setTtsBusy(false);
     done();
   });
 }
 
 /* 한국어 음성 재생 (Google Gemini Live TTS 우선 + 기기 폴백 · 재생 중 버튼 자동 잠금) */
-export function speakKorean(text, onEnd) {
-  const clean = String(text || '').replace(/\{\{/g, '').replace(/\}\}/g, '').trim();
+export function speakKorean(text, arg2, arg3) {
+  const { onEnd, lockUi } = parseSpeakArgs(arg2, arg3);
+  const clean = normalizeForMixedSpeech(text);
   const done = () => { if (typeof onEnd === 'function') onEnd(); };
+  stopSpeech();
   if (!clean || isMuted()) {
-    setTimeout(done, 140);
+    if (onEnd) setTimeout(done, 140);
     return;
   }
   const myTok = ++_seqToken;
-  setTtsBusy(true);
+  if (lockUi) setTtsBusy(true);
   PkLiveTts.speak(clean, 'ko', () => {
-    if (myTok === _seqToken) setTtsBusy(false);
+    if (myTok === _seqToken && lockUi) setTtsBusy(false);
     done();
-  });
+  }, { preserveParens: true });
 }
 
-/* 여러 음성을 순서대로 재생 (전체 시퀀스 동안 버튼 잠금 유지!) */
-export function speakSequence(items, onAllDone) {
-  const list = Array.isArray(items) ? items.filter((it) => it && cleanWordText(it.text)) : [];
-  const finishAll = () => { if (typeof onAllDone === 'function') onAllDone(); };
+/* 여러 음성을 순서대로 재생 (전체 시퀀스 동안 버튼 잠금 유지, lockUi: false 지원) */
+export function speakSequence(items, arg2, arg3) {
+  const { onEnd, lockUi } = parseSpeakArgs(arg2, arg3);
+  const list = Array.isArray(items)
+    ? items.filter((it) => it && (it.preserveParens ? normalizeForMixedSpeech(it.text) : cleanWordText(it.text)))
+    : [];
+  const finishAll = () => { if (typeof onEnd === 'function') onEnd(); };
+  stopSpeech();
   if (!list.length || isMuted()) {
-    setTimeout(finishAll, 160);
+    if (onEnd) setTimeout(finishAll, 160);
     return;
   }
   const myTok = ++_seqToken;
-  setTtsBusy(true);
+  if (lockUi) setTtsBusy(true);
 
   const runIdx = (idx) => {
-    if (myTok !== _seqToken) return;
+    if (myTok !== _seqToken || isMuted()) {
+      if (myTok === _seqToken && lockUi) setTtsBusy(false);
+      return;
+    }
     if (idx >= list.length) {
-      setTtsBusy(false);
+      if (lockUi) setTtsBusy(false);
       finishAll();
       return;
     }
@@ -734,15 +858,39 @@ export function speakSequence(items, onAllDone) {
     const lang = cur.lang === 'ko' ? 'ko' : 'en';
     const pauseMs = typeof cur.pauseMs === 'number' ? cur.pauseMs : 320;
     PkLiveTts.speak(cur.text, lang, () => {
-      if (myTok !== _seqToken) return;
+      if (myTok !== _seqToken || isMuted()) {
+        if (myTok === _seqToken && lockUi) setTtsBusy(false);
+        return;
+      }
       if (idx + 1 < list.length && pauseMs > 0) {
-        setTimeout(() => runIdx(idx + 1), pauseMs);
+        _seqPauseTimer = setTimeout(() => {
+          _seqPauseTimer = null;
+          runIdx(idx + 1);
+        }, pauseMs);
       } else {
         runIdx(idx + 1);
       }
-    });
+    }, { preserveParens: !!cur.preserveParens });
   };
   runIdx(0);
+}
+
+/* 한·영 혼합 텍스트 자동 분할 및 끊김 없는 순차 재생 */
+export function speakMixed(text, arg2, arg3) {
+  const { onEnd, lockUi } = parseSpeakArgs(arg2, arg3);
+  const segs = splitMixedSegments(text);
+  if (!segs.length || isMuted()) {
+    stopSpeech();
+    if (onEnd) setTimeout(onEnd, 140);
+    return;
+  }
+  const items = segs.map((seg, idx) => ({
+    text: seg.text,
+    lang: seg.lang,
+    preserveParens: true,
+    pauseMs: idx + 1 < segs.length ? 80 : 0
+  }));
+  speakSequence(items, { onEnd, lockUi });
 }
 
 export function playPokeCrySafe(id) {
@@ -1385,12 +1533,14 @@ WorldApp.pokemonDex = {
   setStickerImg,
   energyBadgeSvg,
   cleanWordText,
+  splitMixedSegments,
   isSpeaking,
   onSpeakingChange,
   stopSpeech,
   speakEnglish,
   speakKorean,
   speakSequence,
+  speakMixed,
   playPokeCrySafe,
   ensureWordBankReady,
   getCurriculumWords,
