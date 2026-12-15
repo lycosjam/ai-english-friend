@@ -3,7 +3,8 @@
    ========================================================= */
 
 .dr-mode-switch { margin-bottom: 10px; }
-.dr-mode-switch .seg-btn.active.is-principle {
+.dr-mode-switch .seg-btn.active.is-principle,
+.dr-mode-switch .mb-seg-btn.is-active.is-principle {
   background: #4F46E5;
   border-color: #4338CA;
   color: #FFFFFF;
@@ -26,6 +27,12 @@
   color: #312E81;
   cursor: pointer;
 }
+.pd-compare-toggle input[type="checkbox"] {
+  width: 18px;
+  height: 18px;
+  accent-color: #4F46E5;
+  flex-shrink: 0;
+}
 .pd-compare-hint {
   font-size: 11.5px;
   color: #4338CA;
@@ -35,11 +42,12 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 10px;
+  min-height: 36px;
+  padding: 6px 11px;
   border-radius: 9px;
   border: 1.6px solid #CBD5E1;
   background: #FFFFFF;
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
   color: #334155;
   cursor: pointer;
@@ -213,6 +221,7 @@
 }
 .pdrill-grid.is-compare { grid-template-columns: 1fr; gap: 3.2mm; }
 .pdrill-card {
+  position: relative;
   border: 1.2px solid #CBD5E1;
   border-radius: 7px;
   padding: 2.5mm 3mm;
@@ -221,6 +230,9 @@
   gap: 1.8mm;
   background: #FFFFFF;
   overflow: hidden;
+}
+.pdrill-card.pq-grade-card {
+  cursor: pointer;
 }
 .pdrill-card-hd {
   display: flex;
@@ -261,6 +273,27 @@
   background: #DBEAFE;
   padding: 0.5mm 2.5mm;
   border-radius: 999px;
+}
+
+/* 인앱풀기 · 산 던전 반응형 도판 크기 보장 */
+.ia-q-visual .vd-svg,
+.mw-q-visual .vd-svg {
+  width: 100%;
+  max-width: 320px;
+  height: auto;
+}
+.ia-q-visual .ia-compare-pair .vd-svg {
+  max-width: 260px;
+}
+
+/* 인앱풀기 비교 모드 반응형 */
+.ia-q-visual .ia-compare-pair {
+  gap: 8px;
+}
+@media (max-width: 560px) {
+  .ia-q-visual .ia-compare-pair {
+    grid-template-columns: 1fr;
+  }
 }
 
 .a4-sheet .vd-box { gap: 1.2mm; }

@@ -1,6 +1,6 @@
 /* =========================================================
    js/core/interop-api.js · 외부 웹앱(math-world 등) 통합 브리지 API
-   - 4번 탭(DB·연동) 아이별(byChild) 단원·차시·5단계 프리셋 + 산 던전 연산/비연산 설정 완전 격리
+   - 4번 탭(DB·연동) 아이별(byChild) 단원·차시·5단계 프리셋 + 산 던전 연산(순수+원리·전략)/비연산 설정 완전 격리
    - 통계 중복 방지(결정론적 ev.id 통일) + title / grade / misconception 필드 보존
    - getScopeSignature(childId, grade) 제공으로 산 던전 범위 변경 즉시 감지
    ========================================================= */
@@ -14,9 +14,9 @@
   const QUEUE_PREFIX = 'mathbank_hub_pending_queue_';
 
   const STAGE_RULES = {
-    concept:  { levels: [1, 2], preferBase: true, preferMisc: false },
-    review:   { levels: [1, 2], preferBase: false, preferMisc: false },
-    apply:    { levels: [2, 3], preferBase: false, preferMisc: false },
+    concept: { levels: [1, 2], preferBase: true, preferMisc: false },
+    review: { levels: [1, 2], preferBase: false, preferMisc: false },
+    apply: { levels: [2, 3], preferBase: false, preferMisc: false },
     unitTest: { levels: [2, 3, 4], preferBase: false, preferMisc: false },
     miscTrap: { levels: [2, 3, 4], preferBase: false, preferMisc: true }
   };
@@ -83,10 +83,10 @@
     const seen = {};
     const calcTopicIds = Array.isArray(src.calcTopicIds)
       ? src.calcTopicIds.map(String).filter(function (id) {
-        if (!id || seen[id]) return false;
-        seen[id] = true;
-        return true;
-      })
+          if (!id || seen[id]) return false;
+          seen[id] = true;
+          return true;
+        })
       : [];
     return {
       calcCount: calcCount,
@@ -108,7 +108,6 @@
     };
   }
 
-  /* 아이별(byChild) 완전 격리: byChild 구조가 활성화되어 있으면 구버전 공용 root.units/lessons를 상속하지 않음 */
   function resolveChildOverrides(rawOverrides, childId) {
     const norm = normalizeOverrides(rawOverrides);
     const cid = resolveChildId(childId);
@@ -239,7 +238,6 @@
     });
   }
 
-  /* 연산 + 단원·차시·문항·5단계 프리셋 전체 설정 서명 (산 던전 변경 즉시 감지용) */
   function buildScopeSignatureFromOverrides(eff, grade) {
     const g = String(Number(grade || 1));
     const prefix = g + '-';
@@ -293,6 +291,50 @@
     });
   }
 
+  function buildPrincipleDrillQuestions(topicIds, reqCount, seed, fallbackGrade) {
+    if (!MathBank.principleDrill || typeof MathBank.principleDrill.buildRound !== 'function') return [];
+    const rng = MathBank.prng ? MathBank.prng.create(seed + '-PD') : null;
+    const pool = topicIds.filter(function (tid) { return MathBank.principleDrill.hasTopic(tid); });
+    if (!pool.length || reqCount <= 0) return [];
+
+    const order = rng ? rng.shuffle(pool) : pool.slice();
+    const quotaByTopic = {};
+    for (let i = 0; i < reqCount; i++) {
+      const tid = order[i % order.length];
+      quotaByTopic[tid] = (quotaByTopic[tid] || 0) + 1;
+    }
+
+    const usedFps = {};
+    const out = [];
+    Object.keys(quotaByTopic).forEach(function (tid, tIdx) {
+      const need = quotaByTopic[tid];
+      const topic = MathBank.principleDrill.getTopic(tid);
+      const rawStrats = (topic && Array.isArray(topic.strategies))
+        ? topic.strategies.map(function (s) { return s.id; })
+        : [];
+      const shuffledStrats = rng ? rng.shuffle(rawStrats) : rawStrats.slice();
+      const rnd = MathBank.principleDrill.buildRound({
+        topicId: tid,
+        strategyIds: shuffledStrats,
+        compareMode: false,
+        showExample: false,
+        count: Math.max(2, need),
+        seed: seed + '-PT' + tIdx,
+        sharedUsedFps: usedFps
+      });
+      const qs = (rnd && Array.isArray(rnd.questions)) ? rnd.questions.slice(0, need) : [];
+      qs.forEach(function (q) {
+        out.push(Object.assign({}, q, {
+          kind: 'principle',
+          isPrincipleDrill: true,
+          grade: (topic && topic.grade) ? Number(topic.grade) : fallbackGrade
+        }));
+      });
+    });
+
+    return (rng ? rng.shuffle(out) : out).slice(0, reqCount);
+  }
+
   function requestDrillQuestions(opts) {
     opts = opts || {};
     const familyId = resolveFamilyId(opts.familyId);
@@ -313,10 +355,6 @@
       });
     }
 
-    if (!MathBank.drillBank || typeof MathBank.drillBank.buildRound !== 'function') {
-      return Promise.reject(new Error('MathBank.drillBank.buildRound가 로드되지 않았습니다.'));
-    }
-
     const needParent = (!Array.isArray(opts.topicIds) || !opts.topicIds.length) && opts.applyParentOverrides !== false;
     const prep = needParent ? getMountainConfig(childId, familyId) : Promise.resolve(null);
 
@@ -326,26 +364,74 @@
         : (mCfg && Array.isArray(mCfg.calcTopicIds) && mCfg.calcTopicIds.length ? mCfg.calcTopicIds.slice() : []);
 
       if (!topicIds.length) {
-        const gradeTopics = MathBank.drillBank.getTopicsByGrade ? MathBank.drillBank.getTopicsByGrade(grade) : [];
+        const gradeTopics = (MathBank.drillBank && MathBank.drillBank.getTopicsByGrade)
+          ? MathBank.drillBank.getTopicsByGrade(grade)
+          : [];
         topicIds = gradeTopics.length ? [gradeTopics[0].id] : ['g1-add-1d-nc'];
       }
 
-      const styleMode = opts.styleMode || (mCfg && mCfg.calcStyle) || 'mix';
-      const round = MathBank.drillBank.buildRound({
-        seed: seed,
-        topicIds: topicIds,
-        count: Math.max(4, reqCount),
-        styleMode: styleMode
-      });
+      const hasPrincipleFn = !!(MathBank.principleDrill && typeof MathBank.principleDrill.hasTopic === 'function');
+      const principleIds = hasPrincipleFn
+        ? topicIds.filter(function (id) { return MathBank.principleDrill.hasTopic(id); })
+        : [];
+      const pureIds = hasPrincipleFn
+        ? topicIds.filter(function (id) { return !MathBank.principleDrill.hasTopic(id); })
+        : topicIds.slice();
 
-      const list = ((round && round.questions) || []).slice(0, reqCount).map(function (q, idx) {
-        const tMeta = (MathBank.drillBank.getTopic && q.drillTopicId)
-          ? MathBank.drillBank.getTopic(q.drillTopicId)
-          : null;
+      const styleMode = opts.styleMode || (mCfg && mCfg.calcStyle) || 'mix';
+      let combined = [];
+
+      if (principleIds.length && !pureIds.length) {
+        combined = buildPrincipleDrillQuestions(principleIds, reqCount, seed, grade);
+      } else if (principleIds.length && pureIds.length) {
+        const pCount = Math.max(1, Math.min(reqCount - 1, Math.round(reqCount * (principleIds.length / topicIds.length))));
+        const cCount = reqCount - pCount;
+        const pList = buildPrincipleDrillQuestions(principleIds, pCount, seed, grade);
+        let cList = [];
+        if (cCount > 0 && MathBank.drillBank && typeof MathBank.drillBank.buildRound === 'function') {
+          const round = MathBank.drillBank.buildRound({
+            seed: seed,
+            topicIds: pureIds,
+            count: Math.max(4, cCount),
+            styleMode: styleMode
+          });
+          cList = ((round && round.questions) || []).slice(0, cCount).map(function (q) {
+            const tMeta = (MathBank.drillBank.getTopic && q.drillTopicId)
+              ? MathBank.drillBank.getTopic(q.drillTopicId)
+              : null;
+            return Object.assign({}, q, {
+              kind: 'calc',
+              grade: (tMeta && tMeta.grade) ? Number(tMeta.grade) : grade
+            });
+          });
+        }
+        const rng = MathBank.prng ? MathBank.prng.create(seed + '-MIX') : null;
+        combined = rng ? rng.shuffle(pList.concat(cList)) : pList.concat(cList);
+      } else {
+        if (!MathBank.drillBank || typeof MathBank.drillBank.buildRound !== 'function') {
+          throw new Error('MathBank.drillBank.buildRound가 로드되지 않았습니다.');
+        }
+        const round = MathBank.drillBank.buildRound({
+          seed: seed,
+          topicIds: pureIds,
+          count: Math.max(4, reqCount),
+          styleMode: styleMode
+        });
+        combined = ((round && round.questions) || []).slice(0, reqCount).map(function (q) {
+          const tMeta = (MathBank.drillBank.getTopic && q.drillTopicId)
+            ? MathBank.drillBank.getTopic(q.drillTopicId)
+            : null;
+          return Object.assign({}, q, {
+            kind: 'calc',
+            grade: (tMeta && tMeta.grade) ? Number(tMeta.grade) : grade
+          });
+        });
+      }
+
+      const list = combined.slice(0, reqCount).map(function (q, idx) {
         return Object.assign({}, q, {
           num: idx + 1,
-          kind: 'calc',
-          grade: (tMeta && tMeta.grade) ? Number(tMeta.grade) : grade
+          kind: q.isPrincipleDrill ? 'principle' : 'calc'
         });
       });
 
@@ -770,7 +856,6 @@
     const sessionId = String(payload.sessionId || ('EXT-' + Date.now()));
     const playedAt = payload.playedAt || new Date().toISOString();
     const evGrade = Number(payload.grade || 1);
-    // 로컬·클라우드 완전 동일 ID 사용 (동기화 시 2배 중복 집계 차단!)
     const evId = String(payload.id || ('ev_' + source + '_' + sessionId));
 
     const normalizedItems = payload.items.map(function (it) {

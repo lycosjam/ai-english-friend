@@ -1,8 +1,8 @@
 /* =========================================================
-   js/stages.js · 산 던전 (아이별 DB·연동 연산/단원 비율·복수 연산단계 출제) & 타임어택
-   - [개선] DB·연동에서 단원이 모두 OFF(allUnitsDisabled)일 때 하드코딩 임시 문제 대체 차단
-     -> 연산 설정이 있으면 부족분만큼 연산 문제로 안전 충원, 단원만(0+10) 설정 시 안내 플래그 반환
-   - [개선] 통일 문제카드(problem-card / quiz-unified) 호환 필드(choices, answerUnit) 보존
+   js/stages.js · 산 던전 (아이별 DB·연동 연산/원리연산/단원 비율·복수 연산단계 출제) & 타임어택
+   - DB·연동에서 단원이 모두 OFF(allUnitsDisabled)일 때 하드코딩 임시 문제 대체 차단
+   - 순수 연산(calc) + 원리·전략 연산(principle · isPrincipleDrill/primaryView/guideStep) 메타 완전 보존
+   - 통일 문제카드(problem-card / quiz-unified) 호환 필드(choices, answerUnit) 보존
    ========================================================= */
 (function (global) {
   'use strict';
@@ -10,22 +10,22 @@
 
   const STYLE_META = {
     horiz: { suffix: '가로셈', badge: '가로' },
-    vert:  { suffix: '세로셈', badge: '세로' },
-    mix:   { suffix: '가로·세로 혼합', badge: '혼합' }
+    vert: { suffix: '세로셈', badge: '세로' },
+    mix: { suffix: '가로·세로 혼합', badge: '혼합' }
   };
 
   const G1_RAW = [
-    { topicId: 'g1-compose',    name: '수 모으기 (10 이하)', supportsVert: true },
-    { topicId: 'g1-split',      name: '10 만들기·가르기 □찾기', supportsVert: false },
-    { topicId: 'g1-add-1d-nc',  name: '한 자리 덧셈 (9 이하)', supportsVert: true },
-    { topicId: 'g1-sub-1d',     name: '한 자리 뺄셈 (9 이하)', supportsVert: true },
-    { topicId: 'g1-box-9',      name: '9 이하 덧·뺄셈 □찾기', supportsVert: false },
-    { topicId: 'g1-three-1d',   name: '한 자리 세 수의 계산', supportsVert: false },
-    { topicId: 'g1-add-1d-c',   name: '받아올림 한 자리 덧셈', supportsVert: true },
-    { topicId: 'g1-sub-teen',   name: '십몇 − 한 자리 받아내림', supportsVert: true },
-    { topicId: 'g1-tens-nc',    name: '몇십 ± 몇십', supportsVert: true },
-    { topicId: 'g1-2d1d-nc',    name: '두 자리 ± 한 자리(무)', supportsVert: true },
-    { topicId: 'g1-2d2d-nc',    name: '두 자리 ± 두 자리(무)', supportsVert: true },
+    { topicId: 'g1-compose', name: '수 모으기 (10 이하)', supportsVert: true },
+    { topicId: 'g1-split', name: '10 만들기·가르기 □찾기', supportsVert: false },
+    { topicId: 'g1-add-1d-nc', name: '한 자리 덧셈 (9 이하)', supportsVert: true },
+    { topicId: 'g1-sub-1d', name: '한 자리 뺄셈 (9 이하)', supportsVert: true },
+    { topicId: 'g1-box-9', name: '9 이하 덧·뺄셈 □찾기', supportsVert: false },
+    { topicId: 'g1-three-1d', name: '한 자리 세 수의 계산', supportsVert: false },
+    { topicId: 'g1-add-1d-c', name: '받아올림 한 자리 덧셈', supportsVert: true },
+    { topicId: 'g1-sub-teen', name: '십몇 − 한 자리 받아내림', supportsVert: true },
+    { topicId: 'g1-tens-nc', name: '몇십 ± 몇십', supportsVert: true },
+    { topicId: 'g1-2d1d-nc', name: '두 자리 ± 한 자리(무)', supportsVert: true },
+    { topicId: 'g1-2d2d-nc', name: '두 자리 ± 두 자리(무)', supportsVert: true },
     { topicId: 'g1-add-2d1d-c', name: '두 자리 + 한 자리(올림)', supportsVert: true },
     { topicId: 'g1-sub-2d1d-b', name: '두 자리 − 한 자리(내림)', supportsVert: true }
   ];
@@ -33,24 +33,24 @@
   const G2_RAW = [
     { topicId: 'g2-add-2d1d-nc', name: '두 자리 + 한 자리(무)', supportsVert: true },
     { topicId: 'g2-sub-2d1d-nc', name: '두 자리 − 한 자리(무)', supportsVert: true },
-    { topicId: 'g2-add-2d1d-c',  name: '두 자리 + 한 자리(올림)', supportsVert: true },
-    { topicId: 'g2-sub-2d1d-b',  name: '두 자리 − 한 자리(내림)', supportsVert: true },
+    { topicId: 'g2-add-2d1d-c', name: '두 자리 + 한 자리(올림)', supportsVert: true },
+    { topicId: 'g2-sub-2d1d-b', name: '두 자리 − 한 자리(내림)', supportsVert: true },
     { topicId: 'g2-add-2d2d-nc', name: '두 자리 + 두 자리(무)', supportsVert: true },
     { topicId: 'g2-sub-2d2d-nc', name: '두 자리 − 두 자리(무)', supportsVert: true },
-    { topicId: 'g2-add-2d2d-c',  name: '두 자리 + 두 자리(올림)', supportsVert: true },
-    { topicId: 'g2-sub-2d2d-b',  name: '두 자리 − 두 자리(내림)', supportsVert: true },
-    { topicId: 'g2-three-2d',    name: '두 자리 세 수의 계산', supportsVert: false },
-    { topicId: 'g2-addsub-box',  name: '덧셈·뺄셈 □찾기', supportsVert: false },
-    { topicId: 'g2-mul-2',       name: '곱셈구구 2단', supportsVert: true },
-    { topicId: 'g2-mul-5',       name: '곱셈구구 5단', supportsVert: true },
-    { topicId: 'g2-mul-3',       name: '곱셈구구 3단', supportsVert: true },
-    { topicId: 'g2-mul-4',       name: '곱셈구구 4단', supportsVert: true },
-    { topicId: 'g2-mul-6',       name: '곱셈구구 6단', supportsVert: true },
-    { topicId: 'g2-mul-7',       name: '곱셈구구 7단', supportsVert: true },
-    { topicId: 'g2-mul-8',       name: '곱셈구구 8단', supportsVert: true },
-    { topicId: 'g2-mul-9',       name: '곱셈구구 9단', supportsVert: true },
-    { topicId: 'g2-mul-01',      name: '곱셈구구 0·1단', supportsVert: true },
-    { topicId: 'g2-mul-box',     name: '곱셈구구 □찾기', supportsVert: false }
+    { topicId: 'g2-add-2d2d-c', name: '두 자리 + 두 자리(올림)', supportsVert: true },
+    { topicId: 'g2-sub-2d2d-b', name: '두 자리 − 두 자리(내림)', supportsVert: true },
+    { topicId: 'g2-three-2d', name: '두 자리 세 수의 계산', supportsVert: false },
+    { topicId: 'g2-addsub-box', name: '덧셈·뺄셈 □찾기', supportsVert: false },
+    { topicId: 'g2-mul-2', name: '곱셈구구 2단', supportsVert: true },
+    { topicId: 'g2-mul-5', name: '곱셈구구 5단', supportsVert: true },
+    { topicId: 'g2-mul-3', name: '곱셈구구 3단', supportsVert: true },
+    { topicId: 'g2-mul-4', name: '곱셈구구 4단', supportsVert: true },
+    { topicId: 'g2-mul-6', name: '곱셈구구 6단', supportsVert: true },
+    { topicId: 'g2-mul-7', name: '곱셈구구 7단', supportsVert: true },
+    { topicId: 'g2-mul-8', name: '곱셈구구 8단', supportsVert: true },
+    { topicId: 'g2-mul-9', name: '곱셈구구 9단', supportsVert: true },
+    { topicId: 'g2-mul-01', name: '곱셈구구 0·1단', supportsVert: true },
+    { topicId: 'g2-mul-box', name: '곱셈구구 □찾기', supportsVert: false }
   ];
 
   function expandStages(grade, rawList) {
@@ -126,14 +126,17 @@
   }
 
   function normalizeCalcQuestion(q, fallbackTopicId, fallbackStyle, fallbackGrade, idx) {
+    const isPrin = !!(q && (q.isPrincipleDrill || q.kind === 'principle'));
     return Object.assign({}, q, {
-      kind: 'calc',
-      cashReward: 5,
-      grade: Number(q.grade || fallbackGrade || 1),
-      visual: normalizeCalcVisual(q.visual),
-      drillTopicId: q.drillTopicId || fallbackTopicId || 'calc_unknown',
-      drillStyle: q.drillStyle || fallbackStyle || 'mix',
-      fp: q.fp || ('mw_calc_' + (q.drillTopicId || fallbackTopicId || 'x') + '_' + idx)
+      kind: isPrin ? 'principle' : 'calc',
+      isPrincipleDrill: isPrin,
+      principleStrategy: isPrin ? (q.principleStrategy || null) : null,
+      cashReward: Number(q && q.cashReward) || 5,
+      grade: Number((q && q.grade) || fallbackGrade || 1),
+      visual: isPrin ? (q.visual || (q.primaryView && q.primaryView.visual) || null) : normalizeCalcVisual(q && q.visual),
+      drillTopicId: (q && q.drillTopicId) || fallbackTopicId || 'calc_unknown',
+      drillStyle: isPrin ? null : ((q && q.drillStyle) || fallbackStyle || 'mix'),
+      fp: (q && q.fp) || ('mw_calc_' + ((q && q.drillTopicId) || fallbackTopicId || 'x') + '_' + idx)
     });
   }
 
@@ -255,17 +258,17 @@
     const g = Number(grade) >= 2 ? 2 : 1;
     const pool = g === 2
       ? [
-        { prompt: '사과가 한 줄에 4개씩 3줄 있어요. 모두 몇 개일까요?', answer: '12', choices: ['10', '12', '14', '16'], exp: '4개씩 3줄이므로 4 × 3 = 12개예요.' },
-        { prompt: '25원에서 8원을 썼어요. 남은 돈은 몇 원일까요?', answer: '17', choices: ['15', '17', '18', '19'], exp: '25 − 8 = 17원이 남아요.' },
-        { prompt: '시계 긴바늘이 6에 있고 짧은바늘이 3과 4 사이에 있어요. 몇 시 몇 분일까요?', answer: '3시 30분', choices: ['3시 15분', '3시 30분', '4시 30분', '6시 15분'], exp: '짧은바늘이 3을 넘었고 긴바늘이 6(30분)을 가리켜요.' },
-        { prompt: '삼각형 꼭짓점은 몇 개일까요?', answer: '3', choices: ['2', '3', '4', '5'], exp: '삼각형은 변 3개, 꼭짓점 3개예요.' }
-      ]
+          { prompt: '사과가 한 줄에 4개씩 3줄 있어요. 모두 몇 개일까요?', answer: '12', choices: ['10', '12', '14', '16'], exp: '4개씩 3줄이므로 4 × 3 = 12개예요.' },
+          { prompt: '25원에서 8원을 썼어요. 남은 돈은 몇 원일까요?', answer: '17', choices: ['15', '17', '18', '19'], exp: '25 − 8 = 17원이 남아요.' },
+          { prompt: '시계 긴바늘이 6에 있고 짧은바늘이 3과 4 사이에 있어요. 몇 시 몇 분일까요?', answer: '3시 30분', choices: ['3시 15분', '3시 30분', '4시 30분', '6시 15분'], exp: '짧은바늘이 3을 넘었고 긴바늘이 6(30분)을 가리켜요.' },
+          { prompt: '삼각형 꼭짓점은 몇 개일까요?', answer: '3', choices: ['2', '3', '4', '5'], exp: '삼각형은 변 3개, 꼭짓점 3개예요.' }
+        ]
       : [
-        { prompt: '7을 3과 □로 가를 때 □ 안에 알맞은 수는 무엇일까요?', answer: '4', choices: ['3', '4', '5', '6'], exp: '3 + 4 = 7이므로 □는 4예요.' },
-        { prompt: '새가 5마리 앉아 있다가 2마리가 날아갔어요. 몇 마리 남았을까요?', answer: '3', choices: ['2', '3', '4', '7'], exp: '5 − 2 = 3마리가 남아요.' },
-        { prompt: '10보다 2 큰 수는 무엇일까요?', answer: '12', choices: ['8', '11', '12', '20'], exp: '10에서 2만큼 더 가면 12예요.' },
-        { prompt: '네모난 모양의 변은 몇 개일까요?', answer: '4', choices: ['2', '3', '4', '6'], exp: '사각형은 곧은 선분 4개로 이루어져 있어요.' }
-      ];
+          { prompt: '7을 3과 □로 가를 때 □ 안에 알맞은 수는 무엇일까요?', answer: '4', choices: ['3', '4', '5', '6'], exp: '3 + 4 = 7이므로 □는 4예요.' },
+          { prompt: '새가 5마리 앉아 있다가 2마리가 날아갔어요. 몇 마리 남았을까요?', answer: '3', choices: ['2', '3', '4', '7'], exp: '5 − 2 = 3마리가 남아요.' },
+          { prompt: '10보다 2 큰 수는 무엇일까요?', answer: '12', choices: ['8', '11', '12', '20'], exp: '10에서 2만큼 더 가면 12예요.' },
+          { prompt: '네모난 모양의 변은 몇 개일까요?', answer: '4', choices: ['2', '3', '4', '6'], exp: '사각형은 곧은 선분 4개로 이루어져 있어요.' }
+        ];
 
     const out = [];
     for (let i = 0; i < count; i++) {
@@ -325,7 +328,6 @@
       applyParentOverrides: true
     }).then(function (pack) {
       const rawQs = (pack && Array.isArray(pack.questions)) ? pack.questions : [];
-      // 부모가 DB·연동에서 모든 단원을 의도적으로 OFF한 경우 임시 문항으로 덮어쓰지 않음!
       if (!rawQs.length && pack && pack.allUnitsDisabled) {
         return {
           questions: [],
@@ -428,14 +430,14 @@
         if (cnt <= 0) return Promise.resolve({ stage: getStage(grade, stageIndex), questions: [], seed: 'MW-CALC-NONE' });
         return (calcSource === 'bank_custom')
           ? fetchCustomCalcQuestions({
-            childId: childId,
-            grade: grade,
-            bankGrade: bankGrade,
-            stageIndex: stageIndex,
-            topicIds: calcTopicIds,
-            styleMode: calcStyle,
-            count: cnt
-          })
+              childId: childId,
+              grade: grade,
+              bankGrade: bankGrade,
+              stageIndex: stageIndex,
+              topicIds: calcTopicIds,
+              styleMode: calcStyle,
+              count: cnt
+            })
           : Promise.resolve(generateCalcQuestions(grade, stageIndex, cnt));
       }
 
@@ -450,7 +452,6 @@
         const gotUnits = (unitGen && Array.isArray(unitGen.questions)) ? unitGen.questions : [];
         const allUnitsDisabled = !!(unitCount > 0 && unitGen && unitGen.allUnitsDisabled && gotUnits.length === 0);
 
-        // 단원만(0+10) 설정인데 모든 단원이 OFF면 빈 결과 반환 (app.js에서 명확히 안내)
         if (allUnitsDisabled && calcCount === 0) {
           return {
             stage: getStage(grade, stageIndex),
@@ -467,7 +468,6 @@
           };
         }
 
-        // 혼합 설정인데 단원이 모두 OFF면 부족분만큼 연산 문제로 안전 충원
         const extraCalc = allUnitsDisabled ? unitCount : Math.max(0, unitCount - gotUnits.length);
         const effCalcCount = Math.min(10, calcCount + extraCalc);
 

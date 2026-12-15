@@ -1,6 +1,6 @@
 /* =========================================================
    math-world/js/quiz-unified.js · 산 던전 & 단원 퀴즈 통합 반응형 어댑터 (2번 방식)
-   - 기존 quiz.js(사막 던전·단계 선택·타임어택) 및 bank-bridge.js(클라우드 동기화) 무수정 유지
+   - 순수 연산 + 원리·전략 연산(2단계 가이드·전용 숫자 입력창·힌트) + 단원풀이 완전 통합
    - MathBank.problemCard 공용 렌더러·자동 크기 맞춤·정답 판정 사용
    - 객관식(choice) / 크기비교(compare) / 숫자키패드(keypad·number) + 단위(answerUnit) 완전 지원
    - 가로모드 2단(좌: 문제·도판 / 우: 입력) & 세로모드 상하 분할 자동 대응
@@ -48,6 +48,15 @@
     const a1 = normalizeAns(q.answer);
     const a2 = normalizeAns(q.answerDisplay);
     return u === a1 || (!!a2 && u === a2);
+  }
+
+  function isMatchValue(userAns, expected) {
+    const u = normalizeAns(userAns);
+    const e = normalizeAns(expected);
+    if (!u || !e) return false;
+    if (u === e) return true;
+    if (/^\d+$/.test(u) && /^\d+$/.test(e) && Number(u) === Number(e)) return true;
+    return false;
   }
 
   function renderUnifiedVisual(q, typedStr, showTypedSlot) {
@@ -114,7 +123,7 @@
     }
     const s = normalizeFallbackSpeech(rawText);
     if (!s) return [];
-    const enWordRe = /[A-Za-z]+(?:['’\-][A-Za-z]+)*/g;
+    const enWordRe = /[A-Za-z]+(?:['’-][A-Za-z]+)*/g;
     const rawParts = [];
     let lastIdx = 0;
     let m;
@@ -260,13 +269,13 @@
     const normA = normalizeAns(q.answer);
     const unit = normalizeAns(q.answerUnit || q.unit || '');
     const stripped = (unit && normA.endsWith(unit)) ? normA.slice(0, -unit.length) : normA;
-    if (q.kind === 'calc' || /^\d+$/.test(normA) || /^\d+$/.test(stripped)) {
+    if (q.kind === 'calc' || q.kind === 'principle' || q.isPrincipleDrill || /^\d+$/.test(normA) || /^\d+$/.test(stripped)) {
       return { mode: 'keypad', choices: [] };
     }
     return { mode: 'text', choices: [] };
   }
 
-  function buildInputAreaHTML(modeInfo, q, isCalcInlineTyped) {
+  function buildInputAreaHTML(modeInfo, q, isCalcInlineTyped, initStep1) {
     const mode = modeInfo.mode;
     const choices = modeInfo.choices;
 
@@ -276,14 +285,14 @@
       });
       return (
         '<div class="mwq-choices' + (isShortGrid ? ' is-grid2' : '') + '" id="mwq-choices">' +
-        choices.map(function (opt, idx) {
-          return (
-            '<button type="button" class="mwq-choice-btn" data-mwq-ans="' + escHtml(opt) + '">' +
-              '<span class="mwq-choice-num">' + (CIRCLED[idx] || (idx + 1)) + '</span>' +
-              '<span class="mwq-choice-txt">' + escHtml(opt) + '</span>' +
-            '</button>'
-          );
-        }).join('') +
+          choices.map(function (opt, idx) {
+            return (
+              '<button type="button" class="mwq-choice-btn" data-mwq-ans="' + escHtml(opt) + '">' +
+                '<span class="mwq-choice-num">' + (CIRCLED[idx] || (idx + 1)) + '</span>' +
+                '<span class="mwq-choice-txt">' + escHtml(opt) + '</span>' +
+              '</button>'
+            );
+          }).join('') +
         '</div>' +
         '<button type="button" class="w-primary-btn is-blue mwq-submit-btn" id="mwq-submit" disabled>✅ 정답 확인</button>'
       );
@@ -292,9 +301,9 @@
     if (mode === 'compare') {
       return (
         '<div class="mwq-compare-grid" id="mwq-choices" style="grid-template-columns:repeat(' + choices.length + ',minmax(0,1fr));">' +
-        choices.map(function (sym) {
-          return '<button type="button" class="mwq-compare-btn" data-mwq-ans="' + escHtml(sym) + '">' + escHtml(sym) + '</button>';
-        }).join('') +
+          choices.map(function (sym) {
+            return '<button type="button" class="mwq-compare-btn" data-mwq-ans="' + escHtml(sym) + '">' + escHtml(sym) + '</button>';
+          }).join('') +
         '</div>' +
         '<button type="button" class="w-primary-btn is-blue mwq-submit-btn" id="mwq-submit" disabled>✅ 정답 확인</button>'
       );
@@ -305,18 +314,18 @@
       const dispHTML = isCalcInlineTyped
         ? ''
         : ('<div class="mwq-num-display is-empty" id="mwq-num-disp">' +
-             '<span id="mwq-num-val">정답 입력</span>' +
-             (unitTxt ? '<span class="mwq-num-unit">' + escHtml(unitTxt) + '</span>' : '') +
-           '</div>');
+            '<span id="mwq-num-val">' + (initStep1 ? '1단계 답 입력' : '정답 입력') + '</span>' +
+            (unitTxt ? '<span class="mwq-num-unit">' + escHtml(unitTxt) + '</span>' : '') +
+          '</div>');
       return (
         dispHTML +
         '<div class="mwq-keypad" id="mwq-keypad">' +
-        ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (n) {
-          return '<button type="button" class="mwq-kp-btn" data-key="' + n + '">' + n + '</button>';
-        }).join('') +
-        '<button type="button" class="mwq-kp-btn is-del" data-key="del">⌫ 지움</button>' +
-        '<button type="button" class="mwq-kp-btn" data-key="0">0</button>' +
-        '<button type="button" class="mwq-kp-btn is-ok" data-key="ok">정답!</button>' +
+          ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (n) {
+            return '<button type="button" class="mwq-kp-btn" data-key="' + n + '">' + n + '</button>';
+          }).join('') +
+          '<button type="button" class="mwq-kp-btn is-del" data-key="del">⌫ 지움</button>' +
+          '<button type="button" class="mwq-kp-btn" data-key="0">0</button>' +
+          '<button type="button" class="mwq-kp-btn is-ok" data-key="ok" id="mwq-kp-ok">' + (initStep1 ? '1단계!' : '정답!') + '</button>' +
         '</div>'
       );
     }
@@ -329,7 +338,7 @@
   }
 
   /* =========================================================
-     1. 산 던전 통합 문제 모달 (연산 + 단원풀이 공용)
+     1. 산 던전 통합 문제 모달 (순수 연산 + 원리·전략 연산 + 단원풀이 공용)
      ========================================================= */
   function openUnifiedQuestionModal(opts) {
     const q = opts.question || {};
@@ -342,18 +351,31 @@
     const onCancel = opts.onCancel || function () {};
     const onOpenStageSelect = typeof opts.onOpenStageSelect === 'function' ? opts.onOpenStageSelect : null;
 
-    const topTagLabel = q.kind === 'unit'
-      ? ('📘 ' + (q.grade ? (q.grade + '학년 ') : '') + '단원풀이')
-      : (q.gradeLabel ? escHtml(q.gradeLabel) : escHtml(stage.shortLabel));
-    const stageTagHtml = (onOpenStageSelect && q.kind !== 'unit')
+    const isPrinciple = !!(q.isPrincipleDrill || q.kind === 'principle');
+    const modeInfo = detectInputMode(q);
+    // 원리·전략 연산은 SVG 도판이므로 인라인 빈칸 대신 전용 숫자 입력창(.mwq-num-display) 표시
+    const isCalcInlineTyped = q.kind === 'calc' && !isPrinciple && modeInfo.mode === 'keypad';
+    const hasChoices = modeInfo.mode === 'choice' || modeInfo.mode === 'compare';
+    const hasGuideStep = !!(
+      isPrinciple &&
+      modeInfo.mode === 'keypad' &&
+      q.guideStep &&
+      q.guideStep.prompt &&
+      q.guideStep.answer != null &&
+      String(q.guideStep.answer).trim() !== ''
+    );
+    const hints = ((q.kind === 'unit' || isPrinciple) && Array.isArray(q.hints)) ? q.hints.filter(Boolean).slice(0, 2) : [];
+
+    const topTagLabel = isPrinciple
+      ? ('🧩 ' + escHtml(q.stratLabel || q.gradeLabel || '원리·전략'))
+      : (q.kind === 'unit'
+        ? ('📘 ' + (q.grade ? (q.grade + '학년 ') : '') + '단원풀이')
+        : (q.gradeLabel ? escHtml(q.gradeLabel) : escHtml(stage.shortLabel)));
+    const stageTagHtml = (onOpenStageSelect && q.kind !== 'unit' && !isPrinciple)
       ? '<button type="button" class="quiz-stage-tag is-clickable" id="q-stage-tag-btn" title="단계 선택">' + topTagLabel + '</button>'
       : '<span class="quiz-stage-tag">' + topTagLabel + '</span>';
 
-    const modeInfo = detectInputMode(q);
-    const isCalcInlineTyped = q.kind === 'calc' && modeInfo.mode === 'keypad';
-    const hasChoices = modeInfo.mode === 'choice' || modeInfo.mode === 'compare';
-    const hints = (q.kind === 'unit' && Array.isArray(q.hints)) ? q.hints.filter(Boolean).slice(0, 2) : [];
-
+    let guidePhase = hasGuideStep ? 1 : 2;
     let typed = '';
     let selectedChoice = null;
     let hintIdx = 0;
@@ -369,9 +391,21 @@
 
     stopAllTts();
 
-    const kindBadge = q.kind === 'unit' ? '📘 단원풀이' : '📜 비석 연산';
+    const kindBadge = isPrinciple ? '🧩 원리연산' : (q.kind === 'unit' ? '📘 단원풀이' : '📜 비석 연산');
     const visualHTML = renderUnifiedVisual(q, '', isCalcInlineTyped);
-    const inputAreaHtml = buildInputAreaHTML(modeInfo, q, isCalcInlineTyped);
+    const inputAreaHtml = buildInputAreaHTML(modeInfo, q, isCalcInlineTyped, guidePhase === 1);
+    const guideStepHTML = hasGuideStep
+      ? '<div class="qz-step-box" id="mwq-guide-box">' +
+          '<div class="qz-step-head">' +
+            '<div class="qz-step-pills">' +
+              '<span class="qz-step-pill is-now" id="mwq-step1-pill">1단계 · 생각 열기</span>' +
+              '<span class="qz-step-pill" id="mwq-step2-pill">2단계 · 최종 답</span>' +
+            '</div>' +
+            '<button type="button" class="qz-step-skip" id="mwq-guide-skip">바로 답 입력 →</button>' +
+          '</div>' +
+          '<div class="qz-step-msg" id="mwq-guide-msg">' + escHtml(q.guideStep.prompt) + '</div>' +
+        '</div>'
+      : '';
 
     root.innerHTML =
       '<div class="w-backdrop" id="quiz-backdrop">' +
@@ -395,6 +429,7 @@
               (hints.length ? '<div class="mwq-hint-box is-hidden" id="mwq-hint-box" role="button" tabindex="0" aria-label="힌트 다시 듣기" style="cursor:pointer;touch-action:manipulation;"></div>' : '') +
             '</section>' +
             '<section class="mwq-answer-pane">' +
+              guideStepHTML +
               '<div class="quiz-feedback" id="q-feedback"></div>' +
               inputAreaHtml +
             '</section>' +
@@ -409,6 +444,9 @@
     const fbEl = document.getElementById('q-feedback');
 
     function getPromptSpeechText() {
+      if (hasGuideStep && guidePhase === 1 && q.guideStep && q.guideStep.prompt) {
+        return q.guideStep.prompt;
+      }
       return q.speechText || stripHtml(q.prompt);
     }
 
@@ -500,9 +538,46 @@
         const valEl = document.getElementById('mwq-num-val');
         if (disp && valEl) {
           disp.classList.toggle('is-empty', !typed);
-          valEl.textContent = typed || '정답 입력';
+          valEl.textContent = typed || ((hasGuideStep && guidePhase === 1) ? '1단계 답 입력' : '정답 입력');
         }
       }
+    }
+
+    function advanceGuideToFinal(skipped) {
+      guidePhase = 2;
+      typed = '';
+      const p1 = document.getElementById('mwq-step1-pill');
+      const p2 = document.getElementById('mwq-step2-pill');
+      const msg = document.getElementById('mwq-guide-msg');
+      const skipBtn = document.getElementById('mwq-guide-skip');
+      const okBtn = document.getElementById('mwq-kp-ok');
+      if (p1) {
+        p1.classList.remove('is-now');
+        p1.classList.add('is-done');
+        p1.textContent = skipped ? '1단계 · 건너뜀' : '1단계 · 완료 ✓';
+      }
+      if (p2) p2.classList.add('is-now');
+      if (msg) {
+        msg.textContent = skipped
+          ? ((q.expr || '이 식') + '의 최종 답을 입력해 보자!')
+          : ('정확해! (' + q.guideStep.answer + ') 이제 ' + (q.expr || '이 식') + '의 최종 답을 구해 보자!');
+      }
+      if (skipBtn) skipBtn.style.display = 'none';
+      if (okBtn) okBtn.textContent = '정답!';
+      if (fbEl) {
+        fbEl.className = 'quiz-feedback';
+        fbEl.textContent = '';
+      }
+      refreshTyped();
+    }
+
+    const guideSkipBtn = document.getElementById('mwq-guide-skip');
+    if (guideSkipBtn) {
+      guideSkipBtn.addEventListener('click', function () {
+        if (locked || guidePhase !== 1) return;
+        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+        advanceGuideToFinal(true);
+      });
     }
 
     function markSolved() {
@@ -587,6 +662,27 @@
         } else if (k === 'ok') {
           if (!typed) return;
           stopAllTts();
+          if (hasGuideStep && guidePhase === 1) {
+            if (isMatchValue(typed, q.guideStep.answer)) {
+              if (global.MathBank && global.MathBank.sound && global.MathBank.sound.playPop) {
+                global.MathBank.sound.playPop();
+              }
+              advanceGuideToFinal(false);
+            } else {
+              typed = '';
+              refreshTyped();
+              if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playGentleWrong();
+              else if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playWrong();
+              fbEl.className = 'quiz-feedback is-bad';
+              fbEl.textContent = '💡 1단계 힌트: ' + (q.guideStep.hint || '그림 속 빈칸을 다시 살펴보자!');
+              if (cardEl) {
+                cardEl.classList.remove('shake');
+                void cardEl.offsetWidth;
+                cardEl.classList.add('shake');
+              }
+            }
+            return;
+          }
           if (checkAnswer(typed, q)) {
             markSolved();
           } else {
@@ -805,7 +901,7 @@
         activeCleanup = cleanupCurrent;
 
         const visualHTML = renderUnifiedVisual(q, '', false);
-        const inputAreaHtml = buildInputAreaHTML(modeInfo, q, false);
+        const inputAreaHtml = buildInputAreaHTML(modeInfo, q, false, false);
 
         root.innerHTML =
           '<div class="w-backdrop">' +
@@ -1040,7 +1136,6 @@
     });
   }
 
-  // 기존 WorldApp.quiz / WorldApp.bankBridge 인터페이스에 안전하게 연결
   WorldApp.quiz = WorldApp.quiz || {};
   WorldApp.quiz.openQuestionModal = openUnifiedQuestionModal;
   WorldApp.quiz.openUnitQuizModal = openUnifiedUnitQuizModal;

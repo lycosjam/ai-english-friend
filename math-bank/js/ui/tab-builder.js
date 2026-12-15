@@ -1,6 +1,7 @@
 /* =========================================================
-   js/ui/tab-builder.js · 1탭: 연산 + 단원(학년·학기·단원·차시) + 오답 통합 출제 빌더
+   js/ui/tab-builder.js · 1탭: 연산(순수+원리·전략) + 단원(학년·학기·단원·차시) + 오답 통합 출제 빌더
    - 초기 접속 시 모든 아코디언 접힘(openPanel: '')
+   - 순수 연산(drill-bank) / 원리·전략 연산(drill-principle · 여러 가지 방법 · 2가지 방법 비교) 전환 지원
    - 사용자 설정 프리셋(1클릭 빠른 레시피) 연동 & UI 상태 영속 저장
    ========================================================= */
 (function (global) {
@@ -56,6 +57,49 @@
     ];
   }
 
+  function getPrincipleTopicSafe(grade, topicId) {
+    if (!MathBank.principleDrill) return null;
+    if (topicId && MathBank.principleDrill.hasTopic(topicId)) {
+      return MathBank.principleDrill.getTopic(topicId);
+    }
+    const list = MathBank.principleDrill.getTopicsByGrade(Number(grade || 1));
+    if (list && list.length) return list[0];
+    return (MathBank.principleDrill.TOPICS && MathBank.principleDrill.TOPICS[0]) || null;
+  }
+
+  function normalizePrincipleDraft(d, fallbackGrade) {
+    d.calcMode = d.calcMode === 'principle' ? 'principle' : 'pure';
+    d.principleGrade = Math.max(1, Math.min(3, Number(d.principleGrade || fallbackGrade || 1)));
+    const topic = getPrincipleTopicSafe(d.principleGrade, d.principleTopicId);
+    if (topic) {
+      d.principleTopicId = topic.id;
+      d.principleGrade = topic.grade;
+      const validIds = (topic.strategies || []).map(function (s) { return s.id; });
+      const cur = Array.isArray(d.principleStrategyIds)
+        ? d.principleStrategyIds.filter(function (id) { return validIds.indexOf(id) !== -1; })
+        : [];
+      if (!cur.length && validIds.length) {
+        d.principleStrategyIds = [validIds[0]];
+      } else {
+        d.principleStrategyIds = cur;
+      }
+      if (validIds.length < 2) {
+        d.principleCompareMode = false;
+      } else {
+        d.principleCompareMode = !!d.principleCompareMode;
+        if (d.principleCompareMode && d.principleStrategyIds.length < 2) {
+          d.principleStrategyIds = validIds.slice(0, 2);
+        }
+      }
+    } else {
+      d.principleTopicId = '';
+      d.principleStrategyIds = [];
+      d.principleCompareMode = false;
+    }
+    if (d.principleShowExample == null) d.principleShowExample = true;
+    return topic;
+  }
+
   function getDraft(childGrade) {
     const store = ensureDraftStore();
     const g = Number(childGrade || 1);
@@ -65,12 +109,19 @@
     if (!store[g]) {
       const calcTopics = MathBank.drillBank ? MathBank.drillBank.getTopicsByGrade(g) : [];
       const units = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(g) : [];
+      const pTopic = getPrincipleTopicSafe(g, '');
       store[g] = {
         recipeId: firstRc.id,
-        openPanel: '', // 초기 접속 시 드랍 펼침 안 함
+        openPanel: '',
+        calcMode: 'pure',
         calcCount: Number(firstRc.calc || 0),
         calcStyle: firstRc.calcStyle || 'mix',
         calcTopicIds: calcTopics.length ? [calcTopics[0].id] : [],
+        principleGrade: g,
+        principleTopicId: pTopic ? pTopic.id : '',
+        principleStrategyIds: (pTopic && pTopic.strategies && pTopic.strategies.length) ? [pTopic.strategies[0].id] : [],
+        principleCompareMode: false,
+        principleShowExample: true,
         unitCount: Number(firstRc.unit || 0),
         unitGrade: g,
         unitSemester: g + '-1',
@@ -92,12 +143,16 @@
       d.unitSemester = d.unitGrade + '-1';
     }
     if (!d.unitLessonMap || typeof d.unitLessonMap !== 'object') d.unitLessonMap = {};
+    if (!Array.isArray(d.calcTopicIds)) d.calcTopicIds = [];
+    if (!Array.isArray(d.unitIds)) d.unitIds = [];
 
     const readyUnits = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(d.unitGrade) : [];
     if (!d.unitIds.length && readyUnits.length) {
       d.unitIds = [readyUnits[0].id];
       d.unitSemester = readyUnits[0].semester;
     }
+
+    normalizePrincipleDraft(d, g);
     return d;
   }
 
@@ -134,6 +189,39 @@
     return hasAny ? clean : null;
   }
 
+  function getEffectiveCalcCount(d) {
+    const raw = Number(d.calcCount || 0);
+    if (raw <= 0) return 0;
+    if (d.calcMode === 'principle') {
+      return (d.principleTopicId && Array.isArray(d.principleStrategyIds) && d.principleStrategyIds.length && MathBank.principleDrill)
+        ? Math.min(12, raw)
+        : 0;
+    }
+    return (Array.isArray(d.calcTopicIds) && d.calcTopicIds.length) ? raw : 0;
+  }
+
+  function normalizePrincipleRound(round, topic, wantCount) {
+    if (!round) return round;
+    const g = (topic && topic.grade) || 1;
+    round.grade = g;
+    round.isPrincipleDrill = true;
+    round.layout = 'principle-drill';
+    if (wantCount && Array.isArray(round.questions) && round.questions.length > wantCount) {
+      round.questions = round.questions.slice(0, wantCount);
+      if (round.subtitle) {
+        round.subtitle = String(round.subtitle).replace(/\(\d+문항\)/, '(' + round.questions.length + '문항)');
+      }
+    }
+    (round.questions || []).forEach(function (q, idx) {
+      q.kind = 'principle';
+      q.grade = g;
+      q.isPrincipleDrill = true;
+      q.sectionLabel = '원리연산';
+      q.num = idx + 1;
+    });
+    return round;
+  }
+
   function buildRoundsFromDraft(child, draft, seedOverride) {
     const grade = Number(child.grade || 1);
     const unitGrade = Number(draft.unitGrade || grade);
@@ -141,28 +229,56 @@
       grade: grade,
       status: draft.wrongFilter === 'all' ? 'all' : draft.wrongFilter
     });
+    const effCalc = getEffectiveCalcCount(draft);
+    const effUnit = (draft.unitCount > 0 && draft.unitIds.length) ? Number(draft.unitCount) : 0;
     const effWrongCount = Math.min(draft.wrongCount, notes.length);
     const baseSeed = seedOverride || MathBank.prng.makeCode('HUB');
+    const nRounds = Math.max(1, Math.min(5, Number(draft.roundsCount || 1)));
+
+    // 단독 원리·전략 연산 학습지: 전용 A4 도판 조판(예시 따라하기 + 2단 6문항 / 비교형 3문항) 사용
+    if (draft.calcMode === 'principle' && effCalc > 0 && effUnit === 0 && effWrongCount === 0 && MathBank.principleDrill) {
+      const topic = getPrincipleTopicSafe(draft.principleGrade || grade, draft.principleTopicId);
+      const pRounds = MathBank.principleDrill.buildBatch({
+        topicId: topic ? topic.id : draft.principleTopicId,
+        strategyIds: (draft.principleStrategyIds || []).slice(),
+        compareMode: !!draft.principleCompareMode,
+        showExample: draft.principleShowExample !== false,
+        count: Math.max(2, Math.min(12, effCalc)),
+        roundsCount: nRounds,
+        seed: baseSeed
+      });
+      return (pRounds || []).map(function (r) { return normalizePrincipleRound(r, topic, effCalc); });
+    }
+
     const sharedUsedFps = {};
     const rounds = [];
-    const nRounds = Math.max(1, Math.min(5, Number(draft.roundsCount || 1)));
     const cleanLessonMap = buildCleanUnitLessonMap(draft.unitIds, draft.unitLessonMap);
+    const isPrinciple = draft.calcMode === 'principle';
+    const pTopic = isPrinciple ? getPrincipleTopicSafe(draft.principleGrade || grade, draft.principleTopicId) : null;
 
     for (let r = 1; r <= nRounds; r++) {
       const round = MathBank.engine.buildUnifiedSheetRound({
-        grade: draft.calcCount > 0 ? grade : unitGrade,
+        grade: effCalc > 0 ? (isPrinciple && pTopic ? pTopic.grade : grade) : unitGrade,
         roundNo: r,
         seed: nRounds === 1 ? baseSeed : (baseSeed + '-R' + r),
         sharedUsedFps: sharedUsedFps,
         includeConcept: draft.includeConcept,
-        calc: draft.calcCount > 0 && draft.calcTopicIds.length
-          ? { topicIds: draft.calcTopicIds.slice(), count: draft.calcCount, styleMode: draft.calcStyle }
+        calc: (!isPrinciple && effCalc > 0 && draft.calcTopicIds.length)
+          ? { topicIds: draft.calcTopicIds.slice(), count: effCalc, styleMode: draft.calcStyle }
           : null,
-        unit: draft.unitCount > 0 && draft.unitIds.length
+        principle: (isPrinciple && effCalc > 0 && pTopic && draft.principleStrategyIds.length)
+          ? {
+              topicId: pTopic.id,
+              strategyIds: draft.principleStrategyIds.slice(),
+              compareMode: !!draft.principleCompareMode,
+              count: Math.max(1, Math.min(12, effCalc))
+            }
+          : null,
+        unit: effUnit > 0
           ? {
               unitIds: draft.unitIds.slice(),
               unitLessonMap: cleanLessonMap,
-              patternCounts: buildPatternCounts(draft.unitMode, draft.unitCount),
+              patternCounts: buildPatternCounts(draft.unitMode, effUnit),
               arrangeMode: (draft.unitMode === 'unitTest' || draft.unitMode === 'miscTrap') ? 'zigzag' : 'warmup'
             }
           : null,
@@ -170,6 +286,11 @@
           ? { count: effWrongCount, mode: draft.wrongMode, notes: notes }
           : null
       });
+      if (isPrinciple && pTopic && round && Array.isArray(round.questions)) {
+        round.questions.forEach(function (q) {
+          if (q.isPrincipleDrill && !q.grade) q.grade = pTopic.grade;
+        });
+      }
       rounds.push(round);
     }
     return rounds;
@@ -196,19 +317,31 @@
       grade: grade,
       status: d.wrongFilter === 'all' ? 'all' : d.wrongFilter
     });
-    const effCalc = d.calcTopicIds.length ? Number(d.calcCount || 0) : 0;
+    const effCalc = getEffectiveCalcCount(d);
     const effUnit = d.unitIds.length ? Number(d.unitCount || 0) : 0;
     const effWrong = Math.min(Number(d.wrongCount || 0), notes.length);
     const totalQ = effCalc + effUnit + effWrong;
+
+    const isPrinciple = d.calcMode === 'principle';
+    const pTopic = isPrinciple ? getPrincipleTopicSafe(d.principleGrade || grade, d.principleTopicId) : null;
 
     const recipes = getRecipes();
     const rc = recipes.find(function (x) { return x.id === d.recipeId; });
     let titleBase = rc ? rc.name : '';
     if (!titleBase) {
-      if (effCalc > 0 && effUnit === 0 && effWrong === 0) titleBase = grade + '학년 연산';
-      else if (effWrong > 0 && effCalc === 0 && effUnit === 0) titleBase = '오답 복습';
-      else if (effUnit > 0 && effCalc === 0 && effWrong === 0) titleBase = UNIT_MODE_SHORT[d.unitMode] || '단원 맞춤';
-      else titleBase = '맞춤 출제';
+      if (effCalc > 0 && effUnit === 0 && effWrong === 0) {
+        if (isPrinciple && pTopic) {
+          titleBase = pTopic.shortLabel + (d.principleCompareMode ? ' (2가지 방법)' : ' 원리연산');
+        } else {
+          titleBase = grade + '학년 연산';
+        }
+      } else if (effWrong > 0 && effCalc === 0 && effUnit === 0) {
+        titleBase = '오답 복습';
+      } else if (effUnit > 0 && effCalc === 0 && effWrong === 0) {
+        titleBase = UNIT_MODE_SHORT[d.unitMode] || '단원 맞춤';
+      } else {
+        titleBase = (isPrinciple && effCalc > 0) ? '원리연산 · 맞춤 출제' : '맞춤 출제';
+      }
     }
     const unitNames = d.unitIds.map(function (uid) {
       const u = MathBank.curriculum && MathBank.curriculum.getUnit(uid);
@@ -222,6 +355,8 @@
       draft: d,
       grade: grade,
       unitGrade: unitGrade,
+      calcMode: d.calcMode,
+      principleTopic: pTopic,
       effCalc: effCalc,
       effUnit: effUnit,
       effWrong: effWrong,
@@ -236,21 +371,54 @@
     const d = info.draft;
     const seed = makeFreshRandomSeed();
     const cleanLessonMap = buildCleanUnitLessonMap(d.unitIds, d.unitLessonMap);
+    const isPrinciple = d.calcMode === 'principle';
+    const pTopic = isPrinciple ? getPrincipleTopicSafe(d.principleGrade || info.grade, d.principleTopicId) : null;
+
+    // 단독 원리·전략 연산 인앱풀기
+    if (isPrinciple && info.effCalc > 0 && info.effUnit === 0 && info.effWrong === 0 && MathBank.principleDrill && pTopic) {
+      const pRound = normalizePrincipleRound(MathBank.principleDrill.buildRound({
+        topicId: pTopic.id,
+        strategyIds: (d.principleStrategyIds || []).slice(),
+        compareMode: !!d.principleCompareMode,
+        showExample: false,
+        count: Math.max(2, Math.min(12, info.effCalc)),
+        roundNo: 1,
+        seed: seed
+      }), pTopic, info.effCalc);
+      return {
+        seed: seed,
+        grade: pTopic.grade,
+        title: info.title,
+        includeConcept: false,
+        unitIds: [],
+        unitLessonMap: null,
+        questions: (pRound && Array.isArray(pRound.questions)) ? pRound.questions : [],
+        summary: info
+      };
+    }
 
     let calcTopicIds = d.calcTopicIds.slice();
-    if (info.effCalc > 0 && !calcTopicIds.length && MathBank.drillBank) {
+    if (!isPrinciple && info.effCalc > 0 && !calcTopicIds.length && MathBank.drillBank) {
       const ct = MathBank.drillBank.getTopicsByGrade(info.grade);
       if (ct.length) calcTopicIds = [ct[0].id];
     }
 
     const round = MathBank.engine.buildUnifiedSheetRound({
-      grade: (info.effCalc > 0 && info.effUnit === 0) ? info.grade : info.unitGrade,
+      grade: (info.effCalc > 0 && info.effUnit === 0) ? (isPrinciple && pTopic ? pTopic.grade : info.grade) : info.unitGrade,
       roundNo: 1,
       seed: seed,
       sharedUsedFps: {},
       includeConcept: !!d.includeConcept,
-      calc: info.effCalc > 0 && calcTopicIds.length
+      calc: (!isPrinciple && info.effCalc > 0 && calcTopicIds.length)
         ? { topicIds: calcTopicIds, count: info.effCalc, styleMode: d.calcStyle || 'mix' }
+        : null,
+      principle: (isPrinciple && info.effCalc > 0 && pTopic && d.principleStrategyIds.length)
+        ? {
+            topicId: pTopic.id,
+            strategyIds: d.principleStrategyIds.slice(),
+            compareMode: !!d.principleCompareMode,
+            count: Math.max(1, Math.min(12, info.effCalc))
+          }
         : null,
       unit: info.effUnit > 0 && d.unitIds.length
         ? {
@@ -265,9 +433,15 @@
         : null
     });
 
+    if (isPrinciple && pTopic && round && Array.isArray(round.questions)) {
+      round.questions.forEach(function (q) {
+        if (q.isPrincipleDrill && !q.grade) q.grade = pTopic.grade;
+      });
+    }
+
     return {
       seed: seed,
-      grade: (info.effCalc > 0 && info.effUnit === 0) ? info.grade : info.unitGrade,
+      grade: (info.effCalc > 0 && info.effUnit === 0) ? (isPrinciple && pTopic ? pTopic.grade : info.grade) : info.unitGrade,
       title: info.title,
       includeConcept: !!d.includeConcept,
       unitIds: d.unitIds.slice(),
@@ -278,13 +452,42 @@
   }
 
   function addWeakCalcTopic(grade, topicId) {
-    const d = getDraft(grade);
-    if (topicId && d.calcTopicIds.indexOf(topicId) === -1) {
-      d.calcTopicIds.push(topicId);
+    const activeChild = (MathBank.state && MathBank.state.getActiveChild) ? MathBank.state.getActiveChild() : null;
+    const targetGrade = (activeChild && activeChild.grade) ? Number(activeChild.grade) : Number(grade || 1);
+    const d = getDraft(targetGrade);
+    if (topicId && MathBank.principleDrill && MathBank.principleDrill.hasTopic(topicId)) {
+      const pTopic = MathBank.principleDrill.getTopic(topicId);
+      d.calcMode = 'principle';
+      d.principleGrade = pTopic.grade || Number(grade || 1);
+      d.principleTopicId = pTopic.id;
+      d.principleStrategyIds = (pTopic.strategies || []).map(function (s) { return s.id; });
+      if (d.calcCount < 4) d.calcCount = 6;
+      if (d.calcCount > 12) d.calcCount = 6;
+      d.recipeId = 'custom';
+      d.openPanel = 'calc';
+      persistDrafts();
+      return;
     }
-    if (d.calcCount < 6) d.calcCount = 8;
-    d.openPanel = 'calc';
+    const pureDraft = getDraft(Number(grade || targetGrade));
+    pureDraft.calcMode = 'pure';
+    if (topicId && pureDraft.calcTopicIds.indexOf(topicId) === -1) {
+      pureDraft.calcTopicIds.push(topicId);
+    }
+    if (pureDraft.calcCount < 6) pureDraft.calcCount = 8;
+    pureDraft.openPanel = 'calc';
     persistDrafts();
+  }
+
+  function formatCalcHeaderBadge(d, effCalc, pTopic) {
+    if (effCalc === 0) {
+      return d.calcMode === 'principle' ? '원리 0문항' : '0문항';
+    }
+    if (d.calcMode === 'principle') {
+      const tName = pTopic ? (pTopic.shortLabel || pTopic.label) : '원리연산';
+      const cmpSuffix = d.principleCompareMode ? ' · 2방법 비교' : (' · ' + d.principleStrategyIds.length + '전략');
+      return effCalc + '문항 · ' + tName + cmpSuffix;
+    }
+    return effCalc + '문항 · ' + d.calcTopicIds.length + '유형';
   }
 
   function formatUnitHeaderBadge(d, effUnit) {
@@ -303,6 +506,8 @@
     const grade = Number(child.grade || 1);
     const d = getDraft(grade);
     const recipes = getRecipes();
+    const hasPrincipleEngine = !!(MathBank.principleDrill && MathBank.principleDrill.TOPICS && MathBank.principleDrill.TOPICS.length);
+    const pTopic = hasPrincipleEngine ? normalizePrincipleDraft(d, grade) : null;
 
     // 선택된 unitGrade가 아직 로드되지 않았다면 자동 로드
     if (d.unitGrade !== grade && MathBank.gradeLoader && !MathBank.gradeLoader.isLoaded(d.unitGrade) && loadingUnitGrade !== d.unitGrade) {
@@ -324,6 +529,11 @@
       calcByCat[t.category].push(t);
     });
 
+    const pGrade = Number(d.principleGrade || grade);
+    const pTopics = hasPrincipleEngine ? MathBank.principleDrill.getTopicsByGrade(pGrade) : [];
+    const pStrategies = (pTopic && Array.isArray(pTopic.strategies)) ? pTopic.strategies : [];
+    const canCompare = pStrategies.length >= 2;
+
     const uGrade = Number(d.unitGrade || grade);
     const sem1 = uGrade + '-1';
     const sem2 = uGrade + '-2';
@@ -338,7 +548,7 @@
       status: d.wrongFilter === 'all' ? 'all' : d.wrongFilter
     });
 
-    const effCalc = d.calcTopicIds.length ? d.calcCount : 0;
+    const effCalc = getEffectiveCalcCount(d);
     const effUnit = d.unitIds.length ? d.unitCount : 0;
     const effWrong = Math.min(d.wrongCount, activeWrongNotes.length);
     const totalQ = effCalc + effUnit + effWrong;
@@ -353,34 +563,106 @@
       );
     }).join('');
 
+    const calcModeSwitchHTML = !hasPrincipleEngine ? '' : (
+      '<div class="mb-seg dr-mode-switch">' +
+        '<button type="button" class="mb-seg-btn' + (d.calcMode === 'pure' ? ' is-active' : '') + '" data-calc-mode="pure">⚡ 순수 연산</button>' +
+        '<button type="button" class="mb-seg-btn' + (d.calcMode === 'principle' ? ' is-active is-principle' : '') + '" data-calc-mode="principle">🧩 원리·전략 (여러 방법)</button>' +
+      '</div>'
+    );
+
+    let calcDetailHTML = '';
+    if (d.openPanel === 'calc') {
+      if (d.calcMode === 'principle' && hasPrincipleEngine) {
+        const isStandalonePrinciple = effUnit === 0 && effWrong === 0;
+        const stratNamesSel = d.principleStrategyIds.slice(0, 2).map(function (sid) {
+          const found = pStrategies.find(function (s) { return s.id === sid; });
+          return found ? found.label : sid;
+        });
+        calcDetailHTML =
+          '<div class="sb-row-between">' +
+            '<span class="sb-label">원리 연산 문항 수 <small style="color:var(--ink-500);font-weight:700;">(' + (d.principleCompareMode ? '쪽당 3문항' : '쪽당 6문항') + ')</small></span>' +
+            '<div class="mb-stepper">' +
+              '<button type="button" class="mb-step-btn" data-step="pcalc:-1">−</button>' +
+              '<span class="mb-step-val">' + Math.min(12, d.calcCount) + '</span>' +
+              '<button type="button" class="mb-step-btn" data-step="pcalc:+1">+</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="sb-step-box">' +
+            '<div class="sb-step-cap"><span>1. 원리 연산 학년 · 주제</span><span>' + pGrade + '학년 ' + pTopics.length + '주제</span></div>' +
+            '<div class="mb-seg">' +
+              [1, 2, 3].map(function (g) {
+                return '<button type="button" class="mb-seg-btn' + (pGrade === g ? ' is-active' : '') + '" data-p-grade="' + g + '">' + g + '학년</button>';
+              }).join('') +
+            '</div>' +
+            '<div class="sb-chip-wrap">' +
+              pTopics.map(function (t) {
+                const sel = pTopic && t.id === pTopic.id;
+                return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-p-topic="' + esc(t.id) + '">' + esc(t.label) + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          '<div class="sb-step-box">' +
+            '<div class="sb-step-cap"><span>2. 풀이 전략 선택 (복수 선택 가능)</span><span>' + d.principleStrategyIds.length + '/' + pStrategies.length + ' 선택</span></div>' +
+            '<div class="sb-chip-wrap">' +
+              pStrategies.map(function (s) {
+                const on = d.principleStrategyIds.indexOf(s.id) !== -1;
+                return '<button type="button" class="pd-strat-chip' + (on ? ' active' : '') + '" data-p-strat="' + esc(s.id) + '">' + (on ? '✓ ' : '') + esc(s.label) + '</button>';
+              }).join('') +
+            '</div>' +
+          '</div>' +
+          (canCompare
+            ? '<div class="pd-compare-card">' +
+                '<label class="pd-compare-toggle">' +
+                  '<input type="checkbox" id="sb-p-compare"' + (d.principleCompareMode ? ' checked' : '') + ' />' +
+                  '<span>⚖️ 같은 식 2가지 방법 비교 모드</span>' +
+                '</label>' +
+                '<div class="pd-compare-hint">' +
+                  (d.principleCompareMode
+                    ? ('하나의 식을 <b>' + esc(stratNamesSel[0] || '') + '</b> vs <b>' + esc(stratNamesSel[1] || '') + '</b> 두 방법으로 나란히 풀어 비교해요.')
+                    : '전략 2개를 선택해 같은 계산식을 두 가지 방법으로 나란히 비교하며 풀 수 있어요.') +
+                '</div>' +
+              '</div>'
+            : '') +
+          (isStandalonePrinciple
+            ? '<div class="sb-chip-wrap">' +
+                '<button type="button" class="mb-chip' + (d.principleShowExample ? ' is-selected' : '') + '" id="sb-p-example">' + (d.principleShowExample ? '✓ ' : '') + '💡 학습지 상단 예시 따라하기 포함</button>' +
+              '</div>'
+            : '<div style="font-size:11.5px;color:var(--ink-500);line-height:1.4;">※ 단원·오답 문제와 함께 출제하면 통합 A4 학습지에 원리 연산 블록이 자동 배치됩니다. (단독 출제 시 전용 원리 드릴 양식 적용)</div>');
+      } else {
+        calcDetailHTML =
+          '<div class="sb-row-between">' +
+            '<span class="sb-label">연산 문항 수</span>' +
+            '<div class="mb-stepper">' +
+              '<button type="button" class="mb-step-btn" data-step="calc:-2">−</button>' +
+              '<span class="mb-step-val">' + d.calcCount + '</span>' +
+              '<button type="button" class="mb-step-btn" data-step="calc:+2">+</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="mb-seg">' +
+            [['mix', '가로·세로 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (pair) {
+              return '<button type="button" class="mb-seg-btn' + (d.calcStyle === pair[0] ? ' is-active' : '') + '" data-calc-style="' + pair[0] + '">' + pair[1] + '</button>';
+            }).join('') +
+          '</div>' +
+          catOrder.map(function (cat) {
+            return (
+              '<div>' +
+                '<div class="sb-cat-title">' + esc(cat) + '</div>' +
+                '<div class="sb-chip-wrap">' +
+                  calcByCat[cat].map(function (t) {
+                    const sel = d.calcTopicIds.indexOf(t.id) !== -1;
+                    return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-calc-topic="' + t.id + '">' + esc(t.shortLabel || t.label) + '</button>';
+                  }).join('') +
+                '</div>' +
+              '</div>'
+            );
+          }).join('');
+      }
+    }
+
     const calcBodyHTML = d.openPanel !== 'calc' ? '' : (
       '<div class="sb-acc-body">' +
-        '<div class="sb-row-between">' +
-          '<span class="sb-label">연산 문항 수</span>' +
-          '<div class="mb-stepper">' +
-            '<button type="button" class="mb-step-btn" data-step="calc:-2">−</button>' +
-            '<span class="mb-step-val">' + d.calcCount + '</span>' +
-            '<button type="button" class="mb-step-btn" data-step="calc:+2">+</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="mb-seg">' +
-          [['mix', '가로·세로 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (pair) {
-            return '<button type="button" class="mb-seg-btn' + (d.calcStyle === pair[0] ? ' is-active' : '') + '" data-calc-style="' + pair[0] + '">' + pair[1] + '</button>';
-          }).join('') +
-        '</div>' +
-        catOrder.map(function (cat) {
-          return (
-            '<div>' +
-              '<div class="sb-cat-title">' + esc(cat) + '</div>' +
-              '<div class="sb-chip-wrap">' +
-                calcByCat[cat].map(function (t) {
-                  const sel = d.calcTopicIds.indexOf(t.id) !== -1;
-                  return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-calc-topic="' + t.id + '">' + esc(t.shortLabel || t.label) + '</button>';
-                }).join('') +
-              '</div>' +
-            '</div>'
-          );
-        }).join('') +
+        calcModeSwitchHTML +
+        calcDetailHTML +
       '</div>'
     );
 
@@ -437,15 +719,15 @@
           (loadingUnitGrade === uGrade
             ? '<div class="mb-empty-box" style="padding:14px;">⏳ ' + uGrade + '학년 단원을 불러오는 중입니다...</div>'
             : (semUnits.length
-                ? '<div class="sb-chip-wrap">' +
-                    semUnits.map(function (u) {
-                      const sel = d.unitIds.indexOf(u.id) !== -1;
-                      const pickedCnt = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id].length : 0;
-                      const badge = sel && pickedCnt > 0 ? (' (' + pickedCnt + '차시)') : '';
-                      return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-unit-id="' + u.id + '">' + esc(u.shortTitle) + badge + '</button>';
-                    }).join('') +
-                  '</div>'
-                : '<div class="mb-empty-box" style="padding:14px;">' + uGrade + '학년 단원 데이터 준비 중입니다. (연산 출제는 지금 바로 가능해요)</div>')) +
+              ? '<div class="sb-chip-wrap">' +
+                semUnits.map(function (u) {
+                  const sel = d.unitIds.indexOf(u.id) !== -1;
+                  const pickedCnt = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id].length : 0;
+                  const badge = sel && pickedCnt > 0 ? (' (' + pickedCnt + '차시)') : '';
+                  return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-unit-id="' + u.id + '">' + esc(u.shortTitle) + badge + '</button>';
+                }).join('') +
+                '</div>'
+              : '<div class="mb-empty-box" style="padding:14px;">' + uGrade + '학년 단원 데이터 준비 중입니다. (연산 출제는 지금 바로 가능해요)</div>')) +
         '</div>' +
         lessonsSectionHTML +
       '</div>'
@@ -491,6 +773,8 @@
       '</div>'
     );
 
+    const calcDockLabel = d.calcMode === 'principle' ? ('원리연산 ' + effCalc) : ('연산 ' + effCalc);
+
     container.innerHTML =
       '<section class="mb-card">' +
         '<div class="mb-card-head">' +
@@ -506,8 +790,8 @@
       '<section class="sb-acc">' +
         '<button type="button" class="sb-acc-head" data-acc="calc">' +
           '<div class="sb-acc-left">' +
-            '<span class="sb-acc-title">🧮 연산 문제</span>' +
-            '<span class="sb-acc-badge tnum' + (effCalc === 0 ? ' is-zero' : '') + '">' + effCalc + '문항 · ' + d.calcTopicIds.length + '유형</span>' +
+            '<span class="sb-acc-title">' + (d.calcMode === 'principle' ? '🧩 연산 문제 (원리·전략)' : '🧮 연산 문제') + '</span>' +
+            '<span class="sb-acc-badge tnum' + (effCalc === 0 ? ' is-zero' : '') + '">' + esc(formatCalcHeaderBadge(d, effCalc, pTopic)) + '</span>' +
           '</div>' +
           '<span>' + (d.openPanel === 'calc' ? '▲' : '▼') + '</span>' +
         '</button>' +
@@ -549,7 +833,7 @@
 
       '<div class="sb-action-dock">' +
         '<div class="sb-dock-summary tnum">' +
-          '<span>총 <b>' + totalQ + '문항</b> (연산 ' + effCalc + ' · 단원 ' + effUnit + ' · 복습 ' + effWrong + ')</span>' +
+          '<span>총 <b>' + totalQ + '문항</b> (' + calcDockLabel + ' · 단원 ' + effUnit + ' · 복습 ' + effWrong + ')</span>' +
           '<span>' + d.roundsCount + '회차</span>' +
         '</div>' +
         '<div class="sb-dock-btns">' +
@@ -587,6 +871,27 @@
       });
     });
 
+    container.querySelectorAll('[data-calc-mode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const nextMode = btn.getAttribute('data-calc-mode') === 'principle' ? 'principle' : 'pure';
+        if (d.calcMode === nextMode) return;
+        d.calcMode = nextMode;
+        d.recipeId = 'custom';
+        if (nextMode === 'principle') {
+          normalizePrincipleDraft(d, grade);
+          if (d.calcCount === 0) {
+            d.calcCount = d.principleCompareMode ? 3 : 6;
+            d.unitCount = 0;
+            d.wrongCount = 0;
+          } else if (d.calcCount > 12) {
+            d.calcCount = d.principleCompareMode ? 3 : 6;
+          }
+        }
+        persistDrafts();
+        ctx.rerender();
+      });
+    });
+
     container.querySelectorAll('[data-step]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const parts = btn.getAttribute('data-step').split(':');
@@ -594,6 +899,7 @@
         const delta = Number(parts[1]);
         d.recipeId = 'custom';
         if (target === 'calc') d.calcCount = Math.max(0, Math.min(20, d.calcCount + delta));
+        if (target === 'pcalc') d.calcCount = Math.max(0, Math.min(12, Math.min(12, d.calcCount) + delta));
         if (target === 'unit') d.unitCount = Math.max(0, Math.min(20, d.unitCount + delta));
         if (target === 'wrong') d.wrongCount = Math.max(0, Math.min(12, d.wrongCount + delta));
         if (target === 'rounds') d.roundsCount = Math.max(1, Math.min(5, d.roundsCount + delta));
@@ -601,6 +907,105 @@
         ctx.rerender();
       });
     });
+
+    container.querySelectorAll('[data-p-grade]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const nextG = Number(btn.getAttribute('data-p-grade'));
+        if (nextG === d.principleGrade) return;
+        d.principleGrade = nextG;
+        const firstT = getPrincipleTopicSafe(nextG, '');
+        if (firstT) {
+          d.principleTopicId = firstT.id;
+          const sids = (firstT.strategies || []).map(function (s) { return s.id; });
+          d.principleStrategyIds = d.principleCompareMode && sids.length >= 2 ? sids.slice(0, 2) : (sids.length ? [sids[0]] : []);
+          if (sids.length < 2) d.principleCompareMode = false;
+        }
+        if (d.calcCount === 0) d.calcCount = d.principleCompareMode ? 3 : 6;
+        d.recipeId = 'custom';
+        persistDrafts();
+        ctx.rerender();
+      });
+    });
+
+    container.querySelectorAll('[data-p-topic]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const tid = btn.getAttribute('data-p-topic');
+        const t = getPrincipleTopicSafe(d.principleGrade || grade, tid);
+        if (!t) return;
+        d.principleTopicId = t.id;
+        d.principleGrade = t.grade;
+        const sids = (t.strategies || []).map(function (s) { return s.id; });
+        d.principleStrategyIds = d.principleCompareMode && sids.length >= 2 ? sids.slice(0, 2) : (sids.length ? [sids[0]] : []);
+        if (sids.length < 2) d.principleCompareMode = false;
+        if (d.calcCount === 0) d.calcCount = d.principleCompareMode ? 3 : 6;
+        d.recipeId = 'custom';
+        persistDrafts();
+        ctx.rerender();
+      });
+    });
+
+    container.querySelectorAll('[data-p-strat]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const sid = btn.getAttribute('data-p-strat');
+        const idx = d.principleStrategyIds.indexOf(sid);
+        if (idx >= 0) {
+          if (d.principleCompareMode && d.principleStrategyIds.length <= 2) {
+            if (UI.showToast) UI.showToast('비교 모드에서는 풀이 전략이 최소 2개 필요합니다.');
+            return;
+          }
+          if (d.principleStrategyIds.length <= 1) {
+            if (UI.showToast) UI.showToast('풀이 전략을 최소 1개 이상 선택해 주세요.');
+            return;
+          }
+          d.principleStrategyIds.splice(idx, 1);
+        } else {
+          if (d.principleCompareMode && d.principleStrategyIds.length >= 2) {
+            d.principleStrategyIds = [d.principleStrategyIds[1], sid];
+          } else {
+            d.principleStrategyIds.push(sid);
+          }
+        }
+        if (d.calcCount === 0) d.calcCount = d.principleCompareMode ? 3 : 6;
+        d.recipeId = 'custom';
+        persistDrafts();
+        ctx.rerender();
+      });
+    });
+
+    const pCompareChk = document.getElementById('sb-p-compare');
+    if (pCompareChk) {
+      pCompareChk.addEventListener('change', function () {
+        const on = !!pCompareChk.checked;
+        d.principleCompareMode = on;
+        if (on && pTopic) {
+          const allSids = (pTopic.strategies || []).map(function (s) { return s.id; });
+          if (d.principleStrategyIds.length < 2) {
+            allSids.forEach(function (id) {
+              if (d.principleStrategyIds.length < 2 && d.principleStrategyIds.indexOf(id) === -1) {
+                d.principleStrategyIds.push(id);
+              }
+            });
+          } else if (d.principleStrategyIds.length > 2) {
+            d.principleStrategyIds = d.principleStrategyIds.slice(0, 2);
+          }
+          if (d.calcCount === 0 || d.calcCount === 6) d.calcCount = 3;
+        } else if (!on && d.calcCount === 3) {
+          d.calcCount = 6;
+        }
+        d.recipeId = 'custom';
+        persistDrafts();
+        ctx.rerender();
+      });
+    }
+
+    const pExBtn = document.getElementById('sb-p-example');
+    if (pExBtn) {
+      pExBtn.addEventListener('click', function () {
+        d.principleShowExample = !d.principleShowExample;
+        persistDrafts();
+        ctx.rerender();
+      });
+    }
 
     container.querySelectorAll('[data-calc-style]').forEach(function (btn) {
       btn.addEventListener('click', function () {

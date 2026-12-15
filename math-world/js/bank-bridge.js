@@ -1,8 +1,8 @@
 /* =========================================================
    math-world/js/bank-bridge.js · 통합 math-bank(C안) 멀티 가족 연동 브리지
-   - 클라우드 가족 프로필 · 아이별 DB·연동(연산/단원) 자동 동기화
+   - 클라우드 가족 프로필 · 아이별 DB·연동(연산/원리연산/단원) 자동 동기화
    - 산 던전 입장 전 클라우드 최신 설정 대기(최대 1.8초 타임아웃) + 통합 범위 서명(getScopeSignature) 제공
-   - 산 던전(연산 + 단원풀이) 풀이 결과를 연산/단원 통계로 분리 전송 (임시 대체 문제 통계 오염 차단)
+   - 산 던전(순수 연산 + 원리·전략 연산 + 단원풀이) 풀이 결과를 정확한 kind/principleStrategy로 통계·오답노트 전송
    - 신기록 타임어택(3문항) & 단원 퀴즈 모달 연동
    ========================================================= */
 (function (global) {
@@ -83,7 +83,6 @@
     return cloudSyncInFlight;
   }
 
-  /* 산 던전 입장 전 최신 설정 수신 (1) 같은 기기 다른 탭 localStorage 즉시 재로딩 -> (2) Firestore interopConfig 단일 문서 고속 조회 */
   function syncInteropFromCloud(timeoutMs) {
     const ms = Math.max(400, Math.min(5000, Number(timeoutMs) || 2200));
     const MB = global.MathBank;
@@ -111,7 +110,6 @@
     return Promise.race([fetchP, timerP]);
   }
 
-  /* 산 던전 입장 전 최신 클라우드 설정 수신 대기 (오프라인/지연 시 timeoutMs 후 즉시 로컬 진행) */
   function syncFromCloudWithTimeout(force, timeoutMs) {
     const ms = Math.max(400, Math.min(5000, Number(timeoutMs) || 2200));
     const MB = global.MathBank;
@@ -122,11 +120,9 @@
       applyProfilesSyncAndNotify();
       return Promise.resolve({ synced: false });
     }
-    // 1.5초 이내에 방금 동기화했고 강제(force)가 아닐 때만 중복 요청 생략
     if (!force && Date.now() - lastCloudSyncAt < 1500 && !cloudSyncInFlight) {
       return Promise.resolve({ synced: true, recent: true });
     }
-    // 전체 syncAll(300+문서)은 백그라운드로 돌리고, 입장 전에는 단일 문서(interopConfig/default)만 고속 대기
     if (typeof MB.cloud.syncAll === 'function') {
       syncFromCloud(!!force).catch(function () {});
     }
@@ -257,7 +253,6 @@
     session.questions.forEach(function (q, idx) {
       const wasWrong = !!wrongMap[idx];
       if (q.kind === 'unit') {
-        // 임시 대체(오프라인/오류) 문항은 실제 단원 통계를 오염시키지 않도록 제외
         if (q.isFallbackUnit || String(q.unitId || '').indexOf('fallback_') === 0) return;
         const resolvedUnitId = inferUnitId(q) || q.unitId || null;
         const resolvedLessonId = q.lessonId || (Array.isArray(q.lessonIds) && q.lessonIds[0]) || null;
@@ -266,6 +261,8 @@
           grade: Number(q.grade || (resolvedUnitId ? String(resolvedUnitId).split('-')[0] : grade) || grade),
           drillTopicId: null,
           drillStyle: null,
+          isPrincipleDrill: false,
+          principleStrategy: null,
           unitId: resolvedUnitId,
           lessonId: resolvedLessonId,
           templateId: q.templateId || null,
@@ -282,21 +279,25 @@
           visual: q.visual || null
         });
       } else {
+        const isPrin = !!(q.isPrincipleDrill || q.kind === 'principle');
         calcItems.push({
-          kind: 'calc',
+          kind: isPrin ? 'principle' : 'calc',
           grade: Number(q.grade || grade),
           drillTopicId: q.drillTopicId || stage.topicId || 'calc_unknown',
-          drillStyle: q.drillStyle || stage.styleMode || 'mix',
+          drillStyle: isPrin ? null : (q.drillStyle || stage.styleMode || 'mix'),
+          isPrincipleDrill: isPrin,
+          principleStrategy: isPrin ? (q.principleStrategy || null) : null,
           unitId: null,
           lessonId: null,
           templateId: null,
-          level: null,
+          level: isPrin ? Number(q.level || 2) : null,
           misconception: false,
           fp: q.fp || ('mw_mtn_c_' + idx),
           result: wasWrong ? 'wrong' : 'correct',
           firstTry: !wasWrong,
           prompt: q.prompt || '',
           answer: q.answer != null ? String(q.answer) : '',
+          explanation: q.explanation || '',
           visual: q.visual || null
         });
       }

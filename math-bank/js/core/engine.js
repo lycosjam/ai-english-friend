@@ -1,9 +1,10 @@
 /* =========================================================
-   js/engine.js · 초등 1학년 문제은행 조합 · 다중 단원/차시 혼합 · 변형/오개념 필터 엔진
+   js/engine.js · 초등 1~3학년 문제은행 조합 · 다중 단원/차시 혼합 · 변형/오개념 필터 엔진
    - 1·2학기 전체 다중 단원 + 단원별 다중 차시(unitLessonMap) 자유 조합
    - 기본/유형/응용/심화 및 기본변형/유형변형/응용변형/심화변형·오개념 필터 지원
    - 단원 균등 배분(balanceUnits) · 배열 순서(난이도순/완전섞기/단원순) 지원
    - 1~7회차 다회차 일괄 생성 시 회차 간 중복 최소화
+   - 원리·전략 연산(isPrincipleDrill) 전폭(full) 레이아웃 보장 및 전략 교체(type reroll) 지원
    ========================================================= */
 (function (global) {
   'use strict';
@@ -23,8 +24,8 @@
     return (Number(grade || 1)) + '-1-u1';
   }
 
-  const templateMap = {};   // templateId -> templateObj
-  const unitTemplates = {}; // unitId -> [templateObj...]
+  const templateMap = {};
+  const unitTemplates = {};
 
   function registerTemplates(unitId, list) {
     if (!unitTemplates[unitId]) unitTemplates[unitId] = [];
@@ -106,7 +107,6 @@
     return pool;
   }
 
-  /* 선택 범위(단원·차시)의 난이도별 기존/변형/오개념 보유 템플릿 수 집계 */
   function getPoolStats(filter) {
     filter = filter || {};
     const all = getTemplates({
@@ -148,6 +148,7 @@
 
   /* 데이터 밀도에 따라 대형 도판만 1단(full), 컴팩트한 도판은 2단(half)으로 자동 판정 */
   function resolvePrintWidth(q) {
+    if (q && q.isPrincipleDrill) return 'full';
     const v = q && q.visual;
     if (!v || !v.type) return 'half';
     if (v.fullWidth === true || v.printWidth === 'full' || v.wide === true) return 'full';
@@ -216,7 +217,6 @@
     return 'half';
   }
 
-  /* 2단(half) 문항끼리 자동 짝맞춤해 옆칸이 비는 현상 제거 (순서 흐름 유지 · 1..N 순차 번호 재부여) */
   function packQuestionsForLayout(questions) {
     const out = [];
     let pendingHalf = null;
@@ -299,7 +299,6 @@
     return { lessonId: fallbackLessonId || '' };
   }
 
-  /* 다중 단원 선택 시 특정 단원 쏠림 방지 라운드 로빈 추출 */
   function pickBalancedFromPool(pool, target, rng, usedFps, unitLessonMap, balanceUnits, fallbackLessonId) {
     const picked = [];
     if (!pool.length || target <= 0) return picked;
@@ -376,11 +375,11 @@
     const rng = MathBank.prng.create(seed);
     const counts = opts.counts || { 1: 6, 2: 8, 3: 4, 4: 2 };
     const variantCounts = opts.variantCounts || { 1: 0, 2: 0, 3: 0, 4: 0 };
-    const unitIds = opts.unitIds && opts.unitIds.length ? opts.unitIds.slice() : [resolveDefaultUnitId(typeof opts !== "undefined" && opts ? opts.grade : null)];
+    const unitIds = opts.unitIds && opts.unitIds.length ? opts.unitIds.slice() : [resolveDefaultUnitId(typeof opts !== 'undefined' && opts ? opts.grade : null)];
     const lessonIds = opts.lessonIds && opts.lessonIds.length ? opts.lessonIds.slice() : null;
     const unitLessonMap = normalizeUnitLessonMap(unitIds, lessonIds, opts.unitLessonMap);
-    const sourceMode = opts.sourceMode || 'all'; // 'all' | 'base' | 'variant' | 'misconception' | 'split'
-    const orderMode = opts.orderMode || 'level'; // 'level' | 'mixed' | 'unit'
+    const sourceMode = opts.sourceMode || 'all';
+    const orderMode = opts.orderMode || 'level';
     const balanceUnits = opts.balanceUnits !== false && unitIds.length > 1;
     const isDrill = opts.layout === 'drill';
     const usedFps = opts.sharedUsedFps || {};
@@ -482,11 +481,10 @@
 
   let rerollSeq = 0;
 
-  /* 차시별 특정 난이도(개념/유형/응용/심화) 랜덤 웹앱 세트 생성 */
   function buildLevelPracticeSet(opts) {
     opts = opts || {};
     rerollSeq += 1;
-    const unitId = opts.unitId || resolveDefaultUnitId(typeof opts !== "undefined" && opts ? opts.grade : null);
+    const unitId = opts.unitId || resolveDefaultUnitId(typeof opts !== 'undefined' && opts ? opts.grade : null);
     const lessonId = opts.lessonId || '';
     const level = Number(opts.level || 1);
     const count = Math.max(3, Math.min(20, Number(opts.count || 5)));
@@ -512,11 +510,10 @@
     });
   }
 
-  /* 차시별 커스텀 혼합 세트 (오늘미션 / 도전문제 등 자유 난이도 조합) */
   function buildMixedLessonSet(opts) {
     opts = opts || {};
     rerollSeq += 1;
-    const unitId = opts.unitId || resolveDefaultUnitId(typeof opts !== "undefined" && opts ? opts.grade : null);
+    const unitId = opts.unitId || resolveDefaultUnitId(typeof opts !== 'undefined' && opts ? opts.grade : null);
     const lessonId = opts.lessonId || '';
     const counts = Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, opts.counts || { 1: 5, 2: 3, 3: 0, 4: 0 });
     const seed = opts.seed || ('MSN-' + Date.now().toString(36) + '-' + rerollSeq + '-' + Math.floor(1000 + Math.random() * 9000));
@@ -538,7 +535,6 @@
     });
   }
 
-  /* 차시별 교과서(Lv.1)+수학익힘(Lv.2) 유형 수에 따라 권장 완주 일수 자동 판정 (2~3일차) */
   function getLessonRecommendedDays(unitId, lessonId) {
     let uid = unitId || '';
     if (!uid && lessonId && MathBank.curriculum && MathBank.curriculum.getUnitsBySemester) {
@@ -558,7 +554,6 @@
     return (c1 + c2) >= 4 ? 3 : 2;
   }
 
-  /* 차시별 다일차 오늘미션 계획(A안+B안: 교과서 개념 -> 수학익힘 유형, Lv.3 응용 제외) */
   function getMissionDayPlan(dayNo, totalDays, baseCounts) {
     const total = Math.max(2, Math.min(5, Math.floor(Number(totalDays) || 3)));
     const day = Math.max(1, Math.min(total, Math.floor(Number(dayNo) || 1)));
@@ -584,8 +579,8 @@
     const stageLabel = day === 1
       ? '교과서 개념'
       : day >= total
-        ? '수학익힘 마무리'
-        : '수학익힘 기본';
+      ? '수학익힘 마무리'
+      : '수학익힘 기본';
     const shortStage = day === 1 ? '교과서' : day >= total ? '익힘 마무리' : '익힘 기본';
     return {
       dayNo: day,
@@ -601,10 +596,9 @@
     };
   }
 
-  /* 차시별 N일차 오늘미션 세트 생성 (1일차~3일차 간 동일 문제 중복 방지) */
   function buildMissionDaySet(opts) {
     opts = opts || {};
-    const unitId = opts.unitId || resolveDefaultUnitId(typeof opts !== "undefined" && opts ? opts.grade : null);
+    const unitId = opts.unitId || resolveDefaultUnitId(typeof opts !== 'undefined' && opts ? opts.grade : null);
     const lessonId = opts.lessonId || '';
     const totalDays = Math.max(2, Math.min(5, Math.floor(Number(opts.totalDays) || getLessonRecommendedDays(unitId, lessonId))));
     const dayNo = Math.max(1, Math.min(totalDays, Math.floor(Number(opts.dayNo) || 1)));
@@ -663,7 +657,6 @@
     return result;
   }
 
-  /* 인앱 오답노트: 틀렸던 각 문제를 "같은 유형 · 다른 숫자" 변형 문제로 1:1 생성 */
   function buildWrongNoteVariantQuiz(wrongNotes, opts) {
     opts = opts || {};
     rerollSeq += 1;
@@ -715,7 +708,7 @@
       roundNo: 1,
       title: opts.title || '오답노트 · 다른 숫자 변형 복습',
       subtitle: '틀렸던 유형을 새 숫자로 다시 풀어요 (' + questions.length + '문항)',
-      unitIds: Object.keys(unitSet).length ? Object.keys(unitSet) : [resolveDefaultUnitId(typeof opts !== "undefined" && opts ? opts.grade : null)],
+      unitIds: Object.keys(unitSet).length ? Object.keys(unitSet) : [resolveDefaultUnitId(typeof opts !== 'undefined' && opts ? opts.grade : null)],
       counts: counts,
       layout: 'workbook',
       includeConcept: false,
@@ -723,7 +716,6 @@
     };
   }
 
-  /* Track A: 처음 배우는 차시용 스몰 스텝 세트 */
   function buildLessonStarterSet(unitId, lessonId, seed) {
     const lesson = MathBank.curriculum.getLesson(unitId, lessonId);
     const unit = MathBank.curriculum.getUnit(unitId);
@@ -749,7 +741,6 @@
     light: '#FFE4E6'
   };
 
-  /* 오답노트 기반 숫자 변형 복습 세트 생성 (PDF 용) */
   function buildWrongNoteReviewSet(wrongNotes, targetCount, seed, opts) {
     opts = opts || {};
     const list = wrongNotes || [];
@@ -829,7 +820,7 @@
       }
       if (q) {
         q.num = questions.length + 1;
-        q.layoutWidth = q.layoutWidth || 'half';
+        q.layoutWidth = resolvePrintWidth(q);
         q.isReviewVariant = true;
         questions.push(q);
         counts[q.level || 1] = (counts[q.level || 1] || 0) + 1;
@@ -840,7 +831,7 @@
     if (opts.mixReview && questions.length > 0) {
       const extraTarget = Math.max(2, Math.round(questions.length * 0.65));
       const revUnits = Object.keys(unitSet);
-      const simPool = getTemplates({ unitIds: revUnits.length ? revUnits : [resolveDefaultUnitId(typeof opts !== "undefined" && opts ? opts.grade : null)] }).filter(function (t) { return t.level <= 2; });
+      const simPool = getTemplates({ unitIds: revUnits.length ? revUnits : [resolveDefaultUnitId(typeof opts !== 'undefined' && opts ? opts.grade : null)] }).filter(function (t) { return t.level <= 2; });
       if (simPool.length) {
         const simQs = pickBalancedFromPool(simPool, extraTarget, rng, usedFps, null, revUnits.length > 1, '');
         simQs.forEach(function (sq) {
@@ -861,7 +852,7 @@
       title: opts.title || '오답노트 유형 맞춤 학습지',
       ribbonLabel: opts.ribbonLabel || '📝 오답노트 유형 맞춤 복습지',
       subtitle: '틀렸던 유형 ' + entries.length + '종 변형 출제 · ' + buildMixSummary(counts),
-      unitIds: Object.keys(unitSet).length ? Object.keys(unitSet) : [resolveDefaultUnitId(typeof opts !== "undefined" && opts ? opts.grade : null)],
+      unitIds: Object.keys(unitSet).length ? Object.keys(unitSet) : [resolveDefaultUnitId(typeof opts !== 'undefined' && opts ? opts.grade : null)],
       counts: counts,
       theme: WRONG_REVIEW_THEME,
       isWrongReview: true,
@@ -871,7 +862,6 @@
     };
   }
 
-  /* 오답노트 유형 다회차(1~7회) 일괄 생성 */
   function buildWrongNoteMultiRoundBatch(wrongNotes, targetCount, roundsCount, opts) {
     opts = opts || {};
     const n = Math.max(1, Math.min(7, Number(roundsCount || 1)));
@@ -964,23 +954,19 @@
     return counts;
   }
 
-
-  /* =========================================================
-     v3 확장: 6대 직관 유형 팔레트 · 워밍업/지그재그 배치 · 단건 교체 · 오답 유형 그룹화
-     ========================================================= */
   const PATTERN_GROUPS = [
     { id: 'concept', label: '교과 개념', short: '개념', emoji: '📘', color: '#2563EB' },
-    { id: 'basic',   label: '기본 유형', short: '유형', emoji: '✏️', color: '#059669' },
-    { id: 'repr',    label: '그림·표·식 전환', short: '표현전환', emoji: '🖼️', color: '#0284C7' },
-    { id: 'misc',    label: '오개념·함정 찾기', short: '오개념', emoji: '🔍', color: '#E11D48' },
-    { id: 'word',    label: '문장·거꾸로 풀기', short: '문장역산', emoji: '📖', color: '#D97706' },
-    { id: 'adv',     label: '응용·심화 추론', short: '응용심화', emoji: '⭐', color: '#7C3AED' }
+    { id: 'basic', label: '기본 유형', short: '유형', emoji: '✏️', color: '#059669' },
+    { id: 'repr', label: '그림·표·식 전환', short: '표현전환', emoji: '🖼️', color: '#0284C7' },
+    { id: 'misc', label: '오개념·함정 찾기', short: '오개념', emoji: '🔍', color: '#E11D48' },
+    { id: 'word', label: '문장·거꾸로 풀기', short: '문장역산', emoji: '📖', color: '#D97706' },
+    { id: 'adv', label: '응용·심화 추론', short: '응용심화', emoji: '⭐', color: '#7C3AED' }
   ];
 
   const REPR_PTYPES = ['repr-switch', 'blank-shift', 'composite-interpret'];
   const MISC_PTYPES = ['error-diag', 'extra-info', 'odd-one-out'];
   const WORD_PTYPES = ['reverse-word', 'condition-filter'];
-  const ADV_PTYPES  = ['case-count', 'cross-inference', 'cryptarithm'];
+  const ADV_PTYPES = ['case-count', 'cross-inference', 'cryptarithm'];
 
   function classifyTemplatePatternGroup(t) {
     if (!t) return 'basic';
@@ -1012,7 +998,6 @@
     return map;
   }
 
-  /* 같은 유형·같은 시각 도판이 연속 출현하지 않도록 지그재그 분산 */
   function arrangeZigzag(questions, rng) {
     const rem = rng.shuffle(questions.slice());
     const out = [];
@@ -1043,7 +1028,6 @@
     return out;
   }
 
-  /* 워밍업(개념) -> 핵심(유형/전환/오개념/문장 교차) -> 도전(심화) 배치 */
   function arrangeQuestionsByMode(questions, arrangeMode, unitIds, rng) {
     if (!questions || questions.length <= 1) return (questions || []).slice();
     if (arrangeMode === 'mixed') {
@@ -1075,12 +1059,11 @@
     return rng.shuffle(warm).concat(arrangeZigzag(mid, rng), rng.shuffle(hard));
   }
 
-  /* 6대 유형 팔레트 기반 맞춤형 학습지 생성 */
   function buildPatternSet(opts) {
     opts = opts || {};
     const seed = opts.seed || MathBank.prng.makeCode('WB');
     const rng = MathBank.prng.create(seed);
-    const unitIds = opts.unitIds && opts.unitIds.length ? opts.unitIds.slice() : [resolveDefaultUnitId(typeof opts !== "undefined" && opts ? opts.grade : null)];
+    const unitIds = opts.unitIds && opts.unitIds.length ? opts.unitIds.slice() : [resolveDefaultUnitId(typeof opts !== 'undefined' && opts ? opts.grade : null)];
     const unitLessonMap = normalizeUnitLessonMap(unitIds, opts.lessonIds, opts.unitLessonMap);
     const patternCounts = opts.patternCounts || { concept: 3, basic: 4, repr: 2, misc: 2, word: 1, adv: 2 };
     const arrangeMode = opts.arrangeMode || 'warmup';
@@ -1178,7 +1161,9 @@
         }
       }
       if (currentQ.drillTopicId && MathBank.principleDrill && MathBank.principleDrill.hasTopic(currentQ.drillTopicId)) {
-        return MathBank.principleDrill.makeVariant(currentQ, rng, usedFps);
+        const nextP = MathBank.principleDrill.makeVariant(currentQ, rng, usedFps);
+        if (nextP) nextP.layoutWidth = 'full';
+        return nextP;
       }
       if (currentQ.drillTopicId && MathBank.drillBank && MathBank.drillBank.makeVariant) {
         return MathBank.drillBank.makeVariant(currentQ, rng, usedFps);
@@ -1186,7 +1171,40 @@
       return null;
     }
 
-    const unitIds = (opts.unitIds && opts.unitIds.length) ? opts.unitIds : (currentQ.unitId ? [currentQ.unitId] : [resolveDefaultUnitId(typeof opts !== "undefined" && opts ? opts.grade : null)]);
+    // 원리·전략 연산의 '다른 유형 교체(type)'는 같은 주제 내 다른 풀이 전략(또는 같은 학년 다른 주제)으로 안전 교체
+    if (currentQ.isPrincipleDrill && currentQ.drillTopicId && MathBank.principleDrill && MathBank.principleDrill.hasTopic(currentQ.drillTopicId)) {
+      const topic = MathBank.principleDrill.getTopic(currentQ.drillTopicId);
+      const validIds = (topic && Array.isArray(topic.strategies)) ? topic.strategies.map(function (s) { return s.id; }) : [];
+      const curStrats = String(currentQ.principleStrategy || '').split('+').filter(Boolean);
+      let nextSpec = { drillTopicId: currentQ.drillTopicId, principleStrategy: currentQ.principleStrategy || '' };
+
+      if (currentQ.compareMode && validIds.length >= 3) {
+        const others = validIds.filter(function (id) { return curStrats.indexOf(id) === -1; });
+        const keepOne = curStrats[0] || validIds[0];
+        const nextTwo = [keepOne, rng.pick(others)];
+        nextSpec.principleStrategy = nextTwo.join('+');
+      } else if (!currentQ.compareMode && validIds.length >= 2) {
+        const others = validIds.filter(function (id) { return curStrats.indexOf(id) === -1; });
+        nextSpec.principleStrategy = others.length ? rng.pick(others) : validIds[0];
+      } else if (topic) {
+        const sameGradeTopics = MathBank.principleDrill.getTopicsByGrade(topic.grade).filter(function (t) { return t.id !== topic.id; });
+        if (sameGradeTopics.length) {
+          const altTopic = rng.pick(sameGradeTopics);
+          nextSpec.drillTopicId = altTopic.id;
+          nextSpec.principleStrategy = (altTopic.strategies && altTopic.strategies[0]) ? altTopic.strategies[0].id : '';
+        }
+      }
+      const nextP = MathBank.principleDrill.makeVariant(nextSpec, rng, usedFps);
+      if (nextP) {
+        nextP.kind = 'principle';
+        nextP.isPrincipleDrill = true;
+        nextP.grade = currentQ.grade || (topic ? topic.grade : 1);
+        nextP.layoutWidth = 'full';
+        return nextP;
+      }
+    }
+
+    const unitIds = (opts.unitIds && opts.unitIds.length) ? opts.unitIds : (currentQ.unitId ? [currentQ.unitId] : [resolveDefaultUnitId(typeof opts !== 'undefined' && opts ? opts.grade : null)]);
     const pool = getTemplates({ unitIds: unitIds, unitLessonMap: opts.unitLessonMap || null });
     if (!pool.length) return null;
     const curGroup = currentQ.patternGroup || classifyTemplatePatternGroup(currentQ);
@@ -1300,15 +1318,11 @@
     return groups;
   }
 
-  
-  /* =========================================================
-     v4 통합 출제: 연산 + 원리연산 + 단원 + 오답을 하나의 A4 학습지로 결합
-     ========================================================= */
+  /* v4 통합 출제: 연산 + 원리연산 + 단원 + 오답을 하나의 A4 학습지로 결합 */
   function buildUnifiedSheetRound(opts) {
     opts = opts || {};
     const grade = Number(opts.grade || 1);
     const seed = opts.seed || MathBank.prng.makeCode('UNI');
-    const rng = MathBank.prng.create(seed);
     const sharedUsedFps = opts.sharedUsedFps || {};
     const blocks = [];
 
@@ -1330,21 +1344,25 @@
       });
     }
 
-    // 2) 원리·전략 연산 블록 (선택)
+    // 2) 원리·전략 연산 블록 (선택 · 요청 문항 수 정확히 반영)
     const pCfg = opts.principle || null;
     if (pCfg && Number(pCfg.count) > 0 && pCfg.topicId && MathBank.principleDrill) {
-      const pBatch = MathBank.principleDrill.buildBatch({
+      const wantP = Math.max(1, Math.min(12, Number(pCfg.count)));
+      const pTopic = MathBank.principleDrill.getTopic(pCfg.topicId);
+      const pRound = MathBank.principleDrill.buildRound({
         topicId: pCfg.topicId,
         strategyIds: pCfg.strategyIds || [],
         compareMode: !!pCfg.compareMode,
         showExample: false,
-        count: Number(pCfg.count),
-        roundsCount: 1,
-        seed: seed + '-P'
+        count: Math.max(2, wantP),
+        roundNo: 1,
+        seed: seed + '-P',
+        sharedUsedFps: sharedUsedFps
       });
-      const pQs = (pBatch && pBatch[0] && pBatch[0].questions) || [];
+      const pQs = ((pRound && pRound.questions) || []).slice(0, wantP);
       pQs.forEach(function (q) {
         q.kind = 'principle';
+        q.grade = (pTopic && pTopic.grade) ? Number(pTopic.grade) : grade;
         q.isPrincipleDrill = true;
         q.sectionLabel = '원리연산';
         q.layoutWidth = 'full';
@@ -1397,7 +1415,7 @@
           const srcQ = w && (w.lastQuestion || w.question);
           if (!srcQ) return;
           const copy = JSON.parse(JSON.stringify(srcQ));
-          copy.kind = copy.drillTopicId ? 'calc' : 'unit';
+          copy.kind = copy.isPrincipleDrill ? 'principle' : (copy.drillTopicId ? 'calc' : 'unit');
           copy.sectionLabel = '오답복습';
           copy._reviewTag = w.status === 'unsure' ? '△ 복습' : '✕ 복습';
           blocks.push(copy);
@@ -1408,7 +1426,7 @@
           sharedUsedFps: sharedUsedFps
         });
         ((revSet && revSet.questions) || []).forEach(function (q) {
-          q.kind = q.drillTopicId ? 'calc' : 'unit';
+          q.kind = q.isPrincipleDrill ? 'principle' : (q.drillTopicId ? 'calc' : 'unit');
           q.sectionLabel = '오답복습';
           q._reviewTag = q._reviewTag || '✕ 복습';
           blocks.push(q);

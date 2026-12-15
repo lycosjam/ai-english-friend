@@ -21,7 +21,7 @@
   <!-- 공용 math-bank 도판 & 문제카드 CSS 통일 로드 -->
   <link rel="stylesheet" href="../math-bank/css/visuals-base.css?v=20261213h" />
   <link rel="stylesheet" href="../math-bank/css/visuals-var.css?v=20261213h" />
-  <link rel="stylesheet" href="../math-bank/css/visuals-drill.css?v=20261213h" />
+  <link rel="stylesheet" href="../math-bank/css/visuals-drill.css?v=20261215c" />
   <link rel="stylesheet" href="../math-bank/css/problem-card.css?v=20261213h" />
   <link rel="stylesheet" href="./css/quiz-unified.css?v=20261212i" />
   <link rel="stylesheet" href="./css/playground.css?v=20261215d" />
@@ -120,7 +120,7 @@
         </div>
       </div>
 
-      <!-- 중앙 토스트 / 캐쉬 획득 팝업 레이어 (HUD 바로 아래 자동 배치 · 겹침 0%) -->
+      <!-- 중앙 토스트 / 캐쉬 획득 팝업 레이어 -->
       <div id="fx-toast-layer" aria-live="polite"></div>
     </header>
 
@@ -135,7 +135,7 @@
       </div>
     </div>
 
-    <!-- 하단 컨트롤 독 (좌: 조이스틱 / 중: 보유 무기 슬롯 / 우: 점프) -->
+    <!-- 하단 컨트롤 독 -->
     <footer id="hud-controls">
       <div class="ctrl-col ctrl-left">
         <div class="joystick-base" id="joystick-base" aria-label="이동 조이스틱">
@@ -145,7 +145,6 @@
       </div>
 
       <div class="ctrl-col ctrl-center">
-        <!-- 보유 무기 빠른 교체 팝오버 -->
         <div class="weapon-drawer is-hidden" id="weapon-drawer" role="dialog" aria-label="보유 무기 교체">
           <div class="wd-title">⚔️ 보유 무기 교체 (채굴 타격수)</div>
           <div class="wd-list" id="weapon-drawer-list"></div>
@@ -167,7 +166,7 @@
     </footer>
   </div>
 
-  <!-- 모달 루트 (퀴즈 / 꾸미기 가게 / 보상 상자 / 부모 확인 / 부모 설정 / 3D 라이브 돌봄 HUD) -->
+  <!-- 모달 루트 -->
   <div id="world-modal-root"></div>
 
   <!-- 1) 통합 math-bank 공용 코어 · 단원학습 · 멀티 가족 Firebase 동기화 연동 (C안) -->
@@ -181,17 +180,18 @@
   <script src="../math-bank/js/core/visuals-drill.js?v=20261213h"></script>
   <script src="../math-bank/js/core/problem-card.js?v=20261213h"></script>
   <script src="../math-bank/js/core/drill-bank.js?v=20261213h"></script>
-  <script src="../math-bank/js/core/engine.js?v=20261213h"></script>
+  <script src="../math-bank/js/core/drill-principle.js?v=20261213h"></script>
+  <script src="../math-bank/js/core/engine.js?v=20261215c"></script>
   <script src="../math-bank/js/core/grade-loader.js?v=20261213h"></script>
   <script src="../math-bank/js/core/speech.js?v=20261213h"></script>
-  <script src="../math-bank/js/core/interop-api.js?v=20261213h"></script>
+  <script src="../math-bank/js/core/interop-api.js?v=20261215c"></script>
   <script src="../math-bank/js/data/firebase-config.js?v=20261213h"></script>
   <script src="../math-bank/js/data/state.js?v=20261213j"></script>
   <script type="module" src="../math-bank/js/data/family-auth.js?v=20261213h"></script>
   <script type="module" src="../math-bank/js/data/firebase-sync.js?v=20261213h"></script>
-  <script src="./js/bank-bridge.js?v=20261213j"></script>
+  <script src="./js/bank-bridge.js?v=20261215c"></script>
 
-  <!-- 2) 영웅·장비 데이터·오디오·2D 아이콘·3D 영웅 리그 + 마블 12인 & 양팔 버그 수정 확장 -->
+  <!-- 2) 영웅·장비 데이터·오디오·2D 아이콘·3D 영웅 리그 + 마블 12인 확장 -->
   <script src="./js/myth-data.js"></script>
   <script src="./js/marvel-data.js?v=20261213b"></script>
   <script src="./js/myth-audio.js"></script>
@@ -201,7 +201,7 @@
   <script type="module" src="./js/marvel-3d.js?v=20261213b"></script>
 
   <!-- 3) 3D 월드맵 탐험 · 연산/상식 던전 · 포켓몬 배틀 · 포켓몬 야외 놀이터 · 상점/가챠/부모설정 모듈 -->
-  <script src="./js/stages.js?v=20261213h"></script>
+  <script src="./js/stages.js?v=20261215c"></script>
   <script src="./js/quiz-pool-loader.js?v=20261213j"></script>
   <script src="./js/desert-bank.js?v=20261213n"></script>
   <script src="./js/state.js?v=20261215c"></script>
@@ -211,7 +211,7 @@
   <script type="module" src="./js/playground-ui.js?v=20261215g"></script>
   <script type="module" src="./merge-rpg/js/merge-main.js?v=20261214b"></script>
   <script src="./js/quiz.js?v=20261215f"></script>
-  <script src="./js/quiz-unified.js?v=20261215f"></script>
+  <script src="./js/quiz-unified.js?v=20261215h"></script>
   <script src="./js/shop-wardrobe.js?v=20261213a"></script>
   <script src="./js/shop-gacha.js?v=20261209r"></script>
   <script src="./js/parent-settings-quiz.js?v=20261213n"></script>
