@@ -114,7 +114,7 @@
       misconception: true,
       misconceptionCode: 'MID_ZERO_OMIT_4D',
       patternType: 'error-diag',
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       generate: function (rng, ctx) {
         const name = H.pickName(rng);
         const th = rng.int(2, 9);
@@ -131,7 +131,7 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l3',
           prompt: H.withJosa(name, '이/가') + ' <b>"' + word + '"</b>' + numJosa(ans, '을/를') + ' 숫자로 <b>' + wrongDrop + '</b>' + jRago + ' 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
           speechText: word + numJosa(ans, '을/를') + ' 숫자로 바르게 쓴 것은 어느 것인가요?',
-          visual: { type: 'base10-4digit', th: th, h: 0, t: t, o: o },
+          visual: { type: 'base10-4digit', th: th, h: 0, t: t, o: o, fullWidth: true },
           inputType: 'choice',
           choices: choices,
           answer: String(ans),

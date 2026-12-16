@@ -1,7 +1,7 @@
 /* =========================================================
-   js/bank-helpers.js · 초등 1·2학년 변형·오개념 문제은행 공통 헬퍼
+   js/core/bank-helpers.js · 초등 1·2학년 변형·오개념 문제은행 공통 헬퍼
    - 중복 어휘/조사/오답 생성 코드를 중앙화해 variants/*.js 토큰 크기 절감
-   - 오개념 기반 선다형 생성(buildConceptChoices, buildNumChoices)
+   - 오개념 기반 선다형 생성(buildConceptChoices, buildNumChoices) + 조사 정규화 중복 방지
    - 변형/오개념 메타데이터 표준 등록(makeVariant, registerVariants)
    ========================================================= */
 (function (global) {
@@ -78,13 +78,25 @@
     return rng.shuffle(pool).slice(0, Math.max(1, count));
   }
 
+  function choiceDedupKey(s) {
+    return String(s == null ? '' : s)
+      .replace(/([0-9가-힣])[과와]\s/g, '$1& ')
+      .replace(/\s+/g, '')
+      .trim();
+  }
+
   /* 정답 + 대표 오개념(misconceptions)을 최우선으로 배치한 4지선다 */
   function buildConceptChoices(rng, correct, misconceptions, fallbacks) {
     const out = [String(correct)];
+    const seen = [choiceDedupKey(correct)];
     function pushList(list) {
       (list || []).forEach(function (item) {
         const s = String(item == null ? '' : item).trim();
-        if (s && out.indexOf(s) === -1 && out.length < 4) out.push(s);
+        const k = choiceDedupKey(s);
+        if (s && seen.indexOf(k) === -1 && out.length < 4) {
+          seen.push(k);
+          out.push(s);
+        }
       });
     }
     pushList(misconceptions);

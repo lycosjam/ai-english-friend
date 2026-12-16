@@ -296,6 +296,7 @@
     for (let attempt = 0; attempt < tries; attempt++) {
       const q = tpl.generate(rng, ctx || {});
       if (!q) continue;
+      if (MathBank.ko && typeof MathBank.ko.fixQuestion === 'function') MathBank.ko.fixQuestion(q);
       q.templateId = tpl.id;
       q.unitId = tpl.unitId;
       q.lessonId = q.lessonId || (ctx && ctx.lessonId) || tpl.lessonId || '';
