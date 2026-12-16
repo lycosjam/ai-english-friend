@@ -1,6 +1,7 @@
 /* =========================================================
-   js/variants/1-2-u4-lv34.js · 1학년 2학기 4단원 [덧셈과 뺄셈(2)] 변형·오개념 Lv.3~4 (5종)
-   - 선행 금지: 두 자리 수끼리 받아올림·받아내림 금지 (한 자리+한 자리, 십몇−한 자리까지), ×·÷ 금지
+   grades/g1/variants/1-2-u4-lv34.js · 1학년 2학기 4단원 [덧셈과 뺄셈(2)] 변형·오개념 Lv.3~4 (5종)
+   - 2022 개정 동아출판 1-2 기준: 받아올림 (몇)+(몇), 여러 가지 덧셈, 받아내림 (십몇)−(몇), 여러 가지 뺄셈
+   - 선행 금지: 세로셈, 두 자리 수끼리 받아올림·받아내림, ×·÷ 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -54,7 +55,7 @@
     },
     {
       id: 'u12_4_v3_trap_extra_three',
-      lessonIds: ['1-2-u4-l3', '1-2-u4-l7'],
+      lessonIds: ['1-2-u4-l2', '1-2-u4-l7'],
       level: 3,
       patternType: 'extra-info',
       layoutWidth: 'full',
@@ -95,7 +96,7 @@
     },
     {
       id: 'u12_4_v3_compare_bar_sub',
-      lessonIds: ['1-2-u4-l7'],
+      lessonIds: ['1-2-u4-l4', '1-2-u4-l7'],
       level: 3,
       patternType: 'reverse-word',
       layoutWidth: 'full',
@@ -138,7 +139,7 @@
     /* ==================== Lv.4 심화변형 (2종) ==================== */
     {
       id: 'u12_4_v4_balance_chain',
-      lessonIds: ['1-2-u4-l6', '1-2-u4-l7'],
+      lessonIds: ['1-2-u4-l3', '1-2-u4-l7'],
       level: 4,
       patternType: 'cross-inference',
       layoutWidth: 'full',
@@ -177,7 +178,7 @@
     },
     {
       id: 'u12_4_v4_card_carry_pairs',
-      lessonIds: ['1-2-u4-l1', '1-2-u4-l7'],
+      lessonIds: ['1-2-u4-l2', '1-2-u4-l3', '1-2-u4-l7'],
       level: 4,
       patternType: 'case-count',
       layoutWidth: 'full',

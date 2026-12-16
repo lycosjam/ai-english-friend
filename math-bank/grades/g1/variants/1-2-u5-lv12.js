@@ -1,5 +1,7 @@
 /* =========================================================
-   js/variants/1-2-u5-lv12.js · 1학년 2학기 5단원 [규칙 찾기] 변형·오개념 Lv.1~2 (8종)
+   grades/g1/variants/1-2-u5-lv12.js · 1학년 2학기 5단원 [규칙 찾기] 변형·오개념 Lv.1~2 (8종)
+   - 2022 개정 동아출판 1-2 기준 7차시 체계 매핑:
+     l1(규칙 찾기), l2(규칙 만들기1), l3(규칙 만들기2), l4(수 배열), l5(수 배열표), l6(여러 가지 방법), l7(문제 해결)
    - 선행 금지: 등차 외 복잡한 규칙, ×·÷ 기호, 곱셈표, 100 초과 수 절대 금지
    ========================================================= */
 (function (global) {
@@ -18,7 +20,7 @@
     /* ==================== Lv.1 기본변형 (4종) ==================== */
     {
       id: 'u12_5_v1_repr_shape_pat_next',
-      lessonIds: ['1-2-u5-l1', '1-2-u5-l2'],
+      lessonIds: ['1-2-u5-l1', '1-2-u5-l3'],
       level: 1,
       patternType: 'repr-switch',
       layoutWidth: 'full',
@@ -49,7 +51,7 @@
     },
     {
       id: 'u12_5_v1_repr_num_skip_pat',
-      lessonIds: ['1-2-u5-l3', '1-2-u5-l4'],
+      lessonIds: ['1-2-u5-l4'],
       level: 1,
       patternType: 'repr-switch',
       layoutWidth: 'full',
@@ -63,7 +65,7 @@
         const choices = H.buildNumChoices(rng, ans, [ans + 1, ans - 1, ans + step], { min: 1, max: 99 });
         return {
           fp: 'u12_5_v1_nsp_' + step + '_' + start + '_' + blankIdx,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u5-l3',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u5-l4',
           prompt: '일정한 규칙으로 커지는 수 배열입니다. 빈칸에 알맞은 수는 얼마인가요?',
           speechText: '일정한 규칙으로 커지는 수 배열의 빈칸에 알맞은 수는 얼마인가요?',
           visual: { type: 'number-strip', cells: cells },
@@ -83,7 +85,7 @@
     },
     {
       id: 'u12_5_v1_misc_abb_as_ab',
-      lessonIds: ['1-2-u5-l1', '1-2-u5-l2'],
+      lessonIds: ['1-2-u5-l1', '1-2-u5-l2', '1-2-u5-l3'],
       level: 1,
       misconception: true,
       misconceptionCode: 'PAT_ABB_AS_AB',
@@ -118,7 +120,7 @@
     },
     {
       id: 'u12_5_v1_misc_chart_dir_swap',
-      lessonIds: ['1-2-u5-l4'],
+      lessonIds: ['1-2-u5-l5'],
       level: 1,
       misconception: true,
       misconceptionCode: 'CHART_DIR_SWAP',
@@ -134,7 +136,7 @@
         const choices = H.buildNumChoices(rng, ans, [wrongSwap, c - 10, c + 11], { min: 1, max: 100 });
         return {
           fp: 'u12_5_v1_cds_' + c,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u5-l4',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u5-l5',
           prompt: '100 수 배열표 조각입니다. ' + H.withJosa(name, '이/가') + ' 아래로 한 칸 내려가면 1 커진다고 생각해 <b>' + wrongSwap + '</b>이라고 틀렸습니다. <b>?</b>에 알맞은 수는 얼마인가요?',
           speechText: '100 수 배열표 조각에서 ' + c + '의 바로 아래 칸에 알맞은 수는 얼마인가요?',
           visual: {
@@ -163,7 +165,7 @@
     /* ==================== Lv.2 유형변형 (4종) ==================== */
     {
       id: 'u12_5_v2_misc_broken_cell',
-      lessonIds: ['1-2-u5-l1', '1-2-u5-l2'],
+      lessonIds: ['1-2-u5-l2', '1-2-u5-l3'],
       level: 2,
       misconception: true,
       misconceptionCode: 'PAT_BROKEN_CELL_MISS',
@@ -172,7 +174,6 @@
       generate: function (rng, ctx) {
         const pair = rng.shuffle(SHAPES).slice(0, 2);
         const A = pair[0], B = pair[1];
-        // A B A B A B A B -> break index 4, 5, or 6 (1-indexed: 5, 6, 7)
         const breakIdx = rng.pick([4, 5, 6]);
         const items = [];
         for (let i = 0; i < 8; i++) {
@@ -184,7 +185,7 @@
         const choices = H.buildNumChoices(rng, pos, [pos - 1, pos + 1, 2], { min: 1, max: 8, unit: '번째' });
         return {
           fp: 'u12_5_v2_bc_' + A.shape + '_' + breakIdx,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u5-l2',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u5-l3',
           prompt: '규칙에 어긋난 모양이 <b>딱 1개</b> 숨어 있습니다. 왼쪽에서 <b>몇 번째</b> 칸이 규칙에 어긋났나요?',
           speechText: '규칙에 어긋난 모양은 왼쪽에서 몇 번째 칸인가요?',
           visual: { type: 'pattern-strip', items: items },
@@ -194,7 +195,7 @@
           answerDisplay: pos + '번째',
           hints: [
             '앞쪽부터 규칙을 보면 ' + A.name + '와 ' + B.name + '가 번갈아 나와요.',
-            '앞쪽만 보지 말고 끝까지 하나씩 짚어 확인해 보세요.',
+            '끝까지 하나씩 짚어 확인해 보세요.',
             '왼쪽에서 ' + pos + '번째 칸이 규칙과 다르게 놓여 있어요!'
           ],
           explanation: A.name + ', ' + B.name + '가 번갈아 나와야 하는데 왼쪽에서 ' + pos + '번째 칸이 어긋났습니다.',
@@ -203,52 +204,44 @@
       }
     },
     {
-      id: 'u12_5_v2_misc_chart_diag',
-      lessonIds: ['1-2-u5-l4'],
+      id: 'u12_5_v2_misc_code_swap',
+      lessonIds: ['1-2-u5-l6'],
       level: 2,
       misconception: true,
-      misconceptionCode: 'CHART_DIAG_AS_10',
+      misconceptionCode: 'RULE_CODE_MAP_SWAP',
       patternType: 'error-diag',
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       generate: function (rng, ctx) {
         const name = H.pickName(rng);
-        const row = rng.int(1, 6);
-        const col = rng.int(1, 6);
-        const start = row * 10 + col;
-        const ans = start + 22; // +11 twice
-        const wrong10 = start + 20;
-        const choices = H.buildNumChoices(rng, ans, [wrong10, start + 18, start + 12], { min: 11, max: 100 });
+        const pair = rng.shuffle(SHAPES).slice(0, 2);
+        const A = pair[0], B = pair[1];
+        const items = [A, B, B, A, B, B];
+        const ans = '2, 5, 5, 2, 5, 5';
+        const wrongSwap = '5, 2, 2, 5, 2, 2';
+        const choices = H.buildConceptChoices(rng, ans, [wrongSwap, '2, 5, 2, 5, 2, 5', '2, 2, 5, 2, 2, 5']);
         return {
-          fp: 'u12_5_v2_cd_' + start,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u5-l4',
-          prompt: '100 수 배열표에서 오른쪽 아래 대각선 방향 조각입니다. ' + H.withJosa(name, '이/가') + ' 10씩 커진다고 생각해 <b>' + wrong10 + '</b>이라고 틀렸습니다. <b>★</b>에 알맞은 수는 얼마인가요?',
-          speechText: '100 수 배열표의 대각선 조각에서 별에 알맞은 수는 얼마인가요?',
-          visual: {
-            type: 'chart-puzzle',
-            title: '대각선 규칙 조각',
-            cells: [
-              [{ val: start, highlight: true }, null, null],
-              [null, start + 11, null],
-              [null, null, '★']
-            ]
-          },
+          fp: 'u12_5_v2_cs_' + A.shape + '_' + B.shape,
+          lessonId: (ctx && ctx.lessonId) || '1-2-u5-l6',
+          prompt: A.name + '를 <b>2</b>, ' + B.name + '를 <b>5</b>로 바꾸어 나타내기로 했는데 ' + H.withJosa(name, '이/가') + ' 두 숫자를 거꾸로 넣어 <b>' + wrongSwap + '</b>라고 틀렸습니다. 바르게 나타낸 것은 어느 것인가요?',
+          speechText: A.name + '를 2, ' + B.name + '를 5로 바꾸어 바르게 나타낸 것을 고르세요.',
+          visual: { type: 'pattern-strip', items: items },
           inputType: 'choice',
           choices: choices,
-          answer: String(ans),
-          answerDisplay: String(ans),
+          answer: ans,
+          answerDisplay: ans,
           hints: [
-            '오른쪽 아래 대각선으로 한 칸 가면 아래로 10, 오른쪽으로 1 커져서 모두 11씩 커져요!',
-            start + ' → ' + (start + 11) + ' (11 커짐)',
-            (start + 11) + ' + 11 = ' + ans + '이에요.'
+            '첫 번째 모양 ' + A.name + '는 2, 두 번째·세 번째 ' + B.name + '는 5로 바꾸어야 해요.',
+            '한 마디는 2, 5, 5예요.',
+            '따라서 ' + ans + '이에요!'
           ],
-          explanation: '오른쪽 아래 대각선으로 1칸 이동할 때마다 11씩 커지므로 ' + (start + 11) + ' + 11 = ' + ans + '입니다.',
-          parentTip: '대각선 이동을 +10으로 착각하지 않도록 "아래로 +10, 오른쪽으로 +1 = +11"로 나누어 설명해 주세요.'
+          explanation: A.name + '→2, ' + B.name + '→5로 차례대로 바꾸면 ' + ans + '입니다.',
+          parentTip: '익힘책 78~79쪽(규칙을 수로 나타내기)에서 약속한 기호·숫자를 거꾸로 대응하는 실수를 교정해 주세요.'
         };
       }
     },
     {
       id: 'u12_5_v2_misc_compound_pat',
-      lessonIds: ['1-2-u5-l2', '1-2-u5-l5'],
+      lessonIds: ['1-2-u5-l3', '1-2-u5-l7'],
       level: 2,
       misconception: true,
       misconceptionCode: 'COMPOUND_PAT_ONE_SIDE',
@@ -256,7 +249,6 @@
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const name = H.pickName(rng);
-        // Shape alternates (circle, square), Color repeats (red, blue, green) -> at idx 6: shape=circle, color=red; at idx 7: shape=square, color=blue
         const idx = rng.pick([5, 6, 7]);
         const shapes = ['circle', 'square'];
         const shapeNames = { circle: '동그라미', square: '네모' };
@@ -273,13 +265,14 @@
         const ansShape = shapeNames[shapes[idx % 2]];
         const ansCol = cols[idx % 3].name;
         const ans = ansCol + ' ' + ansShape;
-        const wrongShapeOnly = cols[(idx + 1) % 3].name + ' ' + ansShape;
-        const wrongColOnly = ansCol + ' ' + shapeNames[shapes[(idx + 1) % 2]];
-        const wrongBoth = cols[(idx + 2) % 3].name + ' ' + shapeNames[shapes[(idx + 1) % 2]];
-        const choices = H.buildConceptChoices(rng, ans, [wrongShapeOnly, wrongColOnly, wrongBoth]);
+        const choices = H.buildConceptChoices(rng, ans, [
+          cols[(idx + 1) % 3].name + ' ' + ansShape,
+          ansCol + ' ' + shapeNames[shapes[(idx + 1) % 2]],
+          cols[(idx + 2) % 3].name + ' ' + shapeNames[shapes[(idx + 1) % 2]]
+        ]);
         return {
           fp: 'u12_5_v2_cp_' + idx,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u5-l5',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u5-l7',
           prompt: H.withJosa(name, '이/가') + ' 모양 규칙만 보고 색깔 규칙을 놓쳐 틀렸습니다. 모양과 색깔 규칙을 <b>모두</b> 맞춘 <b>?</b>의 모양은 무엇인가요?',
           speechText: '모양과 색깔 규칙을 모두 따랐을 때 물음표에 알맞은 것은 무엇인가요?',
           visual: { type: 'pattern-strip', items: items },
@@ -288,8 +281,7 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            '모양은 (동그라미, 네모)가 2개씩 반복돼요.',
-            '색깔은 (빨간, 파란, 초록)이 3개씩 반복돼요.',
+            '모양은 (동그라미, 네모)가 2개씩, 색깔은 (빨간, 파란, 초록)이 3개씩 반복돼요.',
             '두 규칙을 함께 적용하면 ' + ans + '이에요!'
           ],
           explanation: '모양(2개 반복)은 ' + ansShape + ', 색깔(3개 반복)은 ' + ansCol + '이므로 ' + ans + '입니다.',
@@ -299,7 +291,7 @@
     },
     {
       id: 'u12_5_v2_backward_skip_pat',
-      lessonIds: ['1-2-u5-l3', '1-2-u5-l4'],
+      lessonIds: ['1-2-u5-l4'],
       level: 2,
       patternType: 'blank-shift',
       layoutWidth: 'full',
@@ -313,7 +305,7 @@
         const choices = H.buildNumChoices(rng, ans, [ans + step, ans - 1, ans + 1], { min: 1, max: 99 });
         return {
           fp: 'u12_5_v2_bsp_' + step + '_' + start + '_' + blankIdx,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u5-l3',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u5-l4',
           prompt: '규칙에 따라 작아지는 수 배열입니다. 빈칸에 알맞은 수는 얼마인가요?',
           speechText: '규칙에 따라 작아지는 수 배열의 빈칸에 알맞은 수는 얼마인가요?',
           visual: { type: 'number-strip', cells: cells },
@@ -323,7 +315,6 @@
           answerDisplay: String(ans),
           hints: [
             '수가 오른쪽으로 갈수록 ' + step + '씩 작아지고 있어요.',
-            seq[blankIdx - 1] + '에서 ' + step + '을 빼 보세요.',
             seq[blankIdx - 1] + ' − ' + step + ' = ' + ans + '이에요.'
           ],
           explanation: step + '씩 작아지는 규칙이므로 빈칸은 ' + ans + '입니다.',

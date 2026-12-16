@@ -1,5 +1,6 @@
 /* =========================================================
-   js/variants/1-2-u1-lv34.js · 1학년 2학기 1단원 [100까지의 수] 변형·오개념 Lv.3~4 (5종)
+   grades/g1/variants/1-2-u1-lv34.js · 1학년 2학기 1단원 [100까지의 수] 변형·오개념 Lv.3~4 (5종)
+   - 2022 개정 동아출판 1-2 기준: l1(60~90), l2(99까지의 수), l3(수를 넣어 이야기), l4(수의 순서·100), l5(크기 비교), l6(짝수·홀수), l7(문제 해결)
    - 선행 금지: 100 초과의 수(정답·문제 범위), 100 제외 세 자리 수, ×·÷ 금지
    ========================================================= */
 (function (global) {
@@ -16,10 +17,10 @@
       patternType: 'composite-interpret',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
-        const row = rng.int(5, 7); // 51..78
+        const row = rng.int(5, 7);
         const col = rng.int(2, 8);
         const topLeft = row * 10 + col;
-        const ans = topLeft + 21; // down 2 (+20), right 1 (+1) <= 99
+        const ans = topLeft + 21;
         const choices = H.buildNumChoices(rng, ans, [topLeft + 12, topLeft + 20, topLeft + 11], { min: 50, max: 100 });
         return {
           fp: 'u12_1_v3_cdp_' + topLeft,
@@ -58,7 +59,7 @@
       generate: function (rng, ctx) {
         const t1 = rng.int(5, 7);
         const o1 = rng.int(12, 18);
-        const v1 = t1 * 10 + o1; // 62..88
+        const v1 = t1 * 10 + o1;
         const t2 = t1 + 1;
         const o2Pool = [];
         for (let k = 1; k <= 9; k++) if (t2 * 10 + k !== v1) o2Pool.push(k);
@@ -97,7 +98,7 @@
     },
     {
       id: 'u12_1_v3_secret_even_odd',
-      lessonIds: ['1-2-u1-l5', '1-2-u1-l7'],
+      lessonIds: ['1-2-u1-l5', '1-2-u1-l6', '1-2-u1-l7'],
       level: 3,
       patternType: 'condition-filter',
       layoutWidth: 'half',
@@ -141,7 +142,7 @@
     /* ==================== Lv.4 심화변형 (2종) ==================== */
     {
       id: 'u12_1_v4_card_even_max',
-      lessonIds: ['1-2-u1-l5', '1-2-u1-l7'],
+      lessonIds: ['1-2-u1-l6', '1-2-u1-l7'],
       level: 4,
       patternType: 'cross-inference',
       layoutWidth: 'half',
@@ -177,7 +178,7 @@
     },
     {
       id: 'u12_1_v4_count_even_range',
-      lessonIds: ['1-2-u1-l7'],
+      lessonIds: ['1-2-u1-l6', '1-2-u1-l7'],
       level: 4,
       patternType: 'case-count',
       layoutWidth: 'half',

@@ -1,5 +1,6 @@
 /* =========================================================
-   js/variants/1-2-u1-lv12.js · 1학년 2학기 1단원 [100까지의 수] 변형·오개념 Lv.1~2 (8종)
+   grades/g1/variants/1-2-u1-lv12.js · 1학년 2학기 1단원 [100까지의 수] 변형·오개념 Lv.1~2 (8종)
+   - 2022 개정 동아출판 1-2 기준: l1(60~90), l2(99까지의 수), l3(수를 넣어 이야기), l4(수의 순서·100), l5(크기 비교), l6(짝수·홀수), l7(문제 해결)
    - 선행 금지: 100 초과의 수(정답·문제 범위), 100 제외 세 자리 수, ×·÷ 금지
    ========================================================= */
 (function (global) {
@@ -11,12 +12,12 @@
     /* ==================== Lv.1 기본변형 (4종) ==================== */
     {
       id: 'u12_1_v1_repr_chart_cross',
-      lessonIds: ['1-2-u1-l3', '1-2-u1-l4'],
+      lessonIds: ['1-2-u1-l4'],
       level: 1,
       patternType: 'repr-switch',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
-        const row = rng.int(5, 8); // 52..88
+        const row = rng.int(5, 8);
         const col = rng.int(2, 8);
         const c = row * 10 + col;
         const askUp = rng.bool();
@@ -63,7 +64,7 @@
         const choices = H.buildNumChoices(rng, n, [o * 10 + t, n - 10, Math.min(100, n + 10)], { min: 10, max: 100 });
         return {
           fp: 'u12_1_v1_t100_' + n,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u1-l1',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u1-l2',
           prompt: '수 모형이 나타내는 수는 얼마인가요?',
           speechText: '수 모형이 나타내는 수는 얼마인가요?',
           visual: { type: 'tens-ones', tens: t, ones: o, labels: true },
@@ -119,7 +120,7 @@
     },
     {
       id: 'u12_1_v1_misc_place_concat',
-      lessonIds: ['1-2-u1-l1', '1-2-u1-l2'],
+      lessonIds: ['1-2-u1-l2', '1-2-u1-l3'],
       level: 1,
       misconception: true,
       misconceptionCode: 'PLACE_CONCAT_708',
@@ -136,7 +137,7 @@
         const choices = H.buildConceptChoices(rng, String(ans), [String(wrongSwap), String(t * 10), String(t + o)], [String(ans - 1), String(Math.min(100, ans + 1))]);
         return {
           fp: 'u12_1_v1_pc_' + t + '_' + o,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u1-l2',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u1-l3',
           prompt: H.withJosa(name, '이/가') + ' <b>' + (t * 10) + '과 ' + o + '만큼인 수</b>를 <b>' + wrongSwap + '</b>이라고 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
           speechText: (t * 10) + '과 ' + o + '만큼인 수를 바르게 쓴 것은 어느 것인가요?',
           visual: { type: 'tens-ones', tens: t, ones: o, labels: true },
@@ -158,7 +159,7 @@
     /* ==================== Lv.2 유형변형 (4종) ==================== */
     {
       id: 'u12_1_v2_misc_zero_card',
-      lessonIds: ['1-2-u1-l5'],
+      lessonIds: ['1-2-u1-l5', '1-2-u1-l7'],
       level: 2,
       misconception: true,
       misconceptionCode: 'ZERO_LEADING_CARD',
@@ -193,7 +194,7 @@
     },
     {
       id: 'u12_1_v2_misc_even_odd_tens',
-      lessonIds: ['1-2-u1-l6', '1-2-u1-l7'],
+      lessonIds: ['1-2-u1-l6'],
       level: 2,
       misconception: true,
       misconceptionCode: 'EVEN_ODD_TENS_ERROR',
@@ -202,13 +203,12 @@
       generate: function (rng, ctx) {
         const name = H.pickName(rng);
         const askEven = rng.bool();
-        // Create trap numbers where tens parity != ones parity
         const evenT = rng.pick([2, 4, 6, 8]);
         const oddT = rng.pick([3, 5, 7, 9]);
         const evenO = rng.pick([2, 4, 6, 8]);
         const oddO = rng.pick([1, 3, 5, 7, 9]);
-        const trapOdd = evenT * 10 + oddO; // looks even by tens, actually odd
-        const trapEven = oddT * 10 + evenO; // looks odd by tens, actually even
+        const trapOdd = evenT * 10 + oddO;
+        const trapEven = oddT * 10 + evenO;
         const ans = askEven ? trapEven : trapOdd;
         const dist1 = askEven ? trapOdd : trapEven;
         const dist2 = askEven ? (rng.pick([4, 6, 8]) * 10 + rng.pick([1, 3, 5, 7, 9])) : (rng.pick([3, 5, 7]) * 10 + rng.pick([0, 2, 4, 6, 8]));
@@ -216,7 +216,7 @@
         const choices = H.buildConceptChoices(rng, String(ans), [String(dist1), String(dist2), String(dist3)], [askEven ? '31' : '42', askEven ? '57' : '64', askEven ? '79' : '86']);
         return {
           fp: 'u12_1_v2_eo_' + (askEven ? 'E' : 'O') + '_' + ans + '_' + dist1,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u1-l7',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u1-l6',
           prompt: H.withJosa(name, '이/가') + ' 십의 자리 숫자만 보고 짝수와 홀수를 골라 틀렸습니다. 다음 중 <b>' + (askEven ? '짝수' : '홀수') + '</b>를 바르게 고르세요.',
           speechText: '다음 수 중에서 ' + (askEven ? '짝수' : '홀수') + '를 고르세요.',
           visual: { type: 'digit-cards', cards: choices.map(Number) },
@@ -236,7 +236,7 @@
     },
     {
       id: 'u12_1_v2_misc_skip_boundary',
-      lessonIds: ['1-2-u1-l3', '1-2-u1-l4'],
+      lessonIds: ['1-2-u1-l4'],
       level: 2,
       misconception: true,
       misconceptionCode: 'SKIP_BOUNDARY_69_70',
@@ -244,14 +244,14 @@
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const name = H.pickName(rng);
-        const tens = rng.int(5, 8); // 59->60, 69->70, 79->80, 89->90
+        const tens = rng.int(5, 8);
         const before = tens * 10 + 9;
         const ans = (tens + 1) * 10;
         const wrongB = String(tens * 10);
         const choices = H.buildConceptChoices(rng, String(ans), [wrongB, String(before + 10), String(ans - 1)], [String(ans + 1), String(before - 1)]);
         return {
           fp: 'u12_1_v2_sb_' + before,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u1-l3',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u1-l4',
           prompt: H.withJosa(name, '이/가') + ' 1씩 커지는 수 줄에서 <b>' + before + '</b> 다음 수를 <b>' + wrongB + '</b>이라고 틀렸습니다. 빈칸에 알맞은 수는 얼마인가요?',
           speechText: before + ' 다음에 오는 수는 얼마인가요?',
           visual: { type: 'number-strip', cells: [before - 2, before - 1, before, null, ans + 1], highlight: [2] },
@@ -271,7 +271,7 @@
     },
     {
       id: 'u12_1_v2_skip_by_5_or_10',
-      lessonIds: ['1-2-u1-l4', '1-2-u1-l6'],
+      lessonIds: ['1-2-u1-l4'],
       level: 2,
       patternType: 'blank-shift',
       layoutWidth: 'full',
@@ -285,7 +285,7 @@
         const choices = H.buildNumChoices(rng, ans, [ans + 1, ans - 1, ans + step], { min: 10, max: 100 });
         return {
           fp: 'u12_1_v2_sk_' + step + '_' + start + '_' + blankIdx,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u1-l6',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u1-l4',
           prompt: '규칙에 따라 뛰어 세기한 수 줄입니다. 빈칸에 알맞은 수는 얼마인가요?',
           speechText: '규칙에 따라 뛰어 세기한 수 줄의 빈칸에 알맞은 수는 얼마인가요?',
           visual: { type: 'number-strip', cells: cells },

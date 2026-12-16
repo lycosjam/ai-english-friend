@@ -1,6 +1,7 @@
 /* =========================================================
-   js/variants/1-2-u4-lv12.js · 1학년 2학기 4단원 [덧셈과 뺄셈(2)] 변형·오개념 Lv.1~2 (8종)
-   - 선행 금지: 두 자리 수끼리 받아올림·받아내림 금지 (한 자리+한 자리, 십몇−한 자리까지), ×·÷ 금지
+   grades/g1/variants/1-2-u4-lv12.js · 1학년 2학기 4단원 [덧셈과 뺄셈(2)] 변형·오개념 Lv.1~2 (8종)
+   - 2022 개정 동아출판 1-2 기준: 받아올림 (몇)+(몇), 여러 가지 덧셈, 받아내림 (십몇)−(몇), 여러 가지 뺄셈
+   - 선행 금지: 세로셈, 두 자리 수끼리 받아올림·받아내림, 세 수 받아올림·받아내림, ×·÷ 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -24,7 +25,7 @@
         const choices = H.buildNumChoices(rng, need, [rem, b, Math.max(1, need - 1)], { min: 1, max: 9 });
         return {
           fp: 'u12_4_v1_ba_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l1',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l2',
           prompt: '<b>10을 만들어 더하기</b> 그림입니다. <b>?</b>에 알맞은 수는 얼마인가요?',
           speechText: a + ' 더하기 ' + b + '를 10을 만들어 더할 때 물음표에 알맞은 수는 얼마인가요?',
           visual: {
@@ -66,7 +67,7 @@
         const choices = H.buildNumChoices(rng, ans, [tenDiff, 10 + (b - o), ans + 1], { min: 1, max: 18 });
         return {
           fp: 'u12_4_v1_bs_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l4',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l5',
           prompt: '<b>10에서 빼기</b> 그림을 보고 <b>' + a + ' − ' + b + '</b>의 값을 구하세요.',
           speechText: a + '를 ' + o + '와 10으로 갈라 10에서 ' + b + '를 빼고 남은 ' + o + '를 더하면 얼마인가요?',
           visual: {
@@ -117,7 +118,7 @@
         );
         return {
           fp: 'u12_4_v1_mbs_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l1',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l2',
           prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' + ' + b + '</b>를 계산하려고 ' + b + '를 ' + badS1 + '과 ' + badS2 + '로 잘못 갈랐습니다. ' + a + '과 더해 <b>10</b>이 되도록 ' + b + '를 바르게 가른 것은 어느 것인가요?',
           speechText: a + ' 더하기 ' + b + '에서 10을 만들려면 ' + b + '를 어떤 두 수로 갈라야 할까요?',
           visual: {
@@ -148,7 +149,7 @@
     },
     {
       id: 'u12_4_v1_misc_forget_rem',
-      lessonIds: ['1-2-u4-l4'],
+      lessonIds: ['1-2-u4-l4', '1-2-u4-l5'],
       level: 1,
       misconception: true,
       misconceptionCode: 'SUB_FORGET_REMAIN',
@@ -164,9 +165,9 @@
         const choices = H.buildNumChoices(rng, ans, [tenDiff, 10 + (b - o), o], { min: 1, max: 18 });
         return {
           fp: 'u12_4_v1_mfr_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l4',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l5',
           prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' − ' + b + '</b>를 풀 때 10 − ' + b + ' = ' + tenDiff + '만 구하고 끝내서 틀렸습니다. 바른 답은 얼마인가요?',
-          speechText: H.withJosa(name, '이/가') + ' ' + a + ' 빼기 ' + b + '에서 10 빼기 ' + b + '만 계산하고 끝냈습니다. 바른 답은 얼마인가요?',
+          speechText: a + ' 빼기 ' + b + '에서 10 빼기 ' + b + '만 계산하고 끝냈습니다. 바른 답은 얼마인가요?',
           visual: {
             type: 'ten-make-bridge',
             mode: 'sub-ten',
@@ -196,7 +197,7 @@
 
     /* ==================== Lv.2 유형변형 (4종) ==================== */
     {
-      id: 'u12_4_v2_misc_sub_abs',
+      id: 'u12_4_v2_misc_sub_abs_horiz',
       lessonIds: ['1-2-u4-l4', '1-2-u4-l5'],
       level: 2,
       misconception: true,
@@ -212,72 +213,64 @@
         const wrongAbs = 10 + (b - o);
         const choices = H.buildNumChoices(rng, ans, [wrongAbs, 10 - b, ans + 1], { min: 1, max: 18 });
         return {
-          fp: 'u12_4_v2_msa_' + a + '_' + b,
+          fp: 'u12_4_v2_msah_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l5',
-          prompt: H.withJosa(name, '이/가') + ' 일의 자리에서 큰 수 ' + b + '에서 작은 수 ' + o + '를 빼서 <b>' + wrongAbs + '</b>이라고 틀렸습니다. 바른 답은 얼마인가요?',
+          prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' − ' + b + '</b>에서 낱개끼리 거꾸로 ' + b + ' − ' + o + '를 빼서 <b>' + wrongAbs + '</b>이라고 틀렸습니다. 바른 답은 얼마인가요?',
           speechText: a + ' 빼기 ' + b + '를 바르게 계산하면 얼마인가요?',
-          visual: {
-            type: 'vertical-calc-work',
-            label: name + '의 풀이',
-            op: '−',
-            a: String(a),
-            b: String(b),
-            result: String(wrongAbs),
-            wrong: true
-          },
+          visual: { type: 'expr-balance', left: a + ' − ' + b, right: '□', tilt: 'even', centerMark: '=' },
           inputType: 'choice',
           choices: choices,
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '일의 자리 ' + o + '에서 ' + b + '를 바로 뺄 수 없어요. 거꾸로 빼면 안 돼요!',
-            a + '를 10과 ' + o + '로 갈라 10 − ' + b + ' = ' + (10 - b) + '을 구해요.',
+            '낱개 ' + o + '에서 ' + b + '를 뺄 수 없으니 거꾸로 빼면 안 돼요!',
+            a + '를 10과 ' + o + '로 갈라 10 − ' + b + ' = ' + (10 - b) + '을 먼저 구해요.',
             (10 - b) + ' + ' + o + ' = ' + ans + '이에요.'
           ],
-          explanation: '거꾸로 ' + b + ' − ' + o + '를 계산하면 안 됩니다. 10에서 ' + b + '를 빼고 ' + o + '를 더하면 ' + a + ' − ' + b + ' = ' + ans + '입니다.',
-          parentTip: '받아내림 뺄셈에서 아래 수에서 위 수를 빼는 실수가 가장 많습니다. "위에서 아래를 뺀다"는 원칙을 확인해 주세요.'
+          explanation: '거꾸로 ' + b + ' − ' + o + '를 빼면 안 되고, 10에서 ' + b + '를 뺀 뒤 ' + o + '를 더해 ' + ans + '입니다.',
+          parentTip: '받아내림 뺄셈에서 뒤의 큰 수에서 앞의 작은 낱개를 거꾸로 빼는 대표 오개념입니다.'
         };
       }
     },
     {
-      id: 'u12_4_v2_misc_three_sub',
-      lessonIds: ['1-2-u4-l5'],
+      id: 'u12_4_v2_misc_sub_pattern_dir',
+      lessonIds: ['1-2-u4-l6'],
       level: 2,
       misconception: true,
-      misconceptionCode: 'THREE_SUB_RIGHT_FIRST',
+      misconceptionCode: 'SUB_PATTERN_DIR_ERROR',
       patternType: 'error-diag',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const name = H.pickName(rng);
-        const a = rng.int(13, 17);
-        const b = rng.int(5, 8);
-        const c = rng.int(2, Math.min(4, a - b - 1));
-        const ans = a - b - c;
-        const wrongBack = a - (b - c);
-        const choices = H.buildNumChoices(rng, ans, [wrongBack, a - b, ans + 2], { min: 1, max: 18 });
+        const a = rng.int(13, 15);
+        const b = rng.int(6, 7);
+        const baseAns = a - b;
+        const ans = a - (b + 1);
+        const wrongUp = baseAns + 1;
+        const choices = H.buildNumChoices(rng, ans, [wrongUp, baseAns, Math.max(1, ans - 1)], { min: 1, max: 14 });
         return {
-          fp: 'u12_4_v2_mts_' + a + '_' + b + '_' + c,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l5',
-          prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' − ' + b + ' − ' + c + '</b>에서 뒤의 ' + b + ' − ' + c + '를 먼저 계산해 <b>' + wrongBack + '</b>이라고 틀렸습니다. 바른 답은 얼마인가요?',
-          speechText: a + ' 빼기 ' + b + ' 빼기 ' + c + '를 앞에서부터 차례대로 계산하면 얼마인가요?',
-          visual: { type: 'expr-balance', left: a + ' − ' + b + ' − ' + c, right: '□', tilt: 'even', centerMark: '=' },
+          fp: 'u12_4_v2_mpd_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l6',
+          prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' − ' + b + ' = ' + baseAns + '</b>을 보고 빼는 수가 1 커졌으니 답도 1 커진다고 생각해 <b>' + a + ' − ' + (b + 1) + ' = ' + wrongUp + '</b>이라고 틀렸습니다. 바른 답은 얼마인가요?',
+          speechText: a + ' 빼기 ' + b + '가 ' + baseAns + '일 때 ' + a + ' 빼기 ' + (b + 1) + '은 얼마인가요?',
+          visual: { type: 'expr-balance', left: a + ' − ' + (b + 1), right: '□', tilt: 'even', centerMark: '=' },
           inputType: 'choice',
           choices: choices,
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '세 수의 뺄셈은 언제나 앞에서부터 차례대로 계산해요.',
-            '먼저 ' + a + ' − ' + b + ' = ' + (a - b) + '을 구하세요.',
-            '이어서 ' + (a - b) + ' − ' + c + ' = ' + ans + '이에요.'
+            '같은 수 ' + a + '에서 1만큼 더 많이 빼면 남는 수는 더 많아질까요, 적어질까요?',
+            '더 많이 빼면 남는 수(차)는 1만큼 더 작아져요!',
+            baseAns + '보다 1 작은 수 ' + ans + '이에요.'
           ],
-          explanation: '앞에서부터 계산하면 ' + a + ' − ' + b + ' = ' + (a - b) + ', ' + (a - b) + ' − ' + c + ' = ' + ans + '입니다.',
-          parentTip: '뺄셈이 두 번 이어질 때 뒤쪽을 먼저 빼면 답이 완전히 달라집니다. 앞 두 수를 먼저 계산하게 지도해 주세요.'
+          explanation: '빼는 수가 1 커지면 차는 오히려 1 작아지므로 ' + a + ' − ' + (b + 1) + ' = ' + ans + '입니다.',
+          parentTip: '익힘책 64쪽 규칙 뺄셈에서 덧셈 규칙과 혼동해 답을 1 키우는 대표 오개념입니다.'
         };
       }
     },
     {
       id: 'u12_4_v2_balance_eq',
-      lessonIds: ['1-2-u4-l6'],
+      lessonIds: ['1-2-u4-l3'],
       level: 2,
       patternType: 'blank-shift',
       layoutWidth: 'half',
@@ -294,7 +287,7 @@
         const choices = H.buildNumChoices(rng, ans, [sum, Math.abs(c - a), ans + 1], { min: 1, max: 18 });
         return {
           fp: 'u12_4_v2_beq_' + a + '_' + b + '_' + c,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l6',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l3',
           prompt: '양팔저울이 수평을 이루도록 <b>□</b> 안에 알맞은 수를 고르세요.',
           speechText: a + ' 더하기 ' + b + '는 ' + c + ' 더하기 네모와 같습니다. 네모는 얼마인가요?',
           visual: { type: 'expr-balance', left: a + ' + ' + b, right: c + ' + □', tilt: 'even', centerMark: '=' },
@@ -307,14 +300,14 @@
             '오른쪽 ' + c + ' + □도 ' + sum + '이 되어야 해요.',
             sum + ' − ' + c + ' = ' + ans + '이에요.'
           ],
-          explanation: '왼쪽 합이 ' + sum + '이므로 ' + c + ' + □ = ' + sum + '에서 □ = ' + sum + ' − ' + c + ' = ' + ans + '입니다.',
-          parentTip: '한쪽이 1 커지면 다른 쪽이 1 작아지는 수의 균형 감각을 함께 이야기해 보세요.'
+          explanation: '왼쪽 합이 ' + sum + '이므로 ' + c + ' + □ = ' + sum + '에서 □ = ' + ans + '입니다.',
+          parentTip: '익힘책 57쪽처럼 합이 같은 여러 덧셈식의 균형을 익히는 문제입니다.'
         };
       }
     },
     {
       id: 'u12_4_v2_odd_one_out',
-      lessonIds: ['1-2-u4-l6'],
+      lessonIds: ['1-2-u4-l3'],
       level: 2,
       patternType: 'odd-one-out',
       layoutWidth: 'half',
@@ -336,7 +329,7 @@
         const choices = H.buildConceptChoices(rng, oddEq, [eq1, eq2, eq3], [a3 + ' + ' + b3]);
         return {
           fp: 'u12_4_v2_ooo_' + target + '_' + a1 + '_' + wa,
-          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l6',
+          lessonId: (ctx && ctx.lessonId) || '1-2-u4-l3',
           prompt: '다음 덧셈식 중에서 계산 결과가 <b>나머지 셋과 다른</b> 식은 어느 것인가요?',
           speechText: '다음 덧셈식 중에서 계산 결과가 나머지 셋과 다른 식은 어느 것인가요?',
           visual: { type: 'expr-balance', left: '합 = ' + target, right: '?', tilt: 'even', centerMark: '=' },
