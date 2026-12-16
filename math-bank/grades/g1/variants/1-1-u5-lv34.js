@@ -1,5 +1,5 @@
 /* =========================================================
-   js/variants/1-1-u5-lv34.js · 1학년 1학기 5단원 [50까지의 수] 변형·오개념 Lv.3~4 (5종)
+   grades/g1/variants/1-1-u5-lv34.js · 1학년 1학기 5단원 [50까지의 수] 변형·오개념 Lv.3~4 (5종)
    - 선행 금지: 50 초과의 수(정답·문제 범위), 받아올림 있는 계산, ×·÷ 기호 금지
    ========================================================= */
 (function (global) {
@@ -16,10 +16,10 @@
       patternType: 'composite-interpret',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
-        const row = rng.int(1, 3); // 11..38
+        const row = rng.int(1, 3);
         const col = rng.int(1, 7);
         const start = row * 10 + col;
-        const ans = start + 11; // down 1 (+10), right 1 (+1) -> <= 49
+        const ans = start + 11;
         const choices = H.buildNumChoices(rng, ans, [start + 2, start + 10, start + 9], { min: 11, max: 50 });
         return {
           fp: 'u11_5_v3_clp_' + start,
@@ -57,7 +57,7 @@
       generate: function (rng, ctx) {
         const t1 = rng.int(1, 2);
         const o1 = rng.int(12, 17);
-        const val1 = t1 * 10 + o1; // 22..37
+        const val1 = t1 * 10 + o1;
         const t2 = t1 + 1;
         const o2Pool = [];
         for (let k = 1; k <= 9; k++) if (t2 * 10 + k !== val1) o2Pool.push(k);
@@ -104,10 +104,9 @@
         const smalls = H.distinctInts(rng, 2, 1, 4).sort(function (a, b) { return a - b; });
         const big = rng.int(6, 9);
         const cards = rng.shuffle([smalls[0], smalls[1], big]);
-        const ans = smalls[1] * 10 + big; // <= 49
-        const trapTooBig = big * 10 + smalls[1]; // > 50 (trap in misconception)
+        const ans = smalls[1] * 10 + big;
         const minNum = smalls[0] * 10 + smalls[1];
-        const choices = H.buildConceptChoices(rng, String(ans), [String(smalls[0] * 10 + big), String(smalls[1] * 10 + smalls[0]), String(minNum)], [String(trapTooBig)]);
+        const choices = H.buildConceptChoices(rng, String(ans), [String(smalls[0] * 10 + big), String(smalls[1] * 10 + smalls[0]), String(minNum)]);
         return {
           fp: 'u11_5_v3_dcu_' + smalls.join('') + '_' + big,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l8',

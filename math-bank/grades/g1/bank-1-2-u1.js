@@ -286,6 +286,7 @@
           sourceTag: '수학익힘 유형',
           prompt: item + '이 <b>' + n + '개</b> 있습니다. 10개씩 묶으면 모두 몇 묶음이 될까요?',
           speechText: item + '이 ' + n + '개 있습니다. 10개씩 묶으면 모두 몇 묶음이 될까요?',
+          visual: { type: 'formula-card', html: '<b>' + n + '개 = 10개씩</b> <span class="inline-blank sm"></span> <b>묶음</b>' },
           inputType: 'keypad',
           answer: String(tens),
           answerDisplay: tens + '묶음',
@@ -440,6 +441,7 @@
             sourceTag: '수학익힘 유형',
             prompt: '10개씩 묶음이 <b>' + tens + '개</b>, 낱개가 <b>' + ones + '개</b>인 수는 얼마일까요?',
             speechText: '10개씩 묶음이 ' + tens + '개, 낱개가 ' + ones + '개인 수는 얼마인가요?',
+            visual: { type: 'formula-card', html: '10이 <b>' + tens + '개</b>, 1이 <b>' + ones + '개</b> ➜ <span class="inline-blank"></span>' },
             inputType: 'keypad',
             answer: String(n),
             answerDisplay: String(n),
@@ -893,14 +895,20 @@
         const start = rng.int(50, maxStart);
         const ans = start + step * times;
         const seq = [];
-        for (let i = 1; i <= times; i++) seq.push(start + step * i);
+        const ticks = [{ label: String(start), highlight: true }];
+        const jumps = [];
+        for (let i = 1; i <= times; i++) {
+          seq.push(start + step * i);
+          ticks.push(i === times ? { blank: true, placeholder: '★' } : { label: '' });
+          jumps.push({ fromIdx: i - 1, toIdx: i, label: '+' + step });
+        }
         return {
           fp: 'u12_3_scs_' + start + '_' + step + '_' + times,
           lessonId: (ctx && ctx.lessonId) || '1-2-u1-l4',
           sourceTag: '응용',
-          prompt: '<b>' + start + '</b>부터 <b>' + step + '씩 ' + times + '번</b> 뛰어 센 수는 얼마일까요?',
+          prompt: '<b>' + start + '</b>부터 <b>' + step + '씩 ' + times + '번</b> 뛰어 센 수(<b>★</b>)는 얼마일까요?',
           speechText: start + '부터 ' + step + '씩 ' + times + '번 뛰어 센 수는 얼마인가요?',
-          visual: { type: 'clue-box', title: '뛰어 세기', clues: ['시작하는 수: <b>' + start + '</b>', '규칙: <b>' + step + '씩 ' + times + '번</b> 뛰어 세기'] },
+          visual: { type: 'number-line', ticks: ticks, jumps: jumps, fullWidth: true },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -970,6 +978,7 @@
           sourceTag: '교과서 개념',
           prompt: '다음 수 중에서 <b>가장 ' + (askMax ? '큰' : '작은') + ' 수</b>를 고르세요.',
           speechText: '다음 수 중에서 가장 ' + (askMax ? '큰' : '작은') + ' 수를 골라 보세요.',
+          visual: { type: 'digit-cards', cards: nums },
           inputType: 'choice',
           choices: nums.map(String),
           answer: String(ans),
@@ -1217,13 +1226,18 @@
         const countEven = rng.bool();
         const label = countEven ? '짝수' : '홀수';
         const list = [];
-        for (let x = a; x <= b; x++) if ((x % 2 === 0) === countEven) list.push(x);
+        const allCells = [];
+        for (let x = a; x <= b; x++) {
+          allCells.push(x);
+          if ((x % 2 === 0) === countEven) list.push(x);
+        }
         return {
           fp: 'u12_6_reo_' + a + '_' + b + '_' + (countEven ? 'e' : 'o'),
           lessonId: (ctx && ctx.lessonId) || '1-2-u1-l6',
           sourceTag: '응용',
           prompt: '<b>' + a + '</b>부터 <b>' + b + '</b>까지의 수 중에서 <b>' + label + '</b>는 모두 몇 개일까요?',
           speechText: a + '부터 ' + b + '까지의 수 중에서 ' + label + '는 모두 몇 개인가요?',
+          visual: { type: 'number-strip', cells: allCells, fullWidth: true },
           inputType: 'keypad',
           answer: String(list.length),
           answerDisplay: list.length + '개',

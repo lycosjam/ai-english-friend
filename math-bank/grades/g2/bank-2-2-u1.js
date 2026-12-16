@@ -1,8 +1,8 @@
 /* =========================================================
-   js/bank-2-2-u1.js · 2학년 2학기 1단원 [네 자리 수] 문제은행
+   grades/g2/bank-2-2-u1.js · 2학년 2학기 1단원 [네 자리 수] 문제은행
    - 2022 개정 2-2 교과서(12~29쪽) & 수학익힘(5~18쪽) 100% 준수
-   - 26종 파라미터 템플릿 (기본 6 · 유형 7 · 응용 6 · 심화 7)
-   - 선행 금지: 10000(만) 이상 금지, 네 자리 수 덧셈·뺄셈 세로셈 금지
+   - 6개 전 차시 × 4단계(기본·유형·응용·심화) 완전 커버 · 45종 파라미터 템플릿
+   - 선행 금지: 10000(만) 이상 금지, 네 자리 수 덧셈·뺄셈 세로셈 및 ×·÷ 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -68,6 +68,10 @@
           sourceTag: '교과서 기본',
           prompt: '<b>' + a + '</b>보다 <b>' + diff + '</b>만큼 더 큰 수는 얼마인가요?',
           speechText: ko.readNumber(a) + '보다 ' + ko.readNumber(diff) + '만큼 더 큰 수는 얼마인가요?',
+          visual: {
+            type: 'formula-card',
+            html: '<b>' + a + '</b> 보다 <b>' + diff + '</b> 만큼 더 큰 수 = <span class="inline-blank"></span>'
+          },
           inputType: 'keypad',
           answer: '1000',
           answerDisplay: '1000',
@@ -188,6 +192,10 @@
           sourceTag: '교과서 기본',
           prompt: '다음 수를 숫자로 써 보세요.<br><span class="prompt-hi">‘' + word + '’</span>',
           speechText: word + ', 이 수를 숫자로 써 보세요.',
+          visual: {
+            type: 'place-table',
+            rows: [{ digits: ['?', '?', '?', '?'] }]
+          },
           inputType: 'keypad',
           answer: String(num),
           answerDisplay: String(num),
@@ -293,6 +301,11 @@
           sourceTag: '수학익힘 유형',
           prompt: '1000 모형이 <b>' + th + '개</b>, 100 모형이 <b>' + h + '개</b> 있습니다. 모두 얼마일까요?',
           speechText: '천 모형이 ' + th + '개, 백 모형이 ' + h + '개 있습니다. 모두 얼마일까요?',
+          visual: {
+            type: 'info-table',
+            headers: ['1000 모형', '100 모형', '나타내는 수'],
+            rows: [[th + '개', h + '개', '?']]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -353,7 +366,7 @@
       generate: function (rng) {
         const digits = rng.sample([1, 2, 3, 4, 5, 6, 7, 8, 9], 4);
         const num = makeNum(digits[0], digits[1], digits[2], digits[3]);
-        const pIdx = rng.int(0, 2); // 천/백/십 (값이 10 이상인 자리)
+        const pIdx = rng.int(0, 2);
         const mult = [1000, 100, 10, 1][pIdx];
         const targetDigit = digits[pIdx];
         const val = targetDigit * mult;
@@ -364,8 +377,12 @@
         return {
           fp: 'u1_pval_' + num + '_' + pIdx,
           sourceTag: '수학익힘 유형',
-          prompt: '다음 수에서 밑줄 친 숫자 <b>' + targetDigit + '</b>' + ko.j(targetDigit, '이/가') + ' 나타내는 값은 얼마인가요?<br><span class="prompt-big-num">' + highlighted + '</span>',
+          prompt: '다음 수에서 밑줄 친 숫자 <b>' + targetDigit + '</b>' + ko.j(targetDigit, '이/가') + ' 나타내는 값은 얼마인가요?',
           speechText: ko.readNumber(num) + '에서 숫자 ' + targetDigit + ko.j(targetDigit, '이/가') + ' 나타내는 값은 얼마인가요?',
+          visual: {
+            type: 'formula-card',
+            html: '<span class="prompt-big-num">' + highlighted + '</span>'
+          },
           inputType: 'keypad',
           answer: String(val),
           answerDisplay: String(val),
@@ -425,18 +442,17 @@
       layoutWidth: 'half',
       printWeight: 1.6,
       generate: function (rng) {
-        // 자리 바뀜이 일어나는 뛰어 세기 (예: 3980 → 3990 → 4000 → 4010)
         const mode = rng.pick(['ten_over_thousand', 'hundred_over_thousand', 'ten_over_hundred']);
         let step, start;
         if (mode === 'ten_over_thousand') {
           step = 10;
-          start = rng.int(2, 8) * 1000 - 20; // e.g., 2980
+          start = rng.int(2, 8) * 1000 - 20;
         } else if (mode === 'hundred_over_thousand') {
           step = 100;
-          start = rng.int(2, 8) * 1000 - 200 + rng.int(1, 9) * 10; // e.g., 2840
+          start = rng.int(2, 8) * 1000 - 200 + rng.int(1, 9) * 10;
         } else {
           step = 10;
-          start = rng.int(1, 8) * 1000 + rng.int(2, 8) * 100 - 20; // e.g., 3480
+          start = rng.int(1, 8) * 1000 + rng.int(2, 8) * 100 - 20;
         }
         const seq = [start, start + step, start + step * 2, start + step * 3];
         const blankIdx = rng.pick([2, 3]);
@@ -480,7 +496,6 @@
         } else {
           d2[diffAt] = d2[diffAt] + delta;
         }
-        // 아래 자리 숫자를 반대로 꼬아서 함정 만들기!
         for (let k = diffAt + 1; k < 4; k++) {
           if (d1[diffAt] > d2[diffAt]) {
             d1[k] = rng.int(0, 3);
@@ -537,6 +552,7 @@
           sourceTag: '수학익힘 유형',
           prompt: '다음 네 수 중에서 <b>가장 ' + (askMax ? '큰' : '작은') + ' 수</b>를 찾아보세요.',
           speechText: '다음 네 수 중에서 가장 ' + (askMax ? '큰' : '작은') + ' 수를 찾아보세요.',
+          visual: { type: 'digit-cards', cards: shuffled.map(String) },
           inputType: 'choice',
           choices: shuffled.map(String),
           answer: String(ans),
@@ -582,7 +598,7 @@
             '1000원이 ' + b1000 + '장(' + (b1000 * 1000) + '원), 100원이 ' + c100 + '개(' + (c100 * 100) + '원), 10원이 ' + c10 + '개(' + (c10 * 10) + '원)예요.',
             '모두 합하면 ' + total + '원이에요! (일의 자리는 0!)'
           ],
-          explanation: '1000원 × ' + b1000 + ' = ' + (b1000 * 1000) + '원, 100원 ' + c100 + '개 = ' + (c100 * 100) + '원, 10원 ' + c10 + '개 = ' + (c10 * 10) + '원이므로 모두 ' + total + '원입니다.',
+          explanation: '1000원 ' + b1000 + '장 = ' + (b1000 * 1000) + '원, 100원 ' + c100 + '개 = ' + (c100 * 100) + '원, 10원 ' + c10 + '개 = ' + (c10 * 10) + '원이므로 모두 ' + total + '원입니다.',
           parentTip: '일의 자리(1원)가 없으므로 맨 끝자리에 0을 꼭 써야 함을 확인해 주세요.'
         };
       }
@@ -609,6 +625,10 @@
           sourceTag: '응용 문장제',
           prompt: name + ko.j(name, '은/는') + ' <b>' + start + '</b>에서 출발하여 <b>' + step + '씩 거꾸로 ' + times + '번</b> 뛰어 세었습니다. 도착한 수는 얼마인가요?',
           speechText: name + ko.j(name, '은/는') + ' ' + ko.readNumber(start) + '에서 출발하여 ' + ko.readNumber(step) + '씩 거꾸로 ' + times + '번 뛰어 세었습니다. 도착한 수는 얼마인가요?',
+          visual: {
+            type: 'skip-train',
+            items: [{ val: String(start), hi: true }, { val: String(start - step) }, { val: '···' }, { blank: true }]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -733,6 +753,7 @@
           sourceTag: '응용 추론',
           prompt: '네 자리 수 <b>' + num + '</b>에서 ' + pBig + ' 숫자 <b>' + d + '</b>' + ko.j(d, '이/가') + ' 나타내는 값은 ' + pSmall + ' 숫자 <b>' + d + '</b>' + ko.j(d, '이/가') + ' 나타내는 값의 <b>몇 배</b>인가요?',
           speechText: ko.readNumber(num) + '에서 ' + pBig + ' 숫자 ' + d + ko.j(d, '이/가') + ' 나타내는 값은 ' + pSmall + ' 숫자 ' + d + ko.j(d, '이/가') + ' 나타내는 값의 몇 배인가요?',
+          visual: { type: 'place-table', rows: [{ digits: String(num).split('') }] },
           inputType: 'choice',
           choices: ['10배', '100배', '1000배', '2배'],
           answer: times + '배',
@@ -755,7 +776,6 @@
       layoutWidth: 'half',
       printWeight: 2.3,
       generate: function (rng) {
-        // 익힘책 p.15 4번 유형: 가로 +100, 세로 +1000 격자
         const th = rng.int(1, 5);
         const h = rng.int(1, 5);
         const tail = rng.int(1, 9) * 10 + rng.int(1, 9);
@@ -804,7 +824,7 @@
         const cards = rng.shuffle([0, nonZero[0], nonZero[1], nonZero[2]]);
         const asc = nonZero.slice().sort(function (a, b) { return a - b; });
         const desc = asc.slice().reverse();
-        const askMin = rng.chance(0.7); // 0 함정이 있는 가장 작은 수 위주!
+        const askMin = rng.chance(0.7);
         const ans = askMin
           ? makeNum(asc[0], 0, asc[1], asc[2])
           : makeNum(desc[0], desc[1], desc[2], 0);
@@ -842,7 +862,6 @@
         const asc = digits.slice().sort(function (a, b) { return a - b; });
         const desc = asc.slice().reverse();
         const askBig = rng.chance(0.5);
-        // 두 번째로 큰 수: 마지막 두 자리(십·일)만 바꾼 수!
         const ans = askBig
           ? makeNum(desc[0], desc[1], desc[3], desc[2])
           : makeNum(asc[0], asc[1], asc[3], asc[2]);
@@ -877,13 +896,12 @@
       layoutWidth: 'half',
       printWeight: 2.7,
       generate: function (rng) {
-        // 예: 4518 < □618 (천의 자리, 1~9) 또는 5□24 > 5480 (백의 자리, 0~9)
         const mode = rng.pick(['th', 'h']);
         let leftHTML, valid, promptAsk, ans, hint1, hint2, expl;
         if (mode === 'th') {
           const base = rng.int(3, 7);
           const tailL = rng.int(2, 7) * 100 + rng.int(1, 9) * 10 + rng.int(1, 9);
-          const tailR = tailL + rng.pick([-100, 100]); // 뒤 세 자리가 큰지 작은지에 따라 base 포함 여부가 바뀜!
+          const tailR = tailL + rng.pick([-100, 100]);
           const rightBiggerTail = tailR > tailL;
           const minD = rightBiggerTail ? base : base + 1;
           valid = [];
@@ -901,7 +919,7 @@
             fp: 'u1_ineq_th_' + base + '_' + tailL + '_' + tailR + '_' + askCount,
             sourceTag: '사고력 심화',
             prompt: promptAsk,
-            speechText: promptAsk,
+            speechText: promptAsk.replace(/<[^>]+>/g, ''),
             visual: { type: 'formula-card', html: leftHTML },
             inputType: 'keypad',
             answer: ans,
@@ -917,7 +935,6 @@
           const h = rng.int(2, 7);
           const tL = rng.int(1, 4) * 10 + rng.int(1, 9);
           const tR = rng.int(6, 9) * 10 + rng.int(1, 9);
-          // th □ tL > th h tR -> tL < tR 이므로 □ > h 이어야 함 (h는 안 됨!)
           valid = [];
           for (let d = h + 1; d <= 9; d++) valid.push(d);
           leftHTML = '<b>' + th + '</b><span class="inline-blank sm"></span><b>' + tL + '</b> &gt; <b>' + (th * 1000 + h * 100 + tR) + '</b>';
@@ -930,7 +947,7 @@
             fp: 'u1_ineq_h_' + th + '_' + h + '_' + tL + '_' + tR + '_' + askCount,
             sourceTag: '사고력 심화',
             prompt: promptAsk,
-            speechText: promptAsk,
+            speechText: promptAsk.replace(/<[^>]+>/g, ''),
             visual: { type: 'formula-card', html: leftHTML },
             inputType: 'keypad',
             answer: ans,
@@ -956,10 +973,9 @@
       layoutWidth: 'half',
       printWeight: 2.8,
       generate: function (rng) {
-        // 연쇄 조건 추론
         const o = rng.int(1, 4);
         const diff1 = rng.int(2, 4);
-        const t = o + diff1; // <= 8
+        const t = o + diff1;
         const th = rng.int(3, 8);
         const diff2 = rng.int(1, th - 1);
         const h = th - diff2;
@@ -999,8 +1015,8 @@
       printWeight: 2.7,
       generate: function (rng) {
         const b1000 = rng.int(1, 5);
-        const c100 = rng.int(11, 18); // 10개 이상 → 1000원으로 받아올림!
-        const c10 = rng.int(11, 18);  // 10개 이상 → 100원으로 받아올림!
+        const c100 = rng.int(11, 18);
+        const c10 = rng.int(11, 18);
         const total = b1000 * 1000 + c100 * 100 + c10 * 10;
         const name = rng.pick(NAMES);
         return {
@@ -1008,6 +1024,11 @@
           sourceTag: '사고력 심화',
           prompt: name + ko.j(name, '은/는') + ' <b>1000원 지폐 ' + b1000 + '장</b>, <b>100원 동전 ' + c100 + '개</b>, <b>10원 동전 ' + c10 + '개</b>를 가지고 있습니다. 모두 얼마일까요?',
           speechText: name + ko.j(name, '은/는') + ' 천원 지폐 ' + b1000 + '장, 백원 동전 ' + c100 + '개, 십원 동전 ' + c10 + '개를 가지고 있습니다. 모두 얼마일까요?',
+          visual: {
+            type: 'info-table',
+            headers: ['1000원 지폐', '100원 동전', '10원 동전'],
+            rows: [[b1000 + '장', c100 + '개', c10 + '개']]
+          },
           inputType: 'keypad',
           answer: String(total),
           answerDisplay: total + '원',
@@ -1028,12 +1049,12 @@
       lessonId: '2-2-u1-l5',
       level: 4,
       drillEligible: false,
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       printWeight: 2.8,
       generate: function (rng) {
         const start = rng.int(2, 6) * 1000 + rng.int(3, 7) * 100 + rng.int(2, 7) * 10;
-        const aTimes = rng.int(2, 4); // +100씩
-        const bTimes = rng.int(2, 4); // -10씩 또는 +10씩
+        const aTimes = rng.int(2, 4);
+        const bTimes = rng.int(2, 4);
         const backB = rng.chance(0.5);
         const afterA = start + aTimes * 100;
         const ans = backB ? afterA - bTimes * 10 : afterA + bTimes * 10;
@@ -1043,6 +1064,10 @@
           sourceTag: '사고력 심화',
           prompt: name + ko.j(name, '은/는') + ' <b>' + start + '</b>에서 <b>100씩 ' + aTimes + '번</b> 뛰어 센 다음, 그 수에서 다시 <b>10씩 ' + (backB ? '거꾸로 ' : '') + bTimes + '번</b> 뛰어 세었습니다. 마지막 수는 얼마인가요?',
           speechText: name + ko.j(name, '은/는') + ' ' + ko.readNumber(start) + '에서 백씩 ' + aTimes + '번 뛰어 센 다음, 다시 십씩 ' + (backB ? '거꾸로 ' : '') + bTimes + '번 뛰어 세었습니다. 마지막 수는 얼마인가요?',
+          visual: {
+            type: 'formula-card',
+            html: '<b>' + start + '</b> ➜ (100씩 ' + aTimes + '번) ➜ ★ ➜ (10씩 ' + (backB ? '거꾸로 ' : '') + bTimes + '번) ➜ <span class="inline-blank sm"></span>'
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -1069,7 +1094,7 @@
         const fixedDigit = rng.pick(digits);
         const rest = digits.filter(function (d) { return d !== fixedDigit; }).sort(function (a, b) { return a - b; });
         const askMax = rng.chance(0.5);
-        const pIdx = rng.pick([1, 2]); // 백의 자리 또는 십의 자리 고정
+        const pIdx = rng.pick([1, 2]);
         const pName = pIdx === 1 ? '백의 자리' : '십의 자리';
         const ord = askMax ? rest.slice().reverse() : rest;
         const arr = pIdx === 1
@@ -1160,6 +1185,7 @@
           sourceTag: '교과서 기본',
           prompt: '100이 <b>10개</b>인 수 <b>1000</b>은 어떻게 읽나요?',
           speechText: '백이 열 개인 수 1000은 어떻게 읽나요?',
+          visual: { type: 'base10-4digit', th: 1, h: 0, t: 0, o: 0, hideEmpty: true },
           inputType: 'choice',
           choices: askChoices,
           answer: '천',
@@ -1262,7 +1288,7 @@
       generate: function (rng) {
         const name = rng.pick(NAMES);
         const extra100 = rng.pick([1, 2]);
-        const c10 = extra100 * 10; // 10개 또는 20개 = 100원 1~2개!
+        const c10 = extra100 * 10;
         const c100 = rng.int(2, 8 - extra100);
         const totalH = c100 + extra100;
         const needH = 10 - totalH;
@@ -1274,6 +1300,11 @@
           sourceTag: '응용 문장제',
           prompt: name + ko.j(name, '은/는') + ' <b>100원 동전 ' + c100 + '개</b>와 <b>10원 동전 ' + c10 + '개</b>를 가지고 있습니다. <b>1000원</b>짜리 필통을 사려면 ' + (askWon ? '얼마가 더 필요할까요?' : '100원 동전이 몇 개 더 필요할까요?'),
           speechText: name + ko.j(name, '은/는') + ' 백원 동전 ' + c100 + '개와 십원 동전 ' + c10 + '개를 가지고 있습니다. 천원짜리 필통을 사려면 ' + (askWon ? '얼마가 더 필요할까요?' : '백원 동전이 몇 개 더 필요할까요?'),
+          visual: {
+            type: 'info-table',
+            headers: ['100원 동전', '10원 동전', '필통 가격'],
+            rows: [[c100 + '개', c10 + '개', '1000원']]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + unit,
@@ -1307,6 +1338,10 @@
           sourceTag: '응용 문장제',
           prompt: name + ko.j(name, '은/는') + ' <b>' + start + '</b>에서 출발하여 <b>' + step + '씩</b> 뛰어 세어 <b>1000</b>에 도착했습니다. 모두 몇 번 뛰어 세었을까요?',
           speechText: name + ko.j(name, '은/는') + ' ' + ko.readNumber(start) + '에서 출발하여 ' + ko.readNumber(step) + '씩 뛰어 세어 천에 도착했습니다. 모두 몇 번 뛰어 세었을까요?',
+          visual: {
+            type: 'skip-train',
+            items: [{ val: String(start) }, { val: String(start + step) }, { val: '···' }, { val: '1000', hi: true }]
+          },
           inputType: 'keypad',
           answer: String(times),
           answerDisplay: times + '번',
@@ -1327,19 +1362,23 @@
       lessonId: '2-2-u1-l1',
       level: 4,
       drillEligible: false,
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       printWeight: 2.6,
       generate: function (rng) {
-        const a = rng.int(1, 5); // 100씩 a번
-        const b = rng.int(1, 8); // 10씩 b번
-        const mid = 1000 - b * 10; // 920..990
-        const start = mid - a * 100; // 420..890
+        const a = rng.int(1, 5);
+        const b = rng.int(1, 8);
+        const mid = 1000 - b * 10;
+        const start = mid - a * 100;
         const name = rng.pick(NAMES);
         return {
           fp: 'u1_l1_rev_' + a + '_' + b,
           sourceTag: '사고력 심화',
           prompt: name + ko.j(name, '이가/가') + ' 어떤 수에서 <b>100씩 ' + a + '번</b> 뛰어 센 다음, 다시 <b>10씩 ' + b + '번</b> 뛰어 세었더니 <b>1000</b>이 되었습니다. 처음 어떤 수는 얼마인가요?',
           speechText: name + ko.j(name, '이가/가') + ' 어떤 수에서 백씩 ' + a + '번 뛰어 센 다음, 다시 십씩 ' + b + '번 뛰어 세었더니 천이 되었습니다. 처음 어떤 수는 얼마인가요?',
+          visual: {
+            type: 'formula-card',
+            html: '<span class="inline-blank sm"></span> ➜ (100씩 ' + a + '번) ➜ ★ ➜ (10씩 ' + b + '번) ➜ <b>1000</b>'
+          },
           inputType: 'keypad',
           answer: String(start),
           answerDisplay: String(start),
@@ -1365,8 +1404,8 @@
         const name = rng.pick(NAMES);
         const carry = rng.pick([1, 2]);
         const onesTen = rng.int(2, 8);
-        const c10 = carry * 10 + onesTen; // 12..18 or 22..28
-        const c100 = 9 - carry; // so c100*100 + carry*100 = 900!
+        const c10 = carry * 10 + onesTen;
+        const c100 = 9 - carry;
         const haveWon = 900 + onesTen * 10;
         const need10 = 10 - onesTen;
         return {
@@ -1374,6 +1413,11 @@
           sourceTag: '사고력 심화',
           prompt: name + ko.j(name, '은/는') + ' <b>100원 동전 ' + c100 + '개</b>와 <b>10원 동전 ' + c10 + '개</b>를 가지고 있습니다. <b>1000원</b>이 되려면 <b>10원 동전</b>이 몇 개 더 필요할까요?',
           speechText: name + ko.j(name, '은/는') + ' 백원 동전 ' + c100 + '개와 십원 동전 ' + c10 + '개를 가지고 있습니다. 천원이 되려면 십원 동전이 몇 개 더 필요할까요?',
+          visual: {
+            type: 'info-table',
+            headers: ['100원 동전', '10원 동전', '목표 금액'],
+            rows: [[c100 + '개', c10 + '개', '1000원']]
+          },
           inputType: 'keypad',
           answer: String(need10),
           answerDisplay: need10 + '개',
@@ -1427,6 +1471,7 @@
             sourceTag: '교과서 기본',
             prompt: '다음 수를 숫자로 써 보세요.<br><span class="prompt-hi">‘' + word + '’</span>',
             speechText: word + ', 이 수를 숫자로 써 보세요.',
+            visual: { type: 'place-table', rows: [{ digits: ['?', '0', '0', '0'] }] },
             inputType: 'keypad',
             answer: String(val),
             answerDisplay: String(val),
@@ -1446,6 +1491,7 @@
           sourceTag: '교과서 기본',
           prompt: '<b>' + (startK * 1000) + '</b>보다 <b>1000</b>만큼 더 큰 수는 얼마인가요?',
           speechText: ko.readNumber(startK * 1000) + '보다 천만큼 더 큰 수는 얼마인가요?',
+          visual: { type: 'skip-train', items: [{ val: String(startK * 1000) }, { blank: true }] },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -1496,6 +1542,7 @@
           sourceTag: '수학익힘 유형',
           prompt: '<b>100</b>이 <b>' + (k * 10) + '개</b>인 수는 얼마인가요?',
           speechText: '백이 ' + (k * 10) + '개인 수는 얼마인가요?',
+          visual: { type: 'formula-card', html: '100이 <b>' + (k * 10) + '</b>개 = <span class="inline-blank"></span>' },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -1526,6 +1573,14 @@
           sourceTag: '응용 문장제',
           prompt: pair[0] + ko.j(pair[0], '은/는') + ' <b>1000원 지폐 ' + a + '장</b>, ' + pair[1] + ko.j(pair[1], '은/는') + ' <b>100원 동전 ' + (b * 10) + '개</b>를 가지고 있습니다. 두 친구가 가진 돈은 모두 얼마인가요?',
           speechText: pair[0] + ko.j(pair[0], '은/는') + ' 천원 지폐 ' + a + '장, ' + pair[1] + ko.j(pair[1], '은/는') + ' 백원 동전 ' + (b * 10) + '개를 가지고 있습니다. 두 친구가 가진 돈은 모두 얼마인가요?',
+          visual: {
+            type: 'info-table',
+            headers: ['이름', '가진 돈'],
+            rows: [
+              [pair[0], '1000원 지폐 ' + a + '장'],
+              [pair[1], '100원 동전 ' + (b * 10) + '개']
+            ]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + '원',
@@ -1560,6 +1615,10 @@
           sourceTag: '응용 문장제',
           prompt: name + ko.j(name, '은/는') + ' <b>' + start + '</b>에서 출발하여 <b>1000씩 ' + (back ? '거꾸로 ' : '') + times + '번</b> 뛰어 세었습니다. 도착한 수는 얼마인가요?',
           speechText: name + ko.j(name, '은/는') + ' ' + ko.readNumber(start) + '에서 출발하여 천씩 ' + (back ? '거꾸로 ' : '') + times + '번 뛰어 세었습니다. 도착한 수는 얼마인가요?',
+          visual: {
+            type: 'skip-train',
+            items: [{ val: String(start), hi: true }, { val: String(back ? start - 1000 : start + 1000) }, { val: '···' }, { blank: true }]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -1585,7 +1644,7 @@
         const pair = rng.sample(NAMES, 2);
         const a = rng.int(2, 5);
         const b = rng.int(1, 3);
-        const tot1K = a + b; // 3..8
+        const tot1K = a + b;
         const cPool = [2, 3, 4, 5, 6, 7, 8, 9].filter(function (x) { return x !== tot1K; });
         const tot2K = rng.pick(cPool);
         const diff = Math.abs(tot1K - tot2K) * 1000;
@@ -1595,6 +1654,14 @@
           sourceTag: '사고력 심화',
           prompt: pair[0] + ko.j(pair[0], '은/는') + ' <b>1000원 지폐 ' + a + '장과 100원 동전 ' + (b * 10) + '개</b>, ' + pair[1] + ko.j(pair[1], '은/는') + ' <b>100원 동전 ' + (tot2K * 10) + '개</b>를 가지고 있습니다. 더 많이 가진 친구는 다른 친구보다 <b>얼마 더 많이</b> 가지고 있을까요?',
           speechText: pair[0] + ko.j(pair[0], '은/는') + ' 천원 지폐 ' + a + '장과 백원 동전 ' + (b * 10) + '개, ' + pair[1] + ko.j(pair[1], '은/는') + ' 백원 동전 ' + (tot2K * 10) + '개를 가지고 있습니다. 더 많이 가진 친구는 얼마 더 많이 가지고 있을까요?',
+          visual: {
+            type: 'info-table',
+            headers: ['이름', '가진 돈'],
+            rows: [
+              [pair[0], '1000원 ' + a + '장, 100원 ' + (b * 10) + '개'],
+              [pair[1], '100원 ' + (tot2K * 10) + '개']
+            ]
+          },
           inputType: 'keypad',
           answer: String(diff),
           answerDisplay: diff + '원 (' + winner + ')',
@@ -1605,7 +1672,7 @@
             pair[0] + ': ' + (a * 1000) + '원 + ' + (b * 1000) + '원 = ' + (tot1K * 1000) + '원 / ' + pair[1] + ': ' + (tot2K * 1000) + '원이에요.',
             Math.max(tot1K, tot2K) + '000원보다 ' + Math.min(tot1K, tot2K) + '000원은 ' + diff + '원 차이예요!'
           ],
-          explanation: pair[0] + '은 ' + (tot1K * 1000) + '원, ' + pair[1] + '은 ' + (tot2K * 1000) + '원이므로 ' + winner + ko.j(winner, '이가/가') + ' ' + diff + '원 더 많습니다.',
+          explanation: ko.w(pair[0], '은/는') + ' ' + (tot1K * 1000) + '원, ' + ko.w(pair[1], '은/는') + ' ' + (tot2K * 1000) + '원이므로 ' + ko.w(winner, '이가/가') + ' ' + diff + '원 더 많습니다.',
           parentTip: '모두 몇천 원 단위로 통일한 뒤 천의 자리 수의 차이를 구하면 2학년도 쉽게 풀 수 있어요.'
         };
       }
@@ -1732,6 +1799,7 @@
           sourceTag: '교과서 기본',
           prompt: '두 수 중에서 <b>더 ' + (askBig ? '큰' : '작은') + ' 수</b>를 고르세요.',
           speechText: ko.readNumber(a) + ko.j(a, '과/와') + ' ' + ko.readNumber(b) + ' 중에서 더 ' + (askBig ? '큰' : '작은') + ' 수를 고르세요.',
+          visual: { type: 'formula-card', html: '<b>' + choices[0] + '</b> &nbsp;&nbsp;vs&nbsp;&nbsp; <b>' + choices[1] + '</b>' },
           inputType: 'choice',
           choices: choices,
           answer: String(ans),
@@ -1837,15 +1905,23 @@
         const lo = th * 1000 + h * 100 + 40;
         const hi = th * 1000 + (h + 1) * 100 + 20;
         const right = th * 1000 + h * 100 + rng.int(5, 9) * 10 + rng.int(1, 9);
-        const w1 = th * 1000 + h * 100 + rng.int(0, 3) * 10 + rng.int(1, 9); // < lo
-        const w2 = th * 1000 + (h + 1) * 100 + rng.int(3, 8) * 10 + rng.int(1, 9); // > hi
-        const w3 = (th - 1) * 1000 + 990; // < lo
+        const w1 = th * 1000 + h * 100 + rng.int(0, 3) * 10 + rng.int(1, 9);
+        const w2 = th * 1000 + (h + 1) * 100 + rng.int(3, 8) * 10 + rng.int(1, 9);
+        const w3 = (th - 1) * 1000 + 990;
         const choices = rng.shuffle([String(right), String(w1), String(w2), String(w3)]);
         return {
           fp: 'u1_l6_btw_' + lo + '_' + hi + '_' + right,
           sourceTag: '응용 추론',
           prompt: '<b>' + lo + '</b>보다 크고 <b>' + hi + '</b>보다 작은 수는 어느 것인가요?',
           speechText: ko.readNumber(lo) + '보다 크고 ' + ko.readNumber(hi) + '보다 작은 수는 어느 것인가요?',
+          visual: {
+            type: 'number-line',
+            ticks: [
+              { label: String(lo), highlight: true },
+              { blank: true, placeholder: '?' },
+              { label: String(hi), highlight: true }
+            ]
+          },
           inputType: 'choice',
           choices: choices,
           answer: String(right),

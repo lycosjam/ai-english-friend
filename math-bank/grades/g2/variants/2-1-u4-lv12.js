@@ -1,5 +1,6 @@
 /* =========================================================
-   js/variants/2-1-u4-lv12.js · 2학년 1학기 4단원 [길이 재기 (cm)] 변형·오개념 Lv.1~2 (8종)
+   grades/g2/variants/2-1-u4-lv12.js · 2학년 1학기 4단원 [길이 재기 (cm)] 변형·오개념 Lv.1~2 (8종)
+   - 5차시 체계(l1~l5) lessonIds 정확 동기화
    - 선행 금지: m, mm, km, 소수, ×·÷ 기호 절대 금지 (오직 cm만 사용)
    ========================================================= */
 (function (global) {
@@ -275,7 +276,7 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
           prompt: '<b>' + sc.obj + '</b>를 어림한 값으로 가장 알맞은 것은 어느 것인가요?',
           speechText: sc.obj + '를 어림한 값으로 가장 알맞은 것은 어느 것인가요?',
-          visual: { type: 'ruler-error', mode: 'nonzero', minVal: 0, maxVal: 10, startVal: 0, endVal: 1, objShape: 'bar', objLabel: '1 cm 기준' },
+          visual: { type: 'ruler-error', mode: 'nonzero', minVal: 0, maxVal: 10, startVal: 0, endVal: 1, objShape: 'bar', objLabel: '1 cm' },
           inputType: 'choice',
           choices: choices,
           answer: sc.ans,

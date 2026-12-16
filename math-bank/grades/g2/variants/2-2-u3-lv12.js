@@ -1,5 +1,6 @@
 /* =========================================================
-   js/variants/2-2-u3-lv12.js · 2학년 2학기 3단원 [길이 재기 (m·cm)] 변형·오개념 Lv.1~2 (8종)
+   grades/g2/variants/2-2-u3-lv12.js · 2학년 2학기 3단원 [길이 재기 (m·cm)] 변형·오개념 Lv.1~2 (8종)
+   - 7차시 체계(l1~l7) lessonIds 동기화
    - 선행 금지: mm, km, 소수(1.5 m 등), ÷ 기호 절대 금지
    ========================================================= */
 (function (global) {
@@ -30,7 +31,7 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u3-l2',
           prompt: '<b>' + totalCm + ' cm</b>를 m와 cm로 바르게 나타낸 것은 어느 것인가요?',
           speechText: totalCm + '센티미터를 미터와 센티미터로 바르게 나타낸 것은 어느 것인가요?',
-          visual: { type: 'compare-box', left: totalCm + ' cm', right: '□ m □ cm' },
+          visual: { type: 'formula-card', html: '<b>' + totalCm + ' cm =</b> <span class="inline-blank sm"></span> <b>m</b> <span class="inline-blank sm"></span> <b>cm</b>' },
           inputType: 'choice',
           choices: choices,
           answer: ans,
@@ -47,22 +48,22 @@
     },
     {
       id: 'u22_3_v1_repr_compare_mcm',
-      lessonIds: ['2-2-u3-l2'],
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l2'],
       level: 1,
       patternType: 'repr-switch',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const m = rng.int(2, 5);
         const cm = rng.int(3, 9);
-        const v1 = m * 100 + cm; // e.g. 205 cm
-        const v2 = m * 100 + cm * 10; // e.g. 250 cm
+        const v1 = m * 100 + cm;
+        const v2 = m * 100 + cm * 10;
         const askBigger = rng.bool();
         const ans = askBigger ? (v2 + ' cm') : (m + ' m ' + cm + ' cm');
         const other = askBigger ? (m + ' m ' + cm + ' cm') : (v2 + ' cm');
         const choices = H.buildConceptChoices(rng, ans, [other, '길이가 같다', '비교할 수 없다']);
         return {
           fp: 'u22_3_v1_cmp_' + m + '_' + cm + '_' + (askBigger ? 'B' : 'S'),
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
           prompt: '두 길이 중에서 더 <b>' + (askBigger ? '긴' : '짧은') + '</b> 쪽은 어느 것인가요?',
           speechText: m + '미터 ' + cm + '센티미터와 ' + v2 + '센티미터 중 더 ' + (askBigger ? '긴' : '짧은') + ' 쪽은 어느 것인가요?',
           visual: { type: 'compare-box', left: m + ' m ' + cm + ' cm', right: v2 + ' cm' },
@@ -82,7 +83,7 @@
     },
     {
       id: 'u22_3_v1_misc_zero_omit',
-      lessonIds: ['2-2-u3-l2'],
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l2'],
       level: 1,
       misconception: true,
       misconceptionCode: 'MCM_ZERO_OMIT',
@@ -98,10 +99,10 @@
         const choices = H.buildNumChoices(rng, ans, [wrong250, wrong25, ans + 10], { min: 10, max: 999, unit: ' cm' });
         return {
           fp: 'u22_3_v1_zo_' + m + '_' + cm,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
           prompt: H.withJosa(name, '이/가') + ' <b>' + m + ' m ' + cm + ' cm</b>를 <b>' + wrong250 + ' cm</b>라고 잘못 바꾸었습니다. cm로 바르게 나타낸 것은 어느 것인가요?',
           speechText: m + '미터 ' + cm + '센티미터는 몇 센티미터인가요?',
-          visual: { type: 'compare-box', left: m + ' m ' + cm + ' cm', right: '? cm' },
+          visual: { type: 'formula-card', html: '<b>' + m + ' m ' + cm + ' cm =</b> <span class="inline-blank sm"></span> <b>cm</b>' },
           inputType: 'choice',
           choices: choices,
           answer: ans + ' cm',
@@ -118,7 +119,7 @@
     },
     {
       id: 'u22_3_v1_misc_unit_estimate',
-      lessonIds: ['2-2-u3-l5'],
+      lessonIds: ['2-2-u3-l5', '2-2-u3-l6'],
       level: 1,
       misconception: true,
       misconceptionCode: 'MCM_UNIT_CHOICE_ERR',
@@ -172,7 +173,7 @@
         const name = H.pickName(rng);
         const m1 = rng.int(1, 3), m2 = rng.int(1, 3);
         const cm1 = rng.int(55, 85), cm2 = rng.int(45, 75);
-        const sumCm = cm1 + cm2; // >= 100
+        const sumCm = cm1 + cm2;
         const ansM = m1 + m2 + 1;
         const ansCm = sumCm - 100;
         const ans = ansM + ' m ' + ansCm + ' cm';
@@ -243,7 +244,7 @@
     },
     {
       id: 'u22_3_v2_misc_overlap_no_sub',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
       level: 2,
       misconception: true,
       misconceptionCode: 'TAPE_OVERLAP_NO_SUB',
@@ -259,7 +260,7 @@
         const choices = H.buildNumChoices(rng, ans, [wrongNoSub, a + b + ov, ans - 10], { min: 100, max: 400, unit: ' cm' });
         return {
           fp: 'u22_3_v2_ons_' + a + '_' + b + '_' + ov,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
           prompt: H.withJosa(name, '이/가') + ' 겹친 부분을 빼지 않고 그대로 더해 <b>' + wrongNoSub + ' cm</b>라고 틀렸습니다. 이어 붙인 색테이프의 실제 전체 길이는 몇 cm인가요?',
           speechText: a + '센티미터와 ' + b + '센티미터 색테이프를 ' + ov + '센티미터 겹쳐 이으면 전체 길이는 몇 센티미터인가요?',
           visual: {

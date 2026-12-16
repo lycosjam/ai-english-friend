@@ -1,8 +1,7 @@
 /* =========================================================
-   js/bank-2-2-u2.js · 2학년 2학기 2단원 [곱셈구구] 문제은행
+   grades/g2/bank-2-2-u2.js · 2학년 2학기 2단원 [곱셈구구] 문제은행
    - 2022 개정 2-2 교과서(32~59쪽) & 수학익힘(19~38쪽) 100% 준수
-   - 28종 파라미터 템플릿 (기본 6 · 유형 7 · 응용 8 · 심화 7)
-   - ASDiv · CMATH · KMWP 패턴을 초2 수준으로 현지화/파라미터화
+   - 9개 전 차시 × 4단계(기본·유형·응용·심화) 완전 커버 · 32종 파라미터 템플릿
    - 선행 금지: 나눗셈(÷) 절대 금지, 두 자리 × 한 자리 금지
    ========================================================= */
 (function (global) {
@@ -36,7 +35,7 @@
     if (dan === 4 || dan === 8) return '2-2-u2-l4';
     if (dan === 7) return '2-2-u2-l5';
     if (dan === 9) return '2-2-u2-l6';
-    return '2-2-u2-l7'; // 1단, 0의 곱
+    return '2-2-u2-l7';
   }
 
   const templates = [
@@ -455,55 +454,59 @@
         const lid = ctx && ctx.lessonId;
         const danScenarios = {
           2: [
-            { text: function (a, b) { return '젓가락이 한 쌍에 <b>2개씩</b> 놓여 있습니다. <b>' + b + '쌍</b>이면 젓가락은 모두 몇 개인가요?'; }, unit: '개' },
-            { text: function (a, b) { return '두발자전거 한 대에는 바퀴가 <b>2개</b> 있습니다. 자전거 <b>' + b + '대</b>의 바퀴는 모두 몇 개인가요?'; }, unit: '개' }
+            { text: function (a, b) { return '젓가락이 한 쌍에 <b>2개씩</b> 놓여 있습니다. <b>' + b + '쌍</b>이면 젓가락은 모두 몇 개인가요?'; }, unit: '개', h1: '1쌍', h2: '쌍 수', v1: '2개', v2: function (b) { return b + '쌍'; } },
+            { text: function (a, b) { return '두발자전거 한 대에는 바퀴가 <b>2개</b> 있습니다. 자전거 <b>' + b + '대</b>의 바퀴는 모두 몇 개인가요?'; }, unit: '개', h1: '1대당', h2: '자전거 수', v1: '2개', v2: function (b) { return b + '대'; } }
           ],
           3: [
-            { text: function (a, b) { return '세발자전거 한 대에는 바퀴가 <b>3개</b> 있습니다. 세발자전거 <b>' + b + '대</b>의 바퀴는 모두 몇 개인가요?'; }, unit: '개' },
-            { text: function (a, b) { return '삼각형 모양 타일 한 장에 변이 <b>3개</b> 있습니다. 타일 <b>' + b + '장</b>의 변은 모두 몇 개인가요?'; }, unit: '개' }
+            { text: function (a, b) { return '세발자전거 한 대에는 바퀴가 <b>3개</b> 있습니다. 세발자전거 <b>' + b + '대</b>의 바퀴는 모두 몇 개인가요?'; }, unit: '개', h1: '1대당', h2: '자전거 수', v1: '3개', v2: function (b) { return b + '대'; } },
+            { text: function (a, b) { return '삼각형 모양 타일 한 장에 변이 <b>3개</b> 있습니다. 타일 <b>' + b + '장</b>의 변은 모두 몇 개인가요?'; }, unit: '개', h1: '1장당', h2: '타일 수', v1: '3개', v2: function (b) { return b + '장'; } }
           ],
           4: [
-            { text: function (a, b) { return '의자 한 개에 다리가 <b>4개</b> 있습니다. 의자 <b>' + b + '개</b>의 다리는 모두 몇 개인가요?'; }, unit: '개' },
-            { text: function (a, b) { return '자동차 한 대에 바퀴가 <b>4개</b> 있습니다. 자동차 <b>' + b + '대</b>의 바퀴는 모두 몇 개인가요?'; }, unit: '개' }
+            { text: function (a, b) { return '의자 한 개에 다리가 <b>4개</b> 있습니다. 의자 <b>' + b + '개</b>의 다리는 모두 몇 개인가요?'; }, unit: '개', h1: '1개당', h2: '의자 수', v1: '4개', v2: function (b) { return b + '개'; } },
+            { text: function (a, b) { return '자동차 한 대에 바퀴가 <b>4개</b> 있습니다. 자동차 <b>' + b + '대</b>의 바퀴는 모두 몇 개인가요?'; }, unit: '개', h1: '1대당', h2: '자동차 수', v1: '4개', v2: function (b) { return b + '대'; } }
           ],
           5: [
-            { text: function (a, b) { return '장갑 한 짝에는 손가락이 <b>5개</b> 있습니다. 장갑 <b>' + b + '짝</b>의 손가락은 모두 몇 개인가요?'; }, unit: '개' },
-            { text: function (a, b) { return '사탕이 한 봉지에 <b>5개씩</b> 들어 있습니다. <b>' + b + '봉지</b>를 사면 사탕은 모두 몇 개인가요?'; }, unit: '개' }
+            { text: function (a, b) { return '장갑 한 짝에는 손가락이 <b>5개</b> 있습니다. 장갑 <b>' + b + '짝</b>의 손가락은 모두 몇 개인가요?'; }, unit: '개', h1: '1짝당', h2: '장갑 수', v1: '5개', v2: function (b) { return b + '짝'; } },
+            { text: function (a, b) { return '사탕이 한 봉지에 <b>5개씩</b> 들어 있습니다. <b>' + b + '봉지</b>를 사면 사탕은 모두 몇 개인가요?'; }, unit: '개', h1: '1봉지', h2: '봉지 수', v1: '5개', v2: function (b) { return b + '봉지'; } }
           ],
           6: [
-            { text: function (a, b) { return '곤충 한 마리의 다리는 <b>6개</b>입니다. 무당벌레 <b>' + b + '마리</b>의 다리는 모두 몇 개인가요?'; }, unit: '개' },
-            { text: function (a, b) { return '공책이 한 묶음에 <b>6권씩</b> 들어 있습니다. <b>' + b + '묶음</b>이면 공책은 모두 몇 권인가요?'; }, unit: '권' }
+            { text: function (a, b) { return '곤충 한 마리의 다리는 <b>6개</b>입니다. 무당벌레 <b>' + b + '마리</b>의 다리는 모두 몇 개인가요?'; }, unit: '개', h1: '1마리', h2: '마리 수', v1: '6개', v2: function (b) { return b + '마리'; } },
+            { text: function (a, b) { return '공책이 한 묶음에 <b>6권씩</b> 들어 있습니다. <b>' + b + '묶음</b>이면 공책은 모두 몇 권인가요?'; }, unit: '권', h1: '1묶음', h2: '묶음 수', v1: '6권', v2: function (b) { return b + '묶음'; } }
           ],
           7: [
-            { text: function (a, b) { return '일주일은 <b>7일</b>입니다. 방학이 <b>' + b + '주일</b> 동안 계속된다면 방학은 모두 며칠인가요?'; }, unit: '일' },
-            { text: function (a, b) { return '무지개 색연필이 한 상자에 <b>7자루씩</b> 들어 있습니다. <b>' + b + '상자</b>에는 색연필이 모두 몇 자루인가요?'; }, unit: '자루' }
+            { text: function (a, b) { return '일주일은 <b>7일</b>입니다. 방학이 <b>' + b + '주일</b> 동안 계속된다면 방학은 모두 며칠인가요?'; }, unit: '일', h1: '1주일', h2: '기간', v1: '7일', v2: function (b) { return b + '주일'; } },
+            { text: function (a, b) { return '무지개 색연필이 한 상자에 <b>7자루씩</b> 들어 있습니다. <b>' + b + '상자</b>에는 색연필이 모두 몇 자루인가요?'; }, unit: '자루', h1: '1상자', h2: '상자 수', v1: '7자루', v2: function (b) { return b + '상자'; } }
           ],
           8: [
-            { text: function (a, b) { return '문어 한 마리의 다리는 <b>8개</b>입니다. 문어 <b>' + b + '마리</b>의 다리는 모두 몇 개인가요?'; }, unit: '개' },
-            { text: function (a, b) { return '오징어 한 마리의 다리는 10개이고, 거미 한 마리의 다리는 <b>8개</b>입니다. 거미 <b>' + b + '마리</b>의 다리는 모두 몇 개인가요?'; }, unit: '개' }
+            { text: function (a, b) { return '문어 한 마리의 다리는 <b>8개</b>입니다. 문어 <b>' + b + '마리</b>의 다리는 모두 몇 개인가요?'; }, unit: '개', h1: '1마리', h2: '문어 수', v1: '8개', v2: function (b) { return b + '마리'; } },
+            { text: function (a, b) { return '오징어 한 마리의 다리는 10개이고, 거미 한 마리의 다리는 <b>8개</b>입니다. 거미 <b>' + b + '마리</b>의 다리는 모두 몇 개인가요?'; }, unit: '개', spider: true }
           ],
           9: [
-            { text: function (a, b) { return '야구 한 팀은 <b>9명</b>입니다. <b>' + b + '팀</b>이 경기에 참가했다면 선수는 모두 몇 명인가요?'; }, unit: '명' },
-            { text: function (a, b) { return '구슬이 한 상자에 <b>9개씩</b> 들어 있습니다. <b>' + b + '상자</b>에는 구슬이 모두 몇 개 들어 있나요?'; }, unit: '개' }
+            { text: function (a, b) { return '야구 한 팀은 <b>9명</b>입니다. <b>' + b + '팀</b>이 경기에 참가했다면 선수는 모두 몇 명인가요?'; }, unit: '명', h1: '1팀당', h2: '팀 수', v1: '9명', v2: function (b) { return b + '팀'; } },
+            { text: function (a, b) { return '구슬이 한 상자에 <b>9개씩</b> 들어 있습니다. <b>' + b + '상자</b>에는 구슬이 모두 몇 개 들어 있나요?'; }, unit: '개', h1: '1상자', h2: '상자 수', v1: '9개', v2: function (b) { return b + '상자'; } }
           ]
         };
-        let a, b, sc;
+        let a, b, sc, visual;
         if (isDanLesson(lid)) {
           a = rng.pick(getDansForLesson(lid));
           b = rng.int(2, 9);
           sc = rng.pick(danScenarios[a]);
+          visual = sc.spider
+            ? { type: 'info-table', headers: ['오징어 1마리', '거미 1마리', '거미 수'], rows: [['다리 10개', '다리 8개', b + '마리']] }
+            : { type: 'info-table', headers: [sc.h1, sc.h2, '전체'], rows: [[sc.v1, sc.v2(b), '?']] };
         } else {
           const scenarios = [
-            { text: function (x, y) { return '리모컨 한 개에 건전지를 <b>' + x + '개씩</b> 넣어야 합니다. 리모컨 <b>' + y + '개</b>에 필요한 건전지는 모두 몇 개인가요?'; }, unit: '개', aMin: 2, aMax: 4, bMin: 4, bMax: 9 },
-            { text: function (x, y) { return '색연필 한 자루의 길이가 <b>' + x + ' cm</b>입니다. 같은 색연필 <b>' + y + '자루</b>를 일렬로 이어 놓으면 길이는 모두 몇 cm인가요?'; }, unit: 'cm', aMin: 5, aMax: 9, bMin: 3, bMax: 8 },
-            { text: function (x, y) { return '공책이 한 묶음에 <b>' + x + '권씩</b> 들어 있습니다. <b>' + y + '묶음</b>을 사면 공책은 모두 몇 권인가요?'; }, unit: '권', aMin: 3, aMax: 8, bMin: 3, bMax: 9 },
-            { text: function (x, y) { return '문어 한 마리의 다리는 <b>8개</b>입니다. 문어 <b>' + y + '마리</b>의 다리는 모두 몇 개인가요?'; }, unit: '개', aMin: 8, aMax: 8, bMin: 3, bMax: 9 },
-            { text: function (x, y) { return '일주일은 <b>7일</b>입니다. 방학이 <b>' + y + '주일</b> 동안 계속된다면 방학은 모두 며칠인가요?'; }, unit: '일', aMin: 7, aMax: 7, bMin: 3, bMax: 9 },
-            { text: function (x, y) { return '오징어 한 마리의 다리는 10개이고, 거미 한 마리의 다리는 <b>8개</b>입니다. 거미 <b>' + y + '마리</b>의 다리는 모두 몇 개인가요?'; }, unit: '개', aMin: 8, aMax: 8, bMin: 2, bMax: 9 }
+            { text: function (x, y) { return '리모컨 한 개에 건전지를 <b>' + x + '개씩</b> 넣어야 합니다. 리모컨 <b>' + y + '개</b>에 필요한 건전지는 모두 몇 개인가요?'; }, unit: '개', aMin: 2, aMax: 4, bMin: 4, bMax: 9, tbl: function (x, y) { return { type: 'info-table', headers: ['1개당 건전지', '리모컨 수', '전체'], rows: [[x + '개', y + '개', '?']] }; } },
+            { text: function (x, y) { return '색연필 한 자루의 길이가 <b>' + x + ' cm</b>입니다. 같은 색연필 <b>' + y + '자루</b>를 일렬로 이어 놓으면 길이는 모두 몇 cm인가요?'; }, unit: 'cm', aMin: 5, aMax: 9, bMin: 3, bMax: 8, tbl: function (x, y) { return { type: 'info-table', headers: ['1자루 길이', '자루 수', '전체 길이'], rows: [[x + ' cm', y + '자루', '?']] }; } },
+            { text: function (x, y) { return '공책이 한 묶음에 <b>' + x + '권씩</b> 들어 있습니다. <b>' + y + '묶음</b>을 사면 공책은 모두 몇 권인가요?'; }, unit: '권', aMin: 3, aMax: 8, bMin: 3, bMax: 9, tbl: function (x, y) { return { type: 'info-table', headers: ['1묶음', '묶음 수', '전체'], rows: [[x + '권', y + '묶음', '?']] }; } },
+            { text: function (x, y) { return '문어 한 마리의 다리는 <b>8개</b>입니다. 문어 <b>' + y + '마리</b>의 다리는 모두 몇 개인가요?'; }, unit: '개', aMin: 8, aMax: 8, bMin: 3, bMax: 9, tbl: function (x, y) { return { type: 'info-table', headers: ['문어 1마리', '문어 수', '전체 다리'], rows: [['8개', y + '마리', '?']] }; } },
+            { text: function (x, y) { return '일주일은 <b>7일</b>입니다. 방학이 <b>' + y + '주일</b> 동안 계속된다면 방학은 모두 며칠인가요?'; }, unit: '일', aMin: 7, aMax: 7, bMin: 3, bMax: 9, tbl: function (x, y) { return { type: 'info-table', headers: ['1주일', '방학 기간', '전체 날수'], rows: [['7일', y + '주일', '?']] }; } },
+            { text: function (x, y) { return '오징어 한 마리의 다리는 10개이고, 거미 한 마리의 다리는 <b>8개</b>입니다. 거미 <b>' + y + '마리</b>의 다리는 모두 몇 개인가요?'; }, unit: '개', aMin: 8, aMax: 8, bMin: 2, bMax: 9, tbl: function (x, y) { return { type: 'info-table', headers: ['오징어 1마리', '거미 1마리', '거미 수'], rows: [['다리 10개', '다리 8개', y + '마리']] }; } }
           ];
           sc = rng.pick(scenarios);
           a = rng.int(sc.aMin, sc.aMax);
           b = rng.int(sc.bMin, sc.bMax);
+          visual = sc.tbl(a, b);
         }
         const ans = a * b;
         const prompt = sc.text(a, b);
@@ -513,6 +516,7 @@
           sourceTag: '수학익힘 유형',
           prompt: prompt,
           speechText: prompt.replace(/<[^>]+>/g, ''),
+          visual: visual,
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + sc.unit,
@@ -546,6 +550,10 @@
           sourceTag: '수학익힘 유형',
           prompt: '<b>' + pair[0] + ' × ' + k + ' = ' + smallAns + '</b>입니다. ' + pair[1] + '단은 ' + pair[0] + '단의 2배임을 이용하여 <b>' + pair[1] + ' × ' + k + '</b>을 구해 보세요.',
           speechText: pair[0] + ' 곱하기 ' + k + '는 ' + smallAns + '입니다. ' + pair[1] + ' 곱하기 ' + k + '는 얼마인가요?',
+          visual: {
+            type: 'formula-card',
+            html: '<b>' + pair[0] + ' × ' + k + ' = ' + smallAns + '</b> &nbsp;➜&nbsp; <b>' + pair[1] + ' × ' + k + ' =</b> <span class="inline-blank sm"></span>'
+          },
           inputType: 'keypad',
           answer: String(bigAns),
           answerDisplay: String(bigAns),
@@ -576,6 +584,10 @@
           sourceTag: '수학익힘 유형',
           prompt: '9단 곱셈구구에서 십의 자리 숫자와 일의 자리 숫자의 합은 항상 <b>9</b>입니다. <b>9 × ' + k + '</b>의 십의 자리 숫자가 <b>' + tens + '</b>일 때, 일의 자리 숫자는 얼마인가요?',
           speechText: '9단 곱셈구구에서 9 곱하기 ' + k + '의 십의 자리 숫자가 ' + tens + '일 때, 일의 자리 숫자는 얼마인가요?',
+          visual: {
+            type: 'formula-card',
+            html: '<b>9 × ' + k + ' = ' + tens + '</b><span class="inline-blank sm"></span>'
+          },
           inputType: 'keypad',
           answer: String(ones),
           answerDisplay: String(ones) + ' (9×' + k + '=' + prod + ')',
@@ -608,7 +620,7 @@
         const topics = [
           { obj: '사탕', pack: '봉지', unit: '개', p: name + ko.j(name, '은/는') + ' 한 봉지에 <b>' + a + '개씩</b> 들어 있는 사탕을 <b>' + b + '봉지</b> 샀습니다. 집에 있던 사탕 <b>' + extra + '개</b>와 합하면 사탕은 모두 몇 개일까요?' },
           { obj: '구슬', pack: '상자', unit: '개', p: '상자 한 개에 구슬이 <b>' + a + '개씩</b> 들어 있습니다. 상자 <b>' + b + '개</b>와 낱개 구슬 <b>' + extra + '개</b>가 있으면 구슬은 모두 몇 개일까요?' },
-          { obj: '책', pack: '묶음', unit: '권', p: '도서관 책장에 동화책이 한 칸에 <b>' + a + '권씩 ' + b + '칸</b> 꽂혀 있고, 책상 위에 <b>' + extra + '권</b>이 더 있습니다. 동화책은 모두 몇 권일까요?' }
+          { obj: '책', pack: '칸', unit: '권', p: '도서관 책장에 동화책이 한 칸에 <b>' + a + '권씩 ' + b + '칸</b> 꽂혀 있고, 책상 위에 <b>' + extra + '권</b>이 더 있습니다. 동화책은 모두 몇 권일까요?' }
         ];
         const tp = rng.pick(topics);
         return {
@@ -617,6 +629,11 @@
           sourceTag: '응용 2단계',
           prompt: tp.p,
           speechText: tp.p.replace(/<[^>]+>/g, ''),
+          visual: {
+            type: 'info-table',
+            headers: ['1' + tp.pack + '당', tp.pack + ' 수', '더 있는 수', '전체'],
+            rows: [[a + tp.unit, b + tp.pack, extra + tp.unit, '?']]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + tp.unit,
@@ -648,18 +665,23 @@
         const sub = rng.int(2, Math.min(25, total - 3));
         const ans = total - sub;
         const topics = [
-          { unit: '개', p: name + ko.j(name, '은/는') + ' 쿠키가 <b>' + a + '개씩</b> 들어 있는 상자를 <b>' + b + '상자</b> 샀습니다. 친구들과 <b>' + sub + '개</b>를 나누어 먹었다면 남은 쿠키는 몇 개일까요?' },
-          { unit: '장', p: '스티커가 한 장에 <b>' + a + '개씩 ' + b + '줄</b> 붙어 있습니다. 그중에서 <b>' + sub + '개</b>를 공책에 붙였다면 남은 스티커는 몇 개인가요?' },
-          { unit: '자루', p: '연필이 한 묶음에 <b>' + a + '자루씩 ' + b + '묶음</b> 있습니다. 동생에게 <b>' + sub + '자루</b>를 주었다면 남은 연필은 몇 자루일까요?' }
+          { unit: '개', pack: '상자', usedLbl: '먹은 수', p: name + ko.j(name, '은/는') + ' 쿠키가 <b>' + a + '개씩</b> 들어 있는 상자를 <b>' + b + '상자</b> 샀습니다. 친구들과 <b>' + sub + '개</b>를 나누어 먹었다면 남은 쿠키는 몇 개일까요?' },
+          { unit: '개', pack: '줄', usedLbl: '붙인 수', p: '스티커가 한 줄에 <b>' + a + '개씩 ' + b + '줄</b> 붙어 있습니다. 그중에서 <b>' + sub + '개</b>를 공책에 붙였다면 남은 스티커는 몇 개인가요?' },
+          { unit: '자루', pack: '묶음', usedLbl: '준 수', p: '연필이 한 묶음에 <b>' + a + '자루씩 ' + b + '묶음</b> 있습니다. 동생에게 <b>' + sub + '자루</b>를 주었다면 남은 연필은 몇 자루일까요?' }
         ];
         const tp = rng.pick(topics);
-        const unit = tp.unit === '장' ? '개' : tp.unit;
+        const unit = tp.unit;
         return {
-          fp: 'u2_mm_' + a + 'x' + b + '-' + sub + '_' + unit,
+          fp: 'u2_mm_' + a + 'x' + b + '-' + sub + '_' + tp.pack,
           lessonId: lid || '2-2-u2-l9',
           sourceTag: '응용 2단계',
           prompt: tp.p,
           speechText: tp.p.replace(/<[^>]+>/g, ''),
+          visual: {
+            type: 'info-table',
+            headers: ['1' + tp.pack + '당', tp.pack + ' 수', tp.usedLbl, '남은 수'],
+            rows: [[a + unit, b + tp.pack, sub + unit, '?']]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + unit,
@@ -692,6 +714,14 @@
           sourceTag: '응용 2단계',
           prompt: '과일 가게에서 사과를 <b>' + a1 + '개씩 ' + b1 + '봉지</b>, 귤을 <b>' + a2 + '개씩 ' + b2 + '봉지</b> 샀습니다. 산 과일은 모두 몇 개일까요?',
           speechText: '사과를 ' + a1 + '개씩 ' + b1 + '봉지, 귤을 ' + a2 + '개씩 ' + b2 + '봉지 샀습니다. 산 과일은 모두 몇 개일까요?',
+          visual: {
+            type: 'info-table',
+            headers: ['과일', '1봉지당', '봉지 수'],
+            rows: [
+              ['사과', a1 + '개', b1 + '봉지'],
+              ['귤', a2 + '개', b2 + '봉지']
+            ]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + '개',
@@ -715,7 +745,6 @@
       layoutWidth: 'full',
       printWeight: 2.3,
       generate: function (rng, ctx) {
-        // 익힘책 p.33 원판 점수표 유형 (0점, 3점, 6점, 9점)
         const name = rng.pick(NAMES);
         const pts = [0, 3, 6, 9];
         const hits = [rng.int(1, 3), rng.int(0, 3), rng.int(1, 4), rng.int(1, 4)];
@@ -756,7 +785,6 @@
       layoutWidth: 'half',
       printWeight: 2.2,
       generate: function (rng) {
-        // 익힘책 p.36 + CMATH 나이 응용
         const name = rng.pick(NAMES);
         const childAge = rng.int(6, 9);
         const mult = rng.int(4, 6);
@@ -769,6 +797,15 @@
           sourceTag: '응용 문장제',
           prompt: name + ko.j(name, '은/는') + ' 올해 <b>' + childAge + '살</b>이고, 어머니의 나이는 ' + name + ' 나이의 <b>' + mult + '배</b>입니다. <b>' + delta + '년 ' + (future ? '후' : '전') + '</b> 어머니의 나이는 몇 살일까요?',
           speechText: name + ko.j(name, '은/는') + ' 올해 ' + childAge + '살이고, 어머니의 나이는 ' + name + ' 나이의 ' + mult + '배입니다. ' + delta + '년 ' + (future ? '후' : '전') + ' 어머니의 나이는 몇 살일까요?',
+          visual: {
+            type: 'info-table',
+            headers: ['구분', '나이 조건'],
+            rows: [
+              [name + ' (올해)', childAge + '살'],
+              ['어머니 (올해)', name + ' 나이의 ' + mult + '배'],
+              [delta + '년 ' + (future ? '후' : '전') + ' 어머니', '?살']
+            ]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + '살',
@@ -792,7 +829,6 @@
       layoutWidth: 'half',
       printWeight: 2.3,
       generate: function (rng) {
-        // 익힘책 p.35 4번 유형 (예: 5단, 십의 자리 40, 홀수 -> 45)
         const pool = [
           { dan: 5, tens: 3, parity: '홀수', ans: 35 },
           { dan: 5, tens: 4, parity: '홀수', ans: 45 },
@@ -846,7 +882,6 @@
       layoutWidth: 'half',
       printWeight: 2.3,
       generate: function (rng, ctx) {
-        // 익힘책 p.37 4번 유형: a개씩 b묶음에서 missing개 빠진 모양!
         const lid = ctx && ctx.lessonId;
         const a = isDanLesson(lid) ? rng.pick(getDansForLesson(lid)) : rng.int(5, 9);
         const b = rng.int(3, 8);
@@ -858,6 +893,11 @@
           sourceTag: '수학익힘 응용',
           prompt: '달걀 한 판에 <b>' + a + '개씩</b> 담을 수 있습니다. <b>' + b + '판</b>을 꽉 채우려는데 마지막 판에 <b>' + missing + '개가 비어</b> 있습니다. 달걀은 모두 몇 개일까요?',
           speechText: '달걀 한 판에 ' + a + '개씩 담을 수 있습니다. ' + b + '판 중 마지막 판에 ' + missing + '개가 비어 있습니다. 달걀은 모두 몇 개일까요?',
+          visual: {
+            type: 'info-table',
+            headers: ['1판당', '전체 판 수', '빈 자리', '달걀 수'],
+            rows: [[a + '개', b + '판', missing + '개', '?']]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + '개',
@@ -881,24 +921,33 @@
       layoutWidth: 'half',
       printWeight: 2.3,
       generate: function (rng, ctx) {
-        // MultiArith / ASDiv 패턴: (a + b) × c 또는 (a - b) × c (모두 한 자리 결과!)
         const lid = ctx && ctx.lessonId;
         const name = rng.pick(NAMES);
         const isAdd = rng.chance(0.5);
         const per = isDanLesson(lid) ? rng.pick(getDansForLesson(lid)) : rng.int(4, 9);
-        let x, y, grp, ans, prompt;
+        let x, y, grp, ans, prompt, visual;
         if (isAdd) {
           x = rng.int(2, 5);
           y = rng.int(2, 9 - x);
           grp = x + y;
           ans = per * grp;
           prompt = name + ko.j(name, '은/는') + ' 어제 스티커 <b>' + x + '묶음</b>, 오늘 <b>' + y + '묶음</b>을 받았습니다. 한 묶음에 스티커가 <b>' + per + '장씩</b> 들어 있다면 받은 스티커는 모두 몇 장일까요?';
+          visual = {
+            type: 'info-table',
+            headers: ['어제', '오늘', '1묶음당', '전체'],
+            rows: [[x + '묶음', y + '묶음', per + '장', '?']]
+          };
         } else {
           x = rng.int(6, 9);
           y = rng.int(2, x - 3);
           grp = x - y;
           ans = per * grp;
           prompt = '사탕 <b>' + x + '봉지</b> 중에서 <b>' + y + '봉지</b>를 친구에게 주었습니다. 남은 봉지마다 사탕이 <b>' + per + '개씩</b> 들어 있다면 남은 사탕은 모두 몇 개일까요?';
+          visual = {
+            type: 'info-table',
+            headers: ['처음', '준 봉지', '1봉지당', '남은 사탕'],
+            rows: [[x + '봉지', y + '봉지', per + '개', '?']]
+          };
         }
         const unit = isAdd ? '장' : '개';
         return {
@@ -907,6 +956,7 @@
           sourceTag: '응용 2단계',
           prompt: prompt,
           speechText: prompt.replace(/<[^>]+>/g, ''),
+          visual: visual,
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + unit,
@@ -932,7 +982,6 @@
       layoutWidth: 'half',
       printWeight: 2.8,
       generate: function (rng, ctx) {
-        // KMWP 대표 심화: 곱해야 할 것을 잘못하여 더하거나 뺀 식 바르게 고치기 (역산은 덧셈/뺄셈만!)
         const lid = ctx && ctx.lessonId;
         const k = isDanLesson(lid) ? rng.pick(getDansForLesson(lid)) : rng.int(3, 9);
         const secret = rng.int(3, 9);
@@ -953,6 +1002,10 @@
             sourceTag: '사고력 심화',
             prompt: '어떤 수에 <b>' + k + '</b>' + ko.j(k, '을/를') + ' 곱해야 할 것을 잘못하여 <b>뺐더니 ' + wrongRes + '</b>' + ko.j(wrongRes, '이/가') + ' 되었습니다. 바르게 계산하면 얼마일까요?',
             speechText: '어떤 수에 ' + k + ko.j(k, '을/를') + ' 곱해야 할 것을 잘못하여 뺐더니 ' + wrongRes + ko.j(wrongRes, '이/가') + ' 되었습니다. 바르게 계산하면 얼마일까요?',
+            visual: {
+              type: 'formula-card',
+              html: '잘못: □ − ' + k + ' = <b>' + wrongRes + '</b> &nbsp;➜&nbsp; 바름: □ × ' + k + ' = ?'
+            },
             inputType: 'keypad',
             answer: String(ansS),
             answerDisplay: String(ansS),
@@ -973,6 +1026,10 @@
           sourceTag: '사고력 심화',
           prompt: prompt,
           speechText: prompt.replace(/<[^>]+>/g, ''),
+          visual: {
+            type: 'formula-card',
+            html: '잘못: □ + ' + k + ' = <b>' + wrongRes + '</b> &nbsp;➜&nbsp; 바름: □ × ' + k + ' = ?'
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -996,7 +1053,7 @@
       printWeight: 2.7,
       generate: function (rng) {
         const a = rng.int(2, 8);
-        const b = rng.int(a + 1, 9); // a < b 확실히 다르게
+        const b = rng.int(a + 1, 9);
         const sum = a + b;
         const prod = a * b;
         const askType = rng.pick(['big', 'diff']);
@@ -1081,6 +1138,11 @@
           sourceTag: '사고력 심화',
           prompt: '한 층을 올라갈 때마다 계단이 <b>' + stairsPerFloor + '개</b>씩 있습니다. ' + name + ko.j(name, '이가/가') + ' <b>' + startFloor + '층에서 ' + endFloor + '층</b>까지 올라가려면 계단을 모두 몇 개 올라가야 할까요?',
           speechText: '한 층을 올라갈 때마다 계단이 ' + stairsPerFloor + '개씩 있습니다. ' + name + ko.j(name, '이가/가') + ' ' + startFloor + '층에서 ' + endFloor + '층까지 올라가려면 계단을 모두 몇 개 올라가야 할까요?',
+          visual: {
+            type: 'info-table',
+            headers: ['출발 층', '도착 층', '1개 층 계단'],
+            rows: [[startFloor + '층', endFloor + '층', stairsPerFloor + '개']]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + '개',
@@ -1164,6 +1226,14 @@
             sourceTag: '사고력 심화',
             prompt: f1 + ko.j(f1, '은/는') + ' 구슬을 <b>' + x1 + '개씩 ' + y1 + '봉지</b> 가지고 있고, ' + f2 + ko.j(f2, '은/는') + ' <b>' + x2 + '개씩 ' + y2 + '봉지와 낱개 ' + e2 + '개</b>를 가지고 있습니다. 더 많이 가진 친구는 다른 친구보다 <b>몇 개 더 많을까요</b>?',
             speechText: f1 + ko.j(f1, '은/는') + ' 구슬을 ' + x1 + '개씩 ' + y1 + '봉지, ' + f2 + ko.j(f2, '은/는') + ' ' + x2 + '개씩 ' + y2 + '봉지와 낱개 ' + e2 + '개를 가지고 있습니다. 더 많이 가진 친구는 몇 개 더 많을까요?',
+            visual: {
+              type: 'info-table',
+              headers: ['이름', '가진 구슬'],
+              rows: [
+                [f1, x1 + '개씩 ' + y1 + '봉지'],
+                [f2, x2 + '개씩 ' + y2 + '봉지와 낱개 ' + e2 + '개']
+              ]
+            },
             inputType: 'keypad',
             answer: String(diff),
             answerDisplay: diff + '개 (' + winner + ')',
@@ -1188,7 +1258,6 @@
       layoutWidth: 'half',
       printWeight: 2.7,
       generate: function (rng) {
-        // 두 단에 공통으로 있는 수 + 범위 조건 (약수/배수 용어 없이 2학년 언어로!)
         const cases = [
           { d1: 3, d2: 4, lo: 20, hi: 30, ans: 24, list: '12, 24' },
           { d1: 3, d2: 4, lo: 10, hi: 20, ans: 12, list: '12, 24' },
@@ -1249,14 +1318,20 @@
         const isZero = rng.chance(0.5);
         const trays = rng.int(3, 9);
         const ans = isZero ? 0 : trays;
-        const item = rng.pick(['사과', '쿠키', '귤', '사탕']);
+        const item = rng.pick([
+          { name: '사과', kind: 'apple' },
+          { name: '별 스티커', kind: 'star' },
+          { name: '사탕', kind: 'candy' },
+          { name: '공', kind: 'ball' }
+        ]);
         return {
-          fp: 'u2_l7_wb_' + isZero + '_' + trays + '_' + item,
+          fp: 'u2_l7_wb_' + isZero + '_' + trays + '_' + item.kind,
           sourceTag: '교과서 기본',
           prompt: isZero
-            ? '접시 <b>' + trays + '개</b>에 ' + item + ko.j(item, '이/가') + ' <b>0개씩</b>(하나도 없이) 놓여 있습니다. ' + item + ko.j(item, '은/는') + ' 모두 몇 개일까요?'
-            : '접시 <b>' + trays + '개</b>에 ' + item + ko.j(item, '이/가') + ' <b>1개씩</b> 놓여 있습니다. ' + item + ko.j(item, '은/는') + ' 모두 몇 개일까요?',
-          speechText: '접시 ' + trays + '개에 ' + item + ko.j(item, '이/가') + ' ' + (isZero ? '영 개씩' : '한 개씩') + ' 놓여 있습니다. 모두 몇 개일까요?',
+            ? '접시 <b>' + trays + '개</b>에 ' + item.name + ko.j(item.name, '이/가') + ' <b>0개씩</b>(하나도 없이) 놓여 있습니다. ' + item.name + ko.j(item.name, '은/는') + ' 모두 몇 개일까요?'
+            : '접시 <b>' + trays + '개</b>에 ' + item.name + ko.j(item.name, '이/가') + ' <b>1개씩</b> 놓여 있습니다. ' + item.name + ko.j(item.name, '은/는') + ' 모두 몇 개일까요?',
+          speechText: '접시 ' + trays + '개에 ' + item.name + ko.j(item.name, '이/가') + ' ' + (isZero ? '영 개씩' : '한 개씩') + ' 놓여 있습니다. 모두 몇 개일까요?',
+          visual: { type: 'mul-array', groups: trays, perGroup: isZero ? 0 : 1, kind: item.kind },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + '개',
@@ -1366,6 +1441,11 @@
           sourceTag: '응용 2단계',
           prompt: name + ko.j(name, '이가/가') + ' 고리 던지기에서 <b>1점 구역에 ' + hit1 + '번</b>, <b>0점 구역에 ' + hit0 + '번</b> 성공했고, 참가 보너스로 <b>' + bonus + '점</b>을 더 받았습니다. ' + name + ko.j(name, '이가/가') + ' 얻은 점수는 모두 몇 점인가요?',
           speechText: name + ko.j(name, '이가/가') + ' 고리 던지기에서 1점 구역에 ' + hit1 + '번, 0점 구역에 ' + hit0 + '번 성공했고 보너스로 ' + bonus + '점을 받았습니다. 모두 몇 점인가요?',
+          visual: {
+            type: 'info-table',
+            headers: ['1점 구역', '0점 구역', '보너스'],
+            rows: [[hit1 + '번', hit0 + '번', bonus + '점']]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + '점',
@@ -1386,7 +1466,7 @@
       lessonId: '2-2-u2-l7',
       level: 4,
       drillEligible: false,
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       printWeight: 2.6,
       generate: function (rng) {
         const mode = rng.pick(['chain', 'friends']);
@@ -1425,6 +1505,14 @@
           sourceTag: '사고력 심화',
           prompt: pair[0] + ko.j(pair[0], '은/는') + ' <b>1 × ' + a + '</b>을 계산했고, ' + pair[1] + ko.j(pair[1], '은/는') + ' <b>0 × ' + b + '</b>을 계산한 뒤 <b>' + c + '</b>를 더했습니다. 두 친구가 구한 수의 차는 얼마인가요?',
           speechText: pair[0] + ko.j(pair[0], '은/는') + ' 1 곱하기 ' + a + '를 계산했고, ' + pair[1] + ko.j(pair[1], '은/는') + ' 0 곱하기 ' + b + '를 계산한 뒤 ' + c + '를 더했습니다. 두 수의 차는 얼마인가요?',
+          visual: {
+            type: 'info-table',
+            headers: ['이름', '계산한 식'],
+            rows: [
+              [pair[0], '1 × ' + a],
+              [pair[1], '(0 × ' + b + ') + ' + c]
+            ]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),

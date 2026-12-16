@@ -1,5 +1,5 @@
 /* =========================================================
-   js/variants/2-2-u2-lv12.js · 2학년 2학기 2단원 [곱셈구구] 변형·오개념 Lv.1~2 (8종)
+   grades/g2/variants/2-2-u2-lv12.js · 2학년 2학기 2단원 [곱셈구구] 변형·오개념 Lv.1~2 (8종)
    - 선행 금지: 나눗셈(÷), 두 자리 수 × 한 자리 수 절대 금지
    ========================================================= */
 (function (global) {
@@ -307,7 +307,7 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u2-l8',
           prompt: '다음 곱셈식 중에서 곱이 <b>나머지 셋과 다른</b> 것은 어느 것인가요?',
           speechText: '다음 곱셈식 중에서 곱이 나머지 셋과 다른 것은 어느 것인가요?',
-          visual: { type: 'expr-balance', left: '곱 = ' + sc.target, right: '?', tilt: 'even', centerMark: '=' },
+          visual: { type: 'formula-card', html: '<b>4개의 곱셈식</b> 중 곱이 <b>다른 1개</b> 찾기' },
           inputType: 'choice',
           choices: choices,
           answer: sc.odd,

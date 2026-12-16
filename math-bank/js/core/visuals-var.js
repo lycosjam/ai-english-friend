@@ -1,7 +1,7 @@
 /* =========================================================
-   js/visuals-var.js · 변형·오개념 전용 확장 SVG 도판 10종 (초등 1·2학년 공용)
-   - 기존 visuals.js(math-world 공용) 무수정, MathBank.visuals.register()로 플러그인 등록
-   - 등록 도판 10종:
+   js/core/visuals-var.js · 변형·오개념·응용심화 확장 SVG 도판 14종 (초등 1·2학년 공용)
+   - 기존 visuals.js 무수정, MathBank.visuals.register()로 플러그인 등록
+   - 등록 도판 14종:
      1) vertical-calc-work : 친구 풀이 첨삭 · 자리 맞춤 오류 · 복면산 세로셈
      2) composite-pair     : 기존/신규 도판 2~3개 나란히/상하 복합 비교
      3) ten-make-bridge    : 10 만들기 · 10에서 빼기 가르기 다리 도식
@@ -10,8 +10,12 @@
      6) ruler-error        : 부러진 자 · 0 미정렬 · 비스듬한 측정 오개념 자
      7) compare-bar        : 2~3단 비교 띠 그림 (역문장제 · 차이 시각화)
      8) chart-puzzle       : 찢어진 100 수 배열표 조각 (+, ㄱ, ㄴ, 2×3 등)
-     9) shop-menu          : 문구점·과일·간식 가게 가격표 카드 (함정 조건 응용)
-    10) clock-diag         : 오개념 진단 시계 (경과 부채꼴 · 시침/분침 오류 · 2개 비교)
+     9) shop-menu          : 문구점·과일·간식 가게 가격표 카드
+     10) clock-diag        : 오개념 진단 시계 (경과 부채꼴 · 시침/분침 오류 · 2개 비교)
+     11) number-pyramid    : 3층 덧셈 수 피라미드 (신규 v20261216c)
+     12) cross-sum-puzzle  : 가운데 수 공유 십자(+) 세 수의 합 퍼즐 (신규 v20261216c)
+     13) path-distance     : 갈래길·일렬 거리·비례 어림 도식 (신규 v20261216c)
+     14) lineup-diagram    : 한 줄 서기(앞·뒤 순서 / 사이 인원) 도식 (신규 v20261216c)
    ========================================================= */
 (function (global) {
   'use strict';
@@ -57,7 +61,6 @@
     }
 
     function padLeftMisalign(arr) {
-      // 일부러 왼쪽 정렬해 자리 맞춤 오류를 시각화
       const out = arr.slice();
       while (out.length < cols) out.push('');
       return out;
@@ -67,7 +70,6 @@
     const rowB = v.alignError === 'left' ? padLeftMisalign(bArr) : padRight(bArr);
     const rowR = rArr ? padRight(rArr) : null;
 
-    // carries: array aligned to cols (e.g. ['', '1', '']) or object { hundreds, tens, ones }
     let carries = null;
     if (Array.isArray(v.carries)) {
       carries = padRight(v.carries);
@@ -164,7 +166,7 @@
      3. ten-make-bridge · 10 만들기 · 10에서 빼기 가르기 다리
      --------------------------------------------------------- */
   function renderTenMakeBridge(v) {
-    const mode = v.mode || 'add-front'; // 'add-front' | 'add-back' | 'sub-ten' | 'sub-bridge'
+    const mode = v.mode || 'add-front';
     const a = v.a != null ? String(v.a) : '8';
     const b = v.b != null ? String(v.b) : '5';
     const op = (mode === 'sub-ten' || mode === 'sub-bridge') ? '−' : '+';
@@ -192,7 +194,6 @@
     }
 
     let svg = '<svg class="vis-svg vv-tmb-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="10 만들기 가르기 그림">';
-    // Top expression
     svg += boxNode(xA, yTop, a, 52, 34, '#F8FAFC', '#475569');
     svg += '<text x="' + xOp + '" y="' + (yTop + 7) + '" text-anchor="middle" font-size="22" font-weight="900" fill="#334155">' + op + '</text>';
     svg += boxNode(xB, yTop, b, 52, 34, '#F8FAFC', '#475569');
@@ -205,19 +206,16 @@
     const bridgeFill = isErr ? '#FEF2F2' : '#FFF7ED';
 
     if (mode === 'add-front' || mode === 'sub-bridge') {
-      // Split B (xB) into s1 (left) and s2 (right), link A + s1 -> tenVal
       const sx1 = xB - 32, sx2 = xB + 32;
       svg += '<line x1="' + xB + '" y1="' + (yTop + 17) + '" x2="' + sx1 + '" y2="' + (ySplit - 15) + '" stroke="#64748B" stroke-width="2.2"/>';
       svg += '<line x1="' + xB + '" y1="' + (yTop + 17) + '" x2="' + sx2 + '" y2="' + (ySplit - 15) + '" stroke="#64748B" stroke-width="2.2"/>';
       svg += boxNode(sx1, ySplit, s1, 42, 30, '#FEF3C7', '#D97706');
       svg += boxNode(sx2, ySplit, s2, 42, 30, '#DCFCE7', '#16A34A');
-      // Bridge from A and sx1 down to tenVal
       const midT = (xA + sx1) / 2;
       svg += '<path d="M ' + xA + ' ' + (yTop + 17) + ' L ' + xA + ' ' + (yTen - 4) + ' L ' + (midT - 26) + ' ' + (yTen - 4) + '" fill="none" stroke="' + bridgeCol + '" stroke-width="2.4" stroke-linejoin="round"/>';
       svg += '<path d="M ' + sx1 + ' ' + (ySplit + 15) + ' L ' + sx1 + ' ' + (yTen - 4) + ' L ' + (midT + 26) + ' ' + (yTen - 4) + '" fill="none" stroke="' + bridgeCol + '" stroke-width="2.4" stroke-linejoin="round"/>';
       svg += boxNode(midT, yTen - 4, tenVal, 50, 28, bridgeFill, bridgeCol, isErr ? '#B91C1C' : '#C2410C');
     } else if (mode === 'add-back') {
-      // Split A (xA) into s1 (left) and s2 (right), link s2 + B -> tenVal
       const sx1 = xA - 32, sx2 = xA + 32;
       svg += '<line x1="' + xA + '" y1="' + (yTop + 17) + '" x2="' + sx1 + '" y2="' + (ySplit - 15) + '" stroke="#64748B" stroke-width="2.2"/>';
       svg += '<line x1="' + xA + '" y1="' + (yTop + 17) + '" x2="' + sx2 + '" y2="' + (ySplit - 15) + '" stroke="#64748B" stroke-width="2.2"/>';
@@ -228,7 +226,6 @@
       svg += '<path d="M ' + xB + ' ' + (yTop + 17) + ' L ' + xB + ' ' + (yTen - 4) + ' L ' + (midT + 26) + ' ' + (yTen - 4) + '" fill="none" stroke="' + bridgeCol + '" stroke-width="2.4" stroke-linejoin="round"/>';
       svg += boxNode(midT, yTen - 4, tenVal, 50, 28, bridgeFill, bridgeCol, isErr ? '#B91C1C' : '#C2410C');
     } else {
-      // sub-ten: split A (e.g. 14) into 10 (right) and 4 (left), subtract B from 10
       const sx1 = xA - 32, sx2 = xA + 32;
       svg += '<line x1="' + xA + '" y1="' + (yTop + 17) + '" x2="' + sx1 + '" y2="' + (ySplit - 15) + '" stroke="#64748B" stroke-width="2.2"/>';
       svg += '<line x1="' + xA + '" y1="' + (yTop + 17) + '" x2="' + sx2 + '" y2="' + (ySplit - 15) + '" stroke="#64748B" stroke-width="2.2"/>';
@@ -248,7 +245,7 @@
   }
 
   /* ---------------------------------------------------------
-     4. expr-balance · 수식 양팔 저울 (등호 균형 · 크기 비교)
+     4. expr-balance · 수식 양팔 저울
      --------------------------------------------------------- */
   function renderExprBalance(v) {
     const W = 320, H = 166;
@@ -260,12 +257,9 @@
     const centerMark = v.centerMark != null ? v.centerMark : (tilt === 0 ? '=' : (tilt < 0 ? '>' : '<'));
 
     let svg = '<svg class="vis-svg vv-ebal-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="수식 양팔저울">';
-    // Base & fulcrum
     svg += '<polygon points="160,68 136,148 184,148" fill="#CBD5E1" stroke="#475569" stroke-width="2.2" stroke-linejoin="round"/>';
     svg += '<rect x="112" y="148" width="96" height="10" rx="5" fill="#94A3B8" stroke="#475569" stroke-width="2"/>';
-    // Beam
     svg += '<line x1="' + num(lx) + '" y1="' + num(ly) + '" x2="' + num(rx) + '" y2="' + num(ry) + '" stroke="#334155" stroke-width="5.5" stroke-linecap="round"/>';
-    // Center badge
     svg += '<circle cx="160" cy="64" r="15" fill="#FEF3C7" stroke="#D97706" stroke-width="2.4"/>';
     if (centerMark) {
       svg += '<text x="160" y="70" text-anchor="middle" font-size="17" font-weight="900" fill="#B45309">' + esc(centerMark) + '</text>';
@@ -276,7 +270,6 @@
       let s = '<line x1="' + num(cx) + '" y1="' + num(cy) + '" x2="' + num(cx - 42) + '" y2="' + num(pyPan) + '" stroke="#64748B" stroke-width="1.8"/>';
       s += '<line x1="' + num(cx) + '" y1="' + num(cy) + '" x2="' + num(cx + 42) + '" y2="' + num(pyPan) + '" stroke="#64748B" stroke-width="1.8"/>';
       s += '<path d="M' + num(cx - 48) + ' ' + num(pyPan) + ' L' + num(cx + 48) + ' ' + num(pyPan) + ' Q' + num(cx + 42) + ' ' + num(pyPan + 12) + ' ' + num(cx) + ' ' + num(pyPan + 12) + ' Q' + num(cx - 42) + ' ' + num(pyPan + 12) + ' ' + num(cx - 48) + ' ' + num(pyPan) + ' Z" fill="#E2E8F0" stroke="#475569" stroke-width="2"/>';
-      // Expression box sitting on pan
       s += '<rect x="' + num(cx - 48) + '" y="' + num(pyPan - 30) + '" width="96" height="28" rx="8" fill="' + bg + '" stroke="' + bd + '" stroke-width="2.2"/>';
       const fontSize = String(text).length >= 9 ? 13 : 15.5;
       s += '<text x="' + num(cx) + '" y="' + num(pyPan - 11) + '" text-anchor="middle" font-size="' + fontSize + '" font-weight="900" fill="' + txCol + '">' + esc(text) + '</text>';
@@ -307,7 +300,6 @@
     let svg = '<svg class="vis-svg vv-geo-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="점판 도형">';
     svg += '<rect x="3" y="3" width="' + (W - 6) + '" height="' + (H - 6) + '" rx="12" fill="#FFFBEB" stroke="#F59E0B" stroke-width="2"/>';
 
-    // Polygons
     (v.polygons || []).forEach(function (poly) {
       const pts = (poly.points || []).map(function (p) { return pt(p).join(','); }).join(' ');
       const col = poly.stroke || '#3B82F6';
@@ -315,13 +307,11 @@
       svg += '<polygon points="' + pts + '" fill="' + fill + '" fill-opacity="0.22" stroke="' + col + '" stroke-width="2.8" stroke-linejoin="round"/>';
     });
 
-    // Open paths (for open-shape misconceptions or partial shapes)
     (v.openPaths || []).forEach(function (op) {
       const pts = (op.points || []).map(function (p) { return pt(p).join(','); }).join(' ');
       svg += '<polyline points="' + pts + '" fill="none" stroke="' + (op.color || '#2563EB') + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
     });
 
-    // Helper / cut lines
     (v.lines || []).forEach(function (ln) {
       const p1 = pt(ln.from), p2 = pt(ln.to);
       const col = ln.color || '#EF4444';
@@ -332,7 +322,6 @@
       }
     });
 
-    // Background dot matrix
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
         const p = pt([c, r]);
@@ -340,7 +329,6 @@
       }
     }
 
-    // Highlighted labeled points (㉠, ㉡, ㉢, ㉣)
     (v.points || []).forEach(function (item) {
       const p = pt(item.pos);
       const col = item.color || '#DC2626';
@@ -359,7 +347,7 @@
      6. ruler-error · 부러진 자 · 0 미정렬 · 비스듬한 측정 오개념
      --------------------------------------------------------- */
   function renderRulerError(v) {
-    const mode = v.mode || 'broken'; // 'broken' | 'edge-zero' | 'tilted' | 'nonzero'
+    const mode = v.mode || 'broken';
     const minVal = v.minVal != null ? v.minVal : (mode === 'broken' ? 2 : 0);
     const maxVal = v.maxVal != null ? v.maxVal : (minVal + 10);
     const startVal = v.startVal != null ? v.startVal : (mode === 'broken' ? minVal + 1 : 0);
@@ -378,7 +366,6 @@
 
     let svg = '<svg class="vis-svg vv-rerr-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="눈금자 측정 그림">';
 
-    // Ruler body (jagged left edge if broken)
     const rxStart = mode === 'edge-zero' ? 14 : (leftMargin - 12);
     const rxEnd = leftMargin + rulerW + 12;
     if (mode === 'broken') {
@@ -395,7 +382,6 @@
       svg += '<rect x="' + rxStart + '" y="' + rulerY + '" width="' + (rxEnd - rxStart) + '" height="' + rulerH + '" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>';
     }
 
-    // Ticks
     for (let val = minVal; val <= maxVal; val++) {
       const x = xOf(val);
       svg += '<line x1="' + num(x) + '" y1="' + rulerY + '" x2="' + num(x) + '" y2="' + (rulerY + 16) + '" stroke="#78350F" stroke-width="1.8"/>';
@@ -406,7 +392,6 @@
       }
     }
 
-    // Object placement
     const objColor = v.objColor || '#3B82F6';
     const objStroke = v.objStroke || '#1D4ED8';
     const x1 = mode === 'edge-zero' ? rxStart : xOf(startVal);
@@ -445,7 +430,7 @@
   }
 
   /* ---------------------------------------------------------
-     7. compare-bar · 2~3단 비교 띠 그림 (역문장제 · 차이 시각화)
+     7. compare-bar · 2~3단 비교 띠 그림
      --------------------------------------------------------- */
   function renderCompareBar(v) {
     const bars = Array.isArray(v.bars) ? v.bars : [];
@@ -501,7 +486,7 @@
   }
 
   /* ---------------------------------------------------------
-     8. chart-puzzle · 찢어진 100 수 배열표 조각 (+, ㄱ, ㄴ 등)
+     8. chart-puzzle · 찢어진 100 수 배열표 조각
      --------------------------------------------------------- */
   function renderChartPuzzle(v) {
     const cells = Array.isArray(v.cells) ? v.cells : [];
@@ -534,7 +519,7 @@
   }
 
   /* ---------------------------------------------------------
-     9. shop-menu · 문구점·과일·간식 가게 가격표 카드
+     9. shop-menu · 가게 가격표 카드
      --------------------------------------------------------- */
   function shopMiniIcon(kind, color) {
     const c = color || '#3B82F6';
@@ -587,18 +572,18 @@
   }
 
   /* ---------------------------------------------------------
-     10. clock-diag · 오개념 진단용 아날로그 시계 (부채꼴 · 오답 바늘)
+     10. clock-diag · 오개념 진단용 아날로그 시계
      --------------------------------------------------------- */
   function singleDiagClockSVG(c) {
     const h = c.h != null ? c.h : 3;
     const m = c.m != null ? c.m : 50;
-    const mode = c.mode || 'normal'; // 'normal' | 'swapped' | 'stuck-hour'
+    const mode = c.mode || 'normal';
     const cx = 76, cy = 76, r = 62;
 
     let hDeg = ((h % 12) * 30) + (m * 0.5);
     let mDeg = m * 6;
     if (mode === 'stuck-hour') {
-      hDeg = (h % 12) * 30; // 분이 지나도 짧은바늘이 정각에 멈춰있는 오개념
+      hDeg = (h % 12) * 30;
     }
     if (c.hourDegOverride != null) hDeg = c.hourDegOverride;
     if (c.minDegOverride != null) mDeg = c.minDegOverride;
@@ -606,7 +591,6 @@
     const hRad = (hDeg - 90) * Math.PI / 180;
     const mRad = (mDeg - 90) * Math.PI / 180;
 
-    // swapped: 짧은바늘 길이와 긴바늘 길이를 서로 바꿔 그림
     const hLen = mode === 'swapped' ? 48 : 31;
     const mLen = mode === 'swapped' ? 31 : 48;
     const hW = mode === 'swapped' ? 3 : 5.2;
@@ -616,7 +600,6 @@
     svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + (r + 4) + '" fill="#E0F2FE" stroke="#0369A1" stroke-width="3"/>';
     svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + r + '" fill="#FFFFFF" stroke="#7DD3FC" stroke-width="1.5"/>';
 
-    // Elapsed time shaded sector (e.g. fromMin: 10, toMin: 35)
     if (c.sector && c.sector.fromMin != null && c.sector.toMin != null) {
       const fMin = Number(c.sector.fromMin) % 60;
       const tMin = Number(c.sector.toMin) % 60;
@@ -632,7 +615,6 @@
       svg += '<path d="M ' + cx + ' ' + cy + ' L ' + num(x1) + ' ' + num(y1) + ' A ' + sr + ' ' + sr + ' 0 ' + largeArc + ' 1 ' + num(x2) + ' ' + num(y2) + ' Z" fill="' + sCol + '" fill-opacity="0.62" stroke="#F59E0B" stroke-width="1.2"/>';
     }
 
-    // 60 ticks
     for (let i = 0; i < 60; i++) {
       const ang = (i * 6 - 90) * Math.PI / 180;
       const isMajor = i % 5 === 0;
@@ -641,16 +623,13 @@
       svg += '<line x1="' + num(cx + Math.cos(ang) * r1) + '" y1="' + num(cy + Math.sin(ang) * r1) + '" x2="' + num(cx + Math.cos(ang) * r2) + '" y2="' + num(cy + Math.sin(ang) * r2) + '" stroke="' + (isMajor ? '#0F172A' : '#94A3B8') + '" stroke-width="' + (isMajor ? '2.2' : '1.1') + '"/>';
     }
 
-    // Numbers 1..12
     for (let n = 1; n <= 12; n++) {
       const ang = (n * 30 - 90) * Math.PI / 180;
       const nr = r - 17.5;
       svg += '<text x="' + num(cx + Math.cos(ang) * nr) + '" y="' + num(cy + Math.sin(ang) * nr + 4.5) + '" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0F172A">' + n + '</text>';
     }
 
-    // Minute hand
     svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + num(cx + Math.cos(mRad) * mLen) + '" y2="' + num(cy + Math.sin(mRad) * mLen) + '" stroke="#E11D48" stroke-width="' + mW + '" stroke-linecap="round"/>';
-    // Hour hand
     svg += '<line x1="' + cx + '" y1="' + cy + '" x2="' + num(cx + Math.cos(hRad) * hLen) + '" y2="' + num(cy + Math.sin(hRad) * hLen) + '" stroke="#059669" stroke-width="' + hW + '" stroke-linecap="round"/>';
     svg += '<circle cx="' + cx + '" cy="' + cy + '" r="4.5" fill="#0F172A" stroke="#FFFFFF" stroke-width="1.5"/>';
 
@@ -678,6 +657,301 @@
   }
 
   /* ---------------------------------------------------------
+     11. number-pyramid · 3층 덧셈 수 피라미드
+     - rows: [['★'], ['□', '□'], [15, 18, 12]] (위 → 아래)
+     --------------------------------------------------------- */
+  function renderNumberPyramid(v) {
+    const rows = Array.isArray(v.rows) && v.rows.length
+      ? v.rows
+      : [
+          [v.top != null ? v.top : '★'],
+          Array.isArray(v.mid) ? v.mid : ['□', '□'],
+          Array.isArray(v.bottom) ? v.bottom : [12, 15, 10]
+        ];
+    const maxCols = Math.max.apply(null, rows.map(function (r) { return r.length; }).concat([3]));
+    const cellW = 66, cellH = 34, gapX = 10, gapY = 12;
+    const W = Math.max(240, maxCols * cellW + (maxCols - 1) * gapX + 32);
+    const H = rows.length * cellH + (rows.length - 1) * gapY + 34;
+    const rowThemes = [
+      { bg: '#FEF3C7', bd: '#D97706', tx: '#92400E' },
+      { bg: '#DBEAFE', bd: '#2563EB', tx: '#1E3A8A' },
+      { bg: '#DCFCE7', bd: '#059669', tx: '#065F46' }
+    ];
+
+    let svg = '<svg class="vis-svg vv-pyr-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="덧셈 수 피라미드">';
+
+    // Connector lines between adjacent levels
+    for (let r = 0; r < rows.length - 1; r++) {
+      const curLen = rows[r].length;
+      const nxtLen = rows[r + 1].length;
+      const curRowW = curLen * cellW + (curLen - 1) * gapX;
+      const nxtRowW = nxtLen * cellW + (nxtLen - 1) * gapX;
+      const curX0 = (W - curRowW) / 2;
+      const nxtX0 = (W - nxtRowW) / 2;
+      const yTop = 10 + r * (cellH + gapY) + cellH;
+      const yBot = 10 + (r + 1) * (cellH + gapY);
+      for (let c = 0; c < curLen; c++) {
+        const cx = curX0 + c * (cellW + gapX) + cellW / 2;
+        if (c < nxtLen) {
+          const lx = nxtX0 + c * (cellW + gapX) + cellW / 2;
+          svg += '<line x1="' + num(cx - 10) + '" y1="' + yTop + '" x2="' + num(lx) + '" y2="' + yBot + '" stroke="#94A3B8" stroke-width="2"/>';
+        }
+        if (c + 1 < nxtLen) {
+          const rx = nxtX0 + (c + 1) * (cellW + gapX) + cellW / 2;
+          svg += '<line x1="' + num(cx + 10) + '" y1="' + yTop + '" x2="' + num(rx) + '" y2="' + yBot + '" stroke="#94A3B8" stroke-width="2"/>';
+        }
+      }
+    }
+
+    rows.forEach(function (row, r) {
+      const rowW = row.length * cellW + (row.length - 1) * gapX;
+      const x0 = (W - rowW) / 2;
+      const y = 10 + r * (cellH + gapY);
+      const pal = rowThemes[Math.min(r, rowThemes.length - 1)];
+      row.forEach(function (cell, c) {
+        const val = cell == null ? '□' : String(cell);
+        const blank = isBlankToken(val);
+        const x = x0 + c * (cellW + gapX);
+        const fill = blank ? '#EFF6FF' : pal.bg;
+        const stroke = blank ? '#2563EB' : pal.bd;
+        const dash = blank ? ' stroke-dasharray="4 3"' : '';
+        const txCol = blank ? '#1D4ED8' : pal.tx;
+        svg += '<rect x="' + num(x) + '" y="' + y + '" width="' + cellW + '" height="' + cellH + '" rx="9" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.2"' + dash + '/>';
+        svg += '<text x="' + num(x + cellW / 2) + '" y="' + (y + 23) + '" text-anchor="middle" font-size="16" font-weight="900" fill="' + txCol + '">' + esc(val === '?' ? '□' : val) + '</text>';
+      });
+    });
+
+    const cap = v.caption != null ? v.caption : '아래 두 칸의 합 = 바로 위 칸';
+    if (cap) {
+      svg += '<text x="' + (W / 2) + '" y="' + (H - 5) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#64748B">' + esc(cap) + '</text>';
+    }
+    svg += '</svg>';
+    return '<div class="vis-box vis-center">' + svg + '</div>';
+  }
+
+  /* ---------------------------------------------------------
+     12. cross-sum-puzzle · 십자(+) 세 수의 합 퍼즐
+     - top, bottom, left, right, center, sumLabel
+     --------------------------------------------------------- */
+  function renderCrossSumPuzzle(v) {
+    const W = 230, H = 204;
+    const sz = 46, gap = 10;
+    const cx = W / 2;
+    const topPad = v.sumLabel ? 30 : 12;
+    const cy = topPad + sz + gap + sz / 2;
+
+    function drawBox(bx, by, rawVal, isCenter) {
+      const val = rawVal == null ? '□' : String(rawVal);
+      const blank = isBlankToken(val);
+      const fill = blank ? '#EFF6FF' : (isCenter ? '#FEF3C7' : '#FFFFFF');
+      const stroke = blank ? '#2563EB' : (isCenter ? '#D97706' : '#475569');
+      const dash = blank ? ' stroke-dasharray="4 3"' : '';
+      const txCol = blank ? '#1D4ED8' : (isCenter ? '#92400E' : '#0F172A');
+      return (
+        '<rect x="' + num(bx - sz / 2) + '" y="' + num(by - sz / 2) + '" width="' + sz + '" height="' + sz + '" rx="10" fill="' + fill + '" stroke="' + stroke + '" stroke-width="2.4"' + dash + '/>' +
+        '<text x="' + num(bx) + '" y="' + num(by + 6) + '" text-anchor="middle" font-size="17" font-weight="900" fill="' + txCol + '">' + esc(val === '?' ? '□' : val) + '</text>'
+      );
+    }
+
+    let svg = '<svg class="vis-svg vv-cross-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="세 수의 합 퍼즐">';
+    if (v.sumLabel) {
+      svg += '<rect x="26" y="4" width="178" height="22" rx="11" fill="#F0FDF4" stroke="#10B981" stroke-width="1.5"/>';
+      svg += '<text x="' + cx + '" y="19" text-anchor="middle" font-size="11.5" font-weight="900" fill="#065F46">' + esc(v.sumLabel) + '</text>';
+    }
+    // Cross bar guide lines
+    svg += '<line x1="' + cx + '" y1="' + num(cy - sz - gap) + '" x2="' + cx + '" y2="' + num(cy + sz + gap) + '" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round"/>';
+    svg += '<line x1="' + num(cx - sz - gap) + '" y1="' + cy + '" x2="' + num(cx + sz + gap) + '" y2="' + cy + '" stroke="#CBD5E1" stroke-width="6" stroke-linecap="round"/>';
+
+    svg += drawBox(cx, cy - sz - gap, v.top, false);
+    svg += drawBox(cx, cy + sz + gap, v.bottom, false);
+    svg += drawBox(cx - sz - gap, cy, v.left, false);
+    svg += drawBox(cx + sz + gap, cy, v.right, false);
+    svg += drawBox(cx, cy, v.center, true);
+    svg += '</svg>';
+    return '<div class="vis-box vis-center">' + svg + '</div>';
+  }
+
+  /* ---------------------------------------------------------
+     13. path-distance · 갈래길(fork) · 일렬 거리(linear) · 비례 어림(scale)
+     --------------------------------------------------------- */
+  function renderPathDistance(v) {
+    const mode = v.mode || 'fork';
+    const W = 480;
+
+    if (mode === 'scale') {
+      const H = 112;
+      const ratio = Math.max(2, Math.min(6, Number(v.ratio || 3)));
+      const x1 = 36, x2 = 444, barW = x2 - x1;
+      const segW = barW / ratio;
+      let svg = '<svg class="vis-svg vv-path-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="길이 비례 어림 그림">';
+      // Top whole brace
+      const midAll = (x1 + x2) / 2;
+      svg += '<path d="M ' + x1 + ' 30 Q ' + x1 + ' 22 ' + (x1 + 10) + ' 22 L ' + (midAll - 6) + ' 22 L ' + midAll + ' 16 L ' + (midAll + 6) + ' 22 L ' + (x2 - 10) + ' 22 Q ' + x2 + ' 22 ' + x2 + ' 30" fill="none" stroke="#0F172A" stroke-width="1.8"/>';
+      svg += '<text x="' + midAll + '" y="13" text-anchor="middle" font-size="12" font-weight="900" fill="#0F172A">' + esc(v.totalLabel || ('전체의 ' + ratio + '배')) + '</text>';
+      // Part 1 (known)
+      svg += '<rect x="' + x1 + '" y="38" width="' + num(segW) + '" height="28" rx="4" fill="#FDBA74" stroke="#C2410C" stroke-width="2"/>';
+      svg += '<text x="' + num(x1 + segW / 2) + '" y="56" text-anchor="middle" font-size="12" font-weight="900" fill="#7C2D12">' + esc(v.partLabel || '') + '</text>';
+      // Rest (ratio - 1 parts)
+      svg += '<rect x="' + num(x1 + segW) + '" y="38" width="' + num(barW - segW) + '" height="28" rx="4" fill="#EFF6FF" stroke="#2563EB" stroke-width="2" stroke-dasharray="5 3"/>';
+      for (let k = 2; k < ratio; k++) {
+        const dx = x1 + segW * k;
+        svg += '<line x1="' + num(dx) + '" y1="38" x2="' + num(dx) + '" y2="66" stroke="#93C5FD" stroke-width="1.4" stroke-dasharray="3 2"/>';
+      }
+      svg += '<text x="' + num(x1 + segW + (barW - segW) / 2) + '" y="56" text-anchor="middle" font-size="12.5" font-weight="900" fill="#1D4ED8">' + esc(v.restLabel || '약 ? m') + '</text>';
+      // Landmark ticks below
+      const pts = [
+        { x: x1, lb: v.leftLabel || '왼쪽 끝' },
+        { x: x1 + segW, lb: v.midLabel || '기준점' },
+        { x: x2, lb: v.rightLabel || '오른쪽 끝' }
+      ];
+      pts.forEach(function (p) {
+        svg += '<circle cx="' + num(p.x) + '" cy="72" r="4" fill="#334155"/>';
+        svg += '<text x="' + num(p.x) + '" y="94" text-anchor="middle" font-size="11.5" font-weight="900" fill="#334155">' + esc(p.lb) + '</text>';
+      });
+      svg += '</svg>';
+      return '<div class="vis-box">' + svg + '</div>';
+    }
+
+    if (mode === 'linear') {
+      const nodes = Array.isArray(v.nodes) && v.nodes.length >= 2 ? v.nodes : ['출발', '중간', '도착'];
+      const segs = Array.isArray(v.segments) ? v.segments : [];
+      const H = v.totalLabel ? 114 : 90;
+      const padX = 48;
+      const step = (W - padX * 2) / (nodes.length - 1);
+      const yLine = 54;
+      const nodeColors = ['#10B981', '#F59E0B', '#3B82F6', '#EC4899', '#8B5CF6'];
+      let svg = '<svg class="vis-svg vv-path-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="일렬 거리 그림">';
+      svg += '<line x1="' + padX + '" y1="' + yLine + '" x2="' + (W - padX) + '" y2="' + yLine + '" stroke="#475569" stroke-width="3.2" stroke-linecap="round"/>';
+      segs.forEach(function (lbl, i) {
+        if (i >= nodes.length - 1) return;
+        const x1 = padX + i * step, x2 = padX + (i + 1) * step;
+        const mid = (x1 + x2) / 2;
+        svg += '<path d="M ' + num(x1 + 6) + ' ' + (yLine - 6) + ' Q ' + num(mid) + ' 18 ' + num(x2 - 6) + ' ' + (yLine - 6) + '" fill="none" stroke="#F97316" stroke-width="2" stroke-dasharray="4 2"/>';
+        svg += '<rect x="' + num(mid - 30) + '" y="10" width="60" height="20" rx="10" fill="#FFF7ED" stroke="#F97316" stroke-width="1.5"/>';
+        svg += '<text x="' + num(mid) + '" y="24" text-anchor="middle" font-size="11.5" font-weight="900" fill="#C2410C">' + esc(lbl) + '</text>';
+      });
+      nodes.forEach(function (lb, i) {
+        const x = padX + i * step;
+        const col = nodeColors[i % nodeColors.length];
+        svg += '<circle cx="' + num(x) + '" cy="' + yLine + '" r="8" fill="' + col + '" stroke="#FFFFFF" stroke-width="2"/>';
+        svg += '<text x="' + num(x) + '" y="' + (yLine + 22) + '" text-anchor="middle" font-size="11.5" font-weight="900" fill="#0F172A">' + esc(lb) + '</text>';
+      });
+      if (v.totalLabel) {
+        const midAll = W / 2;
+        svg += '<path d="M ' + padX + ' 84 Q ' + padX + ' 92 ' + (padX + 10) + ' 92 L ' + (midAll - 6) + ' 92 L ' + midAll + ' 97 L ' + (midAll + 6) + ' 92 L ' + (W - padX - 10) + ' 92 Q ' + (W - padX) + ' 92 ' + (W - padX) + ' 84" fill="none" stroke="#2563EB" stroke-width="1.8"/>';
+        svg += '<text x="' + midAll + '" y="110" text-anchor="middle" font-size="12" font-weight="900" fill="#1D4ED8">' + esc(v.totalLabel) + '</text>';
+      }
+      svg += '</svg>';
+      return '<div class="vis-box">' + svg + '</div>';
+    }
+
+    // Default mode: 'fork' (두 갈래 길 거리 비교)
+    const H = 136;
+    const xL = 50, xM = 240, xR = 430;
+    const yMid = 68, yTop = 26, yBot = 110;
+    const topP = v.topPath || { midLabel: '공원', seg1: '', seg2: '' };
+    const botP = v.botPath || { midLabel: '도서관', seg1: '', seg2: '' };
+
+    function pill(cx, cy, txt, bg, bd, tx) {
+      const pw = Math.max(54, String(txt).length * 9 + 18);
+      return (
+        '<rect x="' + num(cx - pw / 2) + '" y="' + num(cy - 11) + '" width="' + pw + '" height="22" rx="11" fill="' + bg + '" stroke="' + bd + '" stroke-width="1.8"/>' +
+        '<text x="' + num(cx) + '" y="' + num(cy + 4) + '" text-anchor="middle" font-size="11.5" font-weight="900" fill="' + tx + '">' + esc(txt) + '</text>'
+      );
+    }
+
+    let svg = '<svg class="vis-svg vv-path-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="두 갈래 길 거리 그림">';
+    // Top route
+    svg += '<polyline points="' + xL + ',' + yMid + ' ' + xM + ',' + yTop + ' ' + xR + ',' + yMid + '" fill="none" stroke="#F97316" stroke-width="3.2" stroke-linejoin="round"/>';
+    // Bottom route
+    svg += '<polyline points="' + xL + ',' + yMid + ' ' + xM + ',' + yBot + ' ' + xR + ',' + yMid + '" fill="none" stroke="#3B82F6" stroke-width="3.2" stroke-linejoin="round"/>';
+
+    if (topP.seg1) svg += pill((xL + xM) / 2 - 8, (yMid + yTop) / 2 - 4, topP.seg1, '#FFF7ED', '#F97316', '#C2410C');
+    if (topP.seg2) svg += pill((xM + xR) / 2 + 8, (yMid + yTop) / 2 - 4, topP.seg2, '#FFF7ED', '#F97316', '#C2410C');
+    if (botP.seg1) svg += pill((xL + xM) / 2 - 8, (yMid + yBot) / 2 + 4, botP.seg1, '#EFF6FF', '#3B82F6', '#1D4ED8');
+    if (botP.seg2) svg += pill((xM + xR) / 2 + 8, (yMid + yBot) / 2 + 4, botP.seg2, '#EFF6FF', '#3B82F6', '#1D4ED8');
+
+    // Landmark pills
+    svg += pill(xL, yMid, v.startLabel || '집', '#DCFCE7', '#059669', '#065F46');
+    svg += pill(xR, yMid, v.endLabel || '학교', '#FCE7F3', '#DB2777', '#9D174D');
+    svg += pill(xM, yTop, topP.midLabel || '윗길', '#FEF3C7', '#D97706', '#92400E');
+    svg += pill(xM, yBot, botP.midLabel || '아랫길', '#E0F2FE', '#0284C7', '#0369A1');
+
+    svg += '</svg>';
+    return '<div class="vis-box">' + svg + '</div>';
+  }
+
+  /* ---------------------------------------------------------
+     14. lineup-diagram · 한 줄 서기 (앞·뒤 순서 / 사이 인원)
+     --------------------------------------------------------- */
+  function renderLineupDiagram(v) {
+    const mode = v.mode || 'both'; // 'both' | 'between'
+    const W = 480, H = 126;
+
+    function personIcon(cx, cy, fill, stroke, tag) {
+      let s = '<circle cx="' + cx + '" cy="' + (cy - 12) + '" r="7" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8"/>';
+      s += '<path d="M ' + (cx - 9) + ' ' + (cy + 9) + ' Q ' + (cx - 9) + ' ' + (cy - 2) + ' ' + cx + ' ' + (cy - 2) + ' Q ' + (cx + 9) + ' ' + (cy - 2) + ' ' + (cx + 9) + ' ' + (cy + 9) + ' Z" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.8"/>';
+      if (tag) {
+        s += '<text x="' + cx + '" y="' + (cy + 23) + '" text-anchor="middle" font-size="11.5" font-weight="900" fill="' + stroke + '">' + esc(tag) + '</text>';
+      }
+      return s;
+    }
+
+    let svg = '<svg class="vis-svg vv-lineup-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="줄 서기 순서 그림">';
+    const yP = 68;
+
+    if (mode === 'between') {
+      svg += '<rect x="12" y="' + (yP - 14) + '" width="32" height="22" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.4"/>';
+      svg += '<text x="28" y="' + (yP + 1) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#334155">앞</text>';
+      svg += personIcon(70, yP, '#E2E8F0', '#64748B');
+      svg += '<text x="104" y="' + (yP + 4) + '" text-anchor="middle" font-size="16" font-weight="900" fill="#94A3B8">···</text>';
+      // Person A
+      svg += personIcon(142, yP, '#BFDBFE', '#1D4ED8', (v.nameA || 'A') + (v.posALabel ? '(' + v.posALabel + ')' : ''));
+      // Between highlight zone
+      svg += '<rect x="172" y="34" width="136" height="50" rx="10" fill="#FFF7ED" stroke="#F97316" stroke-width="2" stroke-dasharray="5 3"/>';
+      svg += personIcon(198, yP, '#FED7AA', '#C2410C');
+      svg += '<text x="240" y="' + (yP + 4) + '" text-anchor="middle" font-size="16" font-weight="900" fill="#EA580C">···</text>';
+      svg += personIcon(282, yP, '#FED7AA', '#C2410C');
+      svg += '<rect x="195" y="10" width="90" height="20" rx="10" fill="#FFEDD5" stroke="#EA580C" stroke-width="1.5"/>';
+      svg += '<text x="240" y="24" text-anchor="middle" font-size="11.5" font-weight="900" fill="#C2410C">' + esc(v.betweenLabel || '사이 ?명') + '</text>';
+      // Person B
+      svg += personIcon(338, yP, '#FBCFE8', '#BE185D', (v.nameB || 'B') + (v.posBLabel ? '(' + v.posBLabel + ')' : ''));
+      svg += '<text x="378" y="' + (yP + 4) + '" text-anchor="middle" font-size="16" font-weight="900" fill="#94A3B8">···</text>';
+      svg += personIcon(414, yP, '#E2E8F0', '#64748B');
+      svg += '<rect x="438" y="' + (yP - 14) + '" width="32" height="22" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.4"/>';
+      svg += '<text x="454" y="' + (yP + 1) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#334155">뒤</text>';
+    } else {
+      // mode === 'both': single protagonist overlapped by front & back brackets
+      svg += '<rect x="12" y="' + (yP - 14) + '" width="32" height="22" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.4"/>';
+      svg += '<text x="28" y="' + (yP + 1) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#334155">앞</text>';
+      svg += personIcon(70, yP, '#E2E8F0', '#64748B');
+      svg += personIcon(106, yP, '#E2E8F0', '#64748B');
+      svg += '<text x="156" y="' + (yP + 4) + '" text-anchor="middle" font-size="16" font-weight="900" fill="#94A3B8">···</text>';
+      // Center protagonist
+      svg += '<circle cx="240" cy="' + (yP - 2) + '" r="24" fill="#FEF3C7" stroke="#F59E0B" stroke-width="2" stroke-dasharray="4 2"/>';
+      svg += personIcon(240, yP, '#FDE047', '#B45309', v.name || '나');
+      svg += '<text x="324" y="' + (yP + 4) + '" text-anchor="middle" font-size="16" font-weight="900" fill="#94A3B8">···</text>';
+      svg += personIcon(374, yP, '#E2E8F0', '#64748B');
+      svg += personIcon(410, yP, '#E2E8F0', '#64748B');
+      svg += '<rect x="438" y="' + (yP - 14) + '" width="32" height="22" rx="6" fill="#F1F5F9" stroke="#64748B" stroke-width="1.4"/>';
+      svg += '<text x="454" y="' + (yP + 1) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#334155">뒤</text>';
+
+      // Front bracket (x=56 to x=254)
+      svg += '<path d="M 56 36 L 56 26 L 254 26 L 254 36" fill="none" stroke="#2563EB" stroke-width="2.2"/>';
+      svg += '<text x="155" y="19" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1D4ED8">' + esc(v.frontLabel || '앞에서 ○번째') + '</text>';
+      // Back bracket (x=226 to x=424)
+      svg += '<path d="M 226 36 L 226 26 L 424 26 L 424 36" fill="none" stroke="#DB2777" stroke-width="2.2" transform="translate(0,12)"/>';
+      svg += '<text x="334" y="31" text-anchor="middle" font-size="11.5" font-weight="900" fill="#BE185D">' + esc(v.backLabel || '뒤에서 △번째') + '</text>';
+      // Bottom total brace
+      svg += '<path d="M 56 98 Q 56 105 66 105 L 234 105 L 240 110 L 246 105 L 414 105 Q 424 105 424 98" fill="none" stroke="#0F172A" stroke-width="1.8"/>';
+      svg += '<text x="240" y="122" text-anchor="middle" font-size="12" font-weight="900" fill="#0F172A">' + esc(v.totalLabel || '모두 ?명') + '</text>';
+    }
+
+    svg += '</svg>';
+    return '<div class="vis-box">' + svg + '</div>';
+  }
+
+  /* ---------------------------------------------------------
      MathBank.visuals 레지스트리 등록
      --------------------------------------------------------- */
   const reg = (MathBank.visuals && typeof MathBank.visuals.register === 'function')
@@ -694,4 +968,8 @@
   reg('chart-puzzle', renderChartPuzzle);
   reg('shop-menu', renderShopMenu);
   reg('clock-diag', renderClockDiag);
+  reg('number-pyramid', renderNumberPyramid);
+  reg('cross-sum-puzzle', renderCrossSumPuzzle);
+  reg('path-distance', renderPathDistance);
+  reg('lineup-diagram', renderLineupDiagram);
 })(window);

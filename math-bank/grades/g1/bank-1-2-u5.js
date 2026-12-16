@@ -940,20 +940,17 @@
         const base = start - col;
         const askDown = rng.bool();
         const ans = askDown ? base - 10 : base - 1;
-        const html = '<table style="margin:0 auto;border-collapse:collapse;font-weight:800;font-size:16px;">' +
-          '<tr><td style="width:44px;height:36px;border:2px solid #94A3B8;text-align:center;">' + (base + 1) + '</td>' +
-          '<td style="width:44px;height:36px;border:2px solid #94A3B8;text-align:center;background:#ECFDF5;">' + base + '</td>' +
-          '<td style="width:44px;height:36px;border:2px solid #94A3B8;text-align:center;' + (!askDown ? 'background:#FEF3C7;border-color:#10B981;' : '') + '">' + (askDown ? (base - 1) : '□') + '</td></tr>' +
-          '<tr><td style="width:44px;height:36px;border:2px solid #94A3B8;text-align:center;">' + (base - 9) + '</td>' +
-          '<td style="width:44px;height:36px;border:2px solid #94A3B8;text-align:center;' + (askDown ? 'background:#FEF3C7;border-color:#10B981;' : '') + '">' + (askDown ? '□' : (base - 10)) + '</td>' +
-          '<td style="width:44px;height:36px;border:2px solid #94A3B8;text-align:center;">' + (base - 11) + '</td></tr></table>';
+        const cells = [
+          [base + 1, { val: base, highlight: true }, askDown ? (base - 1) : '□'],
+          [base - 9, askDown ? '□' : (base - 10), base - 11]
+        ];
         return {
           fp: 'u12_5_l5_rev100_' + base + '_' + (askDown ? 'D' : 'R'),
           lessonId: (ctx && ctx.lessonId) || '1-2-u5-l5',
           sourceTag: '수학익힘 유형',
           prompt: '100부터 거꾸로 작아지는 수 배열표의 일부분입니다. <b>□</b> 안에 알맞은 수는 얼마일까요?',
           speechText: '100부터 거꾸로 작아지는 수 배열표 조각에서 네모 안에 알맞은 수는 얼마인가요?',
-          visual: { type: 'formula-card', html: html },
+          visual: { type: 'chart-puzzle', title: '거꾸로 수 배열표 조각', cells: cells },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -1041,16 +1038,27 @@
       generate: function (rng, ctx) {
         const a = rng.int(1, 7) * 10 + rng.int(2, 8);
         const type = rng.pick(['cross_right_down', 'two_down_one_left', 'two_down_one_right']);
-        let ans, gridHtml, stepHint;
+        let ans, cells, stepHint;
         if (type === 'cross_right_down') {
           ans = a + 11; stepHint = a + '의 오른쪽은 ' + (a + 1) + ', 그 아래는 ' + ans;
-          gridHtml = '<table style="margin:0 auto;border-collapse:collapse;font-weight:800;font-size:18px;"><tr><td style="width:44px;height:40px;border:2px solid #94A3B8;text-align:center;background:#ECFDF5;">' + a + '</td><td style="width:44px;height:40px;border:2px solid #94A3B8;"></td></tr><tr><td style="width:44px;height:40px;border:2px solid #94A3B8;"></td><td style="width:44px;height:40px;border:2px solid #10B981;text-align:center;background:#FEF3C7;">□</td></tr></table>';
+          cells = [
+            [{ val: a, highlight: true }, { val: '', blank: false }],
+            [{ val: '', blank: false }, '□']
+          ];
         } else if (type === 'two_down_one_left') {
           ans = a + 19; stepHint = a + '에서 아래로 2칸(' + (a + 20) + '), 왼쪽으로 1칸(' + ans + ')';
-          gridHtml = '<table style="margin:0 auto;border-collapse:collapse;font-weight:800;font-size:18px;"><tr><td style="width:44px;height:40px;border:2px solid #94A3B8;"></td><td style="width:44px;height:40px;border:2px solid #94A3B8;text-align:center;background:#ECFDF5;">' + a + '</td></tr><tr><td style="width:44px;height:40px;border:2px solid #94A3B8;"></td><td style="width:44px;height:40px;border:2px solid #94A3B8;"></td></tr><tr><td style="width:44px;height:40px;border:2px solid #10B981;text-align:center;background:#FEF3C7;">□</td><td style="width:44px;height:40px;border:2px solid #94A3B8;"></td></tr></table>';
+          cells = [
+            [{ val: '', blank: false }, { val: a, highlight: true }],
+            [{ val: '', blank: false }, { val: '', blank: false }],
+            ['□', { val: '', blank: false }]
+          ];
         } else {
           ans = a + 21; stepHint = a + '에서 아래로 2칸(' + (a + 20) + '), 오른쪽으로 1칸(' + ans + ')';
-          gridHtml = '<table style="margin:0 auto;border-collapse:collapse;font-weight:800;font-size:18px;"><tr><td style="width:44px;height:40px;border:2px solid #94A3B8;text-align:center;background:#ECFDF5;">' + a + '</td><td style="width:44px;height:40px;border:2px solid #94A3B8;"></td></tr><tr><td style="width:44px;height:40px;border:2px solid #94A3B8;"></td><td style="width:44px;height:40px;border:2px solid #94A3B8;"></td></tr><tr><td style="width:44px;height:40px;border:2px solid #94A3B8;"></td><td style="width:44px;height:40px;border:2px solid #10B981;text-align:center;background:#FEF3C7;">□</td></tr></table>';
+          cells = [
+            [{ val: a, highlight: true }, { val: '', blank: false }],
+            [{ val: '', blank: false }, { val: '', blank: false }],
+            [{ val: '', blank: false }, '□']
+          ];
         }
         return {
           fp: 'u12_5_l5_win_' + type + '_' + a,
@@ -1058,7 +1066,7 @@
           sourceTag: '★심화',
           prompt: '1부터 100까지의 수 배열표에서 잘라 낸 조각입니다. <b>□</b> 안에 알맞은 수는 얼마일까요?',
           speechText: '수 배열표 조각에서 네모 안에 알맞은 수는 얼마일까요?',
-          visual: { type: 'formula-card', html: gridHtml },
+          visual: { type: 'chart-puzzle', title: '100 수 배열표 조각', cells: cells },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -1337,17 +1345,19 @@
         const askTarget = rng.bool() ? a : b;
         let cnt = 0;
         for (let i = 0; i < hideLen; i++) if (unit[i % 3] === askTarget) cnt++;
-        const frontHtml = unit.map(function (it) { return it.name; }).join(' - ');
         const backStart = hideLen % 3;
-        const backHtml = [unit[backStart % 3].name, unit[(backStart + 1) % 3].name, unit[(backStart + 2) % 3].name].join(' - ');
-        const html = '<div style="font-size:15px;font-weight:700;line-height:1.8;">' + frontHtml + ' - <span style="display:inline-block;padding:4px 12px;background:#E2E8F0;border:2px dashed #64748B;border-radius:8px;">가려진 ' + hideLen + '개</span> - ' + backHtml + '</div>';
+        const stripItems = unit.map(function (it) { return { kind: it.kind }; });
+        for (let h = 0; h < hideLen; h++) stripItems.push({ blank: true, mark: '?' });
+        stripItems.push({ kind: unit[backStart % 3].kind });
+        stripItems.push({ kind: unit[(backStart + 1) % 3].kind });
+        stripItems.push({ kind: unit[(backStart + 2) % 3].kind });
         return {
           fp: 'u12_5_l7_bead_' + kind + '_' + a.kind + '_' + b.kind + '_' + hideLen + '_' + (askTarget === a ? 'a' : 'b'),
           lessonId: (ctx && ctx.lessonId) || '1-2-u5-l7',
           sourceTag: '★심화',
-          prompt: '규칙에 따라 그림 카드를 이어 붙이다가 가운데 <b>' + hideLen + '개</b>를 종이로 가렸습니다. 가려진 부분에 들어 있는 <b>' + askTarget.name + '</b>' + josa(askTarget.name, '은/는') + ' 몇 개일까요?',
-          speechText: '가운데 ' + hideLen + '개를 가렸습니다. 가려진 부분에 있는 ' + askTarget.name + '는 몇 개일까요?',
-          visual: { type: 'formula-card', html: html },
+          prompt: '규칙에 따라 그림 카드를 이어 붙이다가 가운데 <b>' + hideLen + '개(?)</b>를 가렸습니다. 가려진 부분에 들어 있는 <b>' + askTarget.name + '</b>' + josa(askTarget.name, '은/는') + ' 모두 몇 개일까요?',
+          speechText: '가운데 ' + hideLen + '개를 가렸습니다. 가려진 부분에 있는 ' + askTarget.name + '는 모두 몇 개일까요?',
+          visual: { type: 'icon-strip', items: stripItems, fullWidth: true },
           inputType: 'keypad',
           answer: String(cnt),
           answerDisplay: cnt + '개',

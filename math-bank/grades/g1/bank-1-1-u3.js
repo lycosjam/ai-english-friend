@@ -1,5 +1,5 @@
 /* =========================================================
-   js/bank-1-1-u3.js · 1학년 1학기 3단원 [덧셈과 뺄셈] 문제은행
+   grades/g1/bank-1-1-u3.js · 1학년 1학기 3단원 [덧셈과 뺄셈] 문제은행
    - 2022 개정 1-1 교과서(56~85쪽) & 수학익힘(31~54쪽) 100% 준수
    - 10개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버
    - 선행 금지: 받아올림·받아내림, 10이 넘는 계산 금지(합 9 이하, 0이 있는 계산 포함)
@@ -186,13 +186,13 @@
     { kind: 'flower', name: '꽃', unit: '송이' }
   ];
   const ANIMALS = [
-    { kind: 'duck', name: '오리', unit: '마리' },
-    { kind: 'bird', name: '참새', unit: '마리' },
-    { kind: 'fish', name: '물고기', unit: '마리' },
-    { kind: 'rabbit', name: '토끼', unit: '마리' },
-    { kind: 'butterfly', name: '나비', unit: '마리' },
-    { kind: 'cat', name: '고양이', unit: '마리' },
-    { kind: 'dog', name: '강아지', unit: '마리' }
+    { kind: 'duck', name: '오리', unit: '마리', place: '연못에', come: '헤엄쳐 왔습니다' },
+    { kind: 'bird', name: '참새', unit: '마리', place: '나뭇가지에', come: '날아왔습니다' },
+    { kind: 'fish', name: '물고기', unit: '마리', place: '어항 속에', come: '더 들어왔습니다' },
+    { kind: 'rabbit', name: '토끼', unit: '마리', place: '풀밭에', come: '뛰어왔습니다' },
+    { kind: 'butterfly', name: '나비', unit: '마리', place: '꽃밭에', come: '날아왔습니다' },
+    { kind: 'cat', name: '고양이', unit: '마리', place: '마당에', come: '걸어왔습니다' },
+    { kind: 'dog', name: '강아지', unit: '마리', place: '공원에', come: '뛰어왔습니다' }
   ];
 
   function uniqueChoices(rng, correct, candidates) {
@@ -202,22 +202,6 @@
       if (c != null && s !== '' && set.indexOf(s) === -1 && set.length < 4) set.push(s);
     });
     return rng.shuffle(set);
-  }
-
-  function numChoices(rng, ans, minVal, maxVal) {
-    const cands = [ans - 1, ans + 1, ans - 2, ans + 2, ans + 3, ans - 3].filter(function (v) {
-      return v >= minVal && v <= maxVal && v !== ans;
-    });
-    const out = [String(ans)];
-    rng.shuffle(cands).forEach(function (v) {
-      if (out.length < 4) out.push(String(v));
-    });
-    let fallback = minVal;
-    while (out.length < 4 && fallback <= maxVal) {
-      if (out.indexOf(String(fallback)) === -1) out.push(String(fallback));
-      fallback++;
-    }
-    return rng.shuffle(out);
   }
 
   const templates = [
@@ -341,7 +325,7 @@
         const wrongPairs = [];
         for (let i = 1; i <= 8; i++) {
           const j = rng.int(1, 8);
-          if (i + j !== w && i + j <= 10) wrongPairs.push(i + '과 ' + j);
+          if (i + j !== w && i + j <= 9) wrongPairs.push(i + '과 ' + j);
         }
         const choices = uniqueChoices(rng, correct, rng.shuffle(wrongPairs));
         return {
@@ -354,6 +338,7 @@
           inputType: 'choice',
           choices: choices,
           answer: correct,
+          answerDisplay: correct,
           hints: [
             '두 수를 다시 모았을 때 ' + w + '가 되는 짝을 찾아요.',
             '보기에서 두 수를 하나씩 더해 보세요.',
@@ -380,7 +365,7 @@
           fp: 'u11_3_l1_ss_' + w + '_' + a + '_' + item.kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l1',
           sourceTag: '응용',
-          prompt: item.name + ' <b>' + w + item.unit + '</b>를 ' + names[0] + '와 ' + names[1] + '가 나누어 가지려고 합니다. ' + names[0] + '가 <b>' + a + item.unit + '</b>를 가지면 ' + names[1] + '는 몇 ' + item.unit + '를 가질 수 있을까요?',
+          prompt: item.name + ' <b>' + w + item.unit + '</b>를 ' + ko.w(names[0], '와/과') + ' ' + ko.w(names[1], '이가/가') + ' 나누어 가지려고 합니다. ' + ko.w(names[0], '이가/가') + ' <b>' + a + item.unit + '</b>를 가지면 ' + ko.w(names[1], '은/는') + ' 몇 ' + item.unit + '를 가질 수 있을까요?',
           speechText: item.name + ' ' + w + item.unit + '를 두 친구가 나누어 가집니다. 한 친구가 ' + a + item.unit + '를 가지면 다른 친구는 몇 ' + item.unit + '를 가질까요?',
           visual: { type: 'part-whole', whole: w, a: a, b: null },
           inputType: 'keypad',
@@ -527,6 +512,7 @@
           inputType: 'choice',
           choices: choices,
           answer: correct,
+          answerDisplay: correct,
           hints: [
             '두 수를 더해 ' + w + '가 되는 보기를 찾아요.',
             '보기 중 ' + a + '과 ' + b + '을 모아 보세요.',
@@ -583,10 +569,13 @@
         const b = rng.int(1, 9 - a);
         const total = a + b;
         const correct = a + ' + ' + b + ' = ' + total;
+        const hi = Math.max(a, b), lo = Math.min(a, b);
+        const altAdd = (total < 9) ? ((a + 1) + ' + ' + b + ' = ' + (total + 1)) : ((a > 1 ? a - 1 : a) + ' + ' + (b > 1 ? b - 1 : b) + ' = ' + (total - (a > 1 ? 1 : 0) - (b > 1 ? 1 : 0)));
         const choices = uniqueChoices(rng, correct, [
-          a + ' − ' + b + ' = ' + Math.abs(a - b),
+          hi + ' − ' + lo + ' = ' + (hi - lo),
           total + ' − ' + a + ' = ' + b,
-          (a + 1) + ' + ' + b + ' = ' + (total + 1)
+          altAdd,
+          total + ' − ' + b + ' = ' + a
         ]);
         return {
           fp: 'u11_3_l3_sap_' + pair[0].kind + '_' + a + '_' + b,
@@ -598,6 +587,7 @@
           inputType: 'choice',
           choices: choices,
           answer: correct,
+          answerDisplay: correct,
           hints: [
             '‘모두 몇 마리’를 구할 때는 덧셈식을 써요.',
             a + '마리와 ' + b + '마리를 더하면 ' + total + '마리예요.',
@@ -620,11 +610,15 @@
         const b = rng.int(1, total - 1);
         const rem = total - b;
         const correct = total + ' − ' + b + ' = ' + rem;
-        const choices = uniqueChoices(rng, correct, [
-          total + ' + ' + b + ' = ' + (total + b <= 9 ? total + b : 9),
+        const altSubB = b === 1 ? 2 : b - 1;
+        const dPool = [
           b + ' + ' + rem + ' = ' + total,
-          total + ' − ' + (b === 1 ? 2 : b - 1) + ' = ' + (total - (b === 1 ? 2 : b - 1))
-        ]);
+          total + ' − ' + altSubB + ' = ' + (total - altSubB),
+          (total - 1) + ' − ' + (b > 1 ? b - 1 : 1) + ' = ' + ((total - 1) - (b > 1 ? b - 1 : 1))
+        ];
+        if (total + b <= 9) dPool.unshift(total + ' + ' + b + ' = ' + (total + b));
+        else dPool.unshift(rem + ' + ' + b + ' = ' + total);
+        const choices = uniqueChoices(rng, correct, dPool);
         return {
           fp: 'u11_3_l3_ssp_' + an.kind + '_' + total + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l3',
@@ -635,6 +629,7 @@
           inputType: 'choice',
           choices: choices,
           answer: correct,
+          answerDisplay: correct,
           hints: [
             '처음 ' + total + '마리에서 ' + b + '마리가 줄었으니 뺄셈식이에요.',
             'X 표시가 된 수만큼 빼면 남은 수 ' + rem + '이 나와요.',
@@ -660,20 +655,25 @@
           const b = rng.int(1, 9 - a);
           const ans = a + b;
           const correct = a + ' + ' + b + ' = ' + ans;
+          const badB = b + 1 <= 9 - a ? b + 1 : (b > 1 ? b - 1 : 0);
+          const hi = Math.max(a, b), lo = Math.min(a, b);
           const choices = uniqueChoices(rng, correct, [
             ans + ' − ' + a + ' = ' + b,
-            a + ' − ' + (b < a ? b : 1) + ' = ' + (a - (b < a ? b : 1)),
-            a + ' + ' + (b + 1 <= 9 - a ? b + 1 : b - 1 || 2) + ' = ' + (a + (b + 1 <= 9 - a ? b + 1 : b - 1 || 2))
+            hi + ' − ' + lo + ' = ' + (hi - lo),
+            a + ' + ' + badB + ' = ' + (a + badB),
+            ans + ' − ' + b + ' = ' + a
           ]);
           return {
             fp: 'u11_3_l3_sme_add_' + name + '_' + a + '_' + b,
             lessonId: (ctx && ctx.lessonId) || '1-1-u3-l3',
             sourceTag: '수학익힘 유형',
-            prompt: name + '가 ' + item.name + ' <b>' + a + item.unit + '</b>를 가지고 있었는데 친구가 <b>' + b + item.unit + '</b>를 더 주었습니다. 알맞은 식은 어느 것일까요?',
-            speechText: name + '가 ' + item.name + ' ' + a + item.unit + '를 가지고 있었는데 ' + b + item.unit + '를 더 받았습니다. 알맞은 식을 고르세요.',
+            prompt: ko.w(name, '이가/가') + ' ' + item.name + ' <b>' + a + item.unit + '</b>를 가지고 있었는데 친구가 <b>' + b + item.unit + '</b>를 더 주었습니다. 알맞은 식은 어느 것일까요?',
+            speechText: ko.w(name, '이가/가') + ' ' + item.name + ' ' + a + item.unit + '를 가지고 있었는데 ' + b + item.unit + '를 더 받았습니다. 알맞은 식을 고르세요.',
+            visual: { type: 'count-objects', rows: [{ kind: item.kind, count: a }, { kind: item.kind, count: b }], perRow: 5, size: 'sm' },
             inputType: 'choice',
             choices: choices,
             answer: correct,
+            answerDisplay: correct,
             hints: [
               '더 받았으므로 덧셈식을 만들어야 해요.',
               a + '에 ' + b + '을 더하면 ' + ans + '이에요.',
@@ -696,11 +696,13 @@
             fp: 'u11_3_l3_sme_sub_' + name + '_' + a + '_' + b,
             lessonId: (ctx && ctx.lessonId) || '1-1-u3-l3',
             sourceTag: '수학익힘 유형',
-            prompt: name + '가 ' + item.name + ' <b>' + a + item.unit + '</b> 중에서 동생에게 <b>' + b + item.unit + '</b>를 주었습니다. 남은 ' + item.name + '를 구하는 식은 어느 것일까요?',
-            speechText: name + '가 ' + item.name + ' ' + a + item.unit + ' 중에서 ' + b + item.unit + '를 동생에게 주었습니다. 남은 수를 구하는 식을 고르세요.',
+            prompt: ko.w(name, '이가/가') + ' ' + item.name + ' <b>' + a + item.unit + '</b> 중에서 동생에게 <b>' + b + item.unit + '</b>를 주었습니다. 남은 ' + ko.w(item.name, '을/를') + ' 구하는 식은 어느 것일까요?',
+            speechText: ko.w(name, '이가/가') + ' ' + item.name + ' ' + a + item.unit + ' 중에서 ' + b + item.unit + '를 동생에게 주었습니다. 남은 수를 구하는 식을 고르세요.',
+            visual: { type: 'count-objects', kind: item.kind, count: a, crossed: b, perRow: 5, size: 'sm' },
             inputType: 'choice',
             choices: choices,
             answer: correct,
+            answerDisplay: correct,
             hints: [
               '동생에게 주어서 줄었으므로 뺄셈식을 만들어요.',
               '처음 ' + a + '에서 준 ' + b + '을 빼야 해요.',
@@ -729,8 +731,8 @@
             fp: 'u11_3_l3_sap2_add_' + item.kind + '_' + a + '_' + b,
             lessonId: (ctx && ctx.lessonId) || '1-1-u3-l3',
             sourceTag: '수학익힘 유형',
-            prompt: '접시에 ' + item.name + '가 <b>' + a + item.unit + '</b> 있었는데 <b>' + b + item.unit + '</b>를 더 놓았습니다. 모두 몇 ' + item.unit + '일까요?',
-            speechText: '접시에 ' + item.name + '가 ' + a + item.unit + ' 있었는데 ' + b + item.unit + '를 더 놓았습니다. 모두 몇 ' + item.unit + '일까요?',
+            prompt: '접시에 ' + ko.w(item.name, '이/가') + ' <b>' + a + item.unit + '</b> 있었는데 <b>' + b + item.unit + '</b>를 더 놓았습니다. 모두 몇 ' + item.unit + '일까요?',
+            speechText: '접시에 ' + ko.w(item.name, '이/가') + ' ' + a + item.unit + ' 있었는데 ' + b + item.unit + '를 더 놓았습니다. 모두 몇 ' + item.unit + '일까요?',
             visual: { type: 'count-objects', rows: [{ kind: item.kind, count: a }, { kind: item.kind, count: b }] },
             inputType: 'keypad',
             answer: String(ans),
@@ -752,7 +754,7 @@
             fp: 'u11_3_l3_sap2_sub_' + item.kind + '_' + a + '_' + b,
             lessonId: (ctx && ctx.lessonId) || '1-1-u3-l3',
             sourceTag: '수학익힘 유형',
-            prompt: item.name + ' <b>' + a + item.unit + '</b> 중에서 <b>' + b + item.unit + '</b>를 사용했습니다. 남은 ' + item.name + '는 몇 ' + item.unit + '일까요?',
+            prompt: item.name + ' <b>' + a + item.unit + '</b> 중에서 <b>' + b + item.unit + '</b>를 사용했습니다. 남은 ' + ko.w(item.name, '은/는') + ' 몇 ' + item.unit + '일까요?',
             speechText: item.name + ' ' + a + item.unit + ' 중에서 ' + b + item.unit + '를 사용했습니다. 남은 것은 몇 ' + item.unit + '일까요?',
             visual: { type: 'count-objects', kind: item.kind, count: a, crossed: b },
             inputType: 'keypad',
@@ -785,9 +787,16 @@
           fp: 'u11_3_l3_scd_' + pair[0].kind + '_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l3',
           sourceTag: '응용',
-          prompt: pair[0].name + '는 ' + a + '개, ' + pair[1].name + '는 ' + b + '개 있습니다. <b>' + pair[0].name + '</b>는 ' + pair[1].name + '보다 몇 개 더 많을까요?',
-          speechText: pair[0].name + '는 ' + a + '개, ' + pair[1].name + '는 ' + b + '개 있습니다. ' + pair[0].name + '가 몇 개 더 많을까요?',
-          visual: { type: 'count-objects', rows: [{ kind: pair[0].kind, count: a }, { kind: pair[1].kind, count: b }] },
+          prompt: ko.w(pair[0].name, '은/는') + ' ' + a + '개, ' + ko.w(pair[1].name, '은/는') + ' ' + b + '개 있습니다. <b>' + pair[0].name + '</b>' + ko.j(pair[0].name, '은/는') + ' ' + pair[1].name + '보다 몇 개 더 많을까요?',
+          speechText: ko.w(pair[0].name, '은/는') + ' ' + a + '개, ' + ko.w(pair[1].name, '은/는') + ' ' + b + '개 있습니다. ' + ko.w(pair[0].name, '이/가') + ' 몇 개 더 많을까요?',
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: pair[0].name, value: a, text: a + '개' },
+              { label: pair[1].name, value: b, text: b + '개' }
+            ],
+            diff: { fromIdx: 0, toIdx: 1, label: '?개 더 많음' }
+          },
           inputType: 'keypad',
           answer: String(diff),
           answerDisplay: diff + '개',
@@ -845,7 +854,6 @@
         const a = rng.int(1, 6);
         const b = rng.int(1, 9 - a);
         const c = a + b;
-        const correct = a + ' 더하기 ' + b + '은 ' + c + '과 같습니다';
         const jEun = ko.j(b, '은/는');
         const jGwa = ko.j(c, '과/와');
         const exactCorrect = a + ' 더하기 ' + b + jEun + ' ' + c + jGwa + ' 같습니다';
@@ -864,6 +872,7 @@
           inputType: 'choice',
           choices: choices,
           answer: exactCorrect,
+          answerDisplay: exactCorrect,
           hints: [
             '+ 는 ‘더하기’, = 는 ‘같습니다’라고 읽어요.',
             '앞에서부터 숫자 순서대로 ' + a + ', ' + b + ', ' + c + '을 읽어요.',
@@ -920,8 +929,9 @@
           fp: 'u11_3_l4_awb_' + name + '_' + item.kind + '_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l4',
           sourceTag: '수학익힘 유형',
-          prompt: name + '가 어제 ' + item.name + ' <b>' + a + item.unit + '</b>, 오늘 <b>' + b + item.unit + '</b>를 모았습니다. 모은 ' + item.name + '는 모두 몇 ' + item.unit + '일까요?',
-          speechText: name + '가 어제 ' + item.name + ' ' + a + item.unit + ', 오늘 ' + b + item.unit + '를 모았습니다. 모두 몇 ' + item.unit + '일까요?',
+          prompt: ko.w(name, '이가/가') + ' 어제 ' + item.name + ' <b>' + a + item.unit + '</b>, 오늘 <b>' + b + item.unit + '</b>를 모았습니다. 모은 ' + ko.w(item.name, '은/는') + ' 모두 몇 ' + item.unit + '일까요?',
+          speechText: ko.w(name, '이가/가') + ' 어제 ' + item.name + ' ' + a + item.unit + ', 오늘 ' + b + item.unit + '를 모았습니다. 모두 몇 ' + item.unit + '일까요?',
+          visual: { type: 'part-whole', whole: null, a: a, b: b },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + item.unit,
@@ -943,9 +953,7 @@
       layoutWidth: 'half',
       printWeight: 2.2,
       generate: function (rng, ctx) {
-        const pool = [1, 2, 3, 4];
-        const cards = rng.sample([1, 2, 3, 4, 5], 3).filter(function () { return true; });
-        // 합이 9 이하가 되도록 가장 큰 두 수의 합 <= 9 보장
+        const cards = rng.sample([1, 2, 3, 4, 5], 3);
         const sorted = cards.slice().sort(function (x, y) { return x - y; });
         if (sorted[1] + sorted[2] > 9) {
           sorted[2] = 9 - sorted[1];
@@ -1036,6 +1044,7 @@
           inputType: 'choice',
           choices: choices,
           answer: correct,
+          answerDisplay: correct,
           hints: [
             a + ' + ' + b + ' = ' + sum + '이에요.',
             '두 수의 순서를 바꾸어 더해도 합은 같아요.',
@@ -1101,7 +1110,7 @@
           speechText: a1 + ' 더하기 ' + b1 + '과 ' + a2 + ' 더하기 ' + b2 + '의 크기를 비교하세요.',
           visual: { type: 'compare-box', left: a1 + ' + ' + b1, right: a2 + ' + ' + b2 },
           inputType: 'compare',
-          choices: ['>', '<', '='],
+          choices: ['>', '=', '<'],
           answer: ans,
           hints: [
             '먼저 왼쪽 식과 오른쪽 식을 각각 계산해요.',
@@ -1130,8 +1139,13 @@
           fp: 'u11_3_l5_a2s_' + item.kind + '_' + a + '_' + b + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l5',
           sourceTag: '응용',
-          prompt: item.name + '를 ' + names[0] + '는 <b>' + a + item.unit + '</b>, ' + names[1] + '는 <b>' + b + item.unit + '</b>, ' + names[2] + '는 <b>' + c + item.unit + '</b> 가지고 있습니다. 세 사람이 가진 ' + item.name + '는 모두 몇 ' + item.unit + '일까요?',
+          prompt: ko.w(item.name, '을/를') + ' ' + ko.w(names[0], '은/는') + ' <b>' + a + item.unit + '</b>, ' + ko.w(names[1], '은/는') + ' <b>' + b + item.unit + '</b>, ' + ko.w(names[2], '은/는') + ' <b>' + c + item.unit + '</b> 가지고 있습니다. 세 사람이 가진 ' + ko.w(item.name, '은/는') + ' 모두 몇 ' + item.unit + '일까요?',
           speechText: names[0] + ' ' + a + item.unit + ', ' + names[1] + ' ' + b + item.unit + ', ' + names[2] + ' ' + c + item.unit + '를 모두 합하면 몇 ' + item.unit + '일까요?',
+          visual: {
+            type: 'info-table',
+            headers: ['이름', names[0], names[1], names[2]],
+            rows: [[item.name, a + item.unit, b + item.unit, c + item.unit]]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + item.unit,
@@ -1207,6 +1221,7 @@
           inputType: 'choice',
           choices: choices,
           answer: correct,
+          answerDisplay: correct,
           hints: [
             '− 는 ‘빼기’, = 는 ‘같습니다’라고 읽어요.',
             '앞에서부터 숫자 순서대로 ' + a + ', ' + b + ', ' + c + '을 읽어요.',
@@ -1263,8 +1278,9 @@
           fp: 'u11_3_l6_swb_' + name + '_' + item.kind + '_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l6',
           sourceTag: '수학익힘 유형',
-          prompt: name + '가 ' + item.name + ' <b>' + a + item.unit + '</b>를 가지고 있었는데 <b>' + b + item.unit + '</b>를 친구에게 주었습니다. 남은 ' + item.name + '는 몇 ' + item.unit + '일까요?',
-          speechText: name + '가 ' + item.name + ' ' + a + item.unit + ' 중 ' + b + item.unit + '를 친구에게 주었습니다. 남은 것은 몇 ' + item.unit + '일까요?',
+          prompt: ko.w(name, '이가/가') + ' ' + item.name + ' <b>' + a + item.unit + '</b>를 가지고 있었는데 <b>' + b + item.unit + '</b>를 친구에게 주었습니다. 남은 ' + ko.w(item.name, '은/는') + ' 몇 ' + item.unit + '일까요?',
+          speechText: ko.w(name, '이가/가') + ' ' + item.name + ' ' + a + item.unit + ' 중 ' + b + item.unit + '를 친구에게 주었습니다. 남은 것은 몇 ' + item.unit + '일까요?',
+          visual: { type: 'count-objects', kind: item.kind, count: a, crossed: b, perRow: 5, size: 'sm' },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + item.unit,
@@ -1295,8 +1311,16 @@
           fp: 'u11_3_l6_sdw_' + item.kind + '_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l6',
           sourceTag: '응용',
-          prompt: names[0] + '는 ' + item.name + ' <b>' + a + item.unit + '</b>, ' + names[1] + '는 <b>' + b + item.unit + '</b>를 가지고 있습니다. ' + names[0] + '가 ' + names[1] + '보다 몇 ' + item.unit + ' 더 많이 가지고 있을까요?',
-          speechText: names[0] + '는 ' + a + item.unit + ', ' + names[1] + '는 ' + b + item.unit + '를 가지고 있습니다. ' + names[0] + '가 몇 ' + item.unit + ' 더 많을까요?',
+          prompt: ko.w(names[0], '은/는') + ' ' + item.name + ' <b>' + a + item.unit + '</b>, ' + ko.w(names[1], '은/는') + ' <b>' + b + item.unit + '</b>를 가지고 있습니다. ' + ko.w(names[0], '이가/가') + ' ' + names[1] + '보다 몇 ' + item.unit + ' 더 많이 가지고 있을까요?',
+          speechText: ko.w(names[0], '은/는') + ' ' + a + item.unit + ', ' + ko.w(names[1], '은/는') + ' ' + b + item.unit + '를 가지고 있습니다. ' + ko.w(names[0], '이가/가') + ' 몇 ' + item.unit + ' 더 많을까요?',
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: names[0], value: a, text: a + item.unit },
+              { label: names[1], value: b, text: b + item.unit }
+            ],
+            diff: { fromIdx: 0, toIdx: 1, label: '? ' + item.unit + ' 더 많음' }
+          },
           inputType: 'keypad',
           answer: String(diff),
           answerDisplay: diff + item.unit,
@@ -1371,6 +1395,7 @@
           inputType: 'choice',
           choices: choices,
           answer: correct,
+          answerDisplay: correct,
           hints: [
             '처음 개수는 모두 ' + a + '개이고, X 표시가 ' + b + '개 있어요.',
             '‘전체 개수 − 지운 개수 = 남은 개수’ 순서로 식을 찾아요.',
@@ -1456,7 +1481,7 @@
           speechText: a1 + ' 빼기 ' + b1 + '과 ' + a2 + ' 빼기 ' + b2 + '의 크기를 비교하세요.',
           visual: { type: 'compare-box', left: a1 + ' − ' + b1, right: a2 + ' − ' + b2 },
           inputType: 'compare',
-          choices: ['>', '<', '='],
+          choices: ['>', '=', '<'],
           answer: ans,
           hints: [
             '먼저 왼쪽 식과 오른쪽 식의 차를 각각 구해요.',
@@ -1486,8 +1511,13 @@
           fp: 'u11_3_l7_s2s_' + item.kind + '_' + a + '_' + b + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l7',
           sourceTag: '응용',
-          prompt: item.name + ' <b>' + a + item.unit + '</b> 중에서 ' + name + '가 어제 <b>' + b + item.unit + '</b>, 오늘 <b>' + c + item.unit + '</b>를 사용했습니다. 남은 ' + item.name + '는 몇 ' + item.unit + '일까요?',
+          prompt: item.name + ' <b>' + a + item.unit + '</b> 중에서 ' + ko.w(name, '이가/가') + ' 어제 <b>' + b + item.unit + '</b>, 오늘 <b>' + c + item.unit + '</b>를 사용했습니다. 남은 ' + ko.w(item.name, '은/는') + ' 몇 ' + item.unit + '일까요?',
           speechText: item.name + ' ' + a + item.unit + ' 중에서 어제 ' + b + item.unit + ', 오늘 ' + c + item.unit + '를 사용했습니다. 남은 것은 몇 ' + item.unit + '일까요?',
+          visual: {
+            type: 'info-table',
+            headers: ['처음', '어제 사용', '오늘 사용', '남은 수'],
+            rows: [[a + item.unit, b + item.unit, c + item.unit, '?']]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + item.unit,
@@ -1585,8 +1615,9 @@
             fp: 'u11_3_l8_zw_add0_' + item.kind + '_' + a,
             lessonId: (ctx && ctx.lessonId) || '1-1-u3-l8',
             sourceTag: '수학익힘 유형',
-            prompt: '빈 바구니에 ' + name + '가 ' + item.name + ' <b>' + a + item.unit + '</b>를 넣었습니다. 바구니 안의 ' + item.name + '는 모두 몇 ' + item.unit + '일까요?',
+            prompt: '빈 바구니에 ' + ko.w(name, '이가/가') + ' ' + item.name + ' <b>' + a + item.unit + '</b>를 넣었습니다. 바구니 안의 ' + ko.w(item.name, '은/는') + ' 모두 몇 ' + item.unit + '일까요?',
             speechText: '빈 바구니에 ' + item.name + ' ' + a + item.unit + '를 넣었습니다. 모두 몇 ' + item.unit + '일까요?',
+            visual: { type: 'count-objects', rows: [{ kind: item.kind, count: 0 }, { kind: item.kind, count: a }], perRow: 5, size: 'sm' },
             inputType: 'keypad',
             answer: String(a),
             answerDisplay: a + item.unit,
@@ -1604,8 +1635,9 @@
             fp: 'u11_3_l8_zw_sub0_' + item.kind + '_' + a,
             lessonId: (ctx && ctx.lessonId) || '1-1-u3-l8',
             sourceTag: '수학익힘 유형',
-            prompt: '접시에 ' + item.name + ' <b>' + a + item.unit + '</b>가 있었는데 ' + name + '가 하나도 먹지 않았습니다. 접시에 남은 ' + item.name + '는 몇 ' + item.unit + '일까요?',
-            speechText: '접시에 ' + item.name + ' ' + a + item.unit + '가 있었는데 하나도 먹지 않았습니다. 남은 것은 몇 ' + item.unit + '일까요?',
+            prompt: '접시에 ' + item.name + ' <b>' + a + item.unit + '</b>가 있었는데 ' + ko.w(name, '이가/가') + ' 하나도 쓰지 않았습니다. 접시에 남은 ' + ko.w(item.name, '은/는') + ' 몇 ' + item.unit + '일까요?',
+            speechText: '접시에 ' + item.name + ' ' + a + item.unit + '가 있었는데 하나도 쓰지 않았습니다. 남은 것은 몇 ' + item.unit + '일까요?',
+            visual: { type: 'count-objects', kind: item.kind, count: a, crossed: 0, perRow: 5, size: 'sm' },
             inputType: 'keypad',
             answer: String(a),
             answerDisplay: a + item.unit,
@@ -1623,8 +1655,9 @@
             fp: 'u11_3_l8_zw_subAll_' + item.kind + '_' + a,
             lessonId: (ctx && ctx.lessonId) || '1-1-u3-l8',
             sourceTag: '수학익힘 유형',
-            prompt: name + '가 ' + item.name + ' <b>' + a + item.unit + '</b>를 가지고 있었는데 친구들에게 <b>' + a + item.unit + '</b>를 모두 나누어 주었습니다. 남은 ' + item.name + '는 몇 ' + item.unit + '일까요?',
-            speechText: name + '가 ' + item.name + ' ' + a + item.unit + '를 모두 나누어 주었습니다. 남은 것은 몇 ' + item.unit + '일까요?',
+            prompt: ko.w(name, '이가/가') + ' ' + item.name + ' <b>' + a + item.unit + '</b>를 가지고 있었는데 친구들에게 <b>' + a + item.unit + '</b>를 모두 나누어 주었습니다. 남은 ' + ko.w(item.name, '은/는') + ' 몇 ' + item.unit + '일까요?',
+            speechText: ko.w(name, '이가/가') + ' ' + item.name + ' ' + a + item.unit + '를 모두 나누어 주었습니다. 남은 것은 몇 ' + item.unit + '일까요?',
+            visual: { type: 'count-objects', kind: item.kind, count: a, crossed: a, perRow: 5, size: 'sm' },
             inputType: 'keypad',
             answer: '0',
             answerDisplay: '0' + item.unit,
@@ -1709,9 +1742,11 @@
             sourceTag: '응용',
             prompt: '계산 결과가 <b>0</b>인 식은 어느 것일까요?',
             speechText: '계산 결과가 0인 식을 고르세요.',
+            visual: { type: 'formula-card', html: '계산 결과 = <b>0</b>인 식 찾기' },
             inputType: 'choice',
             choices: choices,
             answer: correct,
+            answerDisplay: correct,
             hints: [
               '각 식의 계산 결과를 하나씩 구해 보아요.',
               a + ' + 0, 0 + ' + a + ', ' + a + ' − 0은 모두 ' + a + '예요.',
@@ -1734,9 +1769,11 @@
             sourceTag: '응용',
             prompt: '계산 결과가 <b>나머지 셋과 다른</b> 식은 어느 것일까요?',
             speechText: '계산 결과가 나머지 셋과 다른 식을 고르세요.',
+            visual: { type: 'formula-card', html: '<b>4개의 식</b> 중 답이 <b>다른 1개</b> 찾기' },
             inputType: 'choice',
             choices: choices,
             answer: correct,
+            answerDisplay: correct,
             hints: [
               '네 식의 답을 각각 구해 보아요.',
               '세 식은 모두 답이 ' + a + '이에요.',
@@ -1763,11 +1800,14 @@
         const c = a + b;
         const pickFirst = rng.bool();
         const correct = pickFirst ? (c + ' − ' + a + ' = ' + b) : (c + ' − ' + b + ' = ' + a);
-        const choices = uniqueChoices(rng, correct, [
-          a + ' − ' + b + ' = ' + Math.abs(a - b),
-          c + ' + ' + a + ' = ' + (c + a),
-          b + ' − ' + a + ' = ' + Math.abs(b - a)
-        ]);
+        const hi = Math.max(a, b), lo = Math.min(a, b);
+        const dPool = [
+          hi + ' − ' + lo + ' = ' + (hi - lo),
+          b + ' + ' + a + ' = ' + c,
+          (c - 1) + ' − ' + (a > 1 ? a - 1 : 1) + ' = ' + ((c - 1) - (a > 1 ? a - 1 : 1)),
+          c + ' − ' + a + ' = ' + (b === 1 ? 2 : b - 1)
+        ].filter(function (eq) { return eq !== (c + ' − ' + a + ' = ' + b) && eq !== (c + ' − ' + b + ' = ' + a); });
+        const choices = uniqueChoices(rng, correct, dPool);
         return {
           fp: 'u11_3_l9_ats_' + a + '_' + b + '_' + (pickFirst ? 1 : 2),
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l9',
@@ -1778,6 +1818,7 @@
           inputType: 'choice',
           choices: choices,
           answer: correct,
+          answerDisplay: correct,
           hints: [
             '가장 큰 수 ' + c + '에서 한 부분을 빼면 다른 부분이 남아요.',
             c + ' − ' + a + ' = ' + b + ' 또는 ' + c + ' − ' + b + ' = ' + a + '를 만들 수 있어요.',
@@ -1796,15 +1837,24 @@
       printWeight: 1.4,
       generate: function (rng, ctx) {
         const c = rng.int(3, 9);
-        let b = rng.int(1, c - 1);
+        const b = rng.int(1, c - 1);
         const a = c - b;
         const pickFirst = rng.bool();
         const correct = pickFirst ? (a + ' + ' + b + ' = ' + c) : (b + ' + ' + a + ' = ' + c);
-        const choices = uniqueChoices(rng, correct, [
-          c + ' + ' + b + ' = ' + (c + b),
-          c + ' + ' + a + ' = ' + (c + a),
-          a + ' + ' + (b + 1) + ' = ' + (c + 1)
-        ]);
+        const dPool = [
+          c + ' − ' + a + ' = ' + b,
+          a + ' + ' + (b > 1 ? b - 1 : b + 1) + ' = ' + (a + (b > 1 ? b - 1 : b + 1)),
+          (a > 1 ? a - 1 : a + 1) + ' + ' + b + ' = ' + ((a > 1 ? a - 1 : a + 1) + b)
+        ];
+        if (c + b <= 9) dPool.push(c + ' + ' + b + ' = ' + (c + b));
+        if (c + a <= 9) dPool.push(c + ' + ' + a + ' = ' + (c + a));
+        dPool.push((c - 1) + ' + 1 = ' + c);
+        const validD = dPool.filter(function (eq) {
+          if (eq === (a + ' + ' + b + ' = ' + c) || eq === (b + ' + ' + a + ' = ' + c)) return false;
+          const nums = eq.match(/\d+/g) || [];
+          return nums.every(function (x) { return Number(x) >= 0 && Number(x) <= 9; });
+        });
+        const choices = uniqueChoices(rng, correct, validD);
         return {
           fp: 'u11_3_l9_sta_' + c + '_' + b + '_' + (pickFirst ? 1 : 2),
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l9',
@@ -1815,6 +1865,7 @@
           inputType: 'choice',
           choices: choices,
           answer: correct,
+          answerDisplay: correct,
           hints: [
             '두 작은 수 ' + a + '과 ' + b + '을 더하면 큰 수 ' + c + '가 돼요.',
             a + ' + ' + b + ' = ' + c + ' 또는 ' + b + ' + ' + a + ' = ' + c + '를 만들 수 있어요.',
@@ -1858,6 +1909,7 @@
           inputType: 'choice',
           choices: choices,
           answer: correct,
+          answerDisplay: correct,
           hints: [
             '먼저 ' + given + '의 값을 구해요: ' + target,
             '보기 중에서 계산 결과가 ' + target + '이 되는 식을 찾아요.',
@@ -1922,7 +1974,7 @@
         let b = rng.int(1, 9 - a);
         if (a === b) b = a === 1 ? 2 : a - 1;
         const c = a + b;
-        const wrong = c + ' + ' + a + ' = ' + (c + a);
+        const wrong = c + ' + ' + a + ' = ' + b;
         const choices = uniqueChoices(rng, wrong, [
           a + ' + ' + b + ' = ' + c,
           b + ' + ' + a + ' = ' + c,
@@ -1932,18 +1984,19 @@
           fp: 'u11_3_l9_mte_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l9',
           sourceTag: '응용',
-          prompt: '세 수 <b>' + a + ', ' + b + ', ' + c + '</b>만 사용하여 만들 수 있는 식이 <b>아닌</b> 것은 어느 것일까요?',
-          speechText: '세 수 ' + a + ', ' + b + ', ' + c + '만 사용하여 만들 수 있는 식이 아닌 것을 고르세요.',
+          prompt: '세 수 <b>' + a + ', ' + b + ', ' + c + '</b>만 사용하여 만들 수 있는 바른 식이 <b>아닌</b> 것은 어느 것일까요?',
+          speechText: '세 수 ' + a + ', ' + b + ', ' + c + '만 사용하여 만들 수 있는 바른 식이 아닌 것을 고르세요.',
           visual: { type: 'digit-cards', cards: [String(a), String(b), String(c)] },
           inputType: 'choice',
           choices: choices,
           answer: wrong,
+          answerDisplay: wrong,
           hints: [
             '가장 큰 수 ' + c + '는 덧셈의 결과이거나 뺄셈의 맨 앞 수예요.',
-            a + ', ' + b + ', ' + c + '가 아닌 다른 수가 들어간 식을 찾아요.',
-            wrong + '에는 ' + (c + a) + '이 있어서 만들 수 없어요!'
+            '가장 큰 수 ' + c + '에 ' + a + '을 더하면 ' + b + '가 될 수 없어요!',
+            wrong + '은 바른 식이 아니에요!'
           ],
-          explanation: '세 수 ' + a + ', ' + b + ', ' + c + '만으로는 ' + wrong + '을 만들 수 없습니다.',
+          explanation: '가장 큰 수 ' + c + '에 ' + a + '을 더하면 ' + b + '가 될 수 없으므로 ' + wrong + '은 만들 수 없는 식입니다.',
           parentTip: '세 수 카드에서 가장 큰 수가 합이 된다는 점에 주목해 보세요.'
         };
       }
@@ -2048,8 +2101,9 @@
             fp: 'u11_3_l10_mw_A_' + an.kind + '_' + a + '_' + b,
             lessonId: (ctx && ctx.lessonId) || '1-1-u3-l10',
             sourceTag: '수학익힘 유형',
-            prompt: '연못에 ' + an.name + ' <b>' + a + '마리</b>가 놀고 있었는데 <b>' + b + '마리</b>가 더 날아왔습니다. ' + an.name + '는 모두 몇 마리일까요?',
-            speechText: an.name + ' ' + a + '마리가 있었는데 ' + b + '마리가 더 왔습니다. 모두 몇 마리일까요?',
+            prompt: an.place + ' ' + an.name + ' <b>' + a + '마리</b>가 있었는데 <b>' + b + '마리</b>가 더 ' + an.come + '. ' + ko.w(an.name, '은/는') + ' 모두 몇 마리일까요?',
+            speechText: an.place + ' ' + an.name + ' ' + a + '마리가 있었는데 ' + b + '마리가 더 왔습니다. 모두 몇 마리일까요?',
+            visual: { type: 'count-objects', rows: [{ kind: an.kind, count: a }, { kind: an.kind, count: b }], perRow: 5, size: 'sm' },
             inputType: 'keypad',
             answer: String(ans),
             answerDisplay: ans + '마리',
@@ -2066,8 +2120,9 @@
             fp: 'u11_3_l10_mw_S_' + an.kind + '_' + a + '_' + b,
             lessonId: (ctx && ctx.lessonId) || '1-1-u3-l10',
             sourceTag: '수학익힘 유형',
-            prompt: name + '가 ' + an.name + ' <b>' + a + '마리</b>를 보고 있었는데 <b>' + b + '마리</b>가 숨었습니다. 보이는 ' + an.name + '는 몇 마리일까요?',
+            prompt: ko.w(name, '이가/가') + ' ' + an.name + ' <b>' + a + '마리</b>를 보고 있었는데 <b>' + b + '마리</b>가 숨었습니다. 보이는 ' + ko.w(an.name, '은/는') + ' 몇 마리일까요?',
             speechText: an.name + ' ' + a + '마리 중 ' + b + '마리가 숨었습니다. 보이는 것은 몇 마리일까요?',
+            visual: { type: 'count-objects', kind: an.kind, count: a, crossed: b, perRow: 5, size: 'sm' },
             inputType: 'keypad',
             answer: String(ans),
             answerDisplay: ans + '마리',
@@ -2102,7 +2157,7 @@
           speechText: left + '과 ' + right + '의 크기를 비교하세요.',
           visual: { type: 'compare-box', left: left, right: right },
           inputType: 'compare',
-          choices: ['>', '<', '='],
+          choices: ['>', '=', '<'],
           answer: ans,
           hints: [
             '왼쪽은 ' + lv + ', 오른쪽은 ' + rv + '이에요.',
@@ -2132,6 +2187,11 @@
           sourceTag: '응용',
           prompt: '어린이 버스에 <b>' + a + '명</b>이 타고 있었습니다. 정류장에서 <b>' + b + '명</b>이 내리고, <b>' + c + '명</b>이 새로 탔습니다. 지금 버스에 타고 있는 어린이는 모두 몇 명일까요?',
           speechText: '버스에 ' + a + '명이 타고 있었는데 ' + b + '명이 내리고 ' + c + '명이 탔습니다. 지금 몇 명일까요?',
+          visual: {
+            type: 'info-table',
+            headers: ['처음', '내린 어린이', '새로 탄 어린이', '지금'],
+            rows: [[a + '명', b + '명', c + '명', '?']]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + '명',
@@ -2214,19 +2274,27 @@
       id: 'u11_3_lv4_line_order_count',
       lessonIds: ['1-1-u3-l3', '1-1-u3-l4', '1-1-u3-l10'],
       level: 4,
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       printWeight: 2.6,
       generate: function (rng, ctx) {
         const name = rng.pick(NAMES);
         const front = rng.int(2, 5);
-        const back = rng.int(2, 10 - front); // front + back - 1 <= 9
+        const back = rng.int(2, 10 - front);
         const total = front + back - 1;
         return {
           fp: 'u11_3_lv4_loc_' + front + '_' + back,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l4',
           sourceTag: '★심화',
-          prompt: '친구들이 한 줄로 서 있습니다. ' + name + '는 <b>앞에서 ' + ko.ordinal(front) + '</b>, <b>뒤에서 ' + ko.ordinal(back) + '</b>에 서 있습니다. 줄에 서 있는 친구는 모두 몇 명일까요?',
-          speechText: name + '가 앞에서 ' + ko.ordinal(front) + ', 뒤에서 ' + ko.ordinal(back) + '에 서 있습니다. 줄에 선 친구는 모두 몇 명일까요?',
+          prompt: '친구들이 한 줄로 서 있습니다. ' + ko.w(name, '은/는') + ' <b>앞에서 ' + ko.ordinal(front) + '</b>, <b>뒤에서 ' + ko.ordinal(back) + '</b>에 서 있습니다. 줄에 서 있는 친구는 모두 몇 명일까요?',
+          speechText: ko.w(name, '이가/가') + ' 앞에서 ' + ko.ordinal(front) + ', 뒤에서 ' + ko.ordinal(back) + '에 서 있습니다. 줄에 선 친구는 모두 몇 명일까요?',
+          visual: {
+            type: 'lineup-diagram',
+            mode: 'both',
+            name: name,
+            frontLabel: '앞에서 ' + ko.ordinal(front),
+            backLabel: '뒤에서 ' + ko.ordinal(back),
+            totalLabel: '모두 ?명'
+          },
           inputType: 'keypad',
           answer: String(total),
           answerDisplay: total + '명',
@@ -2291,9 +2359,9 @@
             fp: 'u11_3_lv4_bc_A_' + sum + '_' + a + '_' + c,
             lessonId: (ctx && ctx.lessonId) || '1-1-u3-l9',
             sourceTag: '★심화',
-            prompt: '양쪽 식의 값이 같도록 □ 안에 알맞은 수를 구해 보세요.',
+            prompt: '양팔저울이 수평을 이루도록 □ 안에 알맞은 수를 구해 보세요.',
             speechText: a + ' 더하기 ' + b + '는 ' + c + ' 더하기 빈칸과 같습니다. 빈칸은 얼마일까요?',
-            visual: { type: 'formula-card', html: '<b>' + a + ' + ' + b + ' = ' + c + ' +</b> <span class="inline-blank"></span>' },
+            visual: { type: 'expr-balance', left: a + ' + ' + b, right: c + ' + □', tilt: 'even', centerMark: '=' },
             inputType: 'keypad',
             answer: String(ans),
             answerDisplay: String(ans),
@@ -2316,9 +2384,9 @@
             fp: 'u11_3_lv4_bc_S_' + diff + '_' + a + '_' + c,
             lessonId: (ctx && ctx.lessonId) || '1-1-u3-l9',
             sourceTag: '★심화',
-            prompt: '양쪽 식의 값이 같도록 □ 안에 알맞은 수를 구해 보세요.',
+            prompt: '양팔저울이 수평을 이루도록 □ 안에 알맞은 수를 구해 보세요.',
             speechText: a + ' 빼기 ' + b + '는 ' + c + ' 빼기 빈칸과 같습니다. 빈칸은 얼마일까요?',
-            visual: { type: 'formula-card', html: '<b>' + a + ' − ' + b + ' = ' + c + ' −</b> <span class="inline-blank"></span>' },
+            visual: { type: 'expr-balance', left: a + ' − ' + b, right: c + ' − □', tilt: 'even', centerMark: '=' },
             inputType: 'keypad',
             answer: String(ans),
             answerDisplay: String(ans),
@@ -2337,4 +2405,3 @@
 
   MathBank.engine.registerTemplates('1-1-u3', templates);
 })(window);
-

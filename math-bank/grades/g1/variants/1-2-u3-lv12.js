@@ -1,5 +1,5 @@
 /* =========================================================
-   js/variants/1-2-u3-lv12.js · 1학년 2학기 3단원 [모양과 시각] 변형·오개념 Lv.1~2 (8종)
+   grades/g1/variants/1-2-u3-lv12.js · 1학년 2학기 3단원 [모양과 시각] 변형·오개념 Lv.1~2 (8종)
    - 선행 금지: 정각·30분 외 몇 시 몇 분 금지, 변·꼭짓점·삼각형·사각형·원 용어 금지(네모·세모·동그라미만)
    ========================================================= */
 (function (global) {
@@ -14,7 +14,7 @@
       lessonIds: ['1-2-u3-l4', '1-2-u3-l5'],
       level: 1,
       patternType: 'repr-switch',
-      layoutWidth: 'full',
+      layoutWidth: 'half',
       generate: function (rng, ctx) {
         const h = rng.int(1, 11);
         const isHalf = rng.bool();
@@ -23,9 +23,9 @@
         const nextH = h === 12 ? 1 : h + 1;
         const prevH = h === 1 ? 12 : h - 1;
         const misc = isHalf
-          ? [nextH + '시 30분', h + '시', '6시 ' + (h === 6 ? '30분' : '')].filter(Boolean)
+          ? [nextH + '시 30분', h + '시', prevH + '시 30분']
           : [h + '시 30분', nextH + '시', prevH + '시'];
-        const choices = H.buildConceptChoices(rng, ans, misc, ['12시', '12시 30분', prevH + '시 30분']);
+        const choices = H.buildConceptChoices(rng, ans, misc, ['12시', '12시 30분', '6시', '6시 30분']);
         return {
           fp: 'u12_3_v1_cd_' + h + '_' + m,
           lessonId: (ctx && ctx.lessonId) || (isHalf ? '1-2-u3-l5' : '1-2-u3-l4'),
@@ -142,7 +142,7 @@
           lessonId: (ctx && ctx.lessonId) || '1-2-u3-l1',
           prompt: H.withJosa(name, '이/가') + ' 기울어진 모양은 빼고 세어 <b>' + shapeName + ' 모양</b>이 1개라고 틀렸습니다. 기울어진 것까지 모두 세면 ' + shapeName + ' 모양은 몇 개인가요?',
           speechText: '그림에서 ' + shapeName + ' 모양은 모두 몇 개인가요?',
-          visual: { type: 'flat-shapes', items: items },
+          visual: { type: 'flat-shapes', items: items, fullWidth: true },
           inputType: 'choice',
           choices: choices,
           answer: ans + '개',

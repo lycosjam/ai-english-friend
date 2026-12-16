@@ -1,5 +1,6 @@
 /* =========================================================
-   js/variants/2-1-u1-lv34.js · 2학년 1학기 1단원 [세 자리 수] 변형·오개념 Lv.3~4 (5종)
+   grades/g2/variants/2-1-u1-lv34.js · 2학년 1학기 1단원 [세 자리 수] 변형·오개념 Lv.3~4 (5종)
+   - 6차시 체계(l1~l6) lessonIds 정확 동기화
    - 선행 금지: ×·÷ 기호, 네 자리 수(1000 초과, 정답·문제 범위) 금지
    ========================================================= */
 (function (global) {
@@ -11,7 +12,7 @@
     /* ==================== Lv.3 응용변형 (3종) ==================== */
     {
       id: 'u21_1_v3_compare_coin_vs_b10',
-      lessonIds: ['2-1-u1-l3', '2-1-u1-l6'],
+      lessonIds: ['2-1-u1-l3', '2-1-u1-l5', '2-1-u1-l6'],
       level: 3,
       patternType: 'composite-interpret',
       layoutWidth: 'full',
@@ -87,17 +88,17 @@
     },
     {
       id: 'u21_1_v3_skip_grid_3d',
-      lessonIds: ['2-1-u1-l5'],
+      lessonIds: ['2-1-u1-l4'],
       level: 3,
       patternType: 'composite-interpret',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const start = rng.int(2, 6) * 100 + rng.int(1, 5) * 10 + rng.int(1, 7);
-        const ans = start + 120; // row +10 (2 steps = +20), col +100 (1 step = +100)
+        const ans = start + 120;
         const choices = H.buildNumChoices(rng, ans, [start + 210, start + 110, start + 102], { min: 100, max: 999 });
         return {
           fp: 'u21_1_v3_sg_' + start,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
           prompt: '가로로 10씩, 세로로 100씩 뛰어 세는 표입니다. <b>★</b>에 알맞은 수는 얼마인가요?',
           speechText: '가로로 10씩, 세로로 100씩 뛰어 세는 표에서 별에 알맞은 수는 얼마인가요?',
           visual: {
@@ -127,7 +128,7 @@
     /* ==================== Lv.4 심화변형 (2종) ==================== */
     {
       id: 'u21_1_v4_secret_clue_3d',
-      lessonIds: ['2-1-u1-l4', '2-1-u1-l6'],
+      lessonIds: ['2-1-u1-l3', '2-1-u1-l6'],
       level: 4,
       patternType: 'cross-inference',
       layoutWidth: 'half',
@@ -167,23 +168,23 @@
     },
     {
       id: 'u21_1_v4_compare_blank_count',
-      lessonIds: ['2-1-u1-l6'],
+      lessonIds: ['2-1-u1-l5', '2-1-u1-l6'],
       level: 4,
       patternType: 'case-count',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const h = rng.int(3, 8);
         const o1 = rng.int(2, 6);
-        const o2 = o1 + rng.int(1, 3); // o1 < o2 so when tens equal, left < right!
-        const tRight = rng.int(3, 7); // □ > tRight => tRight+1 .. 9
-        const ans = 9 - tRight; // number of valid digits
+        const o2 = o1 + rng.int(1, 3);
+        const tRight = rng.int(3, 7);
+        const ans = 9 - tRight;
         const choices = H.buildNumChoices(rng, ans, [ans + 1, ans - 1, tRight], { min: 1, max: 9, unit: '개' });
         return {
           fp: 'u21_1_v4_cbc_' + h + '_' + tRight + '_' + o1 + '_' + o2,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
-          prompt: '<b>' + h + '□' + o1 + ' > ' + h + tRight + o2 + '</b>가 참이 되도록 <b>□</b> 안에 들어갈 수 있는 숫자(0~9)는 모두 몇 개인가요?',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l5',
+          prompt: '<b>' + h + '□' + o1 + ' &gt; ' + h + tRight + o2 + '</b>가 참이 되도록 <b>□</b> 안에 들어갈 수 있는 숫자(0~9)는 모두 몇 개인가요?',
           speechText: h + '네모' + o1 + '이 ' + h + tRight + o2 + '보다 크도록 네모 안에 들어갈 수 있는 숫자는 모두 몇 개인가요?',
-          visual: { type: 'compare-box', left: h + '□' + o1, right: String(h * 100 + tRight * 10 + o2) },
+          visual: { type: 'formula-card', html: '<b>' + h + '<span class="inline-blank sm"></span>' + o1 + ' &gt; ' + (h * 100 + tRight * 10 + o2) + '</b>' },
           inputType: 'choice',
           choices: choices,
           answer: ans + '개',

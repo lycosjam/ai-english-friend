@@ -73,11 +73,11 @@
           speechText: '상자에 ' + picked[0].name + ' ' + a + '개, ' + picked[1].name + ' ' + trap + '개, ' + picked[2].name + ' ' + b + '개가 있습니다. ' + picked[0].name + '와 ' + picked[2].name + '는 모두 몇 개일까요?',
           visual: {
             type: 'composite-pair',
-            layout: 'col',
+            layout: 'row',
             items: [
-              { label: picked[0].name + ' ' + a + '개', visual: { type: 'count-objects', kind: picked[0].kind, count: a, perRow: 5 } },
-              { label: picked[1].name + ' ' + trap + '개', visual: { type: 'count-objects', kind: picked[1].kind, count: trap, perRow: 5 } },
-              { label: picked[2].name + ' ' + b + '개', visual: { type: 'count-objects', kind: picked[2].kind, count: b, perRow: 5 } }
+              { label: picked[0].name + ' ' + a + '개', visual: { type: 'count-objects', kind: picked[0].kind, count: a, perRow: 4 } },
+              { label: picked[1].name + ' ' + trap + '개', visual: { type: 'count-objects', kind: picked[1].kind, count: trap, perRow: 4 } },
+              { label: picked[2].name + ' ' + b + '개', visual: { type: 'count-objects', kind: picked[2].kind, count: b, perRow: 4 } }
             ]
           },
           inputType: 'choice',

@@ -1,8 +1,8 @@
 /* =========================================================
-   js/bank-2-2-u6.js · 2학년 2학기 6단원 [규칙 찾기] 문제은행
-   - 2022 개정 2-2 교과서(128~145쪽) & 수학익힘(81~94쪽) 100% 준수
-   - 6개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 24종 파라미터 템플릿
-   - 선행 금지: 등차/등비수열 공식, 문자식(n, x, y), 나눗셈 나머지 식 절대 금지
+   grades/g2/bank-2-2-u6.js · 2학년 2학기 6단원 [규칙 찾기] 문제은행
+   - 2022 개정 동아출판 2-2 교과서(128~145쪽) & 수학익힘(83~96쪽) 100% 준수
+   - 7개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 38종 파라미터 템플릿
+   - 선행 금지: 등차/등비수열 공식, 문자식(n, x, y), 나눗셈 나머지 식(÷) 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -51,10 +51,10 @@
   }
 
   const templates = [
-    /* ======================== LV.1 개념문제 (6종) ======================== */
+    /* ======================== LV.1 개념문제 (10종) ======================== */
     {
       id: 'u6_lv1_pattern_next',
-      lessonIds: ['2-2-u6-l1', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l1', '2-2-u6-l7'],
       level: 1,
       layoutWidth: 'full',
       printWeight: 1.7,
@@ -62,7 +62,7 @@
         const picked = rng.shuffle(SHAPES).slice(0, 4);
         const unitLen = rng.pick([2, 3]);
         const unit = picked.slice(0, unitLen);
-        const totalShow = unitLen === 2 ? 7 : 8; // blank at last index
+        const totalShow = unitLen === 2 ? 7 : 8;
         const items = [];
         for (let i = 0; i < totalShow; i++) {
           items.push(unit[i % unitLen]);
@@ -91,8 +91,95 @@
       }
     },
     {
+      id: 'u6_lv1_pattern_to_numbers',
+      lessonIds: ['2-2-u6-l1'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const picked = rng.shuffle(SHAPES).slice(0, 3);
+        const mode = rng.pick(['12', '123', '112']);
+        let unit, numStr, wrongs;
+        if (mode === '12') {
+          unit = [picked[0], picked[1]];
+          numStr = '1, 2, 1, 2, 1, 2';
+          wrongs = ['1, 2, 3, 1, 2, 3', '1, 1, 2, 1, 1, 2', '1, 2, 2, 1, 2, 2'];
+        } else if (mode === '123') {
+          unit = [picked[0], picked[1], picked[2]];
+          numStr = '1, 2, 3, 1, 2, 3';
+          wrongs = ['1, 2, 1, 2, 1, 2', '1, 1, 2, 3, 1, 1', '1, 3, 2, 1, 3, 2'];
+        } else {
+          unit = [picked[0], picked[0], picked[1]];
+          numStr = '1, 1, 2, 1, 1, 2';
+          wrongs = ['1, 2, 1, 2, 1, 2', '1, 2, 2, 1, 2, 2', '1, 2, 3, 1, 2, 3'];
+        }
+        const items = [];
+        for (let i = 0; i < 6; i++) items.push(unit[i % unit.length]);
+        return {
+          fp: 'u6_p2n_' + mode + '_' + picked[0].shape,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l1',
+          sourceTag: '익힘 85쪽 개념',
+          prompt: '무늬의 규칙을 찾아 <b>숫자(1, 2, 3…)</b>로 바꾸어 바르게 나타낸 것을 고르세요.',
+          speechText: '무늬의 규칙을 숫자로 바꾸어 바르게 나타낸 것은 어느 것인가요?',
+          visual: { type: 'pattern-strip', items: items },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, numStr, wrongs),
+          answer: numStr,
+          answerDisplay: numStr,
+          hints: [
+            '같은 모양에는 같은 숫자를, 다른 모양에는 다른 숫자를 붙여 보세요!',
+            '첫 번째 모양을 1, 두 번째 새로운 모양을 2라고 하면 어떤 숫자 줄이 되나요?',
+            '바르게 나타낸 숫자 규칙은 ' + numStr + '이에요!'
+          ],
+          explanation: '모양을 순서대로 1, 2, 3…으로 바꾸면 ' + numStr + '입니다.',
+          parentTip: '익힘 85쪽 3번(빵 진열 무늬를 숫자로 바꾸어 나타내기) 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv1_grid_diag_same',
+      lessonIds: ['2-2-u6-l2'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const unit = rng.shuffle(SHAPES).slice(0, 2);
+        const other = SHAPES.filter(function (s) { return unit.indexOf(s) === -1; }).slice(0, 2);
+        const br = rng.int(1, 2), bc = rng.int(1, 2);
+        const grid = [];
+        for (let r = 0; r < 3; r++) {
+          const row = [];
+          for (let c = 0; c < 3; c++) {
+            if (r === br && c === bc) row.push({ blank: true, mark: '?' });
+            else row.push(unit[(r + c) % 2]);
+          }
+          grid.push(row);
+        }
+        const ansObj = unit[(br + bc) % 2];
+        return {
+          fp: 'u6_gchk_' + unit[0].shape + '_' + br + '_' + bc,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
+          sourceTag: '익힘 86쪽 개념',
+          prompt: '바둑판처럼 2가지 모양이 번갈아 놓인 무늬판입니다. <b>?</b>에 알맞은 모양을 고르세요.',
+          speechText: '2가지 모양이 번갈아 놓인 무늬판에서 물음표 자리에 알맞은 모양은 무엇인가요?',
+          visual: { type: 'pattern-grid', grid: grid },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ansObj.name, [unit[0].name, unit[1].name, other[0].name, other[1].name]),
+          answer: ansObj.name,
+          answerDisplay: ansObj.name,
+          hints: [
+            '가로줄과 세로줄 모두 2가지 모양이 번갈아 나와요!',
+            '?의 왼쪽이나 위쪽 칸과 다른 모양이 들어가야 해요.',
+            '?에 알맞은 모양은 ' + ansObj.name + '이에요!'
+          ],
+          explanation: '가로·세로로 두 모양이 번갈아 나타나므로 ?에는 ' + ansObj.name + '이 들어갑니다.',
+          parentTip: '익힘 86쪽 무늬(2) 기초 유형입니다. 2차원 무늬판에서 가로·세로 규칙을 함께 보게 해 주세요.'
+        };
+      }
+    },
+    {
       id: 'u6_lv1_blocks_linear',
-      lessonIds: ['2-2-u6-l2', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l3', '2-2-u6-l7'],
       level: 1,
       layoutWidth: 'full',
       printWeight: 1.9,
@@ -123,13 +210,13 @@
         }
         return {
           fp: 'u6_bl1_' + mode,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
           sourceTag: '교과서 개념',
           prompt: '쌓기나무를 규칙에 따라 쌓았습니다. <b>넷째</b>에 필요한 쌓기나무는 몇 개인가요?',
           speechText: '쌓기나무가 규칙대로 늘어날 때 넷째 모양은 몇 개가 필요할까요?',
           visual: { type: 'block-steps', steps: steps },
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: String(ans),
           answerDisplay: ans + '개',
           hints: [
@@ -143,8 +230,76 @@
       }
     },
     {
-      id: 'u6_lv1_add_table_cell',
+      id: 'u6_lv1_blocks_repeat_rule',
       lessonIds: ['2-2-u6-l3'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const mode = rng.pick(['floor', 'alt23']);
+        if (mode === 'floor') {
+          const steps = [
+            { label: '1째 (1층)', blocks: makeRowBlocks(1, 1) },
+            { label: '2째 (2층)', blocks: makeRowBlocks(1, 2) },
+            { label: '3째 (3층)', blocks: makeRowBlocks(1, 3) },
+            { label: '4째 (1층)', blocks: makeRowBlocks(1, 1) },
+            { label: '5째 (2층)', blocks: makeRowBlocks(1, 2) }
+          ];
+          return {
+            fp: 'u6_blrep_floor',
+            lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
+            sourceTag: '익힘 88쪽 개념',
+            prompt: '쌓기나무를 왼쪽부터 <b>1층, 2층, 3층</b>이 되풀이되게 쌓았습니다. <b>여섯째</b> 자리에는 몇 층으로 쌓아야 할까요?',
+            speechText: '쌓기나무가 1층, 2층, 3층으로 반복될 때 여섯째 자리에는 몇 층으로 쌓아야 하나요?',
+            visual: { type: 'block-steps', steps: steps },
+            inputType: 'keypad',
+            answerUnit: '층',
+            answer: '3',
+            answerDisplay: '3층',
+            hints: [
+              '1층 → 2층 → 3층이 반복되고 있어요!',
+              '넷째 1층, 다섯째 2층 다음은 몇 층일까요?',
+              '여섯째는 3층이에요!'
+            ],
+            explanation: '1층, 2층, 3층이 되풀이되므로 다섯째(2층) 다음인 여섯째는 3층입니다.',
+            parentTip: '익힘 88쪽 1번(1층, 2층, 3층 반복) 문항입니다.'
+          };
+        }
+        const steps = [
+          { label: '1째 (2개)', blocks: makeRowBlocks(1, 2) },
+          { label: '2째 (3개)', blocks: makeRowBlocks(1, 3) },
+          { label: '3째 (2개)', blocks: makeRowBlocks(1, 2) },
+          { label: '4째 (3개)', blocks: makeRowBlocks(1, 3) }
+        ];
+        const ans = '왼쪽에서 오른쪽으로 2개, 3개씩 반복됩니다.';
+        return {
+          fp: 'u6_blrep_23',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
+          sourceTag: '익힘 89쪽 개념',
+          prompt: '규칙에 따라 쌓은 쌓기나무를 보고, 규칙을 <b>바르게 설명한 것</b>을 고르세요.',
+          speechText: '쌓기나무의 규칙을 바르게 설명한 문장을 고르세요.',
+          visual: { type: 'block-steps', steps: steps },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            '2개, 3개, 2개씩 반복됩니다.',
+            '오른쪽으로 갈수록 1개씩 계속 늘어납니다.',
+            '모두 3개씩 똑같이 쌓았습니다.'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '앞에서부터 개수를 적어 보면 2, 3, 2, 3이에요!',
+            '(2개, 3개) 2묶음이 되풀이되는 규칙이에요.',
+            '따라서 ‘' + ans + '’가 바른 설명이에요!'
+          ],
+          explanation: '2개, 3개, 2개, 3개 순서이므로 (2개, 3개)씩 반복됩니다.',
+          parentTip: '익힘 89쪽 3번(2개, 3개, 2개 반복과 2개, 3개 반복 구별하기) 핵심 개념입니다.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv1_add_table_cell',
+      lessonIds: ['2-2-u6-l4'],
       level: 1,
       layoutWidth: 'half',
       printWeight: 1.7,
@@ -158,7 +313,7 @@
         const ans = rows[hr] + cols[hc];
         return {
           fp: 'u6_at1_' + rStart + '_' + cStart + '_' + hr + '_' + hc,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
           sourceTag: '교과서 개념',
           prompt: '덧셈표의 규칙을 보고 <b>★</b>에 알맞은 수를 구해 보세요.',
           speechText: '덧셈표에서 별표 자리에 들어갈 수는 얼마인가요?',
@@ -178,7 +333,7 @@
     },
     {
       id: 'u6_lv1_mul_table_cell',
-      lessonIds: ['2-2-u6-l4'],
+      lessonIds: ['2-2-u6-l5'],
       level: 1,
       layoutWidth: 'half',
       printWeight: 1.7,
@@ -192,7 +347,7 @@
         const ans = rows[hr] * cols[hc];
         return {
           fp: 'u6_mt1_' + rStart + '_' + cStart + '_' + hr + '_' + hc,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
           sourceTag: '교과서 개념',
           prompt: '곱셈표의 규칙을 보고 <b>★</b>에 알맞은 수를 구해 보세요.',
           speechText: '곱셈표에서 별표 자리에 들어갈 수는 얼마인가요?',
@@ -212,7 +367,7 @@
     },
     {
       id: 'u6_lv1_life_skip',
-      lessonIds: ['2-2-u6-l5', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l6', '2-2-u6-l7'],
       level: 1,
       layoutWidth: 'full',
       printWeight: 1.5,
@@ -224,7 +379,7 @@
         const ans = nums[blankIdx];
         return {
           fp: 'u6_lskip_' + start + '_' + step + '_' + blankIdx,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           sourceTag: '교과서 개념',
           prompt: '자리 번호의 규칙을 찾아 <b>□</b> 안에 알맞은 수를 구해 보세요.',
           speechText: '수의 규칙을 찾아 빈칸에 알맞은 수를 구해 보세요.',
@@ -247,7 +402,7 @@
     },
     {
       id: 'u6_lv1_hundred_chart_down',
-      lessonIds: ['2-2-u6-l5'],
+      lessonIds: ['2-2-u6-l6'],
       level: 1,
       layoutWidth: 'half',
       printWeight: 1.6,
@@ -261,29 +416,92 @@
         ];
         return {
           fp: 'u6_100c_' + base + '_' + dir,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
-          sourceTag: '교과서 개념',
-          prompt: '1부터 100까지의 수 배열표 일부분입니다. 규칙을 찾아 <b>★</b>에 알맞은 수를 구해 보세요.',
-          speechText: '수 배열표에서 별표 칸에 알맞은 수는 얼마인가요?',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
+          sourceTag: '익힘 94쪽 개념',
+          prompt: '한 줄에 10칸씩 놓인 신발장 번호표의 일부분입니다. 규칙을 찾아 <b>★</b>에 알맞은 번호를 구해 보세요.',
+          speechText: '신발장 번호표에서 별표 칸에 알맞은 번호는 얼마인가요?',
           visual: { type: 'skip-grid-2d', hintRow: '오른쪽 +1', hintCol: '아래쪽 +10', grid: grid },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '100까지의 수 배열표는 오른쪽으로 1씩, 아래로 10씩 커져요.',
+            '한 줄에 10칸씩이므로 오른쪽으로 1씩, 아래로 10씩 커져요.',
             dir === 'down' ? (base + '에서 아래로 1칸 내려갔으므로 10을 더해요.') : (base + '에서 오른쪽으로 1칸, 아래로 1칸 갔으므로 11을 더해요.'),
             '따라서 ★ = ' + ans + '이에요!'
           ],
-          explanation: '수 배열표에서 오른쪽 +1, 아래 +10 규칙에 따라 ★ = ' + ans + '입니다.',
-          parentTip: '백의 수 배열표에서 아래로 1칸 = +10, 대각선 ↘ = +11 규칙을 익히게 해 주세요.'
+          explanation: '오른쪽 +1, 아래 +10 규칙에 따라 ★ = ' + ans + '입니다.',
+          parentTip: '익힘 94쪽 2번(신발장 번호표)과 백의 수 배열표 규칙은 정확히 같습니다.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv1_bus_timetable_basic',
+      lessonIds: ['2-2-u6-l6'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const isWeekday = rng.bool();
+        const hr = rng.pick([8, 9, 10]);
+        if (isWeekday) {
+          const ans = hr + '시 45분';
+          return {
+            fp: 'u6_bus1_wd_' + hr,
+            lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
+            sourceTag: '익힘 95쪽 개념',
+            prompt: '서울에서 부산까지 가는 평일 버스 출발 시각표입니다. 규칙을 찾아 <b>?</b>에 알맞은 출발 시각을 고르세요.',
+            speechText: hr + '시, ' + hr + '시 15분, ' + hr + '시 30분 다음 출발 시각은 몇 시 몇 분인가요?',
+            visual: {
+              type: 'skip-train',
+              items: [
+                { val: hr + ':00' }, { val: hr + ':15' }, { val: hr + ':30' }, { val: '?', blank: true }
+              ]
+            },
+            inputType: 'choice',
+            choices: uniqueChoices(rng, ans, [hr + '시 40분', hr + '시 50분', (hr + 1) + '시']),
+            answer: ans,
+            answerDisplay: ans,
+            hints: [
+              '앞 버스에서 다음 버스로 갈 때 몇 분씩 커지는지 살펴보세요!',
+              '0분 → 15분 → 30분으로 15분 간격으로 출발해요.',
+              '30분 + 15분 = 45분이므로 ' + ans + '이에요!'
+            ],
+            explanation: '평일 버스는 15분 간격으로 출발하므로 ' + hr + ':30 다음은 ' + ans + '입니다.',
+            parentTip: '익힘 95쪽 4번(버스 출발 시간표 규칙) 문항입니다.'
+          };
+        }
+        const ans = (hr + 1) + '시';
+        return {
+          fp: 'u6_bus1_we_' + hr,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
+          sourceTag: '익힘 95쪽 개념',
+          prompt: '서울에서 부산까지 가는 주말 버스 출발 시각표입니다. 규칙을 찾아 <b>?</b>에 알맞은 출발 시각을 고르세요.',
+          speechText: hr + '시, ' + hr + '시 20분, ' + hr + '시 40분 다음 출발 시각은 몇 시인가요?',
+          visual: {
+            type: 'skip-train',
+            items: [
+              { val: hr + ':00' }, { val: hr + ':20' }, { val: hr + ':40' }, { val: '?', blank: true }
+            ]
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [hr + '시 50분', hr + '시 55분', (hr + 1) + '시 20분']),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '0분 → 20분 → 40분으로 20분 간격으로 출발해요!',
+            '40분에서 20분이 더 지나면 60분 = 1시간이 돼요.',
+            '따라서 다음 출발 시각은 ' + ans + '예요!'
+          ],
+          explanation: '주말 버스는 20분 간격으로 출발하므로 ' + hr + ':40에서 20분 뒤인 ' + ans + '입니다.',
+          parentTip: '익힘 95쪽 4번(평일 15분, 주말 20분 간격)을 4단원 시각 개념과 연결해 확인해 주세요.'
         };
       }
     },
 
-    /* ======================== LV.2 유형문제 (6종) ======================== */
+    /* ======================== LV.2 유형문제 (11종) ======================== */
     {
       id: 'u6_lv2_pattern_grid_2d',
-      lessonIds: ['2-2-u6-l1', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l2', '2-2-u6-l7'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.9,
@@ -304,7 +522,7 @@
         const ansObj = unit[(br + bc) % 3];
         return {
           fp: 'u6_pg2d_' + unit.map(function (u) { return u.shape; }).join('-') + '_' + br + '_' + bc,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l1',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
           sourceTag: '익힘 핵심유형',
           prompt: '타일 무늬판의 규칙을 찾아 <b>★</b> 칸에 알맞은 모양을 고르세요.',
           speechText: '무늬판에서 별표 칸에 알맞은 모양을 골라 보세요.',
@@ -325,7 +543,7 @@
     },
     {
       id: 'u6_lv2_blocks_stair',
-      lessonIds: ['2-2-u6-l2', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l3', '2-2-u6-l7'],
       level: 2,
       layoutWidth: 'full',
       printWeight: 2.0,
@@ -339,13 +557,13 @@
           ];
           return {
             fp: 'u6_bstair_4',
-            lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
+            lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
             sourceTag: '익힘 핵심유형',
             prompt: '계단 모양으로 쌓기나무를 쌓았습니다. 규칙에 따라 <b>넷째</b> 모양을 쌓으려면 쌓기나무가 모두 몇 개 필요한가요?',
             speechText: '계단 모양으로 1개, 3개, 6개 쌓았을 때 넷째 모양은 모두 몇 개 필요한가요?',
             visual: { type: 'block-steps', steps: steps },
             inputType: 'keypad',
-            unit: '개',
+            answerUnit: '개',
             answer: '10',
             answerDisplay: '10개',
             hints: [
@@ -365,13 +583,13 @@
         ];
         return {
           fp: 'u6_bL_5',
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
           sourceTag: '익힘 핵심유형',
-          prompt: 'ㄱ자 반대(ㄴ) 모양으로 쌓기나무를 쌓았습니다. 규칙에 따라 <b>다섯째</b> 모양을 만들려면 쌓기나무가 모두 몇 개 필요한가요?',
+          prompt: 'ㄴ자 모양으로 쌓기나무를 쌓았습니다. 규칙에 따라 <b>다섯째</b> 모양을 만들려면 쌓기나무가 모두 몇 개 필요한가요?',
           speechText: '쌓기나무가 1개, 3개, 5개, 7개씩 늘어날 때 다섯째 모양은 몇 개인가요?',
           visual: { type: 'block-steps', steps: steps },
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: '9',
           answerDisplay: '9개',
           hints: [
@@ -385,8 +603,55 @@
       }
     },
     {
-      id: 'u6_lv2_add_table_diag',
+      id: 'u6_lv2_blocks_top_grow',
       lessonIds: ['2-2-u6-l3'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const base = rng.pick([3, 4]);
+        const addEach = rng.pick([1, 2]);
+        const c1 = base + addEach;
+        const c2 = c1 + addEach;
+        const c3 = c2 + addEach;
+        const c4 = c3 + addEach;
+        function makeTopStep(stepNo) {
+          const blks = [];
+          for (let c = 0; c < base; c++) blks.push([c, 0]);
+          for (let r = 1; r <= stepNo * addEach; r++) blks.push([0, r]);
+          return blks;
+        }
+        return {
+          fp: 'u6_btop_' + base + '_' + addEach,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
+          sourceTag: '익힘 89쪽 핵심',
+          prompt: '그림과 같은 규칙으로 쌓기나무를 쌓을 때, <b>넷째</b> 모양의 쌓기나무는 모두 몇 개인가요?',
+          speechText: '1층에 ' + base + '개를 놓고 맨 왼쪽 위에 ' + addEach + '개씩 더 쌓을 때 넷째 모양은 모두 몇 개인가요?',
+          visual: {
+            type: 'block-steps',
+            steps: [
+              { label: '첫째', blocks: makeTopStep(1) },
+              { label: '둘째', blocks: makeTopStep(2) },
+              { label: '셋째', blocks: makeTopStep(3) }
+            ]
+          },
+          inputType: 'keypad',
+          answerUnit: '개',
+          answer: String(c4),
+          answerDisplay: c4 + '개',
+          hints: [
+            '단계마다 맨 왼쪽 위에 ' + addEach + '개씩 늘어나요!',
+            c1 + ' → ' + c2 + ' → ' + c3 + ' 다음 수는 얼마일까요?',
+            c3 + ' + ' + addEach + ' = ' + c4 + '개예요!'
+          ],
+          explanation: addEach + '개씩 늘어나므로 넷째 모양은 ' + c3 + ' + ' + addEach + ' = ' + c4 + '개입니다.',
+          parentTip: '익힘 89쪽 4번(맨 왼쪽 위에 쌓기나무가 늘어나기) 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv2_add_table_diag',
+      lessonIds: ['2-2-u6-l4'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.8,
@@ -398,7 +663,7 @@
           const ans = start + 8;
           return {
             fp: 'u6_atd_se_' + start,
-            lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
+            lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
             sourceTag: '익힘 핵심유형',
             prompt: '덧셈표에서 <b>오른쪽 아래(↘) 대각선</b> 방향의 수를 차례로 적었습니다. <b>□</b> 안에 알맞은 수는 얼마인가요?',
             speechText: '덧셈표 오른쪽 아래 대각선 규칙을 보고 빈칸에 알맞은 수를 구해 보세요.',
@@ -421,7 +686,7 @@
         const s = rng.int(6, 15);
         return {
           fp: 'u6_atd_sw_' + s,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
           sourceTag: '익힘 핵심유형',
           prompt: '덧셈표에서 <b>왼쪽 아래(↙) 대각선</b> 방향의 수를 차례로 적었습니다. <b>□</b> 안에 알맞은 수는 얼마인가요?',
           speechText: '덧셈표 왼쪽 아래 대각선 규칙을 보고 빈칸에 알맞은 수를 구해 보세요.',
@@ -443,8 +708,40 @@
       }
     },
     {
-      id: 'u6_lv2_mul_table_rule',
+      id: 'u6_lv2_odd_add_table',
       lessonIds: ['2-2-u6-l4'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const rows = [1, 3, 5, 7];
+        const cols = [1, 3, 5, 7];
+        const hr = rng.int(1, 3);
+        const hc = rng.int(1, 3);
+        const ans = rows[hr] + cols[hc];
+        return {
+          fp: 'u6_oddat_' + hr + '_' + hc,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
+          sourceTag: '익힘 91쪽 핵심',
+          prompt: '홀수(1, 3, 5, 7)로 만든 덧셈표입니다. 규칙을 찾아 <b>★</b>에 알맞은 수를 구해 보세요.',
+          speechText: '1, 3, 5, 7로 만든 홀수 덧셈표에서 별표에 알맞은 수는 얼마인가요?',
+          visual: { type: 'add-mul-table', op: '+', rows: rows, cols: cols, hideList: [{ r: hr, c: hc, mark: '★' }] },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '가로와 세로의 수가 2씩 커지므로 표 안의 수도 오른쪽·아래로 2씩 커져요!',
+            '왼쪽 수 ' + rows[hr] + '과 위쪽 수 ' + cols[hc] + '를 더해 보세요.',
+            rows[hr] + ' + ' + cols[hc] + ' = ' + ans + '이에요!'
+          ],
+          explanation: '홀수 덧셈표에서는 오른쪽·아래로 2씩 커지며 ' + rows[hr] + ' + ' + cols[hc] + ' = ' + ans + '입니다.',
+          parentTip: '익힘 91쪽 2번(1, 3, 5, 7, 9 홀수 덧셈표) 핵심 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv2_mul_table_rule',
+      lessonIds: ['2-2-u6-l5'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.8,
@@ -456,7 +753,7 @@
         const ans = vals[hideIdx];
         return {
           fp: 'u6_mtr_' + dan + '_' + startC + '_' + hideIdx,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
           sourceTag: '익힘 핵심유형',
           prompt: '곱셈표의 어느 한 줄에서 이어진 수들입니다. 규칙을 찾아 <b>□</b> 안에 알맞은 수를 구해 보세요.',
           speechText: '곱셈표의 한 줄 규칙을 보고 빈칸에 알맞은 수를 구해 보세요.',
@@ -478,8 +775,40 @@
       }
     },
     {
-      id: 'u6_lv2_cal_pattern',
+      id: 'u6_lv2_even_mul_table',
       lessonIds: ['2-2-u6-l5'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const rows = [2, 4, 6, 8];
+        const cols = [2, 4, 6, 8];
+        const hr = rng.int(1, 3);
+        const hc = rng.int(1, 3);
+        const ans = rows[hr] * cols[hc];
+        return {
+          fp: 'u6_evenmt_' + hr + '_' + hc,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
+          sourceTag: '익힘 93쪽 핵심',
+          prompt: '짝수(2, 4, 6, 8)로 만든 곱셈표입니다. 규칙을 찾아 <b>★</b>에 알맞은 수를 구해 보세요.',
+          speechText: '2, 4, 6, 8로 만든 짝수 곱셈표에서 별표에 알맞은 수는 얼마인가요?',
+          visual: { type: 'add-mul-table', op: '×', rows: rows, cols: cols, hideList: [{ r: hr, c: hc, mark: '★' }] },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '왼쪽 수 ' + rows[hr] + '과 위쪽 수 ' + cols[hc] + '를 곱해요.',
+            '가로로 한 칸 갈 때마다 ' + (rows[hr] * 2) + '씩 커지는 규칙도 확인할 수 있어요!',
+            rows[hr] + ' × ' + cols[hc] + ' = ' + ans + '이에요!'
+          ],
+          explanation: rows[hr] + ' × ' + cols[hc] + ' = ' + ans + '입니다.',
+          parentTip: '익힘 93쪽 2번(2, 4, 6, 8 짝수 곱셈표) 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv2_cal_pattern',
+      lessonIds: ['2-2-u6-l6'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.7,
@@ -497,13 +826,13 @@
         }
         return {
           fp: 'u6_calp_' + base + '_' + dir,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           sourceTag: '익힘 핵심유형',
           prompt: '달력의 일부분입니다. 달력 날짜의 규칙을 찾아 <b>★</b>에 알맞은 날짜를 구해 보세요.',
           speechText: '달력 조각의 규칙을 보고 별표에 알맞은 날짜를 구해 보세요.',
           visual: { type: 'skip-grid-2d', hintRow: '오른쪽 +1일', hintCol: '아래쪽 +7일', grid: grid },
           inputType: 'keypad',
-          unit: '일',
+          answerUnit: '일',
           answer: String(ans),
           answerDisplay: ans + '일',
           hints: [
@@ -517,8 +846,50 @@
       }
     },
     {
+      id: 'u6_lv2_theater_seat_locate',
+      lessonIds: ['2-2-u6-l6'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const perRow = 4;
+        const rowNum = rng.int(3, 5);
+        const colNum = rng.int(1, 4);
+        const seatNo = (rowNum - 1) * perRow + colNum;
+        const ans = rowNum + '번째 줄, 왼쪽에서 ' + colNum + '번째 자리';
+        const grid = [
+          [1, 2, 3, 4],
+          [5, 6, 7, 8],
+          [9, 10, 11, 12]
+        ];
+        return {
+          fp: 'u6_tloc_' + seatNo,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
+          sourceTag: '익힘 95쪽 핵심',
+          prompt: '공연장 다 구역의 의자가 한 줄에 <b>4개씩</b> 1번부터 차례대로 놓여 있습니다. 의자 번호가 <b>' + seatNo + '번</b>인 자리는 어디일까요?',
+          speechText: '한 줄에 4개씩 놓인 공연장 의자에서 ' + seatNo + '번은 몇 번째 줄 왼쪽에서 몇 번째 자리인가요?',
+          visual: { type: 'skip-grid-2d', hintRow: '오른쪽 +1', hintCol: '아래줄 +4', grid: grid },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            (rowNum - 1) + '번째 줄, 왼쪽에서 ' + colNum + '번째 자리',
+            rowNum + '번째 줄, 왼쪽에서 ' + (colNum === 4 ? 3 : colNum + 1) + '번째 자리',
+            (rowNum + 1) + '번째 줄, 왼쪽에서 ' + colNum + '번째 자리'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '1줄 1~4번, 2줄 5~8번, 3줄 9~12번, 4줄 13~16번, 5줄 17~20번이에요!',
+            seatNo + '번은 ' + rowNum + '번째 줄(' + ((rowNum - 1) * 4 + 1) + '~' + (rowNum * 4) + '번)에 있어요.',
+            ((rowNum - 1) * 4 + 1) + '번부터 세면 왼쪽에서 ' + colNum + '번째 자리예요!'
+          ],
+          explanation: '한 줄에 4개씩이므로 ' + seatNo + '번은 ' + ans + '입니다.',
+          parentTip: '익힘 95쪽 3번(공연장 다 구역 18번 자리 찾아가기) 핵심 문항입니다.'
+        };
+      }
+    },
+    {
       id: 'u6_lv2_pattern_count_in_strip',
-      lessonIds: ['2-2-u6-l1', '2-2-u6-l5'],
+      lessonIds: ['2-2-u6-l1', '2-2-u6-l7'],
       level: 2,
       layoutWidth: 'full',
       printWeight: 1.7,
@@ -537,7 +908,7 @@
           speechText: '3개씩 반복되는 무늬를 모두 ' + total + '개 놓으면 첫 번째 모양은 몇 개 들어 있나요?',
           visual: { type: 'pattern-strip', items: items },
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: String(repeats),
           answerDisplay: repeats + '개',
           hints: [
@@ -550,11 +921,54 @@
         };
       }
     },
+    {
+      id: 'u6_lv2_pattern_grid_2x2_tile',
+      lessonIds: ['2-2-u6-l2'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const picked = rng.shuffle(SHAPES).slice(0, 4);
+        const A = picked[0], B = picked[1], C = picked[2], D = picked[3];
+        // Repeating 2x2 block: [A, B / C, D] across 4 cols x 2 rows -> row2 mirrors row0
+        const br = rng.int(1, 2), bc = rng.int(2, 3);
+        const base2x2 = [[A, B], [C, D]];
+        const grid = [];
+        for (let r = 0; r < 3; r++) {
+          const row = [];
+          for (let c = 0; c < 4; c++) {
+            if (r === br && c === bc) row.push({ blank: true, mark: '?' });
+            else row.push(base2x2[r % 2][c % 2]);
+          }
+          grid.push(row);
+        }
+        const ansObj = base2x2[br % 2][bc % 2];
+        return {
+          fp: 'u6_p2x2_' + A.shape + '_' + br + '_' + bc,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
+          sourceTag: '익힘 87쪽 핵심',
+          prompt: '포장지 무늬판에서 2줄씩 되풀이되는 규칙을 찾아 <b>?</b>에 알맞은 모양을 고르세요.',
+          speechText: '포장지 무늬판의 규칙을 찾아 물음표 칸에 알맞은 모양을 고르세요.',
+          visual: { type: 'pattern-grid', grid: grid },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ansObj.name, [A.name, B.name, C.name, D.name]),
+          answer: ansObj.name,
+          answerDisplay: ansObj.name,
+          hints: [
+            '첫째 줄은 (' + A.name + ', ' + B.name + ')가, 둘째 줄은 (' + C.name + ', ' + D.name + ')가 반복돼요!',
+            '셋째 줄은 다시 첫째 줄과 같은 규칙이에요.',
+            '?에 알맞은 모양은 ' + ansObj.name + '이에요!'
+          ],
+          explanation: '각 가로줄에서 2개씩 반복되고, 세로로도 2줄씩 반복되므로 ?는 ' + ansObj.name + '입니다.',
+          parentTip: '익힘 87쪽 포장지 무늬 규칙 문항입니다. 2×2 큰 타일이 반복된다고 보면 쉽습니다.'
+        };
+      }
+    },
 
-    /* ======================== LV.3 응용문제 (6종) ======================== */
+    /* ======================== LV.3 응용문제 (9종) ======================== */
     {
       id: 'u6_lv3_torn_add_table',
-      lessonIds: ['2-2-u6-l3', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l4', '2-2-u6-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 2.0,
@@ -566,7 +980,7 @@
         const ans = (r0 + 2) + (c0 + 2);
         return {
           fp: 'u6_tadd_' + r0 + '_' + c0,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
           sourceTag: '응용 · 찢어진 덧셈표',
           prompt: '덧셈표의 일부분이 찢어졌습니다. 덧셈표의 규칙을 찾아 <b>★</b>에 알맞은 수를 구해 보세요.',
           speechText: '찢어진 덧셈표 조각에서 별표에 알맞은 수를 구해 보세요.',
@@ -597,7 +1011,7 @@
     },
     {
       id: 'u6_lv3_torn_mul_table',
-      lessonIds: ['2-2-u6-l4', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l5', '2-2-u6-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 2.0,
@@ -609,8 +1023,8 @@
         const ans = (r0 + 2) * (c0 + 2);
         return {
           fp: 'u6_tmul_' + r0 + '_' + c0,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
-          sourceTag: '응용 · 찢어진 곱셈표',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
+          sourceTag: '익힘 93쪽 응용',
           prompt: '곱셈표의 일부분이 찢어졌습니다. 규칙을 찾아 <b>★</b>에 알맞은 수를 구해 보세요.',
           speechText: '찢어진 곱셈표 조각에서 별표에 알맞은 수를 구해 보세요.',
           visual: {
@@ -630,13 +1044,13 @@
             ((r0 + 2) * (c0 + 1)) + ' + ' + (r0 + 2) + ' = ' + ans + '이에요!'
           ],
           explanation: '셋째 줄은 ' + (r0 + 2) + '씩 커지는 ' + (r0 + 2) + '단이므로 ' + ((r0 + 2) * (c0 + 1)) + ' + ' + (r0 + 2) + ' = ' + ans + '입니다.',
-          parentTip: '가로줄 차이와 세로줄 차이 두 방향으로 검산해 보면 실수가 절대 나지 않습니다!'
+          parentTip: '익힘 93쪽 3번 유형입니다. 가로줄 차이와 세로줄 차이 두 방향으로 검산해 보게 하세요.'
         };
       }
     },
     {
       id: 'u6_lv3_blocks_6th',
-      lessonIds: ['2-2-u6-l2', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l3', '2-2-u6-l7'],
       level: 3,
       layoutWidth: 'full',
       printWeight: 2.0,
@@ -648,7 +1062,7 @@
         const ans = start + diff * (nth - 1);
         return {
           fp: 'u6_b6_' + start + '_' + diff + '_' + nth,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
           sourceTag: '응용 · 먼 단계 추론',
           prompt: '쌓기나무를 첫째 <b>' + c1 + '개</b>, 둘째 <b>' + c2 + '개</b>, 셋째 <b>' + c3 + '개</b>와 같은 규칙으로 계속 쌓았습니다. <b>' + (nth === 5 ? '다섯째' : '여섯째') + '</b> 모양을 쌓으려면 쌓기나무가 몇 개 필요한가요?',
           speechText: c1 + '개, ' + c2 + '개, ' + c3 + '개 규칙으로 쌓을 때 ' + (nth === 5 ? '다섯째' : '여섯째') + ' 모양은 몇 개 필요한가요?',
@@ -661,7 +1075,7 @@
             ].concat(nth === 6 ? [{ val: '?', blank: true, mark: '?' }] : [])
           },
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: String(ans),
           answerDisplay: ans + '개',
           hints: [
@@ -676,13 +1090,12 @@
     },
     {
       id: 'u6_lv3_growing_diff_seq',
-      lessonIds: ['2-2-u6-l5', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l6', '2-2-u6-l7'],
       level: 3,
       layoutWidth: 'full',
       printWeight: 1.9,
       generate: function (rng, ctx) {
         const start = rng.int(1, 5);
-        // +1, +2, +3, +4, +5
         const n0 = start;
         const n1 = n0 + 1;
         const n2 = n1 + 2;
@@ -691,7 +1104,7 @@
         const ans = n4 + 5;
         return {
           fp: 'u6_gdiff_' + start,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l7',
           sourceTag: '응용 · 늘어나는 수 규칙',
           prompt: '수의 배열에서 규칙을 찾아 <b>□</b> 안에 알맞은 수를 구해 보세요.',
           speechText: n0 + ', ' + n1 + ', ' + n2 + ', ' + n3 + ', ' + n4 + ' 다음에 올 수는 얼마인가요?',
@@ -721,9 +1134,8 @@
       generate: function (rng, ctx) {
         const picked = rng.shuffle(SHAPES).slice(0, 4);
         const A = picked[0], B = picked[1], C = picked[2];
-        // Pattern: A, A, B, C (len 4)
         const unit = [A, A, B, C];
-        const hidePos = rng.pick([8, 9, 10]); // 0-indexed
+        const hidePos = rng.pick([8, 9, 10]);
         const items = [];
         for (let i = 0; i <= hidePos; i++) {
           items.push(i === hidePos ? { blank: true, mark: '?' } : unit[i % 4]);
@@ -752,7 +1164,7 @@
     },
     {
       id: 'u6_lv3_seat_row_rule',
-      lessonIds: ['2-2-u6-l5', '2-2-u6-l4'],
+      lessonIds: ['2-2-u6-l6'],
       level: 3,
       layoutWidth: 'full',
       printWeight: 1.9,
@@ -767,13 +1179,13 @@
         ];
         return {
           fp: 'u6_seat_' + perRow + '_' + targetRow + '_' + colPos,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
-          sourceTag: '응용 · 좌석 번호 규칙',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
+          sourceTag: '익힘 95쪽 응용',
           prompt: '공연장 의자에 한 줄에 <b>' + perRow + '개씩</b> 1번부터 차례로 번호를 붙였습니다. <b>' + targetRow + '번째 줄의 왼쪽에서 ' + colPos + '번째</b> 의자 번호는 몇 번인가요?',
           speechText: '한 줄에 ' + perRow + '개씩 번호를 붙일 때 ' + targetRow + '번째 줄의 ' + colPos + '번째 의자는 몇 번인가요?',
           visual: { type: 'skip-grid-2d', hintRow: '오른쪽 +1', hintCol: '아래줄 +' + perRow, grid: grid },
           inputType: 'keypad',
-          unit: '번',
+          answerUnit: '번',
           answer: String(ans),
           answerDisplay: ans + '번',
           hints: [
@@ -786,11 +1198,136 @@
         };
       }
     },
+    {
+      id: 'u6_lv3_bus_nth_depart',
+      lessonIds: ['2-2-u6-l6'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const isWeekday = rng.bool();
+        const gap = isWeekday ? 15 : 20;
+        const label = isWeekday ? '평일(15분 간격)' : '주말(20분 간격)';
+        const startH = rng.pick([8, 9]);
+        const nth = isWeekday ? rng.pick([5, 6, 7]) : rng.pick([4, 5, 6]);
+        const totalMin = (nth - 1) * gap;
+        const h = startH + Math.floor(totalMin / 60);
+        const m = totalMin % 60;
+        const ans = m === 0 ? (h + '시') : (h + '시 ' + m + '분');
+        return {
+          fp: 'u6_busn_' + gap + '_' + startH + '_' + nth,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
+          sourceTag: '익힘 95쪽 응용',
+          prompt: label + ' 버스가 첫차 <b>' + startH + '시 정각</b>부터 일정한 간격으로 출발합니다. <b>' + nth + '번째 버스</b>가 출발하는 시각은 언제인가요?',
+          speechText: startH + '시 정각부터 ' + gap + '분 간격으로 출발할 때 ' + nth + '번째 버스 시각은 언제인가요?',
+          visual: {
+            type: 'skip-train',
+            items: [
+              { val: startH + ':00' },
+              { val: startH + ':' + gap },
+              { val: startH + ':' + (gap * 2) },
+              { val: nth + '째 ?', blank: true }
+            ]
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            h + '시 ' + ((m + gap) % 60 || 10) + '분',
+            (h + 1) + '시 ' + (m || 15) + '분',
+            Math.max(startH, h - 1) + '시 ' + (m || 45) + '분'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '첫차가 ' + startH + '시 정각이므로 ' + nth + '번째 버스는 ' + gap + '분이 ' + (nth - 1) + '번 지난 시각이에요!',
+            gap + '분씩 ' + (nth - 1) + '번 뛰면 모두 ' + totalMin + '분이 지나요.',
+            '60분 = 1시간으로 바꾸어 더하면 ' + ans + '예요!'
+          ],
+          explanation: startH + '시에서 ' + gap + '분씩 ' + (nth - 1) + '번(=' + totalMin + '분) 지나면 ' + ans + '입니다.',
+          parentTip: '첫 번째가 시작 시각이므로 ‘N번째 버스 = 간격이 (N−1)번 지남’에 주의하게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv3_odd_add_table_rule_find',
+      lessonIds: ['2-2-u6-l4'],
+      level: 3,
+      layoutWidth: 'half',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const rows = [1, 3, 5, 7];
+        const cols = [1, 3, 5, 7];
+        const ans = 18;
+        return {
+          fp: 'u6_oddiag_se',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
+          sourceTag: '익힘 91쪽 응용',
+          prompt: '홀수(1, 3, 5, 7, 9)로 만든 덧셈표에서 <b>오른쪽 아래(↘) 대각선</b> 수가 <b>2, 6, 10, 14, ★</b>로 이어집니다. ★에 알맞은 수는 얼마인가요?',
+          speechText: '홀수 덧셈표 오른쪽 아래 대각선 2, 6, 10, 14 다음에 올 수는 얼마인가요?',
+          visual: {
+            type: 'add-mul-table',
+            op: '+',
+            rows: rows,
+            cols: cols,
+            hideList: []
+          },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '홀수 덧셈표에서는 오른쪽으로 +2, 아래로 +2 커지므로 대각선(↘)으로는 4씩 커져요!',
+            '2 → 6 → 10 → 14에서 4를 더해 보세요.',
+            '14 + 4 = 18이에요! (9 + 9 = 18로도 확인할 수 있어요!)'
+          ],
+          explanation: '홀수 덧셈표의 ↘ 대각선은 4씩 커지므로 14 + 4 = 18입니다.',
+          parentTip: '일반 덧셈표 ↘는 +2, 홀수 덧셈표 ↘는 +4가 되는 이유를 비교해 이야기해 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv3_grid_diagonal_color_count',
+      lessonIds: ['2-2-u6-l2', '2-2-u6-l7'],
+      level: 3,
+      layoutWidth: 'half',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const unit = rng.shuffle(SHAPES).slice(0, 3);
+        const grid = [];
+        let targetCnt = 0;
+        for (let r = 0; r < 3; r++) {
+          const row = [];
+          for (let c = 0; c < 4; c++) {
+            const obj = unit[(r + c) % 3];
+            if (obj === unit[0]) targetCnt++;
+            row.push(r === 2 && c >= 2 ? { blank: true, mark: '?' } : obj);
+          }
+          grid.push(row);
+        }
+        return {
+          fp: 'u6_gcnt2d_' + unit[0].shape,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
+          sourceTag: '응용 · 무늬판 완성 개수',
+          prompt: '규칙에 따라 <b>?</b> 두 칸을 모두 채워 무늬판을 완성했을 때, 전체 무늬판에 들어 있는 <b>' + unit[0].name + '</b>은 모두 몇 개가 될까요?',
+          speechText: '무늬판의 빈칸 두 곳을 규칙대로 채우면 ' + unit[0].name + '은 모두 몇 개가 될까요?',
+          visual: { type: 'pattern-grid', grid: grid },
+          inputType: 'keypad',
+          answerUnit: '개',
+          answer: String(targetCnt),
+          answerDisplay: targetCnt + '개',
+          hints: [
+            '대각선(↙) 방향이 모두 같은 모양이라는 규칙으로 ? 두 칸을 먼저 채워 보세요!',
+            '셋째 줄은 (' + unit[2].name + ', ' + unit[0].name + ', ' + unit[1].name + ', ' + unit[2].name + ') 순서예요.',
+            '전체 12칸 중 ' + unit[0].name + '은 모두 ' + targetCnt + '개예요!'
+          ],
+          explanation: '빈칸을 채운 뒤 세어 보면 ' + unit[0].name + '은 1줄 2개, 2줄 1개, 3줄 1개로 모두 ' + targetCnt + '개입니다.',
+          parentTip: '빈칸을 채우는 것에서 한 단계 더 나아가 완성된 판의 특정 모양 개수를 세는 응용 문항입니다.'
+        };
+      }
+    },
 
-    /* ======================== LV.4 ★심화문제 (6종) ======================== */
+    /* ======================== LV.4 ★심화문제 (8종) ======================== */
     {
       id: 'u6_lv4_nth_shape_bundle',
-      lessonIds: ['2-2-u6-l1', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l1', '2-2-u6-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -800,7 +1337,7 @@
         const unit = picked.slice(0, unitLen);
         const mult = rng.int(4, 6);
         const rem = rng.int(1, unitLen - 1);
-        const nth = unitLen * mult + rem; // e.g., 14th, 17th, 19th, 22nd
+        const nth = unitLen * mult + rem;
         const ansObj = unit[rem - 1];
         const items = [];
         for (let i = 0; i < unitLen * 2; i++) items.push(unit[i % unitLen]);
@@ -827,7 +1364,7 @@
     },
     {
       id: 'u6_lv4_blocks_total_sum',
-      lessonIds: ['2-2-u6-l2', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l3', '2-2-u6-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -842,13 +1379,13 @@
         ];
         return {
           fp: 'u6_btot_' + step,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
           sourceTag: '★심화 · 전체 합계 추론',
           prompt: '규칙에 따라 첫째부터 <b>넷째 모양까지 모두</b> 만들려면 쌓기나무는 <b>모두 합쳐 몇 개</b>가 필요한가요?',
           speechText: '첫째부터 넷째 모양까지 모두 만들 때 필요한 쌓기나무의 합계는 몇 개인가요?',
           visual: { type: 'block-steps', steps: steps },
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: String(total),
           answerDisplay: total + '개',
           hints: [
@@ -863,7 +1400,7 @@
     },
     {
       id: 'u6_lv4_add_table_sum_two',
-      lessonIds: ['2-2-u6-l3', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l4', '2-2-u6-l7'],
       level: 4,
       layoutWidth: 'half',
       printWeight: 2.4,
@@ -877,7 +1414,7 @@
         const ans = vA + vB;
         return {
           fp: 'u6_at2sum_' + r0 + '_' + c0,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
           sourceTag: '★심화 · 찢어진 표 두 빈칸',
           prompt: '덧셈표의 일부분입니다. 규칙을 찾아 <b>㉠과 ㉡에 알맞은 수의 합</b>을 구해 보세요.',
           speechText: '찢어진 덧셈표에서 기억과 니은에 알맞은 두 수의 합을 구해 보세요.',
@@ -907,7 +1444,7 @@
     },
     {
       id: 'u6_lv4_mul_table_cross_find',
-      lessonIds: ['2-2-u6-l4', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l5', '2-2-u6-l7'],
       level: 4,
       layoutWidth: 'half',
       printWeight: 2.4,
@@ -918,10 +1455,10 @@
         const cols = [c0, c0 + 1, c0 + 2];
         const vA = r0 * (c0 + 2);
         const vB = (r0 + 2) * (c0 + 2);
-        const ans = vB - vA; // always 2 * (c0 + 2)
+        const ans = vB - vA;
         return {
           fp: 'u6_mt2d_' + r0 + '_' + c0,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
           sourceTag: '★심화 · 곱셈표 추론',
           prompt: '곱셈표의 일부분입니다. 규칙을 찾아 <b>㉡ − ㉠</b>을 구해 보세요.',
           speechText: '찢어진 곱셈표에서 니은 빼기 기억은 얼마인가요?',
@@ -951,7 +1488,7 @@
     },
     {
       id: 'u6_lv4_hundred_chart_far',
-      lessonIds: ['2-2-u6-l5', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l6', '2-2-u6-l7'],
       level: 4,
       layoutWidth: 'half',
       printWeight: 2.4,
@@ -962,7 +1499,7 @@
         const ans = base + downSteps * 10 + rightSteps;
         return {
           fp: 'u6_100f_' + base + '_' + downSteps + '_' + rightSteps,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           sourceTag: '★심화 · 수 배열표 이동',
           prompt: '1부터 100까지의 수 배열표에서 <b>' + base + '</b>에서 <b>아래로 ' + downSteps + '칸</b>, 다시 <b>오른쪽으로 ' + rightSteps + '칸</b> 이동한 자리에 있는 수는 얼마인가요?',
           speechText: '수 배열표에서 ' + base + '에서 아래로 ' + downSteps + '칸, 오른쪽으로 ' + rightSteps + '칸 간 자리의 수는 얼마인가요?',
@@ -990,12 +1527,11 @@
     },
     {
       id: 'u6_lv4_dual_pattern_seq',
-      lessonIds: ['2-2-u6-l5', '2-2-u6-l6'],
+      lessonIds: ['2-2-u6-l6', '2-2-u6-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.4,
       generate: function (rng, ctx) {
-        // Alternating +a, +b pattern e.g. +2, +5, +2, +5...
         const start = rng.int(2, 10);
         const a = rng.pick([2, 3]);
         const b = rng.pick([5, 6, 7]);
@@ -1003,7 +1539,7 @@
         const ans = seq[4] + a;
         return {
           fp: 'u6_alt_' + start + '_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l7',
           sourceTag: '★심화 · 번갈아 커지는 규칙',
           prompt: '수의 배열에서 숨은 규칙을 찾아 <b>□</b> 안에 알맞은 수를 구해 보세요.',
           speechText: seq.join(', ') + ' 다음에 올 수는 얼마인가요?',
@@ -1021,6 +1557,87 @@
           ],
           explanation: '+' + a + '와 +' + b + '가 번갈아 나타나는 규칙이므로 ' + seq[4] + ' + ' + a + ' = ' + ans + '입니다.',
           parentTip: '화살표 위에 차이를 차례로 적으면 ‘+2, +5, +2, +5’처럼 번갈아 나오는 규칙이 보입니다.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv4_grid_far_cell',
+      lessonIds: ['2-2-u6-l2', '2-2-u6-l7'],
+      level: 4,
+      layoutWidth: 'half',
+      printWeight: 2.4,
+      generate: function (rng, ctx) {
+        const unit = rng.shuffle(SHAPES).slice(0, 3);
+        const extra = SHAPES.find(function (s) { return unit.indexOf(s) === -1; });
+        // 3-shape left-shift grid: cell(r, c) = unit[(r + c) % 3]
+        const targetR = rng.pick([4, 5]); // 1-indexed row (4th or 5th row)
+        const targetC = rng.pick([3, 4]); // 1-indexed col
+        const ansObj = unit[((targetR - 1) + (targetC - 1)) % 3];
+        const grid = [];
+        for (let r = 0; r < 3; r++) {
+          const row = [];
+          for (let c = 0; c < 4; c++) row.push(unit[(r + c) % 3]);
+          grid.push(row);
+        }
+        return {
+          fp: 'u6_gfar_' + unit[0].shape + '_' + targetR + '_' + targetC,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
+          sourceTag: '★심화 · 아래 줄 추론',
+          prompt: '무늬판을 같은 규칙으로 아래로 계속 이어 붙일 때, <b>' + targetR + '째 줄의 왼쪽에서 ' + targetC + '번째</b> 칸에 놓일 모양은 무엇인가요?',
+          speechText: '무늬판을 아래로 계속 이어 붙일 때 ' + targetR + '째 줄 왼쪽에서 ' + targetC + '번째 칸의 모양은 무엇인가요?',
+          visual: { type: 'pattern-grid', grid: grid },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ansObj.name, unit.map(function (u) { return u.name; }).concat([extra.name])),
+          answer: ansObj.name,
+          answerDisplay: ansObj.name,
+          hints: [
+            '첫째, 둘째, 셋째 줄 다음인 넷째 줄은 다시 첫째 줄과 똑같이 시작해요!',
+            (targetR === 4 ? '넷째 줄은 첫째 줄과 완전히 같아요.' : '다섯째 줄은 둘째 줄과 완전히 같아요.'),
+            '따라서 ' + targetR + '째 줄 ' + targetC + '번째 칸은 ' + ansObj.name + '이에요!'
+          ],
+          explanation: '3줄마다 같은 줄이 되풀이되므로 ' + targetR + '째 줄은 ' + (targetR - 3) + '째 줄과 같습니다. 따라서 ' + targetC + '번째 칸은 ' + ansObj.name + '입니다.',
+          parentTip: '3가지 모양이 한 칸씩 밀리면 4번째 줄이 1번째 줄과 똑같아진다는 주기성을 발견하게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv4_bus_same_depart_time',
+      lessonIds: ['2-2-u6-l6', '2-2-u6-l7'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.4,
+      generate: function (rng, ctx) {
+        const startH = rng.pick([8, 9, 10]);
+        const ans = (startH + 1) + '시';
+        return {
+          fp: 'u6_bussame_' + startH,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
+          sourceTag: '익힘 95쪽 심화',
+          prompt: '가 버스는 <b>15분마다</b>, 나 버스는 <b>20분마다</b> 출발합니다. 두 버스가 <b>' + startH + '시 정각</b>에 동시에 출발했다면, 두 버스가 <b>다시 처음으로 동시에 출발하는 시각</b>은 언제인가요?',
+          speechText: '15분마다 출발하는 버스와 20분마다 출발하는 버스가 ' + startH + '시에 함께 출발하면 다시 함께 출발하는 시각은 언제인가요?',
+          visual: {
+            type: 'info-table',
+            headers: ['버스', '1회', '2회', '3회', '4회'],
+            rows: [
+              ['가 (15분마다)', startH + ':00', startH + ':15', startH + ':30', startH + ':45'],
+              ['나 (20분마다)', startH + ':00', startH + ':20', startH + ':40', '?']
+            ]
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            startH + '시 45분',
+            (startH + 1) + '시 15분',
+            (startH + 1) + '시 20분'
+          ]),
+          answer: ans,
+          answerDisplay: ans + ' (60분 뒤)',
+          hints: [
+            '가 버스 출발 분을 차례로 적어 보세요: 0, 15, 30, 45, 60분…',
+            '나 버스 출발 분을 차례로 적어 보세요: 0, 20, 40, 60분…',
+            '처음으로 겹치는 시간은 60분(= 1시간) 뒤인 ' + ans + '예요!'
+          ],
+          explanation: '가 버스(15, 30, 45, 60분)와 나 버스(20, 40, 60분)가 처음 만나는 시간은 60분(1시간) 뒤인 ' + ans + '입니다.',
+          parentTip: '익힘 95쪽 평일(15분)·주말(20분) 버스 시간표를 활용해 출발 시각을 나열해 찾는 사고력 문항입니다.'
         };
       }
     }

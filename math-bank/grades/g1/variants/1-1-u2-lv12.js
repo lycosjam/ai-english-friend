@@ -1,6 +1,6 @@
 /* =========================================================
-   js/variants/1-1-u2-lv12.js · 1학년 1학기 2단원 [여러 가지 모양] 변형·오개념 Lv.1~2 (8종)
-   - 선행 금지: 평면도형 용어(삼각형·사각형·원), 직육면체·원기둥·구 금지 (상자·둥근기둥·공 모양만)
+   grades/g1/variants/1-1-u2-lv12.js · 1학년 1학기 2단원 [여러 가지 모양] 변형·오개념 Lv.1~2 (8종)
+   - 선행 금지: 평면도형 용어(삼각형·사각형·원), 직육면체·원기둥·구, 덧셈/뺄셈 기호 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -118,8 +118,8 @@
         return {
           fp: 'u11_2_v1_ls_' + cyl.obj,
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l2',
-          prompt: H.withJosa(name, '이/가') + ' 눕혀 놓은 <b>' + cyl.name + '</b>가 굴러간다고 <b>공 모양</b>이라고 말했습니다. 바른 모양과 이유는 무엇인가요?',
-          speechText: '눕혀 놓은 ' + cyl.name + '는 어떤 모양인지 바르게 고르세요.',
+          prompt: H.withJosa(name, '이/가') + ' 눕혀 놓은 <b>' + cyl.name + '</b>' + H.withJosa(cyl.name, '이/가').slice(cyl.name.length) + ' 굴러간다고 <b>공 모양</b>이라고 말했습니다. 바른 모양과 이유는 무엇인가요?',
+          speechText: '눕혀 놓은 ' + H.withJosa(cyl.name, '은/는') + ' 어떤 모양인지 바르게 고르세요.',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -134,11 +134,11 @@
           answer: '둥근기둥 모양 (양끝에 평평한 부분이 있으므로)',
           answerDisplay: '둥근기둥 모양',
           hints: [
-            cyl.name + '를 세워 보면 양쪽 끝에 평평한 부분이 있어요!',
+            H.withJosa(cyl.name, '을/를') + ' 세워 보면 양쪽 끝에 평평한 부분이 있어요!',
             '공 모양은 평평한 부분이 하나도 없어요.',
-            '눕혀 놓아도 ' + cyl.name + '는 둥근기둥 모양이에요.'
+            '눕혀 놓아도 ' + H.withJosa(cyl.name, '은/는') + ' 둥근기둥 모양이에요.'
           ],
-          explanation: cyl.name + '는 양끝에 평평한 부분이 있고 옆면이 둥글므로 둥근기둥 모양입니다.',
+          explanation: H.withJosa(cyl.name, '은/는') + ' 양끝에 평평한 부분이 있고 옆면이 둥글므로 둥근기둥 모양입니다.',
           parentTip: '눕혀 놓은 둥근기둥을 공 모양으로 착각하는 대표 오개념을 세운 캔과 비교해 교정해 주세요.'
         };
       }
@@ -208,7 +208,7 @@
         return {
           fp: 'u11_2_v2_cb_' + cyl.obj,
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l2',
-          prompt: H.withJosa(name, '이/가') + ' <b>' + cyl.name + '</b>은 쌓기만 되고 굴릴 수 없다고 말했습니다. ' + cyl.name + '의 특징을 <b>바르게</b> 말한 것은 어느 것인가요?',
+          prompt: H.withJosa(name, '이/가') + ' <b>' + cyl.name + '</b>' + H.withJosa(cyl.name, '은/는').slice(cyl.name.length) + ' 쌓기만 되고 굴릴 수 없다고 말했습니다. ' + cyl.name + '의 특징을 <b>바르게</b> 말한 것은 어느 것인가요?',
           speechText: cyl.name + '의 특징을 바르게 말한 것은 어느 것인가요?',
           visual: { type: 'solid-shapes', items: [{ label: cyl.name, obj: cyl.obj }] },
           inputType: 'choice',
@@ -241,6 +241,8 @@
           { a: { obj: 'drum', name: '북' }, b: { obj: 'battery', name: '건전지' }, shape: '둥근기둥 모양' }
         ];
         const sc = rng.pick(pairs);
+        const jWa = H.withJosa(sc.a.name, '와/과').slice(sc.a.name.length);
+        const jEun = H.withJosa(sc.b.name, '은/는').slice(sc.b.name.length);
         const choices = H.buildConceptChoices(
           rng,
           '크기와 색깔이 달라도 둘 다 같은 ' + sc.shape + '이다',
@@ -249,8 +251,8 @@
         return {
           fp: 'u11_2_v2_sc_' + sc.a.obj + '_' + sc.b.obj,
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l1',
-          prompt: H.withJosa(name, '이/가') + ' <b>' + sc.a.name + '</b>와 <b>' + sc.b.name + '</b>는 크기가 달라서 다른 모양이라고 말했습니다. 바른 설명은 어느 것인가요?',
-          speechText: sc.a.name + '와 ' + sc.b.name + '의 모양을 바르게 설명한 것은 어느 것인가요?',
+          prompt: H.withJosa(name, '이/가') + ' <b>' + sc.a.name + '</b>' + jWa + ' <b>' + sc.b.name + '</b>' + jEun + ' 크기가 달라서 다른 모양이라고 말했습니다. 바른 설명은 어느 것인가요?',
+          speechText: H.withJosa(sc.a.name, '와/과') + ' ' + sc.b.name + '의 모양을 바르게 설명한 것은 어느 것인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -266,7 +268,7 @@
           answerDisplay: '둘 다 같은 ' + sc.shape + '이다',
           hints: [
             '모양을 분류할 때는 크기나 색깔이 아니라 생김새(평평한 면·둥근 면)를 봐요!',
-            sc.a.name + '와 ' + sc.b.name + '는 모두 ' + sc.shape + '이에요.',
+            H.withJosa(sc.a.name, '와/과') + ' ' + H.withJosa(sc.b.name, '은/는') + ' 모두 ' + sc.shape + '이에요.',
             '크기가 달라도 같은 ' + sc.shape + '이에요.'
           ],
           explanation: '크기와 색깔이 달라도 두 물건 모두 ' + sc.shape + '으로 같은 모양입니다.',
@@ -322,7 +324,7 @@
         const seq = [
           { obj: 'box', name: '상자 모양' },
           { obj: 'can', name: '둥근기둥 모양' },
-          { obj: 'ball', name: '공 모양' },
+          { obj: 'basketball', name: '공 모양' },
           { obj: 'dice', name: '상자 모양' },
           { obj: 'drum', name: '둥근기둥 모양' }
         ];

@@ -1,7 +1,7 @@
 /* =========================================================
-   js/bank-2-2-u3.js · 2학년 2학기 3단원 [길이 재기] 문제은행
-   - 2022 개정 2-2 교과서(62~79쪽) & 수학익힘(39~52쪽) 100% 준수
-   - 6개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 24종 파라미터 템플릿
+   grades/g2/bank-2-2-u3.js · 2학년 2학기 3단원 [길이 재기] 문제은행
+   - 2022 개정 동아출판 2-2 교과서(62~79쪽) & 수학익힘(39~52쪽) 100% 준수
+   - 7개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 36종 파라미터 템플릿
    - 선행 금지: mm, km, 소수(1.5 m 등) 절대 금지
    ========================================================= */
 (function (global) {
@@ -9,7 +9,7 @@
   const MathBank = (global.MathBank = global.MathBank || {});
   const ko = MathBank.ko;
 
-  const NAMES = ['지아', '수찬', '민준', '서연', '하윤', '도윤', '재이', '시우', '연우', '세미', '혜린'];
+  const NAMES = ['지아', '수찬', '민준', '서연', '하윤', '도윤', '재이', '시우', '연우', '세미', '혜린', '슬기'];
 
   function fmtLen(totalCm) {
     const m = Math.floor(totalCm / 100);
@@ -28,10 +28,10 @@
   }
 
   const templates = [
-    /* ======================== LV.1 개념문제 (6종) ======================== */
+    /* ======================== LV.1 개념문제 (9종) ======================== */
     {
       id: 'u3_lv1_m_to_cm',
-      lessonIds: ['2-2-u3-l1', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l7'],
       level: 1,
       layoutWidth: 'half',
       printWeight: 1.3,
@@ -48,7 +48,7 @@
           speechText: textLen + '는 몇 센티미터인가요?',
           visual: { type: 'formula-card', html: '<b>' + textLen + ' =</b> <span class="inline-blank"></span> <b>cm</b>' },
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(ans),
           answerDisplay: ans + ' cm',
           hints: [
@@ -63,7 +63,7 @@
     },
     {
       id: 'u3_lv1_cm_to_m_choice',
-      lessonIds: ['2-2-u3-l1', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l7'],
       level: 1,
       layoutWidth: 'half',
       printWeight: 1.4,
@@ -97,7 +97,7 @@
     },
     {
       id: 'u3_lv1_ruler_zero',
-      lessonIds: ['2-2-u3-l2', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l2', '2-2-u3-l7'],
       level: 1,
       layoutWidth: 'full',
       printWeight: 1.8,
@@ -123,7 +123,7 @@
             objShape: obj.shape, objColor: obj.col, objStroke: obj.st, objLabel: obj.name
           },
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(len),
           answerDisplay: len + ' cm',
           hints: [
@@ -137,15 +137,71 @@
       }
     },
     {
+      id: 'u3_lv1_ruler_choice_tool',
+      lessonIds: ['2-2-u3-l2'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng, ctx) {
+        const mode = rng.int(0, 1);
+        if (mode === 0) {
+          const targets = ['양팔을 벌린 길이', '수납장의 가로 길이', '교실 칠판의 가로 길이', '긴 소파의 길이'];
+          const t = rng.pick(targets);
+          const ans = '긴 줄자 (200 cm)';
+          return {
+            fp: 'u3_tool_' + t.slice(0, 5),
+            lessonId: (ctx && ctx.lessonId) || '2-2-u3-l2',
+            sourceTag: '익힘 42쪽 개념',
+            prompt: '<b>' + t + '</b>처럼 1 m보다 긴 길이를 한 번에 재기에 가장 편리한 자는 어느 것인가요?',
+            speechText: t + '를 재기에 가장 편리한 자는 어느 것인가요?',
+            inputType: 'choice',
+            choices: uniqueChoices(rng, ans, ['15 cm 짧은 자', '20 cm 삼각자', '30 cm 플라스틱 자']),
+            answer: ans,
+            answerDisplay: ans,
+            hints: [
+              t + '는 1 m(100 cm)보다 길어요.',
+              '짧은 자로 여러 번 이어 재는 것보다 길게 펼쳐지는 자가 훨씬 편리해요.',
+              '따라서 ' + ans + '가 가장 편리해요!'
+            ],
+            explanation: '1 m보다 긴 물건은 긴 줄자로 재면 한 번에 정확하고 편리하게 잴 수 있습니다.',
+            parentTip: '익힘 42쪽 1번 유형입니다. 물건의 길이에 따라 알맞은 도구를 고르는 감각을 익혀 주세요.'
+          };
+        }
+        const ans = '물건의 한쪽 끝을 줄자의 눈금 0에 맞추지 않았기 때문입니다.';
+        return {
+          fp: 'u3_tool_err_zero',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l2',
+          sourceTag: '익힘 43쪽 개념',
+          prompt: '책상의 길이를 줄자로 쟀는데 책상 끝이 줄자의 눈금 2에 놓여 있었습니다. 이 상태로 끝 눈금만 읽으면 틀리는 까닭은 무엇인가요?',
+          speechText: '줄자의 눈금 0이 아닌 눈금 2에서 재고 끝 눈금만 읽으면 틀리는 까닭은 무엇인가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            '줄자가 너무 길기 때문입니다.',
+            '1 m는 100 cm이기 때문입니다.',
+            '책상은 m 단위로만 재야 하기 때문입니다.'
+          ]),
+          answer: ans,
+          answerDisplay: '눈금 0에 맞추지 않았기 때문',
+          hints: [
+            '자의 끝 눈금이 그대로 길이가 되려면 시작점이 어디에 있어야 할까요?',
+            '물건의 한쪽 끝을 반드시 눈금 0에 맞추어 재어야 해요!',
+            '눈금 0에 맞추지 않고 끝 눈금만 읽으면 실제보다 더 길게 읽게 돼요.'
+          ],
+          explanation: '자로 길이를 잴 때는 물건의 한쪽 끝을 자의 눈금 0에 맞추고 다른 쪽 끝의 눈금을 읽어야 합니다.',
+          parentTip: '익힘 43쪽 4번 의사소통 문항입니다. 줄자 사용 시 ‘눈금 0 맞추기’ 원칙을 말로 설명하게 해 보세요.'
+        };
+      }
+    },
+    {
       id: 'u3_lv1_add_nocarry',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
       level: 1,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
-        const m1 = rng.int(1, 4);
-        const m2 = rng.int(1, 4);
-        const cm1 = rng.int(1, 4) * 10 + rng.pick([0, 5]);
+        const m1 = rng.int(1, 5);
+        const m2 = rng.int(1, 5);
+        const cm1 = rng.int(1, 4) * 10 + rng.pick([0, 3, 5]);
         const cm2 = rng.int(1, 4) * 10 + rng.pick([0, 2, 4]);
         const ansM = m1 + m2;
         const ansCm = cm1 + cm2;
@@ -177,15 +233,15 @@
     },
     {
       id: 'u3_lv1_sub_noborrow',
-      lessonIds: ['2-2-u3-l4', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 1,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
-        const m2 = rng.int(1, 3);
-        const m1 = m2 + rng.int(1, 4);
-        const cm2 = rng.int(1, 4) * 10;
-        const cm1 = cm2 + rng.int(1, 5) * 10;
+        const m2 = rng.int(1, 4);
+        const m1 = m2 + rng.int(1, 5);
+        const cm2 = rng.int(1, 4) * 10 + rng.pick([0, 2, 4]);
+        const cm1 = cm2 + rng.int(1, 5) * 10 + rng.pick([0, 1, 3]);
         const ansM = m1 - m2;
         const ansCm = cm1 - cm2;
         const ans = ansM + ' m ' + ansCm + ' cm';
@@ -210,32 +266,30 @@
             '차는 ' + ans + '예요!'
           ],
           explanation: '(' + m1 + ' − ' + m2 + ') m = ' + ansM + ' m, (' + cm1 + ' − ' + cm2 + ') cm = ' + ansCm + ' cm이므로 ' + ans + '입니다.',
-          parentTip: '받아내림이 없는 기본 차 계산을 먼저 확실히 익힌 뒤 받아내림으로 넘어갑니다.'
+          parentTip: '익힘 46~47쪽 기본 차 계산을 먼저 확실히 익힌 뒤 받아내림 응용으로 넘어갑니다.'
         };
       }
     },
     {
       id: 'u3_lv1_unit_pick',
-      lessonIds: ['2-2-u3-l5', '2-2-u3-l2', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l5'],
       level: 1,
       layoutWidth: 'half',
       printWeight: 1.4,
       generate: function (rng, ctx) {
         const items = [
-          { text: '교실 칠판의 가로 길이는 약 4', ans: '4 m', unit: 'm', wrong: ['4 cm', '40 m', '400 m'], tip: '칠판은 어른 양팔을 여러 번 벌린 길이이므로 m가 알맞아요.' },
-          { text: '교실 출입문의 높이는 약 2', ans: '2 m', unit: 'm', wrong: ['2 cm', '20 m', '200 m'], tip: '출입문은 어른 키보다 조금 크므로 약 2 m예요.' },
-          { text: '새 연필 한 자루의 길이는 약 18', ans: '18 cm', unit: 'cm', wrong: ['18 m', '180 m', '2 m'], tip: '연필은 손에 쥐는 작은 물건이므로 cm가 알맞아요.' },
-          { text: '수학 교과서의 세로 길이는 약 28', ans: '28 cm', unit: 'cm', wrong: ['28 m', '3 m', '280 m'], tip: '책의 길이는 30 cm 자보다 조금 짧으므로 약 28 cm예요.' },
-          { text: '지우개의 길이는 약 5', ans: '5 cm', unit: 'cm', wrong: ['5 m', '50 m', '1 m'], tip: '지우개는 손가락 한 마디보다 조금 긴 약 5 cm예요.' },
-          { text: '운동장 축구 골대의 가로 길이는 약 7', ans: '7 m', unit: 'm', wrong: ['7 cm', '70 m', '700 m'], tip: '축구 골대는 아주 넓으므로 m 단위를 써요.' },
-          { text: '버스 한 대의 길이는 약 10', ans: '10 m', unit: 'm', wrong: ['10 cm', '100 m', '1 cm'], tip: '버스는 교실 한 칸보다 긴 약 10 m예요.' },
-          { text: '칫솔의 길이는 약 16', ans: '16 cm', unit: 'cm', wrong: ['16 m', '160 m', '6 m'], tip: '칫솔은 한 뼘 정도 길이인 약 16 cm예요.' }
+          { text: '칠판 긴 쪽의 길이는 약 3', ans: '3 m', wrong: ['3 cm', '30 m', '300 m'], tip: '칠판은 어른 양팔을 여러 번 벌린 길이이므로 m가 알맞아요.' },
+          { text: '교실 문의 높이는 약 200', ans: '200 cm', wrong: ['200 m', '20 cm', '2 cm'], tip: '2 m = 200 cm이므로 숫자가 200일 때는 cm를 써야 해요!' },
+          { text: '필통의 길이는 약 15', ans: '15 cm', wrong: ['15 m', '150 m', '5 m'], tip: '필통은 손에 들고 다니는 작은 물건이므로 cm가 알맞아요.' },
+          { text: '교실 짧은 쪽의 길이는 약 7', ans: '7 m', wrong: ['7 cm', '70 m', '700 m'], tip: '교실의 폭은 1 m가 여러 번 들어가므로 약 7 m가 알맞아요.' },
+          { text: '새 연필 한 자루의 길이는 약 18', ans: '18 cm', wrong: ['18 m', '180 m', '2 m'], tip: '연필은 손에 쥐는 작은 물건이므로 cm가 알맞아요.' },
+          { text: '버스 한 대의 길이는 약 10', ans: '10 m', wrong: ['10 cm', '100 m', '1 cm'], tip: '버스는 교실 한 칸보다 긴 약 10 m예요.' }
         ];
         const it = rng.pick(items);
         return {
-          fp: 'u3_unit_' + it.text.slice(0, 8),
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l5',
-          sourceTag: '교과서 개념',
+          fp: 'u3_unit_' + it.text.slice(0, 9),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
+          sourceTag: '익힘 41쪽 개념',
           prompt: '문장에 어울리는 길이를 고르세요.<br><span class="prompt-hi">' + it.text + ' ( &nbsp;&nbsp;&nbsp; ) 입니다.</span>',
           speechText: it.text + ' 무엇이 가장 알맞을까요?',
           inputType: 'choice',
@@ -243,20 +297,108 @@
           answer: it.ans,
           answerDisplay: it.ans,
           hints: [
-            '1 m는 초등 2학년 친구가 양팔을 쭉 벌린 길이쯤 돼요.',
+            '1 m는 100 cm와 같아요.',
             it.tip,
             '가장 알맞은 길이는 ' + it.ans + '예요!'
           ],
           explanation: it.tip + ' 따라서 ' + it.ans + '가 알맞습니다.',
-          parentTip: '집 안의 문 높이(약 2 m), 식탁(약 1 m 50 cm), 연필(약 18 cm)을 함께 어림해 보세요.'
+          parentTip: '익힘 41쪽 4번의 ‘교실 문 높이 약 200 cm’처럼 숫자 크기에 따라 cm와 m를 구분하게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u3_lv1_est_body_1m',
+      lessonIds: ['2-2-u3-l5'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.5,
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const cases = [
+          { body: '양팔을 벌린 길이', obj: '소파', times: rng.int(2, 4) },
+          { body: '두 걸음의 길이', obj: '시소', times: rng.int(3, 5) },
+          { body: '양팔을 벌린 길이', obj: '교실 칠판', times: rng.int(3, 5) },
+          { body: '두 걸음의 길이', obj: '화단 가로', times: rng.int(4, 6) }
+        ];
+        const sc = rng.pick(cases);
+        return {
+          fp: 'u3_ebody_' + sc.obj + '_' + sc.times,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l5',
+          sourceTag: '익힘 48쪽 개념',
+          prompt: name + '의 <b>' + sc.body + '</b>가 약 <b>1 m</b>입니다. ' + sc.obj + '의 길이가 ' + sc.body + '의 약 <b>' + sc.times + '배</b>라면, ' + sc.obj + '의 길이는 약 몇 m인가요?',
+          speechText: sc.body + '가 약 1미터일 때 ' + sc.obj + '의 길이가 약 ' + sc.times + '배라면 약 몇 미터인가요?',
+          inputType: 'keypad',
+          answerUnit: 'm',
+          answer: String(sc.times),
+          answerDisplay: '약 ' + sc.times + ' m',
+          hints: [
+            '기준 길이가 약 1 m예요.',
+            '약 1 m가 ' + sc.times + '번 들어가므로 1 m의 ' + sc.times + '배예요.',
+            '따라서 약 ' + sc.times + ' m예요!'
+          ],
+          explanation: '약 1 m의 ' + sc.times + '배이므로 ' + sc.obj + '의 길이는 약 ' + sc.times + ' m입니다.',
+          parentTip: '익힘 48쪽 1~2번 유형입니다. 아이 몸에서 약 1 m가 되는 부분(양팔, 두 걸음)을 직접 재어 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u3_lv1_est_tape_1m',
+      lessonIds: ['2-2-u3-l6'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.5,
+      generate: function (rng, ctx) {
+        const mode = rng.int(0, 1);
+        if (mode === 0) {
+          const times = rng.int(4, 8);
+          return {
+            fp: 'u3_etape_' + times,
+            lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+            sourceTag: '익힘 50쪽 개념',
+            prompt: '길이가 <b>1 m</b>인 색 테이프로 긴 줄의 길이를 어림하였더니 색 테이프가 약 <b>' + times + '번</b> 들어갔습니다. 긴 줄의 길이는 약 몇 m일까요?',
+            speechText: '1미터 색 테이프가 약 ' + times + '번 들어가면 긴 줄의 길이는 약 몇 미터일까요?',
+            inputType: 'keypad',
+            answerUnit: 'm',
+            answer: String(times),
+            answerDisplay: '약 ' + times + ' m',
+            hints: [
+              '1 m 색 테이프를 기준으로 어림했어요.',
+              '1 m의 ' + times + '배 정도이므로 약 ' + times + ' m예요!'
+            ],
+            explanation: '길이가 1 m인 색 테이프의 약 ' + times + '배이므로 긴 줄의 길이는 약 ' + times + ' m입니다.',
+            parentTip: '익힘 50쪽 1번 유형입니다. 1 m 기준 테이프를 눈대중으로 이어 붙여 어림하는 감각을 기릅니다.'
+          };
+        }
+        const pairs = [
+          { obj: '야구 방망이의 길이', ans: '약 1 m', wrong: ['약 2 m', '약 10 m', '약 50 m'] },
+          { obj: '방문의 높이', ans: '약 2 m', wrong: ['약 1 m', '약 10 m', '약 50 m'] },
+          { obj: '버스의 길이', ans: '약 10 m', wrong: ['약 1 m', '약 2 m', '약 50 m'] }
+        ];
+        const p = rng.pick(pairs);
+        return {
+          fp: 'u3_etape_ref_' + p.obj.slice(0, 4),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          sourceTag: '익힘 50쪽 개념',
+          prompt: '<b>' + p.obj + '</b>로 가장 알맞은 어림 길이를 고르세요.',
+          speechText: p.obj + '로 가장 알맞은 어림 길이는 무엇인가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, p.ans, p.wrong),
+          answer: p.ans,
+          answerDisplay: p.ans,
+          hints: [
+            '야구 방망이는 약 1 m, 방문 높이는 약 2 m, 버스는 약 10 m예요.',
+            p.obj + '는 ' + p.ans + '가 가장 알맞아요!'
+          ],
+          explanation: p.obj + '는 ' + p.ans + ' 정도입니다.',
+          parentTip: '익힘 50쪽 2번의 대표 기준 물건(야구 방망이 1 m, 방문 2 m, 버스 10 m)을 함께 익혀 두세요.'
         };
       }
     },
 
-    /* ======================== LV.2 유형문제 (6종) ======================== */
+    /* ======================== LV.2 유형문제 (10종) ======================== */
     {
       id: 'u3_lv2_compare_len',
-      lessonIds: ['2-2-u3-l1', '2-2-u3-l4', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l4', '2-2-u3-l7'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.5,
@@ -291,8 +433,77 @@
       }
     },
     {
+      id: 'u3_lv2_card_longest_len',
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l7'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const pool = rng.shuffle([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
+        const sortedDesc = pool.slice().sort(function (a, b) { return b - a; });
+        const askLongest = rng.bool();
+        const best = askLongest ? sortedDesc : sortedDesc.slice().reverse();
+        const ans = best[0] + ' m ' + best[1] + best[2] + ' cm';
+        const d1 = best[0] + ' m ' + best[2] + best[1] + ' cm';
+        const d2 = best[1] + ' m ' + best[0] + best[2] + ' cm';
+        const d3 = best[2] + ' m ' + best[0] + best[1] + ' cm';
+        return {
+          fp: 'u3_cardlen_' + pool.join('') + '_' + (askLongest ? 'max' : 'min'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
+          sourceTag: '익힘 41쪽 핵심',
+          prompt: '수 카드 3장 <b>[' + pool.join(', ') + ']</b>을 한 번씩만 사용하여 만들 수 있는 가장 <b>' + (askLongest ? '긴' : '짧은') + '</b> 길이(□ m □□ cm)는 어느 것인가요?',
+          speechText: '수 카드 ' + pool.join(', ') + '을 한 번씩만 사용해 만들 수 있는 가장 ' + (askLongest ? '긴' : '짧은') + ' 길이는 무엇인가요?',
+          visual: { type: 'digit-cards', cards: pool },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [d1, d2, d3]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            'm 자리가 백의 자리와 같아서 가장 큰 영향을 줘요!',
+            askLongest ? '가장 긴 길이는 큰 수부터 m 자리 → cm 십의 자리 → cm 일의 자리 순서로 놓아요.' : '가장 짧은 길이는 작은 수부터 m 자리 → cm 십의 자리 → cm 일의 자리 순서로 놓아요.',
+            '만들 수 있는 가장 ' + (askLongest ? '긴' : '짧은') + ' 길이는 ' + ans + '예요!'
+          ],
+          explanation: (askLongest ? '큰 숫자부터' : '작은 숫자부터') + ' m와 cm 자리에 차례대로 놓으면 ' + ans + '입니다.',
+          parentTip: '익힘 41쪽 6번 문항입니다. 세 자리 수 크기 비교(백의 자리부터)와 정확히 같은 원리입니다.'
+        };
+      }
+    },
+    {
+      id: 'u3_lv2_fix_zero_cm',
+      lessonIds: ['2-2-u3-l1'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const m = rng.int(3, 9);
+        const cm = rng.int(2, 9);
+        const wrong = m * 10 + cm;
+        const ans = m * 100 + cm;
+        return {
+          fp: 'u3_fix0_' + m + '_' + cm,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
+          sourceTag: '익힘 41쪽 핵심',
+          prompt: ko.w(name, '은/는') + ' <b>' + m + ' m ' + cm + ' cm</b>를 <b>' + wrong + ' cm</b>라고 잘못 나타냈습니다. cm로 바르게 고쳐 쓰면 몇 cm인가요?',
+          speechText: m + '미터 ' + cm + '센티미터를 ' + wrong + '센티미터라고 잘못 썼습니다. 바르게 고치면 몇 센티미터인가요?',
+          visual: { type: 'formula-card', html: '<b>' + m + ' m ' + cm + ' cm =</b> <span class="inline-blank"></span> <b>cm</b>' },
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(ans),
+          answerDisplay: ans + ' cm',
+          hints: [
+            m + ' m는 ' + (m * 100) + ' cm예요.',
+            (m * 100) + ' cm에 ' + cm + ' cm를 더하면 십의 자리가 비어 있으므로 0을 써야 해요!',
+            (m * 100) + ' + ' + cm + ' = ' + ans + ' cm예요!'
+          ],
+          explanation: m + ' m = ' + (m * 100) + ' cm이므로 ' + m + ' m ' + cm + ' cm = ' + ans + ' cm입니다.',
+          parentTip: '익힘 41쪽 5번(8 m 4 cm = 84 cm 오류 고치기) 핵심 유형입니다.'
+        };
+      }
+    },
+    {
       id: 'u3_lv2_ruler_offset',
-      lessonIds: ['2-2-u3-l2', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l2', '2-2-u3-l7'],
       level: 2,
       layoutWidth: 'full',
       printWeight: 1.9,
@@ -319,7 +530,7 @@
             objShape: obj.shape, objColor: obj.col, objStroke: obj.st, objLabel: obj.name
           },
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(len),
           answerDisplay: len + ' cm',
           hints: [
@@ -353,7 +564,7 @@
             formatMeter: true, unitLabel: 'cm'
           },
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(val),
           answerDisplay: val + ' cm (' + fmtLen(val) + ')',
           hints: [
@@ -368,7 +579,7 @@
     },
     {
       id: 'u3_lv2_concat_tape',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
       level: 2,
       layoutWidth: 'full',
       printWeight: 1.9,
@@ -390,7 +601,7 @@
             totalLabel: '전체 길이 = ? cm'
           },
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(total),
           answerDisplay: total + ' cm (' + fmtLen(total) + ')',
           hints: [
@@ -404,8 +615,52 @@
       }
     },
     {
+      id: 'u3_lv2_three_len_min_max_sum',
+      lessonIds: ['2-2-u3-l3'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const m1 = rng.int(2, 3), c1 = rng.int(20, 48);
+        const m2 = m1 + rng.int(1, 2), c2 = rng.int(15, 55);
+        const m3 = m2 + rng.int(1, 2), c3 = rng.int(10, 45);
+        const sumM = m1 + m3;
+        const sumC = c1 + c3;
+        const ans = sumM + ' m ' + sumC + ' cm';
+        const cards = rng.shuffle([
+          m1 + ' m ' + c1 + ' cm',
+          m2 + ' m ' + c2 + ' cm',
+          m3 + ' m ' + c3 + ' cm'
+        ]);
+        return {
+          fp: 'u3_mm3_' + m1 + '_' + c1 + '_' + m3 + '_' + c3,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l3',
+          sourceTag: '익힘 45쪽 핵심',
+          prompt: '세 길이 카드 중에서 <b>가장 긴 길이</b>와 <b>가장 짧은 길이</b>의 합은 얼마인가요?',
+          speechText: '세 길이 중에서 가장 긴 길이와 가장 짧은 길이의 합은 얼마인가요?',
+          visual: { type: 'digit-cards', cards: cards, fullWidth: true },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            (m2 + m3) + ' m ' + (c2 + c3) + ' cm',
+            (m1 + m2) + ' m ' + (c1 + c2) + ' cm',
+            (sumM + 1) + ' m ' + sumC + ' cm',
+            sumM + ' m ' + Math.max(5, sumC - 10) + ' cm'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '먼저 m를 비교해 가장 긴 길이(' + m3 + ' m ' + c3 + ' cm)와 가장 짧은 길이(' + m1 + ' m ' + c1 + ' cm)를 찾아요.',
+            'm끼리: ' + m3 + ' + ' + m1 + ' = ' + sumM + ' m, cm끼리: ' + c3 + ' + ' + c1 + ' = ' + sumC + ' cm',
+            '합은 ' + ans + '예요!'
+          ],
+          explanation: '가장 긴 길이는 ' + m3 + ' m ' + c3 + ' cm, 가장 짧은 길이는 ' + m1 + ' m ' + c1 + ' cm이므로 합은 ' + ans + '입니다.',
+          parentTip: '익힘 45쪽 5번 문항입니다. 크기 비교 후 덧셈하는 2단계 연습에 좋습니다.'
+        };
+      }
+    },
+    {
       id: 'u3_lv2_diff_tape',
-      lessonIds: ['2-2-u3-l4', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 2,
       layoutWidth: 'full',
       printWeight: 1.9,
@@ -427,7 +682,7 @@
             diffLabel: '차 = ? cm'
           },
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(diff),
           answerDisplay: diff + ' cm',
           hints: [
@@ -478,11 +733,61 @@
         };
       }
     },
+    {
+      id: 'u3_lv2_est_over_1m_10m',
+      lessonIds: ['2-2-u3-l5', '2-2-u3-l6'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const ask10m = (ctx && ctx.lessonId === '2-2-u3-l6') ? true : ((ctx && ctx.lessonId === '2-2-u3-l5') ? false : rng.bool());
+        if (!ask10m) {
+          const long1 = rng.pick(['교실 문의 높이', '교실 칠판 긴 쪽의 길이', '침대의 긴 쪽 길이']);
+          return {
+            fp: 'u3_over1m_' + long1.slice(0, 4),
+            lessonId: (ctx && ctx.lessonId) || '2-2-u3-l5',
+            sourceTag: '익힘 49쪽 핵심',
+            prompt: '다음 중 길이가 <b>1 m보다 긴 것</b>을 고르세요.',
+            speechText: '다음 중 길이가 1미터보다 긴 것은 어느 것인가요?',
+            inputType: 'choice',
+            choices: uniqueChoices(rng, long1, ['내 운동화의 길이', '내 필통의 길이', '수학 교과서의 세로 길이']),
+            answer: long1,
+            answerDisplay: long1,
+            hints: [
+              '1 m는 100 cm로 초등 2학년 아이가 양팔을 벌린 길이쯤 돼요.',
+              '운동화, 필통, 교과서는 모두 1 m보다 훨씬 짧아요.',
+              '1 m보다 긴 것은 ' + long1 + '이에요!'
+            ],
+            explanation: long1 + '는 1 m(100 cm)보다 길고 나머지는 모두 1 m보다 짧습니다.',
+            parentTip: '익힘 49쪽 3번 유형입니다. 주변 사물이 1 m보다 긴지 짧은지 분류해 보세요.'
+          };
+        }
+        const long10 = rng.pick(['운동장 긴 쪽의 길이', '2학년 학생 20명이 양팔을 벌려 이어 선 길이', '기차 한 줄의 전체 길이']);
+        return {
+          fp: 'u3_over10m_' + long10.slice(0, 5),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          sourceTag: '익힘 51쪽 핵심',
+          prompt: '다음 중 길이가 <b>10 m보다 긴 것</b>을 고르세요.',
+          speechText: '다음 중 길이가 10미터보다 긴 것은 어느 것인가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, long10, ['책가방 10개를 이어 놓은 길이', '교실 칠판의 가로 길이', '방문의 높이']),
+          answer: long10,
+          answerDisplay: long10,
+          hints: [
+            '책가방 1개는 약 40 cm이므로 10개를 이어 놓아도 약 4 m(400 cm)로 10 m보다 짧아요.',
+            '2학년 학생 1명이 양팔을 벌린 길이는 약 1 m이므로 20명이면 약 20 m예요!',
+            '10 m보다 긴 것은 ' + long10 + '이에요!'
+          ],
+          explanation: long10 + '은(는) 10 m보다 길고, 나머지 보기들은 모두 10 m보다 짧습니다.',
+          parentTip: '익힘 51쪽 4번 문항입니다. ‘학생 1명 양팔 ≈ 1 m → 20명 ≈ 20 m’처럼 기준의 배수로 어림하게 해 주세요.'
+        };
+      }
+    },
 
-    /* ======================== LV.3 응용문제 (6종) ======================== */
+    /* ======================== LV.3 응용문제 (9종) ======================== */
     {
       id: 'u3_lv3_add_carry',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 2.1,
@@ -491,7 +796,7 @@
         const m2 = rng.int(1, 3);
         const cm1 = rng.int(5, 8) * 10 + rng.pick([0, 5]);
         const cm2 = rng.int(5, 8) * 10 + rng.pick([0, 5]);
-        const sumCm = cm1 + cm2; // >= 100
+        const sumCm = cm1 + cm2;
         const ansM = m1 + m2 + Math.floor(sumCm / 100);
         const ansCm = sumCm % 100;
         const ans = fmtLen(ansM * 100 + ansCm);
@@ -521,7 +826,7 @@
     },
     {
       id: 'u3_lv3_sub_borrow',
-      lessonIds: ['2-2-u3-l4', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 2.1,
@@ -548,8 +853,7 @@
             (ansM + 1) + ' m ' + ansCm + ' cm',
             ansM + ' m ' + Math.abs(cm2 - cm1) + ' cm',
             (ansM + 1) + ' m ' + Math.abs(cm2 - cm1) + ' cm',
-            ansM + ' m ' + ((ansCm + 10) % 100) + ' cm',
-            (ansM + 1) + ' m ' + ((ansCm + 20) % 100) + ' cm'
+            ansM + ' m ' + ((ansCm + 10) % 100) + ' cm'
           ]),
           answer: ans,
           answerDisplay: ans,
@@ -564,8 +868,51 @@
       }
     },
     {
+      id: 'u3_lv3_diff_longer_pick',
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 2.0,
+      generate: function (rng, ctx) {
+        const m1 = rng.int(7, 9), c1 = rng.int(40, 78);
+        const m2 = rng.int(1, 3), c2 = rng.int(3, 25);
+        const diffCm = (m1 - m2) * 100 + (c1 - c2);
+        const ansVal = diffCm + rng.pick([12, 18, 25, 32]);
+        const ans = fmtLen(ansVal);
+        const d1 = fmtLen(diffCm - rng.pick([10, 15, 20]));
+        const d2 = fmtLen(diffCm - rng.pick([30, 40, 50]));
+        const d3 = fmtLen(diffCm);
+        return {
+          fp: 'u3_dlpick_' + m1 + '_' + c1 + '_' + m2 + '_' + c2,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l4',
+          sourceTag: '익힘 47쪽 응용',
+          prompt: '길이가 <b>' + m1 + ' m ' + c1 + ' cm</b>인 막대와 <b>' + m2 + ' m ' + c2 + ' cm</b>인 막대가 있습니다. 두 막대의 <b>길이의 차보다 긴 길이</b>를 고르세요.',
+          speechText: m1 + '미터 ' + c1 + '센티미터와 ' + m2 + '미터 ' + c2 + '센티미터 막대의 길이 차보다 더 긴 길이는 무엇인가요?',
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: '긴 막대', value: m1 * 100 + c1, text: m1 + ' m ' + c1 + ' cm' },
+              { label: '짧은 막대', value: m2 * 100 + c2, text: m2 + ' m ' + c2 + ' cm' }
+            ],
+            diff: { fromIdx: 0, toIdx: 1, label: '차 = ?' }
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [d1, d2, d3]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '먼저 두 막대의 길이의 차를 구해요.',
+            m1 + ' m ' + c1 + ' cm − ' + m2 + ' m ' + c2 + ' cm = ' + fmtLen(diffCm) + '예요.',
+            fmtLen(diffCm) + '보다 더 긴 길이는 ' + ans + '이에요!'
+          ],
+          explanation: '두 막대의 길이의 차는 ' + fmtLen(diffCm) + '이므로 이보다 긴 길이는 ' + ans + '입니다.',
+          parentTip: '익힘 47쪽 5번 추론 문제입니다. 차와 똑같은 길이는 ‘더 긴 길이’가 아니므로 주의하게 해 주세요.'
+        };
+      }
+    },
+    {
       id: 'u3_lv3_cut_ribbon',
-      lessonIds: ['2-2-u3-l4', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 3,
       layoutWidth: 'full',
       printWeight: 2.2,
@@ -583,7 +930,7 @@
           prompt: ko.w(name, '은/는') + ' <b>' + fmtLen(total) + '</b>짜리 리본을 가지고 있었습니다. 포장하는 데 <b>' + cut1 + ' cm</b>를 쓰고, 친구에게 <b>' + cut2 + ' cm</b>를 잘라 주었습니다. 남은 리본은 몇 cm인가요?',
           speechText: fmtLen(total) + ' 리본에서 ' + cut1 + ' 센티미터를 쓰고 ' + cut2 + ' 센티미터를 더 잘라 주면 몇 센티미터가 남나요?',
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(left),
           answerDisplay: left + ' cm (' + fmtLen(left) + ')',
           hints: [
@@ -598,16 +945,16 @@
     },
     {
       id: 'u3_lv3_broken_ruler_cmp',
-      lessonIds: ['2-2-u3-l2', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l2', '2-2-u3-l7'],
       level: 3,
       layoutWidth: 'full',
       printWeight: 2.1,
       generate: function (rng, ctx) {
-        const s1 = rng.int(2, 5);
-        const len1 = rng.int(6, 11);
+        const s1 = rng.int(2, 4);
+        const len1 = rng.int(4, 7);
         const e1 = s1 + len1;
-        const s2 = rng.int(3, 6);
-        const diff = rng.int(2, 5);
+        const s2 = rng.int(3, 5);
+        const diff = rng.int(2, 4);
         const len2 = len1 + diff;
         const e2 = s2 + len2;
         return {
@@ -616,8 +963,17 @@
           sourceTag: '응용 · 자로 재기',
           prompt: '빨간 막대는 자의 눈금 <b>' + s1 + ' cm</b>에서 <b>' + e1 + ' cm</b>까지, 파란 막대는 자의 눈금 <b>' + s2 + ' cm</b>에서 <b>' + e2 + ' cm</b>까지 놓여 있습니다. 파란 막대는 빨간 막대보다 몇 cm 더 긴가요?',
           speechText: '눈금 ' + s1 + '에서 ' + e1 + '까지인 빨간 막대와 눈금 ' + s2 + '에서 ' + e2 + '까지인 파란 막대의 길이 차이는 몇 센티미터인가요?',
+          visual: {
+            type: 'composite-pair',
+            layout: 'col',
+            fullWidth: true,
+            items: [
+              { label: '빨간 막대', visual: { type: 'ruler-error', mode: 'broken', minVal: s1 - 1, maxVal: e1 + 1, startVal: s1, endVal: e1, objShape: 'bar', objColor: '#FB7185', objStroke: '#BE123C', objLabel: '빨강' } },
+              { label: '파란 막대', visual: { type: 'ruler-error', mode: 'broken', minVal: s2 - 1, maxVal: e2 + 1, startVal: s2, endVal: e2, objShape: 'bar', objColor: '#60A5FA', objStroke: '#1D4ED8', objLabel: '파랑' } }
+            ]
+          },
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(diff),
           answerDisplay: diff + ' cm',
           hints: [
@@ -631,8 +987,55 @@
       }
     },
     {
+      id: 'u3_lv3_measure_count_order',
+      lessonIds: ['2-2-u3-l5'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 2.1,
+      generate: function (rng, ctx) {
+        const picked = rng.shuffle(NAMES).slice(0, 3);
+        const pArm = picked[0], pStep = picked[1], pSpan = picked[2];
+        const obj = rng.pick(['신발장의 길이', '교실 칠판의 가로 길이', '복도 게시판의 길이']);
+        const askMost = rng.bool();
+        const ans = askMost
+          ? (pSpan + ' → ' + pStep + ' → ' + pArm)
+          : (pArm + ' → ' + pStep + ' → ' + pSpan);
+        return {
+          fp: 'u3_mco_' + obj.slice(0, 3) + '_' + (askMost ? 'M' : 'L'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l5',
+          sourceTag: '익힘 49쪽 응용',
+          prompt: '세 학생이 <b>' + obj + '</b>를 각자의 방법으로 재었습니다. <b>잰 횟수가 ' + (askMost ? '많은' : '적은') + ' 사람부터</b> 순서대로 바르게 쓴 것은 어느 것인가요?',
+          speechText: '세 학생이 양팔, 걸음, 한 뼘으로 재었을 때 잰 횟수가 ' + (askMost ? '많은' : '적은') + ' 사람부터 순서대로 고르세요.',
+          visual: {
+            type: 'clue-box',
+            title: '세 학생의 길이 재기 방법',
+            clues: [
+              '<b>' + pArm + '</b>: 양팔을 벌린 길이로 재었어.',
+              '<b>' + pStep + '</b>: 한 걸음의 길이로 재었어.',
+              '<b>' + pSpan + '</b>: 한 뼘의 길이로 재었어.'
+            ]
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            askMost ? (pArm + ' → ' + pStep + ' → ' + pSpan) : (pSpan + ' → ' + pStep + ' → ' + pArm),
+            pStep + ' → ' + pSpan + ' → ' + pArm,
+            pSpan + ' → ' + pArm + ' → ' + pStep
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '같은 물건을 잴 때 기준 단위가 짧을수록 여러 번(많이) 재어야 해요!',
+            '단위 길이 순서: 한 뼘 < 한 걸음 < 양팔 벌린 길이',
+            '따라서 잰 횟수는 ' + pSpan + '(뼘) > ' + pStep + '(걸음) > ' + pArm + '(양팔) 순이에요!'
+          ],
+          explanation: '재는 단위가 짧을수록 횟수가 많아지므로 잰 횟수가 많은 순서는 ' + pSpan + '(한 뼘) → ' + pStep + '(한 걸음) → ' + pArm + '(양팔)입니다.',
+          parentTip: '익힘 49쪽 5번 추론 문항입니다. 단위 크기와 측정 횟수가 반대로 움직인다는 점을 짚어 주세요.'
+        };
+      }
+    },
+    {
       id: 'u3_lv3_estimate_diff',
-      lessonIds: ['2-2-u3-l5', '2-2-u3-l1'],
+      lessonIds: ['2-2-u3-l5', '2-2-u3-l6'],
       level: 3,
       layoutWidth: 'full',
       printWeight: 2.0,
@@ -640,7 +1043,7 @@
         const n1 = rng.pick(NAMES);
         let n2 = rng.pick(NAMES);
         while (n2 === n1) n2 = rng.pick(NAMES);
-        const real = rng.int(13, 18) * 10; // 130~180 cm
+        const real = rng.int(13, 18) * 10;
         const d1 = rng.pick([10, 15, 20]);
         const d2 = rng.pick([25, 30, 35]);
         const g1 = real + (rng.bool() ? d1 : -d1);
@@ -652,7 +1055,7 @@
           prompt: '책장의 높이를 어림하였더니 ' + ko.w(n1, '은/는') + ' <b>' + fmtLen(g1) + '</b>, ' + ko.w(n2, '은/는') + ' <b>' + fmtLen(g2) + '</b>라고 하였습니다. 실제 책장의 높이가 <b>' + fmtLen(real) + '</b>일 때, 더 정확하게 어림한 친구의 어림값은 실제 높이와 몇 cm 차이인가요?',
           speechText: '실제 높이가 ' + fmtLen(real) + '일 때 더 가깝게 어림한 친구의 차이는 몇 센티미터인가요?',
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(d1),
           answerDisplay: d1 + ' cm (' + n1 + ')',
           hints: [
@@ -666,8 +1069,49 @@
       }
     },
     {
+      id: 'u3_lv3_est_park_distance',
+      lessonIds: ['2-2-u3-l6'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 2.1,
+      generate: function (rng, ctx) {
+        const swing = rng.pick([3, 4, 5]);
+        const fenceUnit = 2;
+        const leftCnt = rng.int(2, 4);
+        const rightCnt = rng.int(2, 4);
+        const leftDist = leftCnt * fenceUnit;
+        const rightDist = rightCnt * fenceUnit;
+        const total = leftDist + swing + rightDist;
+        return {
+          fp: 'u3_park_' + swing + '_' + leftCnt + '_' + rightCnt,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          sourceTag: '익힘 51쪽 응용',
+          prompt: '공원의 두 나무 사이에 그네와 울타리가 일렬로 놓여 있습니다. 단서를 보고 <b>왼쪽 나무에서 오른쪽 나무까지의 거리</b>를 어림하면 약 몇 m인가요?',
+          speechText: '그네와 울타리 길이를 보고 두 나무 사이의 거리를 어림하면 약 몇 미터인가요?',
+          visual: {
+            type: 'path-distance',
+            mode: 'linear',
+            nodes: ['왼쪽 나무', '그네 시작', '그네 끝', '오른쪽 나무'],
+            segments: ['울타리 ' + leftCnt + '칸', '약 ' + swing + ' m', '울타리 ' + rightCnt + '칸'],
+            totalLabel: '전체 거리 = 약 ? m (울타리 1칸 = 약 ' + fenceUnit + ' m)'
+          },
+          inputType: 'keypad',
+          answerUnit: 'm',
+          answer: String(total),
+          answerDisplay: '약 ' + total + ' m',
+          hints: [
+            '왼쪽 울타리 ' + leftCnt + '칸 = ' + fenceUnit + ' × ' + leftCnt + ' = 약 ' + leftDist + ' m예요.',
+            '오른쪽 울타리 ' + rightCnt + '칸 = ' + fenceUnit + ' × ' + rightCnt + ' = 약 ' + rightDist + ' m예요.',
+            '모두 더하면 ' + leftDist + ' + ' + swing + ' + ' + rightDist + ' = 약 ' + total + ' m예요!'
+          ],
+          explanation: '왼쪽 거리(약 ' + leftDist + ' m) + 그네(약 ' + swing + ' m) + 오른쪽 거리(약 ' + rightDist + ' m) = 약 ' + total + ' m입니다.',
+          parentTip: '익힘 51쪽 5번 문제해결 문항입니다. 구간을 나누어 각각 어림한 뒤 합치는 연습을 해 주세요.'
+        };
+      }
+    },
+    {
       id: 'u3_lv3_unit_convert_word',
-      lessonIds: ['2-2-u3-l1', '2-2-u3-l3', '2-2-u3-l5'],
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l3', '2-2-u3-l6'],
       level: 3,
       layoutWidth: 'full',
       printWeight: 2.0,
@@ -685,7 +1129,7 @@
           prompt: '한 걸음의 길이가 <b>' + stepLen + ' cm</b>인 로봇이 앞으로 <b>' + steps + '걸음</b> 걸었습니다. 로봇이 <b>' + targetM + ' m</b>를 채우려면 몇 cm를 더 걸어야 할까요?',
           speechText: '한 걸음이 ' + stepLen + ' 센티미터인 로봇이 ' + steps + '걸음 걸었을 때 ' + targetM + ' 미터까지 몇 센티미터가 남았나요?',
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(more),
           answerDisplay: more + ' cm',
           hints: [
@@ -699,10 +1143,10 @@
       }
     },
 
-    /* ======================== LV.4 ★심화문제 (6종) ======================== */
+    /* ======================== LV.4 ★심화문제 (8종) ======================== */
     {
       id: 'u3_lv4_tape_overlap_total',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l6', '2-2-u3-l4'],
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l7', '2-2-u3-l4'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -713,7 +1157,7 @@
         const ans = a + b - ov;
         return {
           fp: 'u3_ovtot_' + a + '_' + b + '_' + ov,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
           sourceTag: '★심화 · 겹친 테이프',
           prompt: '길이가 <b>' + a + ' cm</b>인 분홍 테이프와 <b>' + b + ' cm</b>인 파란 테이프를 <b>' + ov + ' cm</b>만큼 겹쳐서 이어 붙였습니다. 이어 붙인 전체 길이는 몇 cm인가요?',
           speechText: a + ' 센티미터와 ' + b + ' 센티미터 테이프를 ' + ov + ' 센티미터 겹쳐 붙이면 전체 길이는 몇 센티미터인가요?',
@@ -726,7 +1170,7 @@
             totalLabel: '전체 길이 = ? cm'
           },
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(ans),
           answerDisplay: ans + ' cm (' + fmtLen(ans) + ')',
           hints: [
@@ -741,7 +1185,7 @@
     },
     {
       id: 'u3_lv4_tape_find_overlap',
-      lessonIds: ['2-2-u3-l4', '2-2-u3-l6', '2-2-u3-l3'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7', '2-2-u3-l3'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -752,7 +1196,7 @@
         const total = a + b - ov;
         return {
           fp: 'u3_ovfind_' + a + '_' + b + '_' + ov,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
           sourceTag: '★심화 · 겹친 부분 역산',
           prompt: '<b>' + a + ' cm</b>와 <b>' + b + ' cm</b>짜리 두 색테이프를 조금 겹쳐서 이어 붙였더니 전체 길이가 <b>' + total + ' cm</b>가 되었습니다. 겹친 부분의 길이는 몇 cm인가요?',
           speechText: a + ' 센티미터와 ' + b + ' 센티미터 테이프를 겹쳐 붙여 전체가 ' + total + ' 센티미터가 되었다면 겹친 부분은 몇 센티미터인가요?',
@@ -765,7 +1209,7 @@
             totalLabel: '전체 ' + total + ' cm'
           },
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(ov),
           answerDisplay: ov + ' cm',
           hints: [
@@ -780,7 +1224,7 @@
     },
     {
       id: 'u3_lv4_three_tapes_overlap',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -790,12 +1234,19 @@
         const ans = each * 3 - ov * 2;
         return {
           fp: 'u3_3ov_' + each + '_' + ov,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
           sourceTag: '★심화 · 세 장 겹치기',
-          prompt: '길이가 모두 <b>' + each + ' cm</b>인 똑같은 색테이프 <b>3장</b>을 그림처럼 한 줄로 이어 붙였습니다. 겹친 부분이 각각 <b>' + ov + ' cm</b>일 때, 이어 붙인 전체 길이는 몇 cm인가요?',
+          prompt: '길이가 모두 <b>' + each + ' cm</b>인 똑같은 색테이프 <b>3장</b>을 한 줄로 이어 붙였습니다. 겹친 부분이 각각 <b>' + ov + ' cm</b>일 때, 이어 붙인 전체 길이는 몇 cm인가요?',
           speechText: each + ' 센티미터 테이프 세 장을 각각 ' + ov + ' 센티미터씩 겹쳐 붙이면 전체 길이는 몇 센티미터인가요?',
+          visual: {
+            type: 'tape-overlap',
+            mode: 'overlap3',
+            labelEach: each + ' cm',
+            labelOverlap: ov + ' cm',
+            totalLabel: '전체 길이 = ? cm'
+          },
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(ans),
           answerDisplay: ans + ' cm (' + fmtLen(ans) + ')',
           hints: [
@@ -810,12 +1261,12 @@
     },
     {
       id: 'u3_lv4_three_compare_chain',
-      lessonIds: ['2-2-u3-l1', '2-2-u3-l4', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l4', '2-2-u3-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
       generate: function (rng, ctx) {
-        const a = rng.int(12, 18) * 10; // 120~180 cm
+        const a = rng.int(12, 18) * 10;
         const d1 = rng.pick([15, 20, 25, 30]);
         const d2 = rng.pick([10, 20, 35, 40]);
         const b = a + d1;
@@ -827,16 +1278,15 @@
           prompt: '세 줄넘기 ㉠, ㉡, ㉢의 길이에 대한 설명을 보고, <b>㉢의 길이</b>는 몇 cm인지 구해 보세요.',
           speechText: '세 줄넘기 기억, 니은, 디귿의 조건을 보고 디귿의 길이는 몇 센티미터인지 구해 보세요.',
           visual: {
-            type: 'clue-box',
-            title: '세 줄넘기의 길이 단서',
-            clues: [
-              '㉠의 길이는 <b>' + fmtLen(a) + '</b>입니다.',
-              '㉡은 ㉠보다 <b>' + d1 + ' cm</b> 더 깁니다.',
-              '㉢은 ㉡보다 <b>' + d2 + ' cm</b> 더 짧습니다.'
+            type: 'compare-bar',
+            bars: [
+              { label: '㉠', value: a, text: fmtLen(a) },
+              { label: '㉡', value: b, text: '㉠ + ' + d1 + ' cm', blank: true },
+              { label: '㉢', value: c, text: '㉡ − ' + d2 + ' cm (= ?)', blank: true }
             ]
           },
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(c),
           answerDisplay: c + ' cm (' + fmtLen(c) + ')',
           hints: [
@@ -867,7 +1317,7 @@
           prompt: '길이가 <b>' + rulerLen + ' cm</b>인 자로 책상의 가로 길이를 재었더니 자로 꼭 <b>' + times + '번</b> 재고 <b>' + extra + ' cm</b>가 남았습니다. 책상의 가로 길이는 모두 몇 cm인가요?',
           speechText: rulerLen + ' 센티미터 자로 ' + times + '번 재고 ' + extra + ' 센티미터가 남았다면 전체 길이는 몇 센티미터인가요?',
           inputType: 'keypad',
-          unit: 'cm',
+          answerUnit: 'cm',
           answer: String(total),
           answerDisplay: total + ' cm (' + fmtLen(total) + ')',
           hints: [
@@ -882,7 +1332,7 @@
     },
     {
       id: 'u3_lv4_span_estimate',
-      lessonIds: ['2-2-u3-l5', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l5', '2-2-u3-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.4,
@@ -891,8 +1341,6 @@
         const span = rng.pick([12, 14, 15, 16]);
         const count = rng.int(4, 7);
         const total = span * count;
-        const target = rng.pick([100, 120]);
-        const ans = total;
         return {
           fp: 'u3_span_' + span + '_' + count,
           lessonId: (ctx && ctx.lessonId) || '2-2-u3-l5',
@@ -900,16 +1348,93 @@
           prompt: name + '의 한 뼘 길이는 약 <b>' + span + ' cm</b>입니다. ' + ko.w(name, '이/가') + ' 책꽂이의 가로 길이를 한 뼘으로 재었더니 꼭 <b>' + count + '뼘</b>이었습니다. 책꽂이의 가로 길이는 약 몇 cm일까요?',
           speechText: '한 뼘이 약 ' + span + ' 센티미터일 때 ' + count + '뼘이면 약 몇 센티미터일까요?',
           inputType: 'keypad',
-          unit: 'cm',
-          answer: String(ans),
-          answerDisplay: '약 ' + ans + ' cm',
+          answerUnit: 'cm',
+          answer: String(total),
+          answerDisplay: '약 ' + total + ' cm',
           hints: [
             '1뼘이 약 ' + span + ' cm이므로 ' + span + ' cm를 ' + count + '번 더해요.',
             '2뼘이면 ' + (span * 2) + ' cm, 4뼘이면 ' + (span * 4) + ' cm예요.',
-            span + ' cm를 ' + count + '번 더하면 ' + ans + ' cm예요!'
+            span + ' cm를 ' + count + '번 더하면 ' + total + ' cm예요!'
           ],
-          explanation: span + ' cm씩 ' + count + '번 더하면 ' + ans + ' cm이므로 책꽂이의 가로 길이는 약 ' + ans + ' cm입니다.',
+          explanation: span + ' cm씩 ' + count + '번 더하면 ' + total + ' cm이므로 책꽂이의 가로 길이는 약 ' + total + ' cm입니다.',
           parentTip: '아이의 실제 한 뼘 길이를 자로 재어 보고 책상 길이를 몇 뼘인지 어림해 보는 놀이가 효과적입니다.'
+        };
+      }
+    },
+    {
+      id: 'u3_lv4_lineup_total_two_ways',
+      lessonIds: ['2-2-u3-l2', '2-2-u3-l7'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.4,
+      generate: function (rng, ctx) {
+        const wM = rng.int(2, 4), wC = rng.int(45, 85);
+        const hM = rng.int(1, wM - 1), hC = rng.int(15, 40);
+        const diff = (wM - hM) * 100 + (wC - hC);
+        const ans = fmtLen(diff);
+        return {
+          fp: 'u3_hwdiff_' + wM + '_' + wC + '_' + hM + '_' + hC,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
+          sourceTag: '익힘 52쪽 심화',
+          prompt: '돗자리의 가로는 <b>' + wM + ' m ' + wC + ' cm</b>이고, 세로는 <b>' + (hM * 100 + hC) + ' cm</b>입니다. 가로는 세로보다 얼마나 더 긴가요?',
+          speechText: '가로가 ' + wM + '미터 ' + wC + '센티미터이고 세로가 ' + (hM * 100 + hC) + '센티미터일 때 가로가 얼마나 더 긴가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            fmtLen(diff + 100),
+            fmtLen(Math.max(10, diff - 10)),
+            fmtLen(diff + 10)
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '먼저 세로 ' + (hM * 100 + hC) + ' cm를 m와 cm로 바꾸면 ' + hM + ' m ' + hC + ' cm예요.',
+            'm끼리: ' + wM + ' − ' + hM + ' = ' + (wM - hM) + ' m, cm끼리: ' + wC + ' − ' + hC + ' = ' + (wC - hC) + ' cm',
+            '가로가 ' + ans + ' 더 길어요!'
+          ],
+          explanation: (hM * 100 + hC) + ' cm = ' + hM + ' m ' + hC + ' cm이므로 ' + wM + ' m ' + wC + ' cm − ' + hM + ' m ' + hC + ' cm = ' + ans + '입니다.',
+          parentTip: '익힘 52쪽 마무리 유형을 단위 변환과 결합했습니다. 단위를 통일한 뒤 빼는 습관을 길러 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u3_lv4_stage_scale_est',
+      lessonIds: ['2-2-u3-l6', '2-2-u3-l7'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.4,
+      generate: function (rng, ctx) {
+        const part = rng.pick([4, 5, 6]);
+        const mult = rng.pick([3, 4]);
+        const total = part * mult;
+        const leftAfter = total - part;
+        return {
+          fp: 'u3_stage_' + part + '_' + mult,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          sourceTag: '익힘 51쪽 심화',
+          prompt: '무대 왼쪽 끝에서 마이크까지의 거리가 약 <b>' + part + ' m</b>입니다. 전체 무대의 길이가 이 거리의 약 <b>' + mult + '배</b>라면, 마이크에서 무대 오른쪽 끝까지의 남은 거리는 약 몇 m일까요?',
+          speechText: '무대 왼쪽 끝에서 마이크까지 약 ' + part + '미터이고 전체 무대가 그 ' + mult + '배라면 마이크에서 오른쪽 끝까지는 약 몇 미터일까요?',
+          visual: {
+            type: 'path-distance',
+            mode: 'scale',
+            ratio: mult,
+            partLabel: '약 ' + part + ' m',
+            restLabel: '남은 거리 = 약 ? m',
+            totalLabel: '전체 무대 길이 (약 ' + mult + '배)',
+            leftLabel: '왼쪽 끝',
+            midLabel: '마이크',
+            rightLabel: '오른쪽 끝'
+          },
+          inputType: 'keypad',
+          answerUnit: 'm',
+          answer: String(leftAfter),
+          answerDisplay: '약 ' + leftAfter + ' m',
+          hints: [
+            '먼저 전체 무대의 길이를 어림해요: ' + part + ' × ' + mult + ' = 약 ' + total + ' m',
+            '마이크는 왼쪽 끝에서 약 ' + part + ' m 떨어진 곳에 있어요.',
+            '오른쪽 끝까지 남은 거리는 ' + total + ' − ' + part + ' = 약 ' + leftAfter + ' m예요!'
+          ],
+          explanation: '전체 무대 길이는 약 ' + part + ' × ' + mult + ' = ' + total + ' m이므로 마이크에서 오른쪽 끝까지는 약 ' + total + ' − ' + part + ' = ' + leftAfter + ' m입니다.',
+          parentTip: '익힘 51쪽 3번(마이크 기준 무대 어림)을 2단계 추론으로 확장한 문제입니다.'
         };
       }
     }

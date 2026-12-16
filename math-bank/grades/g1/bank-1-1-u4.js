@@ -1,8 +1,8 @@
 /* =========================================================
-   js/bank-1-1-u4.js · 1학년 1학기 4단원 [비교하기] 문제은행
+   grades/g1/bank-1-1-u4.js · 1학년 1학기 4단원 [비교하기] 문제은행
    - 2022 개정 1-1 교과서(88~101쪽) & 수학익힘(55~64쪽) 준수
    - 5개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버
-   - 선행 금지: 수치 측정(cm, kg, L) 금지 — 직접 비교·칸 수 비교만
+   - 선행 금지: 수치 측정(cm, kg, L)·10 초과 수·받아내림 금지 — 직접 비교·9 이하 칸 수 비교만
    ========================================================= */
 (function (global) {
   'use strict';
@@ -154,9 +154,8 @@
     { kind: 'jar', name: '병' }
   ];
 
-  function josa(word, pair) {
-    return ko.j(word, pair);
-  }
+  // 1-1 4단원 범위(9 이하) 내 서로 다른 넓이 직사각형 풀 (넓이: 4, 5, 6, 7, 8, 9)
+  const AREA_POOL_9 = [[2, 2], [1, 5], [2, 3], [1, 7], [2, 4], [3, 3]];
 
   function withJosa(word, pair) {
     return ko.w(word, pair);
@@ -178,7 +177,7 @@
       printWeight: 1.4,
       generate: function (rng, ctx) {
         const item = rng.pick(LEN_ITEMS);
-        const lens = distinctInts(rng, 2, 3, 10);
+        const lens = distinctInts(rng, 2, 3, 9);
         const a = lens[0], b = lens[1];
         const askLong = rng.bool();
         const ans = askLong ? (a > b ? '㉠' : '㉡') : (a < b ? '㉠' : '㉡');
@@ -207,7 +206,7 @@
             '오른쪽 끝을 살펴보고 어느 쪽이 ' + (askLong ? '더 길게' : '더 짧게') + ' 끝나는지 비교해요.',
             word + ' 것은 ' + ans + '이에요!'
           ],
-          explanation: '왼쪽 끝을 맞추었을 때 ' + word + ' ' + item.name + '은 ' + ans + '입니다.',
+          explanation: '왼쪽 끝을 맞추었을 때 ' + word + ' ' + withJosa(item.name, '은/는') + ' ' + ans + '입니다.',
           parentTip: '길이를 비교할 때는 한쪽 끝을 기준선에 꼭 맞추어야 정확히 알 수 있어요.'
         };
       }
@@ -225,7 +224,7 @@
           { kind: 'pencil', name: '연필', askH: '더 높은', askL: '더 낮은' },
           { kind: 'crayon', name: '크레파스', askH: '더 큰', askL: '더 작은' }
         ]);
-        const lens = distinctInts(rng, 2, 3, 10);
+        const lens = distinctInts(rng, 2, 3, 9);
         const a = lens[0], b = lens[1];
         const askHigh = rng.bool();
         const ans = askHigh ? (a > b ? '㉠' : '㉡') : (a < b ? '㉠' : '㉡');
@@ -254,7 +253,7 @@
             '윗부분이 ' + (askHigh ? '더 높이' : '더 낮게') + ' 있는 것을 찾아요.',
             word + ' 것은 ' + ans + '이에요!'
           ],
-          explanation: '바닥을 맞추어 세웠을 때 ' + word + ' ' + kindObj.name + '은 ' + ans + '입니다.',
+          explanation: '바닥을 맞추어 세웠을 때 ' + word + ' ' + withJosa(kindObj.name, '은/는') + ' ' + ans + '입니다.',
           parentTip: '키나 높이를 비교할 때는 바닥에 발이나 밑면을 나란히 대고 위쪽을 비교하게 해 주세요.'
         };
       }
@@ -270,7 +269,7 @@
         const item = isVert
           ? rng.pick([{ kind: 'tree', name: '나무' }, { kind: 'bar', name: '탑' }])
           : rng.pick(LEN_ITEMS);
-        const lens = distinctInts(rng, 2, 3, 10);
+        const lens = distinctInts(rng, 2, 3, 9);
         const a = lens[0], b = lens[1];
         const cols = rng.sample(COLORS, 2);
         const ans = isVert
@@ -279,6 +278,9 @@
         const choices = isVert
           ? rng.shuffle(['더 높습니다', '더 낮습니다'])
           : rng.shuffle(['더 깁니다', '더 짧습니다']);
+        const reason = a > b
+          ? (isVert ? '더 높아서' : '더 길어서')
+          : (isVert ? '더 낮아서' : '더 짧아서');
         return {
           fp: 'u11_4_l1_word_' + (isVert ? 'V_' : 'H_') + item.kind + '_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
@@ -303,7 +305,7 @@
             '㉠을 기준으로 ㉡과 비교해 말해야 해요.',
             '㉠은 ㉡보다 ' + ans + '!'
           ],
-          explanation: '㉠이 ㉡보다 ' + (a > b ? (isVert ? '높으므로' : '길므로') : (isVert ? '낮으므로' : '짧으므로')) + ' ‘' + ans + '’가 알맞습니다.',
+          explanation: '㉠이 ㉡보다 ' + reason + ' ‘' + ans + '’가 알맞습니다.',
           parentTip: '비교하는 기준(‘㉠은 ㉡보다’)을 바꾸어 말해보는 연습도 함께 해 보세요.'
         };
       }
@@ -316,7 +318,7 @@
       printWeight: 1.5,
       generate: function (rng, ctx) {
         const item = rng.pick(LEN_ITEMS);
-        const lens = distinctInts(rng, 3, 2, 10);
+        const lens = distinctInts(rng, 3, 2, 9);
         const askLong = rng.bool();
         const targetVal = askLong ? Math.max.apply(null, lens) : Math.min.apply(null, lens);
         const labels = ['㉠', '㉡', '㉢'];
@@ -347,7 +349,7 @@
             '오른쪽 끝이 ' + (askLong ? '제일 멀리 나간' : '제일 먼저 끝나는') + ' 것을 찾아요.',
             word + ' 것은 ' + ans + '이에요!'
           ],
-          explanation: '오른쪽 끝을 비교하면 ' + word + ' ' + item.name + '은 ' + ans + '입니다.',
+          explanation: '오른쪽 끝을 비교하면 ' + word + ' ' + withJosa(item.name, '은/는') + ' ' + ans + '입니다.',
           parentTip: '세 물건을 비교할 때는 ‘가장 길다 / 가장 짧다’라는 표현을 쓰도록 지도해 주세요.'
         };
       }
@@ -364,7 +366,7 @@
           { kind: 'bar', name: '막대' },
           { kind: 'pencil', name: '연필' }
         ]);
-        const lens = distinctInts(rng, 3, 2, 10);
+        const lens = distinctInts(rng, 3, 2, 9);
         const askHigh = rng.bool();
         const targetVal = askHigh ? Math.max.apply(null, lens) : Math.min.apply(null, lens);
         const labels = ['㉠', '㉡', '㉢'];
@@ -494,7 +496,7 @@
       printWeight: 2.2,
       generate: function (rng, ctx) {
         const item = rng.pick(LEN_ITEMS);
-        const lens = distinctInts(rng, 4, 2, 10);
+        const lens = distinctInts(rng, 4, 2, 9);
         const sorted = lens.slice().sort(function (x, y) { return x - y; });
         const askSecondLong = rng.bool();
         const targetVal = askSecondLong ? sorted[2] : sorted[1];
@@ -527,7 +529,7 @@
             '가장 ' + (askSecondLong ? '긴' : '짧은') + ' 것을 먼저 찾고 그 다음 것을 찾아요.',
             word + ' 것은 ' + ans + '이에요!'
           ],
-          explanation: '길이를 순서대로 비교하면 ' + word + ' ' + item.name + '은 ' + ans + '입니다.',
+          explanation: '길이를 순서대로 비교하면 ' + word + ' ' + withJosa(item.name, '은/는') + ' ' + ans + '입니다.',
           parentTip: '‘가장 긴 것’뿐만 아니라 ‘두 번째로 긴 것’을 찾으며 순서 개념을 함께 익혀요.'
         };
       }
@@ -542,10 +544,9 @@
         const names = rng.sample(NAMES, 3);
         const item = rng.pick(['연필', '리본', '줄넘기', '색연필']);
         const askLong = rng.bool();
-        // names[0] > names[1] > names[2]
         const clues = rng.shuffle([
-          withJosa(names[0], '은/는') + ' ' + names[1] + '보다 ' + item + '이 더 깁니다.',
-          withJosa(names[2], '은/는') + ' ' + names[1] + '보다 ' + item + '이 더 짧습니다.'
+          withJosa(names[0], '은/는') + ' ' + names[1] + '보다 ' + withJosa(item, '이/가') + ' 더 깁니다.',
+          withJosa(names[2], '은/는') + ' ' + names[1] + '보다 ' + withJosa(item, '이/가') + ' 더 짧습니다.'
         ]);
         const ans = askLong ? names[0] : names[2];
         const word = askLong ? '가장 긴' : '가장 짧은';
@@ -553,8 +554,8 @@
           fp: 'u11_4_l1_clue_' + names.join('_') + '_' + item + '_' + (askLong ? 'L' : 'S'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           sourceTag: '★심화',
-          prompt: '세 친구의 이야기를 읽고, ' + item + '이 <b>' + word + '</b> 친구는 누구인지 고르세요.',
-          speechText: '세 친구의 이야기를 읽고, ' + item + '이 ' + word + ' 친구는 누구인지 고르세요.',
+          prompt: '세 친구의 이야기를 읽고, ' + withJosa(item, '이/가') + ' <b>' + word + '</b> 친구는 누구인지 고르세요.',
+          speechText: '세 친구의 이야기를 읽고, ' + withJosa(item, '이/가') + ' ' + word + ' 친구는 누구인지 고르세요.',
           visual: {
             type: 'clue-box',
             title: item + ' 길이 비교',
@@ -565,16 +566,16 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            names[1] + '의 ' + item + '을 가운데에 두고 생각해 보아요.',
-            names[0] + '은 ' + names[1] + '보다 길고, ' + names[2] + '은 ' + names[1] + '보다 짧아요.',
+            names[1] + '의 ' + withJosa(item, '을/를') + ' 가운데에 두고 생각해 보아요.',
+            withJosa(names[0], '은/는') + ' ' + names[1] + '보다 길고, ' + withJosa(names[2], '은/는') + ' ' + names[1] + '보다 짧아요.',
             word + ' 친구는 ' + ans + '이에요!'
           ],
           explanation: '긴 순서대로 세우면 ' + names[0] + ' > ' + names[1] + ' > ' + names[2] + '이므로 ' + word + ' 친구는 ' + ans + '입니다.',
           parentTip: '직접 그림을 그려 보지 않고 글로 읽은 뒤 순서대로 줄 세워 보는 연습이 사고력에 좋아요.'
         };
       }
-    }
-    ,
+    },
+
     /* ==================== 2차시: 어느 것이 더 무거울까요 ==================== */
     {
       id: 'u11_4_lv1_weight_scale',
@@ -737,7 +738,7 @@
             '블록 수가 많을수록 더 무거워요.',
             word + ' 것은 ' + ans + '이에요!'
           ],
-          explanation: aObj.name + '은 블록 ' + aCnt + '개, ' + bObj.name + '은 블록 ' + bCnt + '개와 무게가 같으므로 ' + word + ' 것은 ' + ans + '입니다.',
+          explanation: withJosa(aObj.name, '은/는') + ' 블록 ' + aCnt + '개, ' + withJosa(bObj.name, '은/는') + ' 블록 ' + bCnt + '개와 무게가 같으므로 ' + word + ' 것은 ' + ans + '입니다.',
           parentTip: '직접 두 물건을 올려 보지 않고 같은 기준(블록 수)으로 비교하는 방법이에요.'
         };
       }
@@ -831,7 +832,6 @@
       generate: function (rng, ctx) {
         const objs = rng.sample(SCALE_HEAVY, 3);
         const askHeavy = rng.bool();
-        // objs[0] > objs[1] > objs[2]
         const clues = rng.shuffle([
           withJosa(objs[0].name, '은/는') + ' ' + objs[1].name + '보다 더 무겁습니다.',
           withJosa(objs[2].name, '은/는') + ' ' + objs[1].name + '보다 더 가볍습니다.'
@@ -854,8 +854,8 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            objs[1].name + '을 가운데에 두고 생각해 보아요.',
-            objs[0].name + '은 ' + objs[1].name + '보다 무겁고, ' + objs[2].name + '은 ' + objs[1].name + '보다 가벼워요.',
+            withJosa(objs[1].name, '을/를') + ' 가운데에 두고 생각해 보아요.',
+            withJosa(objs[0].name, '은/는') + ' ' + objs[1].name + '보다 무겁고, ' + withJosa(objs[2].name, '은/는') + ' ' + objs[1].name + '보다 가벼워요.',
             word + ' 것은 ' + ans + '이에요!'
           ],
           explanation: '무거운 순서대로 놓으면 ' + objs[0].name + ' > ' + objs[1].name + ' > ' + objs[2].name + '이므로 ' + word + ' 것은 ' + ans + '입니다.',
@@ -913,12 +913,9 @@
       printWeight: 1.4,
       generate: function (rng, ctx) {
         const objName = rng.pick(['돗자리', '방석', '색종이', '손수건', '수건']);
-        const sizes = rng.shuffle([[2, 3], [3, 4], [2, 4], [4, 4], [2, 2], [3, 5]]).slice(0, 2);
-        const aArea = sizes[0][0] * sizes[0][1];
-        const bArea = sizes[1][0] * sizes[1][1];
-        // Ensure distinct areas
+        const sizes = rng.sample([[2, 2], [2, 3], [2, 4], [3, 3], [3, 4], [4, 4]], 2);
         const s0 = sizes[0];
-        const s1 = (aArea === bArea) ? [sizes[1][0] + 1, sizes[1][1]] : sizes[1];
+        const s1 = (sizes[0][0] * sizes[0][1] === sizes[1][0] * sizes[1][1]) ? [sizes[1][0] + 1, sizes[1][1]] : sizes[1];
         const area0 = s0[0] * s0[1];
         const area1 = s1[0] * s1[1];
         const askWide = rng.bool();
@@ -944,11 +941,11 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            '두 ' + objName + '을 포개어 보았을 때를 떠올려 보세요.',
+            '두 ' + withJosa(objName, '을/를') + ' 포개어 보았을 때를 떠올려 보세요.',
             '크기가 ' + (askWide ? '더 커서 남는 부분이 있는' : '더 작은') + ' 쪽을 찾아요.',
             word + ' 것은 ' + ans + '이에요!'
           ],
-          explanation: '크기를 비교해 보면 ' + word + ' ' + objName + '는 ' + ans + '입니다.',
+          explanation: '크기를 비교해 보면 ' + word + ' ' + withJosa(objName, '은/는') + ' ' + ans + '입니다.',
           parentTip: '실제로 색종이나 수건을 겹쳐 보며 ‘더 넓다 / 더 좁다’를 체험해 보세요.'
         };
       }
@@ -960,7 +957,7 @@
       layoutWidth: 'half',
       printWeight: 1.4,
       generate: function (rng, ctx) {
-        const pair = rng.shuffle([[2, 2], [3, 3], [2, 4], [3, 5], [4, 4]]).slice(0, 2);
+        const pair = rng.sample([[2, 2], [2, 3], [2, 4], [3, 3], [3, 4], [4, 4]], 2);
         const s0 = pair[0];
         const s1 = (pair[0][0] * pair[0][1] === pair[1][0] * pair[1][1]) ? [pair[1][0] + 1, pair[1][1]] : pair[1];
         const area0 = s0[0] * s0[1];
@@ -1002,8 +999,8 @@
       layoutWidth: 'half',
       printWeight: 1.4,
       generate: function (rng, ctx) {
-        const w = rng.int(2, 5);
-        const h = rng.int(2, 4);
+        const pick = rng.pick([[2, 2], [1, 5], [2, 3], [3, 2], [1, 7], [2, 4], [4, 2], [3, 3]]);
+        const w = pick[0], h = pick[1];
         const total = w * h;
         const col = rng.pick(COLORS);
         return {
@@ -1038,8 +1035,7 @@
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
-        const pool = [[2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [3, 5]];
-        const picked = rng.sample(pool, 3);
+        const picked = rng.sample(AREA_POOL_9, 3);
         const areas = picked.map(function (p) { return p[0] * p[1]; });
         const askWide = rng.bool();
         const target = askWide ? Math.max.apply(null, areas) : Math.min.apply(null, areas);
@@ -1130,8 +1126,7 @@
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
-        const pool = [[2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [3, 5]];
-        const picked = rng.sample(pool, 2);
+        const picked = rng.sample(AREA_POOL_9, 2);
         const a0 = picked[0][0] * picked[0][1];
         const a1 = picked[1][0] * picked[1][1];
         const diff = Math.abs(a0 - a1);
@@ -1173,8 +1168,7 @@
       layoutWidth: 'full',
       printWeight: 2.2,
       generate: function (rng, ctx) {
-        const pool = [[2, 2], [2, 3], [3, 3], [3, 4], [4, 4], [3, 5]];
-        const picked = rng.sample(pool, 4);
+        const picked = rng.sample(AREA_POOL_9, 4);
         const areas = picked.map(function (p) { return p[0] * p[1]; });
         const sorted = areas.slice().sort(function (x, y) { return x - y; });
         const askSecondWide = rng.bool();
@@ -1223,7 +1217,6 @@
         const names = rng.sample(NAMES, 3);
         const item = rng.pick(['색종이', '돗자리', '방석', '스케치북']);
         const askWide = rng.bool();
-        // names[0] > names[1] > names[2]
         const clues = rng.shuffle([
           names[0] + '의 ' + withJosa(item, '은/는') + ' ' + names[1] + '의 ' + item + '보다 더 넓습니다.',
           names[1] + '의 ' + withJosa(item, '은/는') + ' ' + names[2] + '의 ' + item + '보다 더 넓습니다.'
@@ -1246,7 +1239,7 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            '두 문장에서 공통으로 나오는 ' + names[1] + '을 가운데에 두어 보세요.',
+            '두 문장에서 공통으로 나오는 ' + withJosa(names[1], '을/를') + ' 가운데에 두어 보세요.',
             names[0] + ' > ' + names[1] + ' > ' + names[2] + ' 순서로 넓어요.',
             word + ' ' + withJosa(item, '을/를') + ' 가진 친구는 ' + ans + '이에요!'
           ],
@@ -1254,8 +1247,8 @@
           parentTip: '‘더 넓다’라는 말을 부등호나 화살표로 간단히 메모하며 푸는 습관을 길러 주세요.'
         };
       }
-    }
-    ,
+    },
+
     /* ==================== 4차시: 어느 것에 더 많이 담을 수 있을까요 ==================== */
     {
       id: 'u11_4_lv1_cap_two',
@@ -1358,7 +1351,7 @@
           fp: 'u11_4_l4_cw_' + cupKind.kind + '_' + sizes[0].join('x') + '_' + sizes[1].join('x'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l4',
           sourceTag: '교과서 개념',
-          prompt: '두 ' + cupKind.name + '을 보고 알맞은 말을 고르세요.<br><b>㉠은 ㉡보다 담을 수 있는 양이 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).</b>',
+          prompt: '두 ' + withJosa(cupKind.name, '을/를') + ' 보고 알맞은 말을 고르세요.<br><b>㉠은 ㉡보다 담을 수 있는 양이 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).</b>',
           speechText: '기역은 니은보다 담을 수 있는 양이 더 많은가요, 적은가요?',
           visual: {
             type: 'capacity-cups',
@@ -1566,7 +1559,6 @@
         const names = rng.sample(NAMES, 3);
         const container = rng.pick(['물통', '물병', '컵']);
         const askMost = rng.bool();
-        // names[0] > names[1] > names[2]
         const clues = rng.shuffle([
           names[0] + '의 ' + container + '에 물을 가득 채워 ' + names[1] + '의 ' + container + '에 부었더니 물이 넘쳤습니다.',
           names[2] + '의 ' + container + '에 물을 가득 채워 ' + names[1] + '의 ' + container + '에 부었더니 가득 차지 않았습니다.'
@@ -1577,8 +1569,8 @@
           fp: 'u11_4_l4_pour_' + names.join('_') + '_' + container + '_' + (askMost ? 'M' : 'L'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l4',
           sourceTag: '★심화',
-          prompt: '세 친구의 ' + container + '에 물을 부어 본 글을 읽고, 물을 <b>' + word + '</b> 담을 수 있는 ' + container + '은 누구의 것인지 고르세요.',
-          speechText: '세 친구의 ' + container + '에 물을 부어 본 글을 읽고, 물을 ' + word + ' 담을 수 있는 ' + container + '은 누구의 것인지 고르세요.',
+          prompt: '세 친구의 ' + container + '에 물을 부어 본 글을 읽고, 물을 <b>' + word + '</b> 담을 수 있는 ' + withJosa(container, '은/는') + ' 누구의 것인지 고르세요.',
+          speechText: '세 친구의 ' + container + '에 물을 부어 본 글을 읽고, 물을 ' + word + ' 담을 수 있는 ' + withJosa(container, '은/는') + ' 누구의 것인지 고르세요.',
           visual: {
             type: 'clue-box',
             title: '물 옮겨 붓기 실험',
@@ -1589,11 +1581,11 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            '부었을 때 물이 넘쳤다면 처음 ' + container + '이 더 큰 것이에요.',
+            '부었을 때 물이 넘쳤다면 처음 ' + withJosa(container, '이/가') + ' 더 큰 것이에요.',
             names[0] + ' > ' + names[1] + ', 그리고 ' + names[1] + ' > ' + names[2] + ' 순서예요.',
             word + ' 담을 수 있는 것은 ' + ans + '의 ' + container + '이에요!'
           ],
-          explanation: names[0] + '의 ' + container + '이 ' + names[1] + '보다 크고, ' + names[2] + '의 ' + container + '은 ' + names[1] + '보다 작으므로 ' + word + ' 담을 수 있는 것은 ' + ans + '입니다.',
+          explanation: names[0] + '의 ' + withJosa(container, '이/가') + ' ' + names[1] + '보다 크고, ' + names[2] + '의 ' + withJosa(container, '은/는') + ' ' + names[1] + '보다 작으므로 ' + word + ' 담을 수 있는 것은 ' + ans + '입니다.',
           parentTip: '‘넘쳤다’와 ‘가득 차지 않았다’가 각각 크다/작다 중 무엇을 뜻하는지 말로 풀어 보게 하세요.'
         };
       }
@@ -1623,8 +1615,8 @@
           fp: 'u11_4_l5_voc_' + sc.key + '_' + name,
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l5',
           sourceTag: '교과서 개념',
-          prompt: name + '가 두 물건을 비교하여 말했습니다. 빈칸에 알맞은 말을 고르세요.',
-          speechText: name + '가 두 물건을 비교하여 말했습니다. 빈칸에 알맞은 말을 고르세요.',
+          prompt: withJosa(name, '이가/가') + ' 두 물건을 비교하여 말했습니다. 빈칸에 알맞은 말을 고르세요.',
+          speechText: withJosa(name, '이가/가') + ' 두 물건을 비교하여 말했습니다. 빈칸에 알맞은 말을 고르세요.',
           visual: {
             type: 'formula-card',
             html: '<span>' + sc.text + '</span>'
@@ -1702,13 +1694,11 @@
         const refLen = rng.int(4, 7);
         let others;
         if (askShorter) {
-          // Exactly one shorter than refLen, two longer
           const s = rng.int(2, refLen - 1);
           const l1 = rng.int(refLen + 1, 9);
           const l2 = l1 === 10 ? 9 : l1 + 1;
           others = rng.shuffle([s, l1, l2]);
         } else {
-          // Exactly one longer than refLen, two shorter
           const l = rng.int(refLen + 1, 10);
           const s1 = rng.int(2, refLen - 1);
           const s2 = s1 === 2 ? 3 : s1 - 1;
@@ -1805,7 +1795,6 @@
           { prop: '색종이 넓이', more: '더 넓습니다', less: '더 좁습니다', midQ: '가장 넓지도 않고 가장 좁지도 않은' }
         ];
         const th = rng.pick(themes);
-        // names[0] > names[1] > names[2] -> middle is names[1]
         const clues = rng.shuffle([
           withJosa(names[0], '은/는') + ' ' + names[1] + '보다 ' + th.prop + '가 ' + th.more + '.',
           withJosa(names[1], '은/는') + ' ' + names[2] + '보다 ' + th.prop + '가 ' + th.more + '.'
@@ -1830,7 +1819,7 @@
             names[0] + ' > ' + names[1] + ' > ' + names[2] + ' 순서예요.',
             '가운데에 있는 친구는 ' + names[1] + '이에요!'
           ],
-          explanation: '순서대로 세우면 ' + names[0] + ', ' + names[1] + ', ' + names[2] + '이므로 가운데에 있는 ' + names[1] + '이 알맞습니다.',
+          explanation: '순서대로 세우면 ' + names[0] + ', ' + names[1] + ', ' + names[2] + '이므로 가운데에 있는 ' + withJosa(names[1], '이/가') + ' 알맞습니다.',
           parentTip: '‘가장 ~하지도 않고’는 가운데에 있는 것을 찾는 표현임을 알려 주세요.'
         };
       }
@@ -1843,7 +1832,6 @@
       printWeight: 2.6,
       generate: function (rng, ctx) {
         const names = rng.sample(NAMES, 4);
-        // Order: names[0] > names[1] > names[2] > names[3]
         const mode = rng.pick([
           { item: '줄넘기', more: '더 깁니다', less: '더 짧습니다', q2: '두 번째로 긴', q3: '두 번째로 짧은' },
           { item: '가방', more: '더 무겁습니다', less: '더 가볍습니다', q2: '두 번째로 무거운', q3: '두 번째로 가벼운' },
@@ -1861,8 +1849,8 @@
           fp: 'u11_4_l5_lg_' + names.join('_') + '_' + mode.item + '_' + (askSecondTop ? 'T' : 'B'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l5',
           sourceTag: '★심화',
-          prompt: '네 친구의 ' + mode.item + ' 비교를 읽고, <b>' + qText + '</b> ' + mode.item + '을 가진 친구를 고르세요.',
-          speechText: '네 친구의 ' + mode.item + ' 비교를 읽고, ' + qText + ' ' + mode.item + '을 가진 친구를 고르세요.',
+          prompt: '네 친구의 ' + mode.item + ' 비교를 읽고, <b>' + qText + '</b> ' + withJosa(mode.item, '을/를') + ' 가진 친구를 고르세요.',
+          speechText: '네 친구의 ' + mode.item + ' 비교를 읽고, ' + qText + ' ' + withJosa(mode.item, '을/를') + ' 가진 친구를 고르세요.',
           visual: {
             type: 'clue-box',
             title: '네 친구 비교 단서',

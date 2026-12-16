@@ -1,5 +1,5 @@
 /* =========================================================
-   js/variants/2-2-u1-lv12.js · 2학년 2학기 1단원 [네 자리 수] 변형·오개념 Lv.1~2 (8종)
+   grades/g2/variants/2-2-u1-lv12.js · 2학년 2학기 1단원 [네 자리 수] 변형·오개념 Lv.1~2 (8종)
    - 선행 금지: 만(10000) 이상(정답·문제 범위), 네 자리 수 세로셈, ×·÷ 금지
    ========================================================= */
 (function (global) {
@@ -19,6 +19,14 @@
     if (t > 0) s += (t === 1 ? '' : DKO[t]) + '십';
     if (o > 0) s += DKO[o];
     return s;
+  }
+  function numJosa(n, pair) {
+    const ko = MathBank.ko;
+    if (ko && ko.j) return ko.j(n, pair);
+    const last = Math.abs(Number(n)) % 10;
+    const hasBatchim = [0, 1, 3, 6, 7, 8].indexOf(last) !== -1;
+    const parts = pair.split('/');
+    return hasBatchim ? parts[0] : parts[1];
   }
 
   MathBank.helpers.registerVariants('2-2-u1', [
@@ -59,7 +67,7 @@
           hints: [
             '가는 1000 모형 ' + th1 + '개, 100 모형 ' + h1 + '개, 10 모형 ' + t1 + '개, 1 모형 ' + o1 + '개로 ' + v1 + '이에요.',
             '나는 1000원 ' + Math.floor(v2 / 1000) + '장, 100원 ' + Math.floor((v2 % 1000) / 100) + '개, 10원 ' + Math.floor((v2 % 100) / 10) + '개로 ' + v2 + '이에요.',
-            v1 + '과 ' + v2 + '를 비교하면 더 큰 쪽은 ' + bigger + '예요.'
+            v1 + numJosa(v1, '과/와') + ' ' + v2 + numJosa(v2, '을/를') + ' 비교하면 더 큰 쪽은 ' + bigger + '예요.'
           ],
           explanation: '가는 ' + v1 + ', 나는 ' + v2 + '이므로 더 큰 쪽은 ' + bigger + '입니다.',
           parentTip: '천원 지폐와 동전 조합을 네 자리 수로 바꾼 뒤 천의 자리부터 차례로 비교하게 해 주세요.'
@@ -82,19 +90,19 @@
         return {
           fp: 'u22_1_v1_pt4_' + n + '_' + (askTh ? 'TH' : 'H'),
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l4',
-          prompt: '자릿값 표의 네 자리 수 <b>' + n + '</b>에서 숫자 <b>' + target + '</b>이 나타내는 값은 얼마인가요?',
-          speechText: n + '에서 숫자 ' + target + '이 나타내는 값은 얼마인가요?',
+          prompt: '자릿값 표의 네 자리 수 <b>' + n + '</b>에서 숫자 <b>' + target + '</b>' + numJosa(target, '이/가') + ' 나타내는 값은 얼마인가요?',
+          speechText: n + '에서 숫자 ' + target + numJosa(target, '이/가') + ' 나타내는 값은 얼마인가요?',
           visual: { type: 'place-table', rows: [{ digits: d.map(String) }] },
           inputType: 'choice',
           choices: choices,
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '숫자 ' + target + '이 어느 자리에 있는지 표에서 확인하세요.',
-            target + '은 ' + (askTh ? '천의 자리' : '백의 자리') + '에 있어요.',
+            '숫자 ' + target + numJosa(target, '이/가') + ' 어느 자리에 있는지 표에서 확인하세요.',
+            target + numJosa(target, '은/는') + ' ' + (askTh ? '천의 자리' : '백의 자리') + '에 있어요.',
             '따라서 나타내는 값은 ' + ans + '이에요.'
           ],
-          explanation: target + '은 ' + (askTh ? '천의 자리' : '백의 자리') + ' 숫자이므로 나타내는 값은 ' + ans + '입니다.',
+          explanation: target + numJosa(target, '은/는') + ' ' + (askTh ? '천의 자리' : '백의 자리') + ' 숫자이므로 나타내는 값은 ' + ans + '입니다.',
           parentTip: '같은 숫자라도 자리에 따라 값이 10배, 100배, 1000배 달라짐을 확인해 주세요.'
         };
       }
@@ -112,16 +120,17 @@
         const th = rng.int(2, 9);
         const t = rng.int(2, 9);
         const o = rng.int(1, 9);
-        const ans = th * 1000 + t * 10 + o; // hundreds = 0
+        const ans = th * 1000 + t * 10 + o;
         const word = read4D(ans);
         const wrongDrop = th * 100 + t * 10 + o;
         const wrongSwap = t !== o ? (th * 1000 + o * 10 + t) : (th * 1000 + t * 100 + o * 10);
         const choices = H.buildConceptChoices(rng, String(ans), [String(wrongDrop), String(wrongSwap), String(th * 1000 + t * 100 + o)]);
+        const jRago = [2, 4, 5, 9].indexOf(o) !== -1 ? '라고' : '이라고';
         return {
           fp: 'u22_1_v1_mz4_' + ans,
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l3',
-          prompt: H.withJosa(name, '이/가') + ' <b>"' + word + '"</b>을 숫자로 <b>' + wrongDrop + '</b>이라고 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
-          speechText: word + '을 숫자로 바르게 쓴 것은 어느 것인가요?',
+          prompt: H.withJosa(name, '이/가') + ' <b>"' + word + '"</b>' + numJosa(ans, '을/를') + ' 숫자로 <b>' + wrongDrop + '</b>' + jRago + ' 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
+          speechText: word + numJosa(ans, '을/를') + ' 숫자로 바르게 쓴 것은 어느 것인가요?',
           visual: { type: 'base10-4digit', th: th, h: 0, t: t, o: o },
           inputType: 'choice',
           choices: choices,
@@ -132,7 +141,7 @@
             '백의 자리가 비어 있으므로 0을 꼭 써야 네 자리 수가 돼요!',
             '따라서 ' + ans + '으로 써야 해요.'
           ],
-          explanation: word + '은 백의 자리가 0이므로 ' + ans + '으로 씁니다.',
+          explanation: word + numJosa(ans, '은/는') + ' 백의 자리가 0이므로 ' + ans + '으로 씁니다.',
           parentTip: '"칠천오십칠"에서 백의 자리 0을 빠뜨려 757로 쓰는 실수가 매우 흔합니다.'
         };
       }
@@ -157,19 +166,19 @@
         return {
           fp: 'u22_1_v1_c34_' + n3 + '_' + n4,
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l6',
-          prompt: H.withJosa(name, '이/가') + ' 맨 앞 숫자만 보고 <b>' + n3 + '</b>이 ' + n4 + '보다 크다고 말했습니다. <b>더 큰 수와 그 이유</b>가 바른 것은 어느 것인가요?',
-          speechText: n3 + '과 ' + n4 + ' 중에서 더 큰 수와 그 이유가 바른 것을 고르세요.',
-          visual: { type: 'compare-box', left: String(n3), right: String(n4) },
+          prompt: H.withJosa(name, '이/가') + ' 맨 앞 숫자만 보고 <b>' + n3 + '</b>' + numJosa(n3, '이/가') + ' ' + n4 + '보다 크다고 말했습니다. <b>더 큰 수와 그 이유</b>가 바른 것은 어느 것인가요?',
+          speechText: n3 + numJosa(n3, '과/와') + ' ' + n4 + ' 중에서 더 큰 수와 그 이유가 바른 것을 고르세요.',
+          visual: { type: 'formula-card', html: '<b>' + n3 + '</b> &nbsp;&nbsp;vs&nbsp;&nbsp; <b>' + n4 + '</b>' },
           inputType: 'choice',
           choices: choices,
           answer: n4 + ' (네 자리 수이므로)',
           answerDisplay: n4 + ' (네 자리 수이므로)',
           hints: [
             '수의 크기를 비교할 때는 먼저 몇 자리 수인지 자리 수부터 비교해요!',
-            n3 + '은 세 자리 수, ' + n4 + '은 네 자리 수예요.',
-            '자리 수가 더 많은 ' + n4 + '이 더 커요.'
+            n3 + numJosa(n3, '은/는') + ' 세 자리 수, ' + n4 + numJosa(n4, '은/는') + ' 네 자리 수예요.',
+            '자리 수가 더 많은 ' + n4 + numJosa(n4, '이/가') + ' 더 커요.'
           ],
-          explanation: '네 자리 수 ' + n4 + '은 세 자리 수 ' + n3 + '보다 자리 수가 많으므로 더 큽니다.',
+          explanation: '네 자리 수 ' + n4 + numJosa(n4, '은/는') + ' 세 자리 수 ' + n3 + '보다 자리 수가 많으므로 더 큽니다.',
           parentTip: '987과 1024처럼 맨 앞 숫자(9 vs 1)만 보고 틀리는 오개념을 "자리 수 먼저!" 원칙으로 교정해 주세요.'
         };
       }
@@ -229,10 +238,11 @@
         const wrong0 = '0' + others[0] + others[1] + others[2];
         const wrongSwap = others[0] * 1000 + others[1] * 100 + others[2];
         const choices = H.buildConceptChoices(rng, String(ans), [wrong0, String(wrongSwap), String(others[0] * 1000 + others[2] * 10 + others[1])]);
+        const jRago = [2, 4, 5, 9].indexOf(others[2]) !== -1 ? '라고' : '이라고';
         return {
           fp: 'u22_1_v2_zc4_' + others.join(''),
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l6',
-          prompt: H.withJosa(name, '이/가') + ' 수 카드 4장으로 가장 작은 네 자리 수를 <b>' + wrong0 + '</b>이라고 적어 틀렸습니다. 만들 수 있는 <b>가장 작은 네 자리 수</b>는 얼마인가요?',
+          prompt: H.withJosa(name, '이/가') + ' 수 카드 4장으로 가장 작은 네 자리 수를 <b>' + wrong0 + '</b>' + jRago + ' 적어 틀렸습니다. 만들 수 있는 <b>가장 작은 네 자리 수</b>는 얼마인가요?',
           speechText: '수 카드 4장을 모두 사용하여 만들 수 있는 가장 작은 네 자리 수는 얼마인가요?',
           visual: { type: 'digit-cards', cards: cards },
           inputType: 'choice',
@@ -241,10 +251,10 @@
           answerDisplay: String(ans),
           hints: [
             '네 자리 수의 천의 자리에는 0이 올 수 없어요!',
-            '0을 제외한 가장 작은 숫자 ' + others[0] + '을 천의 자리에 놓아요.',
-            '남은 0, ' + others[1] + ', ' + others[2] + '을 작은 순서대로 놓으면 ' + ans + '이에요.'
+            '0을 제외한 가장 작은 숫자 ' + others[0] + numJosa(others[0], '을/를') + ' 천의 자리에 놓아요.',
+            '남은 0, ' + others[1] + ', ' + others[2] + numJosa(others[2], '을/를') + ' 작은 순서대로 놓으면 ' + ans + '이에요.'
           ],
-          explanation: '천의 자리에 ' + others[0] + ', 백의 자리에 0, 십의 자리에 ' + others[1] + ', 일의 자리에 ' + others[2] + '을 놓아 ' + ans + '입니다.',
+          explanation: '천의 자리에 ' + others[0] + ', 백의 자리에 0, 십의 자리에 ' + others[1] + ', 일의 자리에 ' + others[2] + numJosa(others[2], '을/를') + ' 놓아 ' + ans + '입니다.',
           parentTip: '0 카드는 맨 앞(천의 자리)에는 못 오고, 두 번째(백의 자리)에 와야 가장 작은 수가 됩니다.'
         };
       }
@@ -312,19 +322,19 @@
         return {
           fp: 'u22_1_v2_ooo4_' + n,
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l4',
-          prompt: '네 자리 수 <b>' + n + '</b>을 나타낸 것 중에서 <b>다른 수</b>를 나타내는 것은 어느 것인가요?',
-          speechText: n + '을 나타낸 것 중에서 다른 수를 나타내는 것은 어느 것인가요?',
+          prompt: '네 자리 수 <b>' + n + '</b>' + numJosa(n, '을/를') + ' 나타낸 것 중에서 <b>다른 수</b>를 나타내는 것은 어느 것인가요?',
+          speechText: n + numJosa(n, '을/를') + ' 나타낸 것 중에서 다른 수를 나타내는 것은 어느 것인가요?',
           visual: { type: 'place-table', rows: [{ digits: d.map(String) }] },
           inputType: 'choice',
           choices: choices,
           answer: bad,
           answerDisplay: bad,
           hints: [
-            n + '은 백의 자리가 ' + h + ', 십의 자리가 ' + t + '이에요.',
-            '100이 ' + (h + 10) + '개이면 1000이 1개 더 생겨 ' + n + '과 같아요.',
+            n + numJosa(n, '은/는') + ' 백의 자리가 ' + h + ', 십의 자리가 ' + t + '이에요.',
+            '100이 ' + (h + 10) + '개이면 1000이 1개 더 생겨 ' + n + numJosa(n, '과/와') + ' 같아요.',
             '백의 자리와 십의 자리가 바뀐 보기를 찾아보세요.'
           ],
-          explanation: '"' + bad + '"는 ' + (th * 1000 + t * 100 + h * 10 + o) + '을 나타내므로 ' + n + '과 다릅니다.',
+          explanation: '"' + bad + '"는 ' + (th * 1000 + t * 100 + h * 10 + o) + numJosa(o, '을/를') + ' 나타내므로 ' + n + numJosa(n, '과/와') + ' 다릅니다.',
           parentTip: '네 자리 수를 한글 읽기, 자릿값 분해, 비표준 묶음과 비교해 보는 연습입니다.'
         };
       }

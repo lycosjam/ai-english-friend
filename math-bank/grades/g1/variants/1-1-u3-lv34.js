@@ -1,8 +1,6 @@
 /* =========================================================
-   js/variants/1-1-u3-lv34.js · 1학년 1학기 3단원 [덧셈과 뺄셈] 변형·오개념 확장 Lv.3~4 (5종)
+   grades/g1/variants/1-1-u3-lv34.js · 1학년 1학기 3단원 [덧셈과 뺄셈] 변형·오개념 확장 Lv.3~4 (5종)
    - 선행 금지: 받아올림·받아내림, 10이 넘는 계산 금지 (모든 수·합·답 0~9 범위)
-   - 구성: 기본변형(Lv1) 4종 + 유형변형(Lv2) 4종 + 응용변형(Lv3) 3종 + 심화변형(Lv4) 2종
-   - 오개념 진단 문항 5종 포함 (0 연산, 가르기 전체/부분 혼동, 왼쪽 빈칸, 등호 일방향, 역문장제)
    ========================================================= */
 (function (global) {
   'use strict';
@@ -74,18 +72,20 @@
         const ans = a + b;
         const trapAll = a + b + trap <= 9 ? a + b + trap : a + trap;
         const choices = H.buildNumChoices(rng, ans, [trapAll, a + trap, b + trap], { min: 1, max: 9, unit: '개' });
+        const pairTxt = H.withJosa(picked[0].name, '와/과') + ' ' + picked[2].name;
+        const jEun2 = H.withJosa(picked[2].name, '은/는').slice(picked[2].name.length);
         return {
           fp: 'u11_3_v3_ei_' + picked[0].kind + '_' + a + '_' + b + '_' + trap,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l10',
-          prompt: '바구니에 ' + picked[0].name + ' <b>' + a + '개</b>, ' + picked[1].name + ' <b>' + trap + '개</b>, ' + picked[2].name + ' <b>' + b + '개</b>가 있습니다. ' + H.withJosa(name, '이/가') + ' 구하려는 <b>' + picked[0].name + '와 ' + picked[2].name + '</b>는 모두 몇 개일까요?',
-          speechText: '바구니에 ' + picked[0].name + ' ' + a + '개, ' + picked[1].name + ' ' + trap + '개, ' + picked[2].name + ' ' + b + '개가 있습니다. ' + picked[0].name + '와 ' + picked[2].name + '는 모두 몇 개일까요?',
+          prompt: '바구니에 ' + picked[0].name + ' <b>' + a + '개</b>, ' + picked[1].name + ' <b>' + trap + '개</b>, ' + picked[2].name + ' <b>' + b + '개</b>가 있습니다. ' + H.withJosa(name, '이/가') + ' 구하려는 <b>' + pairTxt + '</b>' + jEun2 + ' 모두 몇 개일까요?',
+          speechText: '바구니에 ' + picked[0].name + ' ' + a + '개, ' + picked[1].name + ' ' + trap + '개, ' + picked[2].name + ' ' + b + '개가 있습니다. ' + pairTxt + jEun2 + ' 모두 몇 개일까요?',
           visual: {
             type: 'composite-pair',
-            layout: 'col',
+            layout: 'row',
             items: [
-              { label: picked[0].name + ' ' + a + '개', visual: { type: 'count-objects', kind: picked[0].kind, count: a, perRow: 5 } },
-              { label: picked[1].name + ' ' + trap + '개', visual: { type: 'count-objects', kind: picked[1].kind, count: trap, perRow: 5 } },
-              { label: picked[2].name + ' ' + b + '개', visual: { type: 'count-objects', kind: picked[2].kind, count: b, perRow: 5 } }
+              { label: picked[0].name + ' ' + a + '개', visual: { type: 'count-objects', kind: picked[0].kind, count: a, perRow: 4 } },
+              { label: picked[1].name + ' ' + trap + '개', visual: { type: 'count-objects', kind: picked[1].kind, count: trap, perRow: 4 } },
+              { label: picked[2].name + ' ' + b + '개', visual: { type: 'count-objects', kind: picked[2].kind, count: b, perRow: 4 } }
             ]
           },
           inputType: 'choice',
@@ -119,7 +119,7 @@
           fp: 'u11_3_v3_eq_' + big + '_' + small + '_' + it.kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l6',
           prompt: H.withJosa(names[0], '와/과') + ' ' + names[1] + '의 ' + it.name + ' 수가 <b>똑같아지려면</b> ' + H.withJosa(names[1], '은/는') + ' 몇 ' + it.unit + '를 더 받아야 할까요?',
-          speechText: names[0] + '와 ' + names[1] + '의 ' + it.name + ' 수가 똑같아지려면 ' + H.withJosa(names[1], '은/는') + ' 몇 ' + it.unit + '를 더 받아야 할까요?',
+          speechText: H.withJosa(names[0], '와/과') + ' ' + names[1] + '의 ' + it.name + ' 수가 똑같아지려면 ' + H.withJosa(names[1], '은/는') + ' 몇 ' + it.unit + '를 더 받아야 할까요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -138,7 +138,7 @@
             big + it.unit + '와 ' + small + it.unit + '의 차이를 구하면 돼요.',
             big + ' − ' + small + ' = ' + diff + it.unit + '를 더 받으면 똑같아져요.'
           ],
-          explanation: names[0] + '는 ' + big + it.unit + ', ' + names[1] + '는 ' + small + it.unit + '이므로 ' + big + ' − ' + small + ' = ' + diff + it.unit + '를 더 받아야 같습니다.',
+          explanation: H.withJosa(names[0], '은/는') + ' ' + big + it.unit + ', ' + H.withJosa(names[1], '은/는') + ' ' + small + it.unit + '이므로 ' + big + ' − ' + small + ' = ' + diff + it.unit + '를 더 받아야 같습니다.',
           parentTip: '부족한 양을 채워 똑같이 만드는 문제도 두 수의 차(뺄셈)로 해결할 수 있음을 알려 주세요.'
         };
       }

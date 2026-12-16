@@ -1,5 +1,5 @@
 /* =========================================================
-   js/bank-1-1-u5.js · 1학년 1학기 5단원 [50까지의 수] 문제은행
+   grades/g1/bank-1-1-u5.js · 1학년 1학기 5단원 [50까지의 수] 문제은행
    - 2022 개정 1-1 교과서(104~133쪽) & 수학익힘(65~82쪽) 100% 준수
    - 8개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 44종 파라미터 템플릿
    - 선행 금지: 50 초과의 수, 받아올림·받아내림 있는 계산, ×·÷ 금지
@@ -193,7 +193,7 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l1',
           sourceTag: '교과서 개념',
           prompt: ko.w(it.name, '이/가') + ' 모두 몇 ' + it.unit + '인지 세어 보세요.',
-          speechText: it.name + '가 모두 몇 ' + it.unit + '인지 세어 보세요.',
+          speechText: ko.w(it.name, '이/가') + ' 모두 몇 ' + it.unit + '인지 세어 보세요.',
           visual: visual,
           inputType: 'keypad',
           answer: '10',
@@ -231,7 +231,7 @@
           cands = ['구', '일영', '팔', '오'];
         } else {
           prompt = ko.w(it.name, '이/가') + ' 10' + it.unit + ' 있습니다. 수를 <b>고유어</b>로 바르게 읽은 것은?';
-          speech = it.name + '가 10개 있을 때, 10을 바르게 읽은 것을 골라 보세요.';
+          speech = ko.w(it.name, '이/가') + ' 10' + it.unit + ' 있을 때, 10을 바르게 읽은 것을 골라 보세요.';
           ans = '열';
           cands = ['아홉', '여덟', '일곱', '스물'];
         }
@@ -306,7 +306,7 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l1',
           sourceTag: '수학익힘 유형',
           prompt: ko.w(name, '이가/가') + ' ' + it.name + ' ' + a + it.unit + '를 모았는데 ' + add + it.unit + '를 더 받았습니다. 모두 몇 ' + it.unit + '일까요?',
-          speechText: name + '가 ' + it.name + ' ' + a + it.unit + '에 ' + add + it.unit + '를 더 받으면 모두 몇 ' + it.unit + '인가요?',
+          speechText: ko.w(name, '이가/가') + ' ' + it.name + ' ' + a + it.unit + '에 ' + add + it.unit + '를 더 받으면 모두 몇 ' + it.unit + '인가요?',
           visual: { type: 'ten-frame', filled: a, total: 10, kind: it.kind },
           inputType: 'keypad',
           answer: String(ans),
@@ -338,7 +338,7 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l1',
           sourceTag: '응용',
           prompt: ko.w(name, '이가/가') + ' 10칸 틀에 ' + it.name + ' ' + k + it.unit + '를 놓았습니다. <b>10' + it.unit + '</b>가 되려면 몇 ' + it.unit + '를 더 놓아야 할까요?',
-          speechText: '10칸 틀에 ' + it.name + '가 ' + k + it.unit + ' 놓여 있어요. 10' + it.unit + '가 되려면 몇 ' + it.unit + '를 더 놓아야 할까요?',
+          speechText: '10칸 틀에 ' + ko.w(it.name, '이/가') + ' ' + k + it.unit + ' 놓여 있어요. 10' + it.unit + '가 되려면 몇 ' + it.unit + '를 더 놓아야 할까요?',
           visual: { type: 'ten-frame', filled: k, total: 10, kind: it.kind },
           inputType: 'keypad',
           answer: String(ans),
@@ -413,10 +413,10 @@
           answerDisplay: ans,
           hints: [
             '10개씩 묶음 1개와 낱개 ' + o + '개이므로 ' + n + '이에요.',
-            n + '은 ' + ko.readNumber(n) + ' 또는 ' + ko.native(n) + '이라고 읽어요.',
+            ko.w(n, '은/는') + ' ' + ko.readNumber(n) + ' 또는 ' + ko.native(n) + '이라고 읽어요.',
             '정답은 ' + ans + '이에요!'
           ],
-          explanation: n + '은 ‘' + ko.readNumber(n) + '’ 또는 ‘' + ko.native(n) + '’이라고 읽습니다.',
+          explanation: ko.w(n, '은/는') + ' ‘' + ko.readNumber(n) + '’ 또는 ‘' + ko.native(n) + '’이라고 읽습니다.',
           parentTip: '11~19는 ‘십몇(한자어)’과 ‘열몇(고유어)’ 두 가지로 모두 읽을 수 있어야 합니다.'
         };
       }
@@ -435,8 +435,8 @@
           fp: 'u11_5_l2_ct_' + n + '_' + it.kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l2',
           sourceTag: '수학익힘 유형',
-          prompt: it.name + '을 10개씩 묶어 세어 보고, 모두 몇 ' + it.unit + '인지 써 보세요.',
-          speechText: it.name + '가 모두 몇 ' + it.unit + '인지 10개씩 묶어 세어 보세요.',
+          prompt: ko.w(it.name, '을/를') + ' 10개씩 묶어 세어 보고, 모두 몇 ' + it.unit + '인지 써 보세요.',
+          speechText: ko.w(it.name, '이/가') + ' 모두 몇 ' + it.unit + '인지 10개씩 묶어 세어 보세요.',
           visual: { type: 'count-objects', kind: it.kind, count: n, perRow: 5, size: 'sm' },
           inputType: 'keypad',
           answer: String(n),
@@ -467,18 +467,18 @@
             fp: 'u11_5_l2_fo_' + n + '_o',
             lessonId: (ctx && ctx.lessonId) || '1-1-u5-l2',
             sourceTag: '수학익힘 유형',
-            prompt: '<b>' + n + '</b>은 10개씩 묶음 1개와 낱개 <b>□</b>개입니다. □ 안에 알맞은 수를 구해 보세요.',
-            speechText: n + '은 10개씩 묶음 1개와 낱개 몇 개인가요?',
+            prompt: '<b>' + n + '</b>' + ko.j(n, '은/는') + ' 10개씩 묶음 1개와 낱개 <b>□</b>개입니다. □ 안에 알맞은 수를 구해 보세요.',
+            speechText: ko.w(n, '은/는') + ' 10개씩 묶음 1개와 낱개 몇 개인가요?',
             visual: { type: 'formula-card', html: '<b>' + n + '</b> = 10개씩 묶음 <b>1</b>개 + 낱개 <span class="inline-blank"></span>개' },
             inputType: 'keypad',
             answer: String(o),
             answerDisplay: String(o),
             hints: [
-              n + '은 10과 몇으로 이루어져 있나요?',
+              ko.w(n, '은/는') + ' 10과 몇으로 이루어져 있나요?',
               '십의 자리 1은 10개씩 묶음 1개를 뜻해요.',
               '낱개는 ' + o + '개예요!'
             ],
-            explanation: n + '은 10개씩 묶음 1개와 낱개 ' + o + '개입니다.',
+            explanation: ko.w(n, '은/는') + ' 10개씩 묶음 1개와 낱개 ' + o + '개입니다.',
             parentTip: '두 자리 수에서 앞 숫자는 10개씩 묶음 수, 뒤 숫자는 낱개 수임을 확인해 주세요.'
           };
         }
@@ -520,19 +520,19 @@
           fp: 'u11_5_l2_td_' + n1 + '_' + n2,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l2',
           sourceTag: '응용',
-          prompt: ko.w(pair[0], '은/는') + ' ' + it.name + '을 10개씩 1묶음과 낱개 ' + o1 + it.unit + ' 가지고 있고, ' + ko.w(pair[1], '은/는') + ' ' + n2 + it.unit + ' 가지고 있습니다. ' + ko.w(pair[0], '이가/가') + ' ' + pair[1] + '보다 몇 ' + it.unit + ' 더 많이 가지고 있나요?',
-          speechText: pair[0] + '는 10개씩 1묶음과 낱개 ' + o1 + it.unit + ', ' + pair[1] + '는 ' + n2 + it.unit + '를 가지고 있습니다. ' + pair[0] + '가 몇 ' + it.unit + ' 더 많나요?',
+          prompt: ko.w(pair[0], '은/는') + ' ' + ko.w(it.name, '을/를') + ' 10개씩 1묶음과 낱개 ' + o1 + it.unit + ' 가지고 있고, ' + ko.w(pair[1], '은/는') + ' ' + n2 + it.unit + ' 가지고 있습니다. ' + ko.w(pair[0], '이가/가') + ' ' + pair[1] + '보다 몇 ' + it.unit + ' 더 많이 가지고 있나요?',
+          speechText: ko.w(pair[0], '은/는') + ' 10개씩 1묶음과 낱개 ' + o1 + it.unit + ', ' + ko.w(pair[1], '은/는') + ' ' + n2 + it.unit + '를 가지고 있습니다. ' + ko.w(pair[0], '이가/가') + ' 몇 ' + it.unit + ' 더 많나요?',
           visual: { type: 'tens-ones', tens: 1, ones: o1, labels: true },
           inputType: 'keypad',
           answer: String(diff),
           answerDisplay: diff + it.unit,
           answerUnit: it.unit,
           hints: [
-            pair[0] + '가 가진 수는 10과 ' + o1 + '이므로 ' + n1 + it.unit + '예요.',
+            ko.w(pair[0], '이가/가') + ' 가진 수는 10과 ' + o1 + '이므로 ' + n1 + it.unit + '예요.',
             '둘 다 10개씩 묶음 1개는 같으니까 낱개만 비교하면 돼요!',
             o1 + ' − ' + o2 + ' = ' + diff + it.unit + ' 더 많아요!'
           ],
-          explanation: pair[0] + '는 ' + n1 + it.unit + ', ' + pair[1] + '는 ' + n2 + it.unit + '이므로 ' + pair[0] + '가 ' + diff + it.unit + ' 더 많이 가지고 있습니다.',
+          explanation: ko.w(pair[0], '은/는') + ' ' + n1 + it.unit + ', ' + ko.w(pair[1], '은/는') + ' ' + n2 + it.unit + '이므로 ' + ko.w(pair[0], '이가/가') + ' ' + diff + it.unit + ' 더 많이 가지고 있습니다.',
           parentTip: '10개씩 묶음이 같을 때는 낱개끼리만 빼서 차이를 쉽게 구할 수 있어요.'
         };
       }
@@ -579,6 +579,7 @@
         const o = rng.int(1, 9);
         const n = 10 + o;
         const mode = rng.pick(['whole', 'a', 'b']);
+        const ansVal = mode === 'whole' ? n : (mode === 'a' ? 10 : o);
         return {
           fp: 'u11_5_l3_tpw_' + n + '_' + mode,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l3',
@@ -592,14 +593,14 @@
             b: mode === 'b' ? null : o
           },
           inputType: 'keypad',
-          answer: String(mode === 'whole' ? n : (mode === 'a' ? 10 : o)),
-          answerDisplay: String(mode === 'whole' ? n : (mode === 'a' ? 10 : o)),
+          answer: String(ansVal),
+          answerDisplay: String(ansVal),
           hints: [
             '십몇은 10과 낱개로 이루어져 있어요.',
-            mode === 'whole' ? '10과 ' + o + '을 모으면 얼마일까요?' : n + '을 10과 낱개로 갈라 보세요.',
-            '정답은 ' + (mode === 'whole' ? n : (mode === 'a' ? 10 : o)) + '이에요!'
+            mode === 'whole' ? '10과 ' + o + '을 모으면 얼마일까요?' : ko.w(n, '을/를') + ' 10과 낱개로 갈라 보세요.',
+            '정답은 ' + ansVal + '이에요!'
           ],
-          explanation: '10과 ' + o + '을 모으면 ' + n + '이 되고, ' + n + '을 가르면 10과 ' + o + '이 됩니다.',
+          explanation: '10과 ' + o + '을 모으면 ' + n + '이 되고, ' + ko.w(n, '을/를') + ' 가르면 10과 ' + o + '이 됩니다.',
           parentTip: '10과 낱개로의 가르기·모으기는 앞으로 배울 받아올림 덧셈의 바탕이 됩니다.'
         };
       }
@@ -679,7 +680,7 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            n + '은 10과 ' + o + '으로 가를 수 있어요.',
+            ko.w(n, '은/는') + ' 10과 ' + o + '으로 가를 수 있어요.',
             '모으기와 가르기를 떠올려 보세요.',
             '정답은 ' + ans + '이에요!'
           ],
@@ -698,8 +699,8 @@
         const name = rng.pick(NAMES);
         const it = rng.pick(ITEMS);
         const a = rng.int(3, 8);
-        const b = 10 - a; // 2..7
-        const c = rng.int(1, 9 - b); // b + c <= 9 (받아올림 없음)
+        const b = 10 - a;
+        const c = rng.int(1, 9 - b);
         const ans = b + c;
         return {
           fp: 'u11_5_l3_2s_' + a + '_' + c + '_' + it.kind,
@@ -879,8 +880,8 @@
           fp: 'u11_5_l4_bs_t_' + t + '_' + it.kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l4',
           sourceTag: '수학익힘 유형',
-          prompt: ko.w(name, '이가/가') + ' ' + it.name + '을 10' + it.unit + '씩 <b>' + t + '상자</b> 가지고 있습니다. ' + ko.w(it.name, '은/는') + ' 모두 몇 ' + it.unit + '일까요?',
-          speechText: it.name + '을 10' + it.unit + '씩 ' + t + '상자 가지고 있으면 모두 몇 ' + it.unit + '인가요?',
+          prompt: ko.w(name, '이가/가') + ' ' + ko.w(it.name, '을/를') + ' 10' + it.unit + '씩 <b>' + t + '상자</b> 가지고 있습니다. ' + ko.w(it.name, '은/는') + ' 모두 몇 ' + it.unit + '일까요?',
+          speechText: ko.w(it.name, '을/를') + ' 10' + it.unit + '씩 ' + t + '상자 가지고 있으면 모두 몇 ' + it.unit + '인가요?',
           visual: { type: 'tens-ones', tens: t, ones: 0, labels: false },
           inputType: 'keypad',
           answer: String(total),
@@ -914,8 +915,8 @@
             fp: 'u11_5_l4_tsd_s_' + t1 + '_' + t2,
             lessonId: (ctx && ctx.lessonId) || '1-1-u5-l4',
             sourceTag: '응용',
-            prompt: ko.w(pair[0], '은/는') + ' ' + it.name + '을 10개씩 ' + t1 + '묶음, ' + ko.w(pair[1], '은/는') + ' 10개씩 ' + t2 + '묶음 가지고 있습니다. 두 사람이 가진 ' + ko.w(it.name, '은/는') + ' 모두 몇 ' + it.unit + '일까요?',
-            speechText: pair[0] + '는 10개씩 ' + t1 + '묶음, ' + pair[1] + '는 ' + t2 + '묶음을 가지고 있습니다. 모두 몇 ' + it.unit + '인가요?',
+            prompt: ko.w(pair[0], '은/는') + ' ' + ko.w(it.name, '을/를') + ' 10개씩 ' + t1 + '묶음, ' + ko.w(pair[1], '은/는') + ' 10개씩 ' + t2 + '묶음 가지고 있습니다. 두 사람이 가진 ' + ko.w(it.name, '은/는') + ' 모두 몇 ' + it.unit + '일까요?',
+            speechText: ko.w(pair[0], '은/는') + ' 10개씩 ' + t1 + '묶음, ' + ko.w(pair[1], '은/는') + ' ' + t2 + '묶음을 가지고 있습니다. 모두 몇 ' + it.unit + '인가요?',
             visual: { type: 'tens-ones', tens: t1 + t2, ones: 0, labels: true },
             inputType: 'keypad',
             answer: String(ans),
@@ -938,8 +939,15 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l4',
           sourceTag: '응용',
           prompt: ko.w(pair[0], '은/는') + ' ' + it.name + ' ' + (t1 * 10) + it.unit + ', ' + ko.w(pair[1], '은/는') + ' ' + (t2 * 10) + it.unit + '를 가지고 있습니다. ' + ko.w(pair[0], '이가/가') + ' ' + pair[1] + '보다 몇 ' + it.unit + ' 더 많이 가지고 있나요?',
-          speechText: pair[0] + '는 ' + (t1 * 10) + it.unit + ', ' + pair[1] + '는 ' + (t2 * 10) + it.unit + '를 가지고 있습니다. ' + pair[0] + '가 몇 ' + it.unit + ' 더 많나요?',
-          visual: { type: 'compare-box', left: String(t1 * 10), right: String(t2 * 10) },
+          speechText: ko.w(pair[0], '은/는') + ' ' + (t1 * 10) + it.unit + ', ' + ko.w(pair[1], '은/는') + ' ' + (t2 * 10) + it.unit + '를 가지고 있습니다. ' + ko.w(pair[0], '이가/가') + ' 몇 ' + it.unit + ' 더 많나요?',
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: pair[0], value: t1 * 10, text: (t1 * 10) + it.unit },
+              { label: pair[1], value: t2 * 10, text: (t2 * 10) + it.unit }
+            ],
+            diff: { fromIdx: 0, toIdx: 1, label: '? ' + it.unit + ' 더 많음' }
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + it.unit,
@@ -953,8 +961,7 @@
           parentTip: '몇십끼리의 차이는 10개씩 묶음 수의 차이로 생각하면 간단합니다.'
         };
       }
-    }
-,
+    },
 
     /* ==================== L5: 50까지의 수를 세어 볼까요 (몇십몇) ==================== */
     {
@@ -1002,13 +1009,13 @@
         const sw = o * 10 + t;
         const c1 = useNative ? ko.native(t * 10 + (o === 9 ? 8 : o + 1)) : ko.readNumber(t * 10 + (o === 9 ? 8 : o + 1));
         const c2 = useNative ? ko.native(t * 10 + (o === 1 ? 2 : o - 1)) : ko.readNumber(t * 10 + (o === 1 ? 2 : o - 1));
-        const c3 = (sw <= 99 && sw !== n) ? (useNative ? ko.native(sw) : ko.readNumber(sw)) : (useNative ? (ko.readNumber(t) + ko.native(o)) : (ko.readNumber(t) + ko.readNumber(o)));
+        const c3 = (sw <= 50 && sw !== n) ? (useNative ? ko.native(sw) : ko.readNumber(sw)) : (useNative ? (ko.readNumber(t) + ko.native(o)) : (ko.readNumber(t) + ko.readNumber(o)));
         return {
           fp: 'u11_5_l5_rd_' + n + '_' + (useNative ? 'nat' : 'sin'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l5',
           sourceTag: '교과서 개념',
           prompt: '모형이 나타내는 수(<b>' + n + '</b>)를 바르게 읽은 것은 어느 것인가요?',
-          speechText: n + '을 바르게 읽은 것을 골라 보세요.',
+          speechText: ko.w(n, '을/를') + ' 바르게 읽은 것을 골라 보세요.',
           visual: { type: 'tens-ones', tens: t, ones: o, labels: true },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [c1, c2, c3]),
@@ -1016,10 +1023,10 @@
           answerDisplay: ans,
           hints: [
             '10개씩 묶음 ' + t + '개는 ' + (t * 10) + ', 낱개는 ' + o + '개예요.',
-            n + '은 ' + ko.readNumber(n) + ' 또는 ' + ko.native(n) + '이라고 읽어요.',
+            ko.w(n, '은/는') + ' ' + ko.readNumber(n) + ' 또는 ' + ko.native(n) + '이라고 읽어요.',
             '정답은 ' + ans + '이에요!'
           ],
-          explanation: n + '은 ‘' + ko.readNumber(n) + '’ 또는 ‘' + ko.native(n) + '’이라고 읽습니다.',
+          explanation: ko.w(n, '은/는') + ' ‘' + ko.readNumber(n) + '’ 또는 ‘' + ko.native(n) + '’이라고 읽습니다.',
           parentTip: '‘이십사 / 스물넷’처럼 한자어 읽기와 고유어 읽기를 짝지어 말해 보게 하세요.'
         };
       }
@@ -1040,18 +1047,18 @@
             fp: 'u11_5_l5_dc_t_' + n,
             lessonId: (ctx && ctx.lessonId) || '1-1-u5-l5',
             sourceTag: '수학익힘 유형',
-            prompt: '<b>' + n + '</b>은 10개씩 묶음 <b>□</b>개와 낱개 ' + o + '개입니다. □ 안에 알맞은 수를 구해 보세요.',
-            speechText: n + '은 10개씩 묶음 몇 개와 낱개 ' + o + '개인가요?',
+            prompt: '<b>' + n + '</b>' + ko.j(n, '은/는') + ' 10개씩 묶음 <b>□</b>개와 낱개 ' + o + '개입니다. □ 안에 알맞은 수를 구해 보세요.',
+            speechText: ko.w(n, '은/는') + ' 10개씩 묶음 몇 개와 낱개 ' + o + '개인가요?',
             visual: { type: 'formula-card', html: '<b>' + n + '</b> = 10개씩 묶음 <span class="inline-blank"></span>개 + 낱개 <b>' + o + '</b>개' },
             inputType: 'keypad',
             answer: String(t),
             answerDisplay: String(t),
             hints: [
-              n + '은 ' + (t * 10) + '과 ' + o + '으로 이루어져 있어요.',
+              ko.w(n, '은/는') + ' ' + (t * 10) + '과 ' + o + '으로 이루어져 있어요.',
               (t * 10) + '은 10개씩 묶음이 몇 개일까요?',
               '정답은 ' + t + '예요!'
             ],
-            explanation: n + '은 10개씩 묶음 ' + t + '개와 낱개 ' + o + '개입니다.',
+            explanation: ko.w(n, '은/는') + ' 10개씩 묶음 ' + t + '개와 낱개 ' + o + '개입니다.',
             parentTip: '두 자리 수의 앞 숫자는 10개씩 묶음의 수, 뒤 숫자는 낱개의 수입니다.'
           };
         }
@@ -1059,8 +1066,8 @@
           fp: 'u11_5_l5_dc_o_' + n,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l5',
           sourceTag: '수학익힘 유형',
-          prompt: '<b>' + n + '</b>은 10개씩 묶음 ' + t + '개와 낱개 <b>□</b>개입니다. □ 안에 알맞은 수를 구해 보세요.',
-          speechText: n + '은 10개씩 묶음 ' + t + '개와 낱개 몇 개인가요?',
+          prompt: '<b>' + n + '</b>' + ko.j(n, '은/는') + ' 10개씩 묶음 ' + t + '개와 낱개 <b>□</b>개입니다. □ 안에 알맞은 수를 구해 보세요.',
+          speechText: ko.w(n, '은/는') + ' 10개씩 묶음 ' + t + '개와 낱개 몇 개인가요?',
           visual: { type: 'formula-card', html: '<b>' + n + '</b> = 10개씩 묶음 <b>' + t + '</b>개 + 낱개 <span class="inline-blank"></span>개' },
           inputType: 'keypad',
           answer: String(o),
@@ -1070,7 +1077,7 @@
             '남은 낱개는 몇 개일까요?',
             '정답은 ' + o + '예요!'
           ],
-          explanation: n + '은 10개씩 묶음 ' + t + '개와 낱개 ' + o + '개입니다.',
+          explanation: ko.w(n, '은/는') + ' 10개씩 묶음 ' + t + '개와 낱개 ' + o + '개입니다.',
           parentTip: '수를 묶음과 낱개로 분해해 말하는 연습을 자주 해 주세요.'
         };
       }
@@ -1079,7 +1086,7 @@
       id: 'u11_5_lv2_l5_count_groups',
       lessonIds: ['1-1-u5-l5'],
       level: 2,
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       printWeight: 1.7,
       generate: function (rng, ctx) {
         const it = rng.pick(ITEMS);
@@ -1090,8 +1097,8 @@
           fp: 'u11_5_l5_cg_' + n + '_' + it.kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l5',
           sourceTag: '수학익힘 유형',
-          prompt: it.name + '을 10개씩 묶어 세어 보고, 모두 몇 ' + it.unit + '인지 써 보세요.',
-          speechText: it.name + '가 모두 몇 ' + it.unit + '인지 10개씩 묶어 세어 보세요.',
+          prompt: ko.w(it.name, '을/를') + ' 10개씩 묶어 세어 보고, 모두 몇 ' + it.unit + '인지 써 보세요.',
+          speechText: ko.w(it.name, '이/가') + ' 모두 몇 ' + it.unit + '인지 10개씩 묶어 세어 보세요.',
           visual: { type: 'count-objects', kind: it.kind, count: n, perRow: 10, size: 'sm' },
           inputType: 'keypad',
           answer: String(n),
@@ -1116,7 +1123,7 @@
       generate: function (rng, ctx) {
         const t = rng.int(1, 3);
         const o = rng.int(11, 19);
-        const ans = t * 10 + o; // 21..49
+        const ans = t * 10 + o;
         return {
           fp: 'u11_5_l5_rg_' + t + '_' + o,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l5',
@@ -1147,19 +1154,19 @@
       printWeight: 1.5,
       generate: function (rng, ctx) {
         const isMore = rng.bool();
-        const n = isMore ? rng.int(15, 49) : rng.int(12, 50);
-        const ans = isMore ? n + 1 : n - 1;
-        const cells = isMore ? [n - 1, n, null] : [null, n, n + 1];
-        const blankIdx = isMore ? 2 : 0;
-        if (!isMore && n === 50) {
-          cells[2] = 50;
-          cells[1] = 49;
-          cells[0] = null;
-          // keep consistent: if n === 50, use [48, null, 50]? Better keep n in 12..49 for [null, n, n+1]
-        }
-        const safeN = isMore ? rng.int(15, 49) : rng.int(12, 49);
+        const safeN = isMore ? rng.int(15, 49) : rng.int(12, 50);
         const safeAns = isMore ? safeN + 1 : safeN - 1;
-        const safeCells = isMore ? [safeN - 1, safeN, null] : [null, safeN, safeN + 1];
+        let safeCells, blankIdx;
+        if (isMore) {
+          safeCells = [safeN - 1, safeN, null];
+          blankIdx = 2;
+        } else if (safeN === 50) {
+          safeCells = [48, null, 50];
+          blankIdx = 1;
+        } else {
+          safeCells = [null, safeN, safeN + 1];
+          blankIdx = 0;
+        }
         return {
           fp: 'u11_5_l6_ml1_' + (isMore ? 'p' : 'm') + '_' + safeN,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l6',
@@ -1176,7 +1183,7 @@
             '정답은 ' + safeAns + '이에요!'
           ],
           explanation: safeN + '보다 1만큼 더 ' + (isMore ? '큰' : '작은') + ' 수는 ' + safeAns + '입니다.',
-          parentTip: '특히 19→20, 29→30, 39→40처럼 10의 자리가 바뀌는 경계를 집중 연습해 주세요.'
+          parentTip: '특히 19→20, 29→30, 39→40, 49→50처럼 10의 자리가 바뀌는 경계를 집중 연습해 주세요.'
         };
       }
     },
@@ -1290,7 +1297,15 @@
           sourceTag: '응용',
           prompt: '<b>' + a + '</b>보다 크고 <b>' + b + '</b>보다 작은 수는 모두 몇 개일까요?',
           speechText: a + '보다 크고 ' + b + '보다 작은 수는 모두 몇 개인가요?',
-          visual: { type: 'clue-box', title: '수의 순서', clues: [a + '보다 큰 수', b + '보다 작은 수'] },
+          visual: {
+            type: 'number-line',
+            ticks: [
+              { label: String(a), highlight: true },
+              { blank: true, placeholder: '?' },
+              { label: String(b), highlight: true }
+            ],
+            jumps: [{ fromIdx: 0, toIdx: 2, label: '사이' }]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + '개',
@@ -1332,9 +1347,9 @@
           hints: [
             '먼저 10개씩 묶음(십의 자리)을 비교해요.',
             Math.floor(a / 10) === Math.floor(b / 10) ? '묶음 수가 같으므로 낱개(일의 자리)를 비교해요.' : '묶음 수가 더 많은 쪽이 큰 수예요.',
-            (a > b ? a + '이 ' + b + '보다 크므로 >' : a + '이 ' + b + '보다 작으므로 <') + '예요!'
+            (a > b ? ko.w(a, '이/가') + ' ' + b + '보다 크므로 >' : ko.w(a, '이/가') + ' ' + b + '보다 작으므로 <') + '예요!'
           ],
-          explanation: a + (a > b ? '이 ' : '이 ') + b + '보다 ' + (a > b ? '크므로 ' : '작으므로 ') + a + ' ' + ans + ' ' + b + '입니다.',
+          explanation: ko.w(a, '이/가') + ' ' + b + '보다 ' + (a > b ? '크므로 ' : '작으므로 ') + a + ' ' + ans + ' ' + b + '입니다.',
           parentTip: '부등호의 벌어진 쪽이 항상 더 큰 수를 향한다는 것을 기억하게 해 주세요.'
         };
       }
@@ -1376,7 +1391,7 @@
       id: 'u11_5_lv2_l7_compare_bundles',
       lessonIds: ['1-1-u5-l7'],
       level: 2,
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       printWeight: 1.6,
       generate: function (rng, ctx) {
         const t = rng.int(2, 4);
@@ -1385,7 +1400,7 @@
         let b = rng.int(15, 50);
         while (b === a) b = rng.int(15, 50);
         const bundleLeft = rng.bool();
-        const bundleText = '10개씩 묶음 ' + t + '개와 낱개 ' + o + '개';
+        const bundleText = '10묶음 ' + t + '개와 낱개 ' + o + '개';
         const leftTxt = bundleLeft ? bundleText : String(b);
         const rightTxt = bundleLeft ? String(b) : bundleText;
         const leftVal = bundleLeft ? a : b;
@@ -1403,8 +1418,8 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            '‘10개씩 묶음 ' + t + '개와 낱개 ' + o + '개’는 얼마인지 먼저 구해요.',
-            '‘10개씩 묶음 ' + t + '개와 낱개 ' + o + '개’는 ' + a + '이에요.',
+            '‘' + bundleText + '’는 얼마인지 먼저 구해요.',
+            '‘' + bundleText + '’는 ' + a + '이에요.',
             leftVal + ' ' + ans + ' ' + rightVal + '이에요!'
           ],
           explanation: '10개씩 묶음 ' + t + '개와 낱개 ' + o + '개는 ' + a + '이므로 ' + leftVal + ' ' + ans + ' ' + rightVal + '입니다.',
@@ -1571,11 +1586,11 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            n + '은 10개씩 묶음이 몇 개이고 낱개가 몇 개인지 생각해 보세요.',
-            n + '은 10개씩 ' + t + '묶음과 낱개 ' + o + '개예요.',
+            ko.w(n, '은/는') + ' 10개씩 묶음이 몇 개이고 낱개가 몇 개인지 생각해 보세요.',
+            ko.w(n, '은/는') + ' 10개씩 ' + t + '묶음과 낱개 ' + o + '개예요.',
             t + '상자가 되고 ' + o + it.unit + '가 남아요!'
           ],
-          explanation: n + '은 10개씩 ' + t + '묶음과 낱개 ' + o + '개이므로 ' + t + '상자가 되고 ' + o + it.unit + '가 남습니다.',
+          explanation: ko.w(n, '은/는') + ' 10개씩 ' + t + '묶음과 낱개 ' + o + '개이므로 ' + t + '상자가 되고 ' + o + it.unit + '가 남습니다.',
           parentTip: '‘10개씩 몇 상자’는 십의 자리, ‘남는 개수’는 일의 자리와 바로 연결됩니다.'
         };
       }
@@ -1599,19 +1614,12 @@
           fp: 'u11_5_l8_sc_' + (askMost ? 'm' : 'l') + '_' + vals.join('-') + '_' + ans,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l8',
           sourceTag: '수학익힘 유형',
-          prompt: ko.w(pickedNames[0], '은/는') + ' ' + it.name + '을 <b>' + vals[0] + it.unit + '</b>, ' +
-            ko.w(pickedNames[1], '은/는') + ' <b>' + vals[1] + it.unit + '</b>, ' +
-            ko.w(pickedNames[2], '은/는') + ' <b>' + vals[2] + it.unit + '</b> 모았습니다. 가장 ' +
-            (askMost ? '많이' : '적게') + ' 모은 사람은 누구일까요?',
-          speechText: pickedNames[0] + '는 ' + vals[0] + it.unit + ', ' + pickedNames[1] + '는 ' + vals[1] + it.unit + ', ' + pickedNames[2] + '는 ' + vals[2] + it.unit + ' 모았습니다. 가장 ' + (askMost ? '많이' : '적게') + ' 모은 사람은 누구인가요?',
+          prompt: '세 친구가 모은 ' + it.name + '의 수입니다. 가장 ' + (askMost ? '많이' : '적게') + ' 모은 사람은 누구일까요?',
+          speechText: ko.w(pickedNames[0], '은/는') + ' ' + vals[0] + it.unit + ', ' + ko.w(pickedNames[1], '은/는') + ' ' + vals[1] + it.unit + ', ' + ko.w(pickedNames[2], '은/는') + ' ' + vals[2] + it.unit + ' 모았습니다. 가장 ' + (askMost ? '많이' : '적게') + ' 모은 사람은 누구인가요?',
           visual: {
-            type: 'clue-box',
-            title: '모은 ' + it.name + ' 수',
-            clues: [
-              pickedNames[0] + ': ' + vals[0] + it.unit,
-              pickedNames[1] + ': ' + vals[1] + it.unit,
-              pickedNames[2] + ': ' + vals[2] + it.unit
-            ]
+            type: 'info-table',
+            headers: ['이름', pickedNames[0], pickedNames[1], pickedNames[2]],
+            rows: [['모은 ' + it.name, vals[0] + it.unit, vals[1] + it.unit, vals[2] + it.unit]]
           },
           inputType: 'choice',
           choices: rng.shuffle(pickedNames),
@@ -1638,15 +1646,15 @@
         const it = rng.pick(ITEMS);
         const t = rng.int(2, 4);
         const o = rng.int(4, 9);
-        const give = rng.int(1, o - 1); // 받아내림 없음
+        const give = rng.int(1, o - 1);
         const total = t * 10 + o;
         const ans = total - give;
         return {
           fp: 'u11_5_l8_2s_' + total + '_' + give,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l8',
           sourceTag: '응용',
-          prompt: ko.w(name, '이가/가') + ' ' + it.name + '을 10개씩 <b>' + t + '묶음</b>과 낱개 <b>' + o + it.unit + '</b> 가지고 있었습니다. 친구에게 <b>' + give + it.unit + '</b>를 주었다면 남은 ' + ko.w(it.name, '은/는') + ' 모두 몇 ' + it.unit + '일까요?',
-          speechText: name + '가 ' + it.name + '을 10개씩 ' + t + '묶음과 낱개 ' + o + it.unit + ' 가지고 있다가 친구에게 ' + give + it.unit + '를 주면 남은 것은 몇 ' + it.unit + '인가요?',
+          prompt: ko.w(name, '이가/가') + ' ' + ko.w(it.name, '을/를') + ' 10개씩 <b>' + t + '묶음</b>과 낱개 <b>' + o + it.unit + '</b> 가지고 있었습니다. 친구에게 <b>' + give + it.unit + '</b>를 주었다면 남은 ' + ko.w(it.name, '은/는') + ' 모두 몇 ' + it.unit + '일까요?',
+          speechText: ko.w(name, '이가/가') + ' ' + ko.w(it.name, '을/를') + ' 10개씩 ' + t + '묶음과 낱개 ' + o + it.unit + ' 가지고 있다가 친구에게 ' + give + it.unit + '를 주면 남은 것은 몇 ' + it.unit + '인가요?',
           visual: { type: 'tens-ones', tens: t, ones: o, labels: true },
           inputType: 'keypad',
           answer: String(ans),
@@ -1671,18 +1679,15 @@
       layoutWidth: 'half',
       printWeight: 2.6,
       generate: function (rng, ctx) {
-        // 4장의 수 카드 중 딱 한 쌍만 합이 10이 되도록 구성
+        // 4장의 수 카드 중 딱 한 쌍만 합이 10이고, 남은 두 카드의 합은 9 이하(받아올림 없음)
         const a = rng.int(1, 4);
-        const b = 10 - a; // 6..9
-        // 나머지 두 카드 c, d는 합이 10이 아니며 a,b와도 합이 10이 되지 않게 선택
-        const candPool = [1, 2, 3, 4, 5, 6, 7, 8, 9].filter(function (x) {
-          return x !== a && x !== b && x !== 5;
+        const b = 10 - a;
+        const smallPool = [1, 2, 3, 4].filter(function (x) { return x !== a; });
+        const c = rng.pick(smallPool);
+        const restPool = [1, 2, 3, 4, 6, 7, 8].filter(function (x) {
+          return x !== a && x !== b && x !== c && (c + x) <= 9;
         });
-        const c = rng.pick(candPool);
-        const candPool2 = candPool.filter(function (x) {
-          return x !== c && x + c !== 10;
-        });
-        const d = rng.pick(candPool2);
+        const d = rng.pick(restPool);
         const cards = rng.shuffle([a, b, c, d]);
         const ans = c + d;
         return {
@@ -1712,12 +1717,10 @@
       layoutWidth: 'half',
       printWeight: 2.6,
       generate: function (rng, ctx) {
-        // 3장의 카드 중 2장을 골라 50보다 작은 가장 큰 두 자리 수 만들기
         const tensCand = rng.int(1, 4);
         const restPool = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9].filter(function (x) { return x !== tensCand; });
         const others = rng.sample(restPool, 2);
         const cards = rng.shuffle([tensCand, others[0], others[1]]);
-        // 가능한 모든 2자리 수 중 < 50 인 최댓값 계산
         let best = 0;
         for (let i = 0; i < 3; i++) {
           for (let j = 0; j < 3; j++) {
@@ -1758,8 +1761,6 @@
         const d = rng.int(1, 8);
         const isGreater = rng.bool();
         const cmpNum = t * 10 + d;
-        // t□ > t d => □ in (d+1 .. 9), count = 9 - d
-        // t□ < t d => □ in (0 .. d-1), count = d
         const ans = isGreater ? (9 - d) : d;
         const symHtml = isGreater ? '&gt;' : '&lt;';
         const listStr = isGreater
@@ -1794,13 +1795,13 @@
       printWeight: 2.7,
       generate: function (rng, ctx) {
         const t = rng.int(2, 4);
-        const o = rng.int(2, 8);
+        const clueMode = rng.pick(['sum', 'neighbor']);
+        // 받아올림 없는 한 자리 덧셈 범위 유지: sum 모드일 때 t + o <= 9
+        const o = clueMode === 'sum' ? rng.int(2, 9 - t) : rng.int(2, 8);
         const n = t * 10 + o;
         const low = t * 10;
         const high = (t + 1) * 10;
-        const diff = o - t; // could be negative, zero, positive
         const sum = t + o;
-        const clueMode = rng.pick(['sum', 'neighbor']);
         const clue3 = clueMode === 'sum'
           ? '십의 자리 숫자와 일의 자리 숫자를 더하면 <b>' + sum + '</b>입니다.'
           : '낱개는 ' + (o - 1) + '보다 1만큼 더 <b>큰</b> 수입니다.';

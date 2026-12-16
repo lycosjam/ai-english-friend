@@ -1,6 +1,7 @@
 /* =========================================================
-   js/variants/2-2-u4-lv12.js · 2학년 2학기 4단원 [시각과 시간] 변형·오개념 Lv.1~2 (8종)
-   - 선행 금지: 초(seconds), 윤년(2월 29일), ÷ 기호 절대 금지
+   grades/g2/variants/2-2-u4-lv12.js · 2학년 2학기 4단원 [시각과 시간] 변형·오개념 Lv.1~2 (8종)
+   - 8차시 체계(l1~l8) lessonIds 정확 동기화
+   - 선행 금지: 초(seconds), 윤년, ÷ 기호 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -11,7 +12,7 @@
     /* ==================== Lv.1 기본변형 (4종) ==================== */
     {
       id: 'u22_4_v1_repr_clock_sector',
-      lessonIds: ['2-2-u4-l3', '2-2-u4-l4'],
+      lessonIds: ['2-2-u4-l4', '2-2-u4-l5'],
       level: 1,
       patternType: 'repr-switch',
       layoutWidth: 'half',
@@ -23,7 +24,7 @@
         const choices = H.buildNumChoices(rng, dur, [dur / 5, dur + 5, Math.max(5, dur - 5)], { min: 5, max: 55, unit: '분' });
         return {
           fp: 'u22_4_v1_cs_' + h + '_' + m1 + '_' + dur,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
           prompt: '시계의 색칠된 부분만큼 긴바늘이 움직였습니다. <b>' + h + '시 ' + m1 + '분</b>부터 <b>' + h + '시 ' + m2 + '분</b>까지 걸린 시간은 몇 분인가요?',
           speechText: h + '시 ' + m1 + '분부터 ' + h + '시 ' + m2 + '분까지 걸린 시간은 몇 분인가요?',
           visual: {
@@ -64,7 +65,7 @@
         ]);
         return {
           fp: 'u22_4_v1_c2d_' + h + '_' + m,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l1',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l2',
           prompt: '바늘시계가 가리키는 시각을 디지털 시계로 바르게 나타낸 것은 어느 것인가요?',
           speechText: '바늘시계가 가리키는 시각을 디지털 시계로 바르게 나타낸 것은 어느 것인가요?',
           visual: { type: 'clock-diag', h: h, m: m, mode: 'normal' },
@@ -158,7 +159,7 @@
     /* ==================== Lv.2 유형변형 (4종) ==================== */
     {
       id: 'u22_4_v2_misc_min_before',
-      lessonIds: ['2-2-u4-l2'],
+      lessonIds: ['2-2-u4-l3'],
       level: 2,
       misconception: true,
       misconceptionCode: 'MIN_BEFORE_SAME_H',
@@ -175,7 +176,7 @@
         const choices = H.buildConceptChoices(rng, ans, [wrongSameH, nextH + '시 ' + m + '분 전', h + '시 ' + m + '분 전']);
         return {
           fp: 'u22_4_v2_mb_' + h + '_' + beforeMin,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
           prompt: '시계는 <b>' + h + '시 ' + m + '분</b>을 가리키고 있습니다. ' + H.withJosa(name, '이/가') + ' 이것을 <b>' + wrongSameH + '</b>이라고 잘못 읽었습니다. "~분 전"으로 바르게 읽은 것은 어느 것인가요?',
           speechText: h + '시 ' + m + '분을 몇 시 몇 분 전으로 바르게 읽은 것은 어느 것인가요?',
           visual: { type: 'clock-diag', h: h, m: m, mode: 'normal' },
@@ -213,7 +214,7 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
           prompt: H.withJosa(name, '이/가') + ' <b>' + h + '시간 ' + m + '분</b>을 <b>' + wrong100 + '분</b>이라고 잘못 바꾸었습니다. 분으로 바르게 나타낸 것은 얼마인가요?',
           speechText: h + '시간 ' + m + '분은 모두 몇 분인가요?',
-          visual: { type: 'compare-box', left: h + '시간 ' + m + '분', right: '?분' },
+          visual: { type: 'formula-card', html: '<b>' + h + '시간 ' + m + '분 =</b> <span class="inline-blank sm"></span> <b>분</b>' },
           inputType: 'choice',
           choices: choices,
           answer: ans + '분',
@@ -230,7 +231,7 @@
     },
     {
       id: 'u22_4_v2_misc_cal_week',
-      lessonIds: ['2-2-u4-l6', '2-2-u4-l7'],
+      lessonIds: ['2-2-u4-l7'],
       level: 2,
       misconception: true,
       misconceptionCode: 'CAL_WEEK_NOT_7',
@@ -248,7 +249,7 @@
         const choices = H.buildNumChoices(rng, ans, [wrong10, wrong6, ans + 1], { min: 1, max: 31, unit: '일' });
         return {
           fp: 'u22_4_v2_cw_' + month + '_' + baseDay + '_' + weeks,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
           prompt: month + '월 <b>' + baseDay + '일</b>부터 <b>' + weeks + '주일 뒤</b>는 며칠인가요? (' + H.withJosa(name, '은/는') + ' ' + wrong10 + '일이라고 틀렸어요.)',
           speechText: month + '월 ' + baseDay + '일부터 ' + weeks + '주일 뒤는 며칠인가요?',
           visual: {
@@ -274,7 +275,7 @@
     },
     {
       id: 'u22_4_v2_timeline_end',
-      lessonIds: ['2-2-u4-l3', '2-2-u4-l4'],
+      lessonIds: ['2-2-u4-l5'],
       level: 2,
       patternType: 'blank-shift',
       layoutWidth: 'full',
@@ -293,7 +294,7 @@
         ], [(endH) + '시 ' + ((endM + 5) % 60) + '분']);
         return {
           fp: 'u22_4_v2_tl_' + h + '_' + m1 + '_' + addM,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
           prompt: '시간 수직선을 보고 <b>?</b>에 알맞은 시각을 구하세요.',
           speechText: h + '시 ' + m1 + '분에서 ' + addM + '분이 지나면 몇 시 몇 분인가요?',
           visual: {

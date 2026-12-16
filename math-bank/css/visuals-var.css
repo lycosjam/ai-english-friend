@@ -1,5 +1,5 @@
 /* =========================================================
-   css/visuals-var.css · 변형·오개념 확장 SVG 도판 10종 스타일 (인앱 & A4 인쇄 공용)
+   css/visuals-var.css · 변형·오개념·응용심화 확장 SVG 도판 14종 스타일 (인앱 & A4 인쇄 공용)
    ========================================================= */
 
 .vv-caption {
@@ -159,12 +159,16 @@
   flex: none;
 }
 
-/* 3~7 SVG max sizing */
+/* 3~7, 11~14 SVG max sizing */
 .vv-tmb-svg { max-width: 420px; margin: 0 auto; }
 .vv-ebal-svg { max-width: 310px; margin: 0 auto; }
 .vv-geo-svg { max-width: 195px; margin: 0 auto; }
 .vv-rerr-svg { max-width: 480px; margin: 0 auto; }
 .vv-cbar-svg { max-width: 460px; margin: 0 auto; }
+.vv-pyr-svg { max-width: 270px; margin: 0 auto; }
+.vv-cross-svg { max-width: 220px; margin: 0 auto; }
+.vv-path-svg { max-width: 480px; margin: 0 auto; }
+.vv-lineup-svg { max-width: 480px; margin: 0 auto; }
 
 /* 8. chart-puzzle */
 .vv-cpuz-wrap {
@@ -272,6 +276,10 @@
 .a4-sheet .vv-geo-svg { max-height: 38mm; width: auto; max-width: 100%; }
 .a4-sheet .vv-rerr-svg { max-height: 30mm; width: auto; max-width: 100%; }
 .a4-sheet .vv-cbar-svg { max-height: 34mm; width: auto; max-width: 100%; }
+.a4-sheet .vv-pyr-svg { max-height: 36mm; width: auto; max-width: 100%; }
+.a4-sheet .vv-cross-svg { max-height: 38mm; width: auto; max-width: 100%; }
+.a4-sheet .vv-path-svg { max-height: 34mm; width: auto; max-width: 100%; }
+.a4-sheet .vv-lineup-svg { max-height: 34mm; width: auto; max-width: 100%; }
 .a4-sheet .vv-cpuz-table td { width: 30px; height: 28px; font-size: 11.5pt; }
 .a4-sheet .vv-shop-wrap { padding: 6px 8px; }
 .a4-sheet .vv-shop-ic { width: 22px; height: 22px; }
@@ -329,4 +337,3 @@
     line-height: 1.2;
   }
 }
-

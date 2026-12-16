@@ -1,15 +1,15 @@
 /* =========================================================
-   js/bank-2-1-u3.js · 2학년 1학기 3단원 [덧셈과 뺄셈] 문제은행
+   grades/g2/bank-2-1-u3.js · 2학년 1학기 3단원 [덧셈과 뺄셈] 문제은행
    - 2022 개정 2-1 교과서(60~89쪽) & 수학익힘(33~52쪽) 100% 준수
-   - 7개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 26종 파라미터 템플릿
-   - 선행 금지: 세 자리 세로셈 받아올림, × 기호 절대 금지
+   - 7개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 34종 파라미터 템플릿
+   - 선행 금지: 세 자리 세로셈 받아올림, ×·÷ 기호 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const ko = MathBank.ko;
 
-  const NAMES = ['지아', '수찬', '민준', '서연', '하윤', '도윤', '재이', '시우', '연우', '세미', '혜린'];
+  const NAMES = ['지아', '수찬', '민준', '서연', '하윤', '도윤', '재이', '시우', '연우', '세미', '혜린', '슬기'];
 
   function uniqueChoices(rng, correct, candidates) {
     const set = [correct];
@@ -20,7 +20,7 @@
   }
 
   const templates = [
-    /* ======================== LV.1 개념문제 (7종) ======================== */
+    /* ======================== LV.1 개념문제 (8종) ======================== */
     {
       id: 'u21_3_lv1_add_carry_1',
       lessonIds: ['2-1-u3-l1'],
@@ -49,6 +49,41 @@
           hints: ['일의 자리부터 더해요: ' + a1 + ' + ' + b1 + ' = ' + (a1 + b1) + ' (10을 십의 자리로 받아올림!)', '십의 자리: ' + a10 + ' + ' + b10 + ' + 1 = ' + (a10 + b10 + 1), a + ' + ' + b + ' = ' + ans + '이에요!'],
           explanation: '일의 자리 ' + a1 + '+' + b1 + '=' + (a1 + b1) + '(1 올림), 십의 자리 ' + a10 + '+' + b10 + '+1=' + (a10 + b10 + 1) + '이므로 ' + ans + '입니다.',
           parentTip: '받아올림한 작은 1을 십의 자리 위에 꼭 적고 함께 더하는 습관을 길러 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv1_add_horiz_1',
+      lessonIds: ['2-1-u3-l1'],
+      level: 1,
+      drillEligible: true,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng, ctx) {
+        const a1 = rng.int(5, 9);
+        const b1 = rng.int(10 - a1, 9);
+        const a10 = rng.int(2, 5);
+        const b10 = rng.int(1, 3);
+        const a = a10 * 10 + a1;
+        const b = b10 * 10 + b1;
+        const ans = a + b;
+        return {
+          fp: 'u21_3_ach_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
+          sourceTag: '교과서 개념',
+          prompt: '가로셈을 계산해 보세요.',
+          speechText: a + ' 더하기 ' + b + '는 얼마인가요?',
+          visual: { type: 'formula-card', html: '<b>' + a + ' + ' + b + ' =</b> <span class="inline-blank"></span>' },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '일의 자리끼리 더하면 ' + a1 + ' + ' + b1 + ' = ' + (a1 + b1) + '이에요.',
+            '십의 자리끼리 더하면 ' + (a10 * 10) + ' + ' + (b10 * 10) + ' = ' + ((a10 + b10) * 10) + '이에요.',
+            ((a10 + b10) * 10) + ' + ' + (a1 + b1) + ' = ' + ans + '이에요!'
+          ],
+          explanation: a + ' + ' + b + ' = ' + ans + '입니다.',
+          parentTip: '가로셈에서도 일의 자리끼리, 십의 자리끼리 짝지어 더하는 연습을 해 주세요.'
         };
       }
     },
@@ -122,7 +157,7 @@
       layoutWidth: 'half',
       printWeight: 1.4,
       generate: function (rng, ctx) {
-        const a = rng.int(4, 9) * 10; // 40, 50, ... 90
+        const a = rng.int(4, 9) * 10;
         const b = rng.int(1, a / 10 - 1) * 10 + rng.int(2, 9);
         const ans = a - b;
         return {
@@ -240,7 +275,7 @@
             prompt: ko.w(name, '은/는') + ' 색종이를 <b>' + a + '장</b> 가지고 있었는데 <b>' + b + '장</b>을 더 샀습니다. 색종이는 모두 몇 장인가요?',
             speechText: a + '장에서 ' + b + '장을 더 사면 모두 몇 장인가요?',
             inputType: 'keypad',
-            unit: '장',
+            answerUnit: '장',
             answer: String(ans),
             answerDisplay: ans + '장',
             hints: ['‘더 샀습니다, 모두 몇 장’이므로 덧셈식을 세워요.', a + ' + ' + b + '을 계산해 보세요.', a + ' + ' + b + ' = ' + ans + '장이에요!'],
@@ -258,7 +293,7 @@
           prompt: '구슬 <b>' + a + '개</b> 중에서 친구에게 <b>' + b + '개</b>를 나누어 주었습니다. 남은 구슬은 몇 개인가요?',
           speechText: '구슬 ' + a + '개 중 ' + b + '개를 주면 몇 개가 남나요?',
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: String(ans),
           answerDisplay: ans + '개',
           hints: ['나누어 주고 ‘남은’ 개수이므로 뺄셈식을 세워요.', a + ' − ' + b + '을 계산해 보세요.', a + ' − ' + b + ' = ' + ans + '개예요!'],
@@ -268,7 +303,7 @@
       }
     },
 
-    /* ======================== LV.2 유형문제 (7종) ======================== */
+    /* ======================== LV.2 유형문제 (9종) ======================== */
     {
       id: 'u21_3_lv2_box_add',
       lessonIds: ['2-1-u3-l6', '2-1-u3-l1'],
@@ -374,12 +409,12 @@
     },
     {
       id: 'u21_3_lv2_split_method',
-      lessonIds: ['2-1-u3-l2', '2-1-u3-l4'],
+      lessonIds: ['2-1-u3-l2'],
       level: 2,
       layoutWidth: 'full',
       printWeight: 1.7,
       generate: function (rng, ctx) {
-        const a = rng.int(2, 6) * 10 + rng.int(7, 9); // e.g. 28, 39
+        const a = rng.int(2, 6) * 10 + rng.int(7, 9);
         const near10 = Math.ceil(a / 10) * 10;
         const gap = near10 - a;
         const b = rng.int(15, 36);
@@ -401,6 +436,38 @@
       }
     },
     {
+      id: 'u21_3_lv2_sub_split_method',
+      lessonIds: ['2-1-u3-l4'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const a = rng.int(5, 9) * 10 + rng.int(1, 5);
+        const b = rng.int(1, 3) * 10 + rng.int(7, 9);
+        const near10 = Math.ceil(b / 10) * 10;
+        const gap = near10 - b;
+        const ans = a - b;
+        return {
+          fp: 'u21_3_sspl_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
+          sourceTag: '익힘 핵심유형',
+          prompt: '<b>' + a + ' − ' + b + '</b>을 계산하기 위해 ' + b + '을 ' + near10 + '으로 만들어 계산했습니다.<br><b>' + a + ' − ' + near10 + ' + ' + gap + ' = □</b> 일 때 □는 얼마인가요?',
+          speechText: a + ' 빼기 ' + near10 + ' 더하기 ' + gap + '은 얼마인가요?',
+          visual: { type: 'formula-card', html: '<b>' + a + ' − ' + near10 + ' + ' + gap + ' =</b> <span class="inline-blank"></span>' },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '먼저 ' + a + ' − ' + near10 + ' = ' + (a - near10) + '이에요.',
+            near10 + '을 뺐으니 원래보다 ' + gap + '만큼 더 많이 뺀 거예요! 그래서 ' + gap + '을 다시 더해 줘요.',
+            (a - near10) + ' + ' + gap + ' = ' + ans + '이에요!'
+          ],
+          explanation: a + ' − ' + near10 + ' = ' + (a - near10) + ', ' + (a - near10) + ' + ' + gap + ' = ' + ans + '입니다.',
+          parentTip: '53−28을 53−30+2로 계산하는 뺄셈의 여러 가지 방법 전략입니다.'
+        };
+      }
+    },
+    {
       id: 'u21_3_lv2_three_word',
       lessonIds: ['2-1-u3-l5', '2-1-u3-l7'],
       level: 2,
@@ -418,7 +485,7 @@
           prompt: '버스에 사람이 <b>' + start + '명</b> 타고 있었습니다. 정류장에서 <b>' + off + '명</b>이 내리고, <b>' + on + '명</b>이 새로 탔습니다. 지금 버스에 타고 있는 사람은 모두 몇 명인가요?',
           speechText: start + '명이 탄 버스에서 ' + off + '명이 내리고 ' + on + '명이 타면 모두 몇 명인가요?',
           inputType: 'keypad',
-          unit: '명',
+          answerUnit: '명',
           answer: String(ans),
           answerDisplay: ans + '명',
           hints: ['내리면 빼고(−), 타면 더해요(+): ' + start + ' − ' + off + ' + ' + on, '먼저 내린 뒤: ' + start + ' − ' + off + ' = ' + (start - off) + '명', (start - off) + ' + ' + on + ' = ' + ans + '명이에요!'],
@@ -478,8 +545,16 @@
           sourceTag: '익힘 핵심유형',
           prompt: ko.w(n1, '은/는') + ' 줄넘기를 <b>' + a + '번</b> 넘었고, ' + ko.w(n2, '은/는') + ' ' + n1 + '보다 <b>' + diff + '번 적게</b> 넘었습니다. ' + ko.w(n2, '이/가') + ' 넘은 줄넘기는 몇 번인가요?',
           speechText: a + '번보다 ' + diff + '번 적게 넘었으면 몇 번 넘은 것인가요?',
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: n1, value: a, text: a + '번' },
+              { label: n2, value: b, text: '? 번', blank: true }
+            ],
+            diff: { fromIdx: 0, toIdx: 1, label: diff + '번 적음' }
+          },
           inputType: 'keypad',
-          unit: '번',
+          answerUnit: '번',
           answer: String(b),
           answerDisplay: b + '번',
           hints: ['‘적게 넘었다’이므로 큰 수에서 빼야 해요.', a + ' − ' + diff + '을 계산해 보세요.', a + ' − ' + diff + ' = ' + b + '번이에요!'],
@@ -488,8 +563,39 @@
         };
       }
     },
+    {
+      id: 'u21_3_lv2_three_sub_remain',
+      lessonIds: ['2-1-u3-l5'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const a = rng.int(65, 95);
+        const b = rng.int(14, 28);
+        const c = rng.int(12, 26);
+        const mid = a - b;
+        const ans = mid - c;
+        return {
+          fp: 'u21_3_3sub_' + a + '_' + b + '_' + c,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
+          sourceTag: '익힘 핵심유형',
+          prompt: '세 수의 뺄셈을 앞에서부터 차례대로 계산해 보세요.',
+          speechText: a + ' 빼기 ' + b + ' 빼기 ' + c + '는 얼마인가요?',
+          visual: { type: 'formula-card', html: '<b>' + a + ' − ' + b + ' − ' + c + ' =</b> <span class="inline-blank"></span>' },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '먼저 앞의 두 수 ' + a + ' − ' + b + ' = ' + mid + '을 계산해요.',
+            '다음으로 ' + mid + ' − ' + c + ' = ' + ans + '이에요!'
+          ],
+          explanation: a + ' − ' + b + ' = ' + mid + ', ' + mid + ' − ' + c + ' = ' + ans + '입니다.',
+          parentTip: '연속 뺄셈에서도 앞에서부터 두 단계로 나누어 차례대로 계산하게 해 주세요.'
+        };
+      }
+    },
 
-    /* ======================== LV.3 응용문제 (6종) ======================== */
+    /* ======================== LV.3 응용문제 (9종) ======================== */
     {
       id: 'u21_3_lv3_2step_sum_both',
       lessonIds: ['2-1-u3-l1', '2-1-u3-l2', '2-1-u3-l7'],
@@ -510,8 +616,16 @@
           sourceTag: '응용 · 2단계 문장제',
           prompt: ko.w(n1, '은/는') + ' 딱지를 <b>' + a + '장</b> 가지고 있고, ' + ko.w(n2, '은/는') + ' ' + n1 + '보다 <b>' + more + '장 더 많이</b> 가지고 있습니다. 두 사람이 가진 딱지는 <b>모두 몇 장</b>인가요?',
           speechText: a + '장보다 ' + more + '장 더 많이 가진 친구와 합치면 모두 몇 장인가요?',
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: n1, value: a, text: a + '장' },
+              { label: n2, value: b, text: '? 장', blank: true }
+            ],
+            diff: { fromIdx: 0, toIdx: 1, label: more + '장 더 많음' }
+          },
           inputType: 'keypad',
-          unit: '장',
+          answerUnit: '장',
           answer: String(total),
           answerDisplay: total + '장',
           hints: ['먼저 ' + n2 + '의 딱지 수를 구해요: ' + a + ' + ' + more + ' = ' + b + '장!', '문제가 묻는 것은 ‘두 사람이 가진 딱지 전체’예요!', a + ' + ' + b + ' = ' + total + '장이에요!'],
@@ -528,7 +642,7 @@
       printWeight: 2.0,
       generate: function (rng, ctx) {
         const a1 = rng.int(5, 9);
-        const b1 = rng.int(10 - a1, 9); // carry 1!
+        const b1 = rng.int(10 - a1, 9);
         const a10 = rng.int(2, 5);
         const b10 = rng.int(2, 3);
         const sum10 = a10 + b10 + 1;
@@ -539,7 +653,7 @@
           sourceTag: '응용 · 세로셈 빈칸',
           prompt: '덧셈식에서 <b>★</b>에 알맞은 한 자리 숫자를 구해 보세요.',
           speechText: '덧셈식에서 별표 자리에 들어갈 숫자는 얼마인가요?',
-          visual: { type: 'formula-card', html: '<b>' + a10 + '★ + ' + b10 + b1 + ' = ' + sum10 + sum1 + '</b>' },
+          visual: { type: 'vertical-calc-work', op: '+', a: [String(a10), '★'], b: [String(b10), String(b1)], result: [String(sum10), String(sum1)] },
           inputType: 'keypad',
           answer: String(a1),
           answerDisplay: String(a1),
@@ -557,7 +671,7 @@
       printWeight: 2.0,
       generate: function (rng, ctx) {
         const a1 = rng.int(1, 5);
-        const b1 = rng.int(a1 + 2, 9); // borrow!
+        const b1 = rng.int(a1 + 2, 9);
         const b10 = rng.int(1, 4);
         const a10 = rng.int(b10 + 2, 8);
         const ans = a10 * 10 + a1 - (b10 * 10 + b1);
@@ -567,7 +681,7 @@
           sourceTag: '응용 · 뺄셈 빈칸',
           prompt: '뺄셈식에서 <b>★</b>에 알맞은 한 자리 숫자를 구해 보세요.',
           speechText: '뺄셈식에서 별표 자리에 들어갈 숫자는 얼마인가요?',
-          visual: { type: 'formula-card', html: '<b>' + a10 + a1 + ' − ' + b10 + '★ = ' + ans + '</b>' },
+          visual: { type: 'vertical-calc-work', op: '−', a: [String(a10), String(a1)], b: [String(b10), '★'], result: String(ans).split('') },
           inputType: 'keypad',
           answer: String(b1),
           answerDisplay: String(b1),
@@ -624,7 +738,7 @@
           prompt: '스티커 <b>' + have + '장</b> 중에서 공책에 <b>' + p1 + '장</b>, 필통에 <b>' + p2 + '장</b>을 붙였습니다. 남은 스티커는 모두 몇 장인가요?',
           speechText: have + '장에서 ' + p1 + '장과 ' + p2 + '장을 쓰면 몇 장이 남나요?',
           inputType: 'keypad',
-          unit: '장',
+          answerUnit: '장',
           answer: String(left),
           answerDisplay: left + '장',
           hints: ['먼저 붙인 스티커를 모두 더해요: ' + p1 + ' + ' + p2 + ' = ' + spent + '장', '전체 ' + have + '장에서 ' + spent + '장을 빼요.', have + ' − ' + spent + ' = ' + left + '장이에요!'],
@@ -652,7 +766,7 @@
           speechText: '사탕 ' + gave + '개를 주고 ' + left + '개가 남았다면 처음에 몇 개 있었나요?',
           visual: { type: 'tape-part-whole', wholeLabel: '처음 사탕 = □개', partA: '준 것 ' + gave + '개', partB: '남은 것 ' + left + '개' },
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: String(orig),
           answerDisplay: orig + '개',
           hints: ['식으로 쓰면 □ − ' + gave + ' = ' + left + '이에요!', '‘주었다’는 말이 있어도 처음 전체 개수를 물으므로 더해야 해요!', left + ' + ' + gave + ' = ' + orig + '개예요!'],
@@ -661,11 +775,108 @@
         };
       }
     },
+    {
+      id: 'u21_3_lv3_over100_word_sum',
+      lessonIds: ['2-1-u3-l2', '2-1-u3-l7'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const a = rng.int(58, 86);
+        const b = rng.int(47, 79);
+        const ans = a + b;
+        return {
+          fp: 'u21_3_o100w_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l2',
+          sourceTag: '응용 · 합이 100 넘는 문장제',
+          prompt: '도서관 책꽂이 윗칸에 동화책이 <b>' + a + '권</b>, 아랫칸에 위인전이 <b>' + b + '권</b> 꽂혀 있습니다. 책꽂이에 꽂힌 책은 모두 몇 권인가요?',
+          speechText: '동화책 ' + a + '권과 위인전 ' + b + '권을 합치면 모두 몇 권인가요?',
+          inputType: 'keypad',
+          answerUnit: '권',
+          answer: String(ans),
+          answerDisplay: ans + '권',
+          hints: [
+            '두 칸의 책을 모두 더해요: ' + a + ' + ' + b,
+            '합이 100을 넘으므로 백의 자리 1을 빠뜨리지 마세요!',
+            a + ' + ' + b + ' = ' + ans + '권이에요!'
+          ],
+          explanation: a + ' + ' + b + ' = ' + ans + '권입니다.',
+          parentTip: '세로셈으로 쓸 때 백의 자리까지 자리를 반듯하게 맞추어 쓰게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv3_sub_check_by_add',
+      lessonIds: ['2-1-u3-l3', '2-1-u3-l6'],
+      level: 3,
+      layoutWidth: 'half',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const b = rng.int(18, 39);
+        const diff = rng.int(24, 48);
+        const a = b + diff;
+        const ans = diff + ' + ' + b + ' = ' + a;
+        return {
+          fp: 'u21_3_chk_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+          sourceTag: '응용 · 뺄셈 검산식',
+          prompt: '뺄셈식 <b>' + a + ' − ' + b + ' = ' + diff + '</b>이 맞는지 덧셈식으로 확인하려고 합니다. 알맞은 덧셈식을 고르세요.',
+          speechText: a + ' 빼기 ' + b + '는 ' + diff + '이 맞는지 확인하는 덧셈식은 무엇인가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            a + ' + ' + b + ' = ' + diff,
+            a + ' + ' + diff + ' = ' + b,
+            diff + ' + ' + (b + 10) + ' = ' + a
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '뺄셈이 맞는지 확인하려면 (나온 차) + (뺀 수) = (처음 수)인지 더해 봐요!',
+            diff + ' + ' + b + ' = ' + a + '이면 계산이 정확해요!'
+          ],
+          explanation: a + ' − ' + b + ' = ' + diff + '은 덧셈식 ' + ans + '으로 확인할 수 있습니다.',
+          parentTip: '뺄셈 후 덧셈으로 거꾸로 검산하는 습관을 들이면 계산 실수가 크게 줄어듭니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv3_three_nums_choose_op',
+      lessonIds: ['2-1-u3-l5'],
+      level: 3,
+      layoutWidth: 'half',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const a = rng.int(35, 55);
+        const b = rng.int(12, 22);
+        const c = rng.int(11, 20);
+        const usePlus = rng.bool();
+        const res = usePlus ? (a - b + c) : (a - b - c);
+        const ans = usePlus ? '+' : '−';
+        return {
+          fp: 'u21_3_op3_' + a + '_' + b + '_' + c + '_' + ans,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
+          sourceTag: '응용 · 알맞은 기호 넣기',
+          prompt: '식이 맞도록 ○ 안에 <b>+, −</b> 중 알맞은 기호를 고르세요.',
+          speechText: a + ' 빼기 ' + b + ' 동그라미 ' + c + '는 ' + res + '이 되려면 어떤 기호가 들어가야 하나요?',
+          visual: { type: 'formula-card', html: '<b>' + a + ' − ' + b + ' ○ ' + c + ' = ' + res + '</b>' },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [usePlus ? '−' : '+', '=', '>']),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '먼저 앞의 두 수를 계산해요: ' + a + ' − ' + b + ' = ' + (a - b),
+            (a - b) + '에 ' + c + '을 ' + (usePlus ? '더해야' : '빼야') + ' ' + res + '이 돼요!'
+          ],
+          explanation: a + ' − ' + b + ' = ' + (a - b) + '이고 ' + (a - b) + ' ' + ans + ' ' + c + ' = ' + res + '이므로 ' + ans + '입니다.',
+          parentTip: '앞부분을 먼저 계산해 간단히 만든 뒤 마지막 기호를 추론하게 해 주세요.'
+        };
+      }
+    },
 
-    /* ======================== LV.4 ★심화문제 (6종) ======================== */
+    /* ======================== LV.4 ★심화문제 (8종) ======================== */
     {
       id: 'u21_3_lv4_wrong_calc_fix',
-      lessonIds: ['2-1-u3-l1', '2-1-u3-l3', '2-1-u3-l6', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l6', '2-1-u3-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -705,7 +916,7 @@
           answerDisplay: String(rightRes),
           hints: ['잘못 계산한 식: □ + ' + b + ' = ' + wrongRes, '어떤 수 □ = ' + wrongRes + ' − ' + b + ' = ' + x + '이에요!', '바른 계산: ' + x + ' − ' + b + ' = ' + rightRes + '이에요!'],
           explanation: '□ + ' + b + ' = ' + wrongRes + '에서 □ = ' + x + '이므로 바른 계산은 ' + x + ' − ' + b + ' = ' + rightRes + '입니다.',
-          parentTip: 'KMWP 대표 심화 유형! 어떤 수(' + x + ')에서 멈추지 않고 끝까지 계산하도록 안내해 주세요.'
+          parentTip: '어떤 수(' + x + ')에서 멈추지 않고 끝까지 계산하도록 안내해 주세요.'
         };
       }
     },
@@ -728,8 +939,9 @@
             sourceTag: '★심화 · 줄 서기 추론',
             prompt: '아이들이 한 줄로 서 있습니다. ' + ko.w(name, '은/는') + ' <b>앞에서 ' + front + '번째</b>이고, <b>뒤에서 ' + back + '번째</b>입니다. 줄을 선 아이들은 모두 몇 명인가요?',
             speechText: '앞에서 ' + front + '번째, 뒤에서 ' + back + '번째에 서 있으면 줄을 선 사람은 모두 몇 명인가요?',
+            visual: { type: 'lineup-diagram', mode: 'both', name: name, frontLabel: '앞에서 ' + front + '번째', backLabel: '뒤에서 ' + back + '번째', totalLabel: '모두 ?명' },
             inputType: 'keypad',
-            unit: '명',
+            answerUnit: '명',
             answer: String(total),
             answerDisplay: total + '명',
             hints: ['앞에서 셀 때도 ' + ko.w(name, '이/가') + ' 포함되고, 뒤에서 셀 때도 ' + ko.w(name, '이/가') + ' 포함돼요!', name + '가 두 번 세어졌으므로 마지막에 1을 빼야 해요!', front + ' + ' + back + ' − 1 = ' + total + '명이에요!'],
@@ -746,8 +958,9 @@
           sourceTag: '★심화 · 사이의 인원 수',
           prompt: '한 줄로 선 놀이기구 줄에서 민준이는 <b>' + a + '번째</b>, 서연이는 <b>' + b + '번째</b>에 서 있습니다. 민준이와 서연이 <b>사이에 서 있는 사람</b>은 몇 명인가요?',
           speechText: a + '번째와 ' + b + '번째 사이에 서 있는 사람은 몇 명인가요?',
+          visual: { type: 'lineup-diagram', mode: 'between', nameA: '민준', posALabel: a + '번째', nameB: '서연', posBLabel: b + '번째', betweenLabel: '사이 ?명' },
           inputType: 'keypad',
-          unit: '명',
+          answerUnit: '명',
           answer: String(between),
           answerDisplay: between + '명',
           hints: [b + ' − ' + a + ' = ' + (b - a) + '에는 서연이 자신도 포함되어 있어요!', '두 사람 ‘사이’만 세어야 하므로 1을 한 번 더 빼요!', b + ' − ' + a + ' − 1 = ' + between + '명이에요!'],
@@ -764,7 +977,6 @@
       printWeight: 2.5,
       generate: function (rng, ctx) {
         const ds = rng.shuffle([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4).sort(function (a, b) { return b - a; });
-        // Max sum of two 2-digit numbers: put top 2 in tens place, bottom 2 in ones place!
         const ans = (ds[0] + ds[1]) * 10 + (ds[2] + ds[3]);
         return {
           fp: 'u21_3_cmax_' + ds.join('-'),
@@ -829,13 +1041,9 @@
           prompt: '아래 두 칸의 수를 더하여 바로 위 칸에 적는 수 피라미드입니다. 맨 꼭대기 <b>★</b>에 알맞은 수는 얼마인가요?',
           speechText: '아래 세 수가 ' + a + ', ' + b + ', ' + c + '일 때 두 수씩 더해 올라가면 맨 위 별표는 얼마인가요?',
           visual: {
-            type: 'clue-box',
-            title: '덧셈 피라미드 규칙',
-            clues: [
-              '맨 아랫줄 3칸: <b>' + a + '</b>, <b>' + b + '</b>, <b>' + c + '</b>',
-              '가운데줄 왼쪽 = ' + a + ' + ' + b + ', 가운데줄 오른쪽 = ' + b + ' + ' + c,
-              '맨 꼭대기 <b>★</b> = (가운데줄 왼쪽) + (가운데줄 오른쪽)'
-            ]
+            type: 'number-pyramid',
+            rows: [['★'], ['□', '□'], [a, b, c]],
+            caption: '아래 두 칸의 합 = 바로 위 칸'
           },
           inputType: 'keypad',
           answer: String(top),
@@ -865,13 +1073,101 @@
           sourceTag: '★심화 · 똑같이 나누기',
           prompt: ko.w(n1, '은/는') + ' 구슬을 <b>' + high + '개</b>, ' + ko.w(n2, '은/는') + ' <b>' + low + '개</b> 가지고 있습니다. ' + ko.w(n1, '이/가') + ' ' + n2 + '에게 구슬을 <b>몇 개 주면</b> 두 사람의 구슬 수가 똑같아질까요?',
           speechText: high + '개와 ' + low + '개일 때 몇 개를 주면 두 사람의 구슬 수가 똑같아질까요?',
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: n1, value: high, text: high + '개' },
+              { label: n2, value: low, text: low + '개' }
+            ],
+            diff: { fromIdx: 0, toIdx: 1, label: '차이 ' + (high - low) + '개' }
+          },
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: String(give),
           answerDisplay: give + '개 (둘 다 ' + (low + give) + '개)',
           hints: ['두 사람의 구슬 수 차이는 ' + high + ' − ' + low + ' = ' + (give * 2) + '개예요.', '차이(' + (give * 2) + '개)를 다 주면 안 되고, 딱 절반만 나누어 주어야 똑같아져요!', give + '개를 주면 ' + high + ' − ' + give + ' = ' + (low + give) + ', ' + low + ' + ' + give + ' = ' + (low + give) + '개로 똑같아져요!'],
           explanation: '차이 ' + (give * 2) + '개의 절반인 ' + give + '개를 주면 둘 다 ' + (low + give) + '개로 같아집니다.',
           parentTip: '‘차이를 그대로 주면 반대로 뒤집어진다 → 차이의 절반을 준다!’를 꼭 검산해 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv4_sum_diff_two_boxes',
+      lessonIds: ['2-1-u3-l6', '2-1-u3-l7'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.5,
+      generate: function (rng, ctx) {
+        const b = rng.int(12, 22);
+        const diff = rng.pick([6, 8, 10, 12]);
+        const a = b + diff;
+        const sum = a + b;
+        return {
+          fp: 'u21_3_sd2_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+          sourceTag: '★심화 · 두 식 조건 추론',
+          prompt: '<b>㉠ + ㉡ = ' + sum + '</b>이고, <b>㉠ − ㉡ = ' + diff + '</b>일 때, 더 큰 수 <b>㉠</b>은 얼마인가요?',
+          speechText: '기역 더하기 니은은 ' + sum + '이고 기역 빼기 니은은 ' + diff + '일 때 기역은 얼마인가요?',
+          visual: {
+            type: 'clue-box',
+            title: '두 수의 합과 차',
+            clues: [
+              '㉠ + ㉡ = <b>' + sum + '</b>',
+              '㉠ − ㉡ = <b>' + diff + '</b>'
+            ]
+          },
+          inputType: 'keypad',
+          answer: String(a),
+          answerDisplay: a + ' (㉡ = ' + b + ')',
+          hints: [
+            '합이 ' + sum + '이 되는 두 수 짝꿍을 떠올려 보세요!',
+            a + ' + ' + b + ' = ' + sum + '이고, ' + a + ' − ' + b + ' = ' + diff + '예요!',
+            '따라서 ㉠ = ' + a + '이에요!'
+          ],
+          explanation: a + ' + ' + b + ' = ' + sum + ', ' + a + ' − ' + b + ' = ' + diff + '이므로 ㉠ = ' + a + '입니다.',
+          parentTip: '합과 차가 주어진 두 수 추론을 표나 짝꿍 찾기로 해결하는 초2 사고력 유형입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv4_magic_line_three',
+      lessonIds: ['2-1-u3-l5', '2-1-u3-l7'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.4,
+      generate: function (rng, ctx) {
+        const lineSum = rng.pick([60, 70, 80]);
+        const center = rng.int(14, 24);
+        const a = rng.int(15, 28);
+        const b = lineSum - a - center;
+        const c = rng.int(16, 29);
+        const d = lineSum - c - center;
+        if (b < 10 || d < 10) return null;
+        return {
+          fp: 'u21_3_mline_' + lineSum + '_' + center + '_' + a + '_' + c,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
+          sourceTag: '★심화 · 세 수의 합 퍼즐',
+          prompt: '가운데 수 <b>' + center + '</b>을 지나는 가로줄과 세로줄의 세 수의 합이 각각 <b>' + lineSum + '</b>으로 같습니다. <b>★</b>에 알맞은 수는 얼마인가요?',
+          speechText: '세 수의 합이 각각 ' + lineSum + '일 때 별표에 알맞은 수는 얼마인가요?',
+          visual: {
+            type: 'cross-sum-puzzle',
+            top: c,
+            center: center,
+            bottom: '★',
+            left: a,
+            right: b,
+            sumLabel: '가로·세로 합 = ' + lineSum
+          },
+          inputType: 'keypad',
+          answer: String(d),
+          answerDisplay: String(d),
+          hints: [
+            '세로줄의 세 수를 더하면 ' + c + ' + ' + center + ' + ★ = ' + lineSum + '이에요.',
+            '먼저 ' + c + ' + ' + center + ' = ' + (c + center) + '을 구해요.',
+            '★ = ' + lineSum + ' − ' + (c + center) + ' = ' + d + '이에요!'
+          ],
+          explanation: c + ' + ' + center + ' = ' + (c + center) + '이므로 ★ = ' + lineSum + ' − ' + (c + center) + ' = ' + d + '입니다.',
+          parentTip: '세 수의 합 퍼즐의 기초가 되는 가로·세로 합 일정 추론 문항입니다.'
         };
       }
     }

@@ -1,5 +1,6 @@
 /* =========================================================
-   js/variants/2-1-u3-lv34.js · 2학년 1학기 3단원 [덧셈과 뺄셈] 변형·오개념 Lv.3~4 (5종)
+   grades/g2/variants/2-1-u3-lv34.js · 2학년 1학기 3단원 [덧셈과 뺄셈] 변형·오개념 Lv.3~4 (5종)
+   - 7차시 체계(l1~l7) lessonIds 정확 동기화
    - 선행 금지: 세 자리 수 세로셈 받아올림, ×·÷ 기호 금지
    ========================================================= */
 (function (global) {
@@ -11,7 +12,7 @@
     /* ==================== Lv.3 응용변형 (3종) ==================== */
     {
       id: 'u21_3_v3_misc_reverse_compare',
-      lessonIds: ['2-1-u3-l5', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l3', '2-1-u3-l4', '2-1-u3-l7'],
       level: 3,
       misconception: true,
       misconceptionCode: 'REVERSE_WORD_TRAP',
@@ -102,7 +103,7 @@
     },
     {
       id: 'u21_3_v3_wrong_calc_recover',
-      lessonIds: ['2-1-u3-l5', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l6', '2-1-u3-l7'],
       level: 3,
       patternType: 'composite-interpret',
       layoutWidth: 'full',
@@ -202,7 +203,7 @@
             layout: 'row',
             items: [
               { label: '수 카드', visual: { type: 'digit-cards', cards: cards } },
-              { label: '구하는 식', visual: { type: 'expr-balance', left: '가장 큰 수 − 가장 작은 수', right: '?', tilt: 'even', centerMark: '=' } }
+              { label: '구하는 식', visual: { type: 'formula-card', html: '<b>(가장 큰 수) − (가장 작은 수) =</b> <span class="inline-blank sm"></span>' } }
             ]
           },
           inputType: 'choice',

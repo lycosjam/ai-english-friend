@@ -165,9 +165,17 @@
           fp: 'u12_6_c22_l1_ta_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l1',
           sourceTag: '교과서 개념',
-          prompt: '10개씩 묶음을 보고 덧셈을 해 보세요.',
+          prompt: '10개씩 묶음 그림을 보고 <b>' + a + ' + ' + b + '</b>를 계산해 보세요.',
           speechText: a + ' 더하기 ' + b + '는 얼마인가요?',
-          visual: { type: 'formula-card', html: '<b>' + a + ' + ' + b + ' =</b> <span class="inline-blank"></span>' },
+          visual: {
+            type: 'composite-pair',
+            layout: 'row',
+            connector: '+',
+            items: [
+              { label: a + ' (' + a10 + '묶음)', visual: { type: 'tens-ones', tens: a10, ones: 0 } },
+              { label: b + ' (' + b10 + '묶음)', visual: { type: 'tens-ones', tens: b10, ones: 0 } }
+            ]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -263,9 +271,17 @@
           fp: 'u12_6_c22_l1_t2d_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l1',
           sourceTag: '수학익힘 유형',
-          prompt: '그림처럼 몇십과 몇십몇의 덧셈을 해 보세요.',
+          prompt: '그림을 보고 <b>' + a + ' + ' + b + '</b>를 계산해 보세요.',
           speechText: a + ' 더하기 ' + b + '는 얼마인가요?',
-          visual: { type: 'formula-card', html: '<b>' + a + ' + ' + b + ' =</b> <span class="inline-blank"></span>' },
+          visual: {
+            type: 'composite-pair',
+            layout: 'row',
+            connector: '+',
+            items: [
+              { label: String(a), visual: { type: 'tens-ones', tens: a10, ones: 0 } },
+              { label: String(b), visual: { type: 'tens-ones', tens: b10, ones: b1 } }
+            ]
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -568,7 +584,14 @@
           sourceTag: '응용',
           prompt: ko.w(names[0], '은/는') + ' ' + it.name + ' <b>' + a + it.unit + '</b>를, ' + ko.w(names[1], '은/는') + ' <b>' + b + it.unit + '</b>를 가지고 있습니다. ' + ko.w(names[0], '은/는') + ' ' + names[1] + '보다 몇 ' + it.unit + ' 더 가지고 있나요?',
           speechText: names[0] + '는 ' + a + it.unit + ', ' + names[1] + '는 ' + b + it.unit + ' 가지고 있습니다. 몇 ' + it.unit + ' 더 많이 가지고 있나요?',
-          visual: { type: 'compare-box', left: names[0] + ' ' + a + it.unit, right: names[1] + ' ' + b + it.unit },
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: names[0], value: a, text: a + it.unit },
+              { label: names[1], value: b, text: b + it.unit }
+            ],
+            diff: { fromIdx: 0, toIdx: 1, label: '? ' + it.unit + ' 더 많음' }
+          },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + it.unit,

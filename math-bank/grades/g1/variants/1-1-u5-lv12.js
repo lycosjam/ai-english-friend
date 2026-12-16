@@ -1,5 +1,5 @@
 /* =========================================================
-   js/variants/1-1-u5-lv12.js · 1학년 1학기 5단원 [50까지의 수] 변형·오개념 Lv.1~2 (8종)
+   grades/g1/variants/1-1-u5-lv12.js · 1학년 1학기 5단원 [50까지의 수] 변형·오개념 Lv.1~2 (8종)
    - 선행 금지: 50 초과의 수(정답·문제 범위), 받아올림 있는 계산, ×·÷ 기호 금지
    ========================================================= */
 (function (global) {
@@ -27,15 +27,15 @@
           fp: 'u11_5_v1_tf20_' + it.kind + '_' + n,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l1',
           prompt: '10칸 틀 두 개에 놓인 ' + it.name + '의 수를 보고 알맞은 수를 고르세요.',
-          speechText: '10칸 틀에 놓인 ' + it.name + '는 모두 몇 개인가요?',
+          speechText: '10칸 틀에 놓인 ' + H.withJosa(it.name, '은/는') + ' 모두 몇 ' + it.unit + '인가요?',
           visual: { type: 'ten-frame', total: 20, filled: n, kind: it.kind },
           inputType: 'choice',
           choices: choices,
           answer: String(n),
           answerDisplay: String(n),
           hints: [
-            '왼쪽 10칸 틀이 가득 차 있으므로 10개예요.',
-            '오른쪽 틀에는 낱개가 ' + o + '개 놓여 있어요.',
+            '왼쪽 10칸 틀이 가득 차 있으므로 10' + it.unit + '예요.',
+            '오른쪽 틀에는 낱개가 ' + o + it.unit + ' 놓여 있어요.',
             '10과 ' + o + '이면 ' + n + '이에요.'
           ],
           explanation: '10개씩 묶음 1개와 낱개 ' + o + '개이므로 ' + n + '입니다.',
@@ -104,7 +104,7 @@
         return {
           fp: 'u11_5_v1_of_' + t + '_' + o,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l4',
-          prompt: '"<b>낱개(1)가 ' + o + '개, 10개씩 묶음이 ' + t + '개</b>인 수"를 ' + H.withJosa(name, '이/가') + ' <b>' + wrongRev + '</b>라고 잘못 적었습니다. 바른 수는 얼마인가요?',
+          prompt: '"<b>낱개(1)가 ' + o + '개, 10개씩 묶음이 ' + t + '개</b>인 수"를 ' + H.withJosa(name, '이/가') + ' <b>' + wrongRev + '</b>' + (t === 1 || t === 3 ? '이라고' : '라고') + ' 잘못 적었습니다. 바른 수는 얼마인가요?',
           speechText: '낱개가 ' + o + '개, 10개씩 묶음이 ' + t + '개인 수는 얼마인가요?',
           visual: { type: 'tens-ones', tens: t, ones: o, labels: true },
           inputType: 'choice',
@@ -142,19 +142,19 @@
         return {
           fp: 'u11_5_v1_kc_' + t + '_' + o,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l4',
-          prompt: H.withJosa(name, '이/가') + ' <b>"' + koWord + '"</b>을 숫자로 <b>' + wrongDrop + '</b>이라고 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
-          speechText: koWord + '을 숫자로 바르게 쓴 것은 어느 것인가요?',
+          prompt: H.withJosa(name, '이/가') + ' <b>"' + koWord + '"</b>' + H.withJosa(koWord, '을/를').slice(koWord.length) + ' 숫자로 <b>' + wrongDrop + '</b>이라고 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
+          speechText: H.withJosa(koWord, '을/를') + ' 숫자로 바르게 쓴 것은 어느 것인가요?',
           visual: { type: 'tens-ones', tens: t, ones: o, labels: true },
           inputType: 'choice',
           choices: choices,
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            TENS_KO[t] + '은 ' + (t * 10) + ', ' + ONES_KO[o] + '는 ' + o + '를 뜻해요.',
+            H.withJosa(TENS_KO[t], '은/는') + ' ' + (t * 10) + ', ' + H.withJosa(ONES_KO[o], '은/는') + ' ' + o + '를 뜻해요.',
             (t * 10) + '의 0 자리에 낱개 ' + o + '가 들어가야 해요.',
-            '따라서 ' + koWord + '은 숫자로 ' + ans + '이에요.'
+            '따라서 ' + H.withJosa(koWord, '은/는') + ' 숫자로 ' + ans + '이에요.'
           ],
-          explanation: koWord + '은 10개씩 묶음 ' + t + '개와 낱개 ' + o + '개이므로 ' + ans + '으로 씁니다.',
+          explanation: H.withJosa(koWord, '은/는') + ' 10개씩 묶음 ' + t + '개와 낱개 ' + o + '개이므로 ' + ans + '으로 씁니다.',
           parentTip: '"서른둘"처럼 우리말 수를 10개씩 묶음과 낱개로 나누어 정확히 쓰는 연습을 해 주세요.'
         };
       }
@@ -172,7 +172,7 @@
       generate: function (rng, ctx) {
         const t = rng.int(1, 3);
         const o = rng.int(11, 18);
-        const ans = t * 10 + o; // 21..48
+        const ans = t * 10 + o;
         const wrongSum = t + o;
         const wrongDrop = (t * 10) + (o - 10);
         const choices = H.buildConceptChoices(rng, String(ans), [String(wrongSum), String(wrongDrop), String(ans - 1)], [String(ans + 1), String(Math.min(50, ans + 10))]);
@@ -206,7 +206,7 @@
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const name = H.pickName(rng);
-        const tens = rng.int(1, 4); // 19->20, 29->30, 39->40, 49->50
+        const tens = rng.int(1, 4);
         const before = tens * 10 + 9;
         const ans = (tens + 1) * 10;
         const wrongBound = String(tens * 10);
@@ -224,7 +224,7 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            before + '은 10개씩 묶음 ' + tens + '개와 낱개 9개예요.',
+            before + '는 10개씩 묶음 ' + tens + '개와 낱개 9개예요.',
             '낱개가 1개 늘어나면 낱개 10개가 새 10묶음 1개가 돼요.',
             '10개씩 묶음이 ' + (tens + 1) + '개가 되므로 ' + ans + '이에요.'
           ],
@@ -255,9 +255,9 @@
         return {
           fp: 'u11_5_v2_co_' + smallNum + '_' + bigNum,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l7',
-          prompt: H.withJosa(name, '이/가') + ' 일의 자리 숫자만 보고 <b>' + smallNum + '</b>이 더 크다고 말했습니다. 두 수 중 <b>더 큰 수와 그 이유</b>가 바른 것은 어느 것인가요?',
+          prompt: H.withJosa(name, '이/가') + ' 일의 자리 숫자만 보고 <b>' + smallNum + '</b>' + (smallNum % 10 === 9 ? '가' : '이') + ' 더 크다고 말했습니다. 두 수 중 <b>더 큰 수와 그 이유</b>가 바른 것은 어느 것인가요?',
           speechText: smallNum + '과 ' + bigNum + ' 중에서 더 큰 수와 그 이유가 바른 것을 고르세요.',
-          visual: { type: 'compare-box', left: String(smallNum), right: String(bigNum) },
+          visual: { type: 'digit-cards', cards: [String(smallNum), String(bigNum)] },
           inputType: 'choice',
           choices: choices,
           answer: bigNum + ' (십의 자리가 더 크므로)',

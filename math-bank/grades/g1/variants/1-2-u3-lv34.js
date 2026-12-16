@@ -1,5 +1,5 @@
 /* =========================================================
-   js/variants/1-2-u3-lv34.js · 1학년 2학기 3단원 [모양과 시각] 변형·오개념 Lv.3~4 (5종)
+   grades/g1/variants/1-2-u3-lv34.js · 1학년 2학기 3단원 [모양과 시각] 변형·오개념 Lv.3~4 (5종)
    - 선행 금지: 정각·30분 외 몇 시 몇 분 금지, 변·꼭짓점·삼각형·사각형·원 용어 금지(네모·세모·동그라미만)
    ========================================================= */
 (function (global) {
@@ -33,10 +33,10 @@
           prompt: H.withJosa(name, '이/가') + ' 오후에 한 일과 시각입니다. <b>' + (askSecond ? '두 번째로' : '가장 먼저') + '</b> 한 일은 무엇인가요?',
           speechText: H.withJosa(name, '이/가') + ' 오후에 한 일 중에서 ' + (askSecond ? '두 번째로' : '가장 먼저') + ' 한 일은 무엇인가요?',
           visual: {
-            type: 'composite-pair',
-            layout: 'col',
-            items: items.map(function (it) {
-              return { label: it.label, visual: { type: 'clock-diag', h: it.h, m: it.m, mode: 'normal' } };
+            type: 'clock-diag',
+            arrowLabel: false,
+            clocks: items.map(function (it) {
+              return { label: it.label, h: it.h, m: it.m, mode: 'normal' };
             })
           },
           inputType: 'choice',

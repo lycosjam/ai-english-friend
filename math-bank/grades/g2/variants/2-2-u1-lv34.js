@@ -1,5 +1,5 @@
 /* =========================================================
-   js/variants/2-2-u1-lv34.js · 2학년 2학기 1단원 [네 자리 수] 변형·오개념 Lv.3~4 (5종)
+   grades/g2/variants/2-2-u1-lv34.js · 2학년 2학기 1단원 [네 자리 수] 변형·오개념 Lv.3~4 (5종)
    - 선행 금지: 만(10000) 이상(정답·문제 범위), 네 자리 수 세로셈, ×·÷ 금지
    ========================================================= */
 (function (global) {
@@ -61,7 +61,7 @@
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const start = rng.int(2, 6) * 1000 + rng.int(1, 5) * 100 + rng.int(1, 6) * 10;
-        const ans = start + 1200; // right 2 (+200), down 1 (+1000)
+        const ans = start + 1200;
         const choices = H.buildNumChoices(rng, ans, [start + 2100, start + 1100, start + 1020], { min: 1000, max: 9999 });
         return {
           fp: 'u22_1_v3_sg4_' + start,
@@ -188,16 +188,20 @@
         const th = rng.int(3, 8);
         const hRight = rng.int(3, 7);
         const t1 = rng.int(2, 5);
-        const t2 = t1 + rng.int(1, 3); // t1 < t2 -> when h == hRight, left < right
+        const t2 = t1 + rng.int(1, 3);
         const o = rng.int(1, 9);
-        const ans = 9 - hRight; // □ must be hRight+1 .. 9
+        const rightNum = th * 1000 + hRight * 100 + t2 * 10 + o;
+        const ans = 9 - hRight;
         const choices = H.buildNumChoices(rng, ans, [ans + 1, ans - 1, hRight], { min: 1, max: 9, unit: '개' });
         return {
           fp: 'u22_1_v4_cbc4_' + th + '_' + hRight + '_' + t1 + '_' + t2,
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l6',
-          prompt: '<b>' + th + '□' + t1 + o + ' > ' + th + hRight + t2 + o + '</b>가 참이 되도록 <b>□</b> 안에 들어갈 수 있는 숫자(0~9)는 모두 몇 개인가요?',
-          speechText: th + '네모' + t1 + o + '이 ' + th + hRight + t2 + o + '보다 크도록 네모 안에 들어갈 수 있는 숫자는 모두 몇 개인가요?',
-          visual: { type: 'compare-box', left: th + '□' + t1 + o, right: String(th * 1000 + hRight * 100 + t2 * 10 + o) },
+          prompt: '크기 비교가 참이 되도록 <b>□</b> 안에 들어갈 수 있는 숫자(0~9)는 모두 몇 개인가요?',
+          speechText: th + '네모' + t1 + o + '이 ' + rightNum + '보다 크도록 네모 안에 들어갈 수 있는 숫자는 모두 몇 개인가요?',
+          visual: {
+            type: 'formula-card',
+            html: '<b>' + th + '</b><span class="inline-blank sm"></span><b>' + t1 + o + ' &gt; ' + rightNum + '</b>'
+          },
           inputType: 'choice',
           choices: choices,
           answer: ans + '개',

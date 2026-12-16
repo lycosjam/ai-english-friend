@@ -1,5 +1,5 @@
 /* =========================================================
-   js/variants/1-1-u4-lv34.js · 1학년 1학기 4단원 [비교하기] 변형·오개념 Lv.3~4 (5종)
+   grades/g1/variants/1-1-u4-lv34.js · 1학년 1학기 4단원 [비교하기] 변형·오개념 Lv.3~4 (5종)
    - 선행 금지: 수치 측정 단위(cm, m, kg, g, L, mL) 금지 — 직접 비교·칸 수 비교만
    ========================================================= */
 (function (global) {
@@ -23,7 +23,6 @@
           { kind: 'strawberry', name: '딸기' },
           { kind: 'candy', name: '사탕' }
         ]).slice(0, 3);
-        // trio[0] > trio[1] > trio[2]
         const askHeavy = rng.bool();
         const ans = askHeavy ? trio[0].name : trio[2].name;
         const choices = H.buildConceptChoices(rng, ans, [trio[1].name, askHeavy ? trio[2].name : trio[0].name, '알 수 없다']);
@@ -45,8 +44,8 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            '저울 ①에서 ' + trio[0].name + '가 ' + trio[1].name + '보다 무거워요.',
-            '저울 ②에서 ' + trio[1].name + '가 ' + trio[2].name + '보다 무거워요.',
+            '저울 ①에서 ' + H.withJosa(trio[0].name, '이/가') + ' ' + trio[1].name + '보다 무거워요.',
+            '저울 ②에서 ' + H.withJosa(trio[1].name, '이/가') + ' ' + trio[2].name + '보다 무거워요.',
             '무거운 순서대로 쓰면 ' + trio[0].name + ' > ' + trio[1].name + ' > ' + trio[2].name + '이므로 답은 ' + ans + '이에요.'
           ],
           explanation: trio[0].name + ' > ' + trio[1].name + ' > ' + trio[2].name + ' 순서이므로 가장 ' + (askHeavy ? '무거운' : '가벼운') + ' 것은 ' + ans + '입니다.',
@@ -108,6 +107,12 @@
       generate: function (rng, ctx) {
         const cups = H.distinctInts(rng, 3, 2, 8);
         const names = ['가 병', '나 병', '다 병'];
+        const sortedCups = cups.slice().sort(function (x, y) { return x - y; });
+        const sizeByRank = [
+          { w: 1, h: 2 },
+          { w: 2, h: 4 },
+          { w: 3, h: 5 }
+        ];
         const askMost = rng.bool();
         const targetVal = askMost ? Math.max.apply(null, cups) : Math.min.apply(null, cups);
         const ans = names[cups.indexOf(targetVal)];
@@ -119,11 +124,11 @@
           speechText: '가 병은 ' + cups[0] + '컵, 나 병은 ' + cups[1] + '컵, 다 병은 ' + cups[2] + '컵이 들어갑니다. 담을 수 있는 양이 가장 ' + (askMost ? '많은' : '적은') + ' 병은 어느 것인가요?',
           visual: {
             type: 'capacity-cups',
-            items: [
-              { label: '가(' + cups[0] + '컵)', w: 2, h: 4, fill: 0.7, kind: 'bottle' },
-              { label: '나(' + cups[1] + '컵)', w: 2, h: 4, fill: 0.7, kind: 'bottle' },
-              { label: '다(' + cups[2] + '컵)', w: 2, h: 4, fill: 0.7, kind: 'bottle' }
-            ]
+            items: ['가', '나', '다'].map(function (lb, i) {
+              const rank = sortedCups.indexOf(cups[i]);
+              const sz = sizeByRank[rank];
+              return { label: lb + '(' + cups[i] + '컵)', w: sz.w, h: sz.h, fill: 0.85, kind: 'bottle' };
+            })
           },
           inputType: 'choice',
           choices: choices,
@@ -155,14 +160,14 @@
         return {
           fp: 'u11_4_v4_buw_' + wA + '_' + wB,
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l5',
-          prompt: '두 양팔저울이 모두 수평을 이루고 있습니다. <b>사과 1개와 당근 1개</b>를 함께 올리면 구슬 몇 개와 무게가 같을까요?',
-          speechText: '사과 1개는 구슬 ' + wA + '개와 같고, 당근 1개는 구슬 ' + wB + '개와 같습니다. 사과 1개와 당근 1개를 함께 올리면 구슬 몇 개와 같을까요?',
+          prompt: '두 양팔저울이 모두 수평을 이루고 있습니다. <b>사과 1개와 당근 1개</b>를 함께 올리면 공 몇 개와 무게가 같을까요?',
+          speechText: '사과 1개는 공 ' + wA + '개와 같고, 당근 1개는 공 ' + wB + '개와 같습니다. 사과 1개와 당근 1개를 함께 올리면 공 몇 개와 같을까요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
             items: [
-              { label: '저울 ①', visual: { type: 'balance-scale', tilt: 'even', left: { kind: 'apple', count: 1 }, right: { kind: 'ball', count: wA } } },
-              { label: '저울 ②', visual: { type: 'balance-scale', tilt: 'even', left: { kind: 'carrot', count: 1 }, right: { kind: 'ball', count: wB } } }
+              { label: '저울 ①', visual: { type: 'balance-scale', tilt: 'level', left: { kind: 'apple', count: 1 }, right: { kind: 'ball', count: wA } } },
+              { label: '저울 ②', visual: { type: 'balance-scale', tilt: 'level', left: { kind: 'carrot', count: 1 }, right: { kind: 'ball', count: wB } } }
             ]
           },
           inputType: 'choice',
@@ -170,12 +175,12 @@
           answer: total + '개',
           answerDisplay: total + '개',
           hints: [
-            '저울 ①에서 사과 1개 = 구슬 ' + wA + '개예요.',
-            '저울 ②에서 당근 1개 = 구슬 ' + wB + '개예요.',
-            '사과와 당근을 함께 올리면 구슬 ' + wA + '개와 ' + wB + '개를 모두 합한 ' + total + '개와 같아요.'
+            '저울 ①에서 사과 1개 = 공 ' + wA + '개예요.',
+            '저울 ②에서 당근 1개 = 공 ' + wB + '개예요.',
+            '사과와 당근을 함께 올리면 공 ' + wA + '개와 ' + wB + '개를 모두 합한 ' + total + '개와 같아요.'
           ],
-          explanation: '사과 1개(구슬 ' + wA + '개)와 당근 1개(구슬 ' + wB + '개)를 합하면 구슬 ' + total + '개와 무게가 같습니다.',
-          parentTip: '같은 기준 물건(구슬) 개수로 바꾸어 생각하는 간접 측정 심화 문제입니다.'
+          explanation: '사과 1개(공 ' + wA + '개)와 당근 1개(공 ' + wB + '개)를 합하면 공 ' + total + '개와 무게가 같습니다.',
+          parentTip: '같은 기준 물건(공) 개수로 바꾸어 생각하는 간접 측정 심화 문제입니다.'
         };
       }
     },
@@ -209,7 +214,7 @@
           answerDisplay: ans,
           hints: [
             '두 문장에 모두 나오는 친구는 ' + names[1] + '예요.',
-            names[1] + '는 ' + names[2] + '보다 크고, ' + names[0] + '보다 작으므로 가운데예요.',
+            H.withJosa(names[1], '은/는') + ' ' + names[2] + '보다 크고, ' + names[0] + '보다 작으므로 가운데예요.',
             '키 큰 순서: ' + names[0] + ' > ' + names[1] + ' > ' + names[2] + '이므로 답은 ' + ans + '이에요.'
           ],
           explanation: '키가 큰 순서대로 ' + names[0] + ', ' + names[1] + ', ' + names[2] + '이므로 가장 ' + (askTall ? '큰' : '작은') + ' 친구는 ' + ans + '입니다.',

@@ -26,15 +26,15 @@
         return {
           fp: 'u12_2_c22_v3_ap_' + a + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '1-2-u2-l5',
-          prompt: H.withJosa(name, '이/가') + ' 숲길을 걸으며 도토리를 첫 번째 바구니에서 <b>' + a + '개</b>, 두 번째에서 <b>' + c + '개</b>, 세 번째에서 <b>' + b + '개</b> 주웠습니다. 도토리는 모두 몇 개일까요?',
-          speechText: '도토리를 ' + a + '개, ' + c + '개, ' + b + '개 주우면 모두 몇 개일까요?',
+          prompt: H.withJosa(name, '이/가') + ' 텃밭에서 당근을 첫 번째 바구니에 <b>' + a + '개</b>, 두 번째에 <b>' + c + '개</b>, 세 번째에 <b>' + b + '개</b> 담았습니다. 당근은 모두 몇 개일까요?',
+          speechText: '당근을 ' + a + '개, ' + c + '개, ' + b + '개 담으면 모두 몇 개일까요?',
           visual: {
             type: 'composite-pair',
-            layout: 'col',
+            layout: 'row',
             items: [
-              { label: '첫째 바구니 (' + a + '개)', visual: { type: 'count-objects', kind: 'carrot', count: a, perRow: 5 } },
-              { label: '둘째 바구니 (' + c + '개)', visual: { type: 'count-objects', kind: 'carrot', count: c, perRow: 5 } },
-              { label: '셋째 바구니 (' + b + '개)', visual: { type: 'count-objects', kind: 'carrot', count: b, perRow: 5 } }
+              { label: '첫째 (' + a + '개)', visual: { type: 'count-objects', kind: 'carrot', count: a, perRow: 4 } },
+              { label: '둘째 (' + c + '개)', visual: { type: 'count-objects', kind: 'carrot', count: c, perRow: 4 } },
+              { label: '셋째 (' + b + '개)', visual: { type: 'count-objects', kind: 'carrot', count: b, perRow: 4 } }
             ]
           },
           inputType: 'choice',

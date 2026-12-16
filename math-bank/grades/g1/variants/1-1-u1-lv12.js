@@ -1,6 +1,6 @@
 /* =========================================================
-   js/variants/1-1-u1-lv12.js · 1학년 1학기 1단원 [9까지의 수] 변형·오개념 Lv.1~2 (8종)
-   - 선행 금지: 10 이상의 수, 덧셈·뺄셈 기호(+, −, -), ×·÷ 기호 금지
+   grades/g1/variants/1-1-u1-lv12.js · 1학년 1학기 1단원 [9까지의 수] 변형·오개념 Lv.1~2 (8종)
+   - 선행 금지: 10 이상의 수, 덧셈·뺄셈 기호(+, −, -), 등호(=), ×·÷ 기호 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -62,7 +62,7 @@
             '오른쪽 수 줄은 1씩 커지는 순서로 놓여 있어요.',
             (n - 1) + ' 다음 수이자 ' + (n + 1) + ' 바로 앞 수인 ' + n + '이에요.'
           ],
-          explanation: it.name + '가 ' + n + it.unit + '이므로 수 줄의 ? 자리에 들어갈 수는 ' + n + '입니다.',
+          explanation: H.withJosa(it.name, '이/가') + ' ' + n + it.unit + '이므로 수 줄의 ? 자리에 들어갈 수는 ' + n + '입니다.',
           parentTip: '칸 그림의 개수와 수 줄의 위치를 연결해 수의 크기와 순서를 함께 익히게 해 주세요.'
         };
       }
@@ -168,11 +168,11 @@
           speechText: '세 접시의 ' + it.name + ' 수를 모두 살펴보았을 때 가장 작은 수는 얼마인가요?',
           visual: {
             type: 'composite-pair',
-            layout: 'col',
+            layout: 'row',
             items: [
-              { label: '가 접시', visual: { type: 'count-objects', kind: it.kind, count: a, perRow: 5 } },
-              { label: '나 접시', visual: { type: 'count-objects', kind: it.kind, count: 0, perRow: 5 } },
-              { label: '다 접시', visual: { type: 'count-objects', kind: it.kind, count: b, perRow: 5 } }
+              { label: '가 접시', visual: { type: 'count-objects', kind: it.kind, count: a, perRow: 4 } },
+              { label: '나 접시', visual: { type: 'count-objects', kind: it.kind, count: 0, perRow: 4 } },
+              { label: '다 접시', visual: { type: 'count-objects', kind: it.kind, count: b, perRow: 4 } }
             ]
           },
           inputType: 'choice',
@@ -180,7 +180,7 @@
           answer: '0',
           answerDisplay: '0',
           hints: [
-            '나 접시에는 ' + it.name + '가 하나도 없어요.',
+            '나 접시에는 ' + H.withJosa(it.name, '이/가') + ' 하나도 없어요.',
             '아무것도 없는 것은 수로 0이라고 나타내요.',
             '0은 1보다도 작은 수이므로 가장 작은 수는 0이에요.'
           ],
@@ -202,7 +202,7 @@
       generate: function (rng, ctx) {
         const total = rng.int(5, 7);
         const animals = rng.shuffle(LINE_POOL).slice(0, total);
-        const pos = rng.int(2, total - 1); // 1-indexed
+        const pos = rng.int(2, total - 1);
         const target = animals[pos - 1];
         const choices = H.buildConceptChoices(
           rng,
@@ -229,7 +229,7 @@
           hints: [
             '개수를 물을 때는 "몇 마리", 순서를 물을 때는 "몇째"로 답해요.',
             '왼쪽(앞)부터 첫째, 둘째… 차례대로 세어 보세요.',
-            target.name + '는 앞에서 ' + ORD[pos] + ' 자리에 있어요.'
+            H.withJosa(target.name, '은/는') + ' 앞에서 ' + ORD[pos] + ' 자리에 있어요.'
           ],
           explanation: '순서를 나타내는 말은 "' + pos + '마리"가 아니라 "' + ORD[pos] + '"입니다.',
           parentTip: '기수(' + pos + '마리)와 서수(' + ORD[pos] + ')의 차이를 구분하는 핵심 문제입니다.'
@@ -249,8 +249,8 @@
         const total = rng.int(5, 7);
         const animals = rng.shuffle(LINE_POOL).slice(0, total);
         let posFromRight = rng.int(1, total - 1);
-        if (posFromRight === (total + 1) / 2) posFromRight = 2; // avoid middle symmetry
-        const idx = total - posFromRight; // right end is index total-1 (앞)
+        if (posFromRight === (total + 1) / 2) posFromRight = 2;
+        const idx = total - posFromRight;
         const target = animals[idx];
         const wrongLeftTarget = animals[posFromRight - 1];
         const otherNames = animals.filter(function (a) { return a.kind !== target.kind && a.kind !== wrongLeftTarget.kind; }).map(function (a) { return a.name; });

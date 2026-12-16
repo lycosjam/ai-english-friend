@@ -1,8 +1,6 @@
 /* =========================================================
-   js/variants/1-1-u3-lv12.js · 1학년 1학기 3단원 [덧셈과 뺄셈] 변형·오개념 확장 Lv.1~2 (8종)
+   grades/g1/variants/1-1-u3-lv12.js · 1학년 1학기 3단원 [덧셈과 뺄셈] 변형·오개념 확장 Lv.1~2 (8종)
    - 선행 금지: 받아올림·받아내림, 10이 넘는 계산 금지 (모든 수·합·답 0~9 범위)
-   - 구성: 기본변형(Lv1) 4종 + 유형변형(Lv2) 4종 + 응용변형(Lv3) 3종 + 심화변형(Lv4) 2종
-   - 오개념 진단 문항 5종 포함 (0 연산, 가르기 전체/부분 혼동, 왼쪽 빈칸, 등호 일방향, 역문장제)
    ========================================================= */
 (function (global) {
   'use strict';
@@ -73,16 +71,14 @@
       generate: function (rng, ctx) {
         const it = pickFoodOrToy(rng);
         const total = rng.int(5, 9);
-        const crossed = rng.int(1, total - 2);
+        let crossed = rng.int(1, total - 2);
+        if (crossed * 2 === total) crossed = crossed > 1 ? crossed - 1 : crossed + 1;
         const rem = total - crossed;
-        const wrongEq = total + ' − ' + rem + ' = ' + (crossed === 1 ? 2 : crossed - 1);
-        const addWrong = (rem + crossed <= 9 && total !== rem) ? (rem + ' + ' + total + ' = ' + Math.min(9, rem + 1)) : (crossed + ' − ' + rem + ' = ' + Math.abs(crossed - rem));
-        const correctWrong = crossed + ' + ' + rem + ' = ' + total;
         const subEq1 = total + ' − ' + crossed + ' = ' + rem;
         const subEq2 = total + ' − ' + rem + ' = ' + crossed;
         const addEq = rem + ' + ' + crossed + ' = ' + total;
         const oddEq = (total - 1) + ' − ' + crossed + ' = ' + rem;
-        const choices = H.buildConceptChoices(rng, oddEq, [subEq1, subEq2, addEq], [correctWrong, wrongEq, addWrong]);
+        const choices = H.buildConceptChoices(rng, oddEq, [subEq1, subEq2, addEq]);
         return {
           fp: 'u11_3_v1_sm_' + it.kind + '_' + total + '_' + crossed,
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l3',
@@ -94,7 +90,7 @@
           answer: oddEq,
           answerDisplay: oddEq,
           hints: [
-            '처음에 있던 ' + it.name + '는 모두 몇 ' + it.unit + '인지 세어 보세요.',
+            '처음에 있던 ' + H.withJosa(it.name, '은/는') + ' 모두 몇 ' + it.unit + '인지 세어 보세요.',
             '지워진 것은 ' + crossed + it.unit + ', 남은 것은 ' + rem + it.unit + '예요.',
             '전체 ' + total + '에서 ' + crossed + '를 빼면 ' + rem + '이 남아요.'
           ],
@@ -297,7 +293,7 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u3-l9',
           prompt: '다음 식 중에서 계산한 값이 <b>나머지 셋과 다른</b> 것은 어느 것인가요?',
           speechText: '다음 식 중에서 계산한 값이 나머지 셋과 다른 것은 어느 것인가요?',
-          visual: { type: 'expr-balance', left: '값 = ' + target, right: '?', tilt: 'even', centerMark: '=' },
+          visual: { type: 'formula-card', html: '<b>4개의 식</b> 중 값이 <b>다른 1개</b> 찾기' },
           inputType: 'choice',
           choices: choices,
           answer: oddEq,
@@ -342,7 +338,6 @@
           parentTip: '앞자리가 빈 뺄셈(□ − a = b)은 "빼낸 것과 남은 것을 모으면 처음 수"라는 가르기·모으기 원리로 풀게 해 주세요.'
         };
       }
-    },
-
+    }
   ]);
 })(window);

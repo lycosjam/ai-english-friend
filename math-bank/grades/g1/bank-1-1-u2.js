@@ -1,8 +1,8 @@
 /* =========================================================
-   js/bank-1-1-u2.js · 1학년 1학기 2단원 [여러 가지 모양] 문제은행
+   grades/g1/bank-1-1-u2.js · 1학년 1학기 2단원 [여러 가지 모양] 문제은행
    - 2022 개정 1-1 교과서(38~53쪽) & 수학익힘(21~30쪽) 준수
    - 5개 전 차시 × 4단계(기본·유형·응용·심화) · 35종 파라미터 템플릿
-   - 선행 금지: 평면도형 용어(원·삼각형·사각형)·직육면체 등 금지,
+   - 선행 금지: 평면도형 용어(원·삼각형·사각형)·직육면체·덧셈/뺄셈 기호 금지,
      모양 이름은 '상자 모양·둥근기둥 모양·공 모양' 사용
    ========================================================= */
 (function (global) {
@@ -82,9 +82,9 @@
             '작품을 만든 뒤 사용한 <b>상자 모양, 둥근기둥 모양, 공 모양</b>이 각각 몇 개인지 세어 보아요.',
             '가장 많이 사용한 모양이나 사용하지 않은 모양도 찾을 수 있어요.'
           ],
-          exampleQ: '상자 모양 3개, 둥근기둥 모양 2개, 공 모양 1개로 로봇을 만들었습니다. 모두 몇 개의 모양을 사용했을까요?',
-          exampleSteps: ['3 + 2 + 1을 차례로 더해요.', '3 + 2 = 5, 5 + 1 = 6개예요.'],
-          exampleA: '6개'
+          exampleQ: '상자 모양 4개, 둥근기둥 모양 2개, 공 모양 1개로 로봇을 만들었습니다. 가장 많이 사용한 모양은 무엇일까요?',
+          exampleSteps: ['상자 4개, 둥근기둥 2개, 공 1개의 크기를 비교해요.', '4가 가장 크므로 상자 모양을 가장 많이 사용했어요.'],
+          exampleA: '상자 모양'
         }
       },
       {
@@ -112,7 +112,7 @@
         concept: {
           bullets: [
             '모양의 특징(평평함, 둥금, 쌓기, 굴리기) 조건을 하나씩 확인하면 알맞은 물건을 찾을 수 있어요.',
-            '분류한 수의 합이나 차를 구해 비교할 수 있어요.'
+            '분류한 결과를 표로 정리하고 어느 쪽이 더 많은지 비교할 수 있어요.'
           ],
           exampleQ: '평평한 부분이 있고, 굴러가지 않는 물건은 어떤 모양일까요?',
           exampleSteps: ['평평한 부분만 있어서 굴러가지 않는 모양을 찾아요.', '상자 모양이에요.'],
@@ -142,6 +142,12 @@
     sphere: ['ball', 'globe', 'orange', 'marble', 'basketball']
   };
   const ALL_EVERYDAY_OBJS = OBJS_BY_TYPE.box.concat(OBJS_BY_TYPE.cylinder, OBJS_BY_TYPE.sphere);
+  const ORDINAL_SOLID_OBJS = ALL_EVERYDAY_OBJS.filter(function (o) { return o !== 'ball'; });
+  const ORDINAL_OBJS_BY_TYPE = {
+    box: OBJS_BY_TYPE.box.slice(),
+    cylinder: OBJS_BY_TYPE.cylinder.slice(),
+    sphere: OBJS_BY_TYPE.sphere.filter(function (o) { return o !== 'ball'; })
+  };
 
   const NUM_LABELS = ['①', '②', '③', '④'];
   const NAMES = ['지아', '수찬', '민준', '서연', '하윤', '도윤', '재이', '시우', '연우', '세미', '혜린', '시율'];
@@ -161,6 +167,12 @@
       if (s && set.indexOf(s) === -1 && set.length < 4) set.push(s);
     });
     return rng.shuffle(set);
+  }
+
+  function distinctInts(rng, count, min, max) {
+    const pool = [];
+    for (let i = min; i <= max; i++) pool.push(i);
+    return rng.shuffle(pool).slice(0, count);
   }
 
   function countBySolid(objs) {
@@ -195,7 +207,6 @@
           rng.pick(OBJS_BY_TYPE[otherTypes[1]]),
           rng.pick(OBJS_BY_TYPE[rng.pick(otherTypes)])
         ];
-        // ensure all 4 objects are distinct
         while (otherObjs[2] === otherObjs[0] || otherObjs[2] === otherObjs[1]) {
           otherObjs[2] = rng.pick(OBJS_BY_TYPE[rng.pick(otherTypes)]);
         }
@@ -270,7 +281,6 @@
         for (let i = 0; i < total; i++) {
           objs.push(rng.pick(ALL_EVERYDAY_OBJS));
         }
-        // ensure at least 1 of targetType
         if (countBySolid(objs)[targetType] === 0) {
           objs[rng.int(0, total - 1)] = rng.pick(OBJS_BY_TYPE[targetType]);
         }
@@ -413,10 +423,10 @@
           hints: [
             nameA + '과 ' + nameB + '의 개수를 각각 세어 보세요.',
             nameA + '은 ' + counts[typeA] + '개, ' + nameB + '은 ' + counts[typeB] + '개예요.',
-            counts[typeA] + ' − ' + counts[typeB] + ' = ' + ans + '개예요!'
+            '일대일로 짝을 지어 보면 ' + ans + '개 남아요!'
           ],
-          explanation: nameA + '은 ' + counts[typeA] + '개, ' + nameB + '은 ' + counts[typeB] + '개이므로 ' + counts[typeA] + ' − ' + counts[typeB] + ' = ' + ans + '개 더 많습니다.',
-          parentTip: '모양별로 개수를 먼저 적은 뒤 두 수의 차를 구하도록 도와주세요.'
+          explanation: nameA + '은 ' + counts[typeA] + '개, ' + nameB + '은 ' + counts[typeB] + '개이므로 ' + ans + '개 더 많습니다.',
+          parentTip: '모양별로 개수를 먼저 적은 뒤 짝을 지어 남는 개수를 세어 보게 하세요.'
         };
       }
     },
@@ -434,7 +444,6 @@
           objs.push(rng.pick(ALL_EVERYDAY_OBJS));
         }
         const counts = countBySolid(objs);
-        // ensure at least 1 excluded and at least 2 included
         if (counts[exclType] === 0) objs[0] = rng.pick(OBJS_BY_TYPE[exclType]);
         const finalCounts = countBySolid(objs);
         const ans = total - finalCounts[exclType];
@@ -451,12 +460,12 @@
           answerDisplay: ans + '개',
           answerUnit: '개',
           hints: [
-            '전체 물건 수에서 ' + exclName + '의 수를 빼거나, 나머지 두 모양을 세어 보세요.',
-            '전체 ' + total + '개 중에서 ' + exclName + '은 ' + finalCounts[exclType] + '개예요.',
-            total + ' − ' + finalCounts[exclType] + ' = ' + ans + '개예요!'
+            exclName + '이 아닌 물건만 하나씩 짚으며 세어 보세요.',
+            '전체 ' + total + '개 중에서 ' + exclName + ' ' + finalCounts[exclType] + '개를 빼고 세어요.',
+            '모두 ' + ans + '개예요!'
           ],
-          explanation: '전체 ' + total + '개 중 ' + exclName + ' ' + finalCounts[exclType] + '개를 빼면 ' + ans + '개입니다.',
-          parentTip: '‘~이 아닌 것’을 찾을 때는 전체에서 빼는 방법과 해당하지 않는 것만 세는 방법을 모두 확인해 보세요.'
+          explanation: '그림에서 ' + exclName + '을 제외하고 세면 모두 ' + ans + '개입니다.',
+          parentTip: '‘~이 아닌 것’을 찾을 때는 해당하지 않는 물건에 동그라미 치며 세어 보게 하세요.'
         };
       }
     },
@@ -673,13 +682,13 @@
         if (mode === 'can_roll') {
           ans = counts.cylinder + counts.sphere;
           promptText = '다음 물건 중에서 <b>굴릴 수 있는 물건</b>(둥근기둥 모양 또는 공 모양)은 모두 몇 개인가요?';
-          hint2 = '둥근기둥 모양 ' + counts.cylinder + '개와 공 모양 ' + counts.sphere + '개를 찾아요.';
-          expText = '둥근 부분이 있는 둥근기둥 모양(' + counts.cylinder + '개)과 공 모양(' + counts.sphere + '개)을 합하면 ' + ans + '개입니다.';
+          hint2 = '둥근기둥 모양 ' + counts.cylinder + '개와 공 모양 ' + counts.sphere + '개를 함께 세어 보세요.';
+          expText = '둥근 부분이 있는 둥근기둥 모양(' + counts.cylinder + '개)과 공 모양(' + counts.sphere + '개)을 모두 세면 ' + ans + '개입니다.';
         } else {
           ans = counts.box + counts.cylinder;
           promptText = '다음 물건 중에서 <b>평평한 부분이 있어 쌓을 수 있는 물건</b>은 모두 몇 개인가요?';
-          hint2 = '상자 모양 ' + counts.box + '개와 둥근기둥 모양 ' + counts.cylinder + '개를 찾아요.';
-          expText = '평평한 부분이 있는 상자 모양(' + counts.box + '개)과 둥근기둥 모양(' + counts.cylinder + '개)을 합하면 ' + ans + '개입니다.';
+          hint2 = '상자 모양 ' + counts.box + '개와 둥근기둥 모양 ' + counts.cylinder + '개를 함께 세어 보세요.';
+          expText = '평평한 부분이 있는 상자 모양(' + counts.box + '개)과 둥근기둥 모양(' + counts.cylinder + '개)을 모두 세면 ' + ans + '개입니다.';
         }
         return {
           fp: 'u11_2_l2_ccr_' + mode + '_' + objs.join('_'),
@@ -741,8 +750,8 @@
           fp: 'u11_2_l2_ps_' + mode + '_' + name + '_' + objs.join('_'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l2',
           sourceTag: '응용',
-          prompt: name + ko.j(name, '이가/가') + ' 설명하는 놀이에 가장 알맞은 물건은 어느 것인가요?',
-          speechText: name + ko.j(name, '이가/가') + ' 설명하는 놀이에 가장 알맞은 물건은 어느 것인가요?',
+          prompt: name + ko.j(name, '이가/가') + ' 말한 놀이에 가장 알맞은 물건은 어느 것인가요?<br>💬 “' + clues.join(' ') + '”',
+          speechText: name + ko.j(name, '이가/가') + ' 말한 놀이에 가장 알맞은 물건은 어느 것인가요? ' + clues.join(' '),
           visual: { type: 'solid-shapes', items: makeSolidItems(objs, true) },
           inputType: 'choice',
           choices: NUM_LABELS.slice(),
@@ -762,7 +771,7 @@
       id: 'u11_2_lv4_feature_deduction',
       lessonIds: ['1-1-u2-l2'],
       level: 4,
-      layoutWidth: 'wide',
+      layoutWidth: 'full',
       printWeight: 2.5,
       generate: function (rng, ctx) {
         const mode = rng.int(0, 2);
@@ -843,23 +852,23 @@
         const tName = shapeName(targetType);
         const toy = rng.pick(['로봇', '성', '기차', '집', '자동차']);
         return {
-          fp: 'u11_2_l3_mco_' + targetType + '_' + modelItems.join('_'),
+          fp: 'u11_2_l3_mco_v2_' + targetType + '_' + modelItems.join('_'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l3',
           sourceTag: '교과서 개념',
-          prompt: name + ko.j(name, '이가/가') + ' 아래 모양들을 모두 사용하여 ' + toy + ko.j(toy, '을/를') + ' 만들었습니다. 사용한 <b>' + tName + '</b>은 모두 몇 개인가요?',
-          speechText: name + ko.j(name, '이가/가') + ' 사용한 ' + tName + '은 모두 몇 개인가요?',
+          prompt: name + ko.j(name, '이가/가') + ' ' + toy + ko.j(toy, '을/를') + ' 만들려고 준비한 모양들입니다. 준비한 <b>' + tName + '</b>은 모두 몇 개인가요?',
+          speechText: name + ko.j(name, '이가/가') + ' 준비한 ' + tName + '은 모두 몇 개인가요?',
           visual: { type: 'solid-shapes', items: makeSolidItems(modelItems, false), size: 'sm' },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + '개',
           answerUnit: '개',
           hints: [
-            '작품에 쓰인 모양을 하나씩 보며 ' + tName + '을 찾아요.',
+            '그림의 모양을 하나씩 보며 ' + tName + '을 찾아보세요.',
             '크기나 무늬가 달라도 ' + tName + '이면 모두 세어야 해요.',
             tName + '은 모두 ' + ans + '개예요!'
           ],
-          explanation: '작품을 만드는 데 사용한 ' + tName + '을 세어 보면 모두 ' + ans + '개입니다.',
-          parentTip: '블록 놀이를 할 때 각 모양을 몇 개씩 썼는지 함께 세어 보는 활동을 해 보세요.'
+          explanation: '준비한 모양 중에서 ' + tName + '을 하나씩 세어 보면 모두 ' + ans + '개입니다.',
+          parentTip: '블록 놀이를 하기 전에 각 모양을 몇 개씩 준비했는지 함께 세어 보세요.'
         };
       }
     },
@@ -884,11 +893,11 @@
         const ans = shapeName(majorType);
         const choices = rng.shuffle(['상자 모양', '둥근기둥 모양', '공 모양']);
         return {
-          fp: 'u11_2_l3_mmu_' + majorType + '_' + shuffled.join('_'),
+          fp: 'u11_2_l3_mmu_v2_' + majorType + '_' + shuffled.join('_'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l3',
           sourceTag: '교과서 개념',
-          prompt: '모양을 쌓아 작품을 만들었습니다. <b>가장 많이 사용한 모양</b>은 무엇인가요?',
-          speechText: '모양을 쌓아 작품을 만들었습니다. 가장 많이 사용한 모양은 무엇인가요?',
+          prompt: '작품을 만들기 위해 준비한 모양들입니다. <b>가장 많이 준비한 모양</b>은 무엇인가요?',
+          speechText: '작품을 만들기 위해 준비한 모양들 중에서 가장 많이 준비한 모양은 무엇인가요?',
           visual: { type: 'solid-shapes', items: makeSolidItems(shuffled, false), size: 'sm' },
           inputType: 'choice',
           choices: choices,
@@ -899,7 +908,7 @@
             '상자 ' + counts.box + '개, 둥근기둥 ' + counts.cylinder + '개, 공 ' + counts.sphere + '개예요.',
             '가장 수가 큰 ' + ans + '이 정답이에요!'
           ],
-          explanation: '상자 모양 ' + counts.box + '개, 둥근기둥 모양 ' + counts.cylinder + '개, 공 모양 ' + counts.sphere + '개이므로 가장 많이 사용한 모양은 ' + ans + '입니다.',
+          explanation: '상자 모양 ' + counts.box + '개, 둥근기둥 모양 ' + counts.cylinder + '개, 공 모양 ' + counts.sphere + '개이므로 가장 많이 준비한 모양은 ' + ans + '입니다.',
           parentTip: '세 종류의 개수를 각각 적어 놓고 비교하면 실수를 줄일 수 있습니다.'
         };
       }
@@ -923,11 +932,11 @@
         const choices = rng.shuffle(['상자 모양', '둥근기둥 모양', '공 모양']);
         const toy = rng.pick(['로봇', '동물', '우주선', '성']);
         return {
-          fp: 'u11_2_l3_mus_' + missingType + '_' + shuffled.join('_'),
+          fp: 'u11_2_l3_mus_v2_' + missingType + '_' + shuffled.join('_'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l3',
           sourceTag: '수학익힘 유형',
-          prompt: '다음 모양들을 사용하여 ' + toy + ko.j(toy, '을/를') + ' 만들었습니다. <b>사용하지 않은 모양</b>은 무엇인가요?',
-          speechText: '다음 모양들을 사용하여 ' + toy + ko.j(toy, '을/를') + ' 만들었습니다. 사용하지 않은 모양은 무엇인가요?',
+          prompt: toy + ko.j(toy, '을/를') + ' 만들려고 준비한 모양들입니다. <b>준비하지 않은 모양</b>은 무엇인가요?',
+          speechText: toy + ko.j(toy, '을/를') + ' 만들려고 준비한 모양들 중에서 준비하지 않은 모양은 무엇인가요?',
           visual: { type: 'solid-shapes', items: makeSolidItems(shuffled, false), size: 'sm' },
           inputType: 'choice',
           choices: choices,
@@ -935,10 +944,10 @@
           answerDisplay: ans,
           hints: [
             '상자 모양, 둥근기둥 모양, 공 모양 중 없는 것을 찾아요.',
-            shapeName(usedTypes[0]) + '과 ' + shapeName(usedTypes[1]) + '은 사용했어요.',
-            '사용하지 않은 모양은 ' + ans + '이에요!'
+            shapeName(usedTypes[0]) + '과 ' + shapeName(usedTypes[1]) + '은 준비했어요.',
+            '준비하지 않은 모양은 ' + ans + '이에요!'
           ],
-          explanation: shapeName(usedTypes[0]) + '과 ' + shapeName(usedTypes[1]) + '만 사용했으므로 사용하지 않은 모양은 ' + ans + '입니다.',
+          explanation: shapeName(usedTypes[0]) + '과 ' + shapeName(usedTypes[1]) + '만 준비했으므로 준비하지 않은 모양은 ' + ans + '입니다.',
           parentTip: '없는 모양을 찾을 때는 세 가지 모양 이름을 차례로 짚어 가며 확인하게 해 주세요.'
         };
       }
@@ -951,32 +960,35 @@
       printWeight: 1.6,
       generate: function (rng, ctx) {
         const name = rng.pick(NAMES);
-        const b = rng.int(1, 4);
-        const c = rng.int(1, 3);
-        const s = rng.int(1, 9 - b - c);
-        const ans = b + c + s;
+        const vals = distinctInts(rng, 3, 1, 8);
+        const counts = { box: vals[0], cylinder: vals[1], sphere: vals[2] };
+        const askMost = rng.bool();
+        const targetVal = askMost ? Math.max.apply(null, vals) : Math.min.apply(null, vals);
+        const targetType = SOLID_TYPES.find(function (t) { return counts[t] === targetVal; });
+        const ans = shapeName(targetType);
+        const choices = rng.shuffle(['상자 모양', '둥근기둥 모양', '공 모양']);
         return {
-          fp: 'u11_2_l3_mtc_' + b + '_' + c + '_' + s,
+          fp: 'u11_2_l3_mtc_v2_' + vals.join('_') + '_' + (askMost ? 'M' : 'L'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l3',
           sourceTag: '수학익힘 유형',
-          prompt: name + ko.j(name, '이가/가') + ' 작품을 만드는 데 사용한 모양의 수입니다. 모양을 <b>모두 몇 개</b> 사용했나요?',
-          speechText: name + ko.j(name, '이가/가') + ' 사용한 상자 모양 ' + b + '개, 둥근기둥 모양 ' + c + '개, 공 모양 ' + s + '개를 모두 합하면 몇 개인가요?',
+          prompt: name + ko.j(name, '이가/가') + ' 작품을 만드는 데 사용한 모양의 수입니다. <b>가장 ' + (askMost ? '많이' : '적게') + ' 사용한 모양</b>은 무엇인가요?',
+          speechText: name + ko.j(name, '이가/가') + ' 작품을 만드는 데 가장 ' + (askMost ? '많이' : '적게') + ' 사용한 모양은 무엇인가요?',
           visual: {
             type: 'info-table',
             headers: ['모양', '상자 모양', '둥근기둥 모양', '공 모양'],
-            rows: [['사용한 수', b + '개', c + '개', s + '개']]
+            rows: [['사용한 수', counts.box + '개', counts.cylinder + '개', counts.sphere + '개']]
           },
-          inputType: 'keypad',
-          answer: String(ans),
-          answerDisplay: ans + '개',
-          answerUnit: '개',
+          inputType: 'choice',
+          choices: choices,
+          answer: ans,
+          answerDisplay: ans,
           hints: [
-            '세 가지 모양의 수를 모두 더해요.',
-            b + ' + ' + c + ' = ' + (b + c) + '이에요. 여기에 ' + s + '을 더해요.',
-            (b + c) + ' + ' + s + ' = ' + ans + '개예요!'
+            '표에서 세 가지 모양의 개수를 각각 읽어 보세요.',
+            '상자 ' + counts.box + '개, 둥근기둥 ' + counts.cylinder + '개, 공 ' + counts.sphere + '개예요.',
+            '수가 가장 ' + (askMost ? '큰' : '작은') + ' ' + ans + '이 정답이에요!'
           ],
-          explanation: b + ' + ' + c + ' + ' + s + ' = ' + ans + '이므로 모두 ' + ans + '개 사용했습니다.',
-          parentTip: '표를 읽고 세 수를 차례로 더하는 연습을 함께 해 보세요.'
+          explanation: '상자 모양 ' + counts.box + '개, 둥근기둥 모양 ' + counts.cylinder + '개, 공 모양 ' + counts.sphere + '개이므로 가장 ' + (askMost ? '많이' : '적게') + ' 사용한 모양은 ' + ans + '입니다.',
+          parentTip: '표를 읽고 세 수의 크기를 비교해 가장 많은 것과 가장 적은 것을 찾는 연습입니다.'
         };
       }
     },
@@ -992,34 +1004,33 @@
         const typeB = pair[1];
         const cA = rng.int(3, 5);
         const cB = rng.int(1, cA - 1);
-        const third = SOLID_TYPES.filter(function (t) { return t !== typeA && t !== typeB; })[0];
-        const cC = rng.int(1, 2);
         const objs = [];
         for (let i = 0; i < cA; i++) objs.push(typeA);
         for (let j = 0; j < cB; j++) objs.push(typeB);
-        for (let k = 0; k < cC; k++) objs.push(third);
         const shuffled = rng.shuffle(objs);
-        const ans = cA - cB;
+        const askMore = rng.bool();
+        const ans = shapeName(askMore ? typeA : typeB);
         const nameA = shapeName(typeA);
         const nameB = shapeName(typeB);
+        const choices = rng.shuffle([nameA, nameB, '수가 같다']);
         return {
-          fp: 'u11_2_l3_mdc_' + typeA + '_' + cA + '_' + typeB + '_' + cB + '_' + cC,
+          fp: 'u11_2_l3_mdc_v2_' + typeA + '_' + cA + '_' + typeB + '_' + cB + '_' + (askMore ? 'M' : 'L'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l3',
           sourceTag: '수학익힘 유형',
-          prompt: '작품을 만드는 데 사용한 <b>' + nameA + '</b>은 <b>' + nameB + '</b>보다 몇 개 더 많나요?',
-          speechText: '작품을 만드는 데 사용한 ' + nameA + '은 ' + nameB + '보다 몇 개 더 많나요?',
+          prompt: '준비한 모양들 중에서 <b>' + nameA + '</b>과 <b>' + nameB + '</b> 중 수가 더 <b>' + (askMore ? '많은' : '적은') + '</b> 모양은 무엇인가요?',
+          speechText: nameA + '과 ' + nameB + ' 중에서 수가 더 ' + (askMore ? '많은' : '적은') + ' 모양은 무엇인가요?',
           visual: { type: 'solid-shapes', items: makeSolidItems(shuffled, false), size: 'sm' },
-          inputType: 'keypad',
-          answer: String(ans),
-          answerDisplay: ans + '개',
-          answerUnit: '개',
+          inputType: 'choice',
+          choices: choices,
+          answer: ans,
+          answerDisplay: ans,
           hints: [
             nameA + '과 ' + nameB + '의 수를 각각 세어 보세요.',
             nameA + '은 ' + cA + '개, ' + nameB + '은 ' + cB + '개예요.',
-            cA + ' − ' + cB + ' = ' + ans + '개예요!'
+            '수가 더 ' + (askMore ? '많은' : '적은') + ' 모양은 ' + ans + '이에요!'
           ],
-          explanation: nameA + '은 ' + cA + '개, ' + nameB + '은 ' + cB + '개이므로 ' + cA + ' − ' + cB + ' = ' + ans + '개 더 많습니다.',
-          parentTip: '일대일로 짝을 지어 보고 남는 개수를 세어도 좋습니다.'
+          explanation: nameA + '은 ' + cA + '개, ' + nameB + '은 ' + cB + '개이므로 수가 더 ' + (askMore ? '많은' : '적은') + ' 모양은 ' + ans + '입니다.',
+          parentTip: '두 모양의 개수를 각각 센 뒤 어느 쪽이 더 많은지 수의 크기로 비교해 보세요.'
         };
       }
     },
@@ -1027,46 +1038,49 @@
       id: 'u11_2_lv3_model_two_students',
       lessonIds: ['1-1-u2-l3'],
       level: 3,
-      layoutWidth: 'wide',
+      layoutWidth: 'full',
       printWeight: 2.2,
       generate: function (rng, ctx) {
         const pair = rng.sample(NAMES, 2);
         const n1 = pair[0];
         const n2 = pair[1];
-        const b1 = rng.int(1, 4), c1 = rng.int(1, 4), s1 = rng.int(1, 4);
-        const b2 = rng.int(1, 4), c2 = rng.int(1, 4), s2 = rng.int(1, 4);
         const targetType = rng.pick(SOLID_TYPES);
-        const map1 = { box: b1, cylinder: c1, sphere: s1 };
-        const map2 = { box: b2, cylinder: c2, sphere: s2 };
+        const valsTarget = distinctInts(rng, 2, 1, 7);
+        const map1 = { box: rng.int(1, 5), cylinder: rng.int(1, 5), sphere: rng.int(1, 5) };
+        const map2 = { box: rng.int(1, 5), cylinder: rng.int(1, 5), sphere: rng.int(1, 5) };
+        map1[targetType] = valsTarget[0];
+        map2[targetType] = valsTarget[1];
+        const askMore = rng.bool();
         const v1 = map1[targetType];
         const v2 = map2[targetType];
-        const ans = v1 + v2;
+        const ans = askMore ? (v1 > v2 ? n1 : n2) : (v1 < v2 ? n1 : n2);
         const tName = shapeName(targetType);
+        const choices = rng.shuffle([n1, n2, '둘 다 같다']);
         return {
-          fp: 'u11_2_l3_mts_' + targetType + '_' + v1 + '_' + v2 + '_' + b1 + '_' + c2,
+          fp: 'u11_2_l3_mts_v2_' + targetType + '_' + v1 + '_' + v2 + '_' + (askMore ? 'M' : 'L'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l3',
           sourceTag: '응용',
-          prompt: n1 + ko.j(n1, '과/와') + ' ' + n2 + ko.j(n2, '이가/가') + ' 만든 작품에 사용한 모양의 수입니다. 두 친구가 사용한 <b>' + tName + '</b>은 모두 몇 개인가요?',
-          speechText: n1 + ko.j(n1, '과/와') + ' ' + n2 + ko.j(n2, '이가/가') + ' 사용한 ' + tName + '은 모두 몇 개인가요?',
+          prompt: n1 + ko.j(n1, '과/와') + ' ' + n2 + ko.j(n2, '이가/가') + ' 만든 작품에 사용한 모양의 수입니다. <b>' + tName + '</b>을 더 <b>' + (askMore ? '많이' : '적게') + '</b> 사용한 친구는 누구인가요?',
+          speechText: tName + '을 더 ' + (askMore ? '많이' : '적게') + ' 사용한 친구는 누구인가요?',
           visual: {
             type: 'info-table',
             headers: ['이름', '상자 모양', '둥근기둥 모양', '공 모양'],
             rows: [
-              [n1, b1 + '개', c1 + '개', s1 + '개'],
-              [n2, b2 + '개', c2 + '개', s2 + '개']
+              [n1, map1.box + '개', map1.cylinder + '개', map1.sphere + '개'],
+              [n2, map2.box + '개', map2.cylinder + '개', map2.sphere + '개']
             ]
           },
-          inputType: 'keypad',
-          answer: String(ans),
-          answerDisplay: ans + '개',
-          answerUnit: '개',
+          inputType: 'choice',
+          choices: choices,
+          answer: ans,
+          answerDisplay: ans,
           hints: [
             '표에서 ' + tName + ' 칸만 찾아 두 친구의 수를 확인해요.',
             n1 + '는 ' + v1 + '개, ' + n2 + '는 ' + v2 + '개 사용했어요.',
-            v1 + ' + ' + v2 + ' = ' + ans + '개예요!'
+            '더 ' + (askMore ? '많이' : '적게') + ' 사용한 친구는 ' + ans + '예요!'
           ],
-          explanation: n1 + '가 사용한 ' + tName + ' ' + v1 + '개와 ' + n2 + '가 사용한 ' + tName + ' ' + v2 + '개를 더하면 ' + ans + '개입니다.',
-          parentTip: '표에서 필요한 줄과 칸을 정확히 찾아 읽는 연습이 중요합니다.'
+          explanation: tName + '은 ' + n1 + '가 ' + v1 + '개, ' + n2 + '가 ' + v2 + '개 사용했으므로 더 ' + (askMore ? '많이' : '적게') + ' 사용한 친구는 ' + ans + '입니다.',
+          parentTip: '표에서 묻는 모양의 세로줄만 짚어 두 수를 비교하는 연습입니다.'
         };
       }
     },
@@ -1074,7 +1088,7 @@
       id: 'u11_2_lv4_model_reverse_count',
       lessonIds: ['1-1-u2-l3'],
       level: 4,
-      layoutWidth: 'wide',
+      layoutWidth: 'full',
       printWeight: 2.5,
       generate: function (rng, ctx) {
         const name = rng.pick(NAMES);
@@ -1106,12 +1120,12 @@
           answerDisplay: ans + '개',
           answerUnit: '개',
           hints: [
-            t1 + '과 ' + t2 + '을 합하면 몇 개인지 먼저 구해요.',
-            known1 + ' + ' + known2 + ' = ' + (known1 + known2) + '개예요. 전체 ' + total + '개에서 빼 보아요.',
-            total + ' − ' + (known1 + known2) + ' = ' + ans + '개예요!'
+            '전체 ' + total + '개에서 ' + t1 + ' ' + known1 + '개와 ' + t2 + ' ' + known2 + '개를 차례대로 덜어 내어 보세요.',
+            known1 + '개와 ' + known2 + '개를 합치면 ' + (known1 + known2) + '개예요.',
+            '남은 ' + t3 + '은 ' + ans + '개예요!'
           ],
-          explanation: t1 + '과 ' + t2 + '은 모두 ' + known1 + ' + ' + known2 + ' = ' + (known1 + known2) + '개이므로, ' + t3 + '은 ' + total + ' − ' + (known1 + known2) + ' = ' + ans + '개입니다.',
-          parentTip: '전체에서 이미 알고 있는 두 모양의 개수를 먼저 더한 뒤 빼는 2단계 사고를 연습해 보세요.'
+          explanation: '전체 ' + total + '개 중 ' + t1 + ' ' + known1 + '개와 ' + t2 + ' ' + known2 + '개를 제외한 나머지가 ' + t3 + '이므로 ' + ans + '개입니다.',
+          parentTip: '동그라미 ' + total + '개를 그린 뒤 알고 있는 두 모양의 개수만큼 지워서 남은 개수를 세어 보세요.'
         };
       }
     },
@@ -1121,7 +1135,7 @@
       id: 'u11_2_lv1_pattern_next_icon',
       lessonIds: ['1-1-u2-l4'],
       level: 1,
-      layoutWidth: 'wide',
+      layoutWidth: 'full',
       printWeight: 1.5,
       generate: function (rng, ctx) {
         const pair = rng.sample([
@@ -1145,7 +1159,7 @@
           sourceTag: '교과서 개념',
           prompt: '모양의 규칙을 찾아 <b>?</b> 자리에 알맞은 것을 고르세요.',
           speechText: '모양의 규칙을 찾아 빈칸에 알맞은 것을 고르세요.',
-          visual: { type: 'icon-strip', items: items },
+          visual: { type: 'icon-strip', items: items, fullWidth: true },
           inputType: 'choice',
           choices: choices,
           answer: ans,
@@ -1164,13 +1178,13 @@
       id: 'u11_2_lv1_ordinal_shape',
       lessonIds: ['1-1-u2-l4'],
       level: 1,
-      layoutWidth: 'wide',
+      layoutWidth: 'full',
       printWeight: 1.5,
       generate: function (rng, ctx) {
         const len = rng.int(5, 6);
         const objs = [];
-        for (let i = 0; i < len; i++) objs.push(rng.pick(ALL_EVERYDAY_OBJS));
-        const idx = rng.int(1, len - 1); // 둘째 ~ 다섯째/여섯째
+        for (let i = 0; i < len; i++) objs.push(rng.pick(ORDINAL_SOLID_OBJS));
+        const idx = rng.int(1, len - 1);
         const ordText = ko.ordinal(idx + 1);
         const targetObj = objs[idx];
         const ans = shapeName(SOLID_OF[targetObj]);
@@ -1181,7 +1195,7 @@
           sourceTag: '교과서 개념',
           prompt: '앞에서 <b>' + ordText + '</b>에 있는 물건은 어떤 모양인가요?',
           speechText: '앞에서 ' + ordText + '에 있는 물건은 어떤 모양인가요?',
-          visual: { type: 'ordinal-line', items: objs, dir: 'left', mark: idx },
+          visual: { type: 'ordinal-line', items: objs, dir: 'left', mark: idx, fullWidth: true },
           inputType: 'choice',
           choices: choices,
           answer: ans,
@@ -1200,7 +1214,7 @@
       id: 'u11_2_lv2_path_missing_shape',
       lessonIds: ['1-1-u2-l4'],
       level: 2,
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       printWeight: 1.6,
       generate: function (rng, ctx) {
         const missingType = rng.pick(SOLID_TYPES);
@@ -1208,30 +1222,30 @@
         const count1 = rng.int(2, 3);
         const count2 = rng.int(2, 3);
         const objs = [];
-        for (let i = 0; i < count1; i++) objs.push(rng.pick(OBJS_BY_TYPE[presentTypes[0]]));
-        for (let j = 0; j < count2; j++) objs.push(rng.pick(OBJS_BY_TYPE[presentTypes[1]]));
+        for (let i = 0; i < count1; i++) objs.push(rng.pick(ORDINAL_OBJS_BY_TYPE[presentTypes[0]]));
+        for (let j = 0; j < count2; j++) objs.push(rng.pick(ORDINAL_OBJS_BY_TYPE[presentTypes[1]]));
         const shuffled = rng.shuffle(objs);
         const ans = shapeName(missingType);
         const choices = rng.shuffle(['상자 모양', '둥근기둥 모양', '공 모양']);
         const place = rng.pick(['교실', '도서관', '거실', '놀이터']);
         return {
-          fp: 'u11_2_l4_pms_' + missingType + '_' + place + '_' + shuffled.join('_'),
+          fp: 'u11_2_l4_pms_v2_' + missingType + '_' + place + '_' + shuffled.join('_'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l4',
           sourceTag: '수학익힘 유형',
-          prompt: place + '에서 찾은 물건들입니다. 이 중에서 <b>찾을 수 없는 모양</b>은 무엇인가요?',
-          speechText: place + '에서 찾은 물건들입니다. 이 중에서 찾을 수 없는 모양은 무엇인가요?',
-          visual: { type: 'solid-shapes', items: makeSolidItems(shuffled, false), size: 'sm' },
+          prompt: place + '에 줄지어 놓인 물건들을 앞에서부터 살펴보았습니다. 이 중에서 <b>찾을 수 없는 모양</b>은 무엇인가요?',
+          speechText: place + '에 줄지어 놓인 물건들 중에서 찾을 수 없는 모양은 무엇인가요?',
+          visual: { type: 'ordinal-line', items: shuffled, dir: 'left', endLabels: ['출발', '도착'], fullWidth: true },
           inputType: 'choice',
           choices: choices,
           answer: ans,
           answerDisplay: ans,
           hints: [
-            '물건들이 각각 상자·둥근기둥·공 모양 중 무엇인지 살펴보세요.',
+            '출발부터 도착까지 물건들이 각각 어떤 모양인지 살펴보세요.',
             shapeName(presentTypes[0]) + '과 ' + shapeName(presentTypes[1]) + ' 물건은 있어요.',
             '따라서 찾을 수 없는 모양은 ' + ans + '이에요!'
           ],
-          explanation: '그림에는 ' + shapeName(presentTypes[0]) + '과 ' + shapeName(presentTypes[1]) + '만 있고 ' + ans + '은 없습니다.',
-          parentTip: '교과서 50~51쪽의 모양 찾기 놀이처럼 주변에서 세 모양을 하나씩 찾아보는 놀이를 해 보세요.'
+          explanation: '줄지어 놓인 물건 중에는 ' + shapeName(presentTypes[0]) + '과 ' + shapeName(presentTypes[1]) + '만 있고 ' + ans + '은 없습니다.',
+          parentTip: '출발선부터 하나씩 짚으며 세 모양 중 빠진 것을 찾아보게 해 주세요.'
         };
       }
     },
@@ -1239,7 +1253,7 @@
       id: 'u11_2_lv2_classify_board_color',
       lessonIds: ['1-1-u2-l4'],
       level: 2,
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       printWeight: 1.6,
       generate: function (rng, ctx) {
         const palette = [
@@ -1286,7 +1300,7 @@
       id: 'u11_2_lv2_icon_strip_middle',
       lessonIds: ['1-1-u2-l4'],
       level: 2,
-      layoutWidth: 'wide',
+      layoutWidth: 'full',
       printWeight: 1.6,
       generate: function (rng, ctx) {
         const pool = rng.sample([
@@ -1309,7 +1323,7 @@
           sourceTag: '수학익힘 유형',
           prompt: '규칙을 찾아 <b>?</b> 자리에 알맞은 그림을 고르세요.',
           speechText: '규칙을 찾아 빈칸 자리에 알맞은 그림을 고르세요.',
-          visual: { type: 'icon-strip', items: items },
+          visual: { type: 'icon-strip', items: items, fullWidth: true },
           inputType: 'choice',
           choices: choices,
           answer: ans,
@@ -1328,13 +1342,13 @@
       id: 'u11_2_lv3_ordinal_and_count',
       lessonIds: ['1-1-u2-l4'],
       level: 3,
-      layoutWidth: 'wide',
+      layoutWidth: 'full',
       printWeight: 2.2,
       generate: function (rng, ctx) {
         const len = rng.int(6, 7);
         const objs = [];
-        for (let i = 0; i < len; i++) objs.push(rng.pick(ALL_EVERYDAY_OBJS));
-        const upto = rng.int(3, len - 1); // 셋째 ~ 다섯째/여섯째까지
+        for (let i = 0; i < len; i++) objs.push(rng.pick(ORDINAL_SOLID_OBJS));
+        const upto = rng.int(3, len - 1);
         const targetType = rng.pick(SOLID_TYPES);
         const sub = objs.slice(0, upto);
         const ans = countBySolid(sub)[targetType];
@@ -1346,7 +1360,7 @@
           sourceTag: '응용',
           prompt: '앞에서부터 <b>' + ordText + '까지</b>의 물건 중에서 <b>' + tName + '</b>은 모두 몇 개인가요?',
           speechText: '앞에서부터 ' + ordText + '까지의 물건 중에서 ' + tName + '은 모두 몇 개인가요?',
-          visual: { type: 'ordinal-line', items: objs, dir: 'left' },
+          visual: { type: 'ordinal-line', items: objs, dir: 'left', fullWidth: true },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + '개',
@@ -1365,7 +1379,7 @@
       id: 'u11_2_lv4_shape_sequence_rule',
       lessonIds: ['1-1-u2-l4'],
       level: 4,
-      layoutWidth: 'wide',
+      layoutWidth: 'full',
       printWeight: 2.5,
       generate: function (rng, ctx) {
         const order = rng.shuffle(SOLID_TYPES);
@@ -1445,11 +1459,11 @@
           answerDisplay: ans + '개',
           answerUnit: '개',
           hints: [
-            '위 줄의 블록과 아래 줄의 공을 각각 세어 보세요.',
+            '위 줄의 블록과 아래 줄의 공을 각각 짝지어 보세요.',
             '블록은 ' + cntBlock + '개, 공은 ' + cntBall + '개예요.',
-            cntBlock + ' − ' + cntBall + ' = ' + ans + '개예요!'
+            '짝이 없는 블록은 ' + ans + '개예요!'
           ],
-          explanation: '블록 ' + cntBlock + '개는 공 ' + cntBall + '개보다 ' + cntBlock + ' − ' + cntBall + ' = ' + ans + '개 더 많습니다.',
+          explanation: '블록 ' + cntBlock + '개와 공 ' + cntBall + '개를 일대일로 짝지으면 블록이 ' + ans + '개 더 많습니다.',
           parentTip: '위아래로 나란히 놓인 그림에서 짝을 지어 남는 수를 세어 보게 하세요.'
         };
       }
@@ -1458,7 +1472,7 @@
       id: 'u11_2_lv1_classify_board_size',
       lessonIds: ['1-1-u2-l5'],
       level: 1,
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       printWeight: 1.5,
       generate: function (rng, ctx) {
         const askSmall = rng.bool();
@@ -1549,44 +1563,39 @@
       printWeight: 1.7,
       generate: function (rng, ctx) {
         const place = rng.pick(['교실', '도서관', '미술실', '체육관']);
-        const b = rng.int(2, 5), c = rng.int(1, 4), s = rng.int(1, 4);
-        const mode = rng.pick(['box_cyl', 'cyl_sph', 'box_sph']);
-        let labelA, labelB, valA, valB;
-        if (mode === 'box_cyl') {
-          labelA = '상자 모양'; labelB = '둥근기둥 모양'; valA = b; valB = c;
-        } else if (mode === 'cyl_sph') {
-          labelA = '둥근기둥 모양'; labelB = '공 모양'; valA = c; valB = s;
-        } else {
-          labelA = '상자 모양'; labelB = '공 모양'; valA = b; valB = s;
-        }
-        const ans = valA + valB;
+        const vals = distinctInts(rng, 3, 1, 8);
+        const counts = { box: vals[0], cylinder: vals[1], sphere: vals[2] };
+        const askMost = rng.bool();
+        const targetVal = askMost ? Math.max.apply(null, vals) : Math.min.apply(null, vals);
+        const targetType = SOLID_TYPES.find(function (t) { return counts[t] === targetVal; });
+        const ans = shapeName(targetType);
+        const choices = rng.shuffle(['상자 모양', '둥근기둥 모양', '공 모양']);
         return {
-          fp: 'u11_2_l5_ts_' + place + '_' + mode + '_' + b + '_' + c + '_' + s,
+          fp: 'u11_2_l5_ts_v2_' + place + '_' + vals.join('_') + '_' + (askMost ? 'M' : 'L'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l5',
           sourceTag: '수학익힘 유형',
-          prompt: place + '에서 찾은 물건의 수입니다. <b>' + labelA + '과 ' + labelB + '</b> 물건은 모두 몇 개인가요?',
-          speechText: place + '에서 찾은 ' + labelA + '과 ' + labelB + ' 물건은 모두 몇 개인가요?',
+          prompt: place + '에서 찾은 물건의 수입니다. <b>가장 ' + (askMost ? '많이' : '적게') + ' 찾은 모양</b>은 무엇인가요?',
+          speechText: place + '에서 가장 ' + (askMost ? '많이' : '적게') + ' 찾은 모양은 무엇인가요?',
           visual: {
-            type: 'data-table',
-            title: place + '에서 찾은 모양',
+            type: 'info-table',
             headers: ['모양', '찾은 수'],
             rows: [
-              ['상자 모양', b + '개'],
-              ['둥근기둥 모양', c + '개'],
-              ['공 모양', s + '개']
+              ['상자 모양', counts.box + '개'],
+              ['둥근기둥 모양', counts.cylinder + '개'],
+              ['공 모양', counts.sphere + '개']
             ]
           },
-          inputType: 'keypad',
-          answer: String(ans),
-          answerDisplay: ans + '개',
-          answerUnit: '개',
+          inputType: 'choice',
+          choices: choices,
+          answer: ans,
+          answerDisplay: ans,
           hints: [
-            '표에서 ' + labelA + '과 ' + labelB + '의 수를 찾아요.',
-            labelA + ' ' + valA + '개와 ' + labelB + ' ' + valB + '개를 더해요.',
-            valA + ' + ' + valB + ' = ' + ans + '개예요!'
+            '표에서 세 가지 모양의 찾은 수를 차례대로 읽어 보세요.',
+            '상자 ' + counts.box + '개, 둥근기둥 ' + counts.cylinder + '개, 공 ' + counts.sphere + '개예요.',
+            '가장 ' + (askMost ? '많이' : '적게') + ' 찾은 모양은 ' + ans + '이에요!'
           ],
-          explanation: labelA + ' ' + valA + '개와 ' + labelB + ' ' + valB + '개를 더하면 ' + ans + '개입니다.',
-          parentTip: '질문에서 묻는 두 가지 모양만 골라서 더해야 함을 확인해 주세요.'
+          explanation: '상자 모양 ' + counts.box + '개, 둥근기둥 모양 ' + counts.cylinder + '개, 공 모양 ' + counts.sphere + '개이므로 가장 ' + (askMost ? '많이' : '적게') + ' 찾은 모양은 ' + ans + '입니다.',
+          parentTip: '표를 읽고 수의 크기를 비교해 가장 많은 모양과 가장 적은 모양을 찾아보세요.'
         };
       }
     },
@@ -1594,7 +1603,7 @@
       id: 'u11_2_lv3_classify_two_rules',
       lessonIds: ['1-1-u2-l5'],
       level: 3,
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       printWeight: 2.2,
       generate: function (rng, ctx) {
         const palette = [
@@ -1671,12 +1680,12 @@
           answerDisplay: ans + '개',
           answerUnit: '개',
           hints: [
-            '전체 물건 수와 ' + remName + '의 수를 각각 세어 보세요.',
-            '전체 ' + total + '개에서 ' + remName + ' ' + remCnt + '개를 빼요.',
-            total + ' − ' + remCnt + ' = ' + ans + '개예요!'
+            '그림에서 ' + remName + '을 손가락으로 가려 보세요.',
+            '남은 물건들을 하나씩 세어 봅니다.',
+            '모두 ' + ans + '개가 남아요!'
           ],
-          explanation: '전체 ' + total + '개에서 ' + remName + ' ' + remCnt + '개를 빼면 ' + total + ' − ' + remCnt + ' = ' + ans + '개가 남습니다.',
-          parentTip: '1단원에서 배운 뺄셈을 2단원의 모양 분류와 연결해 해결하는 문제입니다.'
+          explanation: '그림의 물건 중에서 ' + remName + ' ' + remCnt + '개를 제외하고 세면 ' + ans + '개가 남습니다.',
+          parentTip: '그림에서 해당 모양을 손가락으로 가린 뒤 남은 물건을 세어 보게 하세요.'
         };
       }
     },
@@ -1684,7 +1693,7 @@
       id: 'u11_2_lv4_riddle_eliminate',
       lessonIds: ['1-1-u2-l5', '1-1-u2-l1'],
       level: 4,
-      layoutWidth: 'wide',
+      layoutWidth: 'full',
       printWeight: 2.6,
       generate: function (rng, ctx) {
         const targetType = rng.pick(SOLID_TYPES);

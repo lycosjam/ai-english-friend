@@ -4,6 +4,7 @@
    - 하단 '인앱풀기' 탭 클릭 시 즉시 꽉 찬 전체화면(세로모드/가로모드 자동 최적화)으로 문제풀이 시작
    - 매 실행마다 새로운 랜덤 시드로 문항 생성 (학습지 PDF 출제와 동일 엔진)
    - 완료 또는 중도 종료 시 지금까지 제출·채점한 문항만 오답노트와 통계 표에 자동 기록
+   - v20261216c: problem-card.js 공용 정답 판정(단위 포함) + answerUnit/unit 통일 + 자동 도판 크기 맞춤
    ========================================================= */
 (function (global) {
   'use strict';
@@ -321,12 +322,21 @@
   }
 
   function isCorrectAnswer(userAns, q) {
+    if (MathBank.problemCard && typeof MathBank.problemCard.isCorrectAnswer === 'function') {
+      return MathBank.problemCard.isCorrectAnswer(userAns, q);
+    }
+    if (!q) return false;
     const u = normalizeAns(userAns);
     if (!u) return false;
     const a1 = normalizeAns(q.answer);
     const a2 = normalizeAns(q.answerDisplay);
     if (u === a1 || (a2 && u === a2)) return true;
-    if (/^\d+$/.test(u) && /^\d+$/.test(a1) && Number(u) === Number(a1)) return true;
+    const unit = normalizeAns(q.answerUnit || q.unit || '');
+    if (unit) {
+      if (u + unit === a1 || u + unit === a2) return true;
+      if (u.endsWith(unit) && u.slice(0, -unit.length) === a1) return true;
+    }
+    if (/^-?\d+$/.test(u) && /^-?\d+$/.test(a1) && Number(u) === Number(a1)) return true;
     return false;
   }
 
@@ -350,7 +360,7 @@
       firstTry: outcome === 'correct',
       prompt: q.prompt || '',
       answer: q.answerDisplay != null ? String(q.answerDisplay) : String(q.answer != null ? q.answer : ''),
-      answerUnit: q.answerUnit || '',
+      answerUnit: q.answerUnit || q.unit || '',
       explanation: q.explanation || '',
       rawQuestion: q
     };
@@ -681,14 +691,17 @@
       const pct = Math.round(((qIdx) / qs.length) * 100);
       const isChoice = q.inputType === 'choice' && Array.isArray(q.choices) && q.choices.length >= 2;
       const isCompare = q.inputType === 'compare';
-      const isPureDigits = !isChoice && !isCompare && /^\d+$/.test(normalizeAns(q.answer));
+      const unitTxt = q.answerUnit || q.unit || '';
+      const normA = normalizeAns(q.answer);
+      const normUnit = normalizeAns(unitTxt);
+      const strippedA = (normUnit && normA.endsWith(normUnit)) ? normA.slice(0, -normUnit.length) : normA;
+      const isPureDigits = !isChoice && !isCompare && (/^\d+$/.test(normA) || /^\d+$/.test(strippedA));
 
       const visualHTML = (q.visual && MathBank.visuals && MathBank.visuals.render)
         ? MathBank.visuals.render(q.visual)
         : (q.drillHTML || '');
 
       const conceptHTML = buildConceptHTML(session);
-      // 힌트는 최대 2단계까지만 제공 (3단계 정답 직접 노출 제외)
       const hints = (Array.isArray(q.hints) ? q.hints.filter(Boolean) : []).slice(0, 2);
       const unitObj = (q.unitId && MathBank.curriculum && MathBank.curriculum.getUnit)
         ? MathBank.curriculum.getUnit(q.unitId)
@@ -724,7 +737,7 @@
         inputHTML =
           '<div class="ia-num-display is-empty tnum" id="ia-num-disp">' +
             '<span id="ia-num-val">정답 입력</span>' +
-            (q.answerUnit ? '<span class="ia-num-unit">' + esc(q.answerUnit) + '</span>' : '') +
+            (unitTxt ? '<span class="ia-num-unit">' + esc(unitTxt) + '</span>' : '') +
           '</div>' +
           '<div class="ia-keypad" id="ia-keypad">' +
             ['1','2','3','4','5','6','7','8','9'].map(function (n) {
@@ -737,7 +750,7 @@
       } else {
         inputHTML =
           '<div class="mb-field">' +
-            '<input type="text" class="mb-input ia-text-input" id="ia-text-input" placeholder="정답을 입력하세요' + (q.answerUnit ? (' (' + esc(q.answerUnit) + ')') : '') + '" autocomplete="off" />' +
+            '<input type="text" class="mb-input ia-text-input" id="ia-text-input" placeholder="정답을 입력하세요' + (unitTxt ? (' (' + esc(unitTxt) + ')') : '') + '" autocomplete="off" />' +
           '</div>' +
           '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn">정답 확인</button>';
       }
@@ -806,6 +819,9 @@
         '</div>';
 
       bindHeaderActions();
+      if (MathBank.problemCard && typeof MathBank.problemCard.scheduleFit === 'function') {
+        MathBank.problemCard.scheduleFit(root);
+      }
 
       document.getElementById('ia-tts-btn').addEventListener('click', function () {
         speakText(q.speechText || stripHtml(q.prompt));
@@ -846,7 +862,6 @@
         const ok = isCorrectAnswer(userAns, q);
         const retryBanner = document.getElementById('ia-retry-banner');
 
-        // 1차 오답 시 정답·해설을 숨기고 1회 재도전 기회 부여
         if (!ok && !retryUsed) {
           retryUsed = true;
           if (MathBank.sound && MathBank.sound.playWrong) MathBank.sound.playWrong();
@@ -873,7 +888,6 @@
         const usedHint = hintIdx > 0;
         const outcome = ok ? ((usedHint || retryUsed) ? 'unsure' : 'correct') : 'wrong';
 
-        // 제출·채점이 완료된 문항만 즉시 기록 (중도 종료 시 이 배열만 저장됨)
         solvedRecords.push(formatRecordItem(q, outcome, session.grade, qIdx));
 
         if (isChoice || isCompare) {
@@ -901,7 +915,7 @@
         resArea.style.display = 'flex';
 
         const ansDisp = (q.answerDisplay != null && q.answerDisplay !== '') ? String(q.answerDisplay) : String(q.answer || '');
-        const ansWithUnit = ansDisp + (q.answerUnit && ansDisp.indexOf(q.answerUnit) === -1 ? (' ' + q.answerUnit) : '');
+        const ansWithUnit = ansDisp + (unitTxt && ansDisp.indexOf(unitTxt) === -1 ? (' ' + unitTxt) : '');
 
         if (outcome === 'correct') {
           if (MathBank.sound && MathBank.sound.playCorrect) MathBank.sound.playCorrect();

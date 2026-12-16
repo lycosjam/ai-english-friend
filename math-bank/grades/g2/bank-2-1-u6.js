@@ -1,7 +1,7 @@
 /* =========================================================
-   js/bank-2-1-u6.js · 2학년 1학기 6단원 [곱셈] 문제은행
+   grades/g2/bank-2-1-u6.js · 2학년 1학기 6단원 [곱셈] 문제은행
    - 2022 개정 2-1 교과서(136~155쪽) & 수학익힘(77~90쪽) 100% 준수
-   - 5개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 22종 파라미터 템플릿
+   - 5개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 34종 파라미터 템플릿
    - 선행 금지: 나눗셈(÷) 절대 금지, 구구단 암기 강요 대신 묶어 세기·덧셈 원리 중심
    ========================================================= */
 (function (global) {
@@ -9,7 +9,7 @@
   const MathBank = (global.MathBank = global.MathBank || {});
   const ko = MathBank.ko;
 
-  const NAMES = ['지아', '수찬', '민준', '서연', '하윤', '도윤', '재이', '시우', '연우', '세미', '혜린'];
+  const NAMES = ['지아', '수찬', '민준', '서연', '하윤', '도윤', '재이', '시우', '연우', '세미', '혜린', '슬기'];
 
   function uniqueChoices(rng, correct, candidates) {
     const set = [correct];
@@ -24,7 +24,7 @@
   }
 
   const templates = [
-    /* ======================== LV.1 개념문제 (5종) ======================== */
+    /* ======================== LV.1 개념문제 (8종) ======================== */
     {
       id: 'u21_6_lv1_bundle_count',
       lessonIds: ['2-1-u6-l1'],
@@ -49,12 +49,45 @@
           speechText: item.name + '가 ' + per + '개씩 ' + groups + '묶음이면 모두 몇 개인가요?',
           visual: { type: 'mul-array', groups: groups, perGroup: per, kind: item.kind },
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: String(total),
           answerDisplay: total + '개',
           hints: [per + '씩 ' + groups + '번 뛰어 세어 보세요!', repAdd(per, groups) + '을 더해 보세요.', '모두 ' + total + '개예요!'],
           explanation: per + '씩 ' + groups + '묶음은 ' + repAdd(per, groups) + ' = ' + total + '개입니다.',
           parentTip: '하나씩 세지 않고 ' + per + '씩 묶어서 뛰어 세는 습관을 길러 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv1_skip_count_train_u6',
+      lessonIds: ['2-1-u6-l1'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const step = rng.pick([2, 3, 4, 5]);
+        const nums = [step, step * 2, step * 3, step * 4, step * 5];
+        const bIdx = rng.pick([3, 4]);
+        const ans = nums[bIdx];
+        return {
+          fp: 'u21_6_sktr_' + step + '_' + bIdx,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l1',
+          sourceTag: '익힘 핵심개념',
+          prompt: '<b>' + step + '씩</b> 묶어 뛰어 세었습니다. <b>□</b> 안에 알맞은 수를 써넣으세요.',
+          speechText: step + '씩 뛰어 셀 때 빈칸에 알맞은 수는 얼마인가요?',
+          visual: {
+            type: 'skip-train',
+            items: nums.map(function (v, i) { return i === bIdx ? { val: '?', blank: true } : { val: String(v) }; })
+          },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            step + '씩 커지므로 앞 칸에 ' + step + '을 더해요!',
+            nums[bIdx - 1] + ' + ' + step + ' = ' + ans + '이에요!'
+          ],
+          explanation: step + '씩 뛰어 세면 ' + nums.join(' → ') + '이므로 □ = ' + ans + '입니다.',
+          parentTip: '묶어 세기의 기초인 뛰어 세기를 수 배열로 익히는 연습입니다.'
         };
       }
     },
@@ -81,6 +114,39 @@
           hints: [a + '의 ' + b + '배는 ' + a + '씩 ' + b + '묶음을 뜻해요!', repAdd(a, b) + '을 계산해 보세요.', a + '의 ' + b + '배는 ' + total + '이에요!'],
           explanation: a + '의 ' + b + '배는 ' + repAdd(a, b) + ' = ' + total + '입니다.',
           parentTip: '‘몇씩 몇 묶음 = 몇의 몇 배’라는 표현을 그림과 함께 반복해 말해 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv1_times_to_mul_expr',
+      lessonIds: ['2-1-u6-l2', '2-1-u6-l3'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const a = rng.int(2, 7);
+        const b = rng.int(2, 6);
+        if (a === b) return null;
+        const ans = a + ' × ' + b;
+        return {
+          fp: 'u21_6_t2m_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l3',
+          sourceTag: '교과서 개념',
+          prompt: '<b>‘' + a + '의 ' + b + '배’</b>를 곱셈식으로 바르게 나타낸 것을 고르세요.',
+          speechText: a + '의 ' + b + '배를 곱셈식으로 바르게 나타낸 것은 무엇인가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            b + ' × ' + a,
+            a + ' + ' + b,
+            a + ' × ' + (b + 1)
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            a + '의 ' + b + '배는 ' + a + '씩 ' + b + '묶음이므로 ' + ans + '으로 나타내요!'
+          ],
+          explanation: a + '의 ' + b + '배는 곱셈식으로 ' + ans + '입니다.',
+          parentTip: '‘○의 △배 = ○ × △’ 표현을 정확히 연결하는 교과서 핵심 문항입니다.'
         };
       }
     },
@@ -175,8 +241,43 @@
         };
       }
     },
+    {
+      id: 'u21_6_lv1_write_mul_from_sentence',
+      lessonIds: ['2-1-u6-l4'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const per = rng.int(3, 6);
+        const groups = rng.int(2, 5);
+        if (per === groups) return null;
+        const ans = per + ' × ' + groups;
+        return {
+          fp: 'u21_6_wmul_' + per + '_' + groups,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l4',
+          sourceTag: '교과서 개념',
+          prompt: '접시 한 개에 사과가 <b>' + per + '개씩</b>, 접시가 <b>' + groups + '개</b> 있습니다. 전체 사과의 수를 구하는 <b>곱셈식</b>으로 바른 것을 고르세요.',
+          speechText: per + '개씩 ' + groups + '접시일 때 바른 곱셈식은 무엇인가요?',
+          visual: { type: 'mul-array', groups: groups, perGroup: per, kind: 'apple' },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            groups + ' × ' + per,
+            per + ' + ' + groups,
+            per + ' × ' + (groups + 1)
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '(한 접시에 담긴 수) × (접시의 수) 순서로 써요!',
+            per + '개씩 ' + groups + '접시이므로 ' + ans + '이에요!'
+          ],
+          explanation: per + '개씩 ' + groups + '묶음이므로 곱셈식은 ' + ans + '입니다.',
+          parentTip: '상황에 맞는 곱셈식을 바른 순서로 세우는 연습입니다.'
+        };
+      }
+    },
 
-    /* ======================== LV.2 유형문제 (6종) ======================== */
+    /* ======================== LV.2 유형문제 (9종) ======================== */
     {
       id: 'u21_6_lv2_skip_line_bundle',
       lessonIds: ['2-1-u6-l1'],
@@ -324,7 +425,7 @@
           prompt: txt,
           speechText: txt.replace(/<[^>]+>/g, ''),
           inputType: 'keypad',
-          unit: sc.unit,
+          answerUnit: sc.unit,
           answer: String(total),
           answerDisplay: total + sc.unit,
           hints: [a + '씩 ' + b + '묶음이므로 곱셈식 ' + a + ' × ' + b + '을 세워요.', repAdd(a, b) + '을 계산해 보세요.', a + ' × ' + b + ' = ' + total + sc.unit + '예요!'],
@@ -358,8 +459,108 @@
         };
       }
     },
+    {
+      id: 'u21_6_lv2_tape_ribbon_times',
+      lessonIds: ['2-1-u6-l2', '2-1-u6-l5'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const base = rng.int(3, 7);
+        const mult = rng.int(3, 5);
+        const ans = base * mult;
+        return {
+          fp: 'u21_6_rib_' + base + '_' + mult,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l2',
+          sourceTag: '익힘 핵심유형',
+          prompt: '파란 끈의 길이는 <b>' + base + ' cm</b>이고, 빨간 끈의 길이는 파란 끈의 <b>' + mult + '배</b>입니다. 빨간 끈의 길이는 몇 cm인가요?',
+          speechText: base + ' 센티미터의 ' + mult + '배는 몇 센티미터인가요?',
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: '파란 끈', value: base, text: base + ' cm' },
+              { label: '빨간 끈', value: ans, text: '? cm (' + mult + '배)', blank: true }
+            ]
+          },
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(ans),
+          answerDisplay: ans + ' cm',
+          hints: [
+            base + ' cm의 ' + mult + '배 = ' + repAdd(base, mult) + '이에요!',
+            '모두 더하면 ' + ans + ' cm예요!'
+          ],
+          explanation: base + ' × ' + mult + ' = ' + repAdd(base, mult) + ' = ' + ans + ' cm입니다.',
+          parentTip: '4단원 길이 재기와 6단원 ‘몇 배’ 개념을 연결한 교과서 대표 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv2_two_ways_pick',
+      lessonIds: ['2-1-u6-l1', '2-1-u6-l4'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const ans = '3 × 5 = 15 와 5 × 3 = 15';
+        return {
+          fp: 'u21_6_2ways_15',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l4',
+          sourceTag: '익힘 핵심유형',
+          prompt: '사과 <b>15개</b>가 가로 5개, 세로 3줄로 반듯하게 놓여 있습니다. 사과 전체 개수를 나타내는 <b>두 가지 곱셈식</b>을 바르게 짝지은 것을 고르세요.',
+          speechText: '가로 5개, 세로 3줄로 놓인 사과 15개를 나타내는 두 가지 곱셈식은 무엇인가요?',
+          visual: { type: 'mul-array', groups: 3, perGroup: 5, kind: 'apple' },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            '3 × 5 = 15 와 3 + 5 = 8',
+            '2 × 7 = 14 와 7 × 2 = 14',
+            '4 × 4 = 16 와 3 × 5 = 15'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '5개씩 3줄로 묶으면 5 × 3 = 15예요.',
+            '세로로 3개씩 5줄로 묶으면 3 × 5 = 15예요!'
+          ],
+          explanation: '가로 묶음(5 × 3 = 15)과 세로 묶음(3 × 5 = 15) 두 가지 곱셈식으로 나타낼 수 있습니다.',
+          parentTip: '같은 그림에서 가로·세로 묶기 두 가지 곱셈식을 모두 찾아내는 연습입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv2_equal_value_expr',
+      lessonIds: ['2-1-u6-l3', '2-1-u6-l4'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const cases = [
+          { base: '2 × 6', ans: '3 × 4', wrongs: ['3 × 5', '4 × 4', '2 × 5'] },
+          { base: '3 × 6', ans: '2 × 9', wrongs: ['3 × 5', '4 × 5', '6 × 2'] },
+          { base: '4 × 3', ans: '6 × 2', wrongs: ['4 × 4', '3 × 5', '5 × 2'] }
+        ];
+        const it = rng.pick(cases);
+        return {
+          fp: 'u21_6_eqv_' + it.base.replace(/\s/g, ''),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l3',
+          sourceTag: '익힘 핵심유형',
+          prompt: '곱셈식 <b>' + it.base + '</b>과 계산 결과가 <b>같은 것</b>을 고르세요.',
+          speechText: it.base + '과 값이 같은 곱셈식은 무엇인가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, it.ans, it.wrongs),
+          answer: it.ans,
+          answerDisplay: it.ans,
+          hints: [
+            it.base + '의 값을 먼저 덧셈으로 구해 보세요.',
+            '보기 중에서 같은 값이 나오는 곱셈식을 찾아요!'
+          ],
+          explanation: it.base + '과 ' + it.ans + '은 계산 결과가 서로 같습니다.',
+          parentTip: '식이 달라도 묶어 세면 전체 개수가 같아지는 곱셈식을 비교해 봅니다.'
+        };
+      }
+    },
 
-    /* ======================== LV.3 응용문제 (6종) ======================== */
+    /* ======================== LV.3 응용문제 (9종) ======================== */
     {
       id: 'u21_6_lv3_bundle_plus_extra',
       lessonIds: ['2-1-u6-l1', '2-1-u6-l4', '2-1-u6-l5'],
@@ -379,7 +580,7 @@
           speechText: per + '개씩 ' + groups + '묶음과 낱개 ' + extra + '개는 모두 몇 개인가요?',
           visual: { type: 'mul-array', groups: groups, perGroup: per, extra: extra, kind: 'apple' },
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: String(total),
           answerDisplay: total + '개',
           hints: ['먼저 묶음에 들어 있는 사과를 구해요: ' + per + ' × ' + groups + ' = ' + (per * groups) + '개!', '여기에 낱개 ' + extra + '개를 더해요.', (per * groups) + ' + ' + extra + ' = ' + total + '개예요!'],
@@ -440,7 +641,7 @@
           speechText: '바둑돌 ' + p.n + '개를 ' + p.a2 + '개씩 묶으면 몇 묶음이 되나요?',
           visual: { type: 'formula-card', html: '<b>' + p.a2 + ' ×</b> <span class="inline-blank sm"></span> <b>= ' + p.n + '</b>' },
           inputType: 'keypad',
-          unit: '묶음',
+          answerUnit: '묶음',
           answer: String(p.b2),
           answerDisplay: p.b2 + '묶음',
           hints: [p.a2 + '씩 뛰어 세어 ' + p.n + '이 될 때까지 몇 번 세는지 알아보세요!', repAdd(p.a2, p.b2) + ' = ' + p.n, p.a2 + '개씩 묶으면 ' + p.b2 + '묶음이에요!'],
@@ -469,8 +670,15 @@
           sourceTag: '응용 · 몇 배 문장제',
           prompt: ko.w(n1, '은/는') + ' 연필을 <b>' + base + '자루</b> 가지고 있고, ' + ko.w(n2, '은/는') + ' ' + n1 + '의 <b>' + mult + '배</b>만큼 가지고 있습니다. 두 사람이 가진 연필은 <b>모두 몇 자루</b>인가요?',
           speechText: base + '자루와 그 ' + mult + '배를 합치면 모두 몇 자루인가요?',
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: n1, value: base, text: base + '자루' },
+              { label: n2, value: has2, text: mult + '배 (? 자루)', blank: true }
+            ]
+          },
           inputType: 'keypad',
-          unit: '자루',
+          answerUnit: '자루',
           answer: String(total),
           answerDisplay: total + '자루',
           hints: ['먼저 ' + n2 + '의 연필 수: ' + base + '의 ' + mult + '배 = ' + base + ' × ' + mult + ' = ' + has2 + '자루!', '‘두 사람이 가진 연필 모두’이므로 ' + n1 + '의 연필도 꼭 더해요!', base + ' + ' + has2 + ' = ' + total + '자루예요!'],
@@ -494,10 +702,11 @@
           fp: 'u21_6_eat_' + per + '_' + boxes + '_' + ate,
           lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
           sourceTag: '응용 · 곱셈과 뺄셈',
-          prompt: '쿠키가 한 봉지에 <b>' + per + '개씩 ' + boxes + '봉지</b> 있습니다. 그중에서 <b>' + ate + '개</b>를 먹었다면 남은 쿠키는 몇 개인가요?',
+          prompt: '사탕이 한 봉지에 <b>' + per + '개씩 ' + boxes + '봉지</b> 있습니다. 그중에서 <b>' + ate + '개</b>를 먹었다면 남은 사탕은 몇 개인가요?',
           speechText: per + '개씩 ' + boxes + '봉지에서 ' + ate + '개를 먹으면 몇 개가 남나요?',
+          visual: { type: 'mul-array', groups: boxes, perGroup: per, kind: 'candy' },
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: String(left),
           answerDisplay: left + '개',
           hints: ['먼저 전체 쿠키 개수를 구해요: ' + per + ' × ' + boxes + ' = ' + (per * boxes) + '개!', '전체에서 먹은 ' + ate + '개를 빼요.', (per * boxes) + ' − ' + ate + ' = ' + left + '개예요!'],
@@ -515,7 +724,6 @@
       generate: function (rng, ctx) {
         const a = rng.int(3, 6);
         const b = rng.int(2, 4);
-        // a × b + a = a × (b + 1)
         const ans = b + 1;
         return {
           fp: 'u21_6_simp_' + a + '_' + b,
@@ -533,8 +741,103 @@
         };
       }
     },
+    {
+      id: 'u21_6_lv3_two_add_groups_to_mul',
+      lessonIds: ['2-1-u6-l3', '2-1-u6-l5'],
+      level: 3,
+      layoutWidth: 'half',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const a = rng.int(3, 6);
+        const g1 = rng.int(2, 3);
+        const g2 = rng.int(2, 3);
+        const totG = g1 + g2;
+        const ans = a + ' × ' + totG;
+        return {
+          fp: 'u21_6_2ag_' + a + '_' + g1 + '_' + g2,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l3',
+          sourceTag: '응용 · 두 곱셈식 합치기',
+          prompt: '<b>' + a + ' × ' + g1 + '</b>과 <b>' + a + ' × ' + g2 + '</b>을 더한 값을 하나의 곱셈식으로 바르게 나타낸 것을 고르세요.',
+          speechText: a + ' 곱하기 ' + g1 + '과 ' + a + ' 곱하기 ' + g2 + '를 더한 값을 하나의 곱셈식으로 나타내 보세요.',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            (a + a) + ' × ' + totG,
+            a + ' × ' + (g1 * g2),
+            (a + 1) + ' × ' + totG
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            a + '이 ' + g1 + '묶음과 ' + a + '이 ' + g2 + '묶음을 합치면 ' + a + '이 모두 ' + (g1 + ' + ' + g2) + ' = ' + totG + '묶음이에요!',
+            '따라서 ' + ans + '이에요!'
+          ],
+          explanation: a + '의 ' + g1 + '배와 ' + g2 + '배를 합치면 ' + a + '의 ' + totG + '배이므로 ' + ans + '입니다.',
+          parentTip: '묶음 개수를 더해서 하나의 곱셈식으로 묶는 원리를 익히는 문제입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv3_times_diff_how_many',
+      lessonIds: ['2-1-u6-l2', '2-1-u6-l5'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const base = rng.int(3, 6);
+        const mult = rng.int(3, 5);
+        const big = base * mult;
+        const diff = big - base;
+        return {
+          fp: 'u21_6_tdhm_' + base + '_' + mult,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l2',
+          sourceTag: '응용 · 몇 배와의 차이',
+          prompt: '책상 위에 공책이 <b>' + base + '권</b>, 색연필은 공책의 <b>' + mult + '배</b>만큼 있습니다. 색연필은 공책보다 몇 개 더 많을까요?',
+          speechText: base + '권의 ' + mult + '배는 ' + base + '권보다 몇 개 더 많은가요?',
+          inputType: 'keypad',
+          answerUnit: '개',
+          answer: String(diff),
+          answerDisplay: diff + '개',
+          hints: [
+            '색연필은 ' + base + ' × ' + mult + ' = ' + big + '개예요.',
+            '색연필(' + big + '개) − 공책(' + base + '권) = ' + diff + '개 더 많아요!'
+          ],
+          explanation: '색연필 ' + big + '개에서 공책 ' + base + '권을 빼면 ' + diff + '개 더 많습니다.',
+          parentTip: '‘몇 배’로 값을 구한 뒤 기준 수와의 차이를 묻는 2단계 비교 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv3_money_coins_mul',
+      lessonIds: ['2-1-u6-l4', '2-1-u6-l5'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const coin = rng.pick([10, 100]);
+        const cnt = rng.int(4, 7);
+        const ans = coin * cnt;
+        return {
+          fp: 'u21_6_coin_' + coin + '_' + cnt,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
+          sourceTag: '응용 · 동전 금액 묶어 세기',
+          prompt: '<b>' + coin + '원짜리 동전</b>이 <b>' + cnt + '개</b> 있습니다. 동전은 모두 얼마인가요?',
+          speechText: coin + '원짜리 동전이 ' + cnt + '개 있으면 모두 얼마인가요?',
+          visual: { type: 'coin-bill-set', b1000: 0, c100: coin === 100 ? cnt : 0, c10: coin === 10 ? cnt : 0 },
+          inputType: 'keypad',
+          answerUnit: '원',
+          answer: String(ans),
+          answerDisplay: ans + '원',
+          hints: [
+            coin + '원씩 ' + cnt + '번 뛰어 세어 보세요!',
+            repAdd(coin, cnt) + ' = ' + ans + '원이에요!'
+          ],
+          explanation: coin + '원 × ' + cnt + ' = ' + ans + '원입니다.',
+          parentTip: '동전 묶어 세기를 곱셈식과 연결해 실생활 수 감각을 키웁니다.'
+        };
+      }
+    },
 
-    /* ======================== LV.4 ★심화문제 (5종) ======================== */
+    /* ======================== LV.4 ★심화문제 (8종) ======================== */
     {
       id: 'u21_6_lv4_two_bundles_compare',
       lessonIds: ['2-1-u6-l1', '2-1-u6-l4', '2-1-u6-l5'],
@@ -553,8 +856,16 @@
           sourceTag: '★심화 · 두 묶음 비교',
           prompt: '지아는 사탕을 <b>' + a1 + '개씩 ' + b1 + '봉지</b> 가지고 있고, 민준이는 <b>' + a2 + '개씩 ' + b2 + '봉지</b> 가지고 있습니다. 지아의 사탕은 민준이의 사탕보다 몇 개 더 많은가요?',
           speechText: a1 + '개씩 ' + b1 + '봉지는 ' + a2 + '개씩 ' + b2 + '봉지보다 몇 개 더 많은가요?',
+          visual: {
+            type: 'composite-pair',
+            layout: 'row',
+            items: [
+              { label: '지아 (' + a1 + '개씩 ' + b1 + '봉지)', visual: { type: 'mul-array', groups: b1, perGroup: a1, kind: 'candy' } },
+              { label: '민준 (' + a2 + '개씩 ' + b2 + '봉지)', visual: { type: 'mul-array', groups: b2, perGroup: a2, kind: 'candy' } }
+            ]
+          },
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: String(diff),
           answerDisplay: diff + '개',
           hints: ['지아의 사탕 = ' + a1 + ' × ' + b1 + ' = ' + v1 + '개', '민준이의 사탕 = ' + a2 + ' × ' + b2 + ' = ' + v2 + '개', v1 + ' − ' + v2 + ' = ' + diff + '개 더 많아요!'],
@@ -645,7 +956,7 @@
           prompt: '2부터 9까지의 두 수를 곱하여 <b>' + it.n + '</b>이 되는 곱셈식 <b>(앞 수) × (뒤 수)</b>는 모두 몇 가지 만들 수 있나요?<br>(예: 3 × 4와 4 × 3은 서로 다른 식으로 셉니다)',
           speechText: '2부터 9까지의 두 수를 곱해서 ' + it.n + '이 되는 곱셈식은 모두 몇 가지인가요?',
           inputType: 'keypad',
-          unit: '가지',
+          answerUnit: '가지',
           answer: String(it.cnt),
           answerDisplay: it.cnt + '가지 (' + it.exprs.join(', ') + ')',
           hints: ['앞 수가 2일 때, 3일 때, 4일 때... 차례로 찾아보세요!', it.exprs.join(', ') + '를 찾을 수 있어요!', '모두 ' + it.cnt + '가지예요!'],
@@ -661,8 +972,8 @@
       layoutWidth: 'full',
       printWeight: 2.5,
       generate: function (rng, ctx) {
-        const birds = rng.int(2, 5); // 2 legs
-        const dogs = rng.int(2, 4);  // 4 legs
+        const birds = rng.int(2, 5);
+        const dogs = rng.int(2, 4);
         const ans = birds * 2 + dogs * 4;
         return {
           fp: 'u21_6_legs_' + birds + '_' + dogs,
@@ -671,12 +982,102 @@
           prompt: '농장에 다리가 2개인 <b>병아리 ' + birds + '마리</b>와 다리가 4개인 <b>강아지 ' + dogs + '마리</b>가 있습니다. 병아리와 강아지의 <b>다리는 모두 몇 개</b>인가요?',
           speechText: '병아리 ' + birds + '마리와 강아지 ' + dogs + '마리의 다리는 모두 몇 개인가요?',
           inputType: 'keypad',
-          unit: '개',
+          answerUnit: '개',
           answer: String(ans),
           answerDisplay: ans + '개',
           hints: ['병아리 ' + birds + '마리의 다리: 2 × ' + birds + ' = ' + (birds * 2) + '개', '강아지 ' + dogs + '마리의 다리: 4 × ' + dogs + ' = ' + (dogs * 4) + '개', (birds * 2) + ' + ' + (dogs * 4) + ' = ' + ans + '개예요!'],
           explanation: '병아리 다리(2 × ' + birds + ' = ' + (birds * 2) + '개) + 강아지 다리(4 × ' + dogs + ' = ' + (dogs * 4) + '개) = ' + ans + '개입니다.',
           parentTip: '두 가지 묶음을 각각 곱셈식으로 구해 합치는 생활 응용 문제입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv4_guess_secret_num_mul',
+      lessonIds: ['2-1-u6-l2', '2-1-u6-l5'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.5,
+      generate: function (rng, ctx) {
+        const x = rng.int(4, 7);
+        const mult = rng.pick([3, 4]);
+        const add = rng.int(3, 8);
+        const res = x * mult + add;
+        return {
+          fp: 'u21_6_sec_' + x + '_' + mult + '_' + add,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
+          sourceTag: '★심화 · 어떤 수 역추론',
+          prompt: '어떤 수의 <b>' + mult + '배</b>에 <b>' + add + '</b>을 더했더니 <b>' + res + '</b>이 되었습니다. 어떤 수는 얼마인가요?',
+          speechText: '어떤 수의 ' + mult + '배에 ' + add + '을 더하면 ' + res + '이 될 때 어떤 수는 얼마인가요?',
+          inputType: 'keypad',
+          answer: String(x),
+          answerDisplay: String(x),
+          hints: [
+            '먼저 ' + add + '을 더하기 전으로 되돌려요: ' + res + ' − ' + add + ' = ' + (x * mult),
+            '어떤 수의 ' + mult + '배가 ' + (x * mult) + '이 되는 수를 찾아요!',
+            x + ' × ' + mult + ' = ' + (x * mult) + '이므로 어떤 수는 ' + x + '이에요!'
+          ],
+          explanation: res + ' − ' + add + ' = ' + (x * mult) + '이고 ' + x + ' × ' + mult + ' = ' + (x * mult) + '이므로 어떤 수는 ' + x + '입니다.',
+          parentTip: '거꾸로 풀기(덧셈은 뺄셈으로, 몇 배는 묶어 세기로 되돌리기)를 적용하는 사고력 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv4_tree_spacing_cm',
+      lessonIds: ['2-1-u6-l1', '2-1-u6-l5'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.5,
+      generate: function (rng, ctx) {
+        const gap = rng.pick([3, 4, 5]);
+        const trees = rng.int(4, 6);
+        const spaces = trees - 1;
+        const ans = gap * spaces;
+        return {
+          fp: 'u21_6_tree_' + gap + '_' + trees,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
+          sourceTag: '★심화 · 간격 수와 곱셈',
+          prompt: '화단에 꽃나무 <b>' + trees + '그루</b>를 <b>' + gap + ' cm 간격</b>으로 한 줄로 심었습니다. 첫 번째 꽃나무부터 마지막 꽃나무까지의 거리는 몇 cm인가요?',
+          speechText: '꽃나무 ' + trees + '그루를 ' + gap + ' 센티미터 간격으로 심을 때 처음부터 끝까지의 거리는 몇 센티미터인가요?',
+          visual: { type: 'interval-line', count: trees, gapLabel: gap + ' cm', fullWidth: true },
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(ans),
+          answerDisplay: ans + ' cm (간격 ' + spaces + '칸)',
+          hints: [
+            '함정 주의! 나무가 ' + trees + '그루일 때 나무 사이의 간격은 ' + trees + '칸이 아니라 ' + spaces + '칸이에요!',
+            gap + ' cm씩 ' + spaces + '간격이므로 ' + gap + ' × ' + spaces + ' = ' + ans + ' cm예요!'
+          ],
+          explanation: '나무 ' + trees + '그루 사이의 간격은 ' + spaces + '칸이므로 ' + gap + ' × ' + spaces + ' = ' + ans + ' cm입니다.',
+          parentTip: '‘나무 수 − 1 = 간격 수’ 식목산 원리를 손가락 5개(사이 4칸)로 직접 보여 주세요!'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv4_square_grid_mul',
+      lessonIds: ['2-1-u6-l4', '2-1-u6-l5'],
+      level: 4,
+      layoutWidth: 'full',
+      printWeight: 2.4,
+      generate: function (rng, ctx) {
+        const n = rng.pick([3, 4, 5]);
+        const ans = n * n;
+        return {
+          fp: 'u21_6_sqg_' + n,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l4',
+          sourceTag: '★심화 · 정사각 배열 바둑돌',
+          prompt: '바둑돌을 <b>가로 ' + n + '개, 세로 ' + n + '줄</b>로 꽉 차게 놓았습니다. 바둑돌은 모두 몇 개인가요?',
+          speechText: '바둑돌을 가로 ' + n + '개, 세로 ' + n + '줄로 놓았을 때 모두 몇 개인가요?',
+          visual: { type: 'mul-array', groups: n, perGroup: n, kind: 'ball' },
+          inputType: 'keypad',
+          answerUnit: '개',
+          answer: String(ans),
+          answerDisplay: ans + '개 (' + n + ' × ' + n + ')',
+          hints: [
+            n + '개씩 ' + n + '줄이므로 ' + n + ' × ' + n + '을 구해요!',
+            repAdd(n, n) + ' = ' + ans + '개예요!'
+          ],
+          explanation: n + '개씩 ' + n + '줄이므로 ' + n + ' × ' + n + ' = ' + ans + '개입니다.',
+          parentTip: '가로와 세로 개수가 같은 배열을 곱셈식으로 구하는 연습입니다.'
         };
       }
     }

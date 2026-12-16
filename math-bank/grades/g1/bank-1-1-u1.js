@@ -1,5 +1,5 @@
 /* =========================================================
-   js/bank-1-1-u1.js · 1학년 1학기 1단원 [9까지의 수] 문제은행
+   grades/g1/bank-1-1-u1.js · 1학년 1학기 1단원 [9까지의 수] 문제은행
    - 2022 개정 1-1 교과서(12~35쪽) & 수학익힘(5~20쪽) 100% 준수
    - 8개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 39종 파라미터 템플릿
    - 선행 금지: 10 이상의 수, 덧셈·뺄셈 기호(+, −) 금지
@@ -64,7 +64,7 @@
     pages: '교과서 12~35쪽 · 익힘 5~20쪽',
     theme: { main: '#10B981', dark: '#047857', soft: '#ECFDF5', border: '#6EE7B7', light: '#D1FAE5' },
     summary: '0부터 9까지의 수를 세고, 쓰고, 읽고, 순서와 크기를 비교해요.',
-    forbidden: '10 이상의 수, 덧셈·뺄셈 기호 금지',
+    forbidden: '10 이상의 수, 덧셈·뺄셈·등호(+, −, =) 기호 금지',
     ready: true,
     phase: 1,
     unitConcept: {
@@ -182,7 +182,7 @@
         order: 7,
         title: '수의 크기를 비교해 볼까요',
         pages: '교 32~33 · 익 18~19',
-        summary: '두 수의 크기를 비교하고 >, < 기호로 나타내어요.',
+        summary: '두 수의 크기를 비교하고 &gt;, &lt; 기호로 나타내어요.',
         concept: {
           bullets: [
             '5는 3보다 큽니다 → <b>5 &gt; 3</b> · 3은 5보다 작습니다 → <b>3 &lt; 5</b>',
@@ -391,7 +391,6 @@
         const pool = rng.sample(ANIMALS, total);
         const markIdx = rng.int(0, total - 1);
         const fromFront = rng.bool();
-        // dir:'left' -> index 0 is 앞(left), index total-1 is 뒤(right)
         const ansOrd = fromFront ? (markIdx + 1) : (total - markIdx);
         const dirLabel = fromFront ? '앞' : '뒤';
         const ans = ORDINALS[ansOrd];
@@ -576,7 +575,6 @@
       generate: function (rng, ctx) {
         const item = rng.pick(THINGS);
         const total = rng.int(2, 7);
-        // 0이 70% 이상 나오도록 하되 1~2도 섞어 변별력 유지
         const rem = rng.chance(0.7) ? 0 : rng.int(1, Math.min(2, total - 1));
         const crossed = total - rem;
         return {
@@ -935,9 +933,8 @@
         const total = rng.int(6, 9);
         const pool = rng.sample(ITEMS, total);
         const useLR = rng.bool();
-        const fromEnd = rng.bool(); // true = 뒤/오른쪽, false = 앞/왼쪽
+        const fromEnd = rng.bool();
         const k = rng.int(2, total - 1);
-        // dir:'left' -> index 0 is 앞/왼쪽, index total-1 is 뒤/오른쪽
         const idx = fromEnd ? (total - k) : (k - 1);
         const target = pool[idx];
         const dirWord = useLR ? (fromEnd ? '오른쪽' : '왼쪽') : (fromEnd ? '뒤' : '앞');
@@ -1017,7 +1014,7 @@
       printWeight: 1.6,
       generate: function (rng, ctx) {
         const len = rng.int(4, 6);
-        const start = rng.int(len, 9); // e.g., start=9, len=5 -> 9,8,7,6,5
+        const start = rng.int(len, 9);
         const blankIdx = rng.int(0, len - 1);
         const ans = start - blankIdx;
         const cells = [];
@@ -1092,8 +1089,6 @@
       printWeight: 1.6,
       generate: function (rng, ctx) {
         const sayMore = rng.bool();
-        // sayMore: "n은 □보다 1만큼 더 큰 수" -> □ = n - 1
-        // !sayMore: "n은 □보다 1만큼 더 작은 수" -> □ = n + 1
         const n = sayMore ? rng.int(2, 9) : rng.int(1, 8);
         const ans = sayMore ? (n - 1) : (n + 1);
         const rel = sayMore ? '1만큼 더 큰 수' : '1만큼 더 작은 수';
@@ -1164,11 +1159,9 @@
         const cells = [];
         let blankIdx;
         if (reverse) {
-          // len-1, len-2, ..., 0 (0 is at last index, or 1/0)
           blankIdx = rng.chance(0.75) ? (len - 1) : (len - 2);
           for (let i = 0; i < len; i++) cells.push(i === blankIdx ? null : (len - 1 - i));
         } else {
-          // 0, 1, 2, ...
           blankIdx = rng.chance(0.75) ? 0 : 1;
           for (let i = 0; i < len; i++) cells.push(i === blankIdx ? null : i);
         }
@@ -1209,7 +1202,7 @@
           fp: 'u11_1_zcmp_' + left + '_' + right,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l6',
           sourceTag: '수학익힘 유형',
-          prompt: '0과 ' + n + '의 크기를 비교하여 알맞은 기호를 고르세요.',
+          prompt: '0과 ' + n + '의 크기를 비교하여 ○ 안에 알맞은 기호(<b>&gt;</b>, <b>&lt;</b>)를 고르세요.',
           speechText: left + '와 ' + right + '의 크기를 비교해 보세요.',
           visual: { type: 'compare-box', left: String(left), right: String(right) },
           inputType: 'compare',
@@ -1338,7 +1331,7 @@
       id: 'u11_1_lv2_u8_compare_count',
       lessonIds: ['1-1-u1-l8'],
       level: 2,
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       printWeight: 1.7,
       generate: function (rng, ctx) {
         const pair = rng.sample(ITEMS, 2);
@@ -1350,16 +1343,30 @@
           fp: 'u11_1_u8cc_' + pair[0].kind + '_' + pair[1].kind + '_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
           sourceTag: '수학익힘 유형',
-          prompt: pair[0].name + '의 수와 ' + pair[1].name + '의 수를 세어 크기를 비교해 보세요.',
+          prompt: pair[0].name + '의 수와 ' + pair[1].name + '의 수를 세어 ○ 안에 알맞은 기호(<b>&gt;</b>, <b>&lt;</b>)를 고르세요.',
           speechText: pair[0].name + '의 수와 ' + pair[1].name + '의 수를 세어 크기를 비교해 보세요.',
           visual: {
-            type: 'count-objects',
-            rows: [
-              { kind: pair[0].kind, count: a, color: pair[0].color },
-              { kind: pair[1].kind, count: b, color: pair[1].color }
-            ],
-            perRow: 5,
-            size: 'sm'
+            type: 'composite-pair',
+            layout: 'col',
+            fullWidth: true,
+            items: [
+              {
+                label: '그림 세기',
+                visual: {
+                  type: 'count-objects',
+                  rows: [
+                    { kind: pair[0].kind, count: a, color: pair[0].color },
+                    { kind: pair[1].kind, count: b, color: pair[1].color }
+                  ],
+                  perRow: 5,
+                  size: 'sm'
+                }
+              },
+              {
+                label: '크기 비교',
+                visual: { type: 'compare-box', left: pair[0].name + '의 수', right: pair[1].name + '의 수' }
+              }
+            ]
           },
           inputType: 'compare',
           choices: ['>', '<'],
@@ -1416,9 +1423,6 @@
       printWeight: 2.2,
       generate: function (rng, ctx) {
         const item = rng.pick(ITEMS);
-        const filled = rng.int(6, 9);
-        const target = rng.int(6, 9);
-        // target > filled 이 되도록 보정하거나, 전체 10칸/9칸 중 빈칸 대신 '10칸 틀에서 비어 있는 칸' 또는 '9까지 채우기'
         const have = rng.int(5, 8);
         const goal = rng.int(have + 1, 9);
         const diff = goal - have;
@@ -1462,8 +1466,8 @@
           fp: 'u11_1_obw_' + total + '_' + frontOrd + '_' + target.kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l3',
           sourceTag: '응용',
-          prompt: '<b>' + target.name + '</b>는 앞에서 <b>' + ORDINALS[frontOrd] + '</b>에 있습니다. <b>뒤</b>에서 세면 몇째인가요?',
-          speechText: target.name + '는 앞에서 ' + ORDINALS[frontOrd] + '에 있습니다. 뒤에서 세면 몇째인가요?',
+          prompt: '<b>' + target.name + '</b>' + ko.j(target.name, '은/는') + ' 앞에서 <b>' + ORDINALS[frontOrd] + '</b>에 있습니다. <b>뒤</b>에서 세면 몇째인가요?',
+          speechText: ko.w(target.name, '은/는') + ' 앞에서 ' + ORDINALS[frontOrd] + '에 있습니다. 뒤에서 세면 몇째인가요?',
           visual: {
             type: 'ordinal-line',
             items: pool.map(function (it) { return it.kind; }),
@@ -1492,7 +1496,7 @@
       printWeight: 2.2,
       generate: function (rng, ctx) {
         const a = rng.int(1, 5);
-        const gap = rng.int(2, 4); // a와 b 사이의 수 개수: 1~3개
+        const gap = rng.int(2, 4);
         const b = a + gap;
         if (b > 9) return null;
         const betweenCnt = gap - 1;
@@ -1529,8 +1533,6 @@
         const name = rng.pick(NAMES);
         const secret = rng.int(2, 8);
         const askBiggerFirst = rng.bool();
-        // askBiggerFirst: "이 수보다 1만큼 더 작은 수는 secret-1. 이 수보다 1만큼 더 큰 수는?" -> secret + 1
-        // !askBiggerFirst: "이 수보다 1만큼 더 큰 수는 secret+1. 이 수보다 1만큼 더 작은 수는?" -> secret - 1
         const given = askBiggerFirst ? (secret - 1) : (secret + 1);
         const ans = askBiggerFirst ? (secret + 1) : (secret - 1);
         const clueText = askBiggerFirst
@@ -1604,23 +1606,24 @@
       printWeight: 2.3,
       generate: function (rng, ctx) {
         const a = rng.int(0, 5);
-        const b = rng.int(a + 3, 9);
+        const b = rng.int(a + 3, Math.min(9, a + 5));
         const askBig = rng.bool();
         const ans = askBig ? (b - 1) : (a + 1);
         const word = askBig ? '가장 큰 수' : '가장 작은 수';
         const candList = [];
-        for (let x = a + 1; x < b; x++) candList.push(x);
+        const ticks = [{ label: String(a), highlight: true }];
+        for (let x = a + 1; x < b; x++) {
+          candList.push(x);
+          ticks.push({ blank: true, placeholder: '?' });
+        }
+        ticks.push({ label: String(b), highlight: true });
         return {
           fp: 'u11_1_cc_' + a + '_' + b + '_' + (askBig ? 'B' : 'S'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l7',
           sourceTag: '응용',
           prompt: '<b>' + a + '</b>보다 크고 <b>' + b + '</b>보다 작은 수 중에서 <b>' + word + '</b>는 얼마인가요?',
           speechText: a + '보다 크고 ' + b + '보다 작은 수 중에서 ' + word + '는 얼마인가요?',
-          visual: {
-            type: 'clue-box',
-            title: '조건에 맞는 수 찾기',
-            html: '① <b>' + a + '</b>보다 큽니다.<br>② <b>' + b + '</b>보다 작습니다.'
-          },
+          visual: { type: 'number-line', ticks: ticks },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -1652,8 +1655,8 @@
           fp: 'u11_1_u8st_' + n1 + '_' + n2 + '_' + a + '_' + (more ? 'M' : 'L') + '_' + item.kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
           sourceTag: '응용',
-          prompt: n1 + ko.j(n1, '은/는') + ' ' + item.name + '를 <b>' + a + item.unit + '</b> 가지고 있고, ' + n2 + ko.j(n2, '은/는') + ' ' + n1 + '보다 <b>' + rel + '</b> 가지고 있습니다. ' + n2 + ko.j(n2, '이가/가') + ' 가진 ' + ko.w(item.name, '은/는') + ' 몇 ' + item.unit + '인가요?',
-          speechText: n1 + '는 ' + item.name + '를 ' + a + item.unit + ' 가지고 있고, ' + n2 + '는 ' + n1 + '보다 ' + rel + ' 가지고 있습니다. ' + n2 + '가 가진 ' + item.name + '는 몇 ' + item.unit + '인가요?',
+          prompt: ko.w(n1, '은/는') + ' ' + ko.w(item.name, '을/를') + ' <b>' + a + item.unit + '</b> 가지고 있고, ' + ko.w(n2, '은/는') + ' ' + n1 + '보다 <b>' + rel + '</b> 가지고 있습니다. ' + ko.w(n2, '이가/가') + ' 가진 ' + ko.w(item.name, '은/는') + ' 몇 ' + item.unit + '인가요?',
+          speechText: ko.w(n1, '은/는') + ' ' + ko.w(item.name, '을/를') + ' ' + a + item.unit + ' 가지고 있고, ' + ko.w(n2, '은/는') + ' ' + n1 + '보다 ' + rel + ' 가지고 있습니다. ' + ko.w(n2, '이가/가') + ' 가진 ' + ko.w(item.name, '은/는') + ' 몇 ' + item.unit + '인가요?',
           visual: { type: 'count-objects', kind: item.kind, count: a, perRow: 5, size: 'md' },
           inputType: 'keypad',
           answer: String(ans),
@@ -1674,7 +1677,7 @@
       id: 'u11_1_lv4_ordinal_hidden',
       lessonIds: ['1-1-u1-l3', '1-1-u1-l8'],
       level: 4,
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       printWeight: 2.6,
       generate: function (rng, ctx) {
         const name = rng.pick(NAMES);
@@ -1690,9 +1693,12 @@
           prompt: '친구들이 한 줄로 서 있습니다. ' + name + ko.j(name, '은/는') + ' <b>앞에서 ' + ORDINALS[frontOrd] + '</b>이고, <b>뒤에서 ' + ORDINALS[backOrd] + '</b>입니다. 줄을 선 친구는 모두 몇 명인가요?',
           speechText: name + '는 앞에서 ' + ORDINALS[frontOrd] + '이고 뒤에서 ' + ORDINALS[backOrd] + '입니다. 줄을 선 친구는 모두 몇 명인가요?',
           visual: {
-            type: 'clue-box',
-            title: '줄 서기 추론',
-            html: '• ' + name + ': 앞에서 <b>' + ORDINALS[frontOrd] + '</b><br>• ' + name + ': 뒤에서 <b>' + ORDINALS[backOrd] + '</b>'
+            type: 'lineup-diagram',
+            mode: 'both',
+            name: name,
+            frontLabel: '앞에서 ' + ORDINALS[frontOrd],
+            backLabel: '뒤에서 ' + ORDINALS[backOrd],
+            totalLabel: '모두 ?명'
           },
           inputType: 'keypad',
           answer: String(total),
@@ -1716,9 +1722,14 @@
       printWeight: 2.5,
       generate: function (rng, ctx) {
         const a = rng.int(0, 5);
-        const b = rng.int(a + 3, 9);
+        const b = rng.int(a + 3, Math.min(9, a + 5));
         const list = [];
-        for (let x = a + 1; x < b; x++) list.push(x);
+        const ticks = [{ label: String(a), highlight: true }];
+        for (let x = a + 1; x < b; x++) {
+          list.push(x);
+          ticks.push({ blank: true, placeholder: '?' });
+        }
+        ticks.push({ label: String(b), highlight: true });
         const ans = list.length;
         return {
           fp: 'u11_1_cac_' + a + '_' + b,
@@ -1726,11 +1737,7 @@
           sourceTag: '★심화',
           prompt: '<b>' + a + '</b>보다 크고 <b>' + b + '</b>보다 작은 수는 모두 몇 개인가요?',
           speechText: a + '보다 크고 ' + b + '보다 작은 수는 모두 몇 개인가요?',
-          visual: {
-            type: 'clue-box',
-            title: '조건에 맞는 수 모두 찾기',
-            html: '<b>' + a + '</b> &lt; □ &lt; <b>' + b + '</b><br>□ 안에 들어갈 수 있는 수의 개수는?'
-          },
+          visual: { type: 'number-line', ticks: ticks },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + '개',
@@ -1785,13 +1792,13 @@
       printWeight: 2.7,
       generate: function (rng, ctx) {
         const a = rng.int(0, 6);
-        const b = a + 3; // 사이 수: a+1, a+2
+        const b = a + 3;
         const c1 = a + 1;
         const c2 = a + 2;
         const pickFirst = rng.bool();
         const ans = pickFirst ? c1 : c2;
         const excluded = pickFirst ? c2 : c1;
-        const useMoreClue = rng.bool(); // excluded는 (excluded-1)보다 1 큰 수 / (excluded+1)보다 1 작은 수
+        const useMoreClue = rng.bool();
         const clue3 = useMoreClue
           ? ('③ <b>' + (excluded - 1) + '</b>보다 1만큼 더 큰 수가 아닙니다.')
           : ('③ <b>' + (excluded + 1) + '</b>보다 1만큼 더 작은 수가 아닙니다.');

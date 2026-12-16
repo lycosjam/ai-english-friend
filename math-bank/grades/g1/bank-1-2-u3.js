@@ -372,11 +372,19 @@
           fp: 'u12_3_clc_cmp_' + p.a + '_' + p.b + '_' + cA + '_' + cB,
           lessonId: (ctx && ctx.lessonId) || '1-2-u3-l1',
           sourceTag: '응용',
-          prompt: '모양판에서 <b>' + p.aKo + '의 수</b>와 <b>' + p.bKo + '의 수</b>를 세어 크기를 비교하세요. (왼쪽: ' + p.aKo + ', 오른쪽: ' + p.bKo + ')',
-          speechText: p.aKo + '의 수와 ' + p.bKo + '의 수를 세어 어느 쪽이 더 많은지 비교해 보세요.',
-          visual: { type: 'classify-board', title: '모양 수 비교하기', items: rng.shuffle(items) },
+          prompt: '모양판에서 <b>' + p.aKo + '의 수</b>와 <b>' + p.bKo + '의 수</b>를 세어 ○ 안에 알맞은 기호(&gt;, =, &lt;)를 써넣으세요.',
+          speechText: p.aKo + '의 수와 ' + p.bKo + '의 수를 세어 크기를 비교해 보세요.',
+          visual: {
+            type: 'composite-pair',
+            layout: 'col',
+            fullWidth: true,
+            items: [
+              { label: '모양판', visual: { type: 'classify-board', items: rng.shuffle(items) } },
+              { label: '크기 비교', visual: { type: 'compare-box', left: p.aKo + '의 수', right: p.bKo + '의 수' } }
+            ]
+          },
           inputType: 'compare',
-          choices: ['>', '<'],
+          choices: ['>', '=', '<'],
           answer: ans,
           answerDisplay: cA + ' ' + ans + ' ' + cB,
           hints: [p.aKo + '은 ' + cA + '개, ' + p.bKo + '은 ' + cB + '개예요.', cA + ' ' + ans + ' ' + cB + '이에요!'],
@@ -805,11 +813,19 @@
           fp: 'u12_3_scmp_' + key + '_' + cb.tag,
           lessonId: (ctx && ctx.lessonId) || '1-2-u3-l3',
           sourceTag: '응용',
-          prompt: '다음 <b>' + SCENE_NAMES[key] + '</b> 그림에서 <b>' + cb.aKo + '의 수</b>(왼쪽)와 <b>' + cb.bKo + '의 수</b>(오른쪽)를 비교하세요.',
+          prompt: '다음 <b>' + SCENE_NAMES[key] + '</b> 그림에서 <b>' + cb.aKo + '의 수</b>와 <b>' + cb.bKo + '의 수</b>를 세어 ○ 안에 알맞은 기호(&gt;, =, &lt;)를 써넣으세요.',
           speechText: SCENE_NAMES[key] + ' 그림에서 ' + cb.aKo + '의 수와 ' + cb.bKo + '의 수를 비교해 보세요.',
-          visual: Object.assign({ type: 'shape-canvas' }, sc.canvas),
+          visual: {
+            type: 'composite-pair',
+            layout: 'col',
+            fullWidth: true,
+            items: [
+              { label: SCENE_NAMES[key] + ' 그림', visual: Object.assign({ type: 'shape-canvas' }, sc.canvas) },
+              { label: '크기 비교', visual: { type: 'compare-box', left: cb.aKo + '의 수', right: cb.bKo + '의 수' } }
+            ]
+          },
           inputType: 'compare',
-          choices: ['>', '<'],
+          choices: ['>', '=', '<'],
           answer: ans,
           answerDisplay: cb.a + ' ' + ans + ' ' + cb.b,
           hints: [cb.aKo + '은 ' + cb.a + '개, ' + cb.bKo + '은 ' + cb.b + '개예요.', cb.a + ' ' + ans + ' ' + cb.b + '이에요!'],

@@ -1,5 +1,6 @@
 /* =========================================================
-   js/variants/2-2-u3-lv34.js · 2학년 2학기 3단원 [길이 재기 (m·cm)] 변형·오개념 Lv.3~4 (5종)
+   grades/g2/variants/2-2-u3-lv34.js · 2학년 2학기 3단원 [길이 재기 (m·cm)] 변형·오개념 Lv.3~4 (5종)
+   - 7차시 체계(l1~l7) lessonIds 동기화
    - 선행 금지: mm, km, 소수(1.5 m 등), ÷ 기호 절대 금지
    ========================================================= */
 (function (global) {
@@ -11,7 +12,7 @@
     /* ==================== Lv.3 응용변형 (3종) ==================== */
     {
       id: 'u22_3_v3_overlap_reverse_find',
-      lessonIds: ['2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l7'],
       level: 3,
       patternType: 'reverse-word',
       layoutWidth: 'full',
@@ -23,7 +24,7 @@
         const choices = H.buildNumChoices(rng, ov, [a + b, ov + 10, Math.max(5, ov - 5)], { min: 1, max: 100, unit: ' cm' });
         return {
           fp: 'u22_3_v3_orf_' + a + '_' + b + '_' + ov,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
           prompt: '<b>' + a + ' cm</b>와 <b>' + b + ' cm</b>인 두 색테이프를 겹쳐 이었더니 전체 길이가 <b>' + total + ' cm</b>가 되었습니다. <b>겹쳐진 부분</b>의 길이는 몇 cm인가요?',
           speechText: a + '센티미터와 ' + b + '센티미터 색테이프를 겹쳐 이었더니 ' + total + '센티미터가 되었습니다. 겹쳐진 부분은 몇 센티미터인가요?',
           visual: {
@@ -50,7 +51,7 @@
     },
     {
       id: 'u22_3_v3_reverse_compare_mcm',
-      lessonIds: ['2-2-u3-l4', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 3,
       patternType: 'reverse-word',
       layoutWidth: 'full',
@@ -67,7 +68,7 @@
         const choices = H.buildConceptChoices(rng, ans, [trapAdd, (ansM + 1) + ' m ' + ansCm + ' cm', ansM + ' m ' + Math.abs(dCm - cm1) + ' cm']);
         return {
           fp: 'u22_3_v3_rcm_' + tot1 + '_' + diff,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
           prompt: H.withJosa(names[0], '이/가') + ' 가진 끈의 길이는 <b>' + m1 + ' m ' + cm1 + ' cm</b>입니다. 이 끈은 ' + names[1] + '의 끈보다 <b>' + dM + ' m ' + dCm + ' cm 더 깁니다</b>. ' + names[1] + '의 끈은 얼마인가요?',
           speechText: names[0] + '의 끈은 ' + m1 + '미터 ' + cm1 + '센티미터이고 ' + names[1] + '의 끈보다 ' + dM + '미터 ' + dCm + '센티미터 더 깁니다. ' + names[1] + '의 끈은 얼마인가요?',
           visual: {
@@ -94,7 +95,7 @@
     },
     {
       id: 'u22_3_v3_extra_three_ribbons',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
       level: 3,
       patternType: 'extra-info',
       layoutWidth: 'full',
@@ -114,7 +115,7 @@
         ]);
         return {
           fp: 'u22_3_v3_etr_' + a + '_' + b + '_' + trap,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
           prompt: '빨간 끈 <b>' + a + ' cm</b>, 노란 끈 <b>' + trap + ' cm</b>, 파란 끈 <b>' + b + ' cm</b>가 있습니다. <b>빨간 끈과 파란 끈</b>을 겹치지 않게 이은 전체 길이는 얼마인가요?',
           speechText: '빨간 끈 ' + a + '센티미터와 파란 끈 ' + b + '센티미터를 이으면 몇 미터 몇 센티미터인가요?',
           visual: {
@@ -143,7 +144,7 @@
     /* ==================== Lv.4 심화변형 (2종) ==================== */
     {
       id: 'u22_3_v4_three_tapes_overlap',
-      lessonIds: ['2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l7'],
       level: 4,
       patternType: 'cross-inference',
       layoutWidth: 'full',
@@ -156,7 +157,7 @@
         const choices = H.buildNumChoices(rng, ans, [trap1, trap0, len * 3 - ov * 3], { min: 50, max: 250, unit: ' cm' });
         return {
           fp: 'u22_3_v4_3ov_' + len + '_' + ov,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
           prompt: '길이가 <b>' + len + ' cm</b>로 똑같은 색테이프 <b>3장</b>을 그림처럼 각각 <b>' + ov + ' cm씩</b> 겹쳐서 길게 이었습니다. 전체 길이는 몇 cm인가요?',
           speechText: len + '센티미터 색테이프 3장을 ' + ov + '센티미터씩 겹쳐 이으면 전체 길이는 몇 센티미터인가요?',
           visual: {
@@ -183,7 +184,7 @@
     },
     {
       id: 'u22_3_v4_path_choice_min',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
       level: 4,
       patternType: 'cross-inference',
       layoutWidth: 'half',
@@ -204,16 +205,24 @@
         ]);
         return {
           fp: 'u22_3_v4_pcm_' + sumA + '_' + sumB,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
           prompt: '집에서 학교까지 가는 두 길의 거리를 비교한 것으로 바른 것은 어느 것인가요?',
           speechText: '집에서 학교까지 가는 가 길과 나 길 중 어느 길이 얼마나 더 짧은가요?',
           visual: {
-            type: 'clue-box',
-            title: '집 → 학교 거리 비교',
-            clues: [
-              '<b>가 길:</b> ' + Math.floor(a1 / 100) + ' m ' + (a1 % 100) + ' cm + ' + Math.floor(a2 / 100) + ' m ' + (a2 % 100) + ' cm',
-              '<b>나 길:</b> ' + Math.floor(b1 / 100) + ' m ' + (b1 % 100) + ' cm + ' + Math.floor(b2 / 100) + ' m ' + (b2 % 100) + ' cm'
-            ]
+            type: 'path-distance',
+            mode: 'fork',
+            startLabel: '집',
+            endLabel: '학교',
+            topPath: {
+              midLabel: '가 길',
+              seg1: Math.floor(a1 / 100) + ' m ' + (a1 % 100) + ' cm',
+              seg2: Math.floor(a2 / 100) + ' m ' + (a2 % 100) + ' cm'
+            },
+            botPath: {
+              midLabel: '나 길',
+              seg1: Math.floor(b1 / 100) + ' m ' + (b1 % 100) + ' cm',
+              seg2: Math.floor(b2 / 100) + ' m ' + (b2 % 100) + ' cm'
+            }
           },
           inputType: 'choice',
           choices: choices,
