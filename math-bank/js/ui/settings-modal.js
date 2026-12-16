@@ -1,6 +1,7 @@
 /* =========================================================
-   js/ui/settings-modal.js · 프리셋(레시피) 편집 · 아이 프로필 · 가족 6자리 코드 · 기기 여백 · 백업 · TTS
+   js/ui/settings-modal.js · 프리셋(레시피) 편집 · 아이 프로필 · 가족 6자리 코드 · 기기 여백 · 백업 · 데이터 관리 · TTS
    - 스마트폰 뒤로가기(History API) 닫기 지원
+   - [개선] 통계 탭에서 제거한 아이별 데이터 초기화 기능을 설정 모달 내 데이터 관리 영역으로 안전 이동
    ========================================================= */
 (function (global) {
   'use strict';
@@ -23,7 +24,7 @@
     let addingChild = false;
     let newAvatar = AVATARS[0];
     let busyCloud = false;
-    let editingRecipeIdx = -1; // -1: none, 0..N: edit existing, 'new': adding new
+    let editingRecipeIdx = -1;
     let recipeDraft = null;
     let closed = false;
 
@@ -45,17 +46,17 @@
       if (idx === 'new') {
         editingRecipeIdx = 'new';
         recipeDraft = {
-        id: 'rc_' + Date.now().toString(36),
-        ico: '🎯',
-        name: '나만의 루틴',
-        calc: 0,
-        calcStyle: 'mix',
-        unit: 8,
-        unitMode: 'review',
-        includeConcept: false,
-        wrong: 2,
-        wrongMode: 'variant'
-      };
+          id: 'rc_' + Date.now().toString(36),
+          ico: '🎯',
+          name: '나만의 루틴',
+          calc: 0,
+          calcStyle: 'mix',
+          unit: 8,
+          unitMode: 'review',
+          includeConcept: false,
+          wrong: 2,
+          wrongMode: 'variant'
+        };
       } else {
         const src = recipes[idx];
         if (!src) return;
@@ -70,73 +71,74 @@
       const d = recipeDraft;
       return (
         '<div class="set-recipe-editor">' +
-          '<div style="font-size:13.5px;font-weight:800;color:var(--brand-700);">' +
-            (editingRecipeIdx === 'new' ? '✨ 새 프리셋 추가' : '✏️ 프리셋 수정') +
-          '</div>' +
-          '<div class="mb-field">' +
-            '<label>아이콘</label>' +
-            '<div class="st-chip-scroll">' +
-              RECIPE_ICONS.map(function (ico) {
-                return '<button type="button" class="mb-chip' + (d.ico === ico ? ' is-selected' : '') + '" data-rc-ico="' + ico + '">' + ico + '</button>';
-              }).join('') +
-            '</div>' +
-          '</div>' +
-          '<div class="mb-field">' +
-            '<label for="set-rc-name">프리셋 이름</label>' +
-            '<input class="mb-input" id="set-rc-name" type="text" maxlength="16" value="' + esc(d.name) + '" placeholder="예: 평일 연산 루틴" />' +
-          '</div>' +
-          '<div class="sb-row-between" style="padding-top:2px;">' +
-            '<span class="sb-label">🧮 연산 문항 수</span>' +
-            '<div class="mb-stepper">' +
-              '<button type="button" class="mb-step-btn" data-rc-step="calc:-2">−</button>' +
-              '<span class="mb-step-val">' + d.calc + '</span>' +
-              '<button type="button" class="mb-step-btn" data-rc-step="calc:+2">+</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="mb-seg">' +
-            [['mix', '연산 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (p) {
-              return '<button type="button" class="mb-seg-btn' + (d.calcStyle === p[0] ? ' is-active' : '') + '" data-rc-cstyle="' + p[0] + '">' + p[1] + '</button>';
-            }).join('') +
-          '</div>' +
-          '<div class="sb-row-between" style="padding-top:2px;">' +
-            '<span class="sb-label">📘 단원 문항 수</span>' +
-            '<div class="mb-stepper">' +
-              '<button type="button" class="mb-step-btn" data-rc-step="unit:-2">−</button>' +
-              '<span class="mb-step-val">' + d.unit + '</span>' +
-              '<button type="button" class="mb-step-btn" data-rc-step="unit:+2">+</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="sb-chip-wrap">' +
-            [['concept', '🌱 1.개념'], ['review', '✏️ 2.유형'], ['apply', '🔥 3.응용'], ['unitTest', '🏆 4.평가'], ['miscTrap', '💎 5.심화']].map(function (p) {
-              return '<button type="button" class="mb-chip' + (d.unitMode === p[0] ? ' is-selected' : '') + '" data-rc-umode="' + p[0] + '" style="min-height:32px;padding:0 10px;font-size:12px;">' + p[1] + '</button>';
-            }).join('') +
-          '</div>' +
-          '<div class="sb-chip-wrap">' +
-            '<button type="button" class="mb-chip' + (d.includeConcept ? ' is-selected' : '') + '" id="set-rc-concept-toggle" style="min-height:32px;padding:0 10px;font-size:12px;">' + (d.includeConcept ? '✓ ' : '') + '단원·차시 개념박스 포함</button>' +
-          '</div>' +
-          '<div class="sb-row-between" style="padding-top:2px;">' +
-            '<span class="sb-label">🔁 오답 복습 수</span>' +
-            '<div class="mb-stepper">' +
-              '<button type="button" class="mb-step-btn" data-rc-step="wrong:-1">−</button>' +
-              '<span class="mb-step-val">' + d.wrong + '</span>' +
-              '<button type="button" class="mb-step-btn" data-rc-step="wrong:+1">+</button>' +
-            '</div>' +
-          '</div>' +
-          '<div class="mb-seg">' +
-            [['variant', '숫자 변형'], ['exact', '틀린 문제 그대로']].map(function (p) {
-              return '<button type="button" class="mb-seg-btn' + (d.wrongMode === p[0] ? ' is-active' : '') + '" data-rc-wmode="' + p[0] + '">' + p[1] + '</button>';
-            }).join('') +
-          '</div>' +
-          '<div class="set-btn-row">' +
-            '<button type="button" class="mb-btn-surface" id="set-rc-cancel">취소</button>' +
-            '<button type="button" class="mb-btn-primary" id="set-rc-save">프리셋 저장</button>' +
-          '</div>' +
+        '<div style="font-size:13.5px;font-weight:800;color:var(--brand-700);">' +
+        (editingRecipeIdx === 'new' ? '✨ 새 프리셋 추가' : '✏️ 프리셋 수정') +
+        '</div>' +
+        '<div class="mb-field">' +
+        '<label>아이콘</label>' +
+        '<div class="st-chip-scroll">' +
+        RECIPE_ICONS.map(function (ico) {
+          return '<button type="button" class="mb-chip' + (d.ico === ico ? ' is-selected' : '') + '" data-rc-ico="' + ico + '">' + ico + '</button>';
+        }).join('') +
+        '</div>' +
+        '</div>' +
+        '<div class="mb-field">' +
+        '<label for="set-rc-name">프리셋 이름</label>' +
+        '<input class="mb-input" id="set-rc-name" type="text" maxlength="16" value="' + esc(d.name) + '" placeholder="예: 평일 연산 루틴" />' +
+        '</div>' +
+        '<div class="sb-row-between" style="padding-top:2px;">' +
+        '<span class="sb-label">🧮 연산 문항 수</span>' +
+        '<div class="mb-stepper">' +
+        '<button type="button" class="mb-step-btn" data-rc-step="calc:-2">−</button>' +
+        '<span class="mb-step-val">' + d.calc + '</span>' +
+        '<button type="button" class="mb-step-btn" data-rc-step="calc:+2">+</button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="mb-seg">' +
+        [['mix', '연산 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (p) {
+          return '<button type="button" class="mb-seg-btn' + (d.calcStyle === p[0] ? ' is-active' : '') + '" data-rc-cstyle="' + p[0] + '">' + p[1] + '</button>';
+        }).join('') +
+        '</div>' +
+        '<div class="sb-row-between" style="padding-top:2px;">' +
+        '<span class="sb-label">📘 단원 문항 수</span>' +
+        '<div class="mb-stepper">' +
+        '<button type="button" class="mb-step-btn" data-rc-step="unit:-2">−</button>' +
+        '<span class="mb-step-val">' + d.unit + '</span>' +
+        '<button type="button" class="mb-step-btn" data-rc-step="unit:+2">+</button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="sb-chip-wrap">' +
+        [['concept', '🌱 1.개념'], ['review', '✏️ 2.유형'], ['apply', '🔥 3.응용'], ['unitTest', '🏆 4.평가'], ['miscTrap', '💎 5.심화']].map(function (p) {
+          return '<button type="button" class="mb-chip' + (d.unitMode === p[0] ? ' is-selected' : '') + '" data-rc-umode="' + p[0] + '" style="min-height:32px;padding:0 10px;font-size:12px;">' + p[1] + '</button>';
+        }).join('') +
+        '</div>' +
+        '<div class="sb-chip-wrap">' +
+        '<button type="button" class="mb-chip' + (d.includeConcept ? ' is-selected' : '') + '" id="set-rc-concept-toggle" style="min-height:32px;padding:0 10px;font-size:12px;">' + (d.includeConcept ? '✓ ' : '') + '단원·차시 개념박스 포함</button>' +
+        '</div>' +
+        '<div class="sb-row-between" style="padding-top:2px;">' +
+        '<span class="sb-label">🔁 오답 복습 수</span>' +
+        '<div class="mb-stepper">' +
+        '<button type="button" class="mb-step-btn" data-rc-step="wrong:-1">−</button>' +
+        '<span class="mb-step-val">' + d.wrong + '</span>' +
+        '<button type="button" class="mb-step-btn" data-rc-step="wrong:+1">+</button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="mb-seg">' +
+        [['variant', '숫자 변형'], ['exact', '틀린 문제 그대로']].map(function (p) {
+          return '<button type="button" class="mb-seg-btn' + (d.wrongMode === p[0] ? ' is-active' : '') + '" data-rc-wmode="' + p[0] + '">' + p[1] + '</button>';
+        }).join('') +
+        '</div>' +
+        '<div class="set-btn-row">' +
+        '<button type="button" class="mb-btn-surface" id="set-rc-cancel">취소</button>' +
+        '<button type="button" class="mb-btn-primary" id="set-rc-save">프리셋 저장</button>' +
+        '</div>' +
         '</div>'
       );
     }
 
     function render() {
       const children = MathBank.state.getChildren();
+      const activeChild = MathBank.state.getActiveChild ? MathBank.state.getActiveChild() : (children[0] || { id: 'p1', name: '아이 1' });
       const recipes = MathBank.state.getRecipes ? MathBank.state.getRecipes() : [];
       const device = MathBank.state.getDevice();
       const cloud = MathBank.cloud || null;
@@ -147,19 +149,19 @@
       const recipesListHTML = recipes.map(function (rc, idx) {
         return (
           '<div class="set-child-row">' +
-            '<div class="set-child-info">' +
-              '<span style="font-size:20px;">' + esc(rc.ico) + '</span>' +
-              '<div style="min-width:0;">' +
-                '<div style="font-size:13.5px;font-weight:800;color:var(--ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(rc.name) + '</div>' +
-                '<div class="tnum" style="font-size:11.5px;color:var(--ink-500);">' + esc(rc.desc) + '</div>' +
-              '</div>' +
-            '</div>' +
-            '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
-              '<button type="button" class="mb-btn-soft mb-btn-sm" data-rc-edit="' + idx + '">수정</button>' +
-              (recipes.length > 1
-                ? '<button type="button" class="mb-btn-danger-soft mb-btn-sm" data-rc-del="' + idx + '">삭제</button>'
-                : '') +
-            '</div>' +
+          '<div class="set-child-info">' +
+          '<span style="font-size:20px;">' + esc(rc.ico) + '</span>' +
+          '<div style="min-width:0;">' +
+          '<div style="font-size:13.5px;font-weight:800;color:var(--ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(rc.name) + '</div>' +
+          '<div class="tnum" style="font-size:11.5px;color:var(--ink-500);">' + esc(rc.desc) + '</div>' +
+          '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:5px;flex-shrink:0;">' +
+          '<button type="button" class="mb-btn-soft mb-btn-sm" data-rc-edit="' + idx + '">수정</button>' +
+          (recipes.length > 1
+            ? '<button type="button" class="mb-btn-danger-soft mb-btn-sm" data-rc-del="' + idx + '">삭제</button>'
+            : '') +
+          '</div>' +
           '</div>'
         );
       }).join('');
@@ -167,50 +169,50 @@
       const childrenHTML = children.map(function (c) {
         return (
           '<div class="set-child-row">' +
-            '<div class="set-child-info">' +
-              '<span style="font-size:20px;">' + esc(c.avatar || '🙂') + '</span>' +
-              '<div>' +
-                '<div style="font-size:14px;font-weight:800;color:var(--ink-900);">' + esc(c.name) + ' <span style="font-size:11.5px;color:var(--ink-500);">(' + esc(c.id) + ')</span></div>' +
-                '<div style="font-size:12px;color:var(--ink-500);">초등 ' + c.grade + '학년</div>' +
-              '</div>' +
-            '</div>' +
-            '<div style="display:flex;align-items:center;gap:5px;">' +
-              '<select class="ad-mini-select" data-ch-grade="' + esc(c.id) + '" aria-label="학년">' +
-                [1, 2, 3].map(function (g) {
-                  return '<option value="' + g + '"' + (Number(c.grade) === g ? ' selected' : '') + '>' + g + '학년</option>';
-                }).join('') +
-              '</select>' +
-              '<button type="button" class="mb-btn-surface mb-btn-sm" data-ch-rename="' + esc(c.id) + '">이름</button>' +
-              (children.length > 1
-                ? '<button type="button" class="mb-btn-danger-soft mb-btn-sm" data-ch-archive="' + esc(c.id) + '">숨김</button>'
-                : '') +
-            '</div>' +
+          '<div class="set-child-info">' +
+          '<span style="font-size:20px;">' + esc(c.avatar || '🙂') + '</span>' +
+          '<div>' +
+          '<div style="font-size:14px;font-weight:800;color:var(--ink-900);">' + esc(c.name) + ' <span style="font-size:11.5px;color:var(--ink-500);">(' + esc(c.id) + ')</span></div>' +
+          '<div style="font-size:12px;color:var(--ink-500);">초등 ' + c.grade + '학년</div>' +
+          '</div>' +
+          '</div>' +
+          '<div style="display:flex;align-items:center;gap:5px;">' +
+          '<select class="ad-mini-select" data-ch-grade="' + esc(c.id) + '" aria-label="학년">' +
+          [1, 2, 3].map(function (g) {
+            return '<option value="' + g + '"' + (Number(c.grade) === g ? ' selected' : '') + '>' + g + '학년</option>';
+          }).join('') +
+          '</select>' +
+          '<button type="button" class="mb-btn-surface mb-btn-sm" data-ch-rename="' + esc(c.id) + '">이름</button>' +
+          (children.length > 1
+            ? '<button type="button" class="mb-btn-danger-soft mb-btn-sm" data-ch-archive="' + esc(c.id) + '">숨김</button>'
+            : '') +
+          '</div>' +
           '</div>'
         );
       }).join('');
 
       const addChildFormHTML = !addingChild ? '' : (
         '<div class="mb-card" style="display:flex;flex-direction:column;gap:8px;box-shadow:none;">' +
-          '<div class="mb-field">' +
-            '<label for="set-new-name">아이 이름 (또는 별명)</label>' +
-            '<input class="mb-input" id="set-new-name" type="text" placeholder="예: 아이 3" />' +
-          '</div>' +
-          '<div class="set-btn-row">' +
-            '<select class="mb-input" id="set-new-grade">' +
-              '<option value="1">초등 1학년</option>' +
-              '<option value="2">초등 2학년</option>' +
-              '<option value="3">초등 3학년</option>' +
-            '</select>' +
-            '<div class="st-chip-scroll">' +
-              AVATARS.map(function (av) {
-                return '<button type="button" class="mb-chip' + (newAvatar === av ? ' is-selected' : '') + '" data-pick-av="' + av + '">' + av + '</button>';
-              }).join('') +
-            '</div>' +
-          '</div>' +
-          '<div class="set-btn-row">' +
-            '<button type="button" class="mb-btn-surface" id="set-cancel-add">취소</button>' +
-            '<button type="button" class="mb-btn-primary" id="set-confirm-add">아이 추가</button>' +
-          '</div>' +
+        '<div class="mb-field">' +
+        '<label for="set-new-name">아이 이름 (또는 별명)</label>' +
+        '<input class="mb-input" id="set-new-name" type="text" placeholder="예: 아이 3" />' +
+        '</div>' +
+        '<div class="set-btn-row">' +
+        '<select class="mb-input" id="set-new-grade">' +
+        '<option value="1">초등 1학년</option>' +
+        '<option value="2">초등 2학년</option>' +
+        '<option value="3">초등 3학년</option>' +
+        '</select>' +
+        '<div class="st-chip-scroll">' +
+        AVATARS.map(function (av) {
+          return '<button type="button" class="mb-chip' + (newAvatar === av ? ' is-selected' : '') + '" data-pick-av="' + av + '">' + av + '</button>';
+        }).join('') +
+        '</div>' +
+        '</div>' +
+        '<div class="set-btn-row">' +
+        '<button type="button" class="mb-btn-surface" id="set-cancel-add">취소</button>' +
+        '<button type="button" class="mb-btn-primary" id="set-confirm-add">아이 추가</button>' +
+        '</div>' +
         '</div>'
       );
 
@@ -218,14 +220,14 @@
         ? '<div style="font-size:13px;color:var(--ink-700);">연결됨: <b>' + esc(fctx.familyName || '우리 가족') + '</b> (' + esc(fctx.email) + ')</div>' +
           (fctx.joinCode
             ? '<div class="set-join-code-box">' +
-                '<div style="font-size:12px;font-weight:700;color:var(--brand-700);">배우자 폰 합류 코드 (24시간 유효)</div>' +
-                '<div class="set-join-code-num tnum">' + esc(fctx.joinCode) + '</div>' +
-                '<button type="button" class="mb-btn-soft mb-btn-sm" id="set-copy-code">📋 코드 복사</button>' +
+              '<div style="font-size:12px;font-weight:700;color:var(--brand-700);">배우자 폰 합류 코드 (24시간 유효)</div>' +
+              '<div class="set-join-code-num tnum">' + esc(fctx.joinCode) + '</div>' +
+              '<button type="button" class="mb-btn-soft mb-btn-sm" id="set-copy-code">📋 코드 복사</button>' +
               '</div>'
             : '') +
           '<div class="set-btn-row">' +
-            '<button type="button" class="mb-btn-soft" id="set-issue-code"' + (busyCloud ? ' disabled' : '') + '>🔑 6자리 합류 코드 발급</button>' +
-            '<button type="button" class="mb-btn-surface" id="set-sync-now"' + (busyCloud ? ' disabled' : '') + '>🔄 지금 동기화</button>' +
+          '<button type="button" class="mb-btn-soft" id="set-issue-code"' + (busyCloud ? ' disabled' : '') + '>🔑 6자리 합류 코드 발급</button>' +
+          '<button type="button" class="mb-btn-surface" id="set-sync-now"' + (busyCloud ? ' disabled' : '') + '>🔄 지금 동기화</button>' +
           '</div>' +
           '<button type="button" class="mb-btn-danger-soft mb-btn-block" id="set-sign-out">로그아웃 (로컬 모드 전환)</button>'
         : '<div style="font-size:13px;color:var(--ink-500);line-height:1.5;">현재 <b>로컬 체험 모드</b>입니다. 가족 공간을 연결하면 엄마·아빠 폰과 태블릿에서 출제·채점·통계가 실시간 동기화됩니다.</div>' +
@@ -233,91 +235,95 @@
 
       const ttsSectionHTML = !ttsCfg ? '' : (
         '<section class="set-section">' +
-          '<h3 class="set-section-title">🔊 음성 읽어주기 (기기별 선택 설정)</h3>' +
-          '<div class="mb-seg">' +
-            [['auto', '자동 (키 있으면 Live)'], ['device', '기기 기본 음성만']].map(function (p) {
-              return '<button type="button" class="mb-seg-btn' + (ttsCfg.engine === p[0] ? ' is-active' : '') + '" data-tts-eng="' + p[0] + '">' + p[1] + '</button>';
-            }).join('') +
-          '</div>' +
-          '<div class="mb-field">' +
-            '<label for="set-tts-key">Gemini Live API 키 (선택 · 이 기기 로컬에만 저장)</label>' +
-            '<input class="mb-input" id="set-tts-key" type="password" placeholder="미입력 시 기기 기본 한국어 음성 자동 사용" value="' + esc(ttsCfg.apiKey || '') + '" />' +
-          '</div>' +
-          '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-save-tts">음성 설정 저장</button>' +
+        '<h3 class="set-section-title">🔊 음성 읽어주기 (기기별 선택 설정)</h3>' +
+        '<div class="mb-seg">' +
+        [['auto', '자동 (키 있으면 Live)'], ['device', '기기 기본 음성만']].map(function (p) {
+          return '<button type="button" class="mb-seg-btn' + (ttsCfg.engine === p[0] ? ' is-active' : '') + '" data-tts-eng="' + p[0] + '">' + p[1] + '</button>';
+        }).join('') +
+        '</div>' +
+        '<div class="mb-field">' +
+        '<label for="set-tts-key">Gemini Live API 키 (선택 · 이 기기 로컬에만 저장)</label>' +
+        '<input class="mb-input" id="set-tts-key" type="password" placeholder="미입력 시 기기 기본 한국어 음성 자동 사용" value="' + esc(ttsCfg.apiKey || '') + '" />' +
+        '</div>' +
+        '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-save-tts">음성 설정 저장</button>' +
         '</section>'
       );
 
       root.innerHTML =
         '<div class="mb-modal-backdrop" id="set-backdrop">' +
-          '<div class="mb-modal-sheet" role="dialog" aria-modal="true" aria-label="설정">' +
-            '<div class="mb-modal-head">' +
-              '<h2>⚙️ 가족 · 프리셋 · 기기 설정</h2>' +
-              '<button type="button" class="mb-icon-btn" id="set-close" aria-label="닫기">✕</button>' +
-            '</div>' +
-            '<div class="mb-modal-body">' +
-              '<section class="set-section">' +
-                '<h3 class="set-section-title">' +
-                  '<span>⚡ 1클릭 프리셋 편집 (' + recipes.length + '개)</span>' +
-                  '<div style="display:flex;gap:5px;">' +
-                    '<button type="button" class="mb-btn-soft mb-btn-sm" id="set-rc-add">+ 추가</button>' +
-                    '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-rc-reset">초기화</button>' +
-                  '</div>' +
-                '</h3>' +
-                recipesListHTML +
-                renderRecipeEditorHTML() +
-              '</section>' +
+        '<div class="mb-modal-sheet" role="dialog" aria-modal="true" aria-label="설정">' +
+        '<div class="mb-modal-head">' +
+        '<h2>⚙️ 가족 · 프리셋 · 기기 설정</h2>' +
+        '<button type="button" class="mb-icon-btn" id="set-close" aria-label="닫기">✕</button>' +
+        '</div>' +
+        '<div class="mb-modal-body">' +
+        '<section class="set-section">' +
+        '<h3 class="set-section-title">' +
+        '<span>⚡ 1클릭 프리셋 편집 (' + recipes.length + '개)</span>' +
+        '<div style="display:flex;gap:5px;">' +
+        '<button type="button" class="mb-btn-soft mb-btn-sm" id="set-rc-add">+ 추가</button>' +
+        '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-rc-reset">초기화</button>' +
+        '</div>' +
+        '</h3>' +
+        recipesListHTML +
+        renderRecipeEditorHTML() +
+        '</section>' +
 
-              '<section class="set-section">' +
-                '<h3 class="set-section-title"><span>👶 아이 프로필 (' + children.length + '명)</span>' +
-                  '<button type="button" class="mb-btn-soft mb-btn-sm" id="set-toggle-add">+ 아이 추가</button>' +
-                '</h3>' +
-                childrenHTML +
-                addChildFormHTML +
-              '</section>' +
+        '<section class="set-section">' +
+        '<h3 class="set-section-title"><span>👶 아이 프로필 (' + children.length + '명)</span>' +
+        '<button type="button" class="mb-btn-soft mb-btn-sm" id="set-toggle-add">+ 아이 추가</button>' +
+        '</h3>' +
+        childrenHTML +
+        addChildFormHTML +
+        '</section>' +
 
-              '<section class="set-section">' +
-                '<h3 class="set-section-title">☁️ 가족 클라우드 동기화</h3>' +
-                familyHTML +
-              '</section>' +
+        '<section class="set-section">' +
+        '<h3 class="set-section-title">☁️ 가족 클라우드 동기화</h3>' +
+        familyHTML +
+        '</section>' +
 
-              '<section class="set-section">' +
-                '<h3 class="set-section-title">📱 이 기기 & A4 인쇄 여백 보정</h3>' +
-                '<div class="mb-field">' +
-                  '<label for="set-dev-alias">기기 별칭</label>' +
-                  '<input class="mb-input" id="set-dev-alias" type="text" value="' + esc(device.alias || '') + '" />' +
-                '</div>' +
-                '<div class="mb-field">' +
-                  '<label>앱 처음 열 때 기본 탭</label>' +
-                  '<div class="mb-seg">' +
-                    [['builder', '출제'], ['inapp', '인앱풀기'], ['grading', '채점'], ['stats', '통계'], ['admin', 'DB']].map(function (p) {
-                      return '<button type="button" class="mb-seg-btn' + (device.defaultTab === p[0] ? ' is-active' : '') + '" data-dev-tab="' + p[0] + '">' + p[1] + '</button>';
-                    }).join('') +
-                  '</div>' +
-                '</div>' +
-                '<div class="sb-row-between" style="padding-top:2px;">' +
-                  '<span class="sb-label">A4 인쇄 여백 보정 (<span class="tnum">' + (device.printMarginMm >= 0 ? ('+' + device.printMarginMm) : device.printMarginMm) + 'mm</span>)</span>' +
-                  '<div class="mb-stepper">' +
-                    '<button type="button" class="mb-step-btn" data-margin-step="-1">−</button>' +
-                    '<span class="mb-step-val">' + device.printMarginMm + '</span>' +
-                    '<button type="button" class="mb-step-btn" data-margin-step="+1">+</button>' +
-                  '</div>' +
-                '</div>' +
-                '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-save-device">기기 별칭 저장</button>' +
-              '</section>' +
+        '<section class="set-section">' +
+        '<h3 class="set-section-title">📱 이 기기 & A4 인쇄 여백 보정</h3>' +
+        '<div class="mb-field">' +
+        '<label for="set-dev-alias">기기 별칭</label>' +
+        '<input class="mb-input" id="set-dev-alias" type="text" value="' + esc(device.alias || '') + '" />' +
+        '</div>' +
+        '<div class="mb-field">' +
+        '<label>앱 처음 열 때 기본 탭</label>' +
+        '<div class="mb-seg">' +
+        [['builder', '출제'], ['inapp', '인앱풀기'], ['grading', '채점'], ['stats', '통계'], ['admin', 'DB']].map(function (p) {
+          return '<button type="button" class="mb-seg-btn' + (device.defaultTab === p[0] ? ' is-active' : '') + '" data-dev-tab="' + p[0] + '">' + p[1] + '</button>';
+        }).join('') +
+        '</div>' +
+        '</div>' +
+        '<div class="sb-row-between" style="padding-top:2px;">' +
+        '<span class="sb-label">A4 인쇄 여백 보정 (<span class="tnum">' + (device.printMarginMm >= 0 ? ('+' + device.printMarginMm) : device.printMarginMm) + 'mm</span>)</span>' +
+        '<div class="mb-stepper">' +
+        '<button type="button" class="mb-step-btn" data-margin-step="-1">−</button>' +
+        '<span class="mb-step-val">' + device.printMarginMm + '</span>' +
+        '<button type="button" class="mb-step-btn" data-margin-step="+1">+</button>' +
+        '</div>' +
+        '</div>' +
+        '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-save-device">기기 별칭 저장</button>' +
+        '</section>' +
 
-              '<section class="set-section">' +
-                '<h3 class="set-section-title">💾 Google Drive 백업 · 복원</h3>' +
-                '<div class="set-btn-row">' +
-                  '<button type="button" class="mb-btn-soft" id="set-export-json">📤 JSON 백업 저장</button>' +
-                  '<button type="button" class="mb-btn-surface" id="set-import-json">📥 JSON 백업 복원</button>' +
-                '</div>' +
-                '<input type="file" id="set-import-file" accept=".json,application/json" style="display:none;" />' +
-                '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-import-legacy">♻️ 기존 1·2학년 문제은행 오답 가져오기</button>' +
-              '</section>' +
+        '<section class="set-section">' +
+        '<h3 class="set-section-title">💾 백업 · 복원 · 데이터 관리</h3>' +
+        '<div class="set-btn-row">' +
+        '<button type="button" class="mb-btn-soft" id="set-export-json">📤 JSON 백업 저장</button>' +
+        '<button type="button" class="mb-btn-surface" id="set-import-json">📥 JSON 백업 복원</button>' +
+        '</div>' +
+        '<input type="file" id="set-import-file" accept=".json,application/json" style="display:none;" />' +
+        '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-import-legacy">♻️ 기존 1·2학년 문제은행 오답 가져오기</button>' +
+        '<div style="border-top:1px dashed var(--border-strong);padding-top:9px;margin-top:2px;display:flex;flex-direction:column;gap:6px;">' +
+        '<div style="font-size:11.5px;color:var(--ink-500);">현재 선택된 아이(<b>' + esc(activeChild.name) + '</b>)의 학습지·오답·통계 기록을 초기화합니다.</div>' +
+        '<button type="button" class="mb-btn-danger-soft mb-btn-block" id="set-reset-active-child">🗑️ ' + esc(activeChild.name) + ' 학습지 · 오답 · 통계 초기화</button>' +
+        '</div>' +
+        '</section>' +
 
-              ttsSectionHTML +
-            '</div>' +
-          '</div>' +
+        ttsSectionHTML +
+        '</div>' +
+        '</div>' +
         '</div>';
 
       document.getElementById('set-close').addEventListener('click', function () { close(false); });
@@ -325,7 +331,6 @@
         if (e.target.id === 'set-backdrop') close(false);
       });
 
-      /* ---------- 프리셋(레시피) 편집 바인딩 ---------- */
       document.getElementById('set-rc-add').addEventListener('click', function () {
         startEditRecipe('new', recipes);
       });
@@ -387,20 +392,20 @@
           b.addEventListener('click', function () { recipeDraft.calcStyle = b.getAttribute('data-rc-cstyle'); render(); });
         });
         root.querySelectorAll('[data-rc-umode]').forEach(function (b) {
-        b.addEventListener('click', function () {
-          const m = b.getAttribute('data-rc-umode');
-          recipeDraft.unitMode = m;
-          recipeDraft.includeConcept = (m === 'concept');
-          render();
+          b.addEventListener('click', function () {
+            const m = b.getAttribute('data-rc-umode');
+            recipeDraft.unitMode = m;
+            recipeDraft.includeConcept = (m === 'concept');
+            render();
+          });
         });
-      });
-      const rcConceptBtn = document.getElementById('set-rc-concept-toggle');
-      if (rcConceptBtn) {
-        rcConceptBtn.addEventListener('click', function () {
-          recipeDraft.includeConcept = !recipeDraft.includeConcept;
-          render();
-        });
-      }
+        const rcConceptBtn = document.getElementById('set-rc-concept-toggle');
+        if (rcConceptBtn) {
+          rcConceptBtn.addEventListener('click', function () {
+            recipeDraft.includeConcept = !recipeDraft.includeConcept;
+            render();
+          });
+        }
         root.querySelectorAll('[data-rc-wmode]').forEach(function (b) {
           b.addEventListener('click', function () { recipeDraft.wrongMode = b.getAttribute('data-rc-wmode'); render(); });
         });
@@ -423,7 +428,6 @@
         });
       }
 
-      /* ---------- 아이 프로필 바인딩 ---------- */
       document.getElementById('set-toggle-add').addEventListener('click', function () {
         addingChild = !addingChild;
         render();
@@ -612,6 +616,21 @@
         }
       });
 
+      const resetChildBtn = document.getElementById('set-reset-active-child');
+      if (resetChildBtn) {
+        resetChildBtn.addEventListener('click', function () {
+          const msg1 = '[' + activeChild.name + ']의 저장된 학습지, 오답노트, 통계 기록을 모두 초기화할까요?\n(되돌릴 수 없습니다.)';
+          if (typeof global.confirm === 'function' && !global.confirm(msg1)) return;
+          const msg2 = '정말로 [' + activeChild.name + ']의 모든 학습 기록을 삭제하시겠습니까?';
+          if (typeof global.confirm === 'function' && !global.confirm(msg2)) return;
+          if (MathBank.state && typeof MathBank.state.resetChildData === 'function') {
+            MathBank.state.resetChildData(activeChild.id);
+            if (UI.showToast) UI.showToast(activeChild.name + '의 학습지·오답·통계 기록을 초기화했습니다.');
+            render();
+          }
+        });
+      }
+
       root.querySelectorAll('[data-tts-eng]').forEach(function (b) {
         b.addEventListener('click', function () {
           if (MathBank.speech) MathBank.speech.setLiveConfig({ engine: b.getAttribute('data-tts-eng') });
@@ -633,5 +652,7 @@
     render();
   }
 
-  UI.settingsModal = { open: openSettingsModal };
+  UI.settingsModal = {
+    open: openSettingsModal
+  };
 })(window);

@@ -1,5 +1,6 @@
 /* =========================================================
    js/ui/sheet-preview-modal.js · 실제 출력 1:1 A4 미리보기 · 선택형 문항 편집 · 뒤로가기 지원
+   - [개선] 인쇄 전 제목 바로 수정 지원 & 저장된 학습지 읽기 전용 미리보기(readOnly) 모드 지원
    ========================================================= */
 (function (global) {
   'use strict';
@@ -105,6 +106,8 @@
 
     let rounds = JSON.parse(JSON.stringify(Array.isArray(opts.rounds) ? opts.rounds : [opts.rounds]));
     const child = opts.child || (MathBank.state ? MathBank.state.getActiveChild() : { id: 'p1', name: '아이 1', grade: 1 });
+    const readOnly = !!opts.readOnly;
+    const saveOnPrint = opts.saveOnPrint !== undefined ? !!opts.saveOnPrint : !readOnly;
     const basePrefs = Object.assign({
       includeConcept: false,
       includeAnswers: true,
@@ -191,49 +194,76 @@
         school: '초등 ' + (child.grade || 1) + '학년',
         grade: child.grade || 1
       };
-      const renderPrefs = Object.assign({}, basePrefs, { enableSlotTools: editMode });
+      const renderPrefs = Object.assign({}, basePrefs, { enableSlotTools: !readOnly && editMode });
       const htmlSheets = MathBank.pdfSheet.renderBatchHTML(rounds, printProfile, renderPrefs);
       const sheetCount = (htmlSheets.match(/class="a4-sheet /g) || []).length;
 
+      const footerHTML = readOnly
+        ? '<div class="pv-footer-bar" style="grid-template-columns:1fr 1.4fr;">' +
+          '<button type="button" class="mb-btn-surface" id="pv-close-foot">닫기</button>' +
+          '<button type="button" class="mb-btn-primary" id="pv-print-now">🖨️ 이 학습지 재인쇄</button>' +
+          '</div>'
+        : '<div class="pv-footer-bar">' +
+          '<button type="button" class="mb-btn-soft" id="pv-reroll-all"' + (typeof opts.onRegenerate === 'function' ? '' : ' disabled') + '>🎲 전체 새로 섞기</button>' +
+          '<button type="button" class="mb-btn-primary" id="pv-print-now">🖨️ PDF 저장 · 인쇄</button>' +
+          '</div>';
+
       root.innerHTML =
         '<div class="mb-modal-backdrop" id="pv-backdrop">' +
-          '<div class="pv-modal-full" role="dialog" aria-modal="true" aria-label="A4 미리보기">' +
-            '<div class="pv-toolbar">' +
-              '<div>' +
-                '<div style="font-size:15px;font-weight:800;color:var(--ink-900);">' + esc(first.title) + '</div>' +
-                '<div class="tnum" style="font-size:12px;color:var(--ink-500);">' +
-                  first.questions.length + '문항 · 총 ' + sheetCount + '쪽 · ' + (editMode ? '개별 문항 편집 중' : '실제 출력 모습') +
-                '</div>' +
-              '</div>' +
-              '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
-                '<div class="mb-seg">' +
-                  '<button type="button" class="mb-seg-btn' + (zoomMode === 'fit' ? ' is-active' : '') + '" data-pv-zoom="fit">한눈에</button>' +
-                  '<button type="button" class="mb-seg-btn' + (zoomMode === 'actual' ? ' is-active' : '') + '" data-pv-zoom="actual">100%</button>' +
-                '</div>' +
-                '<button type="button" class="mb-chip' + (editMode ? ' is-selected' : '') + '" id="pv-toggle-edit" style="min-height:36px;">' + (editMode ? '✓ 편집' : '✏️ 편집') + '</button>' +
-                '<button type="button" class="mb-icon-btn" id="pv-close" aria-label="닫기">✕</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="pv-stream ' + (zoomMode === 'fit' ? 'is-fit' : 'is-actual') + '" id="pv-stream">' + htmlSheets + '</div>' +
-            '<div class="pv-footer-bar">' +
-              '<button type="button" class="mb-btn-soft" id="pv-reroll-all">🎲 전체 새로 섞기</button>' +
-              '<button type="button" class="mb-btn-primary" id="pv-print-now">🖨️ PDF 저장 · 인쇄</button>' +
-            '</div>' +
-          '</div>' +
+        '<div class="pv-modal-full" role="dialog" aria-modal="true" aria-label="A4 미리보기">' +
+        '<div class="pv-toolbar">' +
+        '<div style="min-width:0;flex:1;">' +
+        '<div style="display:flex;align-items:center;gap:6px;">' +
+        '<div style="font-size:15px;font-weight:800;color:var(--ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(first.title) + '</div>' +
+        (!readOnly ? '<button type="button" class="mb-btn-surface mb-btn-sm" id="pv-rename-title" style="min-height:26px;padding:0 7px;font-size:11.5px;" title="학습지 제목 변경">✏️</button>' : '') +
+        '</div>' +
+        '<div class="tnum" style="font-size:12px;color:var(--ink-500);">' +
+        first.questions.length + '문항 · 총 ' + sheetCount + '쪽 · ' + (readOnly ? '저장된 학습지 확인' : (editMode ? '개별 문항 편집 중' : '실제 출력 모습')) +
+        '</div>' +
+        '</div>' +
+        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+        '<div class="mb-seg">' +
+        '<button type="button" class="mb-seg-btn' + (zoomMode === 'fit' ? ' is-active' : '') + '" data-pv-zoom="fit">한눈에</button>' +
+        '<button type="button" class="mb-seg-btn' + (zoomMode === 'actual' ? ' is-active' : '') + '" data-pv-zoom="actual">100%</button>' +
+        '</div>' +
+        (!readOnly ? '<button type="button" class="mb-chip' + (editMode ? ' is-selected' : '') + '" id="pv-toggle-edit" style="min-height:36px;">' + (editMode ? '✓ 편집' : '✏️ 편집') + '</button>' : '') +
+        '<button type="button" class="mb-icon-btn" id="pv-close" aria-label="닫기">✕</button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="pv-stream ' + (zoomMode === 'fit' ? 'is-fit' : 'is-actual') + '" id="pv-stream">' + htmlSheets + '</div>' +
+        footerHTML +
+        '</div>' +
         '</div>';
 
       const streamEl = document.getElementById('pv-stream');
       setTimeout(function () { scalePreviewSheets(streamEl, zoomMode); }, 20);
 
       document.getElementById('pv-close').addEventListener('click', function () { close(false); });
+      const footClose = document.getElementById('pv-close-foot');
+      if (footClose) footClose.addEventListener('click', function () { close(false); });
+
       document.getElementById('pv-backdrop').addEventListener('click', function (e) {
         if (e.target.id === 'pv-backdrop') close(false);
       });
 
-      document.getElementById('pv-toggle-edit').addEventListener('click', function () {
-        editMode = !editMode;
-        render();
-      });
+      const renameBtn = document.getElementById('pv-rename-title');
+      if (renameBtn) {
+        renameBtn.addEventListener('click', function () {
+          const next = global.prompt ? global.prompt('학습지 제목을 입력하세요:', first.title || '') : '';
+          if (next && next.trim()) {
+            rounds.forEach(function (r) { r.title = next.trim(); });
+            render();
+          }
+        });
+      }
+
+      const editBtn = document.getElementById('pv-toggle-edit');
+      if (editBtn) {
+        editBtn.addEventListener('click', function () {
+          editMode = !editMode;
+          render();
+        });
+      }
 
       root.querySelectorAll('[data-pv-zoom]').forEach(function (btn) {
         btn.addEventListener('click', function () {
@@ -249,19 +279,26 @@
         });
       });
 
-      document.getElementById('pv-reroll-all').addEventListener('click', function () {
-        if (typeof opts.onRegenerate === 'function') {
-          const fresh = opts.onRegenerate();
-          if (fresh && fresh.length) {
-            rounds = JSON.parse(JSON.stringify(fresh));
-            render();
+      const rerollBtn = document.getElementById('pv-reroll-all');
+      if (rerollBtn) {
+        rerollBtn.addEventListener('click', function () {
+          if (typeof opts.onRegenerate === 'function') {
+            const fresh = opts.onRegenerate();
+            if (fresh && fresh.length) {
+              rounds = JSON.parse(JSON.stringify(fresh));
+              render();
+            }
           }
-        }
-      });
+        });
+      }
 
       document.getElementById('pv-print-now').addEventListener('click', function () {
-        const saved = printRoundsNow(rounds, child, basePrefs, { saveToHistory: true });
-        if (UI.showToast) UI.showToast('인쇄 회차가 저장되었습니다. 채점 탭에서 바로 채점할 수 있어요.');
+        const saved = printRoundsNow(rounds, child, basePrefs, { saveToHistory: saveOnPrint });
+        if (UI.showToast) {
+          UI.showToast(saveOnPrint
+            ? '인쇄 회차가 저장되었습니다. 채점 탭에서 바로 채점할 수 있어요.'
+            : '저장된 학습지 재인쇄 창을 열었습니다.');
+        }
         if (typeof opts.onPrinted === 'function') opts.onPrinted(saved);
       });
     }

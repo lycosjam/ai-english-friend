@@ -3,8 +3,9 @@
    - families/{familyId} 단위 로컬 스토리지 완전 격리
    - 비로그인(local_guest)과 클라우드(Firebase) 간 무중단 전환 및 병합 지원
    - 채점(O/△/✕) 시 오답노트 자동 갱신 + stats-engine용 solveEvent 자동 생성
-   - 4번 탭(DB·연동) 아이별(byChild) 단원·차시·산 던전 설정 완전 격리 (레거시 공용 상속 차단)
-   - solveEvents 중복(동일 childId+source+sessionId) 자동 정화 & 초기화 시 클라우드 삭제 연동
+   - [개선] 수학월드 · 인앱풀기 연산 문항은 통계에만 반영하고 오답노트 저장 제외
+   - [개선] 오답노트 「1유형 = 1카드」 고정(templateId / drillTopicId 단일 기준) + 출처(source) 기록 + 기존 중복 카드 자동 병합
+   - [개선] 학습지 PDF 고정 회차 번호(sheetNo) · 생성일(createdAt) 고정 정렬 · 제목/메모 수정(updateSheetMeta)
    ========================================================= */
 (function (global) {
   'use strict';
@@ -25,11 +26,37 @@
 
   const DEFAULT_RECIPES = [
     { id: 'stage1_concept', ico: '🌱', name: '1. 차시 개념', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'concept', includeConcept: true, wrong: 0, wrongMode: 'variant' },
-    { id: 'stage2_review',  ico: '✏️', name: '2. 차시 유형', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'review', includeConcept: false, wrong: 2, wrongMode: 'variant' },
-    { id: 'stage3_apply',   ico: '🔥', name: '3. 차시 응용', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'apply', includeConcept: false, wrong: 2, wrongMode: 'variant' },
-    { id: 'stage4_test',    ico: '🏆', name: '4. 단원평가',  calc: 0, calcStyle: 'mix', unit: 16, unitMode: 'unitTest', includeConcept: false, wrong: 2, wrongMode: 'variant' },
-    { id: 'stage5_clinic',  ico: '💎', name: '5. 심화·클리닉', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'miscTrap', includeConcept: false, wrong: 4, wrongMode: 'variant' }
+    { id: 'stage2_review', ico: '✏️', name: '2. 차시 유형', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'review', includeConcept: false, wrong: 2, wrongMode: 'variant' },
+    { id: 'stage3_apply', ico: '🔥', name: '3. 차시 응용', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'apply', includeConcept: false, wrong: 2, wrongMode: 'variant' },
+    { id: 'stage4_test', ico: '🏆', name: '4. 단원평가', calc: 0, calcStyle: 'mix', unit: 16, unitMode: 'unitTest', includeConcept: false, wrong: 2, wrongMode: 'variant' },
+    { id: 'stage5_clinic', ico: '💎', name: '5. 심화·클리닉', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'miscTrap', includeConcept: false, wrong: 4, wrongMode: 'variant' }
   ];
+
+  function normalizeSourceKey(src) {
+    const s = String(src || '').trim();
+    if (s === 'math_bank_inapp') return 'math_bank_inapp';
+    if (s.indexOf('math_world') === 0) return 'math_world';
+    if (s === 'paper_sheet') return 'paper_sheet';
+    return 'paper_sheet';
+  }
+
+  function isCalcLikeItem(item) {
+    if (!item || typeof item !== 'object') return false;
+    if (item.kind === 'calc' || item.kind === 'principle') return true;
+    if (item.isPureDrill || item.isPrincipleDrill) return true;
+    const rawQ = item.lastQuestion || item.question || item.rawQuestion || null;
+    if (rawQ && (rawQ.isPureDrill || rawQ.isPrincipleDrill || rawQ.kind === 'calc' || rawQ.kind === 'principle')) return true;
+    if (!item.templateId && !item.unitId && item.drillTopicId) return true;
+    return false;
+  }
+
+  function shouldRecordInWrongNotes(item, source) {
+    const src = normalizeSourceKey(source);
+    if ((src === 'math_world' || src === 'math_bank_inapp') && isCalcLikeItem(item)) {
+      return false;
+    }
+    return true;
+  }
 
   function normalizeRecipe(rc, idx) {
     rc = rc || {};
@@ -72,10 +99,10 @@
     const seen = {};
     const calcTopicIds = Array.isArray(src.calcTopicIds)
       ? src.calcTopicIds.map(String).filter(function (id) {
-        if (!id || seen[id]) return false;
-        seen[id] = true;
-        return true;
-      })
+          if (!id || seen[id]) return false;
+          seen[id] = true;
+          return true;
+        })
       : [];
     const out = {
       calcCount: calcCount,
@@ -261,6 +288,112 @@
     return { changed: changed, repairedEvents: repairedEvents, repairedNotes: repairedNotes };
   }
 
+  /* ---------- 학습지 PDF 메타데이터(구성·고정 번호·생성일 고정 정렬) ---------- */
+  function computeSheetComposition(rounds) {
+    let totalCount = 0;
+    let calcCount = 0;
+    let principleCount = 0;
+    let unitCount = 0;
+    let wrongReviewCount = 0;
+    const unitSet = {};
+    let isWrongReview = false;
+
+    (Array.isArray(rounds) ? rounds : []).forEach(function (r) {
+      if (!r) return;
+      if (r.isWrongReview) isWrongReview = true;
+      (r.unitIds || []).forEach(function (uid) {
+        if (uid) unitSet[uid] = true;
+      });
+      ((r && r.questions) || []).forEach(function (q) {
+        if (!q) return;
+        totalCount++;
+        if (q.unitId) unitSet[q.unitId] = true;
+        if (q._reviewTag || q.isReviewVariant || r.isWrongReview) {
+          wrongReviewCount++;
+        } else if (q.isPrincipleDrill || q.kind === 'principle') {
+          principleCount++;
+        } else if (q.isPureDrill || q.kind === 'calc' || (!q.unitId && !q.templateId && q.drillTopicId)) {
+          calcCount++;
+        } else {
+          unitCount++;
+        }
+      });
+    });
+
+    return {
+      totalCount: totalCount,
+      calcCount: calcCount,
+      principleCount: principleCount,
+      unitCount: unitCount,
+      wrongReviewCount: wrongReviewCount,
+      unitIds: Object.keys(unitSet),
+      isWrongReview: isWrongReview
+    };
+  }
+
+  function ensureSheetNumbersAndSort(targetData) {
+    if (!targetData || !Array.isArray(targetData.sheets)) return false;
+    let changed = false;
+    const byChild = {};
+
+    targetData.sheets.forEach(function (s) {
+      if (!s || typeof s !== 'object') return;
+      const cid = String(s.childId || 'p1');
+      if (!byChild[cid]) byChild[cid] = [];
+      byChild[cid].push(s);
+
+      if (s.calcCount == null || s.unitCount == null || s.wrongReviewCount == null || !Array.isArray(s.unitIds)) {
+        const comp = computeSheetComposition(s.rounds);
+        s.calcCount = comp.calcCount;
+        s.principleCount = comp.principleCount;
+        s.unitCount = comp.unitCount;
+        s.wrongReviewCount = comp.wrongReviewCount;
+        if (!Array.isArray(s.unitIds) || !s.unitIds.length) s.unitIds = comp.unitIds;
+        if (s.isWrongReview == null) s.isWrongReview = comp.isWrongReview;
+        if (!s.totalCount) s.totalCount = comp.totalCount;
+        changed = true;
+      }
+      if (s.memo == null) s.memo = '';
+    });
+
+    Object.keys(byChild).forEach(function (cid) {
+      const arr = byChild[cid].slice().sort(function (a, b) {
+        const c = String(a.createdAt || '').localeCompare(String(b.createdAt || ''));
+        if (c !== 0) return c;
+        return String(a.id || '').localeCompare(String(b.id || ''));
+      });
+      let maxNo = 0;
+      arr.forEach(function (s) {
+        if (Number(s.sheetNo) > maxNo) maxNo = Number(s.sheetNo);
+      });
+      const hasMissing = arr.some(function (s) { return !(Number(s.sheetNo) > 0); });
+      if (hasMissing) {
+        if (maxNo === 0) {
+          arr.forEach(function (s, idx) {
+            s.sheetNo = idx + 1;
+            changed = true;
+          });
+        } else {
+          arr.forEach(function (s) {
+            if (!(Number(s.sheetNo) > 0)) {
+              maxNo += 1;
+              s.sheetNo = maxNo;
+              changed = true;
+            }
+          });
+        }
+      }
+    });
+
+    targetData.sheets.sort(function (a, b) {
+      const cmp = String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+      if (cmp !== 0) return cmp;
+      return Number(b.sheetNo || 0) - Number(a.sheetNo || 0);
+    });
+
+    return changed;
+  }
+
   let activeFamilyId = 'local_guest';
   let activeChildId = 'p1';
   let data = null;
@@ -355,6 +488,294 @@
     storageSet(CACHE_PREFIX + activeFamilyId, JSON.stringify(data));
   }
 
+  /* ---------- 오답 노트 「1유형 = 1카드」 키 & 회차 단위 결정론적 상태 머신 ---------- */
+  function makeWrongNoteKey(item) {
+    if (!item) return 'raw_unknown';
+    const rawQ = item.lastQuestion || item.question || item.rawQuestion || null;
+    const tplId = item.templateId || (rawQ && rawQ.templateId) || '';
+    if (tplId) return 'tpl_' + String(tplId).trim();
+
+    const drillId = item.drillTopicId || (rawQ && rawQ.drillTopicId) || '';
+    if (drillId) {
+      if (item.isPrincipleDrill || item.kind === 'principle' || (rawQ && rawQ.isPrincipleDrill)) {
+        const strat = item.principleStrategy || (rawQ && rawQ.principleStrategy) || 'std';
+        return 'pdr_' + String(drillId).trim() + '_' + String(strat).trim();
+      }
+      return 'dr_' + String(drillId).trim();
+    }
+    return 'fp_' + String(item.fp || makeId('q')).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+  }
+
+  function inferSessionSourceFromData(sid, targetData) {
+    const s = String(sid || '').trim();
+    if (!s) return null;
+    if (targetData && Array.isArray(targetData.sheets)) {
+      if (targetData.sheets.some(function (sh) { return sh && sh.id === s; })) {
+        return 'paper_sheet';
+      }
+    }
+    if (targetData && Array.isArray(targetData.solveEvents)) {
+      const ev = targetData.solveEvents.find(function (e) {
+        return e && (e.id === s || e.sessionId === s);
+      });
+      if (ev && ev.source) return normalizeSourceKey(ev.source);
+    }
+    if (s.indexOf('WS_') === 0 || s.indexOf('ev_sheet_') === 0) return 'paper_sheet';
+    if (s.indexOf('INAPP-') === 0 || s.indexOf('ev_math_bank_inapp_') === 0) return 'math_bank_inapp';
+    if (s.indexOf('ev_math_world') === 0 || s.indexOf('MW') === 0 || s.indexOf('EXT-') === 0) return 'math_world';
+    return null;
+  }
+
+  function ensureNoteHistory(note, targetData) {
+    if (note.history && typeof note.history === 'object') {
+      Object.keys(note.history).forEach(function (sid) {
+        const ent = note.history[sid];
+        if (!ent || typeof ent !== 'object') return;
+        if (!ent.source) {
+          const inferred = inferSessionSourceFromData(sid, targetData) || (note.source ? normalizeSourceKey(note.source) : 'paper_sheet');
+          ent.source = inferred;
+        } else {
+          ent.source = normalizeSourceKey(ent.source);
+        }
+      });
+      return note.history;
+    }
+    const h = {};
+    const baseAt = note.lastWrongAt || note.updatedAt || nowISO();
+    const fallbackSrc = note.source ? normalizeSourceKey(note.source) : null;
+    if (note.countedSheets && typeof note.countedSheets === 'object' && Object.keys(note.countedSheets).length) {
+      Object.keys(note.countedSheets).forEach(function (sid) {
+        const oc = note.countedSheets[sid] === 'unsure' ? 'unsure' : 'wrong';
+        const src = inferSessionSourceFromData(sid, targetData) || fallbackSrc || 'paper_sheet';
+        h[sid] = { outcome: oc, wrongN: oc === 'wrong' ? 1 : 0, unsureN: oc === 'unsure' ? 1 : 0, at: baseAt, source: src };
+      });
+    } else if (note.wrongCount > 0 || note.unsureCount > 0) {
+      const sid = note.lastSheetId || 'legacy_init';
+      const oc = note.wrongCount > 0 ? 'wrong' : 'unsure';
+      const src = inferSessionSourceFromData(sid, targetData) || fallbackSrc || 'paper_sheet';
+      h[sid] = { outcome: oc, wrongN: Number(note.wrongCount || 0), unsureN: Number(note.unsureCount || 0), at: baseAt, source: src };
+    }
+    note.history = h;
+    return h;
+  }
+
+  function recomputeWrongNoteFromHistory(note, targetData) {
+    const h = ensureNoteHistory(note, targetData);
+    const entries = Object.keys(h).map(function (sid) {
+      return Object.assign({ sid: sid }, h[sid]);
+    }).sort(function (a, b) {
+      return String(a.at || '').localeCompare(String(b.at || ''));
+    });
+
+    let wrongTotal = 0;
+    let unsureTotal = 0;
+    let passCount = 0;
+    let consecutivePass = 0;
+    let hasSeenBad = false;
+    let lastBadOutcome = null;
+    let lastWrongAt = note.lastWrongAt || '';
+    let lastPassAt = '';
+    let lastBadSource = null;
+    const sourceCounts = { paper_sheet: 0, math_bank_inapp: 0, math_world: 0 };
+
+    entries.forEach(function (e) {
+      const wn = Number(e.wrongN || (e.outcome === 'wrong' ? 1 : 0));
+      const un = Number(e.unsureN || (e.outcome === 'unsure' ? 1 : 0));
+      const src = normalizeSourceKey(e.source || note.source || 'paper_sheet');
+
+      if (e.outcome === 'wrong' || wn > 0) {
+        const addW = Math.max(1, wn);
+        const addU = Math.max(0, un);
+        wrongTotal += addW;
+        unsureTotal += addU;
+        hasSeenBad = true;
+        lastBadOutcome = 'wrong';
+        lastBadSource = src;
+        sourceCounts[src] = (sourceCounts[src] || 0) + addW + addU;
+        consecutivePass = 0;
+        lastWrongAt = e.at || lastWrongAt;
+      } else if (e.outcome === 'unsure' || un > 0) {
+        const addU2 = Math.max(1, un);
+        unsureTotal += addU2;
+        hasSeenBad = true;
+        lastBadOutcome = 'unsure';
+        lastBadSource = src;
+        sourceCounts[src] = (sourceCounts[src] || 0) + addU2;
+        consecutivePass = 0;
+        lastWrongAt = e.at || lastWrongAt;
+      } else if (e.outcome === 'correct' && hasSeenBad) {
+        passCount++;
+        consecutivePass++;
+        lastPassAt = e.at || lastPassAt;
+      }
+    });
+
+    note.wrongCount = wrongTotal;
+    note.unsureCount = unsureTotal;
+    note.passCount = passCount;
+    note.consecutivePass = consecutivePass;
+    note.sourceCounts = sourceCounts;
+    note.sources = ['paper_sheet', 'math_bank_inapp', 'math_world'].filter(function (s) {
+      return Number(sourceCounts[s] || 0) > 0;
+    });
+    note.source = lastBadSource || note.sources[0] || normalizeSourceKey(note.source || 'paper_sheet');
+    if (lastWrongAt) note.lastWrongAt = lastWrongAt;
+
+    if (wrongTotal === 0 && unsureTotal === 0) {
+      return 'remove';
+    }
+
+    if (note.manualStatus === 'mastered') {
+      note.status = 'mastered';
+    } else if (consecutivePass >= 2) {
+      note.status = 'mastered';
+      note.masteredAt = lastPassAt || note.masteredAt || nowISO();
+    } else if (consecutivePass === 1) {
+      note.status = 'reviewing';
+    } else {
+      note.status = lastBadOutcome === 'unsure' ? 'unsure' : 'wrong';
+    }
+    return 'keep';
+  }
+
+  function mergeHistoryMaps(baseHist, addHist) {
+    const out = Object.assign({}, baseHist || {});
+    Object.keys(addHist || {}).forEach(function (sid) {
+      const inc = addHist[sid];
+      if (!inc || typeof inc !== 'object') return;
+      const cur = out[sid];
+      if (!cur) {
+        out[sid] = Object.assign({}, inc);
+      } else {
+        const wn = Number(cur.wrongN || 0) + Number(inc.wrongN || 0);
+        const un = Number(cur.unsureN || 0) + Number(inc.unsureN || 0);
+        const oc = wn > 0 ? 'wrong' : (un > 0 ? 'unsure' : 'correct');
+        const at = String(inc.at || '') >= String(cur.at || '') ? (inc.at || cur.at) : cur.at;
+        out[sid] = {
+          outcome: oc,
+          wrongN: wn,
+          unsureN: un,
+          at: at,
+          source: normalizeSourceKey(inc.source || cur.source || 'paper_sheet'),
+          sheetNo: inc.sheetNo || cur.sheetNo || null,
+          sheetTitle: inc.sheetTitle || cur.sheetTitle || ''
+        };
+      }
+    });
+    return out;
+  }
+
+  /* 기존 오답노트 정규화: 1유형 1카드 중복 병합 + 출처 보강 + 수학월드/인앱 연산 오답 제거 */
+  function normalizeAndMigrateWrongNotes(targetData) {
+    if (!targetData || !Array.isArray(targetData.wrongNotes)) {
+      return { changed: false, updatedNotes: [], deletedIds: [] };
+    }
+    let changed = false;
+    const mergedMap = {};
+    const deletedSet = {};
+    const updatedMap = {};
+
+    targetData.wrongNotes.forEach(function (raw) {
+      if (!raw || typeof raw !== 'object') return;
+      const note = Object.assign({}, raw);
+      const cid = String(note.childId || 'p1');
+      const canonKey = makeWrongNoteKey(note);
+      const canonId = cid + '__' + canonKey;
+      const origId = String(note.id || '');
+      const isCalc = isCalcLikeItem(note);
+
+      const h = ensureNoteHistory(note, targetData);
+
+      // 수학월드 · 인앱풀기의 연산 문항 이력은 오답노트에서 제외
+      if (isCalc) {
+        Object.keys(h).forEach(function (sid) {
+          const src = normalizeSourceKey(h[sid] && h[sid].source);
+          if (src === 'math_world' || src === 'math_bank_inapp') {
+            delete h[sid];
+            changed = true;
+          }
+        });
+      }
+
+      if (origId && origId !== canonId) {
+        deletedSet[origId] = cid;
+        changed = true;
+      }
+
+      if (!mergedMap[canonId]) {
+        note.id = canonId;
+        note.key = canonKey;
+        note.history = h;
+        if (!note.unitId && !isCalc) {
+          const inf = inferUnitIdSafe(note) || (note.lastQuestion ? inferUnitIdSafe(note.lastQuestion) : null);
+          if (inf) {
+            note.unitId = inf;
+            changed = true;
+          }
+        }
+        mergedMap[canonId] = note;
+        if (origId !== canonId) updatedMap[canonId] = true;
+      } else {
+        const dst = mergedMap[canonId];
+        dst.history = mergeHistoryMaps(dst.history, h);
+        const dstTime = String(dst.lastWrongAt || dst.updatedAt || '');
+        const srcTime = String(note.lastWrongAt || note.updatedAt || '');
+        if (srcTime > dstTime) {
+          if (note.prompt) dst.prompt = note.prompt;
+          if (note.answer != null && note.answer !== '') dst.answer = String(note.answer);
+          if (note.lastQuestion) dst.lastQuestion = note.lastQuestion;
+          if (note.lastSheetId) dst.lastSheetId = note.lastSheetId;
+          dst.lastWrongAt = note.lastWrongAt || dst.lastWrongAt;
+          dst.updatedAt = note.updatedAt || dst.updatedAt;
+        }
+        if (!dst.unitId && note.unitId) dst.unitId = note.unitId;
+        if (!dst.lessonId && note.lessonId) dst.lessonId = note.lessonId;
+        if (!dst.lastQuestion && note.lastQuestion) dst.lastQuestion = note.lastQuestion;
+        if (!dst.explanation && note.explanation) dst.explanation = note.explanation;
+        if (dst.manualStatus === 'mastered' && note.manualStatus !== 'mastered') {
+          delete dst.manualStatus;
+        }
+        changed = true;
+        updatedMap[canonId] = true;
+      }
+    });
+
+    const nextNotes = [];
+    Object.keys(mergedMap).forEach(function (nid) {
+      const n = mergedMap[nid];
+      const prevSrc = n.source;
+      const prevSourcesLen = Array.isArray(n.sources) ? n.sources.length : -1;
+      const prevWC = n.wrongCount;
+      const prevUC = n.unsureCount;
+      const action = recomputeWrongNoteFromHistory(n, targetData);
+      if (action === 'remove') {
+        deletedSet[nid] = n.childId || 'p1';
+        changed = true;
+        return;
+      }
+      if (prevSrc !== n.source || prevSourcesLen !== n.sources.length || prevWC !== n.wrongCount || prevUC !== n.unsureCount) {
+        changed = true;
+        updatedMap[nid] = true;
+      }
+      nextNotes.push(n);
+    });
+
+    nextNotes.sort(function (a, b) {
+      return String(b.lastWrongAt || b.updatedAt || '').localeCompare(String(a.lastWrongAt || a.updatedAt || ''));
+    });
+
+    targetData.wrongNotes = nextNotes;
+
+    const updatedNotes = nextNotes.filter(function (n) { return !!updatedMap[n.id]; });
+    const deletedIds = Object.keys(deletedSet).filter(function (did) {
+      return !nextNotes.some(function (n) { return n.id === did; });
+    }).map(function (did) {
+      return { id: did, childId: deletedSet[did] };
+    });
+
+    return { changed: changed, updatedNotes: updatedNotes, deletedIds: deletedIds };
+  }
+
   function loadFamilyCache(familyId) {
     activeFamilyId = String(familyId || 'local_guest');
     storageSet(FAMILY_ID_KEY, activeFamilyId);
@@ -382,7 +803,9 @@
         data.solveEvents = dedupeSolveEvents(Array.isArray(data.solveEvents) ? data.solveEvents : []);
         data.interopConfig = normalizeInteropConfig(data.interopConfig);
         const mig = migrateMathWorldRecordsInData(data);
-        if (mig.changed) {
+        const sheetChg = ensureSheetNumbersAndSort(data);
+        const wnMig = normalizeAndMigrateWrongNotes(data);
+        if (mig.changed || sheetChg || wnMig.changed) {
           persistLocal();
         }
       } catch (_) {
@@ -548,108 +971,23 @@
     return getDevice();
   }
 
-  /* ---------- 오답 노트 키 & 회차 단위 결정론적 상태 머신 ---------- */
-  function makeWrongNoteKey(item) {
-    if (!item) return 'raw_unknown';
-    if (item.templateId) return 'tpl_' + item.templateId + (item.lessonId ? ('_' + item.lessonId) : '');
-    if (item.drillTopicId) {
-      if (item.isPrincipleDrill || item.kind === 'principle') {
-        return 'pdr_' + item.drillTopicId + '_' + (item.principleStrategy || 'std');
-      }
-      return 'dr_' + item.drillTopicId + '_' + (item.drillStyle || 'mix');
-    }
-    return 'fp_' + String(item.fp || makeId('q')).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
-  }
-
-  function ensureNoteHistory(note) {
-    if (note.history && typeof note.history === 'object') return note.history;
-    const h = {};
-    const baseAt = note.lastWrongAt || note.updatedAt || nowISO();
-    if (note.countedSheets && typeof note.countedSheets === 'object' && Object.keys(note.countedSheets).length) {
-      Object.keys(note.countedSheets).forEach(function (sid) {
-        const oc = note.countedSheets[sid] === 'unsure' ? 'unsure' : 'wrong';
-        h[sid] = { outcome: oc, wrongN: oc === 'wrong' ? 1 : 0, unsureN: oc === 'unsure' ? 1 : 0, at: baseAt };
-      });
-    } else if (note.wrongCount > 0 || note.unsureCount > 0) {
-      const sid = note.lastSheetId || 'legacy_init';
-      const oc = note.wrongCount > 0 ? 'wrong' : 'unsure';
-      h[sid] = { outcome: oc, wrongN: Number(note.wrongCount || 0), unsureN: Number(note.unsureCount || 0), at: baseAt };
-    }
-    note.history = h;
-    return h;
-  }
-
-  function recomputeWrongNoteFromHistory(note) {
-    const h = ensureNoteHistory(note);
-    const entries = Object.keys(h).map(function (sid) {
-      return Object.assign({ sid: sid }, h[sid]);
-    }).sort(function (a, b) {
-      return String(a.at || '').localeCompare(String(b.at || ''));
-    });
-
-    let wrongTotal = 0;
-    let unsureTotal = 0;
-    let passCount = 0;
-    let consecutivePass = 0;
-    let hasSeenBad = false;
-    let lastBadOutcome = null;
-    let lastWrongAt = note.lastWrongAt || '';
-    let lastPassAt = '';
-
-    entries.forEach(function (e) {
-      const wn = Number(e.wrongN || (e.outcome === 'wrong' ? 1 : 0));
-      const un = Number(e.unsureN || (e.outcome === 'unsure' ? 1 : 0));
-      if (e.outcome === 'wrong' || wn > 0) {
-        wrongTotal += Math.max(1, wn);
-        unsureTotal += Math.max(0, un);
-        hasSeenBad = true;
-        lastBadOutcome = 'wrong';
-        consecutivePass = 0;
-        lastWrongAt = e.at || lastWrongAt;
-      } else if (e.outcome === 'unsure' || un > 0) {
-        unsureTotal += Math.max(1, un);
-        hasSeenBad = true;
-        lastBadOutcome = 'unsure';
-        consecutivePass = 0;
-        lastWrongAt = e.at || lastWrongAt;
-      } else if (e.outcome === 'correct' && hasSeenBad) {
-        passCount++;
-        consecutivePass++;
-        lastPassAt = e.at || lastPassAt;
-      }
-    });
-
-    note.wrongCount = wrongTotal;
-    note.unsureCount = unsureTotal;
-    note.passCount = passCount;
-    note.consecutivePass = consecutivePass;
-    if (lastWrongAt) note.lastWrongAt = lastWrongAt;
-
-    if (wrongTotal === 0 && unsureTotal === 0) {
-      return 'remove';
-    }
-
-    if (note.manualStatus === 'mastered') {
-      note.status = 'mastered';
-    } else if (consecutivePass >= 2) {
-      note.status = 'mastered';
-      note.masteredAt = lastPassAt || note.masteredAt || nowISO();
-    } else if (consecutivePass === 1) {
-      note.status = 'reviewing';
-    } else {
-      note.status = lastBadOutcome === 'unsure' ? 'unsure' : 'wrong';
-    }
-    return 'keep';
-  }
-
+  /* ---------- 오답노트 반영 (1유형 1카드 + 수학월드/인앱 연산 제외) ---------- */
   function applySessionGroupsToWrongNotes(childId, items, meta) {
     ensureLoaded();
     const sid = (meta && meta.sheetId) || ('sess_' + Date.now().toString(36));
     const ts = (meta && meta.at) || nowISO();
     const grade = Number((meta && meta.grade) || 1);
+    const source = normalizeSourceKey((meta && meta.source) || 'paper_sheet');
+    const sheetNo = (meta && meta.sheetNo) || null;
+    const sheetTitle = (meta && meta.sheetTitle) || '';
+
+    const eligibleItems = (items || []).filter(function (item) {
+      return shouldRecordInWrongNotes(item, source);
+    });
+    if (!eligibleItems.length) return;
 
     const groups = {};
-    (items || []).forEach(function (item) {
+    eligibleItems.forEach(function (item) {
       const key = makeWrongNoteKey(item);
       if (!groups[key]) {
         groups[key] = { key: key, wrongN: 0, unsureN: 0, correctN: 0, sampleWrong: null, sampleUnsure: null, sampleAny: item };
@@ -676,6 +1014,9 @@
 
       if (outcome === 'wrong' || outcome === 'unsure') {
         let note = existing;
+        const resolvedUnitId = rep.kind === 'unit'
+          ? (rep.unitId || inferUnitIdSafe(rep) || '')
+          : (rep.unitId || '');
         if (!note) {
           note = {
             id: noteId,
@@ -683,7 +1024,7 @@
             key: key,
             kind: rep.kind === 'unit' ? 'unit' : (rep.isPrincipleDrill ? 'principle' : 'calc'),
             grade: Number(rep.grade || grade || 1),
-            unitId: rep.unitId || '',
+            unitId: resolvedUnitId,
             lessonId: rep.lessonId || '',
             level: Number(rep.level || 1),
             templateId: rep.templateId || '',
@@ -696,7 +1037,10 @@
             prompt: rep.prompt || rep.expr || '',
             answer: rep.answer != null ? String(rep.answer) : '',
             answerUnit: rep.answerUnit || '',
-            explanation: rep.explanation || '',
+            explanation: rep.explanation || (rep.rawQuestion && rep.rawQuestion.explanation) || '',
+            source: source,
+            sources: [source],
+            sourceCounts: { paper_sheet: 0, math_bank_inapp: 0, math_world: 0 },
             status: outcome,
             wrongCount: 0,
             unsureCount: 0,
@@ -710,22 +1054,42 @@
           };
           data.wrongNotes.unshift(note);
         }
-        const h = ensureNoteHistory(note);
-        h[sid] = { outcome: outcome, wrongN: g.wrongN, unsureN: g.unsureN, at: (h[sid] && h[sid].at) || ts };
+        const h = ensureNoteHistory(note, data);
+        h[sid] = {
+          outcome: outcome,
+          wrongN: g.wrongN,
+          unsureN: g.unsureN,
+          at: (h[sid] && h[sid].at) || ts,
+          source: source,
+          sheetNo: sheetNo || (h[sid] && h[sid].sheetNo) || null,
+          sheetTitle: sheetTitle || (h[sid] && h[sid].sheetTitle) || ''
+        };
         delete note.manualStatus;
         note.lastSheetId = sid;
         note.updatedAt = ts;
+        if (!note.unitId && resolvedUnitId) note.unitId = resolvedUnitId;
         if (rep.prompt) note.prompt = rep.prompt;
         if (rep.answer != null) note.answer = String(rep.answer);
+        if (rep.explanation || (rep.rawQuestion && rep.rawQuestion.explanation)) {
+          note.explanation = rep.explanation || rep.rawQuestion.explanation;
+        }
         note.lastQuestion = rep.rawQuestion || rep;
-        recomputeWrongNoteFromHistory(note);
+        recomputeWrongNoteFromHistory(note, data);
         notifyCloud('pushWrongNote', note, 'wrong_note');
       } else if (existing) {
-        const h = ensureNoteHistory(existing);
+        const h = ensureNoteHistory(existing, data);
         if (!h[sid] && existing.status === 'mastered') return;
-        h[sid] = { outcome: 'correct', wrongN: 0, unsureN: 0, at: (h[sid] && h[sid].at) || ts };
+        h[sid] = {
+          outcome: 'correct',
+          wrongN: 0,
+          unsureN: 0,
+          at: (h[sid] && h[sid].at) || ts,
+          source: source,
+          sheetNo: sheetNo || (h[sid] && h[sid].sheetNo) || null,
+          sheetTitle: sheetTitle || (h[sid] && h[sid].sheetTitle) || ''
+        };
         existing.updatedAt = ts;
-        const action = recomputeWrongNoteFromHistory(existing);
+        const action = recomputeWrongNoteFromHistory(existing, data);
         if (action === 'remove') {
           data.wrongNotes.splice(existingIdx, 1);
           notifyCloud('deleteWrongNote', existing.id, 'wrong_note_delete');
@@ -746,15 +1110,35 @@
     ensureLoaded();
     opts = opts || {};
     const cid = childId || activeChildId;
-    return data.wrongNotes.filter(function (w) {
+    const srcFilter = opts.source && opts.source !== 'all' ? normalizeSourceKey(opts.source) : null;
+
+    const list = data.wrongNotes.filter(function (w) {
       if (!w || w.childId !== cid) return false;
       if (!opts.includeMastered && w.status === 'mastered') return false;
       if (opts.grade != null && Number(w.grade) !== Number(opts.grade)) return false;
       if (opts.status && opts.status !== 'all' && w.status !== opts.status) return false;
+      if (srcFilter) {
+        const srcs = Array.isArray(w.sources) && w.sources.length ? w.sources : [normalizeSourceKey(w.source)];
+        if (srcs.indexOf(srcFilter) === -1) return false;
+      }
+      if (opts.unitId && w.unitId !== opts.unitId) return false;
       return true;
-    }).sort(function (a, b) {
-      return String(b.lastWrongAt || b.updatedAt || '').localeCompare(String(a.lastWrongAt || a.updatedAt || ''));
-    }).map(deepClone);
+    });
+
+    if (opts.sortBy === 'wrongCount') {
+      list.sort(function (a, b) {
+        const ca = Number(a.wrongCount || 0) * 2 + Number(a.unsureCount || 0);
+        const cb = Number(b.wrongCount || 0) * 2 + Number(b.unsureCount || 0);
+        if (cb !== ca) return cb - ca;
+        return String(b.lastWrongAt || b.updatedAt || '').localeCompare(String(a.lastWrongAt || a.updatedAt || ''));
+      });
+    } else {
+      list.sort(function (a, b) {
+        return String(b.lastWrongAt || b.updatedAt || '').localeCompare(String(a.lastWrongAt || a.updatedAt || ''));
+      });
+    }
+
+    return list.map(deepClone);
   }
 
   function setWrongNoteStatus(noteId, status) {
@@ -788,25 +1172,39 @@
   }
 
   /* ---------- 학습지 발행 이력 & 원터치 채점 ---------- */
+  function nextSheetNoForChild(childId) {
+    let maxNo = 0;
+    (data.sheets || []).forEach(function (s) {
+      if (s && s.childId === childId && Number(s.sheetNo) > maxNo) {
+        maxNo = Number(s.sheetNo);
+      }
+    });
+    return maxNo + 1;
+  }
+
   function savePrintedSheet(sheetInput) {
     ensureLoaded();
     const rounds = Array.isArray(sheetInput.rounds) ? sheetInput.rounds : [];
-    let totalCount = 0;
-    const unitSet = {};
-    rounds.forEach(function (r) {
-      const qs = (r && r.questions) || [];
-      totalCount += qs.length;
-      (r.unitIds || []).forEach(function (uid) { unitSet[uid] = true; });
-    });
+    const comp = computeSheetComposition(rounds);
+    const cid = sheetInput.childId || activeChildId;
+    const sheetNo = Number(sheetInput.sheetNo) > 0 ? Number(sheetInput.sheetNo) : nextSheetNoForChild(cid);
 
     const sheet = {
       id: sheetInput.id || makeId('WS'),
-      childId: sheetInput.childId || activeChildId,
+      sheetNo: sheetNo,
+      childId: cid,
       grade: Number(sheetInput.grade || (rounds[0] && rounds[0].grade) || getActiveChild().grade || 1),
-      title: sheetInput.title || (rounds[0] && rounds[0].title) || '맞춤 일일학습지',
+      title: String(sheetInput.title || (rounds[0] && rounds[0].title) || '맞춤 일일학습지').trim(),
+      customTitle: !!sheetInput.customTitle,
+      memo: String(sheetInput.memo || '').trim(),
       seed: sheetInput.seed || (rounds[0] && rounds[0].seed) || '',
-      unitIds: Object.keys(unitSet),
-      totalCount: totalCount,
+      unitIds: comp.unitIds,
+      totalCount: comp.totalCount,
+      calcCount: comp.calcCount,
+      principleCount: comp.principleCount,
+      unitCount: comp.unitCount,
+      wrongReviewCount: comp.wrongReviewCount,
+      isWrongReview: comp.isWrongReview,
       rounds: deepClone(rounds),
       marks: sheetInput.marks || {},
       score: null,
@@ -816,6 +1214,7 @@
     };
 
     data.sheets.unshift(sheet);
+    ensureSheetNumbersAndSort(data);
     if (data.sheets.length > MAX_SHEETS) data.sheets.length = MAX_SHEETS;
     persistLocal();
     notifyCloud('pushSheet', sheet, 'sheet');
@@ -823,10 +1222,51 @@
     return deepClone(sheet);
   }
 
+  function updateSheetMeta(sheetId, patch) {
+    ensureLoaded();
+    const sheet = data.sheets.find(function (s) { return s.id === sheetId; });
+    if (!sheet || !patch || typeof patch !== 'object') return null;
+
+    if (patch.title != null) {
+      const nextTitle = String(patch.title).trim();
+      if (nextTitle) {
+        sheet.title = nextTitle;
+        sheet.customTitle = true;
+        if (Array.isArray(sheet.rounds) && sheet.rounds[0]) {
+          sheet.rounds[0].title = nextTitle;
+        }
+      }
+    }
+    if (patch.memo != null) {
+      sheet.memo = String(patch.memo).trim();
+    }
+    sheet.updatedAt = nowISO();
+
+    const evId = 'ev_sheet_' + sheet.id;
+    const ev = data.solveEvents.find(function (e) { return e && e.id === evId; });
+    if (ev && patch.title != null && sheet.title) {
+      ev.title = sheet.title;
+      notifyCloud('pushSolveEvents', [ev], 'solve_event');
+    }
+
+    ensureSheetNumbersAndSort(data);
+    persistLocal();
+    notifyCloud('pushSheet', sheet, 'sheet');
+    emitChange('sheet_updated');
+    return deepClone(sheet);
+  }
+
   function getSheetsForChild(childId) {
     ensureLoaded();
     const cid = childId || activeChildId;
-    return data.sheets.filter(function (s) { return s.childId === cid; }).map(deepClone);
+    return data.sheets
+      .filter(function (s) { return s.childId === cid; })
+      .sort(function (a, b) {
+        const cmp = String(b.createdAt || '').localeCompare(String(a.createdAt || ''));
+        if (cmp !== 0) return cmp;
+        return Number(b.sheetNo || 0) - Number(a.sheetNo || 0);
+      })
+      .map(deepClone);
   }
 
   function getSheetById(sheetId) {
@@ -848,7 +1288,7 @@
       const w = data.wrongNotes[i];
       if (!w) continue;
       if (childId && w.childId !== childId) continue;
-      const h = ensureNoteHistory(w);
+      const h = ensureNoteHistory(w, data);
       let removedAny = false;
       keys.forEach(function (k) {
         if (Object.prototype.hasOwnProperty.call(h, k)) {
@@ -859,7 +1299,7 @@
       if (removedAny) {
         touched++;
         w.updatedAt = nowISO();
-        if (recomputeWrongNoteFromHistory(w) === 'remove') {
+        if (recomputeWrongNoteFromHistory(w, data) === 'remove') {
           data.wrongNotes.splice(i, 1);
           notifyCloud('deleteWrongNote', { id: w.id, childId: w.childId }, 'wrong_note_delete');
         } else {
@@ -990,6 +1430,7 @@
           firstTry: mk === 'correct',
           prompt: q.prompt || q.expr || '',
           answer: q.answerDisplay != null ? String(q.answerDisplay) : String(q.answer != null ? q.answer : ''),
+          explanation: q.explanation || '',
           rawQuestion: q
         });
       });
@@ -998,7 +1439,10 @@
     applySessionGroupsToWrongNotes(sheet.childId || activeChildId, items, {
       at: sheet.createdAt || ts,
       sheetId: sheet.id,
-      grade: sheet.grade
+      grade: sheet.grade,
+      source: 'paper_sheet',
+      sheetNo: sheet.sheetNo || null,
+      sheetTitle: sheet.title || ''
     });
 
     sheet.totalCount = totalN;
@@ -1032,6 +1476,7 @@
     else data.solveEvents.unshift(solveEvent);
     if (data.solveEvents.length > MAX_EVENTS) data.solveEvents.length = MAX_EVENTS;
 
+    ensureSheetNumbersAndSort(data);
     persistLocal();
     notifyCloud('pushSheet', sheet, 'sheet');
     notifyCloud('pushSolveEvents', [solveEvent], 'solve_event');
@@ -1062,7 +1507,9 @@
     applySessionGroupsToWrongNotes(ev.childId, rawItems, {
       at: ev.playedAt,
       sheetId: ev.sessionId || evId,
-      grade: ev.grade
+      grade: ev.grade,
+      source: ev.source,
+      sheetTitle: ev.title || ''
     });
 
     persistLocal();
@@ -1396,7 +1843,7 @@
     return out;
   }
 
-  function mergeById(localArr, remoteArr, timeField) {
+  function mergeById(localArr, remoteArr, timeField, sortField) {
     const map = {};
     (localArr || []).forEach(function (item) {
       if (item && item.id) map[item.id] = item;
@@ -1412,8 +1859,9 @@
         if (nt >= pt) map[item.id] = item;
       }
     });
+    const sf = sortField || timeField;
     return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
-      return String(b[timeField] || b.createdAt || '').localeCompare(String(a[timeField] || a.createdAt || ''));
+      return String(b[sf] || b.createdAt || '').localeCompare(String(a[sf] || a.createdAt || ''));
     });
   }
 
@@ -1426,7 +1874,7 @@
       data.recipes = remote.recipes.map(normalizeRecipe);
     }
     if (Array.isArray(remote.sheets)) {
-      data.sheets = mergeById(data.sheets, remote.sheets, 'updatedAt').slice(0, MAX_SHEETS);
+      data.sheets = mergeById(data.sheets, remote.sheets, 'updatedAt', 'createdAt').slice(0, MAX_SHEETS);
     }
     if (Array.isArray(remote.wrongNotes)) {
       data.wrongNotes = mergeById(data.wrongNotes, remote.wrongNotes, 'updatedAt');
@@ -1435,6 +1883,8 @@
       data.solveEvents = dedupeSolveEvents(mergeById(data.solveEvents, remote.solveEvents, 'playedAt'));
     }
     const remMig = migrateMathWorldRecordsInData(data);
+    ensureSheetNumbersAndSort(data);
+    const wnMig = normalizeAndMigrateWrongNotes(data);
     if (remote.interopConfig && typeof remote.interopConfig === 'object') {
       const loc = normalizeInteropConfig(data.interopConfig);
       const rem = normalizeInteropConfig(remote.interopConfig);
@@ -1449,6 +1899,14 @@
     persistLocal();
     if (remMig.changed && remMig.repairedEvents.length) {
       notifyCloud('pushSolveEvents', remMig.repairedEvents, 'solve_event');
+    }
+    if (wnMig.changed) {
+      wnMig.updatedNotes.forEach(function (n) {
+        notifyCloud('pushWrongNote', n, 'wrong_note');
+      });
+      wnMig.deletedIds.forEach(function (d) {
+        notifyCloud('deleteWrongNote', d, 'wrong_note_delete');
+      });
     }
     emitChange('remote_sync');
   }
@@ -1489,7 +1947,8 @@
         (old.wrongNotes || []).forEach(function (w) {
           applyOutcomeToWrongNote(cid, Object.assign({}, w, { grade: g }), w.status === 'unsure' ? 'unsure' : 'wrong', {
             at: w.lastWrongAt || w.addedAt || nowISO(),
-            grade: g
+            grade: g,
+            source: 'paper_sheet'
           });
           importedNotes++;
         });
@@ -1514,6 +1973,8 @@
     data.interopConfig = normalizeInteropConfig(data.interopConfig);
     data.solveEvents = dedupeSolveEvents(Array.isArray(data.solveEvents) ? data.solveEvents : []);
     migrateMathWorldRecordsInData(data);
+    ensureSheetNumbersAndSort(data);
+    normalizeAndMigrateWrongNotes(data);
     if (!Array.isArray(data.recipes) || !data.recipes.length) {
       data.recipes = DEFAULT_RECIPES.map(normalizeRecipe);
     } else {
@@ -1546,6 +2007,7 @@
   ensureLoaded();
 
   MathBank.state = {
+    normalizeSourceKey: normalizeSourceKey,
     getFamilyId: function () { ensureLoaded(); return activeFamilyId; },
     getFamilyName: function () { ensureLoaded(); return data.familyName || '우리 가족'; },
     setFamilyName: function (name) { ensureLoaded(); data.familyName = String(name || '우리 가족').trim(); persistLocal(); emitChange('family_name'); },
@@ -1567,6 +2029,7 @@
     setWrongNoteStatus: setWrongNoteStatus,
     removeWrongNote: removeWrongNote,
     savePrintedSheet: savePrintedSheet,
+    updateSheetMeta: updateSheetMeta,
     getSheetsForChild: getSheetsForChild,
     getSheetById: getSheetById,
     deleteSheet: deleteSheet,

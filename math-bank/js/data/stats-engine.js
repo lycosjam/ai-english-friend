@@ -1,7 +1,8 @@
 /* =========================================================
-   js/data/stats-engine.js · 연산 유형별 / 단원·회차·난이도별 / 기간별 통계 표 집계 엔진
-   - 종이 학습지(paper_sheet)와 수학월드(math_world_calc / math_world_unit) 통합 및 출처 필터 지원
-   - 모든 반환 객체는 모바일 고정 열 테이블 UI와 CSV 내보내기에서 바로 소비 가능한 표 규격
+   js/data/stats-engine.js · 연산 유형별 / 단원·회차·난이도별 / 기간별 + 요약 대시보드 집계 엔진
+   - 종이 학습지(paper_sheet), 인앱풀기(math_bank_inapp), 수학월드(math_world) 통합 및 출처 필터 지원
+   - [개선] 한눈에 보는 요약 대시보드(getOverviewDashboard): KPI · 출처 비중 · 취약 TOP 3 · 단원 막대 · 추이 시리즈
+   - [개선] 회차별 기록에 고정 sheetNo 반영
    ========================================================= */
 (function (global) {
   'use strict';
@@ -193,7 +194,6 @@
     const events = filterEvents(childId, Object.assign({}, opts, { grade: targetGrade }));
     const unitMap = {};
 
-    // 커리큘럼에 등록된 단원 선행 등록(출제 0건 단원도 선택 표시 가능)
     if (opts.includeEmptyUnits && targetGrade != null && MathBank.curriculum && MathBank.curriculum.getUnitsByGrade) {
       MathBank.curriculum.getUnitsByGrade(targetGrade).forEach(function (u) {
         unitMap[u.id] = {
@@ -344,7 +344,7 @@
   }
 
   /* =========================================================
-     4. 회차별 통계 표 (발행된 학습지 + 수학월드 세션 통합 조회)
+     4. 회차별 통계 표 (발행된 학습지 + 인앱풀기 + 수학월드 통합 조회)
      ========================================================= */
   function formatDateMD(iso) {
     const d = parseDateSafe(iso);
@@ -372,7 +372,7 @@
         const correct = graded ? Math.max(0, total - wrong - unsure) : 0;
         rows.push({
           id: s.id,
-          roundNo: sheets.length - idx,
+          roundNo: Number(s.sheetNo) > 0 ? Number(s.sheetNo) : (sheets.length - idx),
           dateIso: s.createdAt,
           dateLabel: formatDateMD(s.createdAt),
           source: 'paper_sheet',
@@ -475,9 +475,8 @@
     if (granularity === 'month') {
       return { key: y + '-' + m, label: y + '.' + m };
     }
-    // week (월요일 시작 기준 주간 버킷)
     const tmp = new Date(d.getFullYear(), d.getMonth(), d.getDate());
-    const dow = (tmp.getDay() + 6) % 7; // Mon=0..Sun=6
+    const dow = (tmp.getDay() + 6) % 7;
     tmp.setDate(tmp.getDate() - dow);
     const wy = tmp.getFullYear();
     const wm = String(tmp.getMonth() + 1).padStart(2, '0');
@@ -491,8 +490,8 @@
 
   function getPeriodTrendTable(childId, opts) {
     opts = opts || {};
-    const granularity = opts.granularity || 'week'; // 'day' | 'week' | 'month'
-    const scope = opts.scope || 'all';              // 'all' | 'calc' | 'unit'
+    const granularity = opts.granularity || 'week';
+    const scope = opts.scope || 'all';
     const events = filterEvents(childId, opts);
     const map = {};
 
@@ -533,7 +532,6 @@
       if (matchedAny) row.sessionCount++;
     });
 
-    // 해당 기간에 졸업(mastered)한 오답 수 반영
     const allNotes = (MathBank.state && MathBank.state.getWrongNotesForChild)
       ? MathBank.state.getWrongNotesForChild(childId, { includeMastered: true })
       : [];
@@ -562,11 +560,159 @@
     return { granularity: granularity, scope: scope, rows: rows };
   }
 
+  /* =========================================================
+     6. 한눈에 보는 요약 대시보드 (Overview)
+     ========================================================= */
+  function getOverviewDashboard(childId, grade, opts) {
+    opts = opts || {};
+    const range = opts.range || '30d';
+    const source = opts.source || 'all';
+    const targetGrade = grade != null ? Number(grade) : null;
+
+    const filteredEvents = filterEvents(childId, { range: range, source: source });
+    let total = 0, correct = 0, unsure = 0, wrong = 0;
+    filteredEvents.forEach(function (ev) {
+      (ev.items || []).forEach(function (it) {
+        total++;
+        if (it.result === 'wrong') wrong++;
+        else if (it.result === 'unsure') unsure++;
+        else correct++;
+      });
+    });
+
+    const allRangeEvents = filterEvents(childId, { range: range, source: 'all' });
+    const srcMap = {
+      paper_sheet: { id: 'paper_sheet', label: '학습지 PDF', ico: '🖨️', color: '#2563EB', total: 0, correct: 0, unsure: 0, wrong: 0, sessions: 0 },
+      math_bank_inapp: { id: 'math_bank_inapp', label: '인앱풀기', ico: '✏️', color: '#10B981', total: 0, correct: 0, unsure: 0, wrong: 0, sessions: 0 },
+      math_world: { id: 'math_world', label: '수학월드', ico: '🏔️', color: '#8B5CF6', total: 0, correct: 0, unsure: 0, wrong: 0, sessions: 0 }
+    };
+    let allSrcTotal = 0;
+    allRangeEvents.forEach(function (ev) {
+      const k = ev.source === 'paper_sheet'
+        ? 'paper_sheet'
+        : (ev.source === 'math_bank_inapp' ? 'math_bank_inapp' : 'math_world');
+      const b = srcMap[k];
+      if (!b) return;
+      const items = ev.items || [];
+      if (!items.length) return;
+      b.sessions++;
+      items.forEach(function (it) {
+        b.total++;
+        allSrcTotal++;
+        if (it.result === 'wrong') b.wrong++;
+        else if (it.result === 'unsure') b.unsure++;
+        else b.correct++;
+      });
+    });
+    const sourceItems = ['paper_sheet', 'math_bank_inapp', 'math_world'].map(function (k) {
+      const b = srcMap[k];
+      return Object.assign({}, b, {
+        accuracy: calcAcc(b.correct + b.unsure, b.total),
+        pct: allSrcTotal > 0 ? Math.round((b.total / allSrcTotal) * 100) : 0
+      });
+    });
+
+    const sheets = (MathBank.state && MathBank.state.getSheetsForChild)
+      ? MathBank.state.getSheetsForChild(childId)
+      : [];
+    const pendingSheets = sheets.filter(function (s) { return !s.gradedAt; }).length;
+    const activeWrongNotes = (MathBank.state && MathBank.state.getWrongNotesForChild)
+      ? MathBank.state.getWrongNotesForChild(childId, { source: source })
+      : [];
+    const paperWrongNotes = (MathBank.state && MathBank.state.getWrongNotesForChild)
+      ? MathBank.state.getWrongNotesForChild(childId, { source: 'paper_sheet' })
+      : [];
+
+    const unitTbl = getUnitMatrixTable(childId, targetGrade, { range: range, source: source, includeEmptyUnits: false });
+    const calcTbl = getCalcTypeTable(childId, { range: range, source: source, sortBy: 'weak' });
+
+    const unitBars = unitTbl.rows.map(function (r) {
+      const acc = r.accuracy != null ? r.accuracy : 0;
+      const st = r.accuracy == null ? 'none' : (acc >= 85 ? 'high' : (acc >= 70 ? 'mid' : 'low'));
+      return Object.assign({}, r, { status: st });
+    });
+
+    const weakCandidates = [];
+    unitTbl.rows.forEach(function (r) {
+      if (r.total >= 2 && r.accuracy != null && (r.wrong > 0 || r.unsure > 0 || r.accuracy < 85)) {
+        weakCandidates.push({
+          kind: 'unit',
+          id: r.unitId,
+          unitId: r.unitId,
+          topicId: null,
+          grade: r.grade,
+          label: r.shortTitle,
+          subLabel: (r.semester || (r.grade + '학년')) + ' · 단원',
+          total: r.total,
+          wrong: r.wrong,
+          unsure: r.unsure,
+          accuracy: r.accuracy
+        });
+      }
+    });
+    calcTbl.rows.forEach(function (r) {
+      if (r.total >= 3 && r.accuracy != null && (r.wrong > 0 || r.unsure > 0 || r.accuracy < 85)) {
+        weakCandidates.push({
+          kind: 'calc',
+          id: r.topicId,
+          unitId: null,
+          topicId: r.topicId,
+          grade: r.grade,
+          label: r.label,
+          subLabel: r.grade + '학년 · ' + r.category,
+          total: r.total,
+          wrong: r.wrong,
+          unsure: r.unsure,
+          accuracy: r.accuracy
+        });
+      }
+    });
+    weakCandidates.sort(function (a, b) {
+      if (a.accuracy !== b.accuracy) return a.accuracy - b.accuracy;
+      if (b.wrong !== a.wrong) return b.wrong - a.wrong;
+      return b.total - a.total;
+    });
+
+    const trendGran = (range === '7d' || range === '14d') ? 'day' : 'week';
+    const trendTbl = getPeriodTrendTable(childId, { range: range, source: source, granularity: trendGran, scope: 'all' });
+    const trendSeries = trendTbl.rows.slice(-8).map(function (r) {
+      return {
+        label: r.periodLabel,
+        total: r.total,
+        accuracy: r.overallAccuracy,
+        sessions: r.sessionCount
+      };
+    });
+
+    return {
+      kpi: {
+        total: total,
+        correct: correct,
+        unsure: unsure,
+        wrong: wrong,
+        accuracy: calcAcc(correct + unsure, total),
+        sessionCount: filteredEvents.length,
+        pendingSheets: pendingSheets,
+        activeWrongCount: activeWrongNotes.length,
+        paperWrongCount: paperWrongNotes.length
+      },
+      sourceBreakdown: {
+        allTotal: allSrcTotal,
+        items: sourceItems
+      },
+      weakTop: weakCandidates.slice(0, 3),
+      unitBars: unitBars,
+      trendGranularity: trendGran,
+      trendSeries: trendSeries
+    };
+  }
+
   MathBank.stats = {
     getCalcTypeTable: getCalcTypeTable,
     getUnitMatrixTable: getUnitMatrixTable,
     getDifficultySummaryTable: getDifficultySummaryTable,
     getRoundHistoryTable: getRoundHistoryTable,
-    getPeriodTrendTable: getPeriodTrendTable
+    getPeriodTrendTable: getPeriodTrendTable,
+    getOverviewDashboard: getOverviewDashboard
   };
 })(window);

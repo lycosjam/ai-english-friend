@@ -1,5 +1,5 @@
 /* =========================================================
-   css/sheet-builder.css · 1탭 통합 출제 · 2탭 원터치 채점 · A4 미리보기 모달
+   css/sheet-builder.css · 1탭 통합 출제 · 2탭 원터치 채점 · 오답노트 · A4 미리보기 모달
    ========================================================= */
 
 /* 빠른 레시피 가로 스크롤 카드 */
@@ -168,7 +168,153 @@
   gap: 8px;
 }
 
-/* ===================== 2탭: 채점 · 오답노트 ===================== */
+/* ===================== 2탭: 인쇄 학습지 관리 · 채점 · 오답노트 ===================== */
+.gr-toolbar-row {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.gr-search-input {
+  width: 100%;
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+
+.gr-sheet-card {
+  border-radius: 16px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-card);
+  box-shadow: 0 2px 8px -4px rgba(15, 23, 42, 0.06);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.gr-sheet-main {
+  width: 100%;
+  padding: 12px 14px 10px;
+  border: none;
+  background: transparent;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.gr-sheet-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.gr-no-tag {
+  color: var(--brand-700);
+  font-weight: 900;
+  margin-right: 2px;
+}
+
+.gr-sheet-title {
+  font-size: 14.5px;
+  font-weight: 800;
+  color: var(--ink-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  min-width: 0;
+}
+
+.gr-sheet-sub {
+  font-size: 12px;
+  color: var(--ink-500);
+}
+
+.gr-comp-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 1px;
+}
+
+.gr-comp-tag {
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: var(--bg-track);
+  color: var(--ink-700);
+}
+
+.gr-comp-tag.is-calc {
+  background: #EFF6FF;
+  color: #1D4ED8;
+}
+
+.gr-comp-tag.is-unit {
+  background: #ECFDF5;
+  color: #047857;
+}
+
+.gr-comp-tag.is-rev {
+  background: #FFF1F2;
+  color: #BE123C;
+}
+
+.gr-comp-tag.is-topic {
+  background: #F1F5F9;
+  color: #334155;
+}
+
+.gr-sheet-memo {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--ink-700);
+  background: #F8FAFC;
+  border-radius: 8px;
+  padding: 5px 8px;
+  margin-top: 2px;
+}
+
+.gr-sheet-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1.15fr auto;
+  gap: 6px;
+  padding: 8px 10px;
+  background: #FAFBFD;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.gr-act-btn {
+  min-height: 34px;
+  padding: 0 9px;
+  border-radius: 10px;
+  border: 1px solid var(--border-strong);
+  background: var(--bg-card);
+  color: var(--ink-700);
+  font-size: 12px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  white-space: nowrap;
+}
+
+.gr-act-btn.is-brand {
+  border-color: var(--brand-200);
+  background: var(--brand-50);
+  color: var(--brand-700);
+}
+
+.gr-act-btn.is-danger {
+  border-color: var(--err-border);
+  background: var(--err-bg);
+  color: var(--err-ink);
+  min-width: 38px;
+}
+
 .gr-sheet-row {
   display: flex;
   align-items: stretch;
@@ -209,25 +355,11 @@
   min-width: 0;
 }
 
-.gr-sheet-title {
-  font-size: 14.5px;
-  font-weight: 800;
-  color: var(--ink-900);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.gr-sheet-sub {
-  font-size: 12px;
-  color: var(--ink-500);
-}
-
 .gr-score-pill {
   flex: 0 0 auto;
-  padding: 5px 10px;
+  padding: 4px 10px;
   border-radius: var(--r-pill);
-  font-size: 12.5px;
+  font-size: 12px;
   font-weight: 800;
 }
 
@@ -264,27 +396,74 @@
   opacity: 0.85;
 }
 
-.wn-item-card {
-  padding: 12px 13px;
-  border-radius: 14px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-card);
+/* 오답노트 필터 & 카드 */
+.wn-filter-box {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 7px;
 }
 
-.wn-item-top {
+.wn-filter-subrow {
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 6px;
 }
 
+.wn-print-bar {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.wn-item-card {
+  padding: 11px 12px;
+  border-radius: 14px;
+  border: 1.5px solid var(--border-subtle);
+  background: var(--bg-card);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.wn-item-card.is-repeat {
+  border-left: 4px solid #E11D48;
+}
+
+.wn-item-card.is-checked {
+  border-color: var(--brand-600);
+  background: #F8FBFF;
+}
+
+.wn-item-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.wn-check-wrap {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  flex: 1 1 auto;
+  min-width: 0;
+  cursor: pointer;
+}
+
+.wn-chk {
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+  accent-color: var(--brand-600);
+  flex-shrink: 0;
+}
+
 .wn-badges {
   display: flex;
   align-items: center;
-  gap: 5px;
+  gap: 4px;
   flex-wrap: wrap;
 }
 
@@ -299,12 +478,50 @@
 .wn-tag.is-unsure { background: var(--warn-bg); color: var(--warn-ink); }
 .wn-tag.is-reviewing { background: var(--brand-50); color: var(--brand-700); }
 .wn-tag.is-mastered { background: var(--ok-bg); color: var(--ok-ink); }
+.wn-tag.is-unit { background: var(--bg-track); color: var(--ink-700); }
+
+.wn-src-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  border: 1px solid transparent;
+}
+
+.wn-src-badge.is-src-paper {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border-color: #BFDBFE;
+}
+
+.wn-src-badge.is-src-inapp {
+  background: #ECFDF5;
+  color: #047857;
+  border-color: #A7F3D0;
+}
+
+.wn-src-badge.is-src-world {
+  background: #F5F3FF;
+  color: #6D28D9;
+  border-color: #DDD6FE;
+}
+
+.wn-card-body-btn {
+  width: 100%;
+  border: none;
+  background: transparent;
+  padding: 2px 0 0;
+  text-align: left;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
 
 .wn-prompt-txt {
   font-size: 13.5px;
   font-weight: 600;
   color: var(--ink-900);
-  line-height: 1.4;
+  line-height: 1.42;
 }
 
 .wn-ans-row {
@@ -314,6 +531,43 @@
   gap: 8px;
   font-size: 12px;
   color: var(--ink-500);
+}
+
+.wn-repeat-cnt {
+  color: var(--err-ink);
+  font-weight: 800;
+}
+
+/* 오답 상세 모달 타임라인 */
+.wn-timeline {
+  background: #F8FAFC;
+  border: 1px solid var(--border-subtle);
+  border-radius: 14px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.wn-timeline-hd {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-700);
+}
+
+.wn-tl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 0;
+  border-top: 1px solid var(--border-subtle);
+  font-size: 12px;
+}
+
+.wn-tl-date {
+  color: var(--ink-500);
+  font-weight: 600;
 }
 
 /* ===================== 단원 4단계(학년→학기→단원→차시) 선택 ===================== */
@@ -457,7 +711,6 @@
   flex-direction: column;
   gap: 9px;
 }
-
 
 /* 재인쇄 소프트 버튼 (목록 우측) */
 .gr-sheet-print-btn {

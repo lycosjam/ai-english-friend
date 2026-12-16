@@ -2,7 +2,9 @@
    js/ui/tab-builder.js · 1탭: 연산(순수+원리·전략) + 단원(학년·학기·단원·차시) + 오답 통합 출제 빌더
    - 초기 접속 시 모든 아코디언 접힘(openPanel: '')
    - 순수 연산(drill-bank) / 원리·전략 연산(drill-principle · 여러 가지 방법 · 2가지 방법 비교) 전환 지원
-   - 사용자 설정 프리셋(1클릭 빠른 레시피) 연동 & UI 상태 영속 저장
+   - [개선] 학습지 PDF 출제 시 단원·차시·연산·오답 구성이 반영된 자동 제목 생성 및 전달
+   - [개선] 오답 끼워 넣기 출처 필터(전체 / 학습지 PDF / 인앱 / 수학월드) 지원
+   - [개선] 통계 대시보드에서 취약 단원 바로 출제 담기(addWeakUnitForBuilder) 지원
    ========================================================= */
 (function (global) {
   'use strict';
@@ -28,6 +30,13 @@
     apply: '3.차시응용',
     unitTest: '4.단원평가',
     miscTrap: '5.심화클리닉'
+  };
+
+  const WRONG_SRC_LABELS = {
+    all: '전체 오답',
+    paper_sheet: '학습지 오답',
+    math_bank_inapp: '인앱 오답',
+    math_world: '수학월드 오답'
   };
 
   let draftByGrade = null;
@@ -131,6 +140,7 @@
         wrongCount: Number(firstRc.wrong || 0),
         wrongMode: firstRc.wrongMode || 'variant',
         wrongFilter: 'all',
+        wrongSourceFilter: 'all',
         roundsCount: 1,
         includeAnswers: true,
         includeConcept: firstRc.includeConcept != null ? !!firstRc.includeConcept : (firstRc.unitMode === 'concept')
@@ -145,6 +155,7 @@
     if (!d.unitLessonMap || typeof d.unitLessonMap !== 'object') d.unitLessonMap = {};
     if (!Array.isArray(d.calcTopicIds)) d.calcTopicIds = [];
     if (!Array.isArray(d.unitIds)) d.unitIds = [];
+    if (!d.wrongSourceFilter) d.wrongSourceFilter = 'all';
 
     const readyUnits = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(d.unitGrade) : [];
     if (!d.unitIds.length && readyUnits.length) {
@@ -200,12 +211,81 @@
     return (Array.isArray(d.calcTopicIds) && d.calcTopicIds.length) ? raw : 0;
   }
 
-  function normalizePrincipleRound(round, topic, wantCount) {
+  function buildAutoSheetTitle(draft, grade, effCalc, effUnit, effWrong, pTopic) {
+    const isPrinciple = draft.calcMode === 'principle';
+    const unitObjs = (draft.unitIds || []).map(function (uid) {
+      return MathBank.curriculum ? MathBank.curriculum.getUnit(uid) : null;
+    }).filter(Boolean);
+
+    let unitTag = '';
+    if (effUnit > 0 && unitObjs.length) {
+      const u0 = unitObjs[0];
+      const cleanName = String(u0.shortTitle || u0.title || '').replace(/^\d+\.\s*/, '');
+      const semPrefix = u0.semester ? (u0.semester + ' ') : '';
+      if (unitObjs.length === 1) {
+        const pickedLs = (draft.unitLessonMap && Array.isArray(draft.unitLessonMap[u0.id])) ? draft.unitLessonMap[u0.id] : [];
+        let lessonSuffix = '';
+        if (pickedLs.length === 1 && Array.isArray(u0.lessons)) {
+          const lIdx = u0.lessons.findIndex(function (l) { return l.id === pickedLs[0]; });
+          if (lIdx >= 0) lessonSuffix = ' ' + (lIdx + 1) + '차시';
+        } else if (pickedLs.length > 1) {
+          lessonSuffix = ' ' + pickedLs.length + '차시';
+        }
+        unitTag = semPrefix + cleanName + lessonSuffix;
+      } else {
+        unitTag = semPrefix + cleanName + ' 외 ' + (unitObjs.length - 1);
+      }
+    }
+
+    const modeShort = UNIT_MODE_SHORT[draft.unitMode] || '단원맞춤';
+    const recipes = getRecipes();
+    const rc = recipes.find(function (x) { return x.id === draft.recipeId; });
+    const stageLabel = rc ? rc.name : modeShort;
+
+    if (isPrinciple && effCalc > 0 && effUnit === 0 && effWrong === 0) {
+      const pName = pTopic ? String(pTopic.shortLabel || pTopic.label || '').replace(/\s*원리$/, '') : '원리연산';
+      return '[원리연산] ' + pName + (draft.principleCompareMode ? ' (2방법)' : '');
+    }
+
+    if (!isPrinciple && effCalc > 0 && effUnit === 0 && effWrong === 0) {
+      let calcLabel = grade + '학년 연산';
+      if (MathBank.drillBank && draft.calcTopicIds && draft.calcTopicIds.length) {
+        const t0 = MathBank.drillBank.getTopic(draft.calcTopicIds[0]);
+        if (t0) {
+          const base = t0.shortLabel || t0.label;
+          calcLabel = draft.calcTopicIds.length > 1 ? (base + ' 외 ' + (draft.calcTopicIds.length - 1)) : base;
+        }
+      }
+      return '[' + grade + '학년 연산] ' + calcLabel;
+    }
+
+    if (effWrong > 0 && effCalc === 0 && effUnit === 0) {
+      const srcLbl = WRONG_SRC_LABELS[draft.wrongSourceFilter] || '전체 오답';
+      return '[오답 복습] ' + grade + '학년 ' + srcLbl;
+    }
+
+    if (effUnit > 0 && effCalc === 0) {
+      const tail = effWrong > 0 ? (stageLabel + ' + 복습 ' + effWrong) : stageLabel;
+      return (unitTag ? ('[' + unitTag + '] ') : '') + tail;
+    }
+
+    const parts = [];
+    if (effCalc > 0) parts.push((isPrinciple ? '원리 ' : '연산 ') + effCalc);
+    if (effUnit > 0) parts.push('단원 ' + effUnit);
+    if (effWrong > 0) parts.push('복습 ' + effWrong);
+    if (unitTag) {
+      return '[' + unitTag + '] ' + parts.join(' · ');
+    }
+    return '[' + grade + '학년 통합] ' + parts.join(' · ');
+  }
+
+  function normalizePrincipleRound(round, topic, wantCount, titleOverride) {
     if (!round) return round;
     const g = (topic && topic.grade) || 1;
     round.grade = g;
     round.isPrincipleDrill = true;
     round.layout = 'principle-drill';
+    if (titleOverride) round.title = titleOverride;
     if (wantCount && Array.isArray(round.questions) && round.questions.length > wantCount) {
       round.questions = round.questions.slice(0, wantCount);
       if (round.subtitle) {
@@ -227,19 +307,21 @@
     const unitGrade = Number(draft.unitGrade || grade);
     const notes = MathBank.state.getWrongNotesForChild(child.id, {
       grade: grade,
-      status: draft.wrongFilter === 'all' ? 'all' : draft.wrongFilter
+      status: draft.wrongFilter === 'all' ? 'all' : draft.wrongFilter,
+      source: draft.wrongSourceFilter || 'all'
     });
     const effCalc = getEffectiveCalcCount(draft);
     const effUnit = (draft.unitCount > 0 && draft.unitIds.length) ? Number(draft.unitCount) : 0;
     const effWrongCount = Math.min(draft.wrongCount, notes.length);
     const baseSeed = seedOverride || MathBank.prng.makeCode('HUB');
     const nRounds = Math.max(1, Math.min(5, Number(draft.roundsCount || 1)));
+    const isPrinciple = draft.calcMode === 'principle';
+    const pTopic = isPrinciple ? getPrincipleTopicSafe(draft.principleGrade || grade, draft.principleTopicId) : null;
+    const autoTitle = buildAutoSheetTitle(draft, grade, effCalc, effUnit, effWrongCount, pTopic);
 
-    // 단독 원리·전략 연산 학습지: 전용 A4 도판 조판(예시 따라하기 + 2단 6문항 / 비교형 3문항) 사용
-    if (draft.calcMode === 'principle' && effCalc > 0 && effUnit === 0 && effWrongCount === 0 && MathBank.principleDrill) {
-      const topic = getPrincipleTopicSafe(draft.principleGrade || grade, draft.principleTopicId);
+    if (isPrinciple && effCalc > 0 && effUnit === 0 && effWrongCount === 0 && MathBank.principleDrill) {
       const pRounds = MathBank.principleDrill.buildBatch({
-        topicId: topic ? topic.id : draft.principleTopicId,
+        topicId: pTopic ? pTopic.id : draft.principleTopicId,
         strategyIds: (draft.principleStrategyIds || []).slice(),
         compareMode: !!draft.principleCompareMode,
         showExample: draft.principleShowExample !== false,
@@ -247,20 +329,19 @@
         roundsCount: nRounds,
         seed: baseSeed
       });
-      return (pRounds || []).map(function (r) { return normalizePrincipleRound(r, topic, effCalc); });
+      return (pRounds || []).map(function (r) { return normalizePrincipleRound(r, pTopic, effCalc, autoTitle); });
     }
 
     const sharedUsedFps = {};
     const rounds = [];
     const cleanLessonMap = buildCleanUnitLessonMap(draft.unitIds, draft.unitLessonMap);
-    const isPrinciple = draft.calcMode === 'principle';
-    const pTopic = isPrinciple ? getPrincipleTopicSafe(draft.principleGrade || grade, draft.principleTopicId) : null;
 
     for (let r = 1; r <= nRounds; r++) {
       const round = MathBank.engine.buildUnifiedSheetRound({
         grade: effCalc > 0 ? (isPrinciple && pTopic ? pTopic.grade : grade) : unitGrade,
         roundNo: r,
         seed: nRounds === 1 ? baseSeed : (baseSeed + '-R' + r),
+        title: autoTitle,
         sharedUsedFps: sharedUsedFps,
         includeConcept: draft.includeConcept,
         calc: (!isPrinciple && effCalc > 0 && draft.calcTopicIds.length)
@@ -315,7 +396,8 @@
     const unitGrade = Number(d.unitGrade || grade);
     const notes = MathBank.state.getWrongNotesForChild(child.id, {
       grade: grade,
-      status: d.wrongFilter === 'all' ? 'all' : d.wrongFilter
+      status: d.wrongFilter === 'all' ? 'all' : d.wrongFilter,
+      source: d.wrongSourceFilter || 'all'
     });
     const effCalc = getEffectiveCalcCount(d);
     const effUnit = d.unitIds.length ? Number(d.unitCount || 0) : 0;
@@ -324,33 +406,7 @@
 
     const isPrinciple = d.calcMode === 'principle';
     const pTopic = isPrinciple ? getPrincipleTopicSafe(d.principleGrade || grade, d.principleTopicId) : null;
-
-    const recipes = getRecipes();
-    const rc = recipes.find(function (x) { return x.id === d.recipeId; });
-    let titleBase = rc ? rc.name : '';
-    if (!titleBase) {
-      if (effCalc > 0 && effUnit === 0 && effWrong === 0) {
-        if (isPrinciple && pTopic) {
-          const cleanShort = String(pTopic.shortLabel || '').replace(/\s*원리$/, '');
-          titleBase = cleanShort + (d.principleCompareMode ? ' (2가지 방법)' : ' · 원리연산');
-        } else {
-          titleBase = grade + '학년 연산';
-        }
-      } else if (effWrong > 0 && effCalc === 0 && effUnit === 0) {
-        titleBase = '오답 복습';
-      } else if (effUnit > 0 && effCalc === 0 && effWrong === 0) {
-        titleBase = UNIT_MODE_SHORT[d.unitMode] || '단원 맞춤';
-      } else {
-        titleBase = (isPrinciple && effCalc > 0) ? '원리연산 · 맞춤 출제' : '맞춤 출제';
-      }
-    }
-    const unitNames = d.unitIds.map(function (uid) {
-      const u = MathBank.curriculum && MathBank.curriculum.getUnit(uid);
-      return u ? u.shortTitle : '';
-    }).filter(Boolean);
-    const scopeSuffix = effUnit > 0 && unitNames.length
-      ? (' · ' + unitNames[0] + (unitNames.length > 1 ? (' 외 ' + (unitNames.length - 1)) : ''))
-      : '';
+    const autoTitle = buildAutoSheetTitle(d, grade, effCalc, effUnit, effWrong, pTopic);
 
     return {
       draft: d,
@@ -363,7 +419,7 @@
       effWrong: effWrong,
       totalQ: totalQ,
       notes: notes,
-      title: titleBase + scopeSuffix
+      title: autoTitle
     };
   }
 
@@ -374,7 +430,6 @@
     const cleanLessonMap = buildCleanUnitLessonMap(d.unitIds, d.unitLessonMap);
     const isPrinciple = d.calcMode === 'principle';
 
-    // 원리·전략 연산은 학습지 PDF 전용 (인앱풀기 제외)
     if (isPrinciple && info.effUnit === 0 && info.effWrong === 0) {
       return null;
     }
@@ -389,6 +444,7 @@
       grade: (!isPrinciple && info.effCalc > 0 && info.effUnit === 0) ? info.grade : info.unitGrade,
       roundNo: 1,
       seed: seed,
+      title: info.title,
       sharedUsedFps: {},
       includeConcept: !!d.includeConcept,
       calc: (!isPrinciple && info.effCalc > 0 && calcTopicIds.length)
@@ -447,6 +503,24 @@
     persistDrafts();
   }
 
+  function addWeakUnitForBuilder(grade, unitId) {
+    const activeChild = (MathBank.state && MathBank.state.getActiveChild) ? MathBank.state.getActiveChild() : null;
+    const targetGrade = (activeChild && activeChild.grade) ? Number(activeChild.grade) : Number(grade || 1);
+    const d = getDraft(targetGrade);
+    const uObj = MathBank.curriculum ? MathBank.curriculum.getUnit(unitId) : null;
+    const uGrade = (uObj && uObj.grade) ? Number(uObj.grade) : Number(grade || targetGrade);
+    d.unitGrade = uGrade;
+    d.unitSemester = (uObj && uObj.semester) ? uObj.semester : (uGrade + '-1');
+    d.unitIds = unitId ? [unitId] : d.unitIds;
+    d.unitLessonMap = {};
+    d.unitMode = 'review';
+    if (d.unitCount < 6) d.unitCount = 8;
+    d.calcCount = 0;
+    d.recipeId = 'custom';
+    d.openPanel = 'unit';
+    persistDrafts();
+  }
+
   function formatCalcHeaderBadge(d, effCalc, pTopic) {
     if (effCalc === 0) {
       return d.calcMode === 'principle' ? '원리 0문항' : '0문항';
@@ -478,7 +552,6 @@
     const hasPrincipleEngine = !!(MathBank.principleDrill && MathBank.principleDrill.TOPICS && MathBank.principleDrill.TOPICS.length);
     const pTopic = hasPrincipleEngine ? normalizePrincipleDraft(d, grade) : null;
 
-    // 선택된 unitGrade가 아직 로드되지 않았다면 자동 로드
     if (d.unitGrade !== grade && MathBank.gradeLoader && !MathBank.gradeLoader.isLoaded(d.unitGrade) && loadingUnitGrade !== d.unitGrade) {
       loadingUnitGrade = d.unitGrade;
       MathBank.gradeLoader.ensureGrade(d.unitGrade).finally(function () {
@@ -514,7 +587,8 @@
 
     const activeWrongNotes = MathBank.state.getWrongNotesForChild(child.id, {
       grade: grade,
-      status: d.wrongFilter === 'all' ? 'all' : d.wrongFilter
+      status: d.wrongFilter === 'all' ? 'all' : d.wrongFilter,
+      source: d.wrongSourceFilter || 'all'
     });
 
     const effCalc = getEffectiveCalcCount(d);
@@ -525,17 +599,17 @@
     const recipesHTML = recipes.map(function (rc) {
       return (
         '<button type="button" class="sb-recipe-card' + (d.recipeId === rc.id ? ' is-active' : '') + '" data-recipe="' + esc(rc.id) + '">' +
-          '<span class="rc-ico">' + esc(rc.ico) + '</span>' +
-          '<span class="rc-name">' + esc(rc.name) + '</span>' +
-          '<span class="rc-desc">' + esc(rc.desc) + '</span>' +
+        '<span class="rc-ico">' + esc(rc.ico) + '</span>' +
+        '<span class="rc-name">' + esc(rc.name) + '</span>' +
+        '<span class="rc-desc">' + esc(rc.desc) + '</span>' +
         '</button>'
       );
     }).join('');
 
     const calcModeSwitchHTML = !hasPrincipleEngine ? '' : (
       '<div class="mb-seg dr-mode-switch">' +
-        '<button type="button" class="mb-seg-btn' + (d.calcMode === 'pure' ? ' is-active' : '') + '" data-calc-mode="pure">⚡ 순수 연산</button>' +
-        '<button type="button" class="mb-seg-btn' + (d.calcMode === 'principle' ? ' is-active is-principle' : '') + '" data-calc-mode="principle">🧩 원리·전략 (여러 방법)</button>' +
+      '<button type="button" class="mb-seg-btn' + (d.calcMode === 'pure' ? ' is-active' : '') + '" data-calc-mode="pure">⚡ 순수 연산</button>' +
+      '<button type="button" class="mb-seg-btn' + (d.calcMode === 'principle' ? ' is-active is-principle' : '') + '" data-calc-mode="principle">🧩 원리·전략 (여러 방법)</button>' +
       '</div>'
     );
 
@@ -549,79 +623,79 @@
         });
         calcDetailHTML =
           '<div class="sb-row-between">' +
-            '<span class="sb-label">원리 연산 문항 수 <small style="color:var(--ink-500);font-weight:700;">(' + (d.principleCompareMode ? '쪽당 3문항' : '쪽당 6문항') + ')</small></span>' +
-            '<div class="mb-stepper">' +
-              '<button type="button" class="mb-step-btn" data-step="pcalc:-1">−</button>' +
-              '<span class="mb-step-val">' + Math.min(12, d.calcCount) + '</span>' +
-              '<button type="button" class="mb-step-btn" data-step="pcalc:+1">+</button>' +
-            '</div>' +
+          '<span class="sb-label">원리 연산 문항 수 <small style="color:var(--ink-500);font-weight:700;">(' + (d.principleCompareMode ? '쪽당 3문항' : '쪽당 6문항') + ')</small></span>' +
+          '<div class="mb-stepper">' +
+          '<button type="button" class="mb-step-btn" data-step="pcalc:-1">−</button>' +
+          '<span class="mb-step-val">' + Math.min(12, d.calcCount) + '</span>' +
+          '<button type="button" class="mb-step-btn" data-step="pcalc:+1">+</button>' +
+          '</div>' +
           '</div>' +
           '<div class="sb-step-box">' +
-            '<div class="sb-step-cap"><span>1. 원리 연산 학년 · 주제</span><span>' + pGrade + '학년 ' + pTopics.length + '주제</span></div>' +
-            '<div class="mb-seg">' +
-              [1, 2, 3].map(function (g) {
-                return '<button type="button" class="mb-seg-btn' + (pGrade === g ? ' is-active' : '') + '" data-p-grade="' + g + '">' + g + '학년</button>';
-              }).join('') +
-            '</div>' +
-            '<div class="sb-chip-wrap">' +
-              pTopics.map(function (t) {
-                const sel = pTopic && t.id === pTopic.id;
-                return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-p-topic="' + esc(t.id) + '">' + esc(t.label) + '</button>';
-              }).join('') +
-            '</div>' +
+          '<div class="sb-step-cap"><span>1. 원리 연산 학년 · 주제</span><span>' + pGrade + '학년 ' + pTopics.length + '주제</span></div>' +
+          '<div class="mb-seg">' +
+          [1, 2, 3].map(function (g) {
+            return '<button type="button" class="mb-seg-btn' + (pGrade === g ? ' is-active' : '') + '" data-p-grade="' + g + '">' + g + '학년</button>';
+          }).join('') +
+          '</div>' +
+          '<div class="sb-chip-wrap">' +
+          pTopics.map(function (t) {
+            const sel = pTopic && t.id === pTopic.id;
+            return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-p-topic="' + esc(t.id) + '">' + esc(t.label) + '</button>';
+          }).join('') +
+          '</div>' +
           '</div>' +
           '<div class="sb-step-box">' +
-            '<div class="sb-step-cap"><span>2. 풀이 전략 선택 (복수 선택 가능)</span><span>' + d.principleStrategyIds.length + '/' + pStrategies.length + ' 선택</span></div>' +
-            '<div class="sb-chip-wrap">' +
-              pStrategies.map(function (s) {
-                const on = d.principleStrategyIds.indexOf(s.id) !== -1;
-                return '<button type="button" class="pd-strat-chip' + (on ? ' active' : '') + '" data-p-strat="' + esc(s.id) + '">' + (on ? '✓ ' : '') + esc(s.label) + '</button>';
-              }).join('') +
-            '</div>' +
+          '<div class="sb-step-cap"><span>2. 풀이 전략 선택 (복수 선택 가능)</span><span>' + d.principleStrategyIds.length + '/' + pStrategies.length + ' 선택</span></div>' +
+          '<div class="sb-chip-wrap">' +
+          pStrategies.map(function (s) {
+            const on = d.principleStrategyIds.indexOf(s.id) !== -1;
+            return '<button type="button" class="pd-strat-chip' + (on ? ' active' : '') + '" data-p-strat="' + esc(s.id) + '">' + (on ? '✓ ' : '') + esc(s.label) + '</button>';
+          }).join('') +
+          '</div>' +
           '</div>' +
           (canCompare
             ? '<div class="pd-compare-card">' +
-                '<label class="pd-compare-toggle">' +
-                  '<input type="checkbox" id="sb-p-compare"' + (d.principleCompareMode ? ' checked' : '') + ' />' +
-                  '<span>⚖️ 같은 식 2가지 방법 비교 모드</span>' +
-                '</label>' +
-                '<div class="pd-compare-hint">' +
-                  (d.principleCompareMode
-                    ? ('하나의 식을 <b>' + esc(stratNamesSel[0] || '') + '</b> vs <b>' + esc(stratNamesSel[1] || '') + '</b> 두 방법으로 나란히 풀어 비교해요.')
-                    : '전략 2개를 선택해 같은 계산식을 두 가지 방법으로 나란히 비교하며 풀 수 있어요.') +
-                '</div>' +
+              '<label class="pd-compare-toggle">' +
+              '<input type="checkbox" id="sb-p-compare"' + (d.principleCompareMode ? ' checked' : '') + ' />' +
+              '<span>⚖️ 같은 식 2가지 방법 비교 모드</span>' +
+              '</label>' +
+              '<div class="pd-compare-hint">' +
+              (d.principleCompareMode
+                ? ('하나의 식을 <b>' + esc(stratNamesSel[0] || '') + '</b> vs <b>' + esc(stratNamesSel[1] || '') + '</b> 두 방법으로 나란히 풀어 비교해요.')
+                : '전략 2개를 선택해 같은 계산식을 두 가지 방법으로 나란히 비교하며 풀 수 있어요.') +
+              '</div>' +
               '</div>'
             : '') +
           (isStandalonePrinciple
             ? '<div class="sb-chip-wrap">' +
-                '<button type="button" class="mb-chip' + (d.principleShowExample ? ' is-selected' : '') + '" id="sb-p-example">' + (d.principleShowExample ? '✓ ' : '') + '💡 학습지 상단 예시 따라하기 포함</button>' +
+              '<button type="button" class="mb-chip' + (d.principleShowExample ? ' is-selected' : '') + '" id="sb-p-example">' + (d.principleShowExample ? '✓ ' : '') + '💡 학습지 상단 예시 따라하기 포함</button>' +
               '</div>'
             : '<div style="font-size:11.5px;color:var(--ink-500);line-height:1.4;">※ 단원·오답 문제와 함께 출제하면 통합 A4 학습지에 원리 연산 블록이 자동 배치됩니다. (단독 출제 시 전용 원리 드릴 양식 적용)</div>');
       } else {
         calcDetailHTML =
           '<div class="sb-row-between">' +
-            '<span class="sb-label">연산 문항 수</span>' +
-            '<div class="mb-stepper">' +
-              '<button type="button" class="mb-step-btn" data-step="calc:-2">−</button>' +
-              '<span class="mb-step-val">' + d.calcCount + '</span>' +
-              '<button type="button" class="mb-step-btn" data-step="calc:+2">+</button>' +
-            '</div>' +
+          '<span class="sb-label">연산 문항 수</span>' +
+          '<div class="mb-stepper">' +
+          '<button type="button" class="mb-step-btn" data-step="calc:-2">−</button>' +
+          '<span class="mb-step-val">' + d.calcCount + '</span>' +
+          '<button type="button" class="mb-step-btn" data-step="calc:+2">+</button>' +
+          '</div>' +
           '</div>' +
           '<div class="mb-seg">' +
-            [['mix', '가로·세로 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (pair) {
-              return '<button type="button" class="mb-seg-btn' + (d.calcStyle === pair[0] ? ' is-active' : '') + '" data-calc-style="' + pair[0] + '">' + pair[1] + '</button>';
-            }).join('') +
+          [['mix', '가로·세로 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (pair) {
+            return '<button type="button" class="mb-seg-btn' + (d.calcStyle === pair[0] ? ' is-active' : '') + '" data-calc-style="' + pair[0] + '">' + pair[1] + '</button>';
+          }).join('') +
           '</div>' +
           catOrder.map(function (cat) {
             return (
               '<div>' +
-                '<div class="sb-cat-title">' + esc(cat) + '</div>' +
-                '<div class="sb-chip-wrap">' +
-                  calcByCat[cat].map(function (t) {
-                    const sel = d.calcTopicIds.indexOf(t.id) !== -1;
-                    return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-calc-topic="' + t.id + '">' + esc(t.shortLabel || t.label) + '</button>';
-                  }).join('') +
-                '</div>' +
+              '<div class="sb-cat-title">' + esc(cat) + '</div>' +
+              '<div class="sb-chip-wrap">' +
+              calcByCat[cat].map(function (t) {
+                const sel = d.calcTopicIds.indexOf(t.id) !== -1;
+                return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-calc-topic="' + t.id + '">' + esc(t.shortLabel || t.label) + '</button>';
+              }).join('') +
+              '</div>' +
               '</div>'
             );
           }).join('');
@@ -630,188 +704,195 @@
 
     const calcBodyHTML = d.openPanel !== 'calc' ? '' : (
       '<div class="sb-acc-body">' +
-        calcModeSwitchHTML +
-        calcDetailHTML +
+      calcModeSwitchHTML +
+      calcDetailHTML +
       '</div>'
     );
 
     const lessonsSectionHTML = !selectedUnitObjs.length ? '' : (
       '<div class="sb-step-box">' +
-        '<div class="sb-step-cap"><span>4. 차시(회차) 선택</span><span>미선택 시 단원 전체</span></div>' +
-        selectedUnitObjs.map(function (u) {
-          const lessons = Array.isArray(u.lessons) ? u.lessons : [];
-          if (!lessons.length) return '';
-          const picked = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id] : [];
-          const isAll = picked.length === 0;
-          return (
-            '<div class="sb-lesson-group">' +
-              '<div class="sb-lesson-hd">' +
-                '<span>' + esc(u.semester + ' · ' + u.shortTitle) + '</span>' +
-                '<button type="button" class="mb-chip' + (isAll ? ' is-selected' : '') + '" data-lesson-all="' + esc(u.id) + '" style="min-height:28px;padding:0 9px;font-size:11.5px;">전체 차시</button>' +
-              '</div>' +
-              '<div class="sb-chip-wrap">' +
-                lessons.map(function (l, lIdx) {
-                  const on = picked.indexOf(l.id) !== -1;
-                  return '<button type="button" class="sb-lesson-chip' + (on ? ' is-selected' : '') + '" data-lesson-uid="' + esc(u.id) + '" data-lesson-id="' + esc(l.id) + '">' + (lIdx + 1) + '차시 · ' + esc(l.title) + '</button>';
-                }).join('') +
-              '</div>' +
-            '</div>'
-          );
-        }).join('') +
+      '<div class="sb-step-cap"><span>4. 차시(회차) 선택</span><span>미선택 시 단원 전체</span></div>' +
+      selectedUnitObjs.map(function (u) {
+        const lessons = Array.isArray(u.lessons) ? u.lessons : [];
+        if (!lessons.length) return '';
+        const picked = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id] : [];
+        const isAll = picked.length === 0;
+        return (
+          '<div class="sb-lesson-group">' +
+          '<div class="sb-lesson-hd">' +
+          '<span>' + esc(u.semester + ' · ' + u.shortTitle) + '</span>' +
+          '<button type="button" class="mb-chip' + (isAll ? ' is-selected' : '') + '" data-lesson-all="' + esc(u.id) + '" style="min-height:28px;padding:0 9px;font-size:11.5px;">전체 차시</button>' +
+          '</div>' +
+          '<div class="sb-chip-wrap">' +
+          lessons.map(function (l, lIdx) {
+            const on = picked.indexOf(l.id) !== -1;
+            return '<button type="button" class="sb-lesson-chip' + (on ? ' is-selected' : '') + '" data-lesson-uid="' + esc(u.id) + '" data-lesson-id="' + esc(l.id) + '">' + (lIdx + 1) + '차시 · ' + esc(l.title) + '</button>';
+          }).join('') +
+          '</div>' +
+          '</div>'
+        );
+      }).join('') +
       '</div>'
     );
 
     const unitBodyHTML = d.openPanel !== 'unit' ? '' : (
       '<div class="sb-acc-body">' +
-        '<div class="sb-row-between">' +
-          '<span class="sb-label">단원 문항 수</span>' +
-          '<div class="mb-stepper">' +
-            '<button type="button" class="mb-step-btn" data-step="unit:-2">−</button>' +
-            '<span class="mb-step-val">' + d.unitCount + '</span>' +
-            '<button type="button" class="mb-step-btn" data-step="unit:+2">+</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="sb-step-box">' +
-          '<div class="sb-step-cap"><span>1. 학년 · 2. 학기</span></div>' +
-          '<div class="mb-seg">' +
-            [1, 2, 3].map(function (g) {
-              return '<button type="button" class="mb-seg-btn' + (uGrade === g ? ' is-active' : '') + '" data-unit-grade="' + g + '">' + g + '학년</button>';
-            }).join('') +
-          '</div>' +
-          '<div class="mb-seg">' +
-            '<button type="button" class="mb-seg-btn' + (d.unitSemester === sem1 ? ' is-active' : '') + '" data-unit-sem="' + sem1 + '">' + uGrade + '학년 1학기</button>' +
-            '<button type="button" class="mb-seg-btn' + (d.unitSemester === sem2 ? ' is-active' : '') + '" data-unit-sem="' + sem2 + '">' + uGrade + '학년 2학기</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="sb-step-box">' +
-          '<div class="sb-step-cap"><span>3. 단원 선택 (복수 선택 가능)</span><span class="tnum">' + d.unitIds.length + '개 선택</span></div>' +
-          (loadingUnitGrade === uGrade
-            ? '<div class="mb-empty-box" style="padding:14px;">⏳ ' + uGrade + '학년 단원을 불러오는 중입니다...</div>'
-            : (semUnits.length
-              ? '<div class="sb-chip-wrap">' +
-                semUnits.map(function (u) {
-                  const sel = d.unitIds.indexOf(u.id) !== -1;
-                  const pickedCnt = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id].length : 0;
-                  const badge = sel && pickedCnt > 0 ? (' (' + pickedCnt + '차시)') : '';
-                  return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-unit-id="' + u.id + '">' + esc(u.shortTitle) + badge + '</button>';
-                }).join('') +
-                '</div>'
-              : '<div class="mb-empty-box" style="padding:14px;">' + uGrade + '학년 단원 데이터 준비 중입니다. (연산 출제는 지금 바로 가능해요)</div>')) +
-        '</div>' +
-        lessonsSectionHTML +
+      '<div class="sb-row-between">' +
+      '<span class="sb-label">단원 문항 수</span>' +
+      '<div class="mb-stepper">' +
+      '<button type="button" class="mb-step-btn" data-step="unit:-2">−</button>' +
+      '<span class="mb-step-val">' + d.unitCount + '</span>' +
+      '<button type="button" class="mb-step-btn" data-step="unit:+2">+</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="sb-step-box">' +
+      '<div class="sb-step-cap"><span>1. 학년 · 2. 학기</span></div>' +
+      '<div class="mb-seg">' +
+      [1, 2, 3].map(function (g) {
+        return '<button type="button" class="mb-seg-btn' + (uGrade === g ? ' is-active' : '') + '" data-unit-grade="' + g + '">' + g + '학년</button>';
+      }).join('') +
+      '</div>' +
+      '<div class="mb-seg">' +
+      '<button type="button" class="mb-seg-btn' + (d.unitSemester === sem1 ? ' is-active' : '') + '" data-unit-sem="' + sem1 + '">' + uGrade + '학년 1학기</button>' +
+      '<button type="button" class="mb-seg-btn' + (d.unitSemester === sem2 ? ' is-active' : '') + '" data-unit-sem="' + sem2 + '">' + uGrade + '학년 2학기</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="sb-step-box">' +
+      '<div class="sb-step-cap"><span>3. 단원 선택 (복수 선택 가능)</span><span class="tnum">' + d.unitIds.length + '개 선택</span></div>' +
+      (loadingUnitGrade === uGrade
+        ? '<div class="mb-empty-box" style="padding:14px;">⏳ ' + uGrade + '학년 단원을 불러오는 중입니다...</div>'
+        : (semUnits.length
+            ? '<div class="sb-chip-wrap">' +
+              semUnits.map(function (u) {
+                const sel = d.unitIds.indexOf(u.id) !== -1;
+                const pickedCnt = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id].length : 0;
+                const badge = sel && pickedCnt > 0 ? (' (' + pickedCnt + '차시)') : '';
+                return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-unit-id="' + u.id + '">' + esc(u.shortTitle) + badge + '</button>';
+              }).join('') +
+              '</div>'
+            : '<div class="mb-empty-box" style="padding:14px;">' + uGrade + '학년 단원 데이터 준비 중입니다. (연산 출제는 지금 바로 가능해요)</div>')) +
+      '</div>' +
+      lessonsSectionHTML +
       '</div>'
     );
 
     const wrongBodyHTML = d.openPanel !== 'wrong' ? '' : (
       '<div class="sb-acc-body">' +
-        '<div class="sb-row-between">' +
-          '<span class="sb-label">오답 끼워 넣기 (보유 ' + activeWrongNotes.length + '건)</span>' +
-          '<div class="mb-stepper">' +
-            '<button type="button" class="mb-step-btn" data-step="wrong:-1">−</button>' +
-            '<span class="mb-step-val">' + d.wrongCount + '</span>' +
-            '<button type="button" class="mb-step-btn" data-step="wrong:+1">+</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="mb-seg">' +
-          [['variant', '숫자 변형 복습'], ['exact', '틀린 문제 그대로']].map(function (pair) {
-            return '<button type="button" class="mb-seg-btn' + (d.wrongMode === pair[0] ? ' is-active' : '') + '" data-wrong-mode="' + pair[0] + '">' + pair[1] + '</button>';
-          }).join('') +
-        '</div>' +
-        '<div class="mb-seg">' +
-          [['all', '전체 오답'], ['wrong', '✕ 틀림만'], ['unsure', '△ 애매만']].map(function (pair) {
-            return '<button type="button" class="mb-seg-btn' + (d.wrongFilter === pair[0] ? ' is-active' : '') + '" data-wrong-filter="' + pair[0] + '">' + pair[1] + '</button>';
-          }).join('') +
-        '</div>' +
+      '<div class="sb-row-between">' +
+      '<span class="sb-label">오답 끼워 넣기 (보유 ' + activeWrongNotes.length + '건)</span>' +
+      '<div class="mb-stepper">' +
+      '<button type="button" class="mb-step-btn" data-step="wrong:-1">−</button>' +
+      '<span class="mb-step-val">' + d.wrongCount + '</span>' +
+      '<button type="button" class="mb-step-btn" data-step="wrong:+1">+</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="mb-seg">' +
+      [['all', '전체 출처'], ['paper_sheet', '🖨️ 학습지'], ['math_bank_inapp', '✏️ 인앱'], ['math_world', '🏔️ 수학월드']].map(function (pair) {
+        return '<button type="button" class="mb-seg-btn' + ((d.wrongSourceFilter || 'all') === pair[0] ? ' is-active' : '') + '" data-wrong-source="' + pair[0] + '">' + pair[1] + '</button>';
+      }).join('') +
+      '</div>' +
+      '<div class="mb-seg">' +
+      [['variant', '숫자 변형 복습'], ['exact', '틀린 문제 그대로']].map(function (pair) {
+        return '<button type="button" class="mb-seg-btn' + (d.wrongMode === pair[0] ? ' is-active' : '') + '" data-wrong-mode="' + pair[0] + '">' + pair[1] + '</button>';
+      }).join('') +
+      '</div>' +
+      '<div class="mb-seg">' +
+      [['all', '전체 상태'], ['wrong', '✕ 틀림만'], ['unsure', '△ 애매만']].map(function (pair) {
+        return '<button type="button" class="mb-seg-btn' + (d.wrongFilter === pair[0] ? ' is-active' : '') + '" data-wrong-filter="' + pair[0] + '">' + pair[1] + '</button>';
+      }).join('') +
+      '</div>' +
       '</div>'
     );
 
     const optsBodyHTML = d.openPanel !== 'opts' ? '' : (
       '<div class="sb-acc-body">' +
-        '<div class="sb-row-between">' +
-          '<span class="sb-label">한 번에 뽑을 회차 수</span>' +
-          '<div class="mb-stepper">' +
-            '<button type="button" class="mb-step-btn" data-step="rounds:-1">−</button>' +
-            '<span class="mb-step-val">' + d.roundsCount + '회</span>' +
-            '<button type="button" class="mb-step-btn" data-step="rounds:+1">+</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="sb-chip-wrap">' +
-          '<button type="button" class="mb-chip' + (d.includeAnswers ? ' is-selected' : '') + '" data-toggle-opt="includeAnswers">' + (d.includeAnswers ? '✓ ' : '') + '정답·해설지 포함</button>' +
-          '<button type="button" class="mb-chip' + (d.includeConcept ? ' is-selected' : '') + '" data-toggle-opt="includeConcept">' + (d.includeConcept ? '✓ ' : '') + '단원 개념박스 포함</button>' +
-        '</div>' +
+      '<div class="sb-row-between">' +
+      '<span class="sb-label">한 번에 뽑을 회차 수</span>' +
+      '<div class="mb-stepper">' +
+      '<button type="button" class="mb-step-btn" data-step="rounds:-1">−</button>' +
+      '<span class="mb-step-val">' + d.roundsCount + '회</span>' +
+      '<button type="button" class="mb-step-btn" data-step="rounds:+1">+</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="sb-chip-wrap">' +
+      '<button type="button" class="mb-chip' + (d.includeAnswers ? ' is-selected' : '') + '" data-toggle-opt="includeAnswers">' + (d.includeAnswers ? '✓ ' : '') + '정답·해설지 포함</button>' +
+      '<button type="button" class="mb-chip' + (d.includeConcept ? ' is-selected' : '') + '" data-toggle-opt="includeConcept">' + (d.includeConcept ? '✓ ' : '') + '단원 개념박스 포함</button>' +
+      '</div>' +
       '</div>'
     );
 
     const calcDockLabel = d.calcMode === 'principle' ? ('원리연산 ' + effCalc) : ('연산 ' + effCalc);
+    const wrongBadgeSrc = (d.wrongSourceFilter && d.wrongSourceFilter !== 'all')
+      ? (' · ' + (WRONG_SRC_LABELS[d.wrongSourceFilter] || '').replace(' 오답', ''))
+      : '';
 
     container.innerHTML =
       '<section class="mb-card">' +
-        '<div class="mb-card-head">' +
-          '<h2 class="mb-card-title">🎯 학습 단계 프리셋</h2>' +
-          '<div style="display:flex;align-items:center;gap:6px;">' +
-            '<span class="mb-card-sub">' + esc(child.name) + ' · ' + grade + '학년</span>' +
-            '<button type="button" class="mb-btn-surface mb-btn-sm" id="sb-open-recipe-edit" style="min-height:28px;padding:0 9px;font-size:11.5px;">⚙️ 편집</button>' +
-          '</div>' +
-        '</div>' +
-        '<div class="sb-recipe-row">' + recipesHTML + '</div>' +
+      '<div class="mb-card-head">' +
+      '<h2 class="mb-card-title">🎯 학습 단계 프리셋</h2>' +
+      '<div style="display:flex;align-items:center;gap:6px;">' +
+      '<span class="mb-card-sub">' + esc(child.name) + ' · ' + grade + '학년</span>' +
+      '<button type="button" class="mb-btn-surface mb-btn-sm" id="sb-open-recipe-edit" style="min-height:28px;padding:0 9px;font-size:11.5px;">⚙️ 편집</button>' +
+      '</div>' +
+      '</div>' +
+      '<div class="sb-recipe-row">' + recipesHTML + '</div>' +
       '</section>' +
 
       '<section class="sb-acc">' +
-        '<button type="button" class="sb-acc-head" data-acc="calc">' +
-          '<div class="sb-acc-left">' +
-            '<span class="sb-acc-title">' + (d.calcMode === 'principle' ? '🧩 연산 문제 (원리·전략)' : '🧮 연산 문제') + '</span>' +
-            '<span class="sb-acc-badge tnum' + (effCalc === 0 ? ' is-zero' : '') + '">' + esc(formatCalcHeaderBadge(d, effCalc, pTopic)) + '</span>' +
-          '</div>' +
-          '<span>' + (d.openPanel === 'calc' ? '▲' : '▼') + '</span>' +
-        '</button>' +
-        calcBodyHTML +
+      '<button type="button" class="sb-acc-head" data-acc="calc">' +
+      '<div class="sb-acc-left">' +
+      '<span class="sb-acc-title">' + (d.calcMode === 'principle' ? '🧩 연산 문제 (원리·전략)' : '🧮 연산 문제') + '</span>' +
+      '<span class="sb-acc-badge tnum' + (effCalc === 0 ? ' is-zero' : '') + '">' + esc(formatCalcHeaderBadge(d, effCalc, pTopic)) + '</span>' +
+      '</div>' +
+      '<span>' + (d.openPanel === 'calc' ? '▲' : '▼') + '</span>' +
+      '</button>' +
+      calcBodyHTML +
       '</section>' +
 
       '<section class="sb-acc">' +
-        '<button type="button" class="sb-acc-head" data-acc="unit">' +
-          '<div class="sb-acc-left">' +
-            '<span class="sb-acc-title">📘 단원 · 변형 문제</span>' +
-            '<span class="sb-acc-badge tnum' + (effUnit === 0 ? ' is-zero' : '') + '">' + esc(formatUnitHeaderBadge(d, effUnit)) + '</span>' +
-          '</div>' +
-          '<span>' + (d.openPanel === 'unit' ? '▲' : '▼') + '</span>' +
-        '</button>' +
-        unitBodyHTML +
+      '<button type="button" class="sb-acc-head" data-acc="unit">' +
+      '<div class="sb-acc-left">' +
+      '<span class="sb-acc-title">📘 단원 · 변형 문제</span>' +
+      '<span class="sb-acc-badge tnum' + (effUnit === 0 ? ' is-zero' : '') + '">' + esc(formatUnitHeaderBadge(d, effUnit)) + '</span>' +
+      '</div>' +
+      '<span>' + (d.openPanel === 'unit' ? '▲' : '▼') + '</span>' +
+      '</button>' +
+      unitBodyHTML +
       '</section>' +
 
       '<section class="sb-acc">' +
-        '<button type="button" class="sb-acc-head" data-acc="wrong">' +
-          '<div class="sb-acc-left">' +
-            '<span class="sb-acc-title">🔁 오답 복습 끼워 넣기</span>' +
-            '<span class="sb-acc-badge tnum' + (effWrong === 0 ? ' is-zero' : '') + '">' + effWrong + '문항</span>' +
-          '</div>' +
-          '<span>' + (d.openPanel === 'wrong' ? '▲' : '▼') + '</span>' +
-        '</button>' +
-        wrongBodyHTML +
+      '<button type="button" class="sb-acc-head" data-acc="wrong">' +
+      '<div class="sb-acc-left">' +
+      '<span class="sb-acc-title">🔁 오답 복습 끼워 넣기</span>' +
+      '<span class="sb-acc-badge tnum' + (effWrong === 0 ? ' is-zero' : '') + '">' + effWrong + '문항' + esc(wrongBadgeSrc) + '</span>' +
+      '</div>' +
+      '<span>' + (d.openPanel === 'wrong' ? '▲' : '▼') + '</span>' +
+      '</button>' +
+      wrongBodyHTML +
       '</section>' +
 
       '<section class="sb-acc">' +
-        '<button type="button" class="sb-acc-head" data-acc="opts">' +
-          '<div class="sb-acc-left">' +
-            '<span class="sb-acc-title">⚙️ 회차 · 인쇄 옵션</span>' +
-            '<span class="sb-acc-badge tnum">' + d.roundsCount + '회차' + (d.includeAnswers ? ' · 정답지' : '') + '</span>' +
-          '</div>' +
-          '<span>' + (d.openPanel === 'opts' ? '▲' : '▼') + '</span>' +
-        '</button>' +
-        optsBodyHTML +
+      '<button type="button" class="sb-acc-head" data-acc="opts">' +
+      '<div class="sb-acc-left">' +
+      '<span class="sb-acc-title">⚙️ 회차 · 인쇄 옵션</span>' +
+      '<span class="sb-acc-badge tnum">' + d.roundsCount + '회차' + (d.includeAnswers ? ' · 정답지' : '') + '</span>' +
+      '</div>' +
+      '<span>' + (d.openPanel === 'opts' ? '▲' : '▼') + '</span>' +
+      '</button>' +
+      optsBodyHTML +
       '</section>' +
 
       '<div class="sb-action-dock">' +
-        '<div class="sb-dock-summary tnum">' +
-          '<span>총 <b>' + totalQ + '문항</b> (' + calcDockLabel + ' · 단원 ' + effUnit + ' · 복습 ' + effWrong + ')</span>' +
-          '<span>' + d.roundsCount + '회차</span>' +
-        '</div>' +
-        '<div class="sb-dock-btns">' +
-          '<button type="button" class="mb-btn-soft" id="sb-btn-preview"' + (totalQ === 0 ? ' disabled' : '') + '>👁️ A4 미리보기</button>' +
-          '<button type="button" class="mb-btn-primary" id="sb-btn-print"' + (totalQ === 0 ? ' disabled' : '') + '>🖨️ 바로 PDF 인쇄</button>' +
-        '</div>' +
+      '<div class="sb-dock-summary tnum">' +
+      '<span>총 <b>' + totalQ + '문항</b> (' + calcDockLabel + ' · 단원 ' + effUnit + ' · 복습 ' + effWrong + ')</span>' +
+      '<span>' + d.roundsCount + '회차</span>' +
+      '</div>' +
+      '<div class="sb-dock-btns">' +
+      '<button type="button" class="mb-btn-soft" id="sb-btn-preview"' + (totalQ === 0 ? ' disabled' : '') + '>👁️ A4 미리보기</button>' +
+      '<button type="button" class="mb-btn-primary" id="sb-btn-print"' + (totalQ === 0 ? ' disabled' : '') + '>🖨️ 바로 PDF 인쇄</button>' +
+      '</div>' +
       '</div>';
 
-    // 이벤트 바인딩
     container.querySelectorAll('[data-recipe]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const rc = recipes.find(function (x) { return x.id === btn.getAttribute('data-recipe'); });
@@ -1088,6 +1169,14 @@
       });
     }
 
+    container.querySelectorAll('[data-wrong-source]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        d.wrongSourceFilter = btn.getAttribute('data-wrong-source') || 'all';
+        persistDrafts();
+        ctx.rerender();
+      });
+    });
+
     container.querySelectorAll('[data-wrong-mode]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         d.wrongMode = btn.getAttribute('data-wrong-mode');
@@ -1139,6 +1228,7 @@
   UI.tabBuilder = {
     render: renderBuilder,
     addWeakCalcTopic: addWeakCalcTopic,
+    addWeakUnitForBuilder: addWeakUnitForBuilder,
     getDraft: getDraft,
     getDraftSummary: getDraftSummary,
     buildInAppSession: buildInAppSession
