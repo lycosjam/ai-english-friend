@@ -1,8 +1,10 @@
 /* =========================================================
-   js/pdf-sheet.js · 시중 문제집급 A4 컬러 일일학습지 PDF 조판 엔진
+   js/core/pdf-sheet.js · 시중 문제집급 A4 컬러 일일학습지 PDF 조판 엔진
    - 표준 문제집형 / 자유 커스텀형 / 심화 20문항형 / 순수·원리 연산 드릴형 모두 지원
-   - 문항 높이(printWeight) & 폭(half/full) 기반 동적 A4 자동 페이지네이션
-   - 단원 컬러 리본 헤더 + 개념 요약 박스 + 벡터 SVG + 하늘색 □ 답안 칸
+   - [개편] 원리·전략 연산 드릴:
+     · 로봇 캐릭터 SVG + 말풍선 코칭 + 노란 1줄 전략 가이드 리본 헤더
+     · 가로 3~4단계 '예시 따라하기' 박스 (전 학년 25전략 자동 지원)
+     · 1쪽 1전략 집중 분리 + 3단계 점진적 자립 배지(따라하기/스스로/도전)
    - 마지막 장: 빠른 채점 정답표(다회차 매트릭스 지원) + 엄마표 단계별 해설지
    ========================================================= */
 (function (global) {
@@ -40,6 +42,48 @@
     return (u && u.theme) || { main: '#2563EB', dark: '#1D4ED8', soft: '#EFF6FF', border: '#93C5FD', light: '#DBEAFE' };
   }
 
+  /* ---------- 귀여운 학습 도우미 로봇 벡터 SVG (시안 스타일) ---------- */
+  function buildRobotSVG() {
+    return (
+      '<svg class="pdrill-robot-svg" viewBox="0 0 64 68" aria-hidden="true">' +
+      /* 안테나 */
+      '<line x1="32" y1="6" x2="32" y2="14" stroke="#3B82F6" stroke-width="2.4" stroke-linecap="round"/>' +
+      '<circle cx="32" cy="5.5" r="3.4" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.4"/>' +
+      /* 귀 */
+      '<rect x="7" y="21" width="5" height="10" rx="2.5" fill="#93C5FD" stroke="#1E3A8A" stroke-width="1.4"/>' +
+      '<rect x="52" y="21" width="5" height="10" rx="2.5" fill="#93C5FD" stroke="#1E3A8A" stroke-width="1.4"/>' +
+      /* 머리 */
+      '<rect x="12" y="13" width="40" height="27" rx="11" fill="#EFF6FF" stroke="#1E3A8A" stroke-width="1.8"/>' +
+      /* 바이저 화면 */
+      '<rect x="17" y="18" width="30" height="15" rx="6.5" fill="#1E293B"/>' +
+      /* 반짝이는 눈 + 웃는 입 */
+      '<circle cx="25.5" cy="24.5" r="2.6" fill="#38BDF8"/>' +
+      '<circle cx="26.4" cy="23.6" r="0.9" fill="#FFFFFF"/>' +
+      '<circle cx="38.5" cy="24.5" r="2.6" fill="#38BDF8"/>' +
+      '<circle cx="39.4" cy="23.6" r="0.9" fill="#FFFFFF"/>' +
+      '<path d="M 28.5 29 Q 32 32 35.5 29" fill="none" stroke="#38BDF8" stroke-width="1.6" stroke-linecap="round"/>' +
+      /* 몸통 */
+      '<rect x="18" y="42" width="28" height="19" rx="7" fill="#DBEAFE" stroke="#1E3A8A" stroke-width="1.8"/>' +
+      '<rect x="24" y="47" width="16" height="9" rx="3.5" fill="#FFFFFF" stroke="#3B82F6" stroke-width="1.3"/>' +
+      '<circle cx="28.5" cy="51.5" r="1.8" fill="#F59E0B"/>' +
+      '<circle cx="35.5" cy="51.5" r="1.8" fill="#10B981"/>' +
+      /* 팔 (왼팔 내림, 오른팔 인사) */
+      '<path d="M 18 47 Q 10 49 11 55" fill="none" stroke="#1E3A8A" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<circle cx="11" cy="56" r="2.8" fill="#93C5FD" stroke="#1E3A8A" stroke-width="1.4"/>' +
+      '<path d="M 46 47 Q 55 43 56 36" fill="none" stroke="#1E3A8A" stroke-width="3.2" stroke-linecap="round"/>' +
+      '<circle cx="56" cy="35" r="2.8" fill="#93C5FD" stroke="#1E3A8A" stroke-width="1.4"/>' +
+      /* 다리 */
+      '<rect x="22" y="61" width="7" height="5" rx="2.5" fill="#60A5FA" stroke="#1E3A8A" stroke-width="1.4"/>' +
+      '<rect x="35" y="61" width="7" height="5" rx="2.5" fill="#60A5FA" stroke="#1E3A8A" stroke-width="1.4"/>' +
+      '</svg>'
+    );
+  }
+
+  function formatExBody(raw) {
+    // '[30]' 패턴을 컬러 하이라이트 박스로 변환
+    return esc(raw).replace(/\[([^\]]+)\]/g, '<span class="pdex-val">$1</span>');
+  }
+
   function buildConceptCardHTML(roundSet, theme) {
     if (!roundSet.includeConcept || !roundSet.unitIds || roundSet.unitIds.length !== 1) return '';
     const unit = MathBank.curriculum.getUnit(roundSet.unitIds[0]);
@@ -50,18 +94,18 @@
       if (lesson && lesson.concept) {
         return (
           '<div class="p-concept-box" style="--t-main:' + theme.main + ';--t-soft:' + theme.soft + ';--t-dark:' + theme.dark + ';--t-border:' + theme.border + ';">' +
-            '<div class="p-concept-left">' +
-              '<div class="p-concept-tag">💡 오늘의 핵심 개념 · ' + esc(lesson.title) + '</div>' +
-              '<ul class="p-concept-list">' +
-                lesson.concept.bullets.map(function (b) { return '<li>' + b + '</li>'; }).join('') +
-              '</ul>' +
-            '</div>' +
-            '<div class="p-concept-ex">' +
-              '<div class="p-ex-badge">예시 따라보기</div>' +
-              '<div class="p-ex-q">' + lesson.concept.exampleQ + '</div>' +
-              '<div class="p-ex-step">➜ ' + lesson.concept.exampleSteps.join(' ') + '</div>' +
-              '<div class="p-ex-ans">답: <b>' + esc(lesson.concept.exampleA) + '</b></div>' +
-            '</div>' +
+          '<div class="p-concept-left">' +
+          '<div class="p-concept-tag">💡 오늘의 핵심 개념 · ' + esc(lesson.title) + '</div>' +
+          '<ul class="p-concept-list">' +
+          lesson.concept.bullets.map(function (b) { return '<li>' + b + '</li>'; }).join('') +
+          '</ul>' +
+          '</div>' +
+          '<div class="p-concept-ex">' +
+          '<div class="p-ex-badge">예시 따라보기</div>' +
+          '<div class="p-ex-q">' + lesson.concept.exampleQ + '</div>' +
+          '<div class="p-ex-step">➜ ' + lesson.concept.exampleSteps.join(' ') + '</div>' +
+          '<div class="p-ex-ans">답: <b>' + esc(lesson.concept.exampleA) + '</b></div>' +
+          '</div>' +
           '</div>'
         );
       }
@@ -71,18 +115,18 @@
       const uc = unit.unitConcept;
       return (
         '<div class="p-concept-box" style="--t-main:' + theme.main + ';--t-soft:' + theme.soft + ';--t-dark:' + theme.dark + ';--t-border:' + theme.border + ';">' +
-          '<div class="p-concept-left">' +
-            '<div class="p-concept-tag">💡 ' + esc(uc.title) + '</div>' +
-            '<ul class="p-concept-list">' +
-              uc.points.map(function (p) { return '<li>' + p + '</li>'; }).join('') +
-            '</ul>' +
-          '</div>' +
-          '<div class="p-concept-ex">' +
-            '<div class="p-ex-badge">대표 예시</div>' +
-            '<div class="p-ex-q">' + uc.example.q + '</div>' +
-            '<div class="p-ex-step">➜ ' + uc.example.step + '</div>' +
-            '<div class="p-ex-ans">답: <b>' + esc(uc.example.a) + '</b></div>' +
-          '</div>' +
+        '<div class="p-concept-left">' +
+        '<div class="p-concept-tag">💡 ' + esc(uc.title) + '</div>' +
+        '<ul class="p-concept-list">' +
+        uc.points.map(function (p) { return '<li>' + p + '</li>'; }).join('') +
+        '</ul>' +
+        '</div>' +
+        '<div class="p-concept-ex">' +
+        '<div class="p-ex-badge">대표 예시</div>' +
+        '<div class="p-ex-q">' + uc.example.q + '</div>' +
+        '<div class="p-ex-step">➜ ' + uc.example.step + '</div>' +
+        '<div class="p-ex-ans">답: <b>' + esc(uc.example.a) + '</b></div>' +
+        '</div>' +
         '</div>'
       );
     }
@@ -115,31 +159,67 @@
     const roundBadge = totalRounds > 1 ? (roundSet.roundNo + '회차 / 총 ' + totalRounds + '회') : (roundSet.roundNo + '회차');
     const scorePer = roundSet.questions.length ? Math.round((100 / roundSet.questions.length) * 10) / 10 : 5;
     const guideNote = roundSet.isPrincipleDrill
-      ? '그림 속 빈칸을 채우며 여러 가지 방법으로 계산해 보세요.'
+      ? '그림 속 빈칸을 채우며 원리를 익혀 보세요.'
       : (roundSet.isPureDrill ? '빠르고 정확하게 계산해 보세요.' : '천천히 읽고 식과 답을 써 보세요.');
 
     return (
       '<header class="p-header" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + theme.border + ';">' +
-        '<div class="p-header-top">' +
-          '<div class="p-title-area">' +
-            '<div class="p-ribbon-row">' +
-              '<span class="p-unit-ribbon">' + esc(unitLabel) + '</span>' +
-              '<span class="p-round-pill">' + esc(roundBadge) + '</span>' +
-              '<span class="p-mix-pill">' + esc(roundSet.subtitle) + '</span>' +
-            '</div>' +
-            '<h1 class="p-title">' + esc(roundSet.title) + '</h1>' +
+      '<div class="p-header-top">' +
+      '<div class="p-title-area">' +
+      '<div class="p-ribbon-row">' +
+      '<span class="p-unit-ribbon">' + esc(unitLabel) + '</span>' +
+      '<span class="p-round-pill">' + esc(roundBadge) + '</span>' +
+      '<span class="p-mix-pill">' + esc(roundSet.subtitle) + '</span>' +
+      '</div>' +
+      '<h1 class="p-title">' + esc(roundSet.title) + '</h1>' +
+      '</div>' +
+      '<div class="p-score-box">' +
+      '<div class="p-score-lbl">점수</div>' +
+      '<div class="p-score-val"><span></span> / 100</div>' +
+      '</div>' +
+      '</div>' +
+      '<div class="p-meta-bar">' +
+      '<span><b>소속:</b> ' + esc((profile && profile.school) || ('초등 ' + resolveRoundGrade(roundSet, profile) + '학년')) + '</span>' +
+      '<span><b>이름:</b> ' + esc(profile.name || '________') + '</span>' +
+      '<span><b>날짜:</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.</span>' +
+      '<span class="p-guide-note">※ 문항당 약 ' + scorePer + '점 · ' + guideNote + '</span>' +
+      '</div>' +
+      '</header>'
+    );
+  }
+
+  /* ---------- 원리·전략 집중 드릴 전용 헤더 (로봇 SVG + 말풍선 + 노란 1줄 가이드) ---------- */
+  function buildPrincipleHeaderHTML(roundSet, profile, theme, totalRounds, pageMeta) {
+    const unitLabel = getUnitRibbonLabel(roundSet);
+    const roundBadge = totalRounds > 1 ? (roundSet.roundNo + '회차 / 총 ' + totalRounds + '회') : (roundSet.roundNo + '회차');
+    const titleText = (pageMeta && pageMeta.title) || roundSet.title || '원리·전략 연산 학습지';
+    const guideText = (pageMeta && pageMeta.guideLine) || roundSet.strategyGuide || '그림 속 빈칸을 채우며 여러 가지 방법으로 계산해 보세요!';
+    const qCnt = (pageMeta && pageMeta.count) || (roundSet.questions ? roundSet.questions.length : 6);
+    const robotTipRaw = (pageMeta && pageMeta.robotTip) || roundSet.robotTip || '차근차근 빈칸을 채우며\n원리를 익혀봐요!';
+    const robotTipHTML = esc(robotTipRaw).replace(/\n/g, '<br/>');
+
+    return (
+      '<header class="p-header pdrill-hero-header" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + theme.border + ';">' +
+      '<div class="pdrill-hero-top">' +
+        '<div class="pdrill-hero-left">' +
+          '<div class="p-ribbon-row">' +
+            '<span class="p-unit-ribbon">' + esc(unitLabel) + '</span>' +
+            '<span class="p-round-pill">' + esc(roundBadge) + '</span>' +
           '</div>' +
-          '<div class="p-score-box">' +
-            '<div class="p-score-lbl">점수</div>' +
-            '<div class="p-score-val"><span></span> / 100</div>' +
-          '</div>' +
+          '<h1 class="p-title">' + esc(titleText) + '</h1>' +
+          '<div class="pdrill-guide-banner">★ 오늘 배울 전략: ' + esc(guideText) + ' (' + qCnt + '문항 집중 연습)</div>' +
         '</div>' +
-        '<div class="p-meta-bar">' +
-          '<span><b>소속:</b> ' + esc((profile && profile.school) || ('초등 ' + resolveRoundGrade(roundSet, profile) + '학년')) + '</span>' +
-          '<span><b>이름:</b> ' + esc(profile.name || '________') + '</span>' +
-          '<span><b>날짜:</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.</span>' +
-          '<span class="p-guide-note">※ 문항당 약 ' + scorePer + '점 · ' + guideNote + '</span>' +
+        '<div class="pdrill-hero-coach">' +
+          '<div class="pdrill-speech-bubble">' + robotTipHTML + '</div>' +
+          buildRobotSVG() +
         '</div>' +
+      '</div>' +
+      '<div class="p-meta-bar pdrill-meta-bar">' +
+        '<span><b>소속:</b> ' + esc((profile && profile.school) || ('초등 ' + resolveRoundGrade(roundSet, profile) + '학년')) + '</span>' +
+        '<span><b>이름:</b> ' + esc((profile && profile.name) || '________') + '</span>' +
+        '<span><b>날짜:</b> &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;.</span>' +
+        '<span class="pdrill-inline-score"><b>점수:</b> <span class="pdrill-score-line"></span> / 100</span>' +
+      '</div>' +
       '</header>'
     );
   }
@@ -150,11 +230,11 @@
     if (q.isPrincipleDrill && q.compareMode && q.primaryView && q.secondaryView) {
       visualHTML =
         '<div class="pq-visual pq-principle-vis">' +
-          '<div class="pq-pdrill-expr">' + esc(q.expr || '') + '</div>' +
-          '<div class="pdrill-compare-pair">' +
-            '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 1 · ' + esc(q.primaryView.stratLabel) + '</span>' + MathBank.visuals.render(q.primaryView.visual) + '</div>' +
-            '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 2 · ' + esc(q.secondaryView.stratLabel) + '</span>' + MathBank.visuals.render(q.secondaryView.visual) + '</div>' +
-          '</div>' +
+        '<div class="pq-pdrill-expr">' + esc(q.expr || '') + '</div>' +
+        '<div class="pdrill-compare-pair">' +
+        '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 1 · ' + esc(q.primaryView.stratLabel) + '</span>' + MathBank.visuals.render(q.primaryView.visual) + '</div>' +
+        '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 2 · ' + esc(q.secondaryView.stratLabel) + '</span>' + MathBank.visuals.render(q.secondaryView.visual) + '</div>' +
+        '</div>' +
         '</div>';
     } else if (q.isPrincipleDrill && q.primaryView && q.primaryView.visual) {
       visualHTML = '<div class="pq-visual pq-principle-vis"><div class="pq-pdrill-expr">' + esc(q.expr || '') + '</div>' + MathBank.visuals.render(q.primaryView.visual) + '</div>';
@@ -172,27 +252,27 @@
     } else if (q.inputType === 'choice') {
       answerArea =
         '<div class="pq-choices">' +
-          (q.choices || []).map(function (c, i) {
-            return '<span class="pq-choice-item"><b>' + CIRCLED_NUMS[i] + '</b> ' + c + '</span>';
-          }).join('') +
+        (q.choices || []).map(function (c, i) {
+          return '<span class="pq-choice-item"><b>' + CIRCLED_NUMS[i] + '</b> ' + c + '</span>';
+        }).join('') +
         '</div>';
     } else if (q.inputType === 'compare') {
       answerArea = '<div class="pq-cmp-note">※ 위 ○ 안에 &gt;, =, &lt; 를 알맞게 써넣으세요.</div>';
     } else if (q.needsFormulaLine || q.level >= 3) {
       answerArea =
         '<div class="pq-workbox">' +
-          '<div class="pq-work-lbl">풀이</div>' +
+        '<div class="pq-work-lbl">풀이</div>' +
         '</div>' +
         '<div class="pq-ans-line">' +
-          '<span class="pq-eq-lbl">식:</span><span class="pq-eq-blank"></span>' +
-          '<span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
-          (q.answerUnit ? '<span class="pq-ans-unit">' + esc(q.answerUnit) + '</span>' : '') +
+        '<span class="pq-eq-lbl">식:</span><span class="pq-eq-blank"></span>' +
+        '<span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
+        (q.answerUnit ? '<span class="pq-ans-unit">' + esc(q.answerUnit) + '</span>' : '') +
         '</div>';
     } else {
       answerArea =
         '<div class="pq-ans-line simple">' +
-          '<span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
-          (q.answerUnit ? '<span class="pq-ans-unit">' + esc(q.answerUnit) + '</span>' : '') +
+        '<span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
+        (q.answerUnit ? '<span class="pq-ans-unit">' + esc(q.answerUnit) + '</span>' : '') +
         '</div>';
     }
 
@@ -222,12 +302,12 @@
     const isGrading = !!opts.gradingMode;
     const slotToolsHTML = (!isGrading && opts.enableSlotTools)
       ? '<div class="pq-slot-tools" data-slot-tools="' + slotIdx + '">' +
-          '<button type="button" class="pq-st-btn' + (isLocked ? ' is-locked' : '') + '" data-slot-act="lock" data-slot-idx="' + slotIdx + '" title="' + (isLocked ? '고정 해제' : '이 문항 고정') + '">' + (isLocked ? '🔒' : '🔓') + '</button>' +
-          '<button type="button" class="pq-st-btn" data-slot-act="num" data-slot-idx="' + slotIdx + '" title="같은 유형 · 새 숫자로 변경">🔄</button>' +
-          '<button type="button" class="pq-st-btn" data-slot-act="type" data-slot-idx="' + slotIdx + '" title="다른 유형 문제로 교체">🔀</button>' +
-          '<button type="button" class="pq-st-btn" data-slot-act="up" data-slot-idx="' + slotIdx + '" title="위로 이동">↑</button>' +
-          '<button type="button" class="pq-st-btn" data-slot-act="down" data-slot-idx="' + slotIdx + '" title="아래로 이동">↓</button>' +
-          '<button type="button" class="pq-st-btn is-del" data-slot-act="del" data-slot-idx="' + slotIdx + '" title="문항 삭제">✕</button>' +
+        '<button type="button" class="pq-st-btn' + (isLocked ? ' is-locked' : '') + '" data-slot-act="lock" data-slot-idx="' + slotIdx + '" title="' + (isLocked ? '고정 해제' : '이 문항 고정') + '">' + (isLocked ? '🔒' : '🔓') + '</button>' +
+        '<button type="button" class="pq-st-btn" data-slot-act="num" data-slot-idx="' + slotIdx + '" title="같은 유형 · 새 숫자로 변경">🔄</button>' +
+        '<button type="button" class="pq-st-btn" data-slot-act="type" data-slot-idx="' + slotIdx + '" title="다른 유형 문제로 교체">🔀</button>' +
+        '<button type="button" class="pq-st-btn" data-slot-act="up" data-slot-idx="' + slotIdx + '" title="위로 이동">↑</button>' +
+        '<button type="button" class="pq-st-btn" data-slot-act="down" data-slot-idx="' + slotIdx + '" title="아래로 이동">↓</button>' +
+        '<button type="button" class="pq-st-btn is-del" data-slot-act="del" data-slot-idx="' + slotIdx + '" title="문항 삭제">✕</button>' +
         '</div>'
       : '';
 
@@ -251,18 +331,18 @@
 
     return (
       '<article class="pq-card' + (q.layoutWidth === 'full' ? ' span-full' : '') + (q.level === 4 ? ' is-adv' : '') + (isLocked ? ' is-slot-locked' : '') + gradeCls + '"' + gradeAttr + '>' +
-        slotToolsHTML +
-        gradeBadgeHTML +
-        gradeAnsHTML +
-        '<div class="pq-head">' +
-          '<span class="pq-num">' + numDisp + '</span>' +
-          '<div class="pq-head-body">' +
-            (metaTags ? '<div class="pq-meta-row">' + metaTags + '</div>' : '') +
-            '<div class="pq-prompt">' + q.prompt + '</div>' +
-          '</div>' +
-        '</div>' +
-        visualHTML +
-        answerArea +
+      slotToolsHTML +
+      gradeBadgeHTML +
+      gradeAnsHTML +
+      '<div class="pq-head">' +
+      '<span class="pq-num">' + numDisp + '</span>' +
+      '<div class="pq-head-body">' +
+      (metaTags ? '<div class="pq-meta-row">' + metaTags + '</div>' : '') +
+      '<div class="pq-prompt">' + q.prompt + '</div>' +
+      '</div>' +
+      '</div>' +
+      visualHTML +
+      answerArea +
       '</article>'
     );
   }
@@ -296,8 +376,8 @@
     }
     return (
       '<div class="p-row two-col">' +
-        renderQuestionCard(r.items[0], prefs) +
-        (r.items[1] ? renderQuestionCard(r.items[1], prefs) : '<div class="pq-card empty-slot"></div>') +
+      renderQuestionCard(r.items[0], prefs) +
+      (r.items[1] ? renderQuestionCard(r.items[1], prefs) : '<div class="pq-card empty-slot"></div>') +
       '</div>'
     );
   }
@@ -316,9 +396,9 @@
     sandbox.className = 'a4-measure-sandbox';
     sandbox.innerHTML =
       '<div class="a4-sheet workbook-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + theme.border + ';height:297mm;">' +
-        '<div id="ms-p1-top">' + headerHTML + conceptHTML + '</div>' +
-        '<div id="ms-sub-top">' + subheadHTML + '</div>' +
-        '<div id="ms-foot">' + footerHTML + '</div>' +
+      '<div id="ms-p1-top">' + headerHTML + conceptHTML + '</div>' +
+      '<div id="ms-sub-top">' + subheadHTML + '</div>' +
+      '<div id="ms-foot">' + footerHTML + '</div>' +
       '</div>';
     document.body.appendChild(sandbox);
 
@@ -381,29 +461,85 @@
       const spaciousCls = rowsCount <= 6 ? ' spacious' : '';
       return (
         '<section class="a4-sheet drill-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + (theme.border || '#CBD5E1') + ';">' +
-          (pIdx === 0 ? buildHeaderHTML(roundSet, profile, theme, totalRounds) : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>코드: ' + esc(roundSet.seed) + '</span></div>') +
-          '<div class="drill-grid' + spaciousCls + '" style="grid-template-rows:repeat(' + rowsCount + ', minmax(0, 1fr));">' +
-            chunk.map(function (q) {
-              const isVert = q.drillStyle === 'vert';
-              return (
-                '<div class="drill-cell' + (isVert ? ' is-vert' : '') + '">' +
-                  '<span class="pq-num sm">' + String(q.num).padStart(2, '0') + '</span>' +
-                  '<div class="drill-body">' + (q.drillHTML || '') + '</div>' +
-                '</div>'
-              );
-            }).join('') +
-          '</div>' +
-          '<footer class="p-footer">' +
-            '<span>' + esc(roundSet.ribbonLabel || '초등 순수 연산 드릴') + ' · 코드 ' + esc(roundSet.seed) + '</span>' +
-            '<span>- ' + roundSet.roundNo + '회차 -</span>' +
-            '<span>' + esc(roundSet.title) + '</span>' +
-          '</footer>' +
+        (pIdx === 0 ? buildHeaderHTML(roundSet, profile, theme, totalRounds) : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>코드: ' + esc(roundSet.seed) + '</span></div>') +
+        '<div class="drill-grid' + spaciousCls + '" style="grid-template-rows:repeat(' + rowsCount + ', minmax(0, 1fr));">' +
+        chunk.map(function (q) {
+          const isVert = q.drillStyle === 'vert';
+          return (
+            '<div class="drill-cell' + (isVert ? ' is-vert' : '') + '">' +
+            '<span class="pq-num sm">' + String(q.num).padStart(2, '0') + '</span>' +
+            '<div class="drill-body">' + (q.drillHTML || '') + '</div>' +
+            '</div>'
+          );
+        }).join('') +
+        '</div>' +
+        '<footer class="p-footer">' +
+        '<span>' + esc(roundSet.ribbonLabel || '초등 순수 연산 드릴') + ' · 코드 ' + esc(roundSet.seed) + '</span>' +
+        '<span>- ' + roundSet.roundNo + '회차 -</span>' +
+        '<span>' + esc(roundSet.title) + '</span>' +
+        '</footer>' +
         '</section>'
       );
     }).join('');
   }
 
-  /* ---------- 원리·전략 연산 드릴 A4 렌더러 (1·2·3학년 공용 · 학습지 위 채점 지원) ---------- */
+  /* ---------- 원리·전략 연산 드릴 A4 렌더러 (1·2·3학년 시안 개편판) ---------- */
+  function renderPrincipleExampleBox(ex) {
+    if (!ex) return '';
+    if (ex.compareMode && ex.secondaryView) {
+      return (
+        '<div class="pdrill-example-box">' +
+        '<div class="pdrill-ex-head"><span class="pdrill-ex-badge">★ 예시 따라하기</span><span>' + esc(ex.expr) + ' = ' + esc(ex.answer) + ' (두 가지 방법 비교)</span></div>' +
+        '<div class="pdrill-compare-pair">' +
+        '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 1 · ' + esc(ex.primaryView.stratLabel) + '</span>' + MathBank.visuals.render(ex.primaryView.visual) + '</div>' +
+        '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 2 · ' + esc(ex.secondaryView.stratLabel) + '</span>' + MathBank.visuals.render(ex.secondaryView.visual) + '</div>' +
+        '</div>' +
+        '</div>'
+      );
+    }
+
+    const pv = ex.primaryView || {};
+    if (Array.isArray(pv.exampleCards) && pv.exampleCards.length) {
+      const leadRaw = pv.exampleLead || (ex.expr || '');
+      const leadHTML = esc(leadRaw).replace(/\n/g, '<br/>');
+      const cardsHTML = pv.exampleCards.map(function (c, idx) {
+        const tone = c.tone || 'blue';
+        const arrow = idx < pv.exampleCards.length - 1 ? '<span class="pdex-arrow">→</span>' : '';
+        return (
+          '<div class="pdex-step is-' + esc(tone) + '">' +
+            '<div class="pdex-step-title">' + esc(c.title) + '</div>' +
+            '<div class="pdex-step-body">' + formatExBody(c.body) + '</div>' +
+            (c.note ? '<div class="pdex-step-note">' + esc(c.note) + '</div>' : '') +
+          '</div>' +
+          arrow
+        );
+      }).join('');
+
+      return (
+        '<div class="pdrill-example-box is-steps">' +
+        '<div class="pdrill-ex-head">' +
+          '<span class="pdrill-ex-badge">★ 예시 따라하기</span>' +
+          '<span class="pdrill-ex-title-expr">' + esc(ex.expr) + ' = ' + esc(ex.answer) + '</span>' +
+        '</div>' +
+        '<div class="pdex-flow-row">' +
+          '<div class="pdex-lead-box">' + leadHTML + '</div>' +
+          '<div class="pdex-cards-strip">' + cardsHTML + '</div>' +
+        '</div>' +
+        '</div>'
+      );
+    }
+
+    return (
+      '<div class="pdrill-example-box">' +
+      '<div class="pdrill-ex-head"><span class="pdrill-ex-badge">★ 예시 따라하기</span><span>' + esc(ex.stratLabel) + '</span></div>' +
+      '<div class="pdrill-ex-body">' +
+      '<div class="pdrill-ex-expr">' + esc(ex.expr) + ' = ' + esc(ex.answer) + '</div>' +
+      MathBank.visuals.render(pv.visual) +
+      '</div>' +
+      '</div>'
+    );
+  }
+
   function renderPrincipleDrillPages(roundSet, profile, theme, totalRounds, prefs, roundIdx) {
     prefs = prefs || {};
     const qs = (roundSet.questions || []).map(function (q, idx) {
@@ -414,99 +550,143 @@
     const showSlotTools = !isGrading && !!prefs.enableSlotTools && Number(roundSet.roundNo || 1) === 1;
     const rIdx = Number(roundIdx || 0);
     const perPage = isCmp ? 3 : 6;
-    const chunks = [];
-    for (let i = 0; i < qs.length; i += perPage) chunks.push(qs.slice(i, i + perPage));
 
-    function renderExBox(ex) {
-      if (!ex) return '';
-      if (ex.compareMode && ex.secondaryView) {
-        return (
-          '<div class="pdrill-example-box">' +
-            '<div class="pdrill-ex-head"><span class="pdrill-ex-badge">💡 예시 따라하기</span><span>' + esc(ex.expr) + ' = ' + esc(ex.answer) + ' (두 가지 방법 비교)</span></div>' +
-            '<div class="pdrill-compare-pair">' +
-              '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 1 · ' + esc(ex.primaryView.stratLabel) + '</span>' + MathBank.visuals.render(ex.primaryView.visual) + '</div>' +
-              '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 2 · ' + esc(ex.secondaryView.stratLabel) + '</span>' + MathBank.visuals.render(ex.secondaryView.visual) + '</div>' +
-            '</div>' +
-          '</div>'
-        );
+    // 전략별로 페이지 그룹 분리 (복수 전략이어도 1쪽 = 1전략 + 일치하는 예시 보장)
+    const pageDefs = [];
+    if (isCmp) {
+      for (let i = 0; i < qs.length; i += perPage) {
+        pageDefs.push({
+          items: qs.slice(i, i + perPage),
+          isFirstOfGroup: i === 0,
+          exampleQ: i === 0 ? roundSet.exampleQuestion : null,
+          title: roundSet.title,
+          guideLine: roundSet.strategyGuide,
+          robotTip: roundSet.robotTip,
+          groupCount: qs.length
+        });
       }
-      return (
-        '<div class="pdrill-example-box">' +
-          '<div class="pdrill-ex-head"><span class="pdrill-ex-badge">💡 예시 따라하기</span><span>' + esc(ex.stratLabel) + '</span></div>' +
-          '<div class="pdrill-ex-body">' +
-            '<div class="pdrill-ex-expr">' + esc(ex.expr) + ' = ' + esc(ex.answer) + '</div>' +
-            MathBank.visuals.render(ex.primaryView.visual) +
-          '</div>' +
-        '</div>'
-      );
+    } else {
+      const groups = [];
+      const groupIdxMap = {};
+      qs.forEach(function (q) {
+        const sid = q.primaryStrategyId || 'default';
+        if (groupIdxMap[sid] == null) {
+          groupIdxMap[sid] = groups.length;
+          groups.push({ stratId: sid, items: [] });
+        }
+        groups[groupIdxMap[sid]].items.push(q);
+      });
+
+      const multiGroups = groups.length > 1;
+      groups.forEach(function (grp, gIdx) {
+        const sample = grp.items[0] || {};
+        const exMap = roundSet.exampleMap || {};
+        const exQ = exMap[grp.stratId] || (gIdx === 0 ? roundSet.exampleQuestion : null);
+        const topicObj = (sample.drillTopicId && MathBank.principleDrill && MathBank.principleDrill.getTopic)
+          ? MathBank.principleDrill.getTopic(sample.drillTopicId)
+          : null;
+        const pageTitle = multiGroups
+          ? ('[원리연산] ' + (topicObj ? topicObj.shortLabel : (roundSet.title || '')) + ' (' + (sample.stratLabel || '') + ')')
+          : roundSet.title;
+
+        for (let i = 0; i < grp.items.length; i += perPage) {
+          pageDefs.push({
+            items: grp.items.slice(i, i + perPage),
+            isFirstOfGroup: i === 0,
+            exampleQ: i === 0 ? exQ : null,
+            title: pageTitle,
+            guideLine: sample.guideLine || roundSet.strategyGuide || '',
+            robotTip: sample.robotTip || roundSet.robotTip || '',
+            groupCount: grp.items.length
+          });
+        }
+      });
     }
 
-    return chunks.map(function (chunk, pIdx) {
+    const SCAFFOLD_CLS = {
+      guide: 'is-scaf-guide',
+      practice: 'is-scaf-practice',
+      challenge: 'is-scaf-challenge'
+    };
+
+    return pageDefs.map(function (pg) {
+      const chunk = pg.items;
+      const rowsNeeded = isCmp ? Math.max(1, chunk.length) : Math.max(1, Math.ceil(chunk.length / 2));
+      const topHTML = pg.isFirstOfGroup
+        ? buildPrincipleHeaderHTML(roundSet, profile, theme, totalRounds, {
+            title: pg.title,
+            guideLine: pg.guideLine,
+            robotTip: pg.robotTip,
+            count: pg.groupCount
+          }) + renderPrincipleExampleBox(pg.exampleQ)
+        : '<div class="p-subhead"><span>' + esc(pg.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>코드: ' + esc(roundSet.seed) + '</span></div>';
+
       return (
         '<section class="a4-sheet pdrill-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + (theme.border || '#CBD5E1') + ';">' +
-          (pIdx === 0
-            ? buildHeaderHTML(roundSet, profile, theme, totalRounds) + renderExBox(roundSet.exampleQuestion)
-            : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>코드: ' + esc(roundSet.seed) + '</span></div>') +
-          '<div class="pdrill-grid' + (isCmp ? ' is-compare' : '') + '">' +
-            chunk.map(function (q) {
-              const body = (q.compareMode && q.primaryView && q.secondaryView)
-                ? '<div class="pdrill-compare-pair">' +
-                    '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 1 · ' + esc(q.primaryView.stratLabel) + '</span>' + MathBank.visuals.render(q.primaryView.visual) + '</div>' +
-                    '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 2 · ' + esc(q.secondaryView.stratLabel) + '</span>' + MathBank.visuals.render(q.secondaryView.visual) + '</div>' +
-                  '</div>'
-                : ((q.primaryView && q.primaryView.visual)
-                  ? MathBank.visuals.render(q.primaryView.visual)
-                  : (q.visual ? MathBank.visuals.render(q.visual) : ''));
+        topHTML +
+        '<div class="pdrill-grid' + (isCmp ? ' is-compare' : '') + '" style="grid-template-rows:repeat(' + rowsNeeded + ', minmax(0, 1fr));">' +
+        chunk.map(function (q) {
+          const body = (q.compareMode && q.primaryView && q.secondaryView)
+            ? '<div class="pdrill-compare-pair">' +
+              '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 1 · ' + esc(q.primaryView.stratLabel) + '</span>' + MathBank.visuals.render(q.primaryView.visual) + '</div>' +
+              '<div class="pdrill-compare-col"><span class="pdrill-compare-lbl">방법 2 · ' + esc(q.secondaryView.stratLabel) + '</span>' + MathBank.visuals.render(q.secondaryView.visual) + '</div>' +
+              '</div>'
+            : ((q.primaryView && q.primaryView.visual)
+                ? MathBank.visuals.render(q.primaryView.visual)
+                : (q.visual ? MathBank.visuals.render(q.visual) : ''));
 
-              const qIdx = q._qIdx != null ? q._qIdx : (Number(q.num || 1) - 1);
-              const slotIdx = (q._slotIdx != null) ? q._slotIdx : qIdx;
-              const isLocked = !!q._slotLocked;
-              const slotToolsHTML = showSlotTools
-                ? '<div class="pq-slot-tools" data-slot-tools="' + slotIdx + '">' +
-                    '<button type="button" class="pq-st-btn' + (isLocked ? ' is-locked' : '') + '" data-slot-act="lock" data-slot-idx="' + slotIdx + '" title="' + (isLocked ? '고정 해제' : '이 문항 고정') + '">' + (isLocked ? '🔒' : '🔓') + '</button>' +
-                    '<button type="button" class="pq-st-btn" data-slot-act="num" data-slot-idx="' + slotIdx + '" title="같은 전략 · 새 숫자로 변경">🔄</button>' +
-                    '<button type="button" class="pq-st-btn" data-slot-act="type" data-slot-idx="' + slotIdx + '" title="다른 풀이 전략으로 교체">🔀</button>' +
-                    '<button type="button" class="pq-st-btn" data-slot-act="up" data-slot-idx="' + slotIdx + '" title="위로 이동">↑</button>' +
-                    '<button type="button" class="pq-st-btn" data-slot-act="down" data-slot-idx="' + slotIdx + '" title="아래로 이동">↓</button>' +
-                    '<button type="button" class="pq-st-btn is-del" data-slot-act="del" data-slot-idx="' + slotIdx + '" title="문항 삭제">✕</button>' +
-                  '</div>'
-                : '';
+          const qIdx = q._qIdx != null ? q._qIdx : (Number(q.num || 1) - 1);
+          const slotIdx = (q._slotIdx != null) ? q._slotIdx : qIdx;
+          const isLocked = !!q._slotLocked;
+          const slotToolsHTML = showSlotTools
+            ? '<div class="pq-slot-tools" data-slot-tools="' + slotIdx + '">' +
+              '<button type="button" class="pq-st-btn' + (isLocked ? ' is-locked' : '') + '" data-slot-act="lock" data-slot-idx="' + slotIdx + '" title="' + (isLocked ? '고정 해제' : '이 문항 고정') + '">' + (isLocked ? '🔒' : '🔓') + '</button>' +
+              '<button type="button" class="pq-st-btn" data-slot-act="num" data-slot-idx="' + slotIdx + '" title="같은 전략 · 새 숫자로 변경">🔄</button>' +
+              '<button type="button" class="pq-st-btn" data-slot-act="type" data-slot-idx="' + slotIdx + '" title="다른 풀이 전략으로 교체">🔀</button>' +
+              '<button type="button" class="pq-st-btn" data-slot-act="up" data-slot-idx="' + slotIdx + '" title="위로 이동">↑</button>' +
+              '<button type="button" class="pq-st-btn" data-slot-act="down" data-slot-idx="' + slotIdx + '" title="아래로 이동">↓</button>' +
+              '<button type="button" class="pq-st-btn is-del" data-slot-act="del" data-slot-idx="' + slotIdx + '" title="문항 삭제">✕</button>' +
+              '</div>'
+            : '';
 
-              const gradeSlotKey = 'r' + rIdx + '_q' + qIdx;
-              const gradeMark = isGrading && prefs.gradingMarks ? (prefs.gradingMarks[gradeSlotKey] || '') : '';
-              const gradeCls = isGrading
-                ? (' pq-grade-card' + (gradeMark === 'wrong' ? ' is-grade-wrong' : gradeMark === 'unsure' ? ' is-grade-unsure' : ''))
-                : '';
-              const gradeAttr = isGrading ? (' data-slot-key="' + gradeSlotKey + '"') : '';
-              const gradeBadgeHTML = isGrading
-                ? '<span class="pq-grade-badge">' + (gradeMark === 'wrong' ? '✕ 틀림' : gradeMark === 'unsure' ? '△ 아리송' : '') + '</span>'
-                : '';
-              const ansText = q.answerDisplay != null && q.answerDisplay !== ''
-                ? String(q.answerDisplay)
-                : String(q.answer != null ? q.answer : '');
-              const gradeAnsHTML = (isGrading && prefs.gradingShowAnswers)
-                ? '<span class="pq-grade-ans">정답 ' + esc(ansText) + '</span>'
-                : '';
+          const gradeSlotKey = 'r' + rIdx + '_q' + qIdx;
+          const gradeMark = isGrading && prefs.gradingMarks ? (prefs.gradingMarks[gradeSlotKey] || '') : '';
+          const gradeCls = isGrading
+            ? (' pq-grade-card' + (gradeMark === 'wrong' ? ' is-grade-wrong' : gradeMark === 'unsure' ? ' is-grade-unsure' : ''))
+            : '';
+          const gradeAttr = isGrading ? (' data-slot-key="' + gradeSlotKey + '"') : '';
+          const gradeBadgeHTML = isGrading
+            ? '<span class="pq-grade-badge">' + (gradeMark === 'wrong' ? '✕ 틀림' : gradeMark === 'unsure' ? '△ 아리송' : '') + '</span>'
+            : '';
+          const ansText = q.answerDisplay != null && q.answerDisplay !== ''
+            ? String(q.answerDisplay)
+            : String(q.answer != null ? q.answer : '');
+          const gradeAnsHTML = (isGrading && prefs.gradingShowAnswers)
+            ? '<span class="pq-grade-ans">정답 ' + esc(ansText) + '</span>'
+            : '';
 
-              return (
-                '<article class="pdrill-card' + (isLocked ? ' is-slot-locked' : '') + gradeCls + '"' + gradeAttr + '>' +
-                  slotToolsHTML +
-                  gradeBadgeHTML +
-                  gradeAnsHTML +
-                  '<div class="pdrill-card-hd">' +
-                    '<div class="pdrill-card-left"><span class="pq-num sm">' + String(q.num).padStart(2, '0') + '</span><span class="pdrill-expr">' + esc(q.expr) + '</span></div>' +
-                    '<span class="pdrill-strat-tag">' + esc(q.stratLabel) + '</span>' +
-                  '</div>' +
-                  '<div class="pdrill-card-body">' + body + '</div>' +
-                '</article>'
-              );
-            }).join('') +
-          '</div>' +
-          '<footer class="p-footer">' +
-            '<span>' + esc(roundSet.ribbonLabel || '원리·전략 연산 드릴') + ' · 코드 ' + esc(roundSet.seed) + '</span>' +
-            '<span>- ' + roundSet.roundNo + '회차 -</span>' +
-            '<span>' + esc(roundSet.title) + '</span>' +
-          '</footer>' +
+          const rightTagText = (!isCmp && q.scaffoldLabel) ? q.scaffoldLabel : (q.stratLabel || '');
+          const rightTagCls = (!isCmp && q.scaffold && SCAFFOLD_CLS[q.scaffold]) ? SCAFFOLD_CLS[q.scaffold] : '';
+
+          return (
+            '<article class="pdrill-card' + (isLocked ? ' is-slot-locked' : '') + gradeCls + '"' + gradeAttr + '>' +
+            slotToolsHTML +
+            gradeBadgeHTML +
+            gradeAnsHTML +
+            '<div class="pdrill-card-hd">' +
+            '<div class="pdrill-card-left"><span class="pq-num sm">' + String(q.num).padStart(2, '0') + '</span><span class="pdrill-expr">' + esc(q.expr) + '</span></div>' +
+            '<span class="pdrill-strat-tag ' + rightTagCls + '">' + esc(rightTagText) + '</span>' +
+            '</div>' +
+            '<div class="pdrill-card-body">' + body + '</div>' +
+            '</article>'
+          );
+        }).join('') +
+        '</div>' +
+        '<footer class="p-footer">' +
+        '<span>' + esc(roundSet.ribbonLabel || '원리·전략 집중 드릴') + ' · 코드 ' + esc(roundSet.seed) + '</span>' +
+        '<span>- ' + roundSet.roundNo + '회차 -</span>' +
+        '<span>' + esc(pg.title || roundSet.title) + '</span>' +
+        '</footer>' +
         '</section>'
       );
     }).join('');
@@ -549,15 +729,15 @@
 
       return (
         '<section class="a4-sheet workbook-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + theme.border + ';">' +
-          (pIdx === 0
-            ? headerHTML + conceptHTML
-            : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' · ' + roundSet.roundNo + '회차 (' + rangeLabel + ')</span><span>코드 ' + esc(roundSet.seed) + '</span></div>') +
-          '<div class="p-questions-body' + fillCls + '">' + bodyHTML + '</div>' +
-          '<footer class="p-footer">' +
-            '<span>초등 ' + resolveRoundGrade(roundSet, profile) + '학년 수학 학습지 · 코드 ' + esc(roundSet.seed) + '</span>' +
-            '<span>- ' + (pIdx + 1) + ' / ' + pages.length + ' -</span>' +
-            '<span>' + esc(roundSet.title) + '</span>' +
-          '</footer>' +
+        (pIdx === 0
+          ? headerHTML + conceptHTML
+          : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' · ' + roundSet.roundNo + '회차 (' + rangeLabel + ')</span><span>코드 ' + esc(roundSet.seed) + '</span></div>') +
+        '<div class="p-questions-body' + fillCls + '">' + bodyHTML + '</div>' +
+        '<footer class="p-footer">' +
+        '<span>초등 ' + resolveRoundGrade(roundSet, profile) + '학년 수학 학습지 · 코드 ' + esc(roundSet.seed) + '</span>' +
+        '<span>- ' + (pIdx + 1) + ' / ' + pages.length + ' -</span>' +
+        '<span>' + esc(roundSet.title) + '</span>' +
+        '</footer>' +
         '</section>'
       );
     }).join('');
@@ -578,20 +758,20 @@
             const q = r.questions[i];
             return '<td>' + (q ? esc(q.answerDisplay || q.answer) : '-') + '</td>';
           }).join('') +
-        '</tr>';
+          '</tr>';
       }
       html +=
         '<section class="a4-sheet answer-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';">' +
-          '<div class="ans-header">' +
-            '<div><h2>[정답지] ' + esc(first.title) + ' (1회차 ~ ' + rounds.length + '회차)</h2>' +
-            '<p>회차별 ' + first.questions.length + '문항 · 빠른 채점용 통합 정답표</p></div>' +
-            '<span class="ans-date">' + formatToday() + '</span>' +
-          '</div>' +
-          '<table class="ans-matrix">' +
-            '<thead><tr><th>번호</th>' + rounds.map(function (r) { return '<th>' + r.roundNo + '회차</th>'; }).join('') + '</tr></thead>' +
-            '<tbody>' + rowsHTML + '</tbody>' +
-          '</table>' +
-          '<footer class="p-footer"><span>빠른 채점 정답지</span><span>정답표</span><span>' + esc(first.title) + '</span></footer>' +
+        '<div class="ans-header">' +
+        '<div><h2>[정답지] ' + esc(first.title) + ' (1회차 ~ ' + rounds.length + '회차)</h2>' +
+        '<p>회차별 ' + first.questions.length + '문항 · 빠른 채점용 통합 정답표</p></div>' +
+        '<span class="ans-date">' + formatToday() + '</span>' +
+        '</div>' +
+        '<table class="ans-matrix">' +
+        '<thead><tr><th>번호</th>' + rounds.map(function (r) { return '<th>' + r.roundNo + '회차</th>'; }).join('') + '</tr></thead>' +
+        '<tbody>' + rowsHTML + '</tbody>' +
+        '</table>' +
+        '<footer class="p-footer"><span>빠른 채점 정답지</span><span>정답표</span><span>' + esc(first.title) + '</span></footer>' +
         '</section>';
     } else {
       const qs = first.questions || [];
@@ -607,31 +787,31 @@
 
       html +=
         '<section class="a4-sheet answer-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';">' +
-          '<div class="ans-header">' +
-            '<div><h2>[' + (isPureDrill ? '정답지' : '정답 및 엄마표 해설지') + '] ' + esc(first.title) + ' · ' + first.roundNo + '회차</h2>' +
-            '<p>' + esc(first.subtitle) + ' · 코드 ' + esc(first.seed) + '</p></div>' +
-            '<span class="ans-date">' + formatToday() + '</span>' +
-          '</div>' +
-          '<div class="ans-quick-grid">' +
-            qs.map(function (q) {
-              const lvl = MathBank.curriculum.getLevel(q.level);
-              return (
-                '<div class="aq-cell">' +
-                  '<span class="aq-num" style="background:' + ((isPureDrill || first.isPrincipleDrill) ? theme.soft : lvl.soft) + ';color:' + ((isPureDrill || first.isPrincipleDrill) ? theme.dark : lvl.dark) + ';">' + String(q.num).padStart(2, '0') + '</span>' +
-                  '<span class="aq-val">' + esc(q.answerDisplay || q.answer) + '</span>' +
-                '</div>'
-              );
-            }).join('') +
-          '</div>' +
-          (firstPageExplain.length
-            ? '<div class="ans-explain-section">' +
-                '<h3>📝 ' + (first.isPrincipleDrill ? '원리·전략 풀이 해설 & 엄마표 지도 팁' : (prefs.explainMode === 'all' ? '전체 문항 단계별 해설 & 지도 팁' : '응용 · ★심화 단계별 해설 & 엄마표 지도 팁')) + '</h3>' +
-                '<div class="ans-explain-list">' +
-                  firstPageExplain.map(function (q) { return renderExplainItem(q, null); }).join('') +
-                '</div>' +
-              '</div>'
-            : '') +
-          '<footer class="p-footer"><span>코드 ' + esc(first.seed) + '</span><span>정답지</span><span>' + esc(first.title) + '</span></footer>' +
+        '<div class="ans-header">' +
+        '<div><h2>[' + (isPureDrill ? '정답지' : '정답 및 엄마표 해설지') + '] ' + esc(first.title) + ' · ' + first.roundNo + '회차</h2>' +
+        '<p>' + esc(first.subtitle) + ' · 코드 ' + esc(first.seed) + '</p></div>' +
+        '<span class="ans-date">' + formatToday() + '</span>' +
+        '</div>' +
+        '<div class="ans-quick-grid">' +
+        qs.map(function (q) {
+          const lvl = MathBank.curriculum.getLevel(q.level);
+          return (
+            '<div class="aq-cell">' +
+            '<span class="aq-num" style="background:' + ((isPureDrill || first.isPrincipleDrill) ? theme.soft : lvl.soft) + ';color:' + ((isPureDrill || first.isPrincipleDrill) ? theme.dark : lvl.dark) + ';">' + String(q.num).padStart(2, '0') + '</span>' +
+            '<span class="aq-val">' + esc(q.answerDisplay || q.answer) + '</span>' +
+            '</div>'
+          );
+        }).join('') +
+        '</div>' +
+        (firstPageExplain.length
+          ? '<div class="ans-explain-section">' +
+            '<h3>📝 ' + (first.isPrincipleDrill ? '원리·전략 풀이 해설 & 엄마표 지도 팁' : (prefs.explainMode === 'all' ? '전체 문항 단계별 해설 & 지도 팁' : '응용 · ★심화 단계별 해설 & 엄마표 지도 팁')) + '</h3>' +
+            '<div class="ans-explain-list">' +
+            firstPageExplain.map(function (q) { return renderExplainItem(q, null); }).join('') +
+            '</div>' +
+            '</div>'
+          : '') +
+        '<footer class="p-footer"><span>코드 ' + esc(first.seed) + '</span><span>정답지</span><span>' + esc(first.title) + '</span></footer>' +
         '</section>';
 
       const perExtra = 10;
@@ -639,11 +819,11 @@
         const chunk = overflowExplain.slice(i, i + perExtra);
         html +=
           '<section class="a4-sheet answer-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';">' +
-            '<div class="p-subhead"><span>[상세 해설 계속] ' + esc(first.title) + ' · ' + first.roundNo + '회차</span><span>코드 ' + esc(first.seed) + '</span></div>' +
-            '<div class="ans-explain-list">' +
-              chunk.map(function (q) { return renderExplainItem(q, null); }).join('') +
-            '</div>' +
-            '<footer class="p-footer"><span>코드 ' + esc(first.seed) + '</span><span>상세 해설</span><span>' + esc(first.title) + '</span></footer>' +
+          '<div class="p-subhead"><span>[상세 해설 계속] ' + esc(first.title) + ' · ' + first.roundNo + '회차</span><span>코드 ' + esc(first.seed) + '</span></div>' +
+          '<div class="ans-explain-list">' +
+          chunk.map(function (q) { return renderExplainItem(q, null); }).join('') +
+          '</div>' +
+          '<footer class="p-footer"><span>코드 ' + esc(first.seed) + '</span><span>상세 해설</span><span>' + esc(first.title) + '</span></footer>' +
           '</section>';
       }
     }
@@ -660,11 +840,11 @@
         const chunk = hardNotes.slice(i, i + perPage);
         html +=
           '<section class="a4-sheet answer-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';">' +
-            '<div class="p-subhead"><span>[응용·심화 단계별 해설] ' + esc(first.title) + '</span><span>' + (Math.floor(i / perPage) + 1) + '쪽</span></div>' +
-            '<div class="ans-explain-list">' +
-              chunk.map(function (item) { return renderExplainItem(item.q, item.roundNo); }).join('') +
-            '</div>' +
-            '<footer class="p-footer"><span>엄마표 단계별 해설</span><span>해설 ' + (Math.floor(i / perPage) + 1) + '</span><span>' + esc(first.title) + '</span></footer>' +
+          '<div class="p-subhead"><span>[응용·심화 단계별 해설] ' + esc(first.title) + '</span><span>' + (Math.floor(i / perPage) + 1) + '쪽</span></div>' +
+          '<div class="ans-explain-list">' +
+          chunk.map(function (item) { return renderExplainItem(item.q, item.roundNo); }).join('') +
+          '</div>' +
+          '<footer class="p-footer"><span>엄마표 단계별 해설</span><span>해설 ' + (Math.floor(i / perPage) + 1) + '</span><span>' + esc(first.title) + '</span></footer>' +
           '</section>';
       }
     }
@@ -680,14 +860,14 @@
       : ((q.variant ? (lvl.name + '변형') : lvl.name) + (q.misconception ? ' · 오개념' : '') + (uObj ? (' · ' + uObj.semester + ' ' + uObj.num + '단원') : ''));
     return (
       '<div class="ae-item">' +
-        '<div class="ae-top">' +
-          '<span class="ae-badge" style="background:' + lvl.soft + ';color:' + lvl.dark + ';">' +
-            (roundNo ? roundNo + '회 ' : '') + q.num + '번 · ' + esc(tagText) +
-          '</span>' +
-          '<span class="ae-ans">정답: <b>' + esc(q.answerDisplay || q.answer) + '</b></span>' +
-        '</div>' +
-        '<div class="ae-exp">' + (q.explanation || '') + '</div>' +
-        (q.parentTip ? '<div class="ae-tip">💬 <b>지도 팁:</b> ' + esc(q.parentTip) + '</div>' : '') +
+      '<div class="ae-top">' +
+      '<span class="ae-badge" style="background:' + lvl.soft + ';color:' + lvl.dark + ';">' +
+      (roundNo ? roundNo + '회 ' : '') + q.num + '번 · ' + esc(tagText) +
+      '</span>' +
+      '<span class="ae-ans">정답: <b>' + esc(q.answerDisplay || q.answer) + '</b></span>' +
+      '</div>' +
+      '<div class="ae-exp">' + (q.explanation || '') + '</div>' +
+      (q.parentTip ? '<div class="ae-tip">💬 <b>지도 팁:</b> ' + esc(q.parentTip) + '</div>' : '') +
       '</div>'
     );
   }

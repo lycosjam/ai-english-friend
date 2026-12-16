@@ -1,5 +1,7 @@
 /* =========================================================
    css/visuals-drill.css · 원리·전략 연산 드릴 도판 & A4 조판 & 2단계 인앱 풀이 스타일
+   - [개편] 로봇 코치 SVG + 말풍선 헤더 · 가로 3~4단계 예시 박스 · 3단계 스캐폴딩 배지
+   - [개편] 교차선 없는 색깔 정렬 줄 · 어림수 곡선 화살표 · 큼직한 연필 필기 빈칸 · 하단 최종식
    ========================================================= */
 
 .dr-mode-switch { margin-bottom: 10px; }
@@ -58,6 +60,7 @@
   color: #FFFFFF;
 }
 
+/* ---------- 공용 도판 & 연필 필기 빈칸 ---------- */
 .vd-box {
   display: flex;
   flex-direction: column;
@@ -81,26 +84,50 @@
   color: #0F172A;
   font-variant-numeric: tabular-nums;
 }
+.vd-final-eq {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 2px;
+  font-size: 14px;
+  font-weight: 900;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
 .vd-blank {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 30px;
-  height: 24px;
-  padding: 0 5px;
-  border: 1.6px dashed #64748B;
-  border-radius: 5px;
+  min-width: 34px;
+  height: 26px;
+  padding: 0 6px;
+  border: 1.7px dashed #64748B;
+  border-radius: 6px;
   background: #FFFFFF;
   font-size: 13.5px;
   font-weight: 900;
   color: #1D4ED8;
 }
+.vd-blank.is-op-blue { border-color: #60A5FA; background: #FAFDFE; }
+.vd-blank.is-op-orange { border-color: #FB923C; background: #FFFCF9; }
+.vd-blank.is-op-green { border-color: #34D399; background: #F8FEFB; }
+.vd-blank.is-op-purple { border-color: #A78BFA; background: #FDFBFF; }
 .vd-blank.is-ans {
-  min-width: 34px;
+  min-width: 38px;
   border-style: solid;
-  border-color: #059669;
+  border-color: #10B981;
   background: #ECFDF5;
   color: #047857;
+}
+.vd-blank.is-final-box {
+  min-width: 40px;
+  height: 28px;
+  border-style: solid;
+  border-width: 1.8px;
+  border-color: #94A3B8;
+  background: #FFFFFF;
+  color: #0F172A;
 }
 .vd-blank.is-solved {
   border-style: solid;
@@ -108,11 +135,30 @@
   background: #EFF6FF;
   color: #1D4ED8;
 }
-.vd-blank.is-solved.is-ans {
+.vd-blank.is-solved.is-ans,
+.vd-blank.is-solved.is-final-box {
   border-color: #059669;
   background: #D1FAE5;
   color: #065F46;
 }
+
+.vd-num-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 30px;
+  height: 24px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 13px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  border: 1.3px solid transparent;
+}
+.vd-num-chip.is-blue { background: #EFF6FF; border-color: #93C5FD; color: #1D4ED8; }
+.vd-num-chip.is-orange { background: #FFF7ED; border-color: #FDBA74; color: #C2410C; }
+.vd-num-chip.is-purple { background: #F5F3FF; border-color: #C4B5FD; color: #6D28D9; }
+.vd-num-chip.is-green { background: #ECFDF5; border-color: #6EE7B7; color: #047857; }
 
 .vd-pst-steps, .vd-raf-wrap {
   display: flex;
@@ -121,14 +167,48 @@
   gap: 5px;
   width: 100%;
 }
+.vd-pst-steps.is-aligned {
+  align-items: center;
+}
 .vd-step-row {
   display: flex;
   align-items: center;
-  gap: 5px;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px;
   font-size: 13px;
   font-weight: 800;
   color: #1E293B;
+  font-variant-numeric: tabular-nums;
 }
+.vd-row-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 48px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 11px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+.vd-row-pill.is-blue { background: #DBEAFE; color: #1D4ED8; }
+.vd-row-pill.is-orange { background: #FFEDD5; color: #C2410C; }
+.vd-row-pill.is-green { background: #D1FAE5; color: #047857; }
+.vd-row-pill.is-purple { background: #EDE9FE; color: #6D28D9; }
+
+.vd-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex-shrink: 0;
+}
+.vd-dot.is-blue { background: #3B82F6; }
+.vd-dot.is-orange { background: #F97316; }
+.vd-dot.is-green { background: #10B981; }
+.vd-dot.is-purple { background: #8B5CF6; }
+
 .vd-tag {
   display: inline-flex;
   align-items: center;
@@ -141,6 +221,82 @@
 .vd-tag.is-purple { background: #EDE9FE; color: #6D28D9; }
 .vd-tag.is-blue { background: #DBEAFE; color: #1D4ED8; }
 .vd-tag.is-orange { background: #FFEDD5; color: #C2410C; }
+
+.vd-borrow-pill {
+  font-size: 11px;
+  font-weight: 800;
+  color: #92400E;
+  background: #FEF3C7;
+  border: 1px solid #FCD34D;
+  border-radius: 999px;
+  padding: 2px 9px;
+}
+
+/* ---------- 어림수 보정하기 (시안 곡선 화살표 레이아웃) ---------- */
+.vd-raf-wrap.is-v2 {
+  align-items: center;
+  gap: 5px;
+}
+.vd-raf-top {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 13.5px;
+  font-weight: 900;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
+.vd-raf-to {
+  color: #3B82F6;
+  font-weight: 900;
+}
+.vd-raf-round-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 34px;
+  height: 24px;
+  padding: 0 7px;
+  border-radius: 6px;
+  background: #EFF6FF;
+  border: 1.8px solid #3B82F6;
+  color: #1D4ED8;
+  font-size: 13px;
+  font-weight: 900;
+}
+.vd-raf-delta {
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #1D4ED8;
+}
+.vd-raf-body {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 3px;
+}
+.vd-raf-arrow-svg {
+  width: 20px;
+  height: 24px;
+  flex-shrink: 0;
+  margin-top: -4px;
+}
+.vd-raf-rows {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 5px;
+}
+.vd-raf-rows .vd-step-row {
+  justify-content: flex-start;
+}
+.vd-raf-inline-tip {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #C2410C;
+  margin-left: 2px;
+}
 .vd-raf-pill {
   background: #EEF2FF;
   border: 1.5px solid #818CF8;
@@ -152,17 +308,18 @@
 }
 .vd-mini-tip { font-size: 11px; font-weight: 700; color: #64748B; }
 
+/* ---------- 부분합/부분곱 세로셈 ---------- */
 .vd-psv-wrap {
   background: #F8FAFC;
   border: 1.5px solid #CBD5E1;
   border-radius: 10px;
-  padding: 8px 12px;
+  padding: 7px 12px;
   width: auto;
 }
 .vd-psv-grid { display: flex; flex-direction: column; gap: 4px; }
 .vd-psv-row {
   display: grid;
-  grid-template-columns: 16px 54px auto;
+  grid-template-columns: 16px 58px auto;
   align-items: center;
   gap: 6px;
 }
@@ -172,10 +329,12 @@
   margin-bottom: 2px;
 }
 .vd-psv-op { font-size: 15px; font-weight: 900; color: #334155; text-align: center; }
-.vd-psv-num { font-size: 18px; font-weight: 900; color: #0F172A; text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; }
-.vd-psv-box { width: 52px; height: 24px; }
+.vd-psv-num { font-size: 17px; font-weight: 900; color: #0F172A; text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; }
+.vd-psv-box { width: 56px; height: 24px; }
 .vd-psv-note { font-size: 11px; font-weight: 800; color: #64748B; white-space: nowrap; }
+.vd-psv-note.is-ans { color: #047857; }
 
+/* ---------- 100수표 ---------- */
 .vd-hcw-guide {
   font-size: 11.5px;
   font-weight: 900;
@@ -191,43 +350,237 @@
 .vd-hcw-table td.is-end-blank { background: #ECFDF5; border: 1.8px dashed #059669; color: #059669; font-weight: 900; }
 .vd-hcw-table td.is-end-solved { background: #D1FAE5; border: 1.8px solid #059669; color: #065F46; font-weight: 900; }
 
-/* A4 원리·전략 드릴 페이지 조판 (.pdrill-sheet) */
-.pdrill-example-box {
-  background: #F5F3FF;
-  border: 1.6px solid #A78BFA;
+/* =========================================================
+   A4 원리·전략 집중 드릴 헤더 · 로봇 코치 · 가로 4단계 예시 박스
+   ========================================================= */
+.pdrill-hero-header {
+  margin-bottom: 2.8mm !important;
+}
+.pdrill-hero-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 3.5mm;
+  padding: 2.4mm 1.2mm 2.2mm;
+  background: linear-gradient(180deg, var(--t-soft, #EEF2FF) 0%, #FFFFFF 100%);
+}
+.pdrill-hero-left {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.3mm;
+}
+.pdrill-guide-banner {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  background: #FEF9C3;
+  border: 1px solid #FDE047;
+  color: #854D0E;
+  font-size: 8.3pt;
+  font-weight: 800;
+  padding: 0.9mm 2.6mm;
+  border-radius: 5px;
+  line-height: 1.25;
+}
+.pdrill-hero-coach {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+}
+.pdrill-speech-bubble {
+  position: relative;
+  background: #FFFFFF;
+  border: 1.3px solid #93C5FD;
   border-radius: 8px;
-  padding: 2.8mm 3.5mm;
-  margin-bottom: 3mm;
+  padding: 1.6mm 2.6mm;
+  font-size: 7.9pt;
+  font-weight: 800;
+  color: #1E3A8A;
+  line-height: 1.32;
+  text-align: center;
+  box-shadow: 0 1px 3px rgba(37, 99, 235, 0.08);
+}
+.pdrill-speech-bubble::after {
+  content: '';
+  position: absolute;
+  right: -5px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 0;
+  height: 0;
+  border-top: 4px solid transparent;
+  border-bottom: 4px solid transparent;
+  border-left: 5px solid #93C5FD;
+}
+.pdrill-robot-svg {
+  width: 14.5mm;
+  height: 15.5mm;
+  flex-shrink: 0;
+  display: block;
+}
+.pdrill-meta-bar {
+  padding: 1.6mm 1.2mm !important;
+}
+.pdrill-inline-score {
+  margin-left: auto;
+  font-size: 9.5pt;
+  font-weight: 800;
+  color: #DC2626;
+}
+.pdrill-score-line {
+  display: inline-block;
+  width: 13mm;
+  border-bottom: 1.3px solid #EF4444;
+  vertical-align: -1px;
+}
+
+/* 가로 3~4단계 예시 따라하기 박스 */
+.pdrill-example-box {
+  background: #F8F7FF;
+  border: 1.5px solid #A78BFA;
+  border-radius: 8px;
+  padding: 2.2mm 3mm;
+  margin-bottom: 2.8mm;
+  flex-shrink: 0;
 }
 .pdrill-ex-head {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  margin-bottom: 1.8mm;
-  font-size: 9.5pt;
+  gap: 2.4mm;
+  margin-bottom: 1.6mm;
+  font-size: 9pt;
   font-weight: 900;
   color: #4C1D95;
 }
-.pdrill-ex-badge { background: #6D28D9; color: #FFFFFF; padding: 0.6mm 2.4mm; border-radius: 999px; font-size: 8.5pt; }
+.pdrill-ex-badge {
+  background: #6D28D9;
+  color: #FFFFFF;
+  padding: 0.5mm 2.3mm;
+  border-radius: 999px;
+  font-size: 8pt;
+}
+.pdrill-ex-title-expr {
+  font-size: 9.5pt;
+  font-weight: 900;
+  color: #1E1B4B;
+  font-variant-numeric: tabular-nums;
+}
 .pdrill-ex-body { display: flex; align-items: center; justify-content: center; gap: 5mm; }
 .pdrill-ex-expr { font-size: 13pt; font-weight: 900; color: #1E1B4B; white-space: nowrap; }
 
+.pdex-flow-row {
+  display: flex;
+  align-items: stretch;
+  gap: 2.2mm;
+}
+.pdex-lead-box {
+  flex: 0 0 auto;
+  min-width: 24mm;
+  max-width: 38mm;
+  background: #EFF6FF;
+  border: 1px solid #BFDBFE;
+  border-radius: 6px;
+  padding: 1.5mm 2.2mm;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-size: 8pt;
+  font-weight: 900;
+  color: #1E3A8A;
+  line-height: 1.3;
+  font-variant-numeric: tabular-nums;
+}
+.pdex-cards-strip {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 1.3mm;
+}
+.pdex-step {
+  flex: 1 1 0;
+  min-width: 0;
+  background: #FFFFFF;
+  border: 1.4px solid #CBD5E1;
+  border-radius: 7px;
+  padding: 1.4mm 1.8mm;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.9mm;
+  text-align: center;
+}
+.pdex-step.is-purple { border-color: #C4B5FD; background: #FDFBFF; }
+.pdex-step.is-blue { border-color: #93C5FD; background: #F7FBFF; }
+.pdex-step.is-orange { border-color: #FDBA74; background: #FFFBF7; }
+.pdex-step.is-green { border-color: #6EE7B7; background: #F5FEFA; }
+
+.pdex-step-title {
+  font-size: 7.4pt;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.pdex-step.is-purple .pdex-step-title { color: #6D28D9; }
+.pdex-step.is-blue .pdex-step-title { color: #1D4ED8; }
+.pdex-step.is-orange .pdex-step-title { color: #C2410C; }
+.pdex-step.is-green .pdex-step-title { color: #047857; }
+
+.pdex-step-body {
+  font-size: 8.6pt;
+  font-weight: 900;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.25;
+}
+.pdex-val {
+  display: inline-block;
+  padding: 0.2mm 1.5mm;
+  border-radius: 4px;
+  border: 1.2px solid #3B82F6;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-weight: 900;
+}
+.pdex-step.is-orange .pdex-val { border-color: #F97316; background: #FFF7ED; color: #C2410C; }
+.pdex-step.is-green .pdex-val { border-color: #10B981; background: #ECFDF5; color: #047857; }
+.pdex-step.is-purple .pdex-val { border-color: #8B5CF6; background: #F5F3FF; color: #6D28D9; }
+
+.pdex-step-note {
+  font-size: 6.8pt;
+  font-weight: 700;
+  color: #64748B;
+  line-height: 1.15;
+}
+.pdex-arrow {
+  align-self: center;
+  font-size: 9pt;
+  font-weight: 900;
+  color: #94A3B8;
+  flex-shrink: 0;
+}
+
+/* ---------- 6문항 2×3 카드 그리드 & 스캐폴딩 배지 ---------- */
 .pdrill-grid {
-  flex: 1;
+  flex: 1 1 auto;
   min-height: 0;
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 3mm 4mm;
+  gap: 2.6mm 3.6mm;
 }
-.pdrill-grid.is-compare { grid-template-columns: 1fr; gap: 3.2mm; }
+.pdrill-grid.is-compare { grid-template-columns: 1fr; gap: 3mm; }
 .pdrill-card {
   position: relative;
   border: 1.2px solid #CBD5E1;
-  border-radius: 7px;
-  padding: 2.5mm 3mm;
+  border-radius: 8px;
+  padding: 2mm 2.8mm;
   display: flex;
   flex-direction: column;
-  gap: 1.8mm;
+  gap: 1.2mm;
   background: #FFFFFF;
   overflow: hidden;
 }
@@ -240,20 +593,36 @@
   justify-content: space-between;
   gap: 2mm;
   border-bottom: 1px dashed #E2E8F0;
-  padding-bottom: 1.2mm;
+  padding-bottom: 1.1mm;
+  flex-shrink: 0;
 }
 .pdrill-card-left { display: flex; align-items: center; gap: 2mm; }
 .pdrill-expr { font-size: 12pt; font-weight: 900; color: #0F172A; font-variant-numeric: tabular-nums; }
 .pdrill-strat-tag {
-  font-size: 8pt;
+  font-size: 7.5pt;
   font-weight: 800;
   color: #4338CA;
   background: #EEF2FF;
-  padding: 0.6mm 2mm;
+  padding: 0.5mm 2mm;
   border-radius: 999px;
   white-space: nowrap;
 }
-.pdrill-card-body { flex: 1; display: flex; align-items: center; justify-content: center; }
+.pdrill-strat-tag.is-scaf-guide {
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border: 1px solid #BFDBFE;
+}
+.pdrill-strat-tag.is-scaf-practice {
+  background: #ECFDF5;
+  color: #047857;
+  border: 1px solid #A7F3D0;
+}
+.pdrill-strat-tag.is-scaf-challenge {
+  background: #FEF3C7;
+  color: #B45309;
+  border: 1px solid #FDE68A;
+}
+.pdrill-card-body { flex: 1 1 auto; min-height: 0; display: flex; align-items: center; justify-content: center; }
 
 .pdrill-compare-pair { width: 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 3mm; align-items: stretch; }
 .pdrill-compare-col {
@@ -285,8 +654,6 @@
 .ia-q-visual .ia-compare-pair .vd-svg {
   max-width: 260px;
 }
-
-/* 인앱풀기 비교 모드 반응형 */
 .ia-q-visual .ia-compare-pair {
   gap: 8px;
 }
@@ -296,40 +663,53 @@
   }
 }
 
-.a4-sheet .vd-box { gap: 1.2mm; }
+/* =========================================================
+   A4 인쇄 전용 정밀 크기 보정 (6문항 1쪽 완벽 수납 + 큰 필기 빈칸)
+   ========================================================= */
+.a4-sheet .vd-box { gap: 1.1mm; }
 .a4-sheet .vd-pst-steps,
-.a4-sheet .vd-raf-wrap { gap: 0.9mm; }
-.a4-sheet .vd-dtf-svg { max-height: 21mm; }
-.a4-sheet .vd-tsb-svg { max-height: 24mm; }
-.a4-sheet .vd-pst-svg { max-height: 16mm; }
-.a4-sheet .vd-jnl-svg { max-height: 23mm; }
-.a4-sheet .vd-asg-svg { max-height: 26mm; }
-.a4-sheet .vd-amb-svg { max-height: 22mm; }
-.a4-sheet .vd-dgt-svg { max-height: 23mm; }
-.a4-sheet .vd-ftri-svg { max-height: 24mm; }
-.a4-sheet .vd-eq-line { font-size: 9.8pt; }
-.a4-sheet .vd-step-row { font-size: 8.8pt; line-height: 1.15; }
-.a4-sheet .vd-blank { min-width: 7.2mm; height: 5.2mm; font-size: 9.2pt; }
-.a4-sheet .vd-pst-steps .vd-blank { min-width: 6.8mm; height: 4.8mm; font-size: 8.8pt; }
-.a4-sheet .vd-hcw-table td { width: 5.6mm; height: 4.8mm; font-size: 8pt; }
+.a4-sheet .vd-raf-wrap { gap: 1mm; }
+.a4-sheet .vd-dtf-svg { max-height: 20mm; }
+.a4-sheet .vd-tsb-svg { max-height: 26mm; }
+.a4-sheet .vd-pst-svg { max-height: 15.5mm; }
+.a4-sheet .vd-pst-svg.is-3d { max-height: 13mm; }
+.a4-sheet .vd-jnl-svg { max-height: 24mm; }
+.a4-sheet .vd-asg-svg { max-height: 24mm; }
+.a4-sheet .vd-amb-svg { max-height: 21mm; }
+.a4-sheet .vd-dgt-svg { max-height: 22mm; }
+.a4-sheet .vd-ftri-svg { max-height: 23mm; }
+
+.a4-sheet .vd-eq-line { font-size: 9.6pt; }
+.a4-sheet .vd-final-eq { font-size: 10.5pt; gap: 1.5mm; margin-top: 0.8mm; }
+.a4-sheet .vd-step-row { font-size: 8.6pt; line-height: 1.15; gap: 1.1mm; }
+.a4-sheet .vd-row-pill { min-width: 12mm; padding: 0.4mm 1.6mm; font-size: 7.4pt; border-radius: 4px; }
+.a4-sheet .vd-dot { width: 2mm; height: 2mm; }
+.a4-sheet .vd-num-chip { min-width: 7.6mm; height: 5.4mm; padding: 0 1.4mm; font-size: 8.6pt; border-radius: 4px; }
+.a4-sheet .vd-blank { min-width: 8.6mm; height: 5.6mm; padding: 0 1.2mm; font-size: 9pt; border-radius: 4.5px; }
+.a4-sheet .vd-blank.is-final-box { min-width: 10.5mm; height: 6.4mm; }
+.a4-sheet .vd-pst-steps.is-3d { gap: 0.7mm; }
+.a4-sheet .vd-pst-steps.is-3d .vd-step-row { font-size: 7.9pt; gap: 0.8mm; }
+.a4-sheet .vd-pst-steps.is-3d .vd-num-chip { min-width: 6.6mm; height: 4.6mm; font-size: 7.8pt; }
+.a4-sheet .vd-pst-steps.is-3d .vd-blank { min-width: 7.2mm; height: 4.8mm; font-size: 8pt; }
+.a4-sheet .vd-borrow-pill { font-size: 7.2pt; padding: 0.4mm 2mm; }
+
+.a4-sheet .vd-raf-top { font-size: 9.5pt; gap: 1.3mm; }
+.a4-sheet .vd-raf-round-box { min-width: 8.4mm; height: 5.6mm; font-size: 9pt; }
+.a4-sheet .vd-raf-delta { font-size: 8pt; }
+.a4-sheet .vd-raf-arrow-svg { width: 5.2mm; height: 6.2mm; }
+.a4-sheet .vd-raf-rows { gap: 1.3mm; }
+.a4-sheet .vd-raf-inline-tip { font-size: 7pt; }
+
+.a4-sheet .vd-hcw-table td { width: 5.6mm; height: 4.7mm; font-size: 7.8pt; }
+
 .a4-sheet .pdrill-compare-col { padding: 1.4mm 2mm; gap: 1mm; }
-.a4-sheet .pdrill-compare-col .vd-tsb-svg { max-height: 20.5mm; }
-.a4-sheet .pdrill-compare-col .vd-dtf-svg { max-height: 19mm; }
-.a4-sheet .pdrill-compare-col .vd-pst-svg { max-height: 12.5mm; }
+.a4-sheet .pdrill-compare-col .vd-tsb-svg { max-height: 20mm; }
+.a4-sheet .pdrill-compare-col .vd-dtf-svg { max-height: 18mm; }
+.a4-sheet .pdrill-compare-col .vd-pst-svg { max-height: 12mm; }
 .a4-sheet .pdrill-compare-col .vd-pst-steps { gap: 0.5mm; }
-.a4-sheet .pdrill-compare-col .vd-pst-steps .vd-step-row { font-size: 8.2pt; }
-.a4-sheet .pdrill-compare-col .vd-pst-steps .vd-eq-line { font-size: 8.6pt; }
-.a4-sheet .pdrill-compare-col .vd-pst-steps .vd-blank { min-width: 6.2mm; height: 4.3mm; font-size: 8.2pt; }
-.a4-sheet .pdrill-example-box { padding: 2.2mm 3.2mm; margin-bottom: 2.4mm; }
-.a4-sheet .pdrill-example-box .vd-dtf-svg,
-.a4-sheet .pdrill-example-box .vd-tsb-svg,
-.a4-sheet .pdrill-example-box .vd-jnl-svg,
-.a4-sheet .pdrill-example-box .vd-amb-svg,
-.a4-sheet .pdrill-example-box .vd-asg-svg,
-.a4-sheet .pdrill-example-box .vd-dgt-svg,
-.a4-sheet .pdrill-example-box .vd-ftri-svg { max-height: 18mm; }
-.a4-sheet .pdrill-example-box .vd-pst-svg { max-height: 13mm; }
-.a4-sheet .pdrill-example-box .vd-pst-steps { gap: 0.6mm; }
+.a4-sheet .pdrill-compare-col .vd-pst-steps .vd-step-row { font-size: 7.8pt; }
+.a4-sheet .pdrill-compare-col .vd-pst-steps .vd-blank { min-width: 6.6mm; height: 4.4mm; font-size: 7.8pt; }
+.a4-sheet .pdrill-compare-col .vd-final-eq { display: none; }
 
 /* 인앱 2단계 빈칸 풀이 가이드 바 */
 .qz-step-box {
@@ -342,8 +722,8 @@
   flex-direction: column;
   gap: 6px;
 }
-.qz-step-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
-.qz-step-pills { display: flex; align-items: center; gap: 6px; }
+.qz-step-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; row-gap: 5px; }
+.qz-step-pills { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
 .qz-step-pill {
   font-size: 11.5px;
   font-weight: 900;
@@ -363,7 +743,8 @@
   cursor: pointer;
   text-decoration: underline;
 }
-.qz-step-msg { font-size: 13.5px; font-weight: 900; color: #1E1B4B; }
+.qz-step-msg { font-size: 13.5px; font-weight: 900; color: #1E1B4B; cursor: pointer; line-height: 1.42; }
+
 /* 실시간 빈칸 릴레이 강조 스타일 (인앱풀기 · 산 던전 공용) */
 .vd-blank.is-active {
   border-style: solid;
@@ -372,7 +753,7 @@
   background: #EEF2FF;
   color: #4F46E5;
   box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.18);
-  min-width: 34px;
+  min-width: 36px;
 }
 .vd-blank.is-active.is-typed {
   color: #312E81;
@@ -396,14 +777,6 @@
 }
 
 /* 다단계 코칭 가이드 박스 고도화 */
-.qz-step-head {
-  flex-wrap: wrap;
-  row-gap: 5px;
-}
-.qz-step-pills {
-  flex-wrap: wrap;
-  gap: 4px;
-}
 .qz-step-tools {
   display: inline-flex;
   align-items: center;
@@ -437,10 +810,6 @@
   border-radius: 6px;
   padding: 5px 8px;
   line-height: 1.4;
-}
-.qz-step-msg {
-  cursor: pointer;
-  line-height: 1.42;
 }
 .qz-step-praise {
   font-size: 12px;
