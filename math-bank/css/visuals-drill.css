@@ -1,7 +1,7 @@
 /* =========================================================
-   css/visuals-drill.css · 원리·전략 연산 드릴 도판 & A4 조판 & 2단계 인앱 풀이 스타일
+   css/visuals-drill.css · 원리·전략 연산 드릴 도판 & A4 조판 & 2단계 인앱 풀이 스타일 (v2)
    - [개편] 로봇 코치 SVG + 말풍선 헤더 · 가로 3~4단계 예시 박스 · 3단계 스캐폴딩 배지
-   - [개편] 교차선 없는 색깔 정렬 줄 · 어림수 곡선 화살표 · 큼직한 연필 필기 빈칸 · 하단 최종식
+   - [개편] 1학년 10칸판 위 숫자 · 수직선 부호 고정 & 나누기 힌트 · 2~3학년 큰 필기 빈칸 & 여백 확대
    ========================================================= */
 
 .dr-mode-switch { margin-bottom: 10px; }
@@ -99,8 +99,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 34px;
-  height: 26px;
+  min-width: 36px;
+  height: 27px;
   padding: 0 6px;
   border: 1.7px dashed #64748B;
   border-radius: 6px;
@@ -109,19 +109,25 @@
   font-weight: 900;
   color: #1D4ED8;
 }
+.vd-blank.is-mini {
+  min-width: 26px;
+  height: 22px;
+  padding: 0 4px;
+  font-size: 12px;
+}
 .vd-blank.is-op-blue { border-color: #60A5FA; background: #FAFDFE; }
 .vd-blank.is-op-orange { border-color: #FB923C; background: #FFFCF9; }
 .vd-blank.is-op-green { border-color: #34D399; background: #F8FEFB; }
 .vd-blank.is-op-purple { border-color: #A78BFA; background: #FDFBFF; }
 .vd-blank.is-ans {
-  min-width: 38px;
+  min-width: 40px;
   border-style: solid;
   border-color: #10B981;
   background: #ECFDF5;
   color: #047857;
 }
 .vd-blank.is-final-box {
-  min-width: 40px;
+  min-width: 42px;
   height: 28px;
   border-style: solid;
   border-width: 1.8px;
@@ -146,14 +152,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 30px;
-  height: 24px;
+  min-width: 32px;
+  height: 25px;
   padding: 0 6px;
   border-radius: 6px;
   font-size: 13px;
   font-weight: 900;
   font-variant-numeric: tabular-nums;
   border: 1.3px solid transparent;
+}
+.vd-num-chip.is-mini {
+  min-width: 24px;
+  height: 21px;
+  padding: 0 5px;
+  font-size: 12px;
 }
 .vd-num-chip.is-blue { background: #EFF6FF; border-color: #93C5FD; color: #1D4ED8; }
 .vd-num-chip.is-orange { background: #FFF7ED; border-color: #FDBA74; color: #C2410C; }
@@ -164,18 +176,21 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 5px;
+  gap: 5.5px;
   width: 100%;
 }
 .vd-pst-steps.is-aligned {
   align-items: center;
+}
+.vd-pst-steps.is-challenge-rows {
+  gap: 8px;
 }
 .vd-step-row {
   display: flex;
   align-items: center;
   justify-content: center;
   flex-wrap: wrap;
-  gap: 4px;
+  gap: 4.5px;
   font-size: 13px;
   font-weight: 800;
   color: #1E293B;
@@ -185,7 +200,7 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 48px;
+  min-width: 50px;
   padding: 2px 7px;
   border-radius: 6px;
   font-size: 11px;
@@ -231,11 +246,32 @@
   border-radius: 999px;
   padding: 2px 9px;
 }
+.vd-borrow-pill.is-soft {
+  background: #F8FAFC;
+  border-color: #CBD5E1;
+  color: #475569;
+}
+
+/* 1학년 수직선 나누기 연결 힌트 */
+.vd-jnl-split-hint {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #F8FAFC;
+  border: 1px solid #E2E8F0;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #334155;
+  font-variant-numeric: tabular-nums;
+}
 
 /* ---------- 어림수 보정하기 (시안 곡선 화살표 레이아웃) ---------- */
 .vd-raf-wrap.is-v2 {
   align-items: center;
-  gap: 5px;
+  gap: 6px;
 }
 .vd-raf-top {
   display: flex;
@@ -255,17 +291,20 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 34px;
-  height: 24px;
+  min-width: 36px;
+  height: 25px;
   padding: 0 7px;
   border-radius: 6px;
   background: #EFF6FF;
   border: 1.8px solid #3B82F6;
   color: #1D4ED8;
-  font-size: 13px;
+  font-size: 13.5px;
   font-weight: 900;
 }
 .vd-raf-delta {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-size: 11.5px;
   font-weight: 800;
   color: #1D4ED8;
@@ -274,19 +313,19 @@
   display: flex;
   align-items: flex-start;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
 }
 .vd-raf-arrow-svg {
   width: 20px;
-  height: 24px;
+  height: 25px;
   flex-shrink: 0;
-  margin-top: -4px;
+  margin-top: -3px;
 }
 .vd-raf-rows {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 5px;
+  gap: 6px;
 }
 .vd-raf-rows .vd-step-row {
   justify-content: flex-start;
@@ -295,7 +334,7 @@
   font-size: 10.5px;
   font-weight: 700;
   color: #C2410C;
-  margin-left: 2px;
+  padding-left: 2px;
 }
 .vd-raf-pill {
   background: #EEF2FF;
@@ -551,10 +590,15 @@
 .pdex-step.is-purple .pdex-val { border-color: #8B5CF6; background: #F5F3FF; color: #6D28D9; }
 
 .pdex-step-note {
-  font-size: 6.8pt;
-  font-weight: 700;
-  color: #64748B;
-  line-height: 1.15;
+  font-size: 7.5pt;
+  font-weight: 800;
+  color: #334155;
+  line-height: 1.2;
+}
+.pdex-step.is-purple .pdex-step-note {
+  font-size: 8.4pt;
+  font-weight: 900;
+  color: #0F172A;
 }
 .pdex-arrow {
   align-self: center;
@@ -664,51 +708,58 @@
 }
 
 /* =========================================================
-   A4 인쇄 전용 정밀 크기 보정 (6문항 1쪽 완벽 수납 + 큰 필기 빈칸)
+   A4 인쇄 전용 정밀 크기 보정 (중복 식 제거로 빈칸·도판 확대!)
    ========================================================= */
-.a4-sheet .vd-box { gap: 1.1mm; }
+.a4-sheet .vd-box { gap: 1.5mm; }
 .a4-sheet .vd-pst-steps,
-.a4-sheet .vd-raf-wrap { gap: 1mm; }
-.a4-sheet .vd-dtf-svg { max-height: 20mm; }
-.a4-sheet .vd-tsb-svg { max-height: 26mm; }
-.a4-sheet .vd-pst-svg { max-height: 15.5mm; }
-.a4-sheet .vd-pst-svg.is-3d { max-height: 13mm; }
+.a4-sheet .vd-raf-wrap { gap: 1.4mm; }
+.a4-sheet .vd-pst-steps.is-challenge-rows { gap: 2.5mm; }
+.a4-sheet .vd-dtf-svg { max-height: 23mm; }
+.a4-sheet .vd-tsb-svg { max-height: 27mm; }
+.a4-sheet .vd-pst-svg { max-height: 18mm; }
+.a4-sheet .vd-pst-svg.is-3d { max-height: 15mm; }
 .a4-sheet .vd-jnl-svg { max-height: 24mm; }
-.a4-sheet .vd-asg-svg { max-height: 24mm; }
-.a4-sheet .vd-amb-svg { max-height: 21mm; }
-.a4-sheet .vd-dgt-svg { max-height: 22mm; }
-.a4-sheet .vd-ftri-svg { max-height: 23mm; }
+.a4-sheet .vd-asg-svg { max-height: 25mm; }
+.a4-sheet .vd-amb-svg { max-height: 24mm; }
+.a4-sheet .vd-dgt-svg { max-height: 23mm; }
+.a4-sheet .vd-ftri-svg { max-height: 24mm; }
 
-.a4-sheet .vd-eq-line { font-size: 9.6pt; }
-.a4-sheet .vd-final-eq { font-size: 10.5pt; gap: 1.5mm; margin-top: 0.8mm; }
-.a4-sheet .vd-step-row { font-size: 8.6pt; line-height: 1.15; gap: 1.1mm; }
-.a4-sheet .vd-row-pill { min-width: 12mm; padding: 0.4mm 1.6mm; font-size: 7.4pt; border-radius: 4px; }
-.a4-sheet .vd-dot { width: 2mm; height: 2mm; }
-.a4-sheet .vd-num-chip { min-width: 7.6mm; height: 5.4mm; padding: 0 1.4mm; font-size: 8.6pt; border-radius: 4px; }
-.a4-sheet .vd-blank { min-width: 8.6mm; height: 5.6mm; padding: 0 1.2mm; font-size: 9pt; border-radius: 4.5px; }
-.a4-sheet .vd-blank.is-final-box { min-width: 10.5mm; height: 6.4mm; }
-.a4-sheet .vd-pst-steps.is-3d { gap: 0.7mm; }
-.a4-sheet .vd-pst-steps.is-3d .vd-step-row { font-size: 7.9pt; gap: 0.8mm; }
-.a4-sheet .vd-pst-steps.is-3d .vd-num-chip { min-width: 6.6mm; height: 4.6mm; font-size: 7.8pt; }
-.a4-sheet .vd-pst-steps.is-3d .vd-blank { min-width: 7.2mm; height: 4.8mm; font-size: 8pt; }
-.a4-sheet .vd-borrow-pill { font-size: 7.2pt; padding: 0.4mm 2mm; }
+.a4-sheet .vd-eq-line { font-size: 9.8pt; }
+.a4-sheet .vd-final-eq { font-size: 10.5pt; gap: 1.5mm; margin-top: 0.6mm; }
+.a4-sheet .vd-step-row { font-size: 9pt; line-height: 1.15; gap: 1.3mm; }
+.a4-sheet .vd-row-pill { min-width: 12.5mm; padding: 0.5mm 1.8mm; font-size: 7.6pt; border-radius: 4.5px; }
+.a4-sheet .vd-dot { width: 2.1mm; height: 2.1mm; }
+.a4-sheet .vd-num-chip { min-width: 8mm; height: 6mm; padding: 0 1.5mm; font-size: 9pt; border-radius: 4.5px; }
+.a4-sheet .vd-num-chip.is-mini { min-width: 6mm; height: 4.8mm; font-size: 8pt; }
+.a4-sheet .vd-blank { min-width: 9.6mm; height: 6.4mm; padding: 0 1.2mm; font-size: 9.4pt; border-radius: 5px; }
+.a4-sheet .vd-blank.is-mini { min-width: 6.4mm; height: 5mm; font-size: 8.2pt; }
+.a4-sheet .vd-blank.is-ans { min-width: 10.5mm; height: 6.6mm; }
+.a4-sheet .vd-blank.is-final-box { min-width: 10.8mm; height: 6.6mm; }
 
-.a4-sheet .vd-raf-top { font-size: 9.5pt; gap: 1.3mm; }
-.a4-sheet .vd-raf-round-box { min-width: 8.4mm; height: 5.6mm; font-size: 9pt; }
-.a4-sheet .vd-raf-delta { font-size: 8pt; }
-.a4-sheet .vd-raf-arrow-svg { width: 5.2mm; height: 6.2mm; }
-.a4-sheet .vd-raf-rows { gap: 1.3mm; }
-.a4-sheet .vd-raf-inline-tip { font-size: 7pt; }
+.a4-sheet .vd-pst-steps.is-challenge-rows .vd-blank { min-width: 11mm; height: 7.4mm; }
+.a4-sheet .vd-pst-steps.is-3d { gap: 1mm; }
+.a4-sheet .vd-pst-steps.is-3d .vd-step-row { font-size: 8.1pt; gap: 0.9mm; }
+.a4-sheet .vd-pst-steps.is-3d .vd-num-chip { min-width: 7mm; height: 5mm; font-size: 8pt; }
+.a4-sheet .vd-pst-steps.is-3d .vd-blank { min-width: 7.8mm; height: 5.2mm; font-size: 8.2pt; }
+.a4-sheet .vd-borrow-pill { font-size: 7.4pt; padding: 0.5mm 2.2mm; }
+.a4-sheet .vd-jnl-split-hint { font-size: 7.8pt; padding: 0.5mm 2.4mm; gap: 1.2mm; }
 
-.a4-sheet .vd-hcw-table td { width: 5.6mm; height: 4.7mm; font-size: 7.8pt; }
+.a4-sheet .vd-raf-top { font-size: 9.8pt; gap: 1.4mm; }
+.a4-sheet .vd-raf-round-box { min-width: 9mm; height: 6.2mm; font-size: 9.4pt; }
+.a4-sheet .vd-raf-delta { font-size: 8.2pt; }
+.a4-sheet .vd-raf-arrow-svg { width: 5.5mm; height: 6.5mm; }
+.a4-sheet .vd-raf-rows { gap: 1.6mm; }
+.a4-sheet .vd-raf-inline-tip { font-size: 7.4pt; }
+
+.a4-sheet .vd-hcw-table td { width: 5.6mm; height: 4.8mm; font-size: 7.8pt; }
 
 .a4-sheet .pdrill-compare-col { padding: 1.4mm 2mm; gap: 1mm; }
 .a4-sheet .pdrill-compare-col .vd-tsb-svg { max-height: 20mm; }
-.a4-sheet .pdrill-compare-col .vd-dtf-svg { max-height: 18mm; }
-.a4-sheet .pdrill-compare-col .vd-pst-svg { max-height: 12mm; }
-.a4-sheet .pdrill-compare-col .vd-pst-steps { gap: 0.5mm; }
+.a4-sheet .pdrill-compare-col .vd-dtf-svg { max-height: 19mm; }
+.a4-sheet .pdrill-compare-col .vd-pst-svg { max-height: 12.5mm; }
+.a4-sheet .pdrill-compare-col .vd-pst-steps { gap: 0.6mm; }
 .a4-sheet .pdrill-compare-col .vd-pst-steps .vd-step-row { font-size: 7.8pt; }
-.a4-sheet .pdrill-compare-col .vd-pst-steps .vd-blank { min-width: 6.6mm; height: 4.4mm; font-size: 7.8pt; }
+.a4-sheet .pdrill-compare-col .vd-pst-steps .vd-blank { min-width: 6.8mm; height: 4.6mm; font-size: 7.8pt; }
 .a4-sheet .pdrill-compare-col .vd-final-eq { display: none; }
 
 /* 인앱 2단계 빈칸 풀이 가이드 바 */
