@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>수학 문제은행 · 자동 스트레스 &amp; 3종 규격(A4·인앱·산던전) 검수기</title>
+  <title>수학 문제은행 · 전수 심층 검수기 (최악샘플 · SVG충돌 · 조사/선행 · 3규격)</title>
   <link rel="stylesheet" href="./css/ui-tokens.css?v=20261216e" />
   <link rel="stylesheet" href="./css/visuals-base.css?v=20261216e" />
   <link rel="stylesheet" href="./css/visuals-var.css?v=20261216e" />
@@ -64,7 +64,7 @@
     .qa-btn.is-primary { background: #2563EB; border-color: #2563EB; color: #FFFFFF; }
     .qa-btn.is-audit { background: #0F766E; border-color: #0F766E; color: #FFFFFF; }
     .qa-btn.is-warn { background: #FEF3C7; border-color: #F59E0B; color: #92400E; }
-    .qa-btn.is-danger { background: #FEE2E2; border-color: #EF4444; color: #991B1B; }
+    .qa-btn.is-export { background: #EDE9FE; border-color: #8B5CF6; color: #5B21B6; }
     .qa-seg {
       display: inline-flex;
       background: #E2E8F0;
@@ -89,12 +89,12 @@
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 7px;
+      gap: 6px;
       font-size: 12px;
       font-weight: 800;
     }
     .qa-pill {
-      padding: 4px 10px;
+      padding: 4px 9px;
       border-radius: 999px;
       background: #E2E8F0;
       color: #334155;
@@ -102,6 +102,7 @@
     .qa-pill.is-ok { background: #DCFCE7; color: #166534; }
     .qa-pill.is-err { background: #FEE2E2; color: #B91C1C; }
     .qa-pill.is-warn { background: #FEF3C7; color: #92400E; }
+    .qa-pill.is-purple { background: #F3E8FF; color: #6B21A8; }
     .qa-pill.is-info { background: #DBEAFE; color: #1E40AF; }
 
     .qa-progress {
@@ -181,8 +182,9 @@
       box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
     }
     .qa-card.has-logic-err { border-color: #DC2626; box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.16); }
+    .qa-card.has-lang-err { border-color: #9333EA; box-shadow: 0 0 0 2px rgba(147, 51, 234, 0.16); }
     .qa-card.has-spec-err { border-color: #F97316; box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.16); }
-    .qa-card.is-flagged { border-color: #EAB308; box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.24); }
+    .qa-card.is-flagged { border-color: #EAB308; box-shadow: 0 0 0 2px rgba(234, 179, 8, 0.26); }
 
     .qa-card-head {
       background: #F8FAFC;
@@ -211,6 +213,7 @@
     }
     .qa-tag { padding: 2px 6px; border-radius: 6px; background: #EFF6FF; color: #1D4ED8; }
     .qa-tag.is-vis { background: #F3E8FF; color: #6B21A8; }
+    .qa-tag.is-worst { background: #FEF3C7; color: #92400E; }
     .qa-tag.is-rep { background: #ECFDF5; color: #047857; }
 
     .qa-card-actions { display: flex; gap: 4px; flex-wrap: wrap; }
@@ -247,6 +250,7 @@
     .qa-sbadge.ok { background: #DCFCE7; color: #166534; border-color: #86EFAC; }
     .qa-sbadge.fail { background: #FEE2E2; color: #991B1B; border-color: #FCA5A5; }
     .qa-sbadge.warn { background: #FEF3C7; color: #92400E; border-color: #FCD34D; }
+    .qa-sbadge.purple { background: #F3E8FF; color: #6B21A8; border-color: #D8B4FE; }
 
     .qa-issues {
       background: #FEF2F2;
@@ -257,6 +261,11 @@
       font-size: 12px;
       font-weight: 800;
       line-height: 1.5;
+    }
+    .qa-issues.is-lang {
+      background: #FAF5FF;
+      border-color: #D8B4FE;
+      color: #6B21A8;
     }
     .qa-issues.is-spec {
       background: #FFF7ED;
@@ -284,22 +293,11 @@
       font-weight: 900;
       color: #475569;
     }
-    .qa-frame-inapp {
-      width: 340px;
-      max-width: 100%;
-    }
-    .qa-frame-dungeon {
-      width: 304px;
-      max-width: 100%;
-    }
-    .qa-frame-pdf-half {
-      width: 336px;
-      max-width: 100%;
-    }
-    .qa-frame-pdf-full {
-      width: 688px;
-      max-width: 100%;
-    }
+    .qa-frame-inapp { width: 340px; max-width: 100%; }
+    .qa-frame-dungeon { width: 304px; max-width: 100%; }
+    .qa-frame-pdf-half { width: 336px; max-width: 100%; }
+    .qa-frame-pdf-full { width: 688px; max-width: 100%; }
+
     .qa-card-body .ia-q-card {
       margin: 0;
       min-height: 0;
@@ -372,7 +370,6 @@
       z-index: 99;
       display: none;
     }
-    /* 숨김 오프스크린 실측 스테이지 (실제 폭 그대로 DOM 측정용) */
     #qa-measure-stage {
       position: fixed;
       left: -9999px;
@@ -386,8 +383,8 @@
 <body>
   <header class="qa-bar">
     <div class="qa-row">
-      <span class="qa-title">🔍 문제은행 자동 정밀 검수기</span>
-      <button type="button" class="qa-btn is-audit" id="qa-run-all">🚀 1·2학년 전체 정밀 검사 (20회+3규격)</button>
+      <span class="qa-title">🔍 문제은행 심층 자동 검수기 v3</span>
+      <button type="button" class="qa-btn is-audit" id="qa-run-all">🚀 1·2학년 전체 정밀 검사</button>
       <select class="qa-select" id="qa-scope">
         <option value="all-units">1·2학년 전체 단원</option>
         <option value="1">1학년 단원</option>
@@ -399,10 +396,11 @@
         <option value="all">전체 단원</option>
       </select>
       <select class="qa-select" id="qa-filter">
-        <option value="issues" selected>⚠️ 이상/규격초과만 보기 (추천)</option>
+        <option value="issues" selected>⚠️ 모든 이상·경고만 보기 (추천)</option>
         <option value="rep">🎯 도판 유형별 대표 1개씩만 보기</option>
-        <option value="logic">❌ 풀이 불가·정답 오류만</option>
-        <option value="spec">📐 규격 초과(A4·인앱·산던전)만</option>
+        <option value="logic">❌ 풀이·정답 오류만</option>
+        <option value="lang">🔤 조사·선행 금지 위반만</option>
+        <option value="spec">📐 규격 초과·SVG 겹침/잘림만</option>
         <option value="flagged">📌 내가 체크한 항목만</option>
         <option value="all">📋 전체 모두 보기</option>
       </select>
@@ -415,14 +413,15 @@
         <button type="button" class="qa-seg-btn" data-vmode="dungeon">⛰️ 산던전(304px)</button>
         <button type="button" class="qa-seg-btn" data-vmode="pdf">📄 A4 PDF</button>
       </div>
-      <select class="qa-select" id="qa-trials" title="템플릿당 랜덤 생성 횟수">
-        <option value="10">템플릿당 10회 생성</option>
-        <option value="20" selected>템플릿당 20회 생성</option>
-        <option value="30">템플릿당 30회 생성</option>
+      <select class="qa-select" id="qa-trials" title="템플릿당 랜덤 생성 횟수 (최악 길이 샘플 자동 선별)">
+        <option value="10">템플릿당 10회 (최악샘플)</option>
+        <option value="20" selected>템플릿당 20회 (최악샘플)</option>
+        <option value="30">템플릿당 30회 (최악샘플)</option>
       </select>
-      <input class="qa-input" id="qa-search" type="search" placeholder="ID · 도판타입 · 지문 검색" style="width:170px;" />
-      <button type="button" class="qa-btn is-primary" id="qa-reroll">🔄 현재 범위 재검사</button>
+      <input class="qa-input" id="qa-search" type="search" placeholder="ID · 도판타입 · 지문 검색" style="width:160px;" />
+      <button type="button" class="qa-btn is-primary" id="qa-reroll">🔄 재검사</button>
       <button type="button" class="qa-btn is-warn" id="qa-copy-report">📋 이슈 리포트 복사</button>
+      <button type="button" class="qa-btn is-export" id="qa-export-txt" title="현재 필터/단원 문항을 텍스트 파일로 저장해 AI 독해 검수에 활용">📤 검수용 TXT 저장</button>
       <a href="./index.html" class="qa-btn">앱으로</a>
     </div>
 
@@ -439,7 +438,7 @@
   <div class="qa-banner" id="qa-banner"></div>
 
   <main class="qa-grid is-wide" id="qa-grid">
-    <div class="qa-empty">문제은행을 불러오고 자동 검사를 실행하는 중입니다...</div>
+    <div class="qa-empty">문제은행을 불러오고 심층 자동 검사를 실행하는 중입니다...</div>
   </main>
 
   <div id="qa-measure-stage" aria-hidden="true"></div>
@@ -473,6 +472,7 @@
       const searchEl = document.getElementById('qa-search');
       const rerollBtn = document.getElementById('qa-reroll');
       const copyReportBtn = document.getElementById('qa-copy-report');
+      const exportTxtBtn = document.getElementById('qa-export-txt');
       const progWrap = document.getElementById('qa-progress');
       const progText = document.getElementById('qa-prog-text');
       const progFill = document.getElementById('qa-prog-fill');
@@ -483,12 +483,11 @@
       const toastEl = document.getElementById('qa-toast');
 
       let seedSalt = Date.now();
-      let viewMode = 'triple'; // 'triple' | 'inapp' | 'dungeon' | 'pdf'
+      let viewMode = 'triple';
       let currentItems = [];
       let isBusy = false;
       const flaggedSet = new Set();
 
-      // 3종 실규격 상수 (실제 앱 컨테이너 폭/세로 한도 기준)
       const SPECS = {
         inapp:   { label: '인앱',   width: 340, maxH: 540, tol: 4 },
         dungeon: { label: '산던전', width: 304, maxH: 470, tol: 4 },
@@ -496,9 +495,28 @@
         pdfFull: { label: 'A4전폭', width: 688, maxH: 480, tol: 4 }
       };
 
+      const KNOWN_NOUNS_RE = new RegExp(
+        '(?:^|[\\s(\'"‘“])(' +
+        '지아|수찬|민준|서연|하윤|도윤|재이|시우|연우|세미|혜린|시율|지호|' +
+        '사과|딸기|당근|쿠키|사탕|과자|하트|블록|풍선|크레파스|연필|오리|참새|물고기|고양이|강아지|토끼|나비|자동차|' +
+        '주사위|상자|우유갑|통조림|건전지|통나무|휴지심|축구공|지구본|오렌지|구슬|농구공|' +
+        '리본|막대|물병|물통|주전자|색종이|돗자리|방석|손수건|수건|공책|지우개|달걀|포도|바나나|초콜릿|나무|깃발|줄넘기|가방|필통' +
+        ')(은|는|이|가|을|를|과|와)(?=[\\s,.?!~)]|$)',
+        'g'
+      );
+
       function esc(s) {
         return String(s == null ? '' : s)
           .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      }
+
+      function stripHtml(s) {
+        return String(s || '')
+          .replace(/<br\s*\/?>/gi, ' ')
+          .replace(/<[^>]+>/g, '')
+          .replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ')
+          .replace(/\s+/g, ' ')
+          .trim();
       }
 
       function showToast(msg) {
@@ -536,6 +554,188 @@
         if (/\b(?:undefined|NaN)\b|\[object Object\]/.test(s)) return 'undefined/NaN 노출';
         if (/\u00F0\u009F|\u00C3/.test(s)) return '깨진 문자(모지바케) 노출';
         return null;
+      }
+
+      /* ---------------- 1. 한국어 조사 오표기 스캐너 ---------------- */
+      function hasBatchimChar(ch) {
+        if (!ch) return null;
+        const code = ch.charCodeAt(0);
+        if (code >= 0xAC00 && code <= 0xD7A3) {
+          return ((code - 0xAC00) % 28) !== 0;
+        }
+        if (ch >= '0' && ch <= '9') {
+          return '013678'.indexOf(ch) !== -1;
+        }
+        if ('㉠㉡㉢㉣★'.indexOf(ch) !== -1) return true;
+        if ('▲□△○'.indexOf(ch) !== -1) return false;
+        return null;
+      }
+
+      function isJosaMismatch(word, josa) {
+        if (!word || !josa) return false;
+        const trimmed = String(word).replace(/[\s'"‘’“”()]/g, '');
+        if (!trimmed) return false;
+        const lastCh = trimmed.charAt(trimmed.length - 1);
+        const batchim = hasBatchimChar(lastCh);
+        if (batchim === null) return false;
+        const needsBatchim = (josa === '은' || josa === '이' || josa === '을' || josa === '과');
+        return batchim !== needsBatchim;
+      }
+
+      function detectJosaIssues(rawHtml) {
+        const errs = [];
+        if (!rawHtml) return errs;
+        const s = String(rawHtml);
+
+        // (A) <b>...</b> 또는 따옴표 직후 바로 붙은 조사 검사
+        const tagRe = /(?:<b>([^<]{1,24})<\/b>|[‘'“"]([^‘'“”"<>]{1,18})[’'”"])(은|는|이|가|을|를|과|와)(?=[\s,.?!~)]|$)/g;
+        let m;
+        while ((m = tagRe.exec(s)) !== null) {
+          const phrase = (m[1] || m[2] || '').trim();
+          const josa = m[3];
+          // 문장/단위/기호로 끝나면 제외 (cm, m 등 라틴 문자 끝 제외)
+          if (/[A-Za-z%]$/.test(phrase)) continue;
+          if (isJosaMismatch(phrase, josa)) {
+            errs.push('조사 오표기 의심: "' + phrase + josa + '"');
+          }
+        }
+
+        // (B) 대표 인명·사물명 + 조사 검사 (태그 제거 후)
+        const plain = stripHtml(s);
+        KNOWN_NOUNS_RE.lastIndex = 0;
+        while ((m = KNOWN_NOUNS_RE.exec(plain)) !== null) {
+          const noun = m[1];
+          const josa = m[2];
+          if (isJosaMismatch(noun, josa)) {
+            const tok = noun + josa;
+            if (!errs.some(function (x) { return x.indexOf(tok) !== -1; })) {
+              errs.push('조사 오표기 의심: "' + tok + '"');
+            }
+          }
+        }
+        return errs;
+      }
+
+      /* ---------------- 2. 단원별 선행 금지 스캐너 ---------------- */
+      function detectCurriculumIssues(unitId, q) {
+        const errs = [];
+        if (!unitId || !q) return errs;
+        const pTxt = stripHtml(q.prompt || '');
+        const cTxt = Array.isArray(q.choices) ? q.choices.map(stripHtml).join(' ') : '';
+        const aTxt = stripHtml(String(q.answer || '') + ' ' + String(q.answerDisplay || ''));
+        const eTxt = stripHtml(q.explanation || '');
+        const combined = pTxt + ' ' + cTxt + ' ' + aTxt;
+        const allText = combined + ' ' + eTxt;
+
+        // 1~2학년 전체 공통: 나눗셈(÷) 절대 금지
+        if (allText.indexOf('÷') !== -1) errs.push('선행 금지 위반: 나눗셈(÷) 기호 노출');
+
+        // 1학년 전체 + 2-1 1~5단원 + 2-2 1단원: 곱셈(×) 금지
+        if (
+          unitId.startsWith('1-') ||
+          /^2-1-u[1-5]$/.test(unitId) ||
+          unitId === '2-2-u1'
+        ) {
+          if (allText.indexOf('×') !== -1) errs.push('선행 금지 위반: 곱셈(×) 기호 노출');
+        }
+
+        // 1-1 1단원 (9까지의 수)
+        if (unitId === '1-1-u1') {
+          if (/[+−=]/.test(combined)) errs.push('1-1-u1 선행 금지: +/−/= 기호 노출');
+          const noTenFrame = combined.replace(/10칸/g, '');
+          const nums = noTenFrame.match(/\d+/g) || [];
+          const big = nums.find(function (x) { return Number(x) >= 10; });
+          if (big) errs.push('1-1-u1 범위 초과 수: ' + big);
+        }
+
+        // 1-1 2단원 (여러 가지 모양)
+        if (unitId === '1-1-u2') {
+          if (/[+−]/.test(combined)) errs.push('1-1-u2 선행 금지: 덧셈·뺄셈 기호 노출');
+          const m2 = combined.match(/삼각형|사각형|직육면체|원기둥|(?<![가-힣])구(?![가-힣])/);
+          if (m2) errs.push('1-1-u2 선행 도형 용어: ' + m2[0]);
+        }
+
+        // 1-1 3단원 (덧셈과 뺄셈: 합 9 이하)
+        if (unitId === '1-1-u3') {
+          const nums = combined.match(/\d+/g) || [];
+          const big = nums.find(function (x) { return Number(x) >= 10; });
+          if (big) errs.push('1-1-u3 범위 초과(10 이상): ' + big);
+        }
+
+        // 1-1 4단원 (비교하기: 표준 단위 금지)
+        if (unitId === '1-1-u4') {
+          const mu = combined.match(/\d+\s*(?:cm|mm|km|kg|mL|L)\b/i);
+          if (mu) errs.push('1-1-u4 선행 표준 단위: ' + mu[0]);
+        }
+
+        // 1-1 5단원 (50까지의 수)
+        if (unitId === '1-1-u5') {
+          const nums = combined.match(/\d+/g) || [];
+          const big = nums.find(function (x) { return Number(x) > 50; });
+          if (big) errs.push('1-1-u5 범위 초과(50 초과): ' + big);
+        }
+
+        // 2-1 4단원 (길이 재기: cm만, m/mm/km 금지)
+        if (unitId === '2-1-u4') {
+          const mu = combined.match(/\d+\s*(?:mm|km)\b|\b\d+\s*m\b/i);
+          if (mu) errs.push('2-1-u4 선행 길이 단위: ' + mu[0]);
+        }
+
+        // 2-2 1단원 (네 자리 수: 만 이상 금지)
+        if (unitId === '2-2-u1') {
+          const nums = combined.match(/\d+/g) || [];
+          const big = nums.find(function (x) { return Number(x) >= 10000; });
+          if (big) errs.push('2-2-u1 범위 초과(10000 이상): ' + big);
+        }
+
+        // 2-2 3단원 (길이 재기: mm, km 금지)
+        if (unitId === '2-2-u3') {
+          const mu = combined.match(/\b(?:mm|km)\b/i);
+          if (mu) errs.push('2-2-u3 선행 단위: ' + mu[0]);
+        }
+
+        // 2-2 4단원 (시각과 시간: 초 금지)
+        if (unitId === '2-2-u4') {
+          const ms = combined.match(/\d+\s*초/);
+          if (ms) errs.push('2-2-u4 선행 시간 단위(초): ' + ms[0]);
+        }
+
+        // 2-2 5단원 (표와 그래프: 막대/그림/꺾은선 그래프 용어 금지)
+        if (unitId === '2-2-u5') {
+          const mg = allText.match(/막대그래프|그림그래프|꺾은선/);
+          if (mg) errs.push('2-2-u5 선행 그래프 용어: ' + mg[0]);
+        }
+
+        return errs;
+      }
+
+      /* ---------------- 3. 최악(가장 긴/큰) 샘플 점수 산출 ---------------- */
+      function computeBurdenScore(q) {
+        if (!q) return 0;
+        let score = stripHtml(q.prompt || '').length;
+        if (Array.isArray(q.choices)) {
+          const maxChoice = q.choices.reduce(function (mx, c) {
+            return Math.max(mx, stripHtml(c).length);
+          }, 0);
+          score += maxChoice * 3 + q.choices.length * 8;
+        }
+        if (q.visual) {
+          try {
+            const v = q.visual;
+            const jsonLen = JSON.stringify(v).length;
+            score += Math.min(400, Math.round(jsonLen / 4));
+            if (Array.isArray(v.items)) score += v.items.length * 18;
+            if (Array.isArray(v.rows)) score += v.rows.length * 20;
+            if (Array.isArray(v.cols)) score += v.cols.length * 18;
+            if (Array.isArray(v.ticks)) score += v.ticks.length * 15;
+            if (Array.isArray(v.steps)) score += v.steps.length * 25;
+            if (Array.isArray(v.clocks)) score += v.clocks.length * 30;
+            if (v.groups) score += Number(v.groups) * 12;
+            if (v.perGroup) score += Number(v.perGroup) * 6;
+            if (v.count) score += Number(v.count) * 4;
+          } catch (_) {}
+        }
+        return score;
       }
 
       function getVisualTypeKey(q) {
@@ -583,75 +783,78 @@
         return errs;
       }
 
-      /* 단일 문항 인스턴스 논리·풀이 가능성 정밀 검증 */
-      function auditSingleInstance(q, isDrill) {
-        const errs = [];
-        if (!q) return ['문항 생성 실패 (null 반환)'];
-        if (!isDrill && (!q.prompt || !String(q.prompt).trim())) errs.push('지문 누락');
-        if (q.answer == null || String(q.answer).trim() === '') errs.push('정답 누락');
+      function auditSingleInstance(q, isDrill, unitId) {
+        const logic = [];
+        const lang = [];
+        if (!q) return { logic: ['문항 생성 실패 (null 반환)'], lang: [] };
+        if (!isDrill && (!q.prompt || !String(q.prompt).trim())) logic.push('지문 누락');
+        if (q.answer == null || String(q.answer).trim() === '') logic.push('정답 누락');
 
         ['prompt', 'answer', 'answerDisplay', 'explanation'].forEach(function (k) {
           const bad = hasBadText(q[k]);
-          if (bad) errs.push(k + '에 ' + bad);
+          if (bad) logic.push(k + '에 ' + bad);
         });
 
         const normAns = normalizeAns(q.answer);
-        if (/^-\d+$/.test(normAns)) {
-          errs.push('음수 정답 감지 (' + normAns + ')');
-        }
+        if (/^-\d+$/.test(normAns)) logic.push('음수 정답 감지 (' + normAns + ')');
 
         const itype = q.inputType || 'keypad';
         if (itype === 'choice') {
           if (!Array.isArray(q.choices) || q.choices.length < 2) {
-            errs.push('선택지 부족 (' + (q.choices ? q.choices.length : 0) + '개)');
+            logic.push('선택지 부족 (' + (q.choices ? q.choices.length : 0) + '개)');
           } else {
             const normSet = new Set();
             let dupFound = false;
             let hitCount = 0;
             q.choices.forEach(function (c) {
               const badC = hasBadText(c);
-              if (badC) errs.push('보기에 ' + badC);
+              if (badC) logic.push('보기에 ' + badC);
               const nc = normalizeAns(c);
               if (normSet.has(nc)) dupFound = true;
               normSet.add(nc);
               if (isCorrectChoiceMatch(c, q)) hitCount++;
             });
-            if (dupFound) errs.push('보기 중복 감지');
-            if (hitCount === 0) errs.push('보기 안에 정답 없음 (풀이 불가! 정답=' + q.answer + ')');
-            if (hitCount > 1) errs.push('보기 안에 복수 정답 (' + hitCount + '개 일치)');
+            if (dupFound) logic.push('보기 중복 감지');
+            if (hitCount === 0) logic.push('보기 안에 정답 없음 (풀이 불가! 정답=' + q.answer + ')');
+            if (hitCount > 1) logic.push('보기 안에 복수 정답 (' + hitCount + '개 일치)');
           }
         } else if (itype === 'compare') {
-          if (['>', '=', '<'].indexOf(normAns) === -1) {
-            errs.push('비교 정답 오류 (' + q.answer + ')');
-          }
+          if (['>', '=', '<'].indexOf(normAns) === -1) logic.push('비교 정답 오류 (' + q.answer + ')');
           const vType = q.visual && q.visual.type;
           const hasCmpVisual = vType === 'compare-box' || vType === 'expr-balance' ||
             (vType === 'composite-pair' && Array.isArray(q.visual.items) &&
               q.visual.items.some(function (x) { return x && x.visual && (x.visual.type === 'compare-box' || x.visual.type === 'expr-balance'); }));
-          if (!hasCmpVisual) errs.push('비교 문항에 ○(compare-box) 도판 누락');
+          if (!hasCmpVisual) logic.push('비교 문항에 ○(compare-box) 도판 누락');
         } else if (itype === 'keypad' || itype === 'number') {
           const unitTxt = normalizeAns(q.answerUnit || q.unit || '');
           const stripped = (unitTxt && normAns.endsWith(unitTxt)) ? normAns.slice(0, -unitTxt.length) : normAns;
           if (!/^\d+$/.test(normAns) && !/^\d+$/.test(stripped)) {
-            errs.push('숫자 키패드 입력 불가 정답 (' + q.answer + ')');
+            logic.push('숫자 키패드 입력 불가 정답 (' + q.answer + ')');
           }
         }
 
         if (q.visual) {
-          collectVisualSchemaErrors(q.visual).forEach(function (e) { errs.push(e); });
+          collectVisualSchemaErrors(q.visual).forEach(function (e) { logic.push(e); });
           try {
             const vHtml = (MathBank.visuals && MathBank.visuals.render) ? MathBank.visuals.render(q.visual) : '';
             if (!vHtml || !String(vHtml).trim()) {
-              errs.push('미등록/빈 비주얼 렌더 (' + (q.visual.type || 'unknown') + ')');
+              logic.push('미등록/빈 비주얼 렌더 (' + (q.visual.type || 'unknown') + ')');
             } else {
               const badV = hasBadText(vHtml);
-              if (badV) errs.push('비주얼에 ' + badV);
+              if (badV) logic.push('비주얼에 ' + badV);
             }
           } catch (ve) {
-            errs.push('비주얼 렌더 예외: ' + (ve && ve.message ? ve.message : 'err'));
+            logic.push('비주얼 렌더 예외: ' + (ve && ve.message ? ve.message : 'err'));
           }
         }
-        return errs;
+
+        // 조사 & 선행 금지 검사
+        if (!isDrill) {
+          detectJosaIssues(q.prompt).forEach(function (e) { lang.push(e); });
+          detectCurriculumIssues(unitId, q).forEach(function (e) { lang.push(e); });
+        }
+
+        return { logic: logic, lang: lang };
       }
 
       function renderPdfInnerHTML(q, visualHTML, numLabel) {
@@ -706,8 +909,52 @@
         );
       }
 
+      /* ---------------- 4. 3규격 + SVG 내부 겹침/잘림 실측 ---------------- */
+      function inspectSvgInternal(svgEl) {
+        const out = { zero: false, clipped: [], overlapped: [] };
+        const sr = svgEl.getBoundingClientRect();
+        if (sr.width === 0 || sr.height === 0) {
+          out.zero = true;
+          return out;
+        }
+        const texts = [];
+        svgEl.querySelectorAll('text').forEach(function (t) {
+          const txt = (t.textContent || '').trim();
+          if (!txt) return;
+          const r = t.getBoundingClientRect();
+          if (r.width === 0 || r.height === 0) return;
+          // 2.5px 이상 SVG 경계 밖으로 나간 경우만 내부 잘림으로 판정
+          if (r.left < sr.left - 2.5 || r.right > sr.right + 2.5 || r.top < sr.top - 2.5 || r.bottom > sr.bottom + 2.5) {
+            if (out.clipped.length < 3) out.clipped.push(txt.slice(0, 12));
+          }
+          texts.push({ txt: txt.slice(0, 12), r: r, el: t });
+        });
+        // 같은 SVG 내 텍스트끼리 겹침(AABB 충돌) 검사
+        for (let i = 0; i < texts.length; i++) {
+          for (let j = i + 1; j < texts.length; j++) {
+            const a = texts[i].r, b = texts[j].r;
+            const ow = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+            const oh = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+            if (ow > 3 && oh > 3) {
+              if (out.overlapped.length < 3) {
+                out.overlapped.push('"' + texts[i].txt + '"↔"' + texts[j].txt + '"');
+              }
+            }
+          }
+        }
+        return out;
+      }
+
       function measureOneBox(host, spec) {
-        const res = { ok: true, overflowPx: 0, zeroSvg: false, heightPx: 0, tallWarn: false };
+        const res = {
+          ok: true,
+          overflowPx: 0,
+          zeroSvg: false,
+          svgClips: [],
+          svgOverlaps: [],
+          heightPx: 0,
+          tallWarn: false
+        };
         if (MathBank.problemCard && typeof MathBank.problemCard.fitVisuals === 'function') {
           MathBank.problemCard.fitVisuals(host);
         }
@@ -718,8 +965,14 @@
         const visNodes = host.querySelectorAll('.ia-q-visual, .pq-visual, .pq-drill-inline');
         visNodes.forEach(function (vis) {
           vis.querySelectorAll('svg').forEach(function (s) {
-            const r = s.getBoundingClientRect();
-            if (r.width === 0 || r.height === 0) res.zeroSvg = true;
+            const si = inspectSvgInternal(s);
+            if (si.zero) res.zeroSvg = true;
+            si.clipped.forEach(function (c) {
+              if (res.svgClips.indexOf(c) === -1 && res.svgClips.length < 3) res.svgClips.push(c);
+            });
+            si.overlapped.forEach(function (o) {
+              if (res.svgOverlaps.indexOf(o) === -1 && res.svgOverlaps.length < 3) res.svgOverlaps.push(o);
+            });
           });
           if (vis.scrollWidth > vis.clientWidth + spec.tol) {
             res.overflowPx = Math.max(res.overflowPx, Math.round(vis.scrollWidth - vis.clientWidth));
@@ -738,7 +991,9 @@
         if (host.scrollWidth > host.clientWidth + spec.tol) {
           res.overflowPx = Math.max(res.overflowPx, Math.round(host.scrollWidth - host.clientWidth));
         }
-        if (res.zeroSvg || res.overflowPx > 0) res.ok = false;
+        if (res.zeroSvg || res.overflowPx > 0 || res.svgClips.length || res.svgOverlaps.length) {
+          res.ok = false;
+        }
         return res;
       }
 
@@ -775,6 +1030,8 @@
         ].forEach(function (pair) {
           if (pair.r.zeroSvg) specIssues.push(pair.name + ' SVG 0px 깨짐');
           if (pair.r.overflowPx > 0) specIssues.push(pair.name + ' 가로 넘침 +' + pair.r.overflowPx + 'px');
+          if (pair.r.svgClips.length) specIssues.push(pair.name + ' SVG 내부 잘림(' + pair.r.svgClips.join(', ') + ')');
+          if (pair.r.svgOverlaps.length) specIssues.push(pair.name + ' SVG 텍스트 겹침(' + pair.r.svgOverlaps.join(', ') + ')');
           if (pair.r.tallWarn) specIssues.push(pair.name + ' 세로 과다 (' + pair.r.heightPx + 'px)');
         });
         item.specIssues = specIssues;
@@ -782,8 +1039,10 @@
 
       function stressTestTemplate(tpl, trials, unitMap, isDrill, gradeNum) {
         const logicSet = new Set();
-        let sampleQ = null;
-        let sampleVisualHTML = '';
+        const langSet = new Set();
+        let errorSampleQ = null;
+        let worstSampleQ = null;
+        let worstScore = -1;
         let failCount = 0;
 
         for (let i = 0; i < trials; i++) {
@@ -795,11 +1054,11 @@
                 topicIds: [tpl.id],
                 count: 1,
                 styleMode: 'mix',
-                seed: 'QAS-' + tpl.id + '-' + seedSalt + '-' + i
+                seed: 'QAS3-' + tpl.id + '-' + seedSalt + '-' + i
               });
               q = round && round.questions && round.questions[0];
             } else {
-              const rng = MathBank.prng.create('QAS-' + tpl.id + '-' + seedSalt + '-' + i);
+              const rng = MathBank.prng.create('QAS3-' + tpl.id + '-' + seedSalt + '-' + i);
               q = MathBank.engine.instantiateTemplate(tpl, rng, {}, 8, {});
             }
           } catch (e) {
@@ -808,16 +1067,28 @@
             continue;
           }
 
-          const errs = auditSingleInstance(q, isDrill);
-          if (errs.length) {
+          const res = auditSingleInstance(q, isDrill, tpl.unitId || '');
+          if (res.logic.length) {
             failCount++;
-            errs.forEach(function (e) { logicSet.add(e); });
-            if (!sampleQ && q) sampleQ = q; // 오류 난 샘플을 우선 표시!
-          } else if (!sampleQ && q) {
-            sampleQ = q;
+            res.logic.forEach(function (e) { logicSet.add(e); });
+            if (!errorSampleQ && q) errorSampleQ = q;
+          }
+          if (res.lang.length) {
+            res.lang.forEach(function (e) { langSet.add(e); });
+            if (!errorSampleQ && q) errorSampleQ = q;
+          }
+          if (q) {
+            const sc = computeBurdenScore(q);
+            if (sc > worstScore) {
+              worstScore = sc;
+              worstSampleQ = q;
+            }
           }
         }
 
+        const sampleQ = errorSampleQ || worstSampleQ;
+        const usedWorst = !errorSampleQ && !!worstSampleQ;
+        let sampleVisualHTML = '';
         if (sampleQ) {
           if (sampleQ.visual && MathBank.visuals && MathBank.visuals.render) {
             try { sampleVisualHTML = MathBank.visuals.render(sampleQ.visual) || ''; } catch (_) {}
@@ -832,14 +1103,19 @@
           grade: gradeNum,
           isDrill: isDrill,
           unitId: isDrill ? ('drill-' + gradeNum) : (tpl.unitId || ''),
-          unitTitle: isDrill ? (gradeNum + '학년 드릴 · ' + (tpl.label || tpl.id)) : (uObj ? ((uObj.semester ? '[' + uObj.semester + '] ' : '') + (uObj.shortTitle || uObj.title)) : (tpl.unitId || '')),
+          unitTitle: isDrill
+            ? (gradeNum + '학년 드릴 · ' + (tpl.label || tpl.id))
+            : (uObj ? ((uObj.semester ? '[' + uObj.semester + '] ' : '') + (uObj.shortTitle || uObj.title)) : (tpl.unitId || '')),
           level: tpl.level || (sampleQ && sampleQ.level) || '',
           visualType: getVisualTypeKey(sampleQ),
           trials: trials,
           failCount: failCount,
+          usedWorst: usedWorst,
+          worstScore: worstScore,
           q: sampleQ,
           visualHTML: sampleVisualHTML,
           logicIssues: Array.from(logicSet),
+          langIssues: Array.from(langSet),
           specIssues: [],
           specResults: null,
           pdfWidthMode: 'half'
@@ -872,7 +1148,7 @@
         rerollBtn.disabled = true;
         progWrap.classList.add('is-show');
         bannerEl.className = 'qa-banner';
-        gridEl.innerHTML = '<div class="qa-empty">문제은행 스크립트 로드 및 자동 검사를 진행 중입니다...</div>';
+        gridEl.innerHTML = '<div class="qa-empty">문제은행 로드 및 최악 샘플·SVG 충돌·조사/선행·3종 규격 검사를 진행 중입니다...</div>';
 
         const trials = Number(trialsEl.value) || 20;
         const jobs = [];
@@ -897,21 +1173,14 @@
             topics.forEach(function (t) { jobs.push({ tpl: t, isDrill: true, grade: g }); });
           }
 
-          if (scopeVal === 'all-units') {
-            addGradeUnits(1);
-            addGradeUnits(2);
-          } else if (scopeVal === '1') {
-            addGradeUnits(1);
-          } else if (scopeVal === '2') {
-            addGradeUnits(2);
-          } else if (scopeVal === 'drill-1') {
-            addGradeDrills(1);
-          } else if (scopeVal === 'drill-2') {
-            addGradeDrills(2);
-          }
+          if (scopeVal === 'all-units') { addGradeUnits(1); addGradeUnits(2); }
+          else if (scopeVal === '1') addGradeUnits(1);
+          else if (scopeVal === '2') addGradeUnits(2);
+          else if (scopeVal === 'drill-1') addGradeDrills(1);
+          else if (scopeVal === 'drill-2') addGradeDrills(2);
 
           const results = [];
-          const CHUNK = 14;
+          const CHUNK = 12;
           for (let i = 0; i < jobs.length; i += CHUNK) {
             const slice = jobs.slice(i, i + CHUNK);
             slice.forEach(function (j) {
@@ -920,7 +1189,7 @@
             const done = Math.min(jobs.length, i + CHUNK);
             const pct = jobs.length ? Math.round((done / jobs.length) * 100) : 100;
             progFill.style.width = pct + '%';
-            progText.textContent = '검수 중: ' + done + ' / ' + jobs.length + ' 템플릿 (' + (done * trials).toLocaleString() + '회 생성 + 3종 규격 실측)';
+            progText.textContent = '심층 검수 중: ' + done + ' / ' + jobs.length + ' 템플릿 (' + (done * trials).toLocaleString() + '회 생성 · 최악샘플 3규격+SVG충돌 실측)';
             await new Promise(function (r) { setTimeout(r, 0); });
           }
 
@@ -941,26 +1210,23 @@
         if (!r) return '';
         if (r.zeroSvg) return '<span class="qa-sbadge fail">' + label + ' SVG 0px</span>';
         if (r.overflowPx > 0) return '<span class="qa-sbadge fail">' + label + ' 넘침 +' + r.overflowPx + 'px</span>';
+        if (r.svgClips.length) return '<span class="qa-sbadge fail">' + label + ' SVG잘림</span>';
+        if (r.svgOverlaps.length) return '<span class="qa-sbadge fail">' + label + ' SVG겹침</span>';
         if (r.tallWarn) return '<span class="qa-sbadge warn">' + label + ' 세로 ' + r.heightPx + 'px</span>';
         return '<span class="qa-sbadge ok">' + label + ' 통과 (' + r.heightPx + 'px)</span>';
       }
 
-      function renderList() {
+      function getFilteredItems() {
         const uFilter = unitEl.value;
         const fMode = filterEl.value;
         const qStr = (searchEl.value || '').trim().toLowerCase();
-
-        const logicErrItems = currentItems.filter(function (x) { return x.logicIssues.length > 0; });
-        const specErrItems = currentItems.filter(function (x) { return x.specIssues.length > 0; });
-        const anyErrItems = currentItems.filter(function (x) { return x.logicIssues.length > 0 || x.specIssues.length > 0; });
-        const totalRuns = currentItems.reduce(function (s, x) { return s + (x.trials || 0); }, 0);
-
-        // 대표 1개씩 묶기(도판 타입 + 입력 방식 기준)
         const seenRepKey = new Set();
-        const filtered = currentItems.filter(function (it) {
+
+        return currentItems.filter(function (it) {
           if (uFilter !== 'all' && it.unitId !== uFilter) return false;
-          if (fMode === 'issues' && !it.logicIssues.length && !it.specIssues.length) return false;
+          if (fMode === 'issues' && !it.logicIssues.length && !it.langIssues.length && !it.specIssues.length) return false;
           if (fMode === 'logic' && !it.logicIssues.length) return false;
+          if (fMode === 'lang' && !it.langIssues.length) return false;
           if (fMode === 'spec' && !it.specIssues.length) return false;
           if (fMode === 'flagged' && !flaggedSet.has(it.id)) return false;
           if (qStr) {
@@ -974,32 +1240,40 @@
           }
           return true;
         });
+      }
+
+      function renderList() {
+        const fMode = filterEl.value;
+        const logicErrItems = currentItems.filter(function (x) { return x.logicIssues.length > 0; });
+        const langErrItems = currentItems.filter(function (x) { return x.langIssues.length > 0; });
+        const specErrItems = currentItems.filter(function (x) { return x.specIssues.length > 0; });
+        const anyErrItems = currentItems.filter(function (x) { return x.logicIssues.length > 0 || x.langIssues.length > 0 || x.specIssues.length > 0; });
+        const totalRuns = currentItems.reduce(function (s, x) { return s + (x.trials || 0); }, 0);
+        const filtered = getFilteredItems();
 
         statsEl.innerHTML =
           '<span class="qa-pill">템플릿 ' + currentItems.length + '종 (' + totalRuns.toLocaleString() + '회 생성)</span>' +
           '<span class="qa-pill ' + (logicErrItems.length ? 'is-err' : 'is-ok') + '">풀이·정답 오류 ' + logicErrItems.length + '건</span>' +
-          '<span class="qa-pill ' + (specErrItems.length ? 'is-warn' : 'is-ok') + '">규격 초과(A4·인앱·산던전) ' + specErrItems.length + '건</span>' +
-          '<span class="qa-pill is-info">현재 표시 ' + filtered.length + '개</span>' +
-          '<span class="qa-pill is-warn">수동 체크 ' + flaggedSet.size + '건</span>';
+          '<span class="qa-pill ' + (langErrItems.length ? 'is-purple' : 'is-ok') + '">조사·선행 ' + langErrItems.length + '건</span>' +
+          '<span class="qa-pill ' + (specErrItems.length ? 'is-warn' : 'is-ok') + '">규격·SVG충돌 ' + specErrItems.length + '건</span>' +
+          '<span class="qa-pill is-info">표시 ' + filtered.length + '개</span>' +
+          '<span class="qa-pill is-warn">체크 ' + flaggedSet.size + '건</span>';
 
         if (!currentItems.length) {
           bannerEl.className = 'qa-banner';
         } else if (anyErrItems.length === 0) {
           bannerEl.className = 'qa-banner is-pass';
           bannerEl.innerHTML =
-            '<span>✅ 검사 완료! 총 ' + currentItems.length + '종(' + totalRuns.toLocaleString() + '회 생성)에서 풀이 불가·정답 오류·3종 규격(A4·인앱·산던전) 초과가 0건입니다.</span>' +
+            '<span>✅ 심층 검사 전부 통과! 총 ' + currentItems.length + '종(' + totalRuns.toLocaleString() + '회 생성 · 최악샘플 실측)에서 풀이·정답·조사·선행·3규격·SVG충돌 0건입니다.</span>' +
             '<button type="button" class="qa-btn" id="qa-switch-rep">🎯 도판 유형별 대표만 눈으로 훑어보기</button>';
           const repBtn = document.getElementById('qa-switch-rep');
           if (repBtn) {
-            repBtn.onclick = function () {
-              filterEl.value = 'rep';
-              renderList();
-            };
+            repBtn.onclick = function () { filterEl.value = 'rep'; renderList(); };
           }
         } else {
           bannerEl.className = 'qa-banner is-fail';
           bannerEl.innerHTML =
-            '<span>⚠️ 주의 항목 ' + anyErrItems.length + '건 감지됨 (풀이·정답 오류 ' + logicErrItems.length + '건 / 규격 초과 ' + specErrItems.length + '건) — 아래 카드만 확인하고 리포트 복사해서 수정하세요.</span>';
+            '<span>⚠️ 주의 항목 ' + anyErrItems.length + '건 감지 (풀이/정답 ' + logicErrItems.length + ' · 조사/선행 ' + langErrItems.length + ' · 규격/SVG ' + specErrItems.length + ') — 상단 [이슈 리포트 복사]로 바로 전달하세요.</span>';
         }
 
         gridEl.classList.toggle('is-wide', viewMode === 'triple' || viewMode === 'pdf');
@@ -1008,7 +1282,7 @@
           gridEl.innerHTML =
             '<div class="qa-empty">' +
               (fMode === 'issues' && anyErrItems.length === 0
-                ? '🎉 자동 감지된 이상 문항이 0건입니다! 상단 필터를 <b>"도판 유형별 대표 1개씩만 보기"</b>로 바꾸면 겹치는 유형 없이 모양별로 빠르게 훑어볼 수 있어요.'
+                ? '🎉 자동 감지된 이상 문항이 0건입니다! <b>"도판 유형별 대표 1개씩만 보기"</b>로 모양만 빠르게 훑어보거나, <b>"검수용 TXT 저장"</b>으로 지문·정답 의미 검수를 진행할 수 있습니다.'
                 : '조건에 맞는 문항이 없습니다.') +
             '</div>';
           return;
@@ -1043,7 +1317,7 @@
           }
 
           const cardCls = 'qa-card' +
-            (it.logicIssues.length ? ' has-logic-err' : (it.specIssues.length ? ' has-spec-err' : '')) +
+            (it.logicIssues.length ? ' has-logic-err' : (it.langIssues.length ? ' has-lang-err' : (it.specIssues.length ? ' has-spec-err' : ''))) +
             (isFlagged ? ' is-flagged' : '');
 
           return (
@@ -1055,6 +1329,7 @@
                   (it.level ? '<span class="qa-tag">Lv.' + esc(it.level) + '</span>' : '') +
                   '<span class="qa-tag is-vis">' + esc(it.visualType) + '</span>' +
                   (q && q.inputType ? '<span class="qa-tag">' + esc(q.inputType) + '</span>' : '') +
+                  (it.usedWorst ? '<span class="qa-tag is-worst">최악길이 샘플</span>' : '') +
                   (fMode === 'rep' ? '<span class="qa-tag is-rep">대표 샘플</span>' : '') +
                 '</div>' +
                 '<div class="qa-card-actions">' +
@@ -1065,13 +1340,15 @@
               '</div>' +
               '<div class="qa-card-body">' +
                 (sr ? '<div class="qa-spec-badges">' +
-                  '<span class="qa-sbadge ' + (it.logicIssues.length ? 'fail' : 'ok') + '">생성 ' + it.trials + '회 ' + (it.failCount ? '(오류 ' + it.failCount + ')' : '전부 정상') + '</span>' +
+                  '<span class="qa-sbadge ' + (it.logicIssues.length ? 'fail' : 'ok') + '">생성 ' + it.trials + '회 ' + (it.failCount ? '(오류 ' + it.failCount + ')' : '정상') + '</span>' +
+                  (it.langIssues.length ? '<span class="qa-sbadge purple">조사·선행 ' + it.langIssues.length + '건</span>' : '') +
                   badgeHTML('인앱', sr.inapp) +
                   badgeHTML('산던전', sr.dungeon) +
                   badgeHTML(sr.pdfLabel, sr.pdf) +
                 '</div>' : '') +
                 (it.logicIssues.length ? '<div class="qa-issues">❌ 풀이/정답 오류: ' + esc(it.logicIssues.join(' / ')) + '</div>' : '') +
-                (it.specIssues.length ? '<div class="qa-issues is-spec">📐 규격 경고: ' + esc(it.specIssues.join(' / ')) + '</div>' : '') +
+                (it.langIssues.length ? '<div class="qa-issues is-lang">🔤 조사/선행 경고: ' + esc(it.langIssues.join(' / ')) + '</div>' : '') +
+                (it.specIssues.length ? '<div class="qa-issues is-spec">📐 규격/SVG 경고: ' + esc(it.specIssues.join(' / ')) + '</div>' : '') +
                 previewHTML +
                 (viewMode !== 'pdf' ? choicesHTML : '') +
                 (q
@@ -1099,9 +1376,7 @@
         runAudit('all-units');
       });
 
-      scopeEl.addEventListener('change', function () {
-        runAudit(scopeEl.value);
-      });
+      scopeEl.addEventListener('change', function () { runAudit(scopeEl.value); });
       unitEl.addEventListener('change', renderList);
       filterEl.addEventListener('change', renderList);
       searchEl.addEventListener('input', renderList);
@@ -1165,10 +1440,11 @@
         const lines = [];
         currentItems.forEach(function (it) {
           const isFlag = flaggedSet.has(it.id);
-          if (!it.logicIssues.length && !it.specIssues.length && !isFlag) return;
+          if (!it.logicIssues.length && !it.langIssues.length && !it.specIssues.length && !isFlag) return;
           const parts = [];
           if (it.logicIssues.length) parts.push('[풀이/정답] ' + it.logicIssues.join(', '));
-          if (it.specIssues.length) parts.push('[규격] ' + it.specIssues.join(', '));
+          if (it.langIssues.length) parts.push('[조사/선행] ' + it.langIssues.join(', '));
+          if (it.specIssues.length) parts.push('[규격/SVG] ' + it.specIssues.join(', '));
           if (isFlag) parts.push('[수동체크]');
           lines.push(it.id + ' (' + it.unitTitle + ') : ' + parts.join(' | '));
         });
@@ -1186,7 +1462,45 @@
         }
       });
 
-      // 초기 로드: 2학년 전체 자동 검사 시작
+      exportTxtBtn.addEventListener('click', function () {
+        const uFilter = unitEl.value;
+        const list = currentItems.filter(function (it) {
+          return uFilter === 'all' || it.unitId === uFilter;
+        });
+        if (!list.length) {
+          showToast('내보낼 문항이 없습니다.');
+          return;
+        }
+        const chunks = list.map(function (it, idx) {
+          const q = it.q || {};
+          const lines = [];
+          lines.push('[' + (idx + 1) + '] ' + it.id + ' | ' + it.unitTitle + ' | Lv.' + (it.level || '-') + ' | ' + (q.inputType || '-') + ' | ' + it.visualType);
+          lines.push('Q: ' + stripHtml(q.prompt || ''));
+          if (q.visual) {
+            try { lines.push('V: ' + JSON.stringify(q.visual)); } catch (_) {}
+          }
+          if (Array.isArray(q.choices) && q.choices.length) {
+            lines.push('C: ' + q.choices.map(stripHtml).join(' / '));
+          }
+          lines.push('A: ' + String(q.answer || '') + (q.answerDisplay ? (' (' + stripHtml(q.answerDisplay) + ')') : ''));
+          if (q.explanation) lines.push('E: ' + stripHtml(q.explanation));
+          const warns = it.logicIssues.concat(it.langIssues, it.specIssues);
+          if (warns.length) lines.push('WARN: ' + warns.join(' | '));
+          return lines.join('\n');
+        });
+        const blob = new Blob([chunks.join('\n\n---\n\n')], { type: 'text/plain;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        const fname = 'qa-samples-' + (uFilter === 'all' ? scopeEl.value : uFilter) + '.txt';
+        a.href = url;
+        a.download = fname;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+        showToast(fname + ' (' + list.length + '문항) 저장됨');
+      });
+
       runAudit(scopeEl.value);
     })();
   </script>
