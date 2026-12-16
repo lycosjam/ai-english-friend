@@ -915,8 +915,8 @@
           const blocks = st.blocks || [];
           const maxC = Math.max(1, Math.max.apply(null, blocks.map(function (b) { return b[0] + 1; })));
           const maxR = Math.max(1, Math.max.apply(null, blocks.map(function (b) { return b[1] + 1; })));
-          const sz = 18;
-          const dx = 6, dy = 5;
+          const sz = maxR >= 6 ? 13 : (maxR >= 5 ? 15 : 18);
+          const dx = maxR >= 6 ? 4 : 6, dy = maxR >= 6 ? 4 : 5;
           const W = maxC * sz + dx + 12;
           const H = maxR * sz + dy + 12;
           let svg = '<svg class="blk-step-svg" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '">';

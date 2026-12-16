@@ -1,5 +1,6 @@
 /* =========================================================
-   js/variants/2-1-u6-lv12.js · 2학년 1학기 6단원 [곱셈] 변형·오개념 Lv.1~2 (8종)
+   grades/g2/variants/2-1-u6-lv12.js · 2학년 1학기 6단원 [곱셈] 변형·오개념 Lv.1~2 (8종)
+   - 5차시 체계(l1~l5) lessonIds 정확 동기화
    - 선행 금지: 나눗셈(÷), 구구단 암기 강요 금지 (묶어 세기·덧셈 원리 중심)
    ========================================================= */
 (function (global) {
@@ -54,7 +55,7 @@
     },
     {
       id: 'u21_6_v1_repr_times_word',
-      lessonIds: ['2-1-u6-l3', '2-1-u6-l4'],
+      lessonIds: ['2-1-u6-l2', '2-1-u6-l3'],
       level: 1,
       patternType: 'repr-switch',
       layoutWidth: 'half',
@@ -66,7 +67,7 @@
         const choices = H.buildNumChoices(rng, ans, [a + b, ans + a, Math.max(1, ans - a)], { min: 1, max: 40 });
         return {
           fp: 'u21_6_v1_tw_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l2',
           prompt: '<b>' + a + '의 ' + b + '배</b>는 얼마인가요?',
           speechText: a + '의 ' + b + '배는 얼마인가요?',
           visual: { type: 'expr-balance', left: a + '의 ' + b + '배', right: a + ' × ' + b, tilt: 'even', centerMark: '=' },
@@ -86,7 +87,7 @@
     },
     {
       id: 'u21_6_v1_misc_add_to_mul_self',
-      lessonIds: ['2-1-u6-l4'],
+      lessonIds: ['2-1-u6-l3', '2-1-u6-l4'],
       level: 1,
       misconception: true,
       misconceptionCode: 'ADD_TO_MUL_SELF_ERROR',
@@ -104,7 +105,7 @@
         const choices = H.buildConceptChoices(rng, ans, [wrongSelf, wrongChain, (a + 1) + ' × ' + b], [a + ' + ' + b, b + ' × ' + b]);
         return {
           fp: 'u21_6_v1_ams_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l4',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l3',
           prompt: H.withJosa(name, '이/가') + ' <b>' + addStr + '</b>를 곱셈식으로 <b>' + wrongSelf + '</b>라고 잘못 썼습니다. 바르게 나타낸 곱셈식은 어느 것인가요?',
           speechText: addStr + '를 곱셈식으로 바르게 나타낸 것은 어느 것인가요?',
           visual: { type: 'expr-balance', left: addStr, right: '□ × △', tilt: 'even', centerMark: '=' },
@@ -140,7 +141,7 @@
         const choices = H.buildNumChoices(rng, ans, [wrongAdd, ans + a, ans - a], { min: 1, max: 40 });
         return {
           fp: 'u21_6_v1_maa_' + a + '_' + b + '_' + it.kind,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l4',
           prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' × ' + b + '</b>를 ' + a + ' + ' + b + ' = <b>' + wrongAdd + '</b>이라고 틀렸습니다. 그림을 보고 바른 값을 구하세요.',
           speechText: a + ' 곱하기 ' + b + '의 바른 값은 얼마인가요?',
           visual: { type: 'mul-array', groups: b, perGroup: a, kind: it.kind },
@@ -171,7 +172,7 @@
       generate: function (rng, ctx) {
         const it = rng.pick(KINDS);
         const a = rng.int(2, 4);
-        const b = a + rng.int(2, 3); // distinct a < b
+        const b = a + rng.int(2, 3);
         const choices = H.buildConceptChoices(
           rng,
           '가 (' + a + '개씩 ' + b + '묶음)',
@@ -185,6 +186,7 @@
           visual: {
             type: 'composite-pair',
             layout: 'col',
+            fullWidth: true,
             items: [
               { label: '가', visual: { type: 'mul-array', groups: b, perGroup: a, kind: it.kind } },
               { label: '나', visual: { type: 'mul-array', groups: a, perGroup: b, kind: it.kind } }
@@ -206,7 +208,7 @@
     },
     {
       id: 'u21_6_v2_misc_times_as_add',
-      lessonIds: ['2-1-u6-l3'],
+      lessonIds: ['2-1-u6-l2', '2-1-u6-l3'],
       level: 2,
       misconception: true,
       misconceptionCode: 'TIMES_AS_ADD_ERROR',
@@ -221,7 +223,7 @@
         const choices = H.buildNumChoices(rng, ans, [wrongAdd, ans + a, ans - 1], { min: 1, max: 40, unit: '개' });
         return {
           fp: 'u21_6_v2_taa_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l2',
           prompt: H.withJosa(name, '은/는') + ' 구슬을 <b>' + a + '개</b> 가지고 있고, 형은 ' + name + '의 <b>' + b + '배</b>만큼 가지고 있습니다. 형이 가진 구슬은 몇 개인가요? (' + a + ' + ' + b + ' = ' + wrongAdd + '개라고 하면 틀려요!)',
           speechText: a + '개의 ' + b + '배는 몇 개인가요?',
           visual: { type: 'mul-array', groups: b, perGroup: a, kind: 'ball' },
@@ -241,7 +243,7 @@
     },
     {
       id: 'u21_6_v2_misc_unequal_group',
-      lessonIds: ['2-1-u6-l1', '2-1-u6-l4'],
+      lessonIds: ['2-1-u6-l1', '2-1-u6-l3'],
       level: 2,
       misconception: true,
       misconceptionCode: 'UNEQUAL_GROUP_MUL',
@@ -257,7 +259,7 @@
         const choices = H.buildConceptChoices(rng, badExpr, [ok1, ok2, ok3]);
         return {
           fp: 'u21_6_v2_ugm_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l4',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l3',
           prompt: '다음 덧셈식 중에서 <b>하나의 곱셈식으로 바로 바꿀 수 없는</b> 식은 어느 것인가요?',
           speechText: '다음 덧셈식 중에서 하나의 곱셈식으로 바꿀 수 없는 식은 어느 것인가요?',
           visual: { type: 'clue-box', title: '곱셈식이 되려면?', clues: ['같은 수씩 똑같이 묶여 있어야 하나의 곱셈식으로 나타낼 수 있어요!'] },
@@ -277,7 +279,7 @@
     },
     {
       id: 'u21_6_v2_skip_count_mul',
-      lessonIds: ['2-1-u6-l2', '2-1-u6-l4'],
+      lessonIds: ['2-1-u6-l1', '2-1-u6-l2'],
       level: 2,
       patternType: 'blank-shift',
       layoutWidth: 'full',
@@ -290,7 +292,7 @@
         const choices = H.buildNumChoices(rng, ans, [step + hops, ans - step, ans + step], { min: 1, max: 35 });
         return {
           fp: 'u21_6_v2_scm_' + step + '_' + hops,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l1',
           prompt: step + '씩 ' + hops + '번 뛰어 세기 기차입니다. <b>' + step + ' × ' + hops + '</b>의 값과 같은 빈칸의 수는 얼마인가요?',
           speechText: step + '씩 ' + hops + '번 뛰어 세면 얼마인가요?',
           visual: { type: 'skip-train', items: seq },

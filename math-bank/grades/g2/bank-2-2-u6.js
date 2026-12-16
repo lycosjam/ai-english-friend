@@ -251,7 +251,7 @@
             sourceTag: '익힘 88쪽 개념',
             prompt: '쌓기나무를 왼쪽부터 <b>1층, 2층, 3층</b>이 되풀이되게 쌓았습니다. <b>여섯째</b> 자리에는 몇 층으로 쌓아야 할까요?',
             speechText: '쌓기나무가 1층, 2층, 3층으로 반복될 때 여섯째 자리에는 몇 층으로 쌓아야 하나요?',
-            visual: { type: 'block-steps', steps: steps },
+            visual: { type: 'block-steps', fullWidth: true, steps: steps },
             inputType: 'keypad',
             answerUnit: '층',
             answer: '3',
@@ -278,7 +278,7 @@
           sourceTag: '익힘 89쪽 개념',
           prompt: '규칙에 따라 쌓은 쌓기나무를 보고, 규칙을 <b>바르게 설명한 것</b>을 고르세요.',
           speechText: '쌓기나무의 규칙을 바르게 설명한 문장을 고르세요.',
-          visual: { type: 'block-steps', steps: steps },
+          visual: { type: 'block-steps', fullWidth: true, steps: steps },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
             '2개, 3개, 2개씩 반복됩니다.',
@@ -629,6 +629,7 @@
           speechText: '1층에 ' + base + '개를 놓고 맨 왼쪽 위에 ' + addEach + '개씩 더 쌓을 때 넷째 모양은 모두 몇 개인가요?',
           visual: {
             type: 'block-steps',
+            fullWidth: true,
             steps: [
               { label: '첫째', blocks: makeTopStep(1) },
               { label: '둘째', blocks: makeTopStep(2) },

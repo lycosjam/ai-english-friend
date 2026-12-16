@@ -1,5 +1,6 @@
 /* =========================================================
-   js/variants/2-1-u6-lv34.js · 2학년 1학기 6단원 [곱셈] 변형·오개념 Lv.3~4 (5종)
+   grades/g2/variants/2-1-u6-lv34.js · 2학년 1학기 6단원 [곱셈] 변형·오개념 Lv.3~4 (5종)
+   - 5차시 체계(l1~l5) lessonIds 정확 동기화
    - 선행 금지: 나눗셈(÷), 구구단 암기 강요 금지 (묶어 세기·덧셈 원리 중심)
    ========================================================= */
 (function (global) {
@@ -11,7 +12,7 @@
     /* ==================== Lv.3 응용변형 (3종) ==================== */
     {
       id: 'u21_6_v3_groups_plus_extra',
-      lessonIds: ['2-1-u6-l5'],
+      lessonIds: ['2-1-u6-l4', '2-1-u6-l5'],
       level: 3,
       patternType: 'composite-interpret',
       layoutWidth: 'full',
@@ -91,7 +92,7 @@
     },
     {
       id: 'u21_6_v3_balance_add_eq_mul',
-      lessonIds: ['2-1-u6-l4', '2-1-u6-l5'],
+      lessonIds: ['2-1-u6-l3', '2-1-u6-l4'],
       level: 3,
       patternType: 'blank-shift',
       layoutWidth: 'half',
@@ -99,7 +100,6 @@
         const a = rng.int(3, 6);
         const b = rng.int(3, 5);
         const extra = rng.int(1, 2);
-        const total = a * (b + extra);
         const ans = b + extra;
         const choices = H.buildNumChoices(rng, ans, [b, a, extra], { min: 1, max: 9 });
         return {
@@ -153,6 +153,7 @@
           visual: {
             type: 'composite-pair',
             layout: 'col',
+            fullWidth: true,
             items: [
               { label: '가 (' + a1 + '개씩 ' + g1 + '묶음)', visual: { type: 'mul-array', groups: g1, perGroup: a1, kind: 'apple' } },
               { label: '나 (' + a2 + '개씩 ' + g2Use + '묶음)', visual: { type: 'mul-array', groups: g2Use, perGroup: a2, kind: 'apple' } }

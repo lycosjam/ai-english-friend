@@ -1162,11 +1162,11 @@
       printWeight: 1.9,
       generate: function (rng, ctx) {
         const colors = ['빨간색', '주황색', '노란색', '파란색'];
-        const top = rng.int(10, 14);
-        const c1 = rng.int(2, 4), c2 = rng.int(1, 3), c3 = rng.int(2, 4);
+        const c1 = rng.int(2, 4), c2 = rng.int(1, 3), c3 = rng.int(2, 3);
         const others = c1 + c2 + c3;
+        const diff = rng.int(2, 6);
+        const top = others + diff;
         const total = top + others;
-        const diff = top - others;
         return {
           fp: 'u5_tshirt_' + top + '_' + c1 + '_' + c2 + '_' + c3,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',

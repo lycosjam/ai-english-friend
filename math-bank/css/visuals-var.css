@@ -337,3 +337,46 @@
     line-height: 1.2;
   }
 }
+
+
+/* v17: 3종 규격(산던전 304px · 인앱 340px · A4 PDF) 넘침/세로 과다 정밀 보정 */
+.vis-clocks-row {
+  max-width: 100%;
+  gap: 6px;
+}
+.vis-clocks-row .vv-cdiag-svg {
+  flex: 0 1 104px;
+  width: 100%;
+  max-width: 104px;
+  min-width: 0;
+  height: auto;
+}
+.vv-comp {
+  gap: 6px;
+}
+.vv-comp-card {
+  padding: 7px 6px;
+}
+.vv-comp-card .vis-dclock {
+  width: 100%;
+  max-width: 100%;
+  padding: 5px 6px;
+  gap: 4px;
+  justify-content: center;
+  flex-wrap: wrap;
+}
+.vv-comp-card .dc-period {
+  font-size: 10.5px;
+  padding: 1px 5px;
+}
+.vv-comp-card .dc-time {
+  font-size: 15.5px;
+  letter-spacing: 0;
+}
+.vv-comp-card .vis-clipm {
+  max-width: 340px;
+  max-height: 70px;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+}
