@@ -48,11 +48,8 @@
     PET_AFFECTION: 5,
     DAILY_PET_LIMIT: 3,
     POOP_AFFECTION: 5,
-    FEED_POOP_AFFECTION: 1,
     POOP_CASH_REWARD: 5,
     DAILY_POOP_COUNT: 2,
-    MAX_HUB_POOPS: 8,
-    POOP_HUNGER_DROP: 20,
     HUNGER_DECAY_PER_HOUR: 3.5,
     HUNGER_MIN: 20,
     HUNGER_MAX: 100,
@@ -252,13 +249,8 @@
       const z = Number(it.z);
       if (!id || seen[id] || !Number.isFinite(x) || !Number.isFinite(z)) continue;
       seen[id] = true;
-      out.push({
-        id: id,
-        x: Math.round(x * 100) / 100,
-        z: Math.round(z * 100) / 100,
-        source: it.source === 'feed' ? 'feed' : 'daily'
-      });
-      if (out.length >= PET_CARE_BALANCE.MAX_HUB_POOPS) break;
+      out.push({ id: id, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100 });
+      if (out.length >= PET_CARE_BALANCE.DAILY_POOP_COUNT) break;
     }
     return out;
   }
@@ -1149,8 +1141,7 @@
           care.poops.push({
             id: 'poop_' + today + '_' + Date.now() + '_' + i + '_' + Math.floor(Math.random() * 1000),
             x: spot.x,
-            z: spot.z,
-            source: 'daily'
+            z: spot.z
           });
         }
       }
@@ -1535,28 +1526,6 @@
     };
   }
 
-  function spawnOneHubPoop(care, source) {
-    if (!Array.isArray(care.poops)) care.poops = [];
-    if (care.poops.length >= PET_CARE_BALANCE.MAX_HUB_POOPS) return null;
-
-    const available = HUB_POOP_SPOTS.filter(function (spot) {
-      return !care.poops.some(function (p) {
-        return Math.hypot(p.x - spot.x, p.z - spot.z) < 1.2;
-      });
-    });
-    if (!available.length) return null;
-
-    const spot = available[Math.floor(Math.random() * available.length)];
-    const poop = {
-      id: 'poop_' + getTodayDateStr() + '_' + Date.now() + '_' + Math.floor(Math.random() * 10000),
-      x: spot.x,
-      z: spot.z,
-      source: source === 'feed' ? 'feed' : 'daily'
-    };
-    care.poops.push(poop);
-    return poop;
-  }
-
   function feedPartnerPet(kind) {
     const synced = syncPetCareClock();
     const care = synced.care;
@@ -1571,7 +1540,9 @@
 
     const cap = PET_CARE_BALANCE.DAILY_FEED_AFFECTION_CAP;
     const remainingCap = Math.max(0, cap - (Number(care.dailyFeedAffection) || 0));
-    const wasFull = pet.hunger >= PET_CARE_BALANCE.HUNGER_MAX;
+    if (remainingCap <= 0 && pet.hunger >= PET_CARE_BALANCE.HUNGER_MAX) {
+      return { ok: false, reason: 'full_and_capped', kind: berryKind, careState: getPetCareState() };
+    }
 
     const gMeta = getPartnerGrowthMeta(partnerId);
     const prevTier = calcGrowthTierAndScale(pet.affection, gMeta.affectionGoal);
@@ -1582,24 +1553,10 @@
     const baseHunger = isGolden ? PET_CARE_BALANCE.GOLD_BERRY_HUNGER : PET_CARE_BALANCE.BERRY_HUNGER;
     const baseAffection = isGolden ? PET_CARE_BALANCE.GOLD_BERRY_AFFECTION : PET_CARE_BALANCE.BERRY_AFFECTION;
     const prevHunger = pet.hunger;
-
-    let hungerGain = 0;
-    let spawnedPoop = null;
-
-    if (wasFull) {
-      spawnedPoop = spawnOneHubPoop(care, 'feed');
-      if (spawnedPoop) {
-        pet.hunger = Math.max(
-          PET_CARE_BALANCE.HUNGER_MIN,
-          Math.round((pet.hunger - PET_CARE_BALANCE.POOP_HUNGER_DROP) * 100) / 100
-        );
-      }
-    } else {
-      pet.hunger = Math.min(PET_CARE_BALANCE.HUNGER_MAX, Math.round((pet.hunger + baseHunger) * 100) / 100);
-      hungerGain = Math.max(0, Math.round((pet.hunger - prevHunger) * 100) / 100);
-    }
-
+    pet.hunger = Math.min(PET_CARE_BALANCE.HUNGER_MAX, Math.round((pet.hunger + baseHunger) * 100) / 100);
+    const hungerGain = Math.max(0, Math.round((pet.hunger - prevHunger) * 100) / 100);
     const affectionGain = Math.min(baseAffection, remainingCap);
+
     pet.affection += affectionGain;
     care.dailyFeedAffection = Math.min(cap, (Number(care.dailyFeedAffection) || 0) + affectionGain);
     pet.totalFed = Math.max(0, Math.floor(Number(pet.totalFed) || 0)) + 1;
@@ -1613,8 +1570,6 @@
       kind: berryKind,
       hungerGain: hungerGain,
       affectionGain: affectionGain,
-      pooped: !!spawnedPoop,
-      spawnedPoop: spawnedPoop,
       dailyCapReached: care.dailyFeedAffection >= cap,
       growthTierUp: nextTier.growthTier > prevTier.growthTier,
       careState: getPetCareState()
@@ -1631,14 +1586,12 @@
     const idx = care.poops.findIndex(function (p) { return p && p.id === targetId; });
     if (idx < 0) return { ok: false };
 
-    const poop = care.poops[idx];
     care.poops.splice(idx, 1);
     const gMeta = getPartnerGrowthMeta(partnerId);
     const prevTier = calcGrowthTierAndScale(pet.affection, gMeta.affectionGoal);
 
     const cashGain = PET_CARE_BALANCE.POOP_CASH_REWARD;
-    const isFeedPoop = poop && poop.source === 'feed';
-    const affectionGain = isFeedPoop ? PET_CARE_BALANCE.FEED_POOP_AFFECTION : PET_CARE_BALANCE.POOP_AFFECTION;
+    const affectionGain = PET_CARE_BALANCE.POOP_AFFECTION;
     pet.affection += affectionGain;
     addCash(cashGain);
 
@@ -1646,7 +1599,6 @@
     return {
       ok: true,
       poopId: targetId,
-      source: isFeedPoop ? 'feed' : 'daily',
       cashGain: cashGain,
       affectionGain: affectionGain,
       remainingPoops: care.poops.length,

@@ -1677,9 +1677,7 @@
     if (engine && engine.playHubPoopClean) engine.playHubPoopClean(px, pz);
     if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
     syncHUD();
-    const cashGain = Number(res.cashGain) || 0;
-    const affectionGain = Number(res.affectionGain) || 0;
-    showToast('🧹 반짝반짝 섬 청소 완료! +' + cashGain + ' 캐쉬 · 친밀도 +' + affectionGain + '!');
+    showToast('🧹 반짝반짝 섬 청소 완료! +5 캐쉬 · 친밀도 +5!');
     if (res.growthTierUp) {
       const pk = WorldApp.state.getPokemonState();
       const name = getPartnerDisplayName(pk && pk.partnerId);
