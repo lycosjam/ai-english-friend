@@ -114,6 +114,43 @@ async function deleteWrongNote(noteIdOrObj) {
   return true;
 }
 
+async function deleteWrongNotesBatch(noteIds) {
+  const ctx = await requireContext();
+  if (!ctx || !Array.isArray(noteIds) || !noteIds.length) return 0;
+  const ids = [];
+  const seen = new Set();
+  for (const item of noteIds) {
+    const id = typeof item === 'object' && item ? item.id : item;
+    if (id && !seen.has(String(id))) {
+      seen.add(String(id));
+      ids.push(String(id));
+    }
+  }
+  if (!ids.length) return 0;
+
+  let deleted = 0;
+  if (typeof ctx.fsMod.writeBatch === 'function') {
+    const CHUNK = 400;
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const slice = ids.slice(i, i + CHUNK);
+      const batch = ctx.fsMod.writeBatch(ctx.db);
+      for (const id of slice) {
+        batch.delete(famDoc(ctx, 'wrongNotes', id));
+      }
+      await batch.commit();
+      deleted += slice.length;
+    }
+  } else {
+    const CHUNK = 20;
+    for (let i = 0; i < ids.length; i += CHUNK) {
+      const slice = ids.slice(i, i + CHUNK);
+      await Promise.all(slice.map((id) => ctx.fsMod.deleteDoc(famDoc(ctx, 'wrongNotes', id))));
+      deleted += slice.length;
+    }
+  }
+  return deleted;
+}
+
 async function deleteSolveEvent(eventIdOrObj) {
   const ctx = await requireContext();
   const evId = typeof eventIdOrObj === 'object' && eventIdOrObj ? eventIdOrObj.id : eventIdOrObj;
@@ -297,6 +334,7 @@ MathBank.cloud = Object.assign(MathBank.cloud || {}, {
   pushRecipes,
   pushWrongNote,
   deleteWrongNote,
+  deleteWrongNotesBatch,
   deleteSolveEvent,
   pushSolveEvents,
   loadInteropOverrides,

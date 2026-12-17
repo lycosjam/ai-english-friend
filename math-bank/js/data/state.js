@@ -489,6 +489,20 @@
   }
 
   /* ---------- 오답 노트 「1유형 = 1카드」 키 & 회차 단위 결정론적 상태 머신 ---------- */
+  function hashWrongNoteFallback(str) {
+    let h1 = 0x811c9dc5;
+    let h2 = 0x01000193;
+    const s = String(str || '');
+    for (let i = 0; i < s.length; i++) {
+      const c = s.charCodeAt(i);
+      h1 ^= c;
+      h1 = Math.imul(h1, 0x01000193) >>> 0;
+      h2 ^= (c + i);
+      h2 = Math.imul(h2, 0x85ebca6b) >>> 0;
+    }
+    return h1.toString(36) + '_' + h2.toString(36);
+  }
+
   function makeWrongNoteKey(item) {
     if (!item) return 'raw_unknown';
     const rawQ = item.lastQuestion || item.question || item.rawQuestion || null;
@@ -503,7 +517,21 @@
       }
       return 'dr_' + String(drillId).trim();
     }
-    return 'fp_' + String(item.fp || makeId('q')).replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+
+    const fp = String(item.fp || (rawQ && rawQ.fp) || '').trim();
+    if (fp && fp.indexOf('q_') !== 0 && fp.indexOf('mw_mtn_') !== 0) {
+      return 'fp_' + fp.replace(/[^a-zA-Z0-9_-]/g, '_').slice(0, 64);
+    }
+
+    const sig = [
+      String(item.grade || (rawQ && rawQ.grade) || ''),
+      String(item.unitId || (rawQ && rawQ.unitId) || ''),
+      String(item.lessonId || (rawQ && rawQ.lessonId) || ''),
+      String(item.level || (rawQ && rawQ.level) || ''),
+      String(item.prompt || item.expr || (rawQ && (rawQ.prompt || rawQ.expr)) || '').trim(),
+      String(item.answer != null ? item.answer : (rawQ && rawQ.answer != null ? rawQ.answer : '')).trim()
+    ].join('|');
+    return 'h_' + hashWrongNoteFallback(sig);
   }
 
   function inferSessionSourceFromData(sid, targetData) {
@@ -1028,6 +1056,7 @@
             lessonId: rep.lessonId || '',
             level: Number(rep.level || 1),
             templateId: rep.templateId || '',
+            fp: rep.fp || (rep.rawQuestion && rep.rawQuestion.fp) || '',
             drillTopicId: rep.drillTopicId || '',
             drillStyle: rep.drillStyle || '',
             isPrincipleDrill: !!rep.isPrincipleDrill,
@@ -1904,9 +1933,15 @@
       wnMig.updatedNotes.forEach(function (n) {
         notifyCloud('pushWrongNote', n, 'wrong_note');
       });
-      wnMig.deletedIds.forEach(function (d) {
-        notifyCloud('deleteWrongNote', d, 'wrong_note_delete');
-      });
+      if (wnMig.deletedIds.length > 0) {
+        if (MathBank.cloud && typeof MathBank.cloud.deleteWrongNotesBatch === 'function' && MathBank.cloud.getUid && MathBank.cloud.getUid()) {
+          Promise.resolve(MathBank.cloud.deleteWrongNotesBatch(wnMig.deletedIds)).catch(function () {});
+        } else if (wnMig.deletedIds.length <= 50) {
+          wnMig.deletedIds.forEach(function (d) {
+            notifyCloud('deleteWrongNote', d, 'wrong_note_delete');
+          });
+        }
+      }
     }
     emitChange('remote_sync');
   }
