@@ -578,9 +578,19 @@
 
       let subText = '';
       let tone = 'good';
+      const poopDrop = bal.POOP_HUNGER_DROP || 20;
       if (res.growthTierUp) {
-        subText = '🎉 ' + pokeName + '이(가) 한 뼘 더 자랐어요! (포만감 +' + Math.round(res.hungerGain) + ' · 친밀도 +' + res.affectionGain + ')';
+        const hungerPart = res.pooped ? ('응가 생성 · 포만감 -' + poopDrop) : ('포만감 +' + Math.round(res.hungerGain));
+        subText = '🎉 ' + pokeName + '이(가) 한 뼘 더 자랐어요! (' + hungerPart + ' · 친밀도 +' + res.affectionGain + ')';
         tone = 'celebrate';
+      } else if (res.pooped) {
+        if (res.dailyCapReached && res.affectionGain === 0) {
+          subText = '💩 배불러서 응가를 했어요! (포만감 -' + poopDrop + ' · 오늘 먹이 친밀도 상한)';
+          tone = 'info';
+        } else {
+          subText = '💩 배불러서 응가를 했어요! (포만감 -' + poopDrop + ' · 친밀도 +' + res.affectionGain + ')';
+          tone = kind === 'golden' ? 'celebrate' : 'good';
+        }
       } else if (res.dailyCapReached && res.affectionGain === 0) {
         subText = '포만감 +' + Math.round(res.hungerGain) + ' (오늘 먹이 친밀도 상한 달성)';
         tone = 'info';
