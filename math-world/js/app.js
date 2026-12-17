@@ -1849,8 +1849,12 @@
       if (activePetCareCtrl && activePetCareCtrl.syncUI) activePetCareCtrl.syncUI();
     });
 
-    if (WorldApp.bankBridge && typeof WorldApp.bankBridge.syncFromCloud === 'function') {
-      WorldApp.bankBridge.syncFromCloud(true);
+    if (WorldApp.bankBridge) {
+      if (typeof WorldApp.bankBridge.syncFromCloudWithTimeout === 'function') {
+        WorldApp.bankBridge.syncFromCloudWithTimeout(true, 2200);
+      } else if (typeof WorldApp.bankBridge.syncFromCloud === 'function') {
+        WorldApp.bankBridge.syncFromCloud(false);
+      }
     }
 
     setInterval(function () {

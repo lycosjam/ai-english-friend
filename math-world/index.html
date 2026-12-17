@@ -1,14 +1,5 @@
 <!DOCTYPE html>
 <html lang="ko">
-  <script>
-  window.onerror = function (msg, url, line, col) {
-    alert('에러: ' + msg + '\n위치: ' + url + ':' + line + ':' + col);
-  };
-  window.addEventListener('unhandledrejection', function (e) {
-    alert('비동기 에러: ' + (e.reason && e.reason.message ? e.reason.message : e.reason));
-  });
-</script>
-
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
@@ -198,7 +189,7 @@
   <script src="../math-bank/js/data/state.js?v=20261213j"></script>
   <script type="module" src="../math-bank/js/data/family-auth.js?v=20261213h"></script>
   <script type="module" src="../math-bank/js/data/firebase-sync.js?v=20261213h"></script>
-  <script src="./js/bank-bridge.js?v=20261213j"></script>
+  <script src="./js/bank-bridge.js?v=20261217b"></script>
 
   <!-- 2) 영웅·장비 데이터·오디오·2D 아이콘·3D 영웅 리그 + 마블 12인 & 양팔 버그 수정 확장 -->
   <script src="./js/myth-data.js"></script>
@@ -227,7 +218,7 @@
   <script src="./js/parent-settings.js?v=20261215d"></script>
   <script src="./js/arcade-ui.js?v=20261209r"></script>
   <script src="./js/pet-care-ui.js?v=20261214h"></script>
-  <script src="./js/app.js?v=20261215c"></script>
+  <script src="./js/app.js?v=20261217b"></script>
   <script src="./js/back-nav.js?v=20261215c"></script>
   <script>
     if ('serviceWorker' in navigator) {

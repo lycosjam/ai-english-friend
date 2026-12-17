@@ -63,7 +63,7 @@
       return Promise.resolve({ synced: false });
     }
     const now = Date.now();
-    if (!force && now - lastCloudSyncAt < 8000) {
+    if (!force && now - lastCloudSyncAt < 30000) {
       return Promise.resolve({ synced: true, cached: true });
     }
     if (cloudSyncInFlight) return cloudSyncInFlight;
@@ -111,7 +111,7 @@
     return Promise.race([fetchP, timerP]);
   }
 
-  /* 산 던전 입장 전 최신 클라우드 설정 수신 대기 (오프라인/지연 시 timeoutMs 후 즉시 로컬 진행) */
+  /* 산/사막 던전 입장 전 최신 클라우드 설정 수신 대기 (오프라인/지연 시 timeoutMs 후 즉시 로컬 진행) */
   function syncFromCloudWithTimeout(force, timeoutMs) {
     const ms = Math.max(400, Math.min(5000, Number(timeoutMs) || 2200));
     const MB = global.MathBank;
@@ -126,10 +126,7 @@
     if (!force && Date.now() - lastCloudSyncAt < 1500 && !cloudSyncInFlight) {
       return Promise.resolve({ synced: true, recent: true });
     }
-    // 전체 syncAll(300+문서)은 백그라운드로 돌리고, 입장 전에는 단일 문서(interopConfig/default)만 고속 대기
-    if (typeof MB.cloud.syncAll === 'function') {
-      syncFromCloud(!!force).catch(function () {});
-    }
+    // 던전 입장 시에는 300+ 문서 전체 syncAll을 중복 호출하지 않고 단일 설정 문서(interopConfig/default)만 고속 조회
     return syncInteropFromCloud(ms);
   }
 
