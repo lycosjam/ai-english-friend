@@ -142,12 +142,15 @@
         }
       });
     }
+    let authAttached = false;
     function tryAttachAuth() {
+      if (authAttached) return true;
       const c = global.MathBank && global.MathBank.cloud;
       if (c && typeof c.onAuthChange === 'function') {
+        authAttached = true;
         c.onAuthChange(function (fctx) {
           if (fctx && fctx.signedIn && fctx.familyId && fctx.familyId !== 'local_guest') {
-            syncFromCloud(true);
+            syncInteropFromCloud(2200);
           }
         });
         return true;
