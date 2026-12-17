@@ -109,7 +109,7 @@ async function resolveUserFamily(user) {
     MathBank.state.switchFamily(currentFamily.familyId);
     MathBank.state.setFamilyName(currentFamily.familyName);
   }
-  if (MathBank.cloud && typeof MathBank.cloud.syncAll === 'function') {
+  if (!window.__MATH_WORLD_LIGHT_SYNC__ && MathBank.cloud && typeof MathBank.cloud.syncAll === 'function') {
     MathBank.cloud.syncAll().catch(() => {});
   }
   return currentFamily;

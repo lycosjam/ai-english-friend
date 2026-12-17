@@ -1,79 +1,7 @@
 <!DOCTYPE html>
 <html lang="ko">
 <head>
-  <script>
-    (function () {
-      const t0 = performance.now();
-      const logs = [];
-      let box = null;
-      let lastPhase = 'init';
-      function ms() { return Math.round(performance.now() - t0); }
-      function render() {
-        if (!box) return;
-        box.textContent = logs.slice(-14).join('\n');
-      }
-      function log(msg) {
-        lastPhase = msg;
-        logs.push('[' + ms() + 'ms] ' + msg);
-        render();
-      }
-      // Measure localStorage size & top keys
-      try {
-        let total = 0;
-        const sizes = [];
-        for (let i = 0; i < localStorage.length; i++) {
-          const k = localStorage.key(i);
-          const v = localStorage.getItem(k) || '';
-          const sz = (k.length + v.length) * 2;
-          total += sz;
-          sizes.push([k, Math.round(sz / 1024)]);
-        }
-        sizes.sort(function (a, b) { return b[1] - a[1]; });
-        const top = sizes.slice(0, 3).map(function (x) { return x[0].slice(0, 18) + ':' + x[1] + 'KB'; }).join(', ');
-        log('LS ' + Math.round(total / 1024) + 'KB (' + top + ')');
-      } catch (e) {
-        log('LS err');
-      }
-      // Wrap localStorage.setItem to catch slow writes
-      try {
-        const origSet = Storage.prototype.setItem;
-        Storage.prototype.setItem = function (k, v) {
-          const s = performance.now();
-          const r = origSet.call(this, k, v);
-          const d = Math.round(performance.now() - s);
-          if (d >= 40) log('LS.set ' + String(k).slice(0, 18) + ' ' + d + 'ms (' + Math.round(String(v).length / 1024) + 'KB)');
-          return r;
-        };
-      } catch (_) {}
-      // Track key lifecycle events
-      document.addEventListener('DOMContentLoaded', function () {
-        box = document.createElement('pre');
-        box.id = 'mw-diag-box';
-        box.style.cssText = 'position:fixed;left:6px;bottom:6px;z-index:999999;max-width:92vw;max-height:42vh;overflow:auto;margin:0;padding:6px 8px;background:rgba(0,0,0,0.82);color:#7fff7f;font:11px/1.35 monospace;border:1px solid #4ade80;border-radius:6px;pointer-events:none;white-space:pre-wrap;word-break:break-all;';
-        document.body.appendChild(box);
-        log('DOMContentLoaded');
-      });
-      window.addEventListener('load', function () { log('window.load'); });
-      window.addEventListener('world3d:ready', function () { log('world3d:ready'); });
-      window.addEventListener('myth3d:ready', function () { log('myth3d:ready'); });
-      window.addEventListener('pokemondex:ready', function () { log('pokemondex:ready'); });
-      window.addEventListener('mathworld:bank-synced', function () { log('bank-synced'); });
-      window.addEventListener('mergerpg:ready', function () { log('mergerpg:ready'); });
-      window.addEventListener('error', function (e) { log('ERR: ' + (e.message || e)); });
-      window.addEventListener('unhandledrejection', function (e) { log('REJ: ' + (e.reason && e.reason.message ? e.reason.message : e.reason)); });
-      // Detect main-thread stalls (>300ms RAF gap)
-      let lastRaf = performance.now();
-      function watchRaf(now) {
-        const gap = Math.round(now - lastRaf);
-        if (gap >= 300) {
-          log('STALL ' + gap + 'ms (after: ' + lastPhase + ')');
-        }
-        lastRaf = now;
-        requestAnimationFrame(watchRaf);
-      }
-      requestAnimationFrame(watchRaf);
-    })();
-  </script>
+  <script>window.__MATH_WORLD_LIGHT_SYNC__ = true;</script>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <meta name="color-scheme" content="light only" />
@@ -260,7 +188,7 @@
   <script src="../math-bank/js/core/interop-api.js?v=20261213h"></script>
   <script src="../math-bank/js/data/firebase-config.js?v=20261213h"></script>
   <script src="../math-bank/js/data/state.js?v=20261213j"></script>
-  <script type="module" src="../math-bank/js/data/family-auth.js?v=20261213h"></script>
+  <script type="module" src="../math-bank/js/data/family-auth.js?v=20261217a"></script>
   <script type="module" src="../math-bank/js/data/firebase-sync.js?v=20261213h"></script>
   <script src="./js/bank-bridge.js?v=20261217c"></script>
 
