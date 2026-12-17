@@ -769,7 +769,7 @@
     }
   }
 
-  function speakLive(spoken, token, plan, onEnd) {
+  function speakLive(spoken, token, plan, onEnd, isRetry) {
     const cacheKey = (liveCfg.voice || 'Aoede') + '|' + spoken;
     if (audioCache.has(cacheKey)) {
       playCached(audioCache.get(cacheKey), token, plan, onEnd);
@@ -790,12 +790,17 @@
 
     const triggerFallback = function () {
       if (token !== speakToken) return;
+      if (!isRetry && shouldUseLive() && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+        closeLiveSocket();
+        speakLive(spoken, token, plan, onEnd, true);
+        return;
+      }
       activeCacheKey = '';
       currentTurnChunks = [];
       speakDevice(spoken, token, plan, onEnd);
     };
 
-    fallbackTimer = setTimeout(triggerFallback, 2500);
+    fallbackTimer = setTimeout(triggerFallback, isRetry ? 4200 : 4800);
 
     ensureLiveSocket(function () {
       if (token !== speakToken || !ws || ws.readyState !== WebSocket.OPEN) return;

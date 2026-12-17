@@ -112,13 +112,21 @@ export function onSpeakingChange(cb) {
 /* ===================== 공유 Google Gemini Live TTS 엔진 (영어 + 한국어 통합) ===================== */
 const PkLiveTts = (() => {
   const LIVE_MODELS = ['gemini-3.8-live', 'gemini-2.5-flash-native-audio-preview-12-2025'];
-  const KEY_STORES = ['mathbank2_live_tts_v1', 'tent_reader_live_v3', 'gaenyeom_live_tts_v1'];
+  const KEY_STORES = [
+    'mathbank_live_tts_v1',
+    'mathbank2_live_tts_v1',
+    'mathbank1_live_tts_v1',
+    'tent_reader_live_v3',
+    'gaenyeom_live_tts_v1'
+  ];
   const IDB_NAME = 'word_live_tts_cache_v1';
   const IDB_STORE = 'audio';
+  const MAX_TURNS_BEFORE_REFRESH = 14;
 
   let modelIdx = 0;
   let ws = null;
   let setupDone = false;
+  let turnCount = 0;
   let outCtx = null;
   let playAt = 0;
   let activeSources = [];
@@ -138,6 +146,7 @@ const PkLiveTts = (() => {
   let turnWatchdog = null;
   let connectWatchdog = null;
   let fallbackTimer = null;
+  let fallbackDelayTimer = null;
   let lastUsedKey = '';
   let lastUsedVoice = 'Aoede';
 
@@ -148,15 +157,40 @@ const PkLiveTts = (() => {
     let apiKey = '';
     let voice = 'Aoede';
     let engine = 'auto';
+    let engineSet = false;
+    let voiceSet = false;
+    try {
+      const sp = window.MathBank && window.MathBank.speech;
+      if (sp && typeof sp.getLiveConfig === 'function') {
+        const sc = sp.getLiveConfig();
+        if (sc) {
+          if (sc.engine === 'device' || sc.engine === 'auto') {
+            engine = sc.engine;
+            engineSet = true;
+          }
+          if (sc.voice === 'Puck' || sc.voice === 'Aoede') {
+            voice = sc.voice;
+            voiceSet = true;
+          }
+          const ek = String(sc.effectiveApiKey || sc.apiKey || '').trim();
+          if (ek) apiKey = ek;
+        }
+      }
+    } catch (_) {}
     for (let i = 0; i < KEY_STORES.length; i++) {
       try {
         const raw = window.localStorage.getItem(KEY_STORES[i]);
         if (!raw) continue;
         const parsed = JSON.parse(raw);
         if (!parsed || typeof parsed !== 'object') continue;
-        if (i === 0 && parsed.engine === 'device') engine = 'device';
-        if (parsed.voice === 'Puck' || parsed.voice === 'male') voice = 'Puck';
-        else if (parsed.voice === 'Aoede' || parsed.voice === 'female') voice = 'Aoede';
+        if (!engineSet && i <= 1 && (parsed.engine === 'device' || parsed.engine === 'auto')) {
+          engine = parsed.engine;
+          engineSet = true;
+        }
+        if (!voiceSet) {
+          if (parsed.voice === 'Puck' || parsed.voice === 'male') { voice = 'Puck'; voiceSet = true; }
+          else if (parsed.voice === 'Aoede' || parsed.voice === 'female') { voice = 'Aoede'; voiceSet = true; }
+        }
         const k = String(parsed.apiKey || '').trim();
         if (k && !apiKey) apiKey = k;
       } catch (_) {}
@@ -245,6 +279,8 @@ const PkLiveTts = (() => {
 
   function stopAudioOnly() {
     clearTimeout(fallbackTimer);
+    clearTimeout(fallbackDelayTimer);
+    fallbackDelayTimer = null;
     activeSources.forEach((s) => { try { s.onended = null; s.stop(); } catch (_) {} });
     activeSources = [];
     if (activeHtmlAudio) {
@@ -379,29 +415,53 @@ const PkLiveTts = (() => {
       setTimeout(() => finishUtterance(req.seq), 250);
       return;
     }
-    let done = false;
-    const doneFn = () => {
-      if (done) return;
-      done = true;
-      clearTimeout(fallbackTimer);
+
+    const segs = req.kind === 'mixed'
+      ? splitMixedSegments(req.rawText || req.clean)
+      : [{ text: req.clean, lang: req.kind === 'ko' ? 'ko' : 'en' }];
+
+    if (!segs.length) {
       finishUtterance(req.seq);
-    };
-    try {
-      const u = new SpeechSynthesisUtterance(req.clean);
-      const isKo = req.kind === 'ko';
-      u.lang = isKo ? 'ko-KR' : 'en-US';
-      if (isKo && koVoice) u.voice = koVoice;
-      else if (!isKo && enVoice) u.voice = enVoice;
-      u.rate = isKo ? 0.96 : getEnTtsRate();
-      u.pitch = 1.03;
-      u.onend = doneFn;
-      u.onerror = doneFn;
-      window.speechSynthesis.speak(u);
-      const baseMs = Math.max(1500, Math.min(6000, req.clean.length * 145 + 1100));
-      fallbackTimer = setTimeout(doneFn, Math.round(baseMs / Math.max(0.5, u.rate)));
-    } catch (_) {
-      doneFn();
+      return;
     }
+
+    const speakSegAt = (idx) => {
+      if (req.seq !== activeSeq) return;
+      if (idx >= segs.length) {
+        finishUtterance(req.seq);
+        return;
+      }
+      const seg = segs[idx];
+      let done = false;
+      const nextFn = () => {
+        if (done) return;
+        done = true;
+        clearTimeout(fallbackTimer);
+        if (req.seq !== activeSeq) return;
+        speakSegAt(idx + 1);
+      };
+      try {
+        const u = new SpeechSynthesisUtterance(seg.text);
+        const isKo = seg.lang === 'ko';
+        u.lang = isKo ? 'ko-KR' : 'en-US';
+        if (isKo && koVoice) u.voice = koVoice;
+        else if (!isKo && enVoice) u.voice = enVoice;
+        u.rate = isKo ? 0.96 : getEnTtsRate();
+        u.pitch = 1.03;
+        u.onend = nextFn;
+        u.onerror = nextFn;
+        window.speechSynthesis.speak(u);
+        const baseMs = Math.max(1500, Math.min(6000, seg.text.length * 145 + 1100));
+        fallbackTimer = setTimeout(nextFn, Math.round(baseMs / Math.max(0.5, u.rate)));
+      } catch (_) {
+        nextFn();
+      }
+    };
+
+    fallbackDelayTimer = setTimeout(() => {
+      fallbackDelayTimer = null;
+      speakSegAt(0);
+    }, 60);
   }
 
   function closeSocket() {
@@ -414,6 +474,18 @@ const PkLiveTts = (() => {
     discarding = false;
     activeTurnReq = null;
     if (s) { try { s.close(1000); } catch (_) {} }
+  }
+
+  function retryOrFallback(req, cfg) {
+    if (!req || req.seq !== activeSeq) return;
+    if (!req.retried && cfg && cfg.apiKey && cfg.engine !== 'device' && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
+      req.retried = true;
+      closeSocket();
+      queuedReq = req;
+      if (connect(cfg)) return;
+      queuedReq = null;
+    }
+    fallbackSpeak(req);
   }
 
   function dispatchTurn(req, cfg) {
@@ -431,12 +503,15 @@ const PkLiveTts = (() => {
     activeTurnReq = req;
     activeCacheKey = req.cacheKey;
     rawChunks = [];
-    const prefix = req.kind === 'ko' ? 'TTS_KO:' : (req.kind === 'sentence' ? 'TTS_SENTENCE:' : 'TTS_WORD:');
+    const prefix = req.kind === 'ko'
+      ? 'TTS_KO:'
+      : (req.kind === 'mixed' ? 'TTS_MIXED:' : (req.kind === 'sentence' ? 'TTS_SENTENCE:' : 'TTS_WORD:'));
     clearTimeout(turnWatchdog);
     turnWatchdog = setTimeout(() => {
       if (!turnInFlight || activeTurnSeq !== req.seq) return;
       turnInFlight = false;
-      if (!receivedAudio && req.seq === activeSeq) fallbackSpeak(req);
+      activeTurnReq = null;
+      if (!receivedAudio && req.seq === activeSeq) retryOrFallback(req, cfg);
     }, 5200);
     try {
       ws.send(JSON.stringify({
@@ -447,7 +522,8 @@ const PkLiveTts = (() => {
       }));
     } catch (_) {
       turnInFlight = false;
-      fallbackSpeak(req);
+      activeTurnReq = null;
+      retryOrFallback(req, cfg);
     }
   }
 
@@ -472,12 +548,13 @@ const PkLiveTts = (() => {
         const p = queuedReq;
         queuedReq = null;
         closeSocket();
-        if (p && p.seq === activeSeq) fallbackSpeak(p);
+        if (p && p.seq === activeSeq) retryOrFallback(p, cfg);
       }
     }, 5500);
 
     sock.onopen = () => {
       if (ws !== sock) return;
+      turnCount = 0;
       const voiceDesc = cfg.voice === 'Puck'
         ? 'warm, clear young male native American English & Korean elementary teacher (Puck)'
         : 'warm, clear young female native American English & Korean elementary teacher (Aoede)';
@@ -491,7 +568,7 @@ const PkLiveTts = (() => {
             },
             systemInstruction: {
               parts: [{
-                text: `You are a pure native TTS narrator (${voiceDesc}). Never greet or add commentary. Pronounce ONLY the exact text after TTS_WORD:, TTS_SENTENCE:, or TTS_KO: once clearly and stop immediately.`
+                text: `You are a pure native TTS narrator (${voiceDesc}). Never greet, explain, or add commentary. Read ONLY the exact text after TTS_WORD:, TTS_SENTENCE:, TTS_KO:, or TTS_MIXED: once clearly at a natural pace for elementary students and stop immediately. For TTS_MIXED:, pronounce Korean parts in natural Korean and English words in natural native American English seamlessly in a single smooth utterance.`
               }]
             }
           }
@@ -500,7 +577,7 @@ const PkLiveTts = (() => {
         const p = queuedReq;
         queuedReq = null;
         closeSocket();
-        if (p && p.seq === activeSeq) fallbackSpeak(p);
+        if (p && p.seq === activeSeq) retryOrFallback(p, cfg);
       }
     };
 
@@ -515,7 +592,7 @@ const PkLiveTts = (() => {
         const p = activeTurnReq || queuedReq;
         queuedReq = null;
         closeSocket();
-        if (p && p.seq === activeSeq && !receivedAudio) fallbackSpeak(p);
+        if (p && p.seq === activeSeq && !receivedAudio) retryOrFallback(p, cfg);
         return;
       }
       if (msg.setupComplete) {
@@ -545,8 +622,9 @@ const PkLiveTts = (() => {
       for (const part of (sc.modelTurn && sc.modelTurn.parts) || []) {
         if (part.inlineData && String(part.inlineData.mimeType || '').startsWith('audio/pcm') && part.inlineData.data) {
           receivedAudio = true;
+          clearTimeout(turnWatchdog);
           const bytes = b64ToU8(part.inlineData.data);
-          const playRate = (activeTurnReq && activeTurnReq.kind === 'ko') ? 1.0 : getEnTtsRate();
+          const playRate = (activeTurnReq && (activeTurnReq.kind === 'ko' || activeTurnReq.kind === 'mixed')) ? 1.0 : getEnTtsRate();
           if (activeCacheKey || playRate < 0.99) rawChunks.push(bytes);
           if (activeTurnSeq === activeSeq && playRate >= 0.99) {
             schedF32(pcmToF32(bytes), activeTurnSeq, false);
@@ -555,12 +633,13 @@ const PkLiveTts = (() => {
       }
       if (sc.turnComplete) {
         clearTimeout(turnWatchdog);
+        turnCount += 1;
         const fSeq = activeTurnSeq;
         const fReq = activeTurnReq;
         const had = receivedAudio;
         const sk = activeCacheKey;
         const ch = rawChunks.slice();
-        const playRate = (fReq && fReq.kind === 'ko') ? 1.0 : getEnTtsRate();
+        const playRate = (fReq && (fReq.kind === 'ko' || fReq.kind === 'mixed')) ? 1.0 : getEnTtsRate();
         turnInFlight = false;
         activeTurnReq = null;
         activeCacheKey = '';
@@ -572,8 +651,11 @@ const PkLiveTts = (() => {
           dispatchTurn(r, cfg);
           return;
         }
+        if (turnCount >= MAX_TURNS_BEFORE_REFRESH) {
+          closeSocket();
+        }
         if (fSeq === activeSeq) {
-          if (!had && fReq) fallbackSpeak(fReq);
+          if (!had && fReq) retryOrFallback(fReq, cfg);
           else if (playRate < 0.99 && ch.length) playPcmPitchPreserved(concatU8(ch), fSeq, playRate);
           else if (activeSources.length === 0) finishUtterance(fSeq);
         }
@@ -586,7 +668,7 @@ const PkLiveTts = (() => {
       const p = activeTurnReq || queuedReq;
       queuedReq = null;
       closeSocket();
-      if (p && p.seq === activeSeq && !receivedAudio) fallbackSpeak(p);
+      if (p && p.seq === activeSeq && !receivedAudio) retryOrFallback(p, cfg);
     };
 
     sock.onclose = (ev) => {
@@ -603,9 +685,15 @@ const PkLiveTts = (() => {
         }
         return;
       }
-      if (p && p.seq === activeSeq && !receivedAudio) fallbackSpeak(p);
+      if (p && p.seq === activeSeq && !receivedAudio) retryOrFallback(p, cfg);
     };
     return true;
+  }
+
+  function canUseLive() {
+    const cfg = readSharedLiveCfg();
+    return cfg.engine !== 'device' && !!cfg.apiKey && typeof WebSocket === 'function' &&
+      (typeof navigator === 'undefined' || navigator.onLine !== false);
   }
 
   async function speak(text, lang, onEnd, opts) {
@@ -618,7 +706,9 @@ const PkLiveTts = (() => {
       setTimeout(done, 150);
       return;
     }
-    const kind = lang === 'ko' ? 'ko' : (clean.includes(' ') ? 'sentence' : 'word');
+    const kind = lang === 'ko'
+      ? 'ko'
+      : (lang === 'mixed' ? 'mixed' : (clean.includes(' ') ? 'sentence' : 'word'));
     const mySeq = ++activeSeq;
     activeOnEnd = done;
     activeOnEndCalled = false;
@@ -629,13 +719,13 @@ const PkLiveTts = (() => {
     const cfg = readSharedLiveCfg();
     const activeModel = LIVE_MODELS[modelIdx] || LIVE_MODELS[0];
     const cacheKey = `v1|${activeModel}|${cfg.voice}|0.8|${kind}|${kind === 'word' ? clean.toLowerCase() : clean}`;
-    const req = { seq: mySeq, clean, kind, cacheKey };
+    const req = { seq: mySeq, clean, rawText: (opts && opts.rawText) || text, kind, cacheKey, retried: false };
 
     if (cfg.engine !== 'device' && cfg.apiKey) {
       const hit = await getCached(cacheKey);
       if (mySeq !== activeSeq || isMuted()) return;
       if (hit && hit.byteLength > 0) {
-        const playRate = kind === 'ko' ? 1.0 : getEnTtsRate();
+        const playRate = (kind === 'ko' || kind === 'mixed') ? 1.0 : getEnTtsRate();
         if (playRate < 0.99) {
           playPcmPitchPreserved(hit, mySeq, playRate);
         } else {
@@ -669,7 +759,7 @@ const PkLiveTts = (() => {
     stopAudioOnly();
   }
 
-  return { speak, stop };
+  return { speak, stop, canUseLive };
 })();
 
 let _seqPauseTimer = null;
@@ -687,6 +777,53 @@ function parseSpeakArgs(arg2, arg3) {
   return { onEnd, lockUi };
 }
 
+function cleanMathSymbolsForSpeech(rawText) {
+  let s = String(rawText == null ? '' : rawText);
+  if (!s) return '';
+  s = s.replace(/<[^>]+>/g, ' ');
+  s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '');
+  s = s.replace(/\{\{|\}\}/g, '');
+  s = s.replace(/[()（）]/g, ' ');
+
+  const isMathBlank = /[+×÷=<>−]/.test(s) || /\d\s*□|□\s*\d/.test(s);
+  if (isMathBlank) {
+    s = s.replace(/□+/g, ' 네모 ');
+  } else {
+    s = s.replace(/([A-Za-z0-9가-힣])\s*(?:_{2,}|□+)\s*([A-Za-z0-9가-힣])/g, '$1, $2');
+    s = s.replace(/([A-Za-z0-9가-힣])\s*(?:_{2,}|□+)\s*([.,!?])/g, '$1$2');
+    s = s.replace(/_{2,}|□+/g, ' ');
+  }
+  s = s.replace(/(^|\s)_+(?=\s|$)/g, ' ');
+
+  s = s
+    .replace(/㉠/g, '기역')
+    .replace(/㉡/g, '니은')
+    .replace(/㉢/g, '디귿')
+    .replace(/㉣/g, '리을')
+    .replace(/㉤/g, '미음')
+    .replace(/(^|[\s(,:·])ㄱ(?=$|[\s),.:·?!가-힣])/g, '$1기역')
+    .replace(/(^|[\s(,:·])ㄴ(?=$|[\s),.:·?!가-힣])/g, '$1니은')
+    .replace(/(^|[\s(,:·])ㄷ(?=$|[\s),.:·?!가-힣])/g, '$1디귿')
+    .replace(/(^|[\s(,:·])ㄹ(?=$|[\s),.:·?!가-힣])/g, '$1리을')
+    .replace(/(^|[\s(,:·])ㅁ(?=$|[\s),.:·?!가-힣])/g, '$1미음')
+    .replace(/(\d)\s*km(?=$|[\s.,!?가-힣)])/gi, '$1킬로미터')
+    .replace(/(\d)\s*mm(?=$|[\s.,!?가-힣)])/gi, '$1밀리미터')
+    .replace(/(\d)\s*cm(?=$|[\s.,!?가-힣)])/gi, '$1센티미터')
+    .replace(/(\d)\s*m(?=$|[\s.,!?가-힣)])/gi, '$1미터')
+    .replace(/○/g, '동그라미')
+    .replace(/÷/g, ' 나누기 ')
+    .replace(/×/g, ' 곱하기 ')
+    .replace(/\+/g, ' 더하기 ')
+    .replace(/−/g, ' 빼기 ')
+    .replace(/(\d)\s*-\s*(\d)/g, '$1 빼기 $2')
+    .replace(/➜|→/g, ', ')
+    .replace(/=/g, ' 는 ')
+    .replace(/</g, ' 보다 작아요, ')
+    .replace(/>/g, ' 보다 커요, ');
+
+  return s.replace(/\s+/g, ' ').trim();
+}
+
 function normalizeForMixedSpeech(rawText) {
   let s = String(rawText == null ? '' : rawText);
   s = s.replace(/\{\{|\}\}/g, '');
@@ -700,7 +837,7 @@ function normalizeForMixedSpeech(rawText) {
 }
 
 export function splitMixedSegments(rawText) {
-  const s = normalizeForMixedSpeech(rawText);
+  const s = cleanMathSymbolsForSpeech(rawText);
   if (!s) return [];
   const enWordRe = /[A-Za-z]+(?:['’\-][A-Za-z]+)*/g;
   const rawParts = [];
@@ -811,7 +948,7 @@ export function speakEnglish(text, arg2, arg3) {
 /* 한국어 음성 재생 (Google Gemini Live TTS 우선 + 기기 폴백 · 재생 중 버튼 자동 잠금) */
 export function speakKorean(text, arg2, arg3) {
   const { onEnd, lockUi } = parseSpeakArgs(arg2, arg3);
-  const clean = normalizeForMixedSpeech(text);
+  const clean = cleanMathSymbolsForSpeech(text);
   const done = () => { if (typeof onEnd === 'function') onEnd(); };
   stopSpeech();
   if (!clean || isMuted()) {
@@ -855,7 +992,7 @@ export function speakSequence(items, arg2, arg3) {
     if (typeof cur.onStart === 'function') {
       try { cur.onStart(idx); } catch (_) {}
     }
-    const lang = cur.lang === 'ko' ? 'ko' : 'en';
+    const lang = cur.lang === 'ko' ? 'ko' : (cur.lang === 'mixed' ? 'mixed' : 'en');
     const pauseMs = typeof cur.pauseMs === 'number' ? cur.pauseMs : 320;
     PkLiveTts.speak(cur.text, lang, () => {
       if (myTok !== _seqToken || isMuted()) {
@@ -875,22 +1012,52 @@ export function speakSequence(items, arg2, arg3) {
   runIdx(0);
 }
 
-/* 한·영 혼합 텍스트 자동 분할 및 끊김 없는 순차 재생 */
+/* 한·영·수학 혼합 텍스트: AI Live TTS는 1회 통발화, 기기 TTS는 언어별 분할 순차 재생 */
 export function speakMixed(text, arg2, arg3) {
   const { onEnd, lockUi } = parseSpeakArgs(arg2, arg3);
   const segs = splitMixedSegments(text);
+  const done = () => { if (typeof onEnd === 'function') onEnd(); };
   if (!segs.length || isMuted()) {
     stopSpeech();
-    if (onEnd) setTimeout(onEnd, 140);
+    if (onEnd) setTimeout(done, 140);
     return;
   }
+
+  // 단일 언어(순수 영어 or 순수 한국어/수학)인 경우 바로 단일 발화
+  if (segs.length === 1) {
+    if (segs[0].lang === 'en') {
+      speakEnglish(segs[0].text, { onEnd: done, lockUi });
+    } else {
+      speakKorean(segs[0].text, { onEnd: done, lockUi });
+    }
+    return;
+  }
+
+  // Gemini Live TTS 사용 가능 시 한·영 혼합 문장을 쪼개지 않고 1회 통발화
+  if (PkLiveTts.canUseLive()) {
+    const cleanFull = cleanMathSymbolsForSpeech(text);
+    stopSpeech();
+    if (!cleanFull || isMuted()) {
+      if (onEnd) setTimeout(done, 140);
+      return;
+    }
+    const myTok = ++_seqToken;
+    if (lockUi) setTtsBusy(true);
+    PkLiveTts.speak(cleanFull, 'mixed', () => {
+      if (myTok === _seqToken && lockUi) setTtsBusy(false);
+      done();
+    }, { preserveParens: true, rawText: text });
+    return;
+  }
+
+  // 기기 기본 TTS(오프라인/키 없음)는 언어별 세그먼트 분할 순차 발화
   const items = segs.map((seg, idx) => ({
     text: seg.text,
     lang: seg.lang,
     preserveParens: true,
     pauseMs: idx + 1 < segs.length ? 80 : 0
   }));
-  speakSequence(items, { onEnd, lockUi });
+  speakSequence(items, { onEnd: done, lockUi });
 }
 
 export function playPokeCrySafe(id) {
