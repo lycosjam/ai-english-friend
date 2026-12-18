@@ -11,45 +11,6 @@
   MathBank.helpers.registerVariants('2-2-u3', [
     /* ==================== Lv.3 응용변형 (3종) ==================== */
     {
-      id: 'u22_3_v3_overlap_reverse_find',
-      lessonIds: ['2-2-u3-l7'],
-      level: 3,
-      patternType: 'reverse-word',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const a = rng.int(120, 160);
-        const b = rng.int(110, 150);
-        const ov = rng.int(12, 35);
-        const total = a + b - ov;
-        const choices = H.buildNumChoices(rng, ov, [a + b, ov + 10, Math.max(5, ov - 5)], { min: 1, max: 100, unit: ' cm' });
-        return {
-          fp: 'u22_3_v3_orf_' + a + '_' + b + '_' + ov,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
-          prompt: '<b>' + a + ' cm</b>와 <b>' + b + ' cm</b>인 두 색테이프를 겹쳐 이었더니 전체 길이가 <b>' + total + ' cm</b>가 되었습니다. <b>겹쳐진 부분</b>의 길이는 몇 cm인가요?',
-          speechText: a + '센티미터와 ' + b + '센티미터 색테이프를 겹쳐 이었더니 ' + total + '센티미터가 되었습니다. 겹쳐진 부분은 몇 센티미터인가요?',
-          visual: {
-            type: 'tape-overlap',
-            mode: 'overlap',
-            labelA: a + ' cm',
-            labelB: b + ' cm',
-            labelOverlap: '? cm',
-            totalLabel: '전체 길이 = ' + total + ' cm'
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: ov + ' cm',
-          answerDisplay: ov + ' cm',
-          hints: [
-            '겹치지 않고 이었을 때의 길이는 ' + a + ' + ' + b + ' = ' + (a + b) + ' cm예요.',
-            '실제 전체 길이 ' + total + ' cm보다 줄어든 만큼이 바로 겹쳐진 길이예요!',
-            (a + b) + ' − ' + total + ' = ' + ov + ' cm예요.'
-          ],
-          explanation: '겹치지 않은 합(' + (a + b) + ' cm)에서 실제 전체 길이(' + total + ' cm)를 빼면 겹친 부분은 ' + ov + ' cm입니다.',
-          parentTip: '전체 길이를 주고 겹친 부분을 역으로 구하는 대표 응용 유형입니다.'
-        };
-      }
-    },
-    {
       id: 'u22_3_v3_reverse_compare_mcm',
       lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 3,
@@ -142,46 +103,6 @@
     },
 
     /* ==================== Lv.4 심화변형 (2종) ==================== */
-    {
-      id: 'u22_3_v4_three_tapes_overlap',
-      lessonIds: ['2-2-u3-l7'],
-      level: 4,
-      patternType: 'cross-inference',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const len = rng.pick([40, 50, 60, 70]);
-        const ov = rng.pick([5, 8, 10]);
-        const ans = len * 3 - ov * 2;
-        const trap1 = len * 3 - ov;
-        const trap0 = len * 3;
-        const choices = H.buildNumChoices(rng, ans, [trap1, trap0, len * 3 - ov * 3], { min: 50, max: 250, unit: ' cm' });
-        return {
-          fp: 'u22_3_v4_3ov_' + len + '_' + ov,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
-          prompt: '길이가 <b>' + len + ' cm</b>로 똑같은 색테이프 <b>3장</b>을 그림처럼 각각 <b>' + ov + ' cm씩</b> 겹쳐서 길게 이었습니다. 전체 길이는 몇 cm인가요?',
-          speechText: len + '센티미터 색테이프 3장을 ' + ov + '센티미터씩 겹쳐 이으면 전체 길이는 몇 센티미터인가요?',
-          visual: {
-            type: 'tape-overlap',
-            mode: 'overlap',
-            labelA: len + ' cm (3장)',
-            labelB: '각 ' + ov + ' cm 겹침',
-            labelOverlap: ov + ' cm × 2곳',
-            totalLabel: '전체 길이 = ? cm'
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: ans + ' cm',
-          answerDisplay: ans + ' cm',
-          hints: [
-            '색테이프 3장을 일렬로 이으면 겹치는 곳은 3곳이 아니라 2곳이에요!',
-            '3장의 길이 합은 ' + len + ' + ' + len + ' + ' + len + ' = ' + (len * 3) + ' cm예요.',
-            '겹친 2곳(' + ov + ' + ' + ov + ' = ' + (ov * 2) + ' cm)을 빼면 ' + ans + ' cm예요.'
-          ],
-          explanation: '색테이프 3장의 합 ' + (len * 3) + ' cm에서 겹친 2곳(' + (ov * 2) + ' cm)을 빼면 ' + ans + ' cm입니다.',
-          parentTip: '3장을 이으면 겹치는 부분이 2곳이라는 점을 손가락이나 종이로 직접 확인해 주세요.'
-        };
-      }
-    },
     {
       id: 'u22_3_v4_path_choice_min',
       lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],

@@ -10,41 +10,6 @@
   MathBank.helpers.registerVariants('2-2-u2', [
     /* ==================== Lv.1 기본변형 (4종) ==================== */
     {
-      id: 'u22_2_v1_repr_mul_table_cell',
-      lessonIds: ['2-2-u2-l7', '2-2-u2-l8'],
-      level: 1,
-      patternType: 'repr-switch',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const rStart = rng.int(3, 6);
-        const cStart = rng.int(4, 6);
-        const rows = [rStart, rStart + 1, rStart + 2];
-        const cols = [cStart, cStart + 1, cStart + 2, cStart + 3];
-        const ri = rng.int(0, 2), ci = rng.int(0, 3);
-        const r = rows[ri], c = cols[ci];
-        const ans = r * c;
-        const choices = H.buildNumChoices(rng, ans, [r + c, r * (c - 1), (r + 1) * c], { min: 1, max: 81 });
-        return {
-          fp: 'u22_2_v1_mtc_' + r + '_' + c,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u2-l8',
-          prompt: '곱셈표의 일부입니다. <b>★</b> 자리에 알맞은 수는 얼마인가요?',
-          speechText: '곱셈표에서 별 자리에 알맞은 수는 얼마인가요?',
-          visual: { type: 'mul-table-grid', rows: rows, cols: cols, blankCell: { r: ri, c: ci, mark: '★' } },
-          inputType: 'choice',
-          choices: choices,
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            '★가 있는 가로줄 맨 왼쪽 숫자(' + r + ')와 세로줄 맨 위 숫자(' + c + ')를 찾아보세요.',
-            '두 수를 곱하면 ' + r + ' × ' + c + '이에요.',
-            r + ' × ' + c + ' = ' + ans + '이에요.'
-          ],
-          explanation: r + ' × ' + c + ' = ' + ans + '입니다.',
-          parentTip: '곱셈표에서 가로줄과 세로줄이 만나는 칸이 두 수의 곱임을 확인해 주세요.'
-        };
-      }
-    },
-    {
       id: 'u22_2_v1_repr_commute_pair',
       lessonIds: ['2-2-u2-l6', '2-2-u2-l8'],
       level: 1,
@@ -170,83 +135,6 @@
     },
 
     /* ==================== Lv.2 유형변형 (4종) ==================== */
-    {
-      id: 'u22_2_v2_misc_eq_balance',
-      lessonIds: ['2-2-u2-l8'],
-      level: 2,
-      misconception: true,
-      misconceptionCode: 'MUL_EQ_BALANCE_ERR',
-      patternType: 'error-diag',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const name = H.pickName(rng);
-        const pairs = [
-          { a: 4, b: 6, c: 3, ans: 8 },
-          { a: 6, b: 6, c: 4, ans: 9 },
-          { a: 2, b: 9, c: 3, ans: 6 },
-          { a: 3, b: 8, c: 4, ans: 6 },
-          { a: 4, b: 9, c: 6, ans: 6 },
-          { a: 2, b: 6, c: 3, ans: 4 }
-        ];
-        const sc = rng.pick(pairs);
-        const prod = sc.a * sc.b;
-        const choices = H.buildNumChoices(rng, sc.ans, [prod, sc.b, sc.a], { min: 1, max: 40 });
-        return {
-          fp: 'u22_2_v2_eb_' + sc.a + '_' + sc.b + '_' + sc.c,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u2-l8',
-          prompt: H.withJosa(name, '이/가') + ' <b>' + sc.a + ' × ' + sc.b + ' = ' + sc.c + ' × □</b>에서 □를 <b>' + prod + '</b>라고 적어 틀렸습니다. 양팔저울이 수평이 되도록 □에 알맞은 수를 고르세요.',
-          speechText: sc.a + ' 곱하기 ' + sc.b + '는 ' + sc.c + ' 곱하기 네모와 같습니다. 네모는 얼마인가요?',
-          visual: { type: 'expr-balance', left: sc.a + ' × ' + sc.b, right: sc.c + ' × □', tilt: 'even', centerMark: '=' },
-          inputType: 'choice',
-          choices: choices,
-          answer: String(sc.ans),
-          answerDisplay: String(sc.ans),
-          hints: [
-            '먼저 왼쪽 곱 ' + sc.a + ' × ' + sc.b + ' = ' + prod + '을 구하세요.',
-            '오른쪽 ' + sc.c + ' × □도 ' + prod + '이 되어야 해요!',
-            sc.c + '단에서 곱이 ' + prod + '이 되는 수는 ' + sc.c + ' × ' + sc.ans + ' = ' + prod + '이므로 □ = ' + sc.ans + '이에요.'
-          ],
-          explanation: '왼쪽 값이 ' + prod + '이므로 ' + sc.c + ' × □ = ' + prod + '에서 □ = ' + sc.ans + '입니다.',
-          parentTip: '왼쪽 계산값(' + prod + ')을 그대로 □에 적는 등호 일방향 오류를 곱셈 저울로 교정해 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u22_2_v2_misc_interval_tree',
-      lessonIds: ['2-2-u2-l9'],
-      level: 2,
-      misconception: true,
-      misconceptionCode: 'INTERVAL_TREE_OFF1',
-      patternType: 'error-diag',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const name = H.pickName(rng);
-        const trees = rng.int(4, 7);
-        const gap = rng.int(3, 8);
-        const gaps = trees - 1;
-        const ans = gaps * gap;
-        const wrongAll = trees * gap;
-        const choices = H.buildNumChoices(rng, ans, [wrongAll, trees + gap, ans - gap], { min: 5, max: 70, unit: ' m' });
-        return {
-          fp: 'u22_2_v2_it_' + trees + '_' + gap,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u2-l9',
-          prompt: '길가에 나무 <b>' + trees + '그루</b>가 <b>' + gap + ' m 간격</b>으로 심어져 있습니다. ' + H.withJosa(name, '은/는') + ' 첫 번째 나무부터 마지막 나무까지 거리가 ' + wrongAll + ' m라고 틀렸습니다. 실제 거리는 몇 m인가요?',
-          speechText: '나무 ' + trees + '그루가 ' + gap + '미터 간격으로 있을 때 첫 나무부터 마지막 나무까지 거리는 몇 미터인가요?',
-          visual: { type: 'interval-line', count: trees, gapLabel: gap + ' m' },
-          inputType: 'choice',
-          choices: choices,
-          answer: ans + ' m',
-          answerDisplay: ans + ' m',
-          hints: [
-            '그림에서 나무 사이의 간격(주황색 곡선)이 모두 몇 개인지 세어 보세요!',
-            '나무가 ' + trees + '그루이면 간격은 ' + trees + '개가 아니라 ' + gaps + '개예요.',
-            gap + ' × ' + gaps + ' = ' + ans + ' m예요.'
-          ],
-          explanation: '나무 ' + trees + '그루 사이의 간격은 ' + gaps + '곳이므로 거리는 ' + gap + ' × ' + gaps + ' = ' + ans + ' m입니다.',
-          parentTip: '나무 수와 간격 수가 1 차이 난다는 점을 그림의 곡선 개수로 직접 세어 확인하게 해 주세요.'
-        };
-      }
-    },
     {
       id: 'u22_2_v2_misc_table_rc_err',
       lessonIds: ['2-2-u2-l8'],

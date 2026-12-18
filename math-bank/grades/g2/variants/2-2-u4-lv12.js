@@ -230,50 +230,6 @@
       }
     },
     {
-      id: 'u22_4_v2_misc_cal_week',
-      lessonIds: ['2-2-u4-l7'],
-      level: 2,
-      misconception: true,
-      misconceptionCode: 'CAL_WEEK_NOT_7',
-      patternType: 'error-diag',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const name = H.pickName(rng);
-        const month = rng.pick([5, 7, 10]);
-        const startDow = rng.int(0, 6);
-        const baseDay = rng.int(4, 15);
-        const weeks = rng.pick([1, 2]);
-        const ans = baseDay + weeks * 7;
-        const wrong10 = baseDay + weeks * 10;
-        const wrong6 = baseDay + weeks * 6;
-        const choices = H.buildNumChoices(rng, ans, [wrong10, wrong6, ans + 1], { min: 1, max: 31, unit: '일' });
-        return {
-          fp: 'u22_4_v2_cw_' + month + '_' + baseDay + '_' + weeks,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
-          prompt: month + '월 <b>' + baseDay + '일</b>부터 <b>' + weeks + '주일 뒤</b>는 며칠인가요? (' + H.withJosa(name, '은/는') + ' ' + wrong10 + '일이라고 틀렸어요.)',
-          speechText: month + '월 ' + baseDay + '일부터 ' + weeks + '주일 뒤는 며칠인가요?',
-          visual: {
-            type: 'mini-calendar',
-            month: month,
-            startDow: startDow,
-            daysInMonth: 31,
-            highlights: [{ day: baseDay, tag: '오늘' }]
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: ans + '일',
-          answerDisplay: month + '월 ' + ans + '일',
-          hints: [
-            '1주일은 10일이나 6일이 아니라 7일이에요!',
-            '달력에서 바로 아래 칸으로 ' + weeks + '칸 내려가면 ' + weeks + '주일 뒤가 돼요.',
-            baseDay + ' + ' + (weeks * 7) + ' = ' + ans + '일이에요.'
-          ],
-          explanation: '1주일 = 7일이므로 ' + weeks + '주일 뒤는 ' + baseDay + ' + ' + (weeks * 7) + ' = ' + ans + '일입니다.',
-          parentTip: '달력에서 세로로 한 칸 내려갈 때마다 7일(1주일)씩 커진다는 규칙을 확인해 주세요.'
-        };
-      }
-    },
-    {
       id: 'u22_4_v2_timeline_end',
       lessonIds: ['2-2-u4-l5'],
       level: 2,

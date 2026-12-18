@@ -75,39 +75,6 @@
       }
     },
     {
-      id: 'u22_1_v1_repr_place_table_4d',
-      lessonIds: ['2-2-u1-l3', '2-2-u1-l4'],
-      level: 1,
-      patternType: 'repr-switch',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const d = H.distinctInts(rng, 4, 1, 9);
-        const n = d[0] * 1000 + d[1] * 100 + d[2] * 10 + d[3];
-        const askTh = rng.bool();
-        const target = askTh ? d[0] : d[1];
-        const ans = askTh ? d[0] * 1000 : d[1] * 100;
-        const choices = H.buildNumChoices(rng, ans, [target, askTh ? d[0] * 100 : d[1] * 1000, d[2] * 10], { min: 1, max: 9999 });
-        return {
-          fp: 'u22_1_v1_pt4_' + n + '_' + (askTh ? 'TH' : 'H'),
-          lessonId: (ctx && ctx.lessonId) || '2-2-u1-l4',
-          prompt: '자릿값 표의 네 자리 수 <b>' + n + '</b>에서 숫자 <b>' + target + '</b>' + numJosa(target, '이/가') + ' 나타내는 값은 얼마인가요?',
-          speechText: n + '에서 숫자 ' + target + numJosa(target, '이/가') + ' 나타내는 값은 얼마인가요?',
-          visual: { type: 'place-table', rows: [{ digits: d.map(String) }] },
-          inputType: 'choice',
-          choices: choices,
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            '숫자 ' + target + numJosa(target, '이/가') + ' 어느 자리에 있는지 표에서 확인하세요.',
-            target + numJosa(target, '은/는') + ' ' + (askTh ? '천의 자리' : '백의 자리') + '에 있어요.',
-            '따라서 나타내는 값은 ' + ans + '이에요.'
-          ],
-          explanation: target + numJosa(target, '은/는') + ' ' + (askTh ? '천의 자리' : '백의 자리') + ' 숫자이므로 나타내는 값은 ' + ans + '입니다.',
-          parentTip: '같은 숫자라도 자리에 따라 값이 10배, 100배, 1000배 달라짐을 확인해 주세요.'
-        };
-      }
-    },
-    {
       id: 'u22_1_v1_misc_mid_zero_4d',
       lessonIds: ['2-2-u1-l2', '2-2-u1-l3'],
       level: 1,

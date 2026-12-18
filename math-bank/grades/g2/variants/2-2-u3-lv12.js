@@ -82,42 +82,6 @@
       }
     },
     {
-      id: 'u22_3_v1_misc_zero_omit',
-      lessonIds: ['2-2-u3-l1', '2-2-u3-l2'],
-      level: 1,
-      misconception: true,
-      misconceptionCode: 'MCM_ZERO_OMIT',
-      patternType: 'error-diag',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const name = H.pickName(rng);
-        const m = rng.int(2, 6);
-        const cm = rng.int(2, 9);
-        const ans = m * 100 + cm;
-        const wrong25 = m * 10 + cm;
-        const wrong250 = m * 100 + cm * 10;
-        const choices = H.buildNumChoices(rng, ans, [wrong250, wrong25, ans + 10], { min: 10, max: 999, unit: ' cm' });
-        return {
-          fp: 'u22_3_v1_zo_' + m + '_' + cm,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
-          prompt: H.withJosa(name, '이/가') + ' <b>' + m + ' m ' + cm + ' cm</b>를 <b>' + wrong250 + ' cm</b>라고 잘못 바꾸었습니다. cm로 바르게 나타낸 것은 어느 것인가요?',
-          speechText: m + '미터 ' + cm + '센티미터는 몇 센티미터인가요?',
-          visual: { type: 'formula-card', html: '<b>' + m + ' m ' + cm + ' cm =</b> <span class="inline-blank sm"></span> <b>cm</b>' },
-          inputType: 'choice',
-          choices: choices,
-          answer: ans + ' cm',
-          answerDisplay: ans + ' cm',
-          hints: [
-            m + ' m는 ' + (m * 100) + ' cm예요.',
-            (m * 100) + ' cm에 ' + cm + ' cm를 더하면 십의 자리가 0이 돼요!',
-            (m * 100) + ' + ' + cm + ' = ' + ans + ' cm예요.'
-          ],
-          explanation: m + ' m = ' + (m * 100) + ' cm이므로 ' + m + ' m ' + cm + ' cm = ' + ans + ' cm입니다.',
-          parentTip: '2 m 5 cm를 25 cm나 250 cm로 잘못 바꾸는 대표 오개념입니다. "100이 ' + m + '개 + 1이 ' + cm + '개"로 설명해 주세요.'
-        };
-      }
-    },
-    {
       id: 'u22_3_v1_misc_unit_estimate',
       lessonIds: ['2-2-u3-l5', '2-2-u3-l6'],
       level: 1,
@@ -239,49 +203,6 @@
           ],
           explanation: '1 m = 100 cm를 받아내리면 (' + (100 + cm1) + ' − ' + cm2 + ') cm = ' + ansCm + ' cm, (' + (m1 - 1) + ' − ' + m2 + ') m = ' + ansM + ' m이므로 ' + ans + '입니다.',
           parentTip: '길이 뺄셈에서 1 m를 10 cm로 착각하거나 m를 1 줄이지 않는 실수를 꼭 확인해 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u22_3_v2_misc_overlap_no_sub',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
-      level: 2,
-      misconception: true,
-      misconceptionCode: 'TAPE_OVERLAP_NO_SUB',
-      patternType: 'error-diag',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const name = H.pickName(rng);
-        const a = rng.int(120, 160);
-        const b = rng.int(110, 150);
-        const ov = rng.int(15, 30);
-        const ans = a + b - ov;
-        const wrongNoSub = a + b;
-        const choices = H.buildNumChoices(rng, ans, [wrongNoSub, a + b + ov, ans - 10], { min: 100, max: 400, unit: ' cm' });
-        return {
-          fp: 'u22_3_v2_ons_' + a + '_' + b + '_' + ov,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
-          prompt: H.withJosa(name, '이/가') + ' 겹친 부분을 빼지 않고 그대로 더해 <b>' + wrongNoSub + ' cm</b>라고 틀렸습니다. 이어 붙인 색테이프의 실제 전체 길이는 몇 cm인가요?',
-          speechText: a + '센티미터와 ' + b + '센티미터 색테이프를 ' + ov + '센티미터 겹쳐 이으면 전체 길이는 몇 센티미터인가요?',
-          visual: {
-            type: 'tape-overlap',
-            mode: 'overlap',
-            labelA: a + ' cm',
-            labelB: b + ' cm',
-            labelOverlap: ov + ' cm',
-            totalLabel: '전체 길이 = ? cm'
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: ans + ' cm',
-          answerDisplay: ans + ' cm',
-          hints: [
-            '두 색테이프 길이를 더하면 ' + a + ' + ' + b + ' = ' + (a + b) + ' cm예요.',
-            '가운데 ' + ov + ' cm가 두 번 겹쳐 있으므로 한 번 빼 주어야 해요!',
-            (a + b) + ' − ' + ov + ' = ' + ans + ' cm예요.'
-          ],
-          explanation: '(' + a + ' + ' + b + ') − ' + ov + ' = ' + ans + ' cm입니다.',
-          parentTip: '겹친 부분만큼 전체 길이가 줄어든다는 원리를 그림으로 확인해 주세요.'
         };
       }
     },

@@ -256,47 +256,6 @@
       }
     },
     {
-      id: 'u22_6_v2_misc_torn_mul_table',
-      lessonIds: ['2-2-u6-l2', '2-2-u6-l6'],
-      level: 2,
-      misconception: true,
-      misconceptionCode: 'TORN_MUL_TABLE_NO_HEADER',
-      patternType: 'error-diag',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const r0 = rng.int(3, 6), c0 = rng.int(3, 6);
-        const rows = [r0, r0 + 1, r0 + 2];
-        const cols = [c0, c0 + 1, c0 + 2];
-        const ans = (r0 + 1) * (c0 + 1);
-        const choices = H.buildNumChoices(rng, ans, [ans + 1, ans - 1, ans + (r0 + 1)], { min: 10, max: 81 });
-        return {
-          fp: 'u22_6_v2_tmt_' + r0 + '_' + c0,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
-          prompt: '단 숫자가 찢어져 보이지 않는 <b>곱셈표 조각</b>입니다. 이웃한 수의 규칙을 찾아 <b>★</b>에 알맞은 수를 구하세요.',
-          speechText: '단 숫자가 보이지 않는 찢어진 곱셈표 조각에서 별에 알맞은 수는 얼마인가요?',
-          visual: {
-            type: 'add-mul-table',
-            op: '×',
-            hideHeaders: true,
-            rows: rows,
-            cols: cols,
-            hideList: [{ r: 1, c: 1, mark: '★' }]
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            '맨 윗줄을 보면 ' + (r0 * c0) + ' → ' + (r0 * (c0 + 1)) + ' → ' + (r0 * (c0 + 2)) + '으로 ' + r0 + '씩 커지므로 ' + r0 + '단이에요!',
-            '따라서 가운데 줄은 ' + (r0 + 1) + '단이에요.',
-            '가운데 줄 왼쪽 칸 ' + ((r0 + 1) * c0) + '에서 ' + (r0 + 1) + '만큼 커지면 ' + ans + '이에요.'
-          ],
-          explanation: '윗줄이 ' + r0 + '씩 커지므로 ' + r0 + '단, 가운데 줄은 ' + (r0 + 1) + '단입니다. 따라서 ' + ((r0 + 1) * c0) + ' + ' + (r0 + 1) + ' = ' + ans + '입니다.',
-          parentTip: '찢어진 곱셈표에서는 이웃한 두 칸의 차이를 구해 몇 단인지 먼저 알아내는 것이 핵심입니다.'
-        };
-      }
-    },
-    {
       id: 'u22_6_v2_broken_pat_tile',
       lessonIds: ['2-2-u6-l3'],
       level: 2,

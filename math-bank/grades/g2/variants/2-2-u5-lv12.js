@@ -13,41 +13,6 @@
   MathBank.helpers.registerVariants('2-2-u5', [
     /* ==================== Lv.1 기본변형 (4종) ==================== */
     {
-      id: 'u22_5_v1_repr_graph_to_total',
-      lessonIds: ['2-2-u5-l2', '2-2-u5-l3'],
-      level: 1,
-      patternType: 'repr-switch',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const vals = H.distinctInts(rng, 4, 2, 7);
-        const tot = vals[0] + vals[1] + vals[2] + vals[3];
-        const choices = H.buildNumChoices(rng, tot, [tot - 1, tot + 1, vals[0] + vals[1]], { min: 8, max: 35, unit: '명' });
-        return {
-          fp: 'u22_5_v1_gt_' + vals.join('_'),
-          lessonId: (ctx && ctx.lessonId) || '2-2-u5-l3',
-          prompt: '우리 반 친구들이 좋아하는 과일을 조사해 <b>그래프</b>로 나타냈습니다. 조사에 참여한 학생은 <b>모두 몇 명</b>인가요?',
-          speechText: '그래프를 보고 조사에 참여한 전체 학생 수를 구하세요.',
-          visual: {
-            type: 'dot-graph',
-            title: '좋아하는 과일',
-            unit: '명',
-            categories: FRUITS.map(function (f, i) { return { label: f, count: vals[i] }; })
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: tot + '명',
-          answerDisplay: tot + '명',
-          hints: [
-            '각 과일에 그려진 ○의 개수를 세어 보세요.',
-            '사과 ' + vals[0] + '명, 딸기 ' + vals[1] + '명, 포도 ' + vals[2] + '명, 바나나 ' + vals[3] + '명이에요.',
-            '모두 더하면 ' + vals.join(' + ') + ' = ' + tot + '명이에요.'
-          ],
-          explanation: vals.join(' + ') + ' = ' + tot + '명입니다.',
-          parentTip: '그래프의 각 열마다 ○ 개수를 숫자로 먼저 적어 둔 뒤 모두 더하면 실수를 줄일 수 있습니다.'
-        };
-      }
-    },
-    {
       id: 'u22_5_v1_repr_survey_to_count',
       lessonIds: ['2-2-u5-l1'],
       level: 1,
@@ -228,52 +193,6 @@
           ],
           explanation: ans + '는 표에서 ' + vals[badIdx] + '명이지만 그래프에는 ○가 ' + graphVals[badIdx] + '개 그려져 있어 틀렸습니다.',
           parentTip: '표와 그래프를 1칸씩 대조해 1칸 어긋난 오류를 찾아내는 핵심 검증 연습입니다.'
-        };
-      }
-    },
-    {
-      id: 'u22_5_v2_misc_table_blank_sub1',
-      lessonIds: ['2-2-u5-l1', '2-2-u5-l2'],
-      level: 2,
-      misconception: true,
-      misconceptionCode: 'TABLE_BLANK_SUB_ONE',
-      patternType: 'error-diag',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const name = H.pickName(rng);
-        const a = rng.int(4, 7), b = rng.int(3, 6), c = rng.int(2, 5), d = rng.int(3, 6);
-        const tot = a + b + c + d;
-        const wrongSub1 = tot - a;
-        const choices = H.buildNumChoices(rng, d, [wrongSub1, tot - a - b, d + 1], { min: 1, max: 25, unit: '명' });
-        return {
-          fp: 'u22_5_v2_tbs_' + a + '_' + b + '_' + c + '_' + d,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u5-l2',
-          prompt: H.withJosa(name, '이/가') + ' 합계에서 ' + SPORTS[0] + '만 빼서 <b>' + wrongSub1 + '명</b>이라고 틀렸습니다. 표의 <b>□</b> 안에 알맞은 학생 수는 몇 명인가요?',
-          speechText: '합계가 ' + tot + '명인 표에서 빈칸에 알맞은 학생 수는 몇 명인가요?',
-          visual: {
-            type: 'data-table',
-            title: '좋아하는 운동',
-            rowHead: '운동',
-            valHead: '학생 수(명)',
-            cols: [
-              { label: SPORTS[0], val: a },
-              { label: SPORTS[1], val: b },
-              { label: SPORTS[2], val: c },
-              { label: SPORTS[3], val: '□' }
-            ],
-            totalVal: tot
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: d + '명',
-          answerDisplay: d + '명',
-          hints: [
-            '합계에서 나머지 세 항목을 모두 빼야 해요!',
-            '먼저 ' + a + ' + ' + b + ' + ' + c + ' = ' + (a + b + c) + '명을 구하세요.',
-            tot + ' − ' + (a + b + c) + ' = ' + d + '명이에요.'
-          ],
-          explanation: tot + ' − (' + a + ' + ' + b + ' + ' + c + ') = ' + d + '명입니다.',
-          parentTip: '합계에서 나머지 항목을 모두 합해 한꺼번에 빼는 습관을 길러 주세요.'
         };
       }
     },
