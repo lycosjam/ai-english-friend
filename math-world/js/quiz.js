@@ -813,8 +813,9 @@
       if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
       if (postSubmitTimer) { clearTimeout(postSubmitTimer); postSubmitTimer = null; }
       if (isMuted()) { stopAllTts(); return; }
-      const hTxt = q.hint || '천천히 생각해서 골라 보자!';
-      speakMixedText('힌트예요. ' + hTxt);
+      const rawHint = String(q.hint || '천천히 생각해서 골라 보자!');
+      const hTxt = rawHint.replace(/^\s*(?:💡\s*)?(?:힌트(?:예요)?\s*[.:：\-]?\s*)/, '').trim() || rawHint.trim();
+      speakMixedText(hTxt);
     }
     hintBtn.addEventListener('click', function () {
       if (!hintShown) {

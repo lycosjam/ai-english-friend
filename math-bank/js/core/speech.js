@@ -667,13 +667,17 @@
     };
   }
 
+  function isKoreanLang(lang) {
+    return /^ko($|[-_])/i.test(String(lang || ''));
+  }
+
   function getDeviceVoices() {
     try {
       const synth = global.speechSynthesis;
       if (!synth || typeof synth.getVoices !== 'function') return [];
       const voices = synth.getVoices() || [];
       const koVoices = voices.filter(function (v) {
-        return v && v.lang && v.lang.toLowerCase().indexOf('ko') === 0;
+        return v && isKoreanLang(v.lang);
       });
       const list = koVoices.length ? koVoices : voices;
       return list.map(function (v) {
@@ -700,8 +704,8 @@
         });
         if (picked) return picked;
       }
-      return voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('ko') === 0 && /Google|Yuna|Sora|Natural/i.test(v.name || ''); }) ||
-        voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('ko') === 0; }) ||
+      return voices.find(function (v) { return v && isKoreanLang(v.lang) && /Google|Yuna|Sora|Natural/i.test(v.name || ''); }) ||
+        voices.find(function (v) { return v && isKoreanLang(v.lang); }) ||
         null;
     } catch (_) {
       return null;

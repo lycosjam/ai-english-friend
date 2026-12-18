@@ -884,7 +884,9 @@
             hintBox.classList.remove('is-hidden');
             if (MB.sound && MB.sound.playHint) MB.sound.playHint();
             if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
-            speakMixedText(cur);
+            const cleanHint = String(cur || '').replace(/^\s*(?:💡\s*)?(?:힌트(?:예요)?\s*[.:：\-]?\s*)/, '').trim() || String(cur || '').trim();
+            currentHintText = cleanHint;
+            speakMixedText(cleanHint);
           });
           bindTouchableSpeech(hintBox, function () {
             if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
