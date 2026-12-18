@@ -18,6 +18,8 @@
   const EN_TTS_RATE_KEY = 'mathworld_v2_en_tts_rate';
   const PLAY_LIMIT_MIN_KEY = 'mathworld_v2_play_limit_min';
   const PLAY_TIME_USED_PREFIX = 'mathworld_v2_play_used_p_';
+  const CHRISTMAS_MODE_KEY = 'mathworld_v2_christmas_mode';
+  const CHRISTMAS_END_DATE = '2026-12-25';
 
   const DUNGEON_QUESTION_COUNT = 10;
   const CASH_PER_QUESTION = 5;
@@ -367,6 +369,21 @@
     return base;
   }
 
+  function makeDefaultChristmasGift() {
+    return {
+      lastClaimDate: '',
+      totalClaims: 0
+    };
+  }
+
+  function sanitizeChristmasGift(raw) {
+    const base = makeDefaultChristmasGift();
+    if (!raw || typeof raw !== 'object') return base;
+    base.lastClaimDate = raw.lastClaimDate ? String(raw.lastClaimDate).trim() : '';
+    base.totalClaims = Math.max(0, Math.floor(Number(raw.totalClaims) || 0));
+    return base;
+  }
+
   function makeDefaultProfile(name, grade, bankGrade) {
     const bg = Math.max(1, Math.min(3, Number(bankGrade || grade || 1)));
     const g = bg >= 2 ? 2 : 1;
@@ -405,6 +422,7 @@
         activeCycle: null,
         care: makeDefaultPetCare()
       },
+      christmasGift: makeDefaultChristmasGift(),
       settings: { muted: false, autoRead: true, camClose: false }
     };
   }
@@ -537,6 +555,9 @@
             base.dailyMountainClears = p.dailyMountainClears.date === today
               ? { date: today, count: Math.max(0, Math.floor(Number(p.dailyMountainClears.count) || 0)) }
               : { date: today, count: 0 };
+          }
+          if (p.christmasGift && typeof p.christmasGift === 'object') {
+            base.christmasGift = sanitizeChristmasGift(p.christmasGift);
           }
           base.g2ResetV4Done = !!p.g2ResetV4Done;
         }
@@ -905,16 +926,8 @@
     return true;
   }
 
-  function isPlaygroundUnlocked() {
-    try { return global.localStorage.getItem(PLAYGROUND_UNLOCK_KEY) === '1'; } catch (_) { return false; }
-  }
-
-  function setPlaygroundUnlocked(flag) {
-    const unlocked = !!flag;
-    try { global.localStorage.setItem(PLAYGROUND_UNLOCK_KEY, unlocked ? '1' : '0'); } catch (_) {}
-    return unlocked;
-  }
-
+  function isPlaygroundUnlocked() { return true; }
+  function setPlaygroundUnlocked() { return true; }
   function isArcadeUnlocked() { return true; }
   function setArcadeUnlocked() { return true; }
   function isPokemonUnlocked() { return true; }
@@ -2385,12 +2398,187 @@
     return s.settings;
   }
 
+  /* ===================== 크리스마스 이벤트 & 산타 확정 3종 선물 ===================== */
+  function getChristmasMode() {
+    try {
+      const raw = String(global.localStorage.getItem(CHRISTMAS_MODE_KEY) || '').trim().toLowerCase();
+      if (raw === 'on' || raw === 'off' || raw === 'auto') return raw;
+    } catch (_) {}
+    return 'auto';
+  }
+
+  function setChristmasMode(mode) {
+    const clean = String(mode || '').trim().toLowerCase();
+    const next = (clean === 'on' || clean === 'off') ? clean : 'auto';
+    try { global.localStorage.setItem(CHRISTMAS_MODE_KEY, next); } catch (_) {}
+    return next;
+  }
+
+  function isChristmasEventActive(dateOverrideStr) {
+    const mode = getChristmasMode();
+    if (mode === 'on') return true;
+    if (mode === 'off') return false;
+    const today = (typeof dateOverrideStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateOverrideStr))
+      ? dateOverrideStr
+      : getTodayDateStr();
+    return today <= CHRISTMAS_END_DATE;
+  }
+
+  function getChristmasGiftStatus(pid, dateOverrideStr) {
+    const target = getProfileTarget(pid);
+    const gift = sanitizeChristmasGift(target.prof.christmasGift);
+    target.prof.christmasGift = gift;
+    const today = (typeof dateOverrideStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateOverrideStr))
+      ? dateOverrideStr
+      : getTodayDateStr();
+    const claimedToday = gift.lastClaimDate === today;
+    return {
+      profileId: target.id,
+      mode: getChristmasMode(),
+      eventActive: isChristmasEventActive(today),
+      today: today,
+      endDate: CHRISTMAS_END_DATE,
+      isFinalDay: today === CHRISTMAS_END_DATE,
+      claimedToday: claimedToday,
+      lastClaimDate: gift.lastClaimDate,
+      totalClaims: gift.totalClaims
+    };
+  }
+
+  function hasClaimedChristmasGiftToday(pid, dateOverrideStr) {
+    return getChristmasGiftStatus(pid, dateOverrideStr).claimedToday;
+  }
+
+  function resetChristmasGiftToday(pid) {
+    const target = getProfileTarget(pid);
+    const gift = sanitizeChristmasGift(target.prof.christmasGift);
+    gift.lastClaimDate = '';
+    target.prof.christmasGift = gift;
+    commitProfileTarget(target);
+    return getChristmasGiftStatus(target.id);
+  }
+
+  function claimChristmasGiftPack(dateOverrideStr) {
+    const s = get();
+    const data = global.MythRPG && global.MythRPG.data;
+    if (!data) return { ok: false, reason: 'no_data' };
+
+    const today = (typeof dateOverrideStr === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(dateOverrideStr))
+      ? dateOverrideStr
+      : getTodayDateStr();
+    s.christmasGift = sanitizeChristmasGift(s.christmasGift);
+    if (s.christmasGift.lastClaimDate === today) {
+      return { ok: false, reason: 'already_claimed', today: today };
+    }
+
+    const heroes = (data.HEROES || [])
+      .filter(function (h) { return h && h.id && h.id !== 'apollo_kid'; })
+      .map(function (h) {
+        return { kind: 'hero', slot: 'hero', slotLabel: '영웅', id: h.id, name: h.name, rarity: h.rarity || 'common' };
+      });
+    const items = (data.ITEMS || [])
+      .filter(function (it) { return it && it.id && it.id !== 'weapon_wood'; })
+      .map(function (it) {
+        return { kind: 'item', slot: it.slot, slotLabel: it.slotLabel || '장비', id: it.id, name: it.name, rarity: it.rarity || 'common' };
+      });
+    const allPool = heroes.concat(items);
+    if (!allPool.length) return { ok: false, reason: 'empty_pool' };
+
+    const isOwned = function (entry) {
+      return entry.kind === 'hero'
+        ? s.unlockedHeroes.includes(entry.id)
+        : s.unlockedItems.includes(entry.id);
+    };
+    const entryKey = function (entry) { return entry.kind + ':' + entry.id; };
+    const pickRandom = function (arr) { return arr[Math.floor(Math.random() * arr.length)]; };
+
+    const pickedKeys = {};
+    const pickedEntries = [];
+
+    // 슬롯 1: 전설 또는 영웅 등급 최소 1개 보장 (미보유 우선)
+    const highTierPool = allPool.filter(function (e) {
+      return e.rarity === 'legendary' || e.rarity === 'epic';
+    });
+    const highTierUnowned = highTierPool.filter(function (e) { return !isOwned(e); });
+    const slot1Pool = highTierUnowned.length
+      ? highTierUnowned
+      : (highTierPool.length ? highTierPool : allPool);
+    const firstPick = pickRandom(slot1Pool);
+    if (firstPick) {
+      pickedKeys[entryKey(firstPick)] = true;
+      pickedEntries.push(firstPick);
+    }
+
+    // 슬롯 2, 3: 이미 뽑은 항목 제외 · 미보유 우선, 부족하면 전체 풀에서 추첨
+    while (pickedEntries.length < 3) {
+      const remaining = allPool.filter(function (e) { return !pickedKeys[entryKey(e)]; });
+      if (!remaining.length) break;
+      const remUnowned = remaining.filter(function (e) { return !isOwned(e); });
+      const pool = remUnowned.length ? remUnowned : remaining;
+      const picked = pickRandom(pool);
+      if (!picked) break;
+      pickedKeys[entryKey(picked)] = true;
+      pickedEntries.push(picked);
+    }
+
+    // 원자적 지급 & 저장 (개봉 중 닫기/새로고침에도 중복 수령/유실 방지)
+    let totalRefundCash = 0;
+    const rewards = pickedEntries.map(function (picked, idx) {
+      const price = getItemPrice(picked.rarity);
+      let isDuplicate = false;
+      if (picked.kind === 'hero') {
+        if (s.unlockedHeroes.includes(picked.id)) {
+          isDuplicate = true;
+          s.cash += price;
+        } else {
+          s.unlockedHeroes.push(picked.id);
+        }
+      } else {
+        if (s.unlockedItems.includes(picked.id)) {
+          isDuplicate = true;
+          s.cash += price;
+        } else {
+          s.unlockedItems.push(picked.id);
+        }
+      }
+      const refundCash = isDuplicate ? price : 0;
+      totalRefundCash += refundCash;
+      return {
+        rewardType: 'item',
+        kind: picked.kind,
+        slot: picked.slot,
+        slotLabel: picked.slotLabel,
+        id: picked.id,
+        name: picked.name,
+        rarity: picked.rarity,
+        rarityInfo: getRarityInfo(picked.rarity),
+        isDuplicate: isDuplicate,
+        refundCash: refundCash,
+        guaranteedHighTier: idx === 0
+      };
+    });
+
+    s.christmasGift.lastClaimDate = today;
+    s.christmasGift.totalClaims = Math.max(0, Math.floor(Number(s.christmasGift.totalClaims) || 0)) + 1;
+    save();
+
+    return {
+      ok: true,
+      claimedDate: today,
+      totalClaims: s.christmasGift.totalClaims,
+      totalRefundCash: totalRefundCash,
+      rewards: rewards
+    };
+  }
+
   WorldApp.state = {
     DUNGEON_QUESTION_COUNT, CASH_PER_QUESTION, LEVEL_UP_BONUS_CASH, RARITY_ECONOMY, PET_CARE_BALANCE,
-    init, get, save, syncFromMathBank, getProfiles, getActiveProfileId, getProfileName, switchProfile, reloadActiveProfile, renameProfile, addTestProfile, removeTestProfile,
+    CHRISTMAS_END_DATE,
+    init, get, save, getTodayDateStr, syncFromMathBank, getProfiles, getActiveProfileId, getProfileName, switchProfile, reloadActiveProfile, renameProfile, addTestProfile, removeTestProfile,
     getGrade, getBankGrade, setGrade, getRarityInfo, getItemPrice, getWeaponHitsByRarity, getWeaponMiningHits,
     getWeaponAttackByRarity, getWeaponAttackPower, getDungeonWaveType, calcQuestionCash, addCash, spendCash,
     isPlaygroundUnlocked, setPlaygroundUnlocked, isArcadeUnlocked, setArcadeUnlocked, isPokemonUnlocked, setPokemonUnlocked,
+    getChristmasMode, setChristmasMode, isChristmasEventActive, getChristmasGiftStatus, hasClaimedChristmasGiftToday, resetChristmasGiftToday, claimChristmasGiftPack,
     getEnglishTtsRate, setEnglishTtsRate, getPlayLimitMinutes, setPlayLimitMinutes, getPlayTimeStatus,
     tickPlayTime, resetPlayTime, recordArcadeResult, getPokemonState, savePokemonCycle, clearPokemonCycle,
     setPokemonPartner, grantPokemonCard, advancePokemonWordCursor,

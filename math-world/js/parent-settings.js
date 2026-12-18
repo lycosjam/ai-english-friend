@@ -41,7 +41,11 @@
       '.ps-cloud-row { display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap; }',
       '.ps-cloud-meta { font-size:11.5px; color:#475569; word-break:keep-all; }',
       '.ps-cloud-meta strong { color:#0F172A; }',
-      '.ps-cloud-mini-btn { padding:4px 8px; border-radius:8px; border:1px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:11.5px; font-weight:800; cursor:pointer; }'
+      '.ps-cloud-mini-btn { padding:4px 8px; border-radius:8px; border:1px solid #CBD5E1; background:#FFFFFF; color:#334155; font-size:11.5px; font-weight:800; cursor:pointer; }',
+      '.ps-seg-btn { min-height:44px; padding:6px 4px; border-radius:10px; border:1.5px solid #CBD5E1; background:#F8FAFC; color:#334155; font-size:12px; font-weight:800; line-height:1.25; word-break:keep-all; cursor:pointer; }',
+      '.ps-seg-btn.is-active { background:#DC2626; border-color:#B91C1C; color:#FFFFFF; box-shadow:0 2px 6px rgba(220,38,38,0.22); }',
+      '.ps-seg-btn.is-active.is-off { background:#475569; border-color:#334155; box-shadow:none; }',
+      '.ps-xmas-status { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#FEF2F2; border:1px solid #FECACA; border-radius:10px; padding:8px 10px; font-size:12.5px; font-weight:800; color:#7F1D1D; }'
     ].join('\n');
     document.head.appendChild(st);
   }
@@ -155,6 +159,9 @@
     const onPlaygroundLockChanged = opts.onPlaygroundLockChanged || function () {};
     const onPlaygroundDataChanged = opts.onPlaygroundDataChanged || function () {};
     const onTestPlayground = opts.onTestPlayground || function () {};
+    const onChristmasModeChanged = opts.onChristmasModeChanged || function () {};
+    const onChristmasResetToday = opts.onChristmasResetToday || function () {};
+    const onChristmasSummonTest = opts.onChristmasSummonTest || function () {};
     const onClosed = opts.onClosed || function () {};
     const root = getModalRoot();
 
@@ -162,7 +169,7 @@
 
     let activeTab = 'quiz'; // 'quiz' | 'time' | 'sound' | 'manage'
     let statusNotice = '';
-    let openAcc = { cloud: true, profile: true, playground: false, equip: false, backup: false, tts: false };
+    let openAcc = { cloud: true, profile: true, christmas: true, equip: false, backup: false, tts: false };
 
     let cloudBusy = false;
     let cloudMetaPid = '';
@@ -526,20 +533,38 @@
           '</div>' +
           '</details>' +
 
-          '<details class="ps-acc" data-acc="playground"' + (openAcc.playground ? ' open' : '') + '>' +
-          '<summary><span>🎡 포켓몬 놀이터 잠금 · 테스트</span><small style="color:' + (playgroundUnlocked ? '#059669' : '#DC2626') + ';">' + (playgroundUnlocked ? '🔓 개방' : '🔒 잠김') + '</small></summary>' +
-          '<div class="ps-acc-body">' +
-          '<div class="setting-toggle-row">' +
-          '<span>아이에게 포켓몬 놀이터 공개</span>' +
-          '<input type="checkbox" id="set-playground-unlock" style="width:20px;height:20px;"' + (playgroundUnlocked ? ' checked' : '') + ' />' +
-          '</div>' +
-          '<button type="button" class="w-primary-btn is-green ps-btn-fix" id="btn-test-playground" style="width:100%;">🎡 놀이터 바로 입장 (테스트)</button>' +
-          '<div class="ps-row-2">' +
-          '<button type="button" class="w-primary-btn ps-btn-fix" id="btn-unlock-playground-all">✨ 전체 가구 개방</button>' +
-          '<button type="button" class="w-primary-btn is-danger ps-btn-fix" id="btn-reset-playground">🔄 놀이터 초기화</button>' +
-          '</div>' +
-          '</div>' +
-          '</details>' +
+          (function () {
+            const xSt = (WorldApp.state && WorldApp.state.getChristmasGiftStatus)
+              ? WorldApp.state.getChristmasGiftStatus(activeId)
+              : { mode: 'auto', eventActive: false, claimedToday: false, totalClaims: 0 };
+            const modeLabel = xSt.mode === 'on'
+              ? '🎄 강제 ON'
+              : (xSt.mode === 'off' ? '⚪ 꺼짐' : (xSt.eventActive ? '🎄 자동 활성' : '⚪ 기간 외'));
+            const modeColor = xSt.eventActive ? '#DC2626' : '#64748B';
+            const claimText = xSt.claimedToday
+              ? ('✅ 오늘 수령 완료' + (xSt.totalClaims > 0 ? ' (누적 ' + xSt.totalClaims + '회)' : ''))
+              : '🎁 미수령 (산타 터치 가능)';
+            const claimColor = xSt.claimedToday ? '#15803D' : '#B45309';
+            return (
+              '<details class="ps-acc" data-acc="christmas"' + (openAcc.christmas ? ' open' : '') + '>' +
+              '<summary><span>🎄 크리스마스 이벤트 &amp; 산타</span><small style="color:' + modeColor + ';">' + modeLabel + '</small></summary>' +
+              '<div class="ps-acc-body">' +
+              '<div class="ps-row-3">' +
+              '<button type="button" class="ps-seg-btn' + (xSt.mode === 'auto' ? ' is-active' : '') + '" data-xmas-mode="auto">자동<br/>(12/25까지)</button>' +
+              '<button type="button" class="ps-seg-btn' + (xSt.mode === 'on' ? ' is-active' : '') + '" data-xmas-mode="on">강제 켜기<br/>(ON)</button>' +
+              '<button type="button" class="ps-seg-btn' + (xSt.mode === 'off' ? ' is-active is-off' : '') + '" data-xmas-mode="off">끄기<br/>(OFF)</button>' +
+              '</div>' +
+              '<div class="ps-xmas-status">' +
+              '<span>👦 ' + escAttr(profileName) + ' 오늘 상태</span>' +
+              '<span style="color:' + claimColor + ';">' + claimText + '</span>' +
+              '</div>' +
+              '<button type="button" class="w-primary-btn ps-btn-fix" id="btn-christmas-summon" style="width:100%;background:linear-gradient(135deg,#EF4444,#DC2626);">🎅 산타 선물상자 바로 소환</button>' +
+              '<button type="button" class="w-primary-btn is-slate ps-btn-fix" id="btn-christmas-reset-today" style="width:100%;">🎁 오늘 선물 수령 초기화</button>' +
+              '<div class="mini-hint">자동 모드는 2026-12-25까지 활성화되며 12/26부터 기존 메인섬으로 자동 복원됩니다.</div>' +
+              '</div>' +
+              '</details>'
+            );
+          })() +
 
           '<details class="ps-acc" data-acc="equip"' + (openAcc.equip ? ' open' : '') + '>' +
           '<summary><span>🧰 장비 관리</span><small style="color:#64748B;">' + escAttr(profileName) + '</small></summary>' +
@@ -1005,59 +1030,46 @@
         });
       }
 
-      // 4-1) 포켓몬 놀이터 잠금/개방 · 테스트 입장 · 전체 가구 개방 · 데이터 초기화
-      const pgUnlockInp = document.getElementById('set-playground-unlock');
-      if (pgUnlockInp) {
-        pgUnlockInp.addEventListener('change', function (e) {
-          const nextUnlocked = !!e.target.checked;
-          if (WorldApp.state.setPlaygroundUnlocked) WorldApp.state.setPlaygroundUnlocked(nextUnlocked);
-          statusNotice = nextUnlocked ? '🔓 포켓몬 놀이터 잠금을 해제했어요!' : '🔒 포켓몬 놀이터를 다시 잠갔어요.';
-          onPlaygroundLockChanged(nextUnlocked);
+      // 4-1) 크리스마스 이벤트 모드 · 산타 선물상자 소환 · 오늘 수령 초기화
+      root.querySelectorAll('[data-xmas-mode]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const nextMode = btn.getAttribute('data-xmas-mode') || 'auto';
+          const applied = WorldApp.state.setChristmasMode ? WorldApp.state.setChristmasMode(nextMode) : nextMode;
+          const activeNow = WorldApp.state.isChristmasEventActive ? WorldApp.state.isChristmasEventActive() : false;
+          if (applied === 'on') {
+            statusNotice = '🎄 크리스마스 이벤트를 강제 켜기(ON)로 전환했어요!';
+          } else if (applied === 'off') {
+            statusNotice = '⚪ 크리스마스 이벤트를 끄기(OFF)로 전환했어요.';
+          } else {
+            statusNotice = activeNow
+              ? '🎄 크리스마스 자동 모드 (2026-12-25까지 활성 중!)'
+              : '⚪ 크리스마스 자동 모드 (기간 외 · 기본 메인섬)';
+          }
+          onChristmasModeChanged(applied, activeNow);
           render();
         });
-      }
-      const testPgBtn = document.getElementById('btn-test-playground');
-      if (testPgBtn) {
-        testPgBtn.addEventListener('click', function () {
+      });
+
+      const xmasSummonBtn = document.getElementById('btn-christmas-summon');
+      if (xmasSummonBtn) {
+        xmasSummonBtn.addEventListener('click', function () {
+          isModalOpen = false;
+          if (global.speechSynthesis && typeof global.speechSynthesis.removeEventListener === 'function') {
+            global.speechSynthesis.removeEventListener('voiceschanged', onVoicesChanged);
+          }
           root.innerHTML = '';
-          onTestPlayground();
+          onChristmasSummonTest();
         });
       }
-      const unlockPgAllBtn = document.getElementById('btn-unlock-playground-all');
-      if (unlockPgAllBtn) {
-        unlockPgAllBtn.addEventListener('click', function () {
-          if (!global.confirm(profileName + ' 프로필의 놀이터 핵심 5종 가구를 모두 개방할까요? (각 2개 지급)')) return;
-          if (WorldApp.playgroundStore && typeof WorldApp.playgroundStore.unlockAllItemsForTest === 'function') {
-            WorldApp.playgroundStore.unlockAllItemsForTest(2, activeId);
-          } else {
-            try {
-              const key = 'math_world_playground_v1_' + activeId;
-              const raw = global.localStorage.getItem(key);
-              const parsed = raw ? JSON.parse(raw) : { version: 1, inventory: {}, placed: [], activePetIds: [], petsCustomized: false };
-              parsed.inventory = Object.assign({}, parsed.inventory, {
-                trampoline: 2, slide: 2, swing: 2, ballpit: 2, bench: 2
-              });
-              parsed.updatedAt = Date.now();
-              global.localStorage.setItem(key, JSON.stringify(parsed));
-            } catch (_) {}
+
+      const xmasResetBtn = document.getElementById('btn-christmas-reset-today');
+      if (xmasResetBtn) {
+        xmasResetBtn.addEventListener('click', function () {
+          if (WorldApp.state.resetChristmasGiftToday) {
+            WorldApp.state.resetChristmasGiftToday(activeId);
           }
-          if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playVictory();
-          statusNotice = '✨ ' + profileName + '의 놀이터 전체 가구(5종×2)를 개방했어요!';
-          onPlaygroundDataChanged();
-          render();
-        });
-      }
-      const resetPgBtn = document.getElementById('btn-reset-playground');
-      if (resetPgBtn) {
-        resetPgBtn.addEventListener('click', function () {
-          if (!global.confirm(profileName + ' 프로필의 놀이터 배치·보유 기구를 초기 상태(트램펄린 1개)로 되돌릴까요?')) return;
-          if (WorldApp.playgroundStore && typeof WorldApp.playgroundStore.resetData === 'function') {
-            WorldApp.playgroundStore.resetData(activeId);
-          } else {
-            try { global.localStorage.removeItem('math_world_playground_v1_' + activeId); } catch (_) {}
-          }
-          statusNotice = '🔄 ' + profileName + '의 놀이터 데이터를 초기화했어요!';
-          onPlaygroundDataChanged();
+          statusNotice = '🎁 ' + profileName + '의 오늘 산타 선물 수령 상태를 초기화했어요!';
+          onChristmasResetToday(activeId);
           render();
         });
       }

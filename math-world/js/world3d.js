@@ -8,7 +8,7 @@ import * as THREE from '../vendor/three.module.js';
 import { CuteChibiHeroRig } from '../js/myth-3d.js';
 import { ArcadeManager } from './minigames.js?v=20261207e';
 import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
-import { buildHubGroup } from './world/map-hub.js?v=20261215b';
+import { buildHubGroup } from './world/map-hub.js?v=20261218d';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { buildPlaygroundGroup } from './world/map-playground.js?v=20261218c';
@@ -132,8 +132,9 @@ class WorldEngine3D {
     this.particleGroup = new THREE.Group();
     this.scene.add(this.particleGroup);
 
-    this.hubData = buildHubGroup();
+    this.hubData = buildHubGroup({ isMobile: this.isMobile });
     this.scene.add(this.hubData.group);
+    this._applyHubSkyAndFog();
     this.hubPets = new HubPetsController({
       playerPivot: this.playerPivot,
       colliders: this.hubData.colliders,
@@ -789,6 +790,23 @@ class WorldEngine3D {
       const near = this._findNearestPokemonTarget(3.3);
       if (near && this.cb.onPokemonInteract) this.cb.onPokemonInteract(near);
     } else if (this.mode === 'hub') {
+      if (this.hubData && typeof this.hubData.getChristmasRaycastTargets === 'function') {
+        const xmasTargets = this.hubData.getChristmasRaycastTargets();
+        if (xmasTargets.length > 0) {
+          const xHits = this.raycaster.intersectObjects(xmasTargets, false);
+          if (xHits.length > 0) {
+            const hitType = xHits[0].object && xHits[0].object.userData && xHits[0].object.userData.hubChristmasType;
+            if (hitType === 'santa_gift_box') {
+              if (this.cb.onOpenSantaGiftBox) this.cb.onOpenSantaGiftBox();
+              return;
+            }
+            if (hitType === 'santa') {
+              if (this.cb.onSantaTap) this.cb.onSantaTap();
+              return;
+            }
+          }
+        }
+      }
       if (this.hubPets) {
         const targets = this.hubPets.getRaycastTargets();
         if (targets.length > 0) {
@@ -906,6 +924,72 @@ class WorldEngine3D {
       this.hubData.setPokemonUnlocked(unlocked);
       if (this.paused && !this.suspended) this.renderOnce();
     }
+  }
+
+  getMode() {
+    return this.mode;
+  }
+
+  _applyHubSkyAndFog() {
+    if (this.mode !== 'hub') return;
+    const isXmas = !!(this.hubData && typeof this.hubData.isChristmasActive === 'function' && this.hubData.isChristmasActive());
+    if (isXmas) {
+      this.scene.background = new THREE.Color(0xBAE6FD);
+      this.scene.fog = new THREE.Fog(0xE0F2FE, 30, 74);
+    } else {
+      this.scene.background = new THREE.Color(0x7DD3FC);
+      this.scene.fog = new THREE.Fog(0xBAE6FD, 30, 72);
+    }
+  }
+
+  refreshChristmasTheme(opts = {}) {
+    if (!this.hubData || typeof this.hubData.setChristmasActive !== 'function') return;
+    const active = !!(WorldApp.state && WorldApp.state.isChristmasEventActive && WorldApp.state.isChristmasEventActive());
+    const claimedToday = !!(WorldApp.state && WorldApp.state.hasClaimedChristmasGiftToday && WorldApp.state.hasClaimedChristmasGiftToday());
+    if (opts && opts.clearBox && typeof this.hubData.dismissSantaGiftBox === 'function') {
+      this.hubData.dismissSantaGiftBox(false);
+    }
+    this.hubData.setChristmasActive(active, claimedToday);
+    if (this.mode === 'hub') {
+      this._applyHubSkyAndFog();
+      this._proxAcc = 0.2;
+      this._updateProximityUI();
+    }
+    if (this.paused && !this.suspended) this.renderOnce();
+  }
+
+  hasSummonedSantaGiftBox() {
+    return !!(this.hubData && typeof this.hubData.hasSummonedGiftBox === 'function' && this.hubData.hasSummonedGiftBox());
+  }
+
+  summonSantaGiftBox() {
+    if (!this.hubData || typeof this.hubData.summonSantaGiftBox !== 'function') return 'inactive';
+    const res = this.hubData.summonSantaGiftBox((x, y, z, col, cnt) => this.spawnBurst(x, y, z, col, cnt));
+    if (this.mode === 'hub') {
+      this._proxAcc = 0.2;
+      this._updateProximityUI();
+    }
+    return res;
+  }
+
+  bounceSantaGiftBox() {
+    if (!this.hubData || typeof this.hubData.bounceSummonedGiftBox !== 'function') return false;
+    return this.hubData.bounceSummonedGiftBox((x, y, z, col, cnt) => this.spawnBurst(x, y, z, col, cnt));
+  }
+
+  playSantaGreetReaction() {
+    if (!this.hubData || typeof this.hubData.playSantaGreetReaction !== 'function') return;
+    this.hubData.playSantaGreetReaction((x, y, z, col, cnt) => this.spawnBurst(x, y, z, col, cnt));
+  }
+
+  dismissSantaGiftBox(withCelebration = false) {
+    if (!this.hubData || typeof this.hubData.dismissSantaGiftBox !== 'function') return;
+    this.hubData.dismissSantaGiftBox(!!withCelebration, (x, y, z, col, cnt) => this.spawnBurst(x, y, z, col, cnt));
+    if (this.mode === 'hub') {
+      this._proxAcc = 0.2;
+      this._updateProximityUI();
+    }
+    if (this.paused && !this.suspended) this.renderOnce();
   }
 
   isInArcade() {
@@ -1096,6 +1180,7 @@ class WorldEngine3D {
     this._disposeStadiumData();
     this._disposePlaygroundData();
 
+    this.dismissSantaGiftBox(false);
     this.mode = 'playground';
     this.playgroundBuildMode = false;
     this.hubData.group.visible = false;
@@ -1104,6 +1189,7 @@ class WorldEngine3D {
     this.playgroundData = buildPlaygroundGroup();
     this.scene.add(this.playgroundData.group);
     this.scene.background = new THREE.Color(0x7DD3FC);
+    this.scene.fog = new THREE.Fog(0xBAE6FD, 30, 72);
     this.guideArrow.visible = false;
 
     const sp = this.playgroundData.spawnPos || { x: 0, y: 0, z: 7.2 };
@@ -1705,6 +1791,7 @@ class WorldEngine3D {
       guideVisible: this.guideArrow.visible
     };
 
+    if (this.mode === 'hub') this.dismissSantaGiftBox(false);
     if (this.hubData) this.hubData.group.visible = false;
     if (this.hubPets) this.hubPets.setSceneMode('hidden');
     if (this.dungeonData) this.dungeonData.group.visible = false;
@@ -1735,7 +1822,10 @@ class WorldEngine3D {
     const prevMode = (this._battleSavedState && this._battleSavedState.prevMode) || 'pokemon';
     this._disposePokemonBattleStage();
     this.mode = prevMode;
-    if (prevMode === 'hub' && this.hubData) this.hubData.group.visible = true;
+    if (prevMode === 'hub' && this.hubData) {
+      this.hubData.group.visible = true;
+      this.refreshChristmasTheme();
+    }
     if (this.hubPets) {
       if (prevMode === 'hub') {
         this.hubPets.setSceneMode('hub');
@@ -1777,6 +1867,7 @@ class WorldEngine3D {
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
     this._disposePlaygroundData();
+    this.dismissSantaGiftBox(false);
     this.mode = 'mountain';
     this.hubData.group.visible = false;
     this._disposeDungeonData();
@@ -1784,6 +1875,7 @@ class WorldEngine3D {
     this.dungeonData = buildDungeonGroup('mountain', rockCount || 15, hitsPerRock || 6, savedNodesState || null, waveType || 'static');
     this.scene.add(this.dungeonData.group);
     this.scene.background = new THREE.Color(0x93C5FD);
+    this.scene.fog = new THREE.Fog(0xBAE6FD, 30, 72);
     this.guideArrow.visible = true;
     this.resetPlayerPos(0, 0, 12.6);
     if (this.hubPets) {
@@ -1798,6 +1890,7 @@ class WorldEngine3D {
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
     this._disposePlaygroundData();
+    this.dismissSantaGiftBox(false);
     this.mode = 'desert';
     this.hubData.group.visible = false;
     this._disposeDungeonData();
@@ -1805,6 +1898,7 @@ class WorldEngine3D {
     this.dungeonData = buildDungeonGroup('desert', rockCount || 15, hitsPerRock || 6, null, waveType || 'static');
     this.scene.add(this.dungeonData.group);
     this.scene.background = new THREE.Color(0xFDE68A);
+    this.scene.fog = new THREE.Fog(0xFEF3C7, 30, 74);
     this.guideArrow.visible = true;
     this.resetPlayerPos(0, 0, 12.6);
     if (this.hubPets) {
@@ -1819,6 +1913,7 @@ class WorldEngine3D {
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
     this._disposePlaygroundData();
+    this.dismissSantaGiftBox(false);
     this.mode = 'pokemon';
     this.hubData.group.visible = false;
     this._disposeDungeonData();
@@ -1826,6 +1921,7 @@ class WorldEngine3D {
     this.stadiumData = buildStadiumGroup(cycleState || null);
     this.scene.add(this.stadiumData.group);
     this.scene.background = new THREE.Color(0x60A5FA);
+    this.scene.fog = new THREE.Fog(0xBAE6FD, 30, 72);
     this.guideArrow.visible = true;
     this.resetPlayerPos(0, 0, 8.6);
     if (this.hubPets) {
@@ -1849,11 +1945,14 @@ class WorldEngine3D {
     if (this.petCareActive) this.exitPetCareMode();
     this._disposePokemonBattleStage();
     this._disposePlaygroundData();
+    this.dismissSantaGiftBox(false);
     this.hubData.group.visible = false;
     if (this.hubPets) this.hubPets.setSceneMode('hidden');
     this._disposeDungeonData();
     this._disposeStadiumData();
     this.mode = 'arcade';
+    this.scene.background = new THREE.Color(0x7DD3FC);
+    this.scene.fog = new THREE.Fog(0xBAE6FD, 30, 72);
     if (this.arcade) this.arcade.start(gameId);
     this.setPaused(false);
     this._snapCamera();
@@ -1872,7 +1971,7 @@ class WorldEngine3D {
       this.hubPets.setSceneMode('hub');
       this.hubPets.refreshFromState();
     }
-    this.scene.background = new THREE.Color(0x7DD3FC);
+    this.refreshChristmasTheme({ clearBox: true });
     this.guideArrow.visible = false;
     this.resetPlayerPos(0, 0, 6.8);
     this._snapCamera();
@@ -2182,6 +2281,8 @@ class WorldEngine3D {
       const target = this._findNearestHubTarget();
       if (!target) return;
       if (target.type === 'shop' && this.cb.onOpenShop) this.cb.onOpenShop();
+      else if (target.type === 'santa' && this.cb.onSantaTap) this.cb.onSantaTap();
+      else if (target.type === 'santa_gift_box' && this.cb.onOpenSantaGiftBox) this.cb.onOpenSantaGiftBox();
       else if (target.type === 'board' && this.cb.onOpenBoard) this.cb.onOpenBoard();
       else if (target.type === 'mountain' && this.cb.onEnterMountain) this.cb.onEnterMountain();
       else if (target.type === 'desert' && this.cb.onEnterDesert) this.cb.onEnterDesert();
@@ -2272,6 +2373,7 @@ class WorldEngine3D {
       const playgroundOpen = !!(WorldApp.state && WorldApp.state.isPlaygroundUnlocked && WorldApp.state.isPlaygroundUnlocked());
       const arcadeOpen = !!(WorldApp.state && WorldApp.state.isArcadeUnlocked && WorldApp.state.isArcadeUnlocked());
       const pokemonOpen = !!(WorldApp.state && WorldApp.state.isPokemonUnlocked && WorldApp.state.isPokemonUnlocked());
+      const christmasOpen = !!(this.hubData && this.hubData.isChristmasActive && this.hubData.isChristmasActive());
       const near = this._findNearestHubTarget();
       if (near) {
         let ico = near.actionIco;
@@ -2293,7 +2395,9 @@ class WorldEngine3D {
         }
         this.cb.onContextChange({ visible: true, ico: ico, label: label, guide: guide });
       } else {
-        const spots = ['⛰️ 산 던전', '🏜️ 사막 던전', '⚔️ 영웅 합체'];
+        const spots = [];
+        if (christmasOpen) spots.push('🎅 산타 선물');
+        spots.push('⛰️ 산 던전', '🏜️ 사막 던전', '⚔️ 영웅 합체');
         if (pokemonOpen) spots.push('⚽ 포켓몬 배틀');
         if (arcadeOpen) spots.push('🎮 게임장');
         if (playgroundOpen) spots.push('🎡 놀이터');
