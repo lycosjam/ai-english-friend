@@ -812,6 +812,7 @@ export function getDailyRewardStatus() { return mergeStore.getDailyRewardStatus(
 export function getPlayTimeStatus() { return mergeStore.getPlayTimeStatus(); }
 export function setPlayLimitMinutes(minutes) { return mergeStore.setPlayLimitMinutes(minutes); }
 export function resetPlayTimer() { return mergeStore.resetPlayTimer(); }
+export function reloadProfile(profileId) { return mergeStore.loadProfile(profileId || mergeBridge.getProfileId()); }
 export function getMergeSummary() {
   const base = mergeStore.getSummary();
   return Object.assign(base, {
@@ -835,6 +836,7 @@ export const mergeRpgMain = {
   getPlayTimeStatus,
   setPlayLimitMinutes,
   resetPlayTimer,
+  reloadProfile,
   getSummary: getMergeSummary
 };
 

@@ -571,7 +571,10 @@
   }
 
   function saveProfileById(pid, profObj) {
-    try { global.localStorage.setItem(getProfileStoreKey(pid), JSON.stringify(profObj)); } catch (_) {}
+    try {
+      global.localStorage.setItem(getProfileStoreKey(pid), JSON.stringify(profObj));
+      global.localStorage.setItem('mathworld_v2_local_mtime_p_' + String(pid || 'p1'), String(Date.now()));
+    } catch (_) {}
   }
 
   function sync3DUnequipRuntime(overrideEq, overrideUneq) {
@@ -771,6 +774,14 @@
       save();
       sync3DUnequipRuntime();
     }
+    return profile;
+  }
+
+  function reloadActiveProfile() {
+    profilesList = loadProfilesList();
+    profile = loadProfileById(activeProfileId);
+    save();
+    sync3DUnequipRuntime();
     return profile;
   }
 
@@ -2376,7 +2387,7 @@
 
   WorldApp.state = {
     DUNGEON_QUESTION_COUNT, CASH_PER_QUESTION, LEVEL_UP_BONUS_CASH, RARITY_ECONOMY, PET_CARE_BALANCE,
-    init, get, save, syncFromMathBank, getProfiles, getActiveProfileId, getProfileName, switchProfile, renameProfile, addTestProfile, removeTestProfile,
+    init, get, save, syncFromMathBank, getProfiles, getActiveProfileId, getProfileName, switchProfile, reloadActiveProfile, renameProfile, addTestProfile, removeTestProfile,
     getGrade, getBankGrade, setGrade, getRarityInfo, getItemPrice, getWeaponHitsByRarity, getWeaponMiningHits,
     getWeaponAttackByRarity, getWeaponAttackPower, getDungeonWaveType, calcQuestionCash, addCash, spendCash,
     isPlaygroundUnlocked, setPlaygroundUnlocked, isArcadeUnlocked, setArcadeUnlocked, isPokemonUnlocked, setPokemonUnlocked,
