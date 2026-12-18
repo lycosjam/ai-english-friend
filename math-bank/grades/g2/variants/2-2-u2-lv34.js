@@ -90,38 +90,6 @@
         };
       }
     },
-    {
-      id: 'u22_2_v3_interval_extra_margin',
-      lessonIds: ['2-2-u2-l9'],
-      level: 3,
-      patternType: 'composite-interpret',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const trees = rng.int(5, 8);
-        const gap = rng.int(4, 9);
-        const gaps = trees - 1;
-        const ans = gaps * gap;
-        const choices = H.buildNumChoices(rng, ans, [trees * gap, (trees - 2) * gap, ans + 1], { min: 10, max: 80, unit: ' m' });
-        return {
-          fp: 'u22_2_v3_iem_' + trees + '_' + gap,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u2-l9',
-          prompt: '운동장 한쪽에 깃발 <b>' + trees + '개</b>가 <b>' + gap + ' m 간격</b>으로 일렬로 꽂혀 있습니다. <b>첫 번째 깃발부터 마지막 깃발까지</b>의 거리는 몇 m인가요?',
-          speechText: '깃발 ' + trees + '개가 ' + gap + '미터 간격으로 꽂혀 있을 때 첫 번째부터 마지막까지 거리는 몇 미터인가요?',
-          visual: { type: 'interval-line', count: trees, gapLabel: gap + ' m' },
-          inputType: 'choice',
-          choices: choices,
-          answer: ans + ' m',
-          answerDisplay: ans + ' m',
-          hints: [
-            '깃발이 ' + trees + '개이면 사이의 간격은 ' + gaps + '곳이에요.',
-            gap + ' m씩 ' + gaps + '곳이므로 ' + gap + ' × ' + gaps + '을 계산해요.',
-            gap + ' × ' + gaps + ' = ' + ans + ' m예요.'
-          ],
-          explanation: '간격 수는 ' + trees + ' − 1 = ' + gaps + '곳이므로 ' + gap + ' × ' + gaps + ' = ' + ans + ' m입니다.',
-          parentTip: '나무·깃발·전봇대 간격 문제는 모두 (개수 − 1)이 간격 수라는 원리를 떠올리게 해 주세요.'
-        };
-      }
-    },
 
     /* ==================== Lv.4 심화변형 (2종) ==================== */
     {
@@ -161,39 +129,6 @@
           ],
           explanation: '★ × ★ = ' + sq + '에서 ★ = ' + star + '이고, ' + star + ' × ▲ = ' + prod2 + '에서 ▲ = ' + tri + '입니다.',
           parentTip: '같은 수 곱하기(3×3=9, 4×4=16, …, 9×9=81)를 먼저 찾아 두 번째 식에 대입하는 추론입니다.'
-        };
-      }
-    },
-    {
-      id: 'u22_2_v4_max_product_cards',
-      lessonIds: ['2-2-u2-l8', '2-2-u2-l9'],
-      level: 4,
-      patternType: 'cross-inference',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const cards = H.distinctInts(rng, 4, 2, 9);
-        const sorted = cards.slice().sort(function (a, b) { return a - b; });
-        const maxP = sorted[3] * sorted[2];
-        const minP = sorted[0] * sorted[1];
-        const ans = maxP - minP;
-        const choices = H.buildNumChoices(rng, ans, [maxP, minP, ans + 5], { min: 1, max: 80 });
-        return {
-          fp: 'u22_2_v4_mpc_' + sorted.join(''),
-          lessonId: (ctx && ctx.lessonId) || '2-2-u2-l9',
-          prompt: '수 카드 4장 중 <b>서로 다른 2장</b>을 골라 곱할 때, <b>가장 큰 곱</b>과 <b>가장 작은 곱</b>의 차는 얼마인가요?',
-          speechText: '수 카드 4장 중 서로 다른 2장을 골라 곱할 때 가장 큰 곱과 가장 작은 곱의 차는 얼마인가요?',
-          visual: { type: 'digit-cards', cards: cards },
-          inputType: 'choice',
-          choices: choices,
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            '가장 큰 곱은 가장 큰 두 카드 ' + sorted[3] + ' × ' + sorted[2] + ' = ' + maxP + '이에요.',
-            '가장 작은 곱은 가장 작은 두 카드 ' + sorted[0] + ' × ' + sorted[1] + ' = ' + minP + '이에요.',
-            '두 곱의 차는 ' + maxP + ' − ' + minP + ' = ' + ans + '이에요.'
-          ],
-          explanation: '가장 큰 곱(' + maxP + ') − 가장 작은 곱(' + minP + ') = ' + ans + '입니다.',
-          parentTip: '카드를 크기순으로 정리해 큰 두 수의 곱과 작은 두 수의 곱을 차례로 구하게 해 주세요.'
         };
       }
     }
