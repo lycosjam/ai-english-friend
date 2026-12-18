@@ -13,7 +13,7 @@ import {
   getRotatedFootprint,
   gridToWorldCenter,
   worldToGridOrigin
-} from './playground-catalog.js?v=20261215a';
+} from './playground-catalog.js?v=20261218c';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 

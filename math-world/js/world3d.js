@@ -1,7 +1,7 @@
 /* =========================================================
  * js/world3d.js · 올림포스 3D 월드맵 실시간 탐험 코어 엔진
  * - 허브 · 산/사막 던전 · 포켓몬 축구장 · 아케이드 · 포켓몬 배틀 · 3D 라이브 돌봄
- * - mode='playground' 포켓몬 야외 놀이터 완전 통합 (임시배치/바닥드래그/회전/완료 · 영웅 기구 탑승 · 3마리 포켓몬 AI 연동)
+ * - mode='playground' 포켓몬 야외 놀이터 완전 통합 (임시배치/바닥드래그/회전/완료 · 영웅 기구 9종 탑승 · 3마리 포켓몬 AI 연동)
  * - WorldApp.world3d.create(container, callbacks) 인터페이스 100% 유지
  * ========================================================= */
 import * as THREE from '../vendor/three.module.js';
@@ -11,7 +11,7 @@ import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
 import { buildHubGroup } from './world/map-hub.js?v=20261215b';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
-import { buildPlaygroundGroup } from './world/map-playground.js?v=20261215e';
+import { buildPlaygroundGroup } from './world/map-playground.js?v=20261218c';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
 import { HubPetsController } from './world/hub-pets.js?v=20261215g';
 
@@ -1077,7 +1077,7 @@ class WorldEngine3D {
     }
     if (this._pgPetsLoading) return;
     this._pgPetsLoading = true;
-    import('./world/playground-pets.js?v=20261215e')
+    import('./world/playground-pets.js?v=20261218c')
       .then((mod) => {
         const Ctor = (mod && mod.PlaygroundPetsController) || WorldApp.PlaygroundPetsController;
         if (Ctor) this._attachPlaygroundPetsController(Ctor);
@@ -1248,7 +1248,7 @@ class WorldEngine3D {
     return (this.playgroundData && this.playgroundData.getDraftState) ? this.playgroundData.getDraftState() : null;
   }
 
-  /* ---------- 영웅 캐릭터 놀이기구 6종 탑승·상호작용 ---------- */
+  /* ---------- 영웅 캐릭터 놀이기구 9종 탑승·상호작용 ---------- */
 
   _resetHeroRigLimbs() {
     if (!this.heroRig) return;
@@ -1261,6 +1261,7 @@ class WorldEngine3D {
       this.heroRig.bodyBounce.rotation.x = 0;
     }
     this.playerPivot.rotation.x = 0;
+    this.playerPivot.rotation.z = 0;
   }
 
   startHeroPlaygroundItem(uid) {
@@ -1506,6 +1507,133 @@ class WorldEngine3D {
       if (rig.legR) rig.legR.rotation.x = -1.15;
       if (rig.armL) rig.armL.rotation.x = -0.75;
       if (rig.armR) rig.armR.rotation.x = -0.75;
+      return;
+    }
+
+    if (st.type === 'seesaw') {
+      const seatIdx = typeof slot.seatIndex === 'number' ? slot.seatIndex : 0;
+      const anchors = st.animParts && st.animParts.seatAnchors;
+      const anchor = anchors && anchors[seatIdx];
+      if (anchor) {
+        anchor.updateMatrixWorld(true);
+        _tmpVec3.set(0, -0.04, 0);
+        anchor.localToWorld(_tmpVec3);
+        this.playerPivot.position.copy(_tmpVec3);
+      } else {
+        this.playerPivot.position.set(slot.x, slot.y - 0.04, slot.z);
+      }
+      this.playerPivot.rotation.y = slot.faceAngle;
+      this.playerPivot.rotation.x = 0;
+      this.playerShadow.visible = true;
+      this.playerShadow.position.set(this.playerPivot.position.x, 0.04, this.playerPivot.position.z);
+      this.playerShadow.scale.setScalar(Math.max(0.5, 0.9 - this.playerPivot.position.y * 0.25));
+
+      rig.update(dt);
+      if (rig.legL) rig.legL.rotation.x = -1.15;
+      if (rig.legR) rig.legR.rotation.x = -1.15;
+      if (rig.armL) rig.armL.rotation.x = -0.9;
+      if (rig.armR) rig.armR.rotation.x = -0.9;
+
+      if (st.t - st.lastBurstT > 1.5) {
+        st.lastBurstT = st.t;
+        this.spawnBurst(this.playerPivot.position.x, this.playerPivot.position.y + 0.35, this.playerPivot.position.z, 0xF97316, 6);
+      }
+      return;
+    }
+
+    if (st.type === 'spin') {
+      const seatIdx = typeof slot.seatIndex === 'number' ? slot.seatIndex : 0;
+      const anchors = st.animParts && st.animParts.seatAnchors;
+      const anchor = anchors && anchors[seatIdx];
+      const spinAng = (st.animParts && st.animParts.spinAngle) || 0;
+      if (anchor) {
+        anchor.updateMatrixWorld(true);
+        _tmpVec3.set(0, -0.04, 0);
+        anchor.localToWorld(_tmpVec3);
+        this.playerPivot.position.copy(_tmpVec3);
+      } else {
+        this.playerPivot.position.set(slot.x, slot.y, slot.z);
+      }
+      this.playerPivot.rotation.y = slot.faceAngle + spinAng;
+      this.playerPivot.rotation.x = -0.08;
+      this.playerShadow.visible = true;
+      this.playerShadow.position.set(this.playerPivot.position.x, 0.29, this.playerPivot.position.z);
+      this.playerShadow.scale.setScalar(0.82);
+
+      rig.update(dt);
+      if (rig.legL) rig.legL.rotation.x = -1.1;
+      if (rig.legR) rig.legR.rotation.x = -1.1;
+      if (rig.armL) rig.armL.rotation.x = -1.25;
+      if (rig.armR) rig.armR.rotation.x = -1.25;
+
+      if (st.t - st.lastBurstT > 1.25) {
+        st.lastBurstT = st.t;
+        const cols = [0x8B5CF6, 0x38BDF8, 0xFACC15, 0xF472B6];
+        this.spawnBurst(this.playerPivot.position.x, this.playerPivot.position.y + 0.35, this.playerPivot.position.z, cols[Math.floor(elapsed * 3) % cols.length], 6);
+      }
+      return;
+    }
+
+    if (st.type === 'rock') {
+      const anchor = st.animParts && st.animParts.seatAnchor;
+      const rockAng = (st.animParts && st.animParts.rockAngle) || 0;
+      if (anchor) {
+        anchor.updateMatrixWorld(true);
+        _tmpVec3.set(0, -0.04, 0);
+        anchor.localToWorld(_tmpVec3);
+        this.playerPivot.position.copy(_tmpVec3);
+      } else {
+        this.playerPivot.position.set(slot.x, slot.y, slot.z);
+      }
+      this.playerPivot.rotation.y = slot.faceAngle;
+      this.playerPivot.rotation.x = rockAng * 0.65;
+      this.playerShadow.visible = true;
+      this.playerShadow.position.set(this.playerPivot.position.x, 0.09, this.playerPivot.position.z);
+      this.playerShadow.scale.setScalar(0.75);
+
+      rig.update(dt);
+      if (rig.legL) rig.legL.rotation.x = -0.95;
+      if (rig.legR) rig.legR.rotation.x = -0.95;
+      if (rig.armL) rig.armL.rotation.x = -1.0;
+      if (rig.armR) rig.armR.rotation.x = -1.0;
+
+      if (st.t - st.lastBurstT > 1.35) {
+        st.lastBurstT = st.t;
+        this.spawnBurst(this.playerPivot.position.x, this.playerPivot.position.y + 0.4, this.playerPivot.position.z, 0xFACC15, 6);
+      }
+      return;
+    }
+
+    if (st.type === 'carousel') {
+      const seatIdx = typeof slot.seatIndex === 'number' ? slot.seatIndex : 0;
+      const anchors = st.animParts && st.animParts.seatAnchors;
+      const anchor = anchors && anchors[seatIdx];
+      const spinAng = (st.animParts && st.animParts.spinAngle) || 0;
+      if (anchor) {
+        anchor.updateMatrixWorld(true);
+        _tmpVec3.set(0, -0.04, 0);
+        anchor.localToWorld(_tmpVec3);
+        this.playerPivot.position.copy(_tmpVec3);
+      } else {
+        this.playerPivot.position.set(slot.x, slot.y, slot.z);
+      }
+      this.playerPivot.rotation.y = slot.faceAngle + spinAng;
+      this.playerPivot.rotation.x = 0;
+      this.playerShadow.visible = true;
+      this.playerShadow.position.set(this.playerPivot.position.x, 0.31, this.playerPivot.position.z);
+      this.playerShadow.scale.setScalar(Math.max(0.45, 0.88 - (this.playerPivot.position.y - 0.31) * 0.25));
+
+      rig.update(dt);
+      if (rig.legL) rig.legL.rotation.x = -0.95;
+      if (rig.legR) rig.legR.rotation.x = -0.95;
+      if (rig.armL) rig.armL.rotation.x = -0.92;
+      if (rig.armR) rig.armR.rotation.x = -0.92;
+
+      if (st.t - st.lastBurstT > 1.45) {
+        st.lastBurstT = st.t;
+        const cols = [0xEC4899, 0xFACC15, 0x38BDF8, 0xFFFFFF];
+        this.spawnBurst(this.playerPivot.position.x, this.playerPivot.position.y + 0.45, this.playerPivot.position.z, cols[Math.floor(elapsed * 2) % cols.length], 6);
+      }
       return;
     }
 
@@ -2378,7 +2506,7 @@ class WorldEngine3D {
           ? this.stadiumData
           : ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData ? this.dungeonData : this.hubData)));
 
-    // 놀이터 기구 애니메이션 먼저 갱신 (그네 좌석 각도를 영웅/포켓몬 탑승 위치에 즉시 반영)
+    // 놀이터 기구 애니메이션 먼저 갱신 (그네·시소·회전목마 좌석 위치를 영웅/포켓몬 탑승 위치에 즉시 반영)
     if (activeEnv.animated) {
       for (const fn of activeEnv.animated) fn(elapsed, dt);
     }
@@ -2563,5 +2691,3 @@ WorldApp.world3d = {
     return new WorldEngine3D(container, callbacks);
   }
 };
-
-window.dispatchEvent(new CustomEvent('world3d:ready'));
