@@ -180,6 +180,29 @@
     return cleanForSpeech(stripChoiceText(choiceText));
   }
 
+  function stripHtml(html) {
+    return String(html == null ? '' : html)
+      .replace(/<br\s*\/?>/gi, ' ')
+      .replace(/<[^>]+>/g, ' ')
+      .replace(/&nbsp;/g, ' ')
+      .replace(/&lt;/g, '<')
+      .replace(/&gt;/g, '>')
+      .replace(/&amp;/g, '&')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function getPromptSpeechText(q) {
+    if (!q || typeof q !== 'object') return '';
+    const promptTxt = stripHtml(q.prompt);
+    const speechTxt = q.speechText ? stripHtml(q.speechText) : '';
+    const isDrill = !!(q.isPureDrill || q.drillHTML || q.drillStyle || q.drillTopicId || q.kind === 'calc');
+    if (isDrill) {
+      return speechTxt || promptTxt;
+    }
+    return promptTxt || speechTxt;
+  }
+
   function ensureOutCtx() {
     if (!outCtx) {
       const Ctx = global.AudioContext || global.webkitAudioContext;
@@ -962,6 +985,7 @@
     VOICES: VOICES,
     speak: speak,
     speakChoice: speakChoice,
+    getPromptSpeechText: getPromptSpeechText,
     cleanForSpeech: cleanForSpeech,
     prepareChoiceForSpeech: prepareChoiceForSpeech,
     shouldSpeakChoice: shouldSpeakChoice,

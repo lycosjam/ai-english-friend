@@ -863,7 +863,10 @@
       }
 
       function getPromptSpeechText() {
-        return q.speechText || stripHtml(q.prompt);
+        if (MathBank.speech && typeof MathBank.speech.getPromptSpeechText === 'function') {
+          return MathBank.speech.getPromptSpeechText(q);
+        }
+        return stripHtml(q.prompt) || q.speechText || '';
       }
 
       const autoReadBtn = document.getElementById('ia-autoread-btn');

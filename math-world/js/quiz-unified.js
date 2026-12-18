@@ -414,7 +414,10 @@
     const fbEl = document.getElementById('q-feedback');
 
     function getPromptSpeechText() {
-      return q.speechText || stripHtml(q.prompt);
+      if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.getPromptSpeechText === 'function') {
+        return global.MathBank.speech.getPromptSpeechText(q);
+      }
+      return stripHtml(q.prompt) || q.speechText || '';
     }
 
     function speakPromptNow() {
@@ -848,7 +851,10 @@
         fitModalVisuals(root);
 
         function getPromptSpeechText() {
-          return q.speechText || stripHtml(q.prompt);
+          if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.getPromptSpeechText === 'function') {
+        return global.MathBank.speech.getPromptSpeechText(q);
+      }
+      return stripHtml(q.prompt) || q.speechText || '';
         }
 
         const st = (WorldApp.state && WorldApp.state.get) ? WorldApp.state.get().settings : {};
