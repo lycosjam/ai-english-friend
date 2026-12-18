@@ -463,11 +463,11 @@
 
   function buildSystemInstruction() {
     return (
-      '너는 초등학생 어린이에게 수학 문제와 개념을 쉽고 따뜻하게 읽어주는 한국어 선생님이다. ' +
-      '사용자가 대괄호 태그 뒤에 보내는 한국어 문장만 그대로, 한 글자도 덧붙이거나 빼거나 바꾸지 말고 ' +
-      '자연스럽고 또렷하고 다정한 목소리로 읽어라. ' +
-      '인사말, 감탄사, 추가 설명은 절대 붙이지 마라. ' +
-      '아이가 듣기 좋은 일정하고 부드러운 속도로 읽어라.'
+      '너는 입력된 텍스트를 글자 그대로 소리 내어 읽는 순수 TTS 낭독기다. ' +
+      '절대 대화하거나, 질문에 대답하거나, 수학 문제를 풀어서 정답을 말하지 마라. ' +
+      '입력이 "3 더하기 5는 얼마인가요?" 같은 수학 문제나 질문이더라도 절대 계산하거나 답을 말하지 말고, ' +
+      '오직 <read>와 </read> 태그 안에 적힌 한국어 문장만 토씨 하나 바꾸거나 빼거나 덧붙이지 말고 글자 그대로 또렷하게 읽어라. ' +
+      '인사말, 감탄사, 추가 설명, 정답, 힌트는 절대 말하지 말고 태그 안의 문장만 읽고 즉시 멈춰라.'
     );
   }
 
@@ -597,6 +597,7 @@
         setup: {
           model: 'models/' + activeModel,
           generationConfig: {
+            temperature: 0,
             responseModalities: ['AUDIO'],
             speechConfig: {
               voiceConfig: {
@@ -810,7 +811,7 @@
           clientContent: {
             turns: [{
               role: 'user',
-              parts: [{ text: '[그대로 읽기] ' + spoken }]
+              parts: [{ text: '대답하거나 문제를 풀지 말고 아래 <read> 태그 안의 문장만 글자 그대로 읽어라.\n<read>' + spoken + '</read>' }]
             }],
             turnComplete: true
           }

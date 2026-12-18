@@ -174,6 +174,10 @@
     if (!rawText || isMuted()) return;
     const text = String(rawText).trim();
     if (!text) return;
+    if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.speak === 'function') {
+      global.MathBank.speech.speak(text, true);
+      return;
+    }
     if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.speakMixed === 'function') {
       WorldApp.pokemonDex.speakMixed(text, { lockUi: false });
       return;

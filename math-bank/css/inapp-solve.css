@@ -352,6 +352,12 @@ html.ia-fs-open body {
   color: var(--ink-700);
 }
 
+.ia-tool-chip.is-active {
+  border-color: var(--brand-500, #3B82F6);
+  background: var(--brand-50, #EFF6FF);
+  color: var(--brand-700, #1D4ED8);
+}
+
 .ia-concept-box {
   flex: 0 0 auto;
   background: #FFFBEB;

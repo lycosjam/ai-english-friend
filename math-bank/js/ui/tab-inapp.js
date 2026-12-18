@@ -396,13 +396,51 @@
       document.documentElement.classList.add('ia-fs-open');
     } catch (_) {}
 
+    const AUTO_READ_STORE_KEY = 'mathbank_inapp_autoread_v1';
+    let autoReadEnabled = true;
+    try {
+      const savedAr = global.localStorage.getItem(AUTO_READ_STORE_KEY);
+      if (savedAr === '0' || savedAr === 'false') autoReadEnabled = false;
+    } catch (_) {}
+    let autoReadTimer = null;
+
+    function setAutoReadEnabled(v) {
+      autoReadEnabled = !!v;
+      try { global.localStorage.setItem(AUTO_READ_STORE_KEY, autoReadEnabled ? '1' : '0'); } catch (_) {}
+      if (!autoReadEnabled) stopSpeech();
+    }
+
+    function clearAutoReadTimer() {
+      if (autoReadTimer) {
+        clearTimeout(autoReadTimer);
+        autoReadTimer = null;
+      }
+    }
+
     function stopSpeech() {
+      clearAutoReadTimer();
       try { if (MathBank.speech && MathBank.speech.stop) MathBank.speech.stop(); } catch (_) {}
     }
 
     function speakText(text) {
+      clearAutoReadTimer();
       if (!text || !MathBank.speech || typeof MathBank.speech.speak !== 'function') return;
       MathBank.speech.speak(text, true);
+    }
+
+    function bindTouchableSpeech(el, getTextFn) {
+      if (!el) return;
+      el.addEventListener('click', function () {
+        const txt = getTextFn();
+        if (txt) speakText(txt);
+      });
+      el.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          const txt = getTextFn();
+          if (txt) speakText(txt);
+        }
+      });
     }
 
     function syncFsButtonUI() {
@@ -785,6 +823,7 @@
                     (q._reviewTag ? '<span class="ia-tag is-wrong">' + esc(q._reviewTag) + '</span>' : '') +
                   '</div>' +
                   '<div class="ia-q-tools">' +
+                    '<button type="button" class="ia-tool-chip' + (autoReadEnabled ? ' is-active' : '') + '" id="ia-autoread-btn" aria-pressed="' + (autoReadEnabled ? 'true' : 'false') + '">' + (autoReadEnabled ? '🔊 자동읽기 ON' : '🔇 자동읽기 OFF') + '</button>' +
                     '<button type="button" class="ia-tts-btn" id="ia-tts-btn">듣기</button>' +
                     (conceptHTML
                       ? '<button type="button" class="ia-tool-chip" id="ia-concept-toggle">' + (showConcept ? '▲ 개념' : '개념') + '</button>'
@@ -797,12 +836,12 @@
                 (conceptHTML
                   ? '<div id="ia-concept-wrap"' + (showConcept ? '' : ' style="display:none;"') + '>' + conceptHTML + '</div>'
                   : '') +
-                '<div class="ia-q-card">' +
+                '<div class="ia-q-card" id="ia-q-card" role="button" tabindex="0" aria-label="문제 다시 듣기" style="cursor:pointer;touch-action:manipulation;">' +
                   '<div class="ia-q-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
                   (visualHTML ? '<div class="ia-q-visual">' + visualHTML + '</div>' : '') +
                 '</div>' +
                 (hints.length
-                  ? '<div class="ia-hint-box" id="ia-hint-box" style="display:none;"></div>'
+                  ? '<div class="ia-hint-box" id="ia-hint-box" role="button" tabindex="0" aria-label="힌트 다시 듣기" style="display:none;cursor:pointer;touch-action:manipulation;"></div>'
                   : '') +
               '</section>' +
               '<section class="ia-fs-answer-pane" id="ia-answer-pane">' +
@@ -823,9 +862,39 @@
         MathBank.problemCard.scheduleFit(root);
       }
 
+      function getPromptSpeechText() {
+        return q.speechText || stripHtml(q.prompt);
+      }
+
+      const autoReadBtn = document.getElementById('ia-autoread-btn');
+      if (autoReadBtn) {
+        autoReadBtn.addEventListener('click', function () {
+          setAutoReadEnabled(!autoReadEnabled);
+          autoReadBtn.textContent = autoReadEnabled ? '🔊 자동읽기 ON' : '🔇 자동읽기 OFF';
+          autoReadBtn.classList.toggle('is-active', autoReadEnabled);
+          autoReadBtn.setAttribute('aria-pressed', autoReadEnabled ? 'true' : 'false');
+          if (autoReadEnabled) {
+            speakText(getPromptSpeechText());
+          }
+        });
+      }
+
       document.getElementById('ia-tts-btn').addEventListener('click', function () {
-        speakText(q.speechText || stripHtml(q.prompt));
+        speakText(getPromptSpeechText());
       });
+
+      bindTouchableSpeech(document.getElementById('ia-q-card'), getPromptSpeechText);
+
+      if (autoReadEnabled) {
+        const isSoundMuted = MathBank.sound && typeof MathBank.sound.isMuted === 'function' && MathBank.sound.isMuted();
+        if (!isSoundMuted) {
+          autoReadTimer = setTimeout(function () {
+            autoReadTimer = null;
+            const txt = getPromptSpeechText();
+            if (txt) speakText(txt);
+          }, 120);
+        }
+      }
 
       const conceptBtn = document.getElementById('ia-concept-toggle');
       const conceptWrap = document.getElementById('ia-concept-wrap');
@@ -839,17 +908,21 @@
 
       const hintBtn = document.getElementById('ia-hint-btn');
       const hintBox = document.getElementById('ia-hint-box');
+      let currentHintText = '';
       if (hintBtn && hintBox && hints.length) {
         hintBtn.addEventListener('click', function () {
           if (answered) return;
           const h = hints[Math.min(hintIdx, hints.length - 1)];
           if (hintIdx < hints.length) hintIdx++;
+          currentHintText = h;
           hintBtn.textContent = '힌트 ' + hintIdx + '/' + hints.length;
           hintBtn.classList.remove('is-highlight');
           hintBox.style.display = 'block';
           hintBox.textContent = '힌트 ' + hintIdx + ': ' + h;
           if (MathBank.sound && MathBank.sound.playHint) MathBank.sound.playHint();
+          speakText(h);
         });
+        bindTouchableSpeech(hintBox, function () { return currentHintText; });
       }
 
       let resetInputForRetry = function () {};
