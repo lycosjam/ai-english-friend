@@ -590,9 +590,17 @@
           '</div>' +
         '</div>';
 
+      function getPromptSpeechText() {
+        if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.getPromptSpeechText === 'function') {
+          return global.MathBank.speech.getPromptSpeechText(q);
+        }
+        return String(q.prompt || '').replace(/<[^>]+>/g, ' ').trim() || q.speechText || '';
+      }
+
       const st = (WorldApp.state && WorldApp.state.get) ? WorldApp.state.get().settings : {};
-      if (st && st.autoRead && !st.muted && q.speechText) {
-        setTimeout(function () { speakText(q.speechText, false); }, 150);
+      const promptSpeech = getPromptSpeechText();
+      if (st && st.autoRead && !st.muted && promptSpeech) {
+        setTimeout(function () { speakText(promptSpeech, false); }, 150);
       }
 
       document.getElementById('uq-close').addEventListener('click', function () {
@@ -600,7 +608,7 @@
       });
 
       document.getElementById('uq-tts').addEventListener('click', function () {
-        speakText(q.speechText || String(q.prompt || '').replace(/<[^>]+>/g, ' '), true);
+        speakText(getPromptSpeechText(), true);
       });
 
       const hintBtn = document.getElementById('uq-hint-btn');

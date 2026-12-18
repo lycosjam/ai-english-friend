@@ -307,7 +307,10 @@
     const fbEl = document.getElementById('q-feedback');
 
     function getPromptSpeechText() {
-      return q.speechText || String(q.prompt || '').replace(/<[^>]+>/g, ' ');
+      if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.getPromptSpeechText === 'function') {
+        return global.MathBank.speech.getPromptSpeechText(q);
+      }
+      return String(q.prompt || '').replace(/<[^>]+>/g, ' ').trim() || q.speechText || '';
     }
 
     function speakNow() {
