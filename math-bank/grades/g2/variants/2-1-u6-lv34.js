@@ -33,7 +33,6 @@
           fp: 'u21_6_v3_smt_' + target.icon + '_' + qty,
           lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
           prompt: H.withJosa(name, '이/가') + ' 스티커 가게에서 <b>' + target.name + '</b>을 <b>' + qty + '개</b> 바꾸려고 합니다. 필요한 칭찬 스티커는 모두 몇 장인가요?',
-          speechText: target.name + ' 1개에 스티커 ' + target.price + '장이 필요할 때 ' + qty + '개를 바꾸려면 스티커 몇 장이 필요한가요?',
           visual: {
             type: 'shop-menu',
             title: '칭찬 스티커 교환표',
@@ -69,7 +68,6 @@
           fp: 'u21_6_v3_baem_' + a + '_' + b + '_' + extra,
           lessonId: (ctx && ctx.lessonId) || '2-1-u6-l4',
           prompt: '양팔저울이 수평을 이루도록 <b>□</b> 안에 알맞은 수를 고르세요.',
-          speechText: a + ' 곱하기 ' + b + ' 더하기 ' + (a * extra) + '은 ' + a + ' 곱하기 네모와 같습니다. 네모는 얼마인가요?',
           visual: { type: 'expr-balance', left: a + ' × ' + b + ' + ' + (a * extra), right: a + ' × □', tilt: 'even', centerMark: '=' },
           inputType: 'choice',
           choices: choices,
@@ -112,7 +110,6 @@
           fp: 'u21_6_v4_c2a_' + v1 + '_' + v2,
           lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
           prompt: '가와 나 그림에 있는 사과의 개수를 바르게 비교한 것은 어느 것인가요?',
-          speechText: '가와 나 그림의 사과 개수를 바르게 비교한 것은 어느 것인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'col',

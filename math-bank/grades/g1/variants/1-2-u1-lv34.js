@@ -26,7 +26,6 @@
           fp: 'u12_1_v3_cdp_' + topLeft,
           lessonId: (ctx && ctx.lessonId) || '1-2-u1-l4',
           prompt: '찢어진 100 수 배열표 조각입니다. <b>★</b>에 알맞은 수는 얼마인가요?',
-          speechText: '찢어진 100 수 배열표 조각에서 별 자리에 알맞은 수는 얼마인가요?',
           visual: {
             type: 'chart-puzzle',
             title: '100 수 배열표 조각',
@@ -72,7 +71,6 @@
           fp: 'u12_1_v3_cpm_' + v1 + '_' + v2,
           lessonId: (ctx && ctx.lessonId) || '1-2-u1-l5',
           prompt: '가와 나 수 모형이 나타내는 수 중에서 <b>더 큰 수</b>는 어느 쪽인가요?',
-          speechText: '가와 나 수 모형이 나타내는 수 중에서 더 큰 수는 어느 쪽인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -114,7 +112,6 @@
           fp: 'u12_1_v3_seo_' + ans + '_' + (isEven ? 'E' : 'O'),
           lessonId: (ctx && ctx.lessonId) || '1-2-u1-l7',
           prompt: '조건 카드를 모두 만족하는 두 자리 수는 얼마인가요?',
-          speechText: low + '보다 크고 ' + high + '보다 작은 ' + (isEven ? '짝수' : '홀수') + '는 얼마인가요?',
           visual: {
             type: 'clue-box',
             title: '조건 3개 비밀 수',
@@ -160,7 +157,6 @@
           fp: 'u12_1_v4_cem_' + sc.ans + '_' + sc.cards.join(''),
           lessonId: (ctx && ctx.lessonId) || '1-2-u1-l7',
           prompt: '수 카드 4장 중 <b>2장</b>을 골라 만들 수 있는 <b>' + sc.ask + '</b>인 두 자리 수는 얼마인가요?',
-          speechText: '수 카드 4장 중 2장을 골라 만들 수 있는 ' + sc.ask + '인 두 자리 수는 얼마인가요?',
           visual: { type: 'digit-cards', cards: rng.shuffle(sc.cards.slice()) },
           inputType: 'choice',
           choices: choices,
@@ -196,7 +192,6 @@
           fp: 'u12_1_v4_cer_' + sc.low + '_' + sc.high,
           lessonId: (ctx && ctx.lessonId) || '1-2-u1-l7',
           prompt: '<b>' + sc.low + '</b>보다 크고 <b>' + sc.high + '</b>보다 작은 수 중에서 <b>' + sc.want + '</b>는 모두 몇 개인가요?',
-          speechText: sc.low + '보다 크고 ' + sc.high + '보다 작은 수 중에서 ' + sc.want + '는 모두 몇 개인가요?',
           visual: {
             type: 'clue-box',
             title: sc.want + ' 개수 세기',

@@ -47,7 +47,6 @@
           fp: 'u22_6_v4_sds_' + sc.s1 + '_' + sc.s2,
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           prompt: '계단 모양 쌓기나무 규칙에서 <b>' + sc.label + '</b>에 쓰인 쌓기나무 개수의 <b>차</b>는 몇 개인가요?',
-          speechText: '계단 모양 쌓기나무 규칙에서 ' + sc.label + ' 개수의 차는 몇 개인가요?',
           visual: {
             type: 'block-steps',
             steps: [

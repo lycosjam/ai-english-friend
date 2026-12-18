@@ -61,7 +61,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l1',
           sourceTag: '교과서 개념',
           prompt: '시계가 가리키는 시각을 바르게 읽은 것을 고르세요.',
-          speechText: '그림의 시계는 몇 시 몇 분을 가리키고 있나요?',
           visual: { type: 'analog-clock', h: h, m: m },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [d1, d2, d3, fmtClock(prevHour(h), m), fmtClock(h, (m + 10) % 60 || 10)]),
@@ -95,7 +94,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l1',
           sourceTag: '익힘 55쪽 개념',
           prompt: ko.w(name, '은/는') + ' 시계를 보고 “긴바늘이 숫자 ' + num + '을 가리키고 있으니까 <b>' + wrong + '</b>이야.”라고 잘못 읽었습니다. 바르게 고쳐 읽은 시각은 어느 것인가요?',
-          speechText: '긴바늘이 숫자 ' + num + '을 가리키고 있을 때 바른 시각은 몇 시 몇 분인가요?',
           visual: { type: 'analog-clock', h: h, m: m },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [wrong, fmtClock(nextHour(h), m), fmtClock(num, h * 5), fmtClock(h, (m + 5) % 60 || 55)]),
@@ -131,7 +129,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l2',
           sourceTag: '교과서 개념',
           prompt: '시계의 작은 눈금을 잘 보고 시각을 바르게 읽은 것을 고르세요.',
-          speechText: '작은 눈금을 보고 몇 시 몇 분인지 읽어 보세요.',
           visual: { type: 'analog-clock', h: h, m: m },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [d1, d2, d3, fmtClock(prevHour(h), m), fmtClock(h, (m + 3) % 60 || 4)]),
@@ -164,7 +161,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
           sourceTag: '교과서 개념',
           prompt: '<b>' + fmtClock(h, m) + '</b>을 ‘몇 시 몇 분 전’으로 바르게 읽은 것을 고르세요.',
-          speechText: fmtClock(h, m) + '을 몇 시 몇 분 전으로 읽으면 어떻게 될까요?',
           visual: { type: 'analog-clock', h: h, m: m },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
@@ -199,7 +195,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
           sourceTag: '교과서 개념',
           prompt: '□ 안에 알맞은 수를 써넣으세요.',
-          speechText: hr + '시간 ' + mn + '분은 모두 몇 분인가요?',
           visual: { type: 'formula-card', html: '<b>' + hr + '시간 ' + mn + '분 =</b> <span class="inline-blank"></span> <b>분</b>' },
           inputType: 'keypad',
           answerUnit: '분',
@@ -231,7 +226,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
           sourceTag: '익힘 61쪽 개념',
           prompt: ko.w(name, '은/는') + ' <b>' + h + '시</b>부터 <b>1시간</b> 동안 봉사활동을 하기로 했습니다. 지금 시각이 <b>' + fmtClock(h, done) + '</b>이라면 봉사활동을 몇 분 더 해야 할까요?',
-          speechText: h + '시부터 1시간 동안 활동하기로 했는데 지금 ' + fmtClock(h, done) + '이라면 몇 분 더 해야 할까요?',
           visual: { type: 'analog-clock', h: h, m: done, label: '현재 시각' },
           inputType: 'keypad',
           answerUnit: '분',
@@ -263,7 +257,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
           sourceTag: '교과서 개념',
           prompt: '책을 읽기 시작한 시각과 다 읽은 시각입니다. 책을 읽는 데 걸린 시간은 몇 분인가요?',
-          speechText: fmtClock(h, m1) + '부터 ' + fmtClock(h, m2) + '까지 걸린 시간은 몇 분인가요?',
           visual: {
             type: 'analog-clock',
             clocks: [
@@ -306,7 +299,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
           sourceTag: '교과서 개념',
           prompt: it.q,
-          speechText: it.q,
           inputType: 'keypad',
           answerUnit: it.unit,
           answer: it.ans,
@@ -334,7 +326,6 @@
             lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
             sourceTag: '익힘 64쪽 개념',
             prompt: '<b>' + total + '시간</b>을 며칠 몇 시간으로 바르게 나타낸 것을 고르세요.',
-            speechText: total + '시간은 몇 일 몇 시간인가요?',
             visual: { type: 'formula-card', html: '<b>' + total + '시간 =</b> <span class="inline-blank sm"></span> <b>일</b> <span class="inline-blank sm"></span> <b>시간</b>' },
             inputType: 'choice',
             choices: uniqueChoices(rng, ans, [
@@ -365,7 +356,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
           sourceTag: '익힘 64쪽 개념',
           prompt: '<b>' + c.txt + '</b>를 오전 또는 오후를 사용하여 바르게 나타낸 것은 어느 것인가요?',
-          speechText: c.txt + '를 오전 또는 오후로 바르게 나타낸 것은 무엇인가요?',
           inputType: 'choice',
           choices: uniqueChoices(rng, c.ans, c.wrong),
           answer: c.ans,
@@ -395,7 +385,6 @@
             lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
             sourceTag: '교과서 개념',
             prompt: '<b>' + w + '주일</b>은 모두 며칠인가요?',
-            speechText: w + '주일은 모두 며칠인가요?',
             visual: { type: 'formula-card', html: '<b>' + w + '주일 =</b> <span class="inline-blank"></span> <b>일</b>' },
             inputType: 'keypad',
             answerUnit: '일',
@@ -414,7 +403,6 @@
             lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
             sourceTag: '교과서 개념',
             prompt: '<b>1년 ' + mExtra + '개월</b>은 모두 몇 개월인가요?',
-            speechText: '1년 ' + mExtra + '개월은 모두 몇 개월인가요?',
             visual: { type: 'formula-card', html: '<b>1년 ' + mExtra + '개월 =</b> <span class="inline-blank"></span> <b>개월</b>' },
             inputType: 'keypad',
             answerUnit: '개월',
@@ -435,7 +423,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
           sourceTag: '교과서 개념',
           prompt: '<b>' + target + '월</b>은 마지막 날이 며칠까지 있나요?',
-          speechText: target + '월은 며칠까지 있나요?',
           inputType: 'keypad',
           answerUnit: '일',
           answer: ans,
@@ -468,7 +455,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l2',
           sourceTag: '익힘 핵심유형',
           prompt: '짧은바늘의 위치에 주의하여 시계가 가리키는 시각을 고르세요.',
-          speechText: '짧은바늘 위치에 주의하여 시계의 시각을 읽어 보세요.',
           visual: { type: 'analog-clock', h: h, m: m },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
@@ -505,7 +491,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l2',
           sourceTag: '익힘 57쪽 핵심',
           prompt: '두 사람의 설명을 보고 시계가 가리키는 시각을 구하세요.',
-          speechText: '짧은바늘은 ' + h + '과 ' + (h + 1) + ' 사이, 긴바늘은 ' + bigNum + '에서 작은 눈금 ' + smallStep + '칸 더 간 곳일 때 몇 시 몇 분인가요?',
           visual: {
             type: 'clue-box',
             title: '시계 바늘 설명',
@@ -550,7 +535,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
           sourceTag: '익힘 핵심유형',
           prompt: '<b>' + nh + '시 ' + rem + '분 전</b>과 같은 시각을 고르세요.',
-          speechText: nh + '시 ' + rem + '분 전은 몇 시 몇 분인가요?',
           visual: { type: 'formula-card', html: '<b>' + nh + '시 ' + rem + '분 전 =</b> <span class="inline-blank sm"></span> <b>시</b> <span class="inline-blank sm"></span> <b>분</b>' },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
@@ -587,7 +571,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
           sourceTag: '익힘 59쪽 핵심',
           prompt: '시계를 보고 친구가 “벌써 <b>' + fmtClock(nh, m) + '</b>인가?”라고 착각했습니다. 실제 시계 시각을 ‘몇 시 몇 분 전’으로 바르게 말한 것은 어느 것인가요?',
-          speechText: '실제 시계 시각 ' + fmtClock(h, m) + '을 몇 시 몇 분 전으로 바르게 말한 것은 무엇인가요?',
           visual: { type: 'analog-clock', h: h, m: m },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
@@ -623,7 +606,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
           sourceTag: '익힘 핵심유형',
           prompt: '<b>' + total + '분</b>을 몇 시간 몇 분으로 바르게 나타낸 것을 고르세요.',
-          speechText: total + '분은 몇 시간 몇 분인가요?',
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
             hr + '시간 ' + (mn + 10 <= 55 ? mn + 10 : mn - 10) + '분',
@@ -658,7 +640,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
           sourceTag: '익힘 61쪽 핵심',
           prompt: '시계가 <b>' + fmtClock(h1, m) + '</b>에 멈춰서 현재 시각인 <b>' + fmtClock(h2, m) + '</b>으로 맞추려고 합니다. 긴바늘을 시계 방향으로 몇 바퀴 돌리면 될까요?',
-          speechText: fmtClock(h1, m) + '에 멈춘 시계를 ' + fmtClock(h2, m) + '으로 맞추려면 긴바늘을 몇 바퀴 돌려야 하나요?',
           visual: {
             type: 'analog-clock',
             clocks: [
@@ -700,7 +681,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
           sourceTag: '익힘 핵심유형',
           prompt: '두 시간의 길이를 비교하여 ○ 안에 <b>&gt;, =, &lt;</b>를 알맞게 써넣으세요.',
-          speechText: leftTxt + '과 ' + rightTxt + ' 중 어느 시간이 더 긴가요?',
           visual: { type: 'compare-box', left: leftTxt, right: rightTxt },
           inputType: 'compare',
           answer: ans,
@@ -733,7 +713,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
           sourceTag: '익힘 핵심유형',
           prompt: '그림의 시각에서 <b>' + addH + '시간 ' + addM + '분 뒤</b>는 몇 시 몇 분인가요?',
-          speechText: fmtClock(h, m) + '에서 ' + addH + '시간 ' + addM + '분 뒤는 몇 시 몇 분인가요?',
           visual: {
             type: 'time-line',
             nodes: [
@@ -791,7 +770,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
           sourceTag: '익힘 62쪽 핵심',
           prompt: '기차 시간표를 보고 <b>' + fromSt + '에서 ' + toSt + '까지</b> 이동하는 데 걸린 시간은 모두 몇 분인지 구하세요.',
-          speechText: fromSt + '에서 ' + toSt + '까지 기차로 이동하는 데 걸린 시간은 모두 몇 분인가요?',
           visual: {
             type: 'time-line',
             nodes: [
@@ -830,7 +808,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
           sourceTag: '익힘 핵심유형',
           prompt: '<b>오전 ' + amH + '시</b>부터 같은 날 <b>오후 ' + pmH + '시</b>까지는 모두 몇 시간인가요?',
-          speechText: '오전 ' + amH + '시부터 오후 ' + pmH + '시까지는 몇 시간인가요?',
           visual: {
             type: 'time-line',
             nodes: [{ label: '오전 ' + amH + '시' }, { label: '낮 12시' }, { label: '오후 ' + pmH + '시' }],
@@ -868,7 +845,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
           sourceTag: '익힘 핵심유형',
           prompt: month + '월 달력에서 <b>' + day1 + '일</b>(' + dow + '요일)로부터 꼭 <b>' + weeks + '주일 뒤</b>는 ' + month + '월 며칠인가요?',
-          speechText: month + '월 ' + day1 + '일에서 ' + weeks + '주일 뒤는 며칠인가요?',
           visual: {
             type: 'mini-calendar',
             month: month, startDow: startDow, daysInMonth: 31,
@@ -907,7 +883,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
           sourceTag: '응용 · 정시 넘기기',
           prompt: '미술 수업을 시작한 시각과 끝난 시각입니다. 미술 수업을 한 시간은 모두 몇 분인가요?',
-          speechText: fmtClock(h1, m1) + '부터 ' + fmtClock(h2, afterMin) + '까지 걸린 시간은 몇 분인가요?',
           visual: {
             type: 'analog-clock',
             clocks: [
@@ -949,7 +924,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
           sourceTag: '응용 · 끝난 시각',
           prompt: ko.w(name, '은/는') + ' <b>' + fmtClock(h1, m1) + '</b>부터 <b>' + dur + '분</b> 동안 피아노를 연습했습니다. 연습이 끝난 시각은 몇 시 몇 분인가요?',
-          speechText: fmtClock(h1, m1) + '부터 ' + dur + '분 동안 연습하면 몇 시 몇 분에 끝나나요?',
           visual: { type: 'digital-clock', h: h1, m: m1, label: '시작 시각' },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
@@ -990,7 +964,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
           sourceTag: '익힘 61쪽 응용',
           prompt: ko.w(name, '은/는') + ' 오후 <b>' + fmtClock(startH, startM) + '</b>부터 <b>' + count + '가지</b> 직업 체험을 쉬지 않고 <b>30분씩</b> 했습니다. 직업 체험을 모두 끝낸 시각은 몇 시 몇 분인가요?',
-          speechText: fmtClock(startH, startM) + '부터 ' + count + '가지 체험을 30분씩 하면 몇 시 몇 분에 끝나나요?',
           visual: { type: 'analog-clock', h: startH, m: startM, label: '시작 시각' },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
@@ -1032,7 +1005,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
           sourceTag: '익힘 63쪽 응용',
           prompt: '두 친구가 등산을 시작한 시각과 끝낸 시각을 보고, <b>누가 몇 분 더 오래</b> 등산했는지 고르세요.',
-          speechText: '두 친구의 등산 시작 시각과 끝낸 시각을 보고 누가 몇 분 더 오래 등산했는지 고르세요.',
           visual: {
             type: 'info-table',
             headers: ['이름', '시작 시각', '끝낸 시각'],
@@ -1075,7 +1047,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
           sourceTag: '응용 · 몇 분 전 연계',
           prompt: '공연이 <b>' + targetH + '시 ' + rem + '분 전</b>에 시작하여 <b>' + fmtClock(targetH, after) + '</b>에 끝났습니다. 공연을 한 시간은 모두 몇 분인가요?',
-          speechText: targetH + '시 ' + rem + '분 전에 시작해서 ' + fmtClock(targetH, after) + '에 끝났다면 모두 몇 분인가요?',
           visual: {
             type: 'time-line',
             nodes: [
@@ -1116,7 +1087,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
           sourceTag: '응용 · 하루의 시간',
           prompt: ko.w(name, '은/는') + ' <b>오전 ' + startAm + '시</b>에 동물원에 들어가서 <b>' + durH + '시간</b> 동안 구경했습니다. 동물원에서 나온 시각은 언제인가요?',
-          speechText: '오전 ' + startAm + '시부터 ' + durH + '시간 뒤는 오전 또는 오후 몇 시인가요?',
           visual: {
             type: 'time-line',
             nodes: [
@@ -1162,7 +1132,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
           sourceTag: '익힘 65쪽 응용',
           prompt: name + '네 가족은 1박 2일 야영을 다녀왔습니다. <b>첫째 날 오전 ' + startAm + '시</b>에 출발해서 <b>둘째 날 오전 ' + endAm + '시</b>에 집에 도착했다면, 야영을 다녀오는 데 걸린 시간은 모두 몇 시간인가요?',
-          speechText: '첫째 날 오전 ' + startAm + '시부터 둘째 날 오전 ' + endAm + '시까지는 모두 몇 시간인가요?',
           visual: {
             type: 'time-line',
             nodes: [
@@ -1205,7 +1174,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
           sourceTag: '응용 · 달력 요일',
           prompt: month + '월 <b>' + day1 + '일</b>(' + dow1 + '요일)로부터 <b>' + addDays + '일 뒤</b>는 무슨 요일인가요?',
-          speechText: month + '월 ' + day1 + '일 ' + dow1 + '요일에서 ' + addDays + '일 뒤는 무슨 요일인가요?',
           visual: {
             type: 'mini-calendar',
             month: month, startDow: startDow, daysInMonth: 30,
@@ -1249,7 +1217,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
           sourceTag: '응용 · 시간의 합',
           prompt: ko.w(name, '은/는') + ' 줄넘기를 <b>' + a + '분</b> 하고, 자전거를 <b>' + b + '분</b> 탔습니다. 운동한 시간은 모두 몇 시간 몇 분인가요?',
-          speechText: a + '분과 ' + b + '분을 합치면 모두 몇 시간 몇 분인가요?',
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
             hr + '시간 ' + (mn + 10 <= 55 ? mn + 10 : mn - 10) + '분',
@@ -1289,7 +1256,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
           sourceTag: '★심화 · 거꾸로 추론',
           prompt: ko.w(name, '이/가') + ' 그림 그리기를 <b>' + dur + '분</b> 동안 하고 끝냈더니 시계가 <b>' + fmtClock(endH, endM) + '</b>을 가리켰습니다. 그림 그리기를 시작한 시각은 몇 시 몇 분인가요?',
-          speechText: dur + '분 동안 그림을 그려서 ' + fmtClock(endH, endM) + '에 끝났다면 시작한 시각은 몇 시 몇 분인가요?',
           visual: { type: 'analog-clock', h: endH, m: endM, label: '끝난 시각' },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
@@ -1329,7 +1295,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l8',
           sourceTag: '★심화 · 고장 난 시계',
           prompt: '실제 시각보다 <b>' + err + '분 ' + (isFast ? '빠른' : '느린') + '</b> 시계가 그림과 같이 가리키고 있습니다. 지금의 <b>바른 시각</b>은 몇 시 몇 분인가요?',
-          speechText: '실제보다 ' + err + '분 ' + (isFast ? '빠른' : '느린') + ' 시계가 ' + fmtClock(shown.h, shown.m) + '을 가리키면 지금 바른 시각은 몇 시 몇 분인가요?',
           visual: { type: 'analog-clock', h: shown.h, m: shown.m, label: '고장 난 시계' },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
@@ -1370,7 +1335,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l8',
           sourceTag: '★심화 · 시간표 추론',
           prompt: '수업 한 교시는 <b>' + classLen + '분</b>이고, 쉬는 시간은 <b>' + breakLen + '분</b>입니다. 1교시가 <b>오전 9시</b>에 시작했을 때, <b>2교시가 끝나는 시각</b>은 몇 시 몇 분인가요?',
-          speechText: '한 교시가 ' + classLen + '분, 쉬는 시간이 ' + breakLen + '분일 때 9시에 시작하면 2교시가 끝나는 시각은 몇 시 몇 분인가요?',
           visual: {
             type: 'time-line',
             fullWidth: true,
@@ -1416,7 +1380,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
           sourceTag: '★심화 · 밤 12시 넘기기',
           prompt: ko.w(name, '은/는') + ' 어제 <b>오후 ' + sleepPm + '시</b>에 잠이 들어 오늘 <b>오전 ' + wakeAm + '시</b>에 일어났습니다. ' + ko.w(name, '이/가') + ' 잠을 잔 시간은 모두 몇 시간인가요?',
-          speechText: '어제 오후 ' + sleepPm + '시부터 오늘 오전 ' + wakeAm + '시까지 잠을 잔 시간은 모두 몇 시간인가요?',
           visual: {
             type: 'time-line',
             nodes: [{ label: '오후 ' + sleepPm + '시' }, { label: '밤 12시' }, { label: '오전 ' + wakeAm + '시' }],
@@ -1461,7 +1424,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
           sourceTag: '★심화 · 달 넘기기',
           prompt: '오늘은 <b>' + info.m + '월 ' + startDay + '일</b>입니다. 오늘로부터 <b>' + add + '일 뒤</b>는 몇 월 며칠인가요?',
-          speechText: info.m + '월 ' + startDay + '일에서 ' + add + '일 뒤는 몇 월 며칠인가요?',
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
             info.next + '월 ' + (nextDay + 1) + '일',
@@ -1504,7 +1466,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
           sourceTag: '익힘 67쪽 심화',
           prompt: '<b>' + info.m + '월 ' + startDay + '일부터 ' + info.next + '월 ' + endNextDay + '일까지</b> ‘세계 여러 나라 전시회’를 열기로 했습니다. 전시회를 하는 기간은 모두 며칠인가요?',
-          speechText: info.m + '월 ' + startDay + '일부터 ' + info.next + '월 ' + endNextDay + '일까지 전시회를 하면 모두 며칠인가요?',
           inputType: 'keypad',
           answerUnit: '일',
           answer: String(total),
@@ -1536,7 +1497,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
           sourceTag: '★심화 · 몇째 주 날짜',
           prompt: '어느 달의 <b>첫째 주 ' + dowName + '</b>이 <b>' + firstDay + '일</b>입니다. 같은 달의 <b>' + nthTxt + ' 주 ' + dowName + '</b>은 며칠인가요?',
-          speechText: '첫째 주 ' + dowName + '이 ' + firstDay + '일이면 ' + nthTxt + ' 주 ' + dowName + '은 며칠인가요?',
           inputType: 'keypad',
           answerUnit: '일',
           answer: String(ans),
@@ -1572,7 +1532,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l8',
           sourceTag: '익힘 68쪽 심화',
           prompt: name + '의 하루 생활 계획표에서 <b>숙제</b>와 <b>독서</b>를 하는 데 쓰는 시간은 모두 몇 시간 몇 분인가요?',
-          speechText: '생활 계획표에서 숙제와 독서를 하는 데 쓰는 시간은 모두 몇 시간 몇 분인가요?',
           visual: {
             type: 'info-table',
             headers: ['활동', '시작 시각', '끝낸 시각'],

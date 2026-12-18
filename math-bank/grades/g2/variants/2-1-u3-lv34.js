@@ -34,7 +34,6 @@
           fp: 'u21_3_v3_rc_' + a + '_' + d + '_' + it.kind,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
           prompt: H.withJosa(names[0], '은/는') + ' ' + H.withJosa(it.name, '을/를') + ' <b>' + a + it.unit + '</b> 모았습니다. ' + H.withJosa(names[0], '은/는') + ' ' + names[1] + '보다 <b>' + d + it.unit + ' 더 많이</b> 모았습니다. ' + H.withJosa(names[1], '은/는') + ' 몇 ' + it.unit + ' 모았을까요?',
-          speechText: H.withJosa(names[0], '은/는') + ' ' + H.withJosa(it.name, '을/를') + ' ' + a + it.unit + ' 모았고, ' + names[1] + '보다 ' + d + it.unit + ' 더 많습니다. ' + H.withJosa(names[1], '은/는') + ' 몇 ' + it.unit + ' 모았을까요?',
           visual: {
             type: 'compare-bar',
             bars: [
@@ -81,7 +80,6 @@
           fp: 'u21_3_v3_st_' + i1.icon + '_' + i2.icon + '_' + picked[2].icon,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
           prompt: H.withJosa(name, '이/가') + ' 문구점에서 <b>' + i1.name + '</b> 1개와 <b>' + i2.name + '</b> 1개를 샀습니다. 모두 얼마를 내야 할까요?',
-          speechText: H.withJosa(name, '이/가') + ' ' + i1.name + ' 1개와 ' + i2.name + ' 1개를 샀습니다. 모두 얼마를 내야 할까요?',
           visual: {
             type: 'shop-menu',
             title: '문구점 가격표',
@@ -122,7 +120,6 @@
           fp: 'u21_3_v4_cb_' + g10 + '_' + a1 + '_' + b10 + '_' + n1,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l3',
           prompt: '받아내림이 있는 세로셈에서 <b>㉠</b>과 <b>㉡</b>에 알맞은 한 자리 숫자를 구했을 때, <b>㉠ + ㉡</b>은 얼마인가요?',
-          speechText: '받아내림이 있는 세로셈에서 기역과 니은에 알맞은 숫자를 구해 더하면 얼마인가요?',
           visual: { type: 'vertical-calc-work', op: '−', a: '㉠' + a1, b: b10 + '㉡', result: String(res) },
           inputType: 'choice',
           choices: choices,

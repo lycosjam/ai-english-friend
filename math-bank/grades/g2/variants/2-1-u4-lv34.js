@@ -28,7 +28,6 @@
           fp: 'u21_4_v3_btd_' + s1 + '_' + e1 + '_' + s2 + '_' + e2,
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
           prompt: '부러진 자로 잰 <b>가 연필</b>과 <b>나 색테이프</b>의 길이의 <b>차</b>는 몇 cm인가요?',
-          speechText: '부러진 자로 잰 가 연필과 나 색테이프 길이의 차는 몇 센티미터인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'col',
@@ -67,7 +66,6 @@
           fp: 'u21_4_v3_rcc_' + a + '_' + d,
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
           prompt: '빨간 리본의 길이는 <b>' + a + ' cm</b>입니다. 빨간 리본은 파란 리본보다 <b>' + d + ' cm 더 깁니다</b>. 파란 리본의 길이는 몇 cm인가요?',
-          speechText: '빨간 리본은 ' + a + '센티미터이고 파란 리본보다 ' + d + '센티미터 더 깁니다. 파란 리본은 몇 센티미터인가요?',
           visual: {
             type: 'compare-bar',
             bars: [

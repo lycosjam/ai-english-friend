@@ -32,7 +32,6 @@
           fp: 'u22_2_v3_s2m_' + m1.icon + '_' + q1 + '_' + m2.icon + '_' + q2,
           lessonId: (ctx && ctx.lessonId) || '2-2-u2-l9',
           prompt: H.withJosa(name, '이/가') + ' 놀이 장터에서 <b>' + m1.name + ' ' + q1 + m1.unit + '</b>와 <b>' + m2.name + ' ' + q2 + m2.unit + '</b>를 바꿨습니다. 사용한 점수는 모두 몇 점인가요?',
-          speechText: m1.name + ' ' + q1 + m1.unit + '와 ' + m2.name + ' ' + q2 + m2.unit + '를 바꾸려면 점수가 모두 몇 점 필요한가요?',
           visual: {
             type: 'shop-menu',
             title: '놀이 장터 점수표',
@@ -70,7 +69,6 @@
           fp: 'u22_2_v3_mr_' + total + '_' + friends + '_' + each,
           lessonId: (ctx && ctx.lessonId) || '2-2-u2-l9',
           prompt: H.withJosa(name, '은/는') + ' 사탕을 <b>' + total + '개</b> 가지고 있었습니다. 친구 <b>' + friends + '명</b>에게 <b>' + each + '개씩</b> 나누어 주었다면 남은 사탕은 몇 개인가요?',
-          speechText: '사탕 ' + total + '개 중 친구 ' + friends + '명에게 ' + each + '개씩 주면 몇 개가 남나요?',
           visual: {
             type: 'info-table',
             headers: ['처음 사탕', '친구 수', '1명당', '남은 사탕'],
@@ -109,7 +107,6 @@
           fp: 'u22_2_v4_smc_' + star + '_' + tri,
           lessonId: (ctx && ctx.lessonId) || '2-2-u2-l9',
           prompt: '두 양팔저울이 모두 수평을 이루고 있습니다. 같은 모양은 같은 수를 나타낼 때, <b>▲</b>에 알맞은 수는 얼마인가요?',
-          speechText: '별 곱하기 별은 ' + sq + '이고, 별 곱하기 세모는 ' + prod2 + '일 때 세모는 얼마인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',

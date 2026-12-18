@@ -28,9 +28,6 @@
           prompt: askSum
             ? '그림의 도형에서 <b>변의 수와 꼭짓점의 수의 합</b>은 모두 몇 개인가요?'
             : '그림의 도형에서 <b>꼭짓점</b>은 모두 몇 개인가요?',
-          speechText: askSum
-            ? '그림의 도형에서 변의 수와 꼭짓점의 수를 더하면 모두 몇 개인가요?'
-            : '그림의 도형에서 꼭짓점은 모두 몇 개인가요?',
           visual: { type: 'shape-gallery', items: [{ label: '가', kind: kind, showParts: true }] },
           inputType: 'choice',
           choices: choices,
@@ -70,7 +67,6 @@
           fp: 'u21_2_v1_oc_' + ans + '_' + items[0].kind,
           lessonId: (ctx && ctx.lessonId) || '2-1-u2-l1',
           prompt: H.withJosa(name, '이/가') + ' 둥근 선이 있다고 길쭉한 모양이나 끊어진 모양까지 원이라고 골라 틀렸습니다. <b>진짜 원</b>은 어느 것인가요?',
-          speechText: '보기 도형 중에서 진짜 원은 어느 것인가요?',
           visual: { type: 'shape-gallery', items: items },
           inputType: 'choice',
           choices: choices,
@@ -119,7 +115,6 @@
           fp: 'u21_2_v1_ocp_' + (isTri ? 'T' : 'Q') + '_' + ans + '_' + items[0].kind,
           lessonId: (ctx && ctx.lessonId) || (isTri ? '2-1-u2-l2' : '2-1-u2-l3'),
           prompt: '다음 도형 중에서 <b>' + targetName + '</b>을 바르게 찾은 것은 어느 것인가요?',
-          speechText: '다음 도형 중에서 ' + targetName + '은 어느 것인가요?',
           visual: { type: 'shape-gallery', items: items },
           inputType: 'choice',
           choices: choices,
@@ -170,7 +165,6 @@
           fp: 'u21_2_v2_gp_' + sc.shape + '_' + sc.open[0].join(''),
           lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
           prompt: '점판의 선과 점 하나를 곧은 선으로 이어 <b>' + sc.shape + '</b>을 완성하려고 합니다. 선택해야 할 점은 어느 것인가요?',
-          speechText: '점판에서 ' + sc.shape + '을 완성하려면 어느 점을 골라야 할까요?',
           visual: {
             type: 'geoboard-dots',
             cols: 5,

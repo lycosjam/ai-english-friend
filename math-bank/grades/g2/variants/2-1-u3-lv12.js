@@ -33,7 +33,6 @@
           fp: 'u21_3_v1_dh_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l2',
           prompt: H.withJosa(name, '이/가') + ' 십의 자리에서 백의 자리로 받아올림한 1을 빠뜨려 <b>' + wrongDrop100 + '</b>이라고 틀렸습니다. 바른 답은 얼마인가요?',
-          speechText: a + ' 더하기 ' + b + '를 바르게 계산하면 얼마인가요?',
           visual: {
             type: 'vertical-calc-work',
             label: name + '의 풀이',
@@ -78,7 +77,6 @@
           fp: 'u21_3_v1_al_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
           prompt: H.withJosa(name, '이/가') + ' ' + b + '를 십의 자리 아래에 잘못 맞춰 <b>' + wrongAlign + '</b>이라고 틀렸습니다. 자리를 바르게 맞추어 계산한 답은 얼마인가요?',
-          speechText: a + ' 더하기 ' + b + '를 자리를 바르게 맞추어 계산하면 얼마인가요?',
           visual: {
             type: 'vertical-calc-work',
             label: name + '의 풀이',
@@ -127,7 +125,6 @@
           fp: 'u21_3_v2_zo_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
           prompt: H.withJosa(name, '이/가') + ' 일의 자리에서 0 − ' + b1 + '을 ' + b1 + '로 잘못 계산해 <b>' + wrongZero + '</b>이라고 틀렸습니다. 바른 답은 얼마인가요?',
-          speechText: a + ' 빼기 ' + b + '를 바르게 계산하면 얼마인가요?',
           visual: {
             type: 'vertical-calc-work',
             label: name + '의 풀이',
@@ -175,7 +172,6 @@
           fp: 'u21_3_v2_sa_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l3',
           prompt: H.withJosa(name, '이/가') + ' 받아내림을 하지 않고 큰 수에서 작은 수를 빼서 <b>' + wrongAbs + '</b>이라고 틀렸습니다. 바른 답은 얼마인가요?',
-          speechText: a + ' 빼기 ' + b + '를 바르게 계산하면 얼마인가요?',
           visual: {
             type: 'vertical-calc-work',
             label: name + '의 풀이',
@@ -219,7 +215,6 @@
           fp: 'u21_3_v2_to_' + a + '_' + b + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
           prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' − ' + b + ' + ' + c + '</b>에서 뒤의 ' + b + ' + ' + c + '를 먼저 계산해 <b>' + wrongBack + '</b>이라고 틀렸습니다. 바른 답은 얼마인가요?',
-          speechText: a + ' 빼기 ' + b + ' 더하기 ' + c + '를 앞에서부터 차례대로 계산하면 얼마인가요?',
           visual: { type: 'expr-balance', left: a + ' − ' + b + ' + ' + c, right: '□', tilt: 'even', centerMark: '=' },
           inputType: 'choice',
           choices: choices,
@@ -252,7 +247,6 @@
           fp: 'u21_3_v2_beq_' + a + '_' + b + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
           prompt: '양팔저울이 수평을 이루고 있습니다. <b>□</b> 안에 알맞은 수는 얼마인가요?',
-          speechText: a + ' 더하기 ' + b + '는 네모 더하기 ' + c + '와 같습니다. 네모는 얼마인가요?',
           visual: { type: 'expr-balance', left: a + ' + ' + b, right: '□ + ' + c, tilt: 'even', centerMark: '=' },
           inputType: 'choice',
           choices: choices,

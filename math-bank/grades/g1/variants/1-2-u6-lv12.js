@@ -29,7 +29,6 @@
           fp: 'u12_6_c22_v1_toa_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l1',
           prompt: '두 수 모형이 나타내는 수를 <b>더하면</b> 모두 얼마인가요?',
-          speechText: '두 수 모형이 나타내는 수를 더하면 모두 얼마인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -72,7 +71,6 @@
           fp: 'u12_6_c22_v1_tos_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l2',
           prompt: '가 수 모형이 나타내는 수에서 나 수 모형이 나타내는 수를 <b>빼면</b> 얼마인가요?',
-          speechText: '가 수 모형에서 나 수 모형을 빼면 얼마인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -117,7 +115,6 @@
           fp: 'u12_6_c22_v1_ala_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l1',
           prompt: H.withJosa(name, '이/가') + ' 세로셈을 잘못 계산해 <b>' + wrongVal + '</b>이라고 적었습니다. 자리를 바르게 맞추어 계산한 답은 얼마인가요?',
-          speechText: a + ' 더하기 ' + b + '를 자리를 바르게 맞추어 계산하면 얼마인가요?',
           visual: {
             type: 'vertical-calc-work',
             label: name + '의 풀이',
@@ -163,7 +160,6 @@
           fp: 'u12_6_c22_v1_als_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l2',
           prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' − ' + b + '</b>의 세로셈을 잘못 계산해 <b>' + wrongVal + '</b>이라고 적었습니다. 바른 답은 얼마인가요?',
-          speechText: a + ' 빼기 ' + b + '를 자리를 바르게 맞추어 계산하면 얼마인가요?',
           visual: {
             type: 'vertical-calc-work',
             label: name + '의 풀이',
@@ -216,7 +212,6 @@
           fp: 'u12_6_c22_v2_tz_' + (isSub ? 's' : 'a') + '_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || (isSub ? '1-2-u6-l2' : '1-2-u6-l1'),
           prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' ' + op + ' ' + b + ' = ' + wrongDrop + '</b>이라고 적었습니다. 바르게 계산한 답은 얼마인가요?',
-          speechText: a + (isSub ? ' 빼기 ' : ' 더하기 ') + b + '의 바른 답은 얼마인가요?',
           visual: {
             type: 'vertical-calc-work',
             label: name + '의 풀이',
@@ -260,7 +255,6 @@
           fp: 'u12_6_c22_v2_eb_' + (a10 * 10 + a1) + '_' + b + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l3',
           prompt: '양팔저울이 수평을 이루고 있습니다. <b>□</b> 안에 알맞은 수는 얼마인가요?',
-          speechText: (a10 * 10 + a1) + ' 더하기 ' + b + '는 네모 더하기 ' + c + '와 같습니다. 네모는 얼마인가요?',
           visual: { type: 'expr-balance', left: (a10 * 10 + a1) + ' + ' + b, right: '□ + ' + c, tilt: 'even', centerMark: '=' },
           inputType: 'choice',
           choices: choices,
@@ -297,7 +291,6 @@
           fp: 'u12_6_c22_v2_bva_' + a10 + '_' + a1 + '_' + b10 + '_' + b1 + '_' + (askOnes ? '1' : '10'),
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l1',
           prompt: '세로셈이 바르게 되도록 <b>□</b> 안에 알맞은 한 자리 숫자를 고르세요.',
-          speechText: '덧셈 세로셈의 빈칸에 알맞은 한 자리 숫자는 얼마인가요?',
           visual: { type: 'vertical-calc-work', op: '+', a: aStr, b: bStr, result: String(res) },
           inputType: 'choice',
           choices: choices,
@@ -333,7 +326,6 @@
           fp: 'u12_6_c22_v2_bvs_' + a10 + '_' + a1 + '_' + b10 + '_' + b1 + '_' + (askOnes ? '1' : '10'),
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l2',
           prompt: '뺄셈 세로셈이 바르게 되도록 <b>□</b> 안에 알맞은 한 자리 숫자를 고르세요.',
-          speechText: '뺄셈 세로셈의 빈칸에 알맞은 한 자리 숫자는 얼마인가요?',
           visual: { type: 'vertical-calc-work', op: '−', a: aStr, b: bStr, result: String(res) },
           inputType: 'choice',
           choices: choices,

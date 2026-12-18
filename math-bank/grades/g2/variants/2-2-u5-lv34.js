@@ -34,7 +34,6 @@
           fp: 'u22_5_v3_adv_' + (askTable ? 'T' : 'G') + '_' + rng.int(1, 3),
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           prompt: '자료를 정리할 때 <b>' + (askTable ? '표' : '그래프') + '</b>로 나타내면 좋은 점으로 가장 알맞은 것은 무엇인가요?',
-          speechText: (askTable ? '표' : '그래프') + '로 나타내면 좋은 점으로 가장 알맞은 것은 무엇인가요?',
           visual: {
             type: 'clue-box',
             title: '표와 그래프의 특징 비교',
@@ -70,7 +69,6 @@
           fp: 'u22_5_v3_nss_' + vals.join('_') + '_' + add,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           prompt: '그래프 조사에 참여하지 않았던 학생 <b>' + add + '명</b>이 모두 <b>딸기</b>를 골랐습니다. 이제 딸기를 좋아하는 학생은 사과보다 몇 명 더 많아졌나요?',
-          speechText: '학생 ' + add + '명이 모두 딸기를 고르면 딸기는 사과보다 몇 명 더 많아지나요?',
           visual: {
             type: 'dot-graph',
             title: '좋아하는 과일 (추가 전)',

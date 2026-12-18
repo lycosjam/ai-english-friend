@@ -36,7 +36,6 @@
           fp: 'u22_4_v4_2ss_' + h1 + '_' + m1 + '_' + d1 + '_' + d2,
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
           prompt: H.withJosa(name, '은/는') + ' 오후 <b>' + h1 + '시 ' + m1 + '분</b>부터 수학 공부를 <b>' + d1 + '분</b> 하고, 곧바로 쉬는 시간 없이 독서를 <b>' + d2 + '분</b> 했습니다. 독서가 끝난 시각은 몇 시 몇 분인가요?',
-          speechText: h1 + '시 ' + m1 + '분부터 ' + d1 + '분 공부하고 이어서 ' + d2 + '분 독서하면 끝나는 시각은 몇 시 몇 분인가요?',
           visual: {
             type: 'time-line',
             nodes: [{ label: h1 + '시 ' + m1 + '분' }, { label: '독서 시작' }, { label: '?', blank: true }],

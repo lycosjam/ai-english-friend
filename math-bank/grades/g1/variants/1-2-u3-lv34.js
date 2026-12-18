@@ -31,7 +31,6 @@
           fp: 'u12_3_v3_cso_' + h1 + '_' + (askSecond ? '2' : '1'),
           lessonId: (ctx && ctx.lessonId) || '1-2-u3-l6',
           prompt: H.withJosa(name, '이/가') + ' 오후에 한 일과 시각입니다. <b>' + (askSecond ? '두 번째로' : '가장 먼저') + '</b> 한 일은 무엇인가요?',
-          speechText: H.withJosa(name, '이/가') + ' 오후에 한 일 중에서 ' + (askSecond ? '두 번째로' : '가장 먼저') + ' 한 일은 무엇인가요?',
           visual: {
             type: 'clock-diag',
             arrowLabel: false,
@@ -86,7 +85,6 @@
           fp: 'u12_3_v3_gcs_' + sc.line.from.join('') + '_' + sc.line.to.join(''),
           lessonId: (ctx && ctx.lessonId) || '1-2-u3-l3',
           prompt: '색종이 모양을 빨간 점선을 따라 한 번 자르면 어떤 모양이 만들어지나요?',
-          speechText: '색종이 모양을 빨간 점선을 따라 한 번 자르면 어떤 모양이 만들어지나요?',
           visual: {
             type: 'geoboard-dots',
             cols: 5,
@@ -128,7 +126,6 @@
           fp: 'u12_3_v3_ba_' + h + '_' + m + '_' + (askBefore ? 'B' : 'A'),
           lessonId: (ctx && ctx.lessonId) || '1-2-u3-l6',
           prompt: H.withJosa(name, '이/가') + ' 시계를 본 시각은 그림과 같습니다. 이보다 <b>1시간 ' + (askBefore ? '전' : '뒤') + '</b>의 시각은 몇 시 몇 분인가요?',
-          speechText: '시계가 가리키는 시각보다 1시간 ' + (askBefore ? '전' : '뒤') + '은 몇 시 몇 분인가요?',
           visual: { type: 'clock-diag', h: h, m: m, mode: 'normal' },
           inputType: 'choice',
           choices: choices,
@@ -160,7 +157,6 @@
           fp: 'u12_3_v4_cci_' + h,
           lessonId: (ctx && ctx.lessonId) || '1-2-u3-l6',
           prompt: '조건 카드를 모두 만족하는 시각은 몇 시 몇 분인가요?',
-          speechText: '긴바늘이 6을 가리키고 짧은바늘이 ' + h + '과 ' + (h + 1) + ' 사이에 있는 시각은 몇 시 몇 분인가요?',
           visual: {
             type: 'clue-box',
             title: '비밀 시각 찾기',
@@ -223,7 +219,6 @@
           fp: 'u12_3_v4_src_' + sc.shape + '_' + sc.ans,
           lessonId: (ctx && ctx.lessonId) || '1-2-u3-l3',
           prompt: '그림에서 찾을 수 있는 크고 작은 <b>' + sc.shape + ' 모양</b>은 모두 몇 개인가요?',
-          speechText: '그림에서 찾을 수 있는 크고 작은 ' + sc.shape + ' 모양은 모두 몇 개인가요?',
           visual: {
             type: 'geoboard-dots',
             cols: 5,

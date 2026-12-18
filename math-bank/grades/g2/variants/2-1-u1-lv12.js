@@ -40,7 +40,6 @@
           fp: 'u21_1_v1_bc_' + v1 + '_' + v2,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
           prompt: '가(수 모형)와 나(동전)가 나타내는 수 중에서 <b>더 큰 수</b>는 어느 쪽인가요?',
-          speechText: '가 수 모형과 나 동전이 나타내는 수 중에서 더 큰 수는 어느 쪽인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -80,7 +79,6 @@
           fp: 'u21_1_v1_pt_' + n,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
           prompt: '자릿값 표에 나타낸 세 자리 수는 얼마인가요?',
-          speechText: '자릿값 표에 나타낸 세 자리 수는 얼마인가요?',
           visual: { type: 'place-table-3d', rows: [{ digits: [String(h), String(t), String(o)] }] },
           inputType: 'choice',
           choices: choices,
@@ -117,7 +115,6 @@
           fp: 'u21_1_v1_mz_' + ans,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
           prompt: H.withJosa(name, '이/가') + ' <b>"' + word + '"</b>을 숫자로 <b>' + wrong2d + '</b>라고 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
-          speechText: word + '을 숫자로 바르게 쓴 것은 어느 것인가요?',
           visual: { type: 'base10-3digit', h: h, t: 0, o: o },
           inputType: 'choice',
           choices: choices,
@@ -150,7 +147,6 @@
           fp: 'u21_1_v1_th_' + h,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l1',
           prompt: '100 모형이 <b>' + h + '개</b> 있습니다. 여기에 100 모형을 <b>' + need + '개</b> 더 놓아 모두 10개가 되면 얼마가 될까요? (' + H.withJosa(name, '은/는') + ' 110이라고 틀렸어요.)',
-          speechText: '100 모형이 모두 10개 모이면 얼마가 될까요?',
           visual: { type: 'base10-3digit', h: h, t: 0, o: 0, hideEmpty: true },
           inputType: 'choice',
           choices: choices,
@@ -189,7 +185,6 @@
           fp: 'u21_1_v2_sb_' + step + '_' + start,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l5',
           prompt: step + '씩 뛰어 세기 기차입니다. ' + H.withJosa(name, '이/가') + ' 빈칸에 <b>' + wrongB + '</b>이라고 잘못 적었습니다. 빈칸에 알맞은 수는 얼마인가요?',
-          speechText: step + '씩 뛰어 세기 기차의 빈칸에 알맞은 수는 얼마인가요?',
           visual: {
             type: 'skip-train',
             items: [
@@ -232,7 +227,6 @@
           fp: 'u21_1_v2_ooo_' + n,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
           prompt: '세 자리 수 <b>' + n + '</b>을 나타낸 것 중에서 <b>다른 수</b>를 나타내는 것은 어느 것인가요?',
-          speechText: n + '을 나타낸 것 중에서 다른 수를 나타내는 것은 어느 것인가요?',
           visual: { type: 'base10-3digit', h: h, t: t, o: o },
           inputType: 'choice',
           choices: choices,

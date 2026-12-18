@@ -43,7 +43,6 @@
           fp: 'u11_1_v1_fts_' + it.kind + '_' + n,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l2',
           prompt: '왼쪽 칸 그림에 놓인 ' + it.name + '의 수와 같은 수가 들어가야 할 오른쪽 <b>?</b>의 수는 얼마인가요?',
-          speechText: '왼쪽 그림의 ' + it.name + ' 수와 같은 수가 들어갈 물음표의 수는 얼마인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -87,7 +86,6 @@
           fp: 'u11_1_v1_cp_' + a + '_' + b + '_' + (askBigger ? 'B' : 'S'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
           prompt: '가와 나 중에서 수가 더 <b>' + (askBigger ? '큰' : '작은') + '</b> 쪽은 어느 것인가요?',
-          speechText: '가와 나 중에서 수가 더 ' + (askBigger ? '큰' : '작은') + ' 쪽은 어느 것인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -131,7 +129,6 @@
           fp: 'u11_1_v1_kr_' + n + '_' + wrongIdx,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l2',
           prompt: '수를 두 가지 방법으로 읽은 것 중 <b>잘못 짝지어진</b> 것은 어느 것인가요?',
-          speechText: '수를 두 가지 방법으로 읽은 것 중 잘못 짝지어진 것은 어느 것인가요?',
           visual: { type: 'ten-frame', filled: n, kind: 'dot' },
           inputType: 'choice',
           choices: choices,
@@ -165,7 +162,6 @@
           fp: 'u11_1_v1_zo_' + it.kind + '_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l4',
           prompt: H.withJosa(name, '이/가') + ' 세 접시 중에서 가장 작은 수가 <b>' + a + '</b>이라고 말했습니다. 빈 접시까지 모두 살펴보았을 때 <b>가장 작은 수</b>는 얼마인가요?',
-          speechText: '세 접시의 ' + it.name + ' 수를 모두 살펴보았을 때 가장 작은 수는 얼마인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -214,7 +210,6 @@
           fp: 'u11_1_v2_co_' + total + '_' + pos + '_' + target.kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l3',
           prompt: '왼쪽이 <b>앞</b>일 때, 색깔 테두리가 있는 <b>' + target.name + '</b>의 <b>순서</b>를 바르게 말한 것은 어느 것인가요?',
-          speechText: '왼쪽이 앞일 때 표시된 ' + target.name + '의 순서를 바르게 말한 것은 어느 것인가요?',
           visual: {
             type: 'ordinal-line',
             dir: 'left',
@@ -259,7 +254,6 @@
           fp: 'u11_1_v2_df_' + total + '_' + posFromRight + '_' + target.kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l3',
           prompt: '<b>오른쪽이 앞</b>입니다! ' + H.withJosa(name, '이/가') + ' 습관처럼 왼쪽부터 세어 틀렸습니다. 앞에서 <b>' + ORD[posFromRight] + '</b>에 있는 것은 무엇인가요?',
-          speechText: '오른쪽이 앞일 때, 앞에서 ' + ORD[posFromRight] + '에 있는 것은 무엇인가요?',
           visual: {
             type: 'ordinal-line',
             dir: 'right',
@@ -302,7 +296,6 @@
           fp: 'u11_1_v2_bc_' + p1 + '_' + p2,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l7',
           prompt: H.withJosa(name, '이/가') + ' <b>' + p1 + '</b>과 <b>' + p2 + '</b> 사이의 수가 ' + trapDiff + '개라고 답해 틀렸습니다. ' + p1 + '과 ' + p2 + ' <b>사이</b>에 있는 수는 모두 몇 개인가요?',
-          speechText: p1 + '과 ' + p2 + ' 사이에 있는 수는 모두 몇 개인가요?',
           visual: { type: 'number-strip', cells: cells, highlight: [p1 - 1, p2 - 1] },
           inputType: 'choice',
           choices: choices,
@@ -334,7 +327,6 @@
           fp: 'u11_1_v2_on_' + n + '_' + (askBigger ? 'B' : 'S'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l5',
           prompt: '<b>' + n + '</b>보다 1만큼 더 <b>' + (askBigger ? '큰' : '작은') + '</b> 수는 얼마인가요?',
-          speechText: n + '보다 1만큼 더 ' + (askBigger ? '큰' : '작은') + ' 수는 얼마인가요?',
           visual: { type: 'number-strip', cells: cells, highlight: [1] },
           inputType: 'choice',
           choices: choices,

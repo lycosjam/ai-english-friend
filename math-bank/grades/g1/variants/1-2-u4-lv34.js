@@ -30,7 +30,6 @@
           fp: 'u12_4_v3_ro_' + rem + '_' + eaten + '_' + it.kind,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l7',
           prompt: H.withJosa(name, '이/가') + ' ' + H.withJosa(it.name, '을/를') + ' <b>' + eaten + it.unit + '</b> 먹고 나니 <b>' + rem + it.unit + '</b>가 남았습니다. 처음에 있던 ' + H.withJosa(it.name, '은/는') + ' 모두 몇 ' + it.unit + '였을까요?',
-          speechText: H.withJosa(name, '이/가') + ' ' + H.withJosa(it.name, '을/를') + ' ' + eaten + it.unit + ' 먹고 나니 ' + rem + it.unit + '가 남았습니다. 처음에 몇 ' + it.unit + '였을까요?',
           visual: {
             type: 'compare-bar',
             bars: [
@@ -70,7 +69,6 @@
           fp: 'u12_4_v3_et_' + picked[0].kind + '_' + a + '_' + b + '_' + trap,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l7',
           prompt: '상자에 ' + picked[0].name + ' <b>' + a + '개</b>, ' + picked[1].name + ' <b>' + trap + '개</b>, ' + picked[2].name + ' <b>' + b + '개</b>가 들어 있습니다. <b>' + picked[0].name + '와 ' + picked[2].name + '</b>는 모두 몇 개일까요?',
-          speechText: '상자에 ' + picked[0].name + ' ' + a + '개, ' + picked[1].name + ' ' + trap + '개, ' + picked[2].name + ' ' + b + '개가 있습니다. ' + picked[0].name + '와 ' + picked[2].name + '는 모두 몇 개일까요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -112,7 +110,6 @@
           fp: 'u12_4_v3_cbs_' + a + '_' + d + '_' + it.kind,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l7',
           prompt: H.withJosa(names[0], '은/는') + ' ' + H.withJosa(it.name, '을/를') + ' <b>' + a + it.unit + '</b> 가지고 있습니다. ' + H.withJosa(names[0], '은/는') + ' ' + names[1] + '보다 <b>' + d + it.unit + ' 더 많이</b> 가지고 있습니다. ' + H.withJosa(names[1], '은/는') + ' 몇 ' + it.unit + ' 가지고 있을까요?',
-          speechText: H.withJosa(names[0], '은/는') + ' ' + H.withJosa(it.name, '을/를') + ' ' + a + it.unit + ' 가지고 있고, ' + names[1] + '보다 ' + d + it.unit + ' 더 많습니다. ' + H.withJosa(names[1], '은/는') + ' 몇 ' + it.unit + ' 가지고 있을까요?',
           visual: {
             type: 'compare-bar',
             bars: [
@@ -153,7 +150,6 @@
           fp: 'u12_4_v4_bc_' + star + '_' + tri,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l7',
           prompt: '두 양팔저울이 모두 수평을 이루고 있습니다. 같은 모양은 같은 수를 나타낼 때, <b>▲</b>에 알맞은 수는 얼마인가요?',
-          speechText: '별 더하기 별은 ' + dbl + '이고, 별 더하기 세모는 ' + sum2 + '일 때 세모는 얼마인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -197,7 +193,6 @@
           fp: 'u12_4_v4_ccp_' + sc.target + '_' + sc.cards.join(''),
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l7',
           prompt: '수 카드 중에서 <b>서로 다른 2장</b>을 골라 더했을 때 합이 <b>' + sc.target + '</b>이 되는 짝은 모두 몇 가지인가요? (순서가 바뀐 것은 같은 짝으로 봅니다.)',
-          speechText: '수 카드 중에서 서로 다른 2장을 골라 더했을 때 합이 ' + sc.target + '이 되는 짝은 모두 몇 가지인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',

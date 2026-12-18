@@ -32,7 +32,6 @@
           fp: 'u12_6_c22_v3_rc_' + a + '_' + d + '_' + it.kind,
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l4',
           prompt: H.withJosa(names[0], '은/는') + ' ' + H.withJosa(it.name, '을/를') + ' <b>' + a + it.unit + '</b> 모았습니다. ' + H.withJosa(names[0], '은/는') + ' ' + names[1] + '보다 <b>' + d + it.unit + ' 더 많이</b> 모았습니다. ' + H.withJosa(names[1], '은/는') + ' 몇 ' + it.unit + ' 모았을까요?',
-          speechText: names[0] + '는 ' + a + it.unit + ' 모았고 ' + names[1] + '보다 ' + d + it.unit + ' 더 많습니다. ' + names[1] + '는 몇 ' + it.unit + ' 모았을까요?',
           visual: {
             type: 'compare-bar',
             bars: [
@@ -79,7 +78,6 @@
           fp: 'u12_6_c22_v3_st_' + i1.icon + '_' + i2.icon + '_' + picked[2].icon,
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l4',
           prompt: H.withJosa(name, '이/가') + ' 가게에서 <b>' + i1.name + '</b> 1개와 <b>' + i2.name + '</b> 1개를 샀습니다. 모두 얼마를 내야 할까요?',
-          speechText: i1.name + ' 1개와 ' + i2.name + ' 1개를 사면 모두 얼마를 내야 할까요?',
           visual: {
             type: 'shop-menu',
             title: '문구 놀이 가게 가격표',
@@ -116,7 +114,6 @@
           fp: 'u12_6_c22_v3_crd_' + a,
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l3',
           prompt: '수 배열표 조각에서 <b>㉠</b>과 <b>㉡</b>에 알맞은 수를 각각 구했을 때, <b>㉡ − ㉠</b>은 얼마인가요?',
-          speechText: '수 배열표 조각에서 기역과 니은을 구해 니은 빼기 기역을 계산하면 얼마인가요?',
           visual: {
             type: 'chart-puzzle',
             title: '수 배열표 규칙과 뺄셈',
@@ -159,7 +156,6 @@
           fp: 'u12_6_c22_v4_cr_' + g10 + '_' + a1 + '_' + b10 + '_' + n1,
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l4',
           prompt: '다음 세로셈에서 <b>㉠</b>과 <b>㉡</b>에 알맞은 숫자를 각각 구했을 때, <b>㉠ + ㉡</b>은 얼마인가요?',
-          speechText: '세로셈에서 기역과 니은에 알맞은 숫자를 각각 구해 더하면 얼마인가요?',
           visual: { type: 'vertical-calc-work', op: '+', a: '㉠' + a1, b: b10 + '㉡', result: String(res) },
           inputType: 'choice',
           choices: choices,
@@ -194,7 +190,6 @@
           fp: 'u12_6_c22_v4_bc_' + star + '_' + tri,
           lessonId: (ctx && ctx.lessonId) || '1-2-u6-l4',
           prompt: '두 양팔저울이 모두 수평을 이루고 있습니다. <b>▲</b>에 알맞은 수는 얼마인가요?',
-          speechText: '별 더하기 ' + c + '은 ' + eq1Right + '이고 별 더하기 세모는 ' + eq2Right + '일 때 세모는 얼마인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',

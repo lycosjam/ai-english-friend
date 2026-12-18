@@ -27,7 +27,6 @@
           fp: 'u12_4_v1_ba_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l2',
           prompt: '<b>10을 만들어 더하기</b> 그림입니다. <b>?</b>에 알맞은 수는 얼마인가요?',
-          speechText: a + ' 더하기 ' + b + '를 10을 만들어 더할 때 물음표에 알맞은 수는 얼마인가요?',
           visual: {
             type: 'ten-make-bridge',
             mode: 'add-front',
@@ -69,7 +68,6 @@
           fp: 'u12_4_v1_bs_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l5',
           prompt: '<b>10에서 빼기</b> 그림을 보고 <b>' + a + ' − ' + b + '</b>의 값을 구하세요.',
-          speechText: a + '를 ' + o + '와 10으로 갈라 10에서 ' + b + '를 빼고 남은 ' + o + '를 더하면 얼마인가요?',
           visual: {
             type: 'ten-make-bridge',
             mode: 'sub-ten',
@@ -120,7 +118,6 @@
           fp: 'u12_4_v1_mbs_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l2',
           prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' + ' + b + '</b>를 계산하려고 ' + b + '를 ' + badS1 + '과 ' + badS2 + '로 잘못 갈랐습니다. ' + a + '과 더해 <b>10</b>이 되도록 ' + b + '를 바르게 가른 것은 어느 것인가요?',
-          speechText: a + ' 더하기 ' + b + '에서 10을 만들려면 ' + b + '를 어떤 두 수로 갈라야 할까요?',
           visual: {
             type: 'ten-make-bridge',
             mode: 'add-front',
@@ -167,7 +164,6 @@
           fp: 'u12_4_v1_mfr_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l5',
           prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' − ' + b + '</b>를 풀 때 10 − ' + b + ' = ' + tenDiff + '만 구하고 끝내서 틀렸습니다. 바른 답은 얼마인가요?',
-          speechText: a + ' 빼기 ' + b + '에서 10 빼기 ' + b + '만 계산하고 끝냈습니다. 바른 답은 얼마인가요?',
           visual: {
             type: 'ten-make-bridge',
             mode: 'sub-ten',
@@ -216,7 +212,6 @@
           fp: 'u12_4_v2_msah_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l5',
           prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' − ' + b + '</b>에서 낱개끼리 거꾸로 ' + b + ' − ' + o + '를 빼서 <b>' + wrongAbs + '</b>이라고 틀렸습니다. 바른 답은 얼마인가요?',
-          speechText: a + ' 빼기 ' + b + '를 바르게 계산하면 얼마인가요?',
           visual: { type: 'expr-balance', left: a + ' − ' + b, right: '□', tilt: 'even', centerMark: '=' },
           inputType: 'choice',
           choices: choices,
@@ -252,7 +247,6 @@
           fp: 'u12_4_v2_mpd_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l6',
           prompt: H.withJosa(name, '이/가') + ' <b>' + a + ' − ' + b + ' = ' + baseAns + '</b>을 보고 빼는 수가 1 커졌으니 답도 1 커진다고 생각해 <b>' + a + ' − ' + (b + 1) + ' = ' + wrongUp + '</b>이라고 틀렸습니다. 바른 답은 얼마인가요?',
-          speechText: a + ' 빼기 ' + b + '가 ' + baseAns + '일 때 ' + a + ' 빼기 ' + (b + 1) + '은 얼마인가요?',
           visual: { type: 'expr-balance', left: a + ' − ' + (b + 1), right: '□', tilt: 'even', centerMark: '=' },
           inputType: 'choice',
           choices: choices,
@@ -289,7 +283,6 @@
           fp: 'u12_4_v2_beq_' + a + '_' + b + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l3',
           prompt: '양팔저울이 수평을 이루도록 <b>□</b> 안에 알맞은 수를 고르세요.',
-          speechText: a + ' 더하기 ' + b + '는 ' + c + ' 더하기 네모와 같습니다. 네모는 얼마인가요?',
           visual: { type: 'expr-balance', left: a + ' + ' + b, right: c + ' + □', tilt: 'even', centerMark: '=' },
           inputType: 'choice',
           choices: choices,
@@ -331,7 +324,6 @@
           fp: 'u12_4_v2_ooo_' + target + '_' + a1 + '_' + wa,
           lessonId: (ctx && ctx.lessonId) || '1-2-u4-l3',
           prompt: '다음 덧셈식 중에서 계산 결과가 <b>나머지 셋과 다른</b> 식은 어느 것인가요?',
-          speechText: '다음 덧셈식 중에서 계산 결과가 나머지 셋과 다른 식은 어느 것인가요?',
           visual: { type: 'expr-balance', left: '합 = ' + target, right: '?', tilt: 'even', centerMark: '=' },
           inputType: 'choice',
           choices: choices,

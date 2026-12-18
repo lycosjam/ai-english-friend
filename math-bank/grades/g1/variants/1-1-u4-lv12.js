@@ -26,7 +26,6 @@
           fp: 'u11_4_v1_lc_' + lens.join('_') + '_' + (askLong ? 'L' : 'S'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           prompt: '칸 수를 세어 보았을 때, <b>가장 ' + (askLong ? '긴' : '짧은') + '</b> 막대는 어느 것인가요?',
-          speechText: '칸 수를 세어 보았을 때 가장 ' + (askLong ? '긴' : '짧은') + ' 막대는 어느 것인가요?',
           visual: {
             type: 'length-bars',
             cells: true,
@@ -70,7 +69,6 @@
           fp: 'u11_4_v1_br_' + pair[0].kind + '_' + pair[1].kind + '_' + tilt + '_' + (askHeavy ? 'H' : 'L'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l2',
           prompt: '양팔저울을 보고 <b>더 ' + (askHeavy ? '무거운' : '가벼운') + '</b> 물건을 고르세요.',
-          speechText: '양팔저울을 보고 더 ' + (askHeavy ? '무거운' : '가벼운') + ' 물건을 고르세요.',
           visual: {
             type: 'balance-scale',
             tilt: tilt,
@@ -108,7 +106,6 @@
           fp: 'u11_4_v1_lna_' + lenA + '_' + lenB,
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           prompt: H.withJosa(name, '이/가') + ' 시작 위치가 어긋난 두 막대를 눈대중으로 보고 <b>나</b>가 더 길다고 잘못 말했습니다. 칸 수를 직접 세어 보았을 때 <b>실제로 더 긴</b> 막대는 어느 것인가요?',
-          speechText: '시작 위치가 어긋난 두 막대의 칸 수를 세어 보았을 때 실제로 더 긴 막대는 어느 것인가요?',
           visual: {
             type: 'length-bars',
             align: 'none',
@@ -157,7 +154,6 @@
           fp: 'u11_4_v1_wc_' + pair.big.kind + '_' + cnt,
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l2',
           prompt: H.withJosa(name, '이/가') + ' 개수가 많은 ' + pair.small.name + ' 쪽이 더 무겁다고 말했습니다. 양팔저울을 보고 <b>실제로 더 무거운 쪽</b>을 고르세요.',
-          speechText: '양팔저울을 보고 실제로 더 무거운 쪽을 고르세요.',
           visual: {
             type: 'balance-scale',
             tilt: 'left',
@@ -200,7 +196,6 @@
           fp: 'u11_4_v2_rc_' + barLen,
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           prompt: '가(곧은 막대)와 나(구부러진 끈)의 왼쪽과 오른쪽 끝 위치가 같습니다. ' + H.withJosa(name, '은/는') + ' 둘의 길이가 같다고 말했습니다. <b>실제로 더 긴 것</b>과 그 이유를 고르세요.',
-          speechText: '양 끝 위치가 같은 곧은 막대와 구부러진 끈 중에서 실제로 더 긴 것은 어느 것인가요?',
           visual: {
             type: 'length-bars',
             items: [
@@ -242,7 +237,6 @@
           fp: 'u11_4_v2_tc_' + cups,
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l4',
           prompt: '똑같은 작은 컵으로 물을 <b>' + cups + '컵씩</b> 부어 좁은 컵 가와 넓은 컵 나에 각각 담았습니다. ' + H.withJosa(name, '은/는') + ' 물 높이가 높은 가가 더 많다고 했습니다. 바른 설명을 고르세요.',
-          speechText: '똑같은 양의 물을 좁은 컵과 넓은 컵에 각각 나누어 담았습니다. 물의 양을 바르게 설명한 것은 어느 것인가요?',
           visual: {
             type: 'capacity-cups',
             items: [
@@ -285,7 +279,6 @@
           fp: 'u11_4_v2_at_' + sc.a.area + '_' + sc.b.area,
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l3',
           prompt: H.withJosa(name, '이/가') + ' 길쭉한 가가 더 넓다고 말했습니다. 작은 네모 칸 수를 세어 보았을 때 <b>실제로 더 넓은</b> 도형은 어느 것인가요?',
-          speechText: '작은 네모 칸 수를 세어 보았을 때 실제로 더 넓은 도형은 어느 것인가요?',
           visual: {
             type: 'area-grid',
             items: [
@@ -324,7 +317,6 @@
           fp: 'u11_4_v2_hv_' + lens.join('_'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           prompt: '세 나무의 키를 비교했을 때 <b>두 번째로 큰</b> 나무는 어느 것인가요?',
-          speechText: '세 나무의 키를 비교했을 때 두 번째로 큰 나무는 어느 것인가요?',
           visual: {
             type: 'length-bars',
             vertical: true,

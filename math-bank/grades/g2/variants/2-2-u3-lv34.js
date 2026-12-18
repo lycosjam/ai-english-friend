@@ -31,7 +31,6 @@
           fp: 'u22_3_v3_rcm_' + tot1 + '_' + diff,
           lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
           prompt: H.withJosa(names[0], '이/가') + ' 가진 끈의 길이는 <b>' + m1 + ' m ' + cm1 + ' cm</b>입니다. 이 끈은 ' + names[1] + '의 끈보다 <b>' + dM + ' m ' + dCm + ' cm 더 깁니다</b>. ' + names[1] + '의 끈은 얼마인가요?',
-          speechText: names[0] + '의 끈은 ' + m1 + '미터 ' + cm1 + '센티미터이고 ' + names[1] + '의 끈보다 ' + dM + '미터 ' + dCm + '센티미터 더 깁니다. ' + names[1] + '의 끈은 얼마인가요?',
           visual: {
             type: 'compare-bar',
             bars: [
@@ -78,7 +77,6 @@
           fp: 'u22_3_v3_etr_' + a + '_' + b + '_' + trap,
           lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
           prompt: '빨간 끈 <b>' + a + ' cm</b>, 노란 끈 <b>' + trap + ' cm</b>, 파란 끈 <b>' + b + ' cm</b>가 있습니다. <b>빨간 끈과 파란 끈</b>을 겹치지 않게 이은 전체 길이는 얼마인가요?',
-          speechText: '빨간 끈 ' + a + '센티미터와 파란 끈 ' + b + '센티미터를 이으면 몇 미터 몇 센티미터인가요?',
           visual: {
             type: 'compare-bar',
             bars: [
@@ -128,7 +126,6 @@
           fp: 'u22_3_v4_pcm_' + sumA + '_' + sumB,
           lessonId: (ctx && ctx.lessonId) || '2-2-u3-l7',
           prompt: '집에서 학교까지 가는 두 길의 거리를 비교한 것으로 바른 것은 어느 것인가요?',
-          speechText: '집에서 학교까지 가는 가 길과 나 길 중 어느 길이 얼마나 더 짧은가요?',
           visual: {
             type: 'path-distance',
             mode: 'fork',

@@ -30,7 +30,6 @@
           fp: 'u11_4_v3_iw_' + trio[0].kind + '_' + trio[1].kind + '_' + trio[2].kind + '_' + (askHeavy ? 'H' : 'L'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l5',
           prompt: '두 양팔저울을 보고 세 물건 중에서 <b>가장 ' + (askHeavy ? '무거운' : '가벼운') + '</b> 것을 찾으세요.',
-          speechText: '두 양팔저울을 보고 세 물건 중에서 가장 ' + (askHeavy ? '무거운' : '가벼운') + ' 것을 찾으세요.',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -82,7 +81,6 @@
           fp: 'u11_4_v3_al_' + sc.a.cnt + '_' + (askBig ? 'B' : 'S'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l3',
           prompt: '모양이 서로 다른 세 도형 중에서 <b>가장 ' + (askBig ? '넓은' : '좁은') + '</b> 도형은 어느 것인가요?',
-          speechText: '모양이 서로 다른 세 도형 중에서 가장 ' + (askBig ? '넓은' : '좁은') + ' 도형은 어느 것인가요?',
           visual: { type: 'area-grid', items: [sc.a, sc.b, sc.c] },
           inputType: 'choice',
           choices: choices,
@@ -121,7 +119,6 @@
           fp: 'u11_4_v3_cb_' + cups.join('_') + '_' + (askMost ? 'M' : 'L'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l4',
           prompt: '똑같은 작은 컵으로 물을 가득 부었더니 <b>가 병은 ' + cups[0] + '컵</b>, <b>나 병은 ' + cups[1] + '컵</b>, <b>다 병은 ' + cups[2] + '컵</b>이 들어갔습니다. 담을 수 있는 양이 <b>가장 ' + (askMost ? '많은' : '적은') + '</b> 병은 어느 것인가요?',
-          speechText: '가 병은 ' + cups[0] + '컵, 나 병은 ' + cups[1] + '컵, 다 병은 ' + cups[2] + '컵이 들어갑니다. 담을 수 있는 양이 가장 ' + (askMost ? '많은' : '적은') + ' 병은 어느 것인가요?',
           visual: {
             type: 'capacity-cups',
             items: ['가', '나', '다'].map(function (lb, i) {
@@ -161,7 +158,6 @@
           fp: 'u11_4_v4_buw_' + wA + '_' + wB,
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l5',
           prompt: '두 양팔저울이 모두 수평을 이루고 있습니다. <b>사과 1개와 당근 1개</b>를 함께 올리면 공 몇 개와 무게가 같을까요?',
-          speechText: '사과 1개는 공 ' + wA + '개와 같고, 당근 1개는 공 ' + wB + '개와 같습니다. 사과 1개와 당근 1개를 함께 올리면 공 몇 개와 같을까요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -199,7 +195,6 @@
           fp: 'u11_4_v4_ofc_' + names.join('_') + '_' + (askTall ? 'T' : 'S'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l5',
           prompt: '세 친구의 키에 대한 설명을 읽고 <b>키가 가장 ' + (askTall ? '큰' : '작은') + '</b> 친구를 찾으세요.',
-          speechText: '세 친구의 키에 대한 설명을 읽고 키가 가장 ' + (askTall ? '큰' : '작은') + ' 친구를 찾으세요.',
           visual: {
             type: 'clue-box',
             title: '키 순서 추리',

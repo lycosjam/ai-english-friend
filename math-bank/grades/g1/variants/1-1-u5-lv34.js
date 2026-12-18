@@ -25,7 +25,6 @@
           fp: 'u11_5_v3_clp_' + start,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l6',
           prompt: '50까지의 수 배열표에서 찢어진 조각입니다. <b>★</b>에 알맞은 수는 얼마인가요?',
-          speechText: '50까지의 수 배열표 조각에서 별 자리에 알맞은 수는 얼마인가요?',
           visual: {
             type: 'chart-puzzle',
             title: '50 수 배열표 조각',
@@ -70,7 +69,6 @@
           fp: 'u11_5_v3_cns_' + val1 + '_' + val2,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l7',
           prompt: '가와 나 수 모형이 나타내는 수 중에서 <b>더 큰 수</b>는 어느 쪽인가요?',
-          speechText: '가와 나 수 모형이 나타내는 수 중에서 더 큰 수는 어느 쪽인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -111,7 +109,6 @@
           fp: 'u11_5_v3_dcu_' + smalls.join('') + '_' + big,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l8',
           prompt: '수 카드 3장 중 <b>2장</b>을 골라 만들 수 있는 <b>50보다 작은 두 자리 수 중 가장 큰 수</b>는 얼마인가요?',
-          speechText: '수 카드 3장 중 2장을 골라 만들 수 있는 50보다 작은 두 자리 수 중 가장 큰 수는 얼마인가요?',
           visual: { type: 'digit-cards', cards: cards },
           inputType: 'choice',
           choices: choices,
@@ -146,7 +143,6 @@
           fp: 'u11_5_v4_sc50_' + ans,
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l8',
           prompt: '조건 3가지를 모두 만족하는 두 자리 수는 얼마인가요?',
-          speechText: '조건 세 가지를 모두 만족하는 두 자리 수는 얼마인가요?',
           visual: {
             type: 'clue-box',
             title: '50까지의 비밀 수',
@@ -190,7 +186,6 @@
           fp: 'u11_5_v4_cvc_' + sc.cards.join(''),
           lessonId: (ctx && ctx.lessonId) || '1-1-u5-l8',
           prompt: '수 카드 3장 중 <b>서로 다른 2장</b>을 골라 만들 수 있는 <b>50보다 작은 두 자리 수</b>는 모두 몇 개인가요?',
-          speechText: '수 카드 3장 중 서로 다른 2장을 골라 만들 수 있는 50보다 작은 두 자리 수는 모두 몇 개인가요?',
           visual: { type: 'digit-cards', cards: rng.shuffle(sc.cards.slice()) },
           inputType: 'choice',
           choices: choices,

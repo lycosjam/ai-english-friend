@@ -36,7 +36,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
           sourceTag: '교과서 개념',
           prompt: '<b>' + objLabel + '</b>의 길이는 <b>' + unitName + '</b> 몇 개의 길이와 같나요?',
-          speechText: objLabel + '의 길이는 ' + unitName + ' 몇 개의 길이와 같나요?',
           visual: { type: 'clip-measure', count: cnt, unitName: unitName, objLabel: objLabel },
           inputType: 'keypad',
           answerUnit: '개',
@@ -66,7 +65,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
           sourceTag: '익힘 핵심개념',
           prompt: it.q,
-          speechText: it.q,
           inputType: 'choice',
           choices: uniqueChoices(rng, it.ans, it.wrong),
           answer: it.ans,
@@ -97,7 +95,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l2',
           sourceTag: '교과서 개념',
           prompt: '자로 잰 <b>' + obj.name + '</b>의 길이는 몇 cm인가요?',
-          speechText: '자로 잰 ' + obj.name + '의 길이는 몇 센티미터인가요?',
           visual: {
             type: 'ruler-measure',
             minVal: 0, maxVal: 12, step: 1,
@@ -132,7 +129,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l2',
           sourceTag: '교과서 개념',
           prompt: it.q,
-          speechText: it.q.replace(/<[^>]+>/g, ''),
           inputType: 'choice',
           choices: uniqueChoices(rng, it.ans, it.wrong),
           answer: it.ans,
@@ -164,7 +160,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
           sourceTag: '교과서 개념',
           prompt: '<b>' + it.name + '</b>로 가장 알맞게 어림한 것을 고르세요.',
-          speechText: it.name + '로 가장 알맞게 어림한 것은 무엇인가요?',
           inputType: 'choice',
           choices: uniqueChoices(rng, it.ans, it.wrong),
           answer: it.ans,
@@ -188,7 +183,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
           sourceTag: '익힘 핵심개념',
           prompt: '자가 없을 때 물건의 길이를 바르게 어림하는 방법을 고르세요.',
-          speechText: '자가 없을 때 물건의 길이를 바르게 어림하는 방법은 무엇인가요?',
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
             '물건을 보지 않고 아무 숫자나 크게 말한다.',
@@ -220,7 +214,6 @@
             lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
             sourceTag: '교과서 개념',
             prompt: '<b>' + a + ' cm</b>짜리 색테이프와 <b>' + b + ' cm</b>짜리 색테이프를 겹치지 않게 이어 붙였습니다. 전체 길이는 몇 cm인가요?',
-            speechText: a + ' 센티미터와 ' + b + ' 센티미터를 이어 붙이면 모두 몇 센티미터인가요?',
             visual: { type: 'tape-overlap', mode: 'concat', labelA: a + ' cm', labelB: b + ' cm', totalLabel: '전체 = ? cm' },
             inputType: 'keypad',
             answerUnit: 'cm',
@@ -239,7 +232,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
           sourceTag: '교과서 개념',
           prompt: '주황색 테이프(<b>' + a + ' cm</b>)는 파란색 테이프(<b>' + b + ' cm</b>)보다 몇 cm 더 긴가요?',
-          speechText: a + ' 센티미터는 ' + b + ' 센티미터보다 몇 센티미터 더 긴가요?',
           visual: { type: 'tape-overlap', mode: 'diff', labelA: a + ' cm', labelB: b + ' cm', diffLabel: '차 = ? cm' },
           inputType: 'keypad',
           answerUnit: 'cm',
@@ -266,7 +258,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l2',
           sourceTag: '교과서 개념',
           prompt: '두 길이의 크기를 비교하여 ○ 안에 <b>&gt;, &lt;</b>를 알맞게 써넣으세요.',
-          speechText: a + ' 센티미터와 ' + b + ' 센티미터 중 어느 쪽이 더 긴가요?',
           visual: { type: 'compare-box', left: a + ' cm', right: b + ' cm' },
           inputType: 'compare',
           answer: ans,
@@ -298,7 +289,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
           sourceTag: '익힘 핵심유형',
           prompt: '똑같은 책상의 가로 길이를 한 뼘으로 재었더니 ' + ko.w(n1, '은/는') + ' <b>' + c1 + '뼘</b>, ' + ko.w(n2, '은/는') + ' <b>' + c2 + '뼘</b>이었습니다. 한 뼘의 길이가 더 <b>' + (askLonger ? '긴' : '짧은') + '</b> 친구는 누구인가요?',
-          speechText: '같은 책상을 재었을 때 ' + n1 + '는 ' + c1 + '뼘, ' + n2 + '는 ' + c2 + '뼘이라면 한 뼘이 더 ' + (askLonger ? '긴' : '짧은') + ' 친구는 누구인가요?',
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [n1, n2, '둘이 같다', '알 수 없다']),
           answer: ans,
@@ -325,7 +315,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
           sourceTag: '익힘 핵심유형',
           prompt: '자의 눈금 <b>' + start + '</b>에서부터 잰 <b>' + objName + '</b>의 길이는 몇 cm인가요?',
-          speechText: '눈금 ' + start + '에서 ' + end + '까지 놓인 ' + objName + '의 길이는 몇 센티미터인가요?',
           visual: {
             type: 'ruler-measure',
             minVal: 0, maxVal: 13, step: 1,
@@ -357,7 +346,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
           sourceTag: '익힘 핵심유형',
           prompt: '길이가 <b>' + len + ' cm</b>인 연필의 왼쪽 끝을 자의 눈금 <b>' + start + '</b>에 맞추어 놓았습니다. 연필의 오른쪽 끝은 자의 눈금 얼마에 놓일까요?',
-          speechText: len + ' 센티미터 연필을 눈금 ' + start + '에 맞추면 오른쪽 끝은 눈금 얼마에 놓일까요?',
           inputType: 'keypad',
           answer: String(end),
           answerDisplay: '눈금 ' + end,
@@ -387,7 +375,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
           sourceTag: '익힘 핵심유형',
           prompt: '필통의 길이를 어림해 보았습니다. 실제 필통의 길이가 <b>' + real + ' cm</b>일 때, 가장 <b>가깝게 어림한 친구</b>는 누구인가요?',
-          speechText: '실제 길이가 ' + real + ' 센티미터일 때 가장 가깝게 어림한 친구는 누구인가요?',
           visual: {
             type: 'info-table',
             headers: ['이름', names[0], names[1], names[2], names[3]],
@@ -418,7 +405,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
           sourceTag: '익힘 핵심유형',
           prompt: '같은 클립으로 길이를 재었더니 풀은 <b>클립 ' + b + '개</b>, 가위는 <b>클립 ' + a + '개</b> 길이였습니다. 가위는 풀보다 클립 몇 개만큼 더 긴가요?',
-          speechText: '클립 ' + a + '개 길이인 가위는 클립 ' + b + '개 길이인 풀보다 클립 몇 개 더 긴가요?',
           visual: {
             type: 'compare-bar',
             bars: [
@@ -454,7 +440,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
           sourceTag: '익힘 핵심유형',
           prompt: '자로 크레파스를 재었더니 오른쪽 끝이 ' + desc + '. 크레파스의 길이는 <b>약 몇 cm</b>인가요?',
-          speechText: base + '와 ' + (base + 1) + ' 사이에서 더 가까운 눈금으로 읽으면 약 몇 센티미터인가요?',
           visual: {
             type: 'ruler-measure',
             minVal: 0, maxVal: 12, step: 1,
@@ -488,7 +473,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
           sourceTag: '익힘 핵심유형',
           prompt: '필통은 <b>클립 5개</b> 길이이고, 수첩은 <b>지우개 4개</b> 길이입니다. 숫자만 보고 “필통이 수첩보다 더 길다”고 바로 말할 수 <b>없는 이유</b>는 무엇인가요?',
-          speechText: '클립 5개와 지우개 4개를 숫자만 보고 바로 비교할 수 없는 이유는 무엇인가요?',
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
             '5보다 4가 더 큰 수이기 때문입니다.',
@@ -517,7 +501,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l2',
           sourceTag: '익힘 핵심유형',
           prompt: '자를 사용하여 길이가 <b>' + len + ' cm</b>인 곧은 선을 바르게 그리는 방법을 고르세요.',
-          speechText: '자로 길이가 ' + len + ' 센티미터인 곧은 선을 바르게 그리는 방법은 무엇인가요?',
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
             '눈금 1에 점을 찍고, 눈금 ' + len + '에 점을 찍어 잇는다.',
@@ -548,7 +531,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
           sourceTag: '익힘 핵심유형',
           prompt: '세 색테이프 <b>가(' + c + ' cm)</b>, <b>나(' + a + ' cm)</b>, <b>다(' + b + ' cm)</b>를 <b>긴 것부터</b> 차례대로 나열한 것을 고르세요.',
-          speechText: '세 색테이프를 긴 것부터 차례대로 나열한 것을 고르세요.',
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, ['나 → 다 → 가', '가 → 나 → 다', '다 → 가 → 나']),
           answer: ans,
@@ -581,7 +563,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
           sourceTag: '응용 · 단위 길이 환산',
           prompt: '<b>' + unitName + ' 1개의 길이가 ' + unitCm + ' cm</b>입니다. 그림과 같이 잰 <b>' + objLabel + '</b>의 길이는 모두 몇 cm인가요?',
-          speechText: unitName + ' 1개가 ' + unitCm + ' 센티미터일 때 ' + count + '개 길이인 ' + objLabel + '은 몇 센티미터인가요?',
           visual: { type: 'clip-measure', count: count, unitName: unitName, objLabel: objLabel, unitCm: unitCm },
           inputType: 'keypad',
           answerUnit: 'cm',
@@ -607,7 +588,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
           sourceTag: '응용 · 두 물건 길이 비교',
           prompt: '빨간 연필은 자의 눈금 <b>' + s1 + '</b>에서 <b>' + e1 + '</b>까지, 파란 연필은 눈금 <b>' + s2 + '</b>에서 <b>' + e2 + '</b>까지 놓여 있습니다. 두 연필 길이의 <b>합</b>은 몇 cm인가요?',
-          speechText: '눈금 ' + s1 + '에서 ' + e1 + '까지인 연필과 눈금 ' + s2 + '에서 ' + e2 + '까지인 연필 길이의 합은 몇 센티미터인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'col',
@@ -644,7 +624,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
           sourceTag: '응용 · 2단계 길이 문장제',
           prompt: '길이가 <b>' + total + ' cm</b>인 끈에서 <b>' + c1 + ' cm</b>를 잘라 쓰고, 다시 <b>' + c2 + ' cm</b>를 잘라 썼습니다. 남은 끈의 길이는 몇 cm인가요?',
-          speechText: total + ' 센티미터 끈에서 ' + c1 + ' 센티미터와 ' + c2 + ' 센티미터를 잘라 쓰면 몇 센티미터가 남나요?',
           inputType: 'keypad',
           answerUnit: 'cm',
           answer: String(left),
@@ -670,7 +649,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
           sourceTag: '응용 · 내 한 뼘으로 어림',
           prompt: '지아의 한 뼘 길이는 약 <b>' + span + ' cm</b>입니다. 책상의 가로 길이를 한 뼘으로 재었더니 꼭 <b>' + cnt + '뼘</b>이었습니다. 책상의 가로 길이는 약 몇 cm인가요?',
-          speechText: '한 뼘이 약 ' + span + ' 센티미터일 때 ' + cnt + '뼘이면 약 몇 센티미터인가요?',
           inputType: 'keypad',
           answerUnit: 'cm',
           answer: String(ans),
@@ -698,7 +676,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
           sourceTag: '응용 · 세 물건 길이',
           prompt: '세 색연필의 길이 설명을 보고, <b>초록 색연필</b>의 길이는 몇 cm인지 구해 보세요.',
-          speechText: '빨강, 파랑, 초록 색연필의 단서를 보고 초록 색연필의 길이를 구해 보세요.',
           visual: {
             type: 'compare-bar',
             bars: [
@@ -732,7 +709,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
           sourceTag: '응용 · 짧은 자로 재기',
           prompt: '길이가 <b>' + ruler + ' cm</b>인 짧은 자로 도화지의 가로 길이를 재었더니 자로 <b>2번</b> 재고 <b>' + extra + ' cm</b>가 더 있었습니다. 도화지의 가로 길이는 몇 cm인가요?',
-          speechText: ruler + ' 센티미터 자로 2번 재고 ' + extra + ' 센티미터가 더 있으면 모두 몇 센티미터인가요?',
           inputType: 'keypad',
           answerUnit: 'cm',
           answer: String(total),
@@ -759,7 +735,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
           sourceTag: '응용 · 어림과 실제 차이',
           prompt: '공책의 길이를 <b>' + est + ' cm</b>로 어림하여 자로 재어 보았더니, 어림한 길이가 실제 길이보다 <b>' + diff + ' cm 더 ' + (isShorter ? '짧았습니다' : '길었습니다') + '</b>. 공책의 실제 길이는 몇 cm인가요?',
-          speechText: est + ' 센티미터로 어림했는데 실제보다 ' + diff + ' 센티미터 더 ' + (isShorter ? '짧았다면' : '길었다면') + ' 실제 길이는 몇 센티미터인가요?',
           inputType: 'keypad',
           answerUnit: 'cm',
           answer: String(real),
@@ -788,7 +763,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
           sourceTag: '응용 · 부러진 자 비교',
           prompt: '부러진 자로 세 물건의 길이를 재었습니다. <b>가장 긴 물건</b>과 <b>가장 짧은 물건</b>의 길이 차이는 몇 cm인가요?',
-          speechText: '부러진 자로 잰 세 물건 중 가장 긴 물건과 가장 짧은 물건의 길이 차이는 몇 센티미터인가요?',
           visual: {
             type: 'info-table',
             headers: ['물건', '시작 눈금', '끝 눈금'],
@@ -827,7 +801,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
           sourceTag: '응용 · 세 테이프 잇기',
           prompt: '길이가 <b>' + a + ' cm</b>, <b>' + b + ' cm</b>, <b>' + c + ' cm</b>인 색테이프 3장을 겹치지 않게 한 줄로 이어 붙였습니다. 전체 길이는 몇 cm인가요?',
-          speechText: a + ' 센티미터, ' + b + ' 센티미터, ' + c + ' 센티미터를 겹치지 않게 이으면 모두 몇 센티미터인가요?',
           visual: {
             type: 'path-distance',
             mode: 'linear',
@@ -866,7 +839,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
           sourceTag: '★심화 · 겹친 막대 (cm)',
           prompt: '길이가 <b>' + a + ' cm</b>와 <b>' + b + ' cm</b>인 두 종이 띠를 <b>' + ov + ' cm</b>만큼 겹쳐 붙였습니다. 이어 붙인 전체 길이는 몇 cm인가요?',
-          speechText: a + ' 센티미터와 ' + b + ' 센티미터를 ' + ov + ' 센티미터 겹쳐 붙이면 전체 길이는 몇 센티미터인가요?',
           visual: {
             type: 'tape-overlap',
             mode: 'overlap',
@@ -901,7 +873,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
           sourceTag: '★심화 · 겹친 길이 역산',
           prompt: '<b>' + a + ' cm</b>와 <b>' + b + ' cm</b> 막대를 조금 겹쳐 붙였더니 전체 길이가 <b>' + total + ' cm</b>가 되었습니다. 겹친 부분은 몇 cm인가요?',
-          speechText: a + ' 센티미터와 ' + b + ' 센티미터를 겹쳐 전체가 ' + total + ' 센티미터가 되었다면 겹친 길이는 몇 센티미터인가요?',
           visual: {
             type: 'tape-overlap',
             mode: 'overlap',
@@ -937,7 +908,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
           sourceTag: '★심화 · 단위 이어 바꾸기',
           prompt: '다음 단서를 보고 <b>연필 한 자루의 길이</b>는 몇 cm인지 구해 보세요.',
-          speechText: '클립, 지우개, 연필의 길이 관계를 보고 연필의 길이를 구해 보세요.',
           visual: {
             type: 'clue-box',
             title: '길이 관계 단서',
@@ -972,7 +942,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
           sourceTag: '★심화 · 시작 눈금 찾기',
           prompt: '길이가 <b>' + len + ' cm</b>인 크레파스를 자 위에 반듯하게 놓았더니 오른쪽 끝이 눈금 <b>' + end + '</b>에 닿았습니다. 크레파스의 <b>왼쪽 끝</b>은 자의 눈금 얼마에 놓여 있을까요?',
-          speechText: len + ' 센티미터 크레파스의 오른쪽 끝이 눈금 ' + end + '에 있을 때 왼쪽 끝은 눈금 얼마일까요?',
           inputType: 'keypad',
           answer: String(start),
           answerDisplay: '눈금 ' + start,
@@ -997,7 +966,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
           sourceTag: '★심화 · 조건으로 어림',
           prompt: '필통의 길이는 <b>' + a + ' cm보다 길고 ' + b + ' cm보다 짧습니다</b>. 다음 중 필통의 길이로 알맞은 것을 고르세요.',
-          speechText: a + ' 센티미터보다 길고 ' + b + ' 센티미터보다 짧은 길이는 어느 것인가요?',
           inputType: 'choice',
           choices: uniqueChoices(rng, ans + ' cm', [
             (a - 2) + ' cm',
@@ -1029,7 +997,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
           sourceTag: '★심화 · 3장 겹쳐 잇기',
           prompt: '길이가 각각 <b>' + len + ' cm</b>인 색테이프 <b>3장</b>을 겹치는 부분이 각각 <b>' + ov + ' cm</b>가 되도록 한 줄로 이어 붙였습니다. 이어 붙인 전체 길이는 몇 cm인가요?',
-          speechText: len + ' 센티미터 색테이프 3장을 겹치는 부분이 ' + ov + ' 센티미터씩 되게 이으면 전체 길이는 몇 센티미터인가요?',
           visual: {
             type: 'tape-overlap',
             mode: 'overlap3',
@@ -1067,7 +1034,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
           sourceTag: '★심화 · 겹치기 전 길이 찾기',
           prompt: '<b>' + a + ' cm</b> 색테이프와 길이를 모르는 파란 색테이프를 <b>' + ov + ' cm</b>만큼 겹쳐 붙였더니 전체 길이가 <b>' + total + ' cm</b>가 되었습니다. 파란 색테이프의 원래 길이는 몇 cm인가요?',
-          speechText: a + ' 센티미터와 파란 색테이프를 ' + ov + ' 센티미터 겹쳐 전체가 ' + total + ' 센티미터가 되었다면 파란 색테이프는 몇 센티미터인가요?',
           visual: {
             type: 'tape-overlap',
             mode: 'overlap',
@@ -1103,7 +1069,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
           sourceTag: '★심화 · 단위 길이의 차',
           prompt: '똑같은 도화지의 가로 길이를 재었더니 <b>클립으로는 6번</b>, <b>지우개로는 4번</b>이었습니다. 클립 1개의 길이가 <b>4 cm</b>일 때, 지우개 1개는 클립 1개보다 몇 cm 더 긴가요?',
-          speechText: '똑같은 도화지를 4 센티미터 클립으로 6번, 지우개로 4번 재었을 때 지우개는 클립보다 몇 센티미터 더 긴가요?',
           visual: {
             type: 'composite-pair',
             layout: 'col',

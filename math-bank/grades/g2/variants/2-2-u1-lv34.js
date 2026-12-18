@@ -33,7 +33,6 @@
           fp: 'u22_1_v3_sc4_' + picked.map(function (m) { return m.icon; }).join('_') + '_' + (askSecond ? '2' : '3'),
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l6',
           prompt: H.withJosa(name, '이/가') + ' 문구점 가격표를 보고 있습니다. 가격이 <b>' + (askSecond ? '두 번째로 비싼' : '두 번째로 싼') + '</b> 물건은 무엇인가요?',
-          speechText: '가격표에서 가격이 ' + (askSecond ? '두 번째로 비싼' : '두 번째로 싼') + ' 물건은 무엇인가요?',
           visual: {
             type: 'shop-menu',
             title: '문구점 가격표',
@@ -74,7 +73,6 @@
           fp: 'u22_1_v4_cbc4_' + th + '_' + hRight + '_' + t1 + '_' + t2,
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l6',
           prompt: '크기 비교가 참이 되도록 <b>□</b> 안에 들어갈 수 있는 숫자(0~9)는 모두 몇 개인가요?',
-          speechText: th + '네모' + t1 + o + '이 ' + rightNum + '보다 크도록 네모 안에 들어갈 수 있는 숫자는 모두 몇 개인가요?',
           visual: {
             type: 'formula-card',
             html: '<b>' + th + '</b><span class="inline-blank sm"></span><b>' + t1 + o + ' &gt; ' + rightNum + '</b>'

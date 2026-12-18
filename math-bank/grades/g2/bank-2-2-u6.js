@@ -74,7 +74,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l1',
           sourceTag: '교과서 개념',
           prompt: '무늬의 규칙을 찾아 <b>?</b>에 알맞은 모양을 고르세요.',
-          speechText: '무늬의 규칙을 보고 물음표에 알맞은 모양을 골라 보세요.',
           visual: { type: 'pattern-strip', items: items },
           inputType: 'choice',
           choices: uniqueChoices(rng, ansObj.name, picked.map(function (p) { return p.name; })),
@@ -120,7 +119,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l1',
           sourceTag: '익힘 85쪽 개념',
           prompt: '무늬의 규칙을 찾아 <b>숫자(1, 2, 3…)</b>로 바꾸어 바르게 나타낸 것을 고르세요.',
-          speechText: '무늬의 규칙을 숫자로 바꾸어 바르게 나타낸 것은 어느 것인가요?',
           visual: { type: 'pattern-strip', items: items },
           inputType: 'choice',
           choices: uniqueChoices(rng, numStr, wrongs),
@@ -161,7 +159,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
           sourceTag: '익힘 86쪽 개념',
           prompt: '바둑판처럼 2가지 모양이 번갈아 놓인 무늬판입니다. <b>?</b>에 알맞은 모양을 고르세요.',
-          speechText: '2가지 모양이 번갈아 놓인 무늬판에서 물음표 자리에 알맞은 모양은 무엇인가요?',
           visual: { type: 'pattern-grid', grid: grid },
           inputType: 'choice',
           choices: uniqueChoices(rng, ansObj.name, [unit[0].name, unit[1].name, other[0].name, other[1].name]),
@@ -213,7 +210,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
           sourceTag: '교과서 개념',
           prompt: '쌓기나무를 규칙에 따라 쌓았습니다. <b>넷째</b>에 필요한 쌓기나무는 몇 개인가요?',
-          speechText: '쌓기나무가 규칙대로 늘어날 때 넷째 모양은 몇 개가 필요할까요?',
           visual: { type: 'block-steps', steps: steps },
           inputType: 'keypad',
           answerUnit: '개',
@@ -250,7 +246,6 @@
             lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
             sourceTag: '익힘 88쪽 개념',
             prompt: '쌓기나무를 왼쪽부터 <b>1층, 2층, 3층</b>이 되풀이되게 쌓았습니다. <b>여섯째</b> 자리에는 몇 층으로 쌓아야 할까요?',
-            speechText: '쌓기나무가 1층, 2층, 3층으로 반복될 때 여섯째 자리에는 몇 층으로 쌓아야 하나요?',
             visual: { type: 'block-steps', fullWidth: true, steps: steps },
             inputType: 'keypad',
             answerUnit: '층',
@@ -277,7 +272,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
           sourceTag: '익힘 89쪽 개념',
           prompt: '규칙에 따라 쌓은 쌓기나무를 보고, 규칙을 <b>바르게 설명한 것</b>을 고르세요.',
-          speechText: '쌓기나무의 규칙을 바르게 설명한 문장을 고르세요.',
           visual: { type: 'block-steps', fullWidth: true, steps: steps },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
@@ -316,7 +310,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
           sourceTag: '교과서 개념',
           prompt: '덧셈표의 규칙을 보고 <b>★</b>에 알맞은 수를 구해 보세요.',
-          speechText: '덧셈표에서 별표 자리에 들어갈 수는 얼마인가요?',
           visual: { type: 'add-mul-table', op: '+', rows: rows, cols: cols, hideList: [{ r: hr, c: hc, mark: '★' }] },
           inputType: 'keypad',
           answer: String(ans),
@@ -350,7 +343,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
           sourceTag: '교과서 개념',
           prompt: '곱셈표의 규칙을 보고 <b>★</b>에 알맞은 수를 구해 보세요.',
-          speechText: '곱셈표에서 별표 자리에 들어갈 수는 얼마인가요?',
           visual: { type: 'add-mul-table', op: '×', rows: rows, cols: cols, hideList: [{ r: hr, c: hc, mark: '★' }] },
           inputType: 'keypad',
           answer: String(ans),
@@ -382,7 +374,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           sourceTag: '교과서 개념',
           prompt: '자리 번호의 규칙을 찾아 <b>□</b> 안에 알맞은 수를 구해 보세요.',
-          speechText: '수의 규칙을 찾아 빈칸에 알맞은 수를 구해 보세요.',
           visual: {
             type: 'skip-train',
             items: nums.map(function (n, i) { return i === blankIdx ? { val: '?', blank: true } : { val: String(n) }; })
@@ -419,7 +410,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           sourceTag: '익힘 94쪽 개념',
           prompt: '한 줄에 10칸씩 놓인 신발장 번호표의 일부분입니다. 규칙을 찾아 <b>★</b>에 알맞은 번호를 구해 보세요.',
-          speechText: '신발장 번호표에서 별표 칸에 알맞은 번호는 얼마인가요?',
           visual: { type: 'skip-grid-2d', hintRow: '오른쪽 +1', hintCol: '아래쪽 +10', grid: grid },
           inputType: 'keypad',
           answer: String(ans),
@@ -450,7 +440,6 @@
             lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
             sourceTag: '익힘 95쪽 개념',
             prompt: '서울에서 부산까지 가는 평일 버스 출발 시각표입니다. 규칙을 찾아 <b>?</b>에 알맞은 출발 시각을 고르세요.',
-            speechText: hr + '시, ' + hr + '시 15분, ' + hr + '시 30분 다음 출발 시각은 몇 시 몇 분인가요?',
             visual: {
               type: 'skip-train',
               items: [
@@ -476,7 +465,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           sourceTag: '익힘 95쪽 개념',
           prompt: '서울에서 부산까지 가는 주말 버스 출발 시각표입니다. 규칙을 찾아 <b>?</b>에 알맞은 출발 시각을 고르세요.',
-          speechText: hr + '시, ' + hr + '시 20분, ' + hr + '시 40분 다음 출발 시각은 몇 시인가요?',
           visual: {
             type: 'skip-train',
             items: [
@@ -525,7 +513,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
           sourceTag: '익힘 핵심유형',
           prompt: '타일 무늬판의 규칙을 찾아 <b>★</b> 칸에 알맞은 모양을 고르세요.',
-          speechText: '무늬판에서 별표 칸에 알맞은 모양을 골라 보세요.',
           visual: { type: 'pattern-grid', grid: grid },
           inputType: 'choice',
           choices: uniqueChoices(rng, ansObj.name, unit.map(function (u) { return u.name; }).concat([extraChoice.name])),
@@ -560,7 +547,6 @@
             lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
             sourceTag: '익힘 핵심유형',
             prompt: '계단 모양으로 쌓기나무를 쌓았습니다. 규칙에 따라 <b>넷째</b> 모양을 쌓으려면 쌓기나무가 모두 몇 개 필요한가요?',
-            speechText: '계단 모양으로 1개, 3개, 6개 쌓았을 때 넷째 모양은 모두 몇 개 필요한가요?',
             visual: { type: 'block-steps', steps: steps },
             inputType: 'keypad',
             answerUnit: '개',
@@ -586,7 +572,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
           sourceTag: '익힘 핵심유형',
           prompt: 'ㄴ자 모양으로 쌓기나무를 쌓았습니다. 규칙에 따라 <b>다섯째</b> 모양을 만들려면 쌓기나무가 모두 몇 개 필요한가요?',
-          speechText: '쌓기나무가 1개, 3개, 5개, 7개씩 늘어날 때 다섯째 모양은 몇 개인가요?',
           visual: { type: 'block-steps', steps: steps },
           inputType: 'keypad',
           answerUnit: '개',
@@ -626,7 +611,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
           sourceTag: '익힘 89쪽 핵심',
           prompt: '그림과 같은 규칙으로 쌓기나무를 쌓을 때, <b>넷째</b> 모양의 쌓기나무는 모두 몇 개인가요?',
-          speechText: '1층에 ' + base + '개를 놓고 맨 왼쪽 위에 ' + addEach + '개씩 더 쌓을 때 넷째 모양은 모두 몇 개인가요?',
           visual: {
             type: 'block-steps',
             fullWidth: true,
@@ -667,7 +651,6 @@
             lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
             sourceTag: '익힘 핵심유형',
             prompt: '덧셈표에서 <b>오른쪽 아래(↘) 대각선</b> 방향의 수를 차례로 적었습니다. <b>□</b> 안에 알맞은 수는 얼마인가요?',
-            speechText: '덧셈표 오른쪽 아래 대각선 규칙을 보고 빈칸에 알맞은 수를 구해 보세요.',
             visual: {
               type: 'skip-train',
               items: vals.map(function (v) { return { val: String(v) }; }).concat([{ val: '?', blank: true }])
@@ -690,7 +673,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
           sourceTag: '익힘 핵심유형',
           prompt: '덧셈표에서 <b>왼쪽 아래(↙) 대각선</b> 방향의 수를 차례로 적었습니다. <b>□</b> 안에 알맞은 수는 얼마인가요?',
-          speechText: '덧셈표 왼쪽 아래 대각선 규칙을 보고 빈칸에 알맞은 수를 구해 보세요.',
           visual: {
             type: 'skip-train',
             items: [{ val: String(s) }, { val: String(s) }, { val: String(s) }, { val: '?', blank: true }]
@@ -725,7 +707,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
           sourceTag: '익힘 91쪽 핵심',
           prompt: '홀수(1, 3, 5, 7)로 만든 덧셈표입니다. 규칙을 찾아 <b>★</b>에 알맞은 수를 구해 보세요.',
-          speechText: '1, 3, 5, 7로 만든 홀수 덧셈표에서 별표에 알맞은 수는 얼마인가요?',
           visual: { type: 'add-mul-table', op: '+', rows: rows, cols: cols, hideList: [{ r: hr, c: hc, mark: '★' }] },
           inputType: 'keypad',
           answer: String(ans),
@@ -757,7 +738,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
           sourceTag: '익힘 핵심유형',
           prompt: '곱셈표의 어느 한 줄에서 이어진 수들입니다. 규칙을 찾아 <b>□</b> 안에 알맞은 수를 구해 보세요.',
-          speechText: '곱셈표의 한 줄 규칙을 보고 빈칸에 알맞은 수를 구해 보세요.',
           visual: {
             type: 'skip-train',
             items: vals.map(function (v, i) { return i === hideIdx ? { val: '?', blank: true } : { val: String(v) }; })
@@ -792,7 +772,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
           sourceTag: '익힘 93쪽 핵심',
           prompt: '짝수(2, 4, 6, 8)로 만든 곱셈표입니다. 규칙을 찾아 <b>★</b>에 알맞은 수를 구해 보세요.',
-          speechText: '2, 4, 6, 8로 만든 짝수 곱셈표에서 별표에 알맞은 수는 얼마인가요?',
           visual: { type: 'add-mul-table', op: '×', rows: rows, cols: cols, hideList: [{ r: hr, c: hc, mark: '★' }] },
           inputType: 'keypad',
           answer: String(ans),
@@ -830,7 +809,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           sourceTag: '익힘 핵심유형',
           prompt: '달력의 일부분입니다. 달력 날짜의 규칙을 찾아 <b>★</b>에 알맞은 날짜를 구해 보세요.',
-          speechText: '달력 조각의 규칙을 보고 별표에 알맞은 날짜를 구해 보세요.',
           visual: { type: 'skip-grid-2d', hintRow: '오른쪽 +1일', hintCol: '아래쪽 +7일', grid: grid },
           inputType: 'keypad',
           answerUnit: '일',
@@ -868,7 +846,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           sourceTag: '익힘 95쪽 핵심',
           prompt: '공연장 다 구역의 의자가 한 줄에 <b>4개씩</b> 1번부터 차례대로 놓여 있습니다. 의자 번호가 <b>' + seatNo + '번</b>인 자리는 어디일까요?',
-          speechText: '한 줄에 4개씩 놓인 공연장 의자에서 ' + seatNo + '번은 몇 번째 줄 왼쪽에서 몇 번째 자리인가요?',
           visual: { type: 'skip-grid-2d', hintRow: '오른쪽 +1', hintCol: '아래줄 +4', grid: grid },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
@@ -906,7 +883,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l1',
           sourceTag: '익힘 핵심유형',
           prompt: '그림과 같은 규칙으로 모양을 모두 <b>' + total + '개</b> 늘어놓았습니다. 이 중에 <b>' + target.name + '</b> 모양은 모두 몇 개 들어 있나요?',
-          speechText: '3개씩 반복되는 무늬를 모두 ' + total + '개 놓으면 첫 번째 모양은 몇 개 들어 있나요?',
           visual: { type: 'pattern-strip', items: items },
           inputType: 'keypad',
           answerUnit: '개',
@@ -949,7 +925,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
           sourceTag: '익힘 87쪽 핵심',
           prompt: '포장지 무늬판에서 2줄씩 되풀이되는 규칙을 찾아 <b>?</b>에 알맞은 모양을 고르세요.',
-          speechText: '포장지 무늬판의 규칙을 찾아 물음표 칸에 알맞은 모양을 고르세요.',
           visual: { type: 'pattern-grid', grid: grid },
           inputType: 'choice',
           choices: uniqueChoices(rng, ansObj.name, [A.name, B.name, C.name, D.name]),
@@ -984,7 +959,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
           sourceTag: '응용 · 찢어진 덧셈표',
           prompt: '덧셈표의 일부분이 찢어졌습니다. 덧셈표의 규칙을 찾아 <b>★</b>에 알맞은 수를 구해 보세요.',
-          speechText: '찢어진 덧셈표 조각에서 별표에 알맞은 수를 구해 보세요.',
           visual: {
             type: 'add-mul-table',
             op: '+',
@@ -1027,7 +1001,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
           sourceTag: '익힘 93쪽 응용',
           prompt: '곱셈표의 일부분이 찢어졌습니다. 규칙을 찾아 <b>★</b>에 알맞은 수를 구해 보세요.',
-          speechText: '찢어진 곱셈표 조각에서 별표에 알맞은 수를 구해 보세요.',
           visual: {
             type: 'add-mul-table',
             op: '×',
@@ -1066,7 +1039,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
           sourceTag: '응용 · 먼 단계 추론',
           prompt: '쌓기나무를 첫째 <b>' + c1 + '개</b>, 둘째 <b>' + c2 + '개</b>, 셋째 <b>' + c3 + '개</b>와 같은 규칙으로 계속 쌓았습니다. <b>' + (nth === 5 ? '다섯째' : '여섯째') + '</b> 모양을 쌓으려면 쌓기나무가 몇 개 필요한가요?',
-          speechText: c1 + '개, ' + c2 + '개, ' + c3 + '개 규칙으로 쌓을 때 ' + (nth === 5 ? '다섯째' : '여섯째') + ' 모양은 몇 개 필요한가요?',
           visual: {
             type: 'skip-train',
             items: [
@@ -1108,7 +1080,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l7',
           sourceTag: '응용 · 늘어나는 수 규칙',
           prompt: '수의 배열에서 규칙을 찾아 <b>□</b> 안에 알맞은 수를 구해 보세요.',
-          speechText: n0 + ', ' + n1 + ', ' + n2 + ', ' + n3 + ', ' + n4 + ' 다음에 올 수는 얼마인가요?',
           visual: {
             type: 'skip-train',
             items: [n0, n1, n2, n3, n4].map(function (v) { return { val: String(v) }; }).concat([{ val: '?', blank: true }])
@@ -1147,7 +1118,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l1',
           sourceTag: '응용 · 4개 묶음 무늬',
           prompt: '규칙에 따라 모양을 늘어놓았습니다. <b>?</b>에 알맞은 모양을 고르세요.',
-          speechText: '4개씩 반복되는 무늬에서 물음표 자리에 들어갈 모양을 골라 보세요.',
           visual: { type: 'pattern-strip', items: items },
           inputType: 'choice',
           choices: uniqueChoices(rng, ansObj.name, picked.map(function (p) { return p.name; })),
@@ -1183,7 +1153,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           sourceTag: '익힘 95쪽 응용',
           prompt: '공연장 의자에 한 줄에 <b>' + perRow + '개씩</b> 1번부터 차례로 번호를 붙였습니다. <b>' + targetRow + '번째 줄의 왼쪽에서 ' + colPos + '번째</b> 의자 번호는 몇 번인가요?',
-          speechText: '한 줄에 ' + perRow + '개씩 번호를 붙일 때 ' + targetRow + '번째 줄의 ' + colPos + '번째 의자는 몇 번인가요?',
           visual: { type: 'skip-grid-2d', hintRow: '오른쪽 +1', hintCol: '아래줄 +' + perRow, grid: grid },
           inputType: 'keypad',
           answerUnit: '번',
@@ -1220,7 +1189,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           sourceTag: '익힘 95쪽 응용',
           prompt: label + ' 버스가 첫차 <b>' + startH + '시 정각</b>부터 일정한 간격으로 출발합니다. <b>' + nth + '번째 버스</b>가 출발하는 시각은 언제인가요?',
-          speechText: startH + '시 정각부터 ' + gap + '분 간격으로 출발할 때 ' + nth + '번째 버스 시각은 언제인가요?',
           visual: {
             type: 'skip-train',
             items: [
@@ -1263,7 +1231,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
           sourceTag: '익힘 91쪽 응용',
           prompt: '홀수(1, 3, 5, 7, 9)로 만든 덧셈표에서 <b>오른쪽 아래(↘) 대각선</b> 수가 <b>2, 6, 10, 14, ★</b>로 이어집니다. ★에 알맞은 수는 얼마인가요?',
-          speechText: '홀수 덧셈표 오른쪽 아래 대각선 2, 6, 10, 14 다음에 올 수는 얼마인가요?',
           visual: {
             type: 'add-mul-table',
             op: '+',
@@ -1308,7 +1275,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
           sourceTag: '응용 · 무늬판 완성 개수',
           prompt: '규칙에 따라 <b>?</b> 두 칸을 모두 채워 무늬판을 완성했을 때, 전체 무늬판에 들어 있는 <b>' + unit[0].name + '</b>은 모두 몇 개가 될까요?',
-          speechText: '무늬판의 빈칸 두 곳을 규칙대로 채우면 ' + unit[0].name + '은 모두 몇 개가 될까요?',
           visual: { type: 'pattern-grid', grid: grid },
           inputType: 'keypad',
           answerUnit: '개',
@@ -1347,7 +1313,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l1',
           sourceTag: '★심화 · N번째 모양',
           prompt: '그림과 같은 규칙으로 모양을 계속 늘어놓을 때, 처음부터 <b>' + nth + '번째</b>에 놓일 모양은 무엇인가요?',
-          speechText: unitLen + '개씩 반복되는 무늬에서 ' + nth + '번째 모양은 무엇인가요?',
           visual: { type: 'pattern-strip', items: items },
           inputType: 'choice',
           choices: uniqueChoices(rng, ansObj.name, picked.map(function (p) { return p.name; })),
@@ -1383,7 +1348,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
           sourceTag: '★심화 · 전체 합계 추론',
           prompt: '규칙에 따라 첫째부터 <b>넷째 모양까지 모두</b> 만들려면 쌓기나무는 <b>모두 합쳐 몇 개</b>가 필요한가요?',
-          speechText: '첫째부터 넷째 모양까지 모두 만들 때 필요한 쌓기나무의 합계는 몇 개인가요?',
           visual: { type: 'block-steps', steps: steps },
           inputType: 'keypad',
           answerUnit: '개',
@@ -1418,7 +1382,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
           sourceTag: '★심화 · 찢어진 표 두 빈칸',
           prompt: '덧셈표의 일부분입니다. 규칙을 찾아 <b>㉠과 ㉡에 알맞은 수의 합</b>을 구해 보세요.',
-          speechText: '찢어진 덧셈표에서 기억과 니은에 알맞은 두 수의 합을 구해 보세요.',
           visual: {
             type: 'add-mul-table',
             op: '+',
@@ -1462,7 +1425,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
           sourceTag: '★심화 · 곱셈표 추론',
           prompt: '곱셈표의 일부분입니다. 규칙을 찾아 <b>㉡ − ㉠</b>을 구해 보세요.',
-          speechText: '찢어진 곱셈표에서 니은 빼기 기억은 얼마인가요?',
           visual: {
             type: 'add-mul-table',
             op: '×',
@@ -1503,7 +1465,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           sourceTag: '★심화 · 수 배열표 이동',
           prompt: '1부터 100까지의 수 배열표에서 <b>' + base + '</b>에서 <b>아래로 ' + downSteps + '칸</b>, 다시 <b>오른쪽으로 ' + rightSteps + '칸</b> 이동한 자리에 있는 수는 얼마인가요?',
-          speechText: '수 배열표에서 ' + base + '에서 아래로 ' + downSteps + '칸, 오른쪽으로 ' + rightSteps + '칸 간 자리의 수는 얼마인가요?',
           visual: {
             type: 'clue-box',
             title: '1~100 수 배열표 이동 규칙',
@@ -1543,7 +1504,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l7',
           sourceTag: '★심화 · 번갈아 커지는 규칙',
           prompt: '수의 배열에서 숨은 규칙을 찾아 <b>□</b> 안에 알맞은 수를 구해 보세요.',
-          speechText: seq.join(', ') + ' 다음에 올 수는 얼마인가요?',
           visual: {
             type: 'skip-train',
             items: seq.map(function (v) { return { val: String(v) }; }).concat([{ val: '?', blank: true }])
@@ -1585,7 +1545,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
           sourceTag: '★심화 · 아래 줄 추론',
           prompt: '무늬판을 같은 규칙으로 아래로 계속 이어 붙일 때, <b>' + targetR + '째 줄의 왼쪽에서 ' + targetC + '번째</b> 칸에 놓일 모양은 무엇인가요?',
-          speechText: '무늬판을 아래로 계속 이어 붙일 때 ' + targetR + '째 줄 왼쪽에서 ' + targetC + '번째 칸의 모양은 무엇인가요?',
           visual: { type: 'pattern-grid', grid: grid },
           inputType: 'choice',
           choices: uniqueChoices(rng, ansObj.name, unit.map(function (u) { return u.name; }).concat([extra.name])),
@@ -1615,7 +1574,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
           sourceTag: '익힘 95쪽 심화',
           prompt: '가 버스는 <b>15분마다</b>, 나 버스는 <b>20분마다</b> 출발합니다. 두 버스가 <b>' + startH + '시 정각</b>에 동시에 출발했다면, 두 버스가 <b>다시 처음으로 동시에 출발하는 시각</b>은 언제인가요?',
-          speechText: '15분마다 출발하는 버스와 20분마다 출발하는 버스가 ' + startH + '시에 함께 출발하면 다시 함께 출발하는 시각은 언제인가요?',
           visual: {
             type: 'info-table',
             headers: ['버스', '1회', '2회', '3회', '4회'],

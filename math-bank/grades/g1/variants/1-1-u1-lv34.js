@@ -39,7 +39,6 @@
           fp: 'u11_1_v3_ec_' + vals.join('_') + '_' + (askSecond ? '2' : '3'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
           prompt: '세 그림의 개수를 비교했을 때, <b>' + (askSecond ? '두 번째로 많은' : '가장 적은') + '</b> 물건은 무엇인가요?',
-          speechText: '세 그림의 개수를 비교했을 때 ' + (askSecond ? '두 번째로 많은' : '가장 적은') + ' 물건은 무엇인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -78,7 +77,6 @@
           fp: 'u11_1_v3_bel_' + total + '_' + frontPos + '_' + target.kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l6',
           prompt: '왼쪽이 앞일 때 <b>' + target.name + '</b>' + H.withJosa(target.name, '은/는').slice(target.name.length) + ' 앞에서 <b>' + ORD[frontPos] + '</b>입니다. 그렇다면 <b>뒤에서부터</b> 세면 몇째인가요?',
-          speechText: H.withJosa(target.name, '은/는') + ' 앞에서 ' + ORD[frontPos] + '입니다. 뒤에서부터 세면 몇째인가요?',
           visual: {
             type: 'ordinal-line',
             dir: 'left',
@@ -117,7 +115,6 @@
           fp: 'u11_1_v3_sn_' + ans + '_' + avoid,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
           prompt: '조건 카드를 모두 만족하는 <b>비밀 수</b>는 얼마인가요?',
-          speechText: low + '보다 크고 ' + high + '보다 작은 수 중에서 ' + avoid + '과 ' + otherInRange + '가 아닌 수는 얼마인가요?',
           visual: {
             type: 'clue-box',
             title: '비밀 수 찾기',
@@ -162,7 +159,6 @@
           fp: 'u11_1_v4_tbe_' + front + '_' + back,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l6',
           prompt: '한 줄로 서 있는 친구들 중에서 ' + H.withJosa(name, '은/는') + ' 앞에서 <b>' + ORD[front] + '</b>이고, 뒤에서 <b>' + ORD[back] + '</b>입니다. 줄 선 친구는 모두 몇 명인가요?',
-          speechText: H.withJosa(name, '은/는') + ' 앞에서 ' + ORD[front] + '이고 뒤에서 ' + ORD[back] + '입니다. 줄 선 친구는 모두 몇 명인가요?',
           visual: { type: 'number-strip', cells: cells, highlight: [front - 1], shape: 'circle' },
           inputType: 'choice',
           choices: choices,
@@ -194,7 +190,6 @@
           fp: 'u11_1_v4_ri_' + vals.join('_') + '_' + (askMost ? 'M' : 'L'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
           prompt: '세 친구가 뽑은 수 카드에 대한 설명을 읽고, 수가 <b>' + (askMost ? '가장 큰' : '가장 작은') + '</b> 카드를 뽑은 친구를 찾으세요.',
-          speechText: '세 친구의 수 카드 설명을 읽고 수가 ' + (askMost ? '가장 큰' : '가장 작은') + ' 친구를 찾으세요.',
           visual: {
             type: 'clue-box',
             title: '누가 더 큰 수일까?',

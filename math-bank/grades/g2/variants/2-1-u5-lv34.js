@@ -27,7 +27,6 @@
           fp: 'u21_5_v3_ox_' + a + '_' + b + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l4',
           prompt: '우리 반 학생들이 좋아하는 운동을 분류한 표입니다. 표를 보고 <b>바르게 설명한 것</b>을 고르세요.',
-          speechText: '표를 보고 바르게 설명한 것을 고르세요.',
           visual: {
             type: 'data-table',
             title: '좋아하는 운동',
@@ -66,7 +65,6 @@
           fp: 'u21_5_v3_2cg_' + r1c1 + '_' + r1c2 + '_' + r2c1 + '_' + (askRow ? 'R' : 'C'),
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l4',
           prompt: '모양과 색깔 두 가지 기준으로 분류한 표입니다. <b>' + (askRow ? '빨간색 도형' : '원 모양 도형') + '</b>은 모두 몇 개인가요?',
-          speechText: (askRow ? '빨간색 도형' : '원 모양 도형') + '은 모두 몇 개인가요?',
           visual: {
             type: 'info-table',
             headers: ['구분', '원', '사각형'],
@@ -108,7 +106,6 @@
           fp: 'u21_5_v4_2bc_' + a + '_' + b + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l4',
           prompt: '합계가 <b>' + tot + '명</b>인 표에서 <b>고양이(㉠)</b>를 고른 학생이 <b>토끼(㉡)</b>보다 <b>' + d + '명 더 많습니다</b>. <b>고양이(㉠)</b>를 고른 학생은 몇 명인가요?',
-          speechText: '합계가 ' + tot + '명이고 고양이가 토끼보다 ' + d + '명 더 많을 때 고양이는 몇 명인가요?',
           visual: {
             type: 'data-table',
             title: '좋아하는 동물',

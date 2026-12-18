@@ -31,7 +31,6 @@
           fp: 'u21_2_v3_ccp_' + sc.n1 + '_' + sc.n2,
           lessonId: (ctx && ctx.lessonId) || '2-1-u2-l6',
           prompt: '가와 나 쌓기나무 모양에 쓰인 쌓기나무 개수를 바르게 비교한 것은 어느 것인가요?',
-          speechText: '가와 나 쌓기나무 모양에 쓰인 개수를 바르게 비교한 것은 어느 것인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -73,7 +72,6 @@
           fp: 'u21_2_v3_vse_' + sc.ans,
           lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
           prompt: '세 도형 가, 나, 다의 <b>꼭짓점 수</b>를 모두 더하면 몇 개인가요?',
-          speechText: '세 도형 가, 나, 다의 꼭짓점 수를 모두 더하면 몇 개인가요?',
           visual: { type: 'shape-gallery', items: sc.items },
           inputType: 'choice',
           choices: choices,

@@ -57,7 +57,6 @@
           lessonId: lid || lessonForDan(a),
           sourceTag: '교과서 기본',
           prompt: '곱셈구구를 계산해 보세요.',
-          speechText: a + ' 곱하기 ' + b + '는 얼마인가요?',
           visual: { type: 'formula-card', html: '<b>' + a + ' × ' + b + ' =</b> <span class="inline-blank"></span>' },
           inputType: 'keypad',
           answer: String(ans),
@@ -89,7 +88,6 @@
           lessonId: lid || lessonForDan(a),
           sourceTag: '교과서 기본',
           prompt: '세로셈 곱셈을 계산해 보세요.',
-          speechText: '세로셈 ' + a + ' 곱하기 ' + b + '는 얼마인가요?',
           visual: { type: 'vertical-mul', a: a, b: b },
           inputType: 'keypad',
           answer: String(ans),
@@ -128,7 +126,6 @@
           lessonId: lid || lessonForDan(per),
           sourceTag: '교과서 기본',
           prompt: '그림을 보고 ' + it.name + ko.j(it.name, '은/는') + ' 모두 몇 ' + it.unit + '인지 구해 보세요.',
-          speechText: '그림을 보고 ' + it.name + ko.j(it.name, '은/는') + ' 모두 몇 ' + it.unit + '인지 곱셈으로 구해 보세요.',
           visual: { type: 'mul-array', perGroup: per, groups: groups, kind: it.kind },
           inputType: 'keypad',
           answer: String(ans),
@@ -167,7 +164,6 @@
           lessonId: lid || lessonForDan(dan),
           sourceTag: '교과서 기본',
           prompt: '수직선에서 <b>' + dan + '씩 ' + hops + '번</b> 뛰어 센 수(' + dan + ' × ' + hops + ')는 얼마인가요?',
-          speechText: '수직선에서 ' + dan + '씩 ' + hops + '번 뛰어 센 수는 얼마인가요?',
           visual: { type: 'number-line', ticks: ticks, jumps: jumps },
           inputType: 'keypad',
           answer: String(ans),
@@ -200,7 +196,6 @@
           fp: 'u2_10_' + a + 'x' + b,
           sourceTag: '교과서 기본',
           prompt: (isZero ? '0의 곱' : '1단 곱셈구구') + '을 계산해 보세요.',
-          speechText: a + ' 곱하기 ' + b + '는 얼마인가요?',
           visual: { type: 'formula-card', html: '<b>' + a + ' × ' + b + ' =</b> <span class="inline-blank"></span>' },
           inputType: 'keypad',
           answer: String(ans),
@@ -235,7 +230,6 @@
           lessonId: lid || lessonForDan(dan),
           sourceTag: '교과서 기본',
           prompt: '<b>' + dan + ' × ' + k + ' = ' + prev + '</b>을 이용하여 <b>' + dan + ' × ' + (k + 1) + '</b>의 값을 구해 보세요.',
-          speechText: dan + ' 곱하기 ' + k + '는 ' + prev + '을 이용하여 ' + dan + ' 곱하기 ' + (k + 1) + '의 값을 구해 보세요.',
           visual: {
             type: 'formula-card',
             html: dan + ' × ' + (k + 1) + ' = ' + prev + ' + ' + dan + ' = <span class="inline-blank"></span>'
@@ -279,7 +273,6 @@
           lessonId: lid || lessonForDan(dan),
           sourceTag: '수학익힘 유형',
           prompt: '□ 안에 알맞은 수를 써넣으세요.',
-          speechText: hideLeft ? ('네모 곱하기 ' + b + '는 ' + prod + '. 네모 안에 알맞은 수는 얼마인가요?') : (a + ' 곱하기 네모는 ' + prod + '. 네모 안에 알맞은 수는 얼마인가요?'),
           visual: { type: 'formula-card', html: html },
           inputType: 'keypad',
           answer: String(ans),
@@ -315,7 +308,6 @@
             lessonId: lid,
             sourceTag: '수학익힘 유형',
             prompt: '곱셈식의 값과 수의 크기를 비교하여 ○ 안에 <b>&gt;</b>, <b>=</b>, <b>&lt;</b> 중 알맞은 것을 넣으세요.',
-            speechText: dan + ' 곱하기 ' + b + '와 ' + target + '의 크기를 비교해 보세요.',
             visual: { type: 'compare-box', left: dan + ' × ' + b, right: String(target) },
             inputType: 'compare',
             choices: ['>', '=', '<'],
@@ -354,7 +346,6 @@
             fp: 'u2_cmp_' + x1 + 'x' + y1 + '_' + x2 + 'x' + y2,
             sourceTag: '수학익힘 유형',
             prompt: '두 곱셈의 크기를 비교하여 ○ 안에 <b>&gt;</b>, <b>=</b>, <b>&lt;</b> 중 알맞은 것을 넣으세요.',
-            speechText: x1 + ' 곱하기 ' + y1 + '과 ' + x2 + ' 곱하기 ' + y2 + '의 크기를 비교해 보세요.',
             visual: { type: 'compare-box', left: x1 + ' × ' + y1, right: x2 + ' × ' + y2 },
             inputType: 'compare',
             choices: ['>', '=', '<'],
@@ -392,7 +383,6 @@
           fp: 'u2_mtbl_' + startR + '_' + startC + '_' + rIdx + '_' + cIdx,
           sourceTag: '수학익힘 유형',
           prompt: '곱셈표를 보고 <b>★</b>에 알맞은 수를 구해 보세요.',
-          speechText: '곱셈표를 보고 별에 알맞은 수를 구해 보세요.',
           visual: { type: 'mul-table-grid', rows: rows, cols: cols, blankCell: { r: rIdx, c: cIdx, mark: '★' } },
           inputType: 'keypad',
           answer: String(ans),
@@ -425,7 +415,6 @@
           fp: 'u2_samep_' + p.join('_'),
           sourceTag: '수학익힘 유형',
           prompt: '두 곱셈식의 값이 같습니다. □ 안에 알맞은 수는 얼마인가요?',
-          speechText: p[0] + ' 곱하기 ' + p[1] + '은 ' + p[2] + ' 곱하기 네모와 같습니다. 네모 안에 알맞은 수는 얼마인가요?',
           visual: {
             type: 'formula-card',
             html: '<b>' + p[0] + ' × ' + p[1] + ' = ' + p[2] + ' ×</b> <span class="inline-blank sm"></span>'
@@ -515,7 +504,6 @@
           lessonId: lid || '2-2-u2-l9',
           sourceTag: '수학익힘 유형',
           prompt: prompt,
-          speechText: prompt.replace(/<[^>]+>/g, ''),
           visual: visual,
           inputType: 'keypad',
           answer: String(ans),
@@ -549,7 +537,6 @@
           lessonId: pair[0] === 3 ? '2-2-u2-l3' : '2-2-u2-l4',
           sourceTag: '수학익힘 유형',
           prompt: '<b>' + pair[0] + ' × ' + k + ' = ' + smallAns + '</b>입니다. ' + pair[1] + '단은 ' + pair[0] + '단의 2배임을 이용하여 <b>' + pair[1] + ' × ' + k + '</b>을 구해 보세요.',
-          speechText: pair[0] + ' 곱하기 ' + k + '는 ' + smallAns + '입니다. ' + pair[1] + ' 곱하기 ' + k + '는 얼마인가요?',
           visual: {
             type: 'formula-card',
             html: '<b>' + pair[0] + ' × ' + k + ' = ' + smallAns + '</b> &nbsp;➜&nbsp; <b>' + pair[1] + ' × ' + k + ' =</b> <span class="inline-blank sm"></span>'
@@ -583,7 +570,6 @@
           fp: 'u2_d9r_' + k,
           sourceTag: '수학익힘 유형',
           prompt: '9단 곱셈구구에서 십의 자리 숫자와 일의 자리 숫자의 합은 항상 <b>9</b>입니다. <b>9 × ' + k + '</b>의 십의 자리 숫자가 <b>' + tens + '</b>일 때, 일의 자리 숫자는 얼마인가요?',
-          speechText: '9단 곱셈구구에서 9 곱하기 ' + k + '의 십의 자리 숫자가 ' + tens + '일 때, 일의 자리 숫자는 얼마인가요?',
           visual: {
             type: 'formula-card',
             html: '<b>9 × ' + k + ' = ' + tens + '</b><span class="inline-blank sm"></span>'
@@ -628,7 +614,6 @@
           lessonId: lid || '2-2-u2-l9',
           sourceTag: '응용 2단계',
           prompt: tp.p,
-          speechText: tp.p.replace(/<[^>]+>/g, ''),
           visual: {
             type: 'info-table',
             headers: ['1' + tp.pack + '당', tp.pack + ' 수', '더 있는 수', '전체'],
@@ -676,7 +661,6 @@
           lessonId: lid || '2-2-u2-l9',
           sourceTag: '응용 2단계',
           prompt: tp.p,
-          speechText: tp.p.replace(/<[^>]+>/g, ''),
           visual: {
             type: 'info-table',
             headers: ['1' + tp.pack + '당', tp.pack + ' 수', tp.usedLbl, '남은 수'],
@@ -713,7 +697,6 @@
           fp: 'u2_2b_' + a1 + 'x' + b1 + '_' + a2 + 'x' + b2,
           sourceTag: '응용 2단계',
           prompt: '과일 가게에서 사과를 <b>' + a1 + '개씩 ' + b1 + '봉지</b>, 귤을 <b>' + a2 + '개씩 ' + b2 + '봉지</b> 샀습니다. 산 과일은 모두 몇 개일까요?',
-          speechText: '사과를 ' + a1 + '개씩 ' + b1 + '봉지, 귤을 ' + a2 + '개씩 ' + b2 + '봉지 샀습니다. 산 과일은 모두 몇 개일까요?',
           visual: {
             type: 'info-table',
             headers: ['과일', '1봉지당', '봉지 수'],
@@ -754,7 +737,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u2-l7',
           sourceTag: '수학익힘 응용',
           prompt: name + ko.j(name, '이가/가') + ' 원판 돌리기 놀이를 했습니다. 표를 보고 ' + name + ko.j(name, '이가/가') + ' 얻은 점수는 <b>모두 몇 점</b>인지 구해 보세요.',
-          speechText: name + ko.j(name, '이가/가') + ' 원판 돌리기 놀이에서 얻은 점수는 모두 몇 점인지 표를 보고 구해 보세요.',
           visual: {
             type: 'info-table',
             headers: ['원판에 적힌 점수', '0점', '3점', '6점', '9점'],
@@ -796,7 +778,6 @@
           fp: 'u2_age_' + childAge + '_' + mult + '_' + delta + '_' + future,
           sourceTag: '응용 문장제',
           prompt: name + ko.j(name, '은/는') + ' 올해 <b>' + childAge + '살</b>이고, 어머니의 나이는 ' + name + ' 나이의 <b>' + mult + '배</b>입니다. <b>' + delta + '년 ' + (future ? '후' : '전') + '</b> 어머니의 나이는 몇 살일까요?',
-          speechText: name + ko.j(name, '은/는') + ' 올해 ' + childAge + '살이고, 어머니의 나이는 ' + name + ' 나이의 ' + mult + '배입니다. ' + delta + '년 ' + (future ? '후' : '전') + ' 어머니의 나이는 몇 살일까요?',
           visual: {
             type: 'info-table',
             headers: ['구분', '나이 조건'],
@@ -858,7 +839,6 @@
           fp: 'u2_mys_' + it.dan + '_' + it.ans,
           sourceTag: '수학익힘 추론',
           prompt: '조건을 모두 만족하는 어떤 수를 구해 보세요.',
-          speechText: it.dan + '단 곱셈구구에 있는 수 중에서 조건을 모두 만족하는 어떤 수를 구해 보세요.',
           visual: { type: 'clue-box', title: '곱셈표 비밀 수 찾기', clues: clues },
           inputType: 'keypad',
           answer: String(it.ans),
@@ -892,7 +872,6 @@
           lessonId: lid || '2-2-u2-l9',
           sourceTag: '수학익힘 응용',
           prompt: '달걀 한 판에 <b>' + a + '개씩</b> 담을 수 있습니다. <b>' + b + '판</b>을 꽉 채우려는데 마지막 판에 <b>' + missing + '개가 비어</b> 있습니다. 달걀은 모두 몇 개일까요?',
-          speechText: '달걀 한 판에 ' + a + '개씩 담을 수 있습니다. ' + b + '판 중 마지막 판에 ' + missing + '개가 비어 있습니다. 달걀은 모두 몇 개일까요?',
           visual: {
             type: 'info-table',
             headers: ['1판당', '전체 판 수', '빈 자리', '달걀 수'],
@@ -955,7 +934,6 @@
           lessonId: lid || '2-2-u2-l9',
           sourceTag: '응용 2단계',
           prompt: prompt,
-          speechText: prompt.replace(/<[^>]+>/g, ''),
           visual: visual,
           inputType: 'keypad',
           answer: String(ans),
@@ -1001,7 +979,6 @@
             lessonId: lid || '2-2-u2-l9',
             sourceTag: '사고력 심화',
             prompt: '어떤 수에 <b>' + k + '</b>' + ko.j(k, '을/를') + ' 곱해야 할 것을 잘못하여 <b>뺐더니 ' + wrongRes + '</b>' + ko.j(wrongRes, '이/가') + ' 되었습니다. 바르게 계산하면 얼마일까요?',
-            speechText: '어떤 수에 ' + k + ko.j(k, '을/를') + ' 곱해야 할 것을 잘못하여 뺐더니 ' + wrongRes + ko.j(wrongRes, '이/가') + ' 되었습니다. 바르게 계산하면 얼마일까요?',
             visual: {
               type: 'formula-card',
               html: '잘못: □ − ' + k + ' = <b>' + wrongRes + '</b> &nbsp;➜&nbsp; 바름: □ × ' + k + ' = ?'
@@ -1025,7 +1002,6 @@
           lessonId: lid || '2-2-u2-l9',
           sourceTag: '사고력 심화',
           prompt: prompt,
-          speechText: prompt.replace(/<[^>]+>/g, ''),
           visual: {
             type: 'formula-card',
             html: '잘못: □ + ' + k + ' = <b>' + wrongRes + '</b> &nbsp;➜&nbsp; 바름: □ × ' + k + ' = ?'
@@ -1063,7 +1039,6 @@
           fp: 'u2_sp_' + a + '_' + b + '_' + askType,
           sourceTag: '사고력 심화',
           prompt: '두 한 자리 수 <b>○</b>와 <b>△</b>가 다음 조건을 모두 만족합니다. ' + askText,
-          speechText: '두 한 자리 수 동그라미와 세모의 합이 ' + sum + '이고 곱이 ' + prod + '일 때, ' + (askType === 'big' ? '더 큰 수는 얼마인가요?' : '두 수의 차는 얼마인가요?'),
           visual: {
             type: 'formula-card',
             html: '<b>○ + △ = ' + sum + '</b> &nbsp;&nbsp;,&nbsp;&nbsp; <b>○ × △ = ' + prod + '</b>'
@@ -1100,7 +1075,6 @@
           lessonId: lid || '2-2-u2-l9',
           sourceTag: '사고력 심화',
           prompt: '곧은 길 한쪽에 나무 <b>' + trees + '그루</b>를 똑같이 <b>' + gap + ' m 간격</b>으로 심었습니다. 첫 번째 나무부터 마지막 나무까지의 거리는 모두 몇 m인가요?',
-          speechText: '곧은 길 한쪽에 나무 ' + trees + '그루를 똑같이 ' + gap + '미터 간격으로 심었습니다. 첫 번째 나무부터 마지막 나무까지의 거리는 모두 몇 미터인가요?',
           visual: { type: 'interval-line', count: trees, gapLabel: gap + ' m' },
           inputType: 'keypad',
           answer: String(ans),
@@ -1137,7 +1111,6 @@
           lessonId: lid || '2-2-u2-l9',
           sourceTag: '사고력 심화',
           prompt: '한 층을 올라갈 때마다 계단이 <b>' + stairsPerFloor + '개</b>씩 있습니다. ' + name + ko.j(name, '이가/가') + ' <b>' + startFloor + '층에서 ' + endFloor + '층</b>까지 올라가려면 계단을 모두 몇 개 올라가야 할까요?',
-          speechText: '한 층을 올라갈 때마다 계단이 ' + stairsPerFloor + '개씩 있습니다. ' + name + ko.j(name, '이가/가') + ' ' + startFloor + '층에서 ' + endFloor + '층까지 올라가려면 계단을 모두 몇 개 올라가야 할까요?',
           visual: {
             type: 'info-table',
             headers: ['출발 층', '도착 층', '1개 층 계단'],
@@ -1175,7 +1148,6 @@
           fp: 'u2_cmmd_' + sorted.join(''),
           sourceTag: '사고력 심화',
           prompt: '4장의 수 카드 중 <b>2장</b>을 골라 곱셈식 <b>□ × △</b>를 만들려고 합니다. 만들 수 있는 <b>가장 큰 곱</b>과 <b>가장 작은 곱</b>의 차는 얼마인가요?',
-          speechText: '4장의 수 카드 중 2장을 골라 곱셈식을 만들 때, 가장 큰 곱과 가장 작은 곱의 차는 얼마인가요?',
           visual: { type: 'digit-cards', cards: rng.shuffle(cards) },
           inputType: 'keypad',
           answer: String(diff),
@@ -1225,7 +1197,6 @@
             lessonId: lid || '2-2-u2-l9',
             sourceTag: '사고력 심화',
             prompt: f1 + ko.j(f1, '은/는') + ' 구슬을 <b>' + x1 + '개씩 ' + y1 + '봉지</b> 가지고 있고, ' + f2 + ko.j(f2, '은/는') + ' <b>' + x2 + '개씩 ' + y2 + '봉지와 낱개 ' + e2 + '개</b>를 가지고 있습니다. 더 많이 가진 친구는 다른 친구보다 <b>몇 개 더 많을까요</b>?',
-            speechText: f1 + ko.j(f1, '은/는') + ' 구슬을 ' + x1 + '개씩 ' + y1 + '봉지, ' + f2 + ko.j(f2, '은/는') + ' ' + x2 + '개씩 ' + y2 + '봉지와 낱개 ' + e2 + '개를 가지고 있습니다. 더 많이 가진 친구는 몇 개 더 많을까요?',
             visual: {
               type: 'info-table',
               headers: ['이름', '가진 구슬'],
@@ -1281,7 +1252,6 @@
           fp: 'u2_cdan_' + c.d1 + '_' + c.d2 + '_' + c.ans,
           sourceTag: '사고력 심화',
           prompt: '다음 세 조건을 모두 만족하는 수는 얼마인가요?',
-          speechText: c.d1 + '단에도 있고 ' + c.d2 + '단에도 있는 수 중에서 ' + c.lo + '보다 크고 ' + c.hi + '보다 작은 수는 얼마인가요?',
           visual: {
             type: 'clue-box',
             title: '두 단에 모두 있는 수 찾기',
@@ -1330,7 +1300,6 @@
           prompt: isZero
             ? '접시 <b>' + trays + '개</b>에 ' + item.name + ko.j(item.name, '이/가') + ' <b>0개씩</b>(하나도 없이) 놓여 있습니다. ' + item.name + ko.j(item.name, '은/는') + ' 모두 몇 개일까요?'
             : '접시 <b>' + trays + '개</b>에 ' + item.name + ko.j(item.name, '이/가') + ' <b>1개씩</b> 놓여 있습니다. ' + item.name + ko.j(item.name, '은/는') + ' 모두 몇 개일까요?',
-          speechText: '접시 ' + trays + '개에 ' + item.name + ko.j(item.name, '이/가') + ' ' + (isZero ? '영 개씩' : '한 개씩') + ' 놓여 있습니다. 모두 몇 개일까요?',
           visual: { type: 'mul-array', groups: trays, perGroup: isZero ? 0 : 1, kind: item.kind },
           inputType: 'keypad',
           answer: String(ans),
@@ -1361,7 +1330,6 @@
             fp: 'u2_l7_b0_' + n,
             sourceTag: '수학익힘 유형',
             prompt: '곱이 0이 되도록 □ 안에 알맞은 수를 써넣으세요.',
-            speechText: n + ' 곱하기 네모는 영. 네모 안에 알맞은 수는 얼마인가요?',
             visual: { type: 'formula-card', html: '<b>' + n + ' ×</b> <span class="inline-blank sm"></span> <b>= 0</b>' },
             inputType: 'keypad',
             answer: '0',
@@ -1381,7 +1349,6 @@
             fp: 'u2_l7_b1_' + n,
             sourceTag: '수학익힘 유형',
             prompt: '□ 안에 알맞은 수를 써넣으세요.',
-            speechText: '네모 곱하기 ' + n + '은 ' + n + '. 네모 안에 알맞은 수는 얼마인가요?',
             visual: { type: 'formula-card', html: '<span class="inline-blank sm"></span> <b>× ' + n + ' = ' + n + '</b>' },
             inputType: 'keypad',
             answer: '1',
@@ -1407,7 +1374,6 @@
           fp: 'u2_l7_cmp_' + leftIsZero + '_' + a + '_' + b,
           sourceTag: '수학익힘 유형',
           prompt: '두 곱셈의 크기를 비교하여 ○ 안에 <b>&gt;</b>, <b>=</b>, <b>&lt;</b> 중 알맞은 것을 넣으세요.',
-          speechText: leftExpr.replace('×', '곱하기') + '와 ' + rightExpr.replace('×', '곱하기') + '의 크기를 비교해 보세요.',
           visual: { type: 'compare-box', left: leftExpr, right: rightExpr },
           inputType: 'compare',
           choices: ['>', '=', '<'],
@@ -1440,7 +1406,6 @@
           fp: 'u2_l7_ring_' + hit1 + '_' + hit0 + '_' + bonus,
           sourceTag: '응용 2단계',
           prompt: name + ko.j(name, '이가/가') + ' 고리 던지기에서 <b>1점 구역에 ' + hit1 + '번</b>, <b>0점 구역에 ' + hit0 + '번</b> 성공했고, 참가 보너스로 <b>' + bonus + '점</b>을 더 받았습니다. ' + name + ko.j(name, '이가/가') + ' 얻은 점수는 모두 몇 점인가요?',
-          speechText: name + ko.j(name, '이가/가') + ' 고리 던지기에서 1점 구역에 ' + hit1 + '번, 0점 구역에 ' + hit0 + '번 성공했고 보너스로 ' + bonus + '점을 받았습니다. 모두 몇 점인가요?',
           visual: {
             type: 'info-table',
             headers: ['1점 구역', '0점 구역', '보너스'],
@@ -1480,7 +1445,6 @@
             fp: 'u2_l7_trp_c_' + a + '_' + b + '_' + c + '_' + d,
             sourceTag: '사고력 심화',
             prompt: '다음 식을 0의 곱과 1의 곱 규칙에 주의하여 계산해 보세요.',
-            speechText: a + ' 곱하기 영 더하기 일 곱하기 ' + b + ' 더하기 영 곱하기 ' + c + ' 더하기 ' + d + ' 곱하기 일은 얼마인가요?',
             visual: { type: 'formula-card', html: '<b>(' + a + '×0) + (1×' + b + ') + (0×' + c + ') + (' + d + '×1) =</b> <span class="inline-blank sm"></span>' },
             inputType: 'keypad',
             answer: String(ans),
@@ -1504,7 +1468,6 @@
           fp: 'u2_l7_trp_f_' + a + '_' + b + '_' + c,
           sourceTag: '사고력 심화',
           prompt: pair[0] + ko.j(pair[0], '은/는') + ' <b>1 × ' + a + '</b>을 계산했고, ' + pair[1] + ko.j(pair[1], '은/는') + ' <b>0 × ' + b + '</b>을 계산한 뒤 <b>' + c + '</b>를 더했습니다. 두 친구가 구한 수의 차는 얼마인가요?',
-          speechText: pair[0] + ko.j(pair[0], '은/는') + ' 1 곱하기 ' + a + '를 계산했고, ' + pair[1] + ko.j(pair[1], '은/는') + ' 0 곱하기 ' + b + '를 계산한 뒤 ' + c + '를 더했습니다. 두 수의 차는 얼마인가요?',
           visual: {
             type: 'info-table',
             headers: ['이름', '계산한 식'],

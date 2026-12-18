@@ -27,7 +27,6 @@
           fp: 'u21_1_v3_czm_' + others.join(''),
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
           prompt: '수 카드 4장 중 <b>3장</b>을 골라 만들 수 있는 <b>가장 작은 세 자리 수</b>는 얼마인가요?',
-          speechText: '수 카드 4장 중 3장을 골라 만들 수 있는 가장 작은 세 자리 수는 얼마인가요?',
           visual: { type: 'digit-cards', cards: cards },
           inputType: 'choice',
           choices: choices,

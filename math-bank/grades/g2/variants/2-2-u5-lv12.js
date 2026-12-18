@@ -32,7 +32,6 @@
           fp: 'u22_5_v1_sc_' + counts.join('_') + '_' + askIdx,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l1',
           prompt: '조사 카드를 보고 <b>' + cats[askIdx] + '</b>을 좋아하는 학생은 몇 명인지 세어 보세요.',
-          speechText: '조사 카드에서 ' + cats[askIdx] + '을 좋아하는 학생은 몇 명인가요?',
           visual: { type: 'survey-cards', title: '좋아하는 과일 조사 카드', items: rng.shuffle(items) },
           inputType: 'choice',
           choices: choices,
@@ -73,9 +72,6 @@
           prompt: askCount
             ? ('그래프에서 가장 많은 학생이 좋아하는 운동의 <b>학생 수</b>는 몇 명인가요? (' + H.withJosa(name, '은/는') + ' "' + maxCat + '"라고 답해 틀렸어요.)')
             : ('그래프에서 가장 많은 학생이 좋아하는 <b>운동</b>은 무엇인가요? (' + H.withJosa(name, '은/는') + ' "' + maxV + '명"이라고 답해 틀렸어요.)'),
-          speechText: askCount
-            ? '가장 많은 학생이 좋아하는 운동의 학생 수는 몇 명인가요?'
-            : '가장 많은 학생이 좋아하는 운동은 무엇인가요?',
           visual: {
             type: 'dot-graph',
             title: '좋아하는 운동',
@@ -115,7 +111,6 @@
           fp: 'u22_5_v1_gds_' + vals.join('_'),
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           prompt: H.withJosa(name, '이/가') + ' <b>사과</b>와 <b>딸기</b>를 좋아하는 학생 수의 <b>차</b>를 구하면서 두 수를 더해 <b>' + wrongSum + '명</b>이라고 틀렸습니다. 바른 차는 몇 명인가요?',
-          speechText: '사과와 딸기를 좋아하는 학생 수의 차는 몇 명인가요?',
           visual: {
             type: 'dot-graph',
             title: '좋아하는 과일',
@@ -157,7 +152,6 @@
           fp: 'u22_5_v2_tgm_' + vals.join('_') + '_' + badIdx,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l3',
           prompt: '위 표를 보고 아래 그래프로 옮겨 그렸는데 <b>딱 한 항목의 ○ 개수가 잘못 그려졌습니다</b>. 잘못 그려진 과일은 무엇인가요?',
-          speechText: '표를 보고 그린 그래프에서 오 개수가 잘못 그려진 과일은 무엇인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'col',
@@ -226,7 +220,6 @@
           fp: 'u22_5_v2_sm_' + c1 + '_' + c2 + '_' + c3,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l1',
           prompt: H.withJosa(name, '이/가') + ' 조사 카드 ' + tot + '장을 세어 표로 정리했는데 합계가 <b>' + wrongTot + '명</b>으로 맞지 않습니다. 잘못 센 항목을 찾으세요.',
-          speechText: '조사 카드와 표를 비교해 잘못 센 항목을 찾으세요.',
           visual: {
             type: 'composite-pair',
             layout: 'col',
@@ -274,7 +267,6 @@
           fp: 'u22_5_v2_smg_' + vals.join('_'),
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           prompt: '그래프에서 <b>두 번째로 많은</b> 학생이 좋아하는 과일은 무엇인가요?',
-          speechText: '그래프에서 두 번째로 많은 학생이 좋아하는 과일은 무엇인가요?',
           visual: {
             type: 'dot-graph',
             title: '좋아하는 과일',

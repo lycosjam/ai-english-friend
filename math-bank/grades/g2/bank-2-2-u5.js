@@ -61,7 +61,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l1',
           sourceTag: '교과서 개념',
           prompt: '우리 반 친구들이 ' + th.title + '을 조사한 자료입니다. <b>' + targetName + '</b>을 고른 친구는 몇 명인가요?',
-          speechText: th.title + ' 조사 자료에서 ' + targetName + '을 고른 친구는 모두 몇 명인가요?',
           visual: { type: 'survey-cards', title: th.title + ' 조사 자료', items: shuffled },
           inputType: 'keypad',
           answerUnit: '명',
@@ -92,7 +91,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l1',
           sourceTag: '교과서 개념',
           prompt: '표를 보고 조사한 학생은 모두 몇 명인지 <b>합계(□)</b>를 구해 보세요.',
-          speechText: th.title + ' 표의 합계는 모두 몇 명인가요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -128,7 +126,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l2',
           sourceTag: '익힘 72쪽 개념',
           prompt: '자료를 조사하여 표로 나타내는 순서를 바르게 나열한 것을 고르세요.',
-          speechText: '자료를 조사하여 표로 나타내는 바른 순서는 무엇인가요?',
           visual: {
             type: 'clue-box',
             title: '조사하여 표로 나타내기 단계',
@@ -168,7 +165,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l3',
           sourceTag: '익힘 75쪽 개념',
           prompt: '조사한 자료를 ○를 이용하여 그래프로 나타내는 순서를 바르게 나열한 것을 고르세요.',
-          speechText: '조사한 자료를 그래프로 나타내는 바른 순서는 무엇인가요?',
           visual: {
             type: 'clue-box',
             title: '그래프로 나타내기 단계',
@@ -212,7 +208,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l3',
           sourceTag: '교과서 개념',
           prompt: '그래프를 보고 <b>' + target + '</b>을 좋아하는 학생은 몇 명인지 구해 보세요.',
-          speechText: '그래프에서 ' + target + '을 좋아하는 학생은 몇 명인가요?',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -254,7 +249,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           sourceTag: '교과서 개념',
           prompt: '그래프를 보고 학생들이 가장 <b>' + (askMost ? '많이' : '적게') + '</b> 좋아하는 항목을 고르세요.',
-          speechText: '그래프에서 가장 ' + (askMost ? '많은' : '적은') + ' 항목은 무엇인가요?',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -309,7 +303,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           sourceTag: '교과서 개념',
           prompt: it.q,
-          speechText: it.q.replace(/<[^>]+>/g, ''),
           inputType: 'choice',
           choices: uniqueChoices(rng, it.ans, it.wrong),
           answer: it.ans,
@@ -340,7 +333,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           sourceTag: '익힘 77쪽 개념',
           prompt: '표를 보고 <b>' + th.items[idx] + '</b>을 선택한 학생은 모두 몇 명인지 써 보세요.',
-          speechText: '표에서 ' + th.items[idx] + '을 선택한 학생은 몇 명인가요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -380,7 +372,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           sourceTag: '익힘 80쪽 개념',
           prompt: '표를 보고 빈칸에 알맞은 말을 고르세요.<br><span class="prompt-hi"><b>' + th.items[i1] + '</b>을 좋아하는 친구는 <b>' + th.items[i2] + '</b>을 좋아하는 친구보다 ( &nbsp;&nbsp; ).</span>',
-          speechText: th.items[i1] + '을 좋아하는 친구는 ' + th.items[i2] + '을 좋아하는 친구보다 많나요, 적나요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -423,7 +414,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l2',
           sourceTag: '익힘 핵심유형',
           prompt: '표를 보고 <b>' + hideName + '</b> 칸(□)에 알맞은 수를 구해 보세요.',
-          speechText: '전체 합계가 ' + total + '명일 때 ' + hideName + ' 칸에 들어갈 수는 얼마인가요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -465,7 +455,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           sourceTag: '익힘 핵심유형',
           prompt: '그래프를 보고 가장 <b>많은</b> 항목과 가장 <b>적은</b> 항목의 학생 수의 <b>차</b>는 몇 명인지 구해 보세요.',
-          speechText: '그래프에서 가장 많은 항목과 가장 적은 항목의 차이는 몇 명인가요?',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -502,7 +491,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l3',
           sourceTag: '익힘 핵심유형',
           prompt: '그래프를 보고 조사에 참여한 학생은 <b>모두 몇 명</b>인가요?',
-          speechText: '그래프에 나타난 학생은 모두 몇 명인가요?',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -541,7 +529,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           sourceTag: '익힘 핵심유형',
           prompt: '표를 보고 <b>' + th.items[i1] + '</b>과 <b>' + th.items[i2] + '</b>을 좋아하는 학생은 모두 몇 명인가요?',
-          speechText: th.items[i1] + '과 ' + th.items[i2] + '을 좋아하는 학생은 합쳐서 몇 명인가요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -584,7 +571,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l1',
           sourceTag: '익힘 핵심유형',
           prompt: '조사 자료를 보고 표로 정리했을 때 <b>가장 많은</b> 항목은 무엇인가요?',
-          speechText: '조사 자료에서 가장 많이 나온 항목은 무엇인가요?',
           visual: { type: 'survey-cards', title: th.title + ' 조사 자료', items: rng.shuffle(raw) },
           inputType: 'choice',
           choices: rng.shuffle(th.items.slice()),
@@ -618,7 +604,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l3',
           sourceTag: '익힘 핵심유형',
           prompt: '표를 보고 그래프에 ○를 그리고 있습니다. <b>' + targetName + '</b> 칸에 이미 ○를 <b>' + drawn + '개</b> 그렸다면, ○를 <b>몇 개 더</b> 그려야 할까요?',
-          speechText: targetName + '이 ' + counts[targetIdx] + '명인데 이미 동그라미를 ' + drawn + '개 그렸다면 몇 개 더 그려야 할까요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -670,7 +655,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           sourceTag: '익힘 79쪽 핵심',
           prompt: '그래프를 보고 <b>' + threshold + '명보다 많은</b> 학생이 원하는 놀이기구를 모두 바르게 고른 것을 찾으세요.',
-          speechText: '그래프에서 ' + threshold + '명보다 많은 학생이 원하는 놀이기구를 모두 고르세요.',
           visual: {
             type: 'dot-graph',
             title: '원하는 놀이기구별 학생 수',
@@ -717,7 +701,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           sourceTag: '익힘 81쪽 핵심',
           prompt: '받고 싶은 생일 선물을 조사한 표입니다. <b>받고 싶어 하는 친구 수가 모두 같은 선물 3가지</b>를 바르게 묶은 것은 어느 것인가요?',
-          speechText: '표에서 받고 싶어 하는 학생 수가 모두 같은 선물 3가지는 무엇인가요?',
           visual: {
             type: 'data-table',
             title: '받고 싶은 생일 선물별 학생 수',
@@ -762,7 +745,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           sourceTag: '익힘 80쪽 핵심',
           prompt: '조사한 자료를 빠짐없이 세어 표로 나타내려고 합니다. 표의 <b>합계</b>는 모두 몇 명인가요?',
-          speechText: '조사 자료에 참여한 학생은 모두 몇 명인가요?',
           visual: { type: 'survey-cards', title: th.title + ' 조사 자료', items: rng.shuffle(raw) },
           inputType: 'keypad',
           answerUnit: '명',
@@ -795,7 +777,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l2',
           sourceTag: '익힘 73쪽 핵심',
           prompt: '우리 반 일주일 시간표의 요일별 수업 수를 조사한 표입니다. 일주일 수업이 모두 <b>' + total + '시간</b>일 때 <b>' + days[hideIdx] + '</b> 수업은 몇 시간인가요?',
-          speechText: '일주일 수업 합계가 ' + total + '시간일 때 ' + days[hideIdx] + ' 수업은 몇 시간인가요?',
           visual: {
             type: 'data-table',
             title: '우리 반 요일별 수업 수',
@@ -839,7 +820,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '응용 · 결과 변동',
           prompt: '조사한 뒤에 전학생 <b>' + add + '명</b>이 모두 <b>' + th.items[second] + '</b>을 골랐습니다. 전학생을 포함한 뒤 가장 많은 학생이 좋아하는 항목은 무엇인가요?',
-          speechText: '전학생 ' + add + '명이 모두 ' + th.items[second] + '을 고르면 가장 많은 항목은 무엇이 될까요?',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -884,7 +864,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           sourceTag: '응용 · 그래프 해석',
           prompt: '그래프를 보고 <b>바르게 설명한 것</b>을 고르세요.',
-          speechText: '그래프를 보고 바르게 설명한 문장을 골라 보세요.',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -923,7 +902,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           sourceTag: '익힘 79쪽 응용',
           prompt: '놀이터에 놀이기구를 2가지 설치하려고 합니다. 그래프를 보고 <b>가장 많이 원하는 것</b>과 <b>두 번째로 많이 원하는 것</b>을 차례대로 바르게 고른 것은 어느 것인가요?',
-          speechText: '그래프를 보고 첫 번째와 두 번째로 많이 원하는 놀이기구를 차례대로 고르세요.',
           visual: {
             type: 'dot-graph',
             title: '2학년이 원하는 놀이기구',
@@ -968,7 +946,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l2',
           sourceTag: '응용 · 빈칸 채워 순위',
           prompt: '표의 빈칸(□)을 먼저 구한 뒤, 학생들이 <b>두 번째로 많이</b> 좋아하는 항목을 고르세요.',
-          speechText: '표의 빈칸을 채우고 두 번째로 많은 항목을 골라 보세요.',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -1011,7 +988,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           sourceTag: '응용 · 묶음 비교',
           prompt: '표를 보고 <b>' + bigPair + '</b>을 좋아하는 학생 수의 합은 <b>' + smlPair + '</b>을 좋아하는 학생 수의 합보다 몇 명 더 많은가요?',
-          speechText: bigPair + '의 합은 ' + smlPair + '의 합보다 몇 명 더 많은가요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -1052,7 +1028,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l3',
           sourceTag: '응용 · 그래프 완성',
           prompt: '우리 반 학생 <b>모두 ' + total + '명</b>을 조사하여 그린 그래프입니다. 아직 그리지 못한 <b>' + th.items[hideIdx] + '</b> 칸에는 ○를 몇 개 그려야 할까요?',
-          speechText: '전체 ' + total + '명을 조사한 그래프에서 비어 있는 ' + th.items[hideIdx] + ' 칸에 동그라미를 몇 개 그려야 할까요?',
           visual: {
             type: 'dot-graph',
             title: th.title + ' (전체 ' + total + '명)',
@@ -1091,7 +1066,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           sourceTag: '응용 · 계획 세우기',
           prompt: '표를 보고 <b>' + th.items[targetIdx] + '</b>을 좋아하는 학생들에게 ' + th.items[targetIdx] + '을 한 사람당 <b>' + perStudent + '개씩</b> 나누어 주려고 합니다. ' + th.items[targetIdx] + '은 모두 몇 개 필요할까요?',
-          speechText: th.items[targetIdx] + '을 좋아하는 학생들에게 한 명당 ' + perStudent + '개씩 주려면 모두 몇 개 필요할까요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -1131,7 +1105,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           sourceTag: '익힘 78쪽 응용',
           prompt: '좋아하는 붕어빵 종류를 조사한 표입니다. 붕어빵 가게 주인이 <b>가장 많은 학생이 좋아하는 붕어빵</b>을 조사한 수보다 <b>' + extra + '개 더 여유 있게</b> 구우려면 몇 개를 구워야 할까요?',
-          speechText: '가장 많은 학생이 좋아하는 붕어빵을 조사한 수보다 ' + extra + '개 더 구우려면 몇 개를 구워야 할까요?',
           visual: {
             type: 'data-table',
             title: '좋아하는 붕어빵별 학생 수',
@@ -1172,7 +1145,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '익힘 77쪽 응용',
           prompt: '학급 티셔츠 색깔을 정하기 위해 조사한 표입니다. 가장 많은 학생이 고른 <b>주황색</b>을 좋아하는 학생은 <b>나머지 세 색깔을 모두 합친 학생 수</b>보다 몇 명 더 많은가요?',
-          speechText: '주황색을 고른 학생은 나머지 세 색깔을 합친 학생 수보다 몇 명 더 많은가요?',
           visual: {
             type: 'data-table',
             title: '학급 티셔츠 색깔 조사',
@@ -1221,7 +1193,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '★심화 · 빈 표 복원',
           prompt: '표와 단서를 보고 <b>' + th.items[2] + '</b>(★)을 좋아하는 학생은 몇 명인지 구해 보세요.',
-          speechText: '표의 빈칸과 단서를 보고 ' + th.items[2] + '을 좋아하는 학생은 몇 명인지 구해 보세요.',
           visual: {
             type: 'data-table',
             title: th.title + ' (단서: ' + th.items[2] + '은 ' + th.items[3] + '보다 ' + diff + '명 더 많음)',
@@ -1269,7 +1240,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '★심화 · 조건 추론',
           prompt: '다음 단서를 모두 읽고, <b>' + th.items[3] + '</b>을 좋아하는 학생은 몇 명인지 구해 보세요.',
-          speechText: '네 가지 단서를 읽고 ' + th.items[3] + '을 좋아하는 학생 수를 구해 보세요.',
           visual: {
             type: 'clue-box',
             title: th.title + ' 조사 단서',
@@ -1311,7 +1281,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '★심화 · 같은 수 추론',
           prompt: '조사한 학생은 모두 <b>' + total + '명</b>이고, <b>' + th.items[2] + '</b>과 <b>' + th.items[3] + '</b>을 좋아하는 학생 수는 <b>서로 같습니다</b>. ' + th.items[2] + '을 좋아하는 학생은 몇 명인가요?',
-          speechText: th.items[2] + '과 ' + th.items[3] + '의 학생 수가 같고 전체가 ' + total + '명일 때 ' + th.items[2] + '은 몇 명인가요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -1356,7 +1325,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           sourceTag: '★심화 · 중복 조사 찾기',
           prompt: '우리 반 학생은 모두 <b>' + realClass + '명</b>이며 한 사람당 <b>1번씩만</b> 손을 들어 조사하기로 했습니다. 그런데 그래프를 모두 세어 보니 합계가 맞지 않습니다. 잘못해서 <b>2번 손을 든 학생</b>은 모두 몇 명인가요?',
-          speechText: '우리 반은 ' + realClass + '명인데 그래프의 동그라미가 더 많다면 2번 손을 든 학생은 몇 명인가요?',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -1397,7 +1365,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '★심화 · 같아지게 옮기기',
           prompt: '그래프에서 <b>' + th.items[0] + '</b>을 고른 학생 중 몇 명이 <b>' + th.items[1] + '</b>으로 마음을 바꾸면, ' + th.items[0] + '과 ' + th.items[1] + '의 학생 수가 <b>똑같아질까요</b>?',
-          speechText: th.items[0] + '에서 몇 명이 ' + th.items[1] + '으로 옮기면 두 항목의 수가 같아질까요?',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -1440,7 +1407,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           sourceTag: '★심화 · 두 반 합치기',
           prompt: '1반과 2반의 조사 결과를 합쳤을 때 <b>가장 많은</b> 학생이 좋아하는 과일은 무엇인가요?',
-          speechText: '1반과 2반의 조사 결과를 합쳤을 때 가장 많은 학생이 좋아하는 과일은 무엇인가요?',
           visual: {
             type: 'info-table',
             headers: ['반'].concat(th.items),
@@ -1480,7 +1446,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '★심화 · 역전 최소 인원',
           prompt: '그래프에서 가장 적은 <b>' + th.items[last] + '</b>이 <b>가장 많은 항목</b>이 되려면, 아직 조사하지 않은 학생 중 <b>적어도 몇 명</b>이 ' + th.items[last] + '을 골라야 할까요?',
-          speechText: th.items[last] + '이 가장 많은 항목이 되려면 적어도 몇 명이 더 골라야 할까요?',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -1521,7 +1486,6 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l1',
           sourceTag: '익힘 71쪽 심화',
           prompt: '모둠이 가지고 있는 연결 모형을 색깔별로 정리한 표입니다. 연결 모형을 모두 합친 뒤 <b>5개씩</b> 딱 떨어지게 묶으려면 연결 모형이 <b>적어도 몇 개 더</b> 필요할까요?',
-          speechText: '색깔별 연결 모형을 모두 합쳐 5개씩 남김없이 묶으려면 적어도 몇 개가 더 필요할까요?',
           visual: {
             type: 'data-table',
             title: '색깔별 연결 모형 수',

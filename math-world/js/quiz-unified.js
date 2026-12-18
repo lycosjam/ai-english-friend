@@ -73,19 +73,12 @@
     }
   }
 
-  let _fbSeqToken = 0;
-  let _fbSpeakTimer = null;
-  let _fbWatchTimer = null;
-
   function isMuted() {
     const s = WorldApp.state && WorldApp.state.get && WorldApp.state.get().settings;
     return !!(s && s.muted);
   }
 
   function stopAllTts() {
-    _fbSeqToken += 1;
-    if (_fbSpeakTimer) { clearTimeout(_fbSpeakTimer); _fbSpeakTimer = null; }
-    if (_fbWatchTimer) { clearTimeout(_fbWatchTimer); _fbWatchTimer = null; }
     if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.stopSpeech === 'function') {
       try { WorldApp.pokemonDex.stopSpeech(); } catch (_) {}
     }

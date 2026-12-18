@@ -46,7 +46,6 @@
             fp: 'u1_m1000_d_' + a,
             sourceTag: '교과서 기본',
             prompt: '<b>1000</b>은 <b>' + a + '</b>보다 얼마만큼 더 큰 수인가요?',
-            speechText: '천은 ' + ko.readNumber(a) + '보다 얼마만큼 더 큰 수인가요?',
             visual: {
               type: 'formula-card',
               html: a + ' 보다 <span class="inline-blank"></span> 만큼 더 큰 수 = <b>1000</b>'
@@ -67,7 +66,6 @@
           fp: 'u1_m1000_a_' + a,
           sourceTag: '교과서 기본',
           prompt: '<b>' + a + '</b>보다 <b>' + diff + '</b>만큼 더 큰 수는 얼마인가요?',
-          speechText: ko.readNumber(a) + '보다 ' + ko.readNumber(diff) + '만큼 더 큰 수는 얼마인가요?',
           visual: {
             type: 'formula-card',
             html: '<b>' + a + '</b> 보다 <b>' + diff + '</b> 만큼 더 큰 수 = <span class="inline-blank"></span>'
@@ -107,7 +105,6 @@
             fp: 'u1_th_read_' + k,
             sourceTag: '교과서 기본',
             prompt: '1000이 <b>' + k + '</b>개인 수를 바르게 읽은 것은 어느 것인가요?',
-            speechText: '천이 ' + k + '개인 수를 바르게 읽은 것은 어느 것인가요?',
             visual: { type: 'base10-4digit', th: k, h: 0, t: 0, o: 0, hideEmpty: true },
             inputType: 'choice',
             choices: choices,
@@ -126,7 +123,6 @@
           fp: 'u1_th_write_' + k,
           sourceTag: '교과서 기본',
           prompt: '1000이 <b>' + k + '</b>개인 수를 숫자로 써 보세요.',
-          speechText: '천이 ' + k + '개인 수를 숫자로 써 보세요.',
           visual: { type: 'base10-4digit', th: k, h: 0, t: 0, o: 0, hideEmpty: true },
           inputType: 'keypad',
           answer: String(val),
@@ -158,7 +154,6 @@
           fp: 'u1_b10_' + num,
           sourceTag: '교과서 기본',
           prompt: '수 모형이 나타내는 네 자리 수는 얼마인가요?',
-          speechText: '수 모형이 나타내는 네 자리 수는 얼마인가요?',
           visual: { type: 'base10-4digit', th: th, h: h, t: t, o: o },
           inputType: 'keypad',
           answer: String(num),
@@ -191,7 +186,6 @@
           fp: 'u1_k2n_' + num,
           sourceTag: '교과서 기본',
           prompt: '다음 수를 숫자로 써 보세요.<br><span class="prompt-hi">‘' + word + '’</span>',
-          speechText: word + ', 이 수를 숫자로 써 보세요.',
           visual: {
             type: 'place-table',
             rows: [{ digits: ['?', '?', '?', '?'] }]
@@ -226,7 +220,6 @@
           fp: 'u1_pdig_' + num + '_' + pIdx,
           sourceTag: '교과서 기본',
           prompt: '네 자리 수 <b>' + num + '</b>에서 <b>' + places[pIdx] + ' 숫자</b>는 얼마인가요?',
-          speechText: '네 자리 수 ' + ko.readNumber(num) + '에서 ' + places[pIdx] + ' 숫자는 얼마인가요?',
           visual: {
             type: 'place-table',
             rows: [{ digits: [String(digits[0]), String(digits[1]), String(digits[2]), String(digits[3])] }]
@@ -264,7 +257,6 @@
           fp: 'u1_skip1_' + start + '_' + step + '_' + blankIdx,
           sourceTag: '교과서 기본',
           prompt: '<b>' + step + '</b>씩 뛰어 세었습니다. □ 안에 알맞은 수는 얼마인가요?',
-          speechText: ko.readNumber(step) + '씩 뛰어 세었습니다. 네모 안에 알맞은 수는 얼마인가요?',
           visual: {
             type: 'skip-train',
             items: seq.map(function (v, idx) { return idx === blankIdx ? { blank: true } : { val: String(v) }; })
@@ -300,7 +292,6 @@
           fp: 'u1_cbun_' + th + '_' + h,
           sourceTag: '수학익힘 유형',
           prompt: '1000 모형이 <b>' + th + '개</b>, 100 모형이 <b>' + h + '개</b> 있습니다. 모두 얼마일까요?',
-          speechText: '천 모형이 ' + th + '개, 백 모형이 ' + h + '개 있습니다. 모두 얼마일까요?',
           visual: {
             type: 'info-table',
             headers: ['1000 모형', '100 모형', '나타내는 수'],
@@ -338,7 +329,6 @@
           fp: 'u1_znum_' + num,
           sourceTag: '수학익힘 유형',
           prompt: '빈자리에 0을 빠뜨리지 않고 숫자로 써 보세요.<br><span class="prompt-hi">‘' + word + '’</span>',
-          speechText: word + ', 이 수를 빈자리에 영을 빠뜨리지 않고 숫자로 써 보세요.',
           visual: {
             type: 'place-table',
             rows: [{ digits: ['?', '?', '?', '?'] }]
@@ -378,7 +368,6 @@
           fp: 'u1_pval_' + num + '_' + pIdx,
           sourceTag: '수학익힘 유형',
           prompt: '다음 수에서 밑줄 친 숫자 <b>' + targetDigit + '</b>' + ko.j(targetDigit, '이/가') + ' 나타내는 값은 얼마인가요?',
-          speechText: ko.readNumber(num) + '에서 숫자 ' + targetDigit + ko.j(targetDigit, '이/가') + ' 나타내는 값은 얼마인가요?',
           visual: {
             type: 'formula-card',
             html: '<span class="prompt-big-num">' + highlighted + '</span>'
@@ -419,7 +408,6 @@
           fp: 'u1_exp_' + num + '_' + hideIdx,
           sourceTag: '수학익힘 유형',
           prompt: '□ 안에 알맞은 수를 써넣으세요.',
-          speechText: ko.readNumber(num) + '을 각 자리 값의 합으로 나타냈을 때 네모 안에 알맞은 수는 얼마인가요?',
           visual: { type: 'formula-card', html: '<b>' + num + '</b> = ' + expr },
           inputType: 'keypad',
           answer: String(ans),
@@ -461,7 +449,6 @@
           fp: 'u1_skipb_' + start + '_' + step + '_' + blankIdx,
           sourceTag: '수학익힘 유형',
           prompt: '<b>' + step + '</b>씩 뛰어 세었습니다. 자리 바뀜에 주의하여 □ 안에 알맞은 수를 쓰세요.',
-          speechText: ko.readNumber(step) + '씩 뛰어 세었습니다. 네모 안에 알맞은 수를 써 보세요.',
           visual: {
             type: 'skip-train',
             items: seq.map(function (v, idx) { return idx === blankIdx ? { blank: true } : { val: String(v) }; })
@@ -513,7 +500,6 @@
           fp: 'u1_cmp_' + a + '_' + b,
           sourceTag: '수학익힘 유형',
           prompt: '두 수의 크기를 비교하여 ○ 안에 <b>&gt;</b> 또는 <b>&lt;</b>를 알맞게 넣으세요.',
-          speechText: ko.readNumber(a) + ko.j(a, '과/와') + ' ' + ko.readNumber(b) + '의 크기를 비교해 보세요.',
           visual: { type: 'compare-box', left: String(a), right: String(b) },
           inputType: 'compare',
           choices: ['>', '<'],
@@ -551,7 +537,6 @@
           fp: 'u1_mm4_' + (askMax ? 'max' : 'min') + '_' + nums.join('_'),
           sourceTag: '수학익힘 유형',
           prompt: '다음 네 수 중에서 <b>가장 ' + (askMax ? '큰' : '작은') + ' 수</b>를 찾아보세요.',
-          speechText: '다음 네 수 중에서 가장 ' + (askMax ? '큰' : '작은') + ' 수를 찾아보세요.',
           visual: { type: 'digit-cards', cards: shuffled.map(String) },
           inputType: 'choice',
           choices: shuffled.map(String),
@@ -586,7 +571,6 @@
           fp: 'u1_mon_' + b1000 + '_' + c100 + '_' + c10,
           sourceTag: '응용 문장제',
           prompt: name + ko.j(name, '이가/가') + ' 저금통에서 꺼낸 돈입니다. ' + name + ko.j(name, '이가/가') + ' 가진 돈은 모두 얼마인가요?',
-          speechText: name + ko.j(name, '이가/가') + ' 저금통에서 꺼낸 돈은 모두 얼마인가요?',
           visual: { type: 'coin-bill-set', b1000: b1000, c100: c100, c10: c10 },
           inputType: 'keypad',
           answer: String(total),
@@ -624,7 +608,6 @@
           fp: 'u1_bskip_' + start + '_' + step + '_' + times,
           sourceTag: '응용 문장제',
           prompt: name + ko.j(name, '은/는') + ' <b>' + start + '</b>에서 출발하여 <b>' + step + '씩 거꾸로 ' + times + '번</b> 뛰어 세었습니다. 도착한 수는 얼마인가요?',
-          speechText: name + ko.j(name, '은/는') + ' ' + ko.readNumber(start) + '에서 출발하여 ' + ko.readNumber(step) + '씩 거꾸로 ' + times + '번 뛰어 세었습니다. 도착한 수는 얼마인가요?',
           visual: {
             type: 'skip-train',
             items: [{ val: String(start), hi: true }, { val: String(start - step) }, { val: '···' }, { blank: true }]
@@ -663,7 +646,6 @@
           fp: 'u1_nlf_' + start + '_' + step + '_' + targetIdx,
           sourceTag: '응용 도판',
           prompt: '수직선에서 눈금 한 칸이 나타내는 크기를 찾아 <b>㉠</b>에 알맞은 수를 써넣으세요.',
-          speechText: '수직선에서 눈금 한 칸이 나타내는 크기를 찾아 기역에 알맞은 수를 써넣으세요.',
           visual: {
             type: 'number-line',
             ticks: vals.map(function (v, idx) {
@@ -709,7 +691,6 @@
           fp: 'u1_rid3_' + num,
           sourceTag: '응용 추론',
           prompt: '다음 설명을 모두 만족하는 네 자리 수는 얼마인가요?',
-          speechText: '설명을 모두 만족하는 네 자리 수는 얼마인가요? 천의 자리 숫자는 ' + th + ', 백의 자리 숫자는 ' + h + ', 십의 자리 숫자는 ' + t + ', 일의 자리 숫자는 ' + o + '에 해당하는 단서를 확인해 보세요.',
           visual: { type: 'clue-box', title: '어떤 네 자리 수일까요?', clues: rng.shuffle(clues) },
           inputType: 'keypad',
           answer: String(num),
@@ -752,7 +733,6 @@
           fp: 'u1_sdig_' + num + '_' + mode,
           sourceTag: '응용 추론',
           prompt: '네 자리 수 <b>' + num + '</b>에서 ' + pBig + ' 숫자 <b>' + d + '</b>' + ko.j(d, '이/가') + ' 나타내는 값은 ' + pSmall + ' 숫자 <b>' + d + '</b>' + ko.j(d, '이/가') + ' 나타내는 값의 <b>몇 배</b>인가요?',
-          speechText: ko.readNumber(num) + '에서 ' + pBig + ' 숫자 ' + d + ko.j(d, '이/가') + ' 나타내는 값은 ' + pSmall + ' 숫자 ' + d + ko.j(d, '이/가') + ' 나타내는 값의 몇 배인가요?',
           visual: { type: 'place-table', rows: [{ digits: String(num).split('') }] },
           inputType: 'choice',
           choices: ['10배', '100배', '1000배', '2배'],
@@ -785,7 +765,6 @@
           fp: 'u1_g2d_' + r0c0,
           sourceTag: '수학익힘 응용',
           prompt: '오른쪽(➡️)으로 <b>100씩</b>, 아래쪽(⬇️)으로 <b>1000씩</b> 뛰어 센 표입니다. <b>★</b>에 알맞은 수는 얼마인가요?',
-          speechText: '오른쪽으로 백씩, 아래쪽으로 천씩 뛰어 센 표입니다. 별에 알맞은 수는 얼마인가요?',
           visual: {
             type: 'skip-grid-2d',
             hintRow: '100씩 커져요',
@@ -832,7 +811,6 @@
           fp: 'u1_czmm_' + (askMin ? 'min' : 'max') + '_' + asc.join(''),
           sourceTag: '사고력 심화',
           prompt: '다음 4장의 수 카드를 <b>한 번씩만</b> 모두 사용하여 만들 수 있는 <b>가장 ' + (askMin ? '작은' : '큰') + ' 네 자리 수</b>는 얼마인가요?',
-          speechText: '다음 4장의 수 카드를 한 번씩만 모두 사용하여 만들 수 있는 가장 ' + (askMin ? '작은' : '큰') + ' 네 자리 수는 얼마인가요?',
           visual: { type: 'digit-cards', cards: cards },
           inputType: 'keypad',
           answer: String(ans),
@@ -872,7 +850,6 @@
           fp: 'u1_csec_' + (askBig ? 'big' : 'sml') + '_' + asc.join(''),
           sourceTag: '사고력 심화',
           prompt: '4장의 수 카드를 한 번씩만 모두 사용하여 만들 수 있는 네 자리 수 중 <b>두 번째로 ' + (askBig ? '큰' : '작은') + ' 수</b>는 얼마인가요?',
-          speechText: '4장의 수 카드를 한 번씩만 모두 사용하여 만들 수 있는 네 자리 수 중 두 번째로 ' + (askBig ? '큰' : '작은') + ' 수는 얼마인가요?',
           visual: { type: 'digit-cards', cards: rng.shuffle(digits) },
           inputType: 'keypad',
           answer: String(ans),
@@ -919,7 +896,6 @@
             fp: 'u1_ineq_th_' + base + '_' + tailL + '_' + tailR + '_' + askCount,
             sourceTag: '사고력 심화',
             prompt: promptAsk,
-            speechText: promptAsk.replace(/<[^>]+>/g, ''),
             visual: { type: 'formula-card', html: leftHTML },
             inputType: 'keypad',
             answer: ans,
@@ -947,7 +923,6 @@
             fp: 'u1_ineq_h_' + th + '_' + h + '_' + tL + '_' + tR + '_' + askCount,
             sourceTag: '사고력 심화',
             prompt: promptAsk,
-            speechText: promptAsk.replace(/<[^>]+>/g, ''),
             visual: { type: 'formula-card', html: leftHTML },
             inputType: 'keypad',
             answer: ans,
@@ -990,7 +965,6 @@
           fp: 'u1_rchain_' + num,
           sourceTag: '사고력 심화',
           prompt: '네 가지 조건을 모두 만족하는 네 자리 수를 구해 보세요.',
-          speechText: '네 가지 조건을 모두 만족하는 네 자리 수를 구해 보세요.',
           visual: { type: 'clue-box', title: '탐정 조건 카드', clues: clues },
           inputType: 'keypad',
           answer: String(num),
@@ -1023,7 +997,6 @@
           fp: 'u1_creg_' + b1000 + '_' + c100 + '_' + c10,
           sourceTag: '사고력 심화',
           prompt: name + ko.j(name, '은/는') + ' <b>1000원 지폐 ' + b1000 + '장</b>, <b>100원 동전 ' + c100 + '개</b>, <b>10원 동전 ' + c10 + '개</b>를 가지고 있습니다. 모두 얼마일까요?',
-          speechText: name + ko.j(name, '은/는') + ' 천원 지폐 ' + b1000 + '장, 백원 동전 ' + c100 + '개, 십원 동전 ' + c10 + '개를 가지고 있습니다. 모두 얼마일까요?',
           visual: {
             type: 'info-table',
             headers: ['1000원 지폐', '100원 동전', '10원 동전'],
@@ -1063,7 +1036,6 @@
           fp: 'u1_djump_' + start + '_' + aTimes + '_' + bTimes + '_' + backB,
           sourceTag: '사고력 심화',
           prompt: name + ko.j(name, '은/는') + ' <b>' + start + '</b>에서 <b>100씩 ' + aTimes + '번</b> 뛰어 센 다음, 그 수에서 다시 <b>10씩 ' + (backB ? '거꾸로 ' : '') + bTimes + '번</b> 뛰어 세었습니다. 마지막 수는 얼마인가요?',
-          speechText: name + ko.j(name, '은/는') + ' ' + ko.readNumber(start) + '에서 백씩 ' + aTimes + '번 뛰어 센 다음, 다시 십씩 ' + (backB ? '거꾸로 ' : '') + bTimes + '번 뛰어 세었습니다. 마지막 수는 얼마인가요?',
           visual: {
             type: 'formula-card',
             html: '<b>' + start + '</b> ➜ (100씩 ' + aTimes + '번) ➜ ★ ➜ (10씩 ' + (backB ? '거꾸로 ' : '') + bTimes + '번) ➜ <span class="inline-blank sm"></span>'
@@ -1105,7 +1077,6 @@
           fp: 'u1_cfix_' + pIdx + '_' + fixedDigit + '_' + askMax + '_' + rest.join(''),
           sourceTag: '사고력 심화',
           prompt: '4장의 수 카드를 한 번씩만 모두 사용하여 <b>' + pName + ' 숫자가 ' + fixedDigit + '인</b> 네 자리 수 중 <b>가장 ' + (askMax ? '큰' : '작은') + ' 수</b>를 구해 보세요.',
-          speechText: '4장의 수 카드를 한 번씩만 모두 사용하여 ' + pName + ' 숫자가 ' + fixedDigit + '인 네 자리 수 중 가장 ' + (askMax ? '큰' : '작은') + ' 수를 구해 보세요.',
           visual: { type: 'digit-cards', cards: rng.shuffle(digits) },
           inputType: 'keypad',
           answer: String(ans),
@@ -1139,7 +1110,6 @@
             fp: 'u1_l1_nh_' + have,
             sourceTag: '교과서 기본',
             prompt: '100 모형이 <b>' + have + '개</b> 있습니다. <b>1000</b>이 되려면 100 모형이 몇 개 더 있어야 할까요?',
-            speechText: '백 모형이 ' + have + '개 있습니다. 천이 되려면 백 모형이 몇 개 더 있어야 할까요?',
             visual: { type: 'base10-4digit', th: 0, h: have, t: 0, o: 0, hideEmpty: true },
             inputType: 'keypad',
             answer: String(need),
@@ -1165,7 +1135,6 @@
             fp: 'u1_l1_m1_' + p.a,
             sourceTag: '교과서 기본',
             prompt: '<b>' + p.a + '</b>보다 <b>' + p.step + '</b>만큼 더 큰 수는 얼마인가요?',
-            speechText: ko.readNumber(p.a) + '보다 ' + ko.readNumber(p.step) + '만큼 더 큰 수는 얼마인가요?',
             visual: { type: 'formula-card', html: '<b>' + p.a + '</b> + <b>' + p.step + '</b> = <span class="inline-blank"></span>' },
             inputType: 'keypad',
             answer: '1000',
@@ -1184,7 +1153,6 @@
           fp: 'u1_l1_r1000_' + askChoices.join(''),
           sourceTag: '교과서 기본',
           prompt: '100이 <b>10개</b>인 수 <b>1000</b>은 어떻게 읽나요?',
-          speechText: '백이 열 개인 수 1000은 어떻게 읽나요?',
           visual: { type: 'base10-4digit', th: 1, h: 0, t: 0, o: 0, hideEmpty: true },
           inputType: 'choice',
           choices: askChoices,
@@ -1226,7 +1194,6 @@
           fp: 'u1_l1_sk_' + mode + '_' + blankIdx,
           sourceTag: '수학익힘 유형',
           prompt: '규칙을 찾아 뛰어 세었습니다. □ 안에 알맞은 수를 써넣으세요.',
-          speechText: '규칙을 찾아 뛰어 세었습니다. 네모 안에 알맞은 수를 써넣으세요.',
           visual: {
             type: 'skip-train',
             items: seq.map(function (v, idx) { return idx === blankIdx ? { blank: true } : { val: String(v) }; })
@@ -1262,7 +1229,6 @@
           fp: 'u1_l1_nhc_' + have + '_' + askWon,
           sourceTag: '수학익힘 유형',
           prompt: name + ko.j(name, '은/는') + ' 100원 동전을 <b>' + have + '개</b> 가지고 있습니다. <b>1000원</b>짜리 공책을 사려면 ' + (askWon ? '<b>얼마</b>가 더 필요할까요?' : '100원 동전이 <b>몇 개</b> 더 필요할까요?'),
-          speechText: name + ko.j(name, '은/는') + ' 백원 동전을 ' + have + '개 가지고 있습니다. 천원짜리 공책을 사려면 ' + (askWon ? '얼마가 더 필요할까요?' : '백원 동전이 몇 개 더 필요할까요?'),
           visual: { type: 'coin-bill-set', b1000: 0, c100: have, c10: 0 },
           inputType: 'keypad',
           answer: String(ans),
@@ -1299,7 +1265,6 @@
           fp: 'u1_l1_c1k_' + c100 + '_' + c10 + '_' + askWon,
           sourceTag: '응용 문장제',
           prompt: name + ko.j(name, '은/는') + ' <b>100원 동전 ' + c100 + '개</b>와 <b>10원 동전 ' + c10 + '개</b>를 가지고 있습니다. <b>1000원</b>짜리 필통을 사려면 ' + (askWon ? '얼마가 더 필요할까요?' : '100원 동전이 몇 개 더 필요할까요?'),
-          speechText: name + ko.j(name, '은/는') + ' 백원 동전 ' + c100 + '개와 십원 동전 ' + c10 + '개를 가지고 있습니다. 천원짜리 필통을 사려면 ' + (askWon ? '얼마가 더 필요할까요?' : '백원 동전이 몇 개 더 필요할까요?'),
           visual: {
             type: 'info-table',
             headers: ['100원 동전', '10원 동전', '필통 가격'],
@@ -1337,7 +1302,6 @@
           fp: 'u1_l1_skst_' + start + '_' + step,
           sourceTag: '응용 문장제',
           prompt: name + ko.j(name, '은/는') + ' <b>' + start + '</b>에서 출발하여 <b>' + step + '씩</b> 뛰어 세어 <b>1000</b>에 도착했습니다. 모두 몇 번 뛰어 세었을까요?',
-          speechText: name + ko.j(name, '은/는') + ' ' + ko.readNumber(start) + '에서 출발하여 ' + ko.readNumber(step) + '씩 뛰어 세어 천에 도착했습니다. 모두 몇 번 뛰어 세었을까요?',
           visual: {
             type: 'skip-train',
             items: [{ val: String(start) }, { val: String(start + step) }, { val: '···' }, { val: '1000', hi: true }]
@@ -1374,7 +1338,6 @@
           fp: 'u1_l1_rev_' + a + '_' + b,
           sourceTag: '사고력 심화',
           prompt: name + ko.j(name, '이가/가') + ' 어떤 수에서 <b>100씩 ' + a + '번</b> 뛰어 센 다음, 다시 <b>10씩 ' + b + '번</b> 뛰어 세었더니 <b>1000</b>이 되었습니다. 처음 어떤 수는 얼마인가요?',
-          speechText: name + ko.j(name, '이가/가') + ' 어떤 수에서 백씩 ' + a + '번 뛰어 센 다음, 다시 십씩 ' + b + '번 뛰어 세었더니 천이 되었습니다. 처음 어떤 수는 얼마인가요?',
           visual: {
             type: 'formula-card',
             html: '<span class="inline-blank sm"></span> ➜ (100씩 ' + a + '번) ➜ ★ ➜ (10씩 ' + b + '번) ➜ <b>1000</b>'
@@ -1412,7 +1375,6 @@
           fp: 'u1_l1_reg1k_' + c100 + '_' + c10,
           sourceTag: '사고력 심화',
           prompt: name + ko.j(name, '은/는') + ' <b>100원 동전 ' + c100 + '개</b>와 <b>10원 동전 ' + c10 + '개</b>를 가지고 있습니다. <b>1000원</b>이 되려면 <b>10원 동전</b>이 몇 개 더 필요할까요?',
-          speechText: name + ko.j(name, '은/는') + ' 백원 동전 ' + c100 + '개와 십원 동전 ' + c10 + '개를 가지고 있습니다. 천원이 되려면 십원 동전이 몇 개 더 필요할까요?',
           visual: {
             type: 'info-table',
             headers: ['100원 동전', '10원 동전', '목표 금액'],
@@ -1449,7 +1411,6 @@
             fp: 'u1_l2_hm_' + k,
             sourceTag: '교과서 기본',
             prompt: '<b>' + val + '</b>은 1000이 몇 개인 수인가요?',
-            speechText: ko.readNumber(val) + '은 천이 몇 개인 수인가요?',
             visual: { type: 'formula-card', html: '<b>' + val + '</b> = 1000이 <span class="inline-blank sm"></span> 개' },
             inputType: 'keypad',
             answer: String(k),
@@ -1470,7 +1431,6 @@
             fp: 'u1_l2_w2n_' + k,
             sourceTag: '교과서 기본',
             prompt: '다음 수를 숫자로 써 보세요.<br><span class="prompt-hi">‘' + word + '’</span>',
-            speechText: word + ', 이 수를 숫자로 써 보세요.',
             visual: { type: 'place-table', rows: [{ digits: ['?', '0', '0', '0'] }] },
             inputType: 'keypad',
             answer: String(val),
@@ -1490,7 +1450,6 @@
           fp: 'u1_l2_nxt_' + startK,
           sourceTag: '교과서 기본',
           prompt: '<b>' + (startK * 1000) + '</b>보다 <b>1000</b>만큼 더 큰 수는 얼마인가요?',
-          speechText: ko.readNumber(startK * 1000) + '보다 천만큼 더 큰 수는 얼마인가요?',
           visual: { type: 'skip-train', items: [{ val: String(startK * 1000) }, { blank: true }] },
           inputType: 'keypad',
           answer: String(ans),
@@ -1521,7 +1480,6 @@
             fp: 'u1_l2_h2t_a_' + k,
             sourceTag: '수학익힘 유형',
             prompt: '<b>' + (k * 1000) + '</b>은 <b>100</b>이 몇 개인 수인가요?',
-            speechText: ko.readNumber(k * 1000) + '은 백이 몇 개인 수인가요?',
             visual: { type: 'formula-card', html: '<b>' + (k * 1000) + '</b> = 100이 <span class="inline-blank sm"></span> 개' },
             inputType: 'keypad',
             answer: String(ans),
@@ -1541,7 +1499,6 @@
           fp: 'u1_l2_h2t_b_' + k,
           sourceTag: '수학익힘 유형',
           prompt: '<b>100</b>이 <b>' + (k * 10) + '개</b>인 수는 얼마인가요?',
-          speechText: '백이 ' + (k * 10) + '개인 수는 얼마인가요?',
           visual: { type: 'formula-card', html: '100이 <b>' + (k * 10) + '</b>개 = <span class="inline-blank"></span>' },
           inputType: 'keypad',
           answer: String(ans),
@@ -1572,7 +1529,6 @@
           fp: 'u1_l2_mth_' + a + '_' + b,
           sourceTag: '응용 문장제',
           prompt: pair[0] + ko.j(pair[0], '은/는') + ' <b>1000원 지폐 ' + a + '장</b>, ' + pair[1] + ko.j(pair[1], '은/는') + ' <b>100원 동전 ' + (b * 10) + '개</b>를 가지고 있습니다. 두 친구가 가진 돈은 모두 얼마인가요?',
-          speechText: pair[0] + ko.j(pair[0], '은/는') + ' 천원 지폐 ' + a + '장, ' + pair[1] + ko.j(pair[1], '은/는') + ' 백원 동전 ' + (b * 10) + '개를 가지고 있습니다. 두 친구가 가진 돈은 모두 얼마인가요?',
           visual: {
             type: 'info-table',
             headers: ['이름', '가진 돈'],
@@ -1614,7 +1570,6 @@
           fp: 'u1_l2_skth_' + startK + '_' + times + '_' + back,
           sourceTag: '응용 문장제',
           prompt: name + ko.j(name, '은/는') + ' <b>' + start + '</b>에서 출발하여 <b>1000씩 ' + (back ? '거꾸로 ' : '') + times + '번</b> 뛰어 세었습니다. 도착한 수는 얼마인가요?',
-          speechText: name + ko.j(name, '은/는') + ' ' + ko.readNumber(start) + '에서 출발하여 천씩 ' + (back ? '거꾸로 ' : '') + times + '번 뛰어 세었습니다. 도착한 수는 얼마인가요?',
           visual: {
             type: 'skip-train',
             items: [{ val: String(start), hi: true }, { val: String(back ? start - 1000 : start + 1000) }, { val: '···' }, { blank: true }]
@@ -1653,7 +1608,6 @@
           fp: 'u1_l2_excmp_' + a + '_' + b + '_' + tot2K,
           sourceTag: '사고력 심화',
           prompt: pair[0] + ko.j(pair[0], '은/는') + ' <b>1000원 지폐 ' + a + '장과 100원 동전 ' + (b * 10) + '개</b>, ' + pair[1] + ko.j(pair[1], '은/는') + ' <b>100원 동전 ' + (tot2K * 10) + '개</b>를 가지고 있습니다. 더 많이 가진 친구는 다른 친구보다 <b>얼마 더 많이</b> 가지고 있을까요?',
-          speechText: pair[0] + ko.j(pair[0], '은/는') + ' 천원 지폐 ' + a + '장과 백원 동전 ' + (b * 10) + '개, ' + pair[1] + ko.j(pair[1], '은/는') + ' 백원 동전 ' + (tot2K * 10) + '개를 가지고 있습니다. 더 많이 가진 친구는 얼마 더 많이 가지고 있을까요?',
           visual: {
             type: 'info-table',
             headers: ['이름', '가진 돈'],
@@ -1695,7 +1649,6 @@
           fp: 'u1_l3_b10z_' + num,
           sourceTag: '수학익힘 유형',
           prompt: '수 모형이 나타내는 네 자리 수를 빈자리에 <b>0</b>을 빠뜨리지 않고 써 보세요.',
-          speechText: '수 모형이 나타내는 네 자리 수를 빈자리에 영을 빠뜨리지 않고 써 보세요.',
           visual: { type: 'base10-4digit', th: th, h: h, t: t, o: o },
           inputType: 'keypad',
           answer: String(num),
@@ -1727,7 +1680,6 @@
           fp: 'u1_l4_expb_' + num,
           sourceTag: '교과서 기본',
           prompt: '각 자리의 값이 나타내는 수를 합하면 어떤 네 자리 수가 될까요?',
-          speechText: (th * 1000) + ' 더하기 ' + (h * 100) + ' 더하기 ' + (t * 10) + ' 더하기 ' + o + '은 얼마인가요?',
           visual: { type: 'formula-card', html: (th * 1000) + ' + ' + (h * 100) + ' + ' + (t * 10) + ' + ' + o + ' = <span class="inline-blank"></span>' },
           inputType: 'keypad',
           answer: String(num),
@@ -1761,7 +1713,6 @@
           fp: 'u1_l5_st1_' + start + '_' + step,
           sourceTag: '교과서 기본',
           prompt: '<b>' + start + '</b>에서 <b>' + step + '</b>씩 한 번 뛰어 센 수는 얼마인가요?',
-          speechText: ko.readNumber(start) + '에서 ' + ko.readNumber(step) + '씩 한 번 뛰어 센 수는 얼마인가요?',
           visual: { type: 'skip-train', items: [{ val: String(start) }, { blank: true }] },
           inputType: 'keypad',
           answer: String(ans),
@@ -1798,7 +1749,6 @@
           fp: 'u1_l6_p2_' + a + '_' + b + '_' + askBig,
           sourceTag: '교과서 기본',
           prompt: '두 수 중에서 <b>더 ' + (askBig ? '큰' : '작은') + ' 수</b>를 고르세요.',
-          speechText: ko.readNumber(a) + ko.j(a, '과/와') + ' ' + ko.readNumber(b) + ' 중에서 더 ' + (askBig ? '큰' : '작은') + ' 수를 고르세요.',
           visual: { type: 'formula-card', html: '<b>' + choices[0] + '</b> &nbsp;&nbsp;vs&nbsp;&nbsp; <b>' + choices[1] + '</b>' },
           inputType: 'choice',
           choices: choices,
@@ -1831,7 +1781,6 @@
           fp: 'u1_l6_pcmp_' + a + '_' + b,
           sourceTag: '교과서 기본',
           prompt: '천의 자리 숫자를 비교하여 ○ 안에 <b>&gt;</b> 또는 <b>&lt;</b>를 넣으세요.',
-          speechText: ko.readNumber(a) + ko.j(a, '과/와') + ' ' + ko.readNumber(b) + '의 크기를 비교해 보세요.',
           visual: { type: 'compare-box', left: String(a), right: String(b) },
           inputType: 'compare',
           choices: ['>', '<'],
@@ -1872,7 +1821,6 @@
           fp: 'u1_l6_3f_' + vals.join('_') + '_' + askRank,
           sourceTag: '응용 문장제',
           prompt: '세 친구가 오늘 걸은 걸음 수입니다. <b>' + rankLabel + '</b>는 누구인가요?',
-          speechText: '표를 보고 ' + rankLabel + '는 누구인지 찾아보세요.',
           visual: {
             type: 'info-table',
             headers: ['이름', pairs[0].name, pairs[1].name, pairs[2].name],
@@ -1913,7 +1861,6 @@
           fp: 'u1_l6_btw_' + lo + '_' + hi + '_' + right,
           sourceTag: '응용 추론',
           prompt: '<b>' + lo + '</b>보다 크고 <b>' + hi + '</b>보다 작은 수는 어느 것인가요?',
-          speechText: ko.readNumber(lo) + '보다 크고 ' + ko.readNumber(hi) + '보다 작은 수는 어느 것인가요?',
           visual: {
             type: 'number-line',
             ticks: [

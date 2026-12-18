@@ -188,7 +188,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           sourceTag: '교과서 개념',
           prompt: '두 ' + item.name + ' 중 <b>' + word + '</b> 것은 어느 것인가요?',
-          speechText: '두 ' + item.name + ' 중 ' + word + ' 것은 어느 것인가요?',
           visual: {
             type: 'length-bars',
             align: 'left',
@@ -235,7 +234,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           sourceTag: '교과서 개념',
           prompt: '두 ' + kindObj.name + ' 중 <b>' + word + '</b> 것은 어느 것인가요?',
-          speechText: '두 ' + kindObj.name + ' 중 ' + word + ' 것은 어느 것인가요?',
           visual: {
             type: 'length-bars',
             vertical: true,
@@ -286,7 +284,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           sourceTag: '교과서 개념',
           prompt: '그림을 보고 빈칸에 알맞은 말을 고르세요.<br><b>㉠은 ㉡보다 ( &nbsp;&nbsp;&nbsp;&nbsp; ).</b>',
-          speechText: '기역은 니은보다 어떠한가요? 알맞은 말을 고르세요.',
           visual: {
             type: 'length-bars',
             vertical: isVert,
@@ -330,7 +327,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           sourceTag: '수학익힘 유형',
           prompt: '세 ' + item.name + ' 중 <b>' + word + '</b> 것은 어느 것인가요?',
-          speechText: '세 ' + item.name + ' 중 ' + word + ' 것은 어느 것인가요?',
           visual: {
             type: 'length-bars',
             align: 'left',
@@ -378,7 +374,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           sourceTag: '수학익힘 유형',
           prompt: '세 ' + kindObj.name + ' 중 <b>' + word + '</b> 것은 어느 것인가요?',
-          speechText: '세 ' + kindObj.name + ' 중 ' + word + ' 것은 어느 것인가요?',
           visual: {
             type: 'length-bars',
             vertical: true,
@@ -420,7 +415,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           sourceTag: '수학익힘 유형',
           prompt: longer + '은 ' + shorter + '보다 <b>몇 칸</b> 더 긴가요?',
-          speechText: longer + '은 ' + shorter + '보다 몇 칸 더 긴가요?',
           visual: {
             type: 'length-bars',
             align: 'left',
@@ -463,7 +457,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           sourceTag: '응용',
           prompt: '시작하는 위치가 서로 다릅니다. 칸 수를 세어 <b>' + word + '</b> 막대를 찾으세요.',
-          speechText: '시작하는 위치가 서로 다릅니다. 칸 수를 세어 ' + word + ' 막대를 찾으세요.',
           visual: {
             type: 'length-bars',
             align: 'none',
@@ -509,7 +502,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           sourceTag: '응용',
           prompt: '네 ' + item.name + ' 중 <b>' + word + '</b> 것은 어느 것인가요?',
-          speechText: '네 ' + item.name + ' 중 ' + word + ' 것은 어느 것인가요?',
           visual: {
             type: 'length-bars',
             align: 'left',
@@ -555,7 +547,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l1',
           sourceTag: '★심화',
           prompt: '세 친구의 이야기를 읽고, ' + withJosa(item, '이/가') + ' <b>' + word + '</b> 친구는 누구인지 고르세요.',
-          speechText: '세 친구의 이야기를 읽고, ' + withJosa(item, '이/가') + ' ' + word + ' 친구는 누구인지 고르세요.',
           visual: {
             type: 'clue-box',
             title: item + ' 길이 비교',
@@ -598,7 +589,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l2',
           sourceTag: '교과서 개념',
           prompt: '양팔저울을 보고 <b>' + word + '</b> 것을 고르세요.',
-          speechText: '양팔저울을 보고 ' + word + ' 것을 고르세요.',
           visual: {
             type: 'balance-scale',
             left: { kind: leftObj.kind, count: 1 },
@@ -638,7 +628,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l2',
           sourceTag: '교과서 개념',
           prompt: '양팔저울을 보고 알맞은 말을 고르세요.<br><b>' + withJosa(leftObj.name, '은/는') + ' ' + rightObj.name + '보다 ( &nbsp;&nbsp;&nbsp;&nbsp; ).</b>',
-          speechText: withJosa(leftObj.name, '은/는') + ' ' + rightObj.name + '보다 어떠한가요?',
           visual: {
             type: 'balance-scale',
             left: { kind: leftObj.kind, count: 1 },
@@ -680,7 +669,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l2',
           sourceTag: '교과서 개념',
           prompt: heavy.name + ' 1개와 무게가 같은 ' + withJosa(unit.name, '은/는') + ' 모두 <b>몇 개</b>인가요?',
-          speechText: heavy.name + ' 한 개와 무게가 같은 ' + withJosa(unit.name, '은/는') + ' 모두 몇 개인가요?',
           visual: {
             type: 'balance-scale',
             left: leftHeavy ? { kind: heavy.kind, count: 1 } : { kind: unit.kind, count: cnt },
@@ -720,7 +708,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l2',
           sourceTag: '수학익힘 유형',
           prompt: aObj.name + ' 1개는 위쪽 블록만큼, ' + bObj.name + ' 1개는 아래쪽 블록만큼의 무게와 같습니다. <b>' + word + '</b> 것은 어느 것인가요?',
-          speechText: aObj.name + ' 1개는 블록 ' + aCnt + '개와 같고, ' + bObj.name + ' 1개는 블록 ' + bCnt + '개와 같습니다. ' + word + ' 것은 무엇인가요?',
           visual: {
             type: 'count-objects',
             perRow: 5,
@@ -762,7 +749,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l2',
           sourceTag: '수학익힘 유형',
           prompt: '크기와 무게가 같은 ' + withJosa(obj.name, '이/가') + ' 양팔저울에 올려져 있습니다. <b>' + word + '</b> 쪽은 어느 쪽인가요?',
-          speechText: '크기와 무게가 같은 ' + withJosa(obj.name, '이/가') + ' 올려져 있습니다. ' + word + ' 쪽은 어느 쪽인가요?',
           visual: {
             type: 'balance-scale',
             left: { kind: obj.kind, count: lCnt },
@@ -800,7 +786,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l2',
           sourceTag: '수학익힘 유형',
           prompt: pair[0].name + ' 1개는 블록 ' + aCnt + '개, ' + pair[1].name + ' 1개는 블록 ' + bCnt + '개와 무게가 같습니다. ' + withJosa(pair[0].name, '은/는') + ' ' + pair[1].name + '보다 블록 <b>몇 개</b>만큼 더 무거운가요?',
-          speechText: pair[0].name + ' 1개는 블록 ' + aCnt + '개, ' + pair[1].name + ' 1개는 블록 ' + bCnt + '개와 무게가 같습니다. ' + withJosa(pair[0].name, '은/는') + ' ' + pair[1].name + '보다 블록 몇 개만큼 더 무거운가요?',
           visual: {
             type: 'count-objects',
             perRow: 5,
@@ -843,7 +828,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l2',
           sourceTag: '응용',
           prompt: '세 물건의 무게를 비교한 글을 읽고, <b>' + word + '</b> 것을 고르세요.',
-          speechText: '세 물건의 무게를 비교한 글을 읽고, ' + word + ' 것을 고르세요.',
           visual: {
             type: 'clue-box',
             title: '무게 비교 단서',
@@ -882,7 +866,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l2',
           sourceTag: '★심화',
           prompt: heavy.name + ' 1개와 ' + light.name + ' ' + cnt + '개가 양팔저울에서 수평을 이루었습니다. <b>' + heavy.name + ' 1개</b>와 <b>' + light.name + ' 1개</b> 중 ' + word + ' 것은 무엇인가요?',
-          speechText: heavy.name + ' 1개와 ' + light.name + ' ' + cnt + '개가 수평을 이루었습니다. ' + heavy.name + ' 1개와 ' + light.name + ' 1개 중 ' + word + ' 것은 무엇인가요?',
           visual: {
             type: 'balance-scale',
             left: heavyOnLeft ? { kind: heavy.kind, count: 1 } : { kind: light.kind, count: cnt },
@@ -927,7 +910,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l3',
           sourceTag: '교과서 개념',
           prompt: '두 ' + objName + ' 중 <b>' + word + '</b> 것은 어느 것인가요?',
-          speechText: '두 ' + objName + ' 중 ' + word + ' 것은 어느 것인가요?',
           visual: {
             type: 'area-grid',
             showGrid: false,
@@ -969,7 +951,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l3',
           sourceTag: '교과서 개념',
           prompt: '그림을 보고 빈칸에 알맞은 말을 고르세요.<br><b>㉠은 ㉡보다 ( &nbsp;&nbsp;&nbsp;&nbsp; ).</b>',
-          speechText: '기역은 니은보다 어떠한가요? 알맞은 말을 고르세요.',
           visual: {
             type: 'area-grid',
             showGrid: false,
@@ -1008,7 +989,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l3',
           sourceTag: '교과서 개념',
           prompt: '색칠한 도형은 작은 네모 <b>몇 칸</b>인가요?',
-          speechText: '색칠한 도형은 작은 네모 몇 칸인가요?',
           visual: {
             type: 'area-grid',
             showGrid: true,
@@ -1048,7 +1028,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l3',
           sourceTag: '수학익힘 유형',
           prompt: '세 도형 중 <b>' + word + '</b> 것은 어느 것인가요?',
-          speechText: '세 도형 중 ' + word + ' 것은 어느 것인가요?',
           visual: {
             type: 'area-grid',
             showGrid: true,
@@ -1096,7 +1075,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l3',
           sourceTag: '수학익힘 유형',
           prompt: '모양이 다른 두 도형 중 <b>' + word + '</b> 것은 어느 것인가요?',
-          speechText: '모양이 다른 두 도형 중 ' + word + ' 것은 어느 것인가요?',
           visual: {
             type: 'area-grid',
             showGrid: true,
@@ -1138,7 +1116,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l3',
           sourceTag: '수학익힘 유형',
           prompt: wider + '은 ' + narrower + '보다 작은 네모 <b>몇 칸</b> 더 넓은가요?',
-          speechText: wider + '은 ' + narrower + '보다 작은 네모 몇 칸 더 넓은가요?',
           visual: {
             type: 'area-grid',
             showGrid: true,
@@ -1182,7 +1159,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l3',
           sourceTag: '응용',
           prompt: '네 도형 중 <b>' + word + '</b> 도형은 어느 것인가요?',
-          speechText: '네 도형 중 ' + word + ' 도형은 어느 것인가요?',
           visual: {
             type: 'area-grid',
             showGrid: true,
@@ -1228,7 +1204,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l3',
           sourceTag: '★심화',
           prompt: '세 친구의 ' + item + ' 넓이를 비교한 글을 읽고, <b>' + word + '</b> ' + withJosa(item, '을/를') + ' 가진 친구를 고르세요.',
-          speechText: '세 친구의 ' + item + ' 넓이를 비교한 글을 읽고, ' + word + ' ' + withJosa(item, '을/를') + ' 가진 친구를 고르세요.',
           visual: {
             type: 'clue-box',
             title: item + ' 넓이 비교',
@@ -1270,7 +1245,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l4',
           sourceTag: '교과서 개념',
           prompt: '두 ' + cupKind.name + ' 중 물을 <b>' + word + '</b> 담을 수 있는 것은 어느 것인가요?',
-          speechText: '두 ' + cupKind.name + ' 중 물을 ' + word + ' 담을 수 있는 것은 어느 것인가요?',
           visual: {
             type: 'capacity-cups',
             items: [
@@ -1312,7 +1286,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l4',
           sourceTag: '교과서 개념',
           prompt: '크기와 모양이 같은 두 ' + cupKind.name + '에 주스가 담겨 있습니다. 주스가 <b>' + word + '</b> 들어 있는 것은 어느 것인가요?',
-          speechText: '크기와 모양이 같은 두 ' + cupKind.name + ' 중 주스가 ' + word + ' 들어 있는 것은 어느 것인가요?',
           visual: {
             type: 'capacity-cups',
             items: [
@@ -1352,7 +1325,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l4',
           sourceTag: '교과서 개념',
           prompt: '두 ' + withJosa(cupKind.name, '을/를') + ' 보고 알맞은 말을 고르세요.<br><b>㉠은 ㉡보다 담을 수 있는 양이 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).</b>',
-          speechText: '기역은 니은보다 담을 수 있는 양이 더 많은가요, 적은가요?',
           visual: {
             type: 'capacity-cups',
             items: [
@@ -1395,7 +1367,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l4',
           sourceTag: '수학익힘 유형',
           prompt: '세 ' + cupKind.name + ' 중 담을 수 있는 양이 <b>' + word + '</b> 것은 어느 것인가요?',
-          speechText: '세 ' + cupKind.name + ' 중 담을 수 있는 양이 ' + word + ' 것은 어느 것인가요?',
           visual: {
             type: 'capacity-cups',
             items: [
@@ -1436,7 +1407,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l4',
           sourceTag: '수학익힘 유형',
           prompt: '작은 컵으로 물을 가득 채웠더니 가 ' + container + '에는 위쪽 컵만큼, 나 ' + container + '에는 아래쪽 컵만큼 들어갔습니다. 물을 <b>' + word + '</b> 담을 수 있는 ' + withJosa(container, '은/는') + ' 어느 것인가요?',
-          speechText: '작은 컵으로 물을 채웠을 때 물을 ' + word + ' 담을 수 있는 ' + withJosa(container, '은/는') + ' 가와 나 중 어느 것인가요?',
           visual: {
             type: 'count-objects',
             perRow: 5,
@@ -1476,7 +1446,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l4',
           sourceTag: '수학익힘 유형',
           prompt: '가 ' + container + '에는 작은 컵 ' + aCnt + '컵, 나 ' + container + '에는 ' + bCnt + '컵이 들어갑니다. 가 ' + withJosa(container, '은/는') + ' 나 ' + container + '보다 <b>몇 컵</b> 더 많이 담을 수 있나요?',
-          speechText: '가 ' + container + '에는 ' + aCnt + '컵, 나 ' + container + '에는 ' + bCnt + '컵이 들어갑니다. 가는 나보다 몇 컵 더 많이 담을 수 있나요?',
           visual: {
             type: 'count-objects',
             perRow: 5,
@@ -1526,7 +1495,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l4',
           sourceTag: '응용',
           prompt: '높이가 같은 세 컵에 <b>똑같은 양의 물</b>을 부었더니 그림과 같았습니다. 담을 수 있는 양이 <b>' + word + '</b> 컵은 어느 것인가요?',
-          speechText: '높이가 같은 세 컵에 똑같은 양의 물을 부었더니 그림과 같았습니다. 담을 수 있는 양이 ' + word + ' 컵은 어느 것인가요?',
           visual: {
             type: 'capacity-cups',
             items: [
@@ -1570,7 +1538,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l4',
           sourceTag: '★심화',
           prompt: '세 친구의 ' + container + '에 물을 부어 본 글을 읽고, 물을 <b>' + word + '</b> 담을 수 있는 ' + withJosa(container, '은/는') + ' 누구의 것인지 고르세요.',
-          speechText: '세 친구의 ' + container + '에 물을 부어 본 글을 읽고, 물을 ' + word + ' 담을 수 있는 ' + withJosa(container, '은/는') + ' 누구의 것인지 고르세요.',
           visual: {
             type: 'clue-box',
             title: '물 옮겨 붓기 실험',
@@ -1616,7 +1583,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l5',
           sourceTag: '교과서 개념',
           prompt: withJosa(name, '이가/가') + ' 두 물건을 비교하여 말했습니다. 빈칸에 알맞은 말을 고르세요.',
-          speechText: withJosa(name, '이가/가') + ' 두 물건을 비교하여 말했습니다. 빈칸에 알맞은 말을 고르세요.',
           visual: {
             type: 'formula-card',
             html: '<span>' + sc.text + '</span>'
@@ -1659,7 +1625,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l5',
           sourceTag: '교과서 개념',
           prompt: kindObj.name + ' 수가 <b>' + word + '</b> 쪽은 어느 쪽인가요?',
-          speechText: kindObj.name + ' 수가 ' + word + ' 쪽은 위쪽과 아래쪽 중 어느 쪽인가요?',
           visual: {
             type: 'count-objects',
             perRow: 5,
@@ -1714,7 +1679,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l5',
           sourceTag: '수학익힘 유형',
           prompt: '㉠보다 <b>' + word + '</b> ' + withJosa(item.name, '은/는') + ' 어느 것인가요?',
-          speechText: '기역보다 ' + word + ' ' + withJosa(item.name, '은/는') + ' 어느 것인가요?',
           visual: {
             type: 'length-bars',
             align: 'left',
@@ -1760,7 +1724,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l5',
           sourceTag: '수학익힘 유형',
           prompt: '양팔저울을 보고 <b>' + word + '</b> 쪽을 고르세요.',
-          speechText: '양팔저울을 보고 ' + word + ' 쪽을 고르세요.',
           visual: {
             type: 'balance-scale',
             left: { kind: leftMore ? heavy.kind : light.kind, count: cntL },
@@ -1804,7 +1767,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l5',
           sourceTag: '응용',
           prompt: '두 가지 설명을 읽고, ' + th.prop + '가 <b>' + th.midQ + '</b> 친구를 고르세요.',
-          speechText: '두 가지 설명을 읽고, ' + th.prop + '가 ' + th.midQ + ' 친구를 고르세요.',
           visual: {
             type: 'clue-box',
             title: th.prop + ' 비교',
@@ -1850,7 +1812,6 @@
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l5',
           sourceTag: '★심화',
           prompt: '네 친구의 ' + mode.item + ' 비교를 읽고, <b>' + qText + '</b> ' + withJosa(mode.item, '을/를') + ' 가진 친구를 고르세요.',
-          speechText: '네 친구의 ' + mode.item + ' 비교를 읽고, ' + qText + ' ' + withJosa(mode.item, '을/를') + ' 가진 친구를 고르세요.',
           visual: {
             type: 'clue-box',
             title: '네 친구 비교 단서',

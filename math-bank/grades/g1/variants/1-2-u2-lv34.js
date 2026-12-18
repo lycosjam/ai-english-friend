@@ -27,7 +27,6 @@
           fp: 'u12_2_c22_v3_ap_' + a + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '1-2-u2-l5',
           prompt: H.withJosa(name, '이/가') + ' 텃밭에서 당근을 첫 번째 바구니에 <b>' + a + '개</b>, 두 번째에 <b>' + c + '개</b>, 세 번째에 <b>' + b + '개</b> 담았습니다. 당근은 모두 몇 개일까요?',
-          speechText: '당근을 ' + a + '개, ' + c + '개, ' + b + '개 담으면 모두 몇 개일까요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -70,7 +69,6 @@
           fp: 'u12_2_c22_v3_s3e_' + a + '_' + b + '_' + c + '_' + trap,
           lessonId: (ctx && ctx.lessonId) || '1-2-u2-l2',
           prompt: '접시에 ' + it.name + ' <b>' + a + it.unit + '</b>와 우유 ' + trap + '병이 있었습니다. ' + H.withJosa(names[0], '이/가') + ' ' + it.name + ' <b>' + b + it.unit + '</b>를 먹고, ' + H.withJosa(names[1], '이/가') + ' <b>' + c + it.unit + '</b>를 더 먹었다면 남은 ' + it.name + '는 몇 ' + it.unit + '일까요?',
-          speechText: it.name + ' ' + a + it.unit + ' 중에서 ' + b + it.unit + '와 ' + c + it.unit + '를 먹으면 남은 ' + it.name + '는 몇 ' + it.unit + '일까요?',
           visual: { type: 'count-objects', kind: it.kind, count: a, crossed: b + c, perRow: 5 },
           inputType: 'choice',
           choices: choices,
@@ -102,7 +100,6 @@
           fp: 'u12_2_c22_v3_cb10_' + d + '_' + it.kind,
           lessonId: (ctx && ctx.lessonId) || '1-2-u2-l4',
           prompt: H.withJosa(names[0], '은/는') + ' ' + H.withJosa(it.name, '을/를') + ' <b>10' + it.unit + '</b> 가지고 있습니다. ' + H.withJosa(names[0], '은/는') + ' ' + names[1] + '보다 <b>' + d + it.unit + ' 더 많이</b> 가지고 있습니다. ' + H.withJosa(names[1], '은/는') + ' 몇 ' + it.unit + ' 가지고 있을까요?',
-          speechText: names[0] + '는 10' + it.unit + ' 가지고 있고 ' + names[1] + '보다 ' + d + it.unit + ' 더 많습니다. ' + names[1] + '는 몇 ' + it.unit + '일까요?',
           visual: {
             type: 'compare-bar',
             bars: [
@@ -143,7 +140,6 @@
           fp: 'u12_2_c22_v4_mi_' + star + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '1-2-u2-l6',
           prompt: '두 양팔저울이 모두 수평일 때, <b>▲</b>에 알맞은 수는 얼마인가요?',
-          speechText: '별 더하기 세모 더하기 ' + c + '는 ' + sum2 + '이고 별이 ' + star + '일 때 세모는 얼마인가요?',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -185,7 +181,6 @@
           fp: 'u12_2_c22_v4_te10_' + sc.target + '_' + sc.cards.join(''),
           lessonId: (ctx && ctx.lessonId) || '1-2-u2-l6',
           prompt: '수 카드 중에서 3장을 골라 <b>10을 만들어 더하기</b>로 합이 <b>' + sc.target + '</b>이 되는 바른 식을 고르세요.',
-          speechText: '수 카드 중 3장을 골라 합이 ' + sc.target + '이 되는 바른 덧셈식을 고르세요.',
           visual: { type: 'digit-cards', cards: sc.cards },
           inputType: 'choice',
           choices: choices,
