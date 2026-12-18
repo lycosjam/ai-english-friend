@@ -2,12 +2,12 @@
  * js/world/playground-pets.js · 포켓몬 야외 놀이터 자율 놀이 & 집 휴식 AI 컨트롤러 (최대 3마리)
  * - 완전 독립 모듈 (3D 14종 + 미지원 2.5D 빌보드 폴백, 1:1 실측 비율 유지)
  * - 자율 AI 상태 머신: RESTING(포켓몬 집 💤) → EXIT_HOME → MOVE_TO_ITEM → PLAYING → WANDER → GO_HOME
- * - map-playground.js 기구 슬롯 및 포켓몬 집 쿠션 슬롯 예약 API 연동
+ * - 기구 9종(트램펄린·미끄럼틀·그네·볼풀장·벤치·시소·회전 뺑뺑이·스프링 목마·미니 회전목마) 모션 연동
  * ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { disposeObject3D } from './three-utils.js?v=20261207l';
 import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from './pokemon-3d-catalog.js?v=20261215g';
-import { getActivePlaygroundPetIds, MAX_PLAYGROUND_PETS } from './playground-store.js?v=20261215e';
+import { getActivePlaygroundPetIds, MAX_PLAYGROUND_PETS } from './playground-store.js?v=20261218c';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -289,6 +289,7 @@ export class PlaygroundPetsController {
     entry.lastItemUid = entry.claimed.uid;
     entry.claimed = null;
     entry.root.rotation.x = 0;
+    entry.root.rotation.z = 0;
     entry.scaleGroup.rotation.z = 0;
   }
 
@@ -571,6 +572,7 @@ export class PlaygroundPetsController {
     entry.velY = 0;
     entry.grounded = true;
     entry.root.rotation.x = 0;
+    entry.root.rotation.z = 0;
     entry.scaleGroup.rotation.z = 0;
 
     // 놀이 횟수 도달 시 포켓몬 집으로 돌아가 휴식!
@@ -684,6 +686,99 @@ export class PlaygroundPetsController {
       } else {
         entry.pos.set(cl.x, cl.y, cl.z);
         entry.yaw = cl.faceAngle;
+      }
+      if (pt >= entry.playDuration) {
+        this._finishPlayingToWander(entry);
+        return;
+      }
+    } else if (type === 'seesaw') {
+      const seatIdx = typeof cl.seatIndex === 'number' ? cl.seatIndex : 0;
+      const anchors = cl.animParts && cl.animParts.seatAnchors;
+      const anchor = anchors && anchors[seatIdx];
+      if (anchor) {
+        anchor.updateMatrixWorld(true);
+        _tmpVec3.set(0, 0.02, 0);
+        anchor.localToWorld(_tmpVec3);
+        entry.pos.copy(_tmpVec3);
+      } else {
+        entry.pos.set(cl.x, cl.y, cl.z);
+      }
+      entry.yaw = cl.faceAngle;
+      entry.root.rotation.x = 0;
+      if (pt - entry.lastBurstAt > 1.75) {
+        entry.lastBurstAt = pt;
+        this.spawnBurst(entry.pos.x, entry.pos.y + 0.35, entry.pos.z, 0xF97316, 5);
+      }
+      if (pt >= entry.playDuration) {
+        this._finishPlayingToWander(entry);
+        return;
+      }
+    } else if (type === 'spin') {
+      const seatIdx = typeof cl.seatIndex === 'number' ? cl.seatIndex : 0;
+      const anchors = cl.animParts && cl.animParts.seatAnchors;
+      const anchor = anchors && anchors[seatIdx];
+      const spinAng = (cl.animParts && cl.animParts.spinAngle) || 0;
+      if (anchor) {
+        anchor.updateMatrixWorld(true);
+        _tmpVec3.set(0, 0.02, 0);
+        anchor.localToWorld(_tmpVec3);
+        entry.pos.copy(_tmpVec3);
+      } else {
+        entry.pos.set(cl.x, cl.y, cl.z);
+      }
+      entry.yaw = cl.faceAngle + spinAng;
+      shadowY = 0.28;
+      careMood = { mode: 'happy', progress: 0.85 };
+      if (pt - entry.lastBurstAt > 1.55) {
+        entry.lastBurstAt = pt;
+        const cols = [0x8B5CF6, 0x38BDF8, 0xFACC15, 0xF472B6];
+        this.spawnBurst(entry.pos.x, entry.pos.y + 0.35, entry.pos.z, cols[Math.floor(t * 3 + entry.pokemonId) % cols.length], 5);
+      }
+      if (pt >= entry.playDuration) {
+        this._finishPlayingToWander(entry);
+        return;
+      }
+    } else if (type === 'rock') {
+      const anchor = cl.animParts && cl.animParts.seatAnchor;
+      const rockAng = (cl.animParts && cl.animParts.rockAngle) || 0;
+      if (anchor) {
+        anchor.updateMatrixWorld(true);
+        _tmpVec3.set(0, 0.02, 0);
+        anchor.localToWorld(_tmpVec3);
+        entry.pos.copy(_tmpVec3);
+      } else {
+        entry.pos.set(cl.x, cl.y, cl.z);
+      }
+      entry.yaw = cl.faceAngle;
+      entry.root.rotation.x = rockAng * 0.58;
+      if (pt - entry.lastBurstAt > 1.65) {
+        entry.lastBurstAt = pt;
+        this.spawnBurst(entry.pos.x, entry.pos.y + 0.4, entry.pos.z, 0xFACC15, 5);
+      }
+      if (pt >= entry.playDuration) {
+        this._finishPlayingToWander(entry);
+        return;
+      }
+    } else if (type === 'carousel') {
+      const seatIdx = typeof cl.seatIndex === 'number' ? cl.seatIndex : 0;
+      const anchors = cl.animParts && cl.animParts.seatAnchors;
+      const anchor = anchors && anchors[seatIdx];
+      const spinAng = (cl.animParts && cl.animParts.spinAngle) || 0;
+      if (anchor) {
+        anchor.updateMatrixWorld(true);
+        _tmpVec3.set(0, 0.02, 0);
+        anchor.localToWorld(_tmpVec3);
+        entry.pos.copy(_tmpVec3);
+      } else {
+        entry.pos.set(cl.x, cl.y, cl.z);
+      }
+      entry.yaw = cl.faceAngle + spinAng;
+      shadowY = 0.31;
+      careMood = { mode: 'happy', progress: 0.9 };
+      if (pt - entry.lastBurstAt > 1.85) {
+        entry.lastBurstAt = pt;
+        const cols = [0xEC4899, 0xFACC15, 0x38BDF8, 0xFFFFFF];
+        this.spawnBurst(entry.pos.x, entry.pos.y + 0.42, entry.pos.z, cols[Math.floor(t * 2 + entry.pokemonId) % cols.length], 5);
       }
       if (pt >= entry.playDuration) {
         this._finishPlayingToWander(entry);

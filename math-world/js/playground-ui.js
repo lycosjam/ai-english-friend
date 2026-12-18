@@ -7,7 +7,7 @@
 import {
   PLAYGROUND_CATALOG,
   getPlaygroundItem
-} from './world/playground-catalog.js?v=20261215a';
+} from './world/playground-catalog.js?v=20261218c';
 import {
   MAX_PLAYGROUND_PETS,
   getOwnedCount,
@@ -17,7 +17,7 @@ import {
   getOwnedPokemonIds,
   getActivePlaygroundPetIds,
   toggleActivePlaygroundPet
-} from './world/playground-store.js?v=20261215e';
+} from './world/playground-store.js?v=20261218c';
 import { POKEMON_3D_IDS } from './world/pokemon-3d-catalog.js?v=20261215g';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});

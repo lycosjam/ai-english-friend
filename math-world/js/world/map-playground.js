@@ -2,7 +2,7 @@
  * js/world/map-playground.js · 포켓몬 야외 놀이터 3D 맵 빌더 & 설치/상호작용 컨트롤러
  * - 완전 독립 모듈 (myhome/* 의존성 없음)
  * - map-hub.js와 동일한 3층 쌍둥이 섬 (바다 150×150 · 모래 27.5×27.5 · 잔디 25×25 · bounds 11.4)
- * - 중앙 20×20 1m 격자 배치 · 기구 6종 실시간 렌더링 · 임시 배치/바닥 드래그/회전/완료 UX
+ * - 중앙 20×20 1m 격자 배치 · 기구 9종 실시간 렌더링 · 임시 배치/바닥 드래그/회전/완료 UX
  * - 영웅 & 포켓몬 공용 기구 슬롯 예약 및 실시간 기구 애니메이션 연동
  * ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
@@ -16,7 +16,7 @@ import {
   gridToWorldCenter,
   getItemWorldMeta,
   buildPlaygroundItemMesh
-} from './playground-catalog.js?v=20261215a';
+} from './playground-catalog.js?v=20261218c';
 import {
   PORTAL_KEEPOUT_RECT,
   HOUSE_KEEPOUT_RECT,
@@ -27,7 +27,7 @@ import {
   placePlaygroundItem,
   movePlacedItem,
   removePlacedItem
-} from './playground-store.js?v=20261215e';
+} from './playground-store.js?v=20261218c';
 
 const GROUND_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _tmpRaycaster = new THREE.Raycaster();
@@ -60,10 +60,10 @@ function buildGridOverlay() {
 
   // 외곽 테두리 강조
   const borderPositions = [
-    -half, 0.04, -half,  half, 0.04, -half,
-     half, 0.04, -half,  half, 0.04,  half,
-     half, 0.04,  half, -half, 0.04,  half,
-    -half, 0.04,  half, -half, 0.04, -half
+    -half, 0.04, -half, half, 0.04, -half,
+    half, 0.04, -half, half, 0.04, half,
+    half, 0.04, half, -half, 0.04, half,
+    -half, 0.04, half, -half, 0.04, -half
   ];
   const borderGeo = new THREE.BufferGeometry();
   borderGeo.setAttribute('position', new THREE.Float32BufferAttribute(borderPositions, 3));
@@ -353,7 +353,6 @@ function buildPokemonHouse() {
 
   return { group: grp, meta, update };
 }
-
 
 function buildPerimeterDecor(parent) {
   // 중앙 20×20 격자(-10 ~ +10) 바깥쪽 외곽(±10.7 ~ ±11.6)에만 나무·꽃·울타리 배치
@@ -645,16 +644,17 @@ export function buildPlaygroundGroup() {
     return Array.from(placedMap.values());
   }
 
-  // 기구 애니메이션 프레임 업데이트
+  // 기구 애니메이션 프레임 업데이트 (전 슬롯 기반 좌석 상태 전달)
   animated.push((t, dt) => {
     placedMap.forEach((rt) => {
       if (!rt.built || !rt.built.group.visible || typeof rt.built.update !== 'function') return;
       const count = rt.activeActors.size;
       let seatStates = null;
-      if (rt.itemId === 'swing') {
-        seatStates = [false, false];
+      const totalSlots = (rt.meta && rt.meta.slots && rt.meta.slots.length) || 0;
+      if (totalSlots > 0) {
+        seatStates = new Array(totalSlots).fill(false);
         rt.activeActors.forEach((info) => {
-          if (info && typeof info.seatIndex === 'number' && info.seatIndex >= 0 && info.seatIndex < 2) {
+          if (info && typeof info.seatIndex === 'number' && info.seatIndex >= 0 && info.seatIndex < totalSlots) {
             seatStates[info.seatIndex] = true;
           }
         });

@@ -1,8 +1,9 @@
 /* =========================================================
- * js/world/playground-catalog.js · 포켓몬 야외 놀이터 1차 MVP 기구 6종 카탈로그 & 3D 빌더
+ * js/world/playground-catalog.js · 포켓몬 야외 놀이터 기구 9종 카탈로그 & 3D 빌더
  * - 완전 독립 모듈 (myhome/* 의존성 없음)
  * - 1:1 실측 비율 (치비 영웅 ~1.2m · 3D 포켓몬 1.05~1.65m 기준)
- * - 핵심 5종: 트램펄린(무료 스타터) · 미끄럼틀 · 그네 · 볼풀장 · 벤치
+ * - 기본 5종: 트램펄린(무료 스타터) · 미끄럼틀 · 그네 · 볼풀장 · 벤치
+ * - 확장 4종: 시소 · 회전 뺑뺑이 · 스프링 목마 · 미니 회전목마
  * ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { toonMat, disposeObject3D } from './three-utils.js?v=20261207l';
@@ -155,6 +156,117 @@ export const PLAYGROUND_CATALOG = [
       slots: [
         { id: 'left', localPos: [-0.46, 0.48, 0.06], faceAngle: 0 },
         { id: 'right', localPos: [0.46, 0.48, 0.06], faceAngle: 0 }
+      ]
+    }
+  },
+  {
+    id: 'seesaw',
+    name: '시소',
+    icon: '⚖️',
+    category: 'play',
+    layer: 'object',
+    price: 180,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 3, d: 1 },
+    colliderHeight: 0.96,
+    walkable: false,
+    accentColor: 0xF97316,
+    description: '친구와 마주 앉아 오르락내리락 신나는 시소!',
+    interaction: {
+      type: 'seesaw',
+      ico: '⚖️',
+      label: '시소 타기!',
+      guide: '⚖️ 친구와 마주 앉아 오르락내리락 시소를 타 보자!',
+      radius: 2.35,
+      duration: 7.5,
+      pivotY: 0.56,
+      slots: [
+        { id: 'left', seatIndex: 0, localPos: [-1.02, 0.66, 0], faceAngle: Math.PI / 2 },
+        { id: 'right', seatIndex: 1, localPos: [1.02, 0.66, 0], faceAngle: -Math.PI / 2 }
+      ]
+    }
+  },
+  {
+    id: 'spinner',
+    name: '회전 뺑뺑이',
+    icon: '🌀',
+    category: 'play',
+    layer: 'object',
+    price: 320,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 3, d: 3 },
+    colliderHeight: 1.05,
+    walkable: false,
+    accentColor: 0x8B5CF6,
+    description: '손잡이를 잡고 빙글빙글 돌아가는 3인용 회전 뺑뺑이!',
+    interaction: {
+      type: 'spin',
+      ico: '🌀',
+      label: '회전 뺑뺑이 타기!',
+      guide: '🌀 손잡이를 꼭 잡고 빙글빙글 회전 뺑뺑이를 타 보자!',
+      radius: 2.65,
+      duration: 7.5,
+      slots: [
+        { id: 's0', seatIndex: 0, localPos: [0, 0.32, 0.84], faceAngle: Math.PI },
+        { id: 's1', seatIndex: 1, localPos: [0.73, 0.32, -0.42], faceAngle: -Math.PI / 3 },
+        { id: 's2', seatIndex: 2, localPos: [-0.73, 0.32, -0.42], faceAngle: Math.PI / 3 }
+      ]
+    }
+  },
+  {
+    id: 'springhorse',
+    name: '스프링 목마',
+    icon: '🐴',
+    category: 'play',
+    layer: 'object',
+    price: 120,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 1, d: 1 },
+    colliderHeight: 1.05,
+    walkable: false,
+    accentColor: 0xFACC15,
+    description: '피카츄 귀가 달린 앞뒤로 까딱까딱 스프링 흔들목마!',
+    interaction: {
+      type: 'rock',
+      ico: '🐴',
+      label: '스프링 목마 타기!',
+      guide: '🐴 앞뒤로 까딱까딱 신나는 스프링 목마를 타 보자!',
+      radius: 1.85,
+      duration: 6.5,
+      slots: [
+        { id: 'saddle', seatIndex: 0, localPos: [0, 0.62, -0.04], faceAngle: 0 }
+      ]
+    }
+  },
+  {
+    id: 'carousel',
+    name: '미니 회전목마',
+    icon: '🎪',
+    category: 'play',
+    layer: 'object',
+    price: 450,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 4, d: 4 },
+    colliderHeight: 2.85,
+    walkable: false,
+    accentColor: 0xEC4899,
+    description: '반짝이는 지붕 아래 최대 4명이 함께 타는 미니 회전목마!',
+    interaction: {
+      type: 'carousel',
+      ico: '🎪',
+      label: '회전목마 타기!',
+      guide: '🎪 반짝이는 미니 회전목마에 올라 친구들과 함께 돌아 보자!',
+      radius: 3.15,
+      duration: 8.5,
+      slots: [
+        { id: 'h0', seatIndex: 0, localPos: [0, 0.96, 1.22], faceAngle: Math.PI / 2 },
+        { id: 'h1', seatIndex: 1, localPos: [1.22, 0.96, 0], faceAngle: Math.PI },
+        { id: 'h2', seatIndex: 2, localPos: [0, 0.96, -1.22], faceAngle: -Math.PI / 2 },
+        { id: 'h3', seatIndex: 3, localPos: [-1.22, 0.96, 0], faceAngle: 0 }
       ]
     }
   }
@@ -644,13 +756,508 @@ function buildBenchMesh() {
   return { group, animParts: {}, update: () => {} };
 }
 
+function buildSeesawMesh() {
+  const group = new THREE.Group();
+  group.name = 'PG_Seesaw';
+
+  const baseMat = toonMat(0x334155, { metal: 0.3, rough: 0.48 });
+  const fulcrumMat = toonMat(0x2563EB);
+  const plankMat = toonMat(0xF97316);
+  const stripeMat = toonMat(0xFDE047);
+  const seatLMat = toonMat(0xEF4444);
+  const seatRMat = toonMat(0x38BDF8);
+  const handleMat = toonMat(0xF8FAFC, { metal: 0.35, rough: 0.35 });
+  const bumperMat = toonMat(0x1E293B);
+
+  // 바닥 지지대 + 중앙 삼각 받침대
+  const basePlate = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.1, 0.72), baseMat);
+  basePlate.position.y = 0.05;
+  basePlate.receiveShadow = true;
+  group.add(basePlate);
+
+  const standL = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.62, 4), fulcrumMat);
+  standL.position.set(0, 0.34, -0.22);
+  standL.rotation.y = Math.PI / 4;
+  standL.scale.set(1.0, 1.0, 0.35);
+  standL.castShadow = true;
+  const standR = standL.clone();
+  standR.position.z = 0.22;
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.065, 0.62, 10), handleMat);
+  axle.rotation.x = Math.PI / 2;
+  axle.position.y = 0.56;
+  group.add(standL, standR, axle);
+
+  // 양쪽 바닥 고무 완충 타이어
+  const padGeo = new THREE.CylinderGeometry(0.18, 0.22, 0.14, 12);
+  for (const sx of [-1.05, 1.05]) {
+    const pad = new THREE.Mesh(padGeo, bumperMat);
+    pad.position.set(sx, 0.07, 0);
+    pad.receiveShadow = true;
+    group.add(pad);
+  }
+
+  // 시소 판자 피벗 (y = 0.56)
+  const beamPivot = new THREE.Group();
+  beamPivot.position.set(0, 0.56, 0);
+
+  const plank = new THREE.Mesh(new THREE.BoxGeometry(2.68, 0.11, 0.42), plankMat);
+  plank.castShadow = true;
+  plank.receiveShadow = true;
+  const centerStripe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.12, 0.44), stripeMat);
+  beamPivot.add(plank, centerStripe);
+
+  // 좌·우 좌석, 손잡이, 탑승 앵커
+  const seatAnchors = [];
+  const sideSpecs = [
+    { sx: -1.02, hx: -0.68, mat: seatLMat },
+    { sx: 1.02, hx: 0.68, mat: seatRMat }
+  ];
+  const handlePostGeo = new THREE.CylinderGeometry(0.03, 0.03, 0.36, 8);
+  const handleBarGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.38, 8);
+
+  sideSpecs.forEach((sp) => {
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.09, 0.46), sp.mat);
+    seat.position.set(sp.sx, 0.09, 0);
+    seat.castShadow = true;
+    beamPivot.add(seat);
+
+    const hPost = new THREE.Mesh(handlePostGeo, handleMat);
+    hPost.position.set(sp.hx, 0.22, 0);
+    hPost.castShadow = true;
+    const hBar = new THREE.Mesh(handleBarGeo, stripeMat);
+    hBar.rotation.x = Math.PI / 2;
+    hBar.position.set(sp.hx, 0.39, 0);
+    beamPivot.add(hPost, hBar);
+
+    const bumper = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.08, 10), bumperMat);
+    bumper.position.set(sp.sx, -0.09, 0);
+    beamPivot.add(bumper);
+
+    const anchor = new THREE.Object3D();
+    anchor.position.set(sp.sx, 0.14, 0);
+    beamPivot.add(anchor);
+    seatAnchors.push(anchor);
+  });
+
+  group.add(beamPivot);
+
+  const animParts = { beamPivot, seatAnchors, tiltAngle: 0 };
+  const update = (t, dt, activeCount, seatStates) => {
+    const leftOn = Array.isArray(seatStates) && !!seatStates[0];
+    const rightOn = Array.isArray(seatStates) && !!seatStates[1];
+    let target = Math.sin(t * 1.15) * 0.04;
+    if (leftOn && rightOn) {
+      target = Math.sin(t * 2.85) * 0.27;
+    } else if (leftOn) {
+      target = 0.17 + Math.sin(t * 3.8) * 0.095;
+    } else if (rightOn) {
+      target = -0.17 + Math.sin(t * 3.8) * 0.095;
+    } else if (activeCount > 0) {
+      target = Math.sin(t * 2.85) * 0.24;
+    }
+    animParts.tiltAngle += (target - animParts.tiltAngle) * Math.min(1, dt * 7.5);
+    beamPivot.rotation.z = animParts.tiltAngle;
+  };
+
+  return { group, animParts, update };
+}
+
+function buildSpinnerMesh() {
+  const group = new THREE.Group();
+  group.name = 'PG_Spinner';
+
+  const baseMat = toonMat(0x334155, { metal: 0.35, rough: 0.45 });
+  const deckMat = toonMat(0xEDE9FE);
+  const rimMat = toonMat(0x8B5CF6);
+  const poleMat = toonMat(0xF8FAFC, { metal: 0.35, rough: 0.32 });
+  const wheelMat = toonMat(0xEF4444);
+  const wedgeColors = [0x38BDF8, 0xFACC15, 0xF472B6, 0x4ADE80, 0xFB923C, 0xA855F7];
+  const seatColors = [0xEF4444, 0x38BDF8, 0xFACC15];
+
+  // 바닥 고정 축 받침
+  const basePedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.5, 0.16, 14), baseMat);
+  basePedestal.position.y = 0.08;
+  basePedestal.receiveShadow = true;
+  group.add(basePedestal);
+
+  // 회전 원판 그룹
+  const spinPivot = new THREE.Group();
+  spinPivot.position.y = 0.16;
+
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.26, 1.3, 0.12, 24), deckMat);
+  deck.position.y = 0.06;
+  deck.castShadow = true;
+  deck.receiveShadow = true;
+  spinPivot.add(deck);
+
+  const outerRim = new THREE.Mesh(new THREE.TorusGeometry(1.26, 0.075, 8, 28), rimMat);
+  outerRim.rotation.x = Math.PI / 2;
+  outerRim.position.y = 0.11;
+  spinPivot.add(outerRim);
+
+  // 6분할 무지개 포인트 타일
+  const tileGeo = new THREE.BoxGeometry(0.32, 0.03, 0.86);
+  for (let i = 0; i < 6; i++) {
+    const ang = (i / 6) * Math.PI * 2;
+    const tile = new THREE.Mesh(tileGeo, toonMat(wedgeColors[i]));
+    tile.position.set(Math.sin(ang) * 0.68, 0.125, Math.cos(ang) * 0.68);
+    tile.rotation.y = ang;
+    spinPivot.add(tile);
+  }
+
+  // 중앙 핸들 기둥 + 원형 핸들
+  const centerPost = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.86, 10), poleMat);
+  centerPost.position.y = 0.48;
+  centerPost.castShadow = true;
+  const wheelRing = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.052, 8, 20), wheelMat);
+  wheelRing.rotation.x = Math.PI / 2;
+  wheelRing.position.y = 0.90;
+  wheelRing.castShadow = true;
+  const spokeA = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.045, 0.06), poleMat);
+  spokeA.position.y = 0.90;
+  const spokeB = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.045, 0.62), poleMat);
+  spokeB.position.y = 0.90;
+  spinPivot.add(centerPost, wheelRing, spokeA, spokeB);
+
+  // 3개 외곽 안전 손잡이 + 3개 쿠션 좌석 & 앵커
+  const seatAnchors = [];
+  const railPostGeo = new THREE.CylinderGeometry(0.035, 0.035, 0.62, 8);
+  const seatGeo = new THREE.CylinderGeometry(0.28, 0.3, 0.08, 14);
+  const slotAngles = [0, (Math.PI * 2) / 3, (Math.PI * 4) / 3];
+
+  slotAngles.forEach((ang, idx) => {
+    const sx = Math.sin(ang) * 0.84;
+    const sz = Math.cos(ang) * 0.84;
+    const seat = new THREE.Mesh(seatGeo, toonMat(seatColors[idx]));
+    seat.position.set(sx, 0.15, sz);
+    seat.castShadow = true;
+    spinPivot.add(seat);
+
+    const anchor = new THREE.Object3D();
+    anchor.position.set(sx, 0.18, sz);
+    spinPivot.add(anchor);
+    seatAnchors.push(anchor);
+
+    // 좌석 사이 안전 바 (60도 오프셋)
+    const railAng = ang + Math.PI / 3;
+    const rx = Math.sin(railAng) * 1.15;
+    const rz = Math.cos(railAng) * 1.15;
+    const post = new THREE.Mesh(railPostGeo, poleMat);
+    post.position.set(rx, 0.42, rz);
+    post.castShadow = true;
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(0.48, 0.055, 0.055), toonMat(seatColors[idx]));
+    bar.position.set(rx, 0.72, rz);
+    bar.rotation.y = railAng;
+    spinPivot.add(post, bar);
+  });
+
+  group.add(spinPivot);
+
+  const animParts = { spinPivot, seatAnchors, spinAngle: 0, spinSpeed: 0.2 };
+  const update = (t, dt, activeCount) => {
+    const targetSpeed = activeCount > 0 ? (1.65 + Math.min(2, activeCount - 1) * 0.25) : 0.22;
+    animParts.spinSpeed += (targetSpeed - animParts.spinSpeed) * Math.min(1, dt * 3.2);
+    animParts.spinAngle = (animParts.spinAngle + animParts.spinSpeed * dt) % (Math.PI * 2);
+    spinPivot.rotation.y = animParts.spinAngle;
+  };
+
+  return { group, animParts, update };
+}
+
+function buildSpringHorseMesh() {
+  const group = new THREE.Group();
+  group.name = 'PG_SpringHorse';
+
+  const padMat = toonMat(0x10B981);
+  const springMat = toonMat(0x94A3B8, { metal: 0.55, rough: 0.3 });
+  const bodyMat = toonMat(0xFACC15);
+  const earTipMat = toonMat(0x1E293B);
+  const cheekMat = toonMat(0xEF4444);
+  const saddleMat = toonMat(0xEF4444);
+  const handleMat = toonMat(0x38BDF8);
+  const eyeMat = toonMat(0x0F172A);
+
+  // 바닥 안전 패드
+  const basePad = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.42, 0.08, 16), padMat);
+  basePad.position.y = 0.04;
+  basePad.receiveShadow = true;
+  group.add(basePad);
+
+  // 코일 스프링 3단
+  const coilGeo = new THREE.TorusGeometry(0.14, 0.036, 8, 16);
+  for (let i = 0; i < 3; i++) {
+    const coil = new THREE.Mesh(coilGeo, springMat);
+    coil.rotation.x = Math.PI / 2 + (i % 2 === 0 ? 0.08 : -0.08);
+    coil.position.y = 0.13 + i * 0.085;
+    group.add(coil);
+  }
+
+  // 흔들리는 피카츄 테마 목마 본체 피벗
+  const rockPivot = new THREE.Group();
+  rockPivot.position.set(0, 0.34, 0);
+
+  // 몸통 & 안장
+  const body = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.32, 0.68), bodyMat);
+  body.position.set(0, 0.16, 0);
+  body.castShadow = true;
+  const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.08, 0.32), saddleMat);
+  saddle.position.set(0, 0.31, -0.04);
+  saddle.castShadow = true;
+  rockPivot.add(body, saddle);
+
+  // 발판 페그 (좌/우)
+  const footBar = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.56, 8), handleMat);
+  footBar.rotation.z = Math.PI / 2;
+  footBar.position.set(0, 0.06, 0.06);
+  rockPivot.add(footBar);
+
+  // 목 & 귀여운 머리 (+Z 앞쪽)
+  const head = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.32, 0.3), bodyMat);
+  head.position.set(0, 0.44, 0.26);
+  head.castShadow = true;
+  rockPivot.add(head);
+
+  // 눈 & 빨간 볼터치
+  const eyeGeo = new THREE.SphereGeometry(0.032, 8, 6);
+  const cheekGeo = new THREE.SphereGeometry(0.042, 8, 6);
+  for (const sx of [-1, 1]) {
+    const eye = new THREE.Mesh(eyeGeo, eyeMat);
+    eye.position.set(sx * 0.09, 0.48, 0.41);
+    const cheek = new THREE.Mesh(cheekGeo, cheekMat);
+    cheek.position.set(sx * 0.13, 0.40, 0.39);
+    rockPivot.add(eye, cheek);
+
+    // 뾰족한 피카츄 귀 + 검정 끝부분
+    const ear = new THREE.Mesh(new THREE.ConeGeometry(0.055, 0.24, 6), bodyMat);
+    ear.position.set(sx * 0.13, 0.67, 0.24);
+    ear.rotation.z = -sx * 0.28;
+    ear.castShadow = true;
+    const tip = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.09, 6), earTipMat);
+    tip.position.set(sx * 0.16, 0.76, 0.24);
+    tip.rotation.z = -sx * 0.28;
+    rockPivot.add(ear, tip);
+  }
+
+  // 앞 손잡이 바
+  const gripBar = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.48, 8), handleMat);
+  gripBar.rotation.z = Math.PI / 2;
+  gripBar.position.set(0, 0.45, 0.14);
+  rockPivot.add(gripBar);
+
+  // 번개 꼬리 (-Z 뒤쪽)
+  const tailA = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.22, 0.12), bodyMat);
+  tailA.position.set(0, 0.30, -0.38);
+  tailA.rotation.x = -0.45;
+  const tailB = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.24, 0.14), toonMat(0xF59E0B));
+  tailB.position.set(0, 0.44, -0.46);
+  tailB.rotation.x = 0.25;
+  rockPivot.add(tailA, tailB);
+
+  const seatAnchor = new THREE.Object3D();
+  seatAnchor.position.set(0, 0.34, -0.04);
+  rockPivot.add(seatAnchor);
+
+  group.add(rockPivot);
+
+  const animParts = { rockPivot, seatAnchor, rockAngle: 0, pulse: 0 };
+  const update = (t, dt, activeCount) => {
+    const targetPulse = activeCount > 0 ? 1 : 0;
+    animParts.pulse += (targetPulse - animParts.pulse) * Math.min(1, dt * 6.0);
+    const amp = 0.04 + animParts.pulse * 0.30;
+    const freq = activeCount > 0 ? 5.2 : 1.9;
+    const targetRot = Math.sin(t * freq) * amp;
+    animParts.rockAngle += (targetRot - animParts.rockAngle) * Math.min(1, dt * 10);
+    rockPivot.rotation.x = animParts.rockAngle;
+    rockPivot.position.y = 0.34 + Math.abs(Math.sin(t * freq)) * 0.04 * animParts.pulse;
+  };
+
+  return { group, animParts, update };
+}
+
+function buildCarouselMesh() {
+  const group = new THREE.Group();
+  group.name = 'PG_Carousel';
+
+  const stepMat = toonMat(0xF8FAFC);
+  const goldMat = toonMat(0xFACC15, { metal: 0.35, rough: 0.32 });
+  const floorMat = toonMat(0xFDE68A);
+  const columnMat = toonMat(0xEC4899);
+  const roofPinkMat = toonMat(0xF472B6);
+  const roofWhiteMat = toonMat(0xFFFFFF);
+  const bulbMat = toonMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.85 });
+  const poleMat = toonMat(0xFDE047, { metal: 0.45, rough: 0.28 });
+
+  // 바닥 원형 계단 받침 (4x4m 랜드마크)
+  const baseStep = new THREE.Mesh(new THREE.CylinderGeometry(1.88, 1.96, 0.22, 24), stepMat);
+  baseStep.position.y = 0.11;
+  baseStep.receiveShadow = true;
+  baseStep.castShadow = true;
+  const baseRim = new THREE.Mesh(new THREE.TorusGeometry(1.9, 0.06, 8, 28), goldMat);
+  baseRim.rotation.x = Math.PI / 2;
+  baseRim.position.y = 0.22;
+  group.add(baseStep, baseRim);
+
+  // 회전 본체 피벗
+  const carouselPivot = new THREE.Group();
+  carouselPivot.position.y = 0.22;
+
+  const deck = new THREE.Mesh(new THREE.CylinderGeometry(1.78, 1.82, 0.08, 24), floorMat);
+  deck.position.y = 0.04;
+  deck.receiveShadow = true;
+  carouselPivot.add(deck);
+
+  // 중앙 화려한 기둥
+  const centerCol = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.38, 2.38, 12), columnMat);
+  centerCol.position.y = 1.22;
+  centerCol.castShadow = true;
+  const colRingBot = new THREE.Mesh(new THREE.TorusGeometry(0.39, 0.055, 8, 18), goldMat);
+  colRingBot.rotation.x = Math.PI / 2;
+  colRingBot.position.y = 0.25;
+  const colRingMid = new THREE.Mesh(new THREE.TorusGeometry(0.35, 0.05, 8, 18), goldMat);
+  colRingMid.rotation.x = Math.PI / 2;
+  colRingMid.position.y = 1.25;
+  carouselPivot.add(centerCol, colRingBot, colRingMid);
+
+  // 줄무늬 서커스 캐노피 지붕
+  const canopyBaseY = 2.42;
+  const roofCone = new THREE.Mesh(new THREE.ConeGeometry(1.94, 0.92, 16), roofPinkMat);
+  roofCone.position.y = canopyBaseY + 0.46;
+  roofCone.castShadow = true;
+  carouselPivot.add(roofCone);
+
+  const eaveBand = new THREE.Mesh(new THREE.CylinderGeometry(1.92, 1.94, 0.22, 20), roofWhiteMat);
+  eaveBand.position.y = canopyBaseY - 0.06;
+  eaveBand.castShadow = true;
+  carouselPivot.add(eaveBand);
+
+  // 지붕 장식 깃발/별 장식 & 8개 반짝 전구
+  const finial = new THREE.Mesh(new THREE.OctahedronGeometry(0.22, 0), bulbMat);
+  finial.position.y = canopyBaseY + 1.04;
+  carouselPivot.add(finial);
+
+  const bulbGeo = new THREE.SphereGeometry(0.075, 8, 6);
+  const bulbs = [];
+  for (let i = 0; i < 8; i++) {
+    const ang = (i / 8) * Math.PI * 2;
+    const b = new THREE.Mesh(bulbGeo, bulbMat);
+    b.position.set(Math.sin(ang) * 1.93, canopyBaseY - 0.06, Math.cos(ang) * 1.93);
+    carouselPivot.add(b);
+    bulbs.push(b);
+
+    // 처마 포인트 세모 장식
+    const scallop = new THREE.Mesh(
+      new THREE.BoxGeometry(0.42, 0.14, 0.08),
+      i % 2 === 0 ? roofPinkMat : goldMat
+    );
+    scallop.position.set(Math.sin(ang) * 1.90, canopyBaseY - 0.20, Math.cos(ang) * 1.90);
+    scallop.rotation.y = ang;
+    carouselPivot.add(scallop);
+  }
+
+  // 4개 기둥 + 승강하는 파스텔 목마 4마리 + 탑승 앵커
+  const horseSpecs = [
+    { x: 0, z: 1.22, yaw: Math.PI / 2, body: 0xFB7185, mane: 0xFEF08A, saddle: 0x2563EB },
+    { x: 1.22, z: 0, yaw: Math.PI, body: 0x38BDF8, mane: 0xFFFFFF, saddle: 0xEF4444 },
+    { x: 0, z: -1.22, yaw: -Math.PI / 2, body: 0x4ADE80, mane: 0xFEF08A, saddle: 0x9333EA },
+    { x: -1.22, z: 0, yaw: 0, body: 0xFACC15, mane: 0xFB7185, saddle: 0x10B981 }
+  ];
+
+  const poleGeo = new THREE.CylinderGeometry(0.042, 0.042, 2.34, 8);
+  const horseGroups = [];
+  const seatAnchors = [];
+
+  horseSpecs.forEach((sp, idx) => {
+    const pole = new THREE.Mesh(poleGeo, poleMat);
+    pole.position.set(sp.x, 1.2, sp.z);
+    pole.castShadow = true;
+    carouselPivot.add(pole);
+
+    const hGrp = new THREE.Group();
+    hGrp.position.set(sp.x, 0.72, sp.z);
+    hGrp.rotation.y = sp.yaw;
+
+    const hBodyMat = toonMat(sp.body);
+    const hManeMat = toonMat(sp.mane);
+    const hSaddleMat = toonMat(sp.saddle);
+
+    const torso = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.28, 0.68), hBodyMat);
+    torso.castShadow = true;
+    const saddle = new THREE.Mesh(new THREE.BoxGeometry(0.35, 0.08, 0.30), hSaddleMat);
+    saddle.position.set(0, 0.14, -0.02);
+    const neck = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.32, 0.18), hBodyMat);
+    neck.position.set(0, 0.24, 0.28);
+    neck.rotation.x = 0.26;
+    const head = new THREE.Mesh(new THREE.BoxGeometry(0.20, 0.18, 0.28), hBodyMat);
+    head.position.set(0, 0.40, 0.38);
+    head.castShadow = true;
+    const mane = new THREE.Mesh(new THREE.BoxGeometry(0.09, 0.30, 0.10), hManeMat);
+    mane.position.set(0, 0.28, 0.18);
+    mane.rotation.x = 0.26;
+    const tail = new THREE.Mesh(new THREE.BoxGeometry(0.10, 0.26, 0.12), hManeMat);
+    tail.position.set(0, -0.04, -0.38);
+    tail.rotation.x = 0.35;
+
+    // 4개 말 다리 (앞다리 살짝 들고 뛰는 포즈)
+    const legGeo = new THREE.BoxGeometry(0.08, 0.28, 0.08);
+    for (const sx of [-0.1, 0.1]) {
+      const fLeg = new THREE.Mesh(legGeo, hBodyMat);
+      fLeg.position.set(sx, -0.22, 0.22);
+      fLeg.rotation.x = -0.38;
+      const bLeg = new THREE.Mesh(legGeo, hBodyMat);
+      bLeg.position.set(sx, -0.24, -0.22);
+      bLeg.rotation.x = 0.24;
+      hGrp.add(fLeg, bLeg);
+    }
+
+    hGrp.add(torso, saddle, neck, head, mane, tail);
+
+    const anchor = new THREE.Object3D();
+    anchor.position.set(0, 0.20, -0.02);
+    hGrp.add(anchor);
+
+    carouselPivot.add(hGrp);
+    horseGroups.push({ group: hGrp, phase: idx * (Math.PI * 0.5) });
+    seatAnchors.push(anchor);
+  });
+
+  group.add(carouselPivot);
+
+  const animParts = {
+    carouselPivot,
+    horseGroups,
+    seatAnchors,
+    spinAngle: 0,
+    spinSpeed: 0.28
+  };
+
+  const update = (t, dt, activeCount) => {
+    const targetSpeed = activeCount > 0 ? 0.92 : 0.28;
+    animParts.spinSpeed += (targetSpeed - animParts.spinSpeed) * Math.min(1, dt * 3.0);
+    animParts.spinAngle = (animParts.spinAngle + animParts.spinSpeed * dt) % (Math.PI * 2);
+    carouselPivot.rotation.y = animParts.spinAngle;
+
+    const bobAmp = activeCount > 0 ? 0.22 : 0.07;
+    const bobFreq = activeCount > 0 ? 2.9 : 1.5;
+    for (let i = 0; i < horseGroups.length; i++) {
+      const hg = horseGroups[i];
+      hg.group.position.y = 0.72 + Math.sin(t * bobFreq + hg.phase) * bobAmp;
+    }
+    bulbMat.emissiveIntensity = 0.65 + Math.sin(t * 4.5) * 0.28;
+  };
+
+  return { group, animParts, update };
+}
 
 const BUILDERS = {
   trampoline: buildTrampolineMesh,
   slide: buildSlideMesh,
   swing: buildSwingMesh,
   ballpit: buildBallpitMesh,
-  bench: buildBenchMesh
+  bench: buildBenchMesh,
+  seesaw: buildSeesawMesh,
+  spinner: buildSpinnerMesh,
+  springhorse: buildSpringHorseMesh,
+  carousel: buildCarouselMesh
 };
 
 export function buildPlaygroundItemMesh(itemId, opts = {}) {
