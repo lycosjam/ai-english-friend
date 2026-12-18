@@ -62,6 +62,7 @@ function initVoices() {
     vs.find((v) => /^en/i.test(v.lang)) ||
     null;
   koVoice =
+    (window.MathBank && window.MathBank.speech && typeof window.MathBank.speech.pickKoreanVoice === 'function' && window.MathBank.speech.pickKoreanVoice()) ||
     vs.find((v) => /ko-KR/i.test(v.lang) && /Yuna|Sora|Female|Google/i.test(v.name)) ||
     vs.find((v) => /^ko/i.test(v.lang)) ||
     null;

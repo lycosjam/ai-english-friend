@@ -26,7 +26,7 @@
   let enabled = true;
   let lastText = '';
 
-  let liveCfg = { apiKey: '', voice: 'Aoede', engine: 'auto' };
+  let liveCfg = { apiKey: '', voice: 'Aoede', engine: 'auto', deviceVoice: '' };
   const statusListeners = [];
 
   let ws = null;
@@ -62,6 +62,7 @@
           liveCfg.apiKey = String(parsed.apiKey || '').trim();
           liveCfg.voice = VOICES[parsed.voice] ? parsed.voice : 'Aoede';
           liveCfg.engine = parsed.engine === 'device' ? 'device' : 'auto';
+          liveCfg.deviceVoice = typeof parsed.deviceVoice === 'string' ? parsed.deviceVoice.trim() : '';
         }
       }
     } catch (_) {}
@@ -116,7 +117,8 @@
       sharedKey: isUsingSharedKey(),
       connected: wsConnected && wsSetupDone,
       voice: liveCfg.voice,
-      engine: liveCfg.engine
+      engine: liveCfg.engine,
+      deviceVoice: liveCfg.deviceVoice
     };
   }
 
@@ -665,11 +667,39 @@
     };
   }
 
+  function getDeviceVoices() {
+    try {
+      const synth = global.speechSynthesis;
+      if (!synth || typeof synth.getVoices !== 'function') return [];
+      const voices = synth.getVoices() || [];
+      const koVoices = voices.filter(function (v) {
+        return v && v.lang && v.lang.toLowerCase().indexOf('ko') === 0;
+      });
+      const list = koVoices.length ? koVoices : voices;
+      return list.map(function (v) {
+        return {
+          uri: String(v.voiceURI || v.name || ''),
+          name: String(v.name || v.voiceURI || ''),
+          lang: String(v.lang || ''),
+          localService: !!v.localService
+        };
+      });
+    } catch (_) {
+      return [];
+    }
+  }
+
   function pickKoreanVoice() {
     try {
       const synth = global.speechSynthesis;
       if (!synth) return null;
       const voices = synth.getVoices() || [];
+      if (liveCfg.deviceVoice) {
+        const picked = voices.find(function (v) {
+          return v && (v.voiceURI === liveCfg.deviceVoice || v.name === liveCfg.deviceVoice);
+        });
+        if (picked) return picked;
+      }
       return voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('ko') === 0 && /Google|Yuna|Sora|Natural/i.test(v.name || ''); }) ||
         voices.find(function (v) { return v.lang && v.lang.toLowerCase().indexOf('ko') === 0; }) ||
         null;
@@ -897,6 +927,7 @@
     if (typeof patch.apiKey === 'string') liveCfg.apiKey = patch.apiKey.trim();
     if (patch.voice && VOICES[patch.voice]) liveCfg.voice = patch.voice;
     if (patch.engine === 'auto' || patch.engine === 'device') liveCfg.engine = patch.engine;
+    if (typeof patch.deviceVoice === 'string') liveCfg.deviceVoice = patch.deviceVoice.trim();
     saveLiveConfig();
     if (prevKey !== getEffectiveApiKey() || prevVoice !== liveCfg.voice || liveCfg.engine === 'device') {
       if (prevKey !== getEffectiveApiKey()) liveModelIdx = 0;
@@ -936,13 +967,16 @@
     isEnabled: function () { return enabled; },
     setEnabled: function (v) { enabled = !!v; if (!enabled) stop(); },
     toggle: function () { enabled = !enabled; if (!enabled) stop(); return enabled; },
+    getDeviceVoices: getDeviceVoices,
+    pickKoreanVoice: pickKoreanVoice,
     getLiveConfig: function () {
       return {
         apiKey: liveCfg.apiKey,
         effectiveApiKey: getEffectiveApiKey(),
         sharedKey: isUsingSharedKey(),
         voice: liveCfg.voice,
-        engine: liveCfg.engine
+        engine: liveCfg.engine,
+        deviceVoice: liveCfg.deviceVoice
       };
     },
     setLiveConfig: setLiveConfig,

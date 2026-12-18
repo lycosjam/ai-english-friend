@@ -28,9 +28,19 @@
     let recipeDraft = null;
     let closed = false;
 
+    function onVoicesChanged() {
+      if (!closed) render();
+    }
+    if (global.speechSynthesis && typeof global.speechSynthesis.addEventListener === 'function') {
+      global.speechSynthesis.addEventListener('voiceschanged', onVoicesChanged);
+    }
+
     function close(fromPopState) {
       if (closed) return;
       closed = true;
+      if (global.speechSynthesis && typeof global.speechSynthesis.removeEventListener === 'function') {
+        global.speechSynthesis.removeEventListener('voiceschanged', onVoicesChanged);
+      }
       root.innerHTML = '';
       if (UI.history && UI.history.unregisterModal) {
         UI.history.unregisterModal('settings', !!fromPopState);
@@ -233,6 +243,20 @@
         : '<div style="font-size:13px;color:var(--ink-500);line-height:1.5;">현재 <b>로컬 체험 모드</b>입니다. 가족 공간을 연결하면 엄마·아빠 폰과 태블릿에서 출제·채점·통계가 실시간 동기화됩니다.</div>' +
           '<button type="button" class="mb-btn-primary mb-btn-block" id="set-open-onboarding">👨‍👩‍👧‍👦 구글 로그인 · 가족 연결하기</button>';
 
+      const deviceVoices = (MathBank.speech && MathBank.speech.getDeviceVoices) ? MathBank.speech.getDeviceVoices() : [];
+      const curDeviceVoice = (ttsCfg && ttsCfg.deviceVoice) || '';
+      const hasSelectedInList = !curDeviceVoice || deviceVoices.some(function (v) {
+        return v.uri === curDeviceVoice || v.name === curDeviceVoice;
+      });
+      const deviceVoiceOptionsHTML =
+        '<option value=""' + (!curDeviceVoice ? ' selected' : '') + '>자동 선택 (추천 한국어 음성)</option>' +
+        (!hasSelectedInList ? ('<option value="' + esc(curDeviceVoice) + '" selected>' + esc(curDeviceVoice) + '</option>') : '') +
+        deviceVoices.map(function (v) {
+          const isSel = curDeviceVoice && (v.uri === curDeviceVoice || v.name === curDeviceVoice);
+          const label = v.name + (v.lang ? (' (' + v.lang + ')') : '');
+          return '<option value="' + esc(v.uri) + '"' + (isSel ? ' selected' : '') + '>' + esc(label) + '</option>';
+        }).join('');
+
       const ttsSectionHTML = !ttsCfg ? '' : (
         '<section class="set-section">' +
         '<h3 class="set-section-title">🔊 음성 읽어주기 (기기별 선택 설정)</h3>' +
@@ -242,10 +266,19 @@
         }).join('') +
         '</div>' +
         '<div class="mb-field">' +
+        '<label for="set-tts-device-voice">기기 기본 TTS 음성 선택</label>' +
+        '<select class="mb-input" id="set-tts-device-voice">' +
+        deviceVoiceOptionsHTML +
+        '</select>' +
+        '</div>' +
+        '<div class="mb-field">' +
         '<label for="set-tts-key">Gemini Live API 키 (선택 · 이 기기 로컬에만 저장)</label>' +
         '<input class="mb-input" id="set-tts-key" type="password" placeholder="미입력 시 기기 기본 한국어 음성 자동 사용" value="' + esc(ttsCfg.apiKey || '') + '" />' +
         '</div>' +
+        '<div class="set-btn-row">' +
         '<button type="button" class="mb-btn-surface mb-btn-sm" id="set-save-tts">음성 설정 저장</button>' +
+        '<button type="button" class="mb-btn-soft mb-btn-sm" id="set-test-tts">🔊 테스트 재생</button>' +
+        '</div>' +
         '</section>'
       );
 
@@ -638,13 +671,33 @@
         });
       });
 
+      const deviceVoiceSel = document.getElementById('set-tts-device-voice');
+      if (deviceVoiceSel && MathBank.speech) {
+        deviceVoiceSel.addEventListener('change', function () {
+          MathBank.speech.setLiveConfig({ deviceVoice: deviceVoiceSel.value });
+          if (UI.showToast) UI.showToast('기기 기본 TTS 음성을 변경했습니다.');
+        });
+      }
+
       const saveTtsBtn = document.getElementById('set-save-tts');
       if (saveTtsBtn && MathBank.speech) {
         saveTtsBtn.addEventListener('click', function () {
           const key = (document.getElementById('set-tts-key').value || '').trim();
-          MathBank.speech.setLiveConfig({ apiKey: key });
+          const devVoice = deviceVoiceSel ? deviceVoiceSel.value : '';
+          MathBank.speech.setLiveConfig({ apiKey: key, deviceVoice: devVoice });
           if (UI.showToast) UI.showToast('이 기기의 음성 설정을 저장했습니다.');
           render();
+        });
+      }
+
+      const testTtsBtn = document.getElementById('set-test-tts');
+      if (testTtsBtn && MathBank.speech) {
+        testTtsBtn.addEventListener('click', function () {
+          const keyEl = document.getElementById('set-tts-key');
+          const key = keyEl ? (keyEl.value || '').trim() : '';
+          const devVoice = deviceVoiceSel ? deviceVoiceSel.value : '';
+          MathBank.speech.setLiveConfig({ apiKey: key, deviceVoice: devVoice });
+          MathBank.speech.speak('안녕하세요! 수학 문제은행 음성이 또렷하게 잘 들리나요?', true);
         });
       }
     }

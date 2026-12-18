@@ -247,8 +247,18 @@
       '</div>' +
       '</div>';
 
+    function onVoicesChanged() {
+      if (isModalOpen && activeTab === 'sound') render();
+    }
+    if (global.speechSynthesis && typeof global.speechSynthesis.addEventListener === 'function') {
+      global.speechSynthesis.addEventListener('voiceschanged', onVoicesChanged);
+    }
+
     const closeFn = function () {
       isModalOpen = false;
+      if (global.speechSynthesis && typeof global.speechSynthesis.removeEventListener === 'function') {
+        global.speechSynthesis.removeEventListener('voiceschanged', onVoicesChanged);
+      }
       root.innerHTML = '';
       onClosed();
     };
@@ -357,6 +367,20 @@
           '</div>' +
           mergeHtml;
       } else if (activeTab === 'sound') {
+        const deviceVoices = (sp && sp.getDeviceVoices) ? sp.getDeviceVoices() : [];
+        const curDeviceVoice = (spCfg && spCfg.deviceVoice) || '';
+        const hasSelectedInList = !curDeviceVoice || deviceVoices.some(function (v) {
+          return v.uri === curDeviceVoice || v.name === curDeviceVoice;
+        });
+        const deviceVoiceOptionsHtml =
+          '<option value=""' + (!curDeviceVoice ? ' selected' : '') + '>기기 TTS: 자동 선택 (추천 한국어)</option>' +
+          (!hasSelectedInList ? ('<option value="' + escAttr(curDeviceVoice) + '" selected>' + escAttr(curDeviceVoice) + '</option>') : '') +
+          deviceVoices.map(function (v) {
+            const isSel = curDeviceVoice && (v.uri === curDeviceVoice || v.name === curDeviceVoice);
+            const label = v.name + (v.lang ? (' (' + v.lang + ')') : '');
+            return '<option value="' + escAttr(v.uri) + '"' + (isSel ? ' selected' : '') + '>' + escAttr(label) + '</option>';
+          }).join('');
+
         tabBodyHtml =
           '<div class="ps-card">' +
           '<div class="setting-toggle-row">' +
@@ -380,7 +404,7 @@
           '</div>' +
           '</div>' +
           '<details class="ps-acc" data-acc="tts"' + (openAcc.tts ? ' open' : '') + '>' +
-          '<summary><span>🎙️ 구글 라이브 TTS 설정</span><span class="tts-badge ' + ttsBadgeCls + '">' + ttsBadgeTxt + '</span></summary>' +
+          '<summary><span>🎙️ TTS 음성 설정 (Live · 기기)</span><span class="tts-badge ' + ttsBadgeCls + '">' + ttsBadgeTxt + '</span></summary>' +
           '<div class="ps-acc-body">' +
           '<div class="ps-row-2">' +
           '<select class="stage-select" id="set-tts-engine">' +
@@ -392,6 +416,9 @@
           '<option value="Puck"' + (spCfg.voice === 'Puck' ? ' selected' : '') + '>👨 Puck</option>' +
           '</select>' +
           '</div>' +
+          '<select class="stage-select" id="set-tts-device-voice">' +
+          deviceVoiceOptionsHtml +
+          '</select>' +
           '<input type="password" class="setting-input" id="set-tts-apikey" placeholder="Gemini API 키 (비우면 공유 키 사용)" value="' + escAttr(spCfg.apiKey || '') + '" />' +
           '<div class="ps-row-2">' +
           '<button type="button" class="w-primary-btn is-blue ps-btn-fix" id="btn-tts-save">🔑 저장</button>' +
@@ -664,6 +691,16 @@
           render();
         });
       }
+      const ttsDeviceVoiceSel = document.getElementById('set-tts-device-voice');
+      if (ttsDeviceVoiceSel) {
+        ttsDeviceVoiceSel.addEventListener('change', function () {
+          if (sp && sp.setLiveConfig) {
+            sp.setLiveConfig({ deviceVoice: ttsDeviceVoiceSel.value });
+            statusNotice = '🗣️ 기기 TTS 음성을 변경했어요!';
+            render();
+          }
+        });
+      }
       const ttsSaveBtn = document.getElementById('btn-tts-save');
       if (ttsSaveBtn) {
         ttsSaveBtn.addEventListener('click', function () {
@@ -671,9 +708,10 @@
             sp.setLiveConfig({
               engine: document.getElementById('set-tts-engine').value,
               voice: document.getElementById('set-tts-voice').value,
+              deviceVoice: ttsDeviceVoiceSel ? ttsDeviceVoiceSel.value : '',
               apiKey: document.getElementById('set-tts-apikey').value.trim()
             });
-            statusNotice = '🔑 구글 라이브 TTS 설정을 저장했어요!';
+            statusNotice = '🔑 TTS 음성 설정을 저장했어요!';
             render();
           }
         });
@@ -685,6 +723,7 @@
           sp.setLiveConfig({
             engine: document.getElementById('set-tts-engine').value,
             voice: document.getElementById('set-tts-voice').value,
+            deviceVoice: ttsDeviceVoiceSel ? ttsDeviceVoiceSel.value : '',
             apiKey: document.getElementById('set-tts-apikey').value.trim()
           });
           statusNotice = '🔊 테스트 음성을 재생 중이에요...';

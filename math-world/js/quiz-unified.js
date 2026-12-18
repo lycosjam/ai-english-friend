@@ -196,7 +196,8 @@
       : 0.9;
     const voices = global.speechSynthesis.getVoices ? global.speechSynthesis.getVoices() : [];
     const enV = voices.find(function (v) { return /^en-US/i.test(v.lang); }) || voices.find(function (v) { return /^en/i.test(v.lang); });
-    const koV = voices.find(function (v) { return /^ko/i.test(v.lang); });
+    const koV = (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.pickKoreanVoice === 'function' && global.MathBank.speech.pickKoreanVoice()) ||
+      voices.find(function (v) { return /^ko/i.test(v.lang); });
 
     function runSeg(idx) {
       if (myTok !== _fbSeqToken || isMuted() || idx >= segs.length) return;
