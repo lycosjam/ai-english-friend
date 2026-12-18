@@ -11,43 +11,6 @@
   MathBank.helpers.registerVariants('2-1-u6', [
     /* ==================== Lv.3 응용변형 (3종) ==================== */
     {
-      id: 'u21_6_v3_groups_plus_extra',
-      lessonIds: ['2-1-u6-l4', '2-1-u6-l5'],
-      level: 3,
-      patternType: 'composite-interpret',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const it = rng.pick([
-          { kind: 'apple', name: '사과' },
-          { kind: 'candy', name: '사탕' },
-          { kind: 'star', name: '별' }
-        ]);
-        const per = rng.int(3, 5);
-        const grp = rng.int(3, 4);
-        const ext = rng.int(1, per - 1);
-        const ans = per * grp + ext;
-        const choices = H.buildNumChoices(rng, ans, [per * grp, per * (grp + 1), per + grp + ext], { min: 5, max: 35, unit: '개' });
-        return {
-          fp: 'u21_6_v3_gpe_' + per + '_' + grp + '_' + ext + '_' + it.kind,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
-          prompt: it.name + '가 <b>' + per + '개씩 ' + grp + '접시</b> 있고, 낱개가 <b>' + ext + '개</b> 더 있습니다. ' + it.name + '는 모두 몇 개인가요?',
-          speechText: it.name + '가 ' + per + '개씩 ' + grp + '접시 있고 낱개가 ' + ext + '개 더 있으면 모두 몇 개인가요?',
-          visual: { type: 'mul-array', groups: grp, perGroup: per, extra: ext, kind: it.kind },
-          inputType: 'choice',
-          choices: choices,
-          answer: ans + '개',
-          answerDisplay: ans + '개',
-          hints: [
-            '먼저 접시에 담긴 ' + it.name + '는 ' + per + ' × ' + grp + ' = ' + (per * grp) + '개예요.',
-            '여기에 낱개 ' + ext + '개를 마저 더해야 해요!',
-            (per * grp) + ' + ' + ext + ' = ' + ans + '개예요.'
-          ],
-          explanation: '(' + per + ' × ' + grp + ') + ' + ext + ' = ' + (per * grp) + ' + ' + ext + ' = ' + ans + '개입니다.',
-          parentTip: '묶음 개수만 구하고 낱개를 더하는 단계를 빼먹지 않도록 끝까지 확인하게 해 주세요.'
-        };
-      }
-    },
-    {
       id: 'u21_6_v3_shop_mul_trap',
       lessonIds: ['2-1-u6-l5'],
       level: 3,
@@ -170,45 +133,6 @@
           ],
           explanation: '가는 ' + v1 + '개, 나는 ' + v2 + '개이므로 ' + ans + '.',
           parentTip: '두 묶음 그림을 각각 곱셈으로 구한 뒤 차이를 비교하는 2단계 사고력 문제입니다.'
-        };
-      }
-    },
-    {
-      id: 'u21_6_v4_equal_group_ways',
-      lessonIds: ['2-1-u6-l1', '2-1-u6-l4'],
-      level: 4,
-      patternType: 'case-count',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const scenarios = [
-          { total: 12, ways: ['2씩 6묶음', '3씩 4묶음', '4씩 3묶음', '6씩 2묶음'], ans: 4 },
-          { total: 8, ways: ['2씩 4묶음', '4씩 2묶음'], ans: 2 },
-          { total: 10, ways: ['2씩 5묶음', '5씩 2묶음'], ans: 2 },
-          { total: 16, ways: ['2씩 8묶음', '4씩 4묶음', '8씩 2묶음'], ans: 3 }
-        ];
-        const sc = rng.pick(scenarios);
-        const choices = H.buildNumChoices(rng, sc.ans, [sc.ans + 1, Math.max(1, sc.ans - 1), sc.ans + 2], { min: 1, max: 8, unit: '가지' });
-        return {
-          fp: 'u21_6_v4_egw_' + sc.total,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l4',
-          prompt: '구슬 <b>' + sc.total + '개</b>를 <b>2개 이상씩 똑같이 묶어</b>(2묶음 이상) 곱셈식으로 나타내는 방법은 모두 몇 가지인가요?',
-          speechText: '구슬 ' + sc.total + '개를 2개 이상씩 똑같이 묶어 곱셈식으로 나타내는 방법은 모두 몇 가지인가요?',
-          visual: {
-            type: 'clue-box',
-            title: '똑같이 묶는 방법 찾기',
-            clues: ['전체 구슬: <b>' + sc.total + '개</b>', '조건: 한 묶음에 2개 이상, 묶음 수도 2묶음 이상']
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: sc.ans + '가지',
-          answerDisplay: sc.ans + '가지',
-          hints: [
-            '2개씩, 3개씩, 4개씩… 차례대로 남김없이 묶어지는지 확인해 보세요.',
-            '가능한 방법은 ' + sc.ways.join(', ') + '이에요.',
-            '모두 ' + sc.ans + '가지예요!'
-          ],
-          explanation: sc.ways.join(', ') + '으로 모두 ' + sc.ans + '가지입니다.',
-          parentTip: '작은 묶음(2개씩)부터 차례대로 찾아 나열하면 빠짐없이 셀 수 있습니다.'
         };
       }
     }

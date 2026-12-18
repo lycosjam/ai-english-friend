@@ -101,49 +101,8 @@
         };
       }
     },
-    {
-      id: 'u21_3_v3_wrong_calc_recover',
-      lessonIds: ['2-1-u3-l6', '2-1-u3-l7'],
-      level: 3,
-      patternType: 'composite-interpret',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const name = H.pickName(rng);
-        const a = rng.int(17, 29);
-        const orig = rng.int(35, 62);
-        const wrongRes = orig + a;
-        const ans = orig - a;
-        const choices = H.buildNumChoices(rng, ans, [orig, wrongRes, ans + 10], { min: 1, max: 120 });
-        return {
-          fp: 'u21_3_v3_wcr_' + orig + '_' + a,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
-          prompt: '어떤 수에서 <b>' + a + '</b>를 빼야 할 것을 ' + H.withJosa(name, '이/가') + ' 잘못하여 더했더니 <b>' + wrongRes + '</b>이 되었습니다. 바르게 계산한 답은 얼마인가요?',
-          speechText: '어떤 수에서 ' + a + '를 빼야 할 것을 잘못하여 더했더니 ' + wrongRes + '이 되었습니다. 바르게 계산하면 얼마인가요?',
-          visual: {
-            type: 'composite-pair',
-            layout: 'row',
-            connector: '➜',
-            items: [
-              { label: '잘못한 식', visual: { type: 'expr-balance', left: '□ + ' + a, right: String(wrongRes), tilt: 'even', centerMark: '=' } },
-              { label: '바른 식', visual: { type: 'expr-balance', left: '□ − ' + a, right: '?', tilt: 'even', centerMark: '=' } }
-            ]
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            '먼저 잘못한 식 □ + ' + a + ' = ' + wrongRes + '에서 어떤 수 □를 구해요.',
-            '□ = ' + wrongRes + ' − ' + a + ' = ' + orig + '이에요.',
-            '이제 바른 식에 넣으면 ' + orig + ' − ' + a + ' = ' + ans + '이에요.'
-          ],
-          explanation: '어떤 수 □ = ' + wrongRes + ' − ' + a + ' = ' + orig + '이므로 바르게 계산하면 ' + orig + ' − ' + a + ' = ' + ans + '입니다.',
-          parentTip: '어떤 수(' + orig + ')를 구한 뒤 멈추지 말고 반드시 원래 구하려던 바른 식(' + orig + ' − ' + a + ')까지 계산하게 해 주세요.'
-        };
-      }
-    },
 
-    /* ==================== Lv.4 심화변형 (2종) ==================== */
+    /* ==================== Lv.4 심화변형 (1종) ==================== */
     {
       id: 'u21_3_v4_cryptarithm_borrow',
       lessonIds: ['2-1-u3-l3', '2-1-u3-l7'],
@@ -176,47 +135,6 @@
           ],
           explanation: '일의 자리에서 ㉡ = ' + n1 + ', 십의 자리에서 ㉠ = ' + g10 + '이므로 ㉠ + ㉡ = ' + ans + '입니다.',
           parentTip: '받아내림 1을 되돌려 생각해야 십의 자리 ㉠을 정확히 추론할 수 있습니다.'
-        };
-      }
-    },
-    {
-      id: 'u21_3_v4_digit_cards_max_diff',
-      lessonIds: ['2-1-u3-l3', '2-1-u3-l7'],
-      level: 4,
-      patternType: 'cross-inference',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const cards = H.distinctInts(rng, 4, 1, 9);
-        const sorted = cards.slice().sort(function (x, y) { return x - y; });
-        const maxNum = sorted[3] * 10 + sorted[2];
-        const minNum = sorted[0] * 10 + sorted[1];
-        const ans = maxNum - minNum;
-        const wrongBigSmall = (sorted[3] * 10 + sorted[0]) - (sorted[1] * 10 + sorted[2]);
-        const choices = H.buildNumChoices(rng, ans, [ans + 10, Math.max(10, ans - 10), wrongBigSmall], { min: 10, max: 99 });
-        return {
-          fp: 'u21_3_v4_dcmd_' + sorted.join(''),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
-          prompt: '수 카드 4장 중에서 <b>2장을 골라</b> 만들 수 있는 <b>가장 큰 두 자리 수</b>와 <b>가장 작은 두 자리 수</b>의 차는 얼마인가요? (같은 카드는 한 번만 쓸 수 있어요.)',
-          speechText: '수 카드 4장 중 2장을 골라 만들 수 있는 가장 큰 두 자리 수와 가장 작은 두 자리 수의 차는 얼마인가요?',
-          visual: {
-            type: 'composite-pair',
-            layout: 'row',
-            items: [
-              { label: '수 카드', visual: { type: 'digit-cards', cards: cards } },
-              { label: '구하는 식', visual: { type: 'formula-card', html: '<b>(가장 큰 수) − (가장 작은 수) =</b> <span class="inline-blank sm"></span>' } }
-            ]
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            '가장 큰 두 자리 수는 가장 큰 숫자 둘(' + sorted[3] + ', ' + sorted[2] + ')로 만든 ' + maxNum + '이에요.',
-            '가장 작은 두 자리 수는 가장 작은 숫자 둘(' + sorted[0] + ', ' + sorted[1] + ')로 만든 ' + minNum + '이에요.',
-            maxNum + ' − ' + minNum + ' = ' + ans + '이에요.'
-          ],
-          explanation: '가장 큰 두 자리 수는 ' + maxNum + ', 가장 작은 두 자리 수는 ' + minNum + '이므로 차는 ' + maxNum + ' − ' + minNum + ' = ' + ans + '입니다.',
-          parentTip: '카드를 크기순으로 먼저 나열하면 가장 큰 수와 가장 작은 수를 실수 없이 만들 수 있습니다.'
         };
       }
     }

@@ -18,74 +18,6 @@
   MathBank.helpers.registerVariants('2-1-u6', [
     /* ==================== Lv.1 기본변형 (4종) ==================== */
     {
-      id: 'u21_6_v1_repr_array_to_add_mul',
-      lessonIds: ['2-1-u6-l1', '2-1-u6-l4'],
-      level: 1,
-      patternType: 'repr-switch',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const it = rng.pick(KINDS);
-        const per = rng.int(2, 5);
-        const grp = rng.int(3, 5);
-        const ans = per + ' × ' + grp;
-        const choices = H.buildConceptChoices(rng, ans, [
-          grp + ' × ' + per,
-          per + ' + ' + grp,
-          per + ' × ' + per
-        ], [(per + 1) + ' × ' + grp, per + ' × ' + (grp + 1), (per + 2) + ' × ' + grp]);
-        return {
-          fp: 'u21_6_v1_am_' + it.kind + '_' + per + '_' + grp,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l4',
-          prompt: it.name + '가 <b>' + per + '개씩 ' + grp + '묶음</b> 놓여 있습니다. 그림을 <b>곱셈식</b>으로 바르게 나타낸 것은 어느 것인가요?',
-          speechText: it.name + '가 ' + per + '개씩 ' + grp + '묶음일 때 바른 곱셈식은 어느 것인가요?',
-          visual: { type: 'mul-array', groups: grp, perGroup: per, kind: it.kind },
-          inputType: 'choice',
-          choices: choices,
-          answer: ans,
-          answerDisplay: ans,
-          hints: [
-            '한 접시에 ' + per + '개씩 모두 ' + grp + '접시가 있어요.',
-            per + '씩 ' + grp + '묶음은 ' + per + ' × ' + grp + '으로 나타내요.',
-            '바른 곱셈식은 ' + ans + '이에요.'
-          ],
-          explanation: per + '개씩 ' + grp + '묶음은 곱셈식으로 ' + ans + '으로 나타냅니다.',
-          parentTip: '(한 묶음의 수) × (묶음의 수) 순서를 그림과 1:1로 연결해 익히게 해 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u21_6_v1_repr_times_word',
-      lessonIds: ['2-1-u6-l2', '2-1-u6-l3'],
-      level: 1,
-      patternType: 'repr-switch',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const a = rng.int(2, 6);
-        const b = rng.int(2, 5);
-        const ans = a * b;
-        const addStr = Array(b).fill(String(a)).join(' + ');
-        const choices = H.buildNumChoices(rng, ans, [a + b, ans + a, Math.max(1, ans - a)], { min: 1, max: 40 });
-        return {
-          fp: 'u21_6_v1_tw_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l2',
-          prompt: '<b>' + a + '의 ' + b + '배</b>는 얼마인가요?',
-          speechText: a + '의 ' + b + '배는 얼마인가요?',
-          visual: { type: 'expr-balance', left: a + '의 ' + b + '배', right: a + ' × ' + b, tilt: 'even', centerMark: '=' },
-          inputType: 'choice',
-          choices: choices,
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            a + '의 ' + b + '배는 ' + a + '씩 ' + b + '묶음을 뜻해요.',
-            '덧셈식으로 바꾸면 ' + addStr + '이에요.',
-            '차례대로 더하면 ' + ans + '이에요.'
-          ],
-          explanation: a + '의 ' + b + '배는 ' + addStr + ' = ' + ans + '입니다.',
-          parentTip: '"몇 배"는 같은 수를 여러 번 더하는 곱셈의 뜻임을 덧셈식과 함께 확인해 주세요.'
-        };
-      }
-    },
-    {
       id: 'u21_6_v1_misc_add_to_mul_self',
       lessonIds: ['2-1-u6-l3', '2-1-u6-l4'],
       level: 1,
@@ -274,39 +206,6 @@
           ],
           explanation: badExpr + '은 더하는 수가 모두 같지 않으므로 하나의 곱셈식으로 바꿀 수 없습니다.',
           parentTip: '묶음의 개수가 서로 다를 때는 곱셈으로 바로 쓸 수 없다는 원리를 확인해 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u21_6_v2_skip_count_mul',
-      lessonIds: ['2-1-u6-l1', '2-1-u6-l2'],
-      level: 2,
-      patternType: 'blank-shift',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const step = rng.pick([3, 4, 5]);
-        const hops = rng.int(3, 5);
-        const ans = step * hops;
-        const seq = [];
-        for (let i = 1; i <= hops; i++) seq.push({ val: i === hops ? '?' : String(step * i) });
-        const choices = H.buildNumChoices(rng, ans, [step + hops, ans - step, ans + step], { min: 1, max: 35 });
-        return {
-          fp: 'u21_6_v2_scm_' + step + '_' + hops,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l1',
-          prompt: step + '씩 ' + hops + '번 뛰어 세기 기차입니다. <b>' + step + ' × ' + hops + '</b>의 값과 같은 빈칸의 수는 얼마인가요?',
-          speechText: step + '씩 ' + hops + '번 뛰어 세면 얼마인가요?',
-          visual: { type: 'skip-train', items: seq },
-          inputType: 'choice',
-          choices: choices,
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            step + '씩 커지는 뛰어 세기 기차예요.',
-            '앞 칸 ' + (step * (hops - 1)) + '에서 ' + step + '만큼 더 커지면 돼요.',
-            (step * (hops - 1)) + ' + ' + step + ' = ' + ans + '이에요.'
-          ],
-          explanation: step + '씩 ' + hops + '번 뛰어 세면 ' + ans + '입니다.',
-          parentTip: '뛰어 세기 기차로 곱셈의 원리를 자연스럽게 연결해 보세요.'
         };
       }
     }

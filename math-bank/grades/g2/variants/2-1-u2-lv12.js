@@ -47,40 +47,6 @@
       }
     },
     {
-      id: 'u21_2_v1_repr_tangram_piece',
-      lessonIds: ['2-1-u2-l4'],
-      level: 1,
-      patternType: 'repr-switch',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const scenarios = [
-          { hl: ['①', '②', '③', '⑤', '⑥'], ask: '삼각형', ans: 5 },
-          { hl: ['④', '⑦'], ask: '사각형', ans: 2 },
-          { hl: ['①', '②', '③', '④', '⑤', '⑥', '⑦'], ask: '전체 조각', ans: 7 }
-        ];
-        const sc = rng.pick(scenarios);
-        const choices = H.buildNumChoices(rng, sc.ans, [sc.ans === 5 ? 4 : 3, sc.ans + 1, Math.max(1, sc.ans - 1)], { min: 1, max: 7, unit: '개' });
-        return {
-          fp: 'u21_2_v1_tg_' + sc.ask,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l4',
-          prompt: '칠교판 7조각 중에서 <b>' + sc.ask + '</b>은 모두 몇 개인가요?',
-          speechText: '칠교판 7조각 중에서 ' + sc.ask + '은 모두 몇 개인가요?',
-          visual: { type: 'tangram-7', highlight: sc.hl },
-          inputType: 'choice',
-          choices: choices,
-          answer: sc.ans + '개',
-          answerDisplay: sc.ans + '개',
-          hints: [
-            '칠교판은 삼각형과 사각형 조각으로만 이루어져 있어요.',
-            '진하게 표시된 조각의 번호를 하나씩 세어 보세요.',
-            sc.ask + '은 모두 ' + sc.ans + '개예요.'
-          ],
-          explanation: '칠교판에는 삼각형 5조각(①②③⑤⑥)과 사각형 2조각(④⑦)이 있어 ' + sc.ask + '은 ' + sc.ans + '개입니다.',
-          parentTip: '칠교판의 ⑦번 조각(기울어진 사각형)도 변이 4개인 사각형임을 함께 확인해 주세요.'
-        };
-      }
-    },
-    {
       id: 'u21_2_v1_misc_oval_circle',
       lessonIds: ['2-1-u2-l1'],
       level: 1,
@@ -170,86 +136,7 @@
       }
     },
 
-    /* ==================== Lv.2 유형변형 (4종) ==================== */
-    {
-      id: 'u21_2_v2_misc_tilted_count',
-      lessonIds: ['2-1-u2-l2', '2-1-u2-l3'],
-      level: 2,
-      misconception: true,
-      misconceptionCode: 'TILTED_POLY_REJECT',
-      patternType: 'error-diag',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const name = H.pickName(rng);
-        const isTri = rng.bool();
-        const targetName = isTri ? '삼각형' : '사각형';
-        const items = isTri
-          ? rng.shuffle([
-              { kind: 'triangle' }, { kind: 'triangle-tilt' }, { kind: 'curved-tri' }, { kind: 'open-tri' }
-            ])
-          : rng.shuffle([
-              { kind: 'quad' }, { kind: 'quad-tilt' }, { kind: 'curved-quad' }, { kind: 'five-sides' }
-            ]);
-        const labeled = items.map(function (it, i) { return { label: ['㉠', '㉡', '㉢', '㉣'][i], kind: it.kind }; });
-        const choices = H.buildNumChoices(rng, 2, [1, 3, 4], { min: 1, max: 4, unit: '개' });
-        return {
-          fp: 'u21_2_v2_tc_' + (isTri ? 'T' : 'Q') + '_' + labeled[0].kind + '_' + labeled[1].kind,
-          lessonId: (ctx && ctx.lessonId) || (isTri ? '2-1-u2-l2' : '2-1-u2-l3'),
-          prompt: H.withJosa(name, '이/가') + ' 기울어진 도형은 빼고 세어 <b>' + targetName + '</b>이 1개라고 틀렸습니다. 그림에서 ' + targetName + '은 모두 몇 개인가요?',
-          speechText: '그림에서 ' + targetName + '은 모두 몇 개인가요?',
-          visual: { type: 'shape-gallery', items: labeled },
-          inputType: 'choice',
-          choices: choices,
-          answer: '2개',
-          answerDisplay: '2개',
-          hints: [
-            '도형이 기울어져 있어도 곧은 선 ' + (isTri ? '3개' : '4개') + '로 닫혀 있으면 ' + targetName + '이에요.',
-            '굽은 선이 있거나 끊어진 도형, 변이 5개인 도형은 빼야 해요.',
-            '바른 ' + targetName + '은 모두 2개예요.'
-          ],
-          explanation: '기울어진 도형까지 포함하면 ' + targetName + '은 모두 2개입니다.',
-          parentTip: '회전된 삼각형·사각형도 변과 꼭짓점 수가 같으면 같은 도형임을 확인해 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u21_2_v2_misc_hidden_cube',
-      lessonIds: ['2-1-u2-l5', '2-1-u2-l6'],
-      level: 2,
-      misconception: true,
-      misconceptionCode: 'HIDDEN_CUBE_OMIT',
-      patternType: 'error-diag',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const name = H.pickName(rng);
-        const scenarios = [
-          { grid: [[2, 1], [1, 1]], total: 5, visible: 4 },
-          { grid: [[2, 2], [1, 1]], total: 6, visible: 4 },
-          { grid: [[3, 1], [1, 1]], total: 6, visible: 4 },
-          { grid: [[2, 1], [2, 1]], total: 6, visible: 5 }
-        ];
-        const sc = rng.pick(scenarios);
-        const choices = H.buildNumChoices(rng, sc.total, [sc.visible, sc.total - 1, sc.total + 1], { min: 3, max: 9, unit: '개' });
-        return {
-          fp: 'u21_2_v2_hc_' + sc.grid.flat().join(''),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l5',
-          prompt: H.withJosa(name, '이/가') + ' 눈에 보이는 쌓기나무만 세어 <b>' + sc.visible + '개</b>라고 틀렸습니다. 뒤에 숨은 1층 블록까지 모두 세면 쌓기나무는 몇 개인가요?',
-          speechText: '숨어 있는 쌓기나무까지 모두 세면 몇 개인가요?',
-          visual: { type: 'cube-stack-pos', grid: sc.grid, showDir: true },
-          inputType: 'choice',
-          choices: choices,
-          answer: sc.total + '개',
-          answerDisplay: sc.total + '개',
-          hints: [
-            '2층이나 3층에 쌓인 나무는 공중에 떠 있을 수 없어요! 아래 1층에 받치는 나무가 꼭 있어요.',
-            '1층에 깔린 나무 수와 2층(3층)에 올라간 나무 수를 층별로 나누어 세어 보세요.',
-            '모두 합하면 ' + sc.total + '개예요.'
-          ],
-          explanation: '보이지 않는 1층 받침 나무까지 층별로 세면 모두 ' + sc.total + '개입니다.',
-          parentTip: '쌓기나무는 "1층 몇 개 + 2층 몇 개"처럼 층별로 나누어 세면 숨은 블록을 빠뜨리지 않습니다.'
-        };
-      }
-    },
+    /* ==================== Lv.2 유형변형 (1종) ==================== */
     {
       id: 'u21_2_v2_geoboard_point_pick',
       lessonIds: ['2-1-u2-l2', '2-1-u2-l3'],
@@ -302,44 +189,6 @@
           ],
           explanation: '점 ' + sc.ans + '을 이어야 곧은 변과 꼭짓점 수가 맞는 ' + sc.shape + '이 됩니다.',
           parentTip: '일직선 위의 점을 고르면 꼭짓점이 안 된다는 점을 점판으로 확인해 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u21_2_v2_misc_hidden_count',
-      lessonIds: ['2-1-u2-l4'],
-      level: 2,
-      misconception: true,
-      misconceptionCode: 'HIDDEN_COMPOSITE_OMIT',
-      patternType: 'error-diag',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const name = H.pickName(rng);
-        const scenarios = [
-          { pattern: 'tri-split-2', shape: '삼각형', small: 2, total: 3 },
-          { pattern: 'quad-row-2', shape: '사각형', small: 2, total: 3 },
-          { pattern: 'tri-split-3', shape: '삼각형', small: 3, total: 6 },
-          { pattern: 'quad-row-3', shape: '사각형', small: 3, total: 6 }
-        ];
-        const sc = rng.pick(scenarios);
-        const choices = H.buildNumChoices(rng, sc.total, [sc.small, sc.total - 1, sc.total + 1], { min: 1, max: 9, unit: '개' });
-        return {
-          fp: 'u21_2_v2_hco_' + sc.pattern,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l4',
-          prompt: H.withJosa(name, '이/가') + ' 작은 조각만 세어 <b>' + sc.shape + '</b>이 ' + sc.small + '개라고 틀렸습니다. 크고 작은 ' + sc.shape + '은 모두 몇 개인가요?',
-          speechText: '그림에서 찾을 수 있는 크고 작은 ' + sc.shape + '은 모두 몇 개인가요?',
-          visual: { type: 'hidden-shapes', pattern: sc.pattern },
-          inputType: 'choice',
-          choices: choices,
-          answer: sc.total + '개',
-          answerDisplay: sc.total + '개',
-          hints: [
-            '1조각짜리 작은 ' + sc.shape + '은 ' + sc.small + '개예요.',
-            '2조각이나 3조각을 합쳐서 만들어지는 큰 ' + sc.shape + '도 함께 세어야 해요!',
-            '모두 합하면 ' + sc.total + '개예요.'
-          ],
-          explanation: '작은 조각과 여러 조각을 합친 큰 ' + sc.shape + '을 모두 세면 ' + sc.total + '개입니다.',
-          parentTip: '1조각짜리, 2조각짜리, 전체짜리로 나누어 세면 숨은 도형을 빠뜨리지 않습니다.'
         };
       }
     }

@@ -31,45 +31,6 @@
   MathBank.helpers.registerVariants('2-1-u5', [
     /* ==================== Lv.1 기본변형 (4종) ==================== */
     {
-      id: 'u21_5_v1_repr_board_to_count',
-      lessonIds: ['2-1-u5-l2', '2-1-u5-l3'],
-      level: 1,
-      patternType: 'repr-switch',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const bd = makeBoard(rng);
-        const byColor = rng.bool();
-        const target = byColor ? rng.pick([
-          { label: '빨간색', val: bd.rC },
-          { label: '파란색', val: bd.bC },
-          { label: '초록색', val: bd.gC }
-        ]) : rng.pick([
-          { label: '원 모양', val: bd.shCnt.circle },
-          { label: '사각형 모양', val: bd.shCnt.square },
-          { label: '삼각형 모양', val: bd.shCnt.triangle }
-        ]);
-        const choices = H.buildNumChoices(rng, target.val, [target.val + 1, Math.max(0, target.val - 1), bd.total], { min: 0, max: 12, unit: '개' });
-        return {
-          fp: 'u21_5_v1_btc_' + bd.rC + '_' + bd.bC + '_' + bd.gC + '_' + target.label,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u5-l2',
-          prompt: '도형 카드를 <b>' + (byColor ? '색깔' : '모양') + '</b>에 따라 분류했을 때, <b>' + target.label + '</b> 카드는 모두 몇 개인가요?',
-          speechText: '도형 카드를 ' + (byColor ? '색깔' : '모양') + '에 따라 분류했을 때 ' + target.label + ' 카드는 몇 개인가요?',
-          visual: { type: 'classify-board', title: '도형 카드 모음', items: bd.items },
-          inputType: 'choice',
-          choices: choices,
-          answer: target.val + '개',
-          answerDisplay: target.val + '개',
-          hints: [
-            byColor ? '모양이 달라도 색깔이 같으면 모두 함께 세어야 해요.' : '색깔이 달라도 모양이 같으면 모두 함께 세어야 해요.',
-            '카드 모음판에서 ' + target.label + ' 카드만 하나씩 짚어 세어 보세요.',
-            target.label + ' 카드는 모두 ' + target.val + '개예요.'
-          ],
-          explanation: target.label + ' 카드를 빠짐없이 세면 모두 ' + target.val + '개입니다.',
-          parentTip: '세고 난 카드는 살짝 표시를 해 두면 중복이나 누락을 막을 수 있습니다.'
-        };
-      }
-    },
-    {
       id: 'u21_5_v1_repr_infer_criterion',
       lessonIds: ['2-1-u5-l1', '2-1-u5-l2'],
       level: 1,
@@ -265,82 +226,6 @@
           ],
           explanation: '분류 기준이 바뀌어도 전체 합계는 변하지 않으므로 그대로 ' + total + '개입니다.',
           parentTip: '기준이 바뀌어도 전체 합계는 보존된다는 원리를 확인해 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u21_5_v2_table_blank_find',
-      lessonIds: ['2-1-u5-l3', '2-1-u5-l4'],
-      level: 2,
-      patternType: 'blank-shift',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const a = rng.int(3, 6), b = rng.int(4, 7), c = rng.int(2, 5);
-        const tot = a + b + c;
-        const choices = H.buildNumChoices(rng, c, [tot - a, tot - b, c + 1], { min: 1, max: 15, unit: '명' });
-        return {
-          fp: 'u21_5_v2_tbf_' + a + '_' + b + '_' + c,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u5-l3',
-          prompt: '우리 반 친구들이 좋아하는 계절을 분류한 표입니다. <b>□</b> 안에 알맞은 수는 얼마인가요?',
-          speechText: '좋아하는 계절 표에서 빈칸에 알맞은 학생 수는 몇 명인가요?',
-          visual: {
-            type: 'data-table',
-            title: '좋아하는 계절',
-            rowHead: '계절',
-            valHead: '학생 수(명)',
-            cols: [{ label: '봄', val: a }, { label: '여름', val: b }, { label: '겨울', val: '□' }],
-            totalVal: tot
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: c + '명',
-          answerDisplay: c + '명',
-          hints: [
-            '봄과 여름을 합하면 ' + a + ' + ' + b + ' = ' + (a + b) + '명이에요.',
-            '전체 합계 ' + tot + '명에서 ' + (a + b) + '명을 빼면 겨울 학생 수가 나와요.',
-            tot + ' − ' + (a + b) + ' = ' + c + '명이에요.'
-          ],
-          explanation: tot + ' − (' + a + ' + ' + b + ') = ' + c + '명입니다.',
-          parentTip: '합계에서 나머지 항목을 모두 빼서 빈칸을 구하는 연습입니다.'
-        };
-      }
-    },
-    {
-      id: 'u21_5_v2_most_vs_diff',
-      lessonIds: ['2-1-u5-l4'],
-      level: 2,
-      patternType: 'blank-shift',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const vals = H.distinctInts(rng, 3, 2, 9);
-        const maxV = Math.max.apply(null, vals);
-        const minV = Math.min.apply(null, vals);
-        const diff = maxV - minV;
-        const choices = H.buildNumChoices(rng, diff, [maxV + minV, maxV, minV], { min: 1, max: 15, unit: '개' });
-        return {
-          fp: 'u21_5_v2_mvd_' + vals.join('_'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u5-l4',
-          prompt: '표를 보고 <b>가장 많은 과일</b>은 <b>가장 적은 과일</b>보다 몇 개 더 많은지 구하세요.',
-          speechText: '가장 많은 과일은 가장 적은 과일보다 몇 개 더 많은가요?',
-          visual: {
-            type: 'data-table',
-            title: '바구니 속 과일',
-            rowHead: '과일',
-            valHead: '개수',
-            cols: [{ label: '사과', val: vals[0] }, { label: '딸기', val: vals[1] }, { label: '귤', val: vals[2] }],
-            totalVal: vals[0] + vals[1] + vals[2]
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: diff + '개',
-          answerDisplay: diff + '개',
-          hints: [
-            '가장 많은 과일은 ' + maxV + '개, 가장 적은 과일은 ' + minV + '개예요.',
-            '두 수의 차를 구하려면 큰 수에서 작은 수를 빼요.',
-            maxV + ' − ' + minV + ' = ' + diff + '개예요.'
-          ],
-          explanation: maxV + ' − ' + minV + ' = ' + diff + '개 더 많습니다.',
-          parentTip: '표에서 최대값과 최소값을 먼저 찾은 뒤 뺄셈으로 차이를 구하게 해 주세요.'
         };
       }
     }

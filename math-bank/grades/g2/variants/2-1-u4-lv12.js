@@ -11,40 +11,6 @@
   MathBank.helpers.registerVariants('2-1-u4', [
     /* ==================== Lv.1 기본변형 (4종) ==================== */
     {
-      id: 'u21_4_v1_repr_clip_to_cm',
-      lessonIds: ['2-1-u4-l1', '2-1-u4-l2'],
-      level: 1,
-      patternType: 'repr-switch',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const count = rng.int(3, 6);
-        const unitCm = rng.pick([2, 3]);
-        let ans = 0;
-        for (let i = 0; i < count; i++) ans += unitCm;
-        const unitName = rng.pick(['클립', '지우개']);
-        const objLabel = rng.pick(['연필', '크레파스', '리본', '색테이프']);
-        const choices = H.buildNumChoices(rng, ans, [count, count + unitCm, ans + unitCm], { min: 2, max: 30, unit: ' cm' });
-        return {
-          fp: 'u21_4_v1_ctc_' + count + '_' + unitCm + '_' + unitName,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
-          prompt: unitName + ' 1개의 길이가 <b>' + unitCm + ' cm</b>일 때, ' + objLabel + '의 길이는 모두 몇 cm인가요?',
-          speechText: unitName + ' 1개의 길이가 ' + unitCm + '센티미터이고 ' + count + '개 놓여 있습니다. ' + objLabel + '의 길이는 몇 센티미터인가요?',
-          visual: { type: 'clip-measure', count: count, unitName: unitName, objLabel: objLabel, unitCm: unitCm },
-          inputType: 'choice',
-          choices: choices,
-          answer: ans + ' cm',
-          answerDisplay: ans + ' cm',
-          hints: [
-            objLabel + ' 아래에 ' + unitName + '이 모두 ' + count + '개 놓여 있어요.',
-            unitCm + ' cm씩 ' + count + '번 이어 더해 보세요.',
-            '모두 더하면 ' + ans + ' cm예요.'
-          ],
-          explanation: unitCm + ' cm짜리 ' + unitName + '이 ' + count + '개이므로 ' + unitCm + '을 ' + count + '번 더하면 ' + ans + ' cm입니다.',
-          parentTip: '곱셈 기호 없이 같은 길이를 차례대로 이어 더해 총 길이를 구하게 해 주세요.'
-        };
-      }
-    },
-    {
       id: 'u21_4_v1_repr_ruler_zero',
       lessonIds: ['2-1-u4-l2', '2-1-u4-l3'],
       level: 1,
@@ -151,40 +117,6 @@
     },
 
     /* ==================== Lv.2 유형변형 (4종) ==================== */
-    {
-      id: 'u21_4_v2_misc_broken_end_only',
-      lessonIds: ['2-1-u4-l3', '2-1-u4-l4'],
-      level: 2,
-      misconception: true,
-      misconceptionCode: 'RULER_READ_END_ONLY',
-      patternType: 'error-diag',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const name = H.pickName(rng);
-        const startVal = rng.int(2, 5);
-        const len = rng.int(4, 7);
-        const endVal = startVal + len;
-        const choices = H.buildNumChoices(rng, len, [endVal, len + 1, startVal], { min: 1, max: 14, unit: ' cm' });
-        return {
-          fp: 'u21_4_v2_beo_' + startVal + '_' + endVal,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
-          prompt: '부러진 자로 연필의 길이를 재었더니 ' + H.withJosa(name, '이/가') + ' 끝 눈금만 보고 <b>' + endVal + ' cm</b>라고 틀렸습니다. 연필의 <b>실제 길이</b>는 몇 cm인가요?',
-          speechText: '눈금 ' + startVal + '에서 시작해 눈금 ' + endVal + '에서 끝난 연필의 실제 길이는 몇 센티미터인가요?',
-          visual: { type: 'ruler-error', mode: 'broken', minVal: startVal - 1, maxVal: endVal + 2, startVal: startVal, endVal: endVal, objShape: 'pencil', objLabel: '연필' },
-          inputType: 'choice',
-          choices: choices,
-          answer: len + ' cm',
-          answerDisplay: len + ' cm',
-          hints: [
-            '눈금 0이 아니라 눈금 ' + startVal + '에서 시작했어요!',
-            '끝 눈금(' + endVal + ')에서 시작 눈금(' + startVal + ')을 빼야 해요.',
-            endVal + ' − ' + startVal + ' = ' + len + ' cm예요.'
-          ],
-          explanation: '눈금 ' + startVal + '부터 ' + endVal + '까지의 칸 수는 ' + endVal + ' − ' + startVal + ' = ' + len + '칸이므로 ' + len + ' cm입니다.',
-          parentTip: '부러진 자에서 끝 눈금만 그대로 읽는 오개념(' + endVal + ' cm)을 뺄셈으로 교정해 주세요.'
-        };
-      }
-    },
     {
       id: 'u21_4_v2_misc_count_ticks',
       lessonIds: ['2-1-u4-l3'],

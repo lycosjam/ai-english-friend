@@ -10,51 +10,6 @@
   MathBank.helpers.registerVariants('2-1-u5', [
     /* ==================== Lv.3 응용변형 (3종) ==================== */
     {
-      id: 'u21_5_v3_two_tables_invariant',
-      lessonIds: ['2-1-u5-l3', '2-1-u5-l4'],
-      level: 3,
-      patternType: 'composite-interpret',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const c1 = rng.int(4, 7), c2 = rng.int(5, 8);
-        const tot = c1 + c2;
-        const s1 = rng.int(3, tot - 4);
-        const s2 = tot - s1;
-        const choices = H.buildNumChoices(rng, s2, [s1, tot, s2 + 1], { min: 1, max: 18, unit: '개' });
-        return {
-          fp: 'u21_5_v3_tti_' + c1 + '_' + c2 + '_' + s1,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u5-l4',
-          prompt: '똑같은 단추를 위는 <b>색깔별</b>, 아래는 <b>구멍 수별</b>로 분류했습니다. 구멍이 <b>4개인 단추(★)</b>는 몇 개인가요?',
-          speechText: '똑같은 단추를 두 가지 기준으로 분류한 표에서 구멍이 4개인 단추는 몇 개인가요?',
-          visual: {
-            type: 'composite-pair',
-            layout: 'col',
-            items: [
-              {
-                label: '색깔별 분류',
-                visual: { type: 'data-table', rowHead: '색깔', valHead: '개수', cols: [{ label: '빨강', val: c1 }, { label: '파랑', val: c2 }], totalVal: tot }
-              },
-              {
-                label: '구멍 수별 분류',
-                visual: { type: 'data-table', rowHead: '구멍', valHead: '개수', cols: [{ label: '2개', val: s1 }, { label: '4개', val: '★' }], totalVal: '?' }
-              }
-            ]
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: s2 + '개',
-          answerDisplay: s2 + '개',
-          hints: [
-            '똑같은 단추를 분류했으므로 두 표의 합계는 모두 ' + tot + '개로 같아요!',
-            '아래 표의 합계(□)도 ' + tot + '개예요.',
-            tot + ' − ' + s1 + ' = ' + s2 + '개예요.'
-          ],
-          explanation: '전체 합계(□)는 ' + tot + '개로 같으므로 ★ = ' + tot + ' − ' + s1 + ' = ' + s2 + '개입니다.',
-          parentTip: '기준이 다른 두 표의 합계가 같다는 성질을 이용해 빈칸을 추론하는 응용 문제입니다.'
-        };
-      }
-    },
-    {
       id: 'u21_5_v3_interpret_ox',
       lessonIds: ['2-1-u5-l4'],
       level: 3,
@@ -136,45 +91,6 @@
     },
 
     /* ==================== Lv.4 심화변형 (2종) ==================== */
-    {
-      id: 'u21_5_v4_add_cards_recount',
-      lessonIds: ['2-1-u5-l4'],
-      level: 4,
-      patternType: 'cross-inference',
-      layoutWidth: 'half',
-      generate: function (rng, ctx) {
-        const a = rng.int(4, 6), b = rng.int(7, 9), c = rng.int(3, 5);
-        const addA = rng.int(4, 6);
-        const newA = a + addA;
-        const diff = newA - b;
-        const choices = H.buildNumChoices(rng, diff, [b - a, newA, Math.abs(diff - 1)], { min: 1, max: 15, unit: '장' });
-        return {
-          fp: 'u21_5_v4_acr_' + a + '_' + b + '_' + addA,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u5-l4',
-          prompt: '스티커를 분류한 표입니다. <b>별 스티커를 ' + addA + '장 더 받으면</b> 별 스티커는 하트 스티커보다 몇 장 더 많아질까요?',
-          speechText: '별 스티커를 ' + addA + '장 더 받으면 하트 스티커보다 몇 장 더 많아질까요?',
-          visual: {
-            type: 'data-table',
-            title: '스티커 분류 표',
-            rowHead: '모양',
-            valHead: '장수(장)',
-            cols: [{ label: '별', val: a }, { label: '하트', val: b }, { label: '꽃', val: c }],
-            totalVal: a + b + c
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: diff + '장',
-          answerDisplay: diff + '장',
-          hints: [
-            '먼저 별 스티커가 모두 몇 장이 되는지 구하세요: ' + a + ' + ' + addA + ' = ' + newA + '장',
-            '이제 하트 스티커(' + b + '장)와 비교해 차를 구해요.',
-            newA + ' − ' + b + ' = ' + diff + '장 더 많아요!'
-          ],
-          explanation: '별 스티커는 ' + a + ' + ' + addA + ' = ' + newA + '장이 되므로 하트(' + b + '장)보다 ' + newA + ' − ' + b + ' = ' + diff + '장 더 많습니다.',
-          parentTip: '자료가 변동된 뒤의 새로운 표를 상상해 비교하는 2단계 심화 문항입니다.'
-        };
-      }
-    },
     {
       id: 'u21_5_v4_two_blank_clue',
       lessonIds: ['2-1-u5-l3', '2-1-u5-l4'],
