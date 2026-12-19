@@ -6,7 +6,7 @@
    - [모바일 최적화] 공용 Cel Gradient / Outline 재질 보호 + 파츠 교체 시 GPU 메모리 안전 dispose
    ========================================================= */
 import * as THREE from '../vendor/three.module.js';
-import { CuteChibiHeroRig } from './myth-3d.js';
+import { CuteChibiHeroRig } from './myth-3d.js?v=20261219a';
 
 const MythRPG = (window.MythRPG = window.MythRPG || {});
 

@@ -5,7 +5,7 @@
  * - WorldApp.world3d.create(container, callbacks) 인터페이스 100% 유지
  * ========================================================= */
 import * as THREE from '../vendor/three.module.js';
-import { CuteChibiHeroRig } from '../js/myth-3d.js';
+import { CuteChibiHeroRig } from './myth-3d.js?v=20261219a';
 import { ArcadeManager } from './minigames.js?v=20261207e';
 import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
 import { buildHubGroup } from './world/map-hub.js?v=20261218d';

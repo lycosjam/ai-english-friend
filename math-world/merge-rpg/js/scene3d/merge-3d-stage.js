@@ -19,7 +19,7 @@ async function loadThreeDeps() {
     const THREE = await import('../../../vendor/three.module.js');
     let CuteChibiHeroRig = null;
     try {
-      const m3d = await import('../../../js/myth-3d.js');
+      const m3d = await import('../../../js/myth-3d.js?v=20261219a');
       CuteChibiHeroRig = m3d.CuteChibiHeroRig || null;
     } catch (_) {}
     cachedDeps = { THREE, CuteChibiHeroRig, is3D: true };

@@ -2,7 +2,7 @@
  * merge-rpg/js/ui/merge-ui-sim.js (v3.0)
  * 단독 실행 전용 테스트 패널 (통합 모드에서는 자동 숨김)
  */
-import { CONSUMABLES, RULES } from '../data/merge-config.js?v=20261211f';
+import { CONSUMABLES, RULES } from '../data/merge-config.js?v=20261213i';
 import { mergeStore } from '../core/merge-store.js?v=20261214b';
 import { mergeBridge } from '../core/merge-bridge.js?v=20261211f';
 

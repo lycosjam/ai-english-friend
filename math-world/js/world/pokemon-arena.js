@@ -2,7 +2,7 @@
    js/world/pokemon-arena.js · ⚡ 풀스크린 3D 포켓몬 스타디움 배틀 아레나 (GSAP 연동)
    ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
-import { disposeObject3D } from './three-utils.js?v=20261207e';
+import { disposeObject3D } from './three-utils.js?v=20261207l';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 

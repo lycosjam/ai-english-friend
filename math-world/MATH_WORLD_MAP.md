@@ -1,17 +1,17 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
 > **최종 동기화 기준:** 2026-12-19
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v75`
-> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261219b` (`speech.js`, `desert-bank.js`, `pokemon-dex.js`, `quiz.js`)
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v76`
+> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261219c` (`speech.js`, `firebase-sync.js`, `marvel-3d.js`, `world3d.js`, `merge-launcher.js`)
 
 ---
 
 ## 1. 프로젝트 개요 및 핵심 구조
 
-`math-world`는 산 던전(연산·단원)·사막 던전(상식·영단어)·포켓몬 축구장/3D 배틀·포켓몬 야외 놀이터·신전 게임장(5종 아케이드)·크리스마스 산타 이벤트와 3D 영웅 수집(신화 19 + 마블 12)·3D 파트너 포켓몬 돌봄·마이홈(`myhome/`)·영웅 합체 RPG(`merge-rpg/`)가 결합된 모바일 중심 PWA 웹앱입니다.
+`math-world`는 산 던전(연산·단원)·사막 던전(상식·영단어)·포켓몬 축구장/3D 배틀·포켓몬 야외 놀이터·신전 게임장(5종 아케이드)·크리스마스 산타 이벤트와 3D 영웅 수집(신화 19 + 마블 12)·3D 파트너 포켓몬 돌봄·영웅 합체 RPG(`merge-rpg/`)가 결합된 모바일 중심 PWA 웹앱입니다.
 
 * **프로필별 `localStorage` 분리:** `{pid}` 기준으로 독립 저장
-  * `mathworld_v2_profile_p_{pid}` (메인 프로필), `math_world_myhome_v2_{pid}` (마이홈), `math_world_playground_v1_{pid}` (야외 놀이터), `math_world_merge_v1_{pid}` (영웅 합체 RPG), `mathworld_v2_play_used_p_{pid}` (이용시간), `mw2_arcade_store_p_{pid}` (게임장), `mw_desert_daily_words_v1_{pid}` (사막 일일 단어)
+  * `mathworld_v2_profile_p_{pid}` (메인 프로필), `math_world_playground_v1_{pid}` (야외 놀이터), `math_world_merge_v1_{pid}` (영웅 합체 RPG), `mathworld_v2_play_used_p_{pid}` (이용시간), `mw2_arcade_store_p_{pid}` (게임장), `mw_desert_daily_words_v1_{pid}` (사막 일일 단어)
 * **수동 클라우드 백업:** `js/world-cloud-sync.js`를 통해 부모 설정에서 명시적으로 Firestore `families/{familyId}/worldSaves/{pid}` (및 직전 1세대 백업 `{pid}_prev`)에 업로드·복원
 * **과거 레거시 폐지 완료:** `../math-bank-1/`, `../math-bank-2/`, `../math-myth-2/` 의존성은 모두 폐지되었습니다.
 
@@ -37,12 +37,11 @@
 | 경로 | 역할 |
 | :--- | :--- |
 | `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 스크립트 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v75'`) |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v76'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
 | `.ai-rules.md` | AI 작업 시 필수 준수 규칙 |
 | `.antigravityignore` | 대용량 데이터·벤더·보호 폴더 제외 규칙 |
 | `MATH_WORLD_MAP.md` | 본 프로젝트 구조 지도 |
-| `MYHOME_SPEC.md` | 마이홈 시스템 명세 |
 | `README.txt` | 배포 및 주요 기능 요약 |
 | `icons/` | PWA 아이콘 (`icon-192.png`, `icon-512.png`) |
 | `vendor/` | Three.js 번들 (`three.module.js`, `three.core.js`) — 열기 금지 |
@@ -99,7 +98,7 @@
   * `js/world/pokemon-arena.js` (1,323L, 대형): 풀스크린 3D 포켓몬 스타디움 배틀 아레나
   * `js/world/pokemon-3d-catalog.js` (1,970L, 대형): 6계열 14종 3D 셀 셰이딩 포켓몬 카탈로그
   * `js/world/hub-pets.js` (1,987L, 대형): 허브·던전·축구장 3D/2.5D 파트너 포켓몬 & 알 둥지 컨트롤러
-  * `js/world/map-playground.js` (1,114L, 대형): 포켓몬 야외 놀이터 3D 맵 빌더 (`myhome/` 독립)
+  * `js/world/map-playground.js` (1,114L, 대형): 포켓몬 야외 놀이터 3D 맵 빌더
   * `js/world/playground-catalog.js` (1,346L, 대형): 놀이터 기구 9종 카탈로그 & 3D 빌더
   * `js/world/playground-pets.js` (1,072L, 대형): 놀이터 자율 놀이 & 휴식 AI (최대 3마리)
   * `js/world/playground-store.js`: 놀이터 프로필별 세이브 & 배치 엔진
@@ -107,8 +106,7 @@
 * **`js/pokemon/` (2개):** `js/pokemon/key-steps.js`, `js/pokemon/letter-paths.js`
 
 ### 3.5 확장 서브 앱
-* **`myhome/`** (7개 파일 — 상세는 `MYHOME_SPEC.md` 참조; 야외 놀이터 `js/world/map-playground.js`와는 완전 독립)
-* **`merge-rpg/`** (22개 코드 파일 — 상세는 `merge-rpg/MERGE_RPG_MAP.md` 참조)
+* **`merge-rpg/`** (23개 코드 파일 — 경량 `merge-launcher.js` 선로드 + 본체 `merge-main.js` 클릭 시 동적 지연 로딩, 상세는 `merge-rpg/MERGE_RPG_MAP.md` 참조)
 
 ### 3.6 정적 데이터 (`data/` — 열기 금지)
 * `data/quiz-manifest.json`: 상식 5영역(`science`, `society`, `history`, `general`, `nonsense`) × `미취학`/`1-2학년` 매니페스트
@@ -122,6 +120,6 @@
 
 * **토큰 절약:** 위에서 `(대형)` 또는 `(초대형)`으로 표시된 1,000줄 이상 파일은 전체 열람 대신 검색 및 필요한 줄 범위만 조회하세요.
 * **캐시 및 문서 갱신:**
-  1. `sw.js`: `math-world-pwa-v75` → 다음 버전 번호로 증가
+  1. `sw.js`: `math-world-pwa-v76` → 다음 버전 번호로 증가
   2. `index.html`: 수정한 CSS/JS 파일의 `?v=YYYYMMDDx` 쿼리 스트링 갱신 (`../math-bank/` 공용 파일 수정 시 `../math-bank/index.html`도 동시 갱신)
-  3. 모듈 추가·삭제·구조 변경 시 본 문서(`MATH_WORLD_MAP.md`) 및 하위 앱 문서(`MYHOME_SPEC.md`, `merge-rpg/MERGE_RPG_MAP.md`) 함께 동기화
+  3. 모듈 추가·삭제·구조 변경 시 본 문서(`MATH_WORLD_MAP.md`) 및 하위 앱 문서(`merge-rpg/MERGE_RPG_MAP.md`) 함께 동기화

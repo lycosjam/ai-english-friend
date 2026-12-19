@@ -3,7 +3,7 @@
    - 황금 열쇠 3개 + 축구공 퀴즈 6개 + 중앙 포켓몬볼 (총 10문제 턴제)
    ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
-import { createLabelSprite, toonMat } from './three-utils.js?v=20261207e';
+import { createLabelSprite, toonMat } from './three-utils.js?v=20261207l';
 
 function buildVoxelKey3D(colorHex, ringHex) {
   const g = new THREE.Group();

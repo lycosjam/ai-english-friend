@@ -2,7 +2,7 @@
  * merge-rpg/js/ui/merge-ui-summon.js (v3.0)
  * 그리스 신화 18종 영웅 도감 전용 화면 (근거리 9단계 + 원거리 9단계)
  */
-import { SKILLS, ROLES, getTierInfo } from '../data/merge-config.js?v=20261211f';
+import { SKILLS, ROLES, getTierInfo } from '../data/merge-config.js?v=20261213i';
 import { HEROES, HERO_MAP, getHeroesByBranch } from '../data/merge-heroes.js?v=20261211f';
 import { svgIcon, heroPortraitSvg, roleIconName } from './merge-ui-icons.js?v=20261211f';
 

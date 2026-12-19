@@ -4,7 +4,7 @@
    - units / lessons / templates / gameByGrade / byChild(아이별 단원·연산 설정) / recipes 전체 동기화
    - solveEvents 결정론적 ID 보존 + deleteSolveEvent 클라우드 삭제 지원
    ========================================================= */
-import { getFirebaseHandles } from './family-auth.js';
+import { getFirebaseHandles } from './family-auth.js?v=20261219a';
 
 const MathBank = (window.MathBank = window.MathBank || {});
 

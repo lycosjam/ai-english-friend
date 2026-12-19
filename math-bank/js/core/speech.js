@@ -20,9 +20,14 @@
   const IDB_STORE = 'audio';
   const MAX_TURNS_BEFORE_REFRESH = 14;
   const MAX_MEM_CACHE_ITEMS = 160;
+  const MAX_IDB_CACHE_ITEMS = 400;
+  const IDB_PRUNE_EVERY_WRITES = 10;
+  const IDB_TOUCH_INTERVAL_MS = 86400000;
   const BLANK_PAUSE_MS = 550;
   const LEADING_BLANK_PAUSE_MS = 300;
   const DEVICE_TIMEOUT_MAX_MS = 16000;
+  let idbCleanupScheduled = false;
+  let idbWritesSincePrune = 0;
 
   const VOICES = {
     Aoede: { id: 'Aoede', label: '👩 여자 선생님 (Aoede)' },
@@ -514,6 +519,50 @@
 
   /* ===================== IndexedDB · 메모리 영구 오디오 캐시 ===================== */
 
+  function pruneIdbCache(db, removeLegacyV1) {
+    if (!db) return;
+    try {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      const store = tx.objectStore(IDB_STORE);
+
+      const pruneExcess = function () {
+        const countReq = store.count();
+        countReq.onsuccess = function () {
+          const total = Number(countReq.result) || 0;
+          const toDelete = total - MAX_IDB_CACHE_ITEMS;
+          if (toDelete <= 0) return;
+          let deleted = 0;
+          let idx;
+          try { idx = store.index('ts'); } catch (_) { idx = null; }
+          const cursorReq = idx ? idx.openCursor() : store.openCursor();
+          cursorReq.onsuccess = function () {
+            const cursor = cursorReq.result;
+            if (!cursor || deleted >= toDelete) return;
+            try { cursor.delete(); } catch (_) {}
+            deleted++;
+            if (deleted < toDelete) cursor.continue();
+          };
+        };
+      };
+
+      if (removeLegacyV1 && typeof store.getAllKeys === 'function') {
+        const keysReq = store.getAllKeys();
+        keysReq.onsuccess = function () {
+          const keys = keysReq.result || [];
+          for (let i = 0; i < keys.length; i++) {
+            if (typeof keys[i] === 'string' && keys[i].indexOf('v1|') === 0) {
+              try { store.delete(keys[i]); } catch (_) {}
+            }
+          }
+          pruneExcess();
+        };
+        keysReq.onerror = pruneExcess;
+      } else {
+        pruneExcess();
+      }
+    } catch (_) {}
+  }
+
   function openIdb() {
     if (idbPromise) return idbPromise;
     idbPromise = new Promise(function (resolve, reject) {
@@ -528,7 +577,14 @@
           st.createIndex('ts', 'ts', { unique: false });
         }
       };
-      req.onsuccess = function () { resolve(req.result); };
+      req.onsuccess = function () {
+        const db = req.result;
+        if (!idbCleanupScheduled) {
+          idbCleanupScheduled = true;
+          setTimeout(function () { pruneIdbCache(db, true); }, 1500);
+        }
+        resolve(db);
+      };
       req.onerror = function () { reject(req.error); };
     }).catch(function () { return null; });
     return idbPromise;
@@ -554,6 +610,12 @@
             if (rec && rec.pcm) {
               const b = rec.pcm instanceof Uint8Array ? rec.pcm : new Uint8Array(rec.pcm);
               if (b.byteLength > 0) {
+                const now = Date.now();
+                if (typeof rec.ts !== 'number' || (now - rec.ts) > IDB_TOUCH_INTERVAL_MS) {
+                  try {
+                    db.transaction(IDB_STORE, 'readwrite').objectStore(IDB_STORE).put({ key: key, pcm: rec.pcm, ts: now });
+                  } catch (_) {}
+                }
                 resolve({ pcm: b, totalSec: (b.byteLength >> 1) / 24000, cueOffsets: null });
                 return;
               }
@@ -575,6 +637,11 @@
       try {
         const tx = db.transaction(IDB_STORE, 'readwrite');
         tx.objectStore(IDB_STORE).put({ key: key, pcm: pcmBytes.buffer.slice(pcmBytes.byteOffset, pcmBytes.byteOffset + pcmBytes.byteLength), ts: Date.now() });
+        idbWritesSincePrune++;
+        if (idbWritesSincePrune >= IDB_PRUNE_EVERY_WRITES) {
+          idbWritesSincePrune = 0;
+          pruneIdbCache(db, false);
+        }
       } catch (_) {}
     });
   }

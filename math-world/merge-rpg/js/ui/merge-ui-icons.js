@@ -2,7 +2,7 @@
  * merge-rpg/js/ui/merge-ui-icons.js (v3.0)
  * 컬러 RPG SVG 아이콘 세트 + MythRPG.art 영웅 일러스트 직결
  */
-import { getTierInfo } from '../data/merge-config.js?v=20261211f';
+import { getTierInfo } from '../data/merge-config.js?v=20261213i';
 import { HERO_MAP } from '../data/merge-heroes.js?v=20261211f';
 
 const ICON_PATHS = {

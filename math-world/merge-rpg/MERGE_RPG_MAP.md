@@ -3,8 +3,8 @@
 > **최종 동기화 기준:** 2026-12-19
 > **상위 앱 연동 (`../index.html`):**
 > - CSS: `css/merge-themes.css?v=20261219a`, `css/merge-layout.css?v=20261219a`, `css/merge-components.css?v=20261219a`
-> - JS: `js/merge-main.js?v=20261219a`
-> - 상위 PWA 캐시: `../sw.js` (`math-world-pwa-v75`)
+> - JS: `js/merge-launcher.js?v=20261219c` (진입 클릭 시 `js/merge-main.js?v=20261219c` 동적 지연 로딩)
+> - 상위 PWA 캐시: `../sw.js` (`math-world-pwa-v76`)
 
 ---
 
@@ -27,6 +27,7 @@
 * `css/merge-components.css` (562L): 스테이지 바 · 부스터 칩 · 소환/출격 독 · 도감 · 상점 · 모달 컴포넌트
 
 ### 2.2 진입 컨트롤러 (`js/`)
+* `js/merge-launcher.js`: 경량 진입 래퍼 (HUD·던전 클리어·타이머 즉시 응답 + 클릭 시 `merge-main.js` 동적 `import()`)
 * `js/merge-main.js` (868L): 통합 진입·종료 컨트롤러 및 하위 모듈 조율
 
 ### 2.3 코어 로직 (`js/core/`, 5개)
@@ -60,5 +61,5 @@
 ## 3. 수정 시 체크리스트
 
 1. `css/` 또는 `js/` 수정 시 **`../index.html`**의 해당 `?v=` 쿼리를 함께 갱신합니다. (내부 ESM 상대 import에 `?v=`가 있으면 함께 확인)
-2. 주요 변경 시 **`../sw.js`**의 `CACHE_NAME`(`math-world-pwa-v75` 기준)을 1단계 올립니다.
+2. 주요 변경 시 **`../sw.js`**의 `CACHE_NAME`(`math-world-pwa-v76` 기준)을 1단계 올립니다.
 3. 모듈 추가·삭제·구조 변경 시 본 문서(`MERGE_RPG_MAP.md`)와 `../MATH_WORLD_MAP.md`를 함께 동기화합니다.
