@@ -18,16 +18,14 @@ js/core/visuals.js
 js/core/visuals-var.js
 js/core/visuals-drill.js
 
-# 3. 기존 레거시 폴더 및 백업/개인 내보내기 파일
-../math-bank-1/**
-../math-bank-2/**
+# 3. 백업 및 내보내기 파일
 **/*.zip
 **/*.bak
 backups/**
 exports/**
 
-# 4. 타 형제 앱 대용량 정적 데이터
-../math-world/data/desert-questions.json
+# 4. 타 형제 앱 대용량 정적 데이터 및 보호 폴더
+../math-world/data/**
 ../math-world/vendor/**
 ../poket_eng/**
 

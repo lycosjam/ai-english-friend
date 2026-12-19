@@ -1,30 +1,65 @@
 # MERGE_RPG_MAP.md — 영웅 합체 RPG (`merge-rpg`) 구조 지도
 
-> **최종 동기화 기준:** 2026-12-14  
-> **상위 앱 연동 (`math-world/index.html`):**  
-> - CSS: `merge-rpg/css/merge-*.css?v=20261211f`  
-> - JS: `merge-rpg/js/merge-main.js?v=20261213i`  
-> - 상위 PWA 캐시: `math-world/sw.js` (`math-world-pwa-v41`)
+> **최종 동기화 기준:** 2026-12-19
+> **상위 앱 연동 (`../index.html`):**
+> - CSS: `css/merge-themes.css?v=20261211f`, `css/merge-layout.css?v=20261211f`, `css/merge-components.css?v=20261214b`
+> - JS: `js/merge-main.js?v=20261218a`
+> - 상위 PWA 캐시: `../sw.js` (`math-world-pwa-v72`)
 
 ---
 
 ## 1. 개요 및 진입점
 
-`merge-rpg`는 `math-world` 내부에 통합된 수집·합성(머지) RPG 및 3인 자동 전투 서브 앱입니다.
+`merge-rpg`는 `math-world` 내부에 통합된 **15칸(5×3) 원스크린 순수 변신 머지 RPG (v3.2)** 및 전원 출격 자동 전투 서브 앱입니다.
 
-* **메인 HUD 진입점:** `math-world/index.html`의 `#btn-open-merge-rpg` 버튼이 개방되어 있으며(`is-hidden` 제거됨), `#hud-merge-daily-row` 및 `#hud-play-timer`와 연동됩니다.
-* **v2.5 레거시 정리 완료:** 과거 폐지 대상이었던 구버전(v2.5) 파일들은 정리되었으며, 현재는 `merge-main.js` 및 `merge-*.css` 구조로 통합 운영됩니다.
+* **메인 HUD 진입점:** `../index.html`의 `#btn-open-merge-rpg` 버튼(개방 상태 유지), `#hud-merge-daily-row`, `#hud-play-timer` 연동
+* **공개 인터페이스:** `window.WorldApp.mergeRpg` (`../js/app.js` 및 `../js/parent-settings.js` 직결)
+* **프로필별 저장 키:** `math_world_merge_v1_{pid}`
+* **상위/외부 자산 연동:** `../js/myth-data.js`, `../js/myth-3d.js`, `../js/world/monster-catalog.js` (통합 27종 몬스터), `../vendor/three.module.js`
+* **정리 대기 파일:** `index.html`은 현재 0바이트 빈 파일(단독 실행 미사용, 추후 정리 단계에서 삭제 예정)
 
 ---
 
 ## 2. 디렉터리 구조 (`merge-rpg/`)
 
-* **`css/`**: `merge-*.css` — 머지 보드, 3인 자동 전투 화면, 영웅 카드 및 모달 스타일 (`?v=20261211f`)
-* **`js/`**: `merge-main.js` — 머지 RPG 메인 엔트리포인트, 상태 관리, 합성 로직 및 자동 전투 루프 (`?v=20261213i`)
+### 2.1 스타일 (`css/`, 3개)
+* `css/merge-themes.css` (60L): 듀얼 비주얼 테마 및 강제 다크모드 차단
+* `css/merge-layout.css` (418L): 15칸 원스크린(`100dvh`) 레이아웃 · 슬림 HUD · 3탭 네비게이션
+* `css/merge-components.css` (562L): 스테이지 바 · 부스터 칩 · 소환/출격 독 · 도감 · 상점 · 모달 컴포넌트
+
+### 2.2 진입 컨트롤러 (`js/`)
+* `js/merge-main.js` (868L): 통합 진입·종료 컨트롤러 및 하위 모듈 조율
+
+### 2.3 코어 로직 (`js/core/`, 5개)
+* `js/core/merge-store.js` (604L): 15칸 보드 상태 · 일일 무료 소환권 · 캐쉬·부스터·도감·이용시간 저장소
+* `js/core/merge-roster.js` (277L): 소환 · 드래그 이동/교체/합체 변신 · 9단계 초월 · 전투력 계산
+* `js/core/merge-battle-sim.js` (558L): 15칸 보드 전원 출격 자동 전투 시뮬레이션 엔진
+* `js/core/merge-shop.js` (65L): 추가 소환권 및 1판용 부스터 3종 캐쉬 상점 로직
+* `js/core/merge-bridge.js` (113L): `WorldApp.state` 직결 브리지 · 단독 실행 자동 폴백
+
+### 2.4 데이터 (`js/data/`, 2개)
+* `js/data/merge-config.js` (148L): 2갈래 9단계 규칙, 부스터 3종, 통합 몬스터 27종 설정
+* `js/data/merge-heroes.js` (154L): 그리스 신화 전용 2갈래 9단계(총 18명) 영웅 명단
+
+### 2.5 3D 씬 (`js/scene3d/`, 4개)
+* `js/scene3d/merge-3d-stage.js` (774L): Three.js 단일 WebGL 3D 전장 · 포인터 드래그 · 자동 전투 루프
+* `js/scene3d/merge-3d-actors.js` (439L): 3D 그리스 영웅 래퍼 & 통합 27종 복셀 몬스터 빌더
+* `js/scene3d/merge-3d-env.js` (496L): 프로시저럴 3D 아레나 환경 및 5×3 격자 빌더
+* `js/scene3d/merge-3d-fx.js` (364L): 3D 검기 · 스킬 링 · 데미지 팝 · SFX · 축포 FX
+
+### 2.6 UI (`js/ui/`, 7개)
+* `js/ui/merge-ui-battle.js` (137L): 풀스크린 3D 아레나 + 상단 스테이지 바 / 하단 소환·출격 독
+* `js/ui/merge-ui-hud.js` (153L): 상단 HUD (`← 나가기`, 타이틀, 재화 칩, 단독 테스트/부모 설정)
+* `js/ui/merge-ui-summon.js` (83L): 그리스 신화 18종 영웅 도감 화면
+* `js/ui/merge-ui-shop.js` (56L): 캐쉬 상점 UI
+* `js/ui/merge-ui-icons.js` (77L): 컬러 RPG SVG 아이콘 세트 및 `MythRPG.art` 연결
+* `js/ui/merge-ui-tutorial.js` (25L): 2단계 안내 배너
+* `js/ui/merge-ui-sim.js` (97L): 단독 실행 전용 테스트 패널 (통합 모드 자동 숨김)
 
 ---
 
 ## 3. 수정 시 체크리스트
 
-1. `merge-rpg/css/` 또는 `merge-rpg/js/` 수정 시 **`math-world/index.html`**의 해당 `?v=` 쿼리를 함께 갱신합니다.
-2. 주요 변경 시 **`math-world/sw.js`**의 `CACHE_NAME` 버전을 1단계 올립니다.
+1. `css/` 또는 `js/` 수정 시 **`../index.html`**의 해당 `?v=` 쿼리를 함께 갱신합니다. (내부 ESM 상대 import에 `?v=`가 있으면 함께 확인)
+2. 주요 변경 시 **`../sw.js`**의 `CACHE_NAME`(`math-world-pwa-v72` 기준)을 1단계 올립니다.
+3. 모듈 추가·삭제·구조 변경 시 본 문서(`MERGE_RPG_MAP.md`)와 `../MATH_WORLD_MAP.md`를 함께 동기화합니다.

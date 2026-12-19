@@ -1,86 +1,127 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
-> **최종 동기화 기준:** 2026-12-15
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v48`
-> **정적 리소스 쿼리 (`index.html`):** 최대 `?v=20261214h` (`merge-rpg` CSS `?v=20261211f`, `merge-main.js` `?v=20261214b`)
+> **최종 동기화 기준:** 2026-12-19
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v72`
+> **정적 리소스 쿼리 (`index.html`):** 최대 `?v=20261218d` (공용·최근 수정 파일 `?v=` 일괄 정렬은 다음 단계 예정)
 
 ---
 
 ## 1. 프로젝트 개요 및 핵심 구조
 
-`math-world`는 초등 학습 던전(산 던전·사막 던전·포켓몬 축구장)과 3D 영웅 수집·마이홈·영웅 합체 RPG(`merge-rpg`)가 결합된 모바일 중심 PWA 웹앱입니다.
+`math-world`는 산 던전(연산·단원)·사막 던전(상식·영단어)·포켓몬 축구장/3D 배틀·포켓몬 야외 놀이터·신전 게임장(5종 아케이드)·크리스마스 산타 이벤트와 3D 영웅 수집(신화 19 + 마블 12)·3D 파트너 포켓몬 돌봄·마이홈(`myhome/`)·영웅 합체 RPG(`merge-rpg/`)가 결합된 모바일 중심 PWA 웹앱입니다.
 
-* **2인 프로필 분리:** `localStorage` 기반 프로필별 세이브 관리 (마이홈 키: `math_world_myhome_v2_{pid}`)
-* **외부 의존성 통합:** 과거 `../math-bank-1/`, `../math-bank-2/`, `../math-myth-2/` 의존성은 **모두 폐지**되었습니다.
-  * 수학 문제은행·시각화·Firebase 동기화 → 통합 **`../math-bank/`** 직접 로드
-  * 신화/삼국지 3D 영웅·오디오·아트 → **`math-world/js/` 내부 자체 내장**
+* **프로필별 `localStorage` 분리:** `{pid}` 기준으로 독립 저장
+  * `mathworld_v2_profile_p_{pid}` (메인 프로필), `math_world_myhome_v2_{pid}` (마이홈), `math_world_playground_v1_{pid}` (야외 놀이터), `math_world_merge_v1_{pid}` (영웅 합체 RPG), `mathworld_v2_play_used_p_{pid}` (이용시간), `mw2_arcade_store_p_{pid}` (게임장), `mw_desert_daily_words_v1_{pid}` (사막 일일 단어)
+* **수동 클라우드 백업:** `js/world-cloud-sync.js`를 통해 부모 설정에서 명시적으로 Firestore `families/{familyId}/worldSaves/{pid}` (및 직전 1세대 백업 `{pid}_prev`)에 업로드·복원
+* **과거 레거시 폐지 완료:** `../math-bank-1/`, `../math-bank-2/`, `../math-myth-2/` 의존성은 모두 폐지되었습니다.
 
 ---
 
-## 2. 외부 공용 의존성 (`../math-bank/`)
+## 2. 외부 의존성
 
-`math-world/index.html`은 형제 폴더인 `../math-bank/`의 공용 리소스를 직접 참조합니다. (`../math-bank/` 수정 시 `math-world` 동작에 즉시 영향을 주므로 주의 필요)
+### 2.1 `../math-bank/` (공용 자산 & 동기화)
+`index.html`은 `window.__MATH_WORLD_LIGHT_SYNC__ = true;` 경량 동기화 모드를 켠 뒤 형제 폴더 `../math-bank/`의 공용 리소스를 직접 로드합니다. (`../math-bank/` 공용 파일 수정 시 양쪽 앱 동작과 `?v=`를 함께 확인해야 합니다.)
 
-* **공용 CSS (`../math-bank/css/`):**
-  * `visuals-base.css`, `visuals-var.css`, `visuals-drill.css`, `problem-card.css`
-* **공용 코어·데이터 JS (`../math-bank/js/`):**
-  * 코어 유틸·시각화: `korean.js`, `sound.js`, `prng.js`, `speech.js`, `bank-helpers.js`, `visuals.js`, `visuals-var.js`, `visuals-drill.js`, `problem-card.js`
-  * 문제은행 데이터 및 Firebase 동기화 모듈
+* **공용 CSS (4종):** `visuals-base.css`, `visuals-var.css`, `visuals-drill.css`, `problem-card.css`
+* **공용 코어 JS (14종):** `korean.js`, `sound.js`, `prng.js`, `curriculum.js`, `bank-helpers.js`, `visuals.js`, `visuals-var.js`, `visuals-drill.js`, `problem-card.js`, `drill-bank.js`, `engine.js`, `grade-loader.js`, `speech.js`, `interop-api.js`
+* **공용 데이터/동기화 JS (4종):** `firebase-config.js`, `state.js`, `family-auth.js` (ESM), `firebase-sync.js` (ESM)
+
+### 2.2 `../poket_eng/` (읽기 전용 의존성 — 수정 금지)
+* `js/pokemon-dex.js`가 `../../poket_eng/data/pokedex.js`, `../../poket_eng/data/words.js`, `../../poket_eng/core/battle.js`를 무수정 import하여 포켓몬·영단어·파닉스 빈칸 로직을 재활용합니다.
 
 ---
 
 ## 3. 내부 디렉터리 및 모듈 지도
 
-### 3.1 루트 파일
-| 파일 | 역할 |
+### 3.1 루트 파일 · 번들
+| 경로 | 역할 |
 | :--- | :--- |
-| `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 외부/내부 스크립트 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v48'`) |
+| `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 스크립트 로드 |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v72'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
-| `.ai-rules.md` | AI 작업 시 필수 준수 규칙 (형제 폴더 보호, 대용량 데이터 열기 금지 등) |
-| `MYHOME_SPEC.md` | 마이홈 시스템 설계 문서 |
+| `.ai-rules.md` | AI 작업 시 필수 준수 규칙 |
+| `.antigravityignore` | 대용량 데이터·벤더·보호 폴더 제외 규칙 |
+| `MATH_WORLD_MAP.md` | 본 프로젝트 구조 지도 |
+| `MYHOME_SPEC.md` | 마이홈 시스템 명세 |
+| `README.txt` | 배포 및 주요 기능 요약 |
+| `icons/` | PWA 아이콘 (`icon-192.png`, `icon-512.png`) |
+| `vendor/` | Three.js 번들 (`three.module.js`, `three.core.js`) — 열기 금지 |
 
-### 3.2 스타일 (`css/`)
-* `css/world.css`: 메인 월드·HUD·모달 및 3D 라이브 클로즈업 돌봄 HUD 스타일 시트
-* `css/quiz-unified.css`: 통합 문제은행 연동 및 반응형 퀴즈 UI 스타일
+### 3.2 스타일 (`css/`, 6개)
+* `css/world.css` (2,697L, 대형): 메인 월드·HUD·모달 및 3D 라이브 클로즈업 돌봄 HUD 스타일
+* `css/pokemon.css` (2,073L, 대형): 포켓몬 배틀·축구장·홀로그램 도감 스타일
+* `css/playground.css`: 포켓몬 야외 놀이터 HUD·기구 서랍·포켓몬 시트 스타일
+* `css/quiz-unified.css`: 산 던전 통합 반응형 문제 모달 스타일
+* `css/christmas.css`: 산타 확정 선물상자 개봉 모달 & 크리스마스 UI 스타일
+* `css/arcade.css`: 신전 게임장(5종 미니게임) 스타일
 
-### 3.3 핵심 스크립트 (`js/`)
-* **자체 내장 신화·삼국지 3D 자산 (구 `math-myth-2` 통합):**
-  * `js/myth-data.js`, `js/myth-audio.js`, `js/myth-art.js`, `js/myth-3d.js`
-* **마블 영웅 12인 확장 자산:**
-  * `js/marvel-data.js`, `js/marvel-art.js`, `js/marvel-3d.js`
-* **통합 문제은행 연동 & 반응형 퀴즈:**
-  * `js/bank-bridge.js` (`../math-bank/` 연동 브리지)
-  * `js/quiz-pool-loader.js` (퀴즈 데이터 풀 로더)
-  * `js/quiz-unified.js` (통합 퀴즈 UI·진행 컨트롤러)
-  * `js/parent-settings-quiz.js` (부모 설정 내 퀴즈 옵션 관리)
-* **파트너 포켓몬 육성 UI:**
-  * `js/pet-care-ui.js` (3D 라이브 클로즈업 돌봄 투명 HUD · 14종 3D 포켓몬 성격별 말풍선 대사 · 직접 문지르기 하트 트레일 FX · 열매/황금열매 실시간 먹이기 · 쓰다듬기 · 진화/단짝 레벨업 버튼 · 슬라이드 업 친구 교체/따라오기/특별 3D 알 시트)
-* **내비게이션 및 편의 기능:**
-  * `js/back-nav.js` (모바일/브라우저 뒤로가기 처리)
-* **하위 도메인 모듈:**
-  * `js/world3d.js`: 3D 월드맵 실시간 코어 엔진 (허브·던전·축구장·아케이드·포켓몬 배틀·3D 라이브 클로즈업 돌봄 카메라 및 문지르기/톡 탭 터치 라우팅)
-  * `js/world/`: 월드 맵, 이동, 던전 진입 및 HUD 제어
-  * `js/world/pokemon-3d-catalog.js`: 허브 섬 3D 포켓몬 카탈로그 (6계열 14종 3D 셀 셰이딩 모델 + 돌봄 교감 `careMood` 모션 + 미지원 포켓몬 2.5D 빌보드 자동 폴백)
-  * `js/world/hub-pets.js`: 허브 섬·던전·축구장 3D/2.5D 하이브리드 파트너 포켓몬 컨트롤러(1마리 단독 방목 · 3D 라이브 클로즈업 돌봄 정면 응시/전용 구형 히트박스/랜덤 기쁨 모션 3종/손 위치 열매 발사 · 산 던전/사막 던전/포켓몬 축구장 1.8m 동행 및 발판 높이 보간 · 아케이드/배틀 아레나 자동 숨김 · 허브 전용 보물 냄새 이벤트/신비한 알 둥지/일일 응가 오브젝트 제어)
-  * `js/arcade/`: 아케이드·미니게임 모듈
-  * `js/pokemon/`: 포켓몬 축구장(영단어·파닉스) 모듈
+### 3.3 핵심 스크립트 (`js/`, 31개)
+* **초기화 · 상태 · 동기화:**
+  * `js/isolate.js`: 레거시 전역 키 격리 (최우선 로드)
+  * `js/state.js` (2,597L, 대형): 프로필·재화·영웅·장비·포켓몬·던전 상태 관리 및 `math-bank` 프로필 동기화
+  * `js/world-cloud-sync.js`: Firestore 수동 클라우드 백업/복원 (`worldSaves/{pid}`, `_prev`)
+  * `js/app.js` (2,060L, 대형): 메인 컨트롤러
+  * `js/back-nav.js`: 모바일/브라우저 뒤로가기 통합 핸들러
+* **문제은행 · 퀴즈 · 부모 설정:**
+  * `js/bank-bridge.js`: `../math-bank/` 멀티 가족 연동 브리지 (고속 `interopConfig` 수신, 결과 분리 전송)
+  * `js/stages.js`: 산 던전 연산/단원 비율·복수 연산단계 출제 및 타임어택
+  * `js/quiz-pool-loader.js`: 상식·영단어 정적 JSON 지연 로더 & 메모리 캐시
+  * `js/desert-bank.js`: 통합 상식·영단어 출제 엔진
+  * `js/quiz.js` (1,406L, 대형): 산/사막 던전 퀴즈 팝업 컨트롤러
+  * `js/quiz-unified.js`: 통합 반응형 문제 모달 어댑터
+  * `js/parent-settings-quiz.js`: 사막(10)·축구공(6) 통합 출제 설정 UI
+  * `js/parent-settings.js` (1,139L, 대형): 부모 확인 게이트 & 설정 모달 (출제·시간·소리·관리)
+* **영웅 · 장비 자산 (자체 내장 신화 + 마블 확장):**
+  * `js/myth-data.js` (1,274L, 대형), `js/myth-audio.js`, `js/myth-art.js` (1,158L, 대형), `js/myth-3d.js` (4,686L, 초대형)
+  * `js/marvel-data.js`, `js/marvel-art.js`, `js/marvel-3d.js` (1,222L, 대형)
+* **상점 · 이벤트 · 미니게임 · UI:**
+  * `js/shop-wardrobe.js`: 꾸미기 가게 (3D 미리보기·구매·장착·영웅 세트)
+  * `js/shop-gacha.js`: A안 통합 보상 상자 (5회 천장)
+  * `js/shop.js`: 분리 완료 안내 스텁 (8줄)
+  * `js/christmas-event.js`: 산타 확정 선물상자 개봉 모달
+  * `js/arcade-ui.js`: 신전 게임장 5종 선택 로비 & 결과 모달
+  * `js/minigames.js`: 신전 게임장 통합 매니저 (`js/arcade/*` 5종 연동)
+  * `js/pet-care-ui.js`: 3D 라이브 클로즈업 파트너 포켓몬 돌봄 HUD
+  * `js/playground-ui.js`: 포켓몬 야외 놀이터 HUD·기구 꾸미기·포켓몬 배치 UI
+* **포켓몬 · 3D 코어 엔진:**
+  * `js/pokemon-dex.js` (1,726L, 대형): 포켓몬 영단어 커리큘럼·TTS·3D 틸트 홀로그램 도감 (`../../poket_eng/` 읽기 전용 import)
+  * `js/pokemon-battle.js`: 포켓몬 축구장 턴제 배틀 컨트롤러
+  * `js/world3d.js` (2,797L, 대형): 3D 월드맵 실시간 탐험 코어 엔진 (허브·던전·축구장·아케이드·놀이터·배틀·라이브 돌봄)
 
-### 3.4 확장 서브 앱
-* **`myhome/`**: 마이홈 꾸미기·구경 모드 (`myhome/myhome.css`, `myhomeUI.js` 등)
-* **`merge-rpg/`**: 수집·합성(머지) RPG 및 3인 자동 전투 (`merge-rpg/css/merge-*.css`, `merge-rpg/js/merge-main.js`, 상세 구조는 `merge-rpg/MERGE_RPG_MAP.md` 참조)
-  * 현재 메인 HUD의 `#btn-open-merge-rpg` 버튼은 개방 상태(`is-hidden` 제거됨)입니다.
+### 3.4 하위 도메인 모듈
+* **`js/world/` (13개):**
+  * `js/world/three-utils.js`: 공용 머티리얼·라벨·복셀 소품·메모리 해제
+  * `js/world/monster-catalog.js`: 던전·머지RPG 통합 몬스터 27종 레지스트리
+  * `js/world/map-hub.js` (1,435L, 대형): 올림포스 허브 섬 3D 맵 빌더
+  * `js/world/map-dungeon.js`: 산/사막 던전 공용 3D 맵 빌더
+  * `js/world/dungeon-monsters.js`: 던전 몬스터 빌더 & 순찰/피격 AI
+  * `js/world/map-stadium.js`: 포켓몬 배틀 축구장 스타디움 3D 맵 빌더
+  * `js/world/pokemon-arena.js` (1,323L, 대형): 풀스크린 3D 포켓몬 스타디움 배틀 아레나
+  * `js/world/pokemon-3d-catalog.js` (1,970L, 대형): 6계열 14종 3D 셀 셰이딩 포켓몬 카탈로그
+  * `js/world/hub-pets.js` (1,987L, 대형): 허브·던전·축구장 3D/2.5D 파트너 포켓몬 & 알 둥지 컨트롤러
+  * `js/world/map-playground.js` (1,114L, 대형): 포켓몬 야외 놀이터 3D 맵 빌더 (`myhome/` 독립)
+  * `js/world/playground-catalog.js` (1,346L, 대형): 놀이터 기구 9종 카탈로그 & 3D 빌더
+  * `js/world/playground-pets.js` (1,072L, 대형): 놀이터 자율 놀이 & 휴식 AI (최대 3마리)
+  * `js/world/playground-store.js`: 놀이터 프로필별 세이브 & 배치 엔진
+* **`js/arcade/` (6개):** `js/arcade/shared.js`, `js/arcade/smash.js`, `js/arcade/parkour.js`, `js/arcade/slime.js`, `js/arcade/rain.js`, `js/arcade/maze.js`
+* **`js/pokemon/` (2개):** `js/pokemon/key-steps.js`, `js/pokemon/letter-paths.js`
 
-### 3.5 퀴즈 데이터 (`data/`)
+### 3.5 확장 서브 앱
+* **`myhome/`** (7개 파일 — 상세는 `MYHOME_SPEC.md` 참조; 야외 놀이터 `js/world/map-playground.js`와는 완전 독립)
+* **`merge-rpg/`** (22개 코드 파일 — 상세는 `merge-rpg/MERGE_RPG_MAP.md` 참조)
+
+### 3.6 정적 데이터 (`data/` — 열기 금지)
+* `data/quiz-manifest.json`: 상식 5영역(`science`, `society`, `history`, `general`, `nonsense`) × `미취학`/`1-2학년` 매니페스트
 * `data/desert-questions.json`: 사막 던전 기본 상식 문제
-* `data/trivia/`: 확장 상식 퀴즈 데이터
-* `data/english/`: 영단어·영어 퀴즈 데이터
-* `data/source/`: 원본·참고 퀴즈 데이터
+* `data/trivia/`: 상식 확장 JSON 10개 (`science`/`society`/`history`/`general`/`nonsense` × `pre`/`g12`)
+* `data/english/`: 영단어 데이터 (`words-index.json`, `words-852.json`)
 
 ---
 
-## 4. 캐시 갱신 체크리스트
+## 4. 대형 파일 주의 & 캐시 갱신 체크리스트
 
-코드 수정 후 모바일 기기 반영을 위해 아래 두 곳을 함께 갱신합니다.
-1. `sw.js`: `math-world-pwa-v48` → 다음 버전 번호로 증가
-2. `index.html`: 수정한 CSS/JS 파일의 `?v=YYYYMMDDx` 쿼리 스트링 갱신
+* **토큰 절약:** 위에서 `(대형)` 또는 `(초대형)`으로 표시된 1,000줄 이상 파일은 전체 열람 대신 검색 및 필요한 줄 범위만 조회하세요.
+* **캐시 및 문서 갱신:**
+  1. `sw.js`: `math-world-pwa-v72` → 다음 버전 번호로 증가
+  2. `index.html`: 수정한 CSS/JS 파일의 `?v=YYYYMMDDx` 쿼리 스트링 갱신 (`../math-bank/` 공용 파일 수정 시 `../math-bank/index.html`도 동시 갱신)
+  3. 모듈 추가·삭제·구조 변경 시 본 문서(`MATH_WORLD_MAP.md`) 및 하위 앱 문서(`MYHOME_SPEC.md`, `merge-rpg/MERGE_RPG_MAP.md`) 함께 동기화

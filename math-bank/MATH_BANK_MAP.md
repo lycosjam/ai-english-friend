@@ -1,6 +1,11 @@
 # MATH_BANK_MAP.md — 초등 1~3학년 통합 수학 문제은행 · 학습지 허브 지도 (멀티 가족 지원)
 
+> **최종 동기화 기준:** 2026-12-19
+> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v36`
+> **`index.html` 정적 리소스 쿼리:** 최대 `?v=20261217e` (공용·최근 수정 파일 `?v=` 일괄 동기화는 다음 단계 예정)
+>
 > **AI/에이전트 필독:** 코드 수정·기능 추가 시 전체 폴더를 스캔하지 말고 **이 문서만 먼저 읽은 뒤**, 작업에 직접 필요한 1~2개 파일만 열어 수정하세요. `grades/**` 내부 문제 파일은 문항 내용 수정 요청이 아닌 한 열지 마세요.
+> 대형 파일(`js/core/drill-principle.js` 2,189L, `js/data/state.js` 2,104L, `js/core/engine.js` 1,548L, `qa-gallery.html` 1,511L, `js/ui/tab-inapp.js` 1,389L, `js/core/visuals.js` 1,307L)은 전체 읽기 대신 검색·범위 조회를 우선하세요.
 
 ---
 
@@ -10,47 +15,88 @@
    - GitHub 정적 코드에는 특정 가족·아이의 실명, 학교명, Gemini API 키를 하드코딩하지 않는다. (기본 프로필 예시는 `아이 1`, `아이 2` 등 중립 문구 사용)
    - 모든 학습·오답·통계·외부연동 설정은 **`/families/{familyId}/...`** 단위로 격리 저장하며, 타 가족 문서는 Firestore Security Rules로 읽기/쓰기를 차단한다.
    - 한 가정 내 부모 2명(엄마·아빠)의 서로 다른 구글 계정이 **6자리 가족 초대 코드**로 같은 `familyId`에 합류할 수 있다.
-   - 비로그인 **로컬 체험 모드(Guest)**로도 전체 출제·채점·통계 기능을 사용할 수 있으며, 추후 로그인 시 로컬 데이터를 클라우드 가족 공간으로 병합한다.
-2. **부모용 모바일 세로모드(Mobile-First) 최우선:**
-   - 하단 4탭(`출제`, `채점·오답`, `통계`, `DB·연동`) 구조, 최소 터치 타겟 `44×44px`, `safe-area-inset` 준수.
-   - 인앱 문제 풀기 UI는 메인 탭에 노출하지 않는다 (단원 문제 검수는 4번 `DB·연동` 탭 내 미리보기 모달로만 제공).
-3. **연산 + 단원 + 오답 통합 출제:**
-   - 연산 드릴과 단원 학습지를 별도 메뉴로 분리하지 않고 `tab-builder.js` 한 화면에서 블록 조합 후 `pdf-sheet.js`로 통합 A4 인쇄(여백 최소화)한다.
-4. **`math-world` 하위 호환 유지:**
-   - `js/core/drill-bank.js`는 반드시 `math-bank-1` 원본(1학년 13종·2학년 20종·3학년 10종)을 이관하며, `MathBank.drillBank.buildRound()` 시그니처와 기존 33개 `topicId` 이름을 변경·삭제하지 않는다.
+   - 비로그인 **로컬 체험 모드(Guest)**로도 전체 출제·인앱풀기·채점·통계 기능을 사용할 수 있으며, 추후 로그인 시 로컬 데이터를 클라우드 가족 공간으로 병합한다.
+2. **부모·아이 겸용 모바일 우선 5탭 구조 (Mobile-First):**
+   - 하단 **5탭**(`출제`, `인앱풀기`, `채점·오답`, `통계`, `DB·연동`) 구조, 최소 터치 타겟 `44×44px`, `safe-area-inset` 준수.
+   - 2번 `인앱풀기` 탭(`js/ui/tab-inapp.js`)은 출제 탭 설정과 즉시 연동되는 전체화면 세로/가로 반응형 풀이 및 중도 저장 UI를 제공한다.
+   - 5번 `DB·연동` 탭(`js/ui/tab-bank-admin.js`)은 아이별 `math-world` 산 던전(연산+단원) 출제 설정 및 단원 문항 검수를 제공한다.
+3. **연산(순수 + 원리·전략) + 단원 + 오답 통합 출제:**
+   - 연산 드릴과 단원 학습지를 별도 메뉴로 분리하지 않고 `js/ui/tab-builder.js` 한 화면에서 블록 조합 후 `js/core/pdf-sheet.js`로 통합 A4 컬러 인쇄(여백 최소화)하거나 `js/ui/tab-inapp.js`로 즉시 인앱 풀기까지 연결한다.
+4. **`math-world` 공용 자산 하위 호환 유지:**
+   - `../math-world/index.html`이 직접 로드하는 **공용 CSS 4종**(`css/visuals-base.css`, `css/visuals-var.css`, `css/visuals-drill.css`, `css/problem-card.css`)과 **공용 JS 18종**(`js/core/korean.js`, `js/core/sound.js`, `js/core/prng.js`, `js/core/curriculum.js`, `js/core/bank-helpers.js`, `js/core/visuals.js`, `js/core/visuals-var.js`, `js/core/visuals-drill.js`, `js/core/problem-card.js`, `js/core/drill-bank.js`, `js/core/engine.js`, `js/core/grade-loader.js`, `js/core/speech.js`, `js/core/interop-api.js`, `js/data/firebase-config.js`, `js/data/state.js`, `js/data/family-auth.js`, `js/data/firebase-sync.js`) 수정 시 `math-world` 호환성과 양쪽 `index.html`의 `?v=` 동시 갱신이 필수다.
+   - `js/core/drill-bank.js`는 `MathBank.drillBank.buildRound()` 시그니처와 기존 33개 `topicId` 이름을 변경·삭제하지 않는다.
    - `js/core/speech.js`는 `MathBank.speech.speak()` 인터페이스를 유지하되, API 키 미설정 가정은 오류 없이 기기 기본 Web Speech API로 폴백한다.
-5. **Zero-install GitHub Pages 호환 & 캐시 갱신:**
-   - 빌드 도구 없이 Classic Script(IIFE, `window.MathBank`) 기본 구조를 유지한다 (Firebase SDK만 `family-auth.js` / `firebase-sync.js` ESM 모듈로 캡슐화해 `window.MathBank.cloud` 노출).
-   - JS/CSS 수정 시 `index.html`의 `?v=` 쿼리와 `sw.js`의 `CACHE_NAME` 버전을 함께 올린다.
+5. **Zero-install GitHub Pages 호환 & 캐시·문서 갱신:**
+   - 빌드 도구 없이 Classic Script(IIFE, `window.MathBank`) 기본 구조를 유지한다 (Firebase SDK만 `js/data/family-auth.js` / `js/data/firebase-sync.js` ESM 모듈로 캡슐화해 `window.MathBank.cloud` 노출).
+   - JS/CSS 수정 시 `index.html`의 `?v=` 쿼리와 `sw.js`의 `CACHE_NAME` 버전을 함께 올리고, 모듈 추가·삭제·구조 변경 시 본 지도 문서를 함께 업데이트한다.
 
 ---
 
 ## 2. 모듈별 역할 지도
 
+### 2.1 루트 · 설정 · 검수
 | 경로 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :--- | :---: |
-| `index.html` | HTML | 모바일 4탭 셸, `#app-root`, `#print-root`, 공용 코어 로드 | Step 4 예정 |
-| `js/core/curriculum.js` | IIFE | 1~3학년 공용 단원 레지스트리 (`registerUnit`, `registerUnits`, `getUnitsByGrade`) | Step 2 예정 |
-| `js/core/drill-bank.js` | IIFE | 1·2·3학년 순수 연산 생성기 (`math-bank-1` 이관, `math-world` 공용) | 이관 완료 |
-| `js/core/drill-principle.js` | IIFE | 1·2·3학년 원리·전략 연산 생성기 | 이관 완료 |
-| `js/core/engine.js` | IIFE | 1~3학년 공용 단원/변형/오개념 조합·레이아웃 패킹 엔진 | Step 2 개편 |
-| `js/core/pdf-sheet.js` | IIFE | 연산+단원+오답 통합 A4 컬러 학습지 + 정답표 조판 엔진 | Step 2 개편 |
-| `js/core/grade-loader.js` | IIFE | `grades/manifest.json` 기반 학년별 스크립트 동적 로더 | Step 2 예정 |
-| `js/core/interop-api.js` | IIFE | `math-world` 등 외부 웹앱용 멀티 가족 브리지 API | Step 2 예정 |
-| `js/data/firebase-config.js` | IIFE | Firebase 공개 설정 + 신규 가족 생성 초대 정책 | Step 3 예정 |
-| `js/data/family-auth.js` | ESM→Global | 구글 로그인, 가족 공간 생성/초대코드 합류, 게스트→클라우드 병합 | Step 3 예정 |
-| `js/data/firebase-sync.js` | ESM→Global | `families/{familyId}` 기준 Firestore 실시간 동기화 + 오프라인 큐 | Step 3 예정 |
-| `js/data/state.js` | IIFE | 동적 아이 목록(1~N명), 기기 설정, 회차 이력, 오답노트 로컬 캐시 | Step 3 예정 |
-| `js/data/stats-engine.js` | IIFE | 연산 유형별 / 단원·회차·난이도별 / 기간별(일·주·월) 통계 표 계산기 | Step 3 예정 |
-| `js/data/drive-backup.js` | IIFE | 각 가정용 JSON/CSV 백업 내보내기·복원 | Step 3 예정 |
-| `js/ui/app-shell.js` | IIFE | 상단 아이/학년 스위처, 가족 동기화 배지, 하단 4탭 라우터 | Step 4 예정 |
-| `js/ui/onboarding-modal.js` | IIFE | 첫 실행 가이드(체험 시작 / 새 가족 만들기 / 초대코드로 합류) | Step 4 예정 |
-| `js/ui/tab-builder.js` | IIFE | 1탭: 빠른 레시피 + 연산/단원/오답 통합 장바구니 + 고정 액션바 | Step 4 예정 |
-| `js/ui/tab-grading.js` | IIFE | 2탭: 인쇄 회차 목록, 원터치 `O/△/✕` 채점, 오답 필터·재출제 | Step 4 예정 |
-| `js/ui/tab-stats.js` | IIFE | 3탭: 연산 유형별 / 단원·회차·난이도별 / 기간별 흐름 표 UI | Step 4 예정 |
-| `js/ui/tab-bank-admin.js` | IIFE | 4탭: 단원 문제 검수, 난이도(`Lv1~4`)·외부연동(`enabled`) 오버라이드 | Step 4 예정 |
-| `js/ui/sheet-preview-modal.js` | IIFE | 모바일 A4 미리보기, 개별 슬롯 리롤/잠금, `window.print()` | Step 4 예정 |
-| `js/ui/settings-modal.js` | IIFE | 아이 추가/편집, 가족 초대코드 발급/합류, 기기 여백 보정, 백업 | Step 4 예정 |
+| `index.html` | HTML | 모바일 5탭 셸, `#app-root`, `#print-root`, `#modal-root`, 공용 코어 로드 | 운영 중 |
+| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v36'`) | 운영 중 |
+| `manifest.webmanifest` | JSON | PWA 웹앱 매니페스트 | 운영 중 |
+| `firestore.rules` | Rules | 멀티 가족(`/families/{familyId}`) 격리 Firestore 보안 규칙 | 운영 중 |
+| `qa-gallery.html` | HTML | 도판·문항 QA 검수 갤러리 (1,511L, 대형 파일 주의) | 운영 중 |
+| `icon.svg` | SVG | 앱 아이콘 | 운영 중 |
+| `.antigravityignore` | Config | 대용량 문제 데이터·도판·형제 앱 제외 규칙 | 운영 중 |
+| `grades/manifest.json` | JSON | 학년별 스크립트 동적 로드 매니페스트 (1·2학년 `ready: true`, 3학년 `ready: false`) | 운영 중 |
+
+### 2.2 공용 코어 (`js/core/`, 16개)
+| 경로 | 방식 | 1줄 역할 | 상태 |
+| :--- | :---: | :--- | :---: |
+| `js/core/korean.js` | IIFE | 한국어 수 읽기(한자어·고유어·서수) & 조사 자동 보정 엔진 | 공용 |
+| `js/core/sound.js` | IIFE | Web Audio API 합성 효과음 + 콘페티 | 공용 |
+| `js/core/prng.js` | IIFE | 시드(Seed) 기반 의사난수 생성기 (Mulberry32) | 공용 |
+| `js/core/speech.js` | IIFE | 하이브리드 한국어 음성 엔진 (Gemini Live TTS + 기기 Web Speech 폴백, 1,016L) | 공용 |
+| `js/core/curriculum.js` | IIFE | 1~3학년 통합 단원 레지스트리 (`registerUnit`, `registerUnits`, `getUnitsByGrade`) | 공용 |
+| `js/core/bank-helpers.js` | IIFE | 초등 1·2학년 변형·오개념 문제은행 공통 헬퍼 | 공용 |
+| `js/core/visuals.js` | IIFE | 인앱 & A4 컬러 인쇄 공용 벡터 SVG 도판 렌더러 (1,307L, 대형 파일 주의) | 공용 |
+| `js/core/visuals-var.js` | IIFE | 변형·오개념·응용심화 확장 SVG 도판 14종 | 공용 |
+| `js/core/visuals-drill.js` | IIFE | 원리·전략 연산 드릴 전용 SVG 도판 11종 | 공용 |
+| `js/core/problem-card.js` | IIFE | PDF·인앱풀기·산 던전 공용 문제 카드 & 자동 크기 맞춤 | 공용 |
+| `js/core/drill-bank.js` | IIFE | 1·2·3학년 순수 연산 드릴 생성기 (`math-world` 공용) | 공용 |
+| `js/core/drill-principle.js` | IIFE | 1·2·3학년 원리·전략 연산 드릴 생성기 (2,189L, 대형 파일 주의) | 운영 중 |
+| `js/core/engine.js` | IIFE | 1~3학년 단원/변형/오개념 조합·다중 단원/차시 필터 엔진 (1,548L, 대형 파일 주의) | 공용 |
+| `js/core/pdf-sheet.js` | IIFE | 연산+단원+오답 통합 A4 컬러 학습지 + 정답표 조판 엔진 | 운영 중 |
+| `js/core/grade-loader.js` | IIFE | `grades/manifest.json` 기반 학년별 스크립트 동적 지연 로더 | 공용 |
+| `js/core/interop-api.js` | IIFE | 외부 웹앱(`math-world` 등) 아이별 통합 브리지 API | 공용 |
+
+### 2.3 데이터 · 동기화 (`js/data/`, 6개)
+| 경로 | 방식 | 1줄 역할 | 상태 |
+| :--- | :---: | :--- | :---: |
+| `js/data/firebase-config.js` | IIFE | Firebase 공개 웹 설정 + 신규 가족 생성 초대 정책 | 공용 |
+| `js/data/state.js` | IIFE | 멀티 가족 로컬 캐시·아이 프로필·회차 채점·오답 상태 머신 (2,104L, 대형 파일 주의) | 공용 |
+| `js/data/stats-engine.js` | IIFE | 종이/인앱/수학월드 통합 연산·단원·기간별 통계 집계 엔진 | 운영 중 |
+| `js/data/drive-backup.js` | IIFE | 가족별 JSON 백업/복원 & 통계 CSV 내보내기 | 운영 중 |
+| `js/data/family-auth.js` | ESM→Global | 구글 로그인, 가족 공간 생성/6자리 초대코드 합류, 게스트 병합 | 공용 |
+| `js/data/firebase-sync.js` | ESM→Global | `families/{familyId}` Firestore 실시간 동기화 + 오프라인 큐 | 공용 |
+
+### 2.4 UI 계층 (`js/ui/`, 9개)
+| 경로 | 방식 | 1줄 역할 | 상태 |
+| :--- | :---: | :--- | :---: |
+| `js/ui/app-shell.js` | IIFE | 상단 아이/학년 스위처, 가족 동기화 배지, 하단 5탭 라우터, History API 뒤로가기 | 운영 중 |
+| `js/ui/onboarding-modal.js` | IIFE | 첫 실행 가이드 (체험 시작 / 새 가족 만들기 / 6자리 배우자 합류) | 운영 중 |
+| `js/ui/settings-modal.js` | IIFE | 프리셋·아이 추가/편집·가족 초대코드·기기 여백·백업·데이터 관리·TTS 설정 | 운영 중 |
+| `js/ui/sheet-preview-modal.js` | IIFE | 1:1 A4 미리보기, 제목 수정, 선택형 문항 편집, `window.print()` | 운영 중 |
+| `js/ui/tab-builder.js` | IIFE | 1탭 `출제`: 연산(순수+원리·전략) + 단원 + 오답 통합 출제 빌더 | 운영 중 |
+| `js/ui/tab-inapp.js` | IIFE | 2탭 `인앱풀기`: 출제 탭 설정 연동 세로/가로 전체화면 풀이·중도 저장 (1,389L, 대형 파일 주의) | 운영 중 |
+| `js/ui/tab-grading.js` | IIFE | 3탭 `채점·오답`: 회차 목록, 원터치 채점, 출처별 오답 필터·재출제 | 운영 중 |
+| `js/ui/tab-stats.js` | IIFE | 4탭 `통계`: 한눈에 요약 대시보드 · 단원/연산 상세 · 학습 기록 | 운영 중 |
+| `js/ui/tab-bank-admin.js` | IIFE | 5탭 `DB·연동`: 아이별 `math-world` 산 던전(연산+단원) 출제 설정 · 문항 검수 | 운영 중 |
+
+### 2.5 스타일 (`css/`, 11개)
+* **공용 (`../math-world/index.html` 참조):** `css/visuals-base.css`, `css/visuals-var.css`, `css/visuals-drill.css`, `css/problem-card.css`
+* **앱 전용:** `css/ui-tokens.css`, `css/app-mobile.css`, `css/sheet-builder.css`, `css/sheet-v3.css`, `css/stats-table.css`, `css/inapp-solve.css`, `css/print.css`
+
+### 2.6 학년별 문제 데이터 (`grades/`)
+* **`grades/g1/`**: `visuals-g1.js`, `bank-1-1-u1~u5.js`, `bank-1-1-u2-fix.js`, `bank-1-2-u1~u6.js`, `variants/` (22개)
+* **`grades/g2/`**: `curriculum-g2.js`, `bank-2-1-u1~u6.js`, `bank-2-2-u1~u6.js`, `variants/` (24개)
+* **`grades/g3/`**: 확장 대기 (`variants/.gitkeep`)
 
 ---
 
@@ -62,10 +108,13 @@
 - `mathbank_hub_device_id`: 기기 고유 UUID
 - `mathbank_hub_cache_v1_{familyId}`: 가족별 오프라인 캐시
 - `mathbank_hub_pending_queue_{familyId}`: 가족별 오프라인 쓰기 큐
+- `mathbank_hub_ui_state_v1`: 앱 UI 상태(활성 탭 등) 영속화
 - `mathbank_live_tts_v1`: 기기별 선택적 TTS 설정 (미설정 시 브라우저 기본 TTS 폴백)
 
-### 3.2 Firestore 컬렉션 (`/families/{familyId}/...`)
-- `/system/inviteCodes/{appInviteCode}`: 신규 가족 공간 생성용 초대 코드
-- `/users/{uid}`: `{ email, displayName, familyId, role, joinedAt }`
-- `/families/{familyId}`: `{ name, memberUids, joinCode, joinCodeExpiresAt, createdAt }`
+### 3.2 Firestore 컬렉션 (`firestore.rules` 기준)
+- `/appInvites/{inviteCode}`: 운영자 발급 신규 가족 생성용 초대 코드 (단건 `get`만 허용, `list`/`write` 차단)
+- `/users/{uid}`: 사용자-가족 매핑 (본인 문서만 읽기/쓰기)
+- `/joinCodes/{code}`: 6자리 배우자 합류 코드 인덱스 (단건 `get`만 허용, `list` 차단)
+- `/families/{familyId}`: 가족 공간 루트 문서 (`ownerUid`, `memberUids`, `joinCode`, `joinCodeExpiresAt`, `inviteCode`)
   - `devices/{deviceId}`, `children/{childId}`, `sheets/{sheetId}`, `wrongNotes/{childId}__{noteKey}`, `solveEvents/{eventId}`, `statsRollup/{childId}_{YYYYMM}`, `interopConfig/default`
+  - `worldSaves/{profileId}`, `worldSaves/{profileId}_prev` (`math-world` 수동 클라우드 백업 및 1세대 직전 백업)
