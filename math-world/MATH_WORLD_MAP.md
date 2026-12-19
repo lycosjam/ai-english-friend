@@ -1,8 +1,8 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
 > **최종 동기화 기준:** 2026-12-19
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v74`
-> **정적 리소스 쿼리 (`index.html`):** 전체 `?v=20261219a` 일괄 동기화 완료
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v75`
+> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261219b` (`speech.js`, `desert-bank.js`, `pokemon-dex.js`, `quiz.js`)
 
 ---
 
@@ -37,7 +37,7 @@
 | 경로 | 역할 |
 | :--- | :--- |
 | `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 스크립트 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v74'`) |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v75'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
 | `.ai-rules.md` | AI 작업 시 필수 준수 규칙 |
 | `.antigravityignore` | 대용량 데이터·벤더·보호 폴더 제외 규칙 |
@@ -84,7 +84,7 @@
   * `js/pet-care-ui.js`: 3D 라이브 클로즈업 파트너 포켓몬 돌봄 HUD
   * `js/playground-ui.js`: 포켓몬 야외 놀이터 HUD·기구 꾸미기·포켓몬 배치 UI
 * **포켓몬 · 3D 코어 엔진:**
-  * `js/pokemon-dex.js` (1,726L, 대형): 포켓몬 영단어 커리큘럼·TTS·3D 틸트 홀로그램 도감 (`../../poket_eng/` 읽기 전용 import)
+  * `js/pokemon-dex.js` (835L): 포켓몬 영단어 커리큘럼·3D 틸트 홀로그램 도감·`MathBank.speech` TTS 위임 어댑터 (`../../poket_eng/` 읽기 전용 import)
   * `js/pokemon-battle.js`: 포켓몬 축구장 턴제 배틀 컨트롤러
   * `js/world3d.js` (2,797L, 대형): 3D 월드맵 실시간 탐험 코어 엔진 (허브·던전·축구장·아케이드·놀이터·배틀·라이브 돌봄)
 
@@ -122,6 +122,6 @@
 
 * **토큰 절약:** 위에서 `(대형)` 또는 `(초대형)`으로 표시된 1,000줄 이상 파일은 전체 열람 대신 검색 및 필요한 줄 범위만 조회하세요.
 * **캐시 및 문서 갱신:**
-  1. `sw.js`: `math-world-pwa-v74` → 다음 버전 번호로 증가
+  1. `sw.js`: `math-world-pwa-v75` → 다음 버전 번호로 증가
   2. `index.html`: 수정한 CSS/JS 파일의 `?v=YYYYMMDDx` 쿼리 스트링 갱신 (`../math-bank/` 공용 파일 수정 시 `../math-bank/index.html`도 동시 갱신)
   3. 모듈 추가·삭제·구조 변경 시 본 문서(`MATH_WORLD_MAP.md`) 및 하위 앱 문서(`MYHOME_SPEC.md`, `merge-rpg/MERGE_RPG_MAP.md`) 함께 동기화

@@ -1,9 +1,10 @@
 /* =========================================================
-   js/speech.js · 하이브리드 한국어 음성 엔진 + 실시간 오디오-시각 큐 싱크
-   1순위: Google Gemini Live TTS (gemini-3.8-live · Aoede/Puck, outputAudioTranscription + 캐시)
-   2순위: 기기 기본 Web Speech API (오프라인/키 없음/오류 시 즉시 자동 폴백)
-   * Android Chrome cancel() 직후 발화 씹힘 방지 지연(60ms) 및 수식 기호 자연어 정제 강화
-   * 같은 도메인의 word.html(tent_reader_live_v3) Gemini API 키 자동 연동 지원
+   js/core/speech.js · 통합 TTS 총괄 엔진 (인앱풀기 · 산/사막/포켓몬 던전 공용)
+   1순위: Google Gemini Live TTS (단일 WebSocket · temperature: 0 · IndexedDB 영구 캐시)
+   2순위: 기기 기본 Web Speech API (오프라인/키 없음/오류 시 한·영 자동 분할 폴백 · 16초 타임아웃)
+   * 단일 텍스트 정규화 파이프라인: 도형/비교기호/빈칸/단위/시각/범위/중복 괄호/N·S극
+   * 영어 문장 빈칸(_____/...) 무발화 앞·뒤 분할 + 550ms 무음 휴지
+   * 영어 배속(음정 유지 WAV playbackRate) 및 실시간 오디오-시각 큐 싱크(speakSynced) 지원
    ========================================================= */
 (function (global) {
   'use strict';
@@ -15,8 +16,13 @@
   const LEGACY_STORE_KEYS = ['mathbank2_live_tts_v1', 'mathbank1_live_tts_v1'];
   const SHARED_CONCEPT_STORE_KEY = 'gaenyeom_live_tts_v1';
   const SHARED_WORD_STORE_KEY = 'tent_reader_live_v3';
-  const MAX_TURNS_BEFORE_REFRESH = 16;
-  const MAX_CACHE_ITEMS = 120;
+  const IDB_NAME = 'word_live_tts_cache_v1';
+  const IDB_STORE = 'audio';
+  const MAX_TURNS_BEFORE_REFRESH = 14;
+  const MAX_MEM_CACHE_ITEMS = 160;
+  const BLANK_PAUSE_MS = 550;
+  const LEADING_BLANK_PAUSE_MS = 300;
+  const DEVICE_TIMEOUT_MAX_MS = 16000;
 
   const VOICES = {
     Aoede: { id: 'Aoede', label: '👩 여자 선생님 (Aoede)' },
@@ -25,37 +31,55 @@
 
   let enabled = true;
   let lastText = '';
+  let englishRateProvider = null;
 
   let liveCfg = { apiKey: '', voice: 'Aoede', engine: 'auto', deviceVoice: '' };
   const statusListeners = [];
+  const speakingListeners = new Set();
+  let _speaking = false;
 
   let ws = null;
   let wsConnected = false;
   let wsSetupDone = false;
   let wsReadyQueue = [];
+  let wsLastKey = '';
+  let wsLastVoice = '';
   let outCtx = null;
   let playAt = 0;
   let activeSources = [];
+  let activeHtmlAudio = null;
+  let activeAudioUrl = '';
   let turnCount = 0;
 
   let speakToken = 0;
   let activeTurnToken = 0;
+  let activeTurnKind = 'ko';
+  let activeTurnReq = null;
   let pendingTurns = 0;
+  let discarding = false;
+  let receivedAudio = false;
   let activeCacheKey = '';
-  let currentTurnChunks = [];
+  let currentTurnU8Chunks = [];
   let turnCompleteReceived = false;
   let pendingOnEnd = null;
+  let pendingOnEndCalled = false;
+  let connectWatchdog = null;
   let fallbackTimer = null;
   let deviceStartTimer = null;
+  let seqPauseTimer = null;
+  let seqToken = 0;
 
   let syncState = null;
   let syncInterval = null;
 
-  const audioCache = new Map();
+  const memCache = new Map();
+  let idbPromise = null;
+
+  /* ===================== 설정 · 상태 · 말하기 상태 ===================== */
 
   function loadLiveConfig() {
     try {
-      const raw = global.localStorage.getItem(LIVE_STORE_KEY);
+      const raw = global.localStorage && global.localStorage.getItem(LIVE_STORE_KEY);
       if (raw) {
         const parsed = JSON.parse(raw);
         if (parsed && typeof parsed === 'object') {
@@ -70,7 +94,9 @@
 
   function saveLiveConfig() {
     try {
-      global.localStorage.setItem(LIVE_STORE_KEY, JSON.stringify(liveCfg));
+      if (global.localStorage) {
+        global.localStorage.setItem(LIVE_STORE_KEY, JSON.stringify(liveCfg));
+      }
     } catch (_) {}
   }
 
@@ -78,7 +104,7 @@
     const keys = LEGACY_STORE_KEYS.concat([SHARED_CONCEPT_STORE_KEY, SHARED_WORD_STORE_KEY]);
     for (let i = 0; i < keys.length; i++) {
       try {
-        const raw = global.localStorage.getItem(keys[i]);
+        const raw = global.localStorage && global.localStorage.getItem(keys[i]);
         if (!raw) continue;
         const parsed = JSON.parse(raw);
         if (parsed && parsed.apiKey && String(parsed.apiKey).trim()) {
@@ -98,8 +124,16 @@
     return !(liveCfg.apiKey && liveCfg.apiKey.trim()) && !!readSharedWordApiKey();
   }
 
+  function isOnline() {
+    return typeof navigator === 'undefined' || navigator.onLine !== false;
+  }
+
   function shouldUseLive() {
-    return liveCfg.engine !== 'device' && !!getEffectiveApiKey() && typeof global.WebSocket === 'function';
+    return liveCfg.engine !== 'device' && !!getEffectiveApiKey() && typeof global.WebSocket === 'function' && isOnline();
+  }
+
+  function canUseLive() {
+    return shouldUseLive();
   }
 
   function emitStatus() {
@@ -122,46 +156,333 @@
     };
   }
 
+  function setSpeaking(flag) {
+    const next = !!flag;
+    if (_speaking === next) return;
+    _speaking = next;
+    speakingListeners.forEach(function (cb) {
+      try { cb(next); } catch (_) {}
+    });
+  }
+
+  function isSpeaking() {
+    return _speaking;
+  }
+
+  function onSpeakingChange(cb) {
+    if (typeof cb !== 'function') return function () {};
+    speakingListeners.add(cb);
+    return function () { speakingListeners.delete(cb); };
+  }
+
+  function setEnglishRateProvider(fn) {
+    englishRateProvider = typeof fn === 'function' ? fn : null;
+  }
+
+  function getEnglishRate() {
+    try {
+      if (englishRateProvider) {
+        const r = Number(englishRateProvider());
+        if (Number.isFinite(r) && r >= 0.5 && r <= 1.0) return r;
+      }
+      const fn = global.WorldApp && global.WorldApp.state && global.WorldApp.state.getEnglishTtsRate;
+      if (typeof fn === 'function') {
+        const r2 = Number(fn());
+        if (Number.isFinite(r2) && r2 >= 0.5 && r2 <= 1.0) return r2;
+      }
+    } catch (_) {}
+    return 1.0;
+  }
+
+  /* ===================== 단일 텍스트 정규화 파이프라인 ===================== */
+
+  const CIRCLED_NUM_MAP = {
+    '①': '1번', '②': '2번', '③': '3번', '④': '4번', '⑤': '5번',
+    '⑥': '6번', '⑦': '7번', '⑧': '8번', '⑨': '9번', '⑩': '10번'
+  };
+
+  function decodeAndStripHtml(text) {
+    return String(text == null ? '' : text)
+      .replace(/<br\s*\/?>/gi, ' ')
+      .replace(/<\/?(?:b|strong|em|i|u|span|small|mark|sub|sup)\b[^>]*>/gi, '')
+      .replace(/<\/?[a-zA-Z][^>]*>/g, ' ')
+      .replace(/&nbsp;/gi, ' ')
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&times;/gi, '×')
+      .replace(/&divide;/gi, '÷')
+      .replace(/&minus;/gi, '−')
+      .replace(/\{\{|\}\}/g, '')
+      .replace(/《([^》]+)》/g, ' $1 ')
+      .replace(/「([^」]+)」/g, ' $1 ')
+      .replace(/『([^』]+)』/g, ' $1 ')
+      .replace(/\[([^\]]+)\]/g, ' $1 ');
+  }
+
+  function stripHtml(html) {
+    return decodeAndStripHtml(html).replace(/\s+/g, ' ').trim();
+  }
+
+  function cleanWordText(text) {
+    return String(text == null ? '' : text)
+      .replace(/\{\{|\}\}/g, '')
+      .replace(/\([^)]*\)/g, '')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function replaceShapeWithSpacing(str, pattern, word) {
+    return str.replace(pattern, function (match, offset, full) {
+      const prev = offset > 0 ? full.charAt(offset - 1) : '';
+      const next = offset + match.length < full.length ? full.charAt(offset + match.length) : '';
+      const needLead = prev && /[0-9A-Za-z가-힣]/.test(prev);
+      const needTrail = next && /[0-9A-Za-z+−×÷=<>≤≥≠]/.test(next);
+      return (needLead ? ' ' : '') + word + (needTrail ? ' ' : '');
+    });
+  }
+
   function cleanForSpeech(text) {
-    if (!text) return '';
-    return String(text)
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, '')
-      .replace(/\[([^\]]+)\]/g, ' $1 ')
+    if (text == null || text === '') return '';
+    let s = decodeAndStripHtml(text);
+
+    // 1) 단독 비교 기호 빠른 처리 (예: 보기 '>', '=', '<')
+    const rawTrim = s.trim();
+    if (rawTrim === '>') return '크다';
+    if (rawTrim === '=') return '같다';
+    if (rawTrim === '<') return '작다';
+
+    const hasHangul = /[가-힣]/.test(s);
+
+    // 2) 빈칸 처리 (문장 속 괄호 빈칸 / 한글 문장 내 밑줄 빈칸)
+    s = s
+      .replace(/[(\（]\s*(?:_+|□+)\s*[)\）]/g, ' 빈칸 ')
+      .replace(/[(\（]\s+[)\）]/g, ' 빈칸 ');
+    if (hasHangul) {
+      s = s.replace(/_{2,}/g, ' 빈칸 ');
+      s = s.replace(/(^|\s)_+(?=\s|$|[.,!?])/g, '$1 빈칸 ');
+    }
+
+    // 3) 중복 병기 괄호 정리 (단위·O/X·한글 수읽기·자석 극)
+    s = s
+      .replace(/(킬로미터|밀리미터|센티미터|미터|킬로그램|밀리그램|그램|밀리리터|데시리터|리터|도)\s*[(\（]\s*\d*(?:\.\d+)?\s*(?:km|mm|cm|m|kg|mg|g|mL|ml|dL|dl|L|℃|°)\s*[)\）]/gi, '$1')
+      .replace(/(맞다|틀리다|옳다|아니다|참|거짓|예|아니오)\s*[(\（]\s*[OXox○×]\s*[)\）]/g, '$1')
+      .replace(/(\d[\d,]*)\s*[(\（]\s*[일이삼사오육칠팔구십백천만억조영공\s]+\s*[)\）]/g, '$1')
+      .replace(/(?<![A-Za-z])N극/g, '엔극')
+      .replace(/(?<![A-Za-z])S극/g, '에스극')
+      .replace(/(?<![A-Za-z])O\s*[/,]\s*X(?![A-Za-z])/g, '오, 엑스')
+      .replace(/[()（）]/g, ' ');
+
+    // 4) 원문자 자모 · 단독 자모 · 원문자 숫자
+    s = s
       .replace(/㉠/g, '기역')
       .replace(/㉡/g, '니은')
       .replace(/㉢/g, '디귿')
       .replace(/㉣/g, '리을')
       .replace(/㉤/g, '미음')
+      .replace(/㉥/g, '비읍')
+      .replace(/㉦/g, '시옷')
+      .replace(/㉧/g, '이응')
       .replace(/(^|[\s(,:·])ㄱ(?=$|[\s),.:·?!가-힣])/g, '$1기역')
       .replace(/(^|[\s(,:·])ㄴ(?=$|[\s),.:·?!가-힣])/g, '$1니은')
       .replace(/(^|[\s(,:·])ㄷ(?=$|[\s),.:·?!가-힣])/g, '$1디귿')
       .replace(/(^|[\s(,:·])ㄹ(?=$|[\s),.:·?!가-힣])/g, '$1리을')
       .replace(/(^|[\s(,:·])ㅁ(?=$|[\s),.:·?!가-힣])/g, '$1미음')
-      .replace(/(^|[\s\d])km(?=$|[\s.,!?가-힣)])/gi, '$1킬로미터')
-      .replace(/(^|[\s\d])mm(?=$|[\s.,!?가-힣)])/gi, '$1밀리미터')
-      .replace(/(^|[\s\d])cm(?=$|[\s.,!?가-힣)])/gi, '$1센티미터')
-      .replace(/(^|[\s\d])m(?=$|[\s.,!?가-힣)])/gi, '$1미터')
-      .replace(/□/g, '네모')
-      .replace(/○/g, '동그라미')
+      .replace(/(^|[\s(,:·])ㅂ(?=$|[\s),.:·?!가-힣])/g, '$1비읍')
+      .replace(/(^|[\s(,:·])ㅅ(?=$|[\s),.:·?!가-힣])/g, '$1시옷')
+      .replace(/(^|[\s(,:·])ㅇ(?=$|[\s),.:·?!가-힣])/g, '$1이응')
+      .replace(/[①②③④⑤⑥⑦⑧⑨⑩]/g, function (ch, offset, full) {
+        const next = offset + 1 < full.length ? full.charAt(offset + 1) : '';
+        const word = CIRCLED_NUM_MAP[ch] || ch;
+        return word + (next && /[0-9A-Za-z가-힣]/.test(next) ? ' ' : '');
+      });
+
+    // 5) 도형 기호 (★/☆가 이모지 제거 정규식에 지워지지 않도록 먼저 변환!)
+    s = replaceShapeWithSpacing(s, /[□■]+/g, '네모');
+    s = replaceShapeWithSpacing(s, /[△▲▽▼]+/g, '세모');
+    s = replaceShapeWithSpacing(s, /[○●◎]+/g, '동그라미');
+    s = replaceShapeWithSpacing(s, /[★☆]+/g, '별');
+    s = replaceShapeWithSpacing(s, /[◇◆]+/g, '마름모');
+
+    // 6) 이모지 제거 (도형 변환 이후 실행)
+    s = s.replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}\uFE0F]/gu, '');
+
+    // 7) 시각 (예: 3:30 → 3시 30분, 9:00 → 9시)
+    s = s.replace(/(\d{1,2})\s*:\s*(\d{2})(?!\d)/g, function (_, h, m) {
+      const min = parseInt(m, 10);
+      if (min === 0) return h + '시';
+      return h + '시 ' + min + '분';
+    });
+
+    // 8) 단위 (숫자 뒤 단위 + 한글 문장 내 독립 단위 — 일반 영어 단어와 충돌 방지)
+    s = s
+      .replace(/(\d)\s*km(?![A-Za-z])/gi, '$1킬로미터')
+      .replace(/(\d)\s*mm(?![A-Za-z])/gi, '$1밀리미터')
+      .replace(/(\d)\s*cm(?![A-Za-z])/gi, '$1센티미터')
+      .replace(/(\d)\s*mL(?![A-Za-z])/gi, '$1밀리리터')
+      .replace(/(\d)\s*dL(?![A-Za-z])/gi, '$1데시리터')
+      .replace(/(\d)\s*kg(?![A-Za-z])/gi, '$1킬로그램')
+      .replace(/(\d)\s*mg(?![A-Za-z])/gi, '$1밀리그램')
+      .replace(/(\d)\s*m(?![A-Za-z])/gi, '$1미터')
+      .replace(/(\d)\s*g(?![A-Za-z])/gi, '$1그램')
+      .replace(/(\d)\s*L(?![A-Za-z])/g, '$1리터')
+      .replace(/(\d)\s*℃/g, '$1도')
+      .replace(/(\d)\s*°/g, '$1도')
+      .replace(/(\d)\s*%/g, '$1퍼센트');
+
+    if (hasHangul) {
+      s = s
+        .replace(/(^|[\s,·])km(?=$|[\s.,!?가-힣])/gi, '$1킬로미터')
+        .replace(/(^|[\s,·])mm(?=$|[\s.,!?가-힣])/gi, '$1밀리미터')
+        .replace(/(^|[\s,·])cm(?=$|[\s.,!?가-힣])/gi, '$1센티미터')
+        .replace(/(^|[\s,·])mL(?=$|[\s.,!?가-힣])/gi, '$1밀리리터')
+        .replace(/(^|[\s,·])dL(?=$|[\s.,!?가-힣])/gi, '$1데시리터')
+        .replace(/(^|[\s,·])kg(?=$|[\s.,!?가-힣])/gi, '$1킬로그램')
+        .replace(/(^|[\s,·])mg(?=$|[\s.,!?가-힣])/gi, '$1밀리그램')
+        .replace(/(^|[\s,·])m(?=[와과으은는이가을를도로])/g, '$1미터')
+        .replace(/(^|[\s,·])g(?=[와과으은는이가을를도로])/g, '$1그램')
+        .replace(/(^|[\s,·])L(?=[와과으은는이가을를도로])/g, '$1리터');
+    }
+
+    // 9) 비교 기호 나열 (단일 기호 치환보다 먼저!)
+    s = s
+      .replace(/>\s*,\s*=\s*,\s*</g, ' 크다, 같다, 작다 ')
+      .replace(/<\s*,\s*=\s*,\s*>/g, ' 작다, 같다, 크다 ')
+      .replace(/>\s*,\s*</g, ' 크다, 작다 ')
+      .replace(/<\s*,\s*>/g, ' 작다, 크다 ');
+
+    // 10) 범위 · 사칙연산 · 부등호 · 화살표
+    s = s
+      .replace(/(\d+)\s*~\s*(\d+)/g, '$1에서 $2')
       .replace(/÷/g, ' 나누기 ')
       .replace(/×/g, ' 곱하기 ')
       .replace(/\+/g, ' 더하기 ')
       .replace(/−/g, ' 빼기 ')
-      .replace(/(\d)\s*-\s*(\d)/g, '$1 빼기 $2')
-      .replace(/➜|→/g, ', ')
+      .replace(/(\d|네모|세모|동그라미|별|마름모)\s*-\s*(\d|네모|세모|동그라미|별|마름모)/g, '$1 빼기 $2')
+      .replace(/≤/g, ' 이하 ')
+      .replace(/≥/g, ' 이상 ')
+      .replace(/≠/g, ' 같지 않다 ')
+      .replace(/➜|→|⇒/g, ', ')
+      .replace(/[↘↗↙↖]/g, ' ')
       .replace(/=/g, ' 는 ')
       .replace(/</g, ' 보다 작아요, ')
-      .replace(/>/g, ' 보다 커요, ')
-      .replace(/[()]/g, ' ')
+      .replace(/>/g, ' 보다 커요, ');
+
+    return s
+      .replace(/\s+,/g, ',')
+      .replace(/,\s*,+/g, ',')
+      .replace(/\s+\./g, '.')
       .replace(/\s+/g, ' ')
       .trim();
   }
 
+  function splitEnglishBlankParts(rawText) {
+    const s = decodeAndStripHtml(rawText).replace(/\s+/g, ' ').trim();
+    if (!s || /[가-힣]/.test(s) || !/[A-Za-z]/.test(s)) {
+      return { hasBlank: false, leadingBlank: false, parts: [] };
+    }
+    const blankRe = /_{2,}|\.{3,}|…/g;
+    if (!blankRe.test(s)) {
+      return { hasBlank: false, leadingBlank: false, parts: [] };
+    }
+    const leadingBlank = /^\s*(?:_{2,}|\.{3,}|…)/.test(s);
+    const parts = s
+      .split(/_{2,}|\.{3,}|…/g)
+      .map(function (p) { return p.replace(/\s+/g, ' ').trim(); })
+      .filter(function (p) { return p && /[A-Za-z0-9]/.test(p); });
+    return {
+      hasBlank: parts.length > 0,
+      leadingBlank: leadingBlank,
+      parts: parts
+    };
+  }
+
+  function splitMixedSegments(rawText) {
+    const s = cleanForSpeech(rawText);
+    if (!s) return [];
+    const enWordRe = /[A-Za-z]+(?:['’\-][A-Za-z]+)*/g;
+    const rawParts = [];
+    let lastIdx = 0;
+    let m;
+    while ((m = enWordRe.exec(s)) !== null) {
+      if (m.index > lastIdx) rawParts.push({ text: s.slice(lastIdx, m.index), isEnMatch: false });
+      rawParts.push({ text: m[0], isEnMatch: true });
+      lastIdx = m.index + m[0].length;
+    }
+    if (lastIdx < s.length) rawParts.push({ text: s.slice(lastIdx), isEnMatch: false });
+
+    const segments = [];
+    let pendingEn = '';
+    let pendingPunct = '';
+
+    const flushEn = function () {
+      const t = (pendingEn + pendingPunct).replace(/\s+/g, ' ').trim();
+      if (t) segments.push({ text: t, lang: 'en' });
+      pendingEn = '';
+      pendingPunct = '';
+    };
+
+    for (let i = 0; i < rawParts.length; i++) {
+      const part = rawParts[i];
+      if (part.isEnMatch) {
+        if (pendingEn) {
+          const sep = pendingPunct.replace(/['"”’]/g, ' ');
+          pendingEn = pendingEn + (sep || ' ') + part.text;
+          pendingPunct = '';
+        } else {
+          pendingEn = part.text;
+          pendingPunct = '';
+        }
+        continue;
+      }
+
+      const gap = part.text;
+      const hasHangulOrMath = /[가-힣ㄱ-ㅎㅏ-ㅣ+×÷=<>%‰°]/.test(gap);
+      const hasAnyContent = /[가-힣ㄱ-ㅎㅏ-ㅣ0-9+×÷=<>%‰°]/.test(gap);
+
+      if (!hasAnyContent) {
+        if (pendingEn) pendingPunct += gap;
+        continue;
+      }
+      if (pendingEn && !hasHangulOrMath) {
+        pendingPunct += gap;
+        continue;
+      }
+      if (pendingEn) {
+        const leadPunct = gap.match(/^(['"”’.,!?]+)\s*/);
+        if (leadPunct) {
+          pendingPunct += leadPunct[1].replace(/['"”’]/g, '');
+          flushEn();
+          const rest = gap.slice(leadPunct[0].length).trim();
+          if (rest) segments.push({ text: rest, lang: 'ko' });
+        } else {
+          flushEn();
+          const cleanedGap = gap.trim();
+          if (cleanedGap) segments.push({ text: cleanedGap, lang: 'ko' });
+        }
+      } else {
+        const cleanedGap = gap.trim();
+        if (cleanedGap) segments.push({ text: cleanedGap, lang: 'ko' });
+      }
+    }
+    if (pendingEn) flushEn();
+    return segments;
+  }
+
+  function detectKind(text, hintKind) {
+    if (hintKind === 'ko' || hintKind === 'en' || hintKind === 'mixed') return hintKind;
+    const hasKo = /[가-힣ㄱ-ㅎㅏ-ㅣ]/.test(text);
+    const hasEn = /[A-Za-z]/.test(text);
+    if (hasKo && hasEn) return 'mixed';
+    if (!hasKo && hasEn) return 'en';
+    return 'ko';
+  }
+
   function stripChoiceText(choiceText) {
     if (choiceText == null) return '';
-    return String(choiceText)
-      .replace(/<[^>]+>/g, ' ')
+    return decodeAndStripHtml(choiceText)
       .replace(/^\s*[①②③④⑤⑥⑦⑧⑨⑩]\s*/, '')
       .replace(/^\s*\(\d+\)\s*/, '')
       .replace(/\s+/g, ' ')
@@ -180,18 +501,6 @@
     return cleanForSpeech(stripChoiceText(choiceText));
   }
 
-  function stripHtml(html) {
-    return String(html == null ? '' : html)
-      .replace(/<br\s*\/?>/gi, ' ')
-      .replace(/<[^>]+>/g, ' ')
-      .replace(/&nbsp;/g, ' ')
-      .replace(/&lt;/g, '<')
-      .replace(/&gt;/g, '>')
-      .replace(/&amp;/g, '&')
-      .replace(/\s+/g, ' ')
-      .trim();
-  }
-
   function getPromptSpeechText(q) {
     if (!q || typeof q !== 'object') return '';
     const promptTxt = stripHtml(q.prompt);
@@ -202,6 +511,127 @@
     }
     return promptTxt || speechTxt;
   }
+
+  /* ===================== IndexedDB · 메모리 영구 오디오 캐시 ===================== */
+
+  function openIdb() {
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise(function (resolve, reject) {
+      if (typeof indexedDB === 'undefined' || !indexedDB) {
+        reject(new Error('no-idb'));
+        return;
+      }
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = function () {
+        if (!req.result.objectStoreNames.contains(IDB_STORE)) {
+          const st = req.result.createObjectStore(IDB_STORE, { keyPath: 'key' });
+          st.createIndex('ts', 'ts', { unique: false });
+        }
+      };
+      req.onsuccess = function () { resolve(req.result); };
+      req.onerror = function () { reject(req.error); };
+    }).catch(function () { return null; });
+    return idbPromise;
+  }
+
+  function setMemCache(key, entry) {
+    if (memCache.has(key)) memCache.delete(key);
+    else if (memCache.size >= MAX_MEM_CACHE_ITEMS) {
+      const firstKey = memCache.keys().next().value;
+      memCache.delete(firstKey);
+    }
+    memCache.set(key, entry);
+  }
+
+  function getIdbCached(key) {
+    return openIdb().then(function (db) {
+      if (!db) return null;
+      return new Promise(function (resolve) {
+        try {
+          const req = db.transaction(IDB_STORE, 'readonly').objectStore(IDB_STORE).get(key);
+          req.onsuccess = function () {
+            const rec = req.result;
+            if (rec && rec.pcm) {
+              const b = rec.pcm instanceof Uint8Array ? rec.pcm : new Uint8Array(rec.pcm);
+              if (b.byteLength > 0) {
+                resolve({ pcm: b, totalSec: (b.byteLength >> 1) / 24000, cueOffsets: null });
+                return;
+              }
+            }
+            resolve(null);
+          };
+          req.onerror = function () { resolve(null); };
+        } catch (_) {
+          resolve(null);
+        }
+      });
+    });
+  }
+
+  function saveIdbCached(key, pcmBytes) {
+    if (!pcmBytes || pcmBytes.byteLength < 160) return;
+    openIdb().then(function (db) {
+      if (!db) return;
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put({ key: key, pcm: pcmBytes.buffer.slice(pcmBytes.byteOffset, pcmBytes.byteOffset + pcmBytes.byteLength), ts: Date.now() });
+      } catch (_) {}
+    });
+  }
+
+  function concatU8(chunks) {
+    let total = 0;
+    for (let i = 0; i < chunks.length; i++) total += chunks[i].byteLength;
+    const out = new Uint8Array(total);
+    let off = 0;
+    for (let i = 0; i < chunks.length; i++) {
+      out.set(chunks[i], off);
+      off += chunks[i].byteLength;
+    }
+    return out;
+  }
+
+  function b64ToU8(b64) {
+    const bin = atob(b64);
+    const out = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+    return out;
+  }
+
+  function pcmToF32(bytes) {
+    const len = bytes.byteLength >> 1;
+    const f32 = new Float32Array(len);
+    const dv = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
+    for (let i = 0; i < len; i++) f32[i] = dv.getInt16(i * 2, true) / 32768;
+    return f32;
+  }
+
+  function pcmToWavBlob(pcmBytes, sampleRate) {
+    const sr = sampleRate || 24000;
+    const dataLen = pcmBytes.byteLength;
+    const buf = new ArrayBuffer(44 + dataLen);
+    const dv = new DataView(buf);
+    const writeStr = function (off, str) {
+      for (let i = 0; i < str.length; i++) dv.setUint8(off + i, str.charCodeAt(i));
+    };
+    writeStr(0, 'RIFF');
+    dv.setUint32(4, 36 + dataLen, true);
+    writeStr(8, 'WAVE');
+    writeStr(12, 'fmt ');
+    dv.setUint32(16, 16, true);
+    dv.setUint16(20, 1, true);
+    dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true);
+    dv.setUint32(28, sr * 2, true);
+    dv.setUint16(32, 2, true);
+    dv.setUint16(34, 16, true);
+    writeStr(36, 'data');
+    dv.setUint32(40, dataLen, true);
+    new Uint8Array(buf, 44).set(pcmBytes);
+    return new Blob([buf], { type: 'audio/wav' });
+  }
+
+  /* ===================== 오디오 재생 · 정지 · 싱크 ===================== */
 
   function ensureOutCtx() {
     if (!outCtx) {
@@ -236,9 +666,18 @@
     }
   }
 
-  function firePendingOnEnd(token) {
-    if (token !== speakToken) return;
+  function clearSeqPauseTimer() {
+    if (seqPauseTimer) {
+      clearTimeout(seqPauseTimer);
+      seqPauseTimer = null;
+    }
+  }
+
+  function firePendingOnEnd(token, keepSpeakingFlag) {
+    if (token !== speakToken || pendingOnEndCalled) return;
+    pendingOnEndCalled = true;
     clearSyncLoop();
+    if (!keepSpeakingFlag) setSpeaking(false);
     if (pendingOnEnd) {
       const cb = pendingOnEnd;
       pendingOnEnd = null;
@@ -254,6 +693,19 @@
       try { s.onended = null; s.stop(); } catch (_) {}
     });
     activeSources = [];
+    if (activeHtmlAudio) {
+      try {
+        activeHtmlAudio.onended = null;
+        activeHtmlAudio.onerror = null;
+        activeHtmlAudio.pause();
+        activeHtmlAudio.src = '';
+      } catch (_) {}
+      activeHtmlAudio = null;
+    }
+    if (activeAudioUrl) {
+      try { URL.revokeObjectURL(activeAudioUrl); } catch (_) {}
+      activeAudioUrl = '';
+    }
     if (outCtx) playAt = outCtx.currentTime;
     try {
       if (global.speechSynthesis) global.speechSynthesis.cancel();
@@ -261,12 +713,16 @@
   }
 
   function closeLiveSocket() {
+    clearTimeout(connectWatchdog);
+    connectWatchdog = null;
     const s = ws;
     ws = null;
     wsConnected = false;
     wsSetupDone = false;
     wsReadyQueue = [];
     pendingTurns = 0;
+    discarding = false;
+    activeTurnReq = null;
     turnCount = 0;
     if (s) {
       try { s.onopen = s.onmessage = s.onerror = s.onclose = null; s.close(1000); } catch (_) {}
@@ -423,16 +879,16 @@
     recalcMatchedOffsets(st, estTotal);
   }
 
-  function scheduleFloat32Chunk(f32, token) {
+  function scheduleFloat32Chunk(f32, token, isCached, keepSpeakingFlag) {
     const ctx = ensureOutCtx();
-    if (!ctx) return;
+    if (!ctx || !f32 || !f32.length) return;
     const buf = ctx.createBuffer(1, f32.length, 24000);
     buf.getChannelData(0).set(f32);
     const src = ctx.createBufferSource();
     src.buffer = buf;
     src.connect(ctx.destination);
     const now = ctx.currentTime;
-    if (playAt < now + 0.01) playAt = now + 0.03;
+    if (playAt < now + 0.008) playAt = now + (isCached ? 0.015 : 0.035);
     const startAt = playAt;
     src.start(startAt);
     playAt += buf.duration;
@@ -447,7 +903,7 @@
     src.onended = function () {
       activeSources = activeSources.filter(function (x) { return x !== src; });
       if (!activeSources.length && turnCompleteReceived && token === speakToken) {
-        firePendingOnEnd(token);
+        firePendingOnEnd(token, keepSpeakingFlag);
         if (turnCount >= MAX_TURNS_BEFORE_REFRESH && wsConnected) {
           closeLiveSocket();
         }
@@ -455,44 +911,74 @@
     };
   }
 
-  function playPcmBase64(b64, token) {
-    const bin = atob(b64);
-    const len = bin.length >> 1;
-    const f32 = new Float32Array(len);
-    for (let i = 0; i < len; i++) {
-      let v = bin.charCodeAt(i * 2) | (bin.charCodeAt(i * 2 + 1) << 8);
-      if (v >= 0x8000) v -= 0x10000;
-      f32[i] = v / 32768;
+  function playPcmPitchPreserved(pcmBytes, token, rate, keepSpeakingFlag) {
+    if (token !== speakToken || !pcmBytes || !pcmBytes.byteLength) {
+      firePendingOnEnd(token, keepSpeakingFlag);
+      return;
     }
-    if (activeCacheKey) currentTurnChunks.push(f32);
-    scheduleFloat32Chunk(f32, token);
+    const r = Math.max(0.5, Math.min(1.0, Number(rate) || 1.0));
+    try {
+      const blob = pcmToWavBlob(pcmBytes, 24000);
+      const url = URL.createObjectURL(blob);
+      const audio = new Audio(url);
+      audio.preservesPitch = true;
+      audio.mozPreservesPitch = true;
+      audio.webkitPreservesPitch = true;
+      audio.playbackRate = r;
+      activeHtmlAudio = audio;
+      activeAudioUrl = url;
+      const done = function () {
+        if (activeHtmlAudio === audio) activeHtmlAudio = null;
+        if (activeAudioUrl === url) {
+          try { URL.revokeObjectURL(url); } catch (_) {}
+          activeAudioUrl = '';
+        }
+        if (token === speakToken) firePendingOnEnd(token, keepSpeakingFlag);
+      };
+      audio.onended = done;
+      audio.onerror = done;
+      audio.play().catch(done);
+    } catch (_) {
+      firePendingOnEnd(token, keepSpeakingFlag);
+    }
   }
 
-  function playCached(entry, token, plan, onEnd) {
+  function playCachedEntry(entry, token, kind, plan, onEnd, keepSpeakingFlag) {
     stopAudioOnly();
     pendingOnEnd = onEnd || null;
+    pendingOnEndCalled = false;
     turnCompleteReceived = true;
+    if (!entry || !entry.pcm || !entry.pcm.byteLength) {
+      firePendingOnEnd(token, keepSpeakingFlag);
+      return;
+    }
+    const rate = kind === 'en' ? getEnglishRate() : 1.0;
+    if (kind === 'en' && rate < 0.99 && !plan) {
+      playPcmPitchPreserved(entry.pcm, token, rate, keepSpeakingFlag);
+      return;
+    }
     const ctx = ensureOutCtx();
-    if (!ctx || !entry || !entry.chunks.length) {
-      firePendingOnEnd(token);
+    if (!ctx) {
+      firePendingOnEnd(token, keepSpeakingFlag);
       return;
     }
     if (plan) {
       startLiveSyncLoop(token, plan, entry.cueOffsets, entry.totalSec);
     }
     playAt = ctx.currentTime;
-    for (let i = 0; i < entry.chunks.length; i++) {
-      scheduleFloat32Chunk(entry.chunks[i], token);
-    }
+    scheduleFloat32Chunk(pcmToF32(entry.pcm), token, true, keepSpeakingFlag);
   }
+
+  /* ===================== Gemini Live WebSocket (단일 연결) ===================== */
 
   function buildSystemInstruction() {
     return (
-      '너는 입력된 텍스트를 글자 그대로 소리 내어 읽는 순수 TTS 낭독기다. ' +
-      '절대 대화하거나, 질문에 대답하거나, 수학 문제를 풀어서 정답을 말하지 마라. ' +
-      '입력이 "3 더하기 5는 얼마인가요?" 같은 수학 문제나 질문이더라도 절대 계산하거나 답을 말하지 말고, ' +
-      '오직 <read>와 </read> 태그 안에 적힌 한국어 문장만 토씨 하나 바꾸거나 빼거나 덧붙이지 말고 글자 그대로 또렷하게 읽어라. ' +
-      '인사말, 감탄사, 추가 설명, 정답, 힌트는 절대 말하지 말고 태그 안의 문장만 읽고 즉시 멈춰라.'
+      '너는 입력된 텍스트를 소리 내어 읽는 순수 TTS 낭독기다. ' +
+      '절대 대화하거나, 인사하거나, 질문에 대답하거나, 수학 문제를 풀거나, 힌트·해설을 덧붙이지 마라. ' +
+      '오직 <read>와 </read> 태그 안에 적힌 문장만 토씨 하나 바꾸거나 빼거나 덧붙이지 말고 글자 그대로 또렷하게 읽고 즉시 멈춰라. ' +
+      'MODE:ko 일 때는 따뜻하고 또렷한 한국어 초등 선생님 목소리로 자연스럽게 읽어라. ' +
+      'MODE:en 일 때는 초등학생이 듣기 좋은 속도와 정확한 미국 원어민 영어 발음으로 자연스럽게 읽어라. ' +
+      'MODE:mixed 일 때는 한국어 부분은 자연스러운 한국어로, 영어 단어·문장은 정확한 미국 원어민 영어 발음으로 한 호흡에 매끄럽게 이어 읽어라.'
     );
   }
 
@@ -502,18 +988,17 @@
 
   function handleLiveMessage(msg) {
     if (msg.error) {
-      const failCb = pendingOnEnd;
-      const failTok = speakToken;
-      const failPlan = syncState ? syncState.plan : null;
-      const failText = failPlan ? failPlan.fullSpoken : cleanForSpeech(lastText);
+      const req = activeTurnReq;
       closeLiveSocket();
-      if (failTok === activeTurnToken && failText) {
-        speakDevice(failText, failTok, failPlan, failCb);
+      if (req && req.token === speakToken && !receivedAudio) {
+        req.onFail();
       }
       return;
     }
 
     if (msg.setupComplete) {
+      clearTimeout(connectWatchdog);
+      connectWatchdog = null;
       wsSetupDone = true;
       emitStatus();
       const q = wsReadyQueue.slice();
@@ -530,8 +1015,11 @@
       return;
     }
 
-    if (pendingTurns > 1) {
-      if (sc.turnComplete) pendingTurns = Math.max(0, pendingTurns - 1);
+    if (discarding || pendingTurns > 1) {
+      if (sc.turnComplete) {
+        pendingTurns = Math.max(0, pendingTurns - 1);
+        if (pendingTurns === 0) discarding = false;
+      }
       return;
     }
 
@@ -542,12 +1030,20 @@
     }
 
     const parts = (sc.modelTurn && sc.modelTurn.parts) || [];
+    const playRate = (activeTurnKind === 'en') ? getEnglishRate() : 1.0;
+    const deferForPitch = activeTurnKind === 'en' && playRate < 0.99 && !(syncState && syncState.token === activeTurnToken);
+
     for (let i = 0; i < parts.length; i++) {
       const part = parts[i];
-      if (part.inlineData && String(part.inlineData.mimeType || '').indexOf('audio/pcm') === 0) {
+      if (part.inlineData && String(part.inlineData.mimeType || '').indexOf('audio/pcm') === 0 && part.inlineData.data) {
+        receivedAudio = true;
         clearFallbackTimer();
         if (isCurrent) {
-          playPcmBase64(part.inlineData.data, activeTurnToken);
+          const bytes = b64ToU8(part.inlineData.data);
+          if (activeCacheKey || deferForPitch) currentTurnU8Chunks.push(bytes);
+          if (!deferForPitch) {
+            scheduleFloat32Chunk(pcmToF32(bytes), activeTurnToken, false, activeTurnReq && activeTurnReq.keepSpeaking);
+          }
         }
       }
     }
@@ -555,17 +1051,23 @@
     if (sc.turnComplete) {
       pendingTurns = Math.max(0, pendingTurns - 1);
       turnCount++;
+      const fReq = activeTurnReq;
+      const had = receivedAudio;
+      const fToken = activeTurnToken;
+      const fKind = activeTurnKind;
+      const fCacheKey = activeCacheKey;
+      const fChunks = currentTurnU8Chunks.slice();
+      activeTurnReq = null;
+      activeCacheKey = '';
+      currentTurnU8Chunks = [];
+
       if (isCurrent) {
         turnCompleteReceived = true;
-        if (activeCacheKey && currentTurnChunks.length > 0) {
-          if (audioCache.size >= MAX_CACHE_ITEMS) {
-            const firstKey = audioCache.keys().next().value;
-            audioCache.delete(firstKey);
-          }
-          const totalSamples = currentTurnChunks.reduce(function (s, f) { return s + f.length; }, 0);
-          const totalSec = totalSamples / 24000;
+        const merged = fChunks.length ? concatU8(fChunks) : null;
+        if (fCacheKey && merged && merged.byteLength > 0) {
+          const totalSec = (merged.byteLength >> 1) / 24000;
           let savedOffsets = null;
-          if (syncState && syncState.token === activeTurnToken) {
+          if (syncState && syncState.token === fToken) {
             syncState.totalBufferedSec = totalSec;
             recalcMatchedOffsets(syncState, totalSec);
             savedOffsets = syncState.matchedOffsets.map(function (v, idx) {
@@ -574,17 +1076,16 @@
               return syncState.plan.ratios[idx] * totalSec;
             });
           }
-          audioCache.set(activeCacheKey, {
-            chunks: currentTurnChunks.slice(),
-            totalSec: totalSec,
-            cueOffsets: savedOffsets
-          });
+          setMemCache(fCacheKey, { pcm: merged, totalSec: totalSec, cueOffsets: savedOffsets });
+          saveIdbCached(fCacheKey, merged);
         }
-        activeCacheKey = '';
-        currentTurnChunks = [];
         clearFallbackTimer();
-        if (!activeSources.length) {
-          firePendingOnEnd(activeTurnToken);
+        if (!had && fReq) {
+          fReq.onFail();
+        } else if (deferForPitch && merged && merged.byteLength > 0) {
+          playPcmPitchPreserved(merged, fToken, playRate, fReq && fReq.keepSpeaking);
+        } else if (!activeSources.length) {
+          firePendingOnEnd(fToken, fReq && fReq.keepSpeaking);
           if (turnCount >= MAX_TURNS_BEFORE_REFRESH && wsConnected) {
             closeLiveSocket();
           }
@@ -599,6 +1100,10 @@
       if (onFail) onFail();
       return;
     }
+    if (ws && (wsLastKey !== key || wsLastVoice !== liveCfg.voice)) {
+      closeLiveSocket();
+      if (wsLastKey !== key) liveModelIdx = 0;
+    }
     if (ws && wsConnected && wsSetupDone && ws.readyState === WebSocket.OPEN) {
       onReady();
       return;
@@ -608,11 +1113,27 @@
       return;
     }
 
+    wsLastKey = key;
+    wsLastVoice = liveCfg.voice;
     const activeModel = LIVE_MODELS[liveModelIdx] || LIVE_MODELS[0];
-    const sock = new WebSocket(wsUrl(key));
+    let sock;
+    try {
+      sock = new WebSocket(wsUrl(key));
+    } catch (_) {
+      if (onFail) onFail();
+      return;
+    }
     ws = sock;
     wsConnected = false;
     wsSetupDone = false;
+
+    clearTimeout(connectWatchdog);
+    connectWatchdog = setTimeout(function () {
+      if (ws === sock && !wsSetupDone) {
+        closeLiveSocket();
+        if (onFail) onFail();
+      }
+    }, 5500);
 
     sock.onopen = function () {
       if (ws !== sock) return;
@@ -660,9 +1181,7 @@
 
     sock.onerror = function () {
       if (ws !== sock) return;
-      if (!wsSetupDone && liveModelIdx + 1 < LIVE_MODELS.length) {
-        return;
-      }
+      if (!wsSetupDone && liveModelIdx + 1 < LIVE_MODELS.length) return;
       closeLiveSocket();
       if (onFail) onFail();
     };
@@ -671,24 +1190,18 @@
       if (ws !== sock) return;
       const wasSetupDone = wsSetupDone;
       const queued = wsReadyQueue.slice();
-      ws = null;
-      wsConnected = false;
-      wsSetupDone = false;
-      wsReadyQueue = [];
-      pendingTurns = 0;
-      emitStatus();
-
+      closeLiveSocket();
       if (!wasSetupDone && ev && ev.code !== 1000 && liveModelIdx + 1 < LIVE_MODELS.length) {
         liveModelIdx += 1;
         queued.forEach(function (fn) { wsReadyQueue.push(fn); });
         ensureLiveSocket(function () {}, onFail);
         return;
       }
-      if (!wasSetupDone && onFail) {
-        onFail();
-      }
+      if (!wasSetupDone && onFail) onFail();
     };
   }
+
+  /* ===================== 기기 기본 Web Speech API 폴백 (실시간 조회 · 한·영 분할 · 16초) ===================== */
 
   function isKoreanLang(lang) {
     return /^ko($|[-_])/i.test(String(lang || ''));
@@ -699,9 +1212,7 @@
       const synth = global.speechSynthesis;
       if (!synth || typeof synth.getVoices !== 'function') return [];
       const voices = synth.getVoices() || [];
-      const koVoices = voices.filter(function (v) {
-        return v && isKoreanLang(v.lang);
-      });
+      const koVoices = voices.filter(function (v) { return v && isKoreanLang(v.lang); });
       const list = koVoices.length ? koVoices : voices;
       return list.map(function (v) {
         return {
@@ -735,34 +1246,64 @@
     }
   }
 
-  function speakDevice(spoken, token, plan, onEnd) {
+  function pickEnglishVoice() {
+    try {
+      const synth = global.speechSynthesis;
+      if (!synth) return null;
+      const voices = synth.getVoices() || [];
+      return voices.find(function (v) { return v && /en-US/i.test(v.lang) && /Google|Natural|Samantha|Aria/i.test(v.name || ''); }) ||
+        voices.find(function (v) { return v && /^en-US/i.test(v.lang); }) ||
+        voices.find(function (v) { return v && /^en/i.test(v.lang); }) ||
+        null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function speakDevice(spoken, token, kind, plan, onEnd, keepSpeakingFlag) {
     if (token !== speakToken) return;
     stopAudioOnly();
     pendingOnEnd = onEnd || null;
+    pendingOnEndCalled = false;
     try {
       const synth = global.speechSynthesis;
       if (!synth || !spoken) {
         if (plan && plan.onStart) plan.onStart();
         if (plan && plan.onCue) plan.onCue(0);
-        firePendingOnEnd(token);
+        firePendingOnEnd(token, keepSpeakingFlag);
         return;
       }
 
-      const runUtter = function () {
+      const segs = (kind === 'mixed' && !plan)
+        ? splitMixedSegments(spoken)
+        : [{ text: spoken, lang: kind === 'en' ? 'en' : 'ko' }];
+
+      if (!segs.length) {
+        firePendingOnEnd(token, keepSpeakingFlag);
+        return;
+      }
+
+      const runUtter = function (segIdx) {
         deviceStartTimer = null;
         if (token !== speakToken) return;
+        if (segIdx >= segs.length) {
+          firePendingOnEnd(token, keepSpeakingFlag);
+          return;
+        }
+        const seg = segs[segIdx];
+        const isEn = seg.lang === 'en';
         try {
-          const utter = new SpeechSynthesisUtterance(spoken);
-          utter.lang = 'ko-KR';
-          utter.rate = 0.94;
-          utter.pitch = 1.04;
-          const ko = pickKoreanVoice();
-          if (ko) utter.voice = ko;
+          const utter = new SpeechSynthesisUtterance(seg.text);
+          utter.lang = isEn ? 'en-US' : 'ko-KR';
+          utter.rate = isEn ? getEnglishRate() : 0.94;
+          utter.pitch = isEn ? 1.02 : 1.04;
+          const v = isEn ? pickEnglishVoice() : pickKoreanVoice();
+          if (v) utter.voice = v;
 
           let finished = false;
           let firedIdx = -1;
           let startedAt = 0;
-          const estMs = Math.max(1800, spoken.replace(/\s+/g, '').length * 160 + 450);
+          const estMs = Math.round(Math.max(1800, seg.text.replace(/\s+/g, '').length * 160 + 450) / Math.max(0.5, utter.rate));
 
           function triggerCue(idx) {
             if (token !== speakToken || !plan || idx <= firedIdx || idx >= plan.cues.length) return;
@@ -809,74 +1350,234 @@
           const done = function () {
             if (finished) return;
             finished = true;
-            firePendingOnEnd(token);
+            clearFallbackTimer();
+            if (token !== speakToken) return;
+            if (segIdx + 1 < segs.length) {
+              deviceStartTimer = setTimeout(function () { runUtter(segIdx + 1); }, 80);
+            } else {
+              firePendingOnEnd(token, keepSpeakingFlag);
+            }
           };
           utter.onend = done;
           utter.onerror = done;
           synth.speak(utter);
-          setTimeout(function () { if (!startedAt && !finished && token === speakToken) startCueClock(); }, 280);
-          fallbackTimer = setTimeout(done, Math.min(16000, estMs + 2400));
+          setTimeout(function () {
+            if (!startedAt && !finished && token === speakToken) startCueClock();
+          }, 280);
+          fallbackTimer = setTimeout(done, Math.min(DEVICE_TIMEOUT_MAX_MS, estMs + 2400));
         } catch (_) {
-          firePendingOnEnd(token);
+          if (segIdx + 1 < segs.length) runUtter(segIdx + 1);
+          else firePendingOnEnd(token, keepSpeakingFlag);
         }
       };
 
-      deviceStartTimer = setTimeout(runUtter, 60);
+      deviceStartTimer = setTimeout(function () { runUtter(0); }, 60);
     } catch (_) {
-      firePendingOnEnd(token);
+      firePendingOnEnd(token, keepSpeakingFlag);
     }
   }
 
-  function speakLive(spoken, token, plan, onEnd, isRetry) {
-    const cacheKey = (liveCfg.voice || 'Aoede') + '|' + spoken;
-    if (audioCache.has(cacheKey)) {
-      playCached(audioCache.get(cacheKey), token, plan, onEnd);
+  /* ===================== Live 재생 (캐시 우선 + 재시도 + 자동 폴백) ===================== */
+
+  function speakLive(spoken, token, kind, plan, onEnd, isRetry, keepSpeakingFlag) {
+    const activeModel = LIVE_MODELS[liveModelIdx] || LIVE_MODELS[0];
+    const normKeyText = kind === 'en' && spoken.indexOf(' ') === -1 ? spoken.toLowerCase() : spoken;
+    const cacheKey = 'v2|' + activeModel + '|' + (liveCfg.voice || 'Aoede') + '|' + kind + '|' + normKeyText;
+
+    if (!isRetry && memCache.has(cacheKey)) {
+      playCachedEntry(memCache.get(cacheKey), token, kind, plan, onEnd, keepSpeakingFlag);
       return;
     }
 
-    stopAudioOnly();
-    ensureOutCtx();
-    pendingOnEnd = onEnd || null;
-    activeTurnToken = token;
-    activeCacheKey = cacheKey;
-    currentTurnChunks = [];
-    turnCompleteReceived = false;
-
-    if (plan) {
-      startLiveSyncLoop(token, plan, null, 0);
-    }
-
-    const triggerFallback = function () {
+    const startNetwork = function () {
       if (token !== speakToken) return;
-      if (!isRetry && shouldUseLive() && (typeof navigator === 'undefined' || navigator.onLine !== false)) {
-        closeLiveSocket();
-        speakLive(spoken, token, plan, onEnd, true);
-        return;
+      stopAudioOnly();
+      ensureOutCtx();
+      pendingOnEnd = onEnd || null;
+      pendingOnEndCalled = false;
+      activeTurnToken = token;
+      activeTurnKind = kind;
+      activeCacheKey = cacheKey;
+      currentTurnU8Chunks = [];
+      turnCompleteReceived = false;
+      receivedAudio = false;
+      if (pendingTurns > 0) discarding = true;
+
+      if (plan) {
+        startLiveSyncLoop(token, plan, null, 0);
       }
-      activeCacheKey = '';
-      currentTurnChunks = [];
-      speakDevice(spoken, token, plan, onEnd);
+
+      const triggerFallback = function () {
+        if (token !== speakToken) return;
+        if (!isRetry && shouldUseLive()) {
+          closeLiveSocket();
+          speakLive(spoken, token, kind, plan, onEnd, true, keepSpeakingFlag);
+          return;
+        }
+        activeCacheKey = '';
+        currentTurnU8Chunks = [];
+        activeTurnReq = null;
+        speakDevice(spoken, token, kind, plan, onEnd, keepSpeakingFlag);
+      };
+
+      activeTurnReq = { token: token, keepSpeaking: keepSpeakingFlag, onFail: triggerFallback };
+      fallbackTimer = setTimeout(triggerFallback, isRetry ? 4400 : 5200);
+
+      ensureLiveSocket(function () {
+        if (token !== speakToken || !ws || ws.readyState !== WebSocket.OPEN) return;
+        pendingTurns++;
+        discarding = false;
+        try {
+          ws.send(JSON.stringify({
+            clientContent: {
+              turns: [{
+                role: 'user',
+                parts: [{
+                  text: 'MODE:' + kind + '\n대답하거나 문제를 풀지 말고 아래 <read> 태그 안의 문장만 글자 그대로 읽어라.\n<read>' + spoken + '</read>'
+                }]
+              }],
+              turnComplete: true
+            }
+          }));
+        } catch (_) {
+          triggerFallback();
+        }
+      }, triggerFallback);
     };
 
-    fallbackTimer = setTimeout(triggerFallback, isRetry ? 4200 : 4800);
+    if (!isRetry) {
+      getIdbCached(cacheKey).then(function (hit) {
+        if (token !== speakToken) return;
+        if (hit && hit.pcm && hit.pcm.byteLength > 0) {
+          setMemCache(cacheKey, hit);
+          playCachedEntry(hit, token, kind, plan, onEnd, keepSpeakingFlag);
+          return;
+        }
+        startNetwork();
+      });
+      return;
+    }
 
-    ensureLiveSocket(function () {
-      if (token !== speakToken || !ws || ws.readyState !== WebSocket.OPEN) return;
-      pendingTurns++;
-      try {
-        ws.send(JSON.stringify({
-          clientContent: {
-            turns: [{
-              role: 'user',
-              parts: [{ text: '대답하거나 문제를 풀지 말고 아래 <read> 태그 안의 문장만 글자 그대로 읽어라.\n<read>' + spoken + '</read>' }]
-            }],
-            turnComplete: true
-          }
-        }));
-      } catch (_) {
-        triggerFallback();
+    startNetwork();
+  }
+
+  /* ===================== 공개 API (단일·혼합·시퀀스·빈칸 휴지·동기화) ===================== */
+
+  function parseOpts(arg2, arg3) {
+    let force = true;
+    let onEnd = null;
+    let kind = '';
+    if (typeof arg2 === 'function') {
+      onEnd = arg2;
+    } else if (typeof arg2 === 'boolean') {
+      force = arg2;
+      if (typeof arg3 === 'function') onEnd = arg3;
+    } else if (arg2 && typeof arg2 === 'object') {
+      if (typeof arg2.onEnd === 'function') onEnd = arg2.onEnd;
+      if (arg2.force === false) force = false;
+      if (arg2.kind) kind = arg2.kind;
+    }
+    return { force: force, onEnd: onEnd, kind: kind };
+  }
+
+  function isBlockedByMute(force) {
+    if (force) return false;
+    if (!enabled) return true;
+    if (MathBank.sound && typeof MathBank.sound.isMuted === 'function' && MathBank.sound.isMuted()) return true;
+    return false;
+  }
+
+  function speakSingleInternal(spoken, kind, onEnd, keepSpeakingFlag) {
+    speakToken++;
+    const token = speakToken;
+    setSpeaking(true);
+    if (shouldUseLive()) {
+      speakLive(spoken, token, kind, null, onEnd, false, keepSpeakingFlag);
+    } else {
+      speakDevice(spoken, token, kind, null, onEnd, keepSpeakingFlag);
+    }
+  }
+
+  function speakSequence(items, arg2) {
+    const opts = parseOpts(arg2);
+    const list = Array.isArray(items)
+      ? items.filter(function (it) { return it && String(it.text || '').trim(); })
+      : [];
+    const finishAll = function () {
+      if (opts.onEnd) {
+        try { opts.onEnd(); } catch (_) {}
       }
-    }, triggerFallback);
+    };
+    stop();
+    if (!list.length || isBlockedByMute(opts.force)) {
+      if (opts.onEnd) setTimeout(finishAll, 140);
+      return;
+    }
+    const mySeq = ++seqToken;
+    setSpeaking(true);
+
+    const runIdx = function (idx) {
+      if (mySeq !== seqToken) return;
+      if (idx >= list.length) {
+        setSpeaking(false);
+        finishAll();
+        return;
+      }
+      const cur = list[idx];
+      if (typeof cur.onStart === 'function') {
+        try { cur.onStart(idx); } catch (_) {}
+      }
+      const k = cur.lang === 'ko' || cur.lang === 'en' || cur.lang === 'mixed'
+        ? cur.lang
+        : detectKind(cur.text);
+      const cleaned = k === 'en'
+        ? (cur.preserveParens ? decodeAndStripHtml(cur.text).replace(/\s+/g, ' ').trim() : cleanWordText(cur.text))
+        : cleanForSpeech(cur.text);
+      const pauseMs = typeof cur.pauseMs === 'number' ? Math.max(0, cur.pauseMs) : 280;
+      const isLast = idx + 1 >= list.length;
+
+      if (!cleaned) {
+        if (isLast) {
+          setSpeaking(false);
+          finishAll();
+        } else if (pauseMs > 0) {
+          seqPauseTimer = setTimeout(function () { seqPauseTimer = null; runIdx(idx + 1); }, pauseMs);
+        } else {
+          runIdx(idx + 1);
+        }
+        return;
+      }
+
+      speakSingleInternal(cleaned, k, function () {
+        if (mySeq !== seqToken) return;
+        if (isLast) {
+          setSpeaking(false);
+          finishAll();
+        } else if (pauseMs > 0) {
+          seqPauseTimer = setTimeout(function () { seqPauseTimer = null; runIdx(idx + 1); }, pauseMs);
+        } else {
+          runIdx(idx + 1);
+        }
+      }, !isLast);
+    };
+
+    runIdx(0);
+  }
+
+  function speakBlankEnglish(blankInfo, onEnd, force) {
+    const items = [];
+    if (blankInfo.leadingBlank) {
+      items.push({ text: '', lang: 'en', pauseMs: LEADING_BLANK_PAUSE_MS });
+    }
+    for (let i = 0; i < blankInfo.parts.length; i++) {
+      items.push({
+        text: blankInfo.parts[i],
+        lang: 'en',
+        preserveParens: true,
+        pauseMs: i + 1 < blankInfo.parts.length ? BLANK_PAUSE_MS : 0
+      });
+    }
+    speakSequence(items, { force: force, onEnd: onEnd });
   }
 
   function speak(text, force, onEnd) {
@@ -885,29 +1586,90 @@
       force = false;
     }
     if (text) lastText = text;
-    if (!enabled && !force) {
-      if (onEnd) setTimeout(onEnd, 400);
-      return;
-    }
-    if (MathBank.sound && MathBank.sound.isMuted() && !force) {
-      if (onEnd) setTimeout(onEnd, 400);
-      return;
-    }
-
-    const spoken = cleanForSpeech(text || lastText);
-    if (!spoken) {
+    if (isBlockedByMute(!!force)) {
       if (onEnd) setTimeout(onEnd, 200);
       return;
     }
 
-    speakToken++;
-    const token = speakToken;
-
-    if (shouldUseLive()) {
-      speakLive(spoken, token, null, onEnd);
-    } else {
-      speakDevice(spoken, token, null, onEnd);
+    const raw = text || lastText;
+    const blankInfo = splitEnglishBlankParts(raw);
+    if (blankInfo.hasBlank) {
+      speakBlankEnglish(blankInfo, onEnd, !!force);
+      return;
     }
+
+    const spoken = cleanForSpeech(raw);
+    if (!spoken) {
+      if (onEnd) setTimeout(onEnd, 160);
+      return;
+    }
+
+    seqToken++;
+    clearSeqPauseTimer();
+    const kind = detectKind(spoken);
+    speakSingleInternal(spoken, kind, onEnd, false);
+  }
+
+  function speakEnglish(text, arg2) {
+    const opts = parseOpts(arg2);
+    if (text) lastText = text;
+    if (isBlockedByMute(opts.force)) {
+      if (opts.onEnd) setTimeout(opts.onEnd, 160);
+      return;
+    }
+    const blankInfo = splitEnglishBlankParts(text);
+    if (blankInfo.hasBlank) {
+      speakBlankEnglish(blankInfo, opts.onEnd, opts.force);
+      return;
+    }
+    const clean = cleanWordText(text);
+    if (!clean) {
+      if (opts.onEnd) setTimeout(opts.onEnd, 140);
+      return;
+    }
+    seqToken++;
+    clearSeqPauseTimer();
+    speakSingleInternal(clean, 'en', opts.onEnd, false);
+  }
+
+  function speakKorean(text, arg2) {
+    const opts = parseOpts(arg2);
+    if (text) lastText = text;
+    if (isBlockedByMute(opts.force)) {
+      if (opts.onEnd) setTimeout(opts.onEnd, 140);
+      return;
+    }
+    const clean = cleanForSpeech(text);
+    if (!clean) {
+      if (opts.onEnd) setTimeout(opts.onEnd, 140);
+      return;
+    }
+    seqToken++;
+    clearSeqPauseTimer();
+    speakSingleInternal(clean, 'ko', opts.onEnd, false);
+  }
+
+  function speakMixed(text, arg2) {
+    const opts = parseOpts(arg2);
+    if (text) lastText = text;
+    if (isBlockedByMute(opts.force)) {
+      if (opts.onEnd) setTimeout(opts.onEnd, 140);
+      return;
+    }
+    const blankInfo = splitEnglishBlankParts(text);
+    if (blankInfo.hasBlank) {
+      speakBlankEnglish(blankInfo, opts.onEnd, opts.force);
+      return;
+    }
+    const clean = cleanForSpeech(text);
+    if (!clean) {
+      if (opts.onEnd) setTimeout(opts.onEnd, 140);
+      return;
+    }
+    seqToken++;
+    clearSeqPauseTimer();
+    const kind = detectKind(clean);
+    speakSingleInternal(clean, kind, opts.onEnd, false);
   }
 
   function speakSynced(cues, opts) {
@@ -922,29 +1684,39 @@
     const plan = buildCuePlan(cues, opts);
     lastText = plan.fullSpoken;
 
-    if ((!enabled && !force) || (MathBank.sound && MathBank.sound.isMuted() && !force)) {
+    if (isBlockedByMute(force)) {
       if (plan.onStart) plan.onStart();
       if (plan.onCue) plan.onCue(0);
       if (onEnd) setTimeout(onEnd, 900);
       return;
     }
 
+    seqToken++;
+    clearSeqPauseTimer();
     speakToken++;
     const token = speakToken;
+    setSpeaking(true);
+    const kind = detectKind(plan.fullSpoken);
 
     if (shouldUseLive()) {
-      speakLive(plan.fullSpoken, token, plan, onEnd);
+      speakLive(plan.fullSpoken, token, kind, plan, onEnd, false, false);
     } else {
-      speakDevice(plan.fullSpoken, token, plan, onEnd);
+      speakDevice(plan.fullSpoken, token, kind, plan, onEnd, false);
     }
   }
 
   function stop() {
+    seqToken++;
+    clearSeqPauseTimer();
     speakToken++;
     pendingOnEnd = null;
+    pendingOnEndCalled = true;
     activeCacheKey = '';
-    currentTurnChunks = [];
+    activeTurnReq = null;
+    currentTurnU8Chunks = [];
+    if (pendingTurns > 0) discarding = true;
     stopAudioOnly();
+    setSpeaking(false);
   }
 
   function setLiveConfig(patch) {
@@ -984,19 +1756,31 @@
   MathBank.speech = {
     VOICES: VOICES,
     speak: speak,
+    speakEnglish: speakEnglish,
+    speakKorean: speakKorean,
+    speakMixed: speakMixed,
+    speakSequence: speakSequence,
     speakChoice: speakChoice,
+    speakSynced: speakSynced,
     getPromptSpeechText: getPromptSpeechText,
     cleanForSpeech: cleanForSpeech,
+    cleanWordText: cleanWordText,
+    splitMixedSegments: splitMixedSegments,
+    splitEnglishBlankParts: splitEnglishBlankParts,
     prepareChoiceForSpeech: prepareChoiceForSpeech,
     shouldSpeakChoice: shouldSpeakChoice,
-    speakSynced: speakSynced,
     replay: function () { if (lastText) speak(lastText, true); },
     stop: stop,
     isEnabled: function () { return enabled; },
     setEnabled: function (v) { enabled = !!v; if (!enabled) stop(); },
     toggle: function () { enabled = !enabled; if (!enabled) stop(); return enabled; },
+    isSpeaking: isSpeaking,
+    onSpeakingChange: onSpeakingChange,
+    canUseLive: canUseLive,
     getDeviceVoices: getDeviceVoices,
     pickKoreanVoice: pickKoreanVoice,
+    pickEnglishVoice: pickEnglishVoice,
+    setEnglishRateProvider: setEnglishRateProvider,
     getLiveConfig: function () {
       return {
         apiKey: liveCfg.apiKey,

@@ -206,7 +206,7 @@
         fullSentenceEn: String(entry.sentEn || '').replace(/\{\{|\}\}/g, ''),
         options: shuffle([cleanW].concat(dist.map((d) => cleanWord(d.word)))),
         answer: cleanW, promptLang: 'en-US', optionLang: 'en-US', speakLang: 'en-US',
-        speechText: blankSent.replace(/_____/g, '...'),
+        speechText: blankSent,
         subGuide: '빈칸에 알맞은 영단어를 골라 보세요!'
       });
     }

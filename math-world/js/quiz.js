@@ -17,19 +17,12 @@
       .replace(/"/g, '&quot;');
   }
 
-  let _fbSeqToken = 0;
-  let _fbSpeakTimer = null;
-  let _fbWatchTimer = null;
-
   function isMuted() {
     const curSt = WorldApp.state && WorldApp.state.get && WorldApp.state.get().settings;
     return !!(curSt && curSt.muted);
   }
 
   function stopAllTts() {
-    _fbSeqToken += 1;
-    if (_fbSpeakTimer) { clearTimeout(_fbSpeakTimer); _fbSpeakTimer = null; }
-    if (_fbWatchTimer) { clearTimeout(_fbWatchTimer); _fbWatchTimer = null; }
     if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.stopSpeech === 'function') {
       try { WorldApp.pokemonDex.stopSpeech(); } catch (_) {}
     }
@@ -46,132 +39,23 @@
     } catch (_) {}
   }
 
-  function normalizeFallbackSpeech(rawText) {
-    let s = String(rawText == null ? '' : rawText);
-    s = s.replace(/\{\{|\}\}/g, '');
-    s = s.replace(/[()（）]/g, ' ');
-    s = s.replace(/([A-Za-z0-9가-힣])\s*(?:_{2,}|□+)\s*([A-Za-z0-9가-힣])/g, '$1, $2');
-    s = s.replace(/([A-Za-z0-9가-힣])\s*(?:_{2,}|□+)\s*([.,!?])/g, '$1$2');
-    s = s.replace(/_{2,}|□+/g, ' ');
-    s = s.replace(/(^|\s)_+(?=\s|$)/g, ' ');
-    return s.replace(/\s+/g, ' ').trim();
-  }
-
-  function splitMixedFallback(rawText) {
-    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.splitMixedSegments === 'function') {
-      return WorldApp.pokemonDex.splitMixedSegments(rawText);
-    }
-    const s = normalizeFallbackSpeech(rawText);
-    if (!s) return [];
-    const enWordRe = /[A-Za-z]+(?:['’\-][A-Za-z]+)*/g;
-    const rawParts = [];
-    let lastIdx = 0;
-    let m;
-    while ((m = enWordRe.exec(s)) !== null) {
-      if (m.index > lastIdx) rawParts.push({ text: s.slice(lastIdx, m.index), isEnMatch: false });
-      rawParts.push({ text: m[0], isEnMatch: true });
-      lastIdx = m.index + m[0].length;
-    }
-    if (lastIdx < s.length) rawParts.push({ text: s.slice(lastIdx), isEnMatch: false });
-    const segs = [];
-    let pendingEn = '';
-    let pendingPunct = '';
-    const flushEn = function () {
-      const t = (pendingEn + pendingPunct).replace(/\s+/g, ' ').trim();
-      if (t) segs.push({ text: t, lang: 'en' });
-      pendingEn = '';
-      pendingPunct = '';
-    };
-    for (let i = 0; i < rawParts.length; i++) {
-      const p = rawParts[i];
-      if (p.isEnMatch) {
-        if (pendingEn) {
-          pendingEn = pendingEn + (pendingPunct.replace(/['"”’]/g, ' ') || ' ') + p.text;
-          pendingPunct = '';
-        } else {
-          pendingEn = p.text;
-          pendingPunct = '';
-        }
-        continue;
-      }
-      const gap = p.text;
-      const hasHangulOrMath = /[가-힣ㄱ-ㅎㅏ-ㅣ+×÷=<>%‰°]/.test(gap);
-      const hasAnyContent = /[가-힣ㄱ-ㅎㅏ-ㅣ0-9+×÷=<>%‰°]/.test(gap);
-      if (!hasAnyContent) { if (pendingEn) pendingPunct += gap; continue; }
-      if (pendingEn && !hasHangulOrMath) { pendingPunct += gap; continue; }
-      if (pendingEn) {
-        const lp = gap.match(/^(['"”’.,!?]+)\s*/);
-        if (lp) {
-          pendingPunct += lp[1].replace(/['"”’]/g, '');
-          flushEn();
-          const rest = gap.slice(lp[0].length).trim();
-          if (rest) segs.push({ text: rest, lang: 'ko' });
-        } else {
-          flushEn();
-          if (gap.trim()) segs.push({ text: gap.trim(), lang: 'ko' });
-        }
-      } else if (gap.trim()) {
-        segs.push({ text: gap.trim(), lang: 'ko' });
-      }
-    }
-    if (pendingEn) flushEn();
-    return segs;
-  }
-
   function speakMixedText(rawText) {
     stopAllTts();
     if (!rawText || isMuted()) return;
     const text = String(rawText).trim();
     if (!text) return;
-    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.speakMixed === 'function') {
-      WorldApp.pokemonDex.speakMixed(text, { lockUi: false });
+    if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.speakMixed === 'function') {
+      global.MathBank.speech.speakMixed(text, { force: true });
       return;
     }
-    const segs = splitMixedFallback(text);
-    if (!segs.length) return;
-    if (typeof global.speechSynthesis === 'undefined' || !global.speechSynthesis) {
-      if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.speak === 'function') {
-        global.MathBank.speech.speak(segs.map(function (it) { return it.text; }).join(' '), true);
-      }
-      return;
-    }
-    const myTok = ++_fbSeqToken;
-    const enRate = (WorldApp.state && WorldApp.state.getEnglishTtsRate)
-      ? Math.max(0.5, Math.min(1.0, Number(WorldApp.state.getEnglishTtsRate()) || 0.9))
-      : 0.9;
-    const voices = global.speechSynthesis.getVoices ? global.speechSynthesis.getVoices() : [];
-    const enV = voices.find(function (v) { return /^en-US/i.test(v.lang); }) || voices.find(function (v) { return /^en/i.test(v.lang); });
-    const koV = (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.pickKoreanVoice === 'function' && global.MathBank.speech.pickKoreanVoice()) ||
-      voices.find(function (v) { return /^ko/i.test(v.lang); });
-
-    function runSeg(idx) {
-      if (myTok !== _fbSeqToken || isMuted() || idx >= segs.length) return;
-      const seg = segs[idx];
-      let done = false;
-      const next = function () {
-        if (done) return;
-        done = true;
-        if (_fbWatchTimer) { clearTimeout(_fbWatchTimer); _fbWatchTimer = null; }
-        if (myTok !== _fbSeqToken || isMuted()) return;
-        if (idx + 1 < segs.length) {
-          _fbSpeakTimer = setTimeout(function () { _fbSpeakTimer = null; runSeg(idx + 1); }, 80);
-        }
-      };
+    if (typeof global.speechSynthesis !== 'undefined' && global.speechSynthesis) {
       try {
-        const u = new SpeechSynthesisUtterance(seg.text);
-        u.lang = seg.lang === 'en' ? 'en-US' : 'ko-KR';
-        if (seg.lang === 'en' && enV) u.voice = enV;
-        else if (seg.lang !== 'en' && koV) u.voice = koV;
-        u.rate = seg.lang === 'en' ? enRate : 0.96;
-        u.onend = next;
-        u.onerror = next;
+        const u = new SpeechSynthesisUtterance(text);
+        u.lang = /[가-힣]/.test(text) ? 'ko-KR' : 'en-US';
+        u.rate = 0.96;
         global.speechSynthesis.speak(u);
-        _fbWatchTimer = setTimeout(next, Math.round(Math.max(1500, Math.min(6000, seg.text.length * 145 + 1100)) / Math.max(0.5, u.rate)));
-      } catch (_) {
-        next();
-      }
+      } catch (_) {}
     }
-    runSeg(0);
   }
 
   function bindTouchableSpeech(el, getTextFn) {
