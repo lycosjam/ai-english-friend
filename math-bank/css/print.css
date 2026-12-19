@@ -710,6 +710,13 @@
 .drill-grid.spacious .drill-cell .vis-vmul.is-compact {
   padding-bottom: 9mm;
 }
+.drill-cell .vis-vmul.is-compact.is-mul2-space {
+  padding-bottom: 18mm;
+}
+.drill-cell .vis-ldiv.is-no-boxes {
+  padding-top: 5mm;
+  padding-bottom: 20mm;
+}
 .drill-grid.is-tall.is-cols3 {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   column-gap: 4mm;

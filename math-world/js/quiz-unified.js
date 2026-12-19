@@ -295,6 +295,8 @@
     let stepIdx = 0;
     const stepFilled = {};
     let stepWrongIdx = -1;
+    let stepBusy = false;
+    let stepAdvanceTimer = null;
     let qrActive = 'q';
     let qTyped = '';
     let rTyped = '';
@@ -367,6 +369,10 @@
     }
 
     function cleanup() {
+      if (stepAdvanceTimer) {
+        clearTimeout(stepAdvanceTimer);
+        stepAdvanceTimer = null;
+      }
       if (autoReadTimer) {
         clearTimeout(autoReadTimer);
         autoReadTimer = null;
@@ -557,28 +563,29 @@
         }
       }
 
-      function handleStepKey(k) {
-        if (locked) return;
-        const cur = steps[stepIdx];
-        if (!cur) return;
-        const maxLen = Math.max(1, Math.min(6, Number(cur.len) ? Number(cur.len) + 1 : 5));
-        if (k === 'del') {
-          if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
-          typed = typed.slice(0, -1);
+      function isStepCorrectNow(val, cur) {
+        const pc = global.MathBank && global.MathBank.problemCard;
+        return pc && pc.isStepAnswerCorrect
+          ? pc.isStepAnswerCorrect(val, cur)
+          : (normalizeAns(val) === normalizeAns(cur.expected));
+      }
+
+      function confirmCurrentStep(cur) {
+        if (stepBusy || locked || !cur) return;
+        if (isStepCorrectNow(typed, cur)) {
+          stepBusy = true;
+          stepFilled[stepIdx] = cur.display != null ? String(cur.display) : String(cur.expected);
           stepWrongIdx = -1;
+          if (fbEl) { fbEl.className = 'quiz-feedback'; fbEl.textContent = ''; }
+          if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
           refreshStepUI(false);
-        } else if (k === 'ok') {
-          if (!typed) return;
-          const pc = global.MathBank && global.MathBank.problemCard;
-          const okStep = pc && pc.isStepAnswerCorrect
-            ? pc.isStepAnswerCorrect(typed, cur)
-            : (normalizeAns(typed) === normalizeAns(cur.expected));
-          if (okStep) {
-            stepFilled[stepIdx] = cur.display != null ? String(cur.display) : String(cur.expected);
-            stepWrongIdx = -1;
+          if (stepAdvanceTimer) clearTimeout(stepAdvanceTimer);
+          stepAdvanceTimer = setTimeout(function () {
+            stepAdvanceTimer = null;
+            stepBusy = false;
             typed = '';
             stepIdx++;
-            if (fbEl) { fbEl.className = 'quiz-feedback'; fbEl.textContent = ''; }
+            if (locked) return;
             if (stepIdx >= steps.length) {
               stopAllTts();
               locked = true;
@@ -586,32 +593,60 @@
               locked = false;
               markSolved();
             } else {
-              if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
               refreshStepUI(true);
             }
-          } else {
-            stepWrongIdx = stepIdx;
-            typed = '';
-            firstTry = false;
-            onWrong();
-            if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playGentleWrong();
-            else if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playWrong();
-            if (fbEl) {
-              fbEl.className = 'quiz-feedback is-bad';
-              fbEl.textContent = cur.hint || '앗, 이 빈칸을 다시 계산해 보자!';
-            }
-            if (cardEl) {
-              cardEl.classList.remove('shake');
-              void cardEl.offsetWidth;
-              cardEl.classList.add('shake');
-            }
-            refreshStepUI(false);
+          }, 180);
+        } else {
+          stepBusy = true;
+          stepWrongIdx = stepIdx;
+          firstTry = false;
+          onWrong();
+          if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playGentleWrong();
+          else if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playWrong();
+          if (fbEl) {
+            fbEl.className = 'quiz-feedback is-bad';
+            fbEl.textContent = cur.hint || '앗, 이 빈칸을 다시 계산해 보자!';
           }
-        } else if (/^\d$/.test(k) && typed.length < maxLen) {
+          if (cardEl) {
+            cardEl.classList.remove('shake');
+            void cardEl.offsetWidth;
+            cardEl.classList.add('shake');
+          }
+          refreshStepUI(false);
+          if (stepAdvanceTimer) clearTimeout(stepAdvanceTimer);
+          stepAdvanceTimer = setTimeout(function () {
+            stepAdvanceTimer = null;
+            stepBusy = false;
+            typed = '';
+            if (locked) return;
+            refreshStepUI(false);
+          }, 300);
+        }
+      }
+
+      function handleStepKey(k) {
+        if (locked || stepBusy) return;
+        const cur = steps[stepIdx];
+        if (!cur) return;
+        const expLen = Math.max(1, Number(cur.len) || String(cur.expected || '').length);
+        const maxLen = Math.max(1, Math.min(6, expLen + 1));
+        if (k === 'del') {
           if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
+          typed = typed.slice(0, -1);
+          stepWrongIdx = -1;
+          refreshStepUI(false);
+        } else if (k === 'ok') {
+          if (!typed) return;
+          confirmCurrentStep(cur);
+        } else if (/^\d$/.test(k) && typed.length < maxLen) {
           typed += k;
           stepWrongIdx = -1;
           refreshStepUI(false);
+          if (isStepCorrectNow(typed, cur) || typed.length >= expLen) {
+            confirmCurrentStep(cur);
+          } else if (global.MathBank && global.MathBank.sound) {
+            global.MathBank.sound.playTap();
+          }
         }
       }
 

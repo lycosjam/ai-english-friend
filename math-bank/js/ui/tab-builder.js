@@ -143,7 +143,8 @@
         wrongSourceFilter: 'all',
         roundsCount: 1,
         includeAnswers: true,
-        includeConcept: firstRc.includeConcept != null ? !!firstRc.includeConcept : (firstRc.unitMode === 'concept')
+        includeConcept: firstRc.includeConcept != null ? !!firstRc.includeConcept : (firstRc.unitMode === 'concept'),
+        showCalcStepBoxes: false
       };
     }
 
@@ -156,6 +157,8 @@
     if (!Array.isArray(d.calcTopicIds)) d.calcTopicIds = [];
     if (!Array.isArray(d.unitIds)) d.unitIds = [];
     if (!d.wrongSourceFilter) d.wrongSourceFilter = 'all';
+    if (d.showCalcStepBoxes == null) d.showCalcStepBoxes = false;
+    else d.showCalcStepBoxes = !!d.showCalcStepBoxes;
 
     const readyUnits = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(d.unitGrade) : [];
     if (!d.unitIds.length && readyUnits.length) {
@@ -686,6 +689,11 @@
             return '<button type="button" class="mb-seg-btn' + (d.calcStyle === pair[0] ? ' is-active' : '') + '" data-calc-style="' + pair[0] + '">' + pair[1] + '</button>';
           }).join('') +
           '</div>' +
+          (d.calcStyle !== 'horiz'
+            ? '<div class="sb-chip-wrap" style="margin-top:6px;">' +
+              '<button type="button" class="mb-chip' + (d.showCalcStepBoxes ? ' is-selected' : '') + '" data-toggle-opt="showCalcStepBoxes">' + (d.showCalcStepBoxes ? '✓ ' : '') + 'PDF 계산 과정 빈칸 표시 (세로셈·나눗셈)</button>' +
+              '</div>'
+            : '') +
           catOrder.map(function (cat) {
             return (
               '<div>' +
@@ -817,6 +825,7 @@
       '<div class="sb-chip-wrap">' +
       '<button type="button" class="mb-chip' + (d.includeAnswers ? ' is-selected' : '') + '" data-toggle-opt="includeAnswers">' + (d.includeAnswers ? '✓ ' : '') + '정답·해설지 포함</button>' +
       '<button type="button" class="mb-chip' + (d.includeConcept ? ' is-selected' : '') + '" data-toggle-opt="includeConcept">' + (d.includeConcept ? '✓ ' : '') + '단원 개념박스 포함</button>' +
+      '<button type="button" class="mb-chip' + (d.showCalcStepBoxes ? ' is-selected' : '') + '" data-toggle-opt="showCalcStepBoxes">' + (d.showCalcStepBoxes ? '✓ ' : '') + 'PDF 계산 과정 빈칸 표시</button>' +
       '</div>' +
       '</div>'
     );
@@ -1209,7 +1218,11 @@
         UI.previewModal.open({
           rounds: rounds,
           child: child,
-          prefs: { includeAnswers: d.includeAnswers, includeConcept: d.includeConcept },
+          prefs: {
+            includeAnswers: d.includeAnswers,
+            includeConcept: d.includeConcept,
+            showCalcStepBoxes: !!d.showCalcStepBoxes
+          },
           onRegenerate: function () { return buildRoundsFromDraft(child, d); }
         });
       });
@@ -1219,7 +1232,11 @@
     if (printBtn) {
       printBtn.addEventListener('click', function () {
         const rounds = buildRoundsFromDraft(child, d);
-        UI.previewModal.printNow(rounds, child, { includeAnswers: d.includeAnswers, includeConcept: d.includeConcept }, { saveToHistory: true });
+        UI.previewModal.printNow(rounds, child, {
+          includeAnswers: d.includeAnswers,
+          includeConcept: d.includeConcept,
+          showCalcStepBoxes: !!d.showCalcStepBoxes
+        }, { saveToHistory: true });
         if (UI.showToast) UI.showToast('인쇄 완료! [채점·오답] 탭에서 틀린 번호만 눌러 채점하세요.');
       });
     }

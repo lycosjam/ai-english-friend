@@ -126,7 +126,7 @@
     const fp = 'dr_' + topic.id + '_' + a + op + b + (useVert ? '_v' : '_h');
     const drillHTML = useVert
       ? MathBank.visuals.render({ type: 'vertical-calc', op: op, a: a, b: b, compact: true })
-      : '<span class="drill-n">' + a + '</span><span class="drill-op">' + op + '</span><span class="drill-n">' + b + '</span><span class="drill-op">=</span><span class="drill-blank"></span>';
+      : '<span class="drill-n">' + a + '</span><span class="drill-op">' + op + '</span><span class="drill-n">' + b + '</span><span class="drill-op">=</span>';
 
     const visual = useVert
       ? { type: 'vertical-calc', op: op, a: a, b: b, compact: false }
@@ -156,8 +156,8 @@
     const ans = hideLeft ? a : b;
     const fp = 'dr_box_' + topic.id + '_' + a + op + b + '_' + (hideLeft ? 'L' : 'R');
     const drillHTML = hideLeft
-      ? '<span class="drill-blank"></span><span class="drill-op">' + op + '</span><span class="drill-n">' + b + '</span><span class="drill-op">=</span><span class="drill-n">' + result + '</span>'
-      : '<span class="drill-n">' + a + '</span><span class="drill-op">' + op + '</span><span class="drill-blank"></span><span class="drill-op">=</span><span class="drill-n">' + result + '</span>';
+      ? '<span class="drill-blank is-box"></span><span class="drill-op">' + op + '</span><span class="drill-n">' + b + '</span><span class="drill-op">=</span><span class="drill-n">' + result + '</span>'
+      : '<span class="drill-n">' + a + '</span><span class="drill-op">' + op + '</span><span class="drill-blank is-box"></span><span class="drill-op">=</span><span class="drill-n">' + result + '</span>';
     const formulaHTML = hideLeft
       ? '<span class="inline-blank sm"></span> <b>' + op + ' ' + b + ' = ' + result + '</b>'
       : '<b>' + a + ' ' + op + '</b> <span class="inline-blank sm"></span> <b>= ' + result + '</b>';
@@ -196,7 +196,7 @@
       drillHTML:
         '<span class="drill-n">' + a + '</span><span class="drill-op">' + op1 + '</span>' +
         '<span class="drill-n">' + b + '</span><span class="drill-op">' + op2 + '</span>' +
-        '<span class="drill-n">' + c + '</span><span class="drill-op">=</span><span class="drill-blank"></span>',
+        '<span class="drill-n">' + c + '</span><span class="drill-op">=</span>',
       prompt: '앞에서부터 차례대로 계산해 보세요.',
       speechText: a + ' ' + opSpeech(op1) + ' ' + b + ' ' + opSpeech(op2) + ' ' + c + '는 얼마인가요?',
       visual: { type: 'formula-card', html: '<b>' + a + ' ' + op1 + ' ' + b + ' ' + op2 + ' ' + c + ' =</b> <span class="inline-blank"></span>' },
@@ -391,9 +391,7 @@
     const spec = buildVerticalStepSpec(op, a, b);
     const isTall = spec.mode === 'mul-2row';
     const fp = 'dr_' + topic.id + '_' + a + op + b + '_v';
-    const drillHTML = isTall
-      ? MathBank.visuals.render({ type: 'vertical-steps', spec: spec, compact: true })
-      : MathBank.visuals.render({ type: 'vertical-calc', op: op, a: a, b: b, compact: true });
+    const drillHTML = MathBank.visuals.render({ type: 'vertical-calc', op: op, a: a, b: b, compact: true, extraSpace: isTall });
 
     return {
       fp: fp,
@@ -535,7 +533,7 @@
       isPureDrill: true,
       drillStyle: 'vert',
       drillTall: true,
-      drillHTML: MathBank.visuals.render({ type: 'long-division', spec: spec, compact: true }),
+      drillHTML: MathBank.visuals.render({ type: 'long-division', spec: spec, compact: true, showBoxes: false }),
       prompt: '빈칸을 차례대로 채워 나눗셈을 해 보세요.',
       speechText: isRemTopic
         ? (a + ' 나누기 ' + b + '의 몫과 나머지를 구해 보세요.')
@@ -567,10 +565,7 @@
       drillStyle: 'horiz',
       drillHTML:
         '<span class="drill-n">' + a + '</span><span class="drill-op">÷</span>' +
-        '<span class="drill-n">' + b + '</span><span class="drill-op">=</span>' +
-        '<span class="drill-qr-lbl">몫</span><span class="drill-blank sm"></span>' +
-        '<span class="drill-op">…</span>' +
-        '<span class="drill-qr-lbl">나머지</span><span class="drill-blank sm"></span>',
+        '<span class="drill-n">' + b + '</span><span class="drill-op">=</span>',
       prompt: '나눗셈의 몫과 나머지를 구해 보세요.',
       speechText: a + ' 나누기 ' + b + '의 몫과 나머지를 구해 보세요.',
       visual: { type: 'formula-card', html: '<b>' + a + ' ÷ ' + b + '</b>' },
@@ -1217,7 +1212,7 @@
         drillStyle: 'horiz',
         drillHTML:
           '<span class="drill-n">' + total + '</span><span class="drill-op">의</span>' +
-          fHTML + '<span class="drill-op">=</span><span class="drill-blank sm"></span>',
+          fHTML + '<span class="drill-op">=</span>',
         prompt: '자연수의 분수만큼 구해 보세요.',
         speechText: total + '의 ' + den + '분의 1은 얼마인가요?',
         visual: { type: 'formula-card', html: '<b>' + total + '의</b> ' + fHTML + ' <b>=</b> <span class="inline-blank"></span>' },

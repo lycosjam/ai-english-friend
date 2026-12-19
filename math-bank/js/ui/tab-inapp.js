@@ -386,6 +386,7 @@
     let closed = false;
     let showConcept = false;
     let onKeyDownRef = null;
+    let stepAdvanceTimer = null;
     let requestedBrowserFs = false;
 
     if (opts.tryFullscreen !== false && canUseBrowserFullscreen() && !getFullscreenEl()) {
@@ -488,6 +489,10 @@
     global.addEventListener('pagehide', onPageHide);
 
     function detachKeyListener() {
+      if (stepAdvanceTimer) {
+        clearTimeout(stepAdvanceTimer);
+        stepAdvanceTimer = null;
+      }
       if (onKeyDownRef) {
         global.removeEventListener('keydown', onKeyDownRef);
         onKeyDownRef = null;
@@ -1161,11 +1166,68 @@
           }
         }
 
+        let stepBusy = false;
+
+        function isStepCorrectNow(val, cur) {
+          return MathBank.problemCard && MathBank.problemCard.isStepAnswerCorrect
+            ? MathBank.problemCard.isStepAnswerCorrect(val, cur)
+            : (normalizeAns(val) === normalizeAns(cur.expected));
+        }
+
+        function confirmCurrentStep(cur) {
+          if (stepBusy || answered || !cur) return;
+          if (isStepCorrectNow(typed, cur)) {
+            stepBusy = true;
+            stepFilled[stepIdx] = cur.display != null ? String(cur.display) : String(cur.expected);
+            stepWrongIdx = -1;
+            if (retryBanner) retryBanner.style.display = 'none';
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+            refreshStepUI(false);
+            if (stepAdvanceTimer) clearTimeout(stepAdvanceTimer);
+            stepAdvanceTimer = setTimeout(function () {
+              stepAdvanceTimer = null;
+              stepBusy = false;
+              typed = '';
+              stepIdx++;
+              if (closed || answered) return;
+              if (stepIdx >= steps.length) {
+                retryUsed = stepMistakes > 0;
+                gradeSubmission(q.answer);
+              } else {
+                refreshStepUI(true);
+              }
+            }, 180);
+          } else {
+            stepBusy = true;
+            stepMistakes++;
+            retryUsed = true;
+            stepWrongIdx = stepIdx;
+            if (MathBank.sound && MathBank.sound.playWrong) MathBank.sound.playWrong();
+            if (retryBanner) {
+              retryBanner.textContent = cur.hint || '이 빈칸을 다시 계산해 볼까요?';
+              retryBanner.style.display = 'block';
+              retryBanner.classList.remove('is-shake');
+              void retryBanner.offsetWidth;
+              retryBanner.classList.add('is-shake');
+            }
+            refreshStepUI(false);
+            if (stepAdvanceTimer) clearTimeout(stepAdvanceTimer);
+            stepAdvanceTimer = setTimeout(function () {
+              stepAdvanceTimer = null;
+              stepBusy = false;
+              typed = '';
+              if (closed || answered) return;
+              refreshStepUI(false);
+            }, 300);
+          }
+        }
+
         function handleStepKey(k) {
-          if (answered) return;
+          if (answered || stepBusy) return;
           const cur = steps[stepIdx];
           if (!cur) return;
-          const maxLen = Math.max(1, Math.min(6, Number(cur.len) ? Number(cur.len) + 1 : 5));
+          const expLen = Math.max(1, Number(cur.len) || String(cur.expected || '').length);
+          const maxLen = Math.max(1, Math.min(6, expLen + 1));
           if (k === 'del') {
             typed = typed.slice(0, -1);
             stepWrongIdx = -1;
@@ -1173,42 +1235,16 @@
             if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
           } else if (k === 'ok') {
             if (!typed) return;
-            const okStep = MathBank.problemCard && MathBank.problemCard.isStepAnswerCorrect
-              ? MathBank.problemCard.isStepAnswerCorrect(typed, cur)
-              : (normalizeAns(typed) === normalizeAns(cur.expected));
-            if (okStep) {
-              stepFilled[stepIdx] = cur.display != null ? String(cur.display) : String(cur.expected);
-              stepWrongIdx = -1;
-              typed = '';
-              stepIdx++;
-              if (retryBanner) retryBanner.style.display = 'none';
-              if (stepIdx >= steps.length) {
-                retryUsed = stepMistakes > 0;
-                gradeSubmission(q.answer);
-              } else {
-                if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
-                refreshStepUI(true);
-              }
-            } else {
-              stepMistakes++;
-              retryUsed = true;
-              stepWrongIdx = stepIdx;
-              typed = '';
-              if (MathBank.sound && MathBank.sound.playWrong) MathBank.sound.playWrong();
-              if (retryBanner) {
-                retryBanner.textContent = cur.hint || '이 빈칸을 다시 계산해 볼까요?';
-                retryBanner.style.display = 'block';
-                retryBanner.classList.remove('is-shake');
-                void retryBanner.offsetWidth;
-                retryBanner.classList.add('is-shake');
-              }
-              refreshStepUI(false);
-            }
+            confirmCurrentStep(cur);
           } else if (/^\d$/.test(k) && typed.length < maxLen) {
             typed += k;
             stepWrongIdx = -1;
             refreshStepUI(false);
-            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+            if (isStepCorrectNow(typed, cur) || typed.length >= expLen) {
+              confirmCurrentStep(cur);
+            } else if (MathBank.sound && MathBank.sound.playTap) {
+              MathBank.sound.playTap();
+            }
           }
         }
 

@@ -87,6 +87,7 @@
     MathBank.pdfSheet.triggerPrint(rounds, printProfile, Object.assign({
       includeConcept: false,
       includeAnswers: true,
+      showCalcStepBoxes: false,
       explainMode: 'hard',
       showLevelBadge: true,
       showUnitBadge: true,
@@ -111,6 +112,7 @@
     const basePrefs = Object.assign({
       includeConcept: false,
       includeAnswers: true,
+      showCalcStepBoxes: false,
       explainMode: 'hard',
       showLevelBadge: true,
       showUnitBadge: true

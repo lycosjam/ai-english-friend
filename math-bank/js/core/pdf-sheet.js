@@ -239,7 +239,7 @@
     } else if (q.isPrincipleDrill && q.primaryView && q.primaryView.visual) {
       visualHTML = '<div class="pq-visual pq-principle-vis"><div class="pq-pdrill-expr">' + esc(q.expr || '') + '</div>' + MathBank.visuals.render(q.primaryView.visual) + '</div>';
     } else if (q.drillHTML && (q.isPureDrill || q.kind === 'calc')) {
-      visualHTML = '<div class="pq-drill-inline">' + q.drillHTML + '</div>';
+      visualHTML = '<div class="pq-drill-inline">' + resolveDrillPrintHTML(q, !!(opts && opts.showCalcStepBoxes)) + '</div>';
     } else if (q.visual) {
       visualHTML = '<div class="pq-visual">' + MathBank.visuals.render(q.visual) + '</div>';
     }
@@ -450,8 +450,41 @@
     return pages;
   }
 
-  function renderDrillPages(roundSet, profile, theme, totalRounds) {
+  function resolveDrillPrintHTML(q, showStepBoxes) {
+    if (q && q.visual && MathBank.visuals && typeof MathBank.visuals.render === 'function') {
+      if (q.visual.type === 'long-division' && q.visual.spec) {
+        return MathBank.visuals.render({
+          type: 'long-division',
+          spec: q.visual.spec,
+          compact: true,
+          showBoxes: !!showStepBoxes
+        });
+      }
+      if (q.visual.type === 'vertical-steps' && q.visual.spec) {
+        if (showStepBoxes) {
+          return MathBank.visuals.render({
+            type: 'vertical-steps',
+            spec: q.visual.spec,
+            compact: true,
+            showBoxes: true
+          });
+        }
+        return MathBank.visuals.render({
+          type: 'vertical-calc',
+          op: q.visual.spec.op,
+          a: q.visual.spec.a,
+          b: q.visual.spec.b,
+          compact: true,
+          extraSpace: q.visual.spec.mode === 'mul-2row'
+        });
+      }
+    }
+    return (q && q.drillHTML) || '';
+  }
+
+  function renderDrillPages(roundSet, profile, theme, totalRounds, prefs) {
     const qs = roundSet.questions || [];
+    const showStepBoxes = !!(prefs && prefs.showCalcStepBoxes);
     const hasTall = qs.some(function (q) { return !!q.drillTall; });
     const perPage = hasTall ? 12 : 20;
     const chunks = [];
@@ -474,7 +507,7 @@
           return (
             '<div class="drill-cell' + (isVert ? ' is-vert' : '') + (isTallQ ? ' is-tall' : '') + '">' +
             '<span class="pq-num sm">' + String(q.num).padStart(2, '0') + '</span>' +
-            '<div class="drill-body">' + (q.drillHTML || '') + '</div>' +
+            '<div class="drill-body">' + resolveDrillPrintHTML(q, showStepBoxes) + '</div>' +
             '</div>'
           );
         }).join('') +
@@ -704,7 +737,7 @@
       return renderPrincipleDrillPages(roundSet, profile, theme, totalRounds, prefs, roundIdx);
     }
     if (roundSet.layout === 'drill' || roundSet.isPureDrill) {
-      return renderDrillPages(roundSet, profile, theme, totalRounds);
+      return renderDrillPages(roundSet, profile, theme, totalRounds, prefs);
     }
 
     const headerHTML = buildHeaderHTML(roundSet, profile, theme, totalRounds);

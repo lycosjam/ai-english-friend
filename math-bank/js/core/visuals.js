@@ -326,8 +326,9 @@
   function renderVerticalCalc(v) {
     const op = v.op || '×';
     const compact = !!v.compact;
+    const extraCls = v.extraSpace ? ' is-mul2-space' : '';
     return (
-      '<div class="vis-vmul' + (compact ? ' is-compact' : '') + '">' +
+      '<div class="vis-vmul' + (compact ? ' is-compact' : '') + extraCls + '">' +
         '<div class="vmul-row"><span class="vmul-op"></span><span class="vmul-num">' + esc(v.a) + '</span></div>' +
         '<div class="vmul-row vmul-line"><span class="vmul-op">' + esc(op) + '</span><span class="vmul-num">' + esc(v.b) + '</span></div>' +
         (compact ? '' : '<div class="vmul-ans"><span class="inline-blank wide"></span></div>') +
@@ -1293,6 +1294,7 @@
     const bPad = cols - bStr.length;
 
     let html = '<div class="vis-vsteps' + (compact ? ' is-compact' : '') + (spec.mode === 'mul-2row' ? ' is-mul2' : '') + '" style="--vs-cols:' + cols + ';">';
+    let curRow = 1;
 
     if (spec.mode === 'digit') {
       const filled = (st && st.filled) ? st.filled : {};
@@ -1312,86 +1314,86 @@
         });
         const hasMark = Object.keys(carryAt).length > 0 || Object.keys(borrowAt).length > 0;
         if (hasMark) {
-          html += '<span class="vs-cell vs-op"></span>';
           for (let c = 0; c < cols; c++) {
+            const gc = c + 2;
             if (carryAt[c]) {
-              html += '<span class="vs-cell vs-carry-row"><span class="vs-carry-tag is-carry">+' + carryAt[c] + '</span></span>';
+              html += '<span class="vs-cell vs-carry-row" style="grid-row:' + curRow + ';grid-column:' + gc + ';"><span class="vs-carry-tag is-carry">+' + carryAt[c] + '</span></span>';
             } else if (borrowAt[c]) {
-              html += '<span class="vs-cell vs-carry-row"><span class="vs-carry-tag is-borrow">−1</span></span>';
-            } else {
-              html += '<span class="vs-cell vs-carry-row"></span>';
+              html += '<span class="vs-cell vs-carry-row" style="grid-row:' + curRow + ';grid-column:' + gc + ';"><span class="vs-carry-tag is-borrow">−1</span></span>';
             }
           }
+          curRow++;
         }
       }
 
       // 첫째 수
-      html += '<span class="vs-cell vs-op"></span>';
       for (let c = 0; c < cols; c++) {
         const ch = c >= aPad ? aStr[c - aPad] : '';
-        html += '<span class="vs-cell vs-digit">' + esc(ch) + '</span>';
-      }
-
-      // 연산자 + 둘째 수
-      html += '<span class="vs-cell vs-op is-sym">' + esc(spec.op || '+') + '</span>';
-      for (let c = 0; c < cols; c++) {
-        const ch = c >= bPad ? bStr[c - bPad] : '';
-        html += '<span class="vs-cell vs-digit">' + esc(ch) + '</span>';
-      }
-
-      // 가로줄
-      html += '<div class="vs-bar"></div>';
-
-      // 정답 자리별 빈칸
-      const stepByCol = {};
-      (spec.steps || []).forEach(function (step, i) {
-        stepByCol[step.col] = { step: step, idx: i };
-      });
-      html += '<span class="vs-cell vs-op"></span>';
-      for (let c = 0; c < cols; c++) {
-        if (stepByCol[c]) {
-          html += '<span class="vs-cell vs-ans-cell">' + renderStepBoxHTML(stepByCol[c].idx, stepByCol[c].step, compact, st, 'is-digit') + '</span>';
-        } else {
-          html += '<span class="vs-cell"></span>';
+        if (ch !== '') {
+          html += '<span class="vs-cell vs-digit" style="grid-row:' + curRow + ';grid-column:' + (c + 2) + ';">' + esc(ch) + '</span>';
         }
       }
+      curRow++;
+
+      // 연산자 + 둘째 수
+      html += '<span class="vs-cell vs-op is-sym" style="grid-row:' + curRow + ';grid-column:1;">' + esc(spec.op || '+') + '</span>';
+      for (let c = 0; c < cols; c++) {
+        const ch = c >= bPad ? bStr[c - bPad] : '';
+        if (ch !== '') {
+          html += '<span class="vs-cell vs-digit" style="grid-row:' + curRow + ';grid-column:' + (c + 2) + ';">' + esc(ch) + '</span>';
+        }
+      }
+      curRow++;
+
+      // 가로줄
+      html += '<div class="vs-bar" style="grid-row:' + curRow + ';grid-column:1 / -1;"></div>';
+      curRow++;
+
+      // 정답 자리별 빈칸
+      (spec.steps || []).forEach(function (step, i) {
+        html += '<span class="vs-cell vs-ans-cell" style="grid-row:' + curRow + ';grid-column:' + (step.col + 2) + ';">' +
+          renderStepBoxHTML(i, step, compact, st, 'is-digit') + '</span>';
+      });
     } else {
       // mul-2row (두 자리 × 두 자리 부분곱)
       const p1 = spec.steps[0];
       const p2 = spec.steps[1];
       const sum = spec.steps[2];
 
-      html += '<span class="vs-cell vs-op"></span>';
       for (let c = 0; c < cols; c++) {
         const ch = c >= aPad ? aStr[c - aPad] : '';
-        html += '<span class="vs-cell vs-digit">' + esc(ch) + '</span>';
+        if (ch !== '') {
+          html += '<span class="vs-cell vs-digit" style="grid-row:1;grid-column:' + (c + 2) + ';">' + esc(ch) + '</span>';
+        }
       }
-      html += '<span class="vs-cell vs-op is-sym">×</span>';
+      html += '<span class="vs-cell vs-op is-sym" style="grid-row:2;grid-column:1;">×</span>';
       for (let c = 0; c < cols; c++) {
         const ch = c >= bPad ? bStr[c - bPad] : '';
-        html += '<span class="vs-cell vs-digit">' + esc(ch) + '</span>';
+        if (ch !== '') {
+          html += '<span class="vs-cell vs-digit" style="grid-row:2;grid-column:' + (c + 2) + ';">' + esc(ch) + '</span>';
+        }
       }
-      html += '<div class="vs-bar"></div>';
+      html += '<div class="vs-bar" style="grid-row:3;grid-column:1 / -1;"></div>';
 
       // 부분곱 1 (일의 자리 곱)
       const p1Span = Math.min(cols, Math.max(2, Number(p1.len) || 2));
       const p1Start = cols + 2 - p1Span;
-      html += '<div class="vs-span-row" style="grid-column:' + p1Start + ' / span ' + p1Span + ';">' +
+      html += '<div class="vs-span-row" style="grid-row:4;grid-column:' + p1Start + ' / span ' + p1Span + ';">' +
         renderStepBoxHTML(0, p1, compact, st, 'is-wide') + '</div>';
 
       // 부분곱 2 (십의 자리 곱, 오른쪽 한 칸 밀림)
       const p2Span = Math.min(cols - 1, Math.max(2, Number(p2.len) || 2));
       const p2Start = cols + 1 - p2Span;
-      html += '<div class="vs-span-row" style="grid-column:' + p2Start + ' / span ' + p2Span + ';">' +
+      html += '<div class="vs-span-row" style="grid-row:5;grid-column:' + p2Start + ' / span ' + p2Span + ';">' +
         renderStepBoxHTML(1, p2, compact, st, 'is-wide') + '</div>';
-      html += '<span class="vs-cell vs-ghost-zero" style="grid-column:' + (cols + 1) + ';">' + (compact ? '' : '0') + '</span>';
+      html += '<span class="vs-cell vs-ghost-zero" style="grid-row:5;grid-column:' + (cols + 1) + ';">' + (compact ? '' : '0') + '</span>';
 
-      html += '<div class="vs-bar"></div>';
+      html += '<div class="vs-bar" style="grid-row:6;grid-column:1 / -1;"></div>';
 
       // 합계
       const sSpan = Math.min(cols, Math.max(2, Number(sum.len) || 3));
       const sStart = cols + 2 - sSpan;
-      html += '<div class="vs-span-row" style="grid-column:' + sStart + ' / span ' + sSpan + ';">' +
+      html += '<div class="vs-span-row" style="grid-row:7;grid-column:' + sStart + ' / span ' + sSpan + ';">' +
         renderStepBoxHTML(2, sum, compact, st, 'is-wide is-total') + '</div>';
     }
 
@@ -1404,6 +1406,7 @@
     const spec = v && v.spec;
     if (!spec) return '';
     const compact = !!v.compact;
+    const showBoxes = v.showBoxes !== false;
     const st = v.stepState || null;
     const digits = spec.digits || [];
     const n = Math.max(2, digits.length);
@@ -1411,38 +1414,51 @@
     const steps = spec.steps || [];
     const rows = spec.rows || [];
 
+    if (compact && !showBoxes) {
+      let cleanHtml = '<div class="vis-ldiv is-compact is-no-boxes" style="--ld-cols:' + n + ';">';
+      cleanHtml += '<span class="ld-cell ld-q-space" style="grid-row:1;grid-column:1 / -1;"></span>';
+      cleanHtml += '<span class="ld-cell ld-divisor-cell" style="grid-row:2;grid-column:1;"><span class="ld-div-num">' + esc(spec.divisor) + '</span><span class="ld-curve">)</span></span>';
+      for (let c = 0; c < n; c++) {
+        cleanHtml += '<span class="ld-cell ld-dividend-cell" style="grid-row:2;grid-column:' + (c + 2) + ';">' + esc(digits[c]) + '</span>';
+      }
+      cleanHtml += '</div>';
+      return cleanHtml;
+    }
+
     let html = '<div class="vis-ldiv' + (compact ? ' is-compact' : '') + '" style="--ld-cols:' + n + ';">';
 
-    // 1행: 몫
-    html += '<span class="ld-cell ld-div-spacer"></span>';
+    // 1행: 몫 (명시적 grid-row/grid-column 배치)
+    html += '<span class="ld-cell ld-div-spacer" style="grid-row:1;grid-column:1;"></span>';
     for (let c = 0; c < n; c++) {
       const sIdx = qCols[c];
       if (sIdx != null && steps[sIdx]) {
-        html += '<span class="ld-cell ld-q-cell">' + renderStepBoxHTML(sIdx, steps[sIdx], compact, st, 'is-ld-q') + '</span>';
-      } else {
-        html += '<span class="ld-cell"></span>';
+        html += '<span class="ld-cell ld-q-cell" style="grid-row:1;grid-column:' + (c + 2) + ';">' +
+          renderStepBoxHTML(sIdx, steps[sIdx], compact, st, 'is-ld-q') + '</span>';
       }
     }
 
     // 2행: 나누는 수 ) 피제수
-    html += '<span class="ld-cell ld-divisor-cell"><span class="ld-div-num">' + esc(spec.divisor) + '</span><span class="ld-curve">)</span></span>';
+    html += '<span class="ld-cell ld-divisor-cell" style="grid-row:2;grid-column:1;"><span class="ld-div-num">' + esc(spec.divisor) + '</span><span class="ld-curve">)</span></span>';
     for (let c = 0; c < n; c++) {
-      html += '<span class="ld-cell ld-dividend-cell">' + esc(digits[c]) + '</span>';
+      html += '<span class="ld-cell ld-dividend-cell" style="grid-row:2;grid-column:' + (c + 2) + ';">' + esc(digits[c]) + '</span>';
     }
 
-    // 과정 행 (곱한 수 / 가로줄 / 빼고 내린 수 / 나머지)
+    // 과정 행 (곱한 수 / 가로줄 / 빼고 내린 수 / 나머지) — 명시적 grid-row + 보정된 열 좌표
+    let curRow = 3;
     rows.forEach(function (row) {
       if (row.kind === 'bar') {
         const start = Number(row.startCol) + 2;
         const end = Number(row.endCol) + 3;
-        html += '<div class="ld-bar" style="grid-column:' + start + ' / ' + end + ';"></div>';
+        html += '<div class="ld-bar" style="grid-row:' + curRow + ';grid-column:' + start + ' / ' + end + ';"></div>';
+        curRow++;
       } else if (row.stepIdx != null && steps[row.stepIdx]) {
         const span = Math.max(1, Number(row.span) || 1);
-        const start = Number(row.endCol) - span + 2;
+        const start = Number(row.endCol) - span + 3;
         const kindCls = row.kind === 'rem' ? 'is-ld-rem' : (row.kind === 'bring' ? 'is-ld-bring' : 'is-ld-prod');
-        html += '<div class="ld-span-row ' + kindCls + '" style="grid-column:' + start + ' / span ' + span + ';">' +
+        html += '<div class="ld-span-row ' + kindCls + '" style="grid-row:' + curRow + ';grid-column:' + start + ' / span ' + span + ';">' +
           renderStepBoxHTML(row.stepIdx, steps[row.stepIdx], compact, st, span > 1 ? 'is-ld-wide' : 'is-ld-single') +
         '</div>';
+        curRow++;
       }
     });
 
