@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-world-pwa-v73';
+const CACHE_NAME = 'math-world-pwa-v74';
 const APP_SHELL = [
   './',
   './index.html',
@@ -40,6 +40,14 @@ self.addEventListener('fetch', (event) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((hit) => hit || caches.match('./index.html')))
+      .catch(() => caches.match(req).then((hit) => {
+        if (hit) return hit;
+        if (req.mode === 'navigate') {
+          return caches.match('./index.html').then((fallback) =>
+            fallback || new Response('Offline', { status: 503, statusText: 'Offline' })
+          );
+        }
+        return new Response('', { status: 503, statusText: 'Offline' });
+      }))
   );
 });
