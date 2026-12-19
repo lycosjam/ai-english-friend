@@ -387,6 +387,7 @@
     let showConcept = false;
     let onKeyDownRef = null;
     let stepAdvanceTimer = null;
+    let activeScratch = null;
     let requestedBrowserFs = false;
 
     if (opts.tryFullscreen !== false && canUseBrowserFullscreen() && !getFullscreenEl()) {
@@ -489,6 +490,10 @@
     global.addEventListener('pagehide', onPageHide);
 
     function detachKeyListener() {
+      if (activeScratch) {
+        try { activeScratch.destroy(); } catch (_) {}
+        activeScratch = null;
+      }
       if (stepAdvanceTimer) {
         clearTimeout(stepAdvanceTimer);
         stepAdvanceTimer = null;
@@ -720,7 +725,7 @@
       }
     }
 
-    function renderQuestion() {
+    function renderQuestion(optDirect, optSilent) {
       stopSpeech();
       detachKeyListener();
 
@@ -734,13 +739,15 @@
       const pct = Math.round(((qIdx) / qs.length) * 100);
       const isChoice = q.inputType === 'choice' && Array.isArray(q.choices) && q.choices.length >= 2;
       const isCompare = q.inputType === 'compare';
-      const isCalcSteps = q.inputType === 'calc-steps' && Array.isArray(q.calcSteps) && q.calcSteps.length > 0;
-      const isDivRem = q.inputType === 'div-rem';
+      const hasCalcSteps = q.inputType === 'calc-steps' && Array.isArray(q.calcSteps) && q.calcSteps.length > 0;
+      const useDirectMode = hasCalcSteps && !!optDirect;
+      const isCalcSteps = hasCalcSteps && !useDirectMode;
+      const isDivRem = q.inputType === 'div-rem' || (useDirectMode && !!q.hasRemainderInput);
       const unitTxt = q.answerUnit || q.unit || '';
       const normA = normalizeAns(q.answer);
       const normUnit = normalizeAns(unitTxt);
       const strippedA = (normUnit && normA.endsWith(normUnit)) ? normA.slice(0, -normUnit.length) : normA;
-      const isPureDigits = !isChoice && !isCompare && !isCalcSteps && !isDivRem && (/^\d+$/.test(normA) || /^\d+$/.test(strippedA));
+      const isPureDigits = !isChoice && !isCompare && !isCalcSteps && !isDivRem && (useDirectMode || /^\d+$/.test(normA) || /^\d+$/.test(strippedA));
 
       let stepIdx = 0;
       const stepFilled = {};
@@ -750,19 +757,49 @@
       let qTyped = '';
       let rTyped = '';
 
-      const visualHTML = isCalcSteps && MathBank.problemCard && MathBank.problemCard.renderVisualHTML
-        ? MathBank.problemCard.renderVisualHTML(q, {
-            stepState: { activeStep: 0, filled: stepFilled, typed: '', wrongStep: -1, solved: false }
-          })
-        : ((q.visual && MathBank.visuals && MathBank.visuals.render)
-            ? MathBank.visuals.render(q.visual)
-            : (q.drillHTML || ''));
+      let visualHTML = '';
+      if (isCalcSteps && MathBank.problemCard && MathBank.problemCard.renderVisualHTML) {
+        visualHTML = MathBank.problemCard.renderVisualHTML(q, {
+          stepState: { activeStep: 0, filled: stepFilled, typed: '', wrongStep: -1, solved: false }
+        });
+      } else if (useDirectMode && q.visual && MathBank.visuals && MathBank.visuals.render) {
+        if (q.visual.type === 'long-division' && q.visual.spec) {
+          visualHTML = MathBank.visuals.render({
+            type: 'long-division',
+            spec: q.visual.spec,
+            compact: true,
+            showBoxes: false
+          });
+        } else if (q.visual.type === 'vertical-steps' && q.visual.spec) {
+          visualHTML = MathBank.visuals.render({
+            type: 'vertical-calc',
+            op: q.visual.spec.op,
+            a: q.visual.spec.a,
+            b: q.visual.spec.b,
+            compact: false
+          });
+        } else {
+          visualHTML = MathBank.visuals.render(q.visual);
+        }
+      } else {
+        visualHTML = (q.visual && MathBank.visuals && MathBank.visuals.render)
+          ? MathBank.visuals.render(q.visual)
+          : (q.drillHTML || '');
+      }
+
+      const modeToggleHTML = hasCalcSteps
+        ? '<div class="sp-mode-toggle-row"><button type="button" class="sp-mode-toggle-btn" id="ia-step-mode-toggle">' +
+            (useDirectMode ? '🧩 과정 빈칸' : '📝 바로 답 입력') +
+          '</button></div>'
+        : '';
 
       const conceptHTML = buildConceptHTML(session);
       const hints = (Array.isArray(q.hints) ? q.hints.filter(Boolean) : []).slice(0, 2);
       const unitObj = (q.unitId && MathBank.curriculum && MathBank.curriculum.getUnit)
         ? MathBank.curriculum.getUnit(q.unitId)
         : null;
+      const spAvail = !!(MathBank.scratchpad && typeof MathBank.scratchpad.mount === 'function');
+      const spInitiallyOn = spAvail && MathBank.scratchpad.isEnabled();
 
       let inputHTML = '';
       if (isChoice) {
@@ -794,6 +831,7 @@
         const firstStep = q.calcSteps[0];
         const okLbl = q.calcSteps.length > 1 ? '다음 칸 ↵' : '정답 확인';
         inputHTML =
+          modeToggleHTML +
           '<div class="ia-step-status" id="ia-step-status">과정 1 / ' + q.calcSteps.length + ' · ' + esc(firstStep.label || '빈칸 입력') + '</div>' +
           '<div class="ia-num-display is-empty tnum" id="ia-num-disp">' +
             '<span id="ia-num-val">빈칸 입력</span>' +
@@ -808,6 +846,7 @@
           '</div>';
       } else if (isDivRem) {
         inputHTML =
+          modeToggleHTML +
           '<div class="ia-qr-bar" id="ia-qr-bar">' +
             '<button type="button" class="ia-qr-slot is-active" data-qr-slot="q">' +
               '<span class="ia-qr-lbl">몫</span>' +
@@ -829,6 +868,7 @@
           '</div>';
       } else if (isPureDigits) {
         inputHTML =
+          modeToggleHTML +
           '<div class="ia-num-display is-empty tnum" id="ia-num-disp">' +
             '<span id="ia-num-val">정답 입력</span>' +
             (unitTxt ? '<span class="ia-num-unit">' + esc(unitTxt) + '</span>' : '') +
@@ -881,6 +921,9 @@
                   '<div class="ia-q-tools">' +
                     '<button type="button" class="ia-tool-chip' + (autoReadEnabled ? ' is-active' : '') + '" id="ia-autoread-btn" aria-pressed="' + (autoReadEnabled ? 'true' : 'false') + '">' + (autoReadEnabled ? '🔊 자동읽기 ON' : '🔇 자동읽기 OFF') + '</button>' +
                     '<button type="button" class="ia-tts-btn" id="ia-tts-btn">듣기</button>' +
+                    (spAvail
+                      ? '<button type="button" class="ia-tool-chip' + (spInitiallyOn ? ' is-active' : '') + '" id="ia-scratch-btn" aria-pressed="' + (spInitiallyOn ? 'true' : 'false') + '">✏️ 연습장</button>'
+                      : '') +
                     (conceptHTML
                       ? '<button type="button" class="ia-tool-chip" id="ia-concept-toggle">' + (showConcept ? '▲ 개념' : '개념') + '</button>'
                       : '') +
@@ -918,6 +961,33 @@
         MathBank.problemCard.scheduleFit(root);
       }
 
+      const cardEl = document.getElementById('ia-q-card');
+      const scratchBtn = document.getElementById('ia-scratch-btn');
+      if (spAvail && cardEl) {
+        activeScratch = MathBank.scratchpad.mount({
+          hostEl: cardEl,
+          initialOpen: spInitiallyOn,
+          onOpenChange: function (isOn) {
+            if (scratchBtn) {
+              scratchBtn.classList.toggle('is-active', isOn);
+              scratchBtn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+            }
+          }
+        });
+        if (scratchBtn) {
+          scratchBtn.addEventListener('click', function () {
+            if (activeScratch) activeScratch.toggle();
+          });
+        }
+      }
+
+      const stepModeToggleBtn = document.getElementById('ia-step-mode-toggle');
+      if (stepModeToggleBtn) {
+        stepModeToggleBtn.addEventListener('click', function () {
+          renderQuestion(!useDirectMode, true);
+        });
+      }
+
       function getPromptSpeechText() {
         if (MathBank.speech && typeof MathBank.speech.getPromptSpeechText === 'function') {
           return MathBank.speech.getPromptSpeechText(q);
@@ -942,9 +1012,9 @@
         speakText(getPromptSpeechText());
       });
 
-      bindTouchableSpeech(document.getElementById('ia-q-card'), getPromptSpeechText);
+      bindTouchableSpeech(cardEl, getPromptSpeechText);
 
-      if (autoReadEnabled) {
+      if (autoReadEnabled && !optSilent) {
         const isSoundMuted = MathBank.sound && typeof MathBank.sound.isMuted === 'function' && MathBank.sound.isMuted();
         if (!isSoundMuted) {
           autoReadTimer = setTimeout(function () {
@@ -1016,6 +1086,8 @@
         answered = true;
         if (retryBanner) retryBanner.style.display = 'none';
         if (hintBtn) hintBtn.classList.remove('is-highlight');
+        const modeTogEl = document.getElementById('ia-step-mode-toggle');
+        if (modeTogEl) modeTogEl.style.display = 'none';
 
         const usedHint = hintIdx > 0;
         const outcome = ok ? ((usedHint || retryUsed) ? 'unsure' : 'correct') : 'wrong';

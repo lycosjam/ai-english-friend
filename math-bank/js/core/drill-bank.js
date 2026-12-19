@@ -543,6 +543,7 @@
       calcSteps: spec.steps,
       expectedQuotient: String(q),
       expectedRemainder: String(r),
+      hasRemainderInput: !!isRemTopic,
       answer: ansStr,
       answerDisplay: ansDisp,
       hints: hints,
@@ -919,7 +920,7 @@
         '일의 자리 → 십의 자리 → 백의 자리 순서대로 더해요.',
         a + ' + ' + b + ' = ' + (a + b) + '이에요!'
       ];
-      return useVert ? buildBinaryStepCalc('+', a, b, a + b, topic, hints) : buildBinaryCalc('+', a, b, a + b, false, topic, hints);
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, hints);
     }
     if (id === 'g3-add-3d-c1') {
       let a = 347, b = 225;
@@ -931,7 +932,7 @@
         '받아올림이 1번만 생겨요. 어느 자리인지 찾아 표시해 두어요!',
         a + ' + ' + b + ' = ' + (a + b) + '이에요!'
       ];
-      return useVert ? buildBinaryStepCalc('+', a, b, a + b, topic, hints) : buildBinaryCalc('+', a, b, a + b, false, topic, hints);
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, hints);
     }
     if (id === 'g3-add-3d-c') {
       let a = 568, b = 375;
@@ -943,7 +944,7 @@
         '받아올림이 2번 이상 생겨요. 올림한 1을 꼭 더해요!',
         a + ' + ' + b + ' = ' + (a + b) + '이에요!'
       ];
-      return useVert ? buildBinaryStepCalc('+', a, b, a + b, topic, hints) : buildBinaryCalc('+', a, b, a + b, false, topic, hints);
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, hints);
     }
     if (id === 'g3-sub-3d-nc') {
       let a = 786, b = 241;
@@ -965,7 +966,7 @@
         '일의 자리 → 십의 자리 → 백의 자리 순서대로 빼요.',
         a + ' − ' + b + ' = ' + (a - b) + '이에요!'
       ];
-      return useVert ? buildBinaryStepCalc('−', a, b, a - b, topic, hints) : buildBinaryCalc('−', a, b, a - b, false, topic, hints);
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, hints);
     }
     if (id === 'g3-sub-3d-b1') {
       let a = 763, b = 382;
@@ -977,7 +978,7 @@
         '받아내림이 1번만 생겨요. 빌려 준 자리는 1 작아져요!',
         a + ' − ' + b + ' = ' + (a - b) + '이에요!'
       ];
-      return useVert ? buildBinaryStepCalc('−', a, b, a - b, topic, hints) : buildBinaryCalc('−', a, b, a - b, false, topic, hints);
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, hints);
     }
     if (id === 'g3-sub-3d-b') {
       let a = 702, b = 484;
@@ -989,7 +990,7 @@
         '받아내림이 2번 생겨요. 십의 자리와 백의 자리를 꼼꼼히 확인해요!',
         a + ' − ' + b + ' = ' + (a - b) + '이에요!'
       ];
-      return useVert ? buildBinaryStepCalc('−', a, b, a - b, topic, hints) : buildBinaryCalc('−', a, b, a - b, false, topic, hints);
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, hints);
     }
     if (id === 'g3-three-3d') {
       const mode = rng.pick(['pm', 'mp', 'pp', 'mm']);
@@ -1035,7 +1036,7 @@
         t + ' × ' + b + ' = ' + (t * b) + '에 0을 하나 붙여요.',
         a + ' × ' + b + ' = ' + (a * b) + '이에요!'
       ];
-      return useVert ? buildBinaryStepCalc('×', a, b, a * b, topic, hints) : buildBinaryCalc('×', a, b, a * b, false, topic, hints);
+      return buildBinaryCalc('×', a, b, a * b, useVert, topic, hints);
     }
     if (id === 'g3-mul-2d1d-nc') {
       const b = rng.pick([2, 3, 4]);
@@ -1046,7 +1047,7 @@
         '일의 자리 ' + o + ' × ' + b + ' = ' + (o * b) + ', 십의 자리 ' + (t * 10) + ' × ' + b + ' = ' + (t * 10 * b),
         a + ' × ' + b + ' = ' + (a * b) + '이에요!'
       ];
-      return useVert ? buildBinaryStepCalc('×', a, b, a * b, topic, hints) : buildBinaryCalc('×', a, b, a * b, false, topic, hints);
+      return buildBinaryCalc('×', a, b, a * b, useVert, topic, hints);
     }
     if (id === 'g3-mul-2d1d-c') {
       const sub = rng.pick(['tens', 'ones', 'both']);
@@ -1068,7 +1069,7 @@
         '십의 자리 ' + t + ' × ' + b + '에 받아올림을 더해 계산해요.',
         a + ' × ' + b + ' = ' + (a * b) + '이에요!'
       ];
-      return useVert ? buildBinaryStepCalc('×', a, b, a * b, topic, hints) : buildBinaryCalc('×', a, b, a * b, false, topic, hints);
+      return buildBinaryCalc('×', a, b, a * b, useVert, topic, hints);
     }
 
     /* ---------- 3-2 곱셈 (4종) ---------- */
@@ -1085,7 +1086,7 @@
         '각 자리에 ' + b + '을 올림 없이 차례대로 곱해요.',
         a + ' × ' + b + ' = ' + (a * b) + '이에요!'
       ];
-      return useVert ? buildBinaryStepCalc('×', a, b, a * b, topic, hints) : buildBinaryCalc('×', a, b, a * b, false, topic, hints);
+      return buildBinaryCalc('×', a, b, a * b, useVert, topic, hints);
     }
     if (id === 'g3-mul-3d1d') {
       let a = 247, b = 4;
@@ -1098,7 +1099,7 @@
         '일의 자리 → 십의 자리 → 백의 자리 순서로 ' + b + '을 곱해 올려요.',
         a + ' × ' + b + ' = ' + (a * b) + '이에요!'
       ];
-      return useVert ? buildBinaryStepCalc('×', a, b, a * b, topic, hints) : buildBinaryCalc('×', a, b, a * b, false, topic, hints);
+      return buildBinaryCalc('×', a, b, a * b, useVert, topic, hints);
     }
     if (id === 'g3-mul-2d-tens') {
       let a = 30, b = 70;
@@ -1113,7 +1114,7 @@
         a + ' × ' + Math.floor(b / 10) + ' = ' + (a * Math.floor(b / 10)) + '에 0을 하나 붙여요.',
         a + ' × ' + b + ' = ' + (a * b) + '이에요!'
       ];
-      return useVert ? buildBinaryStepCalc('×', a, b, a * b, topic, hints) : buildBinaryCalc('×', a, b, a * b, false, topic, hints);
+      return buildBinaryCalc('×', a, b, a * b, useVert, topic, hints);
     }
     if (id === 'g3-mul-2d2d') {
       let a = rng.int(12, 89);

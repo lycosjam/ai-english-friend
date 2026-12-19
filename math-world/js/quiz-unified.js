@@ -284,10 +284,15 @@
       ? '<button type="button" class="quiz-stage-tag is-clickable" id="q-stage-tag-btn" title="단계 선택">' + topTagLabel + '</button>'
       : '<span class="quiz-stage-tag">' + topTagLabel + '</span>';
 
-    const modeInfo = detectInputMode(q);
+    const rawModeInfo = detectInputMode(q);
+    const hasCalcSteps = rawModeInfo.mode === 'calc-steps';
+    const useDirectMode = hasCalcSteps && !!opts._useDirectMode;
+    const modeInfo = useDirectMode
+      ? { mode: q.hasRemainderInput ? 'div-rem' : 'keypad', choices: [] }
+      : rawModeInfo;
     const isCalcSteps = modeInfo.mode === 'calc-steps';
     const isDivRem = modeInfo.mode === 'div-rem';
-    const isCalcInlineTyped = q.kind === 'calc' && modeInfo.mode === 'keypad';
+    const isCalcInlineTyped = q.kind === 'calc' && modeInfo.mode === 'keypad' && !useDirectMode;
     const hasChoices = modeInfo.mode === 'choice' || modeInfo.mode === 'compare';
     const hints = (q.kind === 'unit' && Array.isArray(q.hints)) ? q.hints.filter(Boolean).slice(0, 2) : [];
 
@@ -297,6 +302,7 @@
     let stepWrongIdx = -1;
     let stepBusy = false;
     let stepAdvanceTimer = null;
+    let activeScratch = null;
     let qrActive = 'q';
     let qTyped = '';
     let rTyped = '';
@@ -314,11 +320,41 @@
 
     stopAllTts();
 
+    const spAvail = !!(global.MathBank && global.MathBank.scratchpad && typeof global.MathBank.scratchpad.mount === 'function');
+    const spInitiallyOn = spAvail && global.MathBank.scratchpad.isEnabled();
+
     const kindBadge = q.kind === 'unit' ? '📘 단원풀이' : '📜 비석 연산';
-    const visualHTML = isCalcSteps
-      ? renderUnifiedVisual(q, '', false, { activeStep: 0, filled: stepFilled, typed: '', wrongStep: -1, solved: false })
-      : renderUnifiedVisual(q, '', isCalcInlineTyped);
-    const inputAreaHtml = buildInputAreaHTML(modeInfo, q, isCalcInlineTyped);
+    let visualHTML = '';
+    if (isCalcSteps) {
+      visualHTML = renderUnifiedVisual(q, '', false, { activeStep: 0, filled: stepFilled, typed: '', wrongStep: -1, solved: false });
+    } else if (useDirectMode && q.visual && global.MathBank && global.MathBank.visuals && global.MathBank.visuals.render) {
+      if (q.visual.type === 'long-division' && q.visual.spec) {
+        visualHTML = global.MathBank.visuals.render({
+          type: 'long-division',
+          spec: q.visual.spec,
+          compact: true,
+          showBoxes: false
+        });
+      } else if (q.visual.type === 'vertical-steps' && q.visual.spec) {
+        visualHTML = global.MathBank.visuals.render({
+          type: 'vertical-calc',
+          op: q.visual.spec.op,
+          a: q.visual.spec.a,
+          b: q.visual.spec.b,
+          compact: false
+        });
+      } else {
+        visualHTML = renderUnifiedVisual(q, '', false);
+      }
+    } else {
+      visualHTML = renderUnifiedVisual(q, '', isCalcInlineTyped);
+    }
+    const modeToggleHTML = hasCalcSteps
+      ? '<div class="sp-mode-toggle-row"><button type="button" class="sp-mode-toggle-btn" id="mwq-step-mode-toggle">' +
+          (useDirectMode ? '🧩 과정 빈칸' : '📝 바로 답 입력') +
+        '</button></div>'
+      : '';
+    const inputAreaHtml = modeToggleHTML + buildInputAreaHTML(modeInfo, q, isCalcInlineTyped);
 
     root.innerHTML =
       '<div class="w-backdrop" id="quiz-backdrop">' +
@@ -332,6 +368,7 @@
               '<div class="mwq-meta-row">' +
                 '<div class="mwq-meta-left">' + stageTagHtml + '</div>' +
                 '<div class="mwq-meta-tools">' +
+                  (spAvail ? '<button type="button" class="mwq-tool-btn' + (spInitiallyOn ? ' is-hint-active' : '') + '" id="mwq-scratch-btn" aria-pressed="' + (spInitiallyOn ? 'true' : 'false') + '">✏️ 연습장</button>' : '') +
                   (hints.length ? '<button type="button" class="mwq-tool-btn" id="mwq-hint-btn">💡 힌트 0/' + hints.length + '</button>' : '') +
                 '</div>' +
               '</div>' +
@@ -354,6 +391,37 @@
     const cardEl = document.getElementById('q-card');
     const visWrap = document.getElementById('mwq-visual-wrap');
     const fbEl = document.getElementById('q-feedback');
+    const scratchBtn = document.getElementById('mwq-scratch-btn');
+    if (spAvail && cardEl) {
+      activeScratch = global.MathBank.scratchpad.mount({
+        hostEl: cardEl,
+        initialOpen: spInitiallyOn,
+        onOpenChange: function (isOn) {
+          if (scratchBtn) {
+            scratchBtn.classList.toggle('is-hint-active', isOn);
+            scratchBtn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+          }
+        }
+      });
+      if (scratchBtn) {
+        scratchBtn.addEventListener('click', function () {
+          if (activeScratch) activeScratch.toggle();
+        });
+      }
+    }
+
+    const stepModeToggleBtn = document.getElementById('mwq-step-mode-toggle');
+    if (stepModeToggleBtn) {
+      stepModeToggleBtn.addEventListener('click', function () {
+        if (locked) return;
+        cleanup();
+        openUnifiedQuestionModal(Object.assign({}, opts, {
+          alreadyWrong: !firstTry,
+          _useDirectMode: !useDirectMode,
+          _silent: true
+        }));
+      });
+    }
 
     function getPromptSpeechText() {
       if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.getPromptSpeechText === 'function') {
@@ -369,6 +437,10 @@
     }
 
     function cleanup() {
+      if (activeScratch) {
+        try { activeScratch.destroy(); } catch (_) {}
+        activeScratch = null;
+      }
       if (stepAdvanceTimer) {
         clearTimeout(stepAdvanceTimer);
         stepAdvanceTimer = null;
@@ -386,7 +458,7 @@
     }
 
     const st = (WorldApp.state && WorldApp.state.get) ? WorldApp.state.get().settings : {};
-    if (st && st.autoRead && !st.muted) {
+    if (st && st.autoRead && !st.muted && !opts._silent) {
       autoReadTimer = setTimeout(function () {
         autoReadTimer = null;
         speakPromptNow();

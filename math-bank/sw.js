@@ -1,9 +1,12 @@
-const CACHE_NAME = 'math-bank-hub-v42';
+const CACHE_NAME = 'math-bank-hub-v43';
 const APP_SHELL = [
   './',
   './index.html',
   './manifest.webmanifest',
-  './icon.svg'
+  './icon.svg',
+  './css/scratchpad.css',
+  './vendor/perfect-freehand.js',
+  './js/core/scratchpad.js'
 ];
 
 self.addEventListener('install', (event) => {

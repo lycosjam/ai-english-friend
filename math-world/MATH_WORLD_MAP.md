@@ -1,8 +1,8 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
 > **최종 동기화 기준:** 2026-12-19
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v78`
-> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261219e` (`drill-bank.js`, `visuals.js`, `quiz-unified.js`, `visuals-base.css`)
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v79`
+> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261219f` (`perfect-freehand.js`, `scratchpad.js`, `scratchpad.css`, `drill-bank.js`, `quiz-unified.js`)
 
 ---
 
@@ -37,7 +37,7 @@
 | 경로 | 역할 |
 | :--- | :--- |
 | `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 스크립트 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v78'`) |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v79'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
 | `.ai-rules.md` | AI 작업 시 필수 준수 규칙 |
 | `.antigravityignore` | 대용량 데이터·벤더·보호 폴더 제외 규칙 |
@@ -67,7 +67,7 @@
   * `js/quiz-pool-loader.js`: 상식·영단어 정적 JSON 지연 로더 & 메모리 캐시
   * `js/desert-bank.js`: 통합 상식·영단어 출제 엔진
   * `js/quiz.js` (1,291L, 대형): 산/사막 던전 퀴즈 팝업 컨트롤러
-  * `js/quiz-unified.js`: 통합 반응형 문제 모달 어댑터 (`calc-steps` 과정 빈칸 · `div-rem` 몫/나머지 키패드 지원)
+  * `js/quiz-unified.js`: 통합 반응형 문제 모달 어댑터 (`calc-steps` 과정 빈칸/바로 답 전환 · `div-rem` · `✏️ 연습장` 지원)
   * `js/parent-settings-quiz.js`: 사막(10)·축구공(6) 통합 출제 설정 UI
   * `js/parent-settings.js` (1,139L, 대형): 부모 확인 게이트 & 설정 모달 (출제·시간·소리·관리)
 * **영웅 · 장비 자산 (자체 내장 신화 + 마블 확장):**
@@ -120,6 +120,6 @@
 
 * **토큰 절약:** 위에서 `(대형)` 또는 `(초대형)`으로 표시된 1,000줄 이상 파일은 전체 열람 대신 검색 및 필요한 줄 범위만 조회하세요.
 * **캐시 및 문서 갱신:**
-  1. `sw.js`: `math-world-pwa-v78` → 다음 버전 번호로 증가
+  1. `sw.js`: `math-world-pwa-v79` → 다음 버전 번호로 증가
   2. `index.html`: 수정한 CSS/JS 파일의 `?v=YYYYMMDDx` 쿼리 스트링 갱신 (`../math-bank/` 공용 파일 수정 시 `../math-bank/index.html`도 동시 갱신)
   3. 모듈 추가·삭제·구조 변경 시 본 문서(`MATH_WORLD_MAP.md`) 및 하위 앱 문서(`merge-rpg/MERGE_RPG_MAP.md`) 함께 동기화
