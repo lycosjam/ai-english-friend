@@ -16,7 +16,6 @@
 * **공개 인터페이스:** `window.WorldApp.mergeRpg` (`../js/app.js` 및 `../js/parent-settings.js` 직결)
 * **프로필별 저장 키:** `math_world_merge_v1_{pid}`
 * **상위/외부 자산 연동:** `../js/myth-data.js`, `../js/myth-3d.js`, `../js/world/monster-catalog.js` (통합 27종 몬스터), `../vendor/three.module.js`
-* **정리 대기 파일:** `index.html`은 현재 0바이트 빈 파일(단독 실행 미사용, 추후 정리 단계에서 삭제 예정)
 
 ---
 
