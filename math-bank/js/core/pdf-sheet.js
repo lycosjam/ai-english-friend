@@ -452,21 +452,27 @@
 
   function renderDrillPages(roundSet, profile, theme, totalRounds) {
     const qs = roundSet.questions || [];
-    const perPage = 20;
+    const hasTall = qs.some(function (q) { return !!q.drillTall; });
+    const perPage = hasTall ? 12 : 20;
     const chunks = [];
     for (let i = 0; i < qs.length; i += perPage) chunks.push(qs.slice(i, i + perPage));
 
     return chunks.map(function (chunk, pIdx) {
-      const rowsCount = Math.max(4, Math.ceil(chunk.length / 2));
-      const spaciousCls = rowsCount <= 6 ? ' spacious' : '';
+      const colsCount = hasTall ? (chunk.length <= 6 ? 2 : 3) : 2;
+      const rowsCount = hasTall
+        ? Math.max(2, Math.ceil(chunk.length / colsCount))
+        : Math.max(4, Math.ceil(chunk.length / 2));
+      const spaciousCls = (!hasTall && rowsCount <= 6) ? ' spacious' : '';
+      const tallCls = hasTall ? (' is-tall' + (colsCount === 3 ? ' is-cols3' : '')) : '';
       return (
         '<section class="a4-sheet drill-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + (theme.border || '#CBD5E1') + ';">' +
         (pIdx === 0 ? buildHeaderHTML(roundSet, profile, theme, totalRounds) : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>코드: ' + esc(roundSet.seed) + '</span></div>') +
-        '<div class="drill-grid' + spaciousCls + '" style="grid-template-rows:repeat(' + rowsCount + ', minmax(0, 1fr));">' +
+        '<div class="drill-grid' + spaciousCls + tallCls + '" style="grid-template-rows:repeat(' + rowsCount + ', minmax(0, 1fr));">' +
         chunk.map(function (q) {
           const isVert = q.drillStyle === 'vert';
+          const isTallQ = !!q.drillTall;
           return (
-            '<div class="drill-cell' + (isVert ? ' is-vert' : '') + '">' +
+            '<div class="drill-cell' + (isVert ? ' is-vert' : '') + (isTallQ ? ' is-tall' : '') + '">' +
             '<span class="pq-num sm">' + String(q.num).padStart(2, '0') + '</span>' +
             '<div class="drill-body">' + (q.drillHTML || '') + '</div>' +
             '</div>'

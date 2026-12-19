@@ -729,15 +729,29 @@
       const pct = Math.round(((qIdx) / qs.length) * 100);
       const isChoice = q.inputType === 'choice' && Array.isArray(q.choices) && q.choices.length >= 2;
       const isCompare = q.inputType === 'compare';
+      const isCalcSteps = q.inputType === 'calc-steps' && Array.isArray(q.calcSteps) && q.calcSteps.length > 0;
+      const isDivRem = q.inputType === 'div-rem';
       const unitTxt = q.answerUnit || q.unit || '';
       const normA = normalizeAns(q.answer);
       const normUnit = normalizeAns(unitTxt);
       const strippedA = (normUnit && normA.endsWith(normUnit)) ? normA.slice(0, -normUnit.length) : normA;
-      const isPureDigits = !isChoice && !isCompare && (/^\d+$/.test(normA) || /^\d+$/.test(strippedA));
+      const isPureDigits = !isChoice && !isCompare && !isCalcSteps && !isDivRem && (/^\d+$/.test(normA) || /^\d+$/.test(strippedA));
 
-      const visualHTML = (q.visual && MathBank.visuals && MathBank.visuals.render)
-        ? MathBank.visuals.render(q.visual)
-        : (q.drillHTML || '');
+      let stepIdx = 0;
+      const stepFilled = {};
+      let stepWrongIdx = -1;
+      let stepMistakes = 0;
+      let qrActive = 'q';
+      let qTyped = '';
+      let rTyped = '';
+
+      const visualHTML = isCalcSteps && MathBank.problemCard && MathBank.problemCard.renderVisualHTML
+        ? MathBank.problemCard.renderVisualHTML(q, {
+            stepState: { activeStep: 0, filled: stepFilled, typed: '', wrongStep: -1, solved: false }
+          })
+        : ((q.visual && MathBank.visuals && MathBank.visuals.render)
+            ? MathBank.visuals.render(q.visual)
+            : (q.drillHTML || ''));
 
       const conceptHTML = buildConceptHTML(session);
       const hints = (Array.isArray(q.hints) ? q.hints.filter(Boolean) : []).slice(0, 2);
@@ -771,6 +785,43 @@
             }).join('') +
           '</div>' +
           '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn" disabled>정답 확인</button>';
+      } else if (isCalcSteps) {
+        const firstStep = q.calcSteps[0];
+        const okLbl = q.calcSteps.length > 1 ? '다음 칸 ↵' : '정답 확인';
+        inputHTML =
+          '<div class="ia-step-status" id="ia-step-status">과정 1 / ' + q.calcSteps.length + ' · ' + esc(firstStep.label || '빈칸 입력') + '</div>' +
+          '<div class="ia-num-display is-empty tnum" id="ia-num-disp">' +
+            '<span id="ia-num-val">빈칸 입력</span>' +
+          '</div>' +
+          '<div class="ia-keypad" id="ia-keypad">' +
+            ['1','2','3','4','5','6','7','8','9'].map(function (n) {
+              return '<button type="button" class="ia-kp-btn tnum" data-kp="' + n + '">' + n + '</button>';
+            }).join('') +
+            '<button type="button" class="ia-kp-btn is-del" data-kp="del">⌫ 지움</button>' +
+            '<button type="button" class="ia-kp-btn tnum" data-kp="0">0</button>' +
+            '<button type="button" class="ia-kp-btn is-ok" id="ia-kp-ok" data-kp="ok">' + okLbl + '</button>' +
+          '</div>';
+      } else if (isDivRem) {
+        inputHTML =
+          '<div class="ia-qr-bar" id="ia-qr-bar">' +
+            '<button type="button" class="ia-qr-slot is-active" data-qr-slot="q">' +
+              '<span class="ia-qr-lbl">몫</span>' +
+              '<span class="ia-qr-val tnum" id="ia-qr-q">?</span>' +
+            '</button>' +
+            '<span class="ia-qr-dots">…</span>' +
+            '<button type="button" class="ia-qr-slot" data-qr-slot="r">' +
+              '<span class="ia-qr-lbl">나머지</span>' +
+              '<span class="ia-qr-val tnum" id="ia-qr-r">?</span>' +
+            '</button>' +
+          '</div>' +
+          '<div class="ia-keypad" id="ia-keypad">' +
+            ['1','2','3','4','5','6','7','8','9'].map(function (n) {
+              return '<button type="button" class="ia-kp-btn tnum" data-kp="' + n + '">' + n + '</button>';
+            }).join('') +
+            '<button type="button" class="ia-kp-btn is-del" data-kp="del">⌫ 지움</button>' +
+            '<button type="button" class="ia-kp-btn tnum" data-kp="0">0</button>' +
+            '<button type="button" class="ia-kp-btn is-ok" id="ia-kp-ok" data-kp="ok">다음 칸 ↵</button>' +
+          '</div>';
       } else if (isPureDigits) {
         inputHTML =
           '<div class="ia-num-display is-empty tnum" id="ia-num-disp">' +
@@ -838,7 +889,7 @@
                   : '') +
                 '<div class="ia-q-card" id="ia-q-card" role="button" tabindex="0" aria-label="문제 다시 듣기" style="cursor:pointer;touch-action:manipulation;">' +
                   '<div class="ia-q-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
-                  (visualHTML ? '<div class="ia-q-visual">' + visualHTML + '</div>' : '') +
+                  (visualHTML ? '<div class="ia-q-visual" id="ia-q-visual">' + visualHTML + '</div>' : '') +
                 '</div>' +
                 (hints.length
                   ? '<div class="ia-hint-box" id="ia-hint-box" role="button" tabindex="0" aria-label="힌트 다시 듣기" style="display:none;cursor:pointer;touch-action:manipulation;"></div>'
@@ -975,6 +1026,24 @@
           });
           const sb = document.getElementById('ia-submit-btn');
           if (sb) sb.style.display = 'none';
+        } else if (isCalcSteps) {
+          const kp = document.getElementById('ia-keypad');
+          if (kp) kp.style.display = 'none';
+          const stEl = document.getElementById('ia-step-status');
+          if (stEl) stEl.style.display = 'none';
+          const dispEl = document.getElementById('ia-num-disp');
+          if (dispEl) dispEl.style.display = 'none';
+          const visEl = document.getElementById('ia-q-visual');
+          if (visEl && MathBank.problemCard && MathBank.problemCard.renderVisualHTML) {
+            const target = visEl.querySelector('.pc-fit-inner') || visEl;
+            target.innerHTML = MathBank.problemCard.renderVisualHTML(q, {
+              stepState: { activeStep: -1, filled: stepFilled, typed: '', wrongStep: -1, solved: true }
+            });
+          }
+        } else if (isDivRem) {
+          const kp = document.getElementById('ia-keypad');
+          if (kp) kp.style.display = 'none';
+          root.querySelectorAll('[data-qr-slot]').forEach(function (b) { b.disabled = true; });
         } else if (isPureDigits) {
           const kp = document.getElementById('ia-keypad');
           if (kp) kp.style.display = 'none';
@@ -1045,6 +1114,219 @@
             e.preventDefault();
             const nb = document.getElementById('ia-next-btn');
             if (nb) nb.click();
+          }
+        };
+        global.addEventListener('keydown', onKeyDownRef);
+      } else if (isCalcSteps) {
+        const steps = q.calcSteps;
+        const statusEl = document.getElementById('ia-step-status');
+        const disp = document.getElementById('ia-num-disp');
+        const valEl = document.getElementById('ia-num-val');
+        const okBtn = document.getElementById('ia-kp-ok');
+        const kp = document.getElementById('ia-keypad');
+        const visEl = document.getElementById('ia-q-visual');
+        const retryBanner = document.getElementById('ia-retry-banner');
+
+        function refreshStepUI(doFit) {
+          const cur = steps[Math.min(stepIdx, steps.length - 1)];
+          if (statusEl && cur) {
+            statusEl.textContent = '과정 ' + (Math.min(stepIdx, steps.length - 1) + 1) + ' / ' + steps.length + ' · ' + (cur.label || '빈칸 입력');
+          }
+          if (okBtn) {
+            okBtn.textContent = stepIdx < steps.length - 1 ? '다음 칸 ↵' : '정답 확인';
+          }
+          if (disp && valEl) {
+            if (!typed) {
+              disp.classList.add('is-empty');
+              valEl.textContent = '빈칸 입력';
+            } else {
+              disp.classList.remove('is-empty');
+              valEl.textContent = typed;
+            }
+          }
+          if (visEl && MathBank.problemCard && MathBank.problemCard.renderVisualHTML) {
+            const target = visEl.querySelector('.pc-fit-inner') || visEl;
+            target.innerHTML = MathBank.problemCard.renderVisualHTML(q, {
+              stepState: {
+                activeStep: stepIdx,
+                filled: stepFilled,
+                typed: typed,
+                wrongStep: stepWrongIdx,
+                solved: answered
+              }
+            });
+            if (doFit && MathBank.problemCard.scheduleFit) {
+              MathBank.problemCard.scheduleFit(root);
+            }
+          }
+        }
+
+        function handleStepKey(k) {
+          if (answered) return;
+          const cur = steps[stepIdx];
+          if (!cur) return;
+          const maxLen = Math.max(1, Math.min(6, Number(cur.len) ? Number(cur.len) + 1 : 5));
+          if (k === 'del') {
+            typed = typed.slice(0, -1);
+            stepWrongIdx = -1;
+            refreshStepUI(false);
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          } else if (k === 'ok') {
+            if (!typed) return;
+            const okStep = MathBank.problemCard && MathBank.problemCard.isStepAnswerCorrect
+              ? MathBank.problemCard.isStepAnswerCorrect(typed, cur)
+              : (normalizeAns(typed) === normalizeAns(cur.expected));
+            if (okStep) {
+              stepFilled[stepIdx] = cur.display != null ? String(cur.display) : String(cur.expected);
+              stepWrongIdx = -1;
+              typed = '';
+              stepIdx++;
+              if (retryBanner) retryBanner.style.display = 'none';
+              if (stepIdx >= steps.length) {
+                retryUsed = stepMistakes > 0;
+                gradeSubmission(q.answer);
+              } else {
+                if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+                refreshStepUI(true);
+              }
+            } else {
+              stepMistakes++;
+              retryUsed = true;
+              stepWrongIdx = stepIdx;
+              typed = '';
+              if (MathBank.sound && MathBank.sound.playWrong) MathBank.sound.playWrong();
+              if (retryBanner) {
+                retryBanner.textContent = cur.hint || '이 빈칸을 다시 계산해 볼까요?';
+                retryBanner.style.display = 'block';
+                retryBanner.classList.remove('is-shake');
+                void retryBanner.offsetWidth;
+                retryBanner.classList.add('is-shake');
+              }
+              refreshStepUI(false);
+            }
+          } else if (/^\d$/.test(k) && typed.length < maxLen) {
+            typed += k;
+            stepWrongIdx = -1;
+            refreshStepUI(false);
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          }
+        }
+
+        kp.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-kp]');
+          if (!btn || answered) return;
+          handleStepKey(btn.getAttribute('data-kp'));
+        });
+        onKeyDownRef = function (e) {
+          if (answered) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const nb = document.getElementById('ia-next-btn');
+              if (nb) nb.click();
+            }
+            return;
+          }
+          if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleStepKey(e.key); }
+          else if (e.key === 'Backspace') { e.preventDefault(); handleStepKey('del'); }
+          else if (e.key === 'Enter') { e.preventDefault(); handleStepKey('ok'); }
+        };
+        global.addEventListener('keydown', onKeyDownRef);
+      } else if (isDivRem) {
+        const qrBar = document.getElementById('ia-qr-bar');
+        const qValEl = document.getElementById('ia-qr-q');
+        const rValEl = document.getElementById('ia-qr-r');
+        const okBtn = document.getElementById('ia-kp-ok');
+        const kp = document.getElementById('ia-keypad');
+
+        function refreshQR() {
+          if (qValEl) qValEl.textContent = qTyped || '?';
+          if (rValEl) rValEl.textContent = rTyped || '?';
+          if (qrBar) {
+            qrBar.querySelectorAll('[data-qr-slot]').forEach(function (b) {
+              const s = b.getAttribute('data-qr-slot');
+              b.classList.toggle('is-active', s === qrActive);
+              b.classList.toggle('is-filled', s === 'q' ? !!qTyped : !!rTyped);
+            });
+          }
+          if (okBtn) {
+            okBtn.textContent = (qTyped && rTyped) ? '정답 확인' : (qrActive === 'q' ? '다음 칸 ↵' : '정답 확인');
+          }
+        }
+
+        resetInputForRetry = function () {
+          qTyped = '';
+          rTyped = '';
+          qrActive = 'q';
+          refreshQR();
+        };
+
+        if (qrBar) {
+          qrBar.addEventListener('click', function (e) {
+            if (answered) return;
+            const slotBtn = e.target.closest('[data-qr-slot]');
+            if (!slotBtn) return;
+            qrActive = slotBtn.getAttribute('data-qr-slot') === 'r' ? 'r' : 'q';
+            refreshQR();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          });
+        }
+
+        function handleQRKey(k) {
+          if (answered) return;
+          if (k === 'del') {
+            if (qrActive === 'r') {
+              if (rTyped) rTyped = rTyped.slice(0, -1);
+              else qrActive = 'q';
+            } else {
+              qTyped = qTyped.slice(0, -1);
+            }
+            refreshQR();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          } else if (k === 'ok') {
+            if (qTyped && !rTyped) {
+              qrActive = 'r';
+              refreshQR();
+              if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+            } else if (!qTyped && rTyped) {
+              qrActive = 'q';
+              refreshQR();
+            } else if (qTyped && rTyped) {
+              gradeSubmission(qTyped + '…' + rTyped);
+            }
+          } else if (/^\d$/.test(k)) {
+            if (qrActive === 'q' && qTyped.length < 4) {
+              qTyped += k;
+              refreshQR();
+              if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+            } else if (qrActive === 'r' && rTyped.length < 2) {
+              rTyped += k;
+              refreshQR();
+              if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+            }
+          }
+        }
+
+        kp.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-kp]');
+          if (!btn || answered) return;
+          handleQRKey(btn.getAttribute('data-kp'));
+        });
+        onKeyDownRef = function (e) {
+          if (answered) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const nb = document.getElementById('ia-next-btn');
+              if (nb) nb.click();
+            }
+            return;
+          }
+          if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleQRKey(e.key); }
+          else if (e.key === 'Backspace') { e.preventDefault(); handleQRKey('del'); }
+          else if (e.key === 'Enter') { e.preventDefault(); handleQRKey('ok'); }
+          else if (e.key === 'Tab' || e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            qrActive = qrActive === 'q' ? 'r' : 'q';
+            refreshQR();
           }
         };
         global.addEventListener('keydown', onKeyDownRef);

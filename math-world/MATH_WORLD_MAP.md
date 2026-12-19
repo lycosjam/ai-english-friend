@@ -1,8 +1,8 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
 > **최종 동기화 기준:** 2026-12-19
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v76`
-> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261219c` (`speech.js`, `firebase-sync.js`, `marvel-3d.js`, `world3d.js`, `merge-launcher.js`)
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v77`
+> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261219d` (`drill-bank.js`, `visuals.js`, `problem-card.js`, `speech.js`, `stages.js`, `quiz-unified.js`, 관련 CSS)
 
 ---
 
@@ -37,7 +37,7 @@
 | 경로 | 역할 |
 | :--- | :--- |
 | `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 스크립트 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v76'`) |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v77'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
 | `.ai-rules.md` | AI 작업 시 필수 준수 규칙 |
 | `.antigravityignore` | 대용량 데이터·벤더·보호 폴더 제외 규칙 |
@@ -62,12 +62,12 @@
   * `js/app.js` (2,060L, 대형): 메인 컨트롤러
   * `js/back-nav.js`: 모바일/브라우저 뒤로가기 통합 핸들러
 * **문제은행 · 퀴즈 · 부모 설정:**
+  * `js/stages.js`: 산 던전 연산/단원 비율·복수 연산단계 출제 (1·2·3학년) 및 타임어택
   * `js/bank-bridge.js`: `../math-bank/` 멀티 가족 연동 브리지 (고속 `interopConfig` 수신, 결과 분리 전송)
-  * `js/stages.js`: 산 던전 연산/단원 비율·복수 연산단계 출제 및 타임어택
   * `js/quiz-pool-loader.js`: 상식·영단어 정적 JSON 지연 로더 & 메모리 캐시
   * `js/desert-bank.js`: 통합 상식·영단어 출제 엔진
-  * `js/quiz.js` (1,406L, 대형): 산/사막 던전 퀴즈 팝업 컨트롤러
-  * `js/quiz-unified.js`: 통합 반응형 문제 모달 어댑터
+  * `js/quiz.js` (1,291L, 대형): 산/사막 던전 퀴즈 팝업 컨트롤러
+  * `js/quiz-unified.js`: 통합 반응형 문제 모달 어댑터 (`calc-steps` 과정 빈칸 · `div-rem` 몫/나머지 키패드 지원)
   * `js/parent-settings-quiz.js`: 사막(10)·축구공(6) 통합 출제 설정 UI
   * `js/parent-settings.js` (1,139L, 대형): 부모 확인 게이트 & 설정 모달 (출제·시간·소리·관리)
 * **영웅 · 장비 자산 (자체 내장 신화 + 마블 확장):**
@@ -120,6 +120,6 @@
 
 * **토큰 절약:** 위에서 `(대형)` 또는 `(초대형)`으로 표시된 1,000줄 이상 파일은 전체 열람 대신 검색 및 필요한 줄 범위만 조회하세요.
 * **캐시 및 문서 갱신:**
-  1. `sw.js`: `math-world-pwa-v76` → 다음 버전 번호로 증가
+  1. `sw.js`: `math-world-pwa-v77` → 다음 버전 번호로 증가
   2. `index.html`: 수정한 CSS/JS 파일의 `?v=YYYYMMDDx` 쿼리 스트링 갱신 (`../math-bank/` 공용 파일 수정 시 `../math-bank/index.html`도 동시 갱신)
   3. 모듈 추가·삭제·구조 변경 시 본 문서(`MATH_WORLD_MAP.md`) 및 하위 앱 문서(`merge-rpg/MERGE_RPG_MAP.md`) 함께 동기화

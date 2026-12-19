@@ -202,6 +202,242 @@
   background: #FAFBFD;
 }
 
+/* ---------- 3학년 세로셈 과정 빈칸 (.vis-vsteps) & 세로 나눗셈 (.vis-ldiv) ---------- */
+.vis-vsteps {
+  display: inline-grid;
+  grid-template-columns: 30px repeat(var(--vs-cols, 3), minmax(36px, 44px));
+  align-items: center;
+  justify-items: center;
+  row-gap: 5px;
+  column-gap: 5px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 2px solid #CBD5E1;
+  font-size: clamp(22px, 4vmin, 30px);
+  font-weight: 900;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
+.vis-vsteps.is-compact {
+  grid-template-columns: 18px repeat(var(--vs-cols, 3), minmax(20px, 24px));
+  padding: 2px 4px;
+  border: none;
+  background: transparent;
+  font-size: 13pt;
+  row-gap: 3px;
+  column-gap: 3px;
+}
+.vs-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 1.18em;
+}
+.vs-op.is-sym { color: #2563EB; }
+.vs-carry-row { min-height: 18px; }
+.vs-carry-tag {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 900;
+  padding: 1px 5px;
+  border-radius: 999px;
+  line-height: 1.2;
+}
+.vs-carry-tag.is-carry { background: #FEF3C7; color: #B45309; border: 1px solid #F59E0B; }
+.vs-carry-tag.is-borrow { background: #FEE2E2; color: #B91C1C; border: 1px solid #EF4444; }
+.vs-bar {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 3px;
+  border-radius: 2px;
+  background: #1E293B;
+  margin: 2px 0;
+}
+.vis-vsteps.is-compact .vs-bar { height: 1.8px; margin: 1px 0; }
+.vs-span-row {
+  display: flex;
+  align-items: center;
+  justify-content: stretch;
+  width: 100%;
+}
+.vs-ghost-zero {
+  font-size: 0.8em;
+  color: #94A3B8;
+  font-weight: 800;
+}
+
+.vs-box {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-width: 34px;
+  height: 38px;
+  border-radius: 9px;
+  font-size: 0.92em;
+  font-weight: 900;
+  letter-spacing: 0.06em;
+  transition: border-color 0.14s ease, background 0.14s ease;
+}
+.vs-box.is-pending {
+  border: 1.8px dashed #CBD5E1;
+  background: #F8FAFC;
+  color: transparent;
+}
+.vs-box.is-active {
+  border: 2.5px solid #2563EB;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+.vs-box.is-active.is-filled {
+  background: #DBEAFE;
+  color: #0F172A;
+}
+.vs-box.is-active.is-wrong {
+  border-color: #DC2626;
+  background: #FEE2E2;
+  color: #991B1B;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.16);
+}
+.vs-box.is-done {
+  border: 1.8px solid #86EFAC;
+  background: #F0FDF4;
+  color: #166534;
+}
+.vs-box.is-print {
+  min-width: 18px;
+  height: 20px;
+  border-radius: 3px;
+  border: 1.25px solid #475569;
+  background: #FFFFFF;
+}
+
+.vis-ldiv {
+  display: inline-grid;
+  grid-template-columns: auto repeat(var(--ld-cols, 2), minmax(36px, 44px));
+  align-items: center;
+  justify-items: center;
+  row-gap: 4px;
+  column-gap: 4px;
+  padding: 12px 18px;
+  border-radius: 14px;
+  background: #FFFFFF;
+  border: 2px solid #CBD5E1;
+  font-size: clamp(20px, 3.6vmin, 27px);
+  font-weight: 900;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
+.vis-ldiv.is-compact {
+  grid-template-columns: auto repeat(var(--ld-cols, 2), minmax(20px, 23px));
+  padding: 1px 4px;
+  border: none;
+  background: transparent;
+  font-size: 12pt;
+  row-gap: 2.5px;
+  column-gap: 2.5px;
+}
+.ld-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 1.2em;
+}
+.ld-divisor-cell {
+  justify-content: flex-end;
+  gap: 2px;
+  padding-right: 4px;
+  white-space: nowrap;
+}
+.ld-div-num { color: #1D4ED8; }
+.ld-curve {
+  font-size: 1.28em;
+  line-height: 0.9;
+  color: #1E293B;
+  font-weight: 700;
+  transform: translateY(-1px);
+}
+.ld-dividend-cell {
+  border-top: 2.8px solid #1E293B;
+  padding-top: 3px;
+}
+.vis-ldiv.is-compact .ld-dividend-cell {
+  border-top-width: 1.8px;
+  padding-top: 1px;
+}
+.ld-bar {
+  width: 100%;
+  height: 2.4px;
+  border-radius: 2px;
+  background: #1E293B;
+  margin: 1px 0;
+}
+.vis-ldiv.is-compact .ld-bar { height: 1.4px; margin: 0.5px 0; }
+.ld-span-row {
+  display: flex;
+  align-items: center;
+  justify-content: stretch;
+  width: 100%;
+}
+.vis-ldiv.is-compact .vs-box.is-print {
+  height: 19px;
+}
+
+/* ---------- 분수 스택 표기 (.mb-frac) & 비교 동그라미 ---------- */
+.mb-frac-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  vertical-align: middle;
+  margin: 0 2px;
+}
+.mb-frac-w {
+  font-size: 1.12em;
+  font-weight: 900;
+  line-height: 1;
+}
+.mb-frac {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  vertical-align: middle;
+  line-height: 1.05;
+  font-size: 0.84em;
+  font-weight: 900;
+  min-width: 1.25em;
+}
+.mb-frac-n {
+  padding: 0 3px 1.5px;
+  border-bottom: 1.9px solid currentColor;
+  width: 100%;
+  text-align: center;
+}
+.mb-frac-d {
+  padding: 1.5px 3px 0;
+  text-align: center;
+}
+.inline-circle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.5em;
+  height: 1.5em;
+  border-radius: 999px;
+  border: 2px dashed #3B82F6;
+  background: #EFF6FF;
+  color: #2563EB;
+  font-size: 0.9em;
+  vertical-align: middle;
+  margin: 0 6px;
+}
+
 /* ---------- 초등 1학년 전용 SVG 도판 스타일 (.g1-*) ---------- */
 .g1-box { display: flex; justify-content: center; align-items: center; width: 100%; overflow: hidden; }
 .g1-svg { display: block; max-width: 100%; height: auto; }

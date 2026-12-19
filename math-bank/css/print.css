@@ -710,6 +710,39 @@
 .drill-grid.spacious .drill-cell .vis-vmul.is-compact {
   padding-bottom: 9mm;
 }
+.drill-grid.is-tall.is-cols3 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  column-gap: 4mm;
+}
+.drill-cell.is-tall {
+  align-items: flex-start;
+  padding-top: 2mm;
+}
+.drill-cell.is-tall .drill-body {
+  justify-content: center;
+  padding-left: 0;
+  font-size: 12.5pt;
+}
+.drill-blank.sm {
+  width: 11mm;
+  height: 7mm;
+  margin-left: 2px;
+}
+.drill-qr-lbl {
+  font-size: 10pt;
+  font-weight: 800;
+  color: #475569;
+  margin-left: 2px;
+}
+.drill-cmp-circle {
+  display: inline-block;
+  width: 8mm;
+  height: 8mm;
+  border-radius: 999px;
+  border: 1.5px solid #475569;
+  background: #FFFFFF;
+  margin: 0 4px;
+}
 
 /* ---------- 푸터 ---------- */
 .p-footer {

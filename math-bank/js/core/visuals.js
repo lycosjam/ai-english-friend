@@ -1252,6 +1252,204 @@
     );
   }
 
+  /* ---------- 37. 3학년 세로셈 과정 빈칸 (덧·뺄·곱 1자리씩 / 2행 부분곱) ---------- */
+  function renderStepBoxHTML(stepIdx, step, compact, st, extraCls) {
+    const cls = ['vs-box'];
+    if (extraCls) cls.push(extraCls);
+    if (compact) {
+      cls.push('is-print');
+      return '<span class="' + cls.join(' ') + '"></span>';
+    }
+    const filled = (st && st.filled) ? st.filled : {};
+    const solved = !!(st && st.solved);
+    const activeStep = (st && st.activeStep != null) ? Number(st.activeStep) : 0;
+    const wrongStep = (st && st.wrongStep != null) ? Number(st.wrongStep) : -1;
+    const typed = (st && st.typed != null) ? String(st.typed) : '';
+
+    if (solved || filled[stepIdx] != null) {
+      cls.push('is-done');
+      const val = filled[stepIdx] != null ? filled[stepIdx] : (step.display != null ? step.display : step.expected);
+      return '<span class="' + cls.join(' ') + '">' + esc(val) + '</span>';
+    }
+    if (stepIdx === activeStep) {
+      cls.push('is-active');
+      if (typed) cls.push('is-filled');
+      if (wrongStep === stepIdx) cls.push('is-wrong');
+      return '<span class="' + cls.join(' ') + '">' + esc(typed || '?') + '</span>';
+    }
+    cls.push('is-pending');
+    return '<span class="' + cls.join(' ') + '"></span>';
+  }
+
+  function renderVerticalSteps(v) {
+    const spec = v && v.spec;
+    if (!spec) return '';
+    const compact = !!v.compact;
+    const st = v.stepState || null;
+    const cols = Math.max(2, Number(spec.cols) || 3);
+    const aStr = String(spec.a);
+    const bStr = String(spec.b);
+    const aPad = cols - aStr.length;
+    const bPad = cols - bStr.length;
+
+    let html = '<div class="vis-vsteps' + (compact ? ' is-compact' : '') + (spec.mode === 'mul-2row' ? ' is-mul2' : '') + '" style="--vs-cols:' + cols + ';">';
+
+    if (spec.mode === 'digit') {
+      const filled = (st && st.filled) ? st.filled : {};
+      const solved = !!(st && st.solved);
+      // 받아올림 / 받아내림 보조 표시 (해당 자리 완료 시 다음 자리에만 노출)
+      if (!compact) {
+        const carryAt = {};
+        const borrowAt = {};
+        (spec.steps || []).forEach(function (step, i) {
+          if (solved || filled[i] != null) {
+            const targetCol = step.col - 1;
+            if (targetCol >= 0) {
+              if (step.carryOut > 0) carryAt[targetCol] = step.carryOut;
+              if (step.borrowOut > 0) borrowAt[targetCol] = true;
+            }
+          }
+        });
+        const hasMark = Object.keys(carryAt).length > 0 || Object.keys(borrowAt).length > 0;
+        if (hasMark) {
+          html += '<span class="vs-cell vs-op"></span>';
+          for (let c = 0; c < cols; c++) {
+            if (carryAt[c]) {
+              html += '<span class="vs-cell vs-carry-row"><span class="vs-carry-tag is-carry">+' + carryAt[c] + '</span></span>';
+            } else if (borrowAt[c]) {
+              html += '<span class="vs-cell vs-carry-row"><span class="vs-carry-tag is-borrow">−1</span></span>';
+            } else {
+              html += '<span class="vs-cell vs-carry-row"></span>';
+            }
+          }
+        }
+      }
+
+      // 첫째 수
+      html += '<span class="vs-cell vs-op"></span>';
+      for (let c = 0; c < cols; c++) {
+        const ch = c >= aPad ? aStr[c - aPad] : '';
+        html += '<span class="vs-cell vs-digit">' + esc(ch) + '</span>';
+      }
+
+      // 연산자 + 둘째 수
+      html += '<span class="vs-cell vs-op is-sym">' + esc(spec.op || '+') + '</span>';
+      for (let c = 0; c < cols; c++) {
+        const ch = c >= bPad ? bStr[c - bPad] : '';
+        html += '<span class="vs-cell vs-digit">' + esc(ch) + '</span>';
+      }
+
+      // 가로줄
+      html += '<div class="vs-bar"></div>';
+
+      // 정답 자리별 빈칸
+      const stepByCol = {};
+      (spec.steps || []).forEach(function (step, i) {
+        stepByCol[step.col] = { step: step, idx: i };
+      });
+      html += '<span class="vs-cell vs-op"></span>';
+      for (let c = 0; c < cols; c++) {
+        if (stepByCol[c]) {
+          html += '<span class="vs-cell vs-ans-cell">' + renderStepBoxHTML(stepByCol[c].idx, stepByCol[c].step, compact, st, 'is-digit') + '</span>';
+        } else {
+          html += '<span class="vs-cell"></span>';
+        }
+      }
+    } else {
+      // mul-2row (두 자리 × 두 자리 부분곱)
+      const p1 = spec.steps[0];
+      const p2 = spec.steps[1];
+      const sum = spec.steps[2];
+
+      html += '<span class="vs-cell vs-op"></span>';
+      for (let c = 0; c < cols; c++) {
+        const ch = c >= aPad ? aStr[c - aPad] : '';
+        html += '<span class="vs-cell vs-digit">' + esc(ch) + '</span>';
+      }
+      html += '<span class="vs-cell vs-op is-sym">×</span>';
+      for (let c = 0; c < cols; c++) {
+        const ch = c >= bPad ? bStr[c - bPad] : '';
+        html += '<span class="vs-cell vs-digit">' + esc(ch) + '</span>';
+      }
+      html += '<div class="vs-bar"></div>';
+
+      // 부분곱 1 (일의 자리 곱)
+      const p1Span = Math.min(cols, Math.max(2, Number(p1.len) || 2));
+      const p1Start = cols + 2 - p1Span;
+      html += '<div class="vs-span-row" style="grid-column:' + p1Start + ' / span ' + p1Span + ';">' +
+        renderStepBoxHTML(0, p1, compact, st, 'is-wide') + '</div>';
+
+      // 부분곱 2 (십의 자리 곱, 오른쪽 한 칸 밀림)
+      const p2Span = Math.min(cols - 1, Math.max(2, Number(p2.len) || 2));
+      const p2Start = cols + 1 - p2Span;
+      html += '<div class="vs-span-row" style="grid-column:' + p2Start + ' / span ' + p2Span + ';">' +
+        renderStepBoxHTML(1, p2, compact, st, 'is-wide') + '</div>';
+      html += '<span class="vs-cell vs-ghost-zero" style="grid-column:' + (cols + 1) + ';">' + (compact ? '' : '0') + '</span>';
+
+      html += '<div class="vs-bar"></div>';
+
+      // 합계
+      const sSpan = Math.min(cols, Math.max(2, Number(sum.len) || 3));
+      const sStart = cols + 2 - sSpan;
+      html += '<div class="vs-span-row" style="grid-column:' + sStart + ' / span ' + sSpan + ';">' +
+        renderStepBoxHTML(2, sum, compact, st, 'is-wide is-total') + '</div>';
+    }
+
+    html += '</div>';
+    return html;
+  }
+
+  /* ---------- 38. 3학년 세로 나눗셈 과정 빈칸 ---------- */
+  function renderLongDivision(v) {
+    const spec = v && v.spec;
+    if (!spec) return '';
+    const compact = !!v.compact;
+    const st = v.stepState || null;
+    const digits = spec.digits || [];
+    const n = Math.max(2, digits.length);
+    const qCols = spec.quotientCols || [];
+    const steps = spec.steps || [];
+    const rows = spec.rows || [];
+
+    let html = '<div class="vis-ldiv' + (compact ? ' is-compact' : '') + '" style="--ld-cols:' + n + ';">';
+
+    // 1행: 몫
+    html += '<span class="ld-cell ld-div-spacer"></span>';
+    for (let c = 0; c < n; c++) {
+      const sIdx = qCols[c];
+      if (sIdx != null && steps[sIdx]) {
+        html += '<span class="ld-cell ld-q-cell">' + renderStepBoxHTML(sIdx, steps[sIdx], compact, st, 'is-ld-q') + '</span>';
+      } else {
+        html += '<span class="ld-cell"></span>';
+      }
+    }
+
+    // 2행: 나누는 수 ) 피제수
+    html += '<span class="ld-cell ld-divisor-cell"><span class="ld-div-num">' + esc(spec.divisor) + '</span><span class="ld-curve">)</span></span>';
+    for (let c = 0; c < n; c++) {
+      html += '<span class="ld-cell ld-dividend-cell">' + esc(digits[c]) + '</span>';
+    }
+
+    // 과정 행 (곱한 수 / 가로줄 / 빼고 내린 수 / 나머지)
+    rows.forEach(function (row) {
+      if (row.kind === 'bar') {
+        const start = Number(row.startCol) + 2;
+        const end = Number(row.endCol) + 3;
+        html += '<div class="ld-bar" style="grid-column:' + start + ' / ' + end + ';"></div>';
+      } else if (row.stepIdx != null && steps[row.stepIdx]) {
+        const span = Math.max(1, Number(row.span) || 1);
+        const start = Number(row.endCol) - span + 2;
+        const kindCls = row.kind === 'rem' ? 'is-ld-rem' : (row.kind === 'bring' ? 'is-ld-bring' : 'is-ld-prod');
+        html += '<div class="ld-span-row ' + kindCls + '" style="grid-column:' + start + ' / span ' + span + ';">' +
+          renderStepBoxHTML(row.stepIdx, steps[row.stepIdx], compact, st, span > 1 ? 'is-ld-wide' : 'is-ld-single') +
+        '</div>';
+      }
+    });
+
+    html += '</div>';
+    return html;
+  }
+
   /* ---------- 레지스트리 등록 ---------- */
   registry['base10-4digit'] = renderBase10_4D;
   registry['coin-bill-set'] = renderCoinBillSet;
@@ -1263,6 +1461,8 @@
   registry['mul-array'] = renderMulArray;
   registry['vertical-mul'] = renderVerticalMul;
   registry['vertical-calc'] = renderVerticalCalc;
+  registry['vertical-steps'] = renderVerticalSteps;
+  registry['long-division'] = renderLongDivision;
   registry['mul-table-grid'] = renderMulTableGrid;
   registry['compare-box'] = renderCompareBox;
   registry['interval-line'] = renderIntervalLine;

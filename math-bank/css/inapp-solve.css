@@ -567,6 +567,69 @@ html.ia-fs-open body {
   color: var(--ink-500);
 }
 
+.ia-step-status {
+  font-size: 13px;
+  font-weight: 800;
+  color: #1D4ED8;
+  background: #EFF6FF;
+  border: 1.5px solid #BFDBFE;
+  border-radius: 10px;
+  padding: 5px 10px;
+  text-align: center;
+}
+
+.ia-qr-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.ia-qr-slot {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 2px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #64748B;
+  cursor: pointer;
+}
+
+.ia-qr-slot.is-active {
+  border-color: #2563EB;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.ia-qr-slot.is-filled .ia-qr-val {
+  color: #0F172A;
+}
+
+.ia-qr-lbl {
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.ia-qr-val {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+
+.ia-qr-dots {
+  font-size: 22px;
+  font-weight: 900;
+  color: #64748B;
+}
+
 .ia-keypad {
   display: grid;
   grid-template-columns: repeat(3, 1fr);

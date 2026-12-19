@@ -53,6 +53,36 @@
     { topicId: 'g2-mul-box',     name: '곱셈구구 □찾기', supportsVert: false }
   ];
 
+  const G3_RAW = [
+    // 3-1 덧셈 · 뺄셈 (7)
+    { topicId: 'g3-add-3d-nc',   name: '세 자리 + 세 자리(무)', supportsVert: true },
+    { topicId: 'g3-add-3d-c1',   name: '세 자리 + 세 자리(올림1)', supportsVert: true },
+    { topicId: 'g3-add-3d-c',    name: '세 자리 + 세 자리(올림2·3)', supportsVert: true },
+    { topicId: 'g3-sub-3d-nc',   name: '세 자리 − 세 자리(무)', supportsVert: true },
+    { topicId: 'g3-sub-3d-b1',   name: '세 자리 − 세 자리(내림1)', supportsVert: true },
+    { topicId: 'g3-sub-3d-b',    name: '세 자리 − 세 자리(내림2)', supportsVert: true },
+    { topicId: 'g3-three-3d',    name: '세 자리 세 수의 계산', supportsVert: false },
+    // 3-1 나눗셈 · 곱셈 (5)
+    { topicId: 'g3-div-basic',   name: '곱셈구구 나눗셈', supportsVert: false },
+    { topicId: 'g3-div-box',     name: '나눗셈 □찾기', supportsVert: false },
+    { topicId: 'g3-mul-tens',    name: '몇십 × 몇', supportsVert: true },
+    { topicId: 'g3-mul-2d1d-nc', name: '두 자리 × 한 자리(무)', supportsVert: true },
+    { topicId: 'g3-mul-2d1d-c',  name: '두 자리 × 한 자리(올림)', supportsVert: true },
+    // 3-2 곱셈 (4)
+    { topicId: 'g3-mul-3d1d-nc', name: '세 자리 × 한 자리(무)', supportsVert: true },
+    { topicId: 'g3-mul-3d1d',    name: '세 자리 × 한 자리(올림)', supportsVert: true },
+    { topicId: 'g3-mul-2d-tens', name: '몇십×몇십 · 두×몇십', supportsVert: true },
+    { topicId: 'g3-mul-2d2d',    name: '두 자리 × 두 자리', supportsVert: true },
+    // 3-2 나눗셈 (4)
+    { topicId: 'g3-div-2d1d-nc', name: '두 자리 ÷ 한 자리(무)', supportsVert: true },
+    { topicId: 'g3-div-2d1d',    name: '두 자리 ÷ 한 자리(내림)', supportsVert: true },
+    { topicId: 'g3-div-2d1d-rem',name: '두 자리 ÷ 한 자리(나머지)', supportsVert: true },
+    { topicId: 'g3-div-3d1d',    name: '세 자리 ÷ 한 자리', supportsVert: true },
+    // 3-2 분수 (2)
+    { topicId: 'g3-frac-unit',   name: '자연수의 단위분수', supportsVert: false },
+    { topicId: 'g3-frac-cmp',    name: '가분수·대분수 크기비교', supportsVert: false }
+  ];
+
   function expandStages(grade, rawList) {
     const out = [];
     rawList.forEach(function (item) {
@@ -78,11 +108,13 @@
 
   const STAGES_BY_GRADE = {
     1: expandStages(1, G1_RAW),
-    2: expandStages(2, G2_RAW)
+    2: expandStages(2, G2_RAW),
+    3: expandStages(3, G3_RAW)
   };
 
   function getStages(grade) {
-    return STAGES_BY_GRADE[Number(grade) >= 2 ? 2 : 1];
+    const g = Math.max(1, Math.min(3, Number(grade) || 1));
+    return STAGES_BY_GRADE[g];
   }
 
   function getStage(grade, stageIndex) {
@@ -213,7 +245,7 @@
     const rawCount = opts.count != null ? Math.floor(Number(opts.count)) : 7;
     const qCount = Math.max(0, Math.min(20, Number.isFinite(rawCount) ? rawCount : 7));
     const grade = Math.max(1, Math.min(3, Number(opts.bankGrade || opts.grade || 1)));
-    const stage = getStage(grade >= 2 ? 2 : 1, opts.stageIndex || 0);
+    const stage = getStage(grade, opts.stageIndex || 0);
     const seed = makeFreshSeed(grade, 0);
 
     if (qCount === 0) {
@@ -244,11 +276,11 @@
           seed: (pack && pack.seed) || seed
         };
       }).catch(function () {
-        return generateCalcQuestions(grade >= 2 ? 2 : 1, opts.stageIndex || 0, qCount);
+        return generateCalcQuestions(grade, opts.stageIndex || 0, qCount);
       });
     }
 
-    return Promise.resolve(generateCalcQuestions(grade >= 2 ? 2 : 1, opts.stageIndex || 0, qCount));
+    return Promise.resolve(generateCalcQuestions(grade, opts.stageIndex || 0, qCount));
   }
 
   function buildFallbackUnitQuestions(grade, count) {

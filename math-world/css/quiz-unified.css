@@ -270,6 +270,69 @@
   color: #475569;
 }
 
+.mwq-step-status {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: #1D4ED8;
+  background: #EFF6FF;
+  border: 1.5px solid #BFDBFE;
+  border-radius: 10px;
+  padding: 5px 10px;
+  text-align: center;
+}
+
+.mwq-qr-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.mwq-qr-slot {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 6px 10px;
+  border-radius: 12px;
+  border: 2px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #64748B;
+  cursor: pointer;
+}
+
+.mwq-qr-slot.is-active {
+  border-color: #2563EB;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+
+.mwq-qr-slot.is-filled .mwq-qr-val {
+  color: #0F172A;
+}
+
+.mwq-qr-lbl {
+  font-size: 11px;
+  font-weight: 800;
+}
+
+.mwq-qr-val {
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+
+.mwq-qr-dots {
+  font-size: 21px;
+  font-weight: 900;
+  color: #64748B;
+}
+
 .mwq-keypad {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

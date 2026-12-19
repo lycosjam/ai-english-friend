@@ -31,10 +31,55 @@
       .trim();
   }
 
+  function parseDivRem(raw) {
+    const s = String(raw == null ? '' : raw).replace(/\s+/g, '').trim();
+    if (!s) return null;
+    let m = /^몫?(\d+)(?:,나머지|나머지|,|…|\.\.\.)(\d+)$/.exec(s);
+    if (m) return { q: Number(m[1]), r: Number(m[2]) };
+    m = /^(\d+)\s+(\d+)$/.exec(String(raw == null ? '' : raw).trim());
+    if (m) return { q: Number(m[1]), r: Number(m[2]) };
+    if (/^\d+$/.test(s)) return { q: Number(s), r: null };
+    return null;
+  }
+
+  function isStepAnswerCorrect(typed, step) {
+    if (!step) return false;
+    const t = String(typed == null ? '' : typed).replace(/\s+/g, '').trim();
+    if (!t) return false;
+    const cands = [];
+    if (step.expected != null) cands.push(String(step.expected).replace(/\s+/g, '').trim());
+    if (Array.isArray(step.accept)) {
+      step.accept.forEach(function (a) {
+        if (a != null) cands.push(String(a).replace(/\s+/g, '').trim());
+      });
+    }
+    for (let i = 0; i < cands.length; i++) {
+      const c = cands[i];
+      if (!c) continue;
+      if (t === c) return true;
+      if (Number(step.len) !== 1 && /^\d+$/.test(t) && /^\d+$/.test(c) && Number(t) === Number(c)) {
+        return true;
+      }
+    }
+    return false;
+  }
+
   function isCorrectAnswer(userAns, q) {
     if (!q) return false;
     const u = normalizeAns(userAns);
     if (!u) return false;
+
+    if (q.inputType === 'div-rem' || (q.expectedQuotient != null && q.expectedRemainder != null)) {
+      const parsed = parseDivRem(userAns);
+      if (!parsed) return false;
+      const eq = Number(q.expectedQuotient);
+      const er = Number(q.expectedRemainder);
+      if (parsed.r == null) {
+        return er === 0 && parsed.q === eq;
+      }
+      return parsed.q === eq && parsed.r === er;
+    }
+
     const a1 = normalizeAns(q.answer);
     const a2 = normalizeAns(q.answerDisplay);
     if (u === a1 || (a2 && u === a2)) return true;
@@ -143,6 +188,14 @@
           if (renderedV) return renderedV;
         } catch (_) {}
       }
+    }
+
+    if (v && (v.type === 'vertical-steps' || v.type === 'long-division') && MathBank.visuals && typeof MathBank.visuals.render === 'function') {
+      try {
+        const mergedStep = Object.assign({}, v, { stepState: opts.stepState || v.stepState || null });
+        const renderedStep = MathBank.visuals.render(mergedStep);
+        if (renderedStep && String(renderedStep).trim()) return renderedStep;
+      } catch (_) {}
     }
 
     if (v && MathBank.visuals && typeof MathBank.visuals.render === 'function') {
@@ -333,6 +386,8 @@
     escHtml: escHtml,
     stripHtml: stripHtml,
     normalizeAns: normalizeAns,
+    parseDivRem: parseDivRem,
+    isStepAnswerCorrect: isStepAnswerCorrect,
     isCorrectAnswer: isCorrectAnswer,
     renderVisualHTML: renderVisualHTML,
     renderBodyHTML: renderBodyHTML,
