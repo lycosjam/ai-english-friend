@@ -25,14 +25,14 @@
 }
 
 .sp-overlay.is-transparent {
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.04);
 }
 
 .sp-overlay.is-grid {
-  background-color: rgba(255, 255, 255, 0.72);
+  background-color: rgba(255, 255, 255, 0.48);
   background-image:
-    linear-gradient(to right, rgba(148, 163, 184, 0.28) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(148, 163, 184, 0.28) 1px, transparent 1px);
+    linear-gradient(to right, rgba(148, 163, 184, 0.30) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(148, 163, 184, 0.30) 1px, transparent 1px);
   background-size: 22px 22px;
 }
 
@@ -46,6 +46,38 @@
   height: 100%;
   touch-action: none;
   cursor: crosshair;
+}
+
+/* 상단 도킹 1줄 툴바 (안 A: 헤더 자리 대체) */
+.sp-top-dock {
+  display: none;
+  flex: 0 0 auto;
+  order: -1;
+  flex-direction: column;
+  width: 100%;
+  background: #FFFFFF;
+  border-bottom: 1.5px solid #CBD5E1;
+  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+  z-index: 20;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.sp-top-dock.is-open {
+  display: flex;
+}
+
+.sp-dock-prog {
+  width: 100%;
+  height: 3px;
+  background: #E2E8F0;
+  overflow: hidden;
+}
+
+.sp-dock-prog-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #3B82F6, #1D4ED8);
+  transition: width 0.25s ease;
 }
 
 .sp-toolbar {
@@ -68,10 +100,32 @@
   -webkit-backdrop-filter: blur(6px);
 }
 
+.sp-top-dock .sp-toolbar {
+  position: static;
+  inset: auto;
+  border: none;
+  border-radius: 0;
+  box-shadow: none;
+  background: transparent;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+  padding: 6px 8px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-width: none;
+  gap: 4px;
+  min-height: 42px;
+}
+
+.sp-top-dock .sp-toolbar::-webkit-scrollbar {
+  display: none;
+}
+
 .sp-tool-group {
   display: inline-flex;
   align-items: center;
   gap: 5px;
+  flex-shrink: 0;
 }
 
 .sp-color-dot {
@@ -101,6 +155,7 @@
   font-weight: 800;
   cursor: pointer;
   white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .sp-btn.is-icon {
@@ -117,6 +172,19 @@
 
 .sp-btn.is-danger {
   color: #B91C1C;
+}
+
+.sp-btn.is-speak {
+  border-color: #93C5FD;
+  background: #EFF6FF;
+  color: #1D4ED8;
+}
+
+.sp-btn.is-close {
+  border-color: #334155;
+  background: #1E293B;
+  color: #FFFFFF;
+  font-weight: 800;
 }
 
 .sp-mode-toggle-row {
@@ -146,14 +214,30 @@
     padding: 4px 5px;
     gap: 4px;
   }
+  .sp-top-dock .sp-toolbar {
+    padding: 5px 6px;
+    gap: 3px;
+    min-height: 40px;
+  }
+  .sp-tool-group {
+    gap: 3px;
+  }
   .sp-color-dot {
-    width: 21px;
-    height: 21px;
+    width: 20px;
+    height: 20px;
   }
   .sp-btn {
-    min-height: 26px;
-    padding: 0 6px;
-    font-size: 11px;
+    min-height: 28px;
+    padding: 0 5px;
+    font-size: 10.5px;
+  }
+  .sp-btn.is-icon {
+    min-width: 26px;
+    padding: 0 4px;
+    font-size: 12.5px;
+  }
+  .sp-btn.is-close {
+    padding: 0 7px;
   }
 }
 
@@ -164,7 +248,8 @@
 }
 
 @media print {
-  .sp-overlay {
+  .sp-overlay,
+  .sp-top-dock {
     display: none !important;
   }
 }

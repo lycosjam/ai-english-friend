@@ -356,27 +356,33 @@
       : '';
     const inputAreaHtml = modeToggleHTML + buildInputAreaHTML(modeInfo, q, isCalcInlineTyped);
 
+    const progressPct = (totalRocks && Number(totalRocks) > 0)
+      ? Math.round((Math.max(0, Number(rockNo || 1) - 1) / Number(totalRocks)) * 100)
+      : 0;
+
     root.innerHTML =
       '<div class="w-backdrop" id="quiz-backdrop">' +
-        '<div class="w-modal quiz-modal mwq-modal" role="dialog" aria-modal="true" aria-label="산 던전 문제">' +
+        '<div class="w-modal quiz-modal mwq-modal" id="mwq-modal" role="dialog" aria-modal="true" aria-label="산 던전 문제">' +
           '<div class="w-modal-head quiz-head">' +
             '<h2 class="w-modal-title">' + kindBadge + ' (' + rockNo + ' / ' + totalRocks + ')</h2>' +
             '<button type="button" class="w-close-btn" id="q-close" aria-label="닫기">✕</button>' +
           '</div>' +
           '<div class="mwq-body">' +
-            '<section class="mwq-question-pane">' +
-              '<div class="mwq-meta-row">' +
-                '<div class="mwq-meta-left">' + stageTagHtml + '</div>' +
-                '<div class="mwq-meta-tools">' +
-                  (spAvail ? '<button type="button" class="mwq-tool-btn' + (spInitiallyOn ? ' is-hint-active' : '') + '" id="mwq-scratch-btn" aria-pressed="' + (spInitiallyOn ? 'true' : 'false') + '">✏️ 연습장</button>' : '') +
-                  (hints.length ? '<button type="button" class="mwq-tool-btn" id="mwq-hint-btn">💡 힌트 0/' + hints.length + '</button>' : '') +
+            '<section class="mwq-question-pane" id="mwq-question-pane">' +
+              '<div class="mwq-q-scroll">' +
+                '<div class="mwq-meta-row">' +
+                  '<div class="mwq-meta-left">' + stageTagHtml + '</div>' +
+                  '<div class="mwq-meta-tools">' +
+                    (spAvail ? '<button type="button" class="mwq-tool-btn' + (spInitiallyOn ? ' is-hint-active' : '') + '" id="mwq-scratch-btn" aria-pressed="' + (spInitiallyOn ? 'true' : 'false') + '">✏️ 연습장</button>' : '') +
+                    (hints.length ? '<button type="button" class="mwq-tool-btn" id="mwq-hint-btn">💡 힌트 0/' + hints.length + '</button>' : '') +
+                  '</div>' +
                 '</div>' +
+                '<div class="mw-q-card" id="q-card" role="button" tabindex="0" aria-label="문제 다시 듣기" style="cursor:pointer;touch-action:manipulation;">' +
+                  '<div class="mw-q-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
+                  (visualHTML ? '<div class="mw-q-visual" id="mwq-visual-wrap">' + visualHTML + '</div>' : '') +
+                '</div>' +
+                (hints.length ? '<div class="mwq-hint-box is-hidden" id="mwq-hint-box" role="button" tabindex="0" aria-label="힌트 다시 듣기" style="cursor:pointer;touch-action:manipulation;"></div>' : '') +
               '</div>' +
-              '<div class="mw-q-card" id="q-card" role="button" tabindex="0" aria-label="문제 다시 듣기" style="cursor:pointer;touch-action:manipulation;">' +
-                '<div class="mw-q-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
-                (visualHTML ? '<div class="mw-q-visual" id="mwq-visual-wrap">' + visualHTML + '</div>' : '') +
-              '</div>' +
-              (hints.length ? '<div class="mwq-hint-box is-hidden" id="mwq-hint-box" role="button" tabindex="0" aria-label="힌트 다시 듣기" style="cursor:pointer;touch-action:manipulation;"></div>' : '') +
             '</section>' +
             '<section class="mwq-answer-pane">' +
               '<div class="quiz-feedback" id="q-feedback"></div>' +
@@ -388,19 +394,26 @@
 
     fitModalVisuals(root);
 
+    const modalEl = document.getElementById('mwq-modal');
+    const qPaneEl = document.getElementById('mwq-question-pane');
     const cardEl = document.getElementById('q-card');
     const visWrap = document.getElementById('mwq-visual-wrap');
     const fbEl = document.getElementById('q-feedback');
     const scratchBtn = document.getElementById('mwq-scratch-btn');
-    if (spAvail && cardEl) {
+    if (spAvail && qPaneEl) {
       activeScratch = global.MathBank.scratchpad.mount({
-        hostEl: cardEl,
+        hostEl: qPaneEl,
+        toolbarHostEl: modalEl,
+        containerEl: modalEl,
         initialOpen: spInitiallyOn,
+        progressPct: progressPct,
+        onSpeak: speakPromptNow,
         onOpenChange: function (isOn) {
           if (scratchBtn) {
             scratchBtn.classList.toggle('is-hint-active', isOn);
             scratchBtn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
           }
+          fitModalVisuals(root);
         }
       });
       if (scratchBtn) {

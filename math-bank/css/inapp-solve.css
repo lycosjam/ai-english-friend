@@ -266,6 +266,16 @@ html.ia-fs-open body {
 }
 
 .ia-fs-question-pane {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ia-q-scroll {
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -273,6 +283,27 @@ html.ia-fs-open body {
   display: flex;
   flex-direction: column;
   gap: 9px;
+}
+
+.ia-fs-sheet.is-sp-mode .ia-fs-head,
+.ia-fs-sheet.is-sp-mode .ia-meta-bar {
+  display: none;
+}
+
+.ia-fs-sheet.is-sp-mode .ia-fs-question-pane {
+  background: #FFFFFF;
+}
+
+.ia-fs-sheet.is-sp-mode .ia-q-scroll {
+  overflow: hidden;
+  padding: 8px 10px;
+}
+
+.ia-fs-sheet.is-sp-mode .ia-q-card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 6px;
 }
 
 .ia-fs-answer-pane {
@@ -791,6 +822,15 @@ html.ia-fs-open body {
   .ia-fs-question-pane {
     padding: 0;
     height: 100%;
+  }
+
+  .ia-q-scroll {
+    padding: 0;
+  }
+
+  .ia-fs-sheet.is-sp-mode .ia-fs-question-pane {
+    border-radius: 16px;
+    border: 1px solid var(--border-subtle);
   }
 
   .ia-fs-answer-pane {

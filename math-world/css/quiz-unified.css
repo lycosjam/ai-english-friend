@@ -32,6 +32,15 @@
 }
 
 .mwq-question-pane {
+  position: relative;
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+}
+
+.mwq-q-scroll {
+  flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
   -webkit-overflow-scrolling: touch;
@@ -51,6 +60,60 @@
   gap: 8px;
   max-height: 50dvh;
   overflow-y: auto;
+}
+
+.mwq-answer-pane .quiz-feedback:empty {
+  display: none;
+}
+
+.mwq-modal.is-sp-mode {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100dvh;
+  max-width: none;
+  max-height: none;
+  border-radius: 0;
+  border: none;
+  margin: 0;
+  animation: none;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-left: env(safe-area-inset-left, 0px);
+  padding-right: env(safe-area-inset-right, 0px);
+}
+
+.mwq-modal.is-sp-mode .w-modal-head,
+.mwq-modal.is-sp-mode .mwq-meta-row {
+  display: none;
+}
+
+.mwq-modal.is-sp-mode .mwq-body {
+  padding: 0;
+  gap: 0;
+}
+
+.mwq-modal.is-sp-mode .mwq-question-pane {
+  background: #FFFFFF;
+}
+
+.mwq-modal.is-sp-mode .mwq-q-scroll {
+  overflow: hidden;
+  padding: 8px 10px;
+}
+
+.mwq-modal.is-sp-mode .mw-q-card {
+  background: transparent;
+  border-color: transparent;
+  box-shadow: none;
+  padding: 6px;
+}
+
+.mwq-modal.is-sp-mode .mwq-answer-pane {
+  border-radius: 0;
+  border-left: none;
+  border-right: none;
+  border-bottom: none;
+  padding: 8px 12px calc(env(safe-area-inset-bottom, 0px) + 10px);
 }
 
 .mwq-meta-row {
@@ -416,6 +479,16 @@
     max-height: 92dvh;
   }
 
+  .mwq-modal.is-sp-mode {
+    position: fixed;
+    inset: 0;
+    width: 100vw;
+    height: 100dvh;
+    max-width: none;
+    max-height: none;
+    border-radius: 0;
+  }
+
   .mwq-body {
     grid-template-columns: minmax(0, 1.32fr) minmax(260px, 0.94fr);
     grid-template-rows: minmax(0, 1fr);
@@ -424,8 +497,18 @@
     align-items: stretch;
   }
 
+  .mwq-modal.is-sp-mode .mwq-body {
+    padding: 8px 14px calc(env(safe-area-inset-bottom, 0px) + 8px);
+    gap: 12px;
+  }
+
   .mwq-question-pane {
     height: 100%;
+  }
+
+  .mwq-modal.is-sp-mode .mwq-question-pane {
+    border-radius: 14px;
+    border: 1.5px solid #E2E8F0;
   }
 
   .mwq-answer-pane {
@@ -433,6 +516,11 @@
     max-height: none;
     justify-content: center;
     padding: 12px;
+  }
+
+  .mwq-modal.is-sp-mode .mwq-answer-pane {
+    border-radius: 14px;
+    border: 1.5px solid #E2E8F0;
   }
 
   .mwq-kp-btn {

@@ -895,7 +895,7 @@
 
       root.innerHTML =
         '<div class="ia-fs-backdrop" id="ia-backdrop">' +
-          '<div class="ia-fs-sheet" role="dialog" aria-modal="true" aria-label="인앱 문제 풀기">' +
+          '<div class="ia-fs-sheet" id="ia-fs-sheet" role="dialog" aria-modal="true" aria-label="인앱 문제 풀기">' +
             '<header class="ia-fs-head">' +
               '<div class="ia-fs-head-row">' +
                 '<div class="ia-fs-title-wrap">' +
@@ -911,37 +911,39 @@
             '</header>' +
             '<div class="ia-fs-body">' +
               '<section class="ia-fs-question-pane" id="ia-question-pane">' +
-                '<div class="ia-meta-bar">' +
-                  '<div class="ia-tags">' +
-                    '<span class="ia-tag">' + esc(q.sectionLabel || (q.isPureDrill ? '연산' : '단원')) + '</span>' +
-                    (q.level ? '<span class="ia-tag">Lv.' + q.level + '</span>' : '') +
-                    (unitObj ? '<span class="ia-tag">' + esc(unitObj.shortTitle) + '</span>' : '') +
-                    (q._reviewTag ? '<span class="ia-tag is-wrong">' + esc(q._reviewTag) + '</span>' : '') +
+                '<div class="ia-q-scroll">' +
+                  '<div class="ia-meta-bar">' +
+                    '<div class="ia-tags">' +
+                      '<span class="ia-tag">' + esc(q.sectionLabel || (q.isPureDrill ? '연산' : '단원')) + '</span>' +
+                      (q.level ? '<span class="ia-tag">Lv.' + q.level + '</span>' : '') +
+                      (unitObj ? '<span class="ia-tag">' + esc(unitObj.shortTitle) + '</span>' : '') +
+                      (q._reviewTag ? '<span class="ia-tag is-wrong">' + esc(q._reviewTag) + '</span>' : '') +
+                    '</div>' +
+                    '<div class="ia-q-tools">' +
+                      '<button type="button" class="ia-tool-chip' + (autoReadEnabled ? ' is-active' : '') + '" id="ia-autoread-btn" aria-pressed="' + (autoReadEnabled ? 'true' : 'false') + '">' + (autoReadEnabled ? '🔊 자동읽기 ON' : '🔇 자동읽기 OFF') + '</button>' +
+                      '<button type="button" class="ia-tts-btn" id="ia-tts-btn">듣기</button>' +
+                      (spAvail
+                        ? '<button type="button" class="ia-tool-chip' + (spInitiallyOn ? ' is-active' : '') + '" id="ia-scratch-btn" aria-pressed="' + (spInitiallyOn ? 'true' : 'false') + '">✏️ 연습장</button>'
+                        : '') +
+                      (conceptHTML
+                        ? '<button type="button" class="ia-tool-chip" id="ia-concept-toggle">' + (showConcept ? '▲ 개념' : '개념') + '</button>'
+                        : '') +
+                      (hints.length
+                        ? '<button type="button" class="ia-tool-chip" id="ia-hint-btn">힌트 0/' + hints.length + '</button>'
+                        : '') +
+                    '</div>' +
                   '</div>' +
-                  '<div class="ia-q-tools">' +
-                    '<button type="button" class="ia-tool-chip' + (autoReadEnabled ? ' is-active' : '') + '" id="ia-autoread-btn" aria-pressed="' + (autoReadEnabled ? 'true' : 'false') + '">' + (autoReadEnabled ? '🔊 자동읽기 ON' : '🔇 자동읽기 OFF') + '</button>' +
-                    '<button type="button" class="ia-tts-btn" id="ia-tts-btn">듣기</button>' +
-                    (spAvail
-                      ? '<button type="button" class="ia-tool-chip' + (spInitiallyOn ? ' is-active' : '') + '" id="ia-scratch-btn" aria-pressed="' + (spInitiallyOn ? 'true' : 'false') + '">✏️ 연습장</button>'
-                      : '') +
-                    (conceptHTML
-                      ? '<button type="button" class="ia-tool-chip" id="ia-concept-toggle">' + (showConcept ? '▲ 개념' : '개념') + '</button>'
-                      : '') +
-                    (hints.length
-                      ? '<button type="button" class="ia-tool-chip" id="ia-hint-btn">힌트 0/' + hints.length + '</button>'
-                      : '') +
+                  (conceptHTML
+                    ? '<div id="ia-concept-wrap"' + (showConcept ? '' : ' style="display:none;"') + '>' + conceptHTML + '</div>'
+                    : '') +
+                  '<div class="ia-q-card" id="ia-q-card" role="button" tabindex="0" aria-label="문제 다시 듣기" style="cursor:pointer;touch-action:manipulation;">' +
+                    '<div class="ia-q-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
+                    (visualHTML ? '<div class="ia-q-visual" id="ia-q-visual">' + visualHTML + '</div>' : '') +
                   '</div>' +
+                  (hints.length
+                    ? '<div class="ia-hint-box" id="ia-hint-box" role="button" tabindex="0" aria-label="힌트 다시 듣기" style="display:none;cursor:pointer;touch-action:manipulation;"></div>'
+                    : '') +
                 '</div>' +
-                (conceptHTML
-                  ? '<div id="ia-concept-wrap"' + (showConcept ? '' : ' style="display:none;"') + '>' + conceptHTML + '</div>'
-                  : '') +
-                '<div class="ia-q-card" id="ia-q-card" role="button" tabindex="0" aria-label="문제 다시 듣기" style="cursor:pointer;touch-action:manipulation;">' +
-                  '<div class="ia-q-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
-                  (visualHTML ? '<div class="ia-q-visual" id="ia-q-visual">' + visualHTML + '</div>' : '') +
-                '</div>' +
-                (hints.length
-                  ? '<div class="ia-hint-box" id="ia-hint-box" role="button" tabindex="0" aria-label="힌트 다시 듣기" style="display:none;cursor:pointer;touch-action:manipulation;"></div>'
-                  : '') +
               '</section>' +
               '<section class="ia-fs-answer-pane" id="ia-answer-pane">' +
                 '<div class="ia-retry-banner" id="ia-retry-banner" style="display:none;"></div>' +
@@ -961,16 +963,27 @@
         MathBank.problemCard.scheduleFit(root);
       }
 
+      const sheetEl = document.getElementById('ia-fs-sheet');
+      const qPaneEl = document.getElementById('ia-question-pane');
       const cardEl = document.getElementById('ia-q-card');
       const scratchBtn = document.getElementById('ia-scratch-btn');
-      if (spAvail && cardEl) {
+      if (spAvail && qPaneEl) {
         activeScratch = MathBank.scratchpad.mount({
-          hostEl: cardEl,
+          hostEl: qPaneEl,
+          toolbarHostEl: sheetEl,
+          containerEl: sheetEl,
           initialOpen: spInitiallyOn,
+          progressPct: pct,
+          onSpeak: function () {
+            speakText(getPromptSpeechText());
+          },
           onOpenChange: function (isOn) {
             if (scratchBtn) {
               scratchBtn.classList.toggle('is-active', isOn);
               scratchBtn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+            }
+            if (MathBank.problemCard && typeof MathBank.problemCard.scheduleFit === 'function') {
+              MathBank.problemCard.scheduleFit(root);
             }
           }
         });

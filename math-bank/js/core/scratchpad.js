@@ -164,6 +164,13 @@
     }
 
     const onOpenChange = typeof opts.onOpenChange === 'function' ? opts.onOpenChange : function () {};
+    const onSpeak = typeof opts.onSpeak === 'function' ? opts.onSpeak : null;
+    const toolbarHostEl = opts.toolbarHostEl || null;
+    const containerEl = opts.containerEl || null;
+    const progressPct = (typeof opts.progressPct === 'number' && isFinite(opts.progressPct))
+      ? Math.max(0, Math.min(100, opts.progressPct))
+      : null;
+    const closeLabel = (typeof opts.closeLabel === 'string' && opts.closeLabel.trim()) ? opts.closeLabel.trim() : '닫기';
 
     let openState = !!opts.initialOpen;
     let gridState = isGridMode();
@@ -202,8 +209,32 @@
         '<button type="button" class="sp-btn" data-sp-act="penonly" aria-label="펜 전용 모드">펜만</button>' +
         '<button type="button" class="sp-btn is-icon" data-sp-act="undo" aria-label="되돌리기">↶</button>' +
         '<button type="button" class="sp-btn is-icon is-danger" data-sp-act="clear" aria-label="모두 지우기">🗑️</button>' +
+        (onSpeak
+          ? '<button type="button" class="sp-btn is-icon is-speak" data-sp-act="speak" aria-label="문제 다시 듣기" title="문제 다시 듣기">🔊</button>'
+          : '') +
+        (toolbarHostEl
+          ? '<button type="button" class="sp-btn is-close" data-sp-act="close" aria-label="연습장 닫기">' + closeLabel + '</button>'
+          : '') +
       '</div>';
-    overlay.appendChild(toolbar);
+
+    let dockEl = null;
+    if (toolbarHostEl) {
+      dockEl = document.createElement('div');
+      dockEl.className = 'sp-top-dock';
+      if (progressPct !== null) {
+        const prog = document.createElement('div');
+        prog.className = 'sp-dock-prog';
+        const fill = document.createElement('div');
+        fill.className = 'sp-dock-prog-fill';
+        fill.style.width = progressPct + '%';
+        prog.appendChild(fill);
+        dockEl.appendChild(prog);
+      }
+      dockEl.appendChild(toolbar);
+      toolbarHostEl.appendChild(dockEl);
+    } else {
+      overlay.appendChild(toolbar);
+    }
     hostEl.appendChild(overlay);
 
     const ctx = canvas.getContext ? canvas.getContext('2d') : null;
@@ -214,6 +245,8 @@
       overlay.classList.toggle('is-transparent', !gridState);
       overlay.classList.toggle('is-eraser', eraserMode);
       hostEl.classList.toggle('is-sp-open', openState);
+      if (dockEl) dockEl.classList.toggle('is-open', openState);
+      if (containerEl) containerEl.classList.toggle('is-sp-mode', openState);
 
       const eraserBtn = toolbar.querySelector('[data-sp-act="eraser"]');
       if (eraserBtn) eraserBtn.classList.toggle('is-active', eraserMode);
@@ -377,6 +410,10 @@
         strokes = [];
         activeStroke = null;
         redraw();
+      } else if (act === 'speak') {
+        if (onSpeak) onSpeak();
+      } else if (act === 'close') {
+        close();
       }
     }
 
@@ -389,6 +426,10 @@
     canvas.addEventListener('pointercancel', finishPointer);
     toolbar.addEventListener('click', onToolbarClick);
     toolbar.addEventListener('pointerdown', stopBubble);
+    if (dockEl) {
+      dockEl.addEventListener('click', stopBubble);
+      dockEl.addEventListener('pointerdown', stopBubble);
+    }
 
     let ro = null;
     const onWinResize = function () { resize(); };
@@ -399,16 +440,26 @@
       global.addEventListener('resize', onWinResize, { passive: true });
     }
 
+    function scheduleResizeAfterLayout() {
+      if (typeof global.requestAnimationFrame === 'function') {
+        global.requestAnimationFrame(function () {
+          if (destroyed || !openState) return;
+          resize();
+          global.requestAnimationFrame(function () {
+            if (!destroyed && openState) resize();
+          });
+        });
+      } else {
+        resize();
+      }
+    }
+
     function open() {
       if (destroyed) return;
       openState = true;
       setEnabled(true);
       syncClasses();
-      if (typeof global.requestAnimationFrame === 'function') {
-        global.requestAnimationFrame(resize);
-      } else {
-        resize();
-      }
+      scheduleResizeAfterLayout();
       onOpenChange(true);
     }
 
@@ -456,17 +507,19 @@
       canvas.removeEventListener('pointercancel', finishPointer);
       toolbar.removeEventListener('click', onToolbarClick);
       toolbar.removeEventListener('pointerdown', stopBubble);
+      if (dockEl) {
+        dockEl.removeEventListener('click', stopBubble);
+        dockEl.removeEventListener('pointerdown', stopBubble);
+        if (dockEl.parentNode) dockEl.parentNode.removeChild(dockEl);
+      }
+      if (containerEl) containerEl.classList.remove('is-sp-mode');
       hostEl.classList.remove('sp-host', 'is-sp-open');
       if (overlay.parentNode) overlay.parentNode.removeChild(overlay);
     }
 
     syncClasses();
     if (openState) {
-      if (typeof global.requestAnimationFrame === 'function') {
-        global.requestAnimationFrame(resize);
-      } else {
-        resize();
-      }
+      scheduleResizeAfterLayout();
     }
 
     return {
