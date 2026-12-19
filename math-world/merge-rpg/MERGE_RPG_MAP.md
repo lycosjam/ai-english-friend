@@ -2,9 +2,9 @@
 
 > **최종 동기화 기준:** 2026-12-19
 > **상위 앱 연동 (`../index.html`):**
-> - CSS: `css/merge-themes.css?v=20261211f`, `css/merge-layout.css?v=20261211f`, `css/merge-components.css?v=20261214b`
-> - JS: `js/merge-main.js?v=20261218a`
-> - 상위 PWA 캐시: `../sw.js` (`math-world-pwa-v72`)
+> - CSS: `css/merge-themes.css?v=20261219a`, `css/merge-layout.css?v=20261219a`, `css/merge-components.css?v=20261219a`
+> - JS: `js/merge-main.js?v=20261219a`
+> - 상위 PWA 캐시: `../sw.js` (`math-world-pwa-v73`)
 
 ---
 
@@ -61,5 +61,5 @@
 ## 3. 수정 시 체크리스트
 
 1. `css/` 또는 `js/` 수정 시 **`../index.html`**의 해당 `?v=` 쿼리를 함께 갱신합니다. (내부 ESM 상대 import에 `?v=`가 있으면 함께 확인)
-2. 주요 변경 시 **`../sw.js`**의 `CACHE_NAME`(`math-world-pwa-v72` 기준)을 1단계 올립니다.
+2. 주요 변경 시 **`../sw.js`**의 `CACHE_NAME`(`math-world-pwa-v73` 기준)을 1단계 올립니다.
 3. 모듈 추가·삭제·구조 변경 시 본 문서(`MERGE_RPG_MAP.md`)와 `../MATH_WORLD_MAP.md`를 함께 동기화합니다.
