@@ -11,7 +11,7 @@ import {
 } from './world/playground-catalog.js?v=20261218c';
 import {
   ARENA_ENTRY_FEE
-} from './world/arena/arena-config.js?v=20261220a';
+} from './world/arena/arena-config.js?v=20261220b';
 import {
   MAX_PLAYGROUND_PETS,
   getOwnedCount,
@@ -24,7 +24,7 @@ import {
   getArenaState,
   payArenaEntryFee,
   recordArenaResult
-} from './world/playground-store.js?v=20261220a';
+} from './world/playground-store.js?v=20261220b';
 import { POKEMON_3D_IDS } from './world/pokemon-3d-catalog.js?v=20261215g';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
@@ -343,10 +343,10 @@ function renderArenaSheet() {
     // 눈썰매 카드
     '<div class="pg-arena-card is-sled">' +
     '<div class="pg-arena-card-head">' +
-    '<span class="pg-arena-card-title">🛷 눈썰매 모드</span>' +
+    '<span class="pg-arena-card-title">🛷 눈썰매 롱 코스</span>' +
     '<span class="pg-arena-card-pb">최고 <b>' + (arena.sledBestScore || 0) + '점</b></span>' +
     '</div>' +
-    '<p class="pg-arena-card-desc">3레인 자동 활강 · 별 모으고 무지개 대점프!</p>' +
+    '<p class="pg-arena-card-desc">540m 5구간 설원 대장정 · S자 협곡·얼음동굴·무지개 점프!</p>' +
     '<div class="pg-arena-history">' +
     '<div class="pg-arena-hist-title">🏅 내 TOP 5 기록</div>' +
     renderArenaHistoryRows(arena.sledHistory, 'sled') +
@@ -358,10 +358,10 @@ function renderArenaSheet() {
     // 레이싱 카드
     '<div class="pg-arena-card is-race">' +
     '<div class="pg-arena-card-head">' +
-    '<span class="pg-arena-card-title">🏎️ 레이싱 모드</span>' +
+    '<span class="pg-arena-card-title">🏎️ 레이싱 롱 코스</span>' +
     '<span class="pg-arena-card-pb">최고 <b>' + formatSec(arena.raceBestSec) + '</b> · 우승 ' + (arena.raceWins || 0) + '회</span>' +
     '</div>' +
-    '<p class="pg-arena-card-desc">오벌 서킷 2바퀴 · 부스터로 신나게 역전!</p>' +
+    '<p class="pg-arena-card-desc">540m 그랑프리 1바퀴 · 고가 다리·헤어핀·지름길!</p>' +
     '<div class="pg-arena-history">' +
     '<div class="pg-arena-hist-title">🏅 내 TOP 5 기록</div>' +
     renderArenaHistoryRows(arena.raceHistory, 'race') +
@@ -383,16 +383,21 @@ function renderArenaHudSkeleton() {
     ? (arena.raceBestSec != null ? ('최고 ' + formatSec(arena.raceBestSec)) : '첫 기록 도전!')
     : (arena.sledBestScore > 0 ? ('최고 ' + arena.sledBestScore + '점') : '첫 기록 도전!');
 
+  const minimapHtml = isRace
+    ? '<canvas id="pg-arena-minimap" class="pg-arena-minimap" width="116" height="116" aria-label="트랙 미니맵"></canvas>'
+    : '';
+
   return (
     '<div class="pg-arena-hud" id="pg-arena-hud">' +
     '<div class="pg-arena-hud-main">' +
     '<span class="pg-ah-chip is-val" id="pg-ah-val">' + (isRace ? '⏱️ 0.00초' : '⭐ 0점') + '</span>' +
     '<span class="pg-ah-chip is-pb" id="pg-ah-pb">🎯 ' + esc(pbLabel) + '</span>' +
-    '<span class="pg-ah-chip is-prog" id="pg-ah-prog">' + (isRace ? '🏁 1/2바퀴' : '📏 160m') + '</span>' +
+    '<span class="pg-ah-chip is-prog" id="pg-ah-prog">' + (isRace ? '🏁 0% · S1/5' : '📏 540m · 1/5') + '</span>' +
     '<span class="pg-ah-chip is-rank" id="pg-ah-rank">1위/4</span>' +
     '<button type="button" class="pg-ah-exit" data-pg-act="exit-arena">🚪 나가기</button>' +
     '</div>' +
     '</div>' +
+    minimapHtml +
     '<div class="pg-arena-countdown is-hidden" id="pg-arena-countdown"></div>'
   );
 }
@@ -438,6 +443,7 @@ function renderArenaResultModal() {
       '<div class="pg-res-score">' + run.score + '점</div>' +
       '<div class="pg-res-breakdown">' +
       '<span>❄️ 별 ' + run.starsCollected + '개 (+' + run.starScore + ')</span>' +
+      (run.gatesPassed > 0 ? ('<span>🚩 게이트 ' + run.gatesPassed + '회 (+' + run.gateScore + ')</span>') : '') +
       '<span>🌈 점프 ' + run.rampsHit + '회 (+' + run.jumpScore + ')</span>' +
       '<span>🏅 순위 (+' + run.rankBonus + ')</span>' +
       '</div>'
@@ -448,7 +454,7 @@ function renderArenaResultModal() {
     '<div class="pg-sheet-panel pg-arena-result-modal" role="dialog" aria-modal="true" aria-label="경기 결과" data-pg-stop="1">' +
     '<div class="pg-res-head">' +
     '<div class="pg-res-rank">' + (run.rank === 1 ? '🏆 1위 우승!' : ('🎉 ' + run.rank + '위 완주!')) + '</div>' +
-    '<div class="pg-res-mode">' + (isRace ? '🏎️ 레이싱 2바퀴' : '🛷 눈썰매 활강') + '</div>' +
+    '<div class="pg-res-mode">' + (isRace ? '🏎️ 그랑프리 1바퀴 대장정' : '🛷 540m 눈썰매 대장정') + '</div>' +
     '</div>' +
     detailHtml +
     recordHtml +
@@ -564,6 +570,88 @@ function onArenaCountdown(text) {
   }
 }
 
+function drawRaceMinimap(minimap) {
+  if (!minimap || !Array.isArray(minimap.outline) || minimap.outline.length < 3) return;
+  const cvs = document.getElementById('pg-arena-minimap');
+  if (!cvs || !cvs.getContext) return;
+  const ctx = cvs.getContext('2d');
+  const W = cvs.width;
+  const H = cvs.height;
+
+  ctx.clearRect(0, 0, W, H);
+
+  // 안쪽 지름길 (점선 시안/골드)
+  if (Array.isArray(minimap.shortcutOutline) && minimap.shortcutOutline.length >= 2) {
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([4, 3]);
+    ctx.lineWidth = 3.2;
+    ctx.strokeStyle = '#38BDF8';
+    ctx.lineCap = 'round';
+    minimap.shortcutOutline.forEach((pt, idx) => {
+      const px = pt.nx * W;
+      const py = pt.ny * H;
+      if (idx === 0) ctx.moveTo(px, py);
+      else ctx.lineTo(px, py);
+    });
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 메인 서킷 윤곽선
+  ctx.save();
+  ctx.beginPath();
+  minimap.outline.forEach((pt, idx) => {
+    const px = pt.nx * W;
+    const py = pt.ny * H;
+    if (idx === 0) ctx.moveTo(px, py);
+    else ctx.lineTo(px, py);
+  });
+  ctx.closePath();
+  ctx.lineWidth = 7.5;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
+  ctx.stroke();
+  ctx.lineWidth = 4.2;
+  ctx.strokeStyle = 'rgba(241, 245, 249, 0.92)';
+  ctx.stroke();
+  ctx.restore();
+
+  // 스타트/피니시 체크 점
+  if (minimap.startPt) {
+    ctx.beginPath();
+    ctx.fillStyle = '#FFFFFF';
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 1.5;
+    ctx.arc(minimap.startPt.nx * W, minimap.startPt.ny * H, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  // 레이서 위치 (포켓몬 AI 파란 점 → 영웅 노란 점 최상단)
+  const racers = Array.isArray(minimap.racers) ? minimap.racers : [];
+  racers.forEach((r) => {
+    if (r.isHero) return;
+    ctx.beginPath();
+    ctx.fillStyle = '#38BDF8';
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 1.6;
+    ctx.arc(r.nx * W, r.ny * H, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  });
+  const heroDot = racers.find((r) => r.isHero);
+  if (heroDot) {
+    ctx.beginPath();
+    ctx.fillStyle = '#FACC15';
+    ctx.strokeStyle = '#FFFFFF';
+    ctx.lineWidth = 2.2;
+    ctx.arc(heroDot.nx * W, heroDot.ny * H, 5.6, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+}
+
 function onArenaHud(hud) {
   if (!arenaActive || !hud) return;
   const valEl = document.getElementById('pg-ah-val');
@@ -588,13 +676,20 @@ function onArenaHud(hud) {
     }
   }
   if (progEl) {
-    progEl.textContent = isRace
-      ? ('🏁 ' + (hud.lap || 1) + '/' + (hud.totalLaps || 2) + '바퀴')
-      : ('📏 ' + (hud.remainMeters || 0) + 'm');
+    const sec = hud.sector || 1;
+    const tot = hud.totalSectors || 5;
+    if (isRace) {
+      progEl.textContent = '🏁 ' + (hud.progressPct || 0) + '% · S' + sec + '/' + tot;
+    } else {
+      progEl.textContent = '📏 ' + (hud.remainMeters || 0) + 'm · ' + sec + '/' + tot;
+    }
   }
   if (rankEl) {
     rankEl.textContent = (hud.rank || 1) + '위/' + (hud.totalRacers || 4);
     rankEl.classList.toggle('is-first', (hud.rank || 1) === 1);
+  }
+  if (isRace && hud.minimap) {
+    drawRaceMinimap(hud.minimap);
   }
 
   setArenaJumpButtonVisual(hud.mode, hud.boostReadyRatio != null ? hud.boostReadyRatio : 1, !!hud.boostActive);

@@ -4,9 +4,9 @@
  * - API: start(mode, opts), update(dt, inputX, jumpPressed, elapsed, camera),
  *        triggerAction(), triggerSwipe(dir), stop(), getHudState(), getCameraTargets()
  * ========================================================= */
-import { resolveArenaPetIds, CountdownController } from './arena-shared.js?v=20261220a';
-import { createSledMode } from './arena-sled.js?v=20261220a';
-import { createRaceMode } from './arena-race.js?v=20261220a';
+import { resolveArenaPetIds, CountdownController } from './arena-shared.js?v=20261220b';
+import { createSledMode } from './arena-sled.js?v=20261220b';
+import { createRaceMode } from './arena-race.js?v=20261220c';
 
 function playCountdownSound(text) {
   try {
@@ -94,8 +94,8 @@ export class PlaygroundArenaManager {
     if (this._hudAcc >= 0.055) {
       this._hudAcc = 0;
       const hud = this.getHudState();
-      const key = `${hud.phase}|${hud.score}|${hud.timeSec}|${hud.remainMeters}|${hud.lap}|${hud.rank}|${hud.boostActive}|${Math.round((hud.boostReadyRatio || 0) * 20)}`;
-      if (key !== this._lastHudKey) {
+      const key = `${hud.phase}|${hud.score}|${hud.timeSec}|${hud.remainMeters}|${hud.progressPct}|${hud.sector}|${hud.rank}|${hud.boostActive}|${Math.round((hud.boostReadyRatio || 0) * 20)}`;
+      if (key !== this._lastHudKey || (hud.mode === 'race' && hud.phase === 'racing')) {
         this._lastHudKey = key;
         this.onHudUpdate(hud);
       }
@@ -157,13 +157,18 @@ export class PlaygroundArenaManager {
         timeSec: 0,
         bestTimeSec: null,
         remainMeters: 0,
+        progressPct: 0,
+        sector: 1,
+        totalSectors: 5,
+        sectorName: '',
         lap: 1,
-        totalLaps: 2,
+        totalLaps: 1,
         rank: 1,
         totalRacers: 4,
         boostReadyRatio: 1,
         boostActive: false,
-        countdownText: ''
+        countdownText: '',
+        minimap: null
       };
     }
     const base = this.activeMode.getHudState();

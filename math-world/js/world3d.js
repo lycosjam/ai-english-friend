@@ -11,10 +11,10 @@ import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
 import { buildHubGroup } from './world/map-hub.js?v=20261218d';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
-import { buildPlaygroundGroup } from './world/map-playground.js?v=20261220a';
+import { buildPlaygroundGroup } from './world/map-playground.js?v=20261220b';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
 import { HubPetsController } from './world/hub-pets.js?v=20261215g';
-import { PlaygroundArenaManager } from './world/arena/arena-manager.js?v=20261220a';
+import { PlaygroundArenaManager } from './world/arena/arena-manager.js?v=20261220b';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -1175,6 +1175,7 @@ class WorldEngine3D {
     }
     this._arenaSwipePointer = null;
     this.camera.fov = 48;
+    this.camera.far = 130;
     this.camera.updateProjectionMatrix();
     this.exitHeroPlaygroundItem(true);
     this.playgroundBuildMode = false;
@@ -1248,7 +1249,7 @@ class WorldEngine3D {
     }
     if (this._pgPetsLoading) return;
     this._pgPetsLoading = true;
-    import('./world/playground-pets.js?v=20261220a')
+    import('./world/playground-pets.js?v=20261220b')
       .then((mod) => {
         const Ctor = (mod && mod.PlaygroundPetsController) || WorldApp.PlaygroundPetsController;
         if (Ctor) this._attachPlaygroundPetsController(Ctor);
@@ -1326,7 +1327,8 @@ class WorldEngine3D {
     this.arenaManager.start(arenaMode, opts);
     const camTgt = this.arenaManager.getCameraTargets();
     if (camTgt) {
-      this.camera.fov = camTgt.fov || 50;
+      this.camera.fov = camTgt.fov || 52;
+      this.camera.far = 240;
       this.camera.updateProjectionMatrix();
       this.camera.position.copy(camTgt.pos);
       this.camera.lookAt(camTgt.lookAt);
@@ -1345,6 +1347,7 @@ class WorldEngine3D {
     this.keys = {};
 
     this.camera.fov = 48;
+    this.camera.far = 130;
     this.camera.updateProjectionMatrix();
 
     if (this.playgroundData) {

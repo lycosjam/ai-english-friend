@@ -665,6 +665,22 @@
   }
 }
 
+/* 우측 상단 반투명 Canvas 2D 트랙 미니맵 (레이싱 롱 코스) */
+.pg-arena-minimap {
+  position: fixed;
+  top: calc(var(--safe-top, 0px) + 92px);
+  right: calc(var(--safe-right, 0px) + 10px);
+  width: 98px;
+  height: 98px;
+  border-radius: 16px;
+  background: rgba(15, 23, 42, 0.58);
+  border: 2px solid rgba(250, 204, 21, 0.72);
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.32);
+  backdrop-filter: blur(4px);
+  pointer-events: none;
+  z-index: 36;
+}
+
 /* 화면 중앙 카운트다운 (3 - 2 - 1 - GO!) */
 .pg-arena-countdown {
   position: fixed;

@@ -27,7 +27,7 @@ import {
   placePlaygroundItem,
   movePlacedItem,
   removePlacedItem
-} from './playground-store.js?v=20261220a';
+} from './playground-store.js?v=20261220b';
 
 const GROUND_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _tmpRaycaster = new THREE.Raycaster();

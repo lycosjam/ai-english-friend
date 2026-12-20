@@ -17,7 +17,7 @@ import {
 import {
   ARENA_ENTRY_FEE,
   MAX_RECORD_HISTORY
-} from './arena/arena-config.js?v=20261220a';
+} from './arena/arena-config.js?v=20261220b';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
