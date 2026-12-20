@@ -540,3 +540,466 @@
     font-size: 13px;
   }
 }
+
+/* ===================== 5. 포켓몬 챌린지 경기장 (눈썰매 · 레이싱) ===================== */
+.pg-pill-btn.is-arena {
+  background: linear-gradient(135deg, #2563EB, #1D4ED8);
+  border-color: #FACC15;
+}
+
+/* 경기장 주행 중: 기본 상단 HUD·하단 배너·무기 슬롯 숨김 (조이스틱 & 점프/부스터만 유지) */
+#game-shell.is-playground-arena #hud-top,
+#game-shell.is-playground-arena #bottom-prompt-zone,
+#game-shell.is-playground-arena #hud-controls .ctrl-center {
+  display: none !important;
+}
+
+#btn-jump.is-arena-boost {
+  background: linear-gradient(135deg, #F97316, #EA580C) !important;
+  border-color: #FEF08A !important;
+  box-shadow: 0 6px 18px rgba(234, 88, 12, 0.45) !important;
+}
+
+#btn-jump.is-cooldown {
+  opacity: 0.62;
+  filter: grayscale(0.25);
+}
+
+/* 상단 컴팩트 주행 HUD */
+.pg-arena-hud {
+  margin-top: calc(var(--safe-top, 0px) + 10px);
+  padding: 0 calc(var(--safe-right, 0px) + 10px) 0 calc(var(--safe-left, 0px) + 10px);
+  pointer-events: none;
+  display: flex;
+  justify-content: center;
+}
+
+.pg-arena-hud-main {
+  pointer-events: auto;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.84);
+  border: 2px solid rgba(250, 204, 21, 0.72);
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.34);
+  backdrop-filter: blur(6px);
+  max-width: 100%;
+}
+
+.pg-ah-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 13.5px;
+  color: #FFFFFF;
+  background: rgba(255, 255, 255, 0.14);
+  white-space: nowrap;
+}
+
+.pg-ah-chip.is-val {
+  background: rgba(56, 189, 248, 0.3);
+  border: 1px solid #7DD3FC;
+  color: #E0F2FE;
+}
+
+.pg-ah-chip.is-pb {
+  background: rgba(245, 158, 11, 0.25);
+  border: 1px solid #FCD34D;
+  color: #FEF3C7;
+}
+
+.pg-ah-chip.is-pb.is-beaten {
+  background: linear-gradient(135deg, #F59E0B, #EC4899);
+  border-color: #FFFFFF;
+  color: #FFFFFF;
+  animation: pgPulseRecord 0.7s ease-in-out infinite alternate;
+}
+
+.pg-ah-chip.is-rank.is-first {
+  background: linear-gradient(135deg, #FACC15, #F59E0B);
+  color: #0F172A;
+}
+
+.pg-ah-exit {
+  border: 1.5px solid #FCA5A5;
+  background: linear-gradient(135deg, #B91C1C, #991B1B);
+  color: #FFFFFF;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.pg-ah-exit:active {
+  transform: scale(0.94);
+}
+
+@media (max-width: 440px) {
+  .pg-top-bar {
+    gap: 4px;
+    flex-wrap: wrap;
+    padding: 0 calc(var(--safe-right, 0px) + 6px) 0 calc(var(--safe-left, 0px) + 6px);
+  }
+  .pg-top-badge {
+    font-size: 12px;
+    padding: 0 8px;
+    height: 32px;
+  }
+  .pg-top-actions {
+    gap: 4px;
+  }
+  .pg-pill-btn {
+    font-size: 12.5px;
+    padding: 0 9px;
+    min-height: 34px;
+    gap: 3px;
+  }
+}
+
+/* 화면 중앙 카운트다운 (3 - 2 - 1 - GO!) */
+.pg-arena-countdown {
+  position: fixed;
+  top: 42%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 48;
+  pointer-events: none;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: clamp(68px, 18vw, 112px);
+  color: #FEF08A;
+  text-shadow: 0 6px 0 #1E3A8A, 0 12px 28px rgba(15, 23, 42, 0.55);
+  letter-spacing: 2px;
+  animation: pgCountdownPop 0.5s ease-out;
+}
+
+.pg-arena-countdown.is-go {
+  color: #4ADE80;
+  text-shadow: 0 6px 0 #065F46, 0 12px 28px rgba(15, 23, 42, 0.55);
+}
+
+.pg-arena-countdown.is-hidden {
+  display: none !important;
+}
+
+@keyframes pgCountdownPop {
+  0% { transform: translate(-50%, -50%) scale(1.45); opacity: 0.4; }
+  100% { transform: translate(-50%, -50%) scale(1); opacity: 1; }
+}
+
+@keyframes pgPulseRecord {
+  from { transform: scale(1); }
+  to { transform: scale(1.06); }
+}
+
+/* 모드 선택 & 기록 시트 */
+.pg-arena-sheet {
+  border-color: #2563EB;
+  max-height: 84dvh;
+  overflow-y: auto;
+}
+
+.pg-arena-fee-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-radius: 14px;
+  background: #EFF6FF;
+  border: 2px solid #93C5FD;
+  color: #1E3A8A;
+  font-size: 13.5px;
+  font-weight: 800;
+}
+
+.pg-arena-cash {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  border: 1.5px solid #F59E0B;
+  color: #92400E;
+  font-family: var(--font-display, 'Jua', sans-serif);
+}
+
+.pg-arena-cash.is-low {
+  background: #FEE2E2;
+  border-color: #EF4444;
+  color: #B91C1C;
+}
+
+.pg-arena-cards {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 10px;
+}
+
+@media (min-width: 640px) {
+  .pg-arena-sheet {
+    max-width: 620px;
+  }
+  .pg-arena-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.pg-arena-card {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+  border-radius: 18px;
+  border: 2.5px solid #CBD5E1;
+  background: #F8FAFC;
+}
+
+.pg-arena-card.is-sled {
+  background: linear-gradient(180deg, #F0F9FF 0%, #E0F2FE 100%);
+  border-color: #38BDF8;
+}
+
+.pg-arena-card.is-race {
+  background: linear-gradient(180deg, #FFF7ED 0%, #FFEDD5 100%);
+  border-color: #FB923C;
+}
+
+.pg-arena-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.pg-arena-card-title {
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 17px;
+  color: #0F172A;
+}
+
+.pg-arena-card-pb {
+  font-size: 12px;
+  font-weight: 800;
+  color: #1E3A8A;
+  background: rgba(255, 255, 255, 0.85);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.pg-arena-card-desc {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #334155;
+}
+
+.pg-arena-history {
+  background: rgba(255, 255, 255, 0.78);
+  border-radius: 12px;
+  padding: 7px 9px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.pg-arena-hist-title {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: #475569;
+  margin-bottom: 2px;
+}
+
+.pg-arena-empty {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #94A3B8;
+  padding: 4px 0;
+}
+
+.pg-arena-hist-row {
+  display: grid;
+  grid-template-columns: 28px 1fr 40px 44px;
+  align-items: center;
+  gap: 4px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #0F172A;
+  padding: 1px 0;
+  border-bottom: 1px dashed rgba(148, 163, 184, 0.35);
+}
+
+.pg-arena-hist-row:last-child {
+  border-bottom: none;
+}
+
+.pg-hist-no { color: #2563EB; }
+.pg-hist-val { color: #0F172A; }
+.pg-hist-rank { color: #B45309; text-align: right; }
+.pg-hist-date { color: #64748B; font-size: 11px; text-align: right; }
+
+.pg-arena-start-btn {
+  min-height: 46px;
+  border-radius: 14px;
+  border: 2px solid #FFFFFF;
+  color: #FFFFFF;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 16px;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.22);
+  transition: transform 0.12s ease;
+}
+
+.pg-arena-start-btn:active { transform: scale(0.95); }
+.pg-arena-start-btn:disabled {
+  background: #94A3B8 !important;
+  cursor: not-allowed;
+  opacity: 0.72;
+}
+
+.pg-arena-start-btn.is-sled { background: linear-gradient(135deg, #0284C7, #2563EB); }
+.pg-arena-start-btn.is-race { background: linear-gradient(135deg, #F97316, #EA580C); }
+.pg-arena-start-btn.is-retry { background: linear-gradient(135deg, #10B981, #059669); }
+
+/* 완주 결과 모달 */
+.pg-result-backdrop {
+  align-items: center;
+  background: rgba(15, 23, 42, 0.42);
+}
+
+.pg-arena-result-modal {
+  border-color: #FACC15;
+  text-align: center;
+  max-width: 420px;
+}
+
+.pg-res-head {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+}
+
+.pg-res-rank {
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 26px;
+  color: #1E3A8A;
+}
+
+.pg-res-mode {
+  font-size: 13px;
+  font-weight: 800;
+  color: #64748B;
+}
+
+.pg-res-score {
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 40px;
+  color: #0F172A;
+  line-height: 1.1;
+}
+
+.pg-res-breakdown {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 800;
+  color: #334155;
+}
+
+.pg-res-breakdown span {
+  background: #F1F5F9;
+  padding: 3px 8px;
+  border-radius: 999px;
+}
+
+.pg-new-record-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  padding: 9px 12px;
+  border-radius: 16px;
+  background: linear-gradient(135deg, #FEF3C7, #FDE68A);
+  border: 2.5px solid #F59E0B;
+  animation: pgPulseRecord 0.65s ease-in-out infinite alternate;
+}
+
+.pg-new-record-badge {
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 20px;
+  color: #DC2626;
+}
+
+.pg-record-delta {
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 16px;
+  color: #92400E;
+}
+
+.pg-record-sub {
+  font-size: 13px;
+  font-weight: 800;
+  color: #475569;
+}
+
+.pg-standings-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pg-standing-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 9px;
+  border-radius: 12px;
+  background: #F8FAFC;
+  border: 1.5px solid #E2E8F0;
+  font-size: 13px;
+  font-weight: 800;
+  color: #334155;
+}
+
+.pg-standing-row.is-hero {
+  background: #EFF6FF;
+  border-color: #2563EB;
+  color: #1E3A8A;
+}
+
+.pg-res-cash-info {
+  font-size: 13px;
+  font-weight: 800;
+  color: #475569;
+}
+
+.pg-res-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.pg-res-exit-btn {
+  min-height: 44px;
+  border-radius: 14px;
+  border: 2px solid #CBD5E1;
+  background: #F1F5F9;
+  color: #334155;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 15.5px;
+  cursor: pointer;
+}
+
+.pg-res-exit-btn:active {
+  transform: scale(0.96);
+}

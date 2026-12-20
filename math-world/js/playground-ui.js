@@ -1,13 +1,17 @@
 /* =========================================================
- * js/playground-ui.js · 포켓몬 야외 놀이터 HUD · 기구 꾸미기 · 포켓몬 배치 UI
+ * js/playground-ui.js · 포켓몬 야외 놀이터 HUD · 기구 꾸미기 · 포켓몬 배치 · 챌린지 경기장 UI
  * - 완전 독립 모듈 (모바일 세로모드 최우선 · Pointer Events 호환)
  * - 기구 탭 → 화면 최근접 임시 배치 → 바닥 드래그 이동 → 회전 / ✅ 완료 UX
  * - 보유 포켓몬 최대 3마리 선택 시트 (3D 14종 배지 표시)
+ * - 챌린지 경기장(눈썰매 · 레이싱): 모드 선택 시트 / TOP 5 기록 / 주행 HUD / 완주 결과 모달
  * ========================================================= */
 import {
   PLAYGROUND_CATALOG,
   getPlaygroundItem
 } from './world/playground-catalog.js?v=20261218c';
+import {
+  ARENA_ENTRY_FEE
+} from './world/arena/arena-config.js?v=20261220a';
 import {
   MAX_PLAYGROUND_PETS,
   getOwnedCount,
@@ -16,8 +20,11 @@ import {
   buyPlaygroundItem,
   getOwnedPokemonIds,
   getActivePlaygroundPetIds,
-  toggleActivePlaygroundPet
-} from './world/playground-store.js?v=20261218c';
+  toggleActivePlaygroundPet,
+  getArenaState,
+  payArenaEntryFee,
+  recordArenaResult
+} from './world/playground-store.js?v=20261220a';
 import { POKEMON_3D_IDS } from './world/pokemon-3d-catalog.js?v=20261215g';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
@@ -29,6 +36,13 @@ let mounted = false;
 let buildMode = false;
 let currentDraft = null;
 let petsSheetOpen = false;
+
+// 챌린지 경기장 상태
+let arenaSheetOpen = false;
+let arenaActive = false;
+let arenaMode = null;       // 'sled' | 'race'
+let arenaResult = null;     // { run, record } | null
+let arenaCountdown = '';
 
 function esc(str) {
   return String(str == null ? '' : str)
@@ -67,8 +81,21 @@ function playSoundSafe(kind) {
   try {
     if (window.MathBank && window.MathBank.sound) {
       if (kind === 'correct') window.MathBank.sound.playCorrect();
+      else if (kind === 'wrong') window.MathBank.sound.playWrong();
       else if (kind === 'victory') window.MathBank.sound.playVictory();
       else window.MathBank.sound.playPop();
+    }
+  } catch (_) {}
+}
+
+function celebrateNewRecord() {
+  playSoundSafe('victory');
+  try {
+    if (window.MathBank && window.MathBank.sound && typeof window.MathBank.sound.burstConfetti === 'function') {
+      window.MathBank.sound.burstConfetti(42);
+    }
+    if (typeof window.confetti === 'function') {
+      window.confetti({ particleCount: 70, spread: 75, origin: { y: 0.55 } });
     }
   } catch (_) {}
 }
@@ -93,6 +120,11 @@ function getDraftReasonText(reason) {
   return '배치 불가';
 }
 
+function formatSec(sec) {
+  if (sec == null || !Number.isFinite(Number(sec)) || Number(sec) <= 0) return '-';
+  return Number(sec).toFixed(2) + '초';
+}
+
 function ensureRoot() {
   if (rootEl && rootEl.parentNode) return rootEl;
   const shell = document.getElementById('game-shell') || document.body;
@@ -107,7 +139,42 @@ function ensureRoot() {
   return el;
 }
 
+function setArenaJumpButtonVisual(mode, readyRatio = 1, boostActive = false) {
+  const btn = document.getElementById('btn-jump');
+  if (!btn) return;
+  const ico = btn.querySelector('.jump-ico');
+  const lbl = btn.querySelector('.jump-lbl');
+
+  if (!mode) {
+    btn.classList.remove('is-arena-boost', 'is-cooldown');
+    btn.setAttribute('aria-label', '점프');
+    if (ico) ico.textContent = '⬆️';
+    if (lbl) lbl.textContent = '점프';
+    return;
+  }
+
+  if (mode === 'race') {
+    btn.classList.add('is-arena-boost');
+    btn.classList.toggle('is-cooldown', readyRatio < 1 && !boostActive);
+    btn.setAttribute('aria-label', '부스터');
+    if (ico) ico.textContent = '🔥';
+    if (lbl) lbl.textContent = boostActive ? '질주!' : (readyRatio >= 1 ? '부스터' : Math.round(readyRatio * 100) + '%');
+  } else {
+    btn.classList.remove('is-arena-boost');
+    btn.classList.toggle('is-cooldown', readyRatio < 1);
+    btn.setAttribute('aria-label', '점프');
+    if (ico) ico.textContent = '⬆️';
+    if (lbl) lbl.textContent = readyRatio >= 1 ? '점프' : '준비';
+  }
+}
+
+function setShellArenaClass(on) {
+  const shell = document.getElementById('game-shell');
+  if (shell) shell.classList.toggle('is-playground-arena', !!on);
+}
+
 function renderTopToolbar() {
+  if (arenaActive) return '';
   const activePets = getActivePlaygroundPetIds();
   const petCount = activePets.length;
   const buildBtnHtml = buildMode
@@ -118,7 +185,8 @@ function renderTopToolbar() {
     '<div class="pg-top-bar">' +
     '<div class="pg-top-badge">🎡 포켓몬 놀이터</div>' +
     '<div class="pg-top-actions">' +
-    '<button type="button" class="pg-pill-btn is-pets" data-pg-act="open-pets"><span>🐾</span><span>친구 ' + petCount + '/' + MAX_PLAYGROUND_PETS + '</span></button>' +
+    '<button type="button" class="pg-pill-btn is-arena" data-pg-act="open-arena"><span>🏆</span><span>경기장</span></button>' +
+    '<button type="button" class="pg-pill-btn is-pets" data-pg-act="open-pets"><span>🐾</span><span>' + petCount + '/' + MAX_PLAYGROUND_PETS + '</span></button>' +
     buildBtnHtml +
     '</div>' +
     '</div>'
@@ -126,7 +194,7 @@ function renderTopToolbar() {
 }
 
 function renderDraftBar() {
-  if (!buildMode || !currentDraft) return '';
+  if (arenaActive || !buildMode || !currentDraft) return '';
   const def = getPlaygroundItem(currentDraft.itemId);
   const name = def ? def.name : '기구';
   const ico = def ? def.icon : '🎡';
@@ -152,7 +220,7 @@ function renderDraftBar() {
 }
 
 function renderBuildDrawer() {
-  if (!buildMode || currentDraft) return '';
+  if (arenaActive || !buildMode || currentDraft) return '';
   const cash = getCashNow();
 
   const cardsHtml = PLAYGROUND_CATALOG.map((item) => {
@@ -204,7 +272,7 @@ function renderBuildDrawer() {
 }
 
 function renderPetsSheet() {
-  if (!petsSheetOpen) return '';
+  if (arenaActive || !petsSheetOpen) return '';
   const ownedIds = getOwnedPokemonIds();
   const activeIds = getActivePlaygroundPetIds();
   const activeSet = new Set(activeIds);
@@ -237,13 +305,311 @@ function renderPetsSheet() {
   );
 }
 
+function renderArenaHistoryRows(list, kind) {
+  if (!Array.isArray(list) || list.length === 0) {
+    return '<div class="pg-arena-empty">아직 기록이 없어요! 첫 기록을 남겨 보세요.</div>';
+  }
+  return list.map((it, idx) => {
+    const val = kind === 'sled' ? (it.score + '점') : formatSec(it.timeSec);
+    return (
+      '<div class="pg-arena-hist-row">' +
+      '<span class="pg-hist-no">#' + (idx + 1) + '</span>' +
+      '<span class="pg-hist-val">' + esc(val) + '</span>' +
+      '<span class="pg-hist-rank">' + it.rank + '위</span>' +
+      '<span class="pg-hist-date">' + esc(String(it.date || '').slice(5)) + '</span>' +
+      '</div>'
+    );
+  }).join('');
+}
+
+function renderArenaSheet() {
+  if (!arenaSheetOpen || arenaActive) return '';
+  const cash = getCashNow();
+  const canAfford = cash >= ARENA_ENTRY_FEE;
+  const arena = getArenaState();
+
+  return (
+    '<div class="pg-sheet-backdrop" data-pg-act="close-arena">' +
+    '<div class="pg-sheet-panel pg-arena-sheet" role="dialog" aria-modal="true" aria-label="포켓몬 챌린지 경기장" data-pg-stop="1">' +
+    '<div class="pg-sheet-head">' +
+    '<h3>🏆 포켓몬 챌린지 경기장</h3>' +
+    '<button type="button" class="pg-sheet-close" data-pg-act="close-arena">✕</button>' +
+    '</div>' +
+    '<div class="pg-arena-fee-bar">' +
+    '<span>🎟️ 이용요금: <b>' + ARENA_ENTRY_FEE + '캐시</b> / 1회</span>' +
+    '<span class="pg-arena-cash' + (canAfford ? '' : ' is-low') + '">💰 ' + cash.toLocaleString() + 'C</span>' +
+    '</div>' +
+    '<div class="pg-arena-cards">' +
+    // 눈썰매 카드
+    '<div class="pg-arena-card is-sled">' +
+    '<div class="pg-arena-card-head">' +
+    '<span class="pg-arena-card-title">🛷 눈썰매 모드</span>' +
+    '<span class="pg-arena-card-pb">최고 <b>' + (arena.sledBestScore || 0) + '점</b></span>' +
+    '</div>' +
+    '<p class="pg-arena-card-desc">3레인 자동 활강 · 별 모으고 무지개 대점프!</p>' +
+    '<div class="pg-arena-history">' +
+    '<div class="pg-arena-hist-title">🏅 내 TOP 5 기록</div>' +
+    renderArenaHistoryRows(arena.sledHistory, 'sled') +
+    '</div>' +
+    '<button type="button" class="pg-arena-start-btn is-sled" data-pg-arena-start="sled"' + (canAfford ? '' : ' disabled') + '>' +
+    (canAfford ? ('🛷 ' + ARENA_ENTRY_FEE + '캐시로 출발!') : ('💰 ' + ARENA_ENTRY_FEE + '캐시가 필요해요')) +
+    '</button>' +
+    '</div>' +
+    // 레이싱 카드
+    '<div class="pg-arena-card is-race">' +
+    '<div class="pg-arena-card-head">' +
+    '<span class="pg-arena-card-title">🏎️ 레이싱 모드</span>' +
+    '<span class="pg-arena-card-pb">최고 <b>' + formatSec(arena.raceBestSec) + '</b> · 우승 ' + (arena.raceWins || 0) + '회</span>' +
+    '</div>' +
+    '<p class="pg-arena-card-desc">오벌 서킷 2바퀴 · 부스터로 신나게 역전!</p>' +
+    '<div class="pg-arena-history">' +
+    '<div class="pg-arena-hist-title">🏅 내 TOP 5 기록</div>' +
+    renderArenaHistoryRows(arena.raceHistory, 'race') +
+    '</div>' +
+    '<button type="button" class="pg-arena-start-btn is-race" data-pg-arena-start="race"' + (canAfford ? '' : ' disabled') + '>' +
+    (canAfford ? ('🏎️ ' + ARENA_ENTRY_FEE + '캐시로 출발!') : ('💰 ' + ARENA_ENTRY_FEE + '캐시가 필요해요')) +
+    '</button>' +
+    '</div>' +
+    '</div>' +
+    '</div>' +
+    '</div>'
+  );
+}
+
+function renderArenaHudSkeleton() {
+  const arena = getArenaState();
+  const isRace = arenaMode === 'race';
+  const pbLabel = isRace
+    ? (arena.raceBestSec != null ? ('최고 ' + formatSec(arena.raceBestSec)) : '첫 기록 도전!')
+    : (arena.sledBestScore > 0 ? ('최고 ' + arena.sledBestScore + '점') : '첫 기록 도전!');
+
+  return (
+    '<div class="pg-arena-hud" id="pg-arena-hud">' +
+    '<div class="pg-arena-hud-main">' +
+    '<span class="pg-ah-chip is-val" id="pg-ah-val">' + (isRace ? '⏱️ 0.00초' : '⭐ 0점') + '</span>' +
+    '<span class="pg-ah-chip is-pb" id="pg-ah-pb">🎯 ' + esc(pbLabel) + '</span>' +
+    '<span class="pg-ah-chip is-prog" id="pg-ah-prog">' + (isRace ? '🏁 1/2바퀴' : '📏 160m') + '</span>' +
+    '<span class="pg-ah-chip is-rank" id="pg-ah-rank">1위/4</span>' +
+    '<button type="button" class="pg-ah-exit" data-pg-act="exit-arena">🚪 나가기</button>' +
+    '</div>' +
+    '</div>' +
+    '<div class="pg-arena-countdown is-hidden" id="pg-arena-countdown"></div>'
+  );
+}
+
+function renderArenaResultModal() {
+  if (!arenaResult) return '';
+  const { run, record } = arenaResult;
+  const isRace = run.mode === 'race';
+  const cash = getCashNow();
+  const canRetry = cash >= ARENA_ENTRY_FEE;
+
+  let recordHtml = '';
+  if (record && record.isNewRecord) {
+    let deltaTxt = '첫 기록 달성!';
+    if (isRace && record.delta != null && record.delta < 0) {
+      deltaTxt = record.delta.toFixed(2) + '초 단축!';
+    } else if (!isRace && record.delta > 0) {
+      deltaTxt = '+' + record.delta + '점 갱신!';
+    }
+    recordHtml =
+      '<div class="pg-new-record-box">' +
+      '<div class="pg-new-record-badge">🎉 NEW RECORD!</div>' +
+      '<div class="pg-record-delta">' + esc(deltaTxt) + '</div>' +
+      '</div>';
+  } else if (record) {
+    const prevTxt = isRace ? formatSec(record.newBest) : ((record.newBest || 0) + '점');
+    recordHtml = '<div class="pg-record-sub">내 최고 기록: <b>' + esc(prevTxt) + '</b></div>';
+  }
+
+  const standingsHtml = (Array.isArray(run.standings) ? run.standings : []).map((st) => {
+    const medal = st.rank === 1 ? '🥇' : (st.rank === 2 ? '🥈' : (st.rank === 3 ? '🥉' : '4위'));
+    return (
+      '<div class="pg-standing-row' + (st.isHero ? ' is-hero' : '') + '">' +
+      '<span class="pg-st-rank">' + medal + '</span>' +
+      '<span class="pg-st-name">' + esc(st.name) + '</span>' +
+      '</div>'
+    );
+  }).join('');
+
+  const detailHtml = isRace
+    ? ('<div class="pg-res-score">' + formatSec(run.timeSec) + '</div>')
+    : (
+      '<div class="pg-res-score">' + run.score + '점</div>' +
+      '<div class="pg-res-breakdown">' +
+      '<span>❄️ 별 ' + run.starsCollected + '개 (+' + run.starScore + ')</span>' +
+      '<span>🌈 점프 ' + run.rampsHit + '회 (+' + run.jumpScore + ')</span>' +
+      '<span>🏅 순위 (+' + run.rankBonus + ')</span>' +
+      '</div>'
+    );
+
+  return (
+    '<div class="pg-sheet-backdrop pg-result-backdrop">' +
+    '<div class="pg-sheet-panel pg-arena-result-modal" role="dialog" aria-modal="true" aria-label="경기 결과" data-pg-stop="1">' +
+    '<div class="pg-res-head">' +
+    '<div class="pg-res-rank">' + (run.rank === 1 ? '🏆 1위 우승!' : ('🎉 ' + run.rank + '위 완주!')) + '</div>' +
+    '<div class="pg-res-mode">' + (isRace ? '🏎️ 레이싱 2바퀴' : '🛷 눈썰매 활강') + '</div>' +
+    '</div>' +
+    detailHtml +
+    recordHtml +
+    '<div class="pg-standings-list">' + standingsHtml + '</div>' +
+    '<div class="pg-res-cash-info">남은 캐시: 💰 <b>' + cash.toLocaleString() + 'C</b></div>' +
+    '<div class="pg-res-btns">' +
+    '<button type="button" class="pg-arena-start-btn is-retry" data-pg-arena-retry="' + esc(run.mode) + '"' + (canRetry ? '' : ' disabled') + '>' +
+    (canRetry ? ('🔄 다시 하기 (' + ARENA_ENTRY_FEE + '캐시)') : ('💰 캐시 부족 (' + ARENA_ENTRY_FEE + '캐시 필요)')) +
+    '</button>' +
+    '<button type="button" class="pg-res-exit-btn" data-pg-act="exit-arena">🎡 놀이터로 돌아가기</button>' +
+    '</div>' +
+    '</div>' +
+    '</div>'
+  );
+}
+
 function render() {
   if (!mounted || !rootEl) return;
+  if (arenaActive) {
+    rootEl.innerHTML = renderArenaHudSkeleton() + renderArenaResultModal();
+    if (arenaCountdown) {
+      const cdEl = document.getElementById('pg-arena-countdown');
+      if (cdEl) {
+        cdEl.textContent = arenaCountdown;
+        cdEl.classList.remove('is-hidden');
+      }
+    }
+    return;
+  }
   rootEl.innerHTML =
     renderTopToolbar() +
     renderDraftBar() +
     renderBuildDrawer() +
-    renderPetsSheet();
+    renderPetsSheet() +
+    renderArenaSheet();
+}
+
+function startArenaModeWithFee(mode) {
+  if (!engineRef || typeof engineRef.enterPlaygroundArena !== 'function') {
+    notifyToast('⚠️ 경기장을 준비 중이에요!');
+    return;
+  }
+  const targetMode = mode === 'race' ? 'race' : 'sled';
+  const pay = payArenaEntryFee();
+  if (!pay || !pay.ok) {
+    playSoundSafe('wrong');
+    notifyToast('💰 캐시가 부족해요! (' + ARENA_ENTRY_FEE + '캐시 필요)');
+    render();
+    return;
+  }
+
+  playSoundSafe('correct');
+  notifyCash();
+  const arena = getArenaState();
+  const activePetIds = getActivePlaygroundPetIds();
+
+  arenaSheetOpen = false;
+  petsSheetOpen = false;
+  arenaActive = true;
+  arenaMode = targetMode;
+  arenaResult = null;
+  arenaCountdown = '';
+
+  setShellArenaClass(true);
+  setArenaJumpButtonVisual(targetMode, 1, false);
+  render();
+
+  engineRef.enterPlaygroundArena(targetMode, {
+    activePetIds,
+    bestScore: arena.sledBestScore || 0,
+    bestTimeSec: arena.raceBestSec
+  });
+  notifyToast((targetMode === 'race' ? '🏎️ 레이싱' : '🛷 눈썰매') + ' 출발! (-' + ARENA_ENTRY_FEE + '캐시)');
+}
+
+function exitArenaToPlayground() {
+  arenaActive = false;
+  arenaMode = null;
+  arenaResult = null;
+  arenaCountdown = '';
+  arenaSheetOpen = false;
+  setShellArenaClass(false);
+  setArenaJumpButtonVisual(null);
+  if (engineRef && typeof engineRef.exitPlaygroundArena === 'function') {
+    engineRef.exitPlaygroundArena();
+  }
+  notifyCash();
+  render();
+}
+
+function openArenaSheet() {
+  if (!mounted || arenaActive) return;
+  if (buildMode && engineRef && typeof engineRef.setPlaygroundBuildMode === 'function') {
+    engineRef.setPlaygroundBuildMode(false);
+  }
+  petsSheetOpen = false;
+  arenaSheetOpen = true;
+  playSoundSafe('pop');
+  render();
+}
+
+function onArenaCountdown(text) {
+  arenaCountdown = String(text || '');
+  const cdEl = document.getElementById('pg-arena-countdown');
+  if (!cdEl) return;
+  if (!arenaCountdown) {
+    cdEl.classList.add('is-hidden');
+    cdEl.textContent = '';
+  } else {
+    cdEl.textContent = arenaCountdown;
+    cdEl.classList.remove('is-hidden');
+    cdEl.classList.toggle('is-go', arenaCountdown === 'GO!');
+  }
+}
+
+function onArenaHud(hud) {
+  if (!arenaActive || !hud) return;
+  const valEl = document.getElementById('pg-ah-val');
+  const pbEl = document.getElementById('pg-ah-pb');
+  const progEl = document.getElementById('pg-ah-prog');
+  const rankEl = document.getElementById('pg-ah-rank');
+
+  const isRace = hud.mode === 'race';
+  if (valEl) {
+    valEl.textContent = isRace ? ('⏱️ ' + formatSec(hud.timeSec)) : ('⭐ ' + (hud.score || 0) + '점');
+  }
+  if (pbEl) {
+    if (isRace) {
+      pbEl.textContent = hud.bestTimeSec != null ? ('🎯 최고 ' + formatSec(hud.bestTimeSec)) : '🎯 첫 기록 도전!';
+      pbEl.classList.remove('is-beaten');
+    } else if (hud.bestScore > 0 && hud.score > hud.bestScore) {
+      pbEl.textContent = '🎉 신기록! (+' + (hud.score - hud.bestScore) + ')';
+      pbEl.classList.add('is-beaten');
+    } else {
+      pbEl.textContent = hud.bestScore > 0 ? ('🎯 최고 ' + hud.bestScore + '점') : '🎯 첫 기록 도전!';
+      pbEl.classList.remove('is-beaten');
+    }
+  }
+  if (progEl) {
+    progEl.textContent = isRace
+      ? ('🏁 ' + (hud.lap || 1) + '/' + (hud.totalLaps || 2) + '바퀴')
+      : ('📏 ' + (hud.remainMeters || 0) + 'm');
+  }
+  if (rankEl) {
+    rankEl.textContent = (hud.rank || 1) + '위/' + (hud.totalRacers || 4);
+    rankEl.classList.toggle('is-first', (hud.rank || 1) === 1);
+  }
+
+  setArenaJumpButtonVisual(hud.mode, hud.boostReadyRatio != null ? hud.boostReadyRatio : 1, !!hud.boostActive);
+}
+
+function onArenaFinish(result) {
+  if (!arenaActive || !result) return;
+  const record = recordArenaResult(result.mode, result);
+  arenaResult = { run: result, record };
+  arenaCountdown = '';
+  notifyCash();
+  render();
+  if (record && record.isNewRecord) {
+    celebrateNewRecord();
+  }
 }
 
 function handleItemCardAction(itemId) {
@@ -260,7 +626,6 @@ function handleItemCardAction(itemId) {
     return;
   }
 
-  // 미보유 또는 모두 설치됨 → 즉시 구매 후 바로 임시 배치 시작
   const res = buyPlaygroundItem(item.id);
   if (!res || !res.ok) {
     if (res && res.reason === 'not_enough_cash') {
@@ -297,6 +662,20 @@ function handleExtraBuy(itemId) {
 function onRootClick(e) {
   if (!mounted) return;
 
+  const startBtn = e.target.closest('[data-pg-arena-start]');
+  if (startBtn) {
+    e.stopPropagation();
+    if (!startBtn.disabled) startArenaModeWithFee(startBtn.getAttribute('data-pg-arena-start'));
+    return;
+  }
+
+  const retryBtn = e.target.closest('[data-pg-arena-retry]');
+  if (retryBtn) {
+    e.stopPropagation();
+    if (!retryBtn.disabled) startArenaModeWithFee(retryBtn.getAttribute('data-pg-arena-retry'));
+    return;
+  }
+
   const extraBuyBtn = e.target.closest('[data-pg-buy-extra]');
   if (extraBuyBtn) {
     e.stopPropagation();
@@ -329,8 +708,7 @@ function onRootClick(e) {
   const actEl = e.target.closest('[data-pg-act]');
   if (actEl) {
     const act = actEl.getAttribute('data-pg-act');
-    // backdrop 클릭 시 패널 내부 클릭은 무시
-    if (act === 'close-pets' && actEl.classList.contains('pg-sheet-backdrop') && e.target !== actEl) {
+    if ((act === 'close-pets' || act === 'close-arena') && actEl.classList.contains('pg-sheet-backdrop') && e.target !== actEl) {
       return;
     }
     e.stopPropagation();
@@ -341,10 +719,19 @@ function onRootClick(e) {
     } else if (act === 'open-pets') {
       playSoundSafe('pop');
       petsSheetOpen = true;
+      arenaSheetOpen = false;
       render();
     } else if (act === 'close-pets') {
       petsSheetOpen = false;
       render();
+    } else if (act === 'open-arena') {
+      openArenaSheet();
+    } else if (act === 'close-arena') {
+      arenaSheetOpen = false;
+      render();
+    } else if (act === 'exit-arena') {
+      playSoundSafe('pop');
+      exitArenaToPlayground();
     } else if (act === 'draft-rotate') {
       if (engineRef) engineRef.rotatePlaygroundDraft();
     } else if (act === 'draft-store') {
@@ -372,7 +759,7 @@ function onRootClick(e) {
 }
 
 function stopCanvasPointerLeak(e) {
-  if (e.target.closest('.pg-pill-btn, .pg-draft-dock, .pg-build-drawer, .pg-sheet-backdrop')) {
+  if (e.target.closest('.pg-pill-btn, .pg-draft-dock, .pg-build-drawer, .pg-sheet-backdrop, .pg-arena-hud')) {
     e.stopPropagation();
   }
 }
@@ -384,6 +771,13 @@ function mount(opts = {}) {
   buildMode = !!(engineRef && engineRef.isPlaygroundBuildMode && engineRef.isPlaygroundBuildMode());
   currentDraft = (engineRef && engineRef.getPlaygroundDraftState) ? engineRef.getPlaygroundDraftState() : null;
   petsSheetOpen = false;
+  arenaSheetOpen = false;
+  arenaActive = false;
+  arenaMode = null;
+  arenaResult = null;
+  arenaCountdown = '';
+  setShellArenaClass(false);
+  setArenaJumpButtonVisual(null);
 
   const el = ensureRoot();
   el.classList.remove('is-hidden');
@@ -399,8 +793,15 @@ function unmount() {
   buildMode = false;
   currentDraft = null;
   petsSheetOpen = false;
+  arenaSheetOpen = false;
+  arenaActive = false;
+  arenaMode = null;
+  arenaResult = null;
+  arenaCountdown = '';
   engineRef = null;
   callbacks = {};
+  setShellArenaClass(false);
+  setArenaJumpButtonVisual(null);
   if (rootEl) {
     rootEl.removeEventListener('click', onRootClick);
     rootEl.removeEventListener('pointerdown', stopCanvasPointerLeak);
@@ -413,6 +814,10 @@ function isMounted() {
   return mounted;
 }
 
+function isArenaActive() {
+  return arenaActive;
+}
+
 function refresh() {
   if (!mounted) return;
   if (engineRef && typeof engineRef.isPlaygroundBuildMode === 'function') {
@@ -421,22 +826,31 @@ function refresh() {
   if (engineRef && typeof engineRef.getPlaygroundDraftState === 'function') {
     currentDraft = engineRef.getPlaygroundDraftState();
   }
-  render();
+  if (!arenaActive) render();
 }
 
 function onDraftChange(draft) {
   currentDraft = draft || null;
-  render();
+  if (!arenaActive) render();
 }
 
 function onBuildModeChange(isBuild) {
   buildMode = !!isBuild;
   if (!buildMode) currentDraft = null;
-  render();
+  if (!arenaActive) render();
 }
 
 function handleBack() {
   if (!mounted) return false;
+  if (arenaActive) {
+    exitArenaToPlayground();
+    return true;
+  }
+  if (arenaSheetOpen) {
+    arenaSheetOpen = false;
+    render();
+    return true;
+  }
   if (petsSheetOpen) {
     petsSheetOpen = false;
     render();
@@ -457,8 +871,13 @@ WorldApp.playgroundUI = {
   mount,
   unmount,
   isMounted,
+  isArenaActive,
   refresh,
   onDraftChange,
   onBuildModeChange,
+  openArenaSheet,
+  onArenaHud,
+  onArenaCountdown,
+  onArenaFinish,
   handleBack
 };

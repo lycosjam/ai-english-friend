@@ -27,7 +27,7 @@ import {
   placePlaygroundItem,
   movePlacedItem,
   removePlacedItem
-} from './playground-store.js?v=20261218c';
+} from './playground-store.js?v=20261220a';
 
 const GROUND_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _tmpRaycaster = new THREE.Raycaster();
@@ -372,22 +372,6 @@ function buildPerimeterDecor(parent) {
     parent.add(buildVoxelTree(tx, tz, sc, pine));
   }
 
-  // 북쪽 잔디 위 환영 표지판 (격자 바깥 z = -10.85)
-  const signGrp = new THREE.Group();
-  signGrp.position.set(0, 0, -10.85);
-  const sPost = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.6, 0.22), toonMat(0x78350F));
-  sPost.position.y = 0.8;
-  const sBoard = new THREE.Mesh(new THREE.BoxGeometry(2.6, 0.95, 0.16), toonMat(0xFEF3C7));
-  sBoard.position.y = 1.65;
-  const sLabel = createLabelSprite('🎡 포켓몬 야외 놀이터', {
-    bg: 'rgba(16, 185, 129, 0.94)',
-    border: '#FEF08A',
-    w: 4.1
-  });
-  sLabel.position.set(0, 2.85, 0);
-  signGrp.add(sPost, sBoard, sLabel);
-  parent.add(signGrp);
-
   // 외곽 꽃 장식 (격자 바깥 띠 영역)
   const flowerCols = [0xF472B6, 0xFACC15, 0xFFFFFF, 0xC084FC, 0x38BDF8];
   const flowerGeo = new THREE.BoxGeometry(0.22, 0.22, 0.22);
@@ -402,6 +386,130 @@ function buildPerimeterDecor(parent) {
     fl.position.set(fx, 0.11, fz);
     parent.add(fl);
   });
+}
+
+function buildArenaEntrance() {
+  const gateGrp = new THREE.Group();
+  gateGrp.name = 'PlaygroundArenaEntrance';
+  gateGrp.position.set(0, 0, -10.65);
+
+  const pillarBlue = toonMat(0x2563EB, { rough: 0.42 });
+  const pillarWhite = toonMat(0xF8FAFC, { rough: 0.45 });
+  const goldMat = toonMat(0xFACC15, { emissive: 0xF59E0B, emissiveIntensity: 0.48, rough: 0.3, metal: 0.25 });
+  const padMat = toonMat(0xF59E0B, { emissive: 0xFACC15, emissiveIntensity: 0.72 });
+
+  // 좌/우 줄무늬 기둥
+  [-1.65, 1.65].forEach((px) => {
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.62, 0.28, 0.62), goldMat);
+    base.position.set(px, 0.14, 0);
+    base.castShadow = true;
+    const p1 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.85, 0.42), pillarBlue);
+    p1.position.set(px, 0.7, 0);
+    p1.castShadow = true;
+    const p2 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.55, 0.42), pillarWhite);
+    p2.position.set(px, 1.4, 0);
+    p2.castShadow = true;
+    const p3 = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.85, 0.42), pillarBlue);
+    p3.position.set(px, 2.1, 0);
+    p3.castShadow = true;
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.22, 0.56), goldMat);
+    cap.position.set(px, 2.6, 0);
+    gateGrp.add(base, p1, p2, p3, cap);
+  });
+
+  // 반짝이는 황금 아치
+  const arch = new THREE.Mesh(new THREE.TorusGeometry(1.65, 0.2, 10, 26, Math.PI), goldMat);
+  arch.position.set(0, 2.55, 0);
+  arch.castShadow = true;
+  gateGrp.add(arch);
+
+  const innerArch = new THREE.Mesh(
+    new THREE.TorusGeometry(1.38, 0.08, 8, 24, Math.PI),
+    toonMat(0x38BDF8, { emissive: 0x0EA5E9, emissiveIntensity: 0.6 })
+  );
+  innerArch.position.set(0, 2.55, 0.08);
+  gateGrp.add(innerArch);
+
+  // 아치 상단 트로피 엠블럼
+  const trophy = new THREE.Group();
+  trophy.position.set(0, 4.32, 0);
+  const tCup = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.16, 0.36, 12), goldMat);
+  tCup.position.y = 0.22;
+  const tBase = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.12, 0.28), toonMat(0x78350F));
+  tBase.position.y = 0.02;
+  trophy.add(tCup, tBase);
+  gateGrp.add(trophy);
+
+  // 좌/우 응원 깃발
+  const flags = [];
+  [[-1.85, 0xEF4444], [1.85, 0x38BDF8]].forEach(([fx, col], idx) => {
+    const fGrp = new THREE.Group();
+    fGrp.position.set(fx, 2.7, 0);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 1.35, 8), pillarWhite);
+    pole.position.y = 0.675;
+    const pivot = new THREE.Group();
+    const cloth = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.36, 0.05), toonMat(col, { emissive: col, emissiveIntensity: 0.2 }));
+    cloth.position.set(idx === 0 ? -0.34 : 0.34, 1.12, 0);
+    pivot.add(cloth);
+    fGrp.add(pole, pivot);
+    gateGrp.add(fGrp);
+    flags.push(pivot);
+  });
+
+  // 바닥 입장 패드 (z = +1.15 -> 월드 z = -9.5)
+  const pad = new THREE.Mesh(new THREE.TorusGeometry(1.32, 0.1, 8, 28), padMat);
+  pad.rotation.x = Math.PI / 2;
+  pad.position.set(0, 0.07, 1.15);
+  gateGrp.add(pad);
+
+  const padFill = new THREE.Mesh(
+    new THREE.CircleGeometry(1.22, 24),
+    toonMat(0xFEF08A, { emissive: 0xF59E0B, emissiveIntensity: 0.32, transparent: true, opacity: 0.42 })
+  );
+  padFill.rotation.x = -Math.PI / 2;
+  padFill.position.set(0, 0.045, 1.15);
+  gateGrp.add(padFill);
+
+  // 반짝이 별 3개 (상단 회전)
+  const stars = [];
+  const starGeo = new THREE.OctahedronGeometry(0.18, 0);
+  const starMat = toonMat(0xFEF08A, { emissive: 0xFACC15, emissiveIntensity: 0.85 });
+  [-1.05, 0, 1.05].forEach((sx, i) => {
+    const sm = new THREE.Mesh(starGeo, starMat);
+    sm.position.set(sx, 3.6 + (i === 1 ? 0.38 : 0.15), 0.32);
+    sm.userData._baseY = sm.position.y;
+    sm.userData._phase = i * 1.4;
+    gateGrp.add(sm);
+    stars.push(sm);
+  });
+
+  const label = createLabelSprite('🏆 포켓몬 챌린지 경기장', {
+    bg: 'rgba(30, 58, 138, 0.94)',
+    border: '#FACC15',
+    w: 4.5
+  });
+  label.position.set(0, 5.25, 0);
+  gateGrp.add(label);
+
+  // 레이캐스트 태그
+  gateGrp.traverse((obj) => {
+    if (obj.isMesh) obj.userData.isPlaygroundArenaGate = true;
+  });
+
+  const update = (t) => {
+    pad.scale.setScalar(1 + Math.sin(t * 3.8) * 0.06);
+    padFill.material.opacity = 0.32 + Math.sin(t * 3.8) * 0.14;
+    trophy.rotation.y = t * 1.6;
+    flags.forEach((fp, idx) => {
+      fp.rotation.y = Math.sin(t * 5.0 + idx * 1.5) * 0.32;
+    });
+    stars.forEach((sm) => {
+      sm.rotation.y = t * 2.8 + sm.userData._phase;
+      sm.position.y = sm.userData._baseY + Math.sin(t * 3.6 + sm.userData._phase) * 0.12;
+    });
+  };
+
+  return { group: gateGrp, pad, update };
 }
 
 export function buildPlaygroundGroup() {
@@ -441,10 +549,13 @@ export function buildPlaygroundGroup() {
   playLawn.receiveShadow = true;
   grp.add(playLawn);
 
-  // 2) 외곽 공원 소품 + 남쪽 귀환 포털 + 북서쪽 포켓몬 집
+  // 2) 외곽 공원 소품 + 남쪽 귀환 포털 + 북서쪽 포켓몬 집 + 북쪽 챌린지 경기장 아치
   buildPerimeterDecor(grp);
   const exitPortal = buildExitPortal();
   grp.add(exitPortal.group);
+
+  const arenaEntrance = buildArenaEntrance();
+  grp.add(arenaEntrance.group);
 
   const pokemonHouse = buildPokemonHouse();
   grp.add(pokemonHouse.group);
@@ -452,6 +563,7 @@ export function buildPlaygroundGroup() {
 
   animated.push((t) => {
     exitPortal.pad.scale.setScalar(1 + Math.sin(t * 3.4) * 0.06);
+    arenaEntrance.update(t);
     pokemonHouse.update(t);
   });
 
@@ -465,6 +577,18 @@ export function buildPlaygroundGroup() {
     actionLabel: '메인 월드로 돌아가기',
     guide: '🏝️ 메인 월드(올림포스 허브 섬)로 돌아갈 수 있어!',
     mesh: exitPortal.group
+  };
+
+  const ARENA_GATE_INTERACTABLE = {
+    id: 'playground-arena-gate',
+    type: 'playground_arena_gate',
+    x: 0,
+    z: -9.5,
+    radius: 2.4,
+    actionIco: '🏆',
+    actionLabel: '챌린지 경기장 (30캐시)',
+    guide: '🏆 포켓몬 챌린지 경기장! 눈썰매 & 레이싱에 도전해 보자! (30캐시)',
+    mesh: arenaEntrance.group
   };
 
   const HOUSE_INTERACTABLE = {
@@ -505,7 +629,7 @@ export function buildPlaygroundGroup() {
     for (const hc of pokemonHouse.meta.colliders) {
       colliders.push(hc);
     }
-    interactables.push(EXIT_INTERACTABLE, HOUSE_INTERACTABLE);
+    interactables.push(EXIT_INTERACTABLE, ARENA_GATE_INTERACTABLE, HOUSE_INTERACTABLE);
 
     placedMap.forEach((rt) => {
       if (draftState && draftState.mode === 'move' && draftState.uid === rt.uid) {
@@ -1100,6 +1224,7 @@ export function buildPlaygroundGroup() {
     storeDraftToBag,
     raycastGround,
     getPlacedRaycastTargets,
+    getArenaGateRaycastTargets: () => [arenaEntrance.group],
     getItemRuntime,
     getAllItemRuntimes,
     houseMeta: pokemonHouse.meta,

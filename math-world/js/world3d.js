@@ -11,9 +11,10 @@ import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
 import { buildHubGroup } from './world/map-hub.js?v=20261218d';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
-import { buildPlaygroundGroup } from './world/map-playground.js?v=20261218c';
+import { buildPlaygroundGroup } from './world/map-playground.js?v=20261220a';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
 import { HubPetsController } from './world/hub-pets.js?v=20261215g';
+import { PlaygroundArenaManager } from './world/arena/arena-manager.js?v=20261220a';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -202,6 +203,19 @@ class WorldEngine3D {
       onToast: (msg) => { if (this.cb.onToast) this.cb.onToast(msg); },
       onFinish: (result) => { if (this.cb.onArcadeFinish) this.cb.onArcadeFinish(result); }
     });
+
+    this.arenaManager = new PlaygroundArenaManager({
+      scene: this.scene,
+      playerPivot: this.playerPivot,
+      heroRig: this.heroRig,
+      isMobile: this.isMobile,
+      spawnBurst: (x, y, z, col, cnt) => this.spawnBurst(x, y, z, col, cnt),
+      onHudUpdate: (info) => { if (this.cb.onPlaygroundArenaHud) this.cb.onPlaygroundArenaHud(info); },
+      onCountdown: (text) => { if (this.cb.onPlaygroundArenaCountdown) this.cb.onPlaygroundArenaCountdown(text); },
+      onFinish: (result) => { if (this.cb.onPlaygroundArenaFinish) this.cb.onPlaygroundArenaFinish(result); },
+      onToast: (msg) => { if (this.cb.onToast) this.cb.onToast(msg); }
+    });
+    this._arenaSwipePointer = null;
 
     this.resetPlayerPos(0, 0, 7.2);
     this._snapCamera();
@@ -448,9 +462,31 @@ class WorldEngine3D {
       }
     };
 
+    const clearArenaSwipe = (e) => {
+      if (!this._arenaSwipePointer || (e && e.pointerId !== this._arenaSwipePointer.id)) return;
+      this._arenaSwipePointer = null;
+      if (e && el.releasePointerCapture) {
+        try { el.releasePointerCapture(e.pointerId); } catch (_) {}
+      }
+    };
+
     el.addEventListener('pointerdown', (e) => {
       if (this.cb.onCanvasPointerDown) this.cb.onCanvasPointerDown();
       if (this.paused || this.mode === 'pokemon_battle') return;
+
+      if (this.mode === 'playground_arena') {
+        if (this._arenaSwipePointer !== null) return;
+        this._arenaSwipePointer = {
+          id: e.pointerId,
+          startX: e.clientX,
+          startY: e.clientY,
+          fired: false
+        };
+        if (el.setPointerCapture) {
+          try { el.setPointerCapture(e.pointerId); } catch (_) {}
+        }
+        return;
+      }
 
       if (this.petCareActive) {
         if (this._carePointer !== null) return;
@@ -508,6 +544,22 @@ class WorldEngine3D {
     });
 
     el.addEventListener('pointermove', (e) => {
+      if (this._arenaSwipePointer && e.pointerId === this._arenaSwipePointer.id) {
+        if (this.paused || this.mode !== 'playground_arena') {
+          clearArenaSwipe(e);
+          return;
+        }
+        const sp = this._arenaSwipePointer;
+        if (!sp.fired) {
+          const dx = e.clientX - sp.startX;
+          if (Math.abs(dx) >= 36) {
+            sp.fired = true;
+            if (this.arenaManager) this.arenaManager.triggerSwipe(dx > 0 ? 1 : -1);
+          }
+        }
+        return;
+      }
+
       if (this.petCareActive) {
         const cp = this._carePointer;
         if (!cp || e.pointerId !== cp.id) return;
@@ -608,6 +660,10 @@ class WorldEngine3D {
     });
 
     el.addEventListener('pointerup', (e) => {
+      if (this._arenaSwipePointer && e.pointerId === this._arenaSwipePointer.id) {
+        clearArenaSwipe(e);
+        return;
+      }
       if (this.petCareActive) {
         endCarePointer(e, false);
         return;
@@ -627,6 +683,10 @@ class WorldEngine3D {
     });
 
     el.addEventListener('pointercancel', (e) => {
+      if (this._arenaSwipePointer && e.pointerId === this._arenaSwipePointer.id) {
+        clearArenaSwipe(e);
+        return;
+      }
       if (this.petCareActive) {
         endCarePointer(e, true);
         return;
@@ -673,6 +733,18 @@ class WorldEngine3D {
           }
         }
         return;
+      }
+
+      // 놀이 모드 0) 북쪽 챌린지 경기장 아치 직접 탭 → 모드 선택 시트 즉시 열기
+      if (this.playgroundData && typeof this.playgroundData.getArenaGateRaycastTargets === 'function') {
+        const gateTargets = this.playgroundData.getArenaGateRaycastTargets();
+        if (gateTargets.length > 0) {
+          const gHits = this.raycaster.intersectObjects(gateTargets, true);
+          if (gHits.length > 0) {
+            if (this.cb.onOpenPlaygroundArena) this.cb.onOpenPlaygroundArena();
+            return;
+          }
+        }
       }
 
       // 놀이 모드 1) 포켓몬 친구 탭 반응
@@ -874,6 +946,7 @@ class WorldEngine3D {
       this.pointerDownInfo = null;
       this._carePointer = null;
       this._pgDragPointer = null;
+      this._arenaSwipePointer = null;
       if (this.hubPets) this.hubPets.setCareRubState(false, 0);
       if (this._rafId != null) {
         cancelAnimationFrame(this._rafId);
@@ -1000,6 +1073,10 @@ class WorldEngine3D {
     return this.mode === 'playground';
   }
 
+  isInPlaygroundArena() {
+    return this.mode === 'playground_arena' && !!(this.arenaManager && this.arenaManager.isActive());
+  }
+
   refreshHero(equipped, changedSlot) {
     WorldApp.state.sync3DUnequipRuntime();
     if (this.heroRig) {
@@ -1056,6 +1133,10 @@ class WorldEngine3D {
 
   jump() {
     if (this.paused || this.petCareActive) return;
+    if (this.mode === 'playground_arena') {
+      if (this.arenaManager) this.arenaManager.triggerAction();
+      return;
+    }
     if (this.mode === 'playground' && this.heroPlayState) {
       this.exitHeroPlaygroundItem();
       this.velY = 8.4;
@@ -1089,6 +1170,12 @@ class WorldEngine3D {
   }
 
   _disposePlaygroundData() {
+    if (this.arenaManager && this.arenaManager.isActive()) {
+      this.arenaManager.stop();
+    }
+    this._arenaSwipePointer = null;
+    this.camera.fov = 48;
+    this.camera.updateProjectionMatrix();
     this.exitHeroPlaygroundItem(true);
     this.playgroundBuildMode = false;
     this._pgDragPointer = null;
@@ -1161,7 +1248,7 @@ class WorldEngine3D {
     }
     if (this._pgPetsLoading) return;
     this._pgPetsLoading = true;
-    import('./world/playground-pets.js?v=20261218c')
+    import('./world/playground-pets.js?v=20261220a')
       .then((mod) => {
         const Ctor = (mod && mod.PlaygroundPetsController) || WorldApp.PlaygroundPetsController;
         if (Ctor) this._attachPlaygroundPetsController(Ctor);
@@ -1199,6 +1286,84 @@ class WorldEngine3D {
     this._proxAcc = 0.2;
     this._updateProximityUI();
     if (this.paused) this.renderOnce();
+  }
+
+  enterPlaygroundArena(arenaMode, opts = {}) {
+    if (!this.arenaManager) return false;
+    if (this.mode !== 'playground' && this.mode !== 'playground_arena') {
+      this.enterPlayground();
+    }
+    if (this.mode === 'playground_arena') {
+      this.arenaManager.stop();
+    }
+    this.exitHeroPlaygroundItem(true);
+    if (this.playgroundBuildMode) {
+      this.playgroundBuildMode = false;
+      if (this.playgroundData) {
+        this.playgroundData.cancelDraft();
+        this.playgroundData.setGridVisible(false);
+      }
+      if (this.cb.onPlaygroundBuildModeChange) this.cb.onPlaygroundBuildModeChange(false);
+    }
+    this._pgDragPointer = null;
+    this._arenaSwipePointer = null;
+    this.input.x = 0;
+    this.input.z = 0;
+    this.dragInput.x = 0;
+    this.dragInput.z = 0;
+    this.keys = {};
+
+    if (this.playgroundData && this.playgroundData.group) {
+      this.playgroundData.group.visible = false;
+    }
+    if (this.playgroundPets && this.playgroundPets.group) {
+      this.playgroundPets.group.visible = false;
+    }
+    this.playerShadow.visible = false;
+    this.guideArrow.visible = false;
+    this.mode = 'playground_arena';
+
+    this.arenaManager.start(arenaMode, opts);
+    const camTgt = this.arenaManager.getCameraTargets();
+    if (camTgt) {
+      this.camera.fov = camTgt.fov || 50;
+      this.camera.updateProjectionMatrix();
+      this.camera.position.copy(camTgt.pos);
+      this.camera.lookAt(camTgt.lookAt);
+    }
+    this.setPaused(false);
+    return true;
+  }
+
+  exitPlaygroundArena() {
+    if (this.arenaManager) this.arenaManager.stop();
+    this._arenaSwipePointer = null;
+    this.input.x = 0;
+    this.input.z = 0;
+    this.dragInput.x = 0;
+    this.dragInput.z = 0;
+    this.keys = {};
+
+    this.camera.fov = 48;
+    this.camera.updateProjectionMatrix();
+
+    if (this.playgroundData) {
+      this.mode = 'playground';
+      if (this.playgroundData.group) this.playgroundData.group.visible = true;
+      if (this.playgroundPets && this.playgroundPets.group) this.playgroundPets.group.visible = true;
+      this.scene.background = new THREE.Color(0x7DD3FC);
+      this.scene.fog = new THREE.Fog(0xBAE6FD, 30, 72);
+      this.playerPivot.visible = true;
+      this.playerShadow.visible = true;
+      this.resetPlayerPos(0, 0, -8.6);
+      this.playerPivot.rotation.set(0, 0, 0);
+      this._snapCamera();
+      this._proxAcc = 0.2;
+      this._updateProximityUI();
+      this.setPaused(false);
+    } else {
+      this.returnToHub();
+    }
   }
 
   refreshPlaygroundFromStore() {
@@ -2254,6 +2419,10 @@ class WorldEngine3D {
       if (this.arcade) this.arcade.triggerAction();
       return;
     }
+    if (this.mode === 'playground_arena') {
+      if (this.arenaManager) this.arenaManager.triggerAction();
+      return;
+    }
     if (this.mode === 'playground' && this.playgroundData) {
       if (this.playgroundBuildMode) return;
       if (this.heroPlayState) {
@@ -2265,6 +2434,8 @@ class WorldEngine3D {
       if (target.type === 'exit_playground') {
         if (this.cb.onExitPlayground) this.cb.onExitPlayground();
         else this.returnToHub();
+      } else if (target.type === 'playground_arena_gate') {
+        if (this.cb.onOpenPlaygroundArena) this.cb.onOpenPlaygroundArena();
       } else if (target.type === 'playground_house') {
         this.startHeroHouseRest();
       } else if (target.type === 'playground_item' && target.uid) {
@@ -2557,6 +2728,25 @@ class WorldEngine3D {
     this.playerPivot.position.z = Math.max(-lim, Math.min(lim, pz));
   }
 
+  _updateParticles(dt) {
+    for (let i = this.particles.length - 1; i >= 0; i--) {
+      const p = this.particles[i];
+      p.userData.life += dt;
+      if (p.userData.life >= p.userData.maxLife) {
+        this.particleGroup.remove(p);
+        this.particles.splice(i, 1);
+      } else {
+        p.position.x += p.userData.vx * dt;
+        p.position.y += p.userData.vy * dt;
+        p.position.z += p.userData.vz * dt;
+        p.userData.vy -= 14 * dt;
+        p.rotation.x += 8 * dt;
+        p.rotation.y += 6 * dt;
+        p.scale.setScalar(Math.max(0.01, 1 - p.userData.life / p.userData.maxLife));
+      }
+    }
+  }
+
   _tick(now) {
     if (this.suspended || this.paused) {
       this._rafId = null;
@@ -2577,6 +2767,33 @@ class WorldEngine3D {
       this.renderer.render(this.scene, this.camera);
       return;
     }
+
+    if (this.mode === 'playground_arena' && this.arenaManager && this.arenaManager.isActive()) {
+      let ax = this.input.x + this.dragInput.x;
+      if (this.keys.ArrowLeft || this.keys.KeyA) ax -= 1;
+      if (this.keys.ArrowRight || this.keys.KeyD) ax += 1;
+      ax = Math.max(-1, Math.min(1, ax));
+
+      this.arenaManager.update(dt, ax, false, elapsed, this.camera);
+      this.heroRig.update(dt);
+      this._updateParticles(dt);
+
+      const camTgt = this.arenaManager.getCameraTargets();
+      if (camTgt) {
+        this.camera.position.lerp(camTgt.pos, Math.min(1, dt * (camTgt.lerpSpeed || 7.5)));
+        if (!this._arenaLookCur) this._arenaLookCur = camTgt.lookAt.clone();
+        this._arenaLookCur.lerp(camTgt.lookAt, Math.min(1, dt * (camTgt.lookLerp || 9.0)));
+        this.camera.lookAt(this._arenaLookCur);
+        const nextFov = camTgt.fov || 50;
+        if (Math.abs(this.camera.fov - nextFov) > 0.1) {
+          this.camera.fov += (nextFov - this.camera.fov) * Math.min(1, dt * 6.0);
+          this.camera.updateProjectionMatrix();
+        }
+      }
+      this.renderer.render(this.scene, this.camera);
+      return;
+    }
+    this._arenaLookCur = null;
 
     let mx = 0;
     let mz = 0;
@@ -2719,22 +2936,7 @@ class WorldEngine3D {
       }
     }
 
-    for (let i = this.particles.length - 1; i >= 0; i--) {
-      const p = this.particles[i];
-      p.userData.life += dt;
-      if (p.userData.life >= p.userData.maxLife) {
-        this.particleGroup.remove(p);
-        this.particles.splice(i, 1);
-      } else {
-        p.position.x += p.userData.vx * dt;
-        p.position.y += p.userData.vy * dt;
-        p.position.z += p.userData.vz * dt;
-        p.userData.vy -= 14 * dt;
-        p.rotation.x += 8 * dt;
-        p.rotation.y += 6 * dt;
-        p.scale.setScalar(Math.max(0.01, 1 - p.userData.life / p.userData.maxLife));
-      }
-    }
+    this._updateParticles(dt);
 
     if (!isArcade && !this.petCareActive) {
       this._proxAcc += dt;

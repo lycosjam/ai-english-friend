@@ -14,6 +14,10 @@ import {
   gridToWorldCenter,
   worldToGridOrigin
 } from './playground-catalog.js?v=20261218c';
+import {
+  ARENA_ENTRY_FEE,
+  MAX_RECORD_HISTORY
+} from './arena/arena-config.js?v=20261220a';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -77,6 +81,72 @@ function overlapsHouseKeepout(gx, gz, fw, fd) {
   return rectsOverlap(gx, gz, fw, fd, HOUSE_KEEPOUT_RECT.minGx, HOUSE_KEEPOUT_RECT.minGz, kw, kd);
 }
 
+function getTodayShortDate() {
+  const d = new Date();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${d.getFullYear()}-${m}-${day}`;
+}
+
+export function makeDefaultArenaData() {
+  return {
+    sledBestScore: 0,
+    sledHistory: [],   // [{ score, rank, date }] 최대 5개 (점수 내림차순)
+    raceBestSec: null,
+    raceWins: 0,
+    raceHistory: [],   // [{ timeSec, rank, date }] 최대 5개 (시간 오름차순)
+    playCount: 0
+  };
+}
+
+function sanitizeArenaData(raw) {
+  const base = makeDefaultArenaData();
+  if (!raw || typeof raw !== 'object') return base;
+
+  const sledBestScore = Math.max(0, Math.floor(Number(raw.sledBestScore) || 0));
+  const sledHistory = Array.isArray(raw.sledHistory)
+    ? raw.sledHistory
+      .filter((it) => it && typeof it === 'object' && Number.isFinite(Number(it.score)))
+      .map((it) => ({
+        score: Math.max(0, Math.floor(Number(it.score) || 0)),
+        rank: Math.max(1, Math.min(4, Math.floor(Number(it.rank) || 4))),
+        date: String(it.date || getTodayShortDate()).slice(0, 10)
+      }))
+      .sort((a, b) => b.score - a.score)
+      .slice(0, MAX_RECORD_HISTORY)
+    : [];
+
+  const rawRaceBest = raw.raceBestSec;
+  const raceBestSec = (rawRaceBest != null && Number.isFinite(Number(rawRaceBest)) && Number(rawRaceBest) > 0)
+    ? Math.round(Number(rawRaceBest) * 100) / 100
+    : null;
+  const raceWins = Math.max(0, Math.floor(Number(raw.raceWins) || 0));
+  const raceHistory = Array.isArray(raw.raceHistory)
+    ? raw.raceHistory
+      .filter((it) => it && typeof it === 'object' && Number.isFinite(Number(it.timeSec)) && Number(it.timeSec) > 0)
+      .map((it) => ({
+        timeSec: Math.round(Number(it.timeSec) * 100) / 100,
+        rank: Math.max(1, Math.min(4, Math.floor(Number(it.rank) || 4))),
+        date: String(it.date || getTodayShortDate()).slice(0, 10)
+      }))
+      .sort((a, b) => a.timeSec - b.timeSec)
+      .slice(0, MAX_RECORD_HISTORY)
+    : [];
+
+  const playCount = Math.max(0, Math.floor(Number(raw.playCount) || 0));
+
+  return {
+    sledBestScore: sledHistory.length > 0 ? Math.max(sledBestScore, sledHistory[0].score) : sledBestScore,
+    sledHistory,
+    raceBestSec: raceHistory.length > 0
+      ? (raceBestSec != null ? Math.min(raceBestSec, raceHistory[0].timeSec) : raceHistory[0].timeSec)
+      : raceBestSec,
+    raceWins,
+    raceHistory,
+    playCount
+  };
+}
+
 export function makeDefaultPlaygroundData() {
   const now = Date.now();
   return {
@@ -96,6 +166,7 @@ export function makeDefaultPlaygroundData() {
     ],
     activePetIds: [],
     petsCustomized: false,
+    arena: makeDefaultArenaData(),
     updatedAt: now
   };
 }
@@ -182,6 +253,7 @@ function sanitizePlaygroundData(raw) {
     placed,
     activePetIds,
     petsCustomized: !!raw.petsCustomized,
+    arena: sanitizeArenaData(raw.arena),
     updatedAt: Math.max(0, Math.floor(Number(raw.updatedAt) || Date.now()))
   };
 }
@@ -610,10 +682,112 @@ export function unlockAllItemsForTest(qtyEach = 2, pid = null) {
   return saved;
 }
 
+/* ---------- 포켓몬 챌린지 경기장 (눈썰매 · 레이싱) API ---------- */
+
+export function getArenaState(pid = null) {
+  const data = loadPlaygroundData(pid);
+  return cloneData(sanitizeArenaData(data.arena));
+}
+
+export function payArenaEntryFee(pid = null) {
+  const fee = Math.max(0, Math.floor(Number(ARENA_ENTRY_FEE) || 30));
+  if (fee > 0) {
+    if (!WorldApp.state || typeof WorldApp.state.spendCash !== 'function') {
+      return { ok: false, reason: 'state_unavailable', fee, cashLeft: 0 };
+    }
+    const curCash = (WorldApp.state.get && WorldApp.state.get()) ? Math.max(0, Math.floor(Number(WorldApp.state.get().cash) || 0)) : 0;
+    const spent = WorldApp.state.spendCash(fee);
+    if (!spent) {
+      return { ok: false, reason: 'not_enough_cash', fee, cashLeft: curCash };
+    }
+  }
+  const cashLeft = (WorldApp.state && WorldApp.state.get && WorldApp.state.get())
+    ? Math.max(0, Math.floor(Number(WorldApp.state.get().cash) || 0))
+    : 0;
+  emitChange('arena_pay', { pid: getActivePid(pid), fee, cashLeft });
+  return { ok: true, fee, cashLeft };
+}
+
+export function recordArenaResult(mode, result = {}, pid = null) {
+  const targetMode = mode === 'race' ? 'race' : 'sled';
+  const data = loadPlaygroundData(pid);
+  const arena = sanitizeArenaData(data.arena);
+  const rank = Math.max(1, Math.min(4, Math.floor(Number(result.rank) || 4)));
+  const date = getTodayShortDate();
+
+  arena.playCount += 1;
+
+  let isNewRecord = false;
+  let prevBest = null;
+  let newBest = null;
+  let delta = null;
+  let history = [];
+
+  if (targetMode === 'sled') {
+    const score = Math.max(0, Math.floor(Number(result.score) || 0));
+    prevBest = arena.sledBestScore;
+    if (score > prevBest) {
+      isNewRecord = true;
+      delta = score - prevBest;
+      arena.sledBestScore = score;
+    } else {
+      delta = score - prevBest;
+    }
+    newBest = arena.sledBestScore;
+
+    arena.sledHistory.push({ score, rank, date });
+    arena.sledHistory.sort((a, b) => b.score - a.score);
+    arena.sledHistory = arena.sledHistory.slice(0, MAX_RECORD_HISTORY);
+    history = arena.sledHistory;
+  } else {
+    const timeSec = Math.round(Math.max(0.01, Number(result.timeSec) || 0) * 100) / 100;
+    prevBest = arena.raceBestSec;
+    if (rank === 1) arena.raceWins += 1;
+
+    if (prevBest == null || timeSec < prevBest) {
+      isNewRecord = true;
+      delta = prevBest != null ? Math.round((timeSec - prevBest) * 100) / 100 : null;
+      arena.raceBestSec = timeSec;
+    } else {
+      delta = Math.round((timeSec - prevBest) * 100) / 100;
+    }
+    newBest = arena.raceBestSec;
+
+    arena.raceHistory.push({ timeSec, rank, date });
+    arena.raceHistory.sort((a, b) => a.timeSec - b.timeSec);
+    arena.raceHistory = arena.raceHistory.slice(0, MAX_RECORD_HISTORY);
+    history = arena.raceHistory;
+  }
+
+  data.arena = arena;
+  const saved = savePlaygroundData(data, pid, true);
+  emitChange('arena_record', {
+    pid: getActivePid(pid),
+    mode: targetMode,
+    isNewRecord,
+    prevBest,
+    newBest,
+    delta,
+    raceWins: saved.arena.raceWins,
+    history: cloneData(history)
+  });
+
+  return {
+    isNewRecord,
+    prevBest,
+    newBest,
+    delta,
+    raceWins: saved.arena.raceWins,
+    history: cloneData(history),
+    arena: cloneData(saved.arena)
+  };
+}
+
 WorldApp.playgroundStore = {
   STORAGE_PREFIX: PLAYGROUND_STORAGE_PREFIX,
   UNLOCK_KEY: PLAYGROUND_UNLOCK_KEY,
   MAX_PETS: MAX_PLAYGROUND_PETS,
+  ARENA_ENTRY_FEE,
   PORTAL_KEEPOUT_RECT,
   HOUSE_KEEPOUT_RECT,
   getStorageKey: getPlaygroundStorageKey,
@@ -636,6 +810,9 @@ WorldApp.playgroundStore = {
   getActivePetIds: getActivePlaygroundPetIds,
   setActivePetIds: setActivePlaygroundPetIds,
   toggleActivePet: toggleActivePlaygroundPet,
+  getArenaState,
+  payArenaEntryFee,
+  recordArenaResult,
   isUnlocked: isPlaygroundUnlocked,
   setUnlocked: setPlaygroundUnlocked,
   resetData: resetPlaygroundData,

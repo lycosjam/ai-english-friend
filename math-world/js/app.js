@@ -44,6 +44,16 @@
     if (shell) {
       shell.classList.remove('is-playground');
       shell.classList.remove('is-playground-build');
+      shell.classList.remove('is-playground-arena');
+    }
+    const jumpBtn = document.getElementById('btn-jump');
+    if (jumpBtn) {
+      jumpBtn.classList.remove('is-arena-boost', 'is-cooldown');
+      jumpBtn.setAttribute('aria-label', '점프');
+      const ico = jumpBtn.querySelector('.jump-ico');
+      const lbl = jumpBtn.querySelector('.jump-lbl');
+      if (ico) ico.textContent = '⬆️';
+      if (lbl) lbl.textContent = '점프';
     }
   }
 
@@ -226,18 +236,21 @@
     const inDungeon = !!dungeonSession;
     const inArcade = !!(engine && engine.isInArcade && engine.isInArcade());
     const inPokemon = !!(engine && engine.isInPokemonStadium && engine.isInPokemonStadium());
+    const inPlaygroundArena = !!(engine && engine.isInPlaygroundArena && engine.isInPlaygroundArena());
     const inPlayground = !!(engine && engine.isInPlayground && engine.isInPlayground());
+    const inAnyPlayground = inPlayground || inPlaygroundArena;
 
     const shell = document.getElementById('game-shell');
     if (shell) {
-      shell.classList.toggle('is-playground', inPlayground);
+      shell.classList.toggle('is-playground', inAnyPlayground);
+      shell.classList.toggle('is-playground-arena', inPlaygroundArena);
       if (!inPlayground) shell.classList.remove('is-playground-build');
     }
 
-    document.getElementById('btn-return-hub').classList.toggle('is-hidden', !(inDungeon || inArcade || inPokemon || inPlayground));
+    document.getElementById('btn-return-hub').classList.toggle('is-hidden', inPlaygroundArena || !(inDungeon || inArcade || inPokemon || inPlayground));
     document.getElementById('hud-dungeon-progress').classList.toggle('is-hidden', !inDungeon);
     const stagePill = document.getElementById('hud-stage-pill');
-    if (stagePill) stagePill.classList.toggle('is-hidden', inArcade || inPokemon || inPlayground);
+    if (stagePill) stagePill.classList.toggle('is-hidden', inArcade || inPokemon || inAnyPlayground);
     const arcPill = document.getElementById('hud-arcade-status');
     if (arcPill) arcPill.classList.toggle('is-hidden', !inArcade);
 
@@ -264,7 +277,7 @@
       }
     }
     if (pkDexBtn) {
-      const showDex = !inDungeon && !inArcade && !inPlayground;
+      const showDex = !inDungeon && !inArcade && !inAnyPlayground;
       pkDexBtn.classList.toggle('is-hidden', !showDex);
       const pk = WorldApp.state.getPokemonState();
       const cntEl = document.getElementById('hud-dex-count');
@@ -272,11 +285,11 @@
     }
 
     const mergeBtn = document.getElementById('btn-open-merge-rpg');
-    if (mergeBtn) mergeBtn.classList.toggle('is-hidden', inDungeon || inArcade || inPokemon || inPlayground);
+    if (mergeBtn) mergeBtn.classList.toggle('is-hidden', inDungeon || inArcade || inPokemon || inAnyPlayground);
 
     const dailyRow = document.getElementById('hud-merge-daily-row');
     if (dailyRow) {
-      dailyRow.classList.toggle('is-hidden', inArcade || inPlayground);
+      dailyRow.classList.toggle('is-hidden', inArcade || inAnyPlayground);
       if (WorldApp.mergeRpg && typeof WorldApp.mergeRpg.getDailyRewardStatus === 'function') {
         const ds = WorldApp.mergeRpg.getDailyRewardStatus();
         const tEl = document.getElementById('hud-daily-tickets');
@@ -291,7 +304,7 @@
     }
 
     const boxBtn = document.getElementById('btn-open-pending-box');
-    const showBoxes = !inArcade && !inPokemon && !inPlayground && s.pendingBoxes > 0;
+    const showBoxes = !inArcade && !inPokemon && !inAnyPlayground && s.pendingBoxes > 0;
     boxBtn.classList.toggle('is-hidden', !showBoxes);
     document.getElementById('hud-box-count').textContent = String(s.pendingBoxes);
 
@@ -1941,6 +1954,27 @@
       onPlaygroundChanged: function () {
         if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.refresh === 'function') {
           WorldApp.playgroundUI.refresh();
+        }
+        syncHUD();
+      },
+      onOpenPlaygroundArena: function () {
+        if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.openArenaSheet === 'function') {
+          WorldApp.playgroundUI.openArenaSheet();
+        }
+      },
+      onPlaygroundArenaHud: function (hud) {
+        if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.onArenaHud === 'function') {
+          WorldApp.playgroundUI.onArenaHud(hud);
+        }
+      },
+      onPlaygroundArenaCountdown: function (text) {
+        if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.onArenaCountdown === 'function') {
+          WorldApp.playgroundUI.onArenaCountdown(text);
+        }
+      },
+      onPlaygroundArenaFinish: function (result) {
+        if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.onArenaFinish === 'function') {
+          WorldApp.playgroundUI.onArenaFinish(result);
         }
         syncHUD();
       },
