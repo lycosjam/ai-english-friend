@@ -5,6 +5,7 @@
 
 export const ARENA_ENTRY_FEE = 30;
 export const MAX_RECORD_HISTORY = 5;
+export const ARENA_RECORD_VERSION = 2;
 
 export const FALLBACK_NPC_PET_IDS = [25, 4, 656];
 export const EXTRA_FALLBACK_PET_IDS = [447, 813, 132];

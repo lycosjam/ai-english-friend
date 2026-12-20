@@ -944,6 +944,26 @@
 .pg-arena-start-btn.is-race { background: linear-gradient(135deg, #F97316, #EA580C); }
 .pg-arena-start-btn.is-retry { background: linear-gradient(135deg, #10B981, #059669); }
 
+.pg-arena-reset-btn {
+  align-self: center;
+  margin-top: 2px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1.5px solid #CBD5E1;
+  background: #F1F5F9;
+  color: #475569;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 12.5px;
+  cursor: pointer;
+  transition: transform 0.12s ease, opacity 0.12s ease;
+}
+
+.pg-arena-reset-btn:active { transform: scale(0.95); }
+.pg-arena-reset-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
 /* 완주 결과 모달 */
 .pg-result-backdrop {
   align-items: center;

@@ -4,9 +4,9 @@
  * - API: start(mode, opts), update(dt, inputX, jumpPressed, elapsed, camera),
  *        triggerAction(), triggerSwipe(dir), stop(), getHudState(), getCameraTargets()
  * ========================================================= */
-import { resolveArenaPetIds, CountdownController } from './arena-shared.js?v=20261220d';
-import { createSledMode } from './arena-sled.js?v=20261220d';
-import { createRaceMode } from './arena-race.js?v=20261220d';
+import { resolveArenaPetIds, CountdownController } from './arena-shared.js?v=20261220e';
+import { createSledMode } from './arena-sled.js?v=20261220e';
+import { createRaceMode } from './arena-race.js?v=20261220e';
 
 function playCountdownSound(text) {
   try {

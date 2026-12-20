@@ -11,7 +11,7 @@ import {
 } from './world/playground-catalog.js?v=20261218c';
 import {
   ARENA_ENTRY_FEE
-} from './world/arena/arena-config.js?v=20261220d';
+} from './world/arena/arena-config.js?v=20261220e';
 import {
   MAX_PLAYGROUND_PETS,
   getOwnedCount,
@@ -23,8 +23,9 @@ import {
   toggleActivePlaygroundPet,
   getArenaState,
   payArenaEntryFee,
-  recordArenaResult
-} from './world/playground-store.js?v=20261220b';
+  recordArenaResult,
+  resetArenaRecords
+} from './world/playground-store.js?v=20261220e';
 import { POKEMON_3D_IDS } from './world/pokemon-3d-catalog.js?v=20261215g';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
@@ -373,6 +374,9 @@ function renderArenaSheet() {
     '</button>' +
     '</div>' +
     '</div>' +
+    '<button type="button" class="pg-arena-reset-btn" data-pg-act="reset-arena-records"' +
+    ((!(arena.sledHistory && arena.sledHistory.length) && !(arena.sledBestScore > 0) && !(arena.raceHistory && arena.raceHistory.length) && arena.raceBestSec == null && !(arena.raceWins > 0)) ? ' disabled' : '') +
+    '>🗑️ 눈썰매·레이싱 기록 초기화</button>' +
     '</div>' +
     '</div>'
   );
@@ -864,6 +868,14 @@ function onRootClick(e) {
     } else if (act === 'close-arena') {
       arenaSheetOpen = false;
       render();
+    } else if (act === 'reset-arena-records') {
+      if (actEl.disabled) return;
+      if (window.confirm('현재 프로필의 눈썰매와 레이싱 기록을 모두 초기화할까요?')) {
+        resetArenaRecords();
+        playSoundSafe('pop');
+        notifyToast('🗑️ 눈썰매·레이싱 기록을 초기화했어요!');
+        render();
+      }
     } else if (act === 'exit-arena') {
       playSoundSafe('pop');
       exitArenaToPlayground();

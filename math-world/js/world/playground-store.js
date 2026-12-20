@@ -16,8 +16,9 @@ import {
 } from './playground-catalog.js?v=20261218c';
 import {
   ARENA_ENTRY_FEE,
-  MAX_RECORD_HISTORY
-} from './arena/arena-config.js?v=20261220b';
+  MAX_RECORD_HISTORY,
+  ARENA_RECORD_VERSION
+} from './arena/arena-config.js?v=20261220e';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -90,6 +91,7 @@ function getTodayShortDate() {
 
 export function makeDefaultArenaData() {
   return {
+    recordVersion: ARENA_RECORD_VERSION,
     sledBestScore: 0,
     sledHistory: [],   // [{ score, rank, date }] 최대 5개 (점수 내림차순)
     raceBestSec: null,
@@ -101,7 +103,9 @@ export function makeDefaultArenaData() {
 
 function sanitizeArenaData(raw) {
   const base = makeDefaultArenaData();
-  if (!raw || typeof raw !== 'object') return base;
+  if (!raw || typeof raw !== 'object' || Number(raw.recordVersion) !== ARENA_RECORD_VERSION) {
+    return base;
+  }
 
   const sledBestScore = Math.max(0, Math.floor(Number(raw.sledBestScore) || 0));
   const sledHistory = Array.isArray(raw.sledHistory)
@@ -136,6 +140,7 @@ function sanitizeArenaData(raw) {
   const playCount = Math.max(0, Math.floor(Number(raw.playCount) || 0));
 
   return {
+    recordVersion: ARENA_RECORD_VERSION,
     sledBestScore: sledHistory.length > 0 ? Math.max(sledBestScore, sledHistory[0].score) : sledBestScore,
     sledHistory,
     raceBestSec: raceHistory.length > 0
@@ -276,7 +281,11 @@ export function loadPlaygroundData(pid) {
     const rawStr = window.localStorage.getItem(key);
     if (rawStr) {
       const parsed = JSON.parse(rawStr);
-      return sanitizePlaygroundData(parsed);
+      const clean = sanitizePlaygroundData(parsed);
+      if (!parsed || !parsed.arena || Number(parsed.arena.recordVersion) !== ARENA_RECORD_VERSION) {
+        savePlaygroundData(clean, pid, false);
+      }
+      return clean;
     }
   } catch (_) {}
   const fresh = makeDefaultPlaygroundData();
@@ -783,6 +792,14 @@ export function recordArenaResult(mode, result = {}, pid = null) {
   };
 }
 
+export function resetArenaRecords(pid = null) {
+  const data = loadPlaygroundData(pid);
+  data.arena = makeDefaultArenaData();
+  const saved = savePlaygroundData(data, pid, true);
+  emitChange('arena_reset', { pid: getActivePid(pid) });
+  return cloneData(saved.arena);
+}
+
 WorldApp.playgroundStore = {
   STORAGE_PREFIX: PLAYGROUND_STORAGE_PREFIX,
   UNLOCK_KEY: PLAYGROUND_UNLOCK_KEY,
@@ -813,6 +830,7 @@ WorldApp.playgroundStore = {
   getArenaState,
   payArenaEntryFee,
   recordArenaResult,
+  resetArenaRecords,
   isUnlocked: isPlaygroundUnlocked,
   setUnlocked: setPlaygroundUnlocked,
   resetData: resetPlaygroundData,
