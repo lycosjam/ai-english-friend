@@ -665,7 +665,7 @@
   }
 }
 
-/* 우측 상단 반투명 Canvas 2D 트랙 미니맵 (레이싱 롱 코스) */
+/* 우측 상단 반투명 Canvas 2D 트랙 미니맵 (눈썰매 · 레이싱 공용) */
 .pg-arena-minimap {
   position: fixed;
   top: calc(var(--safe-top, 0px) + 92px);
@@ -679,6 +679,66 @@
   backdrop-filter: blur(4px);
   pointer-events: none;
   z-index: 36;
+}
+
+/* 자동 발동 아이템 배너 */
+.pg-arena-item-banner {
+  position: fixed;
+  top: calc(var(--safe-top, 0px) + 92px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border-radius: 999px;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 16px;
+  color: #FFFFFF;
+  border: 2.5px solid #FFFFFF;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.38);
+  white-space: nowrap;
+  pointer-events: none;
+  z-index: 44;
+  max-width: calc(100vw - 130px);
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+
+.pg-arena-item-banner.is-turbo { background: linear-gradient(135deg, #F97316, #DC2626); }
+.pg-arena-item-banner.is-star { background: linear-gradient(135deg, #F59E0B, #EC4899, #38BDF8); }
+.pg-arena-item-banner.is-banana { background: linear-gradient(135deg, #EAB308, #CA8A04); color: #0F172A; }
+.pg-arena-item-banner.is-pokeball { background: linear-gradient(135deg, #EF4444, #991B1B); }
+.pg-arena-item-banner.is-hidden { display: none !important; }
+.pg-arena-item-banner.is-pop { animation: pgItemPop 0.36s cubic-bezier(0.22, 1.35, 0.36, 1); }
+
+/* AI 몬스터볼 접근 경고 배지 */
+.pg-arena-warn-pill {
+  position: fixed;
+  top: calc(var(--safe-top, 0px) + 140px);
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 6px 14px;
+  border-radius: 999px;
+  background: rgba(220, 38, 38, 0.92);
+  border: 2px solid #FEF08A;
+  color: #FFFFFF;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 14px;
+  white-space: nowrap;
+  box-shadow: 0 6px 16px rgba(185, 28, 28, 0.45);
+  pointer-events: none;
+  z-index: 43;
+  animation: pgWarnPulse 0.42s ease-in-out infinite alternate;
+}
+
+.pg-arena-warn-pill.is-hidden { display: none !important; }
+
+@keyframes pgItemPop {
+  0% { transform: translateX(-50%) scale(0.65); opacity: 0.25; }
+  100% { transform: translateX(-50%) scale(1); opacity: 1; }
+}
+
+@keyframes pgWarnPulse {
+  from { transform: translateX(-50%) scale(0.96); }
+  to { transform: translateX(-50%) scale(1.06); }
 }
 
 /* 화면 중앙 카운트다운 (3 - 2 - 1 - GO!) */

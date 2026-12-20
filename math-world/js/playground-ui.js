@@ -11,7 +11,7 @@ import {
 } from './world/playground-catalog.js?v=20261218c';
 import {
   ARENA_ENTRY_FEE
-} from './world/arena/arena-config.js?v=20261220b';
+} from './world/arena/arena-config.js?v=20261220d';
 import {
   MAX_PLAYGROUND_PETS,
   getOwnedCount,
@@ -43,6 +43,8 @@ let arenaActive = false;
 let arenaMode = null;       // 'sled' | 'race'
 let arenaResult = null;     // { run, record } | null
 let arenaCountdown = '';
+let lastItemBannerSeq = 0;
+let itemBannerTimer = null;
 
 function esc(str) {
   return String(str == null ? '' : str)
@@ -346,7 +348,7 @@ function renderArenaSheet() {
     '<span class="pg-arena-card-title">🛷 눈썰매 롱 코스</span>' +
     '<span class="pg-arena-card-pb">최고 <b>' + (arena.sledBestScore || 0) + '점</b></span>' +
     '</div>' +
-    '<p class="pg-arena-card-desc">540m 5구간 설원 대장정 · S자 협곡·얼음동굴·무지개 점프!</p>' +
+    '<p class="pg-arena-card-desc">540m S자 슬라롬 · 갈림길 · 바나나 · 무지개 ? 아이템!</p>' +
     '<div class="pg-arena-history">' +
     '<div class="pg-arena-hist-title">🏅 내 TOP 5 기록</div>' +
     renderArenaHistoryRows(arena.sledHistory, 'sled') +
@@ -361,7 +363,7 @@ function renderArenaSheet() {
     '<span class="pg-arena-card-title">🏎️ 레이싱 롱 코스</span>' +
     '<span class="pg-arena-card-pb">최고 <b>' + formatSec(arena.raceBestSec) + '</b> · 우승 ' + (arena.raceWins || 0) + '회</span>' +
     '</div>' +
-    '<p class="pg-arena-card-desc">540m 그랑프리 1바퀴 · 고가 다리·헤어핀·지름길!</p>' +
+    '<p class="pg-arena-card-desc">540m 3단 S자 · 고가다리 · 헤어핀 · 바나나 & ? 아이템!</p>' +
     '<div class="pg-arena-history">' +
     '<div class="pg-arena-hist-title">🏅 내 TOP 5 기록</div>' +
     renderArenaHistoryRows(arena.raceHistory, 'race') +
@@ -383,9 +385,7 @@ function renderArenaHudSkeleton() {
     ? (arena.raceBestSec != null ? ('최고 ' + formatSec(arena.raceBestSec)) : '첫 기록 도전!')
     : (arena.sledBestScore > 0 ? ('최고 ' + arena.sledBestScore + '점') : '첫 기록 도전!');
 
-  const minimapHtml = isRace
-    ? '<canvas id="pg-arena-minimap" class="pg-arena-minimap" width="116" height="116" aria-label="트랙 미니맵"></canvas>'
-    : '';
+  const minimapHtml = '<canvas id="pg-arena-minimap" class="pg-arena-minimap" width="116" height="116" aria-label="트랙 미니맵"></canvas>';
 
   return (
     '<div class="pg-arena-hud" id="pg-arena-hud">' +
@@ -397,6 +397,8 @@ function renderArenaHudSkeleton() {
     '<button type="button" class="pg-ah-exit" data-pg-act="exit-arena">🚪 나가기</button>' +
     '</div>' +
     '</div>' +
+    '<div class="pg-arena-item-banner is-hidden" id="pg-arena-item-banner"></div>' +
+    '<div class="pg-arena-warn-pill is-hidden" id="pg-arena-warn-pill">⚠️ 몬스터볼 접근! 좌우로 피하세요!</div>' +
     minimapHtml +
     '<div class="pg-arena-countdown is-hidden" id="pg-arena-countdown"></div>'
   );
@@ -517,6 +519,8 @@ function startArenaModeWithFee(mode) {
   arenaMode = targetMode;
   arenaResult = null;
   arenaCountdown = '';
+  lastItemBannerSeq = 0;
+  if (itemBannerTimer) { clearTimeout(itemBannerTimer); itemBannerTimer = null; }
 
   setShellArenaClass(true);
   setArenaJumpButtonVisual(targetMode, 1, false);
@@ -536,6 +540,8 @@ function exitArenaToPlayground() {
   arenaResult = null;
   arenaCountdown = '';
   arenaSheetOpen = false;
+  lastItemBannerSeq = 0;
+  if (itemBannerTimer) { clearTimeout(itemBannerTimer); itemBannerTimer = null; }
   setShellArenaClass(false);
   setArenaJumpButtonVisual(null);
   if (engineRef && typeof engineRef.exitPlaygroundArena === 'function') {
@@ -570,18 +576,19 @@ function onArenaCountdown(text) {
   }
 }
 
-function drawRaceMinimap(minimap) {
+function drawArenaMinimap(minimap) {
   if (!minimap || !Array.isArray(minimap.outline) || minimap.outline.length < 3) return;
   const cvs = document.getElementById('pg-arena-minimap');
   if (!cvs || !cvs.getContext) return;
   const ctx = cvs.getContext('2d');
   const W = cvs.width;
   const H = cvs.height;
+  const isClosed = minimap.closed !== false;
 
   ctx.clearRect(0, 0, W, H);
 
-  // 안쪽 지름길 (점선 시안/골드)
-  if (Array.isArray(minimap.shortcutOutline) && minimap.shortcutOutline.length >= 2) {
+  // 안쪽 지름길 (레이싱 전용 점선 시안)
+  if (isClosed && Array.isArray(minimap.shortcutOutline) && minimap.shortcutOutline.length >= 2) {
     ctx.save();
     ctx.beginPath();
     ctx.setLineDash([4, 3]);
@@ -598,7 +605,7 @@ function drawRaceMinimap(minimap) {
     ctx.restore();
   }
 
-  // 메인 서킷 윤곽선
+  // 메인 트랙 윤곽선 (레이싱은 폐곡선, 눈썰매는 S자 열린 코스)
   ctx.save();
   ctx.beginPath();
   minimap.outline.forEach((pt, idx) => {
@@ -607,23 +614,33 @@ function drawRaceMinimap(minimap) {
     if (idx === 0) ctx.moveTo(px, py);
     else ctx.lineTo(px, py);
   });
-  ctx.closePath();
-  ctx.lineWidth = 7.5;
+  if (isClosed) ctx.closePath();
+  ctx.lineWidth = isClosed ? 7.5 : 8.5;
   ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
   ctx.strokeStyle = 'rgba(15, 23, 42, 0.72)';
   ctx.stroke();
-  ctx.lineWidth = 4.2;
-  ctx.strokeStyle = 'rgba(241, 245, 249, 0.92)';
+  ctx.lineWidth = isClosed ? 4.2 : 5.0;
+  ctx.strokeStyle = isClosed ? 'rgba(241, 245, 249, 0.92)' : 'rgba(186, 230, 253, 0.96)';
   ctx.stroke();
   ctx.restore();
 
-  // 스타트/피니시 체크 점
+  // 스타트 / 피니시 점
   if (minimap.startPt) {
     ctx.beginPath();
-    ctx.fillStyle = '#FFFFFF';
+    ctx.fillStyle = isClosed ? '#FFFFFF' : '#4ADE80';
     ctx.strokeStyle = '#0F172A';
     ctx.lineWidth = 1.5;
     ctx.arc(minimap.startPt.nx * W, minimap.startPt.ny * H, 4.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+  }
+  if (!isClosed && minimap.finishPt) {
+    ctx.beginPath();
+    ctx.fillStyle = '#FACC15';
+    ctx.strokeStyle = '#0F172A';
+    ctx.lineWidth = 1.6;
+    ctx.arc(minimap.finishPt.nx * W, minimap.finishPt.ny * H, 4.6, 0, Math.PI * 2);
     ctx.fill();
     ctx.stroke();
   }
@@ -652,12 +669,28 @@ function drawRaceMinimap(minimap) {
   }
 }
 
+function showArenaItemBanner(banner) {
+  const el = document.getElementById('pg-arena-item-banner');
+  if (!el || !banner) return;
+  el.textContent = banner.text || '';
+  el.className = 'pg-arena-item-banner is-' + (banner.kind || 'turbo');
+  // 애니메이션 재시작
+  void el.offsetWidth;
+  el.classList.add('is-pop');
+  if (itemBannerTimer) clearTimeout(itemBannerTimer);
+  itemBannerTimer = setTimeout(() => {
+    const cur = document.getElementById('pg-arena-item-banner');
+    if (cur) cur.classList.add('is-hidden');
+  }, 1700);
+}
+
 function onArenaHud(hud) {
   if (!arenaActive || !hud) return;
   const valEl = document.getElementById('pg-ah-val');
   const pbEl = document.getElementById('pg-ah-pb');
   const progEl = document.getElementById('pg-ah-prog');
   const rankEl = document.getElementById('pg-ah-rank');
+  const warnEl = document.getElementById('pg-arena-warn-pill');
 
   const isRace = hud.mode === 'race';
   if (valEl) {
@@ -688,8 +721,15 @@ function onArenaHud(hud) {
     rankEl.textContent = (hud.rank || 1) + '위/' + (hud.totalRacers || 4);
     rankEl.classList.toggle('is-first', (hud.rank || 1) === 1);
   }
-  if (isRace && hud.minimap) {
-    drawRaceMinimap(hud.minimap);
+  if (warnEl) {
+    warnEl.classList.toggle('is-hidden', !hud.incomingWarning);
+  }
+  if (hud.itemBanner && hud.itemBanner.seq && hud.itemBanner.seq !== lastItemBannerSeq) {
+    lastItemBannerSeq = hud.itemBanner.seq;
+    showArenaItemBanner(hud.itemBanner);
+  }
+  if (hud.minimap) {
+    drawArenaMinimap(hud.minimap);
   }
 
   setArenaJumpButtonVisual(hud.mode, hud.boostReadyRatio != null ? hud.boostReadyRatio : 1, !!hud.boostActive);

@@ -14,7 +14,7 @@ import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { buildPlaygroundGroup } from './world/map-playground.js?v=20261220b';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
 import { HubPetsController } from './world/hub-pets.js?v=20261215g';
-import { PlaygroundArenaManager } from './world/arena/arena-manager.js?v=20261220b';
+import { PlaygroundArenaManager } from './world/arena/arena-manager.js?v=20261220d';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
