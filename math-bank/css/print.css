@@ -479,6 +479,12 @@
 .a4-sheet .prompt-hi { font-size: 13pt; padding: 2px 9px; margin-top: 3px; }
 .a4-sheet .prompt-big-num { font-size: 17pt; margin-top: 3px; letter-spacing: 3px; }
 .a4-sheet .mul-ic { width: 17px; height: 17px; }
+.a4-sheet .mul-group-tray .vo-wrap,
+.a4-sheet .mul-group-tray .vo-img,
+.a4-sheet .mul-group-tray .vo-fallback,
+.a4-sheet .mul-extra-tray .vo-wrap,
+.a4-sheet .mul-extra-tray .vo-img,
+.a4-sheet .mul-extra-tray .vo-fallback { width: 17px; height: 17px; }
 .a4-sheet .mul-group-tray { padding: 4px 6px; max-width: 88px; border-width: 1.4px; }
 .a4-sheet .vis-place-table { width: 100%; font-size: 9.8pt; }
 .a4-sheet .vis-place-table th { font-size: 8.4pt; padding: 3.5px 3px; }

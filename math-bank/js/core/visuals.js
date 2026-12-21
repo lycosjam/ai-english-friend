@@ -312,7 +312,7 @@
         break;
     }
     if (MathBank.visualObjects && typeof MathBank.visualObjects.has === 'function' && MathBank.visualObjects.has(kind)) {
-      return MathBank.visualObjects.renderHTML(kind, { size: 28, fallbackHTML: svg });
+      return MathBank.visualObjects.renderHTML(kind, { size: 20, fallbackHTML: svg });
     }
     return svg;
   }

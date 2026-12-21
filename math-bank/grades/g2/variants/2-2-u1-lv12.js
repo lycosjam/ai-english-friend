@@ -52,7 +52,7 @@
           prompt: '가(수 모형)와 나(돈)가 나타내는 수 중에서 <b>더 큰 수</b>는 어느 쪽인가요?',
           visual: {
             type: 'composite-pair',
-            layout: 'row',
+            layout: 'col',
             connector: 'vs',
             items: [
               { label: '가', visual: { type: 'base10-4digit', th: th1, h: h1, t: t1, o: o1 } },

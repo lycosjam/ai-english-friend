@@ -1,8 +1,8 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
 > **최종 동기화 기준:** 2026-12-21
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v89`
-> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261221d` (`problem-card.js`, `interop-api.js`, `stages.js`, `quiz-unified.js`, `quiz-unified.css`)
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v90`
+> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261221f` (`visuals-base.css`, `visuals-var.css`, `visuals.js`, `grade-loader.js` — 2학년 3규격 도판 압축·넘침 0건 동기화)
 
 ---
 
@@ -37,7 +37,7 @@
 | 경로 | 역할 |
 | :--- | :--- |
 | `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 스크립트 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v89'`) |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v90'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
 | `.ai-rules.md` | AI 작업 시 필수 준수 규칙 |
 | `.antigravityignore` | 대용량 데이터·벤더·보호 폴더 제외 규칙 |
