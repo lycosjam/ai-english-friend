@@ -7,6 +7,25 @@
 (function (global) {
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
+  const ko = MathBank.ko;
+  const H = MathBank.helpers;
+
+  function makePermAccepts(arr, sep) {
+    const out = [];
+    const sp = sep != null ? sep : ' ';
+    function perm(curr, rest) {
+      if (rest.length === 0) {
+        const j = curr.join(sp);
+        if (out.indexOf(j) === -1) out.push(j);
+        return;
+      }
+      for (let i = 0; i < rest.length; i++) {
+        perm(curr.concat([rest[i]]), rest.slice(0, i).concat(rest.slice(i + 1)));
+      }
+    }
+    perm([], arr.slice());
+    return out;
+  }
 
   const THEMES = [
     { title: '좋아하는 과일', rowHead: '과일', valHead: '학생 수(명)', unit: '명', items: ['사과', '포도', '딸기', '바나나'] },
@@ -60,18 +79,18 @@
           fp: 'u5_raw_' + th.title + '_' + targetName + '_' + ans + '_' + sumArr(counts),
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l1',
           sourceTag: '교과서 개념',
-          prompt: '우리 반 친구들이 ' + th.title + '을 조사한 자료입니다. <b>' + targetName + '</b>을 고른 친구는 몇 명인가요?',
+          prompt: '우리 반 친구들이 ' + ko.w(th.title, '을/를') + ' 조사한 자료입니다. <b>' + ko.w(targetName, '을/를') + '</b> 고른 친구는 몇 명인가요?',
           visual: { type: 'survey-cards', title: th.title + ' 조사 자료', items: shuffled },
           inputType: 'keypad',
           answerUnit: '명',
           answer: String(ans),
           answerDisplay: ans + '명',
           hints: [
-            '카드에서 ‘' + targetName + '’을 하나씩 짚으며 세어 보세요.',
+            '카드에서 ‘' + targetName + '’' + ko.j(targetName, '을/를') + ' 하나씩 짚으며 세어 보세요.',
             '빠뜨리지 않게 첫째 줄부터 차례대로 세어 보아요.',
             targetName + ' 카드는 모두 ' + ans + '개이므로 ' + ans + '명이에요!'
           ],
-          explanation: '조사 자료에서 ' + targetName + '을 모두 세어 보면 ' + ans + '명입니다.',
+          explanation: '조사 자료에서 ' + ko.w(targetName, '을/를') + ' 모두 세어 보면 ' + ans + '명입니다.',
           parentTip: '원자료를 셀 때는 센 항목에 연필로 빗금(/)을 그으며 세면 실수가 0%가 됩니다.'
         };
       }
@@ -97,7 +116,7 @@
             rowHead: th.rowHead,
             valHead: th.valHead,
             cols: th.items.map(function (lb, i) { return { label: lb, val: counts[i] }; }),
-            totalVal: '?'
+            totalVal: '□'
           },
           inputType: 'keypad',
           answerUnit: '명',
@@ -105,7 +124,7 @@
           answerDisplay: total + '명',
           hints: [
             '합계는 네 항목의 학생 수를 모두 더한 수예요.',
-            counts.join(' + ') + '을 차례대로 더해 보세요.',
+            counts.join(' + ') + ko.j(counts[3], '을/를') + ' 차례대로 더해 보세요.',
             '모두 더하면 ' + total + '명이에요!'
           ],
           explanation: counts.join(' + ') + ' = ' + total + '이므로 합계는 ' + total + '명입니다.',
@@ -145,7 +164,7 @@
           hints: [
             '가장 먼저 무엇을 조사할지 주제(㉢)를 정해요.',
             '다음으로 조사할 방법(㉠)을 정하고, 자료를 조사(㉡)한 뒤 표(㉣)로 나타내요!',
-            '바른 순서는 ' + ans + '이에요!'
+            '바른 순서는 ' + ans + '예요!'
           ],
           explanation: '무엇을 조사할지 정하기(㉢) → 조사 방법 정하기(㉠) → 자료 조사하기(㉡) → 결과를 표로 나타내기(㉣) 순서입니다.',
           parentTip: '익힘 72쪽 1번 문항입니다. 조사 전에 ‘무엇을’과 ‘어떻게’를 먼저 정한다는 순서를 익혀 주세요.'
@@ -184,7 +203,7 @@
           hints: [
             '먼저 조사한 자료를 살펴본(㉠) 다음, 가로와 세로에 무엇을 쓸지(㉣) 정해요.',
             '그다음 가로·세로 칸 수를 정하고(㉡), 마지막으로 ○로 표시해요(㉢)!',
-            '바른 순서는 ' + ans + '이에요!'
+            '바른 순서는 ' + ans + '예요!'
           ],
           explanation: '자료 살펴보기(㉠) → 가로·세로 항목 정하기(㉣) → 칸 수 정하기(㉡) → ○ 표시하기(㉢) 순서입니다.',
           parentTip: '익힘 75쪽 2번 문항입니다. 그래프 틀을 만든 뒤 마지막에 ○를 그린다는 순서를 확인해 주세요.'
@@ -207,7 +226,7 @@
           fp: 'u5_gcnt_' + th.title + '_' + counts.join('-') + '_' + targetIdx,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l3',
           sourceTag: '교과서 개념',
-          prompt: '그래프를 보고 <b>' + target + '</b>을 좋아하는 학생은 몇 명인지 구해 보세요.',
+          prompt: '그래프를 보고 <b>' + ko.w(target, '을/를') + '</b> 좋아하는 학생은 몇 명인지 구해 보세요.',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -332,7 +351,7 @@
           fp: 'u5_tread_' + th.title + '_' + counts.join('-') + '_' + idx,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           sourceTag: '익힘 77쪽 개념',
-          prompt: '표를 보고 <b>' + th.items[idx] + '</b>을 선택한 학생은 모두 몇 명인지 써 보세요.',
+          prompt: '표를 보고 <b>' + ko.w(th.items[idx], '을/를') + '</b> 선택한 학생은 모두 몇 명인지 써 보세요.',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -347,7 +366,7 @@
           answerDisplay: ans + '명',
           hints: [
             '표의 윗줄에서 ' + th.items[idx] + ' 칸을 찾아요.',
-            '바로 아래 칸에 적힌 숫자가 ' + th.items[idx] + '을 고른 학생 수예요.',
+            '바로 아래 칸에 적힌 숫자가 ' + ko.w(th.items[idx], '을/를') + ' 고른 학생 수예요.',
             '정답은 ' + ans + '명이에요!'
           ],
           explanation: '표에서 ' + th.items[idx] + ' 아래에 적힌 수는 ' + ans + '이므로 ' + ans + '명입니다.',
@@ -371,7 +390,7 @@
           fp: 'u5_tml_' + th.title + '_' + counts.join('-') + '_' + i1 + '_' + i2,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           sourceTag: '익힘 80쪽 개념',
-          prompt: '표를 보고 빈칸에 알맞은 말을 고르세요.<br><span class="prompt-hi"><b>' + th.items[i1] + '</b>을 좋아하는 친구는 <b>' + th.items[i2] + '</b>을 좋아하는 친구보다 ( &nbsp;&nbsp; ).</span>',
+          prompt: '표를 보고 빈칸에 알맞은 말을 고르세요.<br><span class="prompt-hi"><b>' + ko.w(th.items[i1], '을/를') + '</b> 좋아하는 친구는 <b>' + ko.w(th.items[i2], '을/를') + '</b> 좋아하는 친구보다 ( &nbsp;&nbsp; ).</span>',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -385,7 +404,7 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            th.items[i1] + '은 ' + counts[i1] + '명, ' + th.items[i2] + '은 ' + counts[i2] + '명이에요.',
+            ko.w(th.items[i1], '은/는') + ' ' + counts[i1] + '명, ' + ko.w(th.items[i2], '은/는') + ' ' + counts[i2] + '명이에요.',
             counts[i1] + (isMore ? ' > ' : ' < ') + counts[i2] + '이므로 더 ' + ans + '!'
           ],
           explanation: th.items[i1] + '(' + counts[i1] + '명)은 ' + th.items[i2] + '(' + counts[i2] + '명)보다 ' + ans + '.',
@@ -419,7 +438,7 @@
             title: th.title,
             rowHead: th.rowHead,
             valHead: th.valHead,
-            cols: th.items.map(function (lb, i) { return { label: lb, val: i === hideIdx ? '?' : counts[i] }; }),
+            cols: th.items.map(function (lb, i) { return { label: lb, val: i === hideIdx ? '□' : counts[i] }; }),
             totalVal: total
           },
           inputType: 'keypad',
@@ -428,10 +447,10 @@
           answerDisplay: ans + '명',
           hints: [
             '전체 합계는 ' + total + '명이에요.',
-            hideName + '을 뺀 나머지 세 항목의 합은 ' + othersSum + '명이에요.',
+            ko.w(hideName, '을/를') + ' 뺀 나머지 세 항목의 합은 ' + othersSum + '명이에요.',
             total + ' − ' + othersSum + ' = ' + ans + '명이에요!'
           ],
-          explanation: '나머지 세 항목의 합은 ' + othersSum + '명이므로 ' + hideName + '은 ' + total + ' − ' + othersSum + ' = ' + ans + '명입니다.',
+          explanation: '나머지 세 항목의 합은 ' + othersSum + '명이므로 ' + ko.w(hideName, '은/는') + ' ' + total + ' − ' + othersSum + ' = ' + ans + '명입니다.',
           parentTip: '‘빈칸 = 합계 − 나머지 항목의 합’ 공식을 자연스럽게 익히는 익힘 72쪽 필수 유형입니다.'
         };
       }
@@ -528,7 +547,7 @@
           fp: 'u5_sum2_' + th.title + '_' + counts.join('-') + '_' + i1 + '_' + i2,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           sourceTag: '익힘 핵심유형',
-          prompt: '표를 보고 <b>' + th.items[i1] + '</b>과 <b>' + th.items[i2] + '</b>을 좋아하는 학생은 모두 몇 명인가요?',
+          prompt: '표를 보고 <b>' + ko.w(th.items[i1], '과/와') + '</b> <b>' + ko.w(th.items[i2], '을/를') + '</b> 좋아하는 학생은 모두 몇 명인가요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -542,7 +561,7 @@
           answer: String(sum2),
           answerDisplay: sum2 + '명',
           hints: [
-            th.items[i1] + '은 ' + counts[i1] + '명, ' + th.items[i2] + '은 ' + counts[i2] + '명이에요.',
+            ko.w(th.items[i1], '은/는') + ' ' + counts[i1] + '명, ' + ko.w(th.items[i2], '은/는') + ' ' + counts[i2] + '명이에요.',
             '두 항목의 학생 수를 더해요.',
             counts[i1] + ' + ' + counts[i2] + ' = ' + sum2 + '명이에요!'
           ],
@@ -621,7 +640,7 @@
             '○를 모두 ' + counts[targetIdx] + '개 그려야 하는데 이미 ' + drawn + '개를 그렸어요.',
             counts[targetIdx] + ' − ' + drawn + ' = ' + need + '개 더 그려야 해요!'
           ],
-          explanation: targetName + '은 ' + counts[targetIdx] + '명이므로 ' + counts[targetIdx] + ' − ' + drawn + ' = ' + need + '개의 ○를 더 그려야 합니다.',
+          explanation: ko.w(targetName, '은/는') + ' ' + counts[targetIdx] + '명이므로 ' + counts[targetIdx] + ' − ' + drawn + ' = ' + need + '개의 ○를 더 그려야 합니다.',
           parentTip: '표의 숫자와 그래프의 ○ 개수가 1:1로 일치해야 함을 확인해 주세요.'
         };
       }
@@ -721,7 +740,7 @@
             '표에서 같은 숫자가 적힌 선물 칸을 찾아보세요!',
             sameVal + '명으로 똑같은 선물은 ' + ans + '이에요!'
           ],
-          explanation: ans + '은(는) 모두 ' + sameVal + '명으로 학생 수가 같습니다.',
+          explanation: ans + ko.j(sameNames[sameNames.length - 1], '은/는') + ' 모두 ' + sameVal + '명으로 학생 수가 같습니다.',
           parentTip: '익힘 81쪽 4번 일기 완성 문항입니다. 표와 그래프에서 수가 같은 항목을 찾는 연습입니다.'
         };
       }
@@ -776,13 +795,13 @@
           fp: 'u5_tmtbl_' + counts.join('-') + '_' + hideIdx,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l2',
           sourceTag: '익힘 73쪽 핵심',
-          prompt: '우리 반 일주일 시간표의 요일별 수업 수를 조사한 표입니다. 일주일 수업이 모두 <b>' + total + '시간</b>일 때 <b>' + days[hideIdx] + '</b> 수업은 몇 시간인가요?',
+          prompt: '우리 반 일주일 시간표의 요일별 수업 수를 조사한 표입니다. 일주일 수업이 모두 <b>' + total + '회</b>일 때 <b>' + days[hideIdx] + '</b> 수업은 몇 회인가요?',
           visual: {
             type: 'data-table',
             title: '우리 반 요일별 수업 수',
             rowHead: '요일',
             valHead: '수업 수(회)',
-            cols: days.map(function (d, i) { return { label: d, val: i === hideIdx ? '?' : counts[i] }; }),
+            cols: days.map(function (d, i) { return { label: d, val: i === hideIdx ? '□' : counts[i] }; }),
             totalVal: total
           },
           inputType: 'keypad',
@@ -793,7 +812,7 @@
             '나머지 네 요일의 수업 수를 모두 더해 보세요: ' + (total - ans) + '회예요.',
             total + ' − ' + (total - ans) + ' = ' + ans + '회예요!'
           ],
-          explanation: '전체 ' + total + '회에서 나머지 네 요일의 합(' + (total - ans) + '회)을 빼면 ' + days[hideIdx] + '은 ' + ans + '회입니다.',
+          explanation: '전체 ' + total + '회에서 나머지 네 요일의 합(' + (total - ans) + '회)을 빼면 ' + ko.w(days[hideIdx], '은/는') + ' ' + ans + '회입니다.',
           parentTip: '익힘 73쪽 2번(우리 반 시간표 요일별 수업 수) 생활 소재 문항입니다.'
         };
       }
@@ -819,7 +838,7 @@
           fp: 'u5_trans_' + th.title + '_' + counts.join('-') + '_' + add,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '응용 · 결과 변동',
-          prompt: '조사한 뒤에 전학생 <b>' + add + '명</b>이 모두 <b>' + th.items[second] + '</b>을 골랐습니다. 전학생을 포함한 뒤 가장 많은 학생이 좋아하는 항목은 무엇인가요?',
+          prompt: '조사한 뒤에 전학생 <b>' + add + '명</b>이 모두 <b>' + ko.w(th.items[second], '을/를') + '</b> 골랐습니다. 전학생을 포함한 뒤 가장 많은 학생이 좋아하는 항목은 무엇인가요?',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -833,10 +852,10 @@
           answerDisplay: ans + ' (' + newSecond + '명)',
           hints: [
             '원래 가장 많았던 항목은 ' + th.items[first] + '(' + counts[first] + '명)이에요.',
-            th.items[second] + '은 원래 ' + counts[second] + '명이었는데 전학생 ' + add + '명이 더해지면 ' + newSecond + '명이 돼요!',
-            newSecond + '명 > ' + counts[first] + '명이므로 이제 ' + ans + '이 가장 많아요!'
+            ko.w(th.items[second], '은/는') + ' 원래 ' + counts[second] + '명이었는데 전학생 ' + add + '명이 더해지면 ' + newSecond + '명이 돼요!',
+            newSecond + '명 > ' + counts[first] + '명이므로 이제 ' + ko.w(ans, '이/가') + ' 가장 많아요!'
           ],
-          explanation: th.items[second] + '이 ' + counts[second] + ' + ' + add + ' = ' + newSecond + '명이 되어 ' + th.items[first] + '(' + counts[first] + '명)보다 많아집니다.',
+          explanation: ko.w(th.items[second], '이/가') + ' ' + counts[second] + ' + ' + add + ' = ' + newSecond + '명이 되어 ' + th.items[first] + '(' + counts[first] + '명)보다 많아집니다.',
           parentTip: '자료가 추가되었을 때 순위가 어떻게 바뀌는지 생각하는 실생활 응용 문제입니다.'
         };
       }
@@ -855,10 +874,10 @@
         const minVal = Math.min.apply(null, counts);
         const maxIdx = counts.indexOf(maxVal);
         const minIdx = counts.indexOf(minVal);
-        const ans = th.items[maxIdx] + '이 ' + th.items[minIdx] + '보다 ' + (maxVal - minVal) + '명 더 많습니다.';
+        const ans = ko.w(th.items[maxIdx], '이/가') + ' ' + th.items[minIdx] + '보다 ' + (maxVal - minVal) + '명 더 많습니다.';
         const w1 = '조사한 학생은 모두 ' + (total + 2) + '명입니다.';
         const w2 = '가장 적게 좋아하는 항목은 ' + th.items[maxIdx] + '입니다.';
-        const w3 = th.items[minIdx] + '을 좋아하는 학생은 ' + (minVal + 2) + '명입니다.';
+        const w3 = ko.w(th.items[minIdx], '을/를') + ' 좋아하는 학생은 ' + (minVal + 2) + '명입니다.';
         return {
           fp: 'u5_stmt_' + th.title + '_' + counts.join('-'),
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
@@ -951,7 +970,7 @@
             title: th.title,
             rowHead: th.rowHead,
             valHead: th.valHead,
-            cols: th.items.map(function (lb, i) { return { label: lb, val: i === hideIdx ? '?' : counts[i] }; }),
+            cols: th.items.map(function (lb, i) { return { label: lb, val: i === hideIdx ? '□' : counts[i] }; }),
             totalVal: total
           },
           inputType: 'choice',
@@ -977,17 +996,25 @@
       generate: function (rng, ctx) {
         const th = rng.pick(THEMES);
         const counts = makeDistinctCounts(rng, 2, 8);
-        const sumAB = counts[0] + counts[1];
-        const sumCD = counts[2] + counts[3];
-        if (sumAB === sumCD) return null;
+        let sumAB = counts[0] + counts[1];
+        let sumCD = counts[2] + counts[3];
+        if (sumAB === sumCD) {
+          const tmp = counts[1]; counts[1] = counts[2]; counts[2] = tmp;
+          sumAB = counts[0] + counts[1];
+          sumCD = counts[2] + counts[3];
+        }
         const diff = Math.abs(sumAB - sumCD);
-        const bigPair = sumAB > sumCD ? (th.items[0] + '과 ' + th.items[1]) : (th.items[2] + '과 ' + th.items[3]);
-        const smlPair = sumAB > sumCD ? (th.items[2] + '과 ' + th.items[3]) : (th.items[0] + '과 ' + th.items[1]);
+        const b1 = sumAB > sumCD ? th.items[0] : th.items[2];
+        const b2 = sumAB > sumCD ? th.items[1] : th.items[3];
+        const s1 = sumAB > sumCD ? th.items[2] : th.items[0];
+        const s2 = sumAB > sumCD ? th.items[3] : th.items[1];
+        const bigPair = ko.w(b1, '과/와') + ' ' + b2;
+        const smlPair = ko.w(s1, '과/와') + ' ' + s2;
         return {
           fp: 'u5_paird_' + th.title + '_' + counts.join('-'),
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           sourceTag: '응용 · 묶음 비교',
-          prompt: '표를 보고 <b>' + bigPair + '</b>을 좋아하는 학생 수의 합은 <b>' + smlPair + '</b>을 좋아하는 학생 수의 합보다 몇 명 더 많은가요?',
+          prompt: '표를 보고 <b>' + bigPair + '</b>' + ko.j(b2, '을/를') + ' 좋아하는 학생 수의 합은 <b>' + smlPair + '</b>' + ko.j(s2, '을/를') + ' 좋아하는 학생 수의 합보다 몇 명 더 많은가요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -1065,7 +1092,7 @@
           fp: 'u5_plan_' + counts.join('-') + '_' + targetIdx + '_' + perStudent,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           sourceTag: '응용 · 계획 세우기',
-          prompt: '표를 보고 <b>' + th.items[targetIdx] + '</b>을 좋아하는 학생들에게 ' + th.items[targetIdx] + '을 한 사람당 <b>' + perStudent + '개씩</b> 나누어 주려고 합니다. ' + th.items[targetIdx] + '은 모두 몇 개 필요할까요?',
+          prompt: '표를 보고 <b>' + ko.w(th.items[targetIdx], '을/를') + '</b> 좋아하는 학생들에게 ' + ko.w(th.items[targetIdx], '을/를') + ' 한 사람당 <b>' + perStudent + '개씩</b> 나누어 주려고 합니다. ' + ko.w(th.items[targetIdx], '은/는') + ' 모두 몇 개 필요할까요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -1079,11 +1106,11 @@
           answer: String(ans),
           answerDisplay: ans + '개',
           hints: [
-            '먼저 표에서 ' + th.items[targetIdx] + '을 좋아하는 학생 수를 찾아요: ' + counts[targetIdx] + '명!',
-            counts[targetIdx] + '명에게 ' + perStudent + '개씩 주므로 곱셈식 ' + perStudent + ' × ' + counts[targetIdx] + '을 세워요.',
+            '먼저 표에서 ' + ko.w(th.items[targetIdx], '을/를') + ' 좋아하는 학생 수를 찾아요: ' + counts[targetIdx] + '명!',
+            counts[targetIdx] + '명에게 ' + perStudent + '개씩 주므로 곱셈식 ' + perStudent + ' × ' + ko.w(counts[targetIdx], '을/를') + ' 세워요.',
             perStudent + ' × ' + counts[targetIdx] + ' = ' + ans + '개 필요해요!'
           ],
-          explanation: th.items[targetIdx] + '을 좋아하는 학생은 ' + counts[targetIdx] + '명이므로 ' + perStudent + ' × ' + counts[targetIdx] + ' = ' + ans + '개 필요합니다.',
+          explanation: ko.w(th.items[targetIdx], '을/를') + ' 좋아하는 학생은 ' + counts[targetIdx] + '명이므로 ' + perStudent + ' × ' + counts[targetIdx] + ' = ' + ans + '개 필요합니다.',
           parentTip: '2단원 곱셈구구와 5단원 표 해석을 자연스럽게 연결한 실생활 문제입니다.'
         };
       }
@@ -1096,12 +1123,13 @@
       printWeight: 1.9,
       generate: function (rng, ctx) {
         const items = ['팥', '슈크림', '고구마', '치즈', '초코'];
-        const counts = [rng.int(6, 9), rng.int(4, 5), rng.int(2, 3), rng.int(2, 4), rng.int(3, 5)];
+        const topIdx = rng.int(0, 4);
+        const counts = items.map(function (_, i) { return i === topIdx ? rng.int(6, 9) : rng.int(2, 5); });
         const total = sumArr(counts);
         const extra = rng.pick([3, 4, 5]);
-        const need = counts[0] + extra;
+        const need = counts[topIdx] + extra;
         return {
-          fp: 'u5_bung_' + counts.join('-') + '_' + extra,
+          fp: 'u5_bung_' + topIdx + '_' + counts.join('-') + '_' + extra,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
           sourceTag: '익힘 78쪽 응용',
           prompt: '좋아하는 붕어빵 종류를 조사한 표입니다. 붕어빵 가게 주인이 <b>가장 많은 학생이 좋아하는 붕어빵</b>을 조사한 수보다 <b>' + extra + '개 더 여유 있게</b> 구우려면 몇 개를 구워야 할까요?',
@@ -1116,13 +1144,13 @@
           inputType: 'keypad',
           answerUnit: '개',
           answer: String(need),
-          answerDisplay: need + '개 (' + items[0] + ' 붕어빵)',
+          answerDisplay: need + '개 (' + items[topIdx] + ' 붕어빵)',
           hints: [
-            '가장 많은 학생이 좋아하는 붕어빵은 ' + items[0] + '(' + counts[0] + '명)이에요.',
-            counts[0] + '개보다 ' + extra + '개 더 여유 있게 구워야 해요.',
-            counts[0] + ' + ' + extra + ' = ' + need + '개예요!'
+            '가장 많은 학생이 좋아하는 붕어빵은 ' + items[topIdx] + '(' + counts[topIdx] + '명)이에요.',
+            counts[topIdx] + '개보다 ' + extra + '개 더 여유 있게 구워야 해요.',
+            counts[topIdx] + ' + ' + extra + ' = ' + need + '개예요!'
           ],
-          explanation: '가장 많은 붕어빵은 ' + items[0] + '(' + counts[0] + '명)이므로 ' + counts[0] + ' + ' + extra + ' = ' + need + '개를 구워야 합니다.',
+          explanation: '가장 많은 붕어빵은 ' + items[topIdx] + '(' + counts[topIdx] + '명)이므로 ' + counts[topIdx] + ' + ' + extra + ' = ' + need + '개를 구워야 합니다.',
           parentTip: '익힘 78쪽 붕어빵 가게 주인 편지 활동을 2단계 계산으로 확장한 문항입니다.'
         };
       }
@@ -1135,27 +1163,26 @@
       printWeight: 1.9,
       generate: function (rng, ctx) {
         const colors = ['빨간색', '주황색', '노란색', '파란색'];
-        const c1 = rng.int(2, 4), c2 = rng.int(1, 3), c3 = rng.int(2, 3);
-        const others = c1 + c2 + c3;
+        const topIdx = rng.int(0, 3);
+        const oVals = [rng.int(2, 4), rng.int(1, 3), rng.int(2, 3)];
+        const others = oVals[0] + oVals[1] + oVals[2];
         const diff = rng.int(2, 6);
         const top = others + diff;
         const total = top + others;
+        let oi = 0;
+        const cols = colors.map(function (c, i) { return { label: c, val: i === topIdx ? top : oVals[oi++] }; });
+        const topName = colors[topIdx];
         return {
-          fp: 'u5_tshirt_' + top + '_' + c1 + '_' + c2 + '_' + c3,
+          fp: 'u5_tshirt_' + topIdx + '_' + top + '_' + oVals.join('_'),
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '익힘 77쪽 응용',
-          prompt: '학급 티셔츠 색깔을 정하기 위해 조사한 표입니다. 가장 많은 학생이 고른 <b>주황색</b>을 좋아하는 학생은 <b>나머지 세 색깔을 모두 합친 학생 수</b>보다 몇 명 더 많은가요?',
+          prompt: '학급 티셔츠 색깔을 정하기 위해 조사한 표입니다. 가장 많은 학생이 고른 <b>' + ko.w(topName, '을/를') + '</b> 좋아하는 학생은 <b>나머지 세 색깔을 모두 합친 학생 수</b>보다 몇 명 더 많은가요?',
           visual: {
             type: 'data-table',
             title: '학급 티셔츠 색깔 조사',
             rowHead: '색깔',
             valHead: '학생 수(명)',
-            cols: [
-              { label: colors[0], val: c1 },
-              { label: colors[1], val: top },
-              { label: colors[2], val: c2 },
-              { label: colors[3], val: c3 }
-            ],
+            cols: cols,
             totalVal: total
           },
           inputType: 'keypad',
@@ -1163,11 +1190,11 @@
           answer: String(diff),
           answerDisplay: diff + '명',
           hints: [
-            '주황색은 ' + top + '명이에요.',
-            '나머지 세 색깔의 합은 ' + c1 + ' + ' + c2 + ' + ' + c3 + ' = ' + others + '명이에요.',
+            ko.w(topName, '은/는') + ' ' + top + '명이에요.',
+            '나머지 세 색깔의 합은 ' + oVals.join(' + ') + ' = ' + others + '명이에요.',
             top + ' − ' + others + ' = ' + diff + '명 더 많아요!'
           ],
-          explanation: '주황색(' + top + '명)에서 나머지 세 색깔의 합(' + others + '명)을 빼면 ' + diff + '명 더 많습니다.',
+          explanation: topName + '(' + top + '명)에서 나머지 세 색깔의 합(' + others + '명)을 빼면 ' + diff + '명 더 많습니다.',
           parentTip: '익힘 77쪽 학급 티셔츠 조사 표를 활용한 다항목 비교 문제입니다.'
         };
       }
@@ -1192,17 +1219,17 @@
           fp: 'u5_res1_' + th.title + '_' + c0 + '_' + c1 + '_' + c2 + '_' + c3,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '★심화 · 빈 표 복원',
-          prompt: '표와 단서를 보고 <b>' + th.items[2] + '</b>(★)을 좋아하는 학생은 몇 명인지 구해 보세요.',
+          prompt: '표와 단서를 보고 <b>' + th.items[2] + '</b>(★)를 좋아하는 학생은 몇 명인지 구해 보세요.',
           visual: {
             type: 'data-table',
-            title: th.title + ' (단서: ' + th.items[2] + '은 ' + th.items[3] + '보다 ' + diff + '명 더 많음)',
+            title: th.title + ' (단서: ' + ko.w(th.items[2], '은/는') + ' ' + th.items[3] + '보다 ' + diff + '명 더 많음)',
             rowHead: th.rowHead,
             valHead: th.valHead,
             cols: [
               { label: th.items[0], val: c0 },
               { label: th.items[1], val: c1 },
               { label: th.items[2], val: '★' },
-              { label: th.items[3], val: '?' }
+              { label: th.items[3], val: '□' }
             ],
             totalVal: total
           },
@@ -1215,7 +1242,7 @@
             '더해서 ' + (c2 + c3) + '이 되고, 차가 ' + diff + '인 두 수를 찾아보세요.',
             c2 + ' + ' + c3 + ' = ' + (c2 + c3) + '이고 ' + c2 + ' − ' + c3 + ' = ' + diff + '이므로 ★은 ' + c2 + '명이에요!'
           ],
-          explanation: th.items[2] + '과 ' + th.items[3] + '의 합은 ' + total + ' − ' + (c0 + c1) + ' = ' + (c2 + c3) + '명이고 차가 ' + diff + '명이므로 ' + th.items[2] + '은 ' + c2 + '명, ' + th.items[3] + '은 ' + c3 + '명입니다.',
+          explanation: ko.w(th.items[2], '과/와') + ' ' + th.items[3] + '의 합은 ' + total + ' − ' + (c0 + c1) + ' = ' + (c2 + c3) + '명이고 차가 ' + diff + '명이므로 ' + ko.w(th.items[2], '은/는') + ' ' + c2 + '명, ' + ko.w(th.items[3], '은/는') + ' ' + c3 + '명입니다.',
           parentTip: '‘합이 ' + (c2 + c3) + '인 두 수 짝꿍’을 몇 개 써 보고 차가 ' + diff + '인 짝을 고르면 초2도 쉽게 풉니다!'
         };
       }
@@ -1239,15 +1266,15 @@
           fp: 'u5_chain_' + th.title + '_' + a + '_' + b + '_' + c + '_' + d,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '★심화 · 조건 추론',
-          prompt: '다음 단서를 모두 읽고, <b>' + th.items[3] + '</b>을 좋아하는 학생은 몇 명인지 구해 보세요.',
+          prompt: '다음 단서를 모두 읽고, <b>' + ko.w(th.items[3], '을/를') + '</b> 좋아하는 학생은 몇 명인지 구해 보세요.',
           visual: {
             type: 'clue-box',
             title: th.title + ' 조사 단서',
             clues: [
               '조사한 학생은 모두 <b>' + total + '명</b>입니다.',
-              '<b>' + th.items[0] + '</b>은 <b>' + a + '명</b>입니다.',
-              '<b>' + th.items[1] + '</b>은 ' + th.items[0] + '보다 <b>' + d1 + '명 더 많습니다</b>.',
-              '<b>' + th.items[2] + '</b>은 ' + th.items[1] + '보다 <b>' + d2 + '명 더 적습니다</b>.'
+              '<b>' + ko.w(th.items[0], '은/는') + '</b> <b>' + a + '명</b>입니다.',
+              '<b>' + ko.w(th.items[1], '은/는') + '</b> ' + th.items[0] + '보다 <b>' + d1 + '명 더 많습니다</b>.',
+              '<b>' + ko.w(th.items[2], '은/는') + '</b> ' + th.items[1] + '보다 <b>' + d2 + '명 더 적습니다</b>.'
             ]
           },
           inputType: 'keypad',
@@ -1259,7 +1286,7 @@
             th.items[2] + ' = ' + b + ' − ' + d2 + ' = ' + c + '명이에요.',
             th.items[3] + ' = ' + total + ' − (' + a + ' + ' + b + ' + ' + c + ') = ' + d + '명이에요!'
           ],
-          explanation: th.items[0] + ' ' + a + '명, ' + th.items[1] + ' ' + b + '명, ' + th.items[2] + ' ' + c + '명의 합이 ' + (a + b + c) + '명이므로 ' + th.items[3] + '은 ' + total + ' − ' + (a + b + c) + ' = ' + d + '명입니다.',
+          explanation: th.items[0] + ' ' + a + '명, ' + th.items[1] + ' ' + b + '명, ' + th.items[2] + ' ' + c + '명의 합이 ' + (a + b + c) + '명이므로 ' + ko.w(th.items[3], '은/는') + ' ' + total + ' − ' + (a + b + c) + ' = ' + d + '명입니다.',
           parentTip: '단서 옆에 항목별 숫자를 하나씩 적어가며 빈 표를 완성하는 습관을 길러 주세요.'
         };
       }
@@ -1280,7 +1307,7 @@
           fp: 'u5_same2_' + th.title + '_' + a + '_' + b + '_' + same,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '★심화 · 같은 수 추론',
-          prompt: '조사한 학생은 모두 <b>' + total + '명</b>이고, <b>' + th.items[2] + '</b>과 <b>' + th.items[3] + '</b>을 좋아하는 학생 수는 <b>서로 같습니다</b>. ' + th.items[2] + '을 좋아하는 학생은 몇 명인가요?',
+          prompt: '조사한 학생은 모두 <b>' + total + '명</b>이고, <b>' + ko.w(th.items[2], '과/와') + '</b> <b>' + ko.w(th.items[3], '을/를') + '</b> 좋아하는 학생 수는 <b>서로 같습니다</b>. ' + ko.w(th.items[2], '을/를') + ' 좋아하는 학생은 몇 명인가요?',
           visual: {
             type: 'data-table',
             title: th.title,
@@ -1364,7 +1391,7 @@
           fp: 'u5_tie_' + th.title + '_' + high + '_' + low,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '★심화 · 같아지게 옮기기',
-          prompt: '그래프에서 <b>' + th.items[0] + '</b>을 고른 학생 중 몇 명이 <b>' + th.items[1] + '</b>으로 마음을 바꾸면, ' + th.items[0] + '과 ' + th.items[1] + '의 학생 수가 <b>똑같아질까요</b>?',
+          prompt: '그래프에서 <b>' + ko.w(th.items[0], '을/를') + '</b> 고른 학생 중 몇 명이 <b>' + ko.w(th.items[1], '으로/로') + '</b> 마음을 바꾸면, ' + ko.w(th.items[0], '과/와') + ' ' + th.items[1] + '의 학생 수가 <b>똑같아질까요</b>?',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -1377,7 +1404,7 @@
           answer: String(move),
           answerDisplay: move + '명',
           hints: [
-            th.items[0] + '은 ' + high + '명, ' + th.items[1] + '은 ' + low + '명으로 ' + (high - low) + '명 차이예요.',
+            ko.w(th.items[0], '은/는') + ' ' + high + '명, ' + ko.w(th.items[1], '은/는') + ' ' + low + '명으로 ' + (high - low) + '명 차이예요.',
             '1명이 옮기면 앞은 1 줄고 뒤는 1 늘어나므로 차이가 2씩 줄어들어요!',
             move + '명이 옮기면 둘 다 ' + (low + move) + '명으로 똑같아져요!'
           ],
@@ -1397,10 +1424,13 @@
         const cA = [rng.int(3, 6), rng.int(2, 5), rng.int(4, 7), rng.int(2, 4)];
         const cB = [rng.int(2, 5), rng.int(4, 7), rng.int(2, 4), rng.int(3, 6)];
         const merged = [0, 1, 2, 3].map(function (i) { return cA[i] + cB[i]; });
-        const maxVal = Math.max.apply(null, merged);
-        // ensure unique max
-        if (merged.filter(function (v) { return v === maxVal; }).length > 1) return null;
+        let maxVal = Math.max.apply(null, merged);
         const maxIdx = merged.indexOf(maxVal);
+        if (merged.filter(function (v) { return v === maxVal; }).length > 1) {
+          cA[maxIdx] += 1;
+          merged[maxIdx] += 1;
+          maxVal = merged[maxIdx];
+        }
         const ans = th.items[maxIdx];
         return {
           fp: 'u5_m2c_' + cA.join('') + '_' + cB.join(''),
@@ -1445,7 +1475,7 @@
           fp: 'u5_win_' + th.title + '_' + counts.join('-'),
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
           sourceTag: '★심화 · 역전 최소 인원',
-          prompt: '그래프에서 가장 적은 <b>' + th.items[last] + '</b>이 <b>가장 많은 항목</b>이 되려면, 아직 조사하지 않은 학생 중 <b>적어도 몇 명</b>이 ' + th.items[last] + '을 골라야 할까요?',
+          prompt: '그래프에서 가장 적은 <b>' + ko.w(th.items[last], '이/가') + '</b> <b>가장 많은 항목</b>이 되려면, 아직 조사하지 않은 학생 중 <b>적어도 몇 명</b>이 ' + ko.w(th.items[last], '을/를') + ' 골라야 할까요?',
           visual: {
             type: 'dot-graph',
             title: th.title,
@@ -1458,7 +1488,7 @@
           answer: String(need),
           answerDisplay: need + '명',
           hints: [
-            '현재 가장 많은 항목은 ' + th.items[top1] + '(' + counts[top1] + '명), ' + th.items[last] + '은 ' + counts[last] + '명이에요.',
+            '현재 가장 많은 항목은 ' + th.items[top1] + '(' + counts[top1] + '명), ' + ko.w(th.items[last], '은/는') + ' ' + counts[last] + '명이에요.',
             '똑같아지려면 ' + (counts[top1] - counts[last]) + '명이 필요하고, 더 많아지려면 1명이 더 필요해요!',
             (counts[top1] - counts[last]) + ' + 1 = ' + need + '명이에요!'
           ],
@@ -1496,7 +1526,7 @@
               { label: '파란색', val: b },
               { label: '노란색', val: c }
             ],
-            totalVal: '?'
+            totalVal: '□'
           },
           inputType: 'keypad',
           answerUnit: '개',
@@ -1509,6 +1539,359 @@
           ],
           explanation: '전체 합계는 ' + total + '개이고, 5씩 뛰어 센 다음 수는 ' + (total + addNeed) + '이므로 적어도 ' + addNeed + '개가 더 필요합니다.',
           parentTip: '익힘 71쪽 5번(연결 모형 표)을 5단 뛰어 세기와 연결한 심화 문항입니다.'
+        };
+      }
+    },
+
+    /* ======================== 신규 교과서 원형 · 5종 입력 (7종) ======================== */
+    {
+      id: 'u5_lv1_raw_to_table_slot',
+      lessonIds: ['2-2-u5-l1', '2-2-u5-l5', '2-2-u5-l6'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const th = rng.pick(THEMES);
+        const cats = th.items.slice(0, 3);
+        const counts = [rng.int(2, 5), rng.int(2, 5), rng.int(2, 5)];
+        const total = sumArr(counts);
+        const raw = [];
+        cats.forEach(function (name, i) {
+          for (let k = 0; k < counts[i]; k++) raw.push(name);
+        });
+        return {
+          fp: 'u5_r2ts_' + th.title + '_' + counts.join('_'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u5-l1',
+          sourceTag: '교과서 원형 · 표 채우기',
+          prompt: '조사 카드를 빠짐없이 세어 <b>표의 빈칸(각 항목과 합계)</b>을 채우세요.',
+          visual: { type: 'survey-cards', title: th.title + ' 조사 카드', items: rng.shuffle(raw) },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'c0', label: cats[0], maxLen: 2 },
+            { id: 'c1', label: cats[1], maxLen: 2 },
+            { id: 'c2', label: cats[2], maxLen: 2 },
+            { id: 'tot', label: '합계', maxLen: 2 }
+          ],
+          answer: [String(counts[0]), String(counts[1]), String(counts[2]), String(total)],
+          answerDisplay: cats.map(function (c, i) { return c + ' ' + counts[i]; }).join(', ') + ', 합계 ' + total,
+          hints: [
+            '카드에 빗금을 그어 가며 각 항목의 개수를 차례대로 세어 보세요.',
+            '세 항목의 수를 모두 더한 합계가 전체 카드 수와 같은지 검산하세요!'
+          ],
+          explanation: cats.map(function (c, i) { return c + ' ' + counts[i] + '명'; }).join(', ') + '이고 합계는 ' + total + '명입니다.',
+          parentTip: '원자료를 세어 항목별 수와 합계를 한꺼번에 표로 정리하는 기본 연습입니다.'
+        };
+      }
+    },
+    {
+      id: 'u5_lv1_survey_methods',
+      lessonIds: ['2-2-u5-l2'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const scenarios = [
+          {
+            topic: '좋아하는 과일',
+            ans: '한 사람씩 돌아가며 말하게 하고 표시하기',
+            wrongs: ['좋아하는 과일을 모두 소리쳐 말하게 하기', '한 사람당 2번씩 손 들게 하기', '친한 친구 3명에게만 물어보기']
+          },
+          {
+            topic: '가고 싶은 체험 장소',
+            ans: '칠판의 장소 아래에 자기 이름표 1장씩 붙이기',
+            wrongs: ['가고 싶은 곳이 없으면 아무 곳에나 붙이기', '이름표를 3장씩 붙이게 하기', '앞줄에 앉은 친구들만 조사하기']
+          }
+        ];
+        const sc = rng.pick(scenarios);
+        return {
+          fp: 'u5_smeth_' + sc.topic,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u5-l2',
+          sourceTag: '교과서 원형 · 조사 방법',
+          prompt: '우리 반 친구들이 <b>' + ko.w(sc.topic, '을/를') + '</b> 조사하려고 합니다. <b>올바른 조사 방법</b>을 고르세요.',
+          visual: {
+            type: 'clue-box',
+            title: '좋은 조사 방법의 조건',
+            clues: ['한 사람도 빠뜨리지 않고 조사해요.', '한 사람이 한 번만 고르도록 해요.']
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, sc.ans, sc.wrongs),
+          answer: sc.ans,
+          answerDisplay: sc.ans,
+          hints: [
+            '빠지는 친구가 있거나, 한 사람이 여러 번 고르면 결과가 정확하지 않아요.',
+            '가장 알맞은 방법은 ‘' + sc.ans + '’예요.'
+          ],
+          explanation: '빠짐과 중복 없이 조사할 수 있는 올바른 방법은 ‘' + sc.ans + '’입니다.',
+          parentTip: '조사할 때는 모든 친구가 한 번씩만 참여하도록 방법을 정해야 함을 짚어 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u5_lv2_graph_two_orientations',
+      lessonIds: ['2-2-u5-l3', '2-2-u5-l4'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const askSame = rng.bool();
+        const ans = askSame
+          ? '각 항목의 학생 수와 전체 합계는 같다'
+          : '그래프를 놓은 방향(가로·세로)과 표시 기호 모양이 다르다';
+        const wrongs = askSame
+          ? ['표시 기호의 모양이 반드시 같아야 한다', '가장 많은 항목의 이름이 바뀐다', '전체 합계가 서로 달라진다']
+          : ['항목별 학생 수가 달라진다', '가장 적은 항목이 바뀐다', '전체 학생 수가 2배가 된다'];
+        return {
+          fp: 'u5_gorient_' + (askSame ? 'S' : 'D'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u5-l3',
+          sourceTag: '교과서 원형 · 그래프 비교',
+          prompt: '같은 조사 표를 보고 가 그래프는 <b>세로 방향(○)</b>, 나 그래프는 <b>가로 방향(×)</b>으로 그렸습니다. 두 그래프에서 <b>' + (askSame ? '같은 점' : '다른 점') + '</b>으로 바른 것은 어느 것인가요?',
+          visual: {
+            type: 'clue-box',
+            title: '두 그래프 비교',
+            clues: ['<b>가 그래프</b>: 아래에서 위로 ○를 쌓아 나타냄', '<b>나 그래프</b>: 왼쪽에서 오른쪽으로 ×를 그려 나타냄']
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, wrongs),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '같은 표에서 옮겨 그렸으므로 자료의 수는 변하지 않아요!',
+            askSame ? '항목별 학생 수와 전체 합계는 똑같아요.' : '그리는 방향(세로·가로)과 표시 기호(○·×)가 달라요.'
+          ],
+          explanation: '같은 표를 다른 방향과 기호로 나타내도 ' + (askSame ? '각 항목의 학생 수와 합계는 같습니다.' : '방향과 표시 기호 모양이 다릅니다.'),
+          parentTip: '표시 기호(○, ×, /)나 가로·세로 방향이 바뀌어도 자료의 개수와 순위는 변하지 않음을 알려 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u5_lv2_graph_over_all_chip',
+      lessonIds: ['2-2-u5-l4', '2-2-u5-l6'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 2.0,
+      generate: function (rng, ctx) {
+        const labels = ['가', '나', '다', '라'];
+        const th = rng.pick(THEMES);
+        const threshold = rng.pick([4, 5]);
+        const hitCount = rng.pick([2, 3]);
+        const hiPool = [threshold + 1, threshold + 2, threshold + 3];
+        const loPool = [threshold, threshold - 1, threshold - 2];
+        const picked = rng.shuffle(
+          rng.shuffle(hiPool).slice(0, hitCount).map(function (v) { return { val: v, isOk: true }; })
+            .concat(rng.shuffle(loPool).slice(0, 4 - hitCount).map(function (v) { return { val: v, isOk: false }; }))
+        );
+        const hits = [];
+        const cats = picked.map(function (it, i) {
+          if (it.isOk) hits.push(labels[i]);
+          return { label: labels[i] + '(' + th.items[i] + ')', count: it.val };
+        });
+        const ans = hits.join(' ');
+        return {
+          fp: 'u5_gochip_' + th.title + '_' + threshold + '_' + picked.map(function (x) { return x.val; }).join('_'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
+          sourceTag: '익힘 원형 · 모두 고르기',
+          prompt: '그래프를 보고 <b>' + threshold + '명보다 많은</b> 학생이 고른 항목을 <b>모두</b> 찾아 기호를 눌러 나타내세요.',
+          visual: {
+            type: 'dot-graph',
+            title: th.title,
+            unit: '명',
+            maxY: 9,
+            categories: cats
+          },
+          inputType: 'chip-pad',
+          chips: labels.slice(),
+          chipSeparator: ' ',
+          answer: ans,
+          acceptAnswers: makePermAccepts(hits, ' '),
+          answerDisplay: hits.join(', '),
+          hints: [
+            threshold + '명보다 많으려면 ○가 ' + (threshold + 1) + '개 이상이어야 해요!',
+            threshold + '명보다 많은 항목은 모두 ' + hits.length + '개예요.'
+          ],
+          explanation: threshold + '명보다 많은 항목은 ' + hits.join(', ') + '입니다.',
+          parentTip: '기준 수(' + threshold + '명)와 똑같은 항목은 포함되지 않도록 경계값을 확인시켜 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u5_lv2_same_count_all_chip',
+      lessonIds: ['2-2-u5-l5', '2-2-u5-l6'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const labels = ['가', '나', '다', '라', '마'];
+        const items = ['인형', '로봇', '모자', '신발', '그림책'];
+        const sameVal = rng.int(3, 5);
+        const hitCount = rng.pick([2, 3]);
+        const otherVals = rng.shuffle([1, 2, 6, 7, 8]).slice(0, 5 - hitCount);
+        const valsData = rng.shuffle(
+          Array.from({ length: hitCount }, function () { return { val: sameVal, isOk: true }; })
+            .concat(otherVals.map(function (v) { return { val: v, isOk: false }; }))
+        );
+        const hits = [];
+        const cols = valsData.map(function (it, i) {
+          if (it.isOk) hits.push(labels[i]);
+          return { label: labels[i], val: it.val };
+        });
+        const listTxt = items.map(function (nm, i) { return '<b>' + labels[i] + '</b> ' + nm; }).join(' · ');
+        const total = sumArr(valsData.map(function (x) { return x.val; }));
+        const ans = hits.join(' ');
+        return {
+          fp: 'u5_scchip_' + sameVal + '_' + hitCount + '_' + cols.map(function (c) { return c.val; }).join('_'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
+          sourceTag: '익힘 81쪽 · 모두 고르기',
+          prompt: '학생 수가 <b>서로 같은 항목</b>을 <b>모두</b> 찾아 기호를 눌러 나타내세요.<br>' + listTxt,
+          visual: {
+            type: 'data-table',
+            title: '받고 싶은 선물별 학생 수',
+            rowHead: '기호',
+            valHead: '학생 수',
+            cols: cols,
+            totalVal: total
+          },
+          inputType: 'chip-pad',
+          chips: labels.slice(),
+          chipSeparator: ' ',
+          answer: ans,
+          acceptAnswers: makePermAccepts(hits, ' '),
+          answerDisplay: hits.join(', ') + ' (각 ' + sameVal + '명)',
+          hints: [
+            '표에서 똑같은 숫자가 적힌 칸을 찾아보세요!',
+            sameVal + '명으로 같은 항목이 모두 ' + hits.length + '개 있어요.'
+          ],
+          explanation: hits.join(', ') + ko.j(hits[hits.length - 1], '이/가') + ' 모두 ' + sameVal + '명으로 같습니다.',
+          parentTip: '같은 수의 항목을 모두 찾아 기호 칩으로 선택하는 익힘 81쪽 원형 문제입니다.'
+        };
+      }
+    },
+    {
+      id: 'u5_lv2_table_2blanks_slot',
+      lessonIds: ['2-2-u5-l5', '2-2-u5-l6'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const th = rng.pick(THEMES);
+        const mode = rng.int(0, 1);
+        if (mode === 0) {
+          const counts = makeDistinctCounts(rng, 2, 7);
+          const diff = rng.pick([1, 2]);
+          counts[2] = counts[0] + diff;
+          const total = sumArr(counts);
+          return {
+            fp: 'u5_t2b0_' + th.title + '_' + counts.join('_'),
+            lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
+            sourceTag: '교과서 원형 · 두 빈칸 표',
+            prompt: '단서를 보고 표의 <b>㉠</b>과 <b>㉡(합계)</b>에 알맞은 수를 차례로 써넣으세요.<br>단서: <b>' + ko.w(th.items[2], '은/는') + '</b> ' + th.items[0] + '보다 <b>' + diff + '명 더 많습니다</b>.',
+            visual: {
+              type: 'data-table',
+              title: th.title,
+              rowHead: th.rowHead,
+              valHead: th.valHead,
+              cols: [
+                { label: th.items[0], val: counts[0] },
+                { label: th.items[1], val: counts[1] },
+                { label: th.items[2], val: '㉠' },
+                { label: th.items[3], val: counts[3] }
+              ],
+              totalVal: '㉡'
+            },
+            inputType: 'multi-slot',
+            slots: [
+              { id: 'a', label: '㉠(명)', maxLen: 2 },
+              { id: 'b', label: '㉡(명)', maxLen: 2 }
+            ],
+            answer: [String(counts[2]), String(total)],
+            answerDisplay: '㉠=' + counts[2] + ', ㉡=' + total,
+            hints: [
+              '먼저 단서로 ㉠을 구해요: ' + counts[0] + ' + ' + diff + ' = ' + counts[2] + '명',
+              '네 항목을 모두 더해 합계 ㉡을 구하세요.'
+            ],
+            explanation: '㉠ = ' + counts[0] + ' + ' + diff + ' = ' + counts[2] + '명, ㉡ = ' + counts.join(' + ') + ' = ' + total + '명입니다.',
+            parentTip: '조건으로 한 항목을 먼저 구한 뒤 합계까지 채우는 2칸 입력 문제입니다.'
+          };
+        }
+        const counts = makeDistinctCounts(rng, 2, 7);
+        const diff = rng.pick([1, 2]);
+        counts[1] = counts[0] + diff;
+        const total = sumArr(counts);
+        return {
+          fp: 'u5_t2b1_' + th.title + '_' + counts.join('_'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u5-l5',
+          sourceTag: '교과서 원형 · 두 빈칸 표',
+          prompt: '단서를 보고 표의 <b>㉠</b>과 <b>㉡</b>에 알맞은 수를 차례로 써넣으세요.<br>단서: <b>' + ko.w(th.items[1], '은/는') + '</b> ' + th.items[0] + '보다 <b>' + diff + '명 더 많습니다</b>.',
+          visual: {
+            type: 'data-table',
+            title: th.title,
+            rowHead: th.rowHead,
+            valHead: th.valHead,
+            cols: [
+              { label: th.items[0], val: counts[0] },
+              { label: th.items[1], val: '㉠' },
+              { label: th.items[2], val: counts[2] },
+              { label: th.items[3], val: '㉡' }
+            ],
+            totalVal: total
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'a', label: '㉠(명)', maxLen: 2 },
+            { id: 'b', label: '㉡(명)', maxLen: 2 }
+          ],
+          answer: [String(counts[1]), String(counts[3])],
+          answerDisplay: '㉠=' + counts[1] + ', ㉡=' + counts[3],
+          hints: [
+            '단서로 ㉠ = ' + counts[0] + ' + ' + diff + ' = ' + counts[1] + '명을 먼저 구해요.',
+            '합계 ' + total + '에서 나머지 세 항목의 합(' + (counts[0] + counts[1] + counts[2]) + ')을 빼면 ㉡이에요!'
+          ],
+          explanation: '㉠ = ' + counts[1] + '명이고, ㉡ = ' + total + ' − ' + (counts[0] + counts[1] + counts[2]) + ' = ' + counts[3] + '명입니다.',
+          parentTip: '빈칸 2개를 단서 → 합계 역산 순서로 해결하는 연습입니다.'
+        };
+      }
+    },
+    {
+      id: 'u5_lv2_weather_calendar_slot',
+      lessonIds: ['2-2-u5-l6'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const weathers = ['맑음', '흐림', '비', '눈'];
+        const sunny = rng.int(13, 17);
+        const cloudy = rng.int(5, 8);
+        const rain = rng.int(3, 5);
+        const snow = 31 - sunny - cloudy - rain;
+        const vals = [sunny, cloudy, rain, snow];
+        const hideIdx = rng.pick([1, 2, 3]);
+        const hiddenVal = vals[hideIdx];
+        const diff = sunny - hiddenVal;
+        return {
+          fp: 'u5_wcal_' + vals.join('_') + '_' + hideIdx,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
+          sourceTag: '익힘 원형 · 날씨 표',
+          prompt: '12월 날씨별 날수를 조사한 표입니다. <b>㉠</b>에 알맞은 수와 <b>‘맑음’ 날수와 ‘' + weathers[hideIdx] + '’ 날수의 차</b>를 차례로 써넣으세요.',
+          visual: {
+            type: 'data-table',
+            title: '12월 날씨별 날수(일)',
+            rowHead: '날씨',
+            valHead: '날수(일)',
+            cols: weathers.map(function (w, i) { return { label: w, val: i === hideIdx ? '㉠' : vals[i] }; }),
+            totalVal: 31
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'a', label: '㉠(일)', maxLen: 2 },
+            { id: 'b', label: '차(일)', maxLen: 2 }
+          ],
+          answer: [String(hiddenVal), String(diff)],
+          answerDisplay: '㉠=' + hiddenVal + '일, 차=' + diff + '일',
+          hints: [
+            '12월은 31일까지 있으므로 합계 31에서 나머지 세 날씨 날수의 합(' + (31 - hiddenVal) + ')을 빼면 ㉠이에요.',
+            '맑음(' + sunny + '일) − ' + weathers[hideIdx] + '(' + hiddenVal + '일) = ' + diff + '일이에요!'
+          ],
+          explanation: '㉠ = 31 − ' + (31 - hiddenVal) + ' = ' + hiddenVal + '일이고, 맑음과의 차는 ' + sunny + ' − ' + hiddenVal + ' = ' + diff + '일입니다.',
+          parentTip: '4단원(12월 = 31일)과 5단원(표 빈칸 구하기)을 연결한 생활 융합 문제입니다.'
         };
       }
     }

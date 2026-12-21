@@ -7,6 +7,29 @@
 (function (global) {
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
+  const ko = MathBank.ko;
+  const H = MathBank.helpers;
+
+  function fmtClock(h, m) {
+    return m === 0 ? (h + '시') : (h + '시 ' + m + '분');
+  }
+
+  function makePermAccepts(arr, sep) {
+    const out = [];
+    const sp = sep != null ? sep : ' ';
+    function perm(curr, rest) {
+      if (rest.length === 0) {
+        const j = curr.join(sp);
+        if (out.indexOf(j) === -1) out.push(j);
+        return;
+      }
+      for (let i = 0; i < rest.length; i++) {
+        perm(curr.concat([rest[i]]), rest.slice(0, i).concat(rest.slice(i + 1)));
+      }
+    }
+    perm([], arr.slice());
+    return out;
+  }
 
   const SHAPES = [
     { shape: 'circle', color: '#EF4444', name: '빨강 ●' },
@@ -84,7 +107,7 @@
             '되풀이되는 한 묶음은 (' + unit.map(function (u) { return u.name; }).join(' → ') + ')이에요.',
             '마지막 모양 다음에 올 모양은 ' + ansObj.name + '이에요!'
           ],
-          explanation: '(' + unit.map(function (u) { return u.name; }).join(', ') + ')이 ' + unitLen + '개씩 반복되므로 ?에는 ' + ansObj.name + '이 들어갑니다.',
+          explanation: '(' + unit.map(function (u) { return u.name; }).join(', ') + ') 모양이 ' + unitLen + '개씩 반복되므로 ?에는 ' + ansObj.name + ' 모양이 들어갑니다.',
           parentTip: '반복되는 한 묶음 아래에 괄호(‿)를 그려 주면 규칙이 한눈에 보입니다.'
         };
       }
@@ -167,9 +190,9 @@
           hints: [
             '가로줄과 세로줄 모두 2가지 모양이 번갈아 나와요!',
             '?의 왼쪽이나 위쪽 칸과 다른 모양이 들어가야 해요.',
-            '?에 알맞은 모양은 ' + ansObj.name + '이에요!'
+            '?에 알맞은 모양은 ' + ansObj.name + ' 모양이에요!'
           ],
-          explanation: '가로·세로로 두 모양이 번갈아 나타나므로 ?에는 ' + ansObj.name + '이 들어갑니다.',
+          explanation: '가로·세로로 두 모양이 번갈아 나타나므로 ?에는 ' + ansObj.name + ' 모양이 들어갑니다.',
           parentTip: '익힘 86쪽 무늬(2) 기초 유형입니다. 2차원 무늬판에서 가로·세로 규칙을 함께 보게 해 주세요.'
         };
       }
@@ -216,7 +239,7 @@
           answer: String(ans),
           answerDisplay: ans + '개',
           hints: [
-            '개수가 ' + counts.join(' → ') + '으로 바뀌고 있어요.',
+            '개수가 ' + counts.join(' → ') + ko.j(counts[2], '으로/로') + ' 바뀌고 있어요.',
             '다음 단계로 갈 때마다 쌓기나무가 ' + stepDiff + '개씩 늘어나요!',
             '셋째 ' + counts[2] + '개에서 ' + stepDiff + '개를 더하면 ' + ans + '개예요!'
           ],
@@ -316,7 +339,7 @@
           answerDisplay: String(ans),
           hints: [
             '덧셈표는 왼쪽 줄의 수와 위쪽 줄의 수를 더한 값이에요.',
-            '★은 ' + rows[hr] + '과 ' + cols[hc] + '가 만나는 칸이에요.',
+            '★은 ' + ko.w(rows[hr], '과/와') + ' ' + ko.w(cols[hc], '이/가') + ' 만나는 칸이에요.',
             rows[hr] + ' + ' + cols[hc] + ' = ' + ans + '이에요!'
           ],
           explanation: '덧셈표에서 ' + rows[hr] + ' + ' + cols[hc] + ' = ' + ans + '입니다. (오른쪽·아래로 1씩 커지는 규칙으로도 확인할 수 있어요!)',
@@ -376,7 +399,7 @@
           prompt: '자리 번호의 규칙을 찾아 <b>□</b> 안에 알맞은 수를 구해 보세요.',
           visual: {
             type: 'skip-train',
-            items: nums.map(function (n, i) { return i === blankIdx ? { val: '?', blank: true } : { val: String(n) }; })
+            items: nums.map(function (n, i) { return i === blankIdx ? { val: '□', blank: true } : { val: String(n) }; })
           },
           inputType: 'keypad',
           answer: String(ans),
@@ -521,9 +544,9 @@
           hints: [
             '가로줄마다 3가지 모양이 차례대로 반복되고 있어요.',
             '대각선(↙) 방향을 보면 똑같은 모양이 나란히 놓여 있어요!',
-            '★ 칸에 들어갈 모양은 ' + ansObj.name + '이에요!'
+            '★ 칸에 들어갈 모양은 ' + ansObj.name + ' 모양이에요!'
           ],
-          explanation: '가로·세로로 (' + unit.map(function (u) { return u.name; }).join(' → ') + ')이 한 칸씩 밀리며 반복되므로 ★은 ' + ansObj.name + '입니다.',
+          explanation: '가로·세로로 (' + unit.map(function (u) { return u.name; }).join(' → ') + ') 모양이 한 칸씩 밀리며 반복되므로 ★은 ' + ansObj.name + ' 모양입니다.',
           parentTip: '2차원 무늬판에서는 가로줄 규칙과 대각선(↙) 규칙 두 가지로 교차 확인하면 확실합니다.'
         };
       }
@@ -653,7 +676,7 @@
             prompt: '덧셈표에서 <b>오른쪽 아래(↘) 대각선</b> 방향의 수를 차례로 적었습니다. <b>□</b> 안에 알맞은 수는 얼마인가요?',
             visual: {
               type: 'skip-train',
-              items: vals.map(function (v) { return { val: String(v) }; }).concat([{ val: '?', blank: true }])
+              items: vals.map(function (v) { return { val: String(v) }; }).concat([{ val: '□', blank: true }])
             },
             inputType: 'keypad',
             answer: String(ans),
@@ -675,7 +698,7 @@
           prompt: '덧셈표에서 <b>왼쪽 아래(↙) 대각선</b> 방향의 수를 차례로 적었습니다. <b>□</b> 안에 알맞은 수는 얼마인가요?',
           visual: {
             type: 'skip-train',
-            items: [{ val: String(s) }, { val: String(s) }, { val: String(s) }, { val: '?', blank: true }]
+            items: [{ val: String(s) }, { val: String(s) }, { val: String(s) }, { val: '□', blank: true }]
           },
           inputType: 'keypad',
           answer: String(s),
@@ -713,7 +736,7 @@
           answerDisplay: String(ans),
           hints: [
             '가로와 세로의 수가 2씩 커지므로 표 안의 수도 오른쪽·아래로 2씩 커져요!',
-            '왼쪽 수 ' + rows[hr] + '과 위쪽 수 ' + cols[hc] + '를 더해 보세요.',
+            '왼쪽 수 ' + ko.w(rows[hr], '과/와') + ' 위쪽 수 ' + ko.w(cols[hc], '을/를') + ' 더해 보세요.',
             rows[hr] + ' + ' + cols[hc] + ' = ' + ans + '이에요!'
           ],
           explanation: '홀수 덧셈표에서는 오른쪽·아래로 2씩 커지며 ' + rows[hr] + ' + ' + cols[hc] + ' = ' + ans + '입니다.',
@@ -740,7 +763,7 @@
           prompt: '곱셈표의 어느 한 줄에서 이어진 수들입니다. 규칙을 찾아 <b>□</b> 안에 알맞은 수를 구해 보세요.',
           visual: {
             type: 'skip-train',
-            items: vals.map(function (v, i) { return i === hideIdx ? { val: '?', blank: true } : { val: String(v) }; })
+            items: vals.map(function (v, i) { return i === hideIdx ? { val: '□', blank: true } : { val: String(v) }; })
           },
           inputType: 'keypad',
           answer: String(ans),
@@ -777,7 +800,7 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '왼쪽 수 ' + rows[hr] + '과 위쪽 수 ' + cols[hc] + '를 곱해요.',
+            '왼쪽 수 ' + ko.w(rows[hr], '과/와') + ' 위쪽 수 ' + ko.w(cols[hc], '을/를') + ' 곱해요.',
             '가로로 한 칸 갈 때마다 ' + (rows[hr] * 2) + '씩 커지는 규칙도 확인할 수 있어요!',
             rows[hr] + ' × ' + cols[hc] + ' = ' + ans + '이에요!'
           ],
@@ -891,9 +914,9 @@
           hints: [
             '모양이 3개씩 한 묶음으로 되풀이되고 있어요.',
             total + '개 안에는 3개씩 묶음이 ' + repeats + '묶음 들어가요! (3 × ' + repeats + ' = ' + total + ')',
-            '한 묶음마다 ' + target.name + '이 1개씩 있으므로 모두 ' + repeats + '개예요!'
+            '한 묶음마다 ' + target.name + ' 모양이 1개씩 있으므로 모두 ' + repeats + '개예요!'
           ],
-          explanation: '3개씩 묶으면 ' + repeats + '묶음(3 × ' + repeats + ' = ' + total + ')이 되고, 한 묶음에 ' + target.name + '이 1개씩이므로 모두 ' + repeats + '개입니다.',
+          explanation: '3개씩 묶으면 ' + repeats + '묶음(3 × ' + repeats + ' = ' + total + ')이 되고, 한 묶음에 ' + target.name + ' 모양이 1개씩이므로 모두 ' + repeats + '개입니다.',
           parentTip: '나눗셈 대신 ‘3개씩 몇 묶음이면 ' + total + '개가 될까?(3단 곱셈구구)’로 생각하게 해 주세요.'
         };
       }
@@ -933,9 +956,9 @@
           hints: [
             '첫째 줄은 (' + A.name + ', ' + B.name + ')가, 둘째 줄은 (' + C.name + ', ' + D.name + ')가 반복돼요!',
             '셋째 줄은 다시 첫째 줄과 같은 규칙이에요.',
-            '?에 알맞은 모양은 ' + ansObj.name + '이에요!'
+            '?에 알맞은 모양은 ' + ansObj.name + ' 모양이에요!'
           ],
-          explanation: '각 가로줄에서 2개씩 반복되고, 세로로도 2줄씩 반복되므로 ?는 ' + ansObj.name + '입니다.',
+          explanation: '각 가로줄에서 2개씩 반복되고, 세로로도 2줄씩 반복되므로 ?는 ' + ansObj.name + ' 모양입니다.',
           parentTip: '익힘 87쪽 포장지 무늬 규칙 문항입니다. 2×2 큰 타일이 반복된다고 보면 쉽습니다.'
         };
       }
@@ -1056,7 +1079,7 @@
             '넷째는 ' + (c3 + diff) + '개' + (nth === 6 ? (', 다섯째는 ' + (c3 + diff * 2) + '개') : '') + '예요.',
             (nth === 5 ? '다섯째' : '여섯째') + '는 ' + ans + '개예요!'
           ],
-          explanation: diff + '개씩 늘어나므로 ' + c1 + ' → ' + c2 + ' → ' + c3 + ' → ' + (c3 + diff) + ' → ' + (c3 + diff * 2) + (nth === 6 ? (' → ' + ans) : '') + '으로 ' + ans + '개입니다.',
+          explanation: diff + '개씩 늘어나므로 ' + c1 + ' → ' + c2 + ' → ' + c3 + ' → ' + (c3 + diff) + ' → ' + (c3 + diff * 2) + (nth === 6 ? (' → ' + ans) : '') + ko.j(ans, '으로/로') + ' ' + ans + '개입니다.',
           parentTip: '공식을 외우게 하지 말고 빈칸을 한 단계씩 차례로 써 내려가며 찾게 해 주세요.'
         };
       }
@@ -1082,7 +1105,7 @@
           prompt: '수의 배열에서 규칙을 찾아 <b>□</b> 안에 알맞은 수를 구해 보세요.',
           visual: {
             type: 'skip-train',
-            items: [n0, n1, n2, n3, n4].map(function (v) { return { val: String(v) }; }).concat([{ val: '?', blank: true }])
+            items: [n0, n1, n2, n3, n4].map(function (v) { return { val: String(v) }; }).concat([{ val: '□', blank: true }])
           },
           inputType: 'keypad',
           answer: String(ans),
@@ -1126,9 +1149,9 @@
           hints: [
             '같은 모양이 연달아 두 번 나오는 곳을 잘 살펴보세요!',
             '(' + A.name + ', ' + A.name + ', ' + B.name + ', ' + C.name + ') 4개가 한 묶음으로 반복돼요.',
-            '따라서 ? 자리에는 ' + ansObj.name + '이 와요!'
+            '따라서 ? 자리에는 ' + ansObj.name + ' 모양이 와요!'
           ],
-          explanation: '4개 묶음(' + A.name + ', ' + A.name + ', ' + B.name + ', ' + C.name + ')이 반복되므로 ?에는 ' + ansObj.name + '이 들어갑니다.',
+          explanation: '4개 묶음(' + A.name + ', ' + A.name + ', ' + B.name + ', ' + C.name + ')이 반복되므로 ?에는 ' + ansObj.name + ' 모양이 들어갑니다.',
           parentTip: '같은 모양이 2번 이어져 나오는 복합 무늬에서는 4개씩 선을 그어 나누어 보게 하세요.'
         };
       }
@@ -1140,14 +1163,13 @@
       layoutWidth: 'full',
       printWeight: 1.9,
       generate: function (rng, ctx) {
-        const perRow = rng.pick([4, 5, 6]);
+        const perRow = rng.pick([4, 5]);
         const targetRow = rng.int(4, 6);
         const colPos = rng.int(1, perRow);
         const ans = (targetRow - 1) * perRow + colPos;
-        const grid = [
-          [1, 2, 3, 4],
-          [1 + perRow, 2 + perRow, 3 + perRow, 4 + perRow]
-        ];
+        const row1 = [], row2 = [];
+        for (let k = 1; k <= perRow; k++) { row1.push(k); row2.push(perRow + k); }
+        const grid = [row1, row2];
         return {
           fp: 'u6_seat_' + perRow + '_' + targetRow + '_' + colPos,
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
@@ -1183,7 +1205,13 @@
         const totalMin = (nth - 1) * gap;
         const h = startH + Math.floor(totalMin / 60);
         const m = totalMin % 60;
-        const ans = m === 0 ? (h + '시') : (h + '시 ' + m + '분');
+        const ans = fmtClock(h, m);
+        const mkTime = function (deltaMin) {
+          const tm = startH * 60 + Math.max(0, totalMin + deltaMin);
+          return fmtClock(Math.floor(tm / 60), tm % 60);
+        };
+        const candTimes = [mkTime(gap), mkTime(-gap), mkTime(10), mkTime(-10), mkTime(30), mkTime(60)]
+          .filter(function (t) { return t !== ans; });
         return {
           fp: 'u6_busn_' + gap + '_' + startH + '_' + nth,
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
@@ -1195,15 +1223,11 @@
               { val: startH + ':00' },
               { val: startH + ':' + gap },
               { val: startH + ':' + (gap * 2) },
-              { val: nth + '째 ?', blank: true }
+              { val: nth + '째 □', blank: true }
             ]
           },
           inputType: 'choice',
-          choices: uniqueChoices(rng, ans, [
-            h + '시 ' + ((m + gap) % 60 || 10) + '분',
-            (h + 1) + '시 ' + (m || 15) + '분',
-            Math.max(startH, h - 1) + '시 ' + (m || 45) + '분'
-          ]),
+          choices: uniqueChoices(rng, ans, candTimes),
           answer: ans,
           answerDisplay: ans,
           hints: [
@@ -1223,31 +1247,34 @@
       layoutWidth: 'half',
       printWeight: 1.9,
       generate: function (rng, ctx) {
-        const rows = [1, 3, 5, 7];
-        const cols = [1, 3, 5, 7];
-        const ans = 18;
+        const sc = rng.pick([
+          { key: 'odd', label: '홀수(1, 3, 5, 7, 9)', nums: [1, 3, 5, 7, 9], diag: [2, 6, 10, 14], ans: 18 },
+          { key: 'ev0', label: '짝수(0, 2, 4, 6, 8)', nums: [0, 2, 4, 6, 8], diag: [0, 4, 8, 12], ans: 16 },
+          { key: 'ev2', label: '짝수(2, 4, 6, 8, 10)', nums: [2, 4, 6, 8, 10], diag: [4, 8, 12, 16], ans: 20 }
+        ]);
+        const ans = sc.ans;
         return {
-          fp: 'u6_oddiag_se',
+          fp: 'u6_oddiag_' + sc.key,
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
           sourceTag: '익힘 91쪽 응용',
-          prompt: '홀수(1, 3, 5, 7, 9)로 만든 덧셈표에서 <b>오른쪽 아래(↘) 대각선</b> 수가 <b>2, 6, 10, 14, ★</b>로 이어집니다. ★에 알맞은 수는 얼마인가요?',
+          prompt: sc.label + '로 만든 덧셈표에서 <b>오른쪽 아래(↘) 대각선</b> 수가 <b>' + sc.diag.join(', ') + ', ★</b>로 이어집니다. ★에 알맞은 수는 얼마인가요?',
           visual: {
             type: 'add-mul-table',
             op: '+',
-            rows: rows,
-            cols: cols,
-            hideList: []
+            rows: sc.nums,
+            cols: sc.nums,
+            hideList: [{ r: 4, c: 4, mark: '★' }]
           },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '홀수 덧셈표에서는 오른쪽으로 +2, 아래로 +2 커지므로 대각선(↘)으로는 4씩 커져요!',
-            '2 → 6 → 10 → 14에서 4를 더해 보세요.',
-            '14 + 4 = 18이에요! (9 + 9 = 18로도 확인할 수 있어요!)'
+            '오른쪽으로 +2, 아래로 +2 커지므로 대각선(↘)으로는 4씩 커져요!',
+            sc.diag.join(' → ') + '에서 4를 더해 보세요.',
+            sc.diag[3] + ' + 4 = ' + ans + '이에요! (' + sc.nums[4] + ' + ' + sc.nums[4] + ' = ' + ans + ')'
           ],
-          explanation: '홀수 덧셈표의 ↘ 대각선은 4씩 커지므로 14 + 4 = 18입니다.',
-          parentTip: '일반 덧셈표 ↘는 +2, 홀수 덧셈표 ↘는 +4가 되는 이유를 비교해 이야기해 보세요.'
+          explanation: '오른쪽·아래로 2씩 커지는 덧셈표의 ↘ 대각선은 4씩 커지므로 ' + sc.diag[3] + ' + 4 = ' + ans + '입니다.',
+          parentTip: '일반 덧셈표 ↘는 +2, 홀수·짝수 덧셈표 ↘는 +4가 되는 이유를 비교해 이야기해 보세요.'
         };
       }
     },
@@ -1274,7 +1301,7 @@
           fp: 'u6_gcnt2d_' + unit[0].shape,
           lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
           sourceTag: '응용 · 무늬판 완성 개수',
-          prompt: '규칙에 따라 <b>?</b> 두 칸을 모두 채워 무늬판을 완성했을 때, 전체 무늬판에 들어 있는 <b>' + unit[0].name + '</b>은 모두 몇 개가 될까요?',
+          prompt: '규칙에 따라 <b>?</b> 두 칸을 모두 채워 무늬판을 완성했을 때, 전체 무늬판에 들어 있는 <b>' + unit[0].name + '</b> 모양은 모두 몇 개가 될까요?',
           visual: { type: 'pattern-grid', grid: grid },
           inputType: 'keypad',
           answerUnit: '개',
@@ -1283,9 +1310,9 @@
           hints: [
             '대각선(↙) 방향이 모두 같은 모양이라는 규칙으로 ? 두 칸을 먼저 채워 보세요!',
             '셋째 줄은 (' + unit[2].name + ', ' + unit[0].name + ', ' + unit[1].name + ', ' + unit[2].name + ') 순서예요.',
-            '전체 12칸 중 ' + unit[0].name + '은 모두 ' + targetCnt + '개예요!'
+            '전체 12칸 중 ' + unit[0].name + ' 모양은 모두 ' + targetCnt + '개예요!'
           ],
-          explanation: '빈칸을 채운 뒤 세어 보면 ' + unit[0].name + '은 1줄 2개, 2줄 1개, 3줄 1개로 모두 ' + targetCnt + '개입니다.',
+          explanation: '빈칸을 채운 뒤 세어 보면 ' + unit[0].name + ' 모양은 1줄 2개, 2줄 1개, 3줄 1개로 모두 ' + targetCnt + '개입니다.',
           parentTip: '빈칸을 채우는 것에서 한 단계 더 나아가 완성된 판의 특정 모양 개수를 세는 응용 문항입니다.'
         };
       }
@@ -1478,7 +1505,7 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            base + '에서 아래로 ' + downSteps + '칸 가면 ' + (downSteps * 10) + ' 커져서 ' + (base + downSteps * 10) + '이 돼요.',
+            base + '에서 아래로 ' + downSteps + '칸 가면 ' + (downSteps * 10) + ' 커져서 ' + ko.w(base + downSteps * 10, '이/가') + ' 돼요.',
             '거기서 오른쪽으로 ' + rightSteps + '칸 가면 ' + rightSteps + ' 더 커져요.',
             (base + downSteps * 10) + ' + ' + rightSteps + ' = ' + ans + '이에요!'
           ],
@@ -1506,7 +1533,7 @@
           prompt: '수의 배열에서 숨은 규칙을 찾아 <b>□</b> 안에 알맞은 수를 구해 보세요.',
           visual: {
             type: 'skip-train',
-            items: seq.map(function (v) { return { val: String(v) }; }).concat([{ val: '?', blank: true }])
+            items: seq.map(function (v) { return { val: String(v) }; }).concat([{ val: '□', blank: true }])
           },
           inputType: 'keypad',
           answer: String(ans),
@@ -1576,10 +1603,10 @@
           prompt: '가 버스는 <b>15분마다</b>, 나 버스는 <b>20분마다</b> 출발합니다. 두 버스가 <b>' + startH + '시 정각</b>에 동시에 출발했다면, 두 버스가 <b>다시 처음으로 동시에 출발하는 시각</b>은 언제인가요?',
           visual: {
             type: 'info-table',
-            headers: ['버스', '1회', '2회', '3회', '4회'],
+            headers: ['버스', '1회', '2회', '3회'],
             rows: [
-              ['가 (15분마다)', startH + ':00', startH + ':15', startH + ':30', startH + ':45'],
-              ['나 (20분마다)', startH + ':00', startH + ':20', startH + ':40', '?']
+              ['가 (15분마다)', startH + ':00', startH + ':15', startH + ':30'],
+              ['나 (20분마다)', startH + ':00', startH + ':20', startH + ':40']
             ]
           },
           inputType: 'choice',
@@ -1597,6 +1624,373 @@
           ],
           explanation: '가 버스(15, 30, 45, 60분)와 나 버스(20, 40, 60분)가 처음 만나는 시간은 60분(1시간) 뒤인 ' + ans + '입니다.',
           parentTip: '익힘 95쪽 평일(15분)·주말(20분) 버스 시간표를 활용해 출발 시각을 나열해 찾는 사고력 문항입니다.'
+        };
+      }
+    },
+
+    /* ======================== 신규 교과서 원형 · 5종 입력 (8종) ======================== */
+    {
+      id: 'u6_lv1_pattern_2blanks_slot',
+      lessonIds: ['2-2-u6-l1', '2-2-u6-l7'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const patterns = [
+          { key: 'sym1232', seq: [1, 2, 3, 2, 1, 2, 3, 2], hides: [5, 7], desc: '1, 2, 3, 2가 되풀이됩니다.' },
+          { key: 'act441', seq: [4, 4, 1, 4, 4, 1, 4, 4], hides: [4, 5], desc: '4, 4, 1이 되풀이됩니다.' },
+          { key: 'act133', seq: [1, 3, 3, 1, 3, 3, 1, 3], hides: [4, 6], desc: '1, 3, 3이 되풀이됩니다.' },
+          { key: 'alt25', seq: [2, 5, 2, 5, 2, 5], hides: [3, 5], desc: '2, 5가 되풀이됩니다.' }
+        ];
+        const pat = rng.pick(patterns);
+        const v1 = pat.seq[pat.hides[0]];
+        const v2 = pat.seq[pat.hides[1]];
+        return {
+          fp: 'u6_p2bs_' + pat.key,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l1',
+          sourceTag: '교과서 원형 · 두 빈칸 규칙',
+          prompt: '숫자 규칙을 찾아 <b>①</b>과 <b>②</b>에 알맞은 수를 차례로 써넣으세요.',
+          visual: {
+            type: 'skip-train',
+            items: pat.seq.map(function (v, i) {
+              if (i === pat.hides[0]) return { val: '①', blank: true };
+              if (i === pat.hides[1]) return { val: '②', blank: true };
+              return { val: String(v) };
+            })
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 's1', label: '①', maxLen: 2 },
+            { id: 's2', label: '②', maxLen: 2 }
+          ],
+          answer: [String(v1), String(v2)],
+          answerDisplay: '①=' + v1 + ', ②=' + v2,
+          hints: [
+            '처음부터 되풀이되는 한 묶음을 찾아보세요.',
+            pat.desc
+          ],
+          explanation: pat.desc + ' 따라서 ① = ' + v1 + ', ② = ' + v2 + '입니다.',
+          parentTip: '대칭형(1, 2, 3, 2)이나 동작형(4, 4, 1) 숫자 규칙에서 빠진 두 자리를 채우는 연습입니다.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv2_bracelet_spiral_rule',
+      lessonIds: ['2-2-u6-l2'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const picked = rng.shuffle(SHAPES).slice(0, 4);
+        const unitLen = rng.pick([3, 4]);
+        const unit = picked.slice(0, unitLen);
+        const showLen = unitLen === 3 ? 6 : 8;
+        const items = [];
+        for (let i = 0; i < showLen; i++) items.push(unit[i % unitLen]);
+        items.push({ blank: true, mark: '①' });
+        items.push({ blank: true, mark: '②' });
+        const a1 = unit[showLen % unitLen];
+        const a2 = unit[(showLen + 1) % unitLen];
+        const ans = a1.name + ', ' + a2.name;
+        const d1 = a2.name + ', ' + a1.name;
+        const d2 = unit[(showLen + 2) % unitLen].name + ', ' + a1.name;
+        const d3 = a1.name + ', ' + unit[(showLen + 2) % unitLen].name;
+        return {
+          fp: 'u6_brac_' + unitLen + '_' + a1.shape + '_' + a2.shape,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l2',
+          sourceTag: '교과서 원형 · 팔찌·모빌 무늬',
+          prompt: '팔찌 구슬의 규칙을 찾아 <b>①, ②</b>에 이어질 모양 짝을 바르게 고르세요.',
+          visual: { type: 'pattern-strip', items: items },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [d1, d2, d3]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '처음 ' + unitLen + '개(' + unit.map(function (u) { return u.name; }).join(', ') + ')가 한 묶음으로 반복돼요.',
+            '①은 ' + a1.name + ' 모양, ②는 ' + a2.name + ' 모양이에요!'
+          ],
+          explanation: unitLen + '개씩 반복되므로 ①, ② 자리는 차례대로 ' + ans + '입니다.',
+          parentTip: '팔찌·모빌처럼 이어지는 무늬에서 다음 두 칸의 순서까지 함께 확인하게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv1_blocks_pos_rule_chip',
+      lessonIds: ['2-2-u6-l3'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const pairs = [
+          ['오른쪽', '위쪽'],
+          ['앞쪽', '위쪽'],
+          ['왼쪽', '앞쪽'],
+          ['오른쪽', '뒤쪽']
+        ];
+        const pair = rng.pick(pairs);
+        const d1 = pair[0], d2 = pair[1];
+        const ans = d1 + ' ' + d2;
+        return {
+          fp: 'u6_bpos_' + d1 + '_' + d2,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l3',
+          sourceTag: '교과서 원형 · 쌓기 방향',
+          prompt: '쌓기나무를 쌓은 규칙을 보고, 번갈아 가며 놓이는 <b>두 방향</b>을 눌러 나타내세요.',
+          visual: {
+            type: 'clue-box',
+            title: '쌓기나무를 놓은 순서',
+            clues: [
+              '첫째: 기준 쌓기나무 1개 놓기',
+              '둘째: 바로 앞 쌓기나무의 <b>' + d1 + '</b>에 1개 놓기',
+              '셋째: 바로 앞 쌓기나무의 <b>' + d2 + '</b>에 1개 놓기',
+              '넷째: <b>' + d1 + '</b>에 1개 → 다섯째: <b>' + d2 + '</b>에 1개'
+            ]
+          },
+          inputType: 'chip-pad',
+          chips: ['왼쪽', '오른쪽', '앞쪽', '뒤쪽', '위쪽'],
+          chipSeparator: ' ',
+          answer: ans,
+          acceptAnswers: makePermAccepts([d1, d2], ' '),
+          answerDisplay: d1 + ', ' + d2,
+          hints: [
+            '둘째와 넷째, 셋째와 다섯째에서 반복되는 방향 2가지를 찾아보세요.',
+            ko.w(d1, '과/와') + ' ' + d2 + ' 방향이 번갈아 나와요!'
+          ],
+          explanation: '기준 쌓기나무에서 ' + ko.w(d1, '과/와') + ' ' + d2 + ' 방향으로 번갈아 놓는 규칙입니다.',
+          parentTip: '쌓기나무의 개수뿐 아니라 놓이는 방향 규칙을 찾는 활동도 중요합니다.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv2_add_table_2blanks_slot',
+      lessonIds: ['2-2-u6-l4', '2-2-u6-l7'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const kind = rng.pick(['norm', 'odd', 'even']);
+        let rows, cols, label;
+        if (kind === 'odd') {
+          rows = [1, 3, 5, 7]; cols = [1, 3, 5, 7]; label = '홀수 덧셈표';
+        } else if (kind === 'even') {
+          rows = [2, 4, 6, 8]; cols = [2, 4, 6, 8]; label = '짝수 덧셈표';
+        } else {
+          const r0 = rng.int(1, 5), c0 = rng.int(1, 5);
+          rows = [r0, r0 + 1, r0 + 2, r0 + 3];
+          cols = [c0, c0 + 1, c0 + 2, c0 + 3];
+          label = '덧셈표';
+        }
+        const vA = rows[1] + cols[2];
+        const vB = rows[3] + cols[1];
+        return {
+          fp: 'u6_at2s_' + kind + '_' + rows[0] + '_' + cols[0],
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l4',
+          sourceTag: '교과서 원형 · 덧셈표 두 빈칸',
+          prompt: label + '의 규칙을 찾아 <b>㉠</b>과 <b>㉡</b>에 알맞은 수를 차례로 써넣으세요.',
+          visual: {
+            type: 'add-mul-table',
+            op: '+',
+            rows: rows,
+            cols: cols,
+            hideList: [{ r: 1, c: 2, mark: '㉠' }, { r: 3, c: 1, mark: '㉡' }]
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'a', label: '㉠', maxLen: 2 },
+            { id: 'b', label: '㉡', maxLen: 2 }
+          ],
+          answer: [String(vA), String(vB)],
+          answerDisplay: '㉠=' + vA + ', ㉡=' + vB,
+          hints: [
+            '㉠ = ' + rows[1] + ' + ' + cols[2] + ' = ' + vA,
+            '㉡ = ' + rows[3] + ' + ' + cols[1] + ' = ' + vB
+          ],
+          explanation: '덧셈표에서 ㉠ = ' + rows[1] + ' + ' + cols[2] + ' = ' + vA + ', ㉡ = ' + rows[3] + ' + ' + cols[1] + ' = ' + vB + '입니다.',
+          parentTip: '일반·홀수·짝수 덧셈표에서 두 빈칸을 가로·세로 규칙으로 검산하게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv2_mul_table_2blanks_slot',
+      lessonIds: ['2-2-u6-l5', '2-2-u6-l7'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const kind = rng.pick(['norm', 'odd', 'even']);
+        let rows, cols, label;
+        if (kind === 'odd') {
+          rows = [1, 3, 5, 7]; cols = [1, 3, 5, 7]; label = '홀수 곱셈표';
+        } else if (kind === 'even') {
+          rows = [2, 4, 6, 8]; cols = [2, 4, 6, 8]; label = '짝수 곱셈표';
+        } else {
+          const r0 = rng.int(2, 5), c0 = rng.int(2, 5);
+          rows = [r0, r0 + 1, r0 + 2, r0 + 3];
+          cols = [c0, c0 + 1, c0 + 2, c0 + 3];
+          label = '곱셈표';
+        }
+        const vA = rows[1] * cols[3];
+        const vB = rows[2] * cols[2];
+        return {
+          fp: 'u6_mt2s_' + kind + '_' + rows[0] + '_' + cols[0],
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
+          sourceTag: '교과서 원형 · 곱셈표 두 빈칸',
+          prompt: label + '의 규칙을 찾아 <b>㉠</b>과 <b>㉡</b>에 알맞은 수를 차례로 써넣으세요.',
+          visual: {
+            type: 'add-mul-table',
+            op: '×',
+            rows: rows,
+            cols: cols,
+            hideList: [{ r: 1, c: 3, mark: '㉠' }, { r: 2, c: 2, mark: '㉡' }]
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'a', label: '㉠', maxLen: 2 },
+            { id: 'b', label: '㉡', maxLen: 2 }
+          ],
+          answer: [String(vA), String(vB)],
+          answerDisplay: '㉠=' + vA + ', ㉡=' + vB,
+          hints: [
+            '㉠ = ' + rows[1] + ' × ' + cols[3] + ' = ' + vA,
+            '㉡ = ' + rows[2] + ' × ' + cols[2] + ' = ' + vB
+          ],
+          explanation: '곱셈표에서 ㉠ = ' + rows[1] + ' × ' + cols[3] + ' = ' + vA + ', ㉡ = ' + rows[2] + ' × ' + cols[2] + ' = ' + vB + '입니다.',
+          parentTip: '곱셈표에서 각 가로줄은 그 단만큼씩 커진다는 규칙으로 빈칸 2개를 확인해 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv2_mul_table_explain_rule',
+      lessonIds: ['2-2-u6-l5'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const r0 = rng.int(2, 5), c0 = rng.int(2, 5);
+        const rows = [r0, r0 + 1, r0 + 2, r0 + 3];
+        const cols = [c0, c0 + 1, c0 + 2, c0 + 3];
+        const pickR = rng.int(0, 3);
+        const dan = rows[pickR];
+        const ans = dan + '단 가로줄은 오른쪽으로 갈 때마다 ' + dan + '씩 커진다';
+        const choices = uniqueChoices(rng, ans, [
+          dan + '단 가로줄은 오른쪽으로 갈 때마다 1씩 커진다',
+          dan + '단 가로줄은 오른쪽으로 갈 때마다 ' + (dan + 2) + '씩 커진다',
+          '곱셈표의 모든 가로줄은 똑같은 수씩 커진다'
+        ]);
+        return {
+          fp: 'u6_mtexp_' + r0 + '_' + c0 + '_' + dan,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l5',
+          sourceTag: '익힘 원형 · 곱셈표 규칙',
+          prompt: '곱셈표를 보고 규칙을 <b>바르게 설명한 것</b>을 고르세요.',
+          visual: { type: 'add-mul-table', op: '×', rows: rows, cols: cols, hideList: [] },
+          inputType: 'choice',
+          choices: choices,
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            dan + '단 가로줄에서 이웃한 두 수의 차이를 구해 보세요.',
+            (dan * c0) + ' → ' + (dan * (c0 + 1)) + '이므로 오른쪽으로 갈 때마다 ' + dan + '씩 커져요!'
+          ],
+          explanation: '곱셈표의 ' + dan + '단 가로줄은 오른쪽으로 한 칸 갈 때마다 ' + dan + '씩 커집니다.',
+          parentTip: '곱셈표의 규칙을 말로 설명하는 활동은 곱셈구구 원리 이해에 큰 도움이 됩니다.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv2_locker_elevator_2slots',
+      lessonIds: ['2-2-u6-l6'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const mode = rng.int(0, 1);
+        if (mode === 0) {
+          const b = rng.int(12, 46);
+          const grid = [
+            [b, b + 1, b + 2],
+            [b + 10, '㉠', b + 12],
+            [b + 20, b + 21, '㉡']
+          ];
+          const vA = b + 11, vB = b + 22;
+          return {
+            fp: 'u6_lck2s_' + b,
+            lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
+            sourceTag: '익힘 원형 · 신발장 번호표',
+            prompt: '한 줄에 10칸씩 놓인 신발장 번호표의 일부분입니다. <b>㉠</b>과 <b>㉡</b>에 알맞은 번호를 차례로 써넣으세요.',
+            visual: { type: 'skip-grid-2d', hintRow: '오른쪽 +1', hintCol: '아래쪽 +10', grid: grid },
+            inputType: 'multi-slot',
+            slots: [{ id: 'a', label: '㉠', maxLen: 2 }, { id: 'b', label: '㉡', maxLen: 2 }],
+            answer: [String(vA), String(vB)],
+            answerDisplay: '㉠=' + vA + ', ㉡=' + vB,
+            hints: [
+              '㉠은 ' + (b + 1) + '보다 10 큰 수예요.',
+              '㉡은 ' + (b + 21) + '보다 1 큰 수예요.'
+            ],
+            explanation: '오른쪽 +1, 아래쪽 +10 규칙이므로 ㉠ = ' + vA + ', ㉡ = ' + vB + '입니다.',
+            parentTip: '신발장 번호표에서 가로·세로 규칙을 동시에 적용해 두 빈칸을 채워 보세요.'
+          };
+        }
+        const topStart = rng.pick([5, 7, 9, 11]);
+        const grid = [
+          [topStart, '㉠'],
+          [topStart - 2, topStart - 1],
+          ['㉡', topStart - 3]
+        ];
+        const vA = topStart + 1, vB = topStart - 4;
+        return {
+          fp: 'u6_elv2s_' + topStart,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
+          sourceTag: '익힘 원형 · 승강기 단추',
+          prompt: '승강기 층수 단추의 배열 규칙을 찾아 <b>㉠</b>과 <b>㉡</b>에 알맞은 층수를 차례로 써넣으세요.',
+          visual: { type: 'skip-grid-2d', hintRow: '오른쪽 +1', hintCol: '아래쪽 −2', grid: grid },
+          inputType: 'multi-slot',
+          slots: [{ id: 'a', label: '㉠', maxLen: 2 }, { id: 'b', label: '㉡', maxLen: 2 }],
+          answer: [String(vA), String(vB)],
+          answerDisplay: '㉠=' + vA + ', ㉡=' + vB,
+          hints: [
+            '오른쪽으로 1씩 커지고, 아래쪽으로 2씩 작아지는 규칙이에요.',
+            '㉠ = ' + topStart + ' + 1 = ' + vA + ', ㉡ = ' + (topStart - 2) + ' − 2 = ' + vB
+          ],
+          explanation: '㉠ = ' + vA + ', ㉡ = ' + vB + '입니다.',
+          parentTip: '승강기 층수 단추처럼 실제 생활 속 숫자 배열 규칙을 함께 찾아보세요.'
+        };
+      }
+    },
+    {
+      id: 'u6_lv2_cal_weekday_2slots',
+      lessonIds: ['2-2-u6-l6', '2-2-u6-l7'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const month = rng.pick([3, 5, 7, 8, 10]);
+        const startDow = rng.int(0, 6);
+        const d1 = rng.int(2, 6);
+        const d2 = d1 + 7;
+        const d3 = d1 + 14;
+        const d4 = d1 + 21;
+        return {
+          fp: 'u6_cw2s_' + month + '_' + startDow + '_' + d1,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u6-l6',
+          sourceTag: '익힘 원형 · 달력 규칙',
+          prompt: '아래 부분이 찢어진 ' + month + '월 달력입니다. 표시된 날짜와 <b>같은 요일</b>로 이어지는 <b>셋째 날짜(㉠)</b>와 <b>넷째 날짜(㉡)</b>를 차례로 써넣으세요.',
+          visual: {
+            type: 'mini-calendar',
+            month: month, startDow: startDow, daysInMonth: 14,
+            highlights: [{ day: d1, tag: '1째' }, { day: d2, tag: '2째' }]
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'a', label: '㉠(일)', maxLen: 2 },
+            { id: 'b', label: '㉡(일)', maxLen: 2 }
+          ],
+          answer: [String(d3), String(d4)],
+          answerDisplay: '㉠=' + d3 + '일, ㉡=' + d4 + '일',
+          hints: [
+            '달력에서 같은 요일은 아래로 한 칸 갈 때마다 7일씩 커져요!',
+            '㉠ = ' + d2 + ' + 7 = ' + d3 + '일, ㉡ = ' + d3 + ' + 7 = ' + d4 + '일이에요!'
+          ],
+          explanation: '같은 요일은 7씩 커지므로 셋째 날짜 ㉠ = ' + d3 + '일, 넷째 날짜 ㉡ = ' + d4 + '일입니다.',
+          parentTip: '찢어진 달력에서도 +7일 규칙만으로 다음 날짜들을 정확히 찾아내는 연습입니다.'
         };
       }
     }
