@@ -8,9 +8,9 @@
   <link rel="stylesheet" href="./css/visuals-base.css?v=20261221a" />
   <link rel="stylesheet" href="./css/visuals-var.css?v=20261219a" />
   <link rel="stylesheet" href="./css/visuals-drill.css?v=20261219a" />
-  <link rel="stylesheet" href="./css/print.css?v=20261219e" />
+  <link rel="stylesheet" href="./css/print.css?v=20261221d" />
   <link rel="stylesheet" href="./css/sheet-v3.css?v=20261219a" />
-  <link rel="stylesheet" href="./css/inapp-solve.css?v=20261219g" />
+  <link rel="stylesheet" href="./css/inapp-solve.css?v=20261221d" />
   <link rel="stylesheet" href="./css/problem-card.css?v=20261219a" />
   <style>
     :root {
@@ -452,11 +452,11 @@
   <script src="./js/core/visuals.js?v=20261221b"></script>
   <script src="./js/core/visuals-var.js?v=20261219a"></script>
   <script src="./js/core/visuals-drill.js?v=20261219a"></script>
-  <script src="./js/core/problem-card.js?v=20261219d"></script>
+  <script src="./js/core/problem-card.js?v=20261221d"></script>
   <script src="./js/core/drill-bank.js?v=20261219f"></script>
   <script src="./js/core/drill-principle.js?v=20261219a"></script>
   <script src="./js/core/engine.js?v=20261221b"></script>
-  <script src="./js/core/grade-loader.js?v=20261221b"></script>
+  <script src="./js/core/grade-loader.js?v=20261221c"></script>
 
   <script>
     (function () {
@@ -626,13 +626,17 @@
         if (!unitId || !q) return errs;
         const pTxt = stripHtml(q.prompt || '');
         const cTxt = Array.isArray(q.choices) ? q.choices.map(stripHtml).join(' ') : '';
-        const aTxt = stripHtml(String(q.answer || '') + ' ' + String(q.answerDisplay || ''));
+        const opsTxt = Array.isArray(q.ops) ? q.ops.map(stripHtml).join(' ') : '';
+        const chipsTxt = Array.isArray(q.chips) ? q.chips.map(stripHtml).join(' ') : '';
+        const aTxt = stripHtml((Array.isArray(q.answer) ? q.answer.join(' ') : String(q.answer || '')) + ' ' + String(q.answerDisplay || ''));
         const eTxt = stripHtml(q.explanation || '');
-        const combined = pTxt + ' ' + cTxt + ' ' + aTxt;
+        const combined = pTxt + ' ' + cTxt + ' ' + aTxt + ' ' + opsTxt + ' ' + chipsTxt;
         const allText = combined + ' ' + eTxt;
 
         // 1~2학년 전체 공통: 나눗셈(÷) 절대 금지
-        if (allText.indexOf('÷') !== -1) errs.push('선행 금지 위반: 나눗셈(÷) 기호 노출');
+        if ((unitId.startsWith('1-') || unitId.startsWith('2-')) && allText.indexOf('÷') !== -1) {
+          errs.push('선행 금지 위반: 나눗셈(÷) 기호 노출');
+        }
 
         // 1학년 전체 + 2-1 1~5단원 + 2-2 1단원: 곱셈(×) 금지
         if (
@@ -723,6 +727,8 @@
           }, 0);
           score += maxChoice * 3 + q.choices.length * 8;
         }
+        if (Array.isArray(q.slots)) score += q.slots.length * 14;
+        if (Array.isArray(q.chips)) score += q.chips.length * 10;
         if (q.visual) {
           try {
             const v = q.visual;
@@ -792,15 +798,22 @@
         const lang = [];
         if (!q) return { logic: ['문항 생성 실패 (null 반환)'], lang: [] };
         if (!isDrill && (!q.prompt || !String(q.prompt).trim())) logic.push('지문 누락');
-        if (q.answer == null || String(q.answer).trim() === '') logic.push('정답 누락');
+        if (q.answer == null || (Array.isArray(q.answer) ? !q.answer.length : String(q.answer).trim() === '')) logic.push('정답 누락');
 
         ['prompt', 'answer', 'answerDisplay', 'explanation'].forEach(function (k) {
-          const bad = hasBadText(q[k]);
+          const valForCheck = Array.isArray(q[k]) ? q[k].join(' ') : q[k];
+          const bad = hasBadText(valForCheck);
           if (bad) logic.push(k + '에 ' + bad);
         });
 
-        const normAns = normalizeAns(q.answer);
+        const normAns = normalizeAns(Array.isArray(q.answer) ? q.answer.join(',') : q.answer);
         if (/^-\d+$/.test(normAns)) logic.push('음수 정답 감지 (' + normAns + ')');
+
+        function selfGradeOk(val) {
+          return !(MathBank.problemCard && typeof MathBank.problemCard.isCorrectAnswer === 'function')
+            ? true
+            : MathBank.problemCard.isCorrectAnswer(val, q);
+        }
 
         const itype = q.inputType || 'keypad';
         if (itype === 'choice') {
@@ -829,6 +842,60 @@
             (vType === 'composite-pair' && Array.isArray(q.visual.items) &&
               q.visual.items.some(function (x) { return x && x.visual && (x.visual.type === 'compare-box' || x.visual.type === 'expr-balance'); }));
           if (!hasCmpVisual) logic.push('비교 문항에 ○(compare-box) 도판 누락');
+        } else if (itype === 'decimal') {
+          const unitTxt = normalizeAns(q.answerUnit || q.unit || '');
+          const decRaw = (unitTxt && normAns.endsWith(unitTxt)) ? normAns.slice(0, -unitTxt.length) : normAns;
+          if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(decRaw) || isNaN(Number(decRaw))) {
+            logic.push('소수(decimal) 정답 형식 오류 (' + q.answer + ')');
+          }
+          if (!selfGradeOk(q.answer)) logic.push('decimal 자기 채점 실패 (' + q.answer + ')');
+        } else if (itype === 'multi-slot') {
+          if (!Array.isArray(q.slots) || q.slots.length < 2) {
+            logic.push('multi-slot slots 부족 (' + (q.slots ? q.slots.length : 0) + '칸)');
+          } else {
+            const ansParts = Array.isArray(q.answer)
+              ? q.answer.map(normalizeAns)
+              : String(q.answer == null ? '' : q.answer).split(/[,;|]/).map(normalizeAns);
+            if (ansParts.length !== q.slots.length || ansParts.some(function (p) { return !p; })) {
+              logic.push('multi-slot 슬롯·정답 개수 불일치 (' + q.slots.length + '칸 vs ' + ansParts.length + ')');
+            }
+          }
+          if (!selfGradeOk(q.answer)) logic.push('multi-slot 자기 채점 실패 (' + JSON.stringify(q.answer) + ')');
+        } else if (itype === 'fraction') {
+          const fMatch = /^(?:\d+\s+)?\d+\s*\/\s*(\d+)$/.exec(String(q.answer == null ? '' : q.answer).trim());
+          if (!fMatch || Number(fMatch[1]) <= 0) {
+            logic.push('fraction 정답 형식/분모 오류 (' + q.answer + ')');
+          }
+          if (!selfGradeOk(q.answer)) logic.push('fraction 자기 채점 실패 (' + q.answer + ')');
+        } else if (itype === 'chip-pad') {
+          if (!Array.isArray(q.chips) || q.chips.length < 2) {
+            logic.push('chip-pad chips 부족 (' + (q.chips ? q.chips.length : 0) + '개)');
+          }
+          if (!selfGradeOk(q.answer)) logic.push('chip-pad 자기 채점 실패 (' + q.answer + ')');
+          if (Array.isArray(q.acceptAnswers)) {
+            q.acceptAnswers.forEach(function (alt) {
+              if (!selfGradeOk(alt)) logic.push('chip-pad acceptAnswers 채점 실패 (' + alt + ')');
+            });
+          }
+        } else if (itype === 'equation') {
+          const validOps = ['+', '−', '-', '×', '*', '÷', '/', '=', '□', '(', ')', '>', '<'];
+          if (q.ops != null) {
+            if (!Array.isArray(q.ops) || !q.ops.length) {
+              logic.push('equation ops 배열 비어 있음');
+            } else {
+              q.ops.forEach(function (op) {
+                if (typeof op !== 'string' || validOps.indexOf(op.trim()) === -1) {
+                  logic.push('equation 허용되지 않은 op 기호 (' + op + ')');
+                }
+              });
+            }
+          }
+          if (!selfGradeOk(q.answer)) logic.push('equation 자기 채점 실패 (' + q.answer + ')');
+          if (Array.isArray(q.acceptAnswers)) {
+            q.acceptAnswers.forEach(function (alt) {
+              if (!selfGradeOk(alt)) logic.push('equation acceptAnswers 채점 실패 (' + alt + ')');
+            });
+          }
         } else if (itype === 'keypad' || itype === 'number') {
           const unitTxt = normalizeAns(q.answerUnit || q.unit || '');
           const stripped = (unitTxt && normAns.endsWith(unitTxt)) ? normAns.slice(0, -unitTxt.length) : normAns;
@@ -880,6 +947,33 @@
             '</div>';
         } else if (q.inputType === 'compare') {
           ansHTML = '<div class="pq-cmp-note">※ 위 ○ 안에 &gt;, =, &lt; 를 알맞게 써넣으세요.</div>';
+        } else if (q.inputType === 'multi-slot' && Array.isArray(q.slots) && q.slots.length) {
+          const slotHTML = q.slots.map(function (s) {
+            return '<span class="p-ans-box sm"></span>' + (s.label ? '<span class="pq-ans-unit">' + esc(s.label) + '</span>' : '');
+          }).join('');
+          ansHTML = '<div class="pq-ans-line simple"><span class="pq-ans-lbl">답:</span>' + slotHTML + '</div>';
+        } else if (q.inputType === 'fraction') {
+          const hasWhole = String(q.answer || '').trim().indexOf(' ') !== -1;
+          const fracHTML =
+            '<span class="p-frac-blank">' +
+              (hasWhole ? '<span class="p-ans-box xs"></span>' : '') +
+              '<span class="p-frac-stack"><span class="p-frac-box"></span><span class="p-frac-bar"></span><span class="p-frac-box"></span></span>' +
+            '</span>';
+          ansHTML =
+            '<div class="pq-ans-line simple">' +
+              '<span class="pq-ans-lbl">답:</span>' + fracHTML +
+              ((q.answerUnit || q.unit) ? '<span class="pq-ans-unit">' + esc(q.answerUnit || q.unit) + '</span>' : '') +
+            '</div>';
+        } else if (q.inputType === 'chip-pad') {
+          ansHTML =
+            '<div class="pq-ans-line simple">' +
+              '<span class="pq-ans-lbl">답:</span><span class="p-underline-blank"></span>' +
+            '</div>';
+        } else if (q.inputType === 'equation') {
+          ansHTML =
+            '<div class="pq-ans-line simple">' +
+              '<span class="pq-eq-lbl">식:</span><span class="p-eq-only-blank"></span>' +
+            '</div>';
         } else {
           ansHTML =
             '<div class="pq-ans-line simple">' +
@@ -1310,6 +1404,25 @@
               '</div>'
             : '';
 
+          let inputMetaHTML = '';
+          if (q && q.inputType === 'multi-slot' && Array.isArray(q.slots)) {
+            inputMetaHTML = '<div class="qa-choices"><span class="qa-tag">슬롯</span>' +
+              q.slots.map(function (s, si) {
+                return '<span class="qa-choice">' + (si + 1) + '. ' + esc(s.label || s.id || '') + '</span>';
+              }).join('') + '</div>';
+          } else if (q && q.inputType === 'chip-pad' && Array.isArray(q.chips)) {
+            inputMetaHTML = '<div class="qa-choices"><span class="qa-tag">칩</span>' +
+              q.chips.map(function (c) {
+                return '<span class="qa-choice">' + esc(c) + '</span>';
+              }).join('') + '</div>';
+          } else if (q && q.inputType === 'equation') {
+            const opsList = (Array.isArray(q.ops) && q.ops.length) ? q.ops : ['+', '−', '='];
+            inputMetaHTML = '<div class="qa-choices"><span class="qa-tag">허용 기호</span>' +
+              opsList.map(function (op) {
+                return '<span class="qa-choice">' + esc(op) + '</span>';
+              }).join('') + '</div>';
+          }
+
           let previewHTML = '';
           if (q) {
             const pInapp = '<div class="qa-frame-box qa-frame-inapp"><div class="qa-frame-lbl">📱 인앱 풀기 (340px)</div>' + renderScreenInnerHTML(q, it.visualHTML) + '</div>';
@@ -1359,8 +1472,9 @@
                 (it.specIssues.length ? '<div class="qa-issues is-spec">📐 규격/SVG 경고: ' + esc(it.specIssues.join(' / ')) + '</div>' : '') +
                 previewHTML +
                 (viewMode !== 'pdf' ? choicesHTML : '') +
+                inputMetaHTML +
                 (q
-                  ? '<div class="qa-ans-box"><b>정답:</b> ' + esc(q.answerDisplay || q.answer) +
+                  ? '<div class="qa-ans-box"><b>정답:</b> ' + esc(q.answerDisplay || (Array.isArray(q.answer) ? q.answer.join(', ') : q.answer)) +
                     ((q.answerUnit || q.unit) ? (' [' + esc(q.answerUnit || q.unit) + ']') : '') +
                     (q.explanation ? '<br/><b>해설:</b> ' + q.explanation : '') +
                     '</div>'
