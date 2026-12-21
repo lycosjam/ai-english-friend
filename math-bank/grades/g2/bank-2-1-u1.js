@@ -1,7 +1,7 @@
 /* =========================================================
    grades/g2/bank-2-1-u1.js · 2학년 1학기 1단원 [세 자리 수] 문제은행
    - 2022 개정 2-1 교과서(12~31쪽) & 수학익힘(5~18쪽) 100% 준수
-   - 7개 전 차시(l1~l7) × 4단계(개념·유형·응용·심화) 완전 커버 · 41종 파라미터 템플릿
+   - 7개 전 차시(l1~l7) × 4단계(개념·유형·응용·심화) 완전 커버 · 43종 파라미터 템플릿
    - 선행 금지: ×·÷ 기호, 1000 초과 숫자, 세 자리 받아내림 뺄셈 금지
    ========================================================= */
 (function (global) {
@@ -1495,6 +1495,90 @@
           ],
           explanation: end + '에서 100씩 ' + jumps + '번 거꾸로 뛰어 세면 ' + start + '입니다.',
           parentTip: '앞으로 뛰어 세기의 반대 연산인 거꾸로 뛰어 세기로 처음 수를 추론하는 문제입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_lv2_skip_2blanks',
+      lessonIds: ['2-1-u1-l5'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const step = rng.pick([1, 10, 100]);
+        const maxStart = 1000 - step * 4;
+        const start = step === 100
+          ? rng.int(1, Math.min(6, Math.floor(maxStart / 100))) * 100 + rng.int(0, 9) * 10 + rng.int(0, 9)
+          : rng.int(110, maxStart);
+        if (start + step * 4 > 1000) return null;
+        const seq = [start, start + step, start + step * 2, start + step * 3, start + step * 4];
+        const bPair = rng.pick([[1, 3], [2, 4], [1, 4], [2, 3]]);
+        const b1 = bPair[0];
+        const b2 = bPair[1];
+        const ans1 = String(seq[b1]);
+        const ans2 = String(seq[b2]);
+        return {
+          fp: 'u21_1_sk2b_' + step + '_' + start + '_' + b1 + '_' + b2,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l5',
+          sourceTag: '교과서 원형 · 뛰어 세기',
+          prompt: '<b>' + step + '씩</b> 뛰어 세었습니다. 빈칸 두 곳에 알맞은 수를 차례대로 써넣으세요.',
+          visual: {
+            type: 'skip-train',
+            fullWidth: true,
+            items: seq.map(function (v, i) {
+              if (i === b1) return { val: '①', blank: true };
+              if (i === b2) return { val: '②', blank: true };
+              return { val: String(v) };
+            })
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 's1', label: '첫째 빈칸', maxLen: 4 },
+            { id: 's2', label: '둘째 빈칸', maxLen: 4 }
+          ],
+          answer: [ans1, ans2],
+          answerDisplay: ans1 + ', ' + ans2,
+          hints: [
+            '칸이 한 번 넘어갈 때마다 ' + step + '씩 커져요.',
+            '첫째 빈칸은 ' + seq[b1 - 1] + ' + ' + step + ' = ' + ans1 + '이에요!',
+            '둘째 빈칸은 ' + ans2 + '이에요!'
+          ],
+          explanation: step + '씩 뛰어 세면 ' + seq.join(' → ') + '이므로 첫째 빈칸은 ' + ans1 + ', 둘째 빈칸은 ' + ans2 + '입니다.',
+          parentTip: '연속된 뛰어 세기 수열에서 두 빈칸을 차례로 채우며 자릿값 변화를 익혀 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_lv1_b10_parts_slot',
+      lessonIds: ['2-1-u1-l3'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const h = rng.int(1, 4);
+        const t = rng.int(1, 4);
+        const o = rng.int(1, 5);
+        const total = h * 100 + t * 10 + o;
+        return {
+          fp: 'u21_1_b10ps_' + h + '_' + t + '_' + o,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
+          sourceTag: '교과서 원형 · 수 모형',
+          prompt: '수 모형을 보고 <b>백 모형, 십 모형, 일 모형</b>의 개수를 각각 써넣으세요.',
+          visual: { type: 'base10-3digit', h: h, t: t, o: o },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'h', label: '백 모형', maxLen: 1 },
+            { id: 't', label: '십 모형', maxLen: 1 },
+            { id: 'o', label: '일 모형', maxLen: 1 }
+          ],
+          answer: [String(h), String(t), String(o)],
+          answerDisplay: '백 ' + h + '개, 십 ' + t + '개, 일 ' + o + '개',
+          hints: [
+            '가장 큰 판(백 모형), 긴 막대(십 모형), 작은 낱개(일 모형)를 따로 세어 보세요.',
+            '백 모형 ' + h + '개, 십 모형 ' + t + '개, 일 모형 ' + o + '개로 나타내는 수는 ' + total + '이에요!'
+          ],
+          explanation: '백 모형 ' + h + '개, 십 모형 ' + t + '개, 일 모형 ' + o + '개이므로 세 자리 수 ' + total + '입니다.',
+          parentTip: '세 자리 수를 읽고 쓰기 전에 각 수 모형의 개수를 정확히 세어 보는 기본 활동입니다.'
         };
       }
     }

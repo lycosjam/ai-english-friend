@@ -1,7 +1,7 @@
 /* =========================================================
    grades/g2/bank-2-1-u6.js · 2학년 1학기 6단원 [곱셈] 문제은행
    - 2022 개정 2-1 교과서(136~155쪽) & 수학익힘(77~90쪽) 100% 준수
-   - 7개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 40종 파라미터 템플릿
+   - 7개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 42종 파라미터 템플릿
    - 선행 금지: 나눗셈(÷), 구구단 암기 강요, 0의 곱, 두 자리×한 자리 금지
    ========================================================= */
 (function (global) {
@@ -1356,6 +1356,110 @@
           ],
           explanation: n + '개씩 ' + n + '줄이므로 ' + n + ' × ' + n + ' = ' + ans + '개입니다.',
           parentTip: '가로와 세로 개수가 같은 배열을 곱셈식으로 구하는 연습입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv2_write_mul_eq',
+      lessonIds: ['2-1-u6-l5', '2-1-u6-l6'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const lid = (ctx && ctx.lessonId) || '2-1-u6-l5';
+        const per = rng.int(2, 6);
+        const groups = rng.int(2, 6);
+        if (per === groups) return null;
+        const total = per * groups;
+        const it = rng.pick([
+          { kind: 'apple', name: '사과' },
+          { kind: 'star', name: '별' },
+          { kind: 'candy', name: '사탕' },
+          { kind: 'ball', name: '구슬' }
+        ]);
+        const isArrayMode = lid === '2-1-u6-l6' && rng.int(0, 1) === 1;
+        const ans = per + '×' + groups + '=' + total;
+        const alt = groups + '×' + per + '=' + total;
+        return {
+          fp: 'u21_6_wmeq_' + (isArrayMode ? 'arr_' : 'grp_') + per + '_' + groups + '_' + it.kind,
+          lessonId: lid,
+          sourceTag: '교과서 원형 · 곱셈식 직접 쓰기',
+          prompt: isArrayMode
+            ? (ko.w(it.name, '이/가') + ' 가로 ' + per + '개씩 ' + groups + '줄로 놓여 있습니다. 전체 개수를 구하는 <b>곱셈식</b>을 직접 써 보세요. (예: 2×3=6)')
+            : (ko.w(it.name, '이/가') + ' <b>' + per + '개씩 ' + groups + '묶음</b> 있습니다. 전체 개수를 구하는 <b>곱셈식</b>을 직접 써 보세요. (예: 2×3=6)'),
+          visual: { type: 'mul-array', groups: groups, perGroup: per, kind: it.kind },
+          inputType: 'equation',
+          ops: ['×', '='],
+          maxLen: 12,
+          answer: ans,
+          acceptAnswers: isArrayMode ? [ans, alt] : [ans],
+          answerDisplay: isArrayMode ? (ans + ' (또는 ' + alt + ')') : ans,
+          hints: [
+            isArrayMode
+              ? ('가로로 묶으면 ' + per + ' × ' + groups + ', 세로로 묶으면 ' + groups + ' × ' + per + '이에요.')
+              : (per + '개씩 ' + groups + '묶음이므로 ' + per + ' × ' + groups + ' 순서로 써요!'),
+            '모두 ' + total + '개이므로 ' + ans + '처럼 완성해 보세요!'
+          ],
+          explanation: (isArrayMode
+            ? (per + ' × ' + groups + ' = ' + total + ' 또는 ' + groups + ' × ' + per + ' = ' + total)
+            : (per + '개씩 ' + groups + '묶음은 ' + ans)) + '입니다.',
+          parentTip: isArrayMode
+            ? '배열 그림은 가로·세로 두 가지 곱셈식 모두 정답입니다.'
+            : '묶음이 지정된 문항은 (한 묶음 수) × (묶음 수) = (전체 수) 순서로 쓰도록 지도해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv1_bundle_times_slot',
+      lessonIds: ['2-1-u6-l2', '2-1-u6-l3'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const lid = (ctx && ctx.lessonId) || '2-1-u6-l2';
+        const isTimesMode = lid === '2-1-u6-l3';
+        const per = rng.int(2, 5);
+        const groups = rng.int(2, 5);
+        if (per === groups) return null;
+        const total = per * groups;
+        const it = rng.pick([
+          { kind: 'apple', name: '사과' },
+          { kind: 'star', name: '별' },
+          { kind: 'candy', name: '사탕' },
+          { kind: 'ball', name: '구슬' }
+        ]);
+        return {
+          fp: 'u21_6_bts_' + (isTimesMode ? 't_' : 'b_') + per + '_' + groups + '_' + it.kind,
+          lessonId: lid,
+          sourceTag: isTimesMode ? '교과서 원형 · 몇의 몇 배' : '교과서 원형 · 묶어 세기',
+          prompt: isTimesMode
+            ? ('그림을 보고 <b>[ ]의 [ ]배는 [ ]</b>의 빈칸 3곳을 차례대로 채워 보세요.')
+            : ('그림을 보고 <b>[ ]씩 [ ]묶음은 모두 [ ]개</b>의 빈칸 3곳을 차례대로 채워 보세요.'),
+          visual: { type: 'mul-array', groups: groups, perGroup: per, kind: it.kind },
+          inputType: 'multi-slot',
+          slots: isTimesMode
+            ? [
+                { id: 'a', label: '기준 수', maxLen: 2 },
+                { id: 'b', label: '몇 배', maxLen: 2 },
+                { id: 'c', label: '모두', maxLen: 2 }
+              ]
+            : [
+                { id: 'a', label: '몇씩', maxLen: 2 },
+                { id: 'b', label: '몇 묶음', maxLen: 2 },
+                { id: 'c', label: '모두(개)', maxLen: 2 }
+              ],
+          answer: [String(per), String(groups), String(total)],
+          answerDisplay: isTimesMode
+            ? (per + '의 ' + groups + '배는 ' + total)
+            : (per + '씩 ' + groups + '묶음은 모두 ' + total + '개'),
+          hints: [
+            '한 접시에 담긴 ' + it.name + ' 수는 ' + per + '개, 접시는 모두 ' + groups + '개예요.',
+            repAdd(per, groups) + ' = ' + total + '개예요!'
+          ],
+          explanation: isTimesMode
+            ? ('한 묶음에 ' + per + '개씩 ' + groups + '묶음이므로 ' + per + '의 ' + groups + '배는 ' + total + '입니다.')
+            : (per + '개씩 ' + groups + '묶음은 ' + repAdd(per, groups) + ' = ' + total + '개입니다.'),
+          parentTip: '곱셈 기호 없이도 ‘몇씩 몇 묶음 = 몇의 몇 배 = 전체 개수’의 관계를 몸으로 익히는 핵심 활동입니다.'
         };
       }
     }

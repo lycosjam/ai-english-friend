@@ -1,7 +1,7 @@
 /* =========================================================
    grades/g2/bank-2-1-u2.js · 2학년 1학기 2단원 [여러 가지 도형] 문제은행
    - 2022 개정 2-1 교과서(32~59쪽) & 수학익힘(19~32쪽) 100% 준수
-   - 7개 전 차시(l1~l7: 삼각형→사각형→원→칠교→쌓은 모양→여러 모양 쌓기→해결) · 38종
+   - 7개 전 차시(l1~l7: 삼각형→사각형→원→칠교→쌓은 모양→여러 모양 쌓기→해결) · 40종
    - 선행 금지: 직각·정사각형·직사각형·평행사변형·사다리꼴·마름모·오각형·육각형·×·÷ 절대 금지!
    ========================================================= */
 (function (global) {
@@ -1392,6 +1392,93 @@
           ],
           explanation: '모양과 크기가 같은 삼각형 2조각(①과 ②, 또는 ③과 ⑤)을 맞대면 사각형을 만들 수 있습니다.',
           parentTip: '칠교판의 모양·크기가 같은 삼각형 2조각으로 삼각형과 사각형을 모두 만들 수 있음을 확인해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_2_lv1_side_vertex_slot',
+      lessonIds: ['2-1-u2-l1', '2-1-u2-l2'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const lid = (ctx && ctx.lessonId) || '2-1-u2-l1';
+        const isTri = lid === '2-1-u2-l1';
+        const name = isTri ? '삼각형' : '사각형';
+        const kind = isTri ? rng.pick(['triangle', 'triangle-tilt']) : rng.pick(['quad', 'quad-tilt']);
+        const n = isTri ? 3 : 4;
+        const col = isTri ? '#3B82F6' : '#10B981';
+        return {
+          fp: 'u21_2_svs_' + kind,
+          lessonId: lid,
+          sourceTag: '교과서 원형 · 변과 꼭짓점',
+          prompt: '그림의 <b>' + name + '</b>에서 <b>변</b>의 수와 <b>꼭짓점</b>의 수를 함께 써넣으세요.',
+          visual: { type: 'shape-gallery', items: [{ kind: kind, color: col, showParts: true }] },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 's', label: '변(개)', maxLen: 1 },
+            { id: 'v', label: '꼭짓점(개)', maxLen: 1 }
+          ],
+          answer: [String(n), String(n)],
+          answerDisplay: '변 ' + n + '개, 꼭짓점 ' + n + '개',
+          hints: [
+            '곧은 선을 ‘변’, 두 변이 만나 뾰족한 점을 ‘꼭짓점’이라고 해요.',
+            name + '의 변은 ' + n + '개, 꼭짓점도 ' + n + '개예요!'
+          ],
+          explanation: name + '은 변이 ' + n + '개, 꼭짓점이 ' + n + '개입니다.',
+          parentTip: '변과 꼭짓점을 한 번에 세어 보며 개수가 같다는 성질을 확인해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_2_lv2_find_all_shapes_chip',
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l3'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const lid = (ctx && ctx.lessonId) || '2-1-u2-l3';
+        const labels = ['가', '나', '다', '라', '마'];
+        const cols = ['#3B82F6', '#10B981', '#F59E0B', '#EC4899', '#6366F1'];
+        const targetPool = lid === '2-1-u2-l2'
+          ? [
+              { name: '삼각형', okKinds: ['triangle', 'triangle-tilt'], dists: ['open-tri', 'curved-tri', 'open-quad', 'curved-quad', 'quad'] },
+              { name: '사각형', okKinds: ['quad', 'quad-tilt'], dists: ['open-quad', 'curved-quad', 'open-tri', 'curved-tri', 'triangle'] }
+            ]
+          : [
+              { name: '삼각형', okKinds: ['triangle', 'triangle-tilt'], dists: ['open-tri', 'curved-tri', 'quad', 'circle', 'semicircle'] },
+              { name: '사각형', okKinds: ['quad', 'quad-tilt'], dists: ['open-quad', 'curved-quad', 'triangle', 'circle', 'oval'] },
+              { name: '원', okKinds: ['circle', 'circle'], dists: ['oval', 'semicircle', 'open-circle', 'triangle', 'quad'] }
+            ];
+        const t = rng.pick(targetPool);
+        const picks = rng.shuffle(t.okKinds.slice().concat(rng.shuffle(t.dists).slice(0, 3)));
+        const hitLabels = [];
+        const items = picks.map(function (k, i) {
+          if (t.okKinds.indexOf(k) !== -1) hitLabels.push(labels[i]);
+          return { label: labels[i], kind: k, color: cols[i] };
+        });
+        const l1 = hitLabels[0];
+        const l2 = hitLabels[1];
+        return {
+          fp: 'u21_2_fasc_' + t.name + '_' + picks.join('-'),
+          lessonId: lid,
+          sourceTag: '교과서 원형 · 도형 모두 찾기',
+          prompt: '다음 도형 중에서 <b>' + t.name + '</b>을 <b>모두</b> 찾아 기호를 눌러 나타내세요.',
+          visual: { type: 'shape-gallery', items: items, fullWidth: true },
+          inputType: 'chip-pad',
+          chips: labels.slice(),
+          chipSeparator: ' ',
+          answer: l1 + ' ' + l2,
+          acceptAnswers: [l1 + ' ' + l2, l2 + ' ' + l1],
+          answerDisplay: l1 + ', ' + l2,
+          hints: [
+            t.name === '원'
+              ? '어느 쪽에서 보아도 똑같이 둥글고 끊어진 곳이 없는 도형 2개를 찾아요.'
+              : ('곧은 선 ' + (t.name === '삼각형' ? '3' : '4') + '개로 완전히 둘러싸인 도형 2개를 찾아요.'),
+            '찾은 도형은 ' + l1 + ', ' + l2 + '예요!'
+          ],
+          explanation: '주어진 도형 중에서 ' + t.name + '은 ' + l1 + ', ' + l2 + ' 모두 2개입니다.',
+          parentTip: '비슷하지만 구부러지거나 끊어진 도형을 빼고 조건에 맞는 도형만 모두 고르게 연습해 주세요.'
         };
       }
     }

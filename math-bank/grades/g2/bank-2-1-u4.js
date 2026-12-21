@@ -1,7 +1,7 @@
 /* =========================================================
    grades/g2/bank-2-1-u4.js · 2학년 1학기 4단원 [길이 재기 (cm)] 문제은행
    - 2022 개정 2-1 교과서(90~115쪽) & 수학익힘(53~66쪽) 100% 준수
-   - 7개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 42종 파라미터 템플릿
+   - 7개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 43종 파라미터 템플릿
    - 선행 금지: m(미터), mm, km, 소수 표기, ×·÷ 기호 절대 금지! (오직 cm와 약 ○ cm만 사용)
    ========================================================= */
 (function (global) {
@@ -325,28 +325,24 @@
         const pairs = labels.map(function (lb, i) { return { label: lb, val: vals[i] }; });
         const askShortFirst = rng.bool();
         const sorted = pairs.slice().sort(function (x, y) { return askShortFirst ? (x.val - y.val) : (y.val - x.val); });
-        const ans = sorted.map(function (p) { return p.label; }).join(' → ');
-        const allPerms = [
-          '가 → 나 → 다', '가 → 다 → 나',
-          '나 → 가 → 다', '나 → 다 → 가',
-          '다 → 가 → 나', '다 → 나 → 가'
-        ];
-        const wrongs = rng.shuffle(allPerms.filter(function (p) { return p !== ans; }));
+        const ans = sorted.map(function (p) { return p.label; }).join(' ');
+        const ansDisp = sorted.map(function (p) { return p.label; }).join(' → ');
         return {
           fp: 'u21_4_stord_' + vals.join('-') + '_' + (askShortFirst ? 's' : 'l'),
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
           sourceTag: '익힘 핵심유형',
-          prompt: '종이띠로 본뜬 세 길이 <b>가, 나, 다</b>를 <b>' + (askShortFirst ? '짧은 것부터' : '긴 것부터') + '</b> 차례대로 나열한 것을 고르세요.',
+          prompt: '종이띠로 본뜬 세 길이 <b>가, 나, 다</b>를 <b>' + (askShortFirst ? '짧은 것부터' : '긴 것부터') + '</b> 차례대로 기호를 눌러 나타내세요.',
           visual: {
             type: 'compare-bar',
             bars: pairs.map(function (p) { return { label: p.label, value: p.val, text: '' }; })
           },
-          inputType: 'choice',
-          choices: uniqueChoices(rng, ans, wrongs),
+          inputType: 'chip-pad',
+          chips: labels.slice(),
+          chipSeparator: ' ',
           answer: ans,
-          answerDisplay: ans,
-          hints: ['왼쪽 끝이 모두 똑같이 맞추어져 있어요.', '오른쪽 끝을 비교해 ' + (askShortFirst ? '가장 짧은 띠부터' : '가장 긴 띠부터') + ' 차례로 찾아요.'],
-          explanation: (askShortFirst ? '짧은 것부터' : '긴 것부터') + ' 차례대로 나열하면 ' + ans + '입니다.',
+          answerDisplay: ansDisp,
+          hints: ['왼쪽 끝이 모두 똑같이 맞추어져 있어요.', '오른쪽 끝을 비교해 ' + (askShortFirst ? '가장 짧은 띠부터' : '가장 긴 띠부터') + ' 차례로 눌러 보세요.'],
+          explanation: (askShortFirst ? '짧은 것부터' : '긴 것부터') + ' 차례대로 나열하면 ' + ansDisp + '입니다.',
           parentTip: '숫자 없이 시각적으로 종이띠의 오른쪽 끝을 비교하는 익힘 54~55쪽 2~3번 유형입니다.'
         };
       }
@@ -1485,6 +1481,51 @@
           ],
           explanation: '도화지 길이는 ' + s.total + ' cm이므로 지우개 1개는 ' + s.eCm + ' cm입니다. 따라서 ' + s.eCm + ' − ' + s.cCm + ' = ' + diff + ' cm 더 깁니다.',
           parentTip: '전체 길이를 먼저 구한 뒤 다른 단위의 1개 길이를 찾아 비교하는 종합 추론 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_lv2_two_ruler_slots',
+      lessonIds: ['2-1-u4-l4', '2-1-u4-l7'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const aLen = rng.int(3, 8);
+        let bLen = rng.int(3, 9);
+        if (bLen === aLen) bLen = aLen < 9 ? aLen + 1 : aLen - 1;
+        const aStart = rng.pick([0, 1, 2]);
+        const bStart = rng.pick([0, 1, 2]);
+        const aEnd = aStart + aLen;
+        const bEnd = bStart + bLen;
+        if (aEnd > 12 || bEnd > 12) return null;
+        return {
+          fp: 'u21_4_2rs_' + aStart + '_' + aEnd + '_' + bStart + '_' + bEnd,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
+          sourceTag: '교과서 원형 · 두 물건 길이 재기',
+          prompt: '자로 잰 두 과자 <b>가, 나</b>의 길이를 각각 몇 cm인지 써넣으세요.',
+          visual: {
+            type: 'composite-pair',
+            layout: 'col',
+            fullWidth: true,
+            items: [
+              { label: '가 과자', visual: { type: 'ruler-measure', minVal: 0, maxVal: 12, step: 1, startVal: aStart, endVal: aEnd, objShape: 'bar', objColor: '#F472B6', objStroke: '#BE185D', objLabel: '가' } },
+              { label: '나 과자', visual: { type: 'ruler-measure', minVal: 0, maxVal: 12, step: 1, startVal: bStart, endVal: bEnd, objShape: 'bar', objColor: '#38BDF8', objStroke: '#0369A1', objLabel: '나' } }
+            ]
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'a', label: '가(cm)', maxLen: 2 },
+            { id: 'b', label: '나(cm)', maxLen: 2 }
+          ],
+          answer: [String(aLen), String(bLen)],
+          answerDisplay: '가 ' + aLen + ' cm, 나 ' + bLen + ' cm',
+          hints: [
+            '시작 눈금이 0이 아니면 끝 눈금에서 시작 눈금을 빼야 해요.',
+            '가: ' + aEnd + ' − ' + aStart + ' = ' + aLen + ' cm, 나: ' + bEnd + ' − ' + bStart + ' = ' + bLen + ' cm예요!'
+          ],
+          explanation: '가 과자는 ' + aEnd + ' − ' + aStart + ' = ' + aLen + ' cm, 나 과자는 ' + bEnd + ' − ' + bStart + ' = ' + bLen + ' cm입니다.',
+          parentTip: '눈금 0에서 시작하지 않는 물건의 끝 눈금과 시작 눈금의 차이를 구해 두 물건의 길이를 함께 써 보는 연습입니다.'
         };
       }
     }

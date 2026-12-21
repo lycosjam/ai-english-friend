@@ -1,7 +1,7 @@
 /* =========================================================
    grades/g2/bank-2-1-u3.js · 2학년 1학기 3단원 [덧셈과 뺄셈] 문제은행
    - 2022 개정 2-1 교과서(60~89쪽) & 수학익힘(33~52쪽) 100% 준수
-   - 10개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 42종 파라미터 템플릿
+   - 10개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 45종 파라미터 템플릿
    - 선행 금지: 세 자리±세 자리, 100−두 자리, 음수 결과, ×·÷ 기호 절대 금지
    ========================================================= */
 (function (global) {
@@ -1525,6 +1525,186 @@
           ],
           explanation: c + ' + ' + center + ' = ' + (c + center) + '이므로 ★ = ' + lineSum + ' − ' + (c + center) + ' = ' + d + '입니다.',
           parentTip: '세 수의 합 퍼즐의 기초가 되는 가로·세로 합 일정 추론 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv2_rel_write_eq',
+      lessonIds: ['2-1-u3-l8'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const a = rng.int(12, 46);
+        const b = rng.int(11, 44);
+        if (a === b || a + b > 96) return null;
+        const c = a + b;
+        const mode = rng.int(0, 1);
+        if (mode === 0) {
+          const ans = c + '−' + a + '=' + b;
+          const alt = c + '−' + b + '=' + a;
+          return {
+            fp: 'u21_3_rweq0_' + a + '_' + b,
+            lessonId: (ctx && ctx.lessonId) || '2-1-u3-l8',
+            sourceTag: '교과서 원형 · 덧셈과 뺄셈 관계',
+            prompt: '덧셈식을 보고 알맞은 <b>뺄셈식</b>을 직접 만들어 써 보세요.',
+            visual: { type: 'formula-card', html: '<b>' + a + ' + ' + b + ' = ' + c + '</b>' },
+            inputType: 'equation',
+            ops: ['+', '−', '='],
+            maxLen: 16,
+            answer: ans,
+            acceptAnswers: [ans, alt],
+            answerDisplay: ans + ' (또는 ' + alt + ')',
+            hints: [
+              '합 ' + c + '에서 두 수 중 하나를 빼면 나머지 수가 나와요!',
+              c + ' − ' + a + ' = ' + b + ' 또는 ' + c + ' − ' + b + ' = ' + a
+            ],
+            explanation: a + ' + ' + b + ' = ' + c + '에서 뺄셈식 ' + ans + ' 또는 ' + alt + '를 만들 수 있습니다.',
+            parentTip: '덧셈식의 합이 뺄셈식의 맨 앞에 온다는 관계를 직접 식을 쓰며 익혀 보세요.'
+          };
+        }
+        const ans = a + '+' + b + '=' + c;
+        const alt = b + '+' + a + '=' + c;
+        return {
+          fp: 'u21_3_rweq1_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l8',
+          sourceTag: '교과서 원형 · 덧셈과 뺄셈 관계',
+          prompt: '뺄셈식을 보고 알맞은 <b>덧셈식</b>을 직접 만들어 써 보세요.',
+          visual: { type: 'formula-card', html: '<b>' + c + ' − ' + a + ' = ' + b + '</b>' },
+          inputType: 'equation',
+          ops: ['+', '−', '='],
+          maxLen: 16,
+          answer: ans,
+          acceptAnswers: [ans, alt],
+          answerDisplay: ans + ' (또는 ' + alt + ')',
+          hints: [
+            '뺀 수(' + a + ')와 남은 수(' + b + ')를 더하면 처음 수(' + c + ')가 돼요!',
+            a + ' + ' + b + ' = ' + c + ' 또는 ' + b + ' + ' + a + ' = ' + c
+          ],
+          explanation: c + ' − ' + a + ' = ' + b + '에서 덧셈식 ' + ans + ' 또는 ' + alt + '를 만들 수 있습니다.',
+          parentTip: '뺄셈을 덧셈으로 바꾸어 확인하는 습관을 길러 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv2_box_write_eq',
+      lessonIds: ['2-1-u3-l9'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const mode = rng.int(0, 1);
+        const name = rng.pick(NAMES);
+        if (mode === 0) {
+          const a = rng.int(12, 36);
+          const x = rng.int(6, 24);
+          const tot = a + x;
+          const ans = a + '+□=' + tot;
+          const alt = '□+' + a + '=' + tot;
+          return {
+            fp: 'u21_3_bweq0_' + a + '_' + tot,
+            lessonId: (ctx && ctx.lessonId) || '2-1-u3-l9',
+            sourceTag: '교과서 원형 · □가 사용된 식',
+            prompt: '이야기를 읽고 <b>□</b>를 사용한 <b>덧셈식</b>을 직접 세워 보세요.',
+            visual: {
+              type: 'clue-box',
+              title: '상황 읽기',
+              clues: [
+                ko.w(name, '이/가') + ' 구슬 <b>' + a + '개</b>를 가지고 있습니다.',
+                '친구에게 구슬 <b>□개</b>를 더 받았더니 모두 <b>' + tot + '개</b>가 되었습니다.'
+              ]
+            },
+            inputType: 'equation',
+            ops: ['+', '−', '=', '□'],
+            maxLen: 16,
+            answer: ans,
+            acceptAnswers: [ans, alt],
+            answerDisplay: ans,
+            hints: [
+              '처음 구슬(' + a + ')에 더 받은 구슬(□)을 더하면 모두 ' + tot + '개가 돼요.',
+              a + ' + □ = ' + tot + '처럼 식을 세워 보세요!'
+            ],
+            explanation: '구슬 ' + a + '개에 □개를 더해 ' + tot + '개가 되었으므로 ' + ans + '입니다.',
+            parentTip: '문장을 보고 구해야 할 값을 □로 놓아 알맞은 덧셈식을 세우는 연습입니다.'
+          };
+        }
+        const tot = rng.int(26, 68);
+        const x = rng.int(7, 19);
+        const rem = tot - x;
+        const ans = tot + '−□=' + rem;
+        const alt = tot + '−' + rem + '=□';
+        return {
+          fp: 'u21_3_bweq1_' + tot + '_' + rem,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l9',
+          sourceTag: '교과서 원형 · □가 사용된 식',
+          prompt: '이야기를 읽고 <b>□</b>를 사용한 <b>뺄셈식</b>을 직접 세워 보세요.',
+          visual: {
+            type: 'clue-box',
+            title: '상황 읽기',
+            clues: [
+              '사탕이 모두 <b>' + tot + '개</b> 있었습니다.',
+              ko.w(name, '이/가') + ' <b>□개</b>를 먹었더니 <b>' + rem + '개</b>가 남았습니다.'
+            ]
+          },
+          inputType: 'equation',
+          ops: ['+', '−', '=', '□'],
+          maxLen: 16,
+          answer: ans,
+          acceptAnswers: [ans, alt],
+          answerDisplay: ans,
+          hints: [
+            '처음 사탕(' + tot + ')에서 먹은 사탕(□)을 빼면 ' + rem + '개가 남아요.',
+            tot + ' − □ = ' + rem + '처럼 식을 세워 보세요!'
+          ],
+          explanation: '처음 ' + tot + '개에서 □개를 빼니 ' + rem + '개가 남았으므로 ' + ans + '입니다.',
+          parentTip: '남은 양이 주어졌을 때 어떤 식이 상황을 가장 잘 나타내는지 함께 이야기해 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv1_three_step_slot',
+      lessonIds: ['2-1-u3-l7'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const isAddFirst = rng.int(0, 1) === 0;
+        let a, b, c, mid, fin, expr;
+        if (isAddFirst) {
+          a = rng.int(18, 42);
+          b = rng.int(12, 35);
+          mid = a + b;
+          if (mid > 88) return null;
+          c = rng.int(11, Math.min(35, mid - 5));
+          fin = mid - c;
+          expr = a + ' + ' + b + ' − ' + c;
+        } else {
+          a = rng.int(42, 78);
+          b = rng.int(14, 32);
+          mid = a - b;
+          c = rng.int(11, Math.min(35, 95 - mid));
+          fin = mid + c;
+          expr = a + ' − ' + b + ' + ' + c;
+        }
+        return {
+          fp: 'u21_3_3ss_' + (isAddFirst ? 'ap_' : 'sp_') + a + '_' + b + '_' + c,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
+          sourceTag: '교과서 원형 · 세 수의 계산',
+          prompt: '앞에서부터 차례대로 계산하여 <b>① 앞 두 수의 계산 결과</b>와 <b>② 최종 답</b>을 써넣으세요.',
+          visual: { type: 'formula-card', html: '<b>' + expr + '</b>' },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'm', label: '① 앞 두 수', maxLen: 3 },
+            { id: 'f', label: '② 최종 답', maxLen: 3 }
+          ],
+          answer: [String(mid), String(fin)],
+          answerDisplay: '① ' + mid + ', ② ' + fin,
+          hints: [
+            '먼저 앞의 두 수 ' + a + (isAddFirst ? ' + ' : ' − ') + b + ' = ' + ko.w(mid, '을/를') + ' 구해요!',
+            '그다음 ' + mid + (isAddFirst ? ' − ' : ' + ') + c + ' = ' + fin + '이에요!'
+          ],
+          explanation: '① ' + a + (isAddFirst ? ' + ' : ' − ') + b + ' = ' + mid + ', ② ' + mid + (isAddFirst ? ' − ' : ' + ') + c + ' = ' + fin + '입니다.',
+          parentTip: '세 수의 계산에서 중간 결과를 꼭 적어 두고 다음 계산으로 이어 가는 습관을 길러 주세요.'
         };
       }
     }

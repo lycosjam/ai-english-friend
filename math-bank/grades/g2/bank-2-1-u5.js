@@ -1,7 +1,7 @@
 /* =========================================================
    grades/g2/bank-2-1-u5.js · 2학년 1학기 5단원 [분류하기] 문제은행
    - 2022 개정 2-1 교과서(116~135쪽) & 수학익힘(67~76쪽) 100% 준수
-   - 5개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 39종 파라미터 템플릿
+   - 5개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 40종 파라미터 템플릿
    - 선행 금지: '그래프', '막대그래프', '그림그래프', '×', '÷' 절대 금지!
    ========================================================= */
 (function (global) {
@@ -1465,6 +1465,44 @@
           ],
           explanation: '(' + blueCnt + ' + ' + starCnt + ') − ' + total + ' = ' + both + '장이 파란색이면서 별 모양입니다.',
           parentTip: '‘두 항목의 합 − 전체 합계 = 겹치는 개수’ 원리를 찾는 고난도 사고력 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_5_lv2_fill_table_3slots',
+      lessonIds: ['2-1-u5-l3'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const items = buildBoard(rng, 10, 14);
+        const byColor = rng.int(0, 1) === 0;
+        const cats = byColor ? COLORS : SHAPES;
+        const counts = cats.map(function (c) {
+          return items.filter(function (x) { return byColor ? (x.colorId === c.id) : (x.shape === c.id); }).length;
+        });
+        if (counts.some(function (n) { return n === 0; })) return null;
+        const critLabel = byColor ? '색깔' : '모양';
+        const ansArr = counts.map(String);
+        const ansDisp = cats.map(function (c, i) { return c.name + ' ' + counts[i] + '개'; }).join(', ');
+        return {
+          fp: 'u21_5_ft3s_' + (byColor ? 'c' : 's') + '_' + counts.join('-'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u5-l3',
+          sourceTag: '교과서 원형 · 분류하여 세기',
+          prompt: '도형 카드를 <b>' + critLabel + '에 따라</b> 분류해 세어 3칸을 모두 채워 보세요.',
+          visual: { type: 'classify-board', title: '도형 카드 모음', items: items },
+          inputType: 'multi-slot',
+          slots: cats.map(function (c) {
+            return { id: c.id, label: c.name + '(개)', maxLen: 2 };
+          }),
+          answer: ansArr,
+          answerDisplay: ansDisp,
+          hints: [
+            (byColor ? '모양은 보지 말고 색깔만' : '색깔은 보지 말고 모양만') + ' 하나씩 표시하며 세어 보세요.',
+            '세 칸의 개수를 모두 더하면 전체 카드 ' + items.length + '개가 되어야 해요!'
+          ],
+          explanation: critLabel + '별로 빠짐없이 세어 보면 ' + ansDisp + '입니다. (합계 ' + items.length + '개)',
+          parentTip: '세 항목의 합이 전체 카드 수와 일치하는지 검산하면 실수를 줄일 수 있습니다.'
         };
       }
     }
