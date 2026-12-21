@@ -392,8 +392,18 @@
         <option value="drill-1">1학년 연산 드릴</option>
         <option value="drill-2">2학년 연산 드릴</option>
       </select>
+      <select class="qa-select" id="qa-semester">
+        <option value="all">전체 학기</option>
+        <option value="1-1">1-1</option>
+        <option value="1-2">1-2</option>
+        <option value="2-1">2-1</option>
+        <option value="2-2">2-2</option>
+      </select>
       <select class="qa-select" id="qa-unit">
         <option value="all">전체 단원</option>
+      </select>
+      <select class="qa-select" id="qa-pgroup">
+        <option value="all">전체 유형</option>
       </select>
       <select class="qa-select" id="qa-filter">
         <option value="issues" selected>⚠️ 모든 이상·경고만 보기 (추천)</option>
@@ -417,6 +427,7 @@
         <option value="10">템플릿당 10회 (최악샘플)</option>
         <option value="20" selected>템플릿당 20회 (최악샘플)</option>
         <option value="30">템플릿당 30회 (최악샘플)</option>
+        <option value="50">템플릿당 50회 (전 분기 권장)</option>
       </select>
       <input class="qa-input" id="qa-search" type="search" placeholder="ID · 도판타입 · 지문 검색" style="width:160px;" />
       <button type="button" class="qa-btn is-primary" id="qa-reroll">🔄 재검사</button>
@@ -466,8 +477,18 @@
 
       const runAllBtn = document.getElementById('qa-run-all');
       const scopeEl = document.getElementById('qa-scope');
+      const semesterEl = document.getElementById('qa-semester');
       const unitEl = document.getElementById('qa-unit');
+      const pgroupEl = document.getElementById('qa-pgroup');
       const filterEl = document.getElementById('qa-filter');
+      if (pgroupEl && MathBank.engine && Array.isArray(MathBank.engine.PATTERN_GROUPS)) {
+        MathBank.engine.PATTERN_GROUPS.forEach(function (g) {
+          const opt = document.createElement('option');
+          opt.value = g.id;
+          opt.textContent = (g.emoji ? g.emoji + ' ' : '') + g.label;
+          pgroupEl.appendChild(opt);
+        });
+      }
       const viewModeWrap = document.getElementById('qa-view-mode');
       const trialsEl = document.getElementById('qa-trials');
       const searchEl = document.getElementById('qa-search');
@@ -518,6 +539,13 @@
           .replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ')
           .replace(/\s+/g, ' ')
           .trim();
+      }
+
+      function formatPromptForTxt(s) {
+        const pre = String(s || '')
+          .replace(/<u\b[^>]*>([\s\S]*?)<\/u>/gi, '[밑줄:$1]')
+          .replace(/<span\b[^>]*class\s*=\s*["'][^"']*inline-blank[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, '[□]');
+        return stripHtml(pre);
       }
 
       function showToast(msg) {
@@ -906,6 +934,35 @@
 
         if (q.visual) {
           collectVisualSchemaErrors(q.visual).forEach(function (e) { logic.push(e); });
+          (function checkEqExposure(v) {
+            if (!v || typeof v !== 'object') return;
+            const vt = v.type || '';
+            if (vt === 'formula-card' || vt === 'expr-balance') {
+              let rawJson = '';
+              try { rawJson = JSON.stringify(v); } catch (_) {}
+              const plainV = stripHtml([v.html, v.text, v.expr, v.formula, v.left, v.right, v.caption, v.label].filter(Boolean).join(' '));
+              const hasEq = plainV.indexOf('=') !== -1;
+              const hasBlank = /□|\?|inline-blank|blank/i.test(rawJson);
+              const ansStr = stripHtml(Array.isArray(q.answer) ? q.answer.join(' ') : String(q.answer == null ? '' : q.answer)).trim();
+              if (hasEq && !hasBlank && ansStr) {
+                let exposed = false;
+                if (/^\d+(?:\.\d+)?$/.test(ansStr)) {
+                  const re = new RegExp('(^|[^\\d.])' + ansStr.replace(/\./g, '\\.') + '([^\\d.]|$)');
+                  exposed = re.test(plainV);
+                } else {
+                  const nPlain = normalizeAns(plainV);
+                  const nAns = normalizeAns(ansStr);
+                  exposed = plainV.indexOf(ansStr) !== -1 || (nAns && nPlain.indexOf(nAns) !== -1);
+                }
+                if (exposed && logic.indexOf('도판 완성 등식 정답 노출') === -1) {
+                  logic.push('도판 완성 등식 정답 노출');
+                }
+              }
+            }
+            if (vt === 'composite-pair' && Array.isArray(v.items)) {
+              v.items.forEach(function (it) { if (it && it.visual) checkEqExposure(it.visual); });
+            }
+          })(q.visual);
           try {
             const vHtml = (MathBank.visuals && MathBank.visuals.render) ? MathBank.visuals.render(q.visual) : '';
             if (!vHtml || !String(vHtml).trim()) {
@@ -1142,6 +1199,8 @@
       function stressTestTemplate(tpl, trials, unitMap, isDrill, gradeNum) {
         const logicSet = new Set();
         const langSet = new Set();
+        const branchSeen = new Set();
+        const branchSamples = [];
         let errorSampleQ = null;
         let worstSampleQ = null;
         let worstScore = -1;
@@ -1180,6 +1239,11 @@
             if (!errorSampleQ && q) errorSampleQ = q;
           }
           if (q) {
+            const bKey = ((q.visual && q.visual.type) || 'no-vis') + '|' + stripHtml(q.prompt || '').replace(/\d+/g, '#');
+            if (!branchSeen.has(bKey) && branchSamples.length < 8) {
+              branchSeen.add(bKey);
+              branchSamples.push(q);
+            }
             const sc = computeBurdenScore(q);
             if (sc > worstScore) {
               worstScore = sc;
@@ -1189,6 +1253,7 @@
         }
 
         const sampleQ = errorSampleQ || worstSampleQ;
+        if (!branchSamples.length && sampleQ) branchSamples.push(sampleQ);
         const usedWorst = !errorSampleQ && !!worstSampleQ;
         let sampleVisualHTML = '';
         if (sampleQ) {
@@ -1200,9 +1265,18 @@
         }
 
         const uObj = unitMap[tpl.unitId];
+        const semMatch = /^(\d-\d)-/.exec(tpl.unitId || '');
+        const semester = isDrill ? '' : ((uObj && uObj.semester) ? String(uObj.semester) : (semMatch ? semMatch[1] : ''));
+        const patternGroup = isDrill
+          ? 'drill'
+          : ((MathBank.engine && typeof MathBank.engine.classifyTemplatePatternGroup === 'function')
+              ? MathBank.engine.classifyTemplatePatternGroup(tpl)
+              : 'basic');
         const item = {
           id: tpl.id,
           grade: gradeNum,
+          semester: semester,
+          patternGroup: patternGroup,
           isDrill: isDrill,
           unitId: isDrill ? ('drill-' + gradeNum) : (tpl.unitId || ''),
           unitTitle: isDrill
@@ -1215,6 +1289,7 @@
           usedWorst: usedWorst,
           worstScore: worstScore,
           q: sampleQ,
+          branchSamples: branchSamples,
           visualHTML: sampleVisualHTML,
           logicIssues: Array.from(logicSet),
           langIssues: Array.from(langSet),
@@ -1229,8 +1304,10 @@
 
       function populateUnitSelect(items) {
         const prev = unitEl.value;
+        const semFilter = semesterEl ? semesterEl.value : 'all';
         const map = {};
         items.forEach(function (it) {
+          if (semFilter !== 'all' && it.semester !== semFilter) return;
           if (!map[it.unitId]) map[it.unitId] = it.unitTitle;
         });
         unitEl.innerHTML = '<option value="all">전체 단원 (' + Object.keys(map).length + ')</option>';
@@ -1241,6 +1318,7 @@
           unitEl.appendChild(opt);
         });
         if (map[prev]) unitEl.value = prev;
+        else unitEl.value = 'all';
       }
 
       async function runAudit(scopeVal) {
@@ -1319,13 +1397,17 @@
       }
 
       function getFilteredItems() {
+        const semFilter = semesterEl ? semesterEl.value : 'all';
         const uFilter = unitEl.value;
+        const pgFilter = pgroupEl ? pgroupEl.value : 'all';
         const fMode = filterEl.value;
         const qStr = (searchEl.value || '').trim().toLowerCase();
         const seenRepKey = new Set();
 
         return currentItems.filter(function (it) {
+          if (semFilter !== 'all' && it.semester !== semFilter) return false;
           if (uFilter !== 'all' && it.unitId !== uFilter) return false;
+          if (pgFilter !== 'all' && it.patternGroup !== pgFilter) return false;
           if (fMode === 'issues' && !it.logicIssues.length && !it.langIssues.length && !it.specIssues.length) return false;
           if (fMode === 'logic' && !it.logicIssues.length) return false;
           if (fMode === 'lang' && !it.langIssues.length) return false;
@@ -1493,13 +1575,27 @@
 
       runAllBtn.addEventListener('click', function () {
         scopeEl.value = 'all-units';
+        if (semesterEl) semesterEl.value = 'all';
+        if (pgroupEl) pgroupEl.value = 'all';
         filterEl.value = 'issues';
         seedSalt = Date.now();
         runAudit('all-units');
       });
 
-      scopeEl.addEventListener('change', function () { runAudit(scopeEl.value); });
+      scopeEl.addEventListener('change', function () {
+        if (semesterEl && semesterEl.value !== 'all' && scopeEl.value !== 'all-units' && semesterEl.value.charAt(0) !== scopeEl.value) {
+          semesterEl.value = 'all';
+        }
+        runAudit(scopeEl.value);
+      });
+      if (semesterEl) {
+        semesterEl.addEventListener('change', function () {
+          populateUnitSelect(currentItems);
+          renderList();
+        });
+      }
       unitEl.addEventListener('change', renderList);
+      if (pgroupEl) pgroupEl.addEventListener('change', renderList);
       filterEl.addEventListener('change', renderList);
       searchEl.addEventListener('input', renderList);
 
@@ -1585,42 +1681,72 @@
       });
 
       exportTxtBtn.addEventListener('click', function () {
+        const semFilter = semesterEl ? semesterEl.value : 'all';
         const uFilter = unitEl.value;
+        const pgFilter = pgroupEl ? pgroupEl.value : 'all';
+        const qStr = (searchEl.value || '').trim().toLowerCase();
         const list = currentItems.filter(function (it) {
-          return uFilter === 'all' || it.unitId === uFilter;
+          if (semFilter !== 'all' && it.semester !== semFilter) return false;
+          if (uFilter !== 'all' && it.unitId !== uFilter) return false;
+          if (pgFilter !== 'all' && it.patternGroup !== pgFilter) return false;
+          if (qStr) {
+            const hay = (it.id + ' ' + it.unitTitle + ' ' + it.visualType + ' ' + ((it.q && it.q.prompt) || '')).toLowerCase();
+            if (hay.indexOf(qStr) === -1) return false;
+          }
+          return true;
         });
         if (!list.length) {
           showToast('내보낼 문항이 없습니다.');
           return;
         }
-        const chunks = list.map(function (it, idx) {
-          const q = it.q || {};
-          const lines = [];
-          lines.push('[' + (idx + 1) + '] ' + it.id + ' | ' + it.unitTitle + ' | Lv.' + (it.level || '-') + ' | ' + (q.inputType || '-') + ' | ' + it.visualType);
-          lines.push('Q: ' + stripHtml(q.prompt || ''));
-          if (q.visual) {
-            try { lines.push('V: ' + JSON.stringify(q.visual)); } catch (_) {}
-          }
-          if (Array.isArray(q.choices) && q.choices.length) {
-            lines.push('C: ' + q.choices.map(stripHtml).join(' / '));
-          }
-          lines.push('A: ' + String(q.answer || '') + (q.answerDisplay ? (' (' + stripHtml(q.answerDisplay) + ')') : ''));
-          if (q.explanation) lines.push('E: ' + stripHtml(q.explanation));
+        const chunks = [];
+        let totalBranches = 0;
+        let warnCount = 0;
+        list.forEach(function (it, idx) {
+          const tNo = idx + 1;
           const warns = it.logicIssues.concat(it.langIssues, it.specIssues);
-          if (warns.length) lines.push('WARN: ' + warns.join(' | '));
-          return lines.join('\n');
+          if (warns.length) warnCount += warns.length;
+          const branches = (Array.isArray(it.branchSamples) && it.branchSamples.length)
+            ? it.branchSamples
+            : (it.q ? [it.q] : []);
+          branches.forEach(function (q, bIdx) {
+            totalBranches++;
+            const lines = [];
+            lines.push('[' + tNo + '-' + (bIdx + 1) + '] ' + it.id + ' | ' + it.unitTitle + ' | Lv.' + (it.level || '-') + ' | ' + (q.inputType || '-') + ' | ' + getVisualTypeKey(q));
+            lines.push('Q: ' + formatPromptForTxt(q.prompt || ''));
+            if (q.visual) {
+              try { lines.push('V: ' + JSON.stringify(q.visual)); } catch (_) {}
+            }
+            if (Array.isArray(q.choices) && q.choices.length) {
+              lines.push('C: ' + q.choices.map(formatPromptForTxt).join(' / '));
+            }
+            const ansRaw = Array.isArray(q.answer) ? q.answer.join(', ') : String(q.answer == null ? '' : q.answer);
+            lines.push('A: ' + ansRaw + (q.answerDisplay ? (' (' + stripHtml(q.answerDisplay) + ')') : ''));
+            if (q.explanation) lines.push('E: ' + stripHtml(q.explanation));
+            if (bIdx === 0 && warns.length) lines.push('WARN: ' + warns.join(' | '));
+            chunks.push(lines.join('\n'));
+          });
         });
-        const blob = new Blob([chunks.join('\n\n---\n\n')], { type: 'text/plain;charset=utf-8' });
+        const rangeParts = [scopeEl.value];
+        if (semFilter !== 'all') rangeParts.push(semFilter);
+        if (uFilter !== 'all') rangeParts.push(uFilter);
+        if (pgFilter !== 'all') rangeParts.push(pgFilter);
+        const header = '[범위: ' + rangeParts.join(' / ') + ' | 템플릿: ' + list.length + '종 | 총 분기: ' + totalBranches + '개 | 경고: ' + warnCount + '건]';
+        const blob = new Blob([header + '\n\n' + chunks.join('\n\n---\n\n')], { type: 'text/plain;charset=utf-8' });
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
-        const fname = 'qa-samples-' + (uFilter === 'all' ? scopeEl.value : uFilter) + '.txt';
+        const fnameParts = ['qa-branches', scopeEl.value];
+        if (semFilter !== 'all') fnameParts.push(semFilter);
+        if (uFilter !== 'all') fnameParts.push(uFilter);
+        if (pgFilter !== 'all') fnameParts.push(pgFilter);
+        const fname = fnameParts.join('-') + '.txt';
         a.href = url;
         a.download = fname;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        showToast(fname + ' (' + list.length + '문항) 저장됨');
+        showToast(fname + ' (' + list.length + '종 · ' + totalBranches + '분기) 저장됨');
       });
 
       runAudit(scopeEl.value);
