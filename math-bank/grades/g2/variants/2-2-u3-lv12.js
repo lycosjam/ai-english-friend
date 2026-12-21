@@ -98,10 +98,10 @@
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const items = [
-          { obj: '교실 출입문의 높이', num: 2, ans: 'm', wrong: 'cm', why: '교실 문은 어른 키보다 크므로 약 2 m예요.' },
-          { obj: '수학 교과서의 긴 쪽 길이', num: 28, ans: 'cm', wrong: 'm', why: '교과서가 28 m라면 아파트 건물 높이만큼 길어져요!' },
-          { obj: '교실 칠판의 가로 길이', num: 4, ans: 'm', wrong: 'cm', why: '칠판이 4 cm라면 지우개만 한 크기가 돼요!' },
-          { obj: '필통의 가로 길이', num: 20, ans: 'cm', wrong: 'm', why: '필통은 약 20 cm가 알맞아요.' }
+          { obj: '교실 출입문의 높이', num: 2, ans: 'm', wrong: 'cm', why: '교실 문은 어른 키보다 크므로 약 2 m예요.', exp: '교실 출입문의 높이는 어른 키보다 크므로 2 m가 알맞습니다.' },
+          { obj: '수학 교과서의 긴 쪽 길이', num: 28, ans: 'cm', wrong: 'm', why: '교과서가 28 m라면 아파트 건물 높이만큼 길어져요!', exp: '수학 교과서의 긴 쪽 길이는 손으로 들 수 있는 크기이므로 28 cm가 알맞습니다.' },
+          { obj: '교실 칠판의 가로 길이', num: 4, ans: 'm', wrong: 'cm', why: '칠판이 4 cm라면 지우개만 한 크기가 돼요!', exp: '교실 칠판의 가로 길이는 어른 양팔을 여러 번 벌린 길이이므로 4 m가 알맞습니다.' },
+          { obj: '필통의 가로 길이', num: 20, ans: 'cm', wrong: 'm', why: '필통은 약 20 cm가 알맞아요.', exp: '필통의 가로 길이는 손에 쥘 수 있는 크기이므로 20 cm가 알맞습니다.' }
         ];
         const sc = rng.pick(items);
         const ans = sc.num + ' ' + sc.ans;
@@ -124,7 +124,7 @@
             sc.why,
             '알맞은 길이는 ' + ans + '예요.'
           ],
-          explanation: sc.why + ' 따라서 ' + ans + '가 알맞습니다.',
+          explanation: sc.exp,
           parentTip: '일상 물건에 cm와 m 단위를 거꾸로 붙이는 실수를 어림 기준으로 교정해 주세요.'
         };
       }

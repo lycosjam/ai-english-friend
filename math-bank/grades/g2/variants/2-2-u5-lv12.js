@@ -71,7 +71,7 @@
           fp: 'u22_5_v1_cvc_' + vals.join('_') + '_' + (askCount ? 'N' : 'C'),
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
           prompt: askCount
-            ? ('그래프에서 가장 많은 학생이 좋아하는 운동의 <b>학생 수</b>는 몇 명인가요? (' + H.withJosa(name, '은/는') + ' "' + maxCat + '"라고 답해 틀렸어요.)')
+            ? ('그래프에서 가장 많은 학생이 좋아하는 운동의 <b>학생 수</b>는 몇 명인가요? (' + H.withJosa(name, '은/는') + ' "' + maxCat + '"' + ko.j(maxCat, '이라고/라고') + ' 답해 틀렸어요.)')
             : ('그래프에서 가장 많은 학생이 좋아하는 <b>운동</b>은 무엇인가요? (' + H.withJosa(name, '은/는') + ' "' + maxV + '명"이라고 답해 틀렸어요.)'),
           visual: {
             type: 'dot-graph',

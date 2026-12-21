@@ -1,8 +1,8 @@
 # MATH_BANK_MAP.md — 초등 1~3학년 통합 수학 문제은행 · 학습지 허브 지도 (멀티 가족 지원)
 
 > **최종 동기화 기준:** 2026-12-21
-> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v49`
-> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20261221f` (`visuals-base.css`, `visuals-var.css`, `print.css`, `visuals.js`, `grade-loader.js` — 2학년 3규격 도판 압축·넘침 0건 동기화)
+> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v50`
+> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20261221g` (`korean.js`, `bank-helpers.js`, `grade-loader.js` — 2학년 전 단원 교과서 개편 및 QA 최종 동기화)
 >
 > **AI/에이전트 필독:** 코드 수정·기능 추가 시 전체 폴더를 스캔하지 말고 **이 문서만 먼저 읽은 뒤**, 작업에 직접 필요한 1~2개 파일만 열어 수정하세요. `grades/**` 내부 문제 파일은 문항 내용 수정 요청이 아닌 한 열지 마세요.
 > 대형 파일(`js/core/drill-principle.js` 2,189L, `js/data/state.js` 2,104L, `js/core/engine.js` 1,548L, `qa-gallery.html` 1,511L, `js/ui/tab-inapp.js` 1,389L, `js/core/visuals.js` 1,307L)은 전체 읽기 대신 검색·범위 조회를 우선하세요.
@@ -38,7 +38,7 @@
 | 경로 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :--- | :---: |
 | `index.html` | HTML | 모바일 5탭 셸, `#app-root`, `#print-root`, `#modal-root`, 공용 코어 로드 | 운영 중 |
-| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v49'`) | 운영 중 |
+| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v50'`) | 운영 중 |
 | `manifest.webmanifest` | JSON | PWA 웹앱 매니페스트 | 운영 중 |
 | `firestore.rules` | Rules | 멀티 가족(`/families/{familyId}`) 격리 Firestore 보안 규칙 | 운영 중 |
 | `qa-gallery.html` | HTML | 도판·문항 QA 검수 갤러리 (1,511L, 대형 파일 주의) | 운영 중 |
@@ -100,7 +100,7 @@
 
 ### 2.6 학년별 문제 데이터 (`grades/`)
 * **`grades/g1/`**: `visuals-g1.js`, `bank-1-1-u1~u5.js`, `bank-1-1-u2-fix.js`, `bank-1-2-u1~u6.js`, `variants/` (22개)
-* **`grades/g2/`**: `curriculum-g2.js`, `bank-2-1-u1~u6.js`, `bank-2-2-u1~u6.js`, `variants/` (24개)
+* **`grades/g2/`**: `curriculum-g2.js`, `bank-2-1-u1~u6.js`, `bank-2-2-u1~u6.js`, `variants/` (24개) — `2-1` (6단원 43차시 327종: u1 7/56, u2 7/49, u3 10/58, u4 7/56, u5 5/53, u6 7/55) · `2-2` (6단원 45차시 355종: u1 7/69, u2 10/54, u3 7/57, u4 8/60, u5 6/56, u6 7/59) · 총 682종
 * **`grades/g3/`**: 확장 대기 (`variants/.gitkeep`)
 
 ---

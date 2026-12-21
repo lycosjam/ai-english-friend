@@ -297,6 +297,7 @@
         const wrongDay = isAfter ? (day1 + 10) : (day1 - 10);
         const ans = month + '월 ' + ansDay + '일';
         const dirTxt = isAfter ? '뒤' : '전';
+        const dirLabel = '1주일 ' + dirTxt;
         const choices = H.buildConceptChoices(rng, ans, [
           month + '월 ' + wrongDay + '일',
           month + '월 ' + (isAfter ? day1 + 6 : day1 - 6) + '일',
@@ -305,7 +306,7 @@
         return {
           fp: 'u22_4_v2_cwa_' + month + '_' + day1 + '_' + (isAfter ? 'A' : 'B'),
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
-          prompt: H.withJosa(name, '이/가') + ' “1주일은 10일이니까 <b>' + month + '월 ' + day1 + '일</b>의 1주일 ' + dirTxt + '은 <b>' + month + '월 ' + wrongDay + '일</b>이야.”라고 틀리게 말했습니다. 바른 날짜는 언제인가요?',
+          prompt: H.withJosa(name, '이/가') + ' “1주일은 10일이니까 <b>' + month + '월 ' + day1 + '일</b>의 ' + ko.w(dirLabel, '은/는') + ' <b>' + month + '월 ' + wrongDay + '일</b>이야.”라고 틀리게 말했습니다. 바른 날짜는 언제인가요?',
           visual: {
             type: 'mini-calendar',
             month: month, startDow: startDow, daysInMonth: 31,
@@ -319,7 +320,7 @@
             '1주일은 10일이 아니라 7일이에요!',
             day1 + (isAfter ? ' + 7 = ' : ' − 7 = ') + ansDay + '일이에요.'
           ],
-          explanation: '1주일 = 7일이므로 ' + month + '월 ' + day1 + '일의 1주일 ' + dirTxt + '은 ' + ans + '입니다.',
+          explanation: '1주일 = 7일이므로 ' + month + '월 ' + day1 + '일의 ' + ko.w(dirLabel, '은/는') + ' ' + ans + '입니다.',
           parentTip: '달력에서 1주일 뒤는 바로 아래 칸(+7), 1주일 전은 바로 위 칸(−7)임을 짚어 주세요.'
         };
       }

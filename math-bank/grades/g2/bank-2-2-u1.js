@@ -1928,7 +1928,7 @@
         const askCol = rng.pick([1, 2]);
         const grid = [r0.map(String), r1.map(String), r2.map(String)];
         const ans = grid[askRow][askCol];
-        grid[askRow][askCol] = '?';
+        grid[askRow][askCol] = '□';
         return {
           fp: 'u1_ch1000_' + start + '_' + askRow + '_' + askCol,
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l1',
@@ -1998,7 +1998,7 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l2',
           sourceTag: '교과서 원형 · 모형 가르기',
           prompt: '<b>' + ko.w(total, '을/를') + '</b> 1000 모형 <b>' + partK + '개</b>와 100 모형 <b>□개</b>로 나타내려 합니다. □ 안에 알맞은 수를 써넣으세요.',
-          visual: { type: 'formula-card', html: '<b>' + total + ' = 1000 × ' + partK + ' + 100 ×</b> <span class="inline-blank sm"></span>' },
+          visual: { type: 'formula-card', html: '<b>' + total + ' = 1000이 ' + partK + '개, 100이</b> <span class="inline-blank sm"></span> <b>개</b>' },
           inputType: 'keypad',
           answerUnit: '개',
           answer: String(ans),
@@ -2079,7 +2079,7 @@
             title: '읽기 단서',
             clues: [
               '소리로 읽으면 <b>‘' + startWord + '’</b>으로 시작합니다.',
-              '소리로 읽으면 <b>‘' + endWord + '’</b>(으)로 끝납니다.'
+              '소리로 읽으면 <b>‘' + endWord + '’</b>' + ko.j(endWord, '으로/로') + ' 끝납니다.'
             ]
           },
           inputType: 'choice',
@@ -2088,9 +2088,9 @@
           answerDisplay: ans + ' (' + ko.readNumber(ans) + ')',
           hints: [
             '‘' + startWord + '’으로 시작하려면 천의 자리 숫자가 ' + ko.w(th, '이에요/예요') + '!',
-            '‘' + endWord + '’로 끝나려면 일의 자리 숫자가 ' + ko.w(o, '이에요/예요') + '.'
+            '‘' + endWord + '’' + ko.j(endWord, '으로/로') + ' 끝나려면 일의 자리 숫자가 ' + ko.w(o, '이에요/예요') + '.'
           ],
-          explanation: ko.readNumber(ans) + ko.j(ko.readNumber(ans), '은/는') + ' ‘' + startWord + '’으로 시작하고 ‘' + endWord + '’로 끝나는 ' + ko.w(ans, '이에요/예요') + '.',
+          explanation: ko.readNumber(ans) + ko.j(ko.readNumber(ans), '은/는') + ' ‘' + startWord + '’으로 시작하고 ‘' + endWord + '’' + ko.j(endWord, '으로/로') + ' 끝나는 ' + ans + '입니다.',
           parentTip: '소리로 읽은 앞말·끝말을 천의 자리·일의 자리와 연결해 찾는 문제입니다.'
         };
       }

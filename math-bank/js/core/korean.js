@@ -62,12 +62,21 @@
     return { hasBatchim: false, isRieul: false, valid: false };
   }
 
+  const PERSON_NAME_SET = {
+    '지아': true, '수찬': true, '민준': true, '서연': true, '하윤': true, '도윤': true,
+    '재이': true, '시우': true, '연우': true, '세미': true, '혜린': true, '시율': true,
+    '지호': true, '슬기': true
+  };
+
   function josa(val, pair) {
     const info = typeof val === 'number' ? analyzeNumber(val) : analyzeWord(val);
     switch (pair) {
       case '이/가':
-      case '가/이':
+      case '가/이': {
+        const isPerson = typeof val === 'string' && !!PERSON_NAME_SET[String(val).replace(/<[^>]*>/g, '').trim()];
+        if (isPerson) return info.hasBatchim ? '이가' : '가';
         return info.hasBatchim ? '이' : '가';
+      }
       case '이가/가':
       case '가/이가':
         return info.hasBatchim ? '이가' : '가';

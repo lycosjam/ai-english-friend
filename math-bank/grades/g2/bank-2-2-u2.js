@@ -216,7 +216,7 @@
         return {
           fp: 'u2_10_' + a + 'x' + b,
           sourceTag: '교과서 기본',
-          prompt: (isZero ? '0의 곱' : '1단 곱셈구구') + '을 계산해 보세요.',
+          prompt: ko.w(isZero ? '0의 곱' : '1단 곱셈구구', '을/를') + ' 계산해 보세요.',
           visual: { type: 'formula-card', html: '<b>' + a + ' × ' + b + ' =</b> <span class="inline-blank"></span>' },
           inputType: 'keypad',
           answer: String(ans),
@@ -519,6 +519,7 @@
           visual = sc.tbl(a, b);
         }
         const ans = a * b;
+        const unitDisp = sc.unit === 'cm' ? ' cm' : sc.unit;
         const prompt = sc.text(a, b);
         return {
           fp: 'u2_w1_' + a + 'x' + b + '_' + sc.unit + '_' + prompt.slice(0, 8),
@@ -528,14 +529,14 @@
           visual: visual,
           inputType: 'keypad',
           answer: String(ans),
-          answerDisplay: ans + sc.unit,
+          answerDisplay: ans + unitDisp,
           answerUnit: sc.unit,
           hints: [
             '한 개(또는 한 묶음)에 몇 개씩 있는지 찾아보세요: ' + a + '!',
             a + '씩 ' + b + '번이므로 곱셈식은 ' + a + ' × ' + b + '이에요.',
-            a + ' × ' + b + ' = ' + ans + sc.unit + '이에요!'
+            a + ' × ' + b + ' = ' + ans + unitDisp + ko.j(sc.unit, '이에요/예요') + '!'
           ],
-          explanation: a + ' × ' + b + ' = ' + ans + '이므로 ' + ans + sc.unit + '입니다.',
+          explanation: a + ' × ' + b + ' = ' + ans + '이므로 ' + ans + unitDisp + '입니다.',
           parentTip: '익힘책 생활 문장제 유형입니다. 문제에서 한 묶음의 수와 묶음 수를 찾아 곱셈식으로 세워 보세요.'
         };
       }
@@ -1597,8 +1598,8 @@
         const prod = dbl * k;
         const ticks = [0, 1, 2, 3, 4].map(function (i) {
           if (i === 0) return { label: '0' };
-          if (i === 2) return { label: String(base * 2), blank: true, placeholder: '㉠' };
-          if (i === 4) return { label: String(prod), blank: true, placeholder: '㉡', highlight: true };
+          if (i === 2) return { label: '', blank: true, placeholder: '㉠' };
+          if (i === 4) return { label: '', blank: true, placeholder: '㉡', highlight: true };
           return { label: String(i * base) };
         });
         const jumps = [
@@ -1608,9 +1609,9 @@
         const useLine = k === 2;
         const nlTicks = useLine ? ticks : [
           { label: '0' },
-          { label: String(dbl), blank: true, placeholder: '㉠' },
+          { label: '', blank: true, placeholder: '㉠' },
           { label: String(dbl * 2) },
-          { label: String(prod), blank: true, placeholder: '㉡', highlight: true }
+          { label: '', blank: true, placeholder: '㉡', highlight: true }
         ];
         const nlJumps = useLine ? jumps : [
           { fromIdx: 0, toIdx: 1, label: base + '×2' },
@@ -1768,7 +1769,7 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u2-l8',
           sourceTag: '교과서 원형 · 같은 곱 식 쓰기',
           prompt: '<b>' + sc.given + '</b>' + ko.j(sc.given.slice(-1), '과/와') + ' 곱이 같은 <b>다른 곱셈식</b>을 하나 써 보세요. (등호와 답까지 모두 쓰기)',
-          visual: { type: 'formula-card', html: '<b>' + sc.given + ' =</b> <span class="inline-blank wide"></span>' },
+          visual: { type: 'formula-card', html: '<b>' + sc.given + '</b>' },
           inputType: 'equation',
           ops: ['×', '='],
           maxLen: 12,

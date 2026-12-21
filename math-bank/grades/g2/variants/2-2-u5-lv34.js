@@ -144,10 +144,12 @@
       patternType: 'cross-inference',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const a = rng.int(5, 8), b = rng.int(4, 7), c = rng.int(4, 7);
-        const total = a + b + c;
-        const s0 = rng.int(3, 5), s1 = rng.int(3, 6), s2 = rng.int(3, 5);
-        const s3 = total - s0 - s1 - s2;
+        const s0 = rng.int(3, 7), s1 = rng.int(3, 7), s2 = rng.int(3, 7), s3 = rng.int(3, 7);
+        const total = s0 + s1 + s2 + s3;
+        const a = Math.max(3, Math.min(total - 6, Math.floor(total / 3) + rng.int(-1, 1)));
+        const rem = total - a;
+        const b = Math.max(3, Math.min(rem - 3, Math.floor(rem / 2) + rng.int(-1, 1)));
+        const c = total - a - b;
         return {
           fp: 'u22_5_v4_inv_' + a + '_' + b + '_' + c + '_' + s0 + '_' + s1,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l6',
@@ -191,7 +193,7 @@
         const add2 = rng.int(1, 3);
         let finals = [vals[0] + add1, vals[1] + add2, vals[2], vals[3]];
         let sorted = finals.slice().sort(function (x, y) { return y - x; });
-        if (sorted[0] === sorted[1]) {
+        while (sorted[0] === sorted[1]) {
           add1 += 1;
           finals = [vals[0] + add1, vals[1] + add2, vals[2], vals[3]];
           sorted = finals.slice().sort(function (x, y) { return y - x; });

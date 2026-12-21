@@ -289,12 +289,12 @@
       printWeight: 1.4,
       generate: function (rng, ctx) {
         const items = [
-          { text: '칠판 긴 쪽의 길이는 약 3', ans: '3 m', wrong: ['3 cm', '30 m', '300 m'], tip: '칠판은 어른 양팔을 여러 번 벌린 길이이므로 m가 알맞아요.' },
-          { text: '교실 문의 높이는 약 200', ans: '200 cm', wrong: ['200 m', '20 cm', '2 cm'], tip: '2 m = 200 cm이므로 숫자가 200일 때는 cm를 써야 해요!' },
-          { text: '필통의 길이는 약 15', ans: '15 cm', wrong: ['15 m', '150 m', '5 m'], tip: '필통은 손에 들고 다니는 작은 물건이므로 cm가 알맞아요.' },
-          { text: '교실 짧은 쪽의 길이는 약 7', ans: '7 m', wrong: ['7 cm', '70 m', '700 m'], tip: '교실의 폭은 1 m가 여러 번 들어가므로 약 7 m가 알맞아요.' },
-          { text: '새 연필 한 자루의 길이는 약 18', ans: '18 cm', wrong: ['18 m', '180 m', '2 m'], tip: '연필은 손에 쥐는 작은 물건이므로 cm가 알맞아요.' },
-          { text: '버스 한 대의 길이는 약 10', ans: '10 m', wrong: ['10 cm', '100 m', '1 cm'], tip: '버스는 교실 한 칸보다 긴 약 10 m예요.' }
+          { text: '칠판 긴 쪽의 길이는 약 3', ans: '3 m', wrong: ['3 cm', '30 m', '300 m'], tip: '칠판은 어른 양팔을 여러 번 벌린 길이이므로 m가 알맞아요.', exp: '칠판은 어른 양팔을 여러 번 벌린 길이이므로 3 m가 알맞습니다.' },
+          { text: '교실 문의 높이는 약 200', ans: '200 cm', wrong: ['200 m', '20 cm', '2 cm'], tip: '2 m = 200 cm이므로 숫자가 200일 때는 cm를 써야 해요!', exp: '2 m = 200 cm이므로 숫자가 200일 때는 200 cm가 알맞습니다.' },
+          { text: '필통의 길이는 약 15', ans: '15 cm', wrong: ['15 m', '150 m', '5 m'], tip: '필통은 손에 들고 다니는 작은 물건이므로 cm가 알맞아요.', exp: '필통은 손에 들고 다니는 작은 물건이므로 15 cm가 알맞습니다.' },
+          { text: '교실 짧은 쪽의 길이는 약 7', ans: '7 m', wrong: ['7 cm', '70 m', '700 m'], tip: '교실의 폭은 1 m가 여러 번 들어가므로 약 7 m가 알맞아요.', exp: '교실의 폭은 1 m가 여러 번 들어가므로 약 7 m가 알맞습니다.' },
+          { text: '새 연필 한 자루의 길이는 약 18', ans: '18 cm', wrong: ['18 m', '180 m', '2 m'], tip: '연필은 손에 쥐는 작은 물건이므로 cm가 알맞아요.', exp: '연필은 손에 쥐는 작은 물건이므로 18 cm가 알맞습니다.' },
+          { text: '버스 한 대의 길이는 약 10', ans: '10 m', wrong: ['10 cm', '100 m', '1 cm'], tip: '버스는 교실 한 칸보다 긴 약 10 m예요.', exp: '버스는 교실 한 칸보다 길어서 약 10 m가 알맞습니다.' }
         ];
         const it = rng.pick(items);
         return {
@@ -311,7 +311,7 @@
             it.tip,
             '가장 알맞은 길이는 ' + it.ans + '예요!'
           ],
-          explanation: it.tip + ' 따라서 ' + it.ans + '가 알맞습니다.',
+          explanation: it.exp,
           parentTip: '익힘 41쪽 4번의 ‘교실 문 높이 약 200 cm’처럼 숫자 크기에 따라 cm와 m를 구분하게 해 주세요.'
         };
       }
@@ -1020,7 +1020,9 @@
             '단위 길이 순서: 한 뼘 < 한 걸음 < 양팔 벌린 길이',
             '따라서 잰 횟수는 ' + pSpan + '(뼘) > ' + pStep + '(걸음) > ' + pArm + '(양팔) 순이에요!'
           ],
-          explanation: '재는 단위가 짧을수록 횟수가 많아지므로 잰 횟수가 많은 순서는 ' + pSpan + '(한 뼘) → ' + pStep + '(한 걸음) → ' + pArm + '(양팔)입니다.',
+          explanation: askMost
+            ? ('재는 단위가 짧을수록 횟수가 많아지므로 잰 횟수가 많은 순서는 ' + pSpan + '(한 뼘) → ' + pStep + '(한 걸음) → ' + pArm + '(양팔)입니다.')
+            : ('재는 단위가 길수록 횟수가 적어지므로 잰 횟수가 적은 순서는 ' + pArm + '(양팔) → ' + pStep + '(한 걸음) → ' + pSpan + '(한 뼘)입니다.'),
           parentTip: '익힘 49쪽 5번 추론 문항입니다. 단위 크기와 측정 횟수가 반대로 움직인다는 점을 짚어 주세요.'
         };
       }
@@ -1314,13 +1316,13 @@
           inputType: 'keypad',
           answerUnit: 'cm',
           answer: String(total),
-          answerDisplay: total + ' cm (' + fmtLen(total) + ')',
+          answerDisplay: total + ' cm' + (total >= 100 ? ' (' + fmtLen(total) + ')' : ''),
           hints: [
             rulerLen + ' cm 자를 ' + times + '번 이어서 잰 길이를 먼저 구해요.',
             rulerLen + ' cm가 ' + times + '번이면 ' + (rulerLen * times) + ' cm예요.',
             '남은 ' + extra + ' cm를 더하면 ' + (rulerLen * times) + ' + ' + extra + ' = ' + total + ' cm예요!'
           ],
-          explanation: rulerLen + ' cm를 ' + times + '번 재면 ' + (rulerLen * times) + ' cm이고, 남은 ' + extra + ' cm를 더하면 ' + total + ' cm(' + fmtLen(total) + ')입니다.',
+          explanation: rulerLen + ' cm를 ' + times + '번 재면 ' + (rulerLen * times) + ' cm이고, 남은 ' + extra + ' cm를 더하면 ' + total + ' cm' + (total >= 100 ? '(' + fmtLen(total) + ')' : '') + '입니다.',
           parentTip: '짧은 자로 긴 물건을 잴 때 겹치지 않게 표시하고 이어 재는 실제 활동과 연결해 보세요.'
         };
       }
