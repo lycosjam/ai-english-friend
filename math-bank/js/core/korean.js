@@ -77,6 +77,9 @@
       case '은/는':
       case '는/은':
         return info.hasBatchim ? '은' : '는';
+      case '이는/는':
+      case '는/이는':
+        return info.hasBatchim ? '이는' : '는';
       case '과/와':
       case '와/과':
         return info.hasBatchim ? '과' : '와';
@@ -113,6 +116,7 @@
   );
   const COUNTER_UNITS_RE = /(\d+\s*)(장|명|번|칸|권|묶음|컵|병|층|살|원|점|팀|조각|판|짝|줄|개|자루|송이|마리|상자|봉지|접시|그루|군데|대)(은|는|이|가|을|를|과|와)(?=[\s,.?!~)]|$)/g;
   const NUM_JOSA_RE = /(^|[^A-Za-z0-9가-힣])(\d+)(은|는|이|가|을|를|과|와)(?=[\s,.?!~)]|$)/g;
+  const NUM_EURO_RE = /(^|[^A-Za-z0-9가-힣])(\d+)(으로|로)(?=[\s,.?!~)]|$)/g;
   const NUM_RAGO_RE = /(^|[^A-Za-z0-9가-힣])(\d+)(이라고|라고)(?=[\s,.?!~)]|$)/g;
   const SYM_JOSA_RE = /([㉠㉡㉢㉣★▲□△○●])(은|는|이|가|을|를|과|와)(?=[\s,.?!~)]|$)/g;
   const BOLD_JOSA_RE = /(<b(?:\s[^>]*)?>)([^<]{1,44})(<\/b>)(은|는|이|가|을|를|과|와)(?=[\s,.?!~)]|$)/g;
@@ -124,6 +128,7 @@
     if (cur === '은' || cur === '는') return info.hasBatchim ? '은' : '는';
     if (cur === '을' || cur === '를') return info.hasBatchim ? '을' : '를';
     if (cur === '과' || cur === '와') return info.hasBatchim ? '과' : '와';
+    if (cur === '으로' || cur === '로') return (info.hasBatchim && !info.isRieul) ? '으로' : '로';
     if (cur === '이' || cur === '가') {
       if (isPerson && info.hasBatchim && cur === '가') return '이가';
       return info.hasBatchim ? '이' : '가';
@@ -163,6 +168,9 @@
         return numSp + unit + pickCorrectedJosa(jo, analyzeWord(unit), false);
       });
       seg = seg.replace(NUM_JOSA_RE, function (all, pfx, num, jo) {
+        return pfx + num + pickCorrectedJosa(jo, analyzeNumber(Number(num.slice(-1))), false);
+      });
+      seg = seg.replace(NUM_EURO_RE, function (all, pfx, num, jo) {
         return pfx + num + pickCorrectedJosa(jo, analyzeNumber(Number(num.slice(-1))), false);
       });
       seg = seg.replace(NUM_RAGO_RE, function (all, pfx, num, jo) {

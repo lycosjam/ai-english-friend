@@ -97,8 +97,7 @@
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const per = rng.int(2, 5);
-        const groups = rng.int(2, 5);
-        if (per === groups) return null;
+        const groups = rng.pick([2, 3, 4, 5].filter(function (g) { return g !== per; }));
         const it = rng.pick(KINDS);
         const ans = per + '의 ' + groups + '배';
         const choices = H.buildConceptChoices(rng, ans, [

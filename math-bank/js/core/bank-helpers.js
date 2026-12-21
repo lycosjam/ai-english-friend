@@ -51,8 +51,16 @@
     return String(pair || '').split('/')[0];
   }
 
+  const PERSON_NAME_SET = {};
+  NAMES.concat(['지호', '슬기']).forEach(function (nm) { PERSON_NAME_SET[nm] = true; });
+
   function withJosa(word, pair) {
-    return String(word) + josa(word, pair);
+    const w = String(word);
+    if (PERSON_NAME_SET[w]) {
+      if (pair === '이/가' || pair === '가/이') return w + josa(w, '이가/가');
+      if (pair === '은/는' || pair === '는/은') return w + (josa(w, '은/는') === '은' ? '이는' : '는');
+    }
+    return w + josa(word, pair);
   }
 
   function pickName(rng) {

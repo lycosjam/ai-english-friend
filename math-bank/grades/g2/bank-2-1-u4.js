@@ -160,13 +160,13 @@
           fp: 'u21_4_est1_' + it.name,
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l6',
           sourceTag: '교과서 개념',
-          prompt: '<b>' + it.name + '</b>로 가장 알맞게 어림한 것을 고르세요.',
+          prompt: '<b>' + it.name + '</b>' + ko.j(it.name, '으로/로') + ' 가장 알맞게 어림한 것을 고르세요.',
           inputType: 'choice',
           choices: uniqueChoices(rng, it.ans, it.wrong),
           answer: it.ans,
           answerDisplay: it.ans,
-          hints: ['손톱 폭이 약 1 cm, 지우개는 약 5 cm, 풀통은 약 10 cm쯤 된다는 걸 떠올려 보세요!', it.name + '와 가장 비슷한 길이를 골라요.', '가장 알맞은 값은 ' + it.ans + '이에요!'],
-          explanation: it.name + '는 ' + it.ans + ' 정도가 가장 알맞습니다.',
+          hints: ['손톱 폭이 약 1 cm, 지우개는 약 5 cm, 풀통은 약 10 cm쯤 된다는 걸 떠올려 보세요!', ko.w(it.name, '과/와') + ' 가장 비슷한 길이를 골라요.', '가장 알맞은 값은 ' + it.ans + '이에요!'],
+          explanation: ko.w(it.name, '은/는') + ' ' + it.ans + ' 정도가 가장 알맞습니다.',
           parentTip: '‘약 1 cm = 손톱 폭, 약 5 cm = 지우개, 약 10 cm = 풀통’을 기준으로 기억하면 어림하기가 쉬워집니다.'
         };
       }

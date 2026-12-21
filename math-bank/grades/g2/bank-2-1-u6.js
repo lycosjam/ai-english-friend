@@ -1232,6 +1232,8 @@
           { n: 24, exprs: ['3 × 8', '4 × 6', '6 × 4', '8 × 3'], cnt: 4 }
         ];
         const it = rng.pick(cases);
+        const lastExpr = it.exprs[it.exprs.length - 1];
+        const lastDigit = Number(String(lastExpr).match(/\d+$/)[0]);
         return {
           fp: 'u21_6_ways_' + it.n,
           lessonId: (ctx && ctx.lessonId) || '2-1-u6-l7',
@@ -1242,7 +1244,7 @@
           answer: String(it.cnt),
           answerDisplay: it.cnt + '가지 (' + it.exprs.join(', ') + ')',
           hints: ['앞 수가 2일 때, 3일 때, 4일 때... 차례로 찾아보세요!', it.exprs.join(', ') + '를 찾을 수 있어요!', '모두 ' + it.cnt + '가지예요!'],
-          explanation: '곱이 ' + it.n + '이 되는 식은 ' + it.exprs.join(', ') + '로 모두 ' + it.cnt + '가지입니다.',
+          explanation: '곱이 ' + it.n + '이 되는 식은 ' + it.exprs.join(', ') + ko.j(lastDigit, '으로/로') + ' 모두 ' + it.cnt + '가지입니다.',
           parentTip: '앞 수를 작은 수부터 차례대로 대입해 빠뜨리지 않고 모두 찾는 체계적 세기 훈련입니다.'
         };
       }

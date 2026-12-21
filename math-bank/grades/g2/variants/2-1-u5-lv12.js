@@ -7,6 +7,7 @@
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
 
   function toTally(n) {
     const groups = Math.floor(n / 5);
@@ -317,7 +318,7 @@
         return {
           fp: 'u21_5_v2_wbx_' + srcIdx + '_' + destIdx + '_' + wrongItem,
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l2',
-          prompt: '물건을 종류별로 정리했는데 <b>' + set[srcIdx].box + '</b>에 잘못 들어간 물건이 1개 있습니다. 이 물건은 어느 상자로 옮겨야 하나요?',
+          prompt: '물건을 종류별로 정리했는데 <b>' + set[srcIdx].box + '</b>에 잘못 들어간 물건이 1개 있습니다. 이 물건은 어느 곳으로 옮겨야 하나요?',
           visual: {
             type: 'clue-box',
             title: '상자별 정리 상태',
@@ -374,7 +375,7 @@
             '||||| 한 묶음은 5개예요! 표시와 표에 적은 수를 항목별로 비교해 보세요.',
             ans + '의 표시는 ' + trueVals[errIdx] + '개인데 표에는 ' + shownVals[errIdx] + '개로 적혀 있어요!'
           ],
-          explanation: ans + '는 ' + toTally(trueVals[errIdx]) + '(' + trueVals[errIdx] + '개)이므로 ' + shownVals[errIdx] + '개라고 적은 것이 잘못되었습니다.',
+          explanation: ko.w(ans, '은/는') + ' ' + toTally(trueVals[errIdx]) + '(' + trueVals[errIdx] + '개)이므로 ' + shownVals[errIdx] + '개라고 적은 것이 잘못되었습니다.',
           parentTip: '5개씩 묶음 표시를 보고 정확한 숫자로 바꾸어 적는지 확인해 주세요.'
         };
       }

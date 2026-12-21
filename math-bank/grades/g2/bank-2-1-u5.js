@@ -7,6 +7,7 @@
 (function (global) {
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
+  const ko = MathBank.ko;
 
   const COLORS = [
     { id: 'red', hex: '#EF4444', name: '빨강' },
@@ -448,7 +449,7 @@
             wrong: ['색깔에 따라', '크기에 따라', '물에 사는 것과 땅에 사는 것']
           },
           {
-            clues: ['첫째 모둠: 자전거, 자동차, 버스', '둘째 모둠: 배, 비행기, 열기구'],
+            clues: ['첫째 모둠: 자전거, 자동차, 버스', '둘째 모둠: 배, 잠수함, 열기구'],
             ans: '바퀴가 있는 것과 없는 것',
             wrong: ['색깔에 따라', '모양에 따라', '크기에 따라']
           },
@@ -470,7 +471,7 @@
           answer: it.ans,
           answerDisplay: it.ans,
           hints: ['첫째 모둠의 공통점과 둘째 모둠의 공통점을 찾아보세요.', '두 모둠이 딱 갈라지는 분명한 특징이 있어요!', '정답은 ‘' + it.ans + '’이에요!'],
-          explanation: '두 모둠의 공통점을 비교하면 ‘' + it.ans + '’ 분류했음을 알 수 있습니다.',
+          explanation: '두 모둠의 공통점을 비교하면 ' + ko.w('‘' + it.ans + '’', '으로/로') + ' 분류했음을 알 수 있습니다.',
           parentTip: '이미 분류된 결과를 보고 거꾸로 분류 기준을 찾아내는 익힘책 핵심 유형입니다.'
         };
       }
@@ -528,7 +529,7 @@
             type: 'data-table',
             title: '색깔에 따라 분류한 블록',
             rowHead: '색깔', valHead: '개수(개)',
-            cols: names.map(function (lb, i) { return { label: lb, val: i === hide ? '?' : vals[i] }; }),
+            cols: names.map(function (lb, i) { return { label: lb, val: i === hide ? '□' : vals[i] }; }),
             totalVal: total
           },
           inputType: 'keypad',
@@ -754,7 +755,7 @@
             '‘예쁜, 멋진, 좋아하는, 비싼’처럼 사람마다 기준이 다른 말은 안 돼요!',
             '두 가지 모두 분명하게 나눌 수 있는 짝은 ‘' + it.ans + '’이에요!'
           ],
-          explanation: it.target + '의 올바른 분류 기준 2가지는 ‘' + it.ans + '’입니다.',
+          explanation: it.target + '에서 알맞은 분류 기준 2가지는 ‘' + it.ans + '’입니다.',
           parentTip: '교과서 120쪽·익힘 68~69쪽처럼 한 대상에 대해 서로 다른 객관적 기준 2가지를 찾는 연습입니다.'
         };
       }
@@ -834,7 +835,7 @@
           sourceTag: '교과서 개념',
           prompt: askTotal
             ? ('5개씩 묶어 세면서 표시한 ' + th.head + ' 표입니다. 분류한 물건은 <b>모두 몇 개</b>인가요?')
-            : ('5개씩 묶어 세면서 표시한 ' + th.head + ' 표입니다. <b>' + th.labels[tIdx] + '</b>는 모두 몇 개인가요?'),
+            : ('5개씩 묶어 세면서 표시한 ' + th.head + ' 표입니다. <b>' + th.labels[tIdx] + '</b>' + ko.j(th.labels[tIdx], '은/는') + ' 모두 몇 개인가요?'),
           visual: {
             type: 'info-table',
             headers: [th.head, '세면서 표시하기 (||||| = 5개)'],
@@ -848,11 +849,11 @@
             '||||| 한 묶음은 5개예요! 묶음 수만큼 5씩 세고 남은 막대를 더해요.',
             askTotal
               ? (th.labels.map(function (lb, i) { return lb + ' ' + vals[i] + '개'; }).join(', ') + '이므로 모두 더해요!')
-              : (th.labels[tIdx] + '는 ' + Math.floor(vals[tIdx] / 5) * 5 + ' + ' + (vals[tIdx] % 5) + ' = ' + vals[tIdx] + '개예요!')
+              : (ko.w(th.labels[tIdx], '은/는') + ' ' + Math.floor(vals[tIdx] / 5) * 5 + ' + ' + (vals[tIdx] % 5) + ' = ' + vals[tIdx] + '개예요!')
           ],
           explanation: askTotal
             ? (vals.join(' + ') + ' = ' + total + th.unit + '입니다.')
-            : (th.labels[tIdx] + '는 ' + toTally(vals[tIdx]) + '이므로 ' + vals[tIdx] + th.unit + '입니다.'),
+            : (ko.w(th.labels[tIdx], '은/는') + ' ' + toTally(vals[tIdx]) + '이므로 ' + vals[tIdx] + th.unit + '입니다.'),
           parentTip: '교과서 128쪽 2번처럼 5개 묶음(|||||)으로 빠르게 세는 연습을 해 주세요.'
         };
       }
@@ -869,6 +870,7 @@
             title: '우리 반 우산 종류',
             rowHead: '우산',
             valHead: '개수(개)',
+            unit: '개',
             labels: ['긴 우산', '접는 우산', '어린이 우산'],
             prompt: '우리 반 우산의 종류를 분류한 표입니다. 우산꽂이 칸을 <b>가장 많이 만들어야 하는 우산</b>은 무엇인가요?',
             extra: '모두 같게 만든다'
@@ -877,6 +879,7 @@
             title: '자주 쓰는 필기구',
             rowHead: '필기구',
             valHead: '개수(개)',
+            unit: '개',
             labels: ['연필', '색연필', '사인펜', '크레파스'],
             prompt: '학생들이 자주 쓰는 필기구를 분류한 표입니다. 문방구에서 <b>가장 많이 준비해 두면 좋은 필기구</b>는 무엇인가요?',
             extra: null
@@ -885,6 +888,7 @@
             title: '좋아하는 과일',
             rowHead: '과일',
             valHead: '학생 수(명)',
+            unit: '명',
             labels: ['사과', '바나나', '귤', '포도'],
             prompt: '좋아하는 과일을 분류한 표입니다. 학급 잔치 간식으로 <b>가장 많이 준비해야 할 과일</b>은 무엇인가요?',
             extra: null
@@ -912,12 +916,12 @@
           inputType: 'choice',
           choices: rng.shuffle(choiceList),
           answer: ans,
-          answerDisplay: ans + ' (' + maxVal + ')',
+          answerDisplay: ans + ' (' + maxVal + sc.unit + ')',
           hints: [
             '분류 결과에서 숫자가 가장 큰 항목을 찾으면 가장 많이 준비해야 할 물건을 알 수 있어요!',
             '가장 큰 숫자는 ' + maxVal + '이므로 정답은 ' + ans + '이에요!'
           ],
-          explanation: ans + '이 ' + maxVal + '로 가장 많으므로 ' + ans + '을 가장 많이 준비해야 합니다.',
+          explanation: ko.w(ans, '이/가') + ' ' + ko.w(maxVal + sc.unit, '으로/로') + ' 가장 많으므로 ' + ko.w(ans, '을/를') + ' 가장 많이 준비해야 합니다.',
           parentTip: '익힘 74~75쪽처럼 분류표를 읽고 실생활에 필요한 결정을 내리는 연습입니다.'
         };
       }

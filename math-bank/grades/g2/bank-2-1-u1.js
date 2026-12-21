@@ -84,7 +84,7 @@
             prompt: '<b>1씩</b> 이어 세었습니다. □ 안에 알맞은 수를 써넣으세요.',
             visual: {
               type: 'skip-train',
-              items: seq.map(function (v, i) { return i === bIdx ? { val: '?', blank: true } : { val: String(v) }; })
+              items: seq.map(function (v, i) { return i === bIdx ? { val: '□', blank: true } : { val: String(v) }; })
             },
             inputType: 'keypad',
             answer: String(ans),
@@ -106,7 +106,7 @@
             prompt: '<b>10씩</b> 뛰어 세었습니다. □ 안에 알맞은 수를 써넣으세요.',
             visual: {
               type: 'skip-train',
-              items: seq.map(function (v, i) { return i === bIdx ? { val: '?', blank: true } : { val: String(v) }; })
+              items: seq.map(function (v, i) { return i === bIdx ? { val: '□', blank: true } : { val: String(v) }; })
             },
             inputType: 'keypad',
             answer: String(ans),
@@ -123,7 +123,7 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l1',
           sourceTag: '교과서 개념',
           prompt: '<b>100</b>보다 <b>' + gap + '만큼 더 작은 수</b>는 얼마인가요?',
-          visual: { type: 'formula-card', html: '<b>' + ans + ' + ' + gap + ' = 100</b>'.replace(String(ans), '<span class="inline-blank"></span>') },
+          visual: { type: 'formula-card', html: '<span class="inline-blank"></span> <b>+ ' + gap + ' = 100</b>' },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -273,7 +273,7 @@
             '비어 있는 자리는 0을 꼭 써 넣어요!',
             '정답은 ' + ans + '이에요!'
           ],
-          explanation: word + '을 숫자로 쓰면 ' + ans + '입니다.',
+          explanation: ko.w(word, '을/를') + ' 숫자로 쓰면 ' + ans + '입니다.',
           parentTip: '한글로 읽은 수를 숫자로 쓸 때 0이 들어가는 자리를 빠뜨리지 않도록 확인해 주세요.'
         };
       }
@@ -332,7 +332,7 @@
           prompt: '<b>' + step + '씩</b> 뛰어 세었습니다. □ 안에 알맞은 수를 써넣으세요.',
           visual: {
             type: 'skip-train',
-            items: seq.map(function (v, i) { return i === bIdx ? { val: '?', blank: true } : { val: String(v) }; })
+            items: seq.map(function (v, i) { return i === bIdx ? { val: '□', blank: true } : { val: String(v) }; })
           },
           inputType: 'keypad',
           answer: String(ans),
@@ -364,7 +364,7 @@
                 { val: '997' },
                 { val: '998' },
                 { val: '999', hi: true },
-                { val: '?', blank: true }
+                { val: '□', blank: true }
               ]
             },
             inputType: 'keypad',
@@ -678,7 +678,7 @@
           prompt: '규칙에 따라 뛰어 세었습니다. <b>□</b> 안에 알맞은 수를 구해 보세요.',
           visual: {
             type: 'skip-train',
-            items: seq.map(function (v, i) { return i === bIdx ? { val: '?', blank: true } : { val: String(v) }; })
+            items: seq.map(function (v, i) { return i === bIdx ? { val: '□', blank: true } : { val: String(v) }; })
           },
           inputType: 'keypad',
           answer: String(ans),
@@ -741,7 +741,7 @@
           prompt: '<b>' + step + '씩 거꾸로</b> 뛰어 세었습니다. <b>□</b> 안에 알맞은 수를 구해 보세요.',
           visual: {
             type: 'skip-train',
-            items: seq.map(function (v, i) { return i === bIdx ? { val: '?', blank: true } : { val: String(v) }; })
+            items: seq.map(function (v, i) { return i === bIdx ? { val: '□', blank: true } : { val: String(v) }; })
           },
           inputType: 'keypad',
           answer: String(ans),
@@ -1121,8 +1121,7 @@
           { label: String(target), highlight: true }
         ];
         const nlJumps = [
-          { fromIdx: 0, toIdx: 1, label: '+10' },
-          { fromIdx: 1, toIdx: 3, label: '?번' }
+          { fromIdx: 0, toIdx: 3, label: '?번' }
         ];
         return {
           fp: 'u21_1_skjmp_' + start + '_' + jumps,
@@ -1378,9 +1377,9 @@
         const target = rng.pick([400, 500, 600, 700]);
         const dBest = rng.int(2, 5);
         const best = rng.bool() ? (target - dBest) : (target + dBest);
-        const w1 = target + rng.pick([10, 12, 15]);
-        const w2 = target - 20;
-        const w3 = target + 30;
+        const w1 = target + rng.pick([10, 12, 14]);
+        const w2 = target - rng.pick([12, 15, 18]);
+        const w3 = target + rng.pick([17, 19, 20]);
         const ch = uniqueChoices(rng, String(best), [String(w1), String(w2), String(w3)]);
         const ticks = [
           { label: String(target - 20) },

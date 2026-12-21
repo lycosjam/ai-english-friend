@@ -944,7 +944,7 @@
               const hasEq = plainV.indexOf('=') !== -1;
               const hasBlank = /□|\?|inline-blank|blank/i.test(rawJson);
               const ansStr = stripHtml(Array.isArray(q.answer) ? q.answer.join(' ') : String(q.answer == null ? '' : q.answer)).trim();
-              if (hasEq && !hasBlank && ansStr) {
+              if (hasEq && !hasBlank && ansStr && plainV.indexOf('○') === -1 && !/^[+−\-×*÷/]$/.test(ansStr)) {
                 let exposed = false;
                 if (/^\d+(?:\.\d+)?$/.test(ansStr)) {
                   const re = new RegExp('(^|[^\\d.])' + ansStr.replace(/\./g, '\\.') + '([^\\d.]|$)');
@@ -1239,8 +1239,12 @@
             if (!errorSampleQ && q) errorSampleQ = q;
           }
           if (q) {
-            const bKey = ((q.visual && q.visual.type) || 'no-vis') + '|' + stripHtml(q.prompt || '').replace(/\d+/g, '#');
-            if (!branchSeen.has(bKey) && branchSamples.length < 8) {
+            const normPrompt = stripHtml(String(q.prompt || '').replace(/<u\b[^>]*>[\s\S]*?<\/u>/gi, '[밑줄:#]'))
+              .replace(/(지아|수찬|민준|서연|하윤|도윤|재이|시우|연우|세미|혜린|시율|지호|슬기)(이가|이는|은|는|이|가|을|를|과|와|의)?/g, '@이름')
+              .replace(/[일이삼사오육칠팔구]?[천백십][일이삼사오육칠팔구천백십]*/g, '#한글수')
+              .replace(/\d+/g, '#');
+            const bKey = ((q.visual && q.visual.type) || 'no-vis') + '|' + normPrompt;
+            if (!branchSeen.has(bKey) && branchSamples.length < 6) {
               branchSeen.add(bKey);
               branchSamples.push(q);
             }

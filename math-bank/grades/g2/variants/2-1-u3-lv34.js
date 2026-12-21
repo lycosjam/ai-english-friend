@@ -7,6 +7,7 @@
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
 
   MathBank.helpers.registerVariants('2-1-u3', [
     /* ==================== Lv.3 응용변형 (3종) ==================== */
@@ -94,7 +95,7 @@
             i1.name + '는 ' + i1.price + '원, ' + i2.name + '는 ' + i2.price + '원이에요.',
             i1.price + ' + ' + i2.price + ' = ' + ans + '원이에요.'
           ],
-          explanation: i1.name + '(' + i1.price + '원)과 ' + i2.name + '(' + i2.price + '원)을 더하면 ' + i1.price + ' + ' + i2.price + ' = ' + ans + '원입니다.',
+          explanation: i1.name + '(' + i1.price + '원)' + ko.j(i1.name, '과/와') + ' ' + i2.name + '(' + i2.price + '원)' + ko.j(i2.name, '을/를') + ' 더하면 ' + i1.price + ' + ' + i2.price + ' = ' + ans + '원입니다.',
           parentTip: '필요 없는 물건 가격을 걸러 내고, 합이 100을 넘을 때 백의 자리 올림까지 정확히 계산하게 해 주세요.'
         };
       }

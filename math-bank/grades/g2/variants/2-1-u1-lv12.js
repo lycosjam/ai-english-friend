@@ -7,6 +7,7 @@
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
 
   const DKO = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
   function read3D(n) {
@@ -36,7 +37,7 @@
         if (v2 === v1) v2 += 10;
         const bigger = v1 > v2 ? '가' : '나';
         const other = bigger === '가' ? '나' : '가';
-        const choices = H.buildConceptChoices(rng, bigger, [other, '둘 다 같다', '알 수 없다']);
+        const choices = H.buildConceptChoices(rng, bigger, [other, '두 수가 같다', '알 수 없다']);
         return {
           fp: 'u21_1_v1_bc_' + v1 + '_' + v2,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
@@ -125,9 +126,9 @@
           hints: [
             '100 모형은 ' + h + '개, 10 모형은 0개, 1 모형은 ' + o + '개예요.',
             '십의 자리가 비어 있을 때는 0을 꼭 써서 자리를 지켜야 해요!',
-            '따라서 ' + ans + '으로 써야 해요.'
+            '따라서 ' + ko.w(ans, '으로/로') + ' 써야 해요.'
           ],
-          explanation: word + '은 십의 자리가 0이므로 ' + ans + '으로 씁니다.',
+          explanation: ko.w(word, '은/는') + ' 십의 자리가 0이므로 ' + ko.w(ans, '으로/로') + ' 씁니다.',
           parentTip: '"삼백오"를 35나 350처럼 쓰는 대표 오개념입니다. 빈 자리에 0을 채우는 습관을 길러 주세요.'
         };
       }
@@ -211,7 +212,7 @@
               { val: String(seq[0]) },
               { val: String(seq[1]) },
               { val: String(seq[2]), hi: true },
-              { val: '?' }
+              { val: '?', blank: true }
             ]
           },
           inputType: 'choice',
@@ -342,7 +343,7 @@
             '나는 ' + stepB + '씩 커지고 있어요.',
             '두 규칙이 ' + (same ? '서로 같아요!' : '서로 달라요!')
           ],
-          explanation: '가는 ' + stepA + '씩, 나는 ' + stepB + '씩 뛰어 세었으므로 두 규칙은 ' + ans + '입니다.',
+          explanation: '가는 ' + stepA + '씩, 나는 ' + stepB + '씩 뛰어 세었으므로 두 규칙은 ' + (same ? '같습니다.' : '다릅니다.'),
           parentTip: '표현 방식(기차 vs 수직선)이 달라도 이웃한 두 수의 차이를 비교해 규칙을 찾게 해 주세요.'
         };
       }

@@ -6,6 +6,7 @@
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
 
   MathBank.helpers.registerVariants('2-1-u3', [
     /* ==================== Lv.1 기본변형 (4종) ==================== */
@@ -219,7 +220,7 @@
         return {
           fp: 'u21_3_v2_zo_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
-          prompt: H.withJosa(name, '이/가') + ' 일의 자리에서 0 − ' + b1 + '을 ' + b1 + '로 잘못 계산해 <b>' + wrongZero + '</b>이라고 틀렸습니다. 바른 답은 얼마인가요?',
+          prompt: H.withJosa(name, '이/가') + ' 일의 자리에서 0 − ' + ko.w(b1, '을/를') + ' ' + ko.w(b1, '으로/로') + ' 잘못 계산해 <b>' + wrongZero + '</b>이라고 틀렸습니다. 바른 답은 얼마인가요?',
           visual: {
             type: 'vertical-calc-work',
             label: name + '의 풀이',

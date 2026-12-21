@@ -100,15 +100,14 @@
         const h = rng.int(3, 7);
         const low = h * 100 + 30;
         const high = h * 100 + 70;
-        const otherH = rng.pick([h - 1, h + 1]);
-        const otherH2 = h === 3 ? 8 : 2;
-        const t = rng.int(4, 6);
-        const o = rng.int(1, 9);
+        const t = rng.pick([4, 5, 6].filter(function (x) { return x !== h; }));
+        const otherH = rng.pick([h - 1, h + 1].filter(function (x) { return x !== t; }));
+        const o = rng.pick([1, 2, 8, 9].filter(function (x) { return x !== h && x !== t && x !== otherH; }));
         const cards = rng.shuffle([h, t, o, otherH]);
         const ans = h * 100 + t * 10 + o;
         const d1 = otherH * 100 + t * 10 + o;
-        const d2 = h * 100 + (t < 5 ? 1 : 9) * 10 + o;
-        const d3 = otherH2 * 100 + t * 10 + o;
+        const d2 = h * 100 + o * 10 + t;
+        const d3 = o * 100 + h * 10 + t;
         const choices = H.buildConceptChoices(rng, String(ans), [String(d1), String(d2), String(d3)]);
         return {
           fp: 'u21_1_v3_icm_' + low + '_' + ans,
@@ -159,7 +158,7 @@
             clues: [
               '일의 자리 숫자는 <b>' + o + '</b>입니다.',
               '백의 자리 숫자와 십의 자리 숫자의 합은 <b>' + sumHint + '</b>입니다.',
-              '두 자리 숫자의 차는 <b>1</b>이고, 백의 자리와 십의 자리를 바꾸면 10씩 <b>9번(90)</b> 더 ' + (bigger ? '커집니다' : '작아집니다') + '.'
+              '그 두 숫자의 차는 <b>1</b>이고, 백의 자리와 십의 자리를 바꾸면 10씩 <b>9번(90)</b> 더 ' + (bigger ? '커집니다' : '작아집니다') + '.'
             ]
           },
           inputType: 'keypad',
@@ -211,12 +210,13 @@
         }
         valid.sort(function (a, b) { return a - b; });
         const ans = valid.length;
+        const shownCards = rng.shuffle(cards.slice());
         return {
           fp: 'u21_1_v4_crc_' + cards.join('') + '_' + bound + '_' + (askBigger ? 'G' : 'L'),
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
           needsFormulaLine: false,
-          prompt: '수 카드 3장 <b>[' + cards.join(', ') + ']</b>을 한 번씩만 사용하여 만들 수 있는 세 자리 수 중 <b>' + bound + '보다 ' + (askBigger ? '큰' : '작은') + ' 수</b>는 모두 몇 개일까요?',
-          visual: { type: 'digit-cards', cards: rng.shuffle(cards.slice()) },
+          prompt: '수 카드 3장 <b>[' + shownCards.join(', ') + ']</b>을 한 번씩만 사용하여 만들 수 있는 세 자리 수 중 <b>' + bound + '보다 ' + (askBigger ? '큰' : '작은') + ' 수</b>는 모두 몇 개일까요?',
+          visual: { type: 'digit-cards', cards: shownCards },
           inputType: 'keypad',
           answerUnit: '개',
           answer: String(ans),

@@ -7,6 +7,7 @@
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
 
   MathBank.helpers.registerVariants('2-1-u4', [
     /* ==================== Lv.1 기본변형 (4종) ==================== */
@@ -55,7 +56,7 @@
         const endVal = rng.int(5, 9);
         const choices = H.buildConceptChoices(
           rng,
-          '자의 맨 끝이 아니라 눈금 0에 맞추지 않아서',
+          '자의 눈금 0이 아니라 맨 끝에 맞추어서',
           ['자의 색깔이 노란색이어서', '오른쪽 끝 눈금이 ' + endVal + '이어서', '연필이 너무 길어서']
         );
         return {
@@ -65,8 +66,8 @@
           visual: { type: 'ruler-error', mode: 'edge-zero', minVal: 0, maxVal: 11, startVal: 0, endVal: endVal, objShape: 'pencil', objLabel: '연필' },
           inputType: 'choice',
           choices: choices,
-          answer: '자의 맨 끝이 아니라 눈금 0에 맞추지 않아서',
-          answerDisplay: '자의 맨 끝이 아니라 눈금 0에 맞추지 않아서',
+          answer: '자의 눈금 0이 아니라 맨 끝에 맞추어서',
+          answerDisplay: '자의 눈금 0이 아니라 맨 끝에 맞추어서',
           hints: [
             '연필의 왼쪽 끝이 어디에 놓여 있는지 빨간 점선을 따라 보세요.',
             '눈금 0이 아니라 자의 맨 왼쪽 플라스틱 끝에 맞춰져 있어요!',
@@ -212,13 +213,13 @@
         const ans = unitName + ' 사이에 빈틈이 없고 겹치지 않게 일직선으로 놓는다';
         const choices = H.buildConceptChoices(rng, ans, [
           unitName + ' 사이에 넓은 빈틈을 두고 놓는다',
-          unitName + '을 서로 겹쳐서 놓는다',
-          '크기가 다른 ' + unitName + '을 섞어서 놓는다'
+          ko.w(unitName, '을/를') + ' 서로 겹쳐서 놓는다',
+          '크기가 다른 ' + ko.w(unitName, '을/를') + ' 섞어서 놓는다'
         ]);
         return {
           fp: 'u21_4_v2_ug_' + unitName,
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l2',
-          prompt: unitName + '으로 공책의 길이를 바르게 재는 방법을 고르세요.',
+          prompt: ko.w(unitName, '으로/로') + ' 공책의 길이를 바르게 재는 방법을 고르세요.',
           visual: { type: 'clip-measure', count: 5, unitName: unitName, objLabel: '공책' },
           inputType: 'choice',
           choices: choices,
@@ -229,7 +230,7 @@
             '사이에 틈이 벌어지거나 서로 겹치면 개수가 달라져요.',
             '빈틈없이, 겹치지 않게, 일직선으로 놓아야 해요.'
           ],
-          explanation: '같은 크기의 ' + unitName + '을 빈틈이나 겹침 없이 일직선으로 이어 놓아야 정확히 잴 수 있습니다.',
+          explanation: '같은 크기의 ' + ko.w(unitName, '을/를') + ' 빈틈이나 겹침 없이 일직선으로 이어 놓아야 정확히 잴 수 있습니다.',
           parentTip: '임의 단위로 잴 때의 3원칙(같은 크기, 빈틈없이, 겹침 없이)을 함께 확인해 주세요.'
         };
       }
