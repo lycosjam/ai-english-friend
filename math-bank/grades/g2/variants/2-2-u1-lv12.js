@@ -6,6 +6,7 @@
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
 
   const DKO = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
   function read4D(n) {
@@ -33,7 +34,7 @@
     /* ==================== Lv.1 기본변형 (4종) ==================== */
     {
       id: 'u22_1_v1_repr_bill_to_b10',
-      lessonIds: ['2-2-u1-l2', '2-2-u1-l3'],
+      lessonIds: ['2-2-u1-l3', '2-2-u1-l6'],
       level: 1,
       patternType: 'repr-switch',
       layoutWidth: 'full',
@@ -45,7 +46,7 @@
         if (v2 === v1) v2 += 100;
         const bigger = v1 > v2 ? '가' : '나';
         const other = bigger === '가' ? '나' : '가';
-        const choices = H.buildConceptChoices(rng, bigger, [other, '둘 다 같다', '알 수 없다']);
+        const choices = H.buildConceptChoices(rng, bigger, [other, '두 수가 같다', '알 수 없다']);
         return {
           fp: 'u22_1_v1_bb_' + v1 + '_' + v2,
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l3',
@@ -75,7 +76,7 @@
     },
     {
       id: 'u22_1_v1_misc_mid_zero_4d',
-      lessonIds: ['2-2-u1-l2', '2-2-u1-l3'],
+      lessonIds: ['2-2-u1-l3', '2-2-u1-l7'],
       level: 1,
       misconception: true,
       misconceptionCode: 'MID_ZERO_OMIT_4D',
@@ -91,11 +92,10 @@
         const wrongDrop = th * 100 + t * 10 + o;
         const wrongSwap = t !== o ? (th * 1000 + o * 10 + t) : (th * 1000 + t * 100 + o * 10);
         const choices = H.buildConceptChoices(rng, String(ans), [String(wrongDrop), String(wrongSwap), String(th * 1000 + t * 100 + o)]);
-        const jRago = [2, 4, 5, 9].indexOf(o) !== -1 ? '라고' : '이라고';
         return {
           fp: 'u22_1_v1_mz4_' + ans,
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l3',
-          prompt: H.withJosa(name, '이/가') + ' <b>"' + word + '"</b>' + numJosa(ans, '을/를') + ' 숫자로 <b>' + wrongDrop + '</b>' + jRago + ' 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
+          prompt: H.withJosa(name, '이/가') + ' <b>"' + word + '"</b>' + ko.j(word, '을/를') + ' 숫자로 <b>' + wrongDrop + '</b>' + ko.j(wrongDrop, '이라고/라고') + ' 잘못 썼습니다. 바르게 쓴 수는 어느 것인가요?',
           visual: { type: 'base10-4digit', th: th, h: 0, t: t, o: o, fullWidth: true },
           inputType: 'choice',
           choices: choices,
@@ -104,9 +104,9 @@
           hints: [
             '천 모형 ' + th + '개, 백 모형 0개, 십 모형 ' + t + '개, 일 모형 ' + o + '개예요.',
             '백의 자리가 비어 있으므로 0을 꼭 써야 네 자리 수가 돼요!',
-            '따라서 ' + ans + '으로 써야 해요.'
+            '따라서 ' + ko.w(ans, '으로/로') + ' 써야 해요.'
           ],
-          explanation: word + numJosa(ans, '은/는') + ' 백의 자리가 0이므로 ' + ans + '으로 씁니다.',
+          explanation: ko.w(word, '은/는') + ' 백의 자리가 0이므로 ' + ko.w(ans, '으로/로') + ' 씁니다.',
           parentTip: '"칠천오십칠"에서 백의 자리 0을 빠뜨려 757로 쓰는 실수가 매우 흔합니다.'
         };
       }
@@ -151,7 +151,7 @@
     /* ==================== Lv.2 유형변형 (4종) ==================== */
     {
       id: 'u22_1_v2_misc_regroup_hundreds',
-      lessonIds: ['2-2-u1-l2', '2-2-u1-l3'],
+      lessonIds: ['2-2-u1-l3', '2-2-u1-l7'],
       level: 2,
       misconception: true,
       misconceptionCode: 'REGROUP_HUNDREDS_4D',
@@ -178,7 +178,7 @@
           hints: [
             '100 모형 ' + h + '개 중 10개는 1000 모형 1개로 바꿀 수 있어요!',
             '그러면 1000 모형은 ' + (th + 1) + '개, 100 모형은 ' + (h - 10) + '개가 돼요.',
-            '모두 합하면 ' + ans + '이에요.'
+            '모두 합하면 ' + ko.w(ans, '이에요/예요') + '.'
           ],
           explanation: '100 모형 ' + h + '개는 1000 모형 1개와 100 모형 ' + (h - 10) + '개이므로 전체 수는 ' + ans + '입니다.',
           parentTip: '100 모형이 10개 넘을 때 1000 모형으로 재묶음하는 연습이 네 자리 수 이해의 핵심입니다.'
@@ -201,11 +201,10 @@
         const wrong0 = '0' + others[0] + others[1] + others[2];
         const wrongSwap = others[0] * 1000 + others[1] * 100 + others[2];
         const choices = H.buildConceptChoices(rng, String(ans), [wrong0, String(wrongSwap), String(others[0] * 1000 + others[2] * 10 + others[1])]);
-        const jRago = [2, 4, 5, 9].indexOf(others[2]) !== -1 ? '라고' : '이라고';
         return {
           fp: 'u22_1_v2_zc4_' + others.join(''),
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l6',
-          prompt: H.withJosa(name, '이/가') + ' 수 카드 4장으로 가장 작은 네 자리 수를 <b>' + wrong0 + '</b>' + jRago + ' 적어 틀렸습니다. 만들 수 있는 <b>가장 작은 네 자리 수</b>는 얼마인가요?',
+          prompt: H.withJosa(name, '이/가') + ' 수 카드 4장으로 가장 작은 네 자리 수를 <b>' + wrong0 + '</b>' + ko.j(others[2], '이라고/라고') + ' 적어 틀렸습니다. 만들 수 있는 <b>가장 작은 네 자리 수</b>는 얼마인가요?',
           visual: { type: 'digit-cards', cards: cards },
           inputType: 'choice',
           choices: choices,
@@ -213,10 +212,10 @@
           answerDisplay: String(ans),
           hints: [
             '네 자리 수의 천의 자리에는 0이 올 수 없어요!',
-            '0을 제외한 가장 작은 숫자 ' + others[0] + numJosa(others[0], '을/를') + ' 천의 자리에 놓아요.',
-            '남은 0, ' + others[1] + ', ' + others[2] + numJosa(others[2], '을/를') + ' 작은 순서대로 놓으면 ' + ans + '이에요.'
+            '0을 제외한 가장 작은 숫자 ' + ko.w(others[0], '을/를') + ' 천의 자리에 놓아요.',
+            '남은 0, ' + others[1] + ', ' + ko.w(others[2], '을/를') + ' 작은 순서대로 놓으면 ' + ko.w(ans, '이에요/예요') + '.'
           ],
-          explanation: '천의 자리에 ' + others[0] + ', 백의 자리에 0, 십의 자리에 ' + others[1] + ', 일의 자리에 ' + others[2] + numJosa(others[2], '을/를') + ' 놓아 ' + ans + '입니다.',
+          explanation: '천의 자리에 ' + others[0] + ', 백의 자리에 0, 십의 자리에 ' + others[1] + ', 일의 자리에 ' + ko.w(others[2], '을/를') + ' 놓아 ' + ans + '입니다.',
           parentTip: '0 카드는 맨 앞(천의 자리)에는 못 오고, 두 번째(백의 자리)에 와야 가장 작은 수가 됩니다.'
         };
       }
@@ -248,7 +247,7 @@
               { val: String(seq[0]) },
               { val: String(seq[1]) },
               { val: String(seq[2]), hi: true },
-              { val: '?' }
+              { val: '□', blank: true }
             ]
           },
           inputType: 'choice',
@@ -256,11 +255,11 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            seq[0] + ' → ' + seq[1] + ' → ' + seq[2] + '으로 10씩 커지고 있어요.',
+            seq[0] + ' → ' + seq[1] + ' → ' + ko.w(seq[2], '으로/로') + ' 10씩 커지고 있어요.',
             seq[2] + '에서 10 커지면 990이 1000이 되면서 천의 자리가 1 커져요!',
-            '따라서 빈칸에 알맞은 수는 ' + ans + '이에요.'
+            '따라서 빈칸에 알맞은 수는 ' + ko.w(ans, '이에요/예요') + '.'
           ],
-          explanation: seq[2] + '에서 10만큼 커지면 천의 자리가 1 올라가 ' + ans + '이 됩니다.',
+          explanation: seq[2] + '에서 10만큼 커지면 천의 자리가 1 올라가 ' + ko.w(ans, '이/가') + ' 됩니다.',
           parentTip: '2990→3000처럼 십·백·천의 자리가 한꺼번에 올라가는 뛰어 세기 경계를 집중 연습해 주세요.'
         };
       }
