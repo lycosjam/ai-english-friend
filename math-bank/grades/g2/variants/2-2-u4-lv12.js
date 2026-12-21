@@ -7,6 +7,19 @@
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
+
+  function fmtClock(h, m) {
+    return m === 0 ? (h + '시') : (h + '시 ' + m + '분');
+  }
+
+  function fmtDur(tot) {
+    const h = Math.floor(tot / 60);
+    const m = tot % 60;
+    if (h === 0) return m + '분';
+    if (m === 0) return h + '시간';
+    return h + '시간 ' + m + '분';
+  }
 
   MathBank.helpers.registerVariants('2-2-u4', [
     /* ==================== Lv.1 기본변형 (4종) ==================== */
@@ -54,8 +67,9 @@
       patternType: 'repr-switch',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
+        const isL1 = ctx && ctx.lessonId === '2-2-u4-l1';
         const h = rng.int(1, 11);
-        const m = rng.pick([5, 12, 18, 25, 34, 42]);
+        const m = isL1 ? rng.pick([5, 15, 25, 35, 45, 55]) : rng.pick([5, 12, 18, 25, 34, 42]);
         const ans = h + ':' + String(m).padStart(2, '0');
         const choices = H.buildConceptChoices(rng, ans, [
           (h + 1) + ':' + String(m).padStart(2, '0'),
@@ -72,11 +86,11 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            '짧은바늘은 ' + h + '을 막 지나 ' + (h + 1) + ' 쪽으로 가고 있어요.',
-            '긴바늘은 5분씩 뛰어 센 뒤 작은 눈금 1분씩 더 세어 보세요.',
+            '짧은바늘은 ' + ko.w(h, '을/를') + ' 막 지나 ' + (h + 1) + ' 쪽으로 가고 있어요.',
+            isL1 ? '긴바늘이 가리키는 숫자에 5씩 뛰어 세어 분을 구해 보세요.' : '긴바늘은 5분씩 뛰어 센 뒤 작은 눈금 1분씩 더 세어 보세요.',
             '정확한 시각은 ' + h + '시 ' + m + '분(' + ans + ')이에요.'
           ],
-          explanation: '짧은바늘이 ' + h + '과 ' + (h + 1) + ' 사이, 긴바늘이 ' + m + '분을 가리키므로 ' + ans + '입니다.',
+          explanation: '짧은바늘이 ' + ko.w(h, '과/와') + ' ' + (h + 1) + ' 사이, 긴바늘이 ' + m + '분을 가리키므로 ' + ans + '입니다.',
           parentTip: '5분 단위로 먼저 세고 나머지 1분 눈금을 이어 세는 연습을 시켜 주세요.'
         };
       }
@@ -135,7 +149,7 @@
         return {
           fp: 'u22_4_v1_mrn_' + h + '_' + num,
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l1',
-          prompt: H.withJosa(name, '이/가') + ' 긴바늘이 가리키는 숫자 ' + num + '을 그대로 읽어 <b>' + wrongNum + '</b>이라고 틀렸습니다. 바른 시각은 몇 시 몇 분인가요?',
+          prompt: H.withJosa(name, '이/가') + ' 긴바늘이 가리키는 숫자 ' + ko.w(num, '을/를') + ' 그대로 읽어 <b>' + wrongNum + '</b>이라고 틀렸습니다. 바른 시각은 몇 시 몇 분인가요?',
           visual: { type: 'clock-diag', h: h, m: m, mode: 'normal', label: name + ': ' + wrongNum + '?' },
           inputType: 'choice',
           choices: choices,
@@ -146,7 +160,7 @@
             '긴바늘이 숫자 ' + num + '에 있으므로 5 × ' + num + ' = ' + m + '분이에요.',
             '따라서 바른 시각은 ' + ans + '이에요.'
           ],
-          explanation: '긴바늘이 숫자 ' + num + '을 가리키면 ' + m + '분이므로 ' + ans + '입니다.',
+          explanation: '긴바늘이 숫자 ' + ko.w(num, '을/를') + ' 가리키면 ' + m + '분이므로 ' + ans + '입니다.',
           parentTip: '긴바늘의 숫자를 그대로 분으로 읽는 실수를 5단 곱셈구구(5씩 뛰어 세기)와 연결해 교정해 주세요.'
         };
       }
@@ -236,19 +250,19 @@
         const totM = m1 + addM;
         const endH = h + Math.floor(totM / 60);
         const endM = totM % 60;
-        const ans = endM === 0 ? (endH + '시') : (endH + '시 ' + endM + '분');
+        const ans = fmtClock(endH, endM);
         const choices = H.buildConceptChoices(rng, ans, [
           h + '시 ' + totM + '분',
-          (endH + 1) + '시 ' + endM + '분',
-          endH + '시 ' + ((endM + 10) % 60) + '분'
-        ], [(endH) + '시 ' + ((endM + 5) % 60) + '분']);
+          fmtClock(endH + 1, endM),
+          fmtClock(endH, (endM + 10) % 60)
+        ], [fmtClock(endH, (endM + 5) % 60)]);
         return {
           fp: 'u22_4_v2_tl_' + h + '_' + m1 + '_' + addM,
           lessonId: (ctx && ctx.lessonId) || '2-2-u4-l5',
           prompt: '시간 수직선을 보고 <b>?</b>에 알맞은 시각을 구하세요.',
           visual: {
             type: 'time-line',
-            nodes: [{ label: h + '시 ' + m1 + '분' }, { label: '?', blank: true }],
+            nodes: [{ label: fmtClock(h, m1) }, { label: '?', blank: true }],
             hops: ['+' + addM + '분']
           },
           inputType: 'choice',
@@ -257,11 +271,56 @@
           answerDisplay: ans,
           hints: [
             m1 + '분에 ' + addM + '분을 더하면 ' + totM + '분이에요.',
-            '60분은 1시간이므로 ' + totM + '분 = 1시간 ' + endM + '분이에요.',
-            h + '시에 1시간 ' + endM + '분을 더하면 ' + ans + '이에요.'
+            '60분은 1시간이므로 ' + totM + '분 = ' + fmtDur(totM) + '이에요.',
+            h + '시에 ' + fmtDur(totM) + '을 더하면 ' + ko.w(ans, '이에요/예요') + '.'
           ],
-          explanation: m1 + ' + ' + addM + ' = ' + totM + '분 = 1시간 ' + endM + '분이므로 도착 시각은 ' + ans + '입니다.',
+          explanation: m1 + ' + ' + addM + ' = ' + totM + '분 = ' + fmtDur(totM) + '이므로 도착 시각은 ' + ans + '입니다.',
           parentTip: '분이 60을 넘으면 60분을 1시간으로 받아올려 주는 연습이 중요합니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_v2_misc_cal_weeks_add',
+      lessonIds: ['2-2-u4-l7'],
+      level: 2,
+      misconception: true,
+      misconceptionCode: 'CAL_WEEK_10_DAYS',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const month = rng.pick([3, 5, 7, 8, 10]);
+        const startDow = rng.int(0, 6);
+        const isAfter = rng.bool();
+        const day1 = isAfter ? rng.int(4, 18) : rng.int(12, 26);
+        const ansDay = isAfter ? (day1 + 7) : (day1 - 7);
+        const wrongDay = isAfter ? (day1 + 10) : (day1 - 10);
+        const ans = month + '월 ' + ansDay + '일';
+        const dirTxt = isAfter ? '뒤' : '전';
+        const choices = H.buildConceptChoices(rng, ans, [
+          month + '월 ' + wrongDay + '일',
+          month + '월 ' + (isAfter ? day1 + 6 : day1 - 6) + '일',
+          month + '월 ' + (isAfter ? day1 + 8 : day1 - 8) + '일'
+        ]);
+        return {
+          fp: 'u22_4_v2_cwa_' + month + '_' + day1 + '_' + (isAfter ? 'A' : 'B'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
+          prompt: H.withJosa(name, '이/가') + ' “1주일은 10일이니까 <b>' + month + '월 ' + day1 + '일</b>의 1주일 ' + dirTxt + '은 <b>' + month + '월 ' + wrongDay + '일</b>이야.”라고 틀리게 말했습니다. 바른 날짜는 언제인가요?',
+          visual: {
+            type: 'mini-calendar',
+            month: month, startDow: startDow, daysInMonth: 31,
+            highlights: [{ day: day1, tag: '기준' }]
+          },
+          inputType: 'choice',
+          choices: choices,
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '1주일은 10일이 아니라 7일이에요!',
+            day1 + (isAfter ? ' + 7 = ' : ' − 7 = ') + ansDay + '일이에요.'
+          ],
+          explanation: '1주일 = 7일이므로 ' + month + '월 ' + day1 + '일의 1주일 ' + dirTxt + '은 ' + ans + '입니다.',
+          parentTip: '달력에서 1주일 뒤는 바로 아래 칸(+7), 1주일 전은 바로 위 칸(−7)임을 짚어 주세요.'
         };
       }
     }

@@ -8,6 +8,24 @@
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const ko = MathBank.ko;
+  const H = MathBank.helpers;
+
+  function makePermAccepts(arr, sep) {
+    const out = [];
+    const s = sep != null ? sep : ' ';
+    function perm(curr, rest) {
+      if (rest.length === 0) {
+        const j = curr.join(s);
+        if (out.indexOf(j) === -1) out.push(j);
+        return;
+      }
+      for (let i = 0; i < rest.length; i++) {
+        perm(curr.concat([rest[i]]), rest.slice(0, i).concat(rest.slice(i + 1)));
+      }
+    }
+    perm([], arr.slice());
+    return out;
+  }
 
   const NAMES = ['지아', '수찬', '민준', '서연', '하윤', '도윤', '재이', '시우', '연우', '세미', '혜린', '슬기'];
 
@@ -439,7 +457,7 @@
           fp: 'u3_cardlen_' + pool.join('') + '_' + (askLongest ? 'max' : 'min'),
           lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
           sourceTag: '익힘 41쪽 핵심',
-          prompt: '수 카드 3장 <b>[' + pool.join(', ') + ']</b>을 한 번씩만 사용하여 만들 수 있는 가장 <b>' + (askLongest ? '긴' : '짧은') + '</b> 길이(□ m □□ cm)는 어느 것인가요?',
+          prompt: '수 카드 3장 <b>[' + pool.join(', ') + ']</b>' + ko.j(pool[2], '을/를') + ' 한 번씩만 사용하여 만들 수 있는 가장 <b>' + (askLongest ? '긴' : '짧은') + '</b> 길이(□ m □□ cm)는 어느 것인가요?',
           visual: { type: 'digit-cards', cards: pool },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [d1, d2, d3]),
@@ -471,7 +489,7 @@
           fp: 'u3_fix0_' + m + '_' + cm,
           lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
           sourceTag: '익힘 41쪽 핵심',
-          prompt: ko.w(name, '은/는') + ' <b>' + m + ' m ' + cm + ' cm</b>를 <b>' + wrong + ' cm</b>라고 잘못 나타냈습니다. cm로 바르게 고쳐 쓰면 몇 cm인가요?',
+          prompt: H.withJosa(name, '은/는') + ' <b>' + m + ' m ' + cm + ' cm</b>를 <b>' + wrong + ' cm</b>라고 잘못 나타냈습니다. cm로 바르게 고쳐 쓰면 몇 cm인가요?',
           visual: { type: 'formula-card', html: '<b>' + m + ' m ' + cm + ' cm =</b> <span class="inline-blank"></span> <b>cm</b>' },
           inputType: 'keypad',
           answerUnit: 'cm',
@@ -605,11 +623,11 @@
       printWeight: 1.8,
       generate: function (rng, ctx) {
         const m1 = rng.int(2, 3), c1 = rng.int(20, 48);
-        const m2 = m1 + rng.int(1, 2), c2 = rng.int(15, 55);
+        const m2 = m1 + rng.int(1, 2), c2 = rng.int(15, 50);
         const m3 = m2 + rng.int(1, 2), c3 = rng.int(10, 45);
         const sumM = m1 + m3;
         const sumC = c1 + c3;
-        const ans = sumM + ' m ' + sumC + ' cm';
+        const ans = fmtLen(sumM * 100 + sumC);
         const cards = rng.shuffle([
           m1 + ' m ' + c1 + ' cm',
           m2 + ' m ' + c2 + ' cm',
@@ -623,10 +641,10 @@
           visual: { type: 'digit-cards', cards: cards, fullWidth: true },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
-            (m2 + m3) + ' m ' + (c2 + c3) + ' cm',
-            (m1 + m2) + ' m ' + (c1 + c2) + ' cm',
-            (sumM + 1) + ' m ' + sumC + ' cm',
-            sumM + ' m ' + Math.max(5, sumC - 10) + ' cm'
+            fmtLen((m2 + m3) * 100 + c2 + c3),
+            fmtLen((m1 + m2) * 100 + c1 + c2),
+            fmtLen((sumM + 1) * 100 + sumC),
+            fmtLen(sumM * 100 + Math.max(5, sumC - 10))
           ]),
           answer: ans,
           answerDisplay: ans,
@@ -735,9 +753,9 @@
             hints: [
               '1 m는 100 cm로 초등 2학년 아이가 양팔을 벌린 길이쯤 돼요.',
               '운동화, 필통, 교과서는 모두 1 m보다 훨씬 짧아요.',
-              '1 m보다 긴 것은 ' + long1 + '이에요!'
+              '1 m보다 긴 것은 ' + ko.w(long1, '이에요/예요') + '!'
             ],
-            explanation: long1 + '는 1 m(100 cm)보다 길고 나머지는 모두 1 m보다 짧습니다.',
+            explanation: ko.w(long1, '은/는') + ' 1 m(100 cm)보다 길고 나머지는 모두 1 m보다 짧습니다.',
             parentTip: '익힘 49쪽 3번 유형입니다. 주변 사물이 1 m보다 긴지 짧은지 분류해 보세요.'
           };
         }
@@ -754,9 +772,9 @@
           hints: [
             '책가방 1개는 약 40 cm이므로 10개를 이어 놓아도 약 4 m(400 cm)로 10 m보다 짧아요.',
             '2학년 학생 1명이 양팔을 벌린 길이는 약 1 m이므로 20명이면 약 20 m예요!',
-            '10 m보다 긴 것은 ' + long10 + '이에요!'
+            '10 m보다 긴 것은 ' + ko.w(long10, '이에요/예요') + '!'
           ],
-          explanation: long10 + '은(는) 10 m보다 길고, 나머지 보기들은 모두 10 m보다 짧습니다.',
+          explanation: ko.w(long10, '은/는') + ' 10 m보다 길고, 나머지 보기들은 모두 10 m보다 짧습니다.',
           parentTip: '익힘 51쪽 4번 문항입니다. ‘학생 1명 양팔 ≈ 1 m → 20명 ≈ 20 m’처럼 기준의 배수로 어림하게 해 주세요.'
         };
       }
@@ -772,15 +790,17 @@
       generate: function (rng, ctx) {
         const m1 = rng.int(1, 3);
         const m2 = rng.int(1, 3);
-        const cm1 = rng.int(5, 8) * 10 + rng.pick([0, 5]);
-        const cm2 = rng.int(5, 8) * 10 + rng.pick([0, 5]);
+        const cmPool = [50, 55, 60, 65, 70, 75, 80, 85];
+        const cm1 = rng.pick(cmPool);
+        const cm2 = rng.pick(cmPool.filter(function (v) { return (cm1 + v) % 100 !== 0; }));
         const sumCm = cm1 + cm2;
         const ansM = m1 + m2 + Math.floor(sumCm / 100);
         const ansCm = sumCm % 100;
         const ans = fmtLen(ansM * 100 + ansCm);
-        const wrongNoCarry = (m1 + m2) + ' m ' + ansCm + ' cm';
-        const wrongOff1 = (ansM + 1) + ' m ' + ansCm + ' cm';
-        const wrongCm = ansM + ' m ' + ((ansCm + 10) % 100) + ' cm';
+        const wrongNoCarry = fmtLen((m1 + m2) * 100 + ansCm);
+        const wrongOff1 = fmtLen((ansM + 1) * 100 + ansCm);
+        const wrongCm = fmtLen(ansM * 100 + ((ansCm + 10) % 100 || 15));
+        const wrongCm2 = fmtLen(ansM * 100 + Math.max(5, ansCm - 10));
         return {
           fp: 'u3_addc_' + m1 + '_' + cm1 + '_' + m2 + '_' + cm2,
           lessonId: (ctx && ctx.lessonId) || '2-2-u3-l3',
@@ -788,7 +808,7 @@
           prompt: '받아올림에 주의하여 두 길이의 합을 구해 보세요.',
           visual: { type: 'unit-vcalc', op: '+', m1: m1, cm1: cm1, m2: m2, cm2: cm2 },
           inputType: 'choice',
-          choices: uniqueChoices(rng, ans, [wrongNoCarry, wrongOff1, wrongCm]),
+          choices: uniqueChoices(rng, ans, [wrongNoCarry, wrongOff1, wrongCm, wrongCm2]),
           answer: ans,
           answerDisplay: ans,
           hints: [
@@ -895,14 +915,14 @@
         const name = rng.pick(NAMES);
         const total = rng.int(2, 4) * 100;
         const cut1 = rng.int(6, 12) * 10;
-        const cut2 = rng.int(5, 11) * 10;
+        const maxCut2 = Math.min(11, Math.floor((total - cut1 - 20) / 10));
+        const cut2 = rng.int(5, Math.max(5, maxCut2)) * 10;
         const left = total - cut1 - cut2;
-        if (left <= 10) return null;
         return {
           fp: 'u3_cut_' + total + '_' + cut1 + '_' + cut2,
           lessonId: (ctx && ctx.lessonId) || '2-2-u3-l4',
           sourceTag: '응용 · 2단계 문장제',
-          prompt: ko.w(name, '은/는') + ' <b>' + fmtLen(total) + '</b>짜리 리본을 가지고 있었습니다. 포장하는 데 <b>' + cut1 + ' cm</b>를 쓰고, 친구에게 <b>' + cut2 + ' cm</b>를 잘라 주었습니다. 남은 리본은 몇 cm인가요?',
+          prompt: H.withJosa(name, '은/는') + ' <b>' + fmtLen(total) + '</b>짜리 리본을 가지고 있었습니다. 포장하는 데 <b>' + cut1 + ' cm</b>를 쓰고, 친구에게 <b>' + cut2 + ' cm</b>를 잘라 주었습니다. 남은 리본은 몇 cm인가요?',
           inputType: 'keypad',
           answerUnit: 'cm',
           answer: String(left),
@@ -1020,11 +1040,16 @@
         const d2 = rng.pick([25, 30, 35]);
         const g1 = real + (rng.bool() ? d1 : -d1);
         const g2 = real + (rng.bool() ? d2 : -d2);
+        const swap = rng.bool();
+        const p1Name = swap ? n2 : n1;
+        const p1Val = swap ? g2 : g1;
+        const p2Name = swap ? n1 : n2;
+        const p2Val = swap ? g1 : g2;
         return {
-          fp: 'u3_estd_' + real + '_' + g1 + '_' + g2,
+          fp: 'u3_estd_' + real + '_' + g1 + '_' + g2 + '_' + (swap ? 1 : 0),
           lessonId: (ctx && ctx.lessonId) || '2-2-u3-l5',
           sourceTag: '응용 · 어림 비교',
-          prompt: '책장의 높이를 어림하였더니 ' + ko.w(n1, '은/는') + ' <b>' + fmtLen(g1) + '</b>, ' + ko.w(n2, '은/는') + ' <b>' + fmtLen(g2) + '</b>라고 하였습니다. 실제 책장의 높이가 <b>' + fmtLen(real) + '</b>일 때, 더 정확하게 어림한 친구의 어림값은 실제 높이와 몇 cm 차이인가요?',
+          prompt: '책장의 높이를 어림하였더니 ' + H.withJosa(p1Name, '은/는') + ' <b>' + fmtLen(p1Val) + '</b>, ' + H.withJosa(p2Name, '은/는') + ' <b>' + fmtLen(p2Val) + '</b>라고 하였습니다. 실제 책장의 높이가 <b>' + fmtLen(real) + '</b>일 때, 더 정확하게 어림한 친구의 어림값은 실제 높이와 몇 cm 차이인가요?',
           inputType: 'keypad',
           answerUnit: 'cm',
           answer: String(d1),
@@ -1032,7 +1057,7 @@
           hints: [
             '모두 cm로 바꾸면 실제 높이는 ' + real + ' cm, ' + n1 + ' ' + g1 + ' cm, ' + n2 + ' ' + g2 + ' cm예요.',
             n1 + '의 차이는 ' + d1 + ' cm, ' + n2 + '의 차이는 ' + d2 + ' cm예요.',
-            '더 정확하게 어림한 ' + ko.w(n1, '은/는') + ' 실제 높이와 ' + d1 + ' cm 차이예요!'
+            '더 정확하게 어림한 ' + H.withJosa(n1, '은/는') + ' 실제 높이와 ' + d1 + ' cm 차이예요!'
           ],
           explanation: n1 + '의 차이는 ' + d1 + ' cm, ' + n2 + '의 차이는 ' + d2 + ' cm이므로 더 가깝게 어림한 ' + n1 + '의 차이는 ' + d1 + ' cm입니다.',
           parentTip: '‘더 가깝게 어림했다 = 실제 길이와의 차가 더 작다’는 개념을 함께 확인해 주세요.'
@@ -1086,12 +1111,18 @@
       layoutWidth: 'full',
       printWeight: 2.0,
       generate: function (rng, ctx) {
-        const stepLen = rng.pick([40, 50, 60]);
-        const steps = rng.int(3, 6);
+        const pairs = [];
+        [40, 50, 60].forEach(function (sl) {
+          [2, 3, 4].forEach(function (st) {
+            if ((sl * st) % 100 !== 0) pairs.push([sl, st]);
+          });
+        });
+        const picked = rng.pick(pairs);
+        const stepLen = picked[0];
+        const steps = picked[1];
         const total = stepLen * steps;
         const targetM = Math.ceil(total / 100);
         const more = targetM * 100 - total;
-        if (more === 0) return null;
         return {
           fp: 'u3_step_' + stepLen + '_' + steps,
           lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
@@ -1302,21 +1333,21 @@
       printWeight: 2.4,
       generate: function (rng, ctx) {
         const name = rng.pick(NAMES);
-        const span = rng.pick([12, 14, 15, 16]);
-        const count = rng.int(4, 7);
+        const span = rng.pick([10, 12, 15]);
+        const count = rng.int(3, 5);
         const total = span * count;
         return {
           fp: 'u3_span_' + span + '_' + count,
           lessonId: (ctx && ctx.lessonId) || '2-2-u3-l5',
           sourceTag: '★심화 · 한 뼘 어림 계산',
-          prompt: name + '의 한 뼘 길이는 약 <b>' + span + ' cm</b>입니다. ' + ko.w(name, '이/가') + ' 책꽂이의 가로 길이를 한 뼘으로 재었더니 꼭 <b>' + count + '뼘</b>이었습니다. 책꽂이의 가로 길이는 약 몇 cm일까요?',
+          prompt: name + '의 한 뼘 길이는 약 <b>' + span + ' cm</b>입니다. ' + H.withJosa(name, '이/가') + ' 책꽂이의 가로 길이를 한 뼘으로 재었더니 꼭 <b>' + count + '뼘</b>이었습니다. 책꽂이의 가로 길이는 약 몇 cm일까요?',
           inputType: 'keypad',
           answerUnit: 'cm',
           answer: String(total),
           answerDisplay: '약 ' + total + ' cm',
           hints: [
             '1뼘이 약 ' + span + ' cm이므로 ' + span + ' cm를 ' + count + '번 더해요.',
-            '2뼘이면 ' + (span * 2) + ' cm, 4뼘이면 ' + (span * 4) + ' cm예요.',
+            '2뼘이면 ' + (span * 2) + ' cm, 3뼘이면 ' + (span * 3) + ' cm예요.',
             span + ' cm를 ' + count + '번 더하면 ' + total + ' cm예요!'
           ],
           explanation: span + ' cm씩 ' + count + '번 더하면 ' + total + ' cm이므로 책꽂이의 가로 길이는 약 ' + total + ' cm입니다.',
@@ -1396,6 +1427,340 @@
           ],
           explanation: '전체 무대 길이는 약 ' + part + ' × ' + mult + ' = ' + total + ' m이므로 마이크에서 오른쪽 끝까지는 약 ' + total + ' − ' + part + ' = ' + leftAfter + ' m입니다.',
           parentTip: '익힘 51쪽 3번(마이크 기준 무대 어림)을 2단계 추론으로 확장한 문제입니다.'
+        };
+      }
+    },
+
+    /* ======================== 신규 교과서 원형 · 5종 입력 (8종) ======================== */
+    {
+      id: 'u3_lv1_cm_to_mcm_slot',
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l7'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng, ctx) {
+        const m = rng.int(2, 9);
+        const cm = rng.pick([3, 5, 7, 8, 9, 14, 25, 30, 48, 65]);
+        const total = m * 100 + cm;
+        return {
+          fp: 'u3_c2ms_' + total,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
+          sourceTag: '교과서 원형 · 단위 바꾸기',
+          prompt: '<b>' + ko.w(total + ' cm', '을/를') + '</b> m와 cm로 나타내어 빈칸에 써넣으세요.',
+          visual: { type: 'formula-card', html: '<b>' + total + ' cm =</b> <span class="inline-blank sm"></span> <b>m</b> <span class="inline-blank sm"></span> <b>cm</b>' },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'm', label: 'm', maxLen: 2 },
+            { id: 'cm', label: 'cm', maxLen: 2 }
+          ],
+          answer: [String(m), String(cm)],
+          answerDisplay: m + ' m ' + cm + ' cm',
+          hints: [
+            '100 cm가 1 m이므로 백의 자리 숫자가 m가 돼요.',
+            total + ' cm는 ' + (m * 100) + ' cm와 ' + cm + ' cm로 나눌 수 있어요.',
+            '빈칸에 차례로 ' + m + ', ' + ko.w(cm, '을/를') + ' 써넣으세요.'
+          ],
+          explanation: '100 cm = 1 m이므로 ' + total + ' cm = ' + m + ' m ' + cm + ' cm입니다.',
+          parentTip: '405 cm처럼 가운데 십의 자리가 0일 때 4 m 50 cm로 쓰지 않도록 주의해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u3_lv2_l1_longest_friend',
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l7'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const picked = rng.shuffle(NAMES).slice(0, 4);
+        const m = rng.int(2, 6);
+        const v1 = m * 100 + rng.int(2, 8);
+        const v2 = m * 100 + rng.pick([20, 30, 40]);
+        const v3 = m * 100 + rng.pick([50, 55]);
+        const v4 = m * 100 + rng.int(61, 88);
+        const raw = [
+          { name: picked[0], val: v1, txt: fmtLen(v1) },
+          { name: picked[1], val: v2, txt: v2 + ' cm' },
+          { name: picked[2], val: v3, txt: v3 + ' cm' },
+          { name: picked[3], val: v4, txt: fmtLen(v4) }
+        ];
+        const rowsData = rng.shuffle(raw);
+        const askLongest = rng.bool();
+        const ansItem = askLongest ? raw[3] : raw[0];
+        return {
+          fp: 'u3_l1lf_' + m + '_' + v1 + '_' + v4 + '_' + (askLongest ? 'L' : 'S'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
+          sourceTag: '익힘 원형 · 길이 비교',
+          prompt: '네 친구가 잰 줄의 길이입니다. 가장 <b>' + (askLongest ? '긴' : '짧은') + '</b> 줄을 가진 친구는 누구인가요?',
+          visual: {
+            type: 'info-table',
+            headers: ['이름', '길이'],
+            rows: rowsData.map(function (r) { return [r.name, r.txt]; })
+          },
+          inputType: 'choice',
+          choices: rng.shuffle(picked.slice()),
+          answer: ansItem.name,
+          answerDisplay: ansItem.name + ' (' + ansItem.txt + ')',
+          hints: [
+            '모두 cm 단위로 바꾸어 비교하면 실수하지 않아요!',
+            raw[0].name + ': ' + v1 + ' cm, ' + raw[3].name + ': ' + v4 + ' cm예요.',
+            '가장 ' + (askLongest ? '긴' : '짧은') + ' 줄을 가진 친구는 ' + H.withJosa(ansItem.name, '이에요/예요') + '!'
+          ],
+          explanation: '모두 cm로 바꾸면 ' + v1 + ' cm < ' + v2 + ' cm < ' + v3 + ' cm < ' + v4 + ' cm이므로 가장 ' + (askLongest ? '긴' : '짧은') + ' 친구는 ' + ansItem.name + '입니다.',
+          parentTip: '5 m 6 cm를 560 cm로 착각하는 0 cm 함정을 cm 통일로 점검해 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u3_lv1_ruler_two_ways_slot',
+      lessonIds: ['2-2-u3-l2', '2-2-u3-l7'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const range = rng.pick([
+          { minVal: 120, maxVal: 180, vals: [130, 135, 140, 145, 150, 155, 160, 165, 170, 175] },
+          { minVal: 180, maxVal: 240, vals: [185, 190, 195, 205, 210, 215, 220, 225, 230, 235] }
+        ]);
+        const val = rng.pick(range.vals);
+        const m = Math.floor(val / 100);
+        const cm = val % 100;
+        return {
+          fp: 'u3_r2ws_' + val,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l2',
+          sourceTag: '교과서 원형 · 줄자 읽기',
+          prompt: '줄자의 화살표(▼)가 가리키는 길이를 <b>cm</b>와 <b>m·cm</b> 두 가지로 나타내어 빈칸에 써넣으세요.',
+          visual: {
+            type: 'ruler-measure',
+            minVal: range.minVal, maxVal: range.maxVal, step: 10, subTicks: 2,
+            arrowVal: val, arrowLabel: '▼',
+            formatMeter: true, unitLabel: 'cm'
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'cm', label: 'cm', maxLen: 3 },
+            { id: 'm', label: 'm', maxLen: 1 },
+            { id: 'rcm', label: 'cm', maxLen: 2 }
+          ],
+          answer: [String(val), String(m), String(cm)],
+          answerDisplay: val + ' cm = ' + m + ' m ' + cm + ' cm',
+          hints: [
+            '큰 눈금 한 칸이 10 cm, 작은 눈금 한 칸이 5 cm예요.',
+            '화살표가 가리키는 길이는 ' + val + ' cm예요.',
+            '100 cm = 1 m이므로 ' + m + ' m ' + cm + ' cm로 바꿀 수 있어요.'
+          ],
+          explanation: '화살표는 ' + val + ' cm를 가리키고, 100 cm = 1 m이므로 ' + m + ' m ' + cm + ' cm와 같습니다.',
+          parentTip: '줄자에서 200 cm = 2 m 표시를 기준으로 몇 cm 더 갔는지 세게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u3_lv1_add_mcm_slot',
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
+      level: 1,
+      layoutWidth: 'half',
+      printWeight: 1.5,
+      generate: function (rng, ctx) {
+        const m1 = rng.int(1, 5);
+        const m2 = rng.int(1, 4);
+        const cm1 = rng.int(1, 4) * 10 + rng.pick([0, 2, 4, 5]);
+        const cm2 = rng.int(1, 4) * 10 + rng.pick([1, 3, 4]);
+        const ansM = m1 + m2;
+        const ansCm = cm1 + cm2;
+        return {
+          fp: 'u3_adds_' + m1 + '_' + cm1 + '_' + m2 + '_' + cm2,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l3',
+          sourceTag: '교과서 원형 · 길이의 합',
+          prompt: '두 길이의 합을 구해 빈칸에 알맞은 수를 써넣으세요.',
+          visual: { type: 'unit-vcalc', op: '+', m1: m1, cm1: cm1, m2: m2, cm2: cm2 },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'm', label: 'm', maxLen: 2 },
+            { id: 'cm', label: 'cm', maxLen: 2 }
+          ],
+          answer: [String(ansM), String(ansCm)],
+          answerDisplay: ansM + ' m ' + ansCm + ' cm',
+          hints: [
+            'm는 m끼리, cm는 cm끼리 따로 더해요.',
+            'm: ' + m1 + ' + ' + m2 + ' = ' + ansM + ', cm: ' + cm1 + ' + ' + cm2 + ' = ' + ansCm,
+            '차례로 ' + ansM + ', ' + ko.w(ansCm, '을/를') + ' 써넣으세요.'
+          ],
+          explanation: '(' + m1 + ' + ' + m2 + ') m = ' + ansM + ' m, (' + cm1 + ' + ' + cm2 + ') cm = ' + ansCm + ' cm이므로 ' + ansM + ' m ' + ansCm + ' cm입니다.',
+          parentTip: '같은 단위끼리 세로줄을 맞추어 직접 써 보는 기초 연습입니다.'
+        };
+      }
+    },
+    {
+      id: 'u3_lv1_sub_mcm_slot',
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const m2 = rng.int(1, 4);
+        const m1 = m2 + rng.int(1, 5);
+        const cm2 = rng.int(1, 4) * 10 + rng.pick([0, 2, 4]);
+        const cm1 = cm2 + rng.int(1, 4) * 10 + rng.pick([1, 3, 5]);
+        const ansM = m1 - m2;
+        const ansCm = cm1 - cm2;
+        const mode = rng.int(0, 1);
+        const isCut = mode === 1;
+        return {
+          fp: 'u3_subs_' + mode + '_' + m1 + '_' + cm1 + '_' + m2 + '_' + cm2,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l4',
+          sourceTag: '교과서 원형 · 길이의 차',
+          prompt: isCut
+            ? ('전체 길이가 <b>' + m1 + ' m ' + cm1 + ' cm</b>인 막대를 두 도막으로 잘랐더니 한 도막이 <b>' + m2 + ' m ' + cm2 + ' cm</b>였습니다. 남은 한 도막의 길이를 빈칸에 써넣으세요.')
+            : '두 길이의 차를 구해 빈칸에 알맞은 수를 써넣으세요.',
+          visual: isCut
+            ? { type: 'tape-overlap', mode: 'concat', labelA: m2 + ' m ' + cm2 + ' cm', labelB: '? m ? cm', totalLabel: '전체 ' + m1 + ' m ' + cm1 + ' cm' }
+            : { type: 'unit-vcalc', op: '−', m1: m1, cm1: cm1, m2: m2, cm2: cm2 },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'm', label: 'm', maxLen: 2 },
+            { id: 'cm', label: 'cm', maxLen: 2 }
+          ],
+          answer: [String(ansM), String(ansCm)],
+          answerDisplay: ansM + ' m ' + ansCm + ' cm',
+          hints: [
+            'm는 m끼리, cm는 cm끼리 빼요.',
+            'm: ' + m1 + ' − ' + m2 + ' = ' + ansM + ', cm: ' + cm1 + ' − ' + cm2 + ' = ' + ansCm,
+            '차례로 ' + ansM + ', ' + ko.w(ansCm, '을/를') + ' 써넣으세요.'
+          ],
+          explanation: m1 + ' m ' + cm1 + ' cm − ' + m2 + ' m ' + cm2 + ' cm = ' + ansM + ' m ' + ansCm + ' cm입니다.',
+          parentTip: '세로셈과 막대 자르기 그림 모두 뺄셈의 뜻으로 연결해 이해하게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u3_lv3_diff_longer_all_chip',
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
+      level: 3,
+      layoutWidth: 'full',
+      needsFormulaLine: false,
+      printWeight: 2.1,
+      generate: function (rng, ctx) {
+        const labels = ['가', '나', '다', '라'];
+        const m1 = rng.int(6, 9), c1 = rng.int(40, 75);
+        const m2 = rng.int(1, 3), c2 = rng.int(10, 30);
+        const diffCm = (m1 - m2) * 100 + (c1 - c2);
+        const nudgeOk = function (v) { return v % 100 === 0 ? v + 5 : v; };
+        const nudgeNo = function (v) { return v % 100 === 0 ? v - 5 : v; };
+        const okPool = [nudgeOk(diffCm + 14), nudgeOk(diffCm + 38), nudgeOk(diffCm + 65)];
+        const noPool = [diffCm, nudgeNo(diffCm - 15), nudgeNo(diffCm - 35)];
+        const hitCount = rng.pick([2, 3]);
+        const pickedOk = rng.shuffle(okPool).slice(0, hitCount).map(function (v) { return { val: v, isOk: true }; });
+        const pickedNo = rng.shuffle(noPool).slice(0, 4 - hitCount).map(function (v) { return { val: v, isOk: false }; });
+        const items = rng.shuffle(pickedOk.concat(pickedNo));
+        const hits = [];
+        const listTxt = items.map(function (it, i) {
+          if (it.isOk) hits.push(labels[i]);
+          const shown = i % 2 === 0 ? fmtLen(it.val) : (it.val + ' cm');
+          return '<b>' + labels[i] + '</b> ' + shown;
+        }).join(' · ');
+        const ans = hits.join(' ');
+        return {
+          fp: 'u3_dlchip_' + m1 + '_' + c1 + '_' + m2 + '_' + c2 + '_' + hitCount,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l4',
+          sourceTag: '익힘 47쪽 · 모두 고르기',
+          prompt: '두 막대의 길이의 <b>차보다 긴 길이</b>를 <b>모두</b> 찾아 기호를 눌러 나타내세요.<br>' + listTxt,
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: '긴 막대', value: m1 * 100 + c1, text: m1 + ' m ' + c1 + ' cm' },
+              { label: '짧은 막대', value: m2 * 100 + c2, text: m2 + ' m ' + c2 + ' cm' }
+            ],
+            diff: { fromIdx: 0, toIdx: 1, label: '차 = ?' }
+          },
+          inputType: 'chip-pad',
+          chips: labels.slice(),
+          chipSeparator: ' ',
+          answer: ans,
+          acceptAnswers: makePermAccepts(hits, ' '),
+          answerDisplay: hits.join(', '),
+          hints: [
+            '먼저 두 막대의 길이의 차를 구하면 ' + fmtLen(diffCm) + '(' + diffCm + ' cm)예요.',
+            diffCm + ' cm와 똑같은 길이는 ‘보다 긴 길이’가 아니에요!',
+            diffCm + ' cm보다 큰 길이는 모두 ' + hits.length + '개예요.'
+          ],
+          explanation: '두 막대의 차는 ' + fmtLen(diffCm) + '(' + diffCm + ' cm)이므로 이보다 긴 기호는 ' + hits.join(', ') + '입니다.',
+          parentTip: '모두 고르기에서는 차와 같은 값(경계값)을 제외하도록 꼭 확인시켜 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u3_lv2_over_1m_10m_all_chip',
+      lessonIds: ['2-2-u3-l5', '2-2-u3-l6'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const labels = ['가', '나', '다', '라'];
+        const ask10m = (ctx && ctx.lessonId === '2-2-u3-l6') ? true : ((ctx && ctx.lessonId === '2-2-u3-l5') ? false : rng.bool());
+        const okPool = ask10m
+          ? ['운동장 긴 쪽의 길이', '교실 3칸을 이어 놓은 복도 길이', '학생 20명이 양팔을 벌려 이어 선 길이', '기차 한 줄의 전체 길이']
+          : ['교실 출입문의 높이', '교실 칠판 긴 쪽의 길이', '어른용 침대의 긴 쪽 길이', '승용차 한 대의 길이'];
+        const noPool = ask10m
+          ? ['필통의 가로 길이', '방문의 높이', '교실 칠판의 가로 길이', '책가방 10개를 이어 놓은 길이']
+          : ['지우개의 길이', '내 필통의 길이', '수학 교과서의 세로 길이', '새 연필 한 자루의 길이'];
+        const hitCount = rng.pick([2, 3]);
+        const pickedOk = rng.shuffle(okPool).slice(0, hitCount).map(function (t) { return { text: t, isOk: true }; });
+        const pickedNo = rng.shuffle(noPool).slice(0, 4 - hitCount).map(function (t) { return { text: t, isOk: false }; });
+        const items = rng.shuffle(pickedOk.concat(pickedNo));
+        const hits = [];
+        const clues = items.map(function (it, i) {
+          if (it.isOk) hits.push(labels[i]);
+          return '<b>' + labels[i] + '</b>: ' + it.text;
+        });
+        const targetTxt = ask10m ? '10 m' : '1 m';
+        const ans = hits.join(' ');
+        return {
+          fp: 'u3_ovchip_' + (ask10m ? '10' : '1') + '_' + hitCount + '_' + hits.join(''),
+          lessonId: (ctx && ctx.lessonId) || (ask10m ? '2-2-u3-l6' : '2-2-u3-l5'),
+          sourceTag: '익힘 원형 · 모두 고르기',
+          prompt: '길이가 <b>' + targetTxt + '보다 긴 것</b>을 <b>모두</b> 찾아 기호를 눌러 나타내세요.',
+          visual: { type: 'clue-box', title: '네 가지 물건의 길이', clues: clues },
+          inputType: 'chip-pad',
+          chips: labels.slice(),
+          chipSeparator: ' ',
+          answer: ans,
+          acceptAnswers: makePermAccepts(hits, ' '),
+          answerDisplay: hits.join(', '),
+          hints: [
+            ask10m ? '버스 한 대 길이가 약 10 m예요. 버스보다 긴 것을 찾아요!' : '양팔을 벌린 길이가 약 1 m예요. 그보다 긴 것을 찾아요!',
+            targetTxt + '보다 긴 것은 모두 ' + hits.length + '개예요.'
+          ],
+          explanation: targetTxt + '보다 긴 것은 ' + hits.join(', ') + '입니다.',
+          parentTip: '기준 길이(1 m, 10 m)와 생활 속 물건을 비교해 모두 고르는 어림 활동입니다.'
+        };
+      }
+    },
+    {
+      id: 'u3_lv3_bus_line_gap_est',
+      lessonIds: ['2-2-u3-l6', '2-2-u3-l7'],
+      level: 3,
+      layoutWidth: 'full',
+      printWeight: 2.0,
+      generate: function (rng, ctx) {
+        const n = rng.int(4, 8);
+        const ans = n - 1;
+        return {
+          fp: 'u3_linegap_' + n,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          sourceTag: '익힘 원형 · 간격 어림',
+          prompt: '학생 <b>' + n + '명</b>이 약 <b>1 m</b> 간격으로 한 줄로 나란히 서 있습니다. 맨 앞 학생부터 맨 뒤 학생까지의 거리는 약 몇 m인가요?',
+          visual: { type: 'interval-line', count: n, gapLabel: '약 1 m' },
+          inputType: 'keypad',
+          answerUnit: 'm',
+          answer: String(ans),
+          answerDisplay: '약 ' + ans + ' m',
+          hints: [
+            '학생 수와 학생 사이의 간격 수는 달라요!',
+            n + '명이 일렬로 서면 사이의 간격은 ' + n + ' − 1 = ' + ans + '군데예요.',
+            '약 1 m 간격이 ' + ans + '번 있으므로 전체 거리는 약 ' + ans + ' m예요!'
+          ],
+          explanation: '학생 ' + n + '명 사이의 간격은 ' + n + ' − 1 = ' + ans + '군데이고, 간격마다 약 1 m이므로 전체 거리는 약 ' + ans + ' m입니다.',
+          parentTip: '줄 서기 간격 문제는 그림의 점선 호(간격 수)를 직접 세게 하면 헷갈리지 않습니다.'
         };
       }
     }

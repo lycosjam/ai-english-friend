@@ -7,6 +7,15 @@
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
+
+  function fmtLen(totalCm) {
+    const m = Math.floor(totalCm / 100);
+    const cm = totalCm % 100;
+    if (m === 0) return cm + ' cm';
+    if (cm === 0) return m + ' m';
+    return m + ' m ' + cm + ' cm';
+  }
 
   MathBank.helpers.registerVariants('2-2-u3', [
     /* ==================== Lv.1 기본변형 (4종) ==================== */
@@ -72,7 +81,7 @@
           hints: [
             '단위를 cm로 통일해서 비교하면 실수하지 않아요!',
             m + ' m ' + cm + ' cm = ' + v1 + ' cm예요.',
-            v1 + ' cm와 ' + v2 + ' cm를 비교하면 더 ' + (askBigger ? '긴' : '짧은') + ' 쪽은 ' + ans + '이에요.'
+            v1 + ' cm와 ' + v2 + ' cm를 비교하면 더 ' + (askBigger ? '긴' : '짧은') + ' 쪽은 ' + ans + '예요.'
           ],
           explanation: m + ' m ' + cm + ' cm = ' + v1 + ' cm이고 ' + v1 + ' < ' + v2 + '이므로 더 ' + (askBigger ? '긴' : '짧은') + ' 쪽은 ' + ans + '입니다.',
           parentTip: '2 m 5 cm와 250 cm가 같다고 착각하는 오개념을 cm 통일로 교정해 주세요.'
@@ -133,7 +142,7 @@
       generate: function (rng, ctx) {
         const name = H.pickName(rng);
         const m1 = rng.int(1, 3), m2 = rng.int(1, 3);
-        const cm1 = rng.int(55, 85), cm2 = rng.int(45, 75);
+        const cm1 = rng.int(55, 85), cm2 = rng.int(46, 75);
         const sumCm = cm1 + cm2;
         const ansM = m1 + m2 + 1;
         const ansCm = sumCm - 100;
@@ -194,7 +203,7 @@
           hints: [
             cm1 + ' cm에서 ' + cm2 + ' cm를 뺄 수 없으므로 1 m를 100 cm로 받아내려요!',
             'cm: (100 + ' + cm1 + ') − ' + cm2 + ' = ' + ansCm + ' cm',
-            'm: ' + (m1 - 1) + ' − ' + m2 + ' = ' + ansM + ' m이므로 ' + ans + '이에요.'
+            'm: ' + (m1 - 1) + ' − ' + m2 + ' = ' + ansM + ' m이므로 ' + ans + '예요.'
           ],
           explanation: '1 m = 100 cm를 받아내리면 (' + (100 + cm1) + ' − ' + cm2 + ') cm = ' + ansCm + ' cm, (' + (m1 - 1) + ' − ' + m2 + ') m = ' + ansM + ' m이므로 ' + ans + '입니다.',
           parentTip: '길이 뺄셈에서 1 m를 10 cm로 착각하거나 m를 1 줄이지 않는 실수를 꼭 확인해 주세요.'
@@ -235,10 +244,97 @@
           hints: [
             '전체 길이에서 왼쪽 길이 ' + m1 + ' m ' + cm1 + ' cm를 빼면 □가 나와요.',
             'm: ' + totM + ' − ' + m1 + ' = ' + m2 + ' m',
-            'cm: ' + totCm + ' − ' + cm1 + ' = ' + cm2 + ' cm이므로 ' + ans + '이에요.'
+            'cm: ' + totCm + ' − ' + cm1 + ' = ' + cm2 + ' cm이므로 ' + ans + '예요.'
           ],
           explanation: totM + ' m ' + totCm + ' cm − ' + m1 + ' m ' + cm1 + ' cm = ' + ans + '입니다.',
           parentTip: '전체와 부분의 관계를 이용해 길이의 빈칸을 역산하는 연습입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_v1_misc_ruler_zero_tape',
+      lessonIds: ['2-2-u3-l2'],
+      level: 1,
+      misconception: true,
+      misconceptionCode: 'RULER_ZERO_ALIGN_22',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const len = rng.int(6, 10);
+        const ans = '색테이프의 한쪽 끝을 자의 눈금 0이 아니라 맨 끝에 맞추었기 때문입니다.';
+        const choices = H.buildConceptChoices(rng, ans, [
+          '색테이프가 너무 길기 때문입니다.',
+          '1 m는 100 cm이기 때문입니다.',
+          '색테이프의 오른쪽 끝이 눈금을 넘었기 때문입니다.'
+        ]);
+        return {
+          fp: 'u22_3_v1_rzt_' + len,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l2',
+          prompt: H.withJosa(name, '이/가') + ' 색테이프의 길이를 그림과 같이 자로 재고 <b>' + len + ' cm</b>라고 말했습니다. 잘못 잰 까닭은 무엇인가요?',
+          visual: {
+            type: 'ruler-error',
+            mode: 'edge-zero',
+            minVal: 0, maxVal: 12,
+            startVal: 0, endVal: len,
+            objShape: 'bar', objColor: '#F97316', objStroke: '#C2410C', objLabel: '색테이프'
+          },
+          inputType: 'choice',
+          choices: choices,
+          answer: ans,
+          answerDisplay: '눈금 0이 아니라 자의 맨 끝에 맞추었기 때문',
+          hints: [
+            '색테이프의 왼쪽 끝이 놓인 곳을 자세히 살펴보세요.',
+            '자의 맨 끝과 눈금 0은 서로 다른 위치에 있어요!',
+            '눈금 0이 아니라 자의 맨 끝에 맞추어 재었기 때문에 틀렸어요.'
+          ],
+          explanation: '자로 길이를 잴 때는 물건의 한쪽 끝을 반드시 눈금 0에 맞추어야 합니다.',
+          parentTip: '눈금 0과 자의 맨 끝을 구분해 맞추는 습관은 2학년 내내 꼭 점검해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_v2_repr_hoop_path_sum',
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
+      level: 2,
+      patternType: 'repr-switch',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const a = rng.int(1, 3) * 100 + rng.pick([20, 35, 45, 60, 75]);
+        let b = rng.int(1, 3) * 100 + rng.pick([15, 25, 40, 55, 65]);
+        if ((a + b) % 100 === 0) b += 5;
+        const sum = a + b;
+        const ans = fmtLen(sum);
+        const aCm = a % 100, bCm = b % 100;
+        const aM = Math.floor(a / 100), bM = Math.floor(b / 100);
+        const wrongNoCarry = (aCm + bCm >= 100) ? fmtLen((aM + bM) * 100 + ((aCm + bCm) % 100)) : fmtLen(sum + 100);
+        const choices = H.buildConceptChoices(rng, ans, [
+          wrongNoCarry,
+          fmtLen(sum + 10),
+          fmtLen(Math.max(100, sum - 10))
+        ], [fmtLen(sum + 100), fmtLen(sum + 20)]);
+        return {
+          fp: 'u22_3_v2_hoop_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l3',
+          prompt: '굴렁쇠를 출발점에서 반환점을 지나 도착점까지 굴렸습니다. 굴렁쇠를 굴린 <b>전체 거리</b>는 얼마인가요?',
+          visual: {
+            type: 'path-distance',
+            mode: 'linear',
+            nodes: ['출발점', '반환점', '도착점'],
+            segments: [fmtLen(a), fmtLen(b)],
+            totalLabel: '굴렁쇠를 굴린 전체 거리 = ?'
+          },
+          inputType: 'choice',
+          choices: choices,
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '두 구간의 길이를 모두 더해야 전체 거리가 나와요.',
+            'm끼리: ' + aM + ' + ' + bM + ' = ' + (aM + bM) + ' m, cm끼리: ' + aCm + ' + ' + bCm + ' = ' + (aCm + bCm) + ' cm',
+            '전체 거리는 ' + ans + '예요.'
+          ],
+          explanation: fmtLen(a) + ' + ' + fmtLen(b) + ' = ' + ans + '입니다.',
+          parentTip: '그림의 두 구간 거리를 더한 뒤 cm가 100을 넘으면 1 m로 받아올려 주세요.'
         };
       }
     }
