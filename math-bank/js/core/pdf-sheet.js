@@ -258,6 +258,44 @@
         '</div>';
     } else if (q.inputType === 'compare') {
       answerArea = '<div class="pq-cmp-note">※ 위 ○ 안에 &gt;, =, &lt; 를 알맞게 써넣으세요.</div>';
+    } else if (q.inputType === 'multi-slot' && Array.isArray(q.slots) && q.slots.length) {
+      const slotHTML = q.slots.map(function (s) {
+        return '<span class="p-ans-box sm"></span>' + (s.label ? '<span class="pq-ans-unit">' + esc(s.label) + '</span>' : '');
+      }).join('');
+      const showWork = q.needsFormulaLine === true || q.level >= 3;
+      const hideFormula = q.needsFormulaLine === false;
+      answerArea = (showWork ? '<div class="pq-workbox"><div class="pq-work-lbl">풀이</div></div>' : '') +
+        '<div class="pq-ans-line' + ((showWork && !hideFormula) ? '' : ' simple') + '">' +
+        ((showWork && !hideFormula) ? '<span class="pq-eq-lbl">식:</span><span class="pq-eq-blank"></span>' : '') +
+        '<span class="pq-ans-lbl">답:</span>' + slotHTML +
+        '</div>';
+    } else if (q.inputType === 'fraction') {
+      const hasWhole = String(q.answer || '').trim().indexOf(' ') !== -1;
+      const fracHTML =
+        '<span class="p-frac-blank">' +
+          (hasWhole ? '<span class="p-ans-box xs"></span>' : '') +
+          '<span class="p-frac-stack"><span class="p-frac-box"></span><span class="p-frac-bar"></span><span class="p-frac-box"></span></span>' +
+        '</span>';
+      const showWork = q.needsFormulaLine === true || q.level >= 3;
+      const hideFormula = q.needsFormulaLine === false;
+      answerArea = (showWork ? '<div class="pq-workbox"><div class="pq-work-lbl">풀이</div></div>' : '') +
+        '<div class="pq-ans-line' + ((showWork && !hideFormula) ? '' : ' simple') + '">' +
+        ((showWork && !hideFormula) ? '<span class="pq-eq-lbl">식:</span><span class="pq-eq-blank"></span>' : '') +
+        '<span class="pq-ans-lbl">답:</span>' + fracHTML +
+        (q.answerUnit ? '<span class="pq-ans-unit">' + esc(q.answerUnit) + '</span>' : '') +
+        '</div>';
+    } else if (q.inputType === 'chip-pad') {
+      const showWork = q.needsFormulaLine === true || q.level >= 3;
+      answerArea = (showWork ? '<div class="pq-workbox"><div class="pq-work-lbl">풀이</div></div>' : '') +
+        '<div class="pq-ans-line simple">' +
+        '<span class="pq-ans-lbl">답:</span><span class="p-underline-blank"></span>' +
+        '</div>';
+    } else if (q.inputType === 'equation') {
+      const showWork = q.level >= 3;
+      answerArea = (showWork ? '<div class="pq-workbox"><div class="pq-work-lbl">풀이</div></div>' : '') +
+        '<div class="pq-ans-line simple">' +
+        '<span class="pq-eq-lbl">식:</span><span class="p-eq-only-blank"></span>' +
+        '</div>';
     } else if (q.needsFormulaLine === true || q.level >= 3) {
       const hideFormula = q.needsFormulaLine === false;
       answerArea =
@@ -984,6 +1022,7 @@
   }
 
   MathBank.pdfSheet = {
+    renderQuestionCard: renderQuestionCard,
     renderBatchHTML: renderBatchHTML,
     renderAnswersOnlyHTML: renderAnswersOnlyHTML,
     triggerPrint: triggerPrint,

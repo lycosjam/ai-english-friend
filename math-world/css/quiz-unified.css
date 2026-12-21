@@ -566,3 +566,266 @@
     min-height: 40px;
   }
 }
+
+/* ---------- 신규 공용 입력 5종 (decimal · multi-slot · fraction · chip-pad · equation) ---------- */
+.mwq-kp-btn.is-dot {
+  font-size: 24px;
+  font-weight: 900;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border-color: #93C5FD;
+}
+
+.mwq-mslot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+}
+.mwq-mslot-item {
+  flex: 1 1 80px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 6px 10px;
+  min-height: 48px;
+  border-radius: 12px;
+  border: 2px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #64748B;
+  cursor: pointer;
+}
+.mwq-mslot-item.is-active {
+  border-color: #2563EB;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+.mwq-mslot-item.is-filled .mwq-mslot-val {
+  color: #0F172A;
+}
+.mwq-mslot-val {
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.mwq-mslot-unit {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #475569;
+}
+
+.mwq-frac-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 2px 0;
+}
+.mwq-frac-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.mwq-frac-slot {
+  min-width: 78px;
+  min-height: 44px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  border: 2px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #64748B;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.mwq-frac-slot.is-whole {
+  min-width: 64px;
+  min-height: 56px;
+}
+.mwq-frac-slot.is-active {
+  border-color: #2563EB;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+.mwq-frac-slot.is-filled .mwq-frac-val {
+  color: #0F172A;
+}
+.mwq-frac-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.mwq-frac-val {
+  font-size: 21px;
+  font-weight: 900;
+  line-height: 1.15;
+  font-variant-numeric: tabular-nums;
+}
+.mwq-frac-line {
+  width: 90px;
+  height: 0;
+  border-top: 3px solid #1E293B;
+  border-radius: 2px;
+}
+.mwq-frac-toggle {
+  min-height: 42px;
+  padding: 0 10px;
+  border-radius: 10px;
+  border: 1.5px solid #93C5FD;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.mwq-chip-display {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 50px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  border: 2px solid #CBD5E1;
+  background: #F8FAFC;
+}
+.mwq-chip-picked {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #0F172A;
+}
+.mwq-chip-picked.is-empty {
+  color: #94A3B8;
+  font-size: 13px;
+}
+.mwq-chip-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: #DBEAFE;
+  color: #1E3A8A;
+  font-size: 14.5px;
+  font-weight: 900;
+}
+.mwq-chip-actions {
+  display: inline-flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.mwq-mini-act-btn {
+  min-width: 36px;
+  min-height: 34px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.mwq-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.mwq-chip-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 13px;
+  border-radius: 12px;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 15.5px;
+  font-weight: 800;
+  box-shadow: 0 2px 0 #CBD5E1;
+  cursor: pointer;
+}
+.mwq-chip-btn:active {
+  transform: translateY(1px);
+  background: #EFF6FF;
+}
+
+.mwq-eq-display {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 50px;
+  padding: 7px 10px;
+  border-radius: 12px;
+  border: 2px solid #2563EB;
+  background: #FFFFFF;
+}
+.mwq-eq-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 21px;
+  font-weight: 900;
+  color: #0F172A;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}
+.mwq-eq-text.is-empty {
+  color: #94A3B8;
+  font-size: 14px;
+  font-weight: 700;
+}
+.mwq-eq-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: #2563EB;
+  vertical-align: -0.15em;
+  margin-left: 2px;
+  animation: mwq-caret-blink 1s steps(1) infinite;
+}
+@keyframes mwq-caret-blink {
+  50% { opacity: 0; }
+}
+.mwq-eq-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.mwq-eq-op-btn {
+  flex: 1 1 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 11px;
+  border: 1.5px solid #93C5FD;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 20px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.mwq-eq-op-btn:active {
+  background: #DBEAFE;
+}
+.mwq-ext-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+

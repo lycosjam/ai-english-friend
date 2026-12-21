@@ -64,10 +64,131 @@
     return false;
   }
 
+  function parseDecimalStrict(raw, unit) {
+    let s = String(raw == null ? '' : raw).replace(/\s+/g, '').trim();
+    if (!s) return NaN;
+    if (unit) {
+      const nu = normalizeAns(unit);
+      if (nu && s.endsWith(nu)) s = s.slice(0, -nu.length);
+    }
+    if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(s)) return NaN;
+    const n = Number(s);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  function parseMultiSlot(raw) {
+    if (Array.isArray(raw)) return raw.map(normalizeAns);
+    const s = String(raw == null ? '' : raw).trim();
+    if (!s) return [];
+    return s.split(/[,;|]/).map(normalizeAns);
+  }
+
+  function parseFraction(raw) {
+    const s = String(raw == null ? '' : raw).trim().replace(/\s+/g, ' ');
+    if (!s) return null;
+    let m = /^(\d+)\s+(\d+)\s*\/\s*(\d+)$/.exec(s);
+    if (m) {
+      const w = Number(m[1]);
+      const n = Number(m[2]);
+      const d = Number(m[3]);
+      if (!(d > 0) || !Number.isFinite(w) || !Number.isFinite(n) || !Number.isFinite(d)) return null;
+      return { hasWhole: true, w: w, n: n, d: d };
+    }
+    m = /^(\d+)\s*\/\s*(\d+)$/.exec(s);
+    if (m) {
+      const n = Number(m[1]);
+      const d = Number(m[2]);
+      if (!(d > 0) || !Number.isFinite(n) || !Number.isFinite(d)) return null;
+      return { hasWhole: false, w: 0, n: n, d: d };
+    }
+    return null;
+  }
+
+  function normalizeEquation(raw) {
+    return String(raw == null ? '' : raw)
+      .replace(/\s+/g, '')
+      .replace(/[-–—−]/g, '−')
+      .replace(/[*×xX]/g, '×')
+      .replace(/[/÷]/g, '÷')
+      .trim();
+  }
+
+  function matchSlotArray(uArr, eArr) {
+    if (!eArr.length || uArr.length !== eArr.length) return false;
+    for (let i = 0; i < eArr.length; i++) {
+      if (!uArr[i]) return false;
+      if (uArr[i] === eArr[i]) continue;
+      if (/^-?\d+(?:\.\d+)?$/.test(uArr[i]) && /^-?\d+(?:\.\d+)?$/.test(eArr[i]) && Number(uArr[i]) === Number(eArr[i])) {
+        continue;
+      }
+      return false;
+    }
+    return true;
+  }
+
+  function matchFractionPair(uf, af, allowEquivalent) {
+    if (!uf || !af) return false;
+    if (allowEquivalent) {
+      const uTot = uf.w * uf.d + uf.n;
+      const aTot = af.w * af.d + af.n;
+      return uTot * af.d === aTot * uf.d;
+    }
+    return uf.hasWhole === af.hasWhole && uf.w === af.w && uf.n === af.n && uf.d === af.d;
+  }
+
   function isCorrectAnswer(userAns, q) {
     if (!q) return false;
+
+    if (q.inputType === 'multi-slot') {
+      const uArr = parseMultiSlot(userAns);
+      if (!uArr.length || uArr.some(function (s) { return !s; })) return false;
+      const cands = [q.answer].concat(Array.isArray(q.acceptAnswers) ? q.acceptAnswers : []);
+      for (let i = 0; i < cands.length; i++) {
+        if (matchSlotArray(uArr, parseMultiSlot(cands[i]))) return true;
+      }
+      return false;
+    }
+
     const u = normalizeAns(userAns);
     if (!u) return false;
+
+    if (q.inputType === 'decimal') {
+      const unitTxt = q.answerUnit || q.unit || '';
+      const uNum = parseDecimalStrict(userAns, unitTxt);
+      const aNum = parseDecimalStrict(q.answer, unitTxt);
+      return !Number.isNaN(uNum) && !Number.isNaN(aNum) && uNum === aNum;
+    }
+
+    if (q.inputType === 'fraction') {
+      const uf = parseFraction(userAns);
+      if (!uf) return false;
+      const allowEq = q.allowEquivalent === true;
+      const cands = [q.answer].concat(Array.isArray(q.acceptAnswers) ? q.acceptAnswers : []);
+      for (let i = 0; i < cands.length; i++) {
+        if (matchFractionPair(uf, parseFraction(cands[i]), allowEq)) return true;
+      }
+      return false;
+    }
+
+    if (q.inputType === 'chip-pad') {
+      const cands = [q.answer].concat(Array.isArray(q.acceptAnswers) ? q.acceptAnswers : []);
+      for (let i = 0; i < cands.length; i++) {
+        const cNorm = normalizeAns(cands[i]);
+        if (cNorm && u === cNorm) return true;
+      }
+      return false;
+    }
+
+    if (q.inputType === 'equation') {
+      const uEq = normalizeEquation(userAns);
+      if (!uEq) return false;
+      const cands = [q.answer].concat(Array.isArray(q.acceptAnswers) ? q.acceptAnswers : []);
+      for (let i = 0; i < cands.length; i++) {
+        const cEq = normalizeEquation(cands[i]);
+        if (cEq && uEq === cEq) return true;
+      }
+      return false;
+    }
 
     if (q.inputType === 'div-rem' || (q.expectedQuotient != null && q.expectedRemainder != null)) {
       const parsed = parseDivRem(userAns);
@@ -387,6 +508,10 @@
     stripHtml: stripHtml,
     normalizeAns: normalizeAns,
     parseDivRem: parseDivRem,
+    parseDecimalStrict: parseDecimalStrict,
+    parseMultiSlot: parseMultiSlot,
+    parseFraction: parseFraction,
+    normalizeEquation: normalizeEquation,
     isStepAnswerCorrect: isStepAnswerCorrect,
     isCorrectAnswer: isCorrectAnswer,
     renderVisualHTML: renderVisualHTML,

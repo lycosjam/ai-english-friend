@@ -743,11 +743,16 @@
       const useDirectMode = hasCalcSteps && !!optDirect;
       const isCalcSteps = hasCalcSteps && !useDirectMode;
       const isDivRem = q.inputType === 'div-rem' || (useDirectMode && !!q.hasRemainderInput);
+      const isDecimal = q.inputType === 'decimal';
+      const isMultiSlot = q.inputType === 'multi-slot' && Array.isArray(q.slots) && q.slots.length >= 2;
+      const isFraction = q.inputType === 'fraction';
+      const isChipPad = q.inputType === 'chip-pad' && Array.isArray(q.chips) && q.chips.length > 0;
+      const isEquation = q.inputType === 'equation';
       const unitTxt = q.answerUnit || q.unit || '';
       const normA = normalizeAns(q.answer);
       const normUnit = normalizeAns(unitTxt);
       const strippedA = (normUnit && normA.endsWith(normUnit)) ? normA.slice(0, -normUnit.length) : normA;
-      const isPureDigits = !isChoice && !isCompare && !isCalcSteps && !isDivRem && (useDirectMode || /^\d+$/.test(normA) || /^\d+$/.test(strippedA));
+      const isPureDigits = !isChoice && !isCompare && !isCalcSteps && !isDivRem && !isDecimal && !isMultiSlot && !isFraction && !isChipPad && !isEquation && (useDirectMode || /^\d+$/.test(normA) || /^\d+$/.test(strippedA));
 
       let stepIdx = 0;
       const stepFilled = {};
@@ -865,6 +870,111 @@
             '<button type="button" class="ia-kp-btn is-del" data-kp="del">⌫ 지움</button>' +
             '<button type="button" class="ia-kp-btn tnum" data-kp="0">0</button>' +
             '<button type="button" class="ia-kp-btn is-ok" id="ia-kp-ok" data-kp="ok">다음 칸 ↵</button>' +
+          '</div>';
+      } else if (isDecimal) {
+        inputHTML =
+          '<div class="ia-num-display is-empty tnum" id="ia-num-disp">' +
+            '<span id="ia-num-val">소수 입력</span>' +
+            (unitTxt ? '<span class="ia-num-unit">' + esc(unitTxt) + '</span>' : '') +
+          '</div>' +
+          '<div class="ia-keypad is-decimal" id="ia-keypad">' +
+            ['1','2','3','4','5','6','7','8','9'].map(function (n) {
+              return '<button type="button" class="ia-kp-btn tnum" data-kp="' + n + '">' + n + '</button>';
+            }).join('') +
+            '<button type="button" class="ia-kp-btn is-dot" data-kp=".">.</button>' +
+            '<button type="button" class="ia-kp-btn tnum" data-kp="0">0</button>' +
+            '<button type="button" class="ia-kp-btn is-del" data-kp="del">⌫ 지움</button>' +
+          '</div>' +
+          '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn" disabled>정답 확인</button>';
+      } else if (isMultiSlot) {
+        inputHTML =
+          '<div class="ia-mslot-bar" id="ia-mslot-bar">' +
+            q.slots.map(function (s, idx) {
+              return (
+                '<button type="button" class="ia-mslot-item' + (idx === 0 ? ' is-active' : '') + '" data-mslot-idx="' + idx + '">' +
+                  '<span class="ia-mslot-val tnum" id="ia-mslot-val-' + idx + '">?</span>' +
+                  (s.label ? '<span class="ia-mslot-unit">' + esc(s.label) + '</span>' : '') +
+                '</button>'
+              );
+            }).join('') +
+          '</div>' +
+          '<div class="ia-keypad" id="ia-keypad">' +
+            ['1','2','3','4','5','6','7','8','9'].map(function (n) {
+              return '<button type="button" class="ia-kp-btn tnum" data-kp="' + n + '">' + n + '</button>';
+            }).join('') +
+            '<button type="button" class="ia-kp-btn is-del" data-kp="del">⌫ 지움</button>' +
+            '<button type="button" class="ia-kp-btn tnum" data-kp="0">0</button>' +
+            '<button type="button" class="ia-kp-btn is-ok" id="ia-kp-ok" data-kp="ok">다음 칸 ↵</button>' +
+          '</div>';
+      } else if (isFraction) {
+        const hasFracWhole = String(q.answer || '').trim().indexOf(' ') !== -1;
+        const initFocus = (q.fractionFocus === 'num' || (hasFracWhole && q.fractionFocus === 'whole')) ? q.fractionFocus : 'den';
+        inputHTML =
+          '<div class="ia-frac-wrap" id="ia-frac-bar">' +
+            (hasFracWhole
+              ? '<button type="button" class="ia-frac-slot is-whole' + (initFocus === 'whole' ? ' is-active' : '') + '" data-frac-slot="whole">' +
+                  '<span class="ia-frac-lbl">자연수</span>' +
+                  '<span class="ia-frac-val tnum" id="ia-frac-whole">?</span>' +
+                '</button>'
+              : '') +
+            '<div class="ia-frac-stack">' +
+              '<button type="button" class="ia-frac-slot' + (initFocus === 'num' ? ' is-active' : '') + '" data-frac-slot="num">' +
+                '<span class="ia-frac-lbl">분자</span>' +
+                '<span class="ia-frac-val tnum" id="ia-frac-num">?</span>' +
+              '</button>' +
+              '<span class="ia-frac-line"></span>' +
+              '<button type="button" class="ia-frac-slot' + (initFocus === 'den' ? ' is-active' : '') + '" data-frac-slot="den">' +
+                '<span class="ia-frac-lbl">분모</span>' +
+                '<span class="ia-frac-val tnum" id="ia-frac-den">?</span>' +
+              '</button>' +
+            '</div>' +
+            '<button type="button" class="ia-frac-toggle" id="ia-frac-toggle">분자 ↔ 분모</button>' +
+          '</div>' +
+          '<div class="ia-keypad" id="ia-keypad">' +
+            ['1','2','3','4','5','6','7','8','9'].map(function (n) {
+              return '<button type="button" class="ia-kp-btn tnum" data-kp="' + n + '">' + n + '</button>';
+            }).join('') +
+            '<button type="button" class="ia-kp-btn is-del" data-kp="del">⌫ 지움</button>' +
+            '<button type="button" class="ia-kp-btn tnum" data-kp="0">0</button>' +
+            '<button type="button" class="ia-kp-btn is-ok" id="ia-kp-ok" data-kp="ok">다음 칸 ↵</button>' +
+          '</div>';
+      } else if (isChipPad) {
+        inputHTML =
+          '<div class="ia-chip-display">' +
+            '<div class="ia-chip-picked is-empty" id="ia-chip-picked">아래 칩을 눌러 답을 완성하세요</div>' +
+            '<div class="ia-chip-actions">' +
+              '<button type="button" class="ia-mini-act-btn" id="ia-chip-back">⌫</button>' +
+              '<button type="button" class="ia-mini-act-btn" id="ia-chip-clear">전체 지움</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ia-chip-grid" id="ia-chip-grid">' +
+            q.chips.map(function (chip) {
+              return '<button type="button" class="ia-chip-btn" data-ia-chip="' + esc(chip) + '">' + esc(chip) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<button type="button" class="mb-btn-primary mb-btn-block ia-submit-btn" id="ia-submit-btn" disabled>정답 확인</button>';
+      } else if (isEquation) {
+        const eqOps = (Array.isArray(q.ops) && q.ops.length) ? q.ops : ['+', '−', '='];
+        inputHTML =
+          '<div class="ia-eq-display">' +
+            '<div class="ia-eq-text is-empty tnum" id="ia-eq-text">식 입력<span class="ia-eq-cursor"></span></div>' +
+            '<div class="ia-chip-actions">' +
+              '<button type="button" class="ia-mini-act-btn" id="ia-eq-back">⌫</button>' +
+              '<button type="button" class="ia-mini-act-btn" id="ia-eq-clear">전체 지움</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="ia-eq-ops" id="ia-eq-ops">' +
+            eqOps.map(function (op) {
+              return '<button type="button" class="ia-eq-op-btn" data-ia-op="' + esc(op) + '">' + esc(op) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="ia-keypad" id="ia-keypad">' +
+            ['1','2','3','4','5','6','7','8','9'].map(function (n) {
+              return '<button type="button" class="ia-kp-btn tnum" data-kp="' + n + '">' + n + '</button>';
+            }).join('') +
+            '<button type="button" class="ia-kp-btn is-del" data-kp="del">⌫ 지움</button>' +
+            '<button type="button" class="ia-kp-btn tnum" data-kp="0">0</button>' +
+            '<button type="button" class="ia-kp-btn is-ok" data-kp="ok">정답 확인</button>' +
           '</div>';
       } else if (isPureDigits) {
         inputHTML =
@@ -1071,7 +1181,10 @@
 
       function gradeSubmission(userAns) {
         if (answered) return;
-        if (!normalizeAns(userAns)) return;
+        const isEmptyAns = Array.isArray(userAns)
+          ? userAns.every(function (v) { return !normalizeAns(v); })
+          : !normalizeAns(userAns);
+        if (isEmptyAns) return;
         stopSpeech();
 
         const ok = isCorrectAnswer(userAns, q);
@@ -1134,6 +1247,39 @@
           const kp = document.getElementById('ia-keypad');
           if (kp) kp.style.display = 'none';
           root.querySelectorAll('[data-qr-slot]').forEach(function (b) { b.disabled = true; });
+        } else if (isDecimal) {
+          const kp = document.getElementById('ia-keypad');
+          if (kp) kp.style.display = 'none';
+          const sb = document.getElementById('ia-submit-btn');
+          if (sb) sb.style.display = 'none';
+        } else if (isMultiSlot) {
+          const kp = document.getElementById('ia-keypad');
+          if (kp) kp.style.display = 'none';
+          root.querySelectorAll('[data-mslot-idx]').forEach(function (b) { b.disabled = true; });
+        } else if (isFraction) {
+          const kp = document.getElementById('ia-keypad');
+          if (kp) kp.style.display = 'none';
+          root.querySelectorAll('[data-frac-slot]').forEach(function (b) { b.disabled = true; });
+          const tg = document.getElementById('ia-frac-toggle');
+          if (tg) tg.style.display = 'none';
+        } else if (isChipPad) {
+          const cg = document.getElementById('ia-chip-grid');
+          if (cg) cg.style.display = 'none';
+          const sb = document.getElementById('ia-submit-btn');
+          if (sb) sb.style.display = 'none';
+          ['ia-chip-back', 'ia-chip-clear'].forEach(function (id) {
+            const btn = document.getElementById(id);
+            if (btn) btn.style.display = 'none';
+          });
+        } else if (isEquation) {
+          const kp = document.getElementById('ia-keypad');
+          if (kp) kp.style.display = 'none';
+          const opsEl = document.getElementById('ia-eq-ops');
+          if (opsEl) opsEl.style.display = 'none';
+          ['ia-eq-back', 'ia-eq-clear'].forEach(function (id) {
+            const btn = document.getElementById(id);
+            if (btn) btn.style.display = 'none';
+          });
         } else if (isPureDigits) {
           const kp = document.getElementById('ia-keypad');
           if (kp) kp.style.display = 'none';
@@ -1149,7 +1295,12 @@
         const expEl = document.getElementById('ia-exp');
         resArea.style.display = 'flex';
 
-        const ansDisp = (q.answerDisplay != null && q.answerDisplay !== '') ? String(q.answerDisplay) : String(q.answer || '');
+        const rawAnsStr = Array.isArray(q.answer)
+          ? (isMultiSlot
+            ? q.slots.map(function (s, i) { return String(q.answer[i] != null ? q.answer[i] : '') + (s.label ? (' ' + s.label) : ''); }).join(' ')
+            : q.answer.join(', '))
+          : String(q.answer || '');
+        const ansDisp = (q.answerDisplay != null && q.answerDisplay !== '') ? String(q.answerDisplay) : rawAnsStr;
         const ansWithUnit = ansDisp + (unitTxt && ansDisp.indexOf(unitTxt) === -1 ? (' ' + unitTxt) : '');
 
         if (outcome === 'correct') {
@@ -1448,6 +1599,427 @@
             e.preventDefault();
             qrActive = qrActive === 'q' ? 'r' : 'q';
             refreshQR();
+          }
+        };
+        global.addEventListener('keydown', onKeyDownRef);
+      } else if (isDecimal) {
+        const disp = document.getElementById('ia-num-disp');
+        const valEl = document.getElementById('ia-num-val');
+        const kp = document.getElementById('ia-keypad');
+        const sb = document.getElementById('ia-submit-btn');
+        function refreshDec() {
+          if (!typed) {
+            disp.classList.add('is-empty');
+            valEl.textContent = '소수 입력';
+          } else {
+            disp.classList.remove('is-empty');
+            valEl.textContent = typed;
+          }
+          if (sb) sb.disabled = (!typed || typed === '.');
+        }
+        resetInputForRetry = function () {
+          typed = '';
+          refreshDec();
+        };
+        function handleDecKey(k) {
+          if (answered) return;
+          if (k === 'del') {
+            typed = typed.slice(0, -1);
+            refreshDec();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          } else if (k === 'ok') {
+            if (typed && typed !== '.') gradeSubmission(typed);
+          } else if (k === '.') {
+            if (typed.indexOf('.') === -1 && typed.length < 7) {
+              typed = typed ? (typed + '.') : '0.';
+              refreshDec();
+              if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+            }
+          } else if (/^\d$/.test(k) && typed.length < 8) {
+            typed += k;
+            refreshDec();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          }
+        }
+        kp.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-kp]');
+          if (!btn || answered) return;
+          handleDecKey(btn.getAttribute('data-kp'));
+        });
+        if (sb) {
+          sb.addEventListener('click', function () {
+            if (!answered && typed && typed !== '.') gradeSubmission(typed);
+          });
+        }
+        onKeyDownRef = function (e) {
+          if (answered) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const nb = document.getElementById('ia-next-btn');
+              if (nb) nb.click();
+            }
+            return;
+          }
+          if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleDecKey(e.key); }
+          else if (e.key === '.') { e.preventDefault(); handleDecKey('.'); }
+          else if (e.key === 'Backspace') { e.preventDefault(); handleDecKey('del'); }
+          else if (e.key === 'Enter') { e.preventDefault(); handleDecKey('ok'); }
+        };
+        global.addEventListener('keydown', onKeyDownRef);
+      } else if (isMultiSlot) {
+        const bar = document.getElementById('ia-mslot-bar');
+        const okBtn = document.getElementById('ia-kp-ok');
+        const kp = document.getElementById('ia-keypad');
+        const slots = q.slots;
+        const slotVals = slots.map(function () { return ''; });
+        let activeIdx = 0;
+
+        function refreshMS() {
+          slots.forEach(function (s, idx) {
+            const vEl = document.getElementById('ia-mslot-val-' + idx);
+            if (vEl) vEl.textContent = slotVals[idx] || '?';
+          });
+          if (bar) {
+            bar.querySelectorAll('[data-mslot-idx]').forEach(function (b) {
+              const i = Number(b.getAttribute('data-mslot-idx'));
+              b.classList.toggle('is-active', i === activeIdx);
+              b.classList.toggle('is-filled', !!slotVals[i]);
+            });
+          }
+          const allFilled = slotVals.every(function (v) { return !!v; });
+          if (okBtn) okBtn.textContent = allFilled ? '정답 확인' : '다음 칸 ↵';
+        }
+        resetInputForRetry = function () {
+          for (let i = 0; i < slotVals.length; i++) slotVals[i] = '';
+          activeIdx = 0;
+          refreshMS();
+        };
+        if (bar) {
+          bar.addEventListener('click', function (e) {
+            if (answered) return;
+            const btn = e.target.closest('[data-mslot-idx]');
+            if (!btn) return;
+            activeIdx = Math.max(0, Math.min(slots.length - 1, Number(btn.getAttribute('data-mslot-idx'))));
+            refreshMS();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          });
+        }
+        function handleMSKey(k) {
+          if (answered) return;
+          if (k === 'del') {
+            if (slotVals[activeIdx]) {
+              slotVals[activeIdx] = slotVals[activeIdx].slice(0, -1);
+            } else if (activeIdx > 0) {
+              activeIdx--;
+            }
+            refreshMS();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          } else if (k === 'ok') {
+            const emptyIdx = slotVals.findIndex(function (v) { return !v; });
+            if (emptyIdx !== -1) {
+              activeIdx = emptyIdx;
+              refreshMS();
+              if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+            } else {
+              gradeSubmission(slotVals.slice());
+            }
+          } else if (/^\d$/.test(k)) {
+            const maxLen = Math.max(1, Number(slots[activeIdx].maxLen) || 3);
+            if (slotVals[activeIdx].length < maxLen) {
+              slotVals[activeIdx] += k;
+              refreshMS();
+              if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+            }
+          }
+        }
+        kp.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-kp]');
+          if (!btn || answered) return;
+          handleMSKey(btn.getAttribute('data-kp'));
+        });
+        onKeyDownRef = function (e) {
+          if (answered) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const nb = document.getElementById('ia-next-btn');
+              if (nb) nb.click();
+            }
+            return;
+          }
+          if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleMSKey(e.key); }
+          else if (e.key === 'Backspace') { e.preventDefault(); handleMSKey('del'); }
+          else if (e.key === 'Enter') { e.preventDefault(); handleMSKey('ok'); }
+          else if (e.key === 'Tab' || e.key === 'ArrowRight') {
+            e.preventDefault();
+            activeIdx = (activeIdx + 1) % slots.length;
+            refreshMS();
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault();
+            activeIdx = (activeIdx - 1 + slots.length) % slots.length;
+            refreshMS();
+          }
+        };
+        global.addEventListener('keydown', onKeyDownRef);
+      } else if (isFraction) {
+        const bar = document.getElementById('ia-frac-bar');
+        const toggleBtn = document.getElementById('ia-frac-toggle');
+        const okBtn = document.getElementById('ia-kp-ok');
+        const kp = document.getElementById('ia-keypad');
+        const hasWhole = String(q.answer || '').trim().indexOf(' ') !== -1;
+        const slotOrder = hasWhole ? ['whole', 'den', 'num'] : ['den', 'num'];
+        const initFocus = (q.fractionFocus === 'num' || (hasWhole && q.fractionFocus === 'whole')) ? q.fractionFocus : 'den';
+        let fracActive = initFocus;
+        const fracVals = { whole: '', num: '', den: '' };
+
+        function refreshFrac() {
+          ['whole', 'num', 'den'].forEach(function (k) {
+            const el = document.getElementById('ia-frac-' + k);
+            if (el) el.textContent = fracVals[k] || '?';
+          });
+          if (bar) {
+            bar.querySelectorAll('[data-frac-slot]').forEach(function (b) {
+              const s = b.getAttribute('data-frac-slot');
+              b.classList.toggle('is-active', s === fracActive);
+              b.classList.toggle('is-filled', !!fracVals[s]);
+            });
+          }
+          const ready = fracVals.num && fracVals.den && (!hasWhole || fracVals.whole);
+          if (okBtn) okBtn.textContent = ready ? '정답 확인' : '다음 칸 ↵';
+        }
+        resetInputForRetry = function () {
+          fracVals.whole = '';
+          fracVals.num = '';
+          fracVals.den = '';
+          fracActive = initFocus;
+          refreshFrac();
+        };
+        if (bar) {
+          bar.addEventListener('click', function (e) {
+            if (answered) return;
+            const b = e.target.closest('[data-frac-slot]');
+            if (!b) return;
+            fracActive = b.getAttribute('data-frac-slot');
+            refreshFrac();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          });
+        }
+        if (toggleBtn) {
+          toggleBtn.addEventListener('click', function () {
+            if (answered) return;
+            fracActive = fracActive === 'den' ? 'num' : 'den';
+            refreshFrac();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          });
+        }
+        function handleFracKey(k) {
+          if (answered) return;
+          if (k === 'del') {
+            if (fracVals[fracActive]) {
+              fracVals[fracActive] = fracVals[fracActive].slice(0, -1);
+            } else {
+              fracActive = fracActive === 'num' ? 'den' : (hasWhole && fracActive === 'den' ? 'whole' : fracActive);
+            }
+            refreshFrac();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          } else if (k === 'ok') {
+            if (!fracVals.den) { fracActive = 'den'; refreshFrac(); }
+            else if (!fracVals.num) { fracActive = 'num'; refreshFrac(); }
+            else if (hasWhole && !fracVals.whole) { fracActive = 'whole'; refreshFrac(); }
+            else {
+              const out = hasWhole
+                ? (fracVals.whole + ' ' + fracVals.num + '/' + fracVals.den)
+                : (fracVals.num + '/' + fracVals.den);
+              gradeSubmission(out);
+            }
+          } else if (/^\d$/.test(k) && fracVals[fracActive].length < 3) {
+            fracVals[fracActive] += k;
+            refreshFrac();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          }
+        }
+        kp.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-kp]');
+          if (!btn || answered) return;
+          handleFracKey(btn.getAttribute('data-kp'));
+        });
+        onKeyDownRef = function (e) {
+          if (answered) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const nb = document.getElementById('ia-next-btn');
+              if (nb) nb.click();
+            }
+            return;
+          }
+          if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleFracKey(e.key); }
+          else if (e.key === 'Backspace') { e.preventDefault(); handleFracKey('del'); }
+          else if (e.key === 'Enter') { e.preventDefault(); handleFracKey('ok'); }
+          else if (e.key === 'Tab' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            const curI = slotOrder.indexOf(fracActive);
+            fracActive = slotOrder[(curI + 1) % slotOrder.length];
+            refreshFrac();
+          }
+        };
+        global.addEventListener('keydown', onKeyDownRef);
+      } else if (isChipPad) {
+        const pickedEl = document.getElementById('ia-chip-picked');
+        const gridEl = document.getElementById('ia-chip-grid');
+        const backBtn = document.getElementById('ia-chip-back');
+        const clearBtn = document.getElementById('ia-chip-clear');
+        const sb = document.getElementById('ia-submit-btn');
+        const sep = q.chipSeparator != null ? q.chipSeparator : ' ';
+        let pickedChips = [];
+
+        function refreshChips() {
+          if (pickedEl) {
+            if (!pickedChips.length) {
+              pickedEl.classList.add('is-empty');
+              pickedEl.textContent = '아래 칩을 눌러 답을 완성하세요';
+            } else {
+              pickedEl.classList.remove('is-empty');
+              pickedEl.innerHTML = pickedChips.map(function (c) {
+                return '<span class="ia-chip-pill">' + esc(c) + '</span>';
+              }).join('');
+            }
+          }
+          if (sb) sb.disabled = pickedChips.length === 0;
+        }
+        resetInputForRetry = function () {
+          pickedChips = [];
+          refreshChips();
+        };
+        if (gridEl) {
+          gridEl.addEventListener('click', function (e) {
+            if (answered) return;
+            const b = e.target.closest('[data-ia-chip]');
+            if (!b) return;
+            pickedChips.push(b.getAttribute('data-ia-chip'));
+            refreshChips();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          });
+        }
+        if (backBtn) {
+          backBtn.addEventListener('click', function () {
+            if (answered || !pickedChips.length) return;
+            pickedChips.pop();
+            refreshChips();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          });
+        }
+        if (clearBtn) {
+          clearBtn.addEventListener('click', function () {
+            if (answered) return;
+            pickedChips = [];
+            refreshChips();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          });
+        }
+        if (sb) {
+          sb.addEventListener('click', function () {
+            if (!answered && pickedChips.length) gradeSubmission(pickedChips.join(sep));
+          });
+        }
+        onKeyDownRef = function (e) {
+          if (answered) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const nb = document.getElementById('ia-next-btn');
+              if (nb) nb.click();
+            }
+            return;
+          }
+          if (e.key === 'Backspace' && pickedChips.length) {
+            e.preventDefault();
+            pickedChips.pop();
+            refreshChips();
+          } else if (e.key === 'Enter' && pickedChips.length) {
+            e.preventDefault();
+            gradeSubmission(pickedChips.join(sep));
+          }
+        };
+        global.addEventListener('keydown', onKeyDownRef);
+      } else if (isEquation) {
+        const textEl = document.getElementById('ia-eq-text');
+        const opsEl = document.getElementById('ia-eq-ops');
+        const kp = document.getElementById('ia-keypad');
+        const backBtn = document.getElementById('ia-eq-back');
+        const clearBtn = document.getElementById('ia-eq-clear');
+        const eqOps = (Array.isArray(q.ops) && q.ops.length) ? q.ops : ['+', '−', '='];
+        const maxLen = Math.max(4, Number(q.maxLen) || 20);
+        const keyMap = { '+': '+', '-': '−', '−': '−', '*': '×', 'x': '×', 'X': '×', '×': '×', '/': '÷', '÷': '÷', '=': '=', '?': '□' };
+
+        function refreshEq() {
+          if (textEl) {
+            if (!typed) {
+              textEl.classList.add('is-empty');
+              textEl.innerHTML = '식 입력<span class="ia-eq-cursor"></span>';
+            } else {
+              textEl.classList.remove('is-empty');
+              textEl.innerHTML = esc(typed) + '<span class="ia-eq-cursor"></span>';
+            }
+          }
+        }
+        resetInputForRetry = function () {
+          typed = '';
+          refreshEq();
+        };
+        function appendEq(ch) {
+          if (answered || typed.length >= maxLen) return;
+          typed += ch;
+          refreshEq();
+          if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+        }
+        function handleEqKey(k) {
+          if (answered) return;
+          if (k === 'del') {
+            typed = typed.slice(0, -1);
+            refreshEq();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          } else if (k === 'ok') {
+            if (typed) gradeSubmission(typed);
+          } else if (/^\d$/.test(k)) {
+            appendEq(k);
+          }
+        }
+        if (opsEl) {
+          opsEl.addEventListener('click', function (e) {
+            const b = e.target.closest('[data-ia-op]');
+            if (!b || answered) return;
+            appendEq(b.getAttribute('data-ia-op'));
+          });
+        }
+        if (backBtn) backBtn.addEventListener('click', function () { handleEqKey('del'); });
+        if (clearBtn) {
+          clearBtn.addEventListener('click', function () {
+            if (answered) return;
+            typed = '';
+            refreshEq();
+            if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
+          });
+        }
+        if (kp) {
+          kp.addEventListener('click', function (e) {
+            const b = e.target.closest('[data-kp]');
+            if (!b || answered) return;
+            handleEqKey(b.getAttribute('data-kp'));
+          });
+        }
+        onKeyDownRef = function (e) {
+          if (answered) {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              const nb = document.getElementById('ia-next-btn');
+              if (nb) nb.click();
+            }
+            return;
+          }
+          if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleEqKey(e.key); }
+          else if (e.key === 'Backspace') { e.preventDefault(); handleEqKey('del'); }
+          else if (e.key === 'Enter') { e.preventDefault(); handleEqKey('ok'); }
+          else if (keyMap[e.key] && eqOps.indexOf(keyMap[e.key]) !== -1) {
+            e.preventDefault();
+            appendEq(keyMap[e.key]);
           }
         };
         global.addEventListener('keydown', onKeyDownRef);

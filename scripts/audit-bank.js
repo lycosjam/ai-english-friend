@@ -195,7 +195,8 @@ function main() {
     'js/core/visuals-var.js',
     'js/core/engine.js',
     'js/core/problem-card.js',
-    'js/core/speech.js'
+    'js/core/speech.js',
+    'js/core/pdf-sheet.js'
   ];
   coreScripts.forEach(function (rel) {
     loadScript(ctx, path.join(BANK_ROOT, rel));
@@ -462,6 +463,113 @@ function main() {
     });
   });
 
+  function runInputTypeTests(MB, failFn) {
+    let passed = 0;
+    function assertEq(name, actual, expected) {
+      if (actual !== expected) {
+        failFn('input-type-test', name + ': expected ' + expected + ' got ' + actual);
+      } else {
+        passed++;
+      }
+    }
+
+    // 1. decimal
+    const qDec = { inputType: 'decimal', answer: '0.5', answerUnit: 'cm', level: 1, num: 1, prompt: '소수 테스트' };
+    assertEq('decimal exact', MB.problemCard.isCorrectAnswer('0.5', qDec), true);
+    assertEq('decimal leading dot', MB.problemCard.isCorrectAnswer('.5', qDec), true);
+    assertEq('decimal trailing zero', MB.problemCard.isCorrectAnswer('0.50', qDec), true);
+    assertEq('decimal with unit', MB.problemCard.isCorrectAnswer('0.5 cm', qDec), true);
+    assertEq('decimal empty', MB.problemCard.isCorrectAnswer('', qDec), false);
+    assertEq('decimal dot only', MB.problemCard.isCorrectAnswer('.', qDec), false);
+    assertEq('decimal wrong', MB.problemCard.isCorrectAnswer('0.6', qDec), false);
+    assertEq('decimal NaN text', MB.problemCard.isCorrectAnswer('abc', qDec), false);
+
+    // 2. multi-slot
+    const qMs = {
+      inputType: 'multi-slot',
+      slots: [{ id: 'cm', label: 'cm', maxLen: 3 }, { id: 'mm', label: 'mm', maxLen: 2 }],
+      answer: ['3', '5'],
+      answerDisplay: '3 cm 5 mm',
+      level: 1, num: 2, prompt: '복합 단위 테스트'
+    };
+    assertEq('multi-slot array exact', MB.problemCard.isCorrectAnswer(['3', '5'], qMs), true);
+    assertEq('multi-slot comma str', MB.problemCard.isCorrectAnswer('3,5', qMs), true);
+    assertEq('multi-slot leading zero', MB.problemCard.isCorrectAnswer(['03', '5'], qMs), true);
+    assertEq('multi-slot short array', MB.problemCard.isCorrectAnswer(['3'], qMs), false);
+    assertEq('multi-slot blank slot', MB.problemCard.isCorrectAnswer(['3', ''], qMs), false);
+    assertEq('multi-slot swapped', MB.problemCard.isCorrectAnswer(['5', '3'], qMs), false);
+    assertEq('multi-slot empty', MB.problemCard.isCorrectAnswer('', qMs), false);
+
+    // 3. fraction
+    const qFrac = { inputType: 'fraction', answer: '3/4', fractionFocus: 'den', level: 1, num: 3, prompt: '분수 테스트' };
+    assertEq('fraction exact', MB.problemCard.isCorrectAnswer('3/4', qFrac), true);
+    assertEq('fraction equiv rejected by default', MB.problemCard.isCorrectAnswer('6/8', qFrac), false);
+    assertEq('fraction zero den rejected', MB.problemCard.isCorrectAnswer('3/0', qFrac), false);
+    assertEq('fraction swapped rejected', MB.problemCard.isCorrectAnswer('4/3', qFrac), false);
+    const qFracEq = { inputType: 'fraction', answer: '3/4', allowEquivalent: true };
+    assertEq('fraction equiv allowed', MB.problemCard.isCorrectAnswer('6/8', qFracEq), true);
+    const qFracMix = { inputType: 'fraction', answer: '1 3/4' };
+    assertEq('fraction mixed exact', MB.problemCard.isCorrectAnswer('1 3/4', qFracMix), true);
+    assertEq('fraction mixed equiv rejected', MB.problemCard.isCorrectAnswer('1 6/8', qFracMix), false);
+    const qFracMixEq = { inputType: 'fraction', answer: '1 3/4', allowEquivalent: true };
+    assertEq('fraction mixed equiv allowed', MB.problemCard.isCorrectAnswer('1 6/8', qFracMixEq), true);
+
+    // 4. chip-pad
+    const qChip = {
+      inputType: 'chip-pad',
+      chips: ['선분', '반직선', '직선', 'ㄱ', 'ㄴ'],
+      answer: '반직선 ㄱㄴ',
+      acceptAnswers: ['선분 ㄱㄴ', '선분 ㄴㄱ'],
+      level: 1, num: 4, prompt: '칩 패드 테스트'
+    };
+    assertEq('chip-pad exact', MB.problemCard.isCorrectAnswer('반직선 ㄱㄴ', qChip), true);
+    assertEq('chip-pad no space', MB.problemCard.isCorrectAnswer('반직선ㄱㄴ', qChip), true);
+    assertEq('chip-pad acceptAnswers', MB.problemCard.isCorrectAnswer('선분 ㄴㄱ', qChip), true);
+    assertEq('chip-pad wrong order', MB.problemCard.isCorrectAnswer('반직선 ㄴㄱ', qChip), false);
+
+    // 5. equation
+    const qEq = {
+      inputType: 'equation',
+      ops: ['+', '−', '=', '□'],
+      answer: '23−8=15',
+      acceptAnswers: ['23−15=8'],
+      level: 2, num: 5, prompt: '수식 테스트'
+    };
+    assertEq('eq hyphen norm', MB.problemCard.isCorrectAnswer('23-8=15', qEq), true);
+    assertEq('eq spaces norm', MB.problemCard.isCorrectAnswer('23 − 8 = 15', qEq), true);
+    assertEq('eq acceptAnswers', MB.problemCard.isCorrectAnswer('23−15=8', qEq), true);
+    assertEq('eq wrong', MB.problemCard.isCorrectAnswer('23−7=15', qEq), false);
+    assertEq('eq empty', MB.problemCard.isCorrectAnswer('', qEq), false);
+    const qMulEq = { inputType: 'equation', ops: ['×', '='], answer: '3×4=12' };
+    assertEq('eq star to mul', MB.problemCard.isCorrectAnswer('3*4=12', qMulEq), true);
+    assertEq('eq x to mul', MB.problemCard.isCorrectAnswer('3x4=12', qMulEq), true);
+    const qDivEq = { inputType: 'equation', ops: ['÷', '='], answer: '12÷3=4' };
+    assertEq('eq slash to div', MB.problemCard.isCorrectAnswer('12/3=4', qDivEq), true);
+
+    // Render checks (pdfSheet.renderQuestionCard & problemCard.renderVisualHTML)
+    const pdfChecks = [
+      { q: qDec, hook: 'p-ans-box' },
+      { q: qMs, hook: 'p-ans-box sm' },
+      { q: qFrac, hook: 'p-frac-blank' },
+      { q: qChip, hook: 'p-underline-blank' },
+      { q: qEq, hook: 'p-eq-only-blank' }
+    ];
+    pdfChecks.forEach(function (item) {
+      try {
+        const cardHtml = MB.pdfSheet.renderQuestionCard(item.q, { showLevelBadge: true });
+        const visHtml = MB.problemCard.renderVisualHTML(item.q);
+        assertEq('pdf render ' + item.q.inputType, typeof cardHtml === 'string' && cardHtml.indexOf(item.hook) !== -1, true);
+        assertEq('visual render ' + item.q.inputType, typeof visHtml === 'string', true);
+      } catch (err) {
+        failFn('input-type-render', item.q.inputType + ' threw: ' + (err && err.message));
+      }
+    });
+
+    return passed;
+  }
+
+  const inputTypeAssertions = runInputTypeTests(MB, fail);
+
   // Deduplicate identical failures for readable summary
   const uniqMap = {};
   failures.forEach(function (f) {
@@ -474,6 +582,7 @@ function main() {
   console.log('Units: ' + targetUnitIds.join(', '));
   console.log('Templates: ' + totalTemplates + ' | Generated samples: ' + totalGenerated + ' | Trials/tpl: ' + opts.trials);
   console.log('VisualObjects stickers verified: ' + voCount);
+  console.log('InputTypes self-test (5 new types): ' + (inputTypeAssertions > 0 && !failures.some(function (f) { return f.check.indexOf('input-type') === 0; }) ? 'PASS' : 'FAIL') + ' (' + inputTypeAssertions + ' assertions)');
   console.log('Warnings: ' + warnings.length + ' | Failures: ' + failures.length + ' (unique: ' + uniqFailKeys.length + ')');
 
   if (warnings.length) {

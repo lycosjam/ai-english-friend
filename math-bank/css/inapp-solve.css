@@ -1154,3 +1154,262 @@ html.ia-fs-open body {
     font-size: 18px;
   }
 }
+
+/* ---------- 신규 공용 입력 5종 (decimal · multi-slot · fraction · chip-pad · equation) ---------- */
+.ia-keypad.is-decimal {
+  grid-template-columns: repeat(3, 1fr);
+}
+.ia-kp-btn.is-dot {
+  font-size: 26px;
+  font-weight: 900;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  border-color: #93C5FD;
+}
+
+.ia-mslot-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  justify-content: center;
+  gap: 8px;
+}
+.ia-mslot-item {
+  flex: 1 1 84px;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 8px 10px;
+  min-height: 52px;
+  border-radius: 12px;
+  border: 2px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #64748B;
+  cursor: pointer;
+}
+.ia-mslot-item.is-active {
+  border-color: #2563EB;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+.ia-mslot-item.is-filled .ia-mslot-val {
+  color: #0F172A;
+}
+.ia-mslot-val {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.ia-mslot-unit {
+  font-size: 14px;
+  font-weight: 800;
+  color: #475569;
+}
+
+.ia-frac-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  padding: 4px 0;
+}
+.ia-frac-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+}
+.ia-frac-slot {
+  min-width: 82px;
+  min-height: 46px;
+  padding: 4px 12px;
+  border-radius: 12px;
+  border: 2px solid #CBD5E1;
+  background: #F8FAFC;
+  color: #64748B;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.ia-frac-slot.is-whole {
+  min-width: 68px;
+  min-height: 60px;
+}
+.ia-frac-slot.is-active {
+  border-color: #2563EB;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+}
+.ia-frac-slot.is-filled .ia-frac-val {
+  color: #0F172A;
+}
+.ia-frac-lbl {
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1.1;
+}
+.ia-frac-val {
+  font-size: 22px;
+  font-weight: 900;
+  line-height: 1.15;
+}
+.ia-frac-line {
+  width: 96px;
+  height: 0;
+  border-top: 3px solid #1E293B;
+  border-radius: 2px;
+}
+.ia-frac-toggle {
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 10px;
+  border: 1.5px solid #93C5FD;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 13px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.ia-chip-display {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 54px;
+  padding: 8px 10px;
+  border-radius: 12px;
+  border: 2px solid #CBD5E1;
+  background: #F8FAFC;
+}
+.ia-chip-picked {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  font-size: 15px;
+  font-weight: 800;
+  color: #0F172A;
+}
+.ia-chip-picked.is-empty {
+  color: #94A3B8;
+  font-size: 13.5px;
+}
+.ia-chip-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #DBEAFE;
+  color: #1E3A8A;
+  font-size: 15px;
+  font-weight: 900;
+}
+.ia-chip-actions {
+  display: inline-flex;
+  gap: 4px;
+  flex-shrink: 0;
+}
+.ia-mini-act-btn {
+  min-width: 38px;
+  min-height: 36px;
+  padding: 0 8px;
+  border-radius: 9px;
+  border: 1px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #334155;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.ia-chip-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  justify-content: center;
+}
+.ia-chip-btn {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 6px 14px;
+  border-radius: 12px;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #0F172A;
+  font-size: 16px;
+  font-weight: 800;
+  box-shadow: 0 2px 4px rgba(15, 23, 42, 0.05);
+  cursor: pointer;
+}
+.ia-chip-btn:active {
+  background: #EFF6FF;
+  border-color: #3B82F6;
+}
+
+.ia-eq-display {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 54px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  border: 2px solid #2563EB;
+  background: #FFFFFF;
+}
+.ia-eq-text {
+  flex: 1;
+  min-width: 0;
+  font-size: 22px;
+  font-weight: 900;
+  color: #0F172A;
+  letter-spacing: 0.04em;
+  word-break: break-all;
+}
+.ia-eq-text.is-empty {
+  color: #94A3B8;
+  font-size: 14.5px;
+  font-weight: 700;
+}
+.ia-eq-cursor {
+  display: inline-block;
+  width: 2px;
+  height: 1.1em;
+  background: #2563EB;
+  vertical-align: -0.15em;
+  margin-left: 2px;
+  animation: ia-caret-blink 1s steps(1) infinite;
+}
+@keyframes ia-caret-blink {
+  50% { opacity: 0; }
+}
+.ia-eq-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  justify-content: center;
+}
+.ia-eq-op-btn {
+  flex: 1 1 44px;
+  min-width: 44px;
+  min-height: 44px;
+  border-radius: 11px;
+  border: 1.5px solid #93C5FD;
+  background: #EFF6FF;
+  color: #1D4ED8;
+  font-size: 20px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.ia-eq-op-btn:active {
+  background: #DBEAFE;
+}
+

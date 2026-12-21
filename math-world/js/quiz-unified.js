@@ -149,6 +149,21 @@
     if (q.inputType === 'div-rem') {
       return { mode: 'div-rem', choices: [] };
     }
+    if (q.inputType === 'decimal') {
+      return { mode: 'decimal', choices: [] };
+    }
+    if (q.inputType === 'multi-slot' && Array.isArray(q.slots) && q.slots.length >= 2) {
+      return { mode: 'multi-slot', choices: [] };
+    }
+    if (q.inputType === 'fraction') {
+      return { mode: 'fraction', choices: [] };
+    }
+    if (q.inputType === 'chip-pad' && Array.isArray(q.chips) && q.chips.length > 0) {
+      return { mode: 'chip-pad', choices: [] };
+    }
+    if (q.inputType === 'equation') {
+      return { mode: 'equation', choices: [] };
+    }
     const normA = normalizeAns(q.answer);
     const unit = normalizeAns(q.answerUnit || q.unit || '');
     const stripped = (unit && normA.endsWith(unit)) ? normA.slice(0, -unit.length) : normA;
@@ -156,6 +171,23 @@
       return { mode: 'keypad', choices: [] };
     }
     return { mode: 'text', choices: [] };
+  }
+
+  function isExtendedMode(mode) {
+    return mode === 'decimal' || mode === 'multi-slot' || mode === 'fraction' || mode === 'chip-pad' || mode === 'equation';
+  }
+
+  function formatAnswerDisplay(q) {
+    if (q.answerDisplay != null && q.answerDisplay !== '') return String(q.answerDisplay);
+    if (Array.isArray(q.answer)) {
+      if (Array.isArray(q.slots) && q.slots.length) {
+        return q.slots.map(function (s, i) {
+          return String(q.answer[i] != null ? q.answer[i] : '') + (s.label ? (' ' + s.label) : '');
+        }).join(' ');
+      }
+      return q.answer.join(', ');
+    }
+    return String(q.answer != null ? q.answer : '');
   }
 
   function buildInputAreaHTML(modeInfo, q, isCalcInlineTyped) {
@@ -235,6 +267,137 @@
       );
     }
 
+    if (mode === 'decimal') {
+      const unitTxt = q.answerUnit || q.unit || '';
+      return (
+        '<div class="mwq-ext-wrap">' +
+          '<div class="mwq-num-display is-empty" id="mwq-num-disp">' +
+            '<span id="mwq-num-val">소수 입력</span>' +
+            (unitTxt ? '<span class="mwq-num-unit">' + escHtml(unitTxt) + '</span>' : '') +
+          '</div>' +
+          '<div class="mwq-keypad" id="mwq-keypad">' +
+          ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (n) {
+            return '<button type="button" class="mwq-kp-btn" data-key="' + n + '">' + n + '</button>';
+          }).join('') +
+          '<button type="button" class="mwq-kp-btn is-dot" data-key=".">.</button>' +
+          '<button type="button" class="mwq-kp-btn" data-key="0">0</button>' +
+          '<button type="button" class="mwq-kp-btn is-del" data-key="del">⌫ 지움</button>' +
+          '</div>' +
+          '<button type="button" class="w-primary-btn is-blue mwq-submit-btn" id="mwq-submit" disabled>✅ 정답 확인</button>' +
+        '</div>'
+      );
+    }
+
+    if (mode === 'multi-slot') {
+      return (
+        '<div class="mwq-ext-wrap">' +
+          '<div class="mwq-mslot-bar" id="mwq-mslot-bar">' +
+            q.slots.map(function (s, idx) {
+              return (
+                '<button type="button" class="mwq-mslot-item' + (idx === 0 ? ' is-active' : '') + '" data-mslot-idx="' + idx + '">' +
+                  '<span class="mwq-mslot-val" id="mwq-mslot-val-' + idx + '">?</span>' +
+                  (s.label ? '<span class="mwq-mslot-unit">' + escHtml(s.label) + '</span>' : '') +
+                '</button>'
+              );
+            }).join('') +
+          '</div>' +
+          '<div class="mwq-keypad" id="mwq-keypad">' +
+          ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (n) {
+            return '<button type="button" class="mwq-kp-btn" data-key="' + n + '">' + n + '</button>';
+          }).join('') +
+          '<button type="button" class="mwq-kp-btn is-del" data-key="del">⌫ 지움</button>' +
+          '<button type="button" class="mwq-kp-btn" data-key="0">0</button>' +
+          '<button type="button" class="mwq-kp-btn is-ok" id="mwq-kp-ok" data-key="ok">다음 칸 ↵</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (mode === 'fraction') {
+      const hasWhole = String(q.answer || '').trim().indexOf(' ') !== -1;
+      const initFocus = (q.fractionFocus === 'num' || (hasWhole && q.fractionFocus === 'whole')) ? q.fractionFocus : 'den';
+      return (
+        '<div class="mwq-ext-wrap">' +
+          '<div class="mwq-frac-wrap" id="mwq-frac-bar">' +
+            (hasWhole
+              ? '<button type="button" class="mwq-frac-slot is-whole' + (initFocus === 'whole' ? ' is-active' : '') + '" data-frac-slot="whole">' +
+                  '<span class="mwq-frac-lbl">자연수</span>' +
+                  '<span class="mwq-frac-val" id="mwq-frac-whole">?</span>' +
+                '</button>'
+              : '') +
+            '<div class="mwq-frac-stack">' +
+              '<button type="button" class="mwq-frac-slot' + (initFocus === 'num' ? ' is-active' : '') + '" data-frac-slot="num">' +
+                '<span class="mwq-frac-lbl">분자</span>' +
+                '<span class="mwq-frac-val" id="mwq-frac-num">?</span>' +
+              '</button>' +
+              '<span class="mwq-frac-line"></span>' +
+              '<button type="button" class="mwq-frac-slot' + (initFocus === 'den' ? ' is-active' : '') + '" data-frac-slot="den">' +
+                '<span class="mwq-frac-lbl">분모</span>' +
+                '<span class="mwq-frac-val" id="mwq-frac-den">?</span>' +
+              '</button>' +
+            '</div>' +
+            '<button type="button" class="mwq-frac-toggle" id="mwq-frac-toggle">분자 ↔ 분모</button>' +
+          '</div>' +
+          '<div class="mwq-keypad" id="mwq-keypad">' +
+          ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (n) {
+            return '<button type="button" class="mwq-kp-btn" data-key="' + n + '">' + n + '</button>';
+          }).join('') +
+          '<button type="button" class="mwq-kp-btn is-del" data-key="del">⌫ 지움</button>' +
+          '<button type="button" class="mwq-kp-btn" data-key="0">0</button>' +
+          '<button type="button" class="mwq-kp-btn is-ok" id="mwq-kp-ok" data-key="ok">다음 칸 ↵</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    if (mode === 'chip-pad') {
+      return (
+        '<div class="mwq-ext-wrap">' +
+          '<div class="mwq-chip-display">' +
+            '<div class="mwq-chip-picked is-empty" id="mwq-chip-picked">아래 칩을 눌러 답을 완성하세요</div>' +
+            '<div class="mwq-chip-actions">' +
+              '<button type="button" class="mwq-mini-act-btn" id="mwq-chip-back">⌫</button>' +
+              '<button type="button" class="mwq-mini-act-btn" id="mwq-chip-clear">전체 지움</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="mwq-chip-grid" id="mwq-chip-grid">' +
+            q.chips.map(function (c) {
+              return '<button type="button" class="mwq-chip-btn" data-mwq-chip="' + escHtml(c) + '">' + escHtml(c) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<button type="button" class="w-primary-btn is-blue mwq-submit-btn" id="mwq-submit" disabled>✅ 정답 확인</button>' +
+        '</div>'
+      );
+    }
+
+    if (mode === 'equation') {
+      const ops = (Array.isArray(q.ops) && q.ops.length) ? q.ops : ['+', '−', '='];
+      return (
+        '<div class="mwq-ext-wrap">' +
+          '<div class="mwq-eq-display">' +
+            '<div class="mwq-eq-text is-empty" id="mwq-eq-text">식 입력<span class="mwq-eq-cursor"></span></div>' +
+            '<div class="mwq-chip-actions">' +
+              '<button type="button" class="mwq-mini-act-btn" id="mwq-eq-back">⌫</button>' +
+              '<button type="button" class="mwq-mini-act-btn" id="mwq-eq-clear">전체 지움</button>' +
+            '</div>' +
+          '</div>' +
+          '<div class="mwq-eq-ops" id="mwq-eq-ops">' +
+            ops.map(function (op) {
+              return '<button type="button" class="mwq-eq-op-btn" data-mwq-op="' + escHtml(op) + '">' + escHtml(op) + '</button>';
+            }).join('') +
+          '</div>' +
+          '<div class="mwq-keypad" id="mwq-keypad">' +
+          ['1', '2', '3', '4', '5', '6', '7', '8', '9'].map(function (n) {
+            return '<button type="button" class="mwq-kp-btn" data-key="' + n + '">' + n + '</button>';
+          }).join('') +
+          '<button type="button" class="mwq-kp-btn is-del" data-key="del">⌫ 지움</button>' +
+          '<button type="button" class="mwq-kp-btn" data-key="0">0</button>' +
+          '<button type="button" class="mwq-kp-btn is-ok" data-key="ok">정답 확인</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
     if (mode === 'keypad') {
       const unitTxt = q.answerUnit || q.unit || '';
       const dispHTML = isCalcInlineTyped
@@ -261,6 +424,351 @@
       '<input type="text" class="mwq-text-input" id="mwq-text-input" placeholder="답을 입력하세요' + unitPlaceholder + '" autocomplete="off" />' +
       '<button type="button" class="w-primary-btn is-blue mwq-submit-btn" id="mwq-submit">✅ 정답 확인</button>'
     );
+  }
+
+  function bindExtendedInputMode(mode, q, hooks) {
+    const isLocked = hooks.isLocked || function () { return false; };
+    const onSubmit = hooks.onSubmit || function () {};
+    const onTap = hooks.onTap || function () {
+      if (global.MathBank && global.MathBank.sound && global.MathBank.sound.playTap) {
+        global.MathBank.sound.playTap();
+      }
+    };
+
+    if (mode === 'decimal') {
+      const disp = document.getElementById('mwq-num-disp');
+      const valEl = document.getElementById('mwq-num-val');
+      const kp = document.getElementById('mwq-keypad');
+      const sb = document.getElementById('mwq-submit');
+      let typed = '';
+      function refresh() {
+        if (disp && valEl) {
+          disp.classList.toggle('is-empty', !typed);
+          valEl.textContent = typed || '소수 입력';
+        }
+        if (sb) sb.disabled = (!typed || typed === '.');
+      }
+      function handleKey(k) {
+        if (isLocked()) return;
+        if (k === 'del') {
+          typed = typed.slice(0, -1);
+          refresh();
+          onTap();
+        } else if (k === 'ok') {
+          if (typed && typed !== '.') onSubmit(typed);
+        } else if (k === '.') {
+          if (typed.indexOf('.') === -1 && typed.length < 7) {
+            typed = typed ? (typed + '.') : '0.';
+            refresh();
+            onTap();
+          }
+        } else if (/^\d$/.test(k) && typed.length < 8) {
+          typed += k;
+          refresh();
+          onTap();
+        }
+      }
+      if (kp) {
+        kp.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-key]');
+          if (!btn || isLocked()) return;
+          handleKey(btn.getAttribute('data-key'));
+        });
+      }
+      if (sb) {
+        sb.addEventListener('click', function () {
+          if (!isLocked() && typed && typed !== '.') onSubmit(typed);
+        });
+      }
+      return {
+        reset: function () { typed = ''; refresh(); },
+        onKeyDown: function (e) {
+          if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleKey(e.key); }
+          else if (e.key === '.') { e.preventDefault(); handleKey('.'); }
+          else if (e.key === 'Backspace') { e.preventDefault(); handleKey('del'); }
+          else if (e.key === 'Enter') { e.preventDefault(); handleKey('ok'); }
+        }
+      };
+    }
+
+    if (mode === 'multi-slot') {
+      const bar = document.getElementById('mwq-mslot-bar');
+      const okBtn = document.getElementById('mwq-kp-ok');
+      const kp = document.getElementById('mwq-keypad');
+      const slots = q.slots;
+      const vals = slots.map(function () { return ''; });
+      let activeIdx = 0;
+      function refresh() {
+        slots.forEach(function (s, idx) {
+          const el = document.getElementById('mwq-mslot-val-' + idx);
+          if (el) el.textContent = vals[idx] || '?';
+        });
+        if (bar) {
+          bar.querySelectorAll('[data-mslot-idx]').forEach(function (b) {
+            const i = Number(b.getAttribute('data-mslot-idx'));
+            b.classList.toggle('is-active', i === activeIdx);
+            b.classList.toggle('is-filled', !!vals[i]);
+          });
+        }
+        if (okBtn) okBtn.textContent = vals.every(Boolean) ? '정답 확인' : '다음 칸 ↵';
+      }
+      if (bar) {
+        bar.addEventListener('click', function (e) {
+          if (isLocked()) return;
+          const b = e.target.closest('[data-mslot-idx]');
+          if (!b) return;
+          activeIdx = Math.max(0, Math.min(slots.length - 1, Number(b.getAttribute('data-mslot-idx'))));
+          refresh();
+          onTap();
+        });
+      }
+      function handleKey(k) {
+        if (isLocked()) return;
+        if (k === 'del') {
+          if (vals[activeIdx]) vals[activeIdx] = vals[activeIdx].slice(0, -1);
+          else if (activeIdx > 0) activeIdx--;
+          refresh();
+          onTap();
+        } else if (k === 'ok') {
+          const emptyIdx = vals.findIndex(function (v) { return !v; });
+          if (emptyIdx !== -1) {
+            activeIdx = emptyIdx;
+            refresh();
+            onTap();
+          } else {
+            onSubmit(vals.slice());
+          }
+        } else if (/^\d$/.test(k)) {
+          const maxLen = Math.max(1, Number(slots[activeIdx].maxLen) || 3);
+          if (vals[activeIdx].length < maxLen) {
+            vals[activeIdx] += k;
+            refresh();
+            onTap();
+          }
+        }
+      }
+      if (kp) {
+        kp.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-key]');
+          if (!btn || isLocked()) return;
+          handleKey(btn.getAttribute('data-key'));
+        });
+      }
+      return {
+        reset: function () {
+          for (let i = 0; i < vals.length; i++) vals[i] = '';
+          activeIdx = 0;
+          refresh();
+        },
+        onKeyDown: function (e) {
+          if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleKey(e.key); }
+          else if (e.key === 'Backspace') { e.preventDefault(); handleKey('del'); }
+          else if (e.key === 'Enter') { e.preventDefault(); handleKey('ok'); }
+          else if (e.key === 'Tab' || e.key === 'ArrowRight') {
+            e.preventDefault(); activeIdx = (activeIdx + 1) % slots.length; refresh();
+          } else if (e.key === 'ArrowLeft') {
+            e.preventDefault(); activeIdx = (activeIdx - 1 + slots.length) % slots.length; refresh();
+          }
+        }
+      };
+    }
+
+    if (mode === 'fraction') {
+      const bar = document.getElementById('mwq-frac-bar');
+      const toggleBtn = document.getElementById('mwq-frac-toggle');
+      const okBtn = document.getElementById('mwq-kp-ok');
+      const kp = document.getElementById('mwq-keypad');
+      const hasWhole = String(q.answer || '').trim().indexOf(' ') !== -1;
+      const slotOrder = hasWhole ? ['whole', 'den', 'num'] : ['den', 'num'];
+      const initFocus = (q.fractionFocus === 'num' || (hasWhole && q.fractionFocus === 'whole')) ? q.fractionFocus : 'den';
+      let active = initFocus;
+      const vals = { whole: '', num: '', den: '' };
+      function refresh() {
+        ['whole', 'num', 'den'].forEach(function (k) {
+          const el = document.getElementById('mwq-frac-' + k);
+          if (el) el.textContent = vals[k] || '?';
+        });
+        if (bar) {
+          bar.querySelectorAll('[data-frac-slot]').forEach(function (b) {
+            const s = b.getAttribute('data-frac-slot');
+            b.classList.toggle('is-active', s === active);
+            b.classList.toggle('is-filled', !!vals[s]);
+          });
+        }
+        const ready = vals.num && vals.den && (!hasWhole || vals.whole);
+        if (okBtn) okBtn.textContent = ready ? '정답 확인' : '다음 칸 ↵';
+      }
+      if (bar) {
+        bar.addEventListener('click', function (e) {
+          if (isLocked()) return;
+          const b = e.target.closest('[data-frac-slot]');
+          if (!b) return;
+          active = b.getAttribute('data-frac-slot');
+          refresh();
+          onTap();
+        });
+      }
+      if (toggleBtn) {
+        toggleBtn.addEventListener('click', function () {
+          if (isLocked()) return;
+          active = active === 'den' ? 'num' : 'den';
+          refresh();
+          onTap();
+        });
+      }
+      function handleKey(k) {
+        if (isLocked()) return;
+        if (k === 'del') {
+          if (vals[active]) vals[active] = vals[active].slice(0, -1);
+          else active = active === 'num' ? 'den' : (hasWhole && active === 'den' ? 'whole' : active);
+          refresh();
+          onTap();
+        } else if (k === 'ok') {
+          if (!vals.den) { active = 'den'; refresh(); }
+          else if (!vals.num) { active = 'num'; refresh(); }
+          else if (hasWhole && !vals.whole) { active = 'whole'; refresh(); }
+          else {
+            onSubmit(hasWhole ? (vals.whole + ' ' + vals.num + '/' + vals.den) : (vals.num + '/' + vals.den));
+          }
+        } else if (/^\d$/.test(k) && vals[active].length < 3) {
+          vals[active] += k;
+          refresh();
+          onTap();
+        }
+      }
+      if (kp) {
+        kp.addEventListener('click', function (e) {
+          const btn = e.target.closest('[data-key]');
+          if (!btn || isLocked()) return;
+          handleKey(btn.getAttribute('data-key'));
+        });
+      }
+      return {
+        reset: function () { vals.whole = ''; vals.num = ''; vals.den = ''; active = initFocus; refresh(); },
+        onKeyDown: function (e) {
+          if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleKey(e.key); }
+          else if (e.key === 'Backspace') { e.preventDefault(); handleKey('del'); }
+          else if (e.key === 'Enter') { e.preventDefault(); handleKey('ok'); }
+          else if (e.key === 'Tab' || e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+            e.preventDefault();
+            active = slotOrder[(slotOrder.indexOf(active) + 1) % slotOrder.length];
+            refresh();
+          }
+        }
+      };
+    }
+
+    if (mode === 'chip-pad') {
+      const pickedEl = document.getElementById('mwq-chip-picked');
+      const gridEl = document.getElementById('mwq-chip-grid');
+      const backBtn = document.getElementById('mwq-chip-back');
+      const clearBtn = document.getElementById('mwq-chip-clear');
+      const sb = document.getElementById('mwq-submit');
+      const sep = q.chipSeparator != null ? q.chipSeparator : ' ';
+      let picked = [];
+      function refresh() {
+        if (pickedEl) {
+          if (!picked.length) {
+            pickedEl.classList.add('is-empty');
+            pickedEl.textContent = '아래 칩을 눌러 답을 완성하세요';
+          } else {
+            pickedEl.classList.remove('is-empty');
+            pickedEl.innerHTML = picked.map(function (c) {
+              return '<span class="mwq-chip-pill">' + escHtml(c) + '</span>';
+            }).join('');
+          }
+        }
+        if (sb) sb.disabled = picked.length === 0;
+      }
+      if (gridEl) {
+        gridEl.addEventListener('click', function (e) {
+          if (isLocked()) return;
+          const b = e.target.closest('[data-mwq-chip]');
+          if (!b) return;
+          picked.push(b.getAttribute('data-mwq-chip'));
+          refresh();
+          onTap();
+        });
+      }
+      if (backBtn) backBtn.addEventListener('click', function () {
+        if (isLocked() || !picked.length) return;
+        picked.pop(); refresh(); onTap();
+      });
+      if (clearBtn) clearBtn.addEventListener('click', function () {
+        if (isLocked()) return;
+        picked = []; refresh(); onTap();
+      });
+      if (sb) sb.addEventListener('click', function () {
+        if (!isLocked() && picked.length) onSubmit(picked.join(sep));
+      });
+      return {
+        reset: function () { picked = []; refresh(); },
+        onKeyDown: function (e) {
+          if (e.key === 'Backspace' && picked.length) { e.preventDefault(); picked.pop(); refresh(); }
+          else if (e.key === 'Enter' && picked.length) { e.preventDefault(); onSubmit(picked.join(sep)); }
+        }
+      };
+    }
+
+    if (mode === 'equation') {
+      const textEl = document.getElementById('mwq-eq-text');
+      const opsEl = document.getElementById('mwq-eq-ops');
+      const kp = document.getElementById('mwq-keypad');
+      const backBtn = document.getElementById('mwq-eq-back');
+      const clearBtn = document.getElementById('mwq-eq-clear');
+      const ops = (Array.isArray(q.ops) && q.ops.length) ? q.ops : ['+', '−', '='];
+      const maxLen = Math.max(4, Number(q.maxLen) || 20);
+      const keyMap = { '+': '+', '-': '−', '−': '−', '*': '×', 'x': '×', 'X': '×', '×': '×', '/': '÷', '÷': '÷', '=': '=', '?': '□' };
+      let typed = '';
+      function refresh() {
+        if (textEl) {
+          if (!typed) {
+            textEl.classList.add('is-empty');
+            textEl.innerHTML = '식 입력<span class="mwq-eq-cursor"></span>';
+          } else {
+            textEl.classList.remove('is-empty');
+            textEl.innerHTML = escHtml(typed) + '<span class="mwq-eq-cursor"></span>';
+          }
+        }
+      }
+      function appendEq(ch) {
+        if (isLocked() || typed.length >= maxLen) return;
+        typed += ch; refresh(); onTap();
+      }
+      function handleKey(k) {
+        if (isLocked()) return;
+        if (k === 'del') { typed = typed.slice(0, -1); refresh(); onTap(); }
+        else if (k === 'ok') { if (typed) onSubmit(typed); }
+        else if (/^\d$/.test(k)) appendEq(k);
+      }
+      if (opsEl) opsEl.addEventListener('click', function (e) {
+        const b = e.target.closest('[data-mwq-op]');
+        if (!b || isLocked()) return;
+        appendEq(b.getAttribute('data-mwq-op'));
+      });
+      if (backBtn) backBtn.addEventListener('click', function () { handleKey('del'); });
+      if (clearBtn) clearBtn.addEventListener('click', function () {
+        if (isLocked()) return; typed = ''; refresh(); onTap();
+      });
+      if (kp) kp.addEventListener('click', function (e) {
+        const b = e.target.closest('[data-key]');
+        if (!b || isLocked()) return;
+        handleKey(b.getAttribute('data-key'));
+      });
+      return {
+        reset: function () { typed = ''; refresh(); },
+        onKeyDown: function (e) {
+          if (e.key >= '0' && e.key <= '9') { e.preventDefault(); handleKey(e.key); }
+          else if (e.key === 'Backspace') { e.preventDefault(); handleKey('del'); }
+          else if (e.key === 'Enter') { e.preventDefault(); handleKey('ok'); }
+          else if (keyMap[e.key] && ops.indexOf(keyMap[e.key]) !== -1) {
+            e.preventDefault(); appendEq(keyMap[e.key]);
+          }
+        }
+      };
+    }
+
+    return null;
   }
 
   /* =========================================================
@@ -832,6 +1340,20 @@
         qrActive = qrActive === 'q' ? 'r' : 'q';
         refreshQR();
       };
+    } else if (isExtendedMode(modeInfo.mode)) {
+      var extendedCtrl = bindExtendedInputMode(modeInfo.mode, q, {
+        isLocked: function () { return locked; },
+        onSubmit: function (val) {
+          if (locked) return;
+          stopAllTts();
+          if (checkAnswer(val, q)) {
+            markSolved();
+          } else {
+            if (extendedCtrl && extendedCtrl.reset) extendedCtrl.reset();
+            markWrong();
+          }
+        }
+      });
     } else if (modeInfo.mode === 'keypad') {
       const kpEl = document.getElementById('mwq-keypad');
       function handleKey(k) {
@@ -892,7 +1414,9 @@
 
     function onKeyDown(e) {
       if (locked) return;
-      if ((modeInfo.mode === 'keypad' || modeInfo.mode === 'calc-steps' || modeInfo.mode === 'div-rem') && typeof keypadHandler === 'function') {
+      if (isExtendedMode(modeInfo.mode) && extendedCtrl && typeof extendedCtrl.onKeyDown === 'function') {
+        extendedCtrl.onKeyDown(e);
+      } else if ((modeInfo.mode === 'keypad' || modeInfo.mode === 'calc-steps' || modeInfo.mode === 'div-rem') && typeof keypadHandler === 'function') {
         if (e.key >= '0' && e.key <= '9') {
           e.preventDefault();
           keypadHandler(e.key);
@@ -950,7 +1474,7 @@
       childId: childId,
       grade: grade,
       levels: Array.isArray(opts.levels) && opts.levels.length ? opts.levels : [1, 2, 3],
-      inputTypes: ['choice', 'keypad', 'compare', 'number'],
+      inputTypes: ['choice', 'keypad', 'compare', 'number', 'decimal', 'multi-slot', 'fraction', 'chip-pad', 'equation'],
       count: count,
       prioritizeWrongRate: 0.3,
       applyParentOverrides: true
@@ -1048,6 +1572,7 @@
         let choiceUnlockTimer = null;
         let autoReadTimer = null;
 
+        let unitKeyHandler = null;
         function cleanupCurrent() {
           if (autoReadTimer) {
             clearTimeout(autoReadTimer);
@@ -1056,6 +1581,10 @@
           if (choiceUnlockTimer) {
             clearTimeout(choiceUnlockTimer);
             choiceUnlockTimer = null;
+          }
+          if (unitKeyHandler) {
+            global.removeEventListener('keydown', unitKeyHandler);
+            unitKeyHandler = null;
           }
           stopAllTts();
         }
@@ -1161,7 +1690,10 @@
         });
 
         function submitVal(val) {
-          if (answered || !normalizeAns(val)) return;
+          const isEmptyVal = Array.isArray(val)
+            ? val.every(function (v) { return !normalizeAns(v); })
+            : !normalizeAns(val);
+          if (answered || isEmptyVal) return;
           answered = true;
           if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
           if (choiceUnlockTimer) { clearTimeout(choiceUnlockTimer); choiceUnlockTimer = null; }
@@ -1170,6 +1702,7 @@
           const ok = checkAnswer(val, q);
           const usedHints = hintIdx > 0;
           const outcome = ok ? (usedHints ? 'unsure' : 'correct') : 'wrong';
+          const ansDispText = formatAnswerDisplay(q);
 
           if (hasChoices) {
             root.querySelectorAll('[data-mwq-ans]').forEach(function (b) {
@@ -1196,7 +1729,7 @@
             if (global.MythRPG && global.MythRPG.audio) global.MythRPG.audio.playGentleWrong();
             else if (MB.sound) MB.sound.playWrong();
             fbEl.className = 'quiz-feedback is-bad';
-            fbEl.textContent = '아쉬워요! 정답은 「' + (q.answerDisplay || q.answer) + '」 이에요.';
+            fbEl.textContent = '아쉬워요! 정답은 「' + ansDispText + '」 이에요.';
           }
 
           records.push({
@@ -1213,11 +1746,11 @@
             result: outcome,
             firstTry: ok && !usedHints,
             prompt: q.prompt || '',
-            answer: String(q.answerDisplay || q.answer || ''),
+            answer: ansDispText,
             visual: q.visual || null
           });
 
-          const rawExp = q.explanation || ('정답은 ' + escHtml(q.answerDisplay || q.answer) + '입니다.');
+          const rawExp = q.explanation || ('정답은 ' + escHtml(ansDispText) + '입니다.');
           expEl.innerHTML = '<b>해설:</b> ' + rawExp;
           expSpeechText = stripHtml(expEl.textContent);
           expEl.classList.remove('is-hidden');
@@ -1261,6 +1794,18 @@
             if (answered || choicesLocked || !selectedVal) return;
             submitVal(selectedVal);
           });
+        } else if (isExtendedMode(modeInfo.mode)) {
+          const extCtrl = bindExtendedInputMode(modeInfo.mode, q, {
+            isLocked: function () { return answered; },
+            onSubmit: function (val) { submitVal(val); }
+          });
+          if (extCtrl && typeof extCtrl.onKeyDown === 'function') {
+            unitKeyHandler = function (e) {
+              if (answered) return;
+              extCtrl.onKeyDown(e);
+            };
+            global.addEventListener('keydown', unitKeyHandler);
+          }
         } else if (modeInfo.mode === 'keypad') {
           const disp = document.getElementById('mwq-num-disp');
           const valEl = document.getElementById('mwq-num-val');

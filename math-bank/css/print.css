@@ -627,10 +627,51 @@
   background: #F8FAFC;
 }
 .p-ans-box.sm { width: 17mm; height: 6.8mm; }
+.p-ans-box.xs { width: 10mm; height: 6.8mm; }
 .pq-ans-unit {
   font-size: 10pt;
   font-weight: 700;
   color: #334155;
+}
+.p-frac-blank {
+  display: inline-flex;
+  align-items: center;
+  gap: 1.5mm;
+  vertical-align: middle;
+}
+.p-frac-stack {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1mm;
+}
+.p-frac-box {
+  display: inline-block;
+  width: 12mm;
+  height: 5.5mm;
+  border: 1.2px solid #475569;
+  border-radius: 1.5px;
+  background: #F8FAFC;
+}
+.p-frac-bar {
+  display: block;
+  width: 14mm;
+  height: 0;
+  border-top: 1.6px solid #1E293B;
+}
+.p-underline-blank {
+  display: inline-block;
+  min-width: 44mm;
+  flex: 1;
+  max-width: 68mm;
+  height: 6.4mm;
+  border-bottom: 1.5px solid #334155;
+}
+.p-eq-only-blank {
+  display: inline-block;
+  flex: 1;
+  height: 6.6mm;
+  border-bottom: 1.5px solid #334155;
 }
 
 /* ---------- 연산 1쪽 드릴형 (기적의 계산법 스타일 오픈 그리드) ---------- */

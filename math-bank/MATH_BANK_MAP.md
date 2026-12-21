@@ -1,8 +1,8 @@
 # MATH_BANK_MAP.md — 초등 1~3학년 통합 수학 문제은행 · 학습지 허브 지도 (멀티 가족 지원)
 
 > **최종 동기화 기준:** 2026-12-21
-> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v47`
-> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20261221c` (`grade-loader.js`)
+> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v48`
+> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20261221d` (`problem-card.js`, `interop-api.js`, `tab-inapp.js`, `pdf-sheet.js`, `inapp-solve.css`, `print.css`)
 >
 > **AI/에이전트 필독:** 코드 수정·기능 추가 시 전체 폴더를 스캔하지 말고 **이 문서만 먼저 읽은 뒤**, 작업에 직접 필요한 1~2개 파일만 열어 수정하세요. `grades/**` 내부 문제 파일은 문항 내용 수정 요청이 아닌 한 열지 마세요.
 > 대형 파일(`js/core/drill-principle.js` 2,189L, `js/data/state.js` 2,104L, `js/core/engine.js` 1,548L, `qa-gallery.html` 1,511L, `js/ui/tab-inapp.js` 1,389L, `js/core/visuals.js` 1,307L)은 전체 읽기 대신 검색·범위 조회를 우선하세요.
@@ -38,7 +38,7 @@
 | 경로 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :--- | :---: |
 | `index.html` | HTML | 모바일 5탭 셸, `#app-root`, `#print-root`, `#modal-root`, 공용 코어 로드 | 운영 중 |
-| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v47'`) | 운영 중 |
+| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v48'`) | 운영 중 |
 | `manifest.webmanifest` | JSON | PWA 웹앱 매니페스트 | 운영 중 |
 | `firestore.rules` | Rules | 멀티 가족(`/families/{familyId}`) 격리 Firestore 보안 규칙 | 운영 중 |
 | `qa-gallery.html` | HTML | 도판·문항 QA 검수 갤러리 (1,511L, 대형 파일 주의) | 운영 중 |
@@ -61,13 +61,13 @@
 | `js/core/visuals.js` | IIFE | 인앱 & A4 컬러 인쇄 공용 벡터 SVG 도판 렌더러 (`vertical-steps`·`long-division`·`c1` 동전 포함, 대형 파일 주의) | 공용 |
 | `js/core/visuals-var.js` | IIFE | 변형·오개념·응용심화 확장 SVG 도판 14종 | 공용 |
 | `js/core/visuals-drill.js` | IIFE | 원리·전략 연산 드릴 전용 SVG 도판 11종 | 공용 |
-| `js/core/problem-card.js` | IIFE | PDF·인앱풀기·산 던전 공용 문제 카드, `calc-steps`/`div-rem` 검증, 자동 크기 맞춤 | 공용 |
+| `js/core/problem-card.js` | IIFE | PDF·인앱풀기·산 던전 공용 문제 카드, `calc-steps`/`div-rem` + 신규 5종(`decimal`·`multi-slot`·`fraction`·`chip-pad`·`equation`) 검증, 자동 크기 맞춤 | 공용 |
 | `js/core/drill-bank.js` | IIFE | 1·2·3학년 순수 연산 드릴 생성기 (총 55종: 1학년 13 · 2학년 20 · 3학년 22 / `calc-steps`는 세로 나눗셈 4종 + 두×두만 적용) | 공용 |
 | `js/core/scratchpad.js` | IIFE | `perfect-freehand` 기반 전체 패인 반투명 수학 연습장 오버레이 + 상단 도킹 1줄 툴바(`🔊` 다시 듣기 포함, `css/scratchpad.css`, 손가락/펜·모눈·획 지우개) | 공용 |
 | `vendor/perfect-freehand.js` | IIFE | `perfect-freehand@1.2.3` 로컬 오프라인 번들 (MIT, 5KB) | 공용 |
 | `js/core/drill-principle.js` | IIFE | 1·2·3학년 원리·전략 연산 드릴 생성기 (2,189L, 대형 파일 주의) | 운영 중 |
 | `js/core/engine.js` | IIFE | 1~3학년 단원/변형/오개념 조합·다중 단원/차시 필터 엔진 (1,548L, 대형 파일 주의) | 공용 |
-| `js/core/pdf-sheet.js` | IIFE | 연산+단원+오답 통합 A4 컬러 학습지 + 정답표 조판 엔진 | 운영 중 |
+| `js/core/pdf-sheet.js` | IIFE | 연산+단원+오답 통합 A4 컬러 학습지 + 정답표 조판 엔진 (신규 `inputType` 5종 인쇄 빈칸 지원) | 운영 중 |
 | `js/core/grade-loader.js` | IIFE | `grades/manifest.json` 기반 학년별 스크립트 동적 지연 로더 | 공용 |
 | `js/core/interop-api.js` | IIFE | 외부 웹앱(`math-world` 등) 아이별 통합 브리지 API | 공용 |
 
@@ -89,7 +89,7 @@
 | `js/ui/settings-modal.js` | IIFE | 프리셋·아이 추가/편집·가족 초대코드·기기 여백·백업·데이터 관리·TTS 설정 | 운영 중 |
 | `js/ui/sheet-preview-modal.js` | IIFE | 1:1 A4 미리보기, 제목 수정, 선택형 문항 편집, `window.print()` | 운영 중 |
 | `js/ui/tab-builder.js` | IIFE | 1탭 `출제`: 연산(순수+원리·전략) + 단원 + 오답 통합 출제 빌더 | 운영 중 |
-| `js/ui/tab-inapp.js` | IIFE | 2탭 `인앱풀기`: 출제 탭 설정 연동 세로/가로 전체화면 풀이·중도 저장 (1,389L, 대형 파일 주의) | 운영 중 |
+| `js/ui/tab-inapp.js` | IIFE | 2탭 `인앱풀기`: 출제 탭 설정 연동 세로/가로 전체화면 풀이·신규 `inputType` 5종·중도 저장 (대형 파일 주의) | 운영 중 |
 | `js/ui/tab-grading.js` | IIFE | 3탭 `채점·오답`: 회차 목록, 원터치 채점, 출처별 오답 필터·재출제 | 운영 중 |
 | `js/ui/tab-stats.js` | IIFE | 4탭 `통계`: 한눈에 요약 대시보드 · 단원/연산 상세 · 학습 기록 | 운영 중 |
 | `js/ui/tab-bank-admin.js` | IIFE | 5탭 `DB·연동`: 아이별 `math-world` 산 던전(연산+단원) 출제 설정 · 문항 검수 | 운영 중 |
