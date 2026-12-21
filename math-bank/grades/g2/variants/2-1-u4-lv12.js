@@ -1,7 +1,7 @@
 /* =========================================================
    grades/g2/variants/2-1-u4-lv12.js · 2학년 1학기 4단원 [길이 재기 (cm)] 변형·오개념 Lv.1~2 (8종)
-   - 5차시 체계(l1~l5) lessonIds 정확 동기화
-   - 선행 금지: m, mm, km, 소수, ×·÷ 기호 절대 금지 (오직 cm만 사용)
+   - 7차시 체계(l1~l7) lessonIds 정확 동기화
+   - 선행 금지: m, mm, km, 소수 표기, ×·÷ 기호 절대 금지 (오직 cm와 약 ○ cm만 사용)
    ========================================================= */
 (function (global) {
   'use strict';
@@ -12,7 +12,7 @@
     /* ==================== Lv.1 기본변형 (4종) ==================== */
     {
       id: 'u21_4_v1_repr_ruler_zero',
-      lessonIds: ['2-1-u4-l2', '2-1-u4-l3'],
+      lessonIds: ['2-1-u4-l4'],
       level: 1,
       patternType: 'repr-switch',
       layoutWidth: 'full',
@@ -25,7 +25,7 @@
         const choices = H.buildNumChoices(rng, len, [len + 1, len - 1, len + 2], { min: 1, max: 14, unit: ' cm' });
         return {
           fp: 'u21_4_v1_rz_' + len + '_' + obj.shape,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
           prompt: '눈금 0에 바르게 맞추어 잰 ' + obj.label + '의 길이는 몇 cm인가요?',
           visual: { type: 'ruler-error', mode: 'nonzero', minVal: 0, maxVal: 12, startVal: 0, endVal: len, objShape: obj.shape, objLabel: obj.label },
           inputType: 'choice',
@@ -44,7 +44,7 @@
     },
     {
       id: 'u21_4_v1_misc_edge_zero',
-      lessonIds: ['2-1-u4-l3'],
+      lessonIds: ['2-1-u4-l4'],
       level: 1,
       misconception: true,
       misconceptionCode: 'RULER_EDGE_ZERO',
@@ -60,7 +60,7 @@
         );
         return {
           fp: 'u21_4_v1_ez_' + endVal,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
           prompt: H.withJosa(name, '이/가') + ' 그림처럼 연필의 길이를 재고 <b>' + endVal + ' cm</b>라고 했습니다. 이 측정이 <b>잘못된 이유</b>는 무엇인가요?',
           visual: { type: 'ruler-error', mode: 'edge-zero', minVal: 0, maxVal: 11, startVal: 0, endVal: endVal, objShape: 'pencil', objLabel: '연필' },
           inputType: 'choice',
@@ -79,7 +79,7 @@
     },
     {
       id: 'u21_4_v1_misc_tilted_ruler',
-      lessonIds: ['2-1-u4-l3'],
+      lessonIds: ['2-1-u4-l4'],
       level: 1,
       misconception: true,
       misconceptionCode: 'RULER_TILTED_ERROR',
@@ -95,7 +95,7 @@
         );
         return {
           fp: 'u21_4_v1_tr_' + endVal,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
           prompt: H.withJosa(name, '이/가') + ' 그림처럼 자를 대고 길이를 쟀습니다. 바르게 재지 <b>못한 이유</b>는 무엇인가요?',
           visual: { type: 'ruler-error', mode: 'tilted', minVal: 0, maxVal: 11, startVal: 0, endVal: endVal, objShape: 'pencil', objLabel: '연필' },
           inputType: 'choice',
@@ -112,11 +112,62 @@
         };
       }
     },
+    {
+      id: 'u21_4_v1_misc_direct_align',
+      lessonIds: ['2-1-u4-l1'],
+      level: 1,
+      misconception: true,
+      misconceptionCode: 'DIRECT_COMPARE_MISALIGN',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const redLen = rng.pick([4, 5]);
+        const blueLen = redLen - 1;
+        const shift = 2;
+        const ans = '두 막대의 한쪽 끝을 나란히 맞추어 비교해야 하는데 어긋나게 놓아서';
+        const choices = H.buildConceptChoices(rng, ans, [
+          '빨간 막대가 위에 놓여 있어서',
+          '두 막대의 색깔이 서로 달라서',
+          '파란 막대를 더 짧게 그렸기 때문에'
+        ]);
+        return {
+          fp: 'u21_4_v1_da_' + redLen + '_' + shift,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
+          prompt: H.withJosa(name, '이/가') + ' 오른쪽 끝만 보고 “파란 막대가 빨간 막대보다 더 길다”고 틀리게 말했습니다. 잘못 비교한 <b>까닭</b>은 무엇인가요?',
+          visual: {
+            type: 'geoboard-dots',
+            cols: 7,
+            rows: 5,
+            lines: [
+              { from: [0, 1], to: [redLen, 1], color: '#EF4444', dashed: false },
+              { from: [shift, 3], to: [shift + blueLen, 3], color: '#2563EB', dashed: false }
+            ],
+            points: [
+              { pos: [0, 1], label: '빨강', color: '#EF4444' },
+              { pos: [shift, 3], label: '파랑', color: '#2563EB' }
+            ],
+            caption: '위: 빨간 막대 / 아래: 파란 막대'
+          },
+          inputType: 'choice',
+          choices: choices,
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '두 막대의 왼쪽 끝이 같은 세로줄에 맞추어져 있는지 살펴보세요.',
+            '파란 막대가 오른쪽으로 밀려 있어 끝만 튀어나와 보여요!',
+            '칸 수를 세면 빨강이 더 길지만, 한쪽 끝을 나란히 맞추어야 바로 비교할 수 있어요.'
+          ],
+          explanation: '길이를 직접 비교할 때는 두 막대의 한쪽 끝을 똑같이 맞춘 뒤 반대쪽 끝을 비교해야 합니다.',
+          parentTip: '길이를 맞댈 때 ‘왼쪽(또는 한쪽) 끝 맞추기’를 가장 먼저 확인하게 해 주세요.'
+        };
+      }
+    },
 
     /* ==================== Lv.2 유형변형 (4종) ==================== */
     {
       id: 'u21_4_v2_misc_count_ticks',
-      lessonIds: ['2-1-u4-l3'],
+      lessonIds: ['2-1-u4-l4'],
       level: 2,
       misconception: true,
       misconceptionCode: 'RULER_COUNT_TICKS_NOT_SPACES',
@@ -131,7 +182,7 @@
         const choices = H.buildNumChoices(rng, len, [tickCnt, endVal, len - 1], { min: 1, max: 14, unit: ' cm' });
         return {
           fp: 'u21_4_v2_ct_' + startVal + '_' + endVal,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
           prompt: H.withJosa(name, '이/가') + ' 색테이프 아래의 눈금 숫자를 하나씩 세어 <b>' + tickCnt + ' cm</b>라고 틀렸습니다. 눈금 사이의 <b>칸 수</b>로 잰 실제 길이는 몇 cm인가요?',
           visual: { type: 'ruler-error', mode: 'nonzero', minVal: 0, maxVal: 12, startVal: startVal, endVal: endVal, objShape: 'bar', objLabel: '색테이프' },
           inputType: 'choice',
@@ -150,7 +201,7 @@
     },
     {
       id: 'u21_4_v2_misc_unit_gap',
-      lessonIds: ['2-1-u4-l1'],
+      lessonIds: ['2-1-u4-l2'],
       level: 2,
       misconception: true,
       misconceptionCode: 'UNIT_GAP_OVERLAP_ERROR',
@@ -166,7 +217,7 @@
         ]);
         return {
           fp: 'u21_4_v2_ug_' + unitName,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l2',
           prompt: unitName + '으로 공책의 길이를 바르게 재는 방법을 고르세요.',
           visual: { type: 'clip-measure', count: 5, unitName: unitName, objLabel: '공책' },
           inputType: 'choice',
@@ -185,9 +236,9 @@
     },
     {
       id: 'u21_4_v2_estimate_cm',
-      lessonIds: ['2-1-u4-l4', '2-1-u4-l5'],
+      lessonIds: ['2-1-u4-l6', '2-1-u4-l7'],
       level: 2,
-      patternType: 'odd-one-out',
+      patternType: 'repr-switch',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const items = [
@@ -200,7 +251,7 @@
         const choices = H.buildConceptChoices(rng, sc.ans, sc.wrongs);
         return {
           fp: 'u21_4_v2_est_' + sc.obj.slice(0, 4),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l6',
           prompt: '<b>' + sc.obj + '</b>를 어림한 값으로 가장 알맞은 것은 어느 것인가요?',
           visual: { type: 'ruler-error', mode: 'nonzero', minVal: 0, maxVal: 10, startVal: 0, endVal: 1, objShape: 'bar', objLabel: '1 cm' },
           inputType: 'choice',
@@ -214,6 +265,39 @@
           ],
           explanation: sc.obj + '는 약 ' + sc.ans.replace('약 ', '') + ' 정도가 가장 알맞습니다.',
           parentTip: '몸의 기준(손가락 너비 약 1 cm, 한 뼘 약 14 cm)과 비교해 어림하는 습관을 길러 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_v2_misc_nonzero_read_end',
+      lessonIds: ['2-1-u4-l4'],
+      level: 2,
+      misconception: true,
+      misconceptionCode: 'RULER_NONZERO_READ_END',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const startVal = rng.int(2, 4);
+        const len = rng.int(3, 6);
+        const endVal = startVal + len;
+        const choices = H.buildNumChoices(rng, len, [endVal, len + 1, Math.max(1, len - 1)], { min: 1, max: 14, unit: ' cm' });
+        return {
+          fp: 'u21_4_v2_nzre_' + startVal + '_' + endVal,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
+          prompt: H.withJosa(name, '이/가') + ' 눈금 <b>' + startVal + '</b>에서 시작한 지우개의 끝 눈금을 그대로 읽어 <b>' + endVal + ' cm</b>라고 틀렸습니다. 지우개의 바른 길이는 몇 cm인가요?',
+          visual: { type: 'ruler-error', mode: 'nonzero', minVal: 0, maxVal: 12, startVal: startVal, endVal: endVal, objShape: 'bar', objColor: '#38BDF8', objStroke: '#0284C7', objLabel: '지우개' },
+          inputType: 'choice',
+          choices: choices,
+          answer: len + ' cm',
+          answerDisplay: len + ' cm',
+          hints: [
+            '지우개의 왼쪽 끝이 눈금 0이 아니라 눈금 ' + startVal + '에 있어요!',
+            '끝 눈금에서 시작 눈금을 빼야 해요: ' + endVal + ' − ' + startVal,
+            endVal + ' − ' + startVal + ' = ' + len + ' cm예요!'
+          ],
+          explanation: '눈금 ' + startVal + '에서 시작해 ' + endVal + '에서 끝나므로 바른 길이는 ' + endVal + ' − ' + startVal + ' = ' + len + ' cm입니다.',
+          parentTip: '익힘 61쪽 5번처럼 0이 아닌 눈금에서 시작했는데 끝 눈금 숫자만 읽어 틀리는 오개념을 교정해 주세요.'
         };
       }
     }

@@ -1,8 +1,8 @@
 /* =========================================================
    grades/g2/bank-2-1-u3.js · 2학년 1학기 3단원 [덧셈과 뺄셈] 문제은행
    - 2022 개정 2-1 교과서(60~89쪽) & 수학익힘(33~52쪽) 100% 준수
-   - 7개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 34종 파라미터 템플릿
-   - 선행 금지: 세 자리 세로셈 받아올림, ×·÷ 기호 절대 금지
+   - 10개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 42종 파라미터 템플릿
+   - 선행 금지: 세 자리±세 자리, 100−두 자리, 음수 결과, ×·÷ 기호 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -20,10 +20,10 @@
   }
 
   const templates = [
-    /* ======================== LV.1 개념문제 (8종) ======================== */
+    /* ======================== LV.1 개념문제 (11종) ======================== */
     {
       id: 'u21_3_lv1_add_carry_1',
-      lessonIds: ['2-1-u3-l1'],
+      lessonIds: ['2-1-u3-l2'],
       level: 1,
       drillEligible: true,
       layoutWidth: 'half',
@@ -38,7 +38,7 @@
         const ans = a + b;
         return {
           fp: 'u21_3_ac1_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l2',
           sourceTag: '교과서 개념',
           prompt: '받아올림에 주의하여 세로셈을 계산해 보세요.',
           visual: { type: 'vertical-calc', op: '+', a: a, b: b },
@@ -53,7 +53,7 @@
     },
     {
       id: 'u21_3_lv1_add_horiz_1',
-      lessonIds: ['2-1-u3-l1'],
+      lessonIds: ['2-1-u3-l2'],
       level: 1,
       drillEligible: true,
       layoutWidth: 'half',
@@ -68,7 +68,7 @@
         const ans = a + b;
         return {
           fp: 'u21_3_ach_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l2',
           sourceTag: '교과서 개념',
           prompt: '가로셈을 계산해 보세요.',
           visual: { type: 'formula-card', html: '<b>' + a + ' + ' + b + ' =</b> <span class="inline-blank"></span>' },
@@ -87,7 +87,7 @@
     },
     {
       id: 'u21_3_lv1_add_over100',
-      lessonIds: ['2-1-u3-l2'],
+      lessonIds: ['2-1-u3-l3'],
       level: 1,
       drillEligible: true,
       layoutWidth: 'half',
@@ -102,7 +102,7 @@
         const ans = a + b;
         return {
           fp: 'u21_3_ac2_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l3',
           sourceTag: '교과서 개념',
           prompt: '합이 100이 넘는 덧셈을 계산해 보세요.',
           visual: { type: 'vertical-calc', op: '+', a: a, b: b },
@@ -117,13 +117,13 @@
     },
     {
       id: 'u21_3_lv1_sub_borrow_1',
-      lessonIds: ['2-1-u3-l3', '2-1-u3-l4'],
+      lessonIds: ['2-1-u3-l6'],
       level: 1,
       drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.4,
       generate: function (rng, ctx) {
-        const a1 = rng.int(0, 6);
+        const a1 = rng.int(1, 6);
         const b1 = rng.int(a1 + 1, 9);
         const b10 = rng.int(1, 5);
         const a10 = rng.int(b10 + 1, 9);
@@ -132,7 +132,7 @@
         const ans = a - b;
         return {
           fp: 'u21_3_sb1_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
           sourceTag: '교과서 개념',
           prompt: '받아내림에 주의하여 세로셈을 계산해 보세요.',
           visual: { type: 'vertical-calc', op: '−', a: a, b: b },
@@ -147,7 +147,7 @@
     },
     {
       id: 'u21_3_lv1_sub_tens_round',
-      lessonIds: ['2-1-u3-l4'],
+      lessonIds: ['2-1-u3-l5'],
       level: 1,
       drillEligible: true,
       layoutWidth: 'half',
@@ -158,7 +158,7 @@
         const ans = a - b;
         return {
           fp: 'u21_3_sbr_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
           sourceTag: '교과서 개념',
           prompt: '몇십에서 두 자리 수를 빼 보세요.',
           visual: { type: 'formula-card', html: '<b>' + a + ' − ' + b + ' =</b> <span class="inline-blank"></span>' },
@@ -173,7 +173,7 @@
     },
     {
       id: 'u21_3_lv1_three_nums',
-      lessonIds: ['2-1-u3-l5'],
+      lessonIds: ['2-1-u3-l7'],
       level: 1,
       drillEligible: true,
       layoutWidth: 'half',
@@ -193,7 +193,7 @@
         }
         return {
           fp: 'u21_3_3n_' + expr,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
           sourceTag: '교과서 개념',
           prompt: '앞에서부터 차례대로 계산해 보세요.',
           visual: { type: 'formula-card', html: '<b>' + expr + ' =</b> <span class="inline-blank"></span>' },
@@ -208,7 +208,7 @@
     },
     {
       id: 'u21_3_lv1_tape_relation',
-      lessonIds: ['2-1-u3-l6'],
+      lessonIds: ['2-1-u3-l8', '2-1-u3-l9'],
       level: 1,
       layoutWidth: 'full',
       printWeight: 1.7,
@@ -220,7 +220,7 @@
         if (askWhole) {
           return {
             fp: 'u21_3_tpw_' + partA + '_' + partB,
-            lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+            lessonId: (ctx && ctx.lessonId) || '2-1-u3-l8',
             sourceTag: '교과서 개념',
             prompt: '띠 그림을 보고 <b>전체(□)</b>에 알맞은 수를 구해 보세요.',
             visual: { type: 'tape-part-whole', wholeLabel: '전체 = □', partA: String(partA), partB: String(partB) },
@@ -234,7 +234,7 @@
         }
         return {
           fp: 'u21_3_tpp_' + whole + '_' + partA,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l8',
           sourceTag: '교과서 개념',
           prompt: '띠 그림을 보고 <b>□</b> 안에 알맞은 수를 구해 보세요.',
           visual: { type: 'tape-part-whole', wholeLabel: '전체 ' + whole, partA: String(partA), partB: '□' },
@@ -249,20 +249,22 @@
     },
     {
       id: 'u21_3_lv1_word_1step',
-      lessonIds: ['2-1-u3-l7', '2-1-u3-l1', '2-1-u3-l3'],
+      lessonIds: ['2-1-u3-l2', '2-1-u3-l6', '2-1-u3-l10'],
       level: 1,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
         const name = rng.pick(NAMES);
-        const isAdd = rng.bool();
+        const lid = ctx && ctx.lessonId;
+        const isAdd = lid === '2-1-u3-l2' ? true : (lid === '2-1-u3-l6' ? false : rng.bool());
         if (isAdd) {
           const a = rng.int(18, 47);
           const b = rng.int(15, 38);
           const ans = a + b;
+          if (ans >= 100) return null;
           return {
             fp: 'u21_3_w1a_' + a + '_' + b,
-            lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
+            lessonId: lid || '2-1-u3-l10',
             sourceTag: '교과서 개념',
             prompt: ko.w(name, '은/는') + ' 색종이를 <b>' + a + '장</b> 가지고 있었는데 <b>' + b + '장</b>을 더 샀습니다. 색종이는 모두 몇 장인가요?',
             inputType: 'keypad',
@@ -274,12 +276,16 @@
             parentTip: '문장제에서 ‘모두’, ‘합쳐서’는 덧셈, ‘남은’, ‘더 많은’은 뺄셈 단서임을 함께 찾아보세요.'
           };
         }
-        const a = rng.int(52, 85);
-        const b = rng.int(17, 39);
+        const a1 = rng.int(1, 5);
+        const b1 = rng.int(a1 + 1, 9);
+        const b10 = rng.int(1, 3);
+        const a10 = rng.int(b10 + 2, 8);
+        const a = a10 * 10 + a1;
+        const b = b10 * 10 + b1;
         const ans = a - b;
         return {
           fp: 'u21_3_w1s_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
+          lessonId: lid || '2-1-u3-l10',
           sourceTag: '교과서 개념',
           prompt: '구슬 <b>' + a + '개</b> 중에서 친구에게 <b>' + b + '개</b>를 나누어 주었습니다. 남은 구슬은 몇 개인가요?',
           inputType: 'keypad',
@@ -292,11 +298,133 @@
         };
       }
     },
+    {
+      id: 'u21_3_lv1_add_2d1d_carry',
+      lessonIds: ['2-1-u3-l1'],
+      level: 1,
+      drillEligible: true,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng, ctx) {
+        const a10 = rng.int(1, 8);
+        const a1 = rng.int(3, 9);
+        const b = rng.int(10 - a1, 9);
+        const a = a10 * 10 + a1;
+        const ans = a + b;
+        if (ans >= 100) return null;
+        const useVertical = rng.bool();
+        return {
+          fp: 'u21_3_a21_' + a + '_' + b + '_' + (useVertical ? 'v' : 'h'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
+          sourceTag: '교과서 개념',
+          prompt: useVertical ? '자리를 맞추어 세로셈을 계산해 보세요.' : '받아올림에 주의하여 덧셈을 계산해 보세요.',
+          visual: useVertical
+            ? { type: 'vertical-calc', op: '+', a: a, b: b }
+            : { type: 'formula-card', html: '<b>' + a + ' + ' + b + ' =</b> <span class="inline-blank"></span>' },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '일의 자리끼리 더해요: ' + a1 + ' + ' + b + ' = ' + (a1 + b),
+            '10을 십의 자리로 받아올림하면 십의 자리는 ' + a10 + ' + 1 = ' + (a10 + 1) + '이에요.',
+            a + ' + ' + b + ' = ' + ans + '이에요!'
+          ],
+          explanation: '일의 자리 ' + a1 + ' + ' + b + ' = ' + (a1 + b) + '(1 올림), 십의 자리 ' + a10 + ' + 1 = ' + (a10 + 1) + '이므로 ' + ans + '입니다.',
+          parentTip: '한 자리 수를 일의 자리 아래에 바르게 맞추고 10을 십의 자리로 받아올림하게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv1_sub_2d1d_borrow',
+      lessonIds: ['2-1-u3-l4'],
+      level: 1,
+      drillEligible: true,
+      layoutWidth: 'half',
+      printWeight: 1.4,
+      generate: function (rng, ctx) {
+        const a10 = rng.int(2, 9);
+        const a1 = rng.int(0, 7);
+        const b = rng.int(a1 + 1, 9);
+        const a = a10 * 10 + a1;
+        const ans = a - b;
+        const useVertical = rng.bool();
+        return {
+          fp: 'u21_3_s21_' + a + '_' + b + '_' + (useVertical ? 'v' : 'h'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
+          sourceTag: '교과서 개념',
+          prompt: useVertical ? '자리를 맞추어 세로셈을 계산해 보세요.' : '받아내림에 주의하여 뺄셈을 계산해 보세요.',
+          visual: useVertical
+            ? { type: 'vertical-calc', op: '−', a: a, b: b }
+            : { type: 'formula-card', html: '<b>' + a + ' − ' + b + ' =</b> <span class="inline-blank"></span>' },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '일의 자리 ' + a1 + '에서 ' + b + '을 뺄 수 없어요. 십의 자리에서 10을 빌려와요!',
+            '일의 자리: ' + (10 + a1) + ' − ' + b + ' = ' + (10 + a1 - b),
+            '십의 자리는 1 작아져 ' + (a10 - 1) + '이므로 ' + ans + '이에요!'
+          ],
+          explanation: '십의 자리에서 10을 받아내림하여 계산하면 ' + a + ' − ' + b + ' = ' + ans + '입니다.',
+          parentTip: '한 자리 수를 일의 자리에 맞추고 십의 자리에서 받아내림한 1을 꼭 지워 표시하게 하세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv1_word_to_box_eq',
+      lessonIds: ['2-1-u3-l9'],
+      level: 1,
+      layoutWidth: 'full',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const mode = rng.pick(['add_mid', 'sub_start', 'sub_mid']);
+        const part1 = rng.int(16, 38);
+        const part2 = rng.int(14, 34);
+        const whole = part1 + part2;
+        let prompt, visual, ans, cands, hint1, exp;
+        if (mode === 'add_mid') {
+          prompt = ko.w(name, '이/가') + ' 구슬을 <b>' + part1 + '개</b> 가지고 있었습니다. 몇 개를 더 받아서 모두 <b>' + whole + '개</b>가 되었습니다. 알맞은 식을 고르세요.';
+          visual = { type: 'tape-part-whole', wholeLabel: '모두 ' + whole + '개', partA: part1 + '개', partB: '□개' };
+          ans = part1 + ' + □ = ' + whole;
+          cands = [part1 + ' − □ = ' + whole, '□ − ' + part1 + ' = ' + whole, whole + ' + □ = ' + part1];
+          hint1 = '처음 ' + part1 + '개에 더 받은 □개를 더하면 ' + whole + '개가 돼요.';
+          exp = part1 + '개에 □개를 더해서 ' + whole + '개가 되었으므로 ' + ans + '입니다.';
+        } else if (mode === 'sub_start') {
+          prompt = ko.w(name, '이/가') + ' 사과를 몇 개 가지고 있었습니다. <b>' + part1 + '개</b>를 먹었더니 <b>' + part2 + '개</b>가 남았습니다. 알맞은 식을 고르세요.';
+          visual = { type: 'tape-part-whole', wholeLabel: '처음 □개', partA: part1 + '개', partB: part2 + '개' };
+          ans = '□ − ' + part1 + ' = ' + part2;
+          cands = ['□ + ' + part1 + ' = ' + part2, part1 + ' − □ = ' + part2, '□ − ' + part2 + ' = ' + part1 + ' + 1'];
+          hint1 = '처음 있던 □개에서 먹은 ' + part1 + '개를 빼면 남은 ' + part2 + '개가 돼요.';
+          exp = '처음 수 □에서 ' + part1 + '개를 빼서 ' + part2 + '개가 남았으므로 ' + ans + '입니다.';
+        } else {
+          prompt = '색종이 <b>' + whole + '장</b> 중에서 몇 장을 사용했더니 <b>' + part2 + '장</b>이 남았습니다. 알맞은 식을 고르세요.';
+          visual = { type: 'tape-part-whole', wholeLabel: '전체 ' + whole + '장', partA: '□장', partB: part2 + '장' };
+          ans = whole + ' − □ = ' + part2;
+          cands = [whole + ' + □ = ' + part2, '□ − ' + whole + ' = ' + part2, part2 + ' − □ = ' + whole];
+          hint1 = '전체 ' + whole + '장에서 사용한 □장을 빼면 ' + part2 + '장이 남아요.';
+          exp = '전체 ' + whole + '장에서 □장을 빼서 ' + part2 + '장이 남았으므로 ' + ans + '입니다.';
+        }
+        return {
+          fp: 'u21_3_w2b_' + mode + '_' + part1 + '_' + part2,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l9',
+          sourceTag: '교과서 개념',
+          prompt: prompt,
+          visual: visual,
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, cands),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [hint1, '띠 그림에서 전체와 부분의 위치를 함께 확인해 보세요.'],
+          explanation: exp,
+          parentTip: '모르는 수를 □로 놓고 이야기를 그대로 덧셈식 또는 뺄셈식으로 옮겨 적는 연습을 해 주세요.'
+        };
+      }
+    },
 
-    /* ======================== LV.2 유형문제 (9종) ======================== */
+    /* ======================== LV.2 유형문제 (13종) ======================== */
     {
       id: 'u21_3_lv2_box_add',
-      lessonIds: ['2-1-u3-l6', '2-1-u3-l1'],
+      lessonIds: ['2-1-u3-l9'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.5,
@@ -310,7 +438,7 @@
           : ('<b>' + b + ' +</b> <span class="inline-blank"></span> <b>= ' + sum + '</b>');
         return {
           fp: 'u21_3_bxa_' + x + '_' + b + '_' + leftBlank,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l9',
           sourceTag: '익힘 핵심유형',
           prompt: '□ 안에 알맞은 수를 구해 보세요.',
           visual: { type: 'formula-card', html: html },
@@ -325,7 +453,7 @@
     },
     {
       id: 'u21_3_lv2_box_sub',
-      lessonIds: ['2-1-u3-l6', '2-1-u3-l3'],
+      lessonIds: ['2-1-u3-l9'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.5,
@@ -337,7 +465,7 @@
         if (blankFirst) {
           return {
             fp: 'u21_3_bxs1_' + minuend + '_' + subtrahend,
-            lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+            lessonId: (ctx && ctx.lessonId) || '2-1-u3-l9',
             sourceTag: '익힘 핵심유형',
             prompt: '□ 안에 알맞은 수를 구해 보세요.',
             visual: { type: 'formula-card', html: '<span class="inline-blank"></span> <b>− ' + subtrahend + ' = ' + diff + '</b>' },
@@ -351,7 +479,7 @@
         }
         return {
           fp: 'u21_3_bxs2_' + minuend + '_' + diff,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l9',
           sourceTag: '익힘 핵심유형',
           prompt: '□ 안에 알맞은 수를 구해 보세요.',
           visual: { type: 'formula-card', html: '<b>' + minuend + ' −</b> <span class="inline-blank"></span> <b>= ' + diff + '</b>' },
@@ -366,21 +494,21 @@
     },
     {
       id: 'u21_3_lv2_compare_expr',
-      lessonIds: ['2-1-u3-l1', '2-1-u3-l2', '2-1-u3-l3', '2-1-u3-l4'],
+      lessonIds: ['2-1-u3-l6', '2-1-u3-l10'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
-        const a1 = rng.int(24, 58), a2 = rng.int(16, 39);
+        const a1 = rng.int(24, 46), a2 = rng.int(15, 32);
         const lVal = a1 + a2;
         const b1 = rng.int(65, 96);
         const rVal = lVal + rng.pick([-5, -2, 0, 2, 5]);
         const b2 = b1 - rVal;
-        if (b2 < 11 || b2 > 75) return null;
+        if (b2 < 11 || b2 > 75 || rVal < 1) return null;
         const ans = lVal > rVal ? '>' : (lVal < rVal ? '<' : '=');
         return {
           fp: 'u21_3_cmpe_' + a1 + '_' + a2 + '_' + b1 + '_' + b2,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
           sourceTag: '익힘 핵심유형',
           prompt: '두 식의 계산 결과를 비교하여 ○ 안에 <b>&gt;, =, &lt;</b>를 알맞게 써넣으세요.',
           visual: { type: 'compare-box', left: a1 + ' + ' + a2, right: b1 + ' − ' + b2 },
@@ -400,11 +528,12 @@
       layoutWidth: 'full',
       printWeight: 1.7,
       generate: function (rng, ctx) {
-        const a = rng.int(2, 6) * 10 + rng.int(7, 9);
+        const a = rng.int(2, 5) * 10 + rng.int(7, 9);
         const near10 = Math.ceil(a / 10) * 10;
         const gap = near10 - a;
         const b = rng.int(15, 36);
         const ans = a + b;
+        if (ans >= 100 || near10 + b >= 100) return null;
         return {
           fp: 'u21_3_spl_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l2',
@@ -422,19 +551,22 @@
     },
     {
       id: 'u21_3_lv2_sub_split_method',
-      lessonIds: ['2-1-u3-l4'],
+      lessonIds: ['2-1-u3-l5', '2-1-u3-l6'],
       level: 2,
       layoutWidth: 'full',
       printWeight: 1.7,
       generate: function (rng, ctx) {
-        const a = rng.int(5, 9) * 10 + rng.int(1, 5);
+        const lid = ctx && ctx.lessonId;
+        const a = lid === '2-1-u3-l5'
+          ? rng.int(5, 9) * 10
+          : rng.int(5, 9) * 10 + rng.int(1, 5);
         const b = rng.int(1, 3) * 10 + rng.int(7, 9);
         const near10 = Math.ceil(b / 10) * 10;
         const gap = near10 - b;
         const ans = a - b;
         return {
           fp: 'u21_3_sspl_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
+          lessonId: lid || '2-1-u3-l6',
           sourceTag: '익힘 핵심유형',
           prompt: '<b>' + a + ' − ' + b + '</b>을 계산하기 위해 ' + b + '을 ' + near10 + '으로 만들어 계산했습니다.<br><b>' + a + ' − ' + near10 + ' + ' + gap + ' = □</b> 일 때 □는 얼마인가요?',
           visual: { type: 'formula-card', html: '<b>' + a + ' − ' + near10 + ' + ' + gap + ' =</b> <span class="inline-blank"></span>' },
@@ -453,7 +585,7 @@
     },
     {
       id: 'u21_3_lv2_three_word',
-      lessonIds: ['2-1-u3-l5', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l7', '2-1-u3-l10'],
       level: 2,
       layoutWidth: 'full',
       printWeight: 1.8,
@@ -464,7 +596,7 @@
         const ans = start - off + on;
         return {
           fp: 'u21_3_bus_' + start + '_' + off + '_' + on,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
           sourceTag: '익힘 핵심유형',
           prompt: '버스에 사람이 <b>' + start + '명</b> 타고 있었습니다. 정류장에서 <b>' + off + '명</b>이 내리고, <b>' + on + '명</b>이 새로 탔습니다. 지금 버스에 타고 있는 사람은 모두 몇 명인가요?',
           inputType: 'keypad',
@@ -479,7 +611,7 @@
     },
     {
       id: 'u21_3_lv2_make_sub_from_add',
-      lessonIds: ['2-1-u3-l6'],
+      lessonIds: ['2-1-u3-l8'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.5,
@@ -490,7 +622,7 @@
         const ans = c + ' − ' + a + ' = ' + b;
         return {
           fp: 'u21_3_rel_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l8',
           sourceTag: '익힘 핵심유형',
           prompt: '덧셈식 <b>' + a + ' + ' + b + ' = ' + c + '</b>을 보고 만들 수 있는 바른 뺄셈식을 고르세요.',
           inputType: 'choice',
@@ -510,7 +642,7 @@
     },
     {
       id: 'u21_3_lv2_diff_more_less',
-      lessonIds: ['2-1-u3-l3', '2-1-u3-l4', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l6', '2-1-u3-l10'],
       level: 2,
       layoutWidth: 'full',
       printWeight: 1.7,
@@ -523,7 +655,7 @@
         const b = a - diff;
         return {
           fp: 'u21_3_dml_' + a + '_' + diff,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
           sourceTag: '익힘 핵심유형',
           prompt: ko.w(n1, '은/는') + ' 줄넘기를 <b>' + a + '번</b> 넘었고, ' + ko.w(n2, '은/는') + ' ' + n1 + '보다 <b>' + diff + '번 적게</b> 넘었습니다. ' + ko.w(n2, '이/가') + ' 넘은 줄넘기는 몇 번인가요?',
           visual: {
@@ -546,7 +678,7 @@
     },
     {
       id: 'u21_3_lv2_three_sub_remain',
-      lessonIds: ['2-1-u3-l5'],
+      lessonIds: ['2-1-u3-l7'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.6,
@@ -558,7 +690,7 @@
         const ans = mid - c;
         return {
           fp: 'u21_3_3sub_' + a + '_' + b + '_' + c,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
           sourceTag: '익힘 핵심유형',
           prompt: '세 수의 뺄셈을 앞에서부터 차례대로 계산해 보세요.',
           visual: { type: 'formula-card', html: '<b>' + a + ' − ' + b + ' − ' + c + ' =</b> <span class="inline-blank"></span>' },
@@ -574,11 +706,194 @@
         };
       }
     },
+    {
+      id: 'u21_3_lv2_add_2d1d_cmp',
+      lessonIds: ['2-1-u3-l1'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.5,
+      generate: function (rng, ctx) {
+        const items = [];
+        const usedSums = {};
+        const usedExpr = {};
+        let guard = 0;
+        while (items.length < 4 && guard < 120) {
+          guard++;
+          const a10 = rng.int(2, 7);
+          const a1 = rng.int(4, 9);
+          const b = rng.int(10 - a1, 9);
+          const a = a10 * 10 + a1;
+          const sum = a + b;
+          const expr = a + ' + ' + b;
+          if (sum >= 100 || usedSums[sum] || usedExpr[expr]) continue;
+          usedSums[sum] = true;
+          usedExpr[expr] = true;
+          items.push({ expr: expr, sum: sum });
+        }
+        if (items.length < 4) return null;
+        items.sort(function (x, y) { return y.sum - x.sum; });
+        const best = items[0];
+        const choices = rng.shuffle(items.map(function (it) { return it.expr; }));
+        return {
+          fp: 'u21_3_a21cmp_' + items.map(function (it) { return it.expr; }).join('_'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
+          sourceTag: '익힘 핵심유형',
+          prompt: '다음 덧셈식 중 계산 결과가 <b>가장 큰 식</b>을 고르세요.',
+          visual: {
+            type: 'clue-box',
+            title: '합 비교하기',
+            clues: ['각 식의 계산 결과를 먼저 구해 보세요.']
+          },
+          inputType: 'choice',
+          choices: choices,
+          answer: best.expr,
+          answerDisplay: best.expr + ' (= ' + best.sum + ')',
+          hints: [
+            '받아올림에 주의하여 각 식의 합을 차례로 구해요.',
+            items.map(function (it) { return it.expr + ' = ' + it.sum; }).slice(1).join(', ') + '이에요.',
+            best.expr + ' = ' + best.sum + '으로 가장 커요!'
+          ],
+          explanation: items.map(function (it) { return it.expr + ' = ' + it.sum; }).join(', ') + '이므로 가장 큰 식은 ' + best.expr + '입니다.',
+          parentTip: '익힘 35쪽 3번처럼 여러 덧셈식의 합을 구해 크기를 비교하는 연습입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv2_sub_2d1d_pair',
+      lessonIds: ['2-1-u3-l4'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.5,
+      generate: function (rng, ctx) {
+        const target = rng.int(25, 76);
+        const bAns = rng.int((target % 10 === 9 ? 1 : 10 - (target % 10)), 9);
+        const aAns = target + bAns;
+        if (aAns >= 100 || aAns % 10 >= bAns) return null;
+        const ansStr = aAns + ', ' + bAns;
+        const cands = [];
+        let guard = 0;
+        while (cands.length < 3 && guard < 100) {
+          guard++;
+          const b = rng.int(3, 9);
+          const a10 = Math.floor(target / 10) + rng.pick([0, 1]);
+          const a1 = rng.int(0, Math.min(7, b - 1));
+          const a = a10 * 10 + a1;
+          if (a < 20 || a > 98 || a - b === target || a - b < 10) continue;
+          const str = a + ', ' + b;
+          if (str !== ansStr && cands.indexOf(str) === -1) cands.push(str);
+        }
+        if (cands.length < 3) return null;
+        return {
+          fp: 'u21_3_s21pair_' + aAns + '_' + bAns,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
+          sourceTag: '익힘 핵심유형',
+          prompt: '두 수의 차가 <b>' + target + '</b>이 되는 (두 자리 수, 한 자리 수) 짝을 고르세요.',
+          visual: { type: 'formula-card', html: '<b>(두 자리 수) − (한 자리 수) = ' + target + '</b>' },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ansStr, cands),
+          answer: ansStr,
+          answerDisplay: ansStr,
+          hints: [
+            '받아내림에 주의하여 각 짝의 큰 수에서 작은 수를 빼 보세요.',
+            aAns + ' − ' + bAns + ' = ' + target + '이에요!'
+          ],
+          explanation: aAns + ' − ' + bAns + ' = ' + target + '이므로 알맞은 짝은 ' + ansStr + '입니다.',
+          parentTip: '익힘 41쪽 3번처럼 목표 차가 나오는 두 수의 짝을 찾는 받아내림 응용 유형입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv2_make_add_from_sub',
+      lessonIds: ['2-1-u3-l8'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.5,
+      generate: function (rng, ctx) {
+        const p1 = rng.int(16, 39);
+        const p2 = rng.int(17, 45);
+        const total = p1 + p2;
+        if (total > 98 || p1 === p2) return null;
+        const ans = p2 + ' + ' + p1 + ' = ' + total;
+        return {
+          fp: 'u21_3_rel_s2a_' + total + '_' + p1,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l8',
+          sourceTag: '익힘 핵심유형',
+          prompt: '뺄셈식 <b>' + total + ' − ' + p1 + ' = ' + p2 + '</b>을 보고 만들 수 있는 바른 덧셈식을 고르세요.',
+          visual: { type: 'formula-card', html: '<b>' + total + ' − ' + p1 + ' = ' + p2 + '</b>' },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            total + ' + ' + p1 + ' = ' + p2,
+            total + ' + ' + p2 + ' = ' + p1,
+            p1 + ' + ' + p1 + ' = ' + total,
+            p2 + ' + ' + (p1 + 10) + ' = ' + total
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '뺄셈식의 맨 앞 수(' + total + ')가 가장 큰 전체 수예요!',
+            '나머지 두 수(' + p2 + ', ' + p1 + ')를 더하면 ' + total + '이 돼요.',
+            '정답은 ' + ans + '이에요!'
+          ],
+          explanation: total + ' − ' + p1 + ' = ' + p2 + '에서 만들 수 있는 덧셈식은 ' + p2 + ' + ' + p1 + ' = ' + total + ' (또는 ' + p1 + ' + ' + p2 + ' = ' + total + ')입니다.',
+          parentTip: '교과서 83쪽·익힘 48쪽의 뺄셈식→덧셈식 바꾸기 연습입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv2_box_same_val',
+      lessonIds: ['2-1-u3-l9'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const x = rng.int(18, 42);
+        const r = rng.int(12, 34);
+        const refType = rng.pick(['add_l', 'sub_l']);
+        const refExpr = refType === 'add_l'
+          ? ('□ + ' + r + ' = ' + (x + r))
+          : ('□ − ' + r + ' = ' + (x - r));
+        if (refType === 'sub_l' && x - r < 5) return null;
 
-    /* ======================== LV.3 응용문제 (9종) ======================== */
+        const mType = rng.pick(['add_r', 'sub_r']);
+        const mB = rng.int(13, 35);
+        const mExpr = mType === 'add_r'
+          ? (mB + ' + □ = ' + (mB + x))
+          : ((x + mB) + ' − □ = ' + mB);
+        if (mB === r || x + mB >= 99) return null;
+
+        const d1 = x + 10;
+        const d2 = x - 10;
+        const d3 = x + 2;
+        const dists = [
+          '□ + ' + 15 + ' = ' + (d1 + 15),
+          '□ + ' + 14 + ' = ' + (d2 + 14),
+          (d3 + 18) + ' − □ = 18'
+        ];
+        return {
+          fp: 'u21_3_bsame_' + x + '_' + r + '_' + mB,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l9',
+          sourceTag: '익힘 핵심유형',
+          prompt: '다음 식의 □와 <b>값이 같은 식</b>을 고르세요.',
+          visual: { type: 'formula-card', html: '<b>' + refExpr + '</b>' },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, mExpr, dists),
+          answer: mExpr,
+          answerDisplay: mExpr + ' (□ = ' + x + ')',
+          hints: [
+            '먼저 주어진 식에서 □의 값을 구하세요: □ = ' + x + '이에요.',
+            '보기 식들 중 □ 자리에 ' + x + '를 넣었을 때 식이 맞는 것을 찾아요.',
+            mExpr + '의 □가 ' + x + '로 같아요!'
+          ],
+          explanation: '주어진 식의 □ = ' + x + '이고, ' + mExpr + '에서도 □ = ' + x + '입니다.',
+          parentTip: '익힘 51쪽 4번처럼 □의 값이 같은 식을 짝짓는 추론 유형입니다.'
+        };
+      }
+    },
+
+    /* ======================== LV.3 응용문제 (10종) ======================== */
     {
       id: 'u21_3_lv3_2step_sum_both',
-      lessonIds: ['2-1-u3-l1', '2-1-u3-l2', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l3', '2-1-u3-l10'],
       level: 3,
       layoutWidth: 'full',
       printWeight: 2.0,
@@ -592,7 +907,7 @@
         const total = a + b;
         return {
           fp: 'u21_3_2sb_' + a + '_' + more,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l10',
           sourceTag: '응용 · 2단계 문장제',
           prompt: ko.w(n1, '은/는') + ' 딱지를 <b>' + a + '장</b> 가지고 있고, ' + ko.w(n2, '은/는') + ' ' + n1 + '보다 <b>' + more + '장 더 많이</b> 가지고 있습니다. 두 사람이 가진 딱지는 <b>모두 몇 장</b>인가요?',
           visual: {
@@ -615,7 +930,7 @@
     },
     {
       id: 'u21_3_lv3_cryptarithm_add',
-      lessonIds: ['2-1-u3-l1', '2-1-u3-l2'],
+      lessonIds: ['2-1-u3-l2', '2-1-u3-l3'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 2.0,
@@ -628,8 +943,9 @@
         const sum1 = (a1 + b1) % 10;
         return {
           fp: 'u21_3_crya_' + a10 + '_' + a1 + '_' + b10 + '_' + b1,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l2',
           sourceTag: '응용 · 세로셈 빈칸',
+          needsFormulaLine: false,
           prompt: '덧셈식에서 <b>★</b>에 알맞은 한 자리 숫자를 구해 보세요.',
           visual: { type: 'vertical-calc-work', op: '+', a: [String(a10), '★'], b: [String(b10), String(b1)], result: [String(sum10), String(sum1)] },
           inputType: 'keypad',
@@ -643,7 +959,7 @@
     },
     {
       id: 'u21_3_lv3_cryptarithm_sub',
-      lessonIds: ['2-1-u3-l3', '2-1-u3-l4'],
+      lessonIds: ['2-1-u3-l6'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 2.0,
@@ -655,8 +971,9 @@
         const ans = a10 * 10 + a1 - (b10 * 10 + b1);
         return {
           fp: 'u21_3_crys_' + a10 + '_' + a1 + '_' + b10 + '_' + b1,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
           sourceTag: '응용 · 뺄셈 빈칸',
+          needsFormulaLine: false,
           prompt: '뺄셈식에서 <b>★</b>에 알맞은 한 자리 숫자를 구해 보세요.',
           visual: { type: 'vertical-calc-work', op: '−', a: [String(a10), String(a1)], b: [String(b10), '★'], result: String(ans).split('') },
           inputType: 'keypad',
@@ -670,7 +987,7 @@
     },
     {
       id: 'u21_3_lv3_three_missing_mid',
-      lessonIds: ['2-1-u3-l5', '2-1-u3-l6'],
+      lessonIds: ['2-1-u3-l7', '2-1-u3-l9'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 1.9,
@@ -681,7 +998,7 @@
         const res = a + x + c;
         return {
           fp: 'u21_3_3mid_' + a + '_' + x + '_' + c,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
           sourceTag: '응용 · 세 수 □ 구하기',
           prompt: '세 수의 덧셈식에서 <b>□</b> 안에 알맞은 수를 구해 보세요.',
           visual: { type: 'formula-card', html: '<b>' + a + ' +</b> <span class="inline-blank"></span> <b>+ ' + c + ' = ' + res + '</b>' },
@@ -696,20 +1013,20 @@
     },
     {
       id: 'u21_3_lv3_buy_change',
-      lessonIds: ['2-1-u3-l4', '2-1-u3-l5', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l7', '2-1-u3-l10'],
       level: 3,
       layoutWidth: 'full',
       printWeight: 2.0,
       generate: function (rng, ctx) {
-        const have = rng.pick([80, 90, 100]);
-        const p1 = rng.int(22, 38);
-        const p2 = rng.int(18, 34);
+        const have = rng.pick([70, 80, 90]);
+        const p1 = rng.int(18, 34);
+        const p2 = rng.int(15, 30);
         const spent = p1 + p2;
         const left = have - spent;
         if (left < 5) return null;
         return {
           fp: 'u21_3_chg_' + have + '_' + p1 + '_' + p2,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
           sourceTag: '응용 · 두 번 쓰기',
           prompt: '스티커 <b>' + have + '장</b> 중에서 공책에 <b>' + p1 + '장</b>, 필통에 <b>' + p2 + '장</b>을 붙였습니다. 남은 스티커는 모두 몇 장인가요?',
           inputType: 'keypad',
@@ -724,7 +1041,7 @@
     },
     {
       id: 'u21_3_lv3_word_box_reverse',
-      lessonIds: ['2-1-u3-l6', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l9', '2-1-u3-l10'],
       level: 3,
       layoutWidth: 'full',
       printWeight: 2.0,
@@ -735,7 +1052,7 @@
         const orig = gave + left;
         return {
           fp: 'u21_3_rev_' + gave + '_' + left,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l9',
           sourceTag: '응용 · 처음 수 구하기',
           prompt: ko.w(name, '이/가') + ' 가지고 있던 사탕 중에서 친구에게 <b>' + gave + '개</b>를 주었더니 <b>' + left + '개</b>가 남았습니다. ' + ko.w(name, '이/가') + ' <b>처음에 가지고 있던</b> 사탕은 몇 개인가요?',
           visual: { type: 'tape-part-whole', wholeLabel: '처음 사탕 = □개', partA: '준 것 ' + gave + '개', partB: '남은 것 ' + left + '개' },
@@ -751,7 +1068,7 @@
     },
     {
       id: 'u21_3_lv3_over100_word_sum',
-      lessonIds: ['2-1-u3-l2', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l3', '2-1-u3-l10'],
       level: 3,
       layoutWidth: 'full',
       printWeight: 1.9,
@@ -761,7 +1078,7 @@
         const ans = a + b;
         return {
           fp: 'u21_3_o100w_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l3',
           sourceTag: '응용 · 합이 100 넘는 문장제',
           prompt: '도서관 책꽂이 윗칸에 동화책이 <b>' + a + '권</b>, 아랫칸에 위인전이 <b>' + b + '권</b> 꽂혀 있습니다. 책꽂이에 꽂힌 책은 모두 몇 권인가요?',
           inputType: 'keypad',
@@ -780,7 +1097,7 @@
     },
     {
       id: 'u21_3_lv3_sub_check_by_add',
-      lessonIds: ['2-1-u3-l3', '2-1-u3-l6'],
+      lessonIds: ['2-1-u3-l8'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 1.8,
@@ -791,7 +1108,7 @@
         const ans = diff + ' + ' + b + ' = ' + a;
         return {
           fp: 'u21_3_chk_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l8',
           sourceTag: '응용 · 뺄셈 검산식',
           prompt: '뺄셈식 <b>' + a + ' − ' + b + ' = ' + diff + '</b>이 맞는지 덧셈식으로 확인하려고 합니다. 알맞은 덧셈식을 고르세요.',
           inputType: 'choice',
@@ -813,21 +1130,23 @@
     },
     {
       id: 'u21_3_lv3_three_nums_choose_op',
-      lessonIds: ['2-1-u3-l5'],
+      lessonIds: ['2-1-u3-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 1.8,
       generate: function (rng, ctx) {
-        const a = rng.int(35, 55);
+        const a = rng.int(48, 75);
         const b = rng.int(12, 22);
         const c = rng.int(11, 20);
+        if (a - b - c < 2) return null;
         const usePlus = rng.bool();
         const res = usePlus ? (a - b + c) : (a - b - c);
         const ans = usePlus ? '+' : '−';
         return {
           fp: 'u21_3_op3_' + a + '_' + b + '_' + c + '_' + ans,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
           sourceTag: '응용 · 알맞은 기호 넣기',
+          needsFormulaLine: false,
           prompt: '식이 맞도록 ○ 안에 <b>+, −</b> 중 알맞은 기호를 고르세요.',
           visual: { type: 'formula-card', html: '<b>' + a + ' − ' + b + ' ○ ' + c + ' = ' + res + '</b>' },
           inputType: 'choice',
@@ -843,11 +1162,84 @@
         };
       }
     },
+    {
+      id: 'u21_3_lv3_tens_blank_vcalc',
+      lessonIds: ['2-1-u3-l3', '2-1-u3-l6'],
+      level: 3,
+      layoutWidth: 'half',
+      printWeight: 2.0,
+      generate: function (rng, ctx) {
+        const lid = ctx && ctx.lessonId;
+        const isAdd = lid === '2-1-u3-l3' ? true : (lid === '2-1-u3-l6' ? false : rng.bool());
+        if (isAdd) {
+          const a1 = rng.int(4, 9);
+          const b1 = rng.int(10 - a1, 9);
+          const a10 = rng.int(4, 8);
+          const b10 = rng.int(Math.max(4, 10 - a10), 9);
+          const sum = (a10 * 10 + a1) + (b10 * 10 + b1);
+          if (sum < 100) return null;
+          return {
+            fp: 'u21_3_tbva_' + a10 + '_' + a1 + '_' + b10 + '_' + b1,
+            lessonId: lid || '2-1-u3-l3',
+            sourceTag: '응용 · 십의 자리 빈칸',
+            needsFormulaLine: false,
+            prompt: '합이 100이 넘는 덧셈식에서 <b>□</b>에 알맞은 한 자리 숫자를 구해 보세요.',
+            visual: {
+              type: 'vertical-calc-work',
+              op: '+',
+              a: ['□', String(a1)],
+              b: [String(b10), String(b1)],
+              result: String(sum).split('')
+            },
+            inputType: 'keypad',
+            answer: String(a10),
+            answerDisplay: String(a10),
+            hints: [
+              '일의 자리: ' + a1 + ' + ' + b1 + ' = ' + (a1 + b1) + '이므로 십의 자리로 1이 올라가요!',
+              '십의 자리 합은 1 + □ + ' + b10 + ' = ' + Math.floor(sum / 10) + '이에요.',
+              '따라서 □ = ' + a10 + '이에요!'
+            ],
+            explanation: '일의 자리에서 받아올림 1이 생기므로 1 + □ + ' + b10 + ' = ' + Math.floor(sum / 10) + ' → □ = ' + a10 + '입니다.',
+            parentTip: '익힘 39쪽 4번처럼 일의 자리 받아올림 1을 잊지 않고 십의 자리 □를 추론하게 해 주세요.'
+          };
+        }
+        const a1 = rng.int(1, 5);
+        const b1 = rng.int(a1 + 1, 9);
+        const b10 = rng.int(1, 4);
+        const a10 = rng.int(b10 + 2, 9);
+        const diff = (a10 * 10 + a1) - (b10 * 10 + b1);
+        const diff10 = Math.floor(diff / 10);
+        return {
+          fp: 'u21_3_tbvs_' + a10 + '_' + a1 + '_' + b10 + '_' + b1,
+          lessonId: lid || '2-1-u3-l6',
+          sourceTag: '응용 · 십의 자리 빈칸',
+          needsFormulaLine: false,
+          prompt: '받아내림이 있는 뺄셈식에서 <b>□</b>에 알맞은 한 자리 숫자를 구해 보세요.',
+          visual: {
+            type: 'vertical-calc-work',
+            op: '−',
+            a: ['□', String(a1)],
+            b: [String(b10), String(b1)],
+            result: String(diff).split('')
+          },
+          inputType: 'keypad',
+          answer: String(a10),
+          answerDisplay: String(a10),
+          hints: [
+            '일의 자리 ' + a1 + '에서 ' + b1 + '을 뺄 수 없어 십의 자리에서 10을 받아내림해요!',
+            '십의 자리는 (□ − 1) − ' + b10 + ' = ' + diff10 + '이에요.',
+            '□ − 1 = ' + (diff10 + b10) + '이므로 □ = ' + a10 + '이에요!'
+          ],
+          explanation: '받아내림한 1을 되돌려 생각하면 (□ − 1) − ' + b10 + ' = ' + diff10 + ' → □ = ' + a10 + '입니다.',
+          parentTip: '익힘 45쪽 4번처럼 받아내림으로 1 작아진 십의 자리를 거꾸로 되돌려 구하게 해 주세요.'
+        };
+      }
+    },
 
     /* ======================== LV.4 ★심화문제 (8종) ======================== */
     {
       id: 'u21_3_lv4_wrong_calc_fix',
-      lessonIds: ['2-1-u3-l6', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l9', '2-1-u3-l10'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -860,7 +1252,7 @@
           const rightRes = x + b;
           return {
             fp: 'u21_3_wfa_' + b + '_' + wrongRes,
-            lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
+            lessonId: (ctx && ctx.lessonId) || '2-1-u3-l10',
             sourceTag: '★심화 · 잘못 계산한 식',
             prompt: '어떤 수에 <b>' + b + '</b>을 더해야 할 것을 잘못하여 <b>빼었더니 ' + wrongRes + '</b>이 되었습니다. <b>바르게 계산한 답</b>은 얼마인가요?',
             inputType: 'keypad',
@@ -877,7 +1269,7 @@
         const rightRes = x - b;
         return {
           fp: 'u21_3_wfs_' + b + '_' + wrongRes,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l10',
           sourceTag: '★심화 · 잘못 계산한 식',
           prompt: '어떤 수에서 <b>' + b + '</b>을 빼야 할 것을 잘못하여 <b>더했더니 ' + wrongRes + '</b>이 되었습니다. <b>바르게 계산한 답</b>은 얼마인가요?',
           inputType: 'keypad',
@@ -891,7 +1283,7 @@
     },
     {
       id: 'u21_3_lv4_lineup_order',
-      lessonIds: ['2-1-u3-l5', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l7', '2-1-u3-l10'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -904,7 +1296,7 @@
           const total = front + back - 1;
           return {
             fp: 'u21_3_ln1_' + front + '_' + back,
-            lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
+            lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
             sourceTag: '★심화 · 줄 서기 추론',
             prompt: '아이들이 한 줄로 서 있습니다. ' + ko.w(name, '은/는') + ' <b>앞에서 ' + front + '번째</b>이고, <b>뒤에서 ' + back + '번째</b>입니다. 줄을 선 아이들은 모두 몇 명인가요?',
             visual: { type: 'lineup-diagram', mode: 'both', name: name, frontLabel: '앞에서 ' + front + '번째', backLabel: '뒤에서 ' + back + '번째', totalLabel: '모두 ?명' },
@@ -938,7 +1330,7 @@
     },
     {
       id: 'u21_3_lv4_card_max_sum',
-      lessonIds: ['2-1-u3-l2', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l3', '2-1-u3-l10'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -947,7 +1339,7 @@
         const ans = (ds[0] + ds[1]) * 10 + (ds[2] + ds[3]);
         return {
           fp: 'u21_3_cmax_' + ds.join('-'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l3',
           sourceTag: '★심화 · 합이 가장 큰 식',
           prompt: '수 카드 4장을 한 번씩만 사용하여 <b>(두 자리 수) + (두 자리 수)</b> 식을 만들려고 합니다. 만들 수 있는 <b>가장 큰 합</b>은 얼마인가요?',
           visual: { type: 'digit-cards', cards: rng.shuffle(ds) },
@@ -962,7 +1354,7 @@
     },
     {
       id: 'u21_3_lv4_card_max_diff',
-      lessonIds: ['2-1-u3-l3', '2-1-u3-l4'],
+      lessonIds: ['2-1-u3-l6', '2-1-u3-l10'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -973,7 +1365,7 @@
         const ans = big - sml;
         return {
           fp: 'u21_3_cdiff_' + ds.join('-'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
           sourceTag: '★심화 · 차가 가장 큰 식',
           prompt: '수 카드 4장을 한 번씩만 사용하여 <b>(두 자리 수) − (두 자리 수)</b> 식을 만들려고 합니다. 만들 수 있는 <b>가장 큰 차</b>는 얼마인가요?',
           visual: { type: 'digit-cards', cards: rng.shuffle(ds) },
@@ -988,21 +1380,24 @@
     },
     {
       id: 'u21_3_lv4_number_pyramid',
-      lessonIds: ['2-1-u3-l1', '2-1-u3-l2', '2-1-u3-l5'],
+      lessonIds: ['2-1-u3-l2', '2-1-u3-l10'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.4,
       generate: function (rng, ctx) {
+        const lid = ctx && ctx.lessonId;
         const a = rng.int(12, 24);
         const b = rng.int(13, 25);
         const c = rng.int(11, 22);
         const m1 = a + b;
         const m2 = b + c;
         const top = m1 + m2;
+        if (lid === '2-1-u3-l2' && top >= 100) return null;
         return {
           fp: 'u21_3_pyr_' + a + '_' + b + '_' + c,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
+          lessonId: lid || '2-1-u3-l2',
           sourceTag: '★심화 · 수 피라미드',
+          needsFormulaLine: false,
           prompt: '아래 두 칸의 수를 더하여 바로 위 칸에 적는 수 피라미드입니다. 맨 꼭대기 <b>★</b>에 알맞은 수는 얼마인가요?',
           visual: {
             type: 'number-pyramid',
@@ -1020,7 +1415,7 @@
     },
     {
       id: 'u21_3_lv4_give_equal_candies',
-      lessonIds: ['2-1-u3-l3', '2-1-u3-l4', '2-1-u3-l6'],
+      lessonIds: ['2-1-u3-l6', '2-1-u3-l10'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -1056,7 +1451,7 @@
     },
     {
       id: 'u21_3_lv4_sum_diff_two_boxes',
-      lessonIds: ['2-1-u3-l6', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l9', '2-1-u3-l10'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -1067,7 +1462,7 @@
         const sum = a + b;
         return {
           fp: 'u21_3_sd2_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l9',
           sourceTag: '★심화 · 두 식 조건 추론',
           prompt: '<b>㉠ + ㉡ = ' + sum + '</b>이고, <b>㉠ − ㉡ = ' + diff + '</b>일 때, 더 큰 수 <b>㉠</b>은 얼마인가요?',
           visual: {
@@ -1093,7 +1488,7 @@
     },
     {
       id: 'u21_3_lv4_magic_line_three',
-      lessonIds: ['2-1-u3-l5', '2-1-u3-l7'],
+      lessonIds: ['2-1-u3-l7', '2-1-u3-l10'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.4,
@@ -1107,8 +1502,9 @@
         if (b < 10 || d < 10) return null;
         return {
           fp: 'u21_3_mline_' + lineSum + '_' + center + '_' + a + '_' + c,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
           sourceTag: '★심화 · 세 수의 합 퍼즐',
+          needsFormulaLine: false,
           prompt: '가운데 수 <b>' + center + '</b>을 지나는 가로줄과 세로줄의 세 수의 합이 각각 <b>' + lineSum + '</b>으로 같습니다. <b>★</b>에 알맞은 수는 얼마인가요?',
           visual: {
             type: 'cross-sum-puzzle',

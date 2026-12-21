@@ -1,12 +1,13 @@
 /* =========================================================
    grades/g2/bank-2-1-u2.js · 2학년 1학기 2단원 [여러 가지 도형] 문제은행
    - 2022 개정 2-1 교과서(32~59쪽) & 수학익힘(19~32쪽) 100% 준수
-   - 6개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 34종 파라미터 템플릿
+   - 7개 전 차시(l1~l7: 삼각형→사각형→원→칠교→쌓은 모양→여러 모양 쌓기→해결) · 38종
    - 선행 금지: 직각·정사각형·직사각형·평행사변형·사다리꼴·마름모·오각형·육각형·×·÷ 절대 금지!
    ========================================================= */
 (function (global) {
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
+  const ko = MathBank.ko;
 
   function uniqueChoices(rng, correct, candidates) {
     const set = [correct];
@@ -20,19 +21,20 @@
     /* ======================== LV.1 개념문제 (8종) ======================== */
     {
       id: 'u21_2_lv1_find_circle',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l3', '2-1-u2-l7'],
       level: 1,
       layoutWidth: 'full',
       printWeight: 1.9,
       generate: function (rng, ctx) {
         const labels = ['㉠', '㉡', '㉢', '㉣'];
-        const kinds = rng.shuffle(['circle', 'oval', 'semicircle', 'open-circle']);
+        const distractors = rng.shuffle(['oval', 'semicircle', 'open-circle', 'star-jagged', 'six-sides']).slice(0, 3);
+        const kinds = rng.shuffle(['circle'].concat(distractors));
         const cols = ['#6366F1', '#10B981', '#F59E0B', '#EC4899'];
         const items = kinds.map(function (k, i) { return { label: labels[i], kind: k, color: cols[i] }; });
         const ans = labels[kinds.indexOf('circle')];
         return {
           fp: 'u21_2_fc_' + kinds.join('-'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l1',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
           sourceTag: '교과서 개념',
           prompt: '다음 도형 중에서 <b>원</b>을 찾아 기호를 고르세요.',
           visual: { type: 'shape-gallery', items: items },
@@ -42,26 +44,30 @@
           answerDisplay: ans,
           hints: ['원은 어느 쪽에서 보아도 똑같이 둥글고 끊어진 곳이 없어요.', '찌그러진 모양, 곧은 선이 있는 모양, 끝이 열린 모양은 원이 아니에요.', '정답은 ' + ans + '이에요!'],
           explanation: '어느 쪽에서 보아도 똑같이 둥글고 뾰족하거나 끊어진 곳이 없는 도형은 ' + ans + '입니다.',
-          parentTip: '길쭉한 모양이나 끊어진 선은 원이 아님을 아이와 함께 이유로 말해 보세요.'
+          parentTip: '길쭉한 모양이나 끊어진 선, 뾰족한 모양은 원이 아님을 아이와 함께 이유로 말해 보세요.'
         };
       }
     },
     {
       id: 'u21_2_lv1_find_tri',
-      lessonIds: ['2-1-u2-l2', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l1', '2-1-u2-l7'],
       level: 1,
       layoutWidth: 'full',
       printWeight: 1.9,
       generate: function (rng, ctx) {
+        const lid = ctx && ctx.lessonId;
         const labels = ['㉠', '㉡', '㉢', '㉣'];
         const triKind = rng.pick(['triangle', 'triangle-tilt']);
-        const kinds = rng.shuffle([triKind, 'open-tri', 'curved-tri', 'quad']);
+        const distPool = lid === '2-1-u2-l1'
+          ? ['open-tri', 'curved-tri', 'five-sides']
+          : ['open-tri', 'curved-tri', 'quad', 'five-sides'];
+        const kinds = rng.shuffle([triKind].concat(rng.shuffle(distPool).slice(0, 3)));
         const cols = ['#3B82F6', '#EC4899', '#F59E0B', '#10B981'];
         const items = kinds.map(function (k, i) { return { label: labels[i], kind: k, color: cols[i] }; });
         const ans = labels[kinds.indexOf(triKind)];
         return {
           fp: 'u21_2_ft_' + kinds.join('-'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l2',
+          lessonId: lid || '2-1-u2-l1',
           sourceTag: '교과서 개념',
           prompt: '다음 도형 중에서 <b>삼각형</b>을 찾아 기호를 고르세요.',
           visual: { type: 'shape-gallery', items: items },
@@ -77,20 +83,21 @@
     },
     {
       id: 'u21_2_lv1_find_quad',
-      lessonIds: ['2-1-u2-l3', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 1,
       layoutWidth: 'full',
       printWeight: 1.9,
       generate: function (rng, ctx) {
         const labels = ['㉠', '㉡', '㉢', '㉣'];
         const qKind = rng.pick(['quad', 'quad-tilt']);
-        const kinds = rng.shuffle([qKind, 'open-quad', 'curved-quad', 'triangle']);
+        const dist = rng.shuffle(['open-quad', 'curved-quad', 'triangle', 'five-sides', 'six-sides']).slice(0, 3);
+        const kinds = rng.shuffle([qKind].concat(dist));
         const cols = ['#10B981', '#F97316', '#6366F1', '#EC4899'];
         const items = kinds.map(function (k, i) { return { label: labels[i], kind: k, color: cols[i] }; });
         const ans = labels[kinds.indexOf(qKind)];
         return {
           fp: 'u21_2_fq_' + kinds.join('-'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l2',
           sourceTag: '교과서 개념',
           prompt: '다음 도형 중에서 <b>사각형</b>을 찾아 기호를 고르세요.',
           visual: { type: 'shape-gallery', items: items },
@@ -112,11 +119,12 @@
       printWeight: 1.6,
       generate: function (rng, ctx) {
         const cases = [
-          { name: '삼각형', kind: 'triangle', part: '변', ans: 3, lid: '2-1-u2-l2' },
-          { name: '삼각형', kind: 'triangle', part: '꼭짓점', ans: 3, lid: '2-1-u2-l2' },
-          { name: '사각형', kind: 'quad', part: '변', ans: 4, lid: '2-1-u2-l3' },
-          { name: '사각형', kind: 'quad', part: '꼭짓점', ans: 4, lid: '2-1-u2-l3' },
-          { name: '원', kind: 'circle', part: '꼭짓점', ans: 0, lid: '2-1-u2-l1' }
+          { name: '삼각형', kind: 'triangle', part: '변', ans: 3, lid: '2-1-u2-l1' },
+          { name: '삼각형', kind: 'triangle', part: '꼭짓점', ans: 3, lid: '2-1-u2-l1' },
+          { name: '사각형', kind: 'quad', part: '변', ans: 4, lid: '2-1-u2-l2' },
+          { name: '사각형', kind: 'quad', part: '꼭짓점', ans: 4, lid: '2-1-u2-l2' },
+          { name: '원', kind: 'circle', part: '꼭짓점', ans: 0, lid: '2-1-u2-l3' },
+          { name: '원', kind: 'circle', part: '변', ans: 0, lid: '2-1-u2-l3' }
         ];
         const lid = ctx && ctx.lessonId;
         const pool = lid ? cases.filter(function (c) { return c.lid === lid; }) : cases;
@@ -144,25 +152,29 @@
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
+        const lid = ctx && ctx.lessonId;
         const items = [
-          { obj: '동전의 앞면', ans: '원', wrong: ['삼각형', '사각형', '끊어진 선'], tip: '동전 앞면은 어느 쪽에서 보아도 둥근 원 모양이에요.' },
-          { obj: '삼각김밥의 앞면', ans: '삼각형', wrong: ['원', '사각형', '끊어진 선'], tip: '삼각김밥 앞면은 곧은 선 3개로 둘러싸인 삼각형 모양이에요.' },
-          { obj: '공책의 표지', ans: '사각형', wrong: ['원', '삼각형', '끊어진 선'], tip: '공책 표지는 곧은 선 4개로 둘러싸인 사각형 모양이에요.' },
-          { obj: '자전거 바퀴', ans: '원', wrong: ['삼각형', '사각형', '끊어진 선'], tip: '바퀴는 뾰족한 곳 없이 둥근 원 모양이에요.' }
+          { obj: '동전의 앞면', ans: '원', wrong: ['삼각형', '사각형', '끊어진 선'], tip: '동전 앞면은 어느 쪽에서 보아도 둥근 원 모양이에요.', lid: '2-1-u2-l3' },
+          { obj: '자전거 바퀴', ans: '원', wrong: ['삼각형', '사각형', '끊어진 선'], tip: '바퀴는 뾰족한 곳 없이 둥근 원 모양이에요.', lid: '2-1-u2-l3' },
+          { obj: '삼각김밥의 앞면', ans: '삼각형', wrong: ['굽은 선', '끊어진 선', '변이 4개인 도형'], tip: '삼각김밥 앞면은 곧은 선 3개로 둘러싸인 삼각형 모양이에요.', lid: '2-1-u2-l1' },
+          { obj: '옷걸이의 앞면', ans: '삼각형', wrong: ['굽은 선', '끊어진 선', '변이 5개인 도형'], tip: '옷걸이 앞면은 곧은 선 3개로 둘러싸인 삼각형 모양이에요.', lid: '2-1-u2-l1' },
+          { obj: '공책의 표지', ans: '사각형', wrong: ['삼각형', '굽은 선', '끊어진 선'], tip: '공책 표지는 곧은 선 4개로 둘러싸인 사각형 모양이에요.', lid: '2-1-u2-l2' },
+          { obj: '교실 문', ans: '사각형', wrong: ['삼각형', '굽은 선', '끊어진 선'], tip: '교실 문은 곧은 선 4개로 둘러싸인 사각형 모양이에요.', lid: '2-1-u2-l2' }
         ];
-        const it = rng.pick(items);
+        const pool = lid ? items.filter(function (x) { return x.lid === lid; }) : items;
+        const it = rng.pick(pool.length ? pool : items);
         return {
           fp: 'u21_2_life_' + it.obj.slice(0, 5),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l1',
+          lessonId: lid || it.lid,
           sourceTag: '익힘 핵심개념',
-          prompt: '우리 주변에서 볼 수 있는 <b>' + it.obj + '</b>은(는) 어떤 도형 모양일까요?',
+          prompt: '우리 주변에서 볼 수 있는 <b>' + ko.w(it.obj, '은/는') + '</b> 어떤 도형 모양일까요?',
           inputType: 'choice',
           choices: uniqueChoices(rng, it.ans, it.wrong),
           answer: it.ans,
           answerDisplay: it.ans,
           hints: [it.tip, '정답은 ' + it.ans + '이에요!'],
           explanation: it.tip + ' 따라서 ' + it.ans + '입니다.',
-          parentTip: '집 안 물건(접시, 시계, 삼각자, 창문)을 보며 원·삼각형·사각형을 찾아보세요.'
+          parentTip: '집 안 물건을 보며 삼각형·사각형·원 모양을 찾아보세요.'
         };
       }
     },
@@ -196,7 +208,7 @@
     },
     {
       id: 'u21_2_lv1_cubes_simple',
-      lessonIds: ['2-1-u2-l5', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l6', '2-1-u2-l7'],
       level: 1,
       layoutWidth: 'half',
       printWeight: 1.8,
@@ -212,7 +224,7 @@
         const it = rng.pick(shapes);
         return {
           fp: 'u21_2_cb1_' + JSON.stringify(it.grid),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l6',
           sourceTag: '교과서 개념',
           prompt: '그림과 똑같은 모양을 쌓으려면 쌓기나무가 모두 몇 개 필요한가요?',
           visual: { type: 'cube-stack-pos', grid: it.grid, showDir: true },
@@ -228,7 +240,7 @@
     },
     {
       id: 'u21_2_lv1_poly_compare_sides',
-      lessonIds: ['2-1-u2-l2', '2-1-u2-l3'],
+      lessonIds: ['2-1-u2-l2'],
       level: 1,
       layoutWidth: 'half',
       printWeight: 1.5,
@@ -236,7 +248,7 @@
         const askPart = rng.pick(['변', '꼭짓점']);
         return {
           fp: 'u21_2_cmp_sv_' + askPart,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l2',
           sourceTag: '교과서 개념',
           prompt: '<b>사각형</b>은 <b>삼각형</b>보다 ' + askPart + '이 몇 개 더 많을까요?',
           visual: {
@@ -260,10 +272,10 @@
       }
     },
 
-    /* ======================== LV.2 유형문제 (9종) ======================== */
+    /* ======================== LV.2 유형문제 (13종) ======================== */
     {
       id: 'u21_2_lv2_circle_trait',
-      lessonIds: ['2-1-u2-l1'],
+      lessonIds: ['2-1-u2-l3'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.5,
@@ -283,7 +295,7 @@
         const it = rng.pick(qs);
         return {
           fp: 'u21_2_ct_' + it.ans.slice(0, 8),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l1',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
           sourceTag: '익힘 핵심유형',
           prompt: it.q,
           inputType: 'choice',
@@ -297,8 +309,73 @@
       }
     },
     {
+      id: 'u21_2_lv2_circle_wheel_reason',
+      lessonIds: ['2-1-u2-l3'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const mode = rng.pick(['size_shape', 'wheel']);
+        if (mode === 'size_shape') {
+          const ans = '크기가 달라도 모양은 모두 둥근 원이야.';
+          return {
+            fp: 'u21_2_cwr_sz',
+            lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
+            needsFormulaLine: false,
+            sourceTag: '익힘 핵심유형 · 원의 성질',
+            prompt: '원에 대해 <b>바르게 말한 설명</b>을 고르세요.',
+            visual: {
+              type: 'shape-gallery',
+              items: [
+                { label: '가', kind: 'circle', color: '#6366F1' },
+                { label: '나', kind: 'oval', color: '#F59E0B' },
+                { label: '다', kind: 'circle', color: '#10B981' }
+              ]
+            },
+            inputType: 'choice',
+            choices: uniqueChoices(rng, ans, [
+              '모든 원은 크기와 모양이 똑같아.',
+              '원은 곧은 선으로만 되어 있어.',
+              '원은 꼭짓점이 3개 있어.'
+            ]),
+            answer: ans,
+            answerDisplay: ans,
+            hints: ['큰 원도 있고 작은 원도 있어요.', '하지만 모양은 어느 쪽에서 보아도 똑같이 둥글어요.'],
+            explanation: '원은 크기가 다를 수 있지만, 뾰족한 곳과 곧은 선 없이 모두 둥근 모양입니다.',
+            parentTip: '“모든 원은 크기가 같다”는 흔한 오개념을 큰 동전·작은 동전 비교로 교정해 주세요.'
+          };
+        }
+        const ans = '뾰족한 곳이 없어 덜컹거리지 않고 부드럽게 잘 굴러갑니다.';
+        return {
+          fp: 'u21_2_cwr_wh',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
+          needsFormulaLine: false,
+          sourceTag: '익힘 핵심유형 · 생활 속 원',
+          prompt: '자전거 바퀴가 삼각형이 아니라 <b>원 모양</b>인 가장 알맞은 이유는 무엇인가요?',
+          visual: {
+            type: 'shape-gallery',
+            items: [
+              { label: '원 바퀴', kind: 'circle', color: '#2563EB' },
+              { label: '삼각형 바퀴', kind: 'triangle', color: '#EF4444' }
+            ]
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            '삼각형은 꼭짓점이 없어서 굴러가지 않습니다.',
+            '원에는 곧은 변이 4개 있어서 튼튼합니다.',
+            '삼각형 바퀴가 더 부드럽게 굴러갑니다.'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: ['삼각형 모양 바퀴는 뾰족한 꼭짓점 때문에 덜컹거려요.', '원은 뾰족한 곳이 없이 어느 쪽으로나 둥글어서 잘 굴러가요.'],
+          explanation: '원은 뾰족한 곳이 없고 완전히 둥글어 덜컹거리지 않고 부드럽게 굴러갑니다.',
+          parentTip: '익힘 25쪽 자전거 바퀴 활동을 떠올리며 원의 둥근 성질과 연결해 보세요.'
+        };
+      }
+    },
+    {
       id: 'u21_2_lv2_sum_parts_multi',
-      lessonIds: ['2-1-u2-l2', '2-1-u2-l3', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.6,
@@ -314,7 +391,7 @@
         for (let j = 0; j < nQuad; j++) sgItems.push({ kind: 'quad', color: '#10B981', showParts: part === '꼭짓점' });
         return {
           fp: 'u21_2_sp_' + nTri + '_' + nQuad + '_' + part,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l2',
           sourceTag: '익힘 핵심유형',
           prompt: '삼각형 <b>' + nTri + '개</b>와 사각형 <b>' + nQuad + '개</b>가 있습니다. 이 도형들의 <b>' + part + '</b>은 모두 몇 개인가요?',
           visual: { type: 'shape-gallery', items: sgItems, fullWidth: sgItems.length >= 4 },
@@ -329,8 +406,47 @@
       }
     },
     {
+      id: 'u21_2_lv2_divide_tri_quad',
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const cases = [
+          { pat: 'house-split', tri: 2, quad: 2, title: '집 모양' },
+          { pat: 'boat-split', tri: 3, quad: 1, title: '배 모양' },
+          { pat: 'rocket-split', tri: 3, quad: 2, title: '로켓 모양' }
+        ];
+        const sc = rng.pick(cases);
+        const ans = '삼각형 ' + sc.tri + '개, 사각형 ' + sc.quad + '개';
+        const choices = uniqueChoices(rng, ans, [
+          '삼각형 ' + (sc.tri + 1) + '개, 사각형 ' + Math.max(0, sc.quad - 1) + '개',
+          '삼각형 ' + Math.max(1, sc.tri - 1) + '개, 사각형 ' + (sc.quad + 1) + '개',
+          '삼각형 ' + sc.quad + '개, 사각형 ' + sc.tri + '개'
+        ]);
+        return {
+          fp: 'u21_2_dtq_' + sc.pat,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l2',
+          needsFormulaLine: false,
+          sourceTag: '익힘 핵심유형 · 도형 나누기',
+          prompt: sc.title + ' 그림을 나누어 놓았습니다. <b>삼각형과 사각형은 각각 몇 개</b>인가요?',
+          visual: { type: 'hidden-shapes', pattern: sc.pat },
+          inputType: 'choice',
+          choices: choices,
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '색칠된 조각마다 곧은 선(변)이 몇 개인지 하나씩 세어 보세요.',
+            '변이 3개인 조각이 ' + sc.tri + '개, 변이 4개인 조각이 ' + sc.quad + '개예요.'
+          ],
+          explanation: '각 조각의 변의 수를 세어 보면 ' + ans + '입니다.',
+          parentTip: '익힘 23쪽 5번 유형처럼 전체 그림을 삼각형·사각형 조각으로 나누어 세어 보는 연습입니다.'
+        };
+      }
+    },
+    {
       id: 'u21_2_lv2_shape_riddle',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l2', '2-1-u2-l3'],
+      lessonIds: ['2-1-u2-l3', '2-1-u2-l7'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.6,
@@ -344,7 +460,7 @@
         const it = rng.pick(riddles);
         return {
           fp: 'u21_2_rid_' + it.clues[1].slice(0, 10),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
           sourceTag: '익힘 핵심유형',
           prompt: '설명에 알맞은 도형의 이름을 고르세요.',
           visual: { type: 'clue-box', title: '나는 어떤 도형일까요?', clues: it.clues },
@@ -411,7 +527,7 @@
             '정답은 ' + ans + '이에요!'
           ],
           explanation: '칠교판에서 큰 삼각형 ①과 ②, 작은 삼각형 ③과 ⑤는 각각 모양과 크기가 똑같습니다.',
-          parentTip: '칠교판 조각 중 합동인 두 쌍(①·②, ③·⑤)을 찾으면 모양 만들기가 훨씬 쉬워집니다.'
+          parentTip: '칠교판 조각 중 모양·크기가 같은 두 쌍(①·②, ③·⑤)을 찾으면 모양 만들기가 훨씬 쉬워집니다.'
         };
       }
     },
@@ -469,8 +585,128 @@
       }
     },
     {
+      id: 'u21_2_lv2_cube_robot_cmd',
+      lessonIds: ['2-1-u2-l5', '2-1-u2-l7'],
+      level: 2,
+      layoutWidth: 'half',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const scenarios = [
+          {
+            grid: [[2, 1], [0, 0]],
+            redAt: [0, 0, 0],
+            ans: '위에 1개, 오른쪽에 1개',
+            wrongs: ['앞에 1개, 오른쪽에 1개', '위에 1개, 앞에 1개', '위에 1개, 왼쪽에 1개']
+          },
+          {
+            grid: [[1, 1], [1, 0]],
+            redAt: [0, 0, 0],
+            ans: '앞에 1개, 오른쪽에 1개',
+            wrongs: ['위에 1개, 오른쪽에 1개', '앞에 1개, 왼쪽에 1개', '뒤에 1개, 오른쪽에 1개']
+          },
+          {
+            grid: [[2, 0], [1, 0]],
+            redAt: [0, 0, 0],
+            ans: '위에 1개, 앞에 1개',
+            wrongs: ['위에 1개, 오른쪽에 1개', '앞에 1개, 오른쪽에 1개', '위에 1개, 뒤에 1개']
+          },
+          {
+            grid: [[1, 2], [0, 0]],
+            redAt: [0, 1, 0],
+            ans: '위에 1개, 왼쪽에 1개',
+            wrongs: ['위에 1개, 오른쪽에 1개', '앞에 1개, 왼쪽에 1개', '뒤에 1개, 왼쪽에 1개']
+          }
+        ];
+        const sc = rng.pick(scenarios);
+        return {
+          fp: 'u21_2_crc_' + JSON.stringify(sc.grid) + '_' + sc.redAt.join(''),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l5',
+          needsFormulaLine: false,
+          sourceTag: '익힘 핵심유형 · 명령어 쌓기',
+          prompt: '빨간색 쌓기나무를 먼저 놓고, 그림과 똑같이 만들려면 어떤 명령어가 필요할까요?',
+          visual: { type: 'cube-stack-pos', grid: sc.grid, redAt: sc.redAt, showDir: true },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, sc.ans, sc.wrongs),
+          answer: sc.ans,
+          answerDisplay: sc.ans,
+          hints: [
+            '빨간색 쌓기나무의 위치를 기준으로 나머지 쌓기나무가 놓인 방향을 찾아요.',
+            '‘▲ 앞’과 ‘오른쪽 ▶’ 표시를 따라가면 “' + sc.ans + '”이에요.'
+          ],
+          explanation: '빨간색 쌓기나무를 기준으로 보면 “' + sc.ans + '” 놓아야 그림과 같은 모양이 됩니다.',
+          parentTip: '익힘 29쪽 로봇 명령어 유형입니다. 기준 블록(빨간색)에서 방향을 하나씩 짚어 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_2_lv2_cube_match_desc',
+      lessonIds: ['2-1-u2-l6'],
+      level: 2,
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const scenarios = [
+          {
+            grid: [[1, 1, 1]],
+            ans: '쌓기나무 3개가 옆으로 나란히 있습니다.',
+            wrongs: [
+              '쌓기나무 4개가 옆으로 나란히 있습니다.',
+              '쌓기나무 3개가 옆으로 나란히 있고, 맨 오른쪽 위에 1개가 있습니다.',
+              '쌓기나무 2개가 옆으로 나란히 있고, 맨 왼쪽 위에 1개가 있습니다.'
+            ]
+          },
+          {
+            grid: [[1, 1, 1, 2]],
+            ans: '쌓기나무 4개가 옆으로 나란히 있고, 맨 오른쪽 위에 1개가 있습니다.',
+            wrongs: [
+              '쌓기나무 4개가 옆으로 나란히 있고, 맨 왼쪽 위에 1개가 있습니다.',
+              '쌓기나무 3개가 옆으로 나란히 있고, 맨 오른쪽 위에 1개가 있습니다.',
+              '쌓기나무 4개가 옆으로 나란히 있습니다.'
+            ]
+          },
+          {
+            grid: [[2, 1, 1, 1]],
+            ans: '쌓기나무 4개가 옆으로 나란히 있고, 맨 왼쪽 위에 1개가 있습니다.',
+            wrongs: [
+              '쌓기나무 4개가 옆으로 나란히 있고, 맨 오른쪽 위에 1개가 있습니다.',
+              '쌓기나무 3개가 옆으로 나란히 있고, 맨 왼쪽 위에 1개가 있습니다.',
+              '쌓기나무 4개가 앞뒤로 나란히 있습니다.'
+            ]
+          },
+          {
+            grid: [[1, 2, 1]],
+            ans: '쌓기나무 3개가 옆으로 나란히 있고, 가운데 위에 1개가 있습니다.',
+            wrongs: [
+              '쌓기나무 3개가 옆으로 나란히 있고, 맨 오른쪽 위에 1개가 있습니다.',
+              '쌓기나무 3개가 옆으로 나란히 있고, 맨 왼쪽 위에 1개가 있습니다.',
+              '쌓기나무 4개가 옆으로 나란히 있습니다.'
+            ]
+          }
+        ];
+        const sc = rng.pick(scenarios);
+        return {
+          fp: 'u21_2_cmd_' + JSON.stringify(sc.grid),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l6',
+          needsFormulaLine: false,
+          sourceTag: '익힘 핵심유형 · 설명 연결',
+          prompt: '그림의 쌓기나무 모양을 <b>바르게 설명한 것</b>을 고르세요.',
+          visual: { type: 'cube-stack-pos', grid: sc.grid, showDir: true },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, sc.ans, sc.wrongs),
+          answer: sc.ans,
+          answerDisplay: sc.ans,
+          hints: [
+            '먼저 바닥(1층)에 옆으로 몇 개가 나란히 놓여 있는지 세어 보세요.',
+            '그다음 2층에 올라간 쌓기나무가 왼쪽·가운데·오른쪽 중 어디에 있는지 확인하세요.'
+          ],
+          explanation: '바닥 줄의 개수와 2층 쌓기나무의 위치를 확인하면 “' + sc.ans + '”입니다.',
+          parentTip: '익힘 30쪽 1번처럼 그림과 문장 설명을 정확히 연결해 보는 연습입니다.'
+        };
+      }
+    },
+    {
       id: 'u21_2_lv2_shape_count_gallery',
-      lessonIds: ['2-1-u2-l2', '2-1-u2-l3', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l3', '2-1-u2-l7'],
       level: 2,
       layoutWidth: 'full',
       printWeight: 1.9,
@@ -478,7 +714,7 @@
         const ask = rng.pick(['triangle', 'quad', 'circle']);
         const askName = ask === 'triangle' ? '삼각형' : (ask === 'quad' ? '사각형' : '원');
         const ansCnt = rng.int(2, 3);
-        const others = ['circle', 'triangle', 'quad', 'oval', 'open-tri', 'curved-quad'].filter(function (k) { return k !== ask; });
+        const others = ['circle', 'triangle', 'quad', 'oval', 'open-tri', 'curved-quad', 'six-sides', 'star-jagged'].filter(function (k) { return k !== ask; });
         const picked = [];
         for (let i = 0; i < ansCnt; i++) picked.push(ask);
         while (picked.length < 5) picked.push(rng.pick(others));
@@ -486,33 +722,34 @@
         const items = rng.shuffle(picked).map(function (k, i) { return { kind: k, color: cols[i % cols.length] }; });
         return {
           fp: 'u21_2_scg_' + ask + '_' + ansCnt + '_' + items.map(function (x) { return x.kind; }).join('-'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
           sourceTag: '익힘 핵심유형',
-          prompt: '다음 5개의 도형 중에서 <b>' + askName + '</b>은 모두 몇 개인가요?',
+          prompt: '다음 5개의 도형 중에서 <b>' + ko.w(askName, '은/는') + '</b> 모두 몇 개인가요?',
           visual: { type: 'shape-gallery', items: items },
           inputType: 'keypad',
           answerUnit: '개',
           answer: String(ansCnt),
           answerDisplay: ansCnt + '개',
-          hints: ['왼쪽 도형부터 하나씩 ' + askName + '이 맞는지 O, X로 확인해 보세요.', '끊어지거나 구부러진 선, 찌그러진 모양에 속지 마세요!', askName + '은 모두 ' + ansCnt + '개예요!'],
-          explanation: '조건에 맞는 ' + askName + '을 모두 세어 보면 ' + ansCnt + '개입니다.',
-          parentTip: '비슷해 보이는 함정 도형(열린 도형·곡선)을 정확히 걸러내는 연습입니다.'
+          hints: ['왼쪽 도형부터 하나씩 ' + ko.w(askName, '이/가') + ' 맞는지 O, X로 확인해 보세요.', '끊어지거나 구부러진 선, 찌그러진 모양에 속지 마세요!', ko.w(askName, '은/는') + ' 모두 ' + ansCnt + '개예요!'],
+          explanation: '조건에 맞는 ' + ko.w(askName, '을/를') + ' 모두 세어 보면 ' + ansCnt + '개입니다.',
+          parentTip: '비슷해 보이는 함정 도형(열린 도형·곡선·뾰족한 도형)을 정확히 걸러내는 연습입니다.'
         };
       }
     },
     {
       id: 'u21_2_lv2_geoboard_draw_poly',
-      lessonIds: ['2-1-u2-l2', '2-1-u2-l3'],
+      lessonIds: ['2-1-u2-l1', '2-1-u2-l2'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.7,
       generate: function (rng, ctx) {
-        const isTri = rng.bool();
+        const lid = ctx && ctx.lessonId;
+        const isTri = lid === '2-1-u2-l1' ? true : (lid === '2-1-u2-l2' ? false : rng.bool());
         const name = isTri ? '삼각형' : '사각형';
         const needDots = isTri ? 3 : 4;
         return {
           fp: 'u21_2_gb_dots_' + needDots,
-          lessonId: (ctx && ctx.lessonId) || (isTri ? '2-1-u2-l2' : '2-1-u2-l3'),
+          lessonId: lid || (isTri ? '2-1-u2-l1' : '2-1-u2-l2'),
           sourceTag: '익힘 핵심유형',
           prompt: '점판에 고무줄을 걸어 <b>' + name + '</b>을 한 개 만들려고 합니다. 꼭짓점이 되는 점을 최소 몇 개 골라야 할까요?',
           visual: { type: 'geoboard-dots', cols: 5, rows: 5, caption: '점판에서 ' + name + ' 만들기' },
@@ -525,13 +762,13 @@
             '한 직선 위에 나란히 있지 않은 점 ' + needDots + '개를 골라 이어야 해요.'
           ],
           explanation: name + '의 꼭짓점은 ' + needDots + '개이므로 점판의 점 ' + needDots + '개를 골라 이어야 합니다.',
-          parentTip: '점판(지오보드) 활동에서 도형의 꼭짓점 개수만큼 점을 고른다는 원리를 확인합니다.'
+          parentTip: '점판(도형판) 활동에서 도형의 꼭짓점 개수만큼 점을 고른다는 원리를 확인합니다.'
         };
       }
     },
     {
       id: 'u21_2_lv2_cube_top_layer',
-      lessonIds: ['2-1-u2-l5'],
+      lessonIds: ['2-1-u2-l6'],
       level: 2,
       layoutWidth: 'half',
       printWeight: 1.7,
@@ -544,7 +781,7 @@
         const it = rng.pick(stacks);
         return {
           fp: 'u21_2_ctop_' + JSON.stringify(it.grid),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l6',
           sourceTag: '익힘 핵심유형',
           prompt: '쌓기나무 모양에서 <b>2층에 올라가 있는 쌓기나무</b>는 몇 개인가요?',
           visual: { type: 'cube-stack-pos', grid: it.grid, showDir: true },
@@ -565,7 +802,7 @@
     /* ======================== LV.3 응용문제 (9종) ======================== */
     {
       id: 'u21_2_lv3_sticks_needed',
-      lessonIds: ['2-1-u2-l2', '2-1-u2-l3'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 1.9,
@@ -578,7 +815,7 @@
         const rem = left - canTri * 3;
         return {
           fp: 'u21_2_stk_' + totalSticks + '_' + makeQuad,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l2',
           sourceTag: '응용 · 빨대로 도형 만들기',
           prompt: '길이가 같은 빨대 <b>' + totalSticks + '개</b>로 겹치지 않게 사각형을 <b>' + makeQuad + '개</b> 만들었습니다. 남은 빨대로 삼각형을 최대한 많이 만들면 <b>몇 개</b> 만들 수 있나요?',
           inputType: 'keypad',
@@ -593,7 +830,7 @@
     },
     {
       id: 'u21_2_lv3_tangram_make',
-      lessonIds: ['2-1-u2-l4', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l4', '2-1-u2-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 2.0,
@@ -622,6 +859,7 @@
         return {
           fp: 'u21_2_tgm_' + it.ans.slice(0, 6),
           lessonId: (ctx && ctx.lessonId) || '2-1-u2-l4',
+          needsFormulaLine: false,
           sourceTag: '응용 · 칠교판 조합',
           prompt: it.q,
           visual: { type: 'tangram-7', highlight: it.hl },
@@ -637,7 +875,7 @@
     },
     {
       id: 'u21_2_lv3_cube_hidden_count',
-      lessonIds: ['2-1-u2-l5', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l6', '2-1-u2-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 2.0,
@@ -652,7 +890,8 @@
         const it = rng.pick(stacks);
         return {
           fp: 'u21_2_cbh_' + JSON.stringify(it.grid),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l6',
+          needsFormulaLine: false,
           sourceTag: '응용 · 안 보이는 쌓기나무',
           prompt: '보이지 않는 아래층 나무까지 모두 세어, 쌓기나무가 <b>모두 몇 개</b>인지 구해 보세요.',
           visual: { type: 'cube-stack-pos', grid: it.grid, showDir: true },
@@ -668,32 +907,38 @@
     },
     {
       id: 'u21_2_lv3_circle_vs_poly_cut',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l2', '2-1-u2-l3'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l3'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 1.9,
       generate: function (rng, ctx) {
+        const lid = ctx && ctx.lessonId;
         const qs = [
           {
             q: '사각형 모양의 색종이를 마주 보는 꼭짓점끼리 <b>곧은 선으로 한 번</b> 잘랐습니다. 나누어진 두 조각은 어떤 도형인가요?',
             ans: '삼각형 2개',
-            wrong: ['원 2개', '사각형 2개', '삼각형 1개와 원 1개']
+            wrong: ['사각형 2개', '삼각형 1개와 사각형 1개', '변이 5개인 도형 2개'],
+            lid: '2-1-u2-l2'
           },
           {
             q: '삼각형 모양의 색종이를 한 꼭짓점에서 마주 보는 변까지 <b>곧은 선으로 한 번</b> 잘랐습니다. 나누어진 두 조각은 어떤 도형인가요?',
             ans: '삼각형 2개',
-            wrong: ['사각형 2개', '원 2개', '사각형 1개와 원 1개']
+            wrong: ['사각형 2개', '삼각형 1개와 사각형 1개', '변이 5개인 도형 2개'],
+            lid: '2-1-u2-l2'
           },
           {
             q: '원 모양의 색종이를 반으로 딱 한 번 잘랐습니다. 잘린 반쪽 조각은 원일까요?',
             ans: '아니요, 곧은 선과 뾰족한 곳이 생겨 원이 아닙니다.',
-            wrong: ['네, 둥근 부분이 있으므로 원입니다.', '네, 삼각형입니다.', '네, 사각형입니다.']
+            wrong: ['네, 둥근 부분이 있으므로 원입니다.', '네, 삼각형입니다.', '네, 사각형입니다.'],
+            lid: '2-1-u2-l3'
           }
         ];
-        const it = rng.pick(qs);
+        const pool = lid ? qs.filter(function (x) { return x.lid === lid; }) : qs;
+        const it = rng.pick(pool.length ? pool : qs);
         return {
           fp: 'u21_2_cut_' + it.q.slice(0, 12),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l1',
+          lessonId: lid || it.lid,
+          needsFormulaLine: false,
           sourceTag: '응용 · 색종이 자르기',
           prompt: it.q,
           inputType: 'choice',
@@ -708,7 +953,7 @@
     },
     {
       id: 'u21_2_lv3_diff_vertices_count',
-      lessonIds: ['2-1-u2-l2', '2-1-u2-l3'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 1.9,
@@ -738,7 +983,7 @@
     },
     {
       id: 'u21_2_lv3_cube_add_more',
-      lessonIds: ['2-1-u2-l5', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l6', '2-1-u2-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 1.9,
@@ -753,7 +998,7 @@
         const need = target - it.cur;
         return {
           fp: 'u21_2_cadd_' + target + '_' + it.cur,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l6',
           sourceTag: '응용 · 쌓기나무 더 쌓기',
           prompt: '쌓기나무를 모두 <b>' + target + '개</b> 사용하여 모양을 완성하려고 합니다. 그림의 모양에서 쌓기나무를 <b>몇 개 더</b> 쌓아야 할까요?',
           visual: { type: 'cube-stack-pos', grid: it.grid, showDir: true },
@@ -769,7 +1014,7 @@
     },
     {
       id: 'u21_2_lv3_tangram_3pieces_make',
-      lessonIds: ['2-1-u2-l4', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l4', '2-1-u2-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 1.9,
@@ -778,8 +1023,9 @@
         return {
           fp: 'u21_2_tg3p_make',
           lessonId: (ctx && ctx.lessonId) || '2-1-u2-l4',
+          needsFormulaLine: false,
           sourceTag: '응용 · 칠교판 3조각',
-          prompt: '칠교판 조각 <b>3개</b>를 이어 붙여 <b>중간 크기 삼각형(⑥)</b>과 똑같은 삼각형을 만들려고 합니다. 알맞은 조각 묶음은 어느 것인가요?',
+          prompt: '칠교판 조각 <b>3개</b>를 이어 붙여 <b>큰 삼각형(① 또는 ②)</b>과 똑같은 삼각형을 만들려고 합니다. 알맞은 조각 묶음은 어느 것인가요?',
           visual: { type: 'tangram-7', highlight: ['③', '④', '⑤'] },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
@@ -790,30 +1036,32 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            '중간 삼각형(⑥)의 넓이는 작은 삼각형(③)의 4배예요!',
+            '큰 삼각형(①, ②)의 크기는 작은 삼각형(③) 4조각 크기와 같아요!',
             '사각형 ④(또는 ⑦) 1조각은 작은 삼각형 2조각 크기와 같아요.',
-            '작은 삼각형 2조각 + 사각형 1조각 = 작은 삼각형 4조각 크기가 되어 딱 맞아요!'
+            '작은 삼각형 2조각 + 사각형 1조각 = 작은 삼각형 4조각 크기가 되어 큰 삼각형과 딱 맞아요!'
           ],
-          explanation: '작은 삼각형 2조각(③, ⑤)과 사각형 1조각(④ 또는 ⑦)을 합치면 중간 삼각형(⑥)과 모양·크기가 똑같은 삼각형을 만들 수 있습니다.',
-          parentTip: '칠교판 조각 사이의 크기 비례(작은 삼각형 2개 = 사각형 ④ = 사각형 ⑦ = 중간 삼각형 ⑥)를 놀이로 익혀 보세요.'
+          explanation: '작은 삼각형 2조각(③, ⑤)과 사각형 1조각(④ 또는 ⑦)을 합치면 큰 삼각형(① 또는 ②)과 모양·크기가 똑같은 삼각형을 만들 수 있습니다.',
+          parentTip: '칠교판 조각 사이의 크기 비례(작은 삼각형 2개 = ④ = ⑥ = ⑦, 작은 삼각형 4개 = ① = ②)를 놀이로 익혀 보세요.'
         };
       }
     },
     {
       id: 'u21_2_lv3_geoboard_tri_plus_quad',
-      lessonIds: ['2-1-u2-l3', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 1.9,
       generate: function (rng, ctx) {
+        const lid = ctx && ctx.lessonId;
         const scenarios = [
-          { poly: [[1, 1], [4, 1], [4, 3], [1, 3]], line: { from: [2, 1], to: [4, 3] }, ans: '삼각형 1개, 사각형 1개', wrongs: ['삼각형 2개', '사각형 2개', '원 1개, 삼각형 1개'] },
-          { poly: [[1, 1], [4, 1], [4, 3], [1, 3]], line: { from: [1, 1], to: [4, 3] }, ans: '삼각형 2개', wrongs: ['사각형 2개', '삼각형 1개, 사각형 1개', '원 2개'] }
+          { poly: [[1, 1], [4, 1], [4, 3], [1, 3]], line: { from: [2, 1], to: [4, 3] }, ans: '삼각형 1개, 사각형 1개', wrongs: ['삼각형 2개', '사각형 2개', '삼각형 3개'] },
+          { poly: [[1, 1], [4, 1], [4, 3], [1, 3]], line: { from: [1, 1], to: [4, 3] }, ans: '삼각형 2개', wrongs: ['사각형 2개', '삼각형 1개, 사각형 1개', '변이 5개인 도형 2개'] }
         ];
         const sc = rng.pick(scenarios);
         return {
           fp: 'u21_2_gbcut_' + sc.line.from.join('') + '_' + sc.line.to.join(''),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
+          lessonId: lid || '2-1-u2-l2',
+          needsFormulaLine: false,
           sourceTag: '응용 · 점판 도형 나누기',
           prompt: '점판 위의 사각형을 빨간 점선으로 한 번 잘랐습니다. 나누어진 두 도형은 무엇인가요?',
           visual: {
@@ -837,7 +1085,7 @@
     },
     {
       id: 'u21_2_lv3_circle_center_fold',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l3', '2-1-u2-l7'],
       level: 3,
       layoutWidth: 'half',
       printWeight: 1.8,
@@ -845,7 +1093,8 @@
         const ans = '어느 쪽으로 접어도 반으로 똑같이 포개어집니다.';
         return {
           fp: 'u21_2_cfold',
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l1',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
+          needsFormulaLine: false,
           sourceTag: '응용 · 원의 성질',
           prompt: '원 모양 종이의 한가운데를 지나도록 반으로 접었습니다. 원의 특징으로 <b>바른 것</b>을 고르세요.',
           visual: { type: 'shape-gallery', items: [{ label: '원 모양 종이', kind: 'circle', color: '#EC4899' }] },
@@ -870,20 +1119,23 @@
     /* ======================== LV.4 ★심화문제 (8종) ======================== */
     {
       id: 'u21_2_lv4_hidden_triangles',
-      lessonIds: ['2-1-u2-l2', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l1', '2-1-u2-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
       generate: function (rng, ctx) {
+        const lid = ctx && ctx.lessonId;
         const cases = [
           { pat: 'tri-split-2', ans: 3, h1: '작은 삼각형 1개짜리가 2개 있어요.', h2: '2개를 합친 큰 삼각형이 1개 있어요! (2 + 1)' },
           { pat: 'tri-split-3', ans: 6, h1: '1조각짜리 삼각형이 3개, 2조각 합친 삼각형이 2개 있어요.', h2: '3조각 모두 합친 큰 삼각형이 1개! (3 + 2 + 1)' },
           { pat: 'quad-diag', ans: 8, h1: '작은 1조각짜리 삼각형이 4개 있어요.', h2: '2조각을 합쳐 만든 큰 삼각형도 4개(위·아래·왼쪽·오른쪽) 있어요! (4 + 4)' }
         ];
-        const it = rng.pick(cases);
+        const pool = lid === '2-1-u2-l1' ? cases.filter(function (c) { return c.pat !== 'quad-diag'; }) : cases;
+        const it = rng.pick(pool);
         return {
           fp: 'u21_2_htri_' + it.pat,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l6',
+          lessonId: lid || '2-1-u2-l7',
+          needsFormulaLine: false,
           sourceTag: '★심화 · 숨은 삼각형 세기',
           prompt: '그림에서 찾을 수 있는 크고 작은 <b>삼각형</b>은 모두 몇 개인가요?',
           visual: { type: 'hidden-shapes', pattern: it.pat },
@@ -899,7 +1151,7 @@
     },
     {
       id: 'u21_2_lv4_hidden_quads',
-      lessonIds: ['2-1-u2-l3', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -912,7 +1164,8 @@
         const it = rng.pick(cases);
         return {
           fp: 'u21_2_hqd_' + it.pat,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l7',
+          needsFormulaLine: false,
           sourceTag: '★심화 · 숨은 사각형 세기',
           prompt: '그림에서 찾을 수 있는 크고 작은 <b>사각형</b>은 모두 몇 개인가요?',
           visual: { type: 'hidden-shapes', pattern: it.pat },
@@ -928,7 +1181,7 @@
     },
     {
       id: 'u21_2_lv4_tangram_total_sides',
-      lessonIds: ['2-1-u2-l4', '2-1-u2-l2', '2-1-u2-l3'],
+      lessonIds: ['2-1-u2-l4', '2-1-u2-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.4,
@@ -984,7 +1237,7 @@
     },
     {
       id: 'u21_2_lv4_guess_shape_mix',
-      lessonIds: ['2-1-u2-l2', '2-1-u2-l3', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -995,7 +1248,7 @@
         const totalSides = nQuad * 4 + nTri * 3;
         return {
           fp: 'u21_2_gsm_' + nQuad + '_' + nTri,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l7',
           sourceTag: '★심화 · 도형 개수 추론',
           prompt: '삼각형과 사각형 카드가 합쳐서 모두 <b>' + totalShapes + '장</b> 있습니다. 이 카드들의 <b>변의 수를 모두 더했더니 ' + totalSides + '개</b>였습니다. 이 중에서 <b>사각형 카드</b>는 몇 장인가요?',
           inputType: 'keypad',
@@ -1014,7 +1267,7 @@
     },
     {
       id: 'u21_2_lv4_cube_floors_diff',
-      lessonIds: ['2-1-u2-l5', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l6', '2-1-u2-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.5,
@@ -1028,7 +1281,7 @@
         const total = it.f1 + it.f2 + it.f3;
         return {
           fp: 'u21_2_cfd_' + JSON.stringify(it.grid),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l6',
           sourceTag: '★심화 · 층별 쌓기나무',
           prompt: '그림과 같이 쌓기나무를 3층까지 쌓았습니다. <b>1층에 놓인 쌓기나무</b>와 <b>2층·3층에 놓인 쌓기나무</b>를 모두 합치면 몇 개인가요?',
           visual: { type: 'cube-stack-pos', grid: it.grid, showDir: true },
@@ -1044,7 +1297,7 @@
     },
     {
       id: 'u21_2_lv4_circle_count_parts',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l3', '2-1-u2-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.4,
@@ -1055,7 +1308,7 @@
         const ans = nTri * 3 + nQuad * 4;
         return {
           fp: 'u21_2_ccp_' + nCircle + '_' + nTri + '_' + nQuad,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l1',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
           sourceTag: '★심화 · 원의 꼭짓점 함정',
           prompt: '책상 위에 <b>원 ' + nCircle + '개</b>, <b>삼각형 ' + nTri + '개</b>, <b>사각형 ' + nQuad + '개</b>가 놓여 있습니다. 이 도형들의 <b>꼭짓점</b>은 모두 몇 개인가요?',
           visual: {
@@ -1078,7 +1331,7 @@
     },
     {
       id: 'u21_2_lv4_cube_build_rect_box',
-      lessonIds: ['2-1-u2-l5', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l6', '2-1-u2-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.4,
@@ -1092,7 +1345,7 @@
         const need = it.boxTotal - it.cur;
         return {
           fp: 'u21_2_cbox_' + it.cur,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l6',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l7',
           sourceTag: '★심화 · 빈틈없이 채우기',
           prompt: '그림의 쌓기나무 모양에 쌓기나무를 빈틈없이 더 쌓아 <b>바닥 4칸이 모두 2층</b>인 반듯한 상자 모양을 만들려고 합니다. 쌓기나무가 몇 개 더 필요할까요?',
           visual: { type: 'cube-stack-pos', grid: it.grid, showDir: true },
@@ -1112,7 +1365,7 @@
     },
     {
       id: 'u21_2_lv4_tangram_make_quad_pair',
-      lessonIds: ['2-1-u2-l4', '2-1-u2-l6'],
+      lessonIds: ['2-1-u2-l4', '2-1-u2-l7'],
       level: 4,
       layoutWidth: 'full',
       printWeight: 2.4,
@@ -1121,6 +1374,7 @@
         return {
           fp: 'u21_2_tg_qpair',
           lessonId: (ctx && ctx.lessonId) || '2-1-u2-l4',
+          needsFormulaLine: false,
           sourceTag: '★심화 · 칠교판 사각형 만들기',
           prompt: '칠교판 조각 중 <b>모양과 크기가 같은 삼각형 2조각</b>을 맞대어 <b>사각형</b>을 만들려고 합니다. 알맞게 짝지은 것을 고르세요.',
           visual: { type: 'tangram-7' },
@@ -1137,7 +1391,7 @@
             '칠교판에서 모양과 크기가 같은 삼각형 쌍은 (①, ②)와 (③, ⑤)예요.'
           ],
           explanation: '모양과 크기가 같은 삼각형 2조각(①과 ②, 또는 ③과 ⑤)을 맞대면 사각형을 만들 수 있습니다.',
-          parentTip: '칠교판의 합동인 삼각형 2조각으로 삼각형과 사각형을 모두 만들 수 있음을 확인해 주세요.'
+          parentTip: '칠교판의 모양·크기가 같은 삼각형 2조각으로 삼각형과 사각형을 모두 만들 수 있음을 확인해 주세요.'
         };
       }
     }

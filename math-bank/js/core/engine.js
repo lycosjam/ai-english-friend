@@ -163,8 +163,43 @@
         const txt = String(typeof tk === 'object' && tk ? (tk.label != null ? tk.label : (tk.value != null ? tk.value : '')) : (tk != null ? tk : ''));
         return Math.max(mx, txt.length);
       }, 0);
-      return (ticks.length <= 6 && maxLabelLen <= 4 && jumps.length <= 2) ? 'half' : 'full';
+      const maxJumpLabelLen = jumps.reduce(function (mx, j) {
+        const txt = (j && j.label != null) ? String(j.label) : '';
+        return Math.max(mx, txt.length);
+      }, 0);
+      return (ticks.length <= 6 && maxLabelLen <= 4 && jumps.length <= 2 && maxJumpLabelLen <= 4) ? 'half' : 'full';
     }
+    if (t === 'skip-train') {
+      const items = Array.isArray(v.items) ? v.items : [];
+      if (items.length >= 5) return 'full';
+    }
+    if (t === 'base10-3digit') {
+      const bh = Number(v.h || 0);
+      const bt = Number(v.t || 0);
+      const bo = Number(v.o || 0);
+      const bTotal = bh + bt + bo;
+      if (bTotal >= 12 || (bh >= 1 && bt >= 1 && bo >= 1 && bTotal >= 10)) return 'full';
+    }
+    if (t === 'clue-box') {
+      const lines = Array.isArray(v.clues)
+        ? v.clues
+        : Array.isArray(v.lines)
+          ? v.lines
+          : (typeof v.html === 'string' && v.html.trim()
+            ? v.html.split(/<br\s*\/?>/i).filter(function (s) { return s.trim().length > 0; })
+            : []);
+      const maxClueLen = lines.reduce(function (mx, s) {
+        const plain = String(s == null ? '' : s).replace(/<[^>]+>/g, '').trim();
+        return Math.max(mx, plain.length);
+      }, 0);
+      if (lines.length >= 3 && maxClueLen >= 22) return 'full';
+    }
+    if (t === 'cube-stack-pos') {
+      const g = Array.isArray(v.grid) ? v.grid : [];
+      const cols = (g[0] && g[0].length) || 0;
+      if (cols >= 3) return 'full';
+    }
+    if (t === 'geoboard-dots' && Number(v.cols || 5) >= 6) return 'full';
     if (t === 'interval-line') {
       const cnt = v.count != null ? Number(v.count) : (v.ticks || v.items || []).length;
       return cnt <= 5 ? 'half' : 'full';

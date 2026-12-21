@@ -1,6 +1,7 @@
 /* =========================================================
-   js/variants/2-1-u1-lv12.js · 2학년 1학기 1단원 [세 자리 수] 변형·오개념 Lv.1~2 (8종)
-   - 선행 금지: ×·÷ 기호, 네 자리 수(1000 초과, 정답·문제 범위) 금지
+   grades/g2/variants/2-1-u1-lv12.js · 2학년 1학기 1단원 [세 자리 수] 변형·오개념 Lv.1~2 (8종)
+   - 7차시 체계(l1~l7) lessonIds 정확 동기화
+   - 선행 금지: ×·÷ 기호, 1000 초과 숫자, 세 자리 받아내림 뺄셈 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -23,7 +24,7 @@
     /* ==================== Lv.1 기본변형 (4종) ==================== */
     {
       id: 'u21_1_v1_repr_b10_coin',
-      lessonIds: ['2-1-u1-l2', '2-1-u1-l3'],
+      lessonIds: ['2-1-u1-l6', '2-1-u1-l7'],
       level: 1,
       patternType: 'repr-switch',
       layoutWidth: 'full',
@@ -38,7 +39,7 @@
         const choices = H.buildConceptChoices(rng, bigger, [other, '둘 다 같다', '알 수 없다']);
         return {
           fp: 'u21_1_v1_bc_' + v1 + '_' + v2,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
           prompt: '가(수 모형)와 나(동전)가 나타내는 수 중에서 <b>더 큰 수</b>는 어느 쪽인가요?',
           visual: {
             type: 'composite-pair',
@@ -65,7 +66,7 @@
     },
     {
       id: 'u21_1_v1_repr_place_table',
-      lessonIds: ['2-1-u1-l3', '2-1-u1-l4'],
+      lessonIds: ['2-1-u1-l4'],
       level: 1,
       patternType: 'repr-switch',
       layoutWidth: 'half',
@@ -96,7 +97,7 @@
     },
     {
       id: 'u21_1_v1_misc_mid_zero',
-      lessonIds: ['2-1-u1-l2', '2-1-u1-l3'],
+      lessonIds: ['2-1-u1-l3'],
       level: 1,
       misconception: true,
       misconceptionCode: 'MID_ZERO_OMIT_3D',
@@ -109,8 +110,9 @@
         const ans = h * 100 + o;
         const word = read3D(ans);
         const wrong2d = h * 10 + o;
-        const wrongZero = h + '00' + o;
-        const choices = H.buildConceptChoices(rng, String(ans), [String(wrong2d), wrongZero, String(h * 100 + o * 10)]);
+        const wrongSwap = h * 100 + o * 10;
+        const wrongHundreds = h * 100;
+        const choices = H.buildConceptChoices(rng, String(ans), [String(wrong2d), String(wrongSwap), String(wrongHundreds)]);
         return {
           fp: 'u21_1_v1_mz_' + ans,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
@@ -126,44 +128,62 @@
             '따라서 ' + ans + '으로 써야 해요.'
           ],
           explanation: word + '은 십의 자리가 0이므로 ' + ans + '으로 씁니다.',
-          parentTip: '"삼백오"를 35나 3005로 쓰는 대표 오개념입니다. 빈 자리에 0을 채우는 습관을 길러 주세요.'
+          parentTip: '"삼백오"를 35나 350처럼 쓰는 대표 오개념입니다. 빈 자리에 0을 채우는 습관을 길러 주세요.'
         };
       }
     },
     {
       id: 'u21_1_v1_misc_ten_hundreds',
-      lessonIds: ['2-1-u1-l1'],
+      lessonIds: ['2-1-u1-l5'],
       level: 1,
       misconception: true,
-      misconceptionCode: 'TEN_HUNDREDS_1000',
+      misconceptionCode: 'NEXT_AFTER_999_1000',
       patternType: 'error-diag',
-      layoutWidth: 'half',
+      layoutWidth: 'full',
       generate: function (rng, ctx) {
         const name = H.pickName(rng);
-        const h = rng.int(6, 9);
-        const need = 10 - h;
-        const choices = H.buildConceptChoices(rng, '1000', ['110', '990', '910']);
+        const mode = rng.pick(['999p1', '990p10', '900p100']);
+        let seq;
+        let wrong;
+        let clue;
+        if (mode === '999p1') {
+          seq = ['996', '997', '998', '999', '?'];
+          wrong = '990';
+          clue = '1씩 뛰어 세면 999 다음은 999보다 1만큼 더 큰 수예요!';
+        } else if (mode === '990p10') {
+          seq = ['960', '970', '980', '990', '?'];
+          wrong = '991';
+          clue = '10씩 뛰어 세면 990 다음은 990보다 10만큼 더 큰 수예요!';
+        } else {
+          seq = ['600', '700', '800', '900', '?'];
+          wrong = '910';
+          clue = '100씩 뛰어 세면 900 다음은 900보다 100만큼 더 큰 수예요!';
+        }
+        const choices = H.buildConceptChoices(rng, '1000', [wrong, '910', '990', '999']);
         return {
-          fp: 'u21_1_v1_th_' + h,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l1',
-          prompt: '100 모형이 <b>' + h + '개</b> 있습니다. 여기에 100 모형을 <b>' + need + '개</b> 더 놓아 모두 10개가 되면 얼마가 될까요? (' + H.withJosa(name, '은/는') + ' 110이라고 틀렸어요.)',
-          visual: { type: 'base10-3digit', h: h, t: 0, o: 0, hideEmpty: true },
+          fp: 'u21_1_v1_999_' + mode,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l5',
+          prompt: H.withJosa(name, '이/가') + ' 뛰어 세기 기차의 빈칸에 <b>' + wrong + '</b>이라고 잘못 썼습니다. 빈칸에 알맞은 수는 무엇인가요?',
+          visual: {
+            type: 'skip-train',
+            items: seq.map(function (v) { return v === '?' ? { val: '?', blank: true } : { val: v }; })
+          },
           inputType: 'choice',
           choices: choices,
           answer: '1000',
           answerDisplay: '1000',
           hints: [
-            '100이 ' + h + '개에 ' + need + '개를 더하면 100이 모두 10개가 돼요.',
-            '100이 9개인 900에서 100만큼 더 큰 수예요.',
-            '100이 10개 모이면 1000(천)이에요!'
+            clue,
+            '자리가 한 번 더 올라가면 1 뒤에 0이 3개 붙어요.',
+            '빈칸에 알맞은 수는 1000(천)이에요!'
           ],
-          explanation: '100이 10개 모이면 1000(천)입니다.',
-          parentTip: '100이 10개 모이면 1000이 된다는 십진법의 핵심 원리를 확인해 주세요.'
+          explanation: '999보다 1 큰 수, 990보다 10 큰 수, 900보다 100 큰 수는 모두 1000(천)입니다.',
+          parentTip: '999 다음 수를 990이나 910으로 잘못 쓰는 오개념을 뛰어 세기 기차로 바로잡아 주세요.'
         };
       }
     },
 
-    /* ==================== Lv.2 유형변형 (2종) ==================== */
+    /* ==================== Lv.2 유형변형 (4종) ==================== */
     {
       id: 'u21_1_v2_misc_skip_boundary',
       lessonIds: ['2-1-u1-l5'],
@@ -225,7 +245,7 @@
         const choices = H.buildConceptChoices(rng, bad, [ok1, ok2, ok3]);
         return {
           fp: 'u21_1_v2_ooo_' + n,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
           prompt: '세 자리 수 <b>' + n + '</b>을 나타낸 것 중에서 <b>다른 수</b>를 나타내는 것은 어느 것인가요?',
           visual: { type: 'base10-3digit', h: h, t: t, o: o },
           inputType: 'choice',
@@ -239,6 +259,91 @@
           ],
           explanation: '"' + bad + '"는 ' + (h * 100 + o * 10 + t) + '을 나타내므로 ' + n + '과 다릅니다.',
           parentTip: '세 자리 수를 한글 읽기, 자릿값 분해, 비표준 묶음으로 다양하게 바꿔 보는 연습입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_v2_misc_digit_vs_val',
+      lessonIds: ['2-1-u1-l4'],
+      level: 2,
+      misconception: true,
+      misconceptionCode: 'DIGIT_VS_PLACE_VALUE',
+      patternType: 'error-diag',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const ds = H.distinctInts(rng, 3, 2, 9);
+        const h = ds[0], t = ds[1], o = ds[2];
+        const num = h * 100 + t * 10 + o;
+        const pos = rng.pick([0, 1]);
+        const target = pos === 0 ? h : t;
+        const mult = pos === 0 ? 100 : 10;
+        const placeName = pos === 0 ? '백의 자리' : '십의 자리';
+        const ans = target * mult;
+        const otherWrong = pos === 0 ? target * 10 : target * 100;
+        const choices = H.buildConceptChoices(rng, String(ans), [String(target), String(otherWrong), String(num)]);
+        return {
+          fp: 'u21_1_v2_dvv_' + num + '_' + pos,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
+          prompt: H.withJosa(name, '이/가') + ' <b>' + num + '</b>에서 숫자 <b>' + target + '</b>이 나타내는 값을 <b>' + target + '</b>라고 잘못 답했습니다. 실제로 나타내는 값은 얼마인가요?',
+          visual: {
+            type: 'place-table-3d',
+            rows: [{ digits: [String(h), String(t), String(o)] }]
+          },
+          inputType: 'choice',
+          choices: choices,
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '숫자 ' + target + '은 ' + placeName + '에 놓여 있어요.',
+            placeName + '에 있는 숫자 ' + target + '은 ' + mult + '이 ' + target + '개라는 뜻이에요.',
+            '따라서 실제로 나타내는 값은 ' + ans + '이에요.'
+          ],
+          explanation: num + '에서 ' + target + '은 ' + placeName + ' 숫자이므로 ' + target + '이 아니라 ' + ans + '을 나타냅니다.',
+          parentTip: '‘자리의 숫자’와 ‘실제로 나타내는 값’을 헷갈리지 않도록 자릿값 표에 수를 직접 넣어 확인해 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_v2_repr_skip_rule_cmp',
+      lessonIds: ['2-1-u1-l5'],
+      level: 2,
+      patternType: 'repr-switch',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const stepA = rng.pick([1, 10, 100]);
+        const same = rng.bool();
+        const otherSteps = [1, 10, 100].filter(function (s) { return s !== stepA; });
+        const stepB = same ? stepA : rng.pick(otherSteps);
+        const startA = stepA === 100 ? rng.int(1, 5) * 100 + 20 : rng.int(210, 650);
+        const startB = stepB === 100 ? rng.int(2, 5) * 100 + 40 : rng.int(310, 720);
+        const seqA = [0, 1, 2, 3].map(function (i) { return { val: String(startA + i * stepA) }; });
+        const ticksB = [0, 1, 2, 3].map(function (i) { return { label: String(startB + i * stepB) }; });
+        const ans = same ? '같다' : '다르다';
+        const choices = H.buildConceptChoices(rng, ans, [same ? '다르다' : '같다', '가만 커진다', '나만 작아진다']);
+        return {
+          fp: 'u21_1_v2_src_' + stepA + '_' + stepB + '_' + startA + '_' + startB,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l5',
+          prompt: '가(뛰어 세기 기차)와 나(수직선)의 뛰어 세기 규칙은 <b>같은가요, 다른가요?</b>',
+          visual: {
+            type: 'composite-pair',
+            layout: 'col',
+            items: [
+              { label: '가', visual: { type: 'skip-train', items: seqA } },
+              { label: '나', visual: { type: 'number-line', ticks: ticksB } }
+            ]
+          },
+          inputType: 'choice',
+          choices: choices,
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '가는 ' + stepA + '씩 커지고 있어요.',
+            '나는 ' + stepB + '씩 커지고 있어요.',
+            '두 규칙이 ' + (same ? '서로 같아요!' : '서로 달라요!')
+          ],
+          explanation: '가는 ' + stepA + '씩, 나는 ' + stepB + '씩 뛰어 세었으므로 두 규칙은 ' + ans + '입니다.',
+          parentTip: '표현 방식(기차 vs 수직선)이 달라도 이웃한 두 수의 차이를 비교해 규칙을 찾게 해 주세요.'
         };
       }
     }

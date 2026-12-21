@@ -258,13 +258,14 @@
         '</div>';
     } else if (q.inputType === 'compare') {
       answerArea = '<div class="pq-cmp-note">※ 위 ○ 안에 &gt;, =, &lt; 를 알맞게 써넣으세요.</div>';
-    } else if (q.needsFormulaLine || q.level >= 3) {
+    } else if (q.needsFormulaLine === true || q.level >= 3) {
+      const hideFormula = q.needsFormulaLine === false;
       answerArea =
         '<div class="pq-workbox">' +
         '<div class="pq-work-lbl">풀이</div>' +
         '</div>' +
-        '<div class="pq-ans-line">' +
-        '<span class="pq-eq-lbl">식:</span><span class="pq-eq-blank"></span>' +
+        '<div class="pq-ans-line' + (hideFormula ? ' simple' : '') + '">' +
+        (hideFormula ? '' : '<span class="pq-eq-lbl">식:</span><span class="pq-eq-blank"></span>') +
         '<span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
         (q.answerUnit ? '<span class="pq-ans-unit">' + esc(q.answerUnit) + '</span>' : '') +
         '</div>';
@@ -940,10 +941,31 @@
     if (first && first.title) {
       document.title = first.title + '_' + first.seed;
     }
-    setTimeout(function () {
-      global.print();
-      setTimeout(function () { document.title = titlePrev; }, 500);
-    }, 120);
+    const imgs = Array.prototype.slice.call(printRoot.querySelectorAll('img'));
+    const imgWait = imgs.length
+      ? Promise.race([
+          Promise.all(imgs.map(function (img) {
+            const loaded = img.complete
+              ? Promise.resolve()
+              : new Promise(function (resolve) {
+                  img.addEventListener('load', resolve, { once: true });
+                  img.addEventListener('error', resolve, { once: true });
+                });
+            return loaded.then(function () {
+              if (img.naturalWidth > 0 && typeof img.decode === 'function') {
+                return img.decode().catch(function () {});
+              }
+            });
+          })),
+          new Promise(function (resolve) { setTimeout(resolve, 800); })
+        ])
+      : Promise.resolve();
+    imgWait.then(function () {
+      setTimeout(function () {
+        global.print();
+        setTimeout(function () { document.title = titlePrev; }, 500);
+      }, 60);
+    });
   }
 
   function triggerPrintAnswersOnly(rounds, prefs) {

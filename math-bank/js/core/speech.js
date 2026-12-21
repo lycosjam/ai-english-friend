@@ -516,11 +516,7 @@
     if (!q || typeof q !== 'object') return '';
     const promptTxt = stripHtml(q.prompt);
     const speechTxt = q.speechText ? stripHtml(q.speechText) : '';
-    const isDrill = !!(q.isPureDrill || q.drillHTML || q.drillStyle || q.drillTopicId || q.kind === 'calc');
-    if (isDrill) {
-      return speechTxt || promptTxt;
-    }
-    return promptTxt || speechTxt;
+    return speechTxt || promptTxt;
   }
 
   /* ===================== IndexedDB · 메모리 영구 오디오 캐시 ===================== */

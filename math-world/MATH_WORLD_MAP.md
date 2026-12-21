@@ -1,8 +1,8 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
-> **최종 동기화 기준:** 2026-12-19
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v80`
-> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261219g` (`scratchpad.css`, `quiz-unified.css`, `scratchpad.js`, `quiz-unified.js`)
+> **최종 동기화 기준:** 2026-12-21
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v88`
+> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261221c` (`grade-loader.js`)
 
 ---
 
@@ -23,7 +23,7 @@
 `index.html`은 `window.__MATH_WORLD_LIGHT_SYNC__ = true;` 경량 동기화 모드를 켠 뒤 형제 폴더 `../math-bank/`의 공용 리소스를 직접 로드합니다. (`../math-bank/` 공용 파일 수정 시 양쪽 앱 동작과 `?v=`를 함께 확인해야 합니다.)
 
 * **공용 CSS (4종):** `visuals-base.css`, `visuals-var.css`, `visuals-drill.css`, `problem-card.css`
-* **공용 코어 JS (14종):** `korean.js`, `sound.js`, `prng.js`, `curriculum.js`, `bank-helpers.js`, `visuals.js`, `visuals-var.js`, `visuals-drill.js`, `problem-card.js`, `drill-bank.js`, `engine.js`, `grade-loader.js`, `speech.js`, `interop-api.js`
+* **공용 코어 JS (15종):** `korean.js`, `sound.js`, `prng.js`, `curriculum.js`, `bank-helpers.js`, `visual-objects.js`, `visuals.js`, `visuals-var.js`, `visuals-drill.js`, `problem-card.js`, `drill-bank.js`, `engine.js`, `grade-loader.js`, `speech.js`, `interop-api.js`
 * **공용 데이터/동기화 JS (4종):** `firebase-config.js`, `state.js`, `family-auth.js` (ESM), `firebase-sync.js` (ESM)
 
 ### 2.2 `../poket_eng/` (읽기 전용 의존성 — 수정 금지)
@@ -37,7 +37,7 @@
 | 경로 | 역할 |
 | :--- | :--- |
 | `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 스크립트 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v80'`) |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v88'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
 | `.ai-rules.md` | AI 작업 시 필수 준수 규칙 |
 | `.antigravityignore` | 대용량 데이터·벤더·보호 폴더 제외 규칙 |

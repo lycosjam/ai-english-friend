@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>수학 문제은행 · 전수 심층 검수기 (최악샘플 · SVG충돌 · 조사/선행 · 3규격)</title>
   <link rel="stylesheet" href="./css/ui-tokens.css?v=20261219a" />
-  <link rel="stylesheet" href="./css/visuals-base.css?v=20261219e" />
+  <link rel="stylesheet" href="./css/visuals-base.css?v=20261221a" />
   <link rel="stylesheet" href="./css/visuals-var.css?v=20261219a" />
   <link rel="stylesheet" href="./css/visuals-drill.css?v=20261219a" />
   <link rel="stylesheet" href="./css/print.css?v=20261219e" />
@@ -448,14 +448,15 @@
   <script src="./js/core/prng.js?v=20261219a"></script>
   <script src="./js/core/curriculum.js?v=20261219a"></script>
   <script src="./js/core/bank-helpers.js?v=20261219a"></script>
-  <script src="./js/core/visuals.js?v=20261219e"></script>
+  <script src="./js/core/visual-objects.js?v=20261221a"></script>
+  <script src="./js/core/visuals.js?v=20261221b"></script>
   <script src="./js/core/visuals-var.js?v=20261219a"></script>
   <script src="./js/core/visuals-drill.js?v=20261219a"></script>
   <script src="./js/core/problem-card.js?v=20261219d"></script>
   <script src="./js/core/drill-bank.js?v=20261219f"></script>
   <script src="./js/core/drill-principle.js?v=20261219a"></script>
-  <script src="./js/core/engine.js?v=20261219a"></script>
-  <script src="./js/core/grade-loader.js?v=20261219a"></script>
+  <script src="./js/core/engine.js?v=20261221b"></script>
+  <script src="./js/core/grade-loader.js?v=20261221b"></script>
 
   <script>
     (function () {
@@ -968,6 +969,8 @@
         const visNodes = host.querySelectorAll('.ia-q-visual, .pq-visual, .pq-drill-inline');
         visNodes.forEach(function (vis) {
           vis.querySelectorAll('svg').forEach(function (s) {
+            const fb = s.closest('.vo-fallback');
+            if (fb && window.getComputedStyle(fb).display === 'none') return;
             const si = inspectSvgInternal(s);
             if (si.zero) res.zeroSvg = true;
             si.clipped.forEach(function (c) {
@@ -982,6 +985,8 @@
           }
           const vr = vis.getBoundingClientRect();
           vis.querySelectorAll('svg, table, .vv-comp-card, .vis-dt-wrap, .vis-formula-card, .vis-compare-row, .g1-ord, .g1-istrip').forEach(function (el) {
+            const fb = el.closest('.vo-fallback');
+            if (fb && window.getComputedStyle(fb).display === 'none') return;
             if (el.scrollWidth > el.clientWidth + spec.tol) {
               res.overflowPx = Math.max(res.overflowPx, Math.round(el.scrollWidth - el.clientWidth));
             }

@@ -1,8 +1,8 @@
 # MATH_BANK_MAP.md — 초등 1~3학년 통합 수학 문제은행 · 학습지 허브 지도 (멀티 가족 지원)
 
-> **최종 동기화 기준:** 2026-12-19
-> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v44`
-> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20261219g` (`inapp-solve.css`, `scratchpad.css`, `scratchpad.js`, `tab-inapp.js`)
+> **최종 동기화 기준:** 2026-12-21
+> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v47`
+> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20261221c` (`grade-loader.js`)
 >
 > **AI/에이전트 필독:** 코드 수정·기능 추가 시 전체 폴더를 스캔하지 말고 **이 문서만 먼저 읽은 뒤**, 작업에 직접 필요한 1~2개 파일만 열어 수정하세요. `grades/**` 내부 문제 파일은 문항 내용 수정 요청이 아닌 한 열지 마세요.
 > 대형 파일(`js/core/drill-principle.js` 2,189L, `js/data/state.js` 2,104L, `js/core/engine.js` 1,548L, `qa-gallery.html` 1,511L, `js/ui/tab-inapp.js` 1,389L, `js/core/visuals.js` 1,307L)은 전체 읽기 대신 검색·범위 조회를 우선하세요.
@@ -23,7 +23,7 @@
 3. **연산(순수 + 원리·전략) + 단원 + 오답 통합 출제:**
    - 연산 드릴과 단원 학습지를 별도 메뉴로 분리하지 않고 `js/ui/tab-builder.js` 한 화면에서 블록 조합 후 `js/core/pdf-sheet.js`로 통합 A4 컬러 인쇄(여백 최소화)하거나 `js/ui/tab-inapp.js`로 즉시 인앱 풀기까지 연결한다.
 4. **`math-world` 공용 자산 하위 호환 유지:**
-   - `../math-world/index.html`이 직접 로드하는 **공용 CSS 4종**(`css/visuals-base.css`, `css/visuals-var.css`, `css/visuals-drill.css`, `css/problem-card.css`)과 **공용 JS 18종**(`js/core/korean.js`, `js/core/sound.js`, `js/core/prng.js`, `js/core/curriculum.js`, `js/core/bank-helpers.js`, `js/core/visuals.js`, `js/core/visuals-var.js`, `js/core/visuals-drill.js`, `js/core/problem-card.js`, `js/core/drill-bank.js`, `js/core/engine.js`, `js/core/grade-loader.js`, `js/core/speech.js`, `js/core/interop-api.js`, `js/data/firebase-config.js`, `js/data/state.js`, `js/data/family-auth.js`, `js/data/firebase-sync.js`) 수정 시 `math-world` 호환성과 양쪽 `index.html`의 `?v=` 동시 갱신이 필수다.
+   - `../math-world/index.html`이 직접 로드하는 **공용 CSS 4종**(`css/visuals-base.css`, `css/visuals-var.css`, `css/visuals-drill.css`, `css/problem-card.css`)과 **공용 JS 19종**(`js/core/korean.js`, `js/core/sound.js`, `js/core/prng.js`, `js/core/curriculum.js`, `js/core/bank-helpers.js`, `js/core/visual-objects.js`, `js/core/visuals.js`, `js/core/visuals-var.js`, `js/core/visuals-drill.js`, `js/core/problem-card.js`, `js/core/drill-bank.js`, `js/core/engine.js`, `js/core/grade-loader.js`, `js/core/speech.js`, `js/core/interop-api.js`, `js/data/firebase-config.js`, `js/data/state.js`, `js/data/family-auth.js`, `js/data/firebase-sync.js`) 수정 시 `math-world` 호환성과 양쪽 `index.html`의 `?v=` 동시 갱신이 필수다.
    - `js/core/drill-bank.js`는 `MathBank.drillBank.buildRound()` 시그니처와 기존 33개 `topicId` 이름을 변경·삭제하지 않는다.
    - `js/core/speech.js`는 `MathBank.speech.speak()` 인터페이스를 유지하되, API 키 미설정 가정은 오류 없이 기기 기본 Web Speech API로 폴백한다.
 5. **Zero-install GitHub Pages 호환 & 캐시·문서 갱신:**
@@ -38,15 +38,17 @@
 | 경로 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :--- | :---: |
 | `index.html` | HTML | 모바일 5탭 셸, `#app-root`, `#print-root`, `#modal-root`, 공용 코어 로드 | 운영 중 |
-| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v44'`) | 운영 중 |
+| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v47'`) | 운영 중 |
 | `manifest.webmanifest` | JSON | PWA 웹앱 매니페스트 | 운영 중 |
 | `firestore.rules` | Rules | 멀티 가족(`/families/{familyId}`) 격리 Firestore 보안 규칙 | 운영 중 |
 | `qa-gallery.html` | HTML | 도판·문항 QA 검수 갤러리 (1,511L, 대형 파일 주의) | 운영 중 |
+| `../scripts/audit-bank.js` | Node | CLI 범용 문제은행 전수 감사 스크립트 (8대 항목, 0 FAIL 기준) | 운영 중 |
+| `../.agent/workflows/unit-audit-fix.md` | MD | 단원 검수·개편 2-Gate 반복 워크플로우 | 운영 중 |
 | `icon.svg` | SVG | 앱 아이콘 | 운영 중 |
 | `.antigravityignore` | Config | 대용량 문제 데이터·도판·형제 앱 제외 규칙 | 운영 중 |
 | `grades/manifest.json` | JSON | 학년별 스크립트 동적 로드 매니페스트 (1·2학년 `ready: true`, 3학년 `ready: false`) | 운영 중 |
 
-### 2.2 공용 코어 (`js/core/`, 16개)
+### 2.2 공용 코어 (`js/core/`, 17개)
 | 경로 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :--- | :---: |
 | `js/core/korean.js` | IIFE | 한국어 수 읽기(한자어·고유어·서수) & 조사 자동 보정 엔진 | 공용 |
@@ -55,7 +57,8 @@
 | `js/core/speech.js` | IIFE | **통합 TTS 총괄 엔진** (Gemini Live 단일 WebSocket · IndexedDB 캐시(400개 LRU·구 `v1` 자동정리) · 한·영/수학/분수/나머지 정규화 · 영어 빈칸 무음 휴지 · 기기 폴백) | 공용 |
 | `js/core/curriculum.js` | IIFE | 1~3학년 통합 단원 레지스트리 (`registerUnit`, `registerUnits`, `getUnitsByGrade`) | 공용 |
 | `js/core/bank-helpers.js` | IIFE | 초등 1·2학년 변형·오개념 문제은행 공통 헬퍼 | 공용 |
-| `js/core/visuals.js` | IIFE | 인앱 & A4 컬러 인쇄 공용 벡터 SVG 도판 렌더러 (`vertical-steps`·`long-division` 포함, 대형 파일 주의) | 공용 |
+| `js/core/visual-objects.js` | IIFE | 초등 1~2학년 사물 에셋 70종 카탈로그 (`../stickers/*.webp` 읽기 전용 연동 + SVG 폴백) | 공용 |
+| `js/core/visuals.js` | IIFE | 인앱 & A4 컬러 인쇄 공용 벡터 SVG 도판 렌더러 (`vertical-steps`·`long-division`·`c1` 동전 포함, 대형 파일 주의) | 공용 |
 | `js/core/visuals-var.js` | IIFE | 변형·오개념·응용심화 확장 SVG 도판 14종 | 공용 |
 | `js/core/visuals-drill.js` | IIFE | 원리·전략 연산 드릴 전용 SVG 도판 11종 | 공용 |
 | `js/core/problem-card.js` | IIFE | PDF·인앱풀기·산 던전 공용 문제 카드, `calc-steps`/`div-rem` 검증, 자동 크기 맞춤 | 공용 |

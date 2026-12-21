@@ -86,11 +86,12 @@
     );
   }
 
-  /* ---------- 2. 화폐 조합 (1000원 지폐 · 100원 · 10원 동전) ---------- */
+  /* ---------- 2. 화폐 조합 (1000원 지폐 · 100원 · 10원 · 1원 동전) ---------- */
   function renderCoinBillSet(v) {
     const b1000 = v.b1000 || 0;
     const c100 = v.c100 || 0;
     const c10 = v.c10 || 0;
+    const c1 = v.c1 || 0;
 
     function bill1000() {
       return (
@@ -128,6 +129,11 @@
       for (let i = 0; i < c10; i++) html += coin('10', '#FEF3C7', '#D97706', '#92400E');
       html += '</div>';
     }
+    if (c1 > 0) {
+      html += '<div class="money-group">';
+      for (let i = 0; i < c1; i++) html += coin('1', '#ECFDF5', '#059669', '#065F46');
+      html += '</div>';
+    }
     html += '</div>';
     return html;
   }
@@ -141,7 +147,11 @@
       const s = String(typeof tk === 'object' && tk ? (tk.label != null ? tk.label : (tk.value != null ? tk.value : '')) : (tk != null ? tk : ''));
       return Math.max(m, s.length);
     }, 0);
-    const isCompact = ticks.length <= 6 && maxLabelLen <= 4 && jumps.length <= 2;
+    const maxJumpLabelLen = jumps.reduce(function (m, j) {
+      const s = (j && j.label != null) ? String(j.label) : '';
+      return Math.max(m, s.length);
+    }, 0);
+    const isCompact = ticks.length <= 6 && maxLabelLen <= 4 && jumps.length <= 2 && maxJumpLabelLen <= 4;
     const W = isCompact ? 320 : 520;
     const H = isCompact ? (jumps.length ? 96 : 72) : (jumps.length ? 116 : 84);
     const padX = isCompact ? 26 : 42;
@@ -176,7 +186,7 @@
       const dir = x2 >= x1 ? 1 : -1;
       svg += '<polygon points="' + x2.toFixed(1) + ',' + (axisY - 7) + ' ' + (x2 - dir * 6.5).toFixed(1) + ',' + (axisY - 13) + ' ' + (x2 - dir * 1.5).toFixed(1) + ',' + (axisY - 15) + '" fill="' + col + '"/>';
       if (j.label) {
-        const pw = isCompact ? 42 : 48;
+        const pw = Math.max(isCompact ? 42 : 48, String(j.label).length * 11 + 16);
         svg += '<rect x="' + (midX - pw / 2).toFixed(1) + '" y="' + (peakY - 8) + '" width="' + pw + '" height="18" rx="9" fill="#EFF6FF" stroke="' + col + '" stroke-width="1.4"/>';
         svg += '<text x="' + midX.toFixed(1) + '" y="' + (peakY + 4.5) + '" text-anchor="middle" font-size="11" font-weight="900" fill="' + col + '">' + esc(j.label) + '</text>';
       }
@@ -267,7 +277,7 @@
     const grid = v.grid || [];
     return (
       '<div class="vis-skip2d-wrap">' +
-        (v.hintRow ? '<div class="skip2d-legend"><span>➡️ ' + esc(v.hintRow) + '</span><span>⬇️ ' + esc(v.hintCol) + '</span></div>' : '') +
+        (v.hintRow ? '<div class="skip2d-legend"><span>→ ' + esc(v.hintRow) + '</span><span>↓ ' + esc(v.hintCol) + '</span></div>' : '') +
         '<table class="vis-skip2d-table">' +
           grid.map(function (row) {
             return '<tr>' + row.map(function (cell) {
@@ -281,20 +291,30 @@
     );
   }
 
-  /* ---------- 7. 곱셈 묶음 그림 (벡터 아이콘) ---------- */
+  /* ---------- 7. 곱셈 묶음 그림 (stickers 우선 연동 + SVG 폴백) ---------- */
   function itemIconSVG(kind) {
+    let svg;
     switch (kind) {
       case 'apple':
-        return '<svg class="mul-ic" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.5" fill="#F87171" stroke="#B91C1C" stroke-width="1.6"/><path d="M12 6.5 C12 4, 14.5 2.5, 16 3" fill="none" stroke="#15803D" stroke-width="2" stroke-linecap="round"/><ellipse cx="14.5" cy="5.5" rx="2.5" ry="1.3" fill="#4ADE80"/></svg>';
+        svg = '<svg class="mul-ic" viewBox="0 0 24 24"><circle cx="12" cy="14" r="7.5" fill="#F87171" stroke="#B91C1C" stroke-width="1.6"/><path d="M12 6.5 C12 4, 14.5 2.5, 16 3" fill="none" stroke="#15803D" stroke-width="2" stroke-linecap="round"/><ellipse cx="14.5" cy="5.5" rx="2.5" ry="1.3" fill="#4ADE80"/></svg>';
+        break;
       case 'star':
-        return '<svg class="mul-ic" viewBox="0 0 24 24"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4" fill="#FACC15" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+        svg = '<svg class="mul-ic" viewBox="0 0 24 24"><polygon points="12,2.5 14.9,8.4 21.4,9.3 16.7,13.9 17.8,20.4 12,17.3 6.2,20.4 7.3,13.9 2.6,9.3 9.1,8.4" fill="#FACC15" stroke="#B45309" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+        break;
       case 'candy':
-        return '<svg class="mul-ic" viewBox="0 0 24 24"><polygon points="3,9 7,12 3,15" fill="#F472B6" stroke="#BE185D" stroke-width="1.3"/><polygon points="21,9 17,12 21,15" fill="#F472B6" stroke="#BE185D" stroke-width="1.3"/><circle cx="12" cy="12" r="5.8" fill="#FBCFE8" stroke="#BE185D" stroke-width="1.6"/><path d="M9.5 10 Q12 8.5 14.5 10" fill="none" stroke="#DB2777" stroke-width="1.4"/></svg>';
+        svg = '<svg class="mul-ic" viewBox="0 0 24 24"><polygon points="3,9 7,12 3,15" fill="#F472B6" stroke="#BE185D" stroke-width="1.3"/><polygon points="21,9 17,12 21,15" fill="#F472B6" stroke="#BE185D" stroke-width="1.3"/><circle cx="12" cy="12" r="5.8" fill="#FBCFE8" stroke="#BE185D" stroke-width="1.6"/><path d="M9.5 10 Q12 8.5 14.5 10" fill="none" stroke="#DB2777" stroke-width="1.4"/></svg>';
+        break;
       case 'ball':
-        return '<svg class="mul-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.6"/><path d="M6 9 Q12 13 18 9" fill="none" stroke="#FFFFFF" stroke-width="1.8"/></svg>';
+        svg = '<svg class="mul-ic" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="#60A5FA" stroke="#1D4ED8" stroke-width="1.6"/><path d="M6 9 Q12 13 18 9" fill="none" stroke="#FFFFFF" stroke-width="1.8"/></svg>';
+        break;
       default:
-        return '<svg class="mul-ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5" fill="#A78BFA" stroke="#5B21B6" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="#EDE9FE"/></svg>';
+        svg = '<svg class="mul-ic" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="5" fill="#A78BFA" stroke="#5B21B6" stroke-width="1.6"/><circle cx="12" cy="12" r="3" fill="#EDE9FE"/></svg>';
+        break;
     }
+    if (MathBank.visualObjects && typeof MathBank.visualObjects.has === 'function' && MathBank.visualObjects.has(kind)) {
+      return MathBank.visualObjects.renderHTML(kind, { size: 28, fallbackHTML: svg });
+    }
+    return svg;
   }
 
   function renderMulArray(v) {
@@ -437,9 +457,10 @@
         : (typeof v.html === 'string' && v.html.trim()
           ? v.html.split(/<br\s*\/?>/i).filter(function (s) { return s.trim().length > 0; })
           : []);
+    const lensSVG = '<svg class="vo-title-ico" viewBox="0 0 16 16" fill="none" stroke="#B45309" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7" cy="7" r="4.5" fill="#FEF3C7"/><line x1="10.4" y1="10.4" x2="14" y2="14"/></svg>';
     return (
       '<div class="vis-clue-box">' +
-        (v.title ? '<div class="clue-title">🔎 ' + esc(v.title) + '</div>' : '') +
+        (v.title ? '<div class="clue-title">' + lensSVG + esc(v.title) + '</div>' : '') +
         '<ul class="clue-list">' +
           clues.map(function (c) { return '<li>' + c + '</li>'; }).join('') +
         '</ul>' +
@@ -760,9 +781,10 @@
       if (idx === -1) { idx = seen.length; seen.push(name); }
       return palette[idx % palette.length];
     }
+    const clipSVG = '<svg class="vo-title-ico" viewBox="0 0 16 16" fill="none" stroke="#92400E" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="10" height="11" rx="1.8" fill="#FEF3C7"/><rect x="5.5" y="1.5" width="5" height="3" rx="1" fill="#FDE68A"/><line x1="5.5" y1="7.5" x2="10.5" y2="7.5"/><line x1="5.5" y1="10.5" x2="9" y2="10.5"/></svg>';
     return (
       '<div class="vis-survey-box">' +
-        (v.title ? '<div class="vis-survey-title">📋 ' + esc(v.title) + '</div>' : '') +
+        (v.title ? '<div class="vis-survey-title">' + clipSVG + esc(v.title) + '</div>' : '') +
         '<div class="vis-survey-chips">' +
           items.map(function (it) {
             const p = getPal(it);
@@ -1082,7 +1104,11 @@
     } else if (kind === 'curved-quad') {
       body = '<path d="M 18 22 L 62 22 L 62 56 Q 40 70 18 56 Z" fill="' + c + '" fill-opacity="0.22" stroke="' + c + '" stroke-width="3" stroke-linejoin="round"/>';
     } else if (kind === 'five-sides') {
-      body = '<polygon points="40,12 66,32 56,64 24,64 14,32" fill="' + c + '" fill-opacity="0.22" stroke="' + c + '" stroke-width="3" stroke-linejoin="round"/>';
+      body = '<polygon points="40,12 66,32 56,64 24,64 14,32" fill="' + c + '" fill-opacity="0.22" stroke="' + c + '" stroke-width="2.8" stroke-linejoin="round"/>';
+    } else if (kind === 'six-sides') {
+      body = '<polygon points="40,12 64,26 64,54 40,68 16,54 16,26" fill="' + c + '" fill-opacity="0.22" stroke="' + c + '" stroke-width="2.8" stroke-linejoin="round"/>';
+    } else if (kind === 'star-jagged') {
+      body = '<polygon points="40,10 47,26 65,20 56,36 70,46 53,51 56,68 40,58 24,68 27,51 10,46 24,36 15,20 33,26" fill="' + c + '" fill-opacity="0.22" stroke="' + c + '" stroke-width="2.4" stroke-linejoin="round"/>';
     }
     return '<svg class="sg-svg" viewBox="0 0 80 80" aria-hidden="true">' + body + '</svg>';
   }
@@ -1151,32 +1177,96 @@
       svg += '<rect x="44" y="18" width="132" height="94" fill="#FCE7F3" stroke="#BE185D" stroke-width="3"/>';
       svg += '<line x1="44" y1="18" x2="176" y2="112" stroke="#BE185D" stroke-width="2.6"/>';
       svg += '<line x1="176" y1="18" x2="44" y2="112" stroke="#BE185D" stroke-width="2.6"/>';
+    } else if (pattern === 'house-split') {
+      svg += '<polygon points="90,14 146,56 34,56" fill="#FEE2E2" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      svg += '<polygon points="34,56 146,56 146,114 34,114" fill="#DBEAFE" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      svg += '<polygon points="146,68 186,68 186,114 146,114" fill="#DCFCE7" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      svg += '<polygon points="146,36 186,68 146,68" fill="#FEF3C7" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+    } else if (pattern === 'boat-split') {
+      svg += '<polygon points="104,14 104,70 50,70" fill="#DBEAFE" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      svg += '<polygon points="114,26 154,70 114,70" fill="#FEF3C7" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      svg += '<polygon points="36,78 164,78 148,112 52,112" fill="#DCFCE7" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      svg += '<polygon points="164,78 192,78 164,104" fill="#FCE7F3" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+    } else if (pattern === 'rocket-split') {
+      svg += '<polygon points="110,12 138,44 82,44" fill="#FEE2E2" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      svg += '<polygon points="82,44 138,44 138,76 82,76" fill="#DBEAFE" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      svg += '<polygon points="82,76 138,76 138,112 82,112" fill="#DCFCE7" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      svg += '<polygon points="82,76 82,112 50,112" fill="#FEF3C7" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
+      svg += '<polygon points="138,76 170,112 138,112" fill="#FEF3C7" stroke="#1E293B" stroke-width="2.2" stroke-linejoin="round" stroke-linecap="round"/>';
     }
     svg += '</svg>';
     return '<div class="vis-box vis-center">' + svg + '</div>';
   }
 
-  /* ---------- 33. 2-1 2단원: 3D 쌓기나무 ---------- */
+  /* ---------- 33. 2-1 2단원: 3D 쌓기나무 (동적 viewBox · redAt 지원) ---------- */
   function renderCubeStackPos(v) {
     const grid = v.grid || [[2, 1], [1, 1]];
     const rows = grid.length;
-    const cols = grid[0].length;
+    const cols = (grid[0] && grid[0].length) || 1;
     const colors = v.colorGrid || null;
+    const redPal = { top: '#FECACA', right: '#EF4444', left: '#F87171', stroke: '#991B1B' };
+    const redList = [];
+    if (Array.isArray(v.redAt) && v.redAt.length) {
+      if (Array.isArray(v.redAt[0])) {
+        v.redAt.forEach(function (it) { redList.push([it[0], it[1], it[2] != null ? it[2] : 0]); });
+      } else {
+        redList.push([v.redAt[0], v.redAt[1], v.redAt[2] != null ? v.redAt[2] : 0]);
+      }
+    }
+    function isRedCube(r, c, z) {
+      for (let i = 0; i < redList.length; i++) {
+        if (redList[i][0] === r && redList[i][1] === c && redList[i][2] === z) return true;
+      }
+      return false;
+    }
+
     const ux = 26, uy = 13, vx = -22, vy = 13, hz = 22;
-    const cx = 115, baseY = 58;
-    const W = 240, H = 148;
+    function rawPt(c, r, z) {
+      return [c * ux + r * vx, c * uy + r * vy - z * hz];
+    }
+
+    let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+    for (let r = 0; r < rows; r++) {
+      for (let c = 0; c < cols; c++) {
+        const h = (grid[r] && grid[r][c]) || 0;
+        const maxZ = Math.max(0, h);
+        const corners = [
+          rawPt(c, r, 0), rawPt(c + 1, r, 0), rawPt(c + 1, r + 1, 0), rawPt(c, r + 1, 0),
+          rawPt(c, r, maxZ), rawPt(c + 1, r, maxZ), rawPt(c + 1, r + 1, maxZ), rawPt(c, r + 1, maxZ)
+        ];
+        corners.forEach(function (p) {
+          if (p[0] < minX) minX = p[0];
+          if (p[0] > maxX) maxX = p[0];
+          if (p[1] < minY) minY = p[1];
+          if (p[1] > maxY) maxY = p[1];
+        });
+      }
+    }
+    if (!Number.isFinite(minX)) { minX = 0; maxX = 80; minY = -20; maxY = 40; }
+
+    const padL = 24;
+    const padR = v.showDir ? 74 : 24;
+    const padT = 20;
+    const padB = v.showDir ? 34 : 20;
+    const contentW = maxX - minX;
+    const contentH = maxY - minY;
+    const W = Math.max(220, Math.round(contentW + padL + padR));
+    const H = Math.max(136, Math.round(contentH + padT + padB));
+    const offX = padL + (W - padL - padR - contentW) / 2 - minX;
+    const offY = padT + (H - padT - padB - contentH) / 2 - minY;
 
     function pt(c, r, z) {
-      return [cx + c * ux + r * vx, baseY + c * uy + r * vy - z * hz];
+      return [offX + c * ux + r * vx, offY + c * uy + r * vy - z * hz];
     }
 
     let svg = '<svg class="vis-cube3d-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="쌓기나무 모양">';
     for (let r = 0; r < rows; r++) {
       for (let c = 0; c < cols; c++) {
-        const h = grid[r][c] || 0;
+        const h = (grid[r] && grid[r][c]) || 0;
         const customCol = colors && colors[r] && colors[r][c];
-        const pal = customCol || { top: '#BFDBFE', right: '#3B82F6', left: '#60A5FA', stroke: '#1E3A8A' };
+        const basePal = customCol || { top: '#BFDBFE', right: '#3B82F6', left: '#60A5FA', stroke: '#1E3A8A' };
         for (let z = 0; z < h; z++) {
+          const pal = isRedCube(r, c, z) ? redPal : basePal;
           const p000 = pt(c, r, z), p100 = pt(c + 1, r, z), p110 = pt(c + 1, r + 1, z), p010 = pt(c, r + 1, z);
           const p001 = pt(c, r, z + 1), p101 = pt(c + 1, r, z + 1), p111 = pt(c + 1, r + 1, z + 1), p011 = pt(c, r + 1, z + 1);
           const fmt = function (arr) { return arr.map(function (p) { return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' '); };
@@ -1187,8 +1277,12 @@
       }
     }
     if (v.showDir) {
-      svg += '<text x="72" y="138" text-anchor="middle" font-size="11.5" font-weight="900" fill="#DC2626">▲ 앞</text>';
-      svg += '<text x="192" y="120" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">오른쪽 ▶</text>';
+      const frontX = Math.max(36, Math.min(W - 44, offX + (minX + maxX) / 2 - 12));
+      const frontY = Math.min(H - 8, offY + maxY + 20);
+      const rightX = Math.min(W - 34, offX + maxX + 36);
+      const rightY = Math.max(24, Math.min(H - 20, offY + maxY - 4));
+      svg += '<text x="' + frontX.toFixed(1) + '" y="' + frontY.toFixed(1) + '" text-anchor="middle" font-size="11.5" font-weight="900" fill="#DC2626">▲ 앞</text>';
+      svg += '<text x="' + rightX.toFixed(1) + '" y="' + rightY.toFixed(1) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#475569">오른쪽 ▶</text>';
     }
     svg += '</svg>';
     return '<div class="vis-box vis-center">' + svg + '</div>';
@@ -1240,9 +1334,10 @@
   /* ---------- 36. 2-1 5단원: 분류하기 도형·카드 모음판 ---------- */
   function renderClassifyBoard(v) {
     const items = v.items || [];
+    const boxSVG = '<svg class="vo-title-ico" viewBox="0 0 16 16" fill="none" stroke="#1E293B" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 5.5 L2 13 Q2 14 3 14 L13 14 Q14 14 14 13 L14 5.5 Z" fill="#DBEAFE"/><path d="M3 5.5 L4 3 L7.5 3 L8.5 5.5" fill="#FEF3C7"/><path d="M8.5 5.5 L9.5 3.5 L12.5 3.5 L13.2 5.5" fill="#DCFCE7"/></svg>';
     return (
       '<div class="vis-classify-box">' +
-        (v.title ? '<div class="vis-survey-title">🗂️ ' + esc(v.title) + '</div>' : '') +
+        (v.title ? '<div class="vis-survey-title">' + boxSVG + esc(v.title) + '</div>' : '') +
         '<div class="vis-classify-grid">' +
           items.map(function (it) {
             const szCls = it.size === 'sm' ? ' is-sm' : '';
