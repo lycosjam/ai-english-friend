@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="./css/visuals-base.css?v=20261221f" />
   <link rel="stylesheet" href="./css/visuals-var.css?v=20261221f" />
   <link rel="stylesheet" href="./css/visuals-drill.css?v=20261219a" />
-  <link rel="stylesheet" href="./css/print.css?v=20261222a" />
+  <link rel="stylesheet" href="./css/print.css?v=20261223c" />
   <link rel="stylesheet" href="./css/sheet-v3.css?v=20261219a" />
   <link rel="stylesheet" href="./css/inapp-solve.css?v=20261221d" />
   <link rel="stylesheet" href="./css/problem-card.css?v=20261219a" />
@@ -457,17 +457,18 @@
 
   <script src="./js/core/korean.js?v=20261221g"></script>
   <script src="./js/core/prng.js?v=20261219a"></script>
-  <script src="./js/core/curriculum.js?v=20261219a"></script>
+  <script src="./js/core/curriculum.js?v=20261223a"></script>
   <script src="./js/core/bank-helpers.js?v=20261221g"></script>
   <script src="./js/core/visual-objects.js?v=20261221a"></script>
   <script src="./js/core/visuals.js?v=20261221f"></script>
   <script src="./js/core/visuals-var.js?v=20261219a"></script>
+  <script src="./js/core/visuals-measure.js?v=20261223d"></script>
   <script src="./js/core/visuals-drill.js?v=20261219a"></script>
   <script src="./js/core/problem-card.js?v=20261221d"></script>
   <script src="./js/core/drill-bank.js?v=20261219f"></script>
   <script src="./js/core/drill-principle.js?v=20261219a"></script>
-  <script src="./js/core/engine.js?v=20261222a"></script>
-  <script src="./js/core/grade-loader.js?v=20261221g"></script>
+  <script src="./js/core/engine.js?v=20261223c"></script>
+  <script src="./js/core/grade-loader.js?v=20261223e"></script>
 
   <script>
     (function () {
@@ -924,6 +925,17 @@
               if (!selfGradeOk(alt)) logic.push('equation acceptAnswers 채점 실패 (' + alt + ')');
             });
           }
+        } else if (itype === 'paper-draw' || itype === 'paper-write' || itype === 'paper-match') {
+          if (q.paperOnly !== true) {
+            logic.push(itype + ' 문항에 paperOnly: true 플래그 누락');
+          }
+          if (itype === 'paper-match') {
+            const lArr = Array.isArray(q.matchLeft) ? q.matchLeft : (Array.isArray(q.matchPairs) ? q.matchPairs : []);
+            const rArr = Array.isArray(q.matchRight) ? q.matchRight : (Array.isArray(q.matchPairs) ? q.matchPairs : []);
+            if (lArr.length < 2 || rArr.length < 2) {
+              logic.push('paper-match 연결 항목 부족 (' + lArr.length + '/' + rArr.length + ')');
+            }
+          }
         } else if (itype === 'keypad' || itype === 'number') {
           const unitTxt = normalizeAns(q.answerUnit || q.unit || '');
           const stripped = (unitTxt && normAns.endsWith(unitTxt)) ? normAns.slice(0, -unitTxt.length) : normAns;
@@ -1031,6 +1043,35 @@
             '<div class="pq-ans-line simple">' +
               '<span class="pq-eq-lbl">식:</span><span class="p-eq-only-blank"></span>' +
             '</div>';
+        } else if (q.inputType === 'paper-draw') {
+          const drawGuide = q.drawGuide || '※ 위 그림에 연필로 직접 그려 보세요.';
+          const extraAns = q.needsAnswerBox === true
+            ? ('<div class="pq-ans-line simple"><span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
+               ((q.answerUnit || q.unit) ? '<span class="pq-ans-unit">' + esc(q.answerUnit || q.unit) + '</span>' : '') +
+               '</div>')
+            : '';
+          ansHTML = '<div class="pq-paper-draw-note">' + esc(drawGuide) + '</div>' + extraAns;
+        } else if (q.inputType === 'paper-write') {
+          const lineCnt = Math.max(1, Math.min(4, Number(q.writeLines || 2)));
+          let linesHTML = '';
+          for (let li = 0; li < lineCnt; li++) linesHTML += '<div class="pq-write-line"></div>';
+          const ansPrefix = q.needsAnswerBox === true
+            ? ('<div class="pq-ans-line simple" style="margin-bottom:1.6mm;"><span class="pq-ans-lbl">' + esc(q.answerPrefix || '답:') + '</span><span class="p-ans-box"></span>' +
+               ((q.answerUnit || q.unit) ? '<span class="pq-ans-unit">' + esc(q.answerUnit || q.unit) + '</span>' : '') +
+               '</div>')
+            : '';
+          ansHTML = ansPrefix +
+            '<div class="pq-write-box"><div class="pq-write-lbl">' + esc(q.writeLabel || '까닭 · 설명') + '</div><div class="pq-write-lines">' + linesHTML + '</div></div>';
+        } else if (q.inputType === 'paper-match') {
+          const leftItems = Array.isArray(q.matchLeft) ? q.matchLeft : (Array.isArray(q.matchPairs) ? q.matchPairs.map(function (p) { return p.left; }) : []);
+          const rightItems = Array.isArray(q.matchRight) ? q.matchRight : (Array.isArray(q.matchPairs) ? q.matchPairs.map(function (p) { return p.right; }) : []);
+          ansHTML =
+            '<div class="pq-match-grid">' +
+              '<div class="pq-match-col">' + leftItems.map(function (x) { return '<div class="pq-match-item is-left"><span class="pq-match-txt">' + esc(x) + '</span><span class="pq-match-dot"></span></div>'; }).join('') + '</div>' +
+              '<div class="pq-match-gap"></div>' +
+              '<div class="pq-match-col">' + rightItems.map(function (x) { return '<div class="pq-match-item is-right"><span class="pq-match-dot"></span><span class="pq-match-txt">' + esc(x) + '</span></div>'; }).join('') + '</div>' +
+            '</div>' +
+            '<div class="pq-paper-draw-note">' + esc(q.matchGuide || '※ 알맞은 것끼리 선으로 이어 보세요.') + '</div>';
         } else {
           ansHTML =
             '<div class="pq-ans-line simple">' +
@@ -1181,12 +1222,16 @@
           pdfLabel: pdfSpec.label
         };
 
+        const isPaperOnly = !!(q && (q.paperOnly || q.inputType === 'paper-draw' || q.inputType === 'paper-write' || q.inputType === 'paper-match'));
+        const specTargets = isPaperOnly
+          ? [{ name: pdfSpec.label + '(' + pdfSpec.width + 'px)', r: rPdf }]
+          : [
+              { name: '인앱(340px)', r: rInapp },
+              { name: '산던전(304px)', r: rDungeon },
+              { name: pdfSpec.label + '(' + pdfSpec.width + 'px)', r: rPdf }
+            ];
         const specIssues = [];
-        [
-          { name: '인앱(340px)', r: rInapp },
-          { name: '산던전(304px)', r: rDungeon },
-          { name: pdfSpec.label + '(' + pdfSpec.width + 'px)', r: rPdf }
-        ].forEach(function (pair) {
+        specTargets.forEach(function (pair) {
           if (pair.r.zeroSvg) specIssues.push(pair.name + ' SVG 0px 깨짐');
           if (pair.r.overflowPx > 0) specIssues.push(pair.name + ' 가로 넘침 +' + pair.r.overflowPx + 'px');
           if (pair.r.svgClips.length) specIssues.push(pair.name + ' SVG 내부 잘림(' + pair.r.svgClips.join(', ') + ')');
@@ -1517,7 +1562,9 @@
             const pdfW = it.pdfWidthMode === 'full' ? 688 : 336;
             const pPdf = '<div class="qa-frame-box ' + pdfCls + '"><div class="qa-frame-lbl">📄 A4 PDF (' + (it.pdfWidthMode === 'full' ? '전폭 ' : '반폭 ') + pdfW + 'px)</div>' + renderPdfInnerHTML(q, it.visualHTML, String(idx + 1).padStart(2, '0')) + '</div>';
 
-            if (viewMode === 'inapp') previewHTML = '<div class="qa-preview-row">' + pInapp + '</div>';
+            const isPaperQ = !!(q.paperOnly || q.inputType === 'paper-draw' || q.inputType === 'paper-write' || q.inputType === 'paper-match');
+            if (isPaperQ) previewHTML = '<div class="qa-preview-row">' + pPdf + '</div>';
+            else if (viewMode === 'inapp') previewHTML = '<div class="qa-preview-row">' + pInapp + '</div>';
             else if (viewMode === 'dungeon') previewHTML = '<div class="qa-preview-row">' + pDungeon + '</div>';
             else if (viewMode === 'pdf') previewHTML = '<div class="qa-preview-row">' + pPdf + '</div>';
             else previewHTML = '<div class="qa-preview-row">' + pInapp + pDungeon + pPdf + '</div>';
@@ -1536,6 +1583,8 @@
                   (it.level ? '<span class="qa-tag">Lv.' + esc(it.level) + '</span>' : '') +
                   '<span class="qa-tag is-vis">' + esc(it.visualType) + '</span>' +
                   (q && q.inputType ? '<span class="qa-tag">' + esc(q.inputType) + '</span>' : '') +
+                  (q && q.paperOnly ? '<span class="qa-tag" style="background:#FEF3C7;color:#92400E;border-color:#FCD34D;">PDF전용</span>' : '') +
+                  (q && q.family && q.family !== it.id ? '<span class="qa-tag" style="background:#ECFDF5;color:#047857;border-color:#6EE7B7;">fam:' + esc(q.family) + '</span>' : '') +
                   (it.usedWorst ? '<span class="qa-tag is-worst">최악길이 샘플</span>' : '') +
                   (fMode === 'rep' ? '<span class="qa-tag is-rep">대표 샘플</span>' : '') +
                 '</div>' +
@@ -1716,7 +1765,9 @@
           branches.forEach(function (q, bIdx) {
             totalBranches++;
             const lines = [];
-            lines.push('[' + tNo + '-' + (bIdx + 1) + '] ' + it.id + ' | ' + it.unitTitle + ' | Lv.' + (it.level || '-') + ' | ' + (q.inputType || '-') + ' | ' + getVisualTypeKey(q));
+            const famTxt = (q.family && q.family !== it.id) ? (' | fam:' + q.family) : '';
+            const chTxt = q.paperOnly ? ' | PDF전용' : '';
+            lines.push('[' + tNo + '-' + (bIdx + 1) + '] ' + it.id + ' | ' + it.unitTitle + ' | Lv.' + (it.level || '-') + ' | ' + (q.inputType || '-') + ' | ' + getVisualTypeKey(q) + famTxt + chTxt);
             lines.push('Q: ' + formatPromptForTxt(q.prompt || ''));
             if (q.visual) {
               try { lines.push('V: ' + JSON.stringify(q.visual)); } catch (_) {}

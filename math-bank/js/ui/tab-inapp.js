@@ -257,12 +257,31 @@
         ? { topicIds: calcTopicIds, count: calcCount, styleMode: recipe.calcStyle || scope.calcStyle || 'mix' }
         : null,
       unit: unitCount > 0 && scope.unitIds.length
-        ? {
-            unitIds: scope.unitIds.slice(),
-            unitLessonMap: cleanLessonMap,
-            patternCounts: buildPatternCounts(recipe.unitMode || 'review', unitCount),
-            arrangeMode: (recipe.unitMode === 'unitTest' || recipe.unitMode === 'miscTrap') ? 'zigzag' : 'warmup'
-          }
+        ? (function () {
+            const stageMode = recipe.unitMode || 'review';
+            const stageProf = (MathBank.curriculum && typeof MathBank.curriculum.getStageProfile === 'function')
+              ? MathBank.curriculum.getStageProfile(stageMode)
+              : null;
+            const lvCounts = (recipe.levelCounts && typeof recipe.levelCounts === 'object')
+              ? ((MathBank.curriculum && typeof MathBank.curriculum.rescaleLevelCounts === 'function')
+                  ? MathBank.curriculum.rescaleLevelCounts(recipe.levelCounts, unitCount, stageMode)
+                  : Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, recipe.levelCounts))
+              : ((MathBank.curriculum && typeof MathBank.curriculum.allocateStageLevelCounts === 'function')
+                  ? MathBank.curriculum.allocateStageLevelCounts(stageMode, unitCount)
+                  : { 1: 0, 2: unitCount, 3: 0, 4: 0 });
+            const arrMode = (stageProf && stageProf.arrangeMode) ? stageProf.arrangeMode : ((stageMode === 'unitTest' || stageMode === 'miscTrap') ? 'zigzag' : 'warmup');
+            return {
+              unitIds: scope.unitIds.slice(),
+              unitLessonMap: cleanLessonMap,
+              counts: lvCounts,
+              stageMode: stageMode,
+              miscRatio: recipe.miscRatio != null ? Number(recipe.miscRatio) : (stageProf ? stageProf.miscRatio : 0.20),
+              channel: 'inapp',
+              includePaperOnly: false,
+              arrangeMode: arrMode,
+              orderMode: arrMode === 'zigzag' ? 'mixed' : 'level'
+            };
+          })()
         : null,
       wrong: effWrong > 0
         ? { count: effWrong, mode: recipe.wrongMode || 'variant', notes: notes }

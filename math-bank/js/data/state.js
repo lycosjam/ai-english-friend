@@ -25,11 +25,11 @@
   const VALID_UNIT_MODES = ['concept', 'review', 'apply', 'unitTest', 'miscTrap'];
 
   const DEFAULT_RECIPES = [
-    { id: 'stage1_concept', ico: '🌱', name: '1. 차시 개념', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'concept', includeConcept: true, wrong: 0, wrongMode: 'variant' },
-    { id: 'stage2_review', ico: '✏️', name: '2. 차시 유형', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'review', includeConcept: false, wrong: 2, wrongMode: 'variant' },
-    { id: 'stage3_apply', ico: '🔥', name: '3. 차시 응용', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'apply', includeConcept: false, wrong: 2, wrongMode: 'variant' },
-    { id: 'stage4_test', ico: '🏆', name: '4. 단원평가', calc: 0, calcStyle: 'mix', unit: 16, unitMode: 'unitTest', includeConcept: false, wrong: 2, wrongMode: 'variant' },
-    { id: 'stage5_clinic', ico: '💎', name: '5. 심화·클리닉', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'miscTrap', includeConcept: false, wrong: 4, wrongMode: 'variant' }
+    { id: 'stage1_concept', ico: '🌱', name: '1. 차시 개념', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'concept', levelCounts: { 1: 5, 2: 3, 3: 0, 4: 0 }, includePaperOnly: true, includeConcept: true, wrong: 0, wrongMode: 'variant' },
+    { id: 'stage2_review', ico: '✏️', name: '2. 차시 유형', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'review', levelCounts: { 1: 1, 2: 5, 3: 2, 4: 0 }, includePaperOnly: true, includeConcept: false, wrong: 2, wrongMode: 'variant' },
+    { id: 'stage3_apply', ico: '🔥', name: '3. 차시 응용', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'apply', levelCounts: { 1: 0, 2: 2, 3: 5, 4: 1 }, includePaperOnly: true, includeConcept: false, wrong: 2, wrongMode: 'variant' },
+    { id: 'stage4_test', ico: '🏆', name: '4. 단원평가', calc: 0, calcStyle: 'mix', unit: 16, unitMode: 'unitTest', levelCounts: { 1: 3, 2: 6, 3: 5, 4: 2 }, includePaperOnly: true, includeConcept: false, wrong: 2, wrongMode: 'variant' },
+    { id: 'stage5_clinic', ico: '💎', name: '5. 심화·클리닉', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'miscTrap', levelCounts: { 1: 0, 2: 1, 3: 4, 4: 3 }, includePaperOnly: true, includeConcept: false, wrong: 4, wrongMode: 'variant' }
   ];
 
   function normalizeSourceKey(src) {
@@ -58,16 +58,76 @@
     return true;
   }
 
+  function fallbackAllocateLevelCounts(mode, total) {
+    if (MathBank.curriculum && typeof MathBank.curriculum.allocateStageLevelCounts === 'function') {
+      return MathBank.curriculum.allocateStageLevelCounts(mode, total);
+    }
+    const t = Math.max(0, Math.min(40, Math.floor(Number(total) || 0)));
+    if (t <= 0) return { 1: 0, 2: 0, 3: 0, 4: 0 };
+    if (mode === 'concept') return { 1: Math.ceil(t * 0.68), 2: t - Math.ceil(t * 0.68), 3: 0, 4: 0 };
+    if (mode === 'apply') return { 1: 0, 2: Math.floor(t * 0.28), 3: t - Math.floor(t * 0.28) - Math.max(1, Math.floor(t * 0.16)), 4: Math.max(1, Math.floor(t * 0.16)) };
+    if (mode === 'unitTest') return { 1: Math.max(1, Math.floor(t * 0.16)), 2: Math.floor(t * 0.38), 3: Math.floor(t * 0.30), 4: Math.max(0, t - Math.max(1, Math.floor(t * 0.16)) - Math.floor(t * 0.38) - Math.floor(t * 0.30)) };
+    if (mode === 'miscTrap') return { 1: 0, 2: Math.floor(t * 0.18), 3: Math.floor(t * 0.44), 4: t - Math.floor(t * 0.18) - Math.floor(t * 0.44) };
+    return { 1: Math.floor(t * 0.15), 2: Math.floor(t * 0.63), 3: t - Math.floor(t * 0.15) - Math.floor(t * 0.63), 4: 0 };
+  }
+
+  function normalizeLevelCountsSafe(raw) {
+    if (MathBank.curriculum && typeof MathBank.curriculum.normalizeLevelCounts === 'function') {
+      return MathBank.curriculum.normalizeLevelCounts(raw);
+    }
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    const out = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    [1, 2, 3, 4].forEach(function (lvl) {
+      const n = Math.floor(Number(src[lvl] != null ? src[lvl] : src[String(lvl)]) || 0);
+      out[lvl] = Number.isFinite(n) ? Math.max(0, Math.min(20, n)) : 0;
+    });
+    return out;
+  }
+
+  function formatLevelCountsSafe(counts) {
+    if (MathBank.curriculum && typeof MathBank.curriculum.formatLevelCountsShort === 'function') {
+      return MathBank.curriculum.formatLevelCountsShort(counts);
+    }
+    const tags = { 1: '기', 2: '유', 3: '응', 4: '심' };
+    const parts = [];
+    [1, 2, 3, 4].forEach(function (lvl) {
+      if (counts[lvl] > 0) parts.push(tags[lvl] + counts[lvl]);
+    });
+    return parts.join('·');
+  }
+
   function normalizeRecipe(rc, idx) {
     rc = rc || {};
-    const calc = Math.max(0, Math.min(20, Number(rc.calc || 0)));
-    const unit = Math.max(0, Math.min(20, Number(rc.unit || 0)));
-    const wrong = Math.max(0, Math.min(12, Number(rc.wrong || 0)));
+    const calc = Math.max(0, Math.min(20, Math.floor(Number(rc.calc || 0))));
+    const rawUnit = Math.max(0, Math.min(24, Math.floor(Number(rc.unit || 0))));
+    const wrong = Math.max(0, Math.min(12, Math.floor(Number(rc.wrong || 0))));
     const unitMode = VALID_UNIT_MODES.indexOf(rc.unitMode) !== -1 ? rc.unitMode : 'review';
+    const hasExplicitLevels = !!(rc.levelCounts && typeof rc.levelCounts === 'object');
+    let levelCounts = hasExplicitLevels
+      ? normalizeLevelCountsSafe(rc.levelCounts)
+      : fallbackAllocateLevelCounts(unitMode, rawUnit);
+    let unit = levelCounts[1] + levelCounts[2] + levelCounts[3] + levelCounts[4];
+    if (!hasExplicitLevels && unit !== rawUnit) {
+      levelCounts = fallbackAllocateLevelCounts(unitMode, rawUnit);
+      unit = levelCounts[1] + levelCounts[2] + levelCounts[3] + levelCounts[4];
+    }
+    if (unit > 24 && MathBank.curriculum && typeof MathBank.curriculum.rescaleLevelCounts === 'function') {
+      levelCounts = MathBank.curriculum.rescaleLevelCounts(levelCounts, 24, unitMode);
+      unit = levelCounts[1] + levelCounts[2] + levelCounts[3] + levelCounts[4];
+    }
+    const stageProf = (MathBank.curriculum && typeof MathBank.curriculum.getStageProfile === 'function')
+      ? MathBank.curriculum.getStageProfile(unitMode)
+      : null;
+    const rawMisc = rc.miscRatio != null ? Number(rc.miscRatio) : (stageProf ? stageProf.miscRatio : 0.20);
+    const miscRatio = Number.isFinite(rawMisc) ? Math.max(0, Math.min(1, Math.round(rawMisc * 100) / 100)) : 0.20;
     const includeConcept = rc.includeConcept != null ? !!rc.includeConcept : (unitMode === 'concept');
+    const includePaperOnly = rc.includePaperOnly !== false;
     const parts = [];
     if (calc > 0) parts.push('연산 ' + calc);
-    if (unit > 0) parts.push('단원 ' + unit);
+    if (unit > 0) {
+      const lvlStr = formatLevelCountsSafe(levelCounts);
+      parts.push('단원 ' + unit + (lvlStr ? ' (' + lvlStr + ')' : ''));
+    }
     if (wrong > 0) parts.push('오답 ' + wrong);
     return {
       id: String(rc.id || ('rc_' + (idx || 0) + '_' + Date.now().toString(36))),
@@ -77,6 +137,9 @@
       calcStyle: rc.calcStyle === 'horiz' || rc.calcStyle === 'vert' ? rc.calcStyle : 'mix',
       unit: unit,
       unitMode: unitMode,
+      levelCounts: levelCounts,
+      miscRatio: miscRatio,
+      includePaperOnly: includePaperOnly,
       includeConcept: includeConcept,
       wrong: wrong,
       wrongMode: rc.wrongMode === 'exact' ? 'exact' : 'variant',

@@ -1,91 +1,108 @@
 /* =========================================================
-   grades/g2/variants/2-1-u4-lv34.js · 2학년 1학기 4단원 [길이 재기 (cm)] 변형·오개념 Lv.3~4 (5종)
-   - 7차시 체계(l1~l7) lessonIds 정확 동기화
-   - 선행 금지: m, mm, km, 소수 표기, ×·÷ 기호 절대 금지 (오직 cm와 약 ○ cm만 사용)
+   grades/g2/variants/2-1-u4-lv34.js · 2학년 1학기 4단원 [길이 재기 (cm)] 변형·오개념·PDF전용 Lv.3~4 (9종)
+   - 공용 7종(Lv.3 4 + Lv.4 3) + PDF전용(paperOnly) 2종(Lv.3 서술형 2종)
+   - 인과형 오개념 추론(빈틈·겹침 증감, 자 여백·기울임 대소 방향) + 겹치기 역산 1종(Lv.4 총 2종 상한 준수)
+   - 선행 금지: m(미터), mm, km, 소수 표기, 곱셈·나눗셈 기호 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
 
   MathBank.helpers.registerVariants('2-1-u4', [
-    /* ==================== Lv.3 응용변형 (3종) ==================== */
+    /* ==================== Lv.3 응용변형·오개념·PDF전용 (6종) ==================== */
     {
-      id: 'u21_4_v3_broken_two_diff',
-      lessonIds: ['2-1-u4-l4', '2-1-u4-l7'],
+      id: 'u21_4_v3_misc_gap_direction',
+      lessonIds: ['2-1-u4-l2'],
       level: 3,
-      patternType: 'composite-interpret',
+      family: 'f_unit_error_dir',
+      misconception: true,
+      misconceptionCode: 'UNIT_GAP_OVERLAP_DIR',
+      patternType: 'error-diag',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const s1 = rng.int(2, 4);
-        const len1 = rng.int(5, 7);
-        const e1 = s1 + len1;
-        const s2 = rng.int(3, 5);
-        const len2 = len1 - rng.int(2, 3);
-        const e2 = s2 + len2;
-        const diff = len1 - len2;
-        const choices = H.buildNumChoices(rng, diff, [Math.abs(e1 - e2), len1 + len2, diff + 1], { min: 1, max: 14, unit: ' cm' });
+        const isGap = rng.bool();
+        const cnt = rng.int(4, 6);
+        const unitName = rng.pick(['클립', '지우개']);
+        const objLabel = rng.pick(['색연필', '필통', '크레파스']);
+        const ans = isGap ? (cnt + '개보다 많아진다') : (cnt + '개보다 적어진다');
+        const opp = isGap ? (cnt + '개보다 적어진다') : (cnt + '개보다 많아진다');
         return {
-          fp: 'u21_4_v3_btd_' + s1 + '_' + e1 + '_' + s2 + '_' + e2,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
-          prompt: '부러진 자로 잰 <b>가 연필</b>과 <b>나 색테이프</b>의 길이의 <b>차</b>는 몇 cm인가요?',
+          fp: 'u21_4_v3_mgd_' + (isGap ? 'gap' : 'ov') + '_' + cnt + '_' + unitName,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l2',
+          prompt: '그림처럼 ' + ko.w(unitName, '을/를') + ' ' + (isGap ? '<b>사이에 빈틈을 두고</b>' : '<b>서로 겹쳐서</b>') + ' 놓았더니 <b>' + cnt + '개</b>였습니다. 빈틈이나 겹침 없이 바르게 다시 재면 개수는 어떻게 될까요?',
           visual: {
-            type: 'composite-pair',
-            layout: 'col',
-            items: [
-              { label: '가 연필', visual: { type: 'ruler-error', mode: 'broken', minVal: s1 - 1, maxVal: e1 + 2, startVal: s1, endVal: e1, objShape: 'pencil', objLabel: '가' } },
-              { label: '나 색테이프', visual: { type: 'ruler-error', mode: 'broken', minVal: s2 - 1, maxVal: e2 + 2, startVal: s2, endVal: e2, objShape: 'bar', objLabel: '나' } }
-            ]
+            type: 'clip-measure',
+            mode: isGap ? 'gap' : 'overlap',
+            count: cnt,
+            unitName: unitName,
+            objLabel: objLabel,
+            caption: (isGap ? '빈틈을 두고 ' : '겹쳐서 ') + '놓은 ' + unitName + ': ' + cnt + '개'
           },
           inputType: 'choice',
-          choices: choices,
-          answer: diff + ' cm',
-          answerDisplay: diff + ' cm',
+          choices: H.buildConceptChoices(rng, ans, [opp, '그대로 ' + cnt + '개이다', '알 수 없다']),
+          answer: ans,
+          answerDisplay: ans,
           hints: [
-            '먼저 가의 실제 길이를 구하면 ' + e1 + ' − ' + s1 + ' = ' + len1 + ' cm예요.',
-            '나의 실제 길이를 구하면 ' + e2 + ' − ' + s2 + ' = ' + len2 + ' cm예요.',
-            '두 길이의 차는 ' + len1 + ' − ' + len2 + ' = ' + diff + ' cm예요.'
+            isGap
+              ? '빈틈을 없애고 바짝 붙이면 남는 공간에 ' + ko.w(unitName, '이/가') + ' 더 들어가요.'
+              : '겹친 부분을 펼치면 ' + cnt + '개만 놓아도 물건 길이를 넘어가므로 개수가 줄어요.',
+            '따라서 바르게 재면 ' + ans + '!'
           ],
-          explanation: '가(' + len1 + ' cm)와 나(' + len2 + ' cm)의 길이 차는 ' + len1 + ' − ' + len2 + ' = ' + diff + ' cm입니다.',
-          parentTip: '끝 눈금끼리 빼지 않고 각각의 실제 길이를 먼저 구한 뒤 차를 구하게 해 주세요.'
+          explanation: isGap
+            ? ('빈틈을 메워 바르게 놓으면 더 많은 ' + ko.w(unitName, '이/가') + ' 들어가므로 ' + ans + '.')
+            : ('겹친 부분을 펼쳐 바르게 놓으면 더 적은 개수로 다 잴 수 있으므로 ' + ans + '.'),
+          parentTip: '빈틈이 있으면 실제보다 적게, 겹치면 실제보다 많게 측정된다는 인과형 오개념 추론입니다.'
         };
       }
     },
     {
-      id: 'u21_4_v3_reverse_compare_cm',
-      lessonIds: ['2-1-u4-l7'],
+      id: 'u21_4_v3_misc_edge_direction',
+      lessonIds: ['2-1-u4-l4'],
       level: 3,
-      patternType: 'reverse-word',
+      family: 'f_ruler_error_dir',
+      misconception: true,
+      misconceptionCode: 'RULER_ERROR_DIRECTION',
+      patternType: 'error-diag',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const a = rng.int(16, 28);
-        const d = rng.int(5, 9);
-        const ans = a - d;
-        const trapAdd = a + d;
-        const choices = H.buildNumChoices(rng, ans, [trapAdd, ans + 1, ans - 1], { min: 5, max: 40, unit: ' cm' });
+        const name = H.pickName(rng);
+        const isEdge = rng.bool();
+        const endVal = rng.int(5, 9);
+        const ans = endVal + ' cm보다 길다';
         return {
-          fp: 'u21_4_v3_rcc_' + a + '_' + d,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l7',
-          prompt: '빨간 리본의 길이는 <b>' + a + ' cm</b>입니다. 빨간 리본은 파란 리본보다 <b>' + d + ' cm 더 깁니다</b>. 파란 리본의 길이는 몇 cm인가요?',
+          fp: 'u21_4_v3_med_' + (isEdge ? 'ez' : 'tl') + '_' + endVal,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
+          prompt: H.withJosa(name, '이/가') + ' 그림처럼 ' + (isEdge ? '자의 맨 끝에 맞추어' : '연필을 비스듬히 놓고') + ' 끝 눈금 <b>' + endVal + '</b>을 읽었습니다. 연필의 <b>실제 길이</b>는 ' + endVal + ' cm와 비교해 어떠한가요?',
           visual: {
-            type: 'compare-bar',
-            bars: [
-              { label: '빨간 리본', value: a, text: a + ' cm' },
-              { label: '파란 리본', value: ans, text: '□ cm', blank: true }
-            ],
-            diff: { fromIdx: 0, toIdx: 1, label: '빨간 리본이 ' + d + ' cm 더 김' }
+            type: 'ruler-error',
+            mode: isEdge ? 'edge-zero' : 'tilted',
+            minVal: 0,
+            maxVal: 11,
+            startVal: 0,
+            endVal: endVal,
+            objShape: 'pencil',
+            objLabel: '연필'
           },
           inputType: 'choice',
-          choices: choices,
-          answer: ans + ' cm',
-          answerDisplay: ans + ' cm',
+          choices: H.buildConceptChoices(rng, ans, [
+            endVal + ' cm보다 짧다',
+            '딱 ' + endVal + ' cm이다',
+            '비교할 수 없다'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
           hints: [
-            '빨간 리본이 더 길므로 파란 리본은 ' + a + ' cm보다 짧아요.',
-            a + '에서 ' + d + '를 빼면 파란 리본 길이가 나와요.',
-            a + ' − ' + d + ' = ' + ans + ' cm예요.'
+            isEdge
+              ? '눈금 0의 왼쪽 여백만큼 연필이 더 왼쪽에서 시작했어요.'
+              : '비스듬히 기울인 연필을 자와 나란하게 내리면 오른쪽 끝이 눈금 ' + endVal + '보다 더 오른쪽으로 나가요.',
+            '따라서 실제 길이는 ' + ans + '!'
           ],
-          explanation: '파란 리본은 빨간 리본보다 ' + d + ' cm 짧으므로 ' + a + ' − ' + d + ' = ' + ans + ' cm입니다.',
-          parentTip: '"더 길다"는 말에 속아 덧셈(' + trapAdd + ' cm)하지 않도록 비교 띠 그림을 먼저 보게 해 주세요.'
+          explanation: isEdge
+            ? ('눈금 0보다 왼쪽 여백에서 시작했으므로 실제 연필 길이는 ' + endVal + ' cm보다 더 깁니다.')
+            : ('기울어진 연필을 자와 나란히 똑바로 놓으면 눈금 ' + endVal + '을 넘어가므로 실제 길이는 ' + endVal + ' cm보다 더 깁니다.'),
+          parentTip: '단순히 “잘못 쟀다”를 넘어 측정값이 실제보다 크거나 작아지는 방향까지 추론하게 해 주세요.'
         };
       }
     },
@@ -93,6 +110,7 @@
       id: 'u21_4_v3_make_cm_sticks',
       lessonIds: ['2-1-u4-l3', '2-1-u4-l7'],
       level: 3,
+      family: 'f_stick_combo',
       patternType: 'condition-filter',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
@@ -100,29 +118,27 @@
         const askImpossible = rng.bool();
         const bank = {
           7: {
-            valid: ['3 cm 2개, 1 cm 1개', '3 cm 1개, 2 cm 2개', '2 cm 3개, 1 cm 1개', '3 cm 1개, 2 cm 1개, 1 cm 2개'],
-            invalid: ['3 cm 2개, 2 cm 1개', '2 cm 3개, 3 cm 1개', '3 cm 1개, 2 cm 1개, 1 cm 1개', '2 cm 2개, 1 cm 2개']
+            valid: ['3cm 2, 1cm 1', '3cm 1, 2cm 2', '2cm 3, 1cm 1', '2cm 2, 1cm 3'],
+            invalid: ['3cm 2, 2cm 1', '2cm 3, 3cm 1', '3cm 1, 2cm 1', '2cm 2, 1cm 2']
           },
           8: {
-            valid: ['3 cm 2개, 2 cm 1개', '3 cm 2개, 1 cm 2개', '3 cm 1개, 2 cm 2개, 1 cm 1개', '2 cm 3개, 1 cm 2개'],
-            invalid: ['3 cm 2개, 1 cm 1개', '3 cm 3개', '2 cm 3개, 1 cm 1개', '3 cm 1개, 2 cm 1개, 1 cm 2개']
+            valid: ['3cm 2, 2cm 1', '3cm 2, 1cm 2', '2cm 3, 1cm 2', '2cm 4개'],
+            invalid: ['3cm 2, 1cm 1', '3cm 3개', '2cm 3, 1cm 1', '3cm 1, 2cm 2']
           },
           9: {
-            valid: ['3 cm 3개', '3 cm 2개, 2 cm 1개, 1 cm 1개', '3 cm 1개, 2 cm 3개', '2 cm 4개, 1 cm 1개'],
-            invalid: ['3 cm 2개, 2 cm 1개', '3 cm 2개, 1 cm 2개', '2 cm 3개, 1 cm 2개', '3 cm 1개, 2 cm 2개']
+            valid: ['3cm 3개', '3cm 1, 2cm 3', '2cm 4, 1cm 1', '3cm 2, 1cm 3'],
+            invalid: ['3cm 2, 2cm 1', '3cm 2, 1cm 2', '2cm 3, 1cm 2', '3cm 1, 2cm 2']
           }
         }[target];
         let ans, choices, promptText;
         if (askImpossible) {
           ans = rng.pick(bank.invalid);
-          const vPick = rng.shuffle(bank.valid).slice(0, 3);
-          choices = rng.shuffle([ans].concat(vPick));
-          promptText = '1 cm, 2 cm, 3 cm 막대를 겹치지 않게 이어 붙여 <b>' + target + ' cm</b>를 만들려고 합니다. <b>만들 수 없는</b> 조합을 고르세요.';
+          choices = rng.shuffle([ans].concat(rng.shuffle(bank.valid.slice()).slice(0, 3)));
+          promptText = '1 cm, 2 cm, 3 cm 막대를 이어 붙여 <b>' + target + ' cm</b>를 만들려고 합니다. <b>만들 수 없는</b> 조합을 고르세요.';
         } else {
           ans = rng.pick(bank.valid);
-          const iPick = rng.shuffle(bank.invalid).slice(0, 3);
-          choices = rng.shuffle([ans].concat(iPick));
-          promptText = '1 cm, 2 cm, 3 cm 막대를 겹치지 않게 이어 붙여 <b>' + target + ' cm</b>를 만들려고 합니다. <b>알맞은</b> 조합을 고르세요.';
+          choices = rng.shuffle([ans].concat(rng.shuffle(bank.invalid.slice()).slice(0, 3)));
+          promptText = '1 cm, 2 cm, 3 cm 막대를 이어 붙여 <b>' + target + ' cm</b>를 만들려고 합니다. <b>알맞은</b> 조합을 고르세요.';
         }
         return {
           fp: 'u21_4_v3_stk_' + target + '_' + (askImpossible ? 'no' : 'ok') + '_' + ans.slice(0, 6),
@@ -132,7 +148,7 @@
             type: 'clue-box',
             title: '막대 길이 조합',
             clues: [
-              '사용할 수 있는 막대: <b>1 cm, 2 cm, 3 cm</b>',
+              '막대 종류: <b>1 cm, 2 cm, 3 cm</b> (보기 숫자는 개수)',
               '목표 길이: <b>' + target + ' cm</b>'
             ]
           },
@@ -143,116 +159,291 @@
           hints: [
             '각 보기의 막대 길이를 덧셈으로 차례로 더해 보세요.',
             askImpossible
-              ? ('더한 값이 ' + target + ' cm가 되지 않는 보기가 정답이에요!')
-              : ('더한 값이 딱 ' + target + ' cm가 되는 보기가 정답이에요!')
+              ? ('합이 ' + target + ' cm가 되지 않는 보기가 정답이에요.')
+              : ('합이 딱 ' + target + ' cm가 되는 보기가 정답이에요.')
           ],
-          explanation: (askImpossible ? (ans + ' 조합은 합이 ' + target + ' cm가 되지 않습니다.') : (ans + ' 조합의 합이 ' + target + ' cm입니다.')),
-          parentTip: '익힘 59쪽 5번처럼 곱셈 대신 덧셈으로 여러 막대의 합이 목표 길이가 되는지 확인해 보세요.'
+          explanation: askImpossible
+            ? ('‘' + ans + '’ 조합은 모두 더했을 때 ' + target + ' cm가 되지 않습니다.')
+            : ('‘' + ans + '’ 조합을 모두 더하면 ' + target + ' cm가 됩니다.'),
+          parentTip: '익힘 59쪽 5번처럼 여러 막대의 길이를 덧셈으로 합쳐 목표 길이를 만드는 연습입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_v3_reverse_compare_cm',
+      lessonIds: ['2-1-u4-l7'],
+      level: 3,
+      family: 'f_reverse_compare',
+      patternType: 'reverse-word',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const redIsLonger = rng.bool();
+        const a = rng.int(16, 28);
+        const d = rng.int(5, 9);
+        const ans = redIsLonger ? (a - d) : (a + d);
+        const trap = redIsLonger ? (a + d) : (a - d);
+        const choices = H.buildNumChoices(rng, ans, [trap, ans + 1, ans - 1], { min: 5, max: 45, unit: ' cm' });
+        return {
+          fp: 'u21_4_v3_rcc_' + (redIsLonger ? 'l' : 's') + '_' + a + '_' + d,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l7',
+          prompt: '빨간 리본의 길이는 <b>' + a + ' cm</b>입니다. 빨간 리본은 파란 리본보다 <b>' + d + ' cm 더 ' + (redIsLonger ? '깁니다' : '짧습니다') + '</b>. 파란 리본의 길이는 몇 cm인가요?',
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: '빨간 리본', value: a, text: a + ' cm' },
+              { label: '파란 리본', value: ans, text: '□ cm', blank: true }
+            ],
+            diff: { fromIdx: 0, toIdx: 1, label: '차이 ' + d + ' cm' }
+          },
+          inputType: 'choice',
+          choices: choices,
+          answer: ans + ' cm',
+          answerDisplay: ans + ' cm',
+          hints: [
+            redIsLonger
+              ? ('빨간 리본이 더 길므로 파란 리본은 ' + a + ' cm보다 짧아요.')
+              : ('빨간 리본이 더 짧으므로 파란 리본은 ' + a + ' cm보다 길어요.'),
+            a + (redIsLonger ? ' − ' : ' + ') + d + ' = ' + ans + ' cm예요.'
+          ],
+          explanation: '파란 리본은 빨간 리본보다 ' + d + ' cm 더 ' + (redIsLonger ? '짧으므로 ' + a + ' − ' : '길므로 ' + a + ' + ') + d + ' = ' + ans + ' cm입니다.',
+          parentTip: '“더 길다/짧다”는 말만 보고 덧·뺄셈을 찍지 않도록 누가 더 긴지 비교 띠로 먼저 확인하게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_p3_write_ruler_error',
+      lessonIds: ['2-1-u4-l4'],
+      level: 3,
+      family: 'f_ruler_error_dir',
+      paperOnly: true,
+      misconception: true,
+      misconceptionCode: 'RULER_ERROR_EXPLAIN',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const mode = rng.pick(['edge-zero', 'tilted', 'nonzero']);
+        if (mode === 'nonzero') {
+          const s = rng.int(2, 4);
+          const len = rng.int(4, 6);
+          const e = s + len;
+          return {
+            fp: 'u21_4_p3_wre_nz_' + s + '_' + e,
+            lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
+            paperOnly: true,
+            sourceTag: '익힘 원형 · PDF 서술형',
+            prompt: H.withJosa(name, '이/가') + ' 그림을 보고 “지우개의 길이는 <b>' + e + ' cm</b>야”라고 잘못 말했습니다. 지우개의 바른 길이를 쓰고, 그렇게 구한 까닭을 써 보세요.',
+            visual: { type: 'ruler-error', mode: 'nonzero', minVal: 0, maxVal: 12, startVal: s, endVal: e, objShape: 'bar', objColor: '#38BDF8', objStroke: '#0284C7', objLabel: '지우개' },
+            inputType: 'paper-write',
+            needsAnswerBox: true,
+            answerPrefix: '바른 길이:',
+            answerUnit: 'cm',
+            writeLines: 2,
+            writeLabel: '까닭 쓰기',
+            answer: len + ' cm',
+            answerDisplay: len + ' cm (눈금 ' + s + '부터 ' + e + '까지 1 cm가 ' + len + '번이므로)',
+            hints: [
+              '눈금 0이 아니라 눈금 ' + s + '에서 시작했어요.',
+              '1 cm 칸이 몇 번 들어가는지(' + e + ' − ' + s + ') 써 보세요.'
+            ],
+            explanation: '눈금 ' + s + '에서 시작해 ' + e + '에서 끝나므로 1 cm가 ' + len + '번(' + e + ' − ' + s + ' = ' + len + ') 들어가 ' + len + ' cm입니다.',
+            scoringCriteria: '바른 길이 ' + len + ' cm + “눈금 ' + s + '에서 시작 / 1 cm가 ' + len + '번 / ' + e + '−' + s + '” 중 1개 이상 포함 시 정답',
+            parentTip: '익힘 61쪽 5번 의사소통 원형입니다. 아이가 자기 말로 까닭을 설명하는지 확인해 주세요.'
+          };
+        }
+        const endVal = rng.int(6, 9);
+        const isEdge = mode === 'edge-zero';
+        return {
+          fp: 'u21_4_p3_wre_' + mode + '_' + endVal,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
+          paperOnly: true,
+          sourceTag: '교과서 원형 · PDF 서술형',
+          prompt: H.withJosa(name, '이/가') + ' 그림처럼 연필의 길이를 재었습니다. <b>잘못 잰 까닭</b>과 <b>바르게 재는 방법</b>을 써 보세요.',
+          visual: { type: 'ruler-error', mode: mode, minVal: 0, maxVal: 11, startVal: 0, endVal: endVal, objShape: 'pencil', objLabel: '연필' },
+          inputType: 'paper-write',
+          writeLines: 2,
+          writeLabel: '잘못 잰 까닭과 바른 방법',
+          answer: isEdge ? '눈금 0이 아닌 자 끝에 맞춤 → 눈금 0에 맞추어 잰다' : '연필을 비스듬히 놓음 → 자와 나란히 똑바로 놓는다',
+          answerDisplay: isEdge ? '예시: 눈금 0이 아닌 자 끝에 맞추었기 때문 → 눈금 0에 맞추어 재야 합니다.' : '예시: 연필을 자와 비스듬히 놓았기 때문 → 자와 나란하게 똑바로 놓고 재야 합니다.',
+          hints: [
+            isEdge ? '연필의 왼쪽 끝이 눈금 0에 닿아 있는지 보세요.' : '연필이 자의 눈금선과 나란히 놓여 있는지 보세요.',
+            '어떻게 고쳐서 재어야 하는지 함께 적어 보세요.'
+          ],
+          explanation: isEdge
+            ? '자의 맨 끝이 아니라 눈금 0에 연필의 한쪽 끝을 맞추어 재어야 합니다.'
+            : '연필을 자와 나란하게 똑바로 맞대어 놓고 재어야 합니다.',
+          scoringCriteria: isEdge ? '“눈금 0에 맞추지 않음 / 자 끝에 맞춤” 뜻이 들어가면 정답' : '“비스듬히 놓음 / 똑바로(나란히) 놓지 않음” 뜻이 들어가면 정답',
+          parentTip: '교과서 107쪽 3번 의사소통 활동의 서술형 원형입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_p3_write_estimate_why',
+      lessonIds: ['2-1-u4-l6'],
+      level: 3,
+      family: 'f_visual_estimate',
+      paperOnly: true,
+      patternType: 'repr-switch',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const sets = [
+          { partName: '지우개', partCm: 5, ratio: 3, target: '필통' },
+          { partName: '지우개', partCm: 5, ratio: 4, target: '공책' },
+          { partName: '딱풀', partCm: 10, ratio: 3, target: '스케치북' }
+        ];
+        const s = rng.pick(sets);
+        const total = s.partCm * s.ratio;
+        return {
+          fp: 'u21_4_p3_wew_' + s.partCm + '_' + s.ratio,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l6',
+          paperOnly: true,
+          sourceTag: '교과서 원형 · PDF 어림 설명',
+          prompt: '<b>' + s.partName + '</b>(약 ' + s.partCm + ' cm)와 비교하여 <b>' + s.target + '</b>의 길이를 어림하고, <b>어떻게 어림했는지</b> 써 보세요.',
+          visual: {
+            type: 'path-distance',
+            mode: 'scale',
+            ratio: s.ratio,
+            totalLabel: s.target + ' 전체 = 약 ? cm',
+            partLabel: s.partName + ' ' + s.partCm + ' cm',
+            restLabel: '나머지 부분',
+            leftLabel: '시작',
+            midLabel: '1번',
+            rightLabel: '끝'
+          },
+          inputType: 'paper-write',
+          needsAnswerBox: true,
+          answerPrefix: '어림 길이: 약',
+          answerUnit: 'cm',
+          writeLines: 2,
+          writeLabel: '어림한 방법 설명',
+          answer: '약 ' + total + ' cm',
+          answerDisplay: '약 ' + total + ' cm (' + s.partName + ' ' + s.partCm + ' cm가 약 ' + s.ratio + '번 들어가므로)',
+          hints: [
+            s.partName + ' 길이가 전체에 몇 번 들어가는지 세어 보세요.',
+            s.partCm + ' cm를 ' + s.ratio + '번 더해 어림한 까닭을 문장으로 적어 보세요.'
+          ],
+          explanation: s.partName + '(약 ' + s.partCm + ' cm)가 약 ' + s.ratio + '번 들어가므로 ' + Array(s.ratio).fill(s.partCm).join(' + ') + ' = ' + total + ', 즉 약 ' + total + ' cm로 어림할 수 있습니다.',
+          scoringCriteria: '어림값 약 ' + total + ' cm(±2 cm 허용) + 기준 물건(' + s.partName + ')이 약 ' + s.ratio + '번 들어간다는 근거 서술 시 정답',
+          parentTip: '6차시 성취기준 “길이를 어림하고 어떻게 어림했는지 말하기”를 그대로 구현한 서술형 문항입니다.'
         };
       }
     },
 
-    /* ==================== Lv.4 심화변형 (2종) ==================== */
+    /* ==================== Lv.4 ★심화변형 (3종) ==================== */
     {
-      id: 'u21_4_v4_approx_min_max_pair',
-      lessonIds: ['2-1-u4-l5', '2-1-u4-l7'],
+      id: 'u21_4_v4_find_piece_before_overlap',
+      lessonIds: ['2-1-u4-l7'],
       level: 4,
+      family: 'f_overlap',
       patternType: 'cross-inference',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const target = rng.int(6, 9);
-        const gaIsLonger = rng.bool();
-        const askLonger = rng.bool();
-        const gaEnd = gaIsLonger ? (target + 0.22) : (target - 0.22);
-        const naEnd = gaIsLonger ? (target - 0.22) : (target + 0.22);
-        const winner = askLonger ? (gaIsLonger ? '가' : '나') : (gaIsLonger ? '나' : '가');
-        const loser = winner === '가' ? '나' : '가';
-        const reason = askLonger
-          ? ('눈금 ' + target + '보다 조금 더 길기 때문')
-          : ('눈금 ' + target + '보다 조금 더 짧기 때문');
-        const wrongReason = askLonger
-          ? ('눈금 ' + target + '보다 조금 더 짧기 때문')
-          : ('눈금 ' + target + '보다 조금 더 길기 때문');
-        const ans = winner + ' (' + reason + ')';
-        const choices = rng.shuffle([
-          ans,
-          winner + ' (' + wrongReason + ')',
-          loser + ' (' + reason + ')',
-          '가와 나의 실제 길이는 같다'
-        ]);
+        const a = rng.int(16, 26);
+        const b = rng.int(14, 24);
+        const ov = rng.int(3, 6);
+        const total = a + b - ov;
         return {
-          fp: 'u21_4_v4_apmm_' + target + '_' + (gaIsLonger ? 'g' : 'n') + '_' + (askLonger ? 'l' : 's'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
-          prompt: '가와 나 색테이프는 모두 <b>약 ' + target + ' cm</b>입니다. 그림을 보고 실제 길이가 <b>더 ' + (askLonger ? '긴' : '짧은') + ' 것</b>과 그 까닭이 바르게 짝지어진 것을 고르세요.',
+          fp: 'u21_4_v4_fpbo_' + a + '_' + b + '_' + ov,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l7',
+          prompt: '<b>' + a + ' cm</b> 색테이프와 길이를 모르는 파란 색테이프를 <b>' + ov + ' cm</b>만큼 겹쳐 붙였더니 전체 길이가 <b>' + total + ' cm</b>가 되었습니다. 파란 색테이프의 원래 길이는 몇 cm인가요?',
           visual: {
-            type: 'composite-pair',
-            layout: 'col',
-            fullWidth: true,
-            items: [
-              { label: '가 색테이프', visual: { type: 'ruler-measure', minVal: 0, maxVal: 12, step: 1, startVal: 0, endVal: gaEnd, objShape: 'bar', objColor: '#F472B6', objStroke: '#BE185D', objLabel: '가' } },
-              { label: '나 색테이프', visual: { type: 'ruler-measure', minVal: 0, maxVal: 12, step: 1, startVal: 0, endVal: naEnd, objShape: 'bar', objColor: '#38BDF8', objStroke: '#0369A1', objLabel: '나' } }
-            ]
+            type: 'tape-overlap',
+            mode: 'overlap',
+            labelA: a + ' cm',
+            labelB: '? cm',
+            labelOverlap: ov + ' cm',
+            totalLabel: '전체 ' + total + ' cm'
           },
-          inputType: 'choice',
-          choices: choices,
-          answer: ans,
-          answerDisplay: ans,
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(b),
+          answerDisplay: b + ' cm',
           hints: [
-            '두 색테이프 모두 눈금 ' + target + '에 가장 가까워서 약 ' + target + ' cm예요.',
-            '하지만 눈금 ' + target + '의 오른쪽에 끝이 있는지, 왼쪽에 끝이 있는지 자세히 비교해 보세요!',
-            winner + ' 쪽이 ' + reason + '에 실제 길이가 더 ' + (askLonger ? '깁니다.' : '짧습니다.')
+            '겹치기 전 두 테이프의 합은 ' + total + ' + ' + ov + ' = ' + (total + ov) + ' cm예요.',
+            '파란 색테이프 = ' + (total + ov) + ' − ' + a + ' = ' + b + ' cm예요.'
           ],
-          explanation: '둘 다 약 ' + target + ' cm이지만 ' + winner + '는 ' + reason + '에 실제 길이가 더 ' + (askLonger ? '깁니다.' : '짧습니다.'),
-          parentTip: '익힘 63쪽 3~4번 심화처럼 같은 ‘약 ○ cm’라도 실제 길이를 세밀히 비교할 수 있게 지도해 주세요.'
+          explanation: '겹치기 전 합은 ' + total + ' + ' + ov + ' = ' + (total + ov) + ' cm이므로 파란 색테이프는 ' + (total + ov) + ' − ' + a + ' = ' + b + ' cm입니다.',
+          parentTip: '겹친 길이만큼 다시 더하면 겹치기 전 두 길이의 합이 되는 역산 원리를 확인해 주세요.'
         };
       }
     },
     {
-      id: 'u21_4_v4_estimate_benchmark_diff',
-      lessonIds: ['2-1-u4-l6', '2-1-u4-l7'],
+      id: 'u21_4_v4_unit_convert_chain',
+      lessonIds: ['2-1-u4-l2', '2-1-u4-l7'],
       level: 4,
+      family: 'f_unit_chain',
       patternType: 'cross-inference',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const goal = rng.pick([8, 10, 12, 15]);
-        const names = H.pickNames(rng, 3);
-        const d0 = 1;
-        const d1 = rng.int(2, 3);
-        const d2 = d1 + rng.int(2, 3);
-        const s0 = rng.bool() ? 1 : -1;
-        const s1 = rng.bool() ? 1 : -1;
-        const s2 = rng.bool() ? 1 : -1;
-        const l0 = Math.max(2, goal + s0 * d0);
-        const l1 = Math.max(2, goal + s1 * d1);
-        const l2 = Math.max(2, goal + s2 * d2);
-        const entries = rng.shuffle([
-          { name: names[0], len: l0, diff: Math.abs(l0 - goal) },
-          { name: names[1], len: l1, diff: Math.abs(l1 - goal) },
-          { name: names[2], len: l2, diff: Math.abs(l2 - goal) }
-        ]);
-        const winner = entries.reduce(function (a, b) { return b.diff < a.diff ? b : a; });
-        const hasTie = entries.filter(function (e) { return e.diff === winner.diff; }).length > 1;
-        if (hasTie) return null;
+        const clipCm = rng.pick([3, 4]);
+        const eraserClips = 2;
+        const pencilErasers = rng.int(2, 3);
+        const eraserCm = clipCm * eraserClips;
+        const pencilCm = eraserCm * pencilErasers;
         return {
-          fp: 'u21_4_v4_ebd_' + goal + '_' + entries.map(function (e) { return e.len; }).join('-'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l6',
-          prompt: '세 친구가 자를 보지 않고 <b>약 ' + goal + ' cm</b>가 되도록 색테이프를 잘랐습니다. 자로 재어 본 결과를 보고 <b>' + goal + ' cm에 가장 가깝게 어림한 친구</b>를 고르세요.',
+          fp: 'u21_4_v4_ucc_' + clipCm + '_' + pencilErasers,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l7',
+          prompt: '다음 단서를 보고 <b>연필 한 자루의 길이</b>는 몇 cm인지 구해 보세요.',
+          visual: {
+            type: 'clue-box',
+            title: '길이 관계 단서',
+            clues: [
+              '클립 1개의 길이는 <b>' + clipCm + ' cm</b>입니다.',
+              '지우개 1개의 길이는 <b>클립 2개</b>의 길이와 같습니다.',
+              '연필 1자루의 길이는 <b>지우개 ' + pencilErasers + '개</b>의 길이와 같습니다.'
+            ]
+          },
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(pencilCm),
+          answerDisplay: pencilCm + ' cm',
+          hints: [
+            '먼저 지우개 1개 = ' + clipCm + ' + ' + clipCm + ' = ' + eraserCm + ' cm예요.',
+            '연필은 지우개 ' + pencilErasers + '개이므로 ' + Array(pencilErasers).fill(eraserCm).join(' + ') + ' = ' + pencilCm + ' cm예요.'
+          ],
+          explanation: '지우개 1개 = ' + eraserCm + ' cm이므로 연필 = ' + Array(pencilErasers).fill(eraserCm).join(' + ') + ' = ' + pencilCm + ' cm입니다.',
+          parentTip: '‘클립 → 지우개 → 연필’ 순서로 단계별 길이를 적으며 풀면 실수가 줄어듭니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_v4_broken_ruler_3objs',
+      lessonIds: ['2-1-u4-l4', '2-1-u4-l7'],
+      level: 4,
+      family: 'f_ruler_compare',
+      patternType: 'composite-interpret',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const lens = rng.shuffle([4, 5, 6, 7, 8, 9, 10]).slice(0, 3);
+        const sortedLens = lens.slice().sort(function (x, y) { return x - y; });
+        const diff = sortedLens[2] - sortedLens[0];
+        if (diff < 2) return null;
+        const objs = [
+          { name: '가 연필', s: rng.int(1, 5), len: lens[0] },
+          { name: '나 크레파스', s: rng.int(1, 5), len: lens[1] },
+          { name: '다 지우개 띠', s: rng.int(1, 5), len: lens[2] }
+        ];
+        const longest = objs.reduce(function (a, b) { return b.len > a.len ? b : a; });
+        const shortest = objs.reduce(function (a, b) { return b.len < a.len ? b : a; });
+        return {
+          fp: 'u21_4_v4_3brok_' + objs.map(function (o) { return o.s + '-' + (o.s + o.len); }).join('_'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
+          prompt: '부러진 자로 세 물건의 길이를 재었습니다. <b>가장 긴 물건</b>과 <b>가장 짧은 물건</b>의 길이 차이는 몇 cm인가요?',
           visual: {
             type: 'info-table',
-            headers: ['이름'].concat(entries.map(function (e) { return e.name; })),
-            rows: [['자른 길이'].concat(entries.map(function (e) { return e.len + ' cm'; }))]
+            headers: ['물건', '시작 눈금', '끝 눈금'],
+            rows: objs.map(function (o) { return [o.name, o.s + ' cm', (o.s + o.len) + ' cm']; })
           },
-          inputType: 'choice',
-          choices: rng.shuffle([names[0], names[1], names[2], '모두 같다']),
-          answer: winner.name,
-          answerDisplay: winner.name + ' (' + winner.len + ' cm)',
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(diff),
+          answerDisplay: diff + ' cm (' + longest.name.split(' ')[0] + ' ' + longest.len + ' cm − ' + shortest.name.split(' ')[0] + ' ' + shortest.len + ' cm)',
           hints: [
-            '각 친구가 자른 길이와 ' + goal + ' cm의 차이를 구해 보세요.',
-            entries.map(function (e) { return e.name + ' ' + e.diff + ' cm 차이'; }).join(', ') + '예요!',
-            '차이가 가장 작은 친구는 ' + winner.name + '이에요!'
+            objs.map(function (o) { return o.name.split(' ')[0] + ' = ' + (o.s + o.len) + ' − ' + o.s + ' = ' + o.len + ' cm'; }).join(', ') + '예요.',
+            '가장 긴 ' + longest.len + ' cm에서 가장 짧은 ' + shortest.len + ' cm를 빼면 ' + diff + ' cm예요.'
           ],
-          explanation: entries.map(function (e) { return e.name + '(' + e.diff + ' cm 차이)'; }).join(', ') + '이므로 가장 가깝게 어림한 친구는 ' + winner.name + '입니다.',
-          parentTip: '익힘 65쪽 5번 변형처럼 목표보다 길거나 짧아도 차이가 가장 작은 어림이 가장 정확함을 확인해 주세요.'
+          explanation: objs.map(function (o) { return o.name.split(' ')[0] + ' ' + o.len + ' cm'; }).join(', ') + '이므로 차이는 ' + longest.len + ' − ' + shortest.len + ' = ' + diff + ' cm입니다.',
+          parentTip: '세 물건의 실제 길이를 모두 구한 뒤 최댓값과 최솟값을 골라 빼는 3단계 복합 문항입니다.'
         };
       }
     }

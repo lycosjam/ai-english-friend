@@ -9,6 +9,7 @@
         "1-2"
       ],
       "scripts": [
+        "js/core/visuals-measure.js",
         "grades/g1/visuals-g1.js",
         "grades/g1/bank-1-1-u1.js",
         "grades/g1/bank-1-1-u2.js",
@@ -54,11 +55,13 @@
         "2-2"
       ],
       "scripts": [
+        "js/core/visuals-measure.js",
         "grades/g2/curriculum-g2.js",
         "grades/g2/bank-2-1-u1.js",
         "grades/g2/bank-2-1-u2.js",
         "grades/g2/bank-2-1-u3.js",
         "grades/g2/bank-2-1-u4.js",
+        "grades/g2/bank-2-1-u4-lv34.js",
         "grades/g2/bank-2-1-u5.js",
         "grades/g2/bank-2-1-u6.js",
         "grades/g2/bank-2-2-u1.js",

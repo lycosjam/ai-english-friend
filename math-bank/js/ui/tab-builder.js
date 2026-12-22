@@ -115,10 +115,23 @@
     const recipes = getRecipes();
     const firstRc = recipes[0] || { id: 'stage1_concept', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'concept', includeConcept: true, wrong: 0, wrongMode: 'variant' };
 
+    function allocateLevelsSafe(mode, total) {
+      if (MathBank.curriculum && typeof MathBank.curriculum.allocateStageLevelCounts === 'function') {
+        return MathBank.curriculum.allocateStageLevelCounts(mode, total);
+      }
+      const t = Math.max(0, Math.min(24, Math.floor(Number(total) || 0)));
+      return { 1: Math.floor(t * 0.2), 2: t - Math.floor(t * 0.2), 3: 0, 4: 0 };
+    }
+
     if (!store[g]) {
       const calcTopics = MathBank.drillBank ? MathBank.drillBank.getTopicsByGrade(g) : [];
       const units = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(g) : [];
       const pTopic = getPrincipleTopicSafe(g, '');
+      const initMode = firstRc.unitMode || 'review';
+      const initUnit = Number(firstRc.unit || 0);
+      const initLevels = (firstRc.levelCounts && typeof firstRc.levelCounts === 'object')
+        ? Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, firstRc.levelCounts)
+        : allocateLevelsSafe(initMode, initUnit);
       store[g] = {
         recipeId: firstRc.id,
         openPanel: '',
@@ -131,19 +144,21 @@
         principleStrategyIds: (pTopic && pTopic.strategies && pTopic.strategies.length) ? [pTopic.strategies[0].id] : [],
         principleCompareMode: false,
         principleShowExample: true,
-        unitCount: Number(firstRc.unit || 0),
+        unitCount: initLevels[1] + initLevels[2] + initLevels[3] + initLevels[4],
+        unitLevelCounts: initLevels,
         unitGrade: g,
         unitSemester: g + '-1',
         unitIds: units.length ? [units[0].id] : [],
         unitLessonMap: {},
-        unitMode: firstRc.unitMode || 'review',
+        unitMode: initMode,
         wrongCount: Number(firstRc.wrong || 0),
         wrongMode: firstRc.wrongMode || 'variant',
         wrongFilter: 'all',
         wrongSourceFilter: 'all',
         roundsCount: 1,
         includeAnswers: true,
-        includeConcept: firstRc.includeConcept != null ? !!firstRc.includeConcept : (firstRc.unitMode === 'concept'),
+        includeConcept: firstRc.includeConcept != null ? !!firstRc.includeConcept : (initMode === 'concept'),
+        includePaperOnly: firstRc.includePaperOnly !== false,
         showCalcStepBoxes: false
       };
     }
@@ -159,6 +174,19 @@
     if (!d.wrongSourceFilter) d.wrongSourceFilter = 'all';
     if (d.showCalcStepBoxes == null) d.showCalcStepBoxes = false;
     else d.showCalcStepBoxes = !!d.showCalcStepBoxes;
+    if (d.includePaperOnly == null) d.includePaperOnly = true;
+    else d.includePaperOnly = !!d.includePaperOnly;
+    if (!d.unitLevelCounts || typeof d.unitLevelCounts !== 'object') {
+      d.unitLevelCounts = allocateLevelsSafe(d.unitMode || 'review', Number(d.unitCount || 0));
+    } else if (MathBank.curriculum && typeof MathBank.curriculum.normalizeLevelCounts === 'function') {
+      d.unitLevelCounts = MathBank.curriculum.normalizeLevelCounts(d.unitLevelCounts);
+    }
+    const lvlSum = Number(d.unitLevelCounts[1] || 0) + Number(d.unitLevelCounts[2] || 0) + Number(d.unitLevelCounts[3] || 0) + Number(d.unitLevelCounts[4] || 0);
+    if (lvlSum !== Number(d.unitCount || 0)) {
+      d.unitLevelCounts = (MathBank.curriculum && typeof MathBank.curriculum.rescaleLevelCounts === 'function')
+        ? MathBank.curriculum.rescaleLevelCounts(d.unitLevelCounts, Number(d.unitCount || 0), d.unitMode || 'review')
+        : allocateLevelsSafe(d.unitMode || 'review', Number(d.unitCount || 0));
+    }
 
     const readyUnits = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(d.unitGrade) : [];
     if (!d.unitIds.length && readyUnits.length) {
@@ -359,12 +387,27 @@
             }
           : null,
         unit: effUnit > 0
-          ? {
-              unitIds: draft.unitIds.slice(),
-              unitLessonMap: cleanLessonMap,
-              patternCounts: buildPatternCounts(draft.unitMode, effUnit),
-              arrangeMode: (draft.unitMode === 'unitTest' || draft.unitMode === 'miscTrap') ? 'zigzag' : 'warmup'
-            }
+          ? (function () {
+              const stageMode = draft.unitMode || 'review';
+              const stageProf = (MathBank.curriculum && typeof MathBank.curriculum.getStageProfile === 'function')
+                ? MathBank.curriculum.getStageProfile(stageMode)
+                : null;
+              const lvCounts = (MathBank.curriculum && typeof MathBank.curriculum.rescaleLevelCounts === 'function')
+                ? MathBank.curriculum.rescaleLevelCounts(draft.unitLevelCounts, effUnit, stageMode)
+                : (draft.unitLevelCounts || { 1: 0, 2: effUnit, 3: 0, 4: 0 });
+              const arrMode = (stageProf && stageProf.arrangeMode) ? stageProf.arrangeMode : ((stageMode === 'unitTest' || stageMode === 'miscTrap') ? 'zigzag' : 'warmup');
+              return {
+                unitIds: draft.unitIds.slice(),
+                unitLessonMap: cleanLessonMap,
+                counts: lvCounts,
+                stageMode: stageMode,
+                miscRatio: stageProf ? stageProf.miscRatio : 0.20,
+                channel: 'pdf',
+                includePaperOnly: draft.includePaperOnly !== false,
+                arrangeMode: arrMode,
+                orderMode: arrMode === 'zigzag' ? 'mixed' : 'level'
+              };
+            })()
           : null,
         wrong: effWrongCount > 0
           ? { count: effWrongCount, mode: draft.wrongMode, notes: notes }
@@ -455,12 +498,27 @@
         : null,
       principle: null,
       unit: info.effUnit > 0 && d.unitIds.length
-        ? {
-            unitIds: d.unitIds.slice(),
-            unitLessonMap: cleanLessonMap,
-            patternCounts: buildPatternCounts(d.unitMode || 'review', info.effUnit),
-            arrangeMode: (d.unitMode === 'unitTest' || d.unitMode === 'miscTrap') ? 'zigzag' : 'warmup'
-          }
+        ? (function () {
+            const stageMode = d.unitMode || 'review';
+            const stageProf = (MathBank.curriculum && typeof MathBank.curriculum.getStageProfile === 'function')
+              ? MathBank.curriculum.getStageProfile(stageMode)
+              : null;
+            const lvCounts = (MathBank.curriculum && typeof MathBank.curriculum.rescaleLevelCounts === 'function')
+              ? MathBank.curriculum.rescaleLevelCounts(d.unitLevelCounts, info.effUnit, stageMode)
+              : (d.unitLevelCounts || { 1: 0, 2: info.effUnit, 3: 0, 4: 0 });
+            const arrMode = (stageProf && stageProf.arrangeMode) ? stageProf.arrangeMode : ((stageMode === 'unitTest' || stageMode === 'miscTrap') ? 'zigzag' : 'warmup');
+            return {
+              unitIds: d.unitIds.slice(),
+              unitLessonMap: cleanLessonMap,
+              counts: lvCounts,
+              stageMode: stageMode,
+              miscRatio: stageProf ? stageProf.miscRatio : 0.20,
+              channel: 'inapp',
+              includePaperOnly: false,
+              arrangeMode: arrMode,
+              orderMode: arrMode === 'zigzag' ? 'mixed' : 'level'
+            };
+          })()
         : null,
       wrong: info.effWrong > 0
         ? { count: info.effWrong, mode: d.wrongMode || 'variant', notes: info.notes }
@@ -518,6 +576,9 @@
     d.unitLessonMap = {};
     d.unitMode = 'review';
     if (d.unitCount < 6) d.unitCount = 8;
+    if (MathBank.curriculum && typeof MathBank.curriculum.allocateStageLevelCounts === 'function') {
+      d.unitLevelCounts = MathBank.curriculum.allocateStageLevelCounts('review', d.unitCount);
+    }
     d.calcCount = 0;
     d.recipeId = 'custom';
     d.openPanel = 'unit';
@@ -543,8 +604,11 @@
       return sum + arr.length;
     }, 0);
     const lessonPart = selectedLessonCount > 0 ? (' · ' + selectedLessonCount + '차시') : ' · 전체차시';
-    const modePart = UNIT_MODE_SHORT[d.unitMode] ? (' · ' + UNIT_MODE_SHORT[d.unitMode]) : '';
-    return effUnit + '문항 · ' + d.unitGrade + '학년 ' + d.unitIds.length + '단원' + lessonPart + modePart;
+    const lvlShort = (MathBank.curriculum && typeof MathBank.curriculum.formatLevelCountsShort === 'function' && d.unitLevelCounts)
+      ? MathBank.curriculum.formatLevelCountsShort(d.unitLevelCounts)
+      : '';
+    const lvlPart = lvlShort ? (' (' + lvlShort + ')') : '';
+    return effUnit + '문항' + lvlPart + ' · ' + d.unitGrade + '학년 ' + d.unitIds.length + '단원' + lessonPart;
   }
 
   function renderBuilder(container, ctx) {
@@ -743,15 +807,44 @@
       '</div>'
     );
 
+    const unitLevelsMeta = (MathBank.curriculum && Array.isArray(MathBank.curriculum.LEVELS))
+      ? MathBank.curriculum.LEVELS
+      : [
+          { id: 1, name: '기본', color: '#10B981' },
+          { id: 2, name: '유형', color: '#3B82F6' },
+          { id: 3, name: '응용', color: '#F59E0B' },
+          { id: 4, name: '심화', color: '#EC4899' }
+        ];
+    const unitLvlGridHTML = unitLevelsMeta.map(function (lv) {
+      const cnt = Number((d.unitLevelCounts && d.unitLevelCounts[lv.id]) || 0);
+      return (
+        '<div class="set-lvl-cell' + (cnt === 0 ? ' is-zero' : '') + '">' +
+        '<div class="set-lvl-head">' +
+        '<span class="set-lvl-dot" style="background:' + lv.color + ';"></span>' +
+        '<span class="set-lvl-name">Lv.' + lv.id + ' ' + esc(lv.name) + '</span>' +
+        '</div>' +
+        '<div class="mb-stepper is-compact">' +
+        '<button type="button" class="mb-step-btn" data-unit-lvl="' + lv.id + ':-1">−</button>' +
+        '<span class="mb-step-val tnum">' + cnt + '</span>' +
+        '<button type="button" class="mb-step-btn" data-unit-lvl="' + lv.id + ':+1">+</button>' +
+        '</div>' +
+        '</div>'
+      );
+    }).join('');
+
     const unitBodyHTML = d.openPanel !== 'unit' ? '' : (
       '<div class="sb-acc-body">' +
       '<div class="sb-row-between">' +
       '<span class="sb-label">단원 문항 수</span>' +
       '<div class="mb-stepper">' +
       '<button type="button" class="mb-step-btn" data-step="unit:-2">−</button>' +
-      '<span class="mb-step-val">' + d.unitCount + '</span>' +
+      '<span class="mb-step-val tnum">' + d.unitCount + '</span>' +
       '<button type="button" class="mb-step-btn" data-step="unit:+2">+</button>' +
       '</div>' +
+      '</div>' +
+      '<div class="set-lvl-box is-builder">' +
+      '<div class="set-lvl-cap"><span>난이도별 문항 배분</span><span class="tnum">' + esc(UNIT_MODE_SHORT[d.unitMode] || '직접 배분') + '</span></div>' +
+      '<div class="set-lvl-grid">' + unitLvlGridHTML + '</div>' +
       '</div>' +
       '<div class="sb-step-box">' +
       '<div class="sb-step-cap"><span>1. 학년 · 2. 학기</span></div>' +
@@ -825,6 +918,7 @@
       '<div class="sb-chip-wrap">' +
       '<button type="button" class="mb-chip' + (d.includeAnswers ? ' is-selected' : '') + '" data-toggle-opt="includeAnswers">' + (d.includeAnswers ? '✓ ' : '') + '정답·해설지 포함</button>' +
       '<button type="button" class="mb-chip' + (d.includeConcept ? ' is-selected' : '') + '" data-toggle-opt="includeConcept">' + (d.includeConcept ? '✓ ' : '') + '단원 개념박스 포함</button>' +
+      '<button type="button" class="mb-chip' + (d.includePaperOnly !== false ? ' is-selected' : '') + '" data-toggle-opt="includePaperOnly">' + (d.includePaperOnly !== false ? '✓ ' : '') + 'PDF 전용 문항 포함 (그리기·서술·잇기)</button>' +
       '<button type="button" class="mb-chip' + (d.showCalcStepBoxes ? ' is-selected' : '') + '" data-toggle-opt="showCalcStepBoxes">' + (d.showCalcStepBoxes ? '✓ ' : '') + 'PDF 계산 과정 빈칸 표시</button>' +
       '</div>' +
       '</div>'
@@ -914,6 +1008,13 @@
           d.unitMode = rc.unitMode;
           d.includeConcept = rc.includeConcept != null ? !!rc.includeConcept : (rc.unitMode === 'concept');
         }
+        if (rc.levelCounts && typeof rc.levelCounts === 'object') {
+          d.unitLevelCounts = Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, rc.levelCounts);
+          d.unitCount = Number(d.unitLevelCounts[1] || 0) + Number(d.unitLevelCounts[2] || 0) + Number(d.unitLevelCounts[3] || 0) + Number(d.unitLevelCounts[4] || 0);
+        } else if (MathBank.curriculum && typeof MathBank.curriculum.allocateStageLevelCounts === 'function') {
+          d.unitLevelCounts = MathBank.curriculum.allocateStageLevelCounts(d.unitMode || 'review', d.unitCount);
+        }
+        d.includePaperOnly = rc.includePaperOnly !== false;
         d.wrongCount = Number(rc.wrong || 0);
         if (rc.wrongMode) d.wrongMode = rc.wrongMode;
         persistDrafts();
@@ -941,6 +1042,7 @@
           if (d.calcCount === 0) {
             d.calcCount = d.principleCompareMode ? 3 : 6;
             d.unitCount = 0;
+            d.unitLevelCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
             d.wrongCount = 0;
           } else if (d.calcCount > 12) {
             d.calcCount = d.principleCompareMode ? 3 : 6;
@@ -959,9 +1061,33 @@
         d.recipeId = 'custom';
         if (target === 'calc') d.calcCount = Math.max(0, Math.min(20, d.calcCount + delta));
         if (target === 'pcalc') d.calcCount = Math.max(0, Math.min(12, Math.min(12, d.calcCount) + delta));
-        if (target === 'unit') d.unitCount = Math.max(0, Math.min(20, d.unitCount + delta));
+        if (target === 'unit') {
+          const nextUnit = Math.max(0, Math.min(24, d.unitCount + delta));
+          d.unitCount = nextUnit;
+          if (MathBank.curriculum && typeof MathBank.curriculum.rescaleLevelCounts === 'function') {
+            d.unitLevelCounts = MathBank.curriculum.rescaleLevelCounts(d.unitLevelCounts, nextUnit, d.unitMode || 'review');
+          }
+        }
         if (target === 'wrong') d.wrongCount = Math.max(0, Math.min(12, d.wrongCount + delta));
         if (target === 'rounds') d.roundsCount = Math.max(1, Math.min(5, d.roundsCount + delta));
+        persistDrafts();
+        ctx.rerender();
+      });
+    });
+
+    container.querySelectorAll('[data-unit-lvl]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const parts = btn.getAttribute('data-unit-lvl').split(':');
+        const lvl = Number(parts[0]);
+        const delta = Number(parts[1]);
+        if (!d.unitLevelCounts || typeof d.unitLevelCounts !== 'object') {
+          d.unitLevelCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        }
+        const curTotal = Number(d.unitLevelCounts[1] || 0) + Number(d.unitLevelCounts[2] || 0) + Number(d.unitLevelCounts[3] || 0) + Number(d.unitLevelCounts[4] || 0);
+        if (delta > 0 && curTotal >= 24) return;
+        d.unitLevelCounts[lvl] = Math.max(0, Math.min(20, Number(d.unitLevelCounts[lvl] || 0) + delta));
+        d.unitCount = Number(d.unitLevelCounts[1] || 0) + Number(d.unitLevelCounts[2] || 0) + Number(d.unitLevelCounts[3] || 0) + Number(d.unitLevelCounts[4] || 0);
+        d.recipeId = 'custom';
         persistDrafts();
         ctx.rerender();
       });
@@ -1138,7 +1264,12 @@
         } else {
           d.unitIds.push(uid);
         }
-        if (d.unitCount === 0 && d.unitIds.length > 0) d.unitCount = 6;
+        if (d.unitCount === 0 && d.unitIds.length > 0) {
+          d.unitCount = 6;
+          if (MathBank.curriculum && typeof MathBank.curriculum.allocateStageLevelCounts === 'function') {
+            d.unitLevelCounts = MathBank.curriculum.allocateStageLevelCounts(d.unitMode || 'review', 6);
+          }
+        }
         persistDrafts();
         ctx.rerender();
       });
@@ -1173,7 +1304,30 @@
     if (editRcBtn) {
       editRcBtn.addEventListener('click', function () {
         if (UI.settingsModal && UI.settingsModal.open) {
-          UI.settingsModal.open({ onDone: ctx.rerender });
+          UI.settingsModal.open({
+            onDone: function () {
+              if (d.recipeId && d.recipeId !== 'custom') {
+                const latest = getRecipes().find(function (x) { return x.id === d.recipeId; });
+                if (latest) {
+                  d.calcCount = Number(latest.calc || 0);
+                  if (latest.calcStyle) d.calcStyle = latest.calcStyle;
+                  if (latest.unitMode) d.unitMode = latest.unitMode;
+                  d.includeConcept = latest.includeConcept != null ? !!latest.includeConcept : (d.unitMode === 'concept');
+                  d.includePaperOnly = latest.includePaperOnly !== false;
+                  if (latest.levelCounts && typeof latest.levelCounts === 'object') {
+                    d.unitLevelCounts = Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, latest.levelCounts);
+                    d.unitCount = Number(d.unitLevelCounts[1] || 0) + Number(d.unitLevelCounts[2] || 0) + Number(d.unitLevelCounts[3] || 0) + Number(d.unitLevelCounts[4] || 0);
+                  } else {
+                    d.unitCount = Number(latest.unit || 0);
+                  }
+                  d.wrongCount = Number(latest.wrong || 0);
+                  if (latest.wrongMode) d.wrongMode = latest.wrongMode;
+                  persistDrafts();
+                }
+              }
+              ctx.rerender();
+            }
+          });
         }
       });
     }

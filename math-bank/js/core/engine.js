@@ -28,6 +28,74 @@
   const templateMap = {};
   const unitTemplates = {};
 
+  function getPaperOnlyInputTypes() {
+    if (MathBank.curriculum && Array.isArray(MathBank.curriculum.PAPER_ONLY_INPUT_TYPES)) {
+      return MathBank.curriculum.PAPER_ONLY_INPUT_TYPES;
+    }
+    return ['paper-draw', 'paper-write', 'paper-match'];
+  }
+
+  function isPaperOnlyTemplate(tpl) {
+    if (!tpl || typeof tpl !== 'object') return false;
+    if (tpl.paperOnly === true) return true;
+    const itype = tpl.inputType || '';
+    return !!itype && getPaperOnlyInputTypes().indexOf(itype) !== -1;
+  }
+
+  function isPaperOnlyQuestion(q) {
+    if (!q || typeof q !== 'object') return false;
+    if (q.paperOnly === true) return true;
+    const itype = q.inputType || '';
+    return !!itype && getPaperOnlyInputTypes().indexOf(itype) !== -1;
+  }
+
+  function getTemplateFamily(tpl) {
+    if (!tpl || typeof tpl !== 'object') return '';
+    return String(tpl.family || tpl.id || '');
+  }
+
+  function getTemplatePrimaryLesson(tpl, unitLessonMap) {
+    if (!tpl) return '';
+    const allowed = unitLessonMap && unitLessonMap[tpl.unitId];
+    if (allowed && allowed.length && Array.isArray(tpl.lessonIds) && tpl.lessonIds.length) {
+      for (let i = 0; i < tpl.lessonIds.length; i++) {
+        if (allowed.indexOf(tpl.lessonIds[i]) !== -1) return tpl.lessonIds[i];
+      }
+    }
+    if (tpl.lessonId) return String(tpl.lessonId);
+    if (Array.isArray(tpl.lessonIds) && tpl.lessonIds.length) return String(tpl.lessonIds[0]);
+    return '';
+  }
+
+  function findMobileFallbackTemplate(tpl, rng) {
+    if (!tpl) return null;
+    if (!isPaperOnlyTemplate(tpl)) return tpl;
+    const uid = tpl.unitId || '';
+    const pool = (uid && unitTemplates[uid]) ? unitTemplates[uid].filter(function (t) { return !isPaperOnlyTemplate(t); }) : [];
+    if (!pool.length) return null;
+    const fam = tpl.family || '';
+    const pickOne = function (arr) {
+      if (!arr.length) return null;
+      return (rng && typeof rng.pick === 'function') ? rng.pick(arr) : arr[0];
+    };
+    if (fam) {
+      const sameFam = pool.filter(function (t) { return t.family === fam; });
+      if (sameFam.length) return pickOne(sameFam);
+    }
+    const lids = Array.isArray(tpl.lessonIds) && tpl.lessonIds.length ? tpl.lessonIds : (tpl.lessonId ? [tpl.lessonId] : []);
+    if (lids.length) {
+      const sameLessonLvl = pool.filter(function (t) {
+        if (Number(t.level || 1) !== Number(tpl.level || 1)) return false;
+        const tlids = Array.isArray(t.lessonIds) && t.lessonIds.length ? t.lessonIds : (t.lessonId ? [t.lessonId] : []);
+        return tlids.some(function (id) { return lids.indexOf(id) !== -1; });
+      });
+      if (sameLessonLvl.length) return pickOne(sameLessonLvl);
+    }
+    const sameLvl = pool.filter(function (t) { return Number(t.level || 1) === Number(tpl.level || 1); });
+    if (sameLvl.length) return pickOne(sameLvl);
+    return pickOne(pool);
+  }
+
   function registerTemplates(unitId, list) {
     if (!unitTemplates[unitId]) unitTemplates[unitId] = [];
     (list || []).forEach(function (tpl) {
@@ -101,6 +169,12 @@
       pool = pool.filter(function (t) { return !!t.misconception; });
     }
 
+    const ch = filter.channel || 'all';
+    const forbidPaper = (ch === 'inapp' || ch === 'world') || filter.includePaperOnly === false;
+    if (forbidPaper) {
+      pool = pool.filter(function (t) { return !isPaperOnlyTemplate(t); });
+    }
+
     if (filter.drillOnly) {
       const drillPool = pool.filter(function (t) { return !!t.drillEligible; });
       if (drillPool.length > 0) pool = drillPool;
@@ -150,6 +224,9 @@
   /* 데이터 밀도에 따라 초대형 도판만 1단(full), 나머지는 2단(half) 스마트 반폭 기본화 */
   function resolvePrintWidth(q) {
     if (q && q.isPrincipleDrill) return 'full';
+    if (q && q.printWidth === 'full') return 'full';
+    if (q && q.inputType === 'paper-match') return 'full';
+    if (q && q.inputType === 'paper-write' && Number(q.writeLines || 2) >= 3) return 'full';
     const v = q && q.visual;
     if (!v || !v.type) return 'half';
     if (v.printWidth === 'full') return 'full';
@@ -266,6 +343,8 @@
       q.unitId = tpl.unitId;
       q.lessonId = q.lessonId || (ctx && ctx.lessonId) || tpl.lessonId || '';
       q.level = tpl.level;
+      q.family = q.family || tpl.family || tpl.id;
+      q.paperOnly = !!(q.paperOnly || tpl.paperOnly || isPaperOnlyQuestion(q));
       q.variant = !!(q.variant || tpl.variant);
       q.misconception = !!(q.misconception || tpl.misconception);
       q.misconceptionCode = q.misconceptionCode || tpl.misconceptionCode || '';
@@ -301,22 +380,93 @@
     return { lessonId: fallbackLessonId || '' };
   }
 
-  function pickBalancedFromPool(pool, target, rng, usedFps, unitLessonMap, balanceUnits, fallbackLessonId) {
+  function selectBestCandidateFromList(list, rng, state) {
+    if (!list || !list.length) return null;
+    const usedFamilies = state.usedFamilies;
+    const usedTemplateIds = state.usedTemplateIds;
+    const usedLessons = state.usedLessons;
+    const unitLessonMap = state.unitLessonMap;
+    const wantMisc = !!state.wantMisc;
+    const forbidPaperNow = !!state.forbidPaperNow;
+
+    let candidates = list;
+    if (forbidPaperNow) {
+      const nonPaper = list.filter(function (t) { return !isPaperOnlyTemplate(t); });
+      if (nonPaper.length) candidates = nonPaper;
+    }
+
+    const shuffled = rng.shuffle(candidates.slice());
+    let best = shuffled[0];
+    let bestKey = null;
+
+    for (let i = 0; i < shuffled.length; i++) {
+      const t = shuffled[i];
+      const fam = getTemplateFamily(t);
+      const famUses = usedFamilies[fam] || 0;
+      const tplUses = usedTemplateIds[t.id] || 0;
+      const lid = getTemplatePrimaryLesson(t, unitLessonMap);
+      const lessonUses = lid ? (usedLessons[lid] || 0) : 0;
+      const miscPen = wantMisc ? (t.misconception ? 0 : 1) : 0;
+      const key = [famUses, tplUses, miscPen, lessonUses];
+      if (!bestKey) {
+        best = t;
+        bestKey = key;
+      } else {
+        for (let k = 0; k < key.length; k++) {
+          if (key[k] < bestKey[k]) {
+            best = t;
+            bestKey = key;
+            break;
+          } else if (key[k] > bestKey[k]) {
+            break;
+          }
+        }
+      }
+    }
+    return best;
+  }
+
+  function pickBalancedFromPool(pool, target, rng, usedFps, unitLessonMap, balanceUnits, fallbackLessonId, pickOpts) {
     const picked = [];
     if (!pool.length || target <= 0) return picked;
+    pickOpts = pickOpts || {};
+
+    const usedFamilies = pickOpts.usedFamilies || {};
+    const usedTemplateIds = pickOpts.usedTemplateIds || {};
+    const usedLessons = pickOpts.usedLessons || {};
+    const paperRef = pickOpts.paperRef || { count: 0, max: 999 };
+    const miscTarget = pickOpts.miscRatio != null && Number(pickOpts.miscRatio) > 0
+      ? Math.round(target * Math.max(0, Math.min(1, Number(pickOpts.miscRatio))))
+      : 0;
+    let miscPicked = 0;
+
+    function recordPick(tpl, q) {
+      const fam = (q && q.family) || getTemplateFamily(tpl);
+      if (fam) usedFamilies[fam] = (usedFamilies[fam] || 0) + 1;
+      usedTemplateIds[tpl.id] = (usedTemplateIds[tpl.id] || 0) + 1;
+      const lid = (q && q.lessonId) || getTemplatePrimaryLesson(tpl, unitLessonMap);
+      if (lid) usedLessons[lid] = (usedLessons[lid] || 0) + 1;
+      if ((q && q.misconception) || tpl.misconception) miscPicked++;
+      if ((q && isPaperOnlyQuestion(q)) || isPaperOnlyTemplate(tpl)) paperRef.count++;
+    }
 
     if (!balanceUnits) {
-      let order = rng.shuffle(pool);
-      let cursor = 0;
       for (let i = 0; i < target; i++) {
-        if (cursor >= order.length) {
-          order = rng.shuffle(pool);
-          cursor = 0;
-        }
-        const tpl = order[cursor++];
+        const tpl = selectBestCandidateFromList(pool, rng, {
+          usedFamilies: usedFamilies,
+          usedTemplateIds: usedTemplateIds,
+          usedLessons: usedLessons,
+          unitLessonMap: unitLessonMap,
+          wantMisc: miscTarget > 0 && miscPicked < miscTarget,
+          forbidPaperNow: paperRef.count >= paperRef.max
+        });
+        if (!tpl) break;
         const ctx = resolveLessonCtxForTemplate(tpl, rng, unitLessonMap, fallbackLessonId);
         const q = instantiateFromTemplate(tpl, rng, usedFps, 28, ctx);
-        if (q) picked.push(q);
+        if (q) {
+          recordPick(tpl, q);
+          picked.push(q);
+        }
       }
       return picked;
     }
@@ -328,23 +478,24 @@
       bucketMap[k].push(t);
     });
     const unitKeys = rng.shuffle(Object.keys(bucketMap));
-    const queues = {};
-    const cursors = {};
-    unitKeys.forEach(function (k) {
-      queues[k] = rng.shuffle(bucketMap[k]);
-      cursors[k] = 0;
-    });
 
     for (let i = 0; i < target; i++) {
       const uk = unitKeys[i % unitKeys.length];
-      if (cursors[uk] >= queues[uk].length) {
-        queues[uk] = rng.shuffle(bucketMap[uk]);
-        cursors[uk] = 0;
-      }
-      const tpl = queues[uk][cursors[uk]++];
+      const tpl = selectBestCandidateFromList(bucketMap[uk], rng, {
+        usedFamilies: usedFamilies,
+        usedTemplateIds: usedTemplateIds,
+        usedLessons: usedLessons,
+        unitLessonMap: unitLessonMap,
+        wantMisc: miscTarget > 0 && miscPicked < miscTarget,
+        forbidPaperNow: paperRef.count >= paperRef.max
+      });
+      if (!tpl) continue;
       const ctx = resolveLessonCtxForTemplate(tpl, rng, unitLessonMap, fallbackLessonId);
       const q = instantiateFromTemplate(tpl, rng, usedFps, 28, ctx);
-      if (q) picked.push(q);
+      if (q) {
+        recordPick(tpl, q);
+        picked.push(q);
+      }
     }
     return picked;
   }
@@ -382,10 +533,29 @@
     const unitLessonMap = normalizeUnitLessonMap(unitIds, lessonIds, opts.unitLessonMap);
     const sourceMode = opts.sourceMode || 'all';
     const orderMode = opts.orderMode || 'level';
+    const arrangeMode = opts.arrangeMode || '';
+    const channel = opts.channel || 'all';
+    const includePaperOnly = (channel === 'inapp' || channel === 'world') ? false : (opts.includePaperOnly !== false);
+    const stageProf = (opts.stageMode && MathBank.curriculum && typeof MathBank.curriculum.getStageProfile === 'function')
+      ? MathBank.curriculum.getStageProfile(opts.stageMode)
+      : null;
+    const miscRatio = opts.miscRatio != null ? Number(opts.miscRatio) : (stageProf ? stageProf.miscRatio : 0);
+    const miscLevels = (stageProf && Array.isArray(stageProf.miscLevels)) ? stageProf.miscLevels : [1, 2, 3, 4];
     const balanceUnits = opts.balanceUnits !== false && unitIds.length > 1;
     const isDrill = opts.layout === 'drill';
     const usedFps = opts.sharedUsedFps || {};
     const fallbackLessonId = (lessonIds && lessonIds.length === 1) ? lessonIds[0] : '';
+
+    const totalWanted = [1, 2, 3, 4].reduce(function (s, lv) {
+      return s + Math.max(0, Number(counts[lv] || 0)) + (sourceMode === 'split' ? Math.max(0, Number(variantCounts[lv] || 0)) : 0);
+    }, 0);
+    const usedFamilies = {};
+    const usedTemplateIds = {};
+    const usedLessons = {};
+    const paperRef = {
+      count: 0,
+      max: includePaperOnly ? Math.max(1, Math.floor(totalWanted * 0.4)) : 0
+    };
 
     let questions = [];
 
@@ -398,14 +568,41 @@
         unitLessonMap: unitLessonMap,
         level: lvl,
         sourceMode: sm,
+        channel: channel,
+        includePaperOnly: includePaperOnly,
         drillOnly: isDrill
       });
       if (!pool.length && (lessonIds || unitLessonMap) && sm === 'all') {
-        pool = getTemplates({ unitIds: unitIds, level: lvl, sourceMode: sm, drillOnly: isDrill });
+        pool = getTemplates({
+          unitIds: unitIds,
+          level: lvl,
+          sourceMode: sm,
+          channel: channel,
+          includePaperOnly: includePaperOnly,
+          drillOnly: isDrill
+        });
+      }
+      if (!pool.length && sm === 'all') {
+        pool = getTemplates({
+          unitIds: unitIds,
+          lessonIds: unitLessonMap ? null : lessonIds,
+          unitLessonMap: unitLessonMap,
+          sourceMode: sm,
+          channel: channel,
+          includePaperOnly: includePaperOnly,
+          drillOnly: isDrill
+        });
       }
       if (!pool.length) return;
+      const lvlMiscRatio = (miscRatio > 0 && miscLevels.indexOf(lvl) !== -1) ? miscRatio : 0;
       questions = questions.concat(
-        pickBalancedFromPool(pool, n, rng, usedFps, unitLessonMap, balanceUnits, fallbackLessonId)
+        pickBalancedFromPool(pool, n, rng, usedFps, unitLessonMap, balanceUnits, fallbackLessonId, {
+          usedFamilies: usedFamilies,
+          usedTemplateIds: usedTemplateIds,
+          usedLessons: usedLessons,
+          paperRef: paperRef,
+          miscRatio: lvlMiscRatio
+        })
       );
     }
 
@@ -418,7 +615,9 @@
       }
     });
 
-    if (orderMode === 'mixed' && questions.length > 1) {
+    if (arrangeMode === 'zigzag' && questions.length > 1) {
+      questions = arrangeZigzag(questions, rng);
+    } else if (orderMode === 'mixed' && questions.length > 1) {
       questions = rng.shuffle(questions);
     } else if (orderMode === 'unit' && questions.length > 1) {
       const unitRank = {};
@@ -683,7 +882,11 @@
       const drillTopicId = w.drillTopicId || (w.question && w.question.drillTopicId) || '';
 
       if (tplId && templateMap[tplId]) {
-        variant = instantiateFromTemplate(templateMap[tplId], rng, usedFps, 32, { lessonId: lessonId });
+        const allowPaper = opts.channel !== 'inapp' && opts.channel !== 'world' && opts.includePaperOnly !== false;
+        const targetTpl = allowPaper ? templateMap[tplId] : findMobileFallbackTemplate(templateMap[tplId], rng);
+        if (targetTpl) {
+          variant = instantiateFromTemplate(targetTpl, rng, usedFps, 32, { lessonId: lessonId });
+        }
       } else if (drillTopicId && MathBank.principleDrill && MathBank.principleDrill.hasTopic(drillTopicId)) {
         variant = MathBank.principleDrill.makeVariant(w, rng, usedFps);
       } else if (drillTopicId && MathBank.drillBank && MathBank.drillBank.makeVariant) {
@@ -691,7 +894,10 @@
       }
 
       if (!variant && w.question) {
-        variant = Object.assign({}, w.question);
+        const allowPaperStatic = opts.channel !== 'inapp' && opts.channel !== 'world' && opts.includePaperOnly !== false;
+        if (allowPaperStatic || !isPaperOnlyQuestion(w.question)) {
+          variant = Object.assign({}, w.question);
+        }
       }
       if (variant) {
         variant.num = questions.length + 1;
@@ -754,6 +960,7 @@
     const rng = MathBank.prng.create(s);
     const usedFps = opts.sharedUsedFps || {};
 
+    const allowPaper = opts.channel !== 'inapp' && opts.channel !== 'world' && opts.includePaperOnly !== false;
     const entries = [];
     const seenKeys = {};
     list.forEach(function (w) {
@@ -763,10 +970,12 @@
       const tplId = w.templateId || (w.question && w.question.templateId) || '';
       const drillTopicId = w.drillTopicId || (w.question && w.question.drillTopicId) || '';
       if (tplId && templateMap[tplId]) {
-        const k = 'tpl:' + tplId + ':' + (w.lessonId || '');
+        const resolvedTpl = allowPaper ? templateMap[tplId] : findMobileFallbackTemplate(templateMap[tplId], rng);
+        if (!resolvedTpl) return;
+        const k = 'tpl:' + resolvedTpl.id + ':' + (w.lessonId || '');
         if (!seenKeys[k] || targetCount === 'exact') {
           seenKeys[k] = true;
-          entries.push({ kind: 'tpl', tpl: templateMap[tplId], lessonId: w.lessonId || '' });
+          entries.push({ kind: 'tpl', tpl: resolvedTpl, lessonId: w.lessonId || '' });
         }
       } else if (drillTopicId && MathBank.principleDrill && MathBank.principleDrill.hasTopic(drillTopicId)) {
         const k = 'pdr:' + drillTopicId + ':' + (w.principleStrategy || '');
@@ -781,7 +990,9 @@
           entries.push({ kind: 'drill', wrong: w });
         }
       } else if (w.question) {
-        entries.push({ kind: 'static', wrong: w });
+        if (allowPaper || !isPaperOnlyQuestion(w.question)) {
+          entries.push({ kind: 'static', wrong: w });
+        }
       }
     });
 
@@ -1392,8 +1603,15 @@
             unitIds: usedUnitIds,
             unitLessonMap: unitCfg.unitLessonMap || null,
             counts: unitCfg.counts || { 1: 2, 2: 2, 3: 1, 4: 0 },
+            stageMode: unitCfg.stageMode || '',
+            miscRatio: unitCfg.miscRatio,
+            channel: unitCfg.channel || opts.channel || 'pdf',
+            includePaperOnly: unitCfg.includePaperOnly,
             sourceMode: unitCfg.sourceMode || 'all',
             orderMode: unitCfg.orderMode || 'level',
+            arrangeMode: unitCfg.arrangeMode || '',
+            balanceUnits: unitCfg.balanceUnits !== false,
+            showUnitBadge: unitCfg.showUnitBadge !== false,
             includeConcept: false,
             sharedUsedFps: sharedUsedFps
           });
@@ -1405,21 +1623,40 @@
     }
 
     const wrongCfg = opts.wrong || null;
+    const sheetChannel = (unitCfg && unitCfg.channel) || opts.channel || 'pdf';
+    const sheetAllowPaper = (sheetChannel !== 'inapp' && sheetChannel !== 'world') && (unitCfg ? unitCfg.includePaperOnly !== false : true);
     if (wrongCfg && Number(wrongCfg.count) > 0 && Array.isArray(wrongCfg.notes) && wrongCfg.notes.length) {
       const revMode = wrongCfg.mode || 'variant';
       if (revMode === 'exact') {
-        wrongCfg.notes.slice(0, Number(wrongCfg.count)).forEach(function (w) {
+        const wrongRng = MathBank.prng.create(seed + '-WX');
+        let addedWrong = 0;
+        const maxWrong = Number(wrongCfg.count);
+        for (let wi = 0; wi < wrongCfg.notes.length && addedWrong < maxWrong; wi++) {
+          const w = wrongCfg.notes[wi];
           const srcQ = w && (w.lastQuestion || w.question);
-          if (!srcQ) return;
-          const copy = JSON.parse(JSON.stringify(srcQ));
+          if (!srcQ) continue;
+          let copy = null;
+          if (!sheetAllowPaper && isPaperOnlyQuestion(srcQ)) {
+            const tplId = w.templateId || srcQ.templateId || '';
+            const fbTpl = (tplId && templateMap[tplId]) ? findMobileFallbackTemplate(templateMap[tplId], wrongRng) : null;
+            if (fbTpl) {
+              copy = instantiateFromTemplate(fbTpl, wrongRng, sharedUsedFps, 24, { lessonId: w.lessonId || srcQ.lessonId || '' });
+            }
+            if (!copy) continue;
+          } else {
+            copy = JSON.parse(JSON.stringify(srcQ));
+          }
           copy.kind = copy.isPrincipleDrill ? 'principle' : (copy.drillTopicId ? 'calc' : 'unit');
           copy.sectionLabel = '오답복습';
           copy._reviewTag = w.status === 'unsure' ? '△ 복습' : '✕ 복습';
           blocks.push(copy);
-        });
+          addedWrong++;
+        }
       } else {
         const revSet = buildWrongNoteReviewSet(wrongCfg.notes, Number(wrongCfg.count), seed + '-W', {
           grade: grade,
+          channel: sheetChannel,
+          includePaperOnly: sheetAllowPaper,
           sharedUsedFps: sharedUsedFps
         });
         ((revSet && revSet.questions) || []).forEach(function (q) {
@@ -1480,6 +1717,10 @@
     instantiateTemplate: instantiateFromTemplate,
     getTemplateById: getTemplateById,
     getAllTemplates: getAllTemplates,
+    isPaperOnlyTemplate: isPaperOnlyTemplate,
+    isPaperOnlyQuestion: isPaperOnlyQuestion,
+    getTemplateFamily: getTemplateFamily,
+    findMobileFallbackTemplate: findMobileFallbackTemplate,
     PATTERN_GROUPS: PATTERN_GROUPS,
     classifyTemplatePatternGroup: classifyTemplatePatternGroup,
     getPatternGroupMeta: getPatternGroupMeta,

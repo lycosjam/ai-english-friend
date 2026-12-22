@@ -976,6 +976,103 @@
 /* =========================================================
    실제 인쇄 (@media print)
    ========================================================= */
+/* ---------- PDF 전용 문항 3종 (그리기 · 서술 · 선 잇기) ---------- */
+.pq-paper-draw-note {
+  margin-top: 1.8mm;
+  font-size: 7.8pt;
+  font-weight: 700;
+  color: #475569;
+  text-align: center;
+}
+
+.pq-write-box {
+  margin-top: 1.6mm;
+  padding: 2mm 2.6mm 2.4mm;
+  border: 1px dashed #CBD5E1;
+  border-radius: 6px;
+  background: #FAFCFF;
+}
+
+.pq-write-lbl {
+  font-size: 7.4pt;
+  font-weight: 800;
+  color: #64748B;
+  margin-bottom: 1.4mm;
+}
+
+.pq-write-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 5.2mm;
+  padding-top: 3.6mm;
+}
+
+.pq-write-line {
+  height: 0;
+  border-bottom: 1px solid #94A3B8;
+}
+
+.pq-match-grid {
+  margin-top: 2mm;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18mm minmax(0, 1fr);
+  align-items: stretch;
+  gap: 0;
+  padding: 1.8mm 2mm;
+  border: 1px solid #E2E8F0;
+  border-radius: 7px;
+  background: #F8FAFC;
+}
+
+.pq-match-col {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2.6mm;
+}
+
+.pq-match-item {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  min-height: 7.2mm;
+  padding: 1.2mm 2.2mm;
+  border: 1px solid #CBD5E1;
+  border-radius: 6px;
+  background: #FFFFFF;
+  font-size: 8.6pt;
+  font-weight: 700;
+  color: #0F172A;
+}
+
+.pq-match-item.is-left {
+  justify-content: space-between;
+}
+
+.pq-match-item.is-right {
+  justify-content: flex-start;
+}
+
+.pq-match-txt {
+  word-break: keep-all;
+  line-height: 1.25;
+}
+
+.pq-match-dot {
+  width: 2.3mm;
+  height: 2.3mm;
+  border-radius: 999px;
+  background: #334155;
+  flex: 0 0 auto;
+}
+
+.ae-criteria {
+  margin-top: 1.2mm;
+  font-size: 7.8pt;
+  color: #047857;
+  line-height: 1.4;
+}
+
 @media print {
   html, body {
     background: #FFFFFF !important;

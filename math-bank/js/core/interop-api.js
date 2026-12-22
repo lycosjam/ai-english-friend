@@ -15,11 +15,34 @@
 
   const STAGE_RULES = {
     concept:  { levels: [1, 2], preferBase: true, preferMisc: false },
-    review:   { levels: [1, 2], preferBase: false, preferMisc: false },
-    apply:    { levels: [2, 3], preferBase: false, preferMisc: false },
-    unitTest: { levels: [2, 3, 4], preferBase: false, preferMisc: false },
+    review:   { levels: [1, 2, 3], preferBase: false, preferMisc: false },
+    apply:    { levels: [2, 3, 4], preferBase: false, preferMisc: false },
+    unitTest: { levels: [1, 2, 3, 4], preferBase: false, preferMisc: false },
     miscTrap: { levels: [2, 3, 4], preferBase: false, preferMisc: true }
   };
+
+  function resolveStageRule(stageMode) {
+    if (!stageMode) return null;
+    if (MathBank.curriculum && MathBank.curriculum.STAGE_PROFILES && MathBank.curriculum.STAGE_PROFILES[stageMode]) {
+      const p = MathBank.curriculum.STAGE_PROFILES[stageMode];
+      return {
+        levels: Array.isArray(p.levels) ? p.levels.slice() : [1, 2, 3, 4],
+        preferBase: !!p.preferBase,
+        preferMisc: !!p.preferMisc
+      };
+    }
+    return STAGE_RULES[stageMode] || null;
+  }
+
+  function isPaperOnlyItem(obj) {
+    if (!obj || typeof obj !== 'object') return false;
+    if (MathBank.engine && typeof MathBank.engine.isPaperOnlyQuestion === 'function') {
+      return MathBank.engine.isPaperOnlyQuestion(obj);
+    }
+    if (obj.paperOnly === true) return true;
+    const itype = obj.inputType || '';
+    return itype === 'paper-draw' || itype === 'paper-write' || itype === 'paper-match';
+  }
 
   function safeReadJSON(key, fallback) {
     try {
@@ -421,6 +444,8 @@
             variant: !!t.variant,
             misconception: !!t.misconception,
             patternType: t.patternType || '',
+            family: t.family || t.id,
+            paperOnly: isPaperOnlyItem(t),
             enabled: isTemplateEnabledByLessons(t, overrides, unitEnabled),
             templateExplicitEnabled: tOv.enabled !== false,
             weight: Number(tOv.weight || 1)
@@ -496,7 +521,7 @@
           : { units: {}, lessons: {}, templates: {}, gameByGrade: {}, mountain: normalizeMountainConfig(null) };
         const savedGame = (overrides.gameByGrade && overrides.gameByGrade[String(grade)]) || {};
         const stageMode = opts.stageMode || (applyOv ? savedGame.stageMode : null) || null;
-        const stageRule = stageMode && STAGE_RULES[stageMode] ? STAGE_RULES[stageMode] : null;
+        const stageRule = resolveStageRule(stageMode);
         const levels = stageRule
           ? stageRule.levels
           : (Array.isArray(opts.levels) && opts.levels.length ? opts.levels.map(Number) : [1, 2, 3, 4]);
@@ -515,8 +540,10 @@
 
         const rawPool = MathBank.engine.getTemplates({
           unitIds: targetUnitIds,
-          sourceMode: opts.sourceMode || 'all'
-        });
+          sourceMode: opts.sourceMode || 'all',
+          channel: 'world',
+          includePaperOnly: false
+        }).filter(function (tpl) { return !isPaperOnlyItem(tpl); });
 
         const explicitLessonIds = Array.isArray(opts.lessonIds) && opts.lessonIds.length ? opts.lessonIds : null;
 
@@ -562,16 +589,20 @@
         });
 
         const usedFps = {};
+        const usedFamilies = {};
         const out = [];
 
         function tryBuildFromTemplate(tpl, isWrongPrio) {
+          if (!tpl || isPaperOnlyItem(tpl)) return null;
           const tOv = applyOv ? (overrides.templates[tpl.id] || {}) : {};
           const effLevel = Number(tOv.levelOverride || tpl.level || 1);
           const q = MathBank.engine.instantiateTemplate(tpl, rng, usedFps, 20, {});
-          if (!q) return null;
+          if (!q || isPaperOnlyItem(q)) return null;
           const itype = q.inputType || 'choice';
           if (!wantAllInput && inputTypes.indexOf(itype) === -1) return null;
           if (itype === 'choice' && (!Array.isArray(q.choices) || q.choices.length < 2)) return null;
+          const fam = q.family || tpl.family || tpl.id;
+          usedFamilies[fam] = (usedFamilies[fam] || 0) + 1;
 
           return {
             uid: (q.unitId || '') + '::' + (q.templateId || tpl.id) + '::' + (q.fp || out.length),
@@ -580,6 +611,7 @@
             unitId: q.unitId || tpl.unitId,
             lessonId: q.lessonId || '',
             templateId: q.templateId || tpl.id,
+            family: q.family || tpl.family || tpl.id,
             fp: q.fp,
             level: Number(q.level || tpl.level || 1),
             effectiveLevel: effLevel,
@@ -616,11 +648,25 @@
           const eligibleById = {};
           eligible.forEach(function (t) { eligibleById[t.id] = t; });
           const wrongTpls = rng.shuffle(wrongNotes)
-            .map(function (w) { return eligibleById[w.templateId]; })
+            .map(function (w) {
+              if (!w || !w.templateId) return null;
+              if (eligibleById[w.templateId]) return eligibleById[w.templateId];
+              if (MathBank.engine && typeof MathBank.engine.getTemplateById === 'function' && typeof MathBank.engine.findMobileFallbackTemplate === 'function') {
+                const origTpl = MathBank.engine.getTemplateById(w.templateId);
+                if (origTpl && isPaperOnlyItem(origTpl)) {
+                  const fb = MathBank.engine.findMobileFallbackTemplate(origTpl, rng);
+                  if (fb && eligibleById[fb.id]) return eligibleById[fb.id];
+                }
+              }
+              return null;
+            })
             .filter(Boolean);
 
           for (let i = 0; i < wrongTpls.length && out.length < wrongTarget; i++) {
-            const built = tryBuildFromTemplate(wrongTpls[i], true);
+            const wt = wrongTpls[i];
+            const wfam = wt.family || wt.id;
+            if (usedFamilies[wfam]) continue;
+            const built = tryBuildFromTemplate(wt, true);
             if (built) out.push(built);
           }
         }
@@ -628,13 +674,18 @@
         let order = rng.shuffle(weightedPool);
         let cursor = 0;
         let guard = 0;
-        while (out.length < count && guard < count * 8) {
+        let allowRepeatFamily = false;
+        while (out.length < count && guard < count * 10) {
           guard++;
           if (cursor >= order.length) {
             order = rng.shuffle(weightedPool);
             cursor = 0;
+            allowRepeatFamily = true;
           }
-          const built = tryBuildFromTemplate(order[cursor++], false);
+          const cand = order[cursor++];
+          const cfam = cand.family || cand.id;
+          if (!allowRepeatFamily && usedFamilies[cfam]) continue;
+          const built = tryBuildFromTemplate(cand, false);
           if (built) out.push(built);
         }
 

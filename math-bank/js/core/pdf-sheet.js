@@ -296,6 +296,54 @@
         '<div class="pq-ans-line simple">' +
         '<span class="pq-eq-lbl">식:</span><span class="p-eq-only-blank"></span>' +
         '</div>';
+    } else if (q.inputType === 'paper-draw') {
+      const drawGuide = q.drawGuide || '※ 위 그림에 연필로 직접 그려 보세요.';
+      const extraAns = q.needsAnswerBox === true
+        ? ('<div class="pq-ans-line simple">' +
+            '<span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
+            (q.answerUnit ? '<span class="pq-ans-unit">' + esc(q.answerUnit) + '</span>' : '') +
+            '</div>')
+        : '';
+      answerArea = '<div class="pq-paper-draw-note">' + esc(drawGuide) + '</div>' + extraAns;
+    } else if (q.inputType === 'paper-write') {
+      const lineCnt = Math.max(1, Math.min(4, Number(q.writeLines || 2)));
+      let linesHTML = '';
+      for (let li = 0; li < lineCnt; li++) {
+        linesHTML += '<div class="pq-write-line"></div>';
+      }
+      const writeLbl = q.writeLabel || '까닭 · 설명';
+      const ansPrefix = q.needsAnswerBox === true
+        ? ('<div class="pq-ans-line simple" style="margin-bottom:1.6mm;">' +
+            '<span class="pq-ans-lbl">' + esc(q.answerPrefix || '답:') + '</span><span class="p-ans-box"></span>' +
+            (q.answerUnit ? '<span class="pq-ans-unit">' + esc(q.answerUnit) + '</span>' : '') +
+            '</div>')
+        : '';
+      answerArea = ansPrefix +
+        '<div class="pq-write-box">' +
+        '<div class="pq-write-lbl">' + esc(writeLbl) + '</div>' +
+        '<div class="pq-write-lines">' + linesHTML + '</div>' +
+        '</div>';
+    } else if (q.inputType === 'paper-match') {
+      const leftItems = Array.isArray(q.matchLeft)
+        ? q.matchLeft
+        : (Array.isArray(q.matchPairs) ? q.matchPairs.map(function (p) { return p.left; }) : []);
+      const rightItems = Array.isArray(q.matchRight)
+        ? q.matchRight
+        : (Array.isArray(q.matchPairs) ? q.matchPairs.map(function (p) { return p.right; }) : []);
+      const leftCol = leftItems.map(function (it) {
+        return '<div class="pq-match-item is-left"><span class="pq-match-txt">' + esc(it) + '</span><span class="pq-match-dot"></span></div>';
+      }).join('');
+      const rightCol = rightItems.map(function (it) {
+        return '<div class="pq-match-item is-right"><span class="pq-match-dot"></span><span class="pq-match-txt">' + esc(it) + '</span></div>';
+      }).join('');
+      const matchGuide = q.matchGuide || '※ 알맞은 것끼리 선으로 이어 보세요.';
+      answerArea =
+        '<div class="pq-match-grid">' +
+        '<div class="pq-match-col">' + leftCol + '</div>' +
+        '<div class="pq-match-gap" aria-hidden="true"></div>' +
+        '<div class="pq-match-col">' + rightCol + '</div>' +
+        '</div>' +
+        '<div class="pq-paper-draw-note">' + esc(matchGuide) + '</div>';
     } else if (q.needsFormulaLine === true || q.level >= 3) {
       const hideFormula = q.needsFormulaLine === false;
       answerArea =
@@ -857,7 +905,7 @@
       const explainCandidates = qs.filter(function (q) { return !q.isPureDrill && q.kind !== 'calc'; });
       const explainList = isPureDrill
         ? []
-        : (prefs.explainMode === 'all' ? explainCandidates : explainCandidates.filter(function (q) { return q.level >= 3 || q.misconception || q.isPrincipleDrill; }));
+        : (prefs.explainMode === 'all' ? explainCandidates : explainCandidates.filter(function (q) { return q.level >= 3 || q.misconception || q.isPrincipleDrill || q.paperOnly; }));
 
       const explainToShow = isPureDrill ? [] : (explainList.length > 0 ? explainList : explainCandidates.slice(0, 8));
       const firstPageExplain = explainToShow.slice(0, 8);
@@ -945,6 +993,7 @@
       '<span class="ae-ans">정답: <b>' + esc(q.answerDisplay || q.answer) + '</b></span>' +
       '</div>' +
       '<div class="ae-exp">' + (q.explanation || '') + '</div>' +
+      (q.scoringCriteria ? '<div class="ae-criteria">✅ <b>채점 기준:</b> ' + esc(q.scoringCriteria) + '</div>' : '') +
       (q.parentTip ? '<div class="ae-tip">💬 <b>지도 팁:</b> ' + esc(q.parentTip) + '</div>' : '') +
       '</div>'
     );

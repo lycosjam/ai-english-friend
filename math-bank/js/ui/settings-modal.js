@@ -52,9 +52,36 @@
       UI.history.registerModal('settings', close);
     }
 
+    function ensureRecipeLevelCounts(d) {
+      const cur = MathBank.curriculum;
+      const mode = d.unitMode || 'review';
+      const rawUnit = Math.max(0, Math.min(24, Math.floor(Number(d.unit || 0))));
+      if (d.levelCounts && typeof d.levelCounts === 'object') {
+        d.levelCounts = (cur && cur.normalizeLevelCounts)
+          ? cur.normalizeLevelCounts(d.levelCounts)
+          : {
+              1: Math.max(0, Math.min(20, Math.floor(Number(d.levelCounts[1] || 0)))),
+              2: Math.max(0, Math.min(20, Math.floor(Number(d.levelCounts[2] || 0)))),
+              3: Math.max(0, Math.min(20, Math.floor(Number(d.levelCounts[3] || 0)))),
+              4: Math.max(0, Math.min(20, Math.floor(Number(d.levelCounts[4] || 0))))
+            };
+      } else {
+        d.levelCounts = (cur && cur.allocateStageLevelCounts)
+          ? cur.allocateStageLevelCounts(mode, rawUnit)
+          : { 1: 1, 2: Math.max(0, rawUnit - 1), 3: 0, 4: 0 };
+      }
+      d.unit = d.levelCounts[1] + d.levelCounts[2] + d.levelCounts[3] + d.levelCounts[4];
+      if (d.includePaperOnly == null) d.includePaperOnly = true;
+      return d;
+    }
+
     function startEditRecipe(idx, recipes) {
+      const cur = MathBank.curriculum;
       if (idx === 'new') {
         editingRecipeIdx = 'new';
+        const initCounts = (cur && cur.allocateStageLevelCounts)
+          ? cur.allocateStageLevelCounts('review', 8)
+          : { 1: 1, 2: 5, 3: 2, 4: 0 };
         recipeDraft = {
           id: 'rc_' + Date.now().toString(36),
           ico: '🎯',
@@ -63,6 +90,8 @@
           calcStyle: 'mix',
           unit: 8,
           unitMode: 'review',
+          levelCounts: initCounts,
+          includePaperOnly: true,
           includeConcept: false,
           wrong: 2,
           wrongMode: 'variant'
@@ -71,14 +100,41 @@
         const src = recipes[idx];
         if (!src) return;
         editingRecipeIdx = idx;
-        recipeDraft = Object.assign({}, src);
+        recipeDraft = Object.assign({}, src, {
+          levelCounts: src.levelCounts ? Object.assign({}, src.levelCounts) : null
+        });
+        ensureRecipeLevelCounts(recipeDraft);
       }
       render();
     }
 
     function renderRecipeEditorHTML() {
       if (editingRecipeIdx === -1 || !recipeDraft) return '';
-      const d = recipeDraft;
+      const d = ensureRecipeLevelCounts(recipeDraft);
+      const levelsMeta = (MathBank.curriculum && Array.isArray(MathBank.curriculum.LEVELS))
+        ? MathBank.curriculum.LEVELS
+        : [
+            { id: 1, name: '기본', color: '#10B981' },
+            { id: 2, name: '유형', color: '#3B82F6' },
+            { id: 3, name: '응용', color: '#F59E0B' },
+            { id: 4, name: '심화', color: '#EC4899' }
+          ];
+      const lvlGridHTML = levelsMeta.map(function (lv) {
+        const cnt = Number(d.levelCounts[lv.id] || 0);
+        return (
+          '<div class="set-lvl-cell' + (cnt === 0 ? ' is-zero' : '') + '">' +
+          '<div class="set-lvl-head">' +
+          '<span class="set-lvl-dot" style="background:' + lv.color + ';"></span>' +
+          '<span class="set-lvl-name">Lv.' + lv.id + ' ' + esc(lv.name) + '</span>' +
+          '</div>' +
+          '<div class="mb-stepper is-compact">' +
+          '<button type="button" class="mb-step-btn" data-rc-lvl="' + lv.id + ':-1">−</button>' +
+          '<span class="mb-step-val tnum">' + cnt + '</span>' +
+          '<button type="button" class="mb-step-btn" data-rc-lvl="' + lv.id + ':+1">+</button>' +
+          '</div>' +
+          '</div>'
+        );
+      }).join('');
       return (
         '<div class="set-recipe-editor">' +
         '<div style="font-size:13.5px;font-weight:800;color:var(--brand-700);">' +
@@ -110,10 +166,10 @@
         }).join('') +
         '</div>' +
         '<div class="sb-row-between" style="padding-top:2px;">' +
-        '<span class="sb-label">📘 단원 문항 수</span>' +
+        '<span class="sb-label">📘 단원 문항 수 <small style="color:var(--ink-500);font-weight:700;">(난이도 합계)</small></span>' +
         '<div class="mb-stepper">' +
         '<button type="button" class="mb-step-btn" data-rc-step="unit:-2">−</button>' +
-        '<span class="mb-step-val">' + d.unit + '</span>' +
+        '<span class="mb-step-val tnum">' + d.unit + '</span>' +
         '<button type="button" class="mb-step-btn" data-rc-step="unit:+2">+</button>' +
         '</div>' +
         '</div>' +
@@ -122,8 +178,13 @@
           return '<button type="button" class="mb-chip' + (d.unitMode === p[0] ? ' is-selected' : '') + '" data-rc-umode="' + p[0] + '" style="min-height:32px;padding:0 10px;font-size:12px;">' + p[1] + '</button>';
         }).join('') +
         '</div>' +
+        '<div class="set-lvl-box">' +
+        '<div class="set-lvl-cap"><span>난이도별 문항 배분</span><span class="tnum">단계 선택 시 추천 비율 자동 입력</span></div>' +
+        '<div class="set-lvl-grid">' + lvlGridHTML + '</div>' +
+        '</div>' +
         '<div class="sb-chip-wrap">' +
         '<button type="button" class="mb-chip' + (d.includeConcept ? ' is-selected' : '') + '" id="set-rc-concept-toggle" style="min-height:32px;padding:0 10px;font-size:12px;">' + (d.includeConcept ? '✓ ' : '') + '단원·차시 개념박스 포함</button>' +
+        '<button type="button" class="mb-chip' + (d.includePaperOnly !== false ? ' is-selected' : '') + '" id="set-rc-paper-toggle" style="min-height:32px;padding:0 10px;font-size:12px;">' + (d.includePaperOnly !== false ? '✓ ' : '') + 'PDF 전용 문항 포함</button>' +
         '</div>' +
         '<div class="sb-row-between" style="padding-top:2px;">' +
         '<span class="sb-label">🔁 오답 복습 수</span>' +
@@ -416,8 +477,30 @@
             const k = p[0];
             const delta = Number(p[1]);
             if (k === 'calc') recipeDraft.calc = Math.max(0, Math.min(20, Number(recipeDraft.calc || 0) + delta));
-            if (k === 'unit') recipeDraft.unit = Math.max(0, Math.min(20, Number(recipeDraft.unit || 0) + delta));
+            if (k === 'unit') {
+              ensureRecipeLevelCounts(recipeDraft);
+              const nextUnit = Math.max(0, Math.min(24, Number(recipeDraft.unit || 0) + delta));
+              recipeDraft.levelCounts = (MathBank.curriculum && MathBank.curriculum.rescaleLevelCounts)
+                ? MathBank.curriculum.rescaleLevelCounts(recipeDraft.levelCounts, nextUnit, recipeDraft.unitMode || 'review')
+                : { 1: 0, 2: nextUnit, 3: 0, 4: 0 };
+              recipeDraft.unit = nextUnit;
+            }
             if (k === 'wrong') recipeDraft.wrong = Math.max(0, Math.min(12, Number(recipeDraft.wrong || 0) + delta));
+            render();
+          });
+        });
+        root.querySelectorAll('[data-rc-lvl]').forEach(function (b) {
+          b.addEventListener('click', function () {
+            ensureRecipeLevelCounts(recipeDraft);
+            const p = b.getAttribute('data-rc-lvl').split(':');
+            const lvl = Number(p[0]);
+            const delta = Number(p[1]);
+            const curVal = Number(recipeDraft.levelCounts[lvl] || 0);
+            const curTotal = recipeDraft.levelCounts[1] + recipeDraft.levelCounts[2] + recipeDraft.levelCounts[3] + recipeDraft.levelCounts[4];
+            let nextVal = Math.max(0, Math.min(20, curVal + delta));
+            if (delta > 0 && curTotal >= 24) return;
+            recipeDraft.levelCounts[lvl] = nextVal;
+            recipeDraft.unit = recipeDraft.levelCounts[1] + recipeDraft.levelCounts[2] + recipeDraft.levelCounts[3] + recipeDraft.levelCounts[4];
             render();
           });
         });
@@ -429,6 +512,15 @@
             const m = b.getAttribute('data-rc-umode');
             recipeDraft.unitMode = m;
             recipeDraft.includeConcept = (m === 'concept');
+            const curUnit = Number(recipeDraft.unit || 0) > 0 ? Number(recipeDraft.unit) : 8;
+            if (MathBank.curriculum && typeof MathBank.curriculum.allocateStageLevelCounts === 'function') {
+              recipeDraft.levelCounts = MathBank.curriculum.allocateStageLevelCounts(m, curUnit);
+              recipeDraft.unit = curUnit;
+            }
+            const prof = (MathBank.curriculum && typeof MathBank.curriculum.getStageProfile === 'function')
+              ? MathBank.curriculum.getStageProfile(m)
+              : null;
+            if (prof) recipeDraft.miscRatio = prof.miscRatio;
             render();
           });
         });
@@ -436,6 +528,13 @@
         if (rcConceptBtn) {
           rcConceptBtn.addEventListener('click', function () {
             recipeDraft.includeConcept = !recipeDraft.includeConcept;
+            render();
+          });
+        }
+        const rcPaperBtn = document.getElementById('set-rc-paper-toggle');
+        if (rcPaperBtn) {
+          rcPaperBtn.addEventListener('click', function () {
+            recipeDraft.includePaperOnly = !(recipeDraft.includePaperOnly !== false);
             render();
           });
         }

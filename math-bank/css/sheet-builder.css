@@ -724,3 +724,89 @@
   align-items: center;
   justify-content: center;
 }
+/* 난이도별 문항 수 배분 2x2 그리드 (설정 모달 · 출제 단원 패널 공용) */
+.set-lvl-box {
+  background: var(--bg-soft, #F8FAFC);
+  border: 1px solid var(--border-subtle, #E2E8F0);
+  border-radius: 12px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.set-lvl-box.is-builder {
+  margin-top: 2px;
+}
+
+.set-lvl-cap {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-500, #64748B);
+}
+
+.set-lvl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+}
+
+.set-lvl-cell {
+  background: #FFFFFF;
+  border: 1px solid var(--border-subtle, #E2E8F0);
+  border-radius: 10px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  transition: opacity 0.15s ease, border-color 0.15s ease;
+}
+
+.set-lvl-cell.is-zero {
+  opacity: 0.68;
+  background: #F8FAFC;
+}
+
+.set-lvl-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+}
+
+.set-lvl-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 999px;
+  flex: 0 0 auto;
+}
+
+.set-lvl-name {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--ink-900, #0F172A);
+  white-space: nowrap;
+}
+
+.mb-stepper.is-compact {
+  padding: 2px;
+  gap: 2px;
+}
+
+.mb-stepper.is-compact .mb-step-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 8px;
+  font-size: 16px;
+}
+
+.mb-stepper.is-compact .mb-step-val {
+  min-width: 26px;
+  font-size: 14px;
+}
