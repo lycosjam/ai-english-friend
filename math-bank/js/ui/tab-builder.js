@@ -781,29 +781,85 @@
       '</div>'
     );
 
+    function readPoolStatsSafe(unitIds, lessonMapOrId) {
+      if (!MathBank.engine || typeof MathBank.engine.getPoolStats !== 'function' || !unitIds || !unitIds.length) {
+        return {
+          total: 0,
+          families: 0,
+          byLevel: { 1: { total: 0, families: 0 }, 2: { total: 0, families: 0 }, 3: { total: 0, families: 0 }, 4: { total: 0, families: 0 } }
+        };
+      }
+      const filter = {
+        unitIds: unitIds,
+        channel: 'pdf',
+        includePaperOnly: d.includePaperOnly !== false
+      };
+      if (typeof lessonMapOrId === 'string') filter.lessonIds = [lessonMapOrId];
+      else if (lessonMapOrId && typeof lessonMapOrId === 'object') filter.unitLessonMap = lessonMapOrId;
+      return MathBank.engine.getPoolStats(filter);
+    }
+
+    function getLevelAvailCount(stats, lvl) {
+      const row = stats && stats.byLevel && stats.byLevel[lvl];
+      if (!row) return 0;
+      return Number(row.families != null ? row.families : row.total) || 0;
+    }
+
+    function formatPoolMiniText(stats) {
+      const tags = { 1: '기', 2: '유', 3: '응', 4: '심' };
+      const parts = [];
+      [1, 2, 3, 4].forEach(function (lv) {
+        const c = getLevelAvailCount(stats, lv);
+        if (c > 0) parts.push(tags[lv] + c);
+      });
+      const tot = Number(stats && (stats.families != null ? stats.families : stats.total)) || 0;
+      if (tot === 0) return '0유형';
+      return tot + '유형' + (parts.length ? (' · ' + parts.join(' ')) : '');
+    }
+
+    const activeLessonMap = buildCleanUnitLessonMap(d.unitIds, d.unitLessonMap);
+    const activePoolStats = readPoolStatsSafe(d.unitIds, activeLessonMap);
+    const activeTotalAvail = Number(activePoolStats.families != null ? activePoolStats.families : activePoolStats.total) || 0;
+    const selectedLessonsTotal = (d.unitIds || []).reduce(function (sum, uid) {
+      const arr = d.unitLessonMap && Array.isArray(d.unitLessonMap[uid]) ? d.unitLessonMap[uid] : [];
+      return sum + arr.length;
+    }, 0);
+
     const lessonsSectionHTML = !selectedUnitObjs.length ? '' : (
       '<div class="sb-step-box">' +
-      '<div class="sb-step-cap"><span>4. 차시(회차) 선택</span><span>미선택 시 단원 전체</span></div>' +
+      '<div class="sb-step-cap"><span>4. 차시(회차) 선택</span><span>차시별 보유 유형 수 (기·유·응·심)</span></div>' +
       selectedUnitObjs.map(function (u) {
         const lessons = Array.isArray(u.lessons) ? u.lessons : [];
         if (!lessons.length) return '';
         const picked = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id] : [];
         const isAll = picked.length === 0;
+        const unitFullStats = readPoolStatsSafe([u.id], null);
+        const unitFullAvail = Number(unitFullStats.families != null ? unitFullStats.families : unitFullStats.total) || 0;
         return (
           '<div class="sb-lesson-group">' +
           '<div class="sb-lesson-hd">' +
-          '<span>' + esc(u.semester + ' · ' + u.shortTitle) + '</span>' +
+          '<span>' + esc(u.semester + ' · ' + u.shortTitle) + ' <small class="tnum" style="color:var(--ink-500);font-weight:700;">(' + unitFullAvail + '유형)</small></span>' +
           '<button type="button" class="mb-chip' + (isAll ? ' is-selected' : '') + '" data-lesson-all="' + esc(u.id) + '" style="min-height:28px;padding:0 9px;font-size:11.5px;">전체 차시</button>' +
           '</div>' +
           '<div class="sb-chip-wrap">' +
           lessons.map(function (l, lIdx) {
             const on = picked.indexOf(l.id) !== -1;
-            return '<button type="button" class="sb-lesson-chip' + (on ? ' is-selected' : '') + '" data-lesson-uid="' + esc(u.id) + '" data-lesson-id="' + esc(l.id) + '">' + (lIdx + 1) + '차시 · ' + esc(l.title) + '</button>';
+            const lStats = readPoolStatsSafe([u.id], l.id);
+            const statTxt = formatPoolMiniText(lStats);
+            return (
+              '<button type="button" class="sb-lesson-chip' + (on ? ' is-selected' : '') + '" data-lesson-uid="' + esc(u.id) + '" data-lesson-id="' + esc(l.id) + '">' +
+              '<span class="sb-lesson-title">' + (lIdx + 1) + '차시 · ' + esc(l.title) + '</span>' +
+              '<span class="sb-lesson-stat tnum">' + esc(statTxt) + '</span>' +
+              '</button>'
+            );
           }).join('') +
           '</div>' +
           '</div>'
         );
       }).join('') +
+      (selectedLessonsTotal >= 2
+        ? '<div class="sb-lesson-note">' + (d.includeConcept ? '💡 개념박스 포함 중: 선택한 차시 순서대로 <b>[차시 개념 → 문제]</b>가 자동 배치됩니다.' : '💡 회차·인쇄 옵션에서 <b>단원 개념박스 포함</b>을 켜면 차시별 개념 설명 후 문제가 순서대로 배치됩니다.') + '</div>'
+        : '') +
       '</div>'
     );
 
@@ -815,14 +871,19 @@
           { id: 3, name: '응용', color: '#F59E0B' },
           { id: 4, name: '심화', color: '#EC4899' }
         ];
+    let hasLevelOverflow = false;
     const unitLvlGridHTML = unitLevelsMeta.map(function (lv) {
       const cnt = Number((d.unitLevelCounts && d.unitLevelCounts[lv.id]) || 0);
+      const avail = getLevelAvailCount(activePoolStats, lv.id);
+      const isOver = cnt > 0 && cnt > avail;
+      if (isOver) hasLevelOverflow = true;
       return (
-        '<div class="set-lvl-cell' + (cnt === 0 ? ' is-zero' : '') + '">' +
+        '<div class="set-lvl-cell' + (cnt === 0 ? ' is-zero' : '') + (isOver ? ' is-over' : '') + '">' +
         '<div class="set-lvl-head">' +
         '<span class="set-lvl-dot" style="background:' + lv.color + ';"></span>' +
         '<span class="set-lvl-name">Lv.' + lv.id + ' ' + esc(lv.name) + '</span>' +
         '</div>' +
+        '<div class="set-lvl-avail tnum' + (isOver ? ' is-over' : '') + '">' + (isOver ? ('보유 ' + avail + ' · 중복예상') : ('보유 ' + avail + '유형')) + '</div>' +
         '<div class="mb-stepper is-compact">' +
         '<button type="button" class="mb-step-btn" data-unit-lvl="' + lv.id + ':-1">−</button>' +
         '<span class="mb-step-val tnum">' + cnt + '</span>' +
@@ -835,7 +896,7 @@
     const unitBodyHTML = d.openPanel !== 'unit' ? '' : (
       '<div class="sb-acc-body">' +
       '<div class="sb-row-between">' +
-      '<span class="sb-label">단원 문항 수</span>' +
+      '<span class="sb-label">단원 문항 수 <small class="tnum" style="color:var(--ink-500);font-weight:700;">(선택 범위 보유 ' + activeTotalAvail + '유형)</small></span>' +
       '<div class="mb-stepper">' +
       '<button type="button" class="mb-step-btn" data-step="unit:-2">−</button>' +
       '<span class="mb-step-val tnum">' + d.unitCount + '</span>' +
@@ -843,7 +904,12 @@
       '</div>' +
       '</div>' +
       '<div class="set-lvl-box is-builder">' +
-      '<div class="set-lvl-cap"><span>난이도별 문항 배분</span><span class="tnum">' + esc(UNIT_MODE_SHORT[d.unitMode] || '직접 배분') + '</span></div>' +
+      '<div class="set-lvl-cap">' +
+      '<span>난이도별 문항 배분</span>' +
+      (hasLevelOverflow
+        ? '<button type="button" class="sb-fit-pool-btn" id="sb-btn-fit-pool">중복 없이 맞추기</button>'
+        : '<span class="tnum">' + esc(UNIT_MODE_SHORT[d.unitMode] || '직접 배분') + '</span>') +
+      '</div>' +
       '<div class="set-lvl-grid">' + unitLvlGridHTML + '</div>' +
       '</div>' +
       '<div class="sb-step-box">' +
@@ -1092,6 +1158,35 @@
         ctx.rerender();
       });
     });
+
+    const fitPoolBtn = document.getElementById('sb-btn-fit-pool');
+    if (fitPoolBtn) {
+      fitPoolBtn.addEventListener('click', function () {
+        const nextCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        [1, 2, 3, 4].forEach(function (lv) {
+          const cur = Number((d.unitLevelCounts && d.unitLevelCounts[lv]) || 0);
+          const avail = getLevelAvailCount(activePoolStats, lv);
+          nextCounts[lv] = Math.min(cur, avail);
+        });
+        let sum = nextCounts[1] + nextCounts[2] + nextCounts[3] + nextCounts[4];
+        if (sum === 0 && activeTotalAvail > 0) {
+          let budget = Math.min(8, activeTotalAvail);
+          [1, 2, 3, 4].forEach(function (lv) {
+            if (budget <= 0) return;
+            const take = Math.min(budget, getLevelAvailCount(activePoolStats, lv));
+            nextCounts[lv] = take;
+            budget -= take;
+          });
+          sum = nextCounts[1] + nextCounts[2] + nextCounts[3] + nextCounts[4];
+        }
+        d.unitLevelCounts = nextCounts;
+        d.unitCount = sum;
+        d.recipeId = 'custom';
+        persistDrafts();
+        if (UI.showToast) UI.showToast('선택 범위의 보유 유형 수(' + sum + '문항)에 맞춰 조정했습니다.');
+        ctx.rerender();
+      });
+    }
 
     container.querySelectorAll('[data-p-grade]').forEach(function (btn) {
       btn.addEventListener('click', function () {

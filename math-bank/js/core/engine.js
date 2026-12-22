@@ -187,25 +187,41 @@
     const all = getTemplates({
       unitIds: filter.unitIds,
       unitLessonMap: filter.unitLessonMap,
-      lessonIds: filter.lessonIds
+      lessonIds: filter.lessonIds,
+      sourceMode: filter.sourceMode || 'all',
+      channel: filter.channel || 'all',
+      includePaperOnly: filter.includePaperOnly
     });
+    const totalFamSet = {};
+    const lvlFamSets = { 1: {}, 2: {}, 3: {}, 4: {} };
     const stats = {
       total: 0,
+      families: 0,
       baseTotal: 0,
       variantTotal: 0,
       miscTotal: 0,
+      paperOnlyTotal: 0,
       byLevel: {
-        1: { total: 0, base: 0, variant: 0, misconception: 0 },
-        2: { total: 0, base: 0, variant: 0, misconception: 0 },
-        3: { total: 0, base: 0, variant: 0, misconception: 0 },
-        4: { total: 0, base: 0, variant: 0, misconception: 0 }
+        1: { total: 0, families: 0, base: 0, variant: 0, misconception: 0, paperOnly: 0 },
+        2: { total: 0, families: 0, base: 0, variant: 0, misconception: 0, paperOnly: 0 },
+        3: { total: 0, families: 0, base: 0, variant: 0, misconception: 0, paperOnly: 0 },
+        4: { total: 0, families: 0, base: 0, variant: 0, misconception: 0, paperOnly: 0 }
       }
     };
     all.forEach(function (t) {
       const row = stats.byLevel[t.level];
       if (!row) return;
+      const fam = getTemplateFamily(t);
       row.total++;
       stats.total++;
+      if (fam && !totalFamSet[fam]) {
+        totalFamSet[fam] = true;
+        stats.families++;
+      }
+      if (fam && !lvlFamSets[t.level][fam]) {
+        lvlFamSets[t.level][fam] = true;
+        row.families++;
+      }
       if (t.variant) {
         row.variant++;
         stats.variantTotal++;
@@ -216,6 +232,10 @@
       if (t.misconception) {
         row.misconception++;
         stats.miscTotal++;
+      }
+      if (isPaperOnlyTemplate(t)) {
+        row.paperOnly++;
+        stats.paperOnlyTotal++;
       }
     });
     return stats;
@@ -294,13 +314,41 @@
     return 'half';
   }
 
-  function packQuestionsForLayout(questions) {
+  function getLayoutGroupKey(q) {
+    if (!q) return '';
+    if (q._reviewTag) return 'review';
+    if (q.kind === 'calc' || q.isPureDrill) return 'calc';
+    if (q.kind === 'principle' || q.isPrincipleDrill) return 'principle';
+    return 'unit::' + String(q.unitId || '') + '::' + String(q.lessonId || '');
+  }
+
+  function packQuestionsForLayout(questions, opts) {
+    const preserveGroups = !!(opts && opts.preserveLessonGroups);
     const out = [];
     let pendingHalf = null;
     let deferredFulls = [];
+    let curGroupKey = null;
+
+    function flushPending() {
+      if (pendingHalf) {
+        out.push(pendingHalf);
+        pendingHalf = null;
+      }
+      if (deferredFulls.length) {
+        deferredFulls.forEach(function (fq) { out.push(fq); });
+        deferredFulls = [];
+      }
+    }
 
     (questions || []).forEach(function (q) {
       q.layoutWidth = resolvePrintWidth(q);
+      if (preserveGroups) {
+        const gk = getLayoutGroupKey(q);
+        if (curGroupKey !== null && gk !== curGroupKey) {
+          flushPending();
+        }
+        curGroupKey = gk;
+      }
       if (q.layoutWidth === 'full') {
         if (pendingHalf) {
           deferredFulls.push(q);
@@ -322,11 +370,15 @@
       }
     });
 
-    if (deferredFulls.length) {
-      deferredFulls.forEach(function (fq) { out.push(fq); });
-    }
-    if (pendingHalf) {
-      out.push(pendingHalf);
+    if (preserveGroups) {
+      flushPending();
+    } else {
+      if (deferredFulls.length) {
+        deferredFulls.forEach(function (fq) { out.push(fq); });
+      }
+      if (pendingHalf) {
+        out.push(pendingHalf);
+      }
     }
     out.forEach(function (q, idx) { q.num = idx + 1; });
     return out;
@@ -365,19 +417,66 @@
     return lastQ;
   }
 
-  function resolveLessonCtxForTemplate(tpl, rng, unitLessonMap, fallbackLessonId) {
+  function pickLeastUsedLesson(candidates, rng, usedLessons) {
+    if (!candidates || !candidates.length) return '';
+    if (!usedLessons || candidates.length === 1) return rng.pick(candidates);
+    const shuffled = rng.shuffle(candidates.slice());
+    let best = shuffled[0];
+    let bestCnt = usedLessons[best] || 0;
+    for (let i = 1; i < shuffled.length; i++) {
+      const c = usedLessons[shuffled[i]] || 0;
+      if (c < bestCnt) {
+        best = shuffled[i];
+        bestCnt = c;
+      }
+    }
+    return best;
+  }
+
+  function resolveLessonCtxForTemplate(tpl, rng, unitLessonMap, fallbackLessonId, usedLessons) {
     const allowed = unitLessonMap && unitLessonMap[tpl.unitId];
     if (allowed && allowed.length) {
       if (tpl.lessonIds && tpl.lessonIds.length) {
         const intersect = tpl.lessonIds.filter(function (id) { return allowed.indexOf(id) !== -1; });
-        if (intersect.length) return { lessonId: rng.pick(intersect) };
+        if (intersect.length) return { lessonId: pickLeastUsedLesson(intersect, rng, usedLessons) };
       }
       if (tpl.lessonId && allowed.indexOf(tpl.lessonId) !== -1) {
         return { lessonId: tpl.lessonId };
       }
-      return { lessonId: rng.pick(allowed) };
+      return { lessonId: pickLeastUsedLesson(allowed, rng, usedLessons) };
     }
     return { lessonId: fallbackLessonId || '' };
+  }
+
+  function sortQuestionsByLessonOrder(questions, unitIds, unitLessonMap) {
+    const unitRank = {};
+    (unitIds || []).forEach(function (id, idx) { unitRank[id] = idx; });
+    const lessonRank = {};
+    (unitIds || []).forEach(function (uid) {
+      const u = MathBank.curriculum && typeof MathBank.curriculum.getUnit === 'function'
+        ? MathBank.curriculum.getUnit(uid)
+        : null;
+      if (u && Array.isArray(u.lessons)) {
+        u.lessons.forEach(function (l, idx) {
+          lessonRank[l.id] = idx;
+        });
+      }
+      const picked = unitLessonMap && unitLessonMap[uid];
+      if (Array.isArray(picked)) {
+        picked.forEach(function (lid, idx) {
+          if (lessonRank[lid] == null) lessonRank[lid] = idx;
+        });
+      }
+    });
+    return (questions || []).slice().sort(function (a, b) {
+      const ua = unitRank[a.unitId] != null ? unitRank[a.unitId] : 999;
+      const ub = unitRank[b.unitId] != null ? unitRank[b.unitId] : 999;
+      if (ua !== ub) return ua - ub;
+      const la = lessonRank[a.lessonId] != null ? lessonRank[a.lessonId] : 999;
+      const lb = lessonRank[b.lessonId] != null ? lessonRank[b.lessonId] : 999;
+      if (la !== lb) return la - lb;
+      return (a.level || 1) - (b.level || 1);
+    });
   }
 
   function selectBestCandidateFromList(list, rng, state) {
@@ -461,7 +560,7 @@
           forbidPaperNow: paperRef.count >= paperRef.max
         });
         if (!tpl) break;
-        const ctx = resolveLessonCtxForTemplate(tpl, rng, unitLessonMap, fallbackLessonId);
+        const ctx = resolveLessonCtxForTemplate(tpl, rng, unitLessonMap, fallbackLessonId, usedLessons);
         const q = instantiateFromTemplate(tpl, rng, usedFps, 28, ctx);
         if (q) {
           recordPick(tpl, q);
@@ -490,7 +589,7 @@
         forbidPaperNow: paperRef.count >= paperRef.max
       });
       if (!tpl) continue;
-      const ctx = resolveLessonCtxForTemplate(tpl, rng, unitLessonMap, fallbackLessonId);
+      const ctx = resolveLessonCtxForTemplate(tpl, rng, unitLessonMap, fallbackLessonId, usedLessons);
       const q = instantiateFromTemplate(tpl, rng, usedFps, 28, ctx);
       if (q) {
         recordPick(tpl, q);
@@ -615,24 +714,19 @@
       }
     });
 
-    if (arrangeMode === 'zigzag' && questions.length > 1) {
+    const groupByLesson = !!opts.groupByLesson;
+    if (groupByLesson && questions.length > 1) {
+      questions = sortQuestionsByLessonOrder(questions, unitIds, unitLessonMap);
+    } else if (arrangeMode === 'zigzag' && questions.length > 1) {
       questions = arrangeZigzag(questions, rng);
     } else if (orderMode === 'mixed' && questions.length > 1) {
       questions = rng.shuffle(questions);
     } else if (orderMode === 'unit' && questions.length > 1) {
-      const unitRank = {};
-      unitIds.forEach(function (id, idx) { unitRank[id] = idx; });
-      questions.sort(function (a, b) {
-        const ua = unitRank[a.unitId] != null ? unitRank[a.unitId] : 999;
-        const ub = unitRank[b.unitId] != null ? unitRank[b.unitId] : 999;
-        if (ua !== ub) return ua - ub;
-        if (a.lessonId !== b.lessonId) return String(a.lessonId || '').localeCompare(String(b.lessonId || ''));
-        return (a.level || 1) - (b.level || 1);
-      });
+      questions = sortQuestionsByLessonOrder(questions, unitIds, unitLessonMap);
     }
 
     if (!isDrill) {
-      questions = packQuestionsForLayout(questions);
+      questions = packQuestionsForLayout(questions, { preserveLessonGroups: groupByLesson });
     } else {
       questions.forEach(function (q, idx) { q.num = idx + 1; });
     }
@@ -1582,14 +1676,26 @@
 
     const unitCfg = opts.unit || null;
     let usedUnitIds = [];
+    let resolvedUnitLessonMap = null;
+    let selectedLessonCount = 0;
+    let useLessonConceptSections = false;
     if (unitCfg && Array.isArray(unitCfg.unitIds) && unitCfg.unitIds.length) {
       usedUnitIds = unitCfg.unitIds.slice();
+      resolvedUnitLessonMap = normalizeUnitLessonMap(usedUnitIds, unitCfg.lessonIds || null, unitCfg.unitLessonMap || null);
+      if (resolvedUnitLessonMap) {
+        Object.keys(resolvedUnitLessonMap).forEach(function (uid) {
+          selectedLessonCount += (resolvedUnitLessonMap[uid] || []).length;
+        });
+      }
+      const hasCalcBlock = !!(calcCfg && Number(calcCfg.count) > 0) || !!(pCfg && Number(pCfg.count) > 0);
+      useLessonConceptSections = !!(opts.includeConcept && !hasCalcBlock && selectedLessonCount >= 2);
+      const wantGroupByLesson = !!(unitCfg.groupByLesson || useLessonConceptSections);
       const unitSet = unitCfg.patternCounts
         ? buildPatternSet({
             grade: grade,
             seed: seed + '-U',
             unitIds: usedUnitIds,
-            unitLessonMap: unitCfg.unitLessonMap || null,
+            unitLessonMap: resolvedUnitLessonMap,
             patternCounts: unitCfg.patternCounts,
             arrangeMode: unitCfg.arrangeMode || 'warmup',
             balanceUnits: unitCfg.balanceUnits !== false,
@@ -1601,7 +1707,7 @@
             grade: grade,
             seed: seed + '-U',
             unitIds: usedUnitIds,
-            unitLessonMap: unitCfg.unitLessonMap || null,
+            unitLessonMap: resolvedUnitLessonMap,
             counts: unitCfg.counts || { 1: 2, 2: 2, 3: 1, 4: 0 },
             stageMode: unitCfg.stageMode || '',
             miscRatio: unitCfg.miscRatio,
@@ -1610,6 +1716,7 @@
             sourceMode: unitCfg.sourceMode || 'all',
             orderMode: unitCfg.orderMode || 'level',
             arrangeMode: unitCfg.arrangeMode || '',
+            groupByLesson: wantGroupByLesson,
             balanceUnits: unitCfg.balanceUnits !== false,
             showUnitBadge: unitCfg.showUnitBadge !== false,
             includeConcept: false,
@@ -1669,7 +1776,9 @@
     }
 
     const hasOnlyPureDrill = blocks.length > 0 && blocks.every(function (q) { return q.isPureDrill && !q._reviewTag; });
-    const finalQs = hasOnlyPureDrill ? blocks : packQuestionsForLayout(blocks);
+    const finalQs = hasOnlyPureDrill
+      ? blocks
+      : packQuestionsForLayout(blocks, { preserveLessonGroups: useLessonConceptSections || !!(unitCfg && unitCfg.groupByLesson) });
     finalQs.forEach(function (q, idx) { q.num = idx + 1; });
 
     const counts = { 1: 0, 2: 0, 3: 0, 4: 0 };
@@ -1686,6 +1795,10 @@
     if (unitN) summaryParts.push('단원 ' + unitN);
     if (wrongN) summaryParts.push('복습 ' + wrongN);
 
+    const resolvedSingleUnitLessons = (usedUnitIds.length === 1 && resolvedUnitLessonMap && Array.isArray(resolvedUnitLessonMap[usedUnitIds[0]]) && resolvedUnitLessonMap[usedUnitIds[0]].length)
+      ? resolvedUnitLessonMap[usedUnitIds[0]].slice()
+      : null;
+
     return {
       seed: seed,
       grade: grade,
@@ -1694,12 +1807,15 @@
       ribbonLabel: opts.ribbonLabel || (hasOnlyPureDrill ? ('초등 ' + grade + '학년 연산 드릴') : ('초등 ' + grade + '학년 통합 학습지')),
       subtitle: opts.subtitle || ((summaryParts.length ? summaryParts.join(' · ') : '문항 없음') + ' (총 ' + finalQs.length + '문항)'),
       unitIds: usedUnitIds,
+      lessonIds: resolvedSingleUnitLessons,
+      unitLessonMap: resolvedUnitLessonMap,
+      lessonConceptSections: useLessonConceptSections && unitN > 0,
       counts: counts,
       isPureDrill: hasOnlyPureDrill,
       isMixedSheet: !hasOnlyPureDrill && calcN > 0 && (unitN > 0 || wrongN > 0),
       showUnitBadge: opts.showUnitBadge !== false,
       layout: hasOnlyPureDrill ? 'drill' : 'workbook',
-      includeConcept: !!opts.includeConcept && usedUnitIds.length === 1 && !calcN,
+      includeConcept: !!opts.includeConcept && unitN > 0 && !calcN && (usedUnitIds.length === 1 || useLessonConceptSections),
       questions: finalQs
     };
   }

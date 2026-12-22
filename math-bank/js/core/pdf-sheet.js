@@ -84,30 +84,67 @@
     return esc(raw).replace(/\[([^\]]+)\]/g, '<span class="pdex-val">$1</span>');
   }
 
+  function buildSingleLessonConceptHTML(unit, lesson, theme, opts) {
+    if (!lesson || !lesson.concept) return '';
+    opts = opts || {};
+    const t = (unit && unit.theme) || theme || { main: '#2563EB', dark: '#1D4ED8', soft: '#EFF6FF', border: '#93C5FD' };
+    const orderNum = lesson.order ? (lesson.order + '차시') : '';
+    const unitPrefix = opts.showUnitPrefix && unit ? (unit.shortTitle + ' · ') : '';
+    const titlePrefix = orderNum ? (unitPrefix + orderNum + ' 핵심 개념 · ') : (unitPrefix + '오늘의 핵심 개념 · ');
+    const cls = opts.inline ? 'p-concept-box is-inline-lesson' : 'p-concept-box';
+    return (
+      '<div class="' + cls + '" style="--t-main:' + t.main + ';--t-soft:' + t.soft + ';--t-dark:' + t.dark + ';--t-border:' + t.border + ';">' +
+      '<div class="p-concept-left">' +
+      '<div class="p-concept-tag">💡 ' + esc(titlePrefix + lesson.title) + '</div>' +
+      '<ul class="p-concept-list">' +
+      (lesson.concept.bullets || []).map(function (b) { return '<li>' + b + '</li>'; }).join('') +
+      '</ul>' +
+      '</div>' +
+      '<div class="p-concept-ex">' +
+      '<div class="p-ex-badge">예시 따라보기</div>' +
+      '<div class="p-ex-q">' + (lesson.concept.exampleQ || '') + '</div>' +
+      '<div class="p-ex-step">➜ ' + ((lesson.concept.exampleSteps || []).join(' ')) + '</div>' +
+      '<div class="p-ex-ans">답: <b>' + esc(lesson.concept.exampleA || '') + '</b></div>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  function countRoundSelectedLessons(roundSet) {
+    if (!roundSet) return 0;
+    if (roundSet.unitLessonMap && typeof roundSet.unitLessonMap === 'object') {
+      let total = 0;
+      Object.keys(roundSet.unitLessonMap).forEach(function (uid) {
+        const arr = roundSet.unitLessonMap[uid];
+        if (Array.isArray(arr)) total += arr.length;
+      });
+      if (total > 0) return total;
+    }
+    if (Array.isArray(roundSet.lessonIds)) return roundSet.lessonIds.length;
+    return 0;
+  }
+
+  function shouldUseInlineLessonConcepts(roundSet, prefs) {
+    if (!prefs || !prefs.includeConcept || !roundSet || !roundSet.includeConcept) return false;
+    if (roundSet.lessonConceptSections) return true;
+    return countRoundSelectedLessons(roundSet) >= 2;
+  }
+
   function buildConceptCardHTML(roundSet, theme) {
-    if (!roundSet.includeConcept || !roundSet.unitIds || roundSet.unitIds.length !== 1) return '';
+    if (!roundSet || !roundSet.includeConcept) return '';
+    if (roundSet.lessonConceptSections || countRoundSelectedLessons(roundSet) >= 2) return '';
+    if (!roundSet.unitIds || roundSet.unitIds.length !== 1) return '';
     const unit = MathBank.curriculum.getUnit(roundSet.unitIds[0]);
     if (!unit) return '';
 
-    if (roundSet.lessonIds && roundSet.lessonIds.length === 1) {
-      const lesson = MathBank.curriculum.getLesson(unit.id, roundSet.lessonIds[0]);
+    const pickedList = (Array.isArray(roundSet.lessonIds) && roundSet.lessonIds.length)
+      ? roundSet.lessonIds
+      : (roundSet.unitLessonMap && Array.isArray(roundSet.unitLessonMap[unit.id]) ? roundSet.unitLessonMap[unit.id] : []);
+
+    if (pickedList.length === 1) {
+      const lesson = MathBank.curriculum.getLesson(unit.id, pickedList[0]);
       if (lesson && lesson.concept) {
-        return (
-          '<div class="p-concept-box" style="--t-main:' + theme.main + ';--t-soft:' + theme.soft + ';--t-dark:' + theme.dark + ';--t-border:' + theme.border + ';">' +
-          '<div class="p-concept-left">' +
-          '<div class="p-concept-tag">💡 오늘의 핵심 개념 · ' + esc(lesson.title) + '</div>' +
-          '<ul class="p-concept-list">' +
-          lesson.concept.bullets.map(function (b) { return '<li>' + b + '</li>'; }).join('') +
-          '</ul>' +
-          '</div>' +
-          '<div class="p-concept-ex">' +
-          '<div class="p-ex-badge">예시 따라보기</div>' +
-          '<div class="p-ex-q">' + lesson.concept.exampleQ + '</div>' +
-          '<div class="p-ex-step">➜ ' + lesson.concept.exampleSteps.join(' ') + '</div>' +
-          '<div class="p-ex-ans">답: <b>' + esc(lesson.concept.exampleA) + '</b></div>' +
-          '</div>' +
-          '</div>'
-        );
+        return buildSingleLessonConceptHTML(unit, lesson, theme, { inline: false, showUnitPrefix: false });
       }
     }
 
@@ -434,15 +471,48 @@
     );
   }
 
-  function buildWorkbookRows(questions) {
+  function buildWorkbookRows(questions, rowOpts) {
+    rowOpts = rowOpts || {};
+    const inlineLessonConcepts = !!rowOpts.inlineLessonConcepts;
+    const multiUnits = !!(rowOpts.roundSet && Array.isArray(rowOpts.roundSet.unitIds) && rowOpts.roundSet.unitIds.length > 1);
+    const theme = rowOpts.theme || null;
+
     const rows = [];
     let pendingHalf = null;
+    let lastLessonKey = null;
+    const insertedConceptKeys = {};
+
+    function flushHalf() {
+      if (pendingHalf) {
+        rows.push({ items: [pendingHalf], full: false });
+        pendingHalf = null;
+      }
+    }
+
     (questions || []).forEach(function (q) {
-      if (q.layoutWidth === 'full') {
-        if (pendingHalf) {
-          rows.push({ items: [pendingHalf], full: false });
-          pendingHalf = null;
+      if (inlineLessonConcepts) {
+        const isUnitQ = !q._reviewTag && !q.isPureDrill && !q.isPrincipleDrill && q.kind !== 'calc' && q.kind !== 'principle';
+        const lk = (isUnitQ && q.unitId && q.lessonId) ? (q.unitId + '::' + q.lessonId) : '__other__';
+        if (lastLessonKey !== null && lk !== lastLessonKey) {
+          flushHalf();
         }
+        if (isUnitQ && q.unitId && q.lessonId && lk !== lastLessonKey && !insertedConceptKeys[lk] && MathBank.curriculum) {
+          const uObj = MathBank.curriculum.getUnit(q.unitId);
+          const lObj = MathBank.curriculum.getLesson(q.unitId, q.lessonId);
+          const cHtml = (uObj && lObj && lObj.concept)
+            ? buildSingleLessonConceptHTML(uObj, lObj, theme, { inline: true, showUnitPrefix: multiUnits })
+            : '';
+          if (cHtml) {
+            flushHalf();
+            rows.push({ isConcept: true, full: true, items: [], html: cHtml });
+            insertedConceptKeys[lk] = true;
+          }
+        }
+        lastLessonKey = lk;
+      }
+
+      if (q.layoutWidth === 'full') {
+        flushHalf();
         rows.push({ items: [q], full: true });
       } else {
         if (!pendingHalf) {
@@ -453,11 +523,14 @@
         }
       }
     });
-    if (pendingHalf) rows.push({ items: [pendingHalf], full: false });
+    flushHalf();
     return rows;
   }
 
   function renderRowHTML(r, prefs) {
+    if (r.isConcept) {
+      return '<div class="p-row full is-concept-row">' + (r.html || '') + '</div>';
+    }
     if (r.full) {
       return '<div class="p-row full">' + renderQuestionCard(r.items[0], prefs) + '</div>';
     }
@@ -523,7 +596,12 @@
     rows.forEach(function (row, idx) {
       const rh = rowHeights[idx];
       const addH = cur.length > 0 ? (rowGapPx + rh) : rh;
-      if (cur.length > 0 && used + addH > budget) {
+      const nextH = (row.isConcept && idx + 1 < rowHeights.length) ? (rowGapPx + rowHeights[idx + 1]) : 0;
+      const needBreak = cur.length > 0 && (
+        (used + addH > budget) ||
+        (row.isConcept && nextH > 0 && (used + addH + nextH > budget))
+      );
+      if (needBreak) {
         pages.push({ rows: cur, usedPx: used, budgetPx: budget });
         cur = [row];
         used = rh;
@@ -827,8 +905,9 @@
       return renderDrillPages(roundSet, profile, theme, totalRounds, prefs);
     }
 
+    const inlineLessonConcepts = shouldUseInlineLessonConcepts(roundSet, prefs);
     const headerHTML = buildHeaderHTML(roundSet, profile, theme, totalRounds);
-    const conceptHTML = prefs.includeConcept ? buildConceptCardHTML(roundSet, theme) : '';
+    const conceptHTML = (!inlineLessonConcepts && prefs.includeConcept) ? buildConceptCardHTML(roundSet, theme) : '';
     const subheadSample = '<div class="p-subhead"><span>' + esc(roundSet.title) + ' · ' + roundSet.roundNo + '회차</span><span>코드 ' + esc(roundSet.seed) + '</span></div>';
     const footerSample = '<footer class="p-footer"><span>코드 ' + esc(roundSet.seed) + '</span><span>- 1 / 1 -</span><span>' + esc(roundSet.title) + '</span></footer>';
 
@@ -840,14 +919,23 @@
     const indexedQs = (roundSet.questions || []).map(function (q, idx) {
       return Object.assign({}, q, { _qIdx: idx });
     });
-    const rows = buildWorkbookRows(indexedQs);
+    const rows = buildWorkbookRows(indexedQs, {
+      inlineLessonConcepts: inlineLessonConcepts,
+      roundSet: roundSet,
+      theme: theme
+    });
     const pages = paginateWorkbookRowsDOM(rows, headerHTML, conceptHTML, subheadSample, footerSample, rowPrefs, theme);
 
     return pages.map(function (pageObj, pIdx) {
       const pageRows = pageObj.rows || [];
-      const firstQ = pageRows[0] && pageRows[0].items[0];
-      const lastRow = pageRows[pageRows.length - 1];
-      const lastQ = lastRow && lastRow.items[lastRow.items.length - 1];
+      let firstQ = null;
+      let lastQ = null;
+      pageRows.forEach(function (r) {
+        if (r && Array.isArray(r.items) && r.items.length) {
+          if (!firstQ) firstQ = r.items[0];
+          lastQ = r.items[r.items.length - 1];
+        }
+      });
       const rangeLabel = firstQ && lastQ ? (firstQ.num + '~' + lastQ.num + '번') : '';
       const bodyHTML = pageRows.map(function (r) { return renderRowHTML(r, rowPrefs); }).join('');
       const fillRatio = pageObj.budgetPx > 0 ? (pageObj.usedPx / pageObj.budgetPx) : 0;

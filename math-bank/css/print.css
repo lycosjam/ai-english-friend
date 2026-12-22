@@ -1072,6 +1072,20 @@
   color: #047857;
   line-height: 1.4;
 }
+/* ---------- 복수 차시 인라인 개념박스 행 ---------- */
+.p-row.is-concept-row {
+  display: block;
+  margin-top: 1.4mm;
+  margin-bottom: 1.2mm;
+}
+
+.p-row.is-concept-row:first-child {
+  margin-top: 0;
+}
+
+.p-concept-box.is-inline-lesson {
+  margin-bottom: 0;
+}
 
 @media print {
   html, body {

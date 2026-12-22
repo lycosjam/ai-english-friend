@@ -309,8 +309,21 @@
     };
   }
 
-  function buildConceptHTML(session) {
-    if (!session.includeConcept || !session.unitIds || session.unitIds.length !== 1 || !MathBank.curriculum) return '';
+  function buildConceptHTML(session, currentQ) {
+    if (!session || !session.includeConcept || !MathBank.curriculum) return '';
+    if (currentQ && currentQ.unitId && currentQ.lessonId && typeof MathBank.curriculum.getLesson === 'function') {
+      const qLesson = MathBank.curriculum.getLesson(currentQ.unitId, currentQ.lessonId);
+      if (qLesson && qLesson.concept) {
+        const orderLbl = qLesson.order ? (qLesson.order + '차시 핵심 개념 · ') : '핵심 개념 · ';
+        return (
+          '<div class="ia-concept-box">' +
+            '<b>💡 ' + esc(orderLbl + qLesson.title) + '</b>' +
+            '<ul>' + (qLesson.concept.bullets || []).map(function (b) { return '<li>' + b + '</li>'; }).join('') + '</ul>' +
+          '</div>'
+        );
+      }
+    }
+    if (!session.unitIds || session.unitIds.length !== 1) return '';
     const unit = MathBank.curriculum.getUnit(session.unitIds[0]);
     if (!unit) return '';
     const pickedLessons = session.unitLessonMap && session.unitLessonMap[unit.id];
@@ -817,7 +830,7 @@
           '</button></div>'
         : '';
 
-      const conceptHTML = buildConceptHTML(session);
+      const conceptHTML = buildConceptHTML(session, q);
       const hints = (Array.isArray(q.hints) ? q.hints.filter(Boolean) : []).slice(0, 2);
       const unitObj = (q.unitId && MathBank.curriculum && MathBank.curriculum.getUnit)
         ? MathBank.curriculum.getUnit(q.unitId)
