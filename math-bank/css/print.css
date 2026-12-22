@@ -939,6 +939,39 @@
 .a4-sheet .pq-card:not(.span-full) .vis-info-table { font-size: 8.4pt; }
 .a4-sheet .pq-card:not(.span-full) .vis-info-table th,
 .a4-sheet .pq-card:not(.span-full) .vis-info-table td { padding: 2.5px 2px; }
+.a4-sheet .pq-card:not(.span-full) .vis-dt-table { font-size: 8.2pt; }
+.a4-sheet .pq-card:not(.span-full) .vis-dt-table th,
+.a4-sheet .pq-card:not(.span-full) .vis-dt-table td { padding: 2.5px 2px; }
+.a4-sheet .pq-card:not(.span-full) .vis-dotgraph { max-width: 100%; max-height: 36mm; width: auto; height: auto; }
+.a4-sheet .pq-card:not(.span-full) .vis-skip-train { gap: 3px; padding: 3px 0; }
+.a4-sheet .pq-card:not(.span-full) .skip-node { min-width: 36px; padding: 3px 5px; font-size: 9.5pt; border-radius: 7px; }
+.a4-sheet .pq-card:not(.span-full) .skip-arrow { font-size: 8.5pt; }
+.a4-sheet .pq-card:not(.span-full) .vis-shape-gallery { gap: 5px; padding: 3px 0; }
+.a4-sheet .pq-card:not(.span-full) .sg-card { width: 64px; height: 64px; border-radius: 9px; }
+.a4-sheet .pq-card:not(.span-full) .sg-svg { width: 50px; height: 50px; }
+.a4-sheet .pq-card:not(.span-full) .sg-lbl { font-size: 8.5pt; top: 2px; left: 4px; }
+.a4-sheet .pq-card:not(.span-full) .vis-classify-box { padding: 5px 6px; }
+.a4-sheet .pq-card:not(.span-full) .vis-classify-grid { gap: 4px; }
+.a4-sheet .pq-card:not(.span-full) .cls-card { width: 32px; height: 32px; border-radius: 7px; }
+.a4-sheet .pq-card:not(.span-full) .vis-survey-box { padding: 4px 6px; }
+.a4-sheet .pq-card:not(.span-full) .vis-survey-chips { gap: 3px; }
+.a4-sheet .pq-card:not(.span-full) .survey-chip { padding: 1.5px 6px; font-size: 8pt; }
+.a4-sheet .pq-card:not(.span-full) .vv-shop-grid { grid-template-columns: repeat(auto-fit, minmax(66px, 1fr)); gap: 4px; }
+.a4-sheet .pq-card:not(.span-full) .vv-shop-card { padding: 4px 3px; gap: 2px; }
+.a4-sheet .pq-card:not(.span-full) .vv-shop-name,
+.a4-sheet .pq-card:not(.span-full) .vv-shop-price { font-size: 8.4pt; }
+.a4-sheet .pq-card:not(.span-full) .vv-rerr-svg,
+.a4-sheet .pq-card:not(.span-full) .vv-cbar-svg,
+.a4-sheet .pq-card:not(.span-full) .vv-path-svg,
+.a4-sheet .pq-card:not(.span-full) .vv-lineup-svg,
+.a4-sheet .pq-card:not(.span-full) .vis-clipm { max-height: 26mm; width: auto; max-width: 100%; }
+.a4-sheet .pq-card:not(.span-full) .vv-comp { gap: 4px; }
+.a4-sheet .pq-card:not(.span-full) .vv-comp-card { padding: 4px 5px; gap: 3px; }
+.a4-sheet .pq-card:not(.span-full) .vv-comp-lbl { font-size: 8pt; padding: 1px 5px; }
+.a4-sheet .pq-card:not(.span-full) .vv-comp-card .vis-ruler { max-height: 17mm; }
+.a4-sheet .pq-card:not(.span-full) .vv-comp-card .vv-rerr-svg { max-height: 19mm; }
+.a4-sheet .pq-card:not(.span-full) .vv-comp-card .vis-clipm { max-height: 16mm; }
+.a4-sheet .pq-card:not(.span-full) .vv-comp-card .vis-dotgraph { max-height: 25mm; }
 
 /* =========================================================
    실제 인쇄 (@media print)

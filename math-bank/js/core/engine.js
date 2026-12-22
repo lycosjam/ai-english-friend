@@ -147,15 +147,16 @@
     return stats;
   }
 
-  /* 데이터 밀도에 따라 대형 도판만 1단(full), 컴팩트한 도판은 2단(half)으로 자동 판정 */
+  /* 데이터 밀도에 따라 초대형 도판만 1단(full), 나머지는 2단(half) 스마트 반폭 기본화 */
   function resolvePrintWidth(q) {
     if (q && q.isPrincipleDrill) return 'full';
     const v = q && q.visual;
     if (!v || !v.type) return 'half';
-    if (v.fullWidth === true || v.printWidth === 'full' || v.wide === true) return 'full';
+    if (v.printWidth === 'full') return 'full';
     if (v.fullWidth === false || v.printWidth === 'half' || v.compact === true) return 'half';
     const t = v.type;
 
+    if (t === 'hundred-chart') return 'full';
     if (t === 'number-line') {
       const ticks = Array.isArray(v.ticks) ? v.ticks : [];
       const jumps = Array.isArray(v.jumps) ? v.jumps : [];
@@ -163,127 +164,56 @@
         const txt = String(typeof tk === 'object' && tk ? (tk.label != null ? tk.label : (tk.value != null ? tk.value : '')) : (tk != null ? tk : ''));
         return Math.max(mx, txt.length);
       }, 0);
-      const maxJumpLabelLen = jumps.reduce(function (mx, j) {
-        const txt = (j && j.label != null) ? String(j.label) : '';
-        return Math.max(mx, txt.length);
-      }, 0);
-      return (ticks.length <= 6 && maxLabelLen <= 4 && jumps.length <= 2 && maxJumpLabelLen <= 4) ? 'half' : 'full';
+      return (ticks.length >= 9 || maxLabelLen >= 7 || jumps.length >= 5) ? 'full' : 'half';
     }
     if (t === 'skip-train') {
       const items = Array.isArray(v.items) ? v.items : [];
-      if (items.length >= 5) return 'full';
+      return items.length >= 8 ? 'full' : 'half';
     }
-    if (t === 'base10-3digit') {
-      const bh = Number(v.h || 0);
-      const bt = Number(v.t || 0);
-      const bo = Number(v.o || 0);
-      const bTotal = bh + bt + bo;
-      if (bTotal >= 12 || (bh >= 1 && bt >= 1 && bo >= 1 && bTotal >= 10)) return 'full';
+    if (t === 'data-table') {
+      const colsCnt = Array.isArray(v.cols)
+        ? v.cols.length
+        : (Array.isArray(v.headers) ? v.headers.length : (Array.isArray(v.items) ? v.items.length : 0));
+      return colsCnt >= 6 ? 'full' : 'half';
     }
-    if (t === 'clue-box') {
-      const lines = Array.isArray(v.clues)
-        ? v.clues
-        : Array.isArray(v.lines)
-          ? v.lines
-          : (typeof v.html === 'string' && v.html.trim()
-            ? v.html.split(/<br\s*\/?>/i).filter(function (s) { return s.trim().length > 0; })
-            : []);
-      const maxClueLen = lines.reduce(function (mx, s) {
-        const plain = String(s == null ? '' : s).replace(/<[^>]+>/g, '').trim();
-        return Math.max(mx, plain.length);
-      }, 0);
-      if (lines.length >= 3 && maxClueLen >= 22) return 'full';
+    if (t === 'dot-graph') {
+      const catCnt = Array.isArray(v.categories)
+        ? v.categories.length
+        : (Array.isArray(v.items) ? v.items.length : 0);
+      return catCnt >= 6 ? 'full' : 'half';
     }
-    if (t === 'cube-stack-pos') {
-      const g = Array.isArray(v.grid) ? v.grid : [];
-      const cols = (g[0] && g[0].length) || 0;
-      if (cols >= 3) return 'full';
-    }
-    if (t === 'geoboard-dots' && Number(v.cols || 5) >= 6) return 'full';
-    if (t === 'interval-line') {
-      const cnt = v.count != null ? Number(v.count) : (v.ticks || v.items || []).length;
-      return cnt <= 5 ? 'half' : 'full';
-    }
-    if (t === 'tape-part-whole' || t === 'ten-make-bridge') {
-      const rawLabels = [v.total, v.wholeLabel, v.partA, v.partB].concat(Array.isArray(v.parts) ? v.parts : []);
-      const maxLen = rawLabels.reduce(function (mx, x) {
-        return Math.max(mx, String(x != null ? x : '').length);
-      }, 0);
-      return maxLen <= 6 ? 'half' : 'full';
-    }
-    if (t === 'compare-bar') {
-      const bars = v.bars || v.items || [];
-      return bars.length <= 2 ? 'half' : 'full';
-    }
-    if (t === 'tape-overlap') {
-      return v.mode === 'overlap3' ? 'full' : 'half';
+    if (t === 'info-table') {
+      return (Array.isArray(v.headers) && v.headers.length >= 6) ? 'full' : 'half';
     }
     if (t === 'ruler-measure') {
       const minV = v.minVal != null ? Number(v.minVal) : 0;
       const maxV = v.maxVal != null ? Number(v.maxVal) : 12;
       const stepV = Number(v.step) || 1;
       const tickCnt = Math.round(Math.max(1, maxV - minV) / stepV);
-      return tickCnt <= 12 ? 'half' : 'full';
-    }
-    if (t === 'time-line') {
-      const nodes = Array.isArray(v.nodes) ? v.nodes : [];
-      return nodes.length <= 4 ? 'half' : 'full';
-    }
-    if (
-      t === 'ruler-error' ||
-      t === 'clip-measure' ||
-      t === 'classify-board' ||
-      t === 'survey-cards' ||
-      t === 'path-distance' ||
-      t === 'lineup-diagram'
-    ) {
-      return 'full';
+      return tickCnt >= 21 ? 'full' : 'half';
     }
     if (t === 'composite-pair') {
       const items = Array.isArray(v.items) ? v.items : [];
-      if (v.layout !== 'col') return 'full';
-      const hasWideChild = items.some(function (it) {
+      if (items.length >= 3) return 'full';
+      const hasUltraWide = items.some(function (it) {
         const cv = it && it.visual;
         if (!cv || !cv.type) return false;
-        return [
-          'data-table', 'dot-graph', 'ruler-error', 'ruler-measure',
-          'clip-measure', 'classify-board', 'survey-cards',
-          'base10-3digit', 'base10-4digit', 'path-distance', 'lineup-diagram'
-        ].indexOf(cv.type) !== -1;
+        if (cv.type === 'hundred-chart') return true;
+        if (cv.type === 'data-table' && Array.isArray(cv.cols) && cv.cols.length >= 6) return true;
+        if (cv.type === 'info-table' && Array.isArray(cv.headers) && cv.headers.length >= 6) return true;
+        return false;
       });
-      return hasWideChild ? 'full' : 'half';
+      return hasUltraWide ? 'full' : 'half';
     }
-    if (t === 'shape-gallery' && Array.isArray(v.items) && v.items.length >= 4) return 'full';
-    if (t === 'shop-menu' && Array.isArray(v.items) && v.items.length >= 4) return 'full';
-    if (t === 'clock-diag' && Array.isArray(v.clocks) && v.clocks.length >= 3) return 'full';
-    if (t === 'pattern-strip') {
-      const items = Array.isArray(v.items) ? v.items : [];
-      return items.length <= 10 ? 'half' : 'full';
+    if (t === 'number-strip') {
+      return (Array.isArray(v.cells) && v.cells.length >= 11) ? 'full' : 'half';
     }
-    if (t === 'block-steps') {
-      const steps = Array.isArray(v.steps) ? v.steps : [];
-      return steps.length <= 4 ? 'half' : 'full';
+    if (t === 'ordinal-line') {
+      return (Array.isArray(v.items) && v.items.length >= 11) ? 'full' : 'half';
     }
-    if (t === 'analog-clock' && Array.isArray(v.clocks) && v.clocks.length >= 3) return 'full';
-    if (t === 'data-table') {
-      const colsCnt = Array.isArray(v.cols)
-        ? v.cols.length
-        : (Array.isArray(v.headers) ? v.headers.length : (Array.isArray(v.items) ? v.items.length : 0));
-      return colsCnt >= 4 ? 'full' : 'half';
+    if (t === 'icon-strip') {
+      return (Array.isArray(v.items) && v.items.length >= 13) ? 'full' : 'half';
     }
-    if (t === 'dot-graph') {
-      const catCnt = Array.isArray(v.categories)
-        ? v.categories.length
-        : (Array.isArray(v.items) ? v.items.length : 0);
-      return catCnt >= 4 ? 'full' : 'half';
-    }
-    if (t === 'info-table' && v.headers && v.headers.length >= 5) return 'full';
-    if (t === 'hundred-chart') return 'full';
-    if (t === 'ten-frame' && v.total === 20) return 'full';
-    if (t === 'number-strip' && Array.isArray(v.cells) && v.cells.length >= 7) return 'full';
-    if (t === 'ordinal-line' && Array.isArray(v.items) && v.items.length >= 8) return 'full';
-    if (t === 'icon-strip' && Array.isArray(v.items) && v.items.length >= 9) return 'full';
-    if (t === 'number-pyramid' || t === 'cross-sum-puzzle') return 'half';
     return 'half';
   }
 
