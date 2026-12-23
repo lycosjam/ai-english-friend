@@ -1,19 +1,67 @@
 /* =========================================================
-   grades/g2/variants/2-1-u1-lv34.js · 2학년 1학기 1단원 [세 자리 수] 변형·오개념 Lv.3~4 (5종)
-   - 7차시 체계(l1~l7) lessonIds 정확 동기화
-   - 선행 금지: ×·÷ 기호, 1000 초과 숫자, 세 자리 받아내림 뺄셈 금지
+   grades/g2/variants/2-1-u1-lv34.js · 2학년 1학기 1단원 [세 자리 수] 변형·오개념·PDF전용 Lv.3~4 (9종)
+   - 공용 7종(Lv.3 4 + Lv.4 3) + PDF전용(paperOnly) 2종(Lv.3 수 배열표 색칠 · 크기 비교 서술)
+   - 인과형 오개념 진단(10묶음 받아올림 오류 · 0 맨 앞 카드 함정 · 일의 자리 비교 오류)
+   - 선행 금지: 곱셈·나눗셈 기호, 1000 초과 수 금지
    ========================================================= */
 (function (global) {
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
+
+  function read3D(n) {
+    return (ko && typeof ko.readNumber === 'function') ? ko.readNumber(n) : String(n);
+  }
 
   MathBank.helpers.registerVariants('2-1-u1', [
-    /* ==================== Lv.3 응용변형 (3종) ==================== */
+    /* ==================== Lv.3 응용변형·오개념·PDF전용 (6종) ==================== */
+    {
+      id: 'u21_1_v3_misc_regroup_error',
+      lessonIds: ['2-1-u1-l3', '2-1-u1-l7'],
+      level: 3,
+      family: 'f_regroup_3d',
+      misconception: true,
+      misconceptionCode: 'REGROUP_10S_CONCAT_ERR',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const h = rng.int(2, 6);
+        const t = rng.int(12, 16);
+        const o = rng.int(2, 8);
+        const rightNum = h * 100 + t * 10 + o;
+        const wrongNum = h * 100 + (t - 10) * 10 + o; // 10을 백으로 올리지 않고 버린 대표 오개념
+        const ans = '10이 10개를 100으로 안 올림';
+        return {
+          fp: 'u21_1_v3_mrg_' + h + '_' + t + '_' + o,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
+          prompt: H.withJosa(name, '이/가') + ' 그림의 수 모형을 보고 <b>' + wrongNum + '</b>이라고 잘못 썼습니다. 틀린 까닭으로 알맞은 것은?',
+          visual: { type: 'base10-3digit', h: h, t: t, o: o },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '1 모형 개수를 잘못 셈',
+            '100 모형을 하나 더 셈',
+            '일의 자리에 0을 빼먹음'
+          ]),
+          answer: ans,
+          answerDisplay: ans + ' (바른 수: ' + rightNum + ')',
+          hints: [
+            '10 모형이 ' + t + '개나 있어요. 10 모형 10개는 100 모형 1개로 바꾸어야 해요.',
+            '100 모형이 ' + (h + 1) + '개가 되어 바른 수는 ' + rightNum + '이에요.'
+          ],
+          explanation: '10 모형 ' + t + '개 중 10개를 100 모형 1개로 받아올림하지 않아 ' + wrongNum + '으로 잘못 썼습니다. 바른 수는 ' + rightNum + '입니다.',
+          parentTip: '10이 10개 이상일 때 100으로 바꾸지 않고 일의 자리처럼 떼어 쓰는 대표 오개념을 진단합니다.'
+        };
+      }
+    },
     {
       id: 'u21_1_v3_card_zero_min',
       lessonIds: ['2-1-u1-l6', '2-1-u1-l7'],
       level: 3,
+      family: 'f_card_arrange',
+      misconception: true,
+      misconceptionCode: 'ZERO_LEADING_CARD_3D',
       patternType: 'condition-filter',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
@@ -22,31 +70,68 @@
         const ans = others[0] * 100 + others[1];
         const wrong0 = '0' + others[0] + others[1];
         const wrongNo0 = others[0] * 100 + others[1] * 10 + others[2];
-        const choices = H.buildConceptChoices(rng, String(ans), [wrong0, String(wrongNo0), String(others[0] * 100 + others[1] * 10)]);
+        const wrongSwap = others[0] * 100 + others[1] * 10;
         return {
           fp: 'u21_1_v3_czm_' + others.join(''),
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
-          needsFormulaLine: false,
-          prompt: '수 카드 4장 중 <b>3장</b>을 골라 만들 수 있는 <b>가장 작은 세 자리 수</b>는 얼마인가요?',
-          visual: { type: 'digit-cards', cards: cards },
+          prompt: '수 카드 4장 중 <b>3장</b>을 골라 한 번씩만 사용하여 만들 수 있는 <b>가장 작은 세 자리 수</b>는 얼마인가요?',
+          visual: { type: 'digit-cards', cards: cards.map(String) },
           inputType: 'choice',
-          choices: choices,
+          choices: H.buildConceptChoices(rng, String(ans), [wrong0, String(wrongNo0), String(wrongSwap)]),
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '세 자리 수의 백의 자리에는 0이 올 수 없어요!',
-            '백의 자리에 0 다음으로 작은 숫자 ' + others[0] + '을 놓아요.',
+            '0은 백의 자리에 올 수 없어요! 0을 제외한 가장 작은 숫자 ' + others[0] + '을 백의 자리에 놓으세요.',
             '십의 자리에 0, 일의 자리에 ' + others[1] + '을 놓으면 ' + ans + '이에요.'
           ],
-          explanation: '백의 자리에 ' + others[0] + ', 십의 자리에 0, 일의 자리에 ' + others[1] + '을 놓으면 가장 작은 세 자리 수 ' + ans + '이 됩니다.',
-          parentTip: '0 카드는 백의 자리에 못 오지만, 십의 자리에 넣으면 가장 작은 수를 만들 수 있음을 강조해 주세요.'
+          explanation: '0은 백의 자리에 올 수 없으므로 백의 자리에 ' + others[0] + ', 십의 자리에 0, 일의 자리에 ' + others[1] + '을 놓은 ' + ans + '이 가장 작은 세 자리 수입니다.',
+          parentTip: '‘0을 맨 앞에 놓지 않기’와 ‘남은 카드 중 0을 십의 자리에 넣기’ 두 규칙을 함께 확인해 주세요.'
         };
       }
     },
     {
-      id: 'u21_1_v3_cond_odd_even_3d',
+      id: 'u21_1_v3_compare_method_error',
+      lessonIds: ['2-1-u1-l6'],
+      level: 3,
+      family: 'f_compare_two',
+      misconception: true,
+      misconceptionCode: 'COMPARE_ONES_FIRST_ERR',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const names = H.pickNames(rng, 3);
+        const hLow = rng.int(3, 7);
+        const a = hLow * 100 + rng.int(1, 3) * 10 + 9; // 예: 519 (일의 자리가 큼)
+        const b = (hLow + 1) * 100 + rng.int(0, 2) * 10 + 1; // 예: 601 (백의 자리가 큼)
+        const ans = names[0];
+        const clues = rng.shuffle([
+          '<b>' + names[0] + '</b>: 백의 자리부터 비교하면 ' + b + '이 더 커.',
+          '<b>' + names[1] + '</b>: 일의 자리가 9가 더 크니까 ' + a + '가 더 커.',
+          '<b>' + names[2] + '</b>: 숫자 합이 더 큰 ' + a + '가 더 커.'
+        ]);
+        return {
+          fp: 'u21_1_v3_cme_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
+          prompt: '두 수 <b>' + a + '</b>과 <b>' + b + '</b>의 크기를 비교하는 대화를 읽고 <b>바르게 말한 친구</b>를 고르세요.',
+          visual: { type: 'clue-box', title: '크기 비교 대화', clues: clues },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [names[1], names[2], '모두 틀림']),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '세 자리 수의 크기는 언제나 가장 높은 자리인 백의 자리부터 비교해야 해요.',
+            '백의 자리가 ' + (hLow + 1) + ' > ' + hLow + '이므로 ' + b + '이 더 큽니다.'
+          ],
+          explanation: '세 자리 수는 백의 자리부터 비교해야 하므로 ' + b + '이 더 크다고 말한 ' + H.withJosa(ans, '이/가') + ' 바르게 말했습니다.',
+          parentTip: '일의 자리 숫자나 자릿수 합에 속지 않고 높은 자리부터 비교하는 원리를 짚어 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_v3_secret_cond_choice',
       lessonIds: ['2-1-u1-l4', '2-1-u1-l6', '2-1-u1-l7'],
       level: 3,
+      family: 'f_secret_3d',
       patternType: 'condition-filter',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
@@ -59,175 +144,266 @@
         const o = rng.pick(oPool);
         const ans = h * 100 + t * 10 + o;
         const wrongParity = h * 100 + t * 10 + (wantEven ? (o === 8 ? 7 : o + 1) : (o === 9 ? 8 : o + 1));
-        const wrongHigh = (h + 1) * 100 + t * 10 + o;
-        const wrongTens = h * 100 + (t === 3 ? 1 : 9) * 10 + o;
-        const choices = H.buildConceptChoices(rng, String(ans), [String(wrongParity), String(wrongHigh), String(wrongTens)]);
+        const wrongRange = h * 100 + 80 + o;
+        const wrongTen = h * 100 + (t === 6 ? 5 : t + 1) * 10 + o;
         return {
-          fp: 'u21_1_v3_oe_' + ans + '_' + (wantEven ? 'E' : 'O'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
-          needsFormulaLine: false,
+          fp: 'u21_1_v3_scc_' + ans + '_' + (wantEven ? 'e' : 'o'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
           prompt: '다음 세 가지 조건을 모두 만족하는 세 자리 수를 고르세요.',
           visual: {
             type: 'clue-box',
-            title: '조건 확인하기',
+            title: '조건에 맞는 수 찾기',
             clues: [
               '<b>' + low + '</b>보다 크고 <b>' + high + '</b>보다 작은 수입니다.',
-              '십의 자리 숫자가 나타내는 값은 <b>' + (t * 10) + '</b>입니다.',
+              '십의 자리 숫자는 <b>' + (t * 10) + '</b>을 나타냅니다.',
               '일의 자리 숫자는 <b>' + (wantEven ? '짝수' : '홀수') + '</b>입니다.'
             ]
           },
           inputType: 'choice',
-          choices: choices,
+          choices: H.buildConceptChoices(rng, String(ans), [String(wrongParity), String(wrongRange), String(wrongTen)]),
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            low + '과 ' + high + ' 사이의 수이므로 백의 자리는 ' + h + '이에요.',
-            '십의 자리 숫자는 ' + t + '이에요.',
-            '일의 자리 숫자가 ' + (wantEven ? '짝수(0, 2, 4, 6, 8)' : '홀수(1, 3, 5, 7, 9)') + '인 수는 ' + ans + '이에요!'
+            '십의 자리 숫자가 ' + t + '이고 ' + low + '~' + high + ' 사이에 있는 수를 먼저 골라 보세요.',
+            '그중 일의 자리가 ' + (wantEven ? '짝수' : '홀수') + '인 수는 ' + ans + '이에요.'
           ],
-          explanation: '세 조건을 차례로 확인하면 ' + ans + '이 모두 맞습니다.',
-          parentTip: '조건을 하나씩 지우며 보기를 걸러 내는 연습이 응용 문제 해결의 기본입니다.'
+          explanation: low + '과 ' + high + ' 사이이며 십의 자리가 ' + t + ', 일의 자리가 ' + (wantEven ? '짝수' : '홀수') + '인 수는 ' + ans + '입니다.',
+          parentTip: '세 가지 조건을 하나씩 지워 가며 소거법으로 정답을 찾는 연습입니다.'
         };
       }
     },
     {
-      id: 'u21_1_v3_ineq_card_match',
-      lessonIds: ['2-1-u1-l6', '2-1-u1-l7'],
+      id: 'u21_1_p3_color_number_grid',
+      lessonIds: ['2-1-u1-l4', '2-1-u1-l7'],
       level: 3,
+      family: 'f_grid_filter',
+      paperOnly: true,
       patternType: 'condition-filter',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const h = rng.int(3, 7);
-        const low = h * 100 + 30;
-        const high = h * 100 + 70;
-        const t = rng.pick([4, 5, 6].filter(function (x) { return x !== h; }));
-        const otherH = rng.pick([h - 1, h + 1].filter(function (x) { return x !== t; }));
-        const o = rng.pick([1, 2, 8, 9].filter(function (x) { return x !== h && x !== t && x !== otherH; }));
-        const cards = rng.shuffle([h, t, o, otherH]);
-        const ans = h * 100 + t * 10 + o;
-        const d1 = otherH * 100 + t * 10 + o;
-        const d2 = h * 100 + o * 10 + t;
-        const d3 = o * 100 + h * 10 + t;
-        const choices = H.buildConceptChoices(rng, String(ans), [String(d1), String(d2), String(d3)]);
+        const baseH = rng.pick([4, 5, 6, 7]);
+        const start = baseH * 100 - 19;
+        const rows = [];
+        for (let r = 0; r < 3; r++) {
+          const row = [];
+          for (let c = 0; c < 10; c++) row.push(start + r * 10 + c);
+          rows.push(row);
+        }
+        const oDigit = rng.int(1, 9);
+        const ans = baseH * 100 + oDigit;
+        const word = read3D(ans);
         return {
-          fp: 'u21_1_v3_icm_' + low + '_' + ans,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
-          needsFormulaLine: false,
-          prompt: '수 카드 4장을 보고 <b>' + low + ' &lt; □□□ &lt; ' + high + '</b>에 들어갈 수 있는 세 자리 수를 고르세요.',
-          visual: { type: 'digit-cards', cards: cards },
-          inputType: 'choice',
-          choices: choices,
+          fp: 'u21_1_p3_cng_' + baseH + '_' + oDigit,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
+          paperOnly: true,
+          sourceTag: '익힘 원형 · PDF 배열표 색칠',
+          prompt: '수 배열표에서 <b>십의 자리 숫자가 0</b>인 수에 노란색(○), <b>일의 자리 숫자가 ' + oDigit + '</b>인 수에 파란색(△)을 표시하고, <b>두 표시가 모두 된 수</b>를 써 보세요.',
+          visual: {
+            type: 'number-grid-chart',
+            title: start + ' ~ ' + (start + 29) + ' 수 배열표',
+            cols: 10,
+            rows: rows
+          },
+          inputType: 'paper-draw',
+          needsAnswerBox: true,
+          drawGuide: '※ 표에 ○와 △를 표시한 뒤 겹치는 수를 아래 답 칸에 적고 읽어 보세요.',
           answer: String(ans),
-          answerDisplay: String(ans),
+          answerDisplay: ans + ' (' + word + ')',
           hints: [
-            low + '보다 크고 ' + high + '보다 작으려면 백의 자리가 ' + h + '이어야 해요.',
-            '십의 자리는 3보다 크거나 같고 7보다 작거나 같은 수예요.',
-            '조건을 만족하는 수는 ' + ans + '이에요!'
+            '십의 자리 숫자가 0인 수는 ' + (baseH * 100) + '부터 ' + (baseH * 100 + 9) + '까지예요.',
+            '그중 일의 자리 숫자가 ' + oDigit + '인 수는 ' + ans + '(' + word + ')예요.'
           ],
-          explanation: low + '과 ' + high + ' 사이의 수는 ' + ans + '입니다.',
-          parentTip: '부등호의 양쪽 기준 수 사이에 들어가는 백·십의 자리 범위를 먼저 좁혀 보세요.'
+          explanation: '십의 자리 숫자가 0인 수(○)와 일의 자리 숫자가 ' + oDigit + '인 수(△)가 모두 겹치는 수는 ' + ans + '(' + word + ')입니다.',
+          scoringCriteria: '표에 두 조건 표시 + 겹치는 수 ' + ans + ' 정확히 적었으면 정답',
+          parentTip: '익힘 13쪽 5번 원형입니다. 아이가 700의 십의 자리도 0임을 찾는지 함께 확인해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_p3_write_compare_why',
+      lessonIds: ['2-1-u1-l6'],
+      level: 3,
+      family: 'f_compare_two',
+      paperOnly: true,
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const sameHundred = rng.bool();
+        let a, b, reasonKey, sampleExp;
+        if (sameHundred) {
+          const h = rng.int(3, 8);
+          const t1 = rng.int(2, 6);
+          const t2 = t1 + rng.int(1, 3);
+          a = h * 100 + t1 * 10 + rng.int(5, 9);
+          b = h * 100 + t2 * 10 + rng.int(1, 4);
+          if (rng.bool()) { const tmp = a; a = b; b = tmp; }
+          const big = Math.max(a, b);
+          reasonKey = '백의 자리(' + h + ')가 같아서 십의 자리를 비교했더니 ' + Math.max(t1, t2) + ' > ' + Math.min(t1, t2) + '이므로 ' + big + '이 더 큽니다.';
+          sampleExp = '백의 자리 숫자가 같으므로 십의 자리 숫자를 비교합니다.';
+        } else {
+          const h1 = rng.int(2, 7);
+          const h2 = h1 + 1;
+          a = h1 * 100 + rng.int(70, 98);
+          b = h2 * 100 + rng.int(10, 35);
+          if (rng.bool()) { const tmp = a; a = b; b = tmp; }
+          const big = Math.max(a, b);
+          reasonKey = '백의 자리 숫자를 비교하면 ' + h2 + ' > ' + h1 + '이므로 ' + big + '이 더 큽니다.';
+          sampleExp = '백의 자리 숫자가 큰 수가 더 큽니다.';
+        }
+        const bigNum = Math.max(a, b);
+        const da = String(a).split('');
+        const db = String(b).split('');
+        return {
+          fp: 'u21_1_p3_wcw_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
+          paperOnly: true,
+          sourceTag: '교과서 원형 · PDF 비교 서술',
+          prompt: '자릿값 표를 보고 두 수 <b>' + a + '</b>과 <b>' + b + '</b> 중 <b>더 큰 수</b>를 쓰고, 그렇게 생각한 까닭을 설명해 보세요.',
+          visual: {
+            type: 'place-table-3d',
+            rows: [{ digits: da }, { digits: db }]
+          },
+          inputType: 'paper-write',
+          needsAnswerBox: true,
+          answerPrefix: '더 큰 수:',
+          writeLines: 2,
+          writeLabel: '크기를 비교한 까닭',
+          answer: String(bigNum),
+          answerDisplay: bigNum + ' (' + reasonKey + ')',
+          hints: [
+            '어느 자리부터 차례대로 비교했는지 문장으로 적어 보세요.',
+            sampleExp
+          ],
+          explanation: reasonKey,
+          scoringCriteria: '더 큰 수 ' + bigNum + ' + ' + (sameHundred ? '“백의 자리가 같아서 십의 자리를 비교”' : '“백의 자리 숫자가 더 크다”') + ' 취지 포함 시 정답',
+          parentTip: '교과서 27쪽 2번 의사소통 활동의 서술형 원형입니다.'
         };
       }
     },
 
-    /* ==================== Lv.4 ★심화변형 (2종) ==================== */
+    /* ==================== Lv.4 ★심화변형 (3종) ==================== */
     {
-      id: 'u21_1_v4_digit_swap_diff_10',
+      id: 'u21_1_v4_digit_swap_diff',
       lessonIds: ['2-1-u1-l4', '2-1-u1-l7'],
       level: 4,
-      patternType: 'reverse-reasoning',
+      family: 'f_digit_swap',
+      patternType: 'cross-inference',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const bigger = rng.bool();
-        const t = rng.int(2, 7);
-        const h = t + 1;
+        const small = rng.int(2, 7);
+        const large = small + 1;
         const o = rng.int(1, 9);
-        const orig = bigger ? (t * 100 + h * 10 + o) : (h * 100 + t * 10 + o);
-        const swapped = bigger ? (h * 100 + t * 10 + o) : (t * 100 + h * 10 + o);
-        const lowSum = Math.min(orig, swapped);
-        const highSum = Math.max(orig, swapped);
-        const sumHint = h + t;
+        const orig = bigger ? (small * 100 + large * 10 + o) : (large * 100 + small * 10 + o);
+        const swapped = bigger ? (large * 100 + small * 10 + o) : (small * 100 + large * 10 + o);
+        const sumHT = small + large;
         return {
-          fp: 'u21_1_v4_swp_' + orig + '_' + (bigger ? 'B' : 'S'),
+          fp: 'u21_1_v4_swp_' + orig + '_' + (bigger ? 'b' : 's'),
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
-          needsFormulaLine: false,
           prompt: '다음 단서를 모두 만족하는 <b>원래 세 자리 수</b>를 구해 보세요.',
           visual: {
             type: 'clue-box',
-            title: '자리 바꿈 추론',
+            title: '자리 바꾼 수 추론',
             clues: [
+              '백의 자리 숫자와 십의 자리 숫자의 합은 <b>' + sumHT + '</b>이고, 두 숫자의 차이는 <b>1</b>입니다.',
               '일의 자리 숫자는 <b>' + o + '</b>입니다.',
-              '백의 자리 숫자와 십의 자리 숫자의 합은 <b>' + sumHint + '</b>입니다.',
-              '그 두 숫자의 차는 <b>1</b>이고, 백의 자리와 십의 자리를 바꾸면 10씩 <b>9번(90)</b> 더 ' + (bigger ? '커집니다' : '작아집니다') + '.'
+              '백의 자리와 십의 자리 숫자를 서로 바꾸면 원래 수보다 <b>' + (bigger ? '더 큰 수' : '더 작은 수') + '</b>가 됩니다.'
             ]
           },
           inputType: 'keypad',
           answer: String(orig),
-          answerDisplay: String(orig),
+          answerDisplay: String(orig) + ' (바꾼 수: ' + swapped + ')',
           hints: [
-            '합이 ' + sumHint + '이고 차가 1인 두 숫자는 ' + t + '과 ' + h + '이에요.',
-            '자리를 바꾸었을 때 ' + (bigger ? '더 커지려면 원래 백의 자리가 더 작아야' : '더 작아지려면 원래 백의 자리가 더 커야') + ' 해요.',
-            '따라서 원래 수는 ' + orig + '이에요! (' + lowSum + '에서 10씩 9번 뛰면 ' + highSum + ')'
+            '합이 ' + sumHT + '이고 차이가 1인 두 숫자는 ' + small + '과 ' + large + '예요.',
+            '자리를 바꾸었을 때 ' + (bigger ? '더 커지려면 원래 백의 자리가 더 작은 ' + small : '더 작아지려면 원래 백의 자리가 더 큰 ' + large) + '이어야 해요.'
           ],
-          explanation: '합이 ' + sumHint + ', 차가 1인 두 수는 ' + t + '과 ' + h + '입니다. 자리를 바꾸면 10씩 9번(90) ' + (bigger ? '커지므로' : '작아지므로') + ' 원래 수는 ' + orig + '입니다.',
-          parentTip: '세 자리 뺄셈 대신 10씩 9번 뛰어 세는 원리로 백의 자리와 십의 자리 크기 관계를 찾아봅니다.'
+          explanation: '두 숫자는 ' + small + ', ' + large + '이고 자리를 바꾸면 ' + (bigger ? '커지므로' : '작아지므로') + ' 원래 수는 ' + orig + '입니다.',
+          parentTip: '합과 차가 주어진 두 숫자를 먼저 찾은 뒤 대소 조건으로 자리를 확정하는 경시 입문 유형입니다.'
         };
       }
     },
     {
-      id: 'u21_1_v4_card_range_count',
-      lessonIds: ['2-1-u1-l6', '2-1-u1-l7'],
+      id: 'u21_1_v4_closest_to_target',
+      lessonIds: ['2-1-u1-l2', '2-1-u1-l6', '2-1-u1-l7'],
       level: 4,
-      patternType: 'condition-filter',
+      family: 'f_near_hundred',
+      patternType: 'cross-inference',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const useZero = rng.bool();
-        let cards;
-        let bound;
-        let askBigger;
-        if (useZero) {
-          const nz = H.distinctInts(rng, 2, 2, 8).sort(function (a, b) { return a - b; });
-          cards = [0, nz[0], nz[1]];
-          bound = nz[1] * 100;
-          askBigger = true;
-        } else {
-          const ds = H.distinctInts(rng, 3, 2, 8).sort(function (a, b) { return a - b; });
-          cards = ds;
-          bound = ds[1] * 100;
-          askBigger = rng.bool();
-        }
-        const valid = [];
-        for (let i = 0; i < 3; i++) {
-          if (cards[i] === 0) continue;
-          for (let j = 0; j < 3; j++) {
-            if (j === i) continue;
-            for (let k = 0; k < 3; k++) {
-              if (k === i || k === j) continue;
-              const num = cards[i] * 100 + cards[j] * 10 + cards[k];
-              if (askBigger ? num > bound : num < bound) valid.push(num);
-            }
-          }
-        }
-        valid.sort(function (a, b) { return a - b; });
-        const ans = valid.length;
-        const shownCards = rng.shuffle(cards.slice());
+        const target = rng.pick([400, 500, 600, 700]);
+        const dBest = rng.int(6, 14);
+        const bestSign = rng.bool() ? 1 : -1;
+        const best = target + bestSign * dBest;
+        const d2 = dBest + rng.int(5, 11);
+        const w1 = target - bestSign * d2; // 반대쪽 근접 함정
+        const w2 = target + rng.int(22, 38);
+        const w3 = target - rng.int(24, 42);
         return {
-          fp: 'u21_1_v4_crc_' + cards.join('') + '_' + bound + '_' + (askBigger ? 'G' : 'L'),
+          fp: 'u21_1_v4_ctt_' + target + '_' + best,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
-          needsFormulaLine: false,
-          prompt: '수 카드 3장 <b>[' + shownCards.join(', ') + ']</b>을 한 번씩만 사용하여 만들 수 있는 세 자리 수 중 <b>' + bound + '보다 ' + (askBigger ? '큰' : '작은') + ' 수</b>는 모두 몇 개일까요?',
-          visual: { type: 'digit-cards', cards: shownCards },
-          inputType: 'keypad',
-          answerUnit: '개',
-          answer: String(ans),
-          answerDisplay: ans + '개 (' + valid.join(', ') + ')',
+          prompt: '수직선을 참고하여 네 수 중에서 <b>' + target + '에 가장 가까운 수</b>를 고르세요.',
+          visual: {
+            type: 'number-line',
+            ticks: [
+              { label: String(target - 100) },
+              { label: String(target - 50) },
+              { label: String(target), highlight: true },
+              { label: String(target + 50) },
+              { label: String(target + 100) }
+            ]
+          },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, String(best), [String(w1), String(w2), String(w3)]),
+          answer: String(best),
+          answerDisplay: String(best) + ' (차이 ' + dBest + ')',
           hints: [
-            '0은 백의 자리에 올 수 없다는 규칙을 먼저 기억해요.',
-            bound + '보다 ' + (askBigger ? '큰' : '작은') + ' 수가 되려면 백의 자리에 어떤 카드가 올 수 있을까요?',
-            '만들 수 있는 수는 ' + valid.join(', ') + '으로 모두 ' + ans + '개예요!'
+            target + '보다 큰 수와 작은 수 모두 ' + target + '과의 거리를 비교해 보세요.',
+            best + '은 ' + target + '과 ' + dBest + '만큼, ' + w1 + '은 ' + d2 + '만큼 떨어져 있어요.'
           ],
-          explanation: '조건에 맞는 세 자리 수는 ' + valid.join(', ') + '이므로 모두 ' + ans + '개입니다.',
-          parentTip: '백의 자리 후보를 먼저 고른 뒤 나머지 두 장을 바꾸어 빠짐없이 세어 보세요.'
+          explanation: target + '과의 거리가 ' + dBest + '로 가장 작은 수는 ' + best + '입니다.',
+          parentTip: '기준 수보다 작더라도 거리가 더 가까우면 가장 가까운 수임을 수직선 위에서 확인해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_v4_backward_multi_skip',
+      lessonIds: ['2-1-u1-l5', '2-1-u1-l7'],
+      level: 4,
+      family: 'f_skip_multi_step',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const start = rng.int(2, 5) * 100 + rng.int(1, 5) * 10 + rng.int(1, 9);
+        const addH = rng.int(2, 3);
+        const addT = rng.int(2, 4);
+        const mid = start + addH * 100;
+        const end = mid + addT * 10;
+        if (end > 999) return null;
+        return {
+          fp: 'u21_1_v4_bms_' + start + '_' + addH + '_' + addT,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l5',
+          prompt: '어떤 세 자리 수(<b>★</b>)에서 <b>100씩 ' + addH + '번</b> 뛰어 세고, 다시 <b>10씩 ' + addT + '번</b> 뛰어 세었더니 <b>' + end + '</b>이 되었습니다. 처음 수 <b>★</b>은 얼마인가요?',
+          visual: {
+            type: 'number-line',
+            ticks: [
+              { blank: true, placeholder: '★', highlight: true },
+              { label: '?' },
+              { label: String(end), highlight: true }
+            ],
+            jumps: [
+              { fromIdx: 0, toIdx: 1, label: '100씩 ' + addH + '번' },
+              { fromIdx: 1, toIdx: 2, label: '10씩 ' + addT + '번' }
+            ]
+          },
+          inputType: 'keypad',
+          answer: String(start),
+          answerDisplay: String(start),
+          hints: [
+            end + '에서 거꾸로 10씩 ' + addT + '번 되돌아가면 ' + mid + '이에요.',
+            mid + '에서 다시 거꾸로 100씩 ' + addH + '번 되돌아가면 ' + start + '이에요.'
+          ],
+          explanation: end + '에서 거꾸로 10씩 ' + addT + '번(' + mid + '), 다시 100씩 ' + addH + '번 되돌아가면 처음 수 ★은 ' + start + '입니다.',
+          parentTip: '마지막 결과에서 거꾸로 10씩, 100씩 차례대로 되돌아가는 2단계 역추론 심화 문항입니다.'
         };
       }
     }
