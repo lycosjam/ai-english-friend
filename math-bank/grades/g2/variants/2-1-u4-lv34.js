@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/variants/2-1-u4-lv34.js · 2학년 1학기 4단원 [길이 재기 (cm)] 변형·오개념·PDF전용 Lv.3~4 (9종)
-   - 공용 7종(Lv.3 4 + Lv.4 3) + PDF전용(paperOnly) 2종(Lv.3 서술형 2종)
+   grades/g2/variants/2-1-u4-lv34.js · 2학년 1학기 4단원 [길이 재기 (cm)] 변형·오개념·PDF전용 Lv.3~4 (10종)
+   - 공용 8종(Lv.3 5 + Lv.4 3) + PDF전용(paperOnly) 2종(Lv.3 서술형 2종)
    - 인과형 오개념 추론(빈틈·겹침 증감, 자 여백·기울임 대소 방향) + 겹치기 역산 1종(Lv.4 총 2종 상한 준수)
    - 선행 금지: m(미터), mm, km, 소수 표기, 곱셈·나눗셈 기호 절대 금지
    ========================================================= */
@@ -11,7 +11,7 @@
   const ko = MathBank.ko;
 
   MathBank.helpers.registerVariants('2-1-u4', [
-    /* ==================== Lv.3 응용변형·오개념·PDF전용 (6종) ==================== */
+    /* ==================== Lv.3 응용변형·오개념·PDF전용 (7종) ==================== */
     {
       id: 'u21_4_v3_misc_gap_direction',
       lessonIds: ['2-1-u4-l2'],
@@ -325,6 +325,51 @@
           explanation: s.partName + '(약 ' + s.partCm + ' cm)가 약 ' + s.ratio + '번 들어가므로 ' + Array(s.ratio).fill(s.partCm).join(' + ') + ' = ' + total + ', 즉 약 ' + total + ' cm로 어림할 수 있습니다.',
           scoringCriteria: '어림값 약 ' + total + ' cm(±2 cm 허용) + 기준 물건(' + s.partName + ')이 약 ' + s.ratio + '번 들어간다는 근거 서술 시 정답',
           parentTip: '6차시 성취기준 “길이를 어림하고 어떻게 어림했는지 말하기”를 그대로 구현한 서술형 문항입니다.'
+        };
+      }
+    },
+
+    {
+      id: 'u21_4_v3_misc_approx_far_tick',
+      lessonIds: ['2-1-u4-l5'],
+      level: 3,
+      family: 'f_approx_error',
+      misconception: true,
+      misconceptionCode: 'APPROX_FAR_TICK_ERR',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const base = rng.int(4, 9);
+        const nearHigh = rng.bool();
+        const endPos = nearHigh ? (base + 0.80) : (base + 0.20);
+        const rightCm = nearHigh ? (base + 1) : base;
+        const wrongCm = nearHigh ? base : (base + 1);
+        const ans = '가까운 ' + rightCm + ' 대신 먼 ' + wrongCm + '을 읽음';
+        return {
+          fp: 'u21_4_v3_maft_' + base + '_' + (nearHigh ? 'h' : 'l'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
+          prompt: H.withJosa(name, '이/가') + ' 그림을 보고 나뭇가지의 길이를 <b>“약 ' + wrongCm + ' cm”</b>라고 잘못 말했습니다. 틀린 까닭으로 알맞은 것은?',
+          visual: {
+            type: 'ruler-measure',
+            minVal: 0, maxVal: 12, step: 1,
+            startVal: 0, endVal: endPos,
+            objShape: 'bar', objColor: '#10B981', objStroke: '#047857', objLabel: '나뭇가지'
+          },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '눈금 0에 맞추지 않고 재었음',
+            '나뭇가지를 비스듬히 놓았음',
+            '‘약’을 붙이지 않고 읽었음'
+          ]),
+          answer: ans,
+          answerDisplay: ans + ' (바른 길이: 약 ' + rightCm + ' cm)',
+          hints: [
+            '나뭇가지의 왼쪽 끝은 눈금 0에 바르게 맞춰져 있어요.',
+            '오른쪽 끝이 눈금 ' + base + '과 ' + (base + 1) + ' 중 어디에 더 가까운지 살펴보세요.'
+          ],
+          explanation: '오른쪽 끝이 눈금 ' + rightCm + '에 더 가까우므로 약 ' + rightCm + ' cm라고 읽어야 하는데, 더 먼 눈금 ' + wrongCm + '을 읽어 틀렸습니다.',
+          parentTip: '눈금 0 맞추기와 가까운 눈금 읽기를 구별해 잘못된 까닭을 정확히 진단하는 5차시 오개념 문항입니다.'
         };
       }
     },

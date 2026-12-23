@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/bank-2-1-u4-lv34.js · 2학년 1학기 4단원 [길이 재기 (cm)] 정석 Lv.3~4 (13종)
-   - 구조화 분리 모듈: Lv.3 응용 8종 + Lv.4 ★심화 5종 (겹치기 최대 2종 상한 준수)
+   grades/g2/bank-2-1-u4-lv34.js · 2학년 1학기 4단원 [길이 재기 (cm)] 정석 Lv.3~4 (18종)
+   - 구조화 분리 모듈: Lv.3 응용 9종 + Lv.4 ★심화 9종 (겹치기 최대 2종 상한 준수)
    - 선행 금지: m(미터), mm, km, 소수 표기, 곱셈·나눗셈 기호, '둘레' 용어 금지
    ========================================================= */
 (function (global) {
@@ -21,7 +21,7 @@
   }
 
   const templates = [
-    /* ======================== LV.3 응용 (8종) ======================== */
+    /* ======================== LV.3 응용 (9종) ======================== */
     {
       id: 'u21_4_lv3_transitive_order',
       lessonIds: ['2-1-u4-l1', '2-1-u4-l7'],
@@ -392,7 +392,49 @@
       }
     },
 
-    /* ======================== LV.4 ★심화 (5종) ======================== */
+    {
+      id: 'u21_4_lv3_benchmark_combo_est',
+      lessonIds: ['2-1-u4-l6', '2-1-u4-l7'],
+      level: 3,
+      family: 'f_benchmark_combo',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const sets = [
+          { fp: 'book', target: '수학책 세로 길이', items: '딱풀(약 10 cm) 2번과 지우개(약 5 cm) 1번', sumExpr: '10 + 10 + 5', ans: 25 },
+          { fp: 'pencilcase', target: '긴 필통 길이', items: '딱풀(약 10 cm) 1번과 지우개(약 5 cm) 2번', sumExpr: '10 + 5 + 5', ans: 20 },
+          { fp: 'notebook', target: '공책 가로 길이', items: '딱풀(약 10 cm) 1번, 지우개(약 5 cm) 1번, 손톱 폭(약 1 cm) 3번', sumExpr: '10 + 5 + 3', ans: 18 },
+          { fp: 'sketch', target: '스케치북 가로 길이', items: '딱풀(약 10 cm) 3번과 지우개(약 5 cm) 1번', sumExpr: '10 + 10 + 10 + 5', ans: 35 },
+          { fp: 'tray', target: '쟁반 가로 길이', items: '딱풀(약 10 cm) 2번과 손톱 폭(약 1 cm) 4번', sumExpr: '10 + 10 + 4', ans: 24 }
+        ];
+        const sc = rng.pick(sets);
+        return {
+          fp: 'u21_4_bce_' + sc.fp,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l6',
+          sourceTag: '교과서 원리 · 기준 조합 어림',
+          prompt: '<b>' + sc.target + '</b>를 어림했더니 <b>' + sc.items + '</b>을 이어 놓은 길이와 비슷했습니다. ' + sc.target + '는 <b>약 몇 cm</b>인가요?',
+          visual: {
+            type: 'clue-box',
+            title: '기준 길이로 어림하기',
+            clues: [
+              '기준: 손톱 폭 약 1 cm / 지우개 약 5 cm / 딱풀 약 10 cm',
+              '잰 결과: <b>' + sc.items + '</b>'
+            ]
+          },
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(sc.ans),
+          answerDisplay: '약 ' + sc.ans + ' cm',
+          hints: [
+            '각 기준 물건의 길이를 모두 덧셈으로 합쳐 보세요.',
+            sc.sumExpr + ' = ' + sc.ans + '이므로 약 ' + sc.ans + ' cm예요.'
+          ],
+          explanation: sc.sumExpr + ' = ' + sc.ans + '이므로 ' + sc.target + '는 약 ' + sc.ans + ' cm입니다.',
+          parentTip: '교과서 110~111쪽처럼 1 cm·5 cm·10 cm 기준을 조합해 어림하는 실전 원리 문항입니다.'
+        };
+      }
+    },
+
+    /* ======================== LV.4 ★심화 (9종) ======================== */
     {
       id: 'u21_4_lv4_sparse_ruler_marks',
       lessonIds: ['2-1-u4-l4', '2-1-u4-l7'],
@@ -597,6 +639,241 @@
           ],
           explanation: '3장을 이으면 겹치는 곳이 2군데(' + (ov * 2) + ' cm)이므로 ' + (len * 3) + ' − ' + (ov * 2) + ' = ' + ans + ' cm입니다.',
           parentTip: '3장을 이을 때 겹치는 자리는 2곳임을 그림으로 꼭 확인해 주세요.'
+        };
+      }
+    }
+    ,
+    {
+      id: 'u21_4_lv4_indirect_4strips_infer',
+      lessonIds: ['2-1-u4-l1', '2-1-u4-l7'],
+      level: 4,
+      family: 'f_indirect_order',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const perm = rng.shuffle(['가', '나', '다', '라']); // perm[0] > perm[1] > perm[2] > perm[3]
+        const ask2ndLong = rng.bool();
+        const ans = ask2ndLong ? perm[1] : perm[2];
+        const clues = rng.shuffle([
+          '<b>' + perm[0] + '</b>는 <b>' + perm[2] + '</b>보다 깁니다.',
+          '<b>' + perm[1] + '</b>는 <b>' + perm[0] + '</b>보다 짧고 <b>' + perm[2] + '</b>보다 깁니다.',
+          '<b>' + perm[3] + '</b>는 <b>' + perm[2] + '</b>보다 짧습니다.'
+        ]);
+        return {
+          fp: 'u21_4_4si_' + perm.join('') + '_' + (ask2ndLong ? 'l2' : 's2'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
+          sourceTag: '★심화 · 4개 길이 조건 추론',
+          prompt: '네 색테이프 가, 나, 다, 라의 길이 비교 단서를 보고, <b>두 번째로 ' + (ask2ndLong ? '긴' : '짧은') + ' 색테이프</b>를 고르세요.',
+          visual: { type: 'clue-box', title: '네 색테이프 길이 단서', clues: clues },
+          inputType: 'choice',
+          choices: ['가', '나', '다', '라'],
+          answer: ans,
+          answerDisplay: ans + ' (긴 순: ' + perm.join(' > ') + ')',
+          hints: [
+            '‘사이에 있다’는 단서(' + perm[0] + ' > ' + perm[1] + ' > ' + perm[2] + ')를 먼저 줄 세워 보세요.',
+            '마지막에 ' + perm[3] + '를 붙이면 긴 순서대로 ' + perm.join(' > ') + '이므로 정답은 ' + ans + '예요.'
+          ],
+          explanation: '긴 순서대로 정리하면 ' + perm.join(' > ') + '이므로 두 번째로 ' + (ask2ndLong ? '긴' : '짧은') + ' 색테이프는 ' + ans + '입니다.',
+          parentTip: '4개 대상을 ‘사이 조건’과 함께 간접 비교해 정확한 순위를 찾는 1차시 심화 추론입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_lv4_make_cm_sticks_cases',
+      lessonIds: ['2-1-u4-l3', '2-1-u4-l7'],
+      level: 4,
+      family: 'f_stick_combo',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const sets = [
+          {
+            fp: '2c_7',
+            title: '1 cm, 2 cm 막대로 7 cm 만들기',
+            clues: ['<b>1 cm 막대</b>와 <b>2 cm 막대</b>를 <b>각각 1개 이상</b> 사용해요.', '막대 개수의 조합이 다르면 서로 다른 방법이에요.'],
+            prompt: '1 cm 막대와 2 cm 막대를 <b>각각 1개 이상씩</b> 이어 붙여 <b>7 cm</b>를 만드는 방법은 모두 몇 가지인가요?',
+            ans: 3,
+            list: '(2 cm 1개+1 cm 5개), (2 cm 2개+1 cm 3개), (2 cm 3개+1 cm 1개)'
+          },
+          {
+            fp: '2c_9',
+            title: '1 cm, 2 cm 막대로 9 cm 만들기',
+            clues: ['<b>1 cm 막대</b>와 <b>2 cm 막대</b>를 <b>각각 1개 이상</b> 사용해요.', '막대 개수의 조합이 다르면 서로 다른 방법이에요.'],
+            prompt: '1 cm 막대와 2 cm 막대를 <b>각각 1개 이상씩</b> 이어 붙여 <b>9 cm</b>를 만드는 방법은 모두 몇 가지인가요?',
+            ans: 4,
+            list: '(2 cm 1개+1 cm 7개), (2 cm 2개+1 cm 5개), (2 cm 3개+1 cm 3개), (2 cm 4개+1 cm 1개)'
+          },
+          {
+            fp: '3c_8',
+            title: '세 가지 막대로 8 cm 만들기',
+            clues: ['<b>1 cm, 2 cm, 3 cm 막대</b>를 <b>세 종류 모두 1개 이상</b> 사용해요.', '합이 딱 <b>8 cm</b>가 되어야 해요.'],
+            prompt: '1 cm, 2 cm, 3 cm 막대를 <b>세 종류 모두 1개 이상씩</b> 이어 붙여 <b>8 cm</b>를 만드는 방법은 모두 몇 가지인가요?',
+            ans: 2,
+            list: '(3 cm 1개+2 cm 2개+1 cm 1개), (3 cm 1개+2 cm 1개+1 cm 3개)'
+          },
+          {
+            fp: '3c_9',
+            title: '세 가지 막대로 9 cm 만들기',
+            clues: ['<b>1 cm, 2 cm, 3 cm 막대</b>를 <b>세 종류 모두 1개 이상</b> 사용해요.', '합이 딱 <b>9 cm</b>가 되어야 해요.'],
+            prompt: '1 cm, 2 cm, 3 cm 막대를 <b>세 종류 모두 1개 이상씩</b> 이어 붙여 <b>9 cm</b>를 만드는 방법은 모두 몇 가지인가요?',
+            ans: 3,
+            list: '(3 cm 2개+2 cm 1개+1 cm 1개), (3 cm 1개+2 cm 2개+1 cm 2개), (3 cm 1개+2 cm 1개+1 cm 4개)'
+          }
+        ];
+        const sc = rng.pick(sets);
+        return {
+          fp: 'u21_4_msc_' + sc.fp,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
+          sourceTag: '★심화 · 익힘 확장 막대 조합',
+          prompt: sc.prompt,
+          visual: { type: 'clue-box', title: sc.title, clues: sc.clues },
+          inputType: 'keypad',
+          answerUnit: '가지',
+          answer: String(sc.ans),
+          answerDisplay: sc.ans + '가지',
+          hints: [
+            '가장 긴 막대 개수를 1개, 2개, 3개... 순서대로 정하고 남은 길이를 채워 보세요.',
+            '가능한 방법은 ' + sc.list + '로 모두 ' + sc.ans + '가지예요.'
+          ],
+          explanation: '긴 막대 개수부터 차례대로 표로 정리하면 ' + sc.list + '로 모두 ' + sc.ans + '가지입니다.',
+          parentTip: '익힘 59쪽 5번(1·2·3 cm 막대로 목표 길이 만들기)을 체계적 경우의 수로 확장한 3차시 심화입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_lv4_approx_pin_range',
+      lessonIds: ['2-1-u4-l5', '2-1-u4-l7'],
+      level: 4,
+      family: 'f_approx_boundary',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const target = rng.int(5, 9);
+        const minVal = target - 2;
+        const maxVal = target + 2;
+        const askImpossible = rng.bool();
+        const lbs = ['㉠', '㉡', '㉢', '㉣'];
+        let specs;
+        if (askImpossible) {
+          const badLeft = rng.bool();
+          specs = badLeft
+            ? [
+                { val: target - 0.85, ok: false },
+                { val: target - 0.36, ok: true },
+                { val: target + 0.04, ok: true },
+                { val: target + 0.38, ok: true }
+              ]
+            : [
+                { val: target - 0.38, ok: true },
+                { val: target - 0.02, ok: true },
+                { val: target + 0.36, ok: true },
+                { val: target + 0.85, ok: false }
+              ];
+        } else {
+          const pickPos = rng.pick([target - 0.24, target + 0.22]);
+          specs = [
+            { val: target - 1.35, ok: false },
+            { val: target - 0.78, ok: false },
+            { val: pickPos, ok: true },
+            { val: target + 0.82, ok: false }
+          ];
+        }
+        const pins = specs.map(function (s, idx) {
+          return { val: s.val, label: lbs[idx], ok: s.ok };
+        });
+        const ansPin = pins.find(function (p) { return askImpossible ? !p.ok : p.ok; });
+        const ans = ansPin.label;
+        return {
+          fp: 'u21_4_aprpin_' + target + '_' + (askImpossible ? 'no' : 'ok') + '_' + ans,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
+          sourceTag: '★심화 · 약 ○ cm 경계 추론',
+          prompt: '눈금 0에서 시작한 종이띠의 오른쪽 끝이 ㉠~㉣ 위치에 놓였습니다. 길이를 <b>약 ' + target + ' cm</b>라고 말할 수 <b>' + (askImpossible ? '없는' : '있는') + '</b> 위치는 어느 것인가요?',
+          visual: {
+            type: 'ruler-measure',
+            minVal: minVal,
+            maxVal: maxVal,
+            step: 1,
+            pins: pins.map(function (p) { return { val: p.val, label: p.label }; }),
+            caption: '두 숫자 사이의 가운데 눈금보다 어느 쪽에 가까운지 살펴보세요.'
+          },
+          inputType: 'choice',
+          choices: lbs.slice(),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '눈금 ' + target + '을 기준으로 왼쪽·오른쪽 가운데 눈금 사이에 들어와야 눈금 ' + target + '에 가장 가까워요.',
+            '약 ' + target + ' cm라고 말할 수 ' + (askImpossible ? '없는' : '있는') + ' 위치는 ' + ans + '이에요.'
+          ],
+          explanation: askImpossible
+            ? (ans + '은 눈금 ' + target + '보다 다른 눈금에 더 가까우므로 약 ' + target + ' cm라고 말할 수 없습니다.')
+            : (ans + '만 눈금 ' + target + '에 가장 가까우므로 약 ' + target + ' cm라고 말할 수 있습니다.'),
+          parentTip: '소수 표기 없이도 자의 가운데 눈금을 기준으로 ‘약 ○ cm’가 되는 범위를 직관적으로 찾는 5차시 심화입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_lv4_estimate_master_pair',
+      lessonIds: ['2-1-u4-l6', '2-1-u4-l7'],
+      level: 4,
+      family: 'f_estimate_master',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const sets = [
+          {
+            fp: 't20', target: 20,
+            items: [
+              { name: '클립', cm: 3 },
+              { name: '지우개', cm: 5 },
+              { name: '딱풀', cm: 10 },
+              { name: '크레파스', cm: 9 }
+            ],
+            ans: '딱풀 + 크레파스',
+            wrongs: ['딱풀 + 지우개', '크레파스 + 지우개', '딱풀 + 클립'],
+            sumTxt: '10 + 9 = 19 cm (차이 1 cm)'
+          },
+          {
+            fp: 't25', target: 25,
+            items: [
+              { name: '지우개', cm: 5 },
+              { name: '딱풀', cm: 10 },
+              { name: '칫솔', cm: 16 },
+              { name: '새 연필', cm: 18 }
+            ],
+            ans: '칫솔 + 딱풀',
+            wrongs: ['새 연필 + 지우개', '딱풀 + 지우개', '새 연필 + 딱풀'],
+            sumTxt: '16 + 10 = 26 cm (차이 1 cm)'
+          },
+          {
+            fp: 't15', target: 15,
+            items: [
+              { name: '클립', cm: 3 },
+              { name: '지우개', cm: 5 },
+              { name: '딱풀', cm: 10 },
+              { name: '수첩', cm: 13 }
+            ],
+            ans: '딱풀 + 지우개',
+            wrongs: ['수첩 + 클립', '딱풀 + 클립', '수첩 + 지우개'],
+            sumTxt: '10 + 5 = 15 cm (딱 맞음)'
+          }
+        ];
+        const sc = rng.pick(sets);
+        return {
+          fp: 'u21_4_emp_' + sc.fp,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l6',
+          sourceTag: '★심화 · 교과서 어림 대장 놀이',
+          prompt: '어림 대장 놀이에서 물건 <b>2개</b>를 이어 붙여 <b>약 ' + sc.target + ' cm</b>에 가장 가깝게 만들려고 합니다. 가장 알맞은 짝을 고르세요.',
+          visual: {
+            type: 'info-table',
+            headers: ['물건'].concat(sc.items.map(function (it) { return it.name; })),
+            rows: [['어림 길이'].concat(sc.items.map(function (it) { return '약 ' + it.cm + ' cm'; }))]
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, sc.ans, sc.wrongs),
+          answer: sc.ans,
+          answerDisplay: sc.ans + ' (' + sc.sumTxt + ')',
+          hints: [
+            '각 보기 두 물건의 어림 길이를 더한 뒤 ' + sc.target + ' cm와의 차이를 비교해 보세요.',
+            sc.ans + '는 ' + sc.sumTxt + '로 목표 길이에 가장 가까워요.'
+          ],
+          explanation: sc.ans + '의 합이 ' + sc.sumTxt + '이므로 약 ' + sc.target + ' cm에 가장 가깝습니다.',
+          parentTip: '교과서 111쪽 어림 대장 놀이(물건을 여러 개 이어 붙여 목표 길이에 가깝게 만들기)의 심화 추론입니다.'
         };
       }
     }

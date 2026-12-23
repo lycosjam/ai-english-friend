@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/variants/2-1-u4-lv12.js · 2학년 1학기 4단원 [길이 재기 (cm)] 변형·오개념·PDF전용 Lv.1~2 (10종)
-   - 공용 7종 + PDF전용(paperOnly) 3종 (선 잇기 · 자 작도 · 점판 길 그리기)
+   grades/g2/variants/2-1-u4-lv12.js · 2학년 1학기 4단원 [길이 재기 (cm)] 변형·오개념·PDF전용 Lv.1~2 (11종)
+   - 공용 8종 + PDF전용(paperOnly) 3종 (선 잇기 · 자 작도 · 점판 길 그리기)
    - 본문(bank-2-1-u4.js)과 중복되는 가짜 변형 제거, 전 문항 family 동기화
    - 선행 금지: m(미터), mm, km, 소수 표기, 곱셈·나눗셈 기호 절대 금지
    ========================================================= */
@@ -164,7 +164,7 @@
       }
     },
 
-    /* ==================== Lv.2 변형·오개념·PDF전용 (6종) ==================== */
+    /* ==================== Lv.2 변형·오개념·PDF전용 (7종) ==================== */
     {
       id: 'u21_4_v2_staggered_bars_compare',
       lessonIds: ['2-1-u4-l1'],
@@ -369,7 +369,7 @@
       id: 'u21_4_p2_draw_ruler_seg',
       lessonIds: ['2-1-u4-l4'],
       level: 2,
-      family: 'f_ruler_draw',
+      family: 'f_ruler_endpoint',
       paperOnly: true,
       patternType: 'repr-switch',
       layoutWidth: 'full',
@@ -446,6 +446,61 @@
           explanation: '가로·세로 점선을 따라 한 번 이상 꺾으면서 지나간 칸의 합이 ' + target + '칸이면 모두 정답입니다.',
           scoringCriteria: '① 출발점에서 시작 ② 대각선 없이 가로·세로만 사용 ③ 1회 이상 꺾임 ④ 총 ' + target + '칸이면 모두 정답',
           parentTip: '정답이 여러 가지로 열려 있는 작도 활동입니다. 아이가 그린 길의 칸 수를 소리 내어 함께 세어 검산해 주세요.'
+        };
+      }
+    }
+    ,
+    {
+      id: 'u21_4_v2_misc_absurd_estimate',
+      lessonIds: ['2-1-u4-l6'],
+      level: 2,
+      family: 'f_estimate_sense',
+      misconception: true,
+      misconceptionCode: 'ABSURD_CM_ESTIMATE',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const sets = [
+          {
+            fp: 's1',
+            wrong: '새 지우개의 길이: 약 50 cm',
+            rights: ['엄지손톱의 너비: 약 1 cm', '딱풀의 길이: 약 10 cm', '새 연필의 길이: 약 18 cm'],
+            fix: '새 지우개는 약 5 cm 정도예요.'
+          },
+          {
+            fp: 's2',
+            wrong: '수학책 세로 길이: 약 3 cm',
+            rights: ['100원 동전의 너비: 약 2 cm', '지우개의 긴 쪽: 약 5 cm', '칫솔의 길이: 약 16 cm'],
+            fix: '수학책 세로는 약 28 cm 정도예요.'
+          },
+          {
+            fp: 's3',
+            wrong: '엄지손톱의 너비: 약 15 cm',
+            rights: ['새 지우개의 길이: 약 5 cm', '딱풀의 길이: 약 10 cm', '젓가락의 길이: 약 20 cm'],
+            fix: '엄지손톱의 너비는 약 1 cm 정도예요.'
+          },
+          {
+            fp: 's4',
+            wrong: '리모컨의 길이: 약 2 cm',
+            rights: ['클립의 길이: 약 3 cm', '딱풀의 길이: 약 10 cm', '새 연필의 길이: 약 18 cm'],
+            fix: '리모컨의 길이는 약 18~20 cm 정도예요.'
+          }
+        ];
+        const sc = rng.pick(sets);
+        return {
+          fp: 'u21_4_v2_mae_' + sc.fp,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l6',
+          prompt: '우리 주변 물건의 길이를 어림했습니다. 실제 길이와 비교해 <b>터무니없이 잘못 어림한 것</b>을 고르세요.',
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, sc.wrong, sc.rights),
+          answer: sc.wrong,
+          answerDisplay: sc.wrong,
+          hints: [
+            '손톱 폭 약 1 cm, 지우개 약 5 cm, 딱풀 약 10 cm, 연필 약 18 cm를 떠올려 보세요.',
+            sc.fix
+          ],
+          explanation: sc.fix + ' 따라서 ‘' + sc.wrong + '’은 실제 길이와 크게 다릅니다.',
+          parentTip: '익힘 65쪽 4번처럼 터무니없는 어림값을 걸러 내며 1·5·10·20 cm 양감을 다져 주세요.'
         };
       }
     }

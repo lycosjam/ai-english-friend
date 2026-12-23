@@ -98,6 +98,29 @@
       return '<div class="vis-box">' + svg + (v.caption ? '<div class="vv-caption">' + esc(v.caption) + '</div>' : '') + '</div>';
     }
 
+    if (mode === 'cm-tiles') {
+      const W = 460, H = 96;
+      const padX = 28;
+      const count = Math.max(2, Math.min(10, Number(v.count || 6)));
+      const totalW = W - padX * 2;
+      const stepW = totalW / count;
+      const objLabel = v.objLabel || '색연필';
+      let svg = '<svg class="vis-svg vis-clipm" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="1 cm 막대로 길이 재기">';
+      svg += '<rect x="' + padX + '" y="12" width="' + totalW + '" height="24" rx="5" fill="#F472B6" stroke="#BE185D" stroke-width="2"/>';
+      svg += '<text x="' + num(W / 2) + '" y="28.5" text-anchor="middle" font-size="12.5" font-weight="900" fill="#FFFFFF">' + esc(objLabel) + '</text>';
+      for (let i = 0; i < count; i++) {
+        const tx = padX + i * stepW;
+        const fill = (i % 2 === 0) ? '#DBEAFE' : '#BFDBFE';
+        svg += '<rect x="' + num(tx + 0.8) + '" y="46" width="' + num(stepW - 1.6) + '" height="22" rx="3" fill="' + fill + '" stroke="#2563EB" stroke-width="1.6"/>';
+        if (stepW >= 34) {
+          svg += '<text x="' + num(tx + stepW / 2) + '" y="60.5" text-anchor="middle" font-size="9.5" font-weight="900" fill="#1E3A8A">1 cm</text>';
+        }
+      }
+      svg += '<text x="' + num(W / 2) + '" y="86" text-anchor="middle" font-size="11" font-weight="900" fill="#475569">' + esc(v.caption || '파란 막대 1개의 길이 = 1 cm') + '</text>';
+      svg += '</svg>';
+      return '<div class="vis-box">' + svg + '</div>';
+    }
+
     if (mode === 'single-estimate') {
       const W = 460, H = 98;
       const padX = 28;
@@ -454,18 +477,69 @@
   }
 
   /* ---------------------------------------------------------
+     2-2. ruler-measure 핀 위치 표시 확장 (pins[])
+     --------------------------------------------------------- */
+  function renderRulerPins(v) {
+    const minVal = v.minVal != null ? Number(v.minVal) : 4;
+    const maxVal = v.maxVal != null ? Number(v.maxVal) : 8;
+    const step = Number(v.step) || 1;
+    const span = Math.max(1, maxVal - minVal);
+    const pins = Array.isArray(v.pins) ? v.pins : [];
+    const W = 500, H = 112;
+    const padX = 30;
+    const rulerW = W - padX * 2;
+    const rulerY = 54, rulerH = 44;
+
+    function xOf(val) {
+      return padX + ((val - minVal) / span) * rulerW;
+    }
+
+    const pinColors = ['#2563EB', '#DC2626', '#059669', '#9333EA'];
+    let svg = '<svg class="vis-svg vis-ruler" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="눈금자 위 점 위치">';
+
+    pins.forEach(function (p, idx) {
+      const px = xOf(Number(p.val));
+      const col = p.color || pinColors[idx % pinColors.length];
+      svg += '<line x1="' + num(px) + '" y1="30" x2="' + num(px) + '" y2="' + (rulerY - 2) + '" stroke="' + col + '" stroke-width="2"/>';
+      svg += '<polygon points="' + num(px) + ',' + (rulerY - 1) + ' ' + num(px - 4.5) + ',' + (rulerY - 9) + ' ' + num(px + 4.5) + ',' + (rulerY - 9) + '" fill="' + col + '"/>';
+      svg += '<circle cx="' + num(px) + '" cy="20" r="11.5" fill="#FFFFFF" stroke="' + col + '" stroke-width="2"/>';
+      svg += '<text x="' + num(px) + '" y="24.2" text-anchor="middle" font-size="11.5" font-weight="900" fill="' + col + '">' + esc(p.label || '') + '</text>';
+    });
+
+    svg += '<rect x="' + (padX - 10) + '" y="' + rulerY + '" width="' + (rulerW + 20) + '" height="' + rulerH + '" rx="5" fill="#FEF3C7" stroke="#D97706" stroke-width="2"/>';
+    const totalMajor = Math.round(span / step);
+    for (let i = 0; i <= totalMajor; i++) {
+      const val = minVal + i * step;
+      const x = xOf(val);
+      svg += '<line x1="' + num(x) + '" y1="' + rulerY + '" x2="' + num(x) + '" y2="' + (rulerY + 17) + '" stroke="#78350F" stroke-width="2"/>';
+      svg += '<text x="' + num(x) + '" y="' + (rulerY + 35) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#451A03">' + val + '</text>';
+      if (i < totalMajor) {
+        const xm = xOf(val + step / 2);
+        svg += '<line x1="' + num(xm) + '" y1="' + rulerY + '" x2="' + num(xm) + '" y2="' + (rulerY + 12) + '" stroke="#D97706" stroke-width="1.5"/>';
+      }
+    }
+    svg += '<text x="' + (padX + rulerW + 6) + '" y="' + (rulerY - 6) + '" text-anchor="end" font-size="10.5" font-weight="900" fill="#92400E">(' + esc(v.unitLabel || 'cm') + ')</text>';
+    svg += '</svg>';
+    return '<div class="vis-box">' + svg + (v.caption ? '<div class="vv-caption">' + esc(v.caption) + '</div>' : '') + '</div>';
+  }
+
+  /* ---------------------------------------------------------
      기존 visuals.render 안전 래핑 + 신규 도판 등록
      --------------------------------------------------------- */
   const origRender = MathBank.visuals.render;
   MathBank.visuals.render = function (visual) {
     if (visual && visual.type) {
       if (visual.type === 'clip-measure' && (
+        visual.mode === 'cm-tiles' ||
         visual.mode === 'single-estimate' ||
         visual.mode === 'gap' ||
         visual.mode === 'overlap' ||
         visual.mode === 'dual-unit'
       )) {
         return renderClipMeasureExt(visual);
+      }
+      if (visual.type === 'ruler-measure' && Array.isArray(visual.pins) && visual.pins.length > 0) {
+        return renderRulerPins(visual);
       }
       if (visual.type === 'ruler-measure' && Array.isArray(visual.objects) && visual.objects.length > 0) {
         return renderRulerMultiObjects(visual);
