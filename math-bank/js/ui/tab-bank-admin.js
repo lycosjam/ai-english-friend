@@ -776,7 +776,19 @@
     }).catch(function (err) {
       if (mySeq !== renderSeq) return;
       restoreScrollLock();
-      container.innerHTML = '<div class="mb-card mb-empty-box">단원 목록을 불러오지 못했습니다: ' + esc((err && err.message) || '') + '</div>';
+      console.warn('단원 문제은행 카탈로그 로드 오류:', err);
+      container.innerHTML =
+        '<div class="mb-card mb-empty-box">' +
+          '<div class="eb-ico">⚠️</div>' +
+          '<div>단원 목록을 불러오지 못했습니다: ' + esc((err && err.message) || '') + '</div>' +
+          '<button type="button" class="mb-btn mb-btn-outline" id="btn-retry-admin-catalog" style="margin-top:10px;">다시 불러오기</button>' +
+        '</div>';
+      const retryBtn = container.querySelector('#btn-retry-admin-catalog');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', function () {
+          renderAdminTab(container, ctx);
+        });
+      }
     });
   }
 
