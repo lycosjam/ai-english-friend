@@ -268,10 +268,10 @@
       title: '길이 재기',
       shortTitle: '3. 길이 재기',
       emoji: '📏',
-      pages: '교과서 62~79쪽 · 익힘 39~52쪽',
+      pages: '교과서 62~81쪽 · 익힘 39~52쪽',
       theme: { main: '#F97316', dark: '#C2410C', soft: '#FFF7ED', border: '#FDBA74', light: '#FFEDD5' },
       summary: '1 m = 100 cm, 자로 재기, 길이의 합과 차, 길이 어림하기를 익혀요.',
-      forbidden: 'mm, km, 소수 금지',
+      forbidden: 'mm, km, 소수, ×·÷ 기호 금지',
       ready: true,
       phase: 2,
       unitConcept: {
@@ -349,8 +349,8 @@
           }
         },
         {
-          id: '2-2-u3-l7', order: 7, title: '길이 재기 문제를 해결해 볼까요', pages: '교 78~79 · 익 52',
-          summary: '겹쳐 붙인 색테이프와 여러 조건의 길이 문장제를 해결해요.',
+          id: '2-2-u3-l7', order: 7, title: '길이 재기 문제를 해결해 볼까요', pages: '교 78~81 · 익 52',
+          summary: '겹쳐 붙인 색테이프와 바다 동물 몸길이·여러 조건의 길이 문장제를 해결해요.',
           concept: {
             bullets: ['겹쳐 붙인 테이프: <b>전체 길이 = A + B − 겹친 길이</b>', '세 물건 비교 문제는 그림으로 길이를 차례대로 그려 봐요.'],
             exampleQ: '40 cm와 50 cm 테이프를 10 cm 겹쳐 붙이면 전체 길이는?',
@@ -368,10 +368,10 @@
       title: '시각과 시간',
       shortTitle: '4. 시각과 시간',
       emoji: '⏰',
-      pages: '교과서 82~103쪽 · 익힘 53~68쪽',
+      pages: '교과서 82~105쪽 · 익힘 53~68쪽',
       theme: { main: '#0EA5E9', dark: '#0369A1', soft: '#F0F9FF', border: '#7DD3FC', light: '#E0F2FE' },
       summary: '몇 시 몇 분(전), 1시간=60분, 걸린 시간, 하루=24시간, 달력을 익혀요.',
-      forbidden: '초(seconds), 윤년 금지',
+      forbidden: '초(seconds), 윤년(2월 29일), ÷ 기호 금지',
       ready: true,
       phase: 2,
       unitConcept: {
@@ -459,7 +459,7 @@
           }
         },
         {
-          id: '2-2-u4-l8', order: 8, title: '시각과 시간 문제를 해결해 볼까요', pages: '교 102~103 · 익 68',
+          id: '2-2-u4-l8', order: 8, title: '시각과 시간 문제를 해결해 볼까요', pages: '교 102~105 · 익 68',
           summary: '시각 읽기, 걸린 시간, 하루의 시간, 달력을 활용해 생활 속 문제를 해결해요.',
           concept: {
             bullets: ['시작 시각, 걸린 시간, 끝난 시각의 관계를 시간 수직선으로 정리해요.', '하루 생활 계획표와 달력에서 여러 조건을 차례로 계산해요.'],

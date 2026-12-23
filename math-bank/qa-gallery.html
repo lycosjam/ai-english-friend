@@ -462,7 +462,7 @@
   <script src="./js/core/visual-objects.js?v=20261221a"></script>
   <script src="./js/core/visuals.js?v=20261221f"></script>
   <script src="./js/core/visuals-var.js?v=20261219a"></script>
-  <script src="./js/core/visuals-measure.js?v=20261223o"></script>
+  <script src="./js/core/visuals-measure.js?v=20261224b"></script>
   <script src="./js/core/visuals-place.js?v=20261223w"></script>
   <script src="./js/core/visuals-shape.js?v=20261223k"></script>
   <script src="./js/core/visuals-calc.js?v=20261223m"></script>
@@ -473,1344 +473,1327 @@
   <script src="./js/core/drill-bank.js?v=20261219f"></script>
   <script src="./js/core/drill-principle.js?v=20261219a"></script>
   <script src="./js/core/engine.js?v=20261223g"></script>
-  <script src="./js/core/grade-loader.js?v=20261223aa"></script>
+  <script src="./js/core/grade-loader.js?v=20261224b"></script>
 
   <script>
-    (function () {
-      'use strict';
-      const MathBank = window.MathBank;
-      const CIRCLED = ['①', '②', '③', '④', '⑤'];
+  (function () {
+    'use strict';
+    const MathBank = window.MathBank;
+    const CIRCLED = ['①', '②', '③', '④', '⑤'];
 
-      const runAllBtn = document.getElementById('qa-run-all');
-      const scopeEl = document.getElementById('qa-scope');
-      const semesterEl = document.getElementById('qa-semester');
-      const unitEl = document.getElementById('qa-unit');
-      const pgroupEl = document.getElementById('qa-pgroup');
-      const filterEl = document.getElementById('qa-filter');
-      if (pgroupEl && MathBank.engine && Array.isArray(MathBank.engine.PATTERN_GROUPS)) {
-        MathBank.engine.PATTERN_GROUPS.forEach(function (g) {
-          const opt = document.createElement('option');
-          opt.value = g.id;
-          opt.textContent = (g.emoji ? g.emoji + ' ' : '') + g.label;
-          pgroupEl.appendChild(opt);
-        });
+    const runAllBtn = document.getElementById('qa-run-all');
+    const scopeEl = document.getElementById('qa-scope');
+    const semesterEl = document.getElementById('qa-semester');
+    const unitEl = document.getElementById('qa-unit');
+    const pgroupEl = document.getElementById('qa-pgroup');
+    const filterEl = document.getElementById('qa-filter');
+    if (pgroupEl && MathBank.engine && Array.isArray(MathBank.engine.PATTERN_GROUPS)) {
+      MathBank.engine.PATTERN_GROUPS.forEach(function (g) {
+        const opt = document.createElement('option');
+        opt.value = g.id;
+        opt.textContent = (g.emoji ? g.emoji + ' ' : '') + g.label;
+        pgroupEl.appendChild(opt);
+      });
+    }
+    const viewModeWrap = document.getElementById('qa-view-mode');
+    const trialsEl = document.getElementById('qa-trials');
+    const searchEl = document.getElementById('qa-search');
+    const rerollBtn = document.getElementById('qa-reroll');
+    const copyReportBtn = document.getElementById('qa-copy-report');
+    const exportTxtBtn = document.getElementById('qa-export-txt');
+    const progWrap = document.getElementById('qa-progress');
+    const progText = document.getElementById('qa-prog-text');
+    const progFill = document.getElementById('qa-prog-fill');
+    const statsEl = document.getElementById('qa-stats');
+    const bannerEl = document.getElementById('qa-banner');
+    const gridEl = document.getElementById('qa-grid');
+    const stageEl = document.getElementById('qa-measure-stage');
+    const toastEl = document.getElementById('qa-toast');
+
+    let seedSalt = Date.now();
+    let viewMode = 'triple';
+    let currentItems = [];
+    let isBusy = false;
+    const flaggedSet = new Set();
+
+    const SPECS = {
+      inapp: { label: '인앱', width: 340, maxH: 540, tol: 4 },
+      dungeon: { label: '산던전', width: 304, maxH: 470, tol: 4 },
+      pdfHalf: { label: 'A4반폭', width: 336, maxH: 430, tol: 4 },
+      pdfFull: { label: 'A4전폭', width: 688, maxH: 480, tol: 4 }
+    };
+
+    const KNOWN_NOUNS_RE = new RegExp(
+      '(?:^|[\\s(\'"‘“])(' +
+      '지아|수찬|민준|서연|하윤|도윤|재이|시우|연우|세미|혜린|시율|지호|' +
+      '사과|딸기|당근|쿠키|사탕|과자|하트|블록|풍선|크레파스|연필|오리|참새|물고기|고양이|강아지|토끼|나비|자동차|' +
+      '주사위|상자|우유갑|통조림|건전지|통나무|휴지심|축구공|지구본|오렌지|구슬|농구공|' +
+      '리본|막대|물병|물통|주전자|색종이|돗자리|방석|손수건|수건|공책|지우개|달걀|포도|바나나|초콜릿|나무|깃발|줄넘기|가방|필통' +
+      ')(은|는|이|가|을|를|과|와)(?=[\\s,.?!~)]|$)',
+      'g'
+    );
+
+    function esc(s) {
+      return String(s == null ? '' : s)
+        .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    function stripHtml(s) {
+      return String(s || '')
+        .replace(/<br\s*\/?>/gi, ' ')
+        .replace(/<[^>]+>/g, '')
+        .replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    function formatPromptForTxt(s) {
+      const pre = String(s || '')
+        .replace(/<u\b[^>]*>([\s\S]*?)<\/u>/gi, '[밑줄:$1]')
+        .replace(/<span\b[^>]*class\s*=\s*["'][^"']*inline-blank[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, '[□]');
+      return stripHtml(pre);
+    }
+
+    function showToast(msg) {
+      toastEl.textContent = msg;
+      toastEl.style.display = 'block';
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(function () { toastEl.style.display = 'none'; }, 2400);
+    }
+
+    function normalizeAns(s) {
+      return String(s == null ? '' : s).replace(/\s+/g, '').trim();
+    }
+
+    function isCorrectChoiceMatch(choiceVal, q) {
+      if (MathBank.problemCard && typeof MathBank.problemCard.isCorrectAnswer === 'function') {
+        return MathBank.problemCard.isCorrectAnswer(choiceVal, q);
       }
-      const viewModeWrap = document.getElementById('qa-view-mode');
-      const trialsEl = document.getElementById('qa-trials');
-      const searchEl = document.getElementById('qa-search');
-      const rerollBtn = document.getElementById('qa-reroll');
-      const copyReportBtn = document.getElementById('qa-copy-report');
-      const exportTxtBtn = document.getElementById('qa-export-txt');
-      const progWrap = document.getElementById('qa-progress');
-      const progText = document.getElementById('qa-prog-text');
-      const progFill = document.getElementById('qa-prog-fill');
-      const statsEl = document.getElementById('qa-stats');
-      const bannerEl = document.getElementById('qa-banner');
-      const gridEl = document.getElementById('qa-grid');
-      const stageEl = document.getElementById('qa-measure-stage');
-      const toastEl = document.getElementById('qa-toast');
-
-      let seedSalt = Date.now();
-      let viewMode = 'triple';
-      let currentItems = [];
-      let isBusy = false;
-      const flaggedSet = new Set();
-
-      const SPECS = {
-        inapp:   { label: '인앱',   width: 340, maxH: 540, tol: 4 },
-        dungeon: { label: '산던전', width: 304, maxH: 470, tol: 4 },
-        pdfHalf: { label: 'A4반폭', width: 336, maxH: 430, tol: 4 },
-        pdfFull: { label: 'A4전폭', width: 688, maxH: 480, tol: 4 }
-      };
-
-      const KNOWN_NOUNS_RE = new RegExp(
-        '(?:^|[\\s(\'"‘“])(' +
-        '지아|수찬|민준|서연|하윤|도윤|재이|시우|연우|세미|혜린|시율|지호|' +
-        '사과|딸기|당근|쿠키|사탕|과자|하트|블록|풍선|크레파스|연필|오리|참새|물고기|고양이|강아지|토끼|나비|자동차|' +
-        '주사위|상자|우유갑|통조림|건전지|통나무|휴지심|축구공|지구본|오렌지|구슬|농구공|' +
-        '리본|막대|물병|물통|주전자|색종이|돗자리|방석|손수건|수건|공책|지우개|달걀|포도|바나나|초콜릿|나무|깃발|줄넘기|가방|필통' +
-        ')(은|는|이|가|을|를|과|와)(?=[\\s,.?!~)]|$)',
-        'g'
-      );
-
-      function esc(s) {
-        return String(s == null ? '' : s)
-          .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+      const u = normalizeAns(choiceVal);
+      if (!u) return false;
+      const a1 = normalizeAns(q.answer);
+      const a2 = normalizeAns(q.answerDisplay);
+      if (u === a1 || (a2 && u === a2)) return true;
+      const unit = normalizeAns(q.answerUnit || q.unit || '');
+      if (unit) {
+        if (u + unit === a1 || u + unit === a2) return true;
+        if (u.endsWith(unit) && u.slice(0, -unit.length) === a1) return true;
       }
+      if (/^-?\d+$/.test(u) && /^-?\d+$/.test(a1) && Number(u) === Number(a1)) return true;
+      return false;
+    }
 
-      function stripHtml(s) {
-        return String(s || '')
-          .replace(/<br\s*\/?>/gi, ' ')
-          .replace(/<[^>]+>/g, '')
-          .replace(/&gt;/g, '>').replace(/&lt;/g, '<').replace(/&amp;/g, '&').replace(/&nbsp;/g, ' ')
-          .replace(/\s+/g, ' ')
-          .trim();
+    function hasBadText(str) {
+      if (!str) return null;
+      const s = String(str);
+      if (/\b(?:undefined|NaN)\b|\[object Object\]/.test(s)) return 'undefined/NaN 노출';
+      if (/\u00F0\u009F|\u00C3/.test(s)) return '깨진 문자(모지바케) 노출';
+      return null;
+    }
+
+    /* ---------------- 1. 한국어 조사 오표기 스캐너 ---------------- */
+    function hasBatchimChar(ch) {
+      if (!ch) return null;
+      const code = ch.charCodeAt(0);
+      if (code >= 0xAC00 && code <= 0xD7A3) {
+        return ((code - 0xAC00) % 28) !== 0;
       }
-
-      function formatPromptForTxt(s) {
-        const pre = String(s || '')
-          .replace(/<u\b[^>]*>([\s\S]*?)<\/u>/gi, '[밑줄:$1]')
-          .replace(/<span\b[^>]*class\s*=\s*["'][^"']*inline-blank[^"']*["'][^>]*>[\s\S]*?<\/span>/gi, '[□]');
-        return stripHtml(pre);
+      if (ch >= '0' && ch <= '9') {
+        return '013678'.indexOf(ch) !== -1;
       }
+      if ('㉠㉡㉢㉣★'.indexOf(ch) !== -1) return true;
+      if ('▲□△○'.indexOf(ch) !== -1) return false;
+      return null;
+    }
 
-      function showToast(msg) {
-        toastEl.textContent = msg;
-        toastEl.style.display = 'block';
-        clearTimeout(showToast._t);
-        showToast._t = setTimeout(function () { toastEl.style.display = 'none'; }, 2400);
-      }
+    function isJosaMismatch(word, josa) {
+      if (!word || !josa) return false;
+      let trimmed = String(word).replace(/[\s'"‘’“”]/g, '');
+      const noParen = trimmed.replace(/\([^)]*\)$/, '');
+      if (noParen) trimmed = noParen;
+      trimmed = trimmed.replace(/[()]/g, '');
+      if (!trimmed) return false;
+      const lastCh = trimmed.charAt(trimmed.length - 1);
+      const batchim = hasBatchimChar(lastCh);
+      if (batchim === null) return false;
+      const needsBatchim = (josa === '은' || josa === '이' || josa === '을' || josa === '과');
+      return batchim !== needsBatchim;
+    }
 
-      function normalizeAns(s) {
-        return String(s == null ? '' : s).replace(/\s+/g, '').trim();
-      }
+    function detectJosaIssues(rawHtml) {
+      const errs = [];
+      if (!rawHtml) return errs;
+      const s = String(rawHtml);
 
-      function isCorrectChoiceMatch(choiceVal, q) {
-        if (MathBank.problemCard && typeof MathBank.problemCard.isCorrectAnswer === 'function') {
-          return MathBank.problemCard.isCorrectAnswer(choiceVal, q);
+      const tagRe = /(?:<b>([^<]{1,24})<\/b>|[‘'“"]([^‘'“”"<>]{1,18})[’'”"])(은|는|이|가|을|를|과|와)(?=[\s,.?!~)]|$)/g;
+      let m;
+      while ((m = tagRe.exec(s)) !== null) {
+        const phrase = (m[1] || m[2] || '').trim();
+        const josa = m[3];
+        if (/[A-Za-z%]$/.test(phrase)) continue;
+        if (isJosaMismatch(phrase, josa)) {
+          errs.push('조사 오표기 의심: "' + phrase + josa + '"');
         }
-        const u = normalizeAns(choiceVal);
-        if (!u) return false;
-        const a1 = normalizeAns(q.answer);
-        const a2 = normalizeAns(q.answerDisplay);
-        if (u === a1 || (a2 && u === a2)) return true;
-        const unit = normalizeAns(q.answerUnit || q.unit || '');
-        if (unit) {
-          if (u + unit === a1 || u + unit === a2) return true;
-          if (u.endsWith(unit) && u.slice(0, -unit.length) === a1) return true;
-        }
-        if (/^-?\d+$/.test(u) && /^-?\d+$/.test(a1) && Number(u) === Number(a1)) return true;
-        return false;
-      }
-
-      function hasBadText(str) {
-        if (!str) return null;
-        const s = String(str);
-        if (/\b(?:undefined|NaN)\b|\[object Object\]/.test(s)) return 'undefined/NaN 노출';
-        if (/\u00F0\u009F|\u00C3/.test(s)) return '깨진 문자(모지바케) 노출';
-        return null;
-      }
-
-      /* ---------------- 1. 한국어 조사 오표기 스캐너 ---------------- */
-      function hasBatchimChar(ch) {
-        if (!ch) return null;
-        const code = ch.charCodeAt(0);
-        if (code >= 0xAC00 && code <= 0xD7A3) {
-          return ((code - 0xAC00) % 28) !== 0;
-        }
-        if (ch >= '0' && ch <= '9') {
-          return '013678'.indexOf(ch) !== -1;
-        }
-        if ('㉠㉡㉢㉣★'.indexOf(ch) !== -1) return true;
-        if ('▲□△○'.indexOf(ch) !== -1) return false;
-        return null;
-      }
-
-      function isJosaMismatch(word, josa) {
-        if (!word || !josa) return false;
-        let trimmed = String(word).replace(/[\s'"‘’“”]/g, '');
-        const noParen = trimmed.replace(/\([^)]*\)$/, '');
-        if (noParen) trimmed = noParen;
-        trimmed = trimmed.replace(/[()]/g, '');
-        if (!trimmed) return false;
-        const lastCh = trimmed.charAt(trimmed.length - 1);
-        const batchim = hasBatchimChar(lastCh);
-        if (batchim === null) return false;
-        const needsBatchim = (josa === '은' || josa === '이' || josa === '을' || josa === '과');
-        return batchim !== needsBatchim;
-      }
-
-      function detectJosaIssues(rawHtml) {
-        const errs = [];
-        if (!rawHtml) return errs;
-        const s = String(rawHtml);
-
-        // (A) <b>...</b> 또는 따옴표 직후 바로 붙은 조사 검사
-        const tagRe = /(?:<b>([^<]{1,24})<\/b>|[‘'“"]([^‘'“”"<>]{1,18})[’'”"])(은|는|이|가|을|를|과|와)(?=[\s,.?!~)]|$)/g;
-        let m;
-        while ((m = tagRe.exec(s)) !== null) {
-          const phrase = (m[1] || m[2] || '').trim();
-          const josa = m[3];
-          // 문장/단위/기호로 끝나면 제외 (cm, m 등 라틴 문자 끝 제외)
-          if (/[A-Za-z%]$/.test(phrase)) continue;
-          if (isJosaMismatch(phrase, josa)) {
-            errs.push('조사 오표기 의심: "' + phrase + josa + '"');
-          }
-        }
-
-        // (B) 대표 인명·사물명 + 조사 검사 (태그 제거 후)
-        const plain = stripHtml(s);
-        KNOWN_NOUNS_RE.lastIndex = 0;
-        while ((m = KNOWN_NOUNS_RE.exec(plain)) !== null) {
-          const noun = m[1];
-          const josa = m[2];
-          if (isJosaMismatch(noun, josa)) {
-            const tok = noun + josa;
-            if (!errs.some(function (x) { return x.indexOf(tok) !== -1; })) {
-              errs.push('조사 오표기 의심: "' + tok + '"');
-            }
-          }
-        }
-        return errs;
       }
 
-      /* ---------------- 2. 단원별 선행 금지 스캐너 ---------------- */
-      function detectCurriculumIssues(unitId, q) {
-        const errs = [];
-        if (!unitId || !q) return errs;
-        const pTxt = stripHtml(q.prompt || '');
-        const cTxt = Array.isArray(q.choices) ? q.choices.map(stripHtml).join(' ') : '';
-        const opsTxt = Array.isArray(q.ops) ? q.ops.map(stripHtml).join(' ') : '';
-        const chipsTxt = Array.isArray(q.chips) ? q.chips.map(stripHtml).join(' ') : '';
-        const aTxt = stripHtml((Array.isArray(q.answer) ? q.answer.join(' ') : String(q.answer || '')) + ' ' + String(q.answerDisplay || ''));
-        const eTxt = stripHtml(q.explanation || '');
-        const combined = pTxt + ' ' + cTxt + ' ' + aTxt + ' ' + opsTxt + ' ' + chipsTxt;
-        const allText = combined + ' ' + eTxt;
-
-        // 1~2학년 전체 공통: 나눗셈(÷) 절대 금지
-        if ((unitId.startsWith('1-') || unitId.startsWith('2-')) && allText.indexOf('÷') !== -1) {
-          errs.push('선행 금지 위반: 나눗셈(÷) 기호 노출');
+      const plain = stripHtml(s);
+      KNOWN_NOUNS_RE.lastIndex = 0;
+      while ((m = KNOWN_NOUNS_RE.exec(plain)) !== null) {
+        const noun = m[1];
+        const josa = m[2];
+        if (isJosaMismatch(noun, josa)) {
+          const tok = noun + josa;
+          if (!errs.some(function (x) { return x.indexOf(tok) !== -1; })) {
+            errs.push('조사 오표기 의심: "' + tok + '"');
+          }
         }
+      }
+      return errs;
+    }
 
-        // 1학년 전체 + 2-1 1~5단원 + 2-2 1단원: 곱셈(×) 금지
-        if (
-          unitId.startsWith('1-') ||
-          /^2-1-u[1-5]$/.test(unitId) ||
-          unitId === '2-2-u1'
-        ) {
-          if (allText.indexOf('×') !== -1) errs.push('선행 금지 위반: 곱셈(×) 기호 노출');
-        }
+    /* ---------------- 2. 단원별 선행 금지 스캐너 ---------------- */
+    function detectCurriculumIssues(unitId, q) {
+      const errs = [];
+      if (!unitId || !q) return errs;
+      const pTxt = stripHtml(q.prompt || '');
+      const cTxt = Array.isArray(q.choices) ? q.choices.map(stripHtml).join(' ') : '';
+      const opsTxt = Array.isArray(q.ops) ? q.ops.map(stripHtml).join(' ') : '';
+      const chipsTxt = Array.isArray(q.chips) ? q.chips.map(stripHtml).join(' ') : '';
+      const aTxt = stripHtml((Array.isArray(q.answer) ? q.answer.join(' ') : String(q.answer || '')) + ' ' + String(q.answerDisplay || ''));
+      const eTxt = stripHtml(q.explanation || '');
+      const combined = pTxt + ' ' + cTxt + ' ' + aTxt + ' ' + opsTxt + ' ' + chipsTxt;
+      const allText = combined + ' ' + eTxt;
 
-        // 1-1 1단원 (9까지의 수)
-        if (unitId === '1-1-u1') {
-          if (/[+−=]/.test(combined)) errs.push('1-1-u1 선행 금지: +/−/= 기호 노출');
-          const noTenFrame = combined.replace(/10칸/g, '');
-          const nums = noTenFrame.match(/\d+/g) || [];
-          const big = nums.find(function (x) { return Number(x) >= 10; });
-          if (big) errs.push('1-1-u1 범위 초과 수: ' + big);
-        }
-
-        // 1-1 2단원 (여러 가지 모양)
-        if (unitId === '1-1-u2') {
-          if (/[+−]/.test(combined)) errs.push('1-1-u2 선행 금지: 덧셈·뺄셈 기호 노출');
-          const m2 = combined.match(/삼각형|사각형|직육면체|원기둥|(?<![가-힣])구(?![가-힣])/);
-          if (m2) errs.push('1-1-u2 선행 도형 용어: ' + m2[0]);
-        }
-
-        // 1-1 3단원 (덧셈과 뺄셈: 합 9 이하)
-        if (unitId === '1-1-u3') {
-          const nums = combined.match(/\d+/g) || [];
-          const big = nums.find(function (x) { return Number(x) >= 10; });
-          if (big) errs.push('1-1-u3 범위 초과(10 이상): ' + big);
-        }
-
-        // 1-1 4단원 (비교하기: 표준 단위 금지)
-        if (unitId === '1-1-u4') {
-          const mu = combined.match(/\d+\s*(?:cm|mm|km|kg|mL|L)\b/i);
-          if (mu) errs.push('1-1-u4 선행 표준 단위: ' + mu[0]);
-        }
-
-        // 1-1 5단원 (50까지의 수)
-        if (unitId === '1-1-u5') {
-          const nums = combined.match(/\d+/g) || [];
-          const big = nums.find(function (x) { return Number(x) > 50; });
-          if (big) errs.push('1-1-u5 범위 초과(50 초과): ' + big);
-        }
-
-        // 2-1 4단원 (길이 재기: cm만, m/mm/km 금지)
-        if (unitId === '2-1-u4') {
-          const mu = combined.match(/\d+\s*(?:mm|km)\b|\b\d+\s*m\b/i);
-          if (mu) errs.push('2-1-u4 선행 길이 단위: ' + mu[0]);
-        }
-
-        // 2-2 1단원 (네 자리 수: 만 이상 금지)
-        if (unitId === '2-2-u1') {
-          const nums = combined.match(/\d+/g) || [];
-          const big = nums.find(function (x) { return Number(x) >= 10000; });
-          if (big) errs.push('2-2-u1 범위 초과(10000 이상): ' + big);
-        }
-
-        // 2-2 3단원 (길이 재기: mm, km 금지)
-        if (unitId === '2-2-u3') {
-          const mu = combined.match(/\b(?:mm|km)\b/i);
-          if (mu) errs.push('2-2-u3 선행 단위: ' + mu[0]);
-        }
-
-        // 2-2 4단원 (시각과 시간: 초 금지)
-        if (unitId === '2-2-u4') {
-          const ms = combined.match(/\d+\s*초/);
-          if (ms) errs.push('2-2-u4 선행 시간 단위(초): ' + ms[0]);
-        }
-
-        // 2-2 5단원 (표와 그래프: 막대/그림/꺾은선 그래프 용어 금지)
-        if (unitId === '2-2-u5') {
-          const mg = allText.match(/막대그래프|그림그래프|꺾은선/);
-          if (mg) errs.push('2-2-u5 선행 그래프 용어: ' + mg[0]);
-        }
-
-        return errs;
+      if ((unitId.startsWith('1-') || unitId.startsWith('2-')) && allText.indexOf('÷') !== -1) {
+        errs.push('선행 금지 위반: 나눗셈(÷) 기호 노출');
       }
 
-      /* ---------------- 3. 최악(가장 긴/큰) 샘플 점수 산출 ---------------- */
-      function computeBurdenScore(q) {
-        if (!q) return 0;
-        let score = stripHtml(q.prompt || '').length;
-        if (Array.isArray(q.choices)) {
-          const maxChoice = q.choices.reduce(function (mx, c) {
-            return Math.max(mx, stripHtml(c).length);
-          }, 0);
-          score += maxChoice * 3 + q.choices.length * 8;
-        }
-        if (Array.isArray(q.slots)) score += q.slots.length * 14;
-        if (Array.isArray(q.chips)) score += q.chips.length * 10;
-        if (q.visual) {
-          try {
-            const v = q.visual;
-            const jsonLen = JSON.stringify(v).length;
-            score += Math.min(400, Math.round(jsonLen / 4));
-            if (Array.isArray(v.items)) score += v.items.length * 18;
-            if (Array.isArray(v.rows)) score += v.rows.length * 20;
-            if (Array.isArray(v.cols)) score += v.cols.length * 18;
-            if (Array.isArray(v.ticks)) score += v.ticks.length * 15;
-            if (Array.isArray(v.steps)) score += v.steps.length * 25;
-            if (Array.isArray(v.clocks)) score += v.clocks.length * 30;
-            if (v.groups) score += Number(v.groups) * 12;
-            if (v.perGroup) score += Number(v.perGroup) * 6;
-            if (v.count) score += Number(v.count) * 4;
-          } catch (_) {}
-        }
-        return score;
+      if (
+        unitId.startsWith('1-') ||
+        /^2-1-u[1-5]$/.test(unitId) ||
+        unitId === '2-2-u1' ||
+        unitId === '2-2-u3'
+      ) {
+        if (allText.indexOf('×') !== -1) errs.push('선행 금지 위반: 곱셈(×) 기호 노출');
       }
 
-      function getVisualTypeKey(q) {
-        if (!q) return 'none';
-        if (q.drillHTML && !q.visual) return 'drill-html';
-        if (!q.visual) return 'no-visual';
-        if (q.visual.type === 'composite-pair' && Array.isArray(q.visual.items)) {
-          const subs = q.visual.items.map(function (it) { return (it && it.visual && it.visual.type) || 'html'; });
-          return 'composite(' + subs.join('+') + ')';
-        }
-        return q.visual.type || 'unknown';
+      if (unitId === '1-1-u1') {
+        if (/[+−=]/.test(combined)) errs.push('1-1-u1 선행 금지: +/−/= 기호 노출');
+        const noTenFrame = combined.replace(/10칸/g, '');
+        const nums = noTenFrame.match(/\d+/g) || [];
+        const big = nums.find(function (x) { return Number(x) >= 10; });
+        if (big) errs.push('1-1-u1 범위 초과 수: ' + big);
       }
 
-      function collectVisualSchemaErrors(v) {
-        const errs = [];
-        if (!v || typeof v !== 'object') return errs;
-        const t = v.type || '';
-        if (t === 'data-table') {
-          if (v.headers || v.rows) errs.push('표 스키마 오류: data-table에 headers/rows 전달');
-          if (!Array.isArray(v.cols) || !v.cols.length) errs.push('표 스키마 오류: data-table cols 누락');
-        } else if (t === 'info-table') {
-          if (!Array.isArray(v.headers) || !Array.isArray(v.rows) || !v.rows.length) {
-            errs.push('표 스키마 오류: info-table headers/rows 누락');
-          } else {
-            const hLen = v.headers.length;
-            v.rows.forEach(function (r, idx) {
-              if (!Array.isArray(r) || r.length !== hLen) errs.push('표 열 수 불일치(rows[' + idx + '])');
-            });
-          }
-        } else if (t === 'dot-graph') {
-          if (!Array.isArray(v.categories) || !v.categories.length) errs.push('dot-graph categories 누락');
-        } else if (t === 'block-steps') {
-          if (!Array.isArray(v.steps) || !v.steps.length) errs.push('block-steps steps 누락');
-        } else if (t === 'composite-pair') {
-          if (!Array.isArray(v.items) || !v.items.length) {
-            errs.push('composite-pair items 누락');
-          } else {
-            v.items.forEach(function (it) {
-              if (it && it.visual) {
-                collectVisualSchemaErrors(it.visual).forEach(function (e) { errs.push(e); });
-              }
-            });
-          }
-        }
-        return errs;
+      if (unitId === '1-1-u2') {
+        if (/[+−]/.test(combined)) errs.push('1-1-u2 선행 금지: 덧셈·뺄셈 기호 노출');
+        const m2 = combined.match(/삼각형|사각형|직육면체|원기둥|(?<![가-힣])구(?![가-힣])/);
+        if (m2) errs.push('1-1-u2 선행 도형 용어: ' + m2[0]);
       }
 
-      function auditSingleInstance(q, isDrill, unitId) {
-        const logic = [];
-        const lang = [];
-        if (!q) return { logic: ['문항 생성 실패 (null 반환)'], lang: [] };
-        if (!isDrill && (!q.prompt || !String(q.prompt).trim())) logic.push('지문 누락');
-        if (q.answer == null || (Array.isArray(q.answer) ? !q.answer.length : String(q.answer).trim() === '')) logic.push('정답 누락');
-
-        ['prompt', 'answer', 'answerDisplay', 'explanation'].forEach(function (k) {
-          const valForCheck = Array.isArray(q[k]) ? q[k].join(' ') : q[k];
-          const bad = hasBadText(valForCheck);
-          if (bad) logic.push(k + '에 ' + bad);
-        });
-
-        const normAns = normalizeAns(Array.isArray(q.answer) ? q.answer.join(',') : q.answer);
-        if (/^-\d+$/.test(normAns)) logic.push('음수 정답 감지 (' + normAns + ')');
-
-        function selfGradeOk(val) {
-          return !(MathBank.problemCard && typeof MathBank.problemCard.isCorrectAnswer === 'function')
-            ? true
-            : MathBank.problemCard.isCorrectAnswer(val, q);
-        }
-
-        const itype = q.inputType || 'keypad';
-        if (itype === 'choice') {
-          if (!Array.isArray(q.choices) || q.choices.length < 2) {
-            logic.push('선택지 부족 (' + (q.choices ? q.choices.length : 0) + '개)');
-          } else {
-            const normSet = new Set();
-            let dupFound = false;
-            let hitCount = 0;
-            q.choices.forEach(function (c) {
-              const badC = hasBadText(c);
-              if (badC) logic.push('보기에 ' + badC);
-              const nc = normalizeAns(c);
-              if (normSet.has(nc)) dupFound = true;
-              normSet.add(nc);
-              if (isCorrectChoiceMatch(c, q)) hitCount++;
-            });
-            if (dupFound) logic.push('보기 중복 감지');
-            if (hitCount === 0) logic.push('보기 안에 정답 없음 (풀이 불가! 정답=' + q.answer + ')');
-            if (hitCount > 1) logic.push('보기 안에 복수 정답 (' + hitCount + '개 일치)');
-          }
-        } else if (itype === 'compare') {
-          if (['>', '=', '<'].indexOf(normAns) === -1) logic.push('비교 정답 오류 (' + q.answer + ')');
-          const vType = q.visual && q.visual.type;
-          const hasCmpVisual = vType === 'compare-box' || vType === 'expr-balance' ||
-            (vType === 'composite-pair' && Array.isArray(q.visual.items) &&
-              q.visual.items.some(function (x) { return x && x.visual && (x.visual.type === 'compare-box' || x.visual.type === 'expr-balance'); }));
-          if (!hasCmpVisual) logic.push('비교 문항에 ○(compare-box) 도판 누락');
-        } else if (itype === 'decimal') {
-          const unitTxt = normalizeAns(q.answerUnit || q.unit || '');
-          const decRaw = (unitTxt && normAns.endsWith(unitTxt)) ? normAns.slice(0, -unitTxt.length) : normAns;
-          if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(decRaw) || isNaN(Number(decRaw))) {
-            logic.push('소수(decimal) 정답 형식 오류 (' + q.answer + ')');
-          }
-          if (!selfGradeOk(q.answer)) logic.push('decimal 자기 채점 실패 (' + q.answer + ')');
-        } else if (itype === 'multi-slot') {
-          if (!Array.isArray(q.slots) || q.slots.length < 2) {
-            logic.push('multi-slot slots 부족 (' + (q.slots ? q.slots.length : 0) + '칸)');
-          } else {
-            const ansParts = Array.isArray(q.answer)
-              ? q.answer.map(normalizeAns)
-              : String(q.answer == null ? '' : q.answer).split(/[,;|]/).map(normalizeAns);
-            if (ansParts.length !== q.slots.length || ansParts.some(function (p) { return !p; })) {
-              logic.push('multi-slot 슬롯·정답 개수 불일치 (' + q.slots.length + '칸 vs ' + ansParts.length + ')');
-            }
-          }
-          if (!selfGradeOk(q.answer)) logic.push('multi-slot 자기 채점 실패 (' + JSON.stringify(q.answer) + ')');
-        } else if (itype === 'fraction') {
-          const fMatch = /^(?:\d+\s+)?\d+\s*\/\s*(\d+)$/.exec(String(q.answer == null ? '' : q.answer).trim());
-          if (!fMatch || Number(fMatch[1]) <= 0) {
-            logic.push('fraction 정답 형식/분모 오류 (' + q.answer + ')');
-          }
-          if (!selfGradeOk(q.answer)) logic.push('fraction 자기 채점 실패 (' + q.answer + ')');
-        } else if (itype === 'chip-pad') {
-          if (!Array.isArray(q.chips) || q.chips.length < 2) {
-            logic.push('chip-pad chips 부족 (' + (q.chips ? q.chips.length : 0) + '개)');
-          }
-          if (!selfGradeOk(q.answer)) logic.push('chip-pad 자기 채점 실패 (' + q.answer + ')');
-          if (Array.isArray(q.acceptAnswers)) {
-            q.acceptAnswers.forEach(function (alt) {
-              if (!selfGradeOk(alt)) logic.push('chip-pad acceptAnswers 채점 실패 (' + alt + ')');
-            });
-          }
-        } else if (itype === 'equation') {
-          const validOps = ['+', '−', '-', '×', '*', '÷', '/', '=', '□', '(', ')', '>', '<'];
-          if (q.ops != null) {
-            if (!Array.isArray(q.ops) || !q.ops.length) {
-              logic.push('equation ops 배열 비어 있음');
-            } else {
-              q.ops.forEach(function (op) {
-                if (typeof op !== 'string' || validOps.indexOf(op.trim()) === -1) {
-                  logic.push('equation 허용되지 않은 op 기호 (' + op + ')');
-                }
-              });
-            }
-          }
-          if (!selfGradeOk(q.answer)) logic.push('equation 자기 채점 실패 (' + q.answer + ')');
-          if (Array.isArray(q.acceptAnswers)) {
-            q.acceptAnswers.forEach(function (alt) {
-              if (!selfGradeOk(alt)) logic.push('equation acceptAnswers 채점 실패 (' + alt + ')');
-            });
-          }
-        } else if (itype === 'paper-draw' || itype === 'paper-write' || itype === 'paper-match') {
-          if (q.paperOnly !== true) {
-            logic.push(itype + ' 문항에 paperOnly: true 플래그 누락');
-          }
-          if (itype === 'paper-match') {
-            const lArr = Array.isArray(q.matchLeft) ? q.matchLeft : (Array.isArray(q.matchPairs) ? q.matchPairs : []);
-            const rArr = Array.isArray(q.matchRight) ? q.matchRight : (Array.isArray(q.matchPairs) ? q.matchPairs : []);
-            if (lArr.length < 2 || rArr.length < 2) {
-              logic.push('paper-match 연결 항목 부족 (' + lArr.length + '/' + rArr.length + ')');
-            }
-          }
-        } else if (itype === 'keypad' || itype === 'number') {
-          const unitTxt = normalizeAns(q.answerUnit || q.unit || '');
-          const stripped = (unitTxt && normAns.endsWith(unitTxt)) ? normAns.slice(0, -unitTxt.length) : normAns;
-          if (!/^\d+$/.test(normAns) && !/^\d+$/.test(stripped)) {
-            logic.push('숫자 키패드 입력 불가 정답 (' + q.answer + ')');
-          }
-        }
-
-        if (q.visual) {
-          collectVisualSchemaErrors(q.visual).forEach(function (e) { logic.push(e); });
-          (function checkEqExposure(v) {
-            if (!v || typeof v !== 'object') return;
-            const vt = v.type || '';
-            if (vt === 'formula-card' || vt === 'expr-balance') {
-              let rawJson = '';
-              try { rawJson = JSON.stringify(v); } catch (_) {}
-              const plainV = stripHtml([v.html, v.text, v.expr, v.formula, v.left, v.right, v.caption, v.label].filter(Boolean).join(' '));
-              const hasEq = plainV.indexOf('=') !== -1;
-              const hasBlank = /□|\?|inline-blank|blank/i.test(rawJson);
-              const ansStr = stripHtml(Array.isArray(q.answer) ? q.answer.join(' ') : String(q.answer == null ? '' : q.answer)).trim();
-              if (hasEq && !hasBlank && ansStr && plainV.indexOf('○') === -1 && !/^[+−\-×*÷/]$/.test(ansStr)) {
-                let exposed = false;
-                if (/^\d+(?:\.\d+)?$/.test(ansStr)) {
-                  const re = new RegExp('(^|[^\\d.])' + ansStr.replace(/\./g, '\\.') + '([^\\d.]|$)');
-                  exposed = re.test(plainV);
-                } else {
-                  const nPlain = normalizeAns(plainV);
-                  const nAns = normalizeAns(ansStr);
-                  exposed = plainV.indexOf(ansStr) !== -1 || (nAns && nPlain.indexOf(nAns) !== -1);
-                }
-                if (exposed && logic.indexOf('도판 완성 등식 정답 노출') === -1) {
-                  logic.push('도판 완성 등식 정답 노출');
-                }
-              }
-            }
-            if (vt === 'composite-pair' && Array.isArray(v.items)) {
-              v.items.forEach(function (it) { if (it && it.visual) checkEqExposure(it.visual); });
-            }
-          })(q.visual);
-          try {
-            const vHtml = (MathBank.visuals && MathBank.visuals.render) ? MathBank.visuals.render(q.visual) : '';
-            if (!vHtml || !String(vHtml).trim()) {
-              logic.push('미등록/빈 비주얼 렌더 (' + (q.visual.type || 'unknown') + ')');
-            } else {
-              const badV = hasBadText(vHtml);
-              if (badV) logic.push('비주얼에 ' + badV);
-            }
-          } catch (ve) {
-            logic.push('비주얼 렌더 예외: ' + (ve && ve.message ? ve.message : 'err'));
-          }
-        }
-
-        // 조사 & 선행 금지 검사
-        if (!isDrill) {
-          detectJosaIssues(q.prompt).forEach(function (e) { lang.push(e); });
-          detectCurriculumIssues(unitId, q).forEach(function (e) { lang.push(e); });
-        }
-
-        return { logic: logic, lang: lang };
+      if (unitId === '1-1-u3') {
+        const nums = combined.match(/\d+/g) || [];
+        const big = nums.find(function (x) { return Number(x) >= 10; });
+        if (big) errs.push('1-1-u3 범위 초과(10 이상): ' + big);
       }
 
-      function renderPdfInnerHTML(q, visualHTML, numLabel) {
-        let visHTML = '';
-        if (q.drillHTML && (q.isPureDrill || q.kind === 'calc')) {
-          visHTML = '<div class="pq-drill-inline">' + q.drillHTML + '</div>';
-        } else if (visualHTML) {
-          visHTML = '<div class="pq-visual">' + visualHTML + '</div>';
-        }
-        let ansHTML = '';
-        if ((q.isPureDrill || q.kind === 'calc') && q.drillHTML) {
-          ansHTML = '';
-        } else if (q.inputType === 'choice' && Array.isArray(q.choices)) {
-          ansHTML =
-            '<div class="pq-choices">' +
-              q.choices.map(function (c, i) {
-                return '<span class="pq-choice-item"><b>' + (CIRCLED[i] || (i + 1)) + '</b> ' + esc(c) + '</span>';
-              }).join('') +
-            '</div>';
-        } else if (q.inputType === 'compare') {
-          ansHTML = '<div class="pq-cmp-note">※ 위 ○ 안에 &gt;, =, &lt; 를 알맞게 써넣으세요.</div>';
-        } else if (q.inputType === 'multi-slot' && Array.isArray(q.slots) && q.slots.length) {
-          const slotHTML = q.slots.map(function (s) {
-            return '<span class="p-ans-box sm"></span>' + (s.label ? '<span class="pq-ans-unit">' + esc(s.label) + '</span>' : '');
-          }).join('');
-          ansHTML = '<div class="pq-ans-line simple"><span class="pq-ans-lbl">답:</span>' + slotHTML + '</div>';
-        } else if (q.inputType === 'fraction') {
-          const hasWhole = String(q.answer || '').trim().indexOf(' ') !== -1;
-          const fracHTML =
-            '<span class="p-frac-blank">' +
-              (hasWhole ? '<span class="p-ans-box xs"></span>' : '') +
-              '<span class="p-frac-stack"><span class="p-frac-box"></span><span class="p-frac-bar"></span><span class="p-frac-box"></span></span>' +
-            '</span>';
-          ansHTML =
-            '<div class="pq-ans-line simple">' +
-              '<span class="pq-ans-lbl">답:</span>' + fracHTML +
-              ((q.answerUnit || q.unit) ? '<span class="pq-ans-unit">' + esc(q.answerUnit || q.unit) + '</span>' : '') +
-            '</div>';
-        } else if (q.inputType === 'chip-pad') {
-          ansHTML =
-            '<div class="pq-ans-line simple">' +
-              '<span class="pq-ans-lbl">답:</span><span class="p-underline-blank"></span>' +
-            '</div>';
-        } else if (q.inputType === 'equation') {
-          ansHTML =
-            '<div class="pq-ans-line simple">' +
-              '<span class="pq-eq-lbl">식:</span><span class="p-eq-only-blank"></span>' +
-            '</div>';
-        } else if (q.inputType === 'paper-draw') {
-          const drawGuide = q.drawGuide || '※ 위 그림에 연필로 직접 그려 보세요.';
-          const extraAns = q.needsAnswerBox === true
-            ? ('<div class="pq-ans-line simple"><span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
-               ((q.answerUnit || q.unit) ? '<span class="pq-ans-unit">' + esc(q.answerUnit || q.unit) + '</span>' : '') +
-               '</div>')
-            : '';
-          ansHTML = '<div class="pq-paper-draw-note">' + esc(drawGuide) + '</div>' + extraAns;
-        } else if (q.inputType === 'paper-write') {
-          const lineCnt = Math.max(1, Math.min(4, Number(q.writeLines || 2)));
-          let linesHTML = '';
-          for (let li = 0; li < lineCnt; li++) linesHTML += '<div class="pq-write-line"></div>';
-          const ansPrefix = q.needsAnswerBox === true
-            ? ('<div class="pq-ans-line simple" style="margin-bottom:1.6mm;"><span class="pq-ans-lbl">' + esc(q.answerPrefix || '답:') + '</span><span class="p-ans-box"></span>' +
-               ((q.answerUnit || q.unit) ? '<span class="pq-ans-unit">' + esc(q.answerUnit || q.unit) + '</span>' : '') +
-               '</div>')
-            : '';
-          ansHTML = ansPrefix +
-            '<div class="pq-write-box"><div class="pq-write-lbl">' + esc(q.writeLabel || '까닭 · 설명') + '</div><div class="pq-write-lines">' + linesHTML + '</div></div>';
-        } else if (q.inputType === 'paper-match') {
-          const leftItems = Array.isArray(q.matchLeft) ? q.matchLeft : (Array.isArray(q.matchPairs) ? q.matchPairs.map(function (p) { return p.left; }) : []);
-          const rightItems = Array.isArray(q.matchRight) ? q.matchRight : (Array.isArray(q.matchPairs) ? q.matchPairs.map(function (p) { return p.right; }) : []);
-          ansHTML =
-            '<div class="pq-match-grid">' +
-              '<div class="pq-match-col">' + leftItems.map(function (x) { return '<div class="pq-match-item is-left"><span class="pq-match-txt">' + esc(x) + '</span><span class="pq-match-dot"></span></div>'; }).join('') + '</div>' +
-              '<div class="pq-match-gap"></div>' +
-              '<div class="pq-match-col">' + rightItems.map(function (x) { return '<div class="pq-match-item is-right"><span class="pq-match-dot"></span><span class="pq-match-txt">' + esc(x) + '</span></div>'; }).join('') + '</div>' +
-            '</div>' +
-            '<div class="pq-paper-draw-note">' + esc(q.matchGuide || '※ 알맞은 것끼리 선으로 이어 보세요.') + '</div>';
+      if (unitId === '1-1-u4') {
+        const mu = combined.match(/\d+\s*(?:cm|mm|km|kg|mL|L)\b/i);
+        if (mu) errs.push('1-1-u4 선행 표준 단위: ' + mu[0]);
+      }
+
+      if (unitId === '1-1-u5') {
+        const nums = combined.match(/\d+/g) || [];
+        const big = nums.find(function (x) { return Number(x) > 50; });
+        if (big) errs.push('1-1-u5 범위 초과(50 초과): ' + big);
+      }
+
+      if (unitId === '2-1-u4') {
+        const mu = combined.match(/\d+\s*(?:mm|km)\b|\b\d+\s*m\b/i);
+        if (mu) errs.push('2-1-u4 선행 길이 단위: ' + mu[0]);
+      }
+
+      if (unitId === '2-2-u1') {
+        const nums = combined.match(/\d+/g) || [];
+        const big = nums.find(function (x) { return Number(x) >= 10000; });
+        if (big) errs.push('2-2-u1 범위 초과(10000 이상): ' + big);
+      }
+
+      if (unitId === '2-2-u3') {
+        const mu = combined.match(/\b(?:mm|km)\b/i);
+        if (mu) errs.push('2-2-u3 선행 단위: ' + mu[0]);
+      }
+
+      if (unitId === '2-2-u4') {
+        const ms = allText.match(/\d+\s*초|윤년|2월\s*29일/);
+        if (ms) errs.push('2-2-u4 선행 금지(초/윤년): ' + ms[0]);
+      }
+
+      if (unitId === '2-2-u5') {
+        const mg = allText.match(/막대그래프|그림그래프|꺾은선/);
+        if (mg) errs.push('2-2-u5 선행 그래프 용어: ' + mg[0]);
+      }
+
+      return errs;
+    }
+
+    /* ---------------- 3. 최악(가장 긴/큰) 샘플 점수 산출 ---------------- */
+    function computeBurdenScore(q) {
+      if (!q) return 0;
+      let score = stripHtml(q.prompt || '').length;
+      if (Array.isArray(q.choices)) {
+        const maxChoice = q.choices.reduce(function (mx, c) {
+          return Math.max(mx, stripHtml(c).length);
+        }, 0);
+        score += maxChoice * 3 + q.choices.length * 8;
+      }
+      if (Array.isArray(q.slots)) score += q.slots.length * 14;
+      if (Array.isArray(q.chips)) score += q.chips.length * 10;
+      if (q.visual) {
+        try {
+          const v = q.visual;
+          const jsonLen = JSON.stringify(v).length;
+          score += Math.min(400, Math.round(jsonLen / 4));
+          if (Array.isArray(v.items)) score += v.items.length * 18;
+          if (Array.isArray(v.rows)) score += v.rows.length * 20;
+          if (Array.isArray(v.cols)) score += v.cols.length * 18;
+          if (Array.isArray(v.ticks)) score += v.ticks.length * 15;
+          if (Array.isArray(v.steps)) score += v.steps.length * 25;
+          if (Array.isArray(v.clocks)) score += v.clocks.length * 30;
+          if (v.groups) score += Number(v.groups) * 12;
+          if (v.perGroup) score += Number(v.perGroup) * 6;
+          if (v.count) score += Number(v.count) * 4;
+        } catch (_) {}
+      }
+      return score;
+    }
+
+    function getVisualTypeKey(q) {
+      if (!q) return 'none';
+      if (q.drillHTML && !q.visual) return 'drill-html';
+      if (!q.visual) return 'no-visual';
+      if (q.visual.type === 'composite-pair' && Array.isArray(q.visual.items)) {
+        const subs = q.visual.items.map(function (it) { return (it && it.visual && it.visual.type) || 'html'; });
+        return 'composite(' + subs.join('+') + ')';
+      }
+      return q.visual.type || 'unknown';
+    }
+
+    function collectVisualSchemaErrors(v) {
+      const errs = [];
+      if (!v || typeof v !== 'object') return errs;
+      const t = v.type || '';
+      if (t === 'data-table') {
+        if (v.headers || v.rows) errs.push('표 스키마 오류: data-table에 headers/rows 전달');
+        if (!Array.isArray(v.cols) || !v.cols.length) errs.push('표 스키마 오류: data-table cols 누락');
+      } else if (t === 'info-table') {
+        if (!Array.isArray(v.headers) || !Array.isArray(v.rows) || !v.rows.length) {
+          errs.push('표 스키마 오류: info-table headers/rows 누락');
         } else {
-          ansHTML =
-            '<div class="pq-ans-line simple">' +
-              '<span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
-              ((q.answerUnit || q.unit) ? '<span class="pq-ans-unit">' + esc(q.answerUnit || q.unit) + '</span>' : '') +
-            '</div>';
+          const hLen = v.headers.length;
+          v.rows.forEach(function (r, idx) {
+            if (!Array.isArray(r) || r.length !== hLen) errs.push('표 열 수 불일치(rows[' + idx + '])');
+          });
         }
-        return (
-          '<div class="qa-pdf-preview">' +
-            '<article class="pq-card">' +
-              '<div class="pq-head">' +
-                '<span class="pq-num">' + esc(numLabel || '01') + '</span>' +
-                '<div class="pq-head-body"><div class="pq-prompt">' + (q.prompt || '(지문 없음)') + '</div></div>' +
-              '</div>' +
-              visHTML +
-              ansHTML +
-            '</article>' +
-          '</div>'
-        );
+      } else if (t === 'dot-graph') {
+        if (!Array.isArray(v.categories) || !v.categories.length) errs.push('dot-graph categories 누락');
+      } else if (t === 'block-steps') {
+        if (!Array.isArray(v.steps) || !v.steps.length) errs.push('block-steps steps 누락');
+      } else if (t === 'composite-pair') {
+        if (!Array.isArray(v.items) || !v.items.length) {
+          errs.push('composite-pair items 누락');
+        } else {
+          v.items.forEach(function (it) {
+            if (it && it.visual) {
+              collectVisualSchemaErrors(it.visual).forEach(function (e) { errs.push(e); });
+            }
+          });
+        }
+      }
+      return errs;
+    }
+
+    function auditSingleInstance(q, isDrill, unitId) {
+      const logic = [];
+      const lang = [];
+      if (!q) return { logic: ['문항 생성 실패 (null 반환)'], lang: [] };
+      if (!isDrill && (!q.prompt || !String(q.prompt).trim())) logic.push('지문 누락');
+      if (q.answer == null || (Array.isArray(q.answer) ? !q.answer.length : String(q.answer).trim() === '')) logic.push('정답 누락');
+
+      ['prompt', 'answer', 'answerDisplay', 'explanation'].forEach(function (k) {
+        const valForCheck = Array.isArray(q[k]) ? q[k].join(' ') : q[k];
+        const bad = hasBadText(valForCheck);
+        if (bad) logic.push(k + '에 ' + bad);
+      });
+
+      const normAns = normalizeAns(Array.isArray(q.answer) ? q.answer.join(',') : q.answer);
+      if (/^-\d+$/.test(normAns)) logic.push('음수 정답 감지 (' + normAns + ')');
+
+      function selfGradeOk(val) {
+        return !(MathBank.problemCard && typeof MathBank.problemCard.isCorrectAnswer === 'function')
+          ? true
+          : MathBank.problemCard.isCorrectAnswer(val, q);
       }
 
-      function renderScreenInnerHTML(q, visualHTML) {
-        const vis = (MathBank.problemCard && MathBank.problemCard.renderVisualHTML)
-          ? MathBank.problemCard.renderVisualHTML(q, { showTypedSlot: !!(q.isPureDrill || q.kind === 'calc') })
-          : visualHTML;
-        return (
-          '<div class="ia-q-card">' +
-            '<div class="ia-q-prompt">' + (q.prompt || '(지문 없음)') + '</div>' +
-            (vis ? '<div class="ia-q-visual">' + vis + '</div>' : '') +
-          '</div>'
-        );
-      }
-
-      /* ---------------- 4. 3규격 + SVG 내부 겹침/잘림 실측 ---------------- */
-      function inspectSvgInternal(svgEl) {
-        const out = { zero: false, clipped: [], overlapped: [] };
-        const sr = svgEl.getBoundingClientRect();
-        if (sr.width === 0 || sr.height === 0) {
-          out.zero = true;
-          return out;
+      const itype = q.inputType || 'keypad';
+      if (itype === 'choice') {
+        if (!Array.isArray(q.choices) || q.choices.length < 2) {
+          logic.push('선택지 부족 (' + (q.choices ? q.choices.length : 0) + '개)');
+        } else {
+          const normSet = new Set();
+          let dupFound = false;
+          let hitCount = 0;
+          q.choices.forEach(function (c) {
+            const badC = hasBadText(c);
+            if (badC) logic.push('보기에 ' + badC);
+            const nc = normalizeAns(c);
+            if (normSet.has(nc)) dupFound = true;
+            normSet.add(nc);
+            if (isCorrectChoiceMatch(c, q)) hitCount++;
+          });
+          if (dupFound) logic.push('보기 중복 감지');
+          if (hitCount === 0) logic.push('보기 안에 정답 없음 (풀이 불가! 정답=' + q.answer + ')');
+          if (hitCount > 1) logic.push('보기 안에 복수 정답 (' + hitCount + '개 일치)');
         }
-        const texts = [];
-        svgEl.querySelectorAll('text').forEach(function (t) {
-          const txt = (t.textContent || '').trim();
-          if (!txt) return;
-          const r = t.getBoundingClientRect();
-          if (r.width === 0 || r.height === 0) return;
-          // 2.5px 이상 SVG 경계 밖으로 나간 경우만 내부 잘림으로 판정
-          if (r.left < sr.left - 2.5 || r.right > sr.right + 2.5 || r.top < sr.top - 2.5 || r.bottom > sr.bottom + 2.5) {
-            if (out.clipped.length < 3) out.clipped.push(txt.slice(0, 12));
+      } else if (itype === 'compare') {
+        if (['>', '=', '<'].indexOf(normAns) === -1) logic.push('비교 정답 오류 (' + q.answer + ')');
+        const vType = q.visual && q.visual.type;
+        const hasCmpVisual = vType === 'compare-box' || vType === 'expr-balance' ||
+          (vType === 'composite-pair' && Array.isArray(q.visual.items) &&
+            q.visual.items.some(function (x) { return x && x.visual && (x.visual.type === 'compare-box' || x.visual.type === 'expr-balance'); }));
+        if (!hasCmpVisual) logic.push('비교 문항에 ○(compare-box) 도판 누락');
+      } else if (itype === 'decimal') {
+        const unitTxt = normalizeAns(q.answerUnit || q.unit || '');
+        const decRaw = (unitTxt && normAns.endsWith(unitTxt)) ? normAns.slice(0, -unitTxt.length) : normAns;
+        if (!/^-?(?:\d+\.?\d*|\.\d+)$/.test(decRaw) || isNaN(Number(decRaw))) {
+          logic.push('소수(decimal) 정답 형식 오류 (' + q.answer + ')');
+        }
+        if (!selfGradeOk(q.answer)) logic.push('decimal 자기 채점 실패 (' + q.answer + ')');
+      } else if (itype === 'multi-slot') {
+        if (!Array.isArray(q.slots) || q.slots.length < 2) {
+          logic.push('multi-slot slots 부족 (' + (q.slots ? q.slots.length : 0) + '칸)');
+        } else {
+          const ansParts = Array.isArray(q.answer)
+            ? q.answer.map(normalizeAns)
+            : String(q.answer == null ? '' : q.answer).split(/[,;|]/).map(normalizeAns);
+          if (ansParts.length !== q.slots.length || ansParts.some(function (p) { return !p; })) {
+            logic.push('multi-slot 슬롯·정답 개수 불일치 (' + q.slots.length + '칸 vs ' + ansParts.length + ')');
           }
-          texts.push({ txt: txt.slice(0, 12), r: r, el: t });
-        });
-        // 같은 SVG 내 텍스트끼리 겹침(AABB 충돌) 검사
-        for (let i = 0; i < texts.length; i++) {
-          for (let j = i + 1; j < texts.length; j++) {
-            const a = texts[i].r, b = texts[j].r;
-            const ow = Math.min(a.right, b.right) - Math.max(a.left, b.left);
-            const oh = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
-            if (ow > 3 && oh > 3) {
-              if (out.overlapped.length < 3) {
-                out.overlapped.push('"' + texts[i].txt + '"↔"' + texts[j].txt + '"');
+        }
+        if (!selfGradeOk(q.answer)) logic.push('multi-slot 자기 채점 실패 (' + JSON.stringify(q.answer) + ')');
+      } else if (itype === 'fraction') {
+        const fMatch = /^(?:\d+\s+)?\d+\s*\/\s*(\d+)$/.exec(String(q.answer == null ? '' : q.answer).trim());
+        if (!fMatch || Number(fMatch[1]) <= 0) {
+          logic.push('fraction 정답 형식/분모 오류 (' + q.answer + ')');
+        }
+        if (!selfGradeOk(q.answer)) logic.push('fraction 자기 채점 실패 (' + q.answer + ')');
+      } else if (itype === 'chip-pad') {
+        if (!Array.isArray(q.chips) || q.chips.length < 2) {
+          logic.push('chip-pad chips 부족 (' + (q.chips ? q.chips.length : 0) + '개)');
+        }
+        if (!selfGradeOk(q.answer)) logic.push('chip-pad 자기 채점 실패 (' + q.answer + ')');
+        if (Array.isArray(q.acceptAnswers)) {
+          q.acceptAnswers.forEach(function (alt) {
+            if (!selfGradeOk(alt)) logic.push('chip-pad acceptAnswers 채점 실패 (' + alt + ')');
+          });
+        }
+      } else if (itype === 'equation') {
+        const validOps = ['+', '−', '-', '×', '*', '÷', '/', '=', '□', '(', ')', '>', '<'];
+        if (q.ops != null) {
+          if (!Array.isArray(q.ops) || !q.ops.length) {
+            logic.push('equation ops 배열 비어 있음');
+          } else {
+            q.ops.forEach(function (op) {
+              if (typeof op !== 'string' || validOps.indexOf(op.trim()) === -1) {
+                logic.push('equation 허용되지 않은 op 기호 (' + op + ')');
+              }
+            });
+          }
+        }
+        if (!selfGradeOk(q.answer)) logic.push('equation 자기 채점 실패 (' + q.answer + ')');
+        if (Array.isArray(q.acceptAnswers)) {
+          q.acceptAnswers.forEach(function (alt) {
+            if (!selfGradeOk(alt)) logic.push('equation acceptAnswers 채점 실패 (' + alt + ')');
+          });
+        }
+      } else if (itype === 'paper-draw' || itype === 'paper-write' || itype === 'paper-match') {
+        if (q.paperOnly !== true) {
+          logic.push(itype + ' 문항에 paperOnly: true 플래그 누락');
+        }
+        if (itype === 'paper-match') {
+          const lArr = Array.isArray(q.matchLeft) ? q.matchLeft : (Array.isArray(q.matchPairs) ? q.matchPairs : []);
+          const rArr = Array.isArray(q.matchRight) ? q.matchRight : (Array.isArray(q.matchPairs) ? q.matchPairs : []);
+          if (lArr.length < 2 || rArr.length < 2) {
+            logic.push('paper-match 연결 항목 부족 (' + lArr.length + '/' + rArr.length + ')');
+          }
+        }
+      } else if (itype === 'keypad' || itype === 'number') {
+        const unitTxt = normalizeAns(q.answerUnit || q.unit || '');
+        const stripped = (unitTxt && normAns.endsWith(unitTxt)) ? normAns.slice(0, -unitTxt.length) : normAns;
+        if (!/^\d+$/.test(normAns) && !/^\d+$/.test(stripped)) {
+          logic.push('숫자 키패드 입력 불가 정답 (' + q.answer + ')');
+        }
+      }
+
+      if (q.visual) {
+        collectVisualSchemaErrors(q.visual).forEach(function (e) { logic.push(e); });
+        (function checkEqExposure(v) {
+          if (!v || typeof v !== 'object') return;
+          const vt = v.type || '';
+          if (vt === 'formula-card' || vt === 'expr-balance') {
+            let rawJson = '';
+            try { rawJson = JSON.stringify(v); } catch (_) {}
+            const plainV = stripHtml([v.html, v.text, v.expr, v.formula, v.left, v.right, v.caption, v.label].filter(Boolean).join(' '));
+            const hasEq = plainV.indexOf('=') !== -1;
+            const hasBlank = /□|\?|inline-blank|blank/i.test(rawJson);
+            const ansStr = stripHtml(Array.isArray(q.answer) ? q.answer.join(' ') : String(q.answer == null ? '' : q.answer)).trim();
+            if (hasEq && !hasBlank && ansStr && plainV.indexOf('○') === -1 && !/^[+−\-×*÷/]$/.test(ansStr)) {
+              let exposed = false;
+              if (/^\d+(?:\.\d+)?$/.test(ansStr)) {
+                const re = new RegExp('(^|[^\\d.])' + ansStr.replace(/\./g, '\\.') + '([^\\d.]|$)');
+                exposed = re.test(plainV);
+              } else {
+                const nPlain = normalizeAns(plainV);
+                const nAns = normalizeAns(ansStr);
+                exposed = plainV.indexOf(ansStr) !== -1 || (nAns && nPlain.indexOf(nAns) !== -1);
+              }
+              if (exposed && logic.indexOf('도판 완성 등식 정답 노출') === -1) {
+                logic.push('도판 완성 등식 정답 노출');
               }
             }
           }
+          if (vt === 'composite-pair' && Array.isArray(v.items)) {
+            v.items.forEach(function (it) { if (it && it.visual) checkEqExposure(it.visual); });
+          }
+        })(q.visual);
+        try {
+          const vHtml = (MathBank.visuals && MathBank.visuals.render) ? MathBank.visuals.render(q.visual) : '';
+          if (!vHtml || !String(vHtml).trim()) {
+            logic.push('미등록/빈 비주얼 렌더 (' + (q.visual.type || 'unknown') + ')');
+          } else {
+            const badV = hasBadText(vHtml);
+            if (badV) logic.push('비주얼에 ' + badV);
+          }
+        } catch (ve) {
+          logic.push('비주얼 렌더 예외: ' + (ve && ve.message ? ve.message : 'err'));
         }
+      }
+
+      if (!isDrill) {
+        detectJosaIssues(q.prompt).forEach(function (e) { lang.push(e); });
+        detectCurriculumIssues(unitId, q).forEach(function (e) { lang.push(e); });
+      }
+
+      return { logic: logic, lang: lang };
+    }
+
+    function renderPdfInnerHTML(q, visualHTML, numLabel) {
+      let visHTML = '';
+      if (q.drillHTML && (q.isPureDrill || q.kind === 'calc')) {
+        visHTML = '<div class="pq-drill-inline">' + q.drillHTML + '</div>';
+      } else if (visualHTML) {
+        visHTML = '<div class="pq-visual">' + visualHTML + '</div>';
+      }
+      let ansHTML = '';
+      if ((q.isPureDrill || q.kind === 'calc') && q.drillHTML) {
+        ansHTML = '';
+      } else if (q.inputType === 'choice' && Array.isArray(q.choices)) {
+        ansHTML =
+          '<div class="pq-choices">' +
+          q.choices.map(function (c, i) {
+            return '<span class="pq-choice-item"><b>' + (CIRCLED[i] || (i + 1)) + '</b> ' + esc(c) + '</span>';
+          }).join('') +
+          '</div>';
+      } else if (q.inputType === 'compare') {
+        ansHTML = '<div class="pq-cmp-note">※ 위 ○ 안에 &gt;, =, &lt; 를 알맞게 써넣으세요.</div>';
+      } else if (q.inputType === 'multi-slot' && Array.isArray(q.slots) && q.slots.length) {
+        const slotHTML = q.slots.map(function (s) {
+          return '<span class="p-ans-box sm"></span>' + (s.label ? '<span class="pq-ans-unit">' + esc(s.label) + '</span>' : '');
+        }).join('');
+        ansHTML = '<div class="pq-ans-line simple"><span class="pq-ans-lbl">답:</span>' + slotHTML + '</div>';
+      } else if (q.inputType === 'fraction') {
+        const hasWhole = String(q.answer || '').trim().indexOf(' ') !== -1;
+        const fracHTML =
+          '<span class="p-frac-blank">' +
+          (hasWhole ? '<span class="p-ans-box xs"></span>' : '') +
+          '<span class="p-frac-stack"><span class="p-frac-box"></span><span class="p-frac-bar"></span><span class="p-frac-box"></span></span>' +
+          '</span>';
+        ansHTML =
+          '<div class="pq-ans-line simple">' +
+          '<span class="pq-ans-lbl">답:</span>' + fracHTML +
+          ((q.answerUnit || q.unit) ? '<span class="pq-ans-unit">' + esc(q.answerUnit || q.unit) + '</span>' : '') +
+          '</div>';
+      } else if (q.inputType === 'chip-pad') {
+        ansHTML =
+          '<div class="pq-ans-line simple">' +
+          '<span class="pq-ans-lbl">답:</span><span class="p-underline-blank"></span>' +
+          '</div>';
+      } else if (q.inputType === 'equation') {
+        ansHTML =
+          '<div class="pq-ans-line simple">' +
+          '<span class="pq-eq-lbl">식:</span><span class="p-eq-only-blank"></span>' +
+          '</div>';
+      } else if (q.inputType === 'paper-draw') {
+        const drawGuide = q.drawGuide || '※ 위 그림에 연필로 직접 그려 보세요.';
+        const extraAns = q.needsAnswerBox === true
+          ? ('<div class="pq-ans-line simple"><span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
+            ((q.answerUnit || q.unit) ? '<span class="pq-ans-unit">' + esc(q.answerUnit || q.unit) + '</span>' : '') +
+            '</div>')
+          : '';
+        ansHTML = '<div class="pq-paper-draw-note">' + esc(drawGuide) + '</div>' + extraAns;
+      } else if (q.inputType === 'paper-write') {
+        const lineCnt = Math.max(1, Math.min(4, Number(q.writeLines || 2)));
+        let linesHTML = '';
+        for (let li = 0; li < lineCnt; li++) linesHTML += '<div class="pq-write-line"></div>';
+        const ansPrefix = q.needsAnswerBox === true
+          ? ('<div class="pq-ans-line simple" style="margin-bottom:1.6mm;"><span class="pq-ans-lbl">' + esc(q.answerPrefix || '답:') + '</span><span class="p-ans-box"></span>' +
+            ((q.answerUnit || q.unit) ? '<span class="pq-ans-unit">' + esc(q.answerUnit || q.unit) + '</span>' : '') +
+            '</div>')
+          : '';
+        ansHTML = ansPrefix +
+          '<div class="pq-write-box"><div class="pq-write-lbl">' + esc(q.writeLabel || '까닭 · 설명') + '</div><div class="pq-write-lines">' + linesHTML + '</div></div>';
+      } else if (q.inputType === 'paper-match') {
+        const leftItems = Array.isArray(q.matchLeft) ? q.matchLeft : (Array.isArray(q.matchPairs) ? q.matchPairs.map(function (p) { return p.left; }) : []);
+        const rightItems = Array.isArray(q.matchRight) ? q.matchRight : (Array.isArray(q.matchPairs) ? q.matchPairs.map(function (p) { return p.right; }) : []);
+        ansHTML =
+          '<div class="pq-match-grid">' +
+          '<div class="pq-match-col">' + leftItems.map(function (x) { return '<div class="pq-match-item is-left"><span class="pq-match-txt">' + esc(x) + '</span><span class="pq-match-dot"></span></div>'; }).join('') + '</div>' +
+          '<div class="pq-match-gap"></div>' +
+          '<div class="pq-match-col">' + rightItems.map(function (x) { return '<div class="pq-match-item is-right"><span class="pq-match-dot"></span><span class="pq-match-txt">' + esc(x) + '</span></div>'; }).join('') + '</div>' +
+          '</div>' +
+          '<div class="pq-paper-draw-note">' + esc(q.matchGuide || '※ 알맞은 것끼리 선으로 이어 보세요.') + '</div>';
+      } else {
+        ansHTML =
+          '<div class="pq-ans-line simple">' +
+          '<span class="pq-ans-lbl">답:</span><span class="p-ans-box"></span>' +
+          ((q.answerUnit || q.unit) ? '<span class="pq-ans-unit">' + esc(q.answerUnit || q.unit) + '</span>' : '') +
+          '</div>';
+      }
+      return (
+        '<div class="qa-pdf-preview">' +
+        '<article class="pq-card">' +
+        '<div class="pq-head">' +
+        '<span class="pq-num">' + esc(numLabel || '01') + '</span>' +
+        '<div class="pq-head-body"><div class="pq-prompt">' + (q.prompt || '(지문 없음)') + '</div></div>' +
+        '</div>' +
+        visHTML +
+        ansHTML +
+        '</article>' +
+        '</div>'
+      );
+    }
+
+    function renderScreenInnerHTML(q, visualHTML) {
+      const vis = (MathBank.problemCard && MathBank.problemCard.renderVisualHTML)
+        ? MathBank.problemCard.renderVisualHTML(q, { showTypedSlot: !!(q.isPureDrill || q.kind === 'calc') })
+        : visualHTML;
+      return (
+        '<div class="ia-q-card">' +
+        '<div class="ia-q-prompt">' + (q.prompt || '(지문 없음)') + '</div>' +
+        (vis ? '<div class="ia-q-visual">' + vis + '</div>' : '') +
+        '</div>'
+      );
+    }
+
+    /* ---------------- 4. 3규격 + SVG 내부 겹침/잘림 실측 ---------------- */
+    function inspectSvgInternal(svgEl) {
+      const out = { zero: false, clipped: [], overlapped: [] };
+      const sr = svgEl.getBoundingClientRect();
+      if (sr.width === 0 || sr.height === 0) {
+        out.zero = true;
         return out;
       }
-
-      function measureOneBox(host, spec) {
-        const res = {
-          ok: true,
-          overflowPx: 0,
-          zeroSvg: false,
-          svgClips: [],
-          svgOverlaps: [],
-          heightPx: 0,
-          tallWarn: false
-        };
-        if (MathBank.problemCard && typeof MathBank.problemCard.fitVisuals === 'function') {
-          MathBank.problemCard.fitVisuals(host);
+      const texts = [];
+      svgEl.querySelectorAll('text').forEach(function (t) {
+        const txt = (t.textContent || '').trim();
+        if (!txt) return;
+        const r = t.getBoundingClientRect();
+        if (r.width === 0 || r.height === 0) return;
+        if (r.left < sr.left - 2.5 || r.right > sr.right + 2.5 || r.top < sr.top - 2.5 || r.bottom > sr.bottom + 2.5) {
+          if (out.clipped.length < 3) out.clipped.push(txt.slice(0, 12));
         }
-        const hostRect = host.getBoundingClientRect();
-        res.heightPx = Math.round(hostRect.height);
-        if (res.heightPx > spec.maxH) res.tallWarn = true;
+        texts.push({ txt: txt.slice(0, 12), r: r, el: t });
+      });
+      for (let i = 0; i < texts.length; i++) {
+        for (let j = i + 1; j < texts.length; j++) {
+          const a = texts[i].r, b = texts[j].r;
+          const ow = Math.min(a.right, b.right) - Math.max(a.left, b.left);
+          const oh = Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top);
+          if (ow > 3 && oh > 3) {
+            if (out.overlapped.length < 3) {
+              out.overlapped.push('"' + texts[i].txt + '"↔"' + texts[j].txt + '"');
+            }
+          }
+        }
+      }
+      return out;
+    }
 
-        const visNodes = host.querySelectorAll('.ia-q-visual, .pq-visual, .pq-drill-inline');
-        visNodes.forEach(function (vis) {
-          vis.querySelectorAll('svg').forEach(function (s) {
-            const fb = s.closest('.vo-fallback');
-            if (fb && window.getComputedStyle(fb).display === 'none') return;
-            const si = inspectSvgInternal(s);
-            if (si.zero) res.zeroSvg = true;
-            si.clipped.forEach(function (c) {
-              if (res.svgClips.indexOf(c) === -1 && res.svgClips.length < 3) res.svgClips.push(c);
-            });
-            si.overlapped.forEach(function (o) {
-              if (res.svgOverlaps.indexOf(o) === -1 && res.svgOverlaps.length < 3) res.svgOverlaps.push(o);
-            });
+    function measureOneBox(host, spec) {
+      const res = {
+        ok: true,
+        overflowPx: 0,
+        zeroSvg: false,
+        svgClips: [],
+        svgOverlaps: [],
+        heightPx: 0,
+        tallWarn: false
+      };
+      if (MathBank.problemCard && typeof MathBank.problemCard.fitVisuals === 'function') {
+        MathBank.problemCard.fitVisuals(host);
+      }
+      const hostRect = host.getBoundingClientRect();
+      res.heightPx = Math.round(hostRect.height);
+      if (res.heightPx > spec.maxH) res.tallWarn = true;
+
+      const visNodes = host.querySelectorAll('.ia-q-visual, .pq-visual, .pq-drill-inline');
+      visNodes.forEach(function (vis) {
+        vis.querySelectorAll('svg').forEach(function (s) {
+          const fb = s.closest('.vo-fallback');
+          if (fb && window.getComputedStyle(fb).display === 'none') return;
+          const si = inspectSvgInternal(s);
+          if (si.zero) res.zeroSvg = true;
+          si.clipped.forEach(function (c) {
+            if (res.svgClips.indexOf(c) === -1 && res.svgClips.length < 3) res.svgClips.push(c);
           });
-          if (vis.scrollWidth > vis.clientWidth + spec.tol) {
-            res.overflowPx = Math.max(res.overflowPx, Math.round(vis.scrollWidth - vis.clientWidth));
-          }
-          const vr = vis.getBoundingClientRect();
-          vis.querySelectorAll('svg, table, .vv-comp-card, .vis-dt-wrap, .vis-formula-card, .vis-compare-row, .g1-ord, .g1-istrip').forEach(function (el) {
-            const fb = el.closest('.vo-fallback');
-            if (fb && window.getComputedStyle(fb).display === 'none') return;
-            if (el.scrollWidth > el.clientWidth + spec.tol) {
-              res.overflowPx = Math.max(res.overflowPx, Math.round(el.scrollWidth - el.clientWidth));
-            }
-            const er = el.getBoundingClientRect();
-            if (vr.width > 0 && er.right > vr.right + spec.tol) {
-              res.overflowPx = Math.max(res.overflowPx, Math.round(er.right - vr.right));
-            }
+          si.overlapped.forEach(function (o) {
+            if (res.svgOverlaps.indexOf(o) === -1 && res.svgOverlaps.length < 3) res.svgOverlaps.push(o);
           });
         });
-        if (host.scrollWidth > host.clientWidth + spec.tol) {
-          res.overflowPx = Math.max(res.overflowPx, Math.round(host.scrollWidth - host.clientWidth));
+        if (vis.scrollWidth > vis.clientWidth + spec.tol) {
+          res.overflowPx = Math.max(res.overflowPx, Math.round(vis.scrollWidth - vis.clientWidth));
         }
-        if (res.zeroSvg || res.overflowPx > 0 || res.svgClips.length || res.svgOverlaps.length) {
-          res.ok = false;
-        }
-        return res;
-      }
-
-      function measureThreeSpecs(item) {
-        const q = item.q;
-        const pdfWidthMode = (MathBank.engine && typeof MathBank.engine.resolvePrintWidth === 'function')
-          ? MathBank.engine.resolvePrintWidth(q)
-          : (q && q.layoutWidth === 'full' ? 'full' : 'half');
-        item.pdfWidthMode = pdfWidthMode;
-        const pdfSpec = pdfWidthMode === 'full' ? SPECS.pdfFull : SPECS.pdfHalf;
-
-        stageEl.innerHTML =
-          '<div id="m-inapp" class="qa-frame-inapp" style="width:' + SPECS.inapp.width + 'px;">' + renderScreenInnerHTML(q, item.visualHTML) + '</div>' +
-          '<div id="m-dungeon" class="qa-frame-dungeon" style="width:' + SPECS.dungeon.width + 'px;">' + renderScreenInnerHTML(q, item.visualHTML) + '</div>' +
-          '<div id="m-pdf" style="width:' + pdfSpec.width + 'px;">' + renderPdfInnerHTML(q, item.visualHTML, '01') + '</div>';
-
-        const rInapp = measureOneBox(document.getElementById('m-inapp'), SPECS.inapp);
-        const rDungeon = measureOneBox(document.getElementById('m-dungeon'), SPECS.dungeon);
-        const rPdf = measureOneBox(document.getElementById('m-pdf'), pdfSpec);
-        stageEl.innerHTML = '';
-
-        item.specResults = {
-          inapp: rInapp,
-          dungeon: rDungeon,
-          pdf: rPdf,
-          pdfLabel: pdfSpec.label
-        };
-
-        const isPaperOnly = !!(q && (q.paperOnly || q.inputType === 'paper-draw' || q.inputType === 'paper-write' || q.inputType === 'paper-match'));
-        const specTargets = isPaperOnly
-          ? [{ name: pdfSpec.label + '(' + pdfSpec.width + 'px)', r: rPdf }]
-          : [
-              { name: '인앱(340px)', r: rInapp },
-              { name: '산던전(304px)', r: rDungeon },
-              { name: pdfSpec.label + '(' + pdfSpec.width + 'px)', r: rPdf }
-            ];
-        const specIssues = [];
-        specTargets.forEach(function (pair) {
-          if (pair.r.zeroSvg) specIssues.push(pair.name + ' SVG 0px 깨짐');
-          if (pair.r.overflowPx > 0) specIssues.push(pair.name + ' 가로 넘침 +' + pair.r.overflowPx + 'px');
-          if (pair.r.svgClips.length) specIssues.push(pair.name + ' SVG 내부 잘림(' + pair.r.svgClips.join(', ') + ')');
-          if (pair.r.svgOverlaps.length) specIssues.push(pair.name + ' SVG 텍스트 겹침(' + pair.r.svgOverlaps.join(', ') + ')');
-          if (pair.r.tallWarn) specIssues.push(pair.name + ' 세로 과다 (' + pair.r.heightPx + 'px)');
+        const vr = vis.getBoundingClientRect();
+        vis.querySelectorAll('svg, table, .vv-comp-card, .vis-dt-wrap, .vis-formula-card, .vis-compare-row, .g1-ord, .g1-istrip').forEach(function (el) {
+          const fb = el.closest('.vo-fallback');
+          if (fb && window.getComputedStyle(fb).display === 'none') return;
+          if (el.scrollWidth > el.clientWidth + spec.tol) {
+            res.overflowPx = Math.max(res.overflowPx, Math.round(el.scrollWidth - el.clientWidth));
+          }
+          const er = el.getBoundingClientRect();
+          if (vr.width > 0 && er.right > vr.right + spec.tol) {
+            res.overflowPx = Math.max(res.overflowPx, Math.round(er.right - vr.right));
+          }
         });
-        item.specIssues = specIssues;
+      });
+      if (host.scrollWidth > host.clientWidth + spec.tol) {
+        res.overflowPx = Math.max(res.overflowPx, Math.round(host.scrollWidth - host.clientWidth));
       }
-
-      function stressTestTemplate(tpl, trials, unitMap, isDrill, gradeNum) {
-        const logicSet = new Set();
-        const langSet = new Set();
-        const branchSeen = new Set();
-        const branchSamples = [];
-        let errorSampleQ = null;
-        let worstSampleQ = null;
-        let worstScore = -1;
-        let failCount = 0;
-
-        for (let i = 0; i < trials; i++) {
-          let q = null;
-          try {
-            if (isDrill) {
-              const round = MathBank.drillBank.buildRound({
-                grade: gradeNum,
-                topicIds: [tpl.id],
-                count: 1,
-                styleMode: 'mix',
-                seed: 'QAS3-' + tpl.id + '-' + seedSalt + '-' + i
-              });
-              q = round && round.questions && round.questions[0];
-            } else {
-              const rng = MathBank.prng.create('QAS3-' + tpl.id + '-' + seedSalt + '-' + i);
-              q = MathBank.engine.instantiateTemplate(tpl, rng, {}, 8, {});
-            }
-          } catch (e) {
-            failCount++;
-            logicSet.add('생성 예외: ' + (e && e.message ? e.message : 'error'));
-            continue;
-          }
-
-          const res = auditSingleInstance(q, isDrill, tpl.unitId || '');
-          if (res.logic.length) {
-            failCount++;
-            res.logic.forEach(function (e) { logicSet.add(e); });
-            if (!errorSampleQ && q) errorSampleQ = q;
-          }
-          if (res.lang.length) {
-            res.lang.forEach(function (e) { langSet.add(e); });
-            if (!errorSampleQ && q) errorSampleQ = q;
-          }
-          if (q) {
-            const normPrompt = stripHtml(String(q.prompt || '').replace(/<u\b[^>]*>[\s\S]*?<\/u>/gi, '[밑줄:#]'))
-              .replace(/(지아|수찬|민준|서연|하윤|도윤|재이|시우|연우|세미|혜린|시율|지호|슬기)(이가|이는|은|는|이|가|을|를|과|와|의)?/g, '@이름')
-              .replace(/[일이삼사오육칠팔구]?[천백십][일이삼사오육칠팔구천백십]*/g, '#한글수')
-              .replace(/\d+/g, '#');
-            const bKey = ((q.visual && q.visual.type) || 'no-vis') + '|' + normPrompt;
-            if (!branchSeen.has(bKey) && branchSamples.length < 6) {
-              branchSeen.add(bKey);
-              branchSamples.push(q);
-            }
-            const sc = computeBurdenScore(q);
-            if (sc > worstScore) {
-              worstScore = sc;
-              worstSampleQ = q;
-            }
-          }
-        }
-
-        const sampleQ = errorSampleQ || worstSampleQ;
-        if (!branchSamples.length && sampleQ) branchSamples.push(sampleQ);
-        const usedWorst = !errorSampleQ && !!worstSampleQ;
-        let sampleVisualHTML = '';
-        if (sampleQ) {
-          if (sampleQ.visual && MathBank.visuals && MathBank.visuals.render) {
-            try { sampleVisualHTML = MathBank.visuals.render(sampleQ.visual) || ''; } catch (_) {}
-          } else if (sampleQ.drillHTML) {
-            sampleVisualHTML = sampleQ.drillHTML;
-          }
-        }
-
-        const uObj = unitMap[tpl.unitId];
-        const semMatch = /^(\d-\d)-/.exec(tpl.unitId || '');
-        const semester = isDrill ? '' : ((uObj && uObj.semester) ? String(uObj.semester) : (semMatch ? semMatch[1] : ''));
-        const patternGroup = isDrill
-          ? 'drill'
-          : ((MathBank.engine && typeof MathBank.engine.classifyTemplatePatternGroup === 'function')
-              ? MathBank.engine.classifyTemplatePatternGroup(tpl)
-              : 'basic');
-        const item = {
-          id: tpl.id,
-          grade: gradeNum,
-          semester: semester,
-          patternGroup: patternGroup,
-          isDrill: isDrill,
-          unitId: isDrill ? ('drill-' + gradeNum) : (tpl.unitId || ''),
-          unitTitle: isDrill
-            ? (gradeNum + '학년 드릴 · ' + (tpl.label || tpl.id))
-            : (uObj ? ((uObj.semester ? '[' + uObj.semester + '] ' : '') + (uObj.shortTitle || uObj.title)) : (tpl.unitId || '')),
-          level: tpl.level || (sampleQ && sampleQ.level) || '',
-          visualType: getVisualTypeKey(sampleQ),
-          trials: trials,
-          failCount: failCount,
-          usedWorst: usedWorst,
-          worstScore: worstScore,
-          q: sampleQ,
-          branchSamples: branchSamples,
-          visualHTML: sampleVisualHTML,
-          logicIssues: Array.from(logicSet),
-          langIssues: Array.from(langSet),
-          specIssues: [],
-          specResults: null,
-          pdfWidthMode: 'half'
-        };
-
-        if (sampleQ) measureThreeSpecs(item);
-        return item;
+      if (res.zeroSvg || res.overflowPx > 0 || res.svgClips.length || res.svgOverlaps.length) {
+        res.ok = false;
       }
+      return res;
+    }
 
-      function populateUnitSelect(items) {
-        const prev = unitEl.value;
-        const semFilter = semesterEl ? semesterEl.value : 'all';
-        const map = {};
-        items.forEach(function (it) {
-          if (semFilter !== 'all' && it.semester !== semFilter) return;
-          if (!map[it.unitId]) map[it.unitId] = it.unitTitle;
-        });
-        unitEl.innerHTML = '<option value="all">전체 단원 (' + Object.keys(map).length + ')</option>';
-        Object.keys(map).forEach(function (uid) {
-          const opt = document.createElement('option');
-          opt.value = uid;
-          opt.textContent = map[uid];
-          unitEl.appendChild(opt);
-        });
-        if (map[prev]) unitEl.value = prev;
-        else unitEl.value = 'all';
-      }
+    function measureThreeSpecs(item) {
+      const q = item.q;
+      const pdfWidthMode = (MathBank.engine && typeof MathBank.engine.resolvePrintWidth === 'function')
+        ? MathBank.engine.resolvePrintWidth(q)
+        : (q && q.layoutWidth === 'full' ? 'full' : 'half');
+      item.pdfWidthMode = pdfWidthMode;
+      const pdfSpec = pdfWidthMode === 'full' ? SPECS.pdfFull : SPECS.pdfHalf;
 
-      async function runAudit(scopeVal) {
-        if (isBusy) return;
-        isBusy = true;
-        runAllBtn.disabled = true;
-        rerollBtn.disabled = true;
-        progWrap.classList.add('is-show');
-        bannerEl.className = 'qa-banner';
-        gridEl.innerHTML = '<div class="qa-empty">문제은행 로드 및 최악 샘플·SVG 충돌·조사/선행·3종 규격 검사를 진행 중입니다...</div>';
+      stageEl.innerHTML =
+        '<div id="m-inapp" class="qa-frame-inapp" style="width:' + SPECS.inapp.width + 'px;">' + renderScreenInnerHTML(q, item.visualHTML) + '</div>' +
+        '<div id="m-dungeon" class="qa-frame-dungeon" style="width:' + SPECS.dungeon.width + 'px;">' + renderScreenInnerHTML(q, item.visualHTML) + '</div>' +
+        '<div id="m-pdf" style="width:' + pdfSpec.width + 'px;">' + renderPdfInnerHTML(q, item.visualHTML, '01') + '</div>';
 
-        const trials = Number(trialsEl.value) || 20;
-        const jobs = [];
-        const unitMap = {};
+      const rInapp = measureOneBox(document.getElementById('m-inapp'), SPECS.inapp);
+      const rDungeon = measureOneBox(document.getElementById('m-dungeon'), SPECS.dungeon);
+      const rPdf = measureOneBox(document.getElementById('m-pdf'), pdfSpec);
+      stageEl.innerHTML = '';
 
+      item.specResults = {
+        inapp: rInapp,
+        dungeon: rDungeon,
+        pdf: rPdf,
+        pdfLabel: pdfSpec.label
+      };
+
+      const isPaperOnly = !!(q && (q.paperOnly || q.inputType === 'paper-draw' || q.inputType === 'paper-write' || q.inputType === 'paper-match'));
+      const specTargets = isPaperOnly
+        ? [{ name: pdfSpec.label + '(' + pdfSpec.width + 'px)', r: rPdf }]
+        : [
+            { name: '인앱(340px)', r: rInapp },
+            { name: '산던전(304px)', r: rDungeon },
+            { name: pdfSpec.label + '(' + pdfSpec.width + 'px)', r: rPdf }
+          ];
+      const specIssues = [];
+      specTargets.forEach(function (pair) {
+        if (pair.r.zeroSvg) specIssues.push(pair.name + ' SVG 0px 깨짐');
+        if (pair.r.overflowPx > 0) specIssues.push(pair.name + ' 가로 넘침 +' + pair.r.overflowPx + 'px');
+        if (pair.r.svgClips.length) specIssues.push(pair.name + ' SVG 내부 잘림(' + pair.r.svgClips.join(', ') + ')');
+        if (pair.r.svgOverlaps.length) specIssues.push(pair.name + ' SVG 텍스트 겹침(' + pair.r.svgOverlaps.join(', ') + ')');
+        if (pair.r.tallWarn) specIssues.push(pair.name + ' 세로 과다 (' + pair.r.heightPx + 'px)');
+      });
+      item.specIssues = specIssues;
+    }
+
+    function stressTestTemplate(tpl, trials, unitMap, isDrill, gradeNum) {
+      const logicSet = new Set();
+      const langSet = new Set();
+      const branchSeen = new Set();
+      const branchSamples = [];
+      let errorSampleQ = null;
+      let worstSampleQ = null;
+      let worstScore = -1;
+      let failCount = 0;
+
+      for (let i = 0; i < trials; i++) {
+        let q = null;
         try {
-          if (scopeVal === 'all-units' || scopeVal === '1' || scopeVal === 'drill-1') {
-            await MathBank.gradeLoader.ensureGrade(1);
-          }
-          if (scopeVal === 'all-units' || scopeVal === '2' || scopeVal === 'drill-2') {
-            await MathBank.gradeLoader.ensureGrade(2);
-          }
-
-          function addGradeUnits(g) {
-            const units = MathBank.curriculum.getUnitsByGrade(g) || [];
-            units.forEach(function (u) { unitMap[u.id] = u; });
-            const tpls = MathBank.engine.getTemplates({ unitIds: units.map(function (u) { return u.id; }) }) || [];
-            tpls.forEach(function (tpl) { jobs.push({ tpl: tpl, isDrill: false, grade: g }); });
-          }
-          function addGradeDrills(g) {
-            const topics = (MathBank.drillBank && MathBank.drillBank.getTopicsByGrade) ? MathBank.drillBank.getTopicsByGrade(g) : [];
-            topics.forEach(function (t) { jobs.push({ tpl: t, isDrill: true, grade: g }); });
-          }
-
-          if (scopeVal === 'all-units') { addGradeUnits(1); addGradeUnits(2); }
-          else if (scopeVal === '1') addGradeUnits(1);
-          else if (scopeVal === '2') addGradeUnits(2);
-          else if (scopeVal === 'drill-1') addGradeDrills(1);
-          else if (scopeVal === 'drill-2') addGradeDrills(2);
-
-          const results = [];
-          const CHUNK = 12;
-          for (let i = 0; i < jobs.length; i += CHUNK) {
-            const slice = jobs.slice(i, i + CHUNK);
-            slice.forEach(function (j) {
-              results.push(stressTestTemplate(j.tpl, trials, unitMap, j.isDrill, j.grade));
+          if (isDrill) {
+            const round = MathBank.drillBank.buildRound({
+              grade: gradeNum,
+              topicIds: [tpl.id],
+              count: 1,
+              styleMode: 'mix',
+              seed: 'QAS3-' + tpl.id + '-' + seedSalt + '-' + i
             });
-            const done = Math.min(jobs.length, i + CHUNK);
-            const pct = jobs.length ? Math.round((done / jobs.length) * 100) : 100;
-            progFill.style.width = pct + '%';
-            progText.textContent = '심층 검수 중: ' + done + ' / ' + jobs.length + ' 템플릿 (' + (done * trials).toLocaleString() + '회 생성 · 최악샘플 3규격+SVG충돌 실측)';
-            await new Promise(function (r) { setTimeout(r, 0); });
+            q = round && round.questions && round.questions[0];
+          } else {
+            const rng = MathBank.prng.create('QAS3-' + tpl.id + '-' + seedSalt + '-' + i);
+            q = MathBank.engine.instantiateTemplate(tpl, rng, {}, 8, {});
           }
+        } catch (e) {
+          failCount++;
+          logicSet.add('생성 예외: ' + (e && e.message ? e.message : 'error'));
+          continue;
+        }
 
-          currentItems = results;
-          populateUnitSelect(results);
-          renderList();
-        } catch (err) {
-          gridEl.innerHTML = '<div class="qa-empty">로딩/검사 오류: ' + esc(err && err.message ? err.message : err) + '</div>';
-        } finally {
-          isBusy = false;
-          runAllBtn.disabled = false;
-          rerollBtn.disabled = false;
-          progWrap.classList.remove('is-show');
+        const res = auditSingleInstance(q, isDrill, tpl.unitId || '');
+        if (res.logic.length) {
+          failCount++;
+          res.logic.forEach(function (e) { logicSet.add(e); });
+          if (!errorSampleQ && q) errorSampleQ = q;
+        }
+        if (res.lang.length) {
+          res.lang.forEach(function (e) { langSet.add(e); });
+          if (!errorSampleQ && q) errorSampleQ = q;
+        }
+        if (q) {
+          const normPrompt = stripHtml(String(q.prompt || '').replace(/<u\b[^>]*>[\s\S]*?<\/u>/gi, '[밑줄:#]'))
+            .replace(/(지아|수찬|민준|서연|하윤|도윤|재이|시우|연우|세미|혜린|시율|지호|슬기)(이가|이는|은|는|이|가|을|를|과|와|의)?/g, '@이름')
+            .replace(/[일이삼사오육칠팔구]?[천백십][일이삼사오육칠팔구천백십]*/g, '#한글수')
+            .replace(/\d+/g, '#');
+          const bKey = ((q.visual && q.visual.type) || 'no-vis') + '|' + normPrompt;
+          if (!branchSeen.has(bKey) && branchSamples.length < 6) {
+            branchSeen.add(bKey);
+            branchSamples.push(q);
+          }
+          const sc = computeBurdenScore(q);
+          if (sc > worstScore) {
+            worstScore = sc;
+            worstSampleQ = q;
+          }
         }
       }
 
-      function badgeHTML(label, r) {
-        if (!r) return '';
-        if (r.zeroSvg) return '<span class="qa-sbadge fail">' + label + ' SVG 0px</span>';
-        if (r.overflowPx > 0) return '<span class="qa-sbadge fail">' + label + ' 넘침 +' + r.overflowPx + 'px</span>';
-        if (r.svgClips.length) return '<span class="qa-sbadge fail">' + label + ' SVG잘림</span>';
-        if (r.svgOverlaps.length) return '<span class="qa-sbadge fail">' + label + ' SVG겹침</span>';
-        if (r.tallWarn) return '<span class="qa-sbadge warn">' + label + ' 세로 ' + r.heightPx + 'px</span>';
-        return '<span class="qa-sbadge ok">' + label + ' 통과 (' + r.heightPx + 'px)</span>';
+      const sampleQ = errorSampleQ || worstSampleQ;
+      if (!branchSamples.length && sampleQ) branchSamples.push(sampleQ);
+      const usedWorst = !errorSampleQ && !!worstSampleQ;
+      let sampleVisualHTML = '';
+      if (sampleQ) {
+        if (sampleQ.visual && MathBank.visuals && MathBank.visuals.render) {
+          try { sampleVisualHTML = MathBank.visuals.render(sampleQ.visual) || ''; } catch (_) {}
+        } else if (sampleQ.drillHTML) {
+          sampleVisualHTML = sampleQ.drillHTML;
+        }
       }
 
-      function getFilteredItems() {
-        const semFilter = semesterEl ? semesterEl.value : 'all';
-        const uFilter = unitEl.value;
-        const pgFilter = pgroupEl ? pgroupEl.value : 'all';
-        const fMode = filterEl.value;
-        const qStr = (searchEl.value || '').trim().toLowerCase();
-        const seenRepKey = new Set();
+      const uObj = unitMap[tpl.unitId];
+      const semMatch = /^(\d-\d)-/.exec(tpl.unitId || '');
+      const semester = isDrill ? '' : ((uObj && uObj.semester) ? String(uObj.semester) : (semMatch ? semMatch[1] : ''));
+      const patternGroup = isDrill
+        ? 'drill'
+        : ((MathBank.engine && typeof MathBank.engine.classifyTemplatePatternGroup === 'function')
+          ? MathBank.engine.classifyTemplatePatternGroup(tpl)
+          : 'basic');
+      const item = {
+        id: tpl.id,
+        grade: gradeNum,
+        semester: semester,
+        patternGroup: patternGroup,
+        isDrill: isDrill,
+        unitId: isDrill ? ('drill-' + gradeNum) : (tpl.unitId || ''),
+        unitTitle: isDrill
+          ? (gradeNum + '학년 드릴 · ' + (tpl.label || tpl.id))
+          : (uObj ? ((uObj.semester ? '[' + uObj.semester + '] ' : '') + (uObj.shortTitle || uObj.title)) : (tpl.unitId || '')),
+        level: tpl.level || (sampleQ && sampleQ.level) || '',
+        visualType: getVisualTypeKey(sampleQ),
+        trials: trials,
+        failCount: failCount,
+        usedWorst: usedWorst,
+        worstScore: worstScore,
+        q: sampleQ,
+        branchSamples: branchSamples,
+        visualHTML: sampleVisualHTML,
+        logicIssues: Array.from(logicSet),
+        langIssues: Array.from(langSet),
+        specIssues: [],
+        specResults: null,
+        pdfWidthMode: 'half'
+      };
 
-        return currentItems.filter(function (it) {
-          if (semFilter !== 'all' && it.semester !== semFilter) return false;
-          if (uFilter !== 'all' && it.unitId !== uFilter) return false;
-          if (pgFilter !== 'all' && it.patternGroup !== pgFilter) return false;
-          if (fMode === 'issues' && !it.logicIssues.length && !it.langIssues.length && !it.specIssues.length) return false;
-          if (fMode === 'logic' && !it.logicIssues.length) return false;
-          if (fMode === 'lang' && !it.langIssues.length) return false;
-          if (fMode === 'spec' && !it.specIssues.length) return false;
-          if (fMode === 'flagged' && !flaggedSet.has(it.id)) return false;
-          if (qStr) {
-            const hay = (it.id + ' ' + it.unitTitle + ' ' + it.visualType + ' ' + ((it.q && it.q.prompt) || '')).toLowerCase();
-            if (hay.indexOf(qStr) === -1) return false;
-          }
-          if (fMode === 'rep') {
-            const rk = it.visualType + '|' + ((it.q && it.q.inputType) || 'keypad') + '|' + it.pdfWidthMode;
-            if (seenRepKey.has(rk)) return false;
-            seenRepKey.add(rk);
-          }
-          return true;
-        });
+      if (sampleQ) measureThreeSpecs(item);
+      return item;
+    }
+
+    function populateUnitSelect(items) {
+      const prev = unitEl.value;
+      const semFilter = semesterEl ? semesterEl.value : 'all';
+      const map = {};
+      items.forEach(function (it) {
+        if (semFilter !== 'all' && it.semester !== semFilter) return;
+        if (!map[it.unitId]) map[it.unitId] = it.unitTitle;
+      });
+      unitEl.innerHTML = '<option value="all">전체 단원 (' + Object.keys(map).length + ')</option>';
+      Object.keys(map).forEach(function (uid) {
+        const opt = document.createElement('option');
+        opt.value = uid;
+        opt.textContent = map[uid];
+        unitEl.appendChild(opt);
+      });
+      if (map[prev]) unitEl.value = prev;
+      else unitEl.value = 'all';
+    }
+
+    async function runAudit(scopeVal) {
+      if (isBusy) return;
+      isBusy = true;
+      runAllBtn.disabled = true;
+      rerollBtn.disabled = true;
+      progWrap.classList.add('is-show');
+      bannerEl.className = 'qa-banner';
+      gridEl.innerHTML = '<div class="qa-empty">문제은행 로드 및 최악 샘플·SVG 충돌·조사/선행·3종 규격 검사를 진행 중입니다...</div>';
+
+      const trials = Number(trialsEl.value) || 20;
+      const jobs = [];
+      const unitMap = {};
+
+      try {
+        if (scopeVal === 'all-units' || scopeVal === '1' || scopeVal === 'drill-1') {
+          await MathBank.gradeLoader.ensureGrade(1);
+        }
+        if (scopeVal === 'all-units' || scopeVal === '2' || scopeVal === 'drill-2') {
+          await MathBank.gradeLoader.ensureGrade(2);
+        }
+
+        function addGradeUnits(g) {
+          const units = MathBank.curriculum.getUnitsByGrade(g) || [];
+          units.forEach(function (u) { unitMap[u.id] = u; });
+          const tpls = MathBank.engine.getTemplates({ unitIds: units.map(function (u) { return u.id; }) }) || [];
+          tpls.forEach(function (tpl) { jobs.push({ tpl: tpl, isDrill: false, grade: g }); });
+        }
+        function addGradeDrills(g) {
+          const topics = (MathBank.drillBank && MathBank.drillBank.getTopicsByGrade) ? MathBank.drillBank.getTopicsByGrade(g) : [];
+          topics.forEach(function (t) { jobs.push({ tpl: t, isDrill: true, grade: g }); });
+        }
+
+        if (scopeVal === 'all-units') { addGradeUnits(1); addGradeUnits(2); }
+        else if (scopeVal === '1') addGradeUnits(1);
+        else if (scopeVal === '2') addGradeUnits(2);
+        else if (scopeVal === 'drill-1') addGradeDrills(1);
+        else if (scopeVal === 'drill-2') addGradeDrills(2);
+
+        const results = [];
+        const CHUNK = 12;
+        for (let i = 0; i < jobs.length; i += CHUNK) {
+          const slice = jobs.slice(i, i + CHUNK);
+          slice.forEach(function (j) {
+            results.push(stressTestTemplate(j.tpl, trials, unitMap, j.isDrill, j.grade));
+          });
+          const done = Math.min(jobs.length, i + CHUNK);
+          const pct = jobs.length ? Math.round((done / jobs.length) * 100) : 100;
+          progFill.style.width = pct + '%';
+          progText.textContent = '심층 검수 중: ' + done + ' / ' + jobs.length + ' 템플릿 (' + (done * trials).toLocaleString() + '회 생성 · 최악샘플 3규격+SVG충돌 실측)';
+          await new Promise(function (r) { setTimeout(r, 0); });
+        }
+
+        currentItems = results;
+        populateUnitSelect(results);
+        renderList();
+      } catch (err) {
+        gridEl.innerHTML = '<div class="qa-empty">로딩/검사 오류: ' + esc(err && err.message ? err.message : err) + '</div>';
+      } finally {
+        isBusy = false;
+        runAllBtn.disabled = false;
+        rerollBtn.disabled = false;
+        progWrap.classList.remove('is-show');
+      }
+    }
+
+    function badgeHTML(label, r) {
+      if (!r) return '';
+      if (r.zeroSvg) return '<span class="qa-sbadge fail">' + label + ' SVG 0px</span>';
+      if (r.overflowPx > 0) return '<span class="qa-sbadge fail">' + label + ' 넘침 +' + r.overflowPx + 'px</span>';
+      if (r.svgClips.length) return '<span class="qa-sbadge fail">' + label + ' SVG잘림</span>';
+      if (r.svgOverlaps.length) return '<span class="qa-sbadge fail">' + label + ' SVG겹침</span>';
+      if (r.tallWarn) return '<span class="qa-sbadge warn">' + label + ' 세로 ' + r.heightPx + 'px</span>';
+      return '<span class="qa-sbadge ok">' + label + ' 통과 (' + r.heightPx + 'px)</span>';
+    }
+
+    function getFilteredItems() {
+      const semFilter = semesterEl ? semesterEl.value : 'all';
+      const uFilter = unitEl.value;
+      const pgFilter = pgroupEl ? pgroupEl.value : 'all';
+      const fMode = filterEl.value;
+      const qStr = (searchEl.value || '').trim().toLowerCase();
+      const seenRepKey = new Set();
+
+      return currentItems.filter(function (it) {
+        if (semFilter !== 'all' && it.semester !== semFilter) return false;
+        if (uFilter !== 'all' && it.unitId !== uFilter) return false;
+        if (pgFilter !== 'all' && it.patternGroup !== pgFilter) return false;
+        if (fMode === 'issues' && !it.logicIssues.length && !it.langIssues.length && !it.specIssues.length) return false;
+        if (fMode === 'logic' && !it.logicIssues.length) return false;
+        if (fMode === 'lang' && !it.langIssues.length) return false;
+        if (fMode === 'spec' && !it.specIssues.length) return false;
+        if (fMode === 'flagged' && !flaggedSet.has(it.id)) return false;
+        if (qStr) {
+          const hay = (it.id + ' ' + it.unitTitle + ' ' + it.visualType + ' ' + ((it.q && it.q.prompt) || '')).toLowerCase();
+          if (hay.indexOf(qStr) === -1) return false;
+        }
+        if (fMode === 'rep') {
+          const rk = it.visualType + '|' + ((it.q && it.q.inputType) || 'keypad') + '|' + it.pdfWidthMode;
+          if (seenRepKey.has(rk)) return false;
+          seenRepKey.add(rk);
+        }
+        return true;
+      });
+    }
+
+    function renderList() {
+      const fMode = filterEl.value;
+      const logicErrItems = currentItems.filter(function (x) { return x.logicIssues.length > 0; });
+      const langErrItems = currentItems.filter(function (x) { return x.langIssues.length > 0; });
+      const specErrItems = currentItems.filter(function (x) { return x.specIssues.length > 0; });
+      const anyErrItems = currentItems.filter(function (x) { return x.logicIssues.length > 0 || x.langIssues.length > 0 || x.specIssues.length > 0; });
+      const totalRuns = currentItems.reduce(function (s, x) { return s + (x.trials || 0); }, 0);
+      const filtered = getFilteredItems();
+
+      statsEl.innerHTML =
+        '<span class="qa-pill">템플릿 ' + currentItems.length + '종 (' + totalRuns.toLocaleString() + '회 생성)</span>' +
+        '<span class="qa-pill ' + (logicErrItems.length ? 'is-err' : 'is-ok') + '">풀이·정답 오류 ' + logicErrItems.length + '건</span>' +
+        '<span class="qa-pill ' + (langErrItems.length ? 'is-purple' : 'is-ok') + '">조사·선행 ' + langErrItems.length + '건</span>' +
+        '<span class="qa-pill ' + (specErrItems.length ? 'is-warn' : 'is-ok') + '">규격·SVG충돌 ' + specErrItems.length + '건</span>' +
+        '<span class="qa-pill is-info">표시 ' + filtered.length + '개</span>' +
+        '<span class="qa-pill is-warn">체크 ' + flaggedSet.size + '건</span>';
+
+      if (!currentItems.length) {
+        bannerEl.className = 'qa-banner';
+      } else if (anyErrItems.length === 0) {
+        bannerEl.className = 'qa-banner is-pass';
+        bannerEl.innerHTML =
+          '<span>✅ 심층 검사 전부 통과! 총 ' + currentItems.length + '종(' + totalRuns.toLocaleString() + '회 생성 · 최악샘플 실측)에서 풀이·정답·조사·선행·3규격·SVG충돌 0건입니다.</span>' +
+          '<button type="button" class="qa-btn" id="qa-switch-rep">🎯 도판 유형별 대표만 눈으로 훑어보기</button>';
+        const repBtn = document.getElementById('qa-switch-rep');
+        if (repBtn) {
+          repBtn.onclick = function () { filterEl.value = 'rep'; renderList(); };
+        }
+      } else {
+        bannerEl.className = 'qa-banner is-fail';
+        bannerEl.innerHTML =
+          '<span>⚠️ 주의 항목 ' + anyErrItems.length + '건 감지 (풀이/정답 ' + logicErrItems.length + ' · 조사/선행 ' + langErrItems.length + ' · 규격/SVG ' + specErrItems.length + ') — 상단 [이슈 리포트 복사]로 바로 전달하세요.</span>';
       }
 
-      function renderList() {
-        const fMode = filterEl.value;
-        const logicErrItems = currentItems.filter(function (x) { return x.logicIssues.length > 0; });
-        const langErrItems = currentItems.filter(function (x) { return x.langIssues.length > 0; });
-        const specErrItems = currentItems.filter(function (x) { return x.specIssues.length > 0; });
-        const anyErrItems = currentItems.filter(function (x) { return x.logicIssues.length > 0 || x.langIssues.length > 0 || x.specIssues.length > 0; });
-        const totalRuns = currentItems.reduce(function (s, x) { return s + (x.trials || 0); }, 0);
-        const filtered = getFilteredItems();
+      gridEl.classList.toggle('is-wide', viewMode === 'triple' || viewMode === 'pdf');
 
-        statsEl.innerHTML =
-          '<span class="qa-pill">템플릿 ' + currentItems.length + '종 (' + totalRuns.toLocaleString() + '회 생성)</span>' +
-          '<span class="qa-pill ' + (logicErrItems.length ? 'is-err' : 'is-ok') + '">풀이·정답 오류 ' + logicErrItems.length + '건</span>' +
-          '<span class="qa-pill ' + (langErrItems.length ? 'is-purple' : 'is-ok') + '">조사·선행 ' + langErrItems.length + '건</span>' +
-          '<span class="qa-pill ' + (specErrItems.length ? 'is-warn' : 'is-ok') + '">규격·SVG충돌 ' + specErrItems.length + '건</span>' +
-          '<span class="qa-pill is-info">표시 ' + filtered.length + '개</span>' +
-          '<span class="qa-pill is-warn">체크 ' + flaggedSet.size + '건</span>';
+      if (!filtered.length) {
+        gridEl.innerHTML =
+          '<div class="qa-empty">' +
+          (fMode === 'issues' && anyErrItems.length === 0
+            ? '🎉 자동 감지된 이상 문항이 0건입니다! <b>"도판 유형별 대표 1개씩만 보기"</b>로 모양만 빠르게 훑어보거나, <b>"검수용 TXT 저장"</b>으로 지문·정답 의미 검수를 진행할 수 있습니다.'
+            : '조건에 맞는 문항이 없습니다.') +
+          '</div>';
+        return;
+      }
 
-        if (!currentItems.length) {
-          bannerEl.className = 'qa-banner';
-        } else if (anyErrItems.length === 0) {
-          bannerEl.className = 'qa-banner is-pass';
-          bannerEl.innerHTML =
-            '<span>✅ 심층 검사 전부 통과! 총 ' + currentItems.length + '종(' + totalRuns.toLocaleString() + '회 생성 · 최악샘플 실측)에서 풀이·정답·조사·선행·3규격·SVG충돌 0건입니다.</span>' +
-            '<button type="button" class="qa-btn" id="qa-switch-rep">🎯 도판 유형별 대표만 눈으로 훑어보기</button>';
-          const repBtn = document.getElementById('qa-switch-rep');
-          if (repBtn) {
-            repBtn.onclick = function () { filterEl.value = 'rep'; renderList(); };
-          }
-        } else {
-          bannerEl.className = 'qa-banner is-fail';
-          bannerEl.innerHTML =
-            '<span>⚠️ 주의 항목 ' + anyErrItems.length + '건 감지 (풀이/정답 ' + logicErrItems.length + ' · 조사/선행 ' + langErrItems.length + ' · 규격/SVG ' + specErrItems.length + ') — 상단 [이슈 리포트 복사]로 바로 전달하세요.</span>';
+      gridEl.innerHTML = filtered.map(function (it, idx) {
+        const q = it.q;
+        const isFlagged = flaggedSet.has(it.id);
+        const sr = it.specResults;
+
+        const choicesHTML = (q && q.inputType === 'choice' && Array.isArray(q.choices))
+          ? '<div class="qa-choices">' +
+            q.choices.map(function (c) {
+              const isAns = isCorrectChoiceMatch(c, q);
+              return '<span class="qa-choice' + (isAns ? ' is-ans' : '') + '">' + esc(c) + (isAns ? ' ✓' : '') + '</span>';
+            }).join('') +
+            '</div>'
+          : '';
+
+        let inputMetaHTML = '';
+        if (q && q.inputType === 'multi-slot' && Array.isArray(q.slots)) {
+          inputMetaHTML = '<div class="qa-choices"><span class="qa-tag">슬롯</span>' +
+            q.slots.map(function (s, si) {
+              return '<span class="qa-choice">' + (si + 1) + '. ' + esc(s.label || s.id || '') + '</span>';
+            }).join('') + '</div>';
+        } else if (q && q.inputType === 'chip-pad' && Array.isArray(q.chips)) {
+          inputMetaHTML = '<div class="qa-choices"><span class="qa-tag">칩</span>' +
+            q.chips.map(function (c) {
+              return '<span class="qa-choice">' + esc(c) + '</span>';
+            }).join('') + '</div>';
+        } else if (q && q.inputType === 'equation') {
+          const opsList = (Array.isArray(q.ops) && q.ops.length) ? q.ops : ['+', '−', '='];
+          inputMetaHTML = '<div class="qa-choices"><span class="qa-tag">허용 기호</span>' +
+            opsList.map(function (op) {
+              return '<span class="qa-choice">' + esc(op) + '</span>';
+            }).join('') + '</div>';
         }
 
-        gridEl.classList.toggle('is-wide', viewMode === 'triple' || viewMode === 'pdf');
+        let previewHTML = '';
+        if (q) {
+          const pInapp = '<div class="qa-frame-box qa-frame-inapp"><div class="qa-frame-lbl">📱 인앱 풀기 (340px)</div>' + renderScreenInnerHTML(q, it.visualHTML) + '</div>';
+          const pDungeon = '<div class="qa-frame-box qa-frame-dungeon"><div class="qa-frame-lbl">⛰️ 산 던전 (304px)</div>' + renderScreenInnerHTML(q, it.visualHTML) + '</div>';
+          const pdfCls = it.pdfWidthMode === 'full' ? 'qa-frame-pdf-full' : 'qa-frame-pdf-half';
+          const pdfW = it.pdfWidthMode === 'full' ? 688 : 336;
+          const pPdf = '<div class="qa-frame-box ' + pdfCls + '"><div class="qa-frame-lbl">📄 A4 PDF (' + (it.pdfWidthMode === 'full' ? '전폭 ' : '반폭 ') + pdfW + 'px)</div>' + renderPdfInnerHTML(q, it.visualHTML, String(idx + 1).padStart(2, '0')) + '</div>';
 
-        if (!filtered.length) {
-          gridEl.innerHTML =
-            '<div class="qa-empty">' +
-              (fMode === 'issues' && anyErrItems.length === 0
-                ? '🎉 자동 감지된 이상 문항이 0건입니다! <b>"도판 유형별 대표 1개씩만 보기"</b>로 모양만 빠르게 훑어보거나, <b>"검수용 TXT 저장"</b>으로 지문·정답 의미 검수를 진행할 수 있습니다.'
-                : '조건에 맞는 문항이 없습니다.') +
-            '</div>';
-          return;
+          const isPaperQ = !!(q.paperOnly || q.inputType === 'paper-draw' || q.inputType === 'paper-write' || q.inputType === 'paper-match');
+          if (isPaperQ) previewHTML = '<div class="qa-preview-row">' + pPdf + '</div>';
+          else if (viewMode === 'inapp') previewHTML = '<div class="qa-preview-row">' + pInapp + '</div>';
+          else if (viewMode === 'dungeon') previewHTML = '<div class="qa-preview-row">' + pDungeon + '</div>';
+          else if (viewMode === 'pdf') previewHTML = '<div class="qa-preview-row">' + pPdf + '</div>';
+          else previewHTML = '<div class="qa-preview-row">' + pInapp + pDungeon + pPdf + '</div>';
         }
 
-        gridEl.innerHTML = filtered.map(function (it, idx) {
-          const q = it.q;
-          const isFlagged = flaggedSet.has(it.id);
-          const sr = it.specResults;
+        const cardCls = 'qa-card' +
+          (it.logicIssues.length ? ' has-logic-err' : (it.langIssues.length ? ' has-lang-err' : (it.specIssues.length ? ' has-spec-err' : ''))) +
+          (isFlagged ? ' is-flagged' : '');
 
-          const choicesHTML = (q && q.inputType === 'choice' && Array.isArray(q.choices))
-            ? '<div class="qa-choices">' +
-                q.choices.map(function (c) {
-                  const isAns = isCorrectChoiceMatch(c, q);
-                  return '<span class="qa-choice' + (isAns ? ' is-ans' : '') + '">' + esc(c) + (isAns ? ' ✓' : '') + '</span>';
-                }).join('') +
+        return (
+          '<article class="' + cardCls + '" data-qa-id="' + esc(it.id) + '">' +
+          '<div class="qa-card-head">' +
+          '<div class="qa-meta">' +
+          '<span class="qa-id">' + esc(it.id) + '</span>' +
+          '<span class="qa-tag">' + esc(it.unitTitle) + '</span>' +
+          (it.level ? '<span class="qa-tag">Lv.' + esc(it.level) + '</span>' : '') +
+          '<span class="qa-tag is-vis">' + esc(it.visualType) + '</span>' +
+          (q && q.inputType ? '<span class="qa-tag">' + esc(q.inputType) + '</span>' : '') +
+          (q && q.paperOnly ? '<span class="qa-tag" style="background:#FEF3C7;color:#92400E;border-color:#FCD34D;">PDF전용</span>' : '') +
+          (q && q.family && q.family !== it.id ? '<span class="qa-tag" style="background:#ECFDF5;color:#047857;border-color:#6EE7B7;">fam:' + esc(q.family) + '</span>' : '') +
+          (it.usedWorst ? '<span class="qa-tag is-worst">최악길이 샘플</span>' : '') +
+          (fMode === 'rep' ? '<span class="qa-tag is-rep">대표 샘플</span>' : '') +
+          '</div>' +
+          '<div class="qa-card-actions">' +
+          '<button type="button" class="qa-mini-btn" data-qa-retest="' + esc(it.id) + '">🔄 재뽑기</button>' +
+          '<button type="button" class="qa-mini-btn' + (isFlagged ? ' is-flagged' : '') + '" data-qa-flag="' + esc(it.id) + '">' + (isFlagged ? '체크됨' : '이슈 체크') + '</button>' +
+          '<button type="button" class="qa-mini-btn" data-qa-copy="' + esc(it.id) + '">ID</button>' +
+          '</div>' +
+          '</div>' +
+          '<div class="qa-card-body">' +
+          (sr ? '<div class="qa-spec-badges">' +
+            '<span class="qa-sbadge ' + (it.logicIssues.length ? 'fail' : 'ok') + '">생성 ' + it.trials + '회 ' + (it.failCount ? '(오류 ' + it.failCount + ')' : '정상') + '</span>' +
+            (it.langIssues.length ? '<span class="qa-sbadge purple">조사·선행 ' + it.langIssues.length + '건</span>' : '') +
+            badgeHTML('인앱', sr.inapp) +
+            badgeHTML('산던전', sr.dungeon) +
+            badgeHTML(sr.pdfLabel, sr.pdf) +
+            '</div>' : '') +
+          (it.logicIssues.length ? '<div class="qa-issues">❌ 풀이/정답 오류: ' + esc(it.logicIssues.join(' / ')) + '</div>' : '') +
+          (it.langIssues.length ? '<div class="qa-issues is-lang">🔤 조사/선행 경고: ' + esc(it.langIssues.join(' / ')) + '</div>' : '') +
+          (it.specIssues.length ? '<div class="qa-issues is-spec">📐 규격/SVG 경고: ' + esc(it.specIssues.join(' / ')) + '</div>' : '') +
+          previewHTML +
+          (viewMode !== 'pdf' ? choicesHTML : '') +
+          inputMetaHTML +
+          (q
+            ? '<div class="qa-ans-box"><b>정답:</b> ' + esc(q.answerDisplay || (Array.isArray(q.answer) ? q.answer.join(', ') : q.answer)) +
+              ((q.answerUnit || q.unit) ? (' [' + esc(q.answerUnit || q.unit) + ']') : '') +
+              (q.explanation ? '<br/><b>해설:</b> ' + q.explanation : '') +
               '</div>'
-            : '';
+            : '<div class="qa-ans-box">문항 데이터 없음</div>') +
+          '</div>' +
+          '</article>'
+        );
+      }).join('');
 
-          let inputMetaHTML = '';
-          if (q && q.inputType === 'multi-slot' && Array.isArray(q.slots)) {
-            inputMetaHTML = '<div class="qa-choices"><span class="qa-tag">슬롯</span>' +
-              q.slots.map(function (s, si) {
-                return '<span class="qa-choice">' + (si + 1) + '. ' + esc(s.label || s.id || '') + '</span>';
-              }).join('') + '</div>';
-          } else if (q && q.inputType === 'chip-pad' && Array.isArray(q.chips)) {
-            inputMetaHTML = '<div class="qa-choices"><span class="qa-tag">칩</span>' +
-              q.chips.map(function (c) {
-                return '<span class="qa-choice">' + esc(c) + '</span>';
-              }).join('') + '</div>';
-          } else if (q && q.inputType === 'equation') {
-            const opsList = (Array.isArray(q.ops) && q.ops.length) ? q.ops : ['+', '−', '='];
-            inputMetaHTML = '<div class="qa-choices"><span class="qa-tag">허용 기호</span>' +
-              opsList.map(function (op) {
-                return '<span class="qa-choice">' + esc(op) + '</span>';
-              }).join('') + '</div>';
-          }
-
-          let previewHTML = '';
-          if (q) {
-            const pInapp = '<div class="qa-frame-box qa-frame-inapp"><div class="qa-frame-lbl">📱 인앱 풀기 (340px)</div>' + renderScreenInnerHTML(q, it.visualHTML) + '</div>';
-            const pDungeon = '<div class="qa-frame-box qa-frame-dungeon"><div class="qa-frame-lbl">⛰️ 산 던전 (304px)</div>' + renderScreenInnerHTML(q, it.visualHTML) + '</div>';
-            const pdfCls = it.pdfWidthMode === 'full' ? 'qa-frame-pdf-full' : 'qa-frame-pdf-half';
-            const pdfW = it.pdfWidthMode === 'full' ? 688 : 336;
-            const pPdf = '<div class="qa-frame-box ' + pdfCls + '"><div class="qa-frame-lbl">📄 A4 PDF (' + (it.pdfWidthMode === 'full' ? '전폭 ' : '반폭 ') + pdfW + 'px)</div>' + renderPdfInnerHTML(q, it.visualHTML, String(idx + 1).padStart(2, '0')) + '</div>';
-
-            const isPaperQ = !!(q.paperOnly || q.inputType === 'paper-draw' || q.inputType === 'paper-write' || q.inputType === 'paper-match');
-            if (isPaperQ) previewHTML = '<div class="qa-preview-row">' + pPdf + '</div>';
-            else if (viewMode === 'inapp') previewHTML = '<div class="qa-preview-row">' + pInapp + '</div>';
-            else if (viewMode === 'dungeon') previewHTML = '<div class="qa-preview-row">' + pDungeon + '</div>';
-            else if (viewMode === 'pdf') previewHTML = '<div class="qa-preview-row">' + pPdf + '</div>';
-            else previewHTML = '<div class="qa-preview-row">' + pInapp + pDungeon + pPdf + '</div>';
-          }
-
-          const cardCls = 'qa-card' +
-            (it.logicIssues.length ? ' has-logic-err' : (it.langIssues.length ? ' has-lang-err' : (it.specIssues.length ? ' has-spec-err' : ''))) +
-            (isFlagged ? ' is-flagged' : '');
-
-          return (
-            '<article class="' + cardCls + '" data-qa-id="' + esc(it.id) + '">' +
-              '<div class="qa-card-head">' +
-                '<div class="qa-meta">' +
-                  '<span class="qa-id">' + esc(it.id) + '</span>' +
-                  '<span class="qa-tag">' + esc(it.unitTitle) + '</span>' +
-                  (it.level ? '<span class="qa-tag">Lv.' + esc(it.level) + '</span>' : '') +
-                  '<span class="qa-tag is-vis">' + esc(it.visualType) + '</span>' +
-                  (q && q.inputType ? '<span class="qa-tag">' + esc(q.inputType) + '</span>' : '') +
-                  (q && q.paperOnly ? '<span class="qa-tag" style="background:#FEF3C7;color:#92400E;border-color:#FCD34D;">PDF전용</span>' : '') +
-                  (q && q.family && q.family !== it.id ? '<span class="qa-tag" style="background:#ECFDF5;color:#047857;border-color:#6EE7B7;">fam:' + esc(q.family) + '</span>' : '') +
-                  (it.usedWorst ? '<span class="qa-tag is-worst">최악길이 샘플</span>' : '') +
-                  (fMode === 'rep' ? '<span class="qa-tag is-rep">대표 샘플</span>' : '') +
-                '</div>' +
-                '<div class="qa-card-actions">' +
-                  '<button type="button" class="qa-mini-btn" data-qa-retest="' + esc(it.id) + '">🔄 재뽑기</button>' +
-                  '<button type="button" class="qa-mini-btn' + (isFlagged ? ' is-flagged' : '') + '" data-qa-flag="' + esc(it.id) + '">' + (isFlagged ? '체크됨' : '이슈 체크') + '</button>' +
-                  '<button type="button" class="qa-mini-btn" data-qa-copy="' + esc(it.id) + '">ID</button>' +
-                '</div>' +
-              '</div>' +
-              '<div class="qa-card-body">' +
-                (sr ? '<div class="qa-spec-badges">' +
-                  '<span class="qa-sbadge ' + (it.logicIssues.length ? 'fail' : 'ok') + '">생성 ' + it.trials + '회 ' + (it.failCount ? '(오류 ' + it.failCount + ')' : '정상') + '</span>' +
-                  (it.langIssues.length ? '<span class="qa-sbadge purple">조사·선행 ' + it.langIssues.length + '건</span>' : '') +
-                  badgeHTML('인앱', sr.inapp) +
-                  badgeHTML('산던전', sr.dungeon) +
-                  badgeHTML(sr.pdfLabel, sr.pdf) +
-                '</div>' : '') +
-                (it.logicIssues.length ? '<div class="qa-issues">❌ 풀이/정답 오류: ' + esc(it.logicIssues.join(' / ')) + '</div>' : '') +
-                (it.langIssues.length ? '<div class="qa-issues is-lang">🔤 조사/선행 경고: ' + esc(it.langIssues.join(' / ')) + '</div>' : '') +
-                (it.specIssues.length ? '<div class="qa-issues is-spec">📐 규격/SVG 경고: ' + esc(it.specIssues.join(' / ')) + '</div>' : '') +
-                previewHTML +
-                (viewMode !== 'pdf' ? choicesHTML : '') +
-                inputMetaHTML +
-                (q
-                  ? '<div class="qa-ans-box"><b>정답:</b> ' + esc(q.answerDisplay || (Array.isArray(q.answer) ? q.answer.join(', ') : q.answer)) +
-                    ((q.answerUnit || q.unit) ? (' [' + esc(q.answerUnit || q.unit) + ']') : '') +
-                    (q.explanation ? '<br/><b>해설:</b> ' + q.explanation : '') +
-                    '</div>'
-                  : '<div class="qa-ans-box">문항 데이터 없음</div>') +
-              '</div>' +
-            '</article>'
-          );
-        }).join('');
-
-        requestAnimationFrame(function () {
-          if (MathBank.problemCard && typeof MathBank.problemCard.fitVisuals === 'function') {
-            MathBank.problemCard.fitVisuals(gridEl);
-          }
-        });
-      }
-
-      runAllBtn.addEventListener('click', function () {
-        scopeEl.value = 'all-units';
-        if (semesterEl) semesterEl.value = 'all';
-        if (pgroupEl) pgroupEl.value = 'all';
-        filterEl.value = 'issues';
-        seedSalt = Date.now();
-        runAudit('all-units');
-      });
-
-      scopeEl.addEventListener('change', function () {
-        if (semesterEl && semesterEl.value !== 'all' && scopeEl.value !== 'all-units' && semesterEl.value.charAt(0) !== scopeEl.value) {
-          semesterEl.value = 'all';
+      requestAnimationFrame(function () {
+        if (MathBank.problemCard && typeof MathBank.problemCard.fitVisuals === 'function') {
+          MathBank.problemCard.fitVisuals(gridEl);
         }
-        runAudit(scopeEl.value);
       });
-      if (semesterEl) {
-        semesterEl.addEventListener('change', function () {
-          populateUnitSelect(currentItems);
-          renderList();
-        });
-      }
-      unitEl.addEventListener('change', renderList);
-      if (pgroupEl) pgroupEl.addEventListener('change', renderList);
-      filterEl.addEventListener('change', renderList);
-      searchEl.addEventListener('input', renderList);
+    }
 
-      viewModeWrap.addEventListener('click', function (e) {
-        const btn = e.target.closest('[data-vmode]');
-        if (!btn) return;
-        viewMode = btn.getAttribute('data-vmode');
-        viewModeWrap.querySelectorAll('[data-vmode]').forEach(function (b) {
-          b.classList.toggle('is-active', b === btn);
-        });
+    runAllBtn.addEventListener('click', function () {
+      scopeEl.value = 'all-units';
+      if (semesterEl) semesterEl.value = 'all';
+      if (pgroupEl) pgroupEl.value = 'all';
+      filterEl.value = 'issues';
+      seedSalt = Date.now();
+      runAudit('all-units');
+    });
+
+    scopeEl.addEventListener('change', function () {
+      if (semesterEl && semesterEl.value !== 'all' && scopeEl.value !== 'all-units' && semesterEl.value.charAt(0) !== scopeEl.value) {
+        semesterEl.value = 'all';
+      }
+      runAudit(scopeEl.value);
+    });
+    if (semesterEl) {
+      semesterEl.addEventListener('change', function () {
+        populateUnitSelect(currentItems);
         renderList();
       });
+    }
+    unitEl.addEventListener('change', renderList);
+    if (pgroupEl) pgroupEl.addEventListener('change', renderList);
+    filterEl.addEventListener('change', renderList);
+    searchEl.addEventListener('input', renderList);
 
-      rerollBtn.addEventListener('click', function () {
-        seedSalt = Date.now();
-        runAudit(scopeEl.value);
+    viewModeWrap.addEventListener('click', function (e) {
+      const btn = e.target.closest('[data-vmode]');
+      if (!btn) return;
+      viewMode = btn.getAttribute('data-vmode');
+      viewModeWrap.querySelectorAll('[data-vmode]').forEach(function (b) {
+        b.classList.toggle('is-active', b === btn);
       });
+      renderList();
+    });
 
-      gridEl.addEventListener('click', function (e) {
-        const retestBtn = e.target.closest('[data-qa-retest]');
-        if (retestBtn) {
-          const id = retestBtn.getAttribute('data-qa-retest');
-          const idx = currentItems.findIndex(function (x) { return x.id === id; });
-          if (idx >= 0) {
-            const old = currentItems[idx];
-            const tpl = old.isDrill
-              ? { id: old.id, label: old.unitTitle, level: old.level }
-              : MathBank.engine.getTemplateById(old.id);
-            if (tpl) {
-              seedSalt = Date.now();
-              const uMap = {};
-              (MathBank.curriculum.getUnitsByGrade(old.grade) || []).forEach(function (u) { uMap[u.id] = u; });
-              currentItems[idx] = stressTestTemplate(tpl, Number(trialsEl.value) || 20, uMap, old.isDrill, old.grade);
-              renderList();
-              showToast('재검사 완료: ' + id);
-            }
-          }
-          return;
-        }
-        const flagBtn = e.target.closest('[data-qa-flag]');
-        if (flagBtn) {
-          const id = flagBtn.getAttribute('data-qa-flag');
-          if (flaggedSet.has(id)) flaggedSet.delete(id);
-          else flaggedSet.add(id);
-          renderList();
-          return;
-        }
-        const copyBtn = e.target.closest('[data-qa-copy]');
-        if (copyBtn) {
-          const id = copyBtn.getAttribute('data-qa-copy');
-          if (navigator.clipboard && navigator.clipboard.writeText) {
-            navigator.clipboard.writeText(id).then(function () { showToast('복사됨: ' + id); });
-          } else {
-            showToast('ID: ' + id);
-          }
-        }
-      });
-
-      copyReportBtn.addEventListener('click', function () {
-        const lines = [];
-        currentItems.forEach(function (it) {
-          const isFlag = flaggedSet.has(it.id);
-          if (!it.logicIssues.length && !it.langIssues.length && !it.specIssues.length && !isFlag) return;
-          const parts = [];
-          if (it.logicIssues.length) parts.push('[풀이/정답] ' + it.logicIssues.join(', '));
-          if (it.langIssues.length) parts.push('[조사/선행] ' + it.langIssues.join(', '));
-          if (it.specIssues.length) parts.push('[규격/SVG] ' + it.specIssues.join(', '));
-          if (isFlag) parts.push('[수동체크]');
-          lines.push(it.id + ' (' + it.unitTitle + ') : ' + parts.join(' | '));
-        });
-        if (!lines.length) {
-          showToast('복사할 이슈/체크 항목이 없습니다 (전부 통과!).');
-          return;
-        }
-        const text = lines.join('\n');
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-          navigator.clipboard.writeText(text).then(function () {
-            showToast('이슈 리포트 ' + lines.length + '건을 복사했습니다.');
-          });
-        } else {
-          window.prompt('아래 이슈 리포트를 복사하세요:', text);
-        }
-      });
-
-      exportTxtBtn.addEventListener('click', function () {
-        const semFilter = semesterEl ? semesterEl.value : 'all';
-        const uFilter = unitEl.value;
-        const pgFilter = pgroupEl ? pgroupEl.value : 'all';
-        const qStr = (searchEl.value || '').trim().toLowerCase();
-        const list = currentItems.filter(function (it) {
-          if (semFilter !== 'all' && it.semester !== semFilter) return false;
-          if (uFilter !== 'all' && it.unitId !== uFilter) return false;
-          if (pgFilter !== 'all' && it.patternGroup !== pgFilter) return false;
-          if (qStr) {
-            const hay = (it.id + ' ' + it.unitTitle + ' ' + it.visualType + ' ' + ((it.q && it.q.prompt) || '')).toLowerCase();
-            if (hay.indexOf(qStr) === -1) return false;
-          }
-          return true;
-        });
-        if (!list.length) {
-          showToast('내보낼 문항이 없습니다.');
-          return;
-        }
-        const chunks = [];
-        let totalBranches = 0;
-        let warnCount = 0;
-        list.forEach(function (it, idx) {
-          const tNo = idx + 1;
-          const warns = it.logicIssues.concat(it.langIssues, it.specIssues);
-          if (warns.length) warnCount += warns.length;
-          const branches = (Array.isArray(it.branchSamples) && it.branchSamples.length)
-            ? it.branchSamples
-            : (it.q ? [it.q] : []);
-          branches.forEach(function (q, bIdx) {
-            totalBranches++;
-            const lines = [];
-            const famTxt = (q.family && q.family !== it.id) ? (' | fam:' + q.family) : '';
-            const chTxt = q.paperOnly ? ' | PDF전용' : '';
-            lines.push('[' + tNo + '-' + (bIdx + 1) + '] ' + it.id + ' | ' + it.unitTitle + ' | Lv.' + (it.level || '-') + ' | ' + (q.inputType || '-') + ' | ' + getVisualTypeKey(q) + famTxt + chTxt);
-            lines.push('Q: ' + formatPromptForTxt(q.prompt || ''));
-            if (q.visual) {
-              try { lines.push('V: ' + JSON.stringify(q.visual)); } catch (_) {}
-            }
-            if (Array.isArray(q.choices) && q.choices.length) {
-              lines.push('C: ' + q.choices.map(formatPromptForTxt).join(' / '));
-            }
-            const ansRaw = Array.isArray(q.answer) ? q.answer.join(', ') : String(q.answer == null ? '' : q.answer);
-            lines.push('A: ' + ansRaw + (q.answerDisplay ? (' (' + stripHtml(q.answerDisplay) + ')') : ''));
-            if (q.explanation) lines.push('E: ' + stripHtml(q.explanation));
-            if (bIdx === 0 && warns.length) lines.push('WARN: ' + warns.join(' | '));
-            chunks.push(lines.join('\n'));
-          });
-        });
-        const rangeParts = [scopeEl.value];
-        if (semFilter !== 'all') rangeParts.push(semFilter);
-        if (uFilter !== 'all') rangeParts.push(uFilter);
-        if (pgFilter !== 'all') rangeParts.push(pgFilter);
-        const header = '[범위: ' + rangeParts.join(' / ') + ' | 템플릿: ' + list.length + '종 | 총 분기: ' + totalBranches + '개 | 경고: ' + warnCount + '건]';
-        const blob = new Blob([header + '\n\n' + chunks.join('\n\n---\n\n')], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        const fnameParts = ['qa-branches', scopeEl.value];
-        if (semFilter !== 'all') fnameParts.push(semFilter);
-        if (uFilter !== 'all') fnameParts.push(uFilter);
-        if (pgFilter !== 'all') fnameParts.push(pgFilter);
-        const fname = fnameParts.join('-') + '.txt';
-        a.href = url;
-        a.download = fname;
-        document.body.appendChild(a);
-        a.click();
-        document.body.removeChild(a);
-        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
-        showToast(fname + ' (' + list.length + '종 · ' + totalBranches + '분기) 저장됨');
-      });
-
+    rerollBtn.addEventListener('click', function () {
+      seedSalt = Date.now();
       runAudit(scopeEl.value);
-    })();
+    });
+
+    gridEl.addEventListener('click', function (e) {
+      const retestBtn = e.target.closest('[data-qa-retest]');
+      if (retestBtn) {
+        const id = retestBtn.getAttribute('data-qa-retest');
+        const idx = currentItems.findIndex(function (x) { return x.id === id; });
+        if (idx >= 0) {
+          const old = currentItems[idx];
+          const tpl = old.isDrill
+            ? { id: old.id, label: old.unitTitle, level: old.level }
+            : MathBank.engine.getTemplateById(old.id);
+          if (tpl) {
+            seedSalt = Date.now();
+            const uMap = {};
+            (MathBank.curriculum.getUnitsByGrade(old.grade) || []).forEach(function (u) { uMap[u.id] = u; });
+            currentItems[idx] = stressTestTemplate(tpl, Number(trialsEl.value) || 20, uMap, old.isDrill, old.grade);
+            renderList();
+            showToast('재검사 완료: ' + id);
+          }
+        }
+        return;
+      }
+      const flagBtn = e.target.closest('[data-qa-flag]');
+      if (flagBtn) {
+        const id = flagBtn.getAttribute('data-qa-flag');
+        if (flaggedSet.has(id)) flaggedSet.delete(id);
+        else flaggedSet.add(id);
+        renderList();
+        return;
+      }
+      const copyBtn = e.target.closest('[data-qa-copy]');
+      if (copyBtn) {
+        const id = copyBtn.getAttribute('data-qa-copy');
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(id).then(function () { showToast('복사됨: ' + id); });
+        } else {
+          showToast('ID: ' + id);
+        }
+      }
+    });
+
+    copyReportBtn.addEventListener('click', function () {
+      const lines = [];
+      currentItems.forEach(function (it) {
+        const isFlag = flaggedSet.has(it.id);
+        if (!it.logicIssues.length && !it.langIssues.length && !it.specIssues.length && !isFlag) return;
+        const parts = [];
+        if (it.logicIssues.length) parts.push('[풀이/정답] ' + it.logicIssues.join(', '));
+        if (it.langIssues.length) parts.push('[조사/선행] ' + it.langIssues.join(', '));
+        if (it.specIssues.length) parts.push('[규격/SVG] ' + it.specIssues.join(', '));
+        if (isFlag) parts.push('[수동체크]');
+        lines.push(it.id + ' (' + it.unitTitle + ') : ' + parts.join(' | '));
+      });
+      if (!lines.length) {
+        showToast('복사할 이슈/체크 항목이 없습니다 (전부 통과!).');
+        return;
+      }
+      const text = lines.join('\n');
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(function () {
+          showToast('이슈 리포트 ' + lines.length + '건을 복사했습니다.');
+        });
+      } else {
+        window.prompt('아래 이슈 리포트를 복사하세요:', text);
+      }
+    });
+
+    exportTxtBtn.addEventListener('click', function () {
+      const semFilter = semesterEl ? semesterEl.value : 'all';
+      const uFilter = unitEl.value;
+      const pgFilter = pgroupEl ? pgroupEl.value : 'all';
+      const qStr = (searchEl.value || '').trim().toLowerCase();
+      const list = currentItems.filter(function (it) {
+        if (semFilter !== 'all' && it.semester !== semFilter) return false;
+        if (uFilter !== 'all' && it.unitId !== uFilter) return false;
+        if (pgFilter !== 'all' && it.patternGroup !== pgFilter) return false;
+        if (qStr) {
+          const hay = (it.id + ' ' + it.unitTitle + ' ' + it.visualType + ' ' + ((it.q && it.q.prompt) || '')).toLowerCase();
+          if (hay.indexOf(qStr) === -1) return false;
+        }
+        return true;
+      });
+      if (!list.length) {
+        showToast('내보낼 문항이 없습니다.');
+        return;
+      }
+      const chunks = [];
+      let totalBranches = 0;
+      let warnCount = 0;
+      list.forEach(function (it, idx) {
+        const tNo = idx + 1;
+        const warns = it.logicIssues.concat(it.langIssues, it.specIssues);
+        if (warns.length) warnCount += warns.length;
+        const branches = (Array.isArray(it.branchSamples) && it.branchSamples.length)
+          ? it.branchSamples
+          : (it.q ? [it.q] : []);
+        branches.forEach(function (q, bIdx) {
+          totalBranches++;
+          const lines = [];
+          const famTxt = (q.family && q.family !== it.id) ? (' | fam:' + q.family) : '';
+          const chTxt = q.paperOnly ? ' | PDF전용' : '';
+          lines.push('[' + tNo + '-' + (bIdx + 1) + '] ' + it.id + ' | ' + it.unitTitle + ' | Lv.' + (it.level || '-') + ' | ' + (q.inputType || '-') + ' | ' + getVisualTypeKey(q) + famTxt + chTxt);
+          lines.push('Q: ' + formatPromptForTxt(q.prompt || ''));
+          if (q.visual) {
+            try { lines.push('V: ' + JSON.stringify(q.visual)); } catch (_) {}
+          }
+          if (Array.isArray(q.choices) && q.choices.length) {
+            lines.push('C: ' + q.choices.map(formatPromptForTxt).join(' / '));
+          }
+          const ansRaw = Array.isArray(q.answer) ? q.answer.join(', ') : String(q.answer == null ? '' : q.answer);
+          lines.push('A: ' + ansRaw + (q.answerDisplay ? (' (' + stripHtml(q.answerDisplay) + ')') : ''));
+          if (q.explanation) lines.push('E: ' + stripHtml(q.explanation));
+          if (bIdx === 0 && warns.length) lines.push('WARN: ' + warns.join(' | '));
+          chunks.push(lines.join('\n'));
+        });
+      });
+      const rangeParts = [scopeEl.value];
+      if (semFilter !== 'all') rangeParts.push(semFilter);
+      if (uFilter !== 'all') rangeParts.push(uFilter);
+      if (pgFilter !== 'all') rangeParts.push(pgFilter);
+      const header = '[범위: ' + rangeParts.join(' / ') + ' | 템플릿: ' + list.length + '종 | 총 분기: ' + totalBranches + '개 | 경고: ' + warnCount + '건]';
+      const blob = new Blob([header + '\n\n' + chunks.join('\n\n---\n\n')], { type: 'text/plain;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      const fnameParts = ['qa-branches', scopeEl.value];
+      if (semFilter !== 'all') fnameParts.push(semFilter);
+      if (uFilter !== 'all') fnameParts.push(uFilter);
+      if (pgFilter !== 'all') fnameParts.push(pgFilter);
+      const fname = fnameParts.join('-') + '.txt';
+      a.href = url;
+      a.download = fname;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      showToast(fname + ' (' + list.length + '종 · ' + totalBranches + '분기) 저장됨');
+    });
+
+    runAudit(scopeEl.value);
+  })();
   </script>
 </body>
 </html>
