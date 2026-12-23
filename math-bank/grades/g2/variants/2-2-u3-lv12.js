@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/variants/2-2-u3-lv12.js · 2학년 2학기 3단원 [길이 재기 (m·cm)] 변형·오개념·PDF전용 Lv.1~2 (14종)
-   - 공용 9종(인과형 오개념 7종 + 변형 2종) + PDF전용(paperOnly) 5종 (선 잇기 2 · 서술형 3)
+   grades/g2/variants/2-2-u3-lv12.js · 2학년 2학기 3단원 [길이 재기 (m·cm)] 변형·오개념·PDF전용 Lv.1~2 (15종)
+   - 공용 10종(인과형 오개념 8종 + 변형 2종) + PDF전용(paperOnly) 5종 (선 잇기 2 · 서술형 3)
    - 단순 계산 회귀 가짜 오개념 제거 → 자리맞춤·0-함정·눈금 0 미정렬·어림 반례 진단형으로 구성
    - 선행·표현 금지: mm, km, 소수, ×·÷ 기호, UI 버튼 문구 절대 금지
    ========================================================= */
@@ -60,7 +60,7 @@
     },
     {
       id: 'u22_3_v1_repr_compare_0trap',
-      lessonIds: ['2-2-u3-l1', '2-2-u3-l2'],
+      lessonIds: ['2-2-u3-l1'],
       level: 1,
       family: 'f_compare_len',
       patternType: 'repr-switch',
@@ -424,7 +424,7 @@
     },
     {
       id: 'u22_3_v2_blank_unit_add',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l4'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 2,
       family: 'f_bar_cut',
       patternType: 'blank-shift',
@@ -620,6 +620,52 @@
           explanation: ansText + '로 연결하면 바릅니다.',
           scoringCriteria: '4쌍을 모두 알맞게 선으로 이었으면 정답',
           parentTip: '익힘 50쪽 2번과 교과서 76쪽(축구 골대 약 5 m) 기준 물건들을 한 번에 정리합니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_v2_misc_ref_unit_scale_why',
+      lessonIds: ['2-2-u3-l6'],
+      level: 2,
+      family: 'f_est_ref_obj',
+      misconception: true,
+      misconceptionCode: 'EST_REF_2M_AS_1M_ERR',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const times = rng.pick([3, 4]);
+        const realEst = times * 2;
+        const ans = '기준인 방문 높이가 약 2 m이므로 1 m가 아니라 2 m씩 ' + times + '번 더해야 함';
+        return {
+          fp: 'u22_3_v2_rusw_' + times,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l6',
+          sourceTag: '★개념 특화 · 기준 길이와 횟수 오개념',
+          prompt: '높이가 <b>약 2 m</b>인 방문이 꼭 <b>' + times + '번</b> 들어가는 벽의 길이를 ' + H.withJosa(name, '이/가') + ' “' + times + '번 들어가니까 <b>약 ' + times + ' m</b>야!”라고 잘못 어림했습니다. 틀린 까닭은?',
+          visual: {
+            type: 'estimate-ref-bar',
+            objLabel: '벽의 전체 길이',
+            refLabel: '방문 약 2 m',
+            shortRefLabel: '약 2 m',
+            ratio: times,
+            objColor: '#38BDF8',
+            objStroke: '#0369A1',
+            caption: '약 2 m 기준이 ' + times + '번 들어가는 길이'
+          },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '방문의 높이가 약 10 m이기 때문',
+            '어림할 때는 항상 횟수만 그대로 m로 적어야 해서',
+            times + '번 들어가므로 바르게 어림함'
+          ]),
+          answer: ans,
+          answerDisplay: ans + ' (바른 어림: 약 ' + realEst + ' m)',
+          hints: [
+            '기준 1칸의 길이가 1 m가 아니라 약 2 m예요!',
+            '2 m를 ' + times + '번 더하면 약 ' + realEst + ' m예요.'
+          ],
+          explanation: '기준 길이가 약 2 m이므로 ' + times + '번 들어가면 약 ' + realEst + ' m로 어림해야 합니다.',
+          parentTip: '기준 물건의 길이가 1 m가 아닐 때(2 m, 5 m 등) 횟수만 그대로 읽는 오개념을 교정합니다.'
         };
       }
     }

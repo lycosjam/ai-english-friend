@@ -464,7 +464,7 @@
   <script src="./js/core/visuals-var.js?v=20261219a"></script>
   <script src="./js/core/visuals-measure.js?v=20261224b"></script>
   <script src="./js/core/visuals-place.js?v=20261223w"></script>
-  <script src="./js/core/visuals-shape.js?v=20261223k"></script>
+  <script src="./js/core/visuals-shape.js?v=20261224e"></script>
   <script src="./js/core/visuals-calc.js?v=20261223m"></script>
   <script src="./js/core/visuals-classify.js?v=20261224c"></script>
   <script src="./js/core/visuals-mul.js?v=20261223y"></script>
@@ -473,7 +473,7 @@
   <script src="./js/core/drill-bank.js?v=20261219f"></script>
   <script src="./js/core/drill-principle.js?v=20261219a"></script>
   <script src="./js/core/engine.js?v=20261223g"></script>
-  <script src="./js/core/grade-loader.js?v=20261224c"></script>
+  <script src="./js/core/grade-loader.js?v=20261224e"></script>
 
   <script>
   (function () {
@@ -734,6 +734,11 @@
         if (mg) errs.push('2-2-u5 선행 그래프 용어: ' + mg[0]);
       }
 
+      if (unitId === '2-2-u6') {
+        const m6 = allText.match(/수열|등차|등비/);
+        if (m6) errs.push('2-2-u6 선행 수열 용어: ' + m6[0]);
+      }
+
       return errs;
     }
 
@@ -801,6 +806,10 @@
         if (!Array.isArray(v.entries) || !v.entries.length) errs.push('named-survey-grid entries 누락');
       } else if (t === 'weather-month-grid') {
         if (!Array.isArray(v.days) || !v.days.length) errs.push('weather-month-grid days 누락');
+      } else if (t === 'pattern-bracelet-spiral') {
+        if (!Array.isArray(v.items) || !v.items.length) errs.push('pattern-bracelet-spiral items 누락');
+      } else if (t === 'rule-table-custom') {
+        if (!Array.isArray(v.rows) || !Array.isArray(v.cols)) errs.push('rule-table-custom rows/cols 누락');
       } else if (t === 'block-steps') {
         if (!Array.isArray(v.steps) || !v.steps.length) errs.push('block-steps steps 누락');
       } else if (t === 'composite-pair') {

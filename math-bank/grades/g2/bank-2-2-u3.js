@@ -1,5 +1,5 @@
 /* =========================================================
-   grades/g2/bank-2-2-u3.js · 2학년 2학기 3단원 [길이 재기] 정석 Lv.1~2 (30종)
+   grades/g2/bank-2-2-u3.js · 2학년 2학기 3단원 [길이 재기] 정석 Lv.1~2 (32종)
    - 2022 개정 동아출판 2-2 교과서(62~81쪽) & 수학익힘(39~52쪽) 7개 전 차시 원형
    - 구조화 분리: 정석 Lv.3~4는 bank-2-2-u3-lv34.js, 변형·오개념·PDF전용은 variants/2-2-u3-*.js
    - 선행·표현 금지: mm, km, 소수, ×·÷ 기호, UI 버튼 문구 절대 금지
@@ -797,7 +797,7 @@
     },
     {
       id: 'u22_3_lv2_ruler_over_1m_arrow',
-      lessonIds: ['2-2-u3-l1', '2-2-u3-l2'],
+      lessonIds: ['2-2-u3-l2', '2-2-u3-l7'],
       level: 2,
       family: 'f_ruler_meter',
       layoutWidth: 'full',
@@ -1245,6 +1245,76 @@
           ],
           explanation: '10 m보다 긴 것은 ' + hits.join(', ') + '입니다.',
           parentTip: '익힘 51쪽 4번 원형입니다. 학생 20명 양팔(약 20 m)과 책가방 10개(약 4 m)를 비교해 보세요.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_lv2_carry_bridge_100cm',
+      lessonIds: ['2-2-u3-l3'],
+      level: 2,
+      family: 'f_add_carry_bridge',
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const mSum = rng.int(2, 5);
+        const cm1 = rng.pick([50, 60, 65, 70, 75, 80]);
+        const cm2 = rng.pick([45, 50, 55, 60, 65].filter(function (v) { return cm1 + v > 100 && (cm1 + v) % 100 !== 0; }));
+        const cmSum = cm1 + cm2;
+        const ansM = mSum + 1;
+        const ansCm = cmSum - 100;
+        return {
+          fp: 'u22_3_cbr100_' + mSum + '_' + cm1 + '_' + cm2,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l3',
+          sourceTag: '★개념 징검다리 · 100 cm 받아올림 바꾸기',
+          prompt: 'm끼리 더했더니 <b>' + mSum + ' m</b>, cm끼리 더했더니 <b>' + cmSum + ' cm</b>가 되었습니다. 100 cm를 1 m로 받아올려 빈칸에 바르게 써넣으세요.',
+          visual: { type: 'formula-card', html: '<b>' + mSum + ' m ' + cmSum + ' cm =</b> <span class="inline-blank sm"></span> <b>m</b> <span class="inline-blank sm"></span> <b>cm</b>' },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'm', label: 'm', maxLen: 2 },
+            { id: 'cm', label: 'cm', maxLen: 2 }
+          ],
+          answer: [String(ansM), String(ansCm)],
+          answerDisplay: ansM + ' m ' + ansCm + ' cm',
+          hints: [
+            cmSum + ' cm는 100 cm(= 1 m)와 ' + ansCm + ' cm로 나눌 수 있어요.',
+            mSum + ' m에 1 m를 올리면 ' + ansM + ' m ' + ansCm + ' cm예요.'
+          ],
+          explanation: cmSum + ' cm = 1 m ' + ansCm + ' cm이므로 ' + mSum + ' m에 1 m를 더하면 ' + ansM + ' m ' + ansCm + ' cm입니다.',
+          parentTip: '받아올림 세로셈으로 넘어가기 전, 100 cm를 1 m로 묶어 올리는 중간 원리를 다지는 징검다리 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_lv2_borrow_bridge_1m',
+      lessonIds: ['2-2-u3-l4'],
+      level: 2,
+      family: 'f_sub_borrow_bridge',
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const m = rng.int(2, 7);
+        const cm = rng.pick([10, 15, 20, 25, 30, 35, 40]);
+        const newM = m - 1;
+        const newCm = 100 + cm;
+        return {
+          fp: 'u22_3_bbr1m_' + m + '_' + cm,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l4',
+          sourceTag: '★개념 징검다리 · 1 m 받아내림 바꾸기',
+          prompt: '길이의 차를 구할 때 cm끼리 뺄 수 없어 <b>1 m를 100 cm로 받아내림</b>하려고 합니다. 빈칸에 알맞은 수를 써넣으세요.',
+          visual: { type: 'formula-card', html: '<b>' + m + ' m ' + cm + ' cm =</b> <span class="inline-blank sm"></span> <b>m</b> <span class="inline-blank sm"></span> <b>cm</b>' },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'm', label: 'm', maxLen: 2 },
+            { id: 'cm', label: 'cm', maxLen: 3 }
+          ],
+          answer: [String(newM), String(newCm)],
+          answerDisplay: newM + ' m ' + newCm + ' cm',
+          hints: [
+            m + ' m에서 1 m를 빌려 주면 m는 ' + newM + ' m가 돼요.',
+            '빌려 온 1 m는 100 cm이므로 원래 ' + cm + ' cm와 합치면 ' + newCm + ' cm가 돼요.'
+          ],
+          explanation: '1 m = 100 cm이므로 ' + m + ' m ' + cm + ' cm = ' + newM + ' m ' + newCm + ' cm로 바꿀 수 있습니다.',
+          parentTip: '받아내림 뺄셈 전 ‘1 m를 빌려오면 10 cm가 아니라 100 cm가 된다’는 핵심 원리를 분리 연습합니다.'
         };
       }
     }

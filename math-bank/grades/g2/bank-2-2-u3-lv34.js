@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/bank-2-2-u3-lv34.js · 2학년 2학기 3단원 [길이 재기] 정석 Lv.3~4 (19종)
-   - 구조화 분리 모듈: Lv.3 응용 11종 + Lv.4 ★심화 8종 (Lv.4 동일 패밀리 최대 2종 상한 준수)
+   grades/g2/bank-2-2-u3-lv34.js · 2학년 2학기 3단원 [길이 재기] 정석 Lv.3~4 (23종)
+   - 구조화 분리 모듈: Lv.3 응용 12종 + Lv.4 ★심화 11종 (Lv.4 동일 패밀리 최대 2종 상한 준수)
    - 받아올림·받아내림 길이 계산, 겹쳐 붙인 색테이프, 바다 동물 6종 표, 구간 어림 심화
    - 선행·표현 금지: mm, km, 소수, ×·÷ 기호, UI 버튼 문구 절대 금지
    ========================================================= */
@@ -423,7 +423,7 @@
     },
     {
       id: 'u22_3_lv3_tape_overlap_total',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 3,
       family: 'f_tape_overlap_basic',
       layoutWidth: 'full',
@@ -532,7 +532,7 @@
     /* ======================== LV.4 ★심화 (8종 · 패밀리 최대 2종) ======================== */
     {
       id: 'u22_3_lv4_tape_find_overlap',
-      lessonIds: ['2-2-u3-l4', '2-2-u3-l7', '2-2-u3-l3'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 4,
       family: 'f_tape_overlap',
       layoutWidth: 'full',
@@ -571,7 +571,7 @@
     },
     {
       id: 'u22_3_lv4_three_tapes_overlap',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 4,
       family: 'f_tape_overlap',
       layoutWidth: 'full',
@@ -610,7 +610,7 @@
     },
     {
       id: 'u22_3_lv4_three_compare_chain',
-      lessonIds: ['2-2-u3-l1', '2-2-u3-l4', '2-2-u3-l7'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 4,
       family: 'f_chain_infer',
       layoutWidth: 'full',
@@ -650,7 +650,7 @@
     },
     {
       id: 'u22_3_lv4_ruler_multi_measure',
-      lessonIds: ['2-2-u3-l2', '2-2-u3-l5'],
+      lessonIds: ['2-2-u3-l2', '2-2-u3-l7'],
       level: 4,
       family: 'f_ruler_repeat',
       layoutWidth: 'full',
@@ -790,7 +790,7 @@
     },
     {
       id: 'u22_3_lv4_robot_step_target_m',
-      lessonIds: ['2-2-u3-l1', '2-2-u3-l3', '2-2-u3-l6'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 4,
       family: 'f_step_target',
       layoutWidth: 'full',
@@ -824,6 +824,177 @@
           ],
           explanation: '걸은 길이는 ' + repeatAddText(stepLen, steps) + ' = ' + total + ' cm이고 ' + targetM + ' m = ' + (targetM * 100) + ' cm이므로 ' + (targetM * 100) + ' − ' + total + ' = ' + more + ' cm 더 걸어야 합니다.',
           parentTip: '걸은 거리를 합한 뒤 목표 m를 cm로 바꾸어 빼는 3단계 추론 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_lv3_why_need_meter',
+      lessonIds: ['2-2-u3-l1'],
+      level: 3,
+      family: 'f_unit_need',
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const place = rng.pick(['학교 복도의 길이', '운동장 달리기 트랙의 길이', '교실 칠판의 가로 길이']);
+        const cmVal = rng.pick([600, 800, 900]);
+        const mVal = cmVal / 100;
+        const ans = '100 cm를 1 m로 묶어 나타내면 수가 간단해져 길이를 쉽게 가늠할 수 있다';
+        return {
+          fp: 'u22_3_wnm_' + cmVal + '_' + place.slice(0, 3),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
+          sourceTag: '★개념 특화 · 교과서 66쪽 m의 필요성',
+          prompt: '<b>' + place + '</b>를 <b>' + cmVal + ' cm</b> 대신 <b>' + mVal + ' m</b>로 나타냈습니다. 긴 물건의 길이를 cm보다 큰 단위인 <b>m로 나타내면 편리한 점</b>은 무엇인가요?',
+          visual: {
+            type: 'clue-box',
+            title: '두 가지 길이 표현 비교',
+            clues: ['cm로 나타낼 때: <b>' + cmVal + ' cm</b>', 'm로 나타낼 때: <b>' + mVal + ' m</b>']
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            'm로 나타내면 물건의 실제 길이가 더 짧아진다',
+            '1 m는 10 cm와 같아서 계산이 없어진다',
+            '연필이나 지우개도 모두 m로만 나타내야 한다'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            cmVal + ' cm와 ' + mVal + ' m는 실제 길이는 똑같지만, ' + mVal + ' m가 훨씬 간단해요!'
+          ],
+          explanation: '긴 길이는 100 cm를 1 m로 묶어 나타내면 수가 간단해져 크기를 한눈에 가늠하기 편리합니다.',
+          parentTip: '교과서 66쪽 도입 질문(‘왜 cm보다 큰 단위 1 m가 필요할까?’)을 원리적으로 다지는 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_lv4_card_0trap_order',
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l7'],
+      level: 4,
+      family: 'f_card_len_adv',
+      layoutWidth: 'full',
+      printWeight: 2.3,
+      generate: function (rng, ctx) {
+        const pair = rng.shuffle([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 2).sort(function (a, b) { return a - b; });
+        const a = pair[0], b = pair[1]; // a < b
+        const cards = rng.shuffle(['0', String(a), String(b)]);
+        // 1 m 이상(m 자리가 0이 아닌) 만들 수 있는 길이 4개: a m 0b cm < a m b0 cm < b m 0a cm < b m a0 cm
+        const askSecondShort = rng.bool();
+        const ans = askSecondShort ? (a + ' m ' + b + '0 cm') : (b + ' m ' + a + ' cm');
+        const c1 = a + ' m ' + b + ' cm';
+        const c2 = a + ' m ' + b + '0 cm';
+        const c3 = b + ' m ' + a + ' cm';
+        const c4 = b + ' m ' + a + '0 cm';
+        return {
+          fp: 'u22_3_c0ord_' + a + '_' + b + '_' + (askSecondShort ? '2S' : '2L'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
+          sourceTag: '★심화 · 0 포함 수 카드 길이 순위',
+          prompt: '수 카드 3장 <b>[' + cards.join(', ') + ']</b>' + ko.j(cards[2], '을/를') + ' 한 번씩만 사용하여 <b>1 m보다 긴 길이(□ m □□ cm)</b>를 만들려고 합니다. <b>두 번째로 ' + (askSecondShort ? '짧은' : '긴') + '</b> 길이는 어느 것인가요?',
+          visual: { type: 'digit-cards', cards: cards },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [c1, c2, c3, c4]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '1 m보다 길려면 m 자리에 0이 올 수 없어요! 만들 수 있는 4가지 길이를 모두 적어 cm로 비교해 보세요.',
+            '짧은 순서대로: ' + c1 + '(' + (a * 100 + b) + ' cm) < ' + c2 + '(' + (a * 100 + b * 10) + ' cm) < ' + c3 + '(' + (b * 100 + a) + ' cm) < ' + c4 + '(' + (b * 100 + a * 10) + ' cm)'
+          ],
+          explanation: '1 m보다 긴 길이는 ' + c1 + ' < ' + c2 + ' < ' + c3 + ' < ' + c4 + '이므로 두 번째로 ' + (askSecondShort ? '짧은' : '긴') + ' 길이는 ' + ans + '입니다.',
+          parentTip: '덧셈·뺄셈 없이 1차시 자릿값 개념(0의 위치와 크기 비교)만으로 사고력을 깊게 파는 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_lv4_sparse_ruler_once',
+      lessonIds: ['2-2-u3-l2', '2-2-u3-l7'],
+      level: 4,
+      family: 'f_sparse_ruler',
+      layoutWidth: 'full',
+      printWeight: 2.4,
+      generate: function (rng, ctx) {
+        const sets = [
+          { marks: [0, 2, 7], can: [2, 5, 7], cant: 4 },
+          { marks: [0, 3, 8], can: [3, 5, 8], cant: 4 },
+          { marks: [1, 4, 9], can: [3, 5, 8], cant: 6 },
+          { marks: [2, 5, 11], can: [3, 6, 9], cant: 7 }
+        ];
+        const sc = rng.pick(sets);
+        const ans = sc.cant + ' cm';
+        return {
+          fp: 'u22_3_spro_' + sc.marks.join('_'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l2',
+          sourceTag: '★심화 · 낡은 자 눈금 추론',
+          prompt: '눈금이 <b>' + sc.marks.join(', ') + '</b>만 남아 있는 낡은 자가 있습니다. 이 자를 <b>딱 한 번만</b> 대어 잴 수 <b>없는</b> 길이는 어느 것인가요?',
+          visual: {
+            type: 'ruler-error',
+            mode: 'sparse',
+            minVal: 0,
+            maxVal: 12,
+            marks: sc.marks,
+            caption: '남아 있는 눈금: ' + sc.marks.join(' cm, ') + ' cm'
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, sc.can.map(function (v) { return v + ' cm'; })),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '두 눈금 사이의 거리를 모두 구해 보세요!',
+            '잴 수 있는 길이는 ' + (sc.marks[1] - sc.marks[0]) + ' cm, ' + (sc.marks[2] - sc.marks[1]) + ' cm, ' + (sc.marks[2] - sc.marks[0]) + ' cm 세 가지예요.'
+          ],
+          explanation: '두 눈금의 차로 한 번에 잴 수 있는 길이는 ' + sc.can.join(' cm, ') + ' cm이므로 ' + ans + '의 길이는 한 번에 잴 수 없습니다.',
+          parentTip: '‘길이는 끝 눈금 − 시작 눈금’ 원리를 거꾸로 활용해 눈금 조합을 탐구하는 2차시 전용 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_lv4_add_target_exact_m',
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
+      level: 4,
+      family: 'f_add_pair_target',
+      layoutWidth: 'full',
+      printWeight: 2.3,
+      generate: function (rng, ctx) {
+        const targetM = rng.pick([4, 5]);
+        const labels = ['가', '나', '다', '라'];
+        const m1 = rng.int(1, targetM - 2);
+        const m2 = targetM - 1 - m1;
+        const c1 = rng.pick([35, 45, 55, 65]);
+        const c2 = 100 - c1;
+        const w1 = (m1 * 100) + rng.pick([20, 30]);
+        const w2 = (m2 * 100) + rng.pick([15, 25]);
+        const raw = rng.shuffle([
+          { val: m1 * 100 + c1, ok: true },
+          { val: m2 * 100 + c2, ok: true },
+          { val: w1, ok: false },
+          { val: w2, ok: false }
+        ]);
+        const hits = [];
+        const cards = raw.map(function (it, i) {
+          if (it.ok) hits.push(labels[i]);
+          return labels[i] + ': ' + fmtLen(it.val);
+        });
+        const ans = hits.join(', ');
+        const wrongPairs = [];
+        for (let i = 0; i < 4; i++) {
+          for (let j = i + 1; j < 4; j++) {
+            const p = labels[i] + ', ' + labels[j];
+            if (p !== ans) wrongPairs.push(p);
+          }
+        }
+        return {
+          fp: 'u22_3_atem_' + targetM + '_' + m1 + '_' + c1 + '_' + hits.join(''),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l3',
+          sourceTag: '★심화 · 딱 맞는 m 합 짝 찾기',
+          prompt: '네 색테이프 중에서 <b>두 개를 겹치지 않게 이어 붙여</b> 길이가 딱 <b>' + targetM + ' m</b>가 되게 하려고 합니다. 어느 두 색테이프를 고르면 될까요?',
+          visual: { type: 'digit-cards', cards: cards, fullWidth: true },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, rng.shuffle(wrongPairs).slice(0, 3)),
+          answer: ans,
+          answerDisplay: ans + ' (' + fmtLen(m1 * 100 + c1) + ' + ' + fmtLen(m2 * 100 + c2) + ' = ' + targetM + ' m)',
+          hints: [
+            'cm끼리 더해서 딱 100 cm(= 1 m)가 되는 짝을 먼저 찾아보세요!',
+            c1 + ' cm + ' + c2 + ' cm = 100 cm = 1 m이므로 m끼리 합(' + (m1 + m2) + ' m)과 더해 딱 ' + targetM + ' m가 돼요.'
+          ],
+          explanation: fmtLen(m1 * 100 + c1) + ' + ' + fmtLen(m2 * 100 + c2) + ' = ' + targetM + ' m이므로 ' + ko.w(ans, '을/를') + ' 고르면 됩니다.',
+          parentTip: '뺄셈 없이 3차시 순수 덧셈과 100 cm 받아올림 짝꿍 원리만으로 해결하는 심화 문항입니다.'
         };
       }
     }

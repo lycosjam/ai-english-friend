@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/variants/2-2-u3-lv34.js · 2학년 2학기 3단원 [길이 재기 (m·cm)] 변형·오개념·PDF전용 Lv.3~4 (12종)
-   - 공용 10종(Lv.3 6 + Lv.4 4) + PDF전용(paperOnly) 2종 (차보다 긴 길이 색칠 · 생활 문장 쓰기)
+   grades/g2/variants/2-2-u3-lv34.js · 2학년 2학기 3단원 [길이 재기 (m·cm)] 변형·오개념·PDF전용 Lv.3~4 (18종)
+   - 공용 16종(Lv.3 9 + Lv.4 7) + PDF전용(paperOnly) 2종 (차보다 긴 길이 색칠 · 생활 문장 쓰기)
    - 받아올림·받아내림 원인 진단형 오개념, 눈금 시작 오차 방향 추론, 겹침 미차감 오차 추론 포함
    - 선행·표현 금지: mm, km, 소수, ×·÷ 기호, UI 버튼 문구 절대 금지
    ========================================================= */
@@ -400,7 +400,7 @@
     /* ==================== Lv.4 심화변형 (4종) ==================== */
     {
       id: 'u22_3_v4_path_choice_min',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 4,
       family: 'f_path_compare',
       patternType: 'cross-inference',
@@ -495,7 +495,7 @@
     },
     {
       id: 'u22_3_v4_overlap_no_sub_why',
-      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
+      lessonIds: ['2-2-u3-l4', '2-2-u3-l7'],
       level: 4,
       family: 'f_overlap_diag',
       misconception: true,
@@ -572,6 +572,256 @@
           ],
           explanation: '전체 ' + total + ' m에서 왼쪽 구간과 그네의 합(' + leftDist + ' + ' + swing + ' = ' + (leftDist + swing) + ' m)을 빼면 약 ' + rightDist + ' m입니다.',
           parentTip: '익힘 51쪽 5번 공원 구간 어림을 전체에서 부분 구간을 거꾸로 찾는 심화 역추론으로 확장했습니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_v3_misc_0place_swap_why',
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l7'],
+      level: 3,
+      family: 'f_compare_len',
+      misconception: true,
+      misconceptionCode: 'MCM_ONES_AS_TENS_CM',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const m = rng.int(2, 8);
+        const d = rng.int(3, 9);
+        const rightVal = m * 100 + d;
+        const wrongVal = m * 100 + d * 10;
+        const ans = d + ' cm는 일의 자리 숫자 ' + d + '인데 십의 자리에 잘못 써서 ' + (d * 10) + ' cm가 됨';
+        return {
+          fp: 'u22_3_v3_0psw_' + m + '_' + d,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
+          sourceTag: '★개념 특화 · 십의 자리 0 함정 진단',
+          prompt: H.withJosa(name, '이/가') + ' <b>' + m + ' m ' + d + ' cm</b>와 <b>' + wrongVal + ' cm</b>가 똑같은 길이라고 잘못 말했습니다. 틀린 까닭으로 알맞은 것은?',
+          visual: { type: 'formula-card', html: '<b>' + m + ' m ' + d + ' cm</b> &nbsp;≠&nbsp; <b>' + wrongVal + ' cm</b> (?)' },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            m + ' m가 ' + (m * 10) + ' cm이기 때문',
+            'm와 cm는 서로 바꿀 수 없는 단위이기 때문',
+            '두 길이는 실제로 똑같아서 틀린 곳이 없음'
+          ]),
+          answer: ans,
+          answerDisplay: ans + ' (' + m + ' m ' + d + ' cm = ' + rightVal + ' cm)',
+          hints: [
+            m + ' m ' + d + ' cm는 ' + (m * 100) + ' cm + ' + d + ' cm = ' + rightVal + ' cm예요.',
+            wrongVal + ' cm는 ' + m + ' m ' + (d * 10) + ' cm와 같아요!'
+          ],
+          explanation: m + ' m ' + d + ' cm = ' + rightVal + ' cm이고, ' + wrongVal + ' cm = ' + m + ' m ' + (d * 10) + ' cm이므로 일의 자리와 십의 자리를 혼동했습니다.',
+          parentTip: '‘3 m 9 cm = 390 cm’ 착각을 십의 자리 0의 역할과 연결해 짚어 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_v3_misc_curved_measure_why',
+      lessonIds: ['2-2-u3-l2', '2-2-u3-l5'],
+      level: 3,
+      family: 'f_measure_principle',
+      misconception: true,
+      misconceptionCode: 'CURVED_TAPE_MEASURE_ERR',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const ans = '줄자가 굽어 있으면 구부러진 만큼 더 쓰여 실제보다 길게 재어짐';
+        return {
+          fp: 'u22_3_v3_cmw',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l2',
+          sourceTag: '★개념 특화 · 곧게 펴서 재는 까닭',
+          prompt: H.withJosa(name, '이/가') + ' 책상의 길이를 줄자로 잴 때 줄자를 팽팽하게 펴지 않고 <b>구불구불하게</b> 대어 재었습니다. 바르게 쟀을 때와 비교해 어떻게 될까요?',
+          visual: {
+            type: 'string-compare',
+            mode: 'curved-vs-straight',
+            curvedIdx: 1,
+            labels: ['곧은 줄자', '굽은 줄자'],
+            caption: '같은 끝점 사이에 놓인 곧은 줄자와 굽은 줄자 비교'
+          },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '줄자가 굽어 있으면 실제 길이보다 더 짧게 재어짐',
+            '줄자가 굽어 있어도 끝만 맞추면 실제 길이와 똑같음',
+            'cm 단위가 m 단위로 저절로 바뀜'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '그림에서 똑같은 두 끝점 사이를 지날 때 굽은 줄자가 곧은 줄자보다 더 많은 길이를 써요!',
+            '따라서 굽은 줄자로 눈금을 읽으면 실제 책상 길이보다 더 긴 숫자가 나와요.'
+          ],
+          explanation: '줄자가 구부러지면 같은 구간에 줄자가 더 많이 들어가므로 실제보다 더 길게 재어집니다.',
+          parentTip: '자로 길이를 잴 때 왜 반듯하고 팽팽하게 놓아야 하는지 그림으로 직관적으로 이해하는 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_v3_misc_diff_unit_add_why',
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l4'],
+      level: 3,
+      family: 'f_unit_add_why',
+      misconception: true,
+      misconceptionCode: 'MIX_M_AND_CM_ADD_ERR',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const m1 = rng.int(2, 5);
+        const cm1 = rng.pick([20, 30, 40]);
+        const cm2 = rng.pick([15, 25, 35]);
+        const rightCm = cm1 + cm2;
+        const wrongM = m1 + cm2;
+        const ans = cm2 + ' cm는 cm끼리 더해야 하는데 m 자리에 잘못 더함';
+        return {
+          fp: 'u22_3_v3_duaw_' + m1 + '_' + cm1 + '_' + cm2,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l3',
+          sourceTag: '★개념 특화 · 같은 단위끼리 계산하는 까닭',
+          prompt: H.withJosa(name, '이/가') + ' <b>' + m1 + ' m ' + cm1 + ' cm + ' + cm2 + ' cm</b>를 계산하면서 <b>' + wrongM + ' m ' + cm1 + ' cm</b>라고 잘못 썼습니다. 틀린 까닭은?',
+          visual: { type: 'formula-card', html: '<b>' + m1 + ' m ' + cm1 + ' cm + ' + cm2 + ' cm</b> &nbsp;≠&nbsp; <b>' + wrongM + ' m ' + cm1 + ' cm</b> (?)' },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '100 cm를 1 m로 받아올림하지 않았기 때문',
+            '덧셈 대신 뺄셈을 했기 때문',
+            '단위가 달라도 숫자끼리 아무 데나 더해도 됨'
+          ]),
+          answer: ans,
+          answerDisplay: ans + ' (바른 답: ' + m1 + ' m ' + rightCm + ' cm)',
+          hints: [
+            cm2 + ' cm의 단위는 m가 아니라 cm예요!',
+            '같은 단위인 ' + cm1 + ' cm와 ' + cm2 + ' cm끼리 더해 ' + m1 + ' m ' + rightCm + ' cm로 구해야 해요.'
+          ],
+          explanation: '길이의 합은 반드시 m는 m끼리, cm는 cm끼리 계산해야 하므로 바른 답은 ' + m1 + ' m ' + rightCm + ' cm입니다.',
+          parentTip: '‘왜 같은 단위끼리 더해야 하는가?’를 오개념 반례로 체감하게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_v4_place_clue_len',
+      lessonIds: ['2-2-u3-l1', '2-2-u3-l7'],
+      level: 4,
+      family: 'f_len_clue',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const m = rng.int(3, 8);
+        const ones = rng.int(2, 9);
+        const total = m * 100 + ones;
+        const ans = total + ' cm';
+        return {
+          fp: 'u22_3_v4_pcl_' + m + '_' + ones,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l1',
+          sourceTag: '★심화 · 자릿값 3단서 숨은 길이',
+          prompt: '세 가지 설명을 모두 만족하는 길이는 몇 cm인가요?',
+          visual: {
+            type: 'clue-box',
+            title: '숨은 길이 찾기 단서',
+            clues: [
+              '<b>' + m + ' m</b>보다 길고 <b>' + m + ' m 10 cm</b>보다 짧습니다.',
+              'cm로 나타내었을 때 일의 자리 숫자가 <b>' + ones + '</b>입니다.',
+              '십의 자리 숫자는 <b>0</b>입니다.'
+            ]
+          },
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(total),
+          answerDisplay: ans + ' (' + m + ' m ' + ones + ' cm)',
+          hints: [
+            m + ' m = ' + (m * 100) + ' cm이고, ' + m + ' m 10 cm = ' + (m * 100 + 10) + ' cm예요.',
+            '그 사이에서 일의 자리가 ' + ones + '인 수는 ' + total + ' cm예요!'
+          ],
+          explanation: (m * 100) + ' cm와 ' + (m * 100 + 10) + ' cm 사이에서 일의 자리 숫자가 ' + ones + '인 길이는 ' + total + ' cm(' + m + ' m ' + ones + ' cm)입니다.',
+          parentTip: '덧뺄셈 없이 1차시 단위 범위와 자릿값 조건만으로 길이를 추론하는 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_v4_add_three_tape_max',
+      lessonIds: ['2-2-u3-l3', '2-2-u3-l7'],
+      level: 4,
+      family: 'f_add_pair_target',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const m1 = rng.int(1, 2), c1 = rng.pick([45, 55, 65]);
+        const m2 = m1 + 1, c2 = rng.pick([65, 75, 85]);
+        const m3 = m2 + 1, c3 = rng.pick([55, 65, 75]);
+        // 가장 긴 두 끈: (m2, c2) + (m3, c3) -> 받아올림 확실히 발생
+        const sumTot = (m2 + m3) * 100 + c2 + c3;
+        const ansM = Math.floor(sumTot / 100);
+        const ansCm = sumTot % 100;
+        const cards = rng.shuffle([
+          m1 + ' m ' + c1 + ' cm',
+          m2 + ' m ' + c2 + ' cm',
+          m3 + ' m ' + c3 + ' cm'
+        ]);
+        return {
+          fp: 'u22_3_v4_a3m_' + m2 + '_' + c2 + '_' + m3 + '_' + c3,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l3',
+          sourceTag: '★심화 · 가장 긴 두 끈 받아올림 합',
+          prompt: '세 색테이프 중 <b>두 개를 골라 겹치지 않게 이어 붙여</b> 만들 수 있는 <b>가장 긴 길이</b>를 빈칸에 써넣으세요.',
+          visual: { type: 'digit-cards', cards: cards, fullWidth: true },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'm', label: 'm', maxLen: 2 },
+            { id: 'cm', label: 'cm', maxLen: 2 }
+          ],
+          answer: [String(ansM), String(ansCm)],
+          answerDisplay: ansM + ' m ' + ansCm + ' cm',
+          hints: [
+            '가장 긴 두 끈은 ' + m3 + ' m ' + c3 + ' cm와 ' + m2 + ' m ' + c2 + ' cm예요.',
+            'cm 합이 ' + (c2 + c3) + ' cm(= 1 m ' + ansCm + ' cm)이므로 1 m를 받아올려 ' + ansM + ' m ' + ansCm + ' cm예요.'
+          ],
+          explanation: '가장 긴 두 끈을 더하면 ' + m3 + ' m ' + c3 + ' cm + ' + m2 + ' m ' + c2 + ' cm = ' + ansM + ' m ' + ansCm + ' cm입니다.',
+          parentTip: '세 길이 크기 비교 + 100 cm 받아올림 덧셈을 결합한 3차시 전용 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_3_v4_body_est_compare_two',
+      lessonIds: ['2-2-u3-l5', '2-2-u3-l7'],
+      level: 4,
+      family: 'f_body_multi',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const names = H.pickNames(rng, 2);
+        const s1 = 15, c1 = rng.pick([4, 5]); // 60 or 75 cm
+        const s2 = 12, c2 = c1 + 1;           // 60 or 72 cm -> ensure distinct!
+        let tot1 = s1 * c1;
+        let tot2 = s2 * c2;
+        if (tot1 === tot2) tot2 = s2 * (c2 + 1);
+        const realC2 = tot2 / s2;
+        const winner = tot1 > tot2 ? names[0] : names[1];
+        const diff = Math.abs(tot1 - tot2);
+        const ans = winner + '의 책상이 약 ' + diff + ' cm 더 길다';
+        const loser = winner === names[0] ? names[1] : names[0];
+        return {
+          fp: 'u22_3_v4_bect_' + tot1 + '_' + tot2,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u3-l5',
+          sourceTag: '★심화 · 서로 다른 한 뼘 어림 비교',
+          prompt: H.withJosa(names[0], '과/와') + ' ' + names[1] + '의 한 뼘 길이로 각자의 책상 가로를 재어 어림했습니다. 두 책상의 길이를 바르게 비교한 것은?',
+          visual: {
+            type: 'clue-box',
+            title: '두 친구의 한 뼘 어림 기록',
+            clues: [
+              '<b>' + names[0] + '</b>: 한 뼘 약 <b>' + s1 + ' cm</b> → 책상 길이 꼭 <b>' + c1 + '뼘</b>',
+              '<b>' + names[1] + '</b>: 한 뼘 약 <b>' + s2 + ' cm</b> → 책상 길이 꼭 <b>' + realC2 + '뼘</b>'
+            ]
+          },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            loser + '의 책상이 약 ' + diff + ' cm 더 길다',
+            '두 책상의 어림 길이가 똑같다',
+            winner + '의 책상이 약 ' + (diff + 10) + ' cm 더 길다'
+          ]),
+          answer: ans,
+          answerDisplay: ans + ' (' + names[0] + ' 약 ' + tot1 + ' cm, ' + names[1] + ' 약 ' + tot2 + ' cm)',
+          hints: [
+            names[0] + ' 책상: ' + s1 + ' cm를 ' + c1 + '번 더하면 약 ' + tot1 + ' cm예요.',
+            names[1] + ' 책상: ' + s2 + ' cm를 ' + realC2 + '번 더하면 약 ' + tot2 + ' cm예요.'
+          ],
+          explanation: names[0] + ' 책상은 약 ' + tot1 + ' cm, ' + names[1] + ' 책상은 약 ' + tot2 + ' cm이므로 ' + ans + '.',
+          parentTip: '뼘 수만 보고 비교하지 않고 각자의 기준 한 뼘 길이를 곱(반복 덧셈)해 비교하는 5차시 심화 문항입니다.'
         };
       }
     }

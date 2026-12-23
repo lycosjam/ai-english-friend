@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/bank-2-2-u4-lv34.js · 2학년 2학기 4단원 [시각과 시간] 정석 Lv.3~4 (20종)
-   - 구조화 분리 모듈: Lv.3 응용 12종 + Lv.4 ★심화 8종 (Lv.4 동일 패밀리 최대 2종 상한 준수)
+   grades/g2/bank-2-2-u4-lv34.js · 2학년 2학기 4단원 [시각과 시간] 정석 Lv.3~4 (27종)
+   - 구조화 분리 모듈: Lv.3 응용 15종 + Lv.4 ★심화 12종 (Lv.4 동일 패밀리 최대 2종 상한 준수)
    - 정시 넘기기, 30분×4체험, 24시간 계획표 역산, 빈칸 달력, O/X 시계 길, 고장난 시계, 달 넘기기 전시회
    - 선행·표현 금지: 초(seconds), 윤년(2월 29일), ÷ 기호, UI 버튼 문구 절대 금지
    ========================================================= */
@@ -207,7 +207,7 @@
     },
     {
       id: 'u22_4_lv3_before_elapsed',
-      lessonIds: ['2-2-u4-l3', '2-2-u4-l5', '2-2-u4-l8'],
+      lessonIds: ['2-2-u4-l5', '2-2-u4-l8'],
       level: 3,
       family: 'f_before_elapsed',
       layoutWidth: 'full',
@@ -634,7 +634,7 @@
     },
     {
       id: 'u22_4_lv4_schedule_gap',
-      lessonIds: ['2-2-u4-l4', '2-2-u4-l5', '2-2-u4-l8'],
+      lessonIds: ['2-2-u4-l5', '2-2-u4-l8'],
       level: 4,
       family: 'f_sched_gap',
       layoutWidth: 'full',
@@ -869,6 +869,322 @@
           ],
           explanation: '숙제 ' + d1 + '분 + 독서 ' + d2 + '분 = ' + total + '분 = ' + hr + '시간 ' + mn + '분입니다.',
           parentTip: '익힘 68쪽 생활 계획표 활동과 연계된 종합 심화 문제입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_lv3_order_clocks_1min',
+      lessonIds: ['2-2-u4-l2', '2-2-u4-l8'],
+      level: 3,
+      family: 'f_1min_order',
+      layoutWidth: 'full',
+      printWeight: 2.0,
+      generate: function (rng, ctx) {
+        const h = rng.int(2, 8);
+        const m1 = rng.pick([12, 14, 17]);
+        const m2 = rng.pick([26, 29, 33]);
+        const m3 = rng.pick([46, 52, 57]);
+        const acts = rng.shuffle([
+          { label: '가', h: h, m: m1, val: h * 60 + m1 },
+          { label: '나', h: h, m: m2, val: h * 60 + m2 },
+          { label: '다', h: h, m: m3, val: h * 60 + m3 }
+        ]);
+        const sorted = acts.slice().sort(function (a, b) { return a.val - b.val; });
+        const askEarly = rng.bool();
+        const orderArr = askEarly ? sorted : sorted.slice().reverse();
+        const ans = orderArr.map(function (x) { return x.label; }).join(' → ');
+        return {
+          fp: 'u22_4_oc1m_' + h + '_' + m1 + '_' + m2 + '_' + m3 + '_' + (askEarly ? 'E' : 'L'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l2',
+          sourceTag: '익힘 57쪽 응용 · 1분 시각 순서 비교',
+          prompt: '세 시각을 정확히 읽고 <b>' + (askEarly ? '이른 시각부터' : '늦은 시각부터') + '</b> 차례대로 기호를 나열한 것을 고르세요.',
+          visual: {
+            type: 'clue-box',
+            title: '세 시계의 바늘 설명 (같은 오후)',
+            clues: acts.map(function (x) {
+              const bigN = Math.floor(x.m / 5);
+              const off = x.m % 5;
+              return '<b>' + x.label + '</b>: 짧은바늘은 ' + ko.w(x.h, '과/와') + ' ' + (x.h + 1) + ' 사이, 긴바늘은 숫자 ' + bigN + '에서 작은 눈금 ' + off + '칸 더 감';
+            })
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            orderArr.slice().reverse().map(function (x) { return x.label; }).join(' → '),
+            [orderArr[0].label, orderArr[2].label, orderArr[1].label].join(' → '),
+            [orderArr[1].label, orderArr[0].label, orderArr[2].label].join(' → ')
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '세 시각을 각각 1분 단위로 읽으면 ' + acts.map(function (x) { return x.label + ' ' + fmtClock(x.h, x.m); }).join(', ') + '이에요.',
+            (askEarly ? '이른 시각부터' : '늦은 시각부터') + ' 차례대로 쓰면 ' + ans + '예요.'
+          ],
+          explanation: acts.map(function (x) { return x.label + '=' + fmtClock(x.h, x.m); }).join(', ') + '이므로 ' + (askEarly ? '이른' : '늦은') + ' 순서는 ' + ans + '입니다.',
+          parentTip: '익힘 57쪽 4~5번 연계입니다. 1분 단위 바늘 설명을 시각으로 바꿔 크기를 비교하는 응용 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_lv3_seulgi_before_story',
+      lessonIds: ['2-2-u4-l3', '2-2-u4-l8'],
+      level: 3,
+      family: 'f_before_story',
+      layoutWidth: 'full',
+      printWeight: 2.0,
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const h1 = rng.pick([7, 8]);
+        const rem1 = rng.pick([5, 10]);
+        const m1 = 60 - rem1;
+        const h2 = rng.pick([4, 5]);
+        const rem2 = rng.pick([5, 10, 15]);
+        const m2 = 60 - rem2;
+        return {
+          fp: 'u22_4_sbs_' + h1 + '_' + rem1 + '_' + h2 + '_' + rem2,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
+          sourceTag: '교과서 91쪽 원형 · 하루 시각 글 완성',
+          prompt: name + '의 일기에서 빈칸 <b>㉠</b>과 <b>㉡</b>에 알맞은 수를 차례로 써넣으세요.',
+          visual: {
+            type: 'clue-box',
+            title: name + '의 하루 이야기',
+            clues: [
+              '아침에 눈을 떴더니 <b>' + fmtClock(h1, m1) + '</b>! 엄마께서 “<b>' + (h1 + 1) + '시 ㉠분 전</b>이야, 서둘러!” 하셨다.',
+              '오후에 놀다가 시계를 보니 <b>' + (h2 + 1) + '시 ' + rem2 + '분 전</b>! 곧 집에 갈 <b>' + h2 + '시 ㉡분</b>이다.'
+            ]
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'a', label: '㉠(분 전)', maxLen: 2 },
+            { id: 'b', label: '㉡(분)', maxLen: 2 }
+          ],
+          answer: [String(rem1), String(m2)],
+          answerDisplay: '㉠ ' + rem1 + ', ㉡ ' + m2,
+          hints: [
+            fmtClock(h1, m1) + '은 ' + (h1 + 1) + '시까지 60 − ' + m1 + ' = ' + rem1 + '분 남았어요 (㉠=' + rem1 + ').',
+            (h2 + 1) + '시 ' + rem2 + '분 전은 ' + h2 + '시 (60 − ' + rem2 + ')분 = ' + fmtClock(h2, m2) + '이에요 (㉡=' + m2 + ').'
+          ],
+          explanation: '㉠ = 60 − ' + m1 + ' = ' + rem1 + ', ㉡ = 60 − ' + rem2 + ' = ' + m2 + '입니다.',
+          parentTip: '교과서 91쪽 4번(‘서둘러야지’ 슬기의 글 완성) 원형입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_lv3_before_compare_who',
+      lessonIds: ['2-2-u4-l3', '2-2-u4-l8'],
+      level: 3,
+      family: 'f_before_cmp',
+      layoutWidth: 'full',
+      printWeight: 1.9,
+      generate: function (rng, ctx) {
+        const pair = H.pickNames(rng, 2);
+        const targetH = rng.int(4, 10);
+        const rem1 = rng.pick([10, 15, 20]);
+        const rem2 = rng.pick([5, 10, 15].filter(function (v) { return v !== rem1; }));
+        const m1 = 60 - rem1;
+        const m2 = 60 - rem2;
+        const t1Txt = fmtClock(targetH - 1, m1);
+        const t2Txt = targetH + '시 ' + rem2 + '분 전';
+        const askEarlier = rng.bool();
+        const winner = (askEarlier ? (m1 < m2) : (m1 > m2)) ? pair[0] : pair[1];
+        const loser = winner === pair[0] ? pair[1] : pair[0];
+        return {
+          fp: 'u22_4_bcw_' + targetH + '_' + rem1 + '_' + rem2 + '_' + (askEarlier ? 'E' : 'L'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
+          sourceTag: '★개념 응용 · 두 표현 빠르기 비교',
+          prompt: '두 친구가 오후에 집에 도착한 시각입니다. 더 <b>' + (askEarlier ? '일찍' : '늦게') + '</b> 도착한 친구는 누구인가요?',
+          visual: {
+            type: 'info-table',
+            headers: ['이름', '도착한 시각'],
+            rows: [
+              [pair[0], t1Txt],
+              [pair[1], t2Txt]
+            ]
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, winner, [loser, '두 친구가 똑같은 시각에 도착함', '비교할 수 없음']),
+          answer: winner,
+          answerDisplay: winner + ' (' + pair[0] + ' ' + t1Txt + ' vs ' + pair[1] + ' ' + fmtClock(targetH - 1, m2) + ')',
+          hints: [
+            pair[1] + '의 ‘' + t2Txt + '’을 보통 시각으로 바꾸면 ' + fmtClock(targetH - 1, m2) + '이에요.',
+            ko.w(t1Txt, '과/와') + ' ' + fmtClock(targetH - 1, m2) + '을 비교하면 더 ' + (askEarlier ? '일찍' : '늦게') + ' 도착한 친구는 ' + H.withJosa(winner, '이에요/예요') + '.'
+          ],
+          explanation: t2Txt + ' = ' + fmtClock(targetH - 1, m2) + '이므로 두 시각을 비교하면 ' + H.withJosa(winner, '이/가') + ' 더 ' + (askEarlier ? '일찍' : '늦게') + ' 도착했습니다.',
+          parentTip: '‘몇 분 전’은 숫자가 클수록 더 이른 시각임을 보통 시각으로 통일해 비교하게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_lv4_hands_relation_5min',
+      lessonIds: ['2-2-u4-l1', '2-2-u4-l8'],
+      level: 4,
+      family: 'f_clock_logic',
+      layoutWidth: 'full',
+      printWeight: 2.3,
+      generate: function (rng, ctx) {
+        const h = rng.int(2, 7);
+        const diff = rng.pick([2, 3, 4]);
+        const minNum = h + diff; // 4..11
+        const m = minNum * 5;
+        const ans = fmtClock(h, m);
+        return {
+          fp: 'u22_4_hr5_' + h + '_' + diff,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l1',
+          sourceTag: '★심화 · 바늘 숫자 관계 추론',
+          prompt: '두 가지 단서를 모두 만족하는 시계의 시각은 몇 시 몇 분인가요?',
+          visual: {
+            type: 'clue-box',
+            title: '시계 바늘 수수께끼',
+            clues: [
+              '짧은바늘은 숫자 <b>' + ko.w(h, '과/와') + ' ' + (h + 1) + ' 사이</b>에 있습니다.',
+              '긴바늘이 가리키는 숫자는 짧은바늘이 막 지난 숫자보다 <b>' + diff + ' 더 큽니다</b>.'
+            ]
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'h', label: '시', maxLen: 2 },
+            { id: 'm', label: '분', maxLen: 2 }
+          ],
+          answer: [String(h), String(m)],
+          answerDisplay: ans + ' (긴바늘 숫자 ' + minNum + ')',
+          hints: [
+            '짧은바늘이 막 지난 숫자는 ' + h + '이므로 ' + h + '시예요.',
+            '긴바늘이 가리키는 숫자는 ' + h + ' + ' + diff + ' = ' + minNum + '이므로 5 × ' + minNum + ' = ' + m + '분이에요.'
+          ],
+          explanation: '짧은바늘은 ' + h + '시, 긴바늘 숫자는 ' + h + ' + ' + diff + ' = ' + minNum + '(' + m + '분)이므로 ' + ans + '입니다.',
+          parentTip: '뒷차시 개념 없이 1차시(5분 단위 바늘 원리)만으로 논리적 추론력을 키우는 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_lv4_1min_clue_infer',
+      lessonIds: ['2-2-u4-l2', '2-2-u4-l8'],
+      level: 4,
+      family: 'f_1min_infer',
+      layoutWidth: 'full',
+      printWeight: 2.3,
+      generate: function (rng, ctx) {
+        const h = rng.int(2, 9);
+        const bigN = rng.int(2, 9);
+        const base = bigN * 5;
+        const isBefore = rng.bool();
+        const step = rng.pick([1, 2]);
+        const m = isBefore ? (base - step) : (base + step);
+        const ans = fmtClock(h, m);
+        return {
+          fp: 'u22_4_1ci_' + h + '_' + bigN + '_' + (isBefore ? 'B' : 'A') + '_' + step,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l2',
+          sourceTag: '★심화 · 1분 다중 단서 추론',
+          prompt: '세 가지 설명을 모두 만족하는 시계의 시각을 빈칸에 써넣으세요.',
+          visual: {
+            type: 'clue-box',
+            title: '1분 단위 시각 추론 단서',
+            clues: [
+              '짧은바늘은 숫자 <b>' + ko.w(h, '과/와') + ' ' + (h + 1) + ' 사이</b>에 있습니다.',
+              '긴바늘은 숫자 <b>' + bigN + '</b>에서 작은 눈금 <b>' + step + '칸</b> 떨어져 있습니다.',
+              '긴바늘은 숫자 <b>' + bigN + '</b>' + (isBefore ? '에 <b>아직 닿기 전</b>' : '을 <b>막 지난 뒤</b>') + '입니다.'
+            ]
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'h', label: '시', maxLen: 2 },
+            { id: 'm', label: '분', maxLen: 2 }
+          ],
+          answer: [String(h), String(m)],
+          answerDisplay: ans,
+          hints: [
+            '긴바늘이 숫자 ' + ko.w(bigN, '을/를') + ' 가리킬 때는 ' + base + '분이에요.',
+            isBefore ? ('숫자 ' + bigN + '에 닿기 ' + step + '칸 전이므로 ' + base + ' − ' + step + ' = ' + m + '분이에요.') : ('숫자 ' + bigN + '에서 ' + step + '칸 더 갔으므로 ' + base + ' + ' + step + ' = ' + m + '분이에요.')
+          ],
+          explanation: '숫자 ' + ko.w(bigN, '은/는') + ' ' + base + '분이고 ' + (isBefore ? (step + '칸 전이므로 ' + m + '분') : (step + '칸 뒤이므로 ' + m + '분')) + ' → ' + ans + '입니다.',
+          parentTip: '5분 눈금에서 앞(−)과 뒤(+) 두 방향을 조건에 따라 판별하는 2차시 전용 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_lv4_before_odd_one_out',
+      lessonIds: ['2-2-u4-l3', '2-2-u4-l8'],
+      level: 4,
+      family: 'f_before_infer',
+      layoutWidth: 'full',
+      printWeight: 2.3,
+      generate: function (rng, ctx) {
+        const targetH = rng.int(3, 11);
+        const rem = rng.pick([5, 10, 15]);
+        const h = targetH - 1;
+        const m = 60 - rem;
+        const labels = ['가', '나', '다', '라'];
+        const same3 = [
+          fmtClock(h, m),
+          targetH + '시 ' + rem + '분 전',
+          h + ':' + String(m).padStart(2, '0')
+        ];
+        const oddTxt = h + '시 ' + rem + '분 전'; // 실제로는 (h-1)시 m분!
+        const items = rng.shuffle([
+          { txt: same3[0], odd: false },
+          { txt: same3[1], odd: false },
+          { txt: same3[2], odd: false },
+          { txt: oddTxt, odd: true }
+        ]);
+        const oddIdx = items.findIndex(function (it) { return it.odd; });
+        const ans = labels[oddIdx];
+        return {
+          fp: 'u22_4_booo_' + targetH + '_' + rem + '_' + oddIdx,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
+          sourceTag: '★심화 · 다른 시각 표현 찾기',
+          prompt: '네 가지 시각 표현 중 <b>나머지 셋과 다른 시각</b>을 나타내는 기호는 어느 것인가요?',
+          visual: {
+            type: 'clue-box',
+            title: '네 가지 시각 표현',
+            clues: items.map(function (it, i) { return '<b>' + labels[i] + '</b>: ' + it.txt; })
+          },
+          inputType: 'choice',
+          choices: labels.slice(),
+          answer: ans,
+          answerDisplay: ans + ' (' + oddTxt + ' = ' + fmtClock(h - 1, m) + ')',
+          hints: [
+            '모두 보통 시각(○시 ○분)으로 바꾸어 비교해 보세요!',
+            '세 가지는 모두 ' + fmtClock(h, m) + '이지만, ' + ans + '(' + oddTxt + ')는 ' + fmtClock(h - 1, m) + '이에요.'
+          ],
+          explanation: '나머지 셋은 모두 ' + fmtClock(h, m) + '이지만 ' + ans + '(' + oddTxt + ')만 ' + fmtClock(h - 1, m) + '으로 다릅니다.',
+          parentTip: '여러 시각 표현(보통·디지털·몇 분 전)을 하나로 통일해 함정을 찾아내는 3차시 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_lv4_make_60min_bundle',
+      lessonIds: ['2-2-u4-l4', '2-2-u4-l8'],
+      level: 4,
+      family: 'f_60min_bundle',
+      layoutWidth: 'full',
+      printWeight: 2.3,
+      generate: function (rng, ctx) {
+        const cases = [
+          { each: 15, cnt: 4, txt: '한 편에 15분인 동화를 쉬지 않고 4편 보기' },
+          { each: 20, cnt: 3, txt: '한 번에 20분씩 줄넘기를 3번 나누어 하기' },
+          { each: 12, cnt: 5, txt: '한 판에 12분 걸리는 보드게임을 5판 하기' },
+          { each: 10, cnt: 6, txt: '한 세트에 10분인 체조를 6세트 하기' }
+        ];
+        const pickOk = rng.pick(cases);
+        const wrongs = [
+          '한 번에 15분씩 블록 놀이를 3번 하기',
+          '한 편에 20분인 만화를 4편 보기',
+          '한 번에 25분씩 독서를 2번 하기'
+        ];
+        return {
+          fp: 'u22_4_m60b_' + pickOk.each,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
+          sourceTag: '★심화 · 딱 1시간(60분) 조합 추론',
+          prompt: '다음 활동 중에서 걸린 시간이 <b>딱 1시간</b>이 되는 것은 어느 것인가요?',
+          inputType: 'choice',
+          choices: uniqueChoices(rng, pickOk.txt, wrongs),
+          answer: pickOk.txt,
+          answerDisplay: pickOk.txt + ' (60분 = 1시간)',
+          hints: [
+            '1시간은 딱 60분이에요! 각 보기의 시간을 모두 더해 60분이 되는 것을 찾아요.',
+            pickOk.each + '분씩 ' + pickOk.cnt + '번이면 딱 60분 = 1시간이에요!'
+          ],
+          explanation: '1시간 = 60분이므로 ' + pickOk.each + '분씩 ' + pickOk.cnt + '번 하여 60분이 되는 ‘' + pickOk.txt + '’가 딱 1시간입니다.',
+          parentTip: '60 = 15×4 = 20×3 = 12×5 = 10×6처럼 1시간(60분)의 다양한 묶음 구조를 익히는 4차시 심화 문항입니다.'
         };
       }
     }

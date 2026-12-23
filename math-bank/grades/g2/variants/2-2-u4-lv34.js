@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/variants/2-2-u4-lv34.js · 2학년 2학기 4단원 [시각과 시간] 변형·오개념·PDF전용 Lv.3~4 (12종)
-   - 공용 10종(Lv.3 6 + Lv.4 4) + PDF전용(paperOnly) 2종 (24시간 띠 색칠 · 생활 계획/성장 이야기 쓰기)
+   grades/g2/variants/2-2-u4-lv34.js · 2학년 2학기 4단원 [시각과 시간] 변형·오개념·PDF전용 Lv.3~4 (18종)
+   - 공용 16종(Lv.3 8 + Lv.4 8) + PDF전용(paperOnly) 2종 (24시간 띠 색칠 · 생활 계획/성장 이야기 쓰기)
    - 오전→오후 뺄셈 오개념, 기간 첫날 누락 오차, 빠른 시계 가산 오차, 1박 2일 역추론 포함
    - 선행·표현 금지: 초(seconds), 윤년(2월 29일), ÷ 기호, UI 버튼 문구 절대 금지
    ========================================================= */
@@ -117,7 +117,7 @@
     },
     {
       id: 'u22_4_v3_reverse_start_before',
-      lessonIds: ['2-2-u4-l3', '2-2-u4-l5', '2-2-u4-l8'],
+      lessonIds: ['2-2-u4-l5', '2-2-u4-l8'],
       level: 3,
       family: 'f_before_elapsed',
       patternType: 'reverse-word',
@@ -354,7 +354,7 @@
     /* ==================== Lv.4 심화변형 (4종) ==================== */
     {
       id: 'u22_4_v4_two_step_schedule',
-      lessonIds: ['2-2-u4-l4', '2-2-u4-l5', '2-2-u4-l8'],
+      lessonIds: ['2-2-u4-l5', '2-2-u4-l8'],
       level: 4,
       family: 'f_2step_sched',
       patternType: 'cross-inference',
@@ -523,6 +523,248 @@
           ],
           explanation: total + '시간 = 1일(24시간) ' + extra + '시간이므로 둘째 날 오전 ' + endAm + '시에서 거꾸로 돌아가면 ' + ans + '입니다.',
           parentTip: '24시간을 넘는 1박 2일 일정에서 도착 시각으로부터 출발 시각을 거꾸로 추론하는 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_v3_misc_swap_hands_why',
+      lessonIds: ['2-2-u4-l1'],
+      level: 3,
+      family: 'f_read_5min',
+      misconception: true,
+      misconceptionCode: 'SWAP_HOUR_MIN_HANDS_WHY',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const pairs = [
+          { h: 4, mNum: 2, m: 10, wrongH: 2, wrongM: 20 },
+          { h: 7, mNum: 3, m: 15, wrongH: 3, wrongM: 35 },
+          { h: 5, mNum: 8, m: 40, wrongH: 8, wrongM: 25 },
+          { h: 9, mNum: 4, m: 20, wrongH: 4, wrongM: 45 }
+        ];
+        const sc = rng.pick(pairs);
+        const wrong = sc.wrongH + '시 ' + sc.wrongM + '분';
+        const right = sc.h + '시 ' + sc.m + '분';
+        const ans = '짧은바늘(시)과 긴바늘(분)을 서로 거꾸로 바꾸어 읽음';
+        return {
+          fp: 'u22_4_v3_shw_' + sc.h + '_' + sc.mNum,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l1',
+          sourceTag: '★개념 특화 · 두 바늘 맞바꿈 오개념',
+          prompt: H.withJosa(name, '이/가') + ' 시계를 보고 <b>' + wrong + '</b>이라고 잘못 읽었습니다. 틀린 까닭으로 알맞은 것은?',
+          visual: { type: 'clock-diag', h: sc.h, m: sc.m, mode: 'normal', label: name + ': ' + wrong + '?' },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '긴바늘이 가리키는 숫자에 5를 곱하지 않고 그대로 읽음',
+            '긴바늘이 12를 지나기 전인데 다음 시로 읽음',
+            '바르게 읽어서 틀린 곳이 없음'
+          ]),
+          answer: ans,
+          answerDisplay: ans + ' (바른 시각: ' + right + ')',
+          hints: [
+            '짧은바늘은 시(' + sc.h + '시), 긴바늘은 분(숫자 ' + sc.mNum + ' → ' + sc.m + '분)을 나타내요.',
+            H.withJosa(name, '은/는') + ' 짧은바늘과 긴바늘을 거꾸로 보아 ' + wrong + '이라고 읽었어요.'
+          ],
+          explanation: '짧은바늘이 ' + sc.h + ', 긴바늘이 ' + sc.mNum + '(' + sc.m + '분)을 가리키므로 바른 시각은 ' + right + '인데 두 바늘을 거꾸로 바꾸어 읽었습니다.',
+          parentTip: '짧은바늘(시)과 긴바늘(분)의 역할을 거꾸로 읽는 실수를 진단합니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_v3_misc_small_tick_back',
+      lessonIds: ['2-2-u4-l2'],
+      level: 3,
+      family: 'f_read_1min',
+      misconception: true,
+      misconceptionCode: 'TICK_BEFORE_AFTER_SWAP',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const h = rng.int(2, 9);
+        const bigN = rng.pick([3, 4, 6, 8, 9]);
+        const base = bigN * 5;
+        const step = rng.pick([1, 2]);
+        const realM = base - step;
+        const wrongM = base + step;
+        const ans = '숫자 ' + bigN + '(' + base + '분)에 닿기 전인데 ' + step + '칸 더 간 것으로 잘못 셈';
+        return {
+          fp: 'u22_4_v3_stb_' + h + '_' + bigN + '_' + step,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l2',
+          sourceTag: '★개념 특화 · 작은 눈금 방향 오개념',
+          prompt: H.withJosa(name, '이/가') + ' 시계를 보고 <b>' + h + '시 ' + wrongM + '분</b>이라고 잘못 읽었습니다. 틀린 까닭은 무엇인가요?',
+          visual: { type: 'clock-diag', h: h, m: realM, mode: 'normal', label: name + ': ' + h + '시 ' + wrongM + '분?' },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '짧은바늘과 긴바늘을 서로 바꾸어 읽음',
+            '숫자 ' + ko.w(bigN, '을/를') + ' ' + bigN + '분으로 잘못 읽음',
+            '짧은바늘이 다음 숫자를 넘었는데 앞 숫자로 읽음'
+          ]),
+          answer: ans,
+          answerDisplay: ans + ' (바른 시각: ' + h + '시 ' + realM + '분)',
+          hints: [
+            '긴바늘이 시계 방향으로 돌 때 숫자 ' + bigN + '(' + base + '분)을 아직 지나지 않았어요!',
+            base + '분에서 ' + step + '칸 앞이므로 ' + realM + '분인데, ' + step + '칸 뒤인 ' + wrongM + '분으로 읽었어요.'
+          ],
+          explanation: '긴바늘이 숫자 ' + bigN + '(' + base + '분)에 닿기 ' + step + '칸 전이므로 ' + h + '시 ' + realM + '분입니다.',
+          parentTip: '긴바늘이 큰 눈금 직전일 때 1~2칸을 더하는 실수를 시계 방향 흐름으로 교정합니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_v4_earliest_clock_5min',
+      lessonIds: ['2-2-u4-l1', '2-2-u4-l8'],
+      level: 4,
+      family: 'f_clock_logic',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const h = rng.int(3, 8);
+        // 함정: h시 55분은 짧은바늘이 (h+1)에 매우 가깝지만 (h+1)시 5분보다 10분 이르다!
+        const items = rng.shuffle([
+          { label: '가', h: h, m: 55, val: h * 60 + 55 },
+          { label: '나', h: h + 1, m: 5, val: (h + 1) * 60 + 5 },
+          { label: '다', h: h + 1, m: 15, val: (h + 1) * 60 + 15 }
+        ]);
+        const askEarly = rng.bool();
+        const best = items.slice().sort(function (a, b) { return askEarly ? (a.val - b.val) : (b.val - a.val); })[0];
+        const ans = best.label;
+        return {
+          fp: 'u22_4_v4_ec5_' + h + '_' + (askEarly ? 'E' : 'L') + '_' + best.label,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l1',
+          sourceTag: '★심화 · 정시 경계 세 시계 비교',
+          prompt: '같은 오후에 찍은 세 시계 중 가장 <b>' + (askEarly ? '이른' : '늦은') + '</b> 시각을 나타내는 시계는 어느 것인가요?',
+          visual: {
+            type: 'clue-box',
+            title: '세 시계의 바늘 위치',
+            clues: items.map(function (it) {
+              return '<b>' + it.label + '</b>: 짧은바늘은 ' + ko.w(it.h, '과/와') + ' ' + (it.h + 1) + ' 사이, 긴바늘은 숫자 <b>' + (it.m / 5) + '</b>';
+            })
+          },
+          inputType: 'choice',
+          choices: ['가', '나', '다', '모두 같은 시각'],
+          answer: ans,
+          answerDisplay: ans + ' (' + fmtClock(best.h, best.m) + ')',
+          hints: [
+            '세 시각을 차례로 읽으면 ' + items.map(function (it) { return it.label + ' ' + fmtClock(it.h, it.m); }).join(', ') + '이에요.',
+            h + '시 55분은 아직 ' + (h + 1) + '시가 되기 전이므로 ' + (h + 1) + '시 5분보다 더 이른 시각이에요!'
+          ],
+          explanation: items.map(function (it) { return it.label + '=' + fmtClock(it.h, it.m); }).join(', ') + '이므로 가장 ' + (askEarly ? '이른' : '늦은') + ' 시각은 ' + ans + '입니다.',
+          parentTip: '55분은 분 숫자가 크지만 시가 1 작아 더 이른 시각임을 판별하는 1차시 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_v4_1min_nearest_5_diff',
+      lessonIds: ['2-2-u4-l2', '2-2-u4-l8'],
+      level: 4,
+      family: 'f_1min_infer',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const h = rng.int(2, 9);
+        const candidates = [
+          { m: 18, nearNum: 4, nearMin: 20, dist: 2 },
+          { m: 24, nearNum: 5, nearMin: 25, dist: 1 },
+          { m: 32, nearNum: 6, nearMin: 30, dist: 2 },
+          { m: 49, nearNum: 10, nearMin: 50, dist: 1 },
+          { m: 54, nearNum: 11, nearMin: 55, dist: 1 }
+        ];
+        const sc = rng.pick(candidates);
+        return {
+          fp: 'u22_4_v4_n5d_' + h + '_' + sc.m,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l2',
+          sourceTag: '★심화 · 가까운 5분 눈금과 칸 수',
+          prompt: '시계의 긴바늘이 가리키는 곳에서 <b>가장 가까운 큰 숫자</b>와, 그 숫자까지 떨어진 <b>작은 눈금 칸 수</b>를 차례대로 써넣으세요.',
+          visual: { type: 'analog-clock', h: h, m: sc.m },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'num', label: '가까운 숫자', maxLen: 2 },
+            { id: 'dist', label: '떨어진 칸 수', maxLen: 1 }
+          ],
+          answer: [String(sc.nearNum), String(sc.dist)],
+          answerDisplay: '숫자 ' + sc.nearNum + ', ' + sc.dist + '칸 (' + fmtClock(h, sc.m) + ')',
+          hints: [
+            '먼저 시계의 시각을 정확히 읽으면 ' + fmtClock(h, sc.m) + '이에요.',
+            sc.m + '분에 가장 가까운 5분 눈금은 ' + sc.nearMin + '분(숫자 ' + sc.nearNum + ')이고 ' + sc.dist + '칸 떨어져 있어요.'
+          ],
+          explanation: '시각은 ' + fmtClock(h, sc.m) + '이므로 가장 가까운 큰 숫자는 ' + sc.nearNum + '(' + sc.nearMin + '분), 거리는 ' + sc.dist + '칸입니다.',
+          parentTip: '5분 눈금을 기준으로 작은 눈금의 상대 위치를 양방향으로 파악하는 2차시 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_v4_misc_before_12_wrap',
+      lessonIds: ['2-2-u4-l3', '2-2-u4-l8'],
+      level: 4,
+      family: 'f_before_infer',
+      misconception: true,
+      misconceptionCode: 'BEFORE_12_HOUR_WRAP_ERR',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const rem = rng.pick([5, 10, 15]);
+        const realM = 60 - rem;
+        const ans = '실제 시각(11시 ' + realM + '분)보다 1시간(60분) 더 늦은 시각으로 잘못 바꿈';
+        return {
+          fp: 'u22_4_v4_b12w_' + rem,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
+          sourceTag: '★심화 오개념 · 12시 몇 분 전 경계 오차',
+          prompt: H.withJosa(name, '이/가') + ' <b>12시 ' + rem + '분 전</b>을 보통 시각으로 바꾼다며 <b>12시 ' + realM + '분</b>이라고 잘못 썼습니다. ' + H.withJosa(name, '이/가') + ' 쓴 시각은 실제 시각과 비교해 어떠한가요?',
+          visual: { type: 'clock-diag', h: 11, m: realM, mode: 'normal', label: '12시 ' + rem + '분 전' },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '실제 시각보다 ' + rem + '분 더 늦은 시각으로 바꿈',
+            '실제 시각보다 1시간 더 이른 시각으로 바꿈',
+            '실제 시각과 똑같이 바르게 바꿈'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '12시 ' + rem + '분 전은 아직 12시가 안 된 11시 ' + realM + '분이에요!',
+            '11시 ' + realM + '분과 12시 ' + realM + '분은 딱 1시간(60분) 차이가 나요.'
+          ],
+          explanation: '12시 ' + rem + '분 전 = 11시 ' + realM + '분인데 12시 ' + realM + '분으로 써서 실제보다 1시간(60분) 늦어졌습니다.',
+          parentTip: '시를 1 줄이지 않았을 때 오차가 몇 분이 아니라 ‘딱 1시간(60분)’ 벌어진다는 점을 깊이 이해합니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_v4_clock_turns_extra_min',
+      lessonIds: ['2-2-u4-l4', '2-2-u4-l8'],
+      level: 4,
+      family: 'f_60min_bundle',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const turns = rng.pick([1, 2]);
+        const extraNums = rng.pick([3, 4, 5, 6, 7, 8]);
+        const extraMin = extraNums * 5;
+        const totalMin = turns * 60 + extraMin;
+        return {
+          fp: 'u22_4_v4_ctem_' + turns + '_' + extraNums,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l4',
+          sourceTag: '★심화 · 긴바늘 회전과 추가 칸 분 합산',
+          prompt: '시계의 긴바늘이 숫자 12에서 출발하여 시계 방향으로 <b>' + turns + '바퀴</b>를 완전히 돌고, 숫자 <b>' + extraNums + '</b>까지 더 움직였습니다. 지난 시간은 모두 몇 분인가요?',
+          visual: {
+            type: 'clue-box',
+            title: '긴바늘이 움직인 양',
+            clues: [
+              '긴바늘 완전 회전: <b>' + turns + '바퀴</b> (1바퀴 = 60분)',
+              '추가 이동: 숫자 12 → 숫자 <b>' + extraNums + '</b>'
+            ]
+          },
+          inputType: 'keypad',
+          answerUnit: '분',
+          answer: String(totalMin),
+          answerDisplay: totalMin + '분 (' + turns + '시간 ' + extraMin + '분)',
+          hints: [
+            '긴바늘 ' + turns + '바퀴는 ' + (turns * 60) + '분이에요.',
+            '숫자 12에서 숫자 ' + extraNums + '까지는 5 × ' + extraNums + ' = ' + extraMin + '분이므로 모두 ' + totalMin + '분이에요.'
+          ],
+          explanation: (turns * 60) + '분 + ' + extraMin + '분 = ' + totalMin + '분(' + turns + '시간 ' + extraMin + '분)입니다.',
+          parentTip: '긴바늘 1바퀴=60분과 5분 눈금 원리를 결합해 총 경과 분을 구하는 4차시 심화 문항입니다.'
         };
       }
     }

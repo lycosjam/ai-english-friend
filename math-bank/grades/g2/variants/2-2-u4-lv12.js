@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/variants/2-2-u4-lv12.js · 2학년 2학기 4단원 [시각과 시간] 변형·오개념·PDF전용 Lv.1~2 (14종)
-   - 공용 8종(인과형 오개념 5종 + 변형 3종) + PDF전용(paperOnly) 6종 (바늘 그리기 2 · 선 잇기 3 · 시간 띠 색칠 1)
+   grades/g2/variants/2-2-u4-lv12.js · 2학년 2학기 4단원 [시각과 시간] 변형·오개념·PDF전용 Lv.1~2 (15종)
+   - 공용 9종(인과형 오개념 6종 + 변형 3종) + PDF전용(paperOnly) 6종 (바늘 그리기 2 · 선 잇기 3 · 시간 띠 색칠 1)
    - 단순 계산 회귀 가짜 오개념 제거 → 틀린 까닭을 직접 진단하는 원인 진단형으로 교체
    - 선행·표현 금지: 초(seconds), 윤년(2월 29일), ÷ 기호, UI 버튼 문구 절대 금지
    ========================================================= */
@@ -250,7 +250,7 @@
     },
     {
       id: 'u22_4_p1_match_time_units',
-      lessonIds: ['2-2-u4-l4', '2-2-u4-l6', '2-2-u4-l7', '2-2-u4-l8'],
+      lessonIds: ['2-2-u4-l8'],
       level: 1,
       family: 'f_cal_unit',
       paperOnly: true,
@@ -591,6 +591,49 @@
           explanation: (dur / 10) + '칸이 색칠되므로 걸린 시간은 ' + dur + '분(' + fmtDur(dur) + ')입니다.',
           scoringCriteria: fmtClock(startHr, startM) + '~' + fmtClock(endClock.h, endClock.m) + ' 정확히 색칠 + 답 ' + dur + '분(또는 ' + fmtDur(dur) + ') 기재 시 정답',
           parentTip: '익힘 60쪽 2번·62쪽 2번(시간 띠 색칠하고 걸린 시간 구하기) 원형입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_v2_misc_noon_midnight_why',
+      lessonIds: ['2-2-u4-l6'],
+      level: 2,
+      family: 'f_am_pm',
+      misconception: true,
+      misconceptionCode: 'NOON_MIDNIGHT_BOUNDARY_ERR',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const askNoon = rng.bool();
+        const ans = askNoon
+          ? '낮 12시부터 밤 12시까지가 오후이므로 낮 12시 이후인 낮 1시는 오후임'
+          : '전날 밤 12시부터 낮 12시까지가 오전이므로 새벽 2시는 오전임';
+        return {
+          fp: 'u22_4_v2_nmw_' + (askNoon ? 'N' : 'M'),
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l6',
+          sourceTag: '★개념 특화 · 교과서 97쪽 오전·오후 경계',
+          prompt: askNoon
+            ? (H.withJosa(name, '이/가') + ' “아직 해가 환하게 떠 있으니까 <b>낮 1시</b>는 <b>오전 1시</b>야!”라고 잘못 말했습니다. 틀린 까닭은?')
+            : (H.withJosa(name, '이/가') + ' “깜깜한 밤이니까 <b>새벽 2시</b>는 <b>오후 2시</b>야!”라고 잘못 말했습니다. 틀린 까닭은?'),
+          visual: {
+            type: 'clue-box',
+            title: '하루의 오전과 오후 기준',
+            clues: ['밤 12시 ~ 낮 12시: <b>오전 (12시간)</b>', '낮 12시 ~ 밤 12시: <b>오후 (12시간)</b>']
+          },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '해가 떠 있으면 언제나 오전이고 어두우면 언제나 오후임',
+            '하루는 오전 24시간과 오후 24시간으로 나뉘기 때문',
+            '낮 12시와 밤 12시는 똑같은 시각이기 때문'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '오전과 오후는 해의 밝기가 아니라 ‘낮 12시’와 ‘밤 12시’를 기준으로 나뉘어요!'
+          ],
+          explanation: '오전(밤 12시~낮 12시)과 오후(낮 12시~밤 12시)는 12시를 기준으로 구분하므로 ‘' + ans + '’가 맞습니다.',
+          parentTip: '교과서 97쪽 약속입니다. ‘밝으면 오전, 어두우면 오후’라고 착각하는 대표 오개념을 교정합니다.'
         };
       }
     }

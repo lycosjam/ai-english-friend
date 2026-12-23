@@ -1,5 +1,5 @@
 /* =========================================================
-   grades/g2/bank-2-2-u4.js · 2학년 2학기 4단원 [시각과 시간] 정석 Lv.1~2 (32종)
+   grades/g2/bank-2-2-u4.js · 2학년 2학기 4단원 [시각과 시간] 정석 Lv.1~2 (36종)
    - 2022 개정 동아출판 2-2 교과서(82~105쪽) & 수학익힘(53~68쪽) 8개 전 차시 원형
    - 구조화 분리: 정석 Lv.3~4는 bank-2-2-u4-lv34.js, 변형·오개념·PDF전용은 variants/2-2-u4-*.js
    - 선행·표현 금지: 초(seconds), 윤년(2월 29일), ÷ 기호, UI 버튼 문구 절대 금지
@@ -614,7 +614,7 @@
     /* ======================== LV.2 핵심 유형 (17종) ======================== */
     {
       id: 'u22_4_lv2_read_near_hour',
-      lessonIds: ['2-2-u4-l1', '2-2-u4-l2'],
+      lessonIds: ['2-2-u4-l2'],
       level: 2,
       family: 'f_near_hour',
       layoutWidth: 'half',
@@ -1400,6 +1400,155 @@
           ],
           explanation: d2 + ' − ' + d1 + ' = ' + (dw * 7) + '일이므로 ' + ans + '입니다.',
           parentTip: '교과서 104쪽(7월 12일→7월 26일 = 2주 후) 원형입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_lv1_before_make60',
+      lessonIds: ['2-2-u4-l3'],
+      level: 1,
+      family: 'f_before_concept',
+      layoutWidth: 'half',
+      printWeight: 1.6,
+      generate: function (rng, ctx) {
+        const h = rng.int(1, 11);
+        const rem = rng.pick([5, 10, 15, 20]);
+        const m = 60 - rem;
+        const nh = nextHour(h);
+        return {
+          fp: 'u22_4_bm60_' + h + '_' + rem,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l3',
+          sourceTag: '★개념 징검다리 · 교과서 90쪽 60 만들기',
+          prompt: '시계가 <b>' + fmtClock(h, m) + '</b>을 가리키고 있습니다. 곧 <b>' + nh + '시</b>가 되려면 <b>몇 분</b> 더 지나야 할까요?',
+          visual: { type: 'analog-clock', h: h, m: m, label: fmtClock(h, m) },
+          inputType: 'keypad',
+          answerUnit: '분',
+          answer: String(rem),
+          answerDisplay: rem + '분 (' + nh + '시 ' + rem + '분 전)',
+          hints: [
+            '긴바늘이 12(60분)까지 가려면 몇 칸 더 가야 하는지 세어 보세요.',
+            '60 − ' + m + ' = ' + rem + '분 남았으므로 ‘' + nh + '시 ' + rem + '분 전’이라고도 읽어요.'
+          ],
+          explanation: '60 − ' + m + ' = ' + rem + '분 더 지나면 ' + nh + '시가 됩니다.',
+          parentTip: '교과서 90쪽 도입 활동(‘몇 분 후에 9시가 되나요?’)으로, ‘○시 ○분 전’ 개념의 출발점입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_lv1_cal_read_day_dow',
+      lessonIds: ['2-2-u4-l7'],
+      level: 1,
+      family: 'f_cal_read',
+      layoutWidth: 'full',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const months = [
+          { m: 3, d: 31 }, { m: 5, d: 31 }, { m: 7, d: 31 }, { m: 10, d: 31 }
+        ];
+        const info = rng.pick(months);
+        const startDow = rng.int(0, 6);
+        const day = rng.int(5, 26);
+        const dowIdx = (startDow + day - 1) % 7;
+        const ans = DOWS[dowIdx] + '요일';
+        return {
+          fp: 'u22_4_crdd_' + info.m + '_' + startDow + '_' + day,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l7',
+          sourceTag: '교과서 98쪽·익힘 66쪽 · 달력 요일 읽기',
+          prompt: info.m + '월 달력을 보고 <b>' + info.m + '월 ' + day + '일</b>은 무슨 요일인지 고르세요.',
+          visual: {
+            type: 'mini-calendar',
+            month: info.m, startDow: startDow, daysInMonth: info.d,
+            highlights: [{ day: day, tag: '?' }]
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            DOWS[(dowIdx + 1) % 7] + '요일',
+            DOWS[(dowIdx + 6) % 7] + '요일',
+            DOWS[(dowIdx + 2) % 7] + '요일'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '달력에서 ' + day + '일이 있는 세로줄 맨 위를 따라 올라가 요일을 읽어 보세요.'
+          ],
+          explanation: info.m + '월 달력에서 ' + day + '일은 ' + ans + ' 줄에 있습니다.',
+          parentTip: '익힘 66쪽 3번 원형입니다. 달력의 세로줄이 요일을 나타냄을 먼저 익혀 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_lv2_read_near_hour_5min',
+      lessonIds: ['2-2-u4-l1'],
+      level: 2,
+      family: 'f_near_hour',
+      layoutWidth: 'half',
+      printWeight: 1.8,
+      generate: function (rng, ctx) {
+        const h = rng.int(1, 11);
+        const m = rng.pick([45, 50, 55]);
+        const nh = nextHour(h);
+        const ans = fmtClock(h, m);
+        return {
+          fp: 'u22_4_nh5_' + h + '_' + m,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l1',
+          sourceTag: '★개념 특화 · 5분 정시 직전 읽기',
+          prompt: '짧은바늘이 ' + nh + '에 아주 가까이 와 있습니다. 5분 눈금을 보고 시계가 가리키는 시각을 바르게 고르세요.',
+          visual: { type: 'analog-clock', h: h, m: m },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            fmtClock(nh, m),
+            fmtClock(h, m / 5),
+            fmtClock(nh, 60 - m)
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '긴바늘이 아직 12를 넘지 않았으므로 ' + nh + '시가 아니라 ' + h + '시예요!',
+            '긴바늘이 숫자 ' + ko.w(m / 5, '을/를') + ' 가리키므로 ' + m + '분 → ' + ans + '이에요.'
+          ],
+          explanation: '긴바늘이 12에 닿기 전이므로 아직 ' + h + '시이며, 숫자 ' + (m / 5) + '은 ' + m + '분이므로 ' + ans + '입니다.',
+          parentTip: '1차시(5분 단위) 범위 안에서 45·50·55분 정시 직전 함정만 따로 훈련하는 전용 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_4_lv2_hands_pos_5min',
+      lessonIds: ['2-2-u4-l1'],
+      level: 2,
+      family: 'f_hands_clue',
+      layoutWidth: 'full',
+      printWeight: 1.7,
+      generate: function (rng, ctx) {
+        const h = rng.int(2, 10);
+        const nh = h + 1;
+        const isLate = rng.bool();
+        const m = isLate ? rng.pick([50, 55]) : rng.pick([5, 10]);
+        const ans = isLate
+          ? (ko.w(h, '과/와') + ' ' + nh + ' 사이에서 ' + nh + '에 더 가깝다')
+          : (ko.w(h, '과/와') + ' ' + nh + ' 사이에서 ' + h + '에 더 가깝다');
+        const other = isLate
+          ? (ko.w(h, '과/와') + ' ' + nh + ' 사이에서 ' + h + '에 더 가깝다')
+          : (ko.w(h, '과/와') + ' ' + nh + ' 사이에서 ' + nh + '에 더 가깝다');
+        return {
+          fp: 'u22_4_hp5_' + h + '_' + m,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u4-l1',
+          sourceTag: '★개념 특화 · 짧은바늘 연동 이동 원리',
+          prompt: '시계가 <b>' + fmtClock(h, m) + '</b>을 가리킬 때, <b>짧은바늘의 위치</b>로 바른 설명은 어느 것인가요?',
+          visual: { type: 'formula-card', html: '<b>' + fmtClock(h, m) + '</b>일 때 짧은바늘의 위치는?' },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            other,
+            '숫자 ' + ko.w(nh, '을/를') + ' 이미 지나 ' + nextHour(nh) + ' 쪽에 있다',
+            '긴바늘이 움직여도 짧은바늘은 숫자 ' + h + '에 가만히 멈춰 있다'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '긴바늘이 한 바퀴 도는 동안 짧은바늘도 ' + h + '에서 ' + nh + '까지 조금씩 움직여요!',
+            isLate ? (m + '분은 ' + nh + '시가 거의 다 된 시각이므로 짧은바늘이 ' + nh + '에 아주 가까워요.') : (m + '분은 ' + h + '시가 막 지난 시각이므로 짧은바늘이 ' + h + '에 가까워요.')
+          ],
+          explanation: fmtClock(h, m) + '은 ' + (isLate ? (nh + '시에 거의 가까워진 시각이므로 ') : (h + '시를 막 지난 시각이므로 ')) + ans + '.',
+          parentTip: '‘긴바늘이 돌면 짧은바늘도 조금씩 다음 숫자로 이동한다’는 아날로그 시계의 핵심 원리를 다집니다.'
         };
       }
     }
