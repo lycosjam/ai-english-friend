@@ -1,12 +1,15 @@
 /* =========================================================
-   js/core/visuals-classify.js · 초등 1~3학년 분류하기·세기 표·조각보 확장 도판 플러그인
+   js/core/visuals-classify.js · 초등 1~3학년 분류하기·표와 그래프 확장 도판 플러그인
    - visuals.js / visuals-var.js 무수정 확장 (파일 비대화 방지)
    - 중복 로드 가드 포함: index.html 및 grades/manifest.json 동시 안전
-   - 신규 도판 4종:
+   - 확장 도판 7종:
      1) classify-boxes        : 상자별 분류 결과(mode:'boxes') 및 겹침 비교 벤다이어그램(mode:'overlap')
      2) classify-tagged-cards : 기호(㉠~㉥) 표기 분류 카드 (양말·단추·깃발, 색/모양/무늬/구멍 수)
-     3) tally-table           : 5개 묶음 세면서 표시하기 표 (정상·빈칸 쓰기·찢어진 칸 지원 · A4 컴팩트 높이)
-     4) jogakbo-patch         : 전통 조각보 색깔 격자 도판 및 범례 (흑백 인쇄 대비 색 글자 병기 · A4 컴팩트 높이)
+     3) tally-table           : 5개 묶음 세면서 표시하기 표 (정상·빈칸 쓰기·찢어진 칸 지원)
+     4) jogakbo-patch         : 전통 조각보 색깔 격자 도판 및 범례
+     5) mark-graph            : 세로(○)·가로(×, /)·PDF 빈 격자·왜곡 진단(size/gap)·찢어진 열(tornIdx) 그래프
+     6) named-survey-grid     : 이름+선택 항목 4열 조사 원자료 카드
+     7) weather-month-grid    : 12월 날씨 7열 달력 도판 (맑음·흐림·비·눈, 흑백 인쇄 1글자 병기)
    ========================================================= */
 (function (global) {
   'use strict';
@@ -34,10 +37,10 @@
   }
 
   const COLOR_MAP = {
-    red:    { fill: '#FCA5A5', solid: '#EF4444', stroke: '#B91C1C', light: '#FEF2F2', text: '#7F1D1D', label: '빨강', short: '빨' },
-    blue:   { fill: '#93C5FD', solid: '#3B82F6', stroke: '#1D4ED8', light: '#EFF6FF', text: '#1E3A8A', label: '파랑', short: '파' },
+    red: { fill: '#FCA5A5', solid: '#EF4444', stroke: '#B91C1C', light: '#FEF2F2', text: '#7F1D1D', label: '빨강', short: '빨' },
+    blue: { fill: '#93C5FD', solid: '#3B82F6', stroke: '#1D4ED8', light: '#EFF6FF', text: '#1E3A8A', label: '파랑', short: '파' },
     yellow: { fill: '#FDE047', solid: '#F59E0B', stroke: '#B45309', light: '#FEFCE8', text: '#78350F', label: '노랑', short: '노' },
-    green:  { fill: '#86EFAC', solid: '#22C55E', stroke: '#15803D', light: '#F0FDF4', text: '#14532D', label: '초록', short: '초' }
+    green: { fill: '#86EFAC', solid: '#22C55E', stroke: '#15803D', light: '#F0FDF4', text: '#14532D', label: '초록', short: '초' }
   };
 
   function getColorInfo(c) {
@@ -79,14 +82,11 @@
         svg += '<text x="' + num(W / 2) + '" y="22" text-anchor="middle" font-size="12.5" font-weight="900" fill="#1E293B">' + esc(v.title) + '</text>';
       }
 
-      // 좌·우 상자 라벨
       svg += '<text x="' + num(leftCx - 30) + '" y="' + num(labelY) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#1D4ED8">' + esc(v.leftLabel || '') + '</text>';
       svg += '<text x="' + num(rightCx + 30) + '" y="' + num(labelY) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#B45309">' + esc(v.rightLabel || '') + '</text>';
 
-      // 겹치는 두 원
       svg += '<circle cx="' + num(leftCx) + '" cy="' + num(cy) + '" r="' + r + '" fill="#DBEAFE" fill-opacity="0.72" stroke="#2563EB" stroke-width="2.2"/>';
       svg += '<circle cx="' + num(rightCx) + '" cy="' + num(cy) + '" r="' + r + '" fill="#FEF3C7" fill-opacity="0.68" stroke="#D97706" stroke-width="2.2"/>';
-      // 왼쪽 원 테두리 일부가 겹침 영역 위에서 선명하게 보이도록 재드로잉
       svg += '<circle cx="' + num(leftCx) + '" cy="' + num(cy) + '" r="' + r + '" fill="none" stroke="#2563EB" stroke-width="1.6" stroke-dasharray="4 3" opacity="0.55"/>';
 
       if (v.leftText) {
@@ -216,14 +216,12 @@
     let s = '<defs><clipPath id="' + clipId + '"><path d="' + d + '"/></clipPath></defs>';
     s += '<path d="' + d + '" fill="' + col.fill + '" stroke="' + col.stroke + '" stroke-width="2" stroke-linejoin="round"/>';
     s += renderPatternOverlay(item.pattern, clipId, ox + 6, oy + 12, 40, 44, col.stroke);
-    // 발목 고무밴드(커프)
     s += '<g clip-path="url(#' + clipId + ')">';
     s += '<rect x="' + num(ox + 8) + '" y="' + num(oy + 3) + '" width="24" height="9" fill="' + col.solid + '" opacity="0.5"/>';
     s += '<line x1="' + num(ox + 8) + '" y1="' + num(oy + 12) + '" x2="' + num(ox + 30) + '" y2="' + num(oy + 12) + '" stroke="' + col.stroke + '" stroke-width="1.3"/>';
     s += '<line x1="' + num(ox + 15) + '" y1="' + num(oy + 4) + '" x2="' + num(ox + 15) + '" y2="' + num(oy + 12) + '" stroke="' + col.stroke + '" stroke-width="0.9" opacity="0.65"/>';
     s += '<line x1="' + num(ox + 22) + '" y1="' + num(oy + 4) + '" x2="' + num(ox + 22) + '" y2="' + num(oy + 12) + '" stroke="' + col.stroke + '" stroke-width="0.9" opacity="0.65"/>';
     s += '</g>';
-    // 외곽선 마감
     s += '<path d="' + d + '" fill="none" stroke="' + col.stroke + '" stroke-width="2" stroke-linejoin="round"/>';
     return s;
   }
@@ -281,7 +279,6 @@
     s += '<path d="' + d + '" fill="' + col.fill + '" stroke="' + col.stroke + '" stroke-width="2" stroke-linejoin="round"/>';
     s += renderPatternOverlay(item.pattern, clipId, poleX, topY, flagW, flagH, col.stroke);
     s += '<path d="' + d + '" fill="none" stroke="' + col.stroke + '" stroke-width="2" stroke-linejoin="round"/>';
-    // 깃대
     s += '<line x1="' + num(poleX) + '" y1="' + num(topY - 3) + '" x2="' + num(poleX) + '" y2="' + num(cy + 26) + '" stroke="#334155" stroke-width="3" stroke-linecap="round"/>';
     s += '<circle cx="' + num(poleX) + '" cy="' + num(topY - 4) + '" r="3" fill="#F59E0B" stroke="#78350F" stroke-width="1.2"/>';
     return s;
@@ -332,7 +329,7 @@
   }
 
   /* ---------------------------------------------------------
-     3. tally-table · 5개 묶음 세면서 표시하기 표 (A4 컴팩트 높이)
+     3. tally-table · 5개 묶음 세면서 표시하기 표
      --------------------------------------------------------- */
   function drawTallyMarks(count, startX, centerY, maxW) {
     const n = Math.max(0, Math.floor(Number(count) || 0));
@@ -360,7 +357,6 @@
         const lx = x0 + i * bg;
         s += '<line x1="' + num(lx) + '" y1="' + num(centerY - halfH) + '" x2="' + num(lx) + '" y2="' + num(centerY + halfH) + '" stroke="#1E293B" stroke-width="2.2" stroke-linecap="round"/>';
       }
-      // 대각선(5번째 묶음 표시)
       s += '<line x1="' + num(x0 - 4 * scale) + '" y1="' + num(centerY + halfH - 1.5) + '" x2="' + num(x3 + 4 * scale) + '" y2="' + num(centerY - halfH + 1.5) + '" stroke="#DC2626" stroke-width="2.3" stroke-linecap="round"/>';
       curX += bStep;
     }
@@ -401,7 +397,6 @@
       svg += '<text x="' + num(W / 2) + '" y="18" text-anchor="middle" font-size="12" font-weight="900" fill="#1E293B">' + esc(v.title) + '</text>';
     }
 
-    // 헤더 배경
     svg += '<rect x="' + padX + '" y="' + topY + '" width="' + tableW + '" height="' + headH + '" fill="#DBEAFE"/>';
     svg += '<text x="' + num(padX + col1W / 2) + '" y="' + num(topY + headH / 2 + 4) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#1E3A8A">' + esc(headLabel) + '</text>';
     svg += '<text x="' + num(padX + col1W + col2W / 2) + '" y="' + num(topY + headH / 2 + 4) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#1E3A8A">' + esc(tallyHead) + '</text>';
@@ -415,10 +410,8 @@
       svg += '<rect x="' + padX + '" y="' + ry + '" width="' + tableW + '" height="' + rowH + '" fill="' + bg + '"/>';
       svg += '<line x1="' + padX + '" y1="' + ry + '" x2="' + (padX + tableW) + '" y2="' + ry + '" stroke="#94A3B8" stroke-width="1.2"/>';
 
-      // Col 1: 항목 라벨
       svg += '<text x="' + num(padX + col1W / 2) + '" y="' + num(ry + rowH / 2 + 4) + '" text-anchor="middle" font-size="12" font-weight="900" fill="#1E293B">' + esc(row.label || '') + '</text>';
 
-      // Col 2: 탈리 / 찢어진 칸 / 빈칸
       const c2x = padX + col1W;
       if (row.torn) {
         const tx = c2x + 8;
@@ -448,7 +441,6 @@
         svg += drawTallyMarks(row.count, c2x + 20, ry + rowH / 2, col2W - 34);
       }
 
-      // Col 3: 수량 열
       if (showCountCol) {
         const c3x = padX + col1W + col2W;
         if (row.shownCount === 'blank') {
@@ -472,7 +464,6 @@
       }
     }
 
-    // 세로 구분선 & 외곽선
     svg += '<line x1="' + (padX + col1W) + '" y1="' + topY + '" x2="' + (padX + col1W) + '" y2="' + (topY + tableH) + '" stroke="#64748B" stroke-width="1.3"/>';
     if (showCountCol) {
       svg += '<line x1="' + (padX + col1W + col2W) + '" y1="' + topY + '" x2="' + (padX + col1W + col2W) + '" y2="' + (topY + tableH) + '" stroke="#64748B" stroke-width="1.3"/>';
@@ -483,7 +474,7 @@
   }
 
   /* ---------------------------------------------------------
-     4. jogakbo-patch · 전통 조각보 격자 도판 + 범례 (A4 컴팩트 높이)
+     4. jogakbo-patch · 전통 조각보 격자 도판 + 범례
      --------------------------------------------------------- */
   function renderJogakboPatch(v) {
     const grid = Array.isArray(v && v.grid) ? v.grid : [];
@@ -510,7 +501,6 @@
       svg += '<text x="' + num(W / 2) + '" y="18" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1E293B">' + esc(v.title) + '</text>';
     }
 
-    // 조각보 외곽 천 테두리
     svg += '<rect x="' + num(startX - 3.5) + '" y="' + num(topY - 3.5) + '" width="' + num(gridW + 7) + '" height="' + num(gridH + 7) + '" rx="5" fill="#FEF3C7" stroke="#92400E" stroke-width="1.8"/>';
 
     grid.forEach(function (row, r) {
@@ -519,7 +509,6 @@
         const x = startX + c * cellW;
         const y = topY + r * cellH;
         svg += '<rect x="' + num(x) + '" y="' + num(y) + '" width="' + cellW + '" height="' + cellH + '" fill="' + col.fill + '" stroke="#78350F" stroke-width="1.4"/>';
-        // 조각보 바느질 땀선 장식
         svg += '<rect x="' + num(x + 2.5) + '" y="' + num(y + 2.5) + '" width="' + (cellW - 5) + '" height="' + (cellH - 5) + '" fill="none" stroke="' + col.stroke + '" stroke-width="0.9" stroke-dasharray="3 2.5" opacity="0.6"/>';
         if (col.short) {
           svg += '<circle cx="' + num(x + cellW / 2) + '" cy="' + num(y + cellH / 2) + '" r="8.8" fill="#FFFFFF" fill-opacity="0.84" stroke="' + col.stroke + '" stroke-width="1.1"/>';
@@ -546,8 +535,323 @@
     return wrapSvg(svg, v.caption);
   }
 
+  /* ---------------------------------------------------------
+     5. mark-graph · 세로(○) / 가로(×, /) / PDF 빈 격자 / 왜곡(size, gap) / 찢어진 열(tornIdx)
+     --------------------------------------------------------- */
+  function drawGraphSymbol(cx, cy, symbol, color, radius) {
+    const r = radius || 7.2;
+    if (symbol === 'cross') {
+      const d = r * 0.78;
+      return (
+        '<line x1="' + num(cx - d) + '" y1="' + num(cy - d) + '" x2="' + num(cx + d) + '" y2="' + num(cy + d) + '" stroke="' + color + '" stroke-width="2.4" stroke-linecap="round"/>' +
+        '<line x1="' + num(cx + d) + '" y1="' + num(cy - d) + '" x2="' + num(cx - d) + '" y2="' + num(cy + d) + '" stroke="' + color + '" stroke-width="2.4" stroke-linecap="round"/>'
+      );
+    }
+    if (symbol === 'slash') {
+      const d = r * 0.85;
+      return '<line x1="' + num(cx - d * 0.7) + '" y1="' + num(cy + d) + '" x2="' + num(cx + d * 0.7) + '" y2="' + num(cy - d) + '" stroke="' + color + '" stroke-width="2.6" stroke-linecap="round"/>';
+    }
+    return '<circle cx="' + num(cx) + '" cy="' + num(cy) + '" r="' + num(r) + '" fill="#FFFFFF" stroke="' + color + '" stroke-width="2.3"/>';
+  }
+
+  function renderMarkGraph(v) {
+    const cats = Array.isArray(v && v.categories) ? v.categories : [];
+    if (!cats.length) return '';
+    const orient = v.orientation === 'horizontal' ? 'horizontal' : 'vertical';
+    const symbol = v.symbol || (orient === 'horizontal' ? 'cross' : 'circle');
+    const isBlank = !!v.blank;
+    const distorted = v.distorted || '';
+    const tornIdx = v.tornIdx != null ? Number(v.tornIdx) : -1;
+    const maxCount = Math.max(
+      Number(v.maxVal || 0),
+      cats.reduce(function (m, c) { return Math.max(m, Number(c.count || 0)); }, 5)
+    );
+    const maxTick = Math.max(5, Math.min(10, maxCount + (distorted === 'gap' ? 1 : 0)));
+    const catHead = v.catLabel || '항목';
+    const valHead = v.valLabel || ('학생 수(' + (v.unit || '명') + ')');
+    const symColors = ['#2563EB', '#EA580C', '#059669', '#9333EA', '#DB2777'];
+
+    if (orient === 'horizontal') {
+      const W = 468;
+      const padL = 94, padR = 18;
+      const topY = v.title ? 30 : 12;
+      const rowH = 28;
+      const gridW = W - padL - padR;
+      const gridH = cats.length * rowH;
+      const colW = gridW / maxTick;
+      const H = topY + gridH + 42;
+
+      let svg = '<svg class="vis-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="가로 방향 그래프">';
+      svg += '<rect x="2" y="2" width="' + (W - 4) + '" height="' + (H - 4) + '" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>';
+      if (v.title) {
+        svg += '<text x="' + num(W / 2) + '" y="20" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0F172A">' + esc(v.title) + '</text>';
+      }
+
+      // 좌측 항목 칸 + 우측 격자
+      cats.forEach(function (c, rIdx) {
+        const ry = topY + rIdx * rowH;
+        const bg = rIdx % 2 === 1 ? '#F8FAFC' : '#FFFFFF';
+        svg += '<rect x="12" y="' + num(ry) + '" width="' + (padL - 12) + '" height="' + rowH + '" fill="#EFF6FF" stroke="#94A3B8" stroke-width="1.1"/>';
+        svg += '<text x="' + num(12 + (padL - 12) / 2) + '" y="' + num(ry + rowH / 2 + 4) + '" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1E3A8A">' + esc(c.label || '') + '</text>';
+        svg += '<rect x="' + padL + '" y="' + num(ry) + '" width="' + num(gridW) + '" height="' + rowH + '" fill="' + bg + '" stroke="#94A3B8" stroke-width="1.1"/>';
+
+        if (!isBlank) {
+          const cnt = Math.min(maxTick, Math.max(0, Number(c.count || 0)));
+          const col = symColors[rIdx % symColors.length];
+          for (let k = 0; k < cnt; k++) {
+            const cx = padL + k * colW + colW / 2;
+            const cy = ry + rowH / 2;
+            svg += drawGraphSymbol(cx, cy, symbol, col, Math.min(7.5, colW * 0.26));
+          }
+        }
+      });
+
+      // 세로 눈금선 및 하단 숫자
+      for (let t = 1; t <= maxTick; t++) {
+        const gx = padL + t * colW;
+        svg += '<line x1="' + num(gx) + '" y1="' + topY + '" x2="' + num(gx) + '" y2="' + num(topY + gridH) + '" stroke="#CBD5E1" stroke-width="1.1"/>';
+        svg += '<text x="' + num(padL + (t - 0.5) * colW) + '" y="' + num(topY + gridH + 16) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">' + t + '</text>';
+      }
+
+      // 좌하단 축 제목 (항목 / 수)
+      svg += '<rect x="12" y="' + num(topY + gridH) + '" width="' + (padL - 12) + '" height="24" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.1"/>';
+      svg += '<text x="' + num(12 + (padL - 12) / 2) + '" y="' + num(topY + gridH + 16) + '" text-anchor="middle" font-size="10.5" font-weight="900" fill="#334155">' + esc(catHead) + '</text>';
+      svg += '<text x="' + num(padL + gridW / 2) + '" y="' + num(topY + gridH + 34) + '" text-anchor="middle" font-size="11" font-weight="900" fill="#475569">' + esc(valHead) + '</text>';
+      svg += '<rect x="' + padL + '" y="' + topY + '" width="' + num(gridW) + '" height="' + num(gridH) + '" fill="none" stroke="#334155" stroke-width="1.8"/>';
+      svg += '</svg>';
+      return wrapSvg(svg, v.caption);
+    }
+
+    // vertical mode
+    const W = 468;
+    const padL = 78, padR = 18;
+    const topY = v.title ? 30 : 12;
+    const rowH = maxTick >= 8 ? 20 : 23;
+    const gridW = W - padL - padR;
+    const gridH = maxTick * rowH;
+    const colW = gridW / cats.length;
+    const H = topY + gridH + 40;
+
+    let svg = '<svg class="vis-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="세로 방향 그래프">';
+    svg += '<rect x="2" y="2" width="' + (W - 4) + '" height="' + (H - 4) + '" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>';
+    if (v.title) {
+      svg += '<text x="' + num(W / 2) + '" y="20" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0F172A">' + esc(v.title) + '</text>';
+    }
+
+    // 가로 눈금선 + 좌측 수 눈금
+    for (let r = 0; r < maxTick; r++) {
+      const val = maxTick - r;
+      const ry = topY + r * rowH;
+      svg += '<rect x="14" y="' + num(ry) + '" width="' + (padL - 14) + '" height="' + rowH + '" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="1"/>';
+      svg += '<text x="' + num(14 + (padL - 14) / 2) + '" y="' + num(ry + rowH / 2 + 4) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#334155">' + val + '</text>';
+      svg += '<line x1="' + padL + '" y1="' + num(ry) + '" x2="' + (padL + gridW) + '" y2="' + num(ry) + '" stroke="#CBD5E1" stroke-width="1.1"/>';
+    }
+
+    // 세로 열 + 기호 그리기
+    cats.forEach(function (c, cIdx) {
+      const cx0 = padL + cIdx * colW;
+      const cxMid = cx0 + colW / 2;
+      svg += '<line x1="' + num(cx0) + '" y1="' + topY + '" x2="' + num(cx0) + '" y2="' + num(topY + gridH) + '" stroke="#CBD5E1" stroke-width="1.1"/>';
+
+      // 하단 항목 라벨
+      svg += '<rect x="' + num(cx0) + '" y="' + num(topY + gridH) + '" width="' + num(colW) + '" height="26" fill="#EFF6FF" stroke="#94A3B8" stroke-width="1.1"/>';
+      const lbl = String(c.label || '');
+      const fSize = lbl.length >= 6 ? 10 : 11.5;
+      svg += '<text x="' + num(cxMid) + '" y="' + num(topY + gridH + 17) + '" text-anchor="middle" font-size="' + fSize + '" font-weight="900" fill="#1E3A8A">' + esc(lbl) + '</text>';
+
+      if (cIdx === tornIdx) {
+        // 찢어진 열 표시 (아래 1~2칸만 보이고 위쪽이 찢어진 노란 패치)
+        const tx = cx0 + 4;
+        const tw = colW - 8;
+        const ty = topY + 6;
+        const th = gridH - rowH * 2 - 8;
+        svg += '<rect x="' + num(tx) + '" y="' + num(ty) + '" width="' + num(tw) + '" height="' + num(Math.max(36, th)) + '" rx="6" fill="#FEF3C7" stroke="#D97706" stroke-width="1.8" stroke-dasharray="4 3"/>';
+        svg += '<text x="' + num(cxMid) + '" y="' + num(ty + Math.max(36, th) / 2 - 2) + '" text-anchor="middle" font-size="11.5" font-weight="900" fill="#B45309">찢어진</text>';
+        svg += '<text x="' + num(cxMid) + '" y="' + num(ty + Math.max(36, th) / 2 + 13) + '" text-anchor="middle" font-size="11.5" font-weight="900" fill="#B45309">부분(?)</text>';
+        const col = symColors[cIdx % symColors.length];
+        for (let k = 0; k < Math.min(2, Number(c.count || 2)); k++) {
+          const cy = topY + (maxTick - 1 - k) * rowH + rowH / 2;
+          svg += drawGraphSymbol(cxMid, cy, symbol, col, 6.8);
+        }
+      } else if (!isBlank) {
+        const cnt = Math.min(maxTick, Math.max(0, Number(c.count || 0)));
+        const col = symColors[cIdx % symColors.length];
+        if (distorted === 'size' && c.bigSymbol) {
+          // 오개념 도판: 칸을 무시하고 큰 ○를 쌓아 실제 개수보다 높아 보이게 왜곡
+          const bigR = Math.min(13.5, rowH * 0.68);
+          const stepH = bigR * 2.08;
+          for (let k = 0; k < cnt; k++) {
+            const cy = topY + gridH - bigR - 2 - k * stepH;
+            if (cy - bigR >= topY - 4) {
+              svg += drawGraphSymbol(cxMid, cy, 'circle', '#DC2626', bigR);
+            }
+          }
+        } else if (distorted === 'gap' && c.skipBottom) {
+          // 오개념 도판: 맨 아래 1칸을 비우고 2번째 칸부터 쌓아 왜곡
+          svg += '<rect x="' + num(cx0 + 5) + '" y="' + num(topY + (maxTick - 1) * rowH + 3) + '" width="' + num(colW - 10) + '" height="' + (rowH - 6) + '" rx="4" fill="#FEE2E2" stroke="#EF4444" stroke-width="1.3" stroke-dasharray="3 2"/>';
+          for (let k = 0; k < cnt; k++) {
+            const rowIdx = maxTick - 2 - k;
+            if (rowIdx >= 0) {
+              const cy = topY + rowIdx * rowH + rowH / 2;
+              svg += drawGraphSymbol(cxMid, cy, symbol, '#DC2626', 6.8);
+            }
+          }
+        } else {
+          for (let k = 0; k < cnt; k++) {
+            const cy = topY + (maxTick - 1 - k) * rowH + rowH / 2;
+            svg += drawGraphSymbol(cxMid, cy, symbol, col, 6.8);
+          }
+        }
+      }
+    });
+
+    // 좌하단 축 교차 셀
+    svg += '<rect x="14" y="' + num(topY + gridH) + '" width="' + (padL - 14) + '" height="26" fill="#F1F5F9" stroke="#94A3B8" stroke-width="1.1"/>';
+    svg += '<text x="' + num(14 + (padL - 14) / 2) + '" y="' + num(topY + gridH + 16.5) + '" text-anchor="middle" font-size="9.5" font-weight="900" fill="#334155">' + esc(valHead) + '</text>';
+    svg += '<rect x="' + padL + '" y="' + topY + '" width="' + num(gridW) + '" height="' + num(gridH) + '" fill="none" stroke="#334155" stroke-width="1.8"/>';
+    svg += '</svg>';
+    return wrapSvg(svg, v.caption);
+  }
+
+  /* ---------------------------------------------------------
+     6. named-survey-grid · 이름+선택 항목 4열 원자료 카드 (교 110·114, 익 70·74·80)
+     --------------------------------------------------------- */
+  function renderNamedSurveyGrid(v) {
+    const entries = Array.isArray(v && v.entries) ? v.entries : [];
+    if (!entries.length) return '';
+    const cols = Math.max(2, Math.min(5, Number(v.cols || 4)));
+    const rows = Math.ceil(entries.length / cols);
+    const W = 468;
+    const padX = 12;
+    const gapX = 7, gapY = 7;
+    const cardW = (W - padX * 2 - gapX * (cols - 1)) / cols;
+    const cardH = 38;
+    const topY = v.title ? 28 : 10;
+    const H = topY + rows * cardH + Math.max(0, rows - 1) * gapY + 10;
+
+    const itemCols = {};
+    const palette = [
+      { bg: '#EFF6FF', bd: '#93C5FD', tx: '#1E40AF' },
+      { bg: '#FEF3C7', bd: '#FCD34D', tx: '#92400E' },
+      { bg: '#ECFDF5', bd: '#6EE7B7', tx: '#065F46' },
+      { bg: '#FDF2F8', bd: '#F9A8D4', tx: '#9D174D' },
+      { bg: '#F5F3FF', bd: '#C4B5FD', tx: '#5B21B6' }
+    ];
+    let pIdx = 0;
+
+    let svg = '<svg class="vis-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="학생별 조사 자료">';
+    svg += '<rect x="2" y="2" width="' + (W - 4) + '" height="' + (H - 4) + '" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>';
+    if (v.title) {
+      svg += '<text x="' + num(W / 2) + '" y="19" text-anchor="middle" font-size="12" font-weight="900" fill="#0F172A">' + esc(v.title) + '</text>';
+    }
+
+    entries.forEach(function (ent, idx) {
+      const r = Math.floor(idx / cols);
+      const c = idx % cols;
+      const x = padX + c * (cardW + gapX);
+      const y = topY + r * (cardH + gapY);
+      const itKey = String(ent.item || '');
+      if (!itemCols[itKey]) {
+        itemCols[itKey] = palette[pIdx % palette.length];
+        pIdx += 1;
+      }
+      const pal = itemCols[itKey];
+      svg += '<rect x="' + num(x) + '" y="' + num(y) + '" width="' + num(cardW) + '" height="' + cardH + '" rx="7" fill="' + pal.bg + '" stroke="' + pal.bd + '" stroke-width="1.4"/>';
+      svg += '<text x="' + num(x + cardW / 2) + '" y="' + num(y + 14.5) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#475569">' + esc(ent.name || '') + '</text>';
+      svg += '<text x="' + num(x + cardW / 2) + '" y="' + num(y + 30.5) + '" text-anchor="middle" font-size="11.5" font-weight="900" fill="' + pal.tx + '">' + esc(itKey) + '</text>';
+    });
+
+    svg += '</svg>';
+    return wrapSvg(svg, v.caption);
+  }
+
+  /* ---------------------------------------------------------
+     7. weather-month-grid · 월간 날씨 달력 도판 (교과서 124~125쪽 12월 날씨)
+     --------------------------------------------------------- */
+  function renderWeatherMonthGrid(v) {
+    const month = Number(v.month || 12);
+    const startDow = Math.max(0, Math.min(6, Number(v.startDow || 0)));
+    const days = Array.isArray(v.days) ? v.days : [];
+    const totalDays = days.length || 31;
+    const totalCells = startDow + totalDays;
+    const weeks = Math.ceil(totalCells / 7);
+
+    const W = 468;
+    const padX = 12;
+    const gridW = W - padX * 2;
+    const cellW = gridW / 7;
+    const headH = 22;
+    const cellH = 34;
+    const topY = 28;
+    const legendH = 26;
+    const H = topY + headH + weeks * cellH + legendH + 8;
+
+    const DOWS = ['일', '월', '화', '수', '목', '금', '토'];
+    const WMAP = {
+      sun: { bg: '#FEF9C3', bd: '#FACC15', tx: '#A16207', ch: '맑' },
+      cloud: { bg: '#F1F5F9', bd: '#94A3B8', tx: '#475569', ch: '흐' },
+      rain: { bg: '#DBEAFE', bd: '#60A5FA', tx: '#1D4ED8', ch: '비' },
+      snow: { bg: '#EDE9FE', bd: '#A78BFA', tx: '#6D28D9', ch: '눈' }
+    };
+
+    let svg = '<svg class="vis-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + month + '월 날씨 달력">';
+    svg += '<rect x="2" y="2" width="' + (W - 4) + '" height="' + (H - 4) + '" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>';
+    svg += '<text x="' + num(W / 2) + '" y="19" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0F172A">' + esc(v.title || (month + '월의 날씨 달력')) + '</text>';
+
+    // 요일 헤더
+    for (let d = 0; d < 7; d++) {
+      const x = padX + d * cellW;
+      const hBg = d === 0 ? '#FEE2E2' : (d === 6 ? '#DBEAFE' : '#F1F5F9');
+      const hTx = d === 0 ? '#B91C1C' : (d === 6 ? '#1D4ED8' : '#334155');
+      svg += '<rect x="' + num(x) + '" y="' + topY + '" width="' + num(cellW) + '" height="' + headH + '" fill="' + hBg + '" stroke="#CBD5E1" stroke-width="1"/>';
+      svg += '<text x="' + num(x + cellW / 2) + '" y="' + num(topY + 15) + '" text-anchor="middle" font-size="11" font-weight="900" fill="' + hTx + '">' + DOWS[d] + '</text>';
+    }
+
+    // 날짜 + 날씨 배지
+    for (let idx = 0; idx < weeks * 7; idx++) {
+      const r = Math.floor(idx / 7);
+      const c = idx % 7;
+      const x = padX + c * cellW;
+      const y = topY + headH + r * cellH;
+      const dayNum = idx - startDow + 1;
+      svg += '<rect x="' + num(x) + '" y="' + num(y) + '" width="' + num(cellW) + '" height="' + cellH + '" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1"/>';
+      if (dayNum >= 1 && dayNum <= totalDays) {
+        const wKey = days[dayNum - 1] || 'sun';
+        const wm = WMAP[wKey] || WMAP.sun;
+        const dTx = c === 0 ? '#DC2626' : (c === 6 ? '#2563EB' : '#334155');
+        svg += '<text x="' + num(x + 6) + '" y="' + num(y + 13) + '" text-anchor="start" font-size="10" font-weight="900" fill="' + dTx + '">' + dayNum + '</text>';
+        svg += '<rect x="' + num(x + cellW - 26) + '" y="' + num(y + 12) + '" width="21" height="17" rx="5" fill="' + wm.bg + '" stroke="' + wm.bd + '" stroke-width="1.2"/>';
+        svg += '<text x="' + num(x + cellW - 15.5) + '" y="' + num(y + 24) + '" text-anchor="middle" font-size="10.5" font-weight="900" fill="' + wm.tx + '">' + wm.ch + '</text>';
+      }
+    }
+
+    // 하단 범례
+    const ly = topY + headH + weeks * cellH + 17;
+    const legItems = [
+      { k: 'sun', t: '맑음(맑)' },
+      { k: 'cloud', t: '흐림(흐)' },
+      { k: 'rain', t: '비(비)' },
+      { k: 'snow', t: '눈(눈)' }
+    ];
+    const legW = 92;
+    const lx0 = (W - legItems.length * legW) / 2;
+    legItems.forEach(function (lg, i) {
+      const wm = WMAP[lg.k];
+      const lx = lx0 + i * legW;
+      svg += '<rect x="' + num(lx + 4) + '" y="' + num(ly - 8) + '" width="15" height="14" rx="4" fill="' + wm.bg + '" stroke="' + wm.bd + '" stroke-width="1.2"/>';
+      svg += '<text x="' + num(lx + 24) + '" y="' + num(ly + 3) + '" text-anchor="start" font-size="10.5" font-weight="800" fill="#334155">' + lg.t + '</text>';
+    });
+
+    svg += '<rect x="' + padX + '" y="' + topY + '" width="' + num(gridW) + '" height="' + num(headH + weeks * cellH) + '" fill="none" stroke="#334155" stroke-width="1.6"/>';
+    svg += '</svg>';
+    return wrapSvg(svg, v.caption);
+  }
+
   MathBank.visuals.register('classify-boxes', renderClassifyBoxes);
   MathBank.visuals.register('classify-tagged-cards', renderClassifyTaggedCards);
   MathBank.visuals.register('tally-table', renderTallyTable);
   MathBank.visuals.register('jogakbo-patch', renderJogakboPatch);
+  MathBank.visuals.register('mark-graph', renderMarkGraph);
+  MathBank.visuals.register('named-survey-grid', renderNamedSurveyGrid);
+  MathBank.visuals.register('weather-month-grid', renderWeatherMonthGrid);
 })(window);

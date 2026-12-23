@@ -466,14 +466,14 @@
   <script src="./js/core/visuals-place.js?v=20261223w"></script>
   <script src="./js/core/visuals-shape.js?v=20261223k"></script>
   <script src="./js/core/visuals-calc.js?v=20261223m"></script>
-  <script src="./js/core/visuals-classify.js?v=20261223u"></script>
+  <script src="./js/core/visuals-classify.js?v=20261224c"></script>
   <script src="./js/core/visuals-mul.js?v=20261223y"></script>
   <script src="./js/core/visuals-drill.js?v=20261219a"></script>
   <script src="./js/core/problem-card.js?v=20261221d"></script>
   <script src="./js/core/drill-bank.js?v=20261219f"></script>
   <script src="./js/core/drill-principle.js?v=20261219a"></script>
   <script src="./js/core/engine.js?v=20261223g"></script>
-  <script src="./js/core/grade-loader.js?v=20261224b"></script>
+  <script src="./js/core/grade-loader.js?v=20261224c"></script>
 
   <script>
   (function () {
@@ -795,8 +795,12 @@
             if (!Array.isArray(r) || r.length !== hLen) errs.push('표 열 수 불일치(rows[' + idx + '])');
           });
         }
-      } else if (t === 'dot-graph') {
-        if (!Array.isArray(v.categories) || !v.categories.length) errs.push('dot-graph categories 누락');
+      } else if (t === 'dot-graph' || t === 'mark-graph') {
+        if (!Array.isArray(v.categories) || !v.categories.length) errs.push(t + ' categories 누락');
+      } else if (t === 'named-survey-grid') {
+        if (!Array.isArray(v.entries) || !v.entries.length) errs.push('named-survey-grid entries 누락');
+      } else if (t === 'weather-month-grid') {
+        if (!Array.isArray(v.days) || !v.days.length) errs.push('weather-month-grid days 누락');
       } else if (t === 'block-steps') {
         if (!Array.isArray(v.steps) || !v.steps.length) errs.push('block-steps steps 누락');
       } else if (t === 'composite-pair') {

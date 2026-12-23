@@ -478,10 +478,10 @@
       title: '표와 그래프',
       shortTitle: '5. 표와 그래프',
       emoji: '📊',
-      pages: '교과서 106~125쪽 · 익힘 69~82쪽',
+      pages: '교과서 106~127쪽 · 익힘 69~82쪽',
       theme: { main: '#F59E0B', dark: '#B45309', soft: '#FFFBEB', border: '#FCD34D', light: '#FEF3C7' },
       summary: '자료를 분류해 표와 ○ 그래프로 나타내고 해석·추론하는 힘을 길러요.',
-      forbidden: '막대그래프·그림그래프 용어 금지',
+      forbidden: '막대그래프·그림그래프·꺾은선그래프 용어, ÷ 기호 금지',
       ready: true,
       phase: 3,
       unitConcept: {
@@ -549,7 +549,7 @@
           }
         },
         {
-          id: '2-2-u5-l6', order: 6, title: '표와 그래프 문제를 해결해 볼까요', pages: '교 124~125 · 익 82',
+          id: '2-2-u5-l6', order: 6, title: '표와 그래프 문제를 해결해 볼까요', pages: '교 124~127 · 익 82',
           summary: '전학생 추가 변동과 조건 단서로 빈 표를 복원하는 심화 문제를 풀어요.',
           concept: {
             bullets: ['조건을 읽고 <b>확실히 아는 항목부터</b> 수를 적어 나가요.', '두 항목의 합과 차 단서를 함께 써서 빈칸을 찾아요.'],
