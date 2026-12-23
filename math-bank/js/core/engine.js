@@ -501,12 +501,13 @@
     for (let i = 0; i < shuffled.length; i++) {
       const t = shuffled[i];
       const fam = getTemplateFamily(t);
-      const famUses = usedFamilies[fam] || 0;
+      const famLvlKey = fam ? (fam + '::' + Number(t.level || 1)) : '';
+      const famUses = famLvlKey ? (usedFamilies[famLvlKey] || 0) : 0;
       const tplUses = usedTemplateIds[t.id] || 0;
       const lid = getTemplatePrimaryLesson(t, unitLessonMap);
       const lessonUses = lid ? (usedLessons[lid] || 0) : 0;
       const miscPen = wantMisc ? (t.misconception ? 0 : 1) : 0;
-      const key = [famUses, tplUses, miscPen, lessonUses];
+      const key = [tplUses, famUses, miscPen, lessonUses];
       if (!bestKey) {
         best = t;
         bestKey = key;
@@ -541,7 +542,8 @@
 
     function recordPick(tpl, q) {
       const fam = (q && q.family) || getTemplateFamily(tpl);
-      if (fam) usedFamilies[fam] = (usedFamilies[fam] || 0) + 1;
+      const famLvlKey = fam ? (fam + '::' + Number((q && q.level) || tpl.level || 1)) : '';
+      if (famLvlKey) usedFamilies[famLvlKey] = (usedFamilies[famLvlKey] || 0) + 1;
       usedTemplateIds[tpl.id] = (usedTemplateIds[tpl.id] || 0) + 1;
       const lid = (q && q.lessonId) || getTemplatePrimaryLesson(tpl, unitLessonMap);
       if (lid) usedLessons[lid] = (usedLessons[lid] || 0) + 1;

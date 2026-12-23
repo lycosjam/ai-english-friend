@@ -802,7 +802,7 @@
     function getLevelAvailCount(stats, lvl) {
       const row = stats && stats.byLevel && stats.byLevel[lvl];
       if (!row) return 0;
-      return Number(row.families != null ? row.families : row.total) || 0;
+      return Number(row.total) || 0;
     }
 
     function formatPoolMiniText(stats) {
@@ -812,14 +812,14 @@
         const c = getLevelAvailCount(stats, lv);
         if (c > 0) parts.push(tags[lv] + c);
       });
-      const tot = Number(stats && (stats.families != null ? stats.families : stats.total)) || 0;
-      if (tot === 0) return '0유형';
-      return tot + '유형' + (parts.length ? (' · ' + parts.join(' ')) : '');
+      const tot = Number(stats && stats.total) || 0;
+      if (tot === 0) return '0종';
+      return tot + '종' + (parts.length ? (' · ' + parts.join(' ')) : '');
     }
 
     const activeLessonMap = buildCleanUnitLessonMap(d.unitIds, d.unitLessonMap);
     const activePoolStats = readPoolStatsSafe(d.unitIds, activeLessonMap);
-    const activeTotalAvail = Number(activePoolStats.families != null ? activePoolStats.families : activePoolStats.total) || 0;
+    const activeTotalAvail = Number(activePoolStats && activePoolStats.total) || 0;
     const selectedLessonsTotal = (d.unitIds || []).reduce(function (sum, uid) {
       const arr = d.unitLessonMap && Array.isArray(d.unitLessonMap[uid]) ? d.unitLessonMap[uid] : [];
       return sum + arr.length;
@@ -827,18 +827,18 @@
 
     const lessonsSectionHTML = !selectedUnitObjs.length ? '' : (
       '<div class="sb-step-box">' +
-      '<div class="sb-step-cap"><span>4. 차시(회차) 선택</span><span>차시별 보유 유형 수 (기·유·응·심)</span></div>' +
+      '<div class="sb-step-cap"><span>4. 차시(회차) 선택</span><span>차시별 보유 문항 수 (기·유·응·심)</span></div>' +
       selectedUnitObjs.map(function (u) {
         const lessons = Array.isArray(u.lessons) ? u.lessons : [];
         if (!lessons.length) return '';
         const picked = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id] : [];
         const isAll = picked.length === 0;
         const unitFullStats = readPoolStatsSafe([u.id], null);
-        const unitFullAvail = Number(unitFullStats.families != null ? unitFullStats.families : unitFullStats.total) || 0;
+        const unitFullAvail = Number(unitFullStats && unitFullStats.total) || 0;
         return (
           '<div class="sb-lesson-group">' +
           '<div class="sb-lesson-hd">' +
-          '<span>' + esc(u.semester + ' · ' + u.shortTitle) + ' <small class="tnum" style="color:var(--ink-500);font-weight:700;">(' + unitFullAvail + '유형)</small></span>' +
+          '<span>' + esc(u.semester + ' · ' + u.shortTitle) + ' <small class="tnum" style="color:var(--ink-500);font-weight:700;">(' + unitFullAvail + '종)</small></span>' +
           '<button type="button" class="mb-chip' + (isAll ? ' is-selected' : '') + '" data-lesson-all="' + esc(u.id) + '" style="min-height:28px;padding:0 9px;font-size:11.5px;">전체 차시</button>' +
           '</div>' +
           '<div class="sb-chip-wrap">' +
@@ -883,7 +883,7 @@
         '<span class="set-lvl-dot" style="background:' + lv.color + ';"></span>' +
         '<span class="set-lvl-name">Lv.' + lv.id + ' ' + esc(lv.name) + '</span>' +
         '</div>' +
-        '<div class="set-lvl-avail tnum' + (isOver ? ' is-over' : '') + '">' + (isOver ? ('보유 ' + avail + ' · 중복예상') : ('보유 ' + avail + '유형')) + '</div>' +
+        '<div class="set-lvl-avail tnum' + (isOver ? ' is-over' : '') + '">' + (isOver ? ('보유 ' + avail + ' · 중복예상') : ('보유 ' + avail + '종')) + '</div>' +
         '<div class="mb-stepper is-compact">' +
         '<button type="button" class="mb-step-btn" data-unit-lvl="' + lv.id + ':-1">−</button>' +
         '<span class="mb-step-val tnum">' + cnt + '</span>' +
@@ -896,7 +896,7 @@
     const unitBodyHTML = d.openPanel !== 'unit' ? '' : (
       '<div class="sb-acc-body">' +
       '<div class="sb-row-between">' +
-      '<span class="sb-label">단원 문항 수 <small class="tnum" style="color:var(--ink-500);font-weight:700;">(선택 범위 보유 ' + activeTotalAvail + '유형)</small></span>' +
+      '<span class="sb-label">단원 문항 수 <small class="tnum" style="color:var(--ink-500);font-weight:700;">(선택 범위 보유 ' + activeTotalAvail + '종)</small></span>' +
       '<div class="mb-stepper">' +
       '<button type="button" class="mb-step-btn" data-step="unit:-2">−</button>' +
       '<span class="mb-step-val tnum">' + d.unitCount + '</span>' +
@@ -1183,7 +1183,7 @@
         d.unitCount = sum;
         d.recipeId = 'custom';
         persistDrafts();
-        if (UI.showToast) UI.showToast('선택 범위의 보유 유형 수(' + sum + '문항)에 맞춰 조정했습니다.');
+        if (UI.showToast) UI.showToast('선택 범위의 보유 문항 수(' + sum + '문항)에 맞춰 조정했습니다.');
         ctx.rerender();
       });
     }
