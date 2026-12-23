@@ -332,7 +332,7 @@
     },
     {
       id: 'u21_2_v4_cut_shape_sides_sum',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l2', '2-1-u2-l7'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 4,
       family: 'f_shape_cut',
       patternType: 'cross-inference',

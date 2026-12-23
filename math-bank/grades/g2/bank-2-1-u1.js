@@ -166,7 +166,7 @@
       family: 'f_hundreds_nl',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const startH = rng.int(1, 5);
+        const startH = rng.int(1, 4);
         const hidePos = rng.int(1, 4);
         const ticks = [];
         for (let i = 0; i < 6; i++) {
@@ -259,6 +259,7 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
           sourceTag: '교과서 개념',
           prompt: '세 자리 수 <b>' + num + '</b>' + ko.j(num, '을/를') + ' 바르게 읽은 것을 고르세요.',
+          speechText: '화면에 보이는 세 자리 수를 바르게 읽은 것을 고르세요.',
           visual: { type: 'formula-card', html: '<span style="font-size:20px;font-weight:900;">' + num + '</span>' },
           inputType: 'choice',
           choices: uniqueChoices(rng, word, [wrong1, wrong3, read3D(h * 100 + ((t + 1) % 10) * 10 + o), wrong2]),
@@ -569,11 +570,11 @@
           visual: {
             type: 'near-hundred-bar',
             minVal: 0,
-            maxVal: 1000,
+            maxVal: 900,
             step: 100,
             targetVal: sc.target,
             pinLabel: '▼',
-            labels: [0, sc.a, sc.b, 1000],
+            labels: [0, sc.a, sc.b, 900],
             caption: '두 수 ' + sc.a + '과 ' + sc.b + ' 중 어디에 더 가까울까요?'
           },
           inputType: 'choice',

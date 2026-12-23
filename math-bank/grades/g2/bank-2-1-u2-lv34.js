@@ -21,7 +21,7 @@
     /* ======================== LV.3 응용 (9종) ======================== */
     {
       id: 'u21_2_lv3_shape_split_cut',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l2', '2-1-u2-l7'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 3,
       family: 'f_shape_cut',
       layoutWidth: 'full',
@@ -30,8 +30,8 @@
           { fp: 'qdiag', lid: '2-1-u2-l2', pattern: 'quad-diag', base: '사각형', ans: '삼각형 2개', exp: '사각형의 마주 보는 꼭짓점을 이어 자르면 변이 3개인 삼각형 2개가 됩니다.' },
           { fp: 'qmid', lid: '2-1-u2-l2', pattern: 'quad-mid', base: '사각형', ans: '사각형 2개', exp: '사각형의 마주 보는 변을 가로질러 자르면 사각형 2개가 됩니다.' },
           { fp: 'qtq', lid: '2-1-u2-l2', pattern: 'quad-tri-quad', base: '사각형', ans: '삼각형 1, 사각형 1', exp: '한 꼭짓점에서 반대쪽 변으로 자르면 삼각형 1개와 사각형 1개가 됩니다.' },
-          { fp: 'tvtx', lid: '2-1-u2-l1', pattern: 'tri-vertex', base: '삼각형', ans: '삼각형 2개', exp: '삼각형의 한 꼭짓점에서 마주 보는 변으로 자르면 삼각형 2개가 됩니다.' },
-          { fp: 'tmid', lid: '2-1-u2-l1', pattern: 'tri-mid', base: '삼각형', ans: '삼각형 1, 사각형 1', exp: '삼각형의 두 변을 가로질러 자르면 위쪽은 삼각형 1개, 아래쪽은 사각형 1개가 됩니다.' }
+          { fp: 'tvtx', lid: '2-1-u2-l2', pattern: 'tri-vertex', base: '삼각형', ans: '삼각형 2개', exp: '삼각형의 한 꼭짓점에서 마주 보는 변으로 자르면 삼각형 2개가 됩니다.' },
+          { fp: 'tmid', lid: '2-1-u2-l2', pattern: 'tri-mid', base: '삼각형', ans: '삼각형 1, 사각형 1', exp: '삼각형의 두 변을 가로질러 자르면 위쪽은 삼각형 1개, 아래쪽은 사각형 1개가 됩니다.' }
         ];
         const lFilter = ctx && ctx.lessonId;
         const pool = lFilter ? cases.filter(function (c) { return c.lid === lFilter; }) : cases;
@@ -54,7 +54,7 @@
     },
     {
       id: 'u21_2_lv3_sticks_needed',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l2', '2-1-u2-l7'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 3,
       family: 'f_sticks_poly',
       layoutWidth: 'half',
@@ -468,7 +468,7 @@
     },
     {
       id: 'u21_2_lv4_guess_shape_mix',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l2', '2-1-u2-l7'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 4,
       family: 'f_poly_equation',
       layoutWidth: 'full',

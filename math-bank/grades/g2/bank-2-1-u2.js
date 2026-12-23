@@ -124,7 +124,7 @@
       family: 'f_parts_basic',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
-        const isTri = rng.bool();
+        const isTri = (ctx && ctx.lessonId === '2-1-u2-l1') ? true : ((ctx && ctx.lessonId === '2-1-u2-l2') ? false : rng.bool());
         const name = isTri ? '삼각형' : '사각형';
         const cnt = isTri ? 3 : 4;
         const kind = isTri ? rng.pick(['triangle', 'triangle-tilt']) : rng.pick(['quad', 'quad-tilt']);
@@ -176,7 +176,7 @@
     },
     {
       id: 'u21_2_lv1_everyday_shape',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l2', '2-1-u2-l3'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l3', '2-1-u2-l7'],
       level: 1,
       family: 'f_everyday_shape',
       layoutWidth: 'half',
@@ -375,7 +375,7 @@
     /* ======================== LV.2 핵심 유형 (14종) ======================== */
     {
       id: 'u21_2_lv2_poly_parts_calc',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l2', '2-1-u2-l7'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 2,
       family: 'f_parts_calc',
       layoutWidth: 'half',
@@ -685,7 +685,7 @@
     },
     {
       id: 'u21_2_lv2_shape_riddle',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l2', '2-1-u2-l3'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l3', '2-1-u2-l7'],
       level: 2,
       family: 'f_shape_riddle',
       layoutWidth: 'half',
@@ -705,7 +705,7 @@
           prompt: '다음 설명에 알맞은 도형의 이름을 고르세요.',
           visual: { type: 'clue-box', title: '도형 수수께끼', clues: sc.clues },
           inputType: 'choice',
-          choices: uniqueChoices(rng, sc.ans, ['삼각형', '사각형', '원', '쌓기나무']),
+          choices: uniqueChoices(rng, sc.ans, ['삼각형', '사각형', '원', '열린 도형']),
           answer: sc.ans,
           answerDisplay: sc.ans,
           hints: ['삼각형(변3·꼭짓점3), 사각형(변4·꼭짓점4), 원(변0·꼭짓점0)을 떠올려 보세요.', '정답은 ' + sc.ans + '이에요.'],

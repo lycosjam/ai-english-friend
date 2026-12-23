@@ -1,8 +1,8 @@
 # MATH_BANK_MAP.md — 초등 1~3학년 통합 수학 문제은행 · 학습지 허브 지도 (멀티 가족 지원)
 
-> **최종 동기화 기준:** 2026-12-21
-> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v51`
-> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20261222a` (`print.css`, `engine.js` — A4 학습지 스마트 반폭 2단 기본화)
+> **최종 동기화 기준:** 2026-12-23
+> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v78`
+> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20261223aa` (`grade-loader.js` — 2학년 감사 0 FAIL 수정 · 도판 플러그인 6종 · `math-world` 동기화)
 >
 > **AI/에이전트 필독:** 코드 수정·기능 추가 시 전체 폴더를 스캔하지 말고 **이 문서만 먼저 읽은 뒤**, 작업에 직접 필요한 1~2개 파일만 열어 수정하세요. `grades/**` 내부 문제 파일은 문항 내용 수정 요청이 아닌 한 열지 마세요.
 > 대형 파일(`js/core/drill-principle.js` 2,189L, `js/data/state.js` 2,104L, `js/core/engine.js` 1,548L, `qa-gallery.html` 1,511L, `js/ui/tab-inapp.js` 1,389L, `js/core/visuals.js` 1,307L)은 전체 읽기 대신 검색·범위 조회를 우선하세요.
@@ -38,7 +38,7 @@
 | 경로 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :--- | :---: |
 | `index.html` | HTML | 모바일 5탭 셸, `#app-root`, `#print-root`, `#modal-root`, 공용 코어 로드 | 운영 중 |
-| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v51'`) | 운영 중 |
+| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v78'`) | 운영 중 |
 | `manifest.webmanifest` | JSON | PWA 웹앱 매니페스트 | 운영 중 |
 | `firestore.rules` | Rules | 멀티 가족(`/families/{familyId}`) 격리 Firestore 보안 규칙 | 운영 중 |
 | `qa-gallery.html` | HTML | 도판·문항 QA 검수 갤러리 (1,511L, 대형 파일 주의) | 운영 중 |
@@ -48,26 +48,32 @@
 | `.antigravityignore` | Config | 대용량 문제 데이터·도판·형제 앱 제외 규칙 | 운영 중 |
 | `grades/manifest.json` | JSON | 학년별 스크립트 동적 로드 매니페스트 (1·2학년 `ready: true`, 3학년 `ready: false`) | 운영 중 |
 
-### 2.2 공용 코어 (`js/core/`, 17개)
+### 2.2 공용 코어 (`js/core/`, 23개)
 | 경로 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :--- | :---: |
 | `js/core/korean.js` | IIFE | 한국어 수 읽기(한자어·고유어·서수) & 조사 자동 보정 엔진 | 공용 |
 | `js/core/sound.js` | IIFE | Web Audio API 합성 효과음 + 콘페티 | 공용 |
 | `js/core/prng.js` | IIFE | 시드(Seed) 기반 의사난수 생성기 (Mulberry32) | 공용 |
 | `js/core/speech.js` | IIFE | **통합 TTS 총괄 엔진** (Gemini Live 단일 WebSocket · IndexedDB 캐시(400개 LRU·구 `v1` 자동정리) · 한·영/수학/분수/나머지 정규화 · 영어 빈칸 무음 휴지 · 기기 폴백) | 공용 |
-| `js/core/curriculum.js` | IIFE | 1~3학년 통합 단원 레지스트리 (`registerUnit`, `registerUnits`, `getUnitsByGrade`) | 공용 |
+| `js/core/curriculum.js` | IIFE | 1~3학년 통합 단원 레지스트리 & 5단계 학습 프리셋(`STAGE_PROFILES`)·난이도 배분 유틸 | 공용 |
 | `js/core/bank-helpers.js` | IIFE | 초등 1·2학년 변형·오개념 문제은행 공통 헬퍼 | 공용 |
 | `js/core/visual-objects.js` | IIFE | 초등 1~2학년 사물 에셋 70종 카탈로그 (`../stickers/*.webp` 읽기 전용 연동 + SVG 폴백) | 공용 |
 | `js/core/visuals.js` | IIFE | 인앱 & A4 컬러 인쇄 공용 벡터 SVG 도판 렌더러 (`vertical-steps`·`long-division`·`c1` 동전 포함, 대형 파일 주의) | 공용 |
 | `js/core/visuals-var.js` | IIFE | 변형·오개념·응용심화 확장 SVG 도판 14종 | 공용 |
+| `js/core/visuals-measure.js` | IIFE | 길이·측정 확장 도판 플러그인 1종 (`string-compare`) | 공용 |
+| `js/core/visuals-place.js` | IIFE | 수·자릿값 확장 도판 플러그인 5종 (`base10-color-sheet`, `number-grid-chart`, `place-cards-overlap`, `near-hundred-bar`, `ineq-card-slots`) | 공용 |
+| `js/core/visuals-shape.js` | IIFE | 도형·칠교·쌓기나무 확장 도판 플러그인 4종 (`shape-draw-pad`, `shape-split-cut`, `tangram-combo`, `cube-labeled-pos`) | 공용 |
+| `js/core/visuals-calc.js` | IIFE | 덧셈·뺄셈 전략·세 수·오류 고치기 확장 도판 플러그인 3종 (`calc-strategy-box`, `three-step-bridge`, `calc-error-fix`) | 공용 |
+| `js/core/visuals-classify.js` | IIFE | 분류하기·세기 표·조각보 확장 도판 플러그인 4종 (`classify-boxes`, `classify-tagged-cards`, `tally-table`, `jogakbo-patch`) | 공용 |
+| `js/core/visuals-mul.js` | IIFE | 곱셈·곱셈구구·묶어 세기 확장 도판 플러그인 6종 (`mul-grid-array`, `mul-unequal-groups`, `mul-bar-ratio`, `mul-block-shape`, `mul-circle-pattern`, `mul-score-target`) | 공용 |
 | `js/core/visuals-drill.js` | IIFE | 원리·전략 연산 드릴 전용 SVG 도판 11종 | 공용 |
 | `js/core/problem-card.js` | IIFE | PDF·인앱풀기·산 던전 공용 문제 카드, `calc-steps`/`div-rem` + 신규 5종(`decimal`·`multi-slot`·`fraction`·`chip-pad`·`equation`) 검증, 자동 크기 맞춤 | 공용 |
 | `js/core/drill-bank.js` | IIFE | 1·2·3학년 순수 연산 드릴 생성기 (총 55종: 1학년 13 · 2학년 20 · 3학년 22 / `calc-steps`는 세로 나눗셈 4종 + 두×두만 적용) | 공용 |
 | `js/core/scratchpad.js` | IIFE | `perfect-freehand` 기반 전체 패인 반투명 수학 연습장 오버레이 + 상단 도킹 1줄 툴바(`🔊` 다시 듣기 포함, `css/scratchpad.css`, 손가락/펜·모눈·획 지우개) | 공용 |
 | `vendor/perfect-freehand.js` | IIFE | `perfect-freehand@1.2.3` 로컬 오프라인 번들 (MIT, 5KB) | 공용 |
 | `js/core/drill-principle.js` | IIFE | 1·2·3학년 원리·전략 연산 드릴 생성기 (2,189L, 대형 파일 주의) | 운영 중 |
-| `js/core/engine.js` | IIFE | 1~3학년 단원/변형/오개념 조합·다중 단원/차시 필터 엔진 (1,548L, 대형 파일 주의) | 공용 |
-| `js/core/pdf-sheet.js` | IIFE | 연산+단원+오답 통합 A4 컬러 학습지 + 정답표 조판 엔진 (신규 `inputType` 5종 인쇄 빈칸 지원) | 운영 중 |
+| `js/core/engine.js` | IIFE | 1~3학년 단원/변형/오개념 조합·`paperOnly` 판별·패밀리 중복 방지·도판 패킹 엔진 (대형 파일 주의) | 공용 |
+| `js/core/pdf-sheet.js` | IIFE | 연산+단원+오답 통합 A4 컬러 학습지 + 정답표 조판 엔진 (`inputType` 5종·차시 인라인 개념카드·`paper-match` 지원) | 운영 중 |
 | `js/core/grade-loader.js` | IIFE | `grades/manifest.json` 기반 학년별 스크립트 동적 지연 로더 | 공용 |
 | `js/core/interop-api.js` | IIFE | 외부 웹앱(`math-world` 등) 아이별 통합 브리지 API | 공용 |
 
@@ -100,7 +106,7 @@
 
 ### 2.6 학년별 문제 데이터 (`grades/`)
 * **`grades/g1/`**: `visuals-g1.js`, `bank-1-1-u1~u5.js`, `bank-1-1-u2-fix.js`, `bank-1-2-u1~u6.js`, `variants/` (22개)
-* **`grades/g2/`**: `curriculum-g2.js`, `bank-2-1-u1~u6.js`, `bank-2-2-u1~u6.js`, `variants/` (24개) — `2-1` (6단원 43차시 327종: u1 7/56, u2 7/49, u3 10/58, u4 7/56, u5 5/53, u6 7/55) · `2-2` (6단원 45차시 355종: u1 7/69, u2 10/54, u3 7/57, u4 8/60, u5 6/56, u6 7/59) · 총 682종
+* **`grades/g2/`**: `curriculum-g2.js`, `bank-2-1-u1~u6.js` + `bank-2-1-u1~u6-lv34.js`, `bank-2-2-u1~u2.js` + `bank-2-2-u1~u2-lv34.js`, `bank-2-2-u3~u6.js` (분리 대기), `variants/` (24개) — `2-1` (6단원 43차시 376종: u1 7/65, u2 7/60, u3 10/69, u4 7/62, u5 5/59, u6 7/61) · `2-2` (6단원 45차시 387종: u1 7/70, u2 10/85, u3 7/57, u4 8/60, u5 6/56, u6 7/59) · 총 763종
 * **`grades/g3/`**: 확장 대기 (`variants/.gitkeep`)
 
 ---

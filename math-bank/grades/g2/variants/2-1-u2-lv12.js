@@ -96,7 +96,7 @@
     },
     {
       id: 'u21_2_p1_match_everyday',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l2', '2-1-u2-l3'],
+      lessonIds: ['2-1-u2-l3', '2-1-u2-l7'],
       level: 1,
       family: 'f_everyday_shape',
       paperOnly: true,
@@ -129,7 +129,7 @@
         const ansText = picked.map(function (p) { return p.left + '-' + p.right; }).join(', ');
         return {
           fp: 'u21_2_p1_mev_' + leftList[0].slice(0, 4),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l1',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
           paperOnly: true,
           sourceTag: '익힘 원형 · PDF 선 잇기',
           prompt: '우리 주변의 물건과 닮은 도형 이름을 알맞게 <b>선으로 이어 보세요</b>.',
@@ -215,11 +215,9 @@
             items: [{ label: '기울어진 도형', kind: kind, color: isTri ? '#6366F1' : '#10B981', showParts: true }]
           },
           inputType: 'choice',
-          choices: H.buildConceptChoices(rng, ans, [
-            name + ' 아님 · 기울어짐',
-            (isTri ? '사각형' : '삼각형') + ' · 뾰족함',
-            '원 · 둥근 모양임'
-          ]),
+          choices: H.buildConceptChoices(rng, ans, isTri
+            ? ['삼각형 아님 · 기울어짐', '삼각형 아님 · 변이 길쭉함', '삼각형 아님 · 거꾸로 놓임']
+            : ['사각형 아님 · 기울어짐', '삼각형 · 뾰족함', '사각형 아님 · 거꾸로 놓임']),
           answer: ans,
           answerDisplay: ans,
           hints: ['도형을 옆으로 돌리거나 길쭉하게 그려도 변과 꼭짓점 수는 바뀌지 않아요.', '곧은 선 ' + cnt + '개로 둘러싸여 있으므로 ' + name + '이에요.'],
@@ -371,7 +369,7 @@
     },
     {
       id: 'u21_2_p2_draw_two_shapes',
-      lessonIds: ['2-1-u2-l1', '2-1-u2-l2'],
+      lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
       level: 2,
       family: 'f_geoboard_complete',
       paperOnly: true,
