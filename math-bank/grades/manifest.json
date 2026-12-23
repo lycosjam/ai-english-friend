@@ -11,6 +11,7 @@
       "scripts": [
         "js/core/visuals-measure.js",
         "js/core/visuals-place.js",
+        "js/core/visuals-shape.js",
         "grades/g1/visuals-g1.js",
         "grades/g1/bank-1-1-u1.js",
         "grades/g1/bank-1-1-u2.js",
@@ -58,10 +59,12 @@
       "scripts": [
         "js/core/visuals-measure.js",
         "js/core/visuals-place.js",
+        "js/core/visuals-shape.js",
         "grades/g2/curriculum-g2.js",
         "grades/g2/bank-2-1-u1.js",
         "grades/g2/bank-2-1-u1-lv34.js",
         "grades/g2/bank-2-1-u2.js",
+        "grades/g2/bank-2-1-u2-lv34.js",
         "grades/g2/bank-2-1-u3.js",
         "grades/g2/bank-2-1-u4.js",
         "grades/g2/bank-2-1-u4-lv34.js",
