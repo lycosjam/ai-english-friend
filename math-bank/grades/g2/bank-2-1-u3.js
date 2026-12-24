@@ -1,5 +1,5 @@
 /* =========================================================
-   grades/g2/bank-2-1-u3.js · 2학년 1학기 3단원 [덧셈과 뺄셈] 정석 Lv.1~2 (26종)
+   grades/g2/bank-2-1-u3.js · 2학년 1학기 3단원 [덧셈과 뺄셈] 정석 Lv.1~2 (31종)
    - 2022 개정 2-1 교과서(60~89쪽) & 수학익힘(33~52쪽) 10개 전 차시 원형 구성
    - 구조화 분리: 정석 Lv.3~4는 bank-2-1-u3-lv34.js, 변형·오개념·PDF전용은 variants/2-1-u3-*.js
    - 선행 금지: 세 자리±세 자리, 100−두 자리, 음수 결과, 곱셈·나눗셈 기호 절대 금지
@@ -26,7 +26,7 @@
   }
 
   const templates = [
-    /* ======================== LV.1 기본·개념 (11종) ======================== */
+    /* ======================== LV.1 기본·개념 (14종) ======================== */
     {
       id: 'u21_3_lv1_add_2d1d_carry',
       lessonIds: ['2-1-u3-l1'],
@@ -41,15 +41,18 @@
         const a = a10 * 10 + a1;
         const ans = a + b;
         if (ans >= 100) return null;
-        const useVertical = rng.bool();
+        const style = rng.pick(['v', 'h21', 'h12']);
+        const exprHtml = style === 'h12'
+          ? ('<b>' + b + ' + ' + a + ' =</b> <span class="inline-blank"></span>')
+          : ('<b>' + a + ' + ' + b + ' =</b> <span class="inline-blank"></span>');
         return {
-          fp: 'u21_3_a21_' + a + '_' + b + '_' + (useVertical ? 'v' : 'h'),
+          fp: 'u21_3_a21_' + a + '_' + b + '_' + style,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
           sourceTag: '교과서 개념',
-          prompt: useVertical ? '자리를 맞추어 세로셈을 계산해 보세요.' : '받아올림에 주의하여 덧셈을 계산해 보세요.',
-          visual: useVertical
+          prompt: style === 'v' ? '자리를 맞추어 세로셈을 계산해 보세요.' : '받아올림에 주의하여 덧셈을 계산해 보세요.',
+          visual: style === 'v'
             ? { type: 'vertical-calc', op: '+', a: a, b: b }
-            : { type: 'formula-card', html: '<b>' + a + ' + ' + b + ' =</b> <span class="inline-blank"></span>' },
+            : { type: 'formula-card', html: exprHtml },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
@@ -58,7 +61,7 @@
             '십의 자리는 ' + a10 + ' + 1 = ' + (a10 + 1) + '이므로 답은 ' + ans + '이에요.'
           ],
           explanation: '일의 자리 ' + a1 + ' + ' + b + ' = ' + (a1 + b) + '(1 올림), 십의 자리 ' + a10 + ' + 1 = ' + (a10 + 1) + '이므로 ' + ans + '입니다.',
-          parentTip: '한 자리 수를 일의 자리 아래에 바르게 맞추고 받아올림 1을 십의 자리에 더하게 해 주세요.'
+          parentTip: '한 자리 수가 앞에 나와도(예: 8+39) 일의 자리끼리 먼저 더해 받아올림하도록 지도해 주세요.'
         };
       }
     },
@@ -81,7 +84,7 @@
           fp: 'u21_3_a21sp_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
           sourceTag: '교과서 원리 · 10 만들어 더하기',
-          prompt: '<b>' + a + ' + ' + b + '</b>을 10을 만들어 계산하려고 합니다. 그림의 <b>㉠, ㉡</b>에 알맞은 수를 써넣으세요.',
+          prompt: '<b>' + a + ' + ' + b + '</b>' + ko.j(b, '을/를') + ' 10을 만들어 계산하려고 합니다. 그림의 <b>㉠, ㉡</b>에 알맞은 수를 써넣으세요.',
           visual: {
             type: 'calc-strategy-box',
             mode: 'split10',
@@ -102,17 +105,17 @@
           answer: [String(rem), String(ans)],
           answerDisplay: '㉠ ' + rem + ', ㉡ ' + ans,
           hints: [
-            b + '을 ' + need + '과 ㉠으로 가르면 ㉠ = ' + b + ' − ' + need + ' = ' + rem + '이에요.',
+            ko.w(b, '을/를') + ' ' + ko.w(need, '과/와') + ' ㉠으로 가르면 ㉠ = ' + b + ' − ' + need + ' = ' + rem + '이에요.',
             next10 + ' + ' + rem + ' = ' + ans + '이므로 ㉡ = ' + ans + '이에요.'
           ],
-          explanation: b + '을 ' + need + '과 ' + rem + '으로 가른 뒤 ' + a + ' + ' + need + ' = ' + next10 + ', ' + next10 + ' + ' + rem + ' = ' + ans + '입니다.',
+          explanation: ko.w(b, '을/를') + ' ' + ko.w(need, '과/와') + ' ' + rem + '으로 가른 뒤 ' + a + ' + ' + need + ' = ' + next10 + ', ' + next10 + ' + ' + rem + ' = ' + ans + '입니다.',
           parentTip: '교과서 64~65쪽 원리입니다. 먼저 몇십을 만들고 남은 수를 더하는 암산 전략을 익혀 주세요.'
         };
       }
     },
     {
       id: 'u21_3_lv1_add_2d2d_carry',
-      lessonIds: ['2-1-u3-l2'],
+      lessonIds: ['2-1-u3-l2', '2-1-u3-l10'],
       level: 1,
       family: 'f_add_2d2d',
       drillEligible: true,
@@ -148,7 +151,7 @@
     },
     {
       id: 'u21_3_lv1_add_over100',
-      lessonIds: ['2-1-u3-l3'],
+      lessonIds: ['2-1-u3-l3', '2-1-u3-l10'],
       level: 1,
       family: 'f_add_over100',
       drillEligible: true,
@@ -173,7 +176,7 @@
           answerDisplay: String(ans),
           hints: [
             '일의 자리: ' + a1 + ' + ' + b1 + ' = ' + (a1 + b1) + (hasCarry1 ? ' (십의 자리로 1 올림)' : ''),
-            '십의 자리 합이 10을 넘으면 백의 자리에 1을 써서 ' + ans + '이 돼요.'
+            '십의 자리 합이 10을 넘으면 백의 자리에 1을 써서 ' + ko.w(ans, '이/가') + ' 돼요.'
           ],
           explanation: a + ' + ' + b + ' = ' + ans + '입니다.',
           parentTip: '교과서 70~71쪽처럼 십의 자리 합이 10 이상이면 백의 자리가 생겨 세 자리 수가 됨을 확인해 주세요.'
@@ -206,7 +209,7 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '일의 자리 ' + a1 + '에서 ' + b + '을 뺄 수 없어 십의 자리에서 10을 받아내림해요.',
+            '일의 자리 ' + a1 + '에서 ' + ko.w(b, '을/를') + ' 뺄 수 없어 십의 자리에서 10을 받아내림해요.',
             (10 + a1) + ' − ' + b + ' = ' + (10 + a1 - b) + ', 십의 자리는 ' + (a10 - 1) + '이므로 ' + ans + '이에요.'
           ],
           explanation: '십의 자리에서 10을 받아내림하여 계산하면 ' + a + ' − ' + b + ' = ' + ans + '입니다.',
@@ -232,7 +235,7 @@
           fp: 'u21_3_s21sp_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
           sourceTag: '교과서 원리 · 갈라 빼기',
-          prompt: '<b>' + a + ' − ' + b + '</b>을 몇십을 먼저 만들어 계산하려고 합니다. 그림의 <b>㉠, ㉡</b>에 알맞은 수를 써넣으세요.',
+          prompt: '<b>' + a + ' − ' + b + '</b>' + ko.j(b, '을/를') + ' 몇십을 먼저 만들어 계산하려고 합니다. 그림의 <b>㉠, ㉡</b>에 알맞은 수를 써넣으세요.',
           visual: {
             type: 'calc-strategy-box',
             mode: 'split10',
@@ -253,17 +256,17 @@
           answer: [String(rem), String(ans)],
           answerDisplay: '㉠ ' + rem + ', ㉡ ' + ans,
           hints: [
-            b + '을 ' + a1 + '과 ㉠으로 가르면 ㉠ = ' + b + ' − ' + a1 + ' = ' + rem + '이에요.',
-            round10 + '에서 ' + rem + '을 더 빼면 ㉡ = ' + ans + '이에요.'
+            ko.w(b, '을/를') + ' ' + ko.w(a1, '과/와') + ' ㉠으로 가르면 ㉠ = ' + b + ' − ' + a1 + ' = ' + rem + '이에요.',
+            round10 + '에서 ' + ko.w(rem, '을/를') + ' 더 빼면 ㉡ = ' + ans + '이에요.'
           ],
-          explanation: b + '을 ' + a1 + '과 ' + rem + '으로 갈라 ' + a + ' − ' + a1 + ' = ' + round10 + ', ' + round10 + ' − ' + rem + ' = ' + ans + '입니다.',
+          explanation: ko.w(b, '을/를') + ' ' + ko.w(a1, '과/와') + ' ' + rem + '으로 갈라 ' + a + ' − ' + a1 + ' = ' + round10 + ', ' + round10 + ' − ' + rem + ' = ' + ans + '입니다.',
           parentTip: '교과서 72~73쪽 원리입니다. 일의 자리를 먼저 덜어 몇십을 만든 뒤 나머지를 빼는 전략입니다.'
         };
       }
     },
     {
       id: 'u21_3_lv1_sub_tens_round',
-      lessonIds: ['2-1-u3-l5'],
+      lessonIds: ['2-1-u3-l5', '2-1-u3-l10'],
       level: 1,
       family: 'f_sub_tens',
       drillEligible: true,
@@ -288,7 +291,7 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '십의 자리 ' + a10 + '에서 10을 받아내려 10 − ' + b1 + ' = ' + (10 - b1) + '을 먼저 구해요.',
+            '십의 자리 ' + a10 + '에서 10을 받아내려 10 − ' + b1 + ' = ' + ko.w(10 - b1, '을/를') + ' 먼저 구해요.',
             '십의 자리는 ' + (a10 - 1) + ' − ' + b10 + ' = ' + (a10 - 1 - b10) + '이므로 ' + ans + '이에요.'
           ],
           explanation: a + ' − ' + (b10 * 10) + ' = ' + (a - b10 * 10) + ', ' + (a - b10 * 10) + ' − ' + b1 + ' = ' + ans + '입니다.',
@@ -298,7 +301,7 @@
     },
     {
       id: 'u21_3_lv1_sub_2d2d_borrow',
-      lessonIds: ['2-1-u3-l6'],
+      lessonIds: ['2-1-u3-l6', '2-1-u3-l10'],
       level: 1,
       family: 'f_sub_2d2d',
       drillEligible: true,
@@ -314,18 +317,51 @@
         return {
           fp: 'u21_3_sb22_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
-          sourceTag: '교과서 개념',
+          sourceTag: '교과서 개념 · 세로셈',
           prompt: '받아내림에 주의하여 세로셈을 계산해 보세요.',
           visual: { type: 'vertical-calc', op: '−', a: a, b: b },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '일의 자리 ' + a1 + '에서 ' + b1 + '을 뺄 수 없으므로 십의 자리에서 10을 받아내림해요.',
+            '일의 자리 ' + a1 + '에서 ' + ko.w(b1, '을/를') + ' 뺄 수 없으므로 십의 자리에서 10을 받아내림해요.',
             '일의 자리 ' + (10 + a1) + ' − ' + b1 + ' = ' + (10 + a1 - b1) + ', 십의 자리 ' + (a10 - 1) + ' − ' + b10 + ' = ' + (a10 - 1 - b10) + ' → ' + ans + '!'
           ],
           explanation: '십의 자리에서 10을 받아내림하면 ' + a + ' − ' + b + ' = ' + ans + '입니다.',
           parentTip: '십의 자리 숫자에 빗금을 긋고 1 작아진 수(' + (a10 - 1) + ')를 적어 두고 계산하게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv1_sub_2d2d_horiz',
+      lessonIds: ['2-1-u3-l6'],
+      level: 1,
+      family: 'f_sub_2d2d',
+      drillEligible: true,
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const a1 = rng.int(1, 6);
+        const b1 = rng.int(a1 + 1, 9);
+        const b10 = rng.int(1, 5);
+        const a10 = rng.int(b10 + 1, 9);
+        const a = a10 * 10 + a1;
+        const b = b10 * 10 + b1;
+        const ans = a - b;
+        return {
+          fp: 'u21_3_sb22h_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+          sourceTag: '교과서 79쪽 원형 · 가로셈',
+          prompt: '받아내림에 주의하여 가로셈 뺄셈을 계산해 보세요.',
+          visual: { type: 'formula-card', html: '<b>' + a + ' − ' + b + ' =</b> <span class="inline-blank"></span>' },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '세로셈으로 바꾸어 십의 자리에서 10을 받아내려 계산해 보세요.',
+            '일의 자리 ' + (10 + a1) + ' − ' + b1 + ' = ' + (10 + a1 - b1) + ', 십의 자리 ' + (a10 - 1) + ' − ' + b10 + ' = ' + (a10 - 1 - b10) + ' → ' + ans + '!'
+          ],
+          explanation: a + ' − ' + b + ' = ' + ans + '입니다.',
+          parentTip: '교과서 79쪽·익힘 44쪽 가로셈 원형입니다. 가로셈이 헷갈리면 빈 곳에 세로셈으로 적어 풀게 해 주세요.'
         };
       }
     },
@@ -373,11 +409,54 @@
           answer: [String(mid), String(fin)],
           answerDisplay: '① ' + mid + ', ② ' + fin,
           hints: [
-            '먼저 앞의 두 수 ' + a + ' ' + op1 + ' ' + b + ' = ' + mid + '을 구해요.',
-            '이어서 ' + mid + ' ' + op2 + ' ' + c + ' = ' + fin + '을 계산해요.'
+            '먼저 앞의 두 수 ' + a + ' ' + op1 + ' ' + b + ' = ' + ko.w(mid, '을/를') + ' 구해요.',
+            '이어서 ' + mid + ' ' + op2 + ' ' + c + ' = ' + ko.w(fin, '을/를') + ' 계산해요.'
           ],
           explanation: '① ' + a + ' ' + op1 + ' ' + b + ' = ' + mid + ', ② ' + mid + ' ' + op2 + ' ' + c + ' = ' + fin + '입니다.',
           parentTip: '교과서 80~81쪽 아치 도판 원형입니다. 중간 답(①)을 적고 이어서 계산하는 습관을 길러 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv1_three_horiz_basic',
+      lessonIds: ['2-1-u3-l7'],
+      level: 1,
+      family: 'f_three_basic',
+      drillEligible: true,
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const isAddFirst = rng.bool();
+        let a, b, c, mid, fin, op1, op2;
+        if (isAddFirst) {
+          a = rng.int(16, 39);
+          b = rng.int(13, 29);
+          mid = a + b;
+          c = rng.int(11, Math.min(28, mid - 6));
+          fin = mid - c;
+          op1 = '+'; op2 = '−';
+        } else {
+          a = rng.int(34, 68);
+          b = rng.int(14, 27);
+          mid = a - b;
+          c = rng.int(12, Math.min(29, 95 - mid));
+          fin = mid + c;
+          op1 = '−'; op2 = '+';
+        }
+        return {
+          fp: 'u21_3_3hb_' + op1 + '_' + a + '_' + b + '_' + c,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
+          sourceTag: '익힘 46쪽 2번 원형 · 세 수 가로셈',
+          prompt: '앞에서부터 차례대로 세 수의 계산을 해 보세요.',
+          visual: { type: 'formula-card', html: '<b>' + a + ' ' + op1 + ' ' + b + ' ' + op2 + ' ' + c + ' =</b> <span class="inline-blank"></span>' },
+          inputType: 'keypad',
+          answer: String(fin),
+          answerDisplay: String(fin),
+          hints: [
+            '먼저 앞의 두 수 ' + a + ' ' + op1 + ' ' + b + ' = ' + mid + '이에요.',
+            mid + ' ' + op2 + ' ' + c + ' = ' + fin + '이에요.'
+          ],
+          explanation: a + ' ' + op1 + ' ' + b + ' = ' + mid + ', ' + mid + ' ' + op2 + ' ' + c + ' = ' + fin + '입니다.',
+          parentTip: '익힘 46쪽 2번 원형입니다. 앞 두 수의 계산 결과를 위에 작게 적어 두고 이어서 계산하게 해 주세요.'
         };
       }
     },
@@ -419,6 +498,60 @@
           hints: ['나머지 부분은 전체에서 알고 있는 부분을 빼서 구해요.', whole + ' − ' + partA + ' = ' + partB + '이에요.'],
           explanation: '□ = ' + whole + ' − ' + partA + ' = ' + partB + '입니다.',
           parentTip: '띠 그림에서 전체가 맨 위에 있으므로 부분을 구할 때는 뺄셈을 합니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv1_rel_pick_add_sub',
+      lessonIds: ['2-1-u3-l8'],
+      level: 1,
+      family: 'f_rel_eq',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const a = rng.int(12, 36);
+        const b = rng.int(11, 32);
+        if (a === b) return null;
+        const c = a + b;
+        const fromAdd = rng.bool();
+        if (fromAdd) {
+          const ans = c + ' − ' + a + ' = ' + b;
+          return {
+            fp: 'u21_3_rpas_a_' + a + '_' + b,
+            lessonId: (ctx && ctx.lessonId) || '2-1-u3-l8',
+            sourceTag: '교과서 82쪽 원형 · 덧셈→뺄셈',
+            prompt: '덧셈식 <b>' + a + ' + ' + b + ' = ' + c + '</b>' + ko.j(c, '을/를') + ' 보고 만들 수 있는 바른 <b>뺄셈식</b>을 고르세요.',
+            visual: { type: 'tape-part-whole', wholeLabel: '전체 ' + c, partA: String(a), partB: String(b) },
+            inputType: 'choice',
+            choices: uniqueChoices(rng, ans, [
+              a + ' − ' + b + ' = ' + c,
+              b + ' − ' + a + ' = ' + c,
+              c + ' − ' + a + ' = ' + (b + 10)
+            ]),
+            answer: ans,
+            answerDisplay: ans,
+            hints: ['합 ' + ko.w(c, '이/가') + ' 뺄셈식의 맨 앞에 와야 해요.', c + ' − ' + a + ' = ' + b + '이에요.'],
+            explanation: '덧셈식의 합 ' + c + '에서 한 부분 ' + ko.w(a, '을/를') + ' 빼면 다른 부분 ' + ko.w(b, '이/가') + ' 되므로 ' + ans + '입니다.',
+            parentTip: '교과서 82쪽 1번 원형입니다. 덧셈식을 뺄셈식으로 바꾸는 첫 연습입니다.'
+          };
+        }
+        const ans = b + ' + ' + a + ' = ' + c;
+        return {
+          fp: 'u21_3_rpas_s_' + a + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l8',
+          sourceTag: '교과서 83쪽 원형 · 뺄셈→덧셈',
+          prompt: '뺄셈식 <b>' + c + ' − ' + a + ' = ' + b + '</b>' + ko.j(b, '을/를') + ' 보고 만들 수 있는 바른 <b>덧셈식</b>을 고르세요.',
+          visual: { type: 'tape-part-whole', wholeLabel: '전체 ' + c, partA: String(a), partB: String(b) },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            c + ' + ' + a + ' = ' + b,
+            c + ' + ' + b + ' = ' + a,
+            a + ' + ' + b + ' = ' + (c - 10)
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: ['두 부분(' + a + ', ' + b + ')을 더하면 처음 전체 수 ' + ko.w(c, '이/가') + ' 돼요.', b + ' + ' + a + ' = ' + c + '이에요.'],
+          explanation: '뺀 수 ' + ko.w(a, '과/와') + ' 남은 수 ' + ko.w(b, '을/를') + ' 더하면 처음 수 ' + ko.w(c, '이/가') + ' 되므로 ' + ans + '입니다.',
+          parentTip: '교과서 83쪽 2번 원형입니다. 뺄셈식에서 두 부분을 더해 전체가 됨을 확인해 주세요.'
         };
       }
     },
@@ -474,7 +607,7 @@
       }
     },
 
-    /* ======================== LV.2 핵심 유형 (15종) ======================== */
+    /* ======================== LV.2 핵심 유형 (17종) ======================== */
     {
       id: 'u21_3_lv2_add_2d1d_cmp',
       lessonIds: ['2-1-u3-l1'],
@@ -518,6 +651,40 @@
       }
     },
     {
+      id: 'u21_3_lv2_add_2d1d_word',
+      lessonIds: ['2-1-u3-l1'],
+      level: 2,
+      family: 'f_add_2d1d',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const a10 = rng.int(1, 6);
+        const a1 = rng.int(5, 9);
+        const b = rng.int(10 - a1, 9);
+        const a = a10 * 10 + a1;
+        const ans = a + b;
+        const sc = rng.pick([
+          { i1: '병뚜껑', i2: '종이 상자', tot: '재활용품', unit: '개' },
+          { i1: '빨간 구슬', i2: '파란 구슬', tot: '구슬', unit: '개' },
+          { i1: '동화책', i2: '그림책', tot: '책', unit: '권' }
+        ]);
+        return {
+          fp: 'u21_3_a21w_' + a + '_' + b + '_' + sc.i1.slice(0, 2),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
+          sourceTag: '익힘 35쪽 4번 원형 · 받아올림 문장제',
+          prompt: ko.w(name, '이/가') + ' <b>' + sc.i1 + ' ' + a + sc.unit + '</b>' + ko.j(sc.unit, '과/와') + ' <b>' + sc.i2 + ' ' + b + sc.unit + '</b>' + ko.j(sc.unit, '을/를') + ' 모았습니다. 모은 ' + ko.w(sc.tot, '은/는') + ' 모두 몇 ' + sc.unit + '인가요?',
+          visual: { type: 'info-table', headers: [sc.i1, sc.i2, '전체'], rows: [[a + sc.unit, b + sc.unit, '?']] },
+          inputType: 'keypad',
+          answerUnit: sc.unit,
+          answer: String(ans),
+          answerDisplay: ans + sc.unit,
+          hints: [a + ' + ' + ko.w(b, '을/를') + ' 계산할 때 일의 자리 받아올림에 주의하세요.', a + ' + ' + b + ' = ' + ans + sc.unit + '이에요.'],
+          explanation: a + ' + ' + b + ' = ' + ans + '(' + sc.unit + ')입니다.',
+          parentTip: '익힘 35쪽 4번(재활용품 병뚜껑+종이 상자) 원형입니다.'
+        };
+      }
+    },
+    {
       id: 'u21_3_lv2_add_compensate',
       lessonIds: ['2-1-u3-l2'],
       level: 2,
@@ -537,7 +704,7 @@
           fp: 'u21_3_acomp_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l2',
           sourceTag: '교과서 원리 · 주고받아 더하기',
-          prompt: '<b>' + a + '</b>을 <b>' + aNew + '</b>으로 바꾸어 덧셈을 계산하려고 합니다. <b>㉠, ㉡</b>에 알맞은 수를 써넣으세요.',
+          prompt: '<b>' + a + '</b>' + ko.j(a, '을/를') + ' <b>' + aNew + '</b>으로 바꾸어 덧셈을 계산하려고 합니다. <b>㉠, ㉡</b>에 알맞은 수를 써넣으세요.',
           visual: {
             type: 'calc-strategy-box',
             mode: 'compensate',
@@ -546,7 +713,7 @@
             a2: String(aNew), b2: '㉠',
             deltaA: '+' + gap, deltaB: '−' + gap,
             resultLabel: '㉡',
-            caption: a + '에 ' + gap + '을 더한 만큼 ' + b + '에서 ' + gap + '을 빼면 합이 같아요.'
+            caption: a + '에 ' + ko.w(gap, '을/를') + ' 더한 만큼 ' + b + '에서 ' + ko.w(gap, '을/를') + ' 빼면 합이 같아요.'
           },
           inputType: 'multi-slot',
           slots: [
@@ -556,7 +723,7 @@
           answer: [String(bNew), String(ans)],
           answerDisplay: '㉠ ' + bNew + ', ㉡ ' + ans,
           hints: [
-            a + '에 ' + gap + '을 더했으므로 ' + b + '에서는 ' + gap + '을 빼서 ㉠ = ' + b + ' − ' + gap + ' = ' + bNew + '이에요.',
+            a + '에 ' + ko.w(gap, '을/를') + ' 더했으므로 ' + b + '에서는 ' + ko.w(gap, '을/를') + ' 빼서 ㉠ = ' + b + ' − ' + gap + ' = ' + bNew + '이에요.',
             aNew + ' + ' + bNew + ' = ' + ans + '이에요.'
           ],
           explanation: a + ' + ' + b + ' = ' + aNew + ' + ' + bNew + ' = ' + ans + '이므로 ㉠은 ' + bNew + ', ㉡은 ' + ans + '입니다.',
@@ -597,7 +764,7 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '십의 자리 합 ' + sum10 + '과 일의 자리 합 ' + sum1 + '을 더하면 돼요.',
+            '십의 자리 합 ' + ko.w(sum10, '과/와') + ' 일의 자리 합 ' + ko.w(sum1, '을/를') + ' 더하면 돼요.',
             sum10 + ' + ' + sum1 + ' = ' + ans + '이에요.'
           ],
           explanation: sum10 + ' + ' + sum1 + ' = ' + ans + '입니다.',
@@ -631,7 +798,7 @@
           answer: String(ans),
           answerDisplay: ans + unit,
           hints: [
-            a + ' + ' + b + '을 세로셈으로 자리를 맞추어 더해 보세요.',
+            a + ' + ' + ko.w(b, '을/를') + ' 세로셈으로 자리를 맞추어 더해 보세요.',
             '합이 100을 넘으므로 백의 자리 1을 빠뜨리지 않으면 ' + ans + unit + '이에요.'
           ],
           explanation: a + ' + ' + b + ' = ' + ans + unit + '입니다.',
@@ -669,7 +836,7 @@
           answerDisplay: ans + ' (= ' + target + ')',
           hints: [
             '먼저 주어진 식을 계산하면 ' + a1 + ' + ' + b1 + ' = ' + target + '이에요.',
-            '보기 중 합이 딱 ' + target + '이 되는 식은 ' + ans + '이에요.'
+            '보기 중 합이 딱 ' + ko.w(target, '이/가') + ' 되는 식은 ' + ans + '이에요.'
           ],
           explanation: a1 + ' + ' + b1 + ' = ' + target + '이고, ' + ans + ' = ' + target + '으로 같습니다.',
           parentTip: '익힘 38쪽 2번(같은 합 빙하 다리 잇기) 원형입니다.'
@@ -707,7 +874,7 @@
           fp: 'u21_3_s21p_' + aAns + '_' + bAns,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
           sourceTag: '익힘 원형 · 목표 차 짝 찾기',
-          prompt: '두 수의 차가 <b>' + target + '</b>이 되는 (두 자리 수, 한 자리 수) 짝을 고르세요.',
+          prompt: '두 수의 차가 <b>' + target + '</b>' + ko.j(target, '이/가') + ' 되는 (두 자리 수, 한 자리 수) 짝을 고르세요.',
           visual: { type: 'formula-card', html: '<b>(두 자리 수) − (한 자리 수) = ' + target + '</b>' },
           inputType: 'choice',
           choices: uniqueChoices(rng, ansStr, cands),
@@ -716,6 +883,40 @@
           hints: ['각 보기의 큰 수에서 작은 수를 받아내림에 주의해 빼 보세요.', aAns + ' − ' + bAns + ' = ' + target + '이에요.'],
           explanation: aAns + ' − ' + bAns + ' = ' + target + '이므로 알맞은 짝은 ' + ansStr + '입니다.',
           parentTip: '익힘 41쪽 3번(화살 두 개로 차 13 만들기) 원형입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv2_sub_2d1d_word',
+      lessonIds: ['2-1-u3-l4'],
+      level: 2,
+      family: 'f_sub_2d1d',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const a10 = rng.int(2, 7);
+        const a1 = rng.int(1, 5);
+        const b = rng.int(a1 + 2, 9);
+        const a = a10 * 10 + a1;
+        const ans = a - b;
+        const sc = rng.pick([
+          { item: '귤', act: '먹었습니다', unit: '개' },
+          { item: '사탕', act: '동생에게 주었습니다', unit: '개' },
+          { item: '색종이', act: '사용했습니다', unit: '장' }
+        ]);
+        return {
+          fp: 'u21_3_s21w_' + a + '_' + b + '_' + sc.item.slice(0, 1),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
+          sourceTag: '익힘 40~41쪽 원형 · 받아내림 문장제',
+          prompt: ko.w(name, '은/는') + ' ' + sc.item + ' <b>' + a + sc.unit + '</b> 중에서 <b>' + b + sc.unit + '</b>' + ko.j(sc.unit, '을/를') + ' ' + sc.act + '. 남은 ' + ko.w(sc.item, '은/는') + ' 몇 ' + sc.unit + '인가요?',
+          visual: { type: 'info-table', headers: ['처음 수', '줄어든 수', '남은 수'], rows: [[a + sc.unit, b + sc.unit, '?']] },
+          inputType: 'keypad',
+          answerUnit: sc.unit,
+          answer: String(ans),
+          answerDisplay: ans + sc.unit,
+          hints: ['받아내림에 주의하여 ' + a + ' − ' + ko.w(b, '을/를') + ' 계산해 보세요.', a + ' − ' + b + ' = ' + ans + sc.unit + '이에요.'],
+          explanation: a + ' − ' + b + ' = ' + ans + '(' + sc.unit + ')입니다.',
+          parentTip: '익힘 40~41쪽(귤·책 뺄셈 문장제) 원형입니다.'
         };
       }
     },
@@ -739,7 +940,7 @@
           fp: 'u21_3_sshift_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
           sourceTag: '교과서 원리 · 같은 수 밀어 빼기',
-          prompt: '<b>' + b + '</b>을 <b>' + bNew + '</b>으로 바꾸어 뺄셈을 계산하려고 합니다. <b>㉠, ㉡</b>에 알맞은 수를 써넣으세요.',
+          prompt: '<b>' + b + '</b>' + ko.j(b, '을/를') + ' <b>' + bNew + '</b>으로 바꾸어 뺄셈을 계산하려고 합니다. <b>㉠, ㉡</b>에 알맞은 수를 써넣으세요.',
           visual: {
             type: 'calc-strategy-box',
             mode: 'compensate',
@@ -758,10 +959,10 @@
           answer: [String(aNew), String(ans)],
           answerDisplay: '㉠ ' + aNew + ', ㉡ ' + ans,
           hints: [
-            '뺄셈에서는 두 수에 똑같이 ' + gap + '을 더해야 차가 같아요: ㉠ = ' + a + ' + ' + gap + ' = ' + aNew + '이에요.',
+            '뺄셈에서는 두 수에 똑같이 ' + ko.w(gap, '을/를') + ' 더해야 차가 같아요: ㉠ = ' + a + ' + ' + gap + ' = ' + aNew + '이에요.',
             aNew + ' − ' + bNew + ' = ' + ans + '이에요.'
           ],
-          explanation: '두 수에 똑같이 ' + gap + '을 더하면 ' + aNew + ' − ' + bNew + ' = ' + ans + '이므로 ㉠은 ' + aNew + ', ㉡은 ' + ans + '입니다.',
+          explanation: '두 수에 똑같이 ' + ko.w(gap, '을/를') + ' 더하면 ' + aNew + ' − ' + bNew + ' = ' + ans + '이므로 ㉠은 ' + aNew + ', ㉡은 ' + ans + '입니다.',
           parentTip: '교과서 75쪽 선택 3(40−18 = 42−20) 원리입니다. 덧셈의 주고받기와 뺄셈의 같이 밀기 차이를 짚어 주세요.'
         };
       }
@@ -823,7 +1024,7 @@
           acceptAnswers: [altAns],
           answerDisplay: matches.join(', '),
           hints: [
-            '네 식의 값을 차례로 구해 ' + sc.bound + '과 비교해 보세요.',
+            '네 식의 값을 차례로 구해 ' + ko.w(sc.bound, '과/와') + ' 비교해 보세요.',
             sc.bound + '보다 큰 식은 ' + matches.join(', ') + ' 두 개예요.'
           ],
           explanation: sc.cards.map(function (c) { return c.lb + ' ' + c.val; }).join(', ') + '이므로 ' + sc.bound + '보다 큰 식은 ' + matches.join(', ') + '입니다.',
@@ -838,16 +1039,18 @@
       family: 'f_compare_expr',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
+        const lid = ctx && ctx.lessonId;
         const a1 = rng.int(24, 46), a2 = rng.int(15, 32);
         const lVal = a1 + a2;
         const b1 = rng.int(65, 96);
         const rVal = lVal + rng.pick([-5, -2, 0, 2, 5]);
         const b2 = b1 - rVal;
         if (b2 < 11 || b2 > 75 || rVal < 1) return null;
+        if (lid === '2-1-u3-l6' && ((b1 % 10) >= (b2 % 10) || (b1 % 10) === 0)) return null;
         const ans = lVal > rVal ? '>' : (lVal < rVal ? '<' : '=');
         return {
           fp: 'u21_3_cmpe_' + a1 + '_' + a2 + '_' + b1 + '_' + b2,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
+          lessonId: lid || '2-1-u3-l6',
           sourceTag: '익힘 핵심유형',
           prompt: '두 식의 계산 결과를 비교하여 ○ 안에 <b>&gt;, =, &lt;</b>를 알맞게 써넣으세요.',
           visual: { type: 'compare-box', left: a1 + ' + ' + a2, right: b1 + ' − ' + b2 },
@@ -975,8 +1178,8 @@
             answer: ans,
             acceptAnswers: [ans, alt],
             answerDisplay: ans + ' (또는 ' + alt + ')',
-            hints: ['합 ' + c + '이 뺄셈식의 맨 앞에 와요.', c + ' − ' + a + ' = ' + b + ' 또는 ' + c + ' − ' + b + ' = ' + a + '로 써 보세요.'],
-            explanation: a + ' + ' + b + ' = ' + c + '에서 뺄셈식 ' + ans + ' 또는 ' + alt + '를 만들 수 있습니다.',
+            hints: ['합 ' + ko.w(c, '이/가') + ' 뺄셈식의 맨 앞에 와요.', c + ' − ' + a + ' = ' + b + ' 또는 ' + c + ' − ' + b + ' = ' + a + '로 써 보세요.'],
+            explanation: a + ' + ' + b + ' = ' + c + '에서 뺄셈식 ' + ans + ' 또는 ' + ko.w(alt, '을/를') + ' 만들 수 있습니다.',
             parentTip: '교과서 82쪽 원형입니다. 덧셈식의 합이 뺄셈식의 맨 앞에 오는 관계를 직접 쓰며 익혀 주세요.'
           };
         }
@@ -995,7 +1198,7 @@
           acceptAnswers: [ans, alt],
           answerDisplay: ans + ' (또는 ' + alt + ')',
           hints: ['뺀 수(' + a + ')와 남은 수(' + b + ')를 더하면 처음 수(' + c + ')가 돼요.', a + ' + ' + b + ' = ' + c + ' 또는 ' + b + ' + ' + a + ' = ' + c + '로 써 보세요.'],
-          explanation: c + ' − ' + a + ' = ' + b + '에서 덧셈식 ' + ans + ' 또는 ' + alt + '를 만들 수 있습니다.',
+          explanation: c + ' − ' + a + ' = ' + b + '에서 덧셈식 ' + ans + ' 또는 ' + ko.w(alt, '을/를') + ' 만들 수 있습니다.',
           parentTip: '교과서 83쪽 원형입니다. 뺄셈식을 덧셈식으로 바꾸는 연습은 검산의 기초가 됩니다.'
         };
       }
@@ -1028,8 +1231,8 @@
             ]),
             answer: ans,
             answerDisplay: ans,
-            hints: ['세 수 ' + a + ', ' + b + ', ' + c + '에서 가장 큰 전체 수 ' + c + '이 덧셈의 결과이자 뺄셈의 맨 앞이에요.', '틀린 식은 ' + ans + '이에요.'],
-            explanation: '띠 그림에서는 ' + a + ' + ' + b + ' = ' + c + ', ' + c + ' − ' + a + ' = ' + b + ', ' + c + ' − ' + b + ' = ' + a + '를 만들 수 있으므로 ' + ans + '은 만들 수 없습니다.',
+            hints: ['세 수 ' + a + ', ' + b + ', ' + c + '에서 가장 큰 전체 수 ' + ko.w(c, '이/가') + ' 덧셈의 결과이자 뺄셈의 맨 앞이에요.', '틀린 식은 ' + ans + '이에요.'],
+            explanation: '띠 그림에서는 ' + a + ' + ' + b + ' = ' + c + ', ' + c + ' − ' + a + ' = ' + b + ', ' + c + ' − ' + b + ' = ' + ko.w(a, '을/를') + ' 만들 수 있으므로 ' + ko.w(ans, '은/는') + ' 만들 수 없습니다.',
             parentTip: '세 수로 만들 수 있는 덧셈식 2개와 뺄셈식 2개의 구조를 한꺼번에 익혀 주세요.'
           };
         }
@@ -1049,7 +1252,7 @@
           answer: ans,
           answerDisplay: ans,
           hints: ['전체 수 ' + c + '에서 한 부분을 빼면 다른 부분이 나와요.', '정답은 ' + ans + '이에요.'],
-          explanation: '전체 ' + c + '에서 ' + a + '을 빼면 ' + b + '가 되므로 바른 뺄셈식은 ' + ans + '입니다.',
+          explanation: '전체 ' + c + '에서 ' + ko.w(a, '을/를') + ' 빼면 ' + ko.w(b, '이/가') + ' 되므로 바른 뺄셈식은 ' + ans + '입니다.',
           parentTip: '띠 그림을 보고 덧셈식과 뺄셈식을 자유롭게 오가며 익혀 주세요.'
         };
       }

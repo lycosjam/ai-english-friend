@@ -1,13 +1,14 @@
 /* =========================================================
-   grades/g2/variants/2-1-u2-lv34.js · 2학년 1학기 2단원 [여러 가지 도형] 변형·오개념·PDF전용 Lv.3~4 (9종)
-   - 공용 7종(Lv.3 4 + Lv.4 3) + PDF전용(paperOnly) 2종(Lv.3 서술형: 자전거 바퀴 까닭 · 쌓기나무 설명 쓰기)
-   - 인과형 오개념 진단(선 3~4개인데 다각형 아닌 까닭) + 점선 목표 칸 이동 + 3층 숨은 나무만 세기
+   grades/g2/variants/2-1-u2-lv34.js · 2학년 1학기 2단원 [여러 가지 도형] 변형·오개념·PDF전용 Lv.3~4 (12종)
+   - 공용 10종(Lv.3 4 + Lv.4 6) + PDF전용(paperOnly) 2종(Lv.3 서술형: 자전거 바퀴 까닭 · 쌓기나무 설명 쓰기)
+   - 인과형 오개념 진단(선 3~4개인데 삼각형·사각형 아닌 까닭) + 점선 목표 칸 이동 + 3층 숨은 나무만 세기 + 차시 전용 Lv.4 3종
    - 선행 금지: 직각·정사각형·직사각형·평행사변형·사다리꼴·마름모·오각형·육각형·곱셈·나눗셈 기호 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
 
   MathBank.helpers.registerVariants('2-1-u2', [
     /* ==================== Lv.3 응용변형·오개념·PDF전용 (6종) ==================== */
@@ -33,13 +34,13 @@
         return {
           fp: 'u21_2_v3_npr_' + sc.fp,
           lessonId: lFilter || sc.lid,
-          prompt: '그림의 도형은 <b>' + sc.name + '이 아닙니다</b>. ' + sc.name + '이 아닌 가장 알맞은 까닭을 고르세요.',
+          prompt: '그림의 도형은 <b>' + ko.w(sc.name, '이/가') + ' 아닙니다</b>. ' + ko.w(sc.name, '이/가') + ' 아닌 가장 알맞은 까닭을 고르세요.',
           visual: { type: 'shape-gallery', items: [{ label: '주어진 도형', kind: sc.kind, color: '#EC4899' }] },
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, sc.ans, sc.wrongs),
           answer: sc.ans,
           answerDisplay: sc.ans,
-          hints: [sc.name + '이 되려면 모두 곧은 선이고 빈틈없이 둘러싸여 있어야 해요.', '그림을 자세히 보면 ‘' + sc.ans + '’ ' + sc.name + '이 아니에요.'],
+          hints: [ko.w(sc.name, '이/가') + ' 되려면 모두 곧은 선이고 빈틈없이 둘러싸여 있어야 해요.', '그림을 자세히 보면 ‘' + sc.ans + '’ ' + ko.w(sc.name, '이/가') + ' 아니에요.'],
           explanation: sc.exp,
           parentTip: '반례를 보고 “왜 삼각형/사각형이 아닌지” 정의 조건(곧은 선 · 닫힘)으로 설명하는 핵심 개념 문항입니다.'
         };
@@ -121,7 +122,7 @@
           answer: ans,
           answerDisplay: ans + ' (가 ' + sc.cA + '개 / 나 ' + sc.cB + '개)',
           hints: ['가에는 ' + sc.cA + '개, 나에는 ' + sc.cB + '개가 쓰였어요.', '두 개수를 비교하면 ‘' + ans + '’예요.'],
-          explanation: '가는 ' + sc.cA + '개, 나는 ' + sc.cB + '개이므로 ‘' + ans + '’이 바릅니다.',
+          explanation: '가는 ' + sc.cA + '개, 나는 ' + sc.cB + '개이므로 ‘' + ans + '’' + ko.j(ans, '이/가') + ' 바릅니다.',
           parentTip: '모양이 달라 보여도 숨은 1층 나무까지 각각 정확히 센 뒤 개수를 비교하게 해 주세요.'
         };
       }
@@ -212,10 +213,10 @@
           inputType: 'paper-write',
           writeLines: 2,
           writeLabel: '어떻게 될지 까닭 쓰기',
-          answer: altShape + '은 뾰족한 꼭짓점과 곧은 변이 있어 덜컹거리고 잘 구르지 못한다.',
-          answerDisplay: '예시: 원은 둥글어서 잘 구르지만, ' + altShape + '은 뾰족한 곳이 있어 덜컹거리고 잘 구르지 않습니다.',
-          hints: ['원은 뾰족한 곳이 없고, ' + altShape + '은 뾰족한 꼭짓점과 곧은 선이 있어요.', '바퀴가 굴러갈 때 어떤 차이가 생길지 문장으로 적어 보세요.'],
-          explanation: '원은 어느 쪽에서 보아도 둥글어 매끄럽게 구르지만 ' + altShape + '은 꼭짓점이 걸려 잘 구르지 않고 덜컹거립니다.',
+          answer: ko.w(altShape, '은/는') + ' 뾰족한 꼭짓점과 곧은 변이 있어 덜컹거리고 잘 구르지 못한다.',
+          answerDisplay: '예시: 원은 둥글어서 잘 구르지만, ' + ko.w(altShape, '은/는') + ' 뾰족한 곳이 있어 덜컹거리고 잘 구르지 않습니다.',
+          hints: ['원은 뾰족한 곳이 없고, ' + ko.w(altShape, '은/는') + ' 뾰족한 꼭짓점과 곧은 선이 있어요.', '바퀴가 굴러갈 때 어떤 차이가 생길지 문장으로 적어 보세요.'],
+          explanation: '원은 어느 쪽에서 보아도 둥글어 매끄럽게 구르지만 ' + ko.w(altShape, '은/는') + ' 꼭짓점이 걸려 잘 구르지 않고 덜컹거립니다.',
           scoringCriteria: '“잘 구르지 않는다 / 덜컹거린다” + “뾰족한 곳(꼭짓점) / 곧은 선 때문” 취지 포함 시 정답',
           parentTip: '익힘 25쪽 5번 의사소통 원형입니다. 아이가 도형의 특징 단어를 사용해 설명하도록 이끌어 주세요.'
         };
@@ -256,7 +257,141 @@
       }
     },
 
-    /* ==================== Lv.4 ★심화변형 (3종) ==================== */
+    /* ==================== Lv.4 ★심화변형 (6종) ==================== */
+    {
+      id: 'u21_2_v4_tri_cut_vertex',
+      lessonIds: ['2-1-u2-l1', '2-1-u2-l7'],
+      level: 4,
+      family: 'f_tri_cut_adv',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const askDiff = rng.bool();
+        const ans = askDiff ? 3 : 6;
+        return {
+          fp: 'u21_2_v4_tcv_' + (askDiff ? 'd' : 's'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l1',
+          sourceTag: '★심화 · 삼각형 한 번 자르기 변의 수',
+          prompt: askDiff
+            ? '그림의 <b>삼각형</b>을 빨간 점선을 따라 한 번 잘라 두 조각으로 나누었습니다. 나누어진 두 삼각형의 <b>변의 수의 합</b>은 자르기 전 삼각형의 변의 수(3개)보다 몇 개 더 많아졌나요?'
+            : '그림의 <b>삼각형</b>을 빨간 점선을 따라 한 번 잘라 두 조각으로 나누었습니다. 나누어진 두 삼각형의 <b>변의 수의 합</b>은 모두 몇 개인가요?',
+          visual: { type: 'shape-split-cut', pattern: 'tri-vertex', caption: '한 꼭짓점에서 마주 보는 변으로 자릅니다.' },
+          inputType: 'keypad',
+          answerUnit: '개',
+          answer: String(ans),
+          answerDisplay: ans + '개 (삼각형 2개: 3+3=6개)',
+          hints: [
+            '꼭짓점에서 마주 보는 변으로 자르면 삼각형 2개가 생겨요!',
+            askDiff ? '삼각형 2개의 변(3+3=6개)은 자르기 전(3개)보다 6 − 3 = 3개 더 많아졌어요.' : '삼각형 2개의 변을 모두 더하면 3 + 3 = 6개예요.'
+          ],
+          explanation: '삼각형을 꼭짓점에서 마주 보는 변으로 자르면 삼각형 2개(변 3 + 3 = 6개)가 되므로 ' + (askDiff ? '처음(3개)보다 3개 더 많아집니다.' : '변의 수의 합은 6개입니다.'),
+          parentTip: '삼각형의 분할만으로 변의 수 변화를 추론하는 1차시 전용 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_2_v4_circle_counterexample_mix',
+      lessonIds: ['2-1-u2-l3', '2-1-u2-l7'],
+      level: 4,
+      family: 'f_circle_logic',
+      patternType: 'condition-filter',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const cases = [
+          {
+            fp: 'cnt_cir',
+            prompt: '네 도형 중 <b>곧은 선이 하나도 없고 끊어진 곳도 없지만, 원은 아닌 도형</b>은 어느 것인가요?',
+            items: [
+              { label: '가', kind: 'circle', color: '#0EA5E9' },
+              { label: '나', kind: 'oval', color: '#EC4899' },
+              { label: '다', kind: 'semicircle', color: '#F59E0B' },
+              { label: '라', kind: 'open-circle', color: '#10B981' }
+            ],
+            ans: '나',
+            exp: '다는 곧은 선이 있고, 라는 끊어진 곳이 있으며, 가는 원이므로 조건을 모두 만족하는 도형은 길쭉하게 찌그러진 나입니다.'
+          },
+          {
+            fp: 'no_straight',
+            prompt: '네 도형 중 <b>둥근 선이 들어 있지만 뾰족한 부분이 생기는 도형</b>은 어느 것인가요?',
+            items: [
+              { label: '가', kind: 'circle', color: '#0EA5E9' },
+              { label: '나', kind: 'oval', color: '#EC4899' },
+              { label: '다', kind: 'semicircle', color: '#F59E0B' },
+              { label: '라', kind: 'open-circle', color: '#10B981' }
+            ],
+            ans: '다',
+            exp: '다는 굽은 선과 곧은 선이 만나 양쪽 끝에 뾰족한 부분이 생깁니다.'
+          }
+        ];
+        const sc = rng.pick(cases);
+        return {
+          fp: 'u21_2_v4_ccm_' + sc.fp,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
+          sourceTag: '★심화 · 원과 반례 조건 교차 판별',
+          prompt: sc.prompt,
+          visual: { type: 'shape-gallery', items: sc.items },
+          inputType: 'choice',
+          choices: ['가', '나', '다', '라'],
+          answer: sc.ans,
+          answerDisplay: sc.ans,
+          hints: ['가(원), 나(길쭉한 모양), 다(반달 모양), 라(열린 모양)의 특징을 조건과 하나씩 대조해 보세요.'],
+          explanation: sc.exp,
+          parentTip: '원의 정의 조건(곧은 선 없음 · 닫힘 · 어느 쪽에서 보아도 똑같이 둥금)을 반례와 교차 비교하는 3차시 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_2_v4_cube_cmd_missing',
+      lessonIds: ['2-1-u2-l5', '2-1-u2-l7'],
+      level: 4,
+      family: 'f_cube_chain',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const cases = [
+          {
+            fp: 'm1',
+            grid: [[2, 1], [1, 0]],
+            redAt: [0, 0, 0],
+            given: ['① 빨간 쌓기나무를 1개 놓기', '② 빨간 쌓기나무의 <b>오른쪽</b>에 1개 놓기', '③ 빨간 쌓기나무의 <b>앞</b>에 1개 놓기'],
+            ans: '빨간 쌓기나무의 위에 1개 놓기',
+            wrongs: ['빨간 쌓기나무의 왼쪽에 1개 놓기', '빨간 쌓기나무의 뒤에 1개 놓기', '오른쪽 나무의 위에 1개 놓기'],
+            exp: '오른쪽과 앞에 놓은 뒤 빨간 쌓기나무의 위에 1개를 더 올려야 그림과 똑같이 완성됩니다.'
+          },
+          {
+            fp: 'm2',
+            grid: [[2, 1], [1, 0]],
+            redAt: [0, 0, 0],
+            given: ['① 빨간 쌓기나무를 1개 놓기', '② 빨간 쌓기나무의 <b>위</b>에 1개 놓기', '③ 빨간 쌓기나무의 <b>오른쪽</b>에 1개 놓기'],
+            ans: '빨간 쌓기나무의 앞에 1개 놓기',
+            wrongs: ['빨간 쌓기나무의 왼쪽에 1개 놓기', '빨간 쌓기나무의 뒤에 1개 놓기', '오른쪽 나무의 앞에 1개 놓기'],
+            exp: '위와 오른쪽에 놓은 뒤 빨간 쌓기나무의 앞에 1개를 더 놓아야 그림과 똑같이 완성됩니다.'
+          }
+        ];
+        const sc = rng.pick(cases);
+        return {
+          fp: 'u21_2_v4_cmis_' + sc.fp,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l5',
+          sourceTag: '★심화 · 빠진 로봇 명령어 역추론',
+          prompt: '아래 세 명령어대로 쌓았더니 그림보다 쌓기나무 1개가 부족합니다. 그림과 똑같이 완성하려면 <b>마지막 ④번 명령어</b>는 무엇이어야 할까요?',
+          visual: {
+            type: 'composite-pair',
+            layout: 'row',
+            items: [
+              { label: '목표 모양', visual: { type: 'cube-stack-pos', grid: sc.grid, redAt: sc.redAt, showDir: true } },
+              { label: '지금까지의 명령어', visual: { type: 'clue-box', clues: sc.given } }
+            ]
+          },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, sc.ans, sc.wrongs),
+          answer: sc.ans,
+          answerDisplay: sc.ans,
+          hints: ['①~③번 명령어에 해당하는 쌓기나무를 그림에서 하나씩 손가락으로 가려 보세요. 남은 1개가 정답이에요!'],
+          explanation: sc.exp,
+          parentTip: '익힘 29쪽 4번(로봇 명령어)을 역추론으로 확장한 5차시 전용 심화 문항입니다.'
+        };
+      }
+    },
     {
       id: 'u21_2_v4_tangram_impossible',
       lessonIds: ['2-1-u2-l4', '2-1-u2-l7'],
@@ -279,7 +414,7 @@
             answerDisplay: ans,
             hints: ['작은 삼각형 ③과 ⑤번 2조각을 붙이면 ④, ⑥, ⑦번 세 조각을 만들 수 있어요.', '큰 삼각형 ①번은 작은 삼각형 4개 크기이므로 2조각만으로는 만들 수 없어요.'],
             explanation: '③과 ⑤번 2조각을 합치면 ④, ⑥, ⑦번을 만들 수 있지만, 크기가 훨씬 큰 ①번은 만들 수 없습니다.',
-            parentTip: '조각 사이의 넓이(크기) 비율을 직관적으로 비교하는 칠교 심화 추론 문제입니다.'
+            parentTip: '조각 사이의 크기를 직관적으로 비교하는 칠교 심화 추론 문제입니다.'
           };
         }
         const ans = '작은 삼각형 4개';
@@ -294,7 +429,7 @@
           answerDisplay: ans,
           hints: ['③+⑤(2개)가 ④번 크기와 같고, ③+④+⑤가 ①번 크기와 같아요.', '④번을 작은 삼각형 2개로 바꾸어 세면 모두 1 + 2 + 1 = 4개 크기예요.'],
           explanation: '④번이 작은 삼각형 2개 크기이고 ①번은 ③+④+⑤와 같으므로 작은 삼각형 4개 크기와 같습니다.',
-          parentTip: '‘④ = 작은 삼각형 2개’, ‘① = ③ + ④ + ⑤ = 작은 삼각형 4개’로 단계별 치환 추론을 유도해 주세요.'
+          parentTip: '‘④ = 작은 삼각형 2개’, ‘① = ③ + ④ + ⑤ = 작은 삼각형 4개’로 단계별 바꾸어 세기를 유도해 주세요.'
         };
       }
     },
@@ -351,8 +486,8 @@
           fp: 'u21_2_v4_css_' + sc.fp + '_' + (askDiff ? 'd' : 's'),
           lessonId: (ctx && ctx.lessonId) || '2-1-u2-l2',
           prompt: askDiff
-            ? '그림의 <b>' + sc.base + '</b>을 빨간 점선을 따라 잘라 두 조각으로 나누었습니다. 나누어진 두 도형의 <b>변의 수의 합</b>은 자르기 전 ' + sc.base + '의 변의 수보다 몇 개 더 많아졌나요?'
-            : '그림의 <b>' + sc.base + '</b>을 빨간 점선을 따라 잘라 두 조각으로 나누었습니다. 나누어진 두 도형의 <b>변의 수의 합</b>은 모두 몇 개인가요?',
+            ? '그림의 <b>' + sc.base + '</b>' + ko.j(sc.base, '을/를') + ' 빨간 점선을 따라 잘라 두 조각으로 나누었습니다. 나누어진 두 도형의 <b>변의 수의 합</b>은 자르기 전 ' + sc.base + '의 변의 수보다 몇 개 더 많아졌나요?'
+            : '그림의 <b>' + sc.base + '</b>' + ko.j(sc.base, '을/를') + ' 빨간 점선을 따라 잘라 두 조각으로 나누었습니다. 나누어진 두 도형의 <b>변의 수의 합</b>은 모두 몇 개인가요?',
           visual: { type: 'shape-split-cut', pattern: sc.pattern, caption: '점선을 따라 잘라 두 도형으로 나눕니다.' },
           inputType: 'keypad',
           answerUnit: '개',

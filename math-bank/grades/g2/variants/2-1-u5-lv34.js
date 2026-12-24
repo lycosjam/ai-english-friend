@@ -1,7 +1,8 @@
 /* =========================================================
-   grades/g2/variants/2-1-u5-lv34.js · 2학년 1학기 5단원 [분류하기] 변형·오개념·PDF전용 Lv.3~4 (9종)
-   - 공용 8종(Lv.3 5 + Lv.4 3) + PDF전용(paperOnly) 1종(Lv.3 문방구·학급 제안 편지 쓰기)
-   - 선행 금지: 그래프 용어·도판, 곱셈·나눗셈 기호 절대 금지
+   grades/g2/variants/2-1-u5-lv34.js · 2학년 1학기 5단원 [분류하기] 변형·오개념·PDF전용 Lv.3~4 (11종)
+   - 공용 10종(Lv.3 5 + Lv.4 5) + PDF전용(paperOnly) 1종(Lv.3 문방구·학급 제안 편지 쓰기)
+   - 상자 이동 방향 오개념을 인과형 진단으로 격상 + l1·l2 전용 Lv.4 심화 2종 신설
+   - 선행 금지: 그래프 용어·도판, 곱셈·나눗셈 기호, 상호 배타성·포함-배제·벤다이어그램 용어 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -58,7 +59,7 @@
           answer: ans,
           answerDisplay: ans,
           hints: ['기준을 바꾸어도 카드가 새로 생기거나 사라지지 않아요.', '잘못된 설명은 ‘' + ans + '’이에요.'],
-          explanation: '기준이 바뀌어도 전체 합계는 항상 같으므로 ‘' + ans + '’가 잘못된 설명입니다.',
+          explanation: '기준이 바뀌어도 전체 합계는 항상 같으므로 ‘' + ans + '’' + ko.j(ans, '이/가') + ' 잘못된 설명입니다.',
           parentTip: '기준이 달라져도 변하지 않는 성질(전체 합계 보존)을 오개념 보기로 확인합니다.'
         };
       }
@@ -95,21 +96,22 @@
           answer: ok,
           answerDisplay: ok,
           hints: ['세 운동의 학생 수를 모두 더하면 ' + a + ' + ' + b + ' + ' + c + ' = ' + tot + '명이에요.', '바르게 설명한 문장은 ‘' + ok + '’예요.'],
-          explanation: a + ' + ' + b + ' + ' + c + ' = ' + tot + '명이므로 ‘' + ok + '’가 옳습니다.',
+          explanation: a + ' + ' + b + ' + ' + c + ' = ' + tot + '명이므로 ‘' + ok + '’' + ko.j(ok, '이/가') + ' 옳습니다.',
           parentTip: '표의 숫자와 각 문장을 하나씩 대조해 참·거짓을 가리는 해석 문해력 연습입니다.'
         };
       }
     },
     {
       id: 'u21_5_v3_wrong_box_move_count',
-      lessonIds: ['2-1-u5-l2', '2-1-u5-l4', '2-1-u5-l5'],
+      lessonIds: ['2-1-u5-l4', '2-1-u5-l5'],
       level: 3,
       family: 'f_wrong_box',
       misconception: true,
-      misconceptionCode: 'BOX_MOVE_DIR_ERR',
-      patternType: 'reverse-word',
+      misconceptionCode: 'BOX_MOVE_DIR_ERR_WHY',
+      patternType: 'error-diag',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
+        const name = H.pickName(rng);
         const themes = [
           ['인형 상자', '블록 상자', '로봇 상자'],
           ['과일 상자', '간식 상자', '음료 상자']
@@ -121,35 +123,36 @@
         const destIdx = idxs[1];
         const move = rng.pick([1, 2]);
         if (counts[srcIdx] - move < 2) return null;
-        const askDest = rng.bool();
-        const targetBox = askDest ? boxes[destIdx] : boxes[srcIdx];
-        const origTarget = askDest ? counts[destIdx] : counts[srcIdx];
-        const ans = askDest ? (origTarget + move) : (origTarget - move);
-        const wrongDir = askDest ? Math.max(1, origTarget - move) : (origTarget + move);
-        const choices = H.buildNumChoices(rng, ans, [origTarget, wrongDir, ans + 1], { min: 1, max: 20, unit: '개' });
+        const newSrc = counts[srcIdx] - move;
+        const newDest = counts[destIdx] + move;
+        const total = counts[0] + counts[1] + counts[2];
+        const ans = ko.w(boxes[srcIdx], '은/는') + ' ' + newSrc + '개로 줄고, ' + ko.w(boxes[destIdx], '은/는') + ' ' + newDest + '개로 늘어남';
         return {
-          fp: 'u21_5_v3_wbm_' + counts.join('-') + '_' + srcIdx + '_' + destIdx + '_' + move + '_' + (askDest ? 'd' : 's'),
+          fp: 'u21_5_v3_wbm_' + counts.join('-') + '_' + srcIdx + '_' + destIdx + '_' + move,
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l4',
-          prompt: '잘못 분류된 물건 <b>' + move + '개</b>를 <b>' + boxes[srcIdx] + '</b>에서 <b>' + boxes[destIdx] + '</b>로 옮겼습니다. 옮긴 뒤 <b>' + targetBox + '</b>에 들어 있는 물건은 몇 개인가요?',
+          sourceTag: '★개념 특화 · 상자 이동 변화 진단',
+          prompt: '잘못 분류된 물건 <b>' + move + '개</b>를 <b>' + boxes[srcIdx] + '</b>에서 <b>' + boxes[destIdx] + '</b>로 옮겼습니다. ' + H.withJosa(name, '이/가') + ' 두 상자 모두 ' + move + '개씩 늘어났다고 잘못 말했습니다. 바르게 고친 결과는?',
           visual: {
             type: 'data-table',
             title: '옮기기 전 상자별 물건 수',
             rowHead: '상자', valHead: '개수(개)',
             cols: boxes.map(function (b, i) { return { label: b, val: counts[i] }; }),
-            totalVal: counts[0] + counts[1] + counts[2]
+            totalVal: total
           },
           inputType: 'choice',
-          choices: choices,
-          answer: ans + '개',
-          answerDisplay: ans + '개',
+          choices: H.buildConceptChoices(rng, ans, [
+            ko.w(boxes[srcIdx], '은/는') + ' ' + (counts[srcIdx] + move) + '개로 늘고, ' + ko.w(boxes[destIdx], '은/는') + ' ' + Math.max(1, counts[destIdx] - move) + '개로 줄어듦',
+            '두 상자 모두 ' + move + '개씩 늘어나 합계가 커짐',
+            '옮기기 전과 두 상자 개수가 그대로 같음'
+          ]),
+          answer: ans,
+          answerDisplay: ans + ' (전체 합계 ' + total + '개 유지)',
           hints: [
-            targetBox + '는 처음에 ' + origTarget + '개였어요.',
-            askDest
-              ? (move + '개가 들어오므로 ' + origTarget + ' + ' + move + ' = ' + ans + '개가 돼요.')
-              : (move + '개를 꺼내므로 ' + origTarget + ' − ' + move + ' = ' + ans + '개가 돼요.')
+            '물건을 꺼낸 ' + ko.w(boxes[srcIdx], '은/는') + ' ' + move + '개 줄고, 넣은 ' + ko.w(boxes[destIdx], '은/는') + ' ' + move + '개 늘어나요.',
+            boxes[srcIdx] + ': ' + counts[srcIdx] + ' − ' + move + ' = ' + newSrc + '개, ' + boxes[destIdx] + ': ' + counts[destIdx] + ' + ' + move + ' = ' + newDest + '개예요!'
           ],
-          explanation: askDest ? (origTarget + ' + ' + move + ' = ' + ans + '개입니다.') : (origTarget + ' − ' + move + ' = ' + ans + '개입니다.'),
-          parentTip: '잘못 분류된 물건을 옮길 때 나가는 상자는 줄고 들어오는 상자는 늘어나지만 전체 합은 같음을 확인해 주세요.'
+          explanation: '꺼낸 상자는 줄고(' + newSrc + '개) 넣은 상자는 늘어나며(' + newDest + '개), 전체 합계는 ' + total + '개로 변하지 않습니다.',
+          parentTip: '잘못 분류된 물건을 옮길 때 나가는 상자는 줄고 들어오는 상자는 늘어나지만 전체 합계는 유지됨을 진단합니다.'
         };
       }
     },
@@ -198,7 +201,7 @@
         const bundles = rng.pick([1, 2]);
         const rem = rng.int(1, 3);
         const realVal = bundles * 5 + rem;
-        const wrongVal = bundles * 4 + rem; // 대각선 1개를 안 세어 한 묶음을 4로 착각한 대표 오개념
+        const wrongVal = bundles * 4 + rem;
         const other1 = rng.int(6, 9);
         const other2 = rng.int(5, 8);
         const ans = '한 묶음을 5개가 아닌 4개로 잘못 셈';
@@ -294,7 +297,125 @@
       }
     },
 
-    /* ==================== Lv.4 ★심화변형 (3종) ==================== */
+    /* ==================== Lv.4 ★심화변형 (5종) ==================== */
+    {
+      id: 'u21_5_v4_valid_criteria_filter',
+      lessonIds: ['2-1-u5-l1', '2-1-u5-l5'],
+      level: 4,
+      family: 'f_crit_logic',
+      patternType: 'condition-filter',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const cases = [
+          {
+            fp: 'btn',
+            target: '빨강·파랑·노랑 색깔의 원·사각형 단추 모음',
+            ans: '모양 (원 / 사각형)',
+            wrongs: [
+              '색깔 (빨강 / 파랑) — 노랑 단추가 빠짐',
+              '빨간색 단추와 원 모양 단추 — 빨간 원이 겹침',
+              '예쁜 단추와 안 예쁜 단추 — 사람마다 다름'
+            ],
+            exp: '노랑이 빠지는 기준(누락), 빨간 원이 겹치는 기준(겹침), 사람마다 다른 기준(주관)은 모두 잘못되었으므로 ‘모양 (원 / 사각형)’만 옳습니다.'
+          },
+          {
+            fp: 'sock',
+            target: '줄무늬·점무늬·민무늬의 긴 양말·짧은 양말 모음',
+            ans: '양말 길이 (긴 양말 / 짧은 양말)',
+            wrongs: [
+              '무늬 (줄무늬 / 점무늬) — 민무늬 양말이 빠짐',
+              '긴 양말과 줄무늬 양말 — 긴 줄무늬가 겹침',
+              '따뜻해 보이는 양말과 아닌 양말 — 사람마다 다름'
+            ],
+            exp: '민무늬가 빠지거나 긴 줄무늬가 겹치거나 주관적인 기준은 모두 잘못되었으므로 ‘양말 길이 (긴 양말 / 짧은 양말)’만 빠짐과 겹침이 없습니다.'
+          }
+        ];
+        const sc = rng.pick(cases);
+        return {
+          fp: 'u21_5_v4_vcf_' + sc.fp,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u5-l1',
+          sourceTag: '★심화 · 빠짐·겹침·객관 3조건 판별',
+          prompt: '<b>' + sc.target + '</b>' + ko.j(sc.target, '을/를') + ' <b>빠짐없이, 겹침없이, 누가 나누어도 같게</b> 분류할 수 있는 올바른 기준은?',
+          visual: {
+            type: 'clue-box',
+            title: '좋은 분류 기준의 3가지 조건',
+            clues: ['① 어느 물건도 빠지지 않음', '② 한 물건이 두 상자에 겹치지 않음', '③ 사람마다 결과가 똑같음']
+          },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, sc.ans, sc.wrongs),
+          answer: sc.ans,
+          answerDisplay: sc.ans,
+          hints: ['빠지는 물건이 없는지, 양쪽에 겹치는 물건이 없는지, 사람마다 생각이 다르지 않은지 3가지를 모두 확인해요.'],
+          explanation: sc.exp,
+          parentTip: '좋은 분류 기준의 3조건(빠짐 없음 · 겹침 없음 · 객관성)을 종합해 판별하는 1차시 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_5_v4_two_step_card_deduce',
+      lessonIds: ['2-1-u5-l2', '2-1-u5-l5'],
+      level: 4,
+      family: 'f_two_step_cls',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const cases = [
+          {
+            fp: 'btn',
+            title: '단추 카드 6개',
+            kind: 'button',
+            items: [
+              { label: '㉠', color: 'red', shape: 'circle', holes: 2 },
+              { label: '㉡', color: 'red', shape: 'circle', holes: 4 },
+              { label: '㉢', color: 'red', shape: 'square', holes: 4 },
+              { label: '㉣', color: 'blue', shape: 'circle', holes: 4 },
+              { label: '㉤', color: 'blue', shape: 'square', holes: 2 },
+              { label: '㉥', color: 'yellow', shape: 'triangle', holes: 4 }
+            ],
+            step1: '먼저 <b>색깔</b>로 나누어 <b>빨강 모둠</b>을 고릅니다.',
+            step2: '빨강 모둠을 다시 <b>구멍의 수</b>로 나누어 <b>구멍 4개</b>를 고릅니다.',
+            step3: '그중에서 <b>원 모양</b> 단추는 어느 것인가요?',
+            ans: '㉡',
+            wrongs: ['㉠', '㉢', '㉣'],
+            exp: '빨강 모둠(㉠, ㉡, ㉢) → 구멍 4개(㉡, ㉢) → 원 모양 단추는 ㉡입니다.'
+          },
+          {
+            fp: 'flag',
+            title: '깃발 카드 6개',
+            kind: 'flag',
+            items: [
+              { label: '㉠', color: 'blue', shape: 'triangle', pattern: 'stripe' },
+              { label: '㉡', color: 'blue', shape: 'triangle', pattern: 'dot' },
+              { label: '㉢', color: 'blue', shape: 'rect', pattern: 'dot' },
+              { label: '㉣', color: 'red', shape: 'triangle', pattern: 'dot' },
+              { label: '㉤', color: 'yellow', shape: 'rect', pattern: 'stripe' },
+              { label: '㉥', color: 'green', shape: 'triangle', pattern: 'plain' }
+            ],
+            step1: '먼저 <b>모양</b>으로 나누어 <b>삼각형 모둠</b>을 고릅니다.',
+            step2: '삼각형 모둠을 다시 <b>무늬</b>로 나누어 <b>점무늬</b>를 고릅니다.',
+            step3: '그중에서 <b>파랑</b> 깃발은 어느 것인가요?',
+            ans: '㉡',
+            wrongs: ['㉠', '㉢', '㉣'],
+            exp: '삼각형 모둠(㉠, ㉡, ㉣, ㉥) → 점무늬(㉡, ㉣) → 파랑 깃발은 ㉡입니다.'
+          }
+        ];
+        const sc = rng.pick(cases);
+        return {
+          fp: 'u21_5_v4_2scd_' + sc.fp,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u5-l2',
+          sourceTag: '★심화 · 차례로 기준 분류 기호 추론',
+          prompt: sc.step1 + '<br/>' + sc.step2 + '<br/>' + sc.step3,
+          visual: { type: 'classify-tagged-cards', title: sc.title, kind: sc.kind, cols: 3, items: sc.items },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, sc.ans, sc.wrongs),
+          answer: sc.ans,
+          answerDisplay: sc.ans,
+          hints: ['한 단계씩 조건에 맞지 않는 카드를 손가락으로 가리며 좁혀 보세요.', sc.exp],
+          explanation: sc.exp,
+          parentTip: '여러 기준을 차례대로 적용해 후보를 좁혀 최종 카드 1장을 찾는 2차시 심화 분류 추론입니다.'
+        };
+      }
+    },
     {
       id: 'u21_5_v4_2x2_chain_deduce',
       lessonIds: ['2-1-u5-l5'],

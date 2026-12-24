@@ -1,7 +1,7 @@
 /* =========================================================
    grades/g2/variants/2-1-u1-lv12.js · 2학년 1학기 1단원 [세 자리 수] 변형·오개념·PDF전용 Lv.1~2 (13종)
    - 공용 10종 + PDF전용(paperOnly) 3종 (선 잇기 · 빈 수 모형 색칠 · 시장놀이 모형 그리기)
-   - 단순 계산 회귀 가짜 오개념 제거 → 실제 개념·원인 진단형으로 교체
+   - 단순 계산 회귀 가짜 오개념 완전 제거 → 실제 개념·원인 진단형으로 교체
    - 선행 금지: 곱셈·나눗셈 기호, 1000 초과 수 금지
    ========================================================= */
 (function (global) {
@@ -50,9 +50,9 @@
           answerDisplay: w.txt,
           hints: [
             '100은 10이 10개, 99보다 1 큰 수, 90보다 10 큰 수예요.',
-            '‘' + w.txt + '’는 100에 대한 잘못된 설명이에요.'
+            '‘' + w.txt + '’' + ko.j(w.txt, '은/는') + ' 100에 대한 잘못된 설명이에요.'
           ],
-          explanation: '100은 10이 10개, 99보다 1 큰 수, 90보다 10 큰 수이고 ‘백’이라고 읽으므로 ‘' + w.txt + '’가 잘못된 설명입니다.',
+          explanation: '100은 10이 10개, 99보다 1 큰 수, 90보다 10 큰 수이고 ‘백’이라고 읽으므로 ‘' + w.txt + '’' + ko.j(w.txt, '이/가') + ' 잘못된 설명입니다.',
           parentTip: '100의 세 가지 핵심 의미(10이 10개 / 99+1 / 90+10)를 스스로 구별하게 해 주세요.'
         };
       }
@@ -74,7 +74,7 @@
         const wrongWord = read3D(wrongH * 100);
         const askWrong = rng.bool();
         if (askWrong) {
-          const ans = num + '은 ‘' + wrongWord + '’이라 읽음';
+          const ans = ko.w(num, '은/는') + ' ‘' + wrongWord + '’이라 읽음';
           return {
             fp: 'u21_1_v1_hox_w_' + h,
             lessonId: (ctx && ctx.lessonId) || '2-1-u1-l2',
@@ -84,11 +84,11 @@
             choices: H.buildConceptChoices(rng, ans, [
               '100 모형이 ' + h + '개 있음',
               '100이 ' + h + '개이면 ' + num,
-              num + '은 ‘' + word + '’이라 읽음'
+              ko.w(num, '은/는') + ' ‘' + word + '’이라 읽음'
             ]),
             answer: ans,
             answerDisplay: ans,
-            hints: ['100 모형 개수를 먼저 세어 보세요.', num + '은 ‘' + word + '’이라고 읽어야 바릅니다.'],
+            hints: ['100 모형 개수를 먼저 세어 보세요.', ko.w(num, '은/는') + ' ‘' + word + '’이라고 읽어야 바릅니다.'],
             explanation: '100 모형이 ' + h + '개이므로 ' + num + '이고 ‘' + word + '’이라고 읽습니다.',
             parentTip: '익힘 9쪽 5번 원형입니다. 모형 개수, 숫자 표기, 한글 읽기가 모두 일치하는지 확인하게 해 주세요.'
           };
@@ -103,7 +103,7 @@
           choices: H.buildConceptChoices(rng, ans, [
             '100 모형이 ' + wrongH + '개 있음',
             '나타내는 수는 ' + (h * 10),
-            num + '은 ‘' + wrongWord + '’이라 읽음'
+            ko.w(num, '은/는') + ' ‘' + wrongWord + '’이라 읽음'
           ]),
           answer: ans,
           answerDisplay: ans,
@@ -115,7 +115,7 @@
     },
     {
       id: 'u21_1_v1_repr_b10_coin',
-      lessonIds: ['2-1-u1-l3', '2-1-u1-l6'],
+      lessonIds: ['2-1-u1-l6', '2-1-u1-l7'],
       level: 1,
       family: 'f_compare_repr',
       patternType: 'repr-switch',
@@ -134,7 +134,7 @@
         const ans = askBig ? (n1 > n2 ? '가' : '나') : (n1 < n2 ? '가' : '나');
         return {
           fp: 'u21_1_v1_bc_' + n1 + '_' + n2 + '_' + (askBig ? 'b' : 's'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
           prompt: '가(수 모형)와 나(동전)가 나타내는 수 중에서 더 <b>' + (askBig ? '큰' : '작은') + '</b> 쪽은 어느 쪽인가요?',
           visual: {
             type: 'composite-pair',
@@ -148,7 +148,7 @@
           choices: H.buildConceptChoices(rng, ans, ['가', '나', '둘이 같다', '알 수 없다']),
           answer: ans,
           answerDisplay: ans + ' (가 ' + n1 + ' / 나 ' + n2 + ')',
-          hints: ['가는 ' + n1 + ', 나는 ' + n2 + '을 나타내요.', n1 + '과 ' + n2 + ' 중 더 ' + (askBig ? '큰' : '작은') + ' 쪽은 ' + ans + '예요.'],
+          hints: ['가는 ' + n1 + ', 나는 ' + ko.w(n2, '을/를') + ' 나타내요.', ko.w(n1, '과/와') + ' ' + n2 + ' 중 더 ' + (askBig ? '큰' : '작은') + ' 쪽은 ' + ans + '예요.'],
           explanation: '가는 ' + n1 + ', 나는 ' + n2 + '이므로 더 ' + (askBig ? '큰' : '작은') + ' 쪽은 ' + ans + '입니다.',
           parentTip: '수 모형과 동전이라는 서로 다른 표현을 숫자로 바꾼 뒤 비교하게 해 주세요.'
         };
@@ -163,7 +163,8 @@
       patternType: 'repr-switch',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const isHundreds = rng.bool();
+        const lid = ctx && ctx.lessonId;
+        const isHundreds = lid === '2-1-u1-l2' ? true : (lid === '2-1-u1-l3' ? false : rng.bool());
         let pairs;
         if (isHundreds) {
           const hs = H.distinctInts(rng, 4, 2, 9);
@@ -184,7 +185,7 @@
         const ansText = pairs.map(function (p) { return p.left + '-' + p.right; }).join(', ');
         return {
           fp: 'u21_1_p1_mr_' + (isHundreds ? 'h' : '3d') + '_' + leftList.join('_'),
-          lessonId: (ctx && ctx.lessonId) || (isHundreds ? '2-1-u1-l2' : '2-1-u1-l3'),
+          lessonId: lid || (isHundreds ? '2-1-u1-l2' : '2-1-u1-l3'),
           paperOnly: true,
           sourceTag: '익힘 원형 · PDF 선 잇기',
           prompt: '관계있는 것끼리 알맞게 <b>선으로 이어 보세요</b>.',
@@ -226,7 +227,7 @@
         return {
           fp: 'u21_1_v2_mzw_' + rightNum,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
-          prompt: H.withJosa(name, '이/가') + ' <b>‘' + word + '’</b>을 숫자로 <b>' + wrong2d + '</b>라고 잘못 썼습니다. 틀린 까닭으로 알맞은 것은?',
+          prompt: H.withJosa(name, '이/가') + ' <b>‘' + word + '’</b>' + ko.j(word, '을/를') + ' 숫자로 <b>' + wrong2d + '</b>라고 잘못 썼습니다. 틀린 까닭으로 알맞은 것은?',
           visual: { type: 'base10-3digit', h: h, t: 0, o: o },
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, ans, [
@@ -237,7 +238,7 @@
           answer: ans,
           answerDisplay: ans + ' (' + rightNum + ')',
           hints: [
-            word + '은 100이 ' + h + '개, 10이 0개, 1이 ' + o + '개인 세 자리 수예요.',
+            ko.w(word, '은/는') + ' 100이 ' + h + '개, 10이 0개, 1이 ' + o + '개인 세 자리 수예요.',
             '10 모형이 없더라도 십의 자리에 0을 꼭 써서 ' + rightNum + '으로 써야 해요.'
           ],
           explanation: '십의 자리가 비어 있을 때 0을 쓰지 않으면 두 자리 수(' + wrong2d + ')가 되므로 십의 자리에 0을 써서 ' + rightNum + '으로 써야 합니다.',
@@ -247,7 +248,7 @@
     },
     {
       id: 'u21_1_v2_odd_one_out_3d',
-      lessonIds: ['2-1-u1-l3', '2-1-u1-l4'],
+      lessonIds: ['2-1-u1-l4'],
       level: 2,
       family: 'f_place_expand',
       misconception: true,
@@ -274,7 +275,7 @@
         return {
           fp: 'u21_1_v2_odd_' + num + '_' + wrongChoice.slice(0, 6),
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
-          prompt: '세 자리 수 <b>' + num + '</b>을 여러 가지로 나타냈습니다. <b>다른 수</b>를 나타내는 것은 어느 것인가요?',
+          prompt: '세 자리 수 <b>' + num + '</b>' + ko.j(num, '을/를') + ' 여러 가지로 나타냈습니다. <b>다른 수</b>를 나타내는 것은 어느 것인가요?',
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, wrongChoice, rights),
           answer: wrongChoice,
@@ -283,7 +284,7 @@
             num + ' = ' + (h * 100) + ' + ' + (t * 10) + ' + ' + o + '이고 ‘' + word + '’이라고 읽어요.',
             '십의 자리와 일의 자리가 뒤바뀐 보기가 다른 수예요.'
           ],
-          explanation: '‘' + wrongChoice + '’는 ' + (h * 100 + o * 10 + t) + '을 나타내므로 ' + num + '과 다른 수입니다.',
+          explanation: '‘' + wrongChoice + '’' + ko.j(wrongChoice, '은/는') + ' ' + ko.w(h * 100 + o * 10 + t, '을/를') + ' 나타내므로 ' + ko.w(num, '과/와') + ' 다른 수입니다.',
           parentTip: '전개식·묶음 설명·읽기 표현을 모두 같은 세 자리 수로 연결하는 표현 전환 훈련입니다.'
         };
       }
@@ -303,12 +304,12 @@
         const num = h * 100 + t * 10 + o;
         const wrongPos = rng.pick(['h', 't']);
         const wrongStmt = wrongPos === 'h'
-          ? ('숫자 ' + h + '은 ' + (h * 10) + '을 나타냄')
-          : ('숫자 ' + t + '은 ' + t + '을 나타냄');
+          ? ('숫자 ' + ko.w(h, '은/는') + ' ' + ko.w(h * 10, '을/를') + ' 나타냄')
+          : ('숫자 ' + ko.w(t, '은/는') + ' ' + ko.w(t, '을/를') + ' 나타냄');
         const rights = [
           '백의 자리 숫자는 ' + h,
-          wrongPos === 'h' ? ('숫자 ' + t + '은 ' + (t * 10) + '을 나타냄') : ('숫자 ' + h + '은 ' + (h * 100) + '을 나타냄'),
-          '숫자 ' + o + '은 ' + o + '을 나타냄'
+          wrongPos === 'h' ? ('숫자 ' + ko.w(t, '은/는') + ' ' + ko.w(t * 10, '을/를') + ' 나타냄') : ('숫자 ' + ko.w(h, '은/는') + ' ' + ko.w(h * 100, '을/를') + ' 나타냄'),
+          '숫자 ' + ko.w(o, '은/는') + ' ' + ko.w(o, '을/를') + ' 나타냄'
         ];
         return {
           fp: 'u21_1_v2_dvv_' + num + '_' + wrongPos,
@@ -321,9 +322,9 @@
           answerDisplay: wrongStmt,
           hints: [
             '백의 자리 숫자는 몇백, 십의 자리 숫자는 몇십, 일의 자리 숫자는 몇을 나타내요.',
-            wrongPos === 'h' ? ('백의 자리 ' + h + '은 ' + (h * 100) + '을 나타내야 해요.') : ('십의 자리 ' + t + '은 ' + (t * 10) + '을 나타내야 해요.')
+            wrongPos === 'h' ? ('백의 자리 ' + ko.w(h, '은/는') + ' ' + ko.w(h * 100, '을/를') + ' 나타내야 해요.') : ('십의 자리 ' + ko.w(t, '은/는') + ' ' + ko.w(t * 10, '을/를') + ' 나타내야 해요.')
           ],
-          explanation: num + '에서 ' + h + '은 ' + (h * 100) + ', ' + t + '은 ' + (t * 10) + ', ' + o + '은 ' + o + '을 나타내므로 ‘' + wrongStmt + '’가 잘못된 설명입니다.',
+          explanation: num + '에서 ' + ko.w(h, '은/는') + ' ' + (h * 100) + ', ' + ko.w(t, '은/는') + ' ' + (t * 10) + ', ' + ko.w(o, '은/는') + ' ' + ko.w(o, '을/를') + ' 나타내므로 ‘' + wrongStmt + '’' + ko.j(wrongStmt, '이/가') + ' 잘못된 설명입니다.',
           parentTip: '같은 숫자도 자리에 따라 나타내는 값이 달라짐을 오개념 보기를 통해 짚어 주세요.'
         };
       }
@@ -367,7 +368,7 @@
           answerDisplay: ans,
           hints: [
             '가는 ' + stepA + '씩 커지고, 나는 ' + stepB + '씩 커져요.',
-            '따라서 ‘' + ans + '’이 바른 설명이에요.'
+            '따라서 ‘' + ans + '’' + ko.j(ans, '이/가') + ' 바른 설명이에요.'
           ],
           explanation: '가는 ' + stepA + '씩, 나는 ' + stepB + '씩 커지는 규칙입니다.',
           parentTip: '기차와 수직선처럼 서로 다른 도판에서도 뛰어 세기 간격을 똑같이 읽어 내는 연습입니다.'
@@ -398,14 +399,14 @@
             mode: 'color',
             maxH: 9, maxT: 9, maxO: 9,
             filledH: 0, filledT: 0, filledO: 0,
-            caption: num + ' = (      ) + (      ) + (      )'
+            caption: num + ' = ( ) + ( ) + ( )'
           },
           inputType: 'paper-draw',
-          drawGuide: '※ 100 모형 ' + '□개, 10 모형 □개, 1 모형 □개를 색칠하고 자릿값의 합을 써 보세요.',
+          drawGuide: '※ 100 모형 □개, 10 모형 □개, 1 모형 □개를 색칠하고 자릿값의 합을 써 보세요.',
           answer: num + ' = ' + (h * 100) + ' + ' + (t * 10) + ' + ' + o,
           answerDisplay: '100 모형 ' + h + '개, 10 모형 ' + t + '개, 1 모형 ' + o + '개 / ' + num + ' = ' + (h * 100) + ' + ' + (t * 10) + ' + ' + o,
           hints: [
-            num + '은 100이 ' + h + '개, 10이 ' + t + '개, 1이 ' + o + '개인 수예요.',
+            ko.w(num, '은/는') + ' 100이 ' + h + '개, 10이 ' + t + '개, 1이 ' + o + '개인 수예요.',
             '색칠한 모형 값을 합으로 쓰면 ' + (h * 100) + ' + ' + (t * 10) + ' + ' + o + '예요.'
           ],
           explanation: '100 모형 ' + h + '개(' + (h * 100) + '), 10 모형 ' + t + '개(' + (t * 10) + '), 1 모형 ' + o + '개(' + o + ')를 색칠하고 ' + num + ' = ' + (h * 100) + ' + ' + (t * 10) + ' + ' + o + '으로 씁니다.',
@@ -459,8 +460,7 @@
           parentTip: '익힘 11쪽 4번 원형입니다. 506원·630원처럼 0이 있는 자리는 비워 두는지 꼭 확인해 주세요.'
         };
       }
-    }
-    ,
+    },
     {
       id: 'u21_1_v2_zero_place_compare_pair',
       lessonIds: ['2-1-u1-l3', '2-1-u1-l4'],
@@ -473,13 +473,13 @@
       generate: function (rng, ctx) {
         const h = rng.int(2, 5);
         const d = rng.int(3, 7);
-        const nMid0 = h * 100 + d;      // 예: 305
-        const nEnd0 = h * 100 + d * 10; // 예: 350
-        const ans = nEnd0 + '은 10이 ' + d + '개임';
+        const nMid0 = h * 100 + d;
+        const nEnd0 = h * 100 + d * 10;
+        const ans = ko.w(nEnd0, '은/는') + ' 10이 ' + d + '개임';
         return {
           fp: 'u21_1_v2_zpc_' + h + '_' + d,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
-          prompt: '두 세 자리 수 <b>' + nMid0 + '</b>과 <b>' + nEnd0 + '</b>의 수 모형을 비교하여 <b>바르게 설명한 것</b>을 고르세요.',
+          prompt: '두 세 자리 수 <b>' + nMid0 + '</b>' + ko.j(nMid0, '과/와') + ' <b>' + nEnd0 + '</b>의 수 모형을 살펴보고 <b>바르게 설명한 것</b>을 고르세요.',
           visual: {
             type: 'composite-pair',
             layout: 'row',
@@ -491,17 +491,17 @@
           },
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, ans, [
-            '두 수의 크기가 같음',
-            nMid0 + '이 ' + nEnd0 + '보다 큼',
-            nMid0 + '은 10이 ' + d + '개임'
+            '두 수의 모형 구성이 같음',
+            ko.w(nEnd0, '은/는') + ' 1이 ' + d + '개임',
+            ko.w(nMid0, '은/는') + ' 10이 ' + d + '개임'
           ]),
           answer: ans,
           answerDisplay: ans,
           hints: [
-            nMid0 + '은 10 모형이 0개이고 1 모형이 ' + d + '개예요. ' + nEnd0 + '은 10 모형이 ' + d + '개예요.',
-            '0이 놓인 자리에 따라 수의 크기가 완전히 달라져요.'
+            ko.w(nMid0, '은/는') + ' 10 모형이 0개이고 1 모형이 ' + d + '개예요. ' + ko.w(nEnd0, '은/는') + ' 10 모형이 ' + d + '개예요.',
+            '0이 놓인 자리에 따라 10 모형과 1 모형의 개수가 완전히 달라져요.'
           ],
-          explanation: nMid0 + '은 10이 0개, 1이 ' + d + '개이고 ' + nEnd0 + '은 10이 ' + d + '개, 1이 0개이므로 ‘' + ans + '’이 바른 설명입니다.',
+          explanation: ko.w(nMid0, '은/는') + ' 10이 0개, 1이 ' + d + '개이고 ' + ko.w(nEnd0, '은/는') + ' 10이 ' + d + '개, 1이 0개이므로 ‘' + ans + '’' + ko.j(ans, '이/가') + ' 바른 설명입니다.',
           parentTip: '305와 350처럼 같은 숫자로 이루어졌어도 0의 위치에 따라 10 모형과 1 모형이 달라짐을 모형으로 확인해 주세요.'
         };
       }
@@ -512,33 +512,46 @@
       level: 2,
       family: 'f_skip_boundary',
       misconception: true,
-      misconceptionCode: 'SKIP_BOUNDARY_3D',
+      misconceptionCode: 'SKIP_BOUNDARY_NO_CARRY_WHY',
       patternType: 'error-diag',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
+        const name = H.pickName(rng);
         const step = rng.pick([1, 10]);
-        const nextH = rng.int(3, 9);
-        const target = nextH * 100; // 정확히 백의 자리 경계(300, 400, ..., 900)
-        const seq = [target - step * 2, target - step, target, target + step];
+        const nextH = rng.int(3, 8);
+        const target = nextH * 100;
+        const prev = target - step;
+        const wrongNoCarry = (nextH - 1) * 100;
+        const seq = [target - step * 2, prev, wrongNoCarry, target + step];
+        const ans = '백의 자리를 1 올리지 않아 ' + target + ' 대신 ' + ko.w(wrongNoCarry, '을/를') + ' 씀';
         return {
           fp: 'u21_1_v2_sbc_' + step + '_' + target,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l5',
-          prompt: '<b>' + step + '씩</b> 뛰어 세었을 때 자리가 바뀌는 <b>□</b> 안에 알맞은 수를 써넣으세요.',
+          sourceTag: '★개념 특화 · 백의 자리 올림 오개념 진단',
+          prompt: H.withJosa(name, '이/가') + ' <b>' + step + '씩</b> 뛰어 세다가 <b>' + prev + '</b> 다음 수를 <b>' + wrongNoCarry + '</b>이라고 잘못 썼습니다. 틀린 까닭은?',
           visual: {
             type: 'skip-train',
-            items: seq.map(function (v, idx) {
-              return idx === 2 ? { val: '?', blank: true, mark: '□' } : { val: String(v) };
-            })
+            items: [
+              { val: String(seq[0]) },
+              { val: String(prev) },
+              { val: wrongNoCarry + ' (?)', hi: true },
+              { val: String(seq[3]) }
+            ]
           },
-          inputType: 'keypad',
-          answer: String(target),
-          answerDisplay: String(target),
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '100씩 거꾸로 뛰어 세었어야 함',
+            step + '씩 커지는 게 아니라 작아져야 함',
+            '바르게 써서 틀린 곳이 없음'
+          ]),
+          answer: ans,
+          answerDisplay: ans + ' (바른 수: ' + target + ')',
           hints: [
-            seq[1] + '에서 ' + step + '만큼 더 커지면 9가 0이 되며 백의 자리가 1 커져요.',
-            seq[1] + ' 다음 수는 ' + target + '이고, 그다음이 ' + seq[3] + '이에요.'
+            prev + '에서 ' + step + ' 커지면 9가 0이 되면서 백의 자리가 ' + (nextH - 1) + '에서 ' + nextH + '으로 올라가야 해요!',
+            '바른 수는 ' + target + '인데 백의 자리를 안 올려 ' + wrongNoCarry + '이라고 틀렸어요.'
           ],
-          explanation: seq[1] + '에서 ' + step + '씩 뛰어 세면 백의 자리가 올라가 ' + target + '이 됩니다.',
-          parentTip: '299→300, 490→500처럼 9에서 백의 자리로 넘어가는 경계에서 실수하지 않도록 집중 연습합니다.'
+          explanation: prev + '에서 ' + step + ' 커지면 백의 자리가 1 올라가 ' + ko.w(target, '이/가') + ' 되어야 하는데, 백의 자리를 올리지 않아 ' + wrongNoCarry + '이라고 잘못 썼습니다.',
+          parentTip: '299→300, 490→500 경계에서 9를 0으로만 바꾸고 백의 자리 올림을 빠뜨리는 대표 오개념을 진단합니다.'
         };
       }
     },
@@ -553,13 +566,13 @@
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const h = rng.int(3, 9);
-        const small = (h - 1) * 100 + 90 + rng.pick([8, 9]); // 예: 299, 498
-        const big = h * 100 + rng.pick([0, 1, 2]);           // 예: 301, 502
+        const small = (h - 1) * 100 + 90 + rng.pick([8, 9]);
+        const big = h * 100 + rng.pick([0, 1, 2]);
         const ans = big + ' · 백의 자리 큼';
         return {
           fp: 'u21_1_v2_299_' + small + '_' + big,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
-          prompt: '자릿값 표의 두 수 <b>' + small + '</b>과 <b>' + big + '</b>을 비교할 때, <b>더 큰 수와 까닭</b>이 바르게 짝지어진 것을 고르세요.',
+          prompt: '자릿값 표의 두 수 <b>' + small + '</b>' + ko.j(small, '과/와') + ' <b>' + big + '</b>' + ko.j(big, '을/를') + ' 비교할 때, <b>더 큰 수와 까닭</b>이 바르게 짝지어진 것을 고르세요.',
           visual: {
             type: 'place-table-3d',
             rows: [
@@ -577,9 +590,9 @@
           answerDisplay: ans,
           hints: [
             '숫자 9가 많이 들어 있어도 세 자리 수는 백의 자리부터 비교해야 해요.',
-            '백의 자리가 ' + h + ' > ' + (h - 1) + '이므로 ' + big + '이 더 커요.'
+            '백의 자리가 ' + h + ' > ' + (h - 1) + '이므로 ' + ko.w(big, '이/가') + ' 더 커요.'
           ],
-          explanation: small + '에 큰 숫자 9가 들어 있더라도 백의 자리가 ' + h + ' > ' + (h - 1) + '이므로 ' + big + '이 더 큽니다.',
+          explanation: small + '에 큰 숫자 9가 들어 있더라도 백의 자리가 ' + h + ' > ' + (h - 1) + '이므로 ' + ko.w(big, '이/가') + ' 더 큽니다.',
           parentTip: '‘299에 9가 많으니 301보다 크다’고 착각하는 대표 오개념을 자릿값 표로 바로잡는 문항입니다.'
         };
       }

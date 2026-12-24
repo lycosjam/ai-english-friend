@@ -120,8 +120,8 @@
           answerUnit: tp.unit,
           answer: String(ans),
           answerDisplay: ans + tp.unit,
-          hints: ['처음 전체 개수: ' + a + ' × ' + b + ' = ' + total + tp.unit, total + ' − ' + sub + ' = ' + ans + tp.unit + '이 남아요.'],
-          explanation: '처음 ' + a + ' × ' + b + ' = ' + total + '에서 ' + sub + '을 빼면 ' + ans + '(' + tp.unit + ')입니다.',
+          hints: ['처음 전체 개수: ' + a + ' × ' + b + ' = ' + total + tp.unit, total + ' − ' + sub + ' = ' + ans + ko.w(tp.unit, '이/가') + ' 남아요.'],
+          explanation: '처음 ' + a + ' × ' + b + ' = ' + total + '에서 ' + ko.w(sub, '을/를') + ' 빼면 ' + ans + '(' + tp.unit + ')입니다.',
           parentTip: '곱셈으로 전체를 구한 뒤 덜어 낸 수를 빼는 2단계 문장제입니다.'
         };
       }
@@ -334,7 +334,6 @@
           [14, 21, 28, '㉡', 42],
           [21, 28, 35, 42, 49]
         ];
-        // 위 표는 가로·세로 모두 7씩 커지는 7단 배열표
         const r = rng.bool();
         if (r) {
           return {
@@ -444,7 +443,7 @@
     },
     {
       id: 'u22_2_lv3_spinner_score',
-      lessonIds: ['2-2-u2-l7', '2-2-u2-l8'],
+      lessonIds: ['2-2-u2-l7', '2-2-u2-l10'],
       level: 3,
       family: 'f_score_spinner',
       layoutWidth: 'full',
@@ -602,22 +601,10 @@
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const cases = [
-          {
-            fp: '4x4m1', r: 4, c: 4, miss: 1, ans: 15,
-            grid: [[1,1,1,1],[1,1,1,1],[1,1,1,1],[1,1,1,0]]
-          },
-          {
-            fp: '4x5m2', r: 4, c: 5, miss: 2, ans: 18,
-            grid: [[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,0,0]]
-          },
-          {
-            fp: '5x5m3', r: 5, c: 5, miss: 3, ans: 22,
-            grid: [[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,0],[1,1,1,0,0]]
-          },
-          {
-            fp: '4x6m3', r: 4, c: 6, miss: 3, ans: 21,
-            grid: [[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,0,0,0]]
-          }
+          { fp: '4x4m1', r: 4, c: 4, miss: 1, ans: 15, grid: [[1,1,1,1],[1,1,1,1],[1,1,1,1],[1,1,1,0]] },
+          { fp: '4x5m2', r: 4, c: 5, miss: 2, ans: 18, grid: [[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,0,0]] },
+          { fp: '5x5m3', r: 5, c: 5, miss: 3, ans: 22, grid: [[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,1],[1,1,1,1,0],[1,1,1,0,0]] },
+          { fp: '4x6m3', r: 4, c: 6, miss: 3, ans: 21, grid: [[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,1,1,1],[1,1,1,0,0,0]] }
         ];
         const sc = rng.pick(cases);
         return {
@@ -843,7 +830,7 @@
           answer: String(diff),
           answerDisplay: diff + '개 (' + winner + ')',
           hints: [pair[0] + ': ' + t1 + '개, ' + pair[1] + ': ' + t2 + '개예요.', Math.max(t1, t2) + ' − ' + Math.min(t1, t2) + ' = ' + diff + '개 더 많아요.'],
-          explanation: pair[0] + ' ' + t1 + '개, ' + pair[1] + ' ' + t2 + '개이므로 ' + winner + '가 ' + diff + '개 더 많습니다.',
+          explanation: pair[0] + ' ' + t1 + '개, ' + pair[1] + ' ' + t2 + '개이므로 ' + ko.w(winner, '이/가') + ' ' + diff + '개 더 많습니다.',
           parentTip: '곱셈, 곱셈+덧셈, 뺄셈 3단계를 차례대로 정리해 풀게 해 주세요.'
         };
       }
@@ -898,7 +885,7 @@
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: ans + ' (두 수: ' + a + ', ' + b + ')',
-          hints: ['곱해서 ' + prod + '이 되는 짝꿍 중에서 더해서 ' + sum + '인 짝은 ' + a + '와 ' + b + '예요.'],
+          hints: ['곱해서 ' + ko.w(prod, '이/가') + ' 되는 짝꿍 중에서 더해서 ' + sum + '인 짝은 ' + ko.w(a, '과/와') + ' ' + b + '예요.'],
           explanation: a + ' × ' + b + ' = ' + prod + ', ' + a + ' + ' + b + ' = ' + sum + '이므로 정답은 ' + ans + '입니다.',
           parentTip: '합보다 곱이 ' + prod + '인 짝꿍부터 찾으면 훨씬 빠르게 풀립니다.'
         };
@@ -959,7 +946,7 @@
           inputType: 'keypad',
           answer: String(c.ans),
           answerDisplay: String(c.ans),
-          hints: ['두 단에 공통으로 나오는 수는 ' + c.list + '이에요.', c.lo + '과 ' + c.hi + ' 사이의 수는 ' + c.ans + '이에요.'],
+          hints: ['두 단에 공통으로 나오는 수는 ' + c.list + '이에요.', ko.w(c.lo, '과/와') + ' ' + c.hi + ' 사이의 수는 ' + c.ans + '이에요.'],
           explanation: '공통 수(' + c.list + ') 중 조건에 맞는 수는 ' + c.ans + '입니다.',
           parentTip: '공배수 용어 없이 두 단의 값을 나란히 적어 공통 수를 찾는 추론 문항입니다.'
         };
@@ -973,18 +960,9 @@
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const cases = [
-          {
-            fp: 'L1', aLabel: '2×5 (파랑)', bLabel: '4×2 (주황)', ans: 18,
-            grid: [[1,1,1,1,1],[1,1,1,1,1],[2,2,0,0,0],[2,2,0,0,0]]
-          },
-          {
-            fp: 'L2', aLabel: '3×4 (파랑)', bLabel: '2×3 (주황)', ans: 18,
-            grid: [[1,1,1,1,0,0],[1,1,1,1,0,0],[1,1,1,1,2,2],[0,0,0,0,2,2],[0,0,0,0,2,2]]
-          },
-          {
-            fp: 'L3', aLabel: '4×3 (파랑)', bLabel: '3×3 (주황)', ans: 21,
-            grid: [[1,1,1,2,2,2],[1,1,1,2,2,2],[1,1,1,2,2,2],[1,1,1,0,0,0]]
-          }
+          { fp: 'L1', aLabel: '2×5 (파랑)', bLabel: '4×2 (주황)', ans: 18, grid: [[1,1,1,1,1],[1,1,1,1,1],[2,2,0,0,0],[2,2,0,0,0]] },
+          { fp: 'L2', aLabel: '3×4 (파랑)', bLabel: '2×3 (주황)', ans: 18, grid: [[1,1,1,1,0,0],[1,1,1,1,0,0],[1,1,1,1,2,2],[0,0,0,0,2,2],[0,0,0,0,2,2]] },
+          { fp: 'L3', aLabel: '4×3 (파랑)', bLabel: '3×3 (주황)', ans: 21, grid: [[1,1,1,2,2,2],[1,1,1,2,2,2],[1,1,1,2,2,2],[1,1,1,0,0,0]] }
         ];
         const sc = rng.pick(cases);
         return {

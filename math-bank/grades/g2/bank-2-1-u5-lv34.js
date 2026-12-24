@@ -1,7 +1,7 @@
 /* =========================================================
    grades/g2/bank-2-1-u5-lv34.js · 2학년 1학기 5단원 [분류하기] 정석 Lv.3~4 (17종)
    - 구조화 분리 모듈: Lv.3 응용 9종 + Lv.4 ★심화 8종 (전 5차시 Lv.1~4 균형 완비)
-   - 선행 금지: 그래프 용어·도판, 곱셈·나눗셈 기호 절대 금지
+   - 선행 금지: 그래프 용어·도판, 곱셈·나눗셈 기호, 상호 배타성·포함-배제·벤다이어그램 용어 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -157,7 +157,7 @@
           fp: 'u21_5_scpr_' + sc.fp,
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l1',
           sourceTag: '응용 · 기준의 객관성 추론',
-          prompt: '지아가 카드를 <b>' + sc.crit + '</b> 기준으로 분류했더니 각각 <b>' + sc.a + ', ' + sc.b + ', ' + sc.c + '</b>이 나왔습니다. 수찬이가 똑같은 카드를 <b>같은 기준</b>으로 분류하면 결과는 어떨까요?',
+          prompt: '지아가 카드를 <b>' + sc.crit + '</b> 기준으로 분류했더니 각각 <b>' + sc.a + ', ' + sc.b + ', ' + sc.c + '</b>' + ko.j(sc.c, '이/가') + ' 나왔습니다. 수찬이가 똑같은 카드를 <b>같은 기준</b>으로 분류하면 결과는 어떨까요?',
           inputType: 'choice',
           choices: uniqueChoices(rng, sc.ans, sc.wrongs),
           answer: sc.ans,
@@ -197,7 +197,7 @@
             s.n2 + '씩 ' + s.n1 + '번 더하면 ' + addExpr + '가지예요.'
           ],
           explanation: s.n2 + '묶음씩 ' + s.n1 + '곳이므로 ' + addExpr + '가지로 나뉩니다.',
-          parentTip: '곱셈 기호 없이 동수누가 덧셈(' + addExpr + ')으로 연속 분류 묶음 수를 구하게 해 주세요.'
+          parentTip: '곱셈 기호 없이 같은 수를 여러 번 더하기(' + addExpr + ')로 연속 분류 묶음 수를 구하게 해 주세요.'
         };
       }
     },
@@ -322,7 +322,7 @@
           fp: 'u21_5_cm2_' + cRed + '_' + cTri + '_' + items.length,
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l4',
           sourceTag: '응용 · 두 기준 결과 비교',
-          prompt: '같은 도형 카드를 색깔별과 모양별로 각각 분류했습니다. <b>' + more + '</b>는 <b>' + less + '</b>보다 몇 개 더 많은가요?',
+          prompt: '같은 도형 카드를 색깔별과 모양별로 각각 분류했습니다. <b>' + more + '</b>' + ko.j(more, '은/는') + ' <b>' + less + '</b>보다 몇 개 더 많은가요?',
           visual: { type: 'classify-board', title: '도형 카드 모음', items: items },
           inputType: 'keypad',
           answerUnit: '개',
@@ -521,7 +521,7 @@
           fp: 'u21_5_hrnc_' + sc.fp,
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l2',
           sourceTag: '★심화 · 숨은 기준 추론 + 배치',
-          prompt: '세 상자에 숨어 있는 분류 기준을 먼저 찾고, 새로운 카드 <b>‘' + sc.newItem + '’</b>을 어느 상자에 넣어야 하는지 고르세요.',
+          prompt: '세 상자에 숨어 있는 분류 기준을 먼저 찾고, 새로운 카드 <b>‘' + sc.newItem + '’</b>' + ko.j(sc.newItem, '을/를') + ' 어느 상자에 넣어야 하는지 고르세요.',
           visual: { type: 'classify-boxes', mode: 'boxes', title: '기준이 숨겨진 세 상자', boxes: sc.boxes },
           inputType: 'choice',
           choices: uniqueChoices(rng, sc.ans, sc.wrongs),
@@ -592,14 +592,14 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l3',
           sourceTag: '★심화 · 부정 조건 분류',
           needsFormulaLine: false,
-          prompt: '도형 카드 중에서 <b>' + col.name + '이 아니면서</b> 모양이 <b>' + shp.name + '</b>인 카드는 모두 몇 개인가요?',
+          prompt: '도형 카드 중에서 <b>' + ko.w(col.name, '이/가') + ' 아니면서</b> 모양이 <b>' + shp.name + '</b>인 카드는 모두 몇 개인가요?',
           visual: { type: 'classify-board', title: '도형 카드 모음', items: items },
           inputType: 'keypad',
           answerUnit: '개',
           answer: String(cnt),
           answerDisplay: cnt + '개',
           hints: ['먼저 ' + shp.name + ' 모양 카드를 모두 찾아요.', '그중에서 ' + col.name + ' 카드는 빼고 나머지 색깔만 세면 ' + cnt + '개예요.'],
-          explanation: shp.name + ' 중에서 ' + col.name + '이 아닌 카드를 모두 세면 ' + cnt + '개입니다.',
+          explanation: shp.name + ' 중에서 ' + ko.w(col.name, '이/가') + ' 아닌 카드를 모두 세면 ' + cnt + '개입니다.',
           parentTip: '‘~이 아니면서’ 부정 조건을 정확히 걸러내는 논리 분류 훈련입니다.'
         };
       }
@@ -692,7 +692,7 @@
           answerDisplay: ans + '개 (삼각형 ' + b + '개, 사각형 ' + c + '개)',
           hints: [
             '삼각형 + 사각형 = ' + total + ' − ' + a + ' = ' + (b + c) + '개예요.',
-            '합이 ' + (b + c) + '이고 차가 ' + diff + '인 두 수는 ' + b + '과 ' + c + '이에요.'
+            '합이 ' + (b + c) + '이고 차가 ' + diff + '인 두 수는 ' + ko.w(b, '과/와') + ' ' + c + '이에요.'
           ],
           explanation: '㉠ + ㉡ = ' + (b + c) + ', ㉠ − ㉡ = ' + diff + '이므로 삼각형은 ' + b + '개, 사각형은 ' + c + '개입니다.',
           parentTip: '합이 ' + (b + c) + '인 두 수 짝꿍을 찾아 차가 ' + diff + '인 짝을 고르는 사고력 문제입니다.'
@@ -773,7 +773,7 @@
               leftCnt + ' + ' + rightCnt + ' − ' + both + ' = ' + unionCnt + '장이에요.'
             ],
             explanation: '두 번 세어진 빨간 삼각형 ' + both + '장을 한 번 빼면 ' + leftCnt + ' + ' + rightCnt + ' − ' + both + ' = ' + unionCnt + '장입니다.',
-            parentTip: '겹친 부분을 한 번 빼는 포함-배제 원리를 두 겹침 상자 그림으로 직관적으로 익혀 주세요.'
+            parentTip: '두 번 세어진 겹친 부분을 한 번 빼는 원리를 두 겹침 상자 그림으로 직관적으로 익혀 주세요.'
           };
         }
         return {

@@ -69,7 +69,7 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            b > 1 ? (a + ' × ' + (b - 1) + ' = ' + (a * (b - 1)) + '에서 ' + a + '을 한 번 더하면 돼요.') : (a + '이 1개 있으면 그대로 ' + a + '예요.'),
+            b > 1 ? (a + ' × ' + (b - 1) + ' = ' + (a * (b - 1)) + '에서 ' + ko.w(a, '을/를') + ' 한 번 더하면 돼요.') : (ko.w(a, '이/가') + ' 1개 있으면 그대로 ' + a + '예요.'),
             a + ' × ' + b + ' = ' + ans + '이에요.'
           ],
           explanation: a + ' × ' + b + ' = ' + ans + '입니다.',
@@ -99,7 +99,7 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '세로셈도 가로셈 ' + a + ' × ' + b + '와 똑같아요.',
+            '세로셈도 가로셈 ' + a + ' × ' + ko.w(b, '과/와') + ' 똑같아요.',
             a + ' × ' + b + ' = ' + ans + '이에요.'
           ],
           explanation: a + ' × ' + b + ' = ' + ans + '입니다.',
@@ -170,7 +170,7 @@
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
-          hints: ['바로 앞 눈금 ' + (dan * (hops - 1)) + '에서 ' + dan + '을 더하면 돼요.', dan + ' × ' + hops + ' = ' + ans + '이에요.'],
+          hints: ['바로 앞 눈금 ' + (dan * (hops - 1)) + '에서 ' + ko.w(dan, '을/를') + ' 더하면 돼요.', dan + ' × ' + hops + ' = ' + ans + '이에요.'],
           explanation: dan + '씩 ' + hops + '번 뛰어 세면 ' + dan + ' × ' + hops + ' = ' + ans + '입니다.',
           parentTip: '익힘 24·28·30쪽 수직선 뛰어 세기 원형입니다.'
         };
@@ -209,7 +209,7 @@
     },
     {
       id: 'u22_2_lv1_write_mul_eq',
-      lessonIds: ['2-2-u2-l1', '2-2-u2-l2', '2-2-u2-l3', '2-2-u2-l4', '2-2-u2-l5', '2-2-u2-l6', '2-2-u2-l10'],
+      lessonIds: ['2-2-u2-l1', '2-2-u2-l2', '2-2-u2-l3', '2-2-u2-l4', '2-2-u2-l5', '2-2-u2-l6', '2-2-u2-l9', '2-2-u2-l10'],
       level: 1,
       family: 'f_mul_eq',
       layoutWidth: 'half',
@@ -274,7 +274,7 @@
           answerDisplay: '㉠ ' + dan + ', ㉡ ' + total,
           hints: [
             '아래에 새로 늘어난 주황 줄에는 ' + dan + '개가 있어요.',
-            dan + ' × ' + k + ' = ' + (dan * k) + '에 ' + dan + '을 더하면 ' + total + '이에요.'
+            dan + ' × ' + k + ' = ' + (dan * k) + '에 ' + ko.w(dan, '을/를') + ' 더하면 ' + total + '이에요.'
           ],
           explanation: '1줄이 늘어날 때마다 ' + dan + '개씩 많아지므로 ㉠ = ' + dan + ', ㉡ = ' + total + '입니다.',
           parentTip: '교과서 36·38·40·44쪽 1번의 ‘한 묶음 늘어날 때마다 단수만큼 증가’ 원리를 배열로 확인합니다.'
@@ -423,7 +423,7 @@
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
-          hints: [dan + '단에서 곱이 ' + prod + '이 되는 식을 찾아요.', a + ' × ' + b + ' = ' + prod + '이므로 □ = ' + ans + '이에요.'],
+          hints: [dan + '단에서 곱이 ' + ko.w(prod, '이/가') + ' 되는 식을 찾아요.', a + ' × ' + b + ' = ' + prod + '이므로 □ = ' + ans + '이에요.'],
           explanation: a + ' × ' + b + ' = ' + prod + '이므로 □는 ' + ans + '입니다.',
           parentTip: '곱셈구구 □ 찾기는 3학년 나눗셈의 직접적인 기초입니다.'
         };
@@ -509,7 +509,7 @@
           answerUnit: sc.unit,
           answer: String(ans),
           answerDisplay: ans + sc.unit,
-          hints: [a + '씩 ' + b + '묶음이므로 ' + a + ' × ' + b + '을 세워요.', a + ' × ' + b + ' = ' + ans + sc.unit + '이에요.'],
+          hints: [a + '씩 ' + b + '묶음이므로 ' + a + ' × ' + ko.w(b, '을/를') + ' 세워요.', a + ' × ' + b + ' = ' + ans + sc.unit + '이에요.'],
           explanation: a + ' × ' + b + ' = ' + ans + '이므로 ' + ans + sc.unit + '입니다.',
           parentTip: '생활 속 단별 대표 소재로 곱셈식을 자연스럽게 세워 보게 해 주세요.'
         };
@@ -600,13 +600,13 @@
           fp: 'u22_2_d2c_' + cnt + '_' + sc.item.slice(0, 2),
           lessonId: (ctx && ctx.lessonId) || '2-2-u2-l1',
           sourceTag: '익힘 원형 · 2단 상황',
-          prompt: sc.item + ' 1개에 ' + sc.part + '가 <b>2개씩</b> 필요합니다. ' + sc.item + ' <b>' + cnt + '개</b>를 만들려면 필요한 ' + sc.part + '는 모두 몇 ' + sc.unit + '인가요?',
+          prompt: sc.item + ' 1개에 ' + ko.w(sc.part, '이/가') + ' <b>2개씩</b> 필요합니다. ' + sc.item + ' <b>' + cnt + '개</b>를 만들려면 필요한 ' + ko.w(sc.part, '은/는') + ' 모두 몇 ' + sc.unit + '인가요?',
           visual: { type: 'info-table', headers: [sc.item + ' 1개', '만들 개수', '필요한 수'], rows: [['2' + sc.unit, cnt + '개', '?']] },
           inputType: 'keypad',
           answerUnit: sc.unit,
           answer: String(ans),
           answerDisplay: ans + sc.unit + ' (2×' + cnt + '=' + ans + ')',
-          hints: ['2단 곱셈구구 2 × ' + cnt + '을 구해요.', '2 × ' + cnt + ' = ' + ans + sc.unit + '이에요.'],
+          hints: ['2단 곱셈구구 2 × ' + ko.w(cnt, '을/를') + ' 구해요.', '2 × ' + cnt + ' = ' + ans + sc.unit + '이에요.'],
           explanation: '2 × ' + cnt + ' = ' + ans + '이므로 ' + ans + sc.unit + ' 필요합니다.',
           parentTip: '익힘 21쪽 4번(체험 안경 렌즈 수) 원형입니다.'
         };
@@ -660,8 +660,8 @@
           inputType: 'keypad',
           answer: String(bg),
           answerDisplay: String(bg),
-          hints: [sm + '을 두 번 더하면(' + sm + ' + ' + sm + ') 돼요.', sm + ' + ' + sm + ' = ' + bg + '이에요.'],
-          explanation: pair[1] + ' × ' + k + '은 ' + pair[0] + ' × ' + k + '(= ' + sm + ')의 2배이므로 ' + bg + '입니다.',
+          hints: [ko.w(sm, '을/를') + ' 두 번 더하면(' + sm + ' + ' + sm + ') 돼요.', sm + ' + ' + sm + ' = ' + bg + '이에요.'],
+          explanation: pair[1] + ' × ' + ko.w(k, '은/는') + ' ' + pair[0] + ' × ' + k + '(= ' + sm + ')의 2배이므로 ' + bg + '입니다.',
           parentTip: '3·6단과 4·8단을 한 차시로 묶어 가르치는 이유인 2배 관계를 익혀 주세요.'
         };
       }
@@ -1015,7 +1015,7 @@
             inputType: 'keypad',
             answer: String(ans),
             answerDisplay: String(ans),
-            hints: ['가로줄 ' + rows[rIdx] + '과 세로줄 ' + cols[cIdx] + '이 만나는 칸이에요.', rows[rIdx] + ' × ' + cols[cIdx] + ' = ' + ans + '이에요.'],
+            hints: ['가로줄 ' + ko.w(rows[rIdx], '과/와') + ' 세로줄 ' + ko.w(cols[cIdx], '이/가') + ' 만나는 칸이에요.', rows[rIdx] + ' × ' + cols[cIdx] + ' = ' + ans + '이에요.'],
             explanation: rows[rIdx] + ' × ' + cols[cIdx] + ' = ' + ans + '입니다.',
             parentTip: '익힘 34쪽 1번 원형입니다.'
           };
@@ -1102,8 +1102,8 @@
           answer: accepts[0],
           acceptAnswers: accepts,
           answerDisplay: accepts.join(' 또는 '),
-          hints: [sc.given + ' = ' + sc.prod + '이에요.', '곱이 ' + sc.prod + '이 되는 다른 식을 하나 적어 보세요.'],
-          explanation: '곱이 ' + sc.prod + '이 되는 다른 식은 ' + accepts.join(', ') + '입니다.',
+          hints: [sc.given + ' = ' + sc.prod + '이에요.', '곱이 ' + ko.w(sc.prod, '이/가') + ' 되는 다른 식을 하나 적어 보세요.'],
+          explanation: '곱이 ' + ko.w(sc.prod, '이/가') + ' 되는 다른 식은 ' + accepts.join(', ') + '입니다.',
           parentTip: '익힘 35쪽 3번 원형입니다.'
         };
       }

@@ -1,7 +1,7 @@
 /* =========================================================
-   grades/g2/bank-2-1-u3-lv34.js · 2학년 1학기 3단원 [덧셈과 뺄셈] 정석 Lv.3~4 (19종)
-   - 구조화 분리 모듈: Lv.3 응용 11종 + Lv.4 ★심화 8종 (전 10차시 균형 · Lv.4 패밀리 상한 준수)
-   - 선행 금지: 세 자리±세 자리, 100−두 자리, 음수 결과, 곱셈·나눗셈 기호 절대 금지
+   grades/g2/bank-2-1-u3-lv34.js · 2학년 1학기 3단원 [덧셈과 뺄셈] 정석 Lv.3~4 (21종)
+   - 구조화 분리 모듈: Lv.3 응용 11종 + Lv.4 ★심화 10종 (전 10차시 균형 · Lv.4 패밀리 상한 준수)
+   - 선행 금지: 세 자리±세 자리, 100−두 자리, 음수 결과, ≥/≤ 기호, 곱셈·나눗셈 기호 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -47,7 +47,7 @@
             lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
             sourceTag: '응용 · 받아올림 조건',
             prompt: '<b>' + a + ' + □</b>을 계산할 때 일의 자리에서 <b>받아올림이 생기도록</b> 하는 한 자리 숫자 □는 모두 몇 개인가요?',
-            visual: { type: 'formula-card', html: '<b>' + a + ' +</b> <span class="inline-blank"></span> <b>≥ ' + next10 + '</b>' },
+            visual: { type: 'formula-card', html: '<b>' + a + ' +</b> <span class="inline-blank"></span> <b>→ ' + next10 + ' 이상</b>' },
             inputType: 'keypad',
             answerUnit: '개',
             answer: String(valid.length),
@@ -56,7 +56,7 @@
               a1 + ' + □가 10 이상이 되어야 받아올림이 생겨요.',
               '가능한 한 자리 숫자는 ' + valid.join(', ') + '로 모두 ' + valid.length + '개예요.'
             ],
-            explanation: a1 + ' + □ ≥ 10을 만족하는 한 자리 숫자는 ' + valid.join(', ') + '이므로 모두 ' + valid.length + '개입니다.',
+            explanation: a1 + ' + □가 10 이상이 되는 한 자리 숫자는 ' + valid.join(', ') + '이므로 모두 ' + valid.length + '개입니다.',
             parentTip: '단순 계산을 넘어 “언제 받아올림이 생기는가”라는 원리를 조건 추론으로 확인합니다.'
           };
         }
@@ -64,8 +64,8 @@
           fp: 'u21_3_acond_m_' + a,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
           sourceTag: '응용 · 받아올림 조건',
-          prompt: '<b>' + a + ' + □</b>을 계산할 때 십의 자리 숫자가 <b>' + (a10 + 1) + '</b>이 되려면, 한 자리 숫자 □에 들어갈 수 있는 <b>가장 작은 수</b>는 얼마인가요?',
-          visual: { type: 'formula-card', html: '<b>' + a + ' +</b> <span class="inline-blank"></span> <b>≥ ' + next10 + '</b>' },
+          prompt: '<b>' + a + ' + □</b>을 계산할 때 십의 자리 숫자가 <b>' + (a10 + 1) + '</b>' + ko.j(a10 + 1, '이/가') + ' 되려면, 한 자리 숫자 □에 들어갈 수 있는 <b>가장 작은 수</b>는 얼마인가요?',
+          visual: { type: 'formula-card', html: '<b>' + a + ' +</b> <span class="inline-blank"></span> <b>→ ' + next10 + ' 이상</b>' },
           inputType: 'keypad',
           answer: String(minD),
           answerDisplay: String(minD),
@@ -73,14 +73,14 @@
             '십의 자리가 1 커지려면 일의 자리 ' + a1 + ' + □가 10 이상이어야 해요.',
             a1 + ' + ' + minD + ' = 10이므로 가장 작은 한 자리 숫자는 ' + minD + '이에요.'
           ],
-          explanation: a1 + ' + □ ≥ 10이 되려면 □는 ' + minD + ' 이상이어야 하므로 가장 작은 숫자는 ' + minD + '입니다.',
+          explanation: a1 + ' + □가 10 이상이 되려면 □는 ' + minD + ' 이상이어야 하므로 가장 작은 숫자는 ' + minD + '입니다.',
           parentTip: '십의 자리 숫자가 1 커지는 순간이 일의 자리 합이 10이 될 때임을 짚어 주세요.'
         };
       }
     },
     {
       id: 'u21_3_lv3_cryptarithm_add_ones',
-      lessonIds: ['2-1-u3-l2', '2-1-u3-l3'],
+      lessonIds: ['2-1-u3-l2'],
       level: 3,
       family: 'f_cryp_add',
       layoutWidth: 'half',
@@ -176,15 +176,17 @@
       family: 'f_2step_sum',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
+        const lid = ctx && ctx.lessonId;
         const pair = pickTwoNames(rng);
         const n1 = pair[0], n2 = pair[1];
-        const a = rng.int(34, 56);
+        const a = lid === '2-1-u3-l3' ? rng.int(44, 62) : rng.int(34, 56);
         const more = rng.int(14, 28);
         const b = a + more;
         const total = a + b;
+        if (lid === '2-1-u3-l3' && total < 100) return null;
         return {
           fp: 'u21_3_2sb_' + a + '_' + more,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l10',
+          lessonId: lid || '2-1-u3-l10',
           sourceTag: '응용 · 2단계 합 문장제',
           prompt: ko.w(n1, '은/는') + ' 딱지를 <b>' + a + '장</b> 가지고 있고, ' + ko.w(n2, '은/는') + ' ' + n1 + '보다 <b>' + more + '장 더 많이</b> 가지고 있습니다. 두 사람이 가진 딱지는 <b>모두 몇 장</b>인가요?',
           visual: {
@@ -203,7 +205,7 @@
             '먼저 ' + n2 + '의 딱지 수는 ' + a + ' + ' + more + ' = ' + b + '장이에요.',
             '두 사람의 합은 ' + a + ' + ' + b + ' = ' + total + '장이에요.'
           ],
-          explanation: n2 + '는 ' + a + ' + ' + more + ' = ' + b + '장이므로 두 사람 합계는 ' + a + ' + ' + b + ' = ' + total + '장입니다.',
+          explanation: ko.w(n2, '은/는') + ' ' + a + ' + ' + more + ' = ' + b + '장이므로 두 사람 합계는 ' + a + ' + ' + b + ' = ' + total + '장입니다.',
           parentTip: '1단계 답(' + b + ')에서 멈추지 않고 두 사람의 합까지 끝까지 구하게 해 주세요.'
         };
       }
@@ -246,7 +248,7 @@
           fp: 'u21_3_bcond_m_' + a,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
           sourceTag: '응용 · 받아내림 조건',
-          prompt: '<b>' + a + ' − □</b>의 계산 결과에서 십의 자리 숫자가 <b>' + (a10 - 1) + '</b>이 되려면, 한 자리 숫자 □에 들어갈 수 있는 <b>가장 작은 수</b>는 얼마인가요?',
+          prompt: '<b>' + a + ' − □</b>의 계산 결과에서 십의 자리 숫자가 <b>' + (a10 - 1) + '</b>' + ko.j(a10 - 1, '이/가') + ' 되려면, 한 자리 숫자 □에 들어갈 수 있는 <b>가장 작은 수</b>는 얼마인가요?',
           visual: { type: 'formula-card', html: '<b>' + a + ' −</b> <span class="inline-blank"></span> <b>&lt; ' + bound + '</b>' },
           inputType: 'keypad',
           answer: String(minD),
@@ -362,7 +364,7 @@
           answerDisplay: ans,
           hints: [
             '먼저 앞의 두 수를 계산하면 ' + a + ' − ' + b + ' = ' + (a - b) + '이에요.',
-            (a - b) + '에 ' + c + '을 ' + (usePlus ? '더해야' : '빼야') + ' ' + res + '이 돼요.'
+            (a - b) + '에 ' + ko.w(c, '을/를') + ' ' + (usePlus ? '더해야' : '빼야') + ' ' + ko.w(res, '이/가') + ' 돼요.'
           ],
           explanation: a + ' − ' + b + ' = ' + (a - b) + '이고 ' + (a - b) + ' ' + ans + ' ' + c + ' = ' + res + '이므로 ' + ans + '입니다.',
           parentTip: '앞부분을 먼저 하나의 수로 줄인 뒤 마지막 기호를 추론하게 해 주세요.'
@@ -402,7 +404,7 @@
             '두 수를 더해 나머지 한 카드가 나오는 세 카드 짝꿍을 찾아보세요.',
             p1 + ' + ' + p2 + ' = ' + sum + '이므로 바른 식은 ' + ans + '이에요.'
           ],
-          explanation: '세 카드 ' + p1 + ', ' + p2 + ', ' + sum + '이 덧셈과 뺄셈의 관계를 이루므로 바른 식은 ' + ans + '입니다.',
+          explanation: '세 카드 ' + p1 + ', ' + p2 + ', ' + ko.w(sum, '이/가') + ' 덧셈과 뺄셈의 관계를 이루므로 바른 식은 ' + ans + '입니다.',
           parentTip: '익힘 49쪽 6번 원형입니다. 불필요한 카드 1장을 걸러 내고 관계있는 세 수를 찾는 연습입니다.'
         };
       }
@@ -449,12 +451,7 @@
             fp: 'p1',
             eqs: ['① 29 + 19', '② 51 − 27', '③ 33 + 12 − 17'],
             vals: [48, 24, 28],
-            table: [
-              { n: '24', ch: '연' },
-              { n: '28', ch: '보' },
-              { n: '36', ch: '존' },
-              { n: '48', ch: '자' }
-            ],
+            table: [{ n: '24', ch: '연' }, { n: '28', ch: '보' }, { n: '36', ch: '존' }, { n: '48', ch: '자' }],
             ans: '자 연 보',
             word: '자연보'
           },
@@ -462,12 +459,7 @@
             fp: 'p2',
             eqs: ['① 37 + 16', '② 62 − 28', '③ 45 − 18 + 14'],
             vals: [53, 34, 41],
-            table: [
-              { n: '34', ch: '구' },
-              { n: '41', ch: '별' },
-              { n: '53', ch: '지' },
-              { n: '61', ch: '숲' }
-            ],
+            table: [{ n: '34', ch: '구' }, { n: '41', ch: '별' }, { n: '53', ch: '지' }, { n: '61', ch: '숲' }],
             ans: '지 구 별',
             word: '지구별'
           },
@@ -475,12 +467,7 @@
             fp: 'p3',
             eqs: ['① 46 + 18', '② 70 − 26', '③ 28 + 15 − 19'],
             vals: [64, 44, 24],
-            table: [
-              { n: '24', ch: '랑' },
-              { n: '44', ch: '사' },
-              { n: '54', ch: '꿈' },
-              { n: '64', ch: '큰' }
-            ],
+            table: [{ n: '24', ch: '랑' }, { n: '44', ch: '사' }, { n: '54', ch: '꿈' }, { n: '64', ch: '큰' }],
             ans: '큰 사 랑',
             word: '큰사랑'
           }
@@ -511,7 +498,7 @@
       }
     },
 
-    /* ======================== LV.4 ★심화 (8종) ======================== */
+    /* ======================== LV.4 ★심화 (10종) ======================== */
     {
       id: 'u21_3_lv4_card_2d1d_opt',
       lessonIds: ['2-1-u3-l1', '2-1-u3-l4', '2-1-u3-l10'],
@@ -523,7 +510,6 @@
         const isAdd = lid === '2-1-u3-l1' ? true : (lid === '2-1-u3-l4' ? false : rng.bool());
         const ds = rng.shuffle([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3).sort(function (a, b) { return b - a; });
         if (isAdd) {
-          // (두 자리) + (한 자리) 최대: 가장 큰 숫자를 십의 자리, 나머지 둘은 일의 자리 두 곳
           const big2 = ds[0] * 10 + ds[1];
           const one = ds[2];
           const ans = big2 + one;
@@ -538,14 +524,13 @@
             answer: String(ans),
             answerDisplay: String(ans),
             hints: [
-              '합이 가장 크려면 가장 큰 숫자 ' + ds[0] + '을 십의 자리에 놓아야 해요.',
+              '합이 가장 크려면 가장 큰 숫자 ' + ko.w(ds[0], '을/를') + ' 십의 자리에 놓아야 해요.',
               big2 + ' + ' + one + ' = ' + ans + '이에요.'
             ],
-            explanation: '가장 큰 숫자 ' + ds[0] + '을 십의 자리에 놓고 나머지 ' + ds[1] + ', ' + ds[2] + '을 일의 자리에 놓으면 ' + big2 + ' + ' + one + ' = ' + ans + '입니다.',
+            explanation: '가장 큰 숫자 ' + ko.w(ds[0], '을/를') + ' 십의 자리에 놓고 나머지 ' + ds[1] + ', ' + ko.w(ds[2], '을/를') + ' 일의 자리에 놓으면 ' + big2 + ' + ' + one + ' = ' + ans + '입니다.',
             parentTip: '십의 자리에 가장 큰 카드를 놓으면 나머지 두 카드는 순서를 바꾸어도 합이 같습니다.'
           };
         }
-        // (두 자리) − (한 자리) 최대: 가장 큰 두 자리 수 − 가장 작은 한 자리 수
         const big2 = ds[0] * 10 + ds[1];
         const sml1 = ds[2];
         const ans = big2 - sml1;
@@ -562,7 +547,7 @@
             '차가 가장 크려면 앞의 두 자리 수는 가장 크게, 빼는 한 자리 수는 가장 작게 만들어요.',
             big2 + ' − ' + sml1 + ' = ' + ans + '이에요.'
           ],
-          explanation: '가장 큰 두 자리 수 ' + big2 + '에서 가장 작은 수 ' + sml1 + '을 빼면 ' + big2 + ' − ' + sml1 + ' = ' + ans + '입니다.',
+          explanation: '가장 큰 두 자리 수 ' + big2 + '에서 가장 작은 수 ' + ko.w(sml1, '을/를') + ' 빼면 ' + big2 + ' − ' + sml1 + ' = ' + ans + '입니다.',
           parentTip: '차가 최대가 되려면 앞 수는 최대로, 빼는 수는 최소로 배치하는 원리를 익혀 주세요.'
         };
       }
@@ -606,6 +591,38 @@
       }
     },
     {
+      id: 'u21_3_lv4_add_2d2d_cards_u100',
+      lessonIds: ['2-1-u3-l2', '2-1-u3-l10'],
+      level: 4,
+      family: 'f_card_u100',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const sets = [
+          [1, 2, 6, 8], [1, 3, 5, 7], [1, 3, 6, 8], [2, 3, 5, 8], [1, 4, 6, 7], [2, 4, 5, 9]
+        ];
+        const ds = rng.pick(sets);
+        const n1 = ds[0] * 10 + ds[2];
+        const n2 = ds[1] * 10 + ds[3];
+        const ans = n1 + n2;
+        return {
+          fp: 'u21_3_cu100_' + ds.join('-'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l2',
+          sourceTag: '★심화 · 합이 가장 작은 식 (<100)',
+          prompt: '수 카드 4장을 한 번씩만 사용하여 <b>(두 자리 수) + (두 자리 수)</b> 식을 만들려고 합니다. 만들 수 있는 <b>가장 작은 합</b>은 얼마인가요?',
+          visual: { type: 'digit-cards', cards: rng.shuffle(ds.slice()).map(String) },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: ans + ' (' + n1 + ' + ' + n2 + ')',
+          hints: [
+            '합이 가장 작으려면 가장 작은 두 숫자(' + ds[0] + ', ' + ds[1] + ')를 모두 십의 자리에 놓아야 해요.',
+            n1 + ' + ' + n2 + ' = ' + ans + '이에요. (일의 자리 받아올림 주의!)'
+          ],
+          explanation: '작은 숫자 ' + ds[0] + ', ' + ko.w(ds[1], '을/를') + ' 십의 자리에, ' + ds[2] + ', ' + ko.w(ds[3], '을/를') + ' 일의 자리에 놓으면 ' + n1 + ' + ' + n2 + ' = ' + ans + '입니다.',
+          parentTip: '합이 100 미만인 범위에서 가장 작은 두 자리 덧셈 합을 만드는 2차시 심화 문항입니다.'
+        };
+      }
+    },
+    {
       id: 'u21_3_lv4_card_max_sum',
       lessonIds: ['2-1-u3-l3', '2-1-u3-l10'],
       level: 4,
@@ -629,8 +646,44 @@
             '합이 가장 크려면 가장 큰 숫자 2개(' + ds[0] + ', ' + ds[1] + ')를 모두 십의 자리에 놓아야 해요.',
             n1 + ' + ' + n2 + ' = ' + ans + '이에요.'
           ],
-          explanation: '큰 숫자 ' + ds[0] + ', ' + ds[1] + '을 십의 자리에 놓으면 ' + n1 + ' + ' + n2 + ' = ' + ans + '입니다.',
+          explanation: '큰 숫자 ' + ds[0] + ', ' + ko.w(ds[1], '을/를') + ' 십의 자리에 놓으면 ' + n1 + ' + ' + n2 + ' = ' + ans + '입니다.',
           parentTip: '십의 자리 합이 클수록 전체 합이 가장 커진다는 자릿값 최적화 원리를 확인해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_lv4_sub_tens_card_opt',
+      lessonIds: ['2-1-u3-l5', '2-1-u3-l10'],
+      level: 4,
+      family: 'f_card_sub_tens',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const tensBase = rng.pick([70, 80, 90]);
+        const maxT = Math.floor(tensBase / 10) - 2;
+        const ds = rng.shuffle([1, 2, 3, 4, 5, 6].filter(function (x) { return x <= maxT; })).slice(0, 2);
+        const hiDigit = rng.int(maxT + 1, 9);
+        const cards = [ds[0], ds[1], hiDigit].sort(function (a, b) { return a - b; });
+        const askBigDiff = rng.bool();
+        const subNum = askBigDiff ? (cards[0] * 10 + cards[1]) : (cards[1] * 10 + cards[2]);
+        if (subNum >= tensBase) return null;
+        const ans = tensBase - subNum;
+        return {
+          fp: 'u21_3_stco_' + tensBase + '_' + cards.join('') + '_' + (askBigDiff ? 'b' : 's'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
+          sourceTag: '★심화 · 몇십에서 수 카드 빼기',
+          prompt: '수 카드 3장 중 <b>2장</b>을 골라 만든 두 자리 수를 <b>' + tensBase + '</b>에서 빼려고 합니다. 만들 수 있는 <b>가장 ' + (askBigDiff ? '큰' : '작은') + ' 차</b>는 얼마인가요? (단, 빼는 수는 ' + tensBase + '보다 작습니다.)',
+          visual: { type: 'digit-cards', cards: rng.shuffle(cards.slice()).map(String) },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: ans + ' (' + tensBase + ' − ' + subNum + ')',
+          hints: [
+            askBigDiff
+              ? ('차가 가장 크려면 빼는 두 자리 수를 가장 작게(' + subNum + ') 만들어야 해요!')
+              : ('차가 가장 작으려면 ' + tensBase + '보다 작은 범위에서 빼는 두 자리 수를 가장 크게(' + subNum + ') 만들어야 해요!'),
+            tensBase + ' − ' + subNum + ' = ' + ans + '이에요.'
+          ],
+          explanation: tensBase + ' − ' + subNum + ' = ' + ans + '입니다.',
+          parentTip: '빼는 수가 작을수록 차가 커지고, 빼는 수가 클수록 차가 작아지는 5차시 전용 심화 문항입니다.'
         };
       }
     },
@@ -658,7 +711,7 @@
             '차가 가장 크려면 가장 큰 수에서 가장 작은 수를 빼야 해요.',
             big + ' − ' + sml + ' = ' + ans + '이에요.'
           ],
-          explanation: '가장 큰 수 ' + big + '에서 가장 작은 수 ' + sml + '을 빼면 ' + big + ' − ' + sml + ' = ' + ans + '입니다.',
+          explanation: '가장 큰 수 ' + big + '에서 가장 작은 수 ' + ko.w(sml, '을/를') + ' 빼면 ' + big + ' − ' + sml + ' = ' + ans + '입니다.',
           parentTip: '‘가장 큰 수 − 가장 작은 수’로 두 자리 뺄셈의 최댓값을 만드는 대표 심화 유형입니다.'
         };
       }
@@ -814,7 +867,7 @@
             fp: 'u21_3_wfa_' + b + '_' + wrongRes,
             lessonId: (ctx && ctx.lessonId) || '2-1-u3-l10',
             sourceTag: '★심화 · 잘못 계산한 식',
-            prompt: '어떤 수에 <b>' + b + '</b>을 더해야 할 것을 잘못하여 <b>빼었더니 ' + wrongRes + '</b>이 되었습니다. <b>바르게 계산한 답</b>은 얼마인가요?',
+            prompt: '어떤 수에 <b>' + b + '</b>' + ko.j(b, '을/를') + ' 더해야 할 것을 잘못하여 <b>빼었더니 ' + wrongRes + '</b>' + ko.j(wrongRes, '이/가') + ' 되었습니다. <b>바르게 계산한 답</b>은 얼마인가요?',
             inputType: 'keypad',
             answer: String(rightRes),
             answerDisplay: String(rightRes),
@@ -834,7 +887,7 @@
           fp: 'u21_3_wfs_' + b + '_' + wrongRes,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l10',
           sourceTag: '★심화 · 잘못 계산한 식',
-          prompt: '어떤 수에서 <b>' + b + '</b>을 빼야 할 것을 잘못하여 <b>더했더니 ' + wrongRes + '</b>이 되었습니다. <b>바르게 계산한 답</b>은 얼마인가요?',
+          prompt: '어떤 수에서 <b>' + b + '</b>' + ko.j(b, '을/를') + ' 빼야 할 것을 잘못하여 <b>더했더니 ' + wrongRes + '</b>' + ko.j(wrongRes, '이/가') + ' 되었습니다. <b>바르게 계산한 답</b>은 얼마인가요?',
           inputType: 'keypad',
           answer: String(rightRes),
           answerDisplay: String(rightRes),

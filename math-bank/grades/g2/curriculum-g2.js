@@ -668,7 +668,7 @@
       pages: '교과서 12~31쪽 · 익힘 5~18쪽',
       theme: { main: '#10B981', dark: '#047857', soft: '#ECFDF5', border: '#6EE7B7', light: '#D1FAE5' },
       summary: '100과 세 자리 수, 자릿값, 뛰어 세기, 크기 비교를 익혀요.',
-      forbidden: '× 기호, 네 자리 수(1000 초과) 금지',
+      forbidden: '×·÷ 기호, 네 자리 수(1000 초과), 세 자리 받아내림 뺄셈 금지',
       ready: true, phase: 4,
       unitConcept: {
         title: '세 자리 수 핵심 정리',

@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/bank-2-1-u2-lv34.js · 2학년 1학기 2단원 [여러 가지 도형] 정석 Lv.3~4 (16종)
-   - 구조화 분리 모듈: Lv.3 응용 9종 + Lv.4 ★심화 7종 (전 차시 고른 분산 · Lv.4 패밀리 상한 준수)
+   grades/g2/bank-2-1-u2-lv34.js · 2학년 1학기 2단원 [여러 가지 도형] 정석 Lv.3~4 (18종)
+   - 구조화 분리 모듈: Lv.3 응용 11종 + Lv.4 ★심화 7종 (전 차시 고른 분산 · Lv.4 패밀리 상한 준수)
    - 선행 금지: 직각·정사각형·직사각형·평행사변형·사다리꼴·마름모·오각형·육각형·곱셈·나눗셈 기호 절대 금지
    ========================================================= */
 (function (global) {
@@ -18,7 +18,60 @@
   }
 
   const templates = [
-    /* ======================== LV.3 응용 (9종) ======================== */
+    /* ======================== LV.3 응용 (11종) ======================== */
+    {
+      id: 'u21_2_lv3_tri_sticks_count',
+      lessonIds: ['2-1-u2-l1', '2-1-u2-l7'],
+      level: 3,
+      family: 'f_sticks_tri',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const mode = rng.pick(['need', 'max']);
+        if (mode === 'need') {
+          const nTri = rng.int(3, 6);
+          const ans = nTri * 3;
+          return {
+            fp: 'u21_2_tstk_n_' + nTri,
+            lessonId: (ctx && ctx.lessonId) || '2-1-u2-l1',
+            sourceTag: '응용 · 빨대로 삼각형 만들기',
+            prompt: '빨대를 겹치지 않게 이어 붙여 <b>삼각형 ' + nTri + '개</b>를 만들려고 합니다. 빨대는 모두 몇 개 필요할까요?',
+            visual: {
+              type: 'clue-box',
+              title: '삼각형 만들기 조건',
+              clues: ['삼각형 1개 = 빨대 <b>3개</b>', '만들 삼각형: <b>' + nTri + '개</b> (서로 겹치지 않음)']
+            },
+            inputType: 'keypad',
+            answerUnit: '개',
+            answer: String(ans),
+            answerDisplay: ans + '개',
+            hints: ['삼각형 1개에 3개씩 필요하므로 ' + Array(nTri).fill(3).join(' + ') + ' = ' + ans + '개예요.'],
+            explanation: '삼각형 1개에 빨대 3개가 필요하므로 ' + Array(nTri).fill(3).join(' + ') + ' = ' + ans + '개입니다.',
+            parentTip: '삼각형의 변이 3개임을 활용해 3씩 더해 전체 빨대 수를 구하는 1차시 응용 문항입니다.'
+          };
+        }
+        const nTri = rng.int(3, 5);
+        const rem = rng.pick([1, 2]);
+        const total = nTri * 3 + rem;
+        return {
+          fp: 'u21_2_tstk_m_' + total,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l1',
+          sourceTag: '응용 · 남은 빨대와 삼각형 수',
+          prompt: '빨대 <b>' + total + '개</b>로 겹치지 않게 삼각형을 최대한 많이 만들려고 합니다. 삼각형을 최대 몇 개 만들 수 있나요?',
+          visual: {
+            type: 'clue-box',
+            title: '빨대로 삼각형 만들기',
+            clues: ['가진 빨대: <b>' + total + '개</b>', '삼각형 1개 = 빨대 <b>3개</b>']
+          },
+          inputType: 'keypad',
+          answerUnit: '개',
+          answer: String(nTri),
+          answerDisplay: nTri + '개 (빨대 ' + rem + '개 남음)',
+          hints: ['3개씩 묶어 세어 보면 ' + Array(nTri).fill(3).join(' + ') + ' = ' + (nTri * 3) + '개를 쓰고 ' + rem + '개가 남아요.'],
+          explanation: '빨대 3개씩 묶으면 삼각형을 ' + nTri + '개 만들고 ' + rem + '개가 남으므로 최대 ' + nTri + '개입니다.',
+          parentTip: '삼각형의 변(3개)만으로 해결하는 1차시 전용 응용 문항입니다.'
+        };
+      }
+    },
     {
       id: 'u21_2_lv3_shape_split_cut',
       lessonIds: ['2-1-u2-l2', '2-1-u2-l7'],
@@ -34,16 +87,16 @@
           { fp: 'tmid', lid: '2-1-u2-l2', pattern: 'tri-mid', base: '삼각형', ans: '삼각형 1, 사각형 1', exp: '삼각형의 두 변을 가로질러 자르면 위쪽은 삼각형 1개, 아래쪽은 사각형 1개가 됩니다.' }
         ];
         const lFilter = ctx && ctx.lessonId;
-        const pool = lFilter ? cases.filter(function (c) { return c.lid === lFilter; }) : cases;
-        const sc = rng.pick(pool.length ? pool : cases);
+        const sc = rng.pick(cases);
+        const fourthOpt = lFilter === '2-1-u2-l2' ? '삼각형 3개' : '원 2개';
         return {
-          fp: 'u21_2_cut_' + sc.fp,
+          fp: 'u21_2_cut_' + sc.fp + '_' + (lFilter || 'l2'),
           lessonId: lFilter || sc.lid,
           sourceTag: '응용 · 도형 1번 자르기',
-          prompt: '그림의 <b>' + sc.base + '</b>을 빨간 점선을 따라 한 번 잘랐습니다. 나누어진 두 도형은 무엇인가요?',
+          prompt: '그림의 <b>' + sc.base + '</b>' + ko.j(sc.base, '을/를') + ' 빨간 점선을 따라 한 번 잘랐습니다. 나누어진 두 도형은 무엇인가요?',
           visual: { type: 'shape-split-cut', pattern: sc.pattern, caption: '빨간 점선을 따라 한 번 자릅니다.' },
           inputType: 'choice',
-          choices: uniqueChoices(rng, sc.ans, ['삼각형 2개', '사각형 2개', '삼각형 1, 사각형 1', '원 2개']),
+          choices: uniqueChoices(rng, sc.ans, ['삼각형 2개', '사각형 2개', '삼각형 1, 사각형 1', fourthOpt]),
           answer: sc.ans,
           answerDisplay: sc.ans,
           hints: ['점선 양쪽에 새로 생긴 두 도형의 변이 각각 몇 개인지 세어 보세요.', '나누어진 두 도형은 ' + sc.ans + '예요.'],
@@ -148,7 +201,7 @@
     },
     {
       id: 'u21_2_lv3_vertex_sum_with_circle',
-      lessonIds: ['2-1-u2-l2', '2-1-u2-l3', '2-1-u2-l7'],
+      lessonIds: ['2-1-u2-l3', '2-1-u2-l7'],
       level: 3,
       family: 'f_parts_calc',
       layoutWidth: 'full',
@@ -162,7 +215,7 @@
           fp: 'u21_2_vsc_' + part + '_' + nCir + '_' + nTri + '_' + nQuad,
           lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
           sourceTag: '응용 · 원의 0개 함정',
-          prompt: '책상 위에 <b>원 ' + nCir + '개</b>, <b>삼각형 ' + nTri + '개</b>, <b>사각형 ' + nQuad + '개</b>가 있습니다. 이 도형들의 <b>' + part + '</b>은 모두 몇 개인가요?',
+          prompt: '책상 위에 <b>원 ' + nCir + '개</b>, <b>삼각형 ' + nTri + '개</b>, <b>사각형 ' + nQuad + '개</b>가 있습니다. 이 도형들의 <b>' + part + '</b>' + ko.j(part, '은/는') + ' 모두 몇 개인가요?',
           visual: {
             type: 'shape-gallery',
             items: [
@@ -176,11 +229,59 @@
           answer: String(ans),
           answerDisplay: ans + '개',
           hints: [
-            '원은 ' + part + '이 0개예요! 원의 개수를 더하지 않도록 주의하세요.',
+            '원은 ' + ko.w(part, '이/가') + ' 0개예요! 원의 개수를 더하지 않도록 주의하세요.',
             '삼각형(' + (nTri * 3) + '개) + 사각형(' + (nQuad * 4) + '개) = ' + ans + '개예요.'
           ],
-          explanation: '원은 ' + part + '이 0개이므로 삼각형 ' + nTri + '개(' + (nTri * 3) + '개)와 사각형 ' + nQuad + '개(' + (nQuad * 4) + '개)만 더하면 ' + ans + '개입니다.',
+          explanation: '원은 ' + ko.w(part, '이/가') + ' 0개이므로 삼각형 ' + nTri + '개(' + (nTri * 3) + '개)와 사각형 ' + nQuad + '개(' + (nQuad * 4) + '개)만 더하면 ' + ans + '개입니다.',
           parentTip: '원의 변과 꼭짓점이 0개라는 사실을 복합 합 계산 속에서 잊지 않는지 확인하는 문제입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_2_lv3_count_3shapes_scene',
+      lessonIds: ['2-1-u2-l3', '2-1-u2-l7'],
+      level: 3,
+      family: 'f_shape_compose_count',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const sets = [
+          { fp: 's1', kinds: ['triangle', 'quad-tilt', 'circle', 'triangle-tilt', 'oval', 'open-quad'], tri: 2, quad: 1, cir: 1 },
+          { fp: 's2', kinds: ['circle', 'quad', 'triangle', 'circle', 'curved-tri', 'quad-tilt'], tri: 1, quad: 2, cir: 2 },
+          { fp: 's3', kinds: ['triangle-tilt', 'circle', 'semicircle', 'quad', 'triangle', 'circle'], tri: 2, quad: 1, cir: 2 }
+        ];
+        const sc = rng.pick(sets);
+        const sh = rng.shuffle(sc.kinds.slice());
+        const lbs = ['가', '나', '다', '라', '마', '바'];
+        const cols = ['#6366F1', '#10B981', '#0EA5E9', '#F59E0B', '#EC4899', '#8B5CF6'];
+        const top3 = sh.slice(0, 3).map(function (k, i) { return { label: lbs[i], kind: k, color: cols[i] }; });
+        const bot3 = sh.slice(3, 6).map(function (k, i) { return { label: lbs[i + 3], kind: k, color: cols[i + 3] }; });
+        return {
+          fp: 'u21_2_c3s_' + sc.fp + '_' + sh.map(function (x) { return x.slice(0, 2); }).join(''),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
+          sourceTag: '교과서 56쪽 1번 원형 · 3종 도형 세기',
+          prompt: '6개의 도형 중에서 <b>삼각형, 사각형, 원</b>은 각각 몇 개인지 빈칸에 써넣으세요. (열리거나 찌그러진 모양은 제외해요.)',
+          visual: {
+            type: 'composite-pair',
+            layout: 'col',
+            items: [
+              { label: '윗줄 (가·나·다)', visual: { type: 'shape-gallery', items: top3 } },
+              { label: '아랫줄 (라·마·바)', visual: { type: 'shape-gallery', items: bot3 } }
+            ]
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'tri', label: '삼각형(개)', maxLen: 1 },
+            { id: 'quad', label: '사각형(개)', maxLen: 1 },
+            { id: 'cir', label: '원(개)', maxLen: 1 }
+          ],
+          answer: [String(sc.tri), String(sc.quad), String(sc.cir)],
+          answerDisplay: '삼각형 ' + sc.tri + '개, 사각형 ' + sc.quad + '개, 원 ' + sc.cir + '개',
+          hints: [
+            '도형 6개 중 열려 있거나 굽은 선·길쭉한 모양은 어느 도형에도 들어가지 않아요!',
+            '삼각형 ' + sc.tri + '개, 사각형 ' + sc.quad + '개, 원 ' + sc.cir + '개예요.'
+          ],
+          explanation: '열리거나 찌그러진 모양을 제외하면 삼각형 ' + sc.tri + '개, 사각형 ' + sc.quad + '개, 원 ' + sc.cir + '개입니다.',
+          parentTip: '교과서 56쪽 1번처럼 삼각형·사각형·원 3종을 반례와 함께 정확히 분류해 세는 연습입니다.'
         };
       }
     },
@@ -215,7 +316,7 @@
           answer: sc.pieceAns,
           answerDisplay: sc.pieceAns,
           hints: ['③과 ⑤번을 맞댄 전체 테두리 모양이 ' + sc.shapeDesc + '이에요.', '칠교판에서 모양과 크기가 같은 조각은 ' + sc.pieceAns + '이에요.'],
-          explanation: '작은 삼각형 ③과 ⑤번을 그림처럼 붙이면 ' + sc.pieceAns + '과 모양과 크기가 똑같습니다.',
+          explanation: '작은 삼각형 ③과 ⑤번을 그림처럼 붙이면 ' + ko.w(sc.pieceAns, '과/와') + ' 모양과 크기가 똑같습니다.',
           parentTip: '교과서 50쪽 3번 원형입니다. 작은 삼각형 2개로 ④·⑥·⑦ 세 조각을 모두 만들 수 있음을 확인해 주세요.'
         };
       }
@@ -227,8 +328,8 @@
       family: 'f_tangram_compose',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const askTri = rng.bool();
-        if (askTri) {
+        const mode = rng.pick(['tri', 'quad4', 'quad6', 'quad7']);
+        if (mode === 'tri') {
           const ans = '③, ④, ⑤';
           return {
             fp: 'u21_2_tg3m_tri',
@@ -245,20 +346,25 @@
             parentTip: '교과서 49~50쪽의 3조각으로 큰 삼각형 만들기 원형입니다.'
           };
         }
-        const ans = '③, ④, ⑤';
+        const qMap = {
+          quad4: { ans: '③, ④, ⑤', desc: '작은 삼각형 2개(③·⑤)와 사각형 ④번', wrongs: ['①, ②, ③', '①, ⑤, ⑥', '②, ③, ⑥'] },
+          quad6: { ans: '③, ⑤, ⑥', desc: '작은 삼각형 2개(③·⑤)와 중간 삼각형 ⑥번', wrongs: ['①, ②, ④', '①, ④, ⑦', '②, ④, ⑥'] },
+          quad7: { ans: '③, ⑤, ⑦', desc: '작은 삼각형 2개(③·⑤)와 기울어진 사각형 ⑦번', wrongs: ['①, ②, ⑤', '①, ③, ⑥', '②, ④, ⑦'] }
+        };
+        const sc = qMap[mode];
         return {
-          fp: 'u21_2_tg3m_quad',
+          fp: 'u21_2_tg3m_' + mode,
           lessonId: (ctx && ctx.lessonId) || '2-1-u2-l4',
-          sourceTag: '교과서 원형 · 칠교 3조각 사각형',
-          prompt: '칠교판에서 작은 삼각형 2개와 사각형 1개를 합쳐 <b>사각형</b>을 만들려고 합니다. 알맞은 3조각 묶음은?',
+          sourceTag: '교과서 49쪽 원형 · 칠교 3조각 사각형',
+          prompt: '칠교판에서 <b>' + sc.desc + '</b>' + ko.j(sc.desc, '을/를') + ' 합쳐 <b>사각형</b>을 만들려고 합니다. 알맞은 3조각 묶음은?',
           visual: { type: 'tangram-7' },
           inputType: 'choice',
-          choices: uniqueChoices(rng, ans, ['①, ②, ③', '①, ⑤, ⑥', '②, ③, ⑥']),
-          answer: ans,
-          answerDisplay: ans,
-          hints: ['작은 삼각형은 ③, ⑤이고 사각형은 ④ 또는 ⑦이에요.', '③, ④, ⑤ 세 조각으로 사각형을 만들 수 있어요.'],
-          explanation: '작은 삼각형 ③, ⑤와 사각형 ④를 이어 붙이면 반듯한 사각형을 만들 수 있습니다.',
-          parentTip: '교과서 49쪽 2번(세 조각으로 사각형 만들기) 원형입니다.'
+          choices: uniqueChoices(rng, sc.ans, sc.wrongs),
+          answer: sc.ans,
+          answerDisplay: sc.ans,
+          hints: ['③과 ⑤번 2조각을 합치면 ④·⑥·⑦ 조각과 크기가 같아 사각형을 완성할 수 있어요.', '알맞은 3조각은 ' + sc.ans + '이에요.'],
+          explanation: sc.ans + ' 세 조각을 이어 붙이면 반듯한 사각형을 만들 수 있습니다.',
+          parentTip: '교과서 49쪽 2번(세 조각으로 사각형 만들기: ③④⑤, ③⑤⑥, ③⑤⑦) 원형입니다.'
         };
       }
     },
@@ -400,7 +506,7 @@
           choices: uniqueChoices(rng, sc.ans, sc.wrongs),
           answer: sc.ans,
           answerDisplay: sc.ans,
-          hints: ['가와 나에서 똑같이 있는 부분을 먼저 찾고, 사라진 나무와 새로 생긴 자리를 비교해 보세요.', '‘' + sc.ans + '’이 정답이에요.'],
+          hints: ['가와 나에서 똑같이 있는 부분을 먼저 찾고, 사라진 나무와 새로 생긴 자리를 비교해 보세요.', '‘' + sc.ans + '’' + ko.j(sc.ans, '이/가') + ' 정답이에요.'],
           explanation: sc.exp,
           parentTip: '익힘 30쪽 2번 원형입니다. 변하지 않은 부분을 가려 두고 달라진 1개만 비교하게 해 주세요.'
         };
@@ -415,15 +521,21 @@
       family: 'f_hidden_tri',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const cases = [
-          { fp: 't2', pattern: 'tri-split-2', ans: 3, hint: '1조각 2개 + 2조각 합친 큰 것 1개 = 3개예요.', exp: '작은 삼각형 2개 + 2조각을 합친 큰 삼각형 1개 = 모두 3개입니다.' },
-          { fp: 't3', pattern: 'tri-split-3', ans: 6, hint: '1조각 3개 + 2조각 합친 것 2개 + 3조각 전체 1개예요.', exp: '1조각(3개) + 2조각(2개) + 3조각(1개) = 모두 6개입니다.' },
-          { fp: 'qd', pattern: 'quad-diag', ans: 8, hint: '작은 1조각 4개 + 2조각을 합쳐 만든 큰 삼각형 4개예요.', exp: '1조각 삼각형 4개 + 2조각을 합친 삼각형 4개 = 모두 8개입니다.' }
-        ];
+        const lid = ctx && ctx.lessonId;
+        const cases = lid === '2-1-u2-l1'
+          ? [
+              { fp: 't2', pattern: 'tri-split-2', ans: 3, hint: '1조각 2개 + 2조각 합친 큰 것 1개 = 3개예요.', exp: '작은 삼각형 2개 + 2조각을 합친 큰 삼각형 1개 = 모두 3개입니다.' },
+              { fp: 't3', pattern: 'tri-split-3', ans: 6, hint: '1조각 3개 + 2조각 합친 것 2개 + 3조각 전체 1개예요.', exp: '1조각(3개) + 2조각(2개) + 3조각(1개) = 모두 6개입니다.' }
+            ]
+          : [
+              { fp: 't2', pattern: 'tri-split-2', ans: 3, hint: '1조각 2개 + 2조각 합친 큰 것 1개 = 3개예요.', exp: '작은 삼각형 2개 + 2조각을 합친 큰 삼각형 1개 = 모두 3개입니다.' },
+              { fp: 't3', pattern: 'tri-split-3', ans: 6, hint: '1조각 3개 + 2조각 합친 것 2개 + 3조각 전체 1개예요.', exp: '1조각(3개) + 2조각(2개) + 3조각(1개) = 모두 6개입니다.' },
+              { fp: 'qd', pattern: 'quad-diag', ans: 8, hint: '작은 1조각 4개 + 2조각을 합쳐 만든 큰 삼각형 4개예요.', exp: '1조각 삼각형 4개 + 2조각을 합친 삼각형 4개 = 모두 8개입니다.' }
+            ];
         const sc = rng.pick(cases);
         return {
           fp: 'u21_2_htri_' + sc.fp,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u2-l1',
+          lessonId: lid || '2-1-u2-l1',
           sourceTag: '★심화 · 숨은 삼각형 세기',
           prompt: '그림에서 찾을 수 있는 크고 작은 <b>삼각형</b>은 모두 몇 개인가요?',
           visual: { type: 'hidden-shapes', pattern: sc.pattern },
@@ -531,14 +643,14 @@
             answerDisplay: ans,
             hints: ['자른 단면은 곧은 선이 되고, 바깥쪽은 굽은 선으로 남아요.', '따라서 원도 삼각형도 아니며, 곧은 선과 굽은 선이 모두 있어요.'],
             explanation: '원을 반으로 자르면 자른 부분은 곧은 선, 테두리는 굽은 선이 되므로 원이나 삼각형이 아닙니다.',
-            parentTip: '반원 조각이 원이 아닌 까닭을 곧은 선과 뾰족한 부분의 생성으로 이해시켜 주세요.'
+            parentTip: '반으로 자른 조각이 원이 아닌 까닭을 곧은 선과 뾰족한 부분의 생성으로 이해시켜 주세요.'
           };
         }
         const ans = '어느 방향으로 접어도 똑같이 겹침';
         return {
           fp: 'u21_2_cfi_sym',
           lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
-          sourceTag: '★심화 · 원의 대칭 성질',
+          sourceTag: '★심화 · 원의 똑같이 겹치는 성질',
           prompt: '원 모양 색종이의 한가운데를 지나도록 반으로 접어 보았습니다. 원의 성질로 <b>바른 것</b>을 고르세요.',
           visual: { type: 'shape-split-cut', pattern: 'circle-half', caption: '한가운데를 지나도록 반으로 접습니다.' },
           inputType: 'choice',

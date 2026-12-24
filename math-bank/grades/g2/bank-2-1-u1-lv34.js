@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/bank-2-1-u1-lv34.js · 2학년 1학기 1단원 [세 자리 수] 정석 Lv.3~4 (17종)
-   - 구조화 분리 모듈: Lv.3 응용 10종 + Lv.4 ★심화 7종 (전 차시 고른 분산 · 동일 소재 2종 상한)
+   grades/g2/bank-2-1-u1-lv34.js · 2학년 1학기 1단원 [세 자리 수] 정석 Lv.3~4 (24종)
+   - 구조화 분리 모듈: Lv.3 응용 12종 + Lv.4 ★심화 12종 (전 차시 고른 분산 · 동일 소재 1종 상한)
    - 선행 금지: 곱셈·나눗셈 기호, 1000 초과 수, 세 자리 받아내림 뺄셈 금지
    ========================================================= */
 (function (global) {
@@ -21,7 +21,7 @@
   }
 
   const templates = [
-    /* ======================== LV.3 응용 (10종) ======================== */
+    /* ======================== LV.3 응용 (12종) ======================== */
     {
       id: 'u21_1_lv3_make100_bundles',
       lessonIds: ['2-1-u1-l1', '2-1-u1-l7'],
@@ -35,8 +35,7 @@
         const cur = pack10 * 10 + pack5 * 5;
         if (cur >= 95) return null;
         const need10 = Math.floor((100 - cur) / 10);
-        const askNeed10 = (100 - cur) % 10 === 0;
-        if (!askNeed10) return null;
+        if ((100 - cur) % 10 !== 0) return null;
         return {
           fp: 'u21_1_m100b_' + pack10 + '_' + pack5,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l1',
@@ -60,6 +59,36 @@
           ],
           explanation: '5권 묶음 ' + pack5 + '개는 ' + (pack5 * 5) + '권(10권 묶음 ' + (pack5 / 2) + '개)이므로 지금까지 ' + cur + '권입니다. 100권이 되려면 10권 묶음이 ' + need10 + '개 더 필요합니다.',
           parentTip: '익힘 7쪽 4번(책 100권 정리)을 묶음 환산 2단계 응용으로 확장한 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_lv3_skip_steps_to_100',
+      lessonIds: ['2-1-u1-l1'],
+      level: 3,
+      family: 'f_skip_100',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const step = rng.pick([1, 10]);
+        const times = step === 10 ? rng.int(3, 6) : rng.int(4, 8);
+        const start = 100 - step * times;
+        return {
+          fp: 'u21_1_skst100_' + start + '_' + step,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l1',
+          sourceTag: '응용 · 100까지 뛰어 센 횟수',
+          prompt: H.withJosa(name, '은/는') + ' <b>' + start + '</b>에서 출발하여 <b>' + step + '씩</b> 뛰어 세어 <b>100</b>에 도착했습니다. 모두 몇 번 뛰어 세었을까요?',
+          visual: {
+            type: 'skip-train',
+            items: [{ val: String(start) }, { val: String(start + step) }, { val: '···' }, { val: '100', hi: true }]
+          },
+          inputType: 'keypad',
+          answerUnit: '번',
+          answer: String(times),
+          answerDisplay: times + '번',
+          hints: [start + '에서 ' + step + '씩 뛰어 세어 100까지 몇 번인지 세어 보세요.', '모두 ' + times + '번 뛰어 세면 100에 도착해요.'],
+          explanation: start + '에서 ' + step + '씩 ' + times + '번 뛰어 세면 100이 됩니다.',
+          parentTip: '출발 수는 0번이고 첫 번째 뛰어 센 수부터 1번으로 세는지 확인해 주세요.'
         };
       }
     },
@@ -196,10 +225,10 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '백의 자리 ' + d + '은 ' + highVal + ', ' + lowPlace + ' ' + d + '은 ' + lowVal + '을 나타내요.',
+            '백의 자리 ' + ko.w(d, '은/는') + ' ' + highVal + ', ' + lowPlace + ' ' + ko.w(d, '은/는') + ' ' + ko.w(lowVal, '을/를') + ' 나타내요.',
             highVal + ' + ' + lowVal + ' = ' + ans + '이에요.'
           ],
-          explanation: '백의 자리 ' + d + '은 ' + highVal + ', ' + lowPlace + ' ' + d + '은 ' + lowVal + '이므로 합은 ' + highVal + ' + ' + lowVal + ' = ' + ans + '입니다.',
+          explanation: '백의 자리 ' + ko.w(d, '은/는') + ' ' + highVal + ', ' + lowPlace + ' ' + ko.w(d, '은/는') + ' ' + lowVal + '이므로 합은 ' + highVal + ' + ' + lowVal + ' = ' + ans + '입니다.',
           parentTip: '교과서 22쪽(323의 두 3)처럼 같은 숫자라도 자리에 따라 값이 다름을 합으로 확인합니다.'
         };
       }
@@ -212,13 +241,11 @@
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const baseH = rng.pick([4, 5, 6, 7, 8]);
-        const start = baseH * 100 - 19; // e.g., 681 -> rows: 681..690, 691..700, 701..710
+        const start = baseH * 100 - 19;
         const rows = [];
         for (let r = 0; r < 3; r++) {
           const row = [];
-          for (let c = 0; c < 10; c++) {
-            row.push(start + r * 10 + c);
-          }
+          for (let c = 0; c < 10; c++) row.push(start + r * 10 + c);
           rows.push(row);
         }
         const wantTenZero = rng.bool();
@@ -245,6 +272,65 @@
           ],
           explanation: '십의 자리 숫자가 ' + tDigit + '이고 일의 자리 숫자가 ' + oDigit + '인 수는 ' + ans + '입니다.',
           parentTip: '익힘 13쪽 5번 원형입니다. 두 자릿수 조건이 교차하는 수를 배열표에서 찾는 연습입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_lv3_place_secret_word',
+      lessonIds: ['2-1-u1-l4', '2-1-u1-l7'],
+      level: 3,
+      family: 'f_place_cipher',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const sets = [
+          {
+            fp: 'book',
+            numsHtml: '① <u>8</u>95 &nbsp;&nbsp; ② 6<u>8</u>2 &nbsp;&nbsp; ③ 70<u>2</u>',
+            vals: [800, 80, 2],
+            table: [['8', '도'], ['80', '읽'], ['800', '책'], ['2', '기'], ['20', '놀'], ['200', '방']],
+            ans: '책 읽 기',
+            word: '책읽기'
+          },
+          {
+            fp: 'lib',
+            numsHtml: '① <u>5</u>14 &nbsp;&nbsp; ② 3<u>5</u>6 &nbsp;&nbsp; ③ 94<u>5</u>',
+            vals: [500, 50, 5],
+            table: [['5', '관'], ['50', '서'], ['500', '도'], ['4', '집'], ['40', '방'], ['400', '글']],
+            ans: '도 서 관',
+            word: '도서관'
+          },
+          {
+            fp: 'smile',
+            numsHtml: '① <u>7</u>31 &nbsp;&nbsp; ② 2<u>4</u>9 &nbsp;&nbsp; ③ 61<u>7</u>',
+            vals: [700, 40, 7],
+            table: [['7', '음'], ['70', '꿈'], ['700', '큰'], ['4', '별'], ['40', '웃'], ['400', '숲']],
+            ans: '큰 웃 음',
+            word: '큰웃음'
+          }
+        ];
+        const sc = rng.pick(sets);
+        const chips = rng.shuffle(sc.table.map(function (p) { return p[1]; }));
+        return {
+          fp: 'u21_1_psw_' + sc.fp,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
+          sourceTag: '교과서 28쪽 4번 원형 · 자릿값 비밀 낱말',
+          prompt: '밑줄 친 숫자가 나타내는 값을 표에서 찾아 ①, ②, ③ 순서대로 <b>비밀 낱말</b>을 완성해 보세요.<br/><b>' + sc.numsHtml + '</b>',
+          visual: {
+            type: 'info-table',
+            headers: ['나타내는 값'].concat(sc.table.map(function (p) { return p[0]; })),
+            rows: [['글자'].concat(sc.table.map(function (p) { return p[1]; }))]
+          },
+          inputType: 'chip-pad',
+          chips: chips,
+          chipSeparator: ' ',
+          answer: sc.ans,
+          answerDisplay: sc.word + ' (' + sc.vals.join(', ') + ')',
+          hints: [
+            '① ' + sc.vals[0] + ', ② ' + sc.vals[1] + ', ③ ' + sc.vals[2] + '에 해당하는 글자를 표에서 찾으세요.',
+            '차례대로 이어 읽으면 ‘' + sc.word + '’이에요!'
+          ],
+          explanation: '밑줄 친 숫자가 나타내는 값은 차례대로 ' + sc.vals.join(', ') + '이므로 비밀 낱말은 ‘' + sc.word + '’입니다.',
+          parentTip: '교과서 28쪽 4번 원형입니다. 숫자 자체와 자릿값을 구별해 낱말을 완성해 보게 해 주세요.'
         };
       }
     },
@@ -296,7 +382,7 @@
             fp: 'u21_1_skc_j_' + start + '_' + jumps,
             lessonId: (ctx && ctx.lessonId) || '2-1-u1-l5',
             sourceTag: '응용 · 뛰어 센 횟수',
-            prompt: '<b>' + start + '</b>부터 <b>10씩</b> 뛰어 세었더니 <b>' + target + '</b>이 되었습니다. 10씩 모두 몇 번 뛰어 센 것인가요?',
+            prompt: '<b>' + start + '</b>부터 <b>10씩</b> 뛰어 세었더니 <b>' + target + '</b>' + ko.j(target, '이/가') + ' 되었습니다. 10씩 모두 몇 번 뛰어 센 것인가요?',
             visual: {
               type: 'number-line',
               ticks: [{ label: String(start), highlight: true }, { label: String(start + 10) }, { label: '...' }, { label: String(target), highlight: true }],
@@ -307,10 +393,10 @@
             answer: String(jumps),
             answerDisplay: jumps + '번',
             hints: [
-              start + '에서 10씩 뛰어 세며 ' + target + '이 될 때까지 손가락으로 횟수를 세어 보세요.',
+              start + '에서 10씩 뛰어 세며 ' + ko.w(target, '이/가') + ' 될 때까지 손가락으로 횟수를 세어 보세요.',
               '모두 ' + jumps + '번 뛰어 세었어요.'
             ],
-            explanation: start + '부터 10씩 ' + jumps + '번 뛰어 세면 ' + target + '이 됩니다.',
+            explanation: start + '부터 10씩 ' + jumps + '번 뛰어 세면 ' + ko.w(target, '이/가') + ' 됩니다.',
             parentTip: '자리 올림이 끼어 있어도 10씩 차례로 세어 횟수를 구하는지 확인해 주세요.'
           };
         }
@@ -356,7 +442,6 @@
         const t = rng.int(2, 8);
         const o = rng.int(3, 7);
         const isGreater = rng.bool();
-        // e.g. 54□ > 546 -> 7,8,9 (min 7, count 3) / 54□ < 544 -> 0,1,2,3 (max 3, count 4)
         const validDigits = [];
         for (let d = 0; d <= 9; d++) {
           const left = h * 100 + t * 10 + d;
@@ -403,7 +488,6 @@
         };
       }
     },
-
     {
       id: 'u21_1_lv3_digit_change_delta',
       lessonIds: ['2-1-u1-l4', '2-1-u1-l7'],
@@ -456,7 +540,7 @@
       }
     },
 
-    /* ======================== LV.4 ★심화 (7종) ======================== */
+    /* ======================== LV.4 ★심화 (12종) ======================== */
     {
       id: 'u21_1_lv4_make100_cases',
       lessonIds: ['2-1-u1-l1', '2-1-u1-l7'],
@@ -511,8 +595,251 @@
       }
     },
     {
-      id: 'u21_1_lv4_digit_sum_secret',
+      id: 'u21_1_lv4_exchange_compare_h',
+      lessonIds: ['2-1-u1-l2', '2-1-u1-l7'],
+      level: 4,
+      family: 'f_money_exchange',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const pair = rng.shuffle(NAMES.slice()).slice(0, 2);
+        const a = rng.int(2, 5);
+        const b = rng.int(1, 3);
+        const tot1H = a + b;
+        const tot2H = rng.pick([2, 3, 4, 5, 6, 7, 8, 9].filter(function (x) { return x !== tot1H; }));
+        const diff = Math.abs(tot1H - tot2H) * 100;
+        const winner = tot1H > tot2H ? pair[0] : pair[1];
+        return {
+          fp: 'u21_1_exch_' + a + '_' + b + '_' + tot2H,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l2',
+          sourceTag: '★심화 · 몇백 원 환산 비교',
+          prompt: H.withJosa(pair[0], '은/는') + ' <b>100원 ' + a + '개와 10원 ' + (b * 10) + '개</b>, ' + H.withJosa(pair[1], '은/는') + ' <b>10원 ' + (tot2H * 10) + '개</b>를 가지고 있습니다. 더 많이 가진 친구는 다른 친구보다 <b>얼마 더 많이</b> 가지고 있나요?',
+          visual: {
+            type: 'info-table',
+            headers: ['이름', '가진 돈'],
+            rows: [
+              [pair[0], '100원 ' + a + '개, 10원 ' + (b * 10) + '개'],
+              [pair[1], '10원 ' + (tot2H * 10) + '개']
+            ]
+          },
+          inputType: 'keypad',
+          answerUnit: '원',
+          answer: String(diff),
+          answerDisplay: diff + '원 (' + winner + ')',
+          hints: [
+            pair[0] + ': ' + (a * 100) + ' + ' + (b * 100) + ' = ' + (tot1H * 100) + '원, ' + pair[1] + ': ' + (tot2H * 100) + '원이에요.',
+            '두 금액의 차이는 ' + diff + '원이에요.'
+          ],
+          explanation: H.withJosa(pair[0], '은/는') + ' ' + (tot1H * 100) + '원, ' + H.withJosa(pair[1], '은/는') + ' ' + (tot2H * 100) + '원이므로 ' + H.withJosa(winner, '이/가') + ' ' + diff + '원 더 많습니다.',
+          parentTip: '10원 10개 = 100원 관계를 이용해 모두 몇백 원 단위로 통일한 뒤 비교하게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_lv4_coin_double_regroup_3d',
+      lessonIds: ['2-1-u1-l3', '2-1-u1-l7'],
+      level: 4,
+      family: 'f_regroup_3d',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const name = rng.pick(NAMES);
+        const c100 = rng.int(1, 5);
+        const c10 = rng.int(11, 15);
+        const c1 = rng.int(11, 15);
+        const total = c100 * 100 + c10 * 10 + c1;
+        return {
+          fp: 'u21_1_cdr3_' + c100 + '_' + c10 + '_' + c1,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
+          sourceTag: '★심화 · 이중 받아올림 금액',
+          prompt: H.withJosa(name, '은/는') + ' <b>100원 동전 ' + c100 + '개</b>, <b>10원 동전 ' + c10 + '개</b>, <b>1원 동전 ' + c1 + '개</b>를 가지고 있습니다. 모두 얼마인가요?',
+          visual: {
+            type: 'info-table',
+            headers: ['100원 동전', '10원 동전', '1원 동전'],
+            rows: [[c100 + '개', c10 + '개', c1 + '개']]
+          },
+          inputType: 'keypad',
+          answerUnit: '원',
+          answer: String(total),
+          answerDisplay: total + '원',
+          hints: [
+            '1원 ' + c1 + '개 = 10원 1개와 1원 ' + (c1 - 10) + '개! 이제 10원은 모두 ' + (c10 + 1) + '개가 돼요.',
+            '10원 ' + (c10 + 1) + '개에서 10개를 100원 1개로 올리면 모두 ' + total + '원이에요.'
+          ],
+          explanation: '작은 단위부터 10개씩 윗단위로 받아올리면 100원 ' + (c100 + 1) + '개, 10원 ' + (c10 + 1 - 10) + '개, 1원 ' + (c1 - 10) + '개로 모두 ' + total + '원입니다.',
+          parentTip: '1원→10원→100원으로 두 번 연속 묶어 올리는 3차시 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_lv4_fixed_models_minmax',
+      lessonIds: ['2-1-u1-l3', '2-1-u1-l7'],
+      level: 4,
+      family: 'f_b10_compose',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const totalCnt = rng.int(6, 9);
+        const askBig = rng.bool();
+        const maxSide = totalCnt - 2;
+        const ans = askBig
+          ? (maxSide * 100 + 10 + 1)
+          : (100 + 10 + maxSide);
+        return {
+          fp: 'u21_1_fmm_' + totalCnt + '_' + (askBig ? 'b' : 's'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
+          sourceTag: '★심화 · 수 모형 개수 조건',
+          prompt: '100 모형, 10 모형, 1 모형을 <b>모두 합쳐 ' + totalCnt + '개</b>만 사용하여 만들 수 있는 <b>가장 ' + (askBig ? '큰' : '작은') + ' 세 자리 수</b>는 얼마인가요? (단, 세 종류의 모형을 모두 1개 이상 사용합니다.)',
+          visual: {
+            type: 'clue-box',
+            title: '수 모형 만들기 조건',
+            clues: [
+              '100 모형 + 10 모형 + 1 모형 = 모두 <b>' + totalCnt + '개</b>',
+              '세 종류의 모형을 <b>각각 1개 이상</b> 꼭 사용해요.'
+            ]
+          },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '먼저 세 종류를 1개씩 놓으면 남은 모형은 ' + (totalCnt - 3) + '개예요.',
+            askBig
+              ? ('가장 크게 만들려면 남은 모형을 모두 100 모형에 놓아 100이 ' + maxSide + '개, 10이 1개, 1이 1개 → ' + ans + '!')
+              : ('가장 작게 만들려면 남은 모형을 모두 1 모형에 놓아 100이 1개, 10이 1개, 1이 ' + maxSide + '개 → ' + ans + '!')
+          ],
+          explanation: '세 종류를 1개씩 놓은 뒤 남은 ' + (totalCnt - 3) + '개를 모두 ' + (askBig ? '100 모형' : '1 모형') + '에 채우면 가장 ' + (askBig ? '큰' : '작은') + ' 수는 ' + ans + '입니다.',
+          parentTip: '모형 개수가 정해졌을 때 높은 자리에 몰아줄수록 커지고 낮은 자리에 몰아줄수록 작아지는 자릿값 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_lv4_place_chain_riddle_3d',
       lessonIds: ['2-1-u1-l4', '2-1-u1-l7'],
+      level: 4,
+      family: 'f_place_riddle',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const refH = rng.int(4, 8);
+        const refT = rng.int(1, 4);
+        const o = rng.int(2, 5);
+        const diff1 = rng.int(2, 4);
+        const t = o + diff1;
+        const h = rng.int(3, 8);
+        const refNum = refH * 100 + refT * 10 + o;
+        const num = h * 100 + t * 10 + o;
+        if (refNum === num) return null;
+        return {
+          fp: 'u21_1_pcr3_' + num + '_' + refNum,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
+          sourceTag: '★심화 · 익힘 12쪽 자릿값 연쇄 추론',
+          prompt: '세 가지 조건을 모두 만족하는 <b>세 자리 수</b>를 구해 보세요.',
+          visual: {
+            type: 'clue-box',
+            title: '자릿값 탐정 카드',
+            clues: [
+              '백의 자리 숫자가 나타내는 값은 <b>' + (h * 100) + '</b>입니다.',
+              '일의 자리 숫자는 <b>' + refNum + '</b>의 일의 자리 숫자와 똑같습니다.',
+              '십의 자리 숫자는 일의 자리 숫자보다 <b>' + diff1 + ' 큽니다</b>.'
+            ]
+          },
+          inputType: 'keypad',
+          answer: String(num),
+          answerDisplay: String(num),
+          hints: [
+            '백의 자리 = ' + h + ', ' + refNum + '의 일의 자리 숫자 = ' + o + '부터 적어요.',
+            '십의 자리 = ' + o + ' + ' + diff1 + ' = ' + t + '이므로 ' + num + '이에요!'
+          ],
+          explanation: '백의 자리 ' + h + ', 일의 자리 ' + o + ', 십의 자리 ' + o + ' + ' + diff1 + ' = ' + t + '이므로 정답은 ' + num + '입니다.',
+          parentTip: '익힘 12쪽 3번(지아의 수)을 연쇄 추론으로 확장한 4차시 전용 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_lv4_same_digit_reverse',
+      lessonIds: ['2-1-u1-l4', '2-1-u1-l7'],
+      level: 4,
+      family: 'f_same_digit_rev',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const d = rng.int(2, 8);
+        const mid = rng.pick([1, 2, 3, 4, 5, 6, 7, 8, 9].filter(function (x) { return x !== d; }));
+        const inOnes = rng.bool();
+        const num = inOnes ? (d * 100 + mid * 10 + d) : (d * 100 + d * 10 + mid);
+        const sumTwo = inOnes ? (d * 100 + d) : (d * 100 + d * 10);
+        const otherPlace = inOnes ? '십의 자리' : '일의 자리';
+        const otherVal = inOnes ? (mid * 10) : mid;
+        const pairDesc = inOnes ? '백의 자리 숫자와 일의 자리 숫자' : '백의 자리 숫자와 십의 자리 숫자';
+        return {
+          fp: 'u21_1_sdrev_' + num + '_' + (inOnes ? 'o' : 't'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
+          sourceTag: '★심화 · 자릿값 합으로 원래 수 찾기',
+          prompt: '다음 단서를 모두 만족하는 <b>세 자리 수</b>를 구해 보세요.',
+          visual: {
+            type: 'clue-box',
+            title: '같은 숫자 자릿값 추론',
+            clues: [
+              ko.w(pairDesc, '이/가') + ' 서로 <b>같습니다</b>.',
+              '같은 두 숫자가 나타내는 값의 합은 <b>' + sumTwo + '</b>입니다.',
+              otherPlace + ' 숫자가 나타내는 값은 <b>' + otherVal + '</b>입니다.'
+            ]
+          },
+          inputType: 'keypad',
+          answer: String(num),
+          answerDisplay: String(num),
+          hints: [
+            '같은 두 숫자의 자릿값 합이 ' + sumTwo + '이므로 같은 숫자는 ' + d + '예요!',
+            otherPlace + ' 숫자 ' + ko.w(mid, '을/를') + ' 채워 넣으면 ' + num + '이에요.'
+          ],
+          explanation: '같은 숫자는 ' + d + '(' + (d * 100) + ' + ' + (inOnes ? d : d * 10) + ' = ' + sumTwo + '), ' + otherPlace + ' 숫자는 ' + mid + '이므로 원래 수는 ' + num + '입니다.',
+          parentTip: '크기 비교 없이 순수 자릿값 합과 자리 전개만으로 원래 수를 복원하는 4차시 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_lv4_grid_901_jump_3d',
+      lessonIds: ['2-1-u1-l5', '2-1-u1-l7'],
+      level: 4,
+      family: 'f_grid_901',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const start = rng.pick([971, 871, 771]);
+        const r1 = rng.pick([1, 2]);
+        const c1 = rng.pick([7, 8, 9]);
+        const ans = start + r1 * 10 + c1;
+        const rows = [];
+        for (let r = 0; r < 3; r++) {
+          const row = [];
+          for (let c = 0; c < 10; c++) {
+            const v = start + r * 10 + c;
+            if (r === r1 && c === c1) row.push({ blank: true, mark: '★' });
+            else if (r === 0 || c === 0) row.push(v);
+            else row.push('');
+          }
+          rows.push(row);
+        }
+        return {
+          fp: 'u21_1_g901_' + start + '_' + r1 + '_' + c1,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l5',
+          sourceTag: '★심화 · 교과서 24쪽 수 배열표 추론',
+          prompt: '오른쪽으로 <b>1씩</b>, 아래쪽으로 <b>10씩</b> 커지는 수 배열표입니다. 빈칸 <b>★</b>에 알맞은 수는 얼마인가요?',
+          visual: {
+            type: 'number-grid-chart',
+            title: start + ' ~ ' + (start + 29) + ' 수 배열표',
+            cols: 10,
+            rows: rows
+          },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            '★ 맨 위 칸 ' + (start + c1) + '에서 아래로 10씩 ' + r1 + '칸 내려오면 돼요.',
+            (start + c1) + '에서 ' + (r1 * 10) + ' 커지면 ' + ans + '이에요!'
+          ],
+          explanation: '오른쪽(+1)과 아래쪽(+10) 규칙을 함께 쓰면 ★는 ' + ans + '입니다.',
+          parentTip: '교과서 24쪽 1번(901~1000 수 배열표)의 가로·세로 규칙을 결합한 5차시 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_1_lv4_digit_sum_secret',
+      lessonIds: ['2-1-u1-l6', '2-1-u1-l7'],
       level: 4,
       family: 'f_secret_3d',
       layoutWidth: 'full',
@@ -525,7 +852,7 @@
         const sumHT = h + t;
         return {
           fp: 'u21_1_dss_' + ans,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
           sourceTag: '★심화 · 조건 교차 비밀 수',
           prompt: '다음 단서를 모두 만족하는 <b>세 자리 수</b>를 구해 보세요.',
           visual: {
@@ -551,7 +878,7 @@
     },
     {
       id: 'u21_1_lv4_two_skips_meet',
-      lessonIds: ['2-1-u1-l5', '2-1-u1-l7'],
+      lessonIds: ['2-1-u1-l6', '2-1-u1-l7'],
       level: 4,
       family: 'f_skip_race',
       layoutWidth: 'full',
@@ -568,7 +895,7 @@
         const winner = askBigger ? (aEnd > bEnd ? n1 : n2) : (aEnd < bEnd ? n1 : n2);
         return {
           fp: 'u21_1_tsm_' + aStart + '_' + bStart + '_' + steps + '_' + (askBigger ? 'b' : 's'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l5',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l6',
           sourceTag: '★심화 · 두 규칙 뛰어 세기 비교',
           prompt: '두 친구가 각각 <b>' + steps + '번</b> 뛰어 세었습니다. 마지막에 도착한 수가 더 <b>' + (askBigger ? '큰' : '작은') + '</b> 친구는 누구인가요?',
           visual: {
@@ -585,7 +912,7 @@
           answerDisplay: winner + ' (' + n1 + ' ' + aEnd + ' / ' + n2 + ' ' + bEnd + ')',
           hints: [
             n1 + ': ' + aStart + '에서 100씩 ' + steps + '번 → ' + aEnd + ', ' + n2 + ': ' + bStart + '에서 10씩 거꾸로 ' + steps + '번 → ' + bEnd + '예요.',
-            aEnd + '과 ' + bEnd + '을 비교하면 더 ' + (askBigger ? '큰' : '작은') + ' 쪽은 ' + winner + '이에요.'
+            ko.w(aEnd, '과/와') + ' ' + ko.w(bEnd, '을/를') + ' 비교하면 더 ' + (askBigger ? '큰' : '작은') + ' 쪽은 ' + winner + '이에요.'
           ],
           explanation: n1 + '의 도착 수는 ' + aEnd + ', ' + n2 + '의 도착 수는 ' + bEnd + '이므로 더 ' + (askBigger ? '큰' : '작은') + ' 친구는 ' + winner + '입니다.',
           parentTip: '익힘 15쪽 3번(연우·재이의 서로 다른 뛰어 세기)을 결과 비교까지 확장한 3단계 심화 문항입니다.'
@@ -604,9 +931,6 @@
         const cSmall = h * 100 + baseT * 10;
         const cMid = h * 100 + (baseT + 1) * 10;
         const cBig = h * 100 + (baseT + 2) * 10;
-        // 3 inequalities: (cMid+5) < ㉠ -> only cBig works!
-        // (cSmall+5) < ㉡ -> cMid or cBig, so must be cMid!
-        // (cSmall-5) < ㉢ -> remaining cSmall!
         const L1 = cMid + 5;
         const L2 = cSmall + 5;
         const L3 = cSmall - 5;
@@ -641,7 +965,7 @@
           answerDisplay: '㉠ ' + ansArr[0] + ', ㉡ ' + ansArr[1] + ', ㉢ ' + ansArr[2],
           hints: [
             '가장 큰 기준 수(' + L1 + ')보다 큰 카드는 ' + cBig + ' 딱 하나뿐이에요. 이 자리부터 확정하세요!',
-            '남은 카드 ' + cMid + ', ' + cSmall + '을 차례로 넣으면 ㉠=' + ansArr[0] + ', ㉡=' + ansArr[1] + ', ㉢=' + ansArr[2] + '이에요.'
+            '남은 카드 ' + cMid + ', ' + ko.w(cSmall, '을/를') + ' 차례로 넣으면 ㉠=' + ansArr[0] + ', ㉡=' + ansArr[1] + ', ㉢=' + ansArr[2] + '이에요.'
           ],
           explanation: L1 + '보다 큰 카드는 ' + cBig + '뿐이고, 남은 카드 중 ' + L2 + '보다 큰 카드는 ' + cMid + ', 마지막 ' + L3 + '보다 큰 카드는 ' + cSmall + '입니다.',
           parentTip: '익힘 17쪽 4번 원형입니다. 선택지가 하나뿐인 가장 까다로운 조건부터 확정하는 추론 전략을 알려 주세요.'
@@ -757,47 +1081,6 @@
           ],
           explanation: '조건을 만족하는 수는 ' + valid.join(', ') + '이므로 모두 ' + valid.length + '개입니다.',
           parentTip: '6개의 수를 백의 자리가 작은 순서대로 적고 조건에 맞는 것만 동그라미 치게 해 주세요.'
-        };
-      }
-    }
-    ,
-    {
-      id: 'u21_1_lv4_fixed_models_minmax',
-      lessonIds: ['2-1-u1-l3', '2-1-u1-l7'],
-      level: 4,
-      family: 'f_b10_compose',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const totalCnt = rng.int(6, 9);
-        const askBig = rng.bool();
-        const maxSide = totalCnt - 2; // 세 종류 모두 1개 이상 사용
-        const ans = askBig
-          ? (maxSide * 100 + 10 + 1)
-          : (100 + 10 + maxSide);
-        return {
-          fp: 'u21_1_fmm_' + totalCnt + '_' + (askBig ? 'b' : 's'),
-          lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
-          sourceTag: '★심화 · 수 모형 개수 조건',
-          prompt: '100 모형, 10 모형, 1 모형을 <b>모두 합쳐 ' + totalCnt + '개</b>만 사용하여 만들 수 있는 <b>가장 ' + (askBig ? '큰' : '작은') + ' 세 자리 수</b>는 얼마인가요? (단, 세 종류의 모형을 모두 1개 이상 사용합니다.)',
-          visual: {
-            type: 'clue-box',
-            title: '수 모형 만들기 조건',
-            clues: [
-              '100 모형 + 10 모형 + 1 모형 = 모두 <b>' + totalCnt + '개</b>',
-              '세 종류의 모형을 <b>각각 1개 이상</b> 꼭 사용해요.'
-            ]
-          },
-          inputType: 'keypad',
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            '먼저 세 종류를 1개씩 놓으면 남은 모형은 ' + (totalCnt - 3) + '개예요.',
-            askBig
-              ? ('가장 크게 만들려면 남은 모형을 모두 100 모형에 놓아 100이 ' + maxSide + '개, 10이 1개, 1이 1개 → ' + ans + '!')
-              : ('가장 작게 만들려면 남은 모형을 모두 1 모형에 놓아 100이 1개, 10이 1개, 1이 ' + maxSide + '개 → ' + ans + '!')
-          ],
-          explanation: '세 종류를 1개씩 놓은 뒤 남은 ' + (totalCnt - 3) + '개를 모두 ' + (askBig ? '100 모형' : '1 모형') + '에 채우면 가장 ' + (askBig ? '큰' : '작은') + ' 수는 ' + ans + '입니다.',
-          parentTip: '모형 개수가 정해졌을 때 높은 자리에 몰아줄수록 커지고 낮은 자리에 몰아줄수록 작아지는 자릿값 심화 문항입니다.'
         };
       }
     }

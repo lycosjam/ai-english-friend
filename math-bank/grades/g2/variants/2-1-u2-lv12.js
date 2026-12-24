@@ -1,7 +1,7 @@
 /* =========================================================
    grades/g2/variants/2-1-u2-lv12.js · 2학년 1학기 2단원 [여러 가지 도형] 변형·오개념·PDF전용 Lv.1~2 (11종)
    - 공용 7종 + PDF전용(paperOnly) 4종 (생활 물건 선 잇기 · 반완성 점판 그리기 · 모눈 2도형 그리기 · 쌓기나무 설명 선 잇기)
-   - 돌려 놓은 도형·칠교 ④⑦ 사각형 까닭·쌓기나무 방향 대칭·잘못된 설명 고치기 오개념 집중 보강
+   - 단순 찾기 중복 제거 → 원 반례 까닭·변/꼭짓점 명칭 및 열림 원인 진단형으로 전면 교체
    - 선행 금지: 직각·정사각형·직사각형·평행사변형·사다리꼴·마름모·오각형·육각형·곱셈·나눗셈 기호 절대 금지
    ========================================================= */
 (function (global) {
@@ -18,34 +18,54 @@
       level: 1,
       family: 'f_find_circle',
       misconception: true,
-      misconceptionCode: 'OVAL_AS_CIRCLE',
+      misconceptionCode: 'OVAL_SEMICIRCLE_WHY_NOT_CIRCLE',
       patternType: 'error-diag',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const name = H.pickName(rng);
-        const items = rng.shuffle([
-          { kind: 'circle', ok: true, col: '#0EA5E9' },
-          { kind: 'oval', ok: false, col: '#EC4899' },
-          { kind: 'semicircle', ok: false, col: '#F59E0B' },
-          { kind: 'open-circle', ok: false, col: '#10B981' }
-        ]);
-        const lbs = ['가', '나', '다', '라'];
-        const ans = lbs[items.findIndex(function (x) { return x.ok; })];
+        const cases = [
+          {
+            fp: 'oval',
+            kind: 'oval',
+            col: '#EC4899',
+            ans: '어느 쪽에서 보아도 똑같이 둥글지 않고 길쭉해서',
+            wrongs: ['선이 중간에 끊어져 열려 있어서', '곧은 선이 3개 섞여 있어서', '크기가 작아서 원이 아님'],
+            exp: '원은 어느 방향에서 보아도 똑같이 둥글어야 하는데, 길쭉하게 찌그러져 있어 원이 아닙니다.'
+          },
+          {
+            fp: 'semi',
+            kind: 'semicircle',
+            col: '#F59E0B',
+            ans: '곧은 선과 뾰족한 부분이 섞여 있어서',
+            wrongs: ['선이 끊어져 열려 있어서', '어느 쪽에서 보아도 똑같이 둥글어서', '색깔이 진해서 원이 아님'],
+            exp: '원은 뾰족한 부분과 곧은 선이 없어야 하는데, 아래쪽에 곧은 선과 양끝에 뾰족한 부분이 있어 원이 아닙니다.'
+          },
+          {
+            fp: 'open',
+            kind: 'open-circle',
+            col: '#10B981',
+            ans: '둥근 선이 중간에 끊어져 열려 있어서',
+            wrongs: ['곧은 선 4개로 이루어져 있어서', '크기가 너무 커서 원이 아님', '뾰족한 꼭짓점이 3개 있어서'],
+            exp: '원은 빈틈없이 이어져 둘러싸여 있어야 하는데, 끊어져 열린 곳이 있어 원이 아닙니다.'
+          }
+        ];
+        const sc = rng.pick(cases);
         return {
-          fp: 'u21_2_v1_oc_' + items.map(function (x) { return x.kind.slice(0, 2); }).join('_'),
+          fp: 'u21_2_v1_ocw_' + sc.fp,
           lessonId: (ctx && ctx.lessonId) || '2-1-u2-l3',
-          prompt: H.withJosa(name, '이/가') + ' 둥근 선이 보인다고 길쭉하거나 끊어진 모양까지 원이라고 틀렸습니다. <b>진짜 원</b>의 기호를 고르세요.',
+          sourceTag: '★개념 특화 · 원이 아닌 까닭 진단',
+          prompt: H.withJosa(name, '이/가') + ' 그림의 도형을 보고 둥근 선이 있으니까 <b>원</b>이라고 잘못 말했습니다. 틀린 까닭으로 알맞은 것은?',
           visual: {
             type: 'shape-gallery',
-            items: items.map(function (it, i) { return { label: lbs[i], kind: it.kind, color: it.col }; })
+            items: [{ label: '주어진 도형', kind: sc.kind, color: sc.col }]
           },
           inputType: 'choice',
-          choices: lbs.slice(),
-          answer: ans,
-          answerDisplay: ans,
-          hints: ['찌그러진 모양, 곧은 선이 섞인 모양, 끊어진 모양은 원이 아니에요.', '어느 쪽에서 보아도 똑같이 둥근 원은 ' + ans + '예요.'],
-          explanation: '원은 어느 방향에서 보아도 똑같이 둥글고 끊어진 곳이 없는 도형이므로 정답은 ' + ans + '입니다.',
-          parentTip: '둥근 선이 일부 있어도 길쭉하거나 열려 있으면 원이 아님을 짚어 주세요.'
+          choices: H.buildConceptChoices(rng, sc.ans, sc.wrongs),
+          answer: sc.ans,
+          answerDisplay: sc.ans,
+          hints: ['원은 어느 방향에서 보아도 똑같이 둥글고, 곧은 선이나 끊어진 곳이 없어야 해요.'],
+          explanation: sc.exp,
+          parentTip: '둥근 선이 일부 있어도 길쭉하거나 곧은 선·끊어진 곳이 있으면 원이 아님을 까닭으로 진단합니다.'
         };
       }
     },
@@ -53,44 +73,65 @@
       id: 'u21_2_v1_misc_open_curved',
       lessonIds: ['2-1-u2-l1', '2-1-u2-l2'],
       level: 1,
-      family: 'f_find_tri',
+      family: 'f_parts_basic',
       misconception: true,
-      misconceptionCode: 'OPEN_OR_CURVED_POLY',
+      misconceptionCode: 'POLY_PARTS_CONFUSE_WHY',
       patternType: 'error-diag',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const isTri = (ctx && ctx.lessonId === '2-1-u2-l2') ? false : ((ctx && ctx.lessonId === '2-1-u2-l1') ? true : rng.bool());
+        const lid = ctx && ctx.lessonId;
+        const isTri = lid === '2-1-u2-l2' ? false : (lid === '2-1-u2-l1' ? true : rng.bool());
+        const name = H.pickName(rng);
         const targetName = isTri ? '삼각형' : '사각형';
-        const items = isTri
-          ? rng.shuffle([
-              { kind: 'triangle-tilt', ok: true, col: '#6366F1' },
-              { kind: 'open-tri', ok: false, col: '#F59E0B' },
-              { kind: 'curved-tri', ok: false, col: '#EC4899' },
-              { kind: 'quad', ok: false, col: '#10B981' }
-            ])
-          : rng.shuffle([
-              { kind: 'quad-tilt', ok: true, col: '#10B981' },
-              { kind: 'open-quad', ok: false, col: '#F59E0B' },
-              { kind: 'curved-quad', ok: false, col: '#EC4899' },
-              { kind: 'five-sides', ok: false, col: '#6366F1' }
-            ]);
-        const lbs = ['가', '나', '다', '라'];
-        const ans = lbs[items.findIndex(function (x) { return x.ok; })];
+        const cnt = isTri ? 3 : 4;
+        const kind = isTri ? 'triangle-tilt' : 'quad-tilt';
+        const askSwap = rng.bool();
+        if (askSwap) {
+          const ans = '곧은 선이 변이고, 두 곧은 선이 만나는 점이 꼭짓점임';
+          return {
+            fp: 'u21_2_v1_pcw_sw_' + (isTri ? 't' : 'q'),
+            lessonId: lid || (isTri ? '2-1-u2-l1' : '2-1-u2-l2'),
+            sourceTag: '★개념 특화 · 변과 꼭짓점 뜻 진단',
+            prompt: H.withJosa(name, '이/가') + ' ' + targetName + '에서 <b>뾰족한 점을 변</b>, <b>곧은 선을 꼭짓점</b>이라고 잘못 말했습니다. 바르게 바로잡은 설명은?',
+            visual: {
+              type: 'shape-gallery',
+              items: [{ label: targetName, kind: kind, color: isTri ? '#6366F1' : '#10B981', showParts: true }]
+            },
+            inputType: 'choice',
+            choices: H.buildConceptChoices(rng, ans, [
+              '뾰족한 점이 변이고 곧은 선이 꼭짓점이 맞음',
+              targetName + '에는 변은 있지만 꼭짓점은 없음',
+              targetName + '에는 꼭짓점은 있지만 변은 없음'
+            ]),
+            answer: ans,
+            answerDisplay: ans,
+            hints: ['도형을 둘러싼 곧은 선을 ‘변’, 두 곧은 선이 만나 이루는 점을 ‘꼭짓점’이라고 불러요.'],
+            explanation: targetName + '에서 곧은 선이 변(' + cnt + '개), 두 곧은 선이 만나는 점이 꼭짓점(' + cnt + '개)입니다.',
+            parentTip: '변과 꼭짓점의 이름을 서로 뒤바꾸어 외우는 1~2차시 대표 오개념을 바로잡아 주세요.'
+          };
+        }
+        const wrongCnt = cnt + 1;
+        const ans = targetName + '의 변과 꼭짓점은 모두 ' + cnt + '개씩인데 1개 더 세었음';
         return {
-          fp: 'u21_2_v1_oac_' + (isTri ? 't' : 'q') + '_' + items.map(function (x) { return x.kind.slice(0, 3); }).join('_'),
-          lessonId: (ctx && ctx.lessonId) || (isTri ? '2-1-u2-l1' : '2-1-u2-l2'),
-          prompt: '끊어진 선이나 굽은 선에 속지 않고 <b>진짜 ' + targetName + '</b>을 찾으세요.',
+          fp: 'u21_2_v1_pcw_cnt_' + (isTri ? 't' : 'q'),
+          lessonId: lid || (isTri ? '2-1-u2-l1' : '2-1-u2-l2'),
+          sourceTag: '★개념 특화 · 변·꼭짓점 개수 진단',
+          prompt: H.withJosa(name, '이/가') + ' 그림의 ' + ko.w(targetName, '을/를') + ' 보고 <b>변은 ' + cnt + '개, 꼭짓점은 ' + wrongCnt + '개</b>라고 잘못 말했습니다. 틀린 까닭은?',
           visual: {
             type: 'shape-gallery',
-            items: items.map(function (it, i) { return { label: lbs[i], kind: it.kind, color: it.col }; })
+            items: [{ label: targetName, kind: kind, color: isTri ? '#6366F1' : '#10B981', showParts: true }]
           },
           inputType: 'choice',
-          choices: lbs.slice(),
+          choices: H.buildConceptChoices(rng, ans, [
+            '꼭짓점이 변보다 항상 1개 더 많기 때문',
+            ko.w(targetName, '은/는') + ' 변이 ' + wrongCnt + '개이고 꼭짓점이 ' + cnt + '개이기 때문',
+            '바르게 말해서 틀린 곳이 없음'
+          ]),
           answer: ans,
           answerDisplay: ans,
-          hints: [targetName + '은 모두 곧은 선으로 빈틈없이 둘러싸여 있어야 해요.', '곧은 선 ' + (isTri ? '3개' : '4개') + '로 닫힌 도형은 ' + ans + '예요.'],
-          explanation: '열려 있거나 굽은 선이 섞인 도형은 제외하므로 진짜 ' + targetName + '은 ' + ans + '입니다.',
-          parentTip: '기울어져 있어도 곧은 선 ' + (isTri ? '3개' : '4개') + '로 빈틈없이 닫혀 있으면 ' + targetName + '임을 확인해 주세요.'
+          hints: [ko.w(targetName, '은/는') + ' 변의 수와 꼭짓점의 수가 똑같이 ' + cnt + '개예요!'],
+          explanation: ko.w(targetName, '은/는') + ' 변이 ' + cnt + '개, 꼭짓점도 ' + cnt + '개로 서로 같습니다.',
+          parentTip: '변과 꼭짓점의 개수가 항상 같다는 성질을 통해 실수를 스스로 점검하게 해 주세요.'
         };
       }
     },
@@ -165,7 +206,7 @@
           lessonId: (ctx && ctx.lessonId) || (isTri ? '2-1-u2-l1' : '2-1-u2-l2'),
           paperOnly: true,
           sourceTag: '익힘 원형 · PDF 점판 완성',
-          prompt: '점판에 그려진 선에 곧은 선을 더 그어 <b>' + shapeName + '</b>을 완성해 보세요.',
+          prompt: '점판에 그려진 선에 곧은 선을 더 그어 <b>' + shapeName + '</b>' + ko.j(shapeName, '을/를') + ' 완성해 보세요.',
           visual: {
             type: 'shape-draw-pad',
             mode: 'dots',
@@ -176,7 +217,7 @@
             caption: '자를 대고 점과 점을 곧은 선으로 이어 보세요.'
           },
           inputType: 'paper-draw',
-          drawGuide: '※ 빈틈없이 닫히도록 곧은 선을 그어 ' + shapeName + '을 완성하세요.',
+          drawGuide: '※ 빈틈없이 닫히도록 곧은 선을 그어 ' + ko.w(shapeName, '을/를') + ' 완성하세요.',
           answer: '변 ' + (isTri ? '3개' : '4개') + '로 닫힌 ' + shapeName,
           answerDisplay: '예시 답안: 주어진 선을 포함해 곧은 선 ' + (isTri ? '3개' : '4개') + '로 둘러싸인 ' + shapeName,
           hints: [
@@ -331,7 +372,7 @@
           answer: sc.ans,
           answerDisplay: sc.ans,
           hints: ['‘▲ 앞’과 ‘오른쪽 ▶’ 표시를 보고 잘못 말한 방향을 찾아 고쳐 보세요.', '바른 설명은 ‘' + sc.ans + '’이에요.'],
-          explanation: '그림의 방향 표시를 기준으로 고치면 ‘' + sc.ans + '’이 바른 설명입니다.',
+          explanation: '그림의 방향 표시를 기준으로 고치면 ‘' + sc.ans + '’' + ko.j(sc.ans, '이/가') + ' 바른 설명입니다.',
           parentTip: '익힘 31쪽 3번 원형입니다. 앞↔뒤, 왼쪽↔오른쪽 혼동을 바로잡아 주세요.'
         };
       }

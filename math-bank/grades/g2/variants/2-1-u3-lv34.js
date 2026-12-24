@@ -1,8 +1,8 @@
 /* =========================================================
-   grades/g2/variants/2-1-u3-lv34.js · 2학년 1학기 3단원 [덧셈과 뺄셈] 변형·오개념·PDF전용 Lv.3~4 (12종)
-   - 공용 10종(Lv.3 6 + Lv.4 4) + PDF전용(paperOnly) 2종(Lv.3 서술형: 관계식 2개 쓰기 · □ 식과 값 서술)
-   - 보상 전략 오류 판별(28+19 / 40−18), 역문장제 함정, 불필요 정보 거르기, 받아내림/올림 2칸 복면산
-   - 선행 금지: 세 자리±세 자리, 100−두 자리, 음수 결과, 곱셈·나눗셈 기호 절대 금지
+   grades/g2/variants/2-1-u3-lv34.js · 2학년 1학기 3단원 [덧셈과 뺄셈] 변형·오개념·PDF전용 Lv.3~4 (17종)
+   - 공용 15종(Lv.3 8 + Lv.4 7) + PDF전용(paperOnly) 2종(Lv.3 서술형: 관계식 2개 쓰기 · □ 식과 값 서술)
+   - 보상 전략 오류 판별(28+19 / 40−18), 역문장제 인과형 진단, 불필요 정보 거르기, 받아내림/올림 복면산, 차시 전용 심화
+   - 선행 금지: 세 자리±세 자리, 100−두 자리, 음수 결과, ≥/≤ 기호, 곱셈·나눗셈 기호 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -11,7 +11,38 @@
   const ko = MathBank.ko;
 
   MathBank.helpers.registerVariants('2-1-u3', [
-    /* ==================== Lv.3 응용변형·오개념·PDF전용 (8종) ==================== */
+    /* ==================== Lv.3 응용변형·오개념·PDF전용 (10종) ==================== */
+    {
+      id: 'u21_3_v3_add_2d1d_missing_one',
+      lessonIds: ['2-1-u3-l1'],
+      level: 3,
+      family: 'f_cryp_2d1d',
+      patternType: 'cryptarithm',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const a10 = rng.int(2, 7);
+        const a1 = rng.int(4, 9);
+        const b = rng.int(10 - a1, 9);
+        const sum = (a10 * 10 + a1) + b;
+        return {
+          fp: 'u21_3_v3_a21m_' + a10 + '_' + a1 + '_' + b,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
+          sourceTag: '응용 · (두 자리)+(한 자리) 빈칸 추론',
+          needsFormulaLine: false,
+          prompt: '받아올림이 있는 세로셈에서 <b>★</b>에 알맞은 한 자리 숫자를 구해 보세요.',
+          visual: { type: 'vertical-calc-work', op: '+', a: [String(a10), '★'], b: ['', String(b)], result: String(sum).split('') },
+          inputType: 'keypad',
+          answer: String(a1),
+          answerDisplay: String(a1),
+          hints: [
+            '십의 자리가 ' + a10 + '에서 ' + (a10 + 1) + '으로 커졌으므로 일의 자리에서 받아올림 1이 생겼어요!',
+            '★ + ' + b + ' = ' + (a1 + b) + '이므로 ★ = ' + a1 + '이에요.'
+          ],
+          explanation: '일의 자리에서 받아올림이 생겨 ★ + ' + b + ' = ' + (a1 + b) + '이므로 ★ = ' + a1 + '입니다.',
+          parentTip: '십의 자리 숫자가 1 커진 단서를 보고 일의 자리 합이 10을 넘었음을 추론하게 해 주세요.'
+        };
+      }
+    },
     {
       id: 'u21_3_v3_misc_strat_error',
       lessonIds: ['2-1-u3-l2', '2-1-u3-l5'],
@@ -38,17 +69,17 @@
           return {
             fp: 'u21_3_v3_mse_a_' + a + '_' + b,
             lessonId: lid || '2-1-u3-l2',
-            prompt: '<b>' + a + ' + ' + b + '</b>을 여러 가지 방법으로 계산할 때, <b>잘못 바꾼 식</b>을 고르세요.',
-            visual: { type: 'clue-box', title: '여러 가지 덧셈 방법', clues: ['<b>' + a + ' + ' + b + '</b>과 계산 결과가 다른 식을 찾으세요.'] },
+            prompt: '<b>' + a + ' + ' + b + '</b>' + ko.j(b, '을/를') + ' 여러 가지 방법으로 계산할 때, <b>잘못 바꾼 식</b>을 고르세요.',
+            visual: { type: 'clue-box', title: '여러 가지 덧셈 방법', clues: ['<b>' + a + ' + ' + b + '</b>' + ko.j(b, '과/와') + ' 계산 결과가 다른 식을 찾으세요.'] },
             inputType: 'choice',
             choices: H.buildConceptChoices(rng, wrongChoice, rights),
             answer: wrongChoice,
             answerDisplay: wrongChoice,
             hints: [
-              a + '을 ' + nearA + '으로 ' + gap + '만큼 크게 만들었으므로, 마지막에는 ' + gap + '을 빼야 해요.',
-              gap + '을 또 더한 ' + wrongChoice + '는 답이 커져 버려요.'
+              ko.w(a, '을/를') + ' ' + nearA + '으로 ' + gap + '만큼 크게 만들었으므로, 마지막에는 ' + ko.w(gap, '을/를') + ' 빼야 해요.',
+              ko.w(gap, '을/를') + ' 또 더한 ' + ko.w(wrongChoice, '은/는') + ' 답이 커져 버려요.'
             ],
-            explanation: a + '보다 ' + gap + ' 큰 ' + nearA + '을 더했으므로 ' + gap + '을 빼야 합니다. 따라서 ' + wrongChoice + '는 잘못된 식입니다.',
+            explanation: a + '보다 ' + gap + ' 큰 ' + ko.w(nearA, '을/를') + ' 더했으므로 ' + ko.w(gap, '을/를') + ' 빼야 합니다. 따라서 ' + ko.w(wrongChoice, '은/는') + ' 잘못된 식입니다.',
             parentTip: '덧셈에서 몇십으로 올려 더한 뒤에는 반드시 올린 만큼 빼야 함을 오개념 식으로 확인합니다.'
           };
         }
@@ -65,17 +96,17 @@
         return {
           fp: 'u21_3_v3_mse_s_' + a + '_' + b,
           lessonId: lid || '2-1-u3-l5',
-          prompt: '<b>' + a + ' − ' + b + '</b>을 여러 가지 방법으로 계산할 때, <b>잘못 바꾼 식</b>을 고르세요.',
-          visual: { type: 'clue-box', title: '여러 가지 뺄셈 방법', clues: ['<b>' + a + ' − ' + b + '</b>과 계산 결과가 다른 식을 찾으세요.'] },
+          prompt: '<b>' + a + ' − ' + b + '</b>' + ko.j(b, '을/를') + ' 여러 가지 방법으로 계산할 때, <b>잘못 바꾼 식</b>을 고르세요.',
+          visual: { type: 'clue-box', title: '여러 가지 뺄셈 방법', clues: ['<b>' + a + ' − ' + b + '</b>' + ko.j(b, '과/와') + ' 계산 결과가 다른 식을 찾으세요.'] },
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, wrongChoice, rights),
           answer: wrongChoice,
           answerDisplay: wrongChoice,
           hints: [
-            b + ' 대신 ' + nearB + '을 뺐으니 원래보다 ' + gap + '만큼 더 많이 뺀 거예요.',
-            '많이 뺀 ' + gap + '을 다시 더해 주어야 하므로, 또 뺀 ' + wrongChoice + '는 틀린 식이에요.'
+            b + ' 대신 ' + ko.w(nearB, '을/를') + ' 뺐으니 원래보다 ' + gap + '만큼 더 많이 뺀 거예요.',
+            '많이 뺀 ' + ko.w(gap, '을/를') + ' 다시 더해 주어야 하므로, 또 뺀 ' + ko.w(wrongChoice, '은/는') + ' 틀린 식이에요.'
           ],
-          explanation: b + '보다 ' + gap + ' 더 큰 ' + nearB + '을 뺐으므로 ' + gap + '을 다시 더해야 합니다. 따라서 ' + wrongChoice + '는 잘못된 식입니다.',
+          explanation: b + '보다 ' + gap + ' 더 큰 ' + ko.w(nearB, '을/를') + ' 뺐으므로 ' + ko.w(gap, '을/를') + ' 다시 더해야 합니다. 따라서 ' + ko.w(wrongChoice, '은/는') + ' 잘못된 식입니다.',
           parentTip: '뺄셈에서 많이 뺐으면 돌려준다(+)는 보상 원리를 확실히 다져 주세요.'
         };
       }
@@ -86,8 +117,8 @@
       level: 3,
       family: 'f_compare_word',
       misconception: true,
-      misconceptionCode: 'REVERSE_WORD_TRAP',
-      patternType: 'reverse-word',
+      misconceptionCode: 'REVERSE_WORD_TRAP_WHY',
+      patternType: 'error-diag',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const names = H.pickNames(rng, 2);
@@ -98,31 +129,36 @@
         const d1 = rng.int(a1 + 1, 9);
         const a = a10 * 10 + a1;
         const d = d10 * 10 + d1;
-        const ans = a - d;
+        const ansVal = a - d;
         const trapAdd = a + d;
-        const choices = H.buildNumChoices(rng, ans, [trapAdd, ans + 10, (a10 - d10) * 10 + (d1 - a1)], { min: 10, max: 150, unit: it.unit });
+        const ans = names[1] + ' 쪽이 더 적으므로 ' + a + ' − ' + d + ' = ' + ansVal + it.unit;
         return {
           fp: 'u21_3_v3_rc_' + a + '_' + d + '_' + it.kind,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l6',
-          prompt: H.withJosa(names[0], '은/는') + ' ' + H.withJosa(it.name, '을/를') + ' <b>' + a + it.unit + '</b> 모았습니다. ' + H.withJosa(names[0], '은/는') + ' ' + names[1] + '보다 <b>' + d + it.unit + ' 더 많이</b> 모았습니다. ' + H.withJosa(names[1], '은/는') + ' 몇 ' + it.unit + ' 모았을까요?',
+          sourceTag: '★개념 특화 · 역문장제 오개념 진단',
+          prompt: H.withJosa(names[0], '은/는') + ' ' + H.withJosa(it.name, '을/를') + ' <b>' + a + it.unit + '</b> 모았고, ' + names[1] + '보다 <b>' + d + it.unit + ' 더 많이</b> 모았습니다. ' + names[1] + '의 수를 구한다며 <b>' + a + ' + ' + d + ' = ' + trapAdd + '</b>이라고 틀렸습니다. 바르게 고친 까닭과 식은?',
           visual: {
             type: 'compare-bar',
             bars: [
               { label: names[0], value: a, text: a + it.unit },
-              { label: names[1], value: ans, text: '□' + it.unit, blank: true }
+              { label: names[1], value: ansVal, text: '□' + it.unit, blank: true }
             ],
             diff: { fromIdx: 0, toIdx: 1, label: names[0] + ' 쪽이 ' + d + it.unit + ' 더 많음' }
           },
           inputType: 'choice',
-          choices: choices,
-          answer: ans + it.unit,
-          answerDisplay: ans + it.unit,
+          choices: H.buildConceptChoices(rng, ans, [
+            names[1] + ' 쪽이 더 많으므로 ' + a + ' + ' + d + ' = ' + trapAdd + it.unit,
+            names[1] + ' 쪽이 더 적으므로 ' + a + ' − ' + d + ' = ' + (ansVal + 10) + it.unit,
+            '둘이 똑같으므로 ' + a + it.unit
+          ]),
+          answer: ans,
+          answerDisplay: ans,
           hints: [
-            '“더 많이”라는 말만 보고 더하면 안 돼요. 띠 그림을 보면 ' + names[1] + ' 쪽이 더 짧아요.',
-            names[1] + '는 ' + a + ' − ' + d + ' = ' + ans + it.unit + '이에요.'
+            '‘더 많이’라는 말만 보고 더하면 안 돼요. 띠 그림에서 ' + names[1] + ' 쪽이 더 짧아요!',
+            '따라서 뺄셈 ' + a + ' − ' + d + ' = ' + ansVal + it.unit + '으로 구해야 해요.'
           ],
-          explanation: names[1] + '는 ' + names[0] + '보다 ' + d + it.unit + ' 적으므로 ' + a + ' − ' + d + ' = ' + ans + it.unit + '입니다.',
-          parentTip: '“더 많다”는 단어만 보고 덧셈(' + trapAdd + ')하지 않도록 누가 더 적은지 먼저 확인하게 해 주세요.'
+          explanation: H.withJosa(names[1], '은/는') + ' ' + names[0] + '보다 ' + d + it.unit + ' 적으므로 ' + a + ' − ' + d + ' = ' + ansVal + it.unit + '입니다.',
+          parentTip: '“더 많다”는 단어만 보고 덧셈(' + trapAdd + ')하지 않도록 띠 그림에서 누가 더 짧은지 먼저 판단하게 해 주세요.'
         };
       }
     },
@@ -161,7 +197,7 @@
             '질문이 묻는 두 친구(' + names[0] + ', ' + names[1] + ')의 수만 골라요.',
             a + ' − ' + b + ' = ' + ans + it.unit + '이에요.'
           ],
-          explanation: names[0] + ' ' + a + it.unit + '에서 ' + names[1] + ' ' + b + it.unit + '을 빼면 ' + a + ' − ' + b + ' = ' + ans + it.unit + '입니다.',
+          explanation: names[0] + ' ' + a + it.unit + '에서 ' + names[1] + ' ' + b + ko.w(it.unit, '을/를') + ' 빼면 ' + a + ' − ' + b + ' = ' + ans + it.unit + '입니다.',
           parentTip: '익힘 41쪽 4번처럼 문제 해결에 필요 없는 친구의 정보를 걸러 내고 식을 세우게 해 주세요.'
         };
       }
@@ -234,8 +270,8 @@
             type: 'clue-box',
             title: '두 친구의 세 수 계산',
             clues: [
-              '<b>' + names[0] + '</b>: ' + a1 + '에서 ' + b1 + '을 빼고 ' + c1 + '을 더했어.',
-              '<b>' + names[1] + '</b>: ' + a2 + '에 ' + b2 + '을 더하고 ' + c2 + '을 뺐어.'
+              '<b>' + names[0] + '</b>: ' + a1 + '에서 ' + ko.w(b1, '을/를') + ' 빼고 ' + ko.w(c1, '을/를') + ' 더했어.',
+              '<b>' + names[1] + '</b>: ' + a2 + '에 ' + ko.w(b2, '을/를') + ' 더하고 ' + ko.w(c2, '을/를') + ' 뺐어.'
             ]
           },
           inputType: 'choice',
@@ -246,7 +282,7 @@
             names[0] + ': ' + a1 + ' − ' + b1 + ' + ' + c1 + ' = ' + res1 + ', ' + names[1] + ': ' + a2 + ' + ' + b2 + ' − ' + c2 + ' = ' + res2 + '이에요.',
             '더 ' + (askBig ? '큰' : '작은') + ' 친구는 ' + ans + '이에요.'
           ],
-          explanation: names[0] + '은 ' + res1 + ', ' + names[1] + '은 ' + res2 + '이므로 계산 결과가 더 ' + (askBig ? '큰' : '작은') + ' 친구는 ' + ans + '입니다.',
+          explanation: H.withJosa(names[0], '은/는') + ' ' + res1 + ', ' + H.withJosa(names[1], '은/는') + ' ' + res2 + '이므로 계산 결과가 더 ' + (askBig ? '큰' : '작은') + ' 친구는 ' + ans + '입니다.',
           parentTip: '익힘 47쪽 5번 원형입니다. 말로 된 설명을 세 수의 식으로 옮겨 각각 계산하게 해 주세요.'
         };
       }
@@ -280,8 +316,50 @@
             '뺄셈을 덧셈으로 확인하려면 나온 차와 뺀 수를 더해 처음 수가 되는지 봐요.',
             diff + ' + ' + b + ' = ' + a + '이면 계산이 정확해요.'
           ],
-          explanation: a + ' − ' + b + ' = ' + diff + '은 덧셈식 ' + ans + '으로 확인할 수 있습니다.',
+          explanation: a + ' − ' + b + ' = ' + ko.w(diff, '은/는') + ' 덧셈식 ' + ans + '으로 확인할 수 있습니다.',
           parentTip: '뺄셈을 푼 뒤 덧셈으로 거꾸로 검산하는 습관을 익히는 응용 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_v3_box_compare_two',
+      lessonIds: ['2-1-u3-l9', '2-1-u3-l10'],
+      level: 3,
+      family: 'f_box_cmp',
+      patternType: 'composite-interpret',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const boxVal = rng.int(18, 38);
+        const triVal = rng.int(15, 36);
+        if (boxVal === triVal) return null;
+        const p1 = rng.int(14, 29);
+        const sum1 = boxVal + p1;
+        const p2 = rng.int(13, 28);
+        const sum2 = triVal + p2;
+        const diff = Math.abs(boxVal - triVal);
+        const bigSym = boxVal > triVal ? '□' : '△';
+        return {
+          fp: 'u21_3_v3_bc2_' + boxVal + '_' + triVal + '_' + p1 + '_' + p2,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l9',
+          sourceTag: '응용 · 두 식의 □·△ 값 비교',
+          prompt: '두 식에서 <b>□</b>와 <b>△</b>에 알맞은 수를 각각 구했을 때, 두 수의 <b>차</b>는 얼마인가요?',
+          visual: {
+            type: 'clue-box',
+            title: '두 식의 빈칸 구하기',
+            clues: [
+              '<b>□ + ' + p1 + ' = ' + sum1 + '</b>',
+              '<b>' + sum2 + ' − △ = ' + p2 + '</b>'
+            ]
+          },
+          inputType: 'keypad',
+          answer: String(diff),
+          answerDisplay: diff + ' (□=' + boxVal + ', △=' + triVal + ')',
+          hints: [
+            '□ = ' + sum1 + ' − ' + p1 + ' = ' + boxVal + ', △ = ' + sum2 + ' − ' + p2 + ' = ' + triVal + '이에요.',
+            '두 수의 차는 ' + Math.max(boxVal, triVal) + ' − ' + Math.min(boxVal, triVal) + ' = ' + diff + '이에요.'
+          ],
+          explanation: '□ = ' + boxVal + ', △ = ' + triVal + '이므로 ' + bigSym + ' 쪽이 ' + diff + '만큼 더 큽니다.',
+          parentTip: '덧셈식과 뺄셈식에서 각각 □와 △를 역산한 뒤 두 값을 비교하는 2단계 응용 문항입니다.'
         };
       }
     },
@@ -305,8 +383,8 @@
           paperOnly: true,
           sourceTag: '익힘 원형 · PDF 관계식 2개 쓰기',
           prompt: toSub
-            ? '띠 그림과 덧셈식 <b>' + a + ' + ' + b + ' = ' + c + '</b>을 보고, 만들 수 있는 <b>뺄셈식 2개</b>를 모두 써 보세요.'
-            : '띠 그림과 뺄셈식 <b>' + c + ' − ' + a + ' = ' + b + '</b>을 보고, 만들 수 있는 <b>덧셈식 2개</b>를 모두 써 보세요.',
+            ? '띠 그림과 덧셈식 <b>' + a + ' + ' + b + ' = ' + c + '</b>' + ko.j(c, '을/를') + ' 보고, 만들 수 있는 <b>뺄셈식 2개</b>를 모두 써 보세요.'
+            : '띠 그림과 뺄셈식 <b>' + c + ' − ' + a + ' = ' + b + '</b>' + ko.j(b, '을/를') + ' 보고, 만들 수 있는 <b>덧셈식 2개</b>를 모두 써 보세요.',
           visual: { type: 'tape-part-whole', wholeLabel: '전체 ' + c, partA: String(a), partB: String(b) },
           inputType: 'paper-write',
           writeLines: 2,
@@ -314,15 +392,15 @@
           answer: toSub ? (c + ' − ' + a + ' = ' + b + ', ' + c + ' − ' + b + ' = ' + a) : (a + ' + ' + b + ' = ' + c + ', ' + b + ' + ' + a + ' = ' + c),
           answerDisplay: toSub ? (c + ' − ' + a + ' = ' + b + ' / ' + c + ' − ' + b + ' = ' + a) : (a + ' + ' + b + ' = ' + c + ' / ' + b + ' + ' + a + ' = ' + c),
           hints: [
-            toSub ? ('전체 ' + c + '을 맨 앞에 놓고 두 부분을 한 번씩 빼 보세요.') : ('두 부분 ' + a + '과 ' + b + '의 순서를 바꾸어 두 번 더해 보세요.'),
+            toSub ? ('전체 ' + ko.w(c, '을/를') + ' 맨 앞에 놓고 두 부분을 한 번씩 빼 보세요.') : ('두 부분 ' + ko.w(a, '과/와') + ' ' + b + '의 순서를 바꾸어 두 번 더해 보세요.'),
             '서로 다른 2개의 식을 모두 적어야 해요.'
           ],
           explanation: toSub
-            ? ('뺄셈식 2개는 ' + c + ' − ' + a + ' = ' + b + '와 ' + c + ' − ' + b + ' = ' + a + '입니다.')
-            : ('덧셈식 2개는 ' + a + ' + ' + b + ' = ' + c + '와 ' + b + ' + ' + a + ' = ' + c + '입니다.'),
+            ? ('뺄셈식 2개는 ' + c + ' − ' + a + ' = ' + ko.w(b, '과/와') + ' ' + c + ' − ' + b + ' = ' + a + '입니다.')
+            : ('덧셈식 2개는 ' + a + ' + ' + b + ' = ' + ko.w(c, '과/와') + ' ' + b + ' + ' + a + ' = ' + c + '입니다.'),
           scoringCriteria: toSub
-            ? (c + ' − ' + a + ' = ' + b + '와 ' + c + ' − ' + b + ' = ' + a + ' 두 식을 모두 바르게 썼으면 정답')
-            : (a + ' + ' + b + ' = ' + c + '와 ' + b + ' + ' + a + ' = ' + c + ' 두 식을 모두 바르게 썼으면 정답'),
+            ? (c + ' − ' + a + ' = ' + ko.w(b, '과/와') + ' ' + c + ' − ' + b + ' = ' + a + ' 두 식을 모두 바르게 썼으면 정답')
+            : (a + ' + ' + b + ' = ' + ko.w(c, '과/와') + ' ' + b + ' + ' + a + ' = ' + c + ' 두 식을 모두 바르게 썼으면 정답'),
           parentTip: '익힘 48쪽 2~3번 원형입니다. 세 수에서 짝을 이루는 2개의 식을 모두 적게 해 주세요.'
         };
       }
@@ -357,7 +435,7 @@
             answer: String(added),
             answerDisplay: '식: ' + start + ' + □ = ' + total + ' / □ = ' + added + '명',
             hints: [
-              '먼저 덧셈식 ' + start + ' + □ = ' + total + '을 써 보세요.',
+              '먼저 덧셈식 ' + start + ' + □ = ' + ko.w(total, '을/를') + ' 써 보세요.',
               '□ = ' + total + ' − ' + start + ' = ' + added + '명이에요.'
             ],
             explanation: '덧셈식은 ' + start + ' + □ = ' + total + '이고, □ = ' + total + ' − ' + start + ' = ' + added + '명입니다.',
@@ -384,7 +462,7 @@
           answer: String(used),
           answerDisplay: '식: ' + total + ' − □ = ' + left + ' / □ = ' + used + '개',
           hints: [
-            '먼저 뺄셈식 ' + total + ' − □ = ' + left + '을 써 보세요.',
+            '먼저 뺄셈식 ' + total + ' − □ = ' + ko.w(left, '을/를') + ' 써 보세요.',
             '□ = ' + total + ' − ' + left + ' = ' + used + '개예요.'
           ],
           explanation: '뺄셈식은 ' + total + ' − □ = ' + left + '이고, □ = ' + total + ' − ' + left + ' = ' + used + '개입니다.',
@@ -394,7 +472,120 @@
       }
     },
 
-    /* ==================== Lv.4 ★심화변형 (4종) ==================== */
+    /* ==================== Lv.4 ★심화변형 (7종) ==================== */
+    {
+      id: 'u21_3_v4_add_2d1d_card_cond',
+      lessonIds: ['2-1-u3-l1', '2-1-u3-l10'],
+      level: 4,
+      family: 'f_add_2d1d_rev',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const sets = [
+          [1, 5, 6], [1, 4, 8], [2, 4, 7], [2, 5, 8], [3, 4, 9], [3, 5, 7]
+        ];
+        const ds = rng.pick(sets);
+        const big2 = ds[0] * 10 + ds[1];
+        const one = ds[2];
+        const ans = big2 + one;
+        return {
+          fp: 'u21_3_v4_a21c_' + ds.join('-'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l1',
+          sourceTag: '★심화 · 받아올림 가장 작은 합',
+          prompt: '수 카드 3장을 한 번씩만 사용하여 <b>일의 자리에서 받아올림이 생기는</b> (두 자리 수) + (한 자리 수) 식을 만들려고 합니다. 만들 수 있는 <b>가장 작은 합</b>은 얼마인가요?',
+          visual: { type: 'digit-cards', cards: rng.shuffle(ds.slice()).map(String) },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: ans + ' (' + big2 + ' + ' + one + ')',
+          hints: [
+            '합이 가장 작으려면 가장 작은 숫자 ' + ko.w(ds[0], '을/를') + ' 십의 자리에 놓아야 해요.',
+            '남은 두 수 ' + ko.w(ds[1], '과/와') + ' ' + ds[2] + '의 합은 ' + (ds[1] + ds[2]) + '(받아올림 있음)이므로 ' + big2 + ' + ' + one + ' = ' + ans + '이에요!'
+          ],
+          explanation: '가장 작은 숫자 ' + ko.w(ds[0], '을/를') + ' 십의 자리에 놓고 ' + ds[1] + ', ' + ko.w(ds[2], '을/를') + ' 일의 자리에 놓으면 ' + big2 + ' + ' + one + ' = ' + ans + '입니다.',
+          parentTip: '뺄셈 선행 없이 1차시 덧셈만으로 최솟값과 받아올림 조건을 동시에 만족시키는 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_v4_sub_2d1d_reverse_twice',
+      lessonIds: ['2-1-u3-l4', '2-1-u3-l10'],
+      level: 4,
+      family: 'f_sub_2d1d_rev',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const start10 = rng.int(4, 8);
+        const start1 = rng.int(1, 4);
+        const start = start10 * 10 + start1;
+        const b1 = rng.int(start1 + 2, 9);
+        const mid = start - b1;
+        const mid1 = mid % 10;
+        if (mid1 > 6) return null;
+        const b2 = rng.int(mid1 + 1, 9);
+        const end = mid - b2;
+        return {
+          fp: 'u21_3_v4_s21r_' + start + '_' + b1 + '_' + b2,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l4',
+          sourceTag: '★심화 · 두 번 받아내림 거꾸로 찾기',
+          prompt: H.withJosa(name, '이/가') + ' 가지고 있던 구슬(<b>★</b>개)에서 어제 <b>' + b1 + '개</b>, 오늘 <b>' + b2 + '개</b>를 동생에게 주었더니 <b>' + end + '개</b>가 남았습니다. 처음 가지고 있던 구슬 <b>★</b>은 몇 개인가요?',
+          visual: {
+            type: 'formula-card',
+            html: '<b>★</b> ➜ (−' + b1 + ') ➜ □ ➜ (−' + b2 + ') ➜ <b>' + end + '</b>'
+          },
+          inputType: 'keypad',
+          answerUnit: '개',
+          answer: String(start),
+          answerDisplay: start + '개',
+          hints: [
+            '남은 ' + end + '개에서 오늘 준 ' + b2 + '개를 거꾸로 더하면 ' + mid + '개예요.',
+            mid + '개에서 어제 준 ' + b1 + '개를 다시 더하면 처음 ' + start + '개예요.'
+          ],
+          explanation: end + ' + ' + b2 + ' = ' + mid + ', ' + mid + ' + ' + b1 + ' = ' + start + '이므로 처음 구슬은 ' + start + '개입니다.',
+          parentTip: '한 자리 수 두 번 뺄셈을 거꾸로 두 번 더해 복원하는 4차시 전용 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_3_v4_rel_triangle_triple',
+      lessonIds: ['2-1-u3-l8', '2-1-u3-l10'],
+      level: 4,
+      family: 'f_rel_chain',
+      patternType: 'cross-inference',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const a = rng.int(16, 34);
+        const b = rng.int(14, 32);
+        const c = a + b;
+        const d = rng.int(15, 29);
+        const ans = a + d;
+        if (c > 85 || ans > 95) return null;
+        return {
+          fp: 'u21_3_v4_rtt_' + a + '_' + b + '_' + d,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u3-l8',
+          sourceTag: '★심화 · 2단 연쇄 관계식 추론',
+          prompt: '세 식이 모두 맞도록 <b>㉡</b>에 알맞은 수를 구해 보세요.',
+          visual: {
+            type: 'clue-box',
+            title: '연쇄 덧셈·뺄셈 관계식',
+            clues: [
+              '<b>' + a + ' + ' + b + ' = ' + c + '</b>',
+              '<b>' + c + ' − ' + b + ' = ㉠</b>',
+              '<b>㉠ + ' + d + ' = ㉡</b>'
+            ]
+          },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: ans + ' (㉠=' + a + ')',
+          hints: [
+            '첫째 덧셈식 ' + a + ' + ' + b + ' = ' + c + '의 관계를 쓰면 ' + c + ' − ' + b + ' = ' + a + '이므로 ㉠ = ' + a + '이에요.',
+            '셋째 식에 넣으면 ㉡ = ' + a + ' + ' + d + ' = ' + ans + '이에요!'
+          ],
+          explanation: '덧셈과 뺄셈의 관계로 ㉠ = ' + a + '이고, ㉡ = ' + a + ' + ' + d + ' = ' + ans + '입니다.',
+          parentTip: '첫째 식과 둘째 식의 관계로 ㉠을 계산 없이 바로 찾아낸 뒤 셋째 식에 이어 적용하는 8차시 심화 문항입니다.'
+        };
+      }
+    },
     {
       id: 'u21_3_v4_cryptarithm_2blanks',
       lessonIds: ['2-1-u3-l3', '2-1-u3-l5', '2-1-u3-l6', '2-1-u3-l10'],
@@ -513,7 +704,7 @@
           fp: 'u21_3_v4_mcs_' + lineSum + '_' + center + '_' + a + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
           needsFormulaLine: false,
-          prompt: '가운데 수 <b>' + center + '</b>을 지나는 가로줄과 세로줄의 세 수의 합이 각각 <b>' + lineSum + '</b>으로 같습니다. <b>★</b>에 알맞은 수는 얼마인가요?',
+          prompt: '가운데 수 <b>' + center + '</b>' + ko.j(center, '을/를') + ' 지나는 가로줄과 세로줄의 세 수의 합이 각각 <b>' + lineSum + '</b>으로 같습니다. <b>★</b>에 알맞은 수는 얼마인가요?',
           visual: {
             type: 'cross-sum-puzzle',
             top: c,
@@ -565,7 +756,7 @@
           answer: String(ans),
           answerDisplay: ans + ' (㉠ = ' + a + ', ㉡ = ' + b + ')',
           hints: [
-            '합이 ' + sum + '이 되는 두 수 짝꿍 중에서 차이가 ' + diff + '인 짝을 찾아보세요.',
+            '합이 ' + ko.w(sum, '이/가') + ' 되는 두 수 짝꿍 중에서 차이가 ' + diff + '인 짝을 찾아보세요.',
             a + ' + ' + b + ' = ' + sum + ', ' + a + ' − ' + b + ' = ' + diff + '이므로 ㉠ = ' + a + ', ㉡ = ' + b + '이에요.'
           ],
           explanation: a + ' + ' + b + ' = ' + sum + '이고 ' + a + ' − ' + b + ' = ' + diff + '이므로 ' + (askBig ? '㉠ = ' + a : '㉡ = ' + b) + '입니다.',

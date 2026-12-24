@@ -8,6 +8,7 @@
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
 
   MathBank.helpers.registerVariants('2-1-u3', [
     /* ==================== Lv.1 변형·오개념·PDF전용 (4종) ==================== */
@@ -66,10 +67,10 @@
           answer: ans,
           answerDisplay: ans + ' (바른 답: ' + rightRes + ')',
           hints: [
-            b + '는 한 자리 수이므로 일의 자리 아래에 써야 해요.',
-            '그림에서는 ' + b + '를 십의 자리 아래에 잘못 맞추어 썼어요.'
+            ko.w(b, '은/는') + ' 한 자리 수이므로 일의 자리 아래에 써야 해요.',
+            '그림에서는 ' + ko.w(b, '을/를') + ' 십의 자리 아래에 잘못 맞추어 썼어요.'
           ],
-          explanation: '한 자리 수 ' + b + '는 일의 자리 아래에 맞추어 계산해야 합니다. 바르게 계산하면 ' + a + ' ' + op + ' ' + b + ' = ' + rightRes + '입니다.',
+          explanation: '한 자리 수 ' + ko.w(b, '은/는') + ' 일의 자리 아래에 맞추어 계산해야 합니다. 바르게 계산하면 ' + a + ' ' + op + ' ' + b + ' = ' + rightRes + '입니다.',
           parentTip: '세로셈에서 자릿수가 다를 때 오른쪽(일의 자리)부터 줄을 맞추어야 함을 스스로 찾게 해 주세요.'
         };
       }
@@ -110,8 +111,11 @@
           wrongRes = rightRes - 10;
           ans = '일의 자리 올림 1을 안 더함';
         }
+        const altErr = lid === '2-1-u3-l2'
+          ? '일의 자리 합을 잘못 계산함'
+          : (drop100 ? '일의 자리 올림 1을 안 더함' : '백의 자리 올림 1을 빠뜨림');
         return {
-          fp: 'u21_3_v1_mcd_' + (drop100 ? '100_' : '10_') + a + '_' + b,
+          fp: 'u21_3_v1_mcd_' + (drop100 ? '100_' : '10_') + a + '_' + b + '_' + (lid || 'x'),
           lessonId: lid || (rightRes >= 100 ? '2-1-u3-l3' : '2-1-u3-l2'),
           prompt: H.withJosa(name, '이/가') + ' 덧셈을 잘못 계산했습니다. <b>어디서 실수했는지</b> 알맞은 까닭을 고르세요.',
           visual: {
@@ -126,7 +130,7 @@
           },
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, ans, [
-            drop100 ? '일의 자리 올림 1을 안 더함' : '백의 자리 올림 1을 빠뜨림',
+            altErr,
             '덧셈이 아니라 뺄셈을 함',
             '일의 자리 숫자를 잘못 적음'
           ]),
@@ -159,7 +163,7 @@
         const b = b10 * 10 + b1;
         const rightRes = a - b;
         const wrongRes = (a10 - b10) * 10 + b1;
-        const ans = '받아내림 없이 일의 자리 ' + b1 + '을 그대로 씀';
+        const ans = '받아내림 없이 일의 자리 ' + ko.w(b1, '을/를') + ' 그대로 씀';
         return {
           fp: 'u21_3_v1_mzsd_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l5',
@@ -182,10 +186,10 @@
           answer: ans,
           answerDisplay: ans + ' (바른 답: ' + rightRes + ')',
           hints: [
-            '0에서 ' + b1 + '을 뺄 수 없으므로 십의 자리에서 10을 받아내려 10 − ' + b1 + '을 계산해야 해요.',
-            '그림에서는 받아내림 없이 ' + b1 + '을 그대로 내려 쓰고 십의 자리도 줄이지 않았어요.'
+            '0에서 ' + ko.w(b1, '을/를') + ' 뺄 수 없으므로 십의 자리에서 10을 받아내려 10 − ' + ko.w(b1, '을/를') + ' 계산해야 해요.',
+            '그림에서는 받아내림 없이 ' + ko.w(b1, '을/를') + ' 그대로 내려 쓰고 십의 자리도 줄이지 않았어요.'
           ],
-          explanation: '십의 자리에서 10을 받아내려 10 − ' + b1 + ' = ' + (10 - b1) + ', 십의 자리 ' + (a10 - 1) + ' − ' + b10 + ' = ' + (a10 - 1 - b10) + '으로 계산해야 바른 답 ' + rightRes + '이 됩니다.',
+          explanation: '십의 자리에서 10을 받아내려 10 − ' + b1 + ' = ' + (10 - b1) + ', 십의 자리 ' + (a10 - 1) + ' − ' + b10 + ' = ' + (a10 - 1 - b10) + '으로 계산해야 바른 답 ' + ko.w(rightRes, '이/가') + ' 됩니다.',
           parentTip: '60 − 24 = 44처럼 0에서 못 빼고 빼는 숫자를 그대로 내려 적는 대표 오류를 스스로 찾게 해 주세요.'
         };
       }
@@ -331,7 +335,7 @@
         return {
           fp: 'u21_3_v2_mtod_' + a + '_' + b + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l7',
-          prompt: '두 친구가 <b>' + a + ' − ' + b + ' + ' + c + '</b>을 계산했습니다. <b>바르게 계산한 친구와 까닭</b>을 고르세요.',
+          prompt: '두 친구가 <b>' + a + ' − ' + b + ' + ' + c + '</b>' + ko.j(c, '을/를') + ' 계산했습니다. <b>바르게 계산한 친구와 까닭</b>을 고르세요.',
           visual: { type: 'clue-box', title: '두 친구의 풀이', clues: clues },
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, ans, [
@@ -343,7 +347,7 @@
           answerDisplay: ans + ' (' + rightAns + ')',
           hints: [
             '덧셈과 뺄셈이 섞여 있을 때는 반드시 앞에서부터 차례대로 계산해야 해요.',
-            '뒤의 ' + b + ' + ' + c + '를 먼저 계산한 ' + names[1] + '의 풀이는 틀렸어요.'
+            '뒤의 ' + b + ' + ' + ko.w(c, '을/를') + ' 먼저 계산한 ' + names[1] + '의 풀이는 틀렸어요.'
           ],
           explanation: '덧셈과 뺄셈의 혼합 계산은 앞에서부터 차례대로 계산하므로 ' + names[0] + '의 풀이(' + rightAns + ')가 바릅니다.',
           parentTip: '뒤쪽 덧셈을 먼저 묶어 계산하면 완전히 다른 답이 나옴을 두 풀이 비교로 확실히 짚어 주세요.'
@@ -363,7 +367,8 @@
         const sum = a + b;
         const c = rng.int(15, 34);
         const ans = sum - c;
-        const choices = H.buildNumChoices(rng, ans, [sum, ans + 10, Math.max(10, ans - 10)], { min: 10, max: 120 });
+        if (ans < 12) return null;
+        const choices = H.buildNumChoices(rng, ans, [sum, ans + 10, ans - 10], { min: 10, max: 120 });
         return {
           fp: 'u21_3_v2_beq_' + a + '_' + b + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '2-1-u3-l9',
@@ -374,7 +379,7 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '왼쪽 식 ' + a + ' + ' + b + ' = ' + sum + '을 먼저 구하세요.',
+            '왼쪽 식 ' + a + ' + ' + b + ' = ' + ko.w(sum, '을/를') + ' 먼저 구하세요.',
             '오른쪽 □ + ' + c + ' = ' + sum + '이므로 □ = ' + sum + ' − ' + c + ' = ' + ans + '이에요.'
           ],
           explanation: '왼쪽 합이 ' + sum + '이므로 □ = ' + sum + ' − ' + c + ' = ' + ans + '입니다.',
@@ -418,8 +423,8 @@
           answer: mExpr,
           answerDisplay: mExpr + ' (□ = ' + x + ')',
           hints: [
-            '주어진 식에서 먼저 □ = ' + x + '을 구해 보세요.',
-            '보기 중 □ 자리에 ' + x + '을 넣었을 때 맞는 식은 ' + mExpr + '이에요.'
+            '주어진 식에서 먼저 □ = ' + ko.w(x, '을/를') + ' 구해 보세요.',
+            '보기 중 □ 자리에 ' + ko.w(x, '을/를') + ' 넣었을 때 맞는 식은 ' + mExpr + '이에요.'
           ],
           explanation: '주어진 식의 □ = ' + x + '이고, ' + mExpr + '에서도 □ = ' + x + '입니다.',
           parentTip: '익힘 51쪽 4번처럼 □의 값이 같은 식을 찾아 연결하는 연습입니다.'
@@ -447,7 +452,7 @@
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
-          hints: ['먼저 앞의 두 수 ' + a + ' − ' + b + ' = ' + mid + '을 구해요.', '그다음 ' + mid + ' − ' + c + ' = ' + ans + '이에요.'],
+          hints: ['먼저 앞의 두 수 ' + a + ' − ' + b + ' = ' + ko.w(mid, '을/를') + ' 구해요.', '그다음 ' + mid + ' − ' + c + ' = ' + ans + '이에요.'],
           explanation: a + ' − ' + b + ' = ' + mid + ', ' + mid + ' − ' + c + ' = ' + ans + '입니다.',
           parentTip: '연속 뺄셈도 앞에서부터 두 단계로 나누어 계산하게 해 주세요.'
         };
@@ -499,7 +504,7 @@
             '십의 자리는 1 + ' + a10 + ' + ' + b10 + ' = ' + (1 + a10 + b10) + '이므로 바른 답은 ' + rightRes + '이에요.'
           ],
           explanation: '일의 자리에서 받아올림한 1을 십의 자리에 더해 바르게 계산하면 ' + a + ' + ' + b + ' = ' + rightRes + '입니다.',
-          scoringCriteria: '오른쪽 세로셈 빈칸에 ' + rightRes + '을 바르게 적었으면 정답',
+          scoringCriteria: '오른쪽 세로셈 빈칸에 ' + ko.w(rightRes, '을/를') + ' 바르게 적었으면 정답',
           parentTip: '익힘 39쪽 3번(95+27=112 고치기) 원형입니다.'
         };
       }
@@ -545,11 +550,11 @@
           answer: String(rightRes),
           answerDisplay: rightRes + ' (십의 자리에서 1을 줄여 빼야 함)',
           hints: [
-            '일의 자리에서 10을 받아내림했으므로 십의 자리는 ' + a10 + '이 아니라 ' + (a10 - 1) + '이 돼요.',
+            '일의 자리에서 10을 받아내림했으므로 십의 자리는 ' + ko.w(a10, '이/가') + ' 아니라 ' + ko.w(a10 - 1, '이/가') + ' 돼요.',
             (a10 - 1) + ' − ' + b10 + ' = ' + (a10 - 1 - b10) + '이므로 바른 답은 ' + rightRes + '이에요.'
           ],
           explanation: '십의 자리에서 10을 받아내림했으므로 ' + (a10 - 1) + ' − ' + b10 + ' = ' + (a10 - 1 - b10) + ', 바른 답은 ' + rightRes + '입니다.',
-          scoringCriteria: '오른쪽 세로셈 빈칸에 ' + rightRes + '을 바르게 적었으면 정답',
+          scoringCriteria: '오른쪽 세로셈 빈칸에 ' + ko.w(rightRes, '을/를') + ' 바르게 적었으면 정답',
           parentTip: '익힘 45쪽 3번(95−27=78 고치기) 원형입니다.'
         };
       }

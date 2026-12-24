@@ -1,7 +1,7 @@
 /* =========================================================
-   grades/g2/bank-2-1-u6-lv34.js · 2학년 1학기 6단원 [곱셈] 정석 Lv.3~4 (17종)
-   - 구조화 분리 모듈: Lv.3 응용 10종 + Lv.4 ★심화 7종 (1~7차시 전 구간 Lv.3~4 완비)
-   - 선행 금지: 나눗셈(÷), 구구단 암기 강요, 0의 곱, 두 자리×한 자리 절대 금지
+   grades/g2/bank-2-1-u6-lv34.js · 2학년 1학기 6단원 [곱셈] 정석 Lv.3~4 (19종)
+   - 구조화 분리 모듈: Lv.3 응용 10종 + Lv.4 ★심화 9종 (1~7차시 전 구간 Lv.3~4 완비 · l1~l4 × 0%)
+   - 선행 금지: 나눗셈(÷), 구구단 암기 강요, 0의 곱, 두 자리×한 자리, 약수·평균·정사각·동수누가 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -92,7 +92,7 @@
           answer: [String(step), String(seq[2])],
           answerDisplay: '㉠ ' + step + '씩, ㉡ ' + seq[2],
           hints: [
-            '처음 두 수 ' + seq[0] + '과 ' + seq[1] + '의 차이를 보면 ' + step + '씩 커지고 있어요.',
+            '처음 두 수 ' + ko.w(seq[0], '과/와') + ' ' + seq[1] + '의 차이를 보면 ' + step + '씩 커지고 있어요.',
             seq[1] + ' + ' + step + ' = ' + seq[2] + '이고, ' + seq[2] + ' + ' + step + ' = ' + seq[3] + '으로 딱 맞아요.'
           ],
           explanation: step + '씩 뛰어 센 규칙이므로 ㉠ = ' + step + ', ㉡ = ' + seq[2] + '입니다.',
@@ -126,8 +126,8 @@
           answerUnit: '묶음',
           answer: String(p.b2),
           answerDisplay: p.b2 + '묶음',
-          hints: [p.a2 + '씩 뛰어 세어 ' + p.n + '이 될 때까지 몇 번 세는지 찾아보세요.', repAdd(p.a2, p.b2) + ' = ' + p.n + '이므로 ' + p.b2 + '묶음이에요.'],
-          explanation: p.a2 + '을 ' + p.b2 + '번 더하면 ' + p.n + '이므로 ' + p.a2 + '개씩 ' + p.b2 + '묶음입니다.',
+          hints: [p.a2 + '씩 뛰어 세어 ' + ko.w(p.n, '이/가') + ' 될 때까지 몇 번 세는지 찾아보세요.', repAdd(p.a2, p.b2) + ' = ' + p.n + '이므로 ' + p.b2 + '묶음이에요.'],
+          explanation: ko.w(p.a2, '을/를') + ' ' + p.b2 + '번 더하면 ' + p.n + '이므로 ' + p.a2 + '개씩 ' + p.b2 + '묶음입니다.',
           parentTip: '같은 수(' + p.n + ')를 서로 다른 묶음 크기로 다시 묶어 보며 수 감각을 넓혀 주세요.'
         };
       }
@@ -234,7 +234,7 @@
             '먼저 ' + n2 + '의 연필 수: ' + base + '의 ' + mult + '배 = ' + repAdd(base, mult) + ' = ' + has2 + '자루예요.',
             askSum ? (base + ' + ' + has2 + ' = ' + ans + '자루예요.') : (has2 + ' − ' + base + ' = ' + ans + '자루 더 많아요.')
           ],
-          explanation: n2 + '는 ' + has2 + '자루이므로 ' + (askSum ? ('두 사람 합은 ' + base + ' + ' + has2 + ' = ' + ans + '자루') : ('차이는 ' + has2 + ' − ' + base + ' = ' + ans + '자루')) + '입니다.',
+          explanation: ko.w(n2, '은/는') + ' ' + has2 + '자루이므로 ' + (askSum ? ('두 사람 합은 ' + base + ' + ' + has2 + ' = ' + ans + '자루') : ('차이는 ' + has2 + ' − ' + base + ' = ' + ans + '자루')) + '입니다.',
           parentTip: '1단계에서 구한 ' + has2 + '자루에서 멈추지 않고 합 또는 차이까지 끝까지 구하게 해 주세요.'
         };
       }
@@ -287,11 +287,11 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            a + ' × ' + b + '는 ' + a + '가 ' + b + '묶음이고, ' + (a * extra) + '는 ' + a + '가 ' + extra + '묶음이에요.',
+            a + ' × ' + ko.w(b, '은/는') + ' ' + ko.w(a, '이/가') + ' ' + b + '묶음이고, ' + ko.w(a * extra, '은/는') + ' ' + ko.w(a, '이/가') + ' ' + extra + '묶음이에요.',
             '모두 ' + b + ' + ' + extra + ' = ' + ans + '묶음이 되므로 □ = ' + ans + '이에요.'
           ],
           explanation: a + '씩 ' + b + '묶음에 ' + extra + '묶음을 더하면 ' + ans + '묶음이므로 □ = ' + ans + '입니다.',
-          parentTip: '전부 계산하지 않고 ‘묶음이 몇 개 늘어났는가’로 푸는 2-2 곱셈구구 연결 원리입니다.'
+          parentTip: '전부 계산하지 않고 ‘묶음이 몇 개 늘어났는가’로 푸는 곱셈 구조 원리입니다.'
         };
       }
     },
@@ -311,12 +311,12 @@
           fp: 'u21_6_2mm_' + a + '_' + g1 + '_' + g2,
           lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
           sourceTag: '응용 · 두 곱셈식 합치기',
-          prompt: '<b>' + a + ' × ' + g1 + '</b>과 <b>' + a + ' × ' + g2 + '</b>을 더한 값을 하나의 곱셈식으로 바르게 나타낸 것은?',
+          prompt: '<b>' + a + ' × ' + g1 + '</b>' + ko.j(g1, '과/와') + ' <b>' + a + ' × ' + g2 + '</b>' + ko.j(g2, '을/를') + ' 더한 값을 하나의 곱셈식으로 바르게 나타낸 것은?',
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [(a + a) + ' × ' + totG, a + ' × ' + (g1 * g2), (a + 1) + ' × ' + totG, a + ' × ' + (totG + 1)]),
           answer: ans,
           answerDisplay: ans,
-          hints: [a + '이 ' + g1 + '묶음과 ' + g2 + '묶음을 합치면 ' + a + '이 모두 ' + totG + '묶음이에요.', '따라서 ' + ans + '이에요.'],
+          hints: [ko.w(a, '이/가') + ' ' + g1 + '묶음과 ' + g2 + '묶음을 합치면 ' + ko.w(a, '이/가') + ' 모두 ' + totG + '묶음이에요.', '따라서 ' + ans + '이에요.'],
           explanation: a + '의 ' + g1 + '배와 ' + g2 + '배를 합치면 ' + a + '의 ' + totG + '배이므로 ' + ans + '입니다.',
           parentTip: '기준 수(' + a + ')는 그대로 두고 묶음 수(' + g1 + '+' + g2 + ')만 더한다는 곱셈 구조를 짚어 주세요.'
         };
@@ -351,7 +351,7 @@
       }
     },
 
-    /* ======================== LV.4 ★심화 (7종) ======================== */
+    /* ======================== LV.4 ★심화 (9종) ======================== */
     {
       id: 'u21_6_lv4_even_bundle_sizes',
       lessonIds: ['2-1-u6-l1', '2-1-u6-l7'],
@@ -375,7 +375,7 @@
           visual: {
             type: 'clue-box',
             title: '구슬 ' + sc.n + '개 똑같이 묶기',
-            clues: ['뛰어 세었을 때 딱 <b>' + sc.n + '</b>이 나오지 않는 묶음 크기를 찾으세요.']
+            clues: ['뛰어 세었을 때 딱 <b>' + sc.n + '</b>' + ko.j(sc.n, '이/가') + ' 나오지 않는 묶음 크기를 찾으세요.']
           },
           inputType: 'choice',
           choices: uniqueChoices(rng, sc.bad, sc.goods),
@@ -383,30 +383,29 @@
           answerDisplay: sc.bad,
           hints: ['보기마다 뛰어 세어 보며 딱 ' + sc.n + '에 도착하는지 확인해 보세요.', sc.remTxt],
           explanation: sc.bad + '로 뛰어 세면 ' + sc.remTxt + ' 따라서 남김없이 묶을 수 없습니다.',
-          parentTip: '나눗셈 없이 뛰어 세기로 약수의 직관(남김없이 묶기)을 기르는 1차시 심화 문항입니다.'
+          parentTip: '나눗셈 없이 뛰어 세기로 남김없이 똑같이 묶이는 수를 찾는 1차시 심화 문항입니다.'
         };
       }
     },
     {
-      id: 'u21_6_lv4_equalize_plates_bundle',
-      lessonIds: ['2-1-u6-l2', '2-1-u6-l6', '2-1-u6-l7'],
+      id: 'u21_6_lv4_equalize_bundle_pure',
+      lessonIds: ['2-1-u6-l2', '2-1-u6-l7'],
       level: 4,
-      family: 'f_equalize_mul',
+      family: 'f_equalize_pure',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const cases = [
-          { fp: 'c1', groups: [{ label: '가', count: 3 }, { label: '나', count: 5 }, { label: '다', count: 4 }], moveTxt: '나에서 가로 1개 옮김', eq: '4 × 3 = 12', wrongs: ['가에서 나로 1개 옮김', '다에서 가로 1개 옮김', '나에서 다로 1개 옮김'], per: 4 },
-          { fp: 'c2', groups: [{ label: '가', count: 6 }, { label: '나', count: 4 }, { label: '다', count: 5 }], moveTxt: '가에서 나로 1개 옮김', eq: '5 × 3 = 15', wrongs: ['나에서 가로 1개 옮김', '다에서 나로 1개 옮김', '가에서 다로 1개 옮김'], per: 5 },
-          { fp: 'c3', groups: [{ label: '가', count: 3 }, { label: '나', count: 3 }, { label: '다', count: 5 }, { label: '라', count: 5 }], moveTxt: '다·라에서 가·나로 1개씩 옮김', eq: '4 × 4 = 16', wrongs: ['가·나에서 다·라로 1개씩 옮김', '다에서 라로 1개 옮김', '가에서 나로 1개 옮김'], per: 4 }
+          { fp: 'c1', groups: [{ label: '가', count: 3 }, { label: '나', count: 5 }, { label: '다', count: 4 }], moveTxt: '나에서 가로 1개 옮김', resTxt: '4개씩 3묶음', wrongs: ['가에서 나로 1개 옮김', '다에서 가로 1개 옮김', '나에서 다로 1개 옮김'], per: 4 },
+          { fp: 'c2', groups: [{ label: '가', count: 6 }, { label: '나', count: 4 }, { label: '다', count: 5 }], moveTxt: '가에서 나로 1개 옮김', resTxt: '5개씩 3묶음', wrongs: ['나에서 가로 1개 옮김', '다에서 나로 1개 옮김', '가에서 다로 1개 옮김'], per: 5 },
+          { fp: 'c3', groups: [{ label: '가', count: 2 }, { label: '나', count: 4 }, { label: '다', count: 3 }], moveTxt: '나에서 가로 1개 옮김', resTxt: '3개씩 3묶음', wrongs: ['가에서 나로 1개 옮김', '다에서 가로 1개 옮김', '나에서 다로 1개 옮김'], per: 3 }
         ];
         const sc = rng.pick(cases);
-        const ans = sc.moveTxt + ' (' + sc.eq + ')';
-        const wrongs = sc.wrongs.map(function (w) { return w; });
+        const ans = sc.moveTxt + ' (' + sc.resTxt + ')';
         return {
-          fp: 'u21_6_epb_' + sc.fp,
+          fp: 'u21_6_ebp_' + sc.fp,
           lessonId: (ctx && ctx.lessonId) || '2-1-u6-l2',
-          sourceTag: '★심화 · 고르게 옮겨 곱셈 만들기',
-          prompt: '접시마다 사탕 수가 달라 하나의 곱셈식으로 나타낼 수 없습니다. 사탕을 옮겨 <b>모든 접시를 똑같은 개수로 맞추는 바른 방법</b>을 고르세요.',
+          sourceTag: '★심화 · 똑같은 묶음으로 고르게 옮기기',
+          prompt: '접시마다 사탕 수가 달라 같은 수씩 묶어 셀 수 없습니다. 사탕을 옮겨 <b>모든 접시를 똑같은 개수로 맞추는 바른 방법</b>을 고르세요.',
           visual: {
             type: 'mul-unequal-groups',
             title: '접시별 사탕 개수',
@@ -415,12 +414,46 @@
             groups: sc.groups
           },
           inputType: 'choice',
-          choices: uniqueChoices(rng, ans, wrongs),
+          choices: uniqueChoices(rng, ans, sc.wrongs),
           answer: ans,
           answerDisplay: ans,
           hints: ['가장 많은 접시에서 가장 적은 접시로 사탕을 옮겨 모든 접시가 ' + sc.per + '개씩 되게 해 보세요.', '바른 방법은 ‘' + ans + '’이에요.'],
-          explanation: sc.moveTxt + '면 모든 접시가 ' + sc.per + '개씩 똑같아져 곱셈식 ' + sc.eq + '로 나타낼 수 있습니다.',
-          parentTip: '고르게 만들기(평균 직관)를 통해 불균등 묶음을 곱셈식으로 바꾸는 사고력 문항입니다.'
+          explanation: sc.moveTxt + '면 모든 접시가 ' + sc.per + '개씩 똑같아져 ' + sc.resTxt + '으로 묶어 셀 수 있습니다.',
+          parentTip: '고르게 옮겨 같은 수씩 묶어 세기 조건을 만드는 2차시 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv4_times_ways_pure',
+      lessonIds: ['2-1-u6-l3', '2-1-u6-l7'],
+      level: 4,
+      family: 'f_times_ways_pure',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const cases = [
+          { n: 12, exprs: ['2의 6배', '3의 4배', '4의 3배', '6의 2배'], cnt: 4 },
+          { n: 16, exprs: ['2의 8배', '4의 4배', '8의 2배'], cnt: 3 },
+          { n: 18, exprs: ['2의 9배', '3의 6배', '6의 3배', '9의 2배'], cnt: 4 },
+          { n: 24, exprs: ['3의 8배', '4의 6배', '6의 4배', '8의 3배'], cnt: 4 }
+        ];
+        const it = rng.pick(cases);
+        return {
+          fp: 'u21_6_twp_' + it.n,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l3',
+          sourceTag: '★심화 · ‘몇의 몇 배’ 모두 찾기',
+          prompt: '2부터 9까지의 두 수를 사용하여 전체가 <b>' + it.n + '</b>' + ko.j(it.n, '이/가') + ' 되는 <b>‘몇의 몇 배’</b>는 모두 몇 가지 만들 수 있나요?<br/>(예: 3의 4배와 4의 3배는 서로 다른 방법으로 셉니다.)',
+          visual: {
+            type: 'clue-box',
+            title: '‘몇의 몇 배’ 모두 찾기',
+            clues: ['앞 수와 뒤 수는 모두 <b>2부터 9까지</b>의 수입니다.', '전체 값이 <b>' + it.n + '</b>' + ko.j(it.n, '이/가') + ' 되는 경우를 차례로 찾아요.']
+          },
+          inputType: 'keypad',
+          answerUnit: '가지',
+          answer: String(it.cnt),
+          answerDisplay: it.cnt + '가지 (' + it.exprs.join(', ') + ')',
+          hints: ['기준 수가 2일 때, 3일 때, 4일 때... 순서대로 뛰어 세며 찾아보세요.', it.exprs.join(', ') + '로 모두 ' + it.cnt + '가지예요.'],
+          explanation: ko.w(it.n, '이/가') + ' 되는 ‘몇의 몇 배’는 ' + it.exprs.join(', ') + '로 모두 ' + it.cnt + '가지입니다.',
+          parentTip: '기준 수를 작은 수부터 차례로 대입해 빠뜨리지 않고 ‘몇의 몇 배’를 모두 찾는 3차시 심화입니다.'
         };
       }
     },
@@ -482,11 +515,77 @@
           answer: String(resG),
           answerDisplay: String(resG) + ' (' + a + ' × ' + resG + ')',
           hints: [
-            a + ' × ' + b + '는 ' + a + '가 ' + b + '묶음이고, ' + (a * subG) + '는 ' + a + '가 ' + subG + '묶음이에요.',
+            a + ' × ' + ko.w(b, '은/는') + ' ' + ko.w(a, '이/가') + ' ' + b + '묶음이고, ' + ko.w(a * subG, '은/는') + ' ' + ko.w(a, '이/가') + ' ' + subG + '묶음이에요.',
             b + '묶음에서 ' + subG + '묶음을 빼면 ' + resG + '묶음이 돼요.'
           ],
-          explanation: a + '이 ' + b + '묶음에서 ' + subG + '묶음을 덜어내면 ' + resG + '묶음이므로 □ = ' + resG + '입니다.',
+          explanation: ko.w(a, '이/가') + ' ' + b + '묶음에서 ' + subG + '묶음을 덜어내면 ' + resG + '묶음이므로 □ = ' + resG + '입니다.',
           parentTip: '묶음 수끼리 빼서 곱셈식을 바로 변형하는 곱셈 구조 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv4_ways_to_make_prod',
+      lessonIds: ['2-1-u6-l5', '2-1-u6-l6', '2-1-u6-l7'],
+      level: 4,
+      family: 'f_prod_ways',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const cases = [
+          { n: 12, exprs: ['2 × 6', '3 × 4', '4 × 3', '6 × 2'], cnt: 4 },
+          { n: 16, exprs: ['2 × 8', '4 × 4', '8 × 2'], cnt: 3 },
+          { n: 18, exprs: ['2 × 9', '3 × 6', '6 × 3', '9 × 2'], cnt: 4 },
+          { n: 24, exprs: ['3 × 8', '4 × 6', '6 × 4', '8 × 3'], cnt: 4 }
+        ];
+        const it = rng.pick(cases);
+        return {
+          fp: 'u21_6_ways_' + it.n,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
+          sourceTag: '★심화 · 곱셈식 모두 찾기',
+          prompt: '2부터 9까지의 두 수를 곱하여 <b>' + it.n + '</b>' + ko.j(it.n, '이/가') + ' 되는 곱셈식 <b>(앞 수) × (뒤 수)</b>는 모두 몇 가지 만들 수 있나요?<br/>(예: 3 × 4와 4 × 3은 서로 다른 식으로 셉니다.)',
+          inputType: 'keypad',
+          answerUnit: '가지',
+          answer: String(it.cnt),
+          answerDisplay: it.cnt + '가지 (' + it.exprs.join(', ') + ')',
+          hints: ['앞 수가 2일 때, 3일 때, 4일 때... 순서대로 뛰어 세며 찾아보세요.', it.exprs.join(', ') + '로 모두 ' + it.cnt + '가지예요.'],
+          explanation: '곱이 ' + ko.w(it.n, '이/가') + ' 되는 식은 ' + it.exprs.join(', ') + '로 모두 ' + it.cnt + '가지입니다.',
+          parentTip: '작은 수부터 차례대로 대입해 빠뜨리지 않고 모두 찾는 체계적 경우의 수 훈련입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv4_equalize_plates_bundle',
+      lessonIds: ['2-1-u6-l6', '2-1-u6-l7'],
+      level: 4,
+      family: 'f_equalize_mul',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const cases = [
+          { fp: 'c1', groups: [{ label: '가', count: 3 }, { label: '나', count: 5 }, { label: '다', count: 4 }], moveTxt: '나에서 가로 1개 옮김', eq: '4 × 3 = 12', wrongs: ['가에서 나로 1개 옮김', '다에서 가로 1개 옮김', '나에서 다로 1개 옮김'], per: 4 },
+          { fp: 'c2', groups: [{ label: '가', count: 6 }, { label: '나', count: 4 }, { label: '다', count: 5 }], moveTxt: '가에서 나로 1개 옮김', eq: '5 × 3 = 15', wrongs: ['나에서 가로 1개 옮김', '다에서 나로 1개 옮김', '가에서 다로 1개 옮김'], per: 5 },
+          { fp: 'c3', groups: [{ label: '가', count: 3 }, { label: '나', count: 3 }, { label: '다', count: 5 }, { label: '라', count: 5 }], moveTxt: '다·라에서 가·나로 1개씩 옮김', eq: '4 × 4 = 16', wrongs: ['가·나에서 다·라로 1개씩 옮김', '다에서 라로 1개 옮김', '가에서 나로 1개 옮김'], per: 4 }
+        ];
+        const sc = rng.pick(cases);
+        const ans = sc.moveTxt + ' (' + sc.eq + ')';
+        const wrongs = sc.wrongs.map(function (w) { return w; });
+        return {
+          fp: 'u21_6_epb_' + sc.fp,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l6',
+          sourceTag: '★심화 · 고르게 옮겨 곱셈 만들기',
+          prompt: '접시마다 사탕 수가 달라 하나의 곱셈식으로 나타낼 수 없습니다. 사탕을 옮겨 <b>모든 접시를 똑같은 개수로 맞추는 바른 방법</b>을 고르세요.',
+          visual: {
+            type: 'mul-unequal-groups',
+            title: '접시별 사탕 개수',
+            kind: 'candy',
+            showCounts: true,
+            groups: sc.groups
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, wrongs),
+          answer: ans,
+          answerDisplay: ans,
+          hints: ['가장 많은 접시에서 가장 적은 접시로 사탕을 옮겨 모든 접시가 ' + sc.per + '개씩 되게 해 보세요.', '바른 방법은 ‘' + ans + '’이에요.'],
+          explanation: sc.moveTxt + '면 모든 접시가 ' + sc.per + '개씩 똑같아져 곱셈식 ' + sc.eq + '로 나타낼 수 있습니다.',
+          parentTip: '고르게 맞추기를 통해 불균등 묶음을 곱셈식으로 바꾸는 사고력 문항입니다.'
         };
       }
     },
@@ -515,35 +614,6 @@
           ],
           explanation: '병아리 다리(' + (birds * 2) + '개) + 강아지 다리(' + (dogs * 4) + '개) = ' + ans + '개입니다.',
           parentTip: '서로 다른 두 묶음을 각각 곱셈식으로 구해 합치는 3단계 종합 문제입니다.'
-        };
-      }
-    },
-    {
-      id: 'u21_6_lv4_ways_to_make_prod',
-      lessonIds: ['2-1-u6-l3', '2-1-u6-l7'],
-      level: 4,
-      family: 'f_prod_ways',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const cases = [
-          { n: 12, exprs: ['2 × 6', '3 × 4', '4 × 3', '6 × 2'], cnt: 4 },
-          { n: 16, exprs: ['2 × 8', '4 × 4', '8 × 2'], cnt: 3 },
-          { n: 18, exprs: ['2 × 9', '3 × 6', '6 × 3', '9 × 2'], cnt: 4 },
-          { n: 24, exprs: ['3 × 8', '4 × 6', '6 × 4', '8 × 3'], cnt: 4 }
-        ];
-        const it = rng.pick(cases);
-        return {
-          fp: 'u21_6_ways_' + it.n,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l7',
-          sourceTag: '★심화 · 곱셈식 모두 찾기',
-          prompt: '2부터 9까지의 두 수를 곱하여 <b>' + it.n + '</b>이 되는 곱셈식 <b>(앞 수) × (뒤 수)</b>는 모두 몇 가지 만들 수 있나요?<br/>(예: 3 × 4와 4 × 3은 서로 다른 식으로 셉니다.)',
-          inputType: 'keypad',
-          answerUnit: '가지',
-          answer: String(it.cnt),
-          answerDisplay: it.cnt + '가지 (' + it.exprs.join(', ') + ')',
-          hints: ['앞 수가 2일 때, 3일 때, 4일 때... 순서대로 뛰어 세며 찾아보세요.', it.exprs.join(', ') + '로 모두 ' + it.cnt + '가지예요.'],
-          explanation: '곱이 ' + it.n + '이 되는 식은 ' + it.exprs.join(', ') + '로 모두 ' + it.cnt + '가지입니다.',
-          parentTip: '작은 수부터 차례대로 대입해 빠뜨리지 않고 모두 찾는 체계적 경우의 수 훈련입니다.'
         };
       }
     },

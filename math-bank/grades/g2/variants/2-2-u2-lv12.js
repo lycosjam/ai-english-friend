@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/variants/2-2-u2-lv12.js · 2학년 2학기 2단원 [곱셈구구] 변형·오개념·PDF전용 Lv.1~2 (14종)
-   - 공용 9종(인과형 오개념 7종 포함) + PDF전용(paperOnly) 5종 (2단 선 잇기 · 5개 묶기 · 4단 접시 · 2단 ○ 차이 · 7단 숫자 7 색칠)
+   grades/g2/variants/2-2-u2-lv12.js · 2학년 2학기 2단원 [곱셈구구] 변형·오개념·PDF전용 Lv.1~2 (15종)
+   - 공용 10종(인과형 오개념 8종 포함) + PDF전용(paperOnly) 5종 (2단 선 잇기 · 5개 묶기 · 4단 접시 · 2단 ○ 차이 · 7단 숫자 7 색칠)
    - 단순 계산 회귀 가짜 오개념 제거 → 틀린 까닭을 직접 진단하는 원인 진단형으로 교체
    - 선행 금지: 나눗셈(÷), 두 자리 수 × 한 자리 수, UI 버튼 문구 절대 금지
    ========================================================= */
@@ -71,14 +71,14 @@
             visual: { type: 'mul-array', groups: n, perGroup: 0, kind: 'apple' },
             inputType: 'choice',
             choices: H.buildConceptChoices(rng, ans, [
-              '접시 개수 ' + n + '을 두 번 더해야 함',
+              '접시 개수 ' + ko.w(n, '을/를') + ' 두 번 더해야 함',
               '0을 곱하면 항상 1이 되어야 함',
               '× 기호 대신 − 기호를 써야 함'
             ]),
             answer: ans,
             answerDisplay: ans + ' (바른 답: 0)',
             hints: ['0이 ' + n + '번 있어도 0 + 0 + … + 0 = 0이에요.', '어떤 수와 0의 곱은 항상 0이에요.'],
-            explanation: '어떤 수에 0을 곱하면 항상 0이 되는데, ' + n + ' + 0 = ' + n + '과 헷갈려 틀렸습니다.',
+            explanation: '어떤 수에 0을 곱하면 항상 0이 되는데, ' + n + ' + 0 = ' + ko.w(n, '과/와') + ' 헷갈려 틀렸습니다.',
             parentTip: '덧셈(n+0=n)과 곱셈(n×0=0)의 차이를 빈 접시 그림으로 진단해 주세요.'
           };
         }
@@ -97,7 +97,7 @@
           answer: ans,
           answerDisplay: ans + ' (바른 답: ' + n + ')',
           hints: ['접시 1개에 사과가 ' + n + '개 담겨 있어요.', '어떤 수에 1을 곱하면 그 수 그대로 ' + n + '이에요.'],
-          explanation: n + ' × 1은 ' + n + '이 1묶음이므로 그대로 ' + n + '입니다.',
+          explanation: n + ' × 1은 ' + ko.w(n, '이/가') + ' 1묶음이므로 그대로 ' + n + '입니다.',
           parentTip: '‘× 0 = 0’과 ‘× 1 = 자기 자신’을 나란히 비교하며 이유를 말로 설명하게 해 주세요.'
         };
       }
@@ -127,7 +127,7 @@
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, ans, [
             k + '씩 커져야 하는데 1만 더함',
-            dan + '을 빼야 하는데 1을 더함',
+            ko.w(dan, '을/를') + ' 빼야 하는데 1을 더함',
             '곱하는 수를 1 줄여 계산함'
           ]),
           answer: ans,
@@ -228,7 +228,7 @@
           drawGuide: '※ 접시 ' + groups + '개에 똑같이 4개씩 ○를 그려 넣어 보세요.',
           answer: '각 접시에 4개씩 (모두 ' + ans + '개)',
           answerDisplay: '접시 ' + groups + '개 × 각 4개 = 모두 ' + ans + '개',
-          hints: ['4 × ' + groups + '은 한 접시에 4개씩 ' + groups + '접시를 뜻해요.'],
+          hints: ['4 × ' + ko.w(groups, '은/는') + ' 한 접시에 4개씩 ' + groups + '접시를 뜻해요.'],
           explanation: groups + '개의 접시에 각각 4개씩 그리면 모두 ' + ans + '개가 됩니다.',
           scoringCriteria: '모든 접시에 똑같이 4개씩 그려 전체 ' + ans + '개면 정답',
           parentTip: '익힘 26쪽 1번(4×5=20을 접시에 ○로 그리기) 원형입니다.'
@@ -236,7 +236,62 @@
       }
     },
 
-    /* ==================== Lv.2 변형·오개념·PDF전용 (8종) ==================== */
+    /* ==================== Lv.2 변형·오개념·PDF전용 (9종) ==================== */
+    {
+      id: 'u22_2_v2_misc_zero_add_vs_mul_why',
+      lessonIds: ['2-2-u2-l7'],
+      level: 2,
+      family: 'f_zero_one_box',
+      misconception: true,
+      misconceptionCode: 'ZERO_ONE_ADD_MUL_CONFUSE',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const n = rng.int(4, 9);
+        const askZero = rng.bool();
+        if (askZero) {
+          const ans = '0을 더할 때는 그대로 ' + n + '이지만 0을 곱하면 항상 0임';
+          return {
+            fp: 'u22_2_v2_zam_' + n,
+            lessonId: (ctx && ctx.lessonId) || '2-2-u2-l7',
+            sourceTag: '★개념 특화 · +0 vs ×0 혼동 진단',
+            prompt: H.withJosa(name, '이/가') + ' <b>' + n + ' + 0 = ' + n + '</b>과 <b>' + n + ' × 0 = ' + n + '</b>의 답이 똑같다고 잘못 말했습니다. 틀린 까닭은?',
+            visual: { type: 'expr-balance', left: n + ' + 0', right: n + ' × 0', tilt: 'left', centerMark: '≠' },
+            inputType: 'choice',
+            choices: H.buildConceptChoices(rng, ans, [
+              '0을 더하면 0이 되고 0을 곱하면 ' + ko.w(n, '이/가') + ' 됨',
+              '두 식 모두 답이 0으로 똑같음',
+              '두 식 모두 답이 1로 똑같음'
+            ]),
+            answer: ans,
+            answerDisplay: ans,
+            hints: [n + ' + 0 = ' + n + '이지만, ' + n + ' × 0은 ' + ko.w(n, '이/가') + ' 0묶음이므로 0이에요!'],
+            explanation: n + ' + 0 = ' + n + ', ' + n + ' × 0 = 0이므로 두 식의 결과는 다릅니다.',
+            parentTip: '덧셈 항등원(+0)과 곱셈 영원(×0)을 구별하는 7차시 핵심 오개념 진단입니다.'
+          };
+        }
+        const ans = '1을 더하면 ' + (n + 1) + '이지만 1을 곱하면 그대로 ' + n + '임';
+        return {
+          fp: 'u22_2_v2_oam_' + n,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u2-l7',
+          sourceTag: '★개념 특화 · +1 vs ×1 혼동 진단',
+          prompt: H.withJosa(name, '이/가') + ' <b>' + n + ' × 1 = ' + (n + 1) + '</b>이라고 잘못 썼습니다. 틀린 까닭은?',
+          visual: { type: 'expr-balance', left: n + ' + 1', right: n + ' × 1', tilt: 'left', centerMark: '≠' },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '1을 곱하면 항상 1이 되어야 함',
+            '1을 곱하면 항상 0이 되어야 함',
+            n + ' × 1 = ' + (n + 1) + '이 바른 계산임'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: [n + ' + 1 = ' + (n + 1) + '이지만, ' + n + ' × 1은 ' + ko.w(n, '이/가') + ' 1묶음이므로 그대로 ' + n + '이에요!'],
+          explanation: n + ' × 1은 1을 더하는 것이 아니라 ' + ko.w(n, '이/가') + ' 1번 있으므로 그대로 ' + n + '입니다.',
+          parentTip: '×1을 +1과 혼동하는 대표 오개념을 저울 비교로 바로잡아 주세요.'
+        };
+      }
+    },
     {
       id: 'u22_2_v2_misc_mul_as_add_why',
       lessonIds: ['2-2-u2-l1', '2-2-u2-l2', '2-2-u2-l3', '2-2-u2-l4', '2-2-u2-l5', '2-2-u2-l6'],
@@ -267,7 +322,7 @@
           ]),
           answer: ans,
           answerDisplay: ans + ' (바른 답: ' + rightAns + ')',
-          hints: [per + ' + ' + groups + ' = ' + wrongAdd + '이지만, ' + per + ' × ' + groups + '은 ' + per + '씩 ' + groups + '묶음이에요.', '바른 답은 ' + rightAns + '이에요.'],
+          hints: [per + ' + ' + groups + ' = ' + wrongAdd + '이지만, ' + per + ' × ' + ko.w(groups, '은/는') + ' ' + per + '씩 ' + groups + '묶음이에요.', '바른 답은 ' + rightAns + '이에요.'],
           explanation: '곱셈을 덧셈으로 오해해 ' + per + ' + ' + groups + ' = ' + wrongAdd + '로 계산한 실수입니다.',
           parentTip: '곱셈 기호와 덧셈 기호를 구별하는 개념을 그림으로 확실히 진단해 주세요.'
         };
@@ -287,7 +342,7 @@
         const r = rng.int(4, 7), c = rng.int(5, 8);
         const rightAns = r * c;
         const wrongAns = r * (c - 1);
-        const ans = '세로줄 ' + c + ' 대신 옆 칸 ' + (c - 1) + '과 곱함';
+        const ans = '세로줄 ' + c + ' 대신 옆 칸 ' + ko.w(c - 1, '과/와') + ' 곱함';
         return {
           fp: 'u22_2_v2_trcw_' + r + '_' + c,
           lessonId: (ctx && ctx.lessonId) || '2-2-u2-l8',
@@ -296,12 +351,12 @@
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, ans, [
             '두 수를 곱하지 않고 서로 더함',
-            '가로줄 ' + r + '과 세로줄 ' + c + '을 반대로 뺌',
+            '가로줄 ' + ko.w(r, '과/와') + ' 세로줄 ' + ko.w(c, '을/를') + ' 반대로 뺌',
             '옆 칸이 아니라 한 칸 아래를 읽음'
           ]),
           answer: ans,
           answerDisplay: ans + ' (바른 값: ' + rightAns + ')',
-          hints: ['㉠의 왼쪽 숫자는 ' + r + ', 위쪽 숫자는 ' + c + '이에요.', name + '가 적은 ' + wrongAns + '은 ' + r + ' × ' + (c - 1) + '의 값이에요.'],
+          hints: ['㉠의 왼쪽 숫자는 ' + r + ', 위쪽 숫자는 ' + c + '이에요.', H.withJosa(name, '이/가') + ' 적은 ' + ko.w(wrongAns, '은/는') + ' ' + r + ' × ' + (c - 1) + '의 값이에요.'],
           explanation: '㉠은 ' + r + ' × ' + c + ' = ' + rightAns + '인데 옆 세로줄(' + (c - 1) + ')을 읽어 ' + wrongAns + '이라고 틀렸습니다.',
           parentTip: '곱셈표에서 행과 열을 손가락 두 개로 따라가 만나는 칸을 짚어 읽게 해 주세요.'
         };
@@ -353,12 +408,12 @@
         const k = rng.int(4, 8);
         const pool = dan === 7
           ? {
-              ok: ['7 × ' + k + '은 7 × ' + (k - 1) + '에 7을 더해 ' + (7 * k) + '이야.', '7 × 5 = 35에서 7씩 뛰어 세면 7단을 알 수 있어.', '곱하는 수가 1 커질 때마다 값은 7씩 커져.'],
-              bad: '7 × ' + k + '은 7 × ' + (k - 1) + '에 1을 더해 ' + (7 * (k - 1) + 1) + '이야.',
+              ok: ['7 × ' + ko.w(k, '은/는') + ' 7 × ' + (k - 1) + '에 7을 더해 ' + (7 * k) + '이야.', '7 × 5 = 35에서 7씩 뛰어 세면 7단을 알 수 있어.', '곱하는 수가 1 커질 때마다 값은 7씩 커져.'],
+              bad: '7 × ' + ko.w(k, '은/는') + ' 7 × ' + (k - 1) + '에 1을 더해 ' + (7 * (k - 1) + 1) + '이야.',
               why: '7단은 1이 아니라 7씩 커지므로 7 × ' + k + ' = ' + (7 * k) + '입니다.'
             }
           : {
-              ok: ['9 × ' + k + '의 십의 자리(' + (k - 1) + ')와 일의 자리(' + (10 - k) + ')를 더하면 9야.', '9 × ' + k + '은 9 × ' + (k - 1) + '보다 9만큼 더 커.', '9 × 8 = 72에 9를 더하면 9 × 9 = 81이야.'],
+              ok: ['9 × ' + k + '의 십의 자리(' + (k - 1) + ')와 일의 자리(' + (10 - k) + ')를 더하면 9야.', '9 × ' + ko.w(k, '은/는') + ' 9 × ' + (k - 1) + '보다 9만큼 더 커.', '9 × 8 = 72에 9를 더하면 9 × 9 = 81이야.'],
               bad: '9단에서는 곱하는 수가 1 커지면 십의 자리와 일의 자리가 모두 1 커져.',
               why: '9단에서는 십의 자리가 1 커질 때 일의 자리는 1 작아집니다.'
             };
@@ -439,14 +494,14 @@
           visual: { type: 'formula-card', html: '<b>' + base + ' × ' + k + ' = ' + baseVal + '</b> &nbsp;→&nbsp; <b>' + dbl + ' × ' + k + ' = ' + wrongVal + ' (×)</b>' },
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, ans, [
-            baseVal + ' + ' + baseVal + '을 잘못 계산함',
+            baseVal + ' + ' + ko.w(baseVal, '을/를') + ' 잘못 계산함',
             dbl + '단은 ' + base + '단의 절반이기 때문',
             base + ' × ' + k + ' 계산 자체가 틀림'
           ]),
           answer: ans,
           answerDisplay: ans + ' (바른 답: ' + rightVal + ')',
-          hints: [dbl + '은 ' + base + '의 2배이므로 ' + baseVal + '에 ' + base + '을 더하는 게 아니라 ' + baseVal + '을 두 번 더해야 해요.', baseVal + ' + ' + baseVal + ' = ' + rightVal + '이에요.'],
-          explanation: dbl + ' × ' + k + '은 ' + base + ' × ' + k + '의 2배인 ' + baseVal + ' + ' + baseVal + ' = ' + rightVal + '입니다.',
+          hints: [ko.w(dbl, '은/는') + ' ' + base + '의 2배이므로 ' + baseVal + '에 ' + ko.w(base, '을/를') + ' 더하는 게 아니라 ' + ko.w(baseVal, '을/를') + ' 두 번 더해야 해요.', baseVal + ' + ' + baseVal + ' = ' + rightVal + '이에요.'],
+          explanation: dbl + ' × ' + ko.w(k, '은/는') + ' ' + base + ' × ' + k + '의 2배인 ' + baseVal + ' + ' + baseVal + ' = ' + rightVal + '입니다.',
           parentTip: '6단을 ‘3단 + 3’, 8단을 ‘4단 + 4’로 착각하는 오개념을 바로잡아 주세요.'
         };
       }

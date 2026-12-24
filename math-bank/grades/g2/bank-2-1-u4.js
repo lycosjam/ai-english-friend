@@ -1,5 +1,5 @@
 /* =========================================================
-   grades/g2/bank-2-1-u4.js · 2학년 1학기 4단원 [길이 재기 (cm)] 정석 Lv.1~2 (23종)
+   grades/g2/bank-2-1-u4.js · 2학년 1학기 4단원 [길이 재기 (cm)] 정석 Lv.1~2 (24종)
    - 2022 개정 2-1 교과서(90~115쪽) & 수학익힘(53~66쪽) 원형 완전 복원
    - 구조화 분리: 정석 Lv.3~4는 bank-2-1-u4-lv34.js, 변형·PDF전용은 variants/2-1-u4-*.js
    - 선행 금지: m(미터), mm, km, 소수 표기, 곱셈·나눗셈 기호 금지 (cm와 약 ○ cm만 사용)
@@ -26,7 +26,7 @@
   }
 
   const templates = [
-    /* ======================== LV.1 기본·개념 (10종) ======================== */
+    /* ======================== LV.1 기본·개념 (11종) ======================== */
     {
       id: 'u21_4_lv1_indirect_compare_method',
       lessonIds: ['2-1-u4-l1'],
@@ -107,10 +107,81 @@
       }
     },
     {
+      id: 'u21_4_lv1_align_start_why',
+      lessonIds: ['2-1-u4-l1'],
+      level: 1,
+      family: 'f_indirect_method',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const askHow = rng.bool();
+        if (askHow) {
+          const ans = '두 막대의 한쪽 끝을 똑같이 맞춤';
+          return {
+            fp: 'u21_4_asw_how',
+            lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
+            sourceTag: '교과서 원리 · 끝 맞추기',
+            prompt: '그림처럼 두 막대 가, 나의 길이를 바로 비교하려면 먼저 어떻게 놓아야 할까요?',
+            visual: {
+              type: 'string-compare',
+              mode: 'staggered-bars',
+              maxGrid: 10,
+              showGrid: false,
+              bars: [
+                { label: '가', start: 0, length: 6 },
+                { label: '나', start: 3, length: 5 }
+              ],
+              caption: '두 막대의 왼쪽 끝이 어긋나 있어요.'
+            },
+            inputType: 'choice',
+            choices: uniqueChoices(rng, ans, [
+              '오른쪽 끝이 더 나온 쪽을 긴 것으로 정함',
+              '색깔이 더 진한 막대를 긴 것으로 정함',
+              '두 막대를 멀리 떨어뜨려 놓음'
+            ]),
+            answer: ans,
+            answerDisplay: ans,
+            hints: ['출발 위치가 다르면 오른쪽 끝만 보고 길이를 정확히 알 수 없어요.', '두 막대의 한쪽 끝을 똑같이 맞춘 뒤 반대쪽 끝을 비교해야 해요.'],
+            explanation: '길이를 직접 비교할 때는 두 물건의 한쪽 끝을 똑같이 맞춘 뒤 반대쪽 끝을 비교해야 정확합니다.',
+            parentTip: '직접 비교의 핵심 조건인 ‘한쪽 끝 맞추기’ 원리를 그림으로 확인해 주세요.'
+          };
+        }
+        const ans = '왼쪽 끝이 맞지 않아 정확히 알 수 없음';
+        return {
+          fp: 'u21_4_asw_why',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
+          sourceTag: '교과서 원리 · 끝 맞추기',
+          prompt: '그림을 보고 “오른쪽 끝이 더 나온 나 막대가 더 길다”라고 말하면 잘못된 까닭은 무엇인가요?',
+          visual: {
+            type: 'string-compare',
+            mode: 'staggered-bars',
+            maxGrid: 10,
+            showGrid: false,
+            bars: [
+              { label: '가', start: 0, length: 6 },
+              { label: '나', start: 3, length: 5 }
+            ],
+            caption: '두 막대의 시작 위치가 서로 달라요.'
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, [
+            '두 막대의 색깔이 달라서',
+            '막대가 2개밖에 없어서',
+            '왼쪽 끝보다 오른쪽 끝이 더 중요해서'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: ['가 막대와 나 막대의 왼쪽 시작 위치가 같은지 보세요.', '시작 위치가 어긋나 있으므로 오른쪽 끝만 보고 비교하면 안 돼요.'],
+          explanation: '왼쪽 끝이 똑같이 맞추어져 있지 않으면 오른쪽 끝 위치만 보고 어느 쪽이 더 긴지 판단할 수 없습니다.',
+          parentTip: '1차시 길이 비교의 기초인 출발선 정렬 원리를 스스로 설명하게 해 주세요.'
+        };
+      }
+    },
+    {
       id: 'u21_4_lv1_clip_count',
-      lessonIds: ['2-1-u4-l2'],
+      lessonIds: ['2-1-u4-l2', '2-1-u4-l7'],
       level: 1,
       family: 'f_unit_count',
+      drillEligible: true,
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const cnt = rng.int(3, 8);
@@ -199,9 +270,10 @@
     },
     {
       id: 'u21_4_lv1_1cm_count_equiv',
-      lessonIds: ['2-1-u4-l3'],
+      lessonIds: ['2-1-u4-l3', '2-1-u4-l7'],
       level: 1,
       family: 'f_cm_unit',
+      drillEligible: true,
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const n = rng.int(3, 15);
@@ -240,9 +312,10 @@
     },
     {
       id: 'u21_4_lv1_read_1cm_zero',
-      lessonIds: ['2-1-u4-l4'],
+      lessonIds: ['2-1-u4-l4', '2-1-u4-l7'],
       level: 1,
       family: 'f_ruler_zero',
+      drillEligible: true,
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const len = rng.int(3, 11);
@@ -276,9 +349,10 @@
     },
     {
       id: 'u21_4_lv1_approx_ruler',
-      lessonIds: ['2-1-u4-l5'],
+      lessonIds: ['2-1-u4-l5', '2-1-u4-l7'],
       level: 1,
       family: 'f_approx_read',
+      drillEligible: true,
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const base = rng.int(3, 9);
@@ -312,77 +386,6 @@
           ],
           explanation: '오른쪽 끝이 눈금 ' + target + '에 더 가까우므로 ' + ans + '라고 읽습니다.',
           parentTip: '2학년 1학기에서는 1 cm보다 작은 단위 대신 가까운 눈금으로 ‘약 ○ cm’라고 읽습니다.'
-        };
-      }
-    },
-
-    {
-      id: 'u21_4_lv1_align_start_why',
-      lessonIds: ['2-1-u4-l1'],
-      level: 1,
-      family: 'f_indirect_method',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const askHow = rng.bool();
-        if (askHow) {
-          const ans = '두 막대의 한쪽 끝을 똑같이 맞춤';
-          return {
-            fp: 'u21_4_asw_how',
-            lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
-            sourceTag: '교과서 원리 · 끝 맞추기',
-            prompt: '그림처럼 두 막대 가, 나의 길이를 바로 비교하려면 먼저 어떻게 놓아야 할까요?',
-            visual: {
-              type: 'string-compare',
-              mode: 'staggered-bars',
-              maxGrid: 10,
-              showGrid: false,
-              bars: [
-                { label: '가', start: 0, length: 6 },
-                { label: '나', start: 3, length: 5 }
-              ],
-              caption: '두 막대의 왼쪽 끝이 어긋나 있어요.'
-            },
-            inputType: 'choice',
-            choices: uniqueChoices(rng, ans, [
-              '오른쪽 끝이 더 나온 쪽을 긴 것으로 정함',
-              '색깔이 더 진한 막대를 긴 것으로 정함',
-              '두 막대를 멀리 떨어뜨려 놓음'
-            ]),
-            answer: ans,
-            answerDisplay: ans,
-            hints: ['출발 위치가 다르면 오른쪽 끝만 보고 길이를 정확히 알 수 없어요.', '두 막대의 한쪽 끝을 똑같이 맞춘 뒤 반대쪽 끝을 비교해야 해요.'],
-            explanation: '길이를 직접 비교할 때는 두 물건의 한쪽 끝을 똑같이 맞춘 뒤 반대쪽 끝을 비교해야 정확합니다.',
-            parentTip: '직접 비교의 핵심 조건인 ‘한쪽 끝 맞추기’ 원리를 그림으로 확인해 주세요.'
-          };
-        }
-        const ans = '왼쪽 끝이 맞지 않아 정확히 알 수 없음';
-        return {
-          fp: 'u21_4_asw_why',
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
-          sourceTag: '교과서 원리 · 끝 맞추기',
-          prompt: '그림을 보고 “오른쪽 끝이 더 나온 나 막대가 더 길다”라고 말하면 잘못된 까닭은 무엇인가요?',
-          visual: {
-            type: 'string-compare',
-            mode: 'staggered-bars',
-            maxGrid: 10,
-            showGrid: false,
-            bars: [
-              { label: '가', start: 0, length: 6 },
-              { label: '나', start: 3, length: 5 }
-            ],
-            caption: '두 막대의 시작 위치가 서로 달라요.'
-          },
-          inputType: 'choice',
-          choices: uniqueChoices(rng, ans, [
-            '두 막대의 색깔이 달라서',
-            '막대가 2개밖에 없어서',
-            '왼쪽 끝보다 오른쪽 끝이 더 중요해서'
-          ]),
-          answer: ans,
-          answerDisplay: ans,
-          hints: ['가 막대와 나 막대의 왼쪽 시작 위치가 같은지 보세요.', '시작 위치가 어긋나 있으므로 오른쪽 끝만 보고 비교하면 안 돼요.'],
-          explanation: '왼쪽 끝이 똑같이 맞추어져 있지 않으면 오른쪽 끝 위치만 보고 어느 쪽이 더 긴지 판단할 수 없습니다.',
-          parentTip: '1차시 길이 비교의 기초인 출발선 정렬 원리를 스스로 설명하게 해 주세요.'
         };
       }
     },
@@ -431,6 +434,35 @@
           hints: ['9 cm보다 조금 짧거나 조금 길어도 9에 가장 가까우면 모두 약 9 cm예요.', '정답은 ‘' + ans + '’이에요.'],
           explanation: '길이가 자의 눈금 사이에 있을 때 가까운 쪽 숫자를 읽고 ‘약’을 붙여 말하므로 실제 길이가 조금 달라도 모두 약 9 cm가 될 수 있습니다.',
           parentTip: '교과서 109쪽·익힘 63쪽 4번 원형으로 ‘약 ○ cm’의 뜻을 짚어 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_lv1_benchmark_1_5_10',
+      lessonIds: ['2-1-u4-l6'],
+      level: 1,
+      family: 'f_estimate_sense',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const cases = [
+          { fp: 'b1', len: '약 1 cm', ans: '엄지손톱의 너비', wrongs: ['새 지우개의 긴 쪽', '딱풀 하나의 길이', '수학책의 세로 길이'] },
+          { fp: 'b5', len: '약 5 cm', ans: '새 지우개의 긴 쪽', wrongs: ['엄지손톱의 너비', '딱풀 하나의 길이', '새 연필 한 자루'] },
+          { fp: 'b10', len: '약 10 cm', ans: '딱풀 하나의 길이', wrongs: ['엄지손톱의 너비', '새 지우개의 긴 쪽', '교실 칠판의 가로'] }
+        ];
+        const sc = rng.pick(cases);
+        return {
+          fp: 'u21_4_bm1510_' + sc.fp,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l6',
+          sourceTag: '교과서 110~111쪽 원형 · 기준 길이',
+          prompt: '어림할 때 기준이 되는 길이 <b>' + sc.len + '</b>에 가장 가까운 물건이나 몸의 부분은 어느 것인가요?',
+          visual: { type: 'clue-box', title: '어림 기준 찾기', clues: ['기준 길이: <b>' + sc.len + '</b>'] },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, sc.ans, sc.wrongs),
+          answer: sc.ans,
+          answerDisplay: sc.ans,
+          hints: ['교과서 대표 어림 기준은 엄지손톱 너비(약 1 cm), 지우개(약 5 cm), 딱풀(약 10 cm)이에요.'],
+          explanation: sc.len + '에 가장 가까운 기준은 ‘' + sc.ans + '’입니다.',
+          parentTip: '교과서 110~111쪽처럼 1 cm·5 cm·10 cm 기준을 머릿속에 익혀 두면 어떤 물건도 정확히 어림할 수 있습니다.'
         };
       }
     },
@@ -511,9 +543,9 @@
           answerDisplay: ans,
           hints: [
             '양쪽 끝 위치가 같아도 구불구불한 끈을 팽팽하게 펴면 훨씬 길어져요.',
-            '따라서 ' + curvedLabel + '이 더 길고 ' + straightLabel + '이 더 짧아요.'
+            '따라서 ' + ko.w(curvedLabel, '이/가') + ' 더 길고 ' + ko.w(straightLabel, '이/가') + ' 더 짧아요.'
           ],
-          explanation: '양쪽 끝이 같더라도 구부러진 ' + curvedLabel + '을 펴면 곧은 ' + straightLabel + '보다 더 길어지므로 더 ' + (askLonger ? '긴' : '짧은') + ' 끈은 ' + ans + '입니다.',
+          explanation: '양쪽 끝이 같더라도 구부러진 ' + ko.w(curvedLabel, '을/를') + ' 펴면 곧은 ' + straightLabel + '보다 더 길어지므로 더 ' + (askLonger ? '긴' : '짧은') + ' 끈은 ' + ans + '입니다.',
           parentTip: '끝 위치만 보고 길이가 같다고 착각하기 쉬운 길이 보존 개념을 짚어 주세요.'
         };
       }
@@ -634,7 +666,7 @@
             c1 + '뼘 < ' + c2 + '뼘이므로 ' + n1 + '의 한 뼘이 더 길어요.'
           ],
           explanation: '같은 길이를 더 적은 횟수(' + c1 + '뼘)로 잰 ' + n1 + '의 한 뼘이 더 길고, 더 많이(' + c2 + '뼘) 잰 ' + n2 + '의 한 뼘이 더 짧습니다.',
-          parentTip: '‘단위가 길수록 잰 횟수는 작아진다’는 반비례 관계를 꼭 확인해 주세요.'
+          parentTip: '‘단위가 길수록 잰 횟수는 적어진다’는 단위 길이와 횟수의 관계를 꼭 확인해 주세요.'
         };
       }
     },
@@ -701,10 +733,42 @@
       }
     },
     {
+      id: 'u21_4_lv2_1cm_tiles_count',
+      lessonIds: ['2-1-u4-l3'],
+      level: 2,
+      family: 'f_cm_tiles',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const cnt = rng.int(4, 9);
+        const objLabel = rng.pick(['색연필', '지우개 띠', '크레파스', '리본', '붓']);
+        return {
+          fp: 'u21_4_1cmt_' + objLabel + '_' + cnt,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
+          sourceTag: '교과서 원형 · 1 cm 막대 세기',
+          prompt: '길이가 <b>1 cm</b>인 파란 막대를 빈틈없이 이어 놓았습니다. <b>' + objLabel + '</b>의 길이는 몇 cm인가요?',
+          visual: {
+            type: 'clip-measure',
+            mode: 'cm-tiles',
+            count: cnt,
+            objLabel: objLabel,
+            caption: '파란 막대 1개의 길이 = 1 cm'
+          },
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(cnt),
+          answerDisplay: cnt + ' cm',
+          hints: ['1 cm 막대가 몇 개 이어져 있는지 왼쪽부터 세어 보세요.', '1 cm가 ' + cnt + '번이므로 ' + cnt + ' cm예요.'],
+          explanation: '1 cm 막대가 ' + cnt + '개 빈틈없이 이어져 있으므로 ' + objLabel + '의 길이는 ' + cnt + ' cm입니다.',
+          parentTip: '교과서 103쪽 5번 원형입니다. 자 눈금 없이 1 cm 단위를 반복해 세는 감각을 길러 주세요.'
+        };
+      }
+    },
+    {
       id: 'u21_4_lv2_ruler_nonzero',
       lessonIds: ['2-1-u4-l4', '2-1-u4-l7'],
       level: 2,
       family: 'f_ruler_nonzero',
+      drillEligible: true,
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const start = rng.int(1, 5);
@@ -730,7 +794,7 @@
             '눈금 0이 아니라 ' + start + '에서 시작했으므로 끝 눈금에서 시작 눈금을 빼요.',
             end + ' − ' + start + ' = ' + len + ' cm예요.'
           ],
-          explanation: '끝 눈금 ' + end + '에서 시작 눈금 ' + start + '을 빼면 ' + end + ' − ' + start + ' = ' + len + ' cm입니다.',
+          explanation: '끝 눈금 ' + end + '에서 시작 눈금 ' + ko.w(start, '을/를') + ' 빼면 ' + end + ' − ' + start + ' = ' + len + ' cm입니다.',
           parentTip: '‘끝 눈금 − 시작 눈금’으로 구하고 1 cm 칸을 직접 세어 검산하게 해 주세요.'
         };
       }
@@ -868,11 +932,54 @@
           answer: ans,
           answerDisplay: ans + ' (약 ' + rightCm + ' cm)',
           hints: [
-            '종이띠의 오른쪽 끝이 눈금 ' + base + '과 ' + (base + 1) + ' 중 어디에 더 가까운지 보세요.',
+            '종이띠의 오른쪽 끝이 눈금 ' + ko.w(base, '과/와') + ' ' + (base + 1) + ' 중 어디에 더 가까운지 보세요.',
             '눈금 ' + rightCm + '에 더 가까우므로 바르게 말한 친구는 ' + ans + '입니다.'
           ],
           explanation: '오른쪽 끝이 눈금 ' + rightCm + '에 가장 가까우므로 약 ' + rightCm + ' cm라고 말한 ' + ko.w(ans, '이/가') + ' 바르게 말했습니다.',
           parentTip: '익힘 63쪽 3번 원형입니다. 눈금 사이 끝을 보고 더 가까운 숫자를 고르는지 확인해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_lv2_approx_two_slots',
+      lessonIds: ['2-1-u4-l5', '2-1-u4-l7'],
+      level: 2,
+      family: 'f_approx_read',
+      drillEligible: true,
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const aCm = rng.int(4, 9);
+        let bCm = rng.int(4, 10);
+        if (bCm === aCm) bCm = aCm >= 9 ? (aCm - 2) : (aCm + 2);
+        const aEnd = aCm + rng.pick([-0.22, 0.22]);
+        const bEnd = bCm + rng.pick([-0.22, 0.22]);
+        return {
+          fp: 'u21_4_ap2s_' + aCm + '_' + bCm,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
+          sourceTag: '익힘 원형 · 두 물건 약 ○ cm',
+          prompt: '자로 잰 두 막대 <b>가, 나</b>의 길이는 각각 <b>약 몇 cm</b>인지 빈칸에 써넣으세요.',
+          visual: {
+            type: 'ruler-measure',
+            layout: 'stacked',
+            minVal: 0, maxVal: 12, step: 1,
+            objects: [
+              { label: '가', startVal: 0, endVal: aEnd, shape: 'bar', color: '#F472B6', stroke: '#BE185D' },
+              { label: '나', startVal: 0, endVal: bEnd, shape: 'bar', color: '#38BDF8', stroke: '#0369A1' }
+            ]
+          },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'a', label: '가 약(cm)', maxLen: 2 },
+            { id: 'b', label: '나 약(cm)', maxLen: 2 }
+          ],
+          answer: [String(aCm), String(bCm)],
+          answerDisplay: '가 약 ' + aCm + ' cm, 나 약 ' + bCm + ' cm',
+          hints: [
+            '각 막대의 오른쪽 끝이 어느 눈금에 가장 가까운지 찾아보세요.',
+            '가는 눈금 ' + aCm + '에, 나는 눈금 ' + bCm + '에 가장 가까워요.'
+          ],
+          explanation: '가는 약 ' + aCm + ' cm, 나는 약 ' + bCm + ' cm입니다.',
+          parentTip: '익힘 66쪽 수학이랑 원형입니다. 한 자 위에서 두 물건의 가까운 눈금을 각각 정확히 읽게 해 주세요.'
         };
       }
     },
@@ -917,80 +1024,6 @@
           ],
           explanation: '실제 길이 ' + real + ' cm와 차이가 ' + d0 + ' cm로 가장 작은 친구는 ' + ans + '입니다.',
           parentTip: '익힘 65쪽 5번 유형입니다. 실제보다 조금 짧게 어림해도 차이가 더 작으면 더 정확합니다.'
-        };
-      }
-    }
-    ,
-    {
-      id: 'u21_4_lv2_1cm_tiles_count',
-      lessonIds: ['2-1-u4-l3'],
-      level: 2,
-      family: 'f_cm_tiles',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const cnt = rng.int(4, 9);
-        const objLabel = rng.pick(['색연필', '지우개 띠', '크레파스', '리본', '붓']);
-        return {
-          fp: 'u21_4_1cmt_' + objLabel + '_' + cnt,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
-          sourceTag: '교과서 원형 · 1 cm 막대 세기',
-          prompt: '길이가 <b>1 cm</b>인 파란 막대를 빈틈없이 이어 놓았습니다. <b>' + objLabel + '</b>의 길이는 몇 cm인가요?',
-          visual: {
-            type: 'clip-measure',
-            mode: 'cm-tiles',
-            count: cnt,
-            objLabel: objLabel,
-            caption: '파란 막대 1개의 길이 = 1 cm'
-          },
-          inputType: 'keypad',
-          answerUnit: 'cm',
-          answer: String(cnt),
-          answerDisplay: cnt + ' cm',
-          hints: ['1 cm 막대가 몇 개 이어져 있는지 왼쪽부터 세어 보세요.', '1 cm가 ' + cnt + '번이므로 ' + cnt + ' cm예요.'],
-          explanation: '1 cm 막대가 ' + cnt + '개 빈틈없이 이어져 있으므로 ' + objLabel + '의 길이는 ' + cnt + ' cm입니다.',
-          parentTip: '교과서 103쪽 5번 원형입니다. 자 눈금 없이 1 cm 단위를 반복해 세는 감각을 길러 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u21_4_lv2_approx_two_slots',
-      lessonIds: ['2-1-u4-l5', '2-1-u4-l7'],
-      level: 2,
-      family: 'f_approx_read',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const aCm = rng.int(4, 9);
-        let bCm = rng.int(4, 10);
-        if (bCm === aCm) bCm = aCm >= 9 ? (aCm - 2) : (aCm + 2);
-        const aEnd = aCm + rng.pick([-0.22, 0.22]);
-        const bEnd = bCm + rng.pick([-0.22, 0.22]);
-        return {
-          fp: 'u21_4_ap2s_' + aCm + '_' + bCm,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l5',
-          sourceTag: '익힘 원형 · 두 물건 약 ○ cm',
-          prompt: '자로 잰 두 막대 <b>가, 나</b>의 길이는 각각 <b>약 몇 cm</b>인지 빈칸에 써넣으세요.',
-          visual: {
-            type: 'ruler-measure',
-            layout: 'stacked',
-            minVal: 0, maxVal: 12, step: 1,
-            objects: [
-              { label: '가', startVal: 0, endVal: aEnd, shape: 'bar', color: '#F472B6', stroke: '#BE185D' },
-              { label: '나', startVal: 0, endVal: bEnd, shape: 'bar', color: '#38BDF8', stroke: '#0369A1' }
-            ]
-          },
-          inputType: 'multi-slot',
-          slots: [
-            { id: 'a', label: '가 약(cm)', maxLen: 2 },
-            { id: 'b', label: '나 약(cm)', maxLen: 2 }
-          ],
-          answer: [String(aCm), String(bCm)],
-          answerDisplay: '가 약 ' + aCm + ' cm, 나 약 ' + bCm + ' cm',
-          hints: [
-            '각 막대의 오른쪽 끝이 어느 눈금에 가장 가까운지 찾아보세요.',
-            '가는 눈금 ' + aCm + '에, 나는 눈금 ' + bCm + '에 가장 가까워요.'
-          ],
-          explanation: '가는 약 ' + aCm + ' cm, 나는 약 ' + bCm + ' cm입니다.',
-          parentTip: '익힘 66쪽 수학이랑 원형입니다. 한 자 위에서 두 물건의 가까운 눈금을 각각 정확히 읽게 해 주세요.'
         };
       }
     }

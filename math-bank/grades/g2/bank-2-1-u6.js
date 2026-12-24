@@ -1,8 +1,8 @@
 /* =========================================================
-   grades/g2/bank-2-1-u6.js · 2학년 1학기 6단원 [곱셈] 정석 Lv.1~2 (24종)
+   grades/g2/bank-2-1-u6.js · 2학년 1학기 6단원 [곱셈] 정석 Lv.1~2 (25종)
    - 2022 개정 2-1 교과서(136~155쪽) & 수학익힘(77~90쪽) 7개 전 차시 원형 구성
    - 구조화 분리: 정석 Lv.3~4는 bank-2-1-u6-lv34.js, 변형·오개념·PDF전용은 variants/2-1-u6-*.js
-   - 선행 금지: 나눗셈(÷), 구구단 암기 강요, 0의 곱, 두 자리×한 자리 절대 금지
+   - 선행 금지: 나눗셈(÷), 구구단 암기 강요, 0의 곱, 두 자리×한 자리, l1~l4 내 ×·곱셈식 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -25,12 +25,13 @@
   }
 
   const templates = [
-    /* ======================== LV.1 기본·개념 (10종) ======================== */
+    /* ======================== LV.1 기본·개념 (11종) ======================== */
     {
       id: 'u21_6_lv1_skip_count_train',
-      lessonIds: ['2-1-u6-l1'],
+      lessonIds: ['2-1-u6-l1', '2-1-u6-l7'],
       level: 1,
       family: 'f_skip_count',
+      drillEligible: true,
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const step = rng.pick([2, 3, 4, 5]);
@@ -49,7 +50,7 @@
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
-          hints: [step + '씩 커지므로 앞 칸에 ' + step + '을 더해요.', nums[bIdx - 1] + ' + ' + step + ' = ' + ans + '이에요.'],
+          hints: [step + '씩 커지므로 앞 칸에 ' + ko.w(step, '을/를') + ' 더해요.', nums[bIdx - 1] + ' + ' + step + ' = ' + ans + '이에요.'],
           explanation: step + '씩 뛰어 세면 ' + nums.join(' → ') + '이므로 □ = ' + ans + '입니다.',
           parentTip: '묶어 세기의 기초인 2·3·4·5씩 뛰어 세기를 수 배열로 익혀 주세요.'
         };
@@ -95,9 +96,10 @@
     },
     {
       id: 'u21_6_lv1_bundle_count',
-      lessonIds: ['2-1-u6-l2'],
+      lessonIds: ['2-1-u6-l2', '2-1-u6-l7'],
       level: 1,
       family: 'f_bundle_count',
+      drillEligible: true,
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const per = rng.pick([2, 3, 4, 5]);
@@ -176,9 +178,10 @@
     },
     {
       id: 'u21_6_lv1_times_meaning',
-      lessonIds: ['2-1-u6-l3'],
+      lessonIds: ['2-1-u6-l3', '2-1-u6-l7'],
       level: 1,
       family: 'f_times_val',
+      drillEligible: true,
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const a = rng.int(2, 5);
@@ -204,6 +207,7 @@
       lessonIds: ['2-1-u6-l4'],
       level: 1,
       family: 'f_bar_ratio',
+      drillEligible: true,
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const base = rng.int(2, 4);
@@ -228,15 +232,60 @@
               { label: pair.sName, units: base, fill: pair.sCol, stroke: pair.sBd, showCells: true, text: base + '칸' },
               { label: pair.lName, units: big, fill: pair.lCol, stroke: pair.lBd, showCells: true, text: big + '칸' }
             ],
-            caption: pair.sName + '가 몇 번 들어가는지 점선을 따라 세어 보세요.'
+            caption: ko.w(pair.sName, '이/가') + ' 몇 번 들어가는지 점선을 따라 세어 보세요.'
           },
           inputType: 'keypad',
           answerUnit: '배',
           answer: String(mult),
           answerDisplay: mult + '배',
-          hints: [pair.sName + '(' + base + '칸)를 겹치지 않게 이어 붙여 ' + pair.lName + '(' + big + '칸)가 되려면 몇 번 필요할까요?', repAdd(base, mult) + ' = ' + big + '이므로 ' + mult + '배예요.'],
+          hints: [pair.sName + '(' + base + '칸)를 겹치지 않게 이어 붙여 ' + pair.lName + ' 길이(' + big + '칸)가 되려면 몇 번 필요할까요?', repAdd(base, mult) + ' = ' + big + '이므로 ' + mult + '배예요.'],
           explanation: pair.sName + ' ' + base + '칸이 ' + mult + '번 들어가면 ' + big + '칸이므로 ' + mult + '배입니다.',
           parentTip: '교과서 147쪽 3번·익힘 85쪽 4번 원형입니다. 기준 막대가 몇 번 들어가는지 세어 보게 해 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_6_lv1_fruit_times_basic',
+      lessonIds: ['2-1-u6-l4'],
+      level: 1,
+      family: 'f_fruit_times',
+      drillEligible: true,
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const pair = rng.shuffle(NAMES.slice()).slice(0, 2);
+        const n1 = pair[0], n2 = pair[1];
+        const base = rng.int(2, 4);
+        const mult = rng.int(2, 4);
+        const total2 = base * mult;
+        const item = rng.pick([
+          { kind: 'apple', name: '사과' },
+          { kind: 'candy', name: '사탕' },
+          { kind: 'cookie', name: '과자' }
+        ]);
+        return {
+          fp: 'u21_6_ftb_' + base + '_' + mult + '_' + item.kind,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u6-l4',
+          sourceTag: '교과서 146쪽 1번 원형 · 열매 몇 배',
+          prompt: ko.w(n2, '이/가') + ' 가진 ' + item.name + '의 수는 ' + ko.w(n1, '이/가') + ' 가진 ' + item.name + ' 수의 <b>몇 배</b>인가요?',
+          visual: {
+            type: 'composite-pair',
+            layout: 'col',
+            fullWidth: true,
+            items: [
+              { label: n1 + ' (' + base + '개)', visual: { type: 'mul-array', groups: 1, perGroup: base, kind: item.kind } },
+              { label: n2 + ' (' + total2 + '개)', visual: { type: 'mul-array', groups: mult, perGroup: base, kind: item.kind } }
+            ]
+          },
+          inputType: 'keypad',
+          answerUnit: '배',
+          answer: String(mult),
+          answerDisplay: mult + '배',
+          hints: [
+            ko.w(n1, '은/는') + ' ' + base + '개 1묶음, ' + ko.w(n2, '은/는') + ' ' + base + '개씩 ' + mult + '묶음 가지고 있어요.',
+            base + '개씩 ' + mult + '묶음이므로 ' + mult + '배예요.'
+          ],
+          explanation: ko.w(n2, '은/는') + ' ' + n1 + '의 ' + base + '개 묶음을 ' + mult + '묶음 가지고 있으므로 ' + mult + '배입니다.',
+          parentTip: '교과서 146쪽 1번·익힘 84쪽 1번 원형입니다. 기준 친구의 개수로 묶어 몇 배인지 세어 보게 해 주세요.'
         };
       }
     },
@@ -245,6 +294,7 @@
       lessonIds: ['2-1-u6-l5'],
       level: 1,
       family: 'f_mul_notation',
+      drillEligible: true,
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const fromAdd = rng.bool();
@@ -263,8 +313,8 @@
             choices: uniqueChoices(rng, ans, [a + ' + ' + b, a + ' × ' + (b + 1), (a + 1) + ' × ' + b, b + ' × ' + (a + 1)]),
             answer: ans,
             answerDisplay: ans + ' (= ' + (a * b) + ')',
-            hints: ['똑같은 수 ' + a + '이 모두 ' + b + '번 더해졌어요.', a + '의 ' + b + '배이므로 ' + ans + '으로 써요.'],
-            explanation: a + '이 ' + b + '번 더해졌으므로 곱셈식은 ' + ans + '입니다.',
+            hints: ['똑같은 수 ' + ko.w(a, '이/가') + ' 모두 ' + b + '번 더해졌어요.', a + '의 ' + b + '배이므로 ' + ko.w(ans, '으로/로') + ' 써요.'],
+            explanation: ko.w(a, '이/가') + ' ' + b + '번 더해졌으므로 곱셈식은 ' + ans + '입니다.',
             parentTip: '교과서 149쪽처럼 더하는 수(' + a + ')가 앞, 횟수(' + b + ')가 뒤에 오는 약속을 짚어 주세요.'
           };
         }
@@ -277,7 +327,7 @@
           choices: uniqueChoices(rng, ans, [b + ' × ' + a, a + ' + ' + b, a + ' × ' + (b + 1)]),
           answer: ans,
           answerDisplay: ans,
-          hints: [a + '의 ' + b + '배는 ' + a + '씩 ' + b + '묶음이므로 ' + ans + '으로 나타내요.'],
+          hints: [a + '의 ' + b + '배는 ' + a + '씩 ' + b + '묶음이므로 ' + ko.w(ans, '으로/로') + ' 나타내요.'],
           explanation: a + '의 ' + b + '배는 곱셈식으로 ' + ans + '입니다.',
           parentTip: '‘○의 △배 = ○ × △’ 연결을 정확히 익혀 주세요.'
         };
@@ -324,16 +374,17 @@
           answer: ans,
           answerDisplay: ans,
           hints: ['기호 ‘×’는 ‘곱하기’라고 읽고, 곱한 결과는 ‘곱’이라고 말해요.', ans],
-          explanation: a + ' × ' + b + ' = ' + c + '은 ‘' + ans + '’라고 바르게 읽습니다.',
+          explanation: a + ' × ' + b + ' = ' + ko.w(c, '은/는') + ' ‘' + ans + '’라고 바르게 읽습니다.',
           parentTip: '교과서 149쪽·155쪽의 두 가지 곱셈식 읽기 표현을 소리 내어 함께 읽어 보세요.'
         };
       }
     },
     {
       id: 'u21_6_lv1_pic_to_mul_val',
-      lessonIds: ['2-1-u6-l6'],
+      lessonIds: ['2-1-u6-l6', '2-1-u6-l7'],
       level: 1,
       family: 'f_mul_val',
+      drillEligible: true,
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const per = rng.int(2, 5);
@@ -350,7 +401,7 @@
           answerDisplay: String(total),
           hints: [per + '개씩 ' + groups + '묶음이므로 ' + repAdd(per, groups) + '과 같아요.', per + ' × ' + groups + ' = ' + total + '이에요.'],
           explanation: per + ' × ' + groups + ' = ' + repAdd(per, groups) + ' = ' + total + '입니다.',
-          parentTip: '구구단 암기보다 그림 묶음을 보며 덧셈으로 곱셈 값을 확인하는 과정이 중요합니다.'
+          parentTip: '외워서 풀기보다 그림 묶음을 보며 덧셈으로 곱셈 값을 확인하는 과정이 중요합니다.'
         };
       }
     },
@@ -449,7 +500,7 @@
           ],
           answer: [String(seq[2]), String(seq[3])],
           answerDisplay: '㉠ ' + seq[2] + ', ㉡ ' + seq[3],
-          hints: [seq[1] + '에서 ' + step + '을 더하면 ㉠ = ' + seq[2] + '이에요.', seq[2] + '에서 ' + step + '을 더하면 ㉡ = ' + seq[3] + '이에요.'],
+          hints: [seq[1] + '에서 ' + ko.w(step, '을/를') + ' 더하면 ㉠ = ' + seq[2] + '이에요.', seq[2] + '에서 ' + ko.w(step, '을/를') + ' 더하면 ㉡ = ' + seq[3] + '이에요.'],
           explanation: step + '씩 뛰어 세면 ' + seq.join(' → ') + '이므로 ㉠ = ' + seq[2] + ', ㉡ = ' + seq[3] + '입니다.',
           parentTip: '익힘 79쪽 3번(6, 12, 18...)처럼 묶음 크기만큼 연속해 뛰어 세는 연습입니다.'
         };
@@ -539,7 +590,7 @@
           fp: 'u21_6_bfc_' + sc.fp,
           lessonId: (ctx && ctx.lessonId) || '2-1-u6-l2',
           sourceTag: '익힘 원형 · 바르게 묶은 친구 모두 찾기',
-          prompt: sc.item + ' <b>' + sc.total + sc.unit + '</b>가 있습니다. 바르게 말한 친구의 이름을 <b>모두</b> 써 보세요.',
+          prompt: sc.item + ' <b>' + sc.total + sc.unit + '</b>' + ko.j(sc.unit, '이/가') + ' 있습니다. 바르게 말한 친구의 이름을 <b>모두</b> 써 보세요.',
           visual: {
             type: 'clue-box',
             title: '세 친구의 묶어 세기',
@@ -551,8 +602,8 @@
           answer: ans,
           acceptAnswers: [alt],
           answerDisplay: goodNames.join(', '),
-          hints: ['각 친구가 말한 대로 뛰어 세어 딱 ' + sc.total + sc.unit + '가 되는지 확인해 보세요.', '바르게 말한 친구는 ' + goodNames.join(', ') + ' 두 명이에요.'],
-          explanation: '뛰어 세어 ' + sc.total + sc.unit + '가 되는 친구는 ' + goodNames.join(', ') + '입니다.',
+          hints: ['각 친구가 말한 대로 뛰어 세어 딱 ' + sc.total + ko.w(sc.unit, '이/가') + ' 되는지 확인해 보세요.', '바르게 말한 친구는 ' + goodNames.join(', ') + ' 두 명이에요.'],
+          explanation: '뛰어 세어 ' + sc.total + ko.w(sc.unit, '이/가') + ' 되는 친구는 ' + goodNames.join(', ') + '입니다.',
           parentTip: '익힘 80쪽 3번 원형입니다. 각 친구의 설명을 덧셈/뛰어 세기로 직접 검산하게 해 주세요.'
         };
       }
@@ -605,8 +656,8 @@
           choices: uniqueChoices(rng, ans, [b + '의 ' + a + '배', a + '의 ' + (b + 1) + '배', (a + 1) + '의 ' + b + '배']),
           answer: ans,
           answerDisplay: ans,
-          hints: ['같은 수 ' + a + '이 모두 ' + b + '번 더해졌어요.', a + '이 ' + b + '번이므로 ‘' + ans + '’예요.'],
-          explanation: a + '이 ' + b + '번 더해졌으므로 ' + ans + '입니다.',
+          hints: ['같은 수 ' + ko.w(a, '이/가') + ' 모두 ' + b + '번 더해졌어요.', ko.w(a, '이/가') + ' ' + b + '번이므로 ‘' + ans + '’예요.'],
+          explanation: ko.w(a, '이/가') + ' ' + b + '번 더해졌으므로 ' + ans + '입니다.',
           parentTip: '‘4의 3배’와 ‘3의 4배’의 덧셈식 차이를 정확히 구별하게 해 주세요.'
         };
       }
@@ -631,8 +682,8 @@
           answerUnit: '배',
           answer: String(b),
           answerDisplay: b + '배',
-          hints: [a + '씩 몇 번 뛰어 세면 ' + total + '이 되는지 세어 보세요.', repAdd(a, b) + ' = ' + total + '이므로 ' + b + '배예요.'],
-          explanation: a + '을 ' + b + '번 더하면 ' + total + '이므로 ' + a + '의 ' + b + '배가 ' + total + '입니다.',
+          hints: [a + '씩 몇 번 뛰어 세면 ' + ko.w(total, '이/가') + ' 되는지 세어 보세요.', repAdd(a, b) + ' = ' + total + '이므로 ' + b + '배예요.'],
+          explanation: ko.w(a, '을/를') + ' ' + b + '번 더하면 ' + total + '이므로 ' + a + '의 ' + b + '배가 ' + total + '입니다.',
           parentTip: '나눗셈 없이 ' + a + '씩 뛰어 세며 손가락으로 묶음 수를 세도록 지도해 주세요.'
         };
       }
@@ -707,7 +758,7 @@
             baseName + '의 모형 ' + base + '개가 각 친구 막대에 몇 번 들어가는지 점선을 따라 세어 보세요.',
             targets.map(function (t) { return t.name + ' ' + t.m + '배'; }).join(', ') + '예요.'
           ],
-          explanation: base + '개씩 묶어 세면 ' + targets.map(function (t) { return t.name + '은 ' + t.m + '배(' + t.val + '개)'; }).join(', ') + '입니다.',
+          explanation: base + '개씩 묶어 세면 ' + targets.map(function (t) { return ko.w(t.name, '은/는') + ' ' + t.m + '배(' + t.val + '개)'; }).join(', ') + '입니다.',
           parentTip: '익힘 85쪽 5번 원형입니다. 기준 친구 1명과 여러 친구의 양을 배수로 한꺼번에 비교해 보세요.'
         };
       }
@@ -727,13 +778,13 @@
           fp: 'u21_6_m2a_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
           sourceTag: '익힘 핵심유형 · 곱셈→덧셈식',
-          prompt: '곱셈식 <b>' + a + ' × ' + b + '</b>을 덧셈식으로 바르게 나타낸 것을 고르세요.',
+          prompt: '곱셈식 <b>' + a + ' × ' + b + '</b>' + ko.j(b, '을/를') + ' 덧셈식으로 바르게 나타낸 것을 고르세요.',
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [repAdd(b, a), a + ' + ' + b, repAdd(a, b - 1), repAdd(a, b + 1)]),
           answer: ans,
           answerDisplay: ans,
-          hints: [a + ' × ' + b + '은 ' + a + '을 ' + b + '번 더한 식이에요.', '정답은 ' + ans + '이에요.'],
-          explanation: a + ' × ' + b + '은 ' + a + '을 ' + b + '번 더한 ' + ans + '입니다.',
+          hints: [a + ' × ' + ko.w(b, '은/는') + ' ' + ko.w(a, '을/를') + ' ' + b + '번 더한 식이에요.', '정답은 ' + ans + '이에요.'],
+          explanation: a + ' × ' + ko.w(b, '은/는') + ' ' + ko.w(a, '을/를') + ' ' + b + '번 더한 ' + ans + '입니다.',
           parentTip: '곱셈식에서 덧셈식으로 되돌리는 양방향 변환으로 곱셈의 뜻을 단단히 다져 주세요.'
         };
       }
@@ -800,7 +851,7 @@
           return {
             fp: 'u21_6_sqg_' + r,
             lessonId: (ctx && ctx.lessonId) || '2-1-u6-l6',
-            sourceTag: '익힘 핵심유형 · 정사각 배열',
+            sourceTag: '익힘 핵심유형 · 가로·세로 같은 배열',
             prompt: '바둑돌을 <b>가로 ' + c + '개, 세로 ' + r + '줄</b>로 꽉 차게 놓았습니다. 바둑돌은 모두 몇 개인가요?',
             visual: { type: 'mul-grid-array', mode: 'grid', rows: r, cols: c, kind: 'ball', groupBy: 'row' },
             inputType: 'keypad',
@@ -896,7 +947,7 @@
           answerUnit: sc.unit,
           answer: String(total),
           answerDisplay: total + sc.unit,
-          hints: [sc.per + '씩 ' + sc.cnt + '묶음이므로 ' + sc.per + ' × ' + sc.cnt + '을 구해요.', repAdd(sc.per, sc.cnt) + ' = ' + total + sc.unit + '이에요.'],
+          hints: [sc.per + '씩 ' + sc.cnt + '묶음이므로 ' + sc.per + ' × ' + ko.w(sc.cnt, '을/를') + ' 구해요.', repAdd(sc.per, sc.cnt) + ' = ' + total + sc.unit + '이에요.'],
           explanation: sc.per + ' × ' + sc.cnt + ' = ' + repAdd(sc.per, sc.cnt) + ' = ' + total + sc.unit + '입니다.',
           parentTip: '교과서 151쪽 3번(사자 다리·곤충 다리·자전거 바퀴) 원형입니다.'
         };

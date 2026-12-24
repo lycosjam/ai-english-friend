@@ -1,5 +1,5 @@
 /* =========================================================
-   grades/g2/bank-2-1-u5.js · 2학년 1학기 5단원 [분류하기] 정석 Lv.1~2 (23종)
+   grades/g2/bank-2-1-u5.js · 2학년 1학기 5단원 [분류하기] 정석 Lv.1~2 (24종)
    - 2022 개정 2-1 교과서(116~135쪽) & 수학익힘(67~76쪽) 5개 전 차시 원형 구성
    - 구조화 분리: 정석 Lv.3~4는 bank-2-1-u5-lv34.js, 변형·오개념·PDF전용은 variants/2-1-u5-*.js
    - 선행 금지: 그래프 용어·도판, 곱셈·나눗셈 기호 절대 금지
@@ -29,6 +29,20 @@
     return rng.shuffle(set);
   }
 
+  function makePermAccepts(arr, sep) {
+    const out = [];
+    const sepStr = sep != null ? sep : ' ';
+    function perm(prefix, rest) {
+      if (!rest.length) { out.push(prefix.join(sepStr)); return; }
+      for (let i = 0; i < rest.length; i++) {
+        perm(prefix.concat([rest[i]]), rest.slice(0, i).concat(rest.slice(i + 1)));
+      }
+    }
+    if (arr.length <= 4) perm([], arr);
+    else { out.push(arr.join(sepStr)); out.push(arr.slice().reverse().join(sepStr)); }
+    return out;
+  }
+
   function buildBoard(rng, totalMin, totalMax) {
     const items = [];
     const total = rng.int(totalMin || 10, totalMax || 14);
@@ -42,12 +56,13 @@
   }
 
   const templates = [
-    /* ======================== LV.1 기본·개념 (10종) ======================== */
+    /* ======================== LV.1 기본·개념 (11종) ======================== */
     {
       id: 'u21_5_lv1_good_criteria',
-      lessonIds: ['2-1-u5-l1'],
+      lessonIds: ['2-1-u5-l1', '2-1-u5-l5'],
       level: 1,
       family: 'f_good_criteria',
+      drillEligible: true,
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const askBad = rng.bool();
@@ -63,8 +78,8 @@
             choices: uniqueChoices(rng, bad, goods),
             answer: bad,
             answerDisplay: bad,
-            hints: ['분류 기준은 누가 나누어도 결과가 똑같이 나와야 해요.', '‘' + bad + '’은 사람마다 생각이 달라 기준이 될 수 없어요.'],
-            explanation: '‘' + bad + '’은 사람마다 생각이 달라지므로 올바른 분류 기준이 될 수 없습니다.',
+            hints: ['분류 기준은 누가 나누어도 결과가 똑같이 나와야 해요.', '‘' + bad + '’' + ko.j(bad, '은/는') + ' 사람마다 생각이 달라 기준이 될 수 없어요.'],
+            explanation: '‘' + bad + '’' + ko.j(bad, '은/는') + ' 사람마다 생각이 달라지므로 올바른 분류 기준이 될 수 없습니다.',
             parentTip: '익힘 68쪽 1~2번처럼 객관적 기준(색깔·모양·크기)과 주관적 기준(예쁜·맛있는)을 구별해 주세요.'
           };
         }
@@ -80,7 +95,7 @@
           answer: good,
           answerDisplay: good,
           hints: ['사람마다 생각이 달라지지 않는 분명한 기준을 찾아요.', '정답은 ‘' + good + '’이에요.'],
-          explanation: '‘' + good + '’는 누가 분류해도 똑같은 결과가 나오는 올바른 기준입니다.',
+          explanation: '‘' + good + '’' + ko.j(good, '은/는') + ' 누가 분류해도 똑같은 결과가 나오는 올바른 기준입니다.',
           parentTip: '생활 속 물건을 누구나 똑같이 나눌 수 있는 기준이 무엇인지 함께 찾아보세요.'
         };
       }
@@ -98,7 +113,7 @@
           fp: 'u21_5_wbad_' + bad.slice(0, 4),
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l1',
           sourceTag: '익힘 원형 · 기준 까닭',
-          prompt: '<b>‘' + bad + '’</b>은 분류 기준으로 알맞지 않습니다. 그 까닭으로 알맞은 것을 고르세요.',
+          prompt: '<b>‘' + bad + '’</b>' + ko.j(bad, '은/는') + ' 분류 기준으로 알맞지 않습니다. 그 까닭으로 알맞은 것을 고르세요.',
           visual: { type: 'clue-box', title: '분류 기준 점검', clues: ['정한 기준: <b>' + bad + '</b>'] },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
@@ -109,7 +124,7 @@
           answer: ans,
           answerDisplay: ans,
           hints: ['친구마다 ‘' + bad + '’이라고 고르는 물건이 똑같을지 생각해 보세요.', '사람마다 기준이 달라 분류 결과가 다르게 나오기 때문이에요.'],
-          explanation: '‘' + bad + '’은 사람마다 생각이 달라 분류 결과가 다르게 나오므로 올바른 기준이 아닙니다.',
+          explanation: '‘' + bad + '’' + ko.j(bad, '은/는') + ' 사람마다 생각이 달라 분류 결과가 다르게 나오므로 올바른 기준이 아닙니다.',
           parentTip: '익힘 69쪽 4번 원형입니다. 주관적 기준이 안 되는 이유를 분명히 설명할 수 있게 도와주세요.'
         };
       }
@@ -119,6 +134,7 @@
       lessonIds: ['2-1-u5-l2'],
       level: 1,
       family: 'f_group_assign',
+      drillEligible: true,
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const groups = [
@@ -153,6 +169,44 @@
       }
     },
     {
+      id: 'u21_5_lv1_school_supply_group',
+      lessonIds: ['2-1-u5-l2'],
+      level: 1,
+      family: 'f_group_assign',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const groups = [
+          { kind: '연필', items: ['노란 연필', '파란 연필', '줄무늬 연필'] },
+          { kind: '자', items: ['나무 자', '분홍 자', '접는 자'] },
+          { kind: '공책', items: ['줄 공책', '알림장 공책', '그림 공책'] }
+        ];
+        const tIdx = rng.int(0, 2);
+        const target = groups[tIdx];
+        const others = groups.filter(function (_, i) { return i !== tIdx; });
+        const allItems = rng.shuffle(groups[0].items.concat(groups[1].items, groups[2].items));
+        const ans = target.items.join(', ');
+        const wrongs = [
+          [target.items[0], target.items[1], others[0].items[0]].join(', '),
+          [target.items[0], others[0].items[1], others[1].items[0]].join(', '),
+          [others[0].items[2], others[1].items[1], target.items[2]].join(', ')
+        ];
+        return {
+          fp: 'u21_5_ssg_' + target.kind,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u5-l2',
+          sourceTag: '교과서 122쪽 1번 원형 · 학용품 분류',
+          prompt: '책상 위 학용품을 <b>학용품 종류(연필, 자, 공책)</b>에 따라 분류하려고 합니다. <b>' + target.kind + '</b> 묶음으로 알맞은 것은?',
+          visual: { type: 'clue-box', title: '책상 위 학용품 모음', clues: [allItems.join(' · ')] },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, ans, wrongs),
+          answer: ans,
+          answerDisplay: ans,
+          hints: ['색깔이나 무늬는 보지 말고 학용품 종류가 ' + target.kind + '인 것만 모두 찾아요.', '정답은 ' + ans + '예요.'],
+          explanation: '학용품 종류 기준으로 ' + target.kind + '만 모은 묶음은 ' + ans + '입니다.',
+          parentTip: '교과서 122쪽 1번(학용품 종류별 분류: 연필·자·공책) 도입 원형입니다.'
+        };
+      }
+    },
+    {
       id: 'u21_5_lv1_how_many_groups',
       lessonIds: ['2-1-u5-l2'],
       level: 1,
@@ -182,7 +236,7 @@
     },
     {
       id: 'u21_5_lv1_infer_criterion_table',
-      lessonIds: ['2-1-u5-l2'],
+      lessonIds: ['2-1-u5-l3', '2-1-u5-l5'],
       level: 1,
       family: 'f_infer_crit',
       layoutWidth: 'half',
@@ -196,7 +250,7 @@
         const sc = rng.pick(scenarios);
         return {
           fp: 'u21_5_ict_' + sc.ans,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u5-l2',
+          lessonId: (ctx && ctx.lessonId) || '2-1-u5-l3',
           sourceTag: '익힘 핵심개념 · 기준 찾기',
           prompt: '다음 표는 어떤 <b>기준</b>으로 분류한 결과인가요?',
           visual: { type: 'data-table', title: '분류 결과 표', rowHead: '항목', valHead: '개수', cols: sc.cols, totalVal: sc.tot },
@@ -212,9 +266,10 @@
     },
     {
       id: 'u21_5_lv1_count_one_attr',
-      lessonIds: ['2-1-u5-l3'],
+      lessonIds: ['2-1-u5-l3', '2-1-u5-l5'],
       level: 1,
       family: 'f_count_board',
+      drillEligible: true,
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const items = buildBoard(rng, 10, 14);
@@ -247,8 +302,8 @@
           answerUnit: '개',
           answer: String(cnt),
           answerDisplay: cnt + '개',
-          hints: ['다른 특징은 보지 말고 오직 ' + critName + '만 살펴보세요.', targetName + ko.j(targetName, '은/는') + ' 모두 ' + cnt + '개예요.'],
-          explanation: critName + ' 기준으로 ' + targetName + ko.j(targetName, '을/를') + ' 빠짐없이 세면 ' + cnt + '개입니다.',
+          hints: ['다른 특징은 보지 말고 오직 ' + critName + '만 살펴보세요.', ko.w(targetName, '은/는') + ' 모두 ' + cnt + '개예요.'],
+          explanation: critName + ' 기준으로 ' + ko.w(targetName, '을/를') + ' 빠짐없이 세면 ' + cnt + '개입니다.',
           parentTip: '한 가지 기준(색·모양·크기 중 하나)만 집중해 빠뜨리지 않고 세도록 지도해 주세요.'
         };
       }
@@ -295,6 +350,7 @@
       lessonIds: ['2-1-u5-l3', '2-1-u5-l5'],
       level: 1,
       family: 'f_table_total',
+      drillEligible: true,
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const c1 = rng.int(3, 8), c2 = rng.int(3, 8), c3 = rng.int(3, 8);
@@ -323,9 +379,10 @@
     },
     {
       id: 'u21_5_lv1_result_most_least',
-      lessonIds: ['2-1-u5-l4'],
+      lessonIds: ['2-1-u5-l4', '2-1-u5-l5'],
       level: 1,
       family: 'f_result_read',
+      drillEligible: true,
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const vals = rng.shuffle([2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 4);
@@ -402,7 +459,7 @@
           fp: 'u21_5_2gc_' + it.target.slice(0, 4),
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l1',
           sourceTag: '익힘 원형 · 기준 2가지 찾기',
-          prompt: '<b>' + it.target + '</b>을 누가 나누어도 똑같은 결과가 나오도록 분류하려고 합니다. <b>올바른 기준 2가지</b>가 짝지어진 것은?',
+          prompt: '<b>' + it.target + '</b>' + ko.j(it.target, '을/를') + ' 누가 나누어도 똑같은 결과가 나오도록 분류하려고 합니다. <b>올바른 기준 2가지</b>가 짝지어진 것은?',
           visual: { type: 'clue-box', title: '분류 대상', clues: ['대상: <b>' + it.target + '</b>', '서로 다른 분명한 기준 2가지를 찾아요.'] },
           inputType: 'choice',
           choices: uniqueChoices(rng, it.ans, it.wrongs),
@@ -580,7 +637,6 @@
         ];
         const sc = rng.pick(scenarios);
         const ans = sc.ansList.join(' ');
-        const alt1 = sc.ansList.slice().reverse().join(' ');
         return {
           fp: 'u21_5_tcc_' + sc.fp,
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l2',
@@ -591,7 +647,7 @@
           chips: ['㉠', '㉡', '㉢', '㉣', '㉤', '㉥'],
           chipSeparator: ' ',
           answer: ans,
-          acceptAnswers: [alt1],
+          acceptAnswers: makePermAccepts(sc.ansList, ' '),
           answerDisplay: sc.ansList.join(', '),
           hints: [sc.hint, '해당하는 기호는 ' + sc.ansList.join(', ') + ' 세 개예요.'],
           explanation: '주어진 기준에 맞는 카드는 ' + sc.ansList.join(', ') + '입니다.',
@@ -684,6 +740,7 @@
       lessonIds: ['2-1-u5-l3'],
       level: 2,
       family: 'f_tally_read',
+      drillEligible: true,
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const themes = [
@@ -771,7 +828,6 @@
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const keys = ['red', 'blue', 'yellow'];
-        const names = ['빨강', '파랑', '노랑'];
         const pool = [];
         const c0 = rng.int(3, 5);
         const c1 = rng.int(3, 5);

@@ -26,9 +26,10 @@
     /* ======================== LV.1 기본·개념 (11종) ======================== */
     {
       id: 'u21_1_lv1_make100',
-      lessonIds: ['2-1-u1-l1'],
+      lessonIds: ['2-1-u1-l1', '2-1-u1-l7'],
       level: 1,
       family: 'f_make_100',
+      drillEligible: true,
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const mode = rng.pick(['rods', 'add1', 'add10']);
@@ -139,6 +140,7 @@
       lessonIds: ['2-1-u1-l2'],
       level: 1,
       family: 'f_hundreds_read',
+      drillEligible: true,
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const h = rng.int(2, 9);
@@ -224,16 +226,17 @@
     },
     {
       id: 'u21_1_lv1_read_write',
-      lessonIds: ['2-1-u1-l3'],
+      lessonIds: ['2-1-u1-l3', '2-1-u1-l7'],
       level: 1,
       family: 'f_read_write_3d',
+      drillEligible: true,
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const askWrite = rng.bool();
         const kind = rng.pick(['full', 'mid0', 'end0']);
         const h = rng.int(1, 9);
         const t = kind === 'mid0' ? 0 : rng.int(1, 9);
-        const o = kind === 'end0' ? 0 : rng.int(1, 9);
+        const o = kind === 'end0' ? 0 : (kind === 'full' ? rng.pick([1, 2, 3, 4, 5, 6, 7, 8, 9].filter(function (x) { return x !== t; })) : rng.int(1, 9));
         const num = h * 100 + t * 10 + o;
         const word = read3D(num);
 
@@ -254,6 +257,7 @@
         const wrong1 = kind === 'mid0' ? (read3D(h * 100) + '영' + read3D(o)) : (read3D(h * 100 + o * 10 + t));
         const wrong2 = read3D(h * 100) + ' ' + String(t) + String(o);
         const wrong3 = kind === 'end0' ? (read3D(h * 100 + t)) : (read3D((h === 9 ? 8 : h + 1) * 100 + t * 10 + o));
+        const wrong4 = read3D(h * 100 + ((t % 9) + 1) * 10 + o);
         return {
           fp: 'u21_1_rw_r_' + num,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l3',
@@ -262,10 +266,10 @@
           speechText: '화면에 보이는 세 자리 수를 바르게 읽은 것을 고르세요.',
           visual: { type: 'formula-card', html: '<span style="font-size:20px;font-weight:900;">' + num + '</span>' },
           inputType: 'choice',
-          choices: uniqueChoices(rng, word, [wrong1, wrong3, read3D(h * 100 + ((t + 1) % 10) * 10 + o), wrong2]),
+          choices: uniqueChoices(rng, word, [wrong1, wrong3, wrong4, wrong2]),
           answer: word,
           answerDisplay: word,
-          hints: ['백의 자리부터 차례대로 읽고, 0이 있는 자리는 읽지 않아요.', num + '은 ‘' + word + '’이라고 읽어요.'],
+          hints: ['백의 자리부터 차례대로 읽고, 0이 있는 자리는 읽지 않아요.', ko.w(num, '은/는') + ' ‘' + word + '’이라고 읽어요.'],
           explanation: num + ko.j(num, '은/는') + ' ‘' + word + '’이라고 읽습니다.',
           parentTip: '0이 있는 자리는 읽지 않는 규칙(예: 407 → 사백칠)을 소리 내어 확인해 주세요.'
         };
@@ -322,7 +326,7 @@
           fp: 'u21_1_exps_' + num,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
           sourceTag: '교과서 개념 · 자릿값 전개',
-          prompt: '세 자리 수 <b>' + num + '</b>을 각 자리 값의 합으로 나타낼 때, 빈칸에 알맞은 수를 차례대로 써넣으세요.',
+          prompt: '세 자리 수 <b>' + num + '</b>' + ko.j(num, '을/를') + ' 각 자리 값의 합으로 나타낼 때, 빈칸에 알맞은 수를 차례대로 써넣으세요.',
           visual: {
             type: 'formula-card',
             html: '<b>' + num + ' =</b> <span class="inline-blank"></span> <b>+</b> <span class="inline-blank"></span> <b>+</b> <span class="inline-blank"></span>'
@@ -336,7 +340,7 @@
           answer: [String(h * 100), String(t * 10), String(o)],
           answerDisplay: (h * 100) + ', ' + (t * 10) + ', ' + o,
           hints: [
-            '백의 자리 ' + h + '은 ' + (h * 100) + ', 십의 자리 ' + t + '은 ' + (t * 10) + ', 일의 자리 ' + o + '은 ' + o + '을 나타내요.',
+            '백의 자리 ' + ko.w(h, '은/는') + ' ' + (h * 100) + ', 십의 자리 ' + ko.w(t, '은/는') + ' ' + (t * 10) + ', 일의 자리 ' + ko.w(o, '은/는') + ' ' + ko.w(o, '을/를') + ' 나타내요.',
             num + ' = ' + (h * 100) + ' + ' + (t * 10) + ' + ' + o + '이에요.'
           ],
           explanation: num + ' = ' + (h * 100) + ' + ' + (t * 10) + ' + ' + o + '입니다.',
@@ -374,9 +378,10 @@
     },
     {
       id: 'u21_1_lv1_skip_basic',
-      lessonIds: ['2-1-u1-l5'],
+      lessonIds: ['2-1-u1-l5', '2-1-u1-l7'],
       level: 1,
       family: 'f_skip_basic',
+      drillEligible: true,
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const mode = rng.pick(['100', '10', '1']);
@@ -407,9 +412,10 @@
     },
     {
       id: 'u21_1_lv1_cmp_basic',
-      lessonIds: ['2-1-u1-l6'],
+      lessonIds: ['2-1-u1-l6', '2-1-u1-l7'],
       level: 1,
       family: 'f_compare_two',
+      drillEligible: true,
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const mode = rng.pick(['hundred', 'ten', 'one', 'zero']);
@@ -575,17 +581,17 @@
             targetVal: sc.target,
             pinLabel: '▼',
             labels: [0, sc.a, sc.b, 900],
-            caption: '두 수 ' + sc.a + '과 ' + sc.b + ' 중 어디에 더 가까울까요?'
+            caption: '두 수 ' + ko.w(sc.a, '과/와') + ' ' + sc.b + ' 중 어디에 더 가까울까요?'
           },
           inputType: 'choice',
           choices: uniqueChoices(rng, sc.ans, [wrongOther, String(Math.max(100, sc.a - 100)), String(Math.min(900, sc.b + 100))]),
           answer: sc.ans,
           answerDisplay: sc.ans,
           hints: [
-            '빨간 점이 ' + sc.a + '과 ' + sc.b + '의 가운데 눈금보다 왼쪽인지 오른쪽인지 보세요.',
+            '빨간 점이 ' + ko.w(sc.a, '과/와') + ' ' + sc.b + '의 가운데 눈금보다 왼쪽인지 오른쪽인지 보세요.',
             sc.ans + ' 눈금에 더 가까워요.'
           ],
-          explanation: '색칠한 막대의 끝이 ' + sc.a + '과 ' + sc.b + ' 중에서 ' + sc.ans + '에 더 가까우므로 정답은 ' + sc.ans + '입니다.',
+          explanation: '색칠한 막대의 끝이 ' + ko.w(sc.a, '과/와') + ' ' + sc.b + ' 중에서 ' + sc.ans + '에 더 가까우므로 정답은 ' + sc.ans + '입니다.',
           parentTip: '익힘 9쪽 4번 원형입니다. 수직선 위의 위치로 몇백의 크기 양감을 길러 주세요.'
         };
       }
@@ -604,7 +610,7 @@
             fp: 'u21_1_b10_cnt_' + h,
             lessonId: (ctx && ctx.lessonId) || '2-1-u1-l2',
             sourceTag: '익힘 핵심유형',
-            prompt: '<b>' + (h * 100) + '</b>은 <b>10이 모두 몇 개</b>인 수인가요?',
+            prompt: '<b>' + (h * 100) + '</b>' + ko.j(h * 100, '은/는') + ' <b>10이 모두 몇 개</b>인 수인가요?',
             visual: { type: 'formula-card', html: '<b>' + (h * 100) + ' = 10이</b> <span class="inline-blank"></span><b>개</b>' },
             inputType: 'keypad',
             answerUnit: '개',
@@ -668,6 +674,7 @@
       lessonIds: ['2-1-u1-l4', '2-1-u1-l7'],
       level: 2,
       family: 'f_digit_value',
+      drillEligible: true,
       layoutWidth: 'half',
       generate: function (rng, ctx) {
         const ds = rng.shuffle([1, 2, 3, 4, 5, 6, 7, 8, 9]).slice(0, 3);
@@ -689,7 +696,7 @@
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
-          hints: [target + '은 ' + placeName + ' 숫자예요.', placeName + ' 숫자 ' + target + '은 ' + ans + '을 나타내요.'],
+          hints: [ko.w(target, '은/는') + ' ' + placeName + ' 숫자예요.', placeName + ' 숫자 ' + ko.w(target, '은/는') + ' ' + ko.w(ans, '을/를') + ' 나타내요.'],
           explanation: target + ko.j(target, '은/는') + ' ' + placeName + ' 숫자이므로 ' + ans + ko.j(ans, '을/를') + ' 나타냅니다.',
           parentTip: '숫자 자체(예: 5)와 자릿값(예: 500)을 구별하는 4차시 핵심 문제입니다.'
         };
@@ -717,7 +724,7 @@
           fp: 'u21_1_ems_' + num + '_' + blankPos,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l4',
           sourceTag: '익힘 핵심유형 · 자릿값 전개',
-          prompt: '자릿값 카드를 겹쳐 <b>' + num + '</b>을 만들었습니다. 빈 카드 <b>□</b>에 알맞은 수는 얼마인가요?',
+          prompt: '자릿값 카드를 겹쳐 <b>' + num + '</b>' + ko.j(num, '을/를') + ' 만들었습니다. 빈 카드 <b>□</b>에 알맞은 수는 얼마인가요?',
           visual: { type: 'place-cards-overlap', cards: cards, resultLabel: String(num) },
           inputType: 'keypad',
           answer: String(ans),
@@ -741,8 +748,8 @@
         const step = rng.pick([100, 10, 1]);
         let start;
         if (step === 100) start = rng.int(1, 4) * 100 + rng.int(1, 8) * 10 + rng.int(1, 9);
-        else if (step === 10) start = rng.int(2, 7) * 100 + rng.pick([70, 80]) + rng.int(1, 9); // 백의 자리 받아올림 포함!
-        else start = rng.int(2, 7) * 100 + rng.pick([88, 97, 98]); // 십/백의 자리 받아올림 포함!
+        else if (step === 10) start = rng.int(2, 7) * 100 + rng.pick([70, 80]) + rng.int(1, 9);
+        else start = rng.int(2, 7) * 100 + rng.pick([88, 97, 98]);
         const seq = [start, start + step, start + step * 2, start + step * 3, start + step * 4];
         const b1 = 2, b2 = 4;
         return {
@@ -877,7 +884,7 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '처음 두 눈금 ' + start + '과 ' + (start + step) + ' 사이가 ' + step + '이므로 한 칸은 ' + step + '이에요.',
+            '처음 두 눈금 ' + ko.w(start, '과/와') + ' ' + (start + step) + ' 사이가 ' + step + '이므로 한 칸은 ' + step + '이에요.',
             start + '부터 ' + step + '씩 ' + pos + '칸 가면 ' + ans + '이에요.'
           ],
           explanation: '눈금 한 칸이 ' + step + '이므로 ★는 ' + start + '에서 ' + step + '씩 ' + pos + '번 뛰어 센 ' + ans + '입니다.',
@@ -921,8 +928,7 @@
           parentTip: '익힘 16쪽 2번처럼 백의 자리가 같은 두 수까지 함께 비교하는 순서 배열 연습입니다.'
         };
       }
-    }
-    ,
+    },
     {
       id: 'u21_1_lv2_99_plus_1_bundle',
       lessonIds: ['2-1-u1-l1'],
@@ -1018,7 +1024,7 @@
           fp: 'u21_1_shdm_c_' + totalH,
           lessonId: (ctx && ctx.lessonId) || '2-1-u1-l2',
           sourceTag: '교과서 원리 · 같은 몇백 고르기',
-          prompt: '<b>' + total + '</b>과 크기가 <b>똑같은</b> 수 모형 묶음을 고르세요.',
+          prompt: '<b>' + total + '</b>' + ko.j(total, '과/와') + ' 크기가 <b>똑같은</b> 수 모형 묶음을 고르세요.',
           visual: { type: 'formula-card', html: '<span style="font-size:20px;font-weight:900;">' + total + '</span>' },
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, wrongs),
@@ -1026,9 +1032,9 @@
           answerDisplay: ans,
           hints: [
             '10이 10개이면 100이 1개와 같아요.',
-            '100이 ' + h1 + '개와 10이 10개를 모으면 100이 ' + totalH + '개, 즉 ' + total + '이 돼요.'
+            '100이 ' + h1 + '개와 10이 10개를 모으면 100이 ' + totalH + '개, 즉 ' + ko.w(total, '이/가') + ' 돼요.'
           ],
-          explanation: '10이 10개는 100이므로 ‘' + ans + '’은 ' + (h1 * 100) + ' + 100 = ' + total + '과 같습니다.',
+          explanation: '10이 10개는 100이므로 ‘' + ans + '’' + ko.j(ans, '은/는') + ' ' + (h1 * 100) + ' + 100 = ' + ko.w(total, '과/와') + ' 같습니다.',
           parentTip: '‘400 = 100이 4개’뿐 아니라 ‘100이 3개 + 10이 10개’로도 나타낼 수 있음을 익히는 문제입니다.'
         };
       }
@@ -1060,7 +1066,7 @@
             '같은 숫자 ' + d + '라도 놓인 자리에 따라 나타내는 크기가 달라져요.',
             '백의 자리는 ' + (d * 100) + ', 십의 자리는 ' + (d * 10) + ', 일의 자리는 ' + d + '이에요.'
           ],
-          explanation: num + '에서 숫자 ' + d + '는 자리별로 각각 ' + (d * 100) + ', ' + (d * 10) + ', ' + d + '을 나타냅니다.',
+          explanation: num + '에서 숫자 ' + ko.w(d, '은/는') + ' 자리별로 각각 ' + (d * 100) + ', ' + (d * 10) + ', ' + ko.w(d, '을/를') + ' 나타냅니다.',
           parentTip: '익힘 13쪽 4번(333) 원리입니다. 같은 숫자라도 자리가 한 칸 왼쪽으로 가면 10배 커짐을 보여 주세요.'
         };
       }

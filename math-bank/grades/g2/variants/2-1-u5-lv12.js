@@ -1,7 +1,7 @@
 /* =========================================================
    grades/g2/variants/2-1-u5-lv12.js · 2학년 1학기 5단원 [분류하기] 변형·오개념·PDF전용 Lv.1~2 (10종)
    - 공용 6종(오개념 6종) + PDF전용(paperOnly) 4종 (기준 까닭 서술 · 가게 선 잇기 · 조각보 5묶음 그리기 · 기호 분류 쓰기)
-   - 선행 금지: 그래프 용어·도판, 곱셈·나눗셈 기호 절대 금지
+   - 선행 금지: 그래프 용어·도판, 곱셈·나눗셈 기호, 상호 배타성·포함-배제·벤다이어그램 용어 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -47,11 +47,11 @@
           { a: '큰 도형', b: '사각형', both: '큰 사각형' }
         ];
         const p = rng.pick(pairs);
-        const ans = p.both + '이 양쪽 상자에 모두 겹쳐서';
+        const ans = ko.w(p.both, '이/가') + ' 양쪽 상자에 모두 겹쳐서';
         return {
           fp: 'u21_5_v1_ovc_' + p.a + '_' + p.b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l1',
-          prompt: H.withJosa(name, '이/가') + ' 도형 카드를 <b>‘' + p.a + '’</b>과 <b>‘' + p.b + '’</b> 두 상자로 나누려고 합니다. 이 분류 기준이 <b>잘못된 까닭</b>은?',
+          prompt: H.withJosa(name, '이/가') + ' 도형 카드를 <b>‘' + p.a + '’</b>' + ko.j(p.a, '과/와') + ' <b>‘' + p.b + '’</b> 두 상자로 나누려고 합니다. 이 분류 기준이 <b>잘못된 까닭</b>은?',
           visual: {
             type: 'classify-boxes',
             mode: 'overlap',
@@ -74,8 +74,8 @@
             p.both + ' 카드는 왼쪽 상자와 오른쪽 상자 중 어디에 넣어야 할지 정할 수 없어요.',
             '서로 다른 두 기준을 섞으면 겹치는 카드가 생기므로 한 번에 한 가지 기준만 써야 해요.'
           ],
-          explanation: p.a + '과 ' + p.b + '처럼 두 기준을 섞으면 ' + p.both + '이 양쪽 상자에 모두 들어가므로 한 번에 한 가지 기준으로 분류해야 합니다.',
-          parentTip: '분류의 핵심 조건인 ‘겹침 없음(상호 배타성)’을 두 겹침 상자 그림으로 직관적으로 짚어 주세요.'
+          explanation: ko.w(p.a, '과/와') + ' ' + p.b + '처럼 두 기준을 섞으면 ' + ko.w(p.both, '이/가') + ' 양쪽 상자에 모두 들어가므로 한 번에 한 가지 기준으로 분류해야 합니다.',
+          parentTip: '분류의 핵심 조건인 ‘겹침 없음’을 두 겹침 상자 그림으로 직관적으로 짚어 주세요.'
         };
       }
     },
@@ -101,7 +101,7 @@
           lessonId: (ctx && ctx.lessonId) || '2-1-u5-l1',
           paperOnly: true,
           sourceTag: '익힘 원형 · PDF 서술형',
-          prompt: '물건을 그림처럼 <b>‘' + sc.left + '’</b>과 <b>‘' + sc.right + '’</b>으로 분류했습니다. <b>분류 기준으로 알맞지 않은 까닭</b>을 써 보세요.',
+          prompt: '물건을 그림처럼 <b>‘' + sc.left + '’</b>' + ko.j(sc.left, '과/와') + ' <b>‘' + sc.right + '’</b>' + ko.j(sc.right, '으로/로') + ' 분류했습니다. <b>분류 기준으로 알맞지 않은 까닭</b>을 써 보세요.',
           visual: {
             type: 'classify-boxes',
             mode: 'boxes',
@@ -214,8 +214,8 @@
           choices: rng.shuffle([set[0].box, set[1].box, set[2].box, '옮길 물건이 없다']),
           answer: ans,
           answerDisplay: ans + ' (' + wrongItem + ')',
-          hints: [set[srcIdx].box + ' 안에 다른 종류인 ‘' + wrongItem + '’이 섞여 있어요.', wrongItem + '은 ' + ans + '로 옮겨야 해요.'],
-          explanation: set[srcIdx].box + '에 잘못 들어간 ‘' + wrongItem + '’은 ' + ans + '로 옮겨야 합니다.',
+          hints: [set[srcIdx].box + ' 안에 다른 종류인 ‘' + wrongItem + '’' + ko.j(wrongItem, '이/가') + ' 섞여 있어요.', ko.w(wrongItem, '은/는') + ' ' + ko.w(ans, '으로/로') + ' 옮겨야 해요.'],
+          explanation: set[srcIdx].box + '에 잘못 들어간 ‘' + wrongItem + '’' + ko.j(wrongItem, '은/는') + ' ' + ko.w(ans, '으로/로') + ' 옮겨야 합니다.',
           parentTip: '교과서 132쪽 3번 원형입니다. 잘못 분류된 물건을 찾아 제자리로 고쳐 놓는 연습입니다.'
         };
       }
@@ -250,7 +250,7 @@
           answerDisplay: ans + ' (' + bd.rC + '개)',
           hints: [
             '분류 기준이 ‘색깔’일 때는 원·삼각형·사각형 모양과 상관없이 빨간색을 모두 세어야 해요.',
-            name + '는 빨간 원(' + redCircles + '개)만 세고 빨간 삼각형·사각형을 빼먹었어요.'
+            H.withJosa(name, '은/는') + ' 빨간 원(' + redCircles + '개)만 세고 빨간 삼각형·사각형을 빼먹었어요.'
           ],
           explanation: '색깔 기준으로 분류할 때는 모양에 관계없이 빨간색 카드를 모두 세어야 ' + bd.rC + '개가 됩니다.',
           parentTip: '한 가지 기준(색깔)으로 분류할 때 다른 속성(모양)에 끌려 일부를 누락하는 오개념을 바로잡습니다.'
@@ -298,7 +298,7 @@
           answerDisplay: ans + ' (실제 ' + trueVals[errIdx] + '개)',
           hints: [
             '대각선이 그어진 한 묶음은 5개예요. 표시와 오른쪽 숫자를 줄마다 비교해 보세요.',
-            ans + '은 실제 ' + trueVals[errIdx] + '개인데 ' + shownVals[errIdx] + '개로 잘못 적혀 있어요.'
+            ko.w(ans, '은/는') + ' 실제 ' + trueVals[errIdx] + '개인데 ' + shownVals[errIdx] + '개로 잘못 적혀 있어요.'
           ],
           explanation: ko.w(ans, '은/는') + ' 5묶음 표시가 ' + trueVals[errIdx] + '개인데 표에 ' + shownVals[errIdx] + '개로 잘못 적혔습니다.',
           parentTip: '5개 묶음 표시를 숫자로 옮겨 적을 때 스스로 검산하는 습관을 길러 주세요.'
@@ -350,7 +350,7 @@
           answerDisplay: ans + ' (실제 ' + realVals[errIdx] + '개)',
           hints: [
             '표의 세 숫자를 더하면 ' + (shownVals[0] + shownVals[1] + shownVals[2]) + '개로 전체 ' + bd.total + '개와 맞지 않아요.',
-            '카드 모음과 표를 색깔별로 비교하면 ' + ans + '이 실제 ' + realVals[errIdx] + '개예요.'
+            '카드 모음과 표를 색깔별로 비교하면 ' + ko.w(ans, '이/가') + ' 실제 ' + realVals[errIdx] + '개예요.'
           ],
           explanation: '실제 ' + ans + ' 카드는 ' + realVals[errIdx] + '개인데 표에 ' + shownVals[errIdx] + '개로 잘못 적혀 있습니다.',
           parentTip: '세 항목의 합이 전체 개수와 다를 때 어느 칸을 다시 세어야 하는지 검산하게 해 주세요.'

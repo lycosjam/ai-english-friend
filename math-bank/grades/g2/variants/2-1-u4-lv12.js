@@ -1,7 +1,7 @@
 /* =========================================================
    grades/g2/variants/2-1-u4-lv12.js · 2학년 1학기 4단원 [길이 재기 (cm)] 변형·오개념·PDF전용 Lv.1~2 (11종)
    - 공용 8종 + PDF전용(paperOnly) 3종 (선 잇기 · 자 작도 · 점판 길 그리기)
-   - 본문(bank-2-1-u4.js)과 중복되는 가짜 변형 제거, 전 문항 family 동기화
+   - 끝 어긋난 막대 오개념을 원인+정답 인과형 진단으로 격상, 전 문항 family 동기화
    - 선행 금지: m(미터), mm, km, 소수 표기, 곱셈·나눗셈 기호 절대 금지
    ========================================================= */
 (function (global) {
@@ -136,7 +136,6 @@
         const picked = rng.shuffle(pool.slice()).slice(0, 4);
         const leftList = picked.map(function (p) { return p.left; });
         let rightList = rng.shuffle(picked.map(function (p) { return p.right; }));
-        // 모든 쌍이 같은 행에 오지 않도록 1회 섞기 보정
         if (picked.every(function (p, idx) { return rightList[idx] === p.right; })) {
           rightList = rightList.slice(1).concat([rightList[0]]);
         }
@@ -171,42 +170,44 @@
       level: 2,
       family: 'f_visual_compare',
       misconception: true,
-      misconceptionCode: 'DIRECT_COMPARE_MISALIGN',
+      misconceptionCode: 'DIRECT_COMPARE_MISALIGN_WHY',
       patternType: 'error-diag',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        // 오른쪽 끝이 더 튀어나온 짧은 막대(함정) vs 실제 가장 긴 막대
+        const name = H.pickName(rng);
         const presets = [
           {
             bars: [
               { label: '가', start: 0, length: 6 },
               { label: '나', start: 3, length: 5 },
               { label: '다', start: 1, length: 4 }
-            ]
+            ],
+            trap: '나', real: '가', realLen: 6, trapLen: 5
           },
           {
             bars: [
               { label: '가', start: 3, length: 5 },
               { label: '나', start: 0, length: 7 },
               { label: '다', start: 4, length: 4 }
-            ]
+            ],
+            trap: '가', real: '나', realLen: 7, trapLen: 5
           },
           {
             bars: [
               { label: '가', start: 2, length: 4 },
               { label: '나', start: 4, length: 5 },
               { label: '다', start: 0, length: 6 }
-            ]
+            ],
+            trap: '나', real: '다', realLen: 6, trapLen: 5
           }
         ];
         const sc = rng.pick(presets);
-        const askLongest = rng.bool();
-        const sorted = sc.bars.slice().sort(function (a, b) { return askLongest ? (b.length - a.length) : (a.length - b.length); });
-        const ans = sorted[0].label;
+        const ans = '왼쪽 끝이 달라 칸 수로 비교해야 함 · 가장 긴 막대 ' + sc.real;
         return {
-          fp: 'u21_4_v2_stag_' + sc.bars.map(function (b) { return b.start + '-' + b.length; }).join('_') + '_' + (askLongest ? 'l' : 's'),
+          fp: 'u21_4_v2_stag_' + sc.bars.map(function (b) { return b.start + '-' + b.length; }).join('_'),
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
-          prompt: '세 막대 <b>가, 나, 다</b>의 왼쪽 끝이 어긋나게 놓여 있습니다. 칸 수를 비교하여 실제로 가장 <b>' + (askLongest ? '긴' : '짧은') + '</b> 막대를 고르세요.',
+          sourceTag: '★개념 특화 · 끝 어긋남 오개념 진단',
+          prompt: H.withJosa(name, '이/가') + ' 오른쪽 끝이 더 나와 있다는 이유만으로 <b>' + sc.trap + '</b>' + ko.j(sc.trap, '이/가') + ' 가장 길다고 잘못 말했습니다. 바르게 고친 까닭과 가장 긴 막대는?',
           visual: {
             type: 'string-compare',
             mode: 'staggered-bars',
@@ -216,15 +217,19 @@
             caption: '점선 1칸의 길이는 모두 같습니다.'
           },
           inputType: 'choice',
-          choices: H.buildConceptChoices(rng, ans, ['가', '나', '다', '모두 같다']),
+          choices: H.buildConceptChoices(rng, ans, [
+            '오른쪽 끝이 더 나와 있으므로 맞음 · 가장 긴 막대 ' + sc.trap,
+            '왼쪽 끝이 달라 칸 수로 비교해야 함 · 가장 긴 막대 ' + sc.trap,
+            '세 막대의 길이가 모두 똑같음'
+          ]),
           answer: ans,
-          answerDisplay: ans + ' (' + sorted[0].length + '칸)',
+          answerDisplay: ans + ' (' + sc.realLen + '칸)',
           hints: [
-            '오른쪽 끝 위치만 보지 말고 각 막대가 점선 몇 칸인지 세어 보세요.',
-            sc.bars.map(function (b) { return b.label + ' ' + b.length + '칸'; }).join(', ') + '이므로 정답은 ' + ans + '예요.'
+            '왼쪽 시작 위치가 어긋나 있으면 오른쪽 끝만 보면 안 되고 점선 칸 수를 세어야 해요.',
+            sc.bars.map(function (b) { return b.label + ' ' + b.length + '칸'; }).join(', ') + '이므로 가장 긴 막대는 ' + sc.real + '예요.'
           ],
-          explanation: sc.bars.map(function (b) { return b.label + '(' + b.length + '칸)'; }).join(', ') + '이므로 실제로 가장 ' + (askLongest ? '긴' : '짧은') + ' 막대는 ' + ans + '입니다.',
-          parentTip: '왼쪽 끝이 맞지 않을 때 오른쪽 끝만 보고 착각하는 오개념을 점선 칸 세기로 교정합니다.'
+          explanation: sc.bars.map(function (b) { return b.label + '(' + b.length + '칸)'; }).join(', ') + '이므로 왼쪽 끝이 어긋났을 때는 칸 수를 세어 ' + ko.w(sc.real, '이/가') + ' 가장 길다고 판단해야 합니다.',
+          parentTip: '왼쪽 끝이 맞지 않을 때 오른쪽 끝만 보고 착각하는 오개념을 원인 진단으로 교정합니다.'
         };
       }
     },
@@ -271,7 +276,7 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            s.partName + '가 전체에 모두 ' + s.ratio + '번 들어가는 길이예요.',
+            ko.w(s.partName, '이/가') + ' 전체에 모두 ' + s.ratio + '번 들어가는 길이예요.',
             s.partCm + ' cm를 ' + s.ratio + '번 더하면 ' + Array(s.ratio).fill(s.partCm).join(' + ') + ' = ' + total + ' cm예요.'
           ],
           explanation: s.partName + '(약 ' + s.partCm + ' cm)가 약 ' + s.ratio + '번 들어가므로 ' + Array(s.ratio).fill(s.partCm).join(' + ') + ' = ' + total + ', 즉 ' + ans + '입니다.',
@@ -315,7 +320,7 @@
             '둘 다 눈금 ' + target + '에 가장 가까워 약 ' + target + ' cm로 읽어요.',
             '하지만 눈금 ' + target + '보다 오른쪽으로 조금 더 나온 쪽이 실제 길이가 더 길어요.'
           ],
-          explanation: '둘 다 약 ' + target + ' cm이지만 ' + ans + '가 눈금 ' + target + '보다 ' + (askLonger ? '조금 더 길어서' : '조금 더 짧아서') + ' 실제 길이가 더 ' + (askLonger ? '깁니다.' : '짧습니다.'),
+          explanation: '둘 다 약 ' + target + ' cm이지만 ' + ko.w(ans, '이/가') + ' 눈금 ' + target + '보다 ' + (askLonger ? '조금 더 길어서' : '조금 더 짧아서') + ' 실제 길이가 더 ' + (askLonger ? '깁니다.' : '짧습니다.'),
           parentTip: '익힘 63쪽 4번처럼 같은 ‘약 ○ cm’라도 실제 길이는 조금 다를 수 있음을 한 자 위에서 확인해 보세요.'
         };
       }
@@ -397,7 +402,7 @@
           },
           inputType: 'paper-draw',
           needsAnswerBox: isColorBar,
-          answerUnit: isColorBar ? '' : '',
+          answerUnit: '',
           drawGuide: isColorBar ? '※ 눈금 ' + start + '부터 알맞은 눈금까지 색칠한 뒤 끝 눈금을 적으세요.' : '※ 위 점선 위에 ' + len + ' cm만큼 선을 긋고 끝 눈금에 ○표 하세요.',
           answer: '눈금 ' + start + ' → 눈금 ' + end,
           answerDisplay: '눈금 ' + start + '부터 눈금 ' + end + '까지 (' + len + ' cm)',
@@ -448,8 +453,7 @@
           parentTip: '정답이 여러 가지로 열려 있는 작도 활동입니다. 아이가 그린 길의 칸 수를 소리 내어 함께 세어 검산해 주세요.'
         };
       }
-    }
-    ,
+    },
     {
       id: 'u21_4_v2_misc_absurd_estimate',
       lessonIds: ['2-1-u4-l6'],
@@ -461,30 +465,10 @@
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const sets = [
-          {
-            fp: 's1',
-            wrong: '새 지우개의 길이: 약 50 cm',
-            rights: ['엄지손톱의 너비: 약 1 cm', '딱풀의 길이: 약 10 cm', '새 연필의 길이: 약 18 cm'],
-            fix: '새 지우개는 약 5 cm 정도예요.'
-          },
-          {
-            fp: 's2',
-            wrong: '수학책 세로 길이: 약 3 cm',
-            rights: ['100원 동전의 너비: 약 2 cm', '지우개의 긴 쪽: 약 5 cm', '칫솔의 길이: 약 16 cm'],
-            fix: '수학책 세로는 약 28 cm 정도예요.'
-          },
-          {
-            fp: 's3',
-            wrong: '엄지손톱의 너비: 약 15 cm',
-            rights: ['새 지우개의 길이: 약 5 cm', '딱풀의 길이: 약 10 cm', '젓가락의 길이: 약 20 cm'],
-            fix: '엄지손톱의 너비는 약 1 cm 정도예요.'
-          },
-          {
-            fp: 's4',
-            wrong: '리모컨의 길이: 약 2 cm',
-            rights: ['클립의 길이: 약 3 cm', '딱풀의 길이: 약 10 cm', '새 연필의 길이: 약 18 cm'],
-            fix: '리모컨의 길이는 약 18~20 cm 정도예요.'
-          }
+          { fp: 's1', wrong: '새 지우개의 길이: 약 50 cm', rights: ['엄지손톱의 너비: 약 1 cm', '딱풀의 길이: 약 10 cm', '새 연필의 길이: 약 18 cm'], fix: '새 지우개는 약 5 cm 정도예요.' },
+          { fp: 's2', wrong: '수학책 세로 길이: 약 3 cm', rights: ['100원 동전의 너비: 약 2 cm', '지우개의 긴 쪽: 약 5 cm', '칫솔의 길이: 약 16 cm'], fix: '수학책 세로는 약 28 cm 정도예요.' },
+          { fp: 's3', wrong: '엄지손톱의 너비: 약 15 cm', rights: ['새 지우개의 길이: 약 5 cm', '딱풀의 길이: 약 10 cm', '젓가락의 길이: 약 20 cm'], fix: '엄지손톱의 너비는 약 1 cm 정도예요.' },
+          { fp: 's4', wrong: '리모컨의 길이: 약 2 cm', rights: ['클립의 길이: 약 3 cm', '딱풀의 길이: 약 10 cm', '새 연필의 길이: 약 18 cm'], fix: '리모컨의 길이는 약 18~20 cm 정도예요.' }
         ];
         const sc = rng.pick(sets);
         return {
@@ -499,7 +483,7 @@
             '손톱 폭 약 1 cm, 지우개 약 5 cm, 딱풀 약 10 cm, 연필 약 18 cm를 떠올려 보세요.',
             sc.fix
           ],
-          explanation: sc.fix + ' 따라서 ‘' + sc.wrong + '’은 실제 길이와 크게 다릅니다.',
+          explanation: sc.fix + ' 따라서 ‘' + sc.wrong + '’' + ko.j(sc.wrong, '은/는') + ' 실제 길이와 크게 다릅니다.',
           parentTip: '익힘 65쪽 4번처럼 터무니없는 어림값을 걸러 내며 1·5·10·20 cm 양감을 다져 주세요.'
         };
       }

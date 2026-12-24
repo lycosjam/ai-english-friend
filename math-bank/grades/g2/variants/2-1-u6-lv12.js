@@ -2,12 +2,13 @@
    grades/g2/variants/2-1-u6-lv12.js · 2학년 1학기 6단원 [곱셈] 변형·오개념·PDF전용 Lv.1~2 (11종)
    - 공용 8종(오개념 6종 포함) + PDF전용(paperOnly) 3종 (직접 묶기 · 묶음↔몇 배 선 잇기 · 3배 칸 색칠)
    - 단순 계산 회귀 가짜 오개념 제거 → 틀린 까닭을 직접 진단하는 원인 진단형으로 교체
-   - 선행 금지: 나눗셈(÷), 구구단 암기 강요, 0의 곱, 두 자리×한 자리 절대 금지
+   - 선행 금지: 나눗셈(÷), 구구단 암기 강요, 0의 곱, 두 자리×한 자리, 동수누가 용어, l1~l4 내 ×·곱셈식 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
   const MathBank = (global.MathBank = global.MathBank || {});
   const H = MathBank.helpers;
+  const ko = MathBank.ko;
 
   const KINDS = [
     { kind: 'apple', name: '사과' },
@@ -33,7 +34,7 @@
         return {
           fp: 'u21_6_v1_rbt_' + per + '_' + groups + '_' + it.kind,
           lessonId: (ctx && ctx.lessonId) || '2-1-u6-l3',
-          prompt: '그림은 <b>' + it.name + '</b>을 묶어 놓은 것입니다. 전체 수를 ‘몇의 몇 배’로 바르게 나타낸 것을 고르세요.',
+          prompt: '그림은 <b>' + it.name + '</b>' + ko.j(it.name, '을/를') + ' 묶어 놓은 것입니다. 전체 수를 ‘몇의 몇 배’로 바르게 나타낸 것을 고르세요.',
           visual: { type: 'mul-array', groups: groups, perGroup: per, kind: it.kind },
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, ans, [
@@ -65,11 +66,11 @@
         const addStr = Array(b).fill(String(a)).join(' + ');
         const wrongSelf = a + ' × ' + a;
         const rightExpr = a + ' × ' + b;
-        const ans = '더한 횟수(' + b + '번) 대신 ' + a + '을 또 씀';
+        const ans = '더한 횟수(' + b + '번) 대신 ' + ko.w(a, '을/를') + ' 또 씀';
         return {
           fp: 'u21_6_v1_amw_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
-          prompt: H.withJosa(name, '이/가') + ' <b>' + addStr + '</b>를 곱셈식으로 <b>' + wrongSelf + '</b>라고 잘못 썼습니다. 틀린 까닭으로 알맞은 것은?',
+          prompt: H.withJosa(name, '이/가') + ' <b>' + addStr + '</b>' + ko.j(a, '을/를') + ' 곱셈식으로 <b>' + wrongSelf + '</b>라고 잘못 썼습니다. 틀린 까닭으로 알맞은 것은?',
           visual: { type: 'expr-balance', left: addStr, right: wrongSelf + ' (×)', tilt: 'left', centerMark: '≠' },
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, ans, [
@@ -81,9 +82,9 @@
           answerDisplay: ans + ' (바른 식: ' + rightExpr + ')',
           hints: [
             '곱셈식에서는 (더하는 수) × (더한 횟수)로 써야 해요.',
-            a + '을 ' + b + '번 더했으므로 ' + rightExpr + '으로 써야 바릅니다.'
+            ko.w(a, '을/를') + ' ' + b + '번 더했으므로 ' + ko.w(rightExpr, '으로/로') + ' 써야 바릅니다.'
           ],
-          explanation: a + '이 ' + b + '번 더해졌으므로 뒤에는 횟수 ' + b + '를 써서 ' + rightExpr + '으로 나타내야 합니다.',
+          explanation: ko.w(a, '이/가') + ' ' + b + '번 더해졌으므로 뒤에는 횟수 ' + ko.w(b, '을/를') + ' 써서 ' + ko.w(rightExpr, '으로/로') + ' 나타내야 합니다.',
           parentTip: '4+4+4를 4×4로 착각하는 대표 오개념의 원인을 스스로 짚어 보게 해 주세요.'
         };
       }
@@ -198,8 +199,8 @@
           visual: { type: 'mul-array', groups: b, perGroup: a, kind: 'ball' },
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, ans, [
-            '덧셈 계산 ' + a + ' + ' + b + '을 틀렸음',
-            a + '에서 ' + b + '을 빼야 했음',
+            '덧셈 계산 ' + a + ' + ' + ko.w(b, '을/를') + ' 틀렸음',
+            a + '에서 ' + ko.w(b, '을/를') + ' 빼야 했음',
             '구슬 그림이 잘못 그려졌음'
           ]),
           answer: ans,
@@ -255,7 +256,7 @@
             big + ' − ' + base + ' = ' + wrongDiff + ' cm는 두 막대의 길이 차이예요.',
             '‘몇 배’는 노란 막대(' + base + ' cm)가 몇 번 들어가는지 세어 ' + mult + '배라고 해야 해요.'
           ],
-          explanation: big + ' − ' + base + ' = ' + wrongDiff + '은 길이의 차이이며, ' + base + ' cm가 ' + mult + '번 들어가므로 바른 답은 ' + mult + '배입니다.',
+          explanation: big + ' − ' + base + ' = ' + ko.w(wrongDiff, '은/는') + ' 길이의 차이이며, ' + base + ' cm가 ' + mult + '번 들어가므로 바른 답은 ' + mult + '배입니다.',
           parentTip: '익힘 85쪽 4번처럼 ‘몇 배’와 ‘몇 cm 더 길다’의 차이를 확실히 구별하게 해 주세요.'
         };
       }
@@ -285,9 +286,9 @@
           choices: H.buildConceptChoices(rng, badExpr, [ok1, ok2, ok3]),
           answer: badExpr,
           answerDisplay: badExpr,
-          hints: ['보기 중 다른 숫자가 섞여 있는 덧셈식을 찾아요.', badExpr + '은 ' + b + '가 섞여 있어 같은 수끼리의 합이 아니에요.'],
-          explanation: badExpr + '은 더하는 수가 모두 같지 않으므로 하나의 곱셈식으로 바로 바꿀 수 없습니다.',
-          parentTip: '곱셈의 전제 조건인 ‘같은 수의 반복(동수누가)’을 반례로 확인하는 핵심 문항입니다.'
+          hints: ['보기 중 다른 숫자가 섞여 있는 덧셈식을 찾아요.', badExpr + ko.j(a, '은/는') + ' ' + ko.w(b, '이/가') + ' 섞여 있어 같은 수끼리의 합이 아니에요.'],
+          explanation: badExpr + ko.j(a, '은/는') + ' 더하는 수가 모두 같지 않으므로 하나의 곱셈식으로 바로 바꿀 수 없습니다.',
+          parentTip: '곱셈의 전제 조건인 ‘같은 수를 여러 번 더하기’를 반례로 확인하는 핵심 문항입니다.'
         };
       }
     },
@@ -321,8 +322,8 @@
           ]),
           answer: ans,
           answerDisplay: ans + ' (바른 답: ' + rightAns + ')',
-          hints: [a + ' + ' + b + ' = ' + wrongAdd + '이지만, ' + a + ' × ' + b + '는 ' + a + '개씩 ' + b + '묶음이에요.', '바른 답은 ' + rightAns + '이에요.'],
-          explanation: a + ' × ' + b + '를 ' + a + ' + ' + b + ' = ' + wrongAdd + '로 계산한 실수입니다. 바르게 계산하면 ' + rightAns + '입니다.',
+          hints: [a + ' + ' + b + ' = ' + wrongAdd + '이지만, ' + a + ' × ' + ko.w(b, '은/는') + ' ' + a + '개씩 ' + b + '묶음이에요.', '바른 답은 ' + rightAns + '이에요.'],
+          explanation: a + ' × ' + ko.w(b, '을/를') + ' ' + a + ' + ' + b + ' = ' + wrongAdd + '로 계산한 실수입니다. 바르게 계산하면 ' + rightAns + '입니다.',
           parentTip: '× 기호를 처음 배울 때 + 기호와 혼동하는 실수를 그림으로 바로잡아 주세요.'
         };
       }
@@ -386,12 +387,12 @@
         return {
           fp: 'u21_6_v2_eqv_' + it.base.replace(/\s/g, ''),
           lessonId: (ctx && ctx.lessonId) || '2-1-u6-l5',
-          prompt: '곱셈식 <b>' + it.base + '</b>과 계산 결과가 <b>같은 곱셈식</b>을 고르세요.',
+          prompt: '곱셈식 <b>' + it.base + '</b>' + ko.j(it.base, '과/와') + ' 계산 결과가 <b>같은 곱셈식</b>을 고르세요.',
           inputType: 'choice',
           choices: H.buildConceptChoices(rng, it.ans, it.wrongs),
           answer: it.ans,
           answerDisplay: it.ans + ' (= ' + it.val + ')',
-          hints: [it.base + '의 값을 먼저 덧셈으로 구하면 ' + it.val + '이에요.', '보기 중 값이 ' + it.val + '이 되는 식은 ' + it.ans + '이에요.'],
+          hints: [it.base + '의 값을 먼저 덧셈으로 구하면 ' + it.val + '이에요.', '보기 중 값이 ' + ko.w(it.val, '이/가') + ' 되는 식은 ' + it.ans + '이에요.'],
           explanation: it.base + ' = ' + it.val + '이고 ' + it.ans + ' = ' + it.val + '이므로 계산 결과가 같습니다.',
           parentTip: '곱셈식이 달라도 묶어 센 전체 개수가 같아질 수 있음을 확인해 보세요.'
         };

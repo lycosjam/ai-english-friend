@@ -1,7 +1,7 @@
 /* =========================================================
-   grades/g2/bank-2-1-u4-lv34.js · 2학년 1학기 4단원 [길이 재기 (cm)] 정석 Lv.3~4 (18종)
-   - 구조화 분리 모듈: Lv.3 응용 9종 + Lv.4 ★심화 9종 (겹치기 최대 2종 상한 준수)
-   - 선행 금지: m(미터), mm, km, 소수 표기, 곱셈·나눗셈 기호, '둘레' 용어 금지
+   grades/g2/bank-2-1-u4-lv34.js · 2학년 1학기 4단원 [길이 재기 (cm)] 정석 Lv.3~4 (20종)
+   - 구조화 분리 모듈: Lv.3 응용 9종 + Lv.4 ★심화 11종 (겹치기 최대 2종 상한 준수 · l1/l2 cm 선행 0%)
+   - 선행 금지: m(미터), mm, km, 소수 표기, 곱셈·나눗셈 기호, '둘레'·'반비례'·'추이성' 용어 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -31,18 +31,18 @@
       generate: function (rng, ctx) {
         const useFour = rng.bool();
         const labels = useFour ? ['가', '나', '다', '라'] : ['가', '나', '다'];
-        const perm = rng.shuffle(labels.slice()); // perm[0] longest -> perm[last] shortest
+        const perm = rng.shuffle(labels.slice());
         const askShortFirst = rng.bool();
         const ordered = askShortFirst ? perm.slice().reverse() : perm.slice();
         const clues = useFour
           ? rng.shuffle([
-              '<b>' + perm[0] + '</b>는 <b>' + perm[1] + '</b>보다 깁니다.',
-              '<b>' + perm[2] + '</b>는 <b>' + perm[1] + '</b>보다 짧습니다.',
-              '<b>' + perm[3] + '</b>는 <b>' + perm[2] + '</b>보다 짧습니다.'
+              '<b>' + perm[0] + '</b>' + ko.j(perm[0], '은/는') + ' <b>' + perm[1] + '</b>보다 깁니다.',
+              '<b>' + perm[2] + '</b>' + ko.j(perm[2], '은/는') + ' <b>' + perm[1] + '</b>보다 짧습니다.',
+              '<b>' + perm[3] + '</b>' + ko.j(perm[3], '은/는') + ' <b>' + perm[2] + '</b>보다 짧습니다.'
             ])
           : rng.shuffle([
-              '<b>' + perm[0] + '</b>는 <b>' + perm[1] + '</b>보다 깁니다.',
-              '<b>' + perm[2] + '</b>는 <b>' + perm[1] + '</b>보다 짧습니다.'
+              '<b>' + perm[0] + '</b>' + ko.j(perm[0], '은/는') + ' <b>' + perm[1] + '</b>보다 깁니다.',
+              '<b>' + perm[2] + '</b>' + ko.j(perm[2], '은/는') + ' <b>' + perm[1] + '</b>보다 짧습니다.'
             ]);
         const ans = ordered.join(' ');
         const ansDisp = ordered.join(' → ');
@@ -50,7 +50,7 @@
           fp: 'u21_4_trord_' + perm.join('') + '_' + (askShortFirst ? 's' : 'l'),
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
           sourceTag: '응용 · 간접 비교 추론',
-          prompt: '단서를 읽고 색테이프 <b>' + labels.join(', ') + '</b>를 <b>' + (askShortFirst ? '짧은 것부터' : '긴 것부터') + '</b> 차례대로 기호를 써 보세요.',
+          prompt: '단서를 읽고 색테이프 <b>' + labels.join(', ') + '</b>' + ko.j(labels[labels.length - 1], '을/를') + ' <b>' + (askShortFirst ? '짧은 것부터' : '긴 것부터') + '</b> 차례대로 기호를 써 보세요.',
           visual: {
             type: 'clue-box',
             title: '길이 비교 단서',
@@ -67,7 +67,7 @@
             (askShortFirst ? '짧은 것부터' : '긴 것부터') + ' 적으면 ' + ansDisp + '예요.'
           ],
           explanation: '긴 순서대로 정리하면 ' + perm.join(' > ') + '이므로 ' + (askShortFirst ? '짧은 것부터' : '긴 것부터') + ' 쓰면 ' + ansDisp + '입니다.',
-          parentTip: '숫자 없이 비교 관계(추이성)만으로 길이를 순서대로 세우는 논리 추론 문제입니다.'
+          parentTip: '숫자 없이 길고 짧음의 단서를 이어 붙여 순서대로 줄 세우는 논리 추론 문제입니다.'
         };
       }
     },
@@ -96,8 +96,8 @@
         return {
           fp: 'u21_4_3uf_' + units[0].slice(0, 2) + '_' + (askFewest ? 'f' : 'm'),
           lessonId: (ctx && ctx.lessonId) || '2-1-u4-l2',
-          sourceTag: '익힘 심화 · 단위 반비례',
-          prompt: '세 친구가 똑같은 <b>' + target + '</b>를 서로 다른 단위로 재었습니다. 잰 횟수가 가장 <b>' + (askFewest ? '적은' : '많은') + '</b> 친구는 누구인가요?',
+          sourceTag: '익힘 심화 · 단위 길이와 잰 횟수',
+          prompt: '세 친구가 똑같은 <b>' + target + '</b>' + ko.j(target, '을/를') + ' 서로 다른 단위로 재었습니다. 잰 횟수가 가장 <b>' + (askFewest ? '적은' : '많은') + '</b> 친구는 누구인가요?',
           visual: {
             type: 'clue-box',
             title: '친구별 측정 단위',
@@ -114,42 +114,22 @@
               : ('가장 짧은 단위(' + units[2] + ')로 잰 친구가 횟수가 가장 많아요.')
           ],
           explanation: (askFewest ? ('가장 긴 단위(' + units[0] + ')를 쓴 ') : ('가장 짧은 단위(' + units[2] + ')를 쓴 ')) + ko.w(ans, '이/가') + ' 잰 횟수가 가장 ' + (askFewest ? '적습니다.' : '많습니다.'),
-          parentTip: '익힘 57쪽 3번처럼 세 단위의 길이를 먼저 비교한 뒤 횟수 반비례로 연결하는 2단계 추론입니다.'
+          parentTip: '익힘 57쪽 3번처럼 세 단위의 길이를 먼저 비교한 뒤 단위가 길수록 횟수가 적어진다는 원리로 연결해 주세요.'
         };
       }
     },
     {
       id: 'u21_4_lv3_bent_path_compare',
-      lessonIds: ['2-1-u4-l1', '2-1-u4-l3'],
+      lessonIds: ['2-1-u4-l3'],
       level: 3,
       family: 'f_grid_path',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const presets = [
-          {
-            ga: [[0, 1], [2, 1], [2, 0], [5, 0], [5, 1]],
-            na: [[0, 3], [5, 3]],
-            gaSegs: [2, 1, 3, 1],
-            naSegs: [5]
-          },
-          {
-            ga: [[0, 1], [1, 1], [1, 0], [3, 0], [3, 1], [5, 1]],
-            na: [[0, 3], [2, 3], [2, 4], [5, 4]],
-            gaSegs: [1, 1, 2, 1, 2],
-            naSegs: [2, 1, 3]
-          },
-          {
-            ga: [[0, 0], [4, 0], [4, 1], [5, 1]],
-            na: [[0, 3], [1, 3], [1, 2], [3, 2], [3, 4], [5, 4]],
-            gaSegs: [4, 1, 1],
-            naSegs: [1, 1, 2, 2, 2]
-          },
-          {
-            ga: [[0, 1], [1, 1], [1, 0], [4, 0], [4, 1], [5, 1]],
-            na: [[0, 3], [3, 3], [3, 4], [5, 4]],
-            gaSegs: [1, 1, 3, 1, 1],
-            naSegs: [3, 1, 2]
-          }
+          { ga: [[0, 1], [2, 1], [2, 0], [5, 0], [5, 1]], na: [[0, 3], [5, 3]], gaSegs: [2, 1, 3, 1], naSegs: [5] },
+          { ga: [[0, 1], [1, 1], [1, 0], [3, 0], [3, 1], [5, 1]], na: [[0, 3], [2, 3], [2, 4], [5, 4]], gaSegs: [1, 1, 2, 1, 2], naSegs: [2, 1, 3] },
+          { ga: [[0, 0], [4, 0], [4, 1], [5, 1]], na: [[0, 3], [1, 3], [1, 2], [3, 2], [3, 4], [5, 4]], gaSegs: [4, 1, 1], naSegs: [1, 1, 2, 2, 2] },
+          { ga: [[0, 1], [1, 1], [1, 0], [4, 0], [4, 1], [5, 1]], na: [[0, 3], [3, 3], [3, 4], [5, 4]], gaSegs: [1, 1, 3, 1, 1], naSegs: [3, 1, 2] }
         ];
         const p = rng.pick(presets);
         const lenA = p.gaSegs.reduce(function (s, v) { return s + v; }, 0);
@@ -184,7 +164,7 @@
             '가 길은 ' + p.gaSegs.join(' + ') + ' = ' + lenA + ' cm, 나 길은 ' + p.naSegs.join(' + ') + ' = ' + lenB + ' cm예요.',
             '두 길의 차이는 ' + Math.max(lenA, lenB) + ' − ' + Math.min(lenA, lenB) + ' = ' + diff + ' cm예요.'
           ],
-          explanation: '가 길은 ' + lenA + ' cm, 나 길은 ' + lenB + ' cm이므로 ' + longer + '이 ' + Math.max(lenA, lenB) + ' − ' + Math.min(lenA, lenB) + ' = ' + diff + ' cm 더 깁니다.',
+          explanation: '가 길은 ' + lenA + ' cm, 나 길은 ' + lenB + ' cm이므로 ' + ko.w(longer, '이/가') + ' ' + Math.max(lenA, lenB) + ' − ' + Math.min(lenA, lenB) + ' = ' + diff + ' cm 더 깁니다.',
           parentTip: '출발·도착 위치가 비슷해 보여도 꺾인 구간 칸 수를 각각 정확히 세어 비교하게 해 주세요.'
         };
       }
@@ -229,6 +209,37 @@
       }
     },
     {
+      id: 'u21_4_lv3_clip_to_cm',
+      lessonIds: ['2-1-u4-l3', '2-1-u4-l7'],
+      level: 3,
+      family: 'f_repeat_add',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const unitCm = rng.pick([3, 4, 5]);
+        const count = rng.int(3, 6);
+        const total = unitCm * count;
+        const unitName = unitCm === 3 ? '클립' : '지우개';
+        const objLabel = rng.pick(['연필', '책갈피', '리본', '색연필']);
+        return {
+          fp: 'u21_4_c2cm_' + unitCm + '_' + count,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
+          sourceTag: '응용 · 단위 길이 환산',
+          prompt: '<b>' + unitName + ' 1개의 길이가 ' + unitCm + ' cm</b>입니다. 그림과 같이 잰 <b>' + objLabel + '</b>의 길이는 모두 몇 cm인가요?',
+          visual: { type: 'clip-measure', count: count, unitName: unitName, objLabel: objLabel, unitCm: unitCm },
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(total),
+          answerDisplay: total + ' cm',
+          hints: [
+            ko.w(unitName, '이/가') + ' 모두 ' + count + '개 놓여 있어요.',
+            unitCm + ' cm를 ' + count + '번 더하면 ' + Array(count).fill(unitCm).join(' + ') + ' = ' + total + ' cm예요.'
+          ],
+          explanation: unitCm + ' cm짜리 ' + ko.w(unitName, '이/가') + ' ' + count + '개이므로 ' + Array(count).fill(unitCm).join(' + ') + ' = ' + total + ' cm입니다.',
+          parentTip: '곱셈을 배우기 전이므로 ' + unitCm + ' cm씩 뛰어 세기나 덧셈으로 구하도록 도와주세요.'
+        };
+      }
+    },
+    {
       id: 'u21_4_lv3_inline_ruler_compare',
       lessonIds: ['2-1-u4-l4', '2-1-u4-l7'],
       level: 3,
@@ -251,7 +262,7 @@
           sourceTag: '응용 · 한 자 위 두 물건',
           prompt: askSum
             ? '자 위에 <b>지우개</b>와 <b>색연필</b>을 빈틈없이 이어 놓았습니다. 두 물건 길이의 <b>합</b>은 몇 cm인가요?'
-            : '자 위에 <b>지우개</b>와 <b>색연필</b>을 이어 놓았습니다. <b>' + longerName + '</b>는 <b>' + shorterName + '</b>보다 몇 cm 더 긴가요?',
+            : '자 위에 <b>지우개</b>와 <b>색연필</b>을 이어 놓았습니다. <b>' + longerName + '</b>' + ko.j(longerName, '은/는') + ' <b>' + shorterName + '</b>보다 몇 cm 더 긴가요?',
           visual: {
             type: 'ruler-measure',
             layout: 'inline',
@@ -313,39 +324,49 @@
             '오른쪽 끝이 가장 가까운 눈금은 ' + endNum + '이에요.',
             '눈금 ' + start + '에서 시작했으므로 ' + endNum + ' − ' + start + ' = ' + len + ', 즉 ' + ans + '예요.'
           ],
-          explanation: '끝에 가까운 눈금 ' + endNum + '에서 시작 눈금 ' + start + '을 빼면 ' + ans + '입니다.',
+          explanation: '끝에 가까운 눈금 ' + endNum + '에서 시작 눈금 ' + ko.w(start, '을/를') + ' 빼면 ' + ans + '입니다.',
           parentTip: '교과서 109쪽 1번처럼 가까운 눈금 읽기와 비0 시작 뺄셈을 함께 적용하는 2단계 복합 유형입니다.'
         };
       }
     },
     {
-      id: 'u21_4_lv3_clip_to_cm',
-      lessonIds: ['2-1-u4-l2', '2-1-u4-l7'],
+      id: 'u21_4_lv3_benchmark_combo_est',
+      lessonIds: ['2-1-u4-l6', '2-1-u4-l7'],
       level: 3,
-      family: 'f_repeat_add',
+      family: 'f_benchmark_combo',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const unitCm = rng.pick([3, 4, 5]);
-        const count = rng.int(3, 6);
-        const total = unitCm * count;
-        const unitName = unitCm === 3 ? '클립' : '지우개';
-        const objLabel = rng.pick(['연필', '책갈피', '리본', '색연필']);
+        const sets = [
+          { fp: 'book', target: '수학책 세로 길이', items: '딱풀(약 10 cm) 2번과 지우개(약 5 cm) 1번', sumExpr: '10 + 10 + 5', ans: 25 },
+          { fp: 'pencilcase', target: '긴 필통 길이', items: '딱풀(약 10 cm) 1번과 지우개(약 5 cm) 2번', sumExpr: '10 + 5 + 5', ans: 20 },
+          { fp: 'notebook', target: '공책 가로 길이', items: '딱풀(약 10 cm) 1번, 지우개(약 5 cm) 1번, 손톱 폭(약 1 cm) 3번', sumExpr: '10 + 5 + 3', ans: 18 },
+          { fp: 'sketch', target: '스케치북 가로 길이', items: '딱풀(약 10 cm) 3번과 지우개(약 5 cm) 1번', sumExpr: '10 + 10 + 10 + 5', ans: 35 },
+          { fp: 'tray', target: '쟁반 가로 길이', items: '딱풀(약 10 cm) 2번과 손톱 폭(약 1 cm) 4번', sumExpr: '10 + 10 + 4', ans: 24 }
+        ];
+        const sc = rng.pick(sets);
         return {
-          fp: 'u21_4_c2cm_' + unitCm + '_' + count,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l7',
-          sourceTag: '응용 · 단위 길이 환산',
-          prompt: '<b>' + unitName + ' 1개의 길이가 ' + unitCm + ' cm</b>입니다. 그림과 같이 잰 <b>' + objLabel + '</b>의 길이는 모두 몇 cm인가요?',
-          visual: { type: 'clip-measure', count: count, unitName: unitName, objLabel: objLabel, unitCm: unitCm },
+          fp: 'u21_4_bce_' + sc.fp,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l6',
+          sourceTag: '교과서 원리 · 기준 조합 어림',
+          prompt: '<b>' + sc.target + '</b>' + ko.j(sc.target, '을/를') + ' 어림했더니 <b>' + sc.items + '</b>' + ko.j(sc.items, '을/를') + ' 이어 놓은 길이와 비슷했습니다. ' + ko.w(sc.target, '은/는') + ' <b>약 몇 cm</b>인가요?',
+          visual: {
+            type: 'clue-box',
+            title: '기준 길이로 어림하기',
+            clues: [
+              '기준: 손톱 폭 약 1 cm / 지우개 약 5 cm / 딱풀 약 10 cm',
+              '잰 결과: <b>' + sc.items + '</b>'
+            ]
+          },
           inputType: 'keypad',
           answerUnit: 'cm',
-          answer: String(total),
-          answerDisplay: total + ' cm',
+          answer: String(sc.ans),
+          answerDisplay: '약 ' + sc.ans + ' cm',
           hints: [
-            unitName + '이 모두 ' + count + '개 놓여 있어요.',
-            unitCm + ' cm를 ' + count + '번 더하면 ' + Array(count).fill(unitCm).join(' + ') + ' = ' + total + ' cm예요.'
+            '각 기준 물건의 길이를 모두 덧셈으로 합쳐 보세요.',
+            sc.sumExpr + ' = ' + sc.ans + '이므로 약 ' + sc.ans + ' cm예요.'
           ],
-          explanation: unitCm + ' cm짜리 ' + ko.w(unitName, '이/가') + ' ' + count + '개이므로 ' + Array(count).fill(unitCm).join(' + ') + ' = ' + total + ' cm입니다.',
-          parentTip: '곱셈을 배우기 전이므로 ' + unitCm + ' cm씩 뛰어 세기나 덧셈으로 구하도록 도와주세요.'
+          explanation: sc.sumExpr + ' = ' + sc.ans + '이므로 ' + ko.w(sc.target, '은/는') + ' 약 ' + sc.ans + ' cm입니다.',
+          parentTip: '교과서 110~111쪽처럼 1 cm·5 cm·10 cm 기준을 조합해 어림하는 실전 원리 문항입니다.'
         };
       }
     },
@@ -381,268 +402,18 @@
           inputType: 'keypad',
           answerUnit: 'cm',
           answer: String(diff),
-          answerDisplay: diff + ' cm (' + shorter + '이 더 가까움)',
+          answerDisplay: diff + ' cm (' + shorter + ' 쪽이 더 가까움)',
           hints: [
             '윗길 = ' + t1 + ' + ' + t2 + ' = ' + topSum + ' cm, 아랫길 = ' + b1 + ' + ' + b2 + ' = ' + botSum + ' cm예요.',
             '두 길의 차이는 ' + Math.max(topSum, botSum) + ' − ' + Math.min(topSum, botSum) + ' = ' + diff + ' cm예요.'
           ],
-          explanation: '윗길은 ' + topSum + ' cm, 아랫길은 ' + botSum + ' cm이므로 ' + shorter + '이 ' + Math.max(topSum, botSum) + ' − ' + Math.min(topSum, botSum) + ' = ' + diff + ' cm 더 짧습니다.',
+          explanation: '윗길은 ' + topSum + ' cm, 아랫길은 ' + botSum + ' cm이므로 ' + shorter + ' 쪽이 ' + Math.max(topSum, botSum) + ' − ' + Math.min(topSum, botSum) + ' = ' + diff + ' cm 더 짧습니다.',
           parentTip: '각 경로의 전체 거리를 먼저 구한 뒤 두 거리를 빼는 2단계 길이 문장제입니다.'
         };
       }
     },
 
-    {
-      id: 'u21_4_lv3_benchmark_combo_est',
-      lessonIds: ['2-1-u4-l6', '2-1-u4-l7'],
-      level: 3,
-      family: 'f_benchmark_combo',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const sets = [
-          { fp: 'book', target: '수학책 세로 길이', items: '딱풀(약 10 cm) 2번과 지우개(약 5 cm) 1번', sumExpr: '10 + 10 + 5', ans: 25 },
-          { fp: 'pencilcase', target: '긴 필통 길이', items: '딱풀(약 10 cm) 1번과 지우개(약 5 cm) 2번', sumExpr: '10 + 5 + 5', ans: 20 },
-          { fp: 'notebook', target: '공책 가로 길이', items: '딱풀(약 10 cm) 1번, 지우개(약 5 cm) 1번, 손톱 폭(약 1 cm) 3번', sumExpr: '10 + 5 + 3', ans: 18 },
-          { fp: 'sketch', target: '스케치북 가로 길이', items: '딱풀(약 10 cm) 3번과 지우개(약 5 cm) 1번', sumExpr: '10 + 10 + 10 + 5', ans: 35 },
-          { fp: 'tray', target: '쟁반 가로 길이', items: '딱풀(약 10 cm) 2번과 손톱 폭(약 1 cm) 4번', sumExpr: '10 + 10 + 4', ans: 24 }
-        ];
-        const sc = rng.pick(sets);
-        return {
-          fp: 'u21_4_bce_' + sc.fp,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l6',
-          sourceTag: '교과서 원리 · 기준 조합 어림',
-          prompt: '<b>' + sc.target + '</b>를 어림했더니 <b>' + sc.items + '</b>을 이어 놓은 길이와 비슷했습니다. ' + sc.target + '는 <b>약 몇 cm</b>인가요?',
-          visual: {
-            type: 'clue-box',
-            title: '기준 길이로 어림하기',
-            clues: [
-              '기준: 손톱 폭 약 1 cm / 지우개 약 5 cm / 딱풀 약 10 cm',
-              '잰 결과: <b>' + sc.items + '</b>'
-            ]
-          },
-          inputType: 'keypad',
-          answerUnit: 'cm',
-          answer: String(sc.ans),
-          answerDisplay: '약 ' + sc.ans + ' cm',
-          hints: [
-            '각 기준 물건의 길이를 모두 덧셈으로 합쳐 보세요.',
-            sc.sumExpr + ' = ' + sc.ans + '이므로 약 ' + sc.ans + ' cm예요.'
-          ],
-          explanation: sc.sumExpr + ' = ' + sc.ans + '이므로 ' + sc.target + '는 약 ' + sc.ans + ' cm입니다.',
-          parentTip: '교과서 110~111쪽처럼 1 cm·5 cm·10 cm 기준을 조합해 어림하는 실전 원리 문항입니다.'
-        };
-      }
-    },
-
-    /* ======================== LV.4 ★심화 (9종) ======================== */
-    {
-      id: 'u21_4_lv4_sparse_ruler_marks',
-      lessonIds: ['2-1-u4-l4', '2-1-u4-l7'],
-      level: 4,
-      family: 'f_sparse_ruler',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const sets = [
-          { marks: [2, 5, 9], valid: [3, 4, 7], invalid: [2, 5, 6, 8] },
-          { marks: [1, 4, 10], valid: [3, 6, 9], invalid: [2, 4, 5, 7] },
-          { marks: [2, 7, 11], valid: [4, 5, 9], invalid: [2, 3, 6, 8] },
-          { marks: [1, 3, 8], valid: [2, 5, 7], invalid: [3, 4, 6, 8] },
-          { marks: [3, 6, 11], valid: [3, 5, 8], invalid: [2, 4, 6, 7] }
-        ];
-        const s = rng.pick(sets);
-        const askImpossible = rng.bool();
-        let ansNum, wrongNums;
-        if (askImpossible) {
-          ansNum = rng.pick(s.invalid);
-          wrongNums = s.valid.slice();
-        } else {
-          ansNum = rng.pick(s.valid);
-          wrongNums = rng.shuffle(s.invalid.slice()).slice(0, 3);
-        }
-        const choices = rng.shuffle([ansNum].concat(wrongNums)).map(function (v) { return v + ' cm'; });
-        return {
-          fp: 'u21_4_spr_' + s.marks.join('-') + '_' + (askImpossible ? 'no' : 'ok') + '_' + ansNum,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
-          sourceTag: '★심화 · 낡은 자 추론',
-          prompt: '눈금이 <b>' + s.marks.join(', ') + '</b>만 남은 낡은 자가 있습니다. 이 자로 <b>한 번에 잴 수 ' + (askImpossible ? '없는' : '있는') + '</b> 길이를 고르세요.',
-          visual: {
-            type: 'ruler-error',
-            mode: 'sparse',
-            minVal: 0,
-            maxVal: 12,
-            marks: s.marks,
-            caption: '남아 있는 눈금: ' + s.marks.join(', ')
-          },
-          inputType: 'choice',
-          choices: choices,
-          answer: ansNum + ' cm',
-          answerDisplay: ansNum + ' cm',
-          hints: [
-            '두 눈금을 골라 큰 눈금에서 작은 눈금을 빼면 한 번에 잴 수 있는 길이가 나와요.',
-            '잴 수 있는 길이는 ' + s.valid.join(' cm, ') + ' cm의 3가지예요.'
-          ],
-          explanation: '두 눈금의 차로 한 번에 잴 수 있는 길이는 ' + s.valid.join(' cm, ') + ' cm입니다. 따라서 ' + (askImpossible ? (ansNum + ' cm는 한 번에 잴 수 없습니다.') : (ansNum + ' cm를 한 번에 잴 수 있습니다.')),
-          parentTip: '남은 눈금 3개에서 두 개씩 짝지어 뺄셈하는 시중 심화서 대표 사고력 유형입니다.'
-        };
-      }
-    },
-    {
-      id: 'u21_4_lv4_folded_string',
-      lessonIds: ['2-1-u4-l4', '2-1-u4-l7'],
-      level: 4,
-      family: 'f_fold_equalize',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const start = rng.int(1, 4);
-        const halfLen = rng.int(4, 7);
-        const end = start + halfLen;
-        const total = halfLen + halfLen;
-        return {
-          fp: 'u21_4_fold_' + start + '_' + end,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l7',
-          sourceTag: '★심화 · 반으로 접은 끈',
-          prompt: '긴 끈을 똑같이 <b>반으로 접어</b> 자로 재었더니 그림과 같았습니다. 이 끈을 똑바로 폈을 때 원래 길이는 몇 cm인가요?',
-          visual: {
-            type: 'string-compare',
-            mode: 'folded-ruler',
-            minVal: 0,
-            maxVal: 12,
-            startVal: start,
-            endVal: end,
-            objLabel: '반으로 접은 끈'
-          },
-          inputType: 'keypad',
-          answerUnit: 'cm',
-          answer: String(total),
-          answerDisplay: total + ' cm',
-          hints: [
-            '먼저 반으로 접힌 길이를 구해요: ' + end + ' − ' + start + ' = ' + halfLen + ' cm예요.',
-            '끈을 펴면 접힌 길이가 두 번 있으므로 ' + halfLen + ' + ' + halfLen + ' = ' + total + ' cm예요.'
-          ],
-          explanation: '반으로 접힌 길이는 ' + end + ' − ' + start + ' = ' + halfLen + ' cm이므로 폈을 때 원래 길이는 ' + halfLen + ' + ' + halfLen + ' = ' + total + ' cm입니다.',
-          parentTip: '비0 눈금 뺄셈과 반으로 접은 끈의 2배 관계를 함께 추론하는 심화 문항입니다.'
-        };
-      }
-    },
-    {
-      id: 'u21_4_lv4_equalize_two_ribbons',
-      lessonIds: ['2-1-u4-l7'],
-      level: 4,
-      family: 'f_fold_equalize',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const shortLen = rng.int(12, 22);
-        const moveLen = rng.int(3, 8);
-        const diff = moveLen + moveLen;
-        const longLen = shortLen + diff;
-        const targetLen = shortLen + moveLen;
-        return {
-          fp: 'u21_4_eqr_' + longLen + '_' + shortLen,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l7',
-          sourceTag: '★심화 · 길이 같게 옮기기',
-          prompt: '빨간 리본은 <b>' + longLen + ' cm</b>, 파란 리본은 <b>' + shortLen + ' cm</b>입니다. 빨간 리본에서 몇 cm를 잘라 파란 리본에 이어 붙이면 두 리본의 길이가 똑같아질까요?',
-          visual: {
-            type: 'compare-bar',
-            bars: [
-              { label: '빨간 리본', value: longLen, text: longLen + ' cm' },
-              { label: '파란 리본', value: shortLen, text: shortLen + ' cm' }
-            ],
-            diff: { fromIdx: 0, toIdx: 1, label: '차이 ' + diff + ' cm' }
-          },
-          inputType: 'keypad',
-          answerUnit: 'cm',
-          answer: String(moveLen),
-          answerDisplay: moveLen + ' cm (둘 다 ' + targetLen + ' cm)',
-          hints: [
-            '두 리본의 길이 차이인 ' + diff + ' cm를 똑같이 둘로 나누어야 해요.',
-            moveLen + ' + ' + moveLen + ' = ' + diff + '이므로 ' + moveLen + ' cm를 옮기면 둘 다 ' + targetLen + ' cm가 돼요.'
-          ],
-          explanation: '길이 차이 ' + diff + ' cm의 반인 ' + moveLen + ' cm를 잘라 옮기면 빨간 리본(' + longLen + ' − ' + moveLen + ' = ' + targetLen + ' cm)과 파란 리본(' + shortLen + ' + ' + moveLen + ' = ' + targetLen + ' cm)의 길이가 같아집니다.',
-          parentTip: '차이(' + diff + ' cm)를 그대로 옮기면 오히려 반대가 된다는 점을 그림으로 확인시켜 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u21_4_lv4_unit_diff_in_cm',
-      lessonIds: ['2-1-u4-l2', '2-1-u4-l7'],
-      level: 4,
-      family: 'f_unit_chain',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const sets = [
-          { total: 18, cCm: 3, cCnt: 6, eCm: 6, eCnt: 3 },
-          { total: 20, cCm: 4, cCnt: 5, eCm: 5, eCnt: 4 },
-          { total: 24, cCm: 4, cCnt: 6, eCm: 6, eCnt: 4 },
-          { total: 24, cCm: 3, cCnt: 8, eCm: 8, eCnt: 3 },
-          { total: 28, cCm: 4, cCnt: 7, eCm: 7, eCnt: 4 },
-          { total: 30, cCm: 5, cCnt: 6, eCm: 6, eCnt: 5 }
-        ];
-        const s = rng.pick(sets);
-        const diff = s.eCm - s.cCm;
-        return {
-          fp: 'u21_4_udiff_' + s.total + '_' + s.cCm,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l7',
-          sourceTag: '★심화 · 단위 길이 역산',
-          prompt: '도화지의 가로 길이를 재었더니 <b>클립 ' + s.cCnt + '개</b>, <b>지우개 ' + s.eCnt + '개</b>와 같았습니다. 클립 1개가 <b>' + s.cCm + ' cm</b>일 때, 지우개 1개는 클립 1개보다 몇 cm 더 긴가요?',
-          visual: {
-            type: 'clip-measure',
-            mode: 'dual-unit',
-            objLabel: '도화지 가로',
-            topUnitName: '클립',
-            topCount: s.cCnt,
-            bottomUnitName: '지우개',
-            bottomCount: s.eCnt,
-            caption: '클립 1개 = ' + s.cCm + ' cm / 지우개 1개 = ? cm'
-          },
-          inputType: 'keypad',
-          answerUnit: 'cm',
-          answer: String(diff),
-          answerDisplay: diff + ' cm (지우개 ' + s.eCm + ' cm − 클립 ' + s.cCm + ' cm)',
-          hints: [
-            '도화지 전체 길이는 ' + s.cCm + ' cm를 ' + s.cCnt + '번 더한 ' + s.total + ' cm예요.',
-            '지우개 ' + s.eCnt + '개가 ' + s.total + ' cm이므로 지우개 1개는 ' + s.eCm + ' cm예요. 따라서 ' + s.eCm + ' − ' + s.cCm + ' = ' + diff + ' cm!'
-          ],
-          explanation: '도화지 길이는 ' + s.total + ' cm이므로 지우개 1개는 ' + s.eCm + ' cm입니다. 따라서 ' + s.eCm + ' − ' + s.cCm + ' = ' + diff + ' cm 더 깁니다.',
-          parentTip: '전체 길이를 먼저 구한 뒤 다른 단위 1개의 길이를 역산하는 다단계 심화 문항입니다.'
-        };
-      }
-    },
-    {
-      id: 'u21_4_lv4_overlap_three_strips',
-      lessonIds: ['2-1-u4-l7'],
-      level: 4,
-      family: 'f_overlap',
-      layoutWidth: 'full',
-      generate: function (rng, ctx) {
-        const len = rng.int(12, 18);
-        const ov = rng.int(2, 4);
-        const ans = len * 3 - ov * 2;
-        return {
-          fp: 'u21_4_ov3_' + len + '_' + ov,
-          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l7',
-          sourceTag: '★심화 · 3장 겹쳐 잇기',
-          prompt: '길이가 각각 <b>' + len + ' cm</b>인 색테이프 <b>3장</b>을 겹치는 부분이 각각 <b>' + ov + ' cm</b>가 되도록 한 줄로 이어 붙였습니다. 전체 길이는 몇 cm인가요?',
-          visual: {
-            type: 'tape-overlap',
-            mode: 'overlap3',
-            labelEach: len + ' cm',
-            labelOverlap: ov + ' cm',
-            totalLabel: '전체 길이 = ? cm'
-          },
-          inputType: 'keypad',
-          answerUnit: 'cm',
-          answer: String(ans),
-          answerDisplay: ans + ' cm',
-          hints: [
-            '3장을 한 줄로 이으면 겹치는 곳은 3군데가 아니라 2군데(' + (ov * 2) + ' cm)예요.',
-            '(' + len + ' + ' + len + ' + ' + len + ') − (' + ov + ' + ' + ov + ') = ' + ans + ' cm예요.'
-          ],
-          explanation: '3장을 이으면 겹치는 곳이 2군데(' + (ov * 2) + ' cm)이므로 ' + (len * 3) + ' − ' + (ov * 2) + ' = ' + ans + ' cm입니다.',
-          parentTip: '3장을 이을 때 겹치는 자리는 2곳임을 그림으로 꼭 확인해 주세요.'
-        };
-      }
-    }
-    ,
+    /* ======================== LV.4 ★심화 (11종) ======================== */
     {
       id: 'u21_4_lv4_indirect_4strips_infer',
       lessonIds: ['2-1-u4-l1', '2-1-u4-l7'],
@@ -650,13 +421,13 @@
       family: 'f_indirect_order',
       layoutWidth: 'full',
       generate: function (rng, ctx) {
-        const perm = rng.shuffle(['가', '나', '다', '라']); // perm[0] > perm[1] > perm[2] > perm[3]
+        const perm = rng.shuffle(['가', '나', '다', '라']);
         const ask2ndLong = rng.bool();
         const ans = ask2ndLong ? perm[1] : perm[2];
         const clues = rng.shuffle([
-          '<b>' + perm[0] + '</b>는 <b>' + perm[2] + '</b>보다 깁니다.',
-          '<b>' + perm[1] + '</b>는 <b>' + perm[0] + '</b>보다 짧고 <b>' + perm[2] + '</b>보다 깁니다.',
-          '<b>' + perm[3] + '</b>는 <b>' + perm[2] + '</b>보다 짧습니다.'
+          '<b>' + perm[0] + '</b>' + ko.j(perm[0], '은/는') + ' <b>' + perm[2] + '</b>보다 깁니다.',
+          '<b>' + perm[1] + '</b>' + ko.j(perm[1], '은/는') + ' <b>' + perm[0] + '</b>보다 짧고 <b>' + perm[2] + '</b>보다 깁니다.',
+          '<b>' + perm[3] + '</b>' + ko.j(perm[3], '은/는') + ' <b>' + perm[2] + '</b>보다 짧습니다.'
         ]);
         return {
           fp: 'u21_4_4si_' + perm.join('') + '_' + (ask2ndLong ? 'l2' : 's2'),
@@ -670,10 +441,83 @@
           answerDisplay: ans + ' (긴 순: ' + perm.join(' > ') + ')',
           hints: [
             '‘사이에 있다’는 단서(' + perm[0] + ' > ' + perm[1] + ' > ' + perm[2] + ')를 먼저 줄 세워 보세요.',
-            '마지막에 ' + perm[3] + '를 붙이면 긴 순서대로 ' + perm.join(' > ') + '이므로 정답은 ' + ans + '예요.'
+            '마지막에 ' + ko.w(perm[3], '을/를') + ' 붙이면 긴 순서대로 ' + perm.join(' > ') + '이므로 정답은 ' + ans + '예요.'
           ],
           explanation: '긴 순서대로 정리하면 ' + perm.join(' > ') + '이므로 두 번째로 ' + (ask2ndLong ? '긴' : '짧은') + ' 색테이프는 ' + ans + '입니다.',
           parentTip: '4개 대상을 ‘사이 조건’과 함께 간접 비교해 정확한 순위를 찾는 1차시 심화 추론입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_lv4_indirect_ref_chain',
+      lessonIds: ['2-1-u4-l1', '2-1-u4-l7'],
+      level: 4,
+      family: 'f_indirect_ref',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const perm = rng.shuffle(['가', '나', '다', '라']);
+        // perm[0] > 빨간 막대 > perm[1] > 파란 막대 > perm[2] > perm[3]
+        const askLongest = rng.bool();
+        const ans = askLongest ? perm[0] : perm[1];
+        const clues = rng.shuffle([
+          '<b>파란 기준 막대</b>는 <b>빨간 기준 막대</b>보다 짧습니다.',
+          '<b>' + perm[0] + '</b>만 <b>빨간 기준 막대</b>보다 깁니다.',
+          '<b>' + perm[1] + '</b>' + ko.j(perm[1], '은/는') + ' <b>빨간 기준 막대</b>보다 짧고 <b>파란 기준 막대</b>보다 깁니다.',
+          '<b>' + perm[2] + '</b>' + ko.j(perm[2], '과/와') + ' <b>' + perm[3] + '</b>' + ko.j(perm[3], '은/는') + ' 둘 다 <b>파란 기준 막대</b>보다 짧습니다.'
+        ]);
+        return {
+          fp: 'u21_4_irc_' + perm.join('') + '_' + (askLongest ? '1' : '2'),
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l1',
+          sourceTag: '★심화 · 기준 막대 2개 간접 추론',
+          prompt: '빨간 기준 막대와 파란 기준 막대로 네 리본의 길이를 비교했습니다. ' + (askLongest ? '<b>가장 긴 리본</b>' : '<b>두 번째로 긴 리본</b>') + '은 어느 것인가요?',
+          visual: { type: 'clue-box', title: '두 기준 막대 비교 단서', clues: clues },
+          inputType: 'choice',
+          choices: ['가', '나', '다', '라'],
+          answer: ans,
+          answerDisplay: ans,
+          hints: [
+            '빨간 막대 > 파란 막대 순서를 먼저 적고, 각 리본이 어느 구간에 들어가는지 표시해 보세요.',
+            perm[0] + ' > 빨간 막대 > ' + perm[1] + ' > 파란 막대 > (' + perm[2] + ', ' + perm[3] + ') 순서예요!'
+          ],
+          explanation: perm[0] + ' > 빨간 막대 > ' + perm[1] + ' > 파란 막대 > (' + perm[2] + ', ' + perm[3] + ')이므로 정답은 ' + ans + '입니다.',
+          parentTip: '두 개의 기준 막대를 사이에 두고 네 리본의 길이를 간접 비교하는 1차시 심화 추론입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_lv4_pure_unit_chain',
+      lessonIds: ['2-1-u4-l2', '2-1-u4-l7'],
+      level: 4,
+      family: 'f_pure_unit_chain',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const erasersPerObj = rng.int(3, 5);
+        const clipsPerEraser = rng.pick([2, 3]);
+        const ans = erasersPerObj * clipsPerEraser;
+        const objName = rng.pick(['긴 필통', '동화책 세로', '스케치북 짧은 쪽', '리본']);
+        return {
+          fp: 'u21_4_puc_' + clipsPerEraser + '_' + erasersPerObj,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l2',
+          sourceTag: '★심화 · 임의 단위 연쇄 바꾸기',
+          prompt: '단서를 보고 <b>' + objName + '</b>의 길이는 <b>클립</b> 몇 개의 길이와 같은지 구해 보세요.',
+          visual: {
+            type: 'clue-box',
+            title: '단위 길이 관계',
+            clues: [
+              '지우개 1개의 길이는 <b>클립 ' + clipsPerEraser + '개</b>의 길이와 같습니다.',
+              objName + '의 길이는 <b>지우개 ' + erasersPerObj + '개</b>의 길이와 같습니다.'
+            ]
+          },
+          inputType: 'keypad',
+          answerUnit: '개',
+          answer: String(ans),
+          answerDisplay: ans + '개',
+          hints: [
+            '지우개 1개를 클립 ' + clipsPerEraser + '개로 바꾸어 ' + erasersPerObj + '번 더해 보세요.',
+            Array(erasersPerObj).fill(clipsPerEraser).join(' + ') + ' = ' + ans + '개예요.'
+          ],
+          explanation: '지우개 1개 = 클립 ' + clipsPerEraser + '개이므로 지우개 ' + erasersPerObj + '개는 ' + Array(erasersPerObj).fill(clipsPerEraser).join(' + ') + ' = ' + ans + '개와 같습니다.',
+          parentTip: '표준 단위 없이도 지우개와 클립 사이의 길이 관계를 덧셈으로 이어 바꾸는 2차시 심화 문항입니다.'
         };
       }
     },
@@ -739,6 +583,140 @@
       }
     },
     {
+      id: 'u21_4_lv4_unit_diff_in_cm',
+      lessonIds: ['2-1-u4-l3', '2-1-u4-l7'],
+      level: 4,
+      family: 'f_unit_chain',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const sets = [
+          { total: 18, cCm: 3, cCnt: 6, eCm: 6, eCnt: 3 },
+          { total: 20, cCm: 4, cCnt: 5, eCm: 5, eCnt: 4 },
+          { total: 24, cCm: 4, cCnt: 6, eCm: 6, eCnt: 4 },
+          { total: 24, cCm: 3, cCnt: 8, eCm: 8, eCnt: 3 },
+          { total: 28, cCm: 4, cCnt: 7, eCm: 7, eCnt: 4 },
+          { total: 30, cCm: 5, cCnt: 6, eCm: 6, eCnt: 5 }
+        ];
+        const s = rng.pick(sets);
+        const diff = s.eCm - s.cCm;
+        return {
+          fp: 'u21_4_udiff_' + s.total + '_' + s.cCm,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l3',
+          sourceTag: '★심화 · 단위 길이 역산',
+          prompt: '도화지의 가로 길이를 재었더니 <b>클립 ' + s.cCnt + '개</b>, <b>지우개 ' + s.eCnt + '개</b>와 같았습니다. 클립 1개가 <b>' + s.cCm + ' cm</b>일 때, 지우개 1개는 클립 1개보다 몇 cm 더 긴가요?',
+          visual: {
+            type: 'clip-measure',
+            mode: 'dual-unit',
+            objLabel: '도화지 가로',
+            topUnitName: '클립',
+            topCount: s.cCnt,
+            bottomUnitName: '지우개',
+            bottomCount: s.eCnt,
+            caption: '클립 1개 = ' + s.cCm + ' cm / 지우개 1개 = ? cm'
+          },
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(diff),
+          answerDisplay: diff + ' cm (지우개 ' + s.eCm + ' cm − 클립 ' + s.cCm + ' cm)',
+          hints: [
+            '도화지 전체 길이는 ' + s.cCm + ' cm를 ' + s.cCnt + '번 더한 ' + s.total + ' cm예요.',
+            '지우개 ' + s.eCnt + '개가 ' + s.total + ' cm이므로 지우개 1개는 ' + s.eCm + ' cm예요. 따라서 ' + s.eCm + ' − ' + s.cCm + ' = ' + diff + ' cm!'
+          ],
+          explanation: '도화지 길이는 ' + s.total + ' cm이므로 지우개 1개는 ' + s.eCm + ' cm입니다. 따라서 ' + s.eCm + ' − ' + s.cCm + ' = ' + diff + ' cm 더 깁니다.',
+          parentTip: '전체 길이를 먼저 구한 뒤 다른 단위 1개의 길이를 역산하는 다단계 심화 문항입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_lv4_sparse_ruler_marks',
+      lessonIds: ['2-1-u4-l4', '2-1-u4-l7'],
+      level: 4,
+      family: 'f_sparse_ruler',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const sets = [
+          { marks: [2, 5, 9], valid: [3, 4, 7], invalid: [2, 5, 6, 8] },
+          { marks: [1, 4, 10], valid: [3, 6, 9], invalid: [2, 4, 5, 7] },
+          { marks: [2, 7, 11], valid: [4, 5, 9], invalid: [2, 3, 6, 8] },
+          { marks: [1, 3, 8], valid: [2, 5, 7], invalid: [3, 4, 6, 8] },
+          { marks: [3, 6, 11], valid: [3, 5, 8], invalid: [2, 4, 6, 7] }
+        ];
+        const s = rng.pick(sets);
+        const askImpossible = rng.bool();
+        let ansNum, wrongNums;
+        if (askImpossible) {
+          ansNum = rng.pick(s.invalid);
+          wrongNums = s.valid.slice();
+        } else {
+          ansNum = rng.pick(s.valid);
+          wrongNums = rng.shuffle(s.invalid.slice()).slice(0, 3);
+        }
+        const choices = rng.shuffle([ansNum].concat(wrongNums)).map(function (v) { return v + ' cm'; });
+        return {
+          fp: 'u21_4_spr_' + s.marks.join('-') + '_' + (askImpossible ? 'no' : 'ok') + '_' + ansNum,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
+          sourceTag: '★심화 · 낡은 자 추론',
+          prompt: '눈금이 <b>' + s.marks.join(', ') + '</b>만 남은 낡은 자가 있습니다. 이 자로 <b>한 번에 잴 수 ' + (askImpossible ? '없는' : '있는') + '</b> 길이를 고르세요.',
+          visual: {
+            type: 'ruler-error',
+            mode: 'sparse',
+            minVal: 0,
+            maxVal: 12,
+            marks: s.marks,
+            caption: '남아 있는 눈금: ' + s.marks.join(', ')
+          },
+          inputType: 'choice',
+          choices: choices,
+          answer: ansNum + ' cm',
+          answerDisplay: ansNum + ' cm',
+          hints: [
+            '두 눈금을 골라 큰 눈금에서 작은 눈금을 빼면 한 번에 잴 수 있는 길이가 나와요.',
+            '잴 수 있는 길이는 ' + s.valid.join(' cm, ') + ' cm의 3가지예요.'
+          ],
+          explanation: '두 눈금의 차로 한 번에 잴 수 있는 길이는 ' + s.valid.join(' cm, ') + ' cm입니다. 따라서 ' + (askImpossible ? (ansNum + ' cm는 한 번에 잴 수 없습니다.') : (ansNum + ' cm를 한 번에 잴 수 있습니다.')),
+          parentTip: '남은 눈금 3개에서 두 개씩 짝지어 뺄셈하는 시중 심화서 대표 사고력 유형입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_lv4_folded_string',
+      lessonIds: ['2-1-u4-l4', '2-1-u4-l7'],
+      level: 4,
+      family: 'f_fold_equalize',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const start = rng.int(1, 4);
+        const halfLen = rng.int(4, 7);
+        const end = start + halfLen;
+        const total = halfLen + halfLen;
+        return {
+          fp: 'u21_4_fold_' + start + '_' + end,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l4',
+          sourceTag: '★심화 · 반으로 접은 끈',
+          prompt: '긴 끈을 똑같이 <b>반으로 접어</b> 자로 재었더니 그림과 같았습니다. 이 끈을 똑바로 폈을 때 원래 길이는 몇 cm인가요?',
+          visual: {
+            type: 'string-compare',
+            mode: 'folded-ruler',
+            minVal: 0,
+            maxVal: 12,
+            startVal: start,
+            endVal: end,
+            objLabel: '반으로 접은 끈'
+          },
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(total),
+          answerDisplay: total + ' cm',
+          hints: [
+            '먼저 반으로 접힌 길이를 구해요: ' + end + ' − ' + start + ' = ' + halfLen + ' cm예요.',
+            '끈을 펴면 접힌 길이가 두 번 있으므로 ' + halfLen + ' + ' + halfLen + ' = ' + total + ' cm예요.'
+          ],
+          explanation: '반으로 접힌 길이는 ' + end + ' − ' + start + ' = ' + halfLen + ' cm이므로 폈을 때 원래 길이는 ' + halfLen + ' + ' + halfLen + ' = ' + total + ' cm입니다.',
+          parentTip: '비0 눈금 뺄셈과 반으로 접은 끈의 2배 관계를 함께 추론하는 심화 문항입니다.'
+        };
+      }
+    },
+    {
       id: 'u21_4_lv4_approx_pin_range',
       lessonIds: ['2-1-u4-l5', '2-1-u4-l7'],
       level: 4,
@@ -798,11 +776,11 @@
           answer: ans,
           answerDisplay: ans,
           hints: [
-            '눈금 ' + target + '을 기준으로 왼쪽·오른쪽 가운데 눈금 사이에 들어와야 눈금 ' + target + '에 가장 가까워요.',
+            '눈금 ' + ko.w(target, '을/를') + ' 기준으로 왼쪽·오른쪽 가운데 눈금 사이에 들어와야 눈금 ' + target + '에 가장 가까워요.',
             '약 ' + target + ' cm라고 말할 수 ' + (askImpossible ? '없는' : '있는') + ' 위치는 ' + ans + '이에요.'
           ],
           explanation: askImpossible
-            ? (ans + '은 눈금 ' + target + '보다 다른 눈금에 더 가까우므로 약 ' + target + ' cm라고 말할 수 없습니다.')
+            ? (ko.w(ans, '은/는') + ' 눈금 ' + target + '보다 다른 눈금에 더 가까우므로 약 ' + target + ' cm라고 말할 수 없습니다.')
             : (ans + '만 눈금 ' + target + '에 가장 가까우므로 약 ' + target + ' cm라고 말할 수 있습니다.'),
           parentTip: '소수 표기 없이도 자의 가운데 눈금을 기준으로 ‘약 ○ cm’가 되는 범위를 직관적으로 찾는 5차시 심화입니다.'
         };
@@ -818,36 +796,21 @@
         const sets = [
           {
             fp: 't20', target: 20,
-            items: [
-              { name: '클립', cm: 3 },
-              { name: '지우개', cm: 5 },
-              { name: '딱풀', cm: 10 },
-              { name: '크레파스', cm: 9 }
-            ],
+            items: [{ name: '클립', cm: 3 }, { name: '지우개', cm: 5 }, { name: '딱풀', cm: 10 }, { name: '크레파스', cm: 9 }],
             ans: '딱풀 + 크레파스',
             wrongs: ['딱풀 + 지우개', '크레파스 + 지우개', '딱풀 + 클립'],
             sumTxt: '10 + 9 = 19 cm (차이 1 cm)'
           },
           {
             fp: 't25', target: 25,
-            items: [
-              { name: '지우개', cm: 5 },
-              { name: '딱풀', cm: 10 },
-              { name: '칫솔', cm: 16 },
-              { name: '새 연필', cm: 18 }
-            ],
+            items: [{ name: '지우개', cm: 5 }, { name: '딱풀', cm: 10 }, { name: '칫솔', cm: 16 }, { name: '새 연필', cm: 18 }],
             ans: '칫솔 + 딱풀',
             wrongs: ['새 연필 + 지우개', '딱풀 + 지우개', '새 연필 + 딱풀'],
             sumTxt: '16 + 10 = 26 cm (차이 1 cm)'
           },
           {
             fp: 't15', target: 15,
-            items: [
-              { name: '클립', cm: 3 },
-              { name: '지우개', cm: 5 },
-              { name: '딱풀', cm: 10 },
-              { name: '수첩', cm: 13 }
-            ],
+            items: [{ name: '클립', cm: 3 }, { name: '지우개', cm: 5 }, { name: '딱풀', cm: 10 }, { name: '수첩', cm: 13 }],
             ans: '딱풀 + 지우개',
             wrongs: ['수첩 + 클립', '딱풀 + 클립', '수첩 + 지우개'],
             sumTxt: '10 + 5 = 15 cm (딱 맞음)'
@@ -870,10 +833,83 @@
           answerDisplay: sc.ans + ' (' + sc.sumTxt + ')',
           hints: [
             '각 보기 두 물건의 어림 길이를 더한 뒤 ' + sc.target + ' cm와의 차이를 비교해 보세요.',
-            sc.ans + '는 ' + sc.sumTxt + '로 목표 길이에 가장 가까워요.'
+            ko.w(sc.ans, '은/는') + ' ' + sc.sumTxt + '로 목표 길이에 가장 가까워요.'
           ],
           explanation: sc.ans + '의 합이 ' + sc.sumTxt + '이므로 약 ' + sc.target + ' cm에 가장 가깝습니다.',
           parentTip: '교과서 111쪽 어림 대장 놀이(물건을 여러 개 이어 붙여 목표 길이에 가깝게 만들기)의 심화 추론입니다.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_lv4_equalize_two_ribbons',
+      lessonIds: ['2-1-u4-l7'],
+      level: 4,
+      family: 'f_fold_equalize',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const shortLen = rng.int(12, 22);
+        const moveLen = rng.int(3, 8);
+        const diff = moveLen + moveLen;
+        const longLen = shortLen + diff;
+        const targetLen = shortLen + moveLen;
+        return {
+          fp: 'u21_4_eqr_' + longLen + '_' + shortLen,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l7',
+          sourceTag: '★심화 · 길이 같게 옮기기',
+          prompt: '빨간 리본은 <b>' + longLen + ' cm</b>, 파란 리본은 <b>' + shortLen + ' cm</b>입니다. 빨간 리본에서 몇 cm를 잘라 파란 리본에 이어 붙이면 두 리본의 길이가 똑같아질까요?',
+          visual: {
+            type: 'compare-bar',
+            bars: [
+              { label: '빨간 리본', value: longLen, text: longLen + ' cm' },
+              { label: '파란 리본', value: shortLen, text: shortLen + ' cm' }
+            ],
+            diff: { fromIdx: 0, toIdx: 1, label: '차이 ' + diff + ' cm' }
+          },
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(moveLen),
+          answerDisplay: moveLen + ' cm (둘 다 ' + targetLen + ' cm)',
+          hints: [
+            '두 리본의 길이 차이인 ' + diff + ' cm를 똑같이 둘로 나누어야 해요.',
+            moveLen + ' + ' + moveLen + ' = ' + diff + '이므로 ' + moveLen + ' cm를 옮기면 둘 다 ' + targetLen + ' cm가 돼요.'
+          ],
+          explanation: '길이 차이 ' + diff + ' cm의 반인 ' + moveLen + ' cm를 잘라 옮기면 빨간 리본(' + longLen + ' − ' + moveLen + ' = ' + targetLen + ' cm)과 파란 리본(' + shortLen + ' + ' + moveLen + ' = ' + targetLen + ' cm)의 길이가 같아집니다.',
+          parentTip: '차이(' + diff + ' cm)를 그대로 옮기면 오히려 반대가 된다는 점을 그림으로 확인시켜 주세요.'
+        };
+      }
+    },
+    {
+      id: 'u21_4_lv4_overlap_three_strips',
+      lessonIds: ['2-1-u4-l7'],
+      level: 4,
+      family: 'f_overlap',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const len = rng.int(12, 18);
+        const ov = rng.int(2, 4);
+        const ans = len * 3 - ov * 2;
+        return {
+          fp: 'u21_4_ov3_' + len + '_' + ov,
+          lessonId: (ctx && ctx.lessonId) || '2-1-u4-l7',
+          sourceTag: '★심화 · 3장 겹쳐 잇기',
+          prompt: '길이가 각각 <b>' + len + ' cm</b>인 색테이프 <b>3장</b>을 겹치는 부분이 각각 <b>' + ov + ' cm</b>가 되도록 한 줄로 이어 붙였습니다. 전체 길이는 몇 cm인가요?',
+          visual: {
+            type: 'tape-overlap',
+            mode: 'overlap3',
+            labelEach: len + ' cm',
+            labelOverlap: ov + ' cm',
+            totalLabel: '전체 길이 = ? cm'
+          },
+          inputType: 'keypad',
+          answerUnit: 'cm',
+          answer: String(ans),
+          answerDisplay: ans + ' cm',
+          hints: [
+            '3장을 한 줄로 이으면 겹치는 곳은 3군데가 아니라 2군데(' + (ov * 2) + ' cm)예요.',
+            '(' + len + ' + ' + len + ' + ' + len + ') − (' + ov + ' + ' + ov + ') = ' + ans + ' cm예요.'
+          ],
+          explanation: '3장을 이으면 겹치는 곳이 2군데(' + (ov * 2) + ' cm)이므로 ' + (len * 3) + ' − ' + (ov * 2) + ' = ' + ans + ' cm입니다.',
+          parentTip: '3장을 이을 때 겹치는 자리는 2곳임을 그림으로 꼭 확인해 주세요.'
         };
       }
     }
