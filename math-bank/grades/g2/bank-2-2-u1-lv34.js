@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/bank-2-2-u1-lv34.js · 2학년 2학기 1단원 [네 자리 수] 정석 Lv.3~4 (18종)
-   - 구조화 분리 모듈: Lv.3 응용 10종 + Lv.4 ★심화 8종 (7개 전 차시 균형 · Lv.4 패밀리 상한 준수)
+   grades/g2/bank-2-2-u1-lv34.js · 2학년 2학기 1단원 [네 자리 수] 정석 Lv.3~4 (20종)
+   - 구조화 분리 모듈: Lv.3 응용 10종 + Lv.4 ★심화 10종 (7개 전 차시 균형 · Lv.4 패밀리 상한 준수)
    - 선행 금지: 만(10000) 이상, 네 자리 세로 덧셈·뺄셈, 곱셈·나눗셈 기호 절대 금지
    ========================================================= */
 (function (global) {
@@ -147,7 +147,7 @@
       generate: function (rng, ctx) {
         const goalK = rng.pick([3, 4, 5, 6]);
         const goal = goalK * 1000;
-        const ways = goalK - 1; // 1000 모형 1..(goalK-1)개 + 나머지 100 모형 10개씩
+        const ways = goalK - 1;
         const sampleList = [];
         for (let i = 1; i < goalK; i++) {
           sampleList.push('(1000이 ' + i + '개 + 100이 ' + ((goalK - i) * 10) + '개)');
@@ -323,7 +323,7 @@
             inputType: 'keypad',
             answer: String(ans),
             answerDisplay: String(ans),
-            hints: ['처음 두 눈금 ' + vals[0] + '과 ' + vals[1] + '을 보면 한 칸이 ' + step + '이에요.', vals[0] + '에서 ' + step + '씩 ' + targetIdx + '칸 가면 ' + ans + '이에요.'],
+            hints: ['처음 두 눈금 ' + ko.w(vals[0], '과/와') + ' ' + ko.w(vals[1], '을/를') + ' 보면 한 칸이 ' + step + '이에요.', vals[0] + '에서 ' + step + '씩 ' + targetIdx + '칸 가면 ' + ans + '이에요.'],
             explanation: '눈금 한 칸이 ' + step + '이므로 ㉠은 ' + ans + '입니다.',
             parentTip: '눈금 한 칸의 크기부터 찾고 차례대로 수를 적으며 이동하게 해 주세요.'
           };
@@ -434,7 +434,7 @@
       }
     },
 
-    /* ======================== LV.4 ★심화 (8종) ======================== */
+    /* ======================== LV.4 ★심화 (10종) ======================== */
     {
       id: 'u22_1_lv4_reverse_to_1000',
       lessonIds: ['2-2-u1-l1', '2-2-u1-l7'],
@@ -559,6 +559,56 @@
       }
     },
     {
+      id: 'u22_1_lv4_budget_3items_th',
+      lessonIds: ['2-2-u1-l2', '2-2-u1-l7'],
+      level: 4,
+      family: 'f_budget_th',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const cases = [
+          {
+            target: 8000,
+            items: [
+              { name: '필통', icon: 'pencil', price: '4000원' },
+              { name: '색연필', icon: 'crayon', price: '3000원' },
+              { name: '공책', icon: 'book', price: '2000원' },
+              { name: '지우개', icon: 'eraser', price: '1000원' }
+            ],
+            ans: '필통 + 색연필 + 지우개',
+            wrongs: ['필통 + 색연필 + 공책', '색연필 + 공책 + 지우개', '필통 + 공책 + 지우개'],
+            sumTxt: '4000 + 3000 + 1000 = 8000'
+          },
+          {
+            target: 9000,
+            items: [
+              { name: '축구공', icon: 'ball', price: '5000원' },
+              { name: '색연필', icon: 'crayon', price: '3000원' },
+              { name: '공책', icon: 'book', price: '2000원' },
+              { name: '지우개', icon: 'eraser', price: '1000원' }
+            ],
+            ans: '축구공 + 색연필 + 지우개',
+            wrongs: ['축구공 + 색연필 + 공책', '축구공 + 공책 + 지우개', '색연필 + 공책 + 지우개'],
+            sumTxt: '5000 + 3000 + 1000 = 9000'
+          }
+        ];
+        const sc = rng.pick(cases);
+        return {
+          fp: 'u22_1_b3t_' + sc.target,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u1-l2',
+          sourceTag: '★심화 · 익힘 9쪽 몇천 원 3개 조합',
+          prompt: '<b>' + sc.target + '원</b>으로 서로 다른 물건 <b>3개</b>를 남김없이 딱 맞게 살 수 있는 조합을 고르세요.',
+          visual: { type: 'shop-menu', title: '학용품 가격표', items: sc.items },
+          inputType: 'choice',
+          choices: rng.shuffle([sc.ans].concat(sc.wrongs)),
+          answer: sc.ans,
+          answerDisplay: sc.ans + ' (' + sc.target + '원)',
+          hints: ['천의 자리 숫자 3개를 더해 ' + (sc.target / 1000) + '이 되는 조합을 찾아요!', sc.sumTxt + '원이에요.'],
+          explanation: sc.ans + '의 합이 ' + sc.sumTxt + '원으로 딱 맞습니다.',
+          parentTip: '익힘 9쪽 3번을 3개 조합으로 확장한 2차시(몇천) 전용 심화 문항입니다.'
+        };
+      }
+    },
+    {
       id: 'u22_1_lv4_coin_double_regroup',
       lessonIds: ['2-2-u1-l3', '2-2-u1-l7'],
       level: 4,
@@ -590,6 +640,44 @@
           ],
           explanation: '작은 단위부터 10개씩 윗단위로 받아올리면 1000원 ' + (b1000 + 1) + '장, 100원 ' + (c100 + 1 - 10) + '개, 10원 ' + (c10 - 10) + '개로 모두 ' + total + '원입니다.',
           parentTip: '10원→100원→1000원으로 두 번 연속 묶어 올리는 자릿값 심화 문제입니다.'
+        };
+      }
+    },
+    {
+      id: 'u22_1_lv4_zero2_read_infer',
+      lessonIds: ['2-2-u1-l3', '2-2-u1-l7'],
+      level: 4,
+      family: 'f_read_clue_4d',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const th = rng.int(2, 8);
+        const o = rng.int(2, 9);
+        const num = th * 1000 + o;
+        const dko = ['', '일', '이', '삼', '사', '오', '육', '칠', '팔', '구'];
+        const word = dko[th] + '천' + dko[o];
+        return {
+          fp: 'u22_1_z2ri_' + num,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u1-l3',
+          sourceTag: '★심화 · 0 두 개 읽기 규칙 추론',
+          prompt: '세 가지 단서를 모두 만족하는 <b>네 자리 수</b>를 숫자로 써 보세요.',
+          visual: {
+            type: 'clue-box',
+            title: '읽기 단서로 네 자리 수 찾기',
+            clues: [
+              '1000 모형이 <b>' + th + '개</b>, 1 모형이 <b>' + o + '개</b> 있습니다.',
+              '네 자리 수이지만 <b>0이 2개</b> 들어 있습니다.',
+              '소리로 읽으면 세 글자 <b>‘' + word + '’</b>으로 읽힙니다.'
+            ]
+          },
+          inputType: 'keypad',
+          answer: String(num),
+          answerDisplay: num + ' (' + word + ')',
+          hints: [
+            '1000이 ' + th + '개, 1이 ' + o + '개이고 0이 2개이므로 백의 자리와 십의 자리가 모두 0이에요!',
+            '따라서 네 자리 수는 ' + num + '이에요.'
+          ],
+          explanation: '천의 자리 ' + th + ', 백·십의 자리 0, 일의 자리 ' + o + '이므로 ' + num + '(' + word + ')입니다.',
+          parentTip: '‘백’과 ‘십’이 소리 나지 않을 때 0을 두 번 써야 네 자리 수가 됨을 추론하는 3차시 심화 문항입니다.'
         };
       }
     },
@@ -692,8 +780,8 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            askMin ? '0은 천의 자리에 올 수 없어요! 0 다음으로 작은 ' + nz[0] + '을 천의 자리에 놓아요.' : '큰 숫자부터 천·백·십·일의 자리에 차례로 놓아요.',
-            askMin ? ('백의 자리에 0, 이어서 ' + nz[1] + ', ' + nz[2] + '을 놓으면 ' + ans + '이에요.') : ('정답은 ' + ans + '이에요.')
+            askMin ? '0은 천의 자리에 올 수 없어요! 0 다음으로 작은 ' + ko.w(nz[0], '을/를') + ' 천의 자리에 놓아요.' : '큰 숫자부터 천·백·십·일의 자리에 차례로 놓아요.',
+            askMin ? ('백의 자리에 0, 이어서 ' + nz[1] + ', ' + ko.w(nz[2], '을/를') + ' 놓으면 ' + ans + '이에요.') : ('정답은 ' + ans + '이에요.')
           ],
           explanation: askMin
             ? ('0은 천의 자리에 올 수 없으므로 ' + nz[0] + ', 0, ' + nz[1] + ', ' + nz[2] + ' 순서로 놓아 ' + ans + '입니다.')
@@ -744,7 +832,7 @@
           answerDisplay: '㉠ ' + ansArr[0] + ', ㉡ ' + ansArr[1] + ', ㉢ ' + ansArr[2],
           hints: [
             '가장 큰 기준 수(' + L1 + ')보다 큰 카드는 ' + cBig + ' 딱 하나뿐이에요. 이 자리부터 확정하세요.',
-            '남은 카드 ' + cMid + ', ' + cSmall + '을 차례로 넣으면 ㉠=' + ansArr[0] + ', ㉡=' + ansArr[1] + ', ㉢=' + ansArr[2] + '이에요.'
+            '남은 카드 ' + cMid + ', ' + ko.w(cSmall, '을/를') + ' 차례로 넣으면 ㉠=' + ansArr[0] + ', ㉡=' + ansArr[1] + ', ㉢=' + ansArr[2] + '이에요.'
           ],
           explanation: L1 + '보다 큰 카드는 ' + cBig + '뿐이고, 남은 카드 중 ' + L2 + '보다 큰 카드는 ' + cMid + ', 마지막 ' + L3 + '보다 큰 카드는 ' + cSmall + '입니다.',
           parentTip: '조건이 가장 까다로운(후보가 하나뿐인) 부등식부터 확정하는 논리 추론 심화 문항입니다.'

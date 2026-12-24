@@ -1,5 +1,5 @@
 /* =========================================================
-   grades/g2/bank-2-2-u1.js · 2학년 2학기 1단원 [네 자리 수] 정석 Lv.1~2 (26종)
+   grades/g2/bank-2-2-u1.js · 2학년 2학기 1단원 [네 자리 수] 정석 Lv.1~2 (27종)
    - 2022 개정 2-2 교과서(12~31쪽) & 수학익힘(5~18쪽) 7개 전 차시 원형 구성
    - 구조화 분리: 정석 Lv.3~4는 bank-2-2-u1-lv34.js, 변형·오개념·PDF전용은 variants/2-2-u1-*.js
    - 선행 금지: 10000(만) 이상, 네 자리 세로 덧셈·뺄셈, 곱셈·나눗셈 기호 절대 금지
@@ -54,10 +54,10 @@
   }
 
   const templates = [
-    /* ======================== LV.1 기본·개념 (10종) ======================== */
+    /* ======================== LV.1 기본·개념 (11종) ======================== */
     {
       id: 'u22_1_lv1_make1000_models',
-      lessonIds: ['2-2-u1-l1'],
+      lessonIds: ['2-2-u1-l1', '2-2-u1-l7'],
       level: 1,
       family: 'f_make_1000',
       drillEligible: true,
@@ -174,7 +174,7 @@
             choices: uniqueChoices(rng, word, [read4D((k === 9 ? 8 : k + 1) * 1000), read4D(k * 100), read4D(k * 1000 + 100)]),
             answer: word,
             answerDisplay: word + ' (' + val + ')',
-            hints: ['1000이 ' + k + '개이면 ' + val + '이에요.', val + '은 ‘' + word + '’이라고 읽어요.'],
+            hints: ['1000이 ' + k + '개이면 ' + val + '이에요.', ko.w(val, '은/는') + ' ‘' + word + '’이라고 읽어요.'],
             explanation: '1000이 ' + k + '개인 수는 ' + val + '이고 ‘' + word + '’이라고 읽습니다.',
             parentTip: '몇천을 읽고 뒤에 0이 3개 붙는 표기까지 함께 연결해 주세요.'
           };
@@ -206,7 +206,7 @@
           answer: String(k),
           answerDisplay: k + '개',
           hints: [val + '의 천의 자리 숫자를 살펴보세요.', '1000이 ' + k + '개인 수예요.'],
-          explanation: val + '은 1000이 ' + k + '개인 수입니다.',
+          explanation: ko.w(val, '은/는') + ' 1000이 ' + k + '개인 수입니다.',
           parentTip: '천의 자리 숫자가 곧 1000 모형의 개수임을 바로 연결해 주세요.'
         };
       }
@@ -307,7 +307,7 @@
     },
     {
       id: 'u22_1_lv1_place_digit',
-      lessonIds: ['2-2-u1-l4'],
+      lessonIds: ['2-2-u1-l4', '2-2-u1-l7'],
       level: 1,
       family: 'f_place_digit',
       drillEligible: true,
@@ -366,7 +366,7 @@
     },
     {
       id: 'u22_1_lv1_skip_basic_4d',
-      lessonIds: ['2-2-u1-l5'],
+      lessonIds: ['2-2-u1-l5', '2-2-u1-l7'],
       level: 1,
       family: 'f_skip_basic_4d',
       drillEligible: true,
@@ -418,8 +418,46 @@
       }
     },
     {
+      id: 'u22_1_lv1_skip_which_place',
+      lessonIds: ['2-2-u1-l5'],
+      level: 1,
+      family: 'f_skip_basic_4d',
+      layoutWidth: 'half',
+      generate: function (rng, ctx) {
+        const cases = [
+          { step: 1000, place: '천의 자리' },
+          { step: 100, place: '백의 자리' },
+          { step: 10, place: '십의 자리' },
+          { step: 1, place: '일의 자리' }
+        ];
+        const sc = rng.pick(cases);
+        const start = makeNum(rng.int(2, 5), rng.int(2, 5), rng.int(2, 5), rng.int(2, 5));
+        const nextVal = start + sc.step;
+        return {
+          fp: 'u22_1_swp_' + start + '_' + sc.step,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u1-l5',
+          sourceTag: '★개념 특화 · 교과서 25쪽 변하는 자리 찾기',
+          prompt: '<b>' + start + '</b>에서 <b>' + sc.step + '씩</b> 뛰어 셀 때, <b>1씩 커지는 자리</b>는 어느 자리인가요?',
+          visual: {
+            type: 'place-table',
+            rows: [
+              { digits: String(start).split('') },
+              { digits: String(nextVal).split('') }
+            ]
+          },
+          inputType: 'choice',
+          choices: uniqueChoices(rng, sc.place, ['천의 자리', '백의 자리', '십의 자리', '일의 자리']),
+          answer: sc.place,
+          answerDisplay: sc.place,
+          hints: [ko.w(start, '과/와') + ' ' + ko.w(nextVal, '을/를') + ' 자릿값 표에서 위아래로 비교해 보세요!'],
+          explanation: sc.step + '씩 뛰어 세면 ' + sc.place + ' 숫자가 1씩 커집니다.',
+          parentTip: '교과서 24~25쪽 도입 원리입니다. 뛰어 세는 단위와 변하는 자릿수의 1:1 대응을 익혀 주세요.'
+        };
+      }
+    },
+    {
       id: 'u22_1_lv1_compare_basic_4d',
-      lessonIds: ['2-2-u1-l6'],
+      lessonIds: ['2-2-u1-l6', '2-2-u1-l7'],
       level: 1,
       family: 'f_compare_4d',
       drillEligible: true,
@@ -671,14 +709,14 @@
             targetVal: sc.target,
             pinLabel: '▼',
             labels: [0, sc.a, sc.b, 9000],
-            caption: sc.a + '과 ' + sc.b + ' 중 어디에 더 가까울까요?'
+            caption: ko.w(sc.a, '과/와') + ' ' + sc.b + ' 중 어디에 더 가까울까요?'
           },
           inputType: 'choice',
           choices: uniqueChoices(rng, sc.ans, [wrongOther, String(Math.max(1000, sc.a - 1000)), String(Math.min(9000, sc.b + 1000))]),
           answer: sc.ans,
           answerDisplay: sc.ans,
-          hints: ['빨간 점이 ' + sc.a + '과 ' + sc.b + '의 가운데 눈금보다 어느 쪽에 있는지 살펴보세요.', sc.ans + ' 눈금에 더 가까워요.'],
-          explanation: '색칠한 막대의 끝이 ' + sc.a + '과 ' + sc.b + ' 중 ' + sc.ans + '에 더 가까우므로 정답은 ' + sc.ans + '입니다.',
+          hints: ['빨간 점이 ' + ko.w(sc.a, '과/와') + ' ' + sc.b + '의 가운데 눈금보다 어느 쪽에 있는지 살펴보세요.', sc.ans + ' 눈금에 더 가까워요.'],
+          explanation: '색칠한 막대의 끝이 ' + ko.w(sc.a, '과/와') + ' ' + sc.b + ' 중 ' + sc.ans + '에 더 가까우므로 정답은 ' + sc.ans + '입니다.',
           parentTip: '수직선 위 위치로 몇천의 크기 양감을 기르는 원리 문항입니다.'
         };
       }
@@ -727,7 +765,7 @@
           choices: uniqueChoices(rng, word, [wrong1, wrong2, wrong3, read4D(makeNum(th, h, t, o === 9 ? 8 : o + 1))]),
           answer: word,
           answerDisplay: word,
-          hints: ['천의 자리부터 읽고, 0이 있는 자리는 읽지 않아요.', num + '은 ‘' + word + '’이라고 읽어요.'],
+          hints: ['천의 자리부터 읽고, 0이 있는 자리는 읽지 않아요.', ko.w(num, '은/는') + ' ‘' + word + '’이라고 읽어요.'],
           explanation: num + ko.j(num, '은/는') + ' ‘' + word + '’이라고 읽습니다.',
           parentTip: '0이 있는 자리는 소리 내어 읽지 않는 규칙을 확인해 주세요.'
         };
@@ -771,7 +809,7 @@
           answer: String(ans),
           answerDisplay: ans + ' (' + read4D(ans) + ')',
           hints: ['‘' + startWord + '’으로 시작하려면 천의 자리가 ' + th + ', ‘' + endWord + '’로 끝나려면 일의 자리가 ' + o + '예요.', '정답은 ' + ans + '이에요.'],
-          explanation: read4D(ans) + '은 ‘' + startWord + '’으로 시작하고 ‘' + endWord + '’' + ko.j(endWord, '으로/로') + ' 끝나는 ' + ans + '입니다.',
+          explanation: ko.w(read4D(ans), '은/는') + ' ‘' + startWord + '’으로 시작하고 ‘' + endWord + '’' + ko.j(endWord, '으로/로') + ' 끝나는 ' + ans + '입니다.',
           parentTip: '익힘 11쪽 3번 원형입니다. 소리로 읽은 앞말·끝말을 천의 자리·일의 자리와 연결해 보세요.'
         };
       }
@@ -803,7 +841,7 @@
           inputType: 'keypad',
           answer: String(val),
           answerDisplay: String(val),
-          hints: [target + '은 ' + places[pIdx] + ' 숫자예요.', places[pIdx] + '의 ' + target + '은 ' + val + '을 나타내요.'],
+          hints: [ko.w(target, '은/는') + ' ' + places[pIdx] + ' 숫자예요.', places[pIdx] + '의 ' + ko.w(target, '은/는') + ' ' + ko.w(val, '을/를') + ' 나타내요.'],
           explanation: num + '에서 ' + target + ko.j(target, '은/는') + ' ' + places[pIdx] + ' 숫자이므로 ' + val + ko.j(val, '을/를') + ' 나타냅니다.',
           parentTip: '‘자리의 숫자’와 ‘실제로 나타내는 값’의 차이를 확실히 익혀 주세요.'
         };
@@ -836,7 +874,7 @@
           ],
           answer: [String(h * 100), String(t * 10), String(o)],
           answerDisplay: (h * 100) + ', ' + (t * 10) + ', ' + o,
-          hints: ['0이 있는 자리는 나타내는 값도 0이에요.', '백=' + (h * 100) + ', 십=' + (t * 10) + ', 일=' + o + '을 차례로 적어 보세요.'],
+          hints: ['0이 있는 자리는 나타내는 값도 0이에요.', '백=' + (h * 100) + ', 십=' + (t * 10) + ', 일=' + ko.w(o, '을/를') + ' 차례로 적어 보세요.'],
           explanation: num + ' = ' + (th * 1000) + ' + ' + (h * 100) + ' + ' + (t * 10) + ' + ' + o + '입니다.',
           parentTip: '익힘 13쪽 4번 원형입니다. 0이 들어 있는 자리 값도 0으로 정확히 적게 해 주세요.'
         };
@@ -867,7 +905,7 @@
           answer: [String(d * 1000), String(d * 100), String(d * 10), String(d)],
           answerDisplay: (d * 1000) + ', ' + (d * 100) + ', ' + (d * 10) + ', ' + d,
           hints: ['같은 숫자 ' + d + '라도 놓인 자리에 따라 나타내는 크기가 10배씩 달라져요.', (d * 1000) + ', ' + (d * 100) + ', ' + (d * 10) + ', ' + d + '예요.'],
-          explanation: num + '에서 숫자 ' + d + '는 자리별로 각각 ' + (d * 1000) + ', ' + (d * 100) + ', ' + (d * 10) + ', ' + d + '을 나타냅니다.',
+          explanation: num + '에서 숫자 ' + ko.w(d, '은/는') + ' 자리별로 각각 ' + (d * 1000) + ', ' + (d * 100) + ', ' + (d * 10) + ', ' + ko.w(d, '을/를') + ' 나타냅니다.',
           parentTip: '익힘 12쪽 2번(2222) 원리입니다. 자리가 왼쪽으로 한 칸 갈수록 0이 하나씩 붙어 10배 커짐을 확인해 주세요.'
         };
       }
@@ -909,8 +947,8 @@
           answer: hits.join(' '),
           acceptAnswers: makePermAccepts(hits, ' '),
           answerDisplay: hits.join(', '),
-          hints: ['한글로 쓰인 수를 먼저 네 자리 숫자로 바꾸어 적어 보세요.', placeName + '가 0인 수는 ' + hits.join(', ') + ' 두 개예요.'],
-          explanation: items.map(function (it, i) { return labels[i] + '(' + it.val + ')'; }).join(', ') + ' 중 ' + placeName + '가 0인 수는 ' + hits.join(', ') + '입니다.',
+          hints: ['한글로 쓰인 수를 먼저 네 자리 숫자로 바꾸어 적어 보세요.', ko.w(placeName, '이/가') + ' 0인 수는 ' + hits.join(', ') + ' 두 개예요.'],
+          explanation: items.map(function (it, i) { return labels[i] + '(' + it.val + ')'; }).join(', ') + ' 중 ' + ko.w(placeName, '이/가') + ' 0인 수는 ' + hits.join(', ') + '입니다.',
           parentTip: '익힘 13쪽 3번 원형입니다. 한글 읽기를 숫자로 바꾼 뒤 0의 위치를 찾게 해 주세요.'
         };
       }
@@ -1000,8 +1038,8 @@
       generate: function (rng, ctx) {
         const start = rng.pick([9971, 8971, 7971]);
         const rows = [];
-        const b1Val = start + 9;  // e.g., 9980
-        const b2Val = start + 28; // e.g., 9999 (never 10000!)
+        const b1Val = start + 9;
+        const b2Val = start + 28;
         for (let r = 0; r < 3; r++) {
           const row = [];
           for (let c = 0; c < 10; c++) {

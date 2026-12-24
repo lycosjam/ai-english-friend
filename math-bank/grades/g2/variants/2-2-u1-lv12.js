@@ -1,6 +1,6 @@
 /* =========================================================
-   grades/g2/variants/2-2-u1-lv12.js · 2학년 2학기 1단원 [네 자리 수] 변형·오개념·PDF전용 Lv.1~2 (12종)
-   - 공용 9종(인과형 오개념 7종 포함) + PDF전용(paperOnly) 3종 (1000 짝꿍 선 잇기 · 몇천 색칠 · 4자리 모형 그리기)
+   grades/g2/variants/2-2-u1-lv12.js · 2학년 2학기 1단원 [네 자리 수] 변형·오개념·PDF전용 Lv.1~2 (14종)
+   - 공용 11종(인과형 오개념 9종 포함) + PDF전용(paperOnly) 3종 (1000 짝꿍 선 잇기 · 몇천 색칠 · 4자리 모형 그리기)
    - 단순 계산 회귀 가짜 오개념 제거 → 실제 개념·원인 진단형으로 교체
    - 선행 금지: 만(10000) 이상, 네 자리 세로 덧셈·뺄셈, 곱셈·나눗셈 기호 절대 금지
    ========================================================= */
@@ -55,7 +55,7 @@
     },
     {
       id: 'u22_1_v1_repr_bill_to_b10',
-      lessonIds: ['2-2-u1-l3', '2-2-u1-l6'],
+      lessonIds: ['2-2-u1-l6', '2-2-u1-l7'],
       level: 1,
       family: 'f_compare_repr_4d',
       patternType: 'repr-switch',
@@ -70,7 +70,7 @@
         const ans = askBig ? (v1 > v2 ? '가' : '나') : (v1 < v2 ? '가' : '나');
         return {
           fp: 'u22_1_v1_bb_' + v1 + '_' + v2 + '_' + (askBig ? 'b' : 's'),
-          lessonId: (ctx && ctx.lessonId) || '2-2-u1-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u1-l6',
           prompt: '가(수 모형)와 나(돈)가 나타내는 수 중에서 더 <b>' + (askBig ? '큰' : '작은') + '</b> 쪽은 어느 쪽인가요?',
           visual: {
             type: 'composite-pair',
@@ -85,7 +85,7 @@
           choices: H.buildConceptChoices(rng, ans, ['가', '나', '두 수가 같다', '알 수 없다']),
           answer: ans,
           answerDisplay: ans + ' (가 ' + v1 + ' / 나 ' + v2 + ')',
-          hints: ['가는 ' + v1 + ', 나는 ' + v2 + '을 나타내요.', '천의 자리부터 차례로 비교하면 더 ' + (askBig ? '큰' : '작은') + ' 쪽은 ' + ans + '예요.'],
+          hints: ['가는 ' + v1 + ', 나는 ' + ko.w(v2, '을/를') + ' 나타내요.', '천의 자리부터 차례로 비교하면 더 ' + (askBig ? '큰' : '작은') + ' 쪽은 ' + ans + '예요.'],
           explanation: '가는 ' + v1 + ', 나는 ' + v2 + '이므로 더 ' + (askBig ? '큰' : '작은') + ' 쪽은 ' + ans + '입니다.',
           parentTip: '수 모형과 지폐·동전을 각각 네 자리 수로 바꾼 뒤 천의 자리부터 비교하게 해 주세요.'
         };
@@ -118,8 +118,8 @@
           ]),
           answer: ans,
           answerDisplay: ans,
-          hints: ['수의 크기를 비교할 때는 자리 수부터 먼저 비교해야 해요.', n4 + '는 네 자리 수이고 ' + n3 + '은 세 자리 수이므로 ' + n4 + '가 더 커요.'],
-          explanation: '자리 수가 더 많은 네 자리 수 ' + n4 + '가 세 자리 수 ' + n3 + '보다 큽니다.',
+          hints: ['수의 크기를 비교할 때는 자리 수부터 먼저 비교해야 해요.', ko.w(n4, '은/는') + ' 네 자리 수이고 ' + ko.w(n3, '은/는') + ' 세 자리 수이므로 ' + ko.w(n4, '이/가') + ' 더 커요.'],
+          explanation: '자리 수가 더 많은 네 자리 수 ' + ko.w(n4, '이/가') + ' 세 자리 수 ' + n3 + '보다 큽니다.',
           parentTip: '987 vs 1024처럼 맨 앞 숫자만 보고 틀리는 오개념을 ‘자리 수 먼저!’ 원칙으로 교정해 주세요.'
         };
       }
@@ -174,7 +174,43 @@
       }
     },
 
-    /* ==================== Lv.2 변형·오개념·PDF전용 (8종) ==================== */
+    /* ==================== Lv.2 변형·오개념·PDF전용 (10종) ==================== */
+    {
+      id: 'u22_1_v2_misc_100s_to_th_why',
+      lessonIds: ['2-2-u1-l2'],
+      level: 2,
+      family: 'f_hundreds_equiv',
+      misconception: true,
+      misconceptionCode: 'HUNDREDS_30_AS_300_ERR',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const k = rng.pick([2, 3, 4, 5, 6]);
+        const hCnt = k * 10;
+        const rightVal = k * 1000;
+        const wrongVal = k * 100;
+        const ans = '100이 10개이면 1000이므로 ' + hCnt + '개는 ' + ko.w(wrongVal, '이/가') + ' 아니라 ' + rightVal + '임';
+        return {
+          fp: 'u22_1_v2_h30w_' + k,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u1-l2',
+          sourceTag: '★개념 특화 · 100 묶음 몇천 환산 오개념',
+          prompt: H.withJosa(name, '이/가') + ' <b>100 모형 ' + hCnt + '개</b>가 나타내는 수를 <b>' + wrongVal + '</b>이라고 잘못 썼습니다. 틀린 까닭은?',
+          visual: { type: 'formula-card', html: '<b>100이 ' + hCnt + '개</b> &nbsp;≠&nbsp; <b>' + wrongVal + '</b> (?)' },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '100이 10개이면 100이기 때문',
+            '100 모형은 10개씩 묶을 수 없기 때문',
+            '바르게 써서 틀린 곳이 없음'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: ['100이 10개 = 1000이므로 100이 ' + hCnt + '개이면 1000이 ' + k + '개인 ' + rightVal + '이에요!'],
+          explanation: '100이 10개 = 1000이므로 100이 ' + hCnt + '개는 ' + rightVal + '입니다.',
+          parentTip: '익힘 8쪽 1번(‘백 모형 20개 = 2000’)에서 0을 하나 빠뜨리는 대표 실수를 교정합니다.'
+        };
+      }
+    },
     {
       id: 'u22_1_v2_misc_mid_zero_why_4d',
       lessonIds: ['2-2-u1-l3', '2-2-u1-l7'],
@@ -207,17 +243,58 @@
           answer: ans,
           answerDisplay: ans + ' (바른 수: ' + rightNum + ')',
           hints: [
-            word + '은 1000이 ' + th + '개, 100이 0개, 10이 ' + t + '개, 1이 ' + o + '개인 네 자리 수예요.',
-            '백의 자리가 비어 있을 때 0을 꼭 써야 ' + rightNum + '이 돼요.'
+            ko.w(word, '은/는') + ' 1000이 ' + th + '개, 100이 0개, 10이 ' + t + '개, 1이 ' + o + '개인 네 자리 수예요.',
+            '백의 자리가 비어 있을 때 0을 꼭 써야 ' + ko.w(rightNum, '이/가') + ' 돼요.'
           ],
-          explanation: '백의 자리에 0을 쓰지 않아 세 자리 수 ' + wrong3d + '이 되었으므로, 백의 자리에 0을 넣어 ' + rightNum + '으로 써야 합니다.',
+          explanation: '백의 자리에 0을 쓰지 않아 세 자리 수 ' + ko.w(wrong3d, '이/가') + ' 되었으므로, 백의 자리에 0을 넣어 ' + rightNum + '으로 써야 합니다.',
           parentTip: '‘칠천오십칠’을 757로 쓰는 대표 실수의 원인을 자릿값 모형으로 진단하는 문항입니다.'
         };
       }
     },
     {
+      id: 'u22_1_v2_misc_digit_vs_val_why',
+      lessonIds: ['2-2-u1-l4'],
+      level: 2,
+      family: 'f_digit_value_4d',
+      misconception: true,
+      misconceptionCode: 'DIGIT_VS_PLACE_VAL_ERR',
+      patternType: 'error-diag',
+      layoutWidth: 'full',
+      generate: function (rng, ctx) {
+        const name = H.pickName(rng);
+        const ds = H.distinctInts(rng, 4, 2, 9);
+        const num = ds[0] * 1000 + ds[1] * 100 + ds[2] * 10 + ds[3];
+        const pIdx = rng.pick([0, 1]); // 천 또는 백
+        const target = ds[pIdx];
+        const realVal = target * (pIdx === 0 ? 1000 : 100);
+        const placeName = pIdx === 0 ? '천의 자리' : '백의 자리';
+        const highlighted = String(num).split('').map(function (ch, idx) {
+          return idx === pIdx ? ('<u class="u-hl">' + ch + '</u>') : ch;
+        }).join('');
+        const ans = placeName + ' 숫자이므로 나타내는 값은 ' + ko.w(target, '이/가') + ' 아니라 ' + realVal + '임';
+        return {
+          fp: 'u22_1_v2_dvvw_' + num + '_' + pIdx,
+          lessonId: (ctx && ctx.lessonId) || '2-2-u1-l4',
+          sourceTag: '★개념 특화 · 자리 숫자 vs 자릿값 구별',
+          prompt: H.withJosa(name, '이/가') + ' 네 자리 수 <b>' + highlighted + '</b>에서 밑줄 친 숫자가 <b>나타내는 값</b>을 <b>' + target + '</b>이라고 잘못 썼습니다. 틀린 까닭은?',
+          visual: { type: 'place-table', rows: [{ digits: ds.map(String) }] },
+          inputType: 'choice',
+          choices: H.buildConceptChoices(rng, ans, [
+            '일의 자리 숫자이므로 ' + ko.w(target, '이/가') + ' 맞음',
+            placeName + ' 숫자라서 나타내는 값이 ' + (target * 10) + '임',
+            '자릿값은 언제나 한 자리 숫자로만 써야 함'
+          ]),
+          answer: ans,
+          answerDisplay: ans,
+          hints: ['밑줄 친 ' + ko.w(target, '은/는') + ' ' + placeName + '에 있으므로 ' + ko.w(realVal, '을/를') + ' 나타내요!'],
+          explanation: placeName + '의 숫자 ' + ko.w(target, '은/는') + ' ' + ko.w(realVal, '을/를') + ' 나타내는데 자리의 숫자만 그대로 적었습니다.',
+          parentTip: '‘자리의 숫자(7)’와 ‘나타내는 값(700)’을 혼동하는 대표 오개념을 진단합니다.'
+        };
+      }
+    },
+    {
       id: 'u22_1_v2_zero_pos_compare_4d',
-      lessonIds: ['2-2-u1-l3', '2-2-u1-l4'],
+      lessonIds: ['2-2-u1-l6', '2-2-u1-l7'],
       level: 2,
       family: 'f_zero_place_4d',
       misconception: true,
@@ -228,13 +305,13 @@
         const th = rng.int(2, 8);
         const a = rng.int(2, 6);
         const b = rng.int(a + 1, 9);
-        const nH0 = th * 1000 + a * 10 + b;      // 예: 5034
-        const nT0 = th * 1000 + a * 100 + b;     // 예: 5304
-        const nO0 = th * 1000 + a * 100 + b * 10; // 예: 5340
+        const nH0 = th * 1000 + a * 10 + b;
+        const nT0 = th * 1000 + a * 100 + b;
+        const nO0 = th * 1000 + a * 100 + b * 10;
         const ans = nO0 + ' > ' + nT0 + ' > ' + nH0;
         return {
           fp: 'u22_1_v2_zpc4_' + th + '_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '2-2-u1-l3',
+          lessonId: (ctx && ctx.lessonId) || '2-2-u1-l6',
           prompt: '같은 숫자를 썼지만 <b>0의 자리</b>가 다른 세 수 <b>' + nH0 + ', ' + nT0 + ', ' + nO0 + '</b>을 <b>큰 수부터</b> 바르게 비교한 것은?',
           visual: {
             type: 'place-table',
@@ -252,7 +329,7 @@
           ]),
           answer: ans,
           answerDisplay: ans,
-          hints: ['세 수 모두 천의 자리는 ' + th + '으로 같으므로 백의 자리부터 비교해요.', '백의 자리가 0인 ' + nH0 + '이 가장 작고, 십의 자리가 ' + b + '인 ' + nO0 + '이 가장 커요.'],
+          hints: ['세 수 모두 천의 자리는 ' + th + '으로 같으므로 백의 자리부터 비교해요.', '백의 자리가 0인 ' + ko.w(nH0, '이/가') + ' 가장 작고, 십의 자리가 ' + b + '인 ' + ko.w(nO0, '이/가') + ' 가장 커요.'],
           explanation: '0이 높은 자리에 있을수록 그 자리가 비어 작아지므로 큰 수부터 나열하면 ' + ans + '입니다.',
           parentTip: '5034, 5304, 5340을 나란히 비교하며 0이 놓인 자리의 역할을 깊이 이해시켜 주세요.'
         };
@@ -285,7 +362,7 @@
           answer: bad,
           answerDisplay: bad,
           hints: ['100이 ' + (h + 10) + '개는 1000이 1개와 100이 ' + h + '개와 같아요.', '백의 자리와 십의 자리가 뒤바뀐 보기가 다른 수예요.'],
-          explanation: '‘' + bad + '’는 ' + (th * 1000 + t * 100 + h * 10 + o) + '을 나타내므로 ' + n + '과 다른 수입니다.',
+          explanation: '‘' + bad + '’는 ' + (th * 1000 + t * 100 + h * 10 + o) + '을 나타내므로 ' + ko.w(n, '과/와') + ' 다른 수입니다.',
           parentTip: '표준 표현, 한글 읽기, 100 모형 재묶음 표현을 모두 같은 수로 연결하는 연습입니다.'
         };
       }
@@ -306,7 +383,7 @@
         const seq = [start, start + 10, start + 20, start + 30];
         const rightAns = seq[3];
         const wrongSameTh = th * 1000;
-        const ans = '천의 자리를 1 올리지 않아 ' + wrongSameTh + '이 됨';
+        const ans = '천의 자리를 1 올리지 않아 ' + ko.w(wrongSameTh, '이/가') + ' 됨';
         return {
           fp: 'u22_1_v2_sbw4_' + start,
           lessonId: (ctx && ctx.lessonId) || '2-2-u1-l5',
@@ -323,8 +400,8 @@
           ]),
           answer: ans,
           answerDisplay: ans + ' (바른 수: ' + rightAns + ')',
-          hints: [seq[2] + '에서 10 커지면 990이 1000이 되면서 천의 자리가 1 올라가요.', '따라서 ' + wrongSameTh + '이 아니라 ' + rightAns + '이 되어야 해요.'],
-          explanation: seq[2] + '에서 10만큼 커지면 천의 자리가 1 올라가 ' + rightAns + '이 되는데, 천의 자리를 그대로 두어 틀렸습니다.',
+          hints: [seq[2] + '에서 10 커지면 990이 1000이 되면서 천의 자리가 1 올라가요.', '따라서 ' + ko.w(wrongSameTh, '이/가') + ' 아니라 ' + ko.w(rightAns, '이/가') + ' 되어야 해요.'],
+          explanation: seq[2] + '에서 10만큼 커지면 천의 자리가 1 올라가 ' + ko.w(rightAns, '이/가') + ' 되는데, 천의 자리를 그대로 두어 틀렸습니다.',
           parentTip: '2990→3000처럼 천의 자리까지 연쇄 올림이 일어나는 경계를 진단하는 문항입니다.'
         };
       }
@@ -340,8 +417,8 @@
       layoutWidth: 'full',
       generate: function (rng, ctx) {
         const th = rng.int(3, 9);
-        const small = (th - 1) * 1000 + 990 + rng.pick([8, 9]); // 예: 6999
-        const big = th * 1000 + rng.pick([1, 2, 10]);           // 예: 7001
+        const small = (th - 1) * 1000 + 990 + rng.pick([8, 9]);
+        const big = th * 1000 + rng.pick([1, 2, 10]);
         const ans = big + ' · 천의 자리가 더 큼';
         return {
           fp: 'u22_1_v2_6999_' + small + '_' + big,
@@ -359,8 +436,8 @@
           ]),
           answer: ans,
           answerDisplay: ans,
-          hints: ['숫자 9가 세 개나 있어도 네 자리 수는 가장 높은 천의 자리부터 비교해요.', '천의 자리가 ' + th + ' > ' + (th - 1) + '이므로 ' + big + '이 더 커요.'],
-          explanation: small + '에 9가 많아도 천의 자리가 ' + th + ' > ' + (th - 1) + '이므로 ' + big + '이 더 큽니다.',
+          hints: ['숫자 9가 세 개나 있어도 네 자리 수는 가장 높은 천의 자리부터 비교해요.', '천의 자리가 ' + th + ' > ' + (th - 1) + '이므로 ' + ko.w(big, '이/가') + ' 더 커요.'],
+          explanation: small + '에 9가 많아도 천의 자리가 ' + th + ' > ' + (th - 1) + '이므로 ' + ko.w(big, '이/가') + ' 더 큽니다.',
           parentTip: '익힘 16쪽 2번(6999 vs 7100)처럼 9가 많은 수에 속지 않도록 높은 자리 우선 원칙을 다져 주세요.'
         };
       }
@@ -429,7 +506,7 @@
           answer: String(val),
           answerDisplay: '1000 모형 ' + k + '개 색칠 / ' + val,
           hints: ['‘' + word + '’은 1000이 ' + k + '개인 수예요.', '1000 모형 ' + k + '개를 색칠하고 숫자로 ' + val + '이라고 써요.'],
-          explanation: word + '은 1000이 ' + k + '개인 수이므로 1000 모형 ' + k + '개를 색칠하고 ' + val + '이라고 씁니다.',
+          explanation: ko.w(word, '은/는') + ' 1000이 ' + k + '개인 수이므로 1000 모형 ' + k + '개를 색칠하고 ' + val + '이라고 씁니다.',
           scoringCriteria: '1000 모형 ' + k + '개 색칠 + 숫자 ' + val + ' 정확히 기재 시 정답',
           parentTip: '교과서 19쪽 3번 원형입니다.'
         };
@@ -467,8 +544,8 @@
           drawGuide: '※ 0인 자리는 그리지 않고 비워 두며 각 칸에 알맞은 개수만큼 그려 보세요.',
           answer: '1000: ' + th + '개, 100: ' + h + '개, 10: ' + t + '개, 1: ' + o + '개',
           answerDisplay: '1000 모형 ' + th + '개, 100 모형 ' + h + '개, 10 모형 ' + t + '개, 1 모형 ' + o + '개',
-          hints: [num + '은 1000이 ' + th + '개, 100이 ' + h + '개, 10이 ' + t + '개, 1이 ' + o + '개예요.', '0인 자리는 빈칸으로 두어야 해요.'],
-          explanation: num + '은 1000 모형 ' + th + '개, 100 모형 ' + h + '개, 10 모형 ' + t + '개, 1 모형 ' + o + '개로 나타냅니다.',
+          hints: [ko.w(num, '은/는') + ' 1000이 ' + th + '개, 100이 ' + h + '개, 10이 ' + t + '개, 1이 ' + o + '개예요.', '0인 자리는 빈칸으로 두어야 해요.'],
+          explanation: ko.w(num, '은/는') + ' 1000 모형 ' + th + '개, 100 모형 ' + h + '개, 10 모형 ' + t + '개, 1 모형 ' + o + '개로 나타냅니다.',
           scoringCriteria: '1000(' + th + '개), 100(' + h + '개), 10(' + t + '개), 1(' + o + '개) — 0개 칸 비워 둠 — 모두 맞으면 정답',
           parentTip: '익힘 11쪽 2번(3204를 1000·100·10·1로 나타내기) 원형입니다.'
         };

@@ -145,7 +145,7 @@
           answer: sc.ans,
           answerDisplay: sc.word + ' (' + sc.vals.join(', ') + ')',
           hints: [
-            '① ' + sc.vals[0] + ', ② ' + sc.vals[1] + ', ③ ' + sc.vals[2] + ', ④ ' + sc.vals[3] + '을 나타내요.',
+            '① ' + sc.vals[0] + ', ② ' + sc.vals[1] + ', ③ ' + sc.vals[2] + ', ④ ' + ko.w(sc.vals[3], '을/를') + ' 나타내요.',
             '표에서 차례대로 글자를 모으면 ‘' + sc.word + '’이에요.'
           ],
           explanation: '밑줄 친 숫자의 값은 차례대로 ' + sc.vals.join(', ') + '이므로 비밀 낱말은 ‘' + sc.word + '’입니다.',
@@ -329,8 +329,8 @@
           drawGuide: '※ 밑줄 친 숫자(' + pNames[pIdx] + ')에 해당하는 모형 ' + d + '개를 색칠하고 값을 적어 보세요.',
           answer: String(val),
           answerDisplay: modNames[pIdx] + ' ' + d + '개 색칠 / ' + val,
-          hints: ['밑줄 친 ' + d + '은 ' + pNames[pIdx] + '에 있어요.', modNames[pIdx] + ' ' + d + '개를 색칠하면 ' + val + '이에요.'],
-          explanation: pNames[pIdx] + ' 숫자 ' + d + '는 ' + val + '을 나타내므로 ' + modNames[pIdx] + ' ' + d + '개를 색칠합니다.',
+          hints: ['밑줄 친 ' + ko.w(d, '은/는') + ' ' + pNames[pIdx] + '에 있어요.', modNames[pIdx] + ' ' + d + '개를 색칠하면 ' + val + '이에요.'],
+          explanation: pNames[pIdx] + ' 숫자 ' + ko.w(d, '은/는') + ' ' + ko.w(val, '을/를') + ' 나타내므로 ' + modNames[pIdx] + ' ' + d + '개를 색칠합니다.',
           scoringCriteria: modNames[pIdx] + '만 ' + d + '개 색칠 + 값 ' + val + ' 정확히 기재 시 정답',
           parentTip: '익힘 12쪽 2번(2222 밑줄 숫자만큼 색칠하기) 원형입니다.'
         };
@@ -354,14 +354,14 @@
           a = th * 1000 + h1 * 100 + rng.int(60, 98);
           b = th * 1000 + h2 * 100 + rng.int(10, 35);
           if (rng.bool()) { const tmp = a; a = b; b = tmp; }
-          reasonKey = '천의 자리(' + th + ')가 같아서 백의 자리를 비교했더니 ' + h2 + ' > ' + h1 + '이므로 ' + Math.max(a, b) + '이 더 큽니다.';
+          reasonKey = '천의 자리(' + th + ')가 같아서 백의 자리를 비교했더니 ' + h2 + ' > ' + h1 + '이므로 ' + ko.w(Math.max(a, b), '이/가') + ' 더 큽니다.';
         } else {
           const th1 = rng.int(2, 7);
           const th2 = th1 + 1;
           a = th1 * 1000 + rng.int(700, 998);
           b = th2 * 1000 + rng.int(10, 290);
           if (rng.bool()) { const tmp = a; a = b; b = tmp; }
-          reasonKey = '천의 자리 숫자를 비교하면 ' + th2 + ' > ' + th1 + '이므로 ' + Math.max(a, b) + '이 더 큽니다.';
+          reasonKey = '천의 자리 숫자를 비교하면 ' + th2 + ' > ' + th1 + '이므로 ' + ko.w(Math.max(a, b), '이/가') + ' 더 큽니다.';
         }
         const bigNum = Math.max(a, b);
         return {
@@ -422,10 +422,10 @@
           writeLines: 2,
           writeLabel: '독도 소개 문장 쓰기',
           answer: word,
-          answerDisplay: word + ' (예: ' + f.desc + '은 ' + f.n + '입니다.)',
-          hints: ['0이 있는 자리는 읽지 않고 ‘' + word + '’이라고 읽어요.', f.n + '을 넣어 자연스러운 소개 문장을 써 보세요.'],
-          explanation: f.n + '은 ‘' + word + '’이라고 읽으며, 독도 소개 문장에 정확히 넣어 쓸 수 있습니다.',
-          scoringCriteria: '읽기 ‘' + word + '’ 정확 + 네 자리 수 ' + f.n + '을 활용한 자연스러운 문장 작성 시 정답',
+          answerDisplay: word + ' (예: ' + ko.w(f.desc, '은/는') + ' ' + f.n + '입니다.)',
+          hints: ['0이 있는 자리는 읽지 않고 ‘' + word + '’이라고 읽어요.', ko.w(f.n, '을/를') + ' 넣어 자연스러운 소개 문장을 써 보세요.'],
+          explanation: ko.w(f.n, '은/는') + ' ‘' + word + '’이라고 읽으며, 독도 소개 문장에 정확히 넣어 쓸 수 있습니다.',
+          scoringCriteria: '읽기 ‘' + word + '’ 정확 + 네 자리 수 ' + ko.w(f.n, '을/를') + ' 활용한 자연스러운 문장 작성 시 정답',
           parentTip: '교과서 15쪽·31쪽 실천해요 활동 원형입니다.'
         };
       }
@@ -434,7 +434,7 @@
     /* ==================== Lv.4 ★심화변형 (5종) ==================== */
     {
       id: 'u22_1_v4_closest_thousand',
-      lessonIds: ['2-2-u1-l2', '2-2-u1-l6', '2-2-u1-l7'],
+      lessonIds: ['2-2-u1-l6', '2-2-u1-l7'],
       level: 4,
       family: 'f_near_thousand',
       patternType: 'cross-inference',
@@ -466,7 +466,7 @@
           choices: H.buildConceptChoices(rng, String(best), [String(w1), String(w2), String(w3)]),
           answer: String(best),
           answerDisplay: String(best) + ' (차이 ' + dBest + ')',
-          hints: [target + '보다 큰 수와 작은 수 모두 ' + target + '과의 거리를 비교해 보세요.', best + '은 ' + target + '과 ' + dBest + '만큼 떨어져 가장 가까워요.'],
+          hints: [target + '보다 큰 수와 작은 수 모두 ' + target + '과의 거리를 비교해 보세요.', ko.w(best, '은/는') + ' ' + ko.w(target, '과/와') + ' ' + dBest + '만큼 떨어져 가장 가까워요.'],
           explanation: target + '과의 거리가 ' + dBest + '로 가장 작은 수는 ' + best + '입니다.',
           parentTip: '기준 수보다 작아도 거리가 더 가까우면 가장 가까운 수임을 수직선 위에서 확인해 주세요.'
         };
@@ -505,7 +505,7 @@
           answer: String(orig),
           answerDisplay: orig + ' (바꾼 수: ' + swapped + ')',
           hints: [
-            '합이 ' + sumTH + '이고 차이가 1인 두 숫자는 ' + small + '과 ' + large + '예요.',
+            '합이 ' + sumTH + '이고 차이가 1인 두 숫자는 ' + ko.w(small, '과/와') + ' ' + large + '예요.',
             '자리를 바꾸었을 때 ' + (bigger ? '더 커지려면 원래 천의 자리가 더 작은 ' + small : '더 작아지려면 원래 천의 자리가 더 큰 ' + large) + '이어야 해요.'
           ],
           explanation: '천·백의 자리 숫자는 ' + small + ', ' + large + '이고 바꾸면 ' + (bigger ? '커지므로' : '작아지므로') + ' 원래 수는 ' + orig + '입니다.',
@@ -550,14 +550,14 @@
             names[0] + ': ' + aStart + '에서 1000씩 ' + steps + '번 → ' + aEnd + ', ' + names[1] + ': ' + bStart + '에서 100씩 거꾸로 ' + steps + '번 → ' + bEnd + '예요.',
             '더 ' + (askBig ? '큰' : '작은') + ' 쪽은 ' + winner + '이에요.'
           ],
-          explanation: names[0] + '은 ' + aEnd + ', ' + names[1] + '은 ' + bEnd + '이므로 더 ' + (askBig ? '큰' : '작은') + ' 친구는 ' + winner + '입니다.',
+          explanation: H.withJosa(names[0], '은/는') + ' ' + aEnd + ', ' + H.withJosa(names[1], '은/는') + ' ' + bEnd + '이므로 더 ' + (askBig ? '큰' : '작은') + ' 친구는 ' + winner + '입니다.',
           parentTip: '익힘 14쪽 2번(지아·재이의 서로 다른 뛰어 세기)을 결과 비교까지 확장한 심화 문항입니다.'
         };
       }
     },
     {
       id: 'u22_1_v4_card_second_or_fixed',
-      lessonIds: ['2-2-u1-l4', '2-2-u1-l6', '2-2-u1-l7'],
+      lessonIds: ['2-2-u1-l6', '2-2-u1-l7'],
       level: 4,
       family: 'f_card_4d',
       patternType: 'condition-filter',
@@ -579,10 +579,10 @@
             answer: String(ans),
             answerDisplay: String(ans),
             hints: [
-              '먼저 백의 자리에 ' + hFixed + '을 고정하고, 남은 0·' + rem[0] + '·' + rem[1] + ' 중 0은 천의 자리에 올 수 없어요.',
+              '먼저 백의 자리에 ' + ko.w(hFixed, '을/를') + ' 고정하고, 남은 0·' + rem[0] + '·' + rem[1] + ' 중 0은 천의 자리에 올 수 없어요.',
               '천의 자리 ' + rem[0] + ', 백의 자리 ' + hFixed + ', 십의 자리 0, 일의 자리 ' + rem[1] + ' → ' + ans + '!'
             ],
-            explanation: '백의 자리에 ' + hFixed + ', 천의 자리에 ' + rem[0] + ', 십의 자리에 0, 일의 자리에 ' + rem[1] + '을 놓아 ' + ans + '입니다.',
+            explanation: '백의 자리에 ' + hFixed + ', 천의 자리에 ' + rem[0] + ', 십의 자리에 0, 일의 자리에 ' + ko.w(rem[1], '을/를') + ' 놓아 ' + ans + '입니다.',
             parentTip: '익힘 13쪽 5번 확장형입니다. 조건 자리 고정과 0의 위치 규칙을 동시에 적용해 보세요.'
           };
         }
@@ -600,7 +600,7 @@
           answer: String(ans),
           answerDisplay: String(ans),
           hints: ['가장 ' + (askBig ? '큰' : '작은') + ' 수 ' + first + '에서 십의 자리와 일의 자리만 서로 바꾸어요.', '정답은 ' + ans + '이에요.'],
-          explanation: '가장 ' + (askBig ? '큰' : '작은') + ' 수 ' + first + '에서 십의 자리와 일의 자리를 바꾼 ' + ans + '이 두 번째 수입니다.',
+          explanation: '가장 ' + (askBig ? '큰' : '작은') + ' 수 ' + first + '에서 십의 자리와 일의 자리를 바꾼 ' + ko.w(ans, '이/가') + ' 두 번째 수입니다.',
           parentTip: '첫 번째 수를 먼저 만든 뒤 가장 작은 자리 두 개(십·일)를 바꾸는 전략을 익혀 주세요.'
         };
       }
@@ -633,7 +633,7 @@
           answer: String(ans),
           answerDisplay: ans + '개 (' + (hRight + 1) + '~9)',
           hints: [
-            '천의 자리는 ' + th + '으로 같고, 십의 자리는 ' + t1 + ' < ' + t2 + '이므로 □에 ' + hRight + '을 넣으면 왼쪽이 더 작아져요.',
+            '천의 자리는 ' + th + '으로 같고, 십의 자리는 ' + t1 + ' < ' + t2 + '이므로 □에 ' + ko.w(hRight, '을/를') + ' 넣으면 왼쪽이 더 작아져요.',
             '따라서 □에는 ' + (hRight + 1) + '부터 9까지 모두 ' + ans + '개가 들어갈 수 있어요.'
           ],
           explanation: '십의 자리가 ' + t1 + ' < ' + t2 + '이므로 □는 ' + hRight + '보다 커야 합니다. 가능한 숫자는 ' + (hRight + 1) + '~9로 ' + ans + '개입니다.',
