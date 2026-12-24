@@ -1,8 +1,8 @@
 # MATH_BANK_MAP.md — 초등 1~3학년 통합 수학 문제은행 · 학습지 허브 지도 (멀티 가족 지원)
 
-> **최종 동기화 기준:** 2026-12-23
-> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v78`
-> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20261223aa` (`grade-loader.js` — 2학년 감사 0 FAIL 수정 · 도판 플러그인 6종 · `math-world` 동기화)
+> **최종 동기화 기준:** 2026-12-24
+> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v94`
+> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20261224p` (`grade-loader.js` — 2학년 전 12단원 `lv34` 분리 완료 · 928종 0 FAIL · 확장 도판 플러그인 6종 동기화)
 >
 > **AI/에이전트 필독:** 코드 수정·기능 추가 시 전체 폴더를 스캔하지 말고 **이 문서만 먼저 읽은 뒤**, 작업에 직접 필요한 1~2개 파일만 열어 수정하세요. `grades/**` 내부 문제 파일은 문항 내용 수정 요청이 아닌 한 열지 마세요.
 > 대형 파일(`js/core/drill-principle.js` 2,189L, `js/data/state.js` 2,104L, `js/core/engine.js` 1,548L, `qa-gallery.html` 1,511L, `js/ui/tab-inapp.js` 1,389L, `js/core/visuals.js` 1,307L)은 전체 읽기 대신 검색·범위 조회를 우선하세요.
@@ -38,7 +38,7 @@
 | 경로 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :--- | :---: |
 | `index.html` | HTML | 모바일 5탭 셸, `#app-root`, `#print-root`, `#modal-root`, 공용 코어 로드 | 운영 중 |
-| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v78'`) | 운영 중 |
+| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v94'`) | 운영 중 |
 | `manifest.webmanifest` | JSON | PWA 웹앱 매니페스트 | 운영 중 |
 | `firestore.rules` | Rules | 멀티 가족(`/families/{familyId}`) 격리 Firestore 보안 규칙 | 운영 중 |
 | `qa-gallery.html` | HTML | 도판·문항 QA 검수 갤러리 (1,511L, 대형 파일 주의) | 운영 중 |
@@ -60,11 +60,11 @@
 | `js/core/visual-objects.js` | IIFE | 초등 1~2학년 사물 에셋 70종 카탈로그 (`../stickers/*.webp` 읽기 전용 연동 + SVG 폴백) | 공용 |
 | `js/core/visuals.js` | IIFE | 인앱 & A4 컬러 인쇄 공용 벡터 SVG 도판 렌더러 (`vertical-steps`·`long-division`·`c1` 동전 포함, 대형 파일 주의) | 공용 |
 | `js/core/visuals-var.js` | IIFE | 변형·오개념·응용심화 확장 SVG 도판 14종 | 공용 |
-| `js/core/visuals-measure.js` | IIFE | 길이·측정 확장 도판 플러그인 1종 (`string-compare`) | 공용 |
+| `js/core/visuals-measure.js` | IIFE | 길이·측정·시각 확장 도판 플러그인 5종 (`string-compare`, `tape-split-calc`, `estimate-ref-bar`, `clock-minute-ring`, `time-strip-bar`) | 공용 |
 | `js/core/visuals-place.js` | IIFE | 수·자릿값 확장 도판 플러그인 5종 (`base10-color-sheet`, `number-grid-chart`, `place-cards-overlap`, `near-hundred-bar`, `ineq-card-slots`) | 공용 |
-| `js/core/visuals-shape.js` | IIFE | 도형·칠교·쌓기나무 확장 도판 플러그인 4종 (`shape-draw-pad`, `shape-split-cut`, `tangram-combo`, `cube-labeled-pos`) | 공용 |
+| `js/core/visuals-shape.js` | IIFE | 도형·칠교·쌓기나무·규칙 확장 도판 플러그인 7종 (`shape-draw-pad`, `shape-split-cut`, `tangram-combo`, `cube-labeled-pos`, `pattern-bracelet-spiral`, `pattern-draw-strip`, `rule-table-custom`) | 공용 |
 | `js/core/visuals-calc.js` | IIFE | 덧셈·뺄셈 전략·세 수·오류 고치기 확장 도판 플러그인 3종 (`calc-strategy-box`, `three-step-bridge`, `calc-error-fix`) | 공용 |
-| `js/core/visuals-classify.js` | IIFE | 분류하기·세기 표·조각보 확장 도판 플러그인 4종 (`classify-boxes`, `classify-tagged-cards`, `tally-table`, `jogakbo-patch`) | 공용 |
+| `js/core/visuals-classify.js` | IIFE | 분류하기·표·그래프 확장 도판 플러그인 7종 (`classify-boxes`, `classify-tagged-cards`, `tally-table`, `jogakbo-patch`, `mark-graph`, `named-survey-grid`, `weather-month-grid`) | 공용 |
 | `js/core/visuals-mul.js` | IIFE | 곱셈·곱셈구구·묶어 세기 확장 도판 플러그인 6종 (`mul-grid-array`, `mul-unequal-groups`, `mul-bar-ratio`, `mul-block-shape`, `mul-circle-pattern`, `mul-score-target`) | 공용 |
 | `js/core/visuals-drill.js` | IIFE | 원리·전략 연산 드릴 전용 SVG 도판 11종 | 공용 |
 | `js/core/problem-card.js` | IIFE | PDF·인앱풀기·산 던전 공용 문제 카드, `calc-steps`/`div-rem` + 신규 5종(`decimal`·`multi-slot`·`fraction`·`chip-pad`·`equation`) 검증, 자동 크기 맞춤 | 공용 |
@@ -106,7 +106,7 @@
 
 ### 2.6 학년별 문제 데이터 (`grades/`)
 * **`grades/g1/`**: `visuals-g1.js`, `bank-1-1-u1~u5.js`, `bank-1-1-u2-fix.js`, `bank-1-2-u1~u6.js`, `variants/` (22개)
-* **`grades/g2/`**: `curriculum-g2.js`, `bank-2-1-u1~u6.js` + `bank-2-1-u1~u6-lv34.js`, `bank-2-2-u1~u2.js` + `bank-2-2-u1~u2-lv34.js`, `bank-2-2-u3~u6.js` (분리 대기), `variants/` (24개) — `2-1` (6단원 43차시 376종: u1 7/65, u2 7/60, u3 10/69, u4 7/62, u5 5/59, u6 7/61) · `2-2` (6단원 45차시 387종: u1 7/70, u2 10/85, u3 7/57, u4 8/60, u5 6/56, u6 7/59) · 총 763종
+* **`grades/g2/`**: `curriculum-g2.js`, `bank-2-1-u1~u6.js` + `bank-2-1-u1~u6-lv34.js`, `bank-2-2-u1~u6.js` + `bank-2-2-u1~u6-lv34.js` (전 12단원 `lv34` 분리 완료), `variants/` (24개) — `2-1` (6단원 43차시 425종: u1 7/76, u2 7/67, u3 10/81, u4 7/70, u5 5/62, u6 7/69) · `2-2` (6단원 45차시 503종: u1 7/75, u2 10/86, u3 7/88, u4 8/96, u5 6/80, u6 7/78) · 총 928종
 * **`grades/g3/`**: 확장 대기 (`variants/.gitkeep`)
 
 ---

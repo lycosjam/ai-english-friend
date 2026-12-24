@@ -22,6 +22,14 @@
     return h + '시간 ' + m + '분';
   }
 
+  function addMinutes(h, m, delta) {
+    let total = ((h % 12) * 60 + m + delta) % 720;
+    if (total < 0) total += 720;
+    const nh = Math.floor(total / 60) || 12;
+    const nm = total % 60;
+    return { h: nh, m: nm };
+  }
+
   MathBank.helpers.registerVariants('2-2-u4', [
     /* ==================== Lv.1 변형·오개념·PDF전용 (7종) ==================== */
     {
