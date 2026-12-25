@@ -1,22 +1,28 @@
 /* =========================================================
-   js/world/pokemon-3d-catalog.js · 허브 섬 다마고치 3D 포켓몬 카탈로그 (6계열 14종 · 고품질 리뉴얼)
+   js/world/pokemon-3d-catalog.js · 허브 섬 다마고치 3D 포켓몬 카탈로그 (11계열 27종 · 고품질 리뉴얼)
    - 모바일 GPU 최적화: 4단계 셀 셰이딩 DataTexture + 공용 BackSide 외곽선 머티리얼 1회 생성
    - ExtrudeGeometry(번개 꼬리·용 날개·지느러미) + TubeGeometry(유선형 꼬리·머플러) + LatheGeometry(유기적 체형)
    - 팔·다리·귀·꼬리·날개·불꽃·소품 실시간 애니메이션 지원
-   - 치비 비율(높이 1.05 ~ 1.65m), 발바닥 y = 0 정렬, 정면 +Z 방향
-   - 피카츄(25·26), 개굴닌자(656·657·658), 리자몽(4·5·6), 루카리오(447·448),
-     에이스번(813·814·815), 메타몽(132)
+   - 치비 비율(높이 1.04 ~ 1.65m), 발바닥 y = 0 정렬, 정면 +Z 방향
+   - 기본 6계열 14종 + 확장 5계열 13종(pets/pokemon-3d-ext-a.js, pets/pokemon-3d-ext-b.js)
    ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
+import { createPokemon3DExtA } from './pets/pokemon-3d-ext-a.js?v=20261225h';
+import { createPokemon3DExtB } from './pets/pokemon-3d-ext-b.js?v=20261225h';
 
-export const CURATED_EGG_POOL = [656, 4, 447, 813, 132];
+export const CURATED_EGG_POOL = [656, 4, 447, 813, 132, 1, 7, 92, 133, 446];
 export const POKEMON_3D_IDS = new Set([
   25, 26,
   656, 657, 658,
   4, 5, 6,
   447, 448,
   813, 814, 815,
-  132
+  132,
+  1, 2, 3,
+  7, 8, 9,
+  92, 93, 94,
+  133, 134,
+  446, 143
 ]);
 
 /* ---------- 1. 공용 셀 셰이딩 그라디언트 & 외곽선 재질 (1회 생성 · dispose 보호) ---------- */
@@ -1731,6 +1737,21 @@ function buildDitto() {
 }
 
 /* ---------- 4. ID -> 빌더 레지스트리 ---------- */
+const CATALOG_HELPERS = {
+  celMat,
+  addOutline,
+  addPart,
+  addMirror,
+  addExpressiveEyes,
+  addWavyMouth,
+  addSmileArc,
+  createTaperedTubeGeometry,
+  createChibiTorsoGeometry,
+  makeBaseRig,
+  recordBasePose,
+  registerAnimLimbs
+};
+
 const BUILDERS = {
   25: buildPikachu,
   26: buildRaichu,
@@ -1745,7 +1766,9 @@ const BUILDERS = {
   813: buildScorbunny,
   814: buildRaboot,
   815: buildCinderace,
-  132: buildDitto
+  132: buildDitto,
+  ...createPokemon3DExtA(THREE, CATALOG_HELPERS),
+  ...createPokemon3DExtB(THREE, CATALOG_HELPERS)
 };
 
 /* ---------- 5. 공개 API ---------- */

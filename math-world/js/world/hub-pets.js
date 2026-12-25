@@ -7,7 +7,7 @@ import * as THREE from '../../vendor/three.module.js';
 import { disposeObject3D } from './three-utils.js?v=20261207l';
 import { HUB_EGG_NEST_POS, HubEggNest } from './pets/hub-egg-nest.js?v=20261225g';
 import { HubProps } from './pets/hub-props.js?v=20261225f';
-import { HubPartnerVisual } from './pets/hub-partner-visual.js?v=20261225f';
+import { HubPartnerVisual } from './pets/hub-partner-visual.js?v=20261225h';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 export { HUB_EGG_NEST_POS };

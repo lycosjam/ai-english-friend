@@ -1,8 +1,8 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
 > **최종 동기화 기준:** 2026-12-25
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v117`
-> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261225g` (밸런스·알 10종·속성 껍질 확장)
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v118`
+> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261225h` (신규 5계열 13종 3D 모델·대사 확장)
 
 ---
 
@@ -37,7 +37,7 @@
 | 경로 | 역할 |
 | :--- | :--- |
 | `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 스크립트 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v117'`) |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v118'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
 | `.ai-rules.md` | AI 작업 시 필수 준수 규칙 |
 | `.antigravityignore` | 대용량 데이터·벤더·보호 폴더 제외 규칙 |
@@ -90,12 +90,12 @@
 
 ### 3.4 하위 도메인 모듈
 * **`js/pet-care/` (5개):**
-  * `js/pet-care/pet-config.js` (68L): 돌봄 밸런스(`PET_CARE_BALANCE`)·허브 응가 좌표(`HUB_POOP_SPOTS`)
+  * `js/pet-care/pet-config.js` (74L): 돌봄 밸런스(`PET_CARE_BALANCE`)·허브 응가 좌표(`HUB_POOP_SPOTS`)
   * `js/pet-care/pet-sanitize.js` (266L): 돌봄 기본 스키마·정규화·성장/알 계산·응가 스폰 헬퍼 (`WorldApp.petSanitize`)
-  * `js/pet-care/pet-state.js` (492L): 돌봄 시계·쓰다듬기·열매·알 부화·진화·보물 상태 로직 (`WorldApp.petState`)
-  * `js/pet-care/pet-dialogues.js` (128L): 14종 3D 포켓몬 + 폴백 성격별 말풍선 대사 (`WorldApp.petDialogues`)
+  * `js/pet-care/pet-state.js` (494L): 돌봄 시계·쓰다듬기·열매·알 부화·진화·보물 상태 로직 (`WorldApp.petState`)
+  * `js/pet-care/pet-dialogues.js` (209L): 27종 3D 포켓몬 + 폴백 성격별 말풍선 대사 (`WorldApp.petDialogues`)
   * `js/pet-care/pet-care-sheet.js` (217L): 보유 포켓몬 교체·따라오기·알 현황 슬라이드 시트 (`WorldApp.petCareSheet`)
-* **`js/world/` (13개):**
+* **`js/world/` (15개):**
   * `js/world/three-utils.js`: 공용 머티리얼·라벨·복셀 소품·메모리 해제
   * `js/world/monster-catalog.js`: 던전·머지RPG 통합 몬스터 27종 레지스트리
   * `js/world/map-hub.js` (1,435L, 대형): 올림포스 허브 섬 3D 맵 빌더
@@ -103,12 +103,14 @@
   * `js/world/dungeon-monsters.js`: 던전 몬스터 빌더 & 순찰/피격 AI
   * `js/world/map-stadium.js`: 포켓몬 배틀 축구장 스타디움 3D 맵 빌더
   * `js/world/pokemon-arena.js` (1,323L, 대형): 풀스크린 3D 포켓몬 스타디움 배틀 아레나
-  * `js/world/pokemon-3d-catalog.js` (1,970L, 대형): 6계열 14종 3D 셀 셰이딩 포켓몬 카탈로그
-  * `js/world/hub-pets.js` (483L): 허브·던전·축구장 3D/2.5D 파트너 포켓몬 퍼사드 컨트롤러 (`js/world/pets/` 조율)
-  * **`js/world/pets/` (3개):**
-    * `js/world/pets/hub-egg-nest.js` (396L): 신비한 알 둥지 3D 빌드·껍질 텍스처·온기/부화 빛기둥 모듈
+  * `js/world/pokemon-3d-catalog.js` (1,993L, 대형): 11계열 27종 3D 셀 셰이딩 포켓몬 카탈로그 (`pets/pokemon-3d-ext-a/b` 통합)
+  * `js/world/hub-pets.js` (484L): 허브·던전·축구장 3D/2.5D 파트너 포켓몬 퍼사드 컨트롤러 (`js/world/pets/` 조율)
+  * **`js/world/pets/` (5개):**
+    * `js/world/pets/hub-egg-nest.js` (489L): 신비한 알 둥지 3D 빌드·껍질 텍스처·온기/부화 빛기둥 모듈
     * `js/world/pets/hub-props.js` (358L): 허브 응가·날아가는 열매 포물선·보물 냄새 스팟 3D 소품 모듈
     * `js/world/pets/hub-partner-visual.js` (418L): 파트너 3D/2.5D 비주얼·말풍선·진화 빛기둥 모듈
+    * `js/world/pets/pokemon-3d-ext-a.js` (354L): 3D 셀 셰이딩 확장 A — 이상해씨(1·2·3)·꼬부기(7·8·9) 계열 6종
+    * `js/world/pets/pokemon-3d-ext-b.js` (341L): 3D 셀 셰이딩 확장 B — 고오스(92·93·94)·이브이(133·134)·잠만보(446·143) 계열 7종
   * `js/world/map-playground.js` (1,114L, 대형): 포켓몬 야외 놀이터 3D 맵 빌더
   * `js/world/playground-catalog.js` (1,346L, 대형): 놀이터 기구 9종 카탈로그 & 3D 빌더
   * `js/world/playground-pets.js` (1,072L, 대형): 놀이터 자율 놀이 & 휴식 AI (최대 3마리)
