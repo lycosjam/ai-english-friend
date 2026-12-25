@@ -302,7 +302,7 @@
       family: 'f_mul_merge',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
-        const a = rng.int(3, 6);
+        const a = rng.int(2, 4);
         const g1 = rng.int(2, 3);
         const g2 = rng.int(2, 3);
         const totG = g1 + g2;

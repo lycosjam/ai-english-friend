@@ -392,17 +392,17 @@
   function renderMulCirclePattern(v) {
     const dan = Math.max(1, Math.min(9, Number(v.dan || 2)));
     const isBlank = !!v.blank;
-    const W = 250, H = 222;
-    const cx = 125, cy = 118, R = 74;
+    const W = 250, H = 216;
+    const cx = 125, cy = 122, R = 64;
 
     function posOf(d) {
       const ang = (Math.PI * 2 * d) / 10 - Math.PI / 2;
       return { x: cx + Math.cos(ang) * R, y: cy + Math.sin(ang) * R };
     }
 
-    let svg = '<svg class="vis-svg" style="max-width:250px;" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="0부터 9 곱셈구구 무늬 원판">';
+    let svg = '<svg class="vis-svg" style="max-width:220px;" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="0부터 9 곱셈구구 무늬 원판">';
     svg += '<rect x="4" y="4" width="' + (W - 8) + '" height="' + (H - 8) + '" rx="12" fill="#FAFCFF" stroke="#CBD5E1" stroke-width="1.4"/>';
-    svg += '<text x="' + cx + '" y="22" text-anchor="middle" font-size="12" font-weight="900" fill="#1E293B">' + esc(v.title || (isBlank ? (dan + '단 무늬 그리기') : (dan + '단 무늬'))) + '</text>';
+    svg += '<text x="' + cx + '" y="19" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1E293B">' + esc(v.title || (isBlank ? (dan + '단 무늬 그리기') : (dan + '단 무늬'))) + '</text>';
     svg += '<circle cx="' + cx + '" cy="' + cy + '" r="' + R + '" fill="#FFFFFF" stroke="#CBD5E1" stroke-width="1.6" stroke-dasharray="4 3"/>';
 
     if (!isBlank) {
@@ -424,7 +424,7 @@
     for (let d = 0; d <= 9; d++) {
       const p = posOf(d);
       const isZero = d === 0;
-      const lp = { x: cx + Math.cos((Math.PI * 2 * d) / 10 - Math.PI / 2) * (R + 18), y: cy + Math.sin((Math.PI * 2 * d) / 10 - Math.PI / 2) * (R + 18) };
+      const lp = { x: cx + Math.cos((Math.PI * 2 * d) / 10 - Math.PI / 2) * (R + 16), y: cy + Math.sin((Math.PI * 2 * d) / 10 - Math.PI / 2) * (R + 16) };
       svg += '<circle cx="' + num(p.x) + '" cy="' + num(p.y) + '" r="' + (isZero ? '5.2' : '4.2') + '" fill="' + (isZero ? '#EF4444' : '#334155') + '" stroke="#FFFFFF" stroke-width="1.2"/>';
       svg += '<text x="' + num(lp.x) + '" y="' + num(lp.y + 4) + '" text-anchor="middle" font-size="12" font-weight="900" fill="' + (isZero ? '#B91C1C' : '#0F172A') + '">' + d + '</text>';
     }
@@ -438,8 +438,8 @@
      --------------------------------------------------------- */
   function renderMulScoreTarget(v) {
     const mode = v.mode === 'spinner' ? 'spinner' : 'target';
-    const W = 250, H = 208;
-    const cx = 125, cy = 112;
+    const W = 250, H = 186;
+    const cx = 125, cy = 100;
 
     if (mode === 'spinner') {
       const slices = Array.isArray(v.slices) ? v.slices : [
@@ -448,12 +448,12 @@
         { score: '6점', fill: '#FEF3C7', tx: '#92400E' },
         { score: '9점', fill: '#FCE7F3', tx: '#9D174D' }
       ];
-      const R = 70;
+      const R = 62;
       const n = Math.max(2, slices.length);
-      let svg = '<svg class="vis-svg" style="max-width:250px;" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="점수 원판">';
+      let svg = '<svg class="vis-svg" style="max-width:210px;" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="점수 원판">';
       svg += '<rect x="4" y="4" width="' + (W - 8) + '" height="' + (H - 8) + '" rx="12" fill="#FAFCFF" stroke="#CBD5E1" stroke-width="1.4"/>';
       if (v.title) {
-        svg += '<text x="' + cx + '" y="22" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1E293B">' + esc(v.title) + '</text>';
+        svg += '<text x="' + cx + '" y="19" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1E293B">' + esc(v.title) + '</text>';
       }
       for (let i = 0; i < n; i++) {
         const a0 = (Math.PI * 2 * i) / n - Math.PI / 2;
@@ -481,12 +481,12 @@
       { label: '2점', hits: 4, fill: '#FEF08A', tx: '#854D0E' },
       { label: '3점', hits: 0, fill: '#FCA5A5', tx: '#7F1D1D' }
     ];
-    const outerR = 78;
+    const outerR = 70;
     const stepR = outerR / Math.max(1, rings.length);
-    let svg = '<svg class="vis-svg" style="max-width:250px;" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="동심원 점수 과녁">';
+    let svg = '<svg class="vis-svg" style="max-width:210px;" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="동심원 점수 과녁">';
     svg += '<rect x="4" y="4" width="' + (W - 8) + '" height="' + (H - 8) + '" rx="12" fill="#FAFCFF" stroke="#CBD5E1" stroke-width="1.4"/>';
     if (v.title) {
-      svg += '<text x="' + cx + '" y="22" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1E293B">' + esc(v.title) + '</text>';
+      svg += '<text x="' + cx + '" y="19" text-anchor="middle" font-size="11.5" font-weight="900" fill="#1E293B">' + esc(v.title) + '</text>';
     }
 
     rings.forEach(function (rg, idx) {

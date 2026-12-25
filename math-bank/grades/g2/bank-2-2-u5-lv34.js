@@ -155,8 +155,8 @@
         const remain = canFlip ? (gap + rng.pick([1, 2])) : Math.max(1, gap - 1);
         const canActuallyFlip = remain > gap;
         const ans = canActuallyFlip
-          ? ('바뀔 수 있다 (남은 ' + remain + '명이 ' + ko.w(th.items[top2], '을/를') + ' 고르면 역전됨)')
-          : ('바뀔 수 없다 (남은 ' + remain + '명이 모두 ' + ko.w(th.items[top2], '을/를') + ' 골라도 ' + th.items[top1] + '보다 적음)');
+          ? ('바뀔 수 있다 (남은 ' + remain + '명이 ' + th.items[top2] + ' 선택 시 역전)')
+          : ('바뀔 수 없다 (모두 ' + th.items[top2] + ' 선택해도 ' + th.items[top1] + ' 미만)');
         return {
           fp: 'u22_5_rfp_' + th.title + '_' + counts.join('_') + '_' + remain,
           lessonId: (ctx && ctx.lessonId) || '2-2-u5-l4',
@@ -172,10 +172,10 @@
           inputType: 'choice',
           choices: uniqueChoices(rng, ans, [
             canActuallyFlip
-              ? ('바뀔 수 없다 (이미 ' + ko.w(th.items[top1], '이/가') + ' 1등이기 때문)')
-              : ('바뀔 수 있다 (남은 ' + remain + '명이 ' + ko.w(th.items[top2], '을/를') + ' 고르면 역전됨)'),
-            '바뀔 수 없다 (항목이 4가지라서 순위는 변하지 않음)',
-            '바뀔 수 있다 (남은 학생이 1명이라도 있으면 무조건 바뀜)'
+              ? ('바뀔 수 없다 (이미 ' + ko.w(th.items[top1], '이/가') + ' 1등)')
+              : ('바뀔 수 있다 (남은 ' + remain + '명이 ' + th.items[top2] + ' 선택 시 역전)'),
+            '바뀔 수 없다 (항목이 4가지라 불변)',
+            '바뀔 수 있다 (1명만 남아도 무조건 역전)'
           ]),
           answer: ans,
           answerDisplay: ans,

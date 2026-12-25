@@ -581,7 +581,7 @@
       const colW = gridW / maxTick;
       const H = topY + gridH + 42;
 
-      let svg = '<svg class="vis-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="가로 방향 그래프">';
+      let svg = '<svg class="vis-svg" style="max-width:468px;" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="가로 방향 그래프">';
       svg += '<rect x="2" y="2" width="' + (W - 4) + '" height="' + (H - 4) + '" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>';
       if (v.title) {
         svg += '<text x="' + num(W / 2) + '" y="20" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0F172A">' + esc(v.title) + '</text>';
@@ -632,7 +632,7 @@
     const colW = gridW / cats.length;
     const H = topY + gridH + 40;
 
-    let svg = '<svg class="vis-svg" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="세로 방향 그래프">';
+    let svg = '<svg class="vis-svg" style="max-width:420px;" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="세로 방향 그래프">';
     svg += '<rect x="2" y="2" width="' + (W - 4) + '" height="' + (H - 4) + '" rx="10" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1.4"/>';
     if (v.title) {
       svg += '<text x="' + num(W / 2) + '" y="20" text-anchor="middle" font-size="12.5" font-weight="900" fill="#0F172A">' + esc(v.title) + '</text>';

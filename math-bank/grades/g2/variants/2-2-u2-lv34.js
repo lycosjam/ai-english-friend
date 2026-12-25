@@ -103,8 +103,8 @@
         const prod = d1 * k1;
         const ans = names[0] + ' · 둘 다 ' + prod + '개로 같음';
         const clues = rng.shuffle([
-          '<b>' + names[0] + '</b>: 한 묶음이 2배가 되면 묶음 수는 반으로 줄어 ' + d1 + '×' + ko.w(k1, '과/와') + ' ' + d2 + '×' + ko.w(k2, '은/는') + ' 같아.',
-          '<b>' + names[1] + '</b>: ' + ko.w(d2, '이/가') + ' ' + d1 + '보다 크니까 ' + d2 + '×' + ko.w(k2, '이/가') + ' 훨씬 더 많아.'
+          '<b>' + names[0] + '</b>: 묶음이 2배면 묶음 수는 반이라 ' + d1 + '×' + ko.w(k1, '과/와') + ' ' + d2 + '×' + ko.w(k2, '은/는') + ' 같아.',
+          '<b>' + names[1] + '</b>: ' + ko.w(d2, '이/가') + ' 커서 ' + d2 + '×' + ko.w(k2, '이/가') + ' 더 많아.'
         ]);
         return {
           fp: 'u22_2_v3_mlk_' + d1 + '_' + k1,
@@ -116,7 +116,7 @@
             items: [
               {
                 label: d1 + '×' + k1 + ' vs ' + d2 + '×' + k2,
-                visual: { type: 'mul-grid-array', mode: 'grid', rows: k2, cols: d2, kind: 'cookie', groupBy: 'row', title: '전체 우유 배열' }
+                visual: { type: 'mul-grid-array', mode: 'grid', rows: k2, cols: d2, kind: 'cookie', groupBy: 'row' }
               },
               { label: '두 친구의 대화', visual: { type: 'clue-box', clues: clues } }
             ]

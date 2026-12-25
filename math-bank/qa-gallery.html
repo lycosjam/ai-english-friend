@@ -326,6 +326,7 @@
       margin: 0;
       width: 100%;
     }
+    .qa-pdf-preview.a4-sheet { width: 100%; height: auto; padding: 10px 11px; overflow: visible; }
 
     .qa-choices { display: flex; flex-wrap: wrap; gap: 5px; }
     .qa-choice {
@@ -466,14 +467,14 @@
   <script src="./js/core/visuals-place.js?v=20261223w"></script>
   <script src="./js/core/visuals-shape.js?v=20261224e"></script>
   <script src="./js/core/visuals-calc.js?v=20261223m"></script>
-  <script src="./js/core/visuals-classify.js?v=20261224c"></script>
-  <script src="./js/core/visuals-mul.js?v=20261223y"></script>
+  <script src="./js/core/visuals-classify.js?v=20261225e"></script>
+  <script src="./js/core/visuals-mul.js?v=20261225e"></script>
   <script src="./js/core/visuals-drill.js?v=20261219a"></script>
   <script src="./js/core/problem-card.js?v=20261221d"></script>
   <script src="./js/core/drill-bank.js?v=20261219f"></script>
   <script src="./js/core/drill-principle.js?v=20261219a"></script>
   <script src="./js/core/engine.js?v=20261223g"></script>
-  <script src="./js/core/grade-loader.js?v=20261225d"></script>
+  <script src="./js/core/grade-loader.js?v=20261225e"></script>
 
   <script>
   (function () {
@@ -661,7 +662,7 @@
       const chipsTxt = Array.isArray(q.chips) ? q.chips.map(stripHtml).join(' ') : '';
       const aTxt = stripHtml((Array.isArray(q.answer) ? q.answer.join(' ') : String(q.answer || '')) + ' ' + String(q.answerDisplay || ''));
       const eTxt = stripHtml(q.explanation || '');
-      const combined = pTxt + ' ' + cTxt + ' ' + aTxt + ' ' + opsTxt + ' ' + chipsTxt;
+      const combined = [pTxt, cTxt, aTxt, opsTxt, chipsTxt].filter(Boolean).join(' | ');
       const allText = combined + ' ' + eTxt;
 
       if ((unitId.startsWith('1-') || unitId.startsWith('2-')) && allText.indexOf('÷') !== -1) {
@@ -1028,7 +1029,7 @@
       return { logic: logic, lang: lang };
     }
 
-    function renderPdfInnerHTML(q, visualHTML, numLabel) {
+    function renderPdfInnerHTML(q, visualHTML, numLabel, pdfWidthMode) {
       let visHTML = '';
       if (q.drillHTML && (q.isPureDrill || q.kind === 'calc')) {
         visHTML = '<div class="pq-drill-inline">' + q.drillHTML + '</div>';
@@ -1111,8 +1112,8 @@
           '</div>';
       }
       return (
-        '<div class="qa-pdf-preview">' +
-        '<article class="pq-card">' +
+        '<div class="qa-pdf-preview a4-sheet">' +
+        '<article class="pq-card' + (pdfWidthMode === 'full' ? ' span-full' : '') + '">' +
         '<div class="pq-head">' +
         '<span class="pq-num">' + esc(numLabel || '01') + '</span>' +
         '<div class="pq-head-body"><div class="pq-prompt">' + (q.prompt || '(지문 없음)') + '</div></div>' +
@@ -1237,7 +1238,7 @@
       stageEl.innerHTML =
         '<div id="m-inapp" class="qa-frame-inapp" style="width:' + SPECS.inapp.width + 'px;">' + renderScreenInnerHTML(q, item.visualHTML) + '</div>' +
         '<div id="m-dungeon" class="qa-frame-dungeon" style="width:' + SPECS.dungeon.width + 'px;">' + renderScreenInnerHTML(q, item.visualHTML) + '</div>' +
-        '<div id="m-pdf" style="width:' + pdfSpec.width + 'px;">' + renderPdfInnerHTML(q, item.visualHTML, '01') + '</div>';
+        '<div id="m-pdf" style="width:' + pdfSpec.width + 'px;">' + renderPdfInnerHTML(q, item.visualHTML, '01', pdfWidthMode) + '</div>';
 
       const rInapp = measureOneBox(document.getElementById('m-inapp'), SPECS.inapp);
       const rDungeon = measureOneBox(document.getElementById('m-dungeon'), SPECS.dungeon);
@@ -1589,7 +1590,7 @@
           const pDungeon = '<div class="qa-frame-box qa-frame-dungeon"><div class="qa-frame-lbl">⛰️ 산 던전 (304px)</div>' + renderScreenInnerHTML(q, it.visualHTML) + '</div>';
           const pdfCls = it.pdfWidthMode === 'full' ? 'qa-frame-pdf-full' : 'qa-frame-pdf-half';
           const pdfW = it.pdfWidthMode === 'full' ? 688 : 336;
-          const pPdf = '<div class="qa-frame-box ' + pdfCls + '"><div class="qa-frame-lbl">📄 A4 PDF (' + (it.pdfWidthMode === 'full' ? '전폭 ' : '반폭 ') + pdfW + 'px)</div>' + renderPdfInnerHTML(q, it.visualHTML, String(idx + 1).padStart(2, '0')) + '</div>';
+          const pPdf = '<div class="qa-frame-box ' + pdfCls + '"><div class="qa-frame-lbl">📄 A4 PDF (' + (it.pdfWidthMode === 'full' ? '전폭 ' : '반폭 ') + pdfW + 'px)</div>' + renderPdfInnerHTML(q, it.visualHTML, String(idx + 1).padStart(2, '0'), it.pdfWidthMode) + '</div>';
 
           const isPaperQ = !!(q.paperOnly || q.inputType === 'paper-draw' || q.inputType === 'paper-write' || q.inputType === 'paper-match');
           if (isPaperQ) previewHTML = '<div class="qa-preview-row">' + pPdf + '</div>';

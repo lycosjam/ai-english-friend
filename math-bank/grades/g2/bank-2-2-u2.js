@@ -619,7 +619,7 @@
       family: 'f_dan_rule',
       layoutWidth: 'half',
       generate: function (rng, ctx) {
-        const k = rng.pick([4, 5, 6, 7, 8, 9]);
+        const k = rng.pick([5, 6, 7, 8, 9]);
         const isOdd = k % 2 === 1;
         const ans = isOdd ? '5' : '0';
         return {
@@ -627,7 +627,7 @@
           lessonId: (ctx && ctx.lessonId) || '2-2-u2-l2',
           sourceTag: '익힘 원리 · 5단 끝자리',
           prompt: '5단 곱셈구구의 일의 자리 숫자는 항상 <b>5와 0</b>이 번갈아 나타납니다. <b>5 × ' + k + '</b>의 일의 자리 숫자는 무엇인가요?',
-          visual: { type: 'formula-card', html: '<b>5×1=5, 5×2=10, 5×3=15, 5×4=20 …</b>' },
+          visual: { type: 'formula-card', html: '<b>5×1=5, 5×2=10, 5×3=15, 5×4=20 …</b><br/><b>5 × ' + k + '</b>의 일의 자리 = <span class="inline-blank sm"></span>' },
           inputType: 'choice',
           choices: ['0', '2', '5', '8'],
           answer: ans,
