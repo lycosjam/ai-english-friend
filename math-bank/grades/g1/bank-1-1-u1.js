@@ -1,8 +1,8 @@
 /* =========================================================
-   grades/g1/bank-1-1-u1.js · 1학년 1학기 1단원 [9까지의 수] 문제은행
-   - 2022 개정 1-1 교과서(12~35쪽) & 수학익힘(5~20쪽) 100% 준수
-   - 8개 전 차시 × 4단계(개념·유형·응용·심화) 완전 커버 · 39종 파라미터 템플릿
-   - 선행 금지: 10 이상의 수, 덧셈·뺄셈 기호(+, −) 금지
+   grades/g1/bank-1-1-u1.js · 1학년 1학기 1단원 [9까지의 수] 정석 Lv.1~2 (31종)
+   - 2022 개정 국정 1-1 교과서(12~37쪽) & 수학익힘(5~20쪽) 8개 전 차시 원형 구성
+   - 구조화 분리: 정석 Lv.3~4는 bank-1-1-u1-lv34.js, 변형·오개념·PDF전용은 variants/1-1-u1-*.js
+   - 선행 금지: 10 이상의 수, 덧셈·뺄셈·등호(+, −, =), 부등호(>, <), 수직선 용어 절대 금지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -46,8 +46,8 @@
 
   function uniqueChoices(rng, correct, candidates) {
     const set = [String(correct)];
-    candidates.forEach(function (c) {
-      const s = String(c);
+    (candidates || []).forEach(function (c) {
+      const s = String(c == null ? '' : c).trim();
       if (s && set.indexOf(s) === -1 && set.length < 4) set.push(s);
     });
     return rng.shuffle(set);
@@ -61,10 +61,10 @@
     title: '9까지의 수',
     shortTitle: '1. 9까지의 수',
     emoji: '🔢',
-    pages: '교과서 12~35쪽 · 익힘 5~20쪽',
+    pages: '교과서 12~37쪽 · 익힘 5~20쪽',
     theme: { main: '#10B981', dark: '#047857', soft: '#ECFDF5', border: '#6EE7B7', light: '#D1FAE5' },
     summary: '0부터 9까지의 수를 세고, 쓰고, 읽고, 순서와 크기를 비교해요.',
-    forbidden: '10 이상의 수, 덧셈·뺄셈·등호(+, −, =) 기호 금지',
+    forbidden: '10 이상의 수, 덧셈·뺄셈·등호(+, −, =), 부등호(>, <), 수직선 용어 금지',
     ready: true,
     phase: 1,
     unitConcept: {
@@ -72,7 +72,7 @@
       points: [
         '1부터 9까지의 수는 <b>하나, 둘, 셋, 넷, 다섯, 여섯, 일곱, 여덟, 아홉</b> 또는 <b>일, 이, 삼, 사, 오, 육, 칠, 팔, 구</b>라고 읽어요.',
         '아무것도 없는 것은 <b>0</b>이라 쓰고 <b>영</b>이라고 읽어요. 순서를 말할 때는 <b>첫째, 둘째, 셋째…</b>라고 해요.',
-        '오른쪽으로 갈수록 <b>1만큼 더 큰 수</b>, 왼쪽으로 갈수록 <b>1만큼 더 작은 수</b>가 되고, 두 수의 크기는 <b>&gt;, &lt;</b>로 비교해요.'
+        '수의 순서에서 바로 다음 수는 <b>1만큼 더 큰 수</b>, 바로 앞 수는 <b>1만큼 더 작은 수</b>이고, 두 수의 크기는 <b>큽니다, 작습니다, 같습니다</b>로 비교해요.'
       ],
       example: {
         q: '5보다 1만큼 더 큰 수와 1만큼 더 작은 수는 각각 얼마일까요?',
@@ -90,7 +90,7 @@
         concept: {
           bullets: [
             '1, 2, 3, 4, 5는 각각 <b>하나·둘·셋·넷·다섯</b> 또는 <b>일·이·삼·사·오</b>라고 읽어요.',
-            '물건의 개수를 셀 때는 손가락으로 하나씩 짚으며 빠뜨리지 않고 세어요.'
+            '물건의 개수를 셀 때는 손가락으로 하나씩 짚으며 빠뜨리거나 두 번 세지 않도록 해요.'
           ],
           exampleQ: '사과가 4개 있으면 어떻게 읽을까요?',
           exampleSteps: ['하나, 둘, 셋, 넷까지 세어요.', '숫자로 4라고 쓰고, ‘넷’ 또는 ‘사’라고 읽어요.'],
@@ -106,7 +106,7 @@
         concept: {
           bullets: [
             '6, 7, 8, 9는 각각 <b>여섯·일곱·여덟·아홉</b> 또는 <b>육·칠·팔·구</b>라고 읽어요.',
-            '10칸 틀에서 윗줄 5칸을 먼저 채우고 아랫줄을 세면 6~9를 쉽게 알 수 있어요.'
+            '10칸 틀에서 윗줄 5칸을 먼저 채우고 아랫줄을 이어 세면 6~9를 쉽게 알 수 있어요.'
           ],
           exampleQ: '윗줄 5칸과 아랫줄 2칸이 채워진 10칸 틀의 수는 얼마일까요?',
           exampleSteps: ['윗줄이 5개, 아랫줄이 2개이므로 다섯 다음 여섯, 일곱이에요.'],
@@ -122,7 +122,7 @@
         concept: {
           bullets: [
             '순서를 말할 때는 <b>첫째, 둘째, 셋째, 넷째, 다섯째, 여섯째, 일곱째, 여덟째, 아홉째</b>라고 해요.',
-            '<b>앞에서</b> 셀 때와 <b>뒤에서</b> 셀 때, <b>왼쪽</b>과 <b>오른쪽</b>에서 셀 때의 순서를 구분해요.'
+            '<b>앞/뒤, 왼쪽/오른쪽, 위/아래</b>처럼 어느 쪽에서부터 세는지 방향을 먼저 확인해요.'
           ],
           exampleQ: '5명이 줄을 섰을 때, 앞에서 둘째 친구는 뒤에서 몇째일까요?',
           exampleSteps: ['앞에서 1, 2째이면 뒤에서 세면 5, 4, 3, 2, 1 순서에서 넷째예요.'],
@@ -141,7 +141,7 @@
             '거꾸로 세기: <b>9, 8, 7, 6, 5, 4, 3, 2, 1</b>'
           ],
           exampleQ: '7부터 거꾸로 세면 7 다음에는 어떤 수가 나올까요?',
-          exampleSteps: ['9, 8, 7, 6, 5… 순서로 작아져요.'],
+          exampleSteps: ['9, 8, 7, 6, 5… 순서로 1씩 작아져요.'],
           exampleA: '6'
         }
       },
@@ -182,15 +182,15 @@
         order: 7,
         title: '수의 크기를 비교해 볼까요',
         pages: '교 32~33 · 익 18~19',
-        summary: '두 수의 크기를 비교하고 &gt;, &lt; 기호로 나타내어요.',
+        summary: '두 수의 크기를 비교하고 ‘큽니다’, ‘작습니다’로 나타내어요.',
         concept: {
           bullets: [
-            '5는 3보다 큽니다 → <b>5 &gt; 3</b> · 3은 5보다 작습니다 → <b>3 &lt; 5</b>',
-            '벌어진 입(&gt;, &lt;) 쪽이 <b>더 큰 수</b>를 향해요!'
+            '5는 3보다 <b>큽니다</b> · 3은 5보다 <b>작습니다</b>',
+            '0부터 9까지 순서대로 셀 때 뒤에 나오는 수일수록 더 큰 수예요.'
           ],
-          exampleQ: '4와 7의 크기를 비교하면 어떤 기호가 들어갈까요?',
-          exampleSteps: ['7이 4보다 더 크므로 7 쪽으로 입이 벌어져요.'],
-          exampleA: '4 < 7'
+          exampleQ: '4와 7의 크기를 비교해 말해 볼까요?',
+          exampleSteps: ['7이 4보다 뒤에 나오므로 7이 더 커요.'],
+          exampleA: '7은 4보다 큽니다 (4는 7보다 작습니다)'
         }
       },
       {
@@ -218,6 +218,8 @@
       id: 'u11_1_lv1_count_1to5',
       lessonIds: ['1-1-u1-l1'],
       level: 1,
+      family: 'f_cnt_15',
+      drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
@@ -226,19 +228,18 @@
         return {
           fp: 'u11_1_c15_' + item.kind + '_' + n,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l1',
-          sourceTag: '교과서 개념',
-          prompt: '그림에 있는 <b>' + ko.w(item.name, '은/는') + '</b> 모두 몇 ' + item.unit + '인가요?',
+          sourceTag: '교과서 개념 · 1~5 세기',
+          prompt: '그림에 있는 <b>' + item.name + '</b>' + ko.j(item.name, '은/는') + ' 모두 몇 ' + item.unit + '인가요?',
           visual: { type: 'count-objects', kind: item.kind, count: n, perRow: 5, size: 'lg' },
           inputType: 'keypad',
           answer: String(n),
           answerDisplay: n + item.unit,
           answerUnit: item.unit,
           hints: [
-            item.name + '를 하나씩 손가락으로 짚어 가며 세어 보세요.',
-            '하나부터 ' + READ_NATIVE[n] + '까지 차례로 세어 봅니다.',
-            n + item.unit + '예요!'
+            ko.w(item.name, '을/를') + ' 하나씩 손가락으로 짚어 가며 세어 보세요.',
+            '하나부터 ' + READ_NATIVE[n] + '까지 차례로 세어 봅니다.'
           ],
-          explanation: item.name + ko.j(item.name, '이/가') + ' ' + n + item.unit + ' 있습니다.',
+          explanation: ko.w(item.name, '이/가') + ' ' + n + item.unit + ' 있습니다.',
           parentTip: '아이가 손가락으로 하나씩 짚으며 ‘하나, 둘, …’ 하고 소리 내어 세도록 도와주세요.'
         };
       }
@@ -247,6 +248,8 @@
       id: 'u11_1_lv1_read_1to5',
       lessonIds: ['1-1-u1-l1'],
       level: 1,
+      family: 'f_read_15',
+      drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
@@ -263,7 +266,7 @@
         return {
           fp: 'u11_1_r15_' + (useNative ? 'nat' : 'sin') + '_' + n + '_' + item.kind + '_' + (useTenFrame ? 'tf' : 'co'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l1',
-          sourceTag: '교과서 개념',
+          sourceTag: '교과서 개념 · 1~5 읽기',
           prompt: '그림의 수를 바르게 읽은 것을 고르세요.',
           visual: visual,
           inputType: 'choice',
@@ -272,10 +275,9 @@
           answerDisplay: ans,
           hints: [
             item.name + '의 개수를 먼저 세어 숫자로 떠올려 보세요.',
-            n + ko.j(n, '은/는') + ' ‘' + READ_NATIVE[n] + '’ 또는 ‘' + READ_SINO[n] + '’라고 읽어요.',
-            '정답은 ‘' + ans + '’이에요!'
+            ko.w(n, '은/는') + ' ‘' + READ_NATIVE[n] + '’ 또는 ‘' + READ_SINO[n] + '’' + ko.j(READ_SINO[n], '이라고/라고') + ' 읽어요.'
           ],
-          explanation: n + ko.j(n, '은/는') + ' ‘' + READ_NATIVE[n] + '’ 또는 ‘' + READ_SINO[n] + '’라고 읽으므로 정답은 ‘' + ans + '’입니다.',
+          explanation: ko.w(n, '은/는') + ' ‘' + READ_NATIVE[n] + '’ 또는 ‘' + READ_SINO[n] + '’' + ko.j(READ_SINO[n], '이라고/라고') + ' 읽으므로 정답은 ‘' + ans + '’입니다.',
           parentTip: '1~5는 ‘하나, 둘, 셋, 넷, 다섯’과 ‘일, 이, 삼, 사, 오’ 두 가지 읽기 모두 익숙해지게 해 주세요.'
         };
       }
@@ -284,6 +286,8 @@
       id: 'u11_1_lv1_count_6to9',
       lessonIds: ['1-1-u1-l2'],
       level: 1,
+      family: 'f_cnt_69',
+      drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
@@ -292,19 +296,18 @@
         return {
           fp: 'u11_1_c69_' + item.kind + '_' + n,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l2',
-          sourceTag: '교과서 개념',
-          prompt: '그림에 있는 <b>' + ko.w(item.name, '은/는') + '</b> 모두 몇 ' + item.unit + '인가요?',
+          sourceTag: '교과서 개념 · 6~9 세기',
+          prompt: '그림에 있는 <b>' + item.name + '</b>' + ko.j(item.name, '은/는') + ' 모두 몇 ' + item.unit + '인가요?',
           visual: { type: 'count-objects', kind: item.kind, count: n, perRow: 5, size: 'md' },
           inputType: 'keypad',
           answer: String(n),
           answerDisplay: n + item.unit,
           answerUnit: item.unit,
           hints: [
-            '윗줄에 5' + item.unit + '가 있어요. 5 다음부터 이어서 세어 보세요!',
-            '다섯 다음 여섯부터 ' + READ_NATIVE[n] + '까지 세어 봅니다.',
-            n + item.unit + '예요!'
+            '윗줄에 5' + item.unit + ko.j(item.unit, '이/가') + ' 있어요. 5 다음부터 이어서 세어 보세요!',
+            '다섯 다음 여섯부터 ' + READ_NATIVE[n] + '까지 세어 봅니다.'
           ],
-          explanation: '윗줄에 5' + item.unit + ', 아랫줄에 ' + (n - 5) + item.unit + '가 있어 모두 ' + n + item.unit + '입니다.',
+          explanation: '윗줄에 5' + item.unit + ', 아랫줄에 ' + (n - 5) + item.unit + ko.j(item.unit, '이/가') + ' 있어 모두 ' + n + item.unit + '입니다.',
           parentTip: '5개씩 묶어 보고 나머지 1~4개를 이어 세면 6~9를 훨씬 빠르게 셀 수 있어요.'
         };
       }
@@ -313,6 +316,8 @@
       id: 'u11_1_lv1_tenframe_6to9',
       lessonIds: ['1-1-u1-l2'],
       level: 1,
+      family: 'f_read_69',
+      drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
@@ -325,7 +330,7 @@
         return {
           fp: 'u11_1_tf69_' + (useNative ? 'nat' : 'sin') + '_' + n + '_' + item.kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l2',
-          sourceTag: '교과서 개념',
+          sourceTag: '교과서 개념 · 6~9 읽기',
           prompt: '10칸 틀에 놓인 ' + item.name + '의 수를 바르게 읽은 것을 고르세요.',
           visual: { type: 'ten-frame', filled: n, total: 10, kind: item.kind, color: item.color },
           inputType: 'choice',
@@ -334,10 +339,9 @@
           answerDisplay: ans,
           hints: [
             '윗줄 5칸이 모두 차 있고 아랫줄에 ' + (n - 5) + '칸이 더 있어요.',
-            n + ko.j(n, '은/는') + ' ‘' + READ_NATIVE[n] + '’ 또는 ‘' + READ_SINO[n] + '’라고 읽어요.',
-            '정답은 ‘' + ans + '’이에요!'
+            ko.w(n, '은/는') + ' ‘' + READ_NATIVE[n] + '’ 또는 ‘' + READ_SINO[n] + '’' + ko.j(READ_SINO[n], '이라고/라고') + ' 읽어요.'
           ],
-          explanation: '모두 ' + n + item.unit + '이므로 ‘' + ans + '’라고 읽습니다.',
+          explanation: '모두 ' + n + item.unit + '이므로 ‘' + ans + '’' + ko.j(ans, '이라고/라고') + ' 읽습니다.',
           parentTip: '10칸 틀의 윗줄이 5칸임을 이용해 6, 7, 8, 9를 한눈에 알아보는 연습을 해 보세요.'
         };
       }
@@ -346,6 +350,8 @@
       id: 'u11_1_lv1_ordinal_front',
       lessonIds: ['1-1-u1-l3'],
       level: 1,
+      family: 'f_ord_basic',
+      drillEligible: true,
       layoutWidth: 'full',
       printWeight: 1.8,
       generate: function (rng, ctx) {
@@ -358,7 +364,7 @@
         return {
           fp: 'u11_1_of_' + total + '_' + k + '_' + pool.map(function (it) { return it.kind; }).join('-'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l3',
-          sourceTag: '교과서 개념',
+          sourceTag: '교과서 개념 · 앞에서 순서',
           prompt: '<b>앞</b>에서 <b>' + ORDINALS[k] + '</b>에 있는 것은 무엇인가요?',
           visual: { type: 'ordinal-line', items: pool.map(function (it) { return it.kind; }), dir: 'left', endLabels: ['앞', '뒤'] },
           inputType: 'choice',
@@ -367,8 +373,7 @@
           answerDisplay: target.name,
           hints: [
             '‘앞’ 글자가 있는 왼쪽부터 첫째, 둘째… 하고 세어 보세요.',
-            '앞에서 ' + ORDINALS[k] + ' 자리까지 ' + k + '번 세어 봅니다.',
-            target.name + '이에요!'
+            '앞에서 ' + ORDINALS[k] + ' 자리에 있는 것은 ' + target.name + '입니다.'
           ],
           explanation: '앞(왼쪽)부터 차례로 첫째, 둘째… 하고 세면 ' + ORDINALS[k] + '에 있는 것은 ' + target.name + '입니다.',
           parentTip: '어느 쪽이 ‘앞’인지 먼저 확인하고 첫째부터 손가락으로 짚으며 세게 하세요.'
@@ -379,6 +384,8 @@
       id: 'u11_1_lv1_ordinal_mark',
       lessonIds: ['1-1-u1-l3'],
       level: 1,
+      family: 'f_ord_mark',
+      drillEligible: true,
       layoutWidth: 'full',
       printWeight: 1.8,
       generate: function (rng, ctx) {
@@ -394,7 +401,7 @@
         return {
           fp: 'u11_1_om_' + total + '_' + markIdx + '_' + (fromFront ? 'F' : 'B') + '_' + pool.map(function (it) { return it.kind; }).join('-'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l3',
-          sourceTag: '교과서 개념',
+          sourceTag: '교과서 개념 · 몇째 말하기',
           prompt: '표시된 동물은 <b>' + dirLabel + '</b>에서 몇째인가요?',
           visual: { type: 'ordinal-line', items: pool.map(function (it) { return it.kind; }), dir: 'left', mark: markIdx, endLabels: ['앞', '뒤'] },
           inputType: 'choice',
@@ -403,8 +410,7 @@
           answerDisplay: ans,
           hints: [
             '‘' + dirLabel + '’ 글자가 적힌 쪽에서부터 첫째, 둘째… 세어 보세요.',
-            dirLabel + '에서부터 세면 표시된 곳까지 ' + ansOrd + '번 세게 돼요.',
-            '정답은 ' + ans + '예요!'
+            dirLabel + '에서부터 세면 표시된 곳은 ' + ans + ' 자리예요.'
           ],
           explanation: dirLabel + '에서부터 첫째, 둘째… 차례로 세면 표시된 동물은 ' + ans + '입니다.',
           parentTip: '‘앞에서’와 ‘뒤에서’는 세기 시작하는 방향이 정반대임을 짚어 주세요.'
@@ -415,6 +421,8 @@
       id: 'u11_1_lv1_num_strip_next',
       lessonIds: ['1-1-u1-l4'],
       level: 1,
+      family: 'f_seq_fwd',
+      drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
@@ -429,7 +437,7 @@
         return {
           fp: 'u11_1_nsn_' + start + '_' + len + '_' + blankIdx,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l4',
-          sourceTag: '교과서 개념',
+          sourceTag: '교과서 개념 · 수의 순서',
           prompt: '수의 순서를 생각하여 <b>?</b>에 알맞은 수를 써넣으세요.',
           visual: { type: 'number-strip', cells: cells, shape: 'box' },
           inputType: 'keypad',
@@ -437,10 +445,9 @@
           answerDisplay: String(ans),
           hints: [
             start + '부터 순서대로 수를 세어 보세요.',
-            '앞의 수와 뒤의 수 사이를 살펴보아요.',
-            '정답은 ' + ans + '이에요!'
+            '앞의 수와 뒤의 수 사이를 살펴보면 ' + ans + '입니다.'
           ],
-          explanation: '수의 순서대로 세면 ' + start + '부터 ' + (start + len - 1) + '까지 이어지므로 ?는 ' + ans + '입니다.',
+          explanation: '수의 순서대로 세면 ' + start + '부터 ' + (start + len - 1) + '까지 이어지므로 ?에 알맞은 수는 ' + ans + '입니다.',
           parentTip: '1부터 9까지 순서대로 세기와 거꾸로 세기를 입으로 연습해 보세요.'
         };
       }
@@ -449,6 +456,8 @@
       id: 'u11_1_lv1_number_line_blank',
       lessonIds: ['1-1-u1-l4'],
       level: 1,
+      family: 'f_seq_line',
+      drillEligible: true,
       layoutWidth: 'full',
       printWeight: 1.6,
       generate: function (rng, ctx) {
@@ -463,19 +472,18 @@
         return {
           fp: 'u11_1_nlb_' + start + '_' + blankIdx,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l4',
-          sourceTag: '교과서 개념',
-          prompt: '수직선의 빈칸(<b>□</b>)에 알맞은 수를 구하세요.',
+          sourceTag: '교과서 개념 · 수 줄 빈칸',
+          prompt: '수 줄의 빈칸(<b>□</b>)에 알맞은 수를 구하세요.',
           visual: { type: 'number-line', ticks: ticks },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
             '오른쪽으로 한 칸 갈 때마다 수가 1씩 커져요.',
-            (ans - 1) + ' 다음 수이자 ' + (ans + 1) + ' 앞의 수예요.',
-            ans + '이에요!'
+            (ans - 1) + ' 다음 수이자 ' + (ans + 1) + ' 바로 앞 수입니다.'
           ],
-          explanation: (ans - 1) + '보다 1만큼 더 크고 ' + (ans + 1) + '보다 1만큼 더 작은 수는 ' + ans + '입니다.',
-          parentTip: '수직선에서 오른쪽은 큰 수, 왼쪽은 작은 수임을 확인해 주세요.'
+          explanation: (ans - 1) + ' 다음 수이고 ' + (ans + 1) + ' 바로 앞 수이므로 빈칸에 알맞은 수는 ' + ans + '입니다.',
+          parentTip: '수 줄에서 오른쪽으로 갈수록 수가 1씩 커지고 왼쪽으로 갈수록 1씩 작아짐을 확인해 주세요.'
         };
       }
     },
@@ -483,6 +491,8 @@
       id: 'u11_1_lv1_one_more_less',
       lessonIds: ['1-1-u1-l5'],
       level: 1,
+      family: 'f_1ml_basic',
+      drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
@@ -498,16 +508,15 @@
         return {
           fp: 'u11_1_oml_' + (isMore ? 'm' : 'l') + '_' + n + '_' + item.kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l5',
-          sourceTag: '교과서 개념',
+          sourceTag: '교과서 개념 · 1 큰/작은 수',
           prompt: '그림의 수보다 <b>' + dirWord + '</b>는 얼마인가요?',
           visual: visual,
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '먼저 그림의 ' + item.name + ' 수를 세어 보세요. 모두 ' + n + item.unit + '예요.',
-            isMore ? (n + '에서 하나 더 세면 바로 다음 수예요.') : (n + '에서 하나 덜어 내면 바로 앞 수예요.'),
-            ans + '이에요!'
+            '먼저 그림의 ' + item.name + ' 수를 세어 보세요. 모두 ' + n + item.unit + '입니다.',
+            isMore ? (n + '에서 하나 더 세면 바로 다음 수예요.') : (n + '에서 하나 덜어 내면 바로 앞 수예요.')
           ],
           explanation: '그림의 수는 ' + n + '이고, ' + n + '보다 ' + dirWord + '는 ' + ans + '입니다.',
           parentTip: '‘1만큼 더 큰 수’는 바로 다음 수, ‘1만큼 더 작은 수’는 바로 앞 수로 바로 떠올리게 해 주세요.'
@@ -518,6 +527,8 @@
       id: 'u11_1_lv1_number_line_jump',
       lessonIds: ['1-1-u1-l5'],
       level: 1,
+      family: 'f_1ml_jump',
+      drillEligible: true,
       layoutWidth: 'full',
       printWeight: 1.6,
       generate: function (rng, ctx) {
@@ -536,8 +547,8 @@
         return {
           fp: 'u11_1_nlj_' + (isMore ? 'm' : 'l') + '_' + start + '_' + fromIdx,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l5',
-          sourceTag: '교과서 개념',
-          prompt: '화살표를 따라가며 <b>□</b> 안에 알맞은 수를 구해 보세요.',
+          sourceTag: '교과서 개념 · 수 줄 1칸 이동',
+          prompt: '수 줄의 화살표를 따라가며 <b>□</b> 안에 알맞은 수를 구해 보세요.',
           visual: {
             type: 'number-line',
             ticks: ticks,
@@ -548,11 +559,10 @@
           answerDisplay: String(ans),
           hints: [
             fromVal + '에서 화살표 방향을 살펴보세요.',
-            fromVal + '보다 ' + lbl + '를 찾아요.',
-            ans + '이에요!'
+            fromVal + '보다 ' + lbl + '를 찾으면 ' + ans + '입니다.'
           ],
           explanation: fromVal + '보다 ' + lbl + '는 ' + ans + '입니다.',
-          parentTip: '수직선에서 오른쪽 한 칸은 1만큼 더 큰 수, 왼쪽 한 칸은 1만큼 더 작은 수입니다.'
+          parentTip: '수 줄에서 오른쪽 한 칸은 1만큼 더 큰 수, 왼쪽 한 칸은 1만큼 더 작은 수입니다.'
         };
       }
     },
@@ -560,6 +570,8 @@
       id: 'u11_1_lv1_zero_count',
       lessonIds: ['1-1-u1-l6'],
       level: 1,
+      family: 'f_zero_cnt',
+      drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
@@ -570,17 +582,16 @@
         return {
           fp: 'u11_1_zc_' + item.kind + '_' + total + '_' + crossed,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l6',
-          sourceTag: '교과서 개념',
-          prompt: item.name + ko.j(item.name, '이/가') + ' ' + total + '개 있었는데 ' + crossed + '개를 지웠습니다. 남은 ' + ko.w(item.name, '은/는') + ' 몇 개인가요?',
+          sourceTag: '교과서 개념 · 남은 수와 0',
+          prompt: ko.w(item.name, '이/가') + ' ' + total + '개 있었는데 ' + crossed + '개를 지웠습니다. 남은 ' + ko.w(item.name, '은/는') + ' 몇 개인가요?',
           visual: { type: 'count-objects', kind: item.kind, count: total, crossed: crossed, perRow: 5, size: 'md' },
           inputType: 'keypad',
           answer: String(rem),
           answerDisplay: rem + '개',
           answerUnit: '개',
           hints: [
-            'X 표시가 되지 않고 남은 ' + item.name + '를 세어 보세요.',
-            rem === 0 ? '모두 지워져서 아무것도 남지 않았어요!' : ('남은 ' + item.name + '가 ' + rem + '개 보여요.'),
-            rem + '개예요!'
+            '지워지지 않고 남은 ' + ko.w(item.name, '을/를') + ' 세어 보세요.',
+            rem === 0 ? '모두 지워져서 아무것도 남지 않았으므로 0개예요!' : ('남은 ' + ko.w(item.name, '이/가') + ' ' + rem + '개 보여요.')
           ],
           explanation: rem === 0
             ? (total + '개에서 ' + crossed + '개를 모두 지워 아무것도 없으므로 0개입니다.')
@@ -593,6 +604,8 @@
       id: 'u11_1_lv1_zero_meaning',
       lessonIds: ['1-1-u1-l6'],
       level: 1,
+      family: 'f_zero_read',
+      drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
@@ -607,7 +620,7 @@
         return {
           fp: 'u11_1_zm_' + item.kind + '_' + (useTenFrame ? 'tf' : 'co') + '_' + choices.join(','),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l6',
-          sourceTag: '교과서 개념',
+          sourceTag: '교과서 개념 · 0 읽고 쓰기',
           prompt: '그림처럼 아무것도 없는 것을 수로 쓰고 바르게 읽은 것을 고르세요.',
           visual: visual,
           inputType: 'choice',
@@ -616,8 +629,7 @@
           answerDisplay: ans,
           hints: [
             '아무것도 없을 때 나타내는 수를 떠올려 보세요.',
-            '숫자로는 0이라고 쓰고, ‘영’이라고 읽어요.',
-            '정답은 ‘0 (영)’이에요!'
+            '숫자로는 0이라고 쓰고, ‘영’이라고 읽어요.'
           ],
           explanation: '아무것도 없는 것은 0이라 쓰고 영이라고 읽습니다.',
           parentTip: '일상에서 접시가 비어 있거나 공이 0개일 때 ‘0(영)’이라고 말해 보게 하세요.'
@@ -628,6 +640,8 @@
       id: 'u11_1_lv1_compare_objects',
       lessonIds: ['1-1-u1-l7'],
       level: 1,
+      family: 'f_cmp_obj',
+      drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.6,
       generate: function (rng, ctx) {
@@ -641,7 +655,7 @@
         return {
           fp: 'u11_1_co_' + pair[0].kind + '_' + pair[1].kind + '_' + a + '_' + b + '_' + (askMore ? 'M' : 'L'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l7',
-          sourceTag: '교과서 개념',
+          sourceTag: '교과서 개념 · 개수 비교',
           prompt: '수가 <b>' + word + '</b> 것은 어느 것인가요?',
           visual: {
             type: 'count-objects',
@@ -657,43 +671,46 @@
           answer: ansItem.name,
           answerDisplay: ansItem.name,
           hints: [
-            pair[0].name + ko.j(pair[0].name, '은/는') + ' ' + a + pair[0].unit + ', ' + pair[1].name + ko.j(pair[1].name, '은/는') + ' ' + b + pair[1].unit + '예요.',
-            a + '와 ' + b + ' 중에서 ' + word + ' 수를 찾아요.',
-            ansItem.name + '이에요!'
+            ko.w(pair[0].name, '은/는') + ' ' + a + pair[0].unit + ', ' + ko.w(pair[1].name, '은/는') + ' ' + b + pair[1].unit + '입니다.',
+            ko.w(a, '과/와') + ' ' + b + ' 중에서 ' + word + ' 쪽을 찾아요.'
           ],
-          explanation: pair[0].name + ' ' + a + pair[0].unit + '와 ' + pair[1].name + ' ' + b + pair[1].unit + '를 비교하면 ' + word + ' 것은 ' + ansItem.name + '입니다.',
+          explanation: pair[0].name + ' ' + a + pair[0].unit + ko.j(pair[0].unit, '과/와') + ' ' + pair[1].name + ' ' + b + pair[1].unit + ko.j(pair[1].unit, '을/를') + ' 비교하면 ' + word + ' 것은 ' + ansItem.name + '입니다.',
           parentTip: '짝을 지어 비교하거나 개수를 세어 숫자로 비교하게 해 주세요.'
         };
       }
     },
     {
-      id: 'u11_1_lv1_compare_symbol',
+      id: 'u11_1_lv1_compare_words',
       lessonIds: ['1-1-u1-l7'],
       level: 1,
+      family: 'f_cmp_word',
+      drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
         const a = rng.int(0, 9);
         let b = rng.int(0, 9);
         while (b === a) b = rng.int(0, 9);
-        const ans = a > b ? '>' : '<';
+        const ans = a > b ? '큽니다' : '작습니다';
         return {
-          fp: 'u11_1_cs_' + a + '_' + b,
+          fp: 'u11_1_cw_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l7',
-          sourceTag: '교과서 개념',
-          prompt: '두 수의 크기를 비교하여 ○ 안에 알맞은 기호(<b>&gt;</b>, <b>&lt;</b>)를 고르세요.',
-          visual: { type: 'compare-box', left: String(a), right: String(b) },
-          inputType: 'compare',
-          choices: ['>', '<'],
+          sourceTag: '교과서 개념 · 큽니다·작습니다',
+          prompt: '두 수의 크기를 비교할 때 빈칸에 알맞은 말을 고르세요.',
+          visual: {
+            type: 'formula-card',
+            html: '<b>' + a + '</b>' + ko.j(a, '은/는') + ' <b>' + b + '</b>보다 <span class="inline-blank"></span>.'
+          },
+          inputType: 'choice',
+          choices: ['큽니다', '작습니다'],
           answer: ans,
-          answerDisplay: ans,
+          answerDisplay: a + ko.j(a, '은/는') + ' ' + b + '보다 ' + ans + '.',
           hints: [
-            '두 수 중에서 더 큰 수를 먼저 찾아요.',
-            '벌어진 입 쪽이 더 큰 수(' + Math.max(a, b) + ')를 향해요.',
-            a + ' ' + ans + ' ' + b + '예요!'
+            '0부터 9까지 순서대로 셀 때 뒤에 나오는 수가 더 큰 수예요.',
+            ko.w(a, '은/는') + ' ' + b + '보다 ' + (a > b ? '뒤에 나오므로 큽니다.' : '앞에 나오므로 작습니다.')
           ],
-          explanation: Math.max(a, b) + ko.j(Math.max(a, b), '이/가') + ' ' + Math.min(a, b) + '보다 더 크므로 ' + a + ' ' + ans + ' ' + b + '입니다.',
-          parentTip: '악어 입처럼 큰 수 쪽으로 입을 벌린다고 설명하면 1학년 아이가 쉽게 기억해요.'
+          explanation: ko.w(a, '은/는') + ' ' + b + '보다 ' + ans + '.',
+          parentTip: '교과서 32~33쪽처럼 1학년 1학기에는 기호 대신 ‘큽니다’, ‘작습니다’ 문장으로 크기를 비교합니다.'
         };
       }
     },
@@ -701,6 +718,8 @@
       id: 'u11_1_lv1_u8_review_count',
       lessonIds: ['1-1-u1-l8'],
       level: 1,
+      family: 'f_u8_cnt',
+      drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
@@ -709,8 +728,8 @@
         return {
           fp: 'u11_1_u8rc_' + item.kind + '_' + n,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
-          sourceTag: '교과서 개념',
-          prompt: '10칸 틀에 있는 <b>' + ko.w(item.name, '은/는') + '</b> 모두 몇 ' + item.unit + '인가요?',
+          sourceTag: '교과서 개념 · 0~9 세기 확인',
+          prompt: '10칸 틀에 있는 <b>' + item.name + '</b>' + ko.j(item.name, '은/는') + ' 모두 몇 ' + item.unit + '인가요?',
           visual: { type: 'ten-frame', filled: n, total: 10, kind: item.kind, color: item.color },
           inputType: 'keypad',
           answer: String(n),
@@ -718,8 +737,7 @@
           answerUnit: item.unit,
           hints: [
             n === 0 ? '10칸 틀이 모두 비어 있어요.' : '채워진 칸을 하나씩 세어 보세요.',
-            n > 5 ? '윗줄이 5칸, 아랫줄이 ' + (n - 5) + '칸이에요.' : '0부터 5 사이의 수예요.',
-            n + item.unit + '예요!'
+            n > 5 ? '윗줄이 5칸, 아랫줄이 ' + (n - 5) + '칸이에요.' : '0부터 5 사이의 수예요.'
           ],
           explanation: '10칸 틀에 놓인 ' + ko.w(item.name, '은/는') + ' ' + n + item.unit + '입니다.',
           parentTip: '0부터 9까지의 수를 10칸 틀에서 빠르고 정확하게 읽을 수 있는지 확인해 주세요.'
@@ -730,6 +748,8 @@
       id: 'u11_1_lv1_u8_review_compare',
       lessonIds: ['1-1-u1-l8'],
       level: 1,
+      family: 'f_u8_cmp',
+      drillEligible: true,
       layoutWidth: 'half',
       printWeight: 1.5,
       generate: function (rng, ctx) {
@@ -742,7 +762,7 @@
         return {
           fp: 'u11_1_u8rcmp_' + a + '_' + b + '_' + (askBig ? 'B' : 'S'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
-          sourceTag: '교과서 개념',
+          sourceTag: '교과서 개념 · 0~9 크기 확인',
           prompt: '두 수 중에서 <b>' + word + ' 수</b>는 얼마인가요?',
           visual: { type: 'number-strip', cells: [a, b], shape: 'box' },
           inputType: 'keypad',
@@ -750,19 +770,20 @@
           answerDisplay: String(ans),
           hints: [
             '0부터 9까지 순서대로 셀 때 뒤에 나오는 수가 더 커요.',
-            a + '와 ' + b + ' 중에서 ' + word + ' 수를 찾아요.',
-            ans + '이에요!'
+            ko.w(a, '과/와') + ' ' + b + ' 중에서 ' + word + ' 수는 ' + ans + '입니다.'
           ],
-          explanation: a + '와 ' + b + ' 중에서 ' + word + ' 수는 ' + ans + '입니다.',
+          explanation: ko.w(a, '과/와') + ' ' + b + ' 중에서 ' + word + ' 수는 ' + ans + '입니다.',
           parentTip: '0이 가장 작은 수이고 9가 가장 큰 수임을 다시 한번 짚어 주세요.'
         };
       }
     },
-    /* ======================== LV.2 유형문제 (16종) ======================== */
+
+    /* ======================== LV.2 유형문제 (15종) ======================== */
     {
       id: 'u11_1_lv2_select_count_1to5',
       lessonIds: ['1-1-u1-l1'],
       level: 2,
+      family: 'f_sel_15',
       layoutWidth: 'half',
       printWeight: 1.7,
       generate: function (rng, ctx) {
@@ -775,7 +796,7 @@
         return {
           fp: 'u11_1_sc15_' + pair[0].kind + '_' + pair[1].kind + '_' + a + '_' + b + '_' + (askFirst ? '0' : '1'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l1',
-          sourceTag: '수학익힘 유형',
+          sourceTag: '수학익힘 유형 · 골라 세기',
           prompt: '그림에서 <b>' + target.name + '</b>만 세면 몇 ' + target.unit + '인가요?',
           visual: {
             type: 'count-objects',
@@ -792,10 +813,9 @@
           answerUnit: target.unit,
           hints: [
             '두 종류 중에서 ‘' + target.name + '’만 골라서 세어요.',
-            target.name + '를 하나씩 짚으며 세어 보세요.',
-            ans + target.unit + '예요!'
+            ko.w(target.name, '을/를') + ' 하나씩 짚으며 세어 보세요.'
           ],
-          explanation: '그림에서 ' + target.name + ko.j(target.name, '은/는') + ' 모두 ' + ans + target.unit + ' 있습니다.',
+          explanation: '그림에서 ' + ko.w(target.name, '은/는') + ' 모두 ' + ans + target.unit + ' 있습니다.',
           parentTip: '여러 물건이 섞여 있을 때 묻는 물건만 따로 세는 연습은 문장제 이해의 기초입니다.'
         };
       }
@@ -804,6 +824,7 @@
       id: 'u11_1_lv2_word_to_num_1to5',
       lessonIds: ['1-1-u1-l1'],
       level: 2,
+      family: 'f_read_15',
       layoutWidth: 'half',
       printWeight: 1.6,
       generate: function (rng, ctx) {
@@ -814,16 +835,15 @@
         return {
           fp: 'u11_1_wtn15_' + name + '_' + n + '_' + (useNative ? 'nat' : 'sin'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l1',
-          sourceTag: '수학익힘 유형',
-          prompt: name + ko.j(name, '이가/가') + ' 말한 수를 숫자로 써 보세요.',
-          visual: { type: 'formula-card', html: '💬 ' + name + ': “<b>' + word + '</b>”' },
+          sourceTag: '수학익힘 유형 · 읽고 쓰기',
+          prompt: ko.w(name, '이/가') + ' 말한 수를 숫자로 써 보세요.',
+          visual: { type: 'formula-card', html: name + ': “<b>' + word + '</b>”' },
           inputType: 'keypad',
           answer: String(n),
           answerDisplay: String(n),
           hints: [
             '‘' + word + '’에 알맞은 숫자를 떠올려 보세요.',
-            '1부터 차례대로 세어 ‘' + word + '’가 몇 번째 수인지 찾아요.',
-            '숫자로 ' + n + '이에요!'
+            '1부터 차례대로 세어 ‘' + word + '’에 알맞은 숫자를 찾아요.'
           ],
           explanation: '‘' + word + '’' + ko.j(word, '은/는') + ' 숫자로 ' + n + '입니다.',
           parentTip: '소리로 들은 수(하나~다섯, 일~오)를 바로 숫자로 쓰는 연습을 해 보세요.'
@@ -834,6 +854,7 @@
       id: 'u11_1_lv2_read_pair_6to9',
       lessonIds: ['1-1-u1-l2'],
       level: 2,
+      family: 'f_read_69',
       layoutWidth: 'half',
       printWeight: 1.7,
       generate: function (rng, ctx) {
@@ -851,8 +872,8 @@
         return {
           fp: 'u11_1_rp69_' + n + '_' + choices.join('|'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l2',
-          sourceTag: '수학익힘 유형',
-          prompt: '수 <b>' + n + '</b>을 읽는 두 가지 방법을 바르게 짝지은 것을 고르세요.',
+          sourceTag: '수학익힘 유형 · 두 읽기 짝',
+          prompt: '수 <b>' + n + '</b>' + ko.j(n, '을/를') + ' 읽는 두 가지 방법을 바르게 짝지은 것을 고르세요.',
           visual: { type: 'formula-card', html: '<b style="font-size:1.5em">' + n + '</b>' },
           inputType: 'choice',
           choices: choices,
@@ -860,10 +881,9 @@
           answerDisplay: ans,
           hints: [
             '6은 여섯·육, 7은 일곱·칠, 8은 여덟·팔, 9는 아홉·구예요.',
-            n + ko.j(n, '은/는') + ' ‘' + READ_NATIVE[n] + '’ 또는 ‘' + READ_SINO[n] + '’라고 읽어요.',
-            '정답은 ‘' + ans + '’이에요!'
+            ko.w(n, '은/는') + ' ‘' + READ_NATIVE[n] + '’ 또는 ‘' + READ_SINO[n] + '’' + ko.j(READ_SINO[n], '이라고/라고') + ' 읽어요.'
           ],
-          explanation: n + ko.j(n, '은/는') + ' ‘' + READ_NATIVE[n] + '’과 ‘' + READ_SINO[n] + '’ 두 가지로 읽습니다.',
+          explanation: ko.w(n, '은/는') + ' ‘' + READ_NATIVE[n] + '’' + ko.j(READ_NATIVE[n], '과/와') + ' ‘' + READ_SINO[n] + '’ 두 가지로 읽습니다.',
           parentTip: '6(여섯/육)~9(아홉/구)의 두 가지 읽기를 번갈아 말하기 놀이를 해 보세요.'
         };
       }
@@ -872,6 +892,7 @@
       id: 'u11_1_lv2_select_count_6to9',
       lessonIds: ['1-1-u1-l2'],
       level: 2,
+      family: 'f_sel_69',
       layoutWidth: 'half',
       printWeight: 1.7,
       generate: function (rng, ctx) {
@@ -886,7 +907,7 @@
         return {
           fp: 'u11_1_sc69_' + pair[0].kind + '_' + pair[1].kind + '_' + a + '_' + b + '_' + (swap ? '1' : '0'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l2',
-          sourceTag: '수학익힘 유형',
+          sourceTag: '수학익힘 유형 · 골라 세기',
           prompt: '그림에서 <b>' + target.name + '</b>만 세면 모두 몇 ' + target.unit + '인가요?',
           visual: { type: 'count-objects', rows: rows, perRow: 5, size: 'sm' },
           inputType: 'keypad',
@@ -895,10 +916,9 @@
           answerUnit: target.unit,
           hints: [
             target.name + ' 줄만 살펴보세요.',
-            '한 줄에 5' + target.unit + '씩 있어요. 나머지 ' + (a - 5) + target.unit + '를 이어 세어 보세요.',
-            a + target.unit + '예요!'
+            '한 줄에 5' + target.unit + '씩 있어요. 나머지 ' + (a - 5) + target.unit + ko.j(target.unit, '을/를') + ' 이어 세어 보세요.'
           ],
-          explanation: target.name + ko.j(target.name, '은/는') + ' 5' + target.unit + '와 ' + (a - 5) + target.unit + '이므로 모두 ' + a + target.unit + '입니다.',
+          explanation: ko.w(target.name, '은/는') + ' 5' + target.unit + ko.j(target.unit, '과/와') + ' ' + (a - 5) + target.unit + '이므로 모두 ' + a + target.unit + '입니다.',
           parentTip: '개수가 많을 때는 5개씩 끊어서 세는 습관이 정확도를 높여 줍니다.'
         };
       }
@@ -907,31 +927,35 @@
       id: 'u11_1_lv2_ordinal_back_or_lr',
       lessonIds: ['1-1-u1-l3'],
       level: 2,
+      family: 'f_ord_dir',
       layoutWidth: 'full',
       printWeight: 1.8,
       generate: function (rng, ctx) {
-        const total = rng.int(6, 9);
+        const mode = rng.pick(['fb', 'lr', 'ud']);
+        const total = mode === 'ud' ? rng.int(5, 6) : rng.int(6, 9);
         const pool = rng.sample(ITEMS, total);
-        const useLR = rng.bool();
         const fromEnd = rng.bool();
         const k = rng.int(2, total - 1);
         const idx = fromEnd ? (total - k) : (k - 1);
         const target = pool[idx];
-        const dirWord = useLR ? (fromEnd ? '오른쪽' : '왼쪽') : (fromEnd ? '뒤' : '앞');
-        const endLabels = useLR ? ['왼쪽', '오른쪽'] : ['앞', '뒤'];
+        const dirWord = mode === 'ud'
+          ? (fromEnd ? '아래' : '위')
+          : (mode === 'lr' ? (fromEnd ? '오른쪽' : '왼쪽') : (fromEnd ? '뒤' : '앞'));
+        const endLabels = mode === 'ud' ? ['위', '아래'] : (mode === 'lr' ? ['왼쪽', '오른쪽'] : ['앞', '뒤']);
+        const visDir = mode === 'ud' ? 'up' : 'left';
         const distractors = pool.filter(function (it) { return it.kind !== target.kind; }).map(function (it) { return it.name; });
         const choices = uniqueChoices(rng, target.name, rng.shuffle(distractors));
         return {
-          fp: 'u11_1_oblr_' + total + '_' + k + '_' + (useLR ? 'LR' : 'FB') + '_' + (fromEnd ? 'E' : 'S') + '_' + pool[0].kind + '_' + pool[total - 1].kind,
+          fp: 'u11_1_oblr_' + mode + '_' + total + '_' + k + '_' + (fromEnd ? 'E' : 'S') + '_' + pool[0].kind + '_' + pool[total - 1].kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l3',
-          sourceTag: '수학익힘 유형',
+          sourceTag: '수학익힘 유형 · 여러 방향 순서',
           prompt: '<b>' + dirWord + '</b>에서 <b>' + ORDINALS[k] + '</b>에 있는 것은 무엇인가요?',
           visual: {
             type: 'ordinal-line',
             items: pool.map(function (it) { return it.kind; }),
-            dir: 'left',
+            dir: visDir,
             endLabels: endLabels,
-            showArrow: !useLR
+            showArrow: mode === 'fb'
           },
           inputType: 'choice',
           choices: choices,
@@ -939,11 +963,10 @@
           answerDisplay: target.name,
           hints: [
             '‘' + dirWord + '’ 글자가 적힌 쪽부터 첫째, 둘째… 세어 보세요.',
-            dirWord + '에서 ' + k + '번째에 놓인 것을 찾아요.',
-            target.name + '이에요!'
+            dirWord + '에서 ' + ORDINALS[k] + ' 자리에 놓인 것은 ' + target.name + '입니다.'
           ],
           explanation: dirWord + '에서부터 ' + ORDINALS[k] + '에 있는 것은 ' + target.name + '입니다.',
-          parentTip: '‘왼쪽에서/오른쪽에서’와 ‘앞에서/뒤에서’ 문제를 번갈아 풀며 방향 감각을 익혀 주세요.'
+          parentTip: '익힘 10~11쪽처럼 앞/뒤, 왼쪽/오른쪽, 위/아래 여러 방향에서 시작점을 먼저 짚고 세게 해 주세요.'
         };
       }
     },
@@ -951,6 +974,7 @@
       id: 'u11_1_lv2_ordinal_count_to',
       lessonIds: ['1-1-u1-l3'],
       level: 2,
+      family: 'f_ord_card',
       layoutWidth: 'full',
       printWeight: 1.8,
       generate: function (rng, ctx) {
@@ -961,7 +985,7 @@
         return {
           fp: 'u11_1_oct_' + total + '_' + k + '_' + pool[markIdx].kind,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l3',
-          sourceTag: '수학익힘 유형',
+          sourceTag: '징검다리 · ~까지 개수',
           prompt: '앞에서부터 세어 표시된 동물(<b>' + pool[markIdx].name + '</b>)<b>까지</b>는 모두 몇 마리인가요?',
           visual: {
             type: 'ordinal-line',
@@ -976,8 +1000,7 @@
           answerUnit: '마리',
           hints: [
             '앞에서부터 표시된 동물까지 한 마리씩 세어 보세요.',
-            '앞에서 ' + ORDINALS[k] + '에 있으므로 그 앞의 동물도 모두 함께 세어요.',
-            k + '마리예요!'
+            '앞에서 ' + ORDINALS[k] + '에 있으므로 그 앞의 동물까지 모두 ' + k + '마리예요.'
           ],
           explanation: '앞에서 ' + ORDINALS[k] + '에 있는 동물까지는 모두 ' + k + '마리입니다.',
           parentTip: '‘셋째’(순서)와 ‘셋째까지 3마리’(개수)의 차이를 말로 설명해 보게 하세요.'
@@ -988,6 +1011,7 @@
       id: 'u11_1_lv2_reverse_strip',
       lessonIds: ['1-1-u1-l4'],
       level: 2,
+      family: 'f_seq_rev',
       layoutWidth: 'half',
       printWeight: 1.6,
       generate: function (rng, ctx) {
@@ -1002,7 +1026,7 @@
         return {
           fp: 'u11_1_rs_' + start + '_' + len + '_' + blankIdx,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l4',
-          sourceTag: '수학익힘 유형',
+          sourceTag: '수학익힘 유형 · 거꾸로 세기',
           prompt: '거꾸로 센 수입니다. <b>?</b>에 알맞은 수는 얼마인가요?',
           visual: { type: 'number-strip', cells: cells, shape: 'circle' },
           inputType: 'keypad',
@@ -1010,8 +1034,7 @@
           answerDisplay: String(ans),
           hints: [
             '오른쪽으로 갈수록 수가 1씩 작아지고 있어요.',
-            start + '부터 거꾸로 세어 보세요.',
-            ans + '이에요!'
+            start + '부터 거꾸로 세어 보면 빈칸은 ' + ans + '입니다.'
           ],
           explanation: start + '부터 거꾸로 1씩 작아지게 세면 ?에 들어갈 수는 ' + ans + '입니다.',
           parentTip: '9, 8, 7, 6, 5, 4, 3, 2, 1 거꾸로 세기는 뺄셈의 기초가 됩니다.'
@@ -1022,6 +1045,7 @@
       id: 'u11_1_lv2_two_blanks_order',
       lessonIds: ['1-1-u1-l4'],
       level: 2,
+      family: 'f_seq_two',
       layoutWidth: 'full',
       printWeight: 1.7,
       generate: function (rng, ctx) {
@@ -1041,16 +1065,15 @@
         return {
           fp: 'u11_1_tbo_' + start + '_' + b1 + '_' + b2 + '_' + mark,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l4',
-          sourceTag: '수학익힘 유형',
-          prompt: '수직선에서 <b>' + mark + '</b>에 알맞은 수는 얼마인가요?',
+          sourceTag: '수학익힘 유형 · 수 줄 두 빈칸',
+          prompt: '수 줄에서 <b>' + mark + '</b>에 알맞은 수는 얼마인가요?',
           visual: { type: 'number-line', ticks: ticks },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
             start + '부터 차례대로 한 칸씩 세어 보세요.',
-            '색칠된 ' + mark + ' 자리까지 수를 세어 봅니다.',
-            ans + '이에요!'
+            '색칠된 ' + mark + ' 자리까지 세어 보면 ' + ans + '입니다.'
           ],
           explanation: start + '부터 순서대로 세면 ' + mark + ' 자리는 ' + ans + '입니다.',
           parentTip: '빈칸이 여러 개 있어도 처음 수부터 차례로 세면 헷갈리지 않습니다.'
@@ -1061,6 +1084,7 @@
       id: 'u11_1_lv2_reverse_one_more_less',
       lessonIds: ['1-1-u1-l5'],
       level: 2,
+      family: 'f_1ml_rev',
       layoutWidth: 'half',
       printWeight: 1.6,
       generate: function (rng, ctx) {
@@ -1071,21 +1095,20 @@
         return {
           fp: 'u11_1_roml_' + (sayMore ? 'M' : 'L') + '_' + n,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l5',
-          sourceTag: '수학익힘 유형',
+          sourceTag: '징검다리 · 역표현 문장',
           prompt: '□ 안에 알맞은 수를 써넣으세요.',
           visual: {
             type: 'formula-card',
-            html: '<b>' + ko.w(n, '은/는') + '</b> <span class="inline-blank"></span> 보다 <b>' + rel + '</b>입니다.'
+            html: '<b>' + n + '</b>' + ko.j(n, '은/는') + ' <span class="inline-blank"></span> 보다 <b>' + rel + '</b>입니다.'
           },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            n + ko.j(n, '이/가') + ' □보다 ' + rel + '래요. 그럼 □는 ' + n + '보다 어떨까요?',
-            sayMore ? ('□는 ' + n + '보다 1만큼 더 작은 수예요.') : ('□는 ' + n + '보다 1만큼 더 큰 수예요.'),
-            ans + '이에요!'
+            ko.w(n, '이/가') + ' □보다 ' + rel + '래요. 그럼 □는 ' + n + '보다 어떨까요?',
+            sayMore ? ('□는 ' + n + '보다 1만큼 더 작은 수예요.') : ('□는 ' + n + '보다 1만큼 더 큰 수예요.')
           ],
-          explanation: n + ko.j(n, '은/는') + ' ' + ans + '보다 ' + rel + '이므로 □는 ' + ans + '입니다.',
+          explanation: ko.w(n, '은/는') + ' ' + ans + '보다 ' + rel + '이므로 □ 안에 알맞은 수는 ' + ans + '입니다.',
           parentTip: '문장을 반대로 읽어 “□는 ' + n + '보다 1만큼 더 ' + (sayMore ? '작은' : '큰') + ' 수”로 바꾸어 생각하게 해 주세요.'
         };
       }
@@ -1094,30 +1117,33 @@
       id: 'u11_1_lv2_both_neighbors',
       lessonIds: ['1-1-u1-l5'],
       level: 2,
+      family: 'f_1ml_pair',
       layoutWidth: 'half',
       printWeight: 1.7,
       generate: function (rng, ctx) {
         const n = rng.int(2, 8);
-        const askBigger = rng.bool();
-        const targetWord = askBigger ? '1만큼 더 큰 수' : '1만큼 더 작은 수';
-        const ans = askBigger ? (n + 1) : (n - 1);
         const name = rng.pick(NAMES);
+        const small = n - 1;
+        const big = n + 1;
         return {
-          fp: 'u11_1_bn_' + n + '_' + (askBigger ? 'B' : 'S') + '_' + name,
+          fp: 'u11_1_bn_' + n + '_' + name,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l5',
-          sourceTag: '수학익힘 유형',
-          prompt: name + ko.j(name, '이가/가') + ' 고른 수 카드 <b>' + n + '</b>보다 <b>' + targetWord + '</b>는 얼마인가요?',
-          visual: { type: 'number-strip', cells: [n - 1, n, n + 1], highlight: [1], shape: 'box' },
-          inputType: 'keypad',
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            '수 배열에서 ' + n + '의 왼쪽과 오른쪽 수를 보세요.',
-            askBigger ? (n + ' 바로 오른쪽에 있는 수예요.') : (n + ' 바로 왼쪽에 있는 수예요.'),
-            ans + '이에요!'
+          sourceTag: '수학익힘 유형 · 양옆 두 수',
+          prompt: ko.w(name, '이/가') + ' 고른 수 <b>' + n + '</b>의 양옆 빈칸 <b>㉠</b>(1만큼 더 작은 수)과 <b>㉡</b>(1만큼 더 큰 수)에 알맞은 수를 각각 써넣으세요.',
+          visual: { type: 'number-strip', cells: ['㉠', n, '㉡'], highlight: [1], shape: 'box' },
+          inputType: 'multi-slot',
+          slots: [
+            { id: 'small', label: '㉠ (1 작은 수)', maxLen: 1 },
+            { id: 'big', label: '㉡ (1 큰 수)', maxLen: 1 }
           ],
-          explanation: n + '보다 ' + targetWord + '는 ' + ans + '입니다.',
-          parentTip: '어떤 수의 양옆에 있는 두 수가 각각 1만큼 더 작은 수와 1만큼 더 큰 수임을 확인해 주세요.'
+          answer: [String(small), String(big)],
+          answerDisplay: '㉠ ' + small + ', ㉡ ' + big,
+          hints: [
+            '㉠은 ' + n + '보다 1만큼 더 작은 바로 앞 수예요.',
+            '㉡은 ' + n + '보다 1만큼 더 큰 바로 다음 수예요.'
+          ],
+          explanation: n + '보다 1만큼 더 작은 수 ㉠은 ' + small + ', 1만큼 더 큰 수 ㉡은 ' + big + '입니다.',
+          parentTip: '익힘 14쪽 2번 원형입니다. 가운데 수를 기준으로 왼쪽(1 작은 수)과 오른쪽(1 큰 수)을 함께 채우게 해 주세요.'
         };
       }
     },
@@ -1125,6 +1151,7 @@
       id: 'u11_1_lv2_zero_strip',
       lessonIds: ['1-1-u1-l6'],
       level: 2,
+      family: 'f_zero_seq',
       layoutWidth: 'half',
       printWeight: 1.6,
       generate: function (rng, ctx) {
@@ -1143,7 +1170,7 @@
         return {
           fp: 'u11_1_zs_' + (reverse ? 'R' : 'F') + '_' + len + '_' + blankIdx,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l6',
-          sourceTag: '수학익힘 유형',
+          sourceTag: '징검다리 · 0 포함 수의 순서',
           prompt: (reverse ? '1씩 작아지는' : '1씩 커지는') + ' 수입니다. <b>?</b>에 알맞은 수는 얼마인가요?',
           visual: { type: 'number-strip', cells: cells, shape: 'circle' },
           inputType: 'keypad',
@@ -1151,8 +1178,7 @@
           answerDisplay: String(ans),
           hints: [
             '1보다 1만큼 더 작은 수는 무엇일까요?',
-            '아무것도 없는 것을 나타내는 수예요.',
-            ans + '이에요!'
+            '아무것도 없는 것을 나타내는 수 0을 떠올려 보세요.'
           ],
           explanation: '1보다 1만큼 더 작은 수는 0이므로 ?에 알맞은 수는 ' + ans + '입니다.',
           parentTip: '0이 1보다 1만큼 더 작은 수라는 것을 수 배열로 확인해 주세요.'
@@ -1160,41 +1186,10 @@
       }
     },
     {
-      id: 'u11_1_lv2_zero_compare',
-      lessonIds: ['1-1-u1-l6'],
-      level: 2,
-      layoutWidth: 'half',
-      printWeight: 1.6,
-      generate: function (rng, ctx) {
-        const n = rng.int(1, 9);
-        const zeroLeft = rng.bool();
-        const left = zeroLeft ? 0 : n;
-        const right = zeroLeft ? n : 0;
-        const ans = left > right ? '>' : '<';
-        return {
-          fp: 'u11_1_zcmp_' + left + '_' + right,
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l6',
-          sourceTag: '수학익힘 유형',
-          prompt: '0과 ' + n + '의 크기를 비교하여 ○ 안에 알맞은 기호(<b>&gt;</b>, <b>&lt;</b>)를 고르세요.',
-          visual: { type: 'compare-box', left: String(left), right: String(right) },
-          inputType: 'compare',
-          choices: ['>', '<'],
-          answer: ans,
-          answerDisplay: ans,
-          hints: [
-            '0은 아무것도 없는 수이고, ' + n + ko.j(n, '은/는') + ' ' + n + '개 있는 수예요.',
-            n + ko.j(n, '이/가') + ' 0보다 더 커요.',
-            left + ' ' + ans + ' ' + right + '예요!'
-          ],
-          explanation: '0은 아무것도 없으므로 ' + n + '보다 작습니다. 따라서 ' + left + ' ' + ans + ' ' + right + '입니다.',
-          parentTip: '0도 크기를 비교할 수 있는 수이며 1~9보다 작다는 것을 알려 주세요.'
-        };
-      }
-    },
-    {
       id: 'u11_1_lv2_compare_sentence',
       lessonIds: ['1-1-u1-l7'],
       level: 2,
+      family: 'f_cmp_sent',
       layoutWidth: 'half',
       printWeight: 1.7,
       generate: function (rng, ctx) {
@@ -1204,32 +1199,34 @@
         const big = Math.max(a, b);
         const small = Math.min(a, b);
         const askCorrect = rng.bool();
-        let ans, wrong;
+        let ans, d1, d2, d3;
         if (askCorrect) {
-          ans = a > b ? (a + ko.j(a, '은/는') + ' ' + b + '보다 큽니다.') : (a + ko.j(a, '은/는') + ' ' + b + '보다 작습니다.');
-          wrong = a > b ? (a + ko.j(a, '은/는') + ' ' + b + '보다 작습니다.') : (a + ko.j(a, '은/는') + ' ' + b + '보다 큽니다.');
+          ans = ko.w(big, '은/는') + ' ' + small + '보다 큽니다.';
+          d1 = ko.w(big, '은/는') + ' ' + small + '보다 작습니다.';
+          d2 = ko.w(small, '은/는') + ' ' + big + '보다 큽니다.';
+          d3 = ko.w(small, '은/는') + ' ' + big + ko.j(big, '과/와') + ' 같습니다.';
         } else {
-          ans = big + ko.j(big, '은/는') + ' ' + small + '보다 작습니다.';
-          wrong = big + ko.j(big, '은/는') + ' ' + small + '보다 큽니다.';
+          ans = ko.w(big, '은/는') + ' ' + small + '보다 작습니다.';
+          d1 = ko.w(big, '은/는') + ' ' + small + '보다 큽니다.';
+          d2 = ko.w(small, '은/는') + ' ' + big + '보다 작습니다.';
+          d3 = ko.w(big, '은/는') + ' ' + small + ko.j(small, '과/와') + ' 크기가 다릅니다.';
         }
-        const extra1 = small + ko.j(small, '은/는') + ' ' + big + '과 같습니다.';
-        const choices = uniqueChoices(rng, ans, [wrong, extra1]);
+        const choices = uniqueChoices(rng, ans, [d1, d2, d3]);
         return {
           fp: 'u11_1_cmps_' + a + '_' + b + '_' + (askCorrect ? 'T' : 'F'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l7',
-          sourceTag: '수학익힘 유형',
-          prompt: '두 수 <b>' + a + '</b>와 <b>' + b + '</b>의 크기를 ' + (askCorrect ? '<b>바르게</b>' : '<b>잘못</b>') + ' 말한 것을 고르세요.',
+          sourceTag: '수학익힘 유형 · 비교 문장',
+          prompt: '두 수 <b>' + a + '</b>' + ko.j(a, '과/와') + ' <b>' + b + '</b>의 크기를 ' + (askCorrect ? '<b>바르게</b>' : '<b>잘못</b>') + ' 말한 것을 고르세요.',
           visual: { type: 'number-strip', cells: [a, b], shape: 'box' },
           inputType: 'choice',
           choices: choices,
           answer: ans,
           answerDisplay: ans,
           hints: [
-            big + ko.j(big, '이/가') + ' ' + small + '보다 더 큰 수예요.',
-            askCorrect ? '맞는 문장을 찾아요.' : '틀리게 말한 문장을 찾아요.',
-            '정답은 ‘' + ans + '’이에요!'
+            ko.w(big, '이/가') + ' ' + small + '보다 더 큰 수예요.',
+            askCorrect ? '맞게 설명한 문장을 찾아요.' : '거꾸로 틀리게 말한 문장을 찾아요.'
           ],
-          explanation: big + ko.j(big, '은/는') + ' ' + small + '보다 크고, ' + small + ko.j(small, '은/는') + ' ' + big + '보다 작습니다.',
+          explanation: ko.w(big, '은/는') + ' ' + small + '보다 크고, ' + ko.w(small, '은/는') + ' ' + big + '보다 작습니다.',
           parentTip: '‘큽니다’와 ‘작습니다’를 문장으로 끝까지 읽고 판단하게 해 주세요.'
         };
       }
@@ -1238,6 +1235,7 @@
       id: 'u11_1_lv2_most_least',
       lessonIds: ['1-1-u1-l7'],
       level: 2,
+      family: 'f_cmp_ext',
       layoutWidth: 'half',
       printWeight: 1.6,
       generate: function (rng, ctx) {
@@ -1248,7 +1246,7 @@
         return {
           fp: 'u11_1_ml_' + cards.join('-') + '_' + (askMax ? 'M' : 'm'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l7',
-          sourceTag: '수학익힘 유형',
+          sourceTag: '수학익힘 유형 · 가장 큰/작은 수',
           prompt: '수 카드 중에서 <b>' + word + '</b>는 얼마인가요?',
           visual: { type: 'number-strip', cells: cards, shape: 'box' },
           inputType: 'keypad',
@@ -1256,8 +1254,7 @@
           answerDisplay: String(ans),
           hints: [
             '0부터 9까지의 수의 순서를 떠올려 보세요.',
-            askMax ? '9에 가장 가까운 큰 수를 찾아요.' : '0에 가장 가까운 작은 수를 찾아요.',
-            ans + '이에요!'
+            askMax ? '9에 가장 가까운 큰 수를 찾아요.' : '0에 가장 가까운 작은 수를 찾아요.'
           ],
           explanation: cards.join(', ') + ' 중에서 ' + word + '는 ' + ans + '입니다.',
           parentTip: '세 개 이상의 수를 비교할 때는 작은 수부터 차례대로 늘어놓아 보게 하세요.'
@@ -1265,41 +1262,10 @@
       }
     },
     {
-      id: 'u11_1_lv2_u8_missing_order',
+      id: 'u11_1_lv2_u8_compare_count_words',
       lessonIds: ['1-1-u1-l8'],
       level: 2,
-      layoutWidth: 'half',
-      printWeight: 1.6,
-      generate: function (rng, ctx) {
-        const start = rng.int(0, 4);
-        const len = 6;
-        const blankIdx = rng.int(1, 4);
-        const ans = start + blankIdx;
-        const cells = [];
-        for (let i = 0; i < len; i++) cells.push(i === blankIdx ? null : (start + i));
-        return {
-          fp: 'u11_1_u8mo_' + start + '_' + blankIdx,
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
-          sourceTag: '수학익힘 유형',
-          prompt: '0부터 9까지의 수를 순서대로 쓸 때 <b>?</b>에 알맞은 수는 얼마인가요?',
-          visual: { type: 'number-strip', cells: cells, shape: 'box' },
-          inputType: 'keypad',
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            start + '부터 1씩 커지는 수예요.',
-            (ans - 1) + ' 다음이고 ' + (ans + 1) + ' 앞의 수를 찾아요.',
-            ans + '이에요!'
-          ],
-          explanation: (ans - 1) + '과 ' + (ans + 1) + ' 사이의 수는 ' + ans + '입니다.',
-          parentTip: '0이 포함된 수의 순서도 자연스럽게 이어서 읽을 수 있게 해 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u11_1_lv2_u8_compare_count',
-      lessonIds: ['1-1-u1-l8'],
-      level: 2,
+      family: 'f_u8_cnt_cmp',
       layoutWidth: 'full',
       printWeight: 1.7,
       generate: function (rng, ctx) {
@@ -1307,478 +1273,79 @@
         const a = rng.int(2, 9);
         let b = rng.int(2, 9);
         while (b === a) b = rng.int(2, 9);
-        const ans = a > b ? '>' : '<';
+        const n0 = pair[0].name;
+        const n1 = pair[1].name;
+        const ans = a > b
+          ? (n0 + '의 수는 ' + n1 + '의 수보다 많습니다.')
+          : (n0 + '의 수는 ' + n1 + '의 수보다 적습니다.');
+        const w1 = a > b
+          ? (n0 + '의 수는 ' + n1 + '의 수보다 적습니다.')
+          : (n0 + '의 수는 ' + n1 + '의 수보다 많습니다.');
+        const w2 = n0 + '의 수와 ' + n1 + '의 수는 같습니다.';
+        const w3 = a > b
+          ? (n1 + '의 수는 ' + n0 + '의 수보다 많습니다.')
+          : (n1 + '의 수는 ' + n0 + '의 수보다 적습니다.');
+        const choices = uniqueChoices(rng, ans, [w1, w2, w3]);
         return {
-          fp: 'u11_1_u8cc_' + pair[0].kind + '_' + pair[1].kind + '_' + a + '_' + b,
+          fp: 'u11_1_u8ccw_' + pair[0].kind + '_' + pair[1].kind + '_' + a + '_' + b,
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
-          sourceTag: '수학익힘 유형',
-          prompt: pair[0].name + '의 수와 ' + pair[1].name + '의 수를 세어 ○ 안에 알맞은 기호(<b>&gt;</b>, <b>&lt;</b>)를 고르세요.',
+          sourceTag: '교과서 원형 · 세어 비교하기',
+          prompt: n0 + '의 수와 ' + n1 + '의 수를 세어 <b>바르게 비교한 문장</b>을 고르세요.',
           visual: {
-            type: 'composite-pair',
-            layout: 'col',
-            fullWidth: true,
-            items: [
-              {
-                label: '그림 세기',
-                visual: {
-                  type: 'count-objects',
-                  rows: [
-                    { kind: pair[0].kind, count: a, color: pair[0].color },
-                    { kind: pair[1].kind, count: b, color: pair[1].color }
-                  ],
-                  perRow: 5,
-                  size: 'sm'
-                }
-              },
-              {
-                label: '크기 비교',
-                visual: { type: 'compare-box', left: pair[0].name + '의 수', right: pair[1].name + '의 수' }
-              }
-            ]
-          },
-          inputType: 'compare',
-          choices: ['>', '<'],
-          answer: ans,
-          answerDisplay: a + ' ' + ans + ' ' + b,
-          hints: [
-            pair[0].name + ko.j(pair[0].name, '은/는') + ' ' + a + pair[0].unit + ', ' + pair[1].name + ko.j(pair[1].name, '은/는') + ' ' + b + pair[1].unit + '예요.',
-            a + '와 ' + b + ' 중에서 더 큰 수 쪽으로 입을 벌려요.',
-            a + ' ' + ans + ' ' + b + '예요!'
-          ],
-          explanation: pair[0].name + ' ' + a + pair[0].unit + '와 ' + pair[1].name + ' ' + b + pair[1].unit + '를 비교하면 ' + a + ' ' + ans + ' ' + b + '입니다.',
-          parentTip: '그림을 보고 수를 센 뒤 기호(>, <)로 나타내는 2단계 활동입니다.'
-        };
-      }
-    },
-    /* ======================== LV.3 응용문제 (8종) ======================== */
-    {
-      id: 'u11_1_lv3_more_needed_1to5',
-      lessonIds: ['1-1-u1-l1'],
-      level: 3,
-      layoutWidth: 'half',
-      printWeight: 2.2,
-      generate: function (rng, ctx) {
-        const item = rng.pick(ITEMS);
-        const have = rng.int(1, 4);
-        const target = rng.int(have + 1, 5);
-        const need = target - have;
-        return {
-          fp: 'u11_1_mn15_' + item.kind + '_' + have + '_' + target,
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l1',
-          sourceTag: '응용',
-          prompt: item.name + ko.j(item.name, '이/가') + ' 그림만큼 있습니다. <b>' + target + item.unit + '</b>가 되려면 몇 ' + item.unit + ' 더 있어야 할까요?',
-          visual: { type: 'count-objects', kind: item.kind, count: have, perRow: 5, size: 'md' },
-          inputType: 'keypad',
-          answer: String(need),
-          answerDisplay: need + item.unit,
-          answerUnit: item.unit,
-          hints: [
-            '지금 있는 ' + ko.w(item.name, '은/는') + ' ' + have + item.unit + '예요.',
-            have + '부터 ' + target + '까지 손가락을 펴며 이어 세어 보세요.',
-            need + item.unit + ' 더 있어야 해요!'
-          ],
-          explanation: have + '에서 ' + target + '까지 이어 세면 ' + need + '번 더 세므로 ' + need + item.unit + ' 더 있어야 합니다.',
-          parentTip: '덧셈 기호 없이도 ‘이어 세기’로 부족한 개수를 자연스럽게 찾을 수 있어요.'
-        };
-      }
-    },
-    {
-      id: 'u11_1_lv3_tenframe_empty_6to9',
-      lessonIds: ['1-1-u1-l2'],
-      level: 3,
-      layoutWidth: 'half',
-      printWeight: 2.2,
-      generate: function (rng, ctx) {
-        const item = rng.pick(ITEMS);
-        const have = rng.int(5, 8);
-        const goal = rng.int(have + 1, 9);
-        const diff = goal - have;
-        return {
-          fp: 'u11_1_te69_' + item.kind + '_' + have + '_' + goal,
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l2',
-          sourceTag: '응용',
-          prompt: '10칸 틀에 ' + item.name + ko.j(item.name, '이/가') + ' 놓여 있습니다. 모두 <b>' + goal + item.unit + '</b>가 되려면 몇 ' + item.unit + ' 더 놓아야 할까요?',
-          visual: { type: 'ten-frame', filled: have, total: 10, kind: item.kind, color: item.color },
-          inputType: 'keypad',
-          answer: String(diff),
-          answerDisplay: diff + item.unit,
-          answerUnit: item.unit,
-          hints: [
-            '지금 10칸 틀에 ' + item.name + ko.j(item.name, '이/가') + ' ' + have + item.unit + ' 있어요.',
-            have + ' 다음 수부터 ' + goal + '까지 빈칸을 손가락으로 세어 보세요.',
-            diff + item.unit + ' 더 놓아야 해요!'
-          ],
-          explanation: have + item.unit + '에서 ' + goal + item.unit + '가 되려면 ' + diff + '칸을 더 채워야 합니다.',
-          parentTip: '10칸 틀의 빈칸을 짚어 보며 목표 수까지 몇 칸이 더 필요한지 세어 보게 하세요.'
-        };
-      }
-    },
-    {
-      id: 'u11_1_lv3_ordinal_both_ways',
-      lessonIds: ['1-1-u1-l3'],
-      level: 3,
-      layoutWidth: 'full',
-      printWeight: 2.3,
-      generate: function (rng, ctx) {
-        const total = rng.int(6, ANIMALS.length);
-        const pool = rng.sample(ANIMALS, total);
-        const frontOrd = rng.int(2, total - 1);
-        const target = pool[frontOrd - 1];
-        const backOrd = total - frontOrd + 1;
-        const ans = ORDINALS[backOrd];
-        const distractors = ORDINALS.slice(1, total + 1).filter(function (w) { return w !== ans; });
-        const choices = uniqueChoices(rng, ans, rng.shuffle(distractors));
-        return {
-          fp: 'u11_1_obw_' + total + '_' + frontOrd + '_' + target.kind,
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l3',
-          sourceTag: '응용',
-          prompt: '<b>' + target.name + '</b>' + ko.j(target.name, '은/는') + ' 앞에서 <b>' + ORDINALS[frontOrd] + '</b>에 있습니다. <b>뒤</b>에서 세면 몇째인가요?',
-          visual: {
-            type: 'ordinal-line',
-            items: pool.map(function (it) { return it.kind; }),
-            dir: 'left',
-            endLabels: ['앞', '뒤']
+            type: 'count-objects',
+            rows: [
+              { kind: pair[0].kind, count: a, color: pair[0].color },
+              { kind: pair[1].kind, count: b, color: pair[1].color }
+            ],
+            perRow: 5,
+            size: 'sm'
           },
           inputType: 'choice',
           choices: choices,
           answer: ans,
-          answerDisplay: ans,
+          answerDisplay: ans + ' (' + a + ', ' + b + ')',
           hints: [
-            '먼저 그림에서 ' + target.name + '가 어디에 있는지 찾아요.',
-            '이제 ‘뒤’ 글자가 있는 오른쪽 끝에서부터 첫째, 둘째… 세어 보세요.',
-            '뒤에서 ' + ans + '예요!'
+            ko.w(n0, '은/는') + ' ' + a + pair[0].unit + ', ' + ko.w(n1, '은/는') + ' ' + b + pair[1].unit + '입니다.',
+            '어느 쪽 수가 더 많은지 문장을 끝까지 읽어 비교해요.'
           ],
-          explanation: '모두 ' + total + '마리 중에서 앞에서 ' + ORDINALS[frontOrd] + '인 ' + target.name + '는 뒤에서 세면 ' + ans + '입니다.',
-          parentTip: '같은 위치라도 앞에서 셀 때와 뒤에서 셀 때 순서 말이 달라짐을 그림으로 확인해 주세요.'
+          explanation: n0 + ' ' + a + pair[0].unit + ko.j(pair[0].unit, '과/와') + ' ' + n1 + ' ' + b + pair[1].unit + ko.j(pair[1].unit, '을/를') + ' 비교하면 ‘' + ans + '’가 바릅니다.',
+          parentTip: '교과서 34쪽 3번 원형입니다. 두 그림의 수를 직접 센 뒤 ‘많습니다/적습니다’ 문장으로 비교하게 해 주세요.'
         };
       }
     },
     {
-      id: 'u11_1_lv3_between_count',
-      lessonIds: ['1-1-u1-l4'],
-      level: 3,
-      layoutWidth: 'half',
-      printWeight: 2.2,
-      generate: function (rng, ctx) {
-        const a = rng.int(1, 5);
-        const gap = rng.int(2, 4);
-        const b = a + gap;
-        if (b > 9) return null;
-        const betweenCnt = gap - 1;
-        const betweenList = [];
-        for (let x = a + 1; x < b; x++) betweenList.push(x);
-        return {
-          fp: 'u11_1_bc_' + a + '_' + b,
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l4',
-          sourceTag: '응용',
-          prompt: '<b>' + a + '</b>부터 순서대로 세어 <b>' + b + '</b>까지 가려고 합니다. ' + a + '와 ' + b + ' <b>사이</b>에 있는 수는 모두 몇 개인가요?',
-          visual: { type: 'number-strip', cells: [a, null, b], shape: 'box' },
-          inputType: 'keypad',
-          answer: String(betweenCnt),
-          answerDisplay: betweenCnt + '개',
-          answerUnit: '개',
-          hints: [
-            a + '와 ' + b + '는 빼고, 그 사이에 들어가는 수만 세어요.',
-            '사이에 있는 수는 ' + betweenList.join(', ') + '이에요.',
-            '모두 ' + betweenCnt + '개예요!'
-          ],
-          explanation: a + '와 ' + b + ' 사이에 있는 수는 ' + betweenList.join(', ') + '이므로 모두 ' + betweenCnt + '개입니다.',
-          parentTip: '‘~와 ~ 사이’에는 양 끝의 두 수를 포함하지 않는다는 점을 꼭 짚어 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u11_1_lv3_two_step_one_more',
-      lessonIds: ['1-1-u1-l5'],
-      level: 3,
-      layoutWidth: 'half',
-      printWeight: 2.3,
-      generate: function (rng, ctx) {
-        const name = rng.pick(NAMES);
-        const secret = rng.int(2, 8);
-        const askBiggerFirst = rng.bool();
-        const given = askBiggerFirst ? (secret - 1) : (secret + 1);
-        const ans = askBiggerFirst ? (secret + 1) : (secret - 1);
-        const clueText = askBiggerFirst
-          ? ('① 이 수보다 <b>1만큼 더 작은 수</b>는 <b>' + given + '</b>입니다.<br>② 이 수보다 <b>1만큼 더 큰 수</b>는 얼마일까요?')
-          : ('① 이 수보다 <b>1만큼 더 큰 수</b>는 <b>' + given + '</b>입니다.<br>② 이 수보다 <b>1만큼 더 작은 수</b>는 얼마일까요?');
-        return {
-          fp: 'u11_1_tsom_' + name + '_' + secret + '_' + (askBiggerFirst ? 'B' : 'S'),
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l5',
-          sourceTag: '응용',
-          prompt: name + ko.j(name, '이가/가') + ' 생각한 수에 대한 설명을 읽고 답을 구해 보세요.',
-          visual: { type: 'clue-box', title: name + '의 수 수수께끼', html: clueText },
-          inputType: 'keypad',
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            '먼저 ①을 보고 ' + name + '가 생각한 수가 얼마인지 찾아요.',
-            name + '가 생각한 수는 ' + secret + '이에요!',
-            secret + '보다 ' + (askBiggerFirst ? '1만큼 더 큰 수' : '1만큼 더 작은 수') + '는 ' + ans + '이에요!'
-          ],
-          explanation: '①에서 생각한 수는 ' + secret + '이고, ' + secret + '보다 ' + (askBiggerFirst ? '1만큼 더 큰 수' : '1만큼 더 작은 수') + '는 ' + ans + '입니다.',
-          parentTip: '두 단계 문제를 풀 때는 첫째 단서로 원래 수를 먼저 찾고, 둘째 질문을 해결하게 하세요.'
-        };
-      }
-    },
-    {
-      id: 'u11_1_lv3_zero_word',
-      lessonIds: ['1-1-u1-l6'],
-      level: 3,
-      layoutWidth: 'half',
-      printWeight: 2.2,
-      generate: function (rng, ctx) {
-        const name = rng.pick(NAMES);
-        const item = rng.pick([
-          { kind: 'cookie', name: '쿠키', unit: '개' },
-          { kind: 'candy', name: '사탕', unit: '개' },
-          { kind: 'apple', name: '사과', unit: '개' },
-          { kind: 'strawberry', name: '딸기', unit: '개' }
-        ]);
-        const total = rng.int(3, 8);
-        const rem = rng.chance(0.65) ? 0 : rng.int(1, 2);
-        const eaten = total - rem;
-        return {
-          fp: 'u11_1_zw_' + name + '_' + item.kind + '_' + total + '_' + eaten,
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l6',
-          sourceTag: '응용',
-          prompt: '접시에 ' + item.name + ko.j(item.name, '이/가') + ' <b>' + total + '개</b> 있었습니다. ' + name + ko.j(name, '이가/가') + ' <b>' + eaten + '개</b>를 먹었다면 남은 ' + ko.w(item.name, '은/는') + ' 몇 개인가요?',
-          visual: { type: 'count-objects', kind: item.kind, count: total, crossed: eaten, perRow: 5, size: 'md' },
-          inputType: 'keypad',
-          answer: String(rem),
-          answerDisplay: rem + '개',
-          answerUnit: '개',
-          hints: [
-            '처음 ' + total + '개에서 먹은 ' + eaten + '개만큼 X 표시를 따라 지워 보아요.',
-            rem === 0 ? '모두 먹어서 접시가 텅 비었어요!' : ('지우지 않고 남은 ' + item.name + '를 세어 보세요.'),
-            rem + '개예요!'
-          ],
-          explanation: rem === 0
-            ? (total + '개를 모두 먹어 아무것도 남지 않았으므로 0개입니다.')
-            : (total + '개에서 ' + eaten + '개를 먹고 남은 ' + ko.w(item.name, '은/는') + ' ' + rem + '개입니다.'),
-          parentTip: '가지고 있던 것을 전부 다 먹거나 쓰면 0개가 된다는 것을 생활 이야기로 익혀 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u11_1_lv3_compare_condition',
-      lessonIds: ['1-1-u1-l7'],
-      level: 3,
-      layoutWidth: 'half',
-      printWeight: 2.3,
-      generate: function (rng, ctx) {
-        const a = rng.int(0, 5);
-        const b = rng.int(a + 3, Math.min(9, a + 5));
-        const askBig = rng.bool();
-        const ans = askBig ? (b - 1) : (a + 1);
-        const word = askBig ? '가장 큰 수' : '가장 작은 수';
-        const candList = [];
-        const ticks = [{ label: String(a), highlight: true }];
-        for (let x = a + 1; x < b; x++) {
-          candList.push(x);
-          ticks.push({ blank: true, placeholder: '?' });
-        }
-        ticks.push({ label: String(b), highlight: true });
-        return {
-          fp: 'u11_1_cc_' + a + '_' + b + '_' + (askBig ? 'B' : 'S'),
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l7',
-          sourceTag: '응용',
-          prompt: '<b>' + a + '</b>보다 크고 <b>' + b + '</b>보다 작은 수 중에서 <b>' + word + '</b>는 얼마인가요?',
-          visual: { type: 'number-line', ticks: ticks },
-          inputType: 'keypad',
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            a + '보다 크고 ' + b + '보다 작은 수를 모두 떠올려 보세요.',
-            '조건에 맞는 수는 ' + candList.join(', ') + '이에요.',
-            '그중에서 ' + word + '는 ' + ans + '이에요!'
-          ],
-          explanation: a + '보다 크고 ' + b + '보다 작은 수는 ' + candList.join(', ') + '이고, 이 중 ' + word + '는 ' + ans + '입니다.',
-          parentTip: '‘~보다 크고 ~보다 작은 수’를 먼저 모두 적은 뒤 가장 큰/작은 수를 고르게 하세요.'
-        };
-      }
-    },
-    {
-      id: 'u11_1_lv3_u8_story',
+      id: 'u11_1_lv2_u8_order_and_ordinal',
       lessonIds: ['1-1-u1-l8'],
-      level: 3,
-      layoutWidth: 'half',
-      printWeight: 2.3,
-      generate: function (rng, ctx) {
-        const pair = rng.sample(NAMES, 2);
-        const n1 = pair[0], n2 = pair[1];
-        const a = rng.int(2, 8);
-        const more = rng.bool();
-        const ans = more ? (a + 1) : (a - 1);
-        const item = rng.pick(THINGS);
-        const rel = more ? '1' + item.unit + ' 더 많이' : '1' + item.unit + ' 더 적게';
-        return {
-          fp: 'u11_1_u8st_' + n1 + '_' + n2 + '_' + a + '_' + (more ? 'M' : 'L') + '_' + item.kind,
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
-          sourceTag: '응용',
-          prompt: ko.w(n1, '은/는') + ' ' + ko.w(item.name, '을/를') + ' <b>' + a + item.unit + '</b> 가지고 있고, ' + ko.w(n2, '은/는') + ' ' + n1 + '보다 <b>' + rel + '</b> 가지고 있습니다. ' + ko.w(n2, '이가/가') + ' 가진 ' + ko.w(item.name, '은/는') + ' 몇 ' + item.unit + '인가요?',
-          visual: { type: 'count-objects', kind: item.kind, count: a, perRow: 5, size: 'md' },
-          inputType: 'keypad',
-          answer: String(ans),
-          answerDisplay: ans + item.unit,
-          answerUnit: item.unit,
-          hints: [
-            n1 + '가 가진 ' + item.name + ' 수는 ' + a + item.unit + '예요.',
-            more ? (a + '보다 1만큼 더 큰 수를 찾아요.') : (a + '보다 1만큼 더 작은 수를 찾아요.'),
-            ans + item.unit + '예요!'
-          ],
-          explanation: a + '보다 ' + (more ? '1만큼 더 큰 수' : '1만큼 더 작은 수') + '는 ' + ans + '이므로 ' + ans + item.unit + '입니다.',
-          parentTip: '‘1개 더 많이’는 1만큼 더 큰 수, ‘1개 더 적게’는 1만큼 더 작은 수와 같은 뜻입니다.'
-        };
-      }
-    },
-    /* ======================== LV.4 ★심화문제 (4종) ======================== */
-    {
-      id: 'u11_1_lv4_ordinal_hidden',
-      lessonIds: ['1-1-u1-l3', '1-1-u1-l8'],
-      level: 4,
+      level: 2,
+      family: 'f_u8_ord_seq',
       layoutWidth: 'full',
-      printWeight: 2.6,
+      printWeight: 1.7,
       generate: function (rng, ctx) {
-        const name = rng.pick(NAMES);
-        const frontOrd = rng.int(2, 5);
-        const backOrd = rng.int(2, 5);
-        const total = frontOrd + backOrd - 1;
-        const frontPeople = frontOrd - 1;
-        const backPeople = backOrd - 1;
-        return {
-          fp: 'u11_1_oh_' + name + '_' + frontOrd + '_' + backOrd,
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
-          sourceTag: '★심화',
-          prompt: '친구들이 한 줄로 서 있습니다. ' + name + ko.j(name, '은/는') + ' <b>앞에서 ' + ORDINALS[frontOrd] + '</b>이고, <b>뒤에서 ' + ORDINALS[backOrd] + '</b>입니다. 줄을 선 친구는 모두 몇 명인가요?',
-          visual: {
-            type: 'lineup-diagram',
-            mode: 'both',
-            name: name,
-            frontLabel: '앞에서 ' + ORDINALS[frontOrd],
-            backLabel: '뒤에서 ' + ORDINALS[backOrd],
-            totalLabel: '모두 ?명'
-          },
-          inputType: 'keypad',
-          answer: String(total),
-          answerDisplay: total + '명',
-          answerUnit: '명',
-          hints: [
-            name + ' 앞에 몇 명이 서 있고, 뒤에 몇 명이 서 있는지 그려 보아요.',
-            name + ' 앞에 ' + frontPeople + '명, 뒤에 ' + backPeople + '명이 서 있어요. ' + name + '도 꼭 함께 세어야 해요!',
-            '모두 세어 보면 ' + total + '명이에요!'
-          ],
-          explanation: name + ' 앞에 ' + frontPeople + '명, ' + name + ' 1명, ' + name + ' 뒤에 ' + backPeople + '명이 서 있으므로 모두 ' + total + '명입니다.',
-          parentTip: '동그라미를 그려 ‘나’를 가운데 표시한 뒤 앞쪽과 뒤쪽 사람 수를 세어 보게 하세요.'
-        };
-      }
-    },
-    {
-      id: 'u11_1_lv4_count_all_cases',
-      lessonIds: ['1-1-u1-l7', '1-1-u1-l8'],
-      level: 4,
-      layoutWidth: 'half',
-      printWeight: 2.5,
-      generate: function (rng, ctx) {
-        const a = rng.int(0, 5);
-        const b = rng.int(a + 3, Math.min(9, a + 5));
-        const list = [];
-        const ticks = [{ label: String(a), highlight: true }];
-        for (let x = a + 1; x < b; x++) {
-          list.push(x);
-          ticks.push({ blank: true, placeholder: '?' });
+        const fromLeft = rng.bool();
+        const hideIdxs = rng.shuffle([1, 2, 3, 5, 6, 7]).slice(0, 3);
+        const cells = [];
+        for (let k = 1; k <= 9; k++) {
+          cells.push(hideIdxs.indexOf(k - 1) !== -1 ? null : k);
         }
-        ticks.push({ label: String(b), highlight: true });
-        const ans = list.length;
+        const targetIdx = hideIdxs[0];
+        const ordNum = fromLeft ? (targetIdx + 1) : (9 - targetIdx);
+        const dirWord = fromLeft ? '왼쪽' : '오른쪽';
+        const ans = targetIdx + 1;
         return {
-          fp: 'u11_1_cac_' + a + '_' + b,
+          fp: 'u11_1_u8oo_' + targetIdx + '_' + (fromLeft ? 'L' : 'R') + '_' + hideIdxs.join('-'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
-          sourceTag: '★심화',
-          prompt: '<b>' + a + '</b>보다 크고 <b>' + b + '</b>보다 작은 수는 모두 몇 개인가요?',
-          visual: { type: 'number-line', ticks: ticks },
-          inputType: 'keypad',
-          answer: String(ans),
-          answerDisplay: ans + '개',
-          answerUnit: '개',
-          hints: [
-            a + '와 ' + b + '는 들어가지 않아요. 그 사이의 수를 차례로 적어 보세요.',
-            '들어갈 수 있는 수는 ' + list.join(', ') + '이에요.',
-            '모두 ' + ans + '개예요!'
-          ],
-          explanation: a + '보다 크고 ' + b + '보다 작은 수는 ' + list.join(', ') + '이므로 모두 ' + ans + '개입니다.',
-          parentTip: '부등호(a < □ < b)의 뜻을 이해하고, 양 끝의 수를 제외해 빠짐없이 세는 연습입니다.'
-        };
-      }
-    },
-    {
-      id: 'u11_1_lv4_second_card',
-      lessonIds: ['1-1-u1-l4', '1-1-u1-l7', '1-1-u1-l8'],
-      level: 4,
-      layoutWidth: 'half',
-      printWeight: 2.5,
-      generate: function (rng, ctx) {
-        const cards = rng.sample([0, 1, 2, 3, 4, 5, 6, 7, 8, 9], 4);
-        const sorted = cards.slice().sort(function (x, y) { return x - y; });
-        const askSecondBig = rng.bool();
-        const ans = askSecondBig ? sorted[2] : sorted[1];
-        const word = askSecondBig ? '두 번째로 큰 수' : '두 번째로 작은 수';
-        return {
-          fp: 'u11_1_sc2_' + cards.join('-') + '_' + (askSecondBig ? 'B' : 'S'),
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
-          sourceTag: '★심화',
-          prompt: '네 장의 수 카드 중에서 <b>' + word + '</b>는 얼마인가요?',
-          visual: { type: 'number-strip', cells: cards, shape: 'box' },
+          sourceTag: '교과서 원형 · 순서와 몇째',
+          prompt: '1부터 9까지의 수를 순서대로 빈칸에 채워 넣었을 때, <b>' + dirWord + '에서 ' + ORDINALS[ordNum] + '</b> 칸에 들어가는 수는 얼마인가요?',
+          visual: { type: 'number-strip', cells: cells, shape: 'box' },
           inputType: 'keypad',
           answer: String(ans),
           answerDisplay: String(ans),
           hints: [
-            '먼저 네 수를 작은 수부터 큰 수까지 차례대로 늘어놓아 보세요.',
-            '작은 수부터 늘어놓으면 ' + sorted.join(', ') + ' 순서예요.',
-            word + '는 ' + ans + '이에요!'
+            '먼저 빈칸을 채워 1, 2, 3, 4, 5, 6, 7, 8, 9를 순서대로 떠올려 보세요.',
+            dirWord + ' 끝부터 ' + ORDINALS[ordNum] + ' 칸까지 손가락으로 짚어 세면 ' + ans + '입니다.'
           ],
-          explanation: '카드의 수를 작은 수부터 순서대로 놓으면 ' + sorted.join(', ') + '이므로 ' + word + '는 ' + ans + '입니다.',
-          parentTip: '‘두 번째로 큰(작은) 수’를 찾을 때는 먼저 전체를 순서대로 정렬하는 습관을 들여 주세요.'
-        };
-      }
-    },
-    {
-      id: 'u11_1_lv4_secret_number',
-      lessonIds: ['1-1-u1-l5', '1-1-u1-l6', '1-1-u1-l8'],
-      level: 4,
-      layoutWidth: 'half',
-      printWeight: 2.7,
-      generate: function (rng, ctx) {
-        const a = rng.int(0, 6);
-        const b = a + 3;
-        const c1 = a + 1;
-        const c2 = a + 2;
-        const pickFirst = rng.bool();
-        const ans = pickFirst ? c1 : c2;
-        const excluded = pickFirst ? c2 : c1;
-        const useMoreClue = rng.bool();
-        const clue3 = useMoreClue
-          ? ('③ <b>' + (excluded - 1) + '</b>보다 1만큼 더 큰 수가 아닙니다.')
-          : ('③ <b>' + (excluded + 1) + '</b>보다 1만큼 더 작은 수가 아닙니다.');
-        return {
-          fp: 'u11_1_sn_' + a + '_' + (pickFirst ? '1' : '2') + '_' + (useMoreClue ? 'M' : 'L'),
-          lessonId: (ctx && ctx.lessonId) || '1-1-u1-l8',
-          sourceTag: '★심화',
-          prompt: '세 가지 조건을 모두 만족하는 수는 얼마인가요?',
-          visual: {
-            type: 'clue-box',
-            title: '비밀의 수 찾기',
-            html: '① <b>' + a + '</b>보다 큽니다.<br>② <b>' + b + '</b>보다 작습니다.<br>' + clue3
-          },
-          inputType: 'keypad',
-          answer: String(ans),
-          answerDisplay: String(ans),
-          hints: [
-            '①과 ②를 모두 만족하는 수는 ' + c1 + '과 ' + c2 + ' 두 개뿐이에요.',
-            '③에서 ‘아니다’라고 한 수는 ' + excluded + '이에요.',
-            '남은 수는 ' + ans + '이에요!'
-          ],
-          explanation: a + '보다 크고 ' + b + '보다 작은 수는 ' + c1 + ', ' + c2 + '인데, ③ 조건에 따라 ' + excluded + '이 아니므로 정답은 ' + ans + '입니다.',
-          parentTip: '조건이 여러 개일 때는 한 가지씩 차례대로 지워 나가며 추론하는 재미를 느끼게 해 주세요.'
+          explanation: '1부터 9까지 순서대로 채운 뒤 ' + dirWord + '에서 ' + ORDINALS[ordNum] + ' 칸을 찾으면 ' + ans + '입니다.',
+          parentTip: '교과서 35쪽 4~5번을 결합한 종합 유형입니다. 수의 순서와 왼쪽/오른쪽 방향 순서를 함께 연습합니다.'
         };
       }
     }
