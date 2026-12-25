@@ -1,8 +1,8 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
 > **최종 동기화 기준:** 2026-12-25
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v115`
-> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261225e` (포켓몬 돌봄 상태·UI·CSS 모듈 분리)
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v116`
+> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261225f` (허브 펫 3D 모듈 분리)
 
 ---
 
@@ -37,7 +37,7 @@
 | 경로 | 역할 |
 | :--- | :--- |
 | `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 스크립트 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v115'`) |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v116'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
 | `.ai-rules.md` | AI 작업 시 필수 준수 규칙 |
 | `.antigravityignore` | 대용량 데이터·벤더·보호 폴더 제외 규칙 |
@@ -104,7 +104,11 @@
   * `js/world/map-stadium.js`: 포켓몬 배틀 축구장 스타디움 3D 맵 빌더
   * `js/world/pokemon-arena.js` (1,323L, 대형): 풀스크린 3D 포켓몬 스타디움 배틀 아레나
   * `js/world/pokemon-3d-catalog.js` (1,970L, 대형): 6계열 14종 3D 셀 셰이딩 포켓몬 카탈로그
-  * `js/world/hub-pets.js` (1,987L, 대형): 허브·던전·축구장 3D/2.5D 파트너 포켓몬 & 알 둥지 컨트롤러
+  * `js/world/hub-pets.js` (483L): 허브·던전·축구장 3D/2.5D 파트너 포켓몬 퍼사드 컨트롤러 (`js/world/pets/` 조율)
+  * **`js/world/pets/` (3개):**
+    * `js/world/pets/hub-egg-nest.js` (396L): 신비한 알 둥지 3D 빌드·껍질 텍스처·온기/부화 빛기둥 모듈
+    * `js/world/pets/hub-props.js` (358L): 허브 응가·날아가는 열매 포물선·보물 냄새 스팟 3D 소품 모듈
+    * `js/world/pets/hub-partner-visual.js` (418L): 파트너 3D/2.5D 비주얼·말풍선·진화 빛기둥 모듈
   * `js/world/map-playground.js` (1,114L, 대형): 포켓몬 야외 놀이터 3D 맵 빌더
   * `js/world/playground-catalog.js` (1,346L, 대형): 놀이터 기구 9종 카탈로그 & 3D 빌더
   * `js/world/playground-pets.js` (1,072L, 대형): 놀이터 자율 놀이 & 휴식 AI (최대 3마리)
