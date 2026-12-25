@@ -34,6 +34,108 @@
     }
   }
 
+  let _sfxCtx = null;
+  let _lastBubblePopAt = 0;
+
+  function isSfxMuted() {
+    try {
+      const s = WorldApp.state && typeof WorldApp.state.get === 'function' ? WorldApp.state.get() : null;
+      return !!(s && s.settings && s.settings.muted);
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function getSfxCtx() {
+    if (isSfxMuted()) return null;
+    try {
+      const AC = global.AudioContext || global.webkitAudioContext;
+      if (!AC) return null;
+      if (!_sfxCtx) _sfxCtx = new AC();
+      if (_sfxCtx.state === 'suspended') _sfxCtx.resume();
+      return _sfxCtx;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function sfxTone(freq, dur, type, vol, delay, endFreq) {
+    const c = getSfxCtx();
+    if (!c) return;
+    const now = c.currentTime + (delay || 0);
+    const osc = c.createOscillator();
+    const gain = c.createGain();
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, now);
+    if (endFreq && endFreq > 0) osc.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol || 0.11, now + 0.01);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    osc.connect(gain);
+    gain.connect(c.destination);
+    osc.start(now);
+    osc.stop(now + dur + 0.02);
+  }
+
+  function sfxNoise(dur, vol, delay, filterFreq, endFreq) {
+    const c = getSfxCtx();
+    if (!c) return;
+    const now = c.currentTime + (delay || 0);
+    const bufSize = Math.max(1, Math.floor(c.sampleRate * dur));
+    const buf = c.createBuffer(1, bufSize, c.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < bufSize; i++) data[i] = Math.random() * 2 - 1;
+    const src = c.createBufferSource();
+    src.buffer = buf;
+    const filter = c.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.Q.setValueAtTime(1.1, now);
+    filter.frequency.setValueAtTime(filterFreq || 1600, now);
+    if (endFreq && endFreq > 0) filter.frequency.exponentialRampToValueAtTime(endFreq, now + dur);
+    const gain = c.createGain();
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(vol || 0.09, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + dur);
+    src.connect(filter);
+    filter.connect(gain);
+    gain.connect(c.destination);
+    src.start(now);
+    src.stop(now + dur + 0.03);
+  }
+
+  const careSfx = {
+    bubblePop: function (progress) {
+      const now = Date.now();
+      if (now - _lastBubblePopAt < 180) return;
+      _lastBubblePopAt = now;
+      const base = 360 + Math.min(1, Math.max(0, progress || 0)) * 320 + Math.random() * 60;
+      sfxTone(base, 0.09, 'sine', 0.11, 0, base * 1.95);
+      if (Math.random() < 0.45) sfxTone(base * 1.35, 0.07, 'sine', 0.06, 0.045, base * 2.3);
+    },
+    foamReady: function () {
+      [587.33, 783.99, 1046.5, 1318.5].forEach(function (f, i) {
+        sfxTone(f, 0.14, 'sine', 0.11, i * 0.06, f * 1.06);
+      });
+    },
+    showerRinse: function () {
+      sfxNoise(0.86, 0.11, 0, 2400, 950);
+      for (let i = 0; i < 4; i++) {
+        sfxTone(520 + i * 110, 0.07, 'sine', 0.05, 0.12 + i * 0.16, 980 + i * 90);
+      }
+    },
+    shakeOff: function () {
+      sfxNoise(0.28, 0.10, 0, 1200, 2600);
+      sfxNoise(0.22, 0.08, 0.24, 2200, 1000);
+      [783.99, 1046.5, 1318.5, 1567.98].forEach(function (f, i) {
+        sfxTone(f, 0.20, 'triangle', 0.11, 0.34 + i * 0.06);
+      });
+    },
+    petSoft: function () {
+      sfxTone(493.88, 0.14, 'sine', 0.09, 0, 587.33);
+      sfxTone(659.25, 0.22, 'sine', 0.08, 0.09, 783.99);
+    }
+  };
+
   function openCareModal(opts) {
     opts = opts || {};
     const root = document.getElementById('world-modal-root');
@@ -54,7 +156,9 @@
     layer.setAttribute('aria-label', '파트너 포켓몬 라이브 돌봄');
 
     layer.innerHTML =
+      '<div class="pcl-shower-layer" id="pcl-shower-layer" aria-hidden="true"></div>' +
       '<div class="pcl-fx-layer" aria-hidden="true"></div>' +
+      '<div class="pcl-sponge-cursor" id="pcl-sponge-cursor" aria-hidden="true">🧼</div>' +
       '<div class="pcl-top-wrap">' +
         '<div class="pcl-top-bar pcl-mini-hud">' +
           '<div class="pcl-name" id="pcl-name"></div>' +
@@ -89,6 +193,12 @@
             '<button type="button" class="pcl-cc-btn is-buy" id="pcl-cc-buy">40💰 구매</button>' +
           '</div>' +
         '</div>' +
+        '<div class="pcl-foam-wrap is-hidden" id="pcl-foam-wrap">' +
+          '<span class="pcl-foam-lbl">🧼 거품</span>' +
+          '<div class="pcl-foam-track"><div class="pcl-foam-fill" id="pcl-foam-fill"></div></div>' +
+          '<span class="pcl-foam-pct" id="pcl-foam-pct">0%</span>' +
+        '</div>' +
+        '<button type="button" class="pcl-rinse-btn is-hidden" id="pcl-rinse-btn">🚿 헹구기!</button>' +
         '<div class="pcl-hint-row">' +
           '<div class="pcl-rub-hint" id="pcl-rub-hint">👆 포켓몬을 손가락으로 쓱쓱 문질러 쓰다듬어 봐요!</div>' +
           '<button type="button" class="pcl-fetch-pill" id="pcl-fetch-btn">🎾 공놀이 <span id="pcl-fetch-cnt">0/3</span></button>' +
@@ -110,6 +220,9 @@
 
     const q = function (s) { return layer.querySelector(s); };
     const fxLayer = q('.pcl-fx-layer'), nameEl = q('#pcl-name');
+    const showerLayerEl = q('#pcl-shower-layer'), spongeEl = q('#pcl-sponge-cursor');
+    const foamWrapEl = q('#pcl-foam-wrap'), foamFillEl = q('#pcl-foam-fill'), foamPctEl = q('#pcl-foam-pct');
+    const rinseBtnEl = q('#pcl-rinse-btn');
     const hungerTxtEl = q('#pcl-hunger-txt'), hungerFillEl = q('#pcl-hunger-fill');
     const cleanTxtEl = q('#pcl-clean-txt'), cleanFillEl = q('#pcl-clean-fill');
     const affTxtEl = q('#pcl-aff-txt'), affFillEl = q('#pcl-aff-fill');
@@ -121,24 +234,167 @@
     const berriesCntEl = q('#pcl-berries-cnt'), gBerriesCntEl = q('#pcl-gberries-cnt'), cakeCntEl = q('#pcl-cake-cnt');
     const petCntEl = q('#pcl-pet-cnt'), bathCntEl = q('#pcl-bath-cnt'), ownedCntEl = q('#pcl-owned-cnt');
 
-    let closed = false, speechTimer = null, rubHintHidden = false, bathMode = false;
+    // 샤워 빗줄기 노드 생성
+    if (showerLayerEl) {
+      for (let i = 0; i < 18; i++) {
+        const drop = document.createElement('span');
+        drop.className = 'pcl-rain-drop';
+        drop.style.left = (8 + (i * 84) / 17 + (Math.random() - 0.5) * 3).toFixed(1) + '%';
+        drop.style.animationDelay = (Math.random() * 0.55).toFixed(2) + 's';
+        drop.style.animationDuration = (0.44 + Math.random() * 0.24).toFixed(2) + 's';
+        showerLayerEl.appendChild(drop);
+      }
+    }
+
+    let closed = false, speechTimer = null, rubHintHidden = false;
+    let bathMode = false, bathPhase = 'off', foamProgress = 0, rinseFallbackTimer = null, scrubIdleTimer = null;
+    const BATH_FOAM_TARGET_PX = 420;
 
     function hideRubHint() { if (!rubHintHidden) { rubHintHidden = true; if (rubHintEl) rubHintEl.classList.add('is-hidden'); } }
     function hideCakeConfirm() { if (cakeConfirmEl) cakeConfirmEl.classList.add('is-hidden'); }
 
-    function setBathMode(next) {
-      bathMode = !!next;
+    function hideSpongeCursor() {
+      if (scrubIdleTimer) { clearTimeout(scrubIdleTimer); scrubIdleTimer = null; }
+      if (spongeEl) {
+        spongeEl.classList.remove('is-visible');
+        spongeEl.classList.remove('is-scrubbing');
+      }
+    }
+
+    function moveSpongeCursor(clientX, clientY, scrubbing) {
+      if (!spongeEl || bathPhase !== 'foam' || closed) return;
+      spongeEl.style.left = Math.round(clientX) + 'px';
+      spongeEl.style.top = Math.round(clientY) + 'px';
+      spongeEl.classList.add('is-visible');
+      if (scrubbing) {
+        spongeEl.classList.add('is-scrubbing');
+        if (scrubIdleTimer) clearTimeout(scrubIdleTimer);
+        scrubIdleTimer = setTimeout(function () {
+          scrubIdleTimer = null;
+          if (spongeEl) spongeEl.classList.remove('is-scrubbing');
+        }, 220);
+      }
+    }
+
+    function onWindowPointerMove(e) {
+      if (closed || bathPhase !== 'foam') return;
+      moveSpongeCursor(e.clientX, e.clientY, false);
+    }
+    function onWindowPointerDown(e) {
+      if (closed || bathPhase !== 'foam') return;
+      moveSpongeCursor(e.clientX, e.clientY, false);
+    }
+    function onWindowPointerUp() {
+      if (spongeEl) spongeEl.classList.remove('is-scrubbing');
+      if (bathPhase !== 'foam') hideSpongeCursor();
+    }
+    window.addEventListener('pointermove', onWindowPointerMove, { passive: true });
+    window.addEventListener('pointerdown', onWindowPointerDown, { passive: true });
+    window.addEventListener('pointerup', onWindowPointerUp, { passive: true });
+    window.addEventListener('pointercancel', onWindowPointerUp, { passive: true });
+
+    function syncFoamUI() {
+      const pct = Math.round(Math.max(0, Math.min(1, foamProgress)) * 100);
+      if (foamFillEl) foamFillEl.style.width = pct + '%';
+      if (foamPctEl) foamPctEl.textContent = pct + '%';
+    }
+
+    function setBathPhase(nextPhase) {
+      const phase = (nextPhase === 'foam' || nextPhase === 'rinse' || nextPhase === 'rinsing') ? nextPhase : 'off';
+      bathPhase = phase;
+      bathMode = phase !== 'off';
       if (btnBathToggle) btnBathToggle.classList.toggle('is-active', bathMode);
-      if (rubHintEl) {
-        if (bathMode) {
-          rubHintEl.textContent = '🫧 포켓몬을 손가락으로 쓱쓱 문질러 비눗방울 목욕을 시켜 봐요!';
+      if (showerLayerEl) showerLayerEl.classList.toggle('is-active', phase === 'rinsing');
+
+      if (phase === 'off') {
+        if (rinseFallbackTimer) { clearTimeout(rinseFallbackTimer); rinseFallbackTimer = null; }
+        foamProgress = 0;
+        syncFoamUI();
+        hideSpongeCursor();
+        if (foamWrapEl) foamWrapEl.classList.add('is-hidden');
+        if (rinseBtnEl) { rinseBtnEl.classList.add('is-hidden'); rinseBtnEl.disabled = false; rinseBtnEl.textContent = '🚿 헹구기!'; }
+        if (rubHintEl && !rubHintHidden) rubHintEl.textContent = '👆 포켓몬을 손가락으로 쓱쓱 문질러 쓰다듬어 봐요!';
+      } else if (phase === 'foam') {
+        foamProgress = 0;
+        syncFoamUI();
+        if (foamWrapEl) foamWrapEl.classList.remove('is-hidden');
+        if (rinseBtnEl) { rinseBtnEl.classList.add('is-hidden'); rinseBtnEl.disabled = false; rinseBtnEl.textContent = '🚿 헹구기!'; }
+        if (rubHintEl) {
+          rubHintEl.textContent = '🧼 스펀지로 2~3초 쓱쓱 문질러 거품을 가득 채워 봐요!';
           rubHintEl.classList.remove('is-hidden');
           rubHintHidden = false;
-        } else if (!rubHintHidden) {
-          rubHintEl.textContent = '👆 포켓몬을 손가락으로 쓱쓱 문질러 쓰다듬어 봐요!';
         }
+      } else if (phase === 'rinse') {
+        foamProgress = 1;
+        syncFoamUI();
+        hideSpongeCursor();
+        if (foamWrapEl) foamWrapEl.classList.add('is-hidden');
+        if (rinseBtnEl) {
+          rinseBtnEl.classList.remove('is-hidden');
+          rinseBtnEl.disabled = false;
+          rinseBtnEl.textContent = '🚿 헹구기!';
+        }
+        if (rubHintEl) {
+          rubHintEl.textContent = '✨ 거품 완성! 아래 헹구기 버튼을 눌러 씻겨 줘요!';
+          rubHintEl.classList.remove('is-hidden');
+          rubHintHidden = false;
+        }
+      } else if (phase === 'rinsing') {
+        hideSpongeCursor();
+        if (foamWrapEl) foamWrapEl.classList.add('is-hidden');
+        if (rinseBtnEl) {
+          rinseBtnEl.classList.remove('is-hidden');
+          rinseBtnEl.disabled = true;
+          rinseBtnEl.textContent = '💦 헹구는 중...';
+        }
+        if (rubHintEl) rubHintEl.classList.add('is-hidden');
       }
+
+      if (typeof opts.onBathPhaseChange === 'function') opts.onBathPhaseChange(phase);
       if (typeof opts.onBathModeChange === 'function') opts.onBathModeChange(bathMode);
+    }
+
+    function setBathMode(next) {
+      setBathPhase(next ? 'foam' : 'off');
+    }
+
+    function onBathRubMove(clientX, clientY, stepDist) {
+      if (closed || bathPhase !== 'foam') return false;
+      moveSpongeCursor(clientX, clientY, true);
+      const inc = Math.max(0, Number(stepDist) || 0) / BATH_FOAM_TARGET_PX;
+      if (inc <= 0) return false;
+      foamProgress = Math.min(1, foamProgress + inc);
+      syncFoamUI();
+      careSfx.bubblePop(foamProgress);
+      if (typeof opts.onBathFoamChange === 'function') opts.onBathFoamChange(foamProgress);
+      if (foamProgress >= 1) {
+        setBathPhase('rinse');
+        careSfx.foamReady();
+        showBubble('보글보글 거품이 가득 찼어!', '🚿 헹구기 버튼을 탭해 시원하게 씻겨 주세요!', 'good', 3400);
+        spawnHeartBurst(window.innerWidth * 0.5, window.innerHeight * 0.42, 6, 'bath');
+      }
+      return true;
+    }
+
+    function startRinseFlow() {
+      if (closed || bathPhase !== 'rinse') return;
+      hideCakeConfirm();
+      setBathPhase('rinsing');
+      careSfx.showerRinse();
+      showBubble('쏴아아~ 시원해! 거품이 싹 내려가!', '💧 샤워 중… 잠깐만 기다려 주세요!', 'info', 2000);
+      let completed = false;
+      const finish = function () {
+        if (completed || closed) return;
+        completed = true;
+        if (rinseFallbackTimer) { clearTimeout(rinseFallbackTimer); rinseFallbackTimer = null; }
+        performBathAction(window.innerWidth * 0.5, window.innerHeight * 0.42);
+      };
+      if (typeof opts.onBathRinse === 'function') {
+        opts.onBathRinse(finish);
+        rinseFallbackTimer = setTimeout(finish, 1150);
+      } else {
+        rinseFallbackTimer = setTimeout(finish, 860);
+      }
     }
 
     function showBubble(line, subText, tone, durationMs) {
@@ -368,8 +624,9 @@
         subText = '🫧 청결도 100! 오늘 목욕 보너스 완료 (언제든 씻길 수 있어요!)';
         tone = 'info';
       }
-      setBathMode(false);
+      setBathPhase('off');
       syncUI();
+      careSfx.shakeOff();
       showBubble(line, subText, tone, 3200);
       spawnHeartBurst(clientX, clientY, 7, 'bath');
       if (typeof opts.onBath === 'function') opts.onBath(res);
@@ -378,7 +635,7 @@
     function performPetAction(clientX, clientY) {
       if (closed) return;
       hideRubHint(); hideCakeConfirm();
-      if (bathMode) setBathMode(false);
+      if (bathMode) setBathPhase('off');
       const res = WorldApp.state.petPartner();
       const partnerId = (res && res.partnerId) || WorldApp.state.getPetCareState().partnerId || 25;
       const pokeName = getPokemonName(partnerId);
@@ -398,6 +655,7 @@
         tone = 'info';
       }
       syncUI();
+      careSfx.petSoft();
       showBubble(line, subText, tone, 3000);
       spawnHeartBurst(clientX, clientY, res && res.growthTierUp ? 7 : 5, !!(res && res.growthTierUp));
       if (typeof opts.onPet === 'function') opts.onPet(res);
@@ -405,19 +663,38 @@
 
     function handleQuickTap(clientX, clientY) {
       if (closed) return;
+      if (bathPhase === 'rinsing') return;
+      if (bathPhase === 'rinse') {
+        showBubble('거품이 가득 찼어! 얼른 씻겨 줘!', '🚿 아래 헹구기 버튼을 탭해 주세요!', 'info', 2400);
+        spawnHeartBurst(clientX, clientY, 3, 'bath');
+        return;
+      }
+      if (bathPhase === 'foam') {
+        careSfx.bubblePop(foamProgress);
+        showBubble('스펀지로 쓱쓱 문질러 줘!', '🧼 손가락을 좌우로 움직여 거품을 채워 보세요!', 'info', 2200);
+        spawnHeartBurst(clientX, clientY, 3, 'bath');
+        return;
+      }
       hideRubHint();
       const st = WorldApp.state.getPetCareState();
       const partnerId = st.partnerId || 25;
       const hungerVal = Math.round(Number(st.pet.hunger) || 0);
       const line = getPokemonDialogue(partnerId, hungerVal <= 35 ? 'hungry' : 'greet');
       showBubble(line, '', 'info', 2500);
-      spawnHeartBurst(clientX, clientY, 3, bathMode ? 'bath' : false);
+      spawnHeartBurst(clientX, clientY, 3, false);
     }
 
     function closeModal(silent) {
       if (closed) return;
       closed = true;
       if (speechTimer) { clearTimeout(speechTimer); speechTimer = null; }
+      if (rinseFallbackTimer) { clearTimeout(rinseFallbackTimer); rinseFallbackTimer = null; }
+      if (scrubIdleTimer) { clearTimeout(scrubIdleTimer); scrubIdleTimer = null; }
+      window.removeEventListener('pointermove', onWindowPointerMove);
+      window.removeEventListener('pointerdown', onWindowPointerDown);
+      window.removeEventListener('pointerup', onWindowPointerUp);
+      window.removeEventListener('pointercancel', onWindowPointerUp);
+      if (bathMode && typeof opts.onBathPhaseChange === 'function') opts.onBathPhaseChange('off');
       if (bathMode && typeof opts.onBathModeChange === 'function') opts.onBathModeChange(false);
       closeSheet();
       if (layer.parentNode) layer.parentNode.removeChild(layer);
@@ -429,6 +706,7 @@
     const closeBtn = layer.querySelector('.pcl-close-btn');
     if (closeBtn) closeBtn.addEventListener('click', function () { closeModal(false); });
     if (fetchBtnEl) fetchBtnEl.addEventListener('click', requestFetchPlay);
+    if (rinseBtnEl) rinseBtnEl.addEventListener('click', startRinseFlow);
     if (evoBtnEl) {
       evoBtnEl.addEventListener('click', function () {
         if (closed) return;
@@ -459,10 +737,18 @@
         else if (act === 'feed-cake') handleCakeClick();
         else if (act === 'pet') performPetAction(window.innerWidth * 0.5, window.innerHeight * 0.44);
         else if (act === 'bath-toggle') {
+          if (bathPhase === 'rinsing') return;
           hideCakeConfirm();
-          setBathMode(!bathMode);
-          if (bathMode) showBubble('비눗방울 목욕할래? 쓱쓱 문질러 줘!', '🫧 목욕 모드 ON · 포켓몬을 문질러 씻겨 주세요!', 'info', 2800);
-        } else if (act === 'open-sheet') openSheet();
+          const willOpen = !bathMode;
+          setBathPhase(willOpen ? 'foam' : 'off');
+          if (willOpen) {
+            careSfx.bubblePop(0.15);
+            showBubble('비눗방울 목욕할래? 스펀지로 쓱쓱!', '🧼 2~3초 문질러 거품 100% → 🚿 헹구기!', 'info', 3200);
+          }
+        } else if (act === 'open-sheet') {
+          if (bathMode && bathPhase !== 'rinsing') setBathPhase('off');
+          openSheet();
+        }
       });
     });
 
@@ -484,7 +770,11 @@
       spawnRubFx: spawnRubFx, spawnHeartBurst: spawnHeartBurst,
       performPetAction: performPetAction, performBathAction: performBathAction,
       performFeedAction: performFeedAction, handleQuickTap: handleQuickTap,
-      isBathMode: function () { return bathMode; }, setBathMode: setBathMode,
+      isBathMode: function () { return bathMode; },
+      isBathFoamMode: function () { return bathPhase === 'foam'; },
+      getBathPhase: function () { return bathPhase; },
+      setBathMode: setBathMode, setBathPhase: setBathPhase,
+      onBathRubMove: onBathRubMove, startRinseFlow: startRinseFlow,
       closeSheet: closeSheet, isSheetOpen: isSheetOpen
     };
     activeSession = controller;

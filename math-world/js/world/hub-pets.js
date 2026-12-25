@@ -7,7 +7,7 @@ import * as THREE from '../../vendor/three.module.js';
 import { disposeObject3D } from './three-utils.js?v=20261207l';
 import { HUB_EGG_NEST_POS, HubEggNest } from './pets/hub-egg-nest.js?v=20261225g';
 import { HubProps } from './pets/hub-props.js?v=20261225j';
-import { HubPartnerVisual } from './pets/hub-partner-visual.js?v=20261225j';
+import { HubPartnerVisual } from './pets/hub-partner-visual.js?v=20261225l';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 export { HUB_EGG_NEST_POS };
@@ -25,10 +25,11 @@ export class HubPetsController {
     this.partnerId = 25; this.followMode = true; this.hunger = 80; this.cleanliness = 100; this.canEvolve = false;
     this.targetScale = 0.82; this.currentScale = 0.82; this.sceneMode = 'hub'; this.activeBounds = this.bounds;
 
-    this.careMode = false; this._bathMode = false;
+    this.careMode = false; this._bathMode = false; this._bathPhase = 'off'; this._bathFoamProgress = 0;
     this.careCameraPos = new THREE.Vector3(0, 1.2, 3.0);
     this._careRubActive = false; this._careRubProgress = 0; this._careRubSparkleAcc = 0;
     this._careEatingTimer = 0; this._careHappyTimer = 0; this._careWiggleTimer = 0; this._careHopQueue = 0;
+    this._careShakeTimer = 0; this._careRinseTimer = 0; this._careRinseDuration = 0.88; this._careRinseDoneCb = null;
     this._careBubbleEmoji = ''; this._careBubbleTimer = 0; this._lastReactionIdx = -1;
     this._fetchPhase = null; this._fetchTimeout = 0;
 
@@ -106,8 +107,11 @@ export class HubPetsController {
     if (cameraWorldPos) this.setCareCameraPos(cameraWorldPos);
     if (this.visual.careHitMesh) { this.visual.careHitMesh.visible = next; this._syncCareHitbox(); }
     if (!next) {
-      this._bathMode = false; this._careRubActive = false; this._careRubProgress = 0; this._careRubSparkleAcc = 0;
+      this._bathMode = false; this._bathPhase = 'off'; this._bathFoamProgress = 0;
+      this._careRubActive = false; this._careRubProgress = 0; this._careRubSparkleAcc = 0;
       this._careEatingTimer = 0; this._careHappyTimer = 0; this._careWiggleTimer = 0; this._careHopQueue = 0;
+      this._careShakeTimer = 0; this._careRinseTimer = 0; this._careRinseDoneCb = null;
+      this.visual.setBathFoam(0); this.visual.setShowerActive(false);
       this.visual.petScaleGroup.rotation.z = 0;
     } else {
       this._cancelFetch();
@@ -117,7 +121,51 @@ export class HubPetsController {
     this._updateBubbleVisual();
   }
 
-  setBathMode(flag) { this._bathMode = !!flag; }
+  setBathMode(flag) {
+    this._bathMode = !!flag;
+    if (!this._bathMode) this.setBathPhase('off');
+    else if (this._bathPhase === 'off') this._bathPhase = 'foam';
+  }
+
+  setBathPhase(phase) {
+    const next = (phase === 'foam' || phase === 'rinse' || phase === 'rinsing') ? phase : 'off';
+    this._bathPhase = next;
+    this._bathMode = next !== 'off';
+    if (next === 'off') {
+      this._bathFoamProgress = 0;
+      this._careRinseTimer = 0;
+      this._careRinseDoneCb = null;
+      this.visual.setBathFoam(0);
+      this.visual.setShowerActive(false);
+    } else if (next === 'foam') {
+      this.visual.setShowerActive(false);
+      this._showCareBubble('🧼', 1.4);
+    } else if (next === 'rinse') {
+      this._bathFoamProgress = 1;
+      this.visual.setBathFoam(1);
+      this.visual.setShowerActive(false);
+      this._showCareBubble('🚿', 2.4);
+    } else if (next === 'rinsing') {
+      this.visual.setShowerActive(true);
+      this._showCareBubble('💧', 1.2);
+    }
+  }
+
+  setBathFoam(progress) {
+    const p = Math.max(0, Math.min(1, Number(progress) || 0));
+    this._bathFoamProgress = p;
+    this.visual.setBathFoam(p);
+  }
+
+  playBathRinse(onDone) {
+    this.setBathPhase('rinsing');
+    this._careRinseDuration = 0.88;
+    this._careRinseTimer = this._careRinseDuration;
+    this._careRinseDoneCb = typeof onDone === 'function' ? onDone : null;
+    this._careRubActive = false;
+    this._careRubProgress = 0;
+  }
+
   setCareCameraPos(pos) { if (pos) this.careCameraPos.set(Number(pos.x) || 0, Number(pos.y) || 1.2, Number(pos.z) || 0); }
 
   getCareAnchor() {
@@ -132,7 +180,7 @@ export class HubPetsController {
   setCareRubState(active, progress) {
     this._careRubActive = !!active;
     this._careRubProgress = active ? Math.max(0, Math.min(1, Number(progress) || 0)) : 0;
-    if (active) this._showCareBubble(this._bathMode ? '🫧' : '🥰', 0.6);
+    if (active) this._showCareBubble(this._bathMode ? (this._bathPhase === 'rinse' ? '🚿' : '🫧') : '🥰', 0.6);
   }
 
   playQuickTapReaction() {
@@ -232,12 +280,14 @@ export class HubPetsController {
   playBathReaction(growthTierUp) {
     this.refreshFromState();
     this._careRubActive = false; this._careRubProgress = 0; this._bathMode = false;
-    const burstY = this.petPos.y + this._getPartnerVisualHeight() * 0.78, evoActive = this.visual.isEvoActive();
-    this._careHappyTimer = 1.15; this._heartTimer = 2.2; this._showCareBubble('✨', 2.4);
-    if (this.petGrounded && !evoActive) { this.petVelY = 6.8; this.petGrounded = false; }
-    this.spawnBurst(this.petPos.x, burstY, this.petPos.z, 0x38BDF8, 16);
-    this.spawnBurst(this.petPos.x, burstY + 0.22, this.petPos.z, 0xFFFFFF, 14);
-    this.spawnBurst(this.petPos.x, burstY + 0.14, this.petPos.z, 0xFACC15, 10);
+    this._bathPhase = 'off'; this._bathFoamProgress = 0; this._careRinseTimer = 0; this._careRinseDoneCb = null;
+    this.visual.setBathFoam(0); this.visual.setShowerActive(false);
+    const burstY = this.petPos.y + this._getPartnerVisualHeight() * 0.62;
+    this._careShakeTimer = 0.95; this._careHappyTimer = 0.65; this._heartTimer = 2.4; this._showCareBubble('✨', 2.4);
+    this.spawnBurst(this.petPos.x, burstY, this.petPos.z, 0x38BDF8, 18);
+    this.spawnBurst(this.petPos.x, burstY + 0.16, this.petPos.z, 0x7DD3FC, 14);
+    this.spawnBurst(this.petPos.x, burstY + 0.24, this.petPos.z, 0xFFFFFF, 14);
+    this.spawnBurst(this.petPos.x, burstY + 0.12, this.petPos.z, 0xFACC15, 10);
     this._playCry();
     if (growthTierUp) {
       this.spawnBurst(this.petPos.x, burstY + 0.25, this.petPos.z, 0xFACC15, 20);
@@ -394,6 +444,26 @@ export class HubPetsController {
     if (this._careEatingTimer > 0) this._careEatingTimer = Math.max(0, this._careEatingTimer - step);
     if (this._careHappyTimer > 0) this._careHappyTimer = Math.max(0, this._careHappyTimer - step);
     if (this._careWiggleTimer > 0) this._careWiggleTimer = Math.max(0, this._careWiggleTimer - step);
+    if (this._careShakeTimer > 0) this._careShakeTimer = Math.max(0, this._careShakeTimer - step);
+    if (this._careRinseTimer > 0) {
+      this._careRinseTimer = Math.max(0, this._careRinseTimer - step);
+      const frac = this._careRinseTimer / Math.max(0.1, this._careRinseDuration);
+      this.visual.setBathFoam(frac);
+      this._careRubSparkleAcc += step;
+      if (this._careRubSparkleAcc >= 0.14) {
+        this._careRubSparkleAcc = 0;
+        const py = this.petPos.y + this._getPartnerVisualHeight() * 0.65;
+        this.spawnBurst(this.petPos.x, py, this.petPos.z, 0x38BDF8, 4);
+        this.spawnBurst(this.petPos.x, py + 0.14, this.petPos.z, 0xFFFFFF, 2);
+      }
+      if (this._careRinseTimer === 0) {
+        this.visual.setShowerActive(false);
+        this.visual.setBathFoam(0);
+        const doneCb = this._careRinseDoneCb;
+        this._careRinseDoneCb = null;
+        if (typeof doneCb === 'function') doneCb();
+      }
+    }
     if (this._careBubbleTimer > 0) {
       this._careBubbleTimer = Math.max(0, this._careBubbleTimer - step);
       if (this._careBubbleTimer === 0) { this._careBubbleEmoji = ''; this._updateBubbleVisual(); }
@@ -408,9 +478,9 @@ export class HubPetsController {
     if (this.petPos.y <= this.petBaseY) { this.petPos.y = this.petBaseY; this.petVelY = 0; this.petGrounded = true; }
 
     if (this._careHopQueue > 0 && this.petGrounded && !evoActive) { this._careHopQueue -= 1; this.petVelY = 6.2; this.petGrounded = false; }
-    if (this.careMode && this._careRubActive && !evoActive) {
+    if (this.careMode && this._careRubActive && this._bathPhase !== 'rinsing' && !evoActive) {
       this._careRubSparkleAcc += step;
-      if (this._careRubSparkleAcc >= (this._bathMode ? 0.18 : 0.22)) {
+      if (this._careRubSparkleAcc >= (this._bathMode ? 0.16 : 0.24)) {
         this._careRubSparkleAcc = 0;
         const py = this.petPos.y + this._getPartnerVisualHeight() * 0.72;
         if (this._bathMode) { this.spawnBurst(this.petPos.x, py, this.petPos.z, 0x7DD3FC, 4); this.spawnBurst(this.petPos.x, py + 0.1, this.petPos.z, 0xFFFFFF, 3); }
@@ -419,7 +489,11 @@ export class HubPetsController {
     }
 
     let careMood = null;
-    if (this._careEatingTimer > 0) careMood = { mode: 'eating', progress: this._careEatingTimer / 0.68 };
+    if (this._careShakeTimer > 0) careMood = { mode: 'shakeOff', progress: this._careShakeTimer / 0.95 };
+    else if (this._careRinseTimer > 0) careMood = { mode: 'rinsing', progress: 1 - (this._careRinseTimer / Math.max(0.1, this._careRinseDuration)) };
+    else if (this._careEatingTimer > 0) careMood = { mode: 'eating', progress: this._careEatingTimer / 0.68 };
+    else if (this._careRubActive && this._bathMode && this._bathPhase === 'foam') careMood = { mode: 'bathing', progress: this._bathFoamProgress || this._careRubProgress };
+    else if (this._bathPhase === 'rinse') careMood = { mode: 'soapy', progress: 1 };
     else if (this._careRubActive) careMood = { mode: 'petting', progress: this._careRubProgress };
     else if (this._careHappyTimer > 0) careMood = { mode: 'happy', progress: Math.min(1, this._careHappyTimer) };
 
@@ -436,7 +510,8 @@ export class HubPetsController {
       step, t, camera, petPos: this.petPos, petBaseY: this.petBaseY,
       currentScale: this.currentScale, petGrounded: this.petGrounded, petWalkPhase: this.petWalkPhase,
       isMoving, moveDx, moveDz, careMode: this.careMode, careCameraPos: this.careCameraPos,
-      careMood, careWiggleTimer: this._careWiggleTimer, careRubActive: this._careRubActive, spin, playerPivot: this.playerPivot
+      careMood, careWiggleTimer: this._careWiggleTimer, careRubActive: this._careRubActive, spin,
+      shakeTimer: this._careShakeTimer, playerPivot: this.playerPivot
     });
 
     if (this._heartTimer > 0) { this._heartTimer = Math.max(0, this._heartTimer - step); if (this._heartTimer === 0) this._updateBubbleVisual(); }

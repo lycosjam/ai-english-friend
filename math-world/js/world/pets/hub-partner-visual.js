@@ -5,7 +5,7 @@
    ========================================================= */
 import * as THREE from '../../../vendor/three.module.js';
 import { disposeObject3D } from '../three-utils.js?v=20261207l';
-import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from '../pokemon-3d-catalog.js?v=20261225h';
+import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from '../pokemon-3d-catalog.js?v=20261225l';
 import { buildPetAccessory3D, disposePetAccessory3D, getAccessoryHeadOffset } from './pet-accessories-3d.js?v=20261225j';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
@@ -127,6 +127,83 @@ export class HubPartnerVisual {
     this.bubbleSprite.renderOrder = 12;
     this.bubbleSprite.visible = false;
     this.petRoot.add(this.bubbleSprite);
+
+    this._bathFoamProgress = 0;
+    this._bathFoamDisplay = 0;
+    this._showerActive = false;
+    this._buildBathFxGroups();
+  }
+
+  _buildBathFxGroups() {
+    this.foamGroup = new THREE.Group();
+    this.foamGroup.name = 'HubPartnerFoamGroup';
+    this.foamGroup.visible = false;
+    this._foamGeo = new THREE.SphereGeometry(1, 12, 10);
+    this._foamMats = [
+      new THREE.MeshBasicMaterial({ color: 0xFFFFFF, transparent: true, opacity: 0.90, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: 0xE0F2FE, transparent: true, opacity: 0.84, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: 0xBAE6FD, transparent: true, opacity: 0.78, depthWrite: false })
+    ];
+    this._foamItems = [];
+    const totalBubbles = 18;
+    for (let i = 0; i < totalBubbles; i++) {
+      const mesh = new THREE.Mesh(this._foamGeo, this._foamMats[i % this._foamMats.length]);
+      const angle = (i / totalBubbles) * Math.PI * 2 + (i % 3) * 0.42;
+      const heightFrac = 0.16 + ((i * 37) % 100) / 100 * 0.74;
+      const radiusFrac = 0.30 + ((i * 23) % 100) / 100 * 0.19;
+      const baseSize = 0.085 + ((i * 19) % 100) / 100 * 0.105;
+      const threshold = (i / totalBubbles) * 0.88;
+      mesh.renderOrder = 10;
+      this.foamGroup.add(mesh);
+      this._foamItems.push({
+        mesh,
+        angle,
+        heightFrac,
+        radiusFrac,
+        baseSize,
+        threshold,
+        phase: i * 1.13
+      });
+    }
+    this.petRoot.add(this.foamGroup);
+
+    this.showerGroup = new THREE.Group();
+    this.showerGroup.name = 'HubPartnerShowerGroup';
+    this.showerGroup.visible = false;
+    this._showerGeo = new THREE.CylinderGeometry(0.016, 0.008, 0.24, 6);
+    this._showerMat = new THREE.MeshBasicMaterial({
+      color: 0x38BDF8,
+      transparent: true,
+      opacity: 0.76,
+      depthWrite: false
+    });
+    this._showerItems = [];
+    const totalDrops = 16;
+    for (let i = 0; i < totalDrops; i++) {
+      const mesh = new THREE.Mesh(this._showerGeo, this._showerMat);
+      const ang = (i / totalDrops) * Math.PI * 2 + (i % 2) * 0.3;
+      const rad = 0.08 + ((i * 29) % 100) / 100 * 0.38;
+      mesh.renderOrder = 11;
+      this.showerGroup.add(mesh);
+      this._showerItems.push({
+        mesh,
+        ang,
+        rad,
+        offset: (i / totalDrops),
+        speed: 1.85 + ((i * 17) % 100) / 100 * 0.85
+      });
+    }
+    this.petRoot.add(this.showerGroup);
+  }
+
+  setBathFoam(progress) {
+    this._bathFoamProgress = Math.max(0, Math.min(1, Number(progress) || 0));
+    if (this._bathFoamProgress > 0.01 && this.foamGroup) this.foamGroup.visible = true;
+  }
+
+  setShowerActive(flag) {
+    this._showerActive = !!flag;
+    if (this.showerGroup) this.showerGroup.visible = this._showerActive;
   }
 
   attachTo(parentGroup) {
@@ -371,7 +448,7 @@ export class HubPartnerVisual {
     const {
       step, t, camera, petPos, petBaseY, currentScale, petGrounded, petWalkPhase,
       isMoving, moveDx, moveDz, careMode, careCameraPos, careMood,
-      careWiggleTimer, careRubActive, spin, playerPivot
+      careWiggleTimer, careRubActive, spin, shakeTimer, playerPivot
     } = opts;
     const evoActive = this.isEvoActive();
     const evoPreSwap = this.isEvoPreSwap();
@@ -383,13 +460,28 @@ export class HubPartnerVisual {
       animatePokemon3D(this.partnerModel3D, step, t, isMoving, careMood);
     } else {
       let sx = currentScale, sy = currentScale;
-      if (careMood && careMood.mode === 'eating') {
+      if (careMood && careMood.mode === 'shakeOff') {
+        const env = Math.max(0.2, Number(careMood.progress) || 0.5);
+        const w = Math.cos(t * 38.0) * 0.08 * env;
+        sx = currentScale * (1 - w * 0.5); sy = currentScale * (1 + w);
+        walkHop = Math.abs(Math.sin(t * 28.0)) * 0.08 * env;
+      } else if (careMood && careMood.mode === 'rinsing') {
+        const sh = Math.sin(t * 38.0) * 0.04;
+        sx = currentScale * (1.07 - sh); sy = currentScale * (0.90 + sh);
+      } else if (careMood && careMood.mode === 'bathing') {
+        const sh = Math.sin(t * 24.0) * 0.065;
+        sx = currentScale * (1.03 - sh * 0.5); sy = currentScale * (0.98 + sh);
+        walkHop = Math.abs(Math.sin(t * 14.0)) * 0.05;
+      } else if (careMood && careMood.mode === 'soapy') {
+        const bob = Math.sin(t * 4.5) * 0.04;
+        sx = currentScale * (1.02 - bob * 0.4); sy = currentScale * (1 + bob);
+      } else if (careMood && careMood.mode === 'eating') {
         const ch = Math.sin(t * 18.0) * 0.08;
         sx = currentScale * (1 - ch * 0.5); sy = currentScale * (1 + ch);
         walkHop = Math.abs(Math.sin(t * 9.0)) * 0.12;
       } else if (careMood && careMood.mode === 'petting') {
-        const sq = Math.sin(t * 11.0) * 0.065;
-        sx = currentScale * (1.03 - sq * 0.5); sy = currentScale * (0.96 + sq);
+        const sq = Math.sin(t * 5.2) * 0.045;
+        sx = currentScale * (1.04 - sq * 0.45); sy = currentScale * (0.95 + sq);
       } else if (careMood && careMood.mode === 'happy') {
         const jy = Math.abs(Math.sin(t * 13.0)) * 0.07;
         sx = currentScale * (1 - jy * 0.45); sy = currentScale * (1 + jy);
@@ -403,10 +495,16 @@ export class HubPartnerVisual {
       this.petRoot.position.set(petPos.x, petPos.y + walkHop, petPos.z);
     }
 
-    if (careWiggleTimer > 0 && !evoActive) {
+    let shakeYaw = 0;
+    if (shakeTimer > 0 && !evoActive) {
+      const env = Math.min(1, shakeTimer / 0.35);
+      this.petScaleGroup.rotation.z = Math.sin(t * 52.0) * 0.24 * env;
+      shakeYaw = Math.cos(t * 44.0) * 0.26 * env;
+    } else if (careWiggleTimer > 0 && !evoActive) {
       this.petScaleGroup.rotation.z = Math.sin(t * 18.0) * 0.18 * Math.min(1, careWiggleTimer / 0.25);
     } else if (careMode && careRubActive && !this.partnerIs3D) {
-      this.petScaleGroup.rotation.z = Math.sin(t * 9.5) * 0.12;
+      const isBath = careMood && careMood.mode === 'bathing';
+      this.petScaleGroup.rotation.z = isBath ? Math.sin(t * 24.0) * 0.14 : Math.sin(t * 4.8) * 0.09;
     } else {
       this.petScaleGroup.rotation.z += (0 - this.petScaleGroup.rotation.z) * Math.min(1, step * 12.0);
     }
@@ -423,9 +521,58 @@ export class HubPartnerVisual {
           const pdx = playerPivot.position.x - petPos.x, pdz = playerPivot.position.z - petPos.z;
           if (Math.hypot(pdx, pdz) <= 4.5) this.partnerYaw = lerpAngle(this.partnerYaw, Math.atan2(pdx, pdz), step * 6.0);
         }
-        this.petScaleGroup.rotation.y = this.partnerYaw + spin;
+        this.petScaleGroup.rotation.y = this.partnerYaw + spin + shakeYaw;
       } else if (camera) {
         this.petScaleGroup.rotation.y = Math.atan2(camera.position.x - petPos.x, camera.position.z - petPos.z) + spin;
+      }
+    }
+
+    // 3D 비누거품 구슬 업데이트
+    this._bathFoamDisplay += (this._bathFoamProgress - this._bathFoamDisplay) * Math.min(1, step * 8.5);
+    if (this.foamGroup) {
+      if (this._bathFoamDisplay > 0.015 || this._bathFoamProgress > 0.015) {
+        this.foamGroup.visible = true;
+        const vH = this.getVisualHeight(currentScale);
+        const radScale = Math.max(0.75, vH * 0.92);
+        const bobScale = (careMood && careMood.mode === 'bathing') ? 1.0 : 0.55;
+        for (let i = 0; i < this._foamItems.length; i++) {
+          const item = this._foamItems[i];
+          const localP = Math.max(0, Math.min(1, (this._bathFoamDisplay - item.threshold) / 0.16));
+          if (localP <= 0.01) {
+            item.mesh.visible = false;
+            continue;
+          }
+          item.mesh.visible = true;
+          const pulse = 1 + Math.sin(t * 4.5 + item.phase) * 0.10;
+          const s = item.baseSize * Math.max(0.75, currentScale * 1.1) * localP * pulse;
+          item.mesh.scale.setScalar(s);
+          const r = item.radiusFrac * radScale;
+          const wobX = Math.sin(t * 2.2 + item.phase) * 0.04 * bobScale;
+          const wobY = Math.cos(t * 2.8 + item.phase) * 0.05 * bobScale;
+          item.mesh.position.set(
+            Math.cos(item.angle) * r + wobX,
+            vH * item.heightFrac + wobY,
+            Math.sin(item.angle) * r
+          );
+        }
+      } else {
+        this.foamGroup.visible = false;
+      }
+    }
+
+    // 3D 샤워 물줄기 업데이트
+    if (this.showerGroup && this._showerActive) {
+      const vH = this.getVisualHeight(currentScale);
+      const topY = vH * 1.55;
+      const spread = Math.max(0.85, vH * 0.95);
+      for (let i = 0; i < this._showerItems.length; i++) {
+        const drop = this._showerItems[i];
+        const fall = (t * drop.speed + drop.offset) % 1;
+        drop.mesh.position.set(
+          Math.cos(drop.ang) * drop.rad * spread,
+          topY * (1 - fall),
+          Math.sin(drop.ang) * drop.rad * spread
+        );
       }
     }
 
@@ -452,6 +599,10 @@ export class HubPartnerVisual {
       this._accessoryMesh = null;
       this._equippedAccId = null;
     }
+    if (this._foamGeo) { this._foamGeo.dispose(); this._foamGeo = null; }
+    if (Array.isArray(this._foamMats)) { this._foamMats.forEach((m) => m.dispose()); this._foamMats = []; }
+    if (this._showerGeo) { this._showerGeo.dispose(); this._showerGeo = null; }
+    if (this._showerMat) { this._showerMat.dispose(); this._showerMat = null; }
     this.disposePartner3D();
     this._texCache.forEach((tex) => { try { tex.dispose(); } catch (_) {} });
     this._texCache.clear();

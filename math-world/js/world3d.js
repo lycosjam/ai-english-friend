@@ -13,13 +13,13 @@ import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { buildPlaygroundGroup } from './world/map-playground.js?v=20261220e';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
-import { HubPetsController } from './world/hub-pets.js?v=20261225j';
+import { HubPetsController } from './world/hub-pets.js?v=20261225l';
 import { PlaygroundArenaManager } from './world/arena/arena-manager.js?v=20261225j';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
 const CARE_CAM_ANGLE_OFFSETS = [0, 0.785, -0.785, 1.57, -1.57, 2.356, -2.356, Math.PI];
-const CARE_RUB_THRESHOLD_PX = 195;
+const CARE_RUB_THRESHOLD_PX = 165;
 const CARE_RUB_FX_STEP_PX = 30;
 const _tmpVec3 = new THREE.Vector3();
 
@@ -281,6 +281,7 @@ class WorldEngine3D {
     let dist = Math.max(2.35, visualH * 2.05);
     if (aspect > 0.9) dist *= 1.12;
     else if (aspect < 0.55) dist *= 1.06;
+    dist /= 0.7;
 
     const bounds = (this.hubData && Number(this.hubData.bounds)) || 11.4;
     const lim = Math.max(2, bounds - 0.55);
@@ -445,7 +446,8 @@ class WorldEngine3D {
       if (this.hubPets) this.hubPets.setCareRubState(false, 0);
       if (!isCancel && !cp.triggeredRub && cp.totalMove < 18) {
         if (cp.onPet || this._hitTestCarePet(e.clientX, e.clientY)) {
-          this.playHubPetQuickTap();
+          const isBath = this.petCareCallbacks && typeof this.petCareCallbacks.isBathMode === 'function' && this.petCareCallbacks.isBathMode();
+          if (!isBath) this.playHubPetQuickTap();
           if (this.petCareCallbacks && typeof this.petCareCallbacks.onQuickTap === 'function') {
             this.petCareCallbacks.onQuickTap(e.clientX, e.clientY);
           }
@@ -575,9 +577,14 @@ class WorldEngine3D {
         const hitNow = this._hitTestCarePet(e.clientX, e.clientY);
         cp.onPet = hitNow;
         if (hitNow && stepDist > 0.5) {
+          const isBath = this.petCareCallbacks && typeof this.petCareCallbacks.isBathMode === 'function' && this.petCareCallbacks.isBathMode();
           cp.rubDist += stepDist;
           const progress = Math.min(1, cp.rubDist / CARE_RUB_THRESHOLD_PX);
           if (this.hubPets) this.hubPets.setCareRubState(true, progress);
+
+          if (this.petCareCallbacks && typeof this.petCareCallbacks.onRubStep === 'function') {
+            this.petCareCallbacks.onRubStep(e.clientX, e.clientY, stepDist);
+          }
 
           if (cp.rubDist - cp.lastFxRub >= CARE_RUB_FX_STEP_PX) {
             cp.lastFxRub = cp.rubDist;
@@ -586,7 +593,7 @@ class WorldEngine3D {
             }
           }
 
-          if (cp.rubDist >= CARE_RUB_THRESHOLD_PX) {
+          if (!isBath && cp.rubDist >= CARE_RUB_THRESHOLD_PX) {
             cp.rubDist = 0;
             cp.lastFxRub = 0;
             cp.triggeredRub = true;
@@ -2165,6 +2172,19 @@ class WorldEngine3D {
 
   setHubPetBathMode(flag) {
     if (this.hubPets && typeof this.hubPets.setBathMode === 'function') this.hubPets.setBathMode(!!flag);
+  }
+
+  setHubPetBathPhase(phase) {
+    if (this.hubPets && typeof this.hubPets.setBathPhase === 'function') this.hubPets.setBathPhase(phase);
+  }
+
+  setHubPetBathFoam(progress) {
+    if (this.hubPets && typeof this.hubPets.setBathFoam === 'function') this.hubPets.setBathFoam(progress);
+  }
+
+  playHubPetRinse(onDone) {
+    if (this.hubPets && typeof this.hubPets.playBathRinse === 'function') this.hubPets.playBathRinse(onDone);
+    else if (typeof onDone === 'function') setTimeout(onDone, 860);
   }
 
   playHubPetBath(growthTierUp) {

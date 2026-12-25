@@ -1800,17 +1800,34 @@ export function animatePokemon3D(entry, dt, t, isMoving, careMood = null) {
     ? Math.max(0, Math.min(1, Number(careMood.progress)))
     : 0;
   const isPetting = moodMode === 'petting';
+  const isBathing = moodMode === 'bathing';
+  const isSoapy = moodMode === 'soapy';
+  const isRinsing = moodMode === 'rinsing';
+  const isShakeOff = moodMode === 'shakeOff';
   const isEating = moodMode === 'eating';
   const isHappy = moodMode === 'happy';
-  const isExcited = isPetting || isEating || isHappy;
+  const isBathAny = isBathing || isSoapy || isRinsing || isShakeOff;
+  const isExcited = isPetting || isEating || isHappy || isBathAny;
 
   if (entry.animStyle === 'jelly') {
     // 메타몽 전용 말랑 젤리 X/Y/Z 스쿼시 & 출렁임
     let speed = moving ? 8.5 : 3.2;
     let amp = moving ? 0.16 : 0.075;
-    if (isPetting) {
-      speed = 7.4;
-      amp = 0.135 + moodProgress * 0.05;
+    if (isShakeOff) {
+      speed = 28.0;
+      amp = 0.21 * Math.max(0.25, moodProgress);
+    } else if (isRinsing) {
+      speed = 20.0;
+      amp = 0.14;
+    } else if (isBathing) {
+      speed = 16.5;
+      amp = 0.14 + moodProgress * 0.07;
+    } else if (isSoapy) {
+      speed = 5.4;
+      amp = 0.11;
+    } else if (isPetting) {
+      speed = 4.6;
+      amp = 0.115 + moodProgress * 0.035;
     } else if (isEating) {
       speed = 14.5;
       amp = 0.18;
@@ -1820,18 +1837,58 @@ export function animatePokemon3D(entry, dt, t, isMoving, careMood = null) {
     }
     const wave = Math.sin(time * speed);
     const wave2 = Math.cos(time * speed * 0.7);
-    const sy = 1 + wave * amp;
-    const sx = 1 - wave * amp * 0.65 + wave2 * (amp * 0.25);
-    const sz = 1 - wave * amp * 0.65 - wave2 * (amp * 0.25);
+    const sy = (isRinsing ? 0.88 : 1) + wave * amp;
+    const sx = (isRinsing ? 1.10 : 1) - wave * amp * 0.65 + wave2 * (amp * 0.25);
+    const sz = (isRinsing ? 1.10 : 1) - wave * amp * 0.65 - wave2 * (amp * 0.25);
     body.scale.set(sx, sy, sz);
-    body.position.y = (moving || isHappy || isEating) ? Math.abs(Math.sin(time * speed * 0.5)) * 0.11 : 0;
-    body.rotation.z = isPetting
-      ? Math.sin(time * 8.5) * 0.13
-      : (isHappy ? Math.sin(time * 12.0) * 0.15 : (moving ? Math.sin(time * speed * 0.5) * 0.09 : Math.sin(time * 2.0) * 0.03));
-    body.rotation.x = isEating ? Math.sin(time * 16.0) * 0.12 : 0;
+    body.position.y = (moving || isHappy || isEating) ? Math.abs(Math.sin(time * speed * 0.5)) * 0.11 : (isBathing ? Math.abs(wave) * 0.05 : 0);
+    body.rotation.z = isShakeOff
+      ? Math.sin(time * 48.0) * 0.30 * Math.max(0.2, moodProgress)
+      : (isBathing
+        ? Math.sin(time * 24.0) * 0.15
+        : (isRinsing
+          ? Math.sin(time * 32.0) * 0.08
+          : (isSoapy
+            ? Math.sin(time * 4.2) * 0.09
+            : (isPetting
+              ? Math.sin(time * 4.8) * 0.11
+              : (isHappy ? Math.sin(time * 12.0) * 0.15 : (moving ? Math.sin(time * speed * 0.5) * 0.09 : Math.sin(time * 2.0) * 0.03))))));
+    body.rotation.x = isEating ? Math.sin(time * 16.0) * 0.12 : (isRinsing ? 0.14 : (isPetting ? -0.06 : 0));
   } else {
-    // 일반 포켓몬: 교감(먹기/쓰다듬기/기쁨) · 이동 · 대기 모션
-    if (isEating) {
+    // 일반 포켓몬: 교감(먹기/쓰다듬기/목욕/헹구기/부르르 털기/기쁨) · 이동 · 대기 모션
+    if (isShakeOff) {
+      const env = Math.max(0.18, moodProgress);
+      const whip = Math.sin(time * 52.0);
+      const whip2 = Math.cos(time * 38.0);
+      body.position.y = Math.abs(whip2) * 0.055 * env;
+      body.rotation.z = whip * 0.28 * env;
+      body.rotation.x = 0.08 + whip2 * 0.07 * env;
+      const sy = 1 + whip2 * 0.06 * env;
+      const sxz = 1 - whip2 * 0.04 * env;
+      body.scale.set(sxz, sy, sxz);
+    } else if (isRinsing) {
+      const shiver = Math.sin(time * 40.0);
+      body.position.y = -0.02 + Math.abs(shiver) * 0.015;
+      body.rotation.x = 0.18 + Math.sin(time * 18.0) * 0.04;
+      body.rotation.z = shiver * 0.075;
+      body.scale.set(1.07, 0.89, 1.07);
+    } else if (isBathing) {
+      const shimmy = Math.sin(time * 24.0);
+      const jitter = Math.sin(time * 38.0);
+      const bounce = Math.abs(Math.sin(time * 11.5));
+      body.position.y = bounce * 0.055;
+      body.rotation.z = shimmy * (0.14 + moodProgress * 0.05);
+      body.rotation.x = 0.06 + jitter * 0.04;
+      const sy = 0.98 + bounce * 0.05;
+      const sxz = 1.02 - bounce * 0.03;
+      body.scale.set(sxz, sy, sxz);
+    } else if (isSoapy) {
+      const bob = Math.sin(time * 5.2);
+      body.position.y = Math.max(0, bob * 0.045);
+      body.rotation.z = Math.sin(time * 3.8) * 0.11;
+      body.rotation.x = -0.03 + Math.sin(time * 2.6) * 0.03;
+      body.scale.set(1.02 - bob * 0.02, 0.99 + bob * 0.03, 1.02 - bob * 0.02);
+    } else if (isEating) {
       const chomp = Math.sin(time * 18.0);
       const bounce = Math.abs(Math.sin(time * 9.0));
       body.position.y = bounce * 0.09;
@@ -1841,14 +1898,15 @@ export function animatePokemon3D(entry, dt, t, isMoving, careMood = null) {
       const sxz = 1 - chomp * 0.045;
       body.scale.set(sxz, sy, sxz);
     } else if (isPetting) {
-      const rubWave = Math.sin(time * 9.2);
-      const squash = Math.sin(time * 11.0);
-      const sy = 0.96 + squash * 0.065;
-      const sxz = 1.03 - squash * 0.04;
+      // 부드럽고 포근한 쓰다듬기: 느긋하게 기울이며 손길에 기대는 호흡
+      const sway = Math.sin(time * 4.6);
+      const purr = Math.sin(time * 6.0);
+      const sy = 0.95 + purr * 0.042;
+      const sxz = 1.04 - purr * 0.026;
       body.scale.set(sxz, sy, sxz);
-      body.position.y = Math.max(0, squash * 0.035);
-      body.rotation.z = rubWave * (0.10 + moodProgress * 0.04);
-      body.rotation.x = -0.04 + Math.sin(time * 5.5) * 0.03;
+      body.position.y = Math.max(0, purr * 0.018);
+      body.rotation.z = sway * (0.095 + moodProgress * 0.04);
+      body.rotation.x = -0.08 + Math.sin(time * 3.4) * 0.025;
     } else if (isHappy) {
       const joy = Math.sin(time * 13.5);
       body.position.y = Math.abs(joy) * 0.12;
@@ -1873,10 +1931,17 @@ export function animatePokemon3D(entry, dt, t, isMoving, careMood = null) {
   }
 
   // 팔다리 걷기 스윙 & 교감 흔들림 & 대기 복귀
-  const limbPhase = time * (isExcited ? 12.0 : 10.5);
-  const armSwing = isExcited
-    ? Math.sin(limbPhase) * 0.35
-    : (moving ? Math.sin(limbPhase) * 0.42 : Math.sin(time * 3.1) * 0.06);
+  const limbSpeed = isShakeOff ? 34.0 : (isBathing ? 22.0 : (isRinsing ? 26.0 : (isPetting ? 5.2 : (isExcited ? 12.0 : 10.5))));
+  const limbPhase = time * limbSpeed;
+  const armSwing = isShakeOff
+    ? Math.sin(limbPhase) * 0.62 * Math.max(0.25, moodProgress)
+    : (isBathing
+      ? Math.sin(limbPhase) * 0.44
+      : (isRinsing
+        ? Math.sin(limbPhase) * 0.25
+        : (isPetting
+          ? Math.sin(limbPhase) * 0.18
+          : (isExcited ? Math.sin(limbPhase) * 0.35 : (moving ? Math.sin(limbPhase) * 0.42 : Math.sin(time * 3.1) * 0.06)))));
   const legSwing = moving ? Math.sin(limbPhase) * 0.52 : 0;
 
   if (parts.armL && parts.armR) {
@@ -1901,9 +1966,15 @@ export function animatePokemon3D(entry, dt, t, isMoving, careMood = null) {
   if (parts.earL && parts.earR) {
     const bL = parts.earL.userData._baseRot || { x: 0, y: 0, z: 0 };
     const bR = parts.earR.userData._baseRot || { x: 0, y: 0, z: 0 };
-    const earBob = isExcited
-      ? Math.sin(time * 12.0) * 0.10
-      : (moving ? Math.sin(time * 10.5) * 0.08 : Math.sin(time * 2.4) * 0.035);
+    const earBob = isShakeOff
+      ? Math.sin(time * 52.0) * 0.34 * Math.max(0.25, moodProgress)
+      : (isBathing
+        ? Math.sin(time * 28.0) * 0.16
+        : (isRinsing
+          ? -0.22 + Math.sin(time * 32.0) * 0.08
+          : (isPetting
+            ? -0.10 + Math.sin(time * 4.8) * 0.06
+            : (isExcited ? Math.sin(time * 12.0) * 0.10 : (moving ? Math.sin(time * 10.5) * 0.08 : Math.sin(time * 2.4) * 0.035)))));
     parts.earL.rotation.z = bL.z + earBob;
     parts.earR.rotation.z = bR.z - earBob;
   }
@@ -1911,8 +1982,8 @@ export function animatePokemon3D(entry, dt, t, isMoving, careMood = null) {
   // 보조 파츠: 꼬리 흔들기
   if (parts.tail) {
     const baseR = parts.tail.userData._baseRot || { x: 0, y: 0, z: 0 };
-    const wSpeed = isExcited ? (isHappy ? 13.5 : 9.4) : (moving ? 11.0 : 4.2);
-    const wAmp = isExcited ? 0.36 : (moving ? 0.34 : 0.16);
+    const wSpeed = isShakeOff ? 40.0 : (isBathing ? 22.0 : (isPetting ? 5.6 : (isExcited ? (isHappy ? 13.5 : 9.4) : (moving ? 11.0 : 4.2))));
+    const wAmp = isShakeOff ? 0.65 * Math.max(0.25, moodProgress) : (isBathing ? 0.42 : (isPetting ? 0.24 : (isExcited ? 0.36 : (moving ? 0.34 : 0.16))));
     parts.tail.rotation.y = baseR.y + Math.sin(time * wSpeed) * wAmp;
     parts.tail.rotation.z = baseR.z + Math.cos(time * wSpeed * 0.5) * (wAmp * 0.35);
   }

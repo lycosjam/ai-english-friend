@@ -1550,9 +1550,8 @@
         syncHUD();
       },
       onPet: function (res) {
-        if (global.MathBank && global.MathBank.sound) {
-          if (res && res.growthTierUp) global.MathBank.sound.playVictory();
-          else global.MathBank.sound.playPop();
+        if (global.MathBank && global.MathBank.sound && res && res.growthTierUp) {
+          global.MathBank.sound.playVictory();
         }
         if (engine && engine.playHubPetReaction) {
           engine.playHubPetReaction(!!(res && res.growthTierUp));
@@ -1562,9 +1561,8 @@
         syncHUD();
       },
       onBath: function (res) {
-        if (global.MathBank && global.MathBank.sound) {
-          if (res && res.growthTierUp) global.MathBank.sound.playVictory();
-          else global.MathBank.sound.playCorrect();
+        if (global.MathBank && global.MathBank.sound && res && res.growthTierUp) {
+          global.MathBank.sound.playVictory();
         }
         if (engine && engine.playHubPetBath) {
           engine.playHubPetBath(!!(res && res.growthTierUp));
@@ -1573,6 +1571,16 @@
       },
       onBathModeChange: function (flag) {
         if (engine && engine.setHubPetBathMode) engine.setHubPetBathMode(!!flag);
+      },
+      onBathPhaseChange: function (phase) {
+        if (engine && engine.setHubPetBathPhase) engine.setHubPetBathPhase(phase);
+      },
+      onBathFoamChange: function (progress) {
+        if (engine && engine.setHubPetBathFoam) engine.setHubPetBathFoam(progress);
+      },
+      onBathRinse: function (onDone) {
+        if (engine && engine.playHubPetRinse) engine.playHubPetRinse(onDone);
+        else if (typeof onDone === 'function') setTimeout(onDone, 860);
       },
       onCakeBuy: function () {
         if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
@@ -1702,6 +1710,14 @@
 
     if (engine && typeof engine.enterPetCareMode === 'function') {
       engine.enterPetCareMode({
+        isBathMode: function () {
+          return !!(activePetCareCtrl && activePetCareCtrl.isBathMode && activePetCareCtrl.isBathMode());
+        },
+        onRubStep: function (clientX, clientY, stepDist) {
+          if (activePetCareCtrl && activePetCareCtrl.isBathFoamMode && activePetCareCtrl.isBathFoamMode()) {
+            if (activePetCareCtrl.onBathRubMove) activePetCareCtrl.onBathRubMove(clientX, clientY, stepDist);
+          }
+        },
         onRubMove: function (clientX, clientY, progress) {
           if (activePetCareCtrl && activePetCareCtrl.spawnRubFx) {
             activePetCareCtrl.spawnRubFx(clientX, clientY, progress);
@@ -1709,9 +1725,8 @@
         },
         onRubComplete: function (clientX, clientY) {
           if (!activePetCareCtrl) return;
-          if (activePetCareCtrl.isBathMode && activePetCareCtrl.isBathMode()) {
-            if (activePetCareCtrl.performBathAction) activePetCareCtrl.performBathAction(clientX, clientY);
-          } else if (activePetCareCtrl.performPetAction) {
+          if (activePetCareCtrl.isBathMode && activePetCareCtrl.isBathMode()) return;
+          if (activePetCareCtrl.performPetAction) {
             activePetCareCtrl.performPetAction(clientX, clientY);
           }
         },
