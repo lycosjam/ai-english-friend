@@ -1,128 +1,14 @@
 /* =========================================================
    js/pet-care-ui.js · 3D 라이브 클로즈업 파트너 포켓몬 돌봄 HUD
    - 배경 3D 엔진 실시간 유지 · 좌측 상단 미니 상태 HUD · 하단 교감 독 · 손가락 하트 트레일 FX
-   - 14종 3D 포켓몬 + 공통 폴백 성격별 말풍선 대사 (인사 · 쓰다듬기 · 열매 · 황금열매 · 배고픔 · 3회 완료 후)
-   - 보유 포켓몬 교체 · 따라오기 전환 · 특별 알 현황은 슬라이드 업 시트로 분리
+   - 대사 데이터는 js/pet-care/pet-dialogues.js, 슬라이드 시트는 js/pet-care/pet-care-sheet.js로 분리
    - #world-modal-root > .pet-care-live-layer + .w-close-btn (back-nav.js 2단계 뒤로가기 호환)
    ========================================================= */
 (function (global) {
   'use strict';
   const WorldApp = (global.WorldApp = global.WorldApp || {});
 
-  const POKEMON_3D_IDS = new Set([25, 26, 656, 657, 658, 4, 5, 6, 447, 448, 813, 814, 815, 132]);
-
-  const POKEMON_DIALOGUES = {
-    25: {
-      greet: '피카! 놀러 왔어?',
-      pet: '피카피카~ 간지러워!',
-      feed: '피카! 달콤해!',
-      hungry: '피카… 배고파요'
-    },
-    26: {
-      greet: '라이! 오늘도 파이팅!',
-      pet: '찌릿! 기분 최고야!',
-      feed: '와작! 힘이 솟아!',
-      hungry: '배에서 꼬르륵 소리 나'
-    },
-    656: {
-      greet: '케로! 거품 만져볼래?',
-      pet: '케로~ 몽글몽글 좋아!',
-      feed: '꿀꺽! 진짜 맛있어!',
-      hungry: '케로… 열매 먹고파'
-    },
-    657: {
-      greet: '수련할 준비됐어!',
-      pet: '헤헤, 칭찬 고마워!',
-      feed: '든든해! 더 빨라질래!',
-      hungry: '힘이 빠져… 간식 줘!'
-    },
-    658: {
-      greet: '물수리검 준비 완료!',
-      pet: '너랑 있으면 든든해.',
-      feed: '최고의 맛이야. 고마워!',
-      hungry: '잠시 보급이 필요해…'
-    },
-    4: {
-      greet: '파이! 꼬리 불꽃 봐!',
-      pet: '따뜻하지? 더 만져줘!',
-      feed: '냠냠! 불꽃이 커졌어!',
-      hungry: '불꽃이 작아져… 배고파'
-    },
-    5: {
-      greet: '오늘 던전 가자!',
-      pet: '으쓱! 기분 좋은데?',
-      feed: '꿀맛! 열정이 타올라!',
-      hungry: '배고파서 힘이 안 나!'
-    },
-    6: {
-      greet: '내 날개에 맡겨!',
-      pet: '하하, 역시 네 손길이 좋아!',
-      feed: '크앙! 완벽한 한 끼야!',
-      hungry: '날기 전에 열매 좀 줘!'
-    },
-    447: {
-      greet: '파동이 느껴져!',
-      pet: '와! 마음이 따뜻해져!',
-      feed: '우적우적! 힘이 난다!',
-      hungry: '배고파… 파동이 약해'
-    },
-    448: {
-      greet: '네 마음이 다 전해져.',
-      pet: '고마워, 최고의 파트너야.',
-      feed: '정말 맛있군. 힘내자!',
-      hungry: '조금 쉬면서 먹고 싶어.'
-    },
-    813: {
-      greet: '깡총! 같이 뛰자!',
-      pet: '히히! 발바닥 간지러워!',
-      feed: '아삭아삭! 신난다!',
-      hungry: '뛸 힘이 없어… 배고파!'
-    },
-    814: {
-      greet: '멋지게 한 골 넣을까?',
-      pet: '흥, 싫지는 않아!',
-      feed: '음, 꽤 맛있는데?',
-      hungry: '슬슬 배고픈데…'
-    },
-    815: {
-      greet: '불꽃 슛 갈 준비 끝!',
-      pet: '최고의 응원 고마워!',
-      feed: '완벽해! 경기 가자!',
-      hungry: '하프타임 간식 타임이야!'
-    },
-    132: {
-      greet: '몽~ 말랑말랑해?',
-      pet: '몰랑몰랑~ 기분 좋아!',
-      feed: '꿀꺽! 달콤한 맛이야!',
-      hungry: '납작해졌어… 열매 줘…'
-    },
-    default: {
-      greet: '안녕! 같이 모험하자!',
-      pet: '히히, 정말 기분 좋아!',
-      feed: '냠냠! 힘이 불끈 나!',
-      hungry: '꼬르륵… 열매 먹고파!'
-    }
-  };
-
-  const GOLDEN_BERRY_LINES = [
-    '우와! 반짝반짝 황금 열매야!',
-    '최고의 별미야! 친밀도 쑥쑥!'
-  ];
-
-  const EXTRA_PET_LINES = [
-    '기분 최고야! 계속 놀자!',
-    '헤헤, 너랑 노는 게 제일 좋아!'
-  ];
-
   let activeSession = null;
-
-  function esc(str) {
-    return String(str == null ? '' : str)
-      .replace(/&/g, '&amp;')
-      .replace(/</g, '&lt;')
-      .replace(/>/g, '&gt;')
-      .replace(/"/g, '&quot;');
-  }
 
   function pickOne(arr) {
     if (!Array.isArray(arr) || !arr.length) return '';
@@ -130,23 +16,16 @@
   }
 
   function getPokemonDialogue(partnerId, key) {
-    const id = Number(partnerId);
-    const entry = POKEMON_DIALOGUES[id] || POKEMON_DIALOGUES.default;
-    return entry[key] || POKEMON_DIALOGUES.default[key] || '';
+    if (WorldApp.petDialogues && typeof WorldApp.petDialogues.getPokemonDialogue === 'function') {
+      return WorldApp.petDialogues.getPokemonDialogue(partnerId, key);
+    }
+    return '';
   }
 
   function getPokemonName(partnerId) {
     const dex = WorldApp.pokemonDex;
     const info = dex && typeof dex.getPokemonById === 'function' ? dex.getPokemonById(partnerId) : null;
     return (info && (info.ko || info.name)) || '파트너';
-  }
-
-  function getArtworkUrls(partnerId) {
-    const dex = WorldApp.pokemonDex;
-    const primary = dex && typeof dex.pokeHomeArtUrl === 'function' ? dex.pokeHomeArtUrl(partnerId) : '';
-    const fallback = dex && typeof dex.pokeArtUrl === 'function' ? dex.pokeArtUrl(partnerId) : '';
-    const svgFallback = (dex && dex.POKEBALL_SVG) || '';
-    return { primary: primary || fallback || svgFallback, fallback: fallback || svgFallback, svgFallback: svgFallback };
   }
 
   function closeActiveCare() {
@@ -254,7 +133,6 @@
     let closed = false;
     let speechTimer = null;
     let rubHintHidden = false;
-    let sheetEl = null;
 
     function hideRubHint() {
       if (rubHintHidden) return;
@@ -324,162 +202,30 @@
       }
     }
 
-    function closeSheet() {
-      if (sheetEl && sheetEl.parentNode) {
-        sheetEl.parentNode.removeChild(sheetEl);
-      }
-      sheetEl = null;
+    function getSheetCtx() {
+      return {
+        layer: layer,
+        opts: opts,
+        syncUI: syncUI,
+        showBubble: showBubble,
+        isClosed: function () { return closed; }
+      };
     }
 
-    function renderSheetContents() {
-      if (!sheetEl) return;
-      const st = WorldApp.state.getPetCareState();
-      const bal = WorldApp.state.getPetCareBalance();
-      const partnerId = st.partnerId || 25;
-      const pokeName = getPokemonName(partnerId);
-      const followMode = st.care.followMode !== false;
-      const daysTogether = Math.max(1, Math.floor(Number(st.pet.daysTogether) || 1));
-      const totalFed = Math.max(0, Math.floor(Number(st.pet.totalFed) || 0));
-      const dailyFeedAff = Math.max(0, Math.floor(Number(st.care.dailyFeedAffection) || 0));
-      const dailyFeedCap = bal.DAILY_FEED_AFFECTION_CAP || 45;
-      const hatchedCount = Number(st.hatchedEggCount) || 0;
-      const totalEggCount = Number(st.totalEggPoolCount) || 5;
-
-      const ownedHubPetIds = Array.isArray(st.ownedHubPetIds) && st.ownedHubPetIds.length
-        ? st.ownedHubPetIds
-        : [partnerId];
-
-      const ownedListHtml = '<div class="pet-roam-list">' + ownedHubPetIds.map(function (id) {
-        const isSel = id === partnerId;
-        const is3D = POKEMON_3D_IDS.has(id);
-        const rArts = getArtworkUrls(id);
-        const rName = getPokemonName(id);
-        return '<button type="button" class="pet-roam-chip' + (isSel ? ' is-active' : '') + '" data-owned-id="' + id + '">' +
-          (isSel ? '<span class="pet-roam-star" aria-label="선택됨">⭐</span>' : '') +
-          (is3D ? '<span class="pet-roam-3d">3D</span>' : '') +
-          '<img class="pet-roam-img" src="' + esc(rArts.primary) + '" data-fb="' + esc(rArts.fallback) + '" data-svg="' + esc(rArts.svgFallback) + '" alt="' + esc(rName) + '" />' +
-          '<span class="pet-roam-name">' + esc(rName) + '</span>' +
-        '</button>';
-      }).join('') + '</div>';
-
-      let eggHtml = '';
-      if (st.egg && st.egg.active) {
-        eggHtml =
-          '<div class="pc-egg-bar">' +
-            '<div class="pc-egg-title">🥚 특별 3D 알 (' + hatchedCount + '/' + totalEggCount + ') · 🔥 온기 ' + st.egg.warmth + '/' + st.eggGoal + ' · 📅 ' + st.egg.daysTended + '/' + st.eggMinDays + '일</div>' +
-          '</div>';
-      } else if (st.allCuratedEggsHatched) {
-        eggHtml =
-          '<div class="pc-egg-bar">' +
-            '<div class="pc-egg-title">🏆 특별 3D 알 ' + totalEggCount + '/' + totalEggCount + ' 모두 완료!</div>' +
-          '</div>';
-      } else if (st.pendingFinalChain) {
-        const chain = st.pendingFinalChain;
-        const eggGoalTitle = chain.isStandalone
-          ? '🥚 메타몽 단짝 Lv.2 달성 시 새 알! (' + hatchedCount + '/' + totalEggCount + ')'
-          : '🥚 ' + esc(getPokemonName(chain.finalId)) + ' 진화 시 새 알! (' + hatchedCount + '/' + totalEggCount + ')';
-        eggHtml =
-          '<div class="pc-egg-bar">' +
-            '<div class="pc-egg-title">' + eggGoalTitle + '</div>' +
-          '</div>';
-      }
-
-      const body = sheetEl.querySelector('.pcl-sheet-body');
-      if (!body) return;
-      body.innerHTML =
-        '<div class="pet-roam-section">' +
-          '<div class="pet-roam-head">🐾 보유 포켓몬 교체 <strong>(' + ownedHubPetIds.length + ')</strong></div>' +
-          ownedListHtml +
-        '</div>' +
-        '<div class="pcl-sheet-row">' +
-          '<button type="button" class="pcl-follow-toggle' + (followMode ? ' is-on' : '') + '" id="pcl-sheet-follow">' +
-            '<span>' + (followMode ? '🐾 따라오기 ON (함께 산책 중)' : '🌿 따라오기 OFF (섬에서 자유 산책)') + '</span>' +
-          '</button>' +
-        '</div>' +
-        '<div class="pcl-diary-strip">' +
-          '<span>📅 ' + esc(pokeName) + '와 ' + daysTogether + '일째</span>' +
-          '<span>🍎 먹이 ' + totalFed + '회</span>' +
-          '<span>💖 오늘 먹이 친밀도 ' + dailyFeedAff + '/' + dailyFeedCap + '</span>' +
-        '</div>' +
-        eggHtml;
-
-      body.querySelectorAll('.pet-roam-img').forEach(function (rImg) {
-        rImg.onerror = function () {
-          const fb = rImg.getAttribute('data-fb');
-          const svg = rImg.getAttribute('data-svg');
-          if (rImg.dataset.step !== '1' && fb && rImg.src !== fb) {
-            rImg.dataset.step = '1';
-            rImg.src = fb;
-          } else if (svg && rImg.src !== svg) {
-            rImg.onerror = null;
-            rImg.src = svg;
-          }
-        };
-      });
-
-      body.querySelectorAll('.pet-roam-chip').forEach(function (chip) {
-        chip.addEventListener('click', function () {
-          const pid = Math.floor(Number(chip.getAttribute('data-owned-id')));
-          if (!Number.isFinite(pid) || pid < 1 || pid === partnerId) return;
-          if (typeof opts.onSwitchPartner === 'function') {
-            opts.onSwitchPartner(pid);
-          } else if (WorldApp.state && typeof WorldApp.state.setPokemonPartner === 'function') {
-            WorldApp.state.setPokemonPartner(pid);
-          }
-          syncUI();
-          const newSt = WorldApp.state.getPetCareState();
-          const newHunger = Math.round(Number(newSt.pet.hunger) || 0);
-          showBubble(
-            getPokemonDialogue(pid, newHunger <= 35 ? 'hungry' : 'greet'),
-            '🐾 ' + getPokemonName(pid) + '이(가) 반갑게 인사해요!',
-            'good',
-            3000
-          );
-          closeSheet();
-        });
-      });
-
-      const followBtn = body.querySelector('#pcl-sheet-follow');
-      if (followBtn) {
-        followBtn.addEventListener('click', function () {
-          const nextMode = WorldApp.state.togglePetFollowMode();
-          syncUI();
-          showBubble(
-            nextMode ? '어디든 졸졸 따라갈게!' : '잠깐 섬을 자유롭게 둘러볼게!',
-            nextMode ? '🐾 따라오기 ON' : '🌿 자유 산책 OFF',
-            'info',
-            2600
-          );
-          if (typeof opts.onToggleFollow === 'function') opts.onToggleFollow(nextMode);
-        });
+    function closeSheet() {
+      if (WorldApp.petCareSheet && typeof WorldApp.petCareSheet.closeSheet === 'function') {
+        WorldApp.petCareSheet.closeSheet();
       }
     }
 
     function openSheet() {
-      if (closed) return;
-      if (sheetEl) {
-        closeSheet();
-        return;
+      if (WorldApp.petCareSheet && typeof WorldApp.petCareSheet.openSheet === 'function') {
+        WorldApp.petCareSheet.openSheet(getSheetCtx());
       }
-      sheetEl = document.createElement('div');
-      sheetEl.className = 'pcl-sheet-backdrop';
-      sheetEl.innerHTML =
-        '<div class="pcl-sheet" role="dialog" aria-modal="true" aria-label="보유 포켓몬 및 돌봄 정보">' +
-          '<div class="pcl-sheet-head">' +
-            '<div class="pcl-sheet-title">🐾 친구 교체 · 알 현황</div>' +
-            '<button type="button" class="w-close-btn pcl-sheet-close" aria-label="닫기">✕</button>' +
-          '</div>' +
-          '<div class="pcl-sheet-body"></div>' +
-        '</div>';
+    }
 
-      sheetEl.addEventListener('click', function (e) {
-        if (e.target === sheetEl) closeSheet();
-      });
-      const sClose = sheetEl.querySelector('.pcl-sheet-close');
-      if (sClose) sClose.addEventListener('click', closeSheet);
-
-      layer.appendChild(sheetEl);
-      renderSheetContents();
+    function isSheetOpen() {
+      return !!(WorldApp.petCareSheet && typeof WorldApp.petCareSheet.isSheetOpen === 'function' && WorldApp.petCareSheet.isSheetOpen());
     }
 
     function syncUI() {
@@ -537,7 +283,9 @@
       if (btnFeedNormal) btnFeedNormal.disabled = berries <= 0;
       if (btnFeedGolden) btnFeedGolden.disabled = goldenBerries <= 0;
 
-      if (sheetEl) renderSheetContents();
+      if (isSheetOpen() && WorldApp.petCareSheet && typeof WorldApp.petCareSheet.renderSheetContents === 'function') {
+        WorldApp.petCareSheet.renderSheetContents(getSheetCtx());
+      }
     }
 
     function performFeedAction(kind) {
@@ -549,6 +297,7 @@
       const pokeName = getPokemonName(partnerId);
       const bal = WorldApp.state.getPetCareBalance();
       const dailyCap = bal.DAILY_FEED_AFFECTION_CAP || 45;
+      const goldenLines = (WorldApp.petDialogues && WorldApp.petDialogues.GOLDEN_BERRY_LINES) || [];
 
       if (!res || !res.ok) {
         if (res && res.reason === 'no_berry') {
@@ -573,7 +322,7 @@
       }
 
       const line = kind === 'golden'
-        ? pickOne(GOLDEN_BERRY_LINES)
+        ? pickOne(goldenLines)
         : getPokemonDialogue(partnerId, 'feed');
 
       let subText = '';
@@ -611,6 +360,7 @@
       const res = WorldApp.state.petPartner();
       const partnerId = (res && res.partnerId) || WorldApp.state.getPetCareState().partnerId || 25;
       const pokeName = getPokemonName(partnerId);
+      const extraPetLines = (WorldApp.petDialogues && WorldApp.petDialogues.EXTRA_PET_LINES) || [];
 
       let line = '';
       let subText = '';
@@ -624,7 +374,7 @@
         subText = '💕 친밀도 +' + res.gain + ' (' + res.count + '/' + res.limit + ')';
         tone = 'good';
       } else {
-        line = pickOne(EXTRA_PET_LINES);
+        line = pickOne(extraPetLines);
         subText = '💕 오늘 쓰다듬기 보너스 완료 (언제든 계속 놀 수 있어요!)';
         tone = 'info';
       }
@@ -706,7 +456,7 @@
       performFeedAction: performFeedAction,
       handleQuickTap: handleQuickTap,
       closeSheet: closeSheet,
-      isSheetOpen: function () { return !!sheetEl; }
+      isSheetOpen: isSheetOpen
     };
     activeSession = controller;
     return controller;
