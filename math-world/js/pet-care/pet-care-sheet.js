@@ -62,11 +62,46 @@
     const followMode = st.care.followMode !== false;
     const daysTogether = Math.max(1, Math.floor(Number(st.pet.daysTogether) || 1));
     const totalFed = Math.max(0, Math.floor(Number(st.pet.totalFed) || 0));
+    const totalBathed = Math.max(0, Math.floor(Number(st.pet.totalBathed) || 0));
+    const bondLevel = Math.max(1, Math.floor(Number(st.pet.bondLevel) || 1));
     const dailyFeedAff = Math.max(0, Math.floor(Number(st.care.dailyFeedAffection) || 0));
     const dailyFeedCap = bal.DAILY_FEED_AFFECTION_CAP || 45;
     const hatchedCount = Number(st.hatchedEggCount) || 0;
-    const totalEggCount = Number(st.totalEggPoolCount) || 5;
+    const totalEggCount = Number(st.totalEggPoolCount) || 10;
     const ids3d = WorldApp.petDialogues && WorldApp.petDialogues.POKEMON_3D_IDS;
+
+    const dex = WorldApp.pokemonDex;
+    const pokeInfo = dex && typeof dex.getPokemonById === 'function' ? dex.getPokemonById(partnerId) : null;
+    const stage = Math.max(0, Math.floor(Number(pokeInfo && pokeInfo.stage) || 0));
+    const hasEvoTo = !!(pokeInfo && pokeInfo.evoTo);
+    const isStandalone = stage === 0 && !hasEvoTo;
+
+    const stamps = [
+      { ico: '🥚', label: '첫 만남', sub: '보유', done: true },
+      { ico: '✨', label: '첫 진화', sub: isStandalone ? (Math.min(totalFed, 10) + '/10') : (stage >= 1 ? '달성' : '1단 진화'), done: isStandalone ? (totalFed >= 10) : (stage >= 1) },
+      { ico: '👑', label: '최종 진화', sub: isStandalone ? ('Lv.' + bondLevel + '/2') : (!hasEvoTo && stage >= 1 ? '달성' : '최종'), done: isStandalone ? (bondLevel >= 2) : (!hasEvoTo && stage >= 1) },
+      { ico: '🍎', label: '먹보 친구', sub: Math.min(totalFed, 30) + '/30', done: totalFed >= 30 },
+      { ico: '🫧', label: '깔끔 대장', sub: Math.min(totalBathed, 5) + '/5', done: totalBathed >= 5 }
+    ];
+    const doneStampCount = stamps.filter(function (s) { return s.done; }).length;
+    const isMasterPartner = doneStampCount === stamps.length;
+
+    const stampBoardHtml =
+      '<div class="pcl-stamp-section">' +
+        '<div class="pcl-stamp-head">' +
+          '<span>📔 ' + esc(pokeName) + ' 성장 수첩 (' + doneStampCount + '/5)</span>' +
+          (isMasterPartner ? '<span class="pcl-master-badge">⭐ 마스터 파트너</span>' : '') +
+        '</div>' +
+        '<div class="pcl-stamp-grid">' +
+          stamps.map(function (s) {
+            return '<div class="pcl-stamp-slot' + (s.done ? ' is-done' : '') + '">' +
+              '<span class="pcl-stamp-ico">' + s.ico + '</span>' +
+              '<span class="pcl-stamp-lbl">' + s.label + '</span>' +
+              '<span class="pcl-stamp-sub">' + esc(s.sub) + '</span>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+      '</div>';
 
     const ownedHubPetIds = Array.isArray(st.ownedHubPetIds) && st.ownedHubPetIds.length
       ? st.ownedHubPetIds
@@ -114,6 +149,7 @@
         '<div class="pet-roam-head">🐾 보유 포켓몬 교체 <strong>(' + ownedHubPetIds.length + ')</strong></div>' +
         ownedListHtml +
       '</div>' +
+      stampBoardHtml +
       '<div class="pcl-sheet-row">' +
         '<button type="button" class="pcl-follow-toggle' + (followMode ? ' is-on' : '') + '" id="pcl-sheet-follow">' +
           '<span>' + (followMode ? '🐾 따라오기 ON (함께 산책 중)' : '🌿 따라오기 OFF (섬에서 자유 산책)') + '</span>' +
@@ -122,6 +158,7 @@
       '<div class="pcl-diary-strip">' +
         '<span>📅 ' + esc(pokeName) + '와 ' + daysTogether + '일째</span>' +
         '<span>🍎 먹이 ' + totalFed + '회</span>' +
+        '<span>🫧 목욕 ' + totalBathed + '회</span>' +
         '<span>💖 오늘 먹이 친밀도 ' + dailyFeedAff + '/' + dailyFeedCap + '</span>' +
       '</div>' +
       eggHtml;

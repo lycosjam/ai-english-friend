@@ -6,7 +6,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import { disposeObject3D } from './three-utils.js?v=20261207l';
 import { HUB_EGG_NEST_POS, HubEggNest } from './pets/hub-egg-nest.js?v=20261225g';
-import { HubProps } from './pets/hub-props.js?v=20261225f';
+import { HubProps } from './pets/hub-props.js?v=20261225i';
 import { HubPartnerVisual } from './pets/hub-partner-visual.js?v=20261225h';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
@@ -24,12 +24,12 @@ export class HubPetsController {
     this.group = new THREE.Group();
     this.group.name = 'HubPetsGroup';
 
-    this.partnerId = 25; this.followMode = true; this.hunger = 80; this.canEvolve = false;
+    this.partnerId = 25; this.followMode = true; this.hunger = 80; this.cleanliness = 100; this.canEvolve = false;
     this.targetScale = 0.82; this.currentScale = 0.82;
     this.sceneMode = 'hub'; this.activeBounds = this.bounds;
 
     // 3D 라이브 클로즈업 돌봄 모드 상태
-    this.careMode = false;
+    this.careMode = false; this._bathMode = false;
     this.careCameraPos = new THREE.Vector3(0, 1.2, 3.0);
     this._careRubActive = false; this._careRubProgress = 0; this._careRubSparkleAcc = 0;
     this._careEatingTimer = 0; this._careHappyTimer = 0; this._careWiggleTimer = 0; this._careHopQueue = 0;
@@ -50,7 +50,7 @@ export class HubPetsController {
     this.eggNest = new HubEggNest({ spawnBurst: this.spawnBurst });
     this.props = new HubProps({
       spawnBurst: this.spawnBurst,
-      onBerryImpact: () => this._onBerryImpact(),
+      onBerryImpact: (fb) => this._onBerryImpact(fb),
       onTreasureChange: () => this._updateBubbleVisual()
     });
     this.group.add(this.eggNest.group, this.props.group);
@@ -73,6 +73,7 @@ export class HubPetsController {
     else if (this._heartTimer > 0) key = '💕';
     else if (this.canEvolve) key = '✨';
     else if (this.hunger <= 35) key = '🍎';
+    else if (this.cleanliness <= 45) key = '💨';
     this.visual.setBubble(key);
   }
 
@@ -84,6 +85,7 @@ export class HubPetsController {
       this.targetScale = Number(st.stageScale) || 0.82;
       this.followMode = !(st.care && st.care.followMode === false);
       this.hunger = st.pet ? Number(st.pet.hunger) : 80;
+      this.cleanliness = (st.pet && st.pet.cleanliness != null) ? Number(st.pet.cleanliness) : 100;
       this.canEvolve = !!st.canEvolve;
       this.props.syncFromState(st);
     }
@@ -102,7 +104,7 @@ export class HubPetsController {
     if (cameraWorldPos) this.setCareCameraPos(cameraWorldPos);
     if (this.visual.careHitMesh) { this.visual.careHitMesh.visible = next; this._syncCareHitbox(); }
     if (!next) {
-      this._careRubActive = false; this._careRubProgress = 0; this._careRubSparkleAcc = 0;
+      this._bathMode = false; this._careRubActive = false; this._careRubProgress = 0; this._careRubSparkleAcc = 0;
       this._careEatingTimer = 0; this._careHappyTimer = 0; this._careWiggleTimer = 0; this._careHopQueue = 0;
       this.visual.petScaleGroup.rotation.z = 0;
     } else {
@@ -111,6 +113,8 @@ export class HubPetsController {
     }
     this._updateBubbleVisual();
   }
+
+  setBathMode(flag) { this._bathMode = !!flag; }
 
   setCareCameraPos(pos) {
     if (pos) this.careCameraPos.set(Number(pos.x) || 0, Number(pos.y) || 1.2, Number(pos.z) || 0);
@@ -130,7 +134,7 @@ export class HubPetsController {
   setCareRubState(active, progress) {
     this._careRubActive = !!active;
     this._careRubProgress = active ? Math.max(0, Math.min(1, Number(progress) || 0)) : 0;
-    if (active) this._showCareBubble('🥰', 0.6);
+    if (active) this._showCareBubble(this._bathMode ? '🫧' : '🥰', 0.6);
   }
 
   playQuickTapReaction() {
@@ -236,9 +240,7 @@ export class HubPetsController {
       this.spawnBurst(this.petPos.x, burstY, this.petPos.z, 0xF472B6, 14);
     }
 
-    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
-      WorldApp.pokemonDex.playPokeCrySafe(this.partnerId);
-    }
+    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') WorldApp.pokemonDex.playPokeCrySafe(this.partnerId);
     if (growthTierUp) {
       this.spawnBurst(this.petPos.x, burstY + 0.2, this.petPos.z, 0xFACC15, 20);
       this.spawnBurst(this.petPos.x, burstY, this.petPos.z, 0x4ADE80, 12);
@@ -246,14 +248,40 @@ export class HubPetsController {
     return style;
   }
 
-  _onBerryImpact() {
-    this._careEatingTimer = 0.68;
-    this._heartTimer = 2.2;
-    this._showCareBubble('😋', 2.0);
-    if (this.petGrounded && !this.visual.isEvoActive()) { this.petVelY = 6.2; this.petGrounded = false; }
-    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') {
-      WorldApp.pokemonDex.playPokeCrySafe(this.partnerId);
+  playBathReaction(growthTierUp) {
+    this.refreshFromState();
+    this._careRubActive = false; this._careRubProgress = 0; this._bathMode = false;
+    const burstY = this.petPos.y + this._getPartnerVisualHeight() * 0.78;
+    const evoActive = this.visual.isEvoActive();
+    this._careHappyTimer = 1.15; this._heartTimer = 2.2;
+    this._showCareBubble('✨', 2.4);
+    if (this.petGrounded && !evoActive) { this.petVelY = 6.8; this.petGrounded = false; }
+    this.spawnBurst(this.petPos.x, burstY, this.petPos.z, 0x38BDF8, 16);
+    this.spawnBurst(this.petPos.x, burstY + 0.22, this.petPos.z, 0xFFFFFF, 14);
+    this.spawnBurst(this.petPos.x, burstY + 0.14, this.petPos.z, 0xFACC15, 10);
+    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') WorldApp.pokemonDex.playPokeCrySafe(this.partnerId);
+    if (growthTierUp) {
+      this.spawnBurst(this.petPos.x, burstY + 0.25, this.petPos.z, 0xFACC15, 20);
+      this.spawnBurst(this.petPos.x, burstY, this.petPos.z, 0x4ADE80, 12);
     }
+  }
+
+  _onBerryImpact(fb) {
+    const evoActive = this.visual.isEvoActive();
+    if (fb && fb.isCake) {
+      this._petReactTimer = this._petReactDuration;
+      this._careHopQueue = 1; this._careHappyTimer = 1.4; this._heartTimer = 2.6;
+      this._showCareBubble('🎂', 2.4);
+      if (this.petGrounded && !evoActive) { this.petVelY = 6.6; this.petGrounded = false; }
+      if (typeof window.confetti === 'function') {
+        try { window.confetti({ particleCount: 60, spread: 75, origin: { y: 0.56 } }); } catch (_) {}
+      }
+    } else {
+      this._careEatingTimer = 0.68; this._heartTimer = 2.2;
+      this._showCareBubble('😋', 2.0);
+      if (this.petGrounded && !evoActive) { this.petVelY = 6.2; this.petGrounded = false; }
+    }
+    if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.playPokeCrySafe === 'function') WorldApp.pokemonDex.playPokeCrySafe(this.partnerId);
   }
 
   playFeedReaction(kind, growthTierUp, launchWorldPos = null) {
@@ -272,20 +300,12 @@ export class HubPetsController {
   }
 
   playEggHatch(onDone) { this.eggNest.playEggHatch(onDone); }
-
   playTreasureDigReaction(x, z) { this.props.playTreasureDigReaction(x, z); this.refreshFromState(); }
-
-  playEvolutionCeremony(prevId, nextId, onDone) {
-    this.visual.startEvolution(prevId, nextId, this.petPos, this.group, onDone);
-  }
+  playEvolutionCeremony(prevId, nextId, onDone) { this.visual.startEvolution(prevId, nextId, this.petPos, this.group, onDone); }
 
   playBondLevelUpReaction() {
-    this._bondJumpCount = 1;
-    this.petVelY = 7.2;
-    this.petGrounded = false;
-    this._careHappyTimer = 1.4;
-    this._heartTimer = 2.6;
-    this._showCareBubble('👑', 2.4);
+    this._bondJumpCount = 1; this.petVelY = 7.2; this.petGrounded = false;
+    this._careHappyTimer = 1.4; this._heartTimer = 2.6; this._showCareBubble('👑', 2.4);
     this.spawnBurst(this.petPos.x, this.petPos.y + 1.15, this.petPos.z, 0xFACC15, 22);
     this.spawnBurst(this.petPos.x, this.petPos.y + 1.0, this.petPos.z, 0xF472B6, 18);
     if (typeof window.confetti === 'function') {
@@ -302,19 +322,13 @@ export class HubPetsController {
         if (px > minX && px < maxX && pz > minZ && pz < maxZ) {
           const dL = px - minX, dR = maxX - px, dF = pz - minZ, dB = maxZ - pz;
           const m = Math.min(dL, dR, dF, dB);
-          if (m === dL) px = minX;
-          else if (m === dR) px = maxX;
-          else if (m === dF) pz = minZ;
-          else pz = maxZ;
+          if (m === dL) px = minX; else if (m === dR) px = maxX; else if (m === dF) pz = minZ; else pz = maxZ;
         }
       }
-      const edx = px - HUB_EGG_NEST_POS.x, edz = pz - HUB_EGG_NEST_POS.z;
-      const edist = Math.hypot(edx, edz);
+      const edx = px - HUB_EGG_NEST_POS.x, edz = pz - HUB_EGG_NEST_POS.z, edist = Math.hypot(edx, edz);
       if (edist < 1.25) {
-        if (edist > 0.001) {
-          px = HUB_EGG_NEST_POS.x + (edx / edist) * 1.25;
-          pz = HUB_EGG_NEST_POS.z + (edz / edist) * 1.25;
-        } else { px = HUB_EGG_NEST_POS.x - 1.25; }
+        if (edist > 0.001) { px = HUB_EGG_NEST_POS.x + (edx / edist) * 1.25; pz = HUB_EGG_NEST_POS.z + (edz / edist) * 1.25; }
+        else px = HUB_EGG_NEST_POS.x - 1.25;
       }
     }
     const lim = Math.max(2, (this.activeBounds || this.bounds) - 0.85);
@@ -349,31 +363,24 @@ export class HubPetsController {
     if (!this.careMode) {
       const shouldFollow = this.playerPivot && (isCompanion || (this.followMode && (playerMoved || this.playerIdleTimer < 3.0)));
       if (shouldFollow) {
-        const pPos = this.playerPivot.position, yaw = this.playerPivot.rotation.y;
-        const followDist = isCompanion ? 1.8 : 1.9;
-        const dx = (pPos.x - Math.sin(yaw) * followDist) - this.petPos.x;
-        const dz = (pPos.z - Math.cos(yaw) * followDist) - this.petPos.z;
+        const pPos = this.playerPivot.position, yaw = this.playerPivot.rotation.y, followDist = isCompanion ? 1.8 : 1.9;
+        const dx = (pPos.x - Math.sin(yaw) * followDist) - this.petPos.x, dz = (pPos.z - Math.cos(yaw) * followDist) - this.petPos.z;
         const dist = Math.hypot(dx, dz);
         if (dist > 0.32) {
           isMoving = true;
-          const spd = dist > 4.0 ? 6.8 : (dist > 2.0 ? 4.8 : 3.2);
-          const move = Math.min(dist, spd * step);
+          const spd = dist > 4.0 ? 6.8 : (dist > 2.0 ? 4.8 : 3.2), move = Math.min(dist, spd * step);
           moveDx = (dx / dist) * move; moveDz = (dz / dist) * move;
-          this.petPos.x += moveDx; this.petPos.z += moveDz;
-          this.petWalkPhase += step * 11.5;
+          this.petPos.x += moveDx; this.petPos.z += moveDz; this.petWalkPhase += step * 11.5;
         }
       } else {
-        const dx = this.wanderTarget.x - this.petPos.x, dz = this.wanderTarget.z - this.petPos.z;
-        const dist = Math.hypot(dx, dz);
+        const dx = this.wanderTarget.x - this.petPos.x, dz = this.wanderTarget.z - this.petPos.z, dist = Math.hypot(dx, dz);
         if (dist > 0.35) {
           isMoving = true;
           const move = Math.min(dist, 1.85 * step);
           moveDx = (dx / dist) * move; moveDz = (dz / dist) * move;
-          this.petPos.x += moveDx; this.petPos.z += moveDz;
-          this.petWalkPhase += step * 8.0;
+          this.petPos.x += moveDx; this.petPos.z += moveDz; this.petWalkPhase += step * 8.0;
         } else if ((this.wanderWaitTimer -= step) <= 0) {
-          this._pickNewWanderTarget();
-          this.wanderWaitTimer = 2.6 + Math.random() * 2.8;
+          this._pickNewWanderTarget(); this.wanderWaitTimer = 2.6 + Math.random() * 2.8;
         }
       }
       this._resolvePetCollisions();
@@ -409,9 +416,15 @@ export class HubPetsController {
     }
     if (this.careMode && this._careRubActive && !evoActive) {
       this._careRubSparkleAcc += step;
-      if (this._careRubSparkleAcc >= 0.22) {
+      if (this._careRubSparkleAcc >= (this._bathMode ? 0.18 : 0.22)) {
         this._careRubSparkleAcc = 0;
-        this.spawnBurst(this.petPos.x, this.petPos.y + this._getPartnerVisualHeight() * 0.72, this.petPos.z, 0xF9A8D4, 4);
+        const py = this.petPos.y + this._getPartnerVisualHeight() * 0.72;
+        if (this._bathMode) {
+          this.spawnBurst(this.petPos.x, py, this.petPos.z, 0x7DD3FC, 4);
+          this.spawnBurst(this.petPos.x, py + 0.1, this.petPos.z, 0xFFFFFF, 3);
+        } else {
+          this.spawnBurst(this.petPos.x, py, this.petPos.z, 0xF9A8D4, 4);
+        }
       }
     }
 

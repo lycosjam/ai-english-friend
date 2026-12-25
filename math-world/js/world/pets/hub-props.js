@@ -209,20 +209,46 @@ export class HubProps {
     return list;
   }
 
+  _createCakeMesh() {
+    const grp = new THREE.Group();
+    const layers = [
+      { y: -0.07, r: 0.25, h: 0.08, c: 0xF472B6 },
+      { y: 0.01, r: 0.23, h: 0.08, c: 0xFACC15 },
+      { y: 0.09, r: 0.21, h: 0.08, c: 0x38BDF8 }
+    ];
+    for (const l of layers) {
+      const m = new THREE.Mesh(new THREE.CylinderGeometry(l.r, l.r, l.h, 14), toonMat(l.c, { emissive: l.c, emissiveIntensity: 0.22 }));
+      m.position.y = l.y;
+      grp.add(m);
+    }
+    const cream = new THREE.Mesh(new THREE.CylinderGeometry(0.215, 0.215, 0.04, 14), toonMat(0xFFFDF7, { emissive: 0xFFFFFF, emissiveIntensity: 0.18 }));
+    cream.position.y = 0.145;
+    const berry = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), toonMat(0xEF4444, { emissive: 0xDC2626, emissiveIntensity: 0.35 }));
+    berry.position.y = 0.21;
+    grp.add(cream, berry);
+    return grp;
+  }
+
   playFeedReaction(kind, growthTierUp, launchWorldPos, ctx = {}) {
+    const isCake = kind === 'cake';
     const isGolden = kind === 'golden';
-    const berryMat = toonMat(isGolden ? 0xFACC15 : 0xEF4444, {
-      emissive: isGolden ? 0xF59E0B : 0xB91C1C,
-      emissiveIntensity: isGolden ? 0.65 : 0.28
-    });
-    const berryMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), berryMat);
-    const leaf = new THREE.Mesh(
-      new THREE.ConeGeometry(0.06, 0.14, 6),
-      toonMat(0x22C55E, { emissive: 0x16A34A, emissiveIntensity: 0.25 })
-    );
-    leaf.position.set(0.04, 0.17, 0);
-    leaf.rotation.z = -0.4;
-    berryMesh.add(leaf);
+    let berryMesh;
+    if (isCake) {
+      berryMesh = this._createCakeMesh();
+    } else {
+      const berryMat = toonMat(isGolden ? 0xFACC15 : 0xEF4444, {
+        emissive: isGolden ? 0xF59E0B : 0xB91C1C,
+        emissiveIntensity: isGolden ? 0.65 : 0.28
+      });
+      berryMesh = new THREE.Mesh(new THREE.SphereGeometry(0.18, 12, 10), berryMat);
+      const leaf = new THREE.Mesh(
+        new THREE.ConeGeometry(0.06, 0.14, 6),
+        toonMat(0x22C55E, { emissive: 0x16A34A, emissiveIntensity: 0.25 })
+      );
+      leaf.position.set(0.04, 0.17, 0);
+      leaf.rotation.z = -0.4;
+      berryMesh.add(leaf);
+    }
 
     const petPos = ctx.petPos || { x: 0, y: 0, z: 0 };
     const startPos = new THREE.Vector3();
@@ -245,9 +271,10 @@ export class HubProps {
       mesh: berryMesh,
       startPos,
       elapsed: 0,
-      duration: ctx.careMode ? 0.40 : 0.42,
-      arcHeight: ctx.careMode ? 0.78 : 1.15,
+      duration: isCake ? 0.48 : (ctx.careMode ? 0.40 : 0.42),
+      arcHeight: isCake ? 0.96 : (ctx.careMode ? 0.78 : 1.15),
       isGolden,
+      isCake,
       growthTierUp: !!growthTierUp
     });
   }
@@ -303,9 +330,14 @@ export class HubProps {
           disposeObject3D(fb.mesh);
           this._flyingBerries.splice(i, 1);
 
-          this.spawnBurst(petPos.x, petPos.y + visualH * 0.72, petPos.z, fb.isGolden ? 0xFACC15 : 0xF472B6, 16);
-          if (fb.isGolden) {
-            this.spawnBurst(petPos.x, petPos.y + visualH * 0.85, petPos.z, 0xFEF08A, 14);
+          if (fb.isCake) {
+            this.spawnBurst(petPos.x, petPos.y + visualH * 0.75, petPos.z, 0xF472B6, 16);
+            this.spawnBurst(petPos.x, petPos.y + visualH * 0.9, petPos.z, 0xFACC15, 16);
+            this.spawnBurst(petPos.x, petPos.y + visualH * 0.82, petPos.z, 0x38BDF8, 14);
+            this.spawnBurst(petPos.x, petPos.y + visualH * 0.68, petPos.z, 0x4ADE80, 12);
+          } else {
+            this.spawnBurst(petPos.x, petPos.y + visualH * 0.72, petPos.z, fb.isGolden ? 0xFACC15 : 0xF472B6, 16);
+            if (fb.isGolden) this.spawnBurst(petPos.x, petPos.y + visualH * 0.85, petPos.z, 0xFEF08A, 14);
           }
           if (fb.growthTierUp) {
             this.spawnBurst(petPos.x, petPos.y + visualH * 0.92, petPos.z, 0xFACC15, 22);

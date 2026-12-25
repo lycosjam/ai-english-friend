@@ -13,7 +13,7 @@ import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { buildPlaygroundGroup } from './world/map-playground.js?v=20261220e';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
-import { HubPetsController } from './world/hub-pets.js?v=20261215g';
+import { HubPetsController } from './world/hub-pets.js?v=20261225i';
 import { PlaygroundArenaManager } from './world/arena/arena-manager.js?v=20261220e';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
@@ -2161,6 +2161,14 @@ class WorldEngine3D {
   playHubPetReaction(growthTierUp, opts) {
     if (this.hubPets) return this.hubPets.playPetReaction(!!growthTierUp, opts);
     return 'spinJump';
+  }
+
+  setHubPetBathMode(flag) {
+    if (this.hubPets && typeof this.hubPets.setBathMode === 'function') this.hubPets.setBathMode(!!flag);
+  }
+
+  playHubPetBath(growthTierUp) {
+    if (this.hubPets && typeof this.hubPets.playBathReaction === 'function') this.hubPets.playBathReaction(!!growthTierUp);
   }
 
   playHubPetFeed(kind, growthTierUp, launchWorldPos) {

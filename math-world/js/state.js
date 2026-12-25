@@ -906,6 +906,8 @@
   function recordQuizAnswerForBerries(count) { return WorldApp.petState.recordQuizAnswerForBerries(count); }
   function grantBerries(normalDelta, goldenDelta) { return WorldApp.petState.grantBerries(normalDelta, goldenDelta); }
   function feedPartnerPet(kind) { return WorldApp.petState.feedPartnerPet(kind); }
+  function bathPartnerPet() { return WorldApp.petState.bathPartnerPet(); }
+  function buyRainbowCake() { return WorldApp.petState.buyRainbowCake(); }
   function cleanHubPoop(poopId) { return WorldApp.petState.cleanHubPoop(poopId); }
   function evolvePartnerPet() { return WorldApp.petState.evolvePartnerPet(); }
   function setRoamingPets() { return WorldApp.petState.setRoamingPets(); }
@@ -1656,7 +1658,7 @@
     tickPlayTime, resetPlayTime, recordArcadeResult, getPokemonState, savePokemonCycle, clearPokemonCycle,
     setPokemonPartner, grantPokemonCard, advancePokemonWordCursor,
     getPetCareBalance, getPetCareState, petPartner, togglePetFollowMode, warmHubEgg, pickNextCuratedEggPokemonId, hatchHubEgg,
-    recordQuizAnswerForBerries, grantBerries, feedPartnerPet, cleanHubPoop,
+    recordQuizAnswerForBerries, grantBerries, feedPartnerPet, bathPartnerPet, buyRainbowCake, cleanHubPoop,
     evolvePartnerPet, setRoamingPets, claimHubTreasure,
     getActiveDungeon, saveActiveDungeon,
     saveActiveDungeonForProfile, clearActiveDungeon, getMountainProgress, getDailyMountainClears,

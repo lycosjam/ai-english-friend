@@ -1561,6 +1561,23 @@
         }
         syncHUD();
       },
+      onBath: function (res) {
+        if (global.MathBank && global.MathBank.sound) {
+          if (res && res.growthTierUp) global.MathBank.sound.playVictory();
+          else global.MathBank.sound.playCorrect();
+        }
+        if (engine && engine.playHubPetBath) {
+          engine.playHubPetBath(!!(res && res.growthTierUp));
+        }
+        syncHUD();
+      },
+      onBathModeChange: function (flag) {
+        if (engine && engine.setHubPetBathMode) engine.setHubPetBathMode(!!flag);
+      },
+      onCakeBuy: function () {
+        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
+        syncHUD();
+      },
       onToggleFollow: function () {
         if (engine && engine.refreshHubPets) engine.refreshHubPets();
       },
@@ -1651,7 +1668,10 @@
           }
         },
         onRubComplete: function (clientX, clientY) {
-          if (activePetCareCtrl && activePetCareCtrl.performPetAction) {
+          if (!activePetCareCtrl) return;
+          if (activePetCareCtrl.isBathMode && activePetCareCtrl.isBathMode()) {
+            if (activePetCareCtrl.performBathAction) activePetCareCtrl.performBathAction(clientX, clientY);
+          } else if (activePetCareCtrl.performPetAction) {
             activePetCareCtrl.performPetAction(clientX, clientY);
           }
         },

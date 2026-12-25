@@ -193,6 +193,20 @@
     '헤헤, 너랑 노는 게 제일 좋아!'
   ];
 
+  const BATH_LINES = [
+    '보글보글~ 거품이 간지러워! 반짝반짝해졌어!',
+    '와아~ 상쾌해! 이제 향기 폴폴 나지?',
+    '비눗방울 목욕 최고야! 기분이 날아갈 것 같아!',
+    '깨끗해져서 힘이 불끈 나! 고마워!'
+  ];
+
+  const CAKE_LINES = [
+    '우와아! 무지개 케이크다! 세상에서 제일 달콤해!',
+    '한 입 먹으니 무지개빛 행복이 팡팡 터져!',
+    '특별한 케이크 고마워! 너랑 영원히 단짝 할래!',
+    '생일 파티 같아! 너무 맛있어서 춤이 절로 나와!'
+  ];
+
   function getPokemonDialogue(partnerId, key) {
     const id = Number(partnerId);
     const entry = POKEMON_DIALOGUES[id] || POKEMON_DIALOGUES.default;
@@ -204,6 +218,8 @@
     POKEMON_DIALOGUES: POKEMON_DIALOGUES,
     GOLDEN_BERRY_LINES: GOLDEN_BERRY_LINES,
     EXTRA_PET_LINES: EXTRA_PET_LINES,
+    BATH_LINES: BATH_LINES,
+    CAKE_LINES: CAKE_LINES,
     getPokemonDialogue: getPokemonDialogue
   };
 })(window);

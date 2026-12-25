@@ -20,12 +20,14 @@
   function makeDefaultPetRecord() {
     return {
       hunger: 80,
+      cleanliness: 100,
       affection: 0,
       bondLevel: 1,
       daysTogether: 1,
       lastDayStr: getTodayDateStr(),
       hatchedAt: 0,
       totalFed: 0,
+      totalBathed: 0,
       lastFedAt: 0
     };
   }
@@ -37,12 +39,17 @@
     base.hunger = Number.isFinite(h)
       ? Math.max(PET_CARE_BALANCE.HUNGER_MIN, Math.min(PET_CARE_BALANCE.HUNGER_MAX, Math.round(h * 100) / 100))
       : 80;
+    const c = raw.cleanliness != null ? Number(raw.cleanliness) : NaN;
+    const cMin = PET_CARE_BALANCE.CLEAN_MIN != null ? PET_CARE_BALANCE.CLEAN_MIN : 20;
+    const cMax = PET_CARE_BALANCE.CLEAN_MAX != null ? PET_CARE_BALANCE.CLEAN_MAX : 100;
+    base.cleanliness = Number.isFinite(c) ? Math.max(cMin, Math.min(cMax, Math.round(c * 100) / 100)) : 100;
     base.affection = Math.max(0, Math.floor(Number(raw.affection) || 0));
     base.bondLevel = Math.max(1, Math.floor(Number(raw.bondLevel) || 1));
     base.daysTogether = Math.max(1, Math.floor(Number(raw.daysTogether) || 1));
     base.lastDayStr = raw.lastDayStr ? String(raw.lastDayStr) : getTodayDateStr();
     base.hatchedAt = Math.max(0, Math.floor(Number(raw.hatchedAt) || 0));
     base.totalFed = Math.max(0, Math.floor(Number(raw.totalFed) || 0));
+    base.totalBathed = Math.max(0, Math.floor(Number(raw.totalBathed) || 0));
     base.lastFedAt = Math.max(0, Math.floor(Number(raw.lastFedAt) || 0));
     return base;
   }
@@ -74,12 +81,14 @@
     return {
       berries: PET_CARE_BALANCE.STARTER_BERRIES,
       goldenBerries: 0,
+      rainbowCakes: 0,
       berryProgressCount: 0,
       followMode: true,
       lastTickAt: Date.now(),
       lastDailyDate: getTodayDateStr(),
       dailyPoopSpawnedDate: '',
       dailyPetCount: 0,
+      dailyBathCount: 0,
       dailyFeedAffection: 0,
       dailyTreasureCount: 0,
       roamingIds: [],
@@ -123,6 +132,9 @@
     if (raw.goldenBerries != null && Number.isFinite(Number(raw.goldenBerries))) {
       base.goldenBerries = Math.max(0, Math.floor(Number(raw.goldenBerries)));
     }
+    if (raw.rainbowCakes != null && Number.isFinite(Number(raw.rainbowCakes))) {
+      base.rainbowCakes = Math.max(0, Math.floor(Number(raw.rainbowCakes)));
+    }
     base.berryProgressCount = Math.max(0, Math.floor(Number(raw.berryProgressCount) || 0));
     base.followMode = raw.followMode !== false;
     const lt = Number(raw.lastTickAt);
@@ -130,6 +142,7 @@
     base.lastDailyDate = raw.lastDailyDate ? String(raw.lastDailyDate) : getTodayDateStr();
     base.dailyPoopSpawnedDate = raw.dailyPoopSpawnedDate ? String(raw.dailyPoopSpawnedDate) : '';
     base.dailyPetCount = Math.max(0, Math.floor(Number(raw.dailyPetCount) || 0));
+    base.dailyBathCount = Math.max(0, Math.floor(Number(raw.dailyBathCount) || 0));
     base.dailyFeedAffection = Math.max(0, Math.floor(Number(raw.dailyFeedAffection) || 0));
     base.dailyTreasureCount = Math.max(0, Math.floor(Number(raw.dailyTreasureCount) || 0));
     base.roamingIds = [];
