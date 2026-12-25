@@ -3,14 +3,14 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>수학 문제은행 · 전수 심층 검수기 (최악샘플 · SVG충돌 · 조사/선행 · 3규격)</title>
+  <title>수학 문제은행 · 전수 심층 검수기 (최악샘플 · SVG충돌 · 조사/선행 · 336px 단일규격)</title>
   <link rel="stylesheet" href="./css/ui-tokens.css?v=20261219a" />
-  <link rel="stylesheet" href="./css/visuals-base.css?v=20261221f" />
+  <link rel="stylesheet" href="./css/visuals-base.css?v=20261225m" />
   <link rel="stylesheet" href="./css/visuals-var.css?v=20261221f" />
   <link rel="stylesheet" href="./css/visuals-drill.css?v=20261219a" />
-  <link rel="stylesheet" href="./css/print.css?v=20261223f" />
+  <link rel="stylesheet" href="./css/print.css?v=20261225m" />
   <link rel="stylesheet" href="./css/sheet-v3.css?v=20261219a" />
-  <link rel="stylesheet" href="./css/inapp-solve.css?v=20261221d" />
+  <link rel="stylesheet" href="./css/inapp-solve.css?v=20261225m" />
   <link rel="stylesheet" href="./css/problem-card.css?v=20261219a" />
   <style>
     :root {
@@ -293,24 +293,18 @@
       font-weight: 900;
       color: #475569;
     }
-    .qa-frame-inapp { width: 340px; max-width: 100%; }
-    .qa-frame-dungeon { width: 304px; max-width: 100%; }
+    .qa-frame-screen { width: 336px; max-width: 100%; }
     .qa-frame-pdf-half { width: 336px; max-width: 100%; }
-    .qa-frame-pdf-full { width: 688px; max-width: 100%; }
+    .qa-frame-pdf-full { width: 710px; max-width: 100%; }
 
     .qa-card-body .ia-q-card {
       margin: 0;
       min-height: 0;
-      padding: 12px;
+      padding: 10px 4px;
       border: 1.5px solid #CBD5E1;
       border-radius: 12px;
       background: #FFFFFF;
       width: 100%;
-    }
-    .qa-frame-dungeon .ia-q-card {
-      padding: 10px;
-      border-color: #818CF8;
-      background: #FAFAF9;
     }
     .qa-pdf-preview {
       border: 1.5px dashed #64748B;
@@ -419,9 +413,8 @@
 
     <div class="qa-row">
       <div class="qa-seg" id="qa-view-mode" role="tablist" aria-label="미리보기 규격">
-        <button type="button" class="qa-seg-btn is-active" data-vmode="triple">3규격 동시</button>
-        <button type="button" class="qa-seg-btn" data-vmode="inapp">📱 인앱(340px)</button>
-        <button type="button" class="qa-seg-btn" data-vmode="dungeon">⛰️ 산던전(304px)</button>
+        <button type="button" class="qa-seg-btn is-active" data-vmode="dual">2규격 동시</button>
+        <button type="button" class="qa-seg-btn" data-vmode="screen">📱⛰️ 앱·산던전(336px)</button>
         <button type="button" class="qa-seg-btn" data-vmode="pdf">📄 A4 PDF</button>
       </div>
       <select class="qa-select" id="qa-trials" title="템플릿당 랜덤 생성 횟수 (최악 길이 샘플 자동 선별)">
@@ -470,7 +463,7 @@
   <script src="./js/core/visuals-classify.js?v=20261225e"></script>
   <script src="./js/core/visuals-mul.js?v=20261225e"></script>
   <script src="./js/core/visuals-drill.js?v=20261219a"></script>
-  <script src="./js/core/problem-card.js?v=20261221d"></script>
+  <script src="./js/core/problem-card.js?v=20261225m"></script>
   <script src="./js/core/drill-bank.js?v=20261219f"></script>
   <script src="./js/core/drill-principle.js?v=20261219a"></script>
   <script src="./js/core/engine.js?v=20261223g"></script>
@@ -512,16 +505,15 @@
     const toastEl = document.getElementById('qa-toast');
 
     let seedSalt = Date.now();
-    let viewMode = 'triple';
+    let viewMode = 'dual';
     let currentItems = [];
     let isBusy = false;
     const flaggedSet = new Set();
 
     const SPECS = {
-      inapp: { label: '인앱', width: 340, maxH: 540, tol: 4 },
-      dungeon: { label: '산던전', width: 304, maxH: 470, tol: 4 },
+      screen: { label: '앱·산던전', width: 336, maxH: 520, tol: 4 },
       pdfHalf: { label: 'A4반폭', width: 336, maxH: 430, tol: 4 },
-      pdfFull: { label: 'A4전폭', width: 688, maxH: 480, tol: 4 }
+      pdfFull: { label: 'A4전폭', width: 710, maxH: 480, tol: 4 }
     };
 
     const KNOWN_NOUNS_RE = new RegExp(
@@ -1236,18 +1228,15 @@
       const pdfSpec = pdfWidthMode === 'full' ? SPECS.pdfFull : SPECS.pdfHalf;
 
       stageEl.innerHTML =
-        '<div id="m-inapp" class="qa-frame-inapp" style="width:' + SPECS.inapp.width + 'px;">' + renderScreenInnerHTML(q, item.visualHTML) + '</div>' +
-        '<div id="m-dungeon" class="qa-frame-dungeon" style="width:' + SPECS.dungeon.width + 'px;">' + renderScreenInnerHTML(q, item.visualHTML) + '</div>' +
+        '<div id="m-screen" class="qa-frame-screen" style="width:' + SPECS.screen.width + 'px;">' + renderScreenInnerHTML(q, item.visualHTML) + '</div>' +
         '<div id="m-pdf" style="width:' + pdfSpec.width + 'px;">' + renderPdfInnerHTML(q, item.visualHTML, '01', pdfWidthMode) + '</div>';
 
-      const rInapp = measureOneBox(document.getElementById('m-inapp'), SPECS.inapp);
-      const rDungeon = measureOneBox(document.getElementById('m-dungeon'), SPECS.dungeon);
+      const rScreen = measureOneBox(document.getElementById('m-screen'), SPECS.screen);
       const rPdf = measureOneBox(document.getElementById('m-pdf'), pdfSpec);
       stageEl.innerHTML = '';
 
       item.specResults = {
-        inapp: rInapp,
-        dungeon: rDungeon,
+        screen: rScreen,
         pdf: rPdf,
         pdfLabel: pdfSpec.label
       };
@@ -1256,8 +1245,7 @@
       const specTargets = isPaperOnly
         ? [{ name: pdfSpec.label + '(' + pdfSpec.width + 'px)', r: rPdf }]
         : [
-            { name: '인앱(340px)', r: rInapp },
-            { name: '산던전(304px)', r: rDungeon },
+            { name: '앱·산던전(336px)', r: rScreen },
             { name: pdfSpec.label + '(' + pdfSpec.width + 'px)', r: rPdf }
           ];
       const specIssues = [];
@@ -1539,7 +1527,7 @@
           '<span>⚠️ 주의 항목 ' + anyErrItems.length + '건 감지 (풀이/정답 ' + logicErrItems.length + ' · 조사/선행 ' + langErrItems.length + ' · 규격/SVG ' + specErrItems.length + ') — 상단 [이슈 리포트 복사]로 바로 전달하세요.</span>';
       }
 
-      gridEl.classList.toggle('is-wide', viewMode === 'triple' || viewMode === 'pdf');
+      gridEl.classList.toggle('is-wide', viewMode === 'dual' || viewMode === 'pdf');
 
       if (!filtered.length) {
         gridEl.innerHTML =
@@ -1586,18 +1574,16 @@
 
         let previewHTML = '';
         if (q) {
-          const pInapp = '<div class="qa-frame-box qa-frame-inapp"><div class="qa-frame-lbl">📱 인앱 풀기 (340px)</div>' + renderScreenInnerHTML(q, it.visualHTML) + '</div>';
-          const pDungeon = '<div class="qa-frame-box qa-frame-dungeon"><div class="qa-frame-lbl">⛰️ 산 던전 (304px)</div>' + renderScreenInnerHTML(q, it.visualHTML) + '</div>';
+          const pScreen = '<div class="qa-frame-box qa-frame-screen"><div class="qa-frame-lbl">📱⛰️ 인앱·산던전 (336px)</div>' + renderScreenInnerHTML(q, it.visualHTML) + '</div>';
           const pdfCls = it.pdfWidthMode === 'full' ? 'qa-frame-pdf-full' : 'qa-frame-pdf-half';
-          const pdfW = it.pdfWidthMode === 'full' ? 688 : 336;
+          const pdfW = it.pdfWidthMode === 'full' ? 710 : 336;
           const pPdf = '<div class="qa-frame-box ' + pdfCls + '"><div class="qa-frame-lbl">📄 A4 PDF (' + (it.pdfWidthMode === 'full' ? '전폭 ' : '반폭 ') + pdfW + 'px)</div>' + renderPdfInnerHTML(q, it.visualHTML, String(idx + 1).padStart(2, '0'), it.pdfWidthMode) + '</div>';
 
           const isPaperQ = !!(q.paperOnly || q.inputType === 'paper-draw' || q.inputType === 'paper-write' || q.inputType === 'paper-match');
           if (isPaperQ) previewHTML = '<div class="qa-preview-row">' + pPdf + '</div>';
-          else if (viewMode === 'inapp') previewHTML = '<div class="qa-preview-row">' + pInapp + '</div>';
-          else if (viewMode === 'dungeon') previewHTML = '<div class="qa-preview-row">' + pDungeon + '</div>';
+          else if (viewMode === 'screen') previewHTML = '<div class="qa-preview-row">' + pScreen + '</div>';
           else if (viewMode === 'pdf') previewHTML = '<div class="qa-preview-row">' + pPdf + '</div>';
-          else previewHTML = '<div class="qa-preview-row">' + pInapp + pDungeon + pPdf + '</div>';
+          else previewHTML = '<div class="qa-preview-row">' + pScreen + pPdf + '</div>';
         }
 
         const cardCls = 'qa-card' +
@@ -1628,8 +1614,7 @@
           (sr ? '<div class="qa-spec-badges">' +
             '<span class="qa-sbadge ' + (it.logicIssues.length ? 'fail' : 'ok') + '">생성 ' + it.trials + '회 ' + (it.failCount ? '(오류 ' + it.failCount + ')' : '정상') + '</span>' +
             (it.langIssues.length ? '<span class="qa-sbadge purple">조사·선행 ' + it.langIssues.length + '건</span>' : '') +
-            badgeHTML('인앱', sr.inapp) +
-            badgeHTML('산던전', sr.dungeon) +
+            badgeHTML('앱·산던전', sr.screen) +
             badgeHTML(sr.pdfLabel, sr.pdf) +
             '</div>' : '') +
           (it.logicIssues.length ? '<div class="qa-issues">❌ 풀이/정답 오류: ' + esc(it.logicIssues.join(' / ')) + '</div>' : '') +

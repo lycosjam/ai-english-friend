@@ -404,7 +404,7 @@
     if (naturalH > maxH + 4) {
       scale = Math.min(scale, maxH / naturalH);
     }
-    scale = Math.max(0.56, Math.min(1, scale));
+    scale = Math.max(0.42, Math.min(1, scale));
 
     if (scale < 0.992) {
       if (overflowX) {

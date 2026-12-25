@@ -6,8 +6,8 @@
    ========================================================= */
 
 .mwq-modal {
-  width: min(95vw, 540px);
-  max-width: 95vw;
+  width: min(calc(100vw - 8px), 540px);
+  max-width: calc(100vw - 8px);
   max-height: 94dvh;
   display: flex;
   flex-direction: column;
@@ -473,9 +473,34 @@
    가로모드 (태블릿 · iPlay 70 mini Pro · 가로 스마트폰)
    좌측 문제·도판 + 우측 입력·키패드 2단 분할
    ========================================================= */
+@media (max-width: 480px) {
+  .mwq-body {
+    padding: 8px 4px 10px;
+    gap: 8px;
+  }
+
+  .mw-q-card {
+    padding: 10px 3px;
+    border-width: 1.5px;
+    border-radius: 14px;
+    gap: 8px;
+  }
+
+  .mw-q-card .mw-q-prompt {
+    padding: 0 7px;
+  }
+
+  .mw-q-card .mw-q-visual {
+    padding: 7px 2px;
+    border-left: none;
+    border-right: none;
+    border-radius: 10px;
+  }
+}
+
 @media (orientation: landscape) and (min-width: 600px) {
   .mwq-modal {
-    width: min(94vw, 880px);
+    width: min(96vw, 900px);
     max-height: 92dvh;
   }
 
@@ -490,10 +515,10 @@
   }
 
   .mwq-body {
-    grid-template-columns: minmax(0, 1.32fr) minmax(260px, 0.94fr);
+    grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.85fr);
     grid-template-rows: minmax(0, 1fr);
-    gap: 12px;
-    padding: 10px 14px 12px;
+    gap: 10px;
+    padding: 10px 12px 12px;
     align-items: stretch;
   }
 

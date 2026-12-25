@@ -453,8 +453,10 @@
       ? '<span class="pq-grade-ans">정답 ' + esc(ansText) + '</span>'
       : '';
 
+    const isFull = isFullWidthQuestion(q);
+
     return (
-      '<article class="pq-card' + (q.layoutWidth === 'full' ? ' span-full' : '') + (q.level === 4 ? ' is-adv' : '') + (isLocked ? ' is-slot-locked' : '') + gradeCls + '"' + gradeAttr + '>' +
+      '<article class="pq-card' + (isFull ? ' span-full' : '') + (q.level === 4 ? ' is-adv' : '') + (isLocked ? ' is-slot-locked' : '') + gradeCls + '"' + gradeAttr + '>' +
       slotToolsHTML +
       gradeBadgeHTML +
       gradeAnsHTML +
@@ -469,6 +471,14 @@
       answerArea +
       '</article>'
     );
+  }
+
+  function isFullWidthQuestion(q) {
+    if (!q) return false;
+    if (MathBank.engine && typeof MathBank.engine.resolvePrintWidth === 'function') {
+      return MathBank.engine.resolvePrintWidth(q) === 'full';
+    }
+    return q.layoutWidth === 'full' || q.printWidth === 'full';
   }
 
   function buildWorkbookRows(questions, rowOpts) {
@@ -511,7 +521,7 @@
         lastLessonKey = lk;
       }
 
-      if (q.layoutWidth === 'full') {
+      if (isFullWidthQuestion(q)) {
         flushHalf();
         rows.push({ items: [q], full: true });
       } else {

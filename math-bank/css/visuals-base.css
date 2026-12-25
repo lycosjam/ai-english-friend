@@ -37,8 +37,8 @@
 .vis-place-table th.pt-t { background: #DBEAFE; color: #1E40AF; }
 .vis-place-table th.pt-o { background: #FCE7F3; color: #9D174D; }
 .vis-place-table td { padding: 7px 4px; font-weight: 900; font-size: 16px; border: 1px solid #CBD5E1; background: #FFFFFF; }
-.vis-skip-train { display: flex; align-items: center; justify-content: center; gap: 5px; flex-wrap: wrap; padding: 6px 0; }
-.skip-node { min-width: 54px; padding: 6px 9px; border-radius: 10px; border: 2px solid #94A3B8; background: #F8FAFC; font-weight: 900; font-size: 15px; text-align: center; }
+.vis-skip-train { display: flex; align-items: center; justify-content: center; gap: 4px; flex-wrap: wrap; padding: 6px 0; }
+.skip-node { min-width: 40px; padding: 5px 7px; border-radius: 9px; border: 2px solid #94A3B8; background: #F8FAFC; font-weight: 900; font-size: 14px; text-align: center; }
 .skip-node.blank { background: #EFF6FF; border-color: #3B82F6; color: #2563EB; }
 .skip-arrow { color: #64748B; font-weight: 900; font-size: 13px; }
 .vis-skip2d-wrap { display: flex; flex-direction: column; align-items: center; gap: 6px; }
@@ -95,8 +95,8 @@
 .uvc-line { border-bottom: 2.5px solid #1E293B; padding-bottom: 4px; margin-bottom: 7px; }
 .uvc-ans { display: flex; align-items: center; gap: 5px; font-size: 16px; color: #334155; }
 
-.vis-clocks-row { width: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(6px, 2vw, 12px); flex-wrap: nowrap; padding: 4px 0; }
-.vis-clock-svg { width: min(148px, 40%); max-width: 156px; min-width: 88px; height: auto; display: block; flex: 0 1 148px; }
+.vis-clocks-row { width: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(4px, 1.8vw, 12px); flex-wrap: nowrap; padding: 4px 0; }
+.vis-clock-svg { width: min(148px, 40%); max-width: 156px; min-width: 0; height: auto; display: block; flex: 0 1 148px; }
 .vis-clock-svg:only-child { width: min(156px, 70%); flex: 0 1 156px; }
 .clock-arrow-box { display: flex; flex-direction: column; align-items: center; gap: 2px; flex: 0 0 auto; }
 .clock-arrow { font-size: 24px; font-weight: 900; color: #0369A1; }

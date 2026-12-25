@@ -805,6 +805,28 @@ html.ia-fs-open body {
    가로모드 (Landscape: 가로 스마트폰 · 태블릿 · DeX · 데스크톱)
    좌측 문제 집중 + 우측 답안·키패드·해설 2단 분할로 화면 100% 활용
    ========================================================= */
+@media (max-width: 480px) {
+  .ia-q-scroll {
+    padding: 8px 6px;
+  }
+
+  .ia-q-card {
+    padding: 10px 4px;
+    gap: 9px;
+  }
+
+  .ia-q-prompt {
+    padding: 0 6px;
+  }
+
+  .ia-q-visual {
+    padding: 8px 2px;
+    border-left: none;
+    border-right: none;
+    border-radius: 10px;
+  }
+}
+
 @media (orientation: landscape) and (min-width: 600px) {
   .ia-fs-head {
     padding: 6px 16px 6px;
@@ -812,10 +834,10 @@ html.ia-fs-open body {
   }
 
   .ia-fs-body {
-    grid-template-columns: minmax(0, 1.32fr) minmax(270px, 0.92fr);
+    grid-template-columns: minmax(0, 1.45fr) minmax(220px, 0.85fr);
     grid-template-rows: minmax(0, 1fr);
-    gap: clamp(10px, 1.8vw, 18px);
-    padding: 10px 16px calc(env(safe-area-inset-bottom, 0px) + 10px);
+    gap: clamp(8px, 1.5vw, 16px);
+    padding: 10px 12px calc(env(safe-area-inset-bottom, 0px) + 10px);
     align-items: stretch;
   }
 

@@ -15,7 +15,7 @@
 .a4-sheet {
   width: 210mm;
   height: 297mm;
-  padding: 12mm 13mm 11mm 13mm;
+  padding: 11mm 10mm 10mm 10mm;
   background: #FFFFFF;
   color: #1E293B;
   display: flex;
@@ -294,10 +294,10 @@
   gap: 0;
 }
 .p-row.two-col > .pq-card:first-child {
-  padding-right: 5mm;
+  padding-right: 4mm;
 }
 .p-row.two-col > .pq-card:nth-child(2) {
-  padding-left: 5mm;
+  padding-left: 4mm;
   border-left: 0.75px solid #CBD5E1;
 }
 .p-row.full {
@@ -319,7 +319,7 @@
   background: #FFF9FC;
   border-left: 2.6px solid #EC4899 !important;
   border-radius: 0 5px 5px 0;
-  padding: 2mm 3mm 2mm 3.5mm !important;
+  padding: 2mm 2.5mm 2mm 2.8mm !important;
 }
 .pq-card.empty-slot {
   border-left: 0.75px solid #F1F5F9 !important;
@@ -434,7 +434,7 @@
   grid-template-columns: repeat(auto-fit, minmax(0, 1fr));
 }
 .a4-sheet .b10-col { padding: 4px 3px; background: #FFFFFF; border: 0.8px solid #E2E8F0; border-radius: 5px; }
-.a4-sheet .b10-col-head { font-size: 7.8pt; padding: 1.5px 3px; margin-bottom: 4px; white-space: nowrap; }
+.a4-sheet .b10-col-head { font-size: 7.5pt; padding: 1.5px 2px; margin-bottom: 4px; word-break: keep-all; }
 .a4-sheet .b10-th { width: 24px; height: 24px; }
 .a4-sheet .b10-h { width: 20px; height: 20px; }
 .a4-sheet .b10-t { width: 11px; height: 22px; }
@@ -493,8 +493,8 @@
 .a4-sheet .vis-compare-row { padding: 4px 0; gap: 11px; justify-content: center; }
 .a4-sheet .cmp-side { font-size: 14pt; padding: 4px 12px; background: #FAFBFD; border: 1px solid #CBD5E1; }
 .a4-sheet .cmp-circle { width: 28px; height: 28px; font-size: 13.5pt; border-width: 1.8px; }
-.a4-sheet .vis-skip-train { gap: 3px; padding: 3px 0; flex-wrap: nowrap; justify-content: center; }
-.a4-sheet .skip-node { min-width: 33px; padding: 3px 5px; font-size: 9.5pt; border-radius: 6px; }
+.a4-sheet .vis-skip-train { gap: 3px; padding: 3px 0; flex-wrap: wrap; justify-content: center; }
+.a4-sheet .skip-node { min-width: 30px; padding: 2.5px 4px; font-size: 9.2pt; border-radius: 6px; }
 .a4-sheet .skip-arrow { font-size: 9pt; }
 .a4-sheet .vis-skip2d-table td { width: 52px; height: 26px; font-size: 10.5pt; }
 .a4-sheet .vis-info-table { width: 100%; font-size: 9.4pt; }
@@ -933,7 +933,7 @@
 .a4-sheet .pq-card:not(.span-full) .vis-ruler { max-height: 23mm; }
 .a4-sheet .pq-card:not(.span-full) .vis-tape { max-height: 24mm; }
 .a4-sheet .pq-card:not(.span-full) .vis-tline { max-height: 22mm; }
-.a4-sheet .pq-card:not(.span-full) .vis-pat-strip { gap: 2px; flex-wrap: nowrap; }
+.a4-sheet .pq-card:not(.span-full) .vis-pat-strip { gap: 2px; flex-wrap: wrap; }
 .a4-sheet .pq-card:not(.span-full) .pat-tile { width: 20px; height: 20px; }
 .a4-sheet .pq-card:not(.span-full) .vis-block-steps { gap: 4px; }
 .a4-sheet .pq-card:not(.span-full) .vis-info-table { font-size: 8.4pt; }
@@ -943,8 +943,8 @@
 .a4-sheet .pq-card:not(.span-full) .vis-dt-table th,
 .a4-sheet .pq-card:not(.span-full) .vis-dt-table td { padding: 2.5px 2px; }
 .a4-sheet .pq-card:not(.span-full) .vis-dotgraph { max-width: 100%; max-height: 36mm; width: auto; height: auto; }
-.a4-sheet .pq-card:not(.span-full) .vis-skip-train { gap: 3px; padding: 3px 0; }
-.a4-sheet .pq-card:not(.span-full) .skip-node { min-width: 36px; padding: 3px 5px; font-size: 9.5pt; border-radius: 7px; }
+.a4-sheet .pq-card:not(.span-full) .vis-skip-train { gap: 2.5px; padding: 3px 0; flex-wrap: wrap; }
+.a4-sheet .pq-card:not(.span-full) .skip-node { min-width: 30px; padding: 2.5px 4px; font-size: 9pt; border-radius: 6px; }
 .a4-sheet .pq-card:not(.span-full) .skip-arrow { font-size: 8.5pt; }
 .a4-sheet .pq-card:not(.span-full) .vis-shape-gallery { gap: 5px; padding: 3px 0; }
 .a4-sheet .pq-card:not(.span-full) .sg-card { width: 64px; height: 64px; border-radius: 9px; }
