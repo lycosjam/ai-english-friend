@@ -150,7 +150,6 @@
   };
 
   const NUM_LABELS = ['①', '②', '③', '④'];
-  const NUM_LABELS_5 = ['①', '②', '③', '④', '⑤'];
   const NAMES = ['지아', '수찬', '민준', '서연', '하윤', '도윤', '재이', '시우', '연우', '세미', '혜린', '슬기'];
 
   function shapeName(type) {
@@ -891,29 +890,30 @@
         const targetObj = rng.pick(OBJS_BY_TYPE[targetType]);
         const d1 = rng.pick(OBJS_BY_TYPE[otherTypes[0]]);
         const d2 = rng.pick(OBJS_BY_TYPE[otherTypes[1]]);
-        const d3 = rng.pick(OBJS_BY_TYPE[otherTypes[0]].filter(function (x) { return x !== d1; }));
-        const d4 = rng.pick(OBJS_BY_TYPE[otherTypes[1]].filter(function (x) { return x !== d2; }));
-        const objs = rng.shuffle([targetObj, d1, d2, d3, d4]);
+        const extraType = rng.pick(otherTypes);
+        const usedExtra = extraType === otherTypes[0] ? d1 : d2;
+        const d3 = rng.pick(OBJS_BY_TYPE[extraType].filter(function (x) { return x !== usedExtra; }));
+        const objs = rng.shuffle([targetObj, d1, d2, d3]);
         const ansIdx = objs.findIndex(function (o) { return SOLID_OF[o] === targetType; });
-        const ans = NUM_LABELS_5[ansIdx];
+        const ans = NUM_LABELS[ansIdx];
         const tName = shapeName(targetType);
         const oName = objName(targetObj);
         return {
           fp: 'u11_2_l5_nps_' + targetType + '_' + objs.join('_'),
           lessonId: (ctx && ctx.lessonId) || '1-1-u2-l5',
           sourceTag: '교과서 확인 · 번호 찾기',
-          prompt: '①~⑤ 다섯 물건 중에서 <b>' + tName + '</b>을 찾아 번호를 고르세요.',
-          visual: { type: 'solid-shapes', items: makeSolidItems(objs, NUM_LABELS_5), size: 'sm' },
+          prompt: '①~④ 네 물건 중에서 <b>' + tName + '</b>을 찾아 번호를 고르세요.',
+          visual: { type: 'solid-shapes', items: makeSolidItems(objs, NUM_LABELS), size: 'sm' },
           inputType: 'choice',
-          choices: NUM_LABELS_5.slice(),
+          choices: NUM_LABELS.slice(),
           answer: ans,
           answerDisplay: ans + ' (' + oName + ')',
           hints: [
-            '다섯 물건을 차례대로 보며 ' + ko.w(tName, '을/를') + ' 찾아요.',
+            '네 물건을 차례대로 보며 ' + ko.w(tName, '을/를') + ' 찾아요.',
             ko.w(oName, '이/가') + ' ' + tName + '이므로 ' + ans + '입니다.'
           ],
           explanation: ans + ' ' + ko.w(oName, '이/가') + ' ' + tName + '입니다.',
-          parentTip: '교과서 52쪽 1번 확인해요 원형입니다. 다섯 물건 속에서 제시된 모양을 빠르게 찾아내게 해 주세요.'
+          parentTip: '교과서 52쪽 1번 확인해요 원형입니다. 네 물건 속에서 제시된 모양을 빠르게 찾아내게 해 주세요.'
         };
       }
     },

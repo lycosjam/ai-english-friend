@@ -31,6 +31,7 @@
             lessonId: (ctx && ctx.lessonId) || '1-1-u5-l1',
             sourceTag: '★개념 특화 · 10 읽기 오류 진단',
             prompt: H.withJosa(name, '이/가') + ' 10칸 틀이 가득 찬 것을 보고 <b>‘일영’</b>이라고 잘못 읽었습니다. 틀린 까닭으로 알맞은 것은?',
+            speechText: H.withJosa(name, '이/가') + ' 그림의 틀이 가득 찬 것을 보고 ‘일영’이라고 잘못 읽었습니다. 틀린 까닭으로 알맞은 것은?',
             visual: { type: 'ten-frame', filled: 10, total: 10, kind: 'apple' },
             inputType: 'choice',
             choices: H.buildConceptChoices(rng, ans, [

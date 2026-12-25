@@ -402,6 +402,7 @@
           lessonId: (ctx && ctx.lessonId) || '1-2-u1-l2',
           sourceTag: '교과서 개념',
           prompt: '수 <b>' + n + '</b>' + ko.j(n, '을/를') + ' 바르게 읽은 것을 고르세요.',
+          speechText: '화면에 보이는 두 자리 수를 바르게 읽은 것을 고르세요.',
           visual: { type: 'formula-card', html: '<b>' + n + '</b>' },
           inputType: 'choice',
           choices: uniqueChoices(rng, correct, cands),
