@@ -23,7 +23,7 @@ import {
   buildStarShieldMesh,
   buildTurnArrowSignMesh,
   rollAutoArenaItem
-} from './arena-shared.js?v=20261220e';
+} from './arena-shared.js?v=20261225j';
 
 // 검증 완료 21개 3D 제어점 (총 540.5m, curbRatio 0.64, 인필드 여유 34.8m, 최소 비인접 거리 27.7m)
 const BASE_CONTROL_POINTS = [

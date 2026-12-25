@@ -6,6 +6,7 @@
 import * as THREE from '../../../vendor/three.module.js';
 import { disposeObject3D } from '../three-utils.js?v=20261207l';
 import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from '../pokemon-3d-catalog.js?v=20261225h';
+import { buildPetAccessory3D, disposePetAccessory3D, getAccessoryHeadOffset } from './pet-accessories-3d.js?v=20261225j';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -64,6 +65,8 @@ export class HubPartnerVisual {
     this.partnerYaw = 0;
     this._currentBubbleKey = '';
     this._evoState = null;
+    this._equippedAccId = null;
+    this._accessoryMesh = null;
 
     this._buildStandee(initialPos, initialScale);
   }
@@ -75,6 +78,10 @@ export class HubPartnerVisual {
 
     this.petScaleGroup = new THREE.Group();
     this.petScaleGroup.scale.setScalar(initialScale);
+
+    this.accessoryAnchor = new THREE.Group();
+    this.accessoryAnchor.name = 'PetAccessoryAnchor';
+    this.petScaleGroup.add(this.accessoryAnchor);
 
     this.petMat = new THREE.MeshBasicMaterial({
       color: 0xFFFFFF,
@@ -190,6 +197,35 @@ export class HubPartnerVisual {
     this.careHitMesh.userData.pokemonId = partnerId || this.partnerId;
   }
 
+  _repositionAccessory() {
+    if (!this.accessoryAnchor) return;
+    const baseH = (this.partnerIs3D && this.partnerModel3D && Number(this.partnerModel3D.baseHeight))
+      ? Number(this.partnerModel3D.baseHeight)
+      : 1.35;
+    const off = getAccessoryHeadOffset(this.partnerId, baseH, this._equippedAccId);
+    this.accessoryAnchor.position.set(off.x, off.y, off.z);
+    this.accessoryAnchor.scale.setScalar(off.scale);
+  }
+
+  setAccessory(accId) {
+    const nextId = accId ? String(accId).trim() : null;
+    if (this._equippedAccId !== nextId) {
+      if (this._accessoryMesh) {
+        disposePetAccessory3D(this._accessoryMesh);
+        this._accessoryMesh = null;
+      }
+      this._equippedAccId = nextId;
+      if (nextId) {
+        const built = buildPetAccessory3D(nextId);
+        if (built) {
+          this._accessoryMesh = built;
+          this.accessoryAnchor.add(built);
+        }
+      }
+    }
+    this._repositionAccessory();
+  }
+
   applyPartnerVisual(pokeId, scale) {
     const targetId = Math.max(1, Math.floor(Number(pokeId) || 25));
     this.partnerId = targetId;
@@ -213,6 +249,7 @@ export class HubPartnerVisual {
         this.partnerRaycastMeshes = hitMeshes;
         this.partnerIs3D = true;
         this.syncCareHitbox(scale, targetId);
+        this._repositionAccessory();
         return;
       }
     }
@@ -227,6 +264,7 @@ export class HubPartnerVisual {
       }
     });
     this.syncCareHitbox(scale, targetId);
+    this._repositionAccessory();
   }
 
   ensurePartnerLoaded(partnerId, scale) {
@@ -408,6 +446,11 @@ export class HubPartnerVisual {
       if (this._evoState.beam.parent) this._evoState.beam.parent.remove(this._evoState.beam);
       disposeObject3D(this._evoState.beam);
       this._evoState = null;
+    }
+    if (this._accessoryMesh) {
+      disposePetAccessory3D(this._accessoryMesh);
+      this._accessoryMesh = null;
+      this._equippedAccId = null;
     }
     this.disposePartner3D();
     this._texCache.forEach((tex) => { try { tex.dispose(); } catch (_) {} });

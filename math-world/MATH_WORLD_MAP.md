@@ -1,8 +1,8 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
 > **최종 동기화 기준:** 2026-12-25
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v119`
-> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261225i` (비눗방울 목욕 · 무지개 케이크 · 성장 수첩 5칸 스탬프)
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v120`
+> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261225j` (3D 머리 장식 5종 · 허브 3D 공놀이 · 포켓몬 키우기 2.0 최종 완료)
 
 ---
 
@@ -37,7 +37,7 @@
 | 경로 | 역할 |
 | :--- | :--- |
 | `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 스크립트 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v119'`) |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v120'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
 | `.ai-rules.md` | AI 작업 시 필수 준수 규칙 |
 | `.antigravityignore` | 대용량 데이터·벤더·보호 폴더 제외 규칙 |
@@ -48,7 +48,7 @@
 
 ### 3.2 스타일 (`css/`, 7개)
 * `css/world.css` (2,037L, 대형): 메인 월드·HUD·모달 스타일
-* `css/pet-care.css` (452L): 파트너 포켓몬 돌봄 공통 요소 & 3D 라이브 클로즈업 HUD·성장 수첩 스탬프 스타일
+* `css/pet-care.css` (459L): 파트너 포켓몬 돌봄 공통 요소 & 3D 라이브 클로즈업 HUD·머리 장식·공놀이·성장 수첩 스타일
 * `css/pokemon.css` (2,073L, 대형): 포켓몬 배틀·축구장·홀로그램 도감 스타일
 * `css/playground.css`: 포켓몬 야외 놀이터 HUD·기구 서랍·포켓몬 시트 스타일
 * `css/quiz-unified.css`: 산 던전 통합 반응형 문제 모달 스타일
@@ -58,9 +58,9 @@
 ### 3.3 핵심 스크립트 (`js/`, 31개)
 * **초기화 · 상태 · 동기화:**
   * `js/isolate.js`: 레거시 전역 키 격리 (최우선 로드)
-  * `js/state.js` (1,672L, 대형): 프로필·재화·영웅·장비·포켓몬·던전 상태 관리 및 `math-bank` 프로필 동기화 (돌봄 상태는 `js/pet-care/` 위임 어댑터)
+  * `js/state.js` (1,677L, 대형): 프로필·재화·영웅·장비·포켓몬·던전 상태 관리 및 `math-bank` 프로필 동기화 (돌봄 상태는 `js/pet-care/` 위임 어댑터)
   * `js/world-cloud-sync.js`: Firestore 수동 클라우드 백업/복원 (`worldSaves/{pid}`, `_prev`)
-  * `js/app.js` (2,115L, 대형): 메인 컨트롤러
+  * `js/app.js` (2,155L, 대형): 메인 컨트롤러
   * `js/back-nav.js`: 모바일/브라우저 뒤로가기 통합 핸들러
 * **문제은행 · 퀴즈 · 부모 설정:**
   * `js/stages.js`: 산 던전 연산/단원 비율·복수 연산단계 출제 (1·2·3학년) 및 타임어택
@@ -81,20 +81,21 @@
   * `js/christmas-event.js`: 산타 확정 선물상자 개봉 모달
   * `js/arcade-ui.js`: 신전 게임장 5종 선택 로비 & 결과 모달
   * `js/minigames.js`: 신전 게임장 통합 매니저 (`js/arcade/*` 5종 연동)
-  * `js/pet-care-ui.js` (488L): 3D 라이브 클로즈업 파트너 포켓몬 돌봄 HUD (청결도·비눗방울 목욕·무지개 케이크 포함)
+  * `js/pet-care-ui.js` (499L): 3D 라이브 클로즈업 파트너 포켓몬 돌봄 HUD (청결도·비눗방울 목욕·무지개 케이크·공놀이 진입 버튼 포함)
   * `js/playground-ui.js`: 포켓몬 야외 놀이터 HUD·기구 꾸미기·포켓몬 배치 UI
 * **포켓몬 · 3D 코어 엔진:**
   * `js/pokemon-dex.js` (835L): 포켓몬 영단어 커리큘럼·3D 틸트 홀로그램 도감·`MathBank.speech` TTS 위임 어댑터 (`../../poket_eng/` 읽기 전용 import)
   * `js/pokemon-battle.js`: 포켓몬 축구장 턴제 배틀 컨트롤러
-  * `js/world3d.js` (3,011L, 대형): 3D 월드맵 실시간 탐험 코어 엔진 (허브·던전·축구장·아케이드·놀이터·배틀·라이브 돌봄)
+  * `js/world3d.js` (3,022L, 대형): 3D 월드맵 실시간 탐험 코어 엔진 (허브·던전·축구장·아케이드·놀이터·배틀·라이브 돌봄·공놀이)
 
 ### 3.4 하위 도메인 모듈
-* **`js/pet-care/` (5개):**
-  * `js/pet-care/pet-config.js` (82L): 돌봄 밸런스(`PET_CARE_BALANCE`, 목욕·청결도·케이크 포함)·허브 응가 좌표(`HUB_POOP_SPOTS`)
-  * `js/pet-care/pet-sanitize.js` (287L): 돌봄 기본 스키마·정규화·성장/알 계산·응가 스폰 헬퍼 (`WorldApp.petSanitize`)
-  * `js/pet-care/pet-state.js` (488L): 돌봄 시계·쓰다듬기·목욕·케이크·열매·알 부화·진화·보물 상태 로직 (`WorldApp.petState`)
+* **`js/pet-care/` (6개):**
+  * `js/pet-care/pet-config.js` (93L): 돌봄 밸런스(`PET_CARE_BALANCE`, 목욕·청결도·케이크·공놀이)·머리 장식 5종(`PET_ACCESSORY_CATALOG`)·허브 응가 좌표(`HUB_POOP_SPOTS`)
+  * `js/pet-care/pet-sanitize.js` (332L): 돌봄 기본 스키마·정규화(장식/공놀이 하위 호환)·성장/알 계산·응가 스폰 헬퍼 (`WorldApp.petSanitize`)
+  * `js/pet-care/pet-state.js` (486L): 돌봄 시계·쓰다듬기·목욕·케이크·열매·알 부화·진화(별 머리띠/황금 왕관 자동 무료 해금) 상태 로직 (`WorldApp.petState`)
+  * `js/pet-care/pet-extras.js` (176L): 머리 장식 구매·착용(`buyPetAccessory`, `equipPetAccessory`)·공놀이 기록(`recordPetFetch`)·허브 보물 수령(`claimHubTreasure`) 확장 모듈 (`WorldApp.petExtras`)
   * `js/pet-care/pet-dialogues.js` (225L): 27종 3D 포켓몬 + 폴백 성격별·목욕·케이크 말풍선 대사 (`WorldApp.petDialogues`)
-  * `js/pet-care/pet-care-sheet.js` (254L): 보유 포켓몬 교체·성장 수첩 5칸 스탬프·따라오기·알 현황 슬라이드 시트 (`WorldApp.petCareSheet`)
+  * `js/pet-care/pet-care-sheet.js` (302L): 보유 포켓몬 교체·🎀 머리 장식 구매/착용·성장 수첩 5칸 스탬프·따라오기·🎾 공놀이·알 현황 슬라이드 시트 (`WorldApp.petCareSheet`)
 * **`js/world/` (15개):**
   * `js/world/three-utils.js`: 공용 머티리얼·라벨·복셀 소품·메모리 해제
   * `js/world/monster-catalog.js`: 던전·머지RPG 통합 몬스터 27종 레지스트리
@@ -104,11 +105,12 @@
   * `js/world/map-stadium.js`: 포켓몬 배틀 축구장 스타디움 3D 맵 빌더
   * `js/world/pokemon-arena.js` (1,323L, 대형): 풀스크린 3D 포켓몬 스타디움 배틀 아레나
   * `js/world/pokemon-3d-catalog.js` (1,993L, 대형): 11계열 27종 3D 셀 셰이딩 포켓몬 카탈로그 (`pets/pokemon-3d-ext-a/b` 통합)
-  * `js/world/hub-pets.js` (497L): 허브·던전·축구장 3D/2.5D 파트너 포켓몬 퍼사드 컨트롤러 (목욕 거품·무지개 댄스·`js/world/pets/` 조율)
-  * **`js/world/pets/` (5개):**
+  * `js/world/hub-pets.js` (481L): 허브·던전·축구장 3D/2.5D 파트너 포켓몬 퍼사드 컨트롤러 (머리 장식·3D 공놀이·목욕 거품·무지개 댄스·`js/world/pets/` 조율)
+  * **`js/world/pets/` (6개):**
     * `js/world/pets/hub-egg-nest.js` (489L): 신비한 알 둥지 3D 빌드·껍질 텍스처·온기/부화 빛기둥 모듈
-    * `js/world/pets/hub-props.js` (390L): 허브 응가·날아가는 열매/무지개 케이크 포물선·보물 냄새 스팟 3D 소품 모듈
-    * `js/world/pets/hub-partner-visual.js` (418L): 파트너 3D/2.5D 비주얼·말풍선·진화 빛기둥 모듈
+    * `js/world/pets/hub-props.js` (478L): 허브 응가·날아가는 열매/무지개 케이크·3D 공놀이(2회 바운스·물어오기)·보물 냄새 스팟 소품 모듈
+    * `js/world/pets/hub-partner-visual.js` (461L): 파트너 3D/2.5D 비주얼·`accessoryAnchor` 실시간 부착·말풍선·진화 빛기둥 모듈
+    * `js/world/pets/pet-accessories-3d.js` (285L): `toonMat` 기반 3D 머리 장식 5종 빌더(`ribbon`, `sunglasses`, `explorer`, `starband`, `crown`)·27종 오프셋(`HEAD_OFFSET_BY_ID`)·안전 dispose 모듈
     * `js/world/pets/pokemon-3d-ext-a.js` (354L): 3D 셀 셰이딩 확장 A — 이상해씨(1·2·3)·꼬부기(7·8·9) 계열 6종
     * `js/world/pets/pokemon-3d-ext-b.js` (341L): 3D 셀 셰이딩 확장 B — 고오스(92·93·94)·이브이(133·134)·잠만보(446·143) 계열 7종
   * `js/world/map-playground.js` (1,114L, 대형): 포켓몬 야외 놀이터 3D 맵 빌더

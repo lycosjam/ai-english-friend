@@ -26,7 +26,7 @@ import {
   recordArenaResult,
   resetArenaRecords
 } from './world/playground-store.js?v=20261220e';
-import { POKEMON_3D_IDS } from './world/pokemon-3d-catalog.js?v=20261215g';
+import { POKEMON_3D_IDS } from './world/pokemon-3d-catalog.js?v=20261225h';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 

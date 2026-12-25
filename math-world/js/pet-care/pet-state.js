@@ -63,7 +63,8 @@
     }
 
     if (care.lastDailyDate !== today) {
-      care.dailyPetCount = 0; care.dailyBathCount = 0; care.dailyFeedAffection = 0; care.dailyTreasureCount = 0;
+      care.dailyPetCount = 0; care.dailyBathCount = 0; care.dailyFetchCount = 0;
+      care.dailyFeedAffection = 0; care.dailyTreasureCount = 0;
       care.egg.dailyWarmth = 0; care.lastDailyDate = today; dirty = true;
     }
     if (!Array.isArray(care.roamingIds) || care.roamingIds.length > 0) { care.roamingIds = []; dirty = true; }
@@ -263,7 +264,7 @@
     else { pk.cards[key].count = (Number(pk.cards[key].count) || 1) + 1; pk.cards[key].obtainedAt = now; }
     care.pets[key] = {
       hunger: 80, cleanliness: 100, affection: 0, bondLevel: 1, daysTogether: 1,
-      lastDayStr: getTodayDateStr(), hatchedAt: now, totalFed: 0, totalBathed: 0
+      lastDayStr: getTodayDateStr(), hatchedAt: now, totalFed: 0, totalBathed: 0, totalFetched: 0
     };
     save();
     const remainingEggCount = PET_CARE_BALANCE.CURATED_EGG_POOL.filter(function (pid) { return egg.hatchedBaseIds.indexOf(pid) < 0; }).length;
@@ -403,6 +404,13 @@
       return { nextEggUnlocked: false, allCuratedEggsCompleted: true };
     }
 
+    function tryUnlockAccessory(accId) {
+      if (!Array.isArray(care.unlockedAccessories)) care.unlockedAccessories = [];
+      if (care.unlockedAccessories.indexOf(accId) >= 0) return false;
+      care.unlockedAccessories.push(accId);
+      return true;
+    }
+
     if (curPoke && curPoke.evoTo) {
       const nextId = Number(curPoke.evoTo);
       const nextPoke = (dex && typeof dex.getPokemonById === 'function') ? dex.getPokemonById(nextId) : null;
@@ -413,23 +421,32 @@
 
       pk.partnerId = nextId;
       if (Array.isArray(care.roamingIds)) care.roamingIds = care.roamingIds.filter(function (id) { return Number(id) !== nextId; });
+      if (care.equippedAccessoryByPet && care.equippedAccessoryByPet[String(partnerId)] && !care.equippedAccessoryByPet[key]) {
+        care.equippedAccessoryByPet[key] = care.equippedAccessoryByPet[String(partnerId)];
+      }
       care.pets[key] = {
         hunger: Math.max(80, Number(prevPet.hunger) || 80),
         cleanliness: Math.max(80, Number(prevPet.cleanliness != null ? prevPet.cleanliness : 100)),
         affection: 0, bondLevel: 1, daysTogether: 1,
         lastDayStr: getTodayDateStr(), totalFed: Math.max(0, Math.floor(Number(prevPet.totalFed) || 0)),
         totalBathed: Math.max(0, Math.floor(Number(prevPet.totalBathed) || 0)),
+        totalFetched: Math.max(0, Math.floor(Number(prevPet.totalFetched) || 0)),
         hatchedAt: Math.max(0, Math.floor(Number(prevPet.hatchedAt) || 0))
       };
 
       const isFinalStage = !(nextPoke && nextPoke.evoTo);
       const cashBonus = isFinalStage ? PET_CARE_BALANCE.EVO_FINAL_CASH_BONUS : 0;
       if (isFinalStage) addCash(cashBonus);
+      const unlockedList = [];
+      if (tryUnlockAccessory('starband')) unlockedList.push('starband');
+      if (isFinalStage && tryUnlockAccessory('crown')) unlockedList.push('crown');
+      const newlyUnlockedAccessory = unlockedList.length ? unlockedList[unlockedList.length - 1] : null;
       const eggRes = tryUnlockNextEggAfterGraduation(nextId, false);
       save();
       return {
         ok: true, mode: 'evolve', prevId: partnerId, nextId: nextId,
         isFinalStage: isFinalStage, cashBonus: cashBonus,
+        newlyUnlockedAccessory: newlyUnlockedAccessory, newlyUnlockedAccessories: unlockedList,
         nextEggUnlocked: eggRes.nextEggUnlocked, allCuratedEggsCompleted: eggRes.allCuratedEggsCompleted
       };
     }
@@ -438,10 +455,14 @@
     prevPet.bondLevel = Math.max(1, Math.floor(Number(prevPet.bondLevel) || 1)) + 1;
     const curProf = getProfile();
     curProf.pendingBoxes = (Number(curProf.pendingBoxes) || 0) + 1;
+    const unlockedList = [];
+    if (prevPet.bondLevel >= 2 && tryUnlockAccessory('crown')) unlockedList.push('crown');
+    const newlyUnlockedAccessory = unlockedList.length ? unlockedList[0] : null;
     const eggRes = tryUnlockNextEggAfterGraduation(partnerId, true);
     save();
     return {
       ok: true, mode: 'bond_level_up', partnerId: partnerId, bondLevel: prevPet.bondLevel, boxGain: 1,
+      newlyUnlockedAccessory: newlyUnlockedAccessory, newlyUnlockedAccessories: unlockedList,
       nextEggUnlocked: eggRes.nextEggUnlocked, allCuratedEggsCompleted: eggRes.allCuratedEggsCompleted
     };
   }
@@ -453,36 +474,13 @@
     return { ok: true, roamingIds: [], allHubPetIds: [synced.partnerId] };
   }
 
-  function claimHubTreasure() {
-    const synced = syncPetCareClock(), care = synced.care, partnerId = synced.partnerId, pet = synced.pet;
-    const limit = PET_CARE_BALANCE.TREASURE_DAILY_LIMIT;
-    if ((care.dailyTreasureCount || 0) >= limit) return { ok: false, reason: 'daily_limit' };
-    care.dailyTreasureCount = (care.dailyTreasureCount || 0) + 1;
-    const rewardType = (care.dailyTreasureCount % 2 === 1) ? 'berry' : 'cash';
-    let amount = 0;
-    if (rewardType === 'berry') { amount = 1; care.berries = Math.max(0, Math.floor(Number(care.berries) || 0)) + amount; }
-    else { amount = PET_CARE_BALANCE.TREASURE_CASH_REWARD; addCash(amount); }
-    const gMeta = san.getPartnerGrowthMeta(partnerId);
-    const prevTier = san.calcGrowthTierAndScale(pet.affection, gMeta.affectionGoal);
-    const affectionGain = PET_CARE_BALANCE.TREASURE_AFFECTION;
-    pet.affection += affectionGain;
-    const nextTier = san.calcGrowthTierAndScale(pet.affection, gMeta.affectionGoal);
-    save();
-    return {
-      ok: true, rewardType: rewardType, amount: amount, affectionGain: affectionGain,
-      dailyTreasureCount: care.dailyTreasureCount, dailyLimit: limit,
-      growthTierUp: nextTier.growthTier > prevTier.growthTier
-    };
-  }
-
-  WorldApp.petState = Object.assign({}, san, {
+  WorldApp.petState = Object.assign({}, san, WorldApp.petState || {}, {
     syncPetCareClock: syncPetCareClock, getPetCareBalance: getPetCareBalance,
     getPetCareState: getPetCareState, petPartner: petPartner, bathPartnerPet: bathPartnerPet,
     buyRainbowCake: buyRainbowCake, togglePetFollowMode: togglePetFollowMode, warmHubEgg: warmHubEgg,
     pickNextCuratedEggPokemonId: pickNextCuratedEggPokemonId, hatchHubEgg: hatchHubEgg,
     recordQuizAnswerForBerries: recordQuizAnswerForBerries, grantBerries: grantBerries,
     feedPartnerPet: feedPartnerPet, cleanHubPoop: cleanHubPoop,
-    evolvePartnerPet: evolvePartnerPet, setRoamingPets: setRoamingPets,
-    claimHubTreasure: claimHubTreasure
+    evolvePartnerPet: evolvePartnerPet, setRoamingPets: setRoamingPets
   });
 })(window);

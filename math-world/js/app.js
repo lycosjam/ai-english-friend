@@ -1578,6 +1578,37 @@
         if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playCorrect();
         syncHUD();
       },
+      onAccessoryChange: function (res) {
+        if (global.MathBank && global.MathBank.sound) {
+          if (res && res.unequipped) global.MathBank.sound.playPop();
+          else global.MathBank.sound.playCorrect();
+        }
+        if (engine && engine.refreshHubPets) engine.refreshHubPets();
+        syncHUD();
+      },
+      onFetchBall: function () {
+        if (!engine || typeof engine.throwHubFetchBall !== 'function') return;
+        if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playPop();
+        engine.throwHubFetchBall(function () {
+          if (!WorldApp.state || typeof WorldApp.state.recordPetFetch !== 'function') return;
+          const res = WorldApp.state.recordPetFetch();
+          const pokeName = getPartnerDisplayName(res && res.partnerId);
+          if (global.MathBank && global.MathBank.sound) {
+            if (res && res.growthTierUp) global.MathBank.sound.playVictory();
+            else if (res && res.gained) global.MathBank.sound.playCorrect();
+            else global.MathBank.sound.playPop();
+          }
+          if (engine && engine.refreshHubPets) engine.refreshHubPets();
+          syncHUD();
+          if (res && res.growthTierUp) {
+            showToast('🎉 공놀이 대성공! ' + pokeName + '이(가) 한 뼘 더 자랐어요! (친밀도 +' + res.gain + ')');
+          } else if (res && res.gained) {
+            showToast('🎾 ' + pokeName + '이(가) 공을 물어왔어요! 💖 친밀도 +' + res.gain + ' (' + res.count + '/' + res.limit + ')');
+          } else {
+            showToast('🎾 ' + pokeName + '이(가) 신나게 공을 물어왔어요! (무한 놀이)');
+          }
+        });
+      },
       onToggleFollow: function () {
         if (engine && engine.refreshHubPets) engine.refreshHubPets();
       },
@@ -1596,6 +1627,15 @@
         const res = WorldApp.state.evolvePartnerPet();
         if (!res || !res.ok) return;
         const notifyEggOutcome = function () {
+          const unlockedAccs = Array.isArray(res.newlyUnlockedAccessories)
+            ? res.newlyUnlockedAccessories
+            : (res.newlyUnlockedAccessory ? [res.newlyUnlockedAccessory] : []);
+          if (unlockedAccs.length) {
+            const accNames = unlockedAccs.map(function (id) { return id === 'crown' ? '👑 황금 왕관' : (id === 'starband' ? '⭐ 별 머리띠' : id); }).join(' · ');
+            setTimeout(function () {
+              showToast('🎀 축하해요! ' + accNames + ' 머리 장식이 무료 해금되었어요!');
+            }, 900);
+          }
           if (res.nextEggUnlocked) {
             setTimeout(function () {
               showToast('🥚 축하해요! 허브 둥지에 새로운 신비한 알이 도착했어요!');

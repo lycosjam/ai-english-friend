@@ -412,33 +412,40 @@
 .pcl-stamp-sub { font-size: 9px; font-weight: 700; color: #64748B; line-height: 1.05; white-space: nowrap; }
 .pcl-stamp-slot.is-done .pcl-stamp-sub { color: #B45309; }
 
-.pcl-sheet-row { display: flex; }
+.pcl-hint-row { display: flex; align-items: center; justify-content: center; gap: 6px; flex-wrap: wrap; }
+.pcl-fetch-pill { pointer-events: auto; padding: 5px 12px; border-radius: 999px; border: 2px solid #BEF264; background: linear-gradient(135deg, #4D7C0F 0%, #65A30D 100%); color: #FFFFFF; font-family: var(--font-display); font-size: 13px; cursor: pointer; box-shadow: 0 4px 12px rgba(77, 124, 15, 0.35); white-space: nowrap; }
+.pcl-fetch-pill:active { transform: scale(0.95); }
+.pcl-acc-section { padding: 9px 10px; border-radius: 14px; background: #FDF2F8; border: 1.5px solid #FBCFE8; }
+.pcl-acc-head { display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 800; color: #9D174D; margin-bottom: 7px; }
+.pcl-acc-cash { padding: 2px 8px; border-radius: 999px; background: #FFFBEB; border: 1px solid #FCD34D; color: #92400E; font-size: 11px; }
+.pcl-acc-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 5px; }
+.pcl-acc-card { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 6px 2px; border-radius: 11px; border: 1.5px solid #E2E8F0; background: #FFFFFF; cursor: pointer; text-align: center; transition: transform 0.12s ease, border-color 0.15s ease; }
+.pcl-acc-card:active { transform: scale(0.95); }
+.pcl-acc-card.is-locked { background: #F8FAFC; opacity: 0.88; }
+.pcl-acc-card.is-unlocked { border-color: #93C5FD; background: #EFF6FF; }
+.pcl-acc-card.is-equipped { border-color: #EC4899; background: linear-gradient(180deg, #FFF1F2 0%, #FCE7F3 100%); box-shadow: 0 2px 8px rgba(236, 72, 153, 0.25); }
+.pcl-acc-ico { font-size: 18px; line-height: 1.05; }
+.pcl-acc-name { font-size: 10px; font-weight: 800; color: #1E293B; line-height: 1.1; white-space: nowrap; }
+.pcl-acc-badge { font-size: 9px; font-weight: 800; padding: 1px 4px; border-radius: 6px; background: #E2E8F0; color: #334155; white-space: nowrap; }
+.pcl-acc-card.is-unlocked .pcl-acc-badge { background: #DBEAFE; color: #1D4ED8; }
+.pcl-acc-card.is-equipped .pcl-acc-badge { background: #EC4899; color: #FFFFFF; }
+.pcl-sheet-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
 .pcl-follow-toggle {
-  width: 100%;
-  min-height: 42px;
-  padding: 8px 12px;
-  border-radius: 13px;
-  border: 2px solid #86EFAC;
-  background: linear-gradient(180deg, #F0FDF4 0%, #DCFCE7 100%);
-  color: #166534;
-  font-family: var(--font-display);
-  font-size: 14.5px;
-  cursor: pointer;
-  transition: transform 0.12s ease;
+  width: 100%; min-height: 42px; padding: 8px 8px; border-radius: 13px; border: 2px solid #86EFAC;
+  background: linear-gradient(180deg, #F0FDF4 0%, #DCFCE7 100%); color: #166534;
+  font-family: var(--font-display); font-size: 13.5px; cursor: pointer; transition: transform 0.12s ease;
 }
 .pcl-follow-toggle.is-on { border-color: #93C5FD; background: linear-gradient(180deg, #EFF6FF 0%, #DBEAFE 100%); color: #1E40AF; }
 .pcl-follow-toggle:active { transform: scale(0.98); }
+.pcl-fetch-sheet-btn {
+  width: 100%; min-height: 42px; padding: 8px 8px; border-radius: 13px; border: 2px solid #A3E635;
+  background: linear-gradient(180deg, #F7FEE7 0%, #ECFCCB 100%); color: #3F6212;
+  font-family: var(--font-display); font-size: 13.5px; cursor: pointer; transition: transform 0.12s ease;
+}
+.pcl-fetch-sheet-btn:active { transform: scale(0.98); }
 .pcl-diary-strip {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 6px;
-  padding: 8px 10px;
-  border-radius: 12px;
-  background: #F1F5F9;
-  font-size: 12px;
-  font-weight: 800;
-  color: #475569;
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 6px; padding: 8px 10px;
+  border-radius: 12px; background: #F1F5F9; font-size: 12px; font-weight: 800; color: #475569;
 }
 
 @media (max-width: 380px) {
@@ -448,5 +455,5 @@
   .pcl-dock-btn { min-height: 46px; padding: 4px 2px; }
   .pcl-dock-ico { font-size: 16px; }
   .pcl-speech-text { font-size: 13px; }
-  .pcl-stamp-lbl { font-size: 9px; }
+  .pcl-stamp-lbl, .pcl-acc-name { font-size: 9px; }
 }

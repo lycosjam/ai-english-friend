@@ -13,8 +13,8 @@ import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { buildPlaygroundGroup } from './world/map-playground.js?v=20261220e';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
-import { HubPetsController } from './world/hub-pets.js?v=20261225i';
-import { PlaygroundArenaManager } from './world/arena/arena-manager.js?v=20261220e';
+import { HubPetsController } from './world/hub-pets.js?v=20261225j';
+import { PlaygroundArenaManager } from './world/arena/arena-manager.js?v=20261225j';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -1249,7 +1249,7 @@ class WorldEngine3D {
     }
     if (this._pgPetsLoading) return;
     this._pgPetsLoading = true;
-    import('./world/playground-pets.js?v=20261220e')
+    import('./world/playground-pets.js?v=20261225j')
       .then((mod) => {
         const Ctor = (mod && mod.PlaygroundPetsController) || WorldApp.PlaygroundPetsController;
         if (Ctor) this._attachPlaygroundPetsController(Ctor);
@@ -2169,6 +2169,17 @@ class WorldEngine3D {
 
   playHubPetBath(growthTierUp) {
     if (this.hubPets && typeof this.hubPets.playBathReaction === 'function') this.hubPets.playBathReaction(!!growthTierUp);
+  }
+
+  throwHubFetchBall(onComplete) {
+    if (!this.hubPets || this.mode !== 'hub') return false;
+    if (this.petCareActive) this.exitPetCareMode();
+    if (typeof this.hubPets.throwFetchBall !== 'function') return false;
+    return this.hubPets.throwFetchBall(
+      this.playerPivot ? this.playerPivot.position : null,
+      this.playerPivot ? this.playerPivot.rotation.y : 0,
+      onComplete
+    );
   }
 
   playHubPetFeed(kind, growthTierUp, launchWorldPos) {

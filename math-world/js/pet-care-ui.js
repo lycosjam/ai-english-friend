@@ -89,7 +89,10 @@
             '<button type="button" class="pcl-cc-btn is-buy" id="pcl-cc-buy">40💰 구매</button>' +
           '</div>' +
         '</div>' +
-        '<div class="pcl-rub-hint" id="pcl-rub-hint">👆 포켓몬을 손가락으로 쓱쓱 문질러 쓰다듬어 봐요!</div>' +
+        '<div class="pcl-hint-row">' +
+          '<div class="pcl-rub-hint" id="pcl-rub-hint">👆 포켓몬을 손가락으로 쓱쓱 문질러 쓰다듬어 봐요!</div>' +
+          '<button type="button" class="pcl-fetch-pill" id="pcl-fetch-btn">🎾 공놀이 <span id="pcl-fetch-cnt">0/3</span></button>' +
+        '</div>' +
         '<button type="button" class="pet-evo-btn pcl-evo-btn is-hidden" id="pc-evolve-btn"></button>' +
         '<div class="pcl-bottom-dock">' +
           '<div class="pcl-dock-grid">' +
@@ -98,7 +101,7 @@
             '<button type="button" class="pcl-dock-btn pc-btn-cake" data-act="feed-cake"><span class="pcl-dock-ico">🎂</span><span class="pcl-dock-title">케이크</span><span class="pcl-dock-sub" id="pcl-cake-cnt">40💰</span></button>' +
             '<button type="button" class="pcl-dock-btn pc-btn-pet" data-act="pet"><span class="pcl-dock-ico">💕</span><span class="pcl-dock-title">쓰다듬기</span><span class="pcl-dock-sub" id="pcl-pet-cnt">0/10</span></button>' +
             '<button type="button" class="pcl-dock-btn pc-btn-bath" data-act="bath-toggle"><span class="pcl-dock-ico">🫧</span><span class="pcl-dock-title">목욕</span><span class="pcl-dock-sub" id="pcl-bath-cnt">0/2</span></button>' +
-            '<button type="button" class="pcl-dock-btn pc-btn-follow" data-act="open-sheet"><span class="pcl-dock-ico">🐾</span><span class="pcl-dock-title">친구·알</span><span class="pcl-dock-sub" id="pcl-owned-cnt">1마리</span></button>' +
+            '<button type="button" class="pcl-dock-btn pc-btn-follow" data-act="open-sheet"><span class="pcl-dock-ico">🎀</span><span class="pcl-dock-title">장식·친구</span><span class="pcl-dock-sub" id="pcl-owned-cnt">1마리</span></button>' +
           '</div>' +
         '</div>' +
       '</div>';
@@ -111,7 +114,7 @@
     const cleanTxtEl = q('#pcl-clean-txt'), cleanFillEl = q('#pcl-clean-fill');
     const affTxtEl = q('#pcl-aff-txt'), affFillEl = q('#pcl-aff-fill');
     const speechEl = q('#pcl-speech'), speechTextEl = q('#pcl-speech-text'), speechSubEl = q('#pcl-speech-sub');
-    const rubHintEl = q('#pcl-rub-hint'), evoBtnEl = q('#pc-evolve-btn');
+    const rubHintEl = q('#pcl-rub-hint'), evoBtnEl = q('#pc-evolve-btn'), fetchBtnEl = q('#pcl-fetch-btn'), fetchCntEl = q('#pcl-fetch-cnt');
     const cakeConfirmEl = q('#pcl-cake-confirm'), cakeMsgEl = q('#pcl-cc-msg');
     const cakeCancelBtn = q('#pcl-cc-cancel'), cakeBuyBtn = q('#pcl-cc-buy');
     const btnFeedNormal = q('[data-act="feed-normal"]'), btnFeedGolden = q('[data-act="feed-golden"]'), btnBathToggle = q('[data-act="bath-toggle"]');
@@ -192,8 +195,13 @@
       }
     }
 
+    function requestFetchPlay() {
+      if (closed) return;
+      closeModal(false);
+      if (typeof opts.onFetchBall === 'function') opts.onFetchBall();
+    }
     function getSheetCtx() {
-      return { layer: layer, opts: opts, syncUI: syncUI, showBubble: showBubble, isClosed: function () { return closed; } };
+      return { layer: layer, opts: opts, syncUI: syncUI, showBubble: showBubble, requestFetchPlay: requestFetchPlay, isClosed: function () { return closed; } };
     }
     function closeSheet() { if (WorldApp.petCareSheet && WorldApp.petCareSheet.closeSheet) WorldApp.petCareSheet.closeSheet(); }
     function openSheet() { hideCakeConfirm(); if (WorldApp.petCareSheet && WorldApp.petCareSheet.openSheet) WorldApp.petCareSheet.openSheet(getSheetCtx()); }
@@ -228,6 +236,8 @@
       const dailyPetLimit = bal.DAILY_PET_LIMIT || 10;
       const dailyBathCount = Math.max(0, Math.floor(Number(st.care.dailyBathCount) || 0));
       const dailyBathLimit = bal.DAILY_BATH_LIMIT || 2;
+      const dailyFetchCount = Math.max(0, Math.floor(Number(st.care.dailyFetchCount) || 0));
+      const dailyFetchLimit = bal.DAILY_FETCH_LIMIT != null ? bal.DAILY_FETCH_LIMIT : 3;
       const ownedCount = Array.isArray(st.ownedHubPetIds) ? st.ownedHubPetIds.length : 1;
 
       nameEl.textContent = pokeName;
@@ -264,6 +274,7 @@
       cakeCntEl.textContent = rainbowCakes > 0 ? (rainbowCakes + '개') : (cakePrice + '💰');
       petCntEl.textContent = dailyPetCount + '/' + dailyPetLimit;
       bathCntEl.textContent = dailyBathCount + '/' + dailyBathLimit;
+      if (fetchCntEl) fetchCntEl.textContent = dailyFetchCount + '/' + dailyFetchLimit;
       ownedCntEl.textContent = ownedCount + '마리';
 
       if (btnFeedNormal) btnFeedNormal.disabled = berries <= 0;
@@ -417,6 +428,7 @@
 
     const closeBtn = layer.querySelector('.pcl-close-btn');
     if (closeBtn) closeBtn.addEventListener('click', function () { closeModal(false); });
+    if (fetchBtnEl) fetchBtnEl.addEventListener('click', requestFetchPlay);
     if (evoBtnEl) {
       evoBtnEl.addEventListener('click', function () {
         if (closed) return;

@@ -28,6 +28,7 @@
       hatchedAt: 0,
       totalFed: 0,
       totalBathed: 0,
+      totalFetched: 0,
       lastFedAt: 0
     };
   }
@@ -50,6 +51,7 @@
     base.hatchedAt = Math.max(0, Math.floor(Number(raw.hatchedAt) || 0));
     base.totalFed = Math.max(0, Math.floor(Number(raw.totalFed) || 0));
     base.totalBathed = Math.max(0, Math.floor(Number(raw.totalBathed) || 0));
+    base.totalFetched = Math.max(0, Math.floor(Number(raw.totalFetched) || 0));
     base.lastFedAt = Math.max(0, Math.floor(Number(raw.lastFedAt) || 0));
     return base;
   }
@@ -77,6 +79,43 @@
     return out;
   }
 
+  function getValidAccessoryIds() {
+    const list = (WorldApp.petConfig && Array.isArray(WorldApp.petConfig.PET_ACCESSORY_CATALOG))
+      ? WorldApp.petConfig.PET_ACCESSORY_CATALOG : [];
+    const set = new Set();
+    for (let i = 0; i < list.length; i++) {
+      if (list[i] && list[i].id) set.add(String(list[i].id));
+    }
+    return set;
+  }
+
+  function sanitizeUnlockedAccessories(rawList) {
+    if (!Array.isArray(rawList)) return [];
+    const valid = getValidAccessoryIds();
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < rawList.length; i++) {
+      const id = String(rawList[i] || '').trim();
+      if (!id || !valid.has(id) || seen.has(id)) continue;
+      seen.add(id);
+      out.push(id);
+    }
+    return out;
+  }
+
+  function sanitizeEquippedAccessoryByPet(rawMap, unlockedList) {
+    if (!rawMap || typeof rawMap !== 'object') return {};
+    const unlockedSet = new Set(Array.isArray(unlockedList) ? unlockedList : []);
+    const out = {};
+    Object.keys(rawMap).forEach(function (k) {
+      const idNum = Math.floor(Number(k));
+      const accId = String(rawMap[k] || '').trim();
+      if (!Number.isFinite(idNum) || idNum < 1 || !accId || !unlockedSet.has(accId)) return;
+      out[String(idNum)] = accId;
+    });
+    return out;
+  }
+
   function makeDefaultPetCare() {
     return {
       berries: PET_CARE_BALANCE.STARTER_BERRIES,
@@ -89,8 +128,11 @@
       dailyPoopSpawnedDate: '',
       dailyPetCount: 0,
       dailyBathCount: 0,
+      dailyFetchCount: 0,
       dailyFeedAffection: 0,
       dailyTreasureCount: 0,
+      unlockedAccessories: [],
+      equippedAccessoryByPet: {},
       roamingIds: [],
       poops: [],
       egg: {
@@ -143,8 +185,11 @@
     base.dailyPoopSpawnedDate = raw.dailyPoopSpawnedDate ? String(raw.dailyPoopSpawnedDate) : '';
     base.dailyPetCount = Math.max(0, Math.floor(Number(raw.dailyPetCount) || 0));
     base.dailyBathCount = Math.max(0, Math.floor(Number(raw.dailyBathCount) || 0));
+    base.dailyFetchCount = Math.max(0, Math.floor(Number(raw.dailyFetchCount) || 0));
     base.dailyFeedAffection = Math.max(0, Math.floor(Number(raw.dailyFeedAffection) || 0));
     base.dailyTreasureCount = Math.max(0, Math.floor(Number(raw.dailyTreasureCount) || 0));
+    base.unlockedAccessories = sanitizeUnlockedAccessories(raw.unlockedAccessories);
+    base.equippedAccessoryByPet = sanitizeEquippedAccessoryByPet(raw.equippedAccessoryByPet, base.unlockedAccessories);
     base.roamingIds = [];
     base.poops = sanitizeHubPoops(raw.poops);
     if (raw.egg && typeof raw.egg === 'object') {

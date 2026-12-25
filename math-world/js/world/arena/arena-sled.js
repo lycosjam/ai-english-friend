@@ -23,7 +23,7 @@ import {
   buildStarShieldMesh,
   buildTurnArrowSignMesh,
   rollAutoArenaItem
-} from './arena-shared.js?v=20261220e';
+} from './arena-shared.js?v=20261225j';
 
 function smoothstep(edge0, edge1, x) {
   const t = Math.max(0, Math.min(1, (x - edge0) / Math.max(1e-6, edge1 - edge0)));

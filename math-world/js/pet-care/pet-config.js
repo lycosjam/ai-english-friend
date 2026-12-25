@@ -41,6 +41,8 @@
     CAKE_PRICE: 40,
     CAKE_HUNGER: 40,
     CAKE_AFFECTION: 20,
+    DAILY_FETCH_LIMIT: 3,
+    FETCH_AFFECTION: 2,
     STARTER_BERRIES: 3,
     QUESTIONS_PER_BERRY: 5,
     EVO_FINAL_CASH_BONUS: 30,
@@ -64,6 +66,14 @@
     }
   };
 
+  const PET_ACCESSORY_CATALOG = [
+    { id: 'ribbon', name: '빨간 리본', icon: '🎀', price: 80, unlockHint: '80💰 구매', freeOn: null },
+    { id: 'sunglasses', name: '쿨 선글라스', icon: '🕶️', price: 120, unlockHint: '120💰 구매', freeOn: null },
+    { id: 'explorer', name: '탐험가 모자', icon: '🤠', price: 160, unlockHint: '160💰 구매', freeOn: null },
+    { id: 'starband', name: '별 머리띠', icon: '⭐', price: 150, unlockHint: '첫 진화 무료 / 150💰', freeOn: 'first_evo' },
+    { id: 'crown', name: '황금 왕관', icon: '👑', price: 0, unlockHint: '최종 진화·단짝 Lv.2 무료', freeOn: 'final_or_bond2' }
+  ];
+
   const HUB_POOP_SPOTS = [
     { x: -3.2, z: 5.4 },
     { x: -9.4, z: 4.6 },
@@ -77,6 +87,7 @@
 
   WorldApp.petConfig = {
     PET_CARE_BALANCE: PET_CARE_BALANCE,
+    PET_ACCESSORY_CATALOG: PET_ACCESSORY_CATALOG,
     HUB_POOP_SPOTS: HUB_POOP_SPOTS
   };
 })(window);
