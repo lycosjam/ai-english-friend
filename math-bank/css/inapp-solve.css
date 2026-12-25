@@ -807,23 +807,91 @@ html.ia-fs-open body {
    ========================================================= */
 @media (max-width: 480px) {
   .ia-q-scroll {
-    padding: 8px 6px;
+    padding: 6px 6px;
+    gap: 6px;
+  }
+
+  .ia-meta-bar {
+    gap: 4px;
+  }
+
+  .ia-tags {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 4px;
+  }
+
+  .ia-tags::-webkit-scrollbar,
+  .ia-q-tools::-webkit-scrollbar {
+    display: none;
+  }
+
+  .ia-tag {
+    font-size: 10.5px;
+    padding: 2px 6px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .ia-q-tools {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 4px;
+  }
+
+  .ia-tts-btn,
+  .ia-tool-chip {
+    min-height: 28px;
+    padding: 0 8px;
+    font-size: 11px;
+    flex-shrink: 0;
   }
 
   .ia-q-card {
-    padding: 10px 4px;
-    gap: 9px;
+    padding: 8px 4px;
+    gap: 7px;
+    justify-content: flex-start;
   }
 
   .ia-q-prompt {
     padding: 0 6px;
+    font-size: 15.5px;
+    line-height: 1.45;
   }
 
   .ia-q-visual {
-    padding: 8px 2px;
+    padding: 6px 2px;
     border-left: none;
     border-right: none;
     border-radius: 10px;
+  }
+
+  .ia-fs-answer-pane {
+    padding: 7px 10px calc(env(safe-area-inset-bottom, 0px) + 8px);
+    gap: 6px;
+    max-height: 46dvh;
+  }
+
+  .ia-choice-list {
+    gap: 5px;
+  }
+
+  .ia-choice-btn {
+    min-height: 38px;
+    padding: 6px 10px;
+    border-radius: 11px;
+    gap: 7px;
+    font-size: 13.5px;
+  }
+
+  .ia-choice-num {
+    flex: 0 0 22px;
+    height: 22px;
+    font-size: 11.5px;
   }
 }
 

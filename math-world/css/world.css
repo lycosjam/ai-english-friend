@@ -1574,13 +1574,24 @@ html, body {
   .shop-grid { grid-template-columns: repeat(4, 1fr); }
 }
 
+@media (max-width: 480px) {
+  #hud-top { padding: calc(var(--safe-top) + 6px) calc(var(--safe-right) + 6px) 0 calc(var(--safe-left) + 6px); }
+  .hud-row { gap: 3px; }
+  .hud-left-cluster,
+  .hud-right-cluster { gap: 3px; }
+  .hud-pill { padding: 0 6px; font-size: 12.5px; height: 32px; gap: 3px; }
+  .cash-pill { font-size: 12.5px; }
+  .exit-pill { padding: 0 7px; font-size: 12px; }
+  .hud-icon-btn { padding: 0 4px; min-width: 30px; height: 30px; font-size: 13.5px; }
+}
+
 @media (max-width: 380px) {
   .hud-left-cluster,
-  .hud-right-cluster { gap: 4px; }
-  .hud-pill { padding: 0 7px; font-size: 13.5px; height: 34px; gap: 3px; }
-  .cash-pill { font-size: 13.5px; }
-  .exit-pill { padding: 0 8px; font-size: 13px; }
-  .hud-icon-btn { padding: 0 6px; min-width: 34px; height: 34px; font-size: 14px; }
+  .hud-right-cluster { gap: 2.5px; }
+  .hud-pill { padding: 0 5px; font-size: 12px; height: 30px; gap: 2px; }
+  .cash-pill { font-size: 12px; }
+  .exit-pill { padding: 0 6px; font-size: 11.5px; }
+  .hud-icon-btn { padding: 0 3px; min-width: 28px; height: 28px; font-size: 13px; }
   .joystick-base { width: 106px; height: 106px; }
   .weapon-slot-btn { width: 74px; height: 74px; }
   .jump-btn { width: 84px; height: 84px; }

@@ -214,22 +214,23 @@
         '<div class="mb-modal-backdrop" id="pv-backdrop">' +
         '<div class="pv-modal-full" role="dialog" aria-modal="true" aria-label="A4 미리보기">' +
         '<div class="pv-toolbar">' +
-        '<div style="min-width:0;flex:1;">' +
-        '<div style="display:flex;align-items:center;gap:6px;">' +
-        '<div style="font-size:15px;font-weight:800;color:var(--ink-900);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">' + esc(first.title) + '</div>' +
-        (!readOnly ? '<button type="button" class="mb-btn-surface mb-btn-sm" id="pv-rename-title" style="min-height:26px;padding:0 7px;font-size:11.5px;" title="학습지 제목 변경">✏️</button>' : '') +
+        '<div class="pv-title-col">' +
+        '<div class="pv-title-row">' +
+        '<div class="pv-title-txt">' + esc(first.title) + '</div>' +
+        (!readOnly ? '<button type="button" class="mb-btn-surface mb-btn-sm pv-rename-btn" id="pv-rename-title" title="학습지 제목 변경">✏️</button>' : '') +
         '</div>' +
-        '<div class="tnum" style="font-size:12px;color:var(--ink-500);">' +
-        first.questions.length + '문항 · 총 ' + sheetCount + '쪽 · ' + (readOnly ? '저장된 학습지 확인' : (editMode ? '개별 문항 편집 중' : '실제 출력 모습')) +
+        '<div class="tnum pv-sub-meta">' +
+        first.questions.length + '문항·' + sheetCount + '쪽' +
+        '<span class="pv-sub-detail"> · ' + (readOnly ? '저장된 학습지 확인' : (editMode ? '개별 문항 편집 중' : '실제 출력 모습')) + '</span>' +
         '</div>' +
         '</div>' +
-        '<div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">' +
+        '<div class="pv-ctrl-col">' +
         '<div class="mb-seg">' +
         '<button type="button" class="mb-seg-btn' + (zoomMode === 'fit' ? ' is-active' : '') + '" data-pv-zoom="fit">한눈에</button>' +
         '<button type="button" class="mb-seg-btn' + (zoomMode === 'actual' ? ' is-active' : '') + '" data-pv-zoom="actual">100%</button>' +
         '</div>' +
-        (!readOnly ? '<button type="button" class="mb-chip' + (editMode ? ' is-selected' : '') + '" id="pv-toggle-edit" style="min-height:36px;">' + (editMode ? '✓ 편집' : '✏️ 편집') + '</button>' : '') +
-        '<button type="button" class="mb-icon-btn" id="pv-close" aria-label="닫기">✕</button>' +
+        (!readOnly ? '<button type="button" class="mb-chip pv-edit-btn' + (editMode ? ' is-selected' : '') + '" id="pv-toggle-edit">' + (editMode ? '✓ 편집' : '✏️ 편집') + '</button>' : '') +
+        '<button type="button" class="mb-icon-btn pv-close-btn" id="pv-close" aria-label="닫기">✕</button>' +
         '</div>' +
         '</div>' +
         '<div class="pv-stream ' + (zoomMode === 'fit' ? 'is-fit' : 'is-actual') + '" id="pv-stream">' + htmlSheets + '</div>' +

@@ -83,7 +83,21 @@
       '.pq-clear-btn { margin-top:6px; border:none; background:none; color:#64748B; font-size:11.5px; font-weight:800; text-decoration:underline; cursor:pointer; padding:2px 0; align-self:flex-end; }',
       '.pq-warn { font-size:12px; font-weight:800; color:#DC2626; text-align:center; }',
       '.pq-save-btn { width:100%; min-height:46px; font-size:14.5px; }',
-      '.pq-save-btn:disabled { opacity:0.45; cursor:not-allowed; }'
+      '.pq-save-btn:disabled { opacity:0.45; cursor:not-allowed; }',
+      '@media (max-width: 480px) {',
+      '  .pq-sum-bar { padding:7px 9px; font-size:12px; gap:6px; }',
+      '  .pq-row { padding:5px 6px; gap:4px; }',
+      '  .pq-subj-name { font-size:12px; min-width:56px; gap:2px; }',
+      '  .pq-lv-nav { padding:1px; gap:1px; border-radius:8px; }',
+      '  .pq-lv-arrow { width:21px; height:26px; font-size:12.5px; border-radius:6px; }',
+      '  .pq-lv-label { min-width:44px; font-size:10.5px; padding:0 2px; }',
+      '  .pq-stepper { gap:2px; }',
+      '  .pq-step-btn { width:26px; height:28px; font-size:14px; border-radius:7px; }',
+      '  .pq-step-val { min-width:17px; font-size:13px; }',
+      '  .pq-daily-row { padding:5px 7px; gap:6px; font-size:12px; }',
+      '  .pq-daily-val { min-width:36px; font-size:12.5px; }',
+      '  .pq-seg-btn { font-size:11px; padding:4px 2px; min-height:34px; }',
+      '}'
     ].join('\n');
     document.head.appendChild(st);
   }

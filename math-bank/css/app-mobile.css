@@ -68,6 +68,8 @@ html, body {
   font-size: 16.5px;
   font-weight: 800;
   color: var(--ink-900);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .mb-brand-badge {
@@ -78,12 +80,15 @@ html, body {
   background: var(--brand-50);
   color: var(--brand-700);
   border: 1px solid var(--brand-200);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .mb-top-actions {
   display: flex;
   align-items: center;
   gap: 6px;
+  flex-shrink: 0;
 }
 
 .mb-sync-pill {
@@ -98,6 +103,7 @@ html, body {
   color: var(--ink-700);
   font-size: 12px;
   font-weight: 700;
+  white-space: nowrap;
 }
 
 .mb-sync-pill.is-cloud {
@@ -117,6 +123,45 @@ html, body {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  flex-shrink: 0;
+}
+
+@media (max-width: 480px) {
+  .mb-topbar {
+    padding: calc(var(--safe-top) + 8px) 10px 8px;
+    gap: 6px;
+  }
+
+  .mb-topbar-row {
+    gap: 5px;
+  }
+
+  .mb-brand-title {
+    font-size: 14.5px;
+    gap: 5px;
+  }
+
+  .mb-brand-badge {
+    font-size: 10.5px;
+    padding: 2px 6px;
+  }
+
+  .mb-top-actions {
+    gap: 4px;
+  }
+
+  .mb-sync-pill {
+    height: 30px;
+    padding: 0 8px;
+    font-size: 11px;
+    gap: 3px;
+  }
+
+  .mb-icon-btn {
+    width: 32px;
+    height: 32px;
+    font-size: 15px;
+  }
 }
 
 /* 아이 스위처 스트립 */

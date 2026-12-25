@@ -107,6 +107,30 @@
 }
 .st-chip-scroll::-webkit-scrollbar { display: none; }
 
+@media (max-width: 480px) {
+  .st-filter-card {
+    padding: 6px 8px;
+    gap: 6px;
+  }
+
+  .st-chip-scroll {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 4px;
+    overflow: visible;
+  }
+
+  .st-chip-scroll .mb-chip {
+    justify-content: center;
+    padding: 0 3px !important;
+    min-height: 30px !important;
+    font-size: 11px !important;
+    gap: 2px;
+    white-space: nowrap;
+  }
+}
+
 /* ===================== 한눈에 요약 대시보드 카드 ===================== */
 .st-ov-card {
   display: flex;
