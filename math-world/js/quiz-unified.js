@@ -79,7 +79,26 @@
     return !!(s && s.muted);
   }
 
+  let activeSpeechRole = '';
+
+  function isSpeechActive() {
+    if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.isSpeaking === 'function') {
+      if (global.MathBank.speech.isSpeaking()) return true;
+    }
+    try {
+      if (typeof global.speechSynthesis !== 'undefined' && global.speechSynthesis && (global.speechSynthesis.speaking || global.speechSynthesis.pending)) {
+        return true;
+      }
+    } catch (_) {}
+    return false;
+  }
+
+  function isPromptSpeaking(pendingAutoTimer) {
+    return (activeSpeechRole === 'prompt' && isSpeechActive()) || !!pendingAutoTimer;
+  }
+
   function stopAllTts() {
+    activeSpeechRole = '';
     if (WorldApp.pokemonDex && typeof WorldApp.pokemonDex.stopSpeech === 'function') {
       try { WorldApp.pokemonDex.stopSpeech(); } catch (_) {}
     }
@@ -87,15 +106,20 @@
       try { global.MathBank.speech.stop(); } catch (_) {}
     }
     if (typeof global.speechSynthesis !== 'undefined' && global.speechSynthesis) {
-      try { global.speechSynthesis.cancel(); } catch (_) {}
+      try {
+        if (global.speechSynthesis.speaking || global.speechSynthesis.pending) {
+          global.speechSynthesis.cancel();
+        }
+      } catch (_) {}
     }
   }
 
-  function speakMixedText(rawText) {
+  function speakMixedText(rawText, role) {
     stopAllTts();
     if (!rawText || isMuted()) return;
     const text = String(rawText).trim();
     if (!text) return;
+    activeSpeechRole = role || 'prompt';
     if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.speak === 'function') {
       global.MathBank.speech.speak(text, true);
       return;
@@ -120,17 +144,31 @@
     return raw;
   }
 
-  function bindTouchableSpeech(el, getTextFn) {
+  function speakChoiceIfAllowed(val, mode, pendingAutoTimer) {
+    if (isMuted() || isPromptSpeaking(pendingAutoTimer)) return;
+    const speechTxt = formatChoiceSpeechText(val, mode);
+    if (!speechTxt) return;
+    const shouldSpeak = (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.shouldSpeakChoice === 'function')
+      ? global.MathBank.speech.shouldSpeakChoice(speechTxt)
+      : /[가-힣ㄱ-ㅎㅏ-ㅣ㉠-㉭A-Za-z]/.test(speechTxt);
+    if (!shouldSpeak) return;
+    speakMixedText(speechTxt, 'choice');
+  }
+
+  function bindTouchableSpeech(el, getTextFn, opts) {
     if (!el) return;
-    el.addEventListener('click', function () {
+    const ignoreWhileSpeaking = !!(opts && opts.ignoreWhileSpeaking);
+    const role = (opts && opts.role) || 'prompt';
+    const trigger = function () {
+      if (ignoreWhileSpeaking && isSpeechActive()) return;
       const txt = getTextFn();
-      if (txt) speakMixedText(txt);
-    });
+      if (txt) speakMixedText(txt, role);
+    };
+    el.addEventListener('click', trigger);
     el.addEventListener('keydown', function (e) {
       if (e.key === 'Enter' || e.key === ' ') {
         e.preventDefault();
-        const txt = getTextFn();
-        if (txt) speakMixedText(txt);
+        trigger();
       }
     });
   }
@@ -954,7 +992,7 @@
     function speakPromptNow() {
       if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
       const txt = getPromptSpeechText();
-      if (txt) speakMixedText(txt);
+      if (txt) speakMixedText(txt, 'prompt');
     }
 
     function cleanup() {
@@ -989,7 +1027,7 @@
     bindTouchableSpeech(cardEl, function () {
       if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
       return getPromptSpeechText();
-    });
+    }, { ignoreWhileSpeaking: true, role: 'prompt' });
 
     const hintBtn = document.getElementById('mwq-hint-btn');
     const hintBox = document.getElementById('mwq-hint-box');
@@ -1007,12 +1045,12 @@
           global.MathBank.sound.playHint();
         }
         if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
-        speakMixedText(curHint);
+        speakMixedText(curHint, 'hint');
       });
       bindTouchableSpeech(hintBox, function () {
         if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
         return currentHintText;
-      });
+      }, { ignoreWhileSpeaking: true, role: 'hint' });
     }
 
     function closeModal() {
@@ -1110,9 +1148,7 @@
         });
         submitBtn.disabled = false;
         if (global.MathBank && global.MathBank.sound) global.MathBank.sound.playTap();
-        if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
-        const speechTxt = formatChoiceSpeechText(selectedChoice, modeInfo.mode);
-        if (speechTxt) speakMixedText(speechTxt);
+        speakChoiceIfAllowed(selectedChoice, modeInfo.mode, autoReadTimer);
       });
       submitBtn.addEventListener('click', function () {
         if (locked || choicesLocked || !selectedChoice) return;
@@ -1642,7 +1678,7 @@
           autoReadTimer = setTimeout(function () {
             autoReadTimer = null;
             const txt = getPromptSpeechText();
-            if (txt) speakMixedText(txt);
+            if (txt) speakMixedText(txt, 'prompt');
           }, 120);
         }
 
@@ -1654,7 +1690,7 @@
         bindTouchableSpeech(document.getElementById('uq-card'), function () {
           if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
           return getPromptSpeechText();
-        });
+        }, { ignoreWhileSpeaking: true, role: 'prompt' });
 
         const hintBtn = document.getElementById('uq-hint-btn');
         const hintBox = document.getElementById('uq-hint-box');
@@ -1672,12 +1708,12 @@
             if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
             const cleanHint = String(cur || '').replace(/^\s*(?:💡\s*)?(?:힌트(?:예요)?\s*[.:：\-]?\s*)/, '').trim() || String(cur || '').trim();
             currentHintText = cleanHint;
-            speakMixedText(cleanHint);
+            speakMixedText(cleanHint, 'hint');
           });
           bindTouchableSpeech(hintBox, function () {
             if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
             return currentHintText;
-          });
+          }, { ignoreWhileSpeaking: true, role: 'hint' });
         }
 
         const fbEl = document.getElementById('uq-fb');
@@ -1687,7 +1723,7 @@
         bindTouchableSpeech(expEl, function () {
           if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
           return expSpeechText;
-        });
+        }, { ignoreWhileSpeaking: true, role: 'explanation' });
 
         function submitVal(val) {
           const isEmptyVal = Array.isArray(val)
@@ -1786,9 +1822,7 @@
             });
             sb.disabled = false;
             if (MB.sound) MB.sound.playTap();
-            if (autoReadTimer) { clearTimeout(autoReadTimer); autoReadTimer = null; }
-            const speechTxt = formatChoiceSpeechText(selectedVal, modeInfo.mode);
-            if (speechTxt) speakMixedText(speechTxt);
+            speakChoiceIfAllowed(selectedVal, modeInfo.mode, autoReadTimer);
           });
           sb.addEventListener('click', function () {
             if (answered || choicesLocked || !selectedVal) return;

@@ -444,6 +444,16 @@
       if (!autoReadEnabled) stopSpeech();
     }
 
+    let activeSpeechRole = '';
+
+    function isSpeechActive() {
+      return !!(MathBank.speech && typeof MathBank.speech.isSpeaking === 'function' && MathBank.speech.isSpeaking());
+    }
+
+    function isPromptSpeaking() {
+      return (activeSpeechRole === 'prompt' && isSpeechActive()) || !!autoReadTimer;
+    }
+
     function clearAutoReadTimer() {
       if (autoReadTimer) {
         clearTimeout(autoReadTimer);
@@ -453,26 +463,31 @@
 
     function stopSpeech() {
       clearAutoReadTimer();
+      activeSpeechRole = '';
       try { if (MathBank.speech && MathBank.speech.stop) MathBank.speech.stop(); } catch (_) {}
     }
 
-    function speakText(text) {
+    function speakText(text, role) {
       clearAutoReadTimer();
       if (!text || !MathBank.speech || typeof MathBank.speech.speak !== 'function') return;
+      activeSpeechRole = role || 'prompt';
       MathBank.speech.speak(text, true);
     }
 
-    function bindTouchableSpeech(el, getTextFn) {
+    function bindTouchableSpeech(el, getTextFn, opts) {
       if (!el) return;
-      el.addEventListener('click', function () {
+      const ignoreWhileSpeaking = !!(opts && opts.ignoreWhileSpeaking);
+      const role = (opts && opts.role) || 'prompt';
+      const trigger = function () {
+        if (ignoreWhileSpeaking && isSpeechActive()) return;
         const txt = getTextFn();
-        if (txt) speakText(txt);
-      });
+        if (txt) speakText(txt, role);
+      };
+      el.addEventListener('click', trigger);
       el.addEventListener('keydown', function (e) {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
-          const txt = getTextFn();
-          if (txt) speakText(txt);
+          trigger();
         }
       });
     }
@@ -1167,7 +1182,7 @@
         speakText(getPromptSpeechText());
       });
 
-      bindTouchableSpeech(cardEl, getPromptSpeechText);
+      bindTouchableSpeech(cardEl, getPromptSpeechText, { ignoreWhileSpeaking: true, role: 'prompt' });
 
       if (autoReadEnabled && !optSilent) {
         const isSoundMuted = MathBank.sound && typeof MathBank.sound.isMuted === 'function' && MathBank.sound.isMuted();
@@ -1175,7 +1190,7 @@
           autoReadTimer = setTimeout(function () {
             autoReadTimer = null;
             const txt = getPromptSpeechText();
-            if (txt) speakText(txt);
+            if (txt) speakText(txt, 'prompt');
           }, 120);
         }
       }
@@ -1204,9 +1219,9 @@
           hintBox.style.display = 'block';
           hintBox.textContent = '힌트 ' + hintIdx + ': ' + h;
           if (MathBank.sound && MathBank.sound.playHint) MathBank.sound.playHint();
-          speakText(h);
+          speakText(h, 'hint');
         });
-        bindTouchableSpeech(hintBox, function () { return currentHintText; });
+        bindTouchableSpeech(hintBox, function () { return currentHintText; }, { ignoreWhileSpeaking: true, role: 'hint' });
       }
 
       let resetInputForRetry = function () {};
@@ -1374,12 +1389,14 @@
           });
           submitBtn.disabled = false;
           if (MathBank.sound && MathBank.sound.playTap) MathBank.sound.playTap();
-          if (MathBank.speech && typeof MathBank.speech.speakChoice === 'function') {
-            MathBank.speech.speakChoice(selectedVal, { respectSoundMute: true });
+          if (!isPromptSpeaking() && MathBank.speech && typeof MathBank.speech.speakChoice === 'function') {
+            if (MathBank.speech.speakChoice(selectedVal, { respectSoundMute: true })) {
+              activeSpeechRole = 'choice';
+            }
           }
         });
         submitBtn.addEventListener('click', function () {
-          if (MathBank.speech && typeof MathBank.speech.stop === 'function') MathBank.speech.stop();
+          stopSpeech();
           gradeSubmission(selectedVal);
         });
         onKeyDownRef = function (e) {
