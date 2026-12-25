@@ -93,7 +93,8 @@
         hatchedAt: 0,
         hatchedPokemonId: 0,
         hatchedBaseIds: [],
-        pendingFinalBaseId: 0
+        pendingFinalBaseId: 0,
+        targetBaseId: 0
       },
       pets: {}
     };
@@ -136,16 +137,22 @@
     if (raw.egg && typeof raw.egg === 'object') {
       const rawPending = Math.max(0, Math.floor(Number(raw.egg.pendingFinalBaseId) || 0));
       const validPending = PET_CARE_BALANCE.CURATED_EGG_CHAINS[rawPending] ? rawPending : 0;
+      const hatchedIds = sanitizeHatchedBaseIds(raw.egg.hatchedBaseIds);
+      const rawTarget = Math.max(0, Math.floor(Number(raw.egg.targetBaseId) || 0));
+      const isEggActive = raw.egg.active !== false;
+      const validTarget = (isEggActive && PET_CARE_BALANCE.CURATED_EGG_POOL.indexOf(rawTarget) >= 0 && hatchedIds.indexOf(rawTarget) < 0)
+        ? rawTarget : 0;
       base.egg = {
-        active: raw.egg.active !== false,
+        active: isEggActive,
         warmth: Math.max(0, Math.min(PET_CARE_BALANCE.EGG_GOAL_POINTS, Math.floor(Number(raw.egg.warmth) || 0))),
         dailyWarmth: Math.max(0, Math.min(PET_CARE_BALANCE.EGG_DAILY_WARM_CAP, Math.floor(Number(raw.egg.dailyWarmth) || 0))),
         daysTended: Math.max(0, Math.floor(Number(raw.egg.daysTended) || 0)),
         lastDayStr: raw.egg.lastDayStr ? String(raw.egg.lastDayStr) : '',
         hatchedAt: Math.max(0, Math.floor(Number(raw.egg.hatchedAt) || 0)),
         hatchedPokemonId: Math.max(0, Math.floor(Number(raw.egg.hatchedPokemonId) || 0)),
-        hatchedBaseIds: sanitizeHatchedBaseIds(raw.egg.hatchedBaseIds),
-        pendingFinalBaseId: validPending
+        hatchedBaseIds: hatchedIds,
+        pendingFinalBaseId: validPending,
+        targetBaseId: validTarget
       };
       if (!base.egg.active &&
           PET_CARE_BALANCE.CURATED_EGG_POOL.indexOf(base.egg.hatchedPokemonId) >= 0 &&
@@ -161,6 +168,7 @@
         base.egg.hatchedAt = 0;
         base.egg.hatchedPokemonId = 0;
         base.egg.pendingFinalBaseId = 0;
+        base.egg.targetBaseId = 0;
       }
     }
     if (raw.pets && typeof raw.pets === 'object') {

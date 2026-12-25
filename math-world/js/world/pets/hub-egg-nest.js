@@ -10,35 +10,120 @@ const WorldApp = (window.WorldApp = window.WorldApp || {});
 
 export const HUB_EGG_NEST_POS = { x: 3.9, z: 3.6 };
 
-export function createEggShellTexture(crackStage) {
+const VALID_EGG_THEMES = { fire: 1, water: 1, grass: 1, fighting: 1, ghost: 1, normal: 1 };
+function normalizeEggTheme(key) {
+  return (typeof key === 'string' && VALID_EGG_THEMES[key]) ? key : 'normal';
+}
+
+const EGG_SHELL_GRADIENTS = {
+  fire: ['#FFF7ED', '#FDBA74', '#EA580C'],
+  water: ['#F0F9FF', '#7DD3FC', '#0284C7'],
+  grass: ['#F7FEE7', '#BEF264', '#4D7C0F'],
+  fighting: ['#E0E7FF', '#4338CA', '#1E1B4B'],
+  ghost: ['#F5F3FF', '#A78BFA', '#4C1D95'],
+  normal: ['#FFFBEB', '#FEF3C7', '#FDE68A']
+};
+
+function drawEggMotifs(ctx, themeKey) {
+  if (themeKey === 'fire') {
+    const flames = [[56, 152, 0.9], [128, 134, 1.15], [202, 162, 0.85]];
+    for (const [fx, fy, sc] of flames) {
+      ctx.save(); ctx.translate(fx, fy); ctx.scale(sc, sc);
+      ctx.fillStyle = 'rgba(220, 38, 38, 0.72)';
+      ctx.beginPath(); ctx.moveTo(0, -34); ctx.quadraticCurveTo(22, -6, 16, 18);
+      ctx.quadraticCurveTo(0, 30, -16, 18); ctx.quadraticCurveTo(-22, -6, 0, -34); ctx.fill();
+      ctx.fillStyle = 'rgba(254, 240, 138, 0.85)';
+      ctx.beginPath(); ctx.moveTo(0, -14); ctx.quadraticCurveTo(10, 2, 7, 15);
+      ctx.quadraticCurveTo(0, 22, -7, 15); ctx.quadraticCurveTo(-10, 2, 0, -14); ctx.fill();
+      ctx.restore();
+    }
+  } else if (themeKey === 'water') {
+    const drops = [[54, 108, 0.85], [134, 132, 1.15], [204, 102, 0.8], [94, 186, 0.9], [178, 182, 0.95]];
+    for (const [dx, dy, sc] of drops) {
+      ctx.save(); ctx.translate(dx, dy); ctx.scale(sc, sc);
+      ctx.fillStyle = 'rgba(3, 105, 161, 0.58)';
+      ctx.beginPath(); ctx.moveTo(0, -24); ctx.bezierCurveTo(16, -2, 18, 18, 0, 20);
+      ctx.bezierCurveTo(-18, 18, -16, -2, 0, -24); ctx.fill();
+      ctx.fillStyle = 'rgba(224, 242, 254, 0.78)';
+      ctx.beginPath(); ctx.ellipse(-5, 3, 3.5, 6.5, -0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  } else if (themeKey === 'grass') {
+    const leaves = [[58, 114, -0.45, 0.9], [132, 128, 0.35, 1.1], [198, 106, 0.55, 0.85], [96, 186, -0.3, 0.95], [176, 184, 0.4, 0.9]];
+    for (const [lx, ly, rot, sc] of leaves) {
+      ctx.save(); ctx.translate(lx, ly); ctx.rotate(rot); ctx.scale(sc, sc);
+      ctx.fillStyle = 'rgba(22, 163, 74, 0.68)';
+      ctx.beginPath(); ctx.moveTo(0, -26); ctx.quadraticCurveTo(22, -4, 0, 24);
+      ctx.quadraticCurveTo(-22, -4, 0, -26); ctx.fill();
+      ctx.strokeStyle = 'rgba(236, 252, 203, 0.82)'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.moveTo(0, -18); ctx.lineTo(0, 18); ctx.stroke();
+      ctx.restore();
+    }
+  } else if (themeKey === 'fighting') {
+    const bolts = [[66, 94, 0.9], [132, 106, 1.15], [196, 90, 0.85]];
+    for (const [bx, by, sc] of bolts) {
+      ctx.save(); ctx.translate(bx, by); ctx.scale(sc, sc);
+      ctx.fillStyle = 'rgba(56, 189, 248, 0.82)';
+      ctx.beginPath(); ctx.moveTo(4, -28); ctx.lineTo(-14, 4); ctx.lineTo(-1, 4);
+      ctx.lineTo(-8, 30); ctx.lineTo(15, -4); ctx.lineTo(2, -4); ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = 'rgba(224, 242, 254, 0.78)'; ctx.lineWidth = 1.8; ctx.stroke();
+      ctx.restore();
+    }
+    ctx.strokeStyle = 'rgba(125, 211, 252, 0.48)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.ellipse(128, 186, 86, 16, 0, 0, Math.PI * 2); ctx.stroke();
+  } else if (themeKey === 'ghost') {
+    ctx.save(); ctx.translate(128, 128);
+    ctx.fillStyle = 'rgba(253, 224, 71, 0.9)';
+    ctx.beginPath(); ctx.arc(0, 0, 30, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#7C3AED';
+    ctx.beginPath(); ctx.arc(12, -8, 25, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+    const stars = [[56, 92, 10], [196, 102, 11], [72, 182, 9], [188, 178, 10], [126, 72, 7]];
+    ctx.fillStyle = 'rgba(254, 249, 195, 0.92)';
+    for (const [sx, sy, r] of stars) {
+      ctx.beginPath();
+      for (let i = 0; i < 8; i++) {
+        const rad = i % 2 === 0 ? r : r * 0.4;
+        const a = (i * Math.PI) / 4;
+        if (i === 0) ctx.moveTo(sx + Math.cos(a) * rad, sy + Math.sin(a) * rad);
+        else ctx.lineTo(sx + Math.cos(a) * rad, sy + Math.sin(a) * rad);
+      }
+      ctx.closePath(); ctx.fill();
+    }
+  } else {
+    const hearts = [[56, 102, 0.95, 'rgba(249, 168, 212, 0.72)'], [134, 124, 1.15, 'rgba(253, 186, 116, 0.62)'],
+      [202, 100, 0.9, 'rgba(147, 197, 253, 0.72)'], [88, 182, 0.95, 'rgba(167, 243, 208, 0.75)'], [182, 180, 0.9, 'rgba(216, 180, 254, 0.72)']];
+    for (const [hx, hy, sc, col] of hearts) {
+      ctx.save(); ctx.translate(hx, hy); ctx.scale(sc, sc);
+      ctx.fillStyle = col;
+      ctx.beginPath(); ctx.moveTo(0, 14);
+      ctx.bezierCurveTo(-22, 0, -22, -20, 0, -8);
+      ctx.bezierCurveTo(22, -20, 22, 0, 0, 14); ctx.fill();
+      ctx.restore();
+    }
+  }
+}
+
+export function createEggShellTexture(crackStage, themeKey = 'normal') {
+  const tKey = normalizeEggTheme(themeKey);
   const cvs = document.createElement('canvas');
   cvs.width = 256;
   cvs.height = 256;
   const ctx = cvs.getContext('2d');
 
+  const cols = EGG_SHELL_GRADIENTS[tKey];
   const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0, '#FFFBEB');
-  grad.addColorStop(0.55, '#FEF3C7');
-  grad.addColorStop(1, '#FDE68A');
+  grad.addColorStop(0, cols[0]);
+  grad.addColorStop(0.55, cols[1]);
+  grad.addColorStop(1, cols[2]);
   ctx.fillStyle = grad;
   ctx.fillRect(0, 0, 256, 256);
 
-  const spots = [
-    { x: 46, y: 84, rx: 18, ry: 22, c: 'rgba(110, 231, 183, 0.65)' },
-    { x: 132, y: 120, rx: 22, ry: 18, c: 'rgba(251, 191, 36, 0.45)' },
-    { x: 205, y: 92, rx: 16, ry: 20, c: 'rgba(147, 197, 253, 0.6)' },
-    { x: 84, y: 176, rx: 20, ry: 16, c: 'rgba(249, 168, 212, 0.55)' },
-    { x: 186, y: 178, rx: 17, ry: 21, c: 'rgba(110, 231, 183, 0.6)' }
-  ];
-  for (const s of spots) {
-    ctx.beginPath();
-    ctx.ellipse(s.x, s.y, s.rx, s.ry, 0.25, 0, Math.PI * 2);
-    ctx.fillStyle = s.c;
-    ctx.fill();
-  }
+  drawEggMotifs(ctx, tKey);
 
   if (crackStage >= 1) {
-    ctx.strokeStyle = crackStage >= 2 ? '#78350F' : '#92400E';
+    const darkShell = tKey === 'fighting' || tKey === 'ghost';
+    ctx.strokeStyle = darkShell ? '#E0E7FF' : (crackStage >= 2 ? '#78350F' : '#92400E');
     ctx.lineWidth = crackStage >= 2 ? 6 : 3.5;
     ctx.lineCap = 'round';
     ctx.lineJoin = 'round';
@@ -68,7 +153,7 @@ export function createEggShellTexture(crackStage) {
     ctx.lineTo(124, 166);
     ctx.stroke();
 
-    ctx.strokeStyle = '#78350F';
+    ctx.strokeStyle = (tKey === 'fighting' || tKey === 'ghost') ? '#E0E7FF' : '#78350F';
     ctx.lineWidth = 5;
     ctx.beginPath();
     ctx.moveTo(188, 96);
@@ -98,6 +183,8 @@ export class HubEggNest {
 
     this.eggActive = true;
     this.crackStage = 0;
+    this.eggTheme = 'normal';
+    this.totalEggPoolCount = 10;
     this.canHatch = false;
     this.pendingFinalChain = null;
     this.allCuratedEggsHatched = false;
@@ -224,22 +311,27 @@ export class HubEggNest {
     this.group.add(this.eggLabelNormal, this.eggLabelReady, this.eggTrophyGroup);
   }
 
-  _getEggTexture(stage) {
-    const key = stage >= 2 ? 2 : (stage >= 1 ? 1 : 0);
-    if (!this._eggTexCache.has(key)) {
-      this._eggTexCache.set(key, createEggShellTexture(key));
+  _getEggTexture(stage, themeKey) {
+    const stageKey = stage >= 2 ? 2 : (stage >= 1 ? 1 : 0);
+    const tKey = normalizeEggTheme(themeKey != null ? themeKey : this.eggTheme);
+    const cacheKey = `${tKey}_${stageKey}`;
+    if (!this._eggTexCache.has(cacheKey)) {
+      this._eggTexCache.set(cacheKey, createEggShellTexture(stageKey, tKey));
     }
-    return this._eggTexCache.get(key);
+    return this._eggTexCache.get(cacheKey);
   }
 
-  syncFromState(st) {
+  syncFromState(st, themeKey) {
     if (st) {
       this.eggActive = !!(st.egg && st.egg.active);
       this.crackStage = Number(st.crackStage) || 0;
       this.canHatch = !!st.canHatch;
       this.pendingFinalChain = st.pendingFinalChain || null;
       this.allCuratedEggsHatched = !!st.allCuratedEggsHatched;
+      if (Number(st.totalEggPoolCount) > 0) this.totalEggPoolCount = Math.floor(Number(st.totalEggPoolCount));
+      if (st.eggTheme) this.eggTheme = normalizeEggTheme(st.eggTheme);
     }
+    if (typeof themeKey === 'string' && themeKey) this.eggTheme = normalizeEggTheme(themeKey);
     this._applyEggVisuals();
   }
 
@@ -252,7 +344,7 @@ export class HubEggNest {
 
     if (this.eggActive) {
       if (this.eggLabelEmpty) this.eggLabelEmpty.visible = false;
-      const tex = this._getEggTexture(this.crackStage);
+      const tex = this._getEggTexture(this.crackStage, this.eggTheme);
       if (this.eggMat.map !== tex) {
         this.eggMat.map = tex;
         this.eggMat.needsUpdate = true;
@@ -262,7 +354,8 @@ export class HubEggNest {
 
     let emptyText = '';
     if (this.allCuratedEggsHatched) {
-      emptyText = '🏆 특별 3D 알 5/5 완료!';
+      const total = this.totalEggPoolCount || 10;
+      emptyText = `🏆 특별 3D 알 ${total}/${total} 완료!`;
     } else if (this.pendingFinalChain) {
       if (this.pendingFinalChain.isStandalone) {
         emptyText = '🥚 메타몽 단짝 Lv.2 시 새 알!';

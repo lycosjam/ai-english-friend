@@ -1,8 +1,8 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
 > **최종 동기화 기준:** 2026-12-25
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v116`
-> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261225f` (허브 펫 3D 모듈 분리)
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v117`
+> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261225g` (밸런스·알 10종·속성 껍질 확장)
 
 ---
 
@@ -37,7 +37,7 @@
 | 경로 | 역할 |
 | :--- | :--- |
 | `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 스크립트 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v116'`) |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v117'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
 | `.ai-rules.md` | AI 작업 시 필수 준수 규칙 |
 | `.antigravityignore` | 대용량 데이터·벤더·보호 폴더 제외 규칙 |

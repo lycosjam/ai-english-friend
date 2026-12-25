@@ -21,8 +21,8 @@
     GOLD_BERRY_HUNGER: 30,
     GOLD_BERRY_AFFECTION: 15,
     DAILY_FEED_AFFECTION_CAP: 45,
-    PET_AFFECTION: 5,
-    DAILY_PET_LIMIT: 3,
+    PET_AFFECTION: 2,
+    DAILY_PET_LIMIT: 10,
     POOP_AFFECTION: 5,
     FEED_POOP_AFFECTION: 1,
     POOP_CASH_REWARD: 5,
@@ -40,13 +40,18 @@
     TREASURE_MIN_AFFECTION_RATIO: 0.7,
     TREASURE_CASH_REWARD: 10,
     TREASURE_AFFECTION: 3,
-    CURATED_EGG_POOL: [656, 4, 447, 813, 132],
+    CURATED_EGG_POOL: [656, 4, 447, 813, 132, 1, 7, 92, 133, 446],
     CURATED_EGG_CHAINS: {
-      656: { baseId: 656, chainIds: [656, 657, 658], finalId: 658, isStandalone: false },
-      4: { baseId: 4, chainIds: [4, 5, 6], finalId: 6, isStandalone: false },
-      447: { baseId: 447, chainIds: [447, 448], finalId: 448, isStandalone: false },
-      813: { baseId: 813, chainIds: [813, 814, 815], finalId: 815, isStandalone: false },
-      132: { baseId: 132, chainIds: [132], finalId: 132, isStandalone: true }
+      656: { baseId: 656, chainIds: [656, 657, 658], finalId: 658, isStandalone: false, eggTheme: 'water' },
+      4: { baseId: 4, chainIds: [4, 5, 6], finalId: 6, isStandalone: false, eggTheme: 'fire' },
+      447: { baseId: 447, chainIds: [447, 448], finalId: 448, isStandalone: false, eggTheme: 'fighting' },
+      813: { baseId: 813, chainIds: [813, 814, 815], finalId: 815, isStandalone: false, eggTheme: 'fire' },
+      132: { baseId: 132, chainIds: [132], finalId: 132, isStandalone: true, eggTheme: 'normal' },
+      1: { baseId: 1, chainIds: [1, 2, 3], finalId: 3, isStandalone: false, eggTheme: 'grass' },
+      7: { baseId: 7, chainIds: [7, 8, 9], finalId: 9, isStandalone: false, eggTheme: 'water' },
+      92: { baseId: 92, chainIds: [92, 93, 94], finalId: 94, isStandalone: false, eggTheme: 'ghost' },
+      133: { baseId: 133, chainIds: [133, 134], finalId: 134, isStandalone: false, eggTheme: 'normal' },
+      446: { baseId: 446, chainIds: [446, 143], finalId: 143, isStandalone: false, eggTheme: 'normal' }
     }
   };
 

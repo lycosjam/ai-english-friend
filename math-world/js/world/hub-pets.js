@@ -5,7 +5,7 @@
    ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { disposeObject3D } from './three-utils.js?v=20261207l';
-import { HUB_EGG_NEST_POS, HubEggNest } from './pets/hub-egg-nest.js?v=20261225f';
+import { HUB_EGG_NEST_POS, HubEggNest } from './pets/hub-egg-nest.js?v=20261225g';
 import { HubProps } from './pets/hub-props.js?v=20261225f';
 import { HubPartnerVisual } from './pets/hub-partner-visual.js?v=20261225f';
 
@@ -91,7 +91,8 @@ export class HubPetsController {
       this.visual.ensurePartnerLoaded(this.partnerId, this.currentScale || this.targetScale || 0.85);
     }
     this._syncCareHitbox();
-    this.eggNest.syncFromState(st);
+    this.eggTheme = (st && st.eggTheme) ? st.eggTheme : 'normal';
+    this.eggNest.syncFromState(st, this.eggTheme);
     this._updateBubbleVisual();
   }
 
