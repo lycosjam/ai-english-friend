@@ -20,7 +20,9 @@
   ];
 
   let activeTab = 'builder';
-  let loadingGrade = false;
+  const loadingGrades = {};
+  const settledGrades = {};
+  const gradeErrors = {};
   let toastTimer = null;
 
   /* ---------- 스마트폰 뒤로가기 스와이프 / 뒤로가기 버튼 히스토리 관리 ---------- */
@@ -155,22 +157,48 @@
 
   UI.navigateTo = navigateTo;
 
-  function ensureActiveGradeLoaded() {
-    const child = MathBank.state.getActiveChild();
-    const g = Number((child && child.grade) || 1);
-    if (!MathBank.gradeLoader || MathBank.gradeLoader.isLoaded(g)) {
+  function ensureGradeLoaded(targetGrade, forceRetry) {
+    const g = Number(targetGrade || 1);
+    if (!MathBank.gradeLoader) {
+      settledGrades[g] = true;
       return Promise.resolve();
     }
-    loadingGrade = true;
-    renderApp();
-    return MathBank.gradeLoader.ensureGrade(g)
+    if (MathBank.gradeLoader.isLoaded(g)) {
+      settledGrades[g] = true;
+      delete gradeErrors[g];
+      delete loadingGrades[g];
+      return Promise.resolve();
+    }
+    if (settledGrades[g] && !forceRetry) {
+      return Promise.resolve();
+    }
+    if (loadingGrades[g]) {
+      return loadingGrades[g];
+    }
+    delete gradeErrors[g];
+    const p = MathBank.gradeLoader.ensureGrade(g)
+      .then(function () {
+        settledGrades[g] = true;
+        delete gradeErrors[g];
+      })
       .catch(function (err) {
         console.warn('학년 데이터 로드 오류:', err);
+        gradeErrors[g] = (err && err.message) || '네트워크 지연으로 문제은행을 불러오지 못했습니다.';
       })
       .finally(function () {
-        loadingGrade = false;
+        delete loadingGrades[g];
         renderApp();
       });
+    loadingGrades[g] = p;
+    renderApp();
+    return p;
+  }
+
+  function ensureActiveGradeLoaded(forceRetry) {
+    if (!MathBank.state) return Promise.resolve();
+    const child = MathBank.state.getActiveChild();
+    const g = Number((child && child.grade) || 1);
+    return ensureGradeLoaded(g, forceRetry);
   }
 
   function renderApp() {
@@ -179,9 +207,16 @@
 
     const children = MathBank.state.getChildren();
     const child = MathBank.state.getActiveChild();
+    const curGrade = Number((child && child.grade) || 1);
     const pendingSheets = MathBank.state.getSheetsForChild(child.id).filter(function (s) { return !s.gradedAt; }).length;
     const fctx = (MathBank.cloud && MathBank.cloud.getFamilyContext) ? MathBank.cloud.getFamilyContext() : { signedIn: false, familyId: 'local_guest' };
     const isCloud = !!(fctx.signedIn && fctx.familyId && fctx.familyId !== 'local_guest');
+
+    const isGradeReady = !MathBank.gradeLoader || MathBank.gradeLoader.isLoaded(curGrade) || !!settledGrades[curGrade];
+    if (!isGradeReady && !loadingGrades[curGrade] && !gradeErrors[curGrade]) {
+      ensureGradeLoaded(curGrade, false);
+      return;
+    }
 
     const childPillsHTML = children.map(function (c) {
       const on = c.id === child.id;
@@ -240,7 +275,7 @@
     root.querySelectorAll('[data-switch-child]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         MathBank.state.setActiveChild(btn.getAttribute('data-switch-child'));
-        ensureActiveGradeLoaded();
+        ensureActiveGradeLoaded(false);
       });
     });
 
@@ -265,8 +300,25 @@
     });
 
     const mount = document.getElementById('mb-tab-mount');
-    if (loadingGrade) {
-      mount.innerHTML = '<div class="mb-card mb-empty-box"><div class="eb-ico">⏳</div>초등 ' + child.grade + '학년 문제은행을 불러오는 중입니다...</div>';
+    const tabNeedsGradeBank = (activeTab === 'builder' || activeTab === 'inapp' || activeTab === 'admin');
+    if (tabNeedsGradeBank && loadingGrades[curGrade]) {
+      mount.innerHTML = '<div class="mb-card mb-empty-box"><div class="eb-ico">⏳</div>초등 ' + curGrade + '학년 문제은행을 불러오는 중입니다...</div>';
+      return;
+    }
+    if (tabNeedsGradeBank && gradeErrors[curGrade] && !isGradeReady) {
+      mount.innerHTML =
+        '<div class="mb-card mb-empty-box" style="display:flex;flex-direction:column;align-items:center;gap:10px;">' +
+          '<div class="eb-ico">⚠️</div>' +
+          '<div>초등 ' + curGrade + '학년 문제은행 로드에 실패했습니다.</div>' +
+          '<div style="font-size:12px;color:var(--ink-500);font-weight:500;">' + esc(gradeErrors[curGrade]) + '</div>' +
+          '<button type="button" class="mb-btn-primary" id="btn-retry-grade-load" style="margin-top:4px;">🔄 다시 불러오기</button>' +
+        '</div>';
+      const retryBtn = document.getElementById('btn-retry-grade-load');
+      if (retryBtn) {
+        retryBtn.addEventListener('click', function () {
+          ensureGradeLoaded(curGrade, true);
+        });
+      }
       return;
     }
 
@@ -308,7 +360,7 @@
         renderApp();
       });
     }
-    ensureActiveGradeLoaded().then(renderApp);
+    ensureActiveGradeLoaded(false).then(renderApp);
   }
 
   if (typeof document !== 'undefined') {

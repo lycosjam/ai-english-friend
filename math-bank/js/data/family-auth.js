@@ -61,11 +61,17 @@ async function initFirebase() {
         joinCode: '',
         joinCodeExpiresAt: null
       };
-      if (MathBank.state) MathBank.state.switchFamily('local_guest');
+      if (MathBank.state && (!MathBank.state.getFamilyId || MathBank.state.getFamilyId() !== 'local_guest')) {
+        MathBank.state.switchFamily('local_guest');
+      }
       emitAuth();
       return;
     }
-    await resolveUserFamily(user);
+    try {
+      await resolveUserFamily(user);
+    } catch (err) {
+      console.warn('가족 동기화 초기화 오류 (로컬 캐시 유지):', err);
+    }
     emitAuth();
   });
 

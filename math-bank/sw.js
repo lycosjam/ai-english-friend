@@ -1,4 +1,5 @@
-const CACHE_NAME = 'math-bank-hub-v103';
+const CACHE_NAME = 'math-bank-hub-v104';
+const FETCH_TIMEOUT_MS = 6000;
 const APP_SHELL = [
   './',
   './index.html',
@@ -8,6 +9,39 @@ const APP_SHELL = [
   './vendor/perfect-freehand.js',
   './js/core/scratchpad.js'
 ];
+
+function fetchWithTimeout(req, timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const timer = setTimeout(() => {
+      if (settled) return;
+      settled = true;
+      reject(new Error('SW fetch timeout'));
+    }, timeoutMs);
+
+    fetch(req).then((res) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      resolve(res);
+    }).catch((err) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      reject(err);
+    });
+  });
+}
+
+function fetchAndCache(req) {
+  return fetchWithTimeout(req, FETCH_TIMEOUT_MS).then((res) => {
+    if (res && res.ok) {
+      const copy = res.clone();
+      caches.open(CACHE_NAME).then((c) => c.put(req, copy)).catch(() => {});
+    }
+    return res;
+  });
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -35,16 +69,31 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  event.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res && res.ok) {
-          const copy = res.clone();
-          caches.open(CACHE_NAME).then((c) => c.put(req, copy));
-        }
-        return res;
+  const isVersionedAsset =
+    req.mode !== 'navigate' &&
+    url.searchParams.has('v') &&
+    !url.searchParams.has('_retry') &&
+    !url.pathname.endsWith('/manifest.json');
+
+  // ?v= 쿼리가 붙은 정적 JS/CSS 에셋은 캐시 우선 제공 (수십 개 학년 스크립트 즉시 응답)
+  if (isVersionedAsset) {
+    event.respondWith(
+      caches.match(req).then((hit) => {
+        if (hit) return hit;
+        return fetchAndCache(req).catch(() =>
+          caches.match(req, { ignoreSearch: true }).then((fallback) =>
+            fallback || new Response('', { status: 503, statusText: 'Offline' })
+          )
+        );
       })
-      .catch(() => caches.match(req).then((hit) => {
+    );
+    return;
+  }
+
+  // HTML 문서 및 manifest.json 등은 타임아웃이 있는 네트워크 우선 + 캐시 폴백
+  event.respondWith(
+    fetchAndCache(req).catch(() =>
+      caches.match(req).then((hit) => {
         if (hit) return hit;
         if (req.mode === 'navigate') {
           return caches.match('./index.html').then((fallback) =>
@@ -52,6 +101,7 @@ self.addEventListener('fetch', (event) => {
           );
         }
         return new Response('', { status: 503, statusText: 'Offline' });
-      }))
+      })
+    )
   );
 });

@@ -43,19 +43,85 @@
   const loadedGrades = {};
   const gradePromises = {};
 
-  function resolveUrl(relPath) {
+  const MANIFEST_TIMEOUT_MS = 8000;
+  const SCRIPT_TIMEOUT_MS = 12000;
+
+  function normalizeScriptKey(src) {
+    try {
+      const u = new URL(src, global.location ? global.location.href : 'http://localhost/');
+      return u.origin + u.pathname;
+    } catch (_) {
+      return String(src || '').split('?')[0];
+    }
+  }
+
+  function scanExistingDomScripts() {
+    try {
+      if (typeof document === 'undefined') return;
+      const list = document.getElementsByTagName('script');
+      for (let i = 0; i < list.length; i++) {
+        const s = list[i];
+        if (s && s.src && !s.getAttribute('data-mb-pending')) {
+          loadedScripts[normalizeScriptKey(s.src)] = true;
+        }
+      }
+    } catch (_) {}
+  }
+
+  scanExistingDomScripts();
+
+  function resolveUrl(relPath, extraQuery) {
     const clean = String(relPath || '').replace(/^\/+/, '');
     const base = detectedBaseUrl.endsWith('/') ? detectedBaseUrl : (detectedBaseUrl + '/');
-    return base + clean + (detectedCacheVer || '');
+    let url = base + clean + (detectedCacheVer || '');
+    if (extraQuery) {
+      url += (url.indexOf('?') === -1 ? '?' : '&') + extraQuery;
+    }
+    return url;
+  }
+
+  function fetchJsonWithTimeout(url, timeoutMs) {
+    return new Promise(function (resolve, reject) {
+      let settled = false;
+      const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      const timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        if (ctrl) {
+          try { ctrl.abort(); } catch (_) {}
+        }
+        reject(new Error('manifest.json 응답 시간 초과'));
+      }, timeoutMs);
+
+      const opts = { cache: 'no-cache' };
+      if (ctrl) opts.signal = ctrl.signal;
+
+      fetch(url, opts)
+        .then(function (res) {
+          if (!res.ok) throw new Error('manifest.json 로드 실패: HTTP ' + res.status);
+          return res.json();
+        })
+        .then(function (json) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          resolve(json);
+        })
+        .catch(function (err) {
+          if (settled) return;
+          settled = true;
+          clearTimeout(timer);
+          reject(err);
+        });
+    });
   }
 
   function loadManifest() {
     if (manifestCache) return Promise.resolve(manifestCache);
     if (manifestPromise) return manifestPromise;
-    manifestPromise = fetch(resolveUrl('grades/manifest.json'), { cache: 'no-cache' })
-      .then(function (res) {
-        if (!res.ok) throw new Error('manifest.json 로드 실패: HTTP ' + res.status);
-        return res.json();
+    manifestPromise = fetchJsonWithTimeout(resolveUrl('grades/manifest.json'), MANIFEST_TIMEOUT_MS)
+      .catch(function () {
+        return fetchJsonWithTimeout(resolveUrl('grades/manifest.json', '_retry=' + Date.now()), MANIFEST_TIMEOUT_MS);
       })
       .then(function (json) {
         manifestCache = json;
@@ -68,24 +134,82 @@
     return manifestPromise;
   }
 
-  function injectScriptSequential(src) {
-    if (loadedScripts[src]) return Promise.resolve();
+  function injectScriptOnce(src, key, timeoutMs) {
     return new Promise(function (resolve, reject) {
       if (typeof document === 'undefined') {
         reject(new Error('브라우저 DOM 환경이 아닙니다: ' + src));
         return;
       }
+      let settled = false;
       const el = document.createElement('script');
+      el.setAttribute('data-mb-pending', '1');
       el.src = src;
+      // async = false: 병렬 다운로드하되 DOM 삽입 순서대로 정확히 실행 보장
       el.async = false;
+
+      const timer = setTimeout(function () {
+        if (settled) return;
+        settled = true;
+        el.onload = el.onerror = null;
+        if (el.parentNode) el.parentNode.removeChild(el);
+        reject(new Error('스크립트 로드 시간 초과: ' + src));
+      }, timeoutMs);
+
       el.onload = function () {
-        loadedScripts[src] = true;
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        el.removeAttribute('data-mb-pending');
+        loadedScripts[key] = true;
         resolve();
       };
       el.onerror = function () {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        el.onload = el.onerror = null;
+        if (el.parentNode) el.parentNode.removeChild(el);
         reject(new Error('스크립트 로드 실패: ' + src));
       };
-      document.head.appendChild(el);
+      (document.head || document.documentElement).appendChild(el);
+    });
+  }
+
+  function loadScriptsParallelOrdered(relPaths) {
+    scanExistingDomScripts();
+    const pending = [];
+    relPaths.forEach(function (relPath) {
+      const primaryUrl = resolveUrl(relPath);
+      const key = normalizeScriptKey(primaryUrl);
+      if (loadedScripts[key]) return;
+      pending.push({ relPath: relPath, primaryUrl: primaryUrl, key: key });
+    });
+    if (!pending.length) return Promise.resolve(0);
+
+    // 1차: 모든 미로드 스크립트를 async=false로 한 번에 삽입 -> HTTP/2 병렬 다운로드 + 매니페스트 순서 실행
+    const tasks = pending.map(function (item) {
+      return injectScriptOnce(item.primaryUrl, item.key, SCRIPT_TIMEOUT_MS)
+        .catch(function () {
+          return { failedItem: item };
+        });
+    });
+
+    return Promise.all(tasks).then(function (results) {
+      const failed = results
+        .filter(function (r) { return r && r.failedItem; })
+        .map(function (r) { return r.failedItem; });
+      if (!failed.length) return pending.length;
+
+      // 2차 폴백: 일시적 네트워크 지연/SW 교체로 누락된 파일만 캐시 우회 순차 재시도
+      let retryChain = Promise.resolve();
+      failed.forEach(function (item) {
+        retryChain = retryChain.then(function () {
+          if (loadedScripts[item.key]) return;
+          const retryUrl = resolveUrl(item.relPath, '_retry=' + Date.now());
+          return injectScriptOnce(retryUrl, item.key, SCRIPT_TIMEOUT_MS);
+        });
+      });
+      return retryChain.then(function () { return pending.length; });
     });
   }
 
@@ -102,16 +226,9 @@
         if (!entry || !entry.ready || !Array.isArray(entry.scripts) || !entry.scripts.length) {
           return { grade: Number(gKey), ready: false, count: 0 };
         }
-        let chain = Promise.resolve();
-        entry.scripts.forEach(function (relPath) {
-          const fullUrl = resolveUrl(relPath);
-          chain = chain.then(function () {
-            return injectScriptSequential(fullUrl);
-          });
-        });
-        return chain.then(function () {
+        return loadScriptsParallelOrdered(entry.scripts).then(function (loadedCount) {
           loadedGrades[gKey] = true;
-          return { grade: Number(gKey), ready: true, count: entry.scripts.length };
+          return { grade: Number(gKey), ready: true, count: loadedCount };
         });
       })
       .catch(function (err) {
