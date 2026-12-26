@@ -32,6 +32,7 @@
 
   let scopeByChild = null;
   let loadingUnitGrade = null;
+  const attemptedUnitGrades = {};
   let pendingScrollY = null;
 
   function getFullscreenEl() {
@@ -2241,9 +2242,10 @@
       ? UI.tabBuilder.getDraftSummary(child)
       : null;
 
-    if (sc.unitGrade !== grade && MathBank.gradeLoader && !MathBank.gradeLoader.isLoaded(sc.unitGrade) && loadingUnitGrade !== sc.unitGrade) {
+    if (sc.unitGrade !== grade && MathBank.gradeLoader && !MathBank.gradeLoader.isLoaded(sc.unitGrade) && loadingUnitGrade !== sc.unitGrade && !attemptedUnitGrades[sc.unitGrade]) {
       loadingUnitGrade = sc.unitGrade;
-      MathBank.gradeLoader.ensureGrade(sc.unitGrade).finally(function () {
+      attemptedUnitGrades[sc.unitGrade] = true;
+      MathBank.gradeLoader.ensureGrade(sc.unitGrade).catch(function () {}).finally(function () {
         loadingUnitGrade = null;
         ctx.rerender();
       });

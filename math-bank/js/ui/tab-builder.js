@@ -41,6 +41,7 @@
 
   let draftByGrade = null;
   let loadingUnitGrade = null;
+  const attemptedUnitGrades = {};
 
   function ensureDraftStore() {
     if (!draftByGrade) {
@@ -619,9 +620,10 @@
     const hasPrincipleEngine = !!(MathBank.principleDrill && MathBank.principleDrill.TOPICS && MathBank.principleDrill.TOPICS.length);
     const pTopic = hasPrincipleEngine ? normalizePrincipleDraft(d, grade) : null;
 
-    if (d.unitGrade !== grade && MathBank.gradeLoader && !MathBank.gradeLoader.isLoaded(d.unitGrade) && loadingUnitGrade !== d.unitGrade) {
+    if (d.unitGrade !== grade && MathBank.gradeLoader && !MathBank.gradeLoader.isLoaded(d.unitGrade) && loadingUnitGrade !== d.unitGrade && !attemptedUnitGrades[d.unitGrade]) {
       loadingUnitGrade = d.unitGrade;
-      MathBank.gradeLoader.ensureGrade(d.unitGrade).finally(function () {
+      attemptedUnitGrades[d.unitGrade] = true;
+      MathBank.gradeLoader.ensureGrade(d.unitGrade).catch(function () {}).finally(function () {
         loadingUnitGrade = null;
         ctx.rerender();
       });
@@ -1316,10 +1318,12 @@
         d.unitIds = [];
         d.unitLessonMap = {};
         persistDrafts();
+        delete attemptedUnitGrades[nextG];
         if (MathBank.gradeLoader && !MathBank.gradeLoader.isLoaded(nextG)) {
           loadingUnitGrade = nextG;
+          attemptedUnitGrades[nextG] = true;
           ctx.rerender();
-          MathBank.gradeLoader.ensureGrade(nextG).finally(function () {
+          MathBank.gradeLoader.ensureGrade(nextG).catch(function () {}).finally(function () {
             loadingUnitGrade = null;
             const list = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(nextG) : [];
             if (list.length) {

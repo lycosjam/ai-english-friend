@@ -224,6 +224,7 @@
       .then(function (manifest) {
         const entry = manifest && manifest.grades && manifest.grades[gKey];
         if (!entry || !entry.ready || !Array.isArray(entry.scripts) || !entry.scripts.length) {
+          loadedGrades[gKey] = true;
           return { grade: Number(gKey), ready: false, count: 0 };
         }
         return loadScriptsParallelOrdered(entry.scripts).then(function (loadedCount) {

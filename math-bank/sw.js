@@ -1,4 +1,4 @@
-const CACHE_NAME = 'math-bank-hub-v104';
+const CACHE_NAME = 'math-bank-hub-v105';
 const FETCH_TIMEOUT_MS = 6000;
 const APP_SHELL = [
   './',
