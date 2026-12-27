@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Word World 3D — B02 숲과 바다 섬</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="https://cdn.jsdelivr.net/npm/three@0.145.0/build/three.min.js"></script>
+</head>
+<body>
+  <div id="canvas-container"></div>
+
+  <!-- Top HUD -->
+  <header class="hud-top">
+    <div class="hud-row">
+      <div class="pill title-pill">
+        <svg class="icon-svg accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="12" cy="12" r="10"></circle>
+          <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"></polygon>
+        </svg>
+        <span>B02 숲과 바다 섬</span>
+      </div>
+
+      <div class="pill stage-switch" role="tablist" aria-label="진화 단계 선택">
+        <button class="stage-btn active" data-stage="1">Stage 1</button>
+        <button class="stage-btn" data-stage="2">Stage 2</button>
+        <button class="stage-btn" data-stage="3">Stage 3</button>
+      </div>
+
+      <div class="hud-actions">
+        <div class="pill progress-pill" id="progress-pill">
+          <svg class="icon-svg success" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="20 6 9 17 4 12"></polyline>
+          </svg>
+          <span id="progress-text">0 / 16</span>
+        </div>
+        <button class="icon-btn" id="btn-wordbook" title="단어장" aria-label="단어장 열기">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path>
+            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path>
+          </svg>
+        </button>
+        <button class="icon-btn" id="btn-reset" title="초기화" aria-label="진행 초기화">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <polyline points="1 4 1 10 7 10"></polyline>
+            <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path>
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <div class="mission-banner" id="mission-banner">
+      <span class="mission-dot" id="mission-dot"></span>
+      <span class="mission-text" id="mission-text">섬을 탐험하며 3D 단어 스티커를 터치해 보세요!</span>
+      <button class="tts-btn" id="btn-mission-tts" title="다시 듣기" aria-label="미션 발음 듣기">
+        <svg class="icon-svg accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+          <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          <path d="M19.07 4.93a10 10 0 0 1 0 14.14"></path>
+        </svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- Virtual Joystick -->
+  <div class="joystick-zone" id="joystick-zone" aria-label="이동 조이스틱">
+    <div class="joystick-base" id="joystick-base">
+      <div class="joystick-knob" id="joystick-knob"></div>
+    </div>
+  </div>
+
+  <!-- Camera Hint & Jump Button -->
+  <div class="hud-bottom-right">
+    <div class="hint-chip" id="hint-chip">화면 드래그: 360° 회전</div>
+    <button class="action-fab" id="btn-jump-fab" title="점프" aria-label="점프">
+      <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+        <polyline points="18 15 12 9 6 15"></polyline>
+      </svg>
+      <span>JUMP</span>
+    </button>
+  </div>
+
+  <!-- Proximity Trigger Bar (for Stage 2/3 gimmicks) -->
+  <div class="trigger-bar hidden" id="trigger-bar">
+    <div class="trigger-header">
+      <span class="trigger-badge" id="trigger-badge">ACTION</span>
+      <span class="trigger-prompt" id="trigger-prompt">장애물을 넘으려면 어떤 동사가 필요할까요?</span>
+    </div>
+    <div class="trigger-choices" id="trigger-choices"></div>
+  </div>
+
+  <!-- Quiz Modal (for Stage 1 Collect & Preposition confirmation) -->
+  <div class="modal-backdrop hidden" id="quiz-modal">
+    <div class="modal-card quiz-card">
+      <div class="quiz-badge" id="quiz-badge">STAGE 1 · 명사 수집</div>
+      <div class="quiz-sticker-wrap">
+        <img id="quiz-sticker-img" alt="word sticker" />
+      </div>
+      <div class="quiz-word-row">
+        <h2 class="quiz-word" id="quiz-word">apple</h2>
+        <button class="tts-btn large" id="btn-quiz-tts" aria-label="발음 듣기">
+          <svg class="icon-svg accent" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"></polygon>
+            <path d="M15.54 8.46a5 5 0 0 1 0 7.07"></path>
+          </svg>
+        </button>
+      </div>
+      <p class="quiz-sub" id="quiz-sub">알맞은 뜻을 골라 주민으로 초대하세요</p>
+      <div class="quiz-options" id="quiz-options"></div>
+      <button class="btn-secondary full-w" id="btn-quiz-close">닫기</button>
+    </div>
+  </div>
+
+  <!-- Wordbook Modal -->
+  <div class="modal-backdrop hidden" id="wordbook-modal">
+    <div class="modal-card wordbook-card">
+      <div class="modal-header">
+        <h3>섬 단어 도감 (16)</h3>
+        <button class="icon-btn small" id="btn-wordbook-close" aria-label="닫기">
+          <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <line x1="18" y1="6" x2="6" y2="18"></line>
+            <line x1="6" y1="6" x2="18" y2="18"></line>
+          </svg>
+        </button>
+      </div>
+      <div class="wb-tabs" id="wb-tabs">
+        <button class="wb-tab active" data-filter="all">전체</button>
+        <button class="wb-tab" data-filter="mastered">졸업 주민</button>
+        <button class="wb-tab" data-filter="wrong">오답 복습</button>
+        <button class="wb-tab" data-filter="new">미학습</button>
+      </div>
+      <div class="wb-list" id="wb-list"></div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast hidden" id="toast"></div>
+
+  <script src="js/data.js"></script>
+  <script src="js/stickers.js"></script>
+  <script src="js/world.js"></script>
+</body>
+</html>
