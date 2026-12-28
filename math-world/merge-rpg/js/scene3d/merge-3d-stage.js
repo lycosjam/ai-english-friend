@@ -3,12 +3,12 @@
  * Three.js 단일 WebGL 3D 전장: 5x3(15칸) 기지 격자 + 포인터 드래그 이동/교체/즉시 합체 + 자동 전투
  * - 통합 monster-catalog.js(27종) 연동 + 일반·보스 몬스터 이름표 + 비행 몬스터 hoverY 부유 + 모바일 60fps·GPU 경량화
  */
-import { BOARD_SIZE, BOARD_SLOTS, getTierInfo } from '../data/merge-config.js?v=20261213i';
-import { canMergeUnits } from '../core/merge-roster.js?v=20261211f';
+import { BOARD_SIZE, BOARD_SLOTS, getTierInfo } from '../data/merge-config.js?v=20261228a';
+import { canMergeUnits } from '../core/merge-roster.js?v=20261228a';
 import {
   buildHeroActor3D, buildMonsterActor3D, updateHudSprite, disposeObject3D
-} from './merge-3d-actors.js?v=20261213i';
-import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261214a';
+} from './merge-3d-actors.js?v=20261228a';
+import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261228a';
 import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261214a';
 
 let cachedDeps = null;
@@ -216,9 +216,15 @@ export class Merge3DStage {
           slotIdx = findClosestSlot(pt, 0.72);
         }
       }
-      if (slotIdx < 0) return;
+      if (slotIdx < 0) {
+        if (this.cb.onClearSelection) this.cb.onClearSelection();
+        return;
+      }
       const unit = this._stateRef.board[slotIdx];
-      if (!unit) return;
+      if (!unit) {
+        if (this.cb.onClearSelection) this.cb.onClearSelection();
+        return;
+      }
       const actor = this.allyActors.get(unit.uid);
       if (!actor) return;
 
@@ -234,7 +240,8 @@ export class Merge3DStage {
         dragging: false,
         curX: sl.x,
         curZ: sl.z,
-        hoverIdx: slotIdx
+        hoverIdx: slotIdx,
+        overTrash: false
       };
     };
 
@@ -246,15 +253,22 @@ export class Merge3DStage {
       if (!d.dragging && distPx > 8) {
         d.dragging = true;
         mergeSfx.pop();
+        if (this.cb.onDragStart) this.cb.onDragStart(d.fromIdx, d.unit);
       }
       if (!d.dragging) return;
+
+      const overTrash = this.cb.isPointOverTrash ? Boolean(this.cb.isPointOverTrash(e.clientX, e.clientY)) : false;
+      if (d.overTrash !== overTrash) {
+        d.overTrash = overTrash;
+        if (this.cb.onDragTrashHover) this.cb.onDragTrashHover(overTrash);
+      }
 
       raycaster.setFromCamera(toNdc(e.clientX, e.clientY), this.camera);
       const hitPt = new THREE.Vector3();
       if (raycaster.ray.intersectPlane(groundPlane, hitPt)) {
-        d.curX = Math.max(-3.0, Math.min(3.0, hitPt.x));
-        d.curZ = Math.max(0.35, Math.min(4.1, hitPt.z));
-        d.hoverIdx = findClosestSlot(hitPt, 0.85);
+        d.curX = Math.max(-3.2, Math.min(3.2, hitPt.x));
+        d.curZ = Math.max(0.35, Math.min(4.3, hitPt.z));
+        d.hoverIdx = overTrash ? -1 : findClosestSlot(hitPt, 0.85);
       }
     };
 
@@ -263,10 +277,16 @@ export class Merge3DStage {
       try { dom.releasePointerCapture(e.pointerId); } catch (_) {}
       const d = this._drag;
       this._drag = null;
+      if (d.dragging && this.cb.onDragEnd) this.cb.onDragEnd();
       if (this._inBattle) return;
 
       if (d.dragging) {
-        if (d.hoverIdx >= 0 && d.hoverIdx !== d.fromIdx) {
+        const overTrash = d.overTrash || (this.cb.isPointOverTrash ? Boolean(this.cb.isPointOverTrash(e.clientX, e.clientY)) : false);
+        if (overTrash) {
+          const sl = BOARD_SLOTS[d.fromIdx];
+          if (sl && d.actor) d.actor.root.position.set(sl.x, 0, sl.z);
+          if (this.cb.onDropTrash) this.cb.onDropTrash(d.fromIdx);
+        } else if (d.hoverIdx >= 0 && d.hoverIdx !== d.fromIdx) {
           if (this.cb.onDropSlot) this.cb.onDropSlot(d.fromIdx, d.hoverIdx);
         } else {
           const sl = BOARD_SLOTS[d.fromIdx];
@@ -291,10 +311,11 @@ export class Merge3DStage {
 
   _cancelDrag() {
     if (!this._drag) return;
-    const { fromIdx, actor } = this._drag;
+    const { fromIdx, actor, dragging } = this._drag;
     const sl = BOARD_SLOTS[fromIdx];
     if (sl && actor) actor.root.position.set(sl.x, 0, sl.z);
     this._drag = null;
+    if (dragging && this.cb.onDragEnd) this.cb.onDragEnd();
   }
 
   _initFallback2D() {
@@ -329,16 +350,25 @@ export class Merge3DStage {
       if (this._inBattle || !this._stateRef) return;
       const pt = toPt(e);
       const idx = hitSlot(pt.x, pt.y);
-      if (idx >= 0 && this._stateRef.board[idx]) drag2D = { fromIdx: idx };
+      if (idx >= 0 && this._stateRef.board[idx]) {
+        drag2D = { fromIdx: idx, startX: e.clientX, startY: e.clientY };
+      } else if (this.cb.onClearSelection) {
+        this.cb.onClearSelection();
+      }
     };
     this._onPointerUp = (e) => {
       if (!drag2D || this._inBattle) { drag2D = null; return; }
       const pt = toPt(e);
       const toIdx = hitSlot(pt.x, pt.y);
-      const fromIdx = drag2D.fromIdx;
+      const { fromIdx, startX, startY } = drag2D;
       drag2D = null;
-      if (toIdx >= 0 && toIdx !== fromIdx && this.cb.onDropSlot) {
+      const moved = Math.hypot(e.clientX - startX, e.clientY - startY) > 8;
+      if (moved && this.cb.isPointOverTrash && this.cb.isPointOverTrash(e.clientX, e.clientY)) {
+        if (this.cb.onDropTrash) this.cb.onDropTrash(fromIdx);
+      } else if (moved && toIdx >= 0 && toIdx !== fromIdx && this.cb.onDropSlot) {
         this.cb.onDropSlot(fromIdx, toIdx);
+      } else if (!moved && this.cb.onSelectSlot) {
+        this.cb.onSelectSlot(fromIdx);
       }
     };
     cvs.addEventListener('pointerdown', this._onPointerDown);
@@ -347,6 +377,12 @@ export class Merge3DStage {
 
   _worldTo2D(wx, wz) {
     return { x: 220 + wx * 62, y: 175 + wz * 42 };
+  }
+
+  getSlotScreenPosition(slotIdx, heightOffset = 1.65) {
+    const sl = BOARD_SLOTS[slotIdx];
+    if (!sl) return null;
+    return this._projectScreen(sl.x, heightOffset, sl.z);
   }
 
   _projectScreen(wx, wy, wz) {
@@ -508,7 +544,7 @@ export class Merge3DStage {
     );
   }
 
-  playMergeFx(slotIdx, tier = 2) {
+  playMergeFx(slotIdx, tier = 2, label = null) {
     const sl = BOARD_SLOTS[slotIdx];
     mergeSfx.merge();
     if (!sl || !this.fx) return;
@@ -516,7 +552,7 @@ export class Merge3DStage {
     this.fx.spawnSparkBurst(sl.x, 0.7, sl.z, tInfo.hex, 18);
     this.fx.spawnRing(sl.x, sl.z, tInfo.hex, 1.85, 0.45);
     const pt = this._projectScreen(sl.x, 1.5, sl.z);
-    this.fx.spawnDamagePop(pt.x, pt.y, `${tier}단계 변신!`, { big: true, color: '#facc15' });
+    this.fx.spawnDamagePop(pt.x, pt.y, label || `${tier}단계 변신!`, { big: true, color: '#facc15' });
   }
 
   playAttackFx(attacker, target) {

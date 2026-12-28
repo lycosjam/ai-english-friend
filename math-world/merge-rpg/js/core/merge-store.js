@@ -2,7 +2,7 @@
  * merge-rpg/js/core/merge-store.js (v3.0)
  * 15칸 보드 상태 · 일일 무료 소환권(접속2·산2·사막1·영어1) · 캐쉬·부스터·도감·이용시간 저장소
  */
-import { BOARD_SIZE, MAX_TIER, RULES } from '../data/merge-config.js?v=20261213i';
+import { BOARD_SIZE, MAX_TIER, RULES, getUnitEquivalentCash } from '../data/merge-config.js?v=20261228a';
 import { getHeroByBranchTier, HERO_MAP } from '../data/merge-heroes.js?v=20261211f';
 import { mergeBridge } from './merge-bridge.js?v=20261211f';
 
@@ -26,14 +26,15 @@ export function getTodayKey() {
   return `${y}-${m}-${day}`;
 }
 
-export function makeInitialUnit(branch, tier = 1, transcend = 0) {
+export function makeInitialUnit(branch, tier = 1, transcend = 0, investedCash = 0) {
   const meta = getHeroByBranchTier(branch, tier);
   return {
     uid: nextUnitUid(),
     branch: meta.branch,
     tier: meta.tier,
     transcend: Math.max(0, Math.floor(Number(transcend) || 0)),
-    heroId: meta.id
+    heroId: meta.id,
+    investedCash: Math.max(0, Math.floor(Number(investedCash) || 0))
   };
 }
 
@@ -43,12 +44,17 @@ function sanitizeUnit(raw) {
   const tier = Math.max(1, Math.min(MAX_TIER, Math.floor(Number(raw.tier) || 1)));
   const transcend = tier === MAX_TIER ? Math.max(0, Math.floor(Number(raw.transcend) || 0)) : 0;
   const meta = getHeroByBranchTier(branch, tier);
+  const hasRecordedCash = raw.investedCash !== undefined && raw.investedCash !== null && Number.isFinite(Number(raw.investedCash));
+  const investedCash = hasRecordedCash
+    ? Math.max(0, Math.floor(Number(raw.investedCash)))
+    : getUnitEquivalentCash(tier, transcend);
   return {
     uid: typeof raw.uid === 'string' && raw.uid ? raw.uid : nextUnitUid(),
     branch: meta.branch,
     tier: meta.tier,
     transcend,
-    heroId: meta.id
+    heroId: meta.id,
+    investedCash
   };
 }
 
@@ -361,7 +367,9 @@ class MergeStore {
     } else {
       this._state.cash = Math.max(0, (Number(this._state.cash) || 0) + amt);
     }
-    this._state.daily.cashEarnedToday = (Number(this._state.daily.cashEarnedToday) || 0) + amt;
+    if (reason !== 'trash_refund') {
+      this._state.daily.cashEarnedToday = (Number(this._state.daily.cashEarnedToday) || 0) + amt;
+    }
     this.save(reason);
     return this.getCash();
   }

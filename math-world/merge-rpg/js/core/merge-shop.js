@@ -2,8 +2,8 @@
  * merge-rpg/js/core/merge-shop.js (v3.0)
  * 캐쉬 상점: 추가 소환권(50C 고정가·무제한) + 1판용 부스터 3종(30C)
  */
-import { CONSUMABLES, RULES } from '../data/merge-config.js?v=20261213i';
-import { mergeStore } from './merge-store.js?v=20261214b';
+import { CONSUMABLES, RULES } from '../data/merge-config.js?v=20261228a';
+import { mergeStore } from './merge-store.js?v=20261228a';
 
 export function buyTickets(count = 1) {
   const n = Math.max(1, Math.floor(Number(count) || 1));

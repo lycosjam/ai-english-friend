@@ -3,26 +3,30 @@
  * 올림포스 15칸 원스크린 순수 변신 머지 RPG 통합 진입·종료 컨트롤러
  * - window.WorldApp.mergeRpg 공개 인터페이스 100% 호환 (app.js & parent-settings.js 직결)
  */
-import { getTierInfo, getTierBadgeText, CONSUMABLES } from './data/merge-config.js?v=20261213i';
+import { getTierInfo, getTierBadgeText, CONSUMABLES } from './data/merge-config.js?v=20261228a';
 import { getHeroMeta } from './data/merge-heroes.js?v=20261211f';
 import { mergeBridge } from './core/merge-bridge.js?v=20261211f';
-import { mergeStore } from './core/merge-store.js?v=20261214b';
+import { mergeStore } from './core/merge-store.js?v=20261228a';
 import {
-  summonUnit, moveOrMergeSlot, placeOverflowToBoard, findMergeablePairs
-} from './core/merge-roster.js?v=20261211f';
-import { buyTickets, buyConsumable, selectBattleConsumable } from './core/merge-shop.js?v=20261211f';
-import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261213i';
-import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261214a';
+  summonUnit, moveOrMergeSlot, placeOverflowToBoard, findMergeablePairs,
+  getBoardUnits, getUnitUpgradePreview, upgradeUnitWithCash, trashUnitAt
+} from './core/merge-roster.js?v=20261228a';
+import { buyTickets, buyConsumable, selectBattleConsumable } from './core/merge-shop.js?v=20261228a';
+import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261228a';
+import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261228a';
 import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261214a';
-import { svgIcon, heroPortraitSvg } from './ui/merge-ui-icons.js?v=20261211f';
+import { svgIcon, heroPortraitSvg } from './ui/merge-ui-icons.js?v=20261228a';
 import {
   renderHudHTML, renderParentModalHTML, makeParentGateQuiz, renderParentGateModalHTML
-} from './ui/merge-ui-hud.js?v=20261214b';
-import { renderBattleTabHTML, renderBattleResultModalHTML } from './ui/merge-ui-battle.js?v=20261213i';
-import { renderCodexTabHTML, renderCodexHeroPreviewHTML } from './ui/merge-ui-summon.js?v=20261211f';
-import { renderShopTabHTML } from './ui/merge-ui-shop.js?v=20261211f';
-import { renderTutorialBannerHTML } from './ui/merge-ui-tutorial.js?v=20261211f';
-import { renderSimDrawerHTML, runSimTestAction } from './ui/merge-ui-sim.js?v=20261211f';
+} from './ui/merge-ui-hud.js?v=20261228a';
+import {
+  renderBattleTabHTML, renderBattleResultModalHTML,
+  renderUnitPopoverHTML, renderUpgradeConfirmModalHTML, renderTrashConfirmModalHTML
+} from './ui/merge-ui-battle.js?v=20261228a';
+import { renderCodexTabHTML, renderCodexHeroPreviewHTML } from './ui/merge-ui-summon.js?v=20261228a';
+import { renderShopTabHTML } from './ui/merge-ui-shop.js?v=20261228a';
+import { renderTutorialBannerHTML } from './ui/merge-ui-tutorial.js?v=20261228a';
+import { renderSimDrawerHTML, runSimTestAction } from './ui/merge-ui-sim.js?v=20261228a';
 
 let active = null;
 
@@ -115,6 +119,7 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
     tab: 'battle',
     battleSpeed: 1,
     selectedStage: null,
+    selectedSlot: null,
     inBattle: false,
     simOpen: false,
     theme: mergeStore.getTheme()
@@ -131,6 +136,58 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
     refs.toast._tid = setTimeout(() => { refs.toast.className = 'mrg-toast'; }, 2200);
   };
 
+  const clearUnitPopover = () => {
+    ui.selectedSlot = null;
+    const pop = refs.content.querySelector('[data-role="unit-popover"]');
+    if (pop) {
+      pop.classList.remove('is-open');
+      pop.innerHTML = '';
+    }
+  };
+
+  const showUnitPopover = (slotIdx) => {
+    if (ui.inBattle || ui.tab !== 'battle') return;
+    const u = mergeStore.state.board[slotIdx];
+    const pop = refs.content.querySelector('[data-role="unit-popover"]');
+    const wrap = refs.content.querySelector('.mrg-arena-wrap');
+    if (!u || !pop || !wrap) {
+      clearUnitPopover();
+      return;
+    }
+    ui.selectedSlot = slotIdx;
+    pop.innerHTML = renderUnitPopoverHTML(u, slotIdx, mergeStore.getCash());
+    const wrapW = wrap.clientWidth || 380;
+    const wrapH = wrap.clientHeight || 420;
+    const pos = stage3d && typeof stage3d.getSlotScreenPosition === 'function'
+      ? stage3d.getSlotScreenPosition(slotIdx, 1.85)
+      : { x: wrapW * 0.5, y: wrapH * 0.45 };
+    const clampedX = Math.max(106, Math.min(wrapW - 106, pos ? pos.x : wrapW * 0.5));
+    const clampedY = Math.max(134, Math.min(wrapH - 130, pos ? pos.y : wrapH * 0.45));
+    pop.style.left = `${Math.round(clampedX)}px`;
+    pop.style.top = `${Math.round(clampedY)}px`;
+    pop.classList.add('is-open');
+  };
+
+  const setTrashZoneState = ({ dragging = false, hover = false } = {}) => {
+    const trashEl = refs.content.querySelector('[data-role="trash-zone"]');
+    if (!trashEl) return;
+    trashEl.classList.toggle('is-dragging', Boolean(dragging));
+    trashEl.classList.toggle('is-hover', Boolean(hover));
+  };
+
+  const isPointOverTrash = (clientX, clientY) => {
+    const trashEl = refs.content.querySelector('[data-role="trash-zone"]');
+    if (!trashEl || trashEl.classList.contains('is-hidden')) return false;
+    const r = trashEl.getBoundingClientRect();
+    const pad = 16;
+    return (
+      clientX >= r.left - pad &&
+      clientX <= r.right + pad &&
+      clientY >= r.top - pad &&
+      clientY <= r.bottom + pad
+    );
+  };
+
   const openModal = (html) => {
     refs.modalBody.innerHTML = html;
     refs.modalOv.classList.add('is-open');
@@ -145,6 +202,20 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
   const closeModal = () => {
     activeParentGateQuiz = null;
     refs.modalOv.classList.remove('is-open');
+  };
+
+  const openTrashConfirm = (slotIdx) => {
+    clearUnitPopover();
+    if (sim.running) return;
+    const s = mergeStore.state;
+    const unit = s.board[slotIdx];
+    if (!unit) return;
+    if (getBoardUnits(s).length <= 1) {
+      showToast('최소 1명의 영웅은 기지에 남아 있어야 해요!', 'warn');
+      return;
+    }
+    mergeSfx.pop();
+    openModal(renderTrashConfirmModalHTML(unit, slotIdx));
   };
 
   const openParentGateFlow = () => {
@@ -221,18 +292,22 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
 
   const handleDropSlot = (fromIdx, toIdx) => {
     if (sim.running) return;
+    clearUnitPopover();
     const res = moveOrMergeSlot(fromIdx, toIdx);
     if (!res.ok) return;
     if (res.action === 'merged') {
       const meta = getHeroMeta(res.unit.heroId);
+      const badge = getTierBadgeText(res.unit.tier, res.unit.transcend || 0);
       if (stage3d) {
         stage3d.syncBoard(mergeStore.state);
-        stage3d.playMergeFx(toIdx, res.unit.tier);
+        stage3d.playMergeFx(toIdx, res.unit.tier, res.isTranscend ? `초월 ${badge}!` : `${badge}단계 변신!`);
       }
       if (res.isTranscend) {
-        showToast(`초월 성공! ${meta.name} ${res.unit.tier}+${res.unit.transcend}`, 'ok');
+        showToast(`${res.isCrossBranch ? '근·원거리 초월! ' : '초월 성공! '}${meta.name} ${badge}`, 'ok');
+      } else if (res.isCrossBranch) {
+        showToast(`근·원거리 합체! ${badge}단계 ${meta.name} (근거리)`, 'ok');
       } else {
-        showToast(`합체 변신! ${res.unit.tier}단계 ${meta.name}`, 'ok');
+        showToast(`합체 변신! ${badge}단계 ${meta.name}`, 'ok');
       }
       if (res.isNew) {
         burstCelebrationConfetti('normal');
@@ -255,11 +330,29 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
     stage3d = new Merge3DStage(host, {
       onDropSlot: handleDropSlot,
       onSelectSlot: (idx) => {
-        const u = mergeStore.state.board[idx];
-        if (!u) return;
-        const meta = getHeroMeta(u.heroId);
-        const badge = getTierBadgeText(u.tier, u.transcend);
-        showToast(`${meta.name} (${badge}단계) · 같은 영웅에 끌어다 합체!`, 'info');
+        if (ui.selectedSlot === idx) {
+          clearUnitPopover();
+          return;
+        }
+        mergeSfx.pop();
+        showUnitPopover(idx);
+      },
+      onClearSelection: () => {
+        clearUnitPopover();
+      },
+      onDragStart: () => {
+        clearUnitPopover();
+        setTrashZoneState({ dragging: true, hover: false });
+      },
+      onDragTrashHover: (isOver) => {
+        setTrashZoneState({ dragging: true, hover: isOver });
+      },
+      onDragEnd: () => {
+        setTrashZoneState({ dragging: false, hover: false });
+      },
+      isPointOverTrash,
+      onDropTrash: (slotIdx) => {
+        openTrashConfirm(slotIdx);
       },
       onTick: (dt) => {
         if (sim && sim.running) {
@@ -461,6 +554,7 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
 
       case 'start-battle': {
         if (sim.running) return;
+        clearUnitPopover();
         const stNum = ui.selectedStage || s.stage.current || 1;
         sim.setSpeed(ui.battleSpeed);
         const res = sim.start({ state: s, stage: stNum, arena: s.arena || 1 });
@@ -479,10 +573,93 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
         refs.content.querySelectorAll('.mrg-summon-btn, .mrg-stage-nav, .mrg-bubble-btn.is-booster').forEach((el) => {
           el.disabled = true;
         });
+        const trashEl = refs.content.querySelector('[data-role="trash-zone"]');
+        if (trashEl) trashEl.classList.add('is-hidden');
         const dock = refs.content.querySelector('[data-role="action-dock"]');
         if (dock) dock.classList.add('is-in-battle');
         const stopBtn = refs.content.querySelector('[data-role="stop-btn"]');
         if (stopBtn) stopBtn.style.display = 'flex';
+        return;
+      }
+
+      case 'close-unit-popover':
+        clearUnitPopover();
+        return;
+
+      case 'trash-hint':
+        if (sim.running) return;
+        showToast('영웅을 휴지통으로 끌어다 놓거나, 영웅을 터치해 버릴 수 있어요!', 'info');
+        return;
+
+      case 'prompt-unit-upgrade': {
+        if (sim.running) return;
+        const slotIdx = Number(btn.dataset.slot);
+        const unit = s.board[slotIdx];
+        if (!unit) {
+          clearUnitPopover();
+          return;
+        }
+        const preview = getUnitUpgradePreview(unit);
+        const cash = mergeStore.getCash();
+        if (!preview) return;
+        if (cash < preview.cost) {
+          showToast(`캐쉬가 부족해요! (${preview.cost.toLocaleString()}C 필요)`, 'warn');
+          return;
+        }
+        clearUnitPopover();
+        mergeSfx.pop();
+        openModal(renderUpgradeConfirmModalHTML(unit, slotIdx, cash));
+        return;
+      }
+
+      case 'confirm-unit-upgrade': {
+        if (sim.running) return;
+        const slotIdx = Number(btn.dataset.slot);
+        const res = upgradeUnitWithCash(slotIdx);
+        closeModal();
+        if (!res.ok) {
+          showToast(res.message || '성장에 실패했어요.', 'warn');
+          return;
+        }
+        const meta = getHeroMeta(res.unit.heroId);
+        const badge = getTierBadgeText(res.unit.tier, res.unit.transcend || 0);
+        if (stage3d) {
+          stage3d.syncBoard(mergeStore.state);
+          stage3d.playMergeFx(slotIdx, res.unit.tier, res.isTranscend ? `초월 ${badge}!` : `${badge}단계 성장!`);
+        }
+        showToast(`${res.cost.toLocaleString()}C로 ${meta.name} (${badge}단계) 성장!`, 'ok');
+        if (res.isNew) {
+          burstCelebrationConfetti('normal');
+          openModal(renderNewHeroModalHTML(res.unit));
+        }
+        return;
+      }
+
+      case 'prompt-unit-trash': {
+        if (sim.running) return;
+        const slotIdx = Number(btn.dataset.slot);
+        openTrashConfirm(slotIdx);
+        return;
+      }
+
+      case 'confirm-unit-trash': {
+        if (sim.running) return;
+        const slotIdx = Number(btn.dataset.slot);
+        const res = trashUnitAt(slotIdx);
+        closeModal();
+        if (!res.ok) {
+          showToast(res.message || '정리할 수 없어요.', 'warn');
+          return;
+        }
+        if (stage3d) stage3d.syncBoard(mergeStore.state);
+        const meta = getHeroMeta(res.unit.heroId);
+        if (res.refund > 0) {
+          mergeSfx.coin();
+          showToast(`${meta.name} 정리 완료! +${res.refund.toLocaleString()}C 반환`, 'ok');
+        } else {
+          mergeSfx.pop();
+          showToast(`${meta.name}을(를) 기지에서 정리했어요.`, 'info');
+        }
         return;
       }
 
@@ -608,6 +785,10 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
   const handleBackAction = () => {
     if (refs.modalOv.classList.contains('is-open')) {
       closeModal();
+      return true;
+    }
+    if (ui.selectedSlot !== null) {
+      clearUnitPopover();
       return true;
     }
     if (!integrated && ui.simOpen) {

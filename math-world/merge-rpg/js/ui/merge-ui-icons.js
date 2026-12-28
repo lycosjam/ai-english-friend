@@ -2,7 +2,7 @@
  * merge-rpg/js/ui/merge-ui-icons.js (v3.0)
  * 컬러 RPG SVG 아이콘 세트 + MythRPG.art 영웅 일러스트 직결
  */
-import { getTierInfo } from '../data/merge-config.js?v=20261213i';
+import { getTierInfo } from '../data/merge-config.js?v=20261228a';
 import { HERO_MAP } from '../data/merge-heroes.js?v=20261211f';
 
 const ICON_PATHS = {
@@ -22,7 +22,9 @@ const ICON_PATHS = {
   map: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2V6z" fill="#fef3c7" stroke="#b45309" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="#d97706" stroke-width="1.5"/>',
   gear: '<circle cx="12" cy="12" r="3.2" fill="none" stroke="currentColor" stroke-width="2.2"/><path d="M12 2v3M12 19v3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M2 12h3M19 12h3M4.9 19.1L7 17M17 7l2.1-2.1" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>',
   volOn: '<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M15.5 8.5a5 5 0 0 1 0 7" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
-  volOff: '<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>'
+  volOff: '<path d="M11 5L6 9H3v6h3l5 4V5z" fill="currentColor"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+  trash: '<path d="M4 7h16" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><path d="M9 7V4.8A1.3 1.3 0 0 1 10.3 3.5h3.4A1.3 1.3 0 0 1 15 4.8V7" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6.5 7l1 12.2a1.8 1.8 0 0 0 1.8 1.6h5.4a1.8 1.8 0 0 0 1.8-1.6L17.5 7" fill="rgba(255,255,255,0.22)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 11v6M14 11v6" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>',
+  arrowUp: '<path d="M12 19V5M6.5 10.5L12 5l5.5 5.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>'
 };
 
 export function svgIcon(name, size = 18) {

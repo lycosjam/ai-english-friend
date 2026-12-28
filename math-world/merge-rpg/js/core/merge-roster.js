@@ -3,19 +3,22 @@
  * 15칸 보드 소환 · 드래그 이동/교체/즉시 합체 변신 · 9단계 초월 · 전투력 계산
  */
 import {
-  BOARD_SIZE, MAX_TIER, ROLES, RULES, getTierInfo
-} from '../data/merge-config.js?v=20261213i';
+  BOARD_SIZE, MAX_TIER, ROLES, RULES, getTierInfo, getUnitUpgradeCost
+} from '../data/merge-config.js?v=20261228a';
 import { getHeroByBranchTier, getHeroMeta } from '../data/merge-heroes.js?v=20261211f';
-import { mergeStore, makeInitialUnit } from './merge-store.js?v=20261214b';
+import { mergeStore, makeInitialUnit } from './merge-store.js?v=20261228a';
 
 export function canMergeUnits(uA, uB) {
   if (!uA || !uB) return false;
   if (uA.uid === uB.uid) return false;
   return (
-    uA.branch === uB.branch &&
     uA.tier === uB.tier &&
     (uA.transcend || 0) === (uB.transcend || 0)
   );
+}
+
+function resolveMergedBranch(uA, uB) {
+  return uA.branch === uB.branch ? uA.branch : 'melee';
 }
 
 export function getUnitAt(state, key) {
@@ -86,6 +89,11 @@ export function summonUnit(branch, opts = {}) {
     autoMergeIdx = s.board.findIndex(
       (u) => u && u.branch === b && u.tier === 1 && (u.transcend || 0) === 0
     );
+    if (autoMergeIdx < 0) {
+      autoMergeIdx = s.board.findIndex(
+        (u) => u && u.tier === 1 && (u.transcend || 0) === 0
+      );
+    }
   }
   const canUseOverflow = emptyIdx < 0 && autoMergeIdx < 0 && !s.overflowSlot;
 
@@ -93,7 +101,7 @@ export function summonUnit(branch, opts = {}) {
     return {
       ok: false,
       reason: 'board_full',
-      message: '기지가 가득 찼어요! 같은 영웅을 합체해 빈칸을 만들어 주세요.'
+      message: '기지가 가득 찼어요! 같은 단계 영웅을 합체하거나 휴지통으로 정리해 주세요.'
     };
   }
 
@@ -104,10 +112,11 @@ export function summonUnit(branch, opts = {}) {
   } else {
     s.tickets -= 1;
   }
+  const summonCash = paidCash ? RULES.TICKET_CASH_PRICE : 0;
   s.stats.totalSummons = (s.stats.totalSummons || 0) + 1;
 
   if (emptyIdx >= 0) {
-    const unit = makeInitialUnit(b, 1, 0);
+    const unit = makeInitialUnit(b, 1, 0, summonCash);
     s.board[emptyIdx] = unit;
     const isNew = registerCodexAndStats(s, unit);
     mergeStore.save('summon');
@@ -115,15 +124,26 @@ export function summonUnit(branch, opts = {}) {
   }
 
   if (autoMergeIdx >= 0) {
-    const merged = makeInitialUnit(b, 2, 0);
+    const existing = s.board[autoMergeIdx];
+    const mergedBranch = existing && existing.branch === b ? b : 'melee';
+    const mergedCash = (Number(existing && existing.investedCash) || 0) + summonCash;
+    const merged = makeInitialUnit(mergedBranch, 2, 0, mergedCash);
     s.board[autoMergeIdx] = merged;
     s.stats.totalMerges = (s.stats.totalMerges || 0) + 1;
     const isNew = registerCodexAndStats(s, merged);
     mergeStore.save('summon_automerge');
-    return { ok: true, action: 'auto_merged', slotKey: autoMergeIdx, unit: merged, isNew, paidCash };
+    return {
+      ok: true,
+      action: 'auto_merged',
+      slotKey: autoMergeIdx,
+      unit: merged,
+      isNew,
+      paidCash,
+      isCrossBranch: Boolean(existing && existing.branch !== b)
+    };
   }
 
-  const overflowUnit = makeInitialUnit(b, 1, 0);
+  const overflowUnit = makeInitialUnit(b, 1, 0, summonCash);
   s.overflowSlot = overflowUnit;
   const isNew = registerCodexAndStats(s, overflowUnit);
   mergeStore.save('summon_overflow');
@@ -158,7 +178,9 @@ export function moveOrMergeSlot(fromKey, toKey) {
       nextTranscend = (uTo.transcend || 0) + 1;
     }
 
-    const merged = makeInitialUnit(uTo.branch, nextTier, nextTranscend);
+    const nextBranch = resolveMergedBranch(uFrom, uTo);
+    const mergedCash = (Number(uFrom.investedCash) || 0) + (Number(uTo.investedCash) || 0);
+    const merged = makeInitialUnit(nextBranch, nextTier, nextTranscend, mergedCash);
     setUnitAt(s, toKey, merged);
     setUnitAt(s, fromKey, null);
 
@@ -172,7 +194,8 @@ export function moveOrMergeSlot(fromKey, toKey) {
       toKey,
       unit: merged,
       isNew,
-      isTranscend: nextTranscend > 0
+      isTranscend: nextTranscend > 0,
+      isCrossBranch: uFrom.branch !== uTo.branch
     };
   }
 
@@ -190,7 +213,12 @@ export function placeOverflowToBoard() {
   const s = mergeStore.state;
   if (!s.overflowSlot) return { ok: false, reason: 'no_overflow' };
 
-  const mergeTargetIdx = s.board.findIndex((u) => canMergeUnits(s.overflowSlot, u));
+  let mergeTargetIdx = s.board.findIndex(
+    (u) => u && u.branch === s.overflowSlot.branch && canMergeUnits(s.overflowSlot, u)
+  );
+  if (mergeTargetIdx < 0) {
+    mergeTargetIdx = s.board.findIndex((u) => canMergeUnits(s.overflowSlot, u));
+  }
   if (mergeTargetIdx >= 0) {
     return moveOrMergeSlot('overflow', mergeTargetIdx);
   }
@@ -203,7 +231,109 @@ export function placeOverflowToBoard() {
   return {
     ok: false,
     reason: 'board_full',
-    message: '기지에 빈칸이 없어요! 먼저 같은 영웅을 합체해 주세요.'
+    message: '기지에 빈칸이 없어요! 먼저 같은 단계 영웅을 합체하거나 정리해 주세요.'
+  };
+}
+
+export function getUnitUpgradePreview(unit) {
+  if (!unit) return null;
+  const curTier = Math.max(1, Math.min(MAX_TIER, Math.floor(Number(unit.tier) || 1)));
+  const curTranscend = curTier === MAX_TIER ? Math.max(0, Math.floor(Number(unit.transcend) || 0)) : 0;
+  const nextTier = curTier < MAX_TIER ? curTier + 1 : MAX_TIER;
+  const nextTranscend = curTier < MAX_TIER ? 0 : curTranscend + 1;
+  const cost = getUnitUpgradeCost(curTier, curTranscend);
+  const nextMeta = getHeroByBranchTier(unit.branch, nextTier);
+  const nextMockUnit = {
+    branch: unit.branch,
+    tier: nextTier,
+    transcend: nextTranscend,
+    heroId: nextMeta.id
+  };
+  return {
+    cost,
+    curTier,
+    curTranscend,
+    nextTier,
+    nextTranscend,
+    isTranscend: nextTranscend > 0,
+    curMeta: getHeroMeta(unit.heroId),
+    nextMeta,
+    curStats: computeUnitStats(unit),
+    nextStats: computeUnitStats(nextMockUnit)
+  };
+}
+
+export function upgradeUnitWithCash(slotKey) {
+  const s = mergeStore.state;
+  const unit = getUnitAt(s, slotKey);
+  if (!unit) return { ok: false, reason: 'empty_slot', message: '선택한 칸에 영웅이 없어요.' };
+
+  const preview = getUnitUpgradePreview(unit);
+  if (!preview) return { ok: false, reason: 'invalid_unit', message: '성장할 수 없는 영웅이에요.' };
+
+  if (mergeStore.getCash() < preview.cost) {
+    return {
+      ok: false,
+      reason: 'no_cash',
+      cost: preview.cost,
+      message: `캐쉬가 부족해요! (${preview.cost.toLocaleString()}C 필요)`
+    };
+  }
+
+  if (!mergeStore.spendCash(preview.cost, 'direct_upgrade_cash')) {
+    return { ok: false, reason: 'no_cash', cost: preview.cost, message: '캐쉬가 부족해요!' };
+  }
+
+  const nextInvested = (Number(unit.investedCash) || 0) + preview.cost;
+  const upgraded = makeInitialUnit(unit.branch, preview.nextTier, preview.nextTranscend, nextInvested);
+  setUnitAt(s, slotKey, upgraded);
+  s.stats.totalUpgrades = (s.stats.totalUpgrades || 0) + 1;
+  const isNew = registerCodexAndStats(s, upgraded);
+  mergeStore.save('upgrade_cash');
+
+  return {
+    ok: true,
+    action: 'upgraded',
+    slotKey,
+    prevUnit: unit,
+    unit: upgraded,
+    cost: preview.cost,
+    isNew,
+    isTranscend: preview.isTranscend
+  };
+}
+
+export function trashUnitAt(slotKey) {
+  const s = mergeStore.state;
+  const unit = getUnitAt(s, slotKey);
+  if (!unit) return { ok: false, reason: 'empty_slot', message: '버릴 영웅이 없어요.' };
+
+  if (slotKey !== 'overflow') {
+    const boardCount = getBoardUnits(s).length;
+    if (boardCount <= 1) {
+      return {
+        ok: false,
+        reason: 'last_unit',
+        message: '최소 1명의 영웅은 기지에 남아 있어야 해요!'
+      };
+    }
+  }
+
+  const refund = Math.max(0, Math.floor(Number(unit.investedCash) || 0));
+  setUnitAt(s, slotKey, null);
+
+  if (refund > 0) {
+    mergeStore.addCash(refund, 'trash_refund');
+  } else {
+    mergeStore.save('trash_unit');
+  }
+
+  return {
+    ok: true,
+    action: 'trashed',
+    slotKey,
+    unit,
+    refund
   };
 }
 

@@ -3,8 +3,8 @@
  * 프로시저럴 3D 아레나 환경 빌더 (안1 올림포스 하늘 경기장 / 안2 고대 두루마리 / 보스전)
  * + 5x3(15칸) 아군 기지 격자 빌더
  */
-import { BOARD_SLOTS } from '../data/merge-config.js?v=20261213i';
-import { disposeObject3D } from './merge-3d-actors.js?v=20261213i';
+import { BOARD_SLOTS } from '../data/merge-config.js?v=20261228a';
+import { disposeObject3D } from './merge-3d-actors.js?v=20261228a';
 
 const SKY_VERT = `
   varying vec3 vWorldPos;

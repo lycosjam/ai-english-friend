@@ -4,7 +4,7 @@
  * + 통합 monster-catalog.js 복셀 몬스터 27종(아이큐 군단 3종·그리스 신화 12종 포함)
  * + 일반·보스 몬스터 머리 위 이름표 스프라이트 + 전투용 HP/스킬 게이지
  */
-import { SKILLS, getTierBadgeText, getTierInfo } from '../data/merge-config.js?v=20261213i';
+import { SKILLS, getTierBadgeText, getTierInfo } from '../data/merge-config.js?v=20261228a';
 import { getHeroMeta } from '../data/merge-heroes.js?v=20261211f';
 import {
   MONSTER_PARTS,

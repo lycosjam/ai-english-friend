@@ -1,10 +1,10 @@
 # MERGE_RPG_MAP.md — 영웅 합체 RPG (`merge-rpg`) 구조 지도
 
-> **최종 동기화 기준:** 2026-12-19
+> **최종 동기화 기준:** 2026-12-28
 > **상위 앱 연동 (`../index.html`):**
-> - CSS: `css/merge-themes.css?v=20261219a`, `css/merge-layout.css?v=20261219a`, `css/merge-components.css?v=20261219a`
-> - JS: `js/merge-launcher.js?v=20261219c` (진입 클릭 시 `js/merge-main.js?v=20261219c` 동적 지연 로딩)
-> - 상위 PWA 캐시: `../sw.js` (`math-world-pwa-v114`)
+> - CSS: `css/merge-themes.css?v=20261219a`, `css/merge-layout.css?v=20261219a`, `css/merge-components.css?v=20261228a`
+> - JS: `js/merge-launcher.js?v=20261228a` (진입 클릭 시 `js/merge-main.js?v=20261228a` 동적 지연 로딩)
+> - 상위 PWA 캐시: `../sw.js` (`math-world-pwa-v127`)
 
 ---
 

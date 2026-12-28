@@ -146,3 +146,14 @@ export function getStageMultiplier(stage, arena = 1) {
   const x = Math.max(0, totalStage - 1);
   return 1.0 + 0.42 * x;
 }
+
+export function getUnitUpgradeCost(tier, transcend = 0) {
+  const t = Math.max(1, Math.min(MAX_TIER, Math.floor(Number(tier) || 1)));
+  const tr = t === MAX_TIER ? Math.max(0, Math.floor(Number(transcend) || 0)) : 0;
+  return Math.pow(2, t - 1 + tr) * RULES.TICKET_CASH_PRICE;
+}
+
+export function getUnitEquivalentCash(tier, transcend = 0) {
+  return getUnitUpgradeCost(tier, transcend);
+}
+
