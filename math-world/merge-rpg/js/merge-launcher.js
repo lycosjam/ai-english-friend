@@ -5,7 +5,7 @@
  * - 무거운 3D 전장·UI 본체(merge-main.js 및 하위 14개 모듈)는 버튼 클릭 시 동적 import()
  */
 import { mergeBridge } from './core/merge-bridge.js?v=20261211f';
-import { mergeStore } from './core/merge-store.js?v=20261228a';
+import { mergeStore } from './core/merge-store.js?v=20261228b';
 import { findMergeablePairs } from './core/merge-roster.js?v=20261228a';
 
 let loadedMain = null;
@@ -15,7 +15,7 @@ let cancelRequested = false;
 function loadFullMain() {
   if (loadedMain) return Promise.resolve(loadedMain);
   if (loadPromise) return loadPromise;
-  loadPromise = import('./merge-main.js?v=20261228a')
+  loadPromise = import('./merge-main.js?v=20261228b')
     .then((mod) => {
       const main = (mod && (mod.mergeRpgMain || mod.default)) || window.WorldApp?.mergeRpg;
       if (!main || typeof main.mount !== 'function') {

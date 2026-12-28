@@ -2,8 +2,9 @@
  * merge-rpg/js/ui/merge-ui-hud.js (v3.0)
  * 상단 HUD: 항상 표시되는 [← 나가기] 버튼, 타이틀('올림포스 영웅 합체'), 2종 재화 칩, 단독 테스트/부모 설정
  */
+import { ARENA_THEMES } from '../data/merge-config.js?v=20261228b';
 import { mergeBridge } from '../core/merge-bridge.js?v=20261211f';
-import { mergeStore } from '../core/merge-store.js?v=20261228a';
+import { mergeStore } from '../core/merge-store.js?v=20261228b';
 import { svgIcon } from './merge-ui-icons.js?v=20261228a';
 
 export function formatTimer(sec) {
@@ -110,10 +111,11 @@ export function renderParentModalHTML(state, uiState) {
       </div>
 
       <div class="mrg-parent-box">
-        <div class="mrg-parent-lbl">화면 테마 · 소리</div>
-        <div class="mrg-btn-row">
-          <button type="button" class="mrg-mini-btn ${uiState.theme === 'olympus' ? 'is-primary' : ''}" data-action="set-theme" data-theme-id="olympus">안1 올림포스</button>
-          <button type="button" class="mrg-mini-btn ${uiState.theme === 'scroll' ? 'is-primary' : ''}" data-action="set-theme" data-theme-id="scroll">안2 두루마리</button>
+        <div class="mrg-parent-lbl">경기장 테마 (8종) · 소리</div>
+        <div class="mrg-btn-row" style="flex-wrap:wrap;gap:6px;">
+          ${ARENA_THEMES.map((t) => (
+            `<button type="button" class="mrg-mini-btn ${uiState.theme === t.id ? 'is-primary' : ''}" data-action="set-theme" data-theme-id="${t.id}" title="${t.name} (${t.world})">${t.shortName}</button>`
+          )).join('')}
           <button type="button" class="mrg-mini-btn" data-action="toggle-mute">${svgIcon(muted ? 'volOff' : 'volOn', 14)} ${muted ? '꺼짐' : '켜짐'}</button>
         </div>
       </div>

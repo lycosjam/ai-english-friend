@@ -3,19 +3,19 @@
 > **최종 동기화 기준:** 2026-12-28
 > **상위 앱 연동 (`../index.html`):**
 > - CSS: `css/merge-themes.css?v=20261219a`, `css/merge-layout.css?v=20261219a`, `css/merge-components.css?v=20261228a`
-> - JS: `js/merge-launcher.js?v=20261228a` (진입 클릭 시 `js/merge-main.js?v=20261228a` 동적 지연 로딩)
-> - 상위 PWA 캐시: `../sw.js` (`math-world-pwa-v127`)
+> - JS: `js/merge-launcher.js?v=20261228b` (진입 클릭 시 `js/merge-main.js?v=20261228b` 동적 지연 로딩)
+> - 상위 PWA 캐시: `../sw.js` (`math-world-pwa-v128`)
 
 ---
 
 ## 1. 개요 및 진입점
 
-`merge-rpg`는 `math-world` 내부에 통합된 **15칸(5×3) 원스크린 순수 변신 머지 RPG (v3.2)** 및 전원 출격 자동 전투 서브 앱입니다.
+`merge-rpg`는 `math-world` 내부에 통합된 **15칸(5×3) 원스크린 순수 변신 머지 RPG (v3.3)** 및 전원 출격 자동 전투 서브 앱입니다.
 
 * **메인 HUD 진입점:** `../index.html`의 `#btn-open-merge-rpg` 버튼(개방 상태 유지), `#hud-merge-daily-row`, `#hud-play-timer` 연동
 * **공개 인터페이스:** `window.WorldApp.mergeRpg` (`../js/app.js` 및 `../js/parent-settings.js` 직결)
 * **프로필별 저장 키:** `math_world_merge_v1_{pid}`
-* **상위/외부 자산 연동:** `../js/myth-data.js`, `../js/myth-3d.js`, `../js/world/monster-catalog.js` (통합 27종 몬스터), `../vendor/three.module.js`
+* **상위/외부 자산 연동:** `../js/myth-data.js`, `../js/myth-3d.js`, `../js/world/monster-catalog.js` (통합 54종 몬스터: 삼국지·마블·그리스신화 악당 27종 추가), `../vendor/three.module.js`
 
 ---
 

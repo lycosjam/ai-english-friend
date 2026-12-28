@@ -1,16 +1,16 @@
 /**
- * merge-rpg/js/scene3d/merge-3d-actors.js (v3.2)
+ * merge-rpg/js/scene3d/merge-3d-actors.js (v3.3)
  * 15칸 보드 3D 그리스 영웅(CuteChibiHeroRig 안전 래퍼 + 단계 스케일 + 대표 장비 + 발밑 숫자 배지 + 등급 링)
- * + 통합 monster-catalog.js 복셀 몬스터 27종(아이큐 군단 3종·그리스 신화 12종 포함)
+ * + 통합 monster-catalog.js 복셀 몬스터 54종(삼국지·마블·그리스신화 악당 27종 추가)
  * + 일반·보스 몬스터 머리 위 이름표 스프라이트 + 전투용 HP/스킬 게이지
  */
-import { SKILLS, getTierBadgeText, getTierInfo } from '../data/merge-config.js?v=20261228a';
+import { SKILLS, getTierBadgeText, getTierInfo } from '../data/merge-config.js?v=20261228b';
 import { getHeroMeta } from '../data/merge-heroes.js?v=20261211f';
 import {
   MONSTER_PARTS,
   MONSTER_CATALOG_MAP,
   getMonsterMatOpts
-} from '../../../js/world/monster-catalog.js?v=20261213i';
+} from '../../../js/world/monster-catalog.js?v=20261228b';
 
 const IS_MOBILE_MERGE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1);
 const _badgeTextureCache = new Map();

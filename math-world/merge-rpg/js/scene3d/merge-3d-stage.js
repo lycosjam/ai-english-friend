@@ -1,14 +1,14 @@
 /**
- * merge-rpg/js/scene3d/merge-3d-stage.js (v3.2)
+ * merge-rpg/js/scene3d/merge-3d-stage.js (v3.3)
  * Three.js 단일 WebGL 3D 전장: 5x3(15칸) 기지 격자 + 포인터 드래그 이동/교체/즉시 합체 + 자동 전투
- * - 통합 monster-catalog.js(27종) 연동 + 일반·보스 몬스터 이름표 + 비행 몬스터 hoverY 부유 + 모바일 60fps·GPU 경량화
+ * - 통합 monster-catalog.js(54종) & 8종 3D 경기장 연동 + 일반·보스 몬스터 이름표 + 모바일 60fps·GPU 경량화
  */
-import { BOARD_SIZE, BOARD_SLOTS, getTierInfo } from '../data/merge-config.js?v=20261228a';
+import { BOARD_SIZE, BOARD_SLOTS, getTierInfo, isValidArenaTheme } from '../data/merge-config.js?v=20261228b';
 import { canMergeUnits } from '../core/merge-roster.js?v=20261228a';
 import {
   buildHeroActor3D, buildMonsterActor3D, updateHudSprite, disposeObject3D
-} from './merge-3d-actors.js?v=20261228a';
-import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261228a';
+} from './merge-3d-actors.js?v=20261228b';
+import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261228b';
 import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261214a';
 
 let cachedDeps = null;
@@ -72,7 +72,7 @@ export class Merge3DStage {
   }
 
   async init(theme, isBoss = false) {
-    this.theme = theme === 'scroll' ? 'scroll' : 'olympus';
+    this.theme = (theme && theme !== 'auto' && isValidArenaTheme(theme)) ? theme : 'olympus';
     this.isBoss = Boolean(isBoss);
     const deps = await loadThreeDeps();
     if (this.disposed) return;
@@ -149,8 +149,11 @@ export class Merge3DStage {
   }
 
   setTheme(themeId) {
-    this.theme = themeId === 'scroll' ? 'scroll' : 'olympus';
-    if (this.is3D) this._rebuildEnvironment();
+    const next = (themeId && themeId !== 'auto' && isValidArenaTheme(themeId)) ? themeId : 'olympus';
+    if (next !== this.theme) {
+      this.theme = next;
+      if (this.is3D) this._rebuildEnvironment();
+    }
   }
 
   setBossMode(isBoss) {

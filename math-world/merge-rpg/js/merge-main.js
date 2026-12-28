@@ -3,26 +3,29 @@
  * 올림포스 15칸 원스크린 순수 변신 머지 RPG 통합 진입·종료 컨트롤러
  * - window.WorldApp.mergeRpg 공개 인터페이스 100% 호환 (app.js & parent-settings.js 직결)
  */
-import { getTierInfo, getTierBadgeText, CONSUMABLES } from './data/merge-config.js?v=20261228a';
+import {
+  getTierInfo, getTierBadgeText, CONSUMABLES,
+  resolveArenaTheme, getArenaThemeMeta
+} from './data/merge-config.js?v=20261228b';
 import { getHeroMeta } from './data/merge-heroes.js?v=20261211f';
 import { mergeBridge } from './core/merge-bridge.js?v=20261211f';
-import { mergeStore } from './core/merge-store.js?v=20261228a';
+import { mergeStore } from './core/merge-store.js?v=20261228b';
 import {
   summonUnit, moveOrMergeSlot, placeOverflowToBoard, findMergeablePairs,
   getBoardUnits, getUnitUpgradePreview, upgradeUnitWithCash, trashUnitAt
 } from './core/merge-roster.js?v=20261228a';
 import { buyTickets, buyConsumable, selectBattleConsumable } from './core/merge-shop.js?v=20261228a';
-import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261228a';
-import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261228a';
+import { MergeBattleSim, getStageInfo } from './core/merge-battle-sim.js?v=20261228b';
+import { Merge3DStage } from './scene3d/merge-3d-stage.js?v=20261228b';
 import { mergeSfx, burstCelebrationConfetti } from './scene3d/merge-3d-fx.js?v=20261214a';
 import { svgIcon, heroPortraitSvg } from './ui/merge-ui-icons.js?v=20261228a';
 import {
   renderHudHTML, renderParentModalHTML, makeParentGateQuiz, renderParentGateModalHTML
-} from './ui/merge-ui-hud.js?v=20261228a';
+} from './ui/merge-ui-hud.js?v=20261228b';
 import {
   renderBattleTabHTML, renderBattleResultModalHTML,
   renderUnitPopoverHTML, renderUpgradeConfirmModalHTML, renderTrashConfirmModalHTML
-} from './ui/merge-ui-battle.js?v=20261228a';
+} from './ui/merge-ui-battle.js?v=20261228b';
 import { renderCodexTabHTML, renderCodexHeroPreviewHTML } from './ui/merge-ui-summon.js?v=20261228a';
 import { renderShopTabHTML } from './ui/merge-ui-shop.js?v=20261228a';
 import { renderTutorialBannerHTML } from './ui/merge-ui-tutorial.js?v=20261228a';
@@ -100,7 +103,7 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
   const rootEl = document.createElement('div');
   rootEl.id = 'merge-rpg-root';
   rootEl.className = 'mrg-root';
-  rootEl.setAttribute('data-theme', mergeStore.getTheme());
+  rootEl.setAttribute('data-theme', getArenaThemeMeta(mergeStore.getTheme()).cssTheme);
   rootEl.innerHTML = createShellHTML(integrated);
   parentEl.appendChild(rootEl);
 
@@ -234,6 +237,9 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
     const s = mergeStore.state;
     const stNum = ui.selectedStage || s.stage.current || 1;
     const stInfo = getStageInfo(stNum, s.arena || 1);
+    const activeArena = resolveArenaTheme(ui.theme, stInfo.arenaTheme);
+    rootEl.setAttribute('data-theme', getArenaThemeMeta(activeArena).cssTheme);
+    stage3d.setTheme(activeArena);
     stage3d.setBossMode(stInfo.isBoss);
     stage3d.setBattleMode(false);
     stage3d.syncBoard(s);
@@ -363,9 +369,11 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
         }
       }
     });
+    const activeArena = resolveArenaTheme(ui.theme, stInfo.arenaTheme);
+    rootEl.setAttribute('data-theme', getArenaThemeMeta(activeArena).cssTheme);
     stage3d.syncBoard(s);
     stage3d.syncPreviewEnemies(sim.buildPreviewEnemies(stNum, s.arena || 1));
-    stage3d.init(ui.theme, stInfo.isBoss);
+    stage3d.init(activeArena, stInfo.isBoss);
   };
 
   const renderHeader = (s) => {
@@ -726,13 +734,20 @@ export function mountMergeRpg(optionsOrEl = {}, maybeOpts = {}) {
         return;
       }
 
-      case 'set-theme':
+      case 'set-theme': {
         ui.theme = mergeStore.setTheme(btn.dataset.themeId);
-        rootEl.setAttribute('data-theme', ui.theme);
-        if (stage3d) stage3d.setTheme(ui.theme);
+        const s = mergeStore.state;
+        const stNum = ui.selectedStage || s.stage.current || 1;
+        const stInfo = getStageInfo(stNum, s.arena || 1);
+        const activeArena = resolveArenaTheme(ui.theme, stInfo.arenaTheme);
+        rootEl.setAttribute('data-theme', getArenaThemeMeta(activeArena).cssTheme);
+        if (stage3d) stage3d.setTheme(activeArena);
+        renderAll(false);
         openModal(renderParentModalHTML(mergeStore.state, ui));
-        showToast(ui.theme === 'olympus' ? '안 1: 올림포스 테마!' : '안 2: 고대 두루마리 테마!', 'info');
+        const chosenMeta = getArenaThemeMeta(ui.theme);
+        showToast(`경기장 테마: ${chosenMeta.name}!`, 'info');
         return;
+      }
 
       case 'toggle-mute':
         mergeBridge.setMuted(!mergeBridge.isMuted());

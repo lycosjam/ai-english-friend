@@ -1,15 +1,15 @@
 /**
- * merge-rpg/js/core/merge-battle-sim.js (v3.2)
+ * merge-rpg/js/core/merge-battle-sim.js (v3.3)
  * 15칸 보드 전원 출격 자동 전투 엔진 (3D 전장 + headless balance-sim 공용)
- * - 통합 monster-catalog.js 연동: 아이큐 군단 3종 + 그리스·로마 신화 12종 + 기존 12종(총 27종) 5챕터 순환
+ * - 통합 monster-catalog.js 연동: 54종 몬스터(삼국지·마블·그리스신화 악당 포함) 8챕터 순환 + 경기장 테마 연동
  */
 import {
   BOARD_SLOTS, MONSTERS, RULES, SKILLS, getStageMultiplier
-} from '../data/merge-config.js?v=20261228a';
-import { MERGE_CHAPTER_POOLS } from '../../../js/world/monster-catalog.js?v=20261213i';
+} from '../data/merge-config.js?v=20261228b';
+import { MERGE_CHAPTER_POOLS } from '../../../js/world/monster-catalog.js?v=20261228b';
 import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261228a';
 import { consumeSelectedBooster } from './merge-shop.js?v=20261228a';
-import { mergeStore } from './merge-store.js?v=20261228a';
+import { mergeStore } from './merge-store.js?v=20261228b';
 
 function getChapterForTotalStage(totalStage) {
   const chapterIdx = Math.floor(Math.max(0, totalStage - 1) / 20) % MERGE_CHAPTER_POOLS.length;
@@ -55,7 +55,8 @@ export function getStageInfo(stageNum, arenaNum = 1) {
     bossMonsterId,
     bossName: bossMeta ? bossMeta.name : '',
     chapterId: chapter.id,
-    chapterName: chapter.name
+    chapterName: chapter.name,
+    arenaTheme: chapter.arenaTheme || 'olympus'
   };
 }
 

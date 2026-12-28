@@ -2,17 +2,22 @@
  * merge-rpg/js/ui/merge-ui-battle.js (v3.2)
  * 풀스크린 3D 아레나 + 내부 플로팅 상단 스테이지 바 / 하단 소환·출격 독
  */
-import { CONSUMABLES, RULES, getTierBadgeText, getTierInfo } from '../data/merge-config.js?v=20261228a';
+import {
+  CONSUMABLES, RULES, getTierBadgeText, getTierInfo,
+  resolveArenaTheme, getArenaThemeMeta
+} from '../data/merge-config.js?v=20261228b';
 import { getHeroMeta } from '../data/merge-heroes.js?v=20261211f';
 import { getBoardTotalPower, getUnitUpgradePreview } from '../core/merge-roster.js?v=20261228a';
-import { getStageInfo } from '../core/merge-battle-sim.js?v=20261228a';
-import { mergeStore } from '../core/merge-store.js?v=20261228a';
+import { getStageInfo } from '../core/merge-battle-sim.js?v=20261228b';
+import { mergeStore } from '../core/merge-store.js?v=20261228b';
 import { svgIcon, boosterIconName, heroPortraitSvg } from './merge-ui-icons.js?v=20261228a';
 
 export function renderBattleTabHTML(state, uiState) {
   const arenaNum = state.arena || 1;
   const stageNum = uiState.selectedStage || state.stage.current || 1;
   const stInfo = getStageInfo(stageNum, arenaNum);
+  const activeArenaId = resolveArenaTheme(uiState.theme, stInfo.arenaTheme);
+  const arenaMeta = getArenaThemeMeta(activeArenaId);
   const bossKey = `${arenaNum}_${stInfo.stage}`;
   const bossDone = Boolean(state.stage.bossRewardedStages[bossKey]);
   const totalPower = getBoardTotalPower(state);
@@ -56,7 +61,7 @@ export function renderBattleTabHTML(state, uiState) {
 
   const stageLabel = stInfo.isBoss && stInfo.bossName
     ? `ST.${stInfo.stage} · ${stInfo.bossName}`
-    : `제${arenaNum}경기장 · ST.${stInfo.stage}`;
+    : `${arenaMeta.shortName} · ST.${stInfo.stage}`;
 
   return `
     <div class="mrg-arena-wrap">

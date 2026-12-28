@@ -2,7 +2,9 @@
  * merge-rpg/js/core/merge-store.js (v3.0)
  * 15칸 보드 상태 · 일일 무료 소환권(접속2·산2·사막1·영어1) · 캐쉬·부스터·도감·이용시간 저장소
  */
-import { BOARD_SIZE, MAX_TIER, RULES, getUnitEquivalentCash } from '../data/merge-config.js?v=20261228a';
+import {
+  BOARD_SIZE, MAX_TIER, RULES, getUnitEquivalentCash, isValidArenaTheme
+} from '../data/merge-config.js?v=20261228b';
 import { getHeroByBranchTier, HERO_MAP } from '../data/merge-heroes.js?v=20261211f';
 import { mergeBridge } from './merge-bridge.js?v=20261211f';
 
@@ -230,14 +232,14 @@ class MergeStore {
   getTheme() {
     try {
       const v = window.localStorage.getItem(THEME_KEY);
-      return v === 'scroll' ? 'scroll' : 'olympus';
+      return isValidArenaTheme(v) ? v : 'auto';
     } catch (_) {
-      return 'olympus';
+      return 'auto';
     }
   }
 
   setTheme(themeId) {
-    const next = themeId === 'scroll' ? 'scroll' : 'olympus';
+    const next = isValidArenaTheme(themeId) ? themeId : 'auto';
     try { window.localStorage.setItem(THEME_KEY, next); } catch (_) {}
     return next;
   }

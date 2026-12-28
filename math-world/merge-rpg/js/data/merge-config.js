@@ -1,11 +1,11 @@
 /**
- * merge-rpg/js/data/merge-config.js (v3.2)
- * 올림포스 15칸(5x3) 순수 변신 머지 RPG — 2갈래 9단계, 규칙, 1판 부스터 3종, 통합 몬스터 27종(아이큐 3종·그리스 12종 포함)
+ * merge-rpg/js/data/merge-config.js (v3.3)
+ * 올림포스 15칸(5x3) 순수 변신 머지 RPG — 2갈래 9단계, 규칙, 1판 부스터 3종, 통합 몬스터 54종, 3D 경기장 8종
  */
 import {
   MONSTER_CATALOG,
   MONSTER_CATALOG_MAP
-} from '../../../js/world/monster-catalog.js?v=20261213i';
+} from '../../../js/world/monster-catalog.js?v=20261228b';
 
 export const MAX_TIER = 9;
 export const BOARD_COLS = 5;
@@ -127,6 +127,37 @@ export const CONSUMABLES = {
 
 export const MONSTERS = MONSTER_CATALOG;
 export const MONSTER_MAP = MONSTER_CATALOG_MAP;
+
+export const ARENA_THEMES = [
+  { id: 'auto', name: '자동 (챕터 연동)', shortName: '자동', cssTheme: 'olympus', world: '자동 전환' },
+  { id: 'olympus', name: '올림포스 하늘 경기장', shortName: '올림포스', cssTheme: 'olympus', world: '그리스 신화' },
+  { id: 'scroll', name: '고대 두루마리 성채', shortName: '두루마리', cssTheme: 'scroll', world: '고대 동양' },
+  { id: 'red_cliff', name: '적벽 화염 성채', shortName: '적벽 화염', cssTheme: 'scroll', world: '삼국지' },
+  { id: 'stark_tower', name: '어벤져스 타워 옥상', shortName: '네온 타워', cssTheme: 'olympus', world: '마블 지구' },
+  { id: 'titan_ruins', name: '타이탄 행성 폐허', shortName: '타이탄', cssTheme: 'olympus', world: '마블 우주' },
+  { id: 'colosseum', name: '로마 콜로세움', shortName: '콜로세움', cssTheme: 'scroll', world: '그리스·로마' },
+  { id: 'atlantis', name: '아틀란티스 심해 신전', shortName: '아틀란티스', cssTheme: 'olympus', world: '그리스 바다' },
+  { id: 'tartarus', name: '타르타로스 심연 투기장', shortName: '타르타로스', cssTheme: 'olympus', world: '그리스 명계' }
+];
+
+export const ARENA_THEME_MAP = Object.fromEntries(ARENA_THEMES.map((t) => [t.id, t]));
+
+export function isValidArenaTheme(themeId) {
+  return Boolean(themeId && ARENA_THEME_MAP[themeId]);
+}
+
+export function resolveArenaTheme(selectedTheme, chapterArenaTheme = 'olympus') {
+  if (selectedTheme && selectedTheme !== 'auto' && ARENA_THEME_MAP[selectedTheme]) {
+    return selectedTheme;
+  }
+  return (chapterArenaTheme && ARENA_THEME_MAP[chapterArenaTheme] && chapterArenaTheme !== 'auto')
+    ? chapterArenaTheme
+    : 'olympus';
+}
+
+export function getArenaThemeMeta(themeId) {
+  return ARENA_THEME_MAP[themeId] || ARENA_THEME_MAP.olympus;
+}
 
 export function getTierInfo(tier) {
   const t = Math.max(1, Math.min(MAX_TIER, Math.floor(Number(tier) || 1)));
