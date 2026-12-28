@@ -243,8 +243,26 @@
   <script src="./js/back-nav.js?v=20261219a"></script>
   <script>
     if ('serviceWorker' in navigator) {
+      var hadSwController = Boolean(navigator.serviceWorker.controller);
+      var swReloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', function () {
+        if (!hadSwController || swReloaded) return;
+        swReloaded = true;
+        window.location.reload();
+      });
       window.addEventListener('load', function () {
-        navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+        navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+          .then(function (reg) {
+            if (reg && typeof reg.update === 'function') {
+              reg.update().catch(function () {});
+              document.addEventListener('visibilitychange', function () {
+                if (document.visibilityState === 'visible') {
+                  reg.update().catch(function () {});
+                }
+              });
+            }
+          })
+          .catch(function () {});
       });
     }
   </script>
