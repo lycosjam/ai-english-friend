@@ -347,7 +347,7 @@
 }
 .vd-mini-tip { font-size: 11px; font-weight: 700; color: #64748B; }
 
-/* ---------- 부분합/부분곱 세로셈 ---------- */
+/* ---------- 부분합/부분곱 세로셈 (자릿값 열 정렬) ---------- */
 .vd-psv-wrap {
   background: #F8FAFC;
   border: 1.5px solid #CBD5E1;
@@ -358,7 +358,7 @@
 .vd-psv-grid { display: flex; flex-direction: column; gap: 4px; }
 .vd-psv-row {
   display: grid;
-  grid-template-columns: 16px 58px auto;
+  grid-template-columns: 16px 66px auto;
   align-items: center;
   gap: 6px;
 }
@@ -369,9 +369,184 @@
 }
 .vd-psv-op { font-size: 15px; font-weight: 900; color: #334155; text-align: center; }
 .vd-psv-num { font-size: 17px; font-weight: 900; color: #0F172A; text-align: right; padding-right: 4px; font-variant-numeric: tabular-nums; }
-.vd-psv-box { width: 56px; height: 24px; }
+.vd-psv-digits {
+  display: grid;
+  grid-template-columns: repeat(var(--psv-cols, 3), 1fr);
+  width: 66px;
+  font-size: 17px;
+  font-weight: 900;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+}
+.vd-psv-d { text-align: center; }
+.vd-psv-box { width: 66px; height: 24px; }
+.vd-psv-box.is-right { justify-content: flex-end; padding-right: 6px; letter-spacing: 0.14em; }
 .vd-psv-note { font-size: 11px; font-weight: 800; color: #64748B; white-space: nowrap; }
 .vd-psv-note.is-ans { color: #047857; }
+
+/* ---------- 표준 받아올림·받아내림 세로셈 (std-vcalc) ---------- */
+.vd-sv-wrap {
+  background: #F8FAFC;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 12px;
+  padding: 8px 16px 9px;
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+.vd-sv-grid {
+  display: grid;
+  grid-template-columns: 20px repeat(var(--sv-cols, 3), 34px);
+  align-items: center;
+  justify-items: center;
+  row-gap: 3px;
+  column-gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.vd-sv-hdr {
+  font-size: 10.5px;
+  font-weight: 900;
+  padding: 1px 6px;
+  border-radius: 999px;
+  line-height: 1.25;
+}
+.vd-sv-hdr.is-purple { background: #F5F3FF; color: #6D28D9; }
+.vd-sv-hdr.is-blue { background: #EFF6FF; color: #1D4ED8; }
+.vd-sv-hdr.is-orange { background: #FFF7ED; color: #C2410C; }
+.vd-sv-hdr.is-slate { background: #F1F5F9; color: #475569; }
+.vd-sv-aux {
+  min-height: 20px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+}
+.vd-sv-carry {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 999px;
+  background: #FEE2E2;
+  border: 1.5px solid #EF4444;
+  color: #DC2626;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+.vd-sv-carry-slot {
+  display: inline-block;
+  width: 17px;
+  height: 17px;
+  border-radius: 999px;
+  border: 1.5px dashed #F87171;
+  background: #FFFFFF;
+}
+.vd-sv-b-new {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 4px;
+  border-radius: 6px;
+  background: #DBEAFE;
+  border: 1.4px solid #3B82F6;
+  color: #1D4ED8;
+  font-size: 11px;
+  font-weight: 900;
+  line-height: 1;
+}
+.vd-sv-b-new.is-ten {
+  background: #FFEDD5;
+  border-color: #F97316;
+  color: #C2410C;
+}
+.vd-sv-b-old {
+  font-size: 9.5px;
+  font-weight: 900;
+  color: #94A3B8;
+  text-decoration: line-through;
+  text-decoration-color: #EF4444;
+  text-decoration-thickness: 1.5px;
+}
+.vd-sv-borrow-slot {
+  display: inline-block;
+  width: 19px;
+  height: 17px;
+  border-radius: 5px;
+  border: 1.5px dashed #60A5FA;
+  background: #FFFFFF;
+}
+.vd-sv-borrow-slot.is-ten {
+  width: 24px;
+  border-color: #FB923C;
+}
+.vd-sv-op {
+  font-size: 16px;
+  font-weight: 900;
+  color: #334155;
+  text-align: center;
+}
+.vd-sv-digit {
+  position: relative;
+  width: 28px;
+  height: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 19px;
+  font-weight: 900;
+  color: #0F172A;
+  line-height: 1;
+}
+.vd-sv-digit.is-slashed::after {
+  content: '';
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  top: 50%;
+  height: 2px;
+  background: #EF4444;
+  transform: rotate(-32deg);
+  border-radius: 2px;
+  pointer-events: none;
+}
+.vd-sv-bar {
+  grid-column: 1 / -1;
+  width: 100%;
+  height: 2.2px;
+  background: #0F172A;
+  border-radius: 2px;
+  margin: 1px 0 2px;
+}
+.vd-sv-ans-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+}
+.vd-sv-ans-box {
+  min-width: 28px !important;
+  width: 28px;
+  height: 28px;
+  font-size: 16px;
+}
+.vd-sv-ans-box.is-wide {
+  min-width: 56px !important;
+  width: 58px;
+  letter-spacing: 0.16em;
+}
+.vd-sv-note {
+  font-size: 11px;
+  font-weight: 800;
+  color: #475569;
+  text-align: center;
+}
+.vd-dsl-svg { max-height: 82px; }
 
 /* ---------- 100수표 ---------- */
 .vd-hcw-guide {
@@ -720,9 +895,25 @@
 .a4-sheet .vd-pst-svg.is-3d { max-height: 15mm; }
 .a4-sheet .vd-jnl-svg { max-height: 24mm; }
 .a4-sheet .vd-asg-svg { max-height: 25mm; }
+.a4-sheet .vd-asg-svg.is-ten { max-height: 27mm; }
 .a4-sheet .vd-amb-svg { max-height: 24mm; }
 .a4-sheet .vd-dgt-svg { max-height: 23mm; }
+.a4-sheet .vd-dsl-svg { max-height: 22mm; }
 .a4-sheet .vd-ftri-svg { max-height: 24mm; }
+.a4-sheet .vd-sv-wrap { padding: 1.8mm 3.6mm 2mm; gap: 1mm; border-radius: 8px; }
+.a4-sheet .vd-sv-grid { grid-template-columns: 4.8mm repeat(var(--sv-cols, 3), 8.2mm); row-gap: 0.7mm; column-gap: 1mm; }
+.a4-sheet .vd-sv-hdr { font-size: 7pt; padding: 0.2mm 1.2mm; }
+.a4-sheet .vd-sv-aux { min-height: 4.6mm; }
+.a4-sheet .vd-sv-carry { min-width: 4.2mm; height: 4.2mm; font-size: 7.5pt; }
+.a4-sheet .vd-sv-carry-slot { width: 4mm; height: 4mm; }
+.a4-sheet .vd-sv-b-new { min-width: 4.4mm; height: 4.2mm; font-size: 7.5pt; }
+.a4-sheet .vd-sv-borrow-slot { width: 4.6mm; height: 4mm; }
+.a4-sheet .vd-sv-borrow-slot.is-ten { width: 5.8mm; }
+.a4-sheet .vd-sv-digit { width: 7mm; height: 5.6mm; font-size: 11.5pt; }
+.a4-sheet .vd-sv-op { font-size: 10pt; }
+.a4-sheet .vd-sv-ans-box { min-width: 7mm !important; width: 7mm; height: 6.6mm; font-size: 10pt; }
+.a4-sheet .vd-sv-ans-box.is-wide { min-width: 14.5mm !important; width: 15mm; }
+.a4-sheet .vd-sv-note { font-size: 7.3pt; }
 
 .a4-sheet .vd-eq-line { font-size: 9.8pt; }
 .a4-sheet .vd-final-eq { font-size: 10.5pt; gap: 1.5mm; margin-top: 0.6mm; }

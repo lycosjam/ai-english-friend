@@ -701,34 +701,202 @@
     );
   }
 
-  /* 6. partial-sum-vcalc (2/3자리 부분합 & 부분곱 겸용) */
+  /* 6. partial-sum-vcalc (부분곱 세로셈 · 자릿값 열 정렬 + 3단계 스캐폴딩) */
   function renderPartialSumVCalc(v) {
     const op = v.op === '×' ? '×' : '+';
+    const scaf = getScaffold(v);
+    const inter = isInteractive(v);
     const rows = v.rows || [
       { val: v.onesSum, note: '← 일끼리 합' },
       { val: v.tensSum, note: '← 십끼리 합' }
     ];
     const stFinal = stepState(v, rows.length);
+    const maxLen = Math.max(
+      String(v.a || '').length,
+      String(v.b || '').length,
+      String(v.ans || '').length,
+      3
+    );
+
+    function digitCellsHTML(numStr) {
+      const s = String(numStr == null ? '' : numStr);
+      const pad = Math.max(0, maxLen - s.length);
+      let out = '';
+      for (let i = 0; i < pad; i++) out += '<span class="vd-psv-d is-empty"></span>';
+      for (let i = 0; i < s.length; i++) out += '<span class="vd-psv-d">' + esc(s[i]) + '</span>';
+      return '<span class="vd-psv-digits" style="--psv-cols:' + maxLen + ';">' + out + '</span>';
+    }
+
+    function rowNoteText(r, idx) {
+      if (v.solved || inter || scaf === 'guide') return r.note || '';
+      if (scaf === 'practice') return r.shortNote || (idx === 0 ? '← 일의 자리 곱' : '← 십의 자리 곱');
+      return '';
+    }
+
     return (
       '<div class="vd-box">' +
-      '<div class="vd-psv-wrap">' +
+      '<div class="vd-psv-wrap is-aligned">' +
       '<div class="vd-psv-grid">' +
-      '<div class="vd-psv-row"><span class="vd-psv-op"></span><span class="vd-psv-num">' + v.a + '</span><span class="vd-psv-note"></span></div>' +
-      '<div class="vd-psv-row is-line"><span class="vd-psv-op">' + op + '</span><span class="vd-psv-num">' + v.b + '</span><span class="vd-psv-note"></span></div>' +
+      '<div class="vd-psv-row"><span class="vd-psv-op"></span>' + digitCellsHTML(v.a) + '<span class="vd-psv-note"></span></div>' +
+      '<div class="vd-psv-row is-line"><span class="vd-psv-op">' + op + '</span>' + digitCellsHTML(v.b) + '<span class="vd-psv-note"></span></div>' +
       rows.map(function (r, idx) {
         const isLast = idx === rows.length - 1;
         const stR = stepState(v, idx);
+        const note = rowNoteText(r, idx);
         return '<div class="vd-psv-row' + (isLast ? ' is-line' : '') + '">' +
           '<span class="vd-psv-op">' + (isLast ? '+' : '') + '</span>' +
-          blankSpan(r.val, stR, 'vd-psv-box') +
-          '<span class="vd-psv-note">' + esc(r.note) + '</span>' +
+          blankSpan(r.val, stR, 'vd-psv-box is-right') +
+          '<span class="vd-psv-note">' + esc(note) + '</span>' +
           '</div>';
       }).join('') +
-      '<div class="vd-psv-row"><span class="vd-psv-op"></span>' + blankSpan(v.ans, stFinal, 'vd-psv-box is-ans') + '<span class="vd-psv-note is-ans">← 전체 답</span></div>' +
+      '<div class="vd-psv-row"><span class="vd-psv-op"></span>' + blankSpan(v.ans, stFinal, 'vd-psv-box is-right is-ans') + '<span class="vd-psv-note is-ans">' + (scaf === 'challenge' && !v.solved && !inter ? '' : '← 전체 답') + '</span></div>' +
       '</div>' +
       '</div>' +
       '</div>'
     );
+  }
+
+  /* 6-B. std-vcalc (표준 받아올림·받아내림 세로셈 · 덧셈/뺄셈/곱셈 공용 · 교과서 빗금/받아올림 표기 + 3단계 스캐폴딩) */
+  function renderStdVCalc(v) {
+    const op = v.op === '-' ? '−' : (v.op === '×' ? '×' : '+');
+    const isSub = v.op === '-';
+    const scaf = getScaffold(v);
+    const inter = isInteractive(v);
+    const cols = Math.max(2, Number(v.cols) || Math.max(String(v.a).length, String(v.b).length, String(v.ans).length));
+    const aStr = String(v.a);
+    const bStr = String(v.b);
+    const aPad = cols - aStr.length;
+    const bPad = cols - bStr.length;
+
+    const carries = v.carries || [];
+    const borrows = v.borrows || [];
+    const ansSteps = v.ansSteps || [];
+
+    const carryByCol = {};
+    carries.forEach(function (c) { carryByCol[c.col] = c; });
+    const borrowByCol = {};
+    borrows.forEach(function (b) { borrowByCol[b.col] = b; });
+
+    function isCarryVisible(c) {
+      if (!c) return false;
+      if (v.solved) return true;
+      if (inter) {
+        const st = stepState(v, c.revealStep != null ? c.revealStep : 0);
+        return st.state === 'solved';
+      }
+      return false;
+    }
+
+    function isBorrowVisible(b) {
+      if (!b) return false;
+      if (v.solved) return true;
+      if (inter) {
+        const act = v.activeStep != null ? Number(v.activeStep) : -1;
+        const rev = v.revealStep != null ? Number(v.revealStep) : -1;
+        const needStep = b.revealStep != null ? Number(b.revealStep) : 0;
+        return act >= needStep || rev > needStep;
+      }
+      return false;
+    }
+
+    const showPlaceHdr = (v.solved || inter || scaf === 'guide') && v.placeLabels !== false;
+    const placeNames = cols === 4 ? ['천', '백', '십', '일'] : (cols === 3 ? ['백', '십', '일'] : ['십', '일']);
+    const placeTones = cols === 4
+      ? ['is-slate', 'is-purple', 'is-blue', 'is-orange']
+      : (cols === 3 ? ['is-purple', 'is-blue', 'is-orange'] : ['is-blue', 'is-orange']);
+
+    let html = '<div class="vd-box"><div class="vd-sv-wrap' + (cols >= 3 ? ' is-3d' : '') + '">';
+    html += '<div class="vd-sv-grid" style="--sv-cols:' + cols + ';">';
+
+    // 0) 자릿값 헤더 (따라하기/예시/인앱)
+    if (showPlaceHdr) {
+      html += '<span class="vd-sv-op"></span>';
+      for (let c = 0; c < cols; c++) {
+        html += '<span class="vd-sv-hdr ' + (placeTones[c] || '') + '">' + esc(placeNames[c] || '') + '</span>';
+      }
+    }
+
+    // 1) 상단 받아올림 / 받아내림 보조줄
+    const showAuxRow = v.solved || inter || scaf !== 'challenge' || isSub;
+    if (showAuxRow) {
+      html += '<span class="vd-sv-op"></span>';
+      for (let c = 0; c < cols; c++) {
+        if (!isSub) {
+          const ci = carryByCol[c];
+          if (ci && isCarryVisible(ci)) {
+            html += '<span class="vd-sv-aux"><span class="vd-sv-carry">' + esc(ci.val) + '</span></span>';
+          } else if (ci && !v.solved && !inter && scaf === 'guide') {
+            html += '<span class="vd-sv-aux"><span class="vd-sv-carry-slot"></span></span>';
+          } else {
+            html += '<span class="vd-sv-aux"></span>';
+          }
+        } else {
+          const bi = borrowByCol[c];
+          if (bi && isBorrowVisible(bi)) {
+            if (bi.subTop) {
+              html += '<span class="vd-sv-aux is-zero-b"><span class="vd-sv-b-old">' + esc(bi.subTop) + '</span><span class="vd-sv-b-new">' + esc(bi.top) + '</span></span>';
+            } else {
+              html += '<span class="vd-sv-aux"><span class="vd-sv-b-new' + (bi.isTen ? ' is-ten' : '') + '">' + esc(bi.top) + '</span></span>';
+            }
+          } else if (bi && !v.solved && !inter && scaf === 'guide') {
+            html += '<span class="vd-sv-aux"><span class="vd-sv-borrow-slot' + (bi.isTen ? ' is-ten' : '') + '"></span></span>';
+          } else {
+            html += '<span class="vd-sv-aux"></span>';
+          }
+        }
+      }
+    }
+
+    // 2) 첫째 수 (피가수 / 피감수 / 피승수)
+    html += '<span class="vd-sv-op"></span>';
+    for (let c = 0; c < cols; c++) {
+      const ch = c >= aPad ? aStr[c - aPad] : '';
+      const bi = isSub ? borrowByCol[c] : null;
+      const slashNow = !!(bi && bi.slashed && (isBorrowVisible(bi) || (!v.solved && !inter && scaf === 'guide')));
+      html += '<span class="vd-sv-digit' + (slashNow ? ' is-slashed' : '') + '">' + esc(ch) + '</span>';
+    }
+
+    // 3) 연산자 + 둘째 수
+    html += '<span class="vd-sv-op is-sym">' + esc(op) + '</span>';
+    for (let c = 0; c < cols; c++) {
+      const ch = c >= bPad ? bStr[c - bPad] : '';
+      html += '<span class="vd-sv-digit">' + esc(ch) + '</span>';
+    }
+
+    // 4) 가로줄
+    html += '<div class="vd-sv-bar"></div>';
+
+    // 5) 정답 자리별 빈칸
+    const stepByCol = {};
+    const skipCols = {};
+    ansSteps.forEach(function (s) {
+      stepByCol[s.col] = s;
+      if (s.span && s.span > 1) {
+        for (let k = 1; k < s.span; k++) skipCols[s.col + k] = true;
+      }
+    });
+
+    html += '<span class="vd-sv-op"></span>';
+    for (let c = 0; c < cols; c++) {
+      if (skipCols[c]) continue;
+      const stSpec = stepByCol[c];
+      if (stSpec) {
+        const stObj = stepState(v, stSpec.stepIdx);
+        const span = stSpec.span && stSpec.span > 1 ? stSpec.span : 1;
+        const spanStyle = span > 1 ? (' style="grid-column: span ' + span + ';"') : '';
+        const extraCls = 'vd-sv-ans-box' + (span > 1 ? ' is-wide' : '') + (stSpec.isFinal ? ' is-ans' : '');
+        html += '<span class="vd-sv-ans-cell"' + spanStyle + '>' + blankSpan(stSpec.val, stObj, extraCls) + '</span>';
+      } else {
+        html += '<span class="vd-sv-ans-cell"></span>';
+      }
+    }
+
+    html += '</div>';
+    if (v.guideNote && (v.solved || inter || scaf === 'guide')) {
+      html += '<div class="vd-sv-note">' + esc(v.guideNote) + '</div>';
+    }
+    html += '</div></div>';
+    return html;
   }
 
   /* 7. hundred-chart-window (2학년 100수표) */
@@ -799,15 +967,62 @@
     );
   }
 
-  /* 8. array-split-grid (2학년 곱셈 5의 묶음 쪼개기) */
+  /* 8. array-split-grid (2학년 곱셈 · 5의 묶음 쪼개기 + 10의 묶음에서 빼기 겸용) */
   function renderArraySplitGrid(v) {
     const a = Number(v.a || 7);
     const b = Number(v.b || 6);
-    const s1 = Number(v.split1 || 5);
-    const s2 = Number(v.split2 || (a - s1));
+    const isSubTen = v.mode === 'sub-from-ten';
     const st0 = stepState(v, 0);
     const st1 = stepState(v, 1);
     const st2 = stepState(v, 2);
+    const scaf = getScaffold(v);
+    const inter = isInteractive(v);
+
+    if (isSubTen) {
+      const rem = 10 - a;
+      const p10 = 10 * b;
+      const pRem = rem * b;
+      const step = 11.5;
+      const padX = 28;
+      const padY = 7;
+      const gapY = 7;
+      const svgW = padX + b * step + 12;
+      const svgH = padY * 2 + 10 * step + gapY;
+
+      let svg = '';
+      for (let r = 0; r < 10; r++) {
+        const isKeep = r < a;
+        const cy = padY + r * step + step / 2 + (isKeep ? 0 : gapY);
+        for (let c = 0; c < b; c++) {
+          const cx = padX + c * step + step / 2;
+          if (isKeep) {
+            svg += '<circle cx="' + cx + '" cy="' + cy + '" r="3.9" fill="#3B82F6"/>';
+          } else {
+            svg += '<circle cx="' + cx + '" cy="' + cy + '" r="3.9" fill="#FED7AA" stroke="#F97316" stroke-width="1"/>';
+            svg += '<path d="M ' + (cx - 2.4) + ' ' + (cy - 2.4) + ' L ' + (cx + 2.4) + ' ' + (cy + 2.4) + ' M ' + (cx + 2.4) + ' ' + (cy - 2.4) + ' L ' + (cx - 2.4) + ' ' + (cy + 2.4) + '" stroke="#DC2626" stroke-width="1.2" stroke-linecap="round"/>';
+          }
+        }
+      }
+      const splitY = padY + a * step + gapY / 2;
+      svg += '<line x1="6" y1="' + splitY + '" x2="' + (svgW - 4) + '" y2="' + splitY + '" stroke="#DC2626" stroke-width="1.6" stroke-dasharray="4,2"/>';
+      svg += '<text x="14" y="' + (padY + (a * step) / 2 + 4) + '" text-anchor="middle" font-size="10.5" font-weight="900" fill="#1D4ED8">' + a + '줄</text>';
+      svg += '<text x="14" y="' + (splitY + (rem * step) / 2 + 5) + '" text-anchor="middle" font-size="10" font-weight="900" fill="#DC2626">−' + rem + '</text>';
+
+      const showExprs = v.solved || inter || scaf !== 'challenge';
+      const remLabel = showExprs ? (rem + ' × ' + b) : ('□ × ' + b);
+      return (
+        '<div class="vd-box">' +
+        '<svg class="vd-svg vd-asg-svg is-ten" viewBox="0 0 ' + svgW + ' ' + svgH + '" role="img" aria-label="10의 묶음에서 빼기 배열">' + svg + '</svg>' +
+        '<div class="vd-pst-steps">' +
+        '<div class="vd-step-row"><span class="vd-row-pill is-blue">10줄 곱</span> 10 × ' + b + ' = ' + blankSpan(p10, st0, 'is-op-blue') + ' · <span class="vd-row-pill is-orange">뺄 ' + rem + '줄</span> ' + remLabel + ' = ' + blankSpan(pRem, st1, 'is-op-orange') + '</div>' +
+        '<div class="vd-step-row"><span class="vd-row-pill is-green">빼기</span> ' + blankSpan(p10, st0, 'is-op-green') + ' − ' + blankSpan(pRem, st1, 'is-op-green') + ' = ' + blankSpan(a * b, st2, 'is-ans') + '</div>' +
+        '</div>' +
+        '</div>'
+      );
+    }
+
+    const s1 = Number(v.split1 || 5);
+    const s2 = Number(v.split2 || (a - s1));
     const step = 13;
     const padX = 22;
     const padY = 8;
@@ -881,12 +1096,15 @@
     );
   }
 
-  /* 10. div-group-tray (3학년 똑같이 묶어 나누기) */
+  /* 10. div-group-tray (3학년 똑같이 묶어 나누기 · 도전 단계 점 숨김 스캐폴딩) */
   function renderDivGroupTray(v) {
     const total = Number(v.total);
     const groups = Number(v.groups);
     const perGroup = Number(v.perGroup);
     const st0 = stepState(v, 0);
+    const scaf = getScaffold(v);
+    const inter = isInteractive(v);
+    const hideDots = !v.solved && !inter && scaf === 'challenge';
     const cols = groups <= 4 ? groups : Math.ceil(groups / 2);
     const rows = Math.ceil(groups / cols);
     const trayW = 54;
@@ -903,14 +1121,18 @@
       const ox = 6 + c * (trayW + gapX);
       const oy = 6 + r * (trayH + gapY);
       svg += '<rect x="' + ox + '" y="' + oy + '" width="' + trayW + '" height="' + trayH + '" rx="8" fill="#F0FDF4" stroke="#10B981" stroke-width="1.6"/>';
-      const dotCols = perGroup <= 4 ? perGroup : Math.ceil(perGroup / 2);
-      const dotRows = Math.ceil(perGroup / dotCols);
-      for (let d = 0; d < perGroup; d++) {
-        const dr = Math.floor(d / dotCols);
-        const dc = d % dotCols;
-        const dx = ox + (trayW / (dotCols + 1)) * (dc + 1);
-        const dy = oy + (trayH / (dotRows + 1)) * (dr + 1);
-        svg += '<circle cx="' + dx.toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="3.8" fill="#059669"/>';
+      if (hideDots) {
+        svg += '<text x="' + (ox + trayW / 2) + '" y="' + (oy + trayH / 2 + 5) + '" text-anchor="middle" font-size="14" font-weight="900" fill="#059669">?개</text>';
+      } else {
+        const dotCols = perGroup <= 4 ? perGroup : Math.ceil(perGroup / 2);
+        const dotRows = Math.ceil(perGroup / dotCols);
+        for (let d = 0; d < perGroup; d++) {
+          const dr = Math.floor(d / dotCols);
+          const dc = d % dotCols;
+          const dx = ox + (trayW / (dotCols + 1)) * (dc + 1);
+          const dy = oy + (trayH / (dotRows + 1)) * (dr + 1);
+          svg += '<circle cx="' + dx.toFixed(1) + '" cy="' + dy.toFixed(1) + '" r="3.8" fill="#059669"/>';
+        }
       }
     }
 
@@ -920,6 +1142,60 @@
       '<div class="vd-pst-steps">' +
       '<div class="vd-step-row"><span class="vd-row-pill is-blue">곱셈 확인</span> ' + groups + ' × ' + blankSpan(perGroup, st0, 'is-op-blue') + ' = ' + total + '</div>' +
       '<div class="vd-step-row"><span class="vd-row-pill is-green">나눗셈 답</span> ' + total + ' ÷ ' + groups + ' = ' + blankSpan(perGroup, st0, 'is-ans') + '</div>' +
+      '</div>' +
+      '</div>'
+    );
+  }
+
+  /* 10-B. div-sub-line (3학년 똑같이 덜어내기 · 동수누감 수직선) */
+  function renderDivSubLine(v) {
+    const total = Number(v.total);
+    const stepVal = Number(v.stepVal);
+    const count = Number(v.count);
+    const st0 = stepState(v, 0);
+    const scaf = getScaffold(v);
+    const inter = isInteractive(v);
+
+    const w = 276;
+    const h = 86;
+    const yLine = 54;
+    const padX = 20;
+    const spanW = w - padX * 2;
+    const showAllTicks = v.solved || inter || scaf === 'guide';
+    const showAllDeltas = v.solved || inter || scaf !== 'challenge';
+
+    let svg = '<line x1="10" y1="' + yLine + '" x2="' + (w - 10) + '" y2="' + yLine + '" stroke="#334155" stroke-width="2" stroke-linecap="round"/>';
+
+    for (let i = 0; i <= count; i++) {
+      const val = i * stepVal;
+      const x = padX + (i / count) * spanW;
+      const isEdge = i === 0 || i === count;
+      svg += '<circle cx="' + x.toFixed(1) + '" cy="' + yLine + '" r="' + (isEdge ? '4.2' : '3.2') + '" fill="' + (i === 0 ? '#059669' : (i === count ? '#1D4ED8' : '#64748B')) + '"/>';
+      if (isEdge || showAllTicks) {
+        svg += '<text x="' + x.toFixed(1) + '" y="' + (yLine + 19) + '" text-anchor="middle" font-size="' + (isEdge ? '12.5' : '11') + '" font-weight="900" fill="' + (i === 0 ? '#047857' : '#0F172A') + '">' + val + '</text>';
+      }
+    }
+
+    // 오른쪽(total)에서 왼쪽(0)으로 count번 점프
+    for (let j = 0; j < count; j++) {
+      const xFrom = padX + ((count - j) / count) * spanW;
+      const xTo = padX + ((count - j - 1) / count) * spanW;
+      const mx = (xFrom + xTo) / 2;
+      const arcTop = 16;
+      const col = j % 2 === 0 ? '#D97706' : '#EA580C';
+      svg += '<path d="M ' + xFrom.toFixed(1) + ' ' + (yLine - 3) + ' Q ' + mx.toFixed(1) + ' ' + arcTop + ' ' + xTo.toFixed(1) + ' ' + (yLine - 4) + '" fill="none" stroke="' + col + '" stroke-width="2"/>';
+      svg += '<polygon points="' + xTo.toFixed(1) + ',' + (yLine - 4) + ' ' + (xTo + 5).toFixed(1) + ',' + (yLine - 10) + ' ' + (xTo + 1.5).toFixed(1) + ',' + (yLine - 12.5) + '" fill="' + col + '"/>';
+      if (showAllDeltas || j === 0) {
+        svg += '<text x="' + mx.toFixed(1) + '" y="14" text-anchor="middle" font-size="10.5" font-weight="900" fill="' + col + '">−' + stepVal + '</text>';
+      }
+    }
+
+    return (
+      '<div class="vd-box">' +
+      '<svg class="vd-svg vd-dsl-svg" viewBox="0 0 ' + w + ' ' + h + '" role="img" aria-label="똑같이 덜어내기 수직선">' + svg + '</svg>' +
+      '<div class="vd-pst-steps">' +
+      '<div class="vd-step-row"><span class="vd-row-pill is-orange">덜어내기</span> <b>' + total + '</b>에서 <b>' + stepVal + '</b>씩 ' + blankSpan(count, st0, 'is-op-orange') + '번 빼면 <b>0</b></div>' +
+      '<div class="vd-step-row"><span class="vd-row-pill is-green">나눗셈 답</span> ' + total + ' ÷ ' + stepVal + ' = ' + blankSpan(count, st0, 'is-ans') + '</div>' +
       '</div>' +
       '</div>'
     );
@@ -967,9 +1243,11 @@
   reg('jump-number-line', renderJumpNumberLine);
   reg('round-adjust-flow', renderRoundAdjustFlow);
   reg('partial-sum-vcalc', renderPartialSumVCalc);
+  reg('std-vcalc', renderStdVCalc);
   reg('hundred-chart-window', renderHundredChartWindow);
   reg('array-split-grid', renderArraySplitGrid);
   reg('area-mul-box', renderAreaMulBox);
   reg('div-group-tray', renderDivGroupTray);
+  reg('div-sub-line', renderDivSubLine);
   reg('fact-triangle', renderFactTriangle);
 })(window);

@@ -146,6 +146,12 @@
           robotTip: '십은 십끼리! 일은 일끼리!\n따로 더해서 합쳐봐요!'
         },
         {
+          id: 'carry-vcalc',
+          label: '받아올림 세로셈',
+          guide: '일의 자리부터 더하고, 10이 넘으면 십의 자리 위에 1 올려 쓰기!',
+          robotTip: '일의 자리 합이 10이 넘으면\n십의 자리에 1을 올려요!'
+        },
+        {
           id: 'jump-line',
           label: '수직선 이어 더하기',
           guide: '십의 자리만큼 크게 점프하고, 일의 자리 이어 뛰기!',
@@ -156,12 +162,6 @@
           label: '몇십으로 바꾸어 더하기',
           guide: '가까운 몇십으로 먼저 더하고, 더해준 만큼 빼기!',
           robotTip: '30, 40 같은 몇십으로\n쉽게 더하고 보탠 만큼 빼요!'
-        },
-        {
-          id: 'partial-vcalc',
-          label: '자리별 두 줄 세로셈',
-          guide: '일의 자리 합과 십의 자리 합을 두 줄로 써서 합치기!',
-          robotTip: '일끼리 한 줄, 십끼리 한 줄!\n두 줄을 모으면 끝나요!'
         },
         {
           id: 'hundred-win',
@@ -178,6 +178,12 @@
       shortLabel: '두 자리 수 뺄셈',
       theme: THEME_P2,
       strategies: [
+        {
+          id: 'borrow-vcalc',
+          label: '받아내림 세로셈',
+          guide: '일의 자리에서 못 빼면 십의 자리에서 10을 빌려와 계산하기!',
+          robotTip: '십의 자리에 빗금 긋고 1 줄인 뒤,\n일의 자리에 10을 빌려와요!'
+        },
         {
           id: 'jump-line-sub',
           label: '수직선 이어 빼기',
@@ -207,7 +213,7 @@
     {
       id: 'p2-mul-split',
       grade: 2,
-      label: '곱셈구구 6~9단 (5의 묶음 분배)',
+      label: '곱셈구구 6~9단 (묶음 분배)',
       shortLabel: '곱셈구구 쪼개기',
       theme: THEME_MUL,
       strategies: [
@@ -216,6 +222,12 @@
           label: '5의 묶음으로 쪼개기',
           guide: '쉬운 5줄과 나머지 줄로 나누어 곱한 뒤 모으기!',
           robotTip: '어려운 단은 쉬운 5단과\n나머지로 쪼개면 쉬워요!'
+        },
+        {
+          id: 'ten-minus-split',
+          label: '10의 묶음에서 빼기',
+          guide: '쉬운 10줄에서 남는 줄만큼 빼서 8·9단 빠르게 구하기!',
+          robotTip: '8단·9단은 쉬운 10단에서\n몇 줄만 빼면 금방 나와요!'
         }
       ]
     },
@@ -234,16 +246,16 @@
           robotTip: '백, 십, 일 따로 더하고\n마지막에 하나로 모아요!'
         },
         {
+          id: 'carry-vcalc-3d',
+          label: '받아올림 세로셈',
+          guide: '일 → 십 → 백 순서로 더하고, 10이 넘으면 윗자리에 1 올려 쓰기!',
+          robotTip: '일의 자리부터 차근차근!\n10이 넘으면 윗자리에 1을 올려요!'
+        },
+        {
           id: 'round-adjust-3d',
           label: '몇백으로 바꾸어 더하기',
           guide: '가까운 몇백으로 먼저 더하고, 더해준 만큼 빼기!',
           robotTip: '200, 300 같은 몇백으로\n쉽게 더하고 보탠 만큼 빼요!'
-        },
-        {
-          id: 'partial-vcalc-3d',
-          label: '자리별 세 줄 세로셈',
-          guide: '일·십·백 자리 합을 세 줄로 써서 한꺼번에 모으기!',
-          robotTip: '일·십·백을 한 줄씩 써서\n모으면 받아올림이 쉬워요!'
         },
         {
           id: 'jump-line-3d',
@@ -260,6 +272,12 @@
       shortLabel: '세 자리 수 뺄셈',
       theme: THEME_P3_AS,
       strategies: [
+        {
+          id: 'borrow-vcalc-3d',
+          label: '받아내림 세로셈',
+          guide: '일 → 십 → 백 순서로 못 빼면 윗자리에서 10을 빌려와 계산하기!',
+          robotTip: '못 빼면 윗자리에 빗금 긋고\n10을 빌려와요! 0일 땐 백에서 빌려요!'
+        },
         {
           id: 'jump-line-3d-sub',
           label: '수직선 이어 빼기',
@@ -283,7 +301,7 @@
     {
       id: 'p3-mul-2d1d',
       grade: 3,
-      label: '두 자리 × 한 자리 (자릿값 분배)',
+      label: '두 자리 × 한 자리 (자릿값 분배·세로셈)',
       shortLabel: '두 자리 × 한 자리',
       theme: THEME_P3_MD,
       strategies: [
@@ -296,15 +314,21 @@
         {
           id: 'partial-mul',
           label: '두 줄 부분곱 세로셈',
-          guide: '일의 자리 곱과 십의 자리 곱을 두 줄로 써서 모으기!',
-          robotTip: '일 곱하기 한 줄, 십 곱하기 한 줄!\n두 줄을 더하면 정답!'
+          guide: '일의 자리 곱과 십의 자리 곱을 자리 맞춰 두 줄로 써서 모으기!',
+          robotTip: '일 곱하기 한 줄, 십 곱하기 한 줄!\n자리를 맞춰 더하면 정답!'
+        },
+        {
+          id: 'carry-mul',
+          label: '받아올림 세로셈',
+          guide: '일의 자리부터 곱하고, 올라온 수는 십의 자리를 곱한 뒤 더하기!',
+          robotTip: '십의 자리를 먼저 곱하고,\n올라온 수를 나중에 더해요!'
         }
       ]
     },
     {
       id: 'p3-div-basic',
       grade: 3,
-      label: '나눗셈 기초 (묶음·곱셈 관계)',
+      label: '나눗셈 기초 (묶음·덜어내기·곱셈 관계)',
       shortLabel: '나눗셈 기초 원리',
       theme: THEME_P3_MD,
       strategies: [
@@ -315,6 +339,12 @@
           robotTip: '한 접시에 몇 개씩 들어갈지\n곱셈구구로 확인해 봐요!'
         },
         {
+          id: 'div-sub',
+          label: '똑같이 덜어내기',
+          guide: '0이 될 때까지 같은 수씩 몇 번 덜어낼 수 있는지 세어 몫 찾기!',
+          robotTip: '0이 될 때까지 똑같이\n몇 번 뺐는지 세어봐요!'
+        },
+        {
           id: 'fact-tri',
           label: '곱셈·나눗셈 관계 삼각형',
           guide: '곱셈구구를 거꾸로 떠올려 나눗셈의 몫 바로 찾기!',
@@ -323,6 +353,15 @@
       ]
     }
   ];
+
+  const LEGACY_STRAT_MAP = {
+    'partial-vcalc': 'carry-vcalc',
+    'partial-vcalc-3d': 'carry-vcalc-3d'
+  };
+
+  function normalizeStratId(id) {
+    return LEGACY_STRAT_MAP[id] || id;
+  }
 
   function hasTopic(id) {
     return TOPICS.some(function (t) { return t.id === id; });
@@ -337,15 +376,23 @@
   }
 
   function getStrategyMeta(topicId, stratId) {
+    const sid = normalizeStratId(stratId);
     const topic = getTopic(topicId);
-    const found = (topic.strategies || []).find(function (s) { return s.id === stratId; });
-    return found || (topic.strategies && topic.strategies[0]) || { id: stratId, label: stratId, guide: '', robotTip: '' };
+    const found = (topic.strategies || []).find(function (s) { return s.id === sid; });
+    return found || (topic.strategies && topic.strategies[0]) || { id: sid, label: sid, guide: '', robotTip: '' };
   }
 
-  function pickNumbers(rng, topicId, stratIds) {
+  function pickNumbers(rng, topicId, stratIds, scaffold) {
     const has = function (sid) { return stratIds.indexOf(sid) !== -1; };
 
     if (topicId === 'p1-add-carry') {
+      if (has('back-ten') && !has('front-ten')) {
+        const b = rng.int(7, 9);
+        const minA = Math.max(3, 11 - b);
+        const maxA = Math.max(minA, b - 1);
+        const a = rng.int(minA, maxA);
+        return { a: a, b: b, op: '+', ans: a + b };
+      }
       const a = rng.int(6, 9);
       const minB = Math.max(2, 11 - a);
       const b = rng.int(minB, 9);
@@ -388,25 +435,49 @@
       return { a: 53, b: 19, op: '-', ans: 34 };
     }
     if (topicId === 'p2-mul-split') {
-      const a = rng.int(6, 9);
+      const a = (has('ten-minus-split') && !has('array-split'))
+        ? rng.pick([8, 8, 9, 9, 7])
+        : rng.int(6, 9);
       const b = rng.int(3, 9);
       return { a: a, b: b, op: '×', ans: a * b };
     }
     if (topicId === 'p3-add-3d') {
-      for (let t = 0; t < 40; t++) {
+      const wantDouble = has('carry-vcalc-3d') && rng.int(0, 1) === 1;
+      for (let t = 0; t < 50; t++) {
         const aH = rng.int(1, 5) * 100;
-        const aT = has('round-adjust-3d') ? 90 : rng.int(2, 8) * 10;
-        const aO = has('round-adjust-3d') ? rng.pick([7, 8, 9]) : rng.int(3, 9);
+        const aT = has('round-adjust-3d') ? 90 : (wantDouble ? rng.int(5, 8) * 10 : rng.int(2, 8) * 10);
+        const aO = has('round-adjust-3d') ? rng.pick([7, 8, 9]) : rng.int(4, 9);
         const a = aH + aT + aO;
         const bH = rng.int(1, 3) * 100;
-        const bT = rng.int(1, 7) * 10;
-        const bO = rng.int(2, 9);
+        const bT = wantDouble ? rng.int(5, 8) * 10 : rng.int(2, 7) * 10;
+        const bO = rng.int(3, 9);
         const b = bH + bT + bO;
-        if (a + b <= 989) return { a: a, b: b, op: '+', ans: a + b };
+        const c1 = (aO + bO >= 10) ? 1 : 0;
+        const c2 = (aT + bT + c1 * 10 >= 100) ? 1 : 0;
+        const carryOk = wantDouble ? (c1 === 1 && c2 === 1) : (c1 + c2 >= 1);
+        if (a + b <= 989 && carryOk) return { a: a, b: b, op: '+', ans: a + b };
       }
       return { a: 298, b: 145, op: '+', ans: 443 };
     }
     if (topicId === 'p3-sub-3d') {
+      // 십의 자리가 0인 받아내림 (도전 문항 또는 받아내림 세로셈 일부에 혼합)
+      const wantZeroTen = !has('round-adjust-3d-sub') && (
+        scaffold === 'challenge' ||
+        (has('borrow-vcalc-3d') && scaffold === 'practice' && rng.int(0, 2) === 0)
+      );
+      if (wantZeroTen) {
+        for (let t = 0; t < 40; t++) {
+          const aH = rng.int(4, 8) * 100;
+          const aO = rng.int(1, 6);
+          const a = aH + aO;
+          const bH = rng.int(1, Math.floor(aH / 100) - 2) * 100;
+          const bT = rng.int(2, 8) * 10;
+          const bO = rng.int(aO + 1, 9);
+          const b = bH + bT + bO;
+          if (a - b >= 111) return { a: a, b: b, op: '-', ans: a - b };
+        }
+        return { a: 503, b: 168, op: '-', ans: 335 };
+      }
       for (let t = 0; t < 40; t++) {
         const bH = rng.int(1, 3) * 100;
         const bT = has('round-adjust-3d-sub') ? 90 : rng.int(2, 8) * 10;
@@ -421,17 +492,23 @@
       return { a: 523, b: 198, op: '-', ans: 325 };
     }
     if (topicId === 'p3-mul-2d1d') {
-      const aT = rng.int(1, 4) * 10;
-      const aO = rng.int(2, 9);
-      const b = rng.int(2, 6);
-      return { a: aT + aO, b: b, op: '×', ans: (aT + aO) * b };
+      for (let t = 0; t < 30; t++) {
+        const aT = rng.int(1, 4) * 10;
+        const aO = has('carry-mul') ? rng.int(3, 9) : rng.int(2, 9);
+        const b = has('carry-mul') ? rng.int(3, 6) : rng.int(2, 6);
+        if (!has('carry-mul') || aO * b >= 10) {
+          return { a: aT + aO, b: b, op: '×', ans: (aT + aO) * b };
+        }
+      }
+      return { a: 27, b: 3, op: '×', ans: 81 };
     }
     const b = rng.int(2, 6);
-    const q = rng.int(2, 8);
+    const q = has('div-sub') ? rng.int(2, 6) : rng.int(2, 8);
     return { a: b * q, b: b, op: '÷', ans: q };
   }
 
   function buildStrategyView(topicId, stratId, nums, solved, scaffold) {
+    stratId = normalizeStratId(stratId);
     const a = nums.a;
     const b = nums.b;
     const ans = nums.ans;
@@ -958,38 +1035,32 @@
         };
       }
 
-      if (stratId === 'partial-vcalc') {
-        const sumO = aO + bO, sumT = aT + bT;
+      if (stratId === 'carry-vcalc') {
+        const sumO = aO + bO;
+        const carry1 = Math.floor(sumO / 10);
+        const ansO = sumO % 10;
+        const aTDig = aT / 10, bTDig = bT / 10;
+        const ansTDig = Math.floor(ans / 10);
         const steps = [
           mkStep({
-            label: '일의 자리 합',
-            prompt: '첫 번째 줄에 일의 자리 합 ' + aO + ' + ' + w(bO, '을/를') + ' 써 볼까요?',
-            shortPrompt: '일의 자리 ' + aO + ' + ' + w(bO, '은/는') + '?',
-            speech: '세로셈 첫 번째 줄에는 일의 자리끼리 더해요. ' + aO + ' 더하기 ' + w(bO, '은/는') + ' 얼마인가요?',
-            shortSpeech: '일의 자리 ' + aO + ' 더하기 ' + w(bO, '은/는') + '?',
-            answer: sumO,
-            hint: '일의 자리 ' + aO + ' 더하기 ' + w(bO, '을/를') + ' 계산해 보세요.',
-            praise: '좋아요! 일의 자리 합은 ' + sumO + '이에요.'
+            label: '일의 자리',
+            prompt: '일의 자리부터! ' + aO + ' + ' + bO + ' = ' + sumO + '이에요. 일의 자리에 쓸 숫자는?',
+            shortPrompt: '일의 자리 ' + aO + ' + ' + bO + ' → 일의 자리 수는?',
+            speech: '세로셈은 일의 자리부터 더해요. ' + aO + ' 더하기 ' + w(bO, '은/는') + ' ' + sumO + '이에요. 일의 자리에 어떤 숫자를 써야 할까요?',
+            shortSpeech: aO + ' 더하기 ' + bO + '에서 일의 자리에 쓸 숫자는?',
+            answer: ansO,
+            hint: sumO + '에서 일의 자리 숫자 ' + w(ansO, '을/를') + ' 아래에 쓰고, 10은 십의 자리 위에 1로 올려요.',
+            praise: '잘했어요! ' + w(ansO, '을/를') + ' 쓰고, 십의 자리 위에 1을 올려요.'
           }),
           mkStep({
-            label: '십의 자리 합',
-            prompt: '두 번째 줄에 십의 자리 합 ' + aT + ' + ' + w(bT, '을/를') + ' 써 볼까요?',
-            shortPrompt: '십의 자리 ' + aT + ' + ' + w(bT, '은/는') + '?',
-            speech: '두 번째 줄에는 십의 자리끼리 더해요. ' + aT + ' 더하기 ' + w(bT, '은/는') + ' 얼마인가요?',
-            shortSpeech: '십의 자리 ' + aT + ' 더하기 ' + w(bT, '은/는') + '?',
-            answer: sumT,
-            hint: (aT / 10) + ' 더하기 ' + (bT / 10) + '에 0을 붙여 보세요.',
-            praise: '잘했어요! 십의 자리 합은 ' + sumT + '이에요.'
-          }),
-          mkStep({
-            label: '전체 합',
-            prompt: '이제 두 줄 ' + sumO + ' + ' + w(sumT, '을/를') + ' 합치면 얼마일까요?',
-            shortPrompt: sumO + ' + ' + w(sumT, '은/는') + '?',
-            speech: '이제 두 줄을 모두 더해요. ' + sumO + ' 더하기 ' + w(sumT, '은/는') + ' 얼마일까요?',
-            shortSpeech: sumO + ' 더하기 ' + w(sumT, '은/는') + ' 얼마일까요?',
-            answer: ans,
-            hint: sumT + '에 ' + w(sumO, '을/를') + ' 더해 보세요.',
-            praise: '정답이에요!'
+            label: '십의 자리',
+            prompt: (carry1 ? '올라온 1 + ' : '') + aTDig + ' + ' + w(bTDig, '은/는') + ' 얼마인가요?',
+            shortPrompt: (carry1 ? '1 + ' : '') + aTDig + ' + ' + w(bTDig, '은/는') + '?',
+            speech: '이제 십의 자리를 더해요. ' + (carry1 ? '받아올림한 1과 ' : '') + aTDig + ' 더하기 ' + w(bTDig, '은/는') + ' 얼마인가요?',
+            shortSpeech: (carry1 ? '올라온 1 더하기 ' : '') + aTDig + ' 더하기 ' + w(bTDig, '은/는') + '?',
+            answer: ansTDig,
+            hint: (carry1 ? '받아올림한 1을 잊지 말고 ' : '') + aTDig + ' + ' + bTDig + (carry1 ? ' + 1' : '') + '을 더해 보세요.',
+            praise: '정답이에요! ' + a + ' + ' + b + ' = ' + ans + '이에요.'
           })
         ];
         return {
@@ -997,17 +1068,25 @@
           stratLabel: meta.label,
           guideLine: meta.guide,
           robotTip: meta.robotTip,
-          conceptIntro: '받아올림을 따로 적지 않고, 일의 자리 합과 십의 자리 합을 두 줄로 써서 합치는 세로셈이에요.',
-          visual: { type: 'partial-sum-vcalc', op: '+', a: a, b: b, onesSum: sumO, tensSum: sumT, ans: ans, solved: solved, scaffold: scaf },
-          exampleLead: a + ' + ' + b + '\n세로로 두 줄 쓰기',
+          conceptIntro: '표준 세로셈은 일의 자리부터 더해요. 일의 자리 합이 10이 넘으면 10을 십의 자리 위에 1로 받아올림해요.',
+          visual: {
+            type: 'std-vcalc', op: '+', a: a, b: b, ans: ans, cols: 2, solved: solved, scaffold: scaf,
+            carries: carry1 ? [{ col: 0, val: carry1, revealStep: 0 }] : [],
+            ansSteps: [
+              { col: 1, val: String(ansO), stepIdx: 0 },
+              { col: 0, val: String(ansTDig), stepIdx: 1, isFinal: true }
+            ],
+            guideNote: '일의 자리부터! 10이 넘으면 십의 자리에 1 올려요'
+          },
+          exampleLead: a + ' + ' + b + '\n일의 자리부터 받아올림!',
           exampleCards: [
-            { tone: 'orange', title: '① 일의 자리 합', body: aO + ' + ' + bO + ' = [' + sumO + ']', note: '첫 번째 줄에 쓰기' },
-            { tone: 'blue', title: '② 십의 자리 합', body: aT + ' + ' + bT + ' = [' + sumT + ']', note: '두 번째 줄에 쓰기' },
-            { tone: 'green', title: '③ 두 줄 모으기', body: sumO + ' + ' + sumT + ' = [' + ans + ']' }
+            { tone: 'orange', title: '① 일의 자리 더하기', body: aO + ' + ' + bO + ' = ' + sumO, note: ansO + ' 쓰고 십에 ' + carry1 + ' 올림' },
+            { tone: 'blue', title: '② 십의 자리 더하기', body: (carry1 ? '1 + ' : '') + aTDig + ' + ' + bTDig + ' = [' + ansTDig + ']', note: '올라온 1 꼭 더하기!' },
+            { tone: 'green', title: '③ 최종 답', body: a + ' + ' + b + ' = [' + ans + ']' }
           ],
           steps: steps,
           guideStep: steps[0],
-          explain: '일의 자리 합 ' + sumO + ' + 십의 자리 합 ' + sumT + ' = ' + ans
+          explain: '일의 자리 ' + aO + '+' + bO + '=' + sumO + '(' + ansO + ' 쓰고 ' + carry1 + ' 올림), 십의 자리 ' + (carry1 ? '1+' : '') + aTDig + '+' + bTDig + '=' + ansTDig + ' → ' + ans
         };
       }
 
@@ -1110,6 +1189,76 @@
     if (topicId === 'p2-sub-2d') {
       const aT = Math.floor(a / 10) * 10, aO = a % 10;
       const bT = Math.floor(b / 10) * 10, bO = b % 10;
+
+      if (stratId === 'borrow-vcalc') {
+        const aTDig = aT / 10, bTDig = bT / 10;
+        const needBorrow = aO < bO;
+        const newTDig = needBorrow ? (aTDig - 1) : aTDig;
+        const effO = needBorrow ? (aO + 10) : aO;
+        const ansO = effO - bO;
+        const ansTDig = newTDig - bTDig;
+        const steps = [
+          mkStep({
+            label: '일의 자리',
+            prompt: needBorrow
+              ? (aO + '에서 ' + w(bO, '을/를') + ' 못 빼요! 십의 자리에서 10을 빌려오면 ' + effO + ' − ' + w(bO, '은/는') + ' 얼마인가요?')
+              : ('일의 자리부터! ' + aO + ' − ' + w(bO, '은/는') + ' 얼마인가요?'),
+            shortPrompt: '일의 자리 ' + effO + ' − ' + w(bO, '은/는') + '?',
+            speech: needBorrow
+              ? (aO + '에서 ' + w(bO, '을/를') + ' 바로 뺄 수 없어요. 십의 자리에서 10을 빌려오면 ' + effO + ' 빼기 ' + w(bO, '은/는') + ' 얼마인가요?')
+              : ('일의 자리 ' + aO + ' 빼기 ' + w(bO, '은/는') + ' 얼마인가요?'),
+            shortSpeech: '일의 자리 ' + effO + ' 빼기 ' + w(bO, '은/는') + '?',
+            answer: ansO,
+            hint: needBorrow
+              ? ('10에서 ' + w(bO, '을/를') + ' 먼저 뺀 뒤 원래 있던 ' + w(aO, '을/를') + ' 더해 보세요.')
+              : (aO + ' 빼기 ' + w(bO, '을/를') + ' 계산해 보세요.'),
+            praise: '잘했어요! 일의 자리는 ' + ansO + '이에요.'
+          }),
+          mkStep({
+            label: '십의 자리',
+            prompt: needBorrow
+              ? ('십의 자리 ' + aTDig + '에서 1을 빌려줬으니 ' + newTDig + '이 남았어요. ' + newTDig + ' − ' + w(bTDig, '은/는') + ' 얼마인가요?')
+              : ('십의 자리 ' + aTDig + ' − ' + w(bTDig, '은/는') + ' 얼마인가요?'),
+            shortPrompt: '십의 자리 ' + newTDig + ' − ' + w(bTDig, '은/는') + '?',
+            speech: needBorrow
+              ? ('십의 자리 ' + aTDig + '에서 1을 빌려줬으니 ' + newTDig + '이 남았어요. ' + newTDig + ' 빼기 ' + w(bTDig, '은/는') + ' 얼마인가요?')
+              : ('십의 자리 ' + aTDig + ' 빼기 ' + w(bTDig, '은/는') + ' 얼마인가요?'),
+            shortSpeech: '십의 자리 ' + newTDig + ' 빼기 ' + w(bTDig, '은/는') + '?',
+            answer: ansTDig,
+            hint: '빗금 그은 ' + aTDig + ' 위의 ' + newTDig + '에서 ' + w(bTDig, '을/를') + ' 빼 보세요.',
+            praise: '정답이에요! ' + a + ' − ' + b + ' = ' + ans + '이에요.'
+          })
+        ];
+        return {
+          stratId: stratId,
+          stratLabel: meta.label,
+          guideLine: meta.guide,
+          robotTip: meta.robotTip,
+          conceptIntro: '표준 뺄셈 세로셈은 일의 자리부터 빼요. 못 빼면 십의 자리에 빗금을 긋고 1 줄인 뒤, 일의 자리에 10을 빌려와요.',
+          visual: {
+            type: 'std-vcalc', op: '-', a: a, b: b, ans: ans, cols: 2, solved: solved, scaffold: scaf,
+            borrows: needBorrow ? [
+              { col: 0, slashed: true, top: String(newTDig), revealStep: 0 },
+              { col: 1, top: '10', isTen: true, revealStep: 0 }
+            ] : [],
+            ansSteps: [
+              { col: 1, val: String(ansO), stepIdx: 0 },
+              { col: 0, val: String(ansTDig), stepIdx: 1, isFinal: true }
+            ],
+            guideNote: '십에 빗금 긋고 1 줄인 뒤, 일의 자리에 10 빌려와요'
+          },
+          exampleLead: aO + '에서 ' + bO + '을 못 빼니\n십에서 10을 빌려와요!',
+          exampleCards: [
+            { tone: 'purple', title: '① 10 빌려오기', body: aTDig + '→' + newTDig + ' , ' + aO + '→' + effO, note: '십에 빗금, 일에 10' },
+            { tone: 'orange', title: '② 일의 자리 빼기', body: effO + ' − ' + bO + ' = [' + ansO + ']' },
+            { tone: 'blue', title: '③ 십의 자리 빼기', body: newTDig + ' − ' + bTDig + ' = [' + ansTDig + ']' },
+            { tone: 'green', title: '④ 최종 답', body: a + ' − ' + b + ' = [' + ans + ']' }
+          ],
+          steps: steps,
+          guideStep: steps[0],
+          explain: '십에서 10 빌려와 일의 자리 ' + effO + '−' + bO + '=' + ansO + ', 십의 자리 ' + newTDig + '−' + bTDig + '=' + ansTDig + ' → ' + ans
+        };
+      }
 
       if (stratId === 'round-adjust-sub') {
         const adj = 10 - bO, roundNum = b + adj, step1Val = a - roundNum;
@@ -1311,6 +1460,60 @@
 
     /* ==================== 2학년 곱셈구구 배열 분배 ==================== */
     if (topicId === 'p2-mul-split') {
+      if (stratId === 'ten-minus-split') {
+        const rem = 10 - a;
+        const p10 = 10 * b, pRem = rem * b;
+        const steps = [
+          mkStep({
+            label: '10의 묶음',
+            prompt: '먼저 쉬운 10줄! 10 × ' + w(b, '은/는') + ' 얼마인가요?',
+            shortPrompt: '10 × ' + w(b, '은/는') + '?',
+            speech: '먼저 쉬운 10단부터 구해요. 10 곱하기 ' + w(b, '은/는') + ' 얼마인가요?',
+            shortSpeech: '10 곱하기 ' + w(b, '은/는') + ' 얼마인가요?',
+            answer: p10,
+            hint: b + '에 0을 하나 붙이면 10 × ' + b + '가 돼요.',
+            praise: '잘했어요! 10줄은 ' + p10 + '개예요.'
+          }),
+          mkStep({
+            label: '뺄 묶음',
+            prompt: '10줄보다 ' + rem + '줄 많아요. 뺄 부분 ' + rem + ' × ' + w(b, '은/는') + ' 얼마인가요?',
+            shortPrompt: '뺄 부분 ' + rem + ' × ' + w(b, '은/는') + '?',
+            speech: '10줄에서 ' + rem + '줄을 빼야 해요. ' + rem + ' 곱하기 ' + w(b, '은/는') + ' 얼마인가요?',
+            shortSpeech: rem + ' 곱하기 ' + w(b, '은/는') + ' 얼마인가요?',
+            answer: pRem,
+            hint: rem + '단 구구단으로 ' + rem + ' 곱하기 ' + w(b, '을/를') + ' 구해 보세요.',
+            praise: '좋아요! ' + pRem + '개를 빼면 돼요.'
+          }),
+          mkStep({
+            label: '빼서 구하기',
+            prompt: '이제 10줄에서 빼면 ' + p10 + ' − ' + w(pRem, '은/는') + ' 얼마일까요?',
+            shortPrompt: p10 + ' − ' + w(pRem, '은/는') + '?',
+            speech: '이제 ' + p10 + ' 빼기 ' + w(pRem, '은/는') + ' 얼마일까요?',
+            shortSpeech: p10 + ' 빼기 ' + w(pRem, '은/는') + ' 얼마일까요?',
+            answer: ans,
+            hint: p10 + '에서 ' + w(pRem, '을/를') + ' 빼 보세요.',
+            praise: '정답이에요!'
+          })
+        ];
+        return {
+          stratId: stratId,
+          stratLabel: meta.label,
+          guideLine: meta.guide,
+          robotTip: meta.robotTip,
+          conceptIntro: a + '단은 10에 아주 가까워요. 쉬운 10줄(' + p10 + ')에서 남는 ' + rem + '줄(' + pRem + ')을 빼면 금방 구할 수 있어요.',
+          visual: { type: 'array-split-grid', mode: 'sub-from-ten', a: a, b: b, ans: ans, solved: solved, scaffold: scaf },
+          exampleLead: a + '줄은 10줄에서\n' + rem + '줄만 빼면 돼요!',
+          exampleCards: [
+            { tone: 'blue', title: '① 10줄 먼저 곱하기', body: '10 × ' + b + ' = [' + p10 + ']' },
+            { tone: 'orange', title: '② 뺄 ' + rem + '줄 곱하기', body: rem + ' × ' + b + ' = [' + pRem + ']' },
+            { tone: 'green', title: '③ 빼서 답 구하기', body: p10 + ' − ' + pRem + ' = [' + ans + ']' }
+          ],
+          steps: steps,
+          guideStep: steps[0],
+          explain: a + '×' + b + ' = (10×' + b + ')−(' + rem + '×' + b + ') = ' + p10 + '−' + pRem + ' = ' + ans
+        };
+      }
+
       const s1 = 5, s2 = a - 5;
       const p1 = s1 * b, p2 = s2 * b;
       const steps = [
@@ -1413,48 +1616,58 @@
         };
       }
 
-      if (stratId === 'partial-vcalc-3d') {
-        const sO = aO + bO, sT = aT + bT, sH = aH + bH;
+      if (stratId === 'carry-vcalc-3d') {
+        const aTDig = aT / 10, bTDig = bT / 10;
+        const aHDig = aH / 100, bHDig = bH / 100;
+        const sumO = aO + bO;
+        const carry1 = Math.floor(sumO / 10);
+        const ansO = sumO % 10;
+        const sumT = aTDig + bTDig + carry1;
+        const carry2 = Math.floor(sumT / 10);
+        const ansTDig = sumT % 10;
+        const ansHDig = aHDig + bHDig + carry2;
+        const carries = [];
+        if (carry1) carries.push({ col: 1, val: carry1, revealStep: 0 });
+        if (carry2) carries.push({ col: 0, val: carry2, revealStep: 1 });
+
         const steps = [
           mkStep({
             label: '일의 자리',
-            prompt: '첫 번째 줄! 일의 자리 ' + aO + ' + ' + w(bO, '은/는') + ' 얼마인가요?',
-            shortPrompt: '일의 자리 ' + aO + ' + ' + w(bO, '은/는') + '?',
-            speech: '첫 번째 줄 일의 자리 합을 구해요. ' + aO + ' 더하기 ' + w(bO, '은/는') + ' 얼마인가요?',
-            shortSpeech: '일의 자리 ' + aO + ' 더하기 ' + w(bO, '은/는') + '?',
-            answer: sO,
-            hint: aO + ' 더하기 ' + w(bO, '을/를') + ' 계산해 보세요.',
-            praise: '좋아요! 일의 자리 합은 ' + sO + '이에요.'
+            prompt: '일의 자리부터! ' + aO + ' + ' + bO + ' = ' + sumO + '이에요. 일의 자리에 쓸 숫자는?',
+            shortPrompt: '일의 자리 ' + aO + ' + ' + bO + ' → 쓸 숫자는?',
+            speech: '일의 자리부터 더해요. ' + aO + ' 더하기 ' + w(bO, '은/는') + ' ' + sumO + '이에요. 일의 자리에 쓸 숫자는 얼마인가요?',
+            shortSpeech: '일의 자리 ' + aO + ' 더하기 ' + bO + '에서 쓸 숫자는?',
+            answer: ansO,
+            hint: carry1
+              ? (sumO + '에서 일의 자리 ' + w(ansO, '을/를') + ' 쓰고, 십의 자리 위에 1을 올려요.')
+              : (aO + ' 더하기 ' + w(bO, '을/를') + ' 그대로 써요.'),
+            praise: carry1
+              ? ('잘했어요! ' + w(ansO, '을/를') + ' 쓰고 십의 자리 위에 1을 올려요.')
+              : ('좋아요! 일의 자리는 ' + ansO + '이에요.')
           }),
           mkStep({
             label: '십의 자리',
-            prompt: '두 번째 줄! 십의 자리 ' + aT + ' + ' + w(bT, '은/는') + ' 얼마인가요?',
-            shortPrompt: '십의 자리 ' + aT + ' + ' + w(bT, '은/는') + '?',
-            speech: '두 번째 줄 십의 자리 합을 구해요. ' + aT + ' 더하기 ' + w(bT, '은/는') + ' 얼마인가요?',
-            shortSpeech: '십의 자리 ' + aT + ' 더하기 ' + w(bT, '은/는') + '?',
-            answer: sT,
-            hint: (aT / 10) + ' 더하기 ' + (bT / 10) + '에 0을 하나 붙이세요.',
-            praise: '잘했어요! 십의 자리 합은 ' + sT + '이에요.'
+            prompt: '십의 자리! ' + (carry1 ? '올라온 1 + ' : '') + aTDig + ' + ' + bTDig + ' = ' + sumT + '이에요. 십의 자리에 쓸 숫자는?',
+            shortPrompt: '십의 자리 ' + (carry1 ? '1 + ' : '') + aTDig + ' + ' + bTDig + ' → 쓸 숫자는?',
+            speech: '이제 십의 자리를 더해요. ' + (carry1 ? '올라온 1과 ' : '') + aTDig + ' 더하기 ' + w(bTDig, '은/는') + ' ' + sumT + '이에요. 십의 자리에 쓸 숫자는?',
+            shortSpeech: '십의 자리 ' + (carry1 ? '1 더하기 ' : '') + aTDig + ' 더하기 ' + w(bTDig, '은/는') + '?',
+            answer: ansTDig,
+            hint: carry2
+              ? (sumT + '에서 ' + w(ansTDig, '을/를') + ' 쓰고, 백의 자리 위에 1을 올려요.')
+              : ((carry1 ? '올라온 1을 잊지 말고 ' : '') + aTDig + ' + ' + bTDig + (carry1 ? ' + 1' : '') + '을 구해 보세요.'),
+            praise: carry2
+              ? ('잘했어요! ' + w(ansTDig, '을/를') + ' 쓰고 백의 자리 위에 1을 올려요.')
+              : ('좋아요! 십의 자리는 ' + ansTDig + '이에요.')
           }),
           mkStep({
             label: '백의 자리',
-            prompt: '세 번째 줄! 백의 자리 ' + aH + ' + ' + w(bH, '은/는') + ' 얼마인가요?',
-            shortPrompt: '백의 자리 ' + aH + ' + ' + w(bH, '은/는') + '?',
-            speech: '세 번째 줄 백의 자리 합을 구해요. ' + aH + ' 더하기 ' + w(bH, '은/는') + ' 얼마인가요?',
-            shortSpeech: '백의 자리 ' + aH + ' 더하기 ' + w(bH, '은/는') + '?',
-            answer: sH,
-            hint: (aH / 100) + ' 더하기 ' + (bH / 100) + '에 00을 붙이세요.',
-            praise: '맞아요! 백의 자리 합은 ' + sH + '이에요.'
-          }),
-          mkStep({
-            label: '전체 합',
-            prompt: '세 줄을 모두 합치면 ' + sH + ' + ' + sT + ' + ' + w(sO, '은/는') + ' 얼마일까요?',
-            shortPrompt: sH + ' + ' + sT + ' + ' + w(sO, '은/는') + '?',
-            speech: '이제 세 줄을 모두 합쳐요. ' + sH + ' 더하기 ' + sT + ' 더하기 ' + w(sO, '은/는') + ' 얼마일까요?',
-            shortSpeech: sH + ' 더하기 ' + sT + ' 더하기 ' + w(sO, '은/는') + '?',
-            answer: ans,
-            hint: (sH + sT) + '에 ' + w(sO, '을/를') + ' 더해 보세요.',
-            praise: '정답이에요!'
+            prompt: '백의 자리! ' + (carry2 ? '올라온 1 + ' : '') + aHDig + ' + ' + w(bHDig, '은/는') + ' 얼마인가요?',
+            shortPrompt: '백의 자리 ' + (carry2 ? '1 + ' : '') + aHDig + ' + ' + w(bHDig, '은/는') + '?',
+            speech: '마지막 백의 자리예요. ' + (carry2 ? '올라온 1과 ' : '') + aHDig + ' 더하기 ' + w(bHDig, '은/는') + ' 얼마인가요?',
+            shortSpeech: '백의 자리 ' + (carry2 ? '1 더하기 ' : '') + aHDig + ' 더하기 ' + w(bHDig, '은/는') + '?',
+            answer: ansHDig,
+            hint: (carry2 ? '백의 자리에 올라온 1을 꼭 더해 ' : '') + aHDig + ' + ' + bHDig + (carry2 ? ' + 1' : '') + '을 계산하세요.',
+            praise: '정답이에요! ' + a + ' + ' + b + ' = ' + ans + '이에요.'
           })
         ];
         return {
@@ -1462,25 +1675,27 @@
           stratLabel: meta.label,
           guideLine: meta.guide,
           robotTip: meta.robotTip,
-          conceptIntro: '일, 십, 백의 자리 합을 각각 한 줄씩 써 놓고 마지막에 한 번에 더하는 방법이에요.',
+          conceptIntro: '표준 세로셈은 일 → 십 → 백 순서로 더해요. 각 자리 합이 10이 넘으면 바로 윗자리에 1을 받아올림해 적어요.',
           visual: {
-            type: 'partial-sum-vcalc', op: '+', a: a, b: b, ans: ans, solved: solved, scaffold: scaf,
-            rows: [
-              { val: sO, note: '← 일끼리 (' + aO + '+' + bO + ')' },
-              { val: sT, note: '← 십끼리 (' + aT + '+' + bT + ')' },
-              { val: sH, note: '← 백끼리 (' + aH + '+' + bH + ')' }
-            ]
+            type: 'std-vcalc', op: '+', a: a, b: b, ans: ans, cols: 3, solved: solved, scaffold: scaf,
+            carries: carries,
+            ansSteps: [
+              { col: 2, val: String(ansO), stepIdx: 0 },
+              { col: 1, val: String(ansTDig), stepIdx: 1 },
+              { col: 0, val: String(ansHDig), stepIdx: 2, isFinal: true }
+            ],
+            guideNote: '일 → 십 → 백 순서! 10이 넘으면 윗자리에 1 올려요'
           },
-          exampleLead: a + ' + ' + b + '\n세 줄로 나누어 쓰기',
+          exampleLead: a + ' + ' + b + '\n일→십→백 받아올림!',
           exampleCards: [
-            { tone: 'orange', title: '① 일의 자리', body: aO + ' + ' + bO + ' = [' + sO + ']' },
-            { tone: 'blue', title: '② 십의 자리', body: aT + ' + ' + bT + ' = [' + sT + ']' },
-            { tone: 'purple', title: '③ 백의 자리', body: aH + ' + ' + bH + ' = [' + sH + ']' },
-            { tone: 'green', title: '④ 세 줄 합치기', body: sH + '+' + sT + '+' + sO + ' = [' + ans + ']' }
+            { tone: 'orange', title: '① 일의 자리', body: aO + ' + ' + bO + ' = ' + sumO, note: carry1 ? (ansO + ' 쓰고 십에 1 올림') : (ansO + ' 쓰기') },
+            { tone: 'blue', title: '② 십의 자리', body: (carry1 ? '1+' : '') + aTDig + '+' + bTDig + ' = ' + sumT, note: carry2 ? (ansTDig + ' 쓰고 백에 1 올림') : (ansTDig + ' 쓰기') },
+            { tone: 'purple', title: '③ 백의 자리', body: (carry2 ? '1+' : '') + aHDig + '+' + bHDig + ' = [' + ansHDig + ']' },
+            { tone: 'green', title: '④ 최종 답', body: a + ' + ' + b + ' = [' + ans + ']' }
           ],
           steps: steps,
           guideStep: steps[0],
-          explain: '일의 자리 ' + sO + ' + 십의 자리 ' + sT + ' + 백의 자리 ' + sH + ' = ' + ans
+          explain: '일(' + ansO + (carry1 ? ', 올림1' : '') + ') → 십(' + ansTDig + (carry2 ? ', 올림1' : '') + ') → 백(' + ansHDig + ') = ' + ans
         };
       }
 
@@ -1612,6 +1827,114 @@
     if (topicId === 'p3-sub-3d') {
       const aH = Math.floor(a / 100) * 100, aT = Math.floor((a % 100) / 10) * 10, aO = a % 10;
       const bH = Math.floor(b / 100) * 100, bT = Math.floor((b % 100) / 10) * 10, bO = b % 10;
+
+      if (stratId === 'borrow-vcalc-3d') {
+        const aHDig = aH / 100, aTDig = aT / 10;
+        const bHDig = bH / 100, bTDig = bT / 10;
+        const b1 = aO < bO;
+        const isZeroTen = b1 && aTDig === 0;
+        const tAfterB1 = b1 ? (isZeroTen ? 9 : aTDig - 1) : aTDig;
+        const b2 = isZeroTen || (tAfterB1 < bTDig);
+        const effO = b1 ? (aO + 10) : aO;
+        const effT = isZeroTen ? 9 : (b2 ? (tAfterB1 + 10) : tAfterB1);
+        const effH = b2 ? (aHDig - 1) : aHDig;
+        const ansO = effO - bO;
+        const ansTDig = effT - bTDig;
+        const ansHDig = effH - bHDig;
+
+        const borrows = [];
+        if (isZeroTen) {
+          borrows.push({ col: 0, slashed: true, top: String(effH), revealStep: 0 });
+          borrows.push({ col: 1, slashed: true, subTop: '10', top: '9', revealStep: 0 });
+          borrows.push({ col: 2, top: '10', isTen: true, revealStep: 0 });
+        } else if (b1 && b2) {
+          borrows.push({ col: 0, slashed: true, top: String(effH), revealStep: 1 });
+          borrows.push({ col: 1, slashed: true, subTop: String(tAfterB1), top: String(effT), revealStep: 0 });
+          borrows.push({ col: 2, top: '10', isTen: true, revealStep: 0 });
+        } else if (b1) {
+          borrows.push({ col: 1, slashed: true, top: String(tAfterB1), revealStep: 0 });
+          borrows.push({ col: 2, top: '10', isTen: true, revealStep: 0 });
+        } else if (b2) {
+          borrows.push({ col: 0, slashed: true, top: String(effH), revealStep: 1 });
+          borrows.push({ col: 1, top: '10', isTen: true, revealStep: 1 });
+        }
+
+        const steps = [
+          mkStep({
+            label: '일의 자리',
+            prompt: isZeroTen
+              ? ('십의 자리가 0이에요! 백에서 빌려 십을 9로, 일을 ' + effO + '으로 만들어요. ' + effO + ' − ' + w(bO, '은/는') + '?')
+              : (b1 ? (aO + '에서 ' + w(bO, '을/를') + ' 못 빼요! 십에서 10을 빌려 ' + effO + ' − ' + w(bO, '은/는') + '?') : ('일의 자리 ' + aO + ' − ' + w(bO, '은/는') + '?')),
+            shortPrompt: '일의 자리 ' + effO + ' − ' + w(bO, '은/는') + '?',
+            speech: isZeroTen
+              ? ('십의 자리가 0이라 백의 자리에서 빌려와 십의 자리는 9, 일의 자리는 ' + effO + '이 돼요. ' + effO + ' 빼기 ' + w(bO, '은/는') + ' 얼마인가요?')
+              : (b1 ? ('일의 자리 ' + aO + '에서 ' + w(bO, '을/를') + ' 못 빼니 십의 자리에서 10을 빌려와요. ' + effO + ' 빼기 ' + w(bO, '은/는') + ' 얼마인가요?') : ('일의 자리 ' + aO + ' 빼기 ' + w(bO, '은/는') + ' 얼마인가요?')),
+            shortSpeech: '일의 자리 ' + effO + ' 빼기 ' + w(bO, '은/는') + '?',
+            answer: ansO,
+            hint: isZeroTen
+              ? ('백의 자리에서 10을 빌려 십을 10으로 만든 뒤, 1을 일에 빌려주어 십은 9, 일은 ' + effO + '이 돼요.')
+              : ('10에서 ' + w(bO, '을/를') + ' 먼저 빼고 ' + w(aO, '을/를') + ' 더해 보세요.'),
+            praise: '잘했어요! 일의 자리는 ' + ansO + '이에요.'
+          }),
+          mkStep({
+            label: '십의 자리',
+            prompt: isZeroTen
+              ? ('십의 자리는 9가 되었어요! 9 − ' + w(bTDig, '은/는') + ' 얼마인가요?')
+              : (b2 ? ('십의 자리 ' + tAfterB1 + '에서 ' + w(bTDig, '을/를') + ' 못 빼니 백에서 10을 빌려와요. ' + effT + ' − ' + w(bTDig, '은/는') + '?') : ('십의 자리 ' + effT + ' − ' + w(bTDig, '은/는') + ' 얼마인가요?')),
+            shortPrompt: '십의 자리 ' + effT + ' − ' + w(bTDig, '은/는') + '?',
+            speech: isZeroTen
+              ? ('십의 자리는 9가 되었어요. 9 빼기 ' + w(bTDig, '은/는') + ' 얼마인가요?')
+              : ('이제 십의 자리 ' + effT + ' 빼기 ' + w(bTDig, '은/는') + ' 얼마인가요?'),
+            shortSpeech: '십의 자리 ' + effT + ' 빼기 ' + w(bTDig, '은/는') + '?',
+            answer: ansTDig,
+            hint: isZeroTen
+              ? ('십의 자리 0이 백에서 10을 빌려온 뒤 일에 1을 빌려주어 9가 되었어요. 9 − ' + w(bTDig, '을/를') + ' 계산하세요.')
+              : ('십의 자리 ' + effT + '에서 ' + w(bTDig, '을/를') + ' 빼 보세요.'),
+            praise: '좋아요! 십의 자리는 ' + ansTDig + '이에요.'
+          }),
+          mkStep({
+            label: '백의 자리',
+            prompt: '백의 자리! ' + (b2 ? ('1 빌려주고 남은 ' + effH) : String(effH)) + ' − ' + w(bHDig, '은/는') + ' 얼마인가요?',
+            shortPrompt: '백의 자리 ' + effH + ' − ' + w(bHDig, '은/는') + '?',
+            speech: '마지막 백의 자리예요. ' + (b2 ? ('1을 빌려주고 남은 ' + effH) : String(effH)) + ' 빼기 ' + w(bHDig, '은/는') + ' 얼마인가요?',
+            shortSpeech: '백의 자리 ' + effH + ' 빼기 ' + w(bHDig, '은/는') + '?',
+            answer: ansHDig,
+            hint: effH + ' 빼기 ' + w(bHDig, '을/를') + ' 계산해 보세요.',
+            praise: '정답이에요! ' + a + ' − ' + b + ' = ' + ans + '이에요.'
+          })
+        ];
+        return {
+          stratId: stratId,
+          stratLabel: meta.label,
+          guideLine: meta.guide,
+          robotTip: meta.robotTip,
+          conceptIntro: isZeroTen
+            ? '십의 자리가 0일 때는 백의 자리에서 10을 빌려와 10을 만든 뒤, 1을 일의 자리에 빌려주어 십의 자리가 9가 돼요.'
+            : '표준 세로셈 뺄셈은 일 → 십 → 백 순서로 빼고, 못 빼면 바로 윗자리에 빗금을 긋고 10을 빌려와요.',
+          visual: {
+            type: 'std-vcalc', op: '-', a: a, b: b, ans: ans, cols: 3, solved: solved, scaffold: scaf,
+            borrows: borrows,
+            ansSteps: [
+              { col: 2, val: String(ansO), stepIdx: 0 },
+              { col: 1, val: String(ansTDig), stepIdx: 1 },
+              { col: 0, val: String(ansHDig), stepIdx: 2, isFinal: true }
+            ],
+            guideNote: isZeroTen
+              ? '0일 땐 백에서 빌려와 십은 9, 일은 10으로 만들어요!'
+              : '일 → 십 → 백 순서! 못 빼면 윗자리에서 10 빌려와요'
+          },
+          exampleLead: isZeroTen ? (a + '의 십의 자리가 0!\n백에서 빌려 십은 9로!') : (a + ' − ' + b + '\n일→십→백 받아내림!'),
+          exampleCards: [
+            { tone: 'orange', title: '① 일의 자리', body: effO + ' − ' + bO + ' = [' + ansO + ']', note: isZeroTen ? '백→십(9)→일(10)' : (b1 ? '십에서 10 빌림' : '') },
+            { tone: 'blue', title: '② 십의 자리', body: effT + ' − ' + bTDig + ' = [' + ansTDig + ']', note: (!isZeroTen && b2) ? '백에서 10 빌림' : '' },
+            { tone: 'purple', title: '③ 백의 자리', body: effH + ' − ' + bHDig + ' = [' + ansHDig + ']' },
+            { tone: 'green', title: '④ 최종 답', body: a + ' − ' + b + ' = [' + ans + ']' }
+          ],
+          steps: steps,
+          guideStep: steps[0],
+          explain: '일(' + effO + '−' + bO + '=' + ansO + ') → 십(' + effT + '−' + bTDig + '=' + ansTDig + ') → 백(' + effH + '−' + bHDig + '=' + ansHDig + ') = ' + ans
+        };
+      }
 
       if (stratId === 'round-adjust-3d-sub') {
         const roundNum = Math.ceil(b / 100) * 100, adj = roundNum - b, step1Val = a - roundNum;
@@ -1793,6 +2116,75 @@
       const aT = Math.floor(a / 10) * 10, aO = a % 10;
       const pT = aT * b, pO = aO * b;
 
+      if (stratId === 'carry-mul') {
+        const aTDig = aT / 10;
+        const onesDig = pO % 10;
+        const carry = Math.floor(pO / 10);
+        const tensRaw = aTDig * b;
+        const tensTotal = tensRaw + carry;
+        const ansCols = ans >= 100 ? 3 : 2;
+        const tensSpan = tensTotal >= 10 ? 2 : 1;
+        const carryCol = ansCols - 2; // 십의 자리 열
+        const steps = [
+          mkStep({
+            label: '일의 자리 곱',
+            prompt: '일의 자리부터! ' + aO + ' × ' + b + ' = ' + pO + '이에요. 일의 자리에 쓸 숫자는?',
+            shortPrompt: aO + ' × ' + b + ' → 일의 자리 수는?',
+            speech: '세로셈 곱셈은 일의 자리부터 곱해요. ' + aO + ' 곱하기 ' + w(b, '은/는') + ' ' + pO + '이에요. 일의 자리에 어떤 숫자를 쓸까요?',
+            shortSpeech: aO + ' 곱하기 ' + b + '에서 일의 자리에 쓸 숫자는?',
+            answer: onesDig,
+            hint: carry
+              ? (pO + '에서 일의 자리 ' + w(onesDig, '을/를') + ' 쓰고, 십의 자리 위에 ' + w(carry, '을/를') + ' 올려요.')
+              : (aO + ' 곱하기 ' + w(b, '을/를') + ' 그대로 써요.'),
+            praise: carry
+              ? ('잘했어요! ' + w(onesDig, '을/를') + ' 쓰고, 십의 자리 위에 ' + w(carry, '을/를') + ' 올려요.')
+              : ('좋아요! 일의 자리는 ' + onesDig + '이에요.')
+          }),
+          mkStep({
+            label: '십의 자리 곱',
+            prompt: carry
+              ? ('먼저 ' + aTDig + ' × ' + b + ' = ' + tensRaw + '을 구하고, 올라온 ' + w(carry, '을/를') + ' 더하면 얼마일까요?')
+              : ('이제 십의 자리 ' + aTDig + ' × ' + w(b, '은/는') + ' 얼마인가요?'),
+            shortPrompt: carry ? (aTDig + ' × ' + b + ' + ' + carry + '은?') : (aTDig + ' × ' + w(b, '은/는') + '?'),
+            speech: carry
+              ? ('이제 십의 자리를 먼저 곱해요! ' + aTDig + ' 곱하기 ' + w(b, '은/는') + ' ' + tensRaw + '이에요. 여기에 올라온 ' + w(carry, '을/를') + ' 더하면 얼마일까요?')
+              : ('이제 십의 자리 ' + aTDig + ' 곱하기 ' + w(b, '은/는') + ' 얼마인가요?'),
+            shortSpeech: carry ? (aTDig + ' 곱하기 ' + b + '에 올라온 ' + w(carry, '을/를') + ' 더하면?') : (aTDig + ' 곱하기 ' + w(b, '은/는') + '?'),
+            answer: tensTotal,
+            hint: carry
+              ? ('올라온 ' + w(carry, '을/를') + ' 먼저 더하지 말고, ' + aTDig + ' × ' + b + ' = ' + tensRaw + '을 먼저 곱한 뒤 ' + w(carry, '을/를') + ' 더하세요!')
+              : (aTDig + ' 곱하기 ' + w(b, '을/를') + ' 구구단으로 구해 보세요.'),
+            praise: '정답이에요! ' + a + ' × ' + b + ' = ' + ans + '이에요.'
+          })
+        ];
+        return {
+          stratId: stratId,
+          stratLabel: meta.label,
+          guideLine: meta.guide,
+          robotTip: meta.robotTip,
+          conceptIntro: '한 줄 곱셈 세로셈은 일의 자리를 곱해 올림수를 적어 두고, 십의 자리를 먼저 곱한 뒤 올라온 수를 더해요.',
+          visual: {
+            type: 'std-vcalc', op: '×', a: a, b: b, ans: ans, cols: ansCols, solved: solved, scaffold: scaf,
+            carries: carry ? [{ col: carryCol, val: carry, revealStep: 0 }] : [],
+            ansSteps: [
+              { col: ansCols - 1, val: String(onesDig), stepIdx: 0 },
+              { col: 0, span: tensSpan, val: String(tensTotal), stepIdx: 1, isFinal: true }
+            ],
+            guideNote: carry ? ('주의! ' + aTDig + '×' + b + ' 먼저 곱하고, 올라온 ' + carry + ' 나중에 더해요!') : '일의 자리부터 차례대로 곱해요!'
+          },
+          exampleLead: a + ' × ' + b + '\n곱하고 나중에 올림 더하기!',
+          exampleCards: [
+            { tone: 'orange', title: '① 일의 자리 곱', body: aO + ' × ' + b + ' = ' + pO, note: carry ? (onesDig + ' 쓰고 ' + carry + ' 올림') : (onesDig + ' 쓰기') },
+            { tone: 'blue', title: '② 십의 자리 먼저 곱', body: aTDig + ' × ' + b + ' = [' + tensRaw + ']', note: carry ? ('올림 ' + carry + '은 나중에!') : '' },
+            { tone: 'purple', title: '③ 올림수 더하기', body: carry ? (tensRaw + ' + ' + carry + ' = [' + tensTotal + ']') : ('[' + tensTotal + '] 쓰기') },
+            { tone: 'green', title: '④ 최종 답', body: a + ' × ' + b + ' = [' + ans + ']' }
+          ],
+          steps: steps,
+          guideStep: steps[0],
+          explain: aO + '×' + b + '=' + pO + '(' + onesDig + ' 쓰고 ' + carry + ' 올림), ' + aTDig + '×' + b + (carry ? ('+' + carry) : '') + '=' + tensTotal + ' → ' + ans
+        };
+      }
+
       if (stratId === 'partial-mul') {
         const steps = [
           mkStep({
@@ -1831,15 +2223,15 @@
           stratLabel: meta.label,
           guideLine: meta.guide,
           robotTip: meta.robotTip,
-          conceptIntro: '일의 자리 곱과 십의 자리 곱을 두 줄로 나누어 구한 뒤 합치는 곱셈 세로셈이에요.',
+          conceptIntro: '일의 자리 곱과 십의 자리 곱을 자리를 맞춰 두 줄로 구한 뒤 합치는 곱셈 세로셈이에요.',
           visual: {
             type: 'partial-sum-vcalc', op: '×', a: a, b: b, ans: ans, solved: solved, scaffold: scaf,
             rows: [
-              { val: pO, note: '← ' + aO + ' × ' + b },
-              { val: pT, note: '← ' + aT + ' × ' + b }
+              { val: pO, note: '← ' + aO + ' × ' + b, shortNote: '← 일의 자리 곱' },
+              { val: pT, note: '← ' + aT + ' × ' + b, shortNote: '← 십의 자리 곱' }
             ]
           },
-          exampleLead: a + ' × ' + b + '\n두 줄 세로셈',
+          exampleLead: a + ' × ' + b + '\n자리 맞춰 두 줄 세로셈',
           exampleCards: [
             { tone: 'orange', title: '① 일의 자리 곱', body: aO + ' × ' + b + ' = [' + pO + ']' },
             { tone: 'blue', title: '② 십의 자리 곱', body: aT + ' × ' + b + ' = [' + pT + ']' },
@@ -1904,6 +2296,38 @@
     }
 
     /* ==================== 3학년 나눗셈 기초 ==================== */
+    if (stratId === 'div-sub') {
+      const steps = [
+        mkStep({
+          label: '덜어낸 횟수',
+          prompt: a + '에서 ' + b + '씩 똑같이 덜어내면 몇 번 만에 0이 될까요?',
+          shortPrompt: a + '에서 ' + b + '씩 몇 번 뺄 수 있나요?',
+          speech: a + '에서 ' + b + '씩 똑같이 덜어내면 모두 몇 번 뺄 수 있을까요?',
+          shortSpeech: a + '에서 ' + b + '씩 몇 번 덜어내면 0이 될까요?',
+          answer: ans,
+          hint: '수직선 위에서 −' + b + ' 화살표가 몇 번 점프했는지 세어 보거나, ' + b + '단 곱셈구구를 떠올려 보세요.',
+          praise: '정답이에요! ' + ans + '번 덜어내면 0이 돼요.'
+        })
+      ];
+      return {
+        stratId: stratId,
+        stratLabel: meta.label,
+        guideLine: meta.guide,
+        robotTip: meta.robotTip,
+        conceptIntro: '나눗셈은 ' + a + '에서 ' + b + '씩 0이 될 때까지 똑같이 몇 번 덜어낼 수 있는지 찾는 계산이기도 해요.',
+        visual: { type: 'div-sub-line', total: a, stepVal: b, count: ans, solved: solved, scaffold: scaf },
+        exampleLead: a + '에서 ' + b + '씩 0까지\n몇 번 빼는지 세어요!',
+        exampleCards: [
+          { tone: 'orange', title: '① 똑같이 빼기', body: a + ' →(−' + b + ') → … → 0' },
+          { tone: 'blue', title: '② 뺀 횟수 세기', body: b + '씩 [' + ans + ']번 덜어냄' },
+          { tone: 'green', title: '③ 나눗셈 답', body: a + ' ÷ ' + b + ' = [' + ans + ']' }
+        ],
+        steps: steps,
+        guideStep: steps[0],
+        explain: a + '에서 ' + b + '씩 ' + ans + '번 덜어내면 0이므로 ' + a + ' ÷ ' + b + ' = ' + ans
+      };
+    }
+
     if (stratId === 'fact-tri') {
       const steps = [
         mkStep({
@@ -1985,10 +2409,10 @@
   function makeQuestion(rng, topic, stratIds, compareMode, solved, scaffold) {
     const usePair = compareMode && stratIds.length >= 2;
     const activeStrats = usePair ? stratIds.slice(0, 2) : [rng.pick(stratIds)];
-    const nums = pickNumbers(rng, topic.id, activeStrats);
+    const scaf = scaffold || 'guide';
+    const nums = pickNumbers(rng, topic.id, activeStrats, scaf);
     const expr = nums.a + ' ' + (nums.op === '-' ? '−' : nums.op) + ' ' + nums.b;
     const exprSpk = exprSpoken(nums) + josa(nums.b, '을/를');
-    const scaf = scaffold || 'guide';
     const primary = buildStrategyView(topic.id, activeStrats[0], nums, !!solved, scaf);
     const secondary = usePair ? buildStrategyView(topic.id, activeStrats[1], nums, !!solved, scaf) : null;
 
@@ -2046,7 +2470,7 @@
     const topic = getTopic(tid);
     const rawStrat = (wrongItem && (wrongItem.principleStrategy || (wrongItem.question && wrongItem.question.principleStrategy))) || '';
     const validIds = topic.strategies.map(function (s) { return s.id; });
-    let stratIds = rawStrat ? rawStrat.split('+').filter(function (id) { return validIds.indexOf(id) !== -1; }) : [];
+    let stratIds = rawStrat ? rawStrat.split('+').map(normalizeStratId).filter(function (id) { return validIds.indexOf(id) !== -1; }) : [];
     if (!stratIds.length) stratIds = [validIds[0]];
     const useCompare = stratIds.length >= 2;
 
@@ -2065,7 +2489,7 @@
     opts = opts || {};
     const topic = getTopic(opts.topicId || 'p1-add-carry');
     const validIds = topic.strategies.map(function (s) { return s.id; });
-    let stratIds = (opts.strategyIds || []).filter(function (id) { return validIds.indexOf(id) !== -1; });
+    let stratIds = (opts.strategyIds || []).map(normalizeStratId).filter(function (id) { return validIds.indexOf(id) !== -1; });
     if (!stratIds.length) stratIds = [validIds[0]];
 
     const compareMode = !!opts.compareMode && stratIds.length >= 2;
