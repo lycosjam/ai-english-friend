@@ -246,10 +246,16 @@
           robotTip: '백, 십, 일 따로 더하고\n마지막에 하나로 모아요!'
         },
         {
-          id: 'carry-vcalc-3d',
-          label: '받아올림 세로셈',
-          guide: '일 → 십 → 백 순서로 더하고, 10이 넘으면 윗자리에 1 올려 쓰기!',
-          robotTip: '일의 자리부터 차근차근!\n10이 넘으면 윗자리에 1을 올려요!'
+          id: 'carry-vcalc-3d-1',
+          label: '받아올림 세로셈 (1번)',
+          guide: '일 또는 십의 자리 중 받아올림이 한 번 있는 세로셈 차근차근 익히기!',
+          robotTip: '10이 넘는 자리가 딱 한 곳!\n어디서 1이 올라가는지 찾아봐요!'
+        },
+        {
+          id: 'carry-vcalc-3d-2',
+          label: '받아올림 세로셈 (2번)',
+          guide: '일의 자리와 십의 자리 모두 받아올림이 있는 세로셈 완성하기!',
+          robotTip: '일에서도 올림, 십에서도 올림!\n올라온 1을 두 번 다 꼭 더해요!'
         },
         {
           id: 'round-adjust-3d',
@@ -273,10 +279,16 @@
       theme: THEME_P3_AS,
       strategies: [
         {
-          id: 'borrow-vcalc-3d',
-          label: '받아내림 세로셈',
-          guide: '일 → 십 → 백 순서로 못 빼면 윗자리에서 10을 빌려와 계산하기!',
-          robotTip: '못 빼면 윗자리에 빗금 긋고\n10을 빌려와요! 0일 땐 백에서 빌려요!'
+          id: 'borrow-vcalc-3d-1',
+          label: '받아내림 세로셈 (1번)',
+          guide: '일 또는 십의 자리 중 받아내림이 한 번 있는 세로셈 차근차근 익히기!',
+          robotTip: '못 빼는 자리가 딱 한 곳!\n윗자리에 빗금 긋고 10을 빌려와요!'
+        },
+        {
+          id: 'borrow-vcalc-3d-2',
+          label: '받아내림 세로셈 (2번)',
+          guide: '일·십의 자리 모두 받아내림(0 포함)이 있는 세로셈 완성하기!',
+          robotTip: '두 번 받아내림도 차근차근!\n십의 자리가 0이면 백에서 빌려와요!'
         },
         {
           id: 'jump-line-3d-sub',
@@ -356,7 +368,9 @@
 
   const LEGACY_STRAT_MAP = {
     'partial-vcalc': 'carry-vcalc',
-    'partial-vcalc-3d': 'carry-vcalc-3d'
+    'partial-vcalc-3d': 'carry-vcalc-3d-1',
+    'carry-vcalc-3d': 'carry-vcalc-3d-1',
+    'borrow-vcalc-3d': 'borrow-vcalc-3d-1'
   };
 
   function normalizeStratId(id) {
@@ -442,28 +456,74 @@
       return { a: a, b: b, op: '×', ans: a * b };
     }
     if (topicId === 'p3-add-3d') {
-      const wantDouble = has('carry-vcalc-3d') && rng.int(0, 1) === 1;
-      for (let t = 0; t < 50; t++) {
+      // 받아올림 1번/2번 전략은 각각 해당 횟수 엄격 보장, 그 외 전략은 스캐폴딩 연동
+      let targetCarries;
+      if (has('round-adjust-3d')) {
+        targetCarries = 0;
+      } else if (has('carry-vcalc-3d-1') && !has('carry-vcalc-3d-2')) {
+        targetCarries = 1;
+      } else if (has('carry-vcalc-3d-2') && !has('carry-vcalc-3d-1')) {
+        targetCarries = 2;
+      } else {
+        targetCarries = scaffold === 'guide' ? 1 : (scaffold === 'challenge' ? 2 : rng.pick([1, 2]));
+      }
+      const singleMode = targetCarries === 1 ? rng.pick(['ones', 'tens']) : '';
+
+      for (let t = 0; t < 60; t++) {
         const aH = rng.int(1, 5) * 100;
-        const aT = has('round-adjust-3d') ? 90 : (wantDouble ? rng.int(5, 8) * 10 : rng.int(2, 8) * 10);
-        const aO = has('round-adjust-3d') ? rng.pick([7, 8, 9]) : rng.int(4, 9);
-        const a = aH + aT + aO;
         const bH = rng.int(1, 3) * 100;
-        const bT = wantDouble ? rng.int(5, 8) * 10 : rng.int(2, 7) * 10;
-        const bO = rng.int(3, 9);
+        let aT, bT, aO, bO;
+        if (has('round-adjust-3d')) {
+          aT = 90;
+          aO = rng.pick([7, 8, 9]);
+          bT = rng.int(1, 7) * 10;
+          bO = rng.int(2, 9);
+        } else if (targetCarries === 1 && singleMode === 'ones') {
+          // 일의 자리만 받아올림 (십의 자리 합 + 1 < 10)
+          aO = rng.int(4, 9);
+          bO = rng.int(Math.max(2, 10 - aO), 9);
+          aT = rng.int(1, 6) * 10;
+          bT = rng.int(1, Math.max(1, 8 - aT / 10)) * 10;
+        } else if (targetCarries === 1 && singleMode === 'tens') {
+          // 십의 자리만 받아올림 (일의 자리 합 < 10, 십의 자리 합 >= 10)
+          aO = rng.int(1, 7);
+          bO = rng.int(1, Math.max(1, 9 - aO));
+          aT = rng.int(4, 8) * 10;
+          bT = rng.int(Math.max(2, 10 - aT / 10), 8) * 10;
+        } else {
+          // 2번 받아올림 (일·십 모두 받아올림)
+          aO = rng.int(4, 9);
+          bO = rng.int(Math.max(2, 10 - aO), 9);
+          aT = rng.int(4, 8) * 10;
+          bT = rng.int(Math.max(2, 9 - aT / 10), 8) * 10;
+        }
+        const a = aH + aT + aO;
         const b = bH + bT + bO;
         const c1 = (aO + bO >= 10) ? 1 : 0;
         const c2 = (aT + bT + c1 * 10 >= 100) ? 1 : 0;
-        const carryOk = wantDouble ? (c1 === 1 && c2 === 1) : (c1 + c2 >= 1);
+        const carryOk = targetCarries === 0 ? (c1 + c2 >= 1) : (c1 + c2 === targetCarries);
         if (a + b <= 989 && carryOk) return { a: a, b: b, op: '+', ans: a + b };
       }
-      return { a: 298, b: 145, op: '+', ans: 443 };
+      return targetCarries === 1
+        ? { a: 328, b: 245, op: '+', ans: 573 }
+        : { a: 298, b: 145, op: '+', ans: 443 };
     }
     if (topicId === 'p3-sub-3d') {
-      // 십의 자리가 0인 받아내림 (도전 문항 또는 받아내림 세로셈 일부에 혼합)
-      const wantZeroTen = !has('round-adjust-3d-sub') && (
-        scaffold === 'challenge' ||
-        (has('borrow-vcalc-3d') && scaffold === 'practice' && rng.int(0, 2) === 0)
+      // 받아내림 1번/2번 전략은 각각 해당 횟수 엄격 보장, 2번 전략의 도전(및 일부 스스로)에는 0 포함 받아내림 혼합
+      let targetBorrows;
+      if (has('round-adjust-3d-sub')) {
+        targetBorrows = 0;
+      } else if (has('borrow-vcalc-3d-1') && !has('borrow-vcalc-3d-2')) {
+        targetBorrows = 1;
+      } else if (has('borrow-vcalc-3d-2') && !has('borrow-vcalc-3d-1')) {
+        targetBorrows = 2;
+      } else {
+        targetBorrows = scaffold === 'guide' ? 1 : (scaffold === 'challenge' ? 2 : rng.pick([1, 2]));
+      }
+
+      const wantZeroTen = !has('round-adjust-3d-sub') && targetBorrows === 2 && (
+        (scaffold === 'challenge' && rng.int(0, 1) === 1) ||
+        (has('borrow-vcalc-3d-2') && scaffold === 'practice' && rng.int(0, 2) === 0)
       );
       if (wantZeroTen) {
         for (let t = 0; t < 40; t++) {
@@ -478,18 +538,52 @@
         }
         return { a: 503, b: 168, op: '-', ans: 335 };
       }
-      for (let t = 0; t < 40; t++) {
-        const bH = rng.int(1, 3) * 100;
-        const bT = has('round-adjust-3d-sub') ? 90 : rng.int(2, 8) * 10;
-        const bO = has('round-adjust-3d-sub') ? rng.pick([7, 8, 9]) : rng.int(4, 9);
-        const b = bH + bT + bO;
-        const aH = rng.int(Math.floor(b / 100) + 2, 8) * 100;
-        const aT = rng.int(1, 5) * 10;
-        const aO = rng.int(1, Math.min(8, bO - 1));
+
+      const singleSubMode = targetBorrows === 1 ? rng.pick(['ones', 'tens']) : '';
+      for (let t = 0; t < 60; t++) {
+        let aH, aT, aO, bH, bT, bO;
+        if (has('round-adjust-3d-sub')) {
+          bH = rng.int(1, 3) * 100;
+          bT = 90;
+          bO = rng.pick([7, 8, 9]);
+          aH = rng.int(bH / 100 + 2, 8) * 100;
+          aT = rng.int(1, 5) * 10;
+          aO = rng.int(1, Math.min(8, bO - 1));
+        } else if (targetBorrows === 1 && singleSubMode === 'ones') {
+          // 일의 자리만 받아내림 (aO < bO, aT - 10 >= bT)
+          bO = rng.int(4, 9);
+          aO = rng.int(1, bO - 1);
+          bT = rng.int(1, 5) * 10;
+          aT = rng.int(bT / 10 + 1, 8) * 10;
+          bH = rng.int(1, 4) * 100;
+          aH = rng.int(bH / 100 + 1, 8) * 100;
+        } else if (targetBorrows === 1 && singleSubMode === 'tens') {
+          // 십의 자리만 받아내림 (aO >= bO, aT < bT)
+          bO = rng.int(1, 7);
+          aO = rng.int(bO, 9);
+          bT = rng.int(4, 8) * 10;
+          aT = rng.int(1, bT / 10 - 1) * 10;
+          bH = rng.int(1, 3) * 100;
+          aH = rng.int(bH / 100 + 2, 8) * 100;
+        } else {
+          // 2번 받아내림 (일·십 모두 받아내림)
+          bO = rng.int(4, 9);
+          aO = rng.int(1, bO - 1);
+          bT = rng.int(4, 8) * 10;
+          aT = rng.int(1, bT / 10) * 10;
+          bH = rng.int(1, 3) * 100;
+          aH = rng.int(bH / 100 + 2, 8) * 100;
+        }
         const a = aH + aT + aO;
-        if (a <= 945 && a - b >= 111) return { a: a, b: b, op: '-', ans: a - b };
+        const b = bH + bT + bO;
+        const b1 = aO < bO ? 1 : 0;
+        const b2 = (aT - b1 * 10 < bT) ? 1 : 0;
+        const borrowOk = targetBorrows === 0 ? (b1 + b2 >= 1) : (b1 + b2 === targetBorrows);
+        if (a <= 949 && a - b >= 111 && borrowOk) return { a: a, b: b, op: '-', ans: a - b };
       }
-      return { a: 523, b: 198, op: '-', ans: 325 };
+      return targetBorrows === 1
+        ? { a: 563, b: 228, op: '-', ans: 335 }
+        : { a: 523, b: 198, op: '-', ans: 325 };
     }
     if (topicId === 'p3-mul-2d1d') {
       for (let t = 0; t < 30; t++) {
@@ -1616,7 +1710,8 @@
         };
       }
 
-      if (stratId === 'carry-vcalc-3d') {
+      if (stratId === 'carry-vcalc-3d-1' || stratId === 'carry-vcalc-3d-2') {
+        const isTwoCarry = stratId === 'carry-vcalc-3d-2';
         const aTDig = aT / 10, bTDig = bT / 10;
         const aHDig = aH / 100, bHDig = bH / 100;
         const sumO = aO + bO;
@@ -1675,7 +1770,9 @@
           stratLabel: meta.label,
           guideLine: meta.guide,
           robotTip: meta.robotTip,
-          conceptIntro: '표준 세로셈은 일 → 십 → 백 순서로 더해요. 각 자리 합이 10이 넘으면 바로 윗자리에 1을 받아올림해 적어요.',
+          conceptIntro: isTwoCarry
+            ? '일의 자리와 십의 자리에서 받아올림이 두 번 일어나는 세로셈이에요. 올라온 1을 빠뜨리지 않고 차례대로 더해요.'
+            : '일 또는 십의 자리 중 받아올림이 한 번만 일어나는 세로셈이에요. 10이 넘는 자리에서 윗자리에 1을 올려 적어요.',
           visual: {
             type: 'std-vcalc', op: '+', a: a, b: b, ans: ans, cols: 3, solved: solved, scaffold: scaf,
             carries: carries,
@@ -1684,9 +1781,11 @@
               { col: 1, val: String(ansTDig), stepIdx: 1 },
               { col: 0, val: String(ansHDig), stepIdx: 2, isFinal: true }
             ],
-            guideNote: '일 → 십 → 백 순서! 10이 넘으면 윗자리에 1 올려요'
+            guideNote: isTwoCarry
+              ? '받아올림이 두 번! 일·십에서 올라온 1을 꼭 더해요'
+              : '받아올림이 한 번! 10이 넘는 자리에서만 1을 올려요'
           },
-          exampleLead: a + ' + ' + b + '\n일→십→백 받아올림!',
+          exampleLead: a + ' + ' + b + (isTwoCarry ? '\n받아올림 두 번!' : '\n받아올림 한 번!'),
           exampleCards: [
             { tone: 'orange', title: '① 일의 자리', body: aO + ' + ' + bO + ' = ' + sumO, note: carry1 ? (ansO + ' 쓰고 십에 1 올림') : (ansO + ' 쓰기') },
             { tone: 'blue', title: '② 십의 자리', body: (carry1 ? '1+' : '') + aTDig + '+' + bTDig + ' = ' + sumT, note: carry2 ? (ansTDig + ' 쓰고 백에 1 올림') : (ansTDig + ' 쓰기') },
@@ -1828,7 +1927,8 @@
       const aH = Math.floor(a / 100) * 100, aT = Math.floor((a % 100) / 10) * 10, aO = a % 10;
       const bH = Math.floor(b / 100) * 100, bT = Math.floor((b % 100) / 10) * 10, bO = b % 10;
 
-      if (stratId === 'borrow-vcalc-3d') {
+      if (stratId === 'borrow-vcalc-3d-1' || stratId === 'borrow-vcalc-3d-2') {
+        const isTwoBorrow = stratId === 'borrow-vcalc-3d-2';
         const aHDig = aH / 100, aTDig = aT / 10;
         const bHDig = bH / 100, bTDig = bT / 10;
         const b1 = aO < bO;
@@ -1873,7 +1973,7 @@
             answer: ansO,
             hint: isZeroTen
               ? ('백의 자리에서 10을 빌려 십을 10으로 만든 뒤, 1을 일에 빌려주어 십은 9, 일은 ' + effO + '이 돼요.')
-              : ('10에서 ' + w(bO, '을/를') + ' 먼저 빼고 ' + w(aO, '을/를') + ' 더해 보세요.'),
+              : (b1 ? ('10에서 ' + w(bO, '을/를') + ' 먼저 빼고 ' + w(aO, '을/를') + ' 더해 보세요.') : (aO + ' 빼기 ' + w(bO, '을/를') + ' 그대로 계산해 보세요.')),
             praise: '잘했어요! 일의 자리는 ' + ansO + '이에요.'
           }),
           mkStep({
@@ -1910,7 +2010,9 @@
           robotTip: meta.robotTip,
           conceptIntro: isZeroTen
             ? '십의 자리가 0일 때는 백의 자리에서 10을 빌려와 10을 만든 뒤, 1을 일의 자리에 빌려주어 십의 자리가 9가 돼요.'
-            : '표준 세로셈 뺄셈은 일 → 십 → 백 순서로 빼고, 못 빼면 바로 윗자리에 빗금을 긋고 10을 빌려와요.',
+            : (isTwoBorrow
+              ? '일의 자리와 십의 자리에서 받아내림이 두 번 일어나는 세로셈이에요. 빌려준 자리마다 빗금과 남은 수를 꼭 적어요.'
+              : '일 또는 십의 자리 중 받아내림이 한 번만 일어나는 세로셈이에요. 못 빼는 자리에서 윗자리 10을 빌려와요.'),
           visual: {
             type: 'std-vcalc', op: '-', a: a, b: b, ans: ans, cols: 3, solved: solved, scaffold: scaf,
             borrows: borrows,
@@ -1921,9 +2023,13 @@
             ],
             guideNote: isZeroTen
               ? '0일 땐 백에서 빌려와 십은 9, 일은 10으로 만들어요!'
-              : '일 → 십 → 백 순서! 못 빼면 윗자리에서 10 빌려와요'
+              : (isTwoBorrow
+                ? '받아내림이 두 번! 빗금 긋고 남은 수를 차례대로 적어요'
+                : '받아내림이 한 번! 못 빼는 자리에서만 10을 빌려와요')
           },
-          exampleLead: isZeroTen ? (a + '의 십의 자리가 0!\n백에서 빌려 십은 9로!') : (a + ' − ' + b + '\n일→십→백 받아내림!'),
+          exampleLead: isZeroTen
+            ? (a + '의 십의 자리가 0!\n백에서 빌려 십은 9로!')
+            : (a + ' − ' + b + (isTwoBorrow ? '\n받아내림 두 번!' : '\n받아내림 한 번!')),
           exampleCards: [
             { tone: 'orange', title: '① 일의 자리', body: effO + ' − ' + bO + ' = [' + ansO + ']', note: isZeroTen ? '백→십(9)→일(10)' : (b1 ? '십에서 10 빌림' : '') },
             { tone: 'blue', title: '② 십의 자리', body: effT + ' − ' + bTDig + ' = [' + ansTDig + ']', note: (!isZeroTen && b2) ? '백에서 10 빌림' : '' },
