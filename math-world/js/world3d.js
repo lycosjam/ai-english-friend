@@ -11,7 +11,7 @@ import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
 import { buildHubGroup } from './world/map-hub.js?v=20261230a';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
-import { buildPlaygroundGroup } from './world/map-playground.js?v=20261220e';
+import { buildPlaygroundGroup } from './world/map-playground.js?v=20261230a';
 import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261230a';
 import { HubPetsController } from './world/hub-pets.js?v=20261225l';
 import { PlaygroundArenaManager } from './world/arena/arena-manager.js?v=20261225j';
@@ -1256,7 +1256,7 @@ class WorldEngine3D {
     }
     if (this._pgPetsLoading) return;
     this._pgPetsLoading = true;
-    import('./world/playground-pets.js?v=20261225j')
+    import('./world/playground-pets.js?v=20261230a')
       .then((mod) => {
         const Ctor = (mod && mod.PlaygroundPetsController) || WorldApp.PlaygroundPetsController;
         if (Ctor) this._attachPlaygroundPetsController(Ctor);
