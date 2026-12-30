@@ -8,7 +8,7 @@ import * as THREE from '../vendor/three.module.js';
 import { CuteChibiHeroRig } from './myth-3d.js?v=20261230a';
 import { ArcadeManager } from './minigames.js?v=20261207e';
 import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
-import { buildHubGroup } from './world/map-hub.js?v=20261218d';
+import { buildHubGroup } from './world/map-hub.js?v=20261230a';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { buildPlaygroundGroup } from './world/map-playground.js?v=20261220e';
