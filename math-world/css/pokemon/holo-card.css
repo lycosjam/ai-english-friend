@@ -1,0 +1,484 @@
+/* =====================================================================
+   실물 포켓몬 TCG 퀄리티 3D 틸트 홀로그램 카드 (pokemon-cards-css 기법)
+   ===================================================================== */
+.pk-holo-wrap {
+  perspective: 920px;
+  display: flex;
+  justify-content: center;
+  padding: 4px 0;
+}
+.pk-holo-wrap.is-compact .pk-holo-card {
+  width: min(226px, 66vw);
+}
+.pk-holo-card {
+  position: relative;
+  width: min(262px, 74vw);
+  aspect-ratio: 5 / 7;
+  border-radius: 16px;
+  padding: 8px;
+  color: var(--card-ink, #0F172A);
+  background: linear-gradient(145deg, #F1F5F9 0%, #CBD5E1 45%, #94A3B8 100%);
+  box-shadow:
+    0 18px 34px rgba(2, 6, 23, 0.5),
+    0 0 0 1px rgba(255, 255, 255, 0.45) inset,
+    0 2px 6px rgba(0, 0, 0, 0.25) inset;
+  transform-style: preserve-3d;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+  will-change: transform;
+  touch-action: none;
+  user-select: none;
+  overflow: hidden;
+}
+.pk-holo-card.is-tilting {
+  transition: transform 0.04s linear;
+  box-shadow:
+    0 26px 46px rgba(2, 6, 23, 0.65),
+    0 0 26px rgba(250, 204, 21, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.72) inset;
+}
+
+/* 등급별 실물 외곽 프레임 */
+/* C (일반): 깔끔한 매트 카드 프레임 */
+.pk-holo-card.pk-rarity-C {
+  background: linear-gradient(145deg, #E2E8F0 0%, #CBD5E1 50%, #94A3B8 100%);
+}
+/* R (희귀): 실버 포일 메탈릭 프레임 */
+.pk-holo-card.pk-rarity-R {
+  background: linear-gradient(135deg, #E0F2FE 0%, #7DD3FC 26%, #FFFFFF 50%, #38BDF8 74%, #BAE6FD 100%);
+  box-shadow: 0 18px 36px rgba(14, 165, 233, 0.45), 0 0 0 1px rgba(255, 255, 255, 0.6) inset;
+}
+/* SR (영웅): 금박 테두리 + 프리즘 오라 */
+.pk-holo-card.pk-rarity-SR {
+  background: linear-gradient(125deg, #FEF08A 0%, #F59E0B 22%, #FFFBEB 46%, #D97706 72%, #FDE047 100%);
+  box-shadow: 0 18px 40px rgba(168, 85, 247, 0.52), 0 0 18px rgba(250, 204, 21, 0.45), 0 0 0 1.5px rgba(255, 255, 255, 0.65) inset;
+}
+/* EX (전설): 입체 황금 테두리 + 풀아트(Full-Art) */
+.pk-holo-card.pk-rarity-EX {
+  padding: 7px;
+  background: linear-gradient(120deg, #FEF9C3 0%, #FACC15 18%, #F59E0B 38%, #FFFFFF 52%, #B45309 74%, #FDE047 100%);
+  box-shadow:
+    0 22px 46px rgba(245, 158, 11, 0.62),
+    0 0 28px rgba(250, 204, 21, 0.58),
+    0 0 0 2px rgba(254, 249, 195, 0.85) inset;
+}
+
+/* 카드 본체 */
+.pk-card-inner {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  border-radius: 10px;
+  padding: 7px 8px 6px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  background:
+    repeating-linear-gradient(
+      45deg,
+      rgba(255, 255, 255, 0.06) 0px,
+      rgba(255, 255, 255, 0.06) 2px,
+      transparent 2px,
+      transparent 6px
+    ),
+    linear-gradient(160deg, var(--card-bg1) 0%, var(--card-bg2) 55%, var(--card-bg3) 100%);
+  box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.55) inset;
+  overflow: hidden;
+}
+
+/* EX 풀아트(Full-Art) 레이아웃 */
+.pk-holo-card.pk-rarity-EX .pk-card-inner {
+  background:
+    radial-gradient(circle at var(--pointer-x, 50%) var(--pointer-y, 50%), rgba(254, 240, 138, 0.35), transparent 56%),
+    repeating-linear-gradient(135deg, rgba(254, 240, 138, 0.12) 0px, rgba(254, 240, 138, 0.12) 3px, transparent 3px, transparent 9px),
+    linear-gradient(155deg, #1E1B4B 0%, var(--card-bg2) 48%, #0F172A 100%);
+  color: #FEFCE8;
+}
+.pk-holo-card.pk-rarity-EX .pk-card-art-frame {
+  background: transparent;
+  padding: 0;
+  box-shadow: none;
+}
+.pk-holo-card.pk-rarity-EX .pk-card-art-box {
+  background: radial-gradient(circle at 50% 45%, rgba(254, 249, 195, 0.34) 0%, rgba(255, 255, 255, 0.04) 68%, transparent 100%);
+  box-shadow: none;
+  height: 146px;
+}
+.pk-holo-card.pk-rarity-EX .pk-card-art {
+  max-width: 142px;
+  max-height: 142px;
+  filter: drop-shadow(0 10px 18px rgba(0, 0, 0, 0.65)) drop-shadow(0 0 14px var(--el-color, #FACC15));
+}
+.pk-holo-card.pk-rarity-EX .pk-tcg-caption {
+  color: #FEF08A;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.75);
+}
+
+/* ===== pokemon-cards-css 다층 홀로그램 레이어 (mix-blend-mode: color-dodge) ===== */
+/* Layer 0: SR 격자 프리즘 & EX 다중 프리즘 광선 */
+.pk-card-prism {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  mix-blend-mode: color-dodge;
+}
+.pk-holo-card.pk-rarity-SR .pk-card-prism {
+  background-image:
+    repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.22) 0px, rgba(255, 255, 255, 0.22) 2px, transparent 2px, transparent 10px),
+    repeating-linear-gradient(-45deg, rgba(250, 204, 21, 0.24) 0px, rgba(250, 204, 21, 0.24) 2px, transparent 2px, transparent 10px);
+  background-size: 200% 200%;
+  background-position: var(--posx, 50%) var(--posy, 50%);
+  opacity: calc(var(--o, 0.45) * 0.52);
+}
+.pk-holo-card.pk-rarity-EX .pk-card-prism {
+  background-image:
+    conic-gradient(
+      from 0deg at var(--pointer-x, 50%) var(--pointer-y, 50%),
+      rgba(255, 0, 128, 0.44),
+      rgba(255, 220, 0, 0.48),
+      rgba(0, 255, 180, 0.44),
+      rgba(0, 180, 255, 0.48),
+      rgba(180, 80, 255, 0.48),
+      rgba(255, 0, 128, 0.44)
+    ),
+    repeating-linear-gradient(60deg, rgba(255, 255, 255, 0.16) 0px, transparent 3px, transparent 12px);
+  opacity: calc(var(--o, 0.45) * 0.48);
+  filter: contrast(1.3) saturate(1.5);
+}
+
+/* Layer 1: 대각선 무지개 Foil 스펙트럼 (mix-blend-mode: color-dodge) */
+.pk-card-shine {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image:
+    repeating-linear-gradient(
+      112deg,
+      rgba(255, 0, 128, 0.48) 0%,
+      rgba(255, 204, 0, 0.48) 14%,
+      rgba(0, 255, 160, 0.48) 28%,
+      rgba(0, 180, 255, 0.52) 42%,
+      rgba(160, 80, 255, 0.52) 56%,
+      rgba(255, 0, 128, 0.48) 70%
+    ),
+    repeating-linear-gradient(
+      -35deg,
+      rgba(255, 255, 255, 0.2) 0px,
+      rgba(255, 255, 255, 0.2) 2px,
+      rgba(0, 0, 0, 0.12) 2px,
+      rgba(0, 0, 0, 0.12) 6px
+    );
+  background-size: 300% 300%, 100% 100%;
+  background-position: var(--posx, 50%) var(--posy, 50%), center;
+  mix-blend-mode: color-dodge;
+  filter: brightness(0.86) contrast(1.5) saturate(1.38);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.pk-holo-card.pk-rarity-C .pk-card-shine {
+  opacity: 0;
+}
+.pk-holo-card.pk-rarity-R .pk-card-shine {
+  opacity: calc(var(--o, 0.45) * 0.50);
+}
+.pk-holo-card.pk-rarity-SR .pk-card-shine {
+  opacity: calc(var(--o, 0.45) * 0.62);
+  filter: brightness(0.9) contrast(1.65) saturate(1.55);
+}
+.pk-holo-card.pk-rarity-EX .pk-card-shine {
+  opacity: calc(var(--o, 0.45) * 0.66);
+  filter: brightness(0.94) contrast(1.7) saturate(1.65);
+}
+
+/* Layer 2: 반짝이는 스파클 오버레이 */
+.pk-card-sparkle {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  border-radius: inherit;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='96' viewBox='0 0 96 96'%3E%3Cg fill='%23ffffff'%3E%3Ccircle cx='12' cy='18' r='1.3' opacity='0.85'/%3E%3Ccircle cx='44' cy='10' r='0.9' opacity='0.6'/%3E%3Ccircle cx='78' cy='22' r='1.5' opacity='0.9'/%3E%3Ccircle cx='28' cy='46' r='1.1' opacity='0.75'/%3E%3Ccircle cx='66' cy='52' r='1.6' opacity='0.9'/%3E%3Ccircle cx='16' cy='80' r='1.2' opacity='0.8'/%3E%3Ccircle cx='54' cy='84' r='1.0' opacity='0.7'/%3E%3Ccircle cx='86' cy='72' r='1.4' opacity='0.85'/%3E%3Cpath d='M36 28l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2z' opacity='0.95'/%3E%3Cpath d='M74 64l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5z' opacity='0.9'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 96px 96px;
+  background-position: calc(var(--posx, 50%) * 0.65) calc(var(--posy, 50%) * 0.65);
+  mix-blend-mode: color-dodge;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.pk-holo-card.pk-rarity-R .pk-card-sparkle { opacity: calc(var(--o, 0.45) * 0.38); }
+.pk-holo-card.pk-rarity-SR .pk-card-sparkle { opacity: calc(var(--o, 0.45) * 0.85); }
+.pk-holo-card.pk-rarity-EX .pk-card-sparkle { opacity: calc(var(--o, 0.45) * 0.96); }
+
+/* Layer 3: 포인터 스포트라이트 글레어 광택 */
+.pk-card-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  border-radius: inherit;
+  pointer-events: none;
+  background: radial-gradient(
+    farthest-corner circle at var(--pointer-x, 50%) var(--pointer-y, 50%),
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(255, 255, 255, 0.28) 28%,
+    rgba(0, 0, 0, 0.26) 90%
+  );
+  mix-blend-mode: overlay;
+  opacity: calc(var(--o, 0.45) * 0.88);
+}
+.pk-holo-card.pk-rarity-C .pk-card-glare {
+  opacity: calc(var(--o, 0.45) * 0.58);
+}
+
+/* ===== TCG 카드 내부 레이아웃 ===== */
+.pk-tcg-head {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  margin-bottom: 4px;
+}
+.pk-tcg-stage {
+  background: linear-gradient(180deg, #F8FAFC, #CBD5E1);
+  color: #0F172A;
+  border: 1px solid rgba(15, 23, 42, 0.25);
+  border-radius: 6px;
+  padding: 1.5px 5px;
+  font-size: 9px;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  flex-shrink: 0;
+}
+.pk-holo-card.pk-rarity-EX .pk-tcg-stage {
+  background: linear-gradient(180deg, #FEF08A, #D97706);
+  color: #451A03;
+}
+.pk-card-name {
+  flex: 1;
+  min-width: 0;
+  font-family: 'Jua', 'Noto Sans KR', sans-serif;
+  font-size: 16px;
+  font-weight: 900;
+  line-height: 1.1;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.45);
+  cursor: pointer;
+}
+.pk-holo-card.pk-rarity-EX .pk-card-name,
+.pk-holo-card.pk-type-dark .pk-card-name,
+.pk-holo-card.pk-type-ghost .pk-card-name,
+.pk-holo-card.pk-type-dragon .pk-card-name {
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.65);
+}
+.pk-tcg-hp {
+  font-size: 13.5px;
+  font-weight: 900;
+  letter-spacing: -0.02em;
+  flex-shrink: 0;
+}
+.pk-tcg-hp small {
+  font-size: 8.5px;
+  margin-right: 1px;
+  opacity: 0.85;
+}
+.pk-tcg-orb {
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: #0F172A;
+  border: 1.5px solid rgba(255, 255, 255, 0.85);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.28);
+  flex-shrink: 0;
+}
+
+.pk-card-art-frame {
+  position: relative;
+  z-index: 6;
+  background: linear-gradient(135deg, #FEF9C3, #CBD5E1 48%, #94A3B8);
+  padding: 3px;
+  border-radius: 8px;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.3);
+}
+.pk-card-art-box {
+  position: relative;
+  width: 100%;
+  border: none;
+  padding: 0;
+  background: var(--art-bg);
+  border-radius: 5px;
+  height: 132px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  box-shadow: 0 0 12px rgba(0, 0, 0, 0.25) inset;
+  cursor: pointer;
+}
+.pk-card-art-box.is-cry-pop .pk-card-art {
+  animation: pkCryPop 0.38s ease;
+}
+@keyframes pkCryPop {
+  0%   { transform: translateZ(18px) scale(1); }
+  45%  { transform: translateZ(26px) scale(1.13) rotate(-4deg); }
+  100% { transform: translateZ(18px) scale(1); }
+}
+.pk-art-cry-chip {
+  position: absolute;
+  right: 5px;
+  bottom: 5px;
+  font-size: 11px;
+  background: rgba(15, 23, 42, 0.56);
+  color: #FFFFFF;
+  border-radius: 999px;
+  padding: 2px 5px;
+  line-height: 1;
+}
+.pk-holo-wrap.is-compact .pk-card-art-box {
+  height: 112px;
+}
+.pk-card-art {
+  max-width: 120px;
+  max-height: 120px;
+  object-fit: contain;
+  filter: drop-shadow(0 8px 10px rgba(0, 0, 0, 0.42));
+  transform: translateZ(18px);
+}
+.pk-holo-wrap.is-compact .pk-card-art {
+  max-width: 100px;
+  max-height: 100px;
+}
+.pk-tcg-caption {
+  margin-top: 2px;
+  text-align: center;
+  font-size: 8.5px;
+  font-weight: 800;
+  color: #1E293B;
+  letter-spacing: 0.02em;
+}
+
+.pk-tcg-skill {
+  position: relative;
+  z-index: 6;
+  margin-top: 5px;
+}
+.pk-word-stamp {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: rgba(255, 255, 255, 0.84);
+  color: #0F172A;
+  border: 1.5px solid rgba(15, 23, 42, 0.18);
+  border-radius: 9px;
+  padding: 5px 8px;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+  box-shadow: 0 2px 5px rgba(15, 23, 42, 0.14);
+}
+.pk-holo-card.pk-rarity-EX .pk-word-stamp,
+.pk-holo-card.pk-type-dark .pk-word-stamp,
+.pk-holo-card.pk-type-ghost .pk-word-stamp,
+.pk-holo-card.pk-type-dragon .pk-word-stamp {
+  background: rgba(15, 23, 42, 0.74);
+  color: #FEFCE8;
+  border-color: rgba(254, 240, 138, 0.5);
+}
+.pk-skill-orb {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  color: #0F172A;
+  flex-shrink: 0;
+}
+.pk-skill-word-col {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  line-height: 1.15;
+}
+.pk-skill-word {
+  font-size: 13px;
+  font-weight: 900;
+  letter-spacing: 0.01em;
+}
+.pk-skill-mean {
+  font-size: 10px;
+  font-weight: 800;
+  opacity: 0.82;
+}
+.pk-skill-dmg {
+  font-size: 14px;
+  font-weight: 900;
+  opacity: 0.9;
+}
+
+.pk-tcg-foot {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 4px;
+  padding-top: 4px;
+  border-top: 1px solid rgba(15, 23, 42, 0.18);
+  font-size: 9.5px;
+  font-weight: 800;
+}
+.pk-holo-card.pk-rarity-EX .pk-tcg-foot,
+.pk-holo-card.pk-type-dark .pk-tcg-foot,
+.pk-holo-card.pk-type-ghost .pk-tcg-foot,
+.pk-holo-card.pk-type-dragon .pk-tcg-foot {
+  border-top-color: rgba(255, 255, 255, 0.24);
+}
+.pk-card-evo {
+  opacity: 0.92;
+}
+.pk-tcg-stars {
+  font-weight: 900;
+  letter-spacing: 0.04em;
+}
+.pk-word-chips {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 5px;
+  margin-top: 2px;
+}
+.pk-word-chip {
+  border: 1.5px solid #818CF8;
+  background: #EEF2FF;
+  color: #312E81;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.pk-tilt-hint {
+  text-align: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #94A3B8;
+}
+.pk-dex-modal .pk-tilt-hint {
+  color: #475569;
+}
+
