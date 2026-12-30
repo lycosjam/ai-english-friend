@@ -1,0 +1,561 @@
+/* =========================================================
+   css/world.css · 올림포스 3D 수학 월드 v2 (세로모드 최우선 · S25 & iPlay 70 mini Pro)
+   - 100dvh 스크롤 없는 단일 화면 · Safe-area 완벽 대응 · 버튼 겹침 0%
+   ========================================================= */
+:root {
+  --font-display: 'Jua', 'Noto Sans KR', sans-serif;
+  --font-sans: 'Noto Sans KR', -apple-system, BlinkMacSystemFont, sans-serif;
+  --hud-bg: rgba(15, 23, 42, 0.78);
+  --hud-border: rgba(255, 255, 255, 0.28);
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+  --safe-left: env(safe-area-inset-left, 0px);
+  --safe-right: env(safe-area-inset-right, 0px);
+}
+
+* {
+  box-sizing: border-box;
+  -webkit-tap-highlight-color: transparent;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+input, select, textarea {
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+  background: #7DD3FC;
+  font-family: var(--font-sans);
+  color: #0F172A;
+  overscroll-behavior: none;
+}
+
+.is-hidden {
+  display: none !important;
+}
+
+/* ===================== 게임 셸 & 3D 캔버스 ===================== */
+#game-shell {
+  position: relative;
+  width: 100%;
+  height: 100dvh;
+  overflow: hidden;
+}
+
+#world-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  touch-action: none;
+  z-index: 1;
+}
+
+#world-canvas-wrap canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* ===================== 상단 HUD (겹침 방지 2단 + 플로우 토스트) ===================== */
+#hud-top {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 30;
+  padding: calc(var(--safe-top) + 8px) calc(var(--safe-right) + 8px) 0 calc(var(--safe-left) + 8px);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+
+.hud-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px;
+  width: 100%;
+  min-width: 0;
+}
+
+.hud-row-sub {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.hud-left-cluster,
+.hud-right-cluster {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  pointer-events: auto;
+  min-width: 0;
+}
+
+.hud-right-cluster {
+  flex-shrink: 0;
+}
+
+.hud-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 36px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--hud-bg);
+  border: 2px solid var(--hud-border);
+  color: #F8FAFC;
+  font-family: var(--font-display);
+  font-size: 15px;
+  line-height: 1;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+  backdrop-filter: blur(6px);
+  white-space: nowrap;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+
+.grade-pill {
+  background: linear-gradient(135deg, #2563EB, #1D4ED8);
+  border-color: #93C5FD;
+}
+
+.cash-pill {
+  cursor: default;
+  background: rgba(30, 41, 59, 0.86);
+  border-color: rgba(250, 204, 21, 0.72);
+  color: #FEF08A;
+  font-size: 15px;
+  min-width: 0;
+}
+
+.exit-pill {
+  background: linear-gradient(135deg, #DC2626, #B91C1C);
+  border-color: #FCA5A5;
+  color: #FFFFFF;
+  font-size: 14px;
+  padding: 0 9px;
+}
+
+.hud-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-width: 36px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 999px;
+  background: var(--hud-bg);
+  border: 2px solid var(--hud-border);
+  color: #F8FAFC;
+  font-size: 15px;
+  font-weight: 800;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
+  backdrop-filter: blur(6px);
+  cursor: pointer;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.hud-icon-btn.is-active {
+  background: rgba(14, 165, 233, 0.82);
+  border-color: #BAE6FD;
+}
+
+.hud-icon-btn .icon-sub {
+  display: none;
+  font-family: var(--font-display);
+  font-size: 13px;
+}
+
+.hud-icon-btn:active,
+.hud-pill:active,
+.hud-sub-pill:active {
+  transform: scale(0.94);
+}
+
+.hud-sub-pill {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.74);
+  border: 1.5px solid rgba(255, 255, 255, 0.26);
+  color: #F8FAFC;
+  font-size: 13px;
+  font-weight: 800;
+  backdrop-filter: blur(4px);
+  white-space: nowrap;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.progress-pill {
+  border-color: #6EE7B7;
+  color: #D1FAE5;
+}
+
+.prog-sep { opacity: 0.45; }
+
+.box-pill {
+  background: linear-gradient(135deg, #F59E0B, #D97706);
+  border-color: #FEF08A;
+  color: #FFFFFF;
+  cursor: pointer;
+  animation: pulseBox 1.6s ease-in-out infinite;
+}
+
+@keyframes pulseBox {
+  0%, 100% { transform: scale(1); }
+  50% { transform: scale(1.05); }
+}
+
+/* ===================== 토스트 & 플로팅 캐쉬 (HUD 바로 아래 플로우) ===================== */
+#fx-toast-layer {
+  position: relative;
+  align-self: center;
+  margin-top: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  pointer-events: none;
+  width: 92%;
+  max-width: 380px;
+}
+
+.fx-toast {
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.92);
+  border: 2px solid #FACC15;
+  color: #FEF08A;
+  font-family: var(--font-display);
+  font-size: 15px;
+  text-align: center;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.35);
+  animation: toastPop 2.2s ease forwards;
+}
+
+@keyframes toastPop {
+  0% { opacity: 0; transform: translateY(10px) scale(0.92); }
+  12% { opacity: 1; transform: translateY(0) scale(1); }
+  82% { opacity: 1; transform: translateY(-4px) scale(1); }
+  100% { opacity: 0; transform: translateY(-14px) scale(0.96); }
+}
+
+/* ===================== 하단 프롬프트 + 상황별 액션 버튼 ===================== */
+#bottom-prompt-zone {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  bottom: calc(var(--safe-bottom) + 148px);
+  z-index: 22;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+  transition: opacity 0.14s ease;
+}
+
+#game-shell.weapon-drawer-open #bottom-prompt-zone {
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.context-action-btn {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  border: 3px solid #FEF08A;
+  background: linear-gradient(135deg, #F59E0B, #EA580C);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-size: 19px;
+  box-shadow: 0 8px 20px rgba(234, 88, 12, 0.45);
+  cursor: pointer;
+  animation: bobBtn 1.2s ease-in-out infinite;
+}
+
+.context-action-btn:active { transform: scale(0.94); }
+
+@keyframes bobBtn {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+
+.guide-banner {
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: rgba(15, 23, 42, 0.80);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  color: #FFFFFF;
+  font-family: var(--font-display);
+  font-size: 15px;
+  text-align: center;
+  max-width: 92%;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+}
+
+/* ===================== 하단 조작계 (조이스틱 · 무기 슬롯 · 점프) ===================== */
+#hud-controls {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 25;
+  padding: 0 calc(var(--safe-right) + 14px) calc(var(--safe-bottom) + 14px) calc(var(--safe-left) + 14px);
+  height: calc(var(--safe-bottom) + 140px);
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: end;
+  pointer-events: none;
+}
+
+.ctrl-col {
+  display: flex;
+  align-items: flex-end;
+  position: relative;
+}
+
+.ctrl-left { justify-content: flex-start; }
+.ctrl-center { justify-content: center; padding-bottom: 6px; }
+.ctrl-right { justify-content: flex-end; }
+
+/* 가상 조이스틱 */
+.joystick-base {
+  pointer-events: auto;
+  position: relative;
+  width: 118px;
+  height: 118px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(30, 41, 59, 0.42), rgba(15, 23, 42, 0.62));
+  border: 3px solid rgba(255, 255, 255, 0.42);
+  box-shadow: 0 8px 22px rgba(15, 23, 42, 0.35);
+  touch-action: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.joystick-ring {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 2px dashed rgba(255, 255, 255, 0.25);
+  pointer-events: none;
+}
+
+.joystick-knob {
+  position: absolute;
+  width: 50px;
+  height: 50px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #475569, #0F172A);
+  border: 3px solid rgba(255, 255, 255, 0.72);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45);
+  pointer-events: none;
+  transform: translate(0px, 0px);
+  transition: transform 0.03s linear;
+}
+
+/* 보유 무기 슬롯 버튼 (중앙) */
+.weapon-slot-btn {
+  pointer-events: auto;
+  position: relative;
+  width: 80px;
+  height: 80px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #4F46E5, #1E1B4B);
+  border: 3px solid #A5B4FC;
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+  padding: 4px;
+  box-shadow: 0 8px 18px rgba(30, 27, 75, 0.45);
+  cursor: pointer;
+}
+
+.weapon-slot-btn:active { transform: scale(0.93); }
+
+.ws-rarity-dot {
+  position: absolute;
+  top: 4px;
+  right: 5px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: #22C55E;
+  border: 2px solid #FFFFFF;
+}
+
+.ws-hits-badge {
+  position: absolute;
+  top: -6px;
+  left: -4px;
+  background: #F59E0B;
+  color: #FFFFFF;
+  border: 2px solid #FEF08A;
+  border-radius: 999px;
+  font-family: var(--font-display);
+  font-size: 11px;
+  line-height: 1;
+  padding: 3px 6px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.ws-icon {
+  width: 36px;
+  height: 36px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 25px;
+  line-height: 1;
+}
+
+.ws-icon svg { width: 36px; height: 36px; }
+
+.ws-name {
+  font-family: var(--font-display);
+  font-size: 11px;
+  line-height: 1.05;
+  max-width: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: #E0E7FF;
+}
+
+/* 보유 무기 빠른 교체 팝오버 */
+.weapon-drawer {
+  pointer-events: auto;
+  position: absolute;
+  bottom: 94px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(320px, 88vw);
+  max-height: 250px;
+  background: rgba(15, 23, 42, 0.95);
+  border: 2px solid #818CF8;
+  border-radius: 20px;
+  padding: 10px;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.52);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  z-index: 40;
+}
+
+.wd-title {
+  font-family: var(--font-display);
+  font-size: 15px;
+  color: #E0E7FF;
+  text-align: center;
+}
+
+.wd-list {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  overflow-y: auto;
+  max-height: 195px;
+  padding-right: 2px;
+}
+
+.wd-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 6px 4px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.08);
+  border: 2px solid transparent;
+  color: #F8FAFC;
+  cursor: pointer;
+}
+
+.wd-item.is-equipped {
+  background: rgba(99, 102, 241, 0.38);
+  border-color: #FACC15;
+}
+
+.wd-item-ico {
+  width: 34px;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 24px;
+}
+
+.wd-item-ico svg { width: 34px; height: 34px; }
+
+.wd-item-name {
+  font-size: 11px;
+  font-weight: 800;
+  text-align: center;
+  line-height: 1.15;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.wd-item-hits {
+  font-size: 10px;
+  font-weight: 900;
+  color: #FEF08A;
+}
+
+/* 점프 버튼 (우측 · 멀티터치 즉시 반응) */
+.jump-btn {
+  pointer-events: auto;
+  width: 92px;
+  height: 92px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 25%, #D97706, #92400E);
+  border: 4px solid #FDE68A;
+  color: #FFFFFF;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  box-shadow: 0 8px 22px rgba(146, 64, 14, 0.48);
+  cursor: pointer;
+  touch-action: none;
+}
+
+.jump-btn.is-pressed,
+.jump-btn:active { transform: scale(0.91); }
+
+.jump-ico { font-size: 22px; line-height: 1; }
+.jump-lbl { font-family: var(--font-display); font-size: 20px; line-height: 1; }
+
