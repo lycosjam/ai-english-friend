@@ -12,7 +12,7 @@ import { buildHubGroup } from './world/map-hub.js?v=20261230a';
 import { buildDungeonGroup } from './world/map-dungeon.js?v=20261213i';
 import { buildStadiumGroup } from './world/map-stadium.js?v=20261213j';
 import { buildPlaygroundGroup } from './world/map-playground.js?v=20261220e';
-import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261207e';
+import { PokemonBattleArenaStage } from './world/pokemon-arena.js?v=20261230a';
 import { HubPetsController } from './world/hub-pets.js?v=20261225l';
 import { PlaygroundArenaManager } from './world/arena/arena-manager.js?v=20261225j';
 
