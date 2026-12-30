@@ -10,7 +10,7 @@ import {
   MONSTER_PARTS,
   MONSTER_CATALOG_MAP,
   getMonsterMatOpts
-} from '../../../js/world/monster-catalog.js?v=20261228b';
+} from '../../../js/world/monster-catalog.js?v=20261230a';
 
 const IS_MOBILE_MERGE = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || '') || (navigator.maxTouchPoints > 1);
 const _badgeTextureCache = new Map();

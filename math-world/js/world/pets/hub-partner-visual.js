@@ -5,7 +5,7 @@
    ========================================================= */
 import * as THREE from '../../../vendor/three.module.js';
 import { disposeObject3D } from '../three-utils.js?v=20261207l';
-import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from '../pokemon-3d-catalog.js?v=20261225l';
+import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from '../pokemon-3d-catalog.js?v=20261230a';
 import { buildPetAccessory3D, disposePetAccessory3D, getAccessoryHeadOffset } from './pet-accessories-3d.js?v=20261225j';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});

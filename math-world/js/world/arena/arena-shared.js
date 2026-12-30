@@ -6,7 +6,7 @@
  * ========================================================= */
 import * as THREE from '../../../vendor/three.module.js';
 import { createLabelSprite, toonMat } from '../three-utils.js?v=20261207l';
-import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from '../pokemon-3d-catalog.js?v=20261225h';
+import { hasPokemon3D, buildPokemon3D, animatePokemon3D, disposePokemon3D } from '../pokemon-3d-catalog.js?v=20261230a';
 import { FALLBACK_NPC_PET_IDS, EXTRA_FALLBACK_PET_IDS, COUNTDOWN_STEPS } from './arena-config.js?v=20261220e';
 
 const FALLBACK_NAMES = {

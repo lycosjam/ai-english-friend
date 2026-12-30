@@ -6,7 +6,7 @@
 import {
   BOARD_SLOTS, MONSTERS, RULES, SKILLS, getStageMultiplier
 } from '../data/merge-config.js?v=20261228b';
-import { MERGE_CHAPTER_POOLS } from '../../../js/world/monster-catalog.js?v=20261228b';
+import { MERGE_CHAPTER_POOLS } from '../../../js/world/monster-catalog.js?v=20261230a';
 import { computeUnitStats, getBoardUnits } from './merge-roster.js?v=20261228a';
 import { consumeSelectedBooster } from './merge-shop.js?v=20261228a';
 import { mergeStore } from './merge-store.js?v=20261228b';

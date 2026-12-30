@@ -5,7 +5,7 @@
 import {
   MONSTER_CATALOG,
   MONSTER_CATALOG_MAP
-} from '../../../js/world/monster-catalog.js?v=20261228b';
+} from '../../../js/world/monster-catalog.js?v=20261230a';
 
 export const MAX_TIER = 9;
 export const BOARD_COLS = 5;

@@ -9,7 +9,7 @@ import {
   MONSTER_PARTS,
   DUNGEON_MONSTER_WAVES,
   getMonsterMatOpts
-} from './monster-catalog.js?v=20261213i';
+} from './monster-catalog.js?v=20261230a';
 
 const MED = new Set([1, 5, 6, 10, 11]);
 const TIERS = {
