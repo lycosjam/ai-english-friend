@@ -32,7 +32,21 @@
     { kind: 'strawberry', name: '딸기' }
   ];
 
-  const AREA_POOL_9 = [[2, 2], [1, 5], [2, 3], [1, 7], [2, 4], [3, 3]];
+  const AREA_POOL_9 = [
+    { w: 2, h: 2, area: 4, key: '2x2' },
+    { cells: [[0,0],[0,1],[1,0],[1,1],[1,2]], area: 5, key: 'c5' },
+    { w: 3, h: 2, area: 6, key: '3x2' },
+    { cells: [[0,0],[0,1],[1,0],[1,1],[1,2],[2,0],[2,1]], area: 7, key: 'c7' },
+    { cells: [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1]], area: 8, key: 'c8' },
+    { w: 3, h: 3, area: 9, key: '3x3' }
+  ];
+  function toAreaItem(shape, label, color) {
+    const it = { color: color };
+    if (label) it.label = label;
+    if (shape.cells) it.cells = shape.cells;
+    else { it.w = shape.w; it.h = shape.h; }
+    return it;
+  }
 
   function distinctInts(rng, count, min, max) {
     const pool = [];
@@ -224,7 +238,7 @@
       printWeight: 2.2,
       generate: function (rng, ctx) {
         const picked = rng.sample(AREA_POOL_9, 4);
-        const areas = picked.map(function (p) { return p[0] * p[1]; });
+        const areas = picked.map(function (p) { return p.area; });
         const sorted = areas.slice().sort(function (x, y) { return x - y; });
         const askSecondWide = rng.bool();
         const target = askSecondWide ? sorted[2] : sorted[1];
@@ -241,10 +255,10 @@
             type: 'area-grid',
             showGrid: true,
             items: [
-              { label: '㉠', w: picked[0][0], h: picked[0][1], color: cols[0] },
-              { label: '㉡', w: picked[1][0], h: picked[1][1], color: cols[1] },
-              { label: '㉢', w: picked[2][0], h: picked[2][1], color: cols[2] },
-              { label: '㉣', w: picked[3][0], h: picked[3][1], color: cols[3] }
+              toAreaItem(picked[0], '㉠', cols[0]),
+              toAreaItem(picked[1], '㉡', cols[1]),
+              toAreaItem(picked[2], '㉢', cols[2]),
+              toAreaItem(picked[3], '㉣', cols[3])
             ]
           },
           inputType: 'choice',

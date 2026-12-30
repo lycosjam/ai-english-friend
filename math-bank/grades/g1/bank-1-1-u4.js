@@ -151,8 +151,22 @@
     { kind: 'jar', name: '병' }
   ];
 
-  // 1-1 4단원 범위(9 이하) 서로 다른 넓이 직사각형 풀 (넓이: 4, 5, 6, 7, 8, 9)
-  const AREA_POOL_9 = [[2, 2], [1, 5], [2, 3], [1, 7], [2, 4], [3, 3]];
+  // 1-1 4단원 범위(9 이하) 서로 다른 넓이 도형 풀 (넓이: 4, 5, 6, 7, 8, 9 · 최대 3×3 컴팩트 비율)
+  const AREA_POOL_9 = [
+    { w: 2, h: 2, area: 4, key: '2x2' },
+    { cells: [[0,0],[0,1],[1,0],[1,1],[1,2]], area: 5, key: 'c5' },
+    { w: 3, h: 2, area: 6, key: '3x2' },
+    { cells: [[0,0],[0,1],[1,0],[1,1],[1,2],[2,0],[2,1]], area: 7, key: 'c7' },
+    { cells: [[0,0],[0,1],[0,2],[1,0],[1,1],[1,2],[2,0],[2,1]], area: 8, key: 'c8' },
+    { w: 3, h: 3, area: 9, key: '3x3' }
+  ];
+  function toAreaItem(shape, label, color) {
+    const it = { color: color };
+    if (label) it.label = label;
+    if (shape.cells) it.cells = shape.cells;
+    else { it.w = shape.w; it.h = shape.h; }
+    return it;
+  }
 
   function distinctInts(rng, count, min, max) {
     const pool = [];
@@ -589,8 +603,8 @@
             type: 'count-objects',
             perRow: 5,
             rows: [
-              { kind: 'block', count: aCnt, color: '#3B82F6' },
-              { kind: 'block', count: bCnt, color: '#F97316' }
+              { label: aObj.name + ' 1개', iconKind: aObj.kind, kind: 'block', count: aCnt, color: '#3B82F6' },
+              { label: bObj.name + ' 1개', iconKind: bObj.kind, kind: 'block', count: bCnt, color: '#F97316' }
             ]
           },
           inputType: 'choice',
@@ -628,8 +642,8 @@
             type: 'count-objects',
             perRow: 5,
             rows: [
-              { kind: 'block', count: aCnt, color: '#EC4899' },
-              { kind: 'block', count: bCnt, color: '#10B981' }
+              { label: pair[0].name + ' 1개', iconKind: pair[0].kind, kind: 'block', count: aCnt, color: '#EC4899' },
+              { label: pair[1].name + ' 1개', iconKind: pair[1].kind, kind: 'block', count: bCnt, color: '#10B981' }
             ]
           },
           inputType: 'keypad',
@@ -696,7 +710,7 @@
       layoutWidth: 'half',
       printWeight: 1.4,
       generate: function (rng, ctx) {
-        const pair = rng.sample([[2, 2], [2, 3], [2, 4], [3, 3]], 2);
+        const pair = rng.sample([[1, 2], [2, 2], [2, 3], [3, 3]], 2);
         const s0 = pair[0], s1 = pair[1];
         const area0 = s0[0] * s0[1];
         const area1 = s1[0] * s1[1];
@@ -736,19 +750,18 @@
       layoutWidth: 'half',
       printWeight: 1.4,
       generate: function (rng, ctx) {
-        const pick = rng.pick([[2, 2], [1, 5], [2, 3], [3, 2], [1, 7], [2, 4], [4, 2], [3, 3]]);
-        const w = pick[0], h = pick[1];
-        const total = w * h;
+        const pick = rng.pick(AREA_POOL_9);
+        const total = pick.area;
         const col = rng.pick(COLORS);
         return {
-          fp: 'u11_4_l3_cnt_' + w + 'x' + h + '_' + col,
+          fp: 'u11_4_l3_cnt_' + pick.key + '_' + col,
           lessonId: (ctx && ctx.lessonId) || '1-1-u4-l3',
           sourceTag: '교과서 개념 · 모눈 칸 세기',
           prompt: '색칠한 도형은 작은 네모 <b>몇 칸</b>인가요?',
           visual: {
             type: 'area-grid',
             showGrid: true,
-            items: [{ w: w, h: h, color: col }]
+            items: [toAreaItem(pick, null, col)]
           },
           inputType: 'keypad',
           answer: String(total),
@@ -772,7 +785,7 @@
       printWeight: 1.5,
       generate: function (rng, ctx) {
         const picked = rng.sample(AREA_POOL_9, 3);
-        const areas = picked.map(function (p) { return p[0] * p[1]; });
+        const areas = picked.map(function (p) { return p.area; });
         const askWide = rng.bool();
         const target = askWide ? Math.max.apply(null, areas) : Math.min.apply(null, areas);
         const labels = ['㉠', '㉡', '㉢'];
@@ -788,9 +801,9 @@
             type: 'area-grid',
             showGrid: true,
             items: [
-              { label: '㉠', w: picked[0][0], h: picked[0][1], color: cols[0] },
-              { label: '㉡', w: picked[1][0], h: picked[1][1], color: cols[1] },
-              { label: '㉢', w: picked[2][0], h: picked[2][1], color: cols[2] }
+              toAreaItem(picked[0], '㉠', cols[0]),
+              toAreaItem(picked[1], '㉡', cols[1]),
+              toAreaItem(picked[2], '㉢', cols[2])
             ]
           },
           inputType: 'choice',
@@ -861,8 +874,8 @@
       printWeight: 1.5,
       generate: function (rng, ctx) {
         const picked = rng.sample(AREA_POOL_9, 2);
-        const a0 = picked[0][0] * picked[0][1];
-        const a1 = picked[1][0] * picked[1][1];
+        const a0 = picked[0].area;
+        const a1 = picked[1].area;
         const diff = Math.abs(a0 - a1);
         const wider = a0 > a1 ? '㉠' : '㉡';
         const narrower = a0 > a1 ? '㉡' : '㉠';
@@ -876,8 +889,8 @@
             type: 'area-grid',
             showGrid: true,
             items: [
-              { label: '㉠', w: picked[0][0], h: picked[0][1], color: cols[0] },
-              { label: '㉡', w: picked[1][0], h: picked[1][1], color: cols[1] }
+              toAreaItem(picked[0], '㉠', cols[0]),
+              toAreaItem(picked[1], '㉡', cols[1])
             ]
           },
           inputType: 'keypad',
@@ -1085,8 +1098,8 @@
               type: 'count-objects',
               perRow: 5,
               rows: [
-                { kind: 'cup', count: big, color: '#3B82F6' },
-                { kind: 'cup', count: small, color: '#F59E0B' }
+                { label: '가 ' + container, kind: 'cup', count: big, color: '#3B82F6' },
+                { label: '나 ' + container, kind: 'cup', count: small, color: '#F59E0B' }
               ]
             },
             inputType: 'keypad',
@@ -1113,8 +1126,8 @@
             type: 'count-objects',
             perRow: 5,
             rows: [
-              { kind: 'cup', count: aCnt, color: '#38BDF8' },
-              { kind: 'cup', count: bCnt, color: '#EC4899' }
+              { label: '가 ' + container, kind: 'cup', count: aCnt, color: '#38BDF8' },
+              { label: '나 ' + container, kind: 'cup', count: bCnt, color: '#EC4899' }
             ]
           },
           inputType: 'choice',
@@ -1142,14 +1155,14 @@
       printWeight: 1.4,
       generate: function (rng, ctx) {
         const scenarios = [
-          { text: '운동장이 교실보다 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '넓습니다', opts: ['넓습니다', '무겁습니다', '깁니다'], key: 'area1' },
-          { text: '책가방이 필통보다 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '무겁습니다', opts: ['무겁습니다', '깁니다', '넓습니다'], key: 'wt1' },
-          { text: '지우개가 연필보다 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '짧습니다', opts: ['짧습니다', '가볍습니다', '좁습니다'], key: 'len1' },
-          { text: '큰 양동이는 작은 컵보다 담을 수 있는 양이 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '많습니다', opts: ['많습니다', '넓습니다', '높습니다'], key: 'cap1' },
-          { text: '기린이 토끼보다 키가 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '큽니다', opts: ['큽니다', '넓습니다', '무겁습니다'], key: 'ht1' },
-          { text: '깃털이 돌멩이보다 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '가볍습니다', opts: ['가볍습니다', '짧습니다', '좁습니다'], key: 'wt2' },
-          { text: '손수건이 이불보다 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '좁습니다', opts: ['좁습니다', '가볍습니다', '적습니다'], key: 'area2' },
-          { text: '숟가락은 국자보다 담을 수 있는 양이 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '적습니다', opts: ['적습니다', '짧습니다', '낮습니다'], key: 'cap2' }
+          { text: '운동장이 교실보다 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '넓습니다', opts: ['넓습니다', '좁습니다', '무겁습니다'], key: 'area1' },
+          { text: '책가방이 필통보다 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '무겁습니다', opts: ['무겁습니다', '가볍습니다', '짧습니다'], key: 'wt1' },
+          { text: '지우개가 연필보다 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '짧습니다', opts: ['짧습니다', '깁니다', '높습니다'], key: 'len1' },
+          { text: '큰 양동이는 작은 컵보다 담을 수 있는 양이 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '많습니다', opts: ['많습니다', '적습니다', '높습니다'], key: 'cap1' },
+          { text: '기린이 토끼보다 키가 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '큽니다', opts: ['큽니다', '작습니다', '넓습니다'], key: 'ht1' },
+          { text: '깃털이 돌멩이보다 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '가볍습니다', opts: ['가볍습니다', '무겁습니다', '넓습니다'], key: 'wt2' },
+          { text: '손수건이 이불보다 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '좁습니다', opts: ['좁습니다', '넓습니다', '무겁습니다'], key: 'area2' },
+          { text: '숟가락은 국자보다 담을 수 있는 양이 더 ( &nbsp;&nbsp;&nbsp;&nbsp; ).', ans: '적습니다', opts: ['적습니다', '많습니다', '높습니다'], key: 'cap2' }
         ];
         const sc = rng.pick(scenarios);
         const name = rng.pick(NAMES);

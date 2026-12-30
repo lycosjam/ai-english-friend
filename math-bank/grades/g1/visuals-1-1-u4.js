@@ -191,9 +191,9 @@
       const py = 46, half = 42;
       const rad = tilt * Math.PI / 180;
       const lx = cx - half * Math.cos(rad);
-      const ly = py + half * Math.sin(rad);
+      const ly = py - half * Math.sin(rad);
       const rx = cx + half * Math.cos(rad);
-      const ry = py - half * Math.sin(rad);
+      const ry = py + half * Math.sin(rad);
       svg += '<polygon points="' + cx + ',48 ' + (cx - 11) + ',112 ' + (cx + 11) + ',112" fill="#CBD5E1" stroke="#475569" stroke-width="1.6" stroke-linejoin="round"/>';
       svg += '<rect x="' + (cx - 22) + '" y="112" width="44" height="6" rx="3" fill="#94A3B8" stroke="#475569" stroke-width="1.4"/>';
       svg += '<line x1="' + num(lx) + '" y1="' + num(ly) + '" x2="' + num(rx) + '" y2="' + num(ry) + '" stroke="#334155" stroke-width="4" stroke-linecap="round"/>';

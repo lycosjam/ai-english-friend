@@ -136,6 +136,11 @@
     rows.forEach(function (r, ri) {
       const cnt = Math.max(0, Math.min(40, r.count || 0));
       html += '<div class="g1-count-group' + (rows.length > 1 ? ' is-multi' : '') + '">';
+      if (r.label) {
+        html += '<div class="g1-count-label" style="display:flex;align-items:center;gap:5px;font-size:13px;font-weight:800;color:#334155;margin-bottom:2px;">' +
+          (r.iconKind ? '<span class="g1-ic" style="width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;">' + iconSVG(r.iconKind) + '</span>' : '') +
+          '<span>' + esc(r.label) + '</span></div>';
+      }
       for (let i = 0; i < cnt; i += perRow) {
         html += '<div class="g1-count-row">';
         for (let k = i; k < Math.min(cnt, i + perRow); k++) {
@@ -636,9 +641,9 @@
     const tilt = v.tilt === 'left' ? -10 : (v.tilt === 'right' ? 10 : 0); // 왼쪽이 무거우면 beam 이 반시계 → 왼쪽 아래
     const px = 150, py = 54, half = 100;
     const rad = tilt * Math.PI / 180;
-    // tilt<0 → 왼쪽이 아래: 왼쪽 끝 y 증가
-    const lx = px - half * Math.cos(rad), ly = py - half * Math.sin(rad) * -1;
-    const rx = px + half * Math.cos(rad), ry = py + half * Math.sin(rad) * -1;
+    // tilt<0 → 왼쪽이 아래: sin(rad)<0 이므로 py - half*sin(rad) > py (왼쪽 아래)
+    const lx = px - half * Math.cos(rad), ly = py - half * Math.sin(rad);
+    const rx = px + half * Math.cos(rad), ry = py + half * Math.sin(rad);
     let svg = '<svg class="g1-svg g1-balance" width="' + W + '" height="' + H + '" viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="양팔저울">';
     svg += '<polygon points="150,58 128,170 172,170" fill="#CBD5E1" stroke="#475569" stroke-width="2.4" stroke-linejoin="round"/>';
     svg += '<rect x="108" y="170" width="84" height="10" rx="4" fill="#94A3B8" stroke="#475569" stroke-width="2"/>';
@@ -706,7 +711,7 @@
 
   function renderCapacityCups(v) {
     const items = v.items || [];
-    const base = 118;
+    const base = 124;
     const parts = items.map(function (it, i) {
       const h = Math.max(1, Math.min(6, it.h || 3));
       const w = Math.max(1, Math.min(4, it.w || 2));
