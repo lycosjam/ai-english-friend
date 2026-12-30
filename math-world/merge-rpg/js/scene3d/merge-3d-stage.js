@@ -1,15 +1,19 @@
 /**
- * merge-rpg/js/scene3d/merge-3d-stage.js (v3.3)
- * Three.js 단일 WebGL 3D 전장: 5x3(15칸) 기지 격자 + 포인터 드래그 이동/교체/즉시 합체 + 자동 전투
- * - 통합 monster-catalog.js(54종) & 8종 3D 경기장 연동 + 일반·보스 몬스터 이름표 + 모바일 60fps·GPU 경량화
+ * merge-rpg/js/scene3d/merge-3d-stage.js (v3.4)
+ * Three.js 단일 WebGL 3D 전장 퍼사드: 5x3(15칸) 기지 격자 + 포인터 드래그/스냅 + 자동 전투 + 2D 폴백
+ * - 포인터 드래그(merge-3d-pointer.js) · 2D 폴백(merge-2d-fallback.js) · 환경(merge-3d-env.js) 조합
  */
 import { BOARD_SIZE, BOARD_SLOTS, getTierInfo, isValidArenaTheme } from '../data/merge-config.js?v=20261228b';
 import { canMergeUnits } from '../core/merge-roster.js?v=20261228a';
 import {
   buildHeroActor3D, buildMonsterActor3D, updateHudSprite, disposeObject3D
 } from './merge-3d-actors.js?v=20261228b';
-import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261228b';
+import { buildArenaEnvironment, buildBoardGrid } from './merge-3d-env.js?v=20261230a';
 import { Merge3DFx, mergeSfx, burstCelebrationConfetti } from './merge-3d-fx.js?v=20261214a';
+import { bindStage3DEvents, cancelStageDrag, unbindStage3DEvents } from './merge-3d-pointer.js?v=20261230a';
+import {
+  worldTo2D, initStageFallback2D, unbindStageFallback2D, renderStageFallback2D
+} from './merge-2d-fallback.js?v=20261230a';
 
 let cachedDeps = null;
 
@@ -176,210 +180,20 @@ export class Merge3DStage {
   }
 
   _bind3DEvents() {
-    const THREE = this.THREE;
-    const raycaster = new THREE.Raycaster();
-    const groundPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
-    const dom = this.renderer.domElement;
-    dom.style.touchAction = 'none';
-
-    const toNdc = (clientX, clientY) => {
-      const rect = dom.getBoundingClientRect();
-      return new THREE.Vector2(
-        ((clientX - rect.left) / rect.width) * 2 - 1,
-        -((clientY - rect.top) / rect.height) * 2 + 1
-      );
-    };
-
-    const findClosestSlot = (pt, maxDist = 0.78) => {
-      let best = -1;
-      let bestD = maxDist;
-      for (let i = 0; i < BOARD_SIZE; i++) {
-        const sl = BOARD_SLOTS[i];
-        const d = Math.hypot(pt.x - sl.x, pt.z - sl.z);
-        if (d < bestD) { bestD = d; best = i; }
-      }
-      return best;
-    };
-
-    this._onPointerDown = (e) => {
-      if (this._inBattle || !this._stateRef) return;
-      raycaster.setFromCamera(toNdc(e.clientX, e.clientY), this.camera);
-
-      const allyList = [...this.allyActors.values()];
-      const targets = [...allyList.map((a) => a.hitMesh), ...this.tileMeshes];
-      const hits = raycaster.intersectObjects(targets, false);
-      let slotIdx = -1;
-      if (hits.length > 0) {
-        const ud = hits[0].object.userData;
-        if (typeof ud.allySlotIdx === 'number' && ud.allySlotIdx >= 0) slotIdx = ud.allySlotIdx;
-        else if (typeof ud.slotIdx === 'number' && ud.slotIdx >= 0) slotIdx = ud.slotIdx;
-      } else {
-        const pt = new THREE.Vector3();
-        if (raycaster.ray.intersectPlane(groundPlane, pt)) {
-          slotIdx = findClosestSlot(pt, 0.72);
-        }
-      }
-      if (slotIdx < 0) {
-        if (this.cb.onClearSelection) this.cb.onClearSelection();
-        return;
-      }
-      const unit = this._stateRef.board[slotIdx];
-      if (!unit) {
-        if (this.cb.onClearSelection) this.cb.onClearSelection();
-        return;
-      }
-      const actor = this.allyActors.get(unit.uid);
-      if (!actor) return;
-
-      const sl = BOARD_SLOTS[slotIdx];
-      try { dom.setPointerCapture(e.pointerId); } catch (_) {}
-      this._drag = {
-        fromIdx: slotIdx,
-        unit,
-        actor,
-        pointerId: e.pointerId,
-        startX: e.clientX,
-        startY: e.clientY,
-        dragging: false,
-        curX: sl.x,
-        curZ: sl.z,
-        hoverIdx: slotIdx,
-        overTrash: false
-      };
-    };
-
-    this._onPointerMove = (e) => {
-      if (!this._drag || e.pointerId !== this._drag.pointerId) return;
-      if (this._inBattle) { this._cancelDrag(); return; }
-      const d = this._drag;
-      const distPx = Math.hypot(e.clientX - d.startX, e.clientY - d.startY);
-      if (!d.dragging && distPx > 8) {
-        d.dragging = true;
-        mergeSfx.pop();
-        if (this.cb.onDragStart) this.cb.onDragStart(d.fromIdx, d.unit);
-      }
-      if (!d.dragging) return;
-
-      const overTrash = this.cb.isPointOverTrash ? Boolean(this.cb.isPointOverTrash(e.clientX, e.clientY)) : false;
-      if (d.overTrash !== overTrash) {
-        d.overTrash = overTrash;
-        if (this.cb.onDragTrashHover) this.cb.onDragTrashHover(overTrash);
-      }
-
-      raycaster.setFromCamera(toNdc(e.clientX, e.clientY), this.camera);
-      const hitPt = new THREE.Vector3();
-      if (raycaster.ray.intersectPlane(groundPlane, hitPt)) {
-        d.curX = Math.max(-3.2, Math.min(3.2, hitPt.x));
-        d.curZ = Math.max(0.35, Math.min(4.3, hitPt.z));
-        d.hoverIdx = overTrash ? -1 : findClosestSlot(hitPt, 0.85);
-      }
-    };
-
-    this._onPointerUp = (e) => {
-      if (!this._drag || e.pointerId !== this._drag.pointerId) return;
-      try { dom.releasePointerCapture(e.pointerId); } catch (_) {}
-      const d = this._drag;
-      this._drag = null;
-      if (d.dragging && this.cb.onDragEnd) this.cb.onDragEnd();
-      if (this._inBattle) return;
-
-      if (d.dragging) {
-        const overTrash = d.overTrash || (this.cb.isPointOverTrash ? Boolean(this.cb.isPointOverTrash(e.clientX, e.clientY)) : false);
-        if (overTrash) {
-          const sl = BOARD_SLOTS[d.fromIdx];
-          if (sl && d.actor) d.actor.root.position.set(sl.x, 0, sl.z);
-          if (this.cb.onDropTrash) this.cb.onDropTrash(d.fromIdx);
-        } else if (d.hoverIdx >= 0 && d.hoverIdx !== d.fromIdx) {
-          if (this.cb.onDropSlot) this.cb.onDropSlot(d.fromIdx, d.hoverIdx);
-        } else {
-          const sl = BOARD_SLOTS[d.fromIdx];
-          if (sl && d.actor) d.actor.root.position.set(sl.x, 0, sl.z);
-        }
-      } else {
-        if (this.cb.onSelectSlot) this.cb.onSelectSlot(d.fromIdx);
-      }
-    };
-
-    dom.addEventListener('pointerdown', this._onPointerDown);
-    dom.addEventListener('pointermove', this._onPointerMove);
-    dom.addEventListener('pointerup', this._onPointerUp);
-    dom.addEventListener('pointercancel', this._onPointerUp);
-
-    this._onContextLost = (e) => { e.preventDefault(); };
-    dom.addEventListener('webglcontextlost', this._onContextLost, false);
-
-    this._onResize = () => this.resize();
-    window.addEventListener('resize', this._onResize);
+    bindStage3DEvents(this);
   }
 
   _cancelDrag() {
-    if (!this._drag) return;
-    const { fromIdx, actor, dragging } = this._drag;
-    const sl = BOARD_SLOTS[fromIdx];
-    if (sl && actor) actor.root.position.set(sl.x, 0, sl.z);
-    this._drag = null;
-    if (dragging && this.cb.onDragEnd) this.cb.onDragEnd();
+    cancelStageDrag(this);
+    if (this._cancelFallbackDrag) this._cancelFallbackDrag();
   }
 
   _initFallback2D() {
-    const cvs = document.createElement('canvas');
-    cvs.width = 440;
-    cvs.height = 360;
-    cvs.className = 'mrg-fallback-canvas';
-    this.container.appendChild(cvs);
-    this.fallbackCanvas = cvs;
-    this.fallbackCtx = cvs.getContext('2d');
-    this.fx = new Merge3DFx(null, null, this.overlayLayer);
-
-    let drag2D = null;
-    const toPt = (e) => {
-      const rect = cvs.getBoundingClientRect();
-      return {
-        x: ((e.clientX - rect.left) / rect.width) * cvs.width,
-        y: ((e.clientY - rect.top) / rect.height) * cvs.height
-      };
-    };
-    const hitSlot = (px, py) => {
-      let best = -1, bestD = 32;
-      BOARD_SLOTS.forEach((sl) => {
-        const p = this._worldTo2D(sl.x, sl.z);
-        const d = Math.hypot(px - p.x, py - p.y);
-        if (d < bestD) { bestD = d; best = sl.idx; }
-      });
-      return best;
-    };
-
-    this._onPointerDown = (e) => {
-      if (this._inBattle || !this._stateRef) return;
-      const pt = toPt(e);
-      const idx = hitSlot(pt.x, pt.y);
-      if (idx >= 0 && this._stateRef.board[idx]) {
-        drag2D = { fromIdx: idx, startX: e.clientX, startY: e.clientY };
-      } else if (this.cb.onClearSelection) {
-        this.cb.onClearSelection();
-      }
-    };
-    this._onPointerUp = (e) => {
-      if (!drag2D || this._inBattle) { drag2D = null; return; }
-      const pt = toPt(e);
-      const toIdx = hitSlot(pt.x, pt.y);
-      const { fromIdx, startX, startY } = drag2D;
-      drag2D = null;
-      const moved = Math.hypot(e.clientX - startX, e.clientY - startY) > 8;
-      if (moved && this.cb.isPointOverTrash && this.cb.isPointOverTrash(e.clientX, e.clientY)) {
-        if (this.cb.onDropTrash) this.cb.onDropTrash(fromIdx);
-      } else if (moved && toIdx >= 0 && toIdx !== fromIdx && this.cb.onDropSlot) {
-        this.cb.onDropSlot(fromIdx, toIdx);
-      } else if (!moved && this.cb.onSelectSlot) {
-        this.cb.onSelectSlot(fromIdx);
-      }
-    };
-    cvs.addEventListener('pointerdown', this._onPointerDown);
-    cvs.addEventListener('pointerup', this._onPointerUp);
+    initStageFallback2D(this);
   }
 
   _worldTo2D(wx, wz) {
-    return { x: 220 + wx * 62, y: 175 + wz * 42 };
+    return worldTo2D(wx, wz);
   }
 
   getSlotScreenPosition(slotIdx, heightOffset = 1.65) {
@@ -727,82 +541,19 @@ export class Merge3DStage {
   }
 
   _renderFallback2D(dt) {
-    const ctx = this.fallbackCtx;
-    if (!ctx) return;
-    if (this.fx) this.fx.update(dt);
-    const w = this.fallbackCanvas.width, h = this.fallbackCanvas.height;
-    ctx.clearRect(0, 0, w, h);
-
-    const g = ctx.createLinearGradient(0, 0, 0, h);
-    if (this.isBoss) { g.addColorStop(0, '#581c87'); g.addColorStop(0.5, '#ea580c'); g.addColorStop(1, '#92400e'); }
-    else { g.addColorStop(0, '#0ea5e9'); g.addColorStop(0.45, '#e0f2fe'); g.addColorStop(1, '#fffbeb'); }
-    ctx.fillStyle = g;
-    ctx.fillRect(0, 0, w, h);
-
-    if (!this._inBattle) {
-      BOARD_SLOTS.forEach((sl) => {
-        const pt = this._worldTo2D(sl.x, sl.z);
-        ctx.fillStyle = 'rgba(255,255,255,0.45)';
-        ctx.strokeStyle = '#d97706';
-        ctx.lineWidth = 2;
-        ctx.fillRect(pt.x - 24, pt.y - 16, 48, 32);
-        ctx.strokeRect(pt.x - 24, pt.y - 16, 48, 32);
-      });
-    }
-
-    const allies = this._inBattle && this._simRef ? this._simRef.allies : (
-      this._stateRef ? this._stateRef.board.map((u, i) => u ? { ...u, ...BOARD_SLOTS[i], alive: true } : null).filter(Boolean) : []
-    );
-    const enemies = this._inBattle && this._simRef ? this._simRef.enemies : this._previewEnemies;
-
-    allies.forEach((u) => {
-      if (!u.alive) return;
-      const pt = this._worldTo2D(u.x, u.z);
-      const tInfo = getTierInfo(u.tier);
-      ctx.fillStyle = tInfo.color;
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, 15, 0, Math.PI * 2); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.font = '900 12px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(String(u.tier), pt.x, pt.y);
-    });
-
-    enemies.forEach((e) => {
-      if (!e.alive) return;
-      const pt = this._worldTo2D(e.x, e.z);
-      const rad = e.isBoss ? 22 : 14;
-      ctx.fillStyle = e.color || '#ef4444';
-      ctx.beginPath(); ctx.arc(pt.x, pt.y, rad, 0, Math.PI * 2); ctx.fill();
-      const label = e.isBoss ? `👑 ${e.displayName || String(e.name || '').replace(/^보스\s+/, '')}` : (e.displayName || e.name || '');
-      if (label) {
-        ctx.font = e.isBoss ? '900 12px "Jua","Noto Sans KR",sans-serif' : '800 11px "Jua","Noto Sans KR",sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'bottom';
-        ctx.fillStyle = e.isBoss ? '#fef08a' : '#ffffff';
-        ctx.strokeStyle = 'rgba(15,23,42,0.9)';
-        ctx.lineWidth = 3;
-        ctx.strokeText(label, pt.x, pt.y - rad - 4);
-        ctx.fillText(label, pt.x, pt.y - rad - 4);
-      }
-    });
+    renderStageFallback2D(this, dt);
   }
 
   dispose() {
     this.disposed = true;
-    if (this.rafId) cancelAnimationFrame(this.rafId);
-    if (this._onResize) window.removeEventListener('resize', this._onResize);
-    if (this.renderer) {
-      const dom = this.renderer.domElement;
-      if (this._onPointerDown) dom.removeEventListener('pointerdown', this._onPointerDown);
-      if (this._onPointerMove) dom.removeEventListener('pointermove', this._onPointerMove);
-      if (this._onPointerUp) {
-        dom.removeEventListener('pointerup', this._onPointerUp);
-        dom.removeEventListener('pointercancel', this._onPointerUp);
-      }
-      if (this._onContextLost) dom.removeEventListener('webglcontextlost', this._onContextLost, false);
+    this._cancelDrag();
+    if (this.rafId) {
+      cancelAnimationFrame(this.rafId);
+      this.rafId = 0;
     }
-    if (this.fallbackCanvas) {
-      if (this._onPointerDown) this.fallbackCanvas.removeEventListener('pointerdown', this._onPointerDown);
-      if (this._onPointerUp) this.fallbackCanvas.removeEventListener('pointerup', this._onPointerUp);
-    }
+    if (window.gsap) window.gsap.killTweensOf(this.camOffset);
+    unbindStage3DEvents(this);
+    unbindStageFallback2D(this);
     if (this.fx) this.fx.dispose();
     if (this.envObj) this.envObj.dispose();
     if (this.scene) disposeObject3D(this.scene);

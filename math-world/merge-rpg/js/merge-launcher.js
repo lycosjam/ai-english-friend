@@ -15,7 +15,7 @@ let cancelRequested = false;
 function loadFullMain() {
   if (loadedMain) return Promise.resolve(loadedMain);
   if (loadPromise) return loadPromise;
-  loadPromise = import('./merge-main.js?v=20261228b')
+  loadPromise = import('./merge-main.js?v=20261230a')
     .then((mod) => {
       const main = (mod && (mod.mergeRpgMain || mod.default)) || window.WorldApp?.mergeRpg;
       if (!main || typeof main.mount !== 'function') {
