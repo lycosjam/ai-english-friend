@@ -16,7 +16,7 @@ import {
   gridToWorldCenter,
   getItemWorldMeta,
   buildPlaygroundItemMesh
-} from './playground-catalog.js?v=20261218c';
+} from './playground-catalog.js?v=20261230a';
 import {
   PORTAL_KEEPOUT_RECT,
   HOUSE_KEEPOUT_RECT,
@@ -27,7 +27,7 @@ import {
   placePlaygroundItem,
   movePlacedItem,
   removePlacedItem
-} from './playground-store.js?v=20261220e';
+} from './playground-store.js?v=20261230a';
 
 const GROUND_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _tmpRaycaster = new THREE.Raycaster();

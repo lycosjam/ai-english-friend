@@ -8,7 +8,7 @@
 import {
   PLAYGROUND_CATALOG,
   getPlaygroundItem
-} from './world/playground-catalog.js?v=20261218c';
+} from './world/playground-catalog.js?v=20261230a';
 import {
   ARENA_ENTRY_FEE
 } from './world/arena/arena-config.js?v=20261220e';
@@ -25,7 +25,7 @@ import {
   payArenaEntryFee,
   recordArenaResult,
   resetArenaRecords
-} from './world/playground-store.js?v=20261220e';
+} from './world/playground-store.js?v=20261230a';
 import { POKEMON_3D_IDS } from './world/pokemon-3d-catalog.js?v=20261230a';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
