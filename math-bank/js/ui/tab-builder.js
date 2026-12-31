@@ -583,6 +583,8 @@
     if (topicId && d.calcTopicIds.indexOf(topicId) === -1) {
       d.calcTopicIds.push(topicId);
     }
+    const weakTopic = (topicId && MathBank.drillBank && MathBank.drillBank.getTopic) ? MathBank.drillBank.getTopic(topicId) : null;
+    d.calcCat = weakTopic && weakTopic.category ? weakTopic.category : '';
     if (d.calcCount < 6) d.calcCount = 8;
     d.openPanel = 'calc';
     persistDrafts();
@@ -776,86 +778,134 @@
           { id: '6789', label: '6·7·8·9단', ids: ['g2-mul-6', 'g2-mul-7', 'g2-mul-8', 'g2-mul-9'] },
           { id: 'all', label: '0·1단 포함 전체', ids: ['g2-mul-2', 'g2-mul-3', 'g2-mul-4', 'g2-mul-5', 'g2-mul-6', 'g2-mul-7', 'g2-mul-8', 'g2-mul-9', 'g2-mul-01'] }
         ];
+        // ── 컴팩트 레이아웃: 선택 요약 1줄 → 학년 탭 → 소단원 탭(1개만 펼침) → 문항 수 1줄 → 접힌 인쇄·배치 옵션
+        const selCountByGrade = { 1: 0, 2: 0, 3: 0 };
+        selectedCalcTopics.forEach(function (t) {
+          const tg = Number(t.grade);
+          if (selCountByGrade[tg] != null) selCountByGrade[tg] += 1;
+        });
+        const selCountByCat = {};
+        calcTopics.forEach(function (t) {
+          if (d.calcTopicIds.indexOf(t.id) !== -1) selCountByCat[t.category] = (selCountByCat[t.category] || 0) + 1;
+        });
+        const activeCat = catOrder.indexOf(d.calcCat) !== -1
+          ? d.calcCat
+          : (catOrder.find(function (c) { return selCountByCat[c]; }) || catOrder[0] || '');
+        const nSel = selectedCalcTopics.length;
+        const selSummaryText = nSel
+          ? ('선택 ' + nSel + '개' + [1, 2, 3].filter(function (g) { return selCountByGrade[g]; }).map(function (g) {
+              return ' · ' + g + '학년 ' + selCountByGrade[g];
+            }).join(''))
+          : '선택된 연산 없음 · 아래에서 유형을 눌러 주세요';
+        const styleLabel = { mix: '가로·세로 혼합', horiz: '가로셈', vert: '세로셈' }[d.calcStyle] || '가로·세로 혼합';
+        const optSummary = [styleLabel]
+          .concat(d.drillShowExample !== false ? ['예시 포함'] : [])
+          .concat(d.calcStyle !== 'horiz' && d.showCalcStepBoxes ? ['빈칸 표시'] : [])
+          .concat(d.drillVertGuide !== false ? ['보조칸'] : [])
+          .concat(d.drillProcessAnswer !== false ? ['과정 정답'] : [])
+          .join(' · ');
+        const badgeHTML = function (n, extra) {
+          return n ? ' <span class="sb-mini-badge tnum' + (extra || '') + '">' + n + '</span>' : '';
+        };
+
+        const activeIsBridge = activeCat.indexOf('2학년 연계') !== -1;
+        const activeMulPresetsHTML = (calcGrade === 2 && activeCat === '곱셈구구')
+          ? '<div class="sb-chip-wrap sb-mul-preset-row">' +
+            MUL_PRESETS.map(function (p) {
+              const allOn = p.ids.every(function (id) { return d.calcTopicIds.indexOf(id) !== -1; });
+              return '<button type="button" class="mb-chip sb-mul-preset-chip' + (allOn ? ' is-selected' : '') + '" data-mul-preset="' + p.id + '">' + (allOn ? '✓ ' : '') + esc(p.label) + '</button>';
+            }).join('') +
+            '<button type="button" class="mb-chip sb-mul-preset-chip is-clear" data-mul-preset="clear">선택 해제</button>' +
+            '</div>'
+          : '';
+
         calcDetailHTML =
-          '<div class="sb-row-between">' +
-          '<span class="sb-label">연산 문항 수 <small class="tnum" style="color:var(--ink-500);font-weight:700;">(최대 24)</small></span>' +
-          '<div class="mb-stepper">' +
-          '<button type="button" class="mb-step-btn" data-step="calc:-2">−</button>' +
-          '<span class="mb-step-val tnum">' + d.calcCount + '</span>' +
-          '<button type="button" class="mb-step-btn" data-step="calc:+2">+</button>' +
-          '</div>' +
-          '</div>' +
-          '<div class="sb-chip-wrap sb-calc-count-chips">' +
-          [10, 16, 20, 24].map(function (n) {
-            return '<button type="button" class="mb-chip sb-count-chip tnum' + (Number(d.calcCount) === n ? ' is-selected' : '') + '" data-calc-count="' + n + '">' + n + '문항</button>';
-          }).join('') +
-          '</div>' +
-          '<div class="mb-seg">' +
-          [['mix', '가로·세로 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (pair) {
-            return '<button type="button" class="mb-seg-btn' + (d.calcStyle === pair[0] ? ' is-active' : '') + '" data-calc-style="' + pair[0] + '">' + pair[1] + '</button>';
-          }).join('') +
-          '</div>' +
-          (d.calcStyle !== 'horiz'
-            ? '<div class="sb-chip-wrap" style="margin-top:2px;">' +
-              '<button type="button" class="mb-chip sb-opt-chip' + (d.showCalcStepBoxes ? ' is-selected' : '') + '" data-toggle-opt="showCalcStepBoxes">' + (d.showCalcStepBoxes ? '✓ ' : '') + 'PDF 계산 과정 빈칸 표시 (세로셈·나눗셈)</button>' +
-              '</div>'
-            : '') +
-          '<div class="sb-step-box sb-drill-opts-box">' +
-          '<div class="sb-step-cap"><span>순수 연산 PDF 인쇄 옵션</span><span>배치 3·4 인쇄 반영</span></div>' +
-          '<div class="sb-chip-wrap sb-drill-opts-wrap">' +
-          '<button type="button" class="mb-chip sb-opt-chip' + (d.drillVertGuide !== false ? ' is-selected' : '') + '" data-toggle-opt="drillVertGuide">' + (d.drillVertGuide !== false ? '✓ ' : '') + '1학년 세로셈 점선 격자 · 2학년 올림/내림 보조칸</button>' +
-          '<button type="button" class="mb-chip sb-opt-chip' + (d.drillShowExample !== false ? ' is-selected' : '') + '" data-toggle-opt="drillShowExample">' + (d.drillShowExample !== false ? '✓ ' : '') + '상단 파란색 예시 풀이 포함</button>' +
-          '<button type="button" class="mb-chip sb-opt-chip' + (d.drillProcessAnswer !== false ? ' is-selected' : '') + '" data-toggle-opt="drillProcessAnswer">' + (d.drillProcessAnswer !== false ? '✓ ' : '') + '정답지에 문제 동일 배치·올림/내림 과정 표시</button>' +
-          '</div>' +
-          '</div>' +
-          '<div class="sb-step-box">' +
-          '<div class="sb-step-cap"><span>선택된 연산 (' + selectedCalcTopics.length + '개 · 학년 무관 혼합 가능)</span>' +
-          (selectedCalcTopics.length
-            ? '<button type="button" class="mb-btn-surface mb-btn-sm" id="sb-calc-clear-all" style="min-height:28px;padding:0 10px;font-size:11.5px;">전체 해제</button>'
+          // 1) 선택 요약 1줄
+          '<div class="sb-calc-sel-row">' +
+          '<span class="sb-calc-sel-sum tnum' + (nSel ? '' : ' is-empty') + '">' + esc(selSummaryText) + '</span>' +
+          (nSel
+            ? '<span class="sb-calc-sel-actions">' +
+              '<button type="button" class="sb-text-btn" id="sb-calc-sel-toggle">' + (d.calcSelOpen ? '접기 ▴' : '펼치기 ▾') + '</button>' +
+              '<button type="button" class="sb-text-btn" id="sb-calc-clear-all">전체 해제</button>' +
+              '</span>'
             : '') +
           '</div>' +
-          (selectedCalcTopics.length
-            ? '<div class="sb-chip-wrap">' +
+          (nSel && d.calcSelOpen
+            ? '<div class="sb-chip-wrap sb-calc-sel-chips">' +
               selectedCalcTopics.map(function (t) {
-                return '<button type="button" class="mb-chip is-selected" data-calc-remove-topic="' + esc(t.id) + '" style="min-height:32px;padding:0 10px;font-size:12px;">' + t.grade + '학년 · ' + esc(t.shortLabel || t.label) + ' ✕</button>';
+                return '<button type="button" class="mb-chip is-selected" data-calc-remove-topic="' + esc(t.id) + '">' + t.grade + '학년 · ' + esc(t.shortLabel || t.label) + ' ✕</button>';
               }).join('') +
               '</div>'
-            : '<div style="font-size:12px;color:var(--ink-500);">아래에서 학년을 골라 연산 유형을 1개 이상 선택하세요.</div>') +
-          '</div>' +
-          '<div class="sb-step-box">' +
-          '<div class="sb-step-cap"><span>연산 학년 · 유형 선택</span><span>' + calcGrade + '학년 ' + calcTopics.length + '유형</span></div>' +
-          '<div class="mb-seg">' +
+            : '') +
+          // 2) 학년 탭 (선택 개수 배지)
+          '<div class="mb-seg sb-calc-grade-seg">' +
           [1, 2, 3].map(function (g) {
-            return '<button type="button" class="mb-seg-btn' + (calcGrade === g ? ' is-active' : '') + '" data-calc-grade="' + g + '">' + g + '학년</button>';
+            return '<button type="button" class="mb-seg-btn' + (calcGrade === g ? ' is-active' : '') + '" data-calc-grade="' + g + '">' + g + '학년' + badgeHTML(selCountByGrade[g], calcGrade === g ? ' is-on' : '') + '</button>';
           }).join('') +
           '</div>' +
-          catOrder.map(function (cat) {
-            const isBridge = cat.indexOf('2학년 연계') !== -1;
-            const catTitleHTML = isBridge
-              ? esc(cat.replace('(2학년 연계)', '').trim()) + ' <span class="sb-cat-badge">2학년 연계</span>'
-              : esc(cat);
-            const mulPresetsHTML = (calcGrade === 2 && cat === '곱셈구구')
-              ? '<div class="sb-chip-wrap sb-mul-preset-row">' +
-                MUL_PRESETS.map(function (p) {
-                  const allOn = p.ids.every(function (id) { return d.calcTopicIds.indexOf(id) !== -1; });
-                  return '<button type="button" class="mb-chip sb-mul-preset-chip' + (allOn ? ' is-selected' : '') + '" data-mul-preset="' + p.id + '">' + (allOn ? '✓ ' : '') + esc(p.label) + '</button>';
-                }).join('') +
-                '<button type="button" class="mb-chip sb-mul-preset-chip is-clear" data-mul-preset="clear">선택 해제</button>' +
-                '</div>'
-              : '';
-            return (
-              '<div class="sb-calc-cat-block' + (isBridge ? ' is-bridge' : '') + '">' +
-              '<div class="sb-cat-title' + (isBridge ? ' is-bridge' : '') + '">' + catTitleHTML + '</div>' +
-              mulPresetsHTML +
+          // 3) 소단원 탭 (가로 스크롤)
+          (catOrder.length > 1
+            ? '<div class="sb-cat-tabs" role="tablist">' +
+              catOrder.map(function (cat) {
+                const isBridge = cat.indexOf('2학년 연계') !== -1;
+                const label = isBridge ? cat.replace('(2학년 연계)', '').trim() : cat;
+                const on = cat === activeCat;
+                return '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" class="sb-cat-tab' + (on ? ' is-active' : '') + (isBridge ? ' is-bridge' : '') + '" data-calc-cat="' + esc(cat) + '">' +
+                  esc(label) + badgeHTML(selCountByCat[cat], on ? ' is-on' : '') + '</button>';
+              }).join('') +
+              '</div>'
+            : '') +
+          // 4) 선택된 소단원의 유형 칩만
+          (activeCat
+            ? '<div class="sb-calc-cat-block' + (activeIsBridge ? ' is-bridge' : '') + '">' +
+              (activeIsBridge ? '<div class="sb-cat-title is-bridge">' + esc(activeCat.replace('(2학년 연계)', '').trim()) + ' <span class="sb-cat-badge">2학년 연계</span></div>' : '') +
+              activeMulPresetsHTML +
               '<div class="sb-chip-wrap">' +
-              calcByCat[cat].map(function (t) {
+              calcByCat[activeCat].map(function (t) {
                 const sel = d.calcTopicIds.indexOf(t.id) !== -1;
                 return '<button type="button" class="mb-chip sb-topic-chip' + (sel ? ' is-selected' : '') + '" data-calc-topic="' + t.id + '">' + esc(t.shortLabel || t.label) + '</button>';
               }).join('') +
               '</div>' +
               '</div>'
-            );
+            : '<div style="font-size:12px;color:var(--ink-500);">이 학년에는 연산 유형이 없어요.</div>') +
+          // 5) 문항 수 1줄
+          '<div class="sb-calc-count-row">' +
+          '<span class="sb-label">문항 수 <small class="tnum">(최대 24)</small></span>' +
+          '<div class="mb-stepper">' +
+          '<button type="button" class="mb-step-btn" data-step="calc:-2">−</button>' +
+          '<span class="mb-step-val tnum">' + d.calcCount + '</span>' +
+          '<button type="button" class="mb-step-btn" data-step="calc:+2">+</button>' +
+          '</div>' +
+          '<div class="sb-calc-count-chips">' +
+          [10, 16, 20, 24].map(function (n) {
+            return '<button type="button" class="mb-chip sb-count-chip tnum' + (Number(d.calcCount) === n ? ' is-selected' : '') + '" data-calc-count="' + n + '">' + n + '</button>';
           }).join('') +
+          '</div>' +
+          '</div>' +
+          // 6) 인쇄·배치 옵션 (접힘 + 요약)
+          '<div class="sb-calc-opts' + (d.calcOptsOpen ? ' is-open' : '') + '">' +
+          '<button type="button" class="sb-calc-opts-head" id="sb-calc-opts-toggle" aria-expanded="' + (d.calcOptsOpen ? 'true' : 'false') + '">' +
+          '<span class="sb-calc-opts-title">⚙️ 인쇄·배치 옵션</span>' +
+          '<span class="sb-calc-opts-sum">' + esc(optSummary) + '</span>' +
+          '<span class="sb-calc-opts-arrow">' + (d.calcOptsOpen ? '▲' : '▼') + '</span>' +
+          '</button>' +
+          (d.calcOptsOpen
+            ? '<div class="sb-calc-opts-body">' +
+              '<div class="mb-seg">' +
+              [['mix', '가로·세로 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (pair) {
+                return '<button type="button" class="mb-seg-btn' + (d.calcStyle === pair[0] ? ' is-active' : '') + '" data-calc-style="' + pair[0] + '">' + pair[1] + '</button>';
+              }).join('') +
+              '</div>' +
+              '<div class="sb-chip-wrap sb-drill-opts-wrap">' +
+              (d.calcStyle !== 'horiz'
+                ? '<button type="button" class="mb-chip sb-opt-chip' + (d.showCalcStepBoxes ? ' is-selected' : '') + '" data-toggle-opt="showCalcStepBoxes">' + (d.showCalcStepBoxes ? '✓ ' : '') + 'PDF 계산 과정 빈칸 표시 (세로셈·나눗셈)</button>'
+                : '') +
+              '<button type="button" class="mb-chip sb-opt-chip' + (d.drillVertGuide !== false ? ' is-selected' : '') + '" data-toggle-opt="drillVertGuide">' + (d.drillVertGuide !== false ? '✓ ' : '') + '1학년 세로셈 점선 격자 · 2학년 올림/내림 보조칸</button>' +
+              '<button type="button" class="mb-chip sb-opt-chip' + (d.drillShowExample !== false ? ' is-selected' : '') + '" data-toggle-opt="drillShowExample">' + (d.drillShowExample !== false ? '✓ ' : '') + '상단 파란색 예시 풀이 포함</button>' +
+              '<button type="button" class="mb-chip sb-opt-chip' + (d.drillProcessAnswer !== false ? ' is-selected' : '') + '" data-toggle-opt="drillProcessAnswer">' + (d.drillProcessAnswer !== false ? '✓ ' : '') + '정답지에 문제 동일 배치·올림/내림 과정 표시</button>' +
+              '</div>' +
+              '</div>'
+            : '') +
           '</div>';
       }
     }
@@ -1427,10 +1477,37 @@
         const nextG = Math.max(1, Math.min(3, Number(btn.getAttribute('data-calc-grade'))));
         if (nextG === d.calcGrade) return;
         d.calcGrade = nextG;
+        d.calcCat = '';
         persistDrafts();
         ctx.rerender();
       });
     });
+
+    container.querySelectorAll('[data-calc-cat]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        d.calcCat = btn.getAttribute('data-calc-cat');
+        persistDrafts();
+        ctx.rerender();
+      });
+    });
+
+    const selToggleBtn = document.getElementById('sb-calc-sel-toggle');
+    if (selToggleBtn) {
+      selToggleBtn.addEventListener('click', function () {
+        d.calcSelOpen = !d.calcSelOpen;
+        persistDrafts();
+        ctx.rerender();
+      });
+    }
+
+    const optsToggleBtn = document.getElementById('sb-calc-opts-toggle');
+    if (optsToggleBtn) {
+      optsToggleBtn.addEventListener('click', function () {
+        d.calcOptsOpen = !d.calcOptsOpen;
+        persistDrafts();
+        ctx.rerender();
+      });
+    }
 
     container.querySelectorAll('[data-calc-remove-topic]').forEach(function (btn) {
       btn.addEventListener('click', function () {

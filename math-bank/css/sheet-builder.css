@@ -15,13 +15,13 @@
 }
 
 .sb-recipe-card {
-  flex: 0 0 132px;
+  flex: 0 0 148px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 4px;
-  padding: 11px 12px;
-  border-radius: 14px;
+  gap: 3px;
+  padding: 8px 11px;
+  border-radius: 12px;
   border: 1.5px solid var(--border-strong);
   background: var(--bg-card);
   text-align: left;
@@ -34,21 +34,37 @@
   box-shadow: 0 0 0 1px var(--brand-500) inset, 0 6px 14px -6px rgba(37, 99, 235, 0.34);
 }
 
+.sb-recipe-card .rc-top {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-width: 0;
+  max-width: 100%;
+}
+
 .sb-recipe-card .rc-ico {
-  font-size: 20px;
+  font-size: 16px;
   line-height: 1;
+  flex: 0 0 auto;
 }
 
 .sb-recipe-card .rc-name {
-  font-size: 13.5px;
+  font-size: 13px;
   font-weight: 800;
   color: var(--ink-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .sb-recipe-card .rc-desc {
-  font-size: 11.5px;
+  font-size: 11px;
   color: var(--ink-500);
   line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 
 /* 통합 출제 아코디언 블록 */
@@ -996,11 +1012,12 @@
 }
 
 .sb-count-chip {
-  min-height: 44px;
-  padding: 0 13px;
-  font-size: 13px;
+  min-height: 36px;
+  padding: 0 8px;
+  font-size: 12.5px;
   font-weight: 700;
   flex: 1 1 0;
+  min-width: 38px;
   justify-content: center;
 }
 
@@ -1095,8 +1112,199 @@
 }
 
 .sb-topic-chip {
-  min-height: 44px;
-  padding: 0 12px;
-  font-size: 13px;
+  min-height: 36px;
+  padding: 0 10px;
+  font-size: 12.5px;
 }
 
+
+/* ===================== 순수 연산 컴팩트 레이아웃 (선택 요약 · 소단원 탭 · 접힌 옵션) ===================== */
+.sb-calc-sel-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 28px;
+}
+
+.sb-calc-sel-sum {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-700);
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sb-calc-sel-sum.is-empty {
+  color: var(--ink-500);
+  font-weight: 600;
+}
+
+.sb-calc-sel-actions {
+  display: inline-flex;
+  gap: 2px;
+  flex: 0 0 auto;
+}
+
+.sb-text-btn {
+  background: none;
+  border: 0;
+  padding: 6px 6px;
+  min-height: 28px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink-500);
+  border-radius: 8px;
+}
+
+.sb-text-btn:active {
+  background: var(--brand-50);
+  color: var(--brand-700);
+}
+
+.sb-calc-sel-chips .mb-chip {
+  min-height: 30px;
+  padding: 0 10px;
+  font-size: 12px;
+}
+
+.mb-seg-btn .sb-mini-badge,
+.sb-cat-tab .sb-mini-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  margin-left: 3px;
+  border-radius: 999px;
+  background: var(--ink-400, #94A3B8);
+  color: #fff;
+  font-size: 10.5px;
+  font-weight: 800;
+  line-height: 1;
+  vertical-align: 1px;
+}
+
+.mb-seg-btn .sb-mini-badge.is-on,
+.sb-cat-tab .sb-mini-badge.is-on {
+  background: var(--brand-600);
+}
+
+.sb-cat-tabs {
+  display: flex;
+  gap: 2px;
+  overflow-x: auto;
+  scrollbar-width: none;
+  border-bottom: 1px solid var(--border-subtle, #E2E8F0);
+  margin: 0 -2px;
+  padding: 0 2px;
+}
+
+.sb-cat-tabs::-webkit-scrollbar {
+  display: none;
+}
+
+.sb-cat-tab {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  min-height: 38px;
+  padding: 0 10px;
+  background: none;
+  border: 0;
+  border-bottom: 2.5px solid transparent;
+  margin-bottom: -1px;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--ink-500);
+  white-space: nowrap;
+}
+
+.sb-cat-tab.is-active {
+  color: var(--ink-900);
+  font-weight: 800;
+  border-bottom-color: var(--brand-600);
+}
+
+.sb-cat-tab.is-bridge {
+  color: #B45309;
+}
+
+.sb-cat-tab.is-bridge.is-active {
+  color: #92400E;
+  border-bottom-color: #F59E0B;
+}
+
+.sb-calc-count-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.sb-calc-count-row .sb-label small {
+  color: var(--ink-500);
+  font-weight: 700;
+  font-size: 10.5px;
+}
+
+.sb-calc-count-row .sb-calc-count-chips {
+  display: flex;
+  gap: 5px;
+  flex: 1 1 150px;
+}
+
+.sb-calc-opts {
+  border-top: 1px solid var(--border-subtle, #E2E8F0);
+  margin-top: 2px;
+}
+
+.sb-calc-opts-head {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 40px;
+  padding: 6px 0 0;
+  background: none;
+  border: 0;
+  text-align: left;
+}
+
+.sb-calc-opts-title {
+  flex: 0 0 auto;
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--ink-700);
+}
+
+.sb-calc-opts-sum {
+  flex: 1 1 auto;
+  min-width: 0;
+  font-size: 11.5px;
+  color: var(--ink-500);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-calc-opts-arrow {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--ink-500);
+}
+
+.sb-calc-opts-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-top: 8px;
+}
+
+.sb-calc-opts-body .sb-opt-chip {
+  min-height: 38px;
+  padding: 6px 12px;
+}
