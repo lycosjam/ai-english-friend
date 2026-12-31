@@ -2,11 +2,14 @@
    math-world/js/quiz/unified-modals.js · 산 던전 통합 문제 모달 (연산 + 단원풀이 공용)
    - WorldApp._quizUnified.openUnifiedQuestionModal 등록
    - MathBank.scratchpad / visuals / problemCard / speech 연동 및 cleanup 누수 방지
+   - [개선] 세로 나눗셈·두×두 기본 입력은 '바로 답 입력 + 연습장', 필요 시에만 '🧩 단계 빈칸' 토글(세션 내 유지)
    ========================================================= */
 (function (global) {
   'use strict';
   const WorldApp = (global.WorldApp = global.WorldApp || {});
   const ns = (WorldApp._quizUnified = WorldApp._quizUnified || {});
+
+  let preferStepBlanks = false;
 
   function openUnifiedQuestionModal(opts) {
     const core = ns.core || {};
@@ -52,7 +55,8 @@
 
     const rawModeInfo = detectInputMode(q);
     const hasCalcSteps = rawModeInfo.mode === 'calc-steps';
-    const useDirectMode = hasCalcSteps && !!opts._useDirectMode;
+    const useStepBlanks = hasCalcSteps && (opts._useStepBlanks != null ? !!opts._useStepBlanks : preferStepBlanks);
+    const useDirectMode = hasCalcSteps && !useStepBlanks;
     const modeInfo = useDirectMode
       ? { mode: q.hasRemainderInput ? 'div-rem' : 'keypad', choices: [] }
       : rawModeInfo;
@@ -109,9 +113,16 @@
     } else {
       visualHTML = renderUnifiedVisual(q, '', isCalcInlineTyped);
     }
+
+    const displayPrompt = (useDirectMode && q.visual)
+      ? (q.visual.type === 'long-division'
+          ? (q.hasRemainderInput ? '나눗셈의 몫과 나머지를 구해 보세요.' : '나눗셈을 계산해 보세요.')
+          : (q.visual.type === 'vertical-steps' ? '계산해 보세요.' : (q.prompt || '문제를 풀어 보세요.')))
+      : (q.prompt || '문제를 풀어 보세요.');
+
     const modeToggleHTML = hasCalcSteps
       ? '<div class="sp-mode-toggle-row"><button type="button" class="sp-mode-toggle-btn" id="mwq-step-mode-toggle">' +
-          (useDirectMode ? '🧩 과정 빈칸' : '📝 바로 답 입력') +
+          (useStepBlanks ? '📝 바로 답 입력' : '🧩 단계 빈칸') +
         '</button></div>'
       : '';
     const inputAreaHtml = modeToggleHTML + buildInputAreaHTML(modeInfo, q, isCalcInlineTyped);
@@ -138,7 +149,7 @@
                   '</div>' +
                 '</div>' +
                 '<div class="mw-q-card" id="q-card" role="button" tabindex="0" aria-label="문제 다시 듣기" style="cursor:pointer;touch-action:manipulation;">' +
-                  '<div class="mw-q-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
+                  '<div class="mw-q-prompt">' + displayPrompt + '</div>' +
                   (visualHTML ? '<div class="mw-q-visual" id="mwq-visual-wrap">' + visualHTML + '</div>' : '') +
                 '</div>' +
                 (hints.length ? '<div class="mwq-hint-box is-hidden" id="mwq-hint-box" role="button" tabindex="0" aria-label="힌트 다시 듣기" style="cursor:pointer;touch-action:manipulation;"></div>' : '') +
@@ -187,10 +198,11 @@
     if (stepModeToggleBtn) {
       stepModeToggleBtn.addEventListener('click', function () {
         if (locked) return;
+        preferStepBlanks = !useStepBlanks;
         cleanup();
         openUnifiedQuestionModal(Object.assign({}, opts, {
           alreadyWrong: !firstTry,
-          _useDirectMode: !useDirectMode,
+          _useStepBlanks: preferStepBlanks,
           _silent: true
         }));
       });
@@ -200,7 +212,7 @@
       if (global.MathBank && global.MathBank.speech && typeof global.MathBank.speech.getPromptSpeechText === 'function') {
         return global.MathBank.speech.getPromptSpeechText(q);
       }
-      return stripHtml(q.prompt) || q.speechText || '';
+      return stripHtml(displayPrompt) || q.speechText || '';
     }
 
     function speakPromptNow() {

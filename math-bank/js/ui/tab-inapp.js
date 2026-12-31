@@ -1,10 +1,10 @@
 /* =========================================================
    js/ui/tab-inapp.js · 2탭: 인앱풀기 (출제 탭 설정 즉시 전체화면 연동 · 세로/가로 반응형 · 중도 저장)
-   - 출제 탭의 상단 학습 단계 프리셋 및 중단 펼침메뉴(연산·단원·차시·오답) 설정을 그대로 반영
+   - 출제 탭의 상단 학습 프리셋 및 중단 펼침메뉴(연산·단원·차시·오답) 설정을 그대로 반영
    - 하단 '인앱풀기' 탭 클릭 시 즉시 꽉 찬 전체화면(세로모드/가로모드 자동 최적화)으로 문제풀이 시작
    - 매 실행마다 새로운 랜덤 시드로 문항 생성 (학습지 PDF 출제와 동일 엔진)
    - 완료 또는 중도 종료 시 지금까지 제출·채점한 문항만 오답노트와 통계 표에 자동 기록
-   - v20261216c: problem-card.js 공용 정답 판정(단위 포함) + answerUnit/unit 통일 + 자동 도판 크기 맞춤
+   - [개선] 세로 나눗셈·두×두 기본 입력은 '바로 답 입력 + 연습장', 필요 시에만 '🧩 단계 빈칸' 토글(세션 내 유지)
    ========================================================= */
 (function (global) {
   'use strict';
@@ -227,7 +227,7 @@
       return MathBank.state.getRecipes();
     }
     return [
-      { id: 'stage1_concept', ico: '🌱', name: '1. 차시 개념', desc: '단원 8', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'concept', includeConcept: true, wrong: 0, wrongMode: 'variant' }
+      { id: 'preset_unit', ico: '📘', name: '단원', desc: '단원 8', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'review', includeConcept: false, wrong: 0, wrongMode: 'variant' }
     ];
   }
 
@@ -418,6 +418,7 @@
     let qIdx = 0;
     let closed = false;
     let showConcept = false;
+    let stepBlankMode = false;
     let onKeyDownRef = null;
     let stepAdvanceTimer = null;
     let activeScratch = null;
@@ -693,14 +694,14 @@
 
       const actionsHTML = wrongQs.length > 0
         ? (
-          '<button type="button" class="mb-btn-primary ia-span-full" id="ia-btn-retry-wrong">틀린 문제 다시 풀기 (' + wrongQs.length + '문제)</button>' +
-          '<button type="button" class="mb-btn-soft" id="ia-btn-reroll">새 랜덤 문제 풀기</button>' +
-          '<button type="button" class="mb-btn-surface" id="ia-btn-done">끝내기</button>'
-        )
+            '<button type="button" class="mb-btn-primary ia-span-full" id="ia-btn-retry-wrong">틀린 문제 다시 풀기 (' + wrongQs.length + '문제)</button>' +
+            '<button type="button" class="mb-btn-soft" id="ia-btn-reroll">새 랜덤 문제 풀기</button>' +
+            '<button type="button" class="mb-btn-surface" id="ia-btn-done">끝내기</button>'
+          )
         : (
-          '<button type="button" class="mb-btn-primary ia-span-full" id="ia-btn-reroll">새 랜덤 문제 풀기</button>' +
-          '<button type="button" class="mb-btn-surface ia-span-full" id="ia-btn-done">끝내기</button>'
-        );
+            '<button type="button" class="mb-btn-primary ia-span-full" id="ia-btn-reroll">새 랜덤 문제 풀기</button>' +
+            '<button type="button" class="mb-btn-surface ia-span-full" id="ia-btn-done">끝내기</button>'
+          );
 
       root.innerHTML =
         '<div class="ia-fs-backdrop" id="ia-backdrop">' +
@@ -773,7 +774,7 @@
       }
     }
 
-    function renderQuestion(optDirect, optSilent) {
+    function renderQuestion(optSilent) {
       stopSpeech();
       detachKeyListener();
 
@@ -788,8 +789,9 @@
       const isChoice = q.inputType === 'choice' && Array.isArray(q.choices) && q.choices.length >= 2;
       const isCompare = q.inputType === 'compare';
       const hasCalcSteps = q.inputType === 'calc-steps' && Array.isArray(q.calcSteps) && q.calcSteps.length > 0;
-      const useDirectMode = hasCalcSteps && !!optDirect;
-      const isCalcSteps = hasCalcSteps && !useDirectMode;
+      const useStepBlanks = hasCalcSteps && !!stepBlankMode;
+      const useDirectMode = hasCalcSteps && !useStepBlanks;
+      const isCalcSteps = useStepBlanks;
       const isDivRem = q.inputType === 'div-rem' || (useDirectMode && !!q.hasRemainderInput);
       const isDecimal = q.inputType === 'decimal';
       const isMultiSlot = q.inputType === 'multi-slot' && Array.isArray(q.slots) && q.slots.length >= 2;
@@ -840,9 +842,15 @@
           : (q.drillHTML || '');
       }
 
+      const displayPrompt = (useDirectMode && q.visual)
+        ? (q.visual.type === 'long-division'
+            ? (q.hasRemainderInput ? '나눗셈의 몫과 나머지를 구해 보세요.' : '나눗셈을 계산해 보세요.')
+            : (q.visual.type === 'vertical-steps' ? '계산해 보세요.' : (q.prompt || '문제를 풀어 보세요.')))
+        : (q.prompt || '문제를 풀어 보세요.');
+
       const modeToggleHTML = hasCalcSteps
         ? '<div class="sp-mode-toggle-row"><button type="button" class="sp-mode-toggle-btn" id="ia-step-mode-toggle">' +
-            (useDirectMode ? '🧩 과정 빈칸' : '📝 바로 답 입력') +
+            (useStepBlanks ? '📝 바로 답 입력' : '🧩 단계 빈칸') +
           '</button></div>'
         : '';
 
@@ -1095,7 +1103,7 @@
                     ? '<div id="ia-concept-wrap"' + (showConcept ? '' : ' style="display:none;"') + '>' + conceptHTML + '</div>'
                     : '') +
                   '<div class="ia-q-card" id="ia-q-card" role="button" tabindex="0" aria-label="문제 다시 듣기" style="cursor:pointer;touch-action:manipulation;">' +
-                    '<div class="ia-q-prompt">' + (q.prompt || '문제를 풀어 보세요.') + '</div>' +
+                    '<div class="ia-q-prompt">' + displayPrompt + '</div>' +
                     (visualHTML ? '<div class="ia-q-visual" id="ia-q-visual">' + visualHTML + '</div>' : '') +
                   '</div>' +
                   (hints.length
@@ -1155,7 +1163,8 @@
       const stepModeToggleBtn = document.getElementById('ia-step-mode-toggle');
       if (stepModeToggleBtn) {
         stepModeToggleBtn.addEventListener('click', function () {
-          renderQuestion(!useDirectMode, true);
+          stepBlankMode = !stepBlankMode;
+          renderQuestion(true);
         });
       }
 
@@ -1163,7 +1172,7 @@
         if (MathBank.speech && typeof MathBank.speech.getPromptSpeechText === 'function') {
           return MathBank.speech.getPromptSpeechText(q);
         }
-        return stripHtml(q.prompt) || q.speechText || '';
+        return stripHtml(displayPrompt) || q.speechText || '';
       }
 
       const autoReadBtn = document.getElementById('ia-autoread-btn');
@@ -1345,8 +1354,8 @@
 
         const rawAnsStr = Array.isArray(q.answer)
           ? (isMultiSlot
-            ? q.slots.map(function (s, i) { return String(q.answer[i] != null ? q.answer[i] : '') + (s.label ? (' ' + s.label) : ''); }).join(' ')
-            : q.answer.join(', '))
+              ? q.slots.map(function (s, i) { return String(q.answer[i] != null ? q.answer[i] : '') + (s.label ? (' ' + s.label) : ''); }).join(' ')
+              : q.answer.join(', '))
           : String(q.answer || '');
         const ansDisp = (q.answerDisplay != null && q.answerDisplay !== '') ? String(q.answerDisplay) : rawAnsStr;
         const ansWithUnit = ansDisp + (unitTxt && ansDisp.indexOf(unitTxt) === -1 ? (' ' + unitTxt) : '');
@@ -2363,7 +2372,7 @@
       builderSummaryHTML +
       '<section class="mb-card">' +
         '<div class="mb-card-head">' +
-          '<h2 class="mb-card-title">🎯 학습 단계 프리셋 바로 풀기</h2>' +
+          '<h2 class="mb-card-title">🎯 학습 프리셋 바로 풀기</h2>' +
           '<button type="button" class="mb-btn-surface mb-btn-sm" id="ia-edit-recipes" style="min-height:28px;padding:0 9px;font-size:11.5px;">⚙️ 편집</button>' +
         '</div>' +
         '<div class="ia-preset-grid">' + presetsHTML + '</div>' +
@@ -2402,7 +2411,10 @@
     const editBtn = document.getElementById('ia-edit-recipes');
     if (editBtn) {
       editBtn.addEventListener('click', function () {
-        if (UI.settingsModal && UI.settingsModal.open) UI.settingsModal.open({ onDone: ctx.rerender });
+        const openFn = (UI.settingsModal && UI.settingsModal.openRecipeModal)
+          ? UI.settingsModal.openRecipeModal
+          : (UI.settingsModal && UI.settingsModal.open);
+        if (openFn) openFn({ onDone: ctx.rerender });
       });
     }
   }
