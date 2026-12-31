@@ -56,37 +56,52 @@
     { id: 'g2-three-2d', grade: 2, category: '뺄셈 · 세 수 · □', label: '두 자리 세 수의 계산', shortLabel: '세 수(2학년)', supportsVert: false, theme: THEME_G2_AS },
     { id: 'g2-addsub-box', grade: 2, category: '뺄셈 · 세 수 · □', label: '덧셈·뺄셈 □ 찾기', shortLabel: '± □ 찾기', supportsVert: false, theme: THEME_G2_AS },
 
-    /* ===================== 3학년 연산 (22종 · 3-1 12 + 3-2 10) ===================== */
-    // 3-1 덧셈 · 뺄셈 (7종)
+    /* ===================== 3학년 연산 (37종 · 3-1 20 + 3-2 17) ===================== */
+    // 3-1 덧셈 · 뺄셈 (11종)
+    { id: 'g3-add-3d-h0', grade: 3, category: '3-1 덧셈 · 뺄셈', label: '몇백 · 몇백몇십의 덧셈 (올림 없음)', shortLabel: '몇백+몇백', supportsVert: true, theme: THEME_G3_AS },
     { id: 'g3-add-3d-nc', grade: 3, category: '3-1 덧셈 · 뺄셈', label: '세 자리 + 세 자리 (올림 없음)', shortLabel: '세+세(무)', supportsVert: true, theme: THEME_G3_AS },
     { id: 'g3-add-3d-c1', grade: 3, category: '3-1 덧셈 · 뺄셈', label: '세 자리 + 세 자리 (올림 1번)', shortLabel: '세+세(올림1)', supportsVert: true, theme: THEME_G3_AS },
-    { id: 'g3-add-3d-c', grade: 3, category: '3-1 덧셈 · 뺄셈', label: '세 자리 + 세 자리 (올림 2·3번)', shortLabel: '세+세(올림2·3)', supportsVert: true, theme: THEME_G3_AS },
+    { id: 'g3-add-3d-c2', grade: 3, category: '3-1 덧셈 · 뺄셈', label: '세 자리 + 세 자리 (올림 2번)', shortLabel: '세+세(올림2)', supportsVert: true, theme: THEME_G3_AS },
+    { id: 'g3-add-3d-c3', grade: 3, category: '3-1 덧셈 · 뺄셈', label: '세 자리 + 세 자리 (올림 3번)', shortLabel: '세+세(올림3)', supportsVert: true, theme: THEME_G3_AS },
+    { id: 'g3-sub-3d-h0', grade: 3, category: '3-1 덧셈 · 뺄셈', label: '몇백 · 몇백몇십의 뺄셈 (내림 없음)', shortLabel: '몇백−몇백', supportsVert: true, theme: THEME_G3_AS },
     { id: 'g3-sub-3d-nc', grade: 3, category: '3-1 덧셈 · 뺄셈', label: '세 자리 − 세 자리 (내림 없음)', shortLabel: '세−세(무)', supportsVert: true, theme: THEME_G3_AS },
     { id: 'g3-sub-3d-b1', grade: 3, category: '3-1 덧셈 · 뺄셈', label: '세 자리 − 세 자리 (내림 1번)', shortLabel: '세−세(내림1)', supportsVert: true, theme: THEME_G3_AS },
     { id: 'g3-sub-3d-b', grade: 3, category: '3-1 덧셈 · 뺄셈', label: '세 자리 − 세 자리 (내림 2번)', shortLabel: '세−세(내림2)', supportsVert: true, theme: THEME_G3_AS },
+    { id: 'g3-addsub-3d', grade: 3, category: '3-1 덧셈 · 뺄셈', label: '세 자리 덧셈 · 뺄셈 혼합', shortLabel: '세±세 혼합', supportsVert: true, theme: THEME_G3_AS },
     { id: 'g3-three-3d', grade: 3, category: '3-1 덧셈 · 뺄셈', label: '세 자리 세 수의 계산', shortLabel: '세 수(3학년)', supportsVert: false, theme: THEME_G3_AS },
 
-    // 3-1 나눗셈 · 곱셈 (5종)
+    // 3-1 나눗셈 · 곱셈 (9종)
     { id: 'g3-div-basic', grade: 3, category: '3-1 나눗셈 · 곱셈', label: '곱셈구구 나눗셈 (몫 구하기)', shortLabel: '기초 나눗셈', supportsVert: false, theme: THEME_G3_MD },
+    { id: 'g3-div-rel', grade: 3, category: '3-1 나눗셈 · 곱셈', label: '곱셈과 나눗셈의 관계', shortLabel: '×·÷ 관계', supportsVert: false, theme: THEME_G3_MD },
     { id: 'g3-div-box', grade: 3, category: '3-1 나눗셈 · 곱셈', label: '나눗셈 □ 찾기', shortLabel: '÷ □ 찾기', supportsVert: false, theme: THEME_G3_MD },
     { id: 'g3-mul-tens', grade: 3, category: '3-1 나눗셈 · 곱셈', label: '몇십 × 몇', shortLabel: '몇십×몇', supportsVert: true, theme: THEME_G3_MD },
     { id: 'g3-mul-2d1d-nc', grade: 3, category: '3-1 나눗셈 · 곱셈', label: '두 자리 × 한 자리 (올림 없음)', shortLabel: '두×한(무)', supportsVert: true, theme: THEME_G3_MD },
-    { id: 'g3-mul-2d1d-c', grade: 3, category: '3-1 나눗셈 · 곱셈', label: '두 자리 × 한 자리 (올림 있음)', shortLabel: '두×한(올림)', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-mul-2d1d-c10', grade: 3, category: '3-1 나눗셈 · 곱셈', label: '두 자리 × 한 자리 (십의 자리 올림)', shortLabel: '두×한(십올림)', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-mul-2d1d-c1', grade: 3, category: '3-1 나눗셈 · 곱셈', label: '두 자리 × 한 자리 (일의 자리 올림)', shortLabel: '두×한(일올림)', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-mul-2d1d-c12', grade: 3, category: '3-1 나눗셈 · 곱셈', label: '두 자리 × 한 자리 (십·일의 자리 올림)', shortLabel: '두×한(둘다)', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-mul-2d1d-c', grade: 3, category: '3-1 나눗셈 · 곱셈', label: '두 자리 × 한 자리 (올림 종합)', shortLabel: '두×한(종합)', supportsVert: true, theme: THEME_G3_MD },
 
-    // 3-2 곱셈 (4종)
+    // 3-2 곱셈 (5종)
     { id: 'g3-mul-3d1d-nc', grade: 3, category: '3-2 곱셈', label: '세 자리 × 한 자리 (올림 없음)', shortLabel: '세×한(무)', supportsVert: true, theme: THEME_G3_MD },
     { id: 'g3-mul-3d1d', grade: 3, category: '3-2 곱셈', label: '세 자리 × 한 자리 (올림 있음)', shortLabel: '세×한(올림)', supportsVert: true, theme: THEME_G3_MD },
-    { id: 'g3-mul-2d-tens', grade: 3, category: '3-2 곱셈', label: '몇십 × 몇십 · 두 자리 × 몇십', shortLabel: '두×몇십', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-mul-tens-tens', grade: 3, category: '3-2 곱셈', label: '몇십 × 몇십', shortLabel: '몇십×몇십', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-mul-2d-tens', grade: 3, category: '3-2 곱셈', label: '두 자리 × 몇십', shortLabel: '두×몇십', supportsVert: true, theme: THEME_G3_MD },
     { id: 'g3-mul-2d2d', grade: 3, category: '3-2 곱셈', label: '두 자리 × 두 자리', shortLabel: '두×두', supportsVert: true, theme: THEME_G3_MD },
 
-    // 3-2 나눗셈 (4종)
-    { id: 'g3-div-2d1d-nc', grade: 3, category: '3-2 나눗셈', label: '몇십·두 자리 ÷ 한 자리 (내림 없음)', shortLabel: '두÷한(무)', supportsVert: true, theme: THEME_G3_MD },
+    // 3-2 나눗셈 (7종)
+    { id: 'g3-div-tens', grade: 3, category: '3-2 나눗셈', label: '몇십 ÷ 몇 (내림 없음)', shortLabel: '몇십÷몇', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-div-2d1d-nc', grade: 3, category: '3-2 나눗셈', label: '두 자리 ÷ 한 자리 (내림 없음)', shortLabel: '두÷한(무)', supportsVert: true, theme: THEME_G3_MD },
     { id: 'g3-div-2d1d', grade: 3, category: '3-2 나눗셈', label: '두 자리 ÷ 한 자리 (내림 있음, 나머지 없음)', shortLabel: '두÷한(내림)', supportsVert: true, theme: THEME_G3_MD },
     { id: 'g3-div-2d1d-rem', grade: 3, category: '3-2 나눗셈', label: '두 자리 ÷ 한 자리 (나머지 있음)', shortLabel: '두÷한(나머지)', supportsVert: true, theme: THEME_G3_MD },
-    { id: 'g3-div-3d1d', grade: 3, category: '3-2 나눗셈', label: '세 자리 ÷ 한 자리 (나머지 포함)', shortLabel: '세÷한', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-div-3d1d-nr', grade: 3, category: '3-2 나눗셈', label: '세 자리 ÷ 한 자리 (나머지 없음)', shortLabel: '세÷한(무)', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-div-3d1d', grade: 3, category: '3-2 나눗셈', label: '세 자리 ÷ 한 자리 (나머지 있음)', shortLabel: '세÷한(나머지)', supportsVert: true, theme: THEME_G3_MD },
+    { id: 'g3-div-check', grade: 3, category: '3-2 나눗셈', label: '나눗셈의 검산 (확인하기)', shortLabel: '나눗셈 검산', supportsVert: false, theme: THEME_G3_MD },
 
-    // 3-2 분수 (2종)
+    // 3-2 분수 (5종)
     { id: 'g3-frac-unit', grade: 3, category: '3-2 분수', label: '자연수의 단위분수 구하기', shortLabel: '수의 단위분수', supportsVert: false, theme: THEME_G3_FR },
+    { id: 'g3-frac-proper', grade: 3, category: '3-2 분수', label: '자연수의 진분수만큼 구하기', shortLabel: '수의 진분수', supportsVert: false, theme: THEME_G3_FR },
+    { id: 'g3-frac-m2i', grade: 3, category: '3-2 분수', label: '대분수 → 가분수 나타내기', shortLabel: '대분수→가분수', supportsVert: false, theme: THEME_G3_FR },
+    { id: 'g3-frac-i2m', grade: 3, category: '3-2 분수', label: '가분수 → 대분수 나타내기', shortLabel: '가분수→대분수', supportsVert: false, theme: THEME_G3_FR },
     { id: 'g3-frac-cmp', grade: 3, category: '3-2 분수', label: '가분수·대분수 크기 비교', shortLabel: '분수 크기비교', supportsVert: false, theme: THEME_G3_FR }
   ];
 
@@ -102,7 +117,8 @@
     'sub-2d-1d': 'g2-sub-2d1d-b',
     'sub-2d-2d': 'g2-sub-2d2d-b',
     'addsub-mix': 'g2-add-2d2d-c',
-    'three-num': 'g2-three-2d'
+    'three-num': 'g2-three-2d',
+    'g3-add-3d-c': 'g3-add-3d-c2'
   };
 
   function getTopic(id) {
@@ -898,24 +914,27 @@
       ]);
     }
 
-    /* ---------- 3-1 덧셈 · 뺄셈 (7종 · 네 자리 제외) ---------- */
-    if (id === 'g3-add-3d-nc') {
-      let a = 231, b = 452;
-      if (rng.chance(0.3)) {
-        // 몇백 / 몇백몇십 (올림 없음, 합 < 1000)
-        for (let t = 0; t < 60; t++) {
-          const isH = rng.chance(0.4);
-          const h1 = rng.int(1, 7), h2 = rng.int(1, 9 - h1);
-          const t1 = isH ? 0 : rng.int(1, 8), t2 = isH ? 0 : rng.int(0, 9 - t1);
-          const ca = h1 * 100 + t1 * 10, cb = h2 * 100 + t2 * 10;
-          if (ca + cb < 1000 && countAddCarries(ca, cb) === 0) { a = ca; b = cb; break; }
-        }
-      } else {
+    /* ---------- 3-1 덧셈 · 뺄셈 (11종 · 네 자리 제외) ---------- */
+    if (id === 'g3-add-3d-h0') {
+      let a = 230, b = 450;
+      for (let t = 0; t < 80; t++) {
+        const isH = rng.chance(0.4);
         const h1 = rng.int(1, 7), h2 = rng.int(1, 9 - h1);
-        const t1 = rng.int(0, 8), t2 = rng.int(0, 9 - t1);
-        const o1 = rng.int(1, 8), o2 = rng.int(0, 9 - o1);
-        a = h1 * 100 + t1 * 10 + o1; b = h2 * 100 + t2 * 10 + o2;
+        const t1 = isH ? 0 : rng.int(1, 8), t2 = isH ? 0 : rng.int(1, 9 - t1);
+        const ca = h1 * 100 + t1 * 10, cb = h2 * 100 + t2 * 10;
+        if (ca + cb < 1000 && countAddCarries(ca, cb) === 0) { a = ca; b = cb; break; }
       }
+      const hints = [
+        '백의 자리와 십의 자리를 각각 더해 보아요.',
+        a + ' + ' + b + ' = ' + (a + b) + '이에요!'
+      ];
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, hints);
+    }
+    if (id === 'g3-add-3d-nc') {
+      const h1 = rng.int(1, 7), h2 = rng.int(1, 9 - h1);
+      const t1 = rng.int(0, 8), t2 = rng.int(0, 9 - t1);
+      const o1 = rng.int(1, 8), o2 = rng.int(1, 9 - o1);
+      const a = h1 * 100 + t1 * 10 + o1, b = h2 * 100 + t2 * 10 + o2;
       const hints = [
         '일의 자리 → 십의 자리 → 백의 자리 순서대로 더해요.',
         a + ' + ' + b + ' = ' + (a + b) + '이에요!'
@@ -934,34 +953,50 @@
       ];
       return buildBinaryCalc('+', a, b, a + b, useVert, topic, hints);
     }
-    if (id === 'g3-add-3d-c') {
+    if (id === 'g3-add-3d-c2') {
       let a = 568, b = 375;
-      for (let t = 0; t < 180; t++) {
-        const ca = rng.int(155, 989), cb = rng.int(155, 989);
-        if (countAddCarries(ca, cb) >= 2) { a = ca; b = cb; break; }
+      for (let t = 0; t < 200; t++) {
+        const ca = rng.int(145, 899), cb = rng.int(145, 899);
+        if (countAddCarries(ca, cb) === 2) { a = ca; b = cb; break; }
       }
       const hints = [
-        '받아올림이 2번 이상 생겨요. 올림한 1을 꼭 더해요!',
+        '받아올림이 2번 생겨요. 올림한 1을 빠뜨리지 말고 더해요!',
         a + ' + ' + b + ' = ' + (a + b) + '이에요!'
       ];
       return buildBinaryCalc('+', a, b, a + b, useVert, topic, hints);
     }
-    if (id === 'g3-sub-3d-nc') {
-      let a = 786, b = 241;
-      if (rng.chance(0.3)) {
-        for (let t = 0; t < 60; t++) {
-          const isH = rng.chance(0.4);
-          const h1 = rng.int(3, 9), h2 = rng.int(1, h1 - 1);
-          const t1 = isH ? 0 : rng.int(1, 9), t2 = isH ? 0 : rng.int(0, t1);
-          const ca = h1 * 100 + t1 * 10, cb = h2 * 100 + t2 * 10;
-          if (ca > cb && countSubBorrows(ca, cb) === 0) { a = ca; b = cb; break; }
-        }
-      } else {
-        const h1 = rng.int(3, 9), h2 = rng.int(1, h1 - 1);
-        const t1 = rng.int(1, 9), t2 = rng.int(0, t1);
-        const o1 = rng.int(2, 9), o2 = rng.int(0, o1);
-        a = h1 * 100 + t1 * 10 + o1; b = h2 * 100 + t2 * 10 + o2;
+    if (id === 'g3-add-3d-c3') {
+      let a = 678, b = 589;
+      for (let t = 0; t < 240; t++) {
+        const ca = rng.int(255, 989), cb = rng.int(255, 989);
+        if (countAddCarries(ca, cb) === 3) { a = ca; b = cb; break; }
       }
+      const hints = [
+        '일·십·백의 자리에서 모두 받아올림이 생겨 1000이 넘어요!',
+        a + ' + ' + b + ' = ' + (a + b) + '이에요!'
+      ];
+      return buildBinaryCalc('+', a, b, a + b, useVert, topic, hints);
+    }
+    if (id === 'g3-sub-3d-h0') {
+      let a = 780, b = 240;
+      for (let t = 0; t < 80; t++) {
+        const isH = rng.chance(0.4);
+        const h1 = rng.int(3, 9), h2 = rng.int(1, h1 - 1);
+        const t1 = isH ? 0 : rng.int(2, 9), t2 = isH ? 0 : rng.int(1, t1);
+        const ca = h1 * 100 + t1 * 10, cb = h2 * 100 + t2 * 10;
+        if (ca > cb && countSubBorrows(ca, cb) === 0) { a = ca; b = cb; break; }
+      }
+      const hints = [
+        '백의 자리와 십의 자리에서 각각 빼 보아요.',
+        a + ' − ' + b + ' = ' + (a - b) + '이에요!'
+      ];
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, hints);
+    }
+    if (id === 'g3-sub-3d-nc') {
+      const h1 = rng.int(3, 9), h2 = rng.int(1, h1 - 1);
+      const t1 = rng.int(1, 9), t2 = rng.int(0, t1);
+      const o1 = rng.int(2, 9), o2 = rng.int(1, o1);
+      const a = h1 * 100 + t1 * 10 + o1, b = h2 * 100 + t2 * 10 + o2;
       const hints = [
         '일의 자리 → 십의 자리 → 백의 자리 순서대로 빼요.',
         a + ' − ' + b + ' = ' + (a - b) + '이에요!'
@@ -992,6 +1027,28 @@
       ];
       return buildBinaryCalc('−', a, b, a - b, useVert, topic, hints);
     }
+    if (id === 'g3-addsub-3d') {
+      if (rng.chance(0.5)) {
+        let a = 468, b = 357;
+        for (let t = 0; t < 160; t++) {
+          const ca = rng.int(125, 899), cb = rng.int(125, 899);
+          if (countAddCarries(ca, cb) >= 1) { a = ca; b = cb; break; }
+        }
+        return buildBinaryCalc('+', a, b, a + b, useVert, topic, [
+          '덧셈 기호(+)를 확인하고 각 자리의 받아올림을 챙겨요.',
+          a + ' + ' + b + ' = ' + (a + b) + '이에요!'
+        ]);
+      }
+      let a = 732, b = 458;
+      for (let t = 0; t < 160; t++) {
+        const ca = rng.int(250, 995), cb = rng.int(111, ca - 25);
+        if (countSubBorrows(ca, cb) >= 1) { a = ca; b = cb; break; }
+      }
+      return buildBinaryCalc('−', a, b, a - b, useVert, topic, [
+        '뺄셈 기호(−)를 확인하고 받아내림을 꼼꼼히 계산해요.',
+        a + ' − ' + b + ' = ' + (a - b) + '이에요!'
+      ]);
+    }
     if (id === 'g3-three-3d') {
       const mode = rng.pick(['pm', 'mp', 'pp', 'mm']);
       if (mode === 'pm') {
@@ -1012,13 +1069,73 @@
       }
     }
 
-    /* ---------- 3-1 나눗셈 · 곱셈 (5종) ---------- */
+    /* ---------- 3-1 나눗셈 · 곱셈 (9종) ---------- */
     if (id === 'g3-div-basic') {
       const b = rng.int(2, 9), q = rng.int(2, 9), a = b * q;
       return buildBinaryCalc('÷', a, b, q, false, topic, [
         b + '단 곱셈구구에서 ' + b + ' × □ = ' + a + '이 되는 수를 찾아요!',
         b + ' × ' + q + ' = ' + a + '이므로 몫은 ' + q + '이에요!'
       ]);
+    }
+    if (id === 'g3-div-rel') {
+      let f1 = rng.int(2, 9), f2 = rng.int(2, 9);
+      if (f1 === f2) f2 = f1 < 9 ? f1 + 1 : f1 - 1;
+      const prod = f1 * f2;
+      const mulToDiv = rng.chance(0.5);
+      if (mulToDiv) {
+        const askDivisor = rng.chance(0.5);
+        const ans = askDivisor ? f1 : f2;
+        const shown = askDivisor ? f2 : f1;
+        return {
+          fp: 'dr_' + topic.id + '_m2d_' + f1 + '_' + f2 + '_' + (askDivisor ? '1' : '2'),
+          unitId: '',
+          gradeLabel: topic.grade + '학년 연산 · ' + topic.shortLabel,
+          drillTopicId: topic.id,
+          level: 1,
+          isPureDrill: true,
+          drillStyle: 'horiz',
+          drillHTML:
+            '<span class="drill-n" style="font-size:.82em;color:#64748B;">' + f1 + '×' + f2 + '=' + prod + ' → </span>' +
+            '<span class="drill-n">' + prod + '</span><span class="drill-op">÷</span><span class="drill-n">' + shown + '</span><span class="drill-op">=</span>',
+          prompt: '곱셈식을 보고 나눗셈의 몫을 구해 보세요.',
+          speechText: f1 + ' 곱하기 ' + f2 + '는 ' + prod + '입니다. ' + prod + ' 나누기 ' + shown + '은 얼마인가요?',
+          visual: { type: 'formula-card', html: '<div style="font-size:.85em;color:#64748B;margin-bottom:4px;">' + f1 + ' × ' + f2 + ' = ' + prod + '</div><b>' + prod + ' ÷ ' + shown + ' =</b> <span class="inline-blank sm"></span>' },
+          inputType: 'keypad',
+          answer: String(ans),
+          answerDisplay: String(ans),
+          hints: [
+            f1 + ' × ' + f2 + ' = ' + prod + '을 나눗셈으로 바꾸어 보아요.',
+            prod + ' ÷ ' + shown + ' = ' + ans + '이에요!'
+          ],
+          explanation: f1 + ' × ' + f2 + ' = ' + prod + '이므로 ' + prod + ' ÷ ' + shown + ' = ' + ans + '입니다.'
+        };
+      }
+      const askFirst = rng.chance(0.5);
+      const ans = askFirst ? f1 : f2;
+      const shown = askFirst ? f2 : f1;
+      return {
+        fp: 'dr_' + topic.id + '_d2m_' + f1 + '_' + f2 + '_' + (askFirst ? '1' : '2'),
+        unitId: '',
+        gradeLabel: topic.grade + '학년 연산 · ' + topic.shortLabel,
+        drillTopicId: topic.id,
+        level: 1,
+        isPureDrill: true,
+        drillStyle: 'horiz',
+        drillHTML:
+          '<span class="drill-n" style="font-size:.82em;color:#64748B;">' + prod + '÷' + f1 + '=' + f2 + ' → </span>' +
+          '<span class="drill-n">' + shown + '</span><span class="drill-op">×</span><span class="drill-blank is-box"></span><span class="drill-op">=</span><span class="drill-n">' + prod + '</span>',
+        prompt: '나눗셈식을 보고 □ 안에 알맞은 수를 구해 보세요.',
+        speechText: prod + ' 나누기 ' + f1 + '은 ' + f2 + '입니다. ' + shown + ' 곱하기 네모는 ' + prod + '일 때 네모는 얼마인가요?',
+        visual: { type: 'formula-card', html: '<div style="font-size:.85em;color:#64748B;margin-bottom:4px;">' + prod + ' ÷ ' + f1 + ' = ' + f2 + '</div><b>' + shown + ' ×</b> <span class="inline-blank sm"></span> <b>= ' + prod + '</b>' },
+        inputType: 'keypad',
+        answer: String(ans),
+        answerDisplay: String(ans),
+        hints: [
+          '나눗셈식 ' + prod + ' ÷ ' + f1 + ' = ' + f2 + '는 곱셈식 ' + f1 + ' × ' + f2 + ' = ' + prod + '과 연결되어 있어요.',
+          shown + ' × ' + ans + ' = ' + prod + '이므로 □ = ' + ans + '이에요!'
+        ],
+        explanation: prod + ' ÷ ' + f1 + ' = ' + f2 + '이므로 ' + shown + ' × ' + ans + ' = ' + prod + '입니다.'
+      };
     }
     if (id === 'g3-div-box') {
       const b = rng.int(2, 9), q = rng.int(1, 9), a = b * q;
@@ -1049,10 +1166,13 @@
       ];
       return buildBinaryCalc('×', a, b, a * b, useVert, topic, hints);
     }
-    if (id === 'g3-mul-2d1d-c') {
-      const sub = rng.pick(['tens', 'ones', 'both']);
-      let a = 36, b = 4;
-      for (let tryN = 0; tryN < 160; tryN++) {
+    if (id === 'g3-mul-2d1d-c10' || id === 'g3-mul-2d1d-c1' || id === 'g3-mul-2d1d-c12' || id === 'g3-mul-2d1d-c') {
+      const sub = id === 'g3-mul-2d1d-c10' ? 'tens'
+        : (id === 'g3-mul-2d1d-c1' ? 'ones'
+          : (id === 'g3-mul-2d1d-c12' ? 'both' : rng.pick(['tens', 'ones', 'both'])));
+      let a = sub === 'tens' ? 42 : (sub === 'ones' ? 16 : 36);
+      let b = sub === 'tens' ? 3 : 4;
+      for (let tryN = 0; tryN < 200; tryN++) {
         const cb = rng.int(2, 9);
         const ct = rng.int(1, 9);
         const co = rng.int(1, 9);
@@ -1072,7 +1192,7 @@
       return buildBinaryCalc('×', a, b, a * b, useVert, topic, hints);
     }
 
-    /* ---------- 3-2 곱셈 (4종) ---------- */
+    /* ---------- 3-2 곱셈 (5종) ---------- */
     if (id === 'g3-mul-3d1d-nc') {
       let a = 213, b = 3;
       for (let tryN = 0; tryN < 120; tryN++) {
@@ -1101,15 +1221,19 @@
       ];
       return buildBinaryCalc('×', a, b, a * b, useVert, topic, hints);
     }
+    if (id === 'g3-mul-tens-tens') {
+      const a1 = rng.int(1, 9), b1 = rng.int(1, 9);
+      const a = a1 * 10, b = b1 * 10;
+      const hints = [
+        a1 + ' × ' + b1 + ' = ' + (a1 * b1) + '에 0을 두 개 붙여요.',
+        a + ' × ' + b + ' = ' + (a * b) + '이에요!'
+      ];
+      return buildBinaryCalc('×', a, b, a * b, useVert, topic, hints);
+    }
     if (id === 'g3-mul-2d-tens') {
-      let a = 30, b = 70;
-      if (rng.chance(0.45)) {
-        a = rng.int(1, 9) * 10;
-        b = rng.int(1, 9) * 10;
-      } else {
-        a = rng.int(11, 99);
-        b = rng.int(1, 9) * 10;
-      }
+      let a = rng.int(11, 99);
+      if (a % 10 === 0) a += rng.int(1, 9);
+      const b = rng.int(1, 9) * 10;
       const hints = [
         a + ' × ' + Math.floor(b / 10) + ' = ' + (a * Math.floor(b / 10)) + '에 0을 하나 붙여요.',
         a + ' × ' + b + ' = ' + (a * b) + '이에요!'
@@ -1128,21 +1252,26 @@
       return useVert ? buildBinaryStepCalc('×', a, b, a * b, topic, hints) : buildBinaryCalc('×', a, b, a * b, false, topic, hints);
     }
 
-    /* ---------- 3-2 나눗셈 (4종) ---------- */
+    /* ---------- 3-2 나눗셈 (7종) ---------- */
+    if (id === 'g3-div-tens') {
+      const b = rng.int(2, 4);
+      const qt = rng.int(1, Math.floor(9 / b));
+      const a = b * qt * 10;
+      const q = Math.floor(a / b);
+      const hints = [
+        Math.floor(a / 10) + ' ÷ ' + b + ' = ' + qt + '에 0을 하나 붙여요.',
+        a + ' ÷ ' + b + ' = ' + q + '이에요!'
+      ];
+      return useVert ? buildLongDivCalc(a, b, topic, false, hints) : buildBinaryCalc('÷', a, b, q, false, topic, hints);
+    }
     if (id === 'g3-div-2d1d-nc') {
       let a = 84, b = 4;
-      if (rng.chance(0.35)) {
-        b = rng.int(2, 4);
-        const qt = rng.int(1, Math.floor(9 / b));
-        a = b * qt * 10;
-      } else {
-        for (let tryN = 0; tryN < 120; tryN++) {
-          const cb = rng.int(2, 4);
-          const qt = rng.int(1, Math.floor(9 / cb));
-          const qo = rng.int(1, Math.floor(9 / cb));
-          const ca = (qt * 10 + qo) * cb;
-          if (ca >= 22 && ca <= 99) { a = ca; b = cb; break; }
-        }
+      for (let tryN = 0; tryN < 120; tryN++) {
+        const cb = rng.int(2, 4);
+        const qt = rng.int(1, Math.floor(9 / cb));
+        const qo = rng.int(1, Math.floor(9 / cb));
+        const ca = (qt * 10 + qo) * cb;
+        if (ca >= 22 && ca <= 99) { a = ca; b = cb; break; }
       }
       const q = Math.floor(a / b);
       const hints = [
@@ -1169,9 +1298,13 @@
     }
     if (id === 'g3-div-2d1d-rem') {
       let a = 44, b = 3;
-      for (let tryN = 0; tryN < 160; tryN++) {
+      const twoDigitQ = rng.chance(0.55);
+      for (let tryN = 0; tryN < 180; tryN++) {
         const cb = rng.int(2, 9);
-        const ca = rng.int(Math.max(11, cb * 10), 99);
+        const minA = twoDigitQ ? Math.max(11, cb * 10) : Math.max(11, cb * 2);
+        const maxA = twoDigitQ ? 99 : Math.min(99, cb * 10 - 1);
+        if (minA >= maxA) continue;
+        const ca = rng.int(minA, maxA);
         if (ca % cb !== 0) { a = ca; b = cb; break; }
       }
       const q = Math.floor(a / b), r = a % b;
@@ -1181,13 +1314,29 @@
       ];
       return useVert ? buildLongDivCalc(a, b, topic, true, hints) : buildDivRemCalc(a, b, topic, hints);
     }
+    if (id === 'g3-div-3d1d-nr') {
+      let a = 432, b = 4;
+      for (let tryN = 0; tryN < 180; tryN++) {
+        const cb = rng.int(2, 9);
+        const minQ = Math.ceil(100 / cb);
+        const maxQ = Math.floor(999 / cb);
+        const cq = rng.int(minQ, maxQ);
+        const ca = cb * cq;
+        if (ca >= 100 && ca <= 999) { a = ca; b = cb; break; }
+      }
+      const q = Math.floor(a / b);
+      const hints = [
+        '백의 자리에서 못 나누면 십의 자리까지 묶어서 나누어 보세요!',
+        b + ' × ' + q + ' = ' + a + '이므로 몫은 ' + q + '이에요!'
+      ];
+      return useVert ? buildLongDivCalc(a, b, topic, false, hints) : buildBinaryCalc('÷', a, b, q, false, topic, hints);
+    }
     if (id === 'g3-div-3d1d') {
-      const requireRem = rng.chance(0.8);
       let a = 505, b = 4;
-      for (let tryN = 0; tryN < 160; tryN++) {
+      for (let tryN = 0; tryN < 180; tryN++) {
         const cb = rng.int(2, 9);
         const ca = rng.int(100, 999);
-        if (!requireRem || ca % cb !== 0) { a = ca; b = cb; break; }
+        if (ca % cb !== 0) { a = ca; b = cb; break; }
       }
       const q = Math.floor(a / b), r = a % b;
       const hints = [
@@ -1196,8 +1345,57 @@
       ];
       return useVert ? buildLongDivCalc(a, b, topic, true, hints) : buildDivRemCalc(a, b, topic, hints);
     }
+    if (id === 'g3-div-check') {
+      let a = 47, b = 5;
+      for (let tryN = 0; tryN < 160; tryN++) {
+        const cb = rng.int(2, 9);
+        const ca = rng.int(Math.max(13, cb * 2), 99);
+        if (ca % cb !== 0) { a = ca; b = cb; break; }
+      }
+      const q = Math.floor(a / b), r = a % b;
+      const hidePart = rng.pick(['rem', 'quot', 'div']);
+      let eqPrint, eqVis, ans, speechEq;
+      if (hidePart === 'rem') {
+        ans = r;
+        eqPrint = '<span class="drill-n">' + b + '</span><span class="drill-op">×</span><span class="drill-n">' + q + '</span><span class="drill-op">+</span><span class="drill-blank is-box"></span><span class="drill-op">=</span><span class="drill-n">' + a + '</span>';
+        eqVis = '<b>' + b + ' × ' + q + ' +</b> <span class="inline-blank sm"></span> <b>= ' + a + '</b>';
+        speechEq = b + ' 곱하기 ' + q + ' 더하기 네모는 ' + a;
+      } else if (hidePart === 'quot') {
+        ans = q;
+        eqPrint = '<span class="drill-n">' + b + '</span><span class="drill-op">×</span><span class="drill-blank is-box"></span><span class="drill-op">+</span><span class="drill-n">' + r + '</span><span class="drill-op">=</span><span class="drill-n">' + a + '</span>';
+        eqVis = '<b>' + b + ' ×</b> <span class="inline-blank sm"></span> <b>+ ' + r + ' = ' + a + '</b>';
+        speechEq = b + ' 곱하기 네모 더하기 ' + r + '는 ' + a;
+      } else {
+        ans = a;
+        eqPrint = '<span class="drill-n">' + b + '</span><span class="drill-op">×</span><span class="drill-n">' + q + '</span><span class="drill-op">+</span><span class="drill-n">' + r + '</span><span class="drill-op">=</span>';
+        eqVis = '<b>' + b + ' × ' + q + ' + ' + r + ' =</b> <span class="inline-blank sm"></span>';
+        speechEq = b + ' 곱하기 ' + q + ' 더하기 ' + r + '는 얼마인가요';
+      }
+      return {
+        fp: 'dr_' + topic.id + '_' + a + '_' + b + '_' + hidePart,
+        unitId: '',
+        gradeLabel: topic.grade + '학년 연산 · ' + topic.shortLabel,
+        drillTopicId: topic.id,
+        level: 2,
+        isPureDrill: true,
+        drillStyle: 'horiz',
+        drillHTML:
+          '<span class="drill-n" style="font-size:.82em;color:#64748B;">' + a + '÷' + b + '=' + q + '…' + r + ' → </span>' + eqPrint,
+        prompt: '나눗셈이 맞는지 확인하는 식의 □ 안에 알맞은 수를 구해 보세요.',
+        speechText: a + ' 나누기 ' + b + '는 몫 ' + q + ', 나머지 ' + r + '입니다. 확인하는 식 ' + speechEq + '에서 빈칸은 얼마인가요?',
+        visual: { type: 'formula-card', html: '<div style="font-size:.85em;color:#64748B;margin-bottom:4px;">' + a + ' ÷ ' + b + ' = ' + q + ' … ' + r + '</div>' + eqVis },
+        inputType: 'keypad',
+        answer: String(ans),
+        answerDisplay: String(ans),
+        hints: [
+          '나눗셈 검산: (나누는 수) × (몫) + (나머지) = (나누어지는 수)',
+          b + ' × ' + q + ' + ' + r + ' = ' + a + '이므로 답은 ' + ans + '이에요!'
+        ],
+        explanation: b + ' × ' + q + ' + ' + r + ' = ' + a + '이므로 빈칸에 알맞은 수는 ' + ans + '입니다.'
+      };
+    }
 
-    /* ---------- 3-2 분수 (2종) ---------- */
+    /* ---------- 3-2 분수 (5종) ---------- */
     if (id === 'g3-frac-unit') {
       const den = rng.int(2, 9);
       const unitVal = rng.int(2, 12);
@@ -1225,6 +1423,99 @@
           total + ' ÷ ' + den + ' = ' + unitVal + '이에요!'
         ],
         explanation: total + '의 1/' + den + '은 ' + total + ' ÷ ' + den + ' = ' + unitVal + '입니다.'
+      };
+    }
+    if (id === 'g3-frac-proper') {
+      const den = rng.int(3, 9);
+      const num = rng.int(2, den - 1);
+      const unitVal = rng.int(2, 9);
+      const total = den * unitVal;
+      const ans = unitVal * num;
+      const fHTML = renderFracHTML({ n: num, d: den });
+      return {
+        fp: 'dr_' + topic.id + '_' + total + '_' + num + '_' + den,
+        unitId: '',
+        gradeLabel: topic.grade + '학년 연산 · ' + topic.shortLabel,
+        drillTopicId: topic.id,
+        level: 2,
+        isPureDrill: true,
+        drillStyle: 'horiz',
+        drillHTML:
+          '<span class="drill-n">' + total + '</span><span class="drill-op">의</span>' +
+          fHTML + '<span class="drill-op">=</span>',
+        prompt: '자연수의 분수만큼 구해 보세요.',
+        speechText: total + '의 ' + den + '분의 ' + num + '은 얼마인가요?',
+        visual: { type: 'formula-card', html: '<b>' + total + '의</b> ' + fHTML + ' <b>=</b> <span class="inline-blank"></span>' },
+        inputType: 'keypad',
+        answer: String(ans),
+        answerDisplay: String(ans),
+        hints: [
+          '먼저 1묶음(' + total + ' ÷ ' + den + ' = ' + unitVal + ')을 구한 뒤 ' + num + '묶음을 구해요.',
+          unitVal + ' × ' + num + ' = ' + ans + '이에요!'
+        ],
+        explanation: total + '을 ' + den + '묶음으로 나눈 1묶음은 ' + unitVal + '이므로 ' + num + '묶음은 ' + unitVal + ' × ' + num + ' = ' + ans + '입니다.'
+      };
+    }
+    if (id === 'g3-frac-m2i') {
+      const den = rng.int(2, 9);
+      const w = rng.int(1, 5);
+      const n = rng.int(1, den - 1);
+      const impN = w * den + n;
+      const fHTML = renderFracHTML({ w: w, n: n, d: den });
+      return {
+        fp: 'dr_' + topic.id + '_' + w + '_' + n + '_' + den,
+        unitId: '',
+        gradeLabel: topic.grade + '학년 연산 · ' + topic.shortLabel,
+        drillTopicId: topic.id,
+        level: 2,
+        isPureDrill: true,
+        drillStyle: 'horiz',
+        drillHTML:
+          fHTML + '<span class="drill-op">=</span>' +
+          '<span class="p-frac-blank"><span class="p-frac-stack"><span class="p-frac-box"></span><span class="p-frac-bar"></span><span class="p-frac-box"></span></span></span>',
+        prompt: '대분수를 가분수로 나타내어 보세요.',
+        speechText: w + '와 ' + den + '분의 ' + n + '을 가분수로 나타내면 얼마인가요?',
+        visual: { type: 'formula-card', html: fHTML + ' <b>=</b> <span class="inline-blank sm">?</span>' },
+        inputType: 'fraction',
+        allowEquivalent: false,
+        answer: impN + '/' + den,
+        answerDisplay: impN + '/' + den,
+        hints: [
+          '자연수 ' + w + '은 ' + den + '분의 ' + (w * den) + '과 같아요.',
+          '분자는 ' + w + ' × ' + den + ' + ' + n + ' = ' + impN + '이므로 ' + impN + '/' + den + '이에요!'
+        ],
+        explanation: '자연수 ' + w + '을 ' + (w * den) + '/' + den + '으로 바꾸어 더하면 ' + impN + '/' + den + '입니다.'
+      };
+    }
+    if (id === 'g3-frac-i2m') {
+      const den = rng.int(2, 9);
+      const w = rng.int(1, 5);
+      const n = rng.int(1, den - 1);
+      const impN = w * den + n;
+      const fHTML = renderFracHTML({ n: impN, d: den });
+      return {
+        fp: 'dr_' + topic.id + '_' + impN + '_' + den,
+        unitId: '',
+        gradeLabel: topic.grade + '학년 연산 · ' + topic.shortLabel,
+        drillTopicId: topic.id,
+        level: 2,
+        isPureDrill: true,
+        drillStyle: 'horiz',
+        drillHTML:
+          fHTML + '<span class="drill-op">=</span>' +
+          '<span class="p-frac-blank"><span class="p-ans-box xs"></span><span class="p-frac-stack"><span class="p-frac-box"></span><span class="p-frac-bar"></span><span class="p-frac-box"></span></span></span>',
+        prompt: '가분수를 대분수로 나타내어 보세요.',
+        speechText: den + '분의 ' + impN + '을 대분수로 나타내면 얼마인가요?',
+        visual: { type: 'formula-card', html: fHTML + ' <b>=</b> <span class="inline-blank sm">?</span>' },
+        inputType: 'fraction',
+        allowEquivalent: false,
+        answer: w + ' ' + n + '/' + den,
+        answerDisplay: w + '과 ' + n + '/' + den,
+        hints: [
+          impN + ' ÷ ' + den + '의 몫이 자연수 부분, 나머지가 분자가 돼요.',
+          impN + ' ÷ ' + den + ' = ' + w + ' … ' + n + '이므로 ' + w + '과 ' + n + '/' + den + '이에요!'
+        ],
+        explanation: impN + ' ÷ ' + den + ' = ' + w + ' … ' + n + '이므로 대분수로 나타내면 ' + w + '과 ' + n + '/' + den + '입니다.'
       };
     }
 

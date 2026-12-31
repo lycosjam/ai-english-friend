@@ -137,6 +137,7 @@
         recipeId: firstRc.id,
         openPanel: '',
         calcMode: 'pure',
+        calcGrade: g,
         calcCount: Number(firstRc.calc || 0),
         calcStyle: firstRc.calcStyle || 'mix',
         calcTopicIds: calcTopics.length ? [calcTopics[0].id] : [],
@@ -165,6 +166,7 @@
     }
 
     const d = store[g];
+    d.calcGrade = Math.max(1, Math.min(3, Number(d.calcGrade || g)));
     if (!d.unitGrade) d.unitGrade = g;
     if (!d.unitSemester || !String(d.unitSemester).startsWith(d.unitGrade + '-')) {
       d.unitSemester = d.unitGrade + '-1';
@@ -281,14 +283,26 @@
 
     if (!isPrinciple && effCalc > 0 && effUnit === 0 && effWrong === 0) {
       let calcLabel = grade + '학년 연산';
+      let gradeTag = grade + '학년 연산';
       if (MathBank.drillBank && draft.calcTopicIds && draft.calcTopicIds.length) {
-        const t0 = MathBank.drillBank.getTopic(draft.calcTopicIds[0]);
-        if (t0) {
-          const base = t0.shortLabel || t0.label;
-          calcLabel = draft.calcTopicIds.length > 1 ? (base + ' 외 ' + (draft.calcTopicIds.length - 1)) : base;
+        const gSet = {};
+        const validTopics = [];
+        draft.calcTopicIds.forEach(function (tid) {
+          const t = MathBank.drillBank.getTopic(tid);
+          if (t && t.id === tid) {
+            validTopics.push(t);
+            if (t.grade) gSet[t.grade] = true;
+          }
+        });
+        const gKeys = Object.keys(gSet).sort();
+        if (gKeys.length === 1) gradeTag = gKeys[0] + '학년 연산';
+        else if (gKeys.length > 1) gradeTag = '혼합 연산';
+        if (validTopics.length) {
+          const base = validTopics[0].shortLabel || validTopics[0].label;
+          calcLabel = validTopics.length > 1 ? (base + ' 외 ' + (validTopics.length - 1)) : base;
         }
       }
-      return '[' + grade + '학년 연산] ' + calcLabel;
+      return '[' + gradeTag + '] ' + calcLabel;
     }
 
     if (effWrong > 0 && effCalc === 0 && effUnit === 0) {
@@ -555,13 +569,13 @@
       persistDrafts();
       return;
     }
-    const pureDraft = getDraft(Number(grade || targetGrade));
-    pureDraft.calcMode = 'pure';
-    if (topicId && pureDraft.calcTopicIds.indexOf(topicId) === -1) {
-      pureDraft.calcTopicIds.push(topicId);
+    d.calcMode = 'pure';
+    d.calcGrade = Math.max(1, Math.min(3, Number(grade || targetGrade)));
+    if (topicId && d.calcTopicIds.indexOf(topicId) === -1) {
+      d.calcTopicIds.push(topicId);
     }
-    if (pureDraft.calcCount < 6) pureDraft.calcCount = 8;
-    pureDraft.openPanel = 'calc';
+    if (d.calcCount < 6) d.calcCount = 8;
+    d.openPanel = 'calc';
     persistDrafts();
   }
 
@@ -629,7 +643,14 @@
       });
     }
 
-    const calcTopics = MathBank.drillBank ? MathBank.drillBank.getTopicsByGrade(grade) : [];
+    const calcGrade = Math.max(1, Math.min(3, Number(d.calcGrade || grade)));
+    const calcTopics = MathBank.drillBank ? MathBank.drillBank.getTopicsByGrade(calcGrade) : [];
+    const selectedCalcTopics = (MathBank.drillBank && MathBank.drillBank.getTopic)
+      ? d.calcTopicIds.map(function (tid) {
+          const t = MathBank.drillBank.getTopic(tid);
+          return (t && t.id === tid) ? t : null;
+        }).filter(Boolean)
+      : [];
     const calcByCat = {};
     const catOrder = [];
     calcTopics.forEach(function (t) {
@@ -760,6 +781,27 @@
               '<button type="button" class="mb-chip' + (d.showCalcStepBoxes ? ' is-selected' : '') + '" data-toggle-opt="showCalcStepBoxes">' + (d.showCalcStepBoxes ? '✓ ' : '') + 'PDF 계산 과정 빈칸 표시 (세로셈·나눗셈)</button>' +
               '</div>'
             : '') +
+          '<div class="sb-step-box">' +
+          '<div class="sb-step-cap"><span>선택된 연산 (' + selectedCalcTopics.length + '개 · 학년 무관 혼합 가능)</span>' +
+          (selectedCalcTopics.length
+            ? '<button type="button" class="mb-btn-surface mb-btn-sm" id="sb-calc-clear-all" style="min-height:24px;padding:0 8px;font-size:11px;">전체 해제</button>'
+            : '') +
+          '</div>' +
+          (selectedCalcTopics.length
+            ? '<div class="sb-chip-wrap">' +
+              selectedCalcTopics.map(function (t) {
+                return '<button type="button" class="mb-chip is-selected" data-calc-remove-topic="' + esc(t.id) + '" style="min-height:30px;padding:0 9px;font-size:11.5px;">' + t.grade + '학년 · ' + esc(t.shortLabel || t.label) + ' ✕</button>';
+              }).join('') +
+              '</div>'
+            : '<div style="font-size:12px;color:var(--ink-500);">아래에서 학년을 골라 연산 유형을 1개 이상 선택하세요.</div>') +
+          '</div>' +
+          '<div class="sb-step-box">' +
+          '<div class="sb-step-cap"><span>연산 학년 · 유형 선택</span><span>' + calcGrade + '학년 ' + calcTopics.length + '유형</span></div>' +
+          '<div class="mb-seg">' +
+          [1, 2, 3].map(function (g) {
+            return '<button type="button" class="mb-seg-btn' + (calcGrade === g ? ' is-active' : '') + '" data-calc-grade="' + g + '">' + g + '학년</button>';
+          }).join('') +
+          '</div>' +
           catOrder.map(function (cat) {
             return (
               '<div>' +
@@ -772,7 +814,8 @@
               '</div>' +
               '</div>'
             );
-          }).join('');
+          }).join('') +
+          '</div>';
       }
     }
 
@@ -1297,6 +1340,37 @@
       });
     });
 
+    container.querySelectorAll('[data-calc-grade]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const nextG = Math.max(1, Math.min(3, Number(btn.getAttribute('data-calc-grade'))));
+        if (nextG === d.calcGrade) return;
+        d.calcGrade = nextG;
+        persistDrafts();
+        ctx.rerender();
+      });
+    });
+
+    container.querySelectorAll('[data-calc-remove-topic]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const tid = btn.getAttribute('data-calc-remove-topic');
+        const idx = d.calcTopicIds.indexOf(tid);
+        if (idx >= 0) d.calcTopicIds.splice(idx, 1);
+        d.recipeId = 'custom';
+        persistDrafts();
+        ctx.rerender();
+      });
+    });
+
+    const clearCalcBtn = document.getElementById('sb-calc-clear-all');
+    if (clearCalcBtn) {
+      clearCalcBtn.addEventListener('click', function () {
+        d.calcTopicIds = [];
+        d.recipeId = 'custom';
+        persistDrafts();
+        ctx.rerender();
+      });
+    }
+
     container.querySelectorAll('[data-calc-topic]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const tid = btn.getAttribute('data-calc-topic');
@@ -1304,6 +1378,7 @@
         if (idx >= 0) d.calcTopicIds.splice(idx, 1);
         else d.calcTopicIds.push(tid);
         if (d.calcCount === 0 && d.calcTopicIds.length > 0) d.calcCount = 8;
+        d.recipeId = 'custom';
         persistDrafts();
         ctx.rerender();
       });
