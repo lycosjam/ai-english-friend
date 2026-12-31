@@ -1477,8 +1477,10 @@
           isPureDrill: true,
           drillStyle: 'horiz',
           drillHTML:
-            '<span class="drill-n" style="font-size:.82em;color:#64748B;">' + f1 + '×' + f2 + '=' + prod + ' → </span>' +
-            '<span class="drill-n">' + prod + '</span><span class="drill-op">÷</span><span class="drill-n">' + shown + '</span><span class="drill-op">=</span>',
+            '<div class="drill-rel-wrap">' +
+              '<div class="drill-rel-hint">' + f1 + ' × ' + f2 + ' = ' + prod + '</div>' +
+              '<div class="drill-rel-eq"><span class="drill-n">' + prod + '</span><span class="drill-op">÷</span><span class="drill-n">' + shown + '</span><span class="drill-op">=</span><span class="drill-blank is-box"></span></div>' +
+            '</div>',
           prompt: '곱셈식을 보고 나눗셈의 몫을 구해 보세요.',
           speechText: f1 + ' 곱하기 ' + f2 + '는 ' + prod + '입니다. ' + prod + ' 나누기 ' + shown + '은 얼마인가요?',
           visual: { type: 'formula-card', html: '<div style="font-size:.85em;color:#64748B;margin-bottom:4px;">' + f1 + ' × ' + f2 + ' = ' + prod + '</div><b>' + prod + ' ÷ ' + shown + ' =</b> <span class="inline-blank sm"></span>' },
@@ -1504,8 +1506,10 @@
         isPureDrill: true,
         drillStyle: 'horiz',
         drillHTML:
-          '<span class="drill-n" style="font-size:.82em;color:#64748B;">' + prod + '÷' + f1 + '=' + f2 + ' → </span>' +
-          '<span class="drill-n">' + shown + '</span><span class="drill-op">×</span><span class="drill-blank is-box"></span><span class="drill-op">=</span><span class="drill-n">' + prod + '</span>',
+          '<div class="drill-rel-wrap">' +
+            '<div class="drill-rel-hint">' + prod + ' ÷ ' + f1 + ' = ' + f2 + '</div>' +
+            '<div class="drill-rel-eq"><span class="drill-n">' + shown + '</span><span class="drill-op">×</span><span class="drill-blank is-box"></span><span class="drill-op">=</span><span class="drill-n">' + prod + '</span></div>' +
+          '</div>',
         prompt: '나눗셈식을 보고 □ 안에 알맞은 수를 구해 보세요.',
         speechText: prod + ' 나누기 ' + f1 + '은 ' + f2 + '입니다. ' + shown + ' 곱하기 네모는 ' + prod + '일 때 네모는 얼마인가요?',
         visual: { type: 'formula-card', html: '<div style="font-size:.85em;color:#64748B;margin-bottom:4px;">' + prod + ' ÷ ' + f1 + ' = ' + f2 + '</div><b>' + shown + ' ×</b> <span class="inline-blank sm"></span> <b>= ' + prod + '</b>' },
@@ -1749,7 +1753,7 @@
         speechEq = b + ' 곱하기 네모 더하기 ' + r + '는 ' + a;
       } else {
         ans = a;
-        eqPrint = '<span class="drill-n">' + b + '</span><span class="drill-op">×</span><span class="drill-n">' + q + '</span><span class="drill-op">+</span><span class="drill-n">' + r + '</span><span class="drill-op">=</span>';
+        eqPrint = '<span class="drill-n">' + b + '</span><span class="drill-op">×</span><span class="drill-n">' + q + '</span><span class="drill-op">+</span><span class="drill-n">' + r + '</span><span class="drill-op">=</span><span class="drill-blank is-box"></span>';
         eqVis = '<b>' + b + ' × ' + q + ' + ' + r + ' =</b> <span class="inline-blank sm"></span>';
         speechEq = b + ' 곱하기 ' + q + ' 더하기 ' + r + '는 얼마인가요';
       }
@@ -1762,7 +1766,10 @@
         isPureDrill: true,
         drillStyle: 'horiz',
         drillHTML:
-          '<span class="drill-n" style="font-size:.82em;color:#64748B;">' + a + '÷' + b + '=' + q + '…' + r + ' → </span>' + eqPrint,
+          '<div class="drill-rel-wrap">' +
+            '<div class="drill-rel-hint">' + a + ' ÷ ' + b + ' = ' + q + ' … ' + r + '</div>' +
+            '<div class="drill-rel-eq">' + eqPrint + '</div>' +
+          '</div>',
         prompt: '나눗셈이 맞는지 확인하는 식의 □ 안에 알맞은 수를 구해 보세요.',
         speechText: a + ' 나누기 ' + b + '는 몫 ' + q + ', 나머지 ' + r + '입니다. 확인하는 식 ' + speechEq + '에서 빈칸은 얼마인가요?',
         visual: { type: 'formula-card', html: '<div style="font-size:.85em;color:#64748B;margin-bottom:4px;">' + a + ' ÷ ' + b + ' = ' + q + ' … ' + r + '</div>' + eqVis },

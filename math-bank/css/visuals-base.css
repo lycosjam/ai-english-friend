@@ -204,6 +204,46 @@
   border-radius: 4px;
   background: #FAFBFD;
 }
+.drill-rel-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  width: 100%;
+}
+.drill-rel-hint {
+  display: inline-block;
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #475569;
+  font-size: 11pt;
+  font-weight: 700;
+  white-space: nowrap;
+  line-height: 1.3;
+}
+.drill-rel-eq {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  font-size: 14.5pt;
+  font-weight: 800;
+  white-space: nowrap;
+}
+.drill-rel-eq .drill-n,
+.drill-rel-eq .drill-op {
+  white-space: nowrap;
+}
+.pq-drill-inline .drill-rel-eq .drill-blank,
+.drill-rel-eq .drill-blank {
+  display: inline-block;
+  width: 11mm;
+  height: 7.5mm;
+  min-width: 34px;
+  flex-shrink: 0;
+}
 
 /* ---------- 3학년 세로셈 과정 빈칸 (.vis-vsteps) & 세로 나눗셈 (.vis-ldiv) ---------- */
 .vis-vsteps {
