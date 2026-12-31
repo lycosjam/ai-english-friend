@@ -32,6 +32,83 @@
     }
   }
 
+  function unmountTownUIIfOpen() {
+    if (WorldApp.townUI && typeof WorldApp.townUI.unmount === 'function') {
+      WorldApp.townUI.unmount();
+    }
+    const shell = document.getElementById('game-shell');
+    if (shell) {
+      shell.classList.remove('is-town');
+      shell.classList.remove('is-town-build');
+    }
+  }
+
+  function enterTown(opts) {
+    const c = ctx();
+    const forceTest = !!(opts && opts.forceTest);
+    if (!forceTest && WorldApp.townStore && typeof WorldApp.townStore.isUnlocked === 'function' && !WorldApp.townStore.isUnlocked()) {
+      c.showToast('🚧 공사 중이에요!');
+      return;
+    }
+    if (!c.engine || typeof c.engine.enterTown !== 'function') {
+      c.showToast('🏘️ 3D 직업 마을을 불러오는 중이에요!');
+      return;
+    }
+    c.closeLivePetCareIfOpen();
+    unmountPlaygroundUIIfOpen();
+    c.closeWeaponDrawer();
+    c.resetJoystick();
+    if (c.dungeonSession) {
+      if (c.dungeonSession.dungeonType !== 'desert') c.persistDungeonSession();
+      c.dungeonSession = null;
+    }
+
+    c.engine.setSuspended(false);
+    c.engine.setPaused(false);
+    c.engine.enterTown();
+
+    if (WorldApp.townUI && typeof WorldApp.townUI.mount === 'function') {
+      WorldApp.townUI.mount({
+        engine: c.engine,
+        onExit: exitTown,
+        onToast: c.showToast,
+        onCashChanged: c.syncHUD
+      });
+    }
+    c.syncHUD();
+    c.showToast(forceTest ? '🧪 테스트 모드로 3D 직업 마을에 입장했어요!' : '🏘️ 3D 직업 마을에 입장했어요!');
+  }
+
+  function exitTown() {
+    ctx().returnToHub();
+  }
+
+  function getTownEngineCallbacks() {
+    const c = ctx();
+    return {
+      onEnterTown: function () { enterTown({ forceTest: false }); },
+      onExitTown: exitTown,
+      onTownDraftChange: function (draft) {
+        if (WorldApp.townUI && typeof WorldApp.townUI.onDraftChange === 'function') {
+          WorldApp.townUI.onDraftChange(draft);
+        }
+      },
+      onTownBuildModeChange: function (isBuild) {
+        const shell = document.getElementById('game-shell');
+        if (shell) shell.classList.toggle('is-town-build', !!isBuild);
+        if (WorldApp.townUI && typeof WorldApp.townUI.onBuildModeChange === 'function') {
+          WorldApp.townUI.onBuildModeChange(!!isBuild);
+        }
+      },
+      onTownChanged: function () {
+        if (WorldApp.townUI && typeof WorldApp.townUI.refresh === 'function') {
+          WorldApp.townUI.refresh();
+        }
+        c.syncHUD();
+      }
+    };
+  }
+
   function enterPlayground() {
     const c = ctx();
     if (!c.engine || typeof c.engine.enterPlayground !== 'function') {
@@ -39,6 +116,7 @@
       return;
     }
     c.closeLivePetCareIfOpen();
+    unmountTownUIIfOpen();
     c.closeWeaponDrawer();
     c.resetJoystick();
     if (c.dungeonSession) {
@@ -104,6 +182,7 @@
     }
     c.closeLivePetCareIfOpen();
     unmountPlaygroundUIIfOpen();
+    unmountTownUIIfOpen();
     c.closeWeaponDrawer();
     c.resetJoystick();
     if (c.engine && c.engine.setSuspended) c.engine.setSuspended(true);
@@ -135,6 +214,7 @@
     const c = ctx();
     c.closeLivePetCareIfOpen();
     unmountPlaygroundUIIfOpen();
+    unmountTownUIIfOpen();
     c.closeWeaponDrawer();
     c.resetJoystick();
     c.dungeonSession = null;
@@ -190,9 +270,10 @@
         WorldApp.shop.openSettingsModal({
           onBeforeProfileSwitch: function () {
             unmountPlaygroundUIIfOpen();
+            unmountTownUIIfOpen();
             if (c.engine && c.engine.dismissSantaGiftBox) c.engine.dismissSantaGiftBox(false);
             if (c.dungeonSession) { c.persistDungeonSession(); c.dungeonSession = null; c.engine.returnToHub(); }
-            else if (c.engine && ((c.engine.isInArcade && c.engine.isInArcade()) || (c.engine.isInPokemonStadium && c.engine.isInPokemonStadium()) || (c.engine.isInPlayground && c.engine.isInPlayground()))) {
+            else if (c.engine && ((c.engine.isInArcade && c.engine.isInArcade()) || (c.engine.isInPokemonStadium && c.engine.isInPokemonStadium()) || (c.engine.isInPlayground && c.engine.isInPlayground()) || (c.engine.isInTown && c.engine.isInTown()))) {
               c.engine.returnToHub();
             }
           },
@@ -202,6 +283,8 @@
             c.engine.updateWeaponMiningPower(WorldApp.state.getWeaponMiningHits());
             if (c.engine && c.engine.refreshHubPets) c.engine.refreshHubPets();
             if (c.engine && c.engine.refreshPlaygroundFromStore) c.engine.refreshPlaygroundFromStore();
+            if (c.engine && c.engine.refreshTownLockState) c.engine.refreshTownLockState();
+            if (c.engine && c.engine.refreshTownFromStore) c.engine.refreshTownFromStore();
             if (c.engine && c.engine.refreshChristmasTheme) c.engine.refreshChristmasTheme({ clearBox: true });
             c.syncHUD();
             c.showToast('👦 ' + WorldApp.state.getProfileName() + ' 프로필 적용!');
@@ -210,11 +293,13 @@
           onStageChanged: function () { if (c.dungeonSession && c.dungeonSession.dungeonType === 'mountain') { c.dungeonSession = null; c.engine.returnToHub(); } c.syncHUD(); },
           onSnapshotRestored: function () {
             unmountPlaygroundUIIfOpen();
+            unmountTownUIIfOpen();
             if (c.dungeonSession) { c.dungeonSession = null; c.engine.returnToHub(); }
-            else if (c.engine && c.engine.isInPlayground && c.engine.isInPlayground()) c.engine.returnToHub();
+            else if (c.engine && ((c.engine.isInPlayground && c.engine.isInPlayground()) || (c.engine.isInTown && c.engine.isInTown()))) c.engine.returnToHub();
             c.syncAudioAndCameraFromState();
             c.engine.refreshHero(WorldApp.state.get().equipped, null);
             if (c.engine && c.engine.refreshHubPets) c.engine.refreshHubPets();
+            if (c.engine && c.engine.refreshTownLockState) c.engine.refreshTownLockState();
             if (c.engine && c.engine.refreshChristmasTheme) c.engine.refreshChristmasTheme({ clearBox: true });
             c.syncHUD();
             c.showToast('📂 저장된 백업을 복원했어요!');
@@ -236,6 +321,15 @@
           onTestPlayground: function () {
             if (c.engine) c.engine.setPaused(false);
             enterPlayground();
+          },
+          onTownLockChanged: function (unlocked) {
+            if (c.engine && c.engine.refreshTownLockState) c.engine.refreshTownLockState();
+            c.syncHUD();
+            c.showToast(unlocked ? '🔓 직업 마을이 아이에게 개방되었어요!' : '🔒 직업 마을을 잠금(공사 중) 상태로 전환했어요.');
+          },
+          onTestTown: function () {
+            if (c.engine) c.engine.setPaused(false);
+            enterTown({ forceTest: true });
           },
           onChristmasModeChanged: function (mode, active) {
             if (c.engine && c.engine.refreshChristmasTheme) {
@@ -272,6 +366,10 @@
 
   appMod.submodes = {
     unmountPlaygroundUIIfOpen: unmountPlaygroundUIIfOpen,
+    unmountTownUIIfOpen: unmountTownUIIfOpen,
+    enterTown: enterTown,
+    exitTown: exitTown,
+    getTownEngineCallbacks: getTownEngineCallbacks,
     enterPlayground: enterPlayground,
     exitPlayground: exitPlayground,
     openShop: openShop,

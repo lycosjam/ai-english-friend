@@ -6,6 +6,7 @@
  * ========================================================= */
 import * as THREE from '../../../vendor/three.module.js';
 import { buildPlaygroundGroup } from '../map-playground.js?v=20261230a';
+import { initBuildCamPan } from '../../town/build-cam-pan.js?v=20261231a';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -53,10 +54,12 @@ export function enterPlayground(engine) {
   engine._disposeDungeonData();
   engine._disposeStadiumData();
   engine._disposePlaygroundData();
+  if (engine._disposeTownData) engine._disposeTownData();
 
   engine.dismissSantaGiftBox(false);
   engine.mode = 'playground';
   engine.playgroundBuildMode = false;
+  engine._pgDraftMoveActive = true;
   engine.hubData.group.visible = false;
   if (engine.hubPets) engine.hubPets.setSceneMode('hidden');
 
@@ -199,25 +202,34 @@ export function setPlaygroundBuildMode(engine, flag) {
   const next = !!flag;
   if (next) {
     engine.exitHeroPlaygroundItem(true);
+    initBuildCamPan(engine);
   } else {
     engine.playgroundData.cancelDraft();
     engine._pgDragPointer = null;
     if (engine.cb.onPlaygroundDraftChange) engine.cb.onPlaygroundDraftChange(null);
   }
   engine.playgroundBuildMode = next;
+  engine._pgDraftMoveActive = true;
   engine.playgroundData.setGridVisible(next);
   if (engine.cb.onPlaygroundBuildModeChange) engine.cb.onPlaygroundBuildModeChange(next);
   engine._updateProximityUI();
   return next;
 }
 
+export function setPlaygroundDraftMoveActive(engine, active) {
+  engine._pgDraftMoveActive = !!active;
+  return engine._pgDraftMoveActive;
+}
+
 export function beginPlaygroundPlaceDraft(engine, itemId) {
   if (engine.mode !== 'playground' || !engine.playgroundData) return null;
   engine.exitHeroPlaygroundItem(true);
   if (!engine.playgroundBuildMode) {
+    initBuildCamPan(engine);
     engine.playgroundBuildMode = true;
     if (engine.cb.onPlaygroundBuildModeChange) engine.cb.onPlaygroundBuildModeChange(true);
   }
+  engine._pgDraftMoveActive = true;
   const draft = engine.playgroundData.beginPlaceDraft(itemId, engine.camera, engine.playerPivot.position);
   if (engine.cb.onPlaygroundDraftChange) engine.cb.onPlaygroundDraftChange(draft);
   engine._updateProximityUI();
@@ -228,9 +240,11 @@ export function beginPlaygroundMoveDraft(engine, uid) {
   if (engine.mode !== 'playground' || !engine.playgroundData) return null;
   engine.exitHeroPlaygroundItem(true);
   if (!engine.playgroundBuildMode) {
+    initBuildCamPan(engine);
     engine.playgroundBuildMode = true;
     if (engine.cb.onPlaygroundBuildModeChange) engine.cb.onPlaygroundBuildModeChange(true);
   }
+  engine._pgDraftMoveActive = true;
   const draft = engine.playgroundData.beginMoveDraft(uid);
   if (engine.cb.onPlaygroundDraftChange) engine.cb.onPlaygroundDraftChange(draft);
   engine._updateProximityUI();

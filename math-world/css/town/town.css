@@ -1,0 +1,304 @@
+/* =========================================================
+ * css/town/town.css · 3D 직업 마을 전용 HUD · 2탭 꾸미기 서랍 · 허브 진입 버튼
+ * ========================================================= */
+
+/* 마을 탐험 모드: 무기 교체 슬롯 숨김 (조이스틱 · 점프 · 상호작용 유지) */
+#game-shell.is-town #hud-controls .ctrl-center {
+  display: none !important;
+}
+
+/* 마을 꾸미기 모드: 하단 조이스틱/점프/배너 숨겨 서랍·편집 바 공간 확보 */
+#game-shell.is-town-build #hud-controls,
+#game-shell.is-town-build #bottom-prompt-zone {
+  display: none !important;
+}
+
+/* 허브 상단 [🏘️ 마을] 진입 버튼 (잠금/개방 시각 상태) */
+.town-hub-pill {
+  background: linear-gradient(135deg, #0284C7, #0369A1);
+  color: #FFFFFF;
+  border-color: #BAE6FD;
+}
+
+.town-hub-pill.is-locked {
+  background: linear-gradient(135deg, #475569, #334155);
+  color: #E2E8F0;
+  border-color: #94A3B8;
+}
+
+/* 오버레이 루트 */
+.town-ui-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 32;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.town-ui-layer.is-hidden {
+  display: none !important;
+}
+
+/* 1. 상단 직업 마을 전용 액션 바 (놀이터와 동일 위치/구조) */
+.town-top-bar {
+  margin-top: calc(var(--safe-top, 0px) + 88px);
+  padding: 0 calc(var(--safe-right, 0px) + 10px) 0 calc(var(--safe-left, 0px) + 10px);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.town-top-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 34px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(3, 105, 161, 0.90);
+  border: 2px solid #BAE6FD;
+  color: #F0F9FF;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 14px;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.24);
+  backdrop-filter: blur(5px);
+  white-space: nowrap;
+}
+
+.town-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  pointer-events: auto;
+}
+
+.town-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  padding: 0 14px;
+  border-radius: 999px;
+  border: 2px solid #FFFFFF;
+  color: #FFFFFF;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 14.5px;
+  cursor: pointer;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.28);
+  transition: transform 0.12s ease;
+}
+
+.town-pill-btn:active {
+  transform: scale(0.94);
+}
+
+.town-pill-btn.is-build {
+  background: linear-gradient(135deg, #10B981, #059669);
+  border-color: #FEF08A;
+}
+
+.town-pill-btn.is-done {
+  background: linear-gradient(135deg, #F59E0B, #EA580C);
+  border-color: #FEF08A;
+}
+
+/* 2. 하단 2탭 꾸미기 서랍 */
+.town-build-drawer {
+  pointer-events: auto;
+  margin-top: auto;
+  padding: 8px calc(var(--safe-right, 0px) + 10px) calc(var(--safe-bottom, 0px) + 10px) calc(var(--safe-left, 0px) + 10px);
+  background: rgba(255, 255, 255, 0.95);
+  border-top: 3px solid #38BDF8;
+  border-radius: 22px 22px 0 0;
+  box-shadow: 0 -8px 26px rgba(15, 23, 42, 0.26);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.town-drawer-cash {
+  flex-shrink: 0;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  border: 1.5px solid #F59E0B;
+  color: #92400E;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 13.5px;
+}
+
+.town-tab-bar {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  padding: 3px;
+  border-radius: 12px;
+  background: #E2E8F0;
+}
+
+.town-tab-btn {
+  min-height: 34px;
+  border: none;
+  border-radius: 9px;
+  background: transparent;
+  color: #475569;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 13.5px;
+  cursor: pointer;
+}
+
+.town-tab-btn.is-active {
+  background: #FFFFFF;
+  color: #0369A1;
+  box-shadow: 0 2px 6px rgba(15, 23, 42, 0.12);
+}
+
+.town-item-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 7px;
+  max-height: 36dvh;
+  overflow-y: auto;
+  padding: 1px 2px 2px;
+  -webkit-overflow-scrolling: touch;
+}
+
+.town-item-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  padding: 7px 5px 6px;
+  border-radius: 14px;
+  background: #F8FAFC;
+  border: 2px solid #CBD5E1;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.12s ease;
+}
+
+.town-item-card:active {
+  transform: scale(0.95);
+}
+
+.town-item-card.is-ready {
+  background: #ECFDF5;
+  border-color: #10B981;
+}
+
+.town-item-card.is-maxed {
+  background: #F0F9FF;
+  border-color: #7DD3FC;
+}
+
+.town-card-plus {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  border: 1px solid #F59E0B;
+  background: #FEF3C7;
+  color: #B45309;
+  font-size: 10px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.town-card-ico {
+  font-size: 24px;
+  line-height: 1.05;
+}
+
+.town-card-name {
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 13px;
+  color: #0F172A;
+  line-height: 1.15;
+  word-break: keep-all;
+}
+
+.town-card-size {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: #64748B;
+}
+
+.town-card-badge {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+}
+
+.town-card-badge.is-avail {
+  background: #DCFCE7;
+  color: #15803D;
+}
+
+.town-card-badge.is-placed {
+  background: #E0F2FE;
+  color: #0369A1;
+}
+
+.town-card-badge.is-lock {
+  background: #F1F5F9;
+  color: #64748B;
+}
+
+.town-card-cta {
+  margin-top: 2px;
+  width: 100%;
+  padding: 4px 3px;
+  border-radius: 8px;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 12px;
+  line-height: 1.15;
+}
+
+.town-card-cta.is-place {
+  background: #10B981;
+  color: #FFFFFF;
+}
+
+.town-card-cta.is-buy {
+  background: #F59E0B;
+  color: #FFFFFF;
+}
+
+.town-card-cta.is-done {
+  background: #0EA5E9;
+  color: #FFFFFF;
+}
+
+.town-card-cta.is-poor {
+  background: #E2E8F0;
+  color: #64748B;
+}
+
+@media (min-width: 680px) {
+  .town-item-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 375px) {
+  .town-top-badge {
+    font-size: 12.5px;
+    padding: 0 9px;
+  }
+  .town-pill-btn {
+    font-size: 13px;
+    padding: 0 10px;
+    min-height: 36px;
+  }
+}

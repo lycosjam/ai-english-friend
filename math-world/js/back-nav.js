@@ -127,9 +127,14 @@
       return true;
     }
 
-    // 2) 포켓몬 놀이터 내부 UI (포켓몬 선택 시트 -> 배치 취소 -> 꾸미기 종료)
+    // 2) 포켓몬 놀이터 / 3D 직업 마을 내부 UI (시트 -> 배치 취소 -> 꾸미기 종료)
     if (WorldApp.playgroundUI && typeof WorldApp.playgroundUI.isMounted === 'function' && WorldApp.playgroundUI.isMounted()) {
       if (typeof WorldApp.playgroundUI.handleBack === 'function' && WorldApp.playgroundUI.handleBack()) {
+        return true;
+      }
+    }
+    if (WorldApp.townUI && typeof WorldApp.townUI.isMounted === 'function' && WorldApp.townUI.isMounted()) {
+      if (typeof WorldApp.townUI.handleBack === 'function' && WorldApp.townUI.handleBack()) {
         return true;
       }
     }

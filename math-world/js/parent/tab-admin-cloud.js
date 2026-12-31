@@ -132,7 +132,12 @@
       : '🎁 미수령 (산타 터치 가능)';
     const claimColor = xSt.claimedToday ? '#15803D' : '#B45309';
 
+    const townAccHtml = (WorldApp.townParentSection && WorldApp.townParentSection.render)
+      ? WorldApp.townParentSection.render(ctx)
+      : '';
+
     return (
+      townAccHtml +
       '<details class="ps-acc" data-acc="cloud"' + (openAcc.cloud ? ' open' : '') + '>' +
       '<summary><span>☁️ 클라우드 수동 동기화</span>' + cloudBadgeHtml + '</summary>' +
       '<div class="ps-acc-body">' +
@@ -189,6 +194,10 @@
     const activeId = ctx.activeId;
     const profileName = ctx.profileName;
     const profiles = ctx.profiles;
+
+    if (WorldApp.townParentSection && WorldApp.townParentSection.bind) {
+      WorldApp.townParentSection.bind(ctx);
+    }
 
     const cloudLoginBtn = document.getElementById('btn-cloud-google-login');
     if (cloudLoginBtn) {

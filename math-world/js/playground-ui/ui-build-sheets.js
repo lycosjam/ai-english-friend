@@ -93,35 +93,52 @@ export function renderTopToolbar({ arenaActive, buildMode }) {
   );
 }
 
-export function renderDraftBar({ arenaActive, buildMode, currentDraft }) {
+export function renderDraftBar({ arenaActive, buildMode, currentDraft, draftMoveActive }) {
   if (arenaActive || !buildMode || !currentDraft) return '';
   const def = getPlaygroundItem(currentDraft.itemId);
   const name = def ? def.name : '기구';
   const ico = def ? def.icon : '🎡';
   const valid = !!currentDraft.valid;
   const isMove = currentDraft.mode === 'move';
+  const moveOn = draftMoveActive !== false;
   const statusCls = valid ? 'is-ok' : 'is-bad';
-  const statusTxt = valid ? '배치 가능 · 바닥 드래그로 이동' : ('🚫 ' + getDraftReasonText(currentDraft.reason));
+  const statusTxt = valid
+    ? (moveOn ? '드래그 이동' : '화면 팬 중')
+    : getDraftReasonText(currentDraft.reason);
 
   return (
-    '<div class="pg-draft-dock" role="region" aria-label="기구 배치 조절">' +
-    '<div class="pg-draft-head">' +
-    '<span class="pg-draft-title">' + ico + ' ' + esc(name) + ' (' + currentDraft.fw + '×' + currentDraft.fd + ')</span>' +
-    '<span class="pg-draft-status ' + statusCls + '">' + esc(statusTxt) + '</span>' +
+    '<div class="mw-slim-edit-bar pg-draft-dock" role="region" aria-label="기구 편집 바">' +
+    '<div class="mw-slim-meta">' +
+    '<span class="mw-slim-title">' + ico + ' ' + esc(name) + ' (' + currentDraft.fw + '×' + currentDraft.fd + ')</span>' +
+    '<span class="mw-slim-status ' + statusCls + '">' + esc(statusTxt) + '</span>' +
+    '<button type="button" class="mw-slim-cancel" data-pg-act="draft-cancel" aria-label="취소">✕</button>' +
     '</div>' +
-    '<div class="pg-draft-btns">' +
-    '<button type="button" class="pg-act-btn is-rot" data-pg-act="draft-rotate">🔄 회전</button>' +
-    (isMove ? '<button type="button" class="pg-act-btn is-store" data-pg-act="draft-store">📦 넣기</button>' : '') +
-    '<button type="button" class="pg-act-btn is-cancel" data-pg-act="draft-cancel">✕ 취소</button>' +
-    '<button type="button" class="pg-act-btn is-confirm" data-pg-act="draft-confirm"' + (valid ? '' : ' disabled') + '>✅ 완료</button>' +
+    '<div class="mw-slim-btns">' +
+    '<button type="button" class="mw-slim-btn is-move' + (moveOn ? ' is-active' : '') + '" data-pg-act="draft-move-toggle">↔ 이동</button>' +
+    '<button type="button" class="mw-slim-btn is-rot" data-pg-act="draft-rotate">↻ 회전</button>' +
+    (isMove
+      ? '<button type="button" class="mw-slim-btn is-store" data-pg-act="draft-store">📦 보관</button>'
+      : '<button type="button" class="mw-slim-btn is-cancel-btn" data-pg-act="draft-cancel">✕ 취소</button>') +
+    '<button type="button" class="mw-slim-btn is-confirm" data-pg-act="draft-confirm"' + (valid ? '' : ' disabled') + '>✓ 완료</button>' +
     '</div>' +
     '</div>'
   );
 }
 
-export function renderBuildDrawer({ arenaActive, buildMode, currentDraft }) {
+export function renderBuildDrawer({ arenaActive, buildMode, currentDraft, drawerCollapsed }) {
   if (arenaActive || !buildMode || currentDraft) return '';
   const cash = getCashNow();
+
+  if (drawerCollapsed) {
+    return (
+      '<div class="pg-build-drawer mw-drawer-collapsed" role="region" aria-label="놀이터 기구 서랍 접힘">' +
+      '<div class="mw-collapsed-bar">' +
+      '<button type="button" class="mw-drawer-handle is-collapsed" data-pg-act="toggle-drawer">▲ 아이템 열기</button>' +
+      '<span class="pg-drawer-cash">💰 ' + cash.toLocaleString() + 'C</span>' +
+      '</div>' +
+      '</div>'
+    );
+  }
 
   const cardsHtml = PLAYGROUND_CATALOG.map((item) => {
     const owned = getOwnedCount(item.id);
@@ -162,9 +179,12 @@ export function renderBuildDrawer({ arenaActive, buildMode, currentDraft }) {
 
   return (
     '<div class="pg-build-drawer" role="region" aria-label="놀이터 기구 서랍">' +
-    '<div class="pg-drawer-head">' +
-    '<span class="pg-drawer-tip">🛠️ 기구를 탭해 바로 배치 · 설치된 기구를 탭해 이동!</span>' +
+    '<div class="mw-drawer-handle-row">' +
+    '<button type="button" class="mw-drawer-handle" data-pg-act="toggle-drawer">▼ 접기</button>' +
     '<span class="pg-drawer-cash">💰 ' + cash.toLocaleString() + 'C</span>' +
+    '</div>' +
+    '<div class="pg-drawer-head">' +
+    '<span class="pg-drawer-tip">🛠️ 바닥 위아래 드래그로 시점 이동 · 기구 탭해 편집!</span>' +
     '</div>' +
     '<div class="pg-item-grid">' + cardsHtml + '</div>' +
     '</div>'

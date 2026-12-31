@@ -75,16 +75,18 @@
   function returnToHub() {
     closeLivePetCareIfOpen();
     unmountPlaygroundUIIfOpen();
+    if (submodes().unmountTownUIIfOpen) submodes().unmountTownUIIfOpen();
     weaponDrawerOpen = false;
     resetJoystickFn();
     const wasArcade = !!(engine && engine.isInArcade && engine.isInArcade());
     const wasPlayground = !!(engine && engine.isInPlayground && engine.isInPlayground());
+    const wasTown = !!(engine && engine.isInTown && engine.isInTown());
     const wasDesert = !!(dungeonSession && dungeonSession.dungeonType === 'desert');
     if (dungeonSession && !wasDesert) persistDungeonSession();
     dungeonSession = null;
     engine.returnToHub();
     syncHUD();
-    showToast((wasDesert || wasArcade || wasPlayground) ? '🏝️ 메인 섬으로 돌아왔어요!' : '🏝️ 진행을 저장하고 메인 섬으로 돌아왔어요!');
+    showToast((wasDesert || wasArcade || wasPlayground || wasTown) ? '🏝️ 메인 섬으로 돌아왔어요!' : '🏝️ 진행을 저장하고 메인 섬으로 돌아왔어요!');
   }
 
   const appCtx = {
@@ -235,6 +237,10 @@
     if (mergeBtn) mergeBtn.addEventListener('click', function () {
       if (submodes().openMergeRpg) submodes().openMergeRpg();
     });
+    const townBtn = document.getElementById('btn-open-town');
+    if (townBtn) townBtn.addEventListener('click', function () {
+      if (submodes().enterTown) submodes().enterTown({ forceTest: false });
+    });
 
     document.getElementById('btn-mute').addEventListener('click', function () {
       closeWeaponDrawer();
@@ -316,7 +322,7 @@
     const guideEl = document.getElementById('guide-banner');
     let lastGuide = '', lastCtxKey = '';
 
-    engine = WorldApp.world3d.create(canvasWrap, {
+    engine = WorldApp.world3d.create(canvasWrap, Object.assign({
       onOpenShop: function () { if (submodes().openShop) submodes().openShop(); },
       onSantaTap: function () { if (christmas().handleSantaTap) christmas().handleSantaTap(); },
       onOpenSantaGiftBox: function () { if (christmas().handleOpenSantaGiftBox) christmas().handleOpenSantaGiftBox(); },
@@ -390,7 +396,7 @@
           if (info.visible) { ctxIco.textContent = info.ico || '⚡'; ctxLbl.textContent = info.label || '선택'; }
         }
       }
-    });
+    }, submodes().getTownEngineCallbacks ? submodes().getTownEngineCallbacks() : {}));
     syncAudioAndCameraFromState();
     if (engine && engine.refreshChristmasTheme) engine.refreshChristmasTheme();
 

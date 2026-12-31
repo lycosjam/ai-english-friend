@@ -5,6 +5,18 @@
  * - WorldEngine3D 인스턴스(engine)를 첫 인자로 받는 순수 위임 모듈 (순환 import 없음)
  * ========================================================= */
 import * as THREE from '../../../vendor/three.module.js';
+import {
+  clearBuildCamPointer,
+  handleBuildPanPointerDown,
+  handleBuildPanPointerMove,
+  handleBuildPanPointerUp
+} from '../../town/build-cam-pan.js?v=20261231a';
+import {
+  handleTownDraftPointerDown,
+  handleTownDraftPointerMove,
+  handleTownDraftPointerEnd,
+  handleTownCanvasTap
+} from '../../town/town-engine-mode.js?v=20261231a';
 
 const CARE_RUB_THRESHOLD_PX = 165;
 const CARE_RUB_FX_STEP_PX = 30;
@@ -148,6 +160,12 @@ export function bindWorldEvents(engine) {
       return;
     }
 
+    // 꾸미기 모드 공용 3D 바닥 상하/좌우 팬(드래그)
+    if (handleBuildPanPointerDown(engine, e, el)) return;
+
+    // 직업 마을: 임시 배치 드래프트 활성 중이면 기구 드래그 이동
+    if (handleTownDraftPointerDown(engine, e, el)) return;
+
     // 포켓몬 야외 놀이터: 임시 배치 드래프트 활성 중이면 상대 드래그(감속 보정)로 부드럽게 기구 이동
     if (engine.mode === 'playground' && engine.playgroundData && engine.playgroundData.isDraftActive()) {
       if (engine._pgDragPointer !== null) return;
@@ -242,6 +260,9 @@ export function bindWorldEvents(engine) {
       return;
     }
 
+    if (handleBuildPanPointerMove(engine, e, el)) return;
+    if (handleTownDraftPointerMove(engine, e, el)) return;
+
     if (engine._pgDragPointer && e.pointerId === engine._pgDragPointer.id) {
       if (engine.paused || engine.mode !== 'playground' || !engine.playgroundData || !engine.playgroundData.isDraftActive()) {
         endPgDragPointer(e);
@@ -309,6 +330,8 @@ export function bindWorldEvents(engine) {
       endCarePointer(e, false);
       return;
     }
+    if (handleBuildPanPointerUp(engine, e, el, false)) return;
+    if (handleTownDraftPointerEnd(engine, e, el)) return;
     if (engine._pgDragPointer && e.pointerId === engine._pgDragPointer.id) {
       endPgDragPointer(e);
       return;
@@ -332,6 +355,8 @@ export function bindWorldEvents(engine) {
       endCarePointer(e, true);
       return;
     }
+    if (handleBuildPanPointerUp(engine, e, el, true)) return;
+    if (handleTownDraftPointerEnd(engine, e, el)) return;
     if (engine._pgDragPointer && e.pointerId === engine._pgDragPointer.id) {
       endPgDragPointer(e);
       return;
@@ -356,11 +381,15 @@ export function bindWorldEvents(engine) {
     el.removeEventListener('pointerup', onPointerUp);
     el.removeEventListener('pointercancel', onPointerCancel);
     if (engine.pointerDownInfo) clearDrag(engine.pointerDownInfo.id);
+    clearBuildCamPointer(engine, el);
     if (engine._carePointer && el.releasePointerCapture) {
       try { el.releasePointerCapture(engine._carePointer.id); } catch (_) {}
     }
     if (engine._pgDragPointer && el.releasePointerCapture) {
       try { el.releasePointerCapture(engine._pgDragPointer.id); } catch (_) {}
+    }
+    if (engine._townDragPointer && el.releasePointerCapture) {
+      try { el.releasePointerCapture(engine._townDragPointer.id); } catch (_) {}
     }
     if (engine._arenaSwipePointer && el.releasePointerCapture) {
       try { el.releasePointerCapture(engine._arenaSwipePointer.id); } catch (_) {}
@@ -368,6 +397,7 @@ export function bindWorldEvents(engine) {
     engine.pointerDownInfo = null;
     engine._carePointer = null;
     engine._pgDragPointer = null;
+    engine._townDragPointer = null;
     engine._arenaSwipePointer = null;
     engine.dragInput.x = 0;
     engine.dragInput.z = 0;
@@ -385,6 +415,11 @@ export function handleCanvasTap(engine, clientX, clientY) {
 
   if (engine.mode === 'arcade') {
     if (engine.arcade) engine.arcade.triggerTap();
+    return;
+  }
+
+  if (engine.mode === 'town' && engine.townData) {
+    handleTownCanvasTap(engine);
     return;
   }
 

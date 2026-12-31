@@ -1,17 +1,17 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
-> **최종 동기화 기준:** 2026-12-30 (총 213개 코드 파일: `css/` 17 + `js/` 165 + `merge-rpg/` 31)
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v129`
-> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261230a` (Batch 1~17 구조 분할 리팩터링 및 Batch 18 최종 동기화 반영)
+> **최종 동기화 기준:** 2026-12-31 (3D 직업 마을 배치 1 추가: `css/town/` 2 + `js/town/` 12)
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v130`
+> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261231a`
 
 ---
 
 ## 1. 프로젝트 개요 및 핵심 구조
 
-`math-world`는 산 던전(연산·단원)·사막 던전(상식·영단어)·포켓몬 축구장/3D 배틀·포켓몬 야외 놀이터·챌린지 경기장(눈썰매·레이싱)·신전 게임장(5종 아케이드)·크리스마스 산타 이벤트와 3D 영웅 수집(신화 19 + 마블 12)·3D 파트너 포켓몬 돌봄·영웅 합체 RPG(`merge-rpg/`)가 결합된 모바일 중심 PWA 웹앱입니다.
+`math-world`는 산 던전(연산·단원)·사막 던전(상식·영단어)·포켓몬 축구장/3D 배틀·포켓몬 야외 놀이터·챌린지 경기장(눈썰매·레이싱)·3D 직업 마을(배치 1)·신전 게임장(5종 아케이드)·크리스마스 산타 이벤트와 3D 영웅 수집(신화 19 + 마블 12)·3D 파트너 포켓몬 돌봄·영웅 합체 RPG(`merge-rpg/`)가 결합된 모바일 중심 PWA 웹앱입니다.
 
 * **프로필별 `localStorage` 분리:** `{pid}` 기준으로 독립 저장
-  * `mathworld_v2_profile_p_{pid}` (메인 프로필), `math_world_playground_v1_{pid}` (야외 놀이터), `math_world_merge_v1_{pid}` (영웅 합체 RPG), `mathworld_v2_play_used_p_{pid}` (이용시간), `mw2_arcade_store_p_{pid}` (게임장), `mw_desert_daily_words_v1_{pid}` (사막 일일 단어), `mathworld_v2_local_mtime_p_{pid}` (로컬 수정시각)
+  * `mathworld_v2_profile_p_{pid}` (메인 프로필), `math_world_playground_v1_{pid}` (야외 놀이터), `math_world_town_v1_{pid}` (3D 직업 마을), `math_world_merge_v1_{pid}` (영웅 합체 RPG), `mathworld_v2_play_used_p_{pid}` (이용시간), `mw2_arcade_store_p_{pid}` (게임장), `mw_desert_daily_words_v1_{pid}` (사막 일일 단어), `mathworld_v2_local_mtime_p_{pid}` (로컬 수정시각)
 * **수동 클라우드 백업:** `js/world-cloud-sync.js`를 통해 부모 설정에서 명시적으로 Firestore `families/{familyId}/worldSaves/{pid}` (및 직전 1세대 백업 `{pid}_prev`)에 업로드·복원
 * **과거 레거시 폐지 완료:** `../math-bank-1/`, `../math-bank-2/`, `../math-myth-2/` 의존성은 모두 폐지되었습니다.
 
@@ -60,6 +60,8 @@
   * `css/quiz/quiz-unified-ext.css` (262L): 단축 화면 보정 및 신규 공용 입력 5종
 * `css/playground.css` (206L) + **`css/playground/` (2개):**
   * `css/playground/drawers.css` (337L), `css/playground/arena-hud.css` (558L)
+* **`css/town/` (2개 — 3D 직업 마을 & 공용 꾸미기 서랍):**
+  * `css/town/build-drawer-common.css`, `css/town/town.css`
 * `css/christmas.css` (227L): 산타 확정 선물상자 개봉 모달 & 크리스마스 UI
 
 ### 3.3 핵심 스크립트 (`js/` 루트, 31개)
@@ -108,10 +110,11 @@
 * **`js/quiz/` (8개):** `mountain-modal.js` (391L), `desert-modal.js` (420L), `stage-records.js` (437L), `unified-core.js` (193L), `unified-inputs-html.js` (312L), `unified-inputs-bind.js` (620L), `unified-modals.js` (503L), `unified-unit-modal.js` (439L)
 * **`js/shop/` (2개):** `wardrobe-styles.js` (276L), `wardrobe-catalog.js` (351L)
 * **`js/state/` (5개):** `state-schemas.js` (229L), `state-profiles.js` (530L), `state-economy-equip.js` (228L), `state-dungeons.js` (394L), `state-modes-events.js` (409L)
+* **`js/town/` (15개 — 3D 직업 마을 배치 1 & 공용 꾸미기 팬/서랍):** `town-data.js`, `town-store-schema.js`, `town-store.js`, `town-models-buildings.js`, `town-models-decor.js`, `town-models.js`, `town-structures.js`, `town-draft.js`, `map-town.js`, `town-hub-portal.js`, `build-cam-pan.js`, `town-engine-mode.js`, `town-ui-views.js`, `town-ui.js`, `town-parent-section.js`
 * **`js/world/` (루트 13개 + 하위 폴더 49개 = 62개):**
-  * 루트 (13개): `three-utils.js` (121L), `monster-catalog.js` (239L), `map-hub.js` (119L), `map-dungeon.js` (255L), `dungeon-monsters.js` (232L), `map-stadium.js` (322L), `pokemon-arena.js` (288L), `pokemon-3d-catalog.js` (55L), `hub-pets.js` (556L), `map-playground.js` (392L), `playground-catalog.js` (487L), `playground-pets.js` (473L), `playground-store.js` (271L)
+  * 루트 (13개): `three-utils.js` (121L), `monster-catalog.js` (239L), `map-hub.js` (123L), `map-dungeon.js` (255L), `dungeon-monsters.js` (232L), `map-stadium.js` (322L), `pokemon-arena.js` (288L), `pokemon-3d-catalog.js` (55L), `hub-pets.js` (556L), `map-playground.js` (392L), `playground-catalog.js` (487L), `playground-pets.js` (473L), `playground-store.js` (271L)
   * **`js/world/arena/` (13개 — 포켓몬 챌린지 경기장: 눈썰매·레이싱):** `arena-config.js` (118L), `arena-manager.js` (187L), `arena-shared.js` (378L), `arena-vehicles.js` (395L), `arena-items-3d.js` (230L), `arena-race.js` (660L), `race-math.js` (227L), `race-track-mesh.js` (282L), `race-props.js` (280L), `arena-sled.js` (649L), `sled-math.js` (160L), `sled-track-mesh.js` (360L), `sled-props.js` (555L)
-  * **`js/world/engine/` (7개):** `world-input.js` (589L), `world-petcare-cam.js` (282L), `world-modes.js` (355L), `world-playground-mode.js` (310L), `world-playground-ride.js` (445L), `world-mining-fx.js` (195L), `world-proximity.js` (432L)
+  * **`js/world/engine/` (7개):** `world-input.js`, `world-petcare-cam.js`, `world-modes.js`, `world-playground-mode.js`, `world-playground-ride.js`, `world-mining-fx.js`, `world-proximity.js`
   * **`js/world/hub/` (3개):** `hub-landmarks.js` (522L), `hub-christmas-scene.js` (390L), `hub-christmas-gift.js` (533L)
   * **`js/world/monsters/` (2개):** `parts-classic-myth.js` (351L), `parts-villains.js` (353L)
   * **`js/world/pets/` (11개):** `hub-egg-nest.js` (489L), `hub-props.js` (478L), `hub-partner-visual.js` (612L), `pet-accessories-3d.js` (285L), `pokemon-3d-core.js` (358L), `pokemon-3d-animate.js` (247L), `pokemon-3d-gen-electric-water.js` (562L), `pokemon-3d-gen-fire.js` (372L), `pokemon-3d-gen-fight-etc.js` (561L), `pokemon-3d-ext-a.js` (354L), `pokemon-3d-ext-b.js` (341L)
@@ -131,8 +134,8 @@
 
 ## 4. 대형 파일 주의 & 캐시 갱신 체크리스트
 
-* **대형 파일 현황:** Batch 1~17 구조 분할 완료로 **1,000줄 이상 파일 0건 / 700줄 이상 JS 0건 / 800줄 이상 CSS 0건**. (단, 정적 데이터·SVG 템플릿 2건은 30KB 초과: `js/myth/art-weapons-fx.js` 417L/39.2KB, `js/myth/data-heroes.js` 614L/39.0KB — 필요한 범위만 조회 권장)
+* **대형 파일 현황:** Batch 1~17 구조 분할 완료 및 3D 직업 마을 배치 1 전 신규 파일 400줄 이하 유지.
 * **캐시 및 문서 갱신:**
-  1. `sw.js`: `math-world-pwa-v129` → 다음 버전 번호로 증가
+  1. `sw.js`: `math-world-pwa-v130` → 다음 버전 번호로 증가
   2. `index.html`: 수정한 CSS/JS 파일의 `?v=YYYYMMDDx` 쿼리 스트링 갱신 (`../math-bank/` 공용 파일 수정 시 `../math-bank/index.html`도 동시 갱신)
   3. 모듈 추가·삭제·구조 변경 시 본 문서(`MATH_WORLD_MAP.md`), 하위 앱 문서(`merge-rpg/MERGE_RPG_MAP.md`), 규칙 문서(`.ai-rules.md`) 함께 동기화

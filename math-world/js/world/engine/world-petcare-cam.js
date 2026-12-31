@@ -4,6 +4,7 @@
  * - WorldEngine3D 인스턴스(engine)를 첫 인자로 받는 순수 위임 모듈 (순환 import 없음)
  * ========================================================= */
 import * as THREE from '../../../vendor/three.module.js';
+import { updateBuildModeCamera } from '../../town/build-cam-pan.js?v=20261231a';
 
 const CARE_CAM_ANGLE_OFFSETS = [0, 0.785, -0.785, 1.57, -1.57, 2.356, -2.356, Math.PI];
 
@@ -165,21 +166,11 @@ export function updateWorldCamera(engine, dt) {
     engine.camera.position.lerp(engine.petCareCamTarget, camAlpha);
     engine.petCareCurLook.lerp(engine.petCareLookTarget, lookAlpha);
     engine.camera.lookAt(engine.petCareCurLook);
-  } else if (engine.mode === 'playground' && engine.playgroundBuildMode && engine.playgroundData) {
-    // 편집/설치 모드: 드래그 중에는 카메라를 고정해 좌표 튐 방지, 비드래그 시 전체 격자 부감 유지
-    if (!engine._pgDragPointer) {
-      const draft = engine.playgroundData.getDraftState();
-      const rawX = draft ? draft.wx * 0.45 : engine.playerPivot.position.x * 0.5;
-      const rawZ = draft ? draft.wz * 0.45 : engine.playerPivot.position.z * 0.5;
-      const focusX = Math.max(-4.5, Math.min(4.5, rawX));
-      const focusZ = Math.max(-4.5, Math.min(4.5, rawZ));
-      const camDistZ = 11.4;
-      const camDistY = 14.2;
-      engine.camera.position.x += (focusX - engine.camera.position.x) * Math.min(1, dt * 5.0);
-      engine.camera.position.y += (camDistY - engine.camera.position.y) * Math.min(1, dt * 5.0);
-      engine.camera.position.z += (focusZ + camDistZ - engine.camera.position.z) * Math.min(1, dt * 5.0);
-      engine.camera.lookAt(focusX, 0.25, focusZ - 0.4);
-    }
+  } else if (
+    (engine.mode === 'playground' && engine.playgroundBuildMode && engine.playgroundData) ||
+    (engine.mode === 'town' && engine.townBuildMode && engine.townData)
+  ) {
+    updateBuildModeCamera(engine, dt);
   } else {
     const camDistZ = engine.camClose ? 6.8 : 10.6;
     const camDistY = engine.camClose ? 5.8 : 9.2;

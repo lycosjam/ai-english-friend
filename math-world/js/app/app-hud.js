@@ -170,19 +170,23 @@
     const inPokemon = !!(engine && engine.isInPokemonStadium && engine.isInPokemonStadium());
     const inPlaygroundArena = !!(engine && engine.isInPlaygroundArena && engine.isInPlaygroundArena());
     const inPlayground = !!(engine && engine.isInPlayground && engine.isInPlayground());
+    const inTown = !!(engine && engine.isInTown && engine.isInTown());
     const inAnyPlayground = inPlayground || inPlaygroundArena;
+    const inQuietZone = inAnyPlayground || inTown;
 
     const shell = document.getElementById('game-shell');
     if (shell) {
       shell.classList.toggle('is-playground', inAnyPlayground);
       shell.classList.toggle('is-playground-arena', inPlaygroundArena);
+      shell.classList.toggle('is-town', inTown);
       if (!inPlayground) shell.classList.remove('is-playground-build');
+      if (!inTown) shell.classList.remove('is-town-build');
     }
 
-    document.getElementById('btn-return-hub').classList.toggle('is-hidden', inPlaygroundArena || !(inDungeon || inArcade || inPokemon || inPlayground));
+    document.getElementById('btn-return-hub').classList.toggle('is-hidden', inPlaygroundArena || !(inDungeon || inArcade || inPokemon || inPlayground || inTown));
     document.getElementById('hud-dungeon-progress').classList.toggle('is-hidden', !inDungeon);
     const stagePill = document.getElementById('hud-stage-pill');
-    if (stagePill) stagePill.classList.toggle('is-hidden', inArcade || inPokemon || inAnyPlayground);
+    if (stagePill) stagePill.classList.toggle('is-hidden', inArcade || inPokemon || inQuietZone);
     const arcPill = document.getElementById('hud-arcade-status');
     if (arcPill) arcPill.classList.toggle('is-hidden', !inArcade);
 
@@ -209,7 +213,7 @@
       }
     }
     if (pkDexBtn) {
-      const showDex = !inDungeon && !inArcade && !inAnyPlayground;
+      const showDex = !inDungeon && !inArcade && !inQuietZone;
       pkDexBtn.classList.toggle('is-hidden', !showDex);
       const pk = WorldApp.state.getPokemonState();
       const cntEl = document.getElementById('hud-dex-count');
@@ -217,11 +221,21 @@
     }
 
     const mergeBtn = document.getElementById('btn-open-merge-rpg');
-    if (mergeBtn) mergeBtn.classList.toggle('is-hidden', inDungeon || inArcade || inPokemon || inAnyPlayground);
+    if (mergeBtn) mergeBtn.classList.toggle('is-hidden', inDungeon || inArcade || inPokemon || inQuietZone);
+
+    const townBtn = document.getElementById('btn-open-town');
+    if (townBtn) {
+      const showTownBtn = !(inDungeon || inArcade || inPokemon || inQuietZone);
+      townBtn.classList.toggle('is-hidden', !showTownBtn);
+      const townOpen = !!(WorldApp.townStore && typeof WorldApp.townStore.isUnlocked === 'function' && WorldApp.townStore.isUnlocked());
+      townBtn.classList.toggle('is-locked', !townOpen);
+      const lockBadge = document.getElementById('hud-town-lock');
+      if (lockBadge) lockBadge.textContent = townOpen ? '' : ' 🔒';
+    }
 
     const dailyRow = document.getElementById('hud-merge-daily-row');
     if (dailyRow) {
-      dailyRow.classList.toggle('is-hidden', inArcade || inAnyPlayground);
+      dailyRow.classList.toggle('is-hidden', inArcade || inQuietZone);
       if (WorldApp.mergeRpg && typeof WorldApp.mergeRpg.getDailyRewardStatus === 'function') {
         const ds = WorldApp.mergeRpg.getDailyRewardStatus();
         const tEl = document.getElementById('hud-daily-tickets');
@@ -236,7 +250,7 @@
     }
 
     const boxBtn = document.getElementById('btn-open-pending-box');
-    const showBoxes = !inArcade && !inPokemon && !inAnyPlayground && s.pendingBoxes > 0;
+    const showBoxes = !inArcade && !inPokemon && !inQuietZone && s.pendingBoxes > 0;
     boxBtn.classList.toggle('is-hidden', !showBoxes);
     document.getElementById('hud-box-count').textContent = String(s.pendingBoxes);
 

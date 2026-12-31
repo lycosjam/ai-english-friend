@@ -24,6 +24,7 @@
       mainProfile: 'mathworld_v2_profile_p_' + id,
       myhome: 'math_world_myhome_v2_' + id,
       playground: 'math_world_playground_v1_' + id,
+      town: 'math_world_town_v1_' + id,
       mergeRpg: 'math_world_merge_v1_' + id,
       playTimeUsed: 'mathworld_v2_play_used_p_' + id,
       arcadeFallback: 'mw2_arcade_store_p_' + id,
@@ -132,6 +133,7 @@
     const main = (bundle && bundle.mainProfile) || {};
     const myhome = (bundle && bundle.myhome) || null;
     const playground = (bundle && bundle.playground) || null;
+    const town = (bundle && bundle.town) || null;
     const mergeRpg = (bundle && bundle.mergeRpg) || null;
     const cards = (main.pokemon && main.pokemon.cards && typeof main.pokemon.cards === 'object')
       ? Object.keys(main.pokemon.cards).length
@@ -145,6 +147,7 @@
       pokemonCount: cards,
       myhomePlaced: myhome && Array.isArray(myhome.placed) ? myhome.placed.length : 0,
       playgroundPlaced: playground && Array.isArray(playground.placed) ? playground.placed.length : 0,
+      townPlaced: town && Array.isArray(town.placed) ? town.placed.length : 0,
       mergeStage: mergeRpg && mergeRpg.stage ? Math.max(0, Math.floor(Number(mergeRpg.stage.highestCleared) || 0)) : 0
     };
   }
@@ -159,6 +162,7 @@
       mainProfile: readJsonKey(keys.mainProfile),
       myhome: readJsonKey(keys.myhome),
       playground: readJsonKey(keys.playground),
+      town: readJsonKey(keys.town),
       mergeRpg: readJsonKey(keys.mergeRpg),
       playTimeUsed: readJsonKey(keys.playTimeUsed),
       arcadeFallback: readJsonKey(keys.arcadeFallback),
@@ -453,10 +457,15 @@
     writeOrRemoveJsonKey(keys.mainProfile, bundle.mainProfile);
     writeOrRemoveJsonKey(keys.myhome, bundle.myhome);
     writeOrRemoveJsonKey(keys.playground, bundle.playground);
+    writeOrRemoveJsonKey(keys.town, bundle.town);
     writeOrRemoveJsonKey(keys.mergeRpg, bundle.mergeRpg);
     writeOrRemoveJsonKey(keys.playTimeUsed, bundle.playTimeUsed);
     writeOrRemoveJsonKey(keys.arcadeFallback, bundle.arcadeFallback);
     writeOrRemoveJsonKey(keys.desertDaily, bundle.desertDaily);
+
+    if (WorldApp.townStore && typeof WorldApp.townStore.clearCache === 'function') {
+      try { WorldApp.townStore.clearCache(pid); } catch (_) {}
+    }
 
     if (WorldApp.state) {
       if (WorldApp.state.getActiveProfileId && WorldApp.state.getActiveProfileId() === pid) {

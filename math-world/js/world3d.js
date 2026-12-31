@@ -8,16 +8,17 @@ import * as THREE from '../vendor/three.module.js';
 import { CuteChibiHeroRig } from './myth-3d.js?v=20261230a';
 import { ArcadeManager } from './minigames.js?v=20261207e';
 import { toonMat, disposeObject3D } from './world/three-utils.js?v=20261207l';
-import { buildHubGroup } from './world/map-hub.js?v=20261230a';
+import { buildHubGroup } from './world/map-hub.js?v=20261231a';
 import { HubPetsController } from './world/hub-pets.js?v=20261225l';
 import { PlaygroundArenaManager } from './world/arena/arena-manager.js?v=20261225j';
-import { bindWorldEvents, handleCanvasTap } from './world/engine/world-input.js?v=20261230a';
-import * as petCareCam from './world/engine/world-petcare-cam.js?v=20261230a';
-import * as worldModes from './world/engine/world-modes.js?v=20261230a';
-import * as pgMode from './world/engine/world-playground-mode.js?v=20261230a';
+import { bindWorldEvents, handleCanvasTap } from './world/engine/world-input.js?v=20261231a';
+import * as petCareCam from './world/engine/world-petcare-cam.js?v=20261231a';
+import * as worldModes from './world/engine/world-modes.js?v=20261231a';
+import * as pgMode from './world/engine/world-playground-mode.js?v=20261231a';
 import * as pgRide from './world/engine/world-playground-ride.js?v=20261230a';
 import * as miningFx from './world/engine/world-mining-fx.js?v=20261230a';
-import * as proximity from './world/engine/world-proximity.js?v=20261230a';
+import * as proximity from './world/engine/world-proximity.js?v=20261231a';
+import * as townMode from './town/town-engine-mode.js?v=20261231a';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -129,7 +130,14 @@ class WorldEngine3D {
     this._pgPetsLoading = false;
     this.playgroundBuildMode = false;
     this._pgDragPointer = null;
+    this._pgDraftMoveActive = true;
     this.heroPlayState = null;
+
+    this.townData = null;
+    this.townBuildMode = false;
+    this._townDragPointer = null;
+    this._townDraftMoveActive = true;
+    this._buildCamPan = null;
 
     this.pokemonBattleStage = null;
     this._battleSavedState = null;
@@ -228,6 +236,8 @@ class WorldEngine3D {
   isInPlayground() { return this.mode === 'playground'; }
   isInPlaygroundArena() { return this.mode === 'playground_arena' && !!(this.arenaManager && this.arenaManager.isActive()); }
   isPlaygroundBuildMode() { return this.mode === 'playground' && this.playgroundBuildMode; }
+  isInTown() { return this.mode === 'town'; }
+  isTownBuildMode() { return this.mode === 'town' && this.townBuildMode; }
   isInPokemonBattle() { return this.mode === 'pokemon_battle'; }
   isInPokemonStadium() { return this.mode === 'pokemon' || this.mode === 'pokemon_battle'; }
 
@@ -261,6 +271,8 @@ class WorldEngine3D {
       this.pointerDownInfo = null;
       this._carePointer = null;
       this._pgDragPointer = null;
+      this._townDragPointer = null;
+      if (this._buildCamPan) this._buildCamPan.pointer = null;
       this._arenaSwipePointer = null;
       if (this.hubPets) this.hubPets.setCareRubState(false, 0);
       if (this._rafId != null) {
@@ -404,6 +416,8 @@ class WorldEngine3D {
   exitPlaygroundArena() { pgMode.exitPlaygroundArena(this); }
   refreshPlaygroundFromStore() { pgMode.refreshPlaygroundFromStore(this); }
   setPlaygroundBuildMode(flag) { return pgMode.setPlaygroundBuildMode(this, flag); }
+  setPlaygroundDraftMoveActive(flag) { return pgMode.setPlaygroundDraftMoveActive(this, flag); }
+  isPlaygroundDraftMoveActive() { return this._pgDraftMoveActive !== false; }
   beginPlaygroundPlaceDraft(itemId) { return pgMode.beginPlaygroundPlaceDraft(this, itemId); }
   beginPlaygroundMoveDraft(uid) { return pgMode.beginPlaygroundMoveDraft(this, uid); }
   rotatePlaygroundDraft() { return pgMode.rotatePlaygroundDraft(this); }
@@ -411,6 +425,22 @@ class WorldEngine3D {
   cancelPlaygroundDraft() { return pgMode.cancelPlaygroundDraft(this); }
   storePlaygroundDraftToBag() { return pgMode.storePlaygroundDraftToBag(this); }
   getPlaygroundDraftState() { return pgMode.getPlaygroundDraftState(this); }
+
+  /* ---------- 3D 직업 마을 모드 & 드래프트 위임 (town-engine-mode.js) ---------- */
+  refreshTownLockState() { townMode.refreshTownLockState(this); }
+  _disposeTownData() { townMode.disposeTownData(this); }
+  enterTown() { townMode.enterTown(this); }
+  refreshTownFromStore() { townMode.refreshTownFromStore(this); }
+  setTownBuildMode(flag) { return townMode.setTownBuildMode(this, flag); }
+  setTownDraftMoveActive(flag) { return townMode.setTownDraftMoveActive(this, flag); }
+  isTownDraftMoveActive() { return this._townDraftMoveActive !== false; }
+  beginTownPlaceDraft(itemId) { return townMode.beginTownPlaceDraft(this, itemId); }
+  beginTownMoveDraft(uid) { return townMode.beginTownMoveDraft(this, uid); }
+  rotateTownDraft() { return townMode.rotateTownDraft(this); }
+  confirmTownDraft() { return townMode.confirmTownDraft(this); }
+  cancelTownDraft() { return townMode.cancelTownDraft(this); }
+  storeTownDraftToBag() { return townMode.storeTownDraftToBag(this); }
+  getTownDraftState() { return (this.townData && this.townData.getDraftState) ? this.townData.getDraftState() : null; }
 
   /* ---------- 영웅 놀이터 기구 9종 탑승 위임 (world-playground-ride.js) ---------- */
   _resetHeroRigLimbs() { pgRide.resetHeroRigLimbs(this); }
@@ -447,6 +477,7 @@ class WorldEngine3D {
     if (this.arcade) this.arcade.stop();
     this._disposePokemonBattleStage();
     this._disposePlaygroundData();
+    this._disposeTownData();
     this._disposeDungeonData();
     this._disposeStadiumData();
     if (this.hubPets) {
@@ -516,8 +547,9 @@ class WorldEngine3D {
 
     let mx = 0;
     let mz = 0;
-    const isPgDrafting = this.mode === 'playground' && this.playgroundData && this.playgroundData.isDraftActive();
-    if (!this.petCareActive && !isPgDrafting) {
+    const isBuildMode = (this.mode === 'playground' && this.playgroundBuildMode)
+      || (this.mode === 'town' && this.townBuildMode);
+    if (!this.petCareActive && !isBuildMode) {
       mx = this.input.x + this.dragInput.x;
       mz = this.input.z + this.dragInput.z;
       if (this.keys.ArrowLeft || this.keys.KeyA) mx -= 1;
@@ -540,11 +572,13 @@ class WorldEngine3D {
     const isArcade = this.mode === 'arcade' && this.arcade && this.arcade.isActive();
     const activeEnv = isArcade
       ? this.arcade.getActiveEnv()
-      : (this.mode === 'playground' && this.playgroundData
-        ? this.playgroundData
-        : (this.mode === 'pokemon' && this.stadiumData
-          ? this.stadiumData
-          : ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData ? this.dungeonData : this.hubData)));
+      : (this.mode === 'town' && this.townData
+        ? this.townData
+        : (this.mode === 'playground' && this.playgroundData
+          ? this.playgroundData
+          : (this.mode === 'pokemon' && this.stadiumData
+            ? this.stadiumData
+            : ((this.mode === 'mountain' || this.mode === 'desert') && this.dungeonData ? this.dungeonData : this.hubData))));
 
     // 놀이터 기구 애니메이션 먼저 갱신 (그네·시소·회전목마 좌석 위치를 영웅/포켓몬 탑승 위치에 즉시 반영)
     if (activeEnv.animated) {

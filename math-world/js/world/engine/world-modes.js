@@ -194,6 +194,7 @@ export function enterPokemonBattleArena(engine, opts = {}) {
   if (engine.dungeonData) engine.dungeonData.group.visible = false;
   if (engine.stadiumData) engine.stadiumData.group.visible = false;
   if (engine.playgroundData) engine.playgroundData.group.visible = false;
+  if (engine.townData) engine.townData.group.visible = false;
   engine.playerPivot.visible = false;
   engine.playerShadow.visible = false;
   engine.guideArrow.visible = false;
@@ -238,6 +239,7 @@ export function exitPokemonBattleArena(engine) {
   if ((prevMode === 'mountain' || prevMode === 'desert') && engine.dungeonData) engine.dungeonData.group.visible = true;
   if (prevMode === 'pokemon' && engine.stadiumData) engine.stadiumData.group.visible = true;
   if (prevMode === 'playground' && engine.playgroundData) engine.playgroundData.group.visible = true;
+  if (prevMode === 'town' && engine.townData) engine.townData.group.visible = true;
   engine.setPaused(false);
   engine._snapCamera();
 }
@@ -247,6 +249,7 @@ export function enterMountainDungeon(engine, rockCount, hitsPerRock, savedNodesS
   if (engine.arcade) engine.arcade.stop();
   engine._disposePokemonBattleStage();
   engine._disposePlaygroundData();
+  if (engine._disposeTownData) engine._disposeTownData();
   engine.dismissSantaGiftBox(false);
   engine.mode = 'mountain';
   engine.hubData.group.visible = false;
@@ -270,6 +273,7 @@ export function enterDesertDungeon(engine, rockCount, hitsPerRock, waveType = 's
   if (engine.arcade) engine.arcade.stop();
   engine._disposePokemonBattleStage();
   engine._disposePlaygroundData();
+  if (engine._disposeTownData) engine._disposeTownData();
   engine.dismissSantaGiftBox(false);
   engine.mode = 'desert';
   engine.hubData.group.visible = false;
@@ -293,6 +297,7 @@ export function enterPokemonStadium(engine, cycleState) {
   if (engine.arcade) engine.arcade.stop();
   engine._disposePokemonBattleStage();
   engine._disposePlaygroundData();
+  if (engine._disposeTownData) engine._disposeTownData();
   engine.dismissSantaGiftBox(false);
   engine.mode = 'pokemon';
   engine.hubData.group.visible = false;
@@ -321,6 +326,7 @@ export function enterArcadeGame(engine, gameId) {
   if (engine.petCareActive) engine.exitPetCareMode();
   engine._disposePokemonBattleStage();
   engine._disposePlaygroundData();
+  if (engine._disposeTownData) engine._disposeTownData();
   engine.dismissSantaGiftBox(false);
   engine.hubData.group.visible = false;
   if (engine.hubPets) engine.hubPets.setSceneMode('hidden');
@@ -339,6 +345,7 @@ export function returnToHub(engine) {
   if (engine.arcade) engine.arcade.stop();
   engine._disposePokemonBattleStage();
   engine._disposePlaygroundData();
+  if (engine._disposeTownData) engine._disposeTownData();
   engine.mode = 'hub';
   engine._disposeDungeonData();
   engine._disposeStadiumData();

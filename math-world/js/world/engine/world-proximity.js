@@ -4,6 +4,9 @@
  * - WorldEngine3D 인스턴스(engine)를 첫 인자로 받는 순수 위임 모듈 (순환 import 없음)
  * ========================================================= */
 
+import { isTownUnlocked } from '../../town/town-store.js?v=20261231a';
+import { interactTown, updateTownProximityUI } from '../../town/town-engine-mode.js?v=20261231a';
+
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
 export function findNearestHubTarget(engine) {
@@ -83,12 +86,10 @@ export function interactNearest(engine) {
     if (engine.arenaManager) engine.arenaManager.triggerAction();
     return;
   }
+  if (engine.mode === 'town' && engine.townData) { interactTown(engine); return; }
   if (engine.mode === 'playground' && engine.playgroundData) {
     if (engine.playgroundBuildMode) return;
-    if (engine.heroPlayState) {
-      engine.exitHeroPlaygroundItem();
-      return;
-    }
+    if (engine.heroPlayState) { engine.exitHeroPlaygroundItem(); return; }
     const target = engine._findNearestPlaygroundTarget();
     if (!target) return;
     if (target.type === 'exit_playground') {
@@ -118,7 +119,10 @@ export function interactNearest(engine) {
     else if (target.type === 'mountain' && engine.cb.onEnterMountain) engine.cb.onEnterMountain();
     else if (target.type === 'desert' && engine.cb.onEnterDesert) engine.cb.onEnterDesert();
     else if (target.type === 'merge_rpg' && engine.cb.onEnterMergeRpg) engine.cb.onEnterMergeRpg();
-    else if (target.type === 'pokemon') {
+    else if (target.type === 'town') {
+      if (isTownUnlocked()) { if (engine.cb.onEnterTown) engine.cb.onEnterTown(); }
+      else if (engine.cb.onToast) engine.cb.onToast('🚧 공사 중이에요!');
+    } else if (target.type === 'pokemon') {
       if (WorldApp.state && WorldApp.state.isPokemonUnlocked && WorldApp.state.isPokemonUnlocked()) {
         if (engine.cb.onEnterPokemon) engine.cb.onEnterPokemon();
       } else if (engine.cb.onToast) {
@@ -154,19 +158,20 @@ export function interactNearest(engine) {
 
 export function updateProximityUI(engine) {
   if (!engine.cb.onContextChange || engine.petCareActive) return;
+  if (engine.mode === 'town' && engine.townData) { updateTownProximityUI(engine); return; }
 
   if (engine.mode === 'playground' && engine.playgroundData) {
     if (engine.playgroundBuildMode) {
       const draft = engine.playgroundData.getDraftState();
       if (draft) {
         const msg = draft.valid
-          ? '👆 바닥을 드래그해 옮기고 회전 또는 ✅ 완료를 눌러 배치하세요!'
+          ? '👆 바닥을 드래그해 옮기고 회전 또는 ✓ 완료를 눌러 배치하세요!'
           : '🚫 빨간색 위치는 배치할 수 없어요! 빈 잔디 위로 드래그하세요.';
         engine.cb.onContextChange({ visible: false, guide: msg });
       } else {
         engine.cb.onContextChange({
           visible: false,
-          guide: '🛠️ 아래 기구 서랍에서 기구를 고르거나, 설치된 기구를 눌러 옮겨 보세요!'
+          guide: '🛠️ 바닥을 위아래로 끌어 화면을 옮기거나, 기구를 탭해 이동·편집하세요!'
         });
       }
       return;
@@ -204,6 +209,7 @@ export function updateProximityUI(engine) {
     const playgroundOpen = !!(WorldApp.state && WorldApp.state.isPlaygroundUnlocked && WorldApp.state.isPlaygroundUnlocked());
     const arcadeOpen = !!(WorldApp.state && WorldApp.state.isArcadeUnlocked && WorldApp.state.isArcadeUnlocked());
     const pokemonOpen = !!(WorldApp.state && WorldApp.state.isPokemonUnlocked && WorldApp.state.isPokemonUnlocked());
+    const townOpen = isTownUnlocked();
     const christmasOpen = !!(engine.hubData && engine.hubData.isChristmasActive && engine.hubData.isChristmasActive());
     const near = engine._findNearestHubTarget();
     if (near) {
@@ -217,6 +223,8 @@ export function updateProximityUI(engine) {
           label = '산 던전 이어하기 (' + solvedCnt + '/' + saved.questions.length + ')';
           guide = '⛰️ 하던 산 던전(' + solvedCnt + '/' + saved.questions.length + ')을 이어서 풀 수 있어!';
         }
+      } else if (near.type === 'town' && !townOpen) {
+        ico = '🔒'; label = '마을 공사 중'; guide = '🚧 공사 중이에요!';
       } else if (near.type === 'playground' && !playgroundOpen) {
         ico = '🔒'; label = '포켓몬 놀이터 잠겨 있어요'; guide = '🔒 부모님 설정에서 포켓몬 놀이터를 열어 주세요!';
       } else if (near.type === 'arcade' && !arcadeOpen) {
@@ -232,6 +240,7 @@ export function updateProximityUI(engine) {
       if (pokemonOpen) spots.push('⚽ 포켓몬 배틀');
       if (arcadeOpen) spots.push('🎮 게임장');
       if (playgroundOpen) spots.push('🎡 놀이터');
+      if (townOpen) spots.push('🏘️ 마을');
       spots.push('🛍️ 꾸미기 가게');
       engine.cb.onContextChange({ visible: false, guide: spots.join(' · ') + '로 가 보자!' });
     }

@@ -12,7 +12,7 @@ import {
   handleItemCardAction,
   handleExtraBuy,
   handlePetToggle
-} from './playground-ui/ui-build-sheets.js?v=20261230a';
+} from './playground-ui/ui-build-sheets.js?v=20261231a';
 import {
   setArenaJumpButtonVisual,
   setShellArenaClass,
@@ -27,6 +27,8 @@ let callbacks = {};
 let mounted = false;
 let buildMode = false;
 let currentDraft = null;
+let drawerCollapsed = false;
+let draftMoveActive = true;
 let petsSheetOpen = false;
 
 function notifyToast(msg) {
@@ -82,8 +84,8 @@ function render() {
   }
   rootEl.innerHTML =
     renderTopToolbar({ arenaActive, buildMode }) +
-    renderDraftBar({ arenaActive, buildMode, currentDraft }) +
-    renderBuildDrawer({ arenaActive, buildMode, currentDraft }) +
+    renderDraftBar({ arenaActive, buildMode, currentDraft, draftMoveActive }) +
+    renderBuildDrawer({ arenaActive, buildMode, currentDraft, drawerCollapsed }) +
     renderPetsSheet({ arenaActive, petsSheetOpen }) +
     arenaCtrl.renderArenaSheet();
 }
@@ -130,6 +132,10 @@ function onRootClick(e) {
     if (act === 'toggle-build') {
       playSoundSafe('pop');
       if (engineRef) engineRef.setPlaygroundBuildMode(!buildMode);
+    } else if (act === 'toggle-drawer') {
+      playSoundSafe('pop');
+      drawerCollapsed = !drawerCollapsed;
+      render();
     } else if (act === 'open-pets') {
       playSoundSafe('pop');
       petsSheetOpen = true;
@@ -149,6 +155,13 @@ function onRootClick(e) {
     } else if (act === 'exit-arena') {
       playSoundSafe('pop');
       arenaCtrl.exitArenaToPlayground();
+    } else if (act === 'draft-move-toggle') {
+      playSoundSafe('pop');
+      draftMoveActive = !draftMoveActive;
+      if (engineRef && typeof engineRef.setPlaygroundDraftMoveActive === 'function') {
+        engineRef.setPlaygroundDraftMoveActive(draftMoveActive);
+      }
+      render();
     } else if (act === 'draft-rotate') {
       if (engineRef) engineRef.rotatePlaygroundDraft();
     } else if (act === 'draft-store') {
@@ -176,7 +189,7 @@ function onRootClick(e) {
 }
 
 function stopCanvasPointerLeak(e) {
-  if (e.target.closest('.pg-pill-btn, .pg-draft-dock, .pg-build-drawer, .pg-sheet-backdrop, .pg-arena-hud')) {
+  if (e.target.closest('.pg-pill-btn, .pg-draft-dock, .pg-build-drawer, .mw-slim-edit-bar, .mw-drawer-handle, .pg-sheet-backdrop, .pg-arena-hud')) {
     e.stopPropagation();
   }
 }
@@ -187,6 +200,8 @@ function mount(opts = {}) {
   mounted = true;
   buildMode = !!(engineRef && engineRef.isPlaygroundBuildMode && engineRef.isPlaygroundBuildMode());
   currentDraft = (engineRef && engineRef.getPlaygroundDraftState) ? engineRef.getPlaygroundDraftState() : null;
+  drawerCollapsed = false;
+  draftMoveActive = true;
   petsSheetOpen = false;
   arenaCtrl.resetState();
   setShellArenaClass(false);
@@ -205,6 +220,8 @@ function unmount() {
   mounted = false;
   buildMode = false;
   currentDraft = null;
+  drawerCollapsed = false;
+  draftMoveActive = true;
   petsSheetOpen = false;
   arenaCtrl.resetState();
   engineRef = null;
@@ -239,13 +256,24 @@ function refresh() {
 }
 
 function onDraftChange(draft) {
+  const prevUid = currentDraft && currentDraft.uid;
   currentDraft = draft || null;
+  if (currentDraft && currentDraft.mode === 'move' && currentDraft.uid !== prevUid) {
+    drawerCollapsed = true;
+    draftMoveActive = true;
+  } else if (!currentDraft) {
+    draftMoveActive = true;
+  }
   if (!arenaCtrl.isActive()) render();
 }
 
 function onBuildModeChange(isBuild) {
   buildMode = !!isBuild;
-  if (!buildMode) currentDraft = null;
+  if (!buildMode) {
+    currentDraft = null;
+    drawerCollapsed = false;
+    draftMoveActive = true;
+  }
   if (!arenaCtrl.isActive()) render();
 }
 

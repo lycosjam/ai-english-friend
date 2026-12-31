@@ -155,6 +155,8 @@
     const onChristmasModeChanged = opts.onChristmasModeChanged || function () {};
     const onChristmasResetToday = opts.onChristmasResetToday || function () {};
     const onChristmasSummonTest = opts.onChristmasSummonTest || function () {};
+    const onTownLockChanged = opts.onTownLockChanged || function () {};
+    const onTestTown = opts.onTestTown || function () {};
     const onClosed = opts.onClosed || function () {};
     const root = getModalRoot();
 
@@ -162,7 +164,7 @@
 
     let activeTab = 'quiz'; // 'quiz' | 'time' | 'sound' | 'manage'
     let statusNotice = '';
-    const openAcc = { cloud: true, profile: true, christmas: true, equip: false, backup: false, tts: false };
+    const openAcc = { cloud: true, town: true, profile: true, christmas: true, equip: false, backup: false, tts: false };
 
     let cloudBusy = false;
     let cloudMetaPid = '';
@@ -268,11 +270,11 @@
     document.getElementById('set-close').addEventListener('click', closeFn);
     document.getElementById('set-done').addEventListener('click', closeFn);
 
-    function closeForSummon() {
+    function closeForAction(fn) {
       isModalOpen = false;
       cleanupVoicesListener();
       root.innerHTML = '';
-      onChristmasSummonTest();
+      fn();
     }
 
     function render() {
@@ -333,7 +335,8 @@
         setCloudState: setCloudState,
         refreshCloudMeta: refreshCloudMeta,
         render: render,
-        closeForSummon: closeForSummon,
+        closeForSummon: function () { closeForAction(onChristmasSummonTest); },
+        closeForTownTest: function () { closeForAction(onTestTown); },
         onBeforeProfileSwitch: onBeforeProfileSwitch,
         onProfileSwitch: onProfileSwitch,
         onProfileRenamed: onProfileRenamed,
@@ -342,7 +345,8 @@
         onSettingsChanged: onSettingsChanged,
         onPlaygroundDataChanged: onPlaygroundDataChanged,
         onChristmasModeChanged: onChristmasModeChanged,
-        onChristmasResetToday: onChristmasResetToday
+        onChristmasResetToday: onChristmasResetToday,
+        onTownLockChanged: onTownLockChanged
       };
 
       const childBarHtml =
