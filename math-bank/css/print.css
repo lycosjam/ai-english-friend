@@ -874,19 +874,29 @@
 
 /* ---------- 순수 연산 드릴 상단 파란색 예시 박스 (.drill-example-box) ---------- */
 .drill-sheet.has-drill-example .p-header {
-  margin-bottom: 2.8mm;
+  margin-bottom: 2.2mm;
+}
+.drill-sheet.has-drill-example .p-header-top {
+  padding: 2.3mm 1.5mm 2.1mm;
+}
+.drill-sheet.has-drill-example .p-meta-bar {
+  padding: 1.5mm 1.5mm;
+}
+.drill-sheet.has-drill-example .p-footer {
+  margin-top: 2.2mm;
+  padding-top: 1.4mm;
 }
 .drill-example-box {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4mm;
+  gap: 3.6mm;
   background: #EFF6FF;
   border: 1.3px solid #93C5FD;
   border-left: 3.4px solid #2563EB;
   border-radius: 6px;
-  padding: 1.8mm 3.4mm;
-  margin-bottom: 2.6mm;
+  padding: 1.5mm 3.2mm;
+  margin-bottom: 2.1mm;
   flex-shrink: 0;
 }
 .dex-info {
@@ -894,7 +904,7 @@
   min-width: 0;
   display: flex;
   flex-direction: column;
-  gap: 1mm;
+  gap: 0.8mm;
 }
 .dex-head-row {
   display: flex;
@@ -906,14 +916,14 @@
   display: inline-block;
   background: #2563EB;
   color: #FFFFFF;
-  font-size: 7.6pt;
+  font-size: 7.5pt;
   font-weight: 800;
   padding: 0.8px 6.5px;
   border-radius: 999px;
   letter-spacing: -0.01em;
 }
 .dex-topic-pill {
-  font-size: 7.6pt;
+  font-size: 7.5pt;
   font-weight: 700;
   color: #1D4ED8;
   background: #FFFFFF;
@@ -922,16 +932,16 @@
   padding: 0.4px 5px;
 }
 .dex-guide {
-  font-size: 9pt;
+  font-size: 8.8pt;
   font-weight: 800;
   color: #1E3A8A;
-  line-height: 1.35;
+  line-height: 1.32;
 }
 .dex-tip {
-  font-size: 7.8pt;
+  font-size: 7.6pt;
   font-weight: 600;
   color: #475569;
-  line-height: 1.3;
+  line-height: 1.28;
 }
 .dex-visual-box {
   flex: 0 0 auto;
@@ -939,34 +949,34 @@
   background: #FFFFFF;
   border: 1.2px solid #BFDBFE;
   border-radius: 6px;
-  padding: 1.6mm 3.8mm;
+  padding: 1.4mm 3.4mm;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 4px;
-  font-size: 13pt;
+  font-size: 12.6pt;
   font-weight: 900;
   color: #0F172A;
   font-variant-numeric: tabular-nums;
 }
 .dex-visual-box .vis-vgrid.is-compact {
-  font-size: 11pt;
+  font-size: 10.6pt;
 }
 .dex-visual-box .vis-vgrid.is-compact td {
-  width: 6.0mm;
-  height: 4.5mm;
+  width: 5.8mm;
+  height: 4.3mm;
 }
 .dex-visual-box .vis-vgrid.is-compact .vg-carry-row td {
-  height: 3.4mm;
+  height: 3.2mm;
 }
 .dex-visual-box .vis-vmul.is-aligned {
-  font-size: 11.5pt;
-  line-height: 1.08;
+  font-size: 11.2pt;
+  line-height: 1.06;
   padding: 0;
 }
 .dex-visual-box .vis-vmul.is-aligned .vmul-carry-row,
 .dex-visual-box .vis-vmul.is-aligned .vmul-carry-cell {
-  min-height: 3.3mm;
+  min-height: 3.1mm;
 }
 .dex-visual-box .vis-vmul.is-aligned .vmul-line {
   border-bottom: 1.8px solid #1E293B;
@@ -982,45 +992,47 @@
   height: 15px;
 }
 .dex-visual-box .vis-nb-box.is-compact {
-  width: 24mm;
+  width: 23mm;
 }
 .dex-visual-box .vis-nb-box.is-compact td {
-  font-size: 11.5pt;
-  height: 6.2mm;
+  font-size: 11.2pt;
+  height: 5.8mm;
 }
 .dex-visual-box .vis-nb-box.is-compact .nb-part.is-solved {
   background: #EFF6FF;
   color: #2563EB;
 }
 .dex-visual-box .vis-rel-pair.is-compact {
-  padding: 0.5mm 1mm;
+  padding: 0.4mm 1mm;
 }
 .dex-visual-box .vis-rel-pair.is-compact .rp-base,
 .dex-visual-box .vis-rel-pair.is-compact .rp-target-row {
-  font-size: 10.2pt;
+  font-size: 10pt;
 }
 .dex-visual-box .vis-rel-pair.is-compact .rp-blank.is-solved {
   min-width: 9mm;
-  height: 5.4mm;
+  height: 5.2mm;
   border-color: #2563EB;
   background: #EFF6FF;
   color: #2563EB;
-  font-size: 10pt;
+  font-size: 9.8pt;
 }
 .dex-visual-box .drill-ten-ring,
-.dex-visual-box .drill-ex-ten-ring {
+.drill-ex-ten-ring {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 1.48em;
-  height: 1.48em;
-  padding: 0 0.18em;
+  min-width: 1.46em;
+  height: 1.46em;
+  padding: 0 0.16em;
   border-radius: 999px;
   border: 1.8px solid #2563EB;
   background: #EFF6FF;
-  color: #1D4ED8;
+  color: #2563EB;
   font-weight: 900;
   line-height: 1;
+  vertical-align: middle;
+  box-sizing: border-box;
 }
 .drill-ex-ans {
   color: #2563EB;
@@ -1054,6 +1066,277 @@
   margin: 0 3px;
 }
 
+/* ---------- A4 1쪽 24문항 스마트 다열 조판 (4×6 세로셈 · 3×8 가로/가르기 · 2열 고밀도 보호) ---------- */
+.drill-grid.is-cols4 {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 0 3.2mm;
+}
+.drill-grid.is-cols4 .drill-cell {
+  padding: 1.2mm 1.2mm 0.8mm;
+  gap: 1.4mm;
+  align-items: flex-start;
+}
+.drill-grid.is-cols4 .pq-num.sm {
+  min-width: 5.2mm;
+  font-size: 8.8pt;
+  margin-top: 0.4mm;
+}
+.drill-grid.is-cols4 .drill-cell.is-vert .drill-body,
+.drill-grid.is-cols4 .drill-body {
+  padding-left: 0;
+  justify-content: center;
+  align-self: center;
+  font-size: 12.6pt;
+  gap: 3px;
+}
+.drill-grid.is-cols4 .drill-cell .vis-vgrid.is-compact {
+  font-size: 11.4pt;
+}
+.drill-grid.is-cols4 .drill-cell .vis-vgrid.is-compact td {
+  width: 6.1mm;
+  height: 5.0mm;
+}
+.drill-grid.is-cols4 .drill-cell .vis-vgrid.is-compact .vg-carry-row td {
+  height: 3.3mm;
+}
+.drill-grid.is-cols4 .drill-cell .vis-vmul.is-aligned {
+  font-size: 12.4pt;
+  line-height: 1.1;
+}
+.drill-grid.is-cols4 .drill-cell .vis-vmul.is-aligned.is-compact {
+  padding-bottom: 6.2mm;
+}
+.drill-grid.is-cols4 .drill-cell .vis-vmul.is-aligned.is-solved {
+  padding-bottom: 0;
+}
+.drill-grid.is-cols4 .drill-cell .vis-vmul.is-aligned .vmul-carry-row,
+.drill-grid.is-cols4 .drill-cell .vis-vmul.is-aligned .vmul-carry-cell {
+  min-height: 3.5mm;
+}
+.drill-grid.is-cols4 .drill-cell .vis-vmul:not(.is-aligned) {
+  font-size: 12.6pt;
+  line-height: 1.12;
+}
+.drill-grid.is-cols4 .drill-cell .vis-vmul:not(.is-aligned) .vmul-row {
+  min-width: 48px;
+}
+.drill-grid.is-cols4 .drill-cell .vis-vmul:not(.is-aligned).is-compact {
+  padding-bottom: 6.2mm;
+}
+
+.drill-grid.is-cols3:not(.is-tall) {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-flow: column;
+  gap: 0 3.8mm;
+}
+.drill-grid.is-cols3:not(.is-tall) .drill-cell {
+  padding: 0.7mm 1.3mm;
+  gap: 1.8mm;
+  align-items: center;
+}
+.drill-grid.is-cols3:not(.is-tall) .pq-num.sm {
+  min-width: 5.4mm;
+  font-size: 9pt;
+}
+.drill-grid.is-cols3:not(.is-tall) .drill-body {
+  font-size: 12.4pt;
+  gap: 3.5px;
+  white-space: nowrap;
+}
+.drill-grid.is-cols3:not(.is-tall) .drill-cell.is-vert .drill-body {
+  padding-left: 2.5mm;
+}
+.drill-grid.is-cols3:not(.is-tall) .drill-n {
+  min-width: 14px;
+}
+.drill-grid.is-cols3:not(.is-tall) .drill-blank {
+  width: 12.5mm;
+  height: 6.8mm;
+  margin-left: 2px;
+}
+.drill-grid.is-cols3:not(.is-tall) .drill-blank.sm {
+  width: 8.5mm;
+  height: 6mm;
+}
+.drill-grid.is-cols3:not(.is-tall) .drill-cmp-circle,
+.drill-grid.is-cols3:not(.is-tall) .drill-ex-cmp-ans {
+  width: 6.6mm;
+  height: 6.6mm;
+  margin: 0 2px;
+}
+.drill-grid.is-cols3:not(.is-tall) .drill-ex-box-ans {
+  min-width: 8mm;
+  height: 6mm;
+  padding: 0 1.4mm;
+}
+.drill-grid.is-cols3:not(.is-tall) .vis-nb-box.is-compact {
+  width: 24mm;
+}
+.drill-grid.is-cols3:not(.is-tall) .vis-nb-box.is-compact td {
+  height: 6.0mm;
+  font-size: 11.4pt;
+}
+.drill-grid.is-cols3:not(.is-tall) .vis-nb-box.is-compact .nb-whole {
+  font-size: 12pt;
+}
+.drill-grid.is-cols3:not(.is-tall) .vis-vgrid.is-compact {
+  font-size: 10.6pt;
+}
+.drill-grid.is-cols3:not(.is-tall) .vis-vgrid.is-compact td {
+  width: 5.5mm;
+  height: 4.4mm;
+}
+.drill-grid.is-cols3:not(.is-tall) .vis-vgrid.is-compact .vg-carry-row td {
+  height: 2.8mm;
+}
+.drill-grid.is-cols3:not(.is-tall) .vis-vmul.is-aligned {
+  font-size: 11.2pt;
+  line-height: 1.06;
+}
+.drill-grid.is-cols3:not(.is-tall) .vis-vmul.is-aligned.is-compact {
+  padding-bottom: 4.0mm;
+}
+.drill-grid.is-cols3:not(.is-tall) .vis-vmul.is-aligned.is-solved {
+  padding-bottom: 0;
+}
+.drill-grid.is-cols3:not(.is-tall) .vis-vmul.is-aligned .vmul-carry-row,
+.drill-grid.is-cols3:not(.is-tall) .vis-vmul.is-aligned .vmul-carry-cell {
+  min-height: 2.9mm;
+}
+
+/* 2열 16~20문항(세로셈·wide 2열 보호): 297mm 내부 안전 핏 보정 */
+.drill-grid.is-dense2 {
+  gap: 0 5.5mm;
+}
+.drill-grid.is-dense2 .drill-cell {
+  padding: 0.4mm 1.8mm;
+  gap: 2.8mm;
+}
+.drill-grid.is-dense2 .pq-num.sm {
+  min-width: 5.8mm;
+  font-size: 9.6pt;
+}
+.drill-grid.is-dense2 .drill-body {
+  font-size: 13.6pt;
+  gap: 5px;
+}
+.drill-grid.is-dense2 .drill-cell.is-vert .drill-body {
+  padding-left: 5mm;
+}
+.drill-grid.is-dense2 .drill-cell .vis-vgrid.is-compact {
+  font-size: 10.8pt;
+}
+.drill-grid.is-dense2 .drill-cell .vis-vgrid.is-compact td {
+  width: 6.1mm;
+  height: 4.5mm;
+}
+.drill-grid.is-dense2 .drill-cell .vis-vgrid.is-compact .vg-carry-row td {
+  height: 2.8mm;
+}
+.drill-grid.is-dense2 .drill-cell .vis-vmul.is-aligned {
+  font-size: 11.2pt;
+  line-height: 1.06;
+}
+.drill-grid.is-dense2 .drill-cell .vis-vmul.is-aligned.is-compact {
+  padding-bottom: 3.8mm;
+}
+.drill-grid.is-dense2 .drill-cell .vis-vmul.is-aligned.is-solved {
+  padding-bottom: 0;
+}
+.drill-grid.is-dense2 .drill-cell .vis-vmul.is-aligned .vmul-carry-row,
+.drill-grid.is-dense2 .drill-cell .vis-vmul.is-aligned .vmul-carry-cell {
+  min-height: 2.8mm;
+  margin-bottom: 0.2mm;
+}
+.drill-grid.is-dense2 .drill-cell .vis-vmul:not(.is-aligned) {
+  font-size: 12pt;
+  line-height: 1.08;
+}
+.drill-grid.is-dense2 .drill-cell .vis-vmul:not(.is-aligned).is-compact {
+  padding-bottom: 4.2mm;
+}
+.drill-grid.is-dense2 .drill-cell .vis-nb-box.is-compact {
+  width: 25mm;
+}
+.drill-grid.is-dense2 .drill-cell .vis-nb-box.is-compact td {
+  height: 6.0mm;
+  font-size: 11.6pt;
+}
+.drill-grid.is-dense2 .drill-cell .vis-rel-pair.is-compact {
+  padding: 0.4mm 1mm;
+  gap: 4px;
+}
+.drill-grid.is-dense2 .drill-cell .vis-rel-pair.is-compact .rp-base {
+  padding: 0.7mm 1.8mm;
+  font-size: 10.6pt;
+}
+.drill-grid.is-dense2 .drill-cell .vis-rel-pair.is-compact .rp-target-row {
+  font-size: 10.6pt;
+  gap: 3px;
+}
+.drill-grid.is-dense2 .drill-cell .vis-rel-pair.is-compact .rp-targets {
+  gap: 1.8px;
+}
+.drill-grid.is-dense2 .drill-cell .vis-rel-pair.is-compact .rp-blank {
+  min-width: 9.5mm;
+  height: 5.4mm;
+  font-size: 10pt;
+}
+.drill-grid.is-wide .drill-cell .drill-body {
+  font-size: 13.8pt;
+}
+.drill-grid.is-wide.spacious .drill-cell .drill-body {
+  font-size: 15.5pt;
+}
+
+/* ---------- 순수 연산 동일 배치 · 파란색 과정 정답지 (.drill-answer-sheet) ---------- */
+.drill-answer-sheet .ans-header.is-drill-process {
+  border-top-color: #2563EB;
+  padding: 2mm 1mm 1.9mm;
+  margin-bottom: 2.6mm;
+}
+.ans-process-title-row {
+  display: flex;
+  align-items: center;
+  gap: 2mm;
+  flex-wrap: wrap;
+}
+.ans-process-badge {
+  display: inline-block;
+  background: #2563EB;
+  color: #FFFFFF;
+  font-size: 8pt;
+  font-weight: 800;
+  padding: 1.2px 6.5px;
+  border-radius: 4px;
+  letter-spacing: -0.01em;
+}
+.drill-answer-sheet .ans-header.is-drill-process h2 {
+  font-size: 12.6pt;
+}
+.drill-answer-sheet .ans-header.is-drill-process p {
+  font-size: 8.2pt;
+  color: #1D4ED8;
+}
+.drill-answer-sheet .p-footer {
+  margin-top: 2.2mm;
+  padding-top: 1.4mm;
+}
+.drill-answer-sheet .vis-nb-box.is-compact .nb-part.is-solved {
+  background: #EFF6FF;
+  color: #2563EB;
+}
+.drill-answer-sheet .vis-rel-pair.is-compact .rp-blank.is-solved {
+  border-color: #2563EB;
+  background: #EFF6FF;
+  color: #2563EB;
+}
+.drill-answer-sheet .vis-vmul.is-aligned.is-solved .vmul-line {
+  border-bottom: 1.8px solid #1E293B;
+  padding-bottom: 1.5px;
+  margin-bottom: 1.5px;
+}
 
 /* ---------- 푸터 ---------- */
 .p-footer {
@@ -1126,6 +1409,15 @@
 }
 .ans-matrix tr:nth-child(even) td { background: #F8FAFC; }
 .ans-matrix td.am-num { background: #EFF6FF; color: #1D4ED8; font-weight: 800; width: 15mm; }
+.ans-matrix.is-dense {
+  font-size: 9.4pt;
+}
+.ans-matrix.is-dense th {
+  padding: 1.9mm 1.5mm;
+}
+.ans-matrix.is-dense td {
+  padding: 1.45mm 1.4mm;
+}
 
 .ans-explain-section { flex: 1; display: flex; flex-direction: column; }
 .ans-explain-section h3 {

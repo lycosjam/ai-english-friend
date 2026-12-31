@@ -863,6 +863,75 @@
     );
   }
 
+  function computePureDrillLayout(qs) {
+    const list = Array.isArray(qs) ? qs : [];
+    const hasTall = list.some(function (q) { return !!(q && q.drillTall); });
+    const hasWide = !hasTall && list.some(function (q) { return !!(q && q.drillWide); });
+    const allVert = !hasTall && !hasWide && list.length > 0 && list.every(function (q) {
+      return q && q.drillStyle === 'vert';
+    });
+
+    let perPage = 20;
+    let mode = 'cols2';
+    if (hasTall) {
+      perPage = 12;
+      mode = 'tall';
+    } else if (hasWide) {
+      perPage = 20;
+      mode = 'wide2';
+    } else if (list.length >= 21) {
+      perPage = 24;
+      mode = allVert ? 'cols4' : 'cols3';
+    } else {
+      perPage = 20;
+      mode = 'cols2';
+    }
+
+    const chunks = [];
+    for (let i = 0; i < list.length; i += perPage) {
+      chunks.push(list.slice(i, i + perPage));
+    }
+    if (!chunks.length) chunks.push([]);
+
+    return {
+      hasTall: hasTall,
+      hasWide: hasWide,
+      allVert: allVert,
+      perPage: perPage,
+      mode: mode,
+      pages: chunks.map(function (chunk) {
+        let colsCount = 2;
+        let rowsCount = 4;
+        let gridCls = '';
+        if (mode === 'tall') {
+          colsCount = chunk.length <= 6 ? 2 : 3;
+          rowsCount = Math.max(2, Math.ceil(chunk.length / colsCount));
+          gridCls = ' is-tall' + (colsCount === 3 ? ' is-cols3' : '');
+        } else if (mode === 'cols4') {
+          colsCount = 4;
+          rowsCount = Math.max(4, Math.ceil(chunk.length / 4));
+          gridCls = ' is-cols4';
+        } else if (mode === 'cols3') {
+          colsCount = 3;
+          rowsCount = Math.max(4, Math.ceil(chunk.length / 3));
+          gridCls = ' is-cols3';
+        } else {
+          colsCount = 2;
+          rowsCount = Math.max(4, Math.ceil(chunk.length / 2));
+          gridCls = mode === 'wide2' ? ' is-wide' : '';
+          if (rowsCount <= 6) gridCls += ' spacious';
+          else if (rowsCount >= 8) gridCls += ' is-dense2';
+        }
+        return {
+          items: chunk,
+          colsCount: colsCount,
+          rowsCount: rowsCount,
+          gridCls: gridCls
+        };
+      })
+    };
+  }
+
   function renderDrillPages(roundSet, profile, theme, totalRounds, prefs) {
     const qs = roundSet.questions || [];
     const showStepBoxes = !!(prefs && prefs.showCalcStepBoxes);
@@ -871,26 +940,17 @@
     const roundGrade = resolveRoundGrade(roundSet, profile);
     const drillOpts = { drillVertGuide: drillVertGuide, grade: roundGrade };
     const exampleHTML = drillShowExample ? renderPureDrillExampleBox(roundSet, drillOpts) : '';
-    const hasTall = qs.some(function (q) { return !!q.drillTall; });
-    const perPage = hasTall ? 12 : 20;
-    const chunks = [];
-    for (let i = 0; i < qs.length; i += perPage) chunks.push(qs.slice(i, i + perPage));
+    const layout = computePureDrillLayout(qs);
 
-    return chunks.map(function (chunk, pIdx) {
-      const colsCount = hasTall ? (chunk.length <= 6 ? 2 : 3) : 2;
-      const rowsCount = hasTall
-        ? Math.max(2, Math.ceil(chunk.length / colsCount))
-        : Math.max(4, Math.ceil(chunk.length / 2));
-      const spaciousCls = (!hasTall && rowsCount <= 6) ? ' spacious' : '';
-      const tallCls = hasTall ? (' is-tall' + (colsCount === 3 ? ' is-cols3' : '')) : '';
+    return layout.pages.map(function (pg, pIdx) {
       const hasExCls = (pIdx === 0 && exampleHTML) ? ' has-drill-example' : '';
       return (
         '<section class="a4-sheet drill-sheet' + hasExCls + '" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + (theme.border || '#CBD5E1') + ';">' +
         (pIdx === 0
           ? (buildHeaderHTML(roundSet, profile, theme, totalRounds) + exampleHTML)
           : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>코드: ' + esc(roundSet.seed) + '</span></div>') +
-        '<div class="drill-grid' + spaciousCls + tallCls + '" style="grid-template-rows:repeat(' + rowsCount + ', minmax(0, 1fr));">' +
-        chunk.map(function (q) {
+        '<div class="drill-grid' + pg.gridCls + '" style="grid-template-rows:repeat(' + pg.rowsCount + ', minmax(0, 1fr));">' +
+        pg.items.map(function (q) {
           const isVert = q.drillStyle === 'vert';
           const isTallQ = !!q.drillTall;
           return (
@@ -1181,10 +1241,52 @@
     }).join('');
   }
 
-  function renderAnswerSheets(rounds, prefs) {
-    if (!prefs.includeAnswers || !rounds.length) return '';
+  function renderPureDrillProcessAnswerPages(roundSet, theme, prefs, profile) {
+    const qs = (roundSet && Array.isArray(roundSet.questions)) ? roundSet.questions : [];
+    const drillVertGuide = !prefs || prefs.drillVertGuide !== false;
+    const roundGrade = resolveRoundGrade(roundSet, profile);
+    const drillOpts = { drillVertGuide: drillVertGuide, grade: roundGrade };
+    const layout = computePureDrillLayout(qs);
+
+    return layout.pages.map(function (pg, pIdx) {
+      return (
+        '<section class="a4-sheet answer-sheet drill-answer-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + (theme.border || '#CBD5E1') + ';">' +
+        (pIdx === 0
+          ? ('<div class="ans-header is-drill-process">' +
+             '<div>' +
+             '<div class="ans-process-title-row"><span class="ans-process-badge">과정 정답지</span><h2>' + esc(roundSet.title) + ' · ' + roundSet.roundNo + '회차</h2></div>' +
+             '<p>문제지와 동일 배치 · 받아올림/내림·중간 과정 및 정답(파란색) · 코드 ' + esc(roundSet.seed) + '</p>' +
+             '</div>' +
+             '<span class="ans-date">' + formatToday() + '</span>' +
+             '</div>')
+          : '<div class="p-subhead"><span>[과정 정답지 계속] ' + esc(roundSet.title) + ' · ' + roundSet.roundNo + '회차</span><span>코드: ' + esc(roundSet.seed) + '</span></div>') +
+        '<div class="drill-grid is-answer-grid' + pg.gridCls + '" style="grid-template-rows:repeat(' + pg.rowsCount + ', minmax(0, 1fr));">' +
+        pg.items.map(function (q) {
+          const isVert = q.drillStyle === 'vert';
+          const isTallQ = !!q.drillTall;
+          return (
+            '<div class="drill-cell is-answer-cell' + (isVert ? ' is-vert' : '') + (isTallQ ? ' is-tall' : '') + '">' +
+            '<span class="pq-num sm">' + String(q.num).padStart(2, '0') + '</span>' +
+            '<div class="drill-body">' + renderSolvedPureDrillVisual(q, drillOpts) + '</div>' +
+            '</div>'
+          );
+        }).join('') +
+        '</div>' +
+        '<footer class="p-footer">' +
+        '<span>코드 ' + esc(roundSet.seed) + ' · 문제지 동일 배치</span>' +
+        '<span>- 과정 정답지' + (layout.pages.length > 1 ? (' (' + (pIdx + 1) + '/' + layout.pages.length + ')') : '') + ' -</span>' +
+        '<span>' + esc(roundSet.title) + '</span>' +
+        '</footer>' +
+        '</section>'
+      );
+    }).join('');
+  }
+
+  function renderAnswerSheets(rounds, prefs, profile) {
+    if (!prefs || !prefs.includeAnswers || !rounds.length) return '';
     const first = rounds[0];
     const theme = getPrimaryTheme(first);
+    const isPureDrill = !!(first.isPureDrill || first.layout === 'drill');
     let html = '';
 
     if (rounds.length > 1) {
@@ -1198,22 +1300,26 @@
           }).join('') +
           '</tr>';
       }
+      const multiNote = (isPureDrill && prefs.drillProcessAnswer !== false)
+        ? ' · 복수 회차는 통합 정답표로 제공 (1회차 선택 시 동일 배치 과정 정답지)'
+        : '';
       html +=
         '<section class="a4-sheet answer-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';">' +
         '<div class="ans-header">' +
         '<div><h2>[정답지] ' + esc(first.title) + ' (1회차 ~ ' + rounds.length + '회차)</h2>' +
-        '<p>회차별 ' + first.questions.length + '문항 · 빠른 채점용 통합 정답표</p></div>' +
+        '<p>회차별 ' + first.questions.length + '문항 · 빠른 채점용 통합 정답표' + multiNote + '</p></div>' +
         '<span class="ans-date">' + formatToday() + '</span>' +
         '</div>' +
-        '<table class="ans-matrix">' +
+        '<table class="ans-matrix' + (maxQ >= 21 ? ' is-dense' : '') + '">' +
         '<thead><tr><th>번호</th>' + rounds.map(function (r) { return '<th>' + r.roundNo + '회차</th>'; }).join('') + '</tr></thead>' +
         '<tbody>' + rowsHTML + '</tbody>' +
         '</table>' +
         '<footer class="p-footer"><span>빠른 채점 정답지</span><span>정답표</span><span>' + esc(first.title) + '</span></footer>' +
         '</section>';
+    } else if (isPureDrill && prefs.drillProcessAnswer !== false) {
+      html += renderPureDrillProcessAnswerPages(first, theme, prefs, profile);
     } else {
       const qs = first.questions || [];
-      const isPureDrill = !!first.isPureDrill;
       const explainCandidates = qs.filter(function (q) { return !q.isPureDrill && q.kind !== 'calc'; });
       const explainList = isPureDrill
         ? []
@@ -1266,7 +1372,7 @@
       }
     }
 
-    if (rounds.length > 1 && !first.isPureDrill) {
+    if (rounds.length > 1 && !isPureDrill) {
       const hardNotes = [];
       rounds.forEach(function (r) {
         r.questions.forEach(function (q) {
@@ -1317,13 +1423,13 @@
     list.forEach(function (r, rIdx) {
       html += renderRoundProblemSheets(r, profile, prefs, list.length, rIdx);
     });
-    html += renderAnswerSheets(list, prefs);
+    html += renderAnswerSheets(list, prefs, profile);
     return html;
   }
 
   function renderAnswersOnlyHTML(rounds, prefs) {
     const list = Array.isArray(rounds) ? rounds : [rounds];
-    return renderAnswerSheets(list, Object.assign({}, prefs || {}, { includeAnswers: true }));
+    return renderAnswerSheets(list, Object.assign({}, prefs || {}, { includeAnswers: true }), null);
   }
 
   function triggerPrint(rounds, profile, prefs) {
