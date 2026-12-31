@@ -1,10 +1,9 @@
 /* =========================================================
-   js/ui/tab-builder.js · 1탭: 연산(순수+원리·전략) + 단원(학년·학기·단원·차시) + 오답 통합 출제 빌더
-   - 초기 접속 시 모든 아코디언 접힘(openPanel: '')
-   - 순수 연산(drill-bank) / 원리·전략 연산(drill-principle · 여러 가지 방법 · 2가지 방법 비교) 전환 지원
-   - [개선] 학습지 PDF 출제 시 단원·차시·연산·오답 구성이 반영된 자동 제목 생성 및 전달
-   - [개선] 오답 끼워 넣기 출처 필터(전체 / 학습지 PDF / 인앱 / 수학월드) 지원
-   - [개선] 통계 대시보드에서 취약 단원 바로 출제 담기(addWeakUnitForBuilder) 지원
+   js/ui/tab-builder.js · 1탭: 연산(순수+원리·전략) + 단원(학기·단원·차시 우선) + 오답 통합 출제 빌더
+   - [개편 A안] 프리셋은 핵심 3항목(연산 수·단원 수/단계·오답 수)만 적용해 사용자 인쇄/식형태 옵션 유지 + '+ 현재 저장' 버튼
+   - [개편] 순수 연산 인쇄·배치 옵션에 배치 열 수(자동 / 2열 / 3열) 선택 추가
+   - [개편] 단원 아코디언 순서 재배치(범위 먼저, 난이도 Lv.1~4 미세조정은 기본 접힘)
+   - [개편] 중복 옵션('PDF 계산 과정 빈칸 표시') 제거 (연산 인쇄 옵션으로 단일화)
    ========================================================= */
 (function (global) {
   'use strict';
@@ -15,14 +14,6 @@
     return String(s == null ? '' : s)
       .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-
-  const UNIT_RATIOS = {
-    concept: { concept: 0.70, basic: 0.30, repr: 0, misc: 0, word: 0, adv: 0 },
-    review: { concept: 0.10, basic: 0.40, repr: 0.30, misc: 0.20, word: 0, adv: 0 },
-    apply: { concept: 0, basic: 0.15, repr: 0.20, misc: 0.15, word: 0.35, adv: 0.15 },
-    unitTest: { concept: 0.05, basic: 0.30, repr: 0.15, misc: 0.15, word: 0.15, adv: 0.20 },
-    miscTrap: { concept: 0, basic: 0.10, repr: 0.10, misc: 0.40, word: 0.10, adv: 0.30 }
-  };
 
   const UNIT_MODE_SHORT = {
     concept: '1.차시개념',
@@ -37,6 +28,12 @@
     paper_sheet: '학습지 오답',
     math_bank_inapp: '인앱 오답',
     math_world: '수학월드 오답'
+  };
+
+  const DRILL_COLS_LABELS = {
+    auto: '열 자동',
+    '2': '2열 고정',
+    '3': '3열 고정'
   };
 
   let draftByGrade = null;
@@ -139,7 +136,7 @@
         calcMode: 'pure',
         calcGrade: g,
         calcCount: Number(firstRc.calc || 0),
-        calcStyle: firstRc.calcStyle || 'mix',
+        calcStyle: 'mix',
         calcTopicIds: calcTopics.length ? [calcTopics[0].id] : [],
         principleGrade: g,
         principleTopicId: pTopic ? pTopic.id : '',
@@ -148,23 +145,25 @@
         principleShowExample: true,
         unitCount: initLevels[1] + initLevels[2] + initLevels[3] + initLevels[4],
         unitLevelCounts: initLevels,
+        unitLvlOpen: false,
         unitGrade: g,
         unitSemester: g + '-1',
         unitIds: units.length ? [units[0].id] : [],
         unitLessonMap: {},
         unitMode: initMode,
         wrongCount: Number(firstRc.wrong || 0),
-        wrongMode: firstRc.wrongMode || 'variant',
+        wrongMode: 'variant',
         wrongFilter: 'all',
         wrongSourceFilter: 'all',
         roundsCount: 1,
         includeAnswers: true,
         includeConcept: firstRc.includeConcept != null ? !!firstRc.includeConcept : (initMode === 'concept'),
-        includePaperOnly: firstRc.includePaperOnly !== false,
+        includePaperOnly: true,
         showCalcStepBoxes: false,
         drillVertGuide: true,
         drillShowExample: true,
-        drillProcessAnswer: true
+        drillProcessAnswer: true,
+        drillCols: 'auto'
       };
     }
 
@@ -186,6 +185,8 @@
     else d.drillShowExample = !!d.drillShowExample;
     if (d.drillProcessAnswer == null) d.drillProcessAnswer = true;
     else d.drillProcessAnswer = !!d.drillProcessAnswer;
+    if (['auto', '2', '3'].indexOf(String(d.drillCols || 'auto')) === -1) d.drillCols = 'auto';
+    else d.drillCols = String(d.drillCols || 'auto');
     if (d.includePaperOnly == null) d.includePaperOnly = true;
     else d.includePaperOnly = !!d.includePaperOnly;
     if (!d.unitLevelCounts || typeof d.unitLevelCounts !== 'object') {
@@ -210,24 +211,22 @@
     return d;
   }
 
-  function buildPatternCounts(mode, total) {
-    const ratios = UNIT_RATIOS[mode] || UNIT_RATIOS.review;
-    const keys = ['concept', 'basic', 'repr', 'misc', 'word', 'adv'];
-    const out = { concept: 0, basic: 0, repr: 0, misc: 0, word: 0, adv: 0 };
-    let assigned = 0;
-    keys.forEach(function (k) {
-      const v = Math.floor(total * (ratios[k] || 0));
-      out[k] = v;
-      assigned += v;
-    });
-    const order = keys.slice().sort(function (a, b) { return (ratios[b] || 0) - (ratios[a] || 0); });
-    let idx = 0;
-    while (assigned < total) {
-      out[order[idx % order.length]] += 1;
-      assigned++;
-      idx++;
+  function applyRecipeToDraft(d, rc) {
+    if (!d || !rc) return;
+    d.recipeId = rc.id;
+    d.calcCount = Number(rc.calc || 0);
+    d.unitCount = Number(rc.unit || 0);
+    if (rc.unitMode) {
+      d.unitMode = rc.unitMode;
+      d.includeConcept = rc.includeConcept != null ? !!rc.includeConcept : (rc.unitMode === 'concept');
     }
-    return out;
+    if (rc.levelCounts && typeof rc.levelCounts === 'object') {
+      d.unitLevelCounts = Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, rc.levelCounts);
+      d.unitCount = Number(d.unitLevelCounts[1] || 0) + Number(d.unitLevelCounts[2] || 0) + Number(d.unitLevelCounts[3] || 0) + Number(d.unitLevelCounts[4] || 0);
+    } else if (MathBank.curriculum && typeof MathBank.curriculum.allocateStageLevelCounts === 'function') {
+      d.unitLevelCounts = MathBank.curriculum.allocateStageLevelCounts(d.unitMode || 'review', d.unitCount);
+    }
+    d.wrongCount = Number(rc.wrong || 0);
   }
 
   function buildCleanUnitLessonMap(unitIds, rawMap) {
@@ -620,7 +619,8 @@
       const cmpSuffix = d.principleCompareMode ? ' · 2방법 비교' : (' · ' + d.principleStrategyIds.length + '전략');
       return effCalc + '문항 · ' + tName + cmpSuffix;
     }
-    return effCalc + '문항 · ' + d.calcTopicIds.length + '유형';
+    const colSuffix = d.drillCols && d.drillCols !== 'auto' ? (' · ' + d.drillCols + '열') : '';
+    return effCalc + '문항 · ' + d.calcTopicIds.length + '유형' + colSuffix;
   }
 
   function formatUnitHeaderBadge(d, effUnit) {
@@ -700,17 +700,17 @@
     const recipesHTML = recipes.map(function (rc) {
       return (
         '<button type="button" class="sb-recipe-card' + (d.recipeId === rc.id ? ' is-active' : '') + '" data-recipe="' + esc(rc.id) + '">' +
-        '<span class="rc-ico">' + esc(rc.ico) + '</span>' +
-        '<span class="rc-name">' + esc(rc.name) + '</span>' +
-        '<span class="rc-desc">' + esc(rc.desc) + '</span>' +
+          '<span class="rc-ico">' + esc(rc.ico) + '</span>' +
+          '<span class="rc-name">' + esc(rc.name) + '</span>' +
+          '<span class="rc-desc">' + esc(rc.desc) + '</span>' +
         '</button>'
       );
     }).join('');
 
     const calcModeSwitchHTML = !hasPrincipleEngine ? '' : (
       '<div class="mb-seg dr-mode-switch">' +
-      '<button type="button" class="mb-seg-btn' + (d.calcMode === 'pure' ? ' is-active' : '') + '" data-calc-mode="pure">⚡ 순수 연산</button>' +
-      '<button type="button" class="mb-seg-btn' + (d.calcMode === 'principle' ? ' is-active is-principle' : '') + '" data-calc-mode="principle">🧩 원리·전략 (여러 방법)</button>' +
+        '<button type="button" class="mb-seg-btn' + (d.calcMode === 'pure' ? ' is-active' : '') + '" data-calc-mode="pure">⚡ 순수 연산</button>' +
+        '<button type="button" class="mb-seg-btn' + (d.calcMode === 'principle' ? ' is-active is-principle' : '') + '" data-calc-mode="principle">🧩 원리·전략 (여러 방법)</button>' +
       '</div>'
     );
 
@@ -724,61 +724,61 @@
         });
         calcDetailHTML =
           '<div class="sb-row-between">' +
-          '<span class="sb-label">원리 연산 문항 수 <small style="color:var(--ink-500);font-weight:700;">(' + (d.principleCompareMode ? '쪽당 3문항' : '쪽당 6문항') + ')</small></span>' +
-          '<div class="mb-stepper">' +
-          '<button type="button" class="mb-step-btn" data-step="pcalc:-1">−</button>' +
-          '<span class="mb-step-val">' + Math.min(12, d.calcCount) + '</span>' +
-          '<button type="button" class="mb-step-btn" data-step="pcalc:+1">+</button>' +
-          '</div>' +
-          '</div>' +
-          '<div class="sb-step-box">' +
-          '<div class="sb-step-cap"><span>1. 원리 연산 학년 · 주제</span><span>' + pGrade + '학년 ' + pTopics.length + '주제</span></div>' +
-          '<div class="mb-seg">' +
-          [1, 2, 3].map(function (g) {
-            return '<button type="button" class="mb-seg-btn' + (pGrade === g ? ' is-active' : '') + '" data-p-grade="' + g + '">' + g + '학년</button>';
-          }).join('') +
-          '</div>' +
-          '<div class="sb-chip-wrap">' +
-          pTopics.map(function (t) {
-            const sel = pTopic && t.id === pTopic.id;
-            return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-p-topic="' + esc(t.id) + '">' + esc(t.label) + '</button>';
-          }).join('') +
-          '</div>' +
+            '<span class="sb-label">원리 연산 문항 수 <small style="color:var(--ink-500);font-weight:700;">(' + (d.principleCompareMode ? '쪽당 3문항' : '쪽당 6문항') + ')</small></span>' +
+            '<div class="mb-stepper">' +
+              '<button type="button" class="mb-step-btn" data-step="pcalc:-1">−</button>' +
+              '<span class="mb-step-val">' + Math.min(12, d.calcCount) + '</span>' +
+              '<button type="button" class="mb-step-btn" data-step="pcalc:+1">+</button>' +
+            '</div>' +
           '</div>' +
           '<div class="sb-step-box">' +
-          '<div class="sb-step-cap"><span>2. 풀이 전략 선택 (복수 선택 가능)</span><span>' + d.principleStrategyIds.length + '/' + pStrategies.length + ' 선택</span></div>' +
-          '<div class="sb-chip-wrap">' +
-          pStrategies.map(function (s) {
-            const on = d.principleStrategyIds.indexOf(s.id) !== -1;
-            return '<button type="button" class="pd-strat-chip' + (on ? ' active' : '') + '" data-p-strat="' + esc(s.id) + '">' + (on ? '✓ ' : '') + esc(s.label) + '</button>';
-          }).join('') +
+            '<div class="sb-step-cap"><span>1. 원리 연산 학년 · 주제</span><span>' + pGrade + '학년 ' + pTopics.length + '주제</span></div>' +
+            '<div class="mb-seg">' +
+              [1, 2, 3].map(function (g) {
+                return '<button type="button" class="mb-seg-btn' + (pGrade === g ? ' is-active' : '') + '" data-p-grade="' + g + '">' + g + '학년</button>';
+              }).join('') +
+            '</div>' +
+            '<div class="sb-chip-wrap">' +
+              pTopics.map(function (t) {
+                const sel = pTopic && t.id === pTopic.id;
+                return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-p-topic="' + esc(t.id) + '">' + esc(t.label) + '</button>';
+              }).join('') +
+            '</div>' +
           '</div>' +
+          '<div class="sb-step-box">' +
+            '<div class="sb-step-cap"><span>2. 풀이 전략 선택 (복수 선택 가능)</span><span>' + d.principleStrategyIds.length + '/' + pStrategies.length + ' 선택</span></div>' +
+            '<div class="sb-chip-wrap">' +
+              pStrategies.map(function (s) {
+                const on = d.principleStrategyIds.indexOf(s.id) !== -1;
+                return '<button type="button" class="pd-strat-chip' + (on ? ' active' : '') + '" data-p-strat="' + esc(s.id) + '">' + (on ? '✓ ' : '') + esc(s.label) + '</button>';
+              }).join('') +
+            '</div>' +
           '</div>' +
           (canCompare
             ? '<div class="pd-compare-card">' +
-              '<label class="pd-compare-toggle">' +
-              '<input type="checkbox" id="sb-p-compare"' + (d.principleCompareMode ? ' checked' : '') + ' />' +
-              '<span>⚖️ 같은 식 2가지 방법 비교 모드</span>' +
-              '</label>' +
-              '<div class="pd-compare-hint">' +
-              (d.principleCompareMode
-                ? ('하나의 식을 <b>' + esc(stratNamesSel[0] || '') + '</b> vs <b>' + esc(stratNamesSel[1] || '') + '</b> 두 방법으로 나란히 풀어 비교해요.')
-                : '전략 2개를 선택해 같은 계산식을 두 가지 방법으로 나란히 비교하며 풀 수 있어요.') +
-              '</div>' +
+                '<label class="pd-compare-toggle">' +
+                  '<input type="checkbox" id="sb-p-compare"' + (d.principleCompareMode ? ' checked' : '') + ' />' +
+                  '<span>⚖️ 같은 식 2가지 방법 비교 모드</span>' +
+                '</label>' +
+                '<div class="pd-compare-hint">' +
+                  (d.principleCompareMode
+                    ? ('하나의 식을 <b>' + esc(stratNamesSel[0] || '') + '</b> vs <b>' + esc(stratNamesSel[1] || '') + '</b> 두 방법으로 나란히 풀어 비교해요.')
+                    : '전략 2개를 선택해 같은 계산식을 두 가지 방법으로 나란히 비교하며 풀 수 있어요.') +
+                '</div>' +
               '</div>'
             : '') +
           (isStandalonePrinciple
             ? '<div class="sb-chip-wrap">' +
-              '<button type="button" class="mb-chip' + (d.principleShowExample ? ' is-selected' : '') + '" id="sb-p-example">' + (d.principleShowExample ? '✓ ' : '') + '💡 학습지 상단 예시 따라하기 포함</button>' +
-              '</div>'
-            : '<div style="font-size:11.5px;color:var(--ink-500);line-height:1.4;">※ 단원·오답 문제와 함께 출제하면 통합 A4 학습지에 원리 연산 블록이 자동 배치됩니다. (단독 출제 시 전용 원리 드릴 양식 적용)</div>');
+                '<button type="button" class="mb-chip' + (d.principleShowExample ? ' is-selected' : '') + '" id="sb-p-example">' + (d.principleShowExample ? '✓ ' : '') + '💡 학습지 상단 예시 따라하기 포함</button>' +
+              '</div>' +
+              '<div style="font-size:11.5px;color:var(--brand-700);background:var(--brand-50);padding:7px 10px;border-radius:10px;line-height:1.4;">※ 원리·전략 단독 출제는 A4 PDF 인쇄 전용입니다.</div>'
+            : '<div style="font-size:11.5px;color:var(--ink-500);line-height:1.4;">※ 단원·오답 문제와 함께 출제하면 통합 A4 학습지에 원리 연산 블록이 자동 배치됩니다.</div>');
       } else {
         const MUL_PRESETS = [
           { id: '2345', label: '2·5·3·4단', ids: ['g2-mul-2', 'g2-mul-5', 'g2-mul-3', 'g2-mul-4'] },
           { id: '6789', label: '6·7·8·9단', ids: ['g2-mul-6', 'g2-mul-7', 'g2-mul-8', 'g2-mul-9'] },
           { id: 'all', label: '0·1단 포함 전체', ids: ['g2-mul-2', 'g2-mul-3', 'g2-mul-4', 'g2-mul-5', 'g2-mul-6', 'g2-mul-7', 'g2-mul-8', 'g2-mul-9', 'g2-mul-01'] }
         ];
-        // ── 컴팩트 레이아웃: 선택 요약 1줄 → 학년 탭 → 소단원 탭(1개만 펼침) → 문항 수 1줄 → 접힌 인쇄·배치 옵션
         const selCountByGrade = { 1: 0, 2: 0, 3: 0 };
         selectedCalcTopics.forEach(function (t) {
           const tg = Number(t.grade);
@@ -798,7 +798,8 @@
             }).join(''))
           : '선택된 연산 없음 · 아래에서 유형을 눌러 주세요';
         const styleLabel = { mix: '가로·세로 혼합', horiz: '가로셈', vert: '세로셈' }[d.calcStyle] || '가로·세로 혼합';
-        const optSummary = [styleLabel]
+        const colsLabel = DRILL_COLS_LABELS[d.drillCols] || '열 자동';
+        const optSummary = [styleLabel, colsLabel]
           .concat(d.drillShowExample !== false ? ['예시 포함'] : [])
           .concat(d.calcStyle !== 'horiz' && d.showCalcStepBoxes ? ['빈칸 표시'] : [])
           .concat(d.drillVertGuide !== false ? ['보조칸'] : [])
@@ -811,109 +812,114 @@
         const activeIsBridge = activeCat.indexOf('2학년 연계') !== -1;
         const activeMulPresetsHTML = (calcGrade === 2 && activeCat === '곱셈구구')
           ? '<div class="sb-chip-wrap sb-mul-preset-row">' +
-            MUL_PRESETS.map(function (p) {
-              const allOn = p.ids.every(function (id) { return d.calcTopicIds.indexOf(id) !== -1; });
-              return '<button type="button" class="mb-chip sb-mul-preset-chip' + (allOn ? ' is-selected' : '') + '" data-mul-preset="' + p.id + '">' + (allOn ? '✓ ' : '') + esc(p.label) + '</button>';
-            }).join('') +
-            '<button type="button" class="mb-chip sb-mul-preset-chip is-clear" data-mul-preset="clear">선택 해제</button>' +
+              MUL_PRESETS.map(function (p) {
+                const allOn = p.ids.every(function (id) { return d.calcTopicIds.indexOf(id) !== -1; });
+                return '<button type="button" class="mb-chip sb-mul-preset-chip' + (allOn ? ' is-selected' : '') + '" data-mul-preset="' + p.id + '">' + (allOn ? '✓ ' : '') + esc(p.label) + '</button>';
+              }).join('') +
+              '<button type="button" class="mb-chip sb-mul-preset-chip is-clear" data-mul-preset="clear">선택 해제</button>' +
             '</div>'
           : '';
 
         calcDetailHTML =
-          // 1) 선택 요약 1줄
           '<div class="sb-calc-sel-row">' +
-          '<span class="sb-calc-sel-sum tnum' + (nSel ? '' : ' is-empty') + '">' + esc(selSummaryText) + '</span>' +
-          (nSel
-            ? '<span class="sb-calc-sel-actions">' +
-              '<button type="button" class="sb-text-btn" id="sb-calc-sel-toggle">' + (d.calcSelOpen ? '접기 ▴' : '펼치기 ▾') + '</button>' +
-              '<button type="button" class="sb-text-btn" id="sb-calc-clear-all">전체 해제</button>' +
-              '</span>'
-            : '') +
+            '<span class="sb-calc-sel-sum tnum' + (nSel ? '' : ' is-empty') + '">' + esc(selSummaryText) + '</span>' +
+            (nSel
+              ? '<span class="sb-calc-sel-actions">' +
+                  '<button type="button" class="sb-text-btn" id="sb-calc-sel-toggle">' + (d.calcSelOpen ? '접기 ▴' : '펼치기 ▾') + '</button>' +
+                  '<button type="button" class="sb-text-btn" id="sb-calc-clear-all">전체 해제</button>' +
+                '</span>'
+              : '') +
           '</div>' +
           (nSel && d.calcSelOpen
             ? '<div class="sb-chip-wrap sb-calc-sel-chips">' +
-              selectedCalcTopics.map(function (t) {
-                return '<button type="button" class="mb-chip is-selected" data-calc-remove-topic="' + esc(t.id) + '">' + t.grade + '학년 · ' + esc(t.shortLabel || t.label) + ' ✕</button>';
-              }).join('') +
+                selectedCalcTopics.map(function (t) {
+                  return '<button type="button" class="mb-chip is-selected" data-calc-remove-topic="' + esc(t.id) + '">' + t.grade + '학년 · ' + esc(t.shortLabel || t.label) + ' ✕</button>';
+                }).join('') +
               '</div>'
             : '') +
-          // 2) 학년 탭 (선택 개수 배지)
           '<div class="mb-seg sb-calc-grade-seg">' +
-          [1, 2, 3].map(function (g) {
-            return '<button type="button" class="mb-seg-btn' + (calcGrade === g ? ' is-active' : '') + '" data-calc-grade="' + g + '">' + g + '학년' + badgeHTML(selCountByGrade[g], calcGrade === g ? ' is-on' : '') + '</button>';
-          }).join('') +
+            [1, 2, 3].map(function (g) {
+              return '<button type="button" class="mb-seg-btn' + (calcGrade === g ? ' is-active' : '') + '" data-calc-grade="' + g + '">' + g + '학년' + badgeHTML(selCountByGrade[g], calcGrade === g ? ' is-on' : '') + '</button>';
+            }).join('') +
           '</div>' +
-          // 3) 소단원 탭 (가로 스크롤)
           (catOrder.length > 1
             ? '<div class="sb-cat-tabs" role="tablist">' +
-              catOrder.map(function (cat) {
-                const isBridge = cat.indexOf('2학년 연계') !== -1;
-                const label = isBridge ? cat.replace('(2학년 연계)', '').trim() : cat;
-                const on = cat === activeCat;
-                return '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" class="sb-cat-tab' + (on ? ' is-active' : '') + (isBridge ? ' is-bridge' : '') + '" data-calc-cat="' + esc(cat) + '">' +
-                  esc(label) + badgeHTML(selCountByCat[cat], on ? ' is-on' : '') + '</button>';
-              }).join('') +
+                catOrder.map(function (cat) {
+                  const isBridge = cat.indexOf('2학년 연계') !== -1;
+                  const label = isBridge ? cat.replace('(2학년 연계)', '').trim() : cat;
+                  const on = cat === activeCat;
+                  return '<button type="button" role="tab" aria-selected="' + (on ? 'true' : 'false') + '" class="sb-cat-tab' + (on ? ' is-active' : '') + (isBridge ? ' is-bridge' : '') + '" data-calc-cat="' + esc(cat) + '">' +
+                    esc(label) + badgeHTML(selCountByCat[cat], on ? ' is-on' : '') + '</button>';
+                }).join('') +
               '</div>'
             : '') +
-          // 4) 선택된 소단원의 유형 칩만
           (activeCat
             ? '<div class="sb-calc-cat-block' + (activeIsBridge ? ' is-bridge' : '') + '">' +
-              (activeIsBridge ? '<div class="sb-cat-title is-bridge">' + esc(activeCat.replace('(2학년 연계)', '').trim()) + ' <span class="sb-cat-badge">2학년 연계</span></div>' : '') +
-              activeMulPresetsHTML +
-              '<div class="sb-chip-wrap">' +
-              calcByCat[activeCat].map(function (t) {
-                const sel = d.calcTopicIds.indexOf(t.id) !== -1;
-                return '<button type="button" class="mb-chip sb-topic-chip' + (sel ? ' is-selected' : '') + '" data-calc-topic="' + t.id + '">' + esc(t.shortLabel || t.label) + '</button>';
-              }).join('') +
-              '</div>' +
+                (activeIsBridge ? '<div class="sb-cat-title is-bridge">' + esc(activeCat.replace('(2학년 연계)', '').trim()) + ' <span class="sb-cat-badge">2학년 연계</span></div>' : '') +
+                activeMulPresetsHTML +
+                '<div class="sb-chip-wrap">' +
+                  calcByCat[activeCat].map(function (t) {
+                    const sel = d.calcTopicIds.indexOf(t.id) !== -1;
+                    return '<button type="button" class="mb-chip sb-topic-chip' + (sel ? ' is-selected' : '') + '" data-calc-topic="' + t.id + '">' + esc(t.shortLabel || t.label) + '</button>';
+                  }).join('') +
+                '</div>' +
               '</div>'
             : '<div style="font-size:12px;color:var(--ink-500);">이 학년에는 연산 유형이 없어요.</div>') +
-          // 5) 문항 수 1줄
           '<div class="sb-calc-count-row">' +
-          '<span class="sb-label">문항 수 <small class="tnum">(최대 24)</small></span>' +
-          '<div class="mb-stepper">' +
-          '<button type="button" class="mb-step-btn" data-step="calc:-2">−</button>' +
-          '<span class="mb-step-val tnum">' + d.calcCount + '</span>' +
-          '<button type="button" class="mb-step-btn" data-step="calc:+2">+</button>' +
-          '</div>' +
-          '<div class="sb-calc-count-chips">' +
-          [10, 16, 20, 24].map(function (n) {
-            return '<button type="button" class="mb-chip sb-count-chip tnum' + (Number(d.calcCount) === n ? ' is-selected' : '') + '" data-calc-count="' + n + '">' + n + '</button>';
-          }).join('') +
-          '</div>' +
-          '</div>' +
-          // 6) 인쇄·배치 옵션 (접힘 + 요약)
-          '<div class="sb-calc-opts' + (d.calcOptsOpen ? ' is-open' : '') + '">' +
-          '<button type="button" class="sb-calc-opts-head" id="sb-calc-opts-toggle" aria-expanded="' + (d.calcOptsOpen ? 'true' : 'false') + '">' +
-          '<span class="sb-calc-opts-title">⚙️ 인쇄·배치 옵션</span>' +
-          '<span class="sb-calc-opts-sum">' + esc(optSummary) + '</span>' +
-          '<span class="sb-calc-opts-arrow">' + (d.calcOptsOpen ? '▲' : '▼') + '</span>' +
-          '</button>' +
-          (d.calcOptsOpen
-            ? '<div class="sb-calc-opts-body">' +
-              '<div class="mb-seg">' +
-              [['mix', '가로·세로 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (pair) {
-                return '<button type="button" class="mb-seg-btn' + (d.calcStyle === pair[0] ? ' is-active' : '') + '" data-calc-style="' + pair[0] + '">' + pair[1] + '</button>';
+            '<span class="sb-label">문항 수 <small class="tnum">(최대 24)</small></span>' +
+            '<div class="mb-stepper">' +
+              '<button type="button" class="mb-step-btn" data-step="calc:-2">−</button>' +
+              '<span class="mb-step-val tnum">' + d.calcCount + '</span>' +
+              '<button type="button" class="mb-step-btn" data-step="calc:+2">+</button>' +
+            '</div>' +
+            '<div class="sb-calc-count-chips">' +
+              [10, 16, 20, 24].map(function (n) {
+                return '<button type="button" class="mb-chip sb-count-chip tnum' + (Number(d.calcCount) === n ? ' is-selected' : '') + '" data-calc-count="' + n + '">' + n + '</button>';
               }).join('') +
-              '</div>' +
-              '<div class="sb-chip-wrap sb-drill-opts-wrap">' +
-              (d.calcStyle !== 'horiz'
-                ? '<button type="button" class="mb-chip sb-opt-chip' + (d.showCalcStepBoxes ? ' is-selected' : '') + '" data-toggle-opt="showCalcStepBoxes">' + (d.showCalcStepBoxes ? '✓ ' : '') + 'PDF 계산 과정 빈칸 표시 (세로셈·나눗셈)</button>'
-                : '') +
-              '<button type="button" class="mb-chip sb-opt-chip' + (d.drillVertGuide !== false ? ' is-selected' : '') + '" data-toggle-opt="drillVertGuide">' + (d.drillVertGuide !== false ? '✓ ' : '') + '1학년 세로셈 점선 격자 · 2학년 올림/내림 보조칸</button>' +
-              '<button type="button" class="mb-chip sb-opt-chip' + (d.drillShowExample !== false ? ' is-selected' : '') + '" data-toggle-opt="drillShowExample">' + (d.drillShowExample !== false ? '✓ ' : '') + '상단 파란색 예시 풀이 포함</button>' +
-              '<button type="button" class="mb-chip sb-opt-chip' + (d.drillProcessAnswer !== false ? ' is-selected' : '') + '" data-toggle-opt="drillProcessAnswer">' + (d.drillProcessAnswer !== false ? '✓ ' : '') + '정답지에 문제 동일 배치·올림/내림 과정 표시</button>' +
-              '</div>' +
-              '</div>'
-            : '') +
+            '</div>' +
+          '</div>' +
+          '<div class="sb-calc-opts' + (d.calcOptsOpen ? ' is-open' : '') + '">' +
+            '<button type="button" class="sb-calc-opts-head" id="sb-calc-opts-toggle" aria-expanded="' + (d.calcOptsOpen ? 'true' : 'false') + '">' +
+              '<span class="sb-calc-opts-title">⚙️ 인쇄·배치 옵션</span>' +
+              '<span class="sb-calc-opts-sum">' + esc(optSummary) + '</span>' +
+              '<span class="sb-calc-opts-arrow">' + (d.calcOptsOpen ? '▲' : '▼') + '</span>' +
+            '</button>' +
+            (d.calcOptsOpen
+              ? '<div class="sb-calc-opts-body">' +
+                  '<div class="sb-step-box">' +
+                    '<div class="sb-step-cap"><span>식 형태</span></div>' +
+                    '<div class="mb-seg">' +
+                      [['mix', '가로·세로 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (pair) {
+                        return '<button type="button" class="mb-seg-btn' + (d.calcStyle === pair[0] ? ' is-active' : '') + '" data-calc-style="' + pair[0] + '">' + pair[1] + '</button>';
+                      }).join('') +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="sb-step-box">' +
+                    '<div class="sb-step-cap"><span>PDF 배치 열 수</span><span>자동은 문항·유형별 최적 배치</span></div>' +
+                    '<div class="mb-seg">' +
+                      [['auto', '자동'], ['2', '2열'], ['3', '3열']].map(function (pair) {
+                        return '<button type="button" class="mb-seg-btn' + ((d.drillCols || 'auto') === pair[0] ? ' is-active' : '') + '" data-drill-cols="' + pair[0] + '">' + pair[1] + '</button>';
+                      }).join('') +
+                    '</div>' +
+                  '</div>' +
+                  '<div class="sb-chip-wrap sb-drill-opts-wrap">' +
+                    (d.calcStyle !== 'horiz'
+                      ? '<button type="button" class="mb-chip sb-opt-chip' + (d.showCalcStepBoxes ? ' is-selected' : '') + '" data-toggle-opt="showCalcStepBoxes">' + (d.showCalcStepBoxes ? '✓ ' : '') + 'PDF 계산 과정 빈칸 표시 (세로셈·나눗셈)</button>'
+                      : '') +
+                    '<button type="button" class="mb-chip sb-opt-chip' + (d.drillVertGuide !== false ? ' is-selected' : '') + '" data-toggle-opt="drillVertGuide">' + (d.drillVertGuide !== false ? '✓ ' : '') + '1학년 세로셈 점선 격자 · 2학년 올림/내림 보조칸</button>' +
+                    '<button type="button" class="mb-chip sb-opt-chip' + (d.drillShowExample !== false ? ' is-selected' : '') + '" data-toggle-opt="drillShowExample">' + (d.drillShowExample !== false ? '✓ ' : '') + '상단 파란색 예시 풀이 포함</button>' +
+                    '<button type="button" class="mb-chip sb-opt-chip' + (d.drillProcessAnswer !== false ? ' is-selected' : '') + '" data-toggle-opt="drillProcessAnswer">' + (d.drillProcessAnswer !== false ? '✓ ' : '') + '정답지에 문제 동일 배치·올림/내림 과정 표시</button>' +
+                  '</div>' +
+                '</div>'
+              : '') +
           '</div>';
       }
     }
 
     const calcBodyHTML = d.openPanel !== 'calc' ? '' : (
       '<div class="sb-acc-body">' +
-      calcModeSwitchHTML +
-      calcDetailHTML +
+        calcModeSwitchHTML +
+        calcDetailHTML +
       '</div>'
     );
 
@@ -963,39 +969,39 @@
 
     const lessonsSectionHTML = !selectedUnitObjs.length ? '' : (
       '<div class="sb-step-box">' +
-      '<div class="sb-step-cap"><span>4. 차시(회차) 선택</span><span>차시별 보유 문항 수 (기·유·응·심)</span></div>' +
-      selectedUnitObjs.map(function (u) {
-        const lessons = Array.isArray(u.lessons) ? u.lessons : [];
-        if (!lessons.length) return '';
-        const picked = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id] : [];
-        const isAll = picked.length === 0;
-        const unitFullStats = readPoolStatsSafe([u.id], null);
-        const unitFullAvail = Number(unitFullStats && unitFullStats.total) || 0;
-        return (
-          '<div class="sb-lesson-group">' +
-          '<div class="sb-lesson-hd">' +
-          '<span>' + esc(u.semester + ' · ' + u.shortTitle) + ' <small class="tnum" style="color:var(--ink-500);font-weight:700;">(' + unitFullAvail + '종)</small></span>' +
-          '<button type="button" class="mb-chip' + (isAll ? ' is-selected' : '') + '" data-lesson-all="' + esc(u.id) + '" style="min-height:28px;padding:0 9px;font-size:11.5px;">전체 차시</button>' +
-          '</div>' +
-          '<div class="sb-chip-wrap">' +
-          lessons.map(function (l, lIdx) {
-            const on = picked.indexOf(l.id) !== -1;
-            const lStats = readPoolStatsSafe([u.id], l.id);
-            const statTxt = formatPoolMiniText(lStats);
-            return (
-              '<button type="button" class="sb-lesson-chip' + (on ? ' is-selected' : '') + '" data-lesson-uid="' + esc(u.id) + '" data-lesson-id="' + esc(l.id) + '">' +
-              '<span class="sb-lesson-title">' + (lIdx + 1) + '차시 · ' + esc(l.title) + '</span>' +
-              '<span class="sb-lesson-stat tnum">' + esc(statTxt) + '</span>' +
-              '</button>'
-            );
-          }).join('') +
-          '</div>' +
-          '</div>'
-        );
-      }).join('') +
-      (selectedLessonsTotal >= 2
-        ? '<div class="sb-lesson-note">' + (d.includeConcept ? '💡 개념박스 포함 중: 선택한 차시 순서대로 <b>[차시 개념 → 문제]</b>가 자동 배치됩니다.' : '💡 회차·인쇄 옵션에서 <b>단원 개념박스 포함</b>을 켜면 차시별 개념 설명 후 문제가 순서대로 배치됩니다.') + '</div>'
-        : '') +
+        '<div class="sb-step-cap"><span>2. 차시 선택</span><span>보유 문항 수 (기·유·응·심)</span></div>' +
+        selectedUnitObjs.map(function (u) {
+          const lessons = Array.isArray(u.lessons) ? u.lessons : [];
+          if (!lessons.length) return '';
+          const picked = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id] : [];
+          const isAll = picked.length === 0;
+          const unitFullStats = readPoolStatsSafe([u.id], null);
+          const unitFullAvail = Number(unitFullStats && unitFullStats.total) || 0;
+          return (
+            '<div class="sb-lesson-group">' +
+              '<div class="sb-lesson-hd">' +
+                '<span>' + esc(u.semester + ' · ' + u.shortTitle) + ' <small class="tnum" style="color:var(--ink-500);font-weight:700;">(' + unitFullAvail + '종)</small></span>' +
+                '<button type="button" class="mb-chip' + (isAll ? ' is-selected' : '') + '" data-lesson-all="' + esc(u.id) + '" style="min-height:28px;padding:0 9px;font-size:11.5px;">전체 차시</button>' +
+              '</div>' +
+              '<div class="sb-chip-wrap">' +
+                lessons.map(function (l, lIdx) {
+                  const on = picked.indexOf(l.id) !== -1;
+                  const lStats = readPoolStatsSafe([u.id], l.id);
+                  const statTxt = formatPoolMiniText(lStats);
+                  return (
+                    '<button type="button" class="sb-lesson-chip' + (on ? ' is-selected' : '') + '" data-lesson-uid="' + esc(u.id) + '" data-lesson-id="' + esc(l.id) + '">' +
+                      '<span class="sb-lesson-title">' + (lIdx + 1) + '차시 · ' + esc(l.title) + '</span>' +
+                      '<span class="sb-lesson-stat tnum">' + esc(statTxt) + '</span>' +
+                    '</button>'
+                  );
+                }).join('') +
+              '</div>' +
+            '</div>'
+          );
+        }).join('') +
+        (selectedLessonsTotal >= 2
+          ? '<div class="sb-lesson-note">' + (d.includeConcept ? '💡 개념박스 포함 중: 선택한 차시 순서대로 <b>[차시 개념 → 문제]</b>가 자동 배치됩니다.' : '💡 회차·인쇄 옵션에서 <b>단원 개념박스 포함</b>을 켜면 차시별 개념 설명 후 문제가 순서대로 배치됩니다.') + '</div>'
+          : '') +
       '</div>'
     );
 
@@ -1015,214 +1021,264 @@
       if (isOver) hasLevelOverflow = true;
       return (
         '<div class="set-lvl-cell' + (cnt === 0 ? ' is-zero' : '') + (isOver ? ' is-over' : '') + '">' +
-        '<div class="set-lvl-head">' +
-        '<span class="set-lvl-dot" style="background:' + lv.color + ';"></span>' +
-        '<span class="set-lvl-name">Lv.' + lv.id + ' ' + esc(lv.name) + '</span>' +
-        '</div>' +
-        '<div class="set-lvl-avail tnum' + (isOver ? ' is-over' : '') + '">' + (isOver ? ('보유 ' + avail + ' · 중복예상') : ('보유 ' + avail + '종')) + '</div>' +
-        '<div class="mb-stepper is-compact">' +
-        '<button type="button" class="mb-step-btn" data-unit-lvl="' + lv.id + ':-1">−</button>' +
-        '<span class="mb-step-val tnum">' + cnt + '</span>' +
-        '<button type="button" class="mb-step-btn" data-unit-lvl="' + lv.id + ':+1">+</button>' +
-        '</div>' +
+          '<div class="set-lvl-head">' +
+            '<span class="set-lvl-dot" style="background:' + lv.color + ';"></span>' +
+            '<span class="set-lvl-name">Lv.' + lv.id + ' ' + esc(lv.name) + '</span>' +
+          '</div>' +
+          '<div class="set-lvl-avail tnum' + (isOver ? ' is-over' : '') + '">' + (isOver ? ('보유 ' + avail + ' · 중복예상') : ('보유 ' + avail + '종')) + '</div>' +
+          '<div class="mb-stepper is-compact">' +
+            '<button type="button" class="mb-step-btn" data-unit-lvl="' + lv.id + ':-1">−</button>' +
+            '<span class="mb-step-val tnum">' + cnt + '</span>' +
+            '<button type="button" class="mb-step-btn" data-unit-lvl="' + lv.id + ':+1">+</button>' +
+          '</div>' +
         '</div>'
       );
     }).join('');
 
+    const lvlSummaryShort = (MathBank.curriculum && typeof MathBank.curriculum.formatLevelCountsShort === 'function' && d.unitLevelCounts)
+      ? MathBank.curriculum.formatLevelCountsShort(d.unitLevelCounts)
+      : (UNIT_MODE_SHORT[d.unitMode] || '자동 배분');
+
     const unitBodyHTML = d.openPanel !== 'unit' ? '' : (
       '<div class="sb-acc-body">' +
-      '<div class="sb-row-between">' +
-      '<span class="sb-label">단원 문항 수 <small class="tnum" style="color:var(--ink-500);font-weight:700;">(선택 범위 보유 ' + activeTotalAvail + '종)</small></span>' +
-      '<div class="mb-stepper">' +
-      '<button type="button" class="mb-step-btn" data-step="unit:-2">−</button>' +
-      '<span class="mb-step-val tnum">' + d.unitCount + '</span>' +
-      '<button type="button" class="mb-step-btn" data-step="unit:+2">+</button>' +
-      '</div>' +
-      '</div>' +
-      '<div class="set-lvl-box is-builder">' +
-      '<div class="set-lvl-cap">' +
-      '<span>난이도별 문항 배분</span>' +
-      (hasLevelOverflow
-        ? '<button type="button" class="sb-fit-pool-btn" id="sb-btn-fit-pool">중복 없이 맞추기</button>'
-        : '<span class="tnum">' + esc(UNIT_MODE_SHORT[d.unitMode] || '직접 배분') + '</span>') +
-      '</div>' +
-      '<div class="set-lvl-grid">' + unitLvlGridHTML + '</div>' +
-      '</div>' +
-      '<div class="sb-step-box">' +
-      '<div class="sb-step-cap"><span>1. 학년 · 2. 학기</span></div>' +
-      '<div class="mb-seg">' +
-      [1, 2, 3].map(function (g) {
-        return '<button type="button" class="mb-seg-btn' + (uGrade === g ? ' is-active' : '') + '" data-unit-grade="' + g + '">' + g + '학년</button>';
-      }).join('') +
-      '</div>' +
-      '<div class="mb-seg">' +
-      '<button type="button" class="mb-seg-btn' + (d.unitSemester === sem1 ? ' is-active' : '') + '" data-unit-sem="' + sem1 + '">' + uGrade + '학년 1학기</button>' +
-      '<button type="button" class="mb-seg-btn' + (d.unitSemester === sem2 ? ' is-active' : '') + '" data-unit-sem="' + sem2 + '">' + uGrade + '학년 2학기</button>' +
-      '</div>' +
-      '</div>' +
-      '<div class="sb-step-box">' +
-      '<div class="sb-step-cap"><span>3. 단원 선택 (복수 선택 가능)</span><span class="tnum">' + d.unitIds.length + '개 선택</span></div>' +
-      (loadingUnitGrade === uGrade
-        ? '<div class="mb-empty-box" style="padding:14px;">⏳ ' + uGrade + '학년 단원을 불러오는 중입니다...</div>'
-        : (semUnits.length
-            ? '<div class="sb-chip-wrap">' +
-              semUnits.map(function (u) {
-                const sel = d.unitIds.indexOf(u.id) !== -1;
-                const pickedCnt = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id].length : 0;
-                const badge = sel && pickedCnt > 0 ? (' (' + pickedCnt + '차시)') : '';
-                return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-unit-id="' + u.id + '">' + esc(u.shortTitle) + badge + '</button>';
+        '<div class="sb-step-box" style="padding-top:10px;">' +
+          '<div class="sb-step-cap"><span>1. 학기 · 단원 선택 (복수 선택 가능)</span><span class="tnum">' + d.unitIds.length + '개 선택</span></div>' +
+          '<div class="sb-unit-grade-row">' +
+            '<select class="ad-mini-select sb-unit-grade-sel" id="sb-unit-grade-sel" aria-label="단원 학년">' +
+              [1, 2, 3].map(function (g) {
+                return '<option value="' + g + '"' + (uGrade === g ? ' selected' : '') + '>' + g + '학년</option>';
               }).join('') +
+            '</select>' +
+            '<div class="mb-seg" style="flex:1;">' +
+              '<button type="button" class="mb-seg-btn' + (d.unitSemester === sem1 ? ' is-active' : '') + '" data-unit-sem="' + sem1 + '">1학기</button>' +
+              '<button type="button" class="mb-seg-btn' + (d.unitSemester === sem2 ? ' is-active' : '') + '" data-unit-sem="' + sem2 + '">2학기</button>' +
+            '</div>' +
+          '</div>' +
+          (loadingUnitGrade === uGrade
+            ? '<div class="mb-empty-box" style="padding:14px;">⏳ ' + uGrade + '학년 단원을 불러오는 중입니다...</div>'
+            : (semUnits.length
+              ? '<div class="sb-chip-wrap">' +
+                  semUnits.map(function (u) {
+                    const sel = d.unitIds.indexOf(u.id) !== -1;
+                    const pickedCnt = (d.unitLessonMap && Array.isArray(d.unitLessonMap[u.id])) ? d.unitLessonMap[u.id].length : 0;
+                    const badge = sel && pickedCnt > 0 ? (' (' + pickedCnt + '차시)') : '';
+                    return '<button type="button" class="mb-chip' + (sel ? ' is-selected' : '') + '" data-unit-id="' + u.id + '">' + esc(u.shortTitle) + badge + '</button>';
+                  }).join('') +
+                '</div>'
+              : '<div class="mb-empty-box" style="padding:14px;">' + uGrade + '학년 단원 데이터 준비 중입니다. (연산 출제는 지금 바로 가능해요)</div>')) +
+        '</div>' +
+        lessonsSectionHTML +
+        '<div class="sb-row-between" style="border-top:1px solid var(--border-subtle);padding-top:10px;">' +
+          '<span class="sb-label">3. 단원 문항 수 <small class="tnum" style="color:var(--ink-500);font-weight:700;">(보유 ' + activeTotalAvail + '종)</small></span>' +
+          '<div class="mb-stepper">' +
+            '<button type="button" class="mb-step-btn" data-step="unit:-2">−</button>' +
+            '<span class="mb-step-val tnum">' + d.unitCount + '</span>' +
+            '<button type="button" class="mb-step-btn" data-step="unit:+2">+</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sb-lvl-fold' + (d.unitLvlOpen ? ' is-open' : '') + '">' +
+          '<button type="button" class="sb-calc-opts-head" id="sb-unit-lvl-toggle" aria-expanded="' + (d.unitLvlOpen ? 'true' : 'false') + '">' +
+            '<span class="sb-calc-opts-title">🎚️ 난이도별 배분 직접 조정</span>' +
+            '<span class="sb-calc-opts-sum tnum">' + esc(lvlSummaryShort || '자동') + (hasLevelOverflow ? ' · ⚠️ 중복예상' : '') + '</span>' +
+            '<span class="sb-calc-opts-arrow">' + (d.unitLvlOpen ? '▲' : '▼') + '</span>' +
+          '</button>' +
+          (d.unitLvlOpen
+            ? '<div class="set-lvl-box is-builder" style="margin-top:6px;">' +
+                '<div class="set-lvl-cap">' +
+                  '<span>' + esc(UNIT_MODE_SHORT[d.unitMode] || '직접 배분') + '</span>' +
+                  (hasLevelOverflow
+                    ? '<button type="button" class="sb-fit-pool-btn" id="sb-btn-fit-pool">중복 없이 맞추기</button>'
+                    : '<span class="tnum">합계 ' + d.unitCount + '문항</span>') +
+                '</div>' +
+                '<div class="set-lvl-grid">' + unitLvlGridHTML + '</div>' +
               '</div>'
-            : '<div class="mb-empty-box" style="padding:14px;">' + uGrade + '학년 단원 데이터 준비 중입니다. (연산 출제는 지금 바로 가능해요)</div>')) +
-      '</div>' +
-      lessonsSectionHTML +
+            : (hasLevelOverflow
+              ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding-top:4px;">' +
+                  '<span style="font-size:11.5px;color:#B45309;font-weight:700;">선택 범위 보유 수보다 많은 난이도가 있어요.</span>' +
+                  '<button type="button" class="sb-fit-pool-btn" id="sb-btn-fit-pool">중복 없이 맞추기</button>' +
+                '</div>'
+              : '')) +
+        '</div>' +
       '</div>'
     );
 
     const wrongBodyHTML = d.openPanel !== 'wrong' ? '' : (
       '<div class="sb-acc-body">' +
-      '<div class="sb-row-between">' +
-      '<span class="sb-label">오답 끼워 넣기 (보유 ' + activeWrongNotes.length + '건)</span>' +
-      '<div class="mb-stepper">' +
-      '<button type="button" class="mb-step-btn" data-step="wrong:-1">−</button>' +
-      '<span class="mb-step-val">' + d.wrongCount + '</span>' +
-      '<button type="button" class="mb-step-btn" data-step="wrong:+1">+</button>' +
-      '</div>' +
-      '</div>' +
-      '<div class="mb-seg">' +
-      [['all', '전체 출처'], ['paper_sheet', '🖨️ 학습지'], ['math_bank_inapp', '✏️ 인앱'], ['math_world', '🏔️ 수학월드']].map(function (pair) {
-        return '<button type="button" class="mb-seg-btn' + ((d.wrongSourceFilter || 'all') === pair[0] ? ' is-active' : '') + '" data-wrong-source="' + pair[0] + '">' + pair[1] + '</button>';
-      }).join('') +
-      '</div>' +
-      '<div class="mb-seg">' +
-      [['variant', '숫자 변형 복습'], ['exact', '틀린 문제 그대로']].map(function (pair) {
-        return '<button type="button" class="mb-seg-btn' + (d.wrongMode === pair[0] ? ' is-active' : '') + '" data-wrong-mode="' + pair[0] + '">' + pair[1] + '</button>';
-      }).join('') +
-      '</div>' +
-      '<div class="mb-seg">' +
-      [['all', '전체 상태'], ['wrong', '✕ 틀림만'], ['unsure', '△ 애매만']].map(function (pair) {
-        return '<button type="button" class="mb-seg-btn' + (d.wrongFilter === pair[0] ? ' is-active' : '') + '" data-wrong-filter="' + pair[0] + '">' + pair[1] + '</button>';
-      }).join('') +
-      '</div>' +
+        '<div class="sb-row-between">' +
+          '<span class="sb-label">오답 끼워 넣기 (보유 ' + activeWrongNotes.length + '건)</span>' +
+          '<div class="mb-stepper">' +
+            '<button type="button" class="mb-step-btn" data-step="wrong:-1">−</button>' +
+            '<span class="mb-step-val">' + d.wrongCount + '</span>' +
+            '<button type="button" class="mb-step-btn" data-step="wrong:+1">+</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="mb-seg">' +
+          [['all', '전체 출처'], ['paper_sheet', '🖨️ 학습지'], ['math_bank_inapp', '✏️ 인앱'], ['math_world', '🏔️ 수학월드']].map(function (pair) {
+            return '<button type="button" class="mb-seg-btn' + ((d.wrongSourceFilter || 'all') === pair[0] ? ' is-active' : '') + '" data-wrong-source="' + pair[0] + '">' + pair[1] + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="mb-seg">' +
+          [['variant', '숫자 변형 복습'], ['exact', '틀린 문제 그대로']].map(function (pair) {
+            return '<button type="button" class="mb-seg-btn' + (d.wrongMode === pair[0] ? ' is-active' : '') + '" data-wrong-mode="' + pair[0] + '">' + pair[1] + '</button>';
+          }).join('') +
+        '</div>' +
+        '<div class="mb-seg">' +
+          [['all', '전체 상태'], ['wrong', '✕ 틀림만'], ['unsure', '△ 애매만']].map(function (pair) {
+            return '<button type="button" class="mb-seg-btn' + (d.wrongFilter === pair[0] ? ' is-active' : '') + '" data-wrong-filter="' + pair[0] + '">' + pair[1] + '</button>';
+          }).join('') +
+        '</div>' +
       '</div>'
     );
 
     const optsBodyHTML = d.openPanel !== 'opts' ? '' : (
       '<div class="sb-acc-body">' +
-      '<div class="sb-row-between">' +
-      '<span class="sb-label">한 번에 뽑을 회차 수</span>' +
-      '<div class="mb-stepper">' +
-      '<button type="button" class="mb-step-btn" data-step="rounds:-1">−</button>' +
-      '<span class="mb-step-val">' + d.roundsCount + '회</span>' +
-      '<button type="button" class="mb-step-btn" data-step="rounds:+1">+</button>' +
-      '</div>' +
-      '</div>' +
-      '<div class="sb-chip-wrap">' +
-      '<button type="button" class="mb-chip' + (d.includeAnswers ? ' is-selected' : '') + '" data-toggle-opt="includeAnswers">' + (d.includeAnswers ? '✓ ' : '') + '정답·해설지 포함</button>' +
-      '<button type="button" class="mb-chip' + (d.includeConcept ? ' is-selected' : '') + '" data-toggle-opt="includeConcept">' + (d.includeConcept ? '✓ ' : '') + '단원 개념박스 포함</button>' +
-      '<button type="button" class="mb-chip' + (d.includePaperOnly !== false ? ' is-selected' : '') + '" data-toggle-opt="includePaperOnly">' + (d.includePaperOnly !== false ? '✓ ' : '') + 'PDF 전용 문항 포함 (그리기·서술·잇기)</button>' +
-      '<button type="button" class="mb-chip' + (d.showCalcStepBoxes ? ' is-selected' : '') + '" data-toggle-opt="showCalcStepBoxes">' + (d.showCalcStepBoxes ? '✓ ' : '') + 'PDF 계산 과정 빈칸 표시</button>' +
-      '</div>' +
+        '<div class="sb-row-between">' +
+          '<span class="sb-label">한 번에 뽑을 회차 수</span>' +
+          '<div class="mb-stepper">' +
+            '<button type="button" class="mb-step-btn" data-step="rounds:-1">−</button>' +
+            '<span class="mb-step-val">' + d.roundsCount + '회</span>' +
+            '<button type="button" class="mb-step-btn" data-step="rounds:+1">+</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sb-chip-wrap">' +
+          '<button type="button" class="mb-chip' + (d.includeAnswers ? ' is-selected' : '') + '" data-toggle-opt="includeAnswers">' + (d.includeAnswers ? '✓ ' : '') + '정답·해설지 포함</button>' +
+          '<button type="button" class="mb-chip' + (d.includeConcept ? ' is-selected' : '') + '" data-toggle-opt="includeConcept">' + (d.includeConcept ? '✓ ' : '') + '단원 개념박스 포함</button>' +
+          '<button type="button" class="mb-chip' + (d.includePaperOnly !== false ? ' is-selected' : '') + '" data-toggle-opt="includePaperOnly">' + (d.includePaperOnly !== false ? '✓ ' : '') + 'PDF 전용 문항 포함 (그리기·서술·잇기)</button>' +
+        '</div>' +
       '</div>'
     );
 
     const calcDockLabel = d.calcMode === 'principle' ? ('원리연산 ' + effCalc) : ('연산 ' + effCalc);
+    const isPrincipleOnly = d.calcMode === 'principle' && effCalc > 0 && effUnit === 0 && effWrong === 0;
     const wrongBadgeSrc = (d.wrongSourceFilter && d.wrongSourceFilter !== 'all')
       ? (' · ' + (WRONG_SRC_LABELS[d.wrongSourceFilter] || '').replace(' 오답', ''))
       : '';
 
     container.innerHTML =
       '<section class="mb-card">' +
-      '<div class="mb-card-head">' +
-      '<h2 class="mb-card-title">🎯 학습 단계 프리셋</h2>' +
-      '<div style="display:flex;align-items:center;gap:6px;">' +
-      '<span class="mb-card-sub">' + esc(child.name) + ' · ' + grade + '학년</span>' +
-      '<button type="button" class="mb-btn-surface mb-btn-sm" id="sb-open-recipe-edit" style="min-height:28px;padding:0 9px;font-size:11.5px;">⚙️ 편집</button>' +
-      '</div>' +
-      '</div>' +
-      '<div class="sb-recipe-row">' + recipesHTML + '</div>' +
+        '<div class="mb-card-head">' +
+          '<h2 class="mb-card-title">🎯 학습 프리셋</h2>' +
+          '<div style="display:flex;align-items:center;gap:5px;">' +
+            '<button type="button" class="mb-btn-soft mb-btn-sm sb-recipe-save-btn" id="sb-save-cur-recipe" title="현재 문항 구성을 새 프리셋으로 저장">+ 현재 저장</button>' +
+            '<button type="button" class="mb-btn-surface mb-btn-sm" id="sb-open-recipe-edit" style="min-height:28px;padding:0 9px;font-size:11.5px;">⚙️ 편집</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="sb-recipe-row">' + recipesHTML + '</div>' +
       '</section>' +
 
       '<section class="sb-acc">' +
-      '<button type="button" class="sb-acc-head" data-acc="calc">' +
-      '<div class="sb-acc-left">' +
-      '<span class="sb-acc-title">' + (d.calcMode === 'principle' ? '🧩 연산 문제 (원리·전략)' : '🧮 연산 문제') + '</span>' +
-      '<span class="sb-acc-badge tnum' + (effCalc === 0 ? ' is-zero' : '') + '">' + esc(formatCalcHeaderBadge(d, effCalc, pTopic)) + '</span>' +
-      '</div>' +
-      '<span>' + (d.openPanel === 'calc' ? '▲' : '▼') + '</span>' +
-      '</button>' +
-      calcBodyHTML +
+        '<button type="button" class="sb-acc-head" data-acc="calc">' +
+          '<div class="sb-acc-left">' +
+            '<span class="sb-acc-title">' + (d.calcMode === 'principle' ? '🧩 연산 문제 (원리·전략)' : '🧮 연산 문제') + '</span>' +
+            '<span class="sb-acc-badge tnum' + (effCalc === 0 ? ' is-zero' : '') + '">' + esc(formatCalcHeaderBadge(d, effCalc, pTopic)) + '</span>' +
+          '</div>' +
+          '<span>' + (d.openPanel === 'calc' ? '▲' : '▼') + '</span>' +
+        '</button>' +
+        calcBodyHTML +
       '</section>' +
 
       '<section class="sb-acc">' +
-      '<button type="button" class="sb-acc-head" data-acc="unit">' +
-      '<div class="sb-acc-left">' +
-      '<span class="sb-acc-title">📘 단원 · 변형 문제</span>' +
-      '<span class="sb-acc-badge tnum' + (effUnit === 0 ? ' is-zero' : '') + '">' + esc(formatUnitHeaderBadge(d, effUnit)) + '</span>' +
-      '</div>' +
-      '<span>' + (d.openPanel === 'unit' ? '▲' : '▼') + '</span>' +
-      '</button>' +
-      unitBodyHTML +
+        '<button type="button" class="sb-acc-head" data-acc="unit">' +
+          '<div class="sb-acc-left">' +
+            '<span class="sb-acc-title">📘 단원 · 변형 문제</span>' +
+            '<span class="sb-acc-badge tnum' + (effUnit === 0 ? ' is-zero' : '') + '">' + esc(formatUnitHeaderBadge(d, effUnit)) + '</span>' +
+          '</div>' +
+          '<span>' + (d.openPanel === 'unit' ? '▲' : '▼') + '</span>' +
+        '</button>' +
+        unitBodyHTML +
       '</section>' +
 
       '<section class="sb-acc">' +
-      '<button type="button" class="sb-acc-head" data-acc="wrong">' +
-      '<div class="sb-acc-left">' +
-      '<span class="sb-acc-title">🔁 오답 복습 끼워 넣기</span>' +
-      '<span class="sb-acc-badge tnum' + (effWrong === 0 ? ' is-zero' : '') + '">' + effWrong + '문항' + esc(wrongBadgeSrc) + '</span>' +
-      '</div>' +
-      '<span>' + (d.openPanel === 'wrong' ? '▲' : '▼') + '</span>' +
-      '</button>' +
-      wrongBodyHTML +
+        '<button type="button" class="sb-acc-head" data-acc="wrong">' +
+          '<div class="sb-acc-left">' +
+            '<span class="sb-acc-title">🔁 오답 복습 끼워 넣기</span>' +
+            '<span class="sb-acc-badge tnum' + (effWrong === 0 ? ' is-zero' : '') + '">' + effWrong + '문항' + esc(wrongBadgeSrc) + '</span>' +
+          '</div>' +
+          '<span>' + (d.openPanel === 'wrong' ? '▲' : '▼') + '</span>' +
+        '</button>' +
+        wrongBodyHTML +
       '</section>' +
 
       '<section class="sb-acc">' +
-      '<button type="button" class="sb-acc-head" data-acc="opts">' +
-      '<div class="sb-acc-left">' +
-      '<span class="sb-acc-title">⚙️ 회차 · 인쇄 옵션</span>' +
-      '<span class="sb-acc-badge tnum">' + d.roundsCount + '회차' + (d.includeAnswers ? ' · 정답지' : '') + '</span>' +
-      '</div>' +
-      '<span>' + (d.openPanel === 'opts' ? '▲' : '▼') + '</span>' +
-      '</button>' +
-      optsBodyHTML +
+        '<button type="button" class="sb-acc-head" data-acc="opts">' +
+          '<div class="sb-acc-left">' +
+            '<span class="sb-acc-title">⚙️ 회차 · 인쇄 옵션</span>' +
+            '<span class="sb-acc-badge tnum">' + d.roundsCount + '회차' + (d.includeAnswers ? ' · 정답지' : '') + '</span>' +
+          '</div>' +
+          '<span>' + (d.openPanel === 'opts' ? '▲' : '▼') + '</span>' +
+        '</button>' +
+        optsBodyHTML +
       '</section>' +
 
       '<div class="sb-action-dock">' +
-      '<div class="sb-dock-summary tnum">' +
-      '<span>총 <b>' + totalQ + '문항</b> (' + calcDockLabel + ' · 단원 ' + effUnit + ' · 복습 ' + effWrong + ')</span>' +
-      '<span>' + d.roundsCount + '회차</span>' +
-      '</div>' +
-      '<div class="sb-dock-btns">' +
-      '<button type="button" class="mb-btn-soft" id="sb-btn-preview"' + (totalQ === 0 ? ' disabled' : '') + '>👁️ A4 미리보기</button>' +
-      '<button type="button" class="mb-btn-primary" id="sb-btn-print"' + (totalQ === 0 ? ' disabled' : '') + '>🖨️ 바로 PDF 인쇄</button>' +
-      '</div>' +
+        '<div class="sb-dock-summary tnum">' +
+          '<span>총 <b>' + totalQ + '문항</b> (' + calcDockLabel + ' · 단원 ' + effUnit + ' · 복습 ' + effWrong + ')' + (isPrincipleOnly ? ' · PDF 전용' : '') + '</span>' +
+          '<span>' + d.roundsCount + '회차</span>' +
+        '</div>' +
+        '<div class="sb-dock-btns">' +
+          '<button type="button" class="mb-btn-soft" id="sb-btn-preview"' + (totalQ === 0 ? ' disabled' : '') + '>👁️ A4 미리보기</button>' +
+          '<button type="button" class="mb-btn-primary" id="sb-btn-print"' + (totalQ === 0 ? ' disabled' : '') + '>🖨️ 바로 PDF 인쇄</button>' +
+        '</div>' +
       '</div>';
 
     container.querySelectorAll('[data-recipe]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const rc = recipes.find(function (x) { return x.id === btn.getAttribute('data-recipe'); });
         if (!rc) return;
-        d.recipeId = rc.id;
-        d.calcCount = Number(rc.calc || 0);
-        if (rc.calcStyle) d.calcStyle = rc.calcStyle;
-        d.unitCount = Number(rc.unit || 0);
-        if (rc.unitMode) {
-          d.unitMode = rc.unitMode;
-          d.includeConcept = rc.includeConcept != null ? !!rc.includeConcept : (rc.unitMode === 'concept');
-        }
-        if (rc.levelCounts && typeof rc.levelCounts === 'object') {
-          d.unitLevelCounts = Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, rc.levelCounts);
-          d.unitCount = Number(d.unitLevelCounts[1] || 0) + Number(d.unitLevelCounts[2] || 0) + Number(d.unitLevelCounts[3] || 0) + Number(d.unitLevelCounts[4] || 0);
-        } else if (MathBank.curriculum && typeof MathBank.curriculum.allocateStageLevelCounts === 'function') {
-          d.unitLevelCounts = MathBank.curriculum.allocateStageLevelCounts(d.unitMode || 'review', d.unitCount);
-        }
-        d.includePaperOnly = rc.includePaperOnly !== false;
-        d.wrongCount = Number(rc.wrong || 0);
-        if (rc.wrongMode) d.wrongMode = rc.wrongMode;
+        applyRecipeToDraft(d, rc);
         persistDrafts();
         ctx.rerender();
       });
     });
+
+    const saveCurRecipeBtn = document.getElementById('sb-save-cur-recipe');
+    if (saveCurRecipeBtn) {
+      saveCurRecipeBtn.addEventListener('click', function () {
+        if (UI.settingsModal && typeof UI.settingsModal.openRecipeModal === 'function') {
+          UI.settingsModal.openRecipeModal({
+            initialDraft: {
+              name: (effCalc > 0 && effUnit > 0) ? '연산+단원 루틴' : (effCalc > 0 ? '연산 집중 루틴' : '내 단원 루틴'),
+              ico: effCalc > 0 && effUnit === 0 ? '🧮' : '🎯',
+              calc: d.calcCount,
+              unit: d.unitCount,
+              unitMode: d.unitMode || 'review',
+              includeConcept: !!d.includeConcept,
+              wrong: d.wrongCount
+            },
+            onSaved: function (savedId) {
+              if (savedId) {
+                d.recipeId = savedId;
+                persistDrafts();
+              }
+            },
+            onDone: function () { ctx.rerender(); }
+          });
+        }
+      });
+    }
+
+    const editRcBtn = document.getElementById('sb-open-recipe-edit');
+    if (editRcBtn) {
+      editRcBtn.addEventListener('click', function () {
+        const openFn = (UI.settingsModal && UI.settingsModal.openRecipeModal)
+          ? UI.settingsModal.openRecipeModal
+          : (UI.settingsModal && UI.settingsModal.open);
+        if (openFn) {
+          openFn({
+            onDone: function () {
+              if (d.recipeId && d.recipeId !== 'custom') {
+                const latest = getRecipes().find(function (x) { return x.id === d.recipeId; });
+                if (latest) {
+                  applyRecipeToDraft(d, latest);
+                  persistDrafts();
+                }
+              }
+              ctx.rerender();
+            }
+          });
+        }
+      });
+    }
 
     container.querySelectorAll('[data-acc]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1317,6 +1373,15 @@
         ctx.rerender();
       });
     });
+
+    const unitLvlToggle = document.getElementById('sb-unit-lvl-toggle');
+    if (unitLvlToggle) {
+      unitLvlToggle.addEventListener('click', function () {
+        d.unitLvlOpen = !d.unitLvlOpen;
+        persistDrafts();
+        ctx.rerender();
+      });
+    }
 
     container.querySelectorAll('[data-unit-lvl]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1472,6 +1537,14 @@
       });
     });
 
+    container.querySelectorAll('[data-drill-cols]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        d.drillCols = btn.getAttribute('data-drill-cols') || 'auto';
+        persistDrafts();
+        ctx.rerender();
+      });
+    });
+
     container.querySelectorAll('[data-calc-grade]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         const nextG = Math.max(1, Math.min(3, Number(btn.getAttribute('data-calc-grade'))));
@@ -1543,9 +1616,10 @@
       });
     });
 
-    container.querySelectorAll('[data-unit-grade]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const nextG = Number(btn.getAttribute('data-unit-grade'));
+    const unitGradeSel = document.getElementById('sb-unit-grade-sel');
+    if (unitGradeSel) {
+      unitGradeSel.addEventListener('change', function () {
+        const nextG = Number(unitGradeSel.value);
         if (nextG === d.unitGrade) return;
         d.unitGrade = nextG;
         d.unitSemester = nextG + '-1';
@@ -1577,7 +1651,7 @@
           ctx.rerender();
         }
       });
-    });
+    }
 
     container.querySelectorAll('[data-unit-sem]').forEach(function (btn) {
       btn.addEventListener('click', function () {
@@ -1633,38 +1707,6 @@
       });
     });
 
-    const editRcBtn = document.getElementById('sb-open-recipe-edit');
-    if (editRcBtn) {
-      editRcBtn.addEventListener('click', function () {
-        if (UI.settingsModal && UI.settingsModal.open) {
-          UI.settingsModal.open({
-            onDone: function () {
-              if (d.recipeId && d.recipeId !== 'custom') {
-                const latest = getRecipes().find(function (x) { return x.id === d.recipeId; });
-                if (latest) {
-                  d.calcCount = Number(latest.calc || 0);
-                  if (latest.calcStyle) d.calcStyle = latest.calcStyle;
-                  if (latest.unitMode) d.unitMode = latest.unitMode;
-                  d.includeConcept = latest.includeConcept != null ? !!latest.includeConcept : (d.unitMode === 'concept');
-                  d.includePaperOnly = latest.includePaperOnly !== false;
-                  if (latest.levelCounts && typeof latest.levelCounts === 'object') {
-                    d.unitLevelCounts = Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, latest.levelCounts);
-                    d.unitCount = Number(d.unitLevelCounts[1] || 0) + Number(d.unitLevelCounts[2] || 0) + Number(d.unitLevelCounts[3] || 0) + Number(d.unitLevelCounts[4] || 0);
-                  } else {
-                    d.unitCount = Number(latest.unit || 0);
-                  }
-                  d.wrongCount = Number(latest.wrong || 0);
-                  if (latest.wrongMode) d.wrongMode = latest.wrongMode;
-                  persistDrafts();
-                }
-              }
-              ctx.rerender();
-            }
-          });
-        }
-      });
-    }
-
     container.querySelectorAll('[data-wrong-source]').forEach(function (btn) {
       btn.addEventListener('click', function () {
         d.wrongSourceFilter = btn.getAttribute('data-wrong-source') || 'all';
@@ -1698,6 +1740,18 @@
       });
     });
 
+    function buildPrintPrefs() {
+      return {
+        includeAnswers: d.includeAnswers,
+        includeConcept: d.includeConcept,
+        showCalcStepBoxes: !!d.showCalcStepBoxes,
+        drillVertGuide: d.drillVertGuide !== false,
+        drillShowExample: d.drillShowExample !== false,
+        drillProcessAnswer: d.drillProcessAnswer !== false,
+        drillCols: d.drillCols || 'auto'
+      };
+    }
+
     const previewBtn = document.getElementById('sb-btn-preview');
     if (previewBtn) {
       previewBtn.addEventListener('click', function () {
@@ -1705,14 +1759,7 @@
         UI.previewModal.open({
           rounds: rounds,
           child: child,
-          prefs: {
-            includeAnswers: d.includeAnswers,
-            includeConcept: d.includeConcept,
-            showCalcStepBoxes: !!d.showCalcStepBoxes,
-            drillVertGuide: d.drillVertGuide !== false,
-            drillShowExample: d.drillShowExample !== false,
-            drillProcessAnswer: d.drillProcessAnswer !== false
-          },
+          prefs: buildPrintPrefs(),
           onRegenerate: function () { return buildRoundsFromDraft(child, d); }
         });
       });
@@ -1722,14 +1769,7 @@
     if (printBtn) {
       printBtn.addEventListener('click', function () {
         const rounds = buildRoundsFromDraft(child, d);
-        UI.previewModal.printNow(rounds, child, {
-          includeAnswers: d.includeAnswers,
-          includeConcept: d.includeConcept,
-          showCalcStepBoxes: !!d.showCalcStepBoxes,
-          drillVertGuide: d.drillVertGuide !== false,
-          drillShowExample: d.drillShowExample !== false,
-          drillProcessAnswer: d.drillProcessAnswer !== false
-        }, { saveToHistory: true });
+        UI.previewModal.printNow(rounds, child, buildPrintPrefs(), { saveToHistory: true });
         if (UI.showToast) UI.showToast('인쇄 완료! [채점·오답] 탭에서 틀린 번호만 눌러 채점하세요.');
       });
     }

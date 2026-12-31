@@ -1,6 +1,7 @@
 /* =========================================================
    js/ui/sheet-preview-modal.js · 실제 출력 1:1 A4 미리보기 · 선택형 문항 편집 · 뒤로가기 지원
    - [개선] 인쇄 전 제목 바로 수정 지원 & 저장된 학습지 읽기 전용 미리보기(readOnly) 모드 지원
+   - [개선] 연산 드릴 열 수(drillCols: 'auto' | '2' | '3') 전달 지원
    ========================================================= */
 (function (global) {
   'use strict';
@@ -91,6 +92,7 @@
       drillVertGuide: true,
       drillShowExample: true,
       drillProcessAnswer: true,
+      drillCols: 'auto',
       explainMode: 'hard',
       showLevelBadge: true,
       showUnitBadge: true,
@@ -119,6 +121,7 @@
       drillVertGuide: true,
       drillShowExample: true,
       drillProcessAnswer: true,
+      drillCols: 'auto',
       explainMode: 'hard',
       showLevelBadge: true,
       showUnitBadge: true
@@ -208,40 +211,40 @@
 
       const footerHTML = readOnly
         ? '<div class="pv-footer-bar" style="grid-template-columns:1fr 1.4fr;">' +
-          '<button type="button" class="mb-btn-surface" id="pv-close-foot">닫기</button>' +
-          '<button type="button" class="mb-btn-primary" id="pv-print-now">🖨️ 이 학습지 재인쇄</button>' +
+            '<button type="button" class="mb-btn-surface" id="pv-close-foot">닫기</button>' +
+            '<button type="button" class="mb-btn-primary" id="pv-print-now">🖨️ 이 학습지 재인쇄</button>' +
           '</div>'
         : '<div class="pv-footer-bar">' +
-          '<button type="button" class="mb-btn-soft" id="pv-reroll-all"' + (typeof opts.onRegenerate === 'function' ? '' : ' disabled') + '>🎲 전체 새로 섞기</button>' +
-          '<button type="button" class="mb-btn-primary" id="pv-print-now">🖨️ PDF 저장 · 인쇄</button>' +
+            '<button type="button" class="mb-btn-soft" id="pv-reroll-all"' + (typeof opts.onRegenerate === 'function' ? '' : ' disabled') + '>🎲 전체 새로 섞기</button>' +
+            '<button type="button" class="mb-btn-primary" id="pv-print-now">🖨️ PDF 저장 · 인쇄</button>' +
           '</div>';
 
       root.innerHTML =
         '<div class="mb-modal-backdrop" id="pv-backdrop">' +
-        '<div class="pv-modal-full" role="dialog" aria-modal="true" aria-label="A4 미리보기">' +
-        '<div class="pv-toolbar">' +
-        '<div class="pv-title-col">' +
-        '<div class="pv-title-row">' +
-        '<div class="pv-title-txt">' + esc(first.title) + '</div>' +
-        (!readOnly ? '<button type="button" class="mb-btn-surface mb-btn-sm pv-rename-btn" id="pv-rename-title" title="학습지 제목 변경">✏️</button>' : '') +
-        '</div>' +
-        '<div class="tnum pv-sub-meta">' +
-        first.questions.length + '문항·' + sheetCount + '쪽' +
-        '<span class="pv-sub-detail"> · ' + (readOnly ? '저장된 학습지 확인' : (editMode ? '개별 문항 편집 중' : '실제 출력 모습')) + '</span>' +
-        '</div>' +
-        '</div>' +
-        '<div class="pv-ctrl-col">' +
-        '<div class="mb-seg">' +
-        '<button type="button" class="mb-seg-btn' + (zoomMode === 'fit' ? ' is-active' : '') + '" data-pv-zoom="fit">한눈에</button>' +
-        '<button type="button" class="mb-seg-btn' + (zoomMode === 'actual' ? ' is-active' : '') + '" data-pv-zoom="actual">100%</button>' +
-        '</div>' +
-        (!readOnly ? '<button type="button" class="mb-chip pv-edit-btn' + (editMode ? ' is-selected' : '') + '" id="pv-toggle-edit">' + (editMode ? '✓ 편집' : '✏️ 편집') + '</button>' : '') +
-        '<button type="button" class="mb-icon-btn pv-close-btn" id="pv-close" aria-label="닫기">✕</button>' +
-        '</div>' +
-        '</div>' +
-        '<div class="pv-stream ' + (zoomMode === 'fit' ? 'is-fit' : 'is-actual') + '" id="pv-stream">' + htmlSheets + '</div>' +
-        footerHTML +
-        '</div>' +
+          '<div class="pv-modal-full" role="dialog" aria-modal="true" aria-label="A4 미리보기">' +
+            '<div class="pv-toolbar">' +
+              '<div class="pv-title-col">' +
+                '<div class="pv-title-row">' +
+                  '<div class="pv-title-txt">' + esc(first.title) + '</div>' +
+                  (!readOnly ? '<button type="button" class="mb-btn-surface mb-btn-sm pv-rename-btn" id="pv-rename-title" title="학습지 제목 변경">✏️</button>' : '') +
+                '</div>' +
+                '<div class="tnum pv-sub-meta">' +
+                  first.questions.length + '문항·' + sheetCount + '쪽' +
+                  '<span class="pv-sub-detail"> · ' + (readOnly ? '저장된 학습지 확인' : (editMode ? '개별 문항 편집 중' : '실제 출력 모습')) + '</span>' +
+                '</div>' +
+              '</div>' +
+              '<div class="pv-ctrl-col">' +
+                '<div class="mb-seg">' +
+                  '<button type="button" class="mb-seg-btn' + (zoomMode === 'fit' ? ' is-active' : '') + '" data-pv-zoom="fit">한눈에</button>' +
+                  '<button type="button" class="mb-seg-btn' + (zoomMode === 'actual' ? ' is-active' : '') + '" data-pv-zoom="actual">100%</button>' +
+                '</div>' +
+                (!readOnly ? '<button type="button" class="mb-chip pv-edit-btn' + (editMode ? ' is-selected' : '') + '" id="pv-toggle-edit">' + (editMode ? '✓ 편집' : '✏️ 편집') + '</button>' : '') +
+                '<button type="button" class="mb-icon-btn pv-close-btn" id="pv-close" aria-label="닫기">✕</button>' +
+              '</div>' +
+            '</div>' +
+            '<div class="pv-stream ' + (zoomMode === 'fit' ? 'is-fit' : 'is-actual') + '" id="pv-stream">' + htmlSheets + '</div>' +
+            footerHTML +
+          '</div>' +
         '</div>';
 
       const streamEl = document.getElementById('pv-stream');

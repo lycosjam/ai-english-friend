@@ -1,5 +1,5 @@
 /* =========================================================
-   css/stats-table.css · 3탭 한눈에 요약 대시보드 · 통계 표(첫 열 고정) · 4탭 DB/연동 · 설정 모달
+   css/stats-table.css · 4탭 한눈에 요약 대시보드 · 통계 표(첫 열 고정) · 5탭 수학월드 · 설정 모달
    - 테마 A(모던 로열 블루) + Pretendard Variable + tabular-nums 토큰 상속
    ========================================================= */
 
@@ -119,6 +119,10 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px;
     overflow: visible;
+  }
+
+  .st-chip-scroll.is-3col {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
   .st-chip-scroll .mb-chip {
@@ -415,6 +419,13 @@
   border-top: 1.5px solid var(--border-strong);
 }
 
+.st-table tfoot tr.is-misc-row td {
+  background: #FFF7F8;
+  border-top: 1px dashed var(--err-border);
+  font-size: 12px;
+  color: var(--ink-700);
+}
+
 .st-table th:first-child,
 .st-table td:first-child {
   position: sticky;
@@ -436,6 +447,11 @@
 
 .st-table tfoot td:first-child {
   background: #F8FAFC;
+}
+
+.st-table tfoot tr.is-misc-row td:first-child {
+  background: #FFF7F8;
+  color: var(--err-ink);
 }
 
 .st-table tbody tr.is-clickable td {
@@ -510,7 +526,34 @@
   color: var(--err-ink);
 }
 
-/* ===================== 4탭: DB · 외부연동 검수 콘솔 ===================== */
+/* ===================== 5탭: 수학월드 산 던전 · 단원 범위 · 검수 ===================== */
+.ad-qa-toggle-btn {
+  min-height: 28px;
+  padding: 0 9px;
+  font-size: 11.5px;
+  flex-shrink: 0;
+}
+
+.ad-cat-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+
+.ad-cat-hint {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-500);
+}
+
+.ad-cat-bulk {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  flex-shrink: 0;
+}
+
 .ad-unit-card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);

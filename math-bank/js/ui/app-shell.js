@@ -1,5 +1,7 @@
 /* =========================================================
-   js/ui/app-shell.js · 모바일 4탭 앱 셸 · 뒤로가기(History API) · 상태 영속화 · 토스트
+   js/ui/app-shell.js · 모바일 5탭 앱 셸 · 뒤로가기(History API) · 상태 영속화 · 토스트
+   - [개선] 5번 탭 명칭 'DB·연동' -> '수학월드' 변경 (하단 5탭 유지)
+   - [개선] 상단 동기화 배지 클릭 시 클라우드 연결 상태면 설정(가족 탭), 게스트면 온보딩 연결
    ========================================================= */
 (function (global) {
   'use strict';
@@ -16,7 +18,7 @@
     { id: 'inapp', ico: '✏️', label: '인앱풀기' },
     { id: 'grading', ico: '✅', label: '채점·오답' },
     { id: 'stats', ico: '📊', label: '통계' },
-    { id: 'admin', ico: '🗂️', label: 'DB·연동' }
+    { id: 'admin', ico: '🏔️', label: '수학월드' }
   ];
 
   let activeTab = 'builder';
@@ -26,7 +28,7 @@
   let toastTimer = null;
 
   /* ---------- 스마트폰 뒤로가기 스와이프 / 뒤로가기 버튼 히스토리 관리 ---------- */
-  let activeModal = null; // { name, closeFn }
+  let activeModal = null;
   let ignoreNextPop = false;
 
   function canUseHistory() {
@@ -265,7 +267,11 @@
       '</div>';
 
     document.getElementById('btn-open-family').addEventListener('click', function () {
-      if (UI.onboardingModal) UI.onboardingModal.open({ onDone: renderApp });
+      if (isCloud && UI.settingsModal && UI.settingsModal.open) {
+        UI.settingsModal.open({ initialTab: 'family', onDone: renderApp });
+      } else if (UI.onboardingModal) {
+        UI.onboardingModal.open({ onDone: renderApp });
+      }
     });
 
     document.getElementById('btn-open-settings').addEventListener('click', function () {
