@@ -1561,6 +1561,70 @@
     return html;
   }
 
+  /* ---------- 39. 일일수학 스타일 2행 분할 사각형 표 (수 가르기 공용) ---------- */
+  function renderNumberBondBox(v) {
+    const compact = !!v.compact;
+    const solved = !!v.solved;
+    const whole = v.whole != null ? v.whole : '';
+    const isLeftBlank = v.blankSide === 'left' || v.left == null || v.left === '?' || v.left === '□' || v.left === '';
+    const isRightBlank = !isLeftBlank && (v.blankSide === 'right' || v.right == null || v.right === '?' || v.right === '□' || v.right === '');
+
+    function cellHTML(val, isBlank) {
+      if (isBlank) {
+        if (solved && v.answer != null) {
+          return '<td class="nb-part is-blank is-solved">' + esc(v.answer) + '</td>';
+        }
+        return '<td class="nb-part is-blank">' + (compact ? '' : '?') + '</td>';
+      }
+      return '<td class="nb-part">' + esc(val) + '</td>';
+    }
+
+    return (
+      '<table class="vis-nb-box' + (compact ? ' is-compact' : '') + '" role="img" aria-label="수 가르기 표">' +
+        '<tbody>' +
+          '<tr class="nb-top-row"><td colspan="2" class="nb-whole">' + esc(whole) + '</td></tr>' +
+          '<tr class="nb-bot-row">' +
+            cellHTML(v.left, isLeftBlank) +
+            cellHTML(v.right, isRightBlank) +
+          '</tr>' +
+        '</tbody>' +
+      '</table>'
+    );
+  }
+
+  /* ---------- 40. 덧셈↔뺄셈 관계 변환 카드 (1식 → 2식 공용) ---------- */
+  function renderRelPair(v) {
+    const compact = !!v.compact;
+    const solved = !!v.solved;
+    const baseText = v.baseText != null
+      ? String(v.baseText)
+      : (v.base ? (v.base.a + ' ' + v.base.op + ' ' + v.base.b + ' = ' + v.base.res) : '');
+    const targets = Array.isArray(v.targets) ? v.targets : [];
+
+    const rowsHTML = targets.map(function (t, idx) {
+      const tag = t.tag || (idx === 0 ? '①' : '②');
+      const lhs = t.lhs != null ? String(t.lhs) : (t.a + ' ' + t.op + ' ' + t.b + ' =');
+      const blankHTML = (solved && t.answer != null)
+        ? '<span class="rp-blank is-solved">' + esc(t.answer) + '</span>'
+        : '<span class="rp-blank">' + (compact ? '' : '?') + '</span>';
+      return (
+        '<div class="rp-target-row">' +
+          '<span class="rp-tag">' + esc(tag) + '</span>' +
+          '<span class="rp-eq">' + esc(lhs) + '</span>' +
+          blankHTML +
+        '</div>'
+      );
+    }).join('');
+
+    return (
+      '<div class="vis-rel-pair' + (compact ? ' is-compact' : '') + '" role="img" aria-label="덧셈과 뺄셈의 관계">' +
+        '<div class="rp-base">' + esc(baseText) + '</div>' +
+        '<span class="rp-arrow" aria-hidden="true">→</span>' +
+        '<div class="rp-targets">' + rowsHTML + '</div>' +
+      '</div>'
+    );
+  }
+
   /* ---------- 레지스트리 등록 ---------- */
   registry['base10-4digit'] = renderBase10_4D;
   registry['coin-bill-set'] = renderCoinBillSet;
@@ -1603,6 +1667,8 @@
   registry['tape-part-whole'] = renderTapePartWhole;
   registry['clip-measure'] = renderClipMeasure;
   registry['classify-board'] = renderClassifyBoard;
+  registry['number-bond-box'] = renderNumberBondBox;
+  registry['rel-pair'] = renderRelPair;
 
   MathBank.visuals = {
     register: function (type, fn) {
