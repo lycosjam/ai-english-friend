@@ -2,7 +2,7 @@
    js/drill-bank.js · 초등 1·2·3학년 세분화 순수 연산 드릴 엔진
    - 일일수학(11math) · 아이스크림 AI 매일수학(dmath) 스타일
    - 문장제·개념 0%, 순수 계산식 & 전용 미니 도판만 출제
-   - 1학년(22종) · 2학년(26종: 곱셈구구 12 + 덧뺄셈·혼합·세수·□ 14) · 3학년(37종: 3-1 20 + 3-2 17)
+   - 1학년(22종) · 2학년(26종: 2-1 덧셈·뺄셈·혼합·세수·□ 14 + 2-2 곱셈구구 12) · 3학년(37종: 3-1 20 + 3-2 17)
    - 단일 집중 출제 / 복수 유형(타 학년 포함) 자유 혼합 출제 / 4~24문항
    ========================================================= */
 (function (global) {
@@ -50,36 +50,40 @@
     { id: 'g1-add-2d1d-c', grade: 1, category: '1학년 심화(2학년 연계)', label: '두 자리 + 한 자리 (받아올림)', shortLabel: '두+한(올림)', supportsVert: true, theme: THEME_G1 },
     { id: 'g1-sub-2d1d-b', grade: 1, category: '1학년 심화(2학년 연계)', label: '두 자리 − 한 자리 (받아내림)', shortLabel: '두−한(내림)', supportsVert: true, theme: THEME_G1 },
 
-    /* ===================== 2학년 연산 (26종: 기존 20 + 신규 6) ===================== */
-    { id: 'g2-mul-2', grade: 2, category: '곱셈구구', label: '2단', shortLabel: '2단', supportsVert: true, theme: THEME_G2_MUL },
-    { id: 'g2-mul-3', grade: 2, category: '곱셈구구', label: '3단', shortLabel: '3단', supportsVert: true, theme: THEME_G2_MUL },
-    { id: 'g2-mul-4', grade: 2, category: '곱셈구구', label: '4단', shortLabel: '4단', supportsVert: true, theme: THEME_G2_MUL },
-    { id: 'g2-mul-5', grade: 2, category: '곱셈구구', label: '5단', shortLabel: '5단', supportsVert: true, theme: THEME_G2_MUL },
-    { id: 'g2-mul-6', grade: 2, category: '곱셈구구', label: '6단', shortLabel: '6단', supportsVert: true, theme: THEME_G2_MUL },
-    { id: 'g2-mul-7', grade: 2, category: '곱셈구구', label: '7단', shortLabel: '7단', supportsVert: true, theme: THEME_G2_MUL },
-    { id: 'g2-mul-8', grade: 2, category: '곱셈구구', label: '8단', shortLabel: '8단', supportsVert: true, theme: THEME_G2_MUL },
-    { id: 'g2-mul-9', grade: 2, category: '곱셈구구', label: '9단', shortLabel: '9단', supportsVert: true, theme: THEME_G2_MUL },
-    { id: 'g2-mul-01', grade: 2, category: '곱셈구구', label: '0·1단', shortLabel: '0·1단', supportsVert: true, theme: THEME_G2_MUL },
-    { id: 'g2-mul-box-r', grade: 2, category: '곱셈구구', label: '곱셈 □ 찾기 (뒤 수)', shortLabel: '× □(뒤)', supportsVert: false, theme: THEME_G2_MUL },
-    { id: 'g2-mul-box-l', grade: 2, category: '곱셈구구', label: '곱셈 □ 찾기 (앞 수)', shortLabel: '□ ×(앞)', supportsVert: false, theme: THEME_G2_MUL },
-    { id: 'g2-mul-box', grade: 2, category: '곱셈구구', label: '곱셈 □ 찾기 (혼합)', shortLabel: '× □ 찾기', supportsVert: false, theme: THEME_G2_MUL },
+    /* ===================== 2학년 연산 (26종 · 교육과정 단계별 순서) ===================== */
+    // 2-1 덧셈 (5종)
+    { id: 'g2-add-2d1d-nc', grade: 2, category: '2-1 덧셈', label: '두 자리 + 한 자리 (올림 없음)', shortLabel: '두+한(무)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-add-2d1d-c', grade: 2, category: '2-1 덧셈', label: '두 자리 + 한 자리 (올림 있음)', shortLabel: '두+한(올림)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-add-2d2d-nc', grade: 2, category: '2-1 덧셈', label: '두 자리 + 두 자리 (올림 없음)', shortLabel: '두+두(무)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-add-2d2d-c', grade: 2, category: '2-1 덧셈', label: '두 자리 + 두 자리 (올림 있음)', shortLabel: '두+두(올림)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-add-2d2d-c2', grade: 2, category: '2-1 덧셈', label: '두 자리 + 두 자리 (올림 2번 · 합 100 이상)', shortLabel: '두+두(올림2)', supportsVert: true, theme: THEME_G2_AS },
 
-    { id: 'g2-add-2d1d-nc', grade: 2, category: '덧셈', label: '두 자리 + 한 자리 (올림 없음)', shortLabel: '두+한(무)', supportsVert: true, theme: THEME_G2_AS },
-    { id: 'g2-add-2d1d-c', grade: 2, category: '덧셈', label: '두 자리 + 한 자리 (올림 있음)', shortLabel: '두+한(올림)', supportsVert: true, theme: THEME_G2_AS },
-    { id: 'g2-add-2d2d-nc', grade: 2, category: '덧셈', label: '두 자리 + 두 자리 (올림 없음)', shortLabel: '두+두(무)', supportsVert: true, theme: THEME_G2_AS },
-    { id: 'g2-add-2d2d-c', grade: 2, category: '덧셈', label: '두 자리 + 두 자리 (올림 있음)', shortLabel: '두+두(올림)', supportsVert: true, theme: THEME_G2_AS },
-    { id: 'g2-add-2d2d-c2', grade: 2, category: '덧셈', label: '두 자리 + 두 자리 (올림 2번 · 합 100 이상)', shortLabel: '두+두(올림2)', supportsVert: true, theme: THEME_G2_AS },
+    // 2-1 뺄셈 (4종)
+    { id: 'g2-sub-2d1d-nc', grade: 2, category: '2-1 뺄셈', label: '두 자리 − 한 자리 (내림 없음)', shortLabel: '두−한(무)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-sub-2d1d-b', grade: 2, category: '2-1 뺄셈', label: '두 자리 − 한 자리 (내림 있음)', shortLabel: '두−한(내림)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-sub-2d2d-nc', grade: 2, category: '2-1 뺄셈', label: '두 자리 − 두 자리 (내림 없음)', shortLabel: '두−두(무)', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-sub-2d2d-b', grade: 2, category: '2-1 뺄셈', label: '두 자리 − 두 자리 (내림 있음)', shortLabel: '두−두(내림)', supportsVert: true, theme: THEME_G2_AS },
 
-    { id: 'g2-sub-2d1d-nc', grade: 2, category: '뺄셈', label: '두 자리 − 한 자리 (내림 없음)', shortLabel: '두−한(무)', supportsVert: true, theme: THEME_G2_AS },
-    { id: 'g2-sub-2d1d-b', grade: 2, category: '뺄셈', label: '두 자리 − 한 자리 (내림 있음)', shortLabel: '두−한(내림)', supportsVert: true, theme: THEME_G2_AS },
-    { id: 'g2-sub-2d2d-nc', grade: 2, category: '뺄셈', label: '두 자리 − 두 자리 (내림 없음)', shortLabel: '두−두(무)', supportsVert: true, theme: THEME_G2_AS },
-    { id: 'g2-sub-2d2d-b', grade: 2, category: '뺄셈', label: '두 자리 − 두 자리 (내림 있음)', shortLabel: '두−두(내림)', supportsVert: true, theme: THEME_G2_AS },
+    // 2-1 혼합 · 세 수 · □ (5종)
+    { id: 'g2-addsub-2d1d-mix', grade: 2, category: '2-1 혼합 · 세 수 · □', label: '두 자리 ± 한 자리 (올림·내림 혼합)', shortLabel: '두±한 혼합', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-addsub-2d2d-mix', grade: 2, category: '2-1 혼합 · 세 수 · □', label: '두 자리 ± 두 자리 (올림·내림 혼합)', shortLabel: '두±두 혼합', supportsVert: true, theme: THEME_G2_AS },
+    { id: 'g2-three-2d1d', grade: 2, category: '2-1 혼합 · 세 수 · □', label: '두 자리 ± 한 자리 ± 한 자리', shortLabel: '두±한±한', supportsVert: false, theme: THEME_G2_AS },
+    { id: 'g2-three-2d', grade: 2, category: '2-1 혼합 · 세 수 · □', label: '두 자리 세 수의 계산', shortLabel: '세 수(2학년)', supportsVert: false, theme: THEME_G2_AS },
+    { id: 'g2-addsub-box', grade: 2, category: '2-1 혼합 · 세 수 · □', label: '덧셈·뺄셈 □ 찾기', shortLabel: '± □ 찾기', supportsVert: false, theme: THEME_G2_AS },
 
-    { id: 'g2-addsub-2d1d-mix', grade: 2, category: '혼합 · 세 수 · □', label: '두 자리 ± 한 자리 (올림·내림 혼합)', shortLabel: '두±한 혼합', supportsVert: true, theme: THEME_G2_AS },
-    { id: 'g2-addsub-2d2d-mix', grade: 2, category: '혼합 · 세 수 · □', label: '두 자리 ± 두 자리 (올림·내림 혼합)', shortLabel: '두±두 혼합', supportsVert: true, theme: THEME_G2_AS },
-    { id: 'g2-three-2d1d', grade: 2, category: '혼합 · 세 수 · □', label: '두 자리 ± 한 자리 ± 한 자리', shortLabel: '두±한±한', supportsVert: false, theme: THEME_G2_AS },
-    { id: 'g2-three-2d', grade: 2, category: '혼합 · 세 수 · □', label: '두 자리 세 수의 계산', shortLabel: '세 수(2학년)', supportsVert: false, theme: THEME_G2_AS },
-    { id: 'g2-addsub-box', grade: 2, category: '혼합 · 세 수 · □', label: '덧셈·뺄셈 □ 찾기', shortLabel: '± □ 찾기', supportsVert: false, theme: THEME_G2_AS },
+    // 2-2 곱셈구구 (12종)
+    { id: 'g2-mul-2', grade: 2, category: '2-2 곱셈구구', label: '2단', shortLabel: '2단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-3', grade: 2, category: '2-2 곱셈구구', label: '3단', shortLabel: '3단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-4', grade: 2, category: '2-2 곱셈구구', label: '4단', shortLabel: '4단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-5', grade: 2, category: '2-2 곱셈구구', label: '5단', shortLabel: '5단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-6', grade: 2, category: '2-2 곱셈구구', label: '6단', shortLabel: '6단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-7', grade: 2, category: '2-2 곱셈구구', label: '7단', shortLabel: '7단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-8', grade: 2, category: '2-2 곱셈구구', label: '8단', shortLabel: '8단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-9', grade: 2, category: '2-2 곱셈구구', label: '9단', shortLabel: '9단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-01', grade: 2, category: '2-2 곱셈구구', label: '0·1단', shortLabel: '0·1단', supportsVert: true, theme: THEME_G2_MUL },
+    { id: 'g2-mul-box-r', grade: 2, category: '2-2 곱셈구구', label: '곱셈 □ 찾기 (뒤 수)', shortLabel: '× □(뒤)', supportsVert: false, theme: THEME_G2_MUL },
+    { id: 'g2-mul-box-l', grade: 2, category: '2-2 곱셈구구', label: '곱셈 □ 찾기 (앞 수)', shortLabel: '□ ×(앞)', supportsVert: false, theme: THEME_G2_MUL },
+    { id: 'g2-mul-box', grade: 2, category: '2-2 곱셈구구', label: '곱셈 □ 찾기 (혼합)', shortLabel: '× □ 찾기', supportsVert: false, theme: THEME_G2_MUL },
 
     /* ===================== 3학년 연산 (37종 · 3-1 20 + 3-2 17) ===================== */
     // 3-1 덧셈 · 뺄셈 (11종)
@@ -406,7 +410,6 @@
   }
 
   function buildVerticalStepSpec(op, a, b) {
-    // 2행 부분곱 (예: 23 × 54)
     if (op === '×' && b >= 11 && b % 10 !== 0) {
       const b1 = b % 10;
       const b10d = Math.floor(b / 10);
@@ -459,7 +462,6 @@
       };
     }
 
-    // 한 자리씩 오른쪽→왼쪽 (+, −, 세×한, 두×한, × 몇십)
     const ans = op === '+' ? a + b : (op === '−' ? a - b : a * b);
     const ansStr = String(ans);
     const cols = Math.max(String(a).length, String(b).length, ansStr.length);
@@ -919,7 +921,6 @@
         const c = rng.int(minC, maxC);
         return buildThreeCalc(a, '+', b, '+', c, a + b, a + b + c, topic);
       } else if (rng.chance(0.5)) {
-        // 1단계 받아내림: 십몇 − 몇 (<10) − 몇
         const a = rng.int(11, 17);
         const ones = a - 10;
         const b = rng.int(ones + 1, Math.min(9, a - 2));
@@ -927,7 +928,6 @@
         const c = rng.int(1, mid - 1);
         return buildThreeCalc(a, '−', b, '−', c, mid, mid - c, topic);
       } else {
-        // 2단계 받아내림: 십몇 − 몇 (>=10) − 몇 (<10)
         const a = rng.int(12, 19);
         const ones = a - 10;
         const b = rng.int(1, ones);
@@ -1555,7 +1555,7 @@
     if (id === 'g3-mul-2d1d-c10' || id === 'g3-mul-2d1d-c1' || id === 'g3-mul-2d1d-c12' || id === 'g3-mul-2d1d-c') {
       const sub = id === 'g3-mul-2d1d-c10' ? 'tens'
         : (id === 'g3-mul-2d1d-c1' ? 'ones'
-          : (id === 'g3-mul-2d1d-c12' ? 'both' : rng.pick(['tens', 'ones', 'both'])));
+        : (id === 'g3-mul-2d1d-c12' ? 'both' : rng.pick(['tens', 'ones', 'both'])));
       let a = sub === 'tens' ? 42 : (sub === 'ones' ? 16 : 36);
       let b = sub === 'tens' ? 3 : 4;
       for (let tryN = 0; tryN < 200; tryN++) {
@@ -2027,7 +2027,6 @@
     const usedFps = opts.sharedUsedFps || {};
 
     const questions = [];
-    // 선택된 모든 유형이 골고루 섞이도록 균등 배분 후 셔플
     const topicQueue = [];
     for (let i = 0; i < count; i++) {
       topicQueue.push(topicIds[i % topicIds.length]);

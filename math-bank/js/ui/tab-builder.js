@@ -28,6 +28,12 @@
     '3': '3열 고정'
   };
 
+  const STEP_BOX_TOPIC_IDS = [
+    'g3-mul-2d2d',
+    'g3-div-tens', 'g3-div-2d1d-nc', 'g3-div-2d1d',
+    'g3-div-2d1d-rem', 'g3-div-3d1d-nr', 'g3-div-3d1d'
+  ];
+
   const LEVELS_FALLBACK = [
     { id: 1, name: '기본', color: '#10B981' },
     { id: 2, name: '유형', color: '#3B82F6' },
@@ -642,7 +648,7 @@
     persistDrafts();
   }
 
-  function formatCalcHeaderBadge(d, effCalc, pTopic) {
+  function formatCalcHeaderBadge(d, effCalc, pTopic, isStandalone) {
     if (effCalc === 0) {
       return d.calcMode === 'principle' ? '원리 0문항' : '0문항';
     }
@@ -651,7 +657,7 @@
       const cmpSuffix = d.principleCompareMode ? ' · 2방법 비교' : (' · ' + d.principleStrategyIds.length + '전략');
       return effCalc + '문항 · ' + tName + cmpSuffix;
     }
-    const colSuffix = d.drillCols && d.drillCols !== 'auto' ? (' · ' + d.drillCols + '열') : '';
+    const colSuffix = (isStandalone && d.drillCols && d.drillCols !== 'auto') ? (' · ' + d.drillCols + '열') : '';
     return effCalc + '문항 · ' + d.calcTopicIds.length + '유형' + colSuffix;
   }
 
@@ -848,17 +854,38 @@
               return ' · ' + g + '학년 ' + selCountByGrade[g];
             }).join(''))
           : '선택된 연산 없음 · 아래에서 유형을 눌러 주세요';
+        const hasAnyVert = selectedCalcTopics.some(function (t) { return !!t.supportsVert; });
+        const isVertAllowed = hasAnyVert && d.calcStyle !== 'horiz';
+        const isStandalonePure = nSel > 0 && effUnit === 0 && effWrong === 0;
+        const hasStepBoxTopic = selectedCalcTopics.some(function (t) { return STEP_BOX_TOPIC_IDS.indexOf(t.id) !== -1; });
+        const hasG1Vert = selectedCalcTopics.some(function (t) { return Number(t.grade) === 1 && !!t.supportsVert; });
+        const hasG2Vert = selectedCalcTopics.some(function (t) { return Number(t.grade) === 2 && !!t.supportsVert && String(t.id || '').indexOf('g2-mul-') !== 0; });
+
+        const showStyleOpt = nSel > 0 && hasAnyVert;
+        const showColsOpt = isStandalonePure;
+        const showStepBoxOpt = isVertAllowed && hasStepBoxTopic;
+        const showVertGuideOpt = isVertAllowed && (hasG1Vert || hasG2Vert);
+        const showExampleOpt = isStandalonePure;
+        const showProcessAnsOpt = isStandalonePure && !!d.includeAnswers && Number(d.roundsCount || 1) === 1;
+        const hasAnyPrintOpt = showStyleOpt || showColsOpt || showStepBoxOpt || showVertGuideOpt || showExampleOpt || showProcessAnsOpt;
+
+        const vertGuideLabel = (hasG1Vert && hasG2Vert)
+          ? '세로셈 점선 격자(1학년) · 올림/내림 보조칸(2학년)'
+          : (hasG1Vert ? '1학년 세로셈 점선 격자 표시' : '2학년 세로셈 올림/내림 보조칸 표시');
+
         const styleLabel = { mix: '가로·세로 혼합', horiz: '가로셈', vert: '세로셈' }[d.calcStyle] || '가로·세로 혼합';
         const colsLabel = DRILL_COLS_LABELS[d.drillCols] || '열 자동';
-        const optSummary = [styleLabel, colsLabel]
-          .concat(d.drillShowExample !== false ? ['예시 포함'] : [])
-          .concat(d.calcStyle !== 'horiz' && d.showCalcStepBoxes ? ['빈칸 표시'] : [])
-          .concat(d.drillVertGuide !== false ? ['보조칸'] : [])
-          .concat(d.drillProcessAnswer !== false ? ['과정 정답'] : [])
-          .join(' · ');
+        const optSummaryParts = [];
+        if (showStyleOpt) optSummaryParts.push(styleLabel);
+        if (showColsOpt) optSummaryParts.push(colsLabel);
+        if (showExampleOpt && d.drillShowExample !== false) optSummaryParts.push('예시 포함');
+        if (showStepBoxOpt && d.showCalcStepBoxes) optSummaryParts.push('과정 빈칸');
+        if (showVertGuideOpt && d.drillVertGuide !== false) optSummaryParts.push(hasG1Vert && !hasG2Vert ? '점선 격자' : '보조칸');
+        if (showProcessAnsOpt && d.drillProcessAnswer !== false) optSummaryParts.push('과정 정답');
+        const optSummary = optSummaryParts.join(' · ') || '기본 설정';
 
         const activeIsBridge = activeCat.indexOf('2학년 연계') !== -1;
-        const activeMulPresetsHTML = (calcGrade === 2 && activeCat === '곱셈구구')
+        const activeMulPresetsHTML = (calcGrade === 2 && activeCat.indexOf('곱셈구구') !== -1)
           ? '<div class="sb-chip-wrap sb-mul-preset-row">' +
               MUL_PRESETS.map(function (p) {
                 const allOn = p.ids.every(function (id) { return d.calcTopicIds.indexOf(id) !== -1; });
@@ -926,41 +953,55 @@
               }).join('') +
             '</div>' +
           '</div>' +
-          '<div class="sb-calc-opts' + (d.calcOptsOpen ? ' is-open' : '') + '">' +
-            '<button type="button" class="sb-calc-opts-head" id="sb-calc-opts-toggle" aria-expanded="' + (d.calcOptsOpen ? 'true' : 'false') + '">' +
-              '<span class="sb-calc-opts-title">⚙️ 인쇄·배치 옵션</span>' +
-              '<span class="sb-calc-opts-sum">' + esc(optSummary) + '</span>' +
-              '<span class="sb-calc-opts-arrow">' + (d.calcOptsOpen ? '▲' : '▼') + '</span>' +
-            '</button>' +
-            (d.calcOptsOpen
-              ? '<div class="sb-calc-opts-body">' +
-                  '<div class="sb-step-box">' +
-                    '<div class="sb-step-cap"><span>식 형태</span></div>' +
-                    '<div class="mb-seg">' +
-                      [['mix', '가로·세로 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (pair) {
-                        return '<button type="button" class="mb-seg-btn' + (d.calcStyle === pair[0] ? ' is-active' : '') + '" data-calc-style="' + pair[0] + '">' + pair[1] + '</button>';
-                      }).join('') +
-                    '</div>' +
-                  '</div>' +
-                  '<div class="sb-step-box">' +
-                    '<div class="sb-step-cap"><span>PDF 배치 열 수</span><span>자동은 문항·유형별 최적 배치</span></div>' +
-                    '<div class="mb-seg">' +
-                      [['auto', '자동'], ['2', '2열'], ['3', '3열']].map(function (pair) {
-                        return '<button type="button" class="mb-seg-btn' + ((d.drillCols || 'auto') === pair[0] ? ' is-active' : '') + '" data-drill-cols="' + pair[0] + '">' + pair[1] + '</button>';
-                      }).join('') +
-                    '</div>' +
-                  '</div>' +
-                  '<div class="sb-chip-wrap sb-drill-opts-wrap">' +
-                    (d.calcStyle !== 'horiz'
-                      ? '<button type="button" class="mb-chip sb-opt-chip' + (d.showCalcStepBoxes ? ' is-selected' : '') + '" data-toggle-opt="showCalcStepBoxes">' + (d.showCalcStepBoxes ? '✓ ' : '') + 'PDF 계산 과정 빈칸 표시 (세로셈·나눗셈)</button>'
-                      : '') +
-                    '<button type="button" class="mb-chip sb-opt-chip' + (d.drillVertGuide !== false ? ' is-selected' : '') + '" data-toggle-opt="drillVertGuide">' + (d.drillVertGuide !== false ? '✓ ' : '') + '1학년 세로셈 점선 격자 · 2학년 올림/내림 보조칸</button>' +
-                    '<button type="button" class="mb-chip sb-opt-chip' + (d.drillShowExample !== false ? ' is-selected' : '') + '" data-toggle-opt="drillShowExample">' + (d.drillShowExample !== false ? '✓ ' : '') + '상단 파란색 예시 풀이 포함</button>' +
-                    '<button type="button" class="mb-chip sb-opt-chip' + (d.drillProcessAnswer !== false ? ' is-selected' : '') + '" data-toggle-opt="drillProcessAnswer">' + (d.drillProcessAnswer !== false ? '✓ ' : '') + '정답지에 문제 동일 배치·올림/내림 과정 표시</button>' +
-                  '</div>' +
-                '</div>'
-              : '') +
-          '</div>';
+          (hasAnyPrintOpt
+            ? '<div class="sb-calc-opts' + (d.calcOptsOpen ? ' is-open' : '') + '">' +
+                '<button type="button" class="sb-calc-opts-head" id="sb-calc-opts-toggle" aria-expanded="' + (d.calcOptsOpen ? 'true' : 'false') + '">' +
+                  '<span class="sb-calc-opts-title">⚙️ 인쇄·배치 옵션</span>' +
+                  '<span class="sb-calc-opts-sum">' + esc(optSummary) + '</span>' +
+                  '<span class="sb-calc-opts-arrow">' + (d.calcOptsOpen ? '▲' : '▼') + '</span>' +
+                '</button>' +
+                (d.calcOptsOpen
+                  ? '<div class="sb-calc-opts-body">' +
+                      (showStyleOpt
+                        ? '<div class="sb-step-box">' +
+                            '<div class="sb-step-cap"><span>식 형태</span></div>' +
+                            '<div class="mb-seg">' +
+                              [['mix', '가로·세로 혼합'], ['horiz', '가로셈'], ['vert', '세로셈']].map(function (pair) {
+                                return '<button type="button" class="mb-seg-btn' + (d.calcStyle === pair[0] ? ' is-active' : '') + '" data-calc-style="' + pair[0] + '">' + pair[1] + '</button>';
+                              }).join('') +
+                            '</div>' +
+                          '</div>'
+                        : '') +
+                      (showColsOpt
+                        ? '<div class="sb-step-box">' +
+                            '<div class="sb-step-cap"><span>PDF 배치 열 수</span><span>자동은 문항·유형별 최적 배치</span></div>' +
+                            '<div class="mb-seg">' +
+                              [['auto', '자동'], ['2', '2열'], ['3', '3열']].map(function (pair) {
+                                return '<button type="button" class="mb-seg-btn' + ((d.drillCols || 'auto') === pair[0] ? ' is-active' : '') + '" data-drill-cols="' + pair[0] + '">' + pair[1] + '</button>';
+                              }).join('') +
+                            '</div>' +
+                          '</div>'
+                        : '') +
+                      ((showStepBoxOpt || showVertGuideOpt || showExampleOpt || showProcessAnsOpt)
+                        ? '<div class="sb-chip-wrap sb-drill-opts-wrap">' +
+                            (showStepBoxOpt
+                              ? '<button type="button" class="mb-chip sb-opt-chip' + (d.showCalcStepBoxes ? ' is-selected' : '') + '" data-toggle-opt="showCalcStepBoxes">' + (d.showCalcStepBoxes ? '✓ ' : '') + '계산 과정 빈칸 표시 (세로 나눗셈·두×두)</button>'
+                              : '') +
+                            (showVertGuideOpt
+                              ? '<button type="button" class="mb-chip sb-opt-chip' + (d.drillVertGuide !== false ? ' is-selected' : '') + '" data-toggle-opt="drillVertGuide">' + (d.drillVertGuide !== false ? '✓ ' : '') + esc(vertGuideLabel) + '</button>'
+                              : '') +
+                            (showExampleOpt
+                              ? '<button type="button" class="mb-chip sb-opt-chip' + (d.drillShowExample !== false ? ' is-selected' : '') + '" data-toggle-opt="drillShowExample">' + (d.drillShowExample !== false ? '✓ ' : '') + '상단 예시 풀이 박스 포함</button>'
+                              : '') +
+                            (showProcessAnsOpt
+                              ? '<button type="button" class="mb-chip sb-opt-chip' + (d.drillProcessAnswer !== false ? ' is-selected' : '') + '" data-toggle-opt="drillProcessAnswer">' + (d.drillProcessAnswer !== false ? '✓ ' : '') + '정답지에 문제 동일 배치 · 풀이 과정 표시</button>'
+                              : '') +
+                          '</div>'
+                        : '') +
+                    '</div>'
+                  : '') +
+              '</div>'
+            : '');
       }
     }
 
@@ -1269,7 +1310,7 @@
         '<button type="button" class="sb-acc-head" data-acc="calc">' +
           '<div class="sb-acc-left">' +
             '<span class="sb-acc-title">' + (d.calcMode === 'principle' ? '🧩 연산 문제 (원리·전략)' : '🧮 연산 문제') + '</span>' +
-            '<span class="sb-acc-badge tnum' + (effCalc === 0 ? ' is-zero' : '') + '">' + esc(formatCalcHeaderBadge(d, effCalc, pTopic)) + '</span>' +
+            '<span class="sb-acc-badge tnum' + (effCalc === 0 ? ' is-zero' : '') + '">' + esc(formatCalcHeaderBadge(d, effCalc, pTopic, effUnit === 0 && effWrong === 0)) + '</span>' +
           '</div>' +
           '<span>' + (d.openPanel === 'calc' ? '▲' : '▼') + '</span>' +
         '</button>' +
@@ -1448,7 +1489,7 @@
         };
         if (key === 'clear') {
           const mulIds = calcTopics
-            .filter(function (t) { return t.category === '곱셈구구'; })
+            .filter(function (t) { return String(t.category || '').indexOf('곱셈구구') !== -1; })
             .map(function (t) { return t.id; });
           d.calcTopicIds = d.calcTopicIds.filter(function (id) { return mulIds.indexOf(id) === -1; });
         } else if (PRESET_MAP[key]) {

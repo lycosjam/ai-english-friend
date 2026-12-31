@@ -1,8 +1,8 @@
 # MATH_BANK_MAP.md — 초등 1~3학년 통합 수학 문제은행 · 학습지 허브 지도 (멀티 가족 지원)
 
 > **최종 동기화 기준:** 2027-01-01
-> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v117`
-> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20270101a` (`state.js`·`interop-api.js`·`settings-modal.js`·`tab-builder.js`·`tab-bank-admin.js`·`sheet-builder.css`·`stats-table.css` `20270101a` · `pdf-sheet.js`·`app-shell.js`·`sheet-preview-modal.js`·`tab-grading.js`·`tab-stats.js` `20261231g` · `math-world/index.html` 공용 `state.js`/`interop-api.js` 동시 갱신 및 `math-world/sw.js` `v135`)
+> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v118`
+> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20270101b` (`drill-bank.js`·`tab-builder.js` `20270101b` · `state.js`·`interop-api.js`·`settings-modal.js`·`tab-bank-admin.js`·`sheet-builder.css`·`stats-table.css` `20270101a` · `pdf-sheet.js`·`app-shell.js`·`sheet-preview-modal.js`·`tab-grading.js`·`tab-stats.js` `20261231g` · `math-world/index.html` 공용 `drill-bank.js` 동시 갱신 및 `math-world/sw.js` `v136`)
 >
 > **AI/에이전트 필독:** 코드 수정·기능 추가 시 전체 폴더를 스캔하지 말고 **이 문서만 먼저 읽은 뒤**, 작업에 직접 필요한 1~2개 파일만 열어 수정하세요. `grades/**` 내부 문제 파일은 문항 내용 수정 요청이 아닌 한 열지 마세요.
 > 대형 파일(`js/core/drill-principle.js` 2,189L, `js/data/state.js` 2,104L, `js/core/engine.js` 1,548L, `qa-gallery.html` 1,511L, `js/ui/tab-inapp.js` 1,389L, `js/core/visuals.js` 1,307L)은 전체 읽기 대신 검색·범위 조회를 우선하세요.
@@ -39,7 +39,7 @@
 | 경로 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :--- | :---: |
 | `index.html` | HTML | 모바일 5탭 셸, `#app-root`, `#print-root`, `#modal-root`, 공용 코어 로드 | 운영 중 |
-| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v117'`) | 운영 중 |
+| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v118'`) | 운영 중 |
 | `manifest.webmanifest` | JSON | PWA 웹앱 매니페스트 | 운영 중 |
 | `firestore.rules` | Rules | 멀티 가족(`/families/{familyId}`) 격리 Firestore 보안 규칙 | 운영 중 |
 | `qa-gallery.html` | HTML | 도판·문항 QA 검수 갤러리 (1,511L, 대형 파일 주의) | 운영 중 |
@@ -69,7 +69,7 @@
 | `js/core/visuals-mul.js` | IIFE | 곱셈·곱셈구구·묶어 세기 확장 도판 플러그인 6종 (`mul-grid-array`, `mul-unequal-groups`, `mul-bar-ratio`, `mul-block-shape`, `mul-circle-pattern`, `mul-score-target`) | 공용 |
 | `js/core/visuals-drill.js` | IIFE | 원리·전략 연산 드릴 전용 SVG 도판 11종 | 공용 |
 | `js/core/problem-card.js` | IIFE | PDF·인앱풀기·산 던전 공용 문제 카드, `calc-steps`/`div-rem` + 신규 5종(`decimal`·`multi-slot`·`fraction`·`chip-pad`·`equation`) 검증, 자동 크기 맞춤 | 공용 |
-| `js/core/drill-bank.js` | IIFE | 1·2·3학년 순수 연산 드릴 생성기 (총 85종: 1학년 22 · 2학년 26 · 3학년 37 / `buildExampleForRound`·최대 24문항·`MathBank.ko.fixQuestion` 자동 조사 교정 / `calc-steps`는 세로 나눗셈 4종 + 두×두만 적용) | 공용 |
+| `js/core/drill-bank.js` | IIFE | 1·2·3학년 순수 연산 드릴 생성기 (총 85종: 1학년 22 · 2학년 26(2-1 덧셈·뺄셈·혼합 → 2-2 곱셈구구 단계별 정렬) · 3학년 37 / `buildExampleForRound`·최대 24문항·`MathBank.ko.fixQuestion` 자동 조사 교정) | 공용 |
 | `js/core/scratchpad.js` | IIFE | `perfect-freehand` 기반 전체 패인 반투명 수학 연습장 오버레이 + 상단 도킹 1줄 툴바(`🔊` 다시 듣기 포함, `css/scratchpad.css`, 손가락/펜·모눈·획 지우개) | 공용 |
 | `vendor/perfect-freehand.js` | IIFE | `perfect-freehand@1.2.3` 로컬 오프라인 번들 (MIT, 5KB) | 공용 |
 | `js/core/drill-principle.js` | IIFE | 1·2·3학년 원리·전략 연산 드릴 생성기 (2,189L, 대형 파일 주의) | 운영 중 |
@@ -95,7 +95,7 @@
 | `js/ui/onboarding-modal.js` | IIFE | 첫 실행 가이드 (체험 시작 / 새 가족 만들기 / 6자리 배우자 합류) | 운영 중 |
 | `js/ui/settings-modal.js` | IIFE | 3탭 설정 모달(`가족·아이` / `기기·음성` / `백업·관리`) + 경량 프리셋 전용 모달(`openRecipeModal` · 기본 3종 + 4줄 `Lv.1~4` 직접 수정 + 현재 구성 저장) | 운영 중 |
 | `js/ui/sheet-preview-modal.js` | IIFE | 1:1 A4 미리보기, 제목 수정, 선택형 문항 편집, `drillCols` 전달, `window.print()` | 운영 중 |
-| `js/ui/tab-builder.js` | IIFE | 1탭 `출제`: 프리셋 3종(`+ 현재 저장`), 연산(`drillCols` 자동/2열/3열 + 원리·전략), 단원 1줄 아코디언 + 상단 취소 바 + 4줄 `Lv.1~4` 직접 설정, 오답 통합 빌더 | 운영 중 |
+| `js/ui/tab-builder.js` | IIFE | 1탭 `출제`: 프리셋 3종(`+ 현재 저장`), 연산(선택 유형 기반 인쇄·배치 옵션 조건부 노출 · `drillCols` 자동/2열/3열 + 원리·전략), 단원 1줄 아코디언 + 상단 취소 바 + 4줄 `Lv.1~4` 직접 설정, 오답 통합 빌더 | 운영 중 |
 | `js/ui/tab-inapp.js` | IIFE | 2탭 `인앱풀기`: 출제 탭 설정 연동 세로/가로 전체화면 풀이·신규 `inputType` 5종·중도 저장 (대형 파일 주의) | 운영 중 |
 | `js/ui/tab-grading.js` | IIFE | 3탭 `채점·오답`: 회차 목록, 원터치 채점, 오답노트 2줄 압축 필터(출처 칩 + 상태/정렬 셀렉트)·선택 재출제 | 운영 중 |
 | `js/ui/tab-stats.js` | IIFE | 4탭 `통계`: 한눈에 요약 대시보드 · 단원/연산 2분할 상세 표(오개념 요약 행 통합) · 학습 기록 | 운영 중 |
