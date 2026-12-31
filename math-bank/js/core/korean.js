@@ -127,6 +127,7 @@
   const NUM_JOSA_RE = /(^|[^A-Za-z0-9가-힣])(\d+)(은|는|이|가|을|를|과|와)(?=[\s,.?!~)]|$)/g;
   const NUM_EURO_RE = /(^|[^A-Za-z0-9가-힣])(\d+)(으로|로)(?=[\s,.?!~)]|$)/g;
   const NUM_RAGO_RE = /(^|[^A-Za-z0-9가-힣])(\d+)(이라고|라고)(?=[\s,.?!~)]|$)/g;
+  const NUM_IYEYO_RE = /(^|[^A-Za-z0-9가-힣])(\d+)(이에요|예요)(?=[\s,.?!~)]|$)/g;
   const SYM_JOSA_RE = /([㉠㉡㉢㉣★▲□△○●])(은|는|이|가|을|를|과|와)(?=[\s,.?!~)]|$)/g;
   const BOLD_JOSA_RE = /(<b(?:\s[^>]*)?>)([^<]{1,44})(<\/b>)(은|는|이|가|을|를|과|와)(?=[\s,.?!~)]|$)/g;
   const BOLD_RAGO_RE = /(<b(?:\s[^>]*)?>)([^<]{1,44})(<\/b>)(이라고|라고)(?=[\s,.?!~)]|$)/g;
@@ -143,6 +144,7 @@
       return info.hasBatchim ? '이' : '가';
     }
     if (cur === '이라고' || cur === '라고') return info.hasBatchim ? '이라고' : '라고';
+    if (cur === '이에요' || cur === '예요') return info.hasBatchim ? '이에요' : '예요';
     return cur;
   }
 
@@ -183,6 +185,9 @@
         return pfx + num + pickCorrectedJosa(jo, analyzeNumber(Number(num.slice(-1))), false);
       });
       seg = seg.replace(NUM_RAGO_RE, function (all, pfx, num, jo) {
+        return pfx + num + pickCorrectedJosa(jo, analyzeNumber(Number(num.slice(-1))), false);
+      });
+      seg = seg.replace(NUM_IYEYO_RE, function (all, pfx, num, jo) {
         return pfx + num + pickCorrectedJosa(jo, analyzeNumber(Number(num.slice(-1))), false);
       });
       seg = seg.replace(PERSON_NAMES_RE, function (all, pfx, name, jo) {

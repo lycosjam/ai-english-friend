@@ -751,6 +751,14 @@
   }
 
   function makePureItem(rng, rawTopicId, styleMode) {
+    const q = makePureItemRaw(rng, rawTopicId, styleMode);
+    if (q && MathBank.ko && typeof MathBank.ko.fixQuestion === 'function') {
+      MathBank.ko.fixQuestion(q);
+    }
+    return q;
+  }
+
+  function makePureItemRaw(rng, rawTopicId, styleMode) {
     const topic = getTopic(rawTopicId);
     const id = topic.id;
     const useVert = topic.supportsVert && (styleMode === 'vert' || (styleMode === 'mix' && rng.chance(0.45)));
