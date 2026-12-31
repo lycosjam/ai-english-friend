@@ -3,22 +3,26 @@
  * - 저장 키: math_world_town_v1_{pid}
  * - 초기 상태: 병원 1개 자동 배치 (gx:8, gz:4), townUnlocked: false (기본 잠금)
  * ========================================================= */
-import { getTownItem, normalizeRotSteps } from './town-data.js?v=20261231a';
+import { getTownItem, normalizeRotSteps } from './town-data.js?v=20261231c';
 import {
   TOWN_PORTAL_KEEPOUT,
+  POLICE_DAILY_MAX,
+  getLocalDateKey,
   cloneData,
   makeUid,
   makeDefaultTownData,
   sanitizeTownData,
+  sanitizePoliceDaily,
+  sanitizeActiveCase,
   snapWorldToGrid,
   checkTownPlacement,
   findNearestTownGrid
-} from './town-store-schema.js?v=20261231a';
+} from './town-store-schema.js?v=20261231c';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
 export const TOWN_STORAGE_PREFIX = 'math_world_town_v1_';
-export { TOWN_PORTAL_KEEPOUT, makeDefaultTownData, sanitizeTownData, snapWorldToGrid };
+export { TOWN_PORTAL_KEEPOUT, POLICE_DAILY_MAX, makeDefaultTownData, sanitizeTownData, snapWorldToGrid };
 
 const _cache = new Map();
 const _listeners = new Set();
@@ -218,9 +222,56 @@ export function removeTownItem(uid, pid = null) {
   return { ok: true, removed: cloneData(removed) };
 }
 
+export function getPoliceDaily(pid = null) {
+  const data = loadTownData(pid);
+  const daily = sanitizePoliceDaily(data.policeDaily);
+  return {
+    date: daily.date,
+    cleared: daily.cleared,
+    max: POLICE_DAILY_MAX,
+    remaining: Math.max(0, POLICE_DAILY_MAX - daily.cleared)
+  };
+}
+
+export function getActivePoliceCase(pid = null) {
+  const data = loadTownData(pid);
+  return data.activeCase ? cloneData(data.activeCase) : null;
+}
+
+export function setActivePoliceCase(caseObj, pid = null) {
+  const data = loadTownData(pid);
+  data.activeCase = sanitizeActiveCase(caseObj);
+  const saved = saveTownData(data, pid, true);
+  emitChange('police_case', { activeCase: saved.activeCase ? cloneData(saved.activeCase) : null });
+  return saved.activeCase ? cloneData(saved.activeCase) : null;
+}
+
+export function clearActivePoliceCase(pid = null) {
+  return setActivePoliceCase(null, pid);
+}
+
+export function incrementPoliceDailyCleared(pid = null) {
+  const data = loadTownData(pid);
+  const daily = sanitizePoliceDaily(data.policeDaily);
+  daily.date = getLocalDateKey();
+  daily.cleared = Math.min(POLICE_DAILY_MAX, daily.cleared + 1);
+  data.policeDaily = daily;
+  data.activeCase = null;
+  const saved = saveTownData(data, pid, true);
+  const out = {
+    date: saved.policeDaily.date,
+    cleared: saved.policeDaily.cleared,
+    max: POLICE_DAILY_MAX,
+    remaining: Math.max(0, POLICE_DAILY_MAX - saved.policeDaily.cleared)
+  };
+  emitChange('police_cleared', out);
+  return out;
+}
+
 WorldApp.townStore = {
   STORAGE_PREFIX: TOWN_STORAGE_PREFIX,
   PORTAL_KEEPOUT: TOWN_PORTAL_KEEPOUT,
+  POLICE_DAILY_MAX,
   getStorageKey: getTownStorageKey,
   load: loadTownData,
   save: saveTownData,
@@ -237,5 +288,10 @@ WorldApp.townStore = {
   buyItem: buyTownItem,
   placeItem: placeTownItem,
   moveItem: moveTownItem,
-  removeItem: removeTownItem
+  removeItem: removeTownItem,
+  getPoliceDaily,
+  getActivePoliceCase,
+  setActivePoliceCase,
+  clearActivePoliceCase,
+  incrementPoliceDailyCleared
 };

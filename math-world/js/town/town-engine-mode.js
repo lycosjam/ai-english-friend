@@ -4,8 +4,8 @@
  * ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { disposeObject3D } from '../world/three-utils.js?v=20261207l';
-import { buildTownGroup } from './map-town.js?v=20261231a';
-import { isTownUnlocked } from './town-store.js?v=20261231a';
+import { buildTownGroup } from './map-town.js?v=20261231c';
+import { isTownUnlocked } from './town-store.js?v=20261231c';
 import { initBuildCamPan } from './build-cam-pan.js?v=20261231a';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
@@ -27,6 +27,9 @@ export function refreshTownLockState(engine) {
 }
 
 export function disposeTownData(engine) {
+  if (WorldApp.townPolice && typeof WorldApp.townPolice.onLeaveZone === 'function') {
+    WorldApp.townPolice.onLeaveZone('town');
+  }
   engine.townBuildMode = false;
   engine._townDragPointer = null;
   engine._townDraftMoveActive = true;
@@ -63,6 +66,9 @@ export function enterTown(engine) {
   const sp = engine.townData.spawnPos || { x: 0, y: 0, z: 7.2 };
   engine.resetPlayerPos(sp.x, sp.y, sp.z);
   engine._snapCamera();
+  if (WorldApp.townPolice && typeof WorldApp.townPolice.syncZone === 'function') {
+    WorldApp.townPolice.syncZone('town', engine);
+  }
   engine._proxAcc = 0.2;
   engine._updateProximityUI();
   if (engine.paused) engine.renderOnce();
@@ -88,6 +94,9 @@ export function setTownBuildMode(engine, flag) {
   engine.townBuildMode = next;
   engine._townDraftMoveActive = true;
   engine.townData.setGridVisible(next);
+  if (WorldApp.townPolice && typeof WorldApp.townPolice.setBuildMode === 'function') {
+    WorldApp.townPolice.setBuildMode(next);
+  }
   if (engine.cb.onTownBuildModeChange) engine.cb.onTownBuildModeChange(next);
   engine._updateProximityUI();
   return next;
@@ -207,6 +216,14 @@ export function interactTown(engine) {
       WorldApp.townClinic.enter(target);
     } else if (engine.cb.onToast) {
       engine.cb.onToast('🏥 진료실 준비 중');
+    }
+  } else if (target.type === 'town_police') {
+    if (WorldApp.townPolice && typeof WorldApp.townPolice.openStation === 'function') {
+      WorldApp.townPolice.openStation(target);
+    }
+  } else if (target.type === 'police_suspect') {
+    if (WorldApp.townPolice && typeof WorldApp.townPolice.triggerCatch === 'function') {
+      WorldApp.townPolice.triggerCatch();
     }
   }
 }

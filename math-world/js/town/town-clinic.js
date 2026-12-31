@@ -275,6 +275,9 @@ function enter(target, passedEngine) {
 
   const shell = document.getElementById('game-shell');
   if (shell) shell.classList.add('is-town-clinic');
+  if (WorldApp.townPolice && typeof WorldApp.townPolice.syncZone === 'function') {
+    WorldApp.townPolice.syncZone('clinic', engine);
+  }
 
   stage = new ClinicIndoorStage(engine, { returnPos });
 
@@ -318,6 +321,9 @@ function cleanupInternal(restoreToTown) {
 function exit() {
   cleanupInternal(true);
   const c = getAppCtx();
+  if (WorldApp.townPolice && typeof WorldApp.townPolice.syncZone === 'function') {
+    WorldApp.townPolice.syncZone('town', c.engine);
+  }
   if (c.syncHUD) c.syncHUD();
 }
 

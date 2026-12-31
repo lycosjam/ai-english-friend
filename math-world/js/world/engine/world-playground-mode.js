@@ -58,6 +58,7 @@ export function enterPlayground(engine) {
 
   engine.dismissSantaGiftBox(false);
   engine.mode = 'playground';
+  if (WorldApp.townPolice) WorldApp.townPolice.syncZone('playground', engine);
   engine.playgroundBuildMode = false;
   engine._pgDraftMoveActive = true;
   engine.hubData.group.visible = false;

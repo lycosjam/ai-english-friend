@@ -4,7 +4,7 @@
  * - WorldEngine3D 인스턴스(engine)를 첫 인자로 받는 순수 위임 모듈 (순환 import 없음)
  * ========================================================= */
 
-import { isTownUnlocked } from '../../town/town-store.js?v=20261231a';
+import { isTownUnlocked } from '../../town/town-store.js?v=20261231c';
 import { interactTown, updateTownProximityUI } from '../../town/town-engine-mode.js?v=20261231a';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
@@ -112,7 +112,8 @@ export function interactNearest(engine) {
   if (engine.mode === 'hub') {
     const target = engine._findNearestHubTarget();
     if (!target) return;
-    if (target.type === 'shop' && engine.cb.onOpenShop) engine.cb.onOpenShop();
+    if (target.type === 'police_suspect' && WorldApp.townPolice) WorldApp.townPolice.triggerCatch();
+    else if (target.type === 'shop' && engine.cb.onOpenShop) engine.cb.onOpenShop();
     else if (target.type === 'santa' && engine.cb.onSantaTap) engine.cb.onSantaTap();
     else if (target.type === 'santa_gift_box' && engine.cb.onOpenSantaGiftBox) engine.cb.onOpenSantaGiftBox();
     else if (target.type === 'board' && engine.cb.onOpenBoard) engine.cb.onOpenBoard();

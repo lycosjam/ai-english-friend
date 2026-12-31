@@ -1,13 +1,13 @@
 /* =========================================================
  * js/town/town-ui.js · 3D 직업 마을 HUD · 2탭 서랍 · 초슬림 편집 바 컨트롤러 (ESM)
  * ========================================================= */
-import { getTownItem } from './town-data.js?v=20261231a';
-import { getAvailableCount, buyTownItem } from './town-store.js?v=20261231a';
+import { getTownItem } from './town-data.js?v=20261231c';
+import { getAvailableCount, buyTownItem } from './town-store.js?v=20261231c';
 import {
   renderTownTopBar,
   renderTownDraftBar,
   renderTownBuildDrawer
-} from './town-ui-views.js?v=20261231a';
+} from './town-ui-views.js?v=20261231c';
 
 const WorldApp = (window.WorldApp = window.WorldApp || {});
 
@@ -85,7 +85,7 @@ function handleItemClick(itemId) {
   const res = buyTownItem(item.id);
   if (!res || !res.ok) {
     if (res && res.reason === 'max_owned') {
-      notifyToast('🏥 병원은 마을에 이미 설치되어 있어요! 탭해서 옮길 수 있어요.');
+      notifyToast(item.icon + ' ' + item.name + '은(는) 이미 보유 중이에요! 탭해서 옮길 수 있어요.');
     } else if (res && res.reason === 'not_enough_cash') {
       notifyToast('💰 캐쉬가 부족해요! (' + item.price + 'C 필요)');
     } else {

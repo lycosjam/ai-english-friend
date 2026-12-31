@@ -5,7 +5,7 @@
  * ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { createLabelSprite, toonMat } from '../world/three-utils.js?v=20261207l';
-import { isTownUnlocked } from './town-store.js?v=20261231a';
+import { isTownUnlocked } from './town-store.js?v=20261231c';
 
 export function buildTownHubPortal({ grp, interactables, animated, colliders }) {
   const townGrp = new THREE.Group();

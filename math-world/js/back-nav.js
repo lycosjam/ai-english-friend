@@ -133,6 +133,9 @@
         return true;
       }
     }
+    if (WorldApp.townPolice && typeof WorldApp.townPolice.handleBack === 'function' && WorldApp.townPolice.handleBack()) {
+      return true;
+    }
     if (WorldApp.townUI && typeof WorldApp.townUI.isMounted === 'function' && WorldApp.townUI.isMounted()) {
       if (typeof WorldApp.townUI.handleBack === 'function' && WorldApp.townUI.handleBack()) {
         return true;

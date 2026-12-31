@@ -4,8 +4,8 @@
  * ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { toonMat, createLabelSprite, buildVoxelTree } from '../world/three-utils.js?v=20261207l';
-import { TOWN_GRID_SIZE, TOWN_GRID_HALF, gridToWorldCenter } from './town-data.js?v=20261231a';
-import { TOWN_PORTAL_KEEPOUT } from './town-store.js?v=20261231a';
+import { TOWN_GRID_SIZE, TOWN_GRID_HALF, gridToWorldCenter } from './town-data.js?v=20261231c';
+import { TOWN_PORTAL_KEEPOUT } from './town-store.js?v=20261231c';
 
 export function buildTownGridOverlay() {
   const overlay = new THREE.Group();

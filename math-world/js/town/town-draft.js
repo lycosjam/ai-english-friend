@@ -4,7 +4,7 @@
  * ========================================================= */
 import * as THREE from '../../vendor/three.module.js';
 import { disposeObject3D } from '../world/three-utils.js?v=20261207l';
-import { TOWN_GRID_HALF, getTownItem } from './town-data.js?v=20261231a';
+import { TOWN_GRID_HALF, getTownItem } from './town-data.js?v=20261231c';
 import {
   canPlaceAt,
   findNearestValidGrid,
@@ -12,8 +12,8 @@ import {
   placeTownItem,
   moveTownItem,
   removeTownItem
-} from './town-store.js?v=20261231a';
-import { buildTownItemMesh } from './town-models.js?v=20261231a';
+} from './town-store.js?v=20261231c';
+import { buildTownItemMesh } from './town-models.js?v=20261231c';
 
 const GROUND_PLANE = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const _tmpRaycaster = new THREE.Raycaster();

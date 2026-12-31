@@ -9,7 +9,7 @@ import {
   getRotatedFootprint,
   gridToWorldCenter,
   worldToGridOrigin
-} from './town-data.js?v=20261231a';
+} from './town-data.js?v=20261231c';
 
 export const TOWN_PORTAL_KEEPOUT = {
   minGx: 8,
@@ -17,6 +17,15 @@ export const TOWN_PORTAL_KEEPOUT = {
   minGz: 18,
   maxGz: 19
 };
+
+export const POLICE_DAILY_MAX = 5;
+
+export function getLocalDateKey(d = new Date()) {
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return y + '-' + m + '-' + day;
+}
 
 export function cloneData(obj) {
   return JSON.parse(JSON.stringify(obj));
@@ -36,6 +45,39 @@ export function overlapsTownPortalKeepout(gx, gz, fw, fd) {
   return rectsOverlap(gx, gz, fw, fd, TOWN_PORTAL_KEEPOUT.minGx, TOWN_PORTAL_KEEPOUT.minGz, kw, kd);
 }
 
+export function sanitizePoliceDaily(rawDaily) {
+  const today = getLocalDateKey();
+  if (!rawDaily || typeof rawDaily !== 'object' || rawDaily.date !== today) {
+    return { date: today, cleared: 0 };
+  }
+  const cleared = Math.max(0, Math.min(POLICE_DAILY_MAX, Math.floor(Number(rawDaily.cleared) || 0)));
+  return { date: today, cleared };
+}
+
+export function sanitizeActiveCase(rawCase) {
+  if (!rawCase || typeof rawCase !== 'object') return null;
+  const zone = rawCase.zone === 'hub' ? 'hub' : (rawCase.zone === 'town' ? 'town' : null);
+  const monsterId = String(rawCase.monsterId || '').trim();
+  const monsterName = String(rawCase.monsterName || '').trim();
+  const crimeText = String(rawCase.crimeText || '').trim();
+  const spotX = Number(rawCase.spotX);
+  const spotZ = Number(rawCase.spotZ);
+  if (!zone || !monsterId || !monsterName || !Number.isFinite(spotX) || !Number.isFinite(spotZ)) {
+    return null;
+  }
+  return {
+    caseId: String(rawCase.caseId || makeUid('case')),
+    monsterId,
+    monsterName,
+    crimeText: crimeText || '도넛을 훔쳐 도망갔어요!',
+    zone,
+    spotIndex: Number.isFinite(Number(rawCase.spotIndex)) ? Math.floor(Number(rawCase.spotIndex)) : -1,
+    spotX: Math.max(-11, Math.min(11, spotX)),
+    spotZ: Math.max(-11, Math.min(11, spotZ)),
+    createdAt: Math.max(0, Math.floor(Number(rawCase.createdAt) || Date.now()))
+  };
+}
+
 export function makeDefaultTownData() {
   const now = Date.now();
   return {
@@ -52,6 +94,8 @@ export function makeDefaultTownData() {
         placedAt: now
       }
     ],
+    policeDaily: { date: getLocalDateKey(), cleared: 0 },
+    activeCase: null,
     updatedAt: now
   };
 }
@@ -124,6 +168,8 @@ export function sanitizeTownData(raw) {
     townUnlocked: !!raw.townUnlocked,
     inventory,
     placed,
+    policeDaily: sanitizePoliceDaily(raw.policeDaily),
+    activeCase: sanitizeActiveCase(raw.activeCase),
     updatedAt: Math.max(0, Math.floor(Number(raw.updatedAt) || Date.now()))
   };
 }

@@ -187,6 +187,7 @@
     c.closeLivePetCareIfOpen();
     unmountPlaygroundUIIfOpen();
     unmountTownUIIfOpen();
+    if (WorldApp.townPolice) WorldApp.townPolice.syncZone('merge_rpg');
     c.closeWeaponDrawer();
     c.resetJoystick();
     if (c.engine && c.engine.setSuspended) c.engine.setSuspended(true);
@@ -208,6 +209,7 @@
           if (c.engine.setSuspended) c.engine.setSuspended(false);
           c.engine.setPaused(false);
           c.engine.refreshHero(WorldApp.state.get().equipped, null);
+          if (WorldApp.townPolice) WorldApp.townPolice.syncZone(c.engine.getMode(), c.engine);
         }
         c.syncHUD();
       }
@@ -290,6 +292,7 @@
             if (c.engine && c.engine.refreshTownLockState) c.engine.refreshTownLockState();
             if (c.engine && c.engine.refreshTownFromStore) c.engine.refreshTownFromStore();
             if (c.engine && c.engine.refreshChristmasTheme) c.engine.refreshChristmasTheme({ clearBox: true });
+            if (WorldApp.townPolice) WorldApp.townPolice.onProfileChanged();
             c.syncHUD();
             c.showToast('👦 ' + WorldApp.state.getProfileName() + ' 프로필 적용!');
           },
@@ -305,6 +308,7 @@
             if (c.engine && c.engine.refreshHubPets) c.engine.refreshHubPets();
             if (c.engine && c.engine.refreshTownLockState) c.engine.refreshTownLockState();
             if (c.engine && c.engine.refreshChristmasTheme) c.engine.refreshChristmasTheme({ clearBox: true });
+            if (WorldApp.townPolice) WorldApp.townPolice.onProfileChanged();
             c.syncHUD();
             c.showToast('📂 저장된 백업을 복원했어요!');
           },

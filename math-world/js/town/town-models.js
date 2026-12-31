@@ -4,7 +4,7 @@
  * - 배치 고스트 프리뷰 모드(valid / invalid / normal) & 안전한 dispose 제공
  * ========================================================= */
 import { disposeObject3D } from '../world/three-utils.js?v=20261207l';
-import { getTownItem } from './town-data.js?v=20261231a';
+import { getTownItem } from './town-data.js?v=20261231c';
 import {
   buildHospitalMesh,
   buildAmbulanceMesh,
@@ -20,19 +20,45 @@ import {
   buildParkBenchMesh,
   buildTrafficLightMesh
 } from './town-models-decor.js?v=20261231a';
+import {
+  buildPoliceStationMesh,
+  buildPoliceCarMesh,
+  buildFireTruckMesh,
+  buildClockTowerMesh,
+  buildFerrisWheelMesh
+} from './town-models-ext-buildings.js?v=20261231c';
+import {
+  buildSafetyConeMesh,
+  buildCrosswalkMesh,
+  buildMailboxMesh,
+  buildCherryTreeMesh,
+  buildParasolTableMesh,
+  buildBusStopMesh
+} from './town-models-ext-decor.js?v=20261231c';
 
 const BUILDERS = {
   hospital: buildHospitalMesh,
   ambulance: buildAmbulanceMesh,
   kindergarten_bus: buildKindergartenBusMesh,
   fountain: buildFountainMesh,
+  police_station: buildPoliceStationMesh,
+  police_car: buildPoliceCarMesh,
+  fire_truck: buildFireTruckMesh,
+  clock_tower: buildClockTowerMesh,
+  ferris_wheel: buildFerrisWheelMesh,
   road_straight: buildRoadStraightMesh,
   road_curve: buildRoadCurveMesh,
   round_tree: buildRoundTreeMesh,
   flower_bed: buildFlowerBedMesh,
   street_lamp: buildStreetLampMesh,
   park_bench: buildParkBenchMesh,
-  traffic_light: buildTrafficLightMesh
+  traffic_light: buildTrafficLightMesh,
+  safety_cone: buildSafetyConeMesh,
+  crosswalk: buildCrosswalkMesh,
+  mailbox: buildMailboxMesh,
+  cherry_tree: buildCherryTreeMesh,
+  parasol_table: buildParasolTableMesh,
+  bus_stop: buildBusStopMesh
 };
 
 export function buildTownItemMesh(itemId, opts = {}) {

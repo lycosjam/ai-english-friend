@@ -1,0 +1,353 @@
+/* =========================================================
+ * css/town/police.css · 3D 직업 마을 경찰서 수배 전단지 · 수색 배지 · 사이렌 화살표
+ * ========================================================= */
+
+/* 1. 상단 수배 미니 배지 (마을 / 메인 섬 수색 중 표시) */
+.mw-police-hud {
+  position: absolute;
+  top: calc(var(--safe-top, 0px) + 128px);
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 33;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100vw - 20px);
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, rgba(29, 78, 216, 0.94), rgba(30, 58, 138, 0.96));
+  border: 2.5px solid #FACC15;
+  color: #FFFFFF;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 14px;
+  box-shadow: 0 6px 18px rgba(15, 23, 42, 0.34);
+  pointer-events: auto;
+  white-space: nowrap;
+}
+
+.mw-police-hud.is-hidden {
+  display: none !important;
+}
+
+.mw-police-siren-dot {
+  width: 11px;
+  height: 11px;
+  border-radius: 50%;
+  background: #38BDF8;
+  box-shadow: 0 0 8px #38BDF8;
+  flex-shrink: 0;
+  animation: mwPoliceSirenFlash 0.65s infinite alternate;
+}
+
+@keyframes mwPoliceSirenFlash {
+  0% { background: #3B82F6; box-shadow: 0 0 10px #3B82F6; }
+  100% { background: #EF4444; box-shadow: 0 0 10px #EF4444; }
+}
+
+.mw-police-hud-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.mw-police-travel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 11px;
+  min-height: 30px;
+  border-radius: 999px;
+  border: 2px solid #FEF08A;
+  background: linear-gradient(135deg, #F59E0B, #EA580C);
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 13.5px;
+  cursor: pointer;
+  box-shadow: 0 3px 8px rgba(15, 23, 42, 0.25);
+  transition: transform 0.12s ease;
+}
+
+.mw-police-travel-btn:active {
+  transform: scale(0.93);
+}
+
+/* 2. 화면 가장자리 파란 사이렌 방향 화살표 (가까워질수록 빠르게 깜빡임) */
+.mw-police-arrow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 31;
+  width: 56px;
+  height: 56px;
+  margin-left: -28px;
+  margin-top: -28px;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mw-police-arrow.is-hidden {
+  display: none !important;
+}
+
+.mw-police-arrow-core {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(59, 130, 246, 0.96), rgba(29, 78, 216, 0.92));
+  border: 3px solid #FEF08A;
+  box-shadow: 0 0 18px rgba(59, 130, 246, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  animation: mwPoliceArrowPulse var(--arrow-blink, 0.75s) infinite ease-in-out;
+}
+
+.mw-police-arrow-tip {
+  width: 0;
+  height: 0;
+  border-left: 10px solid transparent;
+  border-right: 10px solid transparent;
+  border-bottom: 18px solid #FFFFFF;
+  transform: translateY(-2px);
+  filter: drop-shadow(0 2px 3px rgba(15, 23, 42, 0.45));
+}
+
+@keyframes mwPoliceArrowPulse {
+  0%, 100% {
+    transform: scale(0.94);
+    box-shadow: 0 0 12px rgba(59, 130, 246, 0.75);
+    border-color: #FEF08A;
+  }
+  50% {
+    transform: scale(1.12);
+    box-shadow: 0 0 24px rgba(56, 189, 248, 1);
+    border-color: #FFFFFF;
+  }
+}
+
+/* 3. 수배 전단지 & 체포 성공 네이티브 <dialog> 모달 */
+dialog.mw-police-dialog {
+  width: min(370px, calc(100vw - 28px));
+  max-height: calc(100dvh - 36px);
+  margin: auto;
+  padding: 0;
+  border: none;
+  border-radius: 26px;
+  background: transparent;
+  overflow: visible;
+}
+
+dialog.mw-police-dialog:modal {
+  overscroll-behavior: contain;
+}
+
+dialog.mw-police-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(4px);
+  overflow: hidden;
+  overscroll-behavior: contain;
+}
+
+.mw-police-card {
+  position: relative;
+  padding: 18px 18px 20px;
+  border-radius: 26px;
+  background: linear-gradient(180deg, #FFFBEB 0%, #FEF3C7 100%);
+  border: 4px solid #1D4ED8;
+  box-shadow: 0 18px 42px rgba(15, 23, 42, 0.42);
+  font-family: var(--font-display, 'Jua', sans-serif);
+  color: #1E293B;
+  text-align: center;
+}
+
+.mw-police-card.is-success {
+  background: linear-gradient(180deg, #F0FDF4 0%, #DCFCE7 100%);
+  border-color: #16A34A;
+}
+
+.mw-police-close {
+  position: absolute;
+  top: 12px;
+  right: 12px;
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  border: 2px solid #CBD5E1;
+  background: #FFFFFF;
+  color: #334155;
+  font-size: 18px;
+  font-weight: 900;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.mw-police-banner {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #1D4ED8;
+  color: #FEF08A;
+  font-size: 14px;
+  margin-bottom: 8px;
+}
+
+.mw-police-card.is-success .mw-police-banner {
+  background: #16A34A;
+  color: #FFFFFF;
+}
+
+.mw-police-title {
+  margin: 0 0 10px;
+  font-size: 24px;
+  line-height: 1.2;
+  color: #0F172A;
+}
+
+.mw-police-wanted-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 14px 12px;
+  border-radius: 20px;
+  background: #FFFFFF;
+  border: 3px dashed #94A3B8;
+  margin-bottom: 12px;
+}
+
+.mw-police-avatar {
+  width: 68px;
+  height: 68px;
+  border-radius: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 38px;
+  border: 3px solid #FFFFFF;
+  box-shadow: 0 6px 14px rgba(15, 23, 42, 0.22);
+}
+
+.mw-police-name {
+  font-size: 21px;
+  color: #0F172A;
+}
+
+.mw-police-speech {
+  display: inline-block;
+  padding: 7px 14px;
+  border-radius: 16px;
+  background: #EFF6FF;
+  border: 2px solid #93C5FD;
+  color: #1E3A8A;
+  font-size: 15.5px;
+  line-height: 1.35;
+}
+
+.mw-police-zone-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 14px;
+  border-radius: 999px;
+  background: #DBEAFE;
+  border: 2px solid #3B82F6;
+  color: #1D4ED8;
+  font-size: 14.5px;
+}
+
+.mw-police-zone-pill.is-hub {
+  background: #FEF3C7;
+  border-color: #F59E0B;
+  color: #B45309;
+}
+
+.mw-police-daily-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 10px 0 14px;
+  font-size: 15px;
+  color: #334155;
+}
+
+.mw-police-stars {
+  letter-spacing: 2px;
+  font-size: 18px;
+}
+
+.mw-police-reward {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: #FEF08A;
+  border: 2.5px solid #F59E0B;
+  color: #92400E;
+  font-size: 18px;
+  margin-bottom: 12px;
+}
+
+.mw-police-peace {
+  padding: 18px 12px;
+  border-radius: 18px;
+  background: #FFFFFF;
+  border: 2.5px solid #86EFAC;
+  font-size: 17px;
+  line-height: 1.45;
+  color: #166534;
+  margin-bottom: 14px;
+}
+
+.mw-police-actions {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.mw-police-btn {
+  flex: 1;
+  min-height: 48px;
+  padding: 0 14px;
+  border-radius: 16px;
+  border: 3px solid #FFFFFF;
+  font-family: inherit;
+  font-size: 16.5px;
+  color: #FFFFFF;
+  cursor: pointer;
+  box-shadow: 0 5px 14px rgba(15, 23, 42, 0.24);
+  transition: transform 0.12s ease;
+}
+
+.mw-police-btn:active {
+  transform: scale(0.95);
+}
+
+.mw-police-btn.is-primary {
+  background: linear-gradient(135deg, #2563EB, #1D4ED8);
+  border-color: #FEF08A;
+}
+
+.mw-police-btn.is-hub {
+  background: linear-gradient(135deg, #0EA5E9, #0284C7);
+  border-color: #FEF08A;
+}
+
+.mw-police-btn.is-secondary {
+  background: linear-gradient(135deg, #64748B, #475569);
+  border-color: #E2E8F0;
+}
+
+@media (max-height: 700px) {
+  .mw-police-hud {
+    top: calc(var(--safe-top, 0px) + 112px);
+    font-size: 13px;
+    padding: 5px 10px;
+  }
+}

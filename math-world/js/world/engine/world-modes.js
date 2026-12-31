@@ -208,6 +208,7 @@ export function enterPokemonBattleArena(engine, opts = {}) {
   }
 
   engine.mode = 'pokemon_battle';
+  if (WorldApp.townPolice) WorldApp.townPolice.syncZone('pokemon_battle', engine);
   const shell = document.getElementById('game-shell');
   if (shell) shell.classList.add('is-pokemon-battle');
 
@@ -240,6 +241,7 @@ export function exitPokemonBattleArena(engine) {
   if (prevMode === 'pokemon' && engine.stadiumData) engine.stadiumData.group.visible = true;
   if (prevMode === 'playground' && engine.playgroundData) engine.playgroundData.group.visible = true;
   if (prevMode === 'town' && engine.townData) engine.townData.group.visible = true;
+  if (WorldApp.townPolice) WorldApp.townPolice.syncZone(prevMode, engine);
   engine.setPaused(false);
   engine._snapCamera();
 }
@@ -252,6 +254,7 @@ export function enterMountainDungeon(engine, rockCount, hitsPerRock, savedNodesS
   if (engine._disposeTownData) engine._disposeTownData();
   engine.dismissSantaGiftBox(false);
   engine.mode = 'mountain';
+  if (WorldApp.townPolice) WorldApp.townPolice.syncZone('mountain', engine);
   engine.hubData.group.visible = false;
   engine._disposeDungeonData();
   engine._disposeStadiumData();
@@ -276,6 +279,7 @@ export function enterDesertDungeon(engine, rockCount, hitsPerRock, waveType = 's
   if (engine._disposeTownData) engine._disposeTownData();
   engine.dismissSantaGiftBox(false);
   engine.mode = 'desert';
+  if (WorldApp.townPolice) WorldApp.townPolice.syncZone('desert', engine);
   engine.hubData.group.visible = false;
   engine._disposeDungeonData();
   engine._disposeStadiumData();
@@ -300,6 +304,7 @@ export function enterPokemonStadium(engine, cycleState) {
   if (engine._disposeTownData) engine._disposeTownData();
   engine.dismissSantaGiftBox(false);
   engine.mode = 'pokemon';
+  if (WorldApp.townPolice) WorldApp.townPolice.syncZone('pokemon', engine);
   engine.hubData.group.visible = false;
   engine._disposeDungeonData();
   engine._disposeStadiumData();
@@ -333,6 +338,7 @@ export function enterArcadeGame(engine, gameId) {
   engine._disposeDungeonData();
   engine._disposeStadiumData();
   engine.mode = 'arcade';
+  if (WorldApp.townPolice) WorldApp.townPolice.syncZone('arcade', engine);
   engine.scene.background = new THREE.Color(0x7DD3FC);
   engine.scene.fog = new THREE.Fog(0xBAE6FD, 30, 72);
   if (engine.arcade) engine.arcade.start(gameId);
@@ -358,5 +364,6 @@ export function returnToHub(engine) {
   engine.guideArrow.visible = false;
   engine.resetPlayerPos(0, 0, 6.8);
   engine._snapCamera();
+  if (WorldApp.townPolice) WorldApp.townPolice.syncZone('hub', engine);
   if (engine.paused) engine.renderOnce();
 }

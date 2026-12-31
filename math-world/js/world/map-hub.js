@@ -6,7 +6,7 @@
 import * as THREE from '../../vendor/three.module.js';
 import { toonMat } from './three-utils.js?v=20261207l';
 import { buildHubLandmarks } from './hub/hub-landmarks.js?v=20261230a';
-import { buildTownHubPortal } from '../town/town-hub-portal.js?v=20261231a';
+import { buildTownHubPortal } from '../town/town-hub-portal.js?v=20261231c';
 import { buildChristmasScene, SANTA_POS, GIFT_BOX_POS } from './hub/hub-christmas-scene.js?v=20261230a';
 import { createChristmasGiftController } from './hub/hub-christmas-gift.js?v=20261230a';
 
@@ -74,6 +74,9 @@ export function buildHubGroup(opts = {}) {
   } = buildHubLandmarks({ grp, interactables, animated, WorldApp });
 
   const { setTownUnlocked } = buildTownHubPortal({ grp, interactables, animated, colliders });
+  animated.push((t, dt) => {
+    if (WorldApp.townPolice && WorldApp.townPolice.tickZone) WorldApp.townPolice.tickZone('hub', t, dt || 0.016);
+  });
 
   // 크리스마스 허브 3D 씬 & 산타/선물상자 컨트롤러 조립 (colliders/interactables 참조 공유)
   const sceneRefs = buildChristmasScene({

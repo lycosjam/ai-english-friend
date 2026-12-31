@@ -5,12 +5,12 @@ import {
   TOWN_TABS,
   getTownItem,
   getTownItemsByTab
-} from './town-data.js?v=20261231a';
+} from './town-data.js?v=20261231c';
 import {
   getOwnedCount,
   getPlacedCount,
   getAvailableCount
-} from './town-store.js?v=20261231a';
+} from './town-store.js?v=20261231c';
 
 function esc(str) {
   return String(str == null ? '' : str)
@@ -110,7 +110,7 @@ export function renderTownBuildDrawer({ buildMode, currentDraft, drawerCollapsed
       ctaHtml = '<span class="town-card-cta is-place">터치해 배치</span>';
     } else if (isMaxed) {
       badgeHtml = '<span class="town-card-badge is-placed">설치됨 ' + placed + '/' + owned + '</span>';
-      ctaHtml = '<span class="town-card-cta is-done">기본 설치됨</span>';
+      ctaHtml = '<span class="town-card-cta is-done">' + (item.starterFree ? '기본 설치됨' : '설치 완료') + '</span>';
     } else {
       badgeHtml = owned > 0
         ? '<span class="town-card-badge is-placed">설치됨 ' + placed + '</span>'

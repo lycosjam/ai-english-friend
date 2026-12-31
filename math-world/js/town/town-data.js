@@ -67,8 +67,72 @@ export const TOWN_CATALOG = [
     colliderHeight: 1.35,
     walkable: false
   },
+  {
+    id: 'police_station',
+    tab: 'buildings',
+    name: '경찰서',
+    icon: '🚓',
+    price: 150,
+    starterFree: false,
+    starterQty: 0,
+    maxOwned: 1,
+    jobType: 'police',
+    footprint: { w: 3, d: 3 },
+    colliderHeight: 2.8,
+    walkable: false,
+    entranceLocalPos: [0, 0, 2.05],
+    entranceRadius: 1.85
+  },
+  {
+    id: 'police_car',
+    tab: 'buildings',
+    name: '경찰차',
+    icon: '🚔',
+    price: 120,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 2, d: 1 },
+    colliderHeight: 1.25,
+    walkable: false
+  },
+  {
+    id: 'fire_truck',
+    tab: 'buildings',
+    name: '소방차',
+    icon: '🚒',
+    price: 140,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 2, d: 1 },
+    colliderHeight: 1.45,
+    walkable: false
+  },
+  {
+    id: 'clock_tower',
+    tab: 'buildings',
+    name: '시계탑',
+    icon: '🕰️',
+    price: 200,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 2, d: 2 },
+    colliderHeight: 3.6,
+    walkable: false
+  },
+  {
+    id: 'ferris_wheel',
+    tab: 'buildings',
+    name: '대관람차',
+    icon: '🎡',
+    price: 300,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 3, d: 3 },
+    colliderHeight: 4.2,
+    walkable: false
+  },
 
-  // ── 탭 2: 도로·꾸미기 (7종) ──
+  // ── 탭 2: 도로·꾸미기 (13종) ──
   {
     id: 'road_straight',
     tab: 'decor',
@@ -151,6 +215,78 @@ export const TOWN_CATALOG = [
     starterQty: 0,
     footprint: { w: 1, d: 1 },
     colliderHeight: 2.5,
+    walkable: false
+  },
+  {
+    id: 'safety_cone',
+    tab: 'decor',
+    name: '안전 콘',
+    icon: '🚧',
+    price: 30,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 1, d: 1 },
+    colliderHeight: 0.75,
+    walkable: false
+  },
+  {
+    id: 'crosswalk',
+    tab: 'decor',
+    name: '사거리·횡단보도',
+    icon: '➕',
+    price: 50,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 2, d: 2 },
+    colliderHeight: 0,
+    walkable: true
+  },
+  {
+    id: 'mailbox',
+    tab: 'decor',
+    name: '빨간 우체통',
+    icon: '📮',
+    price: 50,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 1, d: 1 },
+    colliderHeight: 1.3,
+    walkable: false
+  },
+  {
+    id: 'cherry_tree',
+    tab: 'decor',
+    name: '벚꽃 나무',
+    icon: '🌸',
+    price: 70,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 2, d: 2 },
+    colliderHeight: 2.6,
+    walkable: false
+  },
+  {
+    id: 'parasol_table',
+    tab: 'decor',
+    name: '파라솔 테이블',
+    icon: '⛺',
+    price: 90,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 2, d: 2 },
+    colliderHeight: 2.1,
+    walkable: false
+  },
+  {
+    id: 'bus_stop',
+    tab: 'decor',
+    name: '버스 정류장',
+    icon: '🚌',
+    price: 100,
+    starterFree: false,
+    starterQty: 0,
+    footprint: { w: 2, d: 1 },
+    colliderHeight: 2.1,
     walkable: false
   }
 ];

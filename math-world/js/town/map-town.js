@@ -11,15 +11,15 @@ import {
   getRotatedFootprint,
   gridToWorldCenter,
   localToWorldPoint
-} from './town-data.js?v=20261231a';
-import { loadTownData } from './town-store.js?v=20261231a';
-import { buildTownItemMesh } from './town-models.js?v=20261231a';
-import { createTownDraftController } from './town-draft.js?v=20261231a';
+} from './town-data.js?v=20261231c';
+import { loadTownData } from './town-store.js?v=20261231c';
+import { buildTownItemMesh } from './town-models.js?v=20261231c';
+import { createTownDraftController } from './town-draft.js?v=20261231c';
 import {
   buildTownGridOverlay,
   buildTownExitPortal,
   buildTownPerimeterDecor
-} from './town-structures.js?v=20261231a';
+} from './town-structures.js?v=20261231c';
 
 export function buildTownGroup() {
   const grp = new THREE.Group();
@@ -136,6 +136,21 @@ export function buildTownGroup() {
           guide: '🏥 병원 입구 발판에 섰어요! [🏥 병원 들어가기]를 눌러 보세요!',
           mesh: rt.built.group
         });
+      } else if (def.jobType === 'police') {
+        const ep = localToWorldPoint(def.entranceLocalPos || [0, 0, 2.05], rt.wx, rt.wz, rt.rot);
+        interactables.push({
+          id: 'town-police-' + rt.uid,
+          type: 'town_police',
+          uid: rt.uid,
+          jobType: 'police',
+          x: ep.x,
+          z: ep.z,
+          radius: def.entranceRadius || 1.85,
+          actionIco: '🚓',
+          actionLabel: '경찰서 들어가기',
+          guide: '🚓 경찰서 입구 발판에 섰어요! [🚓 경찰서 들어가기]를 눌러 보세요!',
+          mesh: rt.built.group
+        });
       }
     });
   }
@@ -236,6 +251,9 @@ export function buildTownGroup() {
       }
     });
     draft.updatePadPulse(t);
+    if (window.WorldApp && window.WorldApp.townPolice && window.WorldApp.townPolice.tickZone) {
+      window.WorldApp.townPolice.tickZone('town', t, dt || 0.016);
+    }
   });
 
   function getPlacedRaycastTargets() {
