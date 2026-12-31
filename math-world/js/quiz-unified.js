@@ -1,8 +1,9 @@
 /* =========================================================
    math-world/js/quiz-unified.js · 산 던전 & 단원 퀴즈 통합 반응형 어댑터 퍼사드
    - 하위 분할: js/quiz/unified-core.js, unified-inputs-html.js, unified-inputs-bind.js,
-     unified-modals.js, unified-unit-modal.js
+                unified-modals.js, unified-unit-modal.js
    - WorldApp.quiz 3단계 최종 병합 (bank-bridge -> quiz -> quiz-unified) 및 WorldApp.bankBridge 연동 유지
+   - [개선] openSingleQuestion(마을 직업탐험): 정답/오답 시 아이별·일별 누적 통계·오답노트 자동 전송
    ========================================================= */
 (function (global) {
   'use strict';
@@ -32,7 +33,9 @@
 
       if (!stages || typeof stages.generateMixedMountainDungeon !== 'function') {
         const fb = stages && stages.generateDungeonQuestions ? stages.generateDungeonQuestions(g, stageIdx, 1) : null;
-        return fb && fb.questions && fb.questions[0] ? { question: fb.questions[0], stage: fb.stage } : null;
+        return fb && fb.questions && fb.questions[0]
+          ? { question: fb.questions[0], stage: fb.stage, profileId: pid, grade: g, bankGrade: bankGrade }
+          : null;
       }
 
       const req = Object.assign({}, mCfg, { calcCount: wantUnit ? 0 : 1, unitCount: wantUnit ? 1 : 0 });
@@ -44,10 +47,12 @@
         mountainConfig: req
       }).then(function (gen) {
         if (gen && Array.isArray(gen.questions) && gen.questions[0]) {
-          return { question: gen.questions[0], stage: gen.stage };
+          return { question: gen.questions[0], stage: gen.stage, profileId: pid, grade: g, bankGrade: bankGrade };
         }
         const fb = stages.generateDungeonQuestions(g, stageIdx, 1);
-        return fb && fb.questions && fb.questions[0] ? { question: fb.questions[0], stage: fb.stage } : null;
+        return fb && fb.questions && fb.questions[0]
+          ? { question: fb.questions[0], stage: fb.stage, profileId: pid, grade: g, bankGrade: bankGrade }
+          : null;
       });
     });
   }
@@ -80,6 +85,16 @@
       function emitResult(ok) {
         if (reported) return;
         reported = true;
+        if (WorldApp.bankBridge && typeof WorldApp.bankBridge.reportSingleQuestion === 'function') {
+          WorldApp.bankBridge.reportSingleQuestion({
+            question: q,
+            stage: picked.stage,
+            correct: !!ok,
+            profileId: picked.profileId,
+            grade: picked.grade,
+            bankGrade: picked.bankGrade
+          });
+        }
         onResult(ok, { question: q, cashReward: ok ? baseCash : 0, subject: subject });
       }
 

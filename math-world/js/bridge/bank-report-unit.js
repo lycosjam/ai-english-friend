@@ -1,11 +1,14 @@
 /* =========================================================
    math-world/js/bridge/bank-report-unit.js · math-bank 외부 결과 분리 전송 & 단원 퀴즈 폴백 모달
    - WorldApp._bridgeParts.reportUnit 등록 (bank-cloud.js 직후, bank-bridge.js 직전 로드)
+   - [추가] reportSingleQuestion: 마을 직업탐험 1문제 풀이를 아이별·일별 1건으로 누적 집계 전송
    ========================================================= */
 (function (global) {
   'use strict';
   const WorldApp = (global.WorldApp = global.WorldApp || {});
   const parts = (WorldApp._bridgeParts = WorldApp._bridgeParts || {});
+
+  const dailySingleFallbackStore = {};
 
   function getCloud() {
     return parts.cloud || {};
@@ -25,6 +28,14 @@
     const cloud = getCloud();
     if (typeof cloud.getActiveChildId === 'function') return cloud.getActiveChildId();
     return 'p1';
+  }
+
+  function getLocalYMD(dateObj) {
+    const d = dateObj || new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return String(y) + m + day;
   }
 
   function sendExternalReport(payload) {
@@ -136,6 +147,120 @@
     return Promise.all(tasks);
   }
 
+  function reportSingleQuestion(opts) {
+    opts = opts || {};
+    const q = opts.question || null;
+    if (!q || typeof q !== 'object') {
+      return Promise.resolve({ ok: false, reason: 'empty_question' });
+    }
+
+    const stage = opts.stage || {};
+    const childId = String(opts.profileId || opts.childId || getActiveChildId() || 'p1');
+    const grade = Number(opts.bankGrade || opts.grade || q.grade || stage.grade || 1);
+    const isCorrect = !!opts.correct;
+    const isUnit = q.kind === 'unit';
+
+    if (isUnit && (q.isFallbackUnit || String(q.unitId || '').indexOf('fallback_') === 0)) {
+      return Promise.resolve({ ok: false, reason: 'fallback_unit_skipped' });
+    }
+
+    const MB = global.MathBank;
+    const inferUnitId = (MB && MB.interop && typeof MB.interop.inferUnitIdFromItem === 'function')
+      ? MB.interop.inferUnitIdFromItem
+      : function (it) { return (it && it.unitId) || null; };
+    const buildTitle = (MB && MB.interop && typeof MB.interop.buildSessionTitle === 'function')
+      ? MB.interop.buildSessionTitle
+      : function (src, items, fb, g) { return fb || (g + '학년 풀이'); };
+
+    const now = new Date();
+    const ymd = getLocalYMD(now);
+    const playedAt = now.toISOString();
+    const safeCid = childId.replace(/[^a-zA-Z0-9_-]/g, '_');
+    const source = isUnit ? 'math_world_unit' : 'math_world_calc';
+    const sessionId = 'MW-TOWN-' + (isUnit ? 'U-' : 'C-') + safeCid + '-' + ymd;
+    const evId = 'ev_' + source + '_' + sessionId;
+
+    let prevItems = [];
+    if (MB && MB.state && typeof MB.state.getSolveEventsForChild === 'function') {
+      try {
+        const list = MB.state.getSolveEventsForChild(childId) || [];
+        const existing = list.find(function (e) {
+          return e && (e.id === evId || (e.source === source && e.sessionId === sessionId));
+        });
+        if (existing && Array.isArray(existing.items)) {
+          prevItems = existing.items.slice();
+        }
+      } catch (_) {}
+    } else if (Array.isArray(dailySingleFallbackStore[evId])) {
+      prevItems = dailySingleFallbackStore[evId].slice();
+    }
+
+    const nextIdx = prevItems.length;
+    let newItem;
+    if (isUnit) {
+      const resolvedUnitId = inferUnitId(q) || q.unitId || null;
+      const resolvedLessonId = q.lessonId || (Array.isArray(q.lessonIds) && q.lessonIds[0]) || null;
+      newItem = {
+        kind: 'unit',
+        grade: Number(q.grade || (resolvedUnitId ? String(resolvedUnitId).split('-')[0] : grade) || grade),
+        drillTopicId: null,
+        drillStyle: null,
+        unitId: resolvedUnitId,
+        lessonId: resolvedLessonId,
+        templateId: q.templateId || null,
+        level: Number(q.effectiveLevel || q.level || 1),
+        misconception: !!q.misconception,
+        patternType: q.patternType || '',
+        fp: q.fp || ('mw_town_u_' + ymd + '_' + nextIdx),
+        result: isCorrect ? 'correct' : 'wrong',
+        firstTry: isCorrect,
+        prompt: q.prompt || '',
+        answer: q.answerDisplay != null && q.answerDisplay !== '' ? String(q.answerDisplay) : (q.answer != null ? String(q.answer) : ''),
+        answerUnit: q.answerUnit || '',
+        explanation: q.explanation || '',
+        visual: q.visual || null
+      };
+    } else {
+      newItem = {
+        kind: 'calc',
+        grade: Number(q.grade || grade),
+        drillTopicId: q.drillTopicId || stage.topicId || 'calc_unknown',
+        drillStyle: q.drillStyle || stage.styleMode || 'mix',
+        unitId: null,
+        lessonId: null,
+        templateId: null,
+        level: null,
+        misconception: false,
+        fp: q.fp || ('mw_town_c_' + ymd + '_' + nextIdx),
+        result: isCorrect ? 'correct' : 'wrong',
+        firstTry: isCorrect,
+        prompt: q.prompt || '',
+        answer: q.answer != null ? String(q.answer) : '',
+        visual: q.visual || null
+      };
+    }
+
+    let nextItems = prevItems.concat([newItem]);
+    if (nextItems.length > 100) nextItems = nextItems.slice(-100);
+    dailySingleFallbackStore[evId] = nextItems.slice();
+
+    const fallbackTitle = isUnit
+      ? (grade + '학년 마을 단원 풀이')
+      : (stage.shortLabel || (grade + '학년 마을 연산'));
+    const resolvedTitle = buildTitle(source, nextItems, fallbackTitle, grade);
+
+    return sendExternalReport({
+      id: evId,
+      childId: childId,
+      source: source,
+      sessionId: sessionId,
+      title: resolvedTitle,
+      playedAt: playedAt,
+      grade: grade,
+      items: nextItems
+    });
+  }
+
   function reportTimeAttack(grade, stage, records) {
     if (!Array.isArray(records) || !records.length) {
       return Promise.resolve({ ok: false, reason: 'empty_records' });
@@ -241,7 +366,7 @@
               '<div class="w-modal-body" style="text-align:center;padding:22px 14px;line-height:1.6;">' +
                 '<div style="font-size:30px;margin-bottom:8px;">🗂️</div>' +
                 '<b>출제할 단원 문제가 아직 없어요.</b><br/>' +
-                '문제은행 앱의 <b>[DB·연동]</b> 탭에서 ' + grade + '학년 단원 연동을 켜 주세요.' +
+                '문제은행 앱의 <b>[수학월드]</b> 탭에서 ' + grade + '학년 단원 연동을 켜 주세요.' +
                 '<button type="button" class="w-primary-btn is-blue" id="uq-empty-ok" style="width:100%;margin-top:14px;">돌아가기</button>' +
               '</div>' +
             '</div>' +
@@ -545,6 +670,7 @@
   parts.reportUnit = {
     sendExternalReport: sendExternalReport,
     reportMountainClear: reportMountainClear,
+    reportSingleQuestion: reportSingleQuestion,
     reportTimeAttack: reportTimeAttack,
     openUnitQuizModal: openUnitQuizModal,
     runUnitQuizSession: runUnitQuizSession

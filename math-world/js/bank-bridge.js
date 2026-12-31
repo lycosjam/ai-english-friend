@@ -51,6 +51,7 @@
     saveDesertConfig: cloud.saveDesertConfig,
     getScopeSignature: cloud.getScopeSignature,
     reportMountainClear: reportUnit.reportMountainClear,
+    reportSingleQuestion: reportUnit.reportSingleQuestion,
     reportTimeAttack: reportUnit.reportTimeAttack,
     openUnitQuizModal: openUnitQuizModal
   };
