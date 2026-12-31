@@ -208,6 +208,9 @@ function mount(opts = {}) {
 }
 
 function unmount() {
+  if (WorldApp.townClinic && typeof WorldApp.townClinic.forceClose === 'function') {
+    WorldApp.townClinic.forceClose();
+  }
   mounted = false;
   buildMode = false;
   currentDraft = null;
@@ -258,6 +261,12 @@ function refresh() {
 
 function handleBack() {
   if (!mounted) return false;
+  if (WorldApp.townClinic && typeof WorldApp.townClinic.isOpen === 'function' && WorldApp.townClinic.isOpen()) {
+    const modalRoot = document.getElementById('world-modal-root');
+    if (modalRoot && modalRoot.children.length > 0) return false;
+    WorldApp.townClinic.exit();
+    return true;
+  }
   if (currentDraft && engineRef && typeof engineRef.cancelTownDraft === 'function') {
     engineRef.cancelTownDraft();
     return true;

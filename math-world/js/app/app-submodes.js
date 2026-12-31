@@ -33,6 +33,9 @@
   }
 
   function unmountTownUIIfOpen() {
+    if (WorldApp.townClinic && typeof WorldApp.townClinic.forceClose === 'function') {
+      WorldApp.townClinic.forceClose();
+    }
     if (WorldApp.townUI && typeof WorldApp.townUI.unmount === 'function') {
       WorldApp.townUI.unmount();
     }
@@ -40,6 +43,7 @@
     if (shell) {
       shell.classList.remove('is-town');
       shell.classList.remove('is-town-build');
+      shell.classList.remove('is-town-clinic');
     }
   }
 

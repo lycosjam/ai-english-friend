@@ -1,17 +1,18 @@
 # MATH_WORLD_MAP.md — Math World 프로젝트 구조 지도
 
-> **최종 동기화 기준:** 2026-12-31 (3D 직업 마을 배치 1 추가: `css/town/` 2 + `js/town/` 12)
-> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v130`
-> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261231a`
+> **최종 동기화 기준:** 2026-12-31 (3D 직업 마을 1차 MVP 배치 1~2 완료: `css/town/` 3 + `js/town/` 21)
+> **PWA 캐시 버전 (`sw.js`):** `math-world-pwa-v131`
+> **정적 리소스 쿼리 (`index.html`):** 기준 `?v=20261219a` · 최대 `?v=20261231b`
 
 ---
 
 ## 1. 프로젝트 개요 및 핵심 구조
 
-`math-world`는 산 던전(연산·단원)·사막 던전(상식·영단어)·포켓몬 축구장/3D 배틀·포켓몬 야외 놀이터·챌린지 경기장(눈썰매·레이싱)·3D 직업 마을(배치 1)·신전 게임장(5종 아케이드)·크리스마스 산타 이벤트와 3D 영웅 수집(신화 19 + 마블 12)·3D 파트너 포켓몬 돌봄·영웅 합체 RPG(`merge-rpg/`)가 결합된 모바일 중심 PWA 웹앱입니다.
+`math-world`는 산 던전(연산·단원)·사막 던전(상식·영단어)·포켓몬 축구장/3D 배틀·포켓몬 야외 놀이터·챌린지 경기장(눈썰매·레이싱)·3D 직업 마을(배치 1~2: 마을 탐험·꾸미기 + 3D 병원 실내 진료)·신전 게임장(5종 아케이드)·크리스마스 산타 이벤트와 3D 영웅 수집(신화 19 + 마블 12)·3D 파트너 포켓몬 돌봄·영웅 합체 RPG(`merge-rpg/`)가 결합된 모바일 중심 PWA 웹앱입니다.
 
 * **프로필별 `localStorage` 분리:** `{pid}` 기준으로 독립 저장
-  * `mathworld_v2_profile_p_{pid}` (메인 프로필), `math_world_playground_v1_{pid}` (야외 놀이터), `math_world_town_v1_{pid}` (3D 직업 마을), `math_world_merge_v1_{pid}` (영웅 합체 RPG), `mathworld_v2_play_used_p_{pid}` (이용시간), `mw2_arcade_store_p_{pid}` (게임장), `mw_desert_daily_words_v1_{pid}` (사막 일일 단어), `mathworld_v2_local_mtime_p_{pid}` (로컬 수정시각)
+  * `mathworld_v2_profile_p_{pid}` (메인 프로필), `math_world_playground_v1_{pid}` (야외 놀이터), `math_world_town_v1_{pid}` (3D 직업 마을 — 건물/배치/잠금 상태 `townUnlocked`), `math_world_merge_v1_{pid}` (영웅 합체 RPG), `mathworld_v2_play_used_p_{pid}` (이용시간), `mw2_arcade_store_p_{pid}` (게임장), `mw_desert_daily_words_v1_{pid}` (사막 일일 단어), `mathworld_v2_local_mtime_p_{pid}` (로컬 수정시각)
+* **3D 직업 마을 부모 설정 테스트·잠금 해제 장치 (`js/town/town-parent-section.js`):** 부모 설정 → 관리 탭에서 `[🧪 직업 마을 테스트 입장]`(잠금 유지한 채 즉시 체험)과 `직업 마을 잠금 해제(아이 개방)` 토글(기본 OFF → ON 시 메인 허브 포털·상단 버튼 개방)을 제공합니다.
 * **수동 클라우드 백업:** `js/world-cloud-sync.js`를 통해 부모 설정에서 명시적으로 Firestore `families/{familyId}/worldSaves/{pid}` (및 직전 1세대 백업 `{pid}_prev`)에 업로드·복원
 * **과거 레거시 폐지 완료:** `../math-bank-1/`, `../math-bank-2/`, `../math-myth-2/` 의존성은 모두 폐지되었습니다.
 
@@ -39,9 +40,9 @@
 | 경로 | 역할 |
 | :--- | :--- |
 | `index.html` | 메인 엔트리포인트, HUD(`#btn-open-merge-rpg`, `#hud-merge-daily-row`, `#hud-play-timer`), 스크립트/스타일 로드 |
-| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v129'`) |
+| `sw.js` | Service Worker (`CACHE_NAME = 'math-world-pwa-v131'`) |
 | `manifest.webmanifest` | PWA 매니페스트 |
-| `.ai-rules.md` | AI 작업 시 필수 준수 규칙 |
+| `.ai-rules.md` | AI 작업 시 필수 준수 규칙 (400~450줄 파일 크기 상한·상시 구조화 규칙 포함) |
 | `.antigravityignore` | 대용량 데이터·벤더·보호 폴더 제외 규칙 |
 | `MATH_WORLD_MAP.md` | 본 프로젝트 구조 지도 |
 | `REFACTOR_PLAN.md` | Batch 1~18 대형 파일 분할 리팩터링 설계서 |
@@ -49,7 +50,7 @@
 | `icons/` | PWA 아이콘 (`icon-192.png`, `icon-512.png`) |
 | `vendor/` | Three.js 번들 (`three.module.js`, `three.core.js`) — 열기 금지 |
 
-### 3.2 스타일 (`css/`, 총 17개 = 루트 6개 + 하위 폴더 11개)
+### 3.2 스타일 (`css/`, 총 18개 = 루트 6개 + 하위 폴더 12개)
 * **`css/world/` (4개 — 기존 `css/world.css` 분할 완료):**
   * `css/world/hud.css` (561L), `css/world/modals-quiz.css` (496L), `css/world/modals-shop.css` (449L), `css/world/responsive.css` (542L)
 * `css/pet-care.css` (577L): 파트너 포켓몬 돌봄 공통 요소 & 3D 라이브 클로즈업 HUD·머리 장식·공놀이·성장 수첩
@@ -60,8 +61,8 @@
   * `css/quiz/quiz-unified-ext.css` (262L): 단축 화면 보정 및 신규 공용 입력 5종
 * `css/playground.css` (206L) + **`css/playground/` (2개):**
   * `css/playground/drawers.css` (337L), `css/playground/arena-hud.css` (558L)
-* **`css/town/` (2개 — 3D 직업 마을 & 공용 꾸미기 서랍):**
-  * `css/town/build-drawer-common.css`, `css/town/town.css`
+* **`css/town/` (3개 — 3D 직업 마을 · 공용 꾸미기 서랍 · 3D 병원 실내 HUD):**
+  * `css/town/build-drawer-common.css` (271L), `css/town/town.css` (304L), `css/town/clinic.css` (249L)
 * `css/christmas.css` (227L): 산타 확정 선물상자 개봉 모달 & 크리스마스 UI
 
 ### 3.3 핵심 스크립트 (`js/` 루트, 31개)
@@ -69,15 +70,15 @@
   * `js/isolate.js` (43L): 레거시 전역 키 격리 (최우선 로드)
   * `js/state.js` (284L): 프로필·재화·영웅·장비·포켓몬·던전 상태 퍼사드 (`js/state/`, `js/pet-care/` 조율)
   * `js/world-cloud-sync.js` (496L): Firestore 수동 클라우드 백업/복원 (`worldSaves/{pid}`, `_prev`)
-  * `js/app.js` (453L): 메인 컨트롤러 퍼사드 (`js/app/` 하위 6모듈 조율)
-  * `js/back-nav.js` (214L): 모바일/브라우저 뒤로가기 통합 핸들러
+  * `js/app.js` (460L): 메인 컨트롤러 퍼사드 (`js/app/` 하위 6모듈 조율)
+  * `js/back-nav.js` (220L): 모바일/브라우저 뒤로가기 통합 핸들러
 * **문제은행 · 퀴즈 · 부모 설정:**
-  * `js/stages.js` (541L): 산 던전 연산/단원 비율·복수 연산단계 출제 (1·2·3학년) 및 타임어택
+  * `js/stages.js` (542L): 산 던전 연산/단원 비율·복수 연산단계 출제 (1·2·3학년) 및 타임어택
   * `js/bank-bridge.js` (61L): `../math-bank/` 멀티 가족 연동 브리지 퍼사드 (`js/bridge/` 조율)
   * `js/quiz-pool-loader.js` (121L): 상식·영단어 정적 JSON 지연 로더 & 메모리 캐시
   * `js/desert-bank.js` (527L): 통합 상식·영단어 출제 엔진
   * `js/quiz.js` (143L): 산/사막 던전 퀴즈 팝업 컨트롤러 퍼사드 (`js/quiz/` 조율)
-  * `js/quiz-unified.js` (27L): 통합 반응형 문제 모달 어댑터 퍼사드 (`js/quiz/unified-*.js` 조율)
+  * `js/quiz-unified.js` (144L): 통합 반응형 문제 모달 어댑터 퍼사드 + 단일 1문제 훅 `openSingleQuestion({ subject: 'math', onResult })`
   * `js/parent-settings-quiz.js` (337L): 사막(10)·축구공(6) 통합 출제 설정 UI 퍼사드
   * `js/parent-settings.js` (446L): 부모 확인 게이트 & 설정 모달 퍼사드 (`js/parent/` 조율)
 * **영웅 · 장비 자산 (신화 19 + 마블 12):**
@@ -95,10 +96,10 @@
 * **포켓몬 · 3D 코어 엔진:**
   * `js/pokemon-dex.js` (391L): 포켓몬 영단어 커리큘럼·홀로그램 도감 퍼사드 (`../../poket_eng/` 읽기 전용 import)
   * `js/pokemon-battle.js` (273L): 포켓몬 축구장 턴제 배틀 컨트롤러 퍼사드
-  * `js/world3d.js` (648L): 3D 월드맵 실시간 탐험 코어 엔진 퍼사드 (`js/world/engine/` 조율)
+  * `js/world3d.js` (683L): 3D 월드맵 실시간 탐험 코어 엔진 퍼사드 (`js/world/engine/` 조율)
 
-### 3.4 하위 도메인 모듈 (`js/` 하위, 134개)
-* **`js/app/` (6개):** `app-hud.js` (326L), `app-dungeons.js` (546L), `app-pokemon-flow.js` (382L), `app-submodes.js` (286L), `app-hub-pets.js` (397L), `app-christmas.js` (167L)
+### 3.4 하위 도메인 모듈 (`js/` 하위, 140개)
+* **`js/app/` (6개):** `app-hud.js` (341L), `app-dungeons.js` (547L), `app-pokemon-flow.js` (382L), `app-submodes.js` (388L), `app-hub-pets.js` (397L), `app-christmas.js` (167L)
 * **`js/arcade/` (6개):** `shared.js` (119L), `smash.js` (218L), `parkour.js` (215L), `slime.js` (153L), `rain.js` (150L), `maze.js` (185L)
 * **`js/bridge/` (2개):** `bank-cloud.js` (218L), `bank-report-unit.js` (552L)
 * **`js/myth/` (8개):** `data-config.js` (264L), `data-heroes.js` (614L, 39.0KB), `data-sets.js` (308L), `art-heroes.js` (321L), `art-outfits.js` (191L), `art-helmets.js` (202L), `art-weapons-fx.js` (417L, 39.2KB), `marvel-art-gear.js` (324L)
@@ -110,7 +111,9 @@
 * **`js/quiz/` (8개):** `mountain-modal.js` (391L), `desert-modal.js` (420L), `stage-records.js` (437L), `unified-core.js` (193L), `unified-inputs-html.js` (312L), `unified-inputs-bind.js` (620L), `unified-modals.js` (503L), `unified-unit-modal.js` (439L)
 * **`js/shop/` (2개):** `wardrobe-styles.js` (276L), `wardrobe-catalog.js` (351L)
 * **`js/state/` (5개):** `state-schemas.js` (229L), `state-profiles.js` (530L), `state-economy-equip.js` (228L), `state-dungeons.js` (394L), `state-modes-events.js` (409L)
-* **`js/town/` (15개 — 3D 직업 마을 배치 1 & 공용 꾸미기 팬/서랍):** `town-data.js`, `town-store-schema.js`, `town-store.js`, `town-models-buildings.js`, `town-models-decor.js`, `town-models.js`, `town-structures.js`, `town-draft.js`, `map-town.js`, `town-hub-portal.js`, `build-cam-pan.js`, `town-engine-mode.js`, `town-ui-views.js`, `town-ui.js`, `town-parent-section.js`
+* **`js/town/` (21개 — 3D 직업 마을 1차 MVP 배치 1~2 & 3D 병원 실내 진료):**
+  * 마을 탐험·꾸미기·저장·부모설정 (15개): `build-cam-pan.js` (128L), `town-data.js` (226L), `town-store-schema.js` (214L), `town-store.js` (241L), `town-models-buildings.js` (250L), `town-models-decor.js` (194L), `town-models.js` (102L), `town-structures.js` (116L), `town-draft.js` (296L), `map-town.js` (285L), `town-hub-portal.js` (111L), `town-engine-mode.js` (336L), `town-ui-views.js` (147L), `town-ui.js` (289L), `town-parent-section.js` (93L)
+  * 3D 병원 실내 무대·환자 스폰·코믹 연출·진료 컨트롤러 (6개): `clinic-room-props.js` (194L), `clinic-stage.js` (238L), `clinic-patients.js` (200L), `clinic-fx-props.js` (210L), `clinic-fx.js` (396L), `town-clinic.js` (333L)
 * **`js/world/` (루트 13개 + 하위 폴더 49개 = 62개):**
   * 루트 (13개): `three-utils.js` (121L), `monster-catalog.js` (239L), `map-hub.js` (123L), `map-dungeon.js` (255L), `dungeon-monsters.js` (232L), `map-stadium.js` (322L), `pokemon-arena.js` (288L), `pokemon-3d-catalog.js` (55L), `hub-pets.js` (556L), `map-playground.js` (392L), `playground-catalog.js` (487L), `playground-pets.js` (473L), `playground-store.js` (271L)
   * **`js/world/arena/` (13개 — 포켓몬 챌린지 경기장: 눈썰매·레이싱):** `arena-config.js` (118L), `arena-manager.js` (187L), `arena-shared.js` (378L), `arena-vehicles.js` (395L), `arena-items-3d.js` (230L), `arena-race.js` (660L), `race-math.js` (227L), `race-track-mesh.js` (282L), `race-props.js` (280L), `arena-sled.js` (649L), `sled-math.js` (160L), `sled-track-mesh.js` (360L), `sled-props.js` (555L)
@@ -134,8 +137,8 @@
 
 ## 4. 대형 파일 주의 & 캐시 갱신 체크리스트
 
-* **대형 파일 현황:** Batch 1~17 구조 분할 완료 및 3D 직업 마을 배치 1 전 신규 파일 400줄 이하 유지.
+* **대형 파일 현황:** Batch 1~17 구조 분할 완료 및 3D 직업 마을 배치 1~2 전 신규·수정 파일 **400줄 이하** 유지 (`.ai-rules.md` §6 상시 구조화 규칙 적용).
 * **캐시 및 문서 갱신:**
-  1. `sw.js`: `math-world-pwa-v130` → 다음 버전 번호로 증가
+  1. `sw.js`: `math-world-pwa-v131` → 다음 버전 번호로 증가
   2. `index.html`: 수정한 CSS/JS 파일의 `?v=YYYYMMDDx` 쿼리 스트링 갱신 (`../math-bank/` 공용 파일 수정 시 `../math-bank/index.html`도 동시 갱신)
   3. 모듈 추가·삭제·구조 변경 시 본 문서(`MATH_WORLD_MAP.md`), 하위 앱 문서(`merge-rpg/MERGE_RPG_MAP.md`), 규칙 문서(`.ai-rules.md`) 함께 동기화

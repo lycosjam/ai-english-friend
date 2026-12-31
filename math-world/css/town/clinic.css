@@ -1,0 +1,249 @@
+/* =========================================================
+ * css/town/clinic.css · 3D 직업 마을 병원 실내 무대 HUD & 말풍선 & 하단 큰 버튼
+ * ========================================================= */
+
+/* 병원 실내 진입 시 마을 탐험/꾸미기 HUD 및 하단 조이스틱 숨김 */
+#game-shell.is-town-clinic #hud-controls,
+#game-shell.is-town-clinic #bottom-prompt-zone,
+#game-shell.is-town-clinic #btn-return-hub,
+#game-shell.is-town-clinic #btn-cam-zoom,
+#game-shell.is-town-clinic .town-ui-layer {
+  display: none !important;
+}
+
+.town-clinic-ui {
+  position: absolute;
+  inset: 0;
+  z-index: 36;
+  pointer-events: none;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding-top: calc(var(--safe-top, 0px) + 64px);
+  padding-bottom: max(14px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(12px, env(safe-area-inset-left, 0px));
+  padding-right: max(12px, env(safe-area-inset-right, 0px));
+}
+
+.town-clinic-ui.is-hidden {
+  display: none !important;
+}
+
+/* 상단 환자 배지 */
+.clinic-top-bar {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.clinic-patient-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-block-size: 38px;
+  padding: 5px 16px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.94);
+  border: 2.5px solid #38BDF8;
+  color: #0F172A;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 16px;
+  box-shadow: 0 6px 16px rgba(15, 23, 42, 0.16);
+  text-wrap: balance;
+}
+
+/* 중앙 상단 글자 말풍선 (TTS 없음 · 큼직한 이모지 + 짧은 문구) */
+.clinic-stage-hud {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  margin: 10px 4px auto;
+  pointer-events: none;
+}
+
+.clinic-bubble {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  max-inline-size: min(90vw, 340px);
+  min-block-size: 56px;
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: #FFFFFF;
+  border: 3.5px solid #38BDF8;
+  color: #0F172A;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.18);
+}
+
+.clinic-bubble::after {
+  content: "";
+  position: absolute;
+  bottom: -11px;
+  right: 34px;
+  width: 18px;
+  height: 18px;
+  background: #FFFFFF;
+  border-right: 3.5px solid #38BDF8;
+  border-bottom: 3.5px solid #38BDF8;
+  transform: rotate(45deg);
+}
+
+.clinic-bubble.is-ok {
+  border-color: #10B981;
+  background: #ECFDF5;
+}
+
+.clinic-bubble.is-ok::after {
+  background: #ECFDF5;
+  border-right-color: #10B981;
+  border-bottom-color: #10B981;
+}
+
+.clinic-bubble.is-fail {
+  border-color: #F97316;
+  background: #FFF7ED;
+}
+
+.clinic-bubble.is-fail::after {
+  background: #FFF7ED;
+  border-right-color: #F97316;
+  border-bottom-color: #F97316;
+}
+
+.clinic-bubble-emoji {
+  font-size: 30px;
+  line-height: 1;
+  flex-shrink: 0;
+}
+
+.clinic-bubble-text {
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: clamp(18px, 4.8vw, 22px);
+  line-height: 1.25;
+  word-break: keep-all;
+  overflow-wrap: break-word;
+}
+
+.clinic-coin-pop {
+  align-self: center;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, #FACC15, #F59E0B);
+  border: 2.5px solid #FFFFFF;
+  color: #451A03;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: 18px;
+  box-shadow: 0 8px 18px rgba(245, 158, 11, 0.36);
+}
+
+/* 하단 미취학 아동용 큰 버튼 바 */
+.clinic-bottom-bar {
+  display: flex;
+  align-items: stretch;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  width: 100%;
+  max-inline-size: 460px;
+  margin: 0 auto;
+  pointer-events: auto;
+}
+
+.clinic-btn {
+  flex: 1 1 140px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-block-size: 58px;
+  min-inline-size: 120px;
+  padding: 10px 18px;
+  border-radius: 20px;
+  border: 3px solid #FFFFFF;
+  color: #FFFFFF;
+  font-family: var(--font-display, 'Jua', sans-serif);
+  font-size: clamp(18px, 4.6vw, 22px);
+  line-height: 1.15;
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+  touch-action: manipulation;
+  transition: transform 0.12s ease, opacity 0.15s ease;
+}
+
+.clinic-btn:active:not(:disabled) {
+  transform: scale(0.95);
+}
+
+.clinic-btn:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.clinic-btn.is-treat {
+  flex: 1.45 1 180px;
+  background: linear-gradient(135deg, #10B981, #059669);
+  border-color: #FEF08A;
+}
+
+.clinic-btn.is-next {
+  flex: 1.45 1 180px;
+  background: linear-gradient(135deg, #0EA5E9, #0284C7);
+  border-color: #FEF08A;
+}
+
+.clinic-btn.is-retry {
+  flex: 1.45 1 180px;
+  background: linear-gradient(135deg, #F59E0B, #EA580C);
+  border-color: #FEF08A;
+}
+
+.clinic-btn.is-exit {
+  flex: 0.9 1 118px;
+  background: linear-gradient(135deg, #64748B, #475569);
+  border-color: #E2E8F0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .clinic-bubble {
+    animation: clinicBubblePop 0.26s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+  }
+  .clinic-coin-pop {
+    animation: clinicCoinFloat 0.45s cubic-bezier(0.22, 1.28, 0.36, 1) both;
+  }
+}
+
+@keyframes clinicBubblePop {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.9);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes clinicCoinFloat {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.8);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@media (max-width: 360px) {
+  .clinic-bubble {
+    padding: 8px 13px;
+    gap: 7px;
+  }
+  .clinic-btn {
+    min-block-size: 52px;
+    padding: 8px 12px;
+  }
+}
