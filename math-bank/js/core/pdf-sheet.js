@@ -276,7 +276,9 @@
     } else if (q.isPrincipleDrill && q.primaryView && q.primaryView.visual) {
       visualHTML = '<div class="pq-visual pq-principle-vis"><div class="pq-pdrill-expr">' + esc(q.expr || '') + '</div>' + MathBank.visuals.render(q.primaryView.visual) + '</div>';
     } else if (q.drillHTML && (q.isPureDrill || q.kind === 'calc')) {
-      visualHTML = '<div class="pq-drill-inline">' + resolveDrillPrintHTML(q, !!(opts && opts.showCalcStepBoxes)) + '</div>';
+      visualHTML = '<div class="pq-drill-inline">' + resolveDrillPrintHTML(q, !!(opts && opts.showCalcStepBoxes), {
+        drillVertGuide: !opts || opts.drillVertGuide !== false
+      }) + '</div>';
     } else if (q.visual) {
       visualHTML = '<div class="pq-visual">' + MathBank.visuals.render(q.visual) + '</div>';
     }
@@ -625,23 +627,42 @@
     return pages;
   }
 
-  function resolveDrillPrintHTML(q, showStepBoxes) {
+  function resolveDrillQuestionGrade(q, fallbackGrade) {
+    if (q && typeof q.drillTopicId === 'string') {
+      const m = /^g([123])-/.exec(q.drillTopicId);
+      if (m) return Number(m[1]);
+    }
+    if (q && typeof q.gradeLabel === 'string') {
+      const gm = /^(\d)학년/.exec(q.gradeLabel.trim());
+      if (gm) return Number(gm[1]);
+    }
+    if (q && q.drillTopicId && MathBank.drillBank && typeof MathBank.drillBank.getTopic === 'function') {
+      const t = MathBank.drillBank.getTopic(q.drillTopicId);
+      if (t && t.grade) return Number(t.grade);
+    }
+    return fallbackGrade ? Number(fallbackGrade) : 0;
+  }
+
+  function resolveDrillPrintHTML(q, showStepBoxes, drillOpts) {
+    drillOpts = drillOpts || {};
     if (q && q.visual && MathBank.visuals && typeof MathBank.visuals.render === 'function') {
       if (q.visual.type === 'long-division' && q.visual.spec) {
         return MathBank.visuals.render({
           type: 'long-division',
           spec: q.visual.spec,
           compact: true,
-          showBoxes: !!showStepBoxes
+          showBoxes: drillOpts.solved ? true : !!showStepBoxes,
+          stepState: drillOpts.solved ? { solved: true } : null
         });
       }
       if (q.visual.type === 'vertical-steps' && q.visual.spec) {
-        if (showStepBoxes) {
+        if (showStepBoxes || drillOpts.solved) {
           return MathBank.visuals.render({
             type: 'vertical-steps',
             spec: q.visual.spec,
             compact: true,
-            showBoxes: true
+            showBoxes: true,
+            stepState: drillOpts.solved ? { solved: true } : null
           });
         }
         return MathBank.visuals.render({
@@ -653,13 +674,203 @@
           extraSpace: q.visual.spec.mode === 'mul-2row'
         });
       }
+      if (q.visual.type === 'vertical-calc') {
+        const vertGuideOn = drillOpts.drillVertGuide !== false;
+        const qGrade = resolveDrillQuestionGrade(q, drillOpts.grade);
+        if (drillOpts.solved) {
+          const useGrid = vertGuideOn && qGrade === 1;
+          return MathBank.visuals.render({
+            type: 'vertical-calc',
+            op: q.visual.op,
+            a: q.visual.a,
+            b: q.visual.b,
+            compact: true,
+            gridGuide: useGrid,
+            carryRow: !useGrid,
+            solved: true
+          });
+        }
+        if (vertGuideOn && qGrade === 1) {
+          return MathBank.visuals.render({
+            type: 'vertical-calc',
+            op: q.visual.op,
+            a: q.visual.a,
+            b: q.visual.b,
+            compact: true,
+            gridGuide: true
+          });
+        }
+        if (vertGuideOn && qGrade === 2) {
+          return MathBank.visuals.render({
+            type: 'vertical-calc',
+            op: q.visual.op,
+            a: q.visual.a,
+            b: q.visual.b,
+            compact: true,
+            carryRow: true
+          });
+        }
+      }
     }
     return (q && q.drillHTML) || '';
+  }
+
+  function renderSolvedFractionAnswer(ansStr) {
+    const raw = String(ansStr == null ? '' : ansStr).trim();
+    const mixed = /^(\d+)\s+(\d+)\/(\d+)$/.exec(raw);
+    if (mixed) {
+      return '<span class="mb-frac-wrap drill-ex-ans"><span class="mb-frac-w">' + esc(mixed[1]) + '</span><span class="mb-frac"><span class="mb-frac-n">' + esc(mixed[2]) + '</span><span class="mb-frac-d">' + esc(mixed[3]) + '</span></span></span>';
+    }
+    const imp = /^(\d+)\/(\d+)$/.exec(raw);
+    if (imp) {
+      return '<span class="mb-frac-wrap drill-ex-ans"><span class="mb-frac"><span class="mb-frac-n">' + esc(imp[1]) + '</span><span class="mb-frac-d">' + esc(imp[2]) + '</span></span></span>';
+    }
+    return '<span class="drill-ex-ans">' + esc(raw) + '</span>';
+  }
+
+  function renderSolvedPureDrillVisual(sampleQ, drillOpts) {
+    if (!sampleQ) return '';
+    if (sampleQ.visual && MathBank.visuals && typeof MathBank.visuals.render === 'function') {
+      const vt = sampleQ.visual.type;
+      if (vt === 'vertical-calc' || vt === 'vertical-steps' || vt === 'long-division') {
+        return resolveDrillPrintHTML(sampleQ, true, Object.assign({}, drillOpts || {}, { solved: true }));
+      }
+      if (vt === 'number-bond-box' || vt === 'rel-pair') {
+        return MathBank.visuals.render(Object.assign({}, sampleQ.visual, { compact: true, solved: true }));
+      }
+    }
+
+    const baseHTML = (sampleQ.drillHTML || '').trim();
+    const ansRaw = Array.isArray(sampleQ.answer) ? sampleQ.answer.join(', ') : String(sampleQ.answer != null ? sampleQ.answer : '');
+
+    // 합이 10이 되는 세 수 덧셈(스스로): 합이 10인 두 수를 파란 원으로 묶어 예시 표시
+    if (sampleQ.drillTopicId === 'g1-three-make10-b' && baseHTML.indexOf('drill-ten-ring') === -1) {
+      const nums = [];
+      baseHTML.replace(/<span class="drill-n">(\d+)<\/span>/g, function (_, n) {
+        nums.push(Number(n));
+        return _;
+      });
+      if (nums.length === 3) {
+        let rA = -1, rB = -1;
+        if (nums[0] + nums[1] === 10) { rA = 0; rB = 1; }
+        else if (nums[1] + nums[2] === 10) { rA = 1; rB = 2; }
+        else if (nums[0] + nums[2] === 10) { rA = 0; rB = 2; }
+        if (rA !== -1) {
+          let idx = 0;
+          const ringed = baseHTML.replace(/<span class="drill-n">(\d+)<\/span>/g, function (full, n) {
+            const cur = idx++;
+            if (cur === rA || cur === rB) {
+              return '<span class="drill-ex-ten-ring">' + esc(n) + '</span>';
+            }
+            return full;
+          });
+          return ringed + '<span class="drill-ex-ans">' + esc(ansRaw) + '</span>';
+        }
+      }
+    }
+
+    // □ 찾기: 빈 네모 칸 안에 파란색 정답 삽입
+    if (baseHTML.indexOf('drill-blank') !== -1) {
+      return baseHTML.replace(/<span class="drill-blank[^"]*"><\/span>/, '<span class="drill-ex-box-ans">' + esc(ansRaw) + '</span>');
+    }
+
+    // 크기 비교(○): 원 안에 파란색 부등호 삽입
+    if (baseHTML.indexOf('drill-cmp-circle') !== -1) {
+      return baseHTML.replace(/<span class="drill-cmp-circle"><\/span>/, '<span class="drill-ex-cmp-ans">' + esc(ansRaw) + '</span>');
+    }
+
+    // 분수 변환(대분수 ↔ 가분수)
+    if (sampleQ.inputType === 'fraction' && baseHTML.indexOf('p-frac-blank') !== -1) {
+      return baseHTML.replace(/<span class="p-frac-blank">[\s\S]*<\/span>$/, renderSolvedFractionAnswer(ansRaw));
+    }
+
+    // 가로 나눗셈(몫과 나머지)
+    if (sampleQ.inputType === 'div-rem' && sampleQ.expectedQuotient != null) {
+      const remPart = sampleQ.expectedRemainder != null ? (' … ' + sampleQ.expectedRemainder) : '';
+      return baseHTML + '<span class="drill-ex-ans">' + esc(sampleQ.expectedQuotient + remPart) + '</span>';
+    }
+
+    // 일반 가로셈 / 10묶음(힌트) / 세 수의 계산: = 뒤에 파란색 정답 표시
+    return baseHTML + '<span class="drill-ex-ans">' + esc(sampleQ.answerDisplay || ansRaw) + '</span>';
+  }
+
+  function resolvePureDrillExample(roundSet) {
+    if (roundSet && roundSet.drillExample && roundSet.drillExample.question) {
+      return roundSet.drillExample;
+    }
+    const qs = (roundSet && Array.isArray(roundSet.questions)) ? roundSet.questions : [];
+    const first = qs[0];
+    if (!first) return null;
+    if (MathBank.drillBank && typeof MathBank.drillBank.buildExampleForRound === 'function' && first.drillTopicId) {
+      const usedFps = {};
+      qs.forEach(function (q) { if (q && q.fp) usedFps[q.fp] = true; });
+      const styleMode = first.drillStyle === 'vert' ? 'vert' : (first.drillStyle === 'horiz' ? 'horiz' : 'mix');
+      const baseSeed = String((roundSet && roundSet.seed) || 'EX');
+      let best = null;
+      for (let attempt = 0; attempt < 8; attempt++) {
+        const cand = MathBank.drillBank.buildExampleForRound([first.drillTopicId], styleMode, baseSeed + (attempt ? ('-E' + attempt) : ''));
+        best = cand;
+        if (cand && cand.question && !usedFps[cand.question.fp]) break;
+      }
+      if (best && best.question) return best;
+    }
+    return {
+      topicId: first.drillTopicId || '',
+      shortLabel: '',
+      prompt: first.prompt || '계산해 보세요.',
+      explanation: first.explanation || '',
+      question: first
+    };
+  }
+
+  function renderPureDrillExampleBox(roundSet, drillOpts) {
+    const exObj = resolvePureDrillExample(roundSet);
+    const sampleQ = exObj && exObj.question ? exObj.question : null;
+    if (!sampleQ) return '';
+
+    const visualHTML = renderSolvedPureDrillVisual(sampleQ, drillOpts);
+    if (!visualHTML) return '';
+
+    let guideText = (exObj && exObj.prompt) || sampleQ.prompt || '계산해 보세요.';
+    if (guideText === '계산해 보세요.' && sampleQ.visual && sampleQ.visual.type === 'vertical-calc') {
+      const marks = MathBank.visuals && typeof MathBank.visuals.computeVerticalMarks === 'function'
+        ? MathBank.visuals.computeVerticalMarks(sampleQ.visual.op, sampleQ.visual.a, sampleQ.visual.b)
+        : null;
+      if (marks && marks.hasMarks && marks.op === '+') {
+        guideText = '자리를 맞추어 받아올림을 표시하며 계산해 보세요.';
+      } else if (marks && marks.hasMarks && marks.op === '−') {
+        guideText = '자리를 맞추어 받아내림을 표시하며 계산해 보세요.';
+      } else {
+        guideText = '자리를 맞추어 차근차근 계산해 보세요.';
+      }
+    }
+
+    const topicPill = (exObj && exObj.shortLabel) || '';
+    const tipText = (exObj && exObj.explanation) || sampleQ.explanation || '';
+
+    return (
+      '<div class="drill-example-box" aria-label="예시 따라하기">' +
+        '<div class="dex-info">' +
+          '<div class="dex-head-row">' +
+            '<span class="dex-badge">★ 예시 따라하기</span>' +
+            (topicPill ? '<span class="dex-topic-pill">' + esc(topicPill) + '</span>' : '') +
+          '</div>' +
+          '<div class="dex-guide">' + esc(guideText) + '</div>' +
+          (tipText ? '<div class="dex-tip">' + esc(tipText) + '</div>' : '') +
+        '</div>' +
+        '<div class="dex-visual-box">' + visualHTML + '</div>' +
+      '</div>'
+    );
   }
 
   function renderDrillPages(roundSet, profile, theme, totalRounds, prefs) {
     const qs = roundSet.questions || [];
     const showStepBoxes = !!(prefs && prefs.showCalcStepBoxes);
+    const drillVertGuide = !prefs || prefs.drillVertGuide !== false;
+    const drillShowExample = !prefs || prefs.drillShowExample !== false;
+    const roundGrade = resolveRoundGrade(roundSet, profile);
+    const drillOpts = { drillVertGuide: drillVertGuide, grade: roundGrade };
+    const exampleHTML = drillShowExample ? renderPureDrillExampleBox(roundSet, drillOpts) : '';
     const hasTall = qs.some(function (q) { return !!q.drillTall; });
     const perPage = hasTall ? 12 : 20;
     const chunks = [];
@@ -672,9 +883,12 @@
         : Math.max(4, Math.ceil(chunk.length / 2));
       const spaciousCls = (!hasTall && rowsCount <= 6) ? ' spacious' : '';
       const tallCls = hasTall ? (' is-tall' + (colsCount === 3 ? ' is-cols3' : '')) : '';
+      const hasExCls = (pIdx === 0 && exampleHTML) ? ' has-drill-example' : '';
       return (
-        '<section class="a4-sheet drill-sheet" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + (theme.border || '#CBD5E1') + ';">' +
-        (pIdx === 0 ? buildHeaderHTML(roundSet, profile, theme, totalRounds) : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>코드: ' + esc(roundSet.seed) + '</span></div>') +
+        '<section class="a4-sheet drill-sheet' + hasExCls + '" style="--t-main:' + theme.main + ';--t-dark:' + theme.dark + ';--t-soft:' + theme.soft + ';--t-border:' + (theme.border || '#CBD5E1') + ';">' +
+        (pIdx === 0
+          ? (buildHeaderHTML(roundSet, profile, theme, totalRounds) + exampleHTML)
+          : '<div class="p-subhead"><span>' + esc(roundSet.title) + ' (' + roundSet.roundNo + '회차 계속)</span><span>코드: ' + esc(roundSet.seed) + '</span></div>') +
         '<div class="drill-grid' + spaciousCls + tallCls + '" style="grid-template-rows:repeat(' + rowsCount + ', minmax(0, 1fr));">' +
         chunk.map(function (q) {
           const isVert = q.drillStyle === 'vert';
@@ -682,7 +896,7 @@
           return (
             '<div class="drill-cell' + (isVert ? ' is-vert' : '') + (isTallQ ? ' is-tall' : '') + '">' +
             '<span class="pq-num sm">' + String(q.num).padStart(2, '0') + '</span>' +
-            '<div class="drill-body">' + resolveDrillPrintHTML(q, showStepBoxes) + '</div>' +
+            '<div class="drill-body">' + resolveDrillPrintHTML(q, showStepBoxes, drillOpts) + '</div>' +
             '</div>'
           );
         }).join('') +

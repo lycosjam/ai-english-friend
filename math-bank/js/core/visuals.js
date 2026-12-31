@@ -342,18 +342,241 @@
     return html;
   }
 
-  /* ---------- 8. 세로셈 연산 (+, −, × 공용) ---------- */
+  /* ---------- 8. 세로셈 연산 (+, −, × 공용 · 받아올림/내림 계산 & 격자/보조행/예시) ---------- */
+  function normalizeCalcOp(raw) {
+    const s = String(raw == null ? '+' : raw).trim();
+    if (s === '-' || s === '−' || s === '–') return '−';
+    if (s === '*' || s === 'x' || s === 'X' || s === '×') return '×';
+    return '+';
+  }
+
+  function computeVerticalMarks(op, a, b) {
+    const normOp = normalizeCalcOp(op);
+    const aNum = Math.max(0, Math.floor(Number(a) || 0));
+    const bNum = Math.max(0, Math.floor(Number(b) || 0));
+    const ansNum = normOp === '+' ? (aNum + bNum)
+      : (normOp === '−' ? Math.max(0, aNum - bNum) : (aNum * bNum));
+
+    const aStr = String(aNum);
+    const bStr = String(bNum);
+    const ansStr = String(ansNum);
+    const cols = Math.max(aStr.length, bStr.length, ansStr.length);
+
+    function padDigits(str) {
+      const arr = [];
+      const pad = cols - str.length;
+      for (let i = 0; i < cols; i++) {
+        arr.push(i < pad ? '' : str[i - pad]);
+      }
+      return arr;
+    }
+
+    const aDigits = padDigits(aStr);
+    const bDigits = padDigits(bStr);
+    const ansDigits = padDigits(ansStr);
+    const carries = new Array(cols).fill('');
+    const borrows = new Array(cols).fill(null);
+
+    if (normOp === '+') {
+      let carry = 0;
+      for (let c = cols - 1; c >= 0; c--) {
+        const da = aDigits[c] === '' ? 0 : Number(aDigits[c]);
+        const db = bDigits[c] === '' ? 0 : Number(bDigits[c]);
+        const sum = da + db + carry;
+        if (sum >= 10) {
+          carry = Math.floor(sum / 10);
+          if (c - 1 >= 0) carries[c - 1] = String(carry);
+        } else {
+          carry = 0;
+        }
+      }
+    } else if (normOp === '−' && aNum >= bNum) {
+      const work = aDigits.map(function (d) { return d === '' ? 0 : Number(d); });
+      const struck = new Array(cols).fill(false);
+      const received = new Array(cols).fill(false);
+      const lent = new Array(cols).fill(false);
+
+      for (let c = cols - 1; c >= 0; c--) {
+        const db = bDigits[c] === '' ? 0 : Number(bDigits[c]);
+        if (work[c] < db) {
+          let k = c - 1;
+          while (k >= 0 && work[k] === 0) k--;
+          if (k >= 0) {
+            work[k] -= 1;
+            struck[k] = true;
+            lent[k] = true;
+            for (let m = k + 1; m < c; m++) {
+              work[m] = 9;
+              struck[m] = true;
+              received[m] = true;
+              lent[m] = true;
+            }
+            work[c] += 10;
+            received[c] = true;
+          }
+        }
+      }
+
+      for (let c = 0; c < cols; c++) {
+        if (struck[c] || received[c]) {
+          borrows[c] = {
+            struck: struck[c],
+            top: struck[c] ? String(work[c]) : '10',
+            lent: lent[c],
+            received: received[c]
+          };
+        }
+      }
+    } else if (normOp === '×' && aNum >= 10 && bNum >= 1 && bNum <= 9) {
+      let carry = 0;
+      for (let c = cols - 1; c >= 0; c--) {
+        if (aDigits[c] === '') break;
+        const da = Number(aDigits[c]);
+        const prod = da * bNum + carry;
+        carry = Math.floor(prod / 10);
+        if (carry > 0 && c - 1 >= 0 && aDigits[c - 1] !== '') {
+          carries[c - 1] = String(carry);
+        }
+      }
+    }
+
+    const hasMarks = carries.some(Boolean) || borrows.some(Boolean);
+    return {
+      op: normOp,
+      a: aNum,
+      b: bNum,
+      answer: ansNum,
+      cols: cols,
+      aDigits: aDigits,
+      bDigits: bDigits,
+      ansDigits: ansDigits,
+      carries: carries,
+      borrows: borrows,
+      hasMarks: hasMarks
+    };
+  }
+
   function renderVerticalCalc(v) {
     const op = v.op || '×';
     const compact = !!v.compact;
     const extraCls = v.extraSpace ? ' is-mul2-space' : '';
-    return (
-      '<div class="vis-vmul' + (compact ? ' is-compact' : '') + extraCls + '">' +
-        '<div class="vmul-row"><span class="vmul-op"></span><span class="vmul-num">' + esc(v.a) + '</span></div>' +
-        '<div class="vmul-row vmul-line"><span class="vmul-op">' + esc(op) + '</span><span class="vmul-num">' + esc(v.b) + '</span></div>' +
-        (compact ? '' : '<div class="vmul-ans"><span class="inline-blank wide"></span></div>') +
-      '</div>'
-    );
+    const gridGuide = !!v.gridGuide;
+    const carryRow = !!v.carryRow;
+    const solved = !!v.solved;
+
+    // 기존 기본 호출(gridGuide, carryRow, solved 모두 꺼짐): DOM/시각 결과 100% 유지
+    if (!gridGuide && !carryRow && !solved) {
+      return (
+        '<div class="vis-vmul' + (compact ? ' is-compact' : '') + extraCls + '">' +
+          '<div class="vmul-row"><span class="vmul-op"></span><span class="vmul-num">' + esc(v.a) + '</span></div>' +
+          '<div class="vmul-row vmul-line"><span class="vmul-op">' + esc(op) + '</span><span class="vmul-num">' + esc(v.b) + '</span></div>' +
+          (compact ? '' : '<div class="vmul-ans"><span class="inline-blank wide"></span></div>') +
+        '</div>'
+      );
+    }
+
+    const marks = computeVerticalMarks(op, v.a, v.b);
+    const displayCols = Math.max(2, marks.cols);
+    const pad = displayCols - marks.cols;
+
+    function padLeft(arr, fillVal) {
+      if (pad <= 0) return arr;
+      const out = [];
+      for (let i = 0; i < pad; i++) out.push(fillVal);
+      return out.concat(arr);
+    }
+
+    const aDigits = padLeft(marks.aDigits, '');
+    const bDigits = padLeft(marks.bDigits, '');
+    const ansDigits = padLeft(marks.ansDigits, '');
+    const carries = padLeft(marks.carries, '');
+    const borrows = padLeft(marks.borrows, null);
+
+    function markCellHTML(c) {
+      if (!solved) return '';
+      if (carries[c]) {
+        return '<span class="vmul-mark is-carry">' + esc(carries[c]) + '</span>';
+      }
+      if (borrows[c] && borrows[c].top !== '') {
+        const isTwo = borrows[c].top.length >= 2;
+        return '<span class="vmul-mark is-borrow' + (isTwo ? ' is-two' : '') + '">' + esc(borrows[c].top) + '</span>';
+      }
+      return '';
+    }
+
+    function topDigitHTML(c) {
+      const ch = aDigits[c];
+      if (ch === '') return '';
+      if (solved && borrows[c] && borrows[c].struck) {
+        return '<span class="vmul-strike">' + esc(ch) + '</span>';
+      }
+      return esc(ch);
+    }
+
+    if (gridGuide) {
+      const showCarryTr = (solved && marks.hasMarks) || carryRow;
+      let html = '<table class="vis-vgrid' + (compact ? ' is-compact' : '') + (solved ? ' is-solved' : '') + extraCls + '" role="img" aria-label="세로셈 점선 격자"><tbody>';
+      if (showCarryTr) {
+        html += '<tr class="vg-carry-row"><td class="vg-op"></td>';
+        for (let c = 0; c < displayCols; c++) {
+          html += '<td class="vg-carry-cell">' + markCellHTML(c) + '</td>';
+        }
+        html += '</tr>';
+      }
+      html += '<tr class="vg-row-a"><td class="vg-op"></td>';
+      for (let c = 0; c < displayCols; c++) {
+        html += '<td class="vg-digit">' + topDigitHTML(c) + '</td>';
+      }
+      html += '</tr>';
+      html += '<tr class="vg-row-b"><td class="vg-op">' + esc(marks.op) + '</td>';
+      for (let c = 0; c < displayCols; c++) {
+        html += '<td class="vg-digit">' + esc(bDigits[c]) + '</td>';
+      }
+      html += '</tr>';
+      html += '<tr class="vg-row-ans"><td class="vg-op"></td>';
+      for (let c = 0; c < displayCols; c++) {
+        html += '<td class="vg-ans-cell">' + (solved && ansDigits[c] !== '' ? '<span class="vmul-ans-digit">' + esc(ansDigits[c]) + '</span>' : '') + '</td>';
+      }
+      html += '</tr>';
+      html += '</tbody></table>';
+      return html;
+    }
+
+    const showCarryDiv = carryRow || (solved && marks.hasMarks);
+    let html = '<div class="vis-vmul is-aligned' +
+      (compact ? ' is-compact' : '') +
+      (carryRow ? ' has-carry-row' : '') +
+      (solved ? ' is-solved' : '') +
+      extraCls +
+      '" style="--vm-cols:' + displayCols + ';">';
+    if (showCarryDiv) {
+      html += '<div class="vmul-carry-row"><span class="vmul-cell vmul-op"></span>';
+      for (let c = 0; c < displayCols; c++) {
+        html += '<span class="vmul-cell vmul-carry-cell">' + markCellHTML(c) + '</span>';
+      }
+      html += '</div>';
+    }
+    html += '<div class="vmul-row vmul-digit-row"><span class="vmul-cell vmul-op"></span>';
+    for (let c = 0; c < displayCols; c++) {
+      html += '<span class="vmul-cell vmul-digit">' + topDigitHTML(c) + '</span>';
+    }
+    html += '</div>';
+    html += '<div class="vmul-row vmul-digit-row vmul-line"><span class="vmul-cell vmul-op">' + esc(marks.op) + '</span>';
+    for (let c = 0; c < displayCols; c++) {
+      html += '<span class="vmul-cell vmul-digit">' + esc(bDigits[c]) + '</span>';
+    }
+    html += '</div>';
+    if (solved) {
+      html += '<div class="vmul-row vmul-ans-row"><span class="vmul-cell vmul-op"></span>';
+      for (let c = 0; c < displayCols; c++) {
+        html += '<span class="vmul-cell vmul-ans-cell">' + (ansDigits[c] !== '' ? '<span class="vmul-ans-digit">' + esc(ansDigits[c]) + '</span>' : '') + '</span>';
+      }
+      html += '</div>';
+    } else if (!compact) {
+      html += '<div class="vmul-ans"><span class="inline-blank wide"></span></div>';
+    }
+    html += '</div>';
+    return html;
   }
 
   function renderVerticalMul(v) {
@@ -1354,6 +1577,11 @@
     if (extraCls) cls.push(extraCls);
     if (compact) {
       cls.push('is-print');
+      if (st && st.solved) {
+        cls.push('is-solved');
+        const val = step.display != null ? step.display : step.expected;
+        return '<span class="' + cls.join(' ') + '">' + esc(val) + '</span>';
+      }
       return '<span class="' + cls.join(' ') + '"></span>';
     }
     const filled = (st && st.filled) ? st.filled : {};
@@ -1679,6 +1907,7 @@
       const fn = registry[visual.type];
       if (!fn) return '';
       return fn(visual);
-    }
+    },
+    computeVerticalMarks: computeVerticalMarks
   };
 })(window);

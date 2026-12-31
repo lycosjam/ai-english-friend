@@ -822,3 +822,148 @@
   height: 1.48em;
   border-width: 1.6px;
 }
+
+/* ---------- 1·2학년 세로셈 시각 보조 (.vis-vgrid 점선 격자 · .vmul-carry-row · 파란 예시 풀이) ---------- */
+.vis-vmul.is-aligned {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  font-variant-numeric: tabular-nums;
+}
+.vis-vmul.is-aligned .vmul-carry-row,
+.vis-vmul.is-aligned .vmul-digit-row,
+.vis-vmul.is-aligned .vmul-ans-row {
+  display: grid;
+  grid-template-columns: 1.05em repeat(var(--vm-cols, 2), 0.92em);
+  align-items: center;
+  justify-items: center;
+  gap: 0;
+  min-width: 0;
+  width: auto;
+}
+.vis-vmul.is-aligned .vmul-cell {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  line-height: 1.15;
+}
+.vis-vmul.is-aligned .vmul-op {
+  width: 100%;
+  text-align: center;
+  color: #334155;
+}
+.vis-vmul.is-aligned .vmul-carry-row {
+  min-height: 0.72em;
+  margin-bottom: 1px;
+}
+.vis-vmul.is-aligned .vmul-carry-cell {
+  min-height: 0.72em;
+  align-items: flex-end;
+}
+.vis-vmul.is-aligned .vmul-ans-row {
+  padding-top: 2px;
+}
+.vis-vmul.is-aligned.is-solved .vmul-line {
+  margin-bottom: 2px;
+}
+
+.vmul-mark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.56em;
+  font-weight: 900;
+  line-height: 1;
+  color: #2563EB;
+  letter-spacing: -0.04em;
+}
+.vmul-mark.is-two {
+  font-size: 0.5em;
+  letter-spacing: -0.06em;
+}
+.vmul-strike {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #64748B;
+}
+.vmul-strike::after {
+  content: '';
+  position: absolute;
+  left: -2px;
+  right: -2px;
+  top: 50%;
+  height: 1.8px;
+  background: #2563EB;
+  border-radius: 1px;
+  transform: rotate(-30deg);
+}
+.vmul-ans-digit {
+  color: #2563EB;
+  font-weight: 900;
+}
+
+/* 1학년 세로셈 점선 자릿수 격자 표 (.vis-vgrid) */
+.vis-vgrid {
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 20px;
+  font-weight: 900;
+  color: #0F172A;
+  font-variant-numeric: tabular-nums;
+  background: #FFFFFF;
+}
+.vis-vgrid td {
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  text-align: center;
+  vertical-align: middle;
+  border: 1px dashed #94A3B8;
+  line-height: 1;
+  box-sizing: border-box;
+}
+.vis-vgrid .vg-op {
+  color: #334155;
+  font-weight: 800;
+}
+.vis-vgrid .vg-carry-row td {
+  height: 15px;
+  border: none;
+  vertical-align: bottom;
+  padding-bottom: 1.5px;
+}
+.vis-vgrid .vg-row-b td {
+  border-bottom: 2.2px solid #1E293B;
+}
+.vis-vgrid .vg-row-ans td {
+  background: #FAFBFD;
+}
+.vis-vgrid.is-solved .vg-row-ans td {
+  background: #EFF6FF;
+}
+.vis-vgrid.is-compact {
+  font-size: 13pt;
+}
+.vis-vgrid.is-compact td {
+  width: 6.8mm;
+  height: 5.5mm;
+}
+.vis-vgrid.is-compact .vg-carry-row td {
+  height: 3.5mm;
+}
+.vis-vgrid.is-compact .vg-row-b td {
+  border-bottom-width: 1.8px;
+}
+
+/* 3학년 과정 빈칸 컴팩트 예시 풀이(.vs-box.is-print.is-solved) */
+.vs-box.is-print.is-solved {
+  border-color: #60A5FA;
+  background: #EFF6FF;
+  color: #2563EB;
+  font-size: 0.86em;
+  line-height: 1;
+}
+
