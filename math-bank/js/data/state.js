@@ -3,9 +3,9 @@
    - families/{familyId} 단위 로컬 스토리지 완전 격리
    - 비로그인(local_guest)과 클라우드(Firebase) 간 무중단 전환 및 병합 지원
    - 채점(O/△/✕) 시 오답노트 자동 갱신 + stats-engine용 solveEvent 자동 생성
-   - [개선] 수학월드 · 인앱풀기 연산 문항은 통계에만 반영하고 오답노트 저장 제외
-   - [개선] 오답노트 「1유형 = 1카드」 고정(templateId / drillTopicId 단일 기준) + 출처(source) 기록 + 기존 중복 카드 자동 병합
-   - [개선] 학습지 PDF 고정 회차 번호(sheetNo) · 생성일(createdAt) 고정 정렬 · 제목/메모 수정(updateSheetMeta)
+   - [개선] 기본 학습 프리셋 3종(연산 / 연산+단원 / 단원) 통일 + 연산 최대 24문항 지원
+   - [개선] 수학월드 산 던전 설정(mountainConfig)에 Lv.1~4 직접 문항 수(unitLevelCounts) 지원
+   - [개선] 오답노트 「1유형 = 1카드」 고정 + 학습지 PDF 고정 회차 번호(sheetNo)
    ========================================================= */
 (function (global) {
   'use strict';
@@ -25,12 +25,30 @@
   const VALID_UNIT_MODES = ['concept', 'review', 'apply', 'unitTest', 'miscTrap'];
 
   const DEFAULT_RECIPES = [
-    { id: 'stage1_concept', ico: '🌱', name: '1. 차시 개념', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'concept', levelCounts: { 1: 5, 2: 3, 3: 0, 4: 0 }, includePaperOnly: true, includeConcept: true, wrong: 0, wrongMode: 'variant' },
-    { id: 'stage2_review', ico: '✏️', name: '2. 차시 유형', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'review', levelCounts: { 1: 1, 2: 5, 3: 2, 4: 0 }, includePaperOnly: true, includeConcept: false, wrong: 2, wrongMode: 'variant' },
-    { id: 'stage3_apply', ico: '🔥', name: '3. 차시 응용', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'apply', levelCounts: { 1: 0, 2: 2, 3: 5, 4: 1 }, includePaperOnly: true, includeConcept: false, wrong: 2, wrongMode: 'variant' },
-    { id: 'stage4_test', ico: '🏆', name: '4. 단원평가', calc: 0, calcStyle: 'mix', unit: 16, unitMode: 'unitTest', levelCounts: { 1: 3, 2: 6, 3: 5, 4: 2 }, includePaperOnly: true, includeConcept: false, wrong: 2, wrongMode: 'variant' },
-    { id: 'stage5_clinic', ico: '💎', name: '5. 심화·클리닉', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'miscTrap', levelCounts: { 1: 0, 2: 1, 3: 4, 4: 3 }, includePaperOnly: true, includeConcept: false, wrong: 4, wrongMode: 'variant' }
+    { id: 'preset_calc', ico: '🧮', name: '연산', calc: 16, calcStyle: 'mix', unit: 0, unitMode: 'review', levelCounts: { 1: 0, 2: 0, 3: 0, 4: 0 }, includePaperOnly: true, includeConcept: false, wrong: 0, wrongMode: 'variant' },
+    { id: 'preset_mix', ico: '⚡', name: '연산+단원', calc: 8, calcStyle: 'mix', unit: 8, unitMode: 'review', levelCounts: { 1: 2, 2: 4, 3: 2, 4: 0 }, includePaperOnly: true, includeConcept: false, wrong: 0, wrongMode: 'variant' },
+    { id: 'preset_unit', ico: '📘', name: '단원', calc: 0, calcStyle: 'mix', unit: 8, unitMode: 'review', levelCounts: { 1: 2, 2: 4, 3: 2, 4: 0 }, includePaperOnly: true, includeConcept: false, wrong: 0, wrongMode: 'variant' }
   ];
+
+  function isUntouchedOldDefaultRecipes(list) {
+    if (!Array.isArray(list) || list.length !== 5) return false;
+    const ids = list.map(function (r) { return r && r.id; });
+    if (ids[0] === 'routine' && ids[2] === 'unitReview') return true;
+    if (
+      ids[0] === 'stage1_concept' &&
+      ids[1] === 'stage2_review' &&
+      ids[2] === 'stage3_apply' &&
+      ids[3] === 'stage4_test' &&
+      ids[4] === 'stage5_clinic'
+    ) {
+      const expectedUnits = [8, 8, 8, 16, 8];
+      const untouched = list.every(function (r, idx) {
+        return Number(r.calc || 0) === 0 && Number(r.unit || 0) === expectedUnits[idx];
+      });
+      return untouched;
+    }
+    return false;
+  }
 
   function normalizeSourceKey(src) {
     const s = String(src || '').trim();
@@ -71,15 +89,16 @@
     return { 1: Math.floor(t * 0.15), 2: Math.floor(t * 0.63), 3: t - Math.floor(t * 0.15) - Math.floor(t * 0.63), 4: 0 };
   }
 
-  function normalizeLevelCountsSafe(raw) {
-    if (MathBank.curriculum && typeof MathBank.curriculum.normalizeLevelCounts === 'function') {
+  function normalizeLevelCountsSafe(raw, maxPerLevel) {
+    const cap = maxPerLevel != null ? Number(maxPerLevel) : 20;
+    if (cap === 20 && MathBank.curriculum && typeof MathBank.curriculum.normalizeLevelCounts === 'function') {
       return MathBank.curriculum.normalizeLevelCounts(raw);
     }
     const src = (raw && typeof raw === 'object') ? raw : {};
     const out = { 1: 0, 2: 0, 3: 0, 4: 0 };
     [1, 2, 3, 4].forEach(function (lvl) {
       const n = Math.floor(Number(src[lvl] != null ? src[lvl] : src[String(lvl)]) || 0);
-      out[lvl] = Number.isFinite(n) ? Math.max(0, Math.min(20, n)) : 0;
+      out[lvl] = Number.isFinite(n) ? Math.max(0, Math.min(cap, n)) : 0;
     });
     return out;
   }
@@ -98,13 +117,13 @@
 
   function normalizeRecipe(rc, idx) {
     rc = rc || {};
-    const calc = Math.max(0, Math.min(20, Math.floor(Number(rc.calc || 0))));
+    const calc = Math.max(0, Math.min(24, Math.floor(Number(rc.calc || 0))));
     const rawUnit = Math.max(0, Math.min(24, Math.floor(Number(rc.unit || 0))));
     const wrong = Math.max(0, Math.min(12, Math.floor(Number(rc.wrong || 0))));
     const unitMode = VALID_UNIT_MODES.indexOf(rc.unitMode) !== -1 ? rc.unitMode : 'review';
     const hasExplicitLevels = !!(rc.levelCounts && typeof rc.levelCounts === 'object');
     let levelCounts = hasExplicitLevels
-      ? normalizeLevelCountsSafe(rc.levelCounts)
+      ? normalizeLevelCountsSafe(rc.levelCounts, 20)
       : fallbackAllocateLevelCounts(unitMode, rawUnit);
     let unit = levelCounts[1] + levelCounts[2] + levelCounts[3] + levelCounts[4];
     if (!hasExplicitLevels && unit !== rawUnit) {
@@ -131,7 +150,7 @@
     if (wrong > 0) parts.push('오답 ' + wrong);
     return {
       id: String(rc.id || ('rc_' + (idx || 0) + '_' + Date.now().toString(36))),
-      ico: String(rc.ico || '🌱'),
+      ico: String(rc.ico || '🎯'),
       name: String(rc.name || '맞춤 프리셋').trim() || '맞춤 프리셋',
       calc: calc,
       calcStyle: rc.calcStyle === 'horiz' || rc.calcStyle === 'vert' ? rc.calcStyle : 'mix',
@@ -147,15 +166,51 @@
     };
   }
 
+  function normalizeMountainLevelCounts(raw, targetUnitCount) {
+    if (!raw || typeof raw !== 'object') return null;
+    const lc = normalizeLevelCountsSafe(raw, 10);
+    let sum = lc[1] + lc[2] + lc[3] + lc[4];
+    const cap = targetUnitCount != null ? Math.max(0, Math.min(10, Math.floor(Number(targetUnitCount)))) : Math.min(10, sum);
+    if (sum > cap) {
+      let over = sum - cap;
+      [4, 3, 2, 1].forEach(function (lv) {
+        if (over <= 0) return;
+        const take = Math.min(over, lc[lv]);
+        lc[lv] -= take;
+        over -= take;
+      });
+    } else if (sum < cap && targetUnitCount != null) {
+      let need = cap - sum;
+      const prefer = [2, 1, 3, 4];
+      for (let i = 0; i < prefer.length && need > 0; i++) {
+        const lv = prefer[i];
+        if (lc[lv] > 0 || sum === 0) {
+          const add = (sum === 0 && lv === 2) ? Math.min(need, Math.ceil(need * 0.6)) : need;
+          lc[lv] += add;
+          need -= add;
+        }
+      }
+      if (need > 0) lc[2] += need;
+    }
+    return lc;
+  }
+
   function normalizeMountainConfig(raw) {
     const src = (raw && typeof raw === 'object') ? raw : {};
     let calcCount = src.calcCount != null ? Math.max(0, Math.min(10, Math.floor(Number(src.calcCount)))) : 7;
     let unitCount = src.unitCount != null ? Math.max(0, Math.min(10, Math.floor(Number(src.unitCount)))) : 3;
     if (!Number.isFinite(calcCount)) calcCount = 7;
     if (!Number.isFinite(unitCount)) unitCount = 3;
+    let unitLevelCounts = null;
+    if (src.unitLevelCounts && typeof src.unitLevelCounts === 'object') {
+      unitLevelCounts = normalizeMountainLevelCounts(src.unitLevelCounts, unitCount);
+    }
     if (calcCount === 0 && unitCount === 0) {
       calcCount = 7;
       unitCount = 3;
+      if (unitLevelCounts) {
+        unitLevelCounts = normalizeMountainLevelCounts({ 1: 1, 2: 2, 3: 0, 4: 0 }, 3);
+      }
     }
     const calcSource = src.calcSource === 'world_stage' ? 'world_stage' : 'bank_custom';
     const calcStyle = (src.calcStyle === 'horiz' || src.calcStyle === 'vert') ? src.calcStyle : 'mix';
@@ -174,6 +229,7 @@
       calcTopicIds: calcTopicIds,
       calcStyle: calcStyle
     };
+    if (unitLevelCounts) out.unitLevelCounts = unitLevelCounts;
     if (src.updatedAt) out.updatedAt = String(src.updatedAt);
     return out;
   }
@@ -777,7 +833,6 @@
 
       const h = ensureNoteHistory(note, targetData);
 
-      // 수학월드 · 인앱풀기의 연산 문항 이력은 오답노트에서 제외
       if (isCalc) {
         Object.keys(h).forEach(function (sid) {
           const src = normalizeSourceKey(h[sid] && h[sid].source);
@@ -880,11 +935,7 @@
         if (!Array.isArray(data.children) || !data.children.length) data.children = base.children;
         data.device = Object.assign(base.device, data.device || {});
         data.device.id = getOrCreateDeviceId();
-        const isOldDefault = Array.isArray(data.recipes) &&
-          data.recipes.length === 5 &&
-          data.recipes[0] && data.recipes[0].id === 'routine' &&
-          data.recipes[2] && data.recipes[2].id === 'unitReview';
-        if (!Array.isArray(data.recipes) || !data.recipes.length || isOldDefault) {
+        if (!Array.isArray(data.recipes) || !data.recipes.length || isUntouchedOldDefaultRecipes(data.recipes)) {
           data.recipes = DEFAULT_RECIPES.map(normalizeRecipe);
         } else {
           data.recipes = data.recipes.map(normalizeRecipe);
@@ -1667,7 +1718,7 @@
     return data.solveEvents.filter(function (e) { return e.childId === cid; }).map(deepClone);
   }
 
-  /* ---------- 4번 탭(DB·연동) 아이별(byChild) 오버라이드 & 산 던전 연산/비연산 설정 ---------- */
+  /* ---------- 5번 탭(수학월드) 아이별(byChild) 오버라이드 & 산 던전 연산/비연산 설정 ---------- */
   function ensureChildInteropBucket(childId) {
     ensureLoaded();
     const cid = String(childId || activeChildId || 'p1');
@@ -1963,7 +2014,11 @@
     if (remote.familyName) data.familyName = remote.familyName;
     if (Array.isArray(remote.children) && remote.children.length) data.children = remote.children;
     if (Array.isArray(remote.recipes) && remote.recipes.length) {
-      data.recipes = remote.recipes.map(normalizeRecipe);
+      if (isUntouchedOldDefaultRecipes(remote.recipes)) {
+        data.recipes = DEFAULT_RECIPES.map(normalizeRecipe);
+      } else {
+        data.recipes = remote.recipes.map(normalizeRecipe);
+      }
     }
     if (Array.isArray(remote.sheets)) {
       data.sheets = mergeById(data.sheets, remote.sheets, 'updatedAt', 'createdAt').slice(0, MAX_SHEETS);
@@ -2073,7 +2128,7 @@
     migrateMathWorldRecordsInData(data);
     ensureSheetNumbersAndSort(data);
     normalizeAndMigrateWrongNotes(data);
-    if (!Array.isArray(data.recipes) || !data.recipes.length) {
+    if (!Array.isArray(data.recipes) || !data.recipes.length || isUntouchedOldDefaultRecipes(data.recipes)) {
       data.recipes = DEFAULT_RECIPES.map(normalizeRecipe);
     } else {
       data.recipes = data.recipes.map(normalizeRecipe);

@@ -1,8 +1,8 @@
 # MATH_BANK_MAP.md — 초등 1~3학년 통합 수학 문제은행 · 학습지 허브 지도 (멀티 가족 지원)
 
-> **최종 동기화 기준:** 2026-12-31
-> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v116`
-> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20261231g` (`pdf-sheet.js`·`app-shell.js`·`settings-modal.js`·`sheet-preview-modal.js`·`tab-builder.js`·`tab-grading.js`·`tab-stats.js`·`tab-bank-admin.js`·`sheet-builder.css`·`stats-table.css` `20261231g` · `korean.js`/`drill-bank.js`/`visuals-base.css` `20261231f` · `print.css` `20261231e` · `visuals.js` `20261231d`)
+> **최종 동기화 기준:** 2027-01-01
+> **PWA 캐시 버전 (`sw.js`):** `math-bank-hub-v117`
+> **`index.html` 정적 리소스 쿼리:** 기준 `?v=20261219a` · 최대 `?v=20270101a` (`state.js`·`interop-api.js`·`settings-modal.js`·`tab-builder.js`·`tab-bank-admin.js`·`sheet-builder.css`·`stats-table.css` `20270101a` · `pdf-sheet.js`·`app-shell.js`·`sheet-preview-modal.js`·`tab-grading.js`·`tab-stats.js` `20261231g` · `math-world/index.html` 공용 `state.js`/`interop-api.js` 동시 갱신 및 `math-world/sw.js` `v135`)
 >
 > **AI/에이전트 필독:** 코드 수정·기능 추가 시 전체 폴더를 스캔하지 말고 **이 문서만 먼저 읽은 뒤**, 작업에 직접 필요한 1~2개 파일만 열어 수정하세요. `grades/**` 내부 문제 파일은 문항 내용 수정 요청이 아닌 한 열지 마세요.
 > 대형 파일(`js/core/drill-principle.js` 2,189L, `js/data/state.js` 2,104L, `js/core/engine.js` 1,548L, `qa-gallery.html` 1,511L, `js/ui/tab-inapp.js` 1,389L, `js/core/visuals.js` 1,307L)은 전체 읽기 대신 검색·범위 조회를 우선하세요.
@@ -22,7 +22,7 @@
    - 5번 `수학월드` 탭(`js/ui/tab-bank-admin.js`)은 `[산 던전 연산 | 단원 범위]` 2분할 탭 구조로 아이별 `math-world` 출제 설정 및 토글형 문항 검수를 제공한다.
 3. **연산(순수 + 원리·전략) + 단원 + 오답 통합 출제:**
    - 연산 드릴과 단원 학습지를 별도 메뉴로 분리하지 않고 `js/ui/tab-builder.js` 한 화면에서 블록 조합 후 `js/core/pdf-sheet.js`로 통합 A4 컬러 인쇄(여백 최소화 · 순수 연산 열 수 `auto`/`2`/`3` 선택 지원)하거나 `js/ui/tab-inapp.js`로 즉시 인앱 풀기까지 연결한다.
-   - 학습 프리셋(A안)은 핵심 3항목(연산 수·단원 수/단계·오답 수)만 저장·적용해 사용자의 식 형태·열 수·PDF 세부 옵션을 덮어쓰지 않으며, 출제 탭 상단 `+ 현재 저장` 버튼으로 즉시 저장할 수 있다.
+   - 학습 프리셋은 기본 3종(`연산` · `연산+단원` · `단원`)으로 구성되며, 편집창과 출제·수학월드 화면 모두에서 4줄 슬림 `Lv.1~4` 난이도별 문항 수를 직접 수정·저장할 수 있다. (사용자의 식 형태·열 수·PDF 세부 옵션은 유지)
 4. **`math-world` 공용 자산 하위 호환 유지:**
    - `../math-world/index.html`이 직접 로드하는 **공용 CSS 4종**(`css/visuals-base.css`, `css/visuals-var.css`, `css/visuals-drill.css`, `css/problem-card.css`)과 **공용 JS 19종**(`js/core/korean.js`, `js/core/sound.js`, `js/core/prng.js`, `js/core/curriculum.js`, `js/core/bank-helpers.js`, `js/core/visual-objects.js`, `js/core/visuals.js`, `js/core/visuals-var.js`, `js/core/visuals-drill.js`, `js/core/problem-card.js`, `js/core/drill-bank.js`, `js/core/engine.js`, `js/core/grade-loader.js`, `js/core/speech.js`, `js/core/interop-api.js`, `js/data/firebase-config.js`, `js/data/state.js`, `js/data/family-auth.js`, `js/data/firebase-sync.js`) 수정 시 `math-world` 호환성과 양쪽 `index.html`의 `?v=` 동시 갱신이 필수다.
    - `js/core/drill-bank.js`는 `MathBank.drillBank.buildRound()` 시그니처와 기존 33개 `topicId` 이름을 변경·삭제하지 않는다.
@@ -39,7 +39,7 @@
 | 경로 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :--- | :---: |
 | `index.html` | HTML | 모바일 5탭 셸, `#app-root`, `#print-root`, `#modal-root`, 공용 코어 로드 | 운영 중 |
-| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v116'`) | 운영 중 |
+| `sw.js` | SW | PWA 서비스 워커 (`CACHE_NAME = 'math-bank-hub-v117'`) | 운영 중 |
 | `manifest.webmanifest` | JSON | PWA 웹앱 매니페스트 | 운영 중 |
 | `firestore.rules` | Rules | 멀티 가족(`/families/{familyId}`) 격리 Firestore 보안 규칙 | 운영 중 |
 | `qa-gallery.html` | HTML | 도판·문항 QA 검수 갤러리 (1,511L, 대형 파일 주의) | 운영 중 |
@@ -76,13 +76,13 @@
 | `js/core/engine.js` | IIFE | 1~3학년 단원/변형/오개념 조합·`paperOnly` 판별·패밀리 중복 방지·도판 패킹 엔진 (대형 파일 주의) | 공용 |
 | `js/core/pdf-sheet.js` | IIFE | 연산+단원+오답 통합 A4 컬러 학습지 + 정답표 조판 엔진 (순수 연산 열 수 `drillCols`: `auto`/`2`/`3` 선택 · 24문항 스마트 다열 · 상단 파란 예시 풀이 · 동일 배치 과정 정답지 · `inputType` 5종 · 차시 인라인 개념카드 · `paper-match` 지원) | 운영 중 |
 | `js/core/grade-loader.js` | IIFE | `grades/manifest.json` 기반 학년별 스크립트 동적 지연 로더 | 공용 |
-| `js/core/interop-api.js` | IIFE | 외부 웹앱(`math-world` 등) 아이별 통합 브리지 API | 공용 |
+| `js/core/interop-api.js` | IIFE | 외부 웹앱(`math-world` 등) 아이별 통합 브리지 API (`unitLevelCounts` 난이도별 직접 출제 · 단원/차시별 모바일 보유 수 `byLevel`/`activePoolByLevel` 제공) | 공용 |
 
 ### 2.3 데이터 · 동기화 (`js/data/`, 6개)
 | 경로 | 방식 | 1줄 역할 | 상태 |
 | :--- | :---: | :--- | :---: |
 | `js/data/firebase-config.js` | IIFE | Firebase 공개 웹 설정 + 신규 가족 생성 초대 정책 | 공용 |
-| `js/data/state.js` | IIFE | 멀티 가족 로컬 캐시·아이 프로필·회차 채점·오답 상태 머신 (2,104L, 대형 파일 주의) | 공용 |
+| `js/data/state.js` | IIFE | 멀티 가족 로컬 캐시·아이 프로필·기본 프리셋 3종(`연산`/`연산+단원`/`단원`)·산 던전 `unitLevelCounts`·회차 채점·오답 상태 머신 (2,223L, 대형 파일 주의) | 공용 |
 | `js/data/stats-engine.js` | IIFE | 종이/인앱/수학월드 통합 연산·단원·기간별 통계 집계 엔진 | 운영 중 |
 | `js/data/drive-backup.js` | IIFE | 가족별 JSON 백업/복원 & 통계 CSV 내보내기 | 운영 중 |
 | `js/data/family-auth.js` | ESM→Global | 구글 로그인, 가족 공간 생성/6자리 초대코드 합류, 게스트 병합 | 공용 |
@@ -93,13 +93,13 @@
 | :--- | :---: | :--- | :---: |
 | `js/ui/app-shell.js` | IIFE | 상단 아이/학년 스위처, 가족 동기화 배지(클라우드 시 설정 가족탭 직결), 하단 5탭(`출제`·`인앱풀기`·`채점·오답`·`통계`·`수학월드`), History API 뒤로가기 | 운영 중 |
 | `js/ui/onboarding-modal.js` | IIFE | 첫 실행 가이드 (체험 시작 / 새 가족 만들기 / 6자리 배우자 합류) | 운영 중 |
-| `js/ui/settings-modal.js` | IIFE | 3탭 설정 모달(`가족·아이` / `기기·음성` / `백업·관리`) + 경량 프리셋 전용 모달(`openRecipeModal` · 핵심 3항목 + 현재 구성 저장) | 운영 중 |
+| `js/ui/settings-modal.js` | IIFE | 3탭 설정 모달(`가족·아이` / `기기·음성` / `백업·관리`) + 경량 프리셋 전용 모달(`openRecipeModal` · 기본 3종 + 4줄 `Lv.1~4` 직접 수정 + 현재 구성 저장) | 운영 중 |
 | `js/ui/sheet-preview-modal.js` | IIFE | 1:1 A4 미리보기, 제목 수정, 선택형 문항 편집, `drillCols` 전달, `window.print()` | 운영 중 |
-| `js/ui/tab-builder.js` | IIFE | 1탭 `출제`: 프리셋 A안(`+ 현재 저장`), 연산(`drillCols` 자동/2열/3열 + 원리·전략), 단원(범위 우선 · 난이도 접힘), 오답 통합 빌더 | 운영 중 |
+| `js/ui/tab-builder.js` | IIFE | 1탭 `출제`: 프리셋 3종(`+ 현재 저장`), 연산(`drillCols` 자동/2열/3열 + 원리·전략), 단원 1줄 아코디언 + 상단 취소 바 + 4줄 `Lv.1~4` 직접 설정, 오답 통합 빌더 | 운영 중 |
 | `js/ui/tab-inapp.js` | IIFE | 2탭 `인앱풀기`: 출제 탭 설정 연동 세로/가로 전체화면 풀이·신규 `inputType` 5종·중도 저장 (대형 파일 주의) | 운영 중 |
 | `js/ui/tab-grading.js` | IIFE | 3탭 `채점·오답`: 회차 목록, 원터치 채점, 오답노트 2줄 압축 필터(출처 칩 + 상태/정렬 셀렉트)·선택 재출제 | 운영 중 |
 | `js/ui/tab-stats.js` | IIFE | 4탭 `통계`: 한눈에 요약 대시보드 · 단원/연산 2분할 상세 표(오개념 요약 행 통합) · 학습 기록 | 운영 중 |
-| `js/ui/tab-bank-admin.js` | IIFE | 5탭 `수학월드`: `[산 던전 연산 | 단원 범위]` 2분할 탭, 컴팩트 소단원 연산 선택 UI, 상단 `🔍 검수` 토글형 문항 검수 | 운영 중 |
+| `js/ui/tab-bank-admin.js` | IIFE | 5탭 `수학월드`: 10문항 비율 프리셋(`10+0`/`7+3`/`5+5`/`0+10`), `[산 던전 연산 | 단원·난이도]` 2분할 탭, 단원 1줄 아코디언 + 상단 취소 바 + 4줄 `Lv.1~4` 직접 설정(연산=10−단원 자동 연동), `🔍 검수` 토글 | 운영 중 |
 
 ### 2.5 스타일 (`css/`, 11개)
 * **공용 (`../math-world/index.html` 참조):** `css/visuals-base.css`, `css/visuals-var.css`, `css/visuals-drill.css`, `css/problem-card.css`

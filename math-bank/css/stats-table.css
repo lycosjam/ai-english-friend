@@ -858,3 +858,7 @@
   font-weight: 700;
   box-shadow: 0 0 0 1px var(--brand-500) inset;
 }
+
+.st-filter-row .mb-seg {
+  min-width: 0;
+}

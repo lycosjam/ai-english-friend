@@ -1,8 +1,9 @@
 /* =========================================================
    js/core/interop-api.js · 외부 웹앱(math-world 등) 통합 브리지 API
-   - 4번 탭(DB·연동) 아이별(byChild) 단원·차시·5단계 프리셋 + 산 던전 연산/비연산 설정 완전 격리
-   - 통계 중복 방지(결정론적 ev.id 통일) + title / grade / misconception 필드 보존
-   - getScopeSignature(childId, grade) 제공으로 산 던전 범위 변경 즉시 감지
+   - 5번 탭(수학월드) 아이별(byChild) 단원·차시·Lv.1~4 직접 문항 수 + 산 던전 연산/비연산 설정 완전 격리
+   - [개선] getInteropCatalog: 단원/차시별 모바일 출제 가능 난이도 보유 수(byLevel) & 활성 범위 합계(activePoolByLevel) 제공
+   - [개선] requestUnitQuestions: mountainConfig.unitLevelCounts 기반 난이도별 정확한 문항 수 출제 지원 (하위 호환 유지)
+   - getScopeSignature(childId, grade)에 unitLevelCounts 반영으로 산 던전 범위 변경 즉시 감지
    ========================================================= */
 (function (global) {
   'use strict';
@@ -14,9 +15,9 @@
   const QUEUE_PREFIX = 'mathbank_hub_pending_queue_';
 
   const STAGE_RULES = {
-    concept:  { levels: [1, 2], preferBase: true, preferMisc: false },
-    review:   { levels: [1, 2, 3], preferBase: false, preferMisc: false },
-    apply:    { levels: [2, 3, 4], preferBase: false, preferMisc: false },
+    concept: { levels: [1, 2], preferBase: true, preferMisc: false },
+    review: { levels: [1, 2, 3], preferBase: false, preferMisc: false },
+    apply: { levels: [2, 3, 4], preferBase: false, preferMisc: false },
     unitTest: { levels: [1, 2, 3, 4], preferBase: false, preferMisc: false },
     miscTrap: { levels: [2, 3, 4], preferBase: false, preferMisc: true }
   };
@@ -91,33 +92,90 @@
     return safeReadJSON(CACHE_PREFIX + familyId, {});
   }
 
+  function normalizeLevelCountsObj(raw, cap) {
+    if (!raw || typeof raw !== 'object') return null;
+    const maxV = cap != null ? Number(cap) : 10;
+    const out = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    [1, 2, 3, 4].forEach(function (lv) {
+      const n = Math.floor(Number(raw[lv] != null ? raw[lv] : raw[String(lv)]) || 0);
+      out[lv] = Number.isFinite(n) ? Math.max(0, Math.min(maxV, n)) : 0;
+    });
+    return out;
+  }
+
+  function rescaleLevelCountsPreserveZero(raw, targetTotal) {
+    const t = Math.max(0, Math.min(30, Math.floor(Number(targetTotal) || 0)));
+    const lc = normalizeLevelCountsObj(raw, 30);
+    if (!lc || t <= 0) return { 1: 0, 2: 0, 3: 0, 4: 0 };
+    const curSum = lc[1] + lc[2] + lc[3] + lc[4];
+    if (curSum <= 0) return null;
+    if (curSum === t) return lc;
+    const activeLvs = [1, 2, 3, 4].filter(function (lv) { return lc[lv] > 0; });
+    const out = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    let assigned = 0;
+    const rems = [];
+    activeLvs.forEach(function (lv) {
+      const exact = (lc[lv] / curSum) * t;
+      const fl = Math.floor(exact);
+      out[lv] = fl;
+      assigned += fl;
+      rems.push({ lv: lv, rem: exact - fl, base: lc[lv] });
+    });
+    rems.sort(function (a, b) {
+      if (b.rem !== a.rem) return b.rem - a.rem;
+      return b.base - a.base;
+    });
+    let idx = 0;
+    while (assigned < t && rems.length) {
+      out[rems[idx % rems.length].lv] += 1;
+      assigned++;
+      idx++;
+    }
+    return out;
+  }
+
   function normalizeMountainConfig(raw) {
     const src = (raw && typeof raw === 'object') ? raw : {};
     let calcCount = src.calcCount != null ? Math.max(0, Math.min(10, Math.floor(Number(src.calcCount)))) : 7;
     let unitCount = src.unitCount != null ? Math.max(0, Math.min(10, Math.floor(Number(src.unitCount)))) : 3;
     if (!Number.isFinite(calcCount)) calcCount = 7;
     if (!Number.isFinite(unitCount)) unitCount = 3;
+    let unitLevelCounts = null;
+    if (src.unitLevelCounts && typeof src.unitLevelCounts === 'object') {
+      unitLevelCounts = normalizeLevelCountsObj(src.unitLevelCounts, 10);
+      if (unitLevelCounts) {
+        const s = unitLevelCounts[1] + unitLevelCounts[2] + unitLevelCounts[3] + unitLevelCounts[4];
+        if (s !== unitCount) {
+          unitLevelCounts = unitCount === 0
+            ? { 1: 0, 2: 0, 3: 0, 4: 0 }
+            : (rescaleLevelCountsPreserveZero(unitLevelCounts, unitCount) || { 1: 0, 2: unitCount, 3: 0, 4: 0 });
+        }
+      }
+    }
     if (calcCount === 0 && unitCount === 0) {
       calcCount = 7;
       unitCount = 3;
+      if (unitLevelCounts) unitLevelCounts = { 1: 1, 2: 2, 3: 0, 4: 0 };
     }
     const calcSource = src.calcSource === 'world_stage' ? 'world_stage' : 'bank_custom';
     const calcStyle = (src.calcStyle === 'horiz' || src.calcStyle === 'vert') ? src.calcStyle : 'mix';
     const seen = {};
     const calcTopicIds = Array.isArray(src.calcTopicIds)
       ? src.calcTopicIds.map(String).filter(function (id) {
-        if (!id || seen[id]) return false;
-        seen[id] = true;
-        return true;
-      })
+          if (!id || seen[id]) return false;
+          seen[id] = true;
+          return true;
+        })
       : [];
-    return {
+    const out = {
       calcCount: calcCount,
       unitCount: unitCount,
       calcSource: calcSource,
       calcTopicIds: calcTopicIds,
       calcStyle: calcStyle
     };
+    if (unitLevelCounts) out.unitLevelCounts = unitLevelCounts;
+    return out;
   }
 
   function normalizeOverrides(raw) {
@@ -262,15 +320,18 @@
     });
   }
 
-  /* 연산 + 단원·차시·문항·5단계 프리셋 전체 설정 서명 (산 던전 변경 즉시 감지용) */
+  /* 연산 + 단원·차시·문항·Lv.1~4 설정 서명 (산 던전 변경 즉시 감지용) */
   function buildScopeSignatureFromOverrides(eff, grade) {
     const g = String(Number(grade || 1));
     const prefix = g + '-';
     const m = eff.mountain || normalizeMountainConfig(null);
     const gm = (eff.gameByGrade && eff.gameByGrade[g]) || {};
+    const lcPart = m.unitLevelCounts
+      ? ('lc:' + [1, 2, 3, 4].map(function (lv) { return Number(m.unitLevelCounts[lv] || 0); }).join('-'))
+      : 'lc:auto';
 
     const mPart = [
-      m.calcCount, m.unitCount, m.calcSource, m.calcStyle,
+      m.calcCount, m.unitCount, m.calcSource, m.calcStyle, lcPart,
       (m.calcTopicIds || []).slice().sort().join(',')
     ].join('|');
 
@@ -303,7 +364,7 @@
       })
       .join(',');
 
-    return 'V2##' + g + '##' + mPart + '##' + gPart + '##' + uPart + '##' + lPart + '##' + tPart;
+    return 'V3##' + g + '##' + mPart + '##' + gPart + '##' + uPart + '##' + lPart + '##' + tPart;
   }
 
   function getScopeSignature(childId, grade, familyId) {
@@ -410,30 +471,19 @@
         prioritizeWrong: rawGame.prioritizeWrong !== false
       };
 
+      const activePoolByLevel = { 1: 0, 2: 0, 3: 0, 4: 0 };
+      const activeSeenTpl = {};
       const units = MathBank.curriculum ? MathBank.curriculum.getUnitsByGrade(g) : [];
       const resultUnits = units.map(function (u) {
         const uOv = overrides.units[u.id] || {};
         const unitEnabled = uOv.enabled !== false;
         const tpls = MathBank.engine ? MathBank.engine.getTemplates({ unitIds: [u.id] }) : [];
 
-        const lessonsList = (Array.isArray(u.lessons) ? u.lessons : []).map(function (l, idx) {
-          const lOv = overrides.lessons[l.id] || {};
-          const lEnabled = unitEnabled && lOv.enabled !== false;
-          const matched = tpls.filter(function (t) {
-            return getTemplateLessonIds(t).indexOf(l.id) !== -1;
-          });
-          return {
-            id: l.id,
-            order: l.order || (idx + 1),
-            title: l.title || ((idx + 1) + '차시'),
-            enabled: lEnabled,
-            templateCount: matched.length
-          };
-        });
-
         const tplList = tpls.map(function (t) {
           const tOv = overrides.templates[t.id] || {};
-          const effLevel = Number(tOv.levelOverride || t.level || 1);
+          const effLevel = Math.max(1, Math.min(4, Number(tOv.levelOverride || t.level || 1)));
+          const paperOnly = isPaperOnlyItem(t);
+          const enabled = isTemplateEnabledByLessons(t, overrides, unitEnabled);
           return {
             id: t.id,
             unitId: u.id,
@@ -445,10 +495,48 @@
             misconception: !!t.misconception,
             patternType: t.patternType || '',
             family: t.family || t.id,
-            paperOnly: isPaperOnlyItem(t),
-            enabled: isTemplateEnabledByLessons(t, overrides, unitEnabled),
+            paperOnly: paperOnly,
+            enabled: enabled,
             templateExplicitEnabled: tOv.enabled !== false,
             weight: Number(tOv.weight || 1)
+          };
+        });
+
+        const unitByLevel = { 1: 0, 2: 0, 3: 0, 4: 0 };
+        let unitMobileCount = 0;
+        tplList.forEach(function (t) {
+          if (!t.paperOnly) {
+            unitMobileCount++;
+            unitByLevel[t.effectiveLevel] = (unitByLevel[t.effectiveLevel] || 0) + 1;
+            if (t.enabled && !activeSeenTpl[t.id]) {
+              activeSeenTpl[t.id] = true;
+              activePoolByLevel[t.effectiveLevel] = (activePoolByLevel[t.effectiveLevel] || 0) + 1;
+            }
+          }
+        });
+
+        const lessonsList = (Array.isArray(u.lessons) ? u.lessons : []).map(function (l, idx) {
+          const lOv = overrides.lessons[l.id] || {};
+          const lEnabled = unitEnabled && lOv.enabled !== false;
+          const matched = tplList.filter(function (t) {
+            return t.lessonIds.indexOf(l.id) !== -1;
+          });
+          const lByLevel = { 1: 0, 2: 0, 3: 0, 4: 0 };
+          let lMobileCount = 0;
+          matched.forEach(function (t) {
+            if (!t.paperOnly) {
+              lMobileCount++;
+              lByLevel[t.effectiveLevel] = (lByLevel[t.effectiveLevel] || 0) + 1;
+            }
+          });
+          return {
+            id: l.id,
+            order: l.order || (idx + 1),
+            title: l.title || ((idx + 1) + '차시'),
+            enabled: lEnabled,
+            templateCount: matched.length,
+            mobileCount: lMobileCount,
+            byLevel: lByLevel
           };
         });
 
@@ -467,9 +555,13 @@
           lessons: lessonsList,
           templateCount: tplList.length,
           enabledTemplateCount: tplList.filter(function (x) { return x.enabled; }).length,
+          mobileCount: unitMobileCount,
+          byLevel: unitByLevel,
           templates: tplList
         };
       });
+
+      const activePoolTotal = activePoolByLevel[1] + activePoolByLevel[2] + activePoolByLevel[3] + activePoolByLevel[4];
 
       return {
         grade: g,
@@ -477,6 +569,8 @@
         childId: cid,
         gameConfig: gameConfig,
         mountainConfig: overrides.mountain,
+        activePoolByLevel: activePoolByLevel,
+        activePoolTotal: activePoolTotal,
         scopeSignature: buildScopeSignatureFromOverrides(overrides, g),
         units: resultUnits
       };
@@ -522,9 +616,16 @@
         const savedGame = (overrides.gameByGrade && overrides.gameByGrade[String(grade)]) || {};
         const stageMode = opts.stageMode || (applyOv ? savedGame.stageMode : null) || null;
         const stageRule = resolveStageRule(stageMode);
-        const levels = stageRule
-          ? stageRule.levels
-          : (Array.isArray(opts.levels) && opts.levels.length ? opts.levels.map(Number) : [1, 2, 3, 4]);
+
+        const rawLevelCounts = opts.levelCounts || (applyOv && overrides.mountain && overrides.mountain.unitLevelCounts ? overrides.mountain.unitLevelCounts : null);
+        const targetLevelCounts = rawLevelCounts ? rescaleLevelCountsPreserveZero(rawLevelCounts, count) : null;
+        const useExplicitLevelCounts = !!(targetLevelCounts && (targetLevelCounts[1] + targetLevelCounts[2] + targetLevelCounts[3] + targetLevelCounts[4]) > 0);
+
+        const levels = useExplicitLevelCounts
+          ? [1, 2, 3, 4].filter(function (lv) { return targetLevelCounts[lv] > 0; })
+          : (stageRule
+            ? stageRule.levels
+            : (Array.isArray(opts.levels) && opts.levels.length ? opts.levels.map(Number) : [1, 2, 3, 4]));
 
         const allGradeUnits = MathBank.curriculum ? MathBank.curriculum.getReadyUnitsByGrade(grade) : [];
         let targetUnitIds = (Array.isArray(opts.unitIds) && opts.unitIds.length)
@@ -547,21 +648,23 @@
 
         const explicitLessonIds = Array.isArray(opts.lessonIds) && opts.lessonIds.length ? opts.lessonIds : null;
 
-        let eligible = rawPool.filter(function (tpl) {
+        const baseEligible = rawPool.filter(function (tpl) {
           if (applyOv && !isTemplateEnabledByLessons(tpl, overrides, true)) return false;
           if (explicitLessonIds) {
             const lids = getTemplateLessonIds(tpl);
             if (!lids.some(function (id) { return explicitLessonIds.indexOf(id) !== -1; })) return false;
           }
+          return true;
+        });
+
+        let eligible = baseEligible.filter(function (tpl) {
           const tOv = applyOv ? (overrides.templates[tpl.id] || {}) : {};
-          const effLvl = Number(tOv.levelOverride || tpl.level || 1);
+          const effLvl = Math.max(1, Math.min(4, Number(tOv.levelOverride || tpl.level || 1)));
           return levels.indexOf(effLvl) !== -1;
         });
 
         if (!eligible.length) {
-          eligible = rawPool.filter(function (tpl) {
-            return !applyOv || isTemplateEnabledByLessons(tpl, overrides, true);
-          });
+          eligible = baseEligible.slice();
         }
 
         if (!eligible.length) {
@@ -577,11 +680,16 @@
           };
         }
 
+        const getEffLevel = function (tpl) {
+          const tOv = applyOv ? (overrides.templates[tpl.id] || {}) : {};
+          return Math.max(1, Math.min(4, Number(tOv.levelOverride || tpl.level || 1)));
+        };
+
         const weightedPool = [];
         eligible.forEach(function (tpl) {
           const tOv = applyOv ? (overrides.templates[tpl.id] || {}) : {};
           let w = Math.max(1, Math.min(3, Math.round(Number(tOv.weight || 1))));
-          if (stageRule) {
+          if (!useExplicitLevelCounts && stageRule) {
             if (stageRule.preferBase && !tpl.variant && Number(tpl.level || 1) === 1) w += 2;
             if (stageRule.preferMisc && (tpl.misconception || Number(tpl.level || 1) >= 3)) w += 2;
           }
@@ -594,8 +702,7 @@
 
         function tryBuildFromTemplate(tpl, isWrongPrio) {
           if (!tpl || isPaperOnlyItem(tpl)) return null;
-          const tOv = applyOv ? (overrides.templates[tpl.id] || {}) : {};
-          const effLevel = Number(tOv.levelOverride || tpl.level || 1);
+          const effLevel = getEffLevel(tpl);
           const q = MathBank.engine.instantiateTemplate(tpl, rng, usedFps, 20, {});
           if (!q || isPaperOnlyItem(q)) return null;
           const itype = q.inputType || 'choice';
@@ -642,51 +749,147 @@
 
         const allowWrongPrio = applyOv ? (savedGame.prioritizeWrong !== false) : true;
         const wrongRate = allowWrongPrio ? Number(opts.prioritizeWrongRate || 0) : 0;
-        if (wrongRate > 0 && childId) {
-          const wrongTarget = Math.min(count, Math.round(count * wrongRate));
-          const wrongNotes = getActiveWrongNotes(familyId, childId);
-          const eligibleById = {};
-          eligible.forEach(function (t) { eligibleById[t.id] = t; });
-          const wrongTpls = rng.shuffle(wrongNotes)
-            .map(function (w) {
-              if (!w || !w.templateId) return null;
-              if (eligibleById[w.templateId]) return eligibleById[w.templateId];
-              if (MathBank.engine && typeof MathBank.engine.getTemplateById === 'function' && typeof MathBank.engine.findMobileFallbackTemplate === 'function') {
-                const origTpl = MathBank.engine.getTemplateById(w.templateId);
-                if (origTpl && isPaperOnlyItem(origTpl)) {
-                  const fb = MathBank.engine.findMobileFallbackTemplate(origTpl, rng);
-                  if (fb && eligibleById[fb.id]) return eligibleById[fb.id];
-                }
-              }
-              return null;
-            })
-            .filter(Boolean);
 
-          for (let i = 0; i < wrongTpls.length && out.length < wrongTarget; i++) {
-            const wt = wrongTpls[i];
-            const wfam = wt.family || wt.id;
-            if (usedFamilies[wfam]) continue;
-            const built = tryBuildFromTemplate(wt, true);
+        if (useExplicitLevelCounts) {
+          const rem = {
+            1: targetLevelCounts[1] || 0,
+            2: targetLevelCounts[2] || 0,
+            3: targetLevelCounts[3] || 0,
+            4: targetLevelCounts[4] || 0
+          };
+
+          if (wrongRate > 0 && childId) {
+            const wrongTarget = Math.min(count, Math.round(count * wrongRate));
+            const wrongNotes = getActiveWrongNotes(familyId, childId);
+            const eligibleById = {};
+            eligible.forEach(function (t) { eligibleById[t.id] = t; });
+            const wrongTpls = rng.shuffle(wrongNotes)
+              .map(function (w) {
+                if (!w || !w.templateId) return null;
+                if (eligibleById[w.templateId]) return eligibleById[w.templateId];
+                if (MathBank.engine && typeof MathBank.engine.getTemplateById === 'function' && typeof MathBank.engine.findMobileFallbackTemplate === 'function') {
+                  const origTpl = MathBank.engine.getTemplateById(w.templateId);
+                  if (origTpl && isPaperOnlyItem(origTpl)) {
+                    const fb = MathBank.engine.findMobileFallbackTemplate(origTpl, rng);
+                    if (fb && eligibleById[fb.id]) return eligibleById[fb.id];
+                  }
+                }
+                return null;
+              })
+              .filter(Boolean);
+
+            for (let i = 0; i < wrongTpls.length && out.length < wrongTarget; i++) {
+              const wt = wrongTpls[i];
+              const wlv = getEffLevel(wt);
+              if (rem[wlv] <= 0) continue;
+              const wfam = wt.family || wt.id;
+              if (usedFamilies[wfam]) continue;
+              const built = tryBuildFromTemplate(wt, true);
+              if (built) {
+                out.push(built);
+                rem[wlv] -= 1;
+              }
+            }
+          }
+
+          [1, 2, 3, 4].forEach(function (lv) {
+            const want = rem[lv] || 0;
+            if (want <= 0) return;
+            const lvPool = weightedPool.filter(function (t) { return getEffLevel(t) === lv; });
+            if (!lvPool.length) return;
+            let picked = 0;
+            let order = rng.shuffle(lvPool);
+            let cursor = 0;
+            let guard = 0;
+            let allowRepeatFamily = false;
+            while (picked < want && out.length < count && guard < want * 12) {
+              guard++;
+              if (cursor >= order.length) {
+                order = rng.shuffle(lvPool);
+                cursor = 0;
+                allowRepeatFamily = true;
+              }
+              const cand = order[cursor++];
+              const cfam = cand.family || cand.id;
+              if (!allowRepeatFamily && usedFamilies[cfam]) continue;
+              const built = tryBuildFromTemplate(cand, false);
+              if (built) {
+                out.push(built);
+                picked++;
+              }
+            }
+          });
+
+          if (out.length < count && baseEligible.length) {
+            let order = rng.shuffle(baseEligible);
+            let cursor = 0;
+            let guard = 0;
+            let allowRepeatFamily = false;
+            while (out.length < count && guard < count * 10) {
+              guard++;
+              if (cursor >= order.length) {
+                order = rng.shuffle(baseEligible);
+                cursor = 0;
+                allowRepeatFamily = true;
+              }
+              const cand = order[cursor++];
+              const cfam = cand.family || cand.id;
+              if (!allowRepeatFamily && usedFamilies[cfam]) continue;
+              const built = tryBuildFromTemplate(cand, false);
+              if (built) out.push(built);
+            }
+          }
+
+          out.sort(function (a, b) {
+            return Number(a.effectiveLevel || a.level || 1) - Number(b.effectiveLevel || b.level || 1);
+          });
+        } else {
+          if (wrongRate > 0 && childId) {
+            const wrongTarget = Math.min(count, Math.round(count * wrongRate));
+            const wrongNotes = getActiveWrongNotes(familyId, childId);
+            const eligibleById = {};
+            eligible.forEach(function (t) { eligibleById[t.id] = t; });
+            const wrongTpls = rng.shuffle(wrongNotes)
+              .map(function (w) {
+                if (!w || !w.templateId) return null;
+                if (eligibleById[w.templateId]) return eligibleById[w.templateId];
+                if (MathBank.engine && typeof MathBank.engine.getTemplateById === 'function' && typeof MathBank.engine.findMobileFallbackTemplate === 'function') {
+                  const origTpl = MathBank.engine.getTemplateById(w.templateId);
+                  if (origTpl && isPaperOnlyItem(origTpl)) {
+                    const fb = MathBank.engine.findMobileFallbackTemplate(origTpl, rng);
+                    if (fb && eligibleById[fb.id]) return eligibleById[fb.id];
+                  }
+                }
+                return null;
+              })
+              .filter(Boolean);
+
+            for (let i = 0; i < wrongTpls.length && out.length < wrongTarget; i++) {
+              const wt = wrongTpls[i];
+              const wfam = wt.family || wt.id;
+              if (usedFamilies[wfam]) continue;
+              const built = tryBuildFromTemplate(wt, true);
+              if (built) out.push(built);
+            }
+          }
+
+          let order = rng.shuffle(weightedPool);
+          let cursor = 0;
+          let guard = 0;
+          let allowRepeatFamily = false;
+          while (out.length < count && guard < count * 10) {
+            guard++;
+            if (cursor >= order.length) {
+              order = rng.shuffle(weightedPool);
+              cursor = 0;
+              allowRepeatFamily = true;
+            }
+            const cand = order[cursor++];
+            const cfam = cand.family || cand.id;
+            if (!allowRepeatFamily && usedFamilies[cfam]) continue;
+            const built = tryBuildFromTemplate(cand, false);
             if (built) out.push(built);
           }
-        }
-
-        let order = rng.shuffle(weightedPool);
-        let cursor = 0;
-        let guard = 0;
-        let allowRepeatFamily = false;
-        while (out.length < count && guard < count * 10) {
-          guard++;
-          if (cursor >= order.length) {
-            order = rng.shuffle(weightedPool);
-            cursor = 0;
-            allowRepeatFamily = true;
-          }
-          const cand = order[cursor++];
-          const cfam = cand.family || cand.id;
-          if (!allowRepeatFamily && usedFamilies[cfam]) continue;
-          const built = tryBuildFromTemplate(cand, false);
-          if (built) out.push(built);
         }
 
         out.forEach(function (item, idx) { item.num = idx + 1; });
@@ -829,7 +1032,6 @@
     const sessionId = String(payload.sessionId || ('EXT-' + Date.now()));
     const playedAt = payload.playedAt || new Date().toISOString();
     const evGrade = Number(payload.grade || 1);
-    // 로컬·클라우드 완전 동일 ID 사용 (동기화 시 2배 중복 집계 차단!)
     const evId = String(payload.id || ('ev_' + source + '_' + sessionId));
 
     const normalizedItems = payload.items.map(function (it) {

@@ -15,7 +15,7 @@
 }
 
 .sb-recipe-card {
-  flex: 0 0 148px;
+  flex: 1 0 104px;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
@@ -1357,4 +1357,194 @@
 .sb-calc-opts-body .sb-opt-chip {
   min-height: 38px;
   padding: 6px 12px;
+}
+
+
+/* ===================== 단원 1줄 아코디언 · 상단 취소 바 · 4줄 슬림 난이도 직접 설정 ===================== */
+.sb-sel-bar {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-top: 8px;
+}
+
+.sb-uacc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sb-uacc-item {
+  border: 1px solid var(--border-subtle, #E2E8F0);
+  border-radius: 12px;
+  background: #FFFFFF;
+  overflow: hidden;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.sb-uacc-item.is-selected {
+  border-color: var(--brand-200, #BFDBFE);
+  background: #FAFCFF;
+}
+
+.sb-uacc-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 10px;
+}
+
+.sb-uacc-open {
+  flex: 1 1 auto;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  text-align: left;
+}
+
+.sb-uacc-arrow {
+  flex: 0 0 auto;
+  font-size: 12px;
+  color: var(--ink-500);
+  width: 14px;
+  text-align: center;
+}
+
+.sb-uacc-info {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.sb-uacc-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--ink-900);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.sb-uacc-sub {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--ink-500);
+}
+
+.sb-uacc-item.is-selected .sb-uacc-sub {
+  color: var(--brand-700);
+}
+
+.sb-uacc-toggle {
+  flex: 0 0 auto;
+  min-width: 56px;
+  min-height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--border-strong);
+  background: var(--bg-track);
+  color: var(--ink-500);
+  font-size: 11.5px;
+  font-weight: 800;
+  white-space: nowrap;
+}
+
+.sb-uacc-toggle.is-all {
+  border-color: var(--brand-600);
+  background: var(--brand-grad);
+  color: #FFFFFF;
+}
+
+.sb-uacc-toggle.is-part {
+  border-color: var(--brand-500);
+  background: var(--brand-50);
+  color: var(--brand-700);
+}
+
+.sb-uacc-body {
+  border-top: 1px solid var(--border-subtle, #E2E8F0);
+  background: #F8FAFC;
+  padding: 8px 10px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+}
+
+.sb-uacc-body-hd {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-500);
+}
+
+.sb-lesson-chip.is-implicit {
+  border-color: var(--brand-200, #BFDBFE);
+  background: #F5F9FF;
+  color: var(--brand-700);
+}
+
+/* 초심플 4줄 난이도별 문항 수 직접 설정 (출제 · 프리셋 · 수학월드 공용) */
+.sb-lvl-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sb-lvl-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 9px;
+  border-radius: 11px;
+  border: 1px solid var(--border-subtle, #E2E8F0);
+  background: #FFFFFF;
+  transition: opacity 0.15s ease, border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.sb-lvl-row.is-zero {
+  background: #FAFBFD;
+  opacity: 0.78;
+}
+
+.sb-lvl-row.is-over {
+  border-color: #F59E0B;
+  background: #FFFBEB;
+  opacity: 1;
+}
+
+.sb-lvl-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+
+.sb-lvl-name {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-900);
+  white-space: nowrap;
+}
+
+.sb-lvl-avail {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--ink-500);
+  white-space: nowrap;
+}
+
+.sb-lvl-avail.is-over {
+  color: #B45309;
+  font-weight: 800;
 }

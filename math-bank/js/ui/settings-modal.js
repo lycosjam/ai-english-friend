@@ -1,8 +1,8 @@
 /* =========================================================
-   js/ui/settings-modal.js · 3탭 설정 모달(가족·아이 / 기기·음성 / 백업·관리) + 경량 프리셋 전용 모달(A안)
-   - [개편] 프리셋 편집을 전용 경량 모달(openRecipeModal)로 분리 + 핵심 3항목(연산 수·단원 수/단계·오답 수) 단순화
-   - [개편] 현재 출제 구성을 바로 프리셋으로 저장(initialDraft) 지원
-   - [개편] 설정 모달 3탭 구조화 + 기본 탭 라벨 'DB' -> '수학월드' 통일
+   js/ui/settings-modal.js · 3탭 설정 모달(가족·아이 / 기기·음성 / 백업·관리) + 경량 프리셋 전용 모달
+   - [개편] 기본 프리셋 3종(연산 · 연산+단원 · 단원) 기준 + 난이도별(Lv.1~4) 4줄 슬림 직접 수정 지원
+   - [개편] 현재 출제 구성을 Lv.1~4 문항 수 포함 그대로 프리셋 저장(initialDraft) 지원
+   - [개편] 설정 모달 3탭 구조화 + 기본 탭 라벨 '수학월드' 통일
    ========================================================= */
 (function (global) {
   'use strict';
@@ -15,41 +15,75 @@
   }
 
   const AVATARS = ['🦁', '🐻', '🐰', '🦊', '🐯', '🐼', '🐶', '🐱'];
-  const RECIPE_ICONS = ['🌱', '✏️', '🔥', '🏆', '💎', '⚡', '☀️', '📘', '🔁', '🧮', '🎯', '🧩'];
-  const STAGE_LIST = [
-    ['concept', '🌱 1.개념'],
-    ['review', '✏️ 2.유형'],
-    ['apply', '🔥 3.응용'],
-    ['unitTest', '🏆 4.평가'],
-    ['miscTrap', '💎 5.심화']
+  const RECIPE_ICONS = ['🧮', '⚡', '📘', '🎯', '🌱', '✏️', '🔥', '🏆', '💎', '☀️', '🔁', '🧩'];
+  const LEVELS_FALLBACK = [
+    { id: 1, name: '기본', color: '#10B981' },
+    { id: 2, name: '유형', color: '#3B82F6' },
+    { id: 3, name: '응용', color: '#F59E0B' },
+    { id: 4, name: '심화', color: '#EC4899' }
   ];
-  const STAGE_SHORT = {
-    concept: '1.개념',
-    review: '2.유형',
-    apply: '3.응용',
-    unitTest: '4.평가',
-    miscTrap: '5.심화'
-  };
 
-  function allocateStageCountsSafe(mode, total) {
-    const t = Math.max(0, Math.min(24, Math.floor(Number(total) || 0)));
-    if (t <= 0) return { 1: 0, 2: 0, 3: 0, 4: 0 };
-    if (MathBank.curriculum && typeof MathBank.curriculum.allocateStageLevelCounts === 'function') {
-      return MathBank.curriculum.allocateStageLevelCounts(mode || 'review', t);
-    }
-    return { 1: Math.floor(t * 0.2), 2: t - Math.floor(t * 0.2), 3: 0, 4: 0 };
+  function getLevelsMeta() {
+    return (MathBank.curriculum && Array.isArray(MathBank.curriculum.LEVELS))
+      ? MathBank.curriculum.LEVELS
+      : LEVELS_FALLBACK;
+  }
+
+  function normalizeLevelCounts(raw) {
+    const src = (raw && typeof raw === 'object') ? raw : {};
+    const out = { 1: 0, 2: 0, 3: 0, 4: 0 };
+    [1, 2, 3, 4].forEach(function (lv) {
+      const n = Math.floor(Number(src[lv] != null ? src[lv] : src[String(lv)]) || 0);
+      out[lv] = Number.isFinite(n) ? Math.max(0, Math.min(20, n)) : 0;
+    });
+    return out;
+  }
+
+  function sumLevels(lc) {
+    if (!lc) return 0;
+    return Number(lc[1] || 0) + Number(lc[2] || 0) + Number(lc[3] || 0) + Number(lc[4] || 0);
+  }
+
+  function formatLevelsShort(lc) {
+    const tags = { 1: '기', 2: '유', 3: '응', 4: '심' };
+    const parts = [];
+    [1, 2, 3, 4].forEach(function (lv) {
+      const n = Number((lc && lc[lv]) || 0);
+      if (n > 0) parts.push(tags[lv] + n);
+    });
+    return parts.join('·');
+  }
+
+  function inferUnitModeFromLevels(lc) {
+    const c1 = Number((lc && lc[1]) || 0);
+    const c2 = Number((lc && lc[2]) || 0);
+    const c3 = Number((lc && lc[3]) || 0);
+    const c4 = Number((lc && lc[4]) || 0);
+    const tot = c1 + c2 + c3 + c4;
+    if (tot <= 0) return 'review';
+    if (c3 === 0 && c4 === 0 && c1 >= c2) return 'concept';
+    if (c4 >= 2 && (c3 + c4) >= Math.ceil(tot * 0.6)) return 'miscTrap';
+    if (c3 + c4 > c1 + c2) return 'apply';
+    if (tot >= 12 && c1 > 0 && c2 > 0 && c3 > 0) return 'unitTest';
+    return 'review';
   }
 
   function buildRecipeDesc(d) {
     const parts = [];
-    if (Number(d.calc || 0) > 0) parts.push('연산 ' + Number(d.calc));
-    if (Number(d.unit || 0) > 0) parts.push('단원 ' + Number(d.unit) + '(' + (STAGE_SHORT[d.unitMode] || '유형') + ')');
-    if (Number(d.wrong || 0) > 0) parts.push('오답 ' + Number(d.wrong));
+    const c = Number(d.calc || 0);
+    const u = sumLevels(d.levelCounts);
+    const w = Number(d.wrong || 0);
+    if (c > 0) parts.push('연산 ' + c);
+    if (u > 0) {
+      const ls = formatLevelsShort(d.levelCounts);
+      parts.push('단원 ' + u + (ls ? ' (' + ls + ')' : ''));
+    }
+    if (w > 0) parts.push('오답 ' + w);
     return parts.length ? parts.join(' · ') : '문항 없음';
   }
 
   /* =========================================================
-     1) 경량 프리셋 전용 모달 (A안: 핵심 3항목 + 현재 구성 바로 저장)
+     1) 경량 프리셋 전용 모달 (연산 수 · 단원 Lv.1~4 직접 조절 · 오답 수)
      ========================================================= */
   function openRecipeModal(opts) {
     opts = opts || {};
@@ -63,19 +97,24 @@
     if (opts.initialDraft && typeof opts.initialDraft === 'object') {
       const init = opts.initialDraft;
       editingIdx = 'new';
-      const uMode = init.unitMode || 'review';
-      const uCnt = Math.max(0, Math.min(24, Number(init.unit || 0)));
+      const lc = init.levelCounts
+        ? normalizeLevelCounts(init.levelCounts)
+        : (Number(init.unit || 0) > 0
+          ? normalizeLevelCounts(MathBank.curriculum && MathBank.curriculum.allocateStageLevelCounts
+            ? MathBank.curriculum.allocateStageLevelCounts(init.unitMode || 'review', Number(init.unit || 0))
+            : { 1: 2, 2: Math.max(0, Number(init.unit || 0) - 2), 3: 0, 4: 0 })
+          : { 1: 0, 2: 0, 3: 0, 4: 0 });
       draft = {
         id: 'rc_' + Date.now().toString(36),
         ico: init.ico || '🎯',
         name: init.name || '내 학습 루틴',
         calc: Math.max(0, Math.min(24, Number(init.calc || 0))),
         calcStyle: 'mix',
-        unit: uCnt,
-        unitMode: uMode,
-        levelCounts: allocateStageCountsSafe(uMode, uCnt),
+        unit: sumLevels(lc),
+        unitMode: init.unitMode || inferUnitModeFromLevels(lc),
+        levelCounts: lc,
         includePaperOnly: true,
-        includeConcept: init.includeConcept != null ? !!init.includeConcept : (uMode === 'concept'),
+        includeConcept: !!init.includeConcept,
         wrong: Math.max(0, Math.min(12, Number(init.wrong || 0))),
         wrongMode: 'variant'
       };
@@ -102,29 +141,33 @@
           id: 'rc_' + Date.now().toString(36),
           ico: '🎯',
           name: '나만의 루틴',
-          calc: 10,
+          calc: 8,
           calcStyle: 'mix',
           unit: 8,
           unitMode: 'review',
-          levelCounts: allocateStageCountsSafe('review', 8),
+          levelCounts: { 1: 2, 2: 4, 3: 2, 4: 0 },
           includePaperOnly: true,
           includeConcept: false,
-          wrong: 2,
+          wrong: 0,
           wrongMode: 'variant'
         };
       } else {
         const src = recipes[idx];
         if (!src) return;
         editingIdx = idx;
-        const uMode = src.unitMode || 'review';
-        const uCnt = Math.max(0, Math.min(24, Number(src.unit || 0)));
+        const lc = src.levelCounts
+          ? normalizeLevelCounts(src.levelCounts)
+          : (Number(src.unit || 0) > 0
+            ? normalizeLevelCounts(MathBank.curriculum && MathBank.curriculum.allocateStageLevelCounts
+              ? MathBank.curriculum.allocateStageLevelCounts(src.unitMode || 'review', Number(src.unit || 0))
+              : { 1: 2, 2: Math.max(0, Number(src.unit || 0) - 2), 3: 0, 4: 0 })
+            : { 1: 0, 2: 0, 3: 0, 4: 0 });
         draft = Object.assign({}, src, {
           calc: Math.max(0, Math.min(24, Number(src.calc || 0))),
-          unit: uCnt,
-          unitMode: uMode,
+          unit: sumLevels(lc),
+          levelCounts: lc,
           wrong: Math.max(0, Math.min(12, Number(src.wrong || 0))),
-          includeConcept: !!src.includeConcept,
-          levelCounts: allocateStageCountsSafe(uMode, uCnt)
+          includeConcept: !!src.includeConcept
         });
       }
       render();
@@ -133,6 +176,28 @@
     function renderEditorHTML() {
       if (editingIdx === -1 || !draft) return '';
       const d = draft;
+      const lc = normalizeLevelCounts(d.levelCounts);
+      d.levelCounts = lc;
+      d.unit = sumLevels(lc);
+      const levelsMeta = getLevelsMeta();
+
+      const lvlRowsHTML = levelsMeta.map(function (lv) {
+        const cnt = Number(lc[lv.id] || 0);
+        return (
+          '<div class="sb-lvl-row' + (cnt === 0 ? ' is-zero' : '') + '">' +
+            '<div class="sb-lvl-left">' +
+              '<span class="set-lvl-dot" style="background:' + lv.color + ';"></span>' +
+              '<span class="sb-lvl-name">Lv.' + lv.id + ' ' + esc(lv.name) + '</span>' +
+            '</div>' +
+            '<div class="mb-stepper is-compact">' +
+              '<button type="button" class="mb-step-btn" data-rcm-lvl="' + lv.id + ':-1">−</button>' +
+              '<span class="mb-step-val tnum">' + cnt + '</span>' +
+              '<button type="button" class="mb-step-btn" data-rcm-lvl="' + lv.id + ':+1">+</button>' +
+            '</div>' +
+          '</div>'
+        );
+      }).join('');
+
       return (
         '<div class="set-recipe-editor">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">' +
@@ -161,28 +226,19 @@
               '<button type="button" class="mb-step-btn" data-rcm-step="calc:+2">+</button>' +
             '</div>' +
           '</div>' +
-          '<div class="sb-row-between" style="padding-top:2px;">' +
-            '<span class="sb-label">📘 단원 문항 수</span>' +
-            '<div class="mb-stepper">' +
-              '<button type="button" class="mb-step-btn" data-rcm-step="unit:-2">−</button>' +
-              '<span class="mb-step-val tnum">' + d.unit + '</span>' +
-              '<button type="button" class="mb-step-btn" data-rcm-step="unit:+2">+</button>' +
+          '<div class="sb-step-box" style="padding-top:4px;border-top:1px solid var(--border-subtle);">' +
+            '<div class="sb-step-cap">' +
+              '<span>📘 단원 난이도별 문항 수 (합계 ' + d.unit + '문항)</span>' +
+              (d.unit > 0 ? '<button type="button" class="sb-text-btn" id="rcm-lvl-clear" style="min-height:22px;padding:0 4px;">0으로</button>' : '') +
             '</div>' +
-          '</div>' +
-          (d.unit > 0
-            ? '<div class="sb-step-box">' +
-                '<div class="sb-step-cap"><span>단원 난이도 단계</span><span>추천 비율 자동 배분</span></div>' +
-                '<div class="sb-chip-wrap">' +
-                  STAGE_LIST.map(function (p) {
-                    return '<button type="button" class="mb-chip' + (d.unitMode === p[0] ? ' is-selected' : '') + '" data-rcm-umode="' + p[0] + '" style="min-height:32px;padding:0 10px;font-size:12px;">' + p[1] + '</button>';
-                  }).join('') +
-                '</div>' +
-                '<button type="button" class="mb-chip' + (d.includeConcept ? ' is-selected' : '') + '" id="rcm-concept-toggle" style="min-height:32px;padding:0 10px;font-size:12px;align-self:flex-start;">' +
+            '<div class="sb-lvl-rows">' + lvlRowsHTML + '</div>' +
+            (d.unit > 0
+              ? '<button type="button" class="mb-chip' + (d.includeConcept ? ' is-selected' : '') + '" id="rcm-concept-toggle" style="min-height:32px;padding:0 10px;font-size:12px;align-self:flex-start;margin-top:2px;">' +
                   (d.includeConcept ? '✓ ' : '') + '단원·차시 개념박스 포함' +
-                '</button>' +
-              '</div>'
-            : '') +
-          '<div class="sb-row-between" style="padding-top:2px;">' +
+                '</button>'
+              : '') +
+          '</div>' +
+          '<div class="sb-row-between" style="padding-top:4px;border-top:1px solid var(--border-subtle);">' +
             '<span class="sb-label">🔁 오답 복습 수</span>' +
             '<div class="mb-stepper">' +
               '<button type="button" class="mb-step-btn" data-rcm-step="wrong:-1">−</button>' +
@@ -190,7 +246,7 @@
               '<button type="button" class="mb-step-btn" data-rcm-step="wrong:+1">+</button>' +
             '</div>' +
           '</div>' +
-          '<div style="font-size:11.5px;color:var(--ink-500);line-height:1.4;">※ 가로/세로·열 수·PDF 옵션 등 개인 취향 설정은 프리셋을 눌러도 유지됩니다.</div>' +
+          '<div style="font-size:11.5px;color:var(--ink-500);line-height:1.4;">※ 가로/세로·열 수·PDF 옵션 등 개인 설정은 프리셋을 눌러도 유지됩니다.</div>' +
           '<div class="set-btn-row">' +
             '<button type="button" class="mb-btn-surface" id="rcm-cancel">취소</button>' +
             '<button type="button" class="mb-btn-primary" id="rcm-save">프리셋 저장</button>' +
@@ -235,7 +291,7 @@
                   '<span>저장된 프리셋 (' + recipes.length + '개)</span>' +
                   '<div style="display:flex;gap:5px;">' +
                     '<button type="button" class="mb-btn-soft mb-btn-sm" id="rcm-add">+ 추가</button>' +
-                    '<button type="button" class="mb-btn-surface mb-btn-sm" id="rcm-reset">초기화</button>' +
+                    '<button type="button" class="mb-btn-surface mb-btn-sm" id="rcm-reset">기본 3종</button>' +
                   '</div>' +
                 '</h3>' +
                 listHTML +
@@ -252,11 +308,11 @@
         startEdit('new', recipes);
       });
       document.getElementById('rcm-reset').addEventListener('click', function () {
-        if (!global.confirm || global.confirm('프리셋 목록을 기본값(5개)으로 되돌릴까요?')) {
+        if (!global.confirm || global.confirm('프리셋 목록을 기본값 3종(연산 · 연산+단원 · 단원)으로 되돌릴까요?')) {
           MathBank.state.resetRecipes();
           editingIdx = -1;
           draft = null;
-          if (UI.showToast) UI.showToast('프리셋을 기본값으로 초기화했습니다.');
+          if (UI.showToast) UI.showToast('프리셋을 기본 3종으로 초기화했습니다.');
           render();
         }
       });
@@ -297,27 +353,33 @@
             const k = p[0];
             const delta = Number(p[1]);
             if (k === 'calc') draft.calc = Math.max(0, Math.min(24, Number(draft.calc || 0) + delta));
-            if (k === 'unit') {
-              draft.unit = Math.max(0, Math.min(24, Number(draft.unit || 0) + delta));
-              draft.levelCounts = allocateStageCountsSafe(draft.unitMode || 'review', draft.unit);
-            }
             if (k === 'wrong') draft.wrong = Math.max(0, Math.min(12, Number(draft.wrong || 0) + delta));
             render();
           });
         });
-        root.querySelectorAll('[data-rcm-umode]').forEach(function (b) {
+        root.querySelectorAll('[data-rcm-lvl]').forEach(function (b) {
           b.addEventListener('click', function () {
-            const m = b.getAttribute('data-rcm-umode');
-            draft.unitMode = m;
-            draft.includeConcept = (m === 'concept');
-            draft.levelCounts = allocateStageCountsSafe(m, draft.unit);
-            const prof = (MathBank.curriculum && typeof MathBank.curriculum.getStageProfile === 'function')
-              ? MathBank.curriculum.getStageProfile(m)
-              : null;
-            if (prof) draft.miscRatio = prof.miscRatio;
+            const p = b.getAttribute('data-rcm-lvl').split(':');
+            const lv = Number(p[0]);
+            const delta = Number(p[1]);
+            const lc = normalizeLevelCounts(draft.levelCounts);
+            const curTot = sumLevels(lc);
+            if (delta > 0 && curTot >= 24) return;
+            lc[lv] = Math.max(0, Math.min(20, lc[lv] + delta));
+            draft.levelCounts = lc;
+            draft.unit = sumLevels(lc);
+            draft.unitMode = inferUnitModeFromLevels(lc);
             render();
           });
         });
+        const lvlClearBtn = document.getElementById('rcm-lvl-clear');
+        if (lvlClearBtn) {
+          lvlClearBtn.addEventListener('click', function () {
+            draft.levelCounts = { 1: 0, 2: 0, 3: 0, 4: 0 };
+            draft.unit = 0;
+            render();
+          });
+        }
         const conceptBtn = document.getElementById('rcm-concept-toggle');
         if (conceptBtn) {
           conceptBtn.addEventListener('click', function () {
@@ -333,7 +395,9 @@
         document.getElementById('rcm-save').addEventListener('click', function () {
           const nameVal = (document.getElementById('rcm-name').value || '').trim();
           draft.name = nameVal || '맞춤 프리셋';
-          draft.levelCounts = allocateStageCountsSafe(draft.unitMode || 'review', draft.unit);
+          draft.levelCounts = normalizeLevelCounts(draft.levelCounts);
+          draft.unit = sumLevels(draft.levelCounts);
+          draft.unitMode = inferUnitModeFromLevels(draft.levelCounts);
           draft.desc = buildRecipeDesc(draft);
           const next = recipes.slice();
           if (editingIdx === 'new') next.push(draft);
@@ -557,7 +621,7 @@
         tabBodyHTML =
           '<section class="set-section">' +
             '<h3 class="set-section-title">🎯 학습 프리셋 (' + recipes.length + '개)</h3>' +
-            '<div style="font-size:12.5px;color:var(--ink-500);line-height:1.45;">출제 탭 상단의 빠른 학습 프리셋을 추가·수정하거나 초기화할 수 있습니다.</div>' +
+            '<div style="font-size:12.5px;color:var(--ink-500);line-height:1.45;">출제 탭 상단의 빠른 학습 프리셋(연산 · 연산+단원 · 단원 등)을 추가·수정하거나 초기화할 수 있습니다.</div>' +
             '<button type="button" class="mb-btn-soft mb-btn-block" id="set-open-recipes">🎯 학습 프리셋 편집 열기</button>' +
           '</section>' +
           '<section class="set-section">' +
