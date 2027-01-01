@@ -117,7 +117,15 @@
     const sight = isSightWord(wordObj);
     const blankSet = new Set();
 
-    if (sight) {
+    const explicitCore = wordObj && wordObj.corePhoneme
+      ? String(wordObj.corePhoneme).toLowerCase().replace(/[^a-z]/g, '')
+      : '';
+    const alphaWord = alphaChars.join('').toLowerCase();
+
+    if (explicitCore && alphaWord.indexOf(explicitCore) >= 0) {
+      const pos = alphaWord.indexOf(explicitCore);
+      for (let k = pos; k < pos + explicitCore.length; k++) blankSet.add(k);
+    } else if (sight) {
       if (alphaLen <= 3) {
         for (let k = 0; k < alphaLen; k++) blankSet.add(k);
       } else if (alphaLen <= 5) {
@@ -305,7 +313,6 @@
     } catch (_) {}
   }
 
-
   const PHONICS_SAY_MAP = {
     sh: 'shhh', ch: 'chuh', th: 'thhh', wh: 'wuh', ph: 'fff', ck: 'kuh',
     ng: 'nggg', nk: 'nk', qu: 'kwuh', ee: 'eee', ea: 'eee', oo: 'ooo',
@@ -313,7 +320,10 @@
     aw: 'aw', au: 'aw', ew: 'oo', ue: 'oo', ar: 'arrr', er: 'errr',
     ir: 'errr', or: 'orrr', ur: 'errr', ear: 'ear', air: 'air', igh: 'eye',
     tion: 'shun', sion: 'zhun', tch: 'chuh', dge: 'juh',
-    a: 'ah', e: 'eh', i: 'ih', o: 'aw', u: 'uh'
+    a: 'ah', e: 'eh', i: 'ih', o: 'aw', u: 'uh',
+    b: 'buh', c: 'kuh', d: 'duh', f: 'fff', g: 'guh', h: 'huh', j: 'juh',
+    k: 'kuh', l: 'lll', m: 'mmm', n: 'nnn', p: 'puh', q: 'kwuh', r: 'rrr',
+    s: 'sss', t: 'tuh', v: 'vvv', w: 'wuh', x: 'ks', y: 'yuh', z: 'zzz'
   };
 
   function getPhonicsSpokenText(chunk, wordObj) {
@@ -324,29 +334,12 @@
     return low;
   }
 
-  function speakPhonicsAndWord(chunk, wordObj) {
+  function speakPhonicsAndWord(chunk, wordObj, opts) {
+    if (EngApp.audioSeq && EngApp.audioSeq.playPhonicsTwiceAndWord) {
+      return EngApp.audioSeq.playPhonicsTwiceAndWord(chunk, wordObj, opts);
+    }
     if (!('speechSynthesis' in global) || !wordObj) return;
-    const wClean = cleanWord(wordObj.word);
-    if (isSightWord(wordObj) || String(chunk || '').toLowerCase() === wClean.toLowerCase()) {
-      EngApp.state.speakEn(wClean);
-      return;
-    }
-    try {
-      const rate = Number((EngApp.state.getState().sheetConfig || {}).ttsRate) || 0.85;
-      global.speechSynthesis.cancel();
-      const u1 = new SpeechSynthesisUtterance(getPhonicsSpokenText(chunk, wordObj));
-      u1.lang = 'en-US';
-      u1.rate = Math.max(0.65, rate - 0.1);
-      const u2 = new SpeechSynthesisUtterance(wClean);
-      u2.lang = 'en-US';
-      u2.rate = rate;
-      u1.onend = function () {
-        setTimeout(function () { try { global.speechSynthesis.speak(u2); } catch (_) {} }, 180);
-      };
-      global.speechSynthesis.speak(u1);
-    } catch (_) {
-      EngApp.state.speakEn(wClean);
-    }
+    EngApp.state.speakEn(cleanWord(wordObj.word));
   }
 
   function extractCorePhonicsTarget(wordObj) {

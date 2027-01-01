@@ -1,26 +1,25 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-stage-match-pick.js
  * ② Listen & Match (영단어 ↔ 한글 뜻 선 잇기)
- * ③ Pick the Spelling (스티커·뜻·발음 + 정밀 혼동 철자 고르기)
+ * ③ Pick the Spelling (고정 슬롯 카드 + 정밀 혼동 철자 고르기)
  * ========================================================= */
 (function (global) {
   'use strict';
   const EngApp = (global.EngApp = global.EngApp || {});
 
   function closeModal() {
+    if (EngApp.audioSeq) EngApp.audioSeq.cancel();
     const root = document.getElementById('eng-modal-root');
     if (root) root.innerHTML = '';
   }
 
-  function buildStickerHtml(wordObj) {
-    const url = EngApp.data && EngApp.data.getStickerUrl ? EngApp.data.getStickerUrl(wordObj) : '';
-    if (!url) return '';
-    const esc = EngApp.state.esc;
-    return (
-      '<div class="st-sticker-mini">' +
-        '<img src="' + esc(url) + '" alt="' + esc(wordObj.word) + '" onerror="this.parentElement.style.display=\'none\'" />' +
-      '</div>'
-    );
+  function updatePickAudio(label, isSpeaking) {
+    const pill = document.getElementById('wf-audio-pill');
+    const txt = document.getElementById('wf-audio-text');
+    const vis = document.getElementById('pk-vis-btn');
+    if (pill) pill.classList.toggle('is-speaking', !!isSpeaking);
+    if (txt && label) txt.textContent = label;
+    if (vis) vis.classList.toggle('is-playing', !!isSpeaking);
   }
 
   /* ---------- ② Listen & Match (탭-탭 선 잇기) ---------- */
@@ -30,7 +29,6 @@
     const esc = EngApp.state.esc;
     const gen = EngApp.gen;
 
-    // 3단어씩 보드 분할 (자율학습 다수 단어 대응)
     const rounds = [];
     for (let i = 0; i < words.length; i += 3) rounds.push(words.slice(i, i + 3));
 
@@ -42,6 +40,7 @@
     function cleanup() {
       clearTimeout(nextTimer);
       nextTimer = null;
+      if (EngApp.audioSeq) EngApp.audioSeq.cancel();
       if (resizeHandler) {
         global.removeEventListener('resize', resizeHandler);
         resizeHandler = null;
@@ -63,7 +62,7 @@
 
       let selLeft = null;
       let selRight = null;
-      const matchedPairs = []; // [{ leftKey, rightKey }]
+      const matchedPairs = [];
       const missedKeys = {};
       const pct = Math.round(((rIdx + 1) / rounds.length) * 100);
 
@@ -76,28 +75,28 @@
 
       root.innerHTML =
         '<div class="eng-backdrop">' +
-          '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
-            '<div class="eng-modal-head">' +
-              '<h2 class="eng-modal-title">' + esc(title) + (rounds.length > 1 ? ' (' + (rIdx + 1) + '/' + rounds.length + ')' : '') + '</h2>' +
-              '<button type="button" class="eng-modal-close" id="st-close">✕</button>' +
-            '</div>' +
-            '<div class="eng-modal-body">' +
-              '<div class="st-prog-track"><div class="st-prog-fill" style="width:' + pct + '%"></div></div>' +
-              '<div class="pl-desc">영단어를 눌러 소리를 듣고, 알맞은 한글 뜻과 이어 주세요!</div>' +
-              '<div class="mt-board" id="mt-board">' +
-                '<svg class="mt-svg" id="mt-svg"></svg>' +
-                '<div class="mt-col">' + leftHtml + '</div>' +
-                '<div></div>' +
-                '<div class="mt-col">' + rightHtml + '</div>' +
-              '</div>' +
-              '<div class="st-fb-line" id="mt-fb">왼쪽 영단어와 오른쪽 한글 뜻을 차례로 눌러 보세요</div>' +
-            '</div>' +
-            '<div class="eng-modal-foot">' +
-              '<button type="button" class="eng-btn eng-btn-blue" id="mt-next-btn" style="width:100%;" disabled>' +
-                (rIdx + 1 < rounds.length ? '다음 묶음 ▶' : '선 잇기 완료 ▶') +
-              '</button>' +
-            '</div>' +
-          '</div>' +
+        '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+        '<div class="eng-modal-head">' +
+        '<h2 class="eng-modal-title">' + esc(title) + (rounds.length > 1 ? ' (' + (rIdx + 1) + '/' + rounds.length + ')' : '') + '</h2>' +
+        '<button type="button" class="eng-modal-close" id="st-close">✕</button>' +
+        '</div>' +
+        '<div class="eng-modal-body">' +
+        '<div class="st-prog-track"><div class="st-prog-fill" style="width:' + pct + '%"></div></div>' +
+        '<div class="pl-desc">영단어를 눌러 소리를 듣고, 알맞은 한글 뜻과 이어 주세요!</div>' +
+        '<div class="mt-board" id="mt-board">' +
+        '<svg class="mt-svg" id="mt-svg"></svg>' +
+        '<div class="mt-col">' + leftHtml + '</div>' +
+        '<div></div>' +
+        '<div class="mt-col">' + rightHtml + '</div>' +
+        '</div>' +
+        '<div class="st-fb-line" id="mt-fb">왼쪽 영단어와 오른쪽 한글 뜻을 차례로 눌러 보세요</div>' +
+        '</div>' +
+        '<div class="eng-modal-foot">' +
+        '<button type="button" class="eng-btn eng-btn-blue" id="mt-next-btn" style="width:100%;" disabled>' +
+        (rIdx + 1 < rounds.length ? '다음 묶음 ▶' : '선 잇기 완료 ▶') +
+        '</button>' +
+        '</div>' +
+        '</div>' +
         '</div>';
 
       const board = document.getElementById('mt-board');
@@ -141,12 +140,8 @@
 
       function advanceRound() {
         cleanup();
-        if (rIdx + 1 < rounds.length) {
-          rIdx += 1;
-          paintRound();
-        } else {
-          onFinish(allResults);
-        }
+        if (rIdx + 1 < rounds.length) { rIdx += 1; paintRound(); }
+        else onFinish(allResults);
       }
 
       function tryPair() {
@@ -217,22 +212,21 @@
         });
       });
 
-      document.getElementById('st-close').addEventListener('click', function () {
-        cleanup();
-        closeModal();
-      });
+      document.getElementById('st-close').addEventListener('click', function () { cleanup(); closeModal(); });
       nextBtn.addEventListener('click', advanceRound);
     }
 
     paintRound();
   }
 
-  /* ---------- ③ Pick the Spelling (정밀 혼동 철자 고르기) ---------- */
+  /* ---------- ③ Pick the Spelling (고정 슬롯 카드 + 정밀 혼동 철자 고르기) ---------- */
   function runPickSession(title, words, onFinish) {
     const root = document.getElementById('eng-modal-root');
     if (!root || !words || !words.length) return;
     const esc = EngApp.state.esc;
     const gen = EngApp.gen;
+    const seq = EngApp.audioSeq;
+    const card = EngApp.fixedCard;
 
     let idx = 0;
     const results = [];
@@ -240,6 +234,7 @@
 
     function paint() {
       clearTimeout(autoTimer);
+      if (seq) seq.cancel();
       const w = words[idx];
       const clean = gen.cleanWord(w.word);
       const wrong = gen.makeSpellingConfuser(w.word);
@@ -249,57 +244,76 @@
       ]);
       const pct = Math.round(((idx + 1) / words.length) * 100);
       const fz = Math.max(clean.length, wrong.length) >= 9 ? '18px' : '24px';
+      const defaultMeta = '뜻과 발음에 알맞은 철자를 고르세요';
+
+      const fixedHtml = card
+        ? card.render({
+            wordObj: w,
+            visualId: 'pk-vis-btn',
+            visualMode: 'image',
+            visualClickable: true,
+            wordSlotId: 'pk-word-slot',
+            wordHtml: null,
+            showMeaning: true,
+            audioLabel: defaultMeta
+          })
+        : '<div class="pk-card"><div class="pk-ko">' + esc(w.meaning) + '</div></div>';
 
       root.innerHTML =
         '<div class="eng-backdrop">' +
-          '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
-            '<div class="eng-modal-head">' +
-              '<h2 class="eng-modal-title">' + esc(title) + ' (' + (idx + 1) + '/' + words.length + ')</h2>' +
-              '<button type="button" class="eng-modal-close" id="st-close">✕</button>' +
-            '</div>' +
-            '<div class="eng-modal-body">' +
-              '<div class="st-prog-track"><div class="st-prog-fill" style="width:' + pct + '%"></div></div>' +
-              '<div class="pk-card">' +
-                buildStickerHtml(w) +
-                '<div style="font-size:12.5px;font-weight:800;color:#645B50;margin-bottom:4px;">뜻과 발음에 알맞은 철자를 고르세요</div>' +
-                '<div class="pk-ko">' + esc(w.meaning) + '</div>' +
-                '<div class="pk-opt-row">' +
-                  opts.map(function (o, oi) {
-                    return '<button type="button" class="pk-opt-btn" style="font-size:' + fz + ';" data-pk="' + oi + '">' + esc(o.label) + '</button>';
-                  }).join('') +
-                '</div>' +
-              '</div>' +
-              '<div class="st-fb-line" id="pk-fb"></div>' +
-            '</div>' +
-            '<div class="eng-modal-foot">' +
-              '<button type="button" class="eng-btn eng-btn-soft" id="pk-spk">발음 듣기</button>' +
-              '<button type="button" class="eng-btn eng-btn-blue" id="pk-next" style="flex:1;" disabled>다음 ▶</button>' +
-            '</div>' +
-          '</div>' +
+        '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+        '<div class="eng-modal-head">' +
+        '<h2 class="eng-modal-title">' + esc(title) + ' (' + (idx + 1) + '/' + words.length + ')</h2>' +
+        '<button type="button" class="eng-modal-close" id="st-close">✕</button>' +
+        '</div>' +
+        '<div class="eng-modal-body" style="text-align:center;">' +
+        '<div class="st-prog-track"><div class="st-prog-fill" style="width:' + pct + '%"></div></div>' +
+        fixedHtml +
+        '<div class="pk-opt-row">' +
+        opts.map(function (o, oi) {
+          return '<button type="button" class="pk-opt-btn" style="font-size:' + fz + ';" data-pk="' + oi + '">' + esc(o.label) + '</button>';
+        }).join('') +
+        '</div>' +
+        '<div class="st-fb-line" id="pk-fb"></div>' +
+        '</div>' +
+        '<div class="eng-modal-foot">' +
+        '<button type="button" class="eng-btn eng-btn-soft" id="pk-spk">발음 듣기</button>' +
+        '<button type="button" class="eng-btn eng-btn-blue" id="pk-next" style="flex:1;" disabled>다음 ▶</button>' +
+        '</div>' +
+        '</div>' +
         '</div>';
 
       let solved = false;
       let hadWrong = false;
       const fb = document.getElementById('pk-fb');
       const nextBtn = document.getElementById('pk-next');
+      const wordSlot = document.getElementById('pk-word-slot');
+      const visBtn = document.getElementById('pk-vis-btn');
+
+      function speakCurrent() {
+        if (seq) {
+          seq.playWordOnce(w, {
+            onCue: function (c) { updatePickAudio(c.label, true); },
+            onDone: function () { updatePickAudio(solved ? '정답 · ' + clean : defaultMeta, false); }
+          });
+        } else {
+          EngApp.state.speakEn(w.word);
+        }
+      }
 
       function goNext() {
         clearTimeout(autoTimer);
-        if (idx + 1 < words.length) {
-          idx += 1;
-          paint();
-        } else {
-          onFinish(results);
-        }
+        if (seq) seq.cancel();
+        if (idx + 1 < words.length) { idx += 1; paint(); }
+        else onFinish(results);
       }
 
       document.getElementById('st-close').addEventListener('click', function () {
         clearTimeout(autoTimer);
         closeModal();
       });
-      document.getElementById('pk-spk').addEventListener('click', function () {
-        EngApp.state.speakEn(w.word);
-      });
+      document.getElementById('pk-spk').addEventListener('click', speakCurrent);
+      if (visBtn) visBtn.addEventListener('click', speakCurrent);
       nextBtn.addEventListener('click', goNext);
 
       root.querySelectorAll('[data-pk]').forEach(function (btn) {
@@ -310,14 +324,17 @@
             solved = true;
             btn.classList.add('is-ok');
             gen.playSfx('ok');
-            EngApp.state.speakEn(w.word);
+            if (wordSlot) {
+              wordSlot.innerHTML = '<div class="wf-word-text' + (clean.length >= 8 ? ' is-sm' : '') + '">' + esc(clean) + '</div>';
+            }
             fb.className = 'st-fb-line is-ok';
             fb.textContent = '정답! "' + clean + '" 철자를 정확히 찾았어요!';
             results.push({ word: w.word, meaning: w.meaning, ok: !hadWrong });
             if (hadWrong) EngApp.state.addWrongWord(w.word);
             else EngApp.state.removeWrongWord(w.word);
             nextBtn.disabled = false;
-            autoTimer = setTimeout(goNext, 900);
+            speakCurrent();
+            autoTimer = setTimeout(goNext, 950);
           } else {
             hadWrong = true;
             btn.classList.add('is-bad');
@@ -329,7 +346,7 @@
         });
       });
 
-      EngApp.state.speakEn(w.word);
+      speakCurrent();
     }
 
     paint();
