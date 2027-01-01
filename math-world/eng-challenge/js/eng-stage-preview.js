@@ -8,6 +8,7 @@
   const EngApp = (global.EngApp = global.EngApp || {});
 
   function closeModal() {
+    if (EngApp.audioSeq) EngApp.audioSeq.cancel();
     const root = document.getElementById('eng-modal-root');
     if (root) root.innerHTML = '';
   }
@@ -25,30 +26,30 @@
       const fav = EngApp.state.isFav(r.word);
       return (
         '<div class="res-word-item ' + (r.ok ? 'is-ok' : 'is-bad') + '">' +
-          '<div>' +
-            '<strong style="font-family:Fredoka,sans-serif;font-size:18px;">' + esc(r.word) + '</strong>' +
-            '<span style="margin-left:8px;font-size:13px;font-weight:700;color:#645B50;">' + esc(r.meaning) + '</span>' +
-          '</div>' +
-          '<button type="button" class="bk-icon-btn' + (fav ? ' is-fav' : '') + '" data-res-fav="' + esc(r.word) + '" aria-label="즐겨찾기">★</button>' +
+        '<div>' +
+        '<strong style="font-family:Fredoka,sans-serif;font-size:18px;">' + esc(r.word) + '</strong>' +
+        '<span style="margin-left:8px;font-size:13px;font-weight:700;color:#645B50;">' + esc(r.meaning) + '</span>' +
+        '</div>' +
+        '<button type="button" class="bk-icon-btn' + (fav ? ' is-fav' : '') + '" data-res-fav="' + esc(r.word) + '" aria-label="즐겨찾기">★</button>' +
         '</div>'
       );
     }).join('');
 
     root.innerHTML =
       '<div class="eng-backdrop">' +
-        '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="학습 완료">' +
-          '<div class="eng-modal-head"><h2 class="eng-modal-title">' + esc(title) + '</h2></div>' +
-          '<div class="eng-modal-body">' +
-            '<div style="text-align:center;margin-bottom:10px;">' +
-              '<div style="font-size:22px;font-weight:900;color:#1F8730;">Study Complete!</div>' +
-              '<div style="font-size:13px;font-weight:700;color:#645B50;margin-top:4px;">' + esc(sub) + '</div>' +
-            '</div>' +
-            '<div class="res-word-list">' + rows + '</div>' +
-          '</div>' +
-          '<div class="eng-modal-foot">' +
-            '<button type="button" class="eng-btn eng-btn-blue" id="res-done-btn" style="width:100%;">확인</button>' +
-          '</div>' +
-        '</div>' +
+      '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="학습 완료">' +
+      '<div class="eng-modal-head"><h2 class="eng-modal-title">' + esc(title) + '</h2></div>' +
+      '<div class="eng-modal-body">' +
+      '<div style="text-align:center;margin-bottom:10px;">' +
+      '<div style="font-size:22px;font-weight:900;color:#1F8730;">Study Complete!</div>' +
+      '<div style="font-size:13px;font-weight:700;color:#645B50;margin-top:4px;">' + esc(sub) + '</div>' +
+      '</div>' +
+      '<div class="res-word-list">' + rows + '</div>' +
+      '</div>' +
+      '<div class="eng-modal-foot">' +
+      '<button type="button" class="eng-btn eng-btn-blue" id="res-done-btn" style="width:100%;">확인</button>' +
+      '</div>' +
+      '</div>' +
       '</div>';
 
     root.querySelectorAll('[data-res-fav]').forEach(function (btn) {
@@ -64,7 +65,7 @@
     });
   }
 
-  /* ---------- 보상 상자 모달 (3단어 후 중간상자 / 종합테스트 후 최종상자) ---------- */
+  /* ---------- 보상 상자 모달 ---------- */
   function openChestModal(packNo, chestKey) {
     const root = document.getElementById('eng-modal-root');
     const chestDef = EngApp.data.CHEST_DEFS.find(function (c) { return c.key === chestKey; });
@@ -73,23 +74,23 @@
 
     root.innerHTML =
       '<div class="eng-backdrop">' +
-        '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="보상 상자">' +
-          '<div class="eng-modal-head">' +
-            '<h2 class="eng-modal-title">PACK ' + packNo + ' · 보상 상자</h2>' +
-            '<button type="button" class="eng-modal-close" id="ch-close" aria-label="닫기">✕</button>' +
-          '</div>' +
-          '<div class="eng-modal-body" style="text-align:center;padding:24px 16px;">' +
-            '<div style="width:76px;height:76px;margin:0 auto 12px;border-radius:22px;background:linear-gradient(180deg,#FDE047,#F59E0B);border:3px solid #B45309;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:#78350F;">+C</div>' +
-            '<div style="font-size:20px;font-weight:900;color:#2B2620;">' + esc(chestDef.title) + '</div>' +
-            '<div style="font-size:14px;font-weight:800;color:#C27803;margin-top:6px;">코인 +' + chestDef.reward + 'C 획득!</div>' +
-            '<div style="font-size:12.5px;font-weight:700;color:#645B50;margin-top:6px;">' +
-              (chestKey === 'mid' ? '이제 3단어 종합 테스트로 마무리해 볼까요?' : '축하해요! 다음 테마 PACK이 열렸어요!') +
-            '</div>' +
-          '</div>' +
-          '<div class="eng-modal-foot">' +
-            '<button type="button" class="eng-btn eng-btn-amber" id="ch-claim-btn" style="width:100%;">보상 받기 (+' + chestDef.reward + 'C)</button>' +
-          '</div>' +
-        '</div>' +
+      '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="보상 상자">' +
+      '<div class="eng-modal-head">' +
+      '<h2 class="eng-modal-title">PACK ' + packNo + ' · 보상 상자</h2>' +
+      '<button type="button" class="eng-modal-close" id="ch-close" aria-label="닫기">✕</button>' +
+      '</div>' +
+      '<div class="eng-modal-body" style="text-align:center;padding:24px 16px;">' +
+      '<div style="width:76px;height:76px;margin:0 auto 12px;border-radius:22px;background:linear-gradient(180deg,#FDE047,#F59E0B);border:3px solid #B45309;display:flex;align-items:center;justify-content:center;font-size:32px;font-weight:900;color:#78350F;">+C</div>' +
+      '<div style="font-size:20px;font-weight:900;color:#2B2620;">' + esc(chestDef.title) + '</div>' +
+      '<div style="font-size:14px;font-weight:800;color:#C27803;margin-top:6px;">코인 +' + chestDef.reward + 'C 획득!</div>' +
+      '<div style="font-size:12.5px;font-weight:700;color:#645B50;margin-top:6px;">' +
+      (chestKey === 'mid' ? '이제 3단어 종합 테스트로 마무리해 볼까요?' : '축하해요! 다음 테마 PACK이 열렸어요!') +
+      '</div>' +
+      '</div>' +
+      '<div class="eng-modal-foot">' +
+      '<button type="button" class="eng-btn eng-btn-amber" id="ch-claim-btn" style="width:100%;">보상 받기 (+' + chestDef.reward + 'C)</button>' +
+      '</div>' +
+      '</div>' +
       '</div>';
 
     document.getElementById('ch-close').addEventListener('click', closeModal);
@@ -113,27 +114,27 @@
       const w = words[idx];
       root.innerHTML =
         '<div class="eng-backdrop">' +
-          '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
-            '<div class="eng-modal-head">' +
-              '<h2 class="eng-modal-title">' + esc(title) + ' (' + (idx + 1) + '/' + words.length + ')</h2>' +
-              '<button type="button" class="eng-modal-close" id="st-close">✕</button>' +
-            '</div>' +
-            '<div class="eng-modal-body" style="text-align:center;">' +
-              '<div style="background:#FFFFFF;border:2px solid #E8DFC8;border-radius:20px;padding:24px 16px;">' +
-                '<div style="font-family:Fredoka,sans-serif;font-size:38px;font-weight:700;color:#2B2620;">' + esc(w.word) + '</div>' +
-                '<div style="font-size:19px;font-weight:900;color:#0F62C6;margin-top:8px;min-height:28px;">' + (showMean ? esc(w.meaning) : '•••') + '</div>' +
-                '<div style="font-size:13px;font-weight:700;color:#645B50;margin-top:12px;">' + esc(w.sentKo) + '</div>' +
-              '</div>' +
-              '<div style="margin-top:12px;display:flex;justify-content:center;gap:8px;">' +
-                '<button type="button" class="eng-btn eng-btn-soft" id="fl-toggle-btn">' + (showMean ? '뜻 가리기' : '뜻 보기') + '</button>' +
-                '<button type="button" class="eng-btn eng-btn-blue" id="fl-spk-btn">발음 듣기</button>' +
-              '</div>' +
-            '</div>' +
-            '<div class="eng-modal-foot">' +
-              '<button type="button" class="eng-btn eng-btn-cream" id="fl-prev" style="flex:1;"' + (idx === 0 ? ' disabled' : '') + '>◀ 이전</button>' +
-              '<button type="button" class="eng-btn eng-btn-green" id="fl-next" style="flex:1;">' + (idx + 1 < words.length ? '다음 ▶' : '완료') + '</button>' +
-            '</div>' +
-          '</div>' +
+        '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+        '<div class="eng-modal-head">' +
+        '<h2 class="eng-modal-title">' + esc(title) + ' (' + (idx + 1) + '/' + words.length + ')</h2>' +
+        '<button type="button" class="eng-modal-close" id="st-close">✕</button>' +
+        '</div>' +
+        '<div class="eng-modal-body" style="text-align:center;">' +
+        '<div style="background:#FFFFFF;border:2px solid #E8DFC8;border-radius:20px;padding:24px 16px;">' +
+        '<div style="font-family:Fredoka,sans-serif;font-size:38px;font-weight:700;color:#2B2620;">' + esc(w.word) + '</div>' +
+        '<div style="font-size:19px;font-weight:900;color:#0F62C6;margin-top:8px;min-height:28px;">' + (showMean ? esc(w.meaning) : '•••') + '</div>' +
+        '<div style="font-size:13px;font-weight:700;color:#645B50;margin-top:12px;">' + esc(w.sentKo) + '</div>' +
+        '</div>' +
+        '<div style="margin-top:12px;display:flex;justify-content:center;gap:8px;">' +
+        '<button type="button" class="eng-btn eng-btn-soft" id="fl-toggle-btn">' + (showMean ? '뜻 가리기' : '뜻 보기') + '</button>' +
+        '<button type="button" class="eng-btn eng-btn-blue" id="fl-spk-btn">발음 듣기</button>' +
+        '</div>' +
+        '</div>' +
+        '<div class="eng-modal-foot">' +
+        '<button type="button" class="eng-btn eng-btn-cream" id="fl-prev" style="flex:1;"' + (idx === 0 ? ' disabled' : '') + '>◀ 이전</button>' +
+        '<button type="button" class="eng-btn eng-btn-green" id="fl-next" style="flex:1;">' + (idx + 1 < words.length ? '다음 ▶' : '완료') + '</button>' +
+        '</div>' +
+        '</div>' +
         '</div>';
 
       document.getElementById('st-close').addEventListener('click', closeModal);
@@ -168,7 +169,7 @@
 
     if (stDef.key === 'word_focus' && EngApp.stageWordFocus) {
       const targetWord = pack.words[stDef.wordIdx] || pack.words[0];
-      const title = 'PACK ' + pack.packNo + ' · ' + targetWord.word;
+      const title = 'PACK ' + pack.packNo;
       EngApp.stageWordFocus.runWordFocusSession(title, targetWord, doneCb);
     } else if (stDef.key === 'pack_test' && EngApp.stagePackTest) {
       EngApp.stagePackTest.runPackTestSession(pack.packNo, pack.words, doneCb);

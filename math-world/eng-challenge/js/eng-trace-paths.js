@@ -1,14 +1,12 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-trace-paths.js
- * 4선지 기준(yTop=18, yMid=44, yBase=72, yBot=90) 알파벳 획순 경로 & 샘플러
- * - 한 글자씩 모드 & 전체 단어 모드 공용 (폰트-경로 어긋남 0%)
+ * 알파벳 획순 경로 & 샘플러
+ * - 기본 4선지 배치 + fillBox 모드(4선지 여백 제거, 패드 76% 중앙 자동 확대)
  * ========================================================= */
 (function (global) {
   'use strict';
   const EngApp = (global.EngApp = global.EngApp || {});
 
-  // 각 글자 좌표계: x in [0..100], y in [0..100] (yTop=18, yMid=44, yBase=72, yBot=90)
-  // w: 전체 단어 배치 시 상대 폭 비율 (기본 0.72)
   const GLYPHS = {
     a: { w: 0.74, strokes: [
       'M 70 50 C 64 43 44 43 35 51 C 27 59 29 70 43 72 C 55 73 66 68 70 60',
@@ -125,7 +123,7 @@
   }
 
   function samplePath(dStr, steps) {
-    const count = steps || 36;
+    const count = steps || 44;
     const key = dStr + '|' + count;
     if (sampleCache.has(key)) return sampleCache.get(key);
     const pts = [];
@@ -145,41 +143,31 @@
     return pts;
   }
 
-  // 글자 1개 또는 단어 전체를 캔버스 픽셀 좌표의 획 배열로 변환
-  // 반환: [{ charIdx, strokeIdx, isDot, pts: [{x, y}, ...] }, ...]
-  function layoutWordStrokes(wordStr, cssW, cssH) {
+  function layoutWordStrokes(wordStr, cssW, cssH, opts) {
+    const o = opts || {};
     const chars = String(wordStr || '').split('').filter(function (c) { return /[a-zA-Z]/.test(c); });
     if (!chars.length) chars.push('a');
 
-    const padX = 18;
+    const padX = o.fillBox ? 28 : 18;
     const usableW = Math.max(120, cssW - padX * 2);
-    const cellH = cssH;
     const gapUnit = 0.08;
     let totalUnits = 0;
     const glyphs = chars.map(function (ch) { return getGlyph(ch); });
-    glyphs.forEach(function (g, i) {
-      totalUnits += g.w + (i > 0 ? gapUnit : 0);
-    });
+    glyphs.forEach(function (g, i) { totalUnits += g.w + (i > 0 ? gapUnit : 0); });
 
-    // 한 글자일 때는 캔버스 높이 비율로 크게, 여러 글자일 때는 가로 폭에 맞춤
-    const maxScaleByH = cellH;
-    const maxScaleByW = usableW / Math.max(0.5, totalUnits);
-    const scale = Math.min(maxScaleByH, maxScaleByW);
-
-    const drawW = totalUnits * scale;
+    const baseScale = Math.min(cssH, usableW / Math.max(0.5, totalUnits));
+    const drawW = totalUnits * baseScale;
     let curX = (cssW - drawW) * 0.5;
-    // 세로는 4선지(18, 44, 72, 90)에 그대로 고정(scaleY = cssH)
     const strokesOut = [];
 
     chars.forEach(function (ch, cIdx) {
       const g = glyphs[cIdx];
-      const boxW = g.w * scale;
-      // 각 글자의 0..100 X범위를 boxW 중심에 매핑
-      const cellX0 = curX + (boxW - scale) * 0.5;
+      const boxW = g.w * baseScale;
+      const cellX0 = curX + (boxW - baseScale) * 0.5;
       g.strokes.forEach(function (dStr, sIdx) {
-        const normPts = samplePath(dStr, 32);
+        const normPts = samplePath(dStr, 44);
         const pxPts = normPts.map(function (np) {
-          return { x: cellX0 + np[0] * scale, y: np[1] * cssH };
+          return { x: cellX0 + np[0] * baseScale, y: np[1] * cssH };
         });
         const first = pxPts[0];
         const last = pxPts[pxPts.length - 1];
@@ -192,13 +180,44 @@
           pts: pxPts
         });
       });
-      curX += boxW + gapUnit * scale;
+      curX += boxW + gapUnit * baseScale;
     });
 
-    return { chars: chars, scale: scale, strokes: strokesOut };
+    if (o.fillBox && strokesOut.length) {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      strokesOut.forEach(function (st) {
+        st.pts.forEach(function (pt) {
+          if (pt.x < minX) minX = pt.x;
+          if (pt.x > maxX) maxX = pt.x;
+          if (pt.y < minY) minY = pt.y;
+          if (pt.y > maxY) maxY = pt.y;
+        });
+      });
+      const bw = Math.max(12, maxX - minX);
+      const bh = Math.max(12, maxY - minY);
+      const targetW = cssW * 0.72;
+      const targetH = cssH * 0.74;
+      const factor = Math.min(targetW / bw, targetH / bh);
+      const cxOld = (minX + maxX) * 0.5;
+      const cyOld = (minY + maxY) * 0.5;
+      const cxNew = cssW * 0.5;
+      const cyNew = cssH * 0.52;
+      strokesOut.forEach(function (st) {
+        st.pts = st.pts.map(function (pt) {
+          return {
+            x: cxNew + (pt.x - cxOld) * factor,
+            y: cyNew + (pt.y - cyOld) * factor
+          };
+        });
+        const f = st.pts[0], l = st.pts[st.pts.length - 1];
+        st.isDot = Math.hypot(l.x - f.x, l.y - f.y) < 14;
+      });
+      return { chars: chars, scale: baseScale * factor, strokes: strokesOut };
+    }
+
+    return { chars: chars, scale: baseScale, strokes: strokesOut };
   }
 
-  // 부드러운 칭찬 효과음 (WebAudio)
   let sfxCtx = null;
   function playChime(kind) {
     try {

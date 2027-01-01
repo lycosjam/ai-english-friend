@@ -1,25 +1,11 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-audio-seq.js
  * 단계별 오디오 재생 시퀀스 훅 (추후 커스텀 TTS 드라이버 연동부 분리)
- * + 전 단계 공용 3행 고정 슬롯 카드 렌더러 (파형 SVG · 카드 전체 터치)
+ * + 전 단계 공용 3행 고정 슬롯 카드 렌더러 (포켓몬 던전 9바 파동 · 카드 전체 터치)
  * ========================================================= */
 (function (global) {
   'use strict';
   const EngApp = (global.EngApp = global.EngApp || {});
-
-  const PHONICS_KO_HINT = {
-    b: '브', c: '크', d: '드', f: '프', g: '그', h: '흐', j: '즈',
-    k: '크', l: '을', m: '음', n: '은', p: '프', q: '크', r: '르',
-    s: '스', t: '트', v: '브', w: '우', x: '크스', y: '이', z: '즈',
-    a: '애', e: '에', i: '이', o: '오', u: '어',
-    sh: '쉬', ch: '취', th: '쓰', wh: '우', ph: '프', ck: '크',
-    ng: '응', nk: '응크', qu: '쿠', ee: '이:', ea: '이:', oo: '우:',
-    oa: '오우', ai: '에이', ay: '에이', ow: '아우', ou: '아우',
-    oi: '오이', oy: '오이', aw: '오', au: '오', ew: '유', ue: '우',
-    ar: '아르', er: '어르', ir: '어르', or: '오르', ur: '어르',
-    ear: '이어', air: '에어', igh: '아이', tion: '션', sion: '전',
-    tch: '취', dge: '쥐'
-  };
 
   let runToken = 0;
   let timers = [];
@@ -40,11 +26,6 @@
 
   function setDriver(driverFn) {
     customDriver = typeof driverFn === 'function' ? driverFn : null;
-  }
-
-  function getPhonemeLabel(chunk) {
-    const low = String(chunk || '').toLowerCase().replace(/[^a-z]/g, '');
-    return PHONICS_KO_HINT[low] || low || '';
   }
 
   function getRate() {
@@ -174,20 +155,19 @@
   }
 
   /* ---------- 전 단계 공용 3행 고정 슬롯 카드 빌더 ---------- */
-  function buildWaveformSvg(isPlaying) {
+  function buildPokemonWaveBars(isPlaying) {
     return (
-      '<svg class="wf-wave-svg' + (isPlaying ? ' is-active' : '') + '" viewBox="0 0 240 96" aria-hidden="true">' +
-      '<line class="wf-wave-base" x1="8" y1="48" x2="232" y2="48" />' +
-      '<path class="wf-wave-back" d="M 10 48 C 24 48, 30 30, 44 30 C 58 30, 64 68, 78 68 C 92 68, 100 18, 120 18 C 140 18, 148 78, 162 78 C 176 78, 182 32, 196 32 C 210 32, 216 48, 230 48" />' +
-      '<path class="wf-wave-main" d="M 10 48 C 22 48, 28 62, 42 62 C 56 62, 64 16, 80 16 C 96 16, 104 82, 120 82 C 136 82, 144 14, 160 14 C 176 14, 184 64, 198 64 C 212 64, 218 48, 230 48" />' +
-      '</svg>'
+      '<div class="wf-pk-wave-bars' + (isPlaying ? ' is-playing' : '') + '" aria-hidden="true">' +
+      '<span></span><span></span><span></span><span></span><span></span>' +
+      '<span></span><span></span><span></span><span></span>' +
+      '</div>'
     );
   }
 
   function buildVisualInner(wordObj, visualMode, isPlaying) {
     const esc = EngApp.state.esc;
     if (visualMode === 'wave') {
-      return buildWaveformSvg(isPlaying);
+      return buildPokemonWaveBars(isPlaying);
     }
     const url = EngApp.data && EngApp.data.getStickerUrl ? EngApp.data.getStickerUrl(wordObj) : '';
     const letter = esc((cleanText(wordObj && wordObj.word)[0] || '?').toUpperCase());
@@ -202,12 +182,13 @@
   function renderFixedCard(opts) {
     const o = opts || {};
     const esc = EngApp.state.esc;
+    const isWave = o.visualMode === 'wave';
     const cardCls = ['wf-fixed-card'];
     if (o.cardClickable) cardCls.push('is-tap');
     if (o.isPlaying) cardCls.push('is-playing');
 
     const visCls = ['wf-slot-visual'];
-    if (o.visualMode !== 'wave') visCls.push('is-img-ready');
+    visCls.push(isWave ? 'is-wave-box' : 'is-img-ready');
     if (o.visualClickable) visCls.push('is-tap');
     if (o.isPlaying) visCls.push('is-playing');
 
@@ -234,7 +215,6 @@
   EngApp.audioSeq = {
     cancel: cancel,
     setDriver: setDriver,
-    getPhonemeLabel: getPhonemeLabel,
     playSequence: playSequence,
     playWordTwice: playWordTwice,
     playWordOnce: playWordOnce,

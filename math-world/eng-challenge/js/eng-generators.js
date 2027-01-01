@@ -326,10 +326,26 @@
     s: 'sss', t: 'tuh', v: 'vvv', w: 'wuh', x: 'ks', y: 'yuh', z: 'zzz'
   };
 
+  const IPA_SAY_RULES = [
+    [/eɪ/, 'ay'], [/iː/, 'eee'], [/aɪ/, 'eye'], [/oʊ/, 'oh'],
+    [/juː/, 'you'], [/uː/, 'ooo'], [/ʊ/, 'oo'], [/ɔɪ/, 'oy'],
+    [/aʊ/, 'ow'], [/ɔː/, 'aw'], [/ɑːr/, 'arrr'], [/ɜːr|ər/, 'errr'],
+    [/ɪər/, 'ear'], [/eər/, 'air'], [/æ/, 'ah'], [/ʌ/, 'uh'],
+    [/ʃ/, 'shhh'], [/tʃ/, 'chuh'], [/θ|ð/, 'thhh'], [/ŋ/, 'nggg']
+  ];
+
   function getPhonicsSpokenText(chunk, wordObj) {
     const low = String(chunk || '').toLowerCase().replace(/[^a-z]/g, '');
     if (!low) return cleanWord(wordObj && wordObj.word);
     if (isSightWord(wordObj)) return cleanWord(wordObj.word);
+    const phMeta = String((wordObj && wordObj.phonics) || '');
+    const ipaMatch = phMeta.match(/\/([^/]+)\//);
+    if (ipaMatch && ipaMatch[1]) {
+      const ipa = ipaMatch[1];
+      for (let i = 0; i < IPA_SAY_RULES.length; i++) {
+        if (IPA_SAY_RULES[i][0].test(ipa)) return IPA_SAY_RULES[i][1];
+      }
+    }
     if (PHONICS_SAY_MAP[low]) return PHONICS_SAY_MAP[low];
     return low;
   }

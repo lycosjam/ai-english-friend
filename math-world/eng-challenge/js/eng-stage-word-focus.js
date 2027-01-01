@@ -1,8 +1,8 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-stage-word-focus.js
- * 1단어 집중 학습 (전 단계 3행 고정 슬롯 · 3스텝 연속 진행)
- * 1) 소리 듣기 (파형 2회 -> 카드 터치 그림+1회 -> 카드 터치 영단어+한글뜻)
- * 2) 핵심 음가 쓰기 (무스크롤 심플 패드 + 음가 2회·완성 단어 1회)
+ * 1단어 집중 학습 (고정 높이 모달 · 3행 고정 슬롯 · 3스텝 연속 진행)
+ * 1) 소리 듣기 (포켓몬 파동 2회 -> 카드 터치 그림+1회 -> 카드 터치 영단어+뜻)
+ * 2) 핵심 음가 쓰기 (레일 채우기 심플 패드 · 음가 2회 + 완성 단어 1회)
  * 3) 전체 단어 완성 -> EngApp.stageWordBuild 위임
  * ========================================================= */
 (function (global) {
@@ -37,10 +37,10 @@
   function setPlayingState(isSpeaking) {
     const cardEl = document.getElementById('wf-card-btn');
     const vis = document.getElementById('wf-vis-btn');
-    const wave = vis ? vis.querySelector('.wf-wave-svg') : null;
+    const bars = vis ? vis.querySelector('.wf-pk-wave-bars') : null;
     if (cardEl) cardEl.classList.toggle('is-playing', !!isSpeaking);
     if (vis) vis.classList.toggle('is-playing', !!isSpeaking);
-    if (wave) wave.classList.toggle('is-active', !!isSpeaking);
+    if (bars) bars.classList.toggle('is-playing', !!isSpeaking);
   }
 
   function runWordFocusSession(title, wordObj, onFinish) {
@@ -58,7 +58,7 @@
     const coreLetters = coreBlankIndices.map(function (idx) { return core.slots[idx].ch; });
     if (!coreLetters.length) coreLetters.push('a');
 
-    let meetSub = 0; // 0: 파형 2회, 1: 그림 + 1회, 2: 영단어 + 한글 뜻
+    let meetSub = 0; // 0: 파동 2회, 1: 그림 + 1회, 2: 영단어 + 한글 뜻
     let meetBusy = false;
     let traceMode = coreLetters.length > 1 && EngApp.state.getTraceMode ? EngApp.state.getTraceMode() : 'letter';
     let traceIdx = 0;
@@ -78,7 +78,7 @@
     function shell(stepLabel, pct, bodyHtml, footHtml) {
       return (
         '<div class="eng-backdrop">' +
-        '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+        '<div class="eng-modal is-fixed-flow" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
         '<div class="eng-modal-head">' +
         '<h2 class="eng-modal-title">' + esc(title) + ' · ' + esc(stepLabel) + '</h2>' +
         '<button type="button" class="eng-modal-close" id="wf-close">✕</button>' +
@@ -93,7 +93,7 @@
       );
     }
 
-    /* ---------- STEP 1: 소리 듣기 (3스텝 카드 터치 전환 · 3행 고정 슬롯) ---------- */
+    /* ---------- STEP 1: 소리 듣기 (포켓몬 파동 · 카드 전체 터치) ---------- */
     function renderMeet(triggerAudio) {
       if (disposed) return;
       cleanup();
@@ -119,7 +119,9 @@
         ? '그림 보기 ▶'
         : (meetSub === 1 ? '글자와 뜻 보기 ▶' : '2단계 · 핵심 음가 쓰기 ▶');
 
-      const body = fixedHtml + '<div class="wf-step-dots">' + dotsHtml + '</div>';
+      const body =
+        fixedHtml +
+        '<div class="wf-lower-zone"><div class="wf-step-dots">' + dotsHtml + '</div></div>';
 
       const foot =
         '<button type="button" class="eng-btn eng-btn-soft" id="wf-m-replay"' + (meetBusy ? ' disabled' : '') + '>다시 듣기</button>' +
@@ -139,9 +141,7 @@
       document.getElementById('wf-close').addEventListener('click', function () { disposed = true; cleanup(); closeModal(); });
       document.getElementById('wf-m-next').addEventListener('click', advanceMeet);
       document.getElementById('wf-m-replay').addEventListener('click', function () { if (!meetBusy) renderMeet(true); });
-      if (cardBtn) {
-        cardBtn.addEventListener('click', advanceMeet);
-      }
+      if (cardBtn) cardBtn.addEventListener('click', advanceMeet);
 
       if (triggerAudio && seq) {
         const cb = {
@@ -158,7 +158,7 @@
       }
     }
 
-    /* ---------- STEP 2: 핵심 음가 쓰기 (무스크롤 심플 패드 · 동일 고정 슬롯) ---------- */
+    /* ---------- STEP 2: 핵심 음가 쓰기 (레일 채우기 미니멀 패드 · 동일 좌표 고정) ---------- */
     function renderCoreTrace() {
       if (disposed) return;
       cleanup();
@@ -186,7 +186,7 @@
       });
 
       const modeSegHtml = canToggle
-        ? '<div class="trace-mode-seg" style="margin:6px 0 2px;">' +
+        ? '<div class="trace-mode-seg" style="margin:0 0 6px;">' +
           '<button type="button" class="trace-seg-btn' + (traceMode === 'letter' ? ' is-on' : '') + '" data-wf-tmode="letter">한 글자씩</button>' +
           '<button type="button" class="trace-seg-btn' + (traceMode === 'word' ? ' is-on' : '') + '" data-wf-tmode="word">음가 묶음</button>' +
           '</div>'
@@ -194,20 +194,14 @@
 
       const body =
         fixedHtml +
+        '<div class="wf-lower-zone">' +
         modeSegHtml +
-        '<div class="wf-trace-head">' +
-        '<span>' + (effMode === 'letter'
-          ? '빈칸 핵심 음가 따라쓰기 (' + (traceIdx + 1) + '/' + coreLetters.length + ')'
-          : '빈칸 핵심 음가 묶음 따라쓰기') + '</span>' +
-        '<span id="wf-ink-pct">0%</span>' +
-        '</div>' +
-        '<div class="trace-pad-box wf-trace-pad-box">' +
+        '<div class="wf-trace-pad-box">' +
+        '<button type="button" class="wf-pad-float-btn is-left" id="wf-demo-btn">시범</button>' +
+        '<button type="button" class="wf-pad-float-btn is-right" id="wf-clear-btn">지우기</button>' +
         '<canvas id="wf-trace-canvas" class="wf-trace-canvas"></canvas>' +
-        '<div class="trace-pass-badge is-hidden" id="wf-pass-badge">참 잘했어요!</div>' +
+        '<div class="trace-pass-badge is-hidden" id="wf-pass-badge"></div>' +
         '</div>' +
-        '<div class="wf-trace-ctrl-row">' +
-        '<button type="button" class="eng-btn eng-btn-soft" id="wf-demo-btn">획순 다시 보기</button>' +
-        '<button type="button" class="eng-btn eng-btn-soft" id="wf-clear-btn">지우기</button>' +
         '</div>';
 
       const foot =
@@ -244,7 +238,6 @@
         });
       });
 
-      const pctEl = document.getElementById('wf-ink-pct');
       const nextBtn = document.getElementById('wf-tr-next');
       const badgeEl = document.getElementById('wf-pass-badge');
       const wordSlotEl = document.getElementById('wf-trace-word-slot');
@@ -264,9 +257,6 @@
         mode: effMode,
         round: 1,
         plain: true,
-        onProgress: function (info) {
-          if (pctEl) pctEl.textContent = Math.round((info.ratio || 0) * 100) + '%';
-        },
         onPass: function () {
           if (coreSolved || disposed) return;
           coreSolved = true;
@@ -280,10 +270,7 @@
             }
           }
           if (badgeEl) {
-            const ko = seq ? seq.getPhonemeLabel(core.coreText) : core.coreText;
-            badgeEl.textContent = isLastCore
-              ? ko + ' · ' + ko + ' · ' + core.clean + '!'
-              : '"' + targetStr + '" 완성!';
+            badgeEl.textContent = isLastCore ? (core.coreText + ' → ' + core.clean) : targetStr;
             badgeEl.classList.remove('is-hidden');
           }
           if (nextBtn) {

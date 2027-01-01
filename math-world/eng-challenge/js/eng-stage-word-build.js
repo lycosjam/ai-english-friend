@@ -75,12 +75,14 @@
 
     const body =
       fixedHtml +
-      '<div class="trace-mode-seg" style="margin:8px 0 4px;">' +
+      '<div class="wf-lower-zone">' +
+      '<div class="trace-mode-seg" style="margin:0 0 6px;">' +
       '<button type="button" class="trace-seg-btn is-on" data-wf-imode="blocks">글자 블록</button>' +
       '<button type="button" class="trace-seg-btn" data-wf-imode="qwerty">쿼티 키보드</button>' +
       '</div>' +
       '<div id="wf-b-input">' + inputHtml() + '</div>' +
-      '<div class="st-fb-line" id="wf-b-fb">알파벳을 차례대로 눌러 단어를 완성해 보세요!</div>';
+      '<div class="st-fb-line" id="wf-b-fb">알파벳을 차례대로 눌러 단어를 완성해 보세요!</div>' +
+      '</div>';
 
     const foot =
       '<button type="button" class="eng-btn eng-btn-soft" id="wf-b-spk">듣기</button>' +

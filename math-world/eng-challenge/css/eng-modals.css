@@ -388,3 +388,12 @@
   color: var(--ink);
 }
 .cfg-help { font-size: 11.5px; font-weight: 700; color: var(--ink-soft); margin-top: 4px; line-height: 1.4; }
+
+/* 전 단계 실제 화면 좌표 완전 고정용 학습 모달 높이 고정 */
+.eng-modal.is-fixed-flow {
+  height: min(600px, 88dvh);
+}
+.eng-modal.is-fixed-flow .eng-modal-body {
+  display: flex;
+  flex-direction: column;
+}

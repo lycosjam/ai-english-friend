@@ -1,11 +1,12 @@
 /* =========================================================
  * math-world/eng-challenge/css/eng-fixed-card.css
- * 전 단계 공용 고정 슬롯 카드 (Stage 1~3 · Node 4 시각 위치 통일)
- * - 3행 고정(시각/파형 · 영단어 · 한글 뜻) + 카드 전체 터치 지원
- * - 2단계 따라쓰기 모바일 한 화면 무스크롤 높이 최적화
+ * 전 단계 공용 3행 고정 슬롯 카드 (Stage 1~3 · Node 4 시각 위치 통일)
+ * - 포켓몬 던전 스타일 다크 네이비 + 9바 네온 파동(.wf-pk-wave-bars)
+ * - 2단계 미니멀 레일 채우기 따라쓰기 패드(모서리 플로팅 버튼)
  * ========================================================= */
 
 .wf-fixed-card {
+  flex-shrink: 0;
   background: #FFFFFF;
   border: 2px solid var(--cream-border);
   border-radius: 20px;
@@ -19,21 +20,17 @@
   transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.1s ease;
 }
 
-.wf-fixed-card.is-tap {
-  cursor: pointer;
-}
-.wf-fixed-card.is-tap:active {
-  transform: scale(0.985);
-}
+.wf-fixed-card.is-tap { cursor: pointer; }
+.wf-fixed-card.is-tap:active { transform: scale(0.985); }
 .wf-fixed-card.is-playing {
   border-color: var(--blue);
-  box-shadow: 0 0 0 3px rgba(29, 140, 248, 0.16);
+  box-shadow: 0 0 0 3px rgba(29, 140, 248, 0.18);
 }
 
-/* 고정 슬롯 1: 시각(파형 / 스티커 그림) - 와이드 프레임 */
+/* 고정 슬롯 1: 시각(포켓몬 던전 파동 / 스티커 그림) */
 .wf-slot-visual {
   width: 100%;
-  max-width: 260px;
+  max-width: 268px;
   height: 110px;
   border-radius: 18px;
   background: #F4F8FD;
@@ -55,13 +52,13 @@
   display: block;
 }
 .wf-slot-visual.is-tap { cursor: pointer; }
-.wf-slot-visual.is-playing {
-  border-color: var(--blue);
-  background: var(--blue-soft);
-}
 .wf-slot-visual.is-img-ready {
   background: #FFFFFF;
   border-color: #E5E9F0;
+}
+.wf-slot-visual.is-img-ready.is-playing {
+  border-color: var(--blue);
+  background: var(--blue-soft);
 }
 .wf-visual-fallback {
   font-family: "Fredoka", sans-serif;
@@ -70,54 +67,47 @@
   color: var(--blue-dark);
 }
 
-/* 파형(Waveform) SVG 그래픽 (Stage 1: 소리 듣기) */
-.wf-wave-svg {
+/* 포켓몬 던전 스타일 다크 네이비 9-바 파동 (Stage 1: 소리 듣기) */
+.wf-slot-visual.is-wave-box {
+  background: linear-gradient(135deg, #0F172A, #1E3A8A);
+  border-color: #38BDF8;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+.wf-pk-wave-bars {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 76px;
   width: 100%;
-  height: 94px;
+}
+.wf-pk-wave-bars span {
   display: block;
-  overflow: visible;
+  width: 9px;
+  height: 18px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #38BDF8, #34D399);
+  opacity: 0.72;
+  transition: height 0.2s ease;
 }
-.wf-wave-base {
-  stroke: #CBE2FA;
-  stroke-width: 2;
-  stroke-dasharray: 4 5;
+.wf-pk-wave-bars.is-playing span {
+  animation: wfPkWaveBounce 0.68s ease-in-out infinite alternate;
 }
-.wf-wave-back {
-  fill: none;
-  stroke: #93C5FD;
-  stroke-width: 4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  opacity: 0.65;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.wf-wave-main {
-  fill: none;
-  stroke: var(--blue);
-  stroke-width: 5.5;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  transform-box: fill-box;
-  transform-origin: center;
-}
-.wf-wave-svg.is-active .wf-wave-main {
-  animation: wfWavePulse 0.72s ease-in-out infinite;
-}
-.wf-wave-svg.is-active .wf-wave-back {
-  animation: wfWaveEcho 0.72s ease-in-out infinite;
+.wf-pk-wave-bars.is-playing span:nth-child(2) { animation-delay: 0.08s; }
+.wf-pk-wave-bars.is-playing span:nth-child(3) { animation-delay: 0.16s; }
+.wf-pk-wave-bars.is-playing span:nth-child(4) { animation-delay: 0.24s; }
+.wf-pk-wave-bars.is-playing span:nth-child(5) { animation-delay: 0.32s; }
+.wf-pk-wave-bars.is-playing span:nth-child(6) { animation-delay: 0.24s; }
+.wf-pk-wave-bars.is-playing span:nth-child(7) { animation-delay: 0.16s; }
+.wf-pk-wave-bars.is-playing span:nth-child(8) { animation-delay: 0.08s; }
+.wf-pk-wave-bars.is-playing span:nth-child(9) { animation-delay: 0.02s; }
+
+@keyframes wfPkWaveBounce {
+  0% { height: 14px; opacity: 0.6; }
+  100% { height: 68px; opacity: 1; }
 }
 
-@keyframes wfWavePulse {
-  0%, 100% { transform: scaleY(0.45); opacity: 0.85; }
-  50% { transform: scaleY(1.12); opacity: 1; }
-}
-@keyframes wfWaveEcho {
-  0%, 100% { transform: scaleY(0.95); opacity: 0.45; }
-  50% { transform: scaleY(0.5); opacity: 0.85; }
-}
-
-/* 고정 슬롯 2: 영단어 행 (글자 / 빈칸 슬롯 동일 위치) */
+/* 고정 슬롯 2: 영단어 행 */
 .wf-slot-word {
   width: 100%;
   min-height: 44px;
@@ -125,20 +115,9 @@
   align-items: center;
   justify-content: center;
 }
-.wf-slot-word .sp-slots {
-  margin: 0;
-  gap: 5px;
-}
-.wf-slot-word .sp-slot {
-  width: 36px;
-  height: 42px;
-  font-size: 23px;
-}
-.wf-slot-word .sp-slot.is-sm {
-  width: 28px;
-  height: 36px;
-  font-size: 18px;
-}
+.wf-slot-word .sp-slots { margin: 0; gap: 5px; }
+.wf-slot-word .sp-slot { width: 36px; height: 42px; font-size: 23px; }
+.wf-slot-word .sp-slot.is-sm { width: 28px; height: 36px; font-size: 18px; }
 .wf-word-text {
   font-family: "Fredoka", "Quicksand", sans-serif;
   font-size: 34px;
@@ -176,13 +155,23 @@
   background: #EDF2F7;
 }
 
+/* 하단 인터랙션 영역 (고정 모달 내부에서 남은 공간 활용) */
+.wf-lower-zone {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  margin-top: 8px;
+}
+
 /* 1단계 진행 도트 */
 .wf-step-dots {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin-top: 8px;
+  margin: 4px auto 0;
 }
 .wf-step-dot {
   width: 7px;
@@ -194,60 +183,51 @@
 .wf-step-dot.is-done { background: var(--blue); }
 .wf-step-dot.is-cur { width: 20px; background: var(--blue); }
 
-/* 2단계 무스크롤 따라쓰기 영역 (심플 패드) */
-.wf-trace-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin: 7px 0 4px;
-  font-size: 12px;
-  font-weight: 800;
-  color: var(--ink-soft);
-}
+/* 2단계 미니멀 레일 채우기 따라쓰기 패드 */
 .wf-trace-pad-box {
-  margin-bottom: 6px;
+  position: relative;
+  flex: 1;
+  min-height: 162px;
+  margin-bottom: 0;
   border: 2px solid #D5E4F7;
-  border-radius: 16px;
+  border-radius: 18px;
   background: #FAFBFD;
+  overflow: hidden;
+  touch-action: none;
 }
 .wf-trace-canvas {
   display: block;
   width: 100%;
-  height: 138px;
+  height: 100%;
   cursor: crosshair;
   touch-action: none;
 }
-.wf-trace-ctrl-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 2px;
+.wf-pad-float-btn {
+  position: absolute;
+  top: 8px;
+  z-index: 3;
+  border: 1.5px solid #DCE7F5;
+  background: rgba(255, 255, 255, 0.92);
+  color: #4E5968;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
 }
-.wf-trace-ctrl-row .eng-btn {
-  padding: 6px 12px;
-  font-size: 12px;
-}
+.wf-pad-float-btn:active { background: #E8F3FF; color: #1B64DA; }
+.wf-pad-float-btn.is-left { left: 8px; }
+.wf-pad-float-btn.is-right { right: 8px; }
 
-/* 작은 모바일 화면 무스크롤 보정 */
-@media (max-height: 720px) {
+@media (max-height: 700px) {
   .wf-fixed-card {
     grid-template-rows: 96px 44px 24px;
     padding: 8px 10px;
     gap: 3px;
   }
-  .wf-slot-visual {
-    height: 94px;
-  }
-  .wf-slot-visual img {
-    max-width: 88px;
-    max-height: 82px;
-  }
-  .wf-wave-svg {
-    height: 80px;
-  }
-  .wf-trace-canvas {
-    height: 122px;
-  }
+  .wf-slot-visual { height: 94px; }
+  .wf-slot-visual img { max-width: 88px; max-height: 82px; }
+  .wf-pk-wave-bars { height: 64px; }
+  .wf-trace-pad-box { min-height: 142px; }
 }
