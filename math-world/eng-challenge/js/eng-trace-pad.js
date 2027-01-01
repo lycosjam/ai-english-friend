@@ -1,7 +1,6 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-trace-pad.js
- * 4선지 획순 시범 + 자유 필기 + 커버리지 자동 통과 + 깔끔한 글씨 스냅 엔진
- * - mode: 'letter' (한 글자씩 확대) | 'word' (전체 단어 가로 4선지)
+ * 4선지 획순 시범 + 슬림 교본체 + 획별 엄격 판정(한글자 순차/전체단어 전획) + 스냅
  * ========================================================= */
 (function (global) {
   'use strict';
@@ -20,35 +19,32 @@
     ctx.beginPath();
     ctx.moveTo(pts[0].x, pts[0].y);
     for (let i = 1; i < len - 1; i++) {
-      const mx = (pts[i].x + pts[i + 1].x) * 0.5;
-      const my = (pts[i].y + pts[i + 1].y) * 0.5;
-      ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      ctx.quadraticCurveTo(pts[i].x, pts[i].y, (pts[i].x + pts[i + 1].x) * 0.5, (pts[i].y + pts[i + 1].y) * 0.5);
     }
     ctx.lineTo(pts[len - 1].x, pts[len - 1].y);
     ctx.stroke();
   }
 
   function drawArrowHead(ctx, p0, p1, color) {
-    const ang = Math.atan2(p1.y - p0.y, p1.x - p0.x);
     ctx.save();
     ctx.translate(p1.x, p1.y);
-    ctx.rotate(ang);
+    ctx.rotate(Math.atan2(p1.y - p0.y, p1.x - p0.x));
     ctx.fillStyle = color;
     ctx.beginPath();
-    ctx.moveTo(7, 0); ctx.lineTo(-5, -4.5); ctx.lineTo(-5, 4.5);
+    ctx.moveTo(6.5, 0); ctx.lineTo(-4.5, -4); ctx.lineTo(-4.5, 4);
     ctx.closePath(); ctx.fill();
     ctx.restore();
   }
 
   function drawStartBadge(ctx, x, y, num, isPrimary) {
     ctx.save();
-    const r = isPrimary ? 10 : 7.5;
+    const r = isPrimary ? 9.5 : 7;
     ctx.fillStyle = isPrimary ? '#F59E0B' : '#94A3B8';
     ctx.strokeStyle = '#FFFFFF';
     ctx.lineWidth = 2;
     ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
     ctx.fillStyle = '#FFFFFF';
-    ctx.font = '900 ' + (isPrimary ? '11px' : '9px') + ' "Fredoka", sans-serif';
+    ctx.font = '900 ' + (isPrimary ? '10.5px' : '8.5px') + ' "Fredoka", sans-serif';
     ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(String(num), x, y + 0.5);
     ctx.restore();
@@ -74,11 +70,18 @@
 
     const layout = EngApp.tracePaths.layoutWordStrokes(targetText, cssW, cssH);
     const targetStrokes = layout.strokes;
-    const guideW = Math.max(8, Math.min(18, layout.scale * 0.105));
-    const inkW = Math.max(6.5, Math.min(14, layout.scale * 0.088));
-    const hitR = mode === 'letter' ? Math.max(20, layout.scale * 0.18) : Math.max(16, layout.scale * 0.21);
+    const L = EngApp.tracePaths.LINES || { top: 0.14, mid: 0.38, base: 0.74, bot: 0.92 };
+
+    const guideW = Math.max(7.5, Math.min(12.2, layout.scale * 0.068));
+    const inkW = Math.max(6, Math.min(10, layout.scale * 0.056));
+    const hitR = mode === 'letter'
+      ? Math.max(13, Math.min(17.5, layout.scale * 0.092))
+      : Math.max(11, Math.min(15, layout.scale * 0.105));
+    const strokePassTh = mode === 'letter' ? 0.72 : 0.68;
 
     let covFlags = targetStrokes.map(function (st) { return new Array(st.pts.length).fill(false); });
+    let strokeDone = new Array(targetStrokes.length).fill(false);
+    let curSeqIdx = 0;
     let userStrokes = [];
     let curUserStroke = null;
     let activePid = null;
@@ -99,13 +102,12 @@
       ctx.clearRect(0, 0, cssW, cssH);
       ctx.fillStyle = passed ? '#F0FDF4' : '#FFFFFF';
       ctx.fillRect(0, 0, cssW, cssH);
-      const lines = [
-        { y: cssH * 0.18, c: '#CBD5E1', w: 1.4, d: [] },
-        { y: cssH * 0.44, c: '#94A3B8', w: 1.3, d: [6, 5] },
-        { y: cssH * 0.72, c: '#F08C8C', w: 1.8, d: [] },
-        { y: cssH * 0.90, c: '#CBD5E1', w: 1.4, d: [] }
-      ];
-      lines.forEach(function (ln) {
+      [
+        { y: cssH * L.top,  c: '#CBD5E1', w: 1.4, d: [] },
+        { y: cssH * L.mid,  c: '#94A3B8', w: 1.3, d: [6, 5] },
+        { y: cssH * L.base, c: '#F08C8C', w: 1.8, d: [] },
+        { y: cssH * L.bot,  c: '#CBD5E1', w: 1.4, d: [] }
+      ].forEach(function (ln) {
         ctx.save();
         ctx.strokeStyle = ln.c; ctx.lineWidth = ln.w; ctx.setLineDash(ln.d);
         ctx.beginPath(); ctx.moveTo(10, Math.round(ln.y)); ctx.lineTo(cssW - 10, Math.round(ln.y)); ctx.stroke();
@@ -114,6 +116,7 @@
     }
 
     function getStrokeCov(idx) {
+      if (strokeDone[idx]) return 1;
       const arr = covFlags[idx];
       if (!arr || !arr.length) return 1;
       let hit = 0;
@@ -121,22 +124,11 @@
       return hit / arr.length;
     }
 
-    function getOverallCov() {
-      let total = 0, hit = 0;
-      const byChar = {};
-      targetStrokes.forEach(function (st, si) {
-        const arr = covFlags[si];
-        if (!byChar[st.charIdx]) byChar[st.charIdx] = { total: 0, hit: 0 };
-        for (let i = 0; i < arr.length; i++) {
-          total++; byChar[st.charIdx].total++;
-          if (arr[i]) { hit++; byChar[st.charIdx].hit++; }
-        }
-      });
-      const ratio = total ? hit / total : 0;
-      const allTouched = Object.keys(byChar).every(function (ck) {
-        return byChar[ck].total > 0 && (byChar[ck].hit / byChar[ck].total) >= 0.42;
-      });
-      return { ratio: ratio, allTouched: allTouched };
+    function calcProgressRatio() {
+      if (!targetStrokes.length) return 1;
+      let sum = 0;
+      for (let i = 0; i < targetStrokes.length; i++) sum += Math.min(1, getStrokeCov(i) / strokePassTh);
+      return Math.min(1, sum / targetStrokes.length);
     }
 
     function drawSparkles(t) {
@@ -163,34 +155,35 @@
 
       if (passed) {
         ctx.strokeStyle = '#16A34A';
-        ctx.lineWidth = guideW * 1.02;
+        ctx.lineWidth = guideW * 1.08;
         targetStrokes.forEach(function (st) { strokePolyline(ctx, st.pts); });
         ctx.restore();
         if (snapAnimT < 1) drawSparkles(snapAnimT);
         return;
       }
 
-      ctx.strokeStyle = 'rgba(100, 116, 139, ' + (round >= 2 ? 0.16 : 0.34) + ')';
-      ctx.lineWidth = guideW;
-      targetStrokes.forEach(function (st) { strokePolyline(ctx, st.pts); });
+      const baseAlpha = round >= 2 ? 0.16 : 0.32;
+      targetStrokes.forEach(function (st, i) {
+        ctx.strokeStyle = strokeDone[i] ? '#2563EB' : ('rgba(100, 116, 139, ' + baseAlpha + ')');
+        ctx.lineWidth = strokeDone[i] ? guideW * 0.98 : guideW;
+        strokePolyline(ctx, st.pts);
+      });
 
       if (demoActive && typeof demoElapsed === 'number') {
         const sIdx = Math.floor(demoElapsed / demoDur);
         const localT = (demoElapsed % demoDur) / demoDur;
         for (let i = 0; i < Math.min(sIdx, targetStrokes.length); i++) {
-          ctx.strokeStyle = 'rgba(29, 140, 248, 0.32)';
-          ctx.lineWidth = inkW;
+          ctx.strokeStyle = 'rgba(29, 140, 248, 0.34)'; ctx.lineWidth = inkW;
           strokePolyline(ctx, targetStrokes[i].pts);
         }
         if (sIdx < targetStrokes.length) {
           const st = targetStrokes[sIdx];
           const maxPt = Math.max(2, Math.ceil(st.pts.length * localT));
-          ctx.strokeStyle = 'rgba(29, 140, 248, 0.72)';
-          ctx.lineWidth = inkW;
+          ctx.strokeStyle = 'rgba(29, 140, 248, 0.78)'; ctx.lineWidth = inkW;
           strokePolyline(ctx, st.pts, maxPt);
           const head = st.pts[Math.min(st.pts.length - 1, maxPt - 1)];
-          ctx.fillStyle = '#F59E0B'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.5;
-          ctx.beginPath(); ctx.arc(head.x, head.y, 9, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+          ctx.fillStyle = '#F59E0B'; ctx.strokeStyle = '#FFFFFF'; ctx.lineWidth = 2.2;
+          ctx.beginPath(); ctx.arc(head.x, head.y, 8.5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
         }
       }
 
@@ -198,26 +191,20 @@
       ctx.lineWidth = inkW;
       userStrokes.forEach(function (pts) { strokePolyline(ctx, pts); });
 
-      if (!demoActive && round === 1) {
-        let activeIdx = targetStrokes.findIndex(function (_, i) { return getStrokeCov(i) < 0.65; });
+      if (!demoActive && (round === 1 || mode === 'letter')) {
+        let activeIdx = mode === 'letter' ? curSeqIdx : strokeDone.findIndex(function (d) { return !d; });
         if (activeIdx < 0) activeIdx = 0;
         if (mode === 'letter') {
           targetStrokes.forEach(function (st, i) {
-            if (getStrokeCov(i) >= 0.7) return;
+            if (strokeDone[i]) return;
             const isPrim = i === activeIdx;
-            if (isPrim && !st.isDot && st.pts.length > 5) {
-              drawArrowHead(ctx, st.pts[2], st.pts[Math.min(7, st.pts.length - 1)], '#F59E0B');
-            }
+            if (isPrim && !st.isDot && st.pts.length > 5) drawArrowHead(ctx, st.pts[2], st.pts[Math.min(7, st.pts.length - 1)], '#F59E0B');
             drawStartBadge(ctx, st.pts[0].x, st.pts[0].y, i + 1, isPrim);
           });
-        } else {
+        } else if (round === 1 && targetStrokes[activeIdx] && !strokeDone[activeIdx]) {
           const st = targetStrokes[activeIdx];
-          if (st) {
-            if (!st.isDot && st.pts.length > 5) {
-              drawArrowHead(ctx, st.pts[2], st.pts[Math.min(7, st.pts.length - 1)], '#F59E0B');
-            }
-            drawStartBadge(ctx, st.pts[0].x, st.pts[0].y, st.strokeIdx + 1, true);
-          }
+          if (!st.isDot && st.pts.length > 5) drawArrowHead(ctx, st.pts[2], st.pts[Math.min(7, st.pts.length - 1)], '#F59E0B');
+          drawStartBadge(ctx, st.pts[0].x, st.pts[0].y, st.strokeIdx + 1, true);
         }
       }
       ctx.restore();
@@ -239,12 +226,9 @@
       demoRaf = requestAnimationFrame(tick);
     }
 
-    function triggerPass(ratio) {
+    function triggerPass() {
       if (passed) return;
-      passed = true;
-      stopDemo();
-      activePid = null;
-      curUserStroke = null;
+      passed = true; stopDemo(); activePid = null; curUserStroke = null; userStrokes = [];
       EngApp.tracePaths.playChime(mode === 'word' ? 'word' : 'letter');
       const startAt = performance.now();
       function snapTick(now) {
@@ -254,28 +238,63 @@
       }
       requestAnimationFrame(snapTick);
       onProgress({ ratio: 1, passed: true });
-      onPass({ ratio: ratio });
+      onPass({ ratio: 1 });
+    }
+
+    function markStrokePts(si, px, py, radius) {
+      const st = targetStrokes[si];
+      const flags = covFlags[si];
+      for (let i = 0; i < st.pts.length; i++) {
+        if (!flags[i] && Math.hypot(px - st.pts[i].x, py - st.pts[i].y) <= radius) {
+          flags[i] = true;
+          if (st.isDot) { for (let k = 0; k < flags.length; k++) flags[k] = true; break; }
+        }
+      }
     }
 
     function markNear(px, py) {
-      targetStrokes.forEach(function (st, si) {
-        const flags = covFlags[si];
-        const r = st.isDot ? hitR * 1.25 : hitR;
-        for (let i = 0; i < st.pts.length; i++) {
-          if (flags[i]) continue;
-          if (Math.hypot(px - st.pts[i].x, py - st.pts[i].y) <= r) {
-            flags[i] = true;
-            if (st.isDot) { for (let k = 0; k < flags.length; k++) flags[k] = true; break; }
-          }
+      if (mode === 'letter') {
+        if (curSeqIdx >= targetStrokes.length) return;
+        const st = targetStrokes[curSeqIdx];
+        markStrokePts(curSeqIdx, px, py, st.isDot ? hitR * 1.15 : hitR);
+        return;
+      }
+      let bestSi = -1, bestDist = Infinity;
+      for (let si = 0; si < targetStrokes.length; si++) {
+        if (strokeDone[si]) continue;
+        const pts = targetStrokes[si].pts;
+        for (let i = 0; i < pts.length; i++) {
+          const d = Math.hypot(px - pts[i].x, py - pts[i].y);
+          if (d < bestDist) { bestDist = d; bestSi = si; }
         }
-      });
+      }
+      if (bestSi < 0) return;
+      const r = targetStrokes[bestSi].isDot ? hitR * 1.2 : hitR;
+      if (bestDist <= r) markStrokePts(bestSi, px, py, r);
     }
 
-    function checkCov(allowPassNow) {
-      const cov = getOverallCov();
-      const th = mode === 'letter' ? 0.72 : 0.66;
-      onProgress({ ratio: Math.min(1, cov.ratio / th), passed: false });
-      if (allowPassNow && cov.ratio >= th && cov.allTouched) triggerPass(cov.ratio);
+    function evaluateProgress(onLift) {
+      if (mode === 'letter') {
+        if (curSeqIdx < targetStrokes.length && getStrokeCov(curSeqIdx) >= strokePassTh) {
+          if (onLift || targetStrokes[curSeqIdx].isDot || getStrokeCov(curSeqIdx) >= 0.86) {
+            strokeDone[curSeqIdx] = true;
+            curSeqIdx += 1;
+            userStrokes = []; curUserStroke = null; activePid = null;
+            if (curSeqIdx >= targetStrokes.length) { triggerPass(); return; }
+            EngApp.tracePaths.playChime('stroke');
+            render();
+          }
+        }
+        onProgress({ ratio: calcProgressRatio(), passed: false });
+        return;
+      }
+      let allDone = true;
+      for (let i = 0; i < targetStrokes.length; i++) {
+        if (!strokeDone[i] && getStrokeCov(i) >= strokePassTh) strokeDone[i] = true;
+        if (!strokeDone[i]) allDone = false;
+      }
+      onProgress({ ratio: calcProgressRatio(), passed: false });
+      if (onLift && allDone) triggerPass();
     }
 
     function getPos(e) {
@@ -294,7 +313,7 @@
       userStrokes.push(curUserStroke);
       markNear(pt.x, pt.y);
       render();
-      checkCov(false);
+      evaluateProgress(false);
     }
 
     function onMove(e) {
@@ -302,11 +321,11 @@
       e.preventDefault();
       const pt = getPos(e);
       const prev = curUserStroke[curUserStroke.length - 1];
-      if (Math.hypot(pt.x - prev.x, pt.y - prev.y) >= 2.2) {
+      if (Math.hypot(pt.x - prev.x, pt.y - prev.y) >= 2.0) {
         curUserStroke.push(pt);
         markNear(pt.x, pt.y);
         render();
-        checkCov(false);
+        evaluateProgress(false);
       }
     }
 
@@ -314,7 +333,7 @@
       if (activePid !== e.pointerId) return;
       activePid = null;
       curUserStroke = null;
-      if (!passed) checkCov(true);
+      if (!passed) evaluateProgress(true);
     }
 
     canvas.addEventListener('pointerdown', onDown);
@@ -330,7 +349,8 @@
       clear: function () {
         if (passed) return;
         stopDemo();
-        userStrokes = []; curUserStroke = null;
+        userStrokes = []; curUserStroke = null; curSeqIdx = 0;
+        strokeDone = new Array(targetStrokes.length).fill(false);
         covFlags = targetStrokes.map(function (st) { return new Array(st.pts.length).fill(false); });
         render();
         onProgress({ ratio: 0, passed: false });
