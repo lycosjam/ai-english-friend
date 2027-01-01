@@ -147,20 +147,32 @@
         '</div>' +
       '</div>' +
       '<div class="self-card">' +
-        '<div class="self-card-title">2. 학습 방식 선택</div>' +
+        '<div class="self-card-title">2. 집중 연습 선택</div>' +
         '<div class="self-mode-stack">' +
           '<button type="button" class="self-mode-btn eng-btn-blue" data-self-mode="flash">' +
-            '<span><strong>플래시 카드 시작</strong><span>단어·뜻·예문 소리 들으며 빠르게 훑기</span></span>' +
+            '<span><strong>플래시 카드</strong><span>단어·뜻·예문 소리 들으며 빠르게 훑기</span></span>' +
             '<span>▶</span>' +
           '</button>' +
-          '<button type="button" class="self-mode-btn eng-btn-green" data-self-mode="quiz">' +
-            '<span><strong>철자·뜻 시험 시작</strong><span>혼동 철자 고르기 & 뜻 맞추기 집중 연습</span></span>' +
+          '<button type="button" class="self-mode-btn eng-btn-green" data-self-mode="meaning">' +
+            '<span><strong>비슷한 뜻 4지선다</strong><span>유사 의미군 오답 속에서 정확한 뜻 찾기</span></span>' +
+            '<span>▶</span>' +
+          '</button>' +
+          '<button type="button" class="self-mode-btn eng-btn-green" data-self-mode="pick">' +
+            '<span><strong>혼동 철자 고르기</strong><span>헷갈리는 철자 2개 중 정답 판별</span></span>' +
             '<span>▶</span>' +
           '</button>' +
           '<button type="button" class="self-mode-btn eng-btn-amber" data-self-mode="write">' +
-            '<span><strong>가로 4선지 따라쓰기</strong><span>선택 범위 단어를 4선지에 직접 써보기</span></span>' +
+            '<span><strong>4선지 따라쓰기</strong><span>한 글자씩 · 전체 단어 획순 연습</span></span>' +
             '<span>▶</span>' +
           '</button>' +
+        '</div>' +
+      '</div>' +
+      '<div class="self-card">' +
+        '<div class="self-card-title">3. 보너스 단어 놀이 (PDF ⑥)</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;">' +
+          '<button type="button" class="eng-btn eng-btn-cream" data-self-mode="maze" style="padding:11px 6px;font-size:13px;">단어 미로</button>' +
+          '<button type="button" class="eng-btn eng-btn-cream" data-self-mode="wordsearch" style="padding:11px 6px;font-size:13px;">워드서치</button>' +
+          '<button type="button" class="eng-btn eng-btn-cream" data-self-mode="anagram" style="padding:11px 6px;font-size:13px;">글자 조각</button>' +
         '</div>' +
       '</div>';
 
@@ -233,7 +245,7 @@
       }
       const list = wrongs.map(EngApp.data.findWordObj).filter(Boolean);
       if (EngApp.preview && EngApp.preview.openSelfStudyModal) {
-        EngApp.preview.openSelfStudyModal('quiz', '오답', '복습', list);
+        EngApp.preview.openSelfStudyModal('meaning', '오답', '복습', list);
       }
     });
 

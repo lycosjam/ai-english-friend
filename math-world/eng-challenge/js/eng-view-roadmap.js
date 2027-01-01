@@ -18,7 +18,7 @@
   };
 
   function buildChestRowHtml(packNo, chestDef, prog, unlocked) {
-    const reqCnt = chestDef.key === 'mid' ? 3 : 6;
+    const reqCnt = chestDef.key === 'mid' ? 3 : 4;
     const claimed = chestDef.key === 'mid' ? !!prog.midClaimed : !!prog.finalClaimed;
     const ready = unlocked && !claimed && prog.doneStages.length >= reqCnt;
     const cls = claimed ? 'is-claimed' : (ready ? 'is-ready' : 'is-locked');
@@ -46,21 +46,28 @@
     const stateCls = isDone ? 'is-done' : (isCurrent ? 'is-current' : 'is-locked');
     const shiftCls = stageDef.idx % 2 === 0 ? 'shift-left' : 'shift-right';
 
-    const labelText = stageDef.key === 'play'
-      ? stageDef.num + ' ' + EngApp.data.getPlayNameForPack(pack.packNo)
+    const wObj = stageDef.wordIdx >= 0 ? pack.words[stageDef.wordIdx] : null;
+    const labelText = wObj
+      ? stageDef.num + ' ' + wObj.word
       : stageDef.num + ' ' + stageDef.short;
 
-    // 짝수 인덱스 노드 옆에 해당 PACK 대표 단어 미리보기 카드 배치
+    // 각 단어 노드 옆에 해당 단어 뜻·발음 카드, 종합 테스트 노드 옆에 4종 테스트 요약 배치
     let sideCard = '';
-    const wordIdx = Math.floor(stageDef.idx / 2);
-    const wObj = pack.words[wordIdx];
-    if (stageDef.idx % 2 === 0 && wObj) {
+    if (wObj) {
       sideCard = (
         '<button type="button" class="rm-side-preview" data-rm-speak="' + EngApp.state.esc(wObj.word) + '">' +
           '<div class="rm-side-word">' + EngApp.state.esc(wObj.word) + '</div>' +
           '<div class="rm-side-ko">' + EngApp.state.esc(wObj.meaning) + '</div>' +
           '<span class="rm-side-tag">발음 듣기</span>' +
         '</button>'
+      );
+    } else {
+      sideCard = (
+        '<div class="rm-side-preview">' +
+          '<div class="rm-side-word" style="font-size:13px;">4단계 마무리</div>' +
+          '<div class="rm-side-ko">선잇기·철자·뜻·문장</div>' +
+          '<span class="rm-side-tag">3단어 종합</span>' +
+        '</div>'
       );
     }
 
@@ -134,7 +141,7 @@
           return;
         }
         if (!btn.classList.contains('is-ready')) {
-          EngApp.state.showToast(chestKey === 'mid' ? '①~③ 단계를 완료하면 열 수 있어요!' : '④~⑥ 단계를 모두 완료하면 열 수 있어요!', 'err');
+          EngApp.state.showToast(chestKey === 'mid' ? '①~③ 3단어 집중 학습을 완료하면 열 수 있어요!' : '④ 3단어 종합 테스트를 완료하면 열 수 있어요!', 'err');
           return;
         }
         if (EngApp.preview && EngApp.preview.openChestModal) {
@@ -176,11 +183,11 @@
       const prog = EngApp.state.getPackProg(pack.packNo);
       const doneCnt = prog.doneStages.length;
       const isActive = pack.packNo === curPack;
-      const isDone = doneCnt >= 6;
+      const isDone = doneCnt >= 4;
       return (
         '<button type="button" class="toc-item' + (isActive ? ' is-active' : '') + '" data-toc-pack="' + pack.packNo + '">' +
           '<span><span class="toc-pack-num">PACK ' + pack.packNo + '.</span><span class="toc-theme">' + esc(pack.theme) + '</span> ' + esc(pack.subTitle) + '</span>' +
-          '<span class="toc-status' + (isDone ? ' is-done' : '') + '">' + (isDone ? '완료' : doneCnt + '/6') + '</span>' +
+          '<span class="toc-status' + (isDone ? ' is-done' : '') + '">' + (isDone ? '완료' : doneCnt + '/4') + '</span>' +
         '</button>'
       );
     }).join('');

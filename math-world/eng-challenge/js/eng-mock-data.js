@@ -8,17 +8,15 @@
   const EngApp = (global.EngApp = global.EngApp || {});
 
   const STAGE_DEFS = [
-    { idx: 0, key: 'write',    num: '①', short: '따라쓰기',   title: '① Word Study & Write', desc: '가로 4선지에 단어를 듣고 따라 써요', icon: 'pen' },
-    { idx: 1, key: 'match',    num: '②', short: '선 잇기',    title: '② Listen & Match',     desc: '영단어와 알맞은 한글 뜻을 연결해요', icon: 'link' },
-    { idx: 2, key: 'pick',     num: '③', short: '철자 고르기', title: '③ Pick the Spelling',  desc: '뜻을 보고 알맞은 철자를 골라요',     icon: 'check' },
-    { idx: 3, key: 'spell',    num: '④', short: '빈칸 쓰기',  title: '④ Spell it',           desc: '핵심 음가·사이트워드 빈칸을 채워요', icon: 'grid' },
-    { idx: 4, key: 'sentence', num: '⑤', short: '문장 완성',  title: '⑤ Sentence Time',      desc: '보기에서 단어를 골라 문장을 완성해요', icon: 'book' },
-    { idx: 5, key: 'play',     num: '⑥', short: '단어 놀이',  title: '⑥ Play Challenge',     desc: '미로 · 워드서치 · 애너그램 놀이!',    icon: 'play' }
+    { idx: 0, key: 'word_focus', wordIdx: 0, num: '①', short: '단어 1 집중',   title: '① 단어 1 집중 학습', desc: '만나기 → 핵심 음가 쓰기 → 단어 터치 완성', icon: 'pen' },
+    { idx: 1, key: 'word_focus', wordIdx: 1, num: '②', short: '단어 2 집중',   title: '② 단어 2 집중 학습', desc: '만나기 → 핵심 음가 쓰기 → 단어 터치 완성', icon: 'pen' },
+    { idx: 2, key: 'word_focus', wordIdx: 2, num: '③', short: '단어 3 집중',   title: '③ 단어 3 집중 학습', desc: '만나기 → 핵심 음가 쓰기 → 단어 터치 완성', icon: 'pen' },
+    { idx: 3, key: 'pack_test',  wordIdx: -1, num: '④', short: '3단어 종합 테스트', title: '④ 3단어 종합 테스트', desc: '선잇기 · 철자 · 4지선다 · 문장 완성', icon: 'check' }
   ];
 
   const CHEST_DEFS = [
-    { key: 'mid',   afterIdx: 2, title: '중간 보상상자 (Learn 완료)', sub: '①~③ 완료 시 코인 +10C', reward: 10 },
-    { key: 'final', afterIdx: 5, title: '최종 보상상자 (PACK 클리어)', sub: '④~⑥ 완료 시 코인 +20C', reward: 20 }
+    { key: 'mid',   afterIdx: 2, title: '중간 보상상자 (3단어 집중 완료)', sub: '①~③ 3단어 완료 시 코인 +10C', reward: 10 },
+    { key: 'final', afterIdx: 3, title: '최종 보상상자 (PACK 클리어)',   sub: '④ 종합 테스트 완료 시 코인 +20C', reward: 20 }
   ];
 
   const PLAY_ROTATION = ['단어 길찾기 미로', '미니 워드서치', '글자 조각 퍼즐'];

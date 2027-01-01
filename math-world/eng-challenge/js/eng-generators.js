@@ -305,6 +305,63 @@
     } catch (_) {}
   }
 
+
+  const PHONICS_SAY_MAP = {
+    sh: 'shhh', ch: 'chuh', th: 'thhh', wh: 'wuh', ph: 'fff', ck: 'kuh',
+    ng: 'nggg', nk: 'nk', qu: 'kwuh', ee: 'eee', ea: 'eee', oo: 'ooo',
+    oa: 'oh', ai: 'ay', ay: 'ay', ow: 'ow', ou: 'ow', oi: 'oy', oy: 'oy',
+    aw: 'aw', au: 'aw', ew: 'oo', ue: 'oo', ar: 'arrr', er: 'errr',
+    ir: 'errr', or: 'orrr', ur: 'errr', ear: 'ear', air: 'air', igh: 'eye',
+    tion: 'shun', sion: 'zhun', tch: 'chuh', dge: 'juh',
+    a: 'ah', e: 'eh', i: 'ih', o: 'aw', u: 'uh'
+  };
+
+  function getPhonicsSpokenText(chunk, wordObj) {
+    const low = String(chunk || '').toLowerCase().replace(/[^a-z]/g, '');
+    if (!low) return cleanWord(wordObj && wordObj.word);
+    if (isSightWord(wordObj)) return cleanWord(wordObj.word);
+    if (PHONICS_SAY_MAP[low]) return PHONICS_SAY_MAP[low];
+    return low;
+  }
+
+  function speakPhonicsAndWord(chunk, wordObj) {
+    if (!('speechSynthesis' in global) || !wordObj) return;
+    const wClean = cleanWord(wordObj.word);
+    if (isSightWord(wordObj) || String(chunk || '').toLowerCase() === wClean.toLowerCase()) {
+      EngApp.state.speakEn(wClean);
+      return;
+    }
+    try {
+      const rate = Number((EngApp.state.getState().sheetConfig || {}).ttsRate) || 0.85;
+      global.speechSynthesis.cancel();
+      const u1 = new SpeechSynthesisUtterance(getPhonicsSpokenText(chunk, wordObj));
+      u1.lang = 'en-US';
+      u1.rate = Math.max(0.65, rate - 0.1);
+      const u2 = new SpeechSynthesisUtterance(wClean);
+      u2.lang = 'en-US';
+      u2.rate = rate;
+      u1.onend = function () {
+        setTimeout(function () { try { global.speechSynthesis.speak(u2); } catch (_) {} }, 180);
+      };
+      global.speechSynthesis.speak(u1);
+    } catch (_) {
+      EngApp.state.speakEn(wClean);
+    }
+  }
+
+  function extractCorePhonicsTarget(wordObj) {
+    const spec = buildSpellSpec(wordObj);
+    const coreChars = spec.slots.filter(function (s) { return s.isBlank; }).map(function (s) { return s.ch; });
+    const coreText = coreChars.length ? coreChars.join('') : spec.clean;
+    return {
+      clean: spec.clean,
+      isSight: spec.isSight,
+      coreText: coreText,
+      slots: spec.slots,
+      phonicsLabel: String((wordObj && wordObj.phonics) || (spec.isSight ? '사이트워드 (통째로 외우기)' : '핵심 음가'))
+    };
+  }
+
   EngApp.gen = {
     shuffle: shuffle,
     cleanWord: cleanWord,
@@ -312,6 +369,9 @@
     splitPhonicsChunks: splitPhonicsChunks,
     makeSpellingConfuser: makeSpellingConfuser,
     buildSpellSpec: buildSpellSpec,
+    extractCorePhonicsTarget: extractCorePhonicsTarget,
+    getPhonicsSpokenText: getPhonicsSpokenText,
+    speakPhonicsAndWord: speakPhonicsAndWord,
     formatSentenceHtml: formatSentenceHtml,
     buildMazePuzzle: buildMazePuzzle,
     buildWordSearchPuzzle: buildWordSearchPuzzle,

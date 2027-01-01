@@ -91,22 +91,26 @@
     if (!p.progress[key]) {
       p.progress[key] = { doneStages: [], midClaimed: false, finalClaimed: false };
     }
-    return p.progress[key];
+    const pr = p.progress[key];
+    if (Array.isArray(pr.doneStages)) {
+      pr.doneStages = pr.doneStages.filter(function (x) { return x >= 0 && x < 4; });
+    }
+    return pr;
   }
 
   function isPackUnlocked(packNo) {
     const n = Number(packNo);
     if (n <= 1) return true;
     const prev = getPackProg(n - 1);
-    return prev.doneStages.length >= 6 || prev.finalClaimed;
+    return prev.doneStages.length >= 4 || prev.finalClaimed;
   }
 
   function getNextStageIdx(packNo) {
     const prog = getPackProg(packNo);
-    for (let i = 0; i < 6; i++) {
+    for (let i = 0; i < 4; i++) {
       if (prog.doneStages.indexOf(i) < 0) return i;
     }
-    return 6;
+    return 4;
   }
 
   function markStageDone(packNo, stageIdx) {
@@ -127,7 +131,7 @@
       if (prog.doneStages.length < 3 || prog.midClaimed) return false;
       prog.midClaimed = true;
     } else {
-      if (prog.doneStages.length < 6 || prog.finalClaimed) return false;
+      if (prog.doneStages.length < 4 || prog.finalClaimed) return false;
       prog.finalClaimed = true;
       const maxPack = (EngApp.data && EngApp.data.PACKS.length) || 1;
       if (Number(packNo) < maxPack) p.currentPack = Number(packNo) + 1;
