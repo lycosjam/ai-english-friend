@@ -1,30 +1,10 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-stage-preview.js
- * 6단계 학습 모달(방식1 가로 4선지 따라쓰기 포함) · 보상상자 · 결과창 · 자율학습
+ * 6단계 학습 모달 라우터 · 보상상자 · Study Complete 결과창 · 플래시 카드
  * ========================================================= */
 (function (global) {
   'use strict';
   const EngApp = (global.EngApp = global.EngApp || {});
-
-  function shuffle(arr) {
-    const out = arr.slice();
-    for (let i = out.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      const tmp = out[i]; out[i] = out[j]; out[j] = tmp;
-    }
-    return out;
-  }
-
-  function makeConfuser(word) {
-    const clean = EngApp.data.cleanWord(word);
-    if (clean.length <= 1) return clean.toLowerCase() === 'i' ? 'e' : 'o';
-    const low = clean.toLowerCase();
-    const swaps = [['ea','ee'],['ee','ea'],['sh','ch'],['ch','sh'],['th','ph'],['ck','ke'],['b','d'],['a','e'],['i','e'],['o','u']];
-    for (let i = 0; i < swaps.length; i++) {
-      if (low.indexOf(swaps[i][0]) >= 0) return low.replace(swaps[i][0], swaps[i][1]);
-    }
-    return low.length >= 2 ? low[1] + low[0] + low.slice(2) : low + 'e';
-  }
 
   function closeModal() {
     const root = document.getElementById('eng-modal-root');
@@ -56,9 +36,7 @@
     root.innerHTML =
       '<div class="eng-backdrop">' +
         '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="학습 완료">' +
-          '<div class="eng-modal-head">' +
-            '<h2 class="eng-modal-title">' + esc(title) + '</h2>' +
-          '</div>' +
+          '<div class="eng-modal-head"><h2 class="eng-modal-title">' + esc(title) + '</h2></div>' +
           '<div class="eng-modal-body">' +
             '<div style="text-align:center;margin-bottom:10px;">' +
               '<div style="font-size:22px;font-weight:900;color:#1F8730;">Study Complete!</div>' +
@@ -116,125 +94,11 @@
     document.getElementById('ch-close').addEventListener('click', closeModal);
     document.getElementById('ch-claim-btn').addEventListener('click', function () {
       const ok = EngApp.state.claimChest(packNo, chestKey, chestDef.reward);
+      if (ok && EngApp.gen) EngApp.gen.playSfx('win');
       closeModal();
       refreshAll();
       if (ok) EngApp.state.showToast('보상 코인 +' + chestDef.reward + 'C 를 받았어요!', 'ok');
     });
-  }
-
-  function runWriteSession(title, words, onFinish) {
-    if (EngApp.stageWrite && EngApp.stageWrite.runWriteSession) {
-      EngApp.stageWrite.runWriteSession(title, words, onFinish);
-    }
-  }
-
-  /* ---------- ②~⑥ 단계 인터랙티브 프리뷰 러너 ---------- */
-  function runQuizPreview(title, stageKey, words, onFinish) {
-    const root = document.getElementById('eng-modal-root');
-    if (!root || !words.length) return;
-    const esc = EngApp.state.esc;
-    let idx = 0;
-    const results = [];
-
-    function paintQuestion() {
-      const w = words[idx];
-      const clean = EngApp.data.cleanWord(w.word);
-      const pct = Math.round(((idx + 1) / words.length) * 100);
-      let promptHtml = '';
-      let options = [];
-
-      if (stageKey === 'pick') {
-        const wrong = makeConfuser(w.word);
-        promptHtml = '<div style="font-size:13px;font-weight:800;color:#645B50;">알맞은 철자를 고르세요</div>' +
-          '<div style="font-size:26px;font-weight:900;color:#0F62C6;margin-top:6px;">' + esc(w.meaning) + '</div>';
-        options = shuffle([{ label: clean, ok: true }, { label: wrong, ok: false }]);
-      } else if (stageKey === 'sentence') {
-        const blankSent = esc(w.sentEn).replace(/\{\{.*?\}\}/g, '<span style="display:inline-block;min-width:64px;border-bottom:3px solid #1D8CF8;margin:0 4px;">&nbsp;</span>');
-        promptHtml = '<div style="font-family:Fredoka,Quicksand,sans-serif;font-size:21px;font-weight:700;color:#2B2620;line-height:1.4;">' + blankSent + '</div>' +
-          '<div style="font-size:13px;font-weight:700;color:#645B50;margin-top:6px;">' + esc(w.sentKo) + '</div>';
-        options = shuffle(words.map(function (it) {
-          return { label: EngApp.data.cleanWord(it.word), ok: it.word === w.word };
-        }));
-      } else {
-        // match / spell / play / self-quiz 공용 빠른 확인
-        const allPool = EngApp.data.getAllWords().filter(function (x) { return x.word !== w.word; });
-        const dists = shuffle(allPool).slice(0, 3).map(function (x) { return { label: x.meaning, ok: false }; });
-        const guideTag = stageKey === 'spell' ? '빈칸 철자·뜻 확인' : (stageKey === 'play' ? '놀이 챌린지 확인' : '뜻 연결 확인');
-        promptHtml = '<div style="font-size:12.5px;font-weight:800;color:#645B50;">' + guideTag + '</div>' +
-          '<div style="font-family:Fredoka,sans-serif;font-size:32px;font-weight:700;color:#2B2620;margin-top:4px;">' + esc(w.word) + '</div>';
-        options = shuffle([{ label: w.meaning, ok: true }].concat(dists));
-      }
-
-      const optHtml = options.map(function (o, oi) {
-        return '<button type="button" class="quiz-opt-btn" data-qopt="' + oi + '">' + esc(o.label) + '</button>';
-      }).join('');
-
-      root.innerHTML =
-        '<div class="eng-backdrop">' +
-          '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
-            '<div class="eng-modal-head">' +
-              '<h2 class="eng-modal-title">' + esc(title) + ' (' + (idx + 1) + '/' + words.length + ')</h2>' +
-              '<button type="button" class="eng-modal-close" id="st-close">✕</button>' +
-            '</div>' +
-            '<div class="eng-modal-body" style="text-align:center;">' +
-              '<div class="st-prog-track"><div class="st-prog-fill" style="width:' + pct + '%"></div></div>' +
-              '<div style="background:#FFFFFF;border:2px solid #E8DFC8;border-radius:18px;padding:18px 14px;">' + promptHtml + '</div>' +
-              '<div class="quiz-opt-grid">' + optHtml + '</div>' +
-              '<div id="q-fb" style="min-height:22px;margin-top:12px;font-size:14px;font-weight:900;"></div>' +
-            '</div>' +
-            '<div class="eng-modal-foot">' +
-              '<button type="button" class="eng-btn eng-btn-soft" id="q-spk-btn">발음 듣기</button>' +
-              '<button type="button" class="eng-btn eng-btn-blue" id="q-next-btn" style="flex:1;" disabled>다음 ▶</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
-
-      let answered = false;
-      let firstWrong = false;
-      const nextBtn = document.getElementById('q-next-btn');
-      const fbEl = document.getElementById('q-fb');
-
-      document.getElementById('st-close').addEventListener('click', closeModal);
-      document.getElementById('q-spk-btn').addEventListener('click', function () {
-        EngApp.state.speakEn(stageKey === 'sentence' ? w.sentEn : w.word);
-      });
-
-      root.querySelectorAll('[data-qopt]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          if (answered) return;
-          const opt = options[Number(btn.getAttribute('data-qopt'))];
-          if (opt.ok) {
-            answered = true;
-            btn.classList.add('is-ok');
-            fbEl.style.color = '#258F37';
-            fbEl.textContent = '정답입니다! 잘했어요!';
-            results.push({ word: w.word, meaning: w.meaning, ok: !firstWrong });
-            if (firstWrong) EngApp.state.addWrongWord(w.word);
-            else EngApp.state.removeWrongWord(w.word);
-            nextBtn.disabled = false;
-          } else {
-            firstWrong = true;
-            btn.classList.add('is-bad');
-            btn.disabled = true;
-            fbEl.style.color = '#E11D48';
-            fbEl.textContent = '다시 한 번 골라 볼까요?';
-          }
-        });
-      });
-
-      nextBtn.addEventListener('click', function () {
-        if (idx + 1 < words.length) {
-          idx += 1;
-          paintQuestion();
-        } else {
-          onFinish(results);
-        }
-      });
-
-      EngApp.state.speakEn(stageKey === 'sentence' ? w.sentEn : w.word);
-    }
-
-    paintQuestion();
   }
 
   /* ---------- 플래시 카드 러너 (자율학습용) ---------- */
@@ -242,8 +106,7 @@
     const root = document.getElementById('eng-modal-root');
     if (!root || !words.length) return;
     const esc = EngApp.state.esc;
-    let idx = 0;
-    let showMean = true;
+    let idx = 0, showMean = true;
 
     function paint() {
       const w = words[idx];
@@ -282,10 +145,10 @@
       });
       EngApp.state.speakEn(w.word);
     }
-
     paint();
   }
 
+  /* ---------- ①~⑥ PDF 단계 라우팅 ---------- */
   function openStageModal(packNo, stageIdx) {
     const pack = EngApp.data.getPackByNo(packNo);
     const stDef = EngApp.data.STAGE_DEFS[stageIdx];
@@ -300,10 +163,18 @@
       openCompleteModal(title + ' 완료', sub, results);
     };
 
-    if (stDef.key === 'write') {
-      runWriteSession(title, pack.words, doneCb);
-    } else {
-      runQuizPreview(title, stDef.key, pack.words, doneCb);
+    if (stDef.key === 'write' && EngApp.stageWrite) {
+      EngApp.stageWrite.runWriteSession(title, pack.words, doneCb);
+    } else if (stDef.key === 'match' && EngApp.stageMatchPick) {
+      EngApp.stageMatchPick.runMatchSession(title, pack.words, doneCb);
+    } else if (stDef.key === 'pick' && EngApp.stageMatchPick) {
+      EngApp.stageMatchPick.runPickSession(title, pack.words, doneCb);
+    } else if (stDef.key === 'spell' && EngApp.stageSpellSent) {
+      EngApp.stageSpellSent.runSpellSession(title, pack.words, doneCb);
+    } else if (stDef.key === 'sentence' && EngApp.stageSpellSent) {
+      EngApp.stageSpellSent.runSentenceSession(title, pack.words, doneCb);
+    } else if (stDef.key === 'play' && EngApp.stagePlay) {
+      EngApp.stagePlay.runPlaySession(pack.packNo, pack.words, doneCb);
     }
   }
 
@@ -311,12 +182,12 @@
     const title = '자율학습 (' + lo + ' ~ ' + hi + ')';
     if (mode === 'flash') {
       runFlashSession(title, words);
-    } else if (mode === 'write') {
-      runWriteSession(title, words, function (res) {
-        openCompleteModal(title, '가로 4선지 따라쓰기 연습을 마쳤어요!', res);
+    } else if (mode === 'write' && EngApp.stageWrite) {
+      EngApp.stageWrite.runWriteSession(title, words, function (res) {
+        openCompleteModal(title, '4선지 따라쓰기 연습을 마쳤어요!', res);
       });
-    } else {
-      runQuizPreview(title, 'pick', words, function (res) {
+    } else if (EngApp.stageMatchPick) {
+      EngApp.stageMatchPick.runPickSession(title, words, function (res) {
         openCompleteModal(title, '자율학습 시험을 완료했어요!', res);
       });
     }

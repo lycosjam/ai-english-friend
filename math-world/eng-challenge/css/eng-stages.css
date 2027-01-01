@@ -1,0 +1,381 @@
+/* =========================================================
+ * math-world/eng-challenge/css/eng-stages.css
+ * PDF ②~⑥ 인터랙티브 단계 전용 스타일
+ * (② 선 잇기 · ③ 혼동 철자 · ④ 빈칸 쓰기 · ⑤ 문장 완성 · ⑥ 놀이 3종)
+ * ========================================================= */
+
+/* ---------- 공통 스티커·피드백 ---------- */
+.st-sticker-mini {
+  width: 68px;
+  height: 68px;
+  margin: 0 auto 8px;
+  border-radius: 16px;
+  background: #F6F8FB;
+  border: 2px solid #E5E9F0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  padding: 4px;
+}
+.st-sticker-mini img { width: 100%; height: 100%; object-fit: contain; }
+
+.st-fb-line {
+  min-height: 22px;
+  margin-top: 10px;
+  font-size: 13.5px;
+  font-weight: 900;
+  text-align: center;
+}
+.st-fb-line.is-ok { color: var(--green-dark); }
+.st-fb-line.is-bad { color: var(--red); }
+
+/* ---------- ② Listen & Match (선 잇기) ---------- */
+.mt-board {
+  position: relative;
+  display: grid;
+  grid-template-columns: 1fr 48px 1fr;
+  gap: 10px 0;
+  align-items: center;
+  padding: 8px 2px;
+}
+.mt-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 1;
+}
+.mt-col {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  position: relative;
+  z-index: 2;
+}
+.mt-card {
+  width: 100%;
+  min-height: 54px;
+  padding: 10px 10px;
+  border-radius: 14px;
+  border: 2.5px solid var(--cream-border);
+  background: #FFFFFF;
+  color: var(--ink);
+  box-shadow: 0 4px 0 var(--cream-shadow);
+  font-family: inherit;
+  font-weight: 900;
+  font-size: 15px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  word-break: keep-all;
+  transition: transform 0.08s, border-color 0.14s, background 0.14s;
+}
+.mt-card.is-en {
+  font-family: "Fredoka", "Quicksand", sans-serif;
+  font-size: 20px;
+  font-weight: 700;
+  background: #F4FAFF;
+  border-color: #BAE0FF;
+}
+.mt-card.is-sel {
+  border-color: var(--blue);
+  background: var(--blue-soft);
+  box-shadow: 0 0 0 3px rgba(29, 140, 248, 0.22);
+  transform: scale(1.03);
+}
+.mt-card.is-matched {
+  border-color: var(--green);
+  background: var(--green-soft);
+  color: var(--green-dark);
+  box-shadow: 0 3px 0 #86EFAC;
+  pointer-events: none;
+}
+.mt-card.is-wrong {
+  border-color: var(--red);
+  background: var(--red-soft);
+  animation: stShake 0.34s ease;
+}
+
+@keyframes stShake {
+  0%, 100% { transform: translateX(0); }
+  25%, 75% { transform: translateX(-5px); }
+  50% { transform: translateX(5px); }
+}
+
+/* ---------- ③ Pick the Spelling (혼동 철자) ---------- */
+.pk-card {
+  background: #FFFFFF;
+  border: 2px solid var(--cream-border);
+  border-radius: 20px;
+  padding: 18px 14px;
+  text-align: center;
+}
+.pk-ko {
+  font-size: 26px;
+  font-weight: 900;
+  color: #0F62C6;
+}
+.pk-opt-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-top: 14px;
+}
+.pk-opt-btn {
+  min-height: 64px;
+  border-radius: 16px;
+  border: 2.5px solid #CBD5E1;
+  background: #FFFFFF;
+  box-shadow: 0 5px 0 #CBD5E1;
+  font-family: "Fredoka", "Quicksand", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.pk-opt-btn:active { transform: translateY(2px); }
+.pk-opt-btn.is-ok { background: var(--green-soft); border-color: var(--green); color: var(--green-dark); box-shadow: 0 4px 0 #86EFAC; }
+.pk-opt-btn.is-bad { background: var(--red-soft); border-color: var(--red); color: var(--red); animation: stShake 0.34s ease; }
+
+/* ---------- ④ Spell it (음가·사이트워드 빈칸) ---------- */
+.sp-badge {
+  display: inline-block;
+  margin-top: 5px;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: var(--amber-soft);
+  border: 1.5px solid var(--amber);
+  color: #92400E;
+  font-size: 11.5px;
+  font-weight: 900;
+}
+.sp-slots {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin: 14px 0 10px;
+}
+.sp-slot {
+  width: 38px;
+  height: 46px;
+  border-radius: 11px;
+  font-family: "Fredoka", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+.sp-slot.is-sm { width: 30px; height: 40px; font-size: 19px; }
+.sp-slot.is-solid { background: #F1F5F9; border: 2px solid #CBD5E1; color: var(--ink); }
+.sp-slot.is-blank { background: #FFFDF7; border: 2.5px dashed #93C5FD; color: transparent; }
+.sp-slot.is-cur { border-style: solid; border-color: var(--blue); background: var(--blue-soft); box-shadow: 0 0 0 3px rgba(29, 140, 248, 0.2); }
+.sp-slot.is-filled { border-style: solid; border-color: var(--green); background: var(--green-soft); color: var(--green-dark); }
+
+.sp-tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.sp-chip {
+  min-width: 46px;
+  height: 48px;
+  padding: 0 10px;
+  border-radius: 13px;
+  border: 2px solid #BFDBFE;
+  background: #FFFFFF;
+  color: #0F62C6;
+  box-shadow: 0 4px 0 #93C5FD;
+  font-family: "Fredoka", sans-serif;
+  font-size: 23px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sp-chip:active { transform: translateY(2px); }
+.sp-chip.is-used { opacity: 0.25; pointer-events: none; box-shadow: none; }
+.sp-chip.is-wrong { background: var(--red-soft); border-color: var(--red); animation: stShake 0.3s ease; }
+
+.sp-qwerty { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.sp-qrow { display: flex; justify-content: center; gap: 4px; }
+.sp-qkey {
+  flex: 1;
+  max-width: 38px;
+  height: 40px;
+  border-radius: 9px;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  box-shadow: 0 3px 0 #CBD5E1;
+  font-family: "Fredoka", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+}
+.sp-qkey:active { transform: translateY(2px); }
+
+/* ---------- ⑤ Sentence Time (문장 빈칸 + 따라 읽기) ---------- */
+.sn-bank {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 8px;
+  background: var(--blue-soft);
+  border: 2px solid #BAE0FF;
+  border-radius: 14px;
+  padding: 10px;
+  margin-bottom: 12px;
+}
+.sn-bank-chip {
+  padding: 7px 14px;
+  border-radius: 12px;
+  border: 2px solid var(--blue);
+  background: #FFFFFF;
+  color: var(--blue-dark);
+  box-shadow: 0 3px 0 #93C5FD;
+  font-family: "Fredoka", sans-serif;
+  font-size: 17px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.sn-bank-chip.is-used { opacity: 0.32; pointer-events: none; box-shadow: none; }
+.sn-bank-chip.is-wrong { background: var(--red-soft); border-color: var(--red); animation: stShake 0.3s ease; }
+
+.sn-card {
+  background: #FFFFFF;
+  border: 2px solid var(--cream-border);
+  border-radius: 16px;
+  padding: 12px;
+  margin-bottom: 10px;
+  text-align: left;
+}
+.sn-card.is-active { border-color: var(--blue); background: #F8FCFF; }
+.sn-card.is-done { border-color: #86EFAC; background: var(--green-soft); }
+.sn-en {
+  font-family: "Fredoka", "Quicksand", sans-serif;
+  font-size: 19px;
+  font-weight: 600;
+  color: var(--ink);
+  line-height: 1.45;
+}
+.sn-blank {
+  display: inline-block;
+  min-width: 66px;
+  padding: 0 8px;
+  margin: 0 3px;
+  border-bottom: 2.5px solid var(--blue);
+  text-align: center;
+  color: var(--blue-dark);
+  font-weight: 700;
+  background: #FFFFFF;
+  border-radius: 6px 6px 0 0;
+}
+.sn-sw {
+  color: #B45309;
+  border-bottom: 2px solid #F59E0B;
+  padding: 0 1px;
+}
+.sn-ko { font-size: 12.5px; font-weight: 700; color: var(--ink-soft); margin-top: 4px; }
+.sn-read-row {
+  margin-top: 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.sn-dots { display: inline-flex; gap: 6px; }
+.sn-dot-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--blue);
+  background: #FFFFFF;
+  color: var(--blue);
+  font-size: 12px;
+  font-weight: 900;
+  cursor: pointer;
+}
+.sn-dot-btn.is-on { background: var(--green); border-color: var(--green-dark); color: #FFFFFF; }
+
+/* ---------- ⑥ Play 3종 (미로 · 워드서치 · 애너그램) ---------- */
+.pl-desc {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--ink-soft);
+  text-align: center;
+  margin-bottom: 10px;
+}
+.pl-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin-bottom: 10px; }
+.pl-chip {
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  border: 1.5px solid #93C5FD;
+  color: var(--blue-dark);
+  font-family: "Fredoka", sans-serif;
+  font-size: 14px;
+  font-weight: 700;
+}
+.pl-chip.is-found { background: var(--green-soft); border-color: var(--green); color: var(--green-dark); text-decoration: line-through; }
+
+.mz-grid {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 5px;
+}
+.mz-cell {
+  height: 46px;
+  border-radius: 10px;
+  border: 2px solid #CBD5E1;
+  background: #FFFFFF;
+  font-family: "Fredoka", sans-serif;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  cursor: pointer;
+  padding: 2px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.05;
+}
+.mz-cell.is-start { background: #E6FCF5; border-color: #12B886; }
+.mz-cell.is-goal { background: #FFF9DB; border-color: #F59F00; }
+.mz-cell.is-step { background: var(--green); border-color: var(--green-dark); color: #FFFFFF; }
+.mz-cell.is-wrong { background: var(--red-soft); border-color: var(--red); animation: stShake 0.3s ease; }
+
+.ws-grid {
+  display: grid;
+  gap: 4px;
+  background: var(--blue-soft);
+  border: 2px solid #93C5FD;
+  border-radius: 14px;
+  padding: 8px;
+  max-width: 310px;
+  margin: 0 auto;
+  touch-action: none;
+}
+.ws-cell {
+  aspect-ratio: 1;
+  border-radius: 8px;
+  border: 1.5px solid #CBD5E1;
+  background: #FFFFFF;
+  font-family: "Fredoka", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  user-select: none;
+}
+.ws-cell.is-sel { background: #FDE047; border-color: #D97706; color: #78350F; }
+.ws-cell.is-found { background: var(--green-soft); border-color: var(--green); color: var(--green-dark); }
