@@ -122,99 +122,10 @@
     });
   }
 
-  /* ---------- ① 방식1 가로 4선지 따라쓰기 러너 ---------- */
   function runWriteSession(title, words, onFinish) {
-    const root = document.getElementById('eng-modal-root');
-    if (!root || !words.length) return;
-    const esc = EngApp.state.esc;
-    let wIdx = 0;
-    let round = 1; // 1: 따라쓰기, 2: 연하게/혼자쓰기
-    let padCtrl = null;
-    const results = words.map(function (w) { return { word: w.word, meaning: w.meaning, ok: true }; });
-
-    function paint() {
-      if (padCtrl) { padCtrl.destroy(); padCtrl = null; }
-      const w = words[wIdx];
-      const clean = EngApp.data.cleanWord(w.word);
-      const totalSteps = words.length * 2;
-      const curStep = wIdx * 2 + round;
-      const pct = Math.round((curStep / totalSteps) * 100);
-
-      root.innerHTML =
-        '<div class="eng-backdrop">' +
-          '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
-            '<div class="eng-modal-head">' +
-              '<h2 class="eng-modal-title">' + esc(title) + ' (' + (wIdx + 1) + '/' + words.length + ')</h2>' +
-              '<button type="button" class="eng-modal-close" id="st-close">✕</button>' +
-            '</div>' +
-            '<div class="eng-modal-body">' +
-              '<div class="st-prog-track"><div class="st-prog-fill" style="width:' + pct + '%"></div></div>' +
-              '<div class="trace-word-head">' +
-                '<div>' +
-                  '<div class="trace-word-en">' + esc(w.word) + '</div>' +
-                  (w.syllables ? '<div class="trace-word-syl">' + esc(w.syllables) + '</div>' : '') +
-                  '<div class="trace-word-ko">' + esc(w.meaning) + '</div>' +
-                '</div>' +
-                '<button type="button" class="eng-btn eng-btn-blue" id="tr-speak-btn" style="padding:8px 12px;font-size:13px;">발음 듣기</button>' +
-              '</div>' +
-              '<div class="trace-bar">' +
-                '<span>' + (round === 1 ? '1회차 · 4선지 위를 따라 써 보세요' : '2회차 · 연한 선을 보고 써 보세요') + '</span>' +
-                '<span id="tr-ink-pct">0%</span>' +
-              '</div>' +
-              '<div class="trace-pad-box"><canvas id="tr-canvas" class="trace-canvas"></canvas></div>' +
-              '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">' +
-                '<button type="button" class="eng-btn eng-btn-soft" id="tr-clear-btn" style="padding:8px 14px;font-size:13px;">지우기</button>' +
-                '<span style="font-size:11.5px;font-weight:700;color:#8C8275;">손을 떼도 지워지지 않아요</span>' +
-              '</div>' +
-            '</div>' +
-            '<div class="eng-modal-foot">' +
-              '<button type="button" class="eng-btn eng-btn-green" id="tr-next-btn" style="width:100%;" disabled>' +
-                (round === 1 ? '1회차 완료 · 2회차 쓰기 ▶' : (wIdx + 1 < words.length ? '다음 단어 쓰기 ▶' : '따라쓰기 완료!')) +
-              '</button>' +
-            '</div>' +
-          '</div>' +
-        '</div>';
-
-      document.getElementById('st-close').addEventListener('click', function () {
-        if (padCtrl) padCtrl.destroy();
-        closeModal();
-      });
-      document.getElementById('tr-speak-btn').addEventListener('click', function () {
-        EngApp.state.speakEn(w.word);
-      });
-
-      const nextBtn = document.getElementById('tr-next-btn');
-      const pctEl = document.getElementById('tr-ink-pct');
-      padCtrl = EngApp.tracePad.mount(document.getElementById('tr-canvas'), {
-        word: clean,
-        round: round,
-        blankGuide: false,
-        onInkChange: function (info) {
-          pctEl.textContent = Math.round(info.ratio * 100) + '%';
-          nextBtn.disabled = !info.ready;
-        }
-      });
-
-      document.getElementById('tr-clear-btn').addEventListener('click', function () {
-        if (padCtrl) padCtrl.clear();
-      });
-      nextBtn.addEventListener('click', function () {
-        if (round === 1) {
-          round = 2;
-          paint();
-        } else if (wIdx + 1 < words.length) {
-          wIdx += 1;
-          round = 1;
-          paint();
-        } else {
-          if (padCtrl) padCtrl.destroy();
-          onFinish(results);
-        }
-      });
-      EngApp.state.speakEn(w.word);
+    if (EngApp.stageWrite && EngApp.stageWrite.runWriteSession) {
+      EngApp.stageWrite.runWriteSession(title, words, onFinish);
     }
-
-    paint();
   }
 
   /* ---------- ②~⑥ 단계 인터랙티브 프리뷰 러너 ---------- */

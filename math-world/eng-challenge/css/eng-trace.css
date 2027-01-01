@@ -1,0 +1,89 @@
+/* =========================================================
+ * math-world/eng-challenge/css/eng-trace.css
+ * 따라쓰기 모드 전환 · 글자 진행 칩 · 확대 4선지 · 자동 통과 배지
+ * ========================================================= */
+.trace-mode-seg {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #EFE8D8;
+  padding: 4px;
+  border-radius: 13px;
+  margin-bottom: 10px;
+}
+
+.trace-seg-btn {
+  height: 34px;
+  border: none;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 900;
+  cursor: pointer;
+}
+
+.trace-seg-btn.is-on {
+  background: #FFFFFF;
+  color: var(--blue-dark);
+  box-shadow: 0 2px 0 rgba(15, 23, 42, 0.1);
+}
+
+.trace-letter-strip {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.tl-ch {
+  min-width: 30px;
+  height: 34px;
+  padding: 0 8px;
+  border-radius: 10px;
+  background: #F1ECE0;
+  color: #8C8275;
+  font-family: "Fredoka", sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid transparent;
+}
+
+.tl-ch.is-cur {
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+  border-color: var(--blue);
+  transform: scale(1.08);
+}
+
+.tl-ch.is-done {
+  background: var(--green-soft);
+  color: var(--green-dark);
+  border-color: #86EFAC;
+}
+
+.trace-canvas.is-tall {
+  height: 184px;
+}
+
+.trace-pass-badge {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: #16A34A;
+  color: #FFFFFF;
+  font-size: 13px;
+  font-weight: 900;
+  padding: 6px 14px;
+  border-radius: 999px;
+  box-shadow: 0 4px 12px rgba(22, 163, 74, 0.32);
+  pointer-events: none;
+  white-space: nowrap;
+}

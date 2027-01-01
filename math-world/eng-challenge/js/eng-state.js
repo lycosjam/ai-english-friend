@@ -16,6 +16,7 @@
         coins: 20,
         hearts: 5,
         currentPack: 1,
+        traceMode: 'letter',
         progress: { '1': { doneStages: [], midClaimed: false, finalClaimed: false } },
         wrongWords: ['the', 'this'],
         favWords: ['boy']
@@ -26,6 +27,7 @@
         coins: 20,
         hearts: 5,
         currentPack: 1,
+        traceMode: 'letter',
         progress: { '1': { doneStages: [], midClaimed: false, finalClaimed: false } },
         wrongWords: [],
         favWords: []
@@ -174,6 +176,18 @@
     save();
   }
 
+
+  function getTraceMode() {
+    const p = getProfile();
+    return p.traceMode === 'word' ? 'word' : 'letter';
+  }
+
+  function setTraceMode(mode) {
+    const p = getProfile();
+    p.traceMode = mode === 'word' ? 'word' : 'letter';
+    save();
+  }
+
   function setProfileKey(pid) {
     const s = getState();
     if (s.profiles[pid]) {
@@ -241,6 +255,8 @@
     addWrongWord: addWrongWord,
     removeWrongWord: removeWrongWord,
     addCoins: addCoins,
+    getTraceMode: getTraceMode,
+    setTraceMode: setTraceMode,
     setProfileKey: setProfileKey,
     updateSettings: updateSettings,
     resetCurrentProgress: resetCurrentProgress,
