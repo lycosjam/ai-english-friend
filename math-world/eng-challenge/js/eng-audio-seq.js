@@ -1,7 +1,7 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-audio-seq.js
  * 단계별 오디오 재생 시퀀스 훅 (추후 커스텀 TTS 드라이버 연동부 분리)
- * + 전 단계 공용 고정 슬롯 카드 렌더러 (EngApp.fixedCard)
+ * + 전 단계 공용 3행 고정 슬롯 카드 렌더러 (파형 SVG · 카드 전체 터치)
  * ========================================================= */
 (function (global) {
   'use strict';
@@ -110,12 +110,16 @@
       : String(raw || '').replace(/\([^)]*\)/g, '').trim();
   }
 
+  function cleanSentence(raw) {
+    return String(raw || '').replace(/\{\{|\}\}|\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
+  }
+
   /* Stage 1 초기 진입: 영단어 발음 2회 */
   function playWordTwice(wordObj, opts) {
     const w = cleanText(wordObj && wordObj.word);
     return playSequence([
-      { kind: 'en', text: w, lang: 'en-US', label: '발음 1/2 · ' + w, durationMs: 780, gapMs: 320 },
-      { kind: 'en', text: w, lang: 'en-US', label: '발음 2/2 · ' + w, durationMs: 780, gapMs: 120 }
+      { kind: 'en', text: w, lang: 'en-US', label: w, durationMs: 780, gapMs: 320 },
+      { kind: 'en', text: w, lang: 'en-US', label: w, durationMs: 780, gapMs: 120 }
     ], opts);
   }
 
@@ -123,7 +127,7 @@
   function playWordOnce(wordObj, opts) {
     const w = cleanText(wordObj && wordObj.word);
     return playSequence([
-      { kind: 'en', text: w, lang: 'en-US', label: '발음 · ' + w, durationMs: 780, gapMs: 100 }
+      { kind: 'en', text: w, lang: 'en-US', label: w, durationMs: 780, gapMs: 100 }
     ], opts);
   }
 
@@ -132,10 +136,10 @@
     const w = cleanText(wordObj && wordObj.word);
     const ko = String((wordObj && wordObj.meaning) || '').trim();
     const cues = [
-      { kind: 'en', text: w, lang: 'en-US', label: '영단어 · ' + w, durationMs: 780, gapMs: 240 }
+      { kind: 'en', text: w, lang: 'en-US', label: w, durationMs: 780, gapMs: 240 }
     ];
     if (ko) {
-      cues.push({ kind: 'ko', text: ko, lang: 'ko-KR', rate: 0.95, label: '한글 뜻 · ' + ko, durationMs: 820, gapMs: 100 });
+      cues.push({ kind: 'ko', text: ko, lang: 'ko-KR', rate: 0.95, label: ko, durationMs: 820, gapMs: 100 });
     }
     return playSequence(cues, opts);
   }
@@ -151,41 +155,57 @@
     const spoken = EngApp.gen && EngApp.gen.getPhonicsSpokenText
       ? EngApp.gen.getPhonicsSpokenText(lowChunk, wordObj)
       : lowChunk;
-    const koHint = getPhonemeLabel(lowChunk);
     const phRate = Math.max(0.65, getRate() - 0.1);
     return playSequence([
-      { kind: 'phoneme', text: spoken, lang: 'en-US', rate: phRate, label: '핵심 음가 1/2 · ' + koHint + ' (' + lowChunk + ')', durationMs: 620, gapMs: 260 },
-      { kind: 'phoneme', text: spoken, lang: 'en-US', rate: phRate, label: '핵심 음가 2/2 · ' + koHint + ' (' + lowChunk + ')', durationMs: 620, gapMs: 320 },
-      { kind: 'en', text: w, lang: 'en-US', label: '완성 단어 · ' + w, durationMs: 820, gapMs: 120 }
+      { kind: 'phoneme', text: spoken, lang: 'en-US', rate: phRate, label: lowChunk, durationMs: 620, gapMs: 260 },
+      { kind: 'phoneme', text: spoken, lang: 'en-US', rate: phRate, label: lowChunk, durationMs: 620, gapMs: 320 },
+      { kind: 'en', text: w, lang: 'en-US', label: w, durationMs: 820, gapMs: 120 }
     ], opts);
   }
 
-  /* ---------- 전 단계 공용 고정 슬롯 카드 빌더 ---------- */
-  function buildVisualInner(wordObj, visualMode, isPlaying, tapHint) {
+  /* 문장 완성: 문장 전체 발음 1회 */
+  function playSentence(sentEn, opts) {
+    const txt = cleanSentence(sentEn);
+    if (!txt) return 0;
+    const dur = Math.max(950, Math.min(2600, txt.length * 65));
+    return playSequence([
+      { kind: 'sentence', text: txt, lang: 'en-US', label: txt, durationMs: dur, gapMs: 120 }
+    ], opts);
+  }
+
+  /* ---------- 전 단계 공용 3행 고정 슬롯 카드 빌더 ---------- */
+  function buildWaveformSvg(isPlaying) {
+    return (
+      '<svg class="wf-wave-svg' + (isPlaying ? ' is-active' : '') + '" viewBox="0 0 240 96" aria-hidden="true">' +
+      '<line class="wf-wave-base" x1="8" y1="48" x2="232" y2="48" />' +
+      '<path class="wf-wave-back" d="M 10 48 C 24 48, 30 30, 44 30 C 58 30, 64 68, 78 68 C 92 68, 100 18, 120 18 C 140 18, 148 78, 162 78 C 176 78, 182 32, 196 32 C 210 32, 216 48, 230 48" />' +
+      '<path class="wf-wave-main" d="M 10 48 C 22 48, 28 62, 42 62 C 56 62, 64 16, 80 16 C 96 16, 104 82, 120 82 C 136 82, 144 14, 160 14 C 176 14, 184 64, 198 64 C 212 64, 218 48, 230 48" />' +
+      '</svg>'
+    );
+  }
+
+  function buildVisualInner(wordObj, visualMode, isPlaying) {
     const esc = EngApp.state.esc;
     if (visualMode === 'wave') {
-      return (
-        '<div class="wf-wave-wrap' + (isPlaying ? ' is-active' : '') + '">' +
-        '<span class="wf-wave-bar"></span><span class="wf-wave-bar"></span>' +
-        '<span class="wf-wave-bar"></span><span class="wf-wave-bar"></span>' +
-        '<span class="wf-wave-bar"></span><span class="wf-wave-bar"></span>' +
-        '<span class="wf-wave-bar"></span>' +
-        '</div>' +
-        (tapHint ? '<span class="wf-tap-hint">' + esc(tapHint) + '</span>' : '')
-      );
+      return buildWaveformSvg(isPlaying);
     }
     const url = EngApp.data && EngApp.data.getStickerUrl ? EngApp.data.getStickerUrl(wordObj) : '';
-    const fallback = '<span class="wf-visual-fallback">' + esc((cleanText(wordObj && wordObj.word)[0] || '?').toUpperCase()) + '</span>';
-    const imgTag = url
-      ? '<img src="' + esc(url) + '" alt="' + esc(wordObj.word) + '" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'inline-flex\'" />' +
-        '<span class="wf-visual-fallback" style="display:none;">' + esc((cleanText(wordObj && wordObj.word)[0] || '?').toUpperCase()) + '</span>'
-      : fallback;
-    return imgTag + (tapHint ? '<span class="wf-tap-hint">' + esc(tapHint) + '</span>' : '');
+    const letter = esc((cleanText(wordObj && wordObj.word)[0] || '?').toUpperCase());
+    const fallback = '<span class="wf-visual-fallback">' + letter + '</span>';
+    if (!url) return fallback;
+    return (
+      '<img src="' + esc(url) + '" alt="' + esc(wordObj.word) + '" onerror="this.style.display=\'none\';if(this.nextElementSibling)this.nextElementSibling.style.display=\'inline-flex\'" />' +
+      '<span class="wf-visual-fallback" style="display:none;">' + letter + '</span>'
+    );
   }
 
   function renderFixedCard(opts) {
     const o = opts || {};
     const esc = EngApp.state.esc;
+    const cardCls = ['wf-fixed-card'];
+    if (o.cardClickable) cardCls.push('is-tap');
+    if (o.isPlaying) cardCls.push('is-playing');
+
     const visCls = ['wf-slot-visual'];
     if (o.visualMode !== 'wave') visCls.push('is-img-ready');
     if (o.visualClickable) visCls.push('is-tap');
@@ -197,20 +217,16 @@
     const meaningInner = o.showMeaning && o.wordObj && o.wordObj.meaning
       ? '<div class="wf-meaning-text">' + esc(o.wordObj.meaning) + '</div>'
       : '<div class="wf-meaning-ghost" aria-hidden="true"></div>';
-    const metaInner = o.metaHtml != null
-      ? o.metaHtml
-      : (o.audioLabel
-        ? '<span class="wf-audio-pill' + (o.isPlaying ? ' is-speaking' : '') + '" id="wf-audio-pill"><span class="wf-audio-dot"></span><span id="wf-audio-text">' + esc(o.audioLabel) + '</span></span>'
-        : '');
 
     return (
-      '<div class="wf-fixed-card">' +
-      '<div class="' + visCls.join(' ') + '"' + (o.visualId ? ' id="' + esc(o.visualId) + '"' : '') + (o.visualClickable ? ' role="button" tabindex="0"' : '') + '>' +
-      buildVisualInner(o.wordObj, o.visualMode || 'image', !!o.isPlaying, o.tapHint || '') +
+      '<div class="' + cardCls.join(' ') + '"' +
+      (o.cardId ? ' id="' + esc(o.cardId) + '"' : '') +
+      (o.cardClickable ? ' role="button" tabindex="0"' : '') + '>' +
+      '<div class="' + visCls.join(' ') + '"' + (o.visualId ? ' id="' + esc(o.visualId) + '"' : '') + '>' +
+      buildVisualInner(o.wordObj, o.visualMode || 'image', !!o.isPlaying) +
       '</div>' +
       '<div class="wf-slot-word"' + (o.wordSlotId ? ' id="' + esc(o.wordSlotId) + '"' : '') + '>' + wordInner + '</div>' +
       '<div class="wf-slot-meaning">' + meaningInner + '</div>' +
-      '<div class="wf-slot-meta">' + metaInner + '</div>' +
       '</div>'
     );
   }
@@ -223,7 +239,8 @@
     playWordTwice: playWordTwice,
     playWordOnce: playWordOnce,
     playWordAndMeaning: playWordAndMeaning,
-    playPhonicsTwiceAndWord: playPhonicsTwiceAndWord
+    playPhonicsTwiceAndWord: playPhonicsTwiceAndWord,
+    playSentence: playSentence
   };
 
   EngApp.fixedCard = {

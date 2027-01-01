@@ -1,6 +1,7 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-trace-pad.js
- * 4선지 획순 시범 + 슬림 교본체 + 획별 엄격 판정(한글자 순차/전체단어 전획) + 스냅
+ * 획순 시범 + 슬림 교본체 + 획별 엄격 판정 + 스냅
+ * (opts.plain === true 시 4선지 공책 줄 없는 심플 패드 렌더링)
  * ========================================================= */
 (function (global) {
   'use strict';
@@ -56,12 +57,13 @@
     const targetText = String(opts.text || 'a').trim();
     const mode = opts.mode === 'letter' ? 'letter' : 'word';
     const round = Number(opts.round) || 1;
+    const plain = !!opts.plain;
     const onProgress = typeof opts.onProgress === 'function' ? opts.onProgress : function () {};
     const onPass = typeof opts.onPass === 'function' ? opts.onPass : function () {};
 
     const dpr = Math.min(2, global.devicePixelRatio || 1);
-    const cssW = Math.max(260, Math.round(canvas.clientWidth || 360));
-    const cssH = Math.max(150, Math.round(canvas.clientHeight || (mode === 'letter' ? 186 : 156)));
+    const cssW = Math.max(240, Math.round(canvas.clientWidth || 340));
+    const cssH = Math.max(114, Math.round(canvas.clientHeight || (mode === 'letter' ? 140 : 134)));
     canvas.width = Math.round(cssW * dpr);
     canvas.height = Math.round(cssH * dpr);
 
@@ -75,8 +77,8 @@
     const guideW = Math.max(7.5, Math.min(12.2, layout.scale * 0.068));
     const inkW = Math.max(6, Math.min(10, layout.scale * 0.056));
     const hitR = mode === 'letter'
-      ? Math.max(13, Math.min(17.5, layout.scale * 0.092))
-      : Math.max(11, Math.min(15, layout.scale * 0.105));
+      ? Math.max(13, Math.min(17.5, layout.scale * 0.095))
+      : Math.max(11, Math.min(15, layout.scale * 0.108));
     const strokePassTh = mode === 'letter' ? 0.72 : 0.68;
 
     let covFlags = targetStrokes.map(function (st) { return new Array(st.pts.length).fill(false); });
@@ -98,15 +100,16 @@
       if (demoRaf) { cancelAnimationFrame(demoRaf); demoRaf = null; }
     }
 
-    function drawFourLines() {
+    function drawPadBg() {
       ctx.clearRect(0, 0, cssW, cssH);
-      ctx.fillStyle = passed ? '#F0FDF4' : '#FFFFFF';
+      ctx.fillStyle = passed ? '#F0FDF4' : (plain ? '#FAFBFD' : '#FFFFFF');
       ctx.fillRect(0, 0, cssW, cssH);
+      if (plain) return;
       [
-        { y: cssH * L.top,  c: '#CBD5E1', w: 1.4, d: [] },
-        { y: cssH * L.mid,  c: '#94A3B8', w: 1.3, d: [6, 5] },
+        { y: cssH * L.top, c: '#CBD5E1', w: 1.4, d: [] },
+        { y: cssH * L.mid, c: '#94A3B8', w: 1.3, d: [6, 5] },
         { y: cssH * L.base, c: '#F08C8C', w: 1.8, d: [] },
-        { y: cssH * L.bot,  c: '#CBD5E1', w: 1.4, d: [] }
+        { y: cssH * L.bot, c: '#CBD5E1', w: 1.4, d: [] }
       ].forEach(function (ln) {
         ctx.save();
         ctx.strokeStyle = ln.c; ctx.lineWidth = ln.w; ctx.setLineDash(ln.d);
@@ -136,7 +139,7 @@
       const cols = ['#FACC15', '#38BDF8', '#4ADE80', '#FB7185'];
       for (let i = 0; i < 8; i++) {
         const ang = (i / 8) * Math.PI * 2 + t * 0.8;
-        const rad = 28 + t * Math.min(cssW * 0.34, 92);
+        const rad = 24 + t * Math.min(cssW * 0.34, 84);
         ctx.save();
         ctx.globalAlpha = Math.max(0, 1 - t);
         ctx.fillStyle = cols[i % cols.length];
@@ -148,7 +151,7 @@
     }
 
     function render(demoElapsed) {
-      drawFourLines();
+      drawPadBg();
       ctx.save();
       ctx.lineCap = 'round';
       ctx.lineJoin = 'round';
@@ -162,7 +165,7 @@
         return;
       }
 
-      const baseAlpha = round >= 2 ? 0.16 : 0.32;
+      const baseAlpha = round >= 2 ? 0.16 : 0.30;
       targetStrokes.forEach(function (st, i) {
         ctx.strokeStyle = strokeDone[i] ? '#2563EB' : ('rgba(100, 116, 139, ' + baseAlpha + ')');
         ctx.lineWidth = strokeDone[i] ? guideW * 0.98 : guideW;

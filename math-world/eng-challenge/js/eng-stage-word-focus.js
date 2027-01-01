@@ -1,8 +1,8 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-stage-word-focus.js
- * 1단어 집중 학습 (전 단계 고정 슬롯 · 3스텝 연속 진행)
- * 1) 음파 만나기 (음파 2회 -> 터치 그림+1회 -> 터치 영단어+한글뜻)
- * 2) 핵심 음가 따라쓰기 (고정 위치 핵심 음가 빈칸 + 4선지 쓰기 + 음가2회·단어1회)
+ * 1단어 집중 학습 (전 단계 3행 고정 슬롯 · 3스텝 연속 진행)
+ * 1) 소리 듣기 (파형 2회 -> 카드 터치 그림+1회 -> 카드 터치 영단어+한글뜻)
+ * 2) 핵심 음가 쓰기 (무스크롤 심플 패드 + 음가 2회·완성 단어 1회)
  * 3) 전체 단어 완성 -> EngApp.stageWordBuild 위임
  * ========================================================= */
 (function (global) {
@@ -34,13 +34,11 @@
     }).join('') + '</div>';
   }
 
-  function updateAudioPill(label, isSpeaking) {
-    const pill = document.getElementById('wf-audio-pill');
-    const txt = document.getElementById('wf-audio-text');
+  function setPlayingState(isSpeaking) {
+    const cardEl = document.getElementById('wf-card-btn');
     const vis = document.getElementById('wf-vis-btn');
-    const wave = vis ? vis.querySelector('.wf-wave-wrap') : null;
-    if (pill) pill.classList.toggle('is-speaking', !!isSpeaking);
-    if (txt && label) txt.textContent = label;
+    const wave = vis ? vis.querySelector('.wf-wave-svg') : null;
+    if (cardEl) cardEl.classList.toggle('is-playing', !!isSpeaking);
     if (vis) vis.classList.toggle('is-playing', !!isSpeaking);
     if (wave) wave.classList.toggle('is-active', !!isSpeaking);
   }
@@ -60,7 +58,7 @@
     const coreLetters = coreBlankIndices.map(function (idx) { return core.slots[idx].ch; });
     if (!coreLetters.length) coreLetters.push('a');
 
-    let meetSub = 0; // 0: 음파 2회, 1: 그림 + 1회, 2: 영단어 + 한글 뜻
+    let meetSub = 0; // 0: 파형 2회, 1: 그림 + 1회, 2: 영단어 + 한글 뜻
     let meetBusy = false;
     let traceMode = coreLetters.length > 1 && EngApp.state.getTraceMode ? EngApp.state.getTraceMode() : 'letter';
     let traceIdx = 0;
@@ -95,26 +93,21 @@
       );
     }
 
-    /* ---------- STEP 1: 음파 만나기 (3스텝 터치 전환 · 고정 슬롯) ---------- */
+    /* ---------- STEP 1: 소리 듣기 (3스텝 카드 터치 전환 · 3행 고정 슬롯) ---------- */
     function renderMeet(triggerAudio) {
       if (disposed) return;
       cleanup();
       meetBusy = !!triggerAudio;
 
-      const tapHint = meetSub === 0
-        ? (meetBusy ? '소리 듣는 중' : '터치해서 그림')
-        : (meetSub === 1 ? (meetBusy ? '소리 듣는 중' : '터치해서 글자') : '');
-
       const fixedHtml = card.render({
         wordObj: wordObj,
+        cardId: 'wf-card-btn',
+        cardClickable: !meetBusy,
         visualId: 'wf-vis-btn',
         visualMode: meetSub === 0 ? 'wave' : 'image',
-        visualClickable: true,
         isPlaying: meetBusy,
-        tapHint: tapHint,
         wordHtml: meetSub >= 2 ? buildWordSlotsHtml(core.slots, { revealAll: true }) : null,
-        showMeaning: meetSub >= 2,
-        audioLabel: meetBusy ? '소리 재생 준비 중' : (meetSub === 0 ? '2회 재생 완료' : (meetSub === 1 ? '그림 확인 완료' : core.phonicsLabel))
+        showMeaning: meetSub >= 2
       });
 
       const dotsHtml = [0, 1, 2].map(function (i) {
@@ -122,28 +115,19 @@
         return '<span class="wf-step-dot ' + cls + '"></span>';
       }).join('');
 
-      const guideMsg = meetSub === 0
-        ? (meetBusy ? '음파를 보며 영단어 발음을 2번 들어 보세요!' : '음파를 터치하면 그림이 나타나요!')
-        : (meetSub === 1
-          ? (meetBusy ? '그림을 보며 발음을 1번 더 들어 보세요!' : '그림을 한 번 더 터치하면 글자와 뜻이 나와요!')
-          : (meetBusy ? '영단어와 한글 뜻을 함께 들어 보세요!' : '그림·단어·뜻 위치를 기억하고 2단계로 가요!'));
-
       const nextLbl = meetSub === 0
-        ? '그림 보기 (터치) ▶'
-        : (meetSub === 1 ? '글자와 뜻 보기 (터치) ▶' : '2단계 · 핵심 음가 쓰기 ▶');
+        ? '그림 보기 ▶'
+        : (meetSub === 1 ? '글자와 뜻 보기 ▶' : '2단계 · 핵심 음가 쓰기 ▶');
 
-      const body =
-        fixedHtml +
-        '<div class="wf-step-dots">' + dotsHtml + '</div>' +
-        '<div class="st-fb-line" id="wf-meet-fb">' + esc(guideMsg) + '</div>';
+      const body = fixedHtml + '<div class="wf-step-dots">' + dotsHtml + '</div>';
 
       const foot =
         '<button type="button" class="eng-btn eng-btn-soft" id="wf-m-replay"' + (meetBusy ? ' disabled' : '') + '>다시 듣기</button>' +
         '<button type="button" class="eng-btn eng-btn-green" id="wf-m-next" style="flex:1;"' + (meetBusy ? ' disabled' : '') + '>' + nextLbl + '</button>';
 
-      root.innerHTML = shell('1/3 음파 만나기', 33, body, foot);
+      root.innerHTML = shell('1/3 소리 듣기', 33, body, foot);
 
-      const visBtn = document.getElementById('wf-vis-btn');
+      const cardBtn = document.getElementById('wf-card-btn');
       function advanceMeet() {
         if (meetBusy || disposed) return;
         gen.playSfx('pop');
@@ -155,17 +139,13 @@
       document.getElementById('wf-close').addEventListener('click', function () { disposed = true; cleanup(); closeModal(); });
       document.getElementById('wf-m-next').addEventListener('click', advanceMeet);
       document.getElementById('wf-m-replay').addEventListener('click', function () { if (!meetBusy) renderMeet(true); });
-      if (visBtn) {
-        visBtn.addEventListener('click', function () {
-          if (meetBusy) return;
-          if (meetSub < 2) advanceMeet();
-          else renderMeet(true);
-        });
+      if (cardBtn) {
+        cardBtn.addEventListener('click', advanceMeet);
       }
 
       if (triggerAudio && seq) {
         const cb = {
-          onCue: function (cue) { updateAudioPill(cue.label, true); },
+          onCue: function () { setPlayingState(true); },
           onDone: function () {
             if (disposed) return;
             meetBusy = false;
@@ -178,7 +158,7 @@
       }
     }
 
-    /* ---------- STEP 2: 핵심 음가 따라쓰기 (동일 고정 슬롯 유지) ---------- */
+    /* ---------- STEP 2: 핵심 음가 쓰기 (무스크롤 심플 패드 · 동일 고정 슬롯) ---------- */
     function renderCoreTrace() {
       if (disposed) return;
       cleanup();
@@ -196,17 +176,17 @@
 
       const fixedHtml = card.render({
         wordObj: wordObj,
+        cardId: 'wf-card-btn',
+        cardClickable: true,
         visualId: 'wf-vis-btn',
         visualMode: 'image',
-        visualClickable: true,
         wordSlotId: 'wf-trace-word-slot',
         wordHtml: buildWordSlotsHtml(traceSlots, { cursor: curSlotIdx }),
-        showMeaning: true,
-        audioLabel: core.phonicsLabel
+        showMeaning: true
       });
 
       const modeSegHtml = canToggle
-        ? '<div class="trace-mode-seg" style="margin:8px 0 4px;">' +
+        ? '<div class="trace-mode-seg" style="margin:6px 0 2px;">' +
           '<button type="button" class="trace-seg-btn' + (traceMode === 'letter' ? ' is-on' : '') + '" data-wf-tmode="letter">한 글자씩</button>' +
           '<button type="button" class="trace-seg-btn' + (traceMode === 'word' ? ' is-on' : '') + '" data-wf-tmode="word">음가 묶음</button>' +
           '</div>'
@@ -215,19 +195,19 @@
       const body =
         fixedHtml +
         modeSegHtml +
-        '<div class="trace-bar" style="margin-top:6px;">' +
+        '<div class="wf-trace-head">' +
         '<span>' + (effMode === 'letter'
           ? '빈칸 핵심 음가 따라쓰기 (' + (traceIdx + 1) + '/' + coreLetters.length + ')'
           : '빈칸 핵심 음가 묶음 따라쓰기') + '</span>' +
         '<span id="wf-ink-pct">0%</span>' +
         '</div>' +
-        '<div class="trace-pad-box">' +
-        '<canvas id="wf-trace-canvas" class="trace-canvas' + (effMode === 'letter' ? ' is-tall' : '') + '"></canvas>' +
+        '<div class="trace-pad-box wf-trace-pad-box">' +
+        '<canvas id="wf-trace-canvas" class="wf-trace-canvas"></canvas>' +
         '<div class="trace-pass-badge is-hidden" id="wf-pass-badge">참 잘했어요!</div>' +
         '</div>' +
         '<div class="wf-trace-ctrl-row">' +
-        '<button type="button" class="eng-btn eng-btn-soft" id="wf-demo-btn" style="padding:7px 12px;font-size:12.5px;">획순 다시 보기</button>' +
-        '<button type="button" class="eng-btn eng-btn-soft" id="wf-clear-btn" style="padding:7px 12px;font-size:12.5px;">지우기</button>' +
+        '<button type="button" class="eng-btn eng-btn-soft" id="wf-demo-btn">획순 다시 보기</button>' +
+        '<button type="button" class="eng-btn eng-btn-soft" id="wf-clear-btn">지우기</button>' +
         '</div>';
 
       const foot =
@@ -237,19 +217,19 @@
       root.innerHTML = shell('2/3 핵심 음가 쓰기', 66, body, foot);
 
       document.getElementById('wf-close').addEventListener('click', function () { disposed = true; cleanup(); closeModal(); });
-      const visBtn = document.getElementById('wf-vis-btn');
-      if (visBtn) {
-        visBtn.addEventListener('click', function () {
+      const cardBtn = document.getElementById('wf-card-btn');
+      if (cardBtn) {
+        cardBtn.addEventListener('click', function () {
           if (seq) seq.playWordOnce(wordObj, {
-            onCue: function (c) { updateAudioPill(c.label, true); },
-            onDone: function () { updateAudioPill(core.phonicsLabel, false); }
+            onCue: function () { setPlayingState(true); },
+            onDone: function () { setPlayingState(false); }
           });
         });
       }
       document.getElementById('wf-tr-spk').addEventListener('click', function () {
         if (seq) seq.playPhonicsTwiceAndWord(core.coreText, wordObj, {
-          onCue: function (c) { updateAudioPill(c.label, true); },
-          onDone: function () { updateAudioPill(core.phonicsLabel, false); }
+          onCue: function () { setPlayingState(true); },
+          onDone: function () { setPlayingState(false); }
         });
       });
 
@@ -283,6 +263,7 @@
         text: targetStr,
         mode: effMode,
         round: 1,
+        plain: true,
         onProgress: function (info) {
           if (pctEl) pctEl.textContent = Math.round((info.ratio || 0) * 100) + '%';
         },
@@ -311,10 +292,10 @@
           }
           if (isLastCore && seq) {
             seq.playPhonicsTwiceAndWord(core.coreText, wordObj, {
-              onCue: function (c) { updateAudioPill(c.label, true); },
+              onCue: function () { setPlayingState(true); },
               onDone: function () {
                 if (disposed) return;
-                updateAudioPill('발음 완료!', false);
+                setPlayingState(false);
                 autoTimer = setTimeout(advanceTrace, 650);
               }
             });
@@ -341,7 +322,7 @@
         core: core,
         shell: shell,
         buildWordSlotsHtml: buildWordSlotsHtml,
-        updateAudioPill: updateAudioPill,
+        updateAudioPill: function (_lbl, isSpeaking) { setPlayingState(isSpeaking); },
         isDisposed: function () { return disposed; },
         setAutoTimer: function (fn, ms) { clearTimeout(autoTimer); autoTimer = setTimeout(fn, ms); },
         setKeyHandler: function (fn) {
