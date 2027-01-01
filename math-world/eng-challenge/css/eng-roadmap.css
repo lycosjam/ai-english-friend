@@ -1,0 +1,311 @@
+/* =========================================================
+ * math-world/eng-challenge/css/eng-roadmap.css
+ * 레벨업 6노드 세로 로드맵 · 보상상자 2종 · 목차 모달
+ * ========================================================= */
+.rm-pack-section {
+  position: relative;
+  padding-bottom: 24px;
+  margin-bottom: 12px;
+}
+
+.rm-divider {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 6px 0 18px;
+}
+.rm-divider::before,
+.rm-divider::after {
+  content: "";
+  flex: 1;
+  height: 2px;
+  background: #E2D7BE;
+  border-radius: 2px;
+}
+.rm-divider-label {
+  font-size: 13px;
+  font-weight: 900;
+  color: var(--ink-soft);
+  white-space: nowrap;
+}
+.rm-divider-label strong {
+  color: #0F62C6;
+}
+
+/* 세로 로드맵 트랙 */
+.rm-track {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 20px;
+  padding: 6px 0 10px;
+}
+
+.rm-track::before {
+  content: "";
+  position: absolute;
+  top: 26px;
+  bottom: 26px;
+  left: 50%;
+  width: 4px;
+  transform: translateX(-50%);
+  background-image: linear-gradient(to bottom, #D7C9AA 55%, transparent 45%);
+  background-size: 4px 14px;
+  z-index: 0;
+}
+
+.rm-row {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 76px;
+}
+
+/* 노드 버튼 (원형 3D 타일) */
+.rm-node-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  position: relative;
+}
+
+.rm-node-btn {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: 4px solid #FFFFFF;
+  background: #E9E2D2;
+  color: #8C8275;
+  box-shadow: 0 6px 0 #CEC4AE, 0 10px 18px rgba(43, 38, 32, 0.1);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  cursor: pointer;
+  transition: transform 0.1s;
+  position: relative;
+}
+.rm-node-btn:active { transform: translateY(3px); }
+
+.rm-node-btn.is-current {
+  background: linear-gradient(180deg, #3DA6FF 0%, #1684EE 100%);
+  color: #FFFFFF;
+  box-shadow: 0 6px 0 #0B5DB3, 0 0 0 6px rgba(29, 140, 248, 0.22);
+}
+
+.rm-node-btn.is-done {
+  background: linear-gradient(180deg, #4FD165 0%, #2EB244 100%);
+  color: #FFFFFF;
+  box-shadow: 0 6px 0 #1F8730;
+}
+
+.rm-node-btn.is-locked {
+  opacity: 0.78;
+}
+
+.rm-node-num {
+  font-family: "Fredoka", sans-serif;
+  font-size: 11px;
+  font-weight: 700;
+  opacity: 0.92;
+  line-height: 1;
+}
+
+.rm-node-label {
+  font-size: 11.5px;
+  font-weight: 900;
+  color: var(--ink-soft);
+  background: rgba(255, 255, 255, 0.9);
+  border: 1.5px solid var(--cream-border);
+  padding: 2px 9px;
+  border-radius: 999px;
+  white-space: nowrap;
+}
+.rm-node-wrap.is-current .rm-node-label {
+  background: var(--blue-soft);
+  border-color: var(--blue);
+  color: var(--blue-dark);
+}
+.rm-node-wrap.is-done .rm-node-label {
+  background: var(--green-soft);
+  border-color: #86EFAC;
+  color: var(--green-dark);
+}
+
+/* 좌우 지그재그 오프셋 */
+.rm-row.shift-left .rm-node-wrap { transform: translateX(-34px); }
+.rm-row.shift-right .rm-node-wrap { transform: translateX(34px); }
+
+/* 옆에 놓이는 대표 단어 미리보기 카드 */
+.rm-side-preview {
+  position: absolute;
+  right: 8px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 118px;
+  background: #FFFFFF;
+  border: 2px solid var(--cream-border);
+  border-radius: 16px;
+  padding: 8px;
+  box-shadow: 0 4px 0 var(--cream-shadow);
+  text-align: center;
+}
+.rm-row.shift-right .rm-side-preview {
+  right: auto;
+  left: 8px;
+}
+.rm-side-word {
+  font-family: "Fredoka", sans-serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.15;
+}
+.rm-side-ko {
+  margin-top: 2px;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: var(--ink-soft);
+}
+.rm-side-tag {
+  margin-top: 5px;
+  display: inline-block;
+  font-size: 10px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+  background: var(--blue-soft);
+  color: var(--blue-dark);
+}
+
+/* 보상 상자 행 (3단계 후 중간상자 / 6단계 후 최종상자) */
+.rm-chest-row {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  padding: 2px 0;
+}
+
+.rm-chest-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 16px;
+  border-radius: 18px;
+  border: 2.5px solid #E5D6B5;
+  background: #FFFDF7;
+  color: var(--ink-soft);
+  box-shadow: 0 5px 0 #D8C7A0;
+  font-family: inherit;
+  cursor: pointer;
+  transition: transform 0.1s;
+}
+.rm-chest-btn:active { transform: translateY(3px); }
+
+.rm-chest-btn.is-ready {
+  border-color: #F59E0B;
+  background: linear-gradient(180deg, #FFFDF0 0%, #FEF0B8 100%);
+  color: #78350F;
+  box-shadow: 0 5px 0 #D97706, 0 0 0 5px rgba(245, 158, 11, 0.22);
+}
+
+.rm-chest-btn.is-claimed {
+  border-color: #86EFAC;
+  background: var(--green-soft);
+  color: var(--green-dark);
+  box-shadow: 0 4px 0 #4ADE80;
+}
+
+.rm-chest-ico {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  background: linear-gradient(180deg, #FDE047 0%, #F59E0B 100%);
+  color: #78350F;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #B45309;
+  flex-shrink: 0;
+}
+.rm-chest-btn.is-locked .rm-chest-ico {
+  background: #E5E0D5;
+  border-color: #BDB5A3;
+  color: #8C8275;
+}
+.rm-chest-btn.is-claimed .rm-chest-ico {
+  background: var(--green);
+  border-color: var(--green-dark);
+  color: #FFFFFF;
+}
+
+.rm-chest-copy {
+  text-align: left;
+}
+.rm-chest-title {
+  font-size: 13.5px;
+  font-weight: 900;
+}
+.rm-chest-sub {
+  font-size: 11.5px;
+  font-weight: 700;
+  opacity: 0.85;
+}
+
+/* ---------- 목차 (TOC) 모달 ---------- */
+.toc-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.toc-item {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 14px;
+  background: transparent;
+  color: var(--ink-soft);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 800;
+  text-align: left;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  cursor: pointer;
+}
+.toc-item:hover { background: #F5EFE0; }
+.toc-item.is-active {
+  background: #EBF5FF;
+  color: #0F62C6;
+}
+.toc-pack-num {
+  font-family: "Fredoka", sans-serif;
+  color: #9A9080;
+  margin-right: 6px;
+}
+.toc-item.is-active .toc-pack-num { color: #1D8CF8; }
+.toc-theme { color: #0F62C6; font-weight: 900; }
+.toc-status {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 999px;
+  background: #EFE8D8;
+  color: var(--ink-soft);
+  flex-shrink: 0;
+}
+.toc-status.is-done {
+  background: var(--green-soft);
+  color: var(--green-dark);
+}
