@@ -426,8 +426,10 @@
       }
 
       renderBody();
-      // 진입 시 1번 문장을 먼저 들려주고 단어 선택 대기
-      speakSentence(0);
+      // 진입 시 1번 문장을 먼저 들려주고 단어 선택 대기 (빠른 검수 모드 제외)
+      if (!(EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode())) {
+        speakSentence(0);
+      }
     }
 
     paintBatch();

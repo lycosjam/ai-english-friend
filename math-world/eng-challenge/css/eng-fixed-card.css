@@ -492,3 +492,197 @@
 .wd-ph-chip.is-exc { border-color: #FECDD3; background: #FFF1F2; color: #E11D48; }
 .wd-ph-chip.is-silent { border-color: #E5E8EB; background: #F2F4F6; color: #8B95A1; cursor: default; }
 
+/* =========================================================
+ * 부모용 850단어 문제 빠른 검수 모달 (QA View)
+ * ========================================================= */
+.eng-modal.is-qa-modal {
+  max-width: 560px;
+  height: 92dvh;
+}
+.qa-toolbar {
+  position: sticky;
+  top: -12px;
+  z-index: 5;
+  background: #F2F4F6;
+  padding: 6px 0 10px;
+  margin-bottom: 6px;
+}
+.qa-filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 8px;
+}
+.qa-filter-btn {
+  border: 1px solid #D1D6DB;
+  background: #FFFFFF;
+  color: #4E5968;
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.qa-filter-btn.is-on {
+  background: #3182F6;
+  border-color: #3182F6;
+  color: #FFFFFF;
+}
+.qa-opts-row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 8px;
+}
+.qa-count {
+  margin-top: 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #6B7684;
+}
+.qa-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding-bottom: 8px;
+}
+.qa-empty {
+  text-align: center;
+  padding: 36px 12px;
+  color: #6B7684;
+  font-size: 13px;
+  font-weight: 700;
+}
+.qa-card {
+  background: #FFFFFF;
+  border: 1px solid #E5E8EB;
+  border-radius: 16px;
+  padding: 11px 12px;
+  text-align: left;
+}
+.qa-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+.qa-card-title {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  min-width: 0;
+}
+.qa-no { font-size: 11px; font-weight: 800; color: #8B95A1; }
+.qa-word { font-family: "Fredoka", sans-serif; font-size: 19px; color: #191F28; }
+.qa-ko { font-size: 12.5px; font-weight: 700; color: #4E5968; }
+.qa-badge {
+  font-size: 10.5px;
+  font-weight: 800;
+  padding: 2px 7px;
+  border-radius: 999px;
+}
+.qa-badge.is-ph { background: #E8F3FF; color: #1B64DA; }
+.qa-badge.is-sight { background: #FFF4D6; color: #9A5B00; }
+.qa-badge.is-exc { background: #FFF0F1; color: #E11D48; }
+.qa-open-btn {
+  flex-shrink: 0;
+  border: none;
+  border-radius: 9px;
+  padding: 6px 10px;
+  background: #3182F6;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.qa-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 5px;
+  font-size: 11px;
+  font-weight: 700;
+  color: #6B7684;
+}
+.qa-meta b { color: #191F28; }
+.qa-q-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  margin-top: 8px;
+}
+.qa-q-row {
+  background: #F9FAFB;
+  border: 1px solid #E5E8EB;
+  border-radius: 10px;
+  padding: 6px 8px;
+}
+.qa-q-top {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.qa-q-num { font-size: 10.5px; font-weight: 800; color: #6B7684; }
+.qa-blank-txt {
+  font-family: "Fredoka", monospace;
+  font-size: 15px;
+  font-weight: 700;
+  color: #191F28;
+  letter-spacing: 0.08em;
+}
+.qa-mini-tag {
+  font-size: 10px;
+  font-weight: 800;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: #E8F3FF;
+  color: #1B64DA;
+}
+.qa-mini-tag.is-warn { background: #FFF0F1; color: #E11D48; }
+.qa-mp3-wrap { display: inline-flex; gap: 4px; margin-left: auto; }
+.qa-mp3-btn {
+  border: 1px solid #D0E3FF;
+  background: #F4F9FF;
+  color: #1B64DA;
+  border-radius: 6px;
+  padding: 1px 6px;
+  font-size: 10.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.qa-mp3-txt { font-size: 11px; font-weight: 700; color: #6B7684; margin-left: 6px; }
+.qa-ch-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 5px;
+}
+.qa-ch {
+  font-family: "Fredoka", sans-serif;
+  font-size: 13px;
+  font-weight: 700;
+  padding: 2px 9px;
+  border-radius: 7px;
+  background: #FFFFFF;
+  border: 1px solid #D1D6DB;
+  color: #4E5968;
+}
+.qa-ch.is-ok {
+  background: #E7F8EE;
+  border-color: #20B258;
+  color: #147A3C;
+}
+.qa-sent {
+  margin-top: 7px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #333D4B;
+  line-height: 1.35;
+}
+.qa-sent small { color: #6B7684; }
+
+

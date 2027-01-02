@@ -196,10 +196,13 @@
       let meetSub = 0; // 0: 파동+2회, 1: 그림+1회, 2: 글자+뜻
       let meetBusy = false;
 
+      const isQuick = EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode();
+
       function renderMeet(triggerAudio) {
         if (disposed) return;
         cleanup();
-        meetBusy = !!triggerAudio;
+        const shouldPlay = !!triggerAudio && !isQuick;
+        meetBusy = shouldPlay;
 
         const fixedHtml = card.render({
           wordObj: wordObj,
@@ -217,9 +220,11 @@
           return '<span class="wf-step-dot ' + cls + '"></span>';
         }).join('');
 
-        const guideText = meetSub === 0
-          ? '소리를 듣고 카드를 터치하세요'
-          : (meetSub === 1 ? '그림을 보고 한 번 더 터치하세요' : '단어와 뜻을 확인하고 다음으로 넘어가세요');
+        const guideText = isQuick
+          ? '빠른 검수 모드 (무음 · 터치로 즉시 이동)'
+          : (meetSub === 0
+              ? '소리를 듣고 카드를 터치하세요'
+              : (meetSub === 1 ? '그림을 보고 한 번 더 터치하세요' : '단어와 뜻을 확인하고 다음으로 넘어가세요'));
 
         const nextLbl = meetSub === 0
           ? '그림 보기'
@@ -241,7 +246,7 @@
         const cardBtn = document.getElementById('wf-card-btn');
         function advanceMeet() {
           if (meetBusy || disposed) return;
-          gen.playSfx('pop');
+          if (!isQuick) gen.playSfx('pop');
           if (meetSub === 0) { meetSub = 1; renderMeet(true); }
           else if (meetSub === 1) { meetSub = 2; renderMeet(true); }
           else nextStep();
@@ -249,10 +254,19 @@
 
         document.getElementById('wf-close').addEventListener('click', function () { disposed = true; cleanup(); closeModal(); });
         document.getElementById('wf-m-next').addEventListener('click', advanceMeet);
-        document.getElementById('wf-m-replay').addEventListener('click', function () { if (!meetBusy) renderMeet(true); });
+        document.getElementById('wf-m-replay').addEventListener('click', function () {
+          if (meetBusy || disposed || !seq) return;
+          const cb = {
+            onCue: function () { setPlayingState(true); },
+            onDone: function () { if (!disposed) setPlayingState(false); }
+          };
+          if (meetSub === 0) seq.playWordTwice(wordObj, cb);
+          else if (meetSub === 1) seq.playWordOnce(wordObj, cb);
+          else seq.playWordAndMeaning(wordObj, cb);
+        });
         if (cardBtn) cardBtn.addEventListener('click', advanceMeet);
 
-        if (triggerAudio && seq) {
+        if (shouldPlay && seq) {
           const cb = {
             onCue: function () { setPlayingState(true); },
             onDone: function () {
@@ -267,7 +281,7 @@
         }
       }
 
-      renderMeet(true);
+      renderMeet(!isQuick);
     }
 
     /* =======================================================
@@ -397,6 +411,8 @@
         }
         nextBtn.addEventListener('click', goNextBlank);
 
+        const isQuick = EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode();
+
         root.querySelectorAll('[data-ph-choice]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             if (solved || audioBusy || disposed) return;
@@ -406,7 +422,7 @@
 
             if (picked.isCorrect) {
               solved = true;
-              gen.playSfx('ok');
+              if (!isQuick) gen.playSfx('ok');
               btn.classList.add('is-ok');
               setChoiceButtonsBusy(true);
               if (wordSlotEl) {
@@ -417,7 +433,7 @@
               nextBtn.disabled = false;
               nextBtn.textContent = qIdx + 1 < blankQuestions.length ? '다음 빈칸' : '다음 단계';
 
-              if (seq) {
+              if (!isQuick && seq) {
                 seq.playWordOnce(wordObj, {
                   onCue: function () { setPlayingState(true); },
                   onDone: function () {
@@ -426,21 +442,22 @@
                     autoTimer = setTimeout(goNextBlank, 620);
                   }
                 });
-              } else {
+              } else if (!isQuick) {
                 autoTimer = setTimeout(goNextBlank, 750);
               }
             } else {
               // 오답: 선택한 보기의 음가를 2회 들려주고 해당 보기는 영구 잠금
               sessionHadWrong = true;
               picked.locked = true;
-              gen.playSfx('bad');
-              btn.classList.add('is-locked-bad', 'is-playing-wrong');
+              if (!isQuick) gen.playSfx('bad');
+              btn.classList.add('is-locked-bad');
               btn.disabled = true;
-              fbEl.className = 'st-fb-line is-bad';
-              fbEl.textContent = '"' + picked.label + '" 소리를 들어 보세요';
 
-              setChoiceButtonsBusy(true);
-              if (seq) {
+              if (!isQuick && seq) {
+                btn.classList.add('is-playing-wrong');
+                fbEl.className = 'st-fb-line is-bad';
+                fbEl.textContent = '"' + picked.label + '" 소리를 들어 보세요';
+                setChoiceButtonsBusy(true);
                 seq.playPhonemeTwice(picked.mp3s, {
                   onCue: function () { setPlayingState(true); },
                   onDone: function () {
@@ -453,14 +470,15 @@
                   }
                 });
               } else {
-                setChoiceButtonsBusy(false);
+                fbEl.className = 'st-fb-line is-bad';
+                fbEl.textContent = '오답 ("' + picked.label + '" 잠금됨) · 다른 음가를 선택하세요';
               }
             }
           });
         });
 
-        // 진입 시 빈칸 실제 IPA 음가 mp3 2회 자동 재생
-        playTargetPhoneme();
+        // 진입 시 빈칸 실제 IPA 음가 mp3 2회 자동 재생 (빠른 검수 모드에서는 무음 대기)
+        if (!isQuick) playTargetPhoneme();
       }
 
       /* B-2: 통암기(미적용) 단어 전체 빈칸 — 글자 블록 순서 터치 */
@@ -587,8 +605,10 @@
         };
         global.addEventListener('keydown', keyHandler);
 
-        // 통암기 단어는 단어 발음 2회 자동 재생
-        replayWord();
+        // 통암기 단어는 단어 발음 2회 자동 재생 (빠른 검수 모드 제외)
+        if (!(EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode())) {
+          replayWord();
+        }
       }
 
       renderQuestion();

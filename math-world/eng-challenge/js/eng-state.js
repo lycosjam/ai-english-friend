@@ -52,6 +52,7 @@
       ttsRate: 0.85,
       phonicsDifficulty: 'basic', // 'basic' | 'advanced'
       phonicsMaxBlanks: 2,        // 2 (1~2개 기본) | 1 (핵심 음가 1개만 노출)
+      quickReviewMode: false,     // 부모 빠른 문제 검수 모드 (무음 · 전 스테이지 해금)
       studySteps: Object.assign({}, DEFAULT_STUDY_STEPS)
     }
   };
@@ -150,13 +151,27 @@
   }
 
   // 모든 주제/파닉스/개별음가 그룹의 1번 PACK은 자유 진입, 그룹 내 다음 PACK은 순차 해금
+  // (부모 빠른 검수 모드 ON일 때는 모든 PACK/스테이지 즉시 해금)
   function isPackUnlocked(packOrNo) {
+    if (isQuickReviewMode()) return true;
     const pack = resolvePackObj(packOrNo);
     if (!pack) return Number(packOrNo) <= 1;
     if ((Number(pack.localNo) || 1) <= 1) return true;
     const prevId = pack.mode + '::' + pack.groupId + '::' + (pack.localNo - 1);
     const prev = getPackProg(prevId);
     return prev.doneStages.length >= 4 || prev.finalClaimed;
+  }
+
+  function isQuickReviewMode() {
+    const s = getState();
+    return !!(s.sheetConfig && s.sheetConfig.quickReviewMode);
+  }
+
+  function setQuickReviewMode(flag) {
+    const s = getState();
+    s.sheetConfig.quickReviewMode = !!flag;
+    save();
+    return s.sheetConfig.quickReviewMode;
   }
 
   function getNextStageIdx(packOrNo) {
@@ -364,6 +379,8 @@
     setTraceMode: setTraceMode,
     getStudySteps: getStudySteps,
     getPhonicsOptions: getPhonicsOptions,
+    isQuickReviewMode: isQuickReviewMode,
+    setQuickReviewMode: setQuickReviewMode,
     setProfileKey: setProfileKey,
     updateSettings: updateSettings,
     resetCurrentProgress: resetCurrentProgress,

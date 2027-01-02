@@ -189,7 +189,9 @@
     ctx.setKeyHandler(function (e) {
       if (!solved && /^[a-zA-Z]$/.test(e.key)) handleChar(e.key.toLowerCase(), null, null);
     });
-    speakCurrent();
+    if (!(EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode())) {
+      speakCurrent();
+    }
   }
 
   EngApp.stageWordBuild = { renderFullBuildStep: renderFullBuildStep };

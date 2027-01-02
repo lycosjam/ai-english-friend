@@ -67,12 +67,20 @@
       ? '<button type="button" class="rm-phoneme-play-btn" id="rm-play-cur-phoneme" data-phoneme-file="' + esc(selectedGrp.file) + '" aria-label="음가 소리 듣기">' + ICONS.spk + ' 음가 듣기</button>'
       : '';
 
+    const isQuick = EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode();
+
     return (
       '<div class="rm-cur-panel">' +
         '<div class="rm-mode-seg" role="tablist" aria-label="커리큘럼 모드">' + modeBtns + '</div>' +
         '<div class="rm-group-row">' +
           '<select id="rm-group-select" class="rm-group-select" aria-label="학습 그룹 선택">' + optsHtml + '</select>' +
           phonemeBtnHtml +
+        '</div>' +
+        '<div class="rm-qa-bar">' +
+          '<button type="button" class="rm-qa-toggle' + (isQuick ? ' is-on' : '') + '" id="rm-toggle-quick">' +
+            (isQuick ? '빠른 검수 ON (무음 · 전체 열림)' : '빠른 검수 OFF') +
+          '</button>' +
+          '<button type="button" class="rm-qa-open-btn" id="rm-open-qa">850단어 검수</button>' +
         '</div>' +
       '</div>'
     );
@@ -101,10 +109,11 @@
   }
 
   function buildNodeRowHtml(pack, stageDef, prog, unlocked, nextIdx) {
+    const isQuick = EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode();
     const isDone = prog.doneStages.indexOf(stageDef.idx) >= 0;
     const isCurrent = unlocked && !isDone && stageDef.idx === nextIdx;
-    const isLocked = !unlocked || (!isDone && stageDef.idx > nextIdx);
-    const stateCls = isDone ? 'is-done' : (isCurrent ? 'is-current' : 'is-locked');
+    const isLocked = isQuick ? false : (!unlocked || (!isDone && stageDef.idx > nextIdx));
+    const stateCls = isDone ? 'is-done' : (isCurrent ? 'is-current' : (isLocked ? 'is-locked' : 'is-open'));
     const shiftCls = stageDef.idx % 2 === 0 ? 'shift-left' : 'shift-right';
     const esc = EngApp.state.esc;
 
@@ -215,6 +224,23 @@
       phBtn.addEventListener('click', function () {
         const f = phBtn.getAttribute('data-phoneme-file');
         if (f && EngApp.audioSeq) EngApp.audioSeq.playPhonemeTwice([f]);
+      });
+    }
+
+    // 부모 빠른 검수 모드 토글 & 850단어 검수 모달
+    const quickBtn = container.querySelector('#rm-toggle-quick');
+    if (quickBtn) {
+      quickBtn.addEventListener('click', function () {
+        const next = !(EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode());
+        EngApp.state.setQuickReviewMode(next);
+        EngApp.state.showToast(next ? '빠른 검수 ON: 무음 · 모든 문제 열림' : '빠른 검수 OFF: 정상 학습 모드', next ? 'ok' : '');
+        if (EngApp.main && EngApp.main.refreshViews) EngApp.main.refreshViews();
+      });
+    }
+    const qaBtn = container.querySelector('#rm-open-qa');
+    if (qaBtn) {
+      qaBtn.addEventListener('click', function () {
+        if (EngApp.qa && EngApp.qa.openQaModal) EngApp.qa.openQaModal();
       });
     }
 

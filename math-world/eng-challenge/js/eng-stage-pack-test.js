@@ -147,7 +147,9 @@
         });
       });
 
-      speakCurrent();
+      if (!(EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode())) {
+        speakCurrent();
+      }
     }
 
     paint();

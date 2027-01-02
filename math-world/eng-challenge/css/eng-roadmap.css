@@ -70,6 +70,52 @@
 }
 .rm-phoneme-play-btn:active { background: #3182F6; color: #FFFFFF; }
 
+.rm-qa-bar {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 6px;
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid #F2F4F6;
+}
+.rm-qa-toggle {
+  border: 1.5px solid #E5E8EB;
+  border-radius: 10px;
+  padding: 7px 10px;
+  background: #F9FAFB;
+  color: #4E5968;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  text-align: center;
+}
+.rm-qa-toggle.is-on {
+  background: #FFF4D6;
+  border-color: #F59E0B;
+  color: #9A5B00;
+}
+.rm-qa-open-btn {
+  border: none;
+  border-radius: 10px;
+  padding: 7px 12px;
+  background: #3182F6;
+  color: #FFFFFF;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 800;
+  cursor: pointer;
+  flex-shrink: 0;
+}
+.rm-qa-open-btn:active { background: #1B64DA; }
+
+.rm-node-btn.is-open {
+  background: #FFFFFF;
+  border-color: #93C5FD;
+  color: #1B64DA;
+  box-shadow: 0 5px 0 #BFDBFE;
+}
+
 .rm-pack-section {
   position: relative;
   padding-bottom: 24px;
