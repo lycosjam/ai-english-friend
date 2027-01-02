@@ -358,7 +358,7 @@
           '</div>';
 
         const foot =
-          '<button type="button" class="eng-btn eng-btn-soft" id="wf-ph-replay">음가 다시 듣기</button>' +
+          '<button type="button" class="eng-btn eng-btn-soft" id="wf-ph-replay">다시 듣기</button>' +
           '<button type="button" class="eng-btn eng-btn-blue" id="wf-ph-next" style="flex:1;" disabled>음가를 선택하세요</button>';
 
         root.innerHTML = shell(stepBadgeText(), stepPct(), body, foot);
@@ -377,10 +377,10 @@
           });
         }
 
-        function playTargetPhoneme() {
+        // 진입 & 다시 듣기: 영단어 1회 → 빈칸 음가(.mp3) 1회
+        function playTargetPrompt() {
           if (solved || disposed || !seq) return;
-          setChoiceButtonsBusy(false);
-          seq.playPhonemeTwice(q.mp3s, {
+          seq.playWordAndPhonemeOnce(wordObj, q.mp3s, {
             onCue: function () { setPlayingState(true); },
             onDone: function () {
               if (!disposed) setPlayingState(false);
@@ -396,13 +396,13 @@
 
         document.getElementById('wf-close').addEventListener('click', function () { disposed = true; cleanup(); closeModal(); });
         replayBtn.addEventListener('click', function () {
-          if (audioBusy || disposed) return;
-          playTargetPhoneme();
+          if (audioBusy || disposed || (seq && seq.isPlaying && seq.isPlaying())) return;
+          playTargetPrompt();
         });
         const cardBtn = document.getElementById('wf-card-btn');
         if (cardBtn) {
           cardBtn.addEventListener('click', function () {
-            if (audioBusy || disposed || !seq) return;
+            if (audioBusy || disposed || !seq || (seq.isPlaying && seq.isPlaying())) return;
             seq.playWordOnce(wordObj, {
               onCue: function () { setPlayingState(true); },
               onDone: function () { if (!disposed) setPlayingState(false); }
@@ -415,7 +415,7 @@
 
         root.querySelectorAll('[data-ph-choice]').forEach(function (btn) {
           btn.addEventListener('click', function () {
-            if (solved || audioBusy || disposed) return;
+            if (solved || audioBusy || disposed || (seq && seq.isPlaying && seq.isPlaying())) return;
             const ci = Number(btn.getAttribute('data-ph-choice'));
             const picked = choices[ci];
             if (!picked || picked.locked) return;
@@ -433,20 +433,21 @@
               nextBtn.disabled = false;
               nextBtn.textContent = qIdx + 1 < blankQuestions.length ? '다음 빈칸' : '다음 단계';
 
+              // 정답 터치: 선택한 음가(.mp3) 1회 → 영단어 1회
               if (!isQuick && seq) {
-                seq.playWordOnce(wordObj, {
+                seq.playPhonemeAndWordOnce(picked.mp3s, wordObj, {
                   onCue: function () { setPlayingState(true); },
                   onDone: function () {
                     if (disposed) return;
                     setPlayingState(false);
-                    autoTimer = setTimeout(goNextBlank, 620);
+                    autoTimer = setTimeout(goNextBlank, 550);
                   }
                 });
               } else if (!isQuick) {
-                autoTimer = setTimeout(goNextBlank, 750);
+                autoTimer = setTimeout(goNextBlank, 700);
               }
             } else {
-              // 오답: 선택한 보기의 음가를 2회 들려주고 해당 보기는 영구 잠금
+              // 오답 터치: 선택한 음가(.mp3) 1회 → 정답 영단어 1회 재생 후 해당 보기 잠금
               sessionHadWrong = true;
               picked.locked = true;
               if (!isQuick) gen.playSfx('bad');
@@ -456,15 +457,14 @@
               if (!isQuick && seq) {
                 btn.classList.add('is-playing-wrong');
                 fbEl.className = 'st-fb-line is-bad';
-                fbEl.textContent = '"' + picked.label + '" 소리를 들어 보세요';
-                setChoiceButtonsBusy(true);
-                seq.playPhonemeTwice(picked.mp3s, {
+                fbEl.textContent = '"' + picked.label + '" 소리와 "' + clean + '" 비교해 보세요';
+                seq.playPhonemeAndWordOnce(picked.mp3s, wordObj, {
                   onCue: function () { setPlayingState(true); },
                   onDone: function () {
                     if (disposed) return;
                     setPlayingState(false);
                     btn.classList.remove('is-playing-wrong');
-                    setChoiceButtonsBusy(false);
+                    btn.disabled = true;
                     fbEl.className = 'st-fb-line';
                     fbEl.textContent = '다른 음가를 골라 보세요';
                   }
@@ -477,8 +477,8 @@
           });
         });
 
-        // 진입 시 빈칸 실제 IPA 음가 mp3 2회 자동 재생 (빠른 검수 모드에서는 무음 대기)
-        if (!isQuick) playTargetPhoneme();
+        // 진입 시 영단어 1회 → 빈칸 음가(.mp3) 1회 자동 재생 (빠른 검수 모드 제외)
+        if (!isQuick) playTargetPrompt();
       }
 
       /* B-2: 통암기(미적용) 단어 전체 빈칸 — 글자 블록 순서 터치 */

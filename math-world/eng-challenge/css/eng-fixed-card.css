@@ -685,4 +685,20 @@
 }
 .qa-sent small { color: #6B7684; }
 
+/* 음성 재생 중 모든 버튼·카드 터치 차단 (닫기 X 버튼 제외) */
+#eng-modal-root.is-audio-locked [role="button"]:not(.eng-modal-close),
+#eng-modal-root.is-audio-locked .wf-fixed-card,
+#eng-modal-root.is-audio-locked .wf-slot-visual,
+#eng-modal-root.is-audio-locked .sn-card,
+#eng-modal-root.is-audio-locked .ph-choice-btn:not(.is-playing-wrong),
+#eng-modal-root.is-audio-locked button:not(.eng-modal-close):not(.is-playing-wrong):not(.is-ok) {
+  pointer-events: none;
+  cursor: wait;
+}
+#eng-modal-root.is-audio-locked .eng-modal-close {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+
 

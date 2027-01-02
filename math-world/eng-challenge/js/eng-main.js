@@ -161,17 +161,29 @@
             '</div>' +
 
             '<div class="cfg-grp cfg-card">' +
-              '<div class="cfg-lbl">4. 음성 속도 · Live TTS 캐시 (' + esc(ttsBadge) + ')</div>' +
-              '<select id="cfg-rate" class="self-select" style="margin-bottom:8px;">' +
-                '<option value="1.0"' + (Number(sc.ttsRate) >= 0.95 ? ' selected' : '') + '>1.0x (보통)</option>' +
-                '<option value="0.85"' + (Number(sc.ttsRate) >= 0.75 && Number(sc.ttsRate) < 0.95 ? ' selected' : '') + '>0.85x (천천히 · 권장)</option>' +
-                '<option value="0.65"' + (Number(sc.ttsRate) < 0.75 ? ' selected' : '') + '>0.65x (아주 천천히)</option>' +
-              '</select>' +
+              '<div class="cfg-lbl">4. 음성 엔진 · 속도 (' + esc(ttsBadge) + ')</div>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">' +
+                '<div>' +
+                  '<label class="cfg-sub-lbl" for="cfg-tts-engine">TTS 엔진</label>' +
+                  '<select id="cfg-tts-engine" class="self-select">' +
+                    '<option value="device"' + ((EngApp.state.getTtsEngine && EngApp.state.getTtsEngine() === 'device') ? ' selected' : '') + '>기기 Google TTS</option>' +
+                    '<option value="live"' + ((EngApp.state.getTtsEngine && EngApp.state.getTtsEngine() === 'live') ? ' selected' : '') + '>Google Live TTS</option>' +
+                  '</select>' +
+                '</div>' +
+                '<div>' +
+                  '<label class="cfg-sub-lbl" for="cfg-rate">발음 속도</label>' +
+                  '<select id="cfg-rate" class="self-select">' +
+                    '<option value="1.0"' + (Number(sc.ttsRate) >= 0.95 ? ' selected' : '') + '>1.0x (보통)</option>' +
+                    '<option value="0.85"' + (Number(sc.ttsRate) >= 0.75 && Number(sc.ttsRate) < 0.95 ? ' selected' : '') + '>0.85x (권장)</option>' +
+                    '<option value="0.65"' + (Number(sc.ttsRate) < 0.75 ? ' selected' : '') + '>0.65x (천천히)</option>' +
+                  '</select>' +
+                '</div>' +
+              '</div>' +
               '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
                 '<button type="button" class="eng-btn eng-btn-soft" id="cfg-repair-db" style="font-size:12.5px;padding:9px 8px;">오염 음성 점검·정리</button>' +
                 '<button type="button" class="eng-btn eng-btn-soft" id="cfg-reset-db" style="font-size:12.5px;padding:9px 8px;color:#E11D48;">음성 DB 완전 재생성</button>' +
               '</div>' +
-              '<div class="cfg-help">math-world와 동일한 Google Live TTS 및 IndexedDB 캐시를 사용합니다.</div>' +
+              '<div class="cfg-help">기본값은 기기 내장 Google TTS(즉시 재생·오프라인 지원)입니다.</div>' +
             '</div>' +
 
             '<div class="cfg-grp">' +
@@ -262,6 +274,7 @@
         p2Name: (document.getElementById('cfg-p2').value || '').trim() || '아이 2',
         sheetConfig: {
           csvUrl: csvUrl,
+          ttsEngine: document.getElementById('cfg-tts-engine').value === 'live' ? 'live' : 'device',
           ttsRate: Number(document.getElementById('cfg-rate').value) || 0.85,
           phonicsDifficulty: document.getElementById('cfg-diff').value === 'advanced' ? 'advanced' : 'basic',
           phonicsMaxBlanks: Number(document.getElementById('cfg-blanks').value) === 1 ? 1 : 2,

@@ -50,6 +50,7 @@
     sheetConfig: {
       csvUrl: '',
       ttsRate: 0.85,
+      ttsEngine: 'device',        // 'device' (기기 Google TTS 기본 · 즉시 재생) | 'live' (Google Live TTS)
       phonicsDifficulty: 'basic', // 'basic' | 'advanced'
       phonicsMaxBlanks: 2,        // 2 (1~2개 기본) | 1 (핵심 음가 1개만 노출)
       quickReviewMode: false,     // 부모 빠른 문제 검수 모드 (무음 · 전 스테이지 해금)
@@ -93,6 +94,7 @@
         state.sheetConfig.studySteps = normalizeStudySteps(state.sheetConfig.studySteps);
         state.sheetConfig.phonicsDifficulty = state.sheetConfig.phonicsDifficulty === 'advanced' ? 'advanced' : 'basic';
         state.sheetConfig.phonicsMaxBlanks = Number(state.sheetConfig.phonicsMaxBlanks) === 1 ? 1 : 2;
+        state.sheetConfig.ttsEngine = state.sheetConfig.ttsEngine === 'live' ? 'live' : 'device';
         if (!state.profiles.p1) state.profiles.p1 = clone(DEFAULT_STATE.profiles.p1);
         if (!state.profiles.p2) state.profiles.p2 = clone(DEFAULT_STATE.profiles.p2);
         return state;
@@ -295,6 +297,11 @@
     };
   }
 
+  function getTtsEngine() {
+    const sc = getState().sheetConfig || {};
+    return sc.ttsEngine === 'live' ? 'live' : 'device';
+  }
+
   function setProfileKey(pid) {
     const s = getState();
     if (s.profiles[pid]) {
@@ -315,6 +322,9 @@
       }
       s.sheetConfig.phonicsDifficulty = s.sheetConfig.phonicsDifficulty === 'advanced' ? 'advanced' : 'basic';
       s.sheetConfig.phonicsMaxBlanks = Number(s.sheetConfig.phonicsMaxBlanks) === 1 ? 1 : 2;
+      if (typeof patch.sheetConfig.ttsEngine === 'string') {
+        s.sheetConfig.ttsEngine = patch.sheetConfig.ttsEngine === 'live' ? 'live' : 'device';
+      }
     }
     save();
   }
@@ -379,6 +389,7 @@
     setTraceMode: setTraceMode,
     getStudySteps: getStudySteps,
     getPhonicsOptions: getPhonicsOptions,
+    getTtsEngine: getTtsEngine,
     isQuickReviewMode: isQuickReviewMode,
     setQuickReviewMode: setQuickReviewMode,
     setProfileKey: setProfileKey,
