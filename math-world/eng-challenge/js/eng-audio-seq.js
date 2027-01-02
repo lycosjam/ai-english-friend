@@ -501,9 +501,12 @@
       if (typeof o.onCue === 'function') o.onCue(cue, idx, list.length);
       const gap = typeof cue.gapMs === 'number' ? cue.gapMs : 180;
 
+      const isStandaloneArticleA = cue && cue.kind === 'en' && String(cue.text || '').trim().toLowerCase() === 'a';
       const stepPromise = cue.kind === 'mp3'
         ? playMp3GroupOnce(cue.mp3s, myToken)
-        : speakTtsCue(cue, myToken);
+        : (isStandaloneArticleA
+            ? playMp3GroupOnce(['schwa.mp3'], myToken)
+            : speakTtsCue(cue, myToken));
 
       stepPromise.then(function () {
         if (myToken !== runToken) return;

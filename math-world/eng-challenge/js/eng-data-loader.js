@@ -8,7 +8,7 @@
   const EngApp = (global.EngApp = global.EngApp || {});
 
   const CSV_CACHE_KEY = 'mw_eng_csv_master_cache_v2';
-  const MASTER_JSON_URL = './data/phonics-master.json?v=20270102d';
+  const MASTER_JSON_URL = './data/phonics-master.json?v=20270102h';
 
   const STAGE_DEFS = [
     { idx: 0, key: 'word_focus', wordIdx: 0, num: '1', short: '단어 1 집중',   title: '단어 1 집중 학습', desc: '소리 → 음가 빈칸 → 단어 완성', icon: 'pen' },

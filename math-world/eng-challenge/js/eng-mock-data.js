@@ -27,7 +27,8 @@
       packNo: 1, theme: '사이트워드 ① · 완전 통암기', subTitle: '기초다지기',
       words: [
         { word: 'I', meaning: '내가, 나는', syllables: '', phonics: '완전 통암기 (/aɪ/)', isSight: true, img: '', sentEn: '{{I}} am a happy kid.', sentKo: '나는 행복한 아이예요.', sentSw: 'I, am, a' },
-        { word: 'a(an)', meaning: '하나의', syllables: '', phonics: '기초 관사 (/ə/)', isSight: true, img: '', sentEn: 'I see {{a}} cute cat.', sentKo: '나는 귀여운 고양이 한 마리를 봐요.', sentSw: 'I, see, a' },
+        { word: 'a', meaning: '하나의', syllables: '', phonics: '기초 관사 (/ə/)', isSight: true, img: 'a(an)', sentEn: 'I see {{a}} cute cat.', sentKo: '나는 귀여운 고양이 한 마리를 봐요.', sentSw: 'I, see, a' },
+        { word: 'an', meaning: '하나의', syllables: '', phonics: '기초 관사 (/æn/)', isSight: true, img: 'a(an)', sentEn: 'I eat {{an}} apple.', sentKo: '나는 사과 하나를 먹어요.', sentSw: 'I, eat, an' },
         { word: 'the', meaning: '그~, 저~', syllables: '', phonics: '기초 정관사 (/ðə/)', isSight: true, img: '', sentEn: 'Look at {{the}} big sun.', sentKo: '큰 태양을 보세요.', sentSw: 'look, at, the' }
       ]
     },
