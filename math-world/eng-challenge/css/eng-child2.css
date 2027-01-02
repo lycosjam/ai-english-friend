@@ -1,50 +1,13 @@
 /* =========================================================
  * math-world/eng-challenge/css/eng-child2.css
- * 아이 2 전용 [한 음가 집중 학습 모드] - 토스 스타일 깔끔한 카드 UI
+ * 아이 2 전용 [한 음가 집중 학습 모드] - 미취학 아동 집중 · 무스크롤 UI
  * (#F2F4F6 배경, #FFFFFF 둥근 카드, #3182F6 강조색, 이모지 미사용)
  * ========================================================= */
 
 .c2-wrap {
-  padding: 12px 14px 28px;
+  padding: 22px 14px 28px;
   background: #F2F4F6;
   min-height: 100%;
-}
-
-.c2-hero {
-  background: #FFFFFF;
-  border-radius: 20px;
-  padding: 16px 18px;
-  margin-bottom: 14px;
-  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-}
-
-.c2-hero-title {
-  font-size: 18px;
-  font-weight: 900;
-  color: #191F28;
-  margin: 0;
-  letter-spacing: -0.02em;
-}
-
-.c2-hero-sub {
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #6B7684;
-  margin: 4px 0 0;
-}
-
-.c2-hero-pill {
-  flex-shrink: 0;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: #E8F3FF;
-  color: #3182F6;
-  font-size: 12.5px;
-  font-weight: 900;
 }
 
 .c2-stage-sec {
@@ -59,15 +22,18 @@
 }
 
 .c2-stage-title {
-  font-size: 14.5px;
+  font-size: 15px;
   font-weight: 900;
   color: #333D4B;
 }
 
 .c2-stage-cnt {
-  font-size: 12px;
+  font-size: 12.5px;
   font-weight: 800;
-  color: #8B95A1;
+  color: #3182F6;
+  background: #E8F3FF;
+  padding: 2px 10px;
+  border-radius: 999px;
 }
 
 .c2-grid {
@@ -84,12 +50,12 @@
 
 .c2-node {
   background: #FFFFFF;
-  border: 2px solid #E5E8EB;
+  border: 2.5px solid #E5E8EB;
   border-radius: 18px;
-  padding: 14px 8px 12px;
+  padding: 16px 8px 14px;
   text-align: center;
   cursor: pointer;
-  transition: transform 0.12s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+  transition: transform 0.12s ease, border-color 0.15s ease, background 0.15s ease, box-shadow 0.15s ease;
   box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
 }
 
@@ -102,9 +68,25 @@
   background: #F4F9FF;
 }
 
+.c2-node.is-entering {
+  border-color: #1B64DA;
+  background: #E8F3FF;
+  transform: scale(1.04);
+  box-shadow: 0 0 0 4px rgba(49, 130, 246, 0.25), 0 8px 18px rgba(49, 130, 246, 0.22);
+}
+
+.c2-node:disabled {
+  cursor: default;
+  opacity: 0.72;
+}
+
+.c2-node.is-entering:disabled {
+  opacity: 1;
+}
+
 .c2-node-label {
   font-family: 'Fredoka', 'Quicksand', sans-serif;
-  font-size: 24px;
+  font-size: 26px;
   font-weight: 700;
   color: #191F28;
   line-height: 1.15;
@@ -114,19 +96,12 @@
   font-size: 18px;
 }
 
-.c2-node-ipa {
-  font-size: 12px;
-  font-weight: 700;
-  color: #6B7684;
-  margin-top: 3px;
-}
-
 .c2-node-meta {
   display: inline-block;
-  margin-top: 6px;
-  padding: 2px 8px;
+  margin-top: 7px;
+  padding: 2px 9px;
   border-radius: 999px;
-  font-size: 10.5px;
+  font-size: 11px;
   font-weight: 800;
   background: #F2F4F6;
   color: #4E5968;
@@ -137,28 +112,56 @@
   color: #FFFFFF;
 }
 
-/* ---------- 학습 모달 ---------- */
+/* ---------- 무스크롤 학습 모달 (모바일 100dvh 고정 맞춤) ---------- */
+.eng-modal.is-c2-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100dvh - 16px);
+  overflow: hidden;
+}
+
+.eng-modal.is-c2-modal .eng-modal-head {
+  flex: 0 0 auto;
+  padding: 12px 16px;
+}
+
+.eng-modal.is-c2-modal .eng-modal-foot {
+  flex: 0 0 auto;
+  padding: 10px 14px calc(10px + env(safe-area-inset-bottom, 0px));
+  gap: 8px;
+  background: #FFFFFF;
+  border-top: 1px solid #E5E8EB;
+}
+
 .c2-modal-body {
-  padding: 14px 16px 10px;
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  padding: 10px 14px 10px;
   background: #F2F4F6;
+  overflow: hidden;
+  min-height: 0;
 }
 
 .c2-prog-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12px;
+  font-size: 11.5px;
   font-weight: 800;
   color: #6B7684;
-  margin-bottom: 6px;
+  margin-bottom: 4px;
+  flex-shrink: 0;
 }
 
 .c2-prog-track {
-  height: 7px;
+  height: 6px;
   border-radius: 999px;
   background: #E5E8EB;
   overflow: hidden;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
+  flex-shrink: 0;
 }
 
 .c2-prog-fill {
@@ -170,46 +173,61 @@
 
 .c2-card {
   background: #FFFFFF;
-  border-radius: 22px;
-  padding: 18px 14px 16px;
+  border-radius: 20px;
+  padding: 14px 12px 12px;
   text-align: center;
-  box-shadow: 0 2px 12px rgba(15, 23, 42, 0.05);
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  min-height: 0;
+}
+
+.c2-card.is-quiz-head {
+  flex: 0 0 auto;
+  padding: 12px 14px;
+  margin-bottom: 8px;
 }
 
 .c2-target-badge {
   display: inline-block;
-  padding: 4px 12px;
+  padding: 4px 14px;
   border-radius: 999px;
   background: #E8F3FF;
   color: #3182F6;
-  font-size: 12.5px;
-  font-weight: 900;
-  margin-bottom: 10px;
+  font-family: 'Fredoka', 'Quicksand', sans-serif;
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 8px;
 }
 
 .c2-visual {
-  width: 92px;
-  height: 92px;
-  margin: 0 auto 10px;
-  border-radius: 20px;
+  width: clamp(68px, 16vh, 96px);
+  height: clamp(68px, 16vh, 96px);
+  margin: 0 auto 6px;
+  border-radius: 18px;
   background: #F9FAFB;
   border: 1.5px solid #E5E8EB;
   display: flex;
   align-items: center;
   justify-content: center;
   overflow: hidden;
+  flex-shrink: 0;
 }
 
 .c2-visual img {
-  width: 78px;
-  height: 78px;
+  width: 82%;
+  height: 82%;
   object-fit: contain;
 }
 
 .c2-visual-placeholder {
-  font-size: 12px;
-  font-weight: 800;
-  color: #8B95A1;
+  font-family: 'Fredoka', 'Quicksand', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: #B0B8C1;
 }
 
 .c2-word-row {
@@ -218,9 +236,9 @@
   justify-content: center;
   flex-wrap: nowrap;
   gap: 8px;
-  padding: 12px 10px;
-  margin: 6px 0 8px;
-  border-radius: 18px;
+  padding: 8px 10px;
+  margin: 4px 0;
+  border-radius: 16px;
   border: 2px solid transparent;
   transition: background 0.16s ease, border-color 0.16s ease, transform 0.16s ease;
 }
@@ -232,17 +250,17 @@
 }
 
 .c2-tile {
-  min-width: 56px;
-  height: 68px;
-  padding: 0 12px;
-  border-radius: 16px;
+  min-width: clamp(44px, 13vw, 56px);
+  height: clamp(52px, 10vh, 66px);
+  padding: 0 10px;
+  border-radius: 15px;
   background: #F2F4F6;
   border: 2.5px solid #D1D6DB;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   font-family: 'Fredoka', 'Quicksand', sans-serif;
-  font-size: 34px;
+  font-size: clamp(26px, 7vw, 34px);
   font-weight: 700;
   color: #191F28;
   transition: background 0.14s ease, border-color 0.14s ease, transform 0.14s ease, box-shadow 0.14s ease;
@@ -260,8 +278,8 @@
   border-color: #1B64DA;
   border-style: solid;
   color: #FFFFFF;
-  transform: translateY(-4px) scale(1.06);
-  box-shadow: 0 8px 18px rgba(49, 130, 246, 0.35);
+  transform: translateY(-3px) scale(1.06);
+  box-shadow: 0 6px 16px rgba(49, 130, 246, 0.35);
 }
 
 .c2-tile.is-hl-correct {
@@ -272,19 +290,19 @@
 }
 
 .c2-meaning {
-  font-size: 19px;
+  font-size: 18px;
   font-weight: 900;
   color: #3182F6;
-  min-height: 26px;
+  min-height: 24px;
   margin-top: 2px;
 }
 
 .c2-fb {
   font-size: 13px;
   font-weight: 800;
-  color: #4E5968;
-  min-height: 20px;
-  margin-top: 8px;
+  color: #6B7684;
+  min-height: 18px;
+  margin-top: 2px;
 }
 
 .c2-fb.is-ok {
@@ -298,17 +316,18 @@
 .c2-choices {
   display: grid;
   grid-template-columns: repeat(2, 1fr);
-  gap: 10px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 10px;
+  flex-shrink: 0;
 }
 
 .c2-choice-btn {
-  height: 62px;
+  height: clamp(48px, 8.5vh, 60px);
   border-radius: 16px;
   border: 2px solid #E5E8EB;
   background: #FFFFFF;
   font-family: 'Fredoka', 'Quicksand', sans-serif;
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 700;
   color: #191F28;
   cursor: pointer;
@@ -319,16 +338,23 @@
   transform: scale(0.96);
 }
 
+.c2-choice-btn:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+
 .c2-choice-btn.is-hl-pick {
   border-color: #3182F6;
   background: #E8F3FF;
   color: #1B64DA;
+  opacity: 1;
 }
 
 .c2-choice-btn.is-ok {
   border-color: #3182F6;
   background: #3182F6;
   color: #FFFFFF;
+  opacity: 1;
 }
 
 .c2-choice-btn.is-bad {
@@ -337,27 +363,57 @@
   color: #E11D48;
 }
 
-/* ---------- 마무리 4지선다 듣기 퀴즈 ---------- */
+/* ---------- 마무리 4지선다 듣기 퀴즈 (무스크롤) ---------- */
 .c2-quiz-list {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
-  gap: 9px;
-  margin-top: 12px;
+  justify-content: center;
+  gap: 8px;
+  min-height: 0;
 }
 
 .c2-quiz-row {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   background: #FFFFFF;
-  border: 2px solid #E5E8EB;
+  border: 2.5px solid #E5E8EB;
   border-radius: 16px;
-  padding: 8px 10px;
+  padding: clamp(6px, 1.2vh, 10px) 12px;
+  cursor: pointer;
+  text-align: left;
+  width: 100%;
+  transition: border-color 0.14s ease, background 0.14s ease, transform 0.12s ease;
+}
+
+.c2-quiz-row:active {
+  transform: scale(0.98);
+}
+
+.c2-quiz-row:disabled {
+  cursor: default;
+}
+
+.c2-quiz-row.is-playing {
+  border-color: #3182F6;
+  background: #F4F9FF;
+  box-shadow: 0 0 0 3px rgba(49, 130, 246, 0.2);
+}
+
+.c2-quiz-row.is-selected {
+  border-color: #3182F6;
+  background: #E8F3FF;
 }
 
 .c2-quiz-row.is-ok {
   border-color: #3182F6;
-  background: #E8F3FF;
+  background: #3182F6;
+}
+
+.c2-quiz-row.is-ok .c2-quiz-word,
+.c2-quiz-row.is-ok .c2-quiz-ko {
+  color: #FFFFFF;
 }
 
 .c2-quiz-row.is-bad {
@@ -365,21 +421,9 @@
   background: #FFF1F2;
 }
 
-.c2-quiz-pick {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  border: none;
-  background: transparent;
-  padding: 4px;
-  text-align: left;
-  cursor: pointer;
-}
-
 .c2-quiz-thumb {
-  width: 44px;
-  height: 44px;
+  width: clamp(38px, 6.5vh, 46px);
+  height: clamp(38px, 6.5vh, 46px);
   border-radius: 12px;
   background: #F2F4F6;
   display: flex;
@@ -390,36 +434,29 @@
 }
 
 .c2-quiz-thumb img {
-  width: 36px;
-  height: 36px;
+  width: 82%;
+  height: 82%;
   object-fit: contain;
+}
+
+.c2-quiz-info {
+  min-width: 0;
+  flex: 1;
 }
 
 .c2-quiz-word {
   font-family: 'Fredoka', 'Quicksand', sans-serif;
-  font-size: 20px;
+  font-size: clamp(19px, 4.8vw, 22px);
   font-weight: 700;
   color: #191F28;
+  line-height: 1.15;
 }
 
 .c2-quiz-ko {
   font-size: 12px;
   font-weight: 700;
   color: #6B7684;
-}
-
-.c2-quiz-spk {
-  flex-shrink: 0;
-  padding: 8px 12px;
-  border-radius: 12px;
-  border: none;
-  background: #F2F4F6;
-  color: #333D4B;
-  font-size: 12px;
-  font-weight: 800;
-  cursor: pointer;
-}
-
-.c2-quiz-spk:active {
-  background: #E5E8EB;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }

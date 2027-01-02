@@ -1,11 +1,12 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-child2-mode.js
- * 아이 2(알파벳·파닉스 입문) 전용 [한 음가 집중 학습 모드]
- * - 3단계 38개 노드: 단모음(5) → 기초 단일 자음(21) → 이중자음·장모음·oo(12)
- * - 문제 제시 시 c → a → t → 0.32s → cat 순차 재생 + 타일 하이라이트 동기화
- * - 보기 선택 피드백: 오답(음가만) / 정답(음가 → 단어 + 그림·뜻)
- * - 마무리 4지선다 듣기 퀴즈(3~4문제) + 코인 보상(+15C)
- * - 모든 재생 버튼 연속 탭 시 cancel()로 이전 재생·타이머 즉시 취소
+ * 아이 2(미취학·입문) 전용 [한 음가 집중 학습 모드]
+ * - 무스크롤 모바일 UI, 불필요한 안내문구/발음기호 제거
+ * - 홈 노드 탭 → 버튼 하이라이트 + 음가 2회 재생 → 자동 입장
+ * - TTS/음가 재생 중 아이 1과 동일하게 버튼 잠금(allowInterrupt: false)
+ * - 단어 학습: c → a → t → 0.32s → cat 순차 재생 + 타일 하이라이트
+ * - 미니 퀴즈: 4단어 순차 재생 → 단어 선택 시 재재생 → [정답 제출]
+ * - 최종 보상 저장 버그 수정 (EngApp.state.save 연동)
  * ========================================================= */
 (function (global) {
   'use strict';
@@ -44,6 +45,7 @@
   let nodes = [];
   let loaded = false;
   let loadPromise = null;
+  let enteringNode = false;
 
   function loadData() {
     if (loaded) return Promise.resolve(nodes);
@@ -85,20 +87,26 @@
     const prof = EngApp.state.getProfile();
     if (!Array.isArray(prof.child2Done)) prof.child2Done = [];
     const first = prof.child2Done.indexOf(nodeId) < 0;
+    const reward = first ? REWARD_COINS : 5;
     if (first) prof.child2Done.push(nodeId);
-    prof.coins = (Number(prof.coins) || 0) + (first ? REWARD_COINS : 5);
-    EngApp.state.save();
-    return first ? REWARD_COINS : 5;
-  }
-
-  function isChild2Active() {
-    const st = EngApp.state.getState();
-    return st && st.activeProfile === 'p2' && !isUnlockedForAllModes();
+    if (EngApp.state.addCoins) {
+      EngApp.state.addCoins(reward);
+    } else {
+      prof.coins = (Number(prof.coins) || 0) + reward;
+      if (EngApp.state.save) EngApp.state.save();
+    }
+    if (EngApp.state.save) EngApp.state.save();
+    return reward;
   }
 
   function isUnlockedForAllModes() {
     const st = EngApp.state.getState();
     return !!(st && st.sheetConfig && st.sheetConfig.child2AllowAllModes);
+  }
+
+  function isChild2Active() {
+    const st = EngApp.state.getState();
+    return !!(st && st.activeProfile === 'p2' && !isUnlockedForAllModes());
   }
 
   function getStickerUrl(wordObj) {
@@ -119,14 +127,12 @@
     const pool = shuffle(DISTRACTOR_POOL.filter(function (d) {
       const sameText = d.text.toLowerCase() === correctText;
       const sameMp3 = d.mp3s.join(',') === correctMp3Key;
-      // Keep vowel distractors mostly vowels, consonant distractors mostly consonants
       const targetIsShortVowel = correctMp3Key.indexOf('short_') === 0;
       const distIsShortVowel = d.mp3s[0].indexOf('short_') === 0;
       if (sameText || sameMp3) return false;
       if (targetIsShortVowel) return distIsShortVowel || d.text.length === 1;
       return true;
     }));
-    // Prioritize same category (short vowel vs consonant vs digraph)
     const sameCat = pool.filter(function (d) {
       if (node.stage === 'stage1') return d.mp3s[0].indexOf('short_') === 0;
       if (node.stage === 'stage2') return d.text.length === 1 && d.mp3s[0].indexOf('short_') !== 0;
@@ -155,7 +161,6 @@
         const ow = other.words[j];
         const wl = ow.word.toLowerCase();
         if (seen.has(wl) || nodeWords.has(wl)) continue;
-        // Make sure distractor word doesn't contain target phoneme mp3
         const hasTargetMp3 = (ow.tokens || []).some(function (t) {
           return (t.mp3s || []).join(',') === nodeMp3Key;
         });
@@ -170,18 +175,16 @@
   function renderMap(container) {
     if (!container) return;
     if (!loaded) {
-      container.innerHTML = '<div class="c2-wrap"><div class="c2-card"><div class="c2-meaning">음가 목록을 불러오는 중...</div></div></div>';
+      container.innerHTML = '<div class="c2-wrap"><div class="c2-card"><div class="c2-meaning">...</div></div></div>';
       loadData().then(function () { renderMap(container); });
       return;
     }
 
     const esc = EngApp.state.esc;
     const doneSet = new Set(getDoneList());
-    const doneCount = nodes.filter(function (n) { return doneSet.has(n.id); }).length;
-
     const stageDefs = [
-      { key: 'stage1', title: '1단계 · 핵심 단모음' },
-      { key: 'stage2', title: '2단계 · 기초 단일 자음' },
+      { key: 'stage1', title: '1단계 · 단모음' },
+      { key: 'stage2', title: '2단계 · 자음' },
       { key: 'stage3', title: '3단계 · 이중자음 · 장모음' }
     ];
 
@@ -194,8 +197,7 @@
         return (
           '<button type="button" class="c2-node' + (isDone ? ' is-done' : '') + '" data-c2-node="' + esc(n.id) + '">' +
             '<div class="c2-node-label' + longCls + '">' + esc(n.label) + '</div>' +
-            '<div class="c2-node-ipa">' + esc(n.ipa) + '</div>' +
-            '<div class="c2-node-meta">' + (isDone ? '완료' : (n.wordCount + '단어')) + '</div>' +
+            '<div class="c2-node-meta">' + (isDone ? '완료' : (n.wordCount + '개')) + '</div>' +
           '</button>'
         );
       }).join('');
@@ -210,23 +212,38 @@
       );
     }).join('');
 
-    container.innerHTML =
-      '<div class="c2-wrap">' +
-        '<div class="c2-hero">' +
-          '<div>' +
-            '<h2 class="c2-hero-title">음가 하나씩 배우기</h2>' +
-            '<p class="c2-hero-sub">소리를 듣고 빈칸을 채운 뒤 미니 퀴즈에 도전하세요</p>' +
-          '</div>' +
-          '<span class="c2-hero-pill">' + doneCount + ' / ' + nodes.length + '</span>' +
-        '</div>' +
-        sectionsHtml +
-      '</div>';
+    container.innerHTML = '<div class="c2-wrap">' + sectionsHtml + '</div>';
 
+    // 홈 노드 탭: 버튼 하이라이트 + 모든 버튼 잠금 + 음가 2회 재생 → 완료 시 입장
     container.querySelectorAll('[data-c2-node]').forEach(function (btn) {
       btn.addEventListener('click', function () {
+        if (enteringNode) return;
         const nid = btn.getAttribute('data-c2-node');
         const node = nodes.find(function (x) { return x.id === nid; });
-        if (node) openNodeSession(node);
+        if (!node) return;
+        const seq = EngApp.audioSeq;
+        enteringNode = true;
+        btn.classList.add('is-entering');
+        container.querySelectorAll('[data-c2-node]').forEach(function (b) { b.disabled = true; });
+
+        const enterNow = function () {
+          enteringNode = false;
+          btn.classList.remove('is-entering');
+          container.querySelectorAll('[data-c2-node]').forEach(function (b) { b.disabled = false; });
+          openNodeSession(node);
+        };
+
+        if (seq && seq.playSequence && node.targetMp3s && node.targetMp3s.length) {
+          seq.playSequence([
+            { kind: 'mp3', mp3s: node.targetMp3s, gapMs: 220 },
+            { kind: 'mp3', mp3s: node.targetMp3s, gapMs: 180 }
+          ], {
+            allowInterrupt: false,
+            onDone: enterNow
+          });
+        } else {
+          enterNow();
+        }
       });
     });
   }
@@ -237,7 +254,6 @@
     const esc = EngApp.state.esc;
     const seq = EngApp.audioSeq;
 
-    // Preload all phoneme mp3s for this node
     if (seq && seq.preloadPhonemes) {
       const mp3List = [];
       node.words.forEach(function (w) {
@@ -249,8 +265,7 @@
       seq.preloadPhonemes(mp3List);
     }
 
-    const totalSteps = node.words.length * 2; // learn words + mini quiz
-    let stepIdx = 0; // 0..words.length-1 = learn, words.length..2*words.length-1 = quiz
+    const totalSteps = node.words.length * 2;
     let disposed = false;
 
     function cleanup() {
@@ -264,11 +279,12 @@
     }
 
     function clearHighlights() {
-      root.querySelectorAll('.is-hl-active, .is-hl-word, .is-hl-pick').forEach(function (el) {
-        el.classList.remove('is-hl-active', 'is-hl-word', 'is-hl-pick');
+      root.querySelectorAll('.is-hl-active, .is-hl-word, .is-hl-pick, .is-playing').forEach(function (el) {
+        el.classList.remove('is-hl-active', 'is-hl-word', 'is-hl-pick', 'is-playing');
       });
     }
 
+    /* ---------- A & B: 단어 배우기 (무스크롤 · 재생 중 버튼 잠금) ---------- */
     function runWordStep(wordIdx) {
       if (disposed) return;
       cleanup();
@@ -293,29 +309,31 @@
 
       root.innerHTML =
         '<div class="eng-backdrop">' +
-          '<div class="eng-modal is-toss-study" role="dialog" aria-modal="true" aria-label="' + esc(node.label) + ' 학습">' +
+          '<div class="eng-modal is-toss-study is-c2-modal" role="dialog" aria-modal="true" aria-label="' + esc(node.label) + '">' +
             '<div class="eng-modal-head">' +
-              '<h2 class="eng-modal-title">' + esc(node.label) + ' · ' + esc(node.ipa) + '</h2>' +
+              '<h2 class="eng-modal-title">' + esc(node.label) + '</h2>' +
               '<button type="button" class="eng-modal-close" id="c2-close" aria-label="닫기">✕</button>' +
             '</div>' +
             '<div class="c2-modal-body">' +
-              '<div class="c2-prog-row"><span>단어 배우기</span><span>' + (wordIdx + 1) + ' / ' + node.words.length + '</span></div>' +
-              '<div class="c2-prog-track"><div class="c2-prog-fill" style="width:' + pct + '%"></div></div>' +
+              '<div>' +
+                '<div class="c2-prog-row"><span>단어</span><span>' + (wordIdx + 1) + ' / ' + node.words.length + '</span></div>' +
+                '<div class="c2-prog-track"><div class="c2-prog-fill" style="width:' + pct + '%"></div></div>' +
+              '</div>' +
               '<div class="c2-card">' +
-                '<div class="c2-target-badge">오늘의 음가 · ' + esc(node.label) + ' ' + esc(node.ipa) + '</div>' +
+                '<div class="c2-target-badge">' + esc(node.label) + '</div>' +
                 '<div class="c2-visual" id="c2-vis">' +
                   (imgUrl ? '<img src="' + esc(imgUrl) + '" alt="' + esc(w.word) + '" style="display:none;" id="c2-vis-img" onerror="this.remove();" />' : '') +
-                  '<span class="c2-visual-placeholder" id="c2-vis-ph">소리 듣고 맞추기</span>' +
+                  '<span class="c2-visual-placeholder" id="c2-vis-ph">?</span>' +
                 '</div>' +
                 '<div class="c2-word-row" id="c2-word-row">' + tilesHtml + '</div>' +
                 '<div class="c2-meaning" id="c2-meaning"></div>' +
-                '<div class="c2-fb" id="c2-fb">차례대로 소리를 듣고 빈칸에 알맞은 음가를 누르세요</div>' +
+                '<div class="c2-fb" id="c2-fb"></div>' +
               '</div>' +
               '<div class="c2-choices" id="c2-choices">' + choicesHtml + '</div>' +
             '</div>' +
             '<div class="eng-modal-foot">' +
               '<button type="button" class="eng-btn eng-btn-soft" id="c2-replay">다시 듣기</button>' +
-              '<button type="button" class="eng-btn eng-btn-blue" id="c2-next" style="flex:1;" disabled>다음 단어</button>' +
+              '<button type="button" class="eng-btn eng-btn-blue" id="c2-next" style="flex:1;" disabled>다음</button>' +
             '</div>' +
           '</div>' +
         '</div>';
@@ -329,7 +347,7 @@
         if (disposed || !seq || !seq.playBlendSequence) return;
         clearHighlights();
         seq.playBlendSequence(w.tokens, w, {
-          allowInterrupt: true,
+          allowInterrupt: false,
           onCue: function (cue) {
             if (disposed) return;
             clearHighlights();
@@ -351,14 +369,13 @@
       document.getElementById('c2-replay').addEventListener('click', playBlend);
       nextBtn.addEventListener('click', function () {
         if (!solved) return;
-        stepIdx = wordIdx + 1;
-        if (stepIdx < node.words.length) runWordStep(stepIdx);
+        if (wordIdx + 1 < node.words.length) runWordStep(wordIdx + 1);
         else runQuizStep(0);
       });
 
       root.querySelectorAll('[data-c2-choice]').forEach(function (btn) {
         btn.addEventListener('click', function () {
-          if (disposed) return;
+          if (disposed || (seq && seq.isPlaying && seq.isPlaying())) return;
           const ci = Number(btn.getAttribute('data-c2-choice'));
           const picked = choices[ci];
           if (!picked) return;
@@ -380,13 +397,13 @@
             if (ph) ph.style.display = 'none';
             meaningEl.textContent = w.meaning;
             fbEl.className = 'c2-fb is-ok';
-            fbEl.textContent = '정답! ' + w.word + ' (' + w.meaning + ')';
+            fbEl.textContent = '정답!';
             nextBtn.disabled = false;
-            nextBtn.textContent = wordIdx + 1 < node.words.length ? '다음 단어' : '미니 퀴즈 시작';
+            nextBtn.textContent = wordIdx + 1 < node.words.length ? '다음' : '퀴즈 시작';
 
             if (seq && seq.playChoiceFeedback) {
               seq.playChoiceFeedback(picked.mp3s, w, true, {
-                allowInterrupt: true,
+                allowInterrupt: false,
                 onCue: function (cue) {
                   if (disposed) return;
                   clearHighlights();
@@ -406,10 +423,10 @@
           } else {
             btn.classList.add('is-bad');
             fbEl.className = 'c2-fb is-bad';
-            fbEl.textContent = '"' + picked.text + '" 소리가 아니에요. 다시 들어 보세요';
+            fbEl.textContent = '다시 들어 보세요';
             if (seq && seq.playChoiceFeedback) {
               seq.playChoiceFeedback(picked.mp3s, w, false, {
-                allowInterrupt: true,
+                allowInterrupt: false,
                 onCue: function () {
                   if (!disposed) btn.classList.add('is-hl-pick');
                 },
@@ -422,10 +439,10 @@
         });
       });
 
-      // Start sequential blend audio immediately on enter
       playBlend();
     }
 
+    /* ---------- C: 마무리 4지선다 듣기 퀴즈 (순차 재생 → 선택 시 재재생 → 정답 제출) ---------- */
     function runQuizStep(qIdx) {
       if (disposed) return;
       cleanup();
@@ -434,16 +451,15 @@
         if (EngApp.main && EngApp.main.refreshViews) EngApp.main.refreshViews();
         root.innerHTML =
           '<div class="eng-backdrop">' +
-            '<div class="eng-modal is-toss-study" role="dialog" aria-modal="true" aria-label="완료">' +
+            '<div class="eng-modal is-toss-study is-c2-modal" role="dialog" aria-modal="true" aria-label="완료">' +
               '<div class="eng-modal-head">' +
-                '<h2 class="eng-modal-title">' + esc(node.label) + ' 학습 완료</h2>' +
+                '<h2 class="eng-modal-title">' + esc(node.label) + '</h2>' +
                 '<button type="button" class="eng-modal-close" id="c2-close" aria-label="닫기">✕</button>' +
               '</div>' +
               '<div class="c2-modal-body">' +
                 '<div class="c2-card">' +
-                  '<div class="c2-target-badge">코인 보상 +' + reward + 'C</div>' +
-                  '<div style="font-size:22px;font-weight:900;color:#191F28;margin:8px 0 6px;">참 잘했어요</div>' +
-                  '<div style="font-size:13.5px;font-weight:700;color:#6B7684;">' + esc(node.label) + ' ' + esc(node.ipa) + ' 단어와 미니 퀴즈를 모두 마쳤어요</div>' +
+                  '<div class="c2-target-badge">+' + reward + 'C</div>' +
+                  '<div style="font-size:26px;font-weight:900;color:#191F28;margin:10px 0 4px;">완료!</div>' +
                 '</div>' +
               '</div>' +
               '<div class="eng-modal-foot">' +
@@ -461,101 +477,149 @@
       const qChoices = shuffle([{ w: targetWord, isCorrect: true }].concat(
         distractors.map(function (dw) { return { w: dw, isCorrect: false }; })
       ));
+      let selectedIdx = -1;
       let solved = false;
       const pct = Math.round(((node.words.length + qIdx + 1) / totalSteps) * 100);
 
       const rowsHtml = qChoices.map(function (c, ci) {
         const imgUrl = getStickerUrl(c.w);
         return (
-          '<div class="c2-quiz-row" data-c2-qrow="' + ci + '">' +
-            '<button type="button" class="c2-quiz-pick" data-c2-qpick="' + ci + '">' +
-              '<span class="c2-quiz-thumb">' + (imgUrl ? '<img src="' + esc(imgUrl) + '" alt="' + esc(c.w.word) + '" onerror="this.remove();" />' : '') + '</span>' +
-              '<span><span class="c2-quiz-word" style="display:block;">' + esc(c.w.word) + '</span><span class="c2-quiz-ko">' + esc(c.w.meaning) + '</span></span>' +
-            '</button>' +
-            '<button type="button" class="c2-quiz-spk" data-c2-qspk="' + ci + '">소리 듣기</button>' +
-          '</div>'
+          '<button type="button" class="c2-quiz-row" data-c2-qrow="' + ci + '">' +
+            '<span class="c2-quiz-thumb">' + (imgUrl ? '<img src="' + esc(imgUrl) + '" alt="' + esc(c.w.word) + '" onerror="this.remove();" />' : '') + '</span>' +
+            '<span class="c2-quiz-info">' +
+              '<span class="c2-quiz-word" style="display:block;">' + esc(c.w.word) + '</span>' +
+              '<span class="c2-quiz-ko">' + esc(c.w.meaning) + '</span>' +
+            '</span>' +
+          '</button>'
         );
       }).join('');
 
       root.innerHTML =
         '<div class="eng-backdrop">' +
-          '<div class="eng-modal is-toss-study" role="dialog" aria-modal="true" aria-label="미니 퀴즈">' +
+          '<div class="eng-modal is-toss-study is-c2-modal" role="dialog" aria-modal="true" aria-label="퀴즈">' +
             '<div class="eng-modal-head">' +
-              '<h2 class="eng-modal-title">' + esc(node.label) + ' 미니 퀴즈</h2>' +
+              '<h2 class="eng-modal-title">' + esc(node.label) + ' 퀴즈</h2>' +
               '<button type="button" class="eng-modal-close" id="c2-close" aria-label="닫기">✕</button>' +
             '</div>' +
             '<div class="c2-modal-body">' +
-              '<div class="c2-prog-row"><span>듣기 퀴즈</span><span>' + (qIdx + 1) + ' / ' + node.words.length + '</span></div>' +
-              '<div class="c2-prog-track"><div class="c2-prog-fill" style="width:' + pct + '%"></div></div>' +
-              '<div class="c2-card">' +
-                '<div class="c2-target-badge">찾을 소리 · ' + esc(node.label) + ' ' + esc(node.ipa) + '</div>' +
-                '<div style="font-size:15px;font-weight:900;color:#191F28;margin-top:4px;">' + esc(node.label) + ' 소리가 들어간 단어를 고르세요</div>' +
-                '<div class="c2-fb" id="c2-qfb">각 단어의 소리 듣기 버튼을 눌러 비교해 보세요</div>' +
+              '<div>' +
+                '<div class="c2-prog-row"><span>퀴즈</span><span>' + (qIdx + 1) + ' / ' + node.words.length + '</span></div>' +
+                '<div class="c2-prog-track"><div class="c2-prog-fill" style="width:' + pct + '%"></div></div>' +
+              '</div>' +
+              '<div class="c2-card is-quiz-head">' +
+                '<div class="c2-target-badge" style="margin-bottom:2px;">' + esc(node.label) + '</div>' +
+                '<div class="c2-fb" id="c2-qfb"></div>' +
               '</div>' +
               '<div class="c2-quiz-list">' + rowsHtml + '</div>' +
             '</div>' +
             '<div class="eng-modal-foot">' +
-              '<button type="button" class="eng-btn eng-btn-soft" id="c2-q-sound">음가 듣기</button>' +
-              '<button type="button" class="eng-btn eng-btn-blue" id="c2-q-next" style="flex:1;" disabled>다음 문제</button>' +
+              '<button type="button" class="eng-btn eng-btn-soft" id="c2-q-replay">다시 듣기</button>' +
+              '<button type="button" class="eng-btn eng-btn-blue" id="c2-q-submit" style="flex:1;" disabled>정답 제출</button>' +
             '</div>' +
           '</div>' +
         '</div>';
 
       const qfb = document.getElementById('c2-qfb');
-      const nextBtn = document.getElementById('c2-q-next');
+      const submitBtn = document.getElementById('c2-q-submit');
 
-      function playTargetPhoneme() {
+      function playAllWordsSequentially() {
         if (disposed || !seq || !seq.playSequence) return;
-        seq.playSequence([{ kind: 'mp3', mp3s: node.targetMp3s, gapMs: 60 }], { allowInterrupt: true });
+        clearHighlights();
+        const cues = [];
+        if (node.targetMp3s && node.targetMp3s.length) {
+          cues.push({ kind: 'mp3', mp3s: node.targetMp3s, gapMs: 260 });
+        }
+        qChoices.forEach(function (c, ci) {
+          cues.push({
+            kind: 'en',
+            text: c.w.word,
+            lang: 'en-US',
+            qIdxRow: ci,
+            gapMs: ci === qChoices.length - 1 ? 80 : 280
+          });
+        });
+        seq.playSequence(cues, {
+          allowInterrupt: false,
+          onCue: function (cue) {
+            if (disposed) return;
+            clearHighlights();
+            if (typeof cue.qIdxRow === 'number') {
+              const el = root.querySelector('[data-c2-qrow="' + cue.qIdxRow + '"]');
+              if (el) el.classList.add('is-playing');
+            }
+          },
+          onDone: function () {
+            if (disposed) return;
+            clearHighlights();
+          }
+        });
       }
 
       document.getElementById('c2-close').addEventListener('click', close);
-      document.getElementById('c2-q-sound').addEventListener('click', playTargetPhoneme);
-      nextBtn.addEventListener('click', function () {
-        if (solved) runQuizStep(qIdx + 1);
-      });
+      document.getElementById('c2-q-replay').addEventListener('click', playAllWordsSequentially);
 
-      root.querySelectorAll('[data-c2-qspk]').forEach(function (btn) {
-        btn.addEventListener('click', function (e) {
-          e.stopPropagation();
-          const ci = Number(btn.getAttribute('data-c2-qspk'));
+      root.querySelectorAll('[data-c2-qrow]').forEach(function (rowBtn) {
+        rowBtn.addEventListener('click', function () {
+          if (disposed || solved || (seq && seq.isPlaying && seq.isPlaying())) return;
+          const ci = Number(rowBtn.getAttribute('data-c2-qrow'));
           const item = qChoices[ci];
-          if (item && seq && seq.playWordOnce) {
-            seq.playWordOnce(item.w, { allowInterrupt: true });
-          }
-        });
-      });
-
-      root.querySelectorAll('[data-c2-qpick]').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          if (disposed) return;
-          const ci = Number(btn.getAttribute('data-c2-qpick'));
-          const item = qChoices[ci];
-          const rowEl = root.querySelector('[data-c2-qrow="' + ci + '"]');
           if (!item) return;
 
-          if (item.isCorrect) {
-            solved = true;
-            if (rowEl) rowEl.classList.add('is-ok');
-            qfb.className = 'c2-fb is-ok';
-            qfb.textContent = '정답! ' + item.w.word + ' (' + item.w.meaning + ')';
-            nextBtn.disabled = false;
-            nextBtn.textContent = qIdx + 1 < node.words.length ? '다음 문제' : '완료 및 보상 받기';
-            if (seq && seq.playChoiceFeedback) {
-              seq.playChoiceFeedback(node.targetMp3s, item.w, true, { allowInterrupt: true });
-            }
-          } else {
-            if (rowEl) rowEl.classList.add('is-bad');
-            qfb.className = 'c2-fb is-bad';
-            qfb.textContent = item.w.word + '에는 ' + node.label + ' 소리가 없어요';
-            if (seq && seq.playWordOnce) {
-              seq.playWordOnce(item.w, { allowInterrupt: true });
-            }
+          selectedIdx = ci;
+          root.querySelectorAll('[data-c2-qrow]').forEach(function (r) {
+            r.classList.remove('is-selected');
+          });
+          rowBtn.classList.add('is-selected');
+          qfb.className = 'c2-fb';
+          qfb.textContent = '';
+          submitBtn.disabled = false;
+
+          if (seq && seq.playWordOnce) {
+            seq.playWordOnce(item.w, { allowInterrupt: false });
           }
         });
       });
 
-      playTargetPhoneme();
+      submitBtn.addEventListener('click', function () {
+        if (disposed || (seq && seq.isPlaying && seq.isPlaying())) return;
+        if (solved) {
+          runQuizStep(qIdx + 1);
+          return;
+        }
+        if (selectedIdx < 0) return;
+        const item = qChoices[selectedIdx];
+        const rowEl = root.querySelector('[data-c2-qrow="' + selectedIdx + '"]');
+        if (!item) return;
+
+        if (item.isCorrect) {
+          solved = true;
+          if (rowEl) {
+            rowEl.classList.remove('is-selected', 'is-bad');
+            rowEl.classList.add('is-ok');
+          }
+          qfb.className = 'c2-fb is-ok';
+          qfb.textContent = '정답!';
+          submitBtn.disabled = false;
+          submitBtn.textContent = qIdx + 1 < node.words.length ? '다음 문제' : '보상 받기';
+          if (seq && seq.playChoiceFeedback) {
+            seq.playChoiceFeedback(node.targetMp3s, item.w, true, { allowInterrupt: false });
+          }
+        } else {
+          if (rowEl) {
+            rowEl.classList.remove('is-selected');
+            rowEl.classList.add('is-bad');
+          }
+          selectedIdx = -1;
+          submitBtn.disabled = true;
+          qfb.className = 'c2-fb is-bad';
+          qfb.textContent = '다시 골라 보세요';
+          if (seq && seq.playWordOnce) {
+            seq.playWordOnce(item.w, { allowInterrupt: false });
+          }
+        }
+      });
+
+      playAllWordsSequentially();
     }
 
     runWordStep(0);

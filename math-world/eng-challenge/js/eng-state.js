@@ -409,6 +409,7 @@
     updateSettings: updateSettings,
     resetCurrentProgress: resetCurrentProgress,
     speakEn: speakEn,
-    showToast: showToast
+    showToast: showToast,
+    save: save
   };
 })(window);
