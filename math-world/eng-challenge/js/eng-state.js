@@ -27,6 +27,7 @@
         currentPack: 1,
         curriculumMode: 'topic',
         curriculumGroupId: 't1',
+        curriculumTopicStage: '',
         traceMode: 'letter',
         progress: {},
         wrongWords: [],
@@ -41,6 +42,7 @@
         currentPack: 1,
         curriculumMode: 'topic',
         curriculumGroupId: 't1',
+        curriculumTopicStage: '',
         traceMode: 'letter',
         progress: {},
         child2Done: [],
@@ -227,13 +229,16 @@
     return true;
   }
 
-  function setCurriculumSelection(mode, groupId) {
+  function setCurriculumSelection(mode, groupId, topicStage) {
     const p = getProfile();
     if (mode === 'topic' || mode === 'phonics' || mode === 'phoneme44') {
       p.curriculumMode = mode;
     }
     if (typeof groupId === 'string') {
       p.curriculumGroupId = groupId;
+    }
+    if (typeof topicStage === 'string') {
+      p.curriculumTopicStage = topicStage;
     }
     save();
   }

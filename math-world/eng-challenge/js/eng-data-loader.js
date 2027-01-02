@@ -50,6 +50,7 @@
   let dataSource = 'embedded'; // 'json' | 'csv-cache' | 'csv-live' | 'embedded'
   let activeMode = 'topic';    // 'topic' | 'phonics' | 'phoneme44'
   let activeGroupId = '';      // '' = all groups or selected group filter
+  let activeTopicStage = '';   // '' = 전체 | '1단계' | '2단계' | '3단계'
 
   let groupsByMode = { topic: [], phonics: [], phoneme44: [] };
   let packsByMode = { topic: [], phonics: [], phoneme44: [] };
@@ -256,8 +257,34 @@
     return packsByMode[mode || activeMode] || [];
   }
 
+  function getAllTopicGroups() {
+    return groupsByMode.topic || [];
+  }
+
   function getGroups(mode) {
-    return groupsByMode[mode || activeMode] || [];
+    const m = mode || activeMode;
+    const list = groupsByMode[m] || [];
+    if (m === 'topic' && activeTopicStage) {
+      const filtered = list.filter(function (g) { return g.stage === activeTopicStage; });
+      return filtered.length ? filtered : list;
+    }
+    return list;
+  }
+
+  function getTopicStage() {
+    return activeTopicStage;
+  }
+
+  function setTopicStage(stage) {
+    activeTopicStage = (stage === '1단계' || stage === '2단계' || stage === '3단계') ? stage : '';
+    if (activeMode === 'topic') {
+      const grps = getGroups('topic');
+      if (!grps.some(function (g) { return g.id === activeGroupId; })) {
+        activeGroupId = grps[0] ? grps[0].id : '';
+      }
+      syncExportedPacks();
+    }
+    return activeTopicStage;
   }
 
   function getVisiblePacks() {
@@ -267,11 +294,14 @@
     return filtered.length ? filtered : list;
   }
 
-  function setCurriculum(mode, groupId) {
+  function setCurriculum(mode, groupId, topicStage) {
     if (mode === 'topic' || mode === 'phonics' || mode === 'phoneme44') {
       activeMode = mode;
     }
-    const grps = groupsByMode[activeMode] || [];
+    if (typeof topicStage === 'string') {
+      activeTopicStage = (topicStage === '1단계' || topicStage === '2단계' || topicStage === '3단계') ? topicStage : '';
+    }
+    const grps = getGroups(activeMode);
     if (typeof groupId === 'string' && grps.some(function (g) { return g.id === groupId; })) {
       activeGroupId = groupId;
     } else if (!grps.some(function (g) { return g.id === activeGroupId; })) {
@@ -281,7 +311,7 @@
   }
 
   function getCurriculum() {
-    return { mode: activeMode, groupId: activeGroupId };
+    return { mode: activeMode, groupId: activeGroupId, topicStage: activeTopicStage };
   }
 
   /* ---------- RFC4180 CSV 파서 (구글 시트 '영단어_파닉스_빈칸마스터' 실시간 반영) ---------- */
@@ -517,6 +547,9 @@
     getCurriculum: getCurriculum,
     setCurriculum: setCurriculum,
     getGroups: getGroups,
+    getAllTopicGroups: getAllTopicGroups,
+    getTopicStage: getTopicStage,
+    setTopicStage: setTopicStage,
     getVisiblePacks: getVisiblePacks,
     getAllModePacks: getAllModePacks,
     getAllWords: getAllWords,

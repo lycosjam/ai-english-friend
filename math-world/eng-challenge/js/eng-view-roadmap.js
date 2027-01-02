@@ -199,55 +199,7 @@
       );
     }).join('');
 
-    container.innerHTML = buildCurriculumBarHtml() + packsHtml;
-
-    // 커리큘럼 모드 전환
-    container.querySelectorAll('[data-cur-mode]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const nextMode = btn.getAttribute('data-cur-mode');
-        EngApp.data.setCurriculum(nextMode, '');
-        const cur = EngApp.data.getCurriculum();
-        EngApp.state.setCurriculumSelection(cur.mode, cur.groupId);
-        if (EngApp.main && EngApp.main.refreshViews) EngApp.main.refreshViews();
-      });
-    });
-
-    // 그룹 선택 드롭다운
-    const grpSel = container.querySelector('#rm-group-select');
-    if (grpSel) {
-      grpSel.addEventListener('change', function () {
-        const cur = EngApp.data.getCurriculum();
-        EngApp.data.setCurriculum(cur.mode, grpSel.value);
-        EngApp.state.setCurriculumSelection(cur.mode, grpSel.value);
-        if (EngApp.main && EngApp.main.refreshViews) EngApp.main.refreshViews();
-      });
-    }
-
-    // 44개 개별 음가 미리듣기
-    const phBtn = container.querySelector('#rm-play-cur-phoneme');
-    if (phBtn) {
-      phBtn.addEventListener('click', function () {
-        const f = phBtn.getAttribute('data-phoneme-file');
-        if (f && EngApp.audioSeq) EngApp.audioSeq.playPhonemeTwice([f]);
-      });
-    }
-
-    // 부모 테스트 모드 토글 (음가 맞추기 전용 · 모든 단어 열림) & 850단어 검수 모달
-    const quickBtn = container.querySelector('#rm-toggle-quick');
-    if (quickBtn) {
-      quickBtn.addEventListener('click', function () {
-        const next = !(EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode());
-        EngApp.state.setQuickReviewMode(next);
-        EngApp.state.showToast(next ? '부모 테스트 ON: 음가 맞추기만 · 모든 단어 열림' : '부모 테스트 OFF: 정상 학습 모드', next ? 'ok' : '');
-        if (EngApp.main && EngApp.main.refreshViews) EngApp.main.refreshViews();
-      });
-    }
-    const qaBtn = container.querySelector('#rm-open-qa');
-    if (qaBtn) {
-      qaBtn.addEventListener('click', function () {
-        if (EngApp.qa && EngApp.qa.openQaModal) EngApp.qa.openQaModal();
-      });
-    }
+    container.innerHTML = packsHtml;
 
     // 노드 클릭
     container.querySelectorAll('[data-rm-packid]').forEach(function (btn) {
@@ -322,11 +274,13 @@
       );
     }).join('');
 
+    const stageLabel = (cur.mode === 'topic' && cur.topicStage) ? (' · ' + cur.topicStage) : '';
+
     root.innerHTML =
       '<div class="eng-backdrop" id="toc-backdrop">' +
         '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="전체 목차">' +
           '<div class="eng-modal-head">' +
-            '<h2 class="eng-modal-title">전체 목차 (' + groups.length + '개 그룹)</h2>' +
+            '<h2 class="eng-modal-title">목차' + esc(stageLabel) + ' (' + groups.length + '개 그룹)</h2>' +
             '<button type="button" class="eng-modal-close" id="toc-close-top" aria-label="닫기">✕</button>' +
           '</div>' +
           '<div class="eng-modal-body"><div class="toc-list">' + listHtml + '</div></div>' +

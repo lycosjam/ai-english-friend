@@ -146,8 +146,36 @@
               '<span><strong>아이 2 전체 모드 허용</strong> <small>끄면 음가 하나씩 전용 화면으로 고정</small></span>' +
             '</label>' +
 
+            '<div class="cfg-grp cfg-card" id="cfg-cur-card">' +
+              '<div class="cfg-lbl">2. 아이 1 커리큘럼 · 학습 단계 · 검수</div>' +
+              '<div class="rm-mode-seg" id="cfg-cur-mode-seg" style="margin-bottom:8px;">' +
+                '<button type="button" class="rm-mode-btn" data-cfg-mode="topic">주제별 (' + ((EngApp.data.getAllTopicGroups ? EngApp.data.getAllTopicGroups().length : 0) || 60) + ')</button>' +
+                '<button type="button" class="rm-mode-btn" data-cfg-mode="phonics">파닉스 단계</button>' +
+                '<button type="button" class="rm-mode-btn" data-cfg-mode="phoneme44">44개 음가</button>' +
+              '</div>' +
+              '<div id="cfg-stage-wrap" style="margin-bottom:8px;">' +
+                '<label class="cfg-sub-lbl" for="cfg-topic-stage">학습 단계 선택 (주제별)</label>' +
+                '<select id="cfg-topic-stage" class="self-select">' +
+                  '<option value="">전체 단계 (명사 → 동사 → 기능어)</option>' +
+                  '<option value="1단계">1단계 · 명사 · 색깔 · 숫자 · 인사</option>' +
+                  '<option value="2단계">2단계 · 행동 동사 · 형용사</option>' +
+                  '<option value="3단계">3단계 · 기능어 · 세트 시리즈</option>' +
+                '</select>' +
+              '</div>' +
+              '<div style="margin-bottom:10px;">' +
+                '<label class="cfg-sub-lbl" for="cfg-group-sel">세부 주제 / 그룹 선택</label>' +
+                '<select id="cfg-group-sel" class="self-select"></select>' +
+              '</div>' +
+              '<div class="rm-qa-bar">' +
+                '<button type="button" class="rm-qa-toggle' + (EngApp.state.isQuickReviewMode() ? ' is-on' : '') + '" id="cfg-toggle-quick">' +
+                  (EngApp.state.isQuickReviewMode() ? '부모 테스트 ON (전체 열림)' : '부모 테스트 OFF') +
+                '</button>' +
+                '<button type="button" class="rm-qa-open-btn" id="cfg-open-qa">850 검수</button>' +
+              '</div>' +
+            '</div>' +
+
             '<div class="cfg-grp cfg-card">' +
-              '<div class="cfg-lbl">2. 1단어 학습 단계 선택 (체크한 순서대로 진행)</div>' +
+              '<div class="cfg-lbl">3. 1단어 학습 단계 선택 (체크한 순서대로 진행)</div>' +
               '<label class="cfg-check-row"><input type="checkbox" id="cfg-st-listen"' + (steps.listen ? ' checked' : '') + ' /><span><strong>소리·그림·뜻 인지</strong> <small>파동 + 단어 2회</small></span></label>' +
               '<label class="cfg-check-row"><input type="checkbox" id="cfg-st-match"' + (steps.phonicsMatch ? ' checked' : '') + ' /><span><strong>핵심 음가 빈칸 터치 맞추기</strong> <small>기본 · 실제 IPA 음가 4지선다</small></span></label>' +
               '<label class="cfg-check-row"><input type="checkbox" id="cfg-st-trace"' + (steps.trace ? ' checked' : '') + ' /><span><strong>핵심 음가 따라쓰기</strong> <small>터치·펜 필기 연습 추가</small></span></label>' +
@@ -225,7 +253,87 @@
       '</div>';
 
     let pickedProf = st.activeProfile;
+    const initCur = EngApp.data.getCurriculum ? EngApp.data.getCurriculum() : { mode: 'topic', groupId: '', topicStage: '' };
+    let pickedMode = initCur.mode || 'topic';
+    let pickedStage = initCur.topicStage || '';
+    let pickedGroupId = initCur.groupId || '';
     const close = function () { root.innerHTML = ''; };
+
+    function syncCfgCurriculumUi() {
+      root.querySelectorAll('[data-cfg-mode]').forEach(function (b) {
+        b.classList.toggle('is-on', b.getAttribute('data-cfg-mode') === pickedMode);
+      });
+      const stageWrap = document.getElementById('cfg-stage-wrap');
+      const stageSel = document.getElementById('cfg-topic-stage');
+      if (stageWrap) stageWrap.style.display = pickedMode === 'topic' ? '' : 'none';
+      if (stageSel) stageSel.value = pickedStage;
+
+      const allGrps = pickedMode === 'topic' && EngApp.data.getAllTopicGroups
+        ? EngApp.data.getAllTopicGroups()
+        : (EngApp.data.getGroups ? EngApp.data.getGroups(pickedMode) : []);
+      const filteredGrps = (pickedMode === 'topic' && pickedStage)
+        ? allGrps.filter(function (g) { return g.stage === pickedStage; })
+        : allGrps;
+      const list = filteredGrps.length ? filteredGrps : allGrps;
+      if (!list.some(function (g) { return g.id === pickedGroupId; })) {
+        pickedGroupId = list[0] ? list[0].id : '';
+      }
+      const grpSel = document.getElementById('cfg-group-sel');
+      if (grpSel) {
+        grpSel.innerHTML = list.map(function (g) {
+          const sel = g.id === pickedGroupId ? ' selected' : '';
+          const tagSuffix = (pickedMode === 'topic' && g.topicTag && g.topicTag !== g.displayTitle)
+            ? ' [' + g.topicTag + ']'
+            : '';
+          return '<option value="' + esc(g.id) + '"' + sel + '>' + esc(g.title) + esc(tagSuffix) + ' (' + g.wordCount + '단어)</option>';
+        }).join('');
+      }
+    }
+
+    syncCfgCurriculumUi();
+
+    root.querySelectorAll('[data-cfg-mode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        pickedMode = btn.getAttribute('data-cfg-mode');
+        pickedGroupId = '';
+        syncCfgCurriculumUi();
+      });
+    });
+
+    const cfgStageSel = document.getElementById('cfg-topic-stage');
+    if (cfgStageSel) {
+      cfgStageSel.addEventListener('change', function () {
+        pickedStage = cfgStageSel.value || '';
+        pickedGroupId = '';
+        syncCfgCurriculumUi();
+      });
+    }
+
+    const cfgGrpSel = document.getElementById('cfg-group-sel');
+    if (cfgGrpSel) {
+      cfgGrpSel.addEventListener('change', function () {
+        pickedGroupId = cfgGrpSel.value || '';
+      });
+    }
+
+    const cfgQuickBtn = document.getElementById('cfg-toggle-quick');
+    if (cfgQuickBtn) {
+      cfgQuickBtn.addEventListener('click', function () {
+        const next = !(EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode());
+        EngApp.state.setQuickReviewMode(next);
+        cfgQuickBtn.classList.toggle('is-on', next);
+        cfgQuickBtn.textContent = next ? '부모 테스트 ON (전체 열림)' : '부모 테스트 OFF';
+        EngApp.state.showToast(next ? '부모 테스트 ON: 음가 맞추기만 · 모든 단어 열림' : '부모 테스트 OFF: 정상 학습 모드', next ? 'ok' : '');
+        refreshViews();
+      });
+    }
+
+    const cfgQaBtn = document.getElementById('cfg-open-qa');
+    if (cfgQaBtn) {
+      cfgQaBtn.addEventListener('click', function () {
+        if (EngApp.qa && EngApp.qa.openQaModal) EngApp.qa.openQaModal();
+      });
+    }
 
     document.getElementById('cfg-close').addEventListener('click', close);
     document.getElementById('cfg-backdrop').addEventListener('click', function (e) {
@@ -306,6 +414,7 @@
     }
 
     document.getElementById('cfg-save-btn').addEventListener('click', function () {
+      const prevProf = st.activeProfile;
       const csvUrl = (document.getElementById('cfg-csv').value || '').trim();
       const clampedRate = Math.max(0.5, Math.min(1.0, Number(document.getElementById('cfg-rate').value) || 0.85));
       EngApp.state.updateSettings({
@@ -329,9 +438,14 @@
           }
         }
       });
-      // 프로필 전환 시 해당 프로필의 커리큘럼 복원
-      const prof = EngApp.state.getProfile();
-      EngApp.data.setCurriculum(prof.curriculumMode || 'topic', prof.curriculumGroupId || '');
+      if (pickedProf === prevProf) {
+        EngApp.data.setCurriculum(pickedMode, pickedGroupId, pickedStage);
+        const cur = EngApp.data.getCurriculum();
+        EngApp.state.setCurriculumSelection(cur.mode, cur.groupId, cur.topicStage);
+      } else {
+        const prof = EngApp.state.getProfile();
+        EngApp.data.setCurriculum(prof.curriculumMode || 'topic', prof.curriculumGroupId || '', prof.curriculumTopicStage || '');
+      }
       close();
       refreshViews();
       EngApp.state.showToast('설정을 저장했어요', 'ok');
@@ -370,7 +484,7 @@
     const prof = EngApp.state.getProfile();
     const csvUrl = st.sheetConfig && st.sheetConfig.csvUrl ? st.sheetConfig.csvUrl : '';
     EngApp.data.loadMasterData(csvUrl).then(function () {
-      EngApp.data.setCurriculum(prof.curriculumMode || 'topic', prof.curriculumGroupId || '');
+      EngApp.data.setCurriculum(prof.curriculumMode || 'topic', prof.curriculumGroupId || '', prof.curriculumTopicStage || '');
       refreshViews();
       switchTab('levelup');
     });
