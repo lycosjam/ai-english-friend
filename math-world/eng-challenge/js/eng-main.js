@@ -54,14 +54,19 @@
       ? ('구글 시트 연동됨 (' + meta.count + '단어)')
       : ('내장 마스터 ' + meta.count + '단어 · 로컬 저장');
 
+    const isC2 = EngApp.child2 && EngApp.child2.isChild2Active && EngApp.child2.isChild2Active();
     const packCard = document.getElementById('top-pack-card');
     const hero = document.getElementById('top-hero-banner');
-    const showPackCard = activeTab === 'levelup' || activeTab === 'book';
+    const showPackCard = !isC2 && (activeTab === 'levelup' || activeTab === 'book');
 
     packCard.classList.toggle('is-hidden', !showPackCard);
     hero.classList.toggle('is-hidden', showPackCard);
 
-    if (showPackCard && pack) {
+    if (isC2 && (activeTab === 'levelup' || activeTab === 'book')) {
+      document.getElementById('top-hero-title').textContent = '음가 하나씩 배우기';
+      document.getElementById('top-hero-sub').textContent = '단모음 · 단일 자음 · 이중자음과 장모음을 소리대로 익혀요';
+      document.getElementById('top-hero-badge').innerHTML = HERO_META.self.svg;
+    } else if (showPackCard && pack) {
       document.getElementById('top-pack-lv').textContent = 'PACK ' + pack.localNo;
       document.getElementById('top-pack-title').textContent = pack.theme;
       document.getElementById('top-pack-words').textContent = pack.words.map(function (w) { return w.word; }).join(' · ');
@@ -74,7 +79,12 @@
 
   function refreshViews() {
     renderTopbar();
-    EngApp.roadmap.render(document.getElementById('view-levelup'));
+    const isC2 = EngApp.child2 && EngApp.child2.isChild2Active && EngApp.child2.isChild2Active();
+    if (isC2) {
+      EngApp.child2.renderMap(document.getElementById('view-levelup'));
+    } else {
+      EngApp.roadmap.render(document.getElementById('view-levelup'));
+    }
     EngApp.tabs.renderBook(document.getElementById('view-book'));
     EngApp.tabs.renderSelf(document.getElementById('view-self'));
     EngApp.tabs.renderReview(document.getElementById('view-review'));
@@ -130,6 +140,11 @@
               '<div><label class="cfg-lbl" for="cfg-p1">아이 1 이름</label><input id="cfg-p1" class="cfg-inp" value="' + esc(st.profiles.p1.name) + '" maxlength="12" /></div>' +
               '<div><label class="cfg-lbl" for="cfg-p2">아이 2 이름</label><input id="cfg-p2" class="cfg-inp" value="' + esc(st.profiles.p2.name) + '" maxlength="12" /></div>' +
             '</div>' +
+
+            '<label class="cfg-check-row" style="margin-bottom:10px;">' +
+              '<input type="checkbox" id="cfg-c2-all"' + (sc.child2AllowAllModes ? ' checked' : '') + ' />' +
+              '<span><strong>아이 2 전체 모드 허용</strong> <small>끄면 음가 하나씩 전용 화면으로 고정</small></span>' +
+            '</label>' +
 
             '<div class="cfg-grp cfg-card">' +
               '<div class="cfg-lbl">2. 1단어 학습 단계 선택 (체크한 순서대로 진행)</div>' +
@@ -304,6 +319,7 @@
           phonicsDifficulty: document.getElementById('cfg-diff').value === 'advanced' ? 'advanced' : 'basic',
           phonicsMaxBlanks: Number(document.getElementById('cfg-blanks').value) === 1 ? 1 : 2,
           longWordChunkBuild: !!document.getElementById('cfg-chunk-build').checked,
+          child2AllowAllModes: !!document.getElementById('cfg-c2-all').checked,
           studySteps: {
             listen: !!document.getElementById('cfg-st-listen').checked,
             phonicsMatch: !!document.getElementById('cfg-st-match').checked,

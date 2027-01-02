@@ -483,11 +483,12 @@
       return myToken;
     }
 
-    lockUiForAudio();
+    const lockUi = !o.allowInterrupt;
+    if (lockUi) lockUiForAudio();
 
     function finish() {
       if (myToken !== runToken) return;
-      unlockUiForAudio();
+      if (lockUi) unlockUiForAudio();
       if (typeof o.onDone === 'function') o.onDone();
     }
 
@@ -694,6 +695,64 @@
     );
   }
 
+  /* 아이 2: 파닉스 분절 순차 재생 (c → a → t → 0.32s 대기 → cat) + 타일 하이라이트 동기화 */
+  function playBlendSequence(tokens, wordObj, opts) {
+    const o = Object.assign({ allowInterrupt: true }, opts || {});
+    const list = Array.isArray(tokens) ? tokens : [];
+    const w = cleanText(typeof wordObj === 'string' ? wordObj : (wordObj && wordObj.word));
+    const cues = [];
+    for (let i = 0; i < list.length; i++) {
+      const tok = list[i];
+      if (!tok || !Array.isArray(tok.mp3s) || !tok.mp3s.length) continue;
+      cues.push({
+        kind: 'mp3',
+        mp3s: tok.mp3s,
+        tokenIdx: i,
+        label: tok.text || '',
+        gapMs: i === list.length - 1 ? 320 : 160
+      });
+    }
+    if (w) {
+      cues.push({
+        kind: 'en',
+        text: w,
+        lang: 'en-US',
+        isWholeWord: true,
+        label: w,
+        gapMs: 80
+      });
+    }
+    return playSequence(cues, o);
+  }
+
+  /* 아이 2: 보기 터치 피드백 (오답: 선택 음가만 짧게 / 정답: 음가 → 곧바로 전체 영단어) */
+  function playChoiceFeedback(mp3s, wordObj, isCorrect, opts) {
+    const o = Object.assign({ allowInterrupt: true }, opts || {});
+    const cues = [];
+    if (Array.isArray(mp3s) && mp3s.length) {
+      cues.push({
+        kind: 'mp3',
+        mp3s: mp3s,
+        isChoicePh: true,
+        gapMs: isCorrect ? 180 : 60
+      });
+    }
+    if (isCorrect) {
+      const w = cleanText(typeof wordObj === 'string' ? wordObj : (wordObj && wordObj.word));
+      if (w) {
+        cues.push({
+          kind: 'en',
+          text: w,
+          lang: 'en-US',
+          isWholeWord: true,
+          label: w,
+          gapMs: 80
+        });
+      }
+    }
+    return playSequence(cues, o);
+  }
+
   // 앱 시작 시 오염된 음성 DB 자동 점검·정리 (백그라운드 1회)
   setTimeout(function () {
     syncMathBankRateProvider();
@@ -705,6 +764,8 @@
     isPlaying: isPlaying,
     preloadPhonemes: preloadPhonemes,
     playSequence: playSequence,
+    playBlendSequence: playBlendSequence,
+    playChoiceFeedback: playChoiceFeedback,
     playWordTwice: playWordTwice,
     playWordOnce: playWordOnce,
     playWordAndMeaning: playWordAndMeaning,

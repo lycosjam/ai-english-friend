@@ -43,6 +43,7 @@
         curriculumGroupId: 't1',
         traceMode: 'letter',
         progress: {},
+        child2Done: [],
         wrongWords: [],
         favWords: []
       }
@@ -55,6 +56,7 @@
       phonicsMaxBlanks: 2,        // 2 (1~2개 기본) | 1 (핵심 음가 1개만 노출)
       longWordChunkBuild: true,   // 긴 단어·복합어 덩어리 블록 조립
       quickReviewMode: false,     // 부모 빠른 문제 검수 모드 (무음 · 전 스테이지 해금)
+      child2AllowAllModes: false, // 아이 2 기본은 음가 하나씩 전용 화면으로 고정
       studySteps: Object.assign({}, DEFAULT_STUDY_STEPS)
     }
   };

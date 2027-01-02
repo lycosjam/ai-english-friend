@@ -1,0 +1,5438 @@
+[
+  {
+    "id": "short_a",
+    "seq": 1,
+    "stage": "stage1",
+    "stageLabel": "1단계 · 핵심 단모음",
+    "label": "A a",
+    "ipa": "/æ/",
+    "targetMp3s": [
+      "short_a.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 141,
+        "word": "cat",
+        "meaning": "고양이",
+        "img": "cat",
+        "seg": "c+a+t",
+        "tokens": [
+          {
+            "text": "c",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "a",
+        "targetMp3s": [
+          "short_a.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 353,
+        "word": "hat",
+        "meaning": "모자",
+        "img": "hat",
+        "seg": "h+a+t",
+        "tokens": [
+          {
+            "text": "h",
+            "mp3s": [
+              "h.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "a",
+        "targetMp3s": [
+          "short_a.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 51,
+        "word": "bag",
+        "meaning": "가방",
+        "img": "bag",
+        "seg": "b+a+g",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "a",
+        "targetMp3s": [
+          "short_a.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 461,
+        "word": "man",
+        "meaning": "남자",
+        "img": "man",
+        "seg": "m+a+n",
+        "tokens": [
+          {
+            "text": "m",
+            "mp3s": [
+              "m.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "a",
+        "targetMp3s": [
+          "short_a.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "short_e",
+    "seq": 2,
+    "stage": "stage1",
+    "stageLabel": "1단계 · 핵심 단모음",
+    "label": "E e",
+    "ipa": "/e/",
+    "targetMp3s": [
+      "short_e.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 69,
+        "word": "bed",
+        "meaning": "침대",
+        "img": "bed",
+        "seg": "b+e+d",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "e",
+        "targetMp3s": [
+          "short_e.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 551,
+        "word": "pen",
+        "meaning": "펜, 만년필",
+        "img": "pen",
+        "seg": "p+e+n",
+        "tokens": [
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "e",
+        "targetMp3s": [
+          "short_e.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 364,
+        "word": "hen",
+        "meaning": "암탉",
+        "img": "hen",
+        "seg": "h+e+n",
+        "tokens": [
+          {
+            "text": "h",
+            "mp3s": [
+              "h.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "e",
+        "targetMp3s": [
+          "short_e.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 436,
+        "word": "leg",
+        "meaning": "다리",
+        "img": "leg",
+        "seg": "l+e+g",
+        "tokens": [
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "e",
+        "targetMp3s": [
+          "short_e.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "short_i",
+    "seq": 3,
+    "stage": "stage1",
+    "stageLabel": "1단계 · 핵심 단모음",
+    "label": "I i",
+    "ipa": "/ɪ/",
+    "targetMp3s": [
+      "short_i.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 558,
+        "word": "pig",
+        "meaning": "돼지",
+        "img": "pig",
+        "seg": "p+i+g",
+        "tokens": [
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "i",
+        "targetMp3s": [
+          "short_i.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 82,
+        "word": "big",
+        "meaning": "큰",
+        "img": "big",
+        "seg": "b+i+g",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "i",
+        "targetMp3s": [
+          "short_i.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 655,
+        "word": "sit",
+        "meaning": "앉다",
+        "img": "sit",
+        "seg": "s+i+t",
+        "tokens": [
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "i",
+        "targetMp3s": [
+          "short_i.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 446,
+        "word": "lip",
+        "meaning": "입술",
+        "img": "lip",
+        "seg": "l+i+p",
+        "tokens": [
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "i",
+        "targetMp3s": [
+          "short_i.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "short_o",
+    "seq": 4,
+    "stage": "stage1",
+    "stageLabel": "1단계 · 핵심 단모음",
+    "label": "O o",
+    "ipa": "/ɒ/",
+    "targetMp3s": [
+      "short_o.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 227,
+        "word": "dog",
+        "meaning": "개",
+        "img": "dog",
+        "seg": "d+o+g",
+        "tokens": [
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "o",
+        "targetMp3s": [
+          "short_o.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 383,
+        "word": "hot",
+        "meaning": "뜨거운",
+        "img": "hot",
+        "seg": "h+o+t",
+        "tokens": [
+          {
+            "text": "h",
+            "mp3s": [
+              "h.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "o",
+        "targetMp3s": [
+          "short_o.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 103,
+        "word": "box",
+        "meaning": "상자",
+        "img": "box",
+        "seg": "b+o+x",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "x",
+            "mp3s": [
+              "k.mp3",
+              "s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "o",
+        "targetMp3s": [
+          "short_o.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 758,
+        "word": "top",
+        "meaning": "꼭대기",
+        "img": "top",
+        "seg": "t+o+p",
+        "tokens": [
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "o",
+        "targetMp3s": [
+          "short_o.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "short_u",
+    "seq": 5,
+    "stage": "stage1",
+    "stageLabel": "1단계 · 핵심 단모음",
+    "label": "U u",
+    "ipa": "/ʌ/",
+    "targetMp3s": [
+      "short_u.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 118,
+        "word": "bus",
+        "meaning": "버스",
+        "img": "bus",
+        "seg": "b+u+s",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "u",
+        "targetMp3s": [
+          "short_u.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 202,
+        "word": "cup",
+        "meaning": "컵",
+        "img": "cup",
+        "seg": "c+u+p",
+        "tokens": [
+          {
+            "text": "c",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "u",
+        "targetMp3s": [
+          "short_u.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 708,
+        "word": "sun",
+        "meaning": "태양",
+        "img": "sun",
+        "seg": "s+u+n",
+        "tokens": [
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "u",
+        "targetMp3s": [
+          "short_u.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 115,
+        "word": "bug",
+        "meaning": "벌레",
+        "img": "bug",
+        "seg": "b+u+g",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "u",
+        "targetMp3s": [
+          "short_u.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_b",
+    "seq": 6,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "B b",
+    "ipa": "/b/",
+    "targetMp3s": [
+      "b.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 51,
+        "word": "bag",
+        "meaning": "가방",
+        "img": "bag",
+        "seg": "b+a+g",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "b",
+        "targetMp3s": [
+          "b.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 69,
+        "word": "bed",
+        "meaning": "침대",
+        "img": "bed",
+        "seg": "b+e+d",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "b",
+        "targetMp3s": [
+          "b.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 82,
+        "word": "big",
+        "meaning": "큰",
+        "img": "big",
+        "seg": "b+i+g",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "b",
+        "targetMp3s": [
+          "b.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 118,
+        "word": "bus",
+        "meaning": "버스",
+        "img": "bus",
+        "seg": "b+u+s",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "b",
+        "targetMp3s": [
+          "b.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_c",
+    "seq": 7,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "C c",
+    "ipa": "/k/",
+    "targetMp3s": [
+      "k.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 141,
+        "word": "cat",
+        "meaning": "고양이",
+        "img": "cat",
+        "seg": "c+a+t",
+        "tokens": [
+          {
+            "text": "c",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "c",
+        "targetMp3s": [
+          "k.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 133,
+        "word": "cap",
+        "meaning": "모자",
+        "img": "cap",
+        "seg": "c+a+p",
+        "tokens": [
+          {
+            "text": "c",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "c",
+        "targetMp3s": [
+          "k.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 202,
+        "word": "cup",
+        "meaning": "컵",
+        "img": "cup",
+        "seg": "c+u+p",
+        "tokens": [
+          {
+            "text": "c",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "c",
+        "targetMp3s": [
+          "k.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 131,
+        "word": "can",
+        "meaning": "~할 수 있다",
+        "img": "can",
+        "seg": "c+a+n",
+        "tokens": [
+          {
+            "text": "c",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "c",
+        "targetMp3s": [
+          "k.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_d",
+    "seq": 8,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "D d",
+    "ipa": "/d/",
+    "targetMp3s": [
+      "d.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 227,
+        "word": "dog",
+        "meaning": "개",
+        "img": "dog",
+        "seg": "d+o+g",
+        "tokens": [
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "d",
+        "targetMp3s": [
+          "d.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 69,
+        "word": "bed",
+        "meaning": "침대",
+        "img": "bed",
+        "seg": "b+e+d",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "d",
+        "targetMp3s": [
+          "d.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 600,
+        "word": "red",
+        "meaning": "빨강; 붉은색의",
+        "img": "red",
+        "seg": "r+e+d",
+        "tokens": [
+          {
+            "text": "r",
+            "mp3s": [
+              "r.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "d",
+        "targetMp3s": [
+          "d.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 6,
+        "word": "add",
+        "meaning": "더하다",
+        "img": "add",
+        "seg": "a+dd",
+        "tokens": [
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "dd",
+            "mp3s": [
+              "d.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "dd",
+        "targetMp3s": [
+          "d.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_f",
+    "seq": 9,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "F f",
+    "ipa": "/f/",
+    "targetMp3s": [
+      "f.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 267,
+        "word": "fan",
+        "meaning": "부채, 선풍기",
+        "img": "fan",
+        "seg": "f+a+n",
+        "tokens": [
+          {
+            "text": "f",
+            "mp3s": [
+              "f.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "f",
+        "targetMp3s": [
+          "f.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 271,
+        "word": "fat",
+        "meaning": "살찐, 뚱뚱한",
+        "img": "fat",
+        "seg": "f+a+t",
+        "tokens": [
+          {
+            "text": "f",
+            "mp3s": [
+              "f.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "f",
+        "targetMp3s": [
+          "f.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 288,
+        "word": "fit",
+        "meaning": "맞다; 꼭 맞는",
+        "img": "fit",
+        "seg": "f+i+t",
+        "tokens": [
+          {
+            "text": "f",
+            "mp3s": [
+              "f.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "f",
+        "targetMp3s": [
+          "f.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 306,
+        "word": "fox",
+        "meaning": "여우",
+        "img": "fox",
+        "seg": "f+o+x",
+        "tokens": [
+          {
+            "text": "f",
+            "mp3s": [
+              "f.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "x",
+            "mp3s": [
+              "k.mp3",
+              "s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "f",
+        "targetMp3s": [
+          "f.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_g",
+    "seq": 10,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "G g",
+    "ipa": "/g/",
+    "targetMp3s": [
+      "g.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 51,
+        "word": "bag",
+        "meaning": "가방",
+        "img": "bag",
+        "seg": "b+a+g",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "g",
+        "targetMp3s": [
+          "g.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 558,
+        "word": "pig",
+        "meaning": "돼지",
+        "img": "pig",
+        "seg": "p+i+g",
+        "tokens": [
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "g",
+        "targetMp3s": [
+          "g.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 227,
+        "word": "dog",
+        "meaning": "개",
+        "img": "dog",
+        "seg": "d+o+g",
+        "tokens": [
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "g",
+        "targetMp3s": [
+          "g.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 321,
+        "word": "get",
+        "meaning": "얻다",
+        "img": "get",
+        "seg": "g+e+t",
+        "tokens": [
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "g",
+        "targetMp3s": [
+          "g.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_h",
+    "seq": 11,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "H h",
+    "ipa": "/h/",
+    "targetMp3s": [
+      "h.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 353,
+        "word": "hat",
+        "meaning": "모자",
+        "img": "hat",
+        "seg": "h+a+t",
+        "tokens": [
+          {
+            "text": "h",
+            "mp3s": [
+              "h.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "h",
+        "targetMp3s": [
+          "h.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 364,
+        "word": "hen",
+        "meaning": "암탉",
+        "img": "hen",
+        "seg": "h+e+n",
+        "tokens": [
+          {
+            "text": "h",
+            "mp3s": [
+              "h.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "h",
+        "targetMp3s": [
+          "h.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 383,
+        "word": "hot",
+        "meaning": "뜨거운",
+        "img": "hot",
+        "seg": "h+o+t",
+        "tokens": [
+          {
+            "text": "h",
+            "mp3s": [
+              "h.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "h",
+        "targetMp3s": [
+          "h.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 393,
+        "word": "hut",
+        "meaning": "오두막",
+        "img": "hut",
+        "seg": "h+u+t",
+        "tokens": [
+          {
+            "text": "h",
+            "mp3s": [
+              "h.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "h",
+        "targetMp3s": [
+          "h.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_j",
+    "seq": 12,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "J j",
+    "ipa": "/dʒ/",
+    "targetMp3s": [
+      "j.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 408,
+        "word": "jam",
+        "meaning": "잼",
+        "img": "jam",
+        "seg": "j+a+m",
+        "tokens": [
+          {
+            "text": "j",
+            "mp3s": [
+              "j.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "m",
+            "mp3s": [
+              "m.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "j",
+        "targetMp3s": [
+          "j.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 409,
+        "word": "job",
+        "meaning": "직업",
+        "img": "job",
+        "seg": "j+o+b",
+        "tokens": [
+          {
+            "text": "j",
+            "mp3s": [
+              "j.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "j",
+        "targetMp3s": [
+          "j.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 410,
+        "word": "jog",
+        "meaning": "조깅하다",
+        "img": "jog",
+        "seg": "j+o+g",
+        "tokens": [
+          {
+            "text": "j",
+            "mp3s": [
+              "j.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "j",
+        "targetMp3s": [
+          "j.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 413,
+        "word": "jump",
+        "meaning": "뛰어오르다",
+        "img": "jump",
+        "seg": "j+u+m+p",
+        "tokens": [
+          {
+            "text": "j",
+            "mp3s": [
+              "j.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "m",
+            "mp3s": [
+              "m.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "j",
+        "targetMp3s": [
+          "j.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_k",
+    "seq": 13,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "K k",
+    "ipa": "/k/",
+    "targetMp3s": [
+      "k.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 418,
+        "word": "kid",
+        "meaning": "아이",
+        "img": "kid",
+        "seg": "k+i+d",
+        "tokens": [
+          {
+            "text": "k",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "k",
+        "targetMp3s": [
+          "k.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 417,
+        "word": "kick",
+        "meaning": "차다",
+        "img": "kick",
+        "seg": "k+i+ck",
+        "tokens": [
+          {
+            "text": "k",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "ck",
+            "mp3s": [
+              "k.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "k",
+        "targetMp3s": [
+          "k.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 421,
+        "word": "king",
+        "meaning": "왕",
+        "img": "king",
+        "seg": "k+i+ng",
+        "tokens": [
+          {
+            "text": "k",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "ng",
+            "mp3s": [
+              "ng.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "k",
+        "targetMp3s": [
+          "k.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 477,
+        "word": "milk",
+        "meaning": "우유",
+        "img": "milk",
+        "seg": "m+i+l+k",
+        "tokens": [
+          {
+            "text": "m",
+            "mp3s": [
+              "m.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          },
+          {
+            "text": "k",
+            "mp3s": [
+              "k.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 3,
+        "targetText": "k",
+        "targetMp3s": [
+          "k.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_l",
+    "seq": 14,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "L l",
+    "ipa": "/l/",
+    "targetMp3s": [
+      "l.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 436,
+        "word": "leg",
+        "meaning": "다리",
+        "img": "leg",
+        "seg": "l+e+g",
+        "tokens": [
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "l",
+        "targetMp3s": [
+          "l.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 446,
+        "word": "lip",
+        "meaning": "입술",
+        "img": "lip",
+        "seg": "l+i+p",
+        "tokens": [
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "l",
+        "targetMp3s": [
+          "l.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 450,
+        "word": "log",
+        "meaning": "통나무",
+        "img": "log",
+        "seg": "l+o+g",
+        "tokens": [
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "l",
+        "targetMp3s": [
+          "l.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 76,
+        "word": "bell",
+        "meaning": "종, 방울",
+        "img": "bell",
+        "seg": "b+e+ll",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "ll",
+            "mp3s": [
+              "l.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "ll",
+        "targetMp3s": [
+          "l.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_m",
+    "seq": 15,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "M m",
+    "ipa": "/m/",
+    "targetMp3s": [
+      "m.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 461,
+        "word": "man",
+        "meaning": "남자",
+        "img": "man",
+        "seg": "m+a+n",
+        "tokens": [
+          {
+            "text": "m",
+            "mp3s": [
+              "m.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "m",
+        "targetMp3s": [
+          "m.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 463,
+        "word": "map",
+        "meaning": "지도",
+        "img": "map",
+        "seg": "m+a+p",
+        "tokens": [
+          {
+            "text": "m",
+            "mp3s": [
+              "m.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "m",
+        "targetMp3s": [
+          "m.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 467,
+        "word": "mat",
+        "meaning": "매트; 깔개",
+        "img": "mat",
+        "seg": "m+a+t",
+        "tokens": [
+          {
+            "text": "m",
+            "mp3s": [
+              "m.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "m",
+        "targetMp3s": [
+          "m.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 457,
+        "word": "mad",
+        "meaning": "미친",
+        "img": "mad",
+        "seg": "m+a+d",
+        "tokens": [
+          {
+            "text": "m",
+            "mp3s": [
+              "m.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "m",
+        "targetMp3s": [
+          "m.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_n",
+    "seq": 16,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "N n",
+    "ipa": "/n/",
+    "targetMp3s": [
+      "n.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 503,
+        "word": "net",
+        "meaning": "그물; 네트",
+        "img": "net",
+        "seg": "n+e+t",
+        "tokens": [
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "n",
+        "targetMp3s": [
+          "n.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 708,
+        "word": "sun",
+        "meaning": "태양",
+        "img": "sun",
+        "seg": "s+u+n",
+        "tokens": [
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "n",
+        "targetMp3s": [
+          "n.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 551,
+        "word": "pen",
+        "meaning": "펜, 만년필",
+        "img": "pen",
+        "seg": "p+e+n",
+        "tokens": [
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "n",
+        "targetMp3s": [
+          "n.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 29,
+        "word": "and",
+        "meaning": "그리고",
+        "img": "and",
+        "seg": "a+n+d",
+        "tokens": [
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          },
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "n",
+        "targetMp3s": [
+          "n.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_p",
+    "seq": 17,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "P p",
+    "ipa": "/p/",
+    "targetMp3s": [
+      "p.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 558,
+        "word": "pig",
+        "meaning": "돼지",
+        "img": "pig",
+        "seg": "p+i+g",
+        "tokens": [
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "p",
+        "targetMp3s": [
+          "p.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 551,
+        "word": "pen",
+        "meaning": "펜, 만년필",
+        "img": "pen",
+        "seg": "p+e+n",
+        "tokens": [
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "p",
+        "targetMp3s": [
+          "p.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 540,
+        "word": "pan",
+        "meaning": "냄비; 팬",
+        "img": "pan",
+        "seg": "p+a+n",
+        "tokens": [
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "p",
+        "targetMp3s": [
+          "p.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 573,
+        "word": "pop",
+        "meaning": "펑 터지다",
+        "img": "pop",
+        "seg": "p+o+p",
+        "tokens": [
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "p",
+        "targetMp3s": [
+          "p.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_qu",
+    "seq": 18,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "Q qu",
+    "ipa": "/kw/",
+    "targetMp3s": [
+      "k.mp3",
+      "w.mp3"
+    ],
+    "wordCount": 3,
+    "words": [
+      {
+        "no": 591,
+        "word": "quiz",
+        "meaning": "퀴즈",
+        "img": "quiz",
+        "seg": "qu+i+z",
+        "tokens": [
+          {
+            "text": "qu",
+            "mp3s": [
+              "k.mp3",
+              "w.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "z",
+            "mp3s": [
+              "z.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "qu",
+        "targetMp3s": [
+          "k.mp3",
+          "w.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 589,
+        "word": "quick",
+        "meaning": "빠른",
+        "img": "quick",
+        "seg": "qu+i+ck",
+        "tokens": [
+          {
+            "text": "qu",
+            "mp3s": [
+              "k.mp3",
+              "w.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "ck",
+            "mp3s": [
+              "k.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "qu",
+        "targetMp3s": [
+          "k.mp3",
+          "w.mp3"
+        ],
+        "extended5": true
+      },
+      {
+        "no": 587,
+        "word": "queen",
+        "meaning": "여왕",
+        "img": "queen",
+        "seg": "qu+ee+n",
+        "tokens": [
+          {
+            "text": "qu",
+            "mp3s": [
+              "k.mp3",
+              "w.mp3"
+            ]
+          },
+          {
+            "text": "ee",
+            "mp3s": [
+              "long_e.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "qu",
+        "targetMp3s": [
+          "k.mp3",
+          "w.mp3"
+        ],
+        "extended5": true
+      }
+    ]
+  },
+  {
+    "id": "c_r",
+    "seq": 19,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "R r",
+    "ipa": "/r/",
+    "targetMp3s": [
+      "r.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 600,
+        "word": "red",
+        "meaning": "빨강; 붉은색의",
+        "img": "red",
+        "seg": "r+e+d",
+        "tokens": [
+          {
+            "text": "r",
+            "mp3s": [
+              "r.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "r",
+        "targetMp3s": [
+          "r.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 617,
+        "word": "run",
+        "meaning": "달리다",
+        "img": "run",
+        "seg": "r+u+n",
+        "tokens": [
+          {
+            "text": "r",
+            "mp3s": [
+              "r.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "r",
+        "targetMp3s": [
+          "r.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 596,
+        "word": "rat",
+        "meaning": "쥐",
+        "img": "rat",
+        "seg": "r+a+t",
+        "tokens": [
+          {
+            "text": "r",
+            "mp3s": [
+              "r.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "r",
+        "targetMp3s": [
+          "r.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 616,
+        "word": "row",
+        "meaning": "노 젓다; 줄",
+        "img": "row",
+        "seg": "r+ow",
+        "tokens": [
+          {
+            "text": "r",
+            "mp3s": [
+              "r.mp3"
+            ]
+          },
+          {
+            "text": "ow",
+            "mp3s": [
+              "long_o.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "r",
+        "targetMp3s": [
+          "r.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_s",
+    "seq": 20,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "S s",
+    "ipa": "/s/",
+    "targetMp3s": [
+      "s.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 708,
+        "word": "sun",
+        "meaning": "태양",
+        "img": "sun",
+        "seg": "s+u+n",
+        "tokens": [
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "s",
+        "targetMp3s": [
+          "s.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 655,
+        "word": "sit",
+        "meaning": "앉다",
+        "img": "sit",
+        "seg": "s+i+t",
+        "tokens": [
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "s",
+        "targetMp3s": [
+          "s.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 656,
+        "word": "six",
+        "meaning": "여섯(6)",
+        "img": "six",
+        "seg": "s+i+x",
+        "tokens": [
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "x",
+            "mp3s": [
+              "k.mp3",
+              "s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "s",
+        "targetMp3s": [
+          "s.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 118,
+        "word": "bus",
+        "meaning": "버스",
+        "img": "bus",
+        "seg": "b+u+s",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "s",
+        "targetMp3s": [
+          "s.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_t",
+    "seq": 21,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "T t",
+    "ipa": "/t/",
+    "targetMp3s": [
+      "t.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 758,
+        "word": "top",
+        "meaning": "꼭대기",
+        "img": "top",
+        "seg": "t+o+p",
+        "tokens": [
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "t",
+        "targetMp3s": [
+          "t.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 716,
+        "word": "tap",
+        "meaning": "수도꼭지; 톡톡 치다",
+        "img": "tap",
+        "seg": "t+a+p",
+        "tokens": [
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "t",
+        "targetMp3s": [
+          "t.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 725,
+        "word": "ten",
+        "meaning": "열(10)",
+        "img": "ten",
+        "seg": "t+e+n",
+        "tokens": [
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "t",
+        "targetMp3s": [
+          "t.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 141,
+        "word": "cat",
+        "meaning": "고양이",
+        "img": "cat",
+        "seg": "c+a+t",
+        "tokens": [
+          {
+            "text": "c",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "t",
+        "targetMp3s": [
+          "t.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_v",
+    "seq": 22,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "V v",
+    "ipa": "/v/",
+    "targetMp3s": [
+      "v.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 787,
+        "word": "van",
+        "meaning": "승합차; 밴",
+        "img": "van",
+        "seg": "v+a+n",
+        "tokens": [
+          {
+            "text": "v",
+            "mp3s": [
+              "v.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "v",
+        "targetMp3s": [
+          "v.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 536,
+        "word": "over",
+        "meaning": "~위쪽에",
+        "img": "over",
+        "seg": "o+v+er",
+        "tokens": [
+          {
+            "text": "o",
+            "mp3s": [
+              "long_o.mp3"
+            ]
+          },
+          {
+            "text": "v",
+            "mp3s": [
+              "v.mp3"
+            ]
+          },
+          {
+            "text": "er",
+            "mp3s": [
+              "er.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "v",
+        "targetMp3s": [
+          "v.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 504,
+        "word": "never",
+        "meaning": "결코 ~않은",
+        "img": "never",
+        "seg": "n+e+v+er",
+        "tokens": [
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "v",
+            "mp3s": [
+              "v.mp3"
+            ]
+          },
+          {
+            "text": "er",
+            "mp3s": [
+              "er.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "v",
+        "targetMp3s": [
+          "v.mp3"
+        ],
+        "extended5": true
+      },
+      {
+        "no": 610,
+        "word": "river",
+        "meaning": "강",
+        "img": "river",
+        "seg": "r+i+v+er",
+        "tokens": [
+          {
+            "text": "r",
+            "mp3s": [
+              "r.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "v",
+            "mp3s": [
+              "v.mp3"
+            ]
+          },
+          {
+            "text": "er",
+            "mp3s": [
+              "er.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "v",
+        "targetMp3s": [
+          "v.mp3"
+        ],
+        "extended5": true
+      }
+    ]
+  },
+  {
+    "id": "c_w",
+    "seq": 23,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "W w",
+    "ipa": "/w/",
+    "targetMp3s": [
+      "w.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 817,
+        "word": "wet",
+        "meaning": "젖은",
+        "img": "wet",
+        "seg": "w+e+t",
+        "tokens": [
+          {
+            "text": "w",
+            "mp3s": [
+              "w.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "w",
+        "targetMp3s": [
+          "w.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 825,
+        "word": "wig",
+        "meaning": "가발",
+        "img": "wig",
+        "seg": "w+i+g",
+        "tokens": [
+          {
+            "text": "w",
+            "mp3s": [
+              "w.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "g",
+            "mp3s": [
+              "g.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "w",
+        "targetMp3s": [
+          "w.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 827,
+        "word": "win",
+        "meaning": "이기다",
+        "img": "win",
+        "seg": "w+i+n",
+        "tokens": [
+          {
+            "text": "w",
+            "mp3s": [
+              "w.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "w",
+        "targetMp3s": [
+          "w.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 591,
+        "word": "quiz",
+        "meaning": "퀴즈",
+        "img": "quiz",
+        "seg": "qu+i+z",
+        "tokens": [
+          {
+            "text": "qu",
+            "mp3s": [
+              "k.mp3",
+              "w.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "z",
+            "mp3s": [
+              "z.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "qu",
+        "targetMp3s": [
+          "k.mp3",
+          "w.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_x",
+    "seq": 24,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "X x",
+    "ipa": "/ks/",
+    "targetMp3s": [
+      "k.mp3",
+      "s.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 103,
+        "word": "box",
+        "meaning": "상자",
+        "img": "box",
+        "seg": "b+o+x",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "x",
+            "mp3s": [
+              "k.mp3",
+              "s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "x",
+        "targetMp3s": [
+          "k.mp3",
+          "s.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 306,
+        "word": "fox",
+        "meaning": "여우",
+        "img": "fox",
+        "seg": "f+o+x",
+        "tokens": [
+          {
+            "text": "f",
+            "mp3s": [
+              "f.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "x",
+            "mp3s": [
+              "k.mp3",
+              "s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "x",
+        "targetMp3s": [
+          "k.mp3",
+          "s.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 656,
+        "word": "six",
+        "meaning": "여섯(6)",
+        "img": "six",
+        "seg": "s+i+x",
+        "tokens": [
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "x",
+            "mp3s": [
+              "k.mp3",
+              "s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "x",
+        "targetMp3s": [
+          "k.mp3",
+          "s.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 290,
+        "word": "fix",
+        "meaning": "고치다, 고정시키다",
+        "img": "fix",
+        "seg": "f+i+x",
+        "tokens": [
+          {
+            "text": "f",
+            "mp3s": [
+              "f.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "x",
+            "mp3s": [
+              "k.mp3",
+              "s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "x",
+        "targetMp3s": [
+          "k.mp3",
+          "s.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_y",
+    "seq": 25,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "Y y",
+    "ipa": "/j/",
+    "targetMp3s": [
+      "y.mp3"
+    ],
+    "wordCount": 3,
+    "words": [
+      {
+        "no": 846,
+        "word": "yes",
+        "meaning": "네(대답)",
+        "img": "yes",
+        "seg": "y+e+s",
+        "tokens": [
+          {
+            "text": "y",
+            "mp3s": [
+              "y.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "y",
+        "targetMp3s": [
+          "y.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 844,
+        "word": "yell",
+        "meaning": "소리치다",
+        "img": "yell",
+        "seg": "y+e+ll",
+        "tokens": [
+          {
+            "text": "y",
+            "mp3s": [
+              "y.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "ll",
+            "mp3s": [
+              "l.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "y",
+        "targetMp3s": [
+          "y.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 843,
+        "word": "year",
+        "meaning": "해, 년",
+        "img": "year",
+        "seg": "y+ear",
+        "tokens": [
+          {
+            "text": "y",
+            "mp3s": [
+              "y.mp3"
+            ]
+          },
+          {
+            "text": "ear",
+            "mp3s": [
+              "ear.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "y",
+        "targetMp3s": [
+          "y.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "c_z",
+    "seq": 26,
+    "stage": "stage2",
+    "stageLabel": "2단계 · 기초 단일 자음",
+    "label": "Z z",
+    "ipa": "/z/",
+    "targetMp3s": [
+      "z.mp3"
+    ],
+    "wordCount": 3,
+    "words": [
+      {
+        "no": 850,
+        "word": "zoo",
+        "meaning": "동물원",
+        "img": "zoo",
+        "seg": "z+oo",
+        "tokens": [
+          {
+            "text": "z",
+            "mp3s": [
+              "z.mp3"
+            ]
+          },
+          {
+            "text": "oo",
+            "mp3s": [
+              "oo_long.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "z",
+        "targetMp3s": [
+          "z.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 591,
+        "word": "quiz",
+        "meaning": "퀴즈",
+        "img": "quiz",
+        "seg": "qu+i+z",
+        "tokens": [
+          {
+            "text": "qu",
+            "mp3s": [
+              "k.mp3",
+              "w.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "z",
+            "mp3s": [
+              "z.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "z",
+        "targetMp3s": [
+          "z.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 433,
+        "word": "lazy",
+        "meaning": "게으른",
+        "img": "lazy",
+        "seg": "l+a+z+y",
+        "tokens": [
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "long_a.mp3"
+            ]
+          },
+          {
+            "text": "z",
+            "mp3s": [
+              "z.mp3"
+            ]
+          },
+          {
+            "text": "y",
+            "mp3s": [
+              "long_e.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "z",
+        "targetMp3s": [
+          "z.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "d_sh",
+    "seq": 27,
+    "stage": "stage3",
+    "stageLabel": "3단계 · 이중자음·장모음",
+    "label": "SH sh",
+    "ipa": "/ʃ/",
+    "targetMp3s": [
+      "sh.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 643,
+        "word": "ship",
+        "meaning": "배",
+        "img": "ship",
+        "seg": "sh+i+p",
+        "tokens": [
+          {
+            "text": "sh",
+            "mp3s": [
+              "sh.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "sh",
+        "targetMp3s": [
+          "sh.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 646,
+        "word": "shop",
+        "meaning": "가게",
+        "img": "shop",
+        "seg": "sh+o+p",
+        "tokens": [
+          {
+            "text": "sh",
+            "mp3s": [
+              "sh.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "sh",
+        "targetMp3s": [
+          "sh.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 287,
+        "word": "fish",
+        "meaning": "물고기",
+        "img": "fish",
+        "seg": "f+i+sh",
+        "tokens": [
+          {
+            "text": "f",
+            "mp3s": [
+              "f.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "sh",
+            "mp3s": [
+              "sh.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "sh",
+        "targetMp3s": [
+          "sh.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 140,
+        "word": "cash",
+        "meaning": "돈, 현금",
+        "img": "cash",
+        "seg": "c+a+sh",
+        "tokens": [
+          {
+            "text": "c",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "sh",
+            "mp3s": [
+              "sh.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "sh",
+        "targetMp3s": [
+          "sh.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "d_ch",
+    "seq": 28,
+    "stage": "stage3",
+    "stageLabel": "3단계 · 이중자음·장모음",
+    "label": "CH ch",
+    "ipa": "/tʃ/",
+    "targetMp3s": [
+      "ch.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 153,
+        "word": "chin",
+        "meaning": "턱",
+        "img": "chin",
+        "seg": "ch+i+n",
+        "tokens": [
+          {
+            "text": "ch",
+            "mp3s": [
+              "ch.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "ch",
+        "targetMp3s": [
+          "ch.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 156,
+        "word": "chop",
+        "meaning": "자르다; 썰다",
+        "img": "chop",
+        "seg": "ch+o+p",
+        "tokens": [
+          {
+            "text": "ch",
+            "mp3s": [
+              "ch.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "ch",
+        "targetMp3s": [
+          "ch.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 493,
+        "word": "much",
+        "meaning": "많은",
+        "img": "much",
+        "seg": "m+u+ch",
+        "tokens": [
+          {
+            "text": "m",
+            "mp3s": [
+              "m.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "ch",
+            "mp3s": [
+              "ch.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "ch",
+        "targetMp3s": [
+          "ch.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 606,
+        "word": "rich",
+        "meaning": "부유한",
+        "img": "rich",
+        "seg": "r+i+ch",
+        "tokens": [
+          {
+            "text": "r",
+            "mp3s": [
+              "r.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "ch",
+            "mp3s": [
+              "ch.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "ch",
+        "targetMp3s": [
+          "ch.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "d_th_s",
+    "seq": 29,
+    "stage": "stage3",
+    "stageLabel": "3단계 · 이중자음·장모음",
+    "label": "TH th (무성)",
+    "ipa": "/θ/",
+    "targetMp3s": [
+      "th_s.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 62,
+        "word": "bath",
+        "meaning": "목욕",
+        "img": "bath",
+        "seg": "b+a+th",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "th",
+            "mp3s": [
+              "th_s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "th",
+        "targetMp3s": [
+          "th_s.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 468,
+        "word": "math",
+        "meaning": "수학",
+        "img": "math",
+        "seg": "m+a+th",
+        "tokens": [
+          {
+            "text": "m",
+            "mp3s": [
+              "m.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "th",
+            "mp3s": [
+              "th_s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "th",
+        "targetMp3s": [
+          "th_s.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 737,
+        "word": "think",
+        "meaning": "생각하다",
+        "img": "think",
+        "seg": "th+i+nk",
+        "tokens": [
+          {
+            "text": "th",
+            "mp3s": [
+              "th_s.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "nk",
+            "mp3s": [
+              "ng.mp3",
+              "k.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "th",
+        "targetMp3s": [
+          "th_s.mp3"
+        ],
+        "extended5": true
+      },
+      {
+        "no": 757,
+        "word": "tooth",
+        "meaning": "이",
+        "img": "tooth",
+        "seg": "t+oo+th",
+        "tokens": [
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          },
+          {
+            "text": "oo",
+            "mp3s": [
+              "oo_long.mp3"
+            ]
+          },
+          {
+            "text": "th",
+            "mp3s": [
+              "th_s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "th",
+        "targetMp3s": [
+          "th_s.mp3"
+        ],
+        "extended5": true
+      }
+    ]
+  },
+  {
+    "id": "d_th_d",
+    "seq": 30,
+    "stage": "stage3",
+    "stageLabel": "3단계 · 이중자음·장모음",
+    "label": "TH th (유성)",
+    "ipa": "/ð/",
+    "targetMp3s": [
+      "th_d.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 742,
+        "word": "this",
+        "meaning": "이것",
+        "img": "this",
+        "seg": "th+i+s",
+        "tokens": [
+          {
+            "text": "th",
+            "mp3s": [
+              "th_d.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "th",
+        "targetMp3s": [
+          "th_d.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 732,
+        "word": "that",
+        "meaning": "저것",
+        "img": "that",
+        "seg": "th+a+t",
+        "tokens": [
+          {
+            "text": "th",
+            "mp3s": [
+              "th_d.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "th",
+        "targetMp3s": [
+          "th_d.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 730,
+        "word": "than",
+        "meaning": "~보다도",
+        "img": "than",
+        "seg": "th+a+n",
+        "tokens": [
+          {
+            "text": "th",
+            "mp3s": [
+              "th_d.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "th",
+        "targetMp3s": [
+          "th_d.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 834,
+        "word": "with",
+        "meaning": "~와 함께",
+        "img": "with",
+        "seg": "w+i+th",
+        "tokens": [
+          {
+            "text": "w",
+            "mp3s": [
+              "w.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "th",
+            "mp3s": [
+              "th_d.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "th",
+        "targetMp3s": [
+          "th_d.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "d_ck",
+    "seq": 31,
+    "stage": "stage3",
+    "stageLabel": "3단계 · 이중자음·장모음",
+    "label": "CK ck",
+    "ipa": "/k/",
+    "targetMp3s": [
+      "k.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 242,
+        "word": "duck",
+        "meaning": "오리",
+        "img": "duck",
+        "seg": "d+u+ck",
+        "tokens": [
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          },
+          {
+            "text": "u",
+            "mp3s": [
+              "short_u.mp3"
+            ]
+          },
+          {
+            "text": "ck",
+            "mp3s": [
+              "k.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "ck",
+        "targetMp3s": [
+          "k.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 48,
+        "word": "back",
+        "meaning": "뒤, 등",
+        "img": "back",
+        "seg": "b+a+ck",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "a",
+            "mp3s": [
+              "short_a.mp3"
+            ]
+          },
+          {
+            "text": "ck",
+            "mp3s": [
+              "k.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "ck",
+        "targetMp3s": [
+          "k.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 501,
+        "word": "neck",
+        "meaning": "목",
+        "img": "neck",
+        "seg": "n+e+ck",
+        "tokens": [
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          },
+          {
+            "text": "e",
+            "mp3s": [
+              "short_e.mp3"
+            ]
+          },
+          {
+            "text": "ck",
+            "mp3s": [
+              "k.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "ck",
+        "targetMp3s": [
+          "k.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 613,
+        "word": "rock",
+        "meaning": "바위",
+        "img": "rock",
+        "seg": "r+o+ck",
+        "tokens": [
+          {
+            "text": "r",
+            "mp3s": [
+              "r.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "ck",
+            "mp3s": [
+              "k.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "ck",
+        "targetMp3s": [
+          "k.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "d_ng",
+    "seq": 32,
+    "stage": "stage3",
+    "stageLabel": "3단계 · 이중자음·장모음",
+    "label": "NG ng",
+    "ipa": "/ŋ/",
+    "targetMp3s": [
+      "ng.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 421,
+        "word": "king",
+        "meaning": "왕",
+        "img": "king",
+        "seg": "k+i+ng",
+        "tokens": [
+          {
+            "text": "k",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "ng",
+            "mp3s": [
+              "ng.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "ng",
+        "targetMp3s": [
+          "ng.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 609,
+        "word": "ring",
+        "meaning": "반지, 고리",
+        "img": "ring",
+        "seg": "r+i+ng",
+        "tokens": [
+          {
+            "text": "r",
+            "mp3s": [
+              "r.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "ng",
+            "mp3s": [
+              "ng.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "ng",
+        "targetMp3s": [
+          "ng.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 653,
+        "word": "sing",
+        "meaning": "노래하다",
+        "img": "sing",
+        "seg": "s+i+ng",
+        "tokens": [
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          },
+          {
+            "text": "i",
+            "mp3s": [
+              "short_i.mp3"
+            ]
+          },
+          {
+            "text": "ng",
+            "mp3s": [
+              "ng.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "ng",
+        "targetMp3s": [
+          "ng.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 678,
+        "word": "song",
+        "meaning": "노래",
+        "img": "song",
+        "seg": "s+o+ng",
+        "tokens": [
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          },
+          {
+            "text": "o",
+            "mp3s": [
+              "short_o.mp3"
+            ]
+          },
+          {
+            "text": "ng",
+            "mp3s": [
+              "ng.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "ng",
+        "targetMp3s": [
+          "ng.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "v_long_a",
+    "seq": 33,
+    "stage": "stage3",
+    "stageLabel": "3단계 · 이중자음·장모음",
+    "label": "Long A",
+    "ipa": "/eɪ/",
+    "targetMp3s": [
+      "long_a.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 211,
+        "word": "day",
+        "meaning": "낮, 하루",
+        "img": "day",
+        "seg": "d+ay",
+        "tokens": [
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          },
+          {
+            "text": "ay",
+            "mp3s": [
+              "long_a.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "ay",
+        "targetMp3s": [
+          "long_a.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 469,
+        "word": "may",
+        "meaning": "~해도 좋다",
+        "img": "may",
+        "seg": "m+ay",
+        "tokens": [
+          {
+            "text": "m",
+            "mp3s": [
+              "m.mp3"
+            ]
+          },
+          {
+            "text": "ay",
+            "mp3s": [
+              "long_a.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "ay",
+        "targetMp3s": [
+          "long_a.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 568,
+        "word": "play",
+        "meaning": "놀다",
+        "img": "play",
+        "seg": "p+l+ay",
+        "tokens": [
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          },
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          },
+          {
+            "text": "ay",
+            "mp3s": [
+              "long_a.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "ay",
+        "targetMp3s": [
+          "long_a.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 595,
+        "word": "rain",
+        "meaning": "비; 비가 오다",
+        "img": "rain",
+        "seg": "r+ai+n",
+        "tokens": [
+          {
+            "text": "r",
+            "mp3s": [
+              "r.mp3"
+            ]
+          },
+          {
+            "text": "ai",
+            "mp3s": [
+              "long_a.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "ai",
+        "targetMp3s": [
+          "long_a.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "v_long_e",
+    "seq": 34,
+    "stage": "stage3",
+    "stageLabel": "3단계 · 이중자음·장모음",
+    "label": "Long E",
+    "ipa": "/iː/",
+    "targetMp3s": [
+      "long_e.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 70,
+        "word": "bee",
+        "meaning": "벌",
+        "img": "bee",
+        "seg": "b+ee",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "ee",
+            "mp3s": [
+              "long_e.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "ee",
+        "targetMp3s": [
+          "long_e.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 248,
+        "word": "eat",
+        "meaning": "먹다",
+        "img": "eat",
+        "seg": "ea+t",
+        "tokens": [
+          {
+            "text": "ea",
+            "mp3s": [
+              "long_e.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 0,
+        "targetText": "ea",
+        "targetMp3s": [
+          "long_e.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 215,
+        "word": "deep",
+        "meaning": "깊은",
+        "img": "deep",
+        "seg": "d+ee+p",
+        "tokens": [
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          },
+          {
+            "text": "ee",
+            "mp3s": [
+              "long_e.mp3"
+            ]
+          },
+          {
+            "text": "p",
+            "mp3s": [
+              "p.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "ee",
+        "targetMp3s": [
+          "long_e.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 274,
+        "word": "feel",
+        "meaning": "느끼다",
+        "img": "feel",
+        "seg": "f+ee+l",
+        "tokens": [
+          {
+            "text": "f",
+            "mp3s": [
+              "f.mp3"
+            ]
+          },
+          {
+            "text": "ee",
+            "mp3s": [
+              "long_e.mp3"
+            ]
+          },
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "ee",
+        "targetMp3s": [
+          "long_e.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "v_long_i",
+    "seq": 35,
+    "stage": "stage3",
+    "stageLabel": "3단계 · 이중자음·장모음",
+    "label": "Long I",
+    "ipa": "/aɪ/",
+    "targetMp3s": [
+      "long_i.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 199,
+        "word": "cry",
+        "meaning": "울다, 외치다",
+        "img": "cry",
+        "seg": "c+r+y",
+        "tokens": [
+          {
+            "text": "c",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "r",
+            "mp3s": [
+              "r.mp3"
+            ]
+          },
+          {
+            "text": "y",
+            "mp3s": [
+              "long_i.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "y",
+        "targetMp3s": [
+          "long_i.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 293,
+        "word": "fly",
+        "meaning": "날다",
+        "img": "fly",
+        "seg": "f+l+y",
+        "tokens": [
+          {
+            "text": "f",
+            "mp3s": [
+              "f.mp3"
+            ]
+          },
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          },
+          {
+            "text": "y",
+            "mp3s": [
+              "long_i.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "y",
+        "targetMp3s": [
+          "long_i.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 662,
+        "word": "sky",
+        "meaning": "하늘",
+        "img": "sky",
+        "seg": "s+k+y",
+        "tokens": [
+          {
+            "text": "s",
+            "mp3s": [
+              "s.mp3"
+            ]
+          },
+          {
+            "text": "k",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "y",
+            "mp3s": [
+              "long_i.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 2,
+        "targetText": "y",
+        "targetMp3s": [
+          "long_i.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 368,
+        "word": "high",
+        "meaning": "높은",
+        "img": "high",
+        "seg": "h+igh",
+        "tokens": [
+          {
+            "text": "h",
+            "mp3s": [
+              "h.mp3"
+            ]
+          },
+          {
+            "text": "igh",
+            "mp3s": [
+              "long_i.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "igh",
+        "targetMp3s": [
+          "long_i.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "v_long_o",
+    "seq": 36,
+    "stage": "stage3",
+    "stageLabel": "3단계 · 이중자음·장모음",
+    "label": "Long O",
+    "ipa": "/oʊ/",
+    "targetMp3s": [
+      "long_o.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 94,
+        "word": "boat",
+        "meaning": "배",
+        "img": "boat",
+        "seg": "b+oa+t",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "oa",
+            "mp3s": [
+              "long_o.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "oa",
+        "targetMp3s": [
+          "long_o.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 170,
+        "word": "coat",
+        "meaning": "코트",
+        "img": "coat",
+        "seg": "c+oa+t",
+        "tokens": [
+          {
+            "text": "c",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "oa",
+            "mp3s": [
+              "long_o.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "oa",
+        "targetMp3s": [
+          "long_o.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 611,
+        "word": "road",
+        "meaning": "길",
+        "img": "road",
+        "seg": "r+oa+d",
+        "tokens": [
+          {
+            "text": "r",
+            "mp3s": [
+              "r.mp3"
+            ]
+          },
+          {
+            "text": "oa",
+            "mp3s": [
+              "long_o.mp3"
+            ]
+          },
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "oa",
+        "targetMp3s": [
+          "long_o.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 454,
+        "word": "low",
+        "meaning": "낮은",
+        "img": "low",
+        "seg": "l+ow",
+        "tokens": [
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          },
+          {
+            "text": "ow",
+            "mp3s": [
+              "long_o.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "ow",
+        "targetMp3s": [
+          "long_o.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "v_oo_short",
+    "seq": 37,
+    "stage": "stage3",
+    "stageLabel": "3단계 · 이중자음·장모음",
+    "label": "OO (짧음)",
+    "ipa": "/ʊ/",
+    "targetMp3s": [
+      "oo_short.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 97,
+        "word": "book",
+        "meaning": "책",
+        "img": "book",
+        "seg": "b+oo+k",
+        "tokens": [
+          {
+            "text": "b",
+            "mp3s": [
+              "b.mp3"
+            ]
+          },
+          {
+            "text": "oo",
+            "mp3s": [
+              "oo_short.mp3"
+            ]
+          },
+          {
+            "text": "k",
+            "mp3s": [
+              "k.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "oo",
+        "targetMp3s": [
+          "oo_short.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 183,
+        "word": "cook",
+        "meaning": "요리하다",
+        "img": "cook",
+        "seg": "c+oo+k",
+        "tokens": [
+          {
+            "text": "c",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "oo",
+            "mp3s": [
+              "oo_short.mp3"
+            ]
+          },
+          {
+            "text": "k",
+            "mp3s": [
+              "k.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "oo",
+        "targetMp3s": [
+          "oo_short.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 298,
+        "word": "foot",
+        "meaning": "발",
+        "img": "foot",
+        "seg": "f+oo+t",
+        "tokens": [
+          {
+            "text": "f",
+            "mp3s": [
+              "f.mp3"
+            ]
+          },
+          {
+            "text": "oo",
+            "mp3s": [
+              "oo_short.mp3"
+            ]
+          },
+          {
+            "text": "t",
+            "mp3s": [
+              "t.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "oo",
+        "targetMp3s": [
+          "oo_short.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 452,
+        "word": "look",
+        "meaning": "바라보다",
+        "img": "look",
+        "seg": "l+oo+k",
+        "tokens": [
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          },
+          {
+            "text": "oo",
+            "mp3s": [
+              "oo_short.mp3"
+            ]
+          },
+          {
+            "text": "k",
+            "mp3s": [
+              "k.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "oo",
+        "targetMp3s": [
+          "oo_short.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  },
+  {
+    "id": "v_oo_long",
+    "seq": 38,
+    "stage": "stage3",
+    "stageLabel": "3단계 · 이중자음·장모음",
+    "label": "OO (김)",
+    "ipa": "/uː/",
+    "targetMp3s": [
+      "oo_long.mp3"
+    ],
+    "wordCount": 4,
+    "words": [
+      {
+        "no": 484,
+        "word": "moon",
+        "meaning": "달",
+        "img": "moon",
+        "seg": "m+oo+n",
+        "tokens": [
+          {
+            "text": "m",
+            "mp3s": [
+              "m.mp3"
+            ]
+          },
+          {
+            "text": "oo",
+            "mp3s": [
+              "oo_long.mp3"
+            ]
+          },
+          {
+            "text": "n",
+            "mp3s": [
+              "n.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "oo",
+        "targetMp3s": [
+          "oo_long.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 296,
+        "word": "food",
+        "meaning": "음식",
+        "img": "food",
+        "seg": "f+oo+d",
+        "tokens": [
+          {
+            "text": "f",
+            "mp3s": [
+              "f.mp3"
+            ]
+          },
+          {
+            "text": "oo",
+            "mp3s": [
+              "oo_long.mp3"
+            ]
+          },
+          {
+            "text": "d",
+            "mp3s": [
+              "d.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "oo",
+        "targetMp3s": [
+          "oo_long.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 185,
+        "word": "cool",
+        "meaning": "시원한",
+        "img": "cool",
+        "seg": "c+oo+l",
+        "tokens": [
+          {
+            "text": "c",
+            "mp3s": [
+              "k.mp3"
+            ]
+          },
+          {
+            "text": "oo",
+            "mp3s": [
+              "oo_long.mp3"
+            ]
+          },
+          {
+            "text": "l",
+            "mp3s": [
+              "l.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "oo",
+        "targetMp3s": [
+          "oo_long.mp3"
+        ],
+        "extended5": false
+      },
+      {
+        "no": 850,
+        "word": "zoo",
+        "meaning": "동물원",
+        "img": "zoo",
+        "seg": "z+oo",
+        "tokens": [
+          {
+            "text": "z",
+            "mp3s": [
+              "z.mp3"
+            ]
+          },
+          {
+            "text": "oo",
+            "mp3s": [
+              "oo_long.mp3"
+            ]
+          }
+        ],
+        "targetTokenIdx": 1,
+        "targetText": "oo",
+        "targetMp3s": [
+          "oo_long.mp3"
+        ],
+        "extended5": false
+      }
+    ]
+  }
+]
