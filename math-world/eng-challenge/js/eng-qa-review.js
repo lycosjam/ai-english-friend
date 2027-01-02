@@ -57,6 +57,7 @@
         if (q) {
           const hay = (
             String(w.no) + ' ' + w.word + ' ' + w.meaning + ' ' + w.topic + ' ' +
+            (w.displayTopic || '') + ' ' + (w.studyStage || '') + ' ' + (w.legacyTopic || '') + ' ' +
             w.seg + ' ' + (w.displayKind || '') + ' ' + (w.displaySeg || '') + ' ' +
             (Array.isArray(w.buildChunks) ? w.buildChunks.join(' ') : '')
           ).toLowerCase();
@@ -133,7 +134,7 @@
           '</div>' +
           '<div class="qa-meta">' +
             '<span>' + esc(w.ipa || '') + '</span>' +
-            '<span>' + esc(w.topic || '') + '</span>' +
+            '<span>' + esc((w.studyStage ? w.studyStage + ' · ' : '') + (w.displayTopic || w.topic || '') + (w.displayTopic && w.displayTopic !== w.topic ? ' [' + w.topic + ']' : '')) + '</span>' +
           '</div>' +
           '<div class="qa-q-list">' + qRowsHtml + '</div>' +
           (sentPreview ? '<div class="qa-sent">' + sentPreview + ' <small>(' + esc(w.sentKo || '') + ')</small></div>' : '') +

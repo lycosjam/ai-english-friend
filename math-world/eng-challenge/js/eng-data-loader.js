@@ -7,8 +7,8 @@
   'use strict';
   const EngApp = (global.EngApp = global.EngApp || {});
 
-  const CSV_CACHE_KEY = 'mw_eng_csv_master_cache_v2';
-  const MASTER_JSON_URL = './data/phonics-master.json?v=20270102h';
+  const CSV_CACHE_KEY = 'mw_eng_csv_master_cache_v3';
+  const MASTER_JSON_URL = './data/phonics-master.json?v=20270102i';
 
   const STAGE_DEFS = [
     { idx: 0, key: 'word_focus', wordIdx: 0, num: '1', short: '단어 1 집중',   title: '단어 1 집중 학습', desc: '소리 → 음가 빈칸 → 단어 완성', icon: 'pen' },
@@ -24,28 +24,26 @@
 
   const PLAY_ROTATION = ['단어 길찾기 미로', '미니 워드서치', '글자 조각 퍼즐'];
 
-  // 주제 태그 정렬 순서 (기초 사이트워드 → 01~18 주제 순)
+  // 학습_단계 순서 (1단계 → 2단계 → 3단계)
+  const STAGE_ORDER = ['1단계', '2단계', '3단계'];
+
+  // 새 주제_태그 정렬 순서 (60개 주제: 1단계 구체 명사·색·숫자·인사 → 2단계 동사·형용사 → 3단계 기능어·세트)
   const TOPIC_ORDER = [
-    '사이트워드 ① · 완전 통암기',
-    '사이트워드 ② · 필수 기능어·위치',
-    '01 · 가족과 사람',
-    '02 · 우리 몸과 건강',
-    '03 · 동물 친구들',
-    '04 · 음식과 과일',
-    '05 · 색깔과 숫자',
-    '06 · 옷과 생활 물건',
-    '07 · 우리 집과 가구',
-    '08 · 학교와 공부',
-    '09 · 우리 동네와 장소',
-    '10 · 탈것과 여행',
-    '11 · 자연과 날씨',
-    '12 · 시간과 하루',
-    '13 · 운동과 취미·놀이',
-    '14 · 직업과 사회·미디어',
-    '15 · 일상 동작 ① (움직임)',
-    '16 · 일상 동작 ② (생각과 말)',
-    '17 · 크기·상태 표현',
-    '18 · 감정과 성격 표현'
+    '인사·일상 표현', '색깔', '숫자 ①', '숫자 ②',
+    '동물 ①', '동물 ②', '과일·간식', '식사·음료', '요리·음식 재료',
+    '가족', '사람·호칭', '인생·관계', '몸·얼굴', '몸·건강',
+    '옷·신발', '생활 소품 ①', '생활 소품 ②', '집·방', '가구·식기',
+    '학교·공부 도구', '수업·과목', '학습·표현', '우리 동네·장소', '방향·위치 명사',
+    '탈것', '여행·이동', '자연·식물', '땅·하늘·물', '날씨·계절',
+    '시간·하루', '스포츠·구기', '야외 운동·경기', '음악·악기', '놀이·장난감',
+    '직업·역할', '사회·세상', '경제·일', '생각·아이디어',
+    '동사 · 일상 움직임 ①', '동사 · 일상 움직임 ②',
+    '동사 · 손·사물 조작 ①', '동사 · 손·사물 조작 ②',
+    '동사 · 생활·놀이 동작', '동사 · 생각·이해', '동사 · 말·소통', '동사 · 감정·관계',
+    '형용사 · 크기·길이', '형용사 · 모양·양·위치', '형용사 · 온도·촉감', '형용사 · 감정·기분',
+    '인칭대명사', '지시·부정대명사', '조동사', '의문사', '부정어',
+    '전치사 ① · 위치', '전치사 ② · 방향·관계', '접속사',
+    '부사 ① · 시간·빈도', '부사 ② · 정도·방식'
   ];
 
   let masterWords = [];
@@ -73,8 +71,13 @@
     return c.length * 10000 + (Number(w.blankCount) || 1) * 1000 + (Number(w.no) || 0);
   }
 
-  function chunkIntoPacks(mode, groupId, groupTitle, groupSubTitle, words, startPackNo) {
+  function chunkIntoPacks(mode, groupId, groupTitle, groupSubTitle, words, startPackNo, useTopicOrder) {
     const sorted = words.slice().sort(function (a, b) {
+      if (useTopicOrder) {
+        const oa = Number(a.topicOrder) || 0;
+        const ob = Number(b.topicOrder) || 0;
+        if (oa > 0 && ob > 0 && oa !== ob) return oa - ob;
+      }
       return wordSortScore(a) - wordSortScore(b);
     });
     const out = [];
@@ -84,12 +87,16 @@
       const slice = sorted.slice(i, i + 3);
       const packId = mode + '::' + groupId + '::' + localIdx;
       const packNo = startPackNo + out.length;
+      const firstWord = slice[0] || {};
       const pack = {
         packId: packId,
         packNo: packNo,
         localNo: localIdx,
         mode: mode,
         groupId: groupId,
+        stage: mode === 'topic' ? String(firstWord.studyStage || '').trim() : '',
+        topicTag: mode === 'topic' ? String(firstWord.topic || '').trim() : '',
+        displayTitle: mode === 'topic' ? String(firstWord.displayTopic || firstWord.topic || groupTitle).trim() : groupTitle,
         theme: groupTitle,
         subTitle: groupSubTitle + ' · ' + localIdx + '/' + Math.ceil(sorted.length / 3),
         words: slice.map(function (w) {
@@ -105,14 +112,28 @@
     const ph = EngApp.phonics;
     packMapById = new Map();
 
-    // 1) Topic Mode (20 주제 자유 진입, 각 주제 내 짧은 단어 순 3단어 PACK)
+    // 1) Topic Mode (학습_단계 → 새 주제_태그 → 주제내_정렬순서 순 3단어 PACK)
     const topicBuckets = new Map();
+    const topicMetaMap = new Map();
     masterWords.forEach(function (w) {
       const t = stripEmoji(w.topic || '기타');
       if (!topicBuckets.has(t)) topicBuckets.set(t, []);
       topicBuckets.get(t).push(w);
+      if (!topicMetaMap.has(t)) {
+        topicMetaMap.set(t, {
+          stage: String(w.studyStage || '').trim(),
+          displayTopic: String(w.displayTopic || t).trim()
+        });
+      }
     });
     const topicNames = Array.from(topicBuckets.keys()).sort(function (a, b) {
+      const ma = topicMetaMap.get(a) || {};
+      const mb = topicMetaMap.get(b) || {};
+      const sa = STAGE_ORDER.indexOf(ma.stage);
+      const sb = STAGE_ORDER.indexOf(mb.stage);
+      if (sa >= 0 && sb >= 0 && sa !== sb) return sa - sb;
+      if (sa >= 0 && sb < 0) return -1;
+      if (sa < 0 && sb >= 0) return 1;
       const ia = TOPIC_ORDER.indexOf(a);
       const ib = TOPIC_ORDER.indexOf(b);
       if (ia >= 0 && ib >= 0) return ia - ib;
@@ -125,14 +146,21 @@
     const topicPacks = [];
     topicNames.forEach(function (tName, gi) {
       const list = topicBuckets.get(tName) || [];
+      const meta = topicMetaMap.get(tName) || { stage: '', displayTopic: tName };
       const gid = 't' + (gi + 1);
-      const sub = tName.indexOf('사이트워드') >= 0 ? '기초 사이트워드' : '주제별 단어';
-      const pks = chunkIntoPacks('topic', gid, tName, sub, list, topicPacks.length + 1);
+      const stagePrefix = meta.stage ? (meta.stage + ' · ') : '';
+      const dispTitle = meta.displayTopic || tName;
+      const fullTitle = stagePrefix + dispTitle;
+      const sub = meta.stage ? (meta.stage + ' · ' + tName) : '주제별 단어';
+      const pks = chunkIntoPacks('topic', gid, dispTitle, sub, list, topicPacks.length + 1, true);
       pks.forEach(function (p) { topicPacks.push(p); packMapById.set(p.packId, p); });
       topicGroups.push({
         id: gid,
-        title: tName,
-        subTitle: list.length + '단어 · ' + pks.length + ' PACK',
+        stage: meta.stage,
+        topicTag: tName,
+        displayTitle: dispTitle,
+        title: fullTitle,
+        subTitle: tName + ' · ' + list.length + '단어 · ' + pks.length + ' PACK',
         wordCount: list.length,
         packCount: pks.length,
         firstPackNo: pks[0] ? pks[0].packNo : 1
@@ -308,6 +336,10 @@
     const idxDispKind = col('표시_유형', 17);
     const idxDispSeg = col('표시_분절', 18);
     const idxBuildChunks = col('블록_조립단위', 19);
+    const idxStudyStage = col('학습_단계', 20);
+    const idxDisplayTopic = col('앱_표시_주제명', 21);
+    const idxTopicOrder = col('주제내_정렬순서', 22);
+    const idxLegacyTopic = col('기존_주제_태그', 23);
 
     const out = [];
     for (let r = 1; r < grid.length; r++) {
@@ -321,6 +353,7 @@
       const buildChunks = rawChunks
         ? rawChunks.split('/').map(function (c) { return c.trim(); }).filter(Boolean)
         : [];
+      const parsedTopic = stripEmoji(line[idxTopic] || '기타');
       out.push({
         no: Number(line[idxNo]) || r,
         word: rawWord,
@@ -333,7 +366,11 @@
         example: String(line[idxEx] || '').trim(),
         note: String(line[idxNote] || '').trim(),
         mp3s: String(line[idxMp3] || '').trim(),
-        topic: stripEmoji(line[idxTopic] || '기타'),
+        topic: parsedTopic,
+        studyStage: String(line[idxStudyStage] || '').trim(),
+        displayTopic: String(line[idxDisplayTopic] || parsedTopic).trim(),
+        topicOrder: Number(line[idxTopicOrder]) || 0,
+        legacyTopic: String(line[idxLegacyTopic] || '').trim(),
         pos: String(line[idxPos] || '').trim(),
         sentEn: String(line[idxSentEn] || '').trim(),
         sentKo: String(line[idxSentKo] || '').trim(),

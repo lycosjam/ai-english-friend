@@ -192,6 +192,46 @@
       runCurrentStep();
     }
 
+    const isStage3Word = String(wordObj.studyStage || '').trim() === '3단계' && !!(wordObj.sentEn || wordObj.sentKo);
+
+    function formatStage3Sent(sentEn) {
+      return esc(sentEn || '').replace(/\{\{(.*?)\}\}/g, '<strong style="color:#0F62C6;background:#E8F4FF;padding:0 5px;border-radius:6px;">$1</strong>');
+    }
+
+    function buildStage3SentBoxHtml(btnId, hiddenInitially) {
+      if (!isStage3Word) return '';
+      return (
+        '<div class="wf-s3-sent-box" id="' + esc(btnId) + '-box" style="margin-top:8px;padding:10px 12px;border-radius:14px;background:#F2F8FF;border:1.5px solid #CFE3FF;text-align:left;' + (hiddenInitially ? 'display:none;' : '') + '">' +
+          '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px;">' +
+            '<div style="min-width:0;flex:1;">' +
+              '<div style="font-size:11px;font-weight:800;color:#1E6FE8;margin-bottom:2px;">예문으로 익히기</div>' +
+              '<div style="font-family:Fredoka,Quicksand,sans-serif;font-size:15px;font-weight:600;color:#191F28;line-height:1.35;">' + formatStage3Sent(wordObj.sentEn) + '</div>' +
+              (wordObj.sentKo ? '<div style="font-size:12px;font-weight:700;color:#4E5968;margin-top:3px;">' + esc(wordObj.sentKo) + '</div>' : '') +
+            '</div>' +
+            '<button type="button" class="eng-btn eng-btn-soft" id="' + esc(btnId) + '" style="flex-shrink:0;padding:6px 10px;font-size:12px;white-space:nowrap;">문장 듣기</button>' +
+          '</div>' +
+        '</div>'
+      );
+    }
+
+    function bindStage3SentBtn(btnId) {
+      const btn = document.getElementById(btnId);
+      if (!btn || !wordObj.sentEn) return;
+      btn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        clearTimeout(autoTimer);
+        autoTimer = null;
+        if (seq && seq.playSentence) {
+          seq.playSentence(wordObj.sentEn, {
+            onCue: function () { setPlayingState(true); },
+            onDone: function () { if (!disposed) setPlayingState(false); }
+          });
+        } else {
+          EngApp.state.speakEn(String(wordObj.sentEn || '').replace(/\{\{|\}\}/g, ''));
+        }
+      });
+    }
+
     /* =======================================================
      * STEP A: 소리·그림·뜻 인지 (포켓몬 9바 파동 · 고정 위치)
      * ======================================================= */
@@ -237,6 +277,7 @@
           fixedHtml +
           '<div class="wf-lower-zone">' +
           '<div class="wf-guide-copy">' + esc(guideText) + '</div>' +
+          (meetSub >= 2 ? buildStage3SentBoxHtml('wf-m-sent-btn', false) : '') +
           '<div class="wf-step-dots">' + dotsHtml + '</div>' +
           '</div>';
 
@@ -245,6 +286,7 @@
           '<button type="button" class="eng-btn eng-btn-blue" id="wf-m-next" style="flex:1;"' + (meetBusy ? ' disabled' : '') + '>' + nextLbl + '</button>';
 
         root.innerHTML = shell(stepBadgeText(), stepPct(), body, foot);
+        if (meetSub >= 2) bindStage3SentBtn('wf-m-sent-btn');
 
         const cardBtn = document.getElementById('wf-card-btn');
         function advanceMeet() {
@@ -350,6 +392,7 @@
           metaTagHtml +
           '<div class="ph-choice-grid" id="wf-ph-grid">' + choicesHtml + '</div>' +
           '<div class="st-fb-line" id="wf-ph-fb"></div>' +
+          buildStage3SentBoxHtml('wf-ph-sent-btn', true) +
           '</div>';
 
         const foot =
@@ -357,6 +400,7 @@
           '<button type="button" class="eng-btn eng-btn-blue" id="wf-ph-next" style="flex:1;" disabled>음가를 선택하세요</button>';
 
         root.innerHTML = shell(stepBadgeText(), stepPct(), body, foot);
+        bindStage3SentBtn('wf-ph-sent-btn');
 
         const fbEl = document.getElementById('wf-ph-fb');
         const nextBtn = document.getElementById('wf-ph-next');
@@ -423,6 +467,8 @@
               }
               fbEl.className = 'st-fb-line is-ok';
               fbEl.textContent = '정답! ' + clean;
+              const s3Box = document.getElementById('wf-ph-sent-btn-box');
+              if (s3Box) s3Box.style.display = 'block';
               nextBtn.disabled = false;
               nextBtn.textContent = qIdx + 1 < blankQuestions.length ? '다음 빈칸' : '다음 단계';
 
@@ -433,10 +479,12 @@
                   onDone: function () {
                     if (disposed) return;
                     setPlayingState(false);
-                    autoTimer = setTimeout(goNextBlank, 550);
+                    if (!isStage3Word) {
+                      autoTimer = setTimeout(goNextBlank, 550);
+                    }
                   }
                 });
-              } else {
+              } else if (!isStage3Word) {
                 autoTimer = setTimeout(goNextBlank, 700);
               }
             } else {
@@ -504,6 +552,7 @@
           '<div class="wf-meta-row"><span class="wf-tag-pill is-amber">통암기 단어</span></div>' +
           '<div id="wf-sg-tray">' + renderTrayHtml() + '</div>' +
           '<div class="st-fb-line" id="wf-sg-fb">단어 발음을 듣고 글자를 순서대로 눌러 보세요</div>' +
+          buildStage3SentBoxHtml('wf-sg-sent-btn', true) +
           '</div>';
 
         const foot =
@@ -512,6 +561,7 @@
           '<button type="button" class="eng-btn eng-btn-blue" id="wf-sg-next" style="flex:1;" disabled>다음 단계</button>';
 
         root.innerHTML = shell(stepBadgeText(), stepPct(), body, foot);
+        bindStage3SentBtn('wf-sg-sent-btn');
 
         const slotsEl = document.getElementById('wf-sg-slots');
         const trayEl = document.getElementById('wf-sg-tray');
@@ -538,6 +588,8 @@
               gen.playSfx('ok');
               fbEl.className = 'st-fb-line is-ok';
               fbEl.textContent = '완성! ' + clean;
+              const s3Box = document.getElementById('wf-sg-sent-btn-box');
+              if (s3Box) s3Box.style.display = 'block';
               nextBtn.disabled = false;
               if (seq) {
                 seq.playWordOnce(wordObj, {
@@ -545,10 +597,12 @@
                   onDone: function () {
                     if (disposed) return;
                     setPlayingState(false);
-                    autoTimer = setTimeout(nextStep, 600);
+                    if (!isStage3Word) {
+                      autoTimer = setTimeout(nextStep, 600);
+                    }
                   }
                 });
-              } else {
+              } else if (!isStage3Word) {
                 autoTimer = setTimeout(nextStep, 700);
               }
             }

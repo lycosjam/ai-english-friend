@@ -50,8 +50,11 @@
     const esc = EngApp.state.esc;
     const selectedGrp = groups.find(function (g) { return g.id === cur.groupId; }) || groups[0] || null;
 
+    const topicGroups = EngApp.data.getGroups ? EngApp.data.getGroups('topic') : [];
+    const isQuick = EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode();
+
     const modeBtns = [
-      { id: 'topic', label: '주제별 (20)' },
+      { id: 'topic', label: '주제별 (' + (topicGroups.length || 60) + ')' },
       { id: 'phonics', label: '파닉스 단계' },
       { id: 'phoneme44', label: '44개 음가' }
     ].map(function (m) {
@@ -60,14 +63,15 @@
 
     const optsHtml = groups.map(function (g) {
       const sel = selectedGrp && g.id === selectedGrp.id ? ' selected' : '';
-      return '<option value="' + esc(g.id) + '"' + sel + '>' + esc(g.title) + ' (' + g.wordCount + '단어)</option>';
+      const tagSuffix = (isQuick && cur.mode === 'topic' && g.topicTag && g.topicTag !== g.displayTitle)
+        ? ' [' + g.topicTag + ']'
+        : '';
+      return '<option value="' + esc(g.id) + '"' + sel + '>' + esc(g.title) + esc(tagSuffix) + ' (' + g.wordCount + '단어)</option>';
     }).join('');
 
     const phonemeBtnHtml = cur.mode === 'phoneme44' && selectedGrp && selectedGrp.file
       ? '<button type="button" class="rm-phoneme-play-btn" id="rm-play-cur-phoneme" data-phoneme-file="' + esc(selectedGrp.file) + '" aria-label="음가 소리 듣기">' + ICONS.spk + ' 음가 듣기</button>'
       : '';
-
-    const isQuick = EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode();
 
     return (
       '<div class="rm-cur-panel">' +
@@ -180,10 +184,15 @@
         }
       });
 
+      const isQuick = EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode();
+      const tagBadge = (isQuick && pack.mode === 'topic' && pack.topicTag && pack.topicTag !== pack.theme)
+        ? ' <small style="color:#6B7684;">[' + esc(pack.topicTag) + ']</small>'
+        : '';
+
       return (
         '<div class="rm-pack-section" id="rm-pack-' + pack.packNo + '">' +
           '<div class="rm-divider">' +
-            '<span class="rm-divider-label">PACK ' + pack.localNo + ' · <strong>' + esc(pack.theme) + '</strong></span>' +
+            '<span class="rm-divider-label">PACK ' + pack.localNo + ' · <strong>' + esc(pack.theme) + '</strong>' + tagBadge + '</span>' +
           '</div>' +
           '<div class="rm-track">' + rows.join('') + '</div>' +
         '</div>'
