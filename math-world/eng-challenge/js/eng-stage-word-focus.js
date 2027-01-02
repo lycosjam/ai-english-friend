@@ -318,13 +318,6 @@
         let solved = false;
         let audioBusy = false;
 
-        const subDotsHtml = blankQuestions.length > 1
-          ? '<div class="wf-sub-progress">' + blankQuestions.map(function (_, i) {
-              const cls = i < qIdx ? 'is-done' : (i === qIdx ? 'is-cur' : '');
-              return '<span class="wf-sub-pill ' + cls + '">빈칸 ' + (i + 1) + '</span>';
-            }).join('') + '</div>'
-          : '';
-
         const metaTagHtml = q.isException
           ? '<div class="wf-meta-row"><span class="wf-tag-pill is-warn">예외 음가</span>' +
             (wordObj.note ? '<span class="wf-meta-note">' + esc(wordObj.note) + '</span>' : '') + '</div>'
@@ -354,10 +347,9 @@
         const body =
           fixedHtml +
           '<div class="wf-lower-zone">' +
-          subDotsHtml +
           metaTagHtml +
           '<div class="ph-choice-grid" id="wf-ph-grid">' + choicesHtml + '</div>' +
-          '<div class="st-fb-line" id="wf-ph-fb">들리는 빈칸 음가를 골라 보세요</div>' +
+          '<div class="st-fb-line" id="wf-ph-fb"></div>' +
           '</div>';
 
         const foot =

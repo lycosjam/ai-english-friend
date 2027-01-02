@@ -124,14 +124,10 @@
 
     let sideCard = '';
     if (wObj) {
-      const disp = EngApp.phonics && EngApp.phonics.getDisplayMeta
-        ? EngApp.phonics.getDisplayMeta(wObj)
-        : { kindKey: wObj.isSight ? 'sight' : 'phonics', badgeText: wObj.isSight ? '통암기' : (wObj.seg || '파닉스') };
       sideCard = (
         '<button type="button" class="rm-side-preview" data-rm-speak="' + esc(wObj.word) + '">' +
           '<div class="rm-side-word">' + esc(wObj.word) + '</div>' +
           '<div class="rm-side-ko">' + esc(wObj.meaning) + '</div>' +
-          '<span class="rm-side-tag is-' + esc(disp.kindKey) + '">' + esc(disp.badgeText) + '</span>' +
         '</button>'
       );
     } else {
@@ -139,7 +135,6 @@
         '<div class="rm-side-preview">' +
           '<div class="rm-side-word" style="font-size:13px;">4종 마무리</div>' +
           '<div class="rm-side-ko">선잇기·철자·뜻·문장</div>' +
-          '<span class="rm-side-tag">종합 테스트</span>' +
         '</div>'
       );
     }
@@ -149,11 +144,10 @@
     return (
       '<div class="rm-row ' + shiftCls + '"' + (isCurrent ? ' data-rm-current-node="1"' : '') + '>' +
         '<div class="rm-node-wrap ' + stateCls + '">' +
-          '<button type="button" class="rm-node-btn ' + stateCls + '" data-rm-packid="' + esc(pack.packId) + '" data-rm-stage="' + stageDef.idx + '" aria-label="' + esc(stageDef.title) + '">' +
+          '<button type="button" class="rm-node-btn ' + stateCls + '" data-rm-packid="' + esc(pack.packId) + '" data-rm-stage="' + stageDef.idx + '" aria-label="' + esc(labelText) + '">' +
             iconSvg +
             '<span class="rm-node-num">' + stageDef.num + '</span>' +
           '</button>' +
-          '<span class="rm-node-label">' + esc(labelText) + '</span>' +
         '</div>' +
         sideCard +
       '</div>'

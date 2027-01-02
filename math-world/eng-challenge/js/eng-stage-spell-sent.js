@@ -302,19 +302,10 @@
         const cardsHtml = states.map(function (st, si) {
           const cls = st.filled ? 'is-done' : (si === activeIdx ? 'is-active' : '');
           const sentHtml = gen.formatSentenceHtml(st.sentText, st.w.sentSw, st.filled ? st.clean : '');
-          const dotsHtml = [0, 1, 2].map(function (di) {
-            return '<button type="button" class="sn-dot-btn' + (di < st.reads ? ' is-on' : '') + '" data-sn-read="' + si + '" aria-label="따라 읽기 ' + (di + 1) + '">' + (di < st.reads ? '✓' : (di + 1)) + '</button>';
-          }).join('');
           return (
             '<div class="sn-card ' + cls + '" data-sn-card="' + si + '">' +
             '<div class="sn-en">' + (si + 1) + '. ' + sentHtml + '</div>' +
             '<div class="sn-ko">' + esc(st.w.sentKo || st.w.meaning) + '</div>' +
-            (st.filled
-              ? '<div class="sn-read-row">' +
-                '<button type="button" class="eng-btn eng-btn-soft" style="padding:5px 10px;font-size:12px;" data-sn-spk="' + si + '">문장 듣기</button>' +
-                '<div class="sn-dots"><span style="font-size:11.5px;font-weight:800;color:#645B50;align-self:center;margin-right:2px;">따라 읽기</span>' + dotsHtml + '</div>' +
-                '</div>'
-              : '') +
             '</div>'
           );
         }).join('');
@@ -332,7 +323,7 @@
           '<div class="pl-desc">문장 소리를 듣고 보기에서 알맞은 단어를 골라 보세요!</div>' +
           '<div class="sn-bank">' + bankHtml + '</div>' +
           '<div>' + cardsHtml + '</div>' +
-          '<div class="st-fb-line" id="sn-fb">' + (allFilled ? '문장을 모두 완성했어요! 소리 내어 읽어 보고 완료를 누르세요.' : ((activeIdx + 1) + '번 문장을 듣고 알맞은 단어를 골라 보세요')) + '</div>' +
+          '<div class="st-fb-line" id="sn-fb">' + (allFilled ? '문장을 모두 완성했어요!' : ((activeIdx + 1) + '번 문장을 듣고 알맞은 단어를 골라 보세요')) + '</div>' +
           '</div>' +
           '<div class="eng-modal-foot">' +
           '<button type="button" class="eng-btn eng-btn-green" id="sn-next" style="width:100%;"' + (allFilled ? '' : ' disabled') + '>' +
@@ -351,7 +342,10 @@
         root.querySelectorAll('[data-sn-card]').forEach(function (card) {
           card.addEventListener('click', function () {
             const ci = Number(card.getAttribute('data-sn-card'));
-            if (states[ci].filled) return;
+            if (states[ci].filled) {
+              speakSentence(ci);
+              return;
+            }
             const changed = ci !== activeIdx;
             activeIdx = ci;
             if (changed) renderBody();
@@ -389,26 +383,6 @@
               btn.classList.add('is-wrong');
               setTimeout(function () { btn.classList.remove('is-wrong'); }, 340);
             }
-          });
-        });
-
-        root.querySelectorAll('[data-sn-spk]').forEach(function (btn) {
-          btn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            speakSentence(Number(btn.getAttribute('data-sn-spk')));
-          });
-        });
-
-        root.querySelectorAll('[data-sn-read]').forEach(function (btn) {
-          btn.addEventListener('click', function (e) {
-            e.stopPropagation();
-            const si = Number(btn.getAttribute('data-sn-read'));
-            const st = states[si];
-            if (!st) return;
-            st.reads = Math.min(3, st.reads + 1);
-            gen.playSfx('pop');
-            renderBody();
-            speakSentence(si);
           });
         });
 
