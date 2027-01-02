@@ -75,7 +75,7 @@
 
       root.innerHTML =
         '<div class="eng-backdrop">' +
-        '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+        '<div class="eng-modal is-toss-study" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
         '<div class="eng-modal-head">' +
         '<h2 class="eng-modal-title">' + esc(title) + (rounds.length > 1 ? ' (' + (rIdx + 1) + '/' + rounds.length + ')' : '') + '</h2>' +
         '<button type="button" class="eng-modal-close" id="st-close">✕</button>' +
@@ -261,7 +261,7 @@
 
       root.innerHTML =
         '<div class="eng-backdrop">' +
-        '<div class="eng-modal is-fixed-flow" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+        '<div class="eng-modal is-fixed-flow is-toss-study" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
         '<div class="eng-modal-head">' +
         '<h2 class="eng-modal-title">' + esc(title) + ' (' + (idx + 1) + '/' + words.length + ')</h2>' +
         '<button type="button" class="eng-modal-close" id="st-close">✕</button>' +

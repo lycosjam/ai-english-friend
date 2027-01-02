@@ -1,31 +1,77 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-audio-seq.js
- * 단계별 오디오 재생 시퀀스 훅 (추후 커스텀 TTS 드라이버 연동부 분리)
- * + 전 단계 공용 3행 고정 슬롯 카드 렌더러 (포켓몬 던전 9바 파동 · 카드 전체 터치)
+ * 1) 44개 실제 IPA 음가(.mp3) 프리로드 및 Web Audio / HTMLAudio 재생기
+ * 2) math-world 공용 Google Live TTS (MathBank.speech) + IndexedDB 연계
+ * 3) 오염·무음·손상 IndexedDB(word_live_tts_cache_v1) 자동 감지·삭제·재생성
+ * 4) 전 단계 공용 3행 고정 슬롯 카드 렌더러 (포켓몬 던전 9바 파동)
  * ========================================================= */
 (function (global) {
   'use strict';
   const EngApp = (global.EngApp = global.EngApp || {});
 
+  const PHONEME_BASE = '../../sounds/phonemes/';
+  const IDB_NAME = 'word_live_tts_cache_v1';
+  const IDB_STORE = 'audio';
+
   let runToken = 0;
   let timers = [];
-  let customDriver = null;
+  let audioCtx = null;
+  let activeBufferSources = [];
+  let activeHtmlAudio = null;
+  const decodedCache = new Map();
+  const pendingFetch = new Map();
+
+  function getAudioCtx() {
+    try {
+      if (!audioCtx) {
+        const AC = global.AudioContext || global.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') {
+        audioCtx.resume().catch(function () {});
+      }
+      return audioCtx;
+    } catch (_) {
+      return null;
+    }
+  }
 
   function clearTimers() {
     for (let i = 0; i < timers.length; i++) clearTimeout(timers[i]);
     timers = [];
   }
 
+  function stopPhonemePlayback() {
+    for (let i = 0; i < activeBufferSources.length; i++) {
+      try {
+        activeBufferSources[i].onended = null;
+        activeBufferSources[i].stop();
+      } catch (_) {}
+    }
+    activeBufferSources = [];
+    if (activeHtmlAudio) {
+      try {
+        activeHtmlAudio.onended = null;
+        activeHtmlAudio.onerror = null;
+        activeHtmlAudio.pause();
+        activeHtmlAudio.currentTime = 0;
+      } catch (_) {}
+      activeHtmlAudio = null;
+    }
+  }
+
   function cancel() {
     runToken += 1;
     clearTimers();
+    stopPhonemePlayback();
+    try {
+      if (global.MathBank && global.MathBank.speech && global.MathBank.speech.stop) {
+        global.MathBank.speech.stop();
+      }
+    } catch (_) {}
     try {
       if ('speechSynthesis' in global) global.speechSynthesis.cancel();
     } catch (_) {}
-  }
-
-  function setDriver(driverFn) {
-    customDriver = typeof driverFn === 'function' ? driverFn : null;
   }
 
   function getRate() {
@@ -37,17 +83,323 @@
     }
   }
 
-  function speakCueBrowser(cue) {
-    if (!('speechSynthesis' in global) || !cue || !cue.text) return;
+  /* ---------- MathBank.speech (math-world Google Live TTS) 브리지 ---------- */
+  function syncMathBankRateProvider() {
     try {
-      global.speechSynthesis.cancel();
-      const u = new SpeechSynthesisUtterance(String(cue.text));
-      u.lang = cue.lang || 'en-US';
-      u.rate = cue.rate || getRate();
-      global.speechSynthesis.speak(u);
+      if (global.MathBank && global.MathBank.speech && global.MathBank.speech.setEnglishRateProvider) {
+        global.MathBank.speech.setEnglishRateProvider(function () {
+          return Math.max(0.5, Math.min(1.0, getRate()));
+        });
+      }
     } catch (_) {}
   }
 
+  function getTtsStatus() {
+    if (global.MathBank && global.MathBank.speech && global.MathBank.speech.getStatus) {
+      return global.MathBank.speech.getStatus();
+    }
+    return { mode: 'device', hasKey: false, connected: false, voice: 'Aoede', engine: 'auto' };
+  }
+
+  /* ---------- 오염된 음성 IndexedDB 자동 검사·복구 · 완전 재생성 ---------- */
+  function isPcmCorrupted(buf) {
+    if (!buf) return true;
+    const u8 = buf instanceof Uint8Array ? buf : new Uint8Array(buf);
+    // 너무 짧거나(< 320B = 6.6ms) 홀수 바이트(16-bit PCM 깨짐)면 오염
+    if (u8.byteLength < 320 || (u8.byteLength % 2) !== 0) return true;
+    // RMS 무음/클리핑 오염 검사 (샘플링)
+    const len = u8.byteLength >> 1;
+    const dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    const step = Math.max(1, Math.floor(len / 400));
+    let sumSq = 0;
+    let count = 0;
+    for (let i = 0; i < len; i += step) {
+      const s = dv.getInt16(i * 2, true) / 32768;
+      if (!Number.isFinite(s)) return true;
+      sumSq += s * s;
+      count++;
+    }
+    const rms = count > 0 ? Math.sqrt(sumSq / count) : 0;
+    // 완전 무음(RMS < 0.0005)은 오염된 녹음으로 판단
+    return rms < 0.0005;
+  }
+
+  function recreateTtsDb() {
+    return new Promise(function (resolve) {
+      if (typeof indexedDB === 'undefined' || !indexedDB) {
+        resolve({ ok: false, recreated: false, removed: 0 });
+        return;
+      }
+      try {
+        const delReq = indexedDB.deleteDatabase(IDB_NAME);
+        const finishCreate = function () {
+          try {
+            const openReq = indexedDB.open(IDB_NAME, 1);
+            openReq.onupgradeneeded = function () {
+              const db = openReq.result;
+              if (!db.objectStoreNames.contains(IDB_STORE)) {
+                const st = db.createObjectStore(IDB_STORE, { keyPath: 'key' });
+                st.createIndex('ts', 'ts', { unique: false });
+              }
+            };
+            openReq.onsuccess = function () {
+              try { openReq.result.close(); } catch (_) {}
+              resolve({ ok: true, recreated: true, removed: -1 });
+            };
+            openReq.onerror = function () { resolve({ ok: false, recreated: false, removed: 0 }); };
+          } catch (_) {
+            resolve({ ok: false, recreated: false, removed: 0 });
+          }
+        };
+        delReq.onsuccess = finishCreate;
+        delReq.onerror = finishCreate;
+        delReq.onblocked = finishCreate;
+      } catch (_) {
+        resolve({ ok: false, recreated: false, removed: 0 });
+      }
+    });
+  }
+
+  function inspectAndRepairTtsDb() {
+    return new Promise(function (resolve) {
+      if (typeof indexedDB === 'undefined' || !indexedDB) {
+        resolve({ ok: false, removed: 0, total: 0, recreated: false });
+        return;
+      }
+      let settled = false;
+      const done = function (res) {
+        if (settled) return;
+        settled = true;
+        resolve(res);
+      };
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = function () {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            const st = db.createObjectStore(IDB_STORE, { keyPath: 'key' });
+            st.createIndex('ts', 'ts', { unique: false });
+          }
+        };
+        req.onerror = function () {
+          recreateTtsDb().then(function (r) { done({ ok: r.ok, removed: 0, total: 0, recreated: true }); });
+        };
+        req.onsuccess = function () {
+          const db = req.result;
+          if (!db.objectStoreNames.contains(IDB_STORE)) {
+            try { db.close(); } catch (_) {}
+            recreateTtsDb().then(function (r) { done({ ok: r.ok, removed: 0, total: 0, recreated: true }); });
+            return;
+          }
+          let removed = 0;
+          let total = 0;
+          try {
+            const tx = db.transaction(IDB_STORE, 'readwrite');
+            const store = tx.objectStore(IDB_STORE);
+            const curReq = store.openCursor();
+            curReq.onsuccess = function () {
+              const cur = curReq.result;
+              if (!cur) return;
+              total++;
+              const rec = cur.value;
+              const k = String((rec && rec.key) || '');
+              const legacy = k.indexOf('v1|') === 0 || k.indexOf('v2|') === 0;
+              if (!rec || legacy || isPcmCorrupted(rec.pcm)) {
+                try { cur.delete(); removed++; } catch (_) {}
+              }
+              cur.continue();
+            };
+            curReq.onerror = function () {
+              try { db.close(); } catch (_) {}
+              recreateTtsDb().then(function (r) { done({ ok: r.ok, removed: 0, total: 0, recreated: true }); });
+            };
+            tx.oncomplete = function () {
+              try { db.close(); } catch (_) {}
+              done({ ok: true, removed: removed, total: Math.max(0, total - removed), recreated: false });
+            };
+            tx.onerror = function () {
+              try { db.close(); } catch (_) {}
+              recreateTtsDb().then(function (r) { done({ ok: r.ok, removed: 0, total: 0, recreated: true }); });
+            };
+          } catch (_) {
+            try { db.close(); } catch (_) {}
+            recreateTtsDb().then(function (r) { done({ ok: r.ok, removed: 0, total: 0, recreated: true }); });
+          }
+        };
+      } catch (_) {
+        recreateTtsDb().then(function (r) { done({ ok: r.ok, removed: 0, total: 0, recreated: true }); });
+      }
+    });
+  }
+
+  /* ---------- 44개 실제 IPA 음가(.mp3) 로더 & 재생기 ---------- */
+  function loadPhonemeBuffer(filename) {
+    const file = String(filename || '').trim();
+    if (!file) return Promise.resolve(null);
+    if (decodedCache.has(file)) return Promise.resolve(decodedCache.get(file));
+    if (pendingFetch.has(file)) return pendingFetch.get(file);
+
+    const url = PHONEME_BASE + encodeURIComponent(file);
+    const p = fetch(url, { cache: 'force-cache' })
+      .then(function (res) {
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        return res.arrayBuffer();
+      })
+      .then(function (arrBuf) {
+        const ctx = getAudioCtx();
+        if (!ctx || typeof ctx.decodeAudioData !== 'function') return null;
+        return new Promise(function (resolve) {
+          ctx.decodeAudioData(
+            arrBuf.slice(0),
+            function (decoded) {
+              decodedCache.set(file, decoded);
+              resolve(decoded);
+            },
+            function () { resolve(null); }
+          );
+        });
+      })
+      .catch(function () { return null; })
+      .finally(function () { pendingFetch.delete(file); });
+
+    pendingFetch.set(file, p);
+    return p;
+  }
+
+  function preloadPhonemes(fileList) {
+    const list = Array.isArray(fileList) ? fileList : [];
+    const seen = {};
+    list.forEach(function (f) {
+      if (f && !seen[f] && !decodedCache.has(f)) {
+        seen[f] = true;
+        loadPhonemeBuffer(f);
+      }
+    });
+  }
+
+  function playSingleMp3File(filename, myToken) {
+    return new Promise(function (resolve) {
+      if (myToken !== runToken || !filename) { resolve(); return; }
+      const file = String(filename).trim();
+      const url = PHONEME_BASE + encodeURIComponent(file);
+
+      function fallbackHtmlAudio() {
+        if (myToken !== runToken) { resolve(); return; }
+        let settled = false;
+        const done = function () {
+          if (settled) return;
+          settled = true;
+          if (activeHtmlAudio === a) activeHtmlAudio = null;
+          resolve();
+        };
+        const a = new Audio(url);
+        activeHtmlAudio = a;
+        a.preload = 'auto';
+        a.onended = done;
+        a.onerror = done;
+        timers.push(setTimeout(done, 1800));
+        try {
+          const pr = a.play();
+          if (pr && typeof pr.catch === 'function') pr.catch(done);
+        } catch (_) { done(); }
+      }
+
+      const ctx = getAudioCtx();
+      if (!ctx) { fallbackHtmlAudio(); return; }
+
+      loadPhonemeBuffer(file).then(function (buf) {
+        if (myToken !== runToken) { resolve(); return; }
+        if (!buf) { fallbackHtmlAudio(); return; }
+        try {
+          const src = ctx.createBufferSource();
+          src.buffer = buf;
+          src.connect(ctx.destination);
+          activeBufferSources.push(src);
+          let settled = false;
+          const done = function () {
+            if (settled) return;
+            settled = true;
+            activeBufferSources = activeBufferSources.filter(function (s) { return s !== src; });
+            resolve();
+          };
+          src.onended = done;
+          timers.push(setTimeout(done, Math.ceil(buf.duration * 1000) + 450));
+          src.start(0);
+        } catch (_) {
+          fallbackHtmlAudio();
+        }
+      });
+    });
+  }
+
+  function playMp3GroupOnce(mp3List, myToken) {
+    const files = (Array.isArray(mp3List) ? mp3List : [mp3List]).filter(Boolean);
+    if (!files.length) return Promise.resolve();
+    let chain = Promise.resolve();
+    files.forEach(function (f, idx) {
+      chain = chain.then(function () {
+        if (myToken !== runToken) return;
+        return playSingleMp3File(f, myToken).then(function () {
+          if (myToken !== runToken || idx === files.length - 1) return;
+          return new Promise(function (res) { timers.push(setTimeout(res, 55)); });
+        });
+      });
+    });
+    return chain;
+  }
+
+  /* ---------- 단어·문장·한글 뜻 TTS 재생 (MathBank.speech 우선 → 기기 폴백) ---------- */
+  function speakTtsCue(cue, myToken) {
+    return new Promise(function (resolve) {
+      if (myToken !== runToken || !cue || !cue.text) { resolve(); return; }
+      let settled = false;
+      const done = function () {
+        if (settled) return;
+        settled = true;
+        resolve();
+      };
+
+      const estMs = Math.max(1800, Math.min(9000, String(cue.text).length * 140 + 1600));
+      timers.push(setTimeout(done, estMs));
+
+      syncMathBankRateProvider();
+      const sp = global.MathBank && global.MathBank.speech;
+      if (sp) {
+        try {
+          if (cue.kind === 'ko' && typeof sp.speakKorean === 'function') {
+            sp.speakKorean(cue.text, true, done);
+            return;
+          }
+          if (typeof sp.speakEnglish === 'function') {
+            sp.speakEnglish(cue.text, true, done);
+            return;
+          }
+          if (typeof sp.speak === 'function') {
+            sp.speak(cue.text, true, done);
+            return;
+          }
+        } catch (_) {}
+      }
+
+      if (!('speechSynthesis' in global)) {
+        timers.push(setTimeout(done, 450));
+        return;
+      }
+      try {
+        global.speechSynthesis.cancel();
+        const u = new SpeechSynthesisUtterance(String(cue.text));
+        u.lang = cue.lang || (cue.kind === 'ko' ? 'ko-KR' : 'en-US');
+        u.rate = cue.rate || (cue.kind === 'ko' ? 0.96 : getRate());
+        u.onend = done;
+        u.onerror = done;
+        global.speechSynthesis.speak(u);
+      } catch (_) {
+        done();
+      }
+    });
+  }
+
+  /* ---------- 범용 오디오 시퀀스 실행기 ---------- */
   function playSequence(cues, opts) {
     cancel();
     const myToken = runToken;
@@ -62,23 +414,20 @@
       }
       const cue = list[idx];
       if (typeof o.onCue === 'function') o.onCue(cue, idx, list.length);
+      const gap = typeof cue.gapMs === 'number' ? cue.gapMs : 200;
 
-      const ms = Number(cue.durationMs) || 800;
-      const gap = Number(cue.gapMs) || 180;
+      const stepPromise = cue.kind === 'mp3'
+        ? playMp3GroupOnce(cue.mp3s, myToken)
+        : speakTtsCue(cue, myToken);
 
-      if (customDriver) {
-        Promise.resolve(customDriver(cue)).then(function () {
-          if (myToken !== runToken) return;
+      stepPromise.then(function () {
+        if (myToken !== runToken) return;
+        if (idx + 1 >= list.length) {
+          if (typeof o.onDone === 'function') o.onDone();
+        } else {
           timers.push(setTimeout(function () { next(idx + 1); }, gap));
-        }).catch(function () {
-          if (myToken !== runToken) return;
-          timers.push(setTimeout(function () { next(idx + 1); }, gap));
-        });
-        return;
-      }
-
-      speakCueBrowser(cue);
-      timers.push(setTimeout(function () { next(idx + 1); }, ms + gap));
+        }
+      });
     }
 
     next(0);
@@ -86,71 +435,98 @@
   }
 
   function cleanText(raw) {
-    return EngApp.gen && EngApp.gen.cleanWord
-      ? EngApp.gen.cleanWord(raw)
-      : String(raw || '').replace(/\([^)]*\)/g, '').trim();
+    if (EngApp.phonics && EngApp.phonics.cleanWord) return EngApp.phonics.cleanWord(raw);
+    return String(raw || '').replace(/\([^)]*\)/g, '').trim();
   }
 
   function cleanSentence(raw) {
     return String(raw || '').replace(/\{\{|\}\}|\([^)]*\)/g, '').replace(/\s+/g, ' ').trim();
   }
 
-  /* Stage 1 초기 진입: 영단어 발음 2회 */
+  /* Stage 1 초기 진입 / 통암기 빈칸 진입: 영단어 발음 2회 */
   function playWordTwice(wordObj, opts) {
-    const w = cleanText(wordObj && wordObj.word);
+    const w = cleanText(typeof wordObj === 'string' ? wordObj : (wordObj && wordObj.word));
     return playSequence([
-      { kind: 'en', text: w, lang: 'en-US', label: w, durationMs: 780, gapMs: 320 },
-      { kind: 'en', text: w, lang: 'en-US', label: w, durationMs: 780, gapMs: 120 }
+      { kind: 'en', text: w, lang: 'en-US', label: w, gapMs: 320 },
+      { kind: 'en', text: w, lang: 'en-US', label: w, gapMs: 80 }
     ], opts);
   }
 
-  /* Stage 1 1차 터치 / 단독 듣기: 영단어 발음 1회 */
+  /* 단독 듣기: 영단어 발음 1회 */
   function playWordOnce(wordObj, opts) {
-    const w = cleanText(wordObj && wordObj.word);
+    const w = cleanText(typeof wordObj === 'string' ? wordObj : (wordObj && wordObj.word));
     return playSequence([
-      { kind: 'en', text: w, lang: 'en-US', label: w, durationMs: 780, gapMs: 100 }
+      { kind: 'en', text: w, lang: 'en-US', label: w, gapMs: 60 }
     ], opts);
   }
 
-  /* Stage 1 2차 터치: 영단어 + 한글 뜻 함께 재생 */
+  /* Stage 1 2차 터치: 영단어 + 한글 뜻 */
   function playWordAndMeaning(wordObj, opts) {
     const w = cleanText(wordObj && wordObj.word);
     const ko = String((wordObj && wordObj.meaning) || '').trim();
-    const cues = [
-      { kind: 'en', text: w, lang: 'en-US', label: w, durationMs: 780, gapMs: 240 }
-    ];
-    if (ko) {
-      cues.push({ kind: 'ko', text: ko, lang: 'ko-KR', rate: 0.95, label: ko, durationMs: 820, gapMs: 100 });
-    }
+    const cues = [{ kind: 'en', text: w, lang: 'en-US', label: w, gapMs: 240 }];
+    if (ko) cues.push({ kind: 'ko', text: ko, lang: 'ko-KR', rate: 0.96, label: ko, gapMs: 60 });
     return playSequence(cues, opts);
   }
 
-  /* Stage 2 핵심 음가 완료: 핵심 음가 2회 + 완성 영단어 1회 */
-  function playPhonicsTwiceAndWord(chunk, wordObj, opts) {
-    const w = cleanText(wordObj && wordObj.word);
-    const isSight = EngApp.gen && EngApp.gen.isSightWord ? EngApp.gen.isSightWord(wordObj) : false;
-    const lowChunk = String(chunk || '').toLowerCase().replace(/[^a-z]/g, '');
-    if (isSight || !lowChunk || lowChunk === w.toLowerCase()) {
-      return playWordOnce(wordObj, opts);
-    }
-    const spoken = EngApp.gen && EngApp.gen.getPhonicsSpokenText
-      ? EngApp.gen.getPhonicsSpokenText(lowChunk, wordObj)
-      : lowChunk;
-    const phRate = Math.max(0.65, getRate() - 0.1);
+  /* 실제 IPA 음가 mp3 1회 재생 (44개 개별 음가 미리듣기 등) */
+  function playPhonemeOnce(mp3List, opts) {
+    const files = (Array.isArray(mp3List) ? mp3List : [mp3List]).filter(Boolean);
+    if (!files.length) return 0;
     return playSequence([
-      { kind: 'phoneme', text: spoken, lang: 'en-US', rate: phRate, label: lowChunk, durationMs: 620, gapMs: 260 },
-      { kind: 'phoneme', text: spoken, lang: 'en-US', rate: phRate, label: lowChunk, durationMs: 620, gapMs: 320 },
-      { kind: 'en', text: w, lang: 'en-US', label: w, durationMs: 820, gapMs: 120 }
+      { kind: 'mp3', mp3s: files, label: files.join('+'), gapMs: 60 }
     ], opts);
   }
 
-  /* 문장 완성: 문장 전체 발음 1회 */
+  /* Stage 2 빈칸 진입 & 오답 터치 피드백: 실제 IPA 음가 mp3 2회 연속 재생 */
+  function playPhonemeTwice(mp3List, opts) {
+    const files = (Array.isArray(mp3List) ? mp3List : [mp3List]).filter(Boolean);
+    if (!files.length) {
+      if (opts && typeof opts.onDone === 'function') opts.onDone();
+      return 0;
+    }
+    return playSequence([
+      { kind: 'mp3', mp3s: files, label: files.join('+'), gapMs: 260 },
+      { kind: 'mp3', mp3s: files, label: files.join('+'), gapMs: 80 }
+    ], opts);
+  }
+
+  /* Stage 2 따라쓰기 완료 / 음가+단어 확인: 실제 IPA 음가 mp3 2회 + 완성 영단어 1회 */
+  function playPhonemeTwiceAndWord(mp3List, wordObj, opts) {
+    const files = (Array.isArray(mp3List) ? mp3List : [mp3List]).filter(Boolean);
+    const w = cleanText(wordObj && wordObj.word);
+    if (!files.length) return playWordOnce(wordObj, opts);
+    return playSequence([
+      { kind: 'mp3', mp3s: files, label: files.join('+'), gapMs: 240 },
+      { kind: 'mp3', mp3s: files, label: files.join('+'), gapMs: 320 },
+      { kind: 'en', text: w, lang: 'en-US', label: w, gapMs: 80 }
+    ], opts);
+  }
+
+  /* 하위 호환 별칭 (기존 호출부 지원) */
+  function playPhonicsTwiceAndWord(chunkOrMp3s, wordObj, opts) {
+    if (Array.isArray(chunkOrMp3s)) {
+      return playPhonemeTwiceAndWord(chunkOrMp3s, wordObj, opts);
+    }
+    // wordObj에서 파닉스 엔진으로 mp3 추출
+    if (EngApp.phonics && wordObj) {
+      const qs = EngApp.phonics.selectBlankQuestions(wordObj, { maxBlanks: 1 });
+      if (qs[0] && qs[0].mp3s && qs[0].mp3s.length) {
+        return playPhonemeTwiceAndWord(qs[0].mp3s, wordObj, opts);
+      }
+    }
+    return playWordOnce(wordObj, opts);
+  }
+
+  /* 문장 빈칸 완성: 문장 전체 발음 1회 */
   function playSentence(sentEn, opts) {
     const txt = cleanSentence(sentEn);
-    if (!txt) return 0;
-    const dur = Math.max(950, Math.min(2600, txt.length * 65));
+    if (!txt) {
+      if (opts && typeof opts.onDone === 'function') opts.onDone();
+      return 0;
+    }
     return playSequence([
-      { kind: 'sentence', text: txt, lang: 'en-US', label: txt, durationMs: dur, gapMs: 120 }
+      { kind: 'sentence', text: txt, lang: 'en-US', label: txt, gapMs: 80 }
     ], opts);
   }
 
@@ -212,15 +588,27 @@
     );
   }
 
+  // 앱 시작 시 오염된 음성 DB 자동 점검·정리 (백그라운드 1회)
+  setTimeout(function () {
+    syncMathBankRateProvider();
+    inspectAndRepairTtsDb();
+  }, 600);
+
   EngApp.audioSeq = {
     cancel: cancel,
-    setDriver: setDriver,
+    preloadPhonemes: preloadPhonemes,
     playSequence: playSequence,
     playWordTwice: playWordTwice,
     playWordOnce: playWordOnce,
     playWordAndMeaning: playWordAndMeaning,
+    playPhonemeOnce: playPhonemeOnce,
+    playPhonemeTwice: playPhonemeTwice,
+    playPhonemeTwiceAndWord: playPhonemeTwiceAndWord,
     playPhonicsTwiceAndWord: playPhonicsTwiceAndWord,
-    playSentence: playSentence
+    playSentence: playSentence,
+    getTtsStatus: getTtsStatus,
+    inspectAndRepairTtsDb: inspectAndRepairTtsDb,
+    recreateTtsDb: recreateTtsDb
   };
 
   EngApp.fixedCard = {

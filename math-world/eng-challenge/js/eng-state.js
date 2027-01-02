@@ -1,11 +1,19 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-state.js
- * 프로필별 로컬 상태 · 멀티 가족 구글 시트 설정 · TTS · 공용 유틸
+ * 프로필별 로컬 상태 · 부모 학습단계/파닉스 설정 · 3모드 커리큘럼 진도
  * ========================================================= */
 (function (global) {
   'use strict';
   const EngApp = (global.EngApp = global.EngApp || {});
-  const STORE_KEY = 'mw_eng_challenge_v1';
+  const STORE_KEY = 'mw_eng_challenge_v2';
+
+  const DEFAULT_STUDY_STEPS = {
+    listen: true,       // 1) 소리·그림·뜻 인지
+    phonicsMatch: true, // 2) 핵심 음가 빈칸 터치 맞추기 (기본)
+    trace: false,       // 3) 핵심 음가 따라쓰기 (부모 옵션)
+    blockBuild: true,   // 4) 전체 단어 글자 블록 완성 (기본)
+    qwertyBuild: false  // 5) 전체 단어 쿼티 키보드 완성 (부모 옵션)
+  };
 
   const DEFAULT_STATE = {
     activeProfile: 'p1',
@@ -15,29 +23,36 @@
         sheetRole: 'first',
         coins: 20,
         hearts: 5,
+        currentPackId: '',
         currentPack: 1,
+        curriculumMode: 'topic',
+        curriculumGroupId: 't1',
         traceMode: 'letter',
-        progress: { '1': { doneStages: [], midClaimed: false, finalClaimed: false } },
-        wrongWords: ['the', 'this'],
-        favWords: ['boy']
+        progress: {},
+        wrongWords: [],
+        favWords: []
       },
       p2: {
         name: '아이 2',
         sheetRole: 'second',
         coins: 20,
         hearts: 5,
+        currentPackId: '',
         currentPack: 1,
+        curriculumMode: 'topic',
+        curriculumGroupId: 't1',
         traceMode: 'letter',
-        progress: { '1': { doneStages: [], midClaimed: false, finalClaimed: false } },
+        progress: {},
         wrongWords: [],
         favWords: []
       }
     },
     sheetConfig: {
       csvUrl: '',
-      webhookUrl: '',
-      excludeGraduated: true,
-      ttsRate: 0.85
+      ttsRate: 0.85,
+      phonicsDifficulty: 'basic', // 'basic' | 'advanced'
+      phonicsMaxBlanks: 2,        // 2 (1~2개 기본) | 1 (핵심 음가 1개만 노출)
+      studySteps: Object.assign({}, DEFAULT_STUDY_STEPS)
     }
   };
 
@@ -54,12 +69,29 @@
     });
   }
 
+  function normalizeStudySteps(raw) {
+    const out = Object.assign({}, DEFAULT_STUDY_STEPS, raw && typeof raw === 'object' ? raw : {});
+    out.listen = !!out.listen;
+    out.phonicsMatch = !!out.phonicsMatch;
+    out.trace = !!out.trace;
+    out.blockBuild = !!out.blockBuild;
+    out.qwertyBuild = !!out.qwertyBuild;
+    // 최소 1개 단계는 항상 켜져 있어야 함
+    if (!out.listen && !out.phonicsMatch && !out.trace && !out.blockBuild && !out.qwertyBuild) {
+      out.phonicsMatch = true;
+    }
+    return out;
+  }
+
   function load() {
     try {
       const raw = JSON.parse(global.localStorage.getItem(STORE_KEY) || 'null');
       if (raw && typeof raw === 'object' && raw.profiles) {
         state = Object.assign(clone(DEFAULT_STATE), raw);
         state.sheetConfig = Object.assign(clone(DEFAULT_STATE.sheetConfig), raw.sheetConfig || {});
+        state.sheetConfig.studySteps = normalizeStudySteps(state.sheetConfig.studySteps);
+        state.sheetConfig.phonicsDifficulty = state.sheetConfig.phonicsDifficulty === 'advanced' ? 'advanced' : 'basic';
+        state.sheetConfig.phonicsMaxBlanks = Number(state.sheetConfig.phonicsMaxBlanks) === 1 ? 1 : 2;
         if (!state.profiles.p1) state.profiles.p1 = clone(DEFAULT_STATE.profiles.p1);
         if (!state.profiles.p2) state.profiles.p2 = clone(DEFAULT_STATE.profiles.p2);
         return state;
@@ -85,47 +117,74 @@
     return s.profiles[s.activeProfile] || s.profiles.p1;
   }
 
-  function getPackProg(packNo) {
+  function resolvePackObj(packOrNo) {
+    if (packOrNo && typeof packOrNo === 'object') return packOrNo;
+    if (typeof packOrNo === 'string' && packOrNo.indexOf('::') >= 0 && EngApp.data && EngApp.data.getPackById) {
+      return EngApp.data.getPackById(packOrNo);
+    }
+    if (EngApp.data && EngApp.data.getPackByNo) {
+      return EngApp.data.getPackByNo(packOrNo);
+    }
+    return null;
+  }
+
+  function resolvePackKey(packOrNo) {
+    const obj = resolvePackObj(packOrNo);
+    if (obj && obj.packId) return obj.packId;
+    return String(packOrNo || '1');
+  }
+
+  function getPackProg(packOrNo) {
     const p = getProfile();
-    const key = String(packNo);
+    const key = resolvePackKey(packOrNo);
     if (!p.progress[key]) {
       p.progress[key] = { doneStages: [], midClaimed: false, finalClaimed: false };
     }
     const pr = p.progress[key];
     if (Array.isArray(pr.doneStages)) {
       pr.doneStages = pr.doneStages.filter(function (x) { return x >= 0 && x < 4; });
+    } else {
+      pr.doneStages = [];
     }
     return pr;
   }
 
-  function isPackUnlocked(packNo) {
-    const n = Number(packNo);
-    if (n <= 1) return true;
-    const prev = getPackProg(n - 1);
+  // 모든 주제/파닉스/개별음가 그룹의 1번 PACK은 자유 진입, 그룹 내 다음 PACK은 순차 해금
+  function isPackUnlocked(packOrNo) {
+    const pack = resolvePackObj(packOrNo);
+    if (!pack) return Number(packOrNo) <= 1;
+    if ((Number(pack.localNo) || 1) <= 1) return true;
+    const prevId = pack.mode + '::' + pack.groupId + '::' + (pack.localNo - 1);
+    const prev = getPackProg(prevId);
     return prev.doneStages.length >= 4 || prev.finalClaimed;
   }
 
-  function getNextStageIdx(packNo) {
-    const prog = getPackProg(packNo);
+  function getNextStageIdx(packOrNo) {
+    const prog = getPackProg(packOrNo);
     for (let i = 0; i < 4; i++) {
       if (prog.doneStages.indexOf(i) < 0) return i;
     }
     return 4;
   }
 
-  function markStageDone(packNo, stageIdx) {
-    const prog = getPackProg(packNo);
+  function markStageDone(packOrNo, stageIdx) {
+    const pack = resolvePackObj(packOrNo);
+    const prog = getPackProg(pack || packOrNo);
     if (prog.doneStages.indexOf(stageIdx) < 0) {
       prog.doneStages.push(stageIdx);
       prog.doneStages.sort(function (a, b) { return a - b; });
     }
     const p = getProfile();
-    p.currentPack = Number(packNo);
+    if (pack) {
+      p.currentPackId = pack.packId;
+      p.currentPack = pack.packNo;
+    }
     save();
   }
 
-  function claimChest(packNo, chestKey, reward) {
-    const prog = getPackProg(packNo);
+  function claimChest(packOrNo, chestKey, reward) {
+    const pack = resolvePackObj(packOrNo);
+    const prog = getPackProg(pack || packOrNo);
     const p = getProfile();
     if (chestKey === 'mid') {
       if (prog.doneStages.length < 3 || prog.midClaimed) return false;
@@ -133,12 +192,29 @@
     } else {
       if (prog.doneStages.length < 4 || prog.finalClaimed) return false;
       prog.finalClaimed = true;
-      const maxPack = (EngApp.data && EngApp.data.PACKS.length) || 1;
-      if (Number(packNo) < maxPack) p.currentPack = Number(packNo) + 1;
+      if (pack && EngApp.data && EngApp.data.getPackById) {
+        const nextId = pack.mode + '::' + pack.groupId + '::' + (pack.localNo + 1);
+        const nextPack = EngApp.data.getPackById(nextId);
+        if (nextPack) {
+          p.currentPackId = nextPack.packId;
+          p.currentPack = nextPack.packNo;
+        }
+      }
     }
     p.coins = (Number(p.coins) || 0) + (Number(reward) || 0);
     save();
     return true;
+  }
+
+  function setCurriculumSelection(mode, groupId) {
+    const p = getProfile();
+    if (mode === 'topic' || mode === 'phonics' || mode === 'phoneme44') {
+      p.curriculumMode = mode;
+    }
+    if (typeof groupId === 'string') {
+      p.curriculumGroupId = groupId;
+    }
+    save();
   }
 
   function toggleFav(word) {
@@ -180,7 +256,6 @@
     save();
   }
 
-
   function getTraceMode() {
     const p = getProfile();
     return p.traceMode === 'word' ? 'word' : 'letter';
@@ -190,6 +265,19 @@
     const p = getProfile();
     p.traceMode = mode === 'word' ? 'word' : 'letter';
     save();
+  }
+
+  function getStudySteps() {
+    const sc = getState().sheetConfig || {};
+    return normalizeStudySteps(sc.studySteps);
+  }
+
+  function getPhonicsOptions() {
+    const sc = getState().sheetConfig || {};
+    return {
+      difficulty: sc.phonicsDifficulty === 'advanced' ? 'advanced' : 'basic',
+      maxBlanks: Number(sc.phonicsMaxBlanks) === 1 ? 1 : 2
+    };
   }
 
   function setProfileKey(pid) {
@@ -207,6 +295,11 @@
     if (patch.activeProfile && s.profiles[patch.activeProfile]) s.activeProfile = patch.activeProfile;
     if (patch.sheetConfig) {
       s.sheetConfig = Object.assign({}, s.sheetConfig, patch.sheetConfig);
+      if (patch.sheetConfig.studySteps) {
+        s.sheetConfig.studySteps = normalizeStudySteps(patch.sheetConfig.studySteps);
+      }
+      s.sheetConfig.phonicsDifficulty = s.sheetConfig.phonicsDifficulty === 'advanced' ? 'advanced' : 'basic';
+      s.sheetConfig.phonicsMaxBlanks = Number(s.sheetConfig.phonicsMaxBlanks) === 1 ? 1 : 2;
     }
     save();
   }
@@ -215,14 +308,20 @@
     const p = getProfile();
     p.coins = 20;
     p.hearts = 5;
+    p.currentPackId = '';
     p.currentPack = 1;
-    p.progress = { '1': { doneStages: [], midClaimed: false, finalClaimed: false } };
+    p.progress = {};
     p.wrongWords = [];
     save();
   }
 
   function speakEn(text) {
-    if (!('speechSynthesis' in global) || !text) return;
+    if (!text) return;
+    if (EngApp.audioSeq && EngApp.audioSeq.playWordOnce) {
+      EngApp.audioSeq.playWordOnce(String(text));
+      return;
+    }
+    if (!('speechSynthesis' in global)) return;
     try {
       const clean = String(text).replace(/\{\{|\}\}|\([^)]*\)/g, '').trim();
       if (!clean) return;
@@ -240,13 +339,14 @@
     clearTimeout(toastTimer);
     el.textContent = msg;
     el.className = 'eng-toast show ' + (kind || '');
-    toastTimer = setTimeout(function () { el.className = 'eng-toast'; }, 2200);
+    toastTimer = setTimeout(function () { el.className = 'eng-toast'; }, 2400);
   }
 
   load();
 
   EngApp.state = {
     esc: esc,
+    DEFAULT_STUDY_STEPS: DEFAULT_STUDY_STEPS,
     getState: getState,
     getProfile: getProfile,
     getPackProg: getPackProg,
@@ -254,6 +354,7 @@
     getNextStageIdx: getNextStageIdx,
     markStageDone: markStageDone,
     claimChest: claimChest,
+    setCurriculumSelection: setCurriculumSelection,
     toggleFav: toggleFav,
     isFav: isFav,
     addWrongWord: addWrongWord,
@@ -261,6 +362,8 @@
     addCoins: addCoins,
     getTraceMode: getTraceMode,
     setTraceMode: setTraceMode,
+    getStudySteps: getStudySteps,
+    getPhonicsOptions: getPhonicsOptions,
     setProfileKey: setProfileKey,
     updateSettings: updateSettings,
     resetCurrentProgress: resetCurrentProgress,

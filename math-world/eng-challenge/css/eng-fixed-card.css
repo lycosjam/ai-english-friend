@@ -222,12 +222,273 @@
 
 @media (max-height: 700px) {
   .wf-fixed-card {
-    grid-template-rows: 96px 44px 24px;
+    grid-template-rows: 94px 42px 24px;
     padding: 8px 10px;
     gap: 3px;
   }
-  .wf-slot-visual { height: 94px; }
-  .wf-slot-visual img { max-width: 88px; max-height: 82px; }
-  .wf-pk-wave-bars { height: 64px; }
-  .wf-trace-pad-box { min-height: 142px; }
+  .wf-slot-visual { height: 92px; }
+  .wf-slot-visual img { max-width: 86px; max-height: 80px; }
+  .wf-pk-wave-bars { height: 62px; }
+  .wf-trace-pad-box { min-height: 138px; }
 }
+
+/* =========================================================
+ * 토스 스타일 클린 학습 모달 (#F2F4F6 / #FFFFFF / #3182F6)
+ * ========================================================= */
+.eng-modal.is-toss-study {
+  background: #F2F4F6;
+  border: 1px solid #E5E8EB;
+  border-radius: 24px;
+  box-shadow: 0 20px 44px rgba(15, 23, 42, 0.22);
+}
+.eng-modal.is-toss-study .eng-modal-head {
+  background: #FFFFFF;
+  color: #191F28;
+  border-bottom: 1px solid #E5E8EB;
+  padding: 13px 16px;
+}
+.eng-modal.is-toss-study .eng-modal-title {
+  color: #191F28;
+  font-size: 16px;
+  font-weight: 800;
+}
+.eng-modal.is-toss-study .eng-modal-close {
+  background: #F2F4F6;
+  color: #4E5968;
+}
+.eng-modal.is-toss-study .eng-modal-body {
+  background: #F2F4F6;
+  padding: 12px 14px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.eng-modal.is-toss-study .eng-modal-body::-webkit-scrollbar { display: none; }
+.eng-modal.is-toss-study.is-fixed-flow {
+  height: min(620px, 90dvh);
+}
+.eng-modal.is-toss-study.is-fixed-flow .eng-modal-body {
+  overflow: hidden;
+}
+.eng-modal.is-toss-study .eng-modal-foot {
+  background: #FFFFFF;
+  border-top: 1px solid #E5E8EB;
+  padding: 11px 14px;
+}
+.eng-modal.is-toss-study .st-prog-track {
+  height: 6px;
+  background: #E5E8EB;
+  margin-bottom: 10px;
+}
+.eng-modal.is-toss-study .st-prog-fill {
+  background: #3182F6;
+}
+.eng-modal.is-toss-study .wf-fixed-card {
+  background: #FFFFFF;
+  border: 1.5px solid #E5E8EB;
+  border-radius: 20px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+}
+.eng-modal.is-toss-study .wf-fixed-card.is-playing {
+  border-color: #3182F6;
+  box-shadow: 0 0 0 3px rgba(49, 130, 246, 0.16);
+}
+.eng-modal.is-toss-study .wf-meaning-text {
+  color: #3182F6;
+}
+.eng-modal.is-toss-study .eng-btn {
+  border-radius: 14px;
+  box-shadow: none;
+  font-weight: 800;
+}
+.eng-modal.is-toss-study .eng-btn-blue {
+  background: #3182F6;
+  color: #FFFFFF;
+}
+.eng-modal.is-toss-study .eng-btn-blue:disabled {
+  background: #D1D6DB;
+  color: #FFFFFF;
+  cursor: default;
+}
+.eng-modal.is-toss-study .eng-btn-soft {
+  background: #E8ECEF;
+  color: #333D4B;
+}
+.eng-modal.is-toss-study .eng-btn-soft:disabled {
+  opacity: 0.5;
+}
+.eng-modal.is-toss-study .eng-btn-amber {
+  background: #FFF3D6;
+  color: #9A5B00;
+}
+
+/* 1단계 안내 카피 */
+.wf-guide-copy {
+  font-size: 14px;
+  font-weight: 700;
+  color: #4E5968;
+  margin-bottom: 10px;
+}
+
+/* 2단계 핵심 음가 빈칸 메타/진행 배지 */
+.wf-sub-progress {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  margin: 0 auto 6px;
+}
+.wf-sub-pill {
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+  background: #E5E8EB;
+  color: #6B7684;
+}
+.wf-sub-pill.is-cur {
+  background: #E8F3FF;
+  color: #3182F6;
+}
+.wf-sub-pill.is-done {
+  background: #E7F8EE;
+  color: #1A8746;
+}
+.wf-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+.wf-tag-pill {
+  display: inline-flex;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  padding: 3px 10px;
+  border-radius: 999px;
+}
+.wf-tag-pill.is-blue { background: #E8F3FF; color: #1B64DA; }
+.wf-tag-pill.is-warn { background: #FFF0F0; color: #E11D48; }
+.wf-tag-pill.is-amber { background: #FFF4D6; color: #9A5B00; }
+.wf-meta-note {
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #4E5968;
+}
+
+/* 2단계 유사 음가 4지선다 그리드 (핵심 음가 한글 번역 배제) */
+.ph-choice-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  width: 100%;
+  margin: 2px 0 4px;
+}
+.ph-choice-btn {
+  min-height: 62px;
+  border-radius: 16px;
+  border: 2px solid #E5E8EB;
+  background: #FFFFFF;
+  color: #191F28;
+  font-family: "Fredoka", "Quicksand", sans-serif;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: transform 0.08s ease, border-color 0.14s ease, background 0.14s ease, opacity 0.14s ease;
+}
+.ph-choice-btn:active:not(:disabled) {
+  transform: scale(0.97);
+  border-color: #3182F6;
+  background: #E8F3FF;
+}
+.ph-choice-btn.is-ok {
+  background: #E7F8EE;
+  border-color: #20B258;
+  color: #147A3C;
+}
+.ph-choice-btn.is-locked-bad {
+  background: #F2F4F6;
+  border-color: #E5E8EB;
+  color: #B0B8C1;
+  text-decoration: line-through;
+  cursor: not-allowed;
+  opacity: 0.58;
+}
+.ph-choice-btn.is-playing-wrong {
+  background: #FFF0F1;
+  border-color: #F04452;
+  color: #F04452;
+  text-decoration: none;
+  opacity: 1;
+}
+
+.sp-slots.is-xs .sp-slot { width: 24px; height: 32px; font-size: 16px; }
+.sp-punct { font-weight: 900; color: #8B95A1; padding: 0 2px; }
+
+/* 부모 설정 체크박스 & 카드 */
+.cfg-card {
+  background: #FFFFFF;
+  border: 1px solid #E5E8EB;
+  border-radius: 16px;
+  padding: 12px;
+}
+.cfg-sub-lbl {
+  display: block;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #4E5968;
+  margin-bottom: 4px;
+}
+.cfg-check-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 7px 4px;
+  border-bottom: 1px solid #F2F4F6;
+  cursor: pointer;
+  font-size: 13px;
+  color: #191F28;
+}
+.cfg-check-row:last-child { border-bottom: none; padding-bottom: 2px; }
+.cfg-check-row input[type="checkbox"] {
+  width: 19px;
+  height: 19px;
+  accent-color: #3182F6;
+  flex-shrink: 0;
+}
+.cfg-check-row span { display: flex; flex-direction: column; line-height: 1.25; }
+.cfg-check-row strong { font-weight: 800; font-size: 13px; color: #191F28; }
+.cfg-check-row small { font-weight: 600; font-size: 11px; color: #6B7684; }
+
+/* 단어 상세 팝업 터치형 IPA 음가 칩 */
+.wd-phoneme-row {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 10px;
+}
+.wd-ph-chip {
+  border: 1.5px solid #D0E3FF;
+  background: #F4F9FF;
+  color: #1B64DA;
+  border-radius: 10px;
+  padding: 5px 10px;
+  font-family: "Fredoka", "Noto Sans KR", sans-serif;
+  font-size: 14px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.wd-ph-chip:active { background: #3182F6; color: #FFFFFF; border-color: #3182F6; }
+.wd-ph-chip small { font-family: inherit; font-size: 11px; opacity: 0.85; }
+.wd-ph-chip.is-exc { border-color: #FECDD3; background: #FFF1F2; color: #E11D48; }
+.wd-ph-chip.is-silent { border-color: #E5E8EB; background: #F2F4F6; color: #8B95A1; cursor: default; }
+

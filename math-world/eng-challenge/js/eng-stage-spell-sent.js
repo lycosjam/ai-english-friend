@@ -108,7 +108,7 @@
         '<div class="pk-card">' +
         buildStickerHtml(w) +
         '<div class="pk-ko">' + esc(w.meaning) + '</div>' +
-        (spec.isSight ? '<div class="sp-badge">⭐ 통째로 외우기</div>' : '') +
+        (spec.isSight ? '<div class="sp-badge">통암기 단어</div>' : '') +
         '<div class="sp-slots" id="sp-slots">' + renderSlotsHtml() + '</div>' +
         '</div>' +
         '<div id="sp-input-wrap">' + renderInputAreaHtml() + '</div>' +
@@ -322,7 +322,7 @@
         const allFilled = states.every(function (s) { return s.filled; });
         root.innerHTML =
           '<div class="eng-backdrop">' +
-          '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
+          '<div class="eng-modal is-toss-study" role="dialog" aria-modal="true" aria-label="' + esc(title) + '">' +
           '<div class="eng-modal-head">' +
           '<h2 class="eng-modal-title">' + esc(title) + (batches.length > 1 ? ' (' + (bIdx + 1) + '/' + batches.length + ')' : '') + '</h2>' +
           '<button type="button" class="eng-modal-close" id="st-close">✕</button>' +

@@ -1,7 +1,75 @@
 /* =========================================================
  * math-world/eng-challenge/css/eng-roadmap.css
- * 레벨업 6노드 세로 로드맵 · 보상상자 2종 · 목차 모달
+ * 3모드 커리큘럼 바 · 레벨업 세로 로드맵 · 보상상자 2종 · 목차 모달
  * ========================================================= */
+.rm-cur-panel {
+  background: #FFFFFF;
+  border: 1.5px solid #E5E8EB;
+  border-radius: 18px;
+  padding: 10px;
+  margin-bottom: 14px;
+  box-shadow: 0 3px 10px rgba(15, 23, 42, 0.05);
+}
+.rm-mode-seg {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 4px;
+  background: #F2F4F6;
+  padding: 4px;
+  border-radius: 12px;
+  margin-bottom: 8px;
+}
+.rm-mode-btn {
+  border: none;
+  border-radius: 9px;
+  padding: 8px 4px;
+  background: transparent;
+  color: #4E5968;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+.rm-mode-btn.is-on {
+  background: #FFFFFF;
+  color: #3182F6;
+  box-shadow: 0 1px 4px rgba(15, 23, 42, 0.1);
+}
+.rm-group-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.rm-group-select {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1.5px solid #E5E8EB;
+  background: #F9FAFB;
+  color: #191F28;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 800;
+}
+.rm-phoneme-play-btn {
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border: none;
+  border-radius: 11px;
+  padding: 9px 12px;
+  background: #E8F3FF;
+  color: #1B64DA;
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 800;
+  cursor: pointer;
+}
+.rm-phoneme-play-btn:active { background: #3182F6; color: #FFFFFF; }
+
 .rm-pack-section {
   position: relative;
   padding-bottom: 24px;

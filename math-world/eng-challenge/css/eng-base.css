@@ -14,9 +14,14 @@
   --ink: #2B2620;
   --ink-soft: #645B50;
   --ink-mute: #8C8275;
-  --blue: #1D8CF8;
-  --blue-dark: #106BC8;
-  --blue-soft: #E8F4FF;
+  --blue: #3182F6;
+  --blue-dark: #1B64DA;
+  --blue-soft: #E8F3FF;
+  --toss-bg: #F2F4F6;
+  --toss-card: #FFFFFF;
+  --toss-border: #E5E8EB;
+  --toss-ink: #191F28;
+  --toss-sub: #4E5968;
   --green: #38B84E;
   --green-dark: #258F37;
   --green-soft: #EAF9EC;

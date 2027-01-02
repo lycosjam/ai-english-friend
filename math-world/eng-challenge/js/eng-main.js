@@ -1,6 +1,7 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-main.js
- * 4탭 전환 · 상단 하늘 헤더 동기화 · 멀티 가족 프로필/시트 설정 모달
+ * 앱 부팅(850단어 JSON + CSV 동기화) · 4탭 전환 · 상단 헤더
+ * + 확장 부모 설정 모달 (학습 스텝 체크박스 · 파닉스 난이도/빈칸수 · 음성 DB 복구)
  * ========================================================= */
 (function (global) {
   'use strict';
@@ -21,19 +22,37 @@
     }
   };
 
+  function getActiveTopPack() {
+    const prof = EngApp.state.getProfile();
+    const visible = EngApp.data.PACKS || [];
+    if (prof.currentPackId) {
+      const hit = visible.find(function (p) { return p.packId === prof.currentPackId; });
+      if (hit) return hit;
+    }
+    // 현재 그룹에서 아직 완료하지 않은 첫 번째 PACK
+    for (let i = 0; i < visible.length; i++) {
+      const prog = EngApp.state.getPackProg(visible[i]);
+      if (prog.doneStages.length < 4) return visible[i];
+    }
+    return visible[0] || null;
+  }
+
   function renderTopbar() {
     const st = EngApp.state.getState();
     const prof = EngApp.state.getProfile();
-    const pack = EngApp.data.getPackByNo(prof.currentPack || 1);
+    const pack = getActiveTopPack();
 
     document.getElementById('top-profile-name').textContent = prof.name || '아이 1';
     document.getElementById('top-coin-val').textContent = String(prof.coins || 0);
     document.getElementById('top-heart-val').textContent = String(prof.hearts || 5);
 
     const syncDot = document.getElementById('top-sync-dot');
+    const meta = EngApp.data.getDataMeta ? EngApp.data.getDataMeta() : { count: 0, source: 'json' };
     const hasSheet = !!(st.sheetConfig && st.sheetConfig.csvUrl);
     syncDot.classList.toggle('is-sheet', hasSheet);
-    syncDot.title = hasSheet ? '구글 시트 설정됨 (2단계 연동 예정)' : '내장 데이터 · 로컬 저장';
+    syncDot.title = hasSheet
+      ? ('구글 시트 연동됨 (' + meta.count + '단어)')
+      : ('내장 마스터 ' + meta.count + '단어 · 로컬 저장');
 
     const packCard = document.getElementById('top-pack-card');
     const hero = document.getElementById('top-hero-banner');
@@ -43,8 +62,8 @@
     hero.classList.toggle('is-hidden', showPackCard);
 
     if (showPackCard && pack) {
-      document.getElementById('top-pack-lv').textContent = 'PACK ' + pack.packNo;
-      document.getElementById('top-pack-title').textContent = 'PACK ' + pack.packNo + '. ' + pack.theme;
+      document.getElementById('top-pack-lv').textContent = 'PACK ' + pack.localNo;
+      document.getElementById('top-pack-title').textContent = pack.theme;
       document.getElementById('top-pack-words').textContent = pack.words.map(function (w) { return w.word; }).join(' · ');
     } else if (HERO_META[activeTab]) {
       document.getElementById('top-hero-title').textContent = HERO_META[activeTab].title;
@@ -81,45 +100,90 @@
     if (!root) return;
     const st = EngApp.state.getState();
     const sc = st.sheetConfig || {};
+    const steps = EngApp.state.getStudySteps();
+    const phOpts = EngApp.state.getPhonicsOptions();
+    const ttsSt = EngApp.audioSeq && EngApp.audioSeq.getTtsStatus ? EngApp.audioSeq.getTtsStatus() : {};
+    const dataMeta = EngApp.data.getDataMeta ? EngApp.data.getDataMeta() : { count: 0 };
     const esc = EngApp.state.esc;
+
+    const ttsBadge = ttsSt.mode === 'live'
+      ? (ttsSt.connected ? 'Google Live 연결됨' : 'Google Live 대기 (공유 키)')
+      : '기기 기본 음성 (math-world 설정 공유)';
 
     root.innerHTML =
       '<div class="eng-backdrop" id="cfg-backdrop">' +
-        '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="프로필 및 구글 시트 설정">' +
+        '<div class="eng-modal is-toss-study" role="dialog" aria-modal="true" aria-label="부모 설정">' +
           '<div class="eng-modal-head">' +
-            '<h2 class="eng-modal-title">프로필 · 시트 설정</h2>' +
-            '<button type="button" class="eng-modal-close" id="cfg-close">✕</button>' +
+            '<h2 class="eng-modal-title">부모 설정 · 학습 옵션</h2>' +
+            '<button type="button" class="eng-modal-close" id="cfg-close" aria-label="닫기">✕</button>' +
           '</div>' +
           '<div class="eng-modal-body">' +
             '<div class="cfg-grp">' +
               '<label class="cfg-lbl">1. 학습 아이 선택</label>' +
               '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
-                '<button type="button" class="eng-btn ' + (st.activeProfile === 'p1' ? 'eng-btn-blue' : 'eng-btn-cream') + '" data-pick-prof="p1">' + esc(st.profiles.p1.name) + ' (첫째)</button>' +
-                '<button type="button" class="eng-btn ' + (st.activeProfile === 'p2' ? 'eng-btn-blue' : 'eng-btn-cream') + '" data-pick-prof="p2">' + esc(st.profiles.p2.name) + ' (둘째)</button>' +
+                '<button type="button" class="eng-btn ' + (st.activeProfile === 'p1' ? 'eng-btn-blue' : 'eng-btn-soft') + '" data-pick-prof="p1">' + esc(st.profiles.p1.name) + ' (첫째)</button>' +
+                '<button type="button" class="eng-btn ' + (st.activeProfile === 'p2' ? 'eng-btn-blue' : 'eng-btn-soft') + '" data-pick-prof="p2">' + esc(st.profiles.p2.name) + ' (둘째)</button>' +
               '</div>' +
             '</div>' +
+
             '<div class="cfg-grp" style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
               '<div><label class="cfg-lbl" for="cfg-p1">아이 1 이름</label><input id="cfg-p1" class="cfg-inp" value="' + esc(st.profiles.p1.name) + '" maxlength="12" /></div>' +
               '<div><label class="cfg-lbl" for="cfg-p2">아이 2 이름</label><input id="cfg-p2" class="cfg-inp" value="' + esc(st.profiles.p2.name) + '" maxlength="12" /></div>' +
             '</div>' +
-            '<div class="cfg-grp">' +
-              '<label class="cfg-lbl" for="cfg-csv">2. 가족별 단어장 구글 시트 CSV URL (선택)</label>' +
-              '<input id="cfg-csv" type="url" class="cfg-inp" placeholder="비워두면 내장 초등 852단어로 자동 실행" value="' + esc(sc.csvUrl || '') + '" />' +
-              '<div class="cfg-help">다른 가족도 각자 구글 시트 주소를 입력해 독립적으로 사용할 수 있습니다.</div>' +
+
+            '<div class="cfg-grp cfg-card">' +
+              '<div class="cfg-lbl">2. 1단어 학습 단계 선택 (체크한 순서대로 진행)</div>' +
+              '<label class="cfg-check-row"><input type="checkbox" id="cfg-st-listen"' + (steps.listen ? ' checked' : '') + ' /><span><strong>소리·그림·뜻 인지</strong> <small>파동 + 단어 2회</small></span></label>' +
+              '<label class="cfg-check-row"><input type="checkbox" id="cfg-st-match"' + (steps.phonicsMatch ? ' checked' : '') + ' /><span><strong>핵심 음가 빈칸 터치 맞추기</strong> <small>기본 · 실제 IPA 음가 4지선다</small></span></label>' +
+              '<label class="cfg-check-row"><input type="checkbox" id="cfg-st-trace"' + (steps.trace ? ' checked' : '') + ' /><span><strong>핵심 음가 따라쓰기</strong> <small>터치·펜 필기 연습 추가</small></span></label>' +
+              '<label class="cfg-check-row"><input type="checkbox" id="cfg-st-block"' + (steps.blockBuild ? ' checked' : '') + ' /><span><strong>전체 단어 글자 블록 완성</strong> <small>기본 · 알파벳 순서 터치</small></span></label>' +
+              '<label class="cfg-check-row"><input type="checkbox" id="cfg-st-qwerty"' + (steps.qwertyBuild ? ' checked' : '') + ' /><span><strong>전체 단어 쿼티 키보드 완성</strong> <small>키보드 입력 단계 추가</small></span></label>' +
             '</div>' +
-            '<div class="cfg-grp">' +
-              '<label class="cfg-lbl" for="cfg-gas">3. Apps Script 웹앱 URL (/exec · 선택)</label>' +
-              '<input id="cfg-gas" type="url" class="cfg-inp" placeholder="https://script.google.com/macros/s/.../exec" value="' + esc(sc.webhookUrl || '') + '" />' +
+
+            '<div class="cfg-grp cfg-card">' +
+              '<div class="cfg-lbl">3. 파닉스 빈칸 출제 옵션</div>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+                '<div>' +
+                  '<label class="cfg-sub-lbl" for="cfg-diff">예외 음가 난이도</label>' +
+                  '<select id="cfg-diff" class="self-select">' +
+                    '<option value="basic"' + (phOpts.difficulty === 'basic' ? ' selected' : '') + '>초급 (규칙만)</option>' +
+                    '<option value="advanced"' + (phOpts.difficulty === 'advanced' ? ' selected' : '') + '>심화 (예외 포함)</option>' +
+                  '</select>' +
+                '</div>' +
+                '<div>' +
+                  '<label class="cfg-sub-lbl" for="cfg-blanks">단어당 빈칸 수</label>' +
+                  '<select id="cfg-blanks" class="self-select">' +
+                    '<option value="2"' + (phOpts.maxBlanks === 2 ? ' selected' : '') + '>1~2개 (기본)</option>' +
+                    '<option value="1"' + (phOpts.maxBlanks === 1 ? ' selected' : '') + '>1개만 노출</option>' +
+                  '</select>' +
+                '</div>' +
+              '</div>' +
             '</div>' +
-            '<div class="cfg-grp">' +
-              '<label class="cfg-lbl" for="cfg-rate">4. 발음 속도</label>' +
-              '<select id="cfg-rate" class="self-select">' +
+
+            '<div class="cfg-grp cfg-card">' +
+              '<div class="cfg-lbl">4. 음성 속도 · Live TTS 캐시 (' + esc(ttsBadge) + ')</div>' +
+              '<select id="cfg-rate" class="self-select" style="margin-bottom:8px;">' +
                 '<option value="1.0"' + (Number(sc.ttsRate) >= 0.95 ? ' selected' : '') + '>1.0x (보통)</option>' +
                 '<option value="0.85"' + (Number(sc.ttsRate) >= 0.75 && Number(sc.ttsRate) < 0.95 ? ' selected' : '') + '>0.85x (천천히 · 권장)</option>' +
                 '<option value="0.65"' + (Number(sc.ttsRate) < 0.75 ? ' selected' : '') + '>0.65x (아주 천천히)</option>' +
               '</select>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
+                '<button type="button" class="eng-btn eng-btn-soft" id="cfg-repair-db" style="font-size:12.5px;padding:9px 8px;">오염 음성 점검·정리</button>' +
+                '<button type="button" class="eng-btn eng-btn-soft" id="cfg-reset-db" style="font-size:12.5px;padding:9px 8px;color:#E11D48;">음성 DB 완전 재생성</button>' +
+              '</div>' +
+              '<div class="cfg-help">math-world와 동일한 Google Live TTS 및 IndexedDB 캐시를 사용합니다.</div>' +
             '</div>' +
+
             '<div class="cfg-grp">' +
+              '<label class="cfg-lbl" for="cfg-csv">5. 구글 시트 웹 게시 CSV URL (현재 ' + dataMeta.count + '단어)</label>' +
+              '<div style="display:flex;gap:6px;">' +
+                '<input id="cfg-csv" type="url" class="cfg-inp" placeholder="비워두면 내장 850단어 마스터 사용" value="' + esc(sc.csvUrl || '') + '" />' +
+                '<button type="button" class="eng-btn eng-btn-soft" id="cfg-sync-csv" style="flex-shrink:0;padding:8px 12px;font-size:12.5px;">동기화</button>' +
+              '</div>' +
+              '<div class="cfg-help">시트를 수정한 뒤 웹에 게시(CSV) URL을 넣으면 최신 단어로 자동 갱신됩니다.</div>' +
+            '</div>' +
+
+            '<div class="cfg-grp" style="margin-bottom:0;">' +
               '<button type="button" class="eng-btn eng-btn-soft" id="cfg-reset-btn" style="width:100%;color:#E11D48;">현재 아이 테스트 진도 초기화</button>' +
             '</div>' +
           '</div>' +
@@ -142,8 +206,43 @@
         pickedProf = btn.getAttribute('data-pick-prof');
         root.querySelectorAll('[data-pick-prof]').forEach(function (b) {
           const on = b.getAttribute('data-pick-prof') === pickedProf;
-          b.className = 'eng-btn ' + (on ? 'eng-btn-blue' : 'eng-btn-cream');
+          b.className = 'eng-btn ' + (on ? 'eng-btn-blue' : 'eng-btn-soft');
         });
+      });
+    });
+
+    document.getElementById('cfg-repair-db').addEventListener('click', function () {
+      if (!EngApp.audioSeq || !EngApp.audioSeq.inspectAndRepairTtsDb) return;
+      EngApp.audioSeq.inspectAndRepairTtsDb().then(function (res) {
+        if (res.recreated) EngApp.state.showToast('손상된 음성 DB를 새로 생성했어요', 'ok');
+        else if (res.removed > 0) EngApp.state.showToast('오염된 음성 ' + res.removed + '건을 정리했어요', 'ok');
+        else EngApp.state.showToast('음성 캐시 정상 (' + res.total + '건 보관 중)', 'ok');
+      });
+    });
+
+    document.getElementById('cfg-reset-db').addEventListener('click', function () {
+      if (!global.confirm('저장된 Live TTS 음성 캐시 DB를 삭제하고 새로 생성할까요?')) return;
+      if (!EngApp.audioSeq || !EngApp.audioSeq.recreateTtsDb) return;
+      EngApp.audioSeq.recreateTtsDb().then(function (res) {
+        EngApp.state.showToast(res.ok ? '음성 캐시 DB를 깨끗하게 재생성했어요' : 'DB 재생성에 실패했어요', res.ok ? 'ok' : 'err');
+      });
+    });
+
+    document.getElementById('cfg-sync-csv').addEventListener('click', function () {
+      const url = (document.getElementById('cfg-csv').value || '').trim();
+      if (!url) {
+        EngApp.state.showToast('먼저 구글 시트 CSV URL을 입력해 주세요', 'err');
+        return;
+      }
+      EngApp.state.showToast('시트 데이터를 불러오는 중...');
+      EngApp.data.syncCsvUrl(url).then(function (res) {
+        if (res.ok) {
+          EngApp.state.updateSettings({ sheetConfig: { csvUrl: url } });
+          refreshViews();
+          EngApp.state.showToast('최신 시트 ' + res.count + '단어를 반영했어요', 'ok');
+        } else {
+          EngApp.state.showToast('시트 동기화 실패: URL과 웹 게시 상태를 확인하세요', 'err');
+        }
       });
     });
 
@@ -156,19 +255,31 @@
     });
 
     document.getElementById('cfg-save-btn').addEventListener('click', function () {
+      const csvUrl = (document.getElementById('cfg-csv').value || '').trim();
       EngApp.state.updateSettings({
         activeProfile: pickedProf,
         p1Name: (document.getElementById('cfg-p1').value || '').trim() || '아이 1',
         p2Name: (document.getElementById('cfg-p2').value || '').trim() || '아이 2',
         sheetConfig: {
-          csvUrl: (document.getElementById('cfg-csv').value || '').trim(),
-          webhookUrl: (document.getElementById('cfg-gas').value || '').trim(),
-          ttsRate: Number(document.getElementById('cfg-rate').value) || 0.85
+          csvUrl: csvUrl,
+          ttsRate: Number(document.getElementById('cfg-rate').value) || 0.85,
+          phonicsDifficulty: document.getElementById('cfg-diff').value === 'advanced' ? 'advanced' : 'basic',
+          phonicsMaxBlanks: Number(document.getElementById('cfg-blanks').value) === 1 ? 1 : 2,
+          studySteps: {
+            listen: !!document.getElementById('cfg-st-listen').checked,
+            phonicsMatch: !!document.getElementById('cfg-st-match').checked,
+            trace: !!document.getElementById('cfg-st-trace').checked,
+            blockBuild: !!document.getElementById('cfg-st-block').checked,
+            qwertyBuild: !!document.getElementById('cfg-st-qwerty').checked
+          }
         }
       });
+      // 프로필 전환 시 해당 프로필의 커리큘럼 복원
+      const prof = EngApp.state.getProfile();
+      EngApp.data.setCurriculum(prof.curriculumMode || 'topic', prof.curriculumGroupId || '');
       close();
       refreshViews();
-      EngApp.state.showToast('설정을 저장했어요!', 'ok');
+      EngApp.state.showToast('설정을 저장했어요', 'ok');
     });
   }
 
@@ -182,8 +293,9 @@
     document.getElementById('btn-open-settings').addEventListener('click', openSettingsModal);
 
     document.getElementById('btn-scroll-current').addEventListener('click', function () {
+      const topPack = getActiveTopPack();
       if (activeTab === 'book') {
-        EngApp.tabs.scrollBookToPack(EngApp.state.getProfile().currentPack || 1);
+        EngApp.tabs.scrollBookToPack(topPack ? topPack.packNo : 1);
       } else {
         EngApp.roadmap.scrollToCurrent();
       }
@@ -199,8 +311,14 @@
 
   function boot() {
     bindGlobalEvents();
-    refreshViews();
-    switchTab('levelup');
+    const st = EngApp.state.getState();
+    const prof = EngApp.state.getProfile();
+    const csvUrl = st.sheetConfig && st.sheetConfig.csvUrl ? st.sheetConfig.csvUrl : '';
+    EngApp.data.loadMasterData(csvUrl).then(function () {
+      EngApp.data.setCurriculum(prof.curriculumMode || 'topic', prof.curriculumGroupId || '');
+      refreshViews();
+      switchTab('levelup');
+    });
   }
 
   EngApp.main = {

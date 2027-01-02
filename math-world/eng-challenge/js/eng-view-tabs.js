@@ -15,7 +15,7 @@
     return safe.replace(/\{\{(.*?)\}\}/g, '<strong style="color:#0F62C6;background:#E8F4FF;padding:0 5px;border-radius:6px;">$1</strong>');
   }
 
-  /* ---------- 단어 상세 돋보기 팝업 ---------- */
+  /* ---------- 단어 상세 돋보기 팝업 (음가별 실제 IPA mp3 터치 재생 지원) ---------- */
   function openWordDetailModal(wordKey) {
     const wObj = EngApp.data.findWordObj(wordKey);
     const root = document.getElementById('eng-modal-root');
@@ -24,23 +24,45 @@
     const fav = EngApp.state.isFav(wObj.word);
     const imgUrl = EngApp.data.getStickerUrl(wObj);
     const clean = EngApp.data.cleanWord(wObj.word);
+    const parsed = EngApp.phonics ? EngApp.phonics.parseWord(wObj) : null;
+
+    let phonemeChipsHtml = '';
+    if (parsed && !parsed.isSight && parsed.tokens.length) {
+      phonemeChipsHtml =
+        '<div class="wd-phoneme-row">' +
+        parsed.tokens.map(function (t, ti) {
+          if (t.isSilent || !t.mp3s.length) {
+            return '<span class="wd-ph-chip is-silent">' + esc(t.text) + ' <small>묵음</small></span>';
+          }
+          return (
+            '<button type="button" class="wd-ph-chip' + (t.isException ? ' is-exc' : '') + '" data-wd-ph="' + ti + '">' +
+            '<strong>' + esc(t.text) + '</strong>' +
+            (t.ipa ? ' <small>' + esc(t.ipa) + '</small>' : '') +
+            '</button>'
+          );
+        }).join('') +
+        '</div>';
+    } else if (wObj.isSight) {
+      phonemeChipsHtml = '<div class="wd-phoneme-row"><span class="wf-tag-pill is-amber">통암기 단어</span></div>';
+    }
 
     root.innerHTML =
       '<div class="eng-backdrop" id="wd-backdrop">' +
-        '<div class="eng-modal" role="dialog" aria-modal="true" aria-label="단어 상세">' +
+        '<div class="eng-modal is-toss-study" role="dialog" aria-modal="true" aria-label="단어 상세">' +
           '<div class="eng-modal-head">' +
-            '<h2 class="eng-modal-title">PACK ' + wObj.packNo + ' · 단어 카드</h2>' +
+            '<h2 class="eng-modal-title">' + esc(wObj.topic || wObj.theme || '단어 카드') + '</h2>' +
             '<button type="button" class="eng-modal-close" id="wd-close" aria-label="닫기">✕</button>' +
           '</div>' +
           '<div class="eng-modal-body" style="text-align:center;">' +
-            (imgUrl ? '<div style="margin-bottom:10px;"><img src="' + esc(imgUrl) + '" alt="' + esc(clean) + '" style="width:92px;height:92px;object-fit:contain;" onerror="this.style.display=\'none\'" /></div>' : '') +
-            '<div style="font-family:Fredoka,sans-serif;font-size:34px;font-weight:700;color:#2B2620;">' + esc(wObj.word) + '</div>' +
-            (wObj.syllables ? '<div style="font-size:13px;font-weight:800;color:#8C8275;margin-top:2px;">' + esc(wObj.syllables) + '</div>' : '') +
-            '<div style="font-size:18px;font-weight:900;color:#0F62C6;margin-top:6px;">' + esc(wObj.meaning) + '</div>' +
-            '<div style="font-size:12px;font-weight:700;color:#645B50;margin-top:4px;">' + esc(wObj.phonics || '') + '</div>' +
-            '<div style="margin-top:14px;padding:12px;border-radius:14px;background:#FFFFFF;border:2px solid #E8DFC8;text-align:left;">' +
-              '<div style="font-family:Fredoka,Quicksand,sans-serif;font-size:16px;font-weight:600;color:#2B2620;line-height:1.4;">' + formatHighlightSent(wObj.sentEn) + '</div>' +
-              '<div style="font-size:12.5px;font-weight:700;color:#645B50;margin-top:4px;">' + esc(wObj.sentKo) + '</div>' +
+            (imgUrl ? '<div style="margin-bottom:8px;"><img src="' + esc(imgUrl) + '" alt="' + esc(clean) + '" style="width:88px;height:88px;object-fit:contain;" onerror="this.style.display=\'none\'" /></div>' : '') +
+            '<div style="font-family:Fredoka,sans-serif;font-size:34px;font-weight:700;color:#191F28;">' + esc(wObj.word) + '</div>' +
+            (wObj.ipa ? '<div style="font-size:13px;font-weight:700;color:#6B7684;margin-top:2px;">' + esc(wObj.ipa) + '</div>' : '') +
+            '<div style="font-size:18px;font-weight:900;color:#3182F6;margin-top:6px;">' + esc(wObj.meaning) + '</div>' +
+            phonemeChipsHtml +
+            (wObj.note ? '<div style="font-size:12px;font-weight:700;color:#4E5968;margin-top:6px;">' + esc(wObj.note) + '</div>' : '') +
+            '<div style="margin-top:12px;padding:12px;border-radius:16px;background:#FFFFFF;border:1.5px solid #E5E8EB;text-align:left;">' +
+              '<div style="font-family:Fredoka,Quicksand,sans-serif;font-size:16px;font-weight:600;color:#191F28;line-height:1.4;">' + formatHighlightSent(wObj.sentEn) + '</div>' +
+              '<div style="font-size:12.5px;font-weight:700;color:#4E5968;margin-top:4px;">' + esc(wObj.sentKo) + '</div>' +
             '</div>' +
           '</div>' +
           '<div class="eng-modal-foot">' +
@@ -51,7 +73,10 @@
         '</div>' +
       '</div>';
 
-    const close = function () { root.innerHTML = ''; };
+    const close = function () {
+      if (EngApp.audioSeq) EngApp.audioSeq.cancel();
+      root.innerHTML = '';
+    };
     document.getElementById('wd-close').addEventListener('click', close);
     document.getElementById('wd-backdrop').addEventListener('click', function (e) {
       if (e.target === e.currentTarget) close();
@@ -60,12 +85,22 @@
       EngApp.state.speakEn(wObj.word);
     });
     document.getElementById('wd-speak-sent').addEventListener('click', function () {
-      EngApp.state.speakEn(wObj.sentEn);
+      if (EngApp.audioSeq && EngApp.audioSeq.playSentence) EngApp.audioSeq.playSentence(wObj.sentEn);
+      else EngApp.state.speakEn(wObj.sentEn);
+    });
+    root.querySelectorAll('[data-wd-ph]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        const ti = Number(btn.getAttribute('data-wd-ph'));
+        const tok = parsed && parsed.tokens[ti];
+        if (tok && tok.mp3s && tok.mp3s.length && EngApp.audioSeq) {
+          EngApp.audioSeq.playPhonemeOnce(tok.mp3s);
+        }
+      });
     });
     document.getElementById('wd-fav-btn').addEventListener('click', function (e) {
       const added = EngApp.state.toggleFav(wObj.word);
       e.currentTarget.classList.toggle('is-fav', added);
-      EngApp.state.showToast(added ? '즐겨찾기에 추가했어요!' : '즐겨찾기에서 뺐어요', added ? 'ok' : '');
+      EngApp.state.showToast(added ? '즐겨찾기에 추가했어요' : '즐겨찾기에서 뺐어요', added ? 'ok' : '');
       if (EngApp.main && EngApp.main.refreshViews) EngApp.main.refreshViews();
     });
     EngApp.state.speakEn(wObj.word);

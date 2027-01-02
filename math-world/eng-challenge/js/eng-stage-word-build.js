@@ -1,6 +1,6 @@
 /* =========================================================
  * math-world/eng-challenge/js/eng-stage-word-build.js
- * 1단어 집중 학습 · Step 3 전체 단어 완성 (고정 슬롯 + 블록/쿼티)
+ * 1단어 집중 학습 · 전체 단어 완성 (글자 블록 / 쿼티 키보드)
  * ========================================================= */
 (function (global) {
   'use strict';
@@ -31,12 +31,11 @@
   function renderFullBuildStep(ctx) {
     const root = ctx.root;
     const wordObj = ctx.wordObj;
-    const core = ctx.core;
     const esc = EngApp.state.esc;
     const gen = EngApp.gen;
     const seq = EngApp.audioSeq;
     const card = EngApp.fixedCard;
-    const clean = core.clean;
+    const clean = ctx.clean || (ctx.core && ctx.core.clean) || gen.cleanWord(wordObj.word);
 
     const slots = clean.split('').map(function (ch) {
       const isAlpha = /[a-zA-Z]/.test(ch);
@@ -44,7 +43,7 @@
     });
     const tray = buildFullWordTray(clean);
     let cursor = slots.findIndex(function (s) { return !s.filled; });
-    let buildInputMode = 'blocks';
+    const buildInputMode = ctx.inputMode === 'qwerty' ? 'qwerty' : 'blocks';
     let hadWrong = false;
     let usedHint = false;
     let solved = false;
@@ -64,32 +63,33 @@
 
     const fixedHtml = card.render({
       wordObj: wordObj,
+      cardId: 'wf-card-btn',
+      cardClickable: true,
       visualId: 'wf-vis-btn',
       visualMode: 'image',
       visualClickable: true,
       wordSlotId: 'wf-b-slots',
       wordHtml: ctx.buildWordSlotsHtml(slots, { cursor: cursor }),
-      showMeaning: true,
-      audioLabel: '전체 철자 조립'
+      showMeaning: true
     });
+
+    const guideCopy = buildInputMode === 'qwerty'
+      ? '키보드로 알파벳을 차례대로 입력해 단어를 완성하세요'
+      : '글자 블록을 차례대로 눌러 단어를 완성하세요';
 
     const body =
       fixedHtml +
       '<div class="wf-lower-zone">' +
-      '<div class="trace-mode-seg" style="margin:0 0 6px;">' +
-      '<button type="button" class="trace-seg-btn is-on" data-wf-imode="blocks">글자 블록</button>' +
-      '<button type="button" class="trace-seg-btn" data-wf-imode="qwerty">쿼티 키보드</button>' +
-      '</div>' +
       '<div id="wf-b-input">' + inputHtml() + '</div>' +
-      '<div class="st-fb-line" id="wf-b-fb">알파벳을 차례대로 눌러 단어를 완성해 보세요!</div>' +
+      '<div class="st-fb-line" id="wf-b-fb">' + guideCopy + '</div>' +
       '</div>';
 
     const foot =
       '<button type="button" class="eng-btn eng-btn-soft" id="wf-b-spk">듣기</button>' +
       '<button type="button" class="eng-btn eng-btn-amber" id="wf-b-hint">힌트</button>' +
-      '<button type="button" class="eng-btn eng-btn-green" id="wf-b-done" style="flex:1;" disabled>완료 ▶</button>';
+      '<button type="button" class="eng-btn eng-btn-blue" id="wf-b-done" style="flex:1;" disabled>완료</button>';
 
-    root.innerHTML = ctx.shell('3/3 전체 단어 완성', 100, body, foot);
+    root.innerHTML = ctx.shell(ctx.stepLabel || '전체 단어 완성', ctx.stepPct || 100, body, foot);
 
     const slotsEl = document.getElementById('wf-b-slots');
     const inputEl = document.getElementById('wf-b-input');
@@ -98,8 +98,6 @@
 
     function finishFocus() {
       const ok = !hadWrong && !usedHint;
-      if (ok) EngApp.state.removeWrongWord(wordObj.word);
-      else EngApp.state.addWrongWord(wordObj.word);
       ctx.onComplete(ok);
     }
 
@@ -107,7 +105,7 @@
       if (seq) {
         seq.playWordOnce(wordObj, {
           onCue: function (c) { ctx.updateAudioPill(c.label, true); },
-          onDone: function () { ctx.updateAudioPill('전체 철자 조립', false); }
+          onDone: function () { ctx.updateAudioPill('', false); }
         });
       } else {
         EngApp.state.speakEn(wordObj.word);
@@ -135,30 +133,30 @@
           solved = true;
           gen.playSfx('win');
           fbEl.className = 'st-fb-line is-ok';
-          fbEl.textContent = '완성! "' + clean + '" 집중 학습 클리어!';
+          fbEl.textContent = '완성! ' + clean;
           doneBtn.disabled = false;
           if (seq) {
             seq.playWordOnce(wordObj, {
               onCue: function (c) { ctx.updateAudioPill(c.label, true); },
               onDone: function () {
                 if (ctx.isDisposed()) return;
-                ctx.updateAudioPill('완성!', false);
-                ctx.setAutoTimer(finishFocus, 650);
+                ctx.updateAudioPill('', false);
+                ctx.setAutoTimer(finishFocus, 600);
               }
             });
           } else {
             EngApp.state.speakEn(wordObj.word);
-            ctx.setAutoTimer(finishFocus, 950);
+            ctx.setAutoTimer(finishFocus, 850);
           }
         }
       } else {
         hadWrong = true;
         gen.playSfx('bad');
         fbEl.className = 'st-fb-line is-bad';
-        fbEl.textContent = '살짝 달라요! 발음을 듣고 다시 눌러 볼까요?';
+        fbEl.textContent = '다른 글자예요. 발음을 듣고 다시 눌러 보세요';
         if (btnEl) {
           btnEl.classList.add('is-wrong');
-          setTimeout(function () { btnEl.classList.remove('is-wrong'); }, 320);
+          setTimeout(function () { btnEl.classList.remove('is-wrong'); }, 300);
         }
       }
     }
@@ -176,18 +174,6 @@
     }
 
     bindInputs();
-    root.querySelectorAll('[data-wf-imode]').forEach(function (btn) {
-      btn.addEventListener('click', function () {
-        const nm = btn.getAttribute('data-wf-imode');
-        if (nm === buildInputMode) return;
-        buildInputMode = nm;
-        root.querySelectorAll('[data-wf-imode]').forEach(function (b) {
-          b.classList.toggle('is-on', b.getAttribute('data-wf-imode') === buildInputMode);
-        });
-        inputEl.innerHTML = inputHtml();
-        bindInputs();
-      });
-    });
 
     document.getElementById('wf-b-hint').addEventListener('click', function () {
       if (solved || cursor < 0) return;
@@ -195,8 +181,8 @@
       handleChar(slots[cursor].low, null, null);
     });
     document.getElementById('wf-b-spk').addEventListener('click', speakCurrent);
-    const visBtn = document.getElementById('wf-vis-btn');
-    if (visBtn) visBtn.addEventListener('click', speakCurrent);
+    const cardBtn = document.getElementById('wf-card-btn');
+    if (cardBtn) cardBtn.addEventListener('click', speakCurrent);
     document.getElementById('wf-close').addEventListener('click', ctx.onClose);
     doneBtn.addEventListener('click', finishFocus);
 
