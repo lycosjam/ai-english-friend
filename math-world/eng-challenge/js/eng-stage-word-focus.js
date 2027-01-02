@@ -74,6 +74,9 @@
   }
 
   function buildActiveStepList() {
+    if (EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode()) {
+      return [{ key: 'phonicsMatch', label: '음가 맞추기' }];
+    }
     const cfg = EngApp.state.getStudySteps ? EngApp.state.getStudySteps() : {
       listen: true, phonicsMatch: true, trace: false, blockBuild: true, qwertyBuild: false
     };
@@ -411,8 +414,6 @@
         }
         nextBtn.addEventListener('click', goNextBlank);
 
-        const isQuick = EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode();
-
         root.querySelectorAll('[data-ph-choice]').forEach(function (btn) {
           btn.addEventListener('click', function () {
             if (solved || audioBusy || disposed || (seq && seq.isPlaying && seq.isPlaying())) return;
@@ -422,7 +423,7 @@
 
             if (picked.isCorrect) {
               solved = true;
-              if (!isQuick) gen.playSfx('ok');
+              gen.playSfx('ok');
               btn.classList.add('is-ok');
               setChoiceButtonsBusy(true);
               if (wordSlotEl) {
@@ -434,7 +435,7 @@
               nextBtn.textContent = qIdx + 1 < blankQuestions.length ? '다음 빈칸' : '다음 단계';
 
               // 정답 터치: 선택한 음가(.mp3) 1회 → 영단어 1회
-              if (!isQuick && seq) {
+              if (seq) {
                 seq.playPhonemeAndWordOnce(picked.mp3s, wordObj, {
                   onCue: function () { setPlayingState(true); },
                   onDone: function () {
@@ -443,18 +444,18 @@
                     autoTimer = setTimeout(goNextBlank, 550);
                   }
                 });
-              } else if (!isQuick) {
+              } else {
                 autoTimer = setTimeout(goNextBlank, 700);
               }
             } else {
               // 오답 터치: 선택한 음가(.mp3) 1회 → 정답 영단어 1회 재생 후 해당 보기 잠금
               sessionHadWrong = true;
               picked.locked = true;
-              if (!isQuick) gen.playSfx('bad');
+              gen.playSfx('bad');
               btn.classList.add('is-locked-bad');
               btn.disabled = true;
 
-              if (!isQuick && seq) {
+              if (seq) {
                 btn.classList.add('is-playing-wrong');
                 fbEl.className = 'st-fb-line is-bad';
                 fbEl.textContent = '"' + picked.label + '" 소리와 "' + clean + '" 비교해 보세요';
@@ -477,8 +478,8 @@
           });
         });
 
-        // 진입 시 영단어 1회 → 빈칸 음가(.mp3) 1회 자동 재생 (빠른 검수 모드 제외)
-        if (!isQuick) playTargetPrompt();
+        // 진입 시 영단어 1회 자동 재생
+        playTargetPrompt();
       }
 
       /* B-2: 통암기(미적용) 단어 전체 빈칸 — 글자 블록 순서 터치 */
@@ -605,10 +606,8 @@
         };
         global.addEventListener('keydown', keyHandler);
 
-        // 통암기 단어는 단어 발음 2회 자동 재생 (빠른 검수 모드 제외)
-        if (!(EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode())) {
-          replayWord();
-        }
+        // 통암기 단어는 단어 발음 2회 자동 재생
+        replayWord();
       }
 
       renderQuestion();

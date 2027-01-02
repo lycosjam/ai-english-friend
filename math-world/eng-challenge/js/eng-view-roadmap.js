@@ -78,9 +78,8 @@
         '</div>' +
         '<div class="rm-qa-bar">' +
           '<button type="button" class="rm-qa-toggle' + (isQuick ? ' is-on' : '') + '" id="rm-toggle-quick">' +
-            (isQuick ? '빠른 검수 ON (무음)' : '빠른 검수 OFF') +
+            (isQuick ? '부모 테스트 ON (음가 맞추기 · 전체 열림)' : '부모 테스트 OFF') +
           '</button>' +
-          '<button type="button" class="rm-qa-ph-btn" id="rm-open-ph-test">음가 테스트</button>' +
           '<button type="button" class="rm-qa-open-btn" id="rm-open-qa">850 검수</button>' +
         '</div>' +
       '</div>'
@@ -230,13 +229,13 @@
       });
     }
 
-    // 부모 빠른 검수 모드 토글 & 850단어 검수 모달
+    // 부모 테스트 모드 토글 (음가 맞추기 전용 · 모든 단어 열림) & 850단어 검수 모달
     const quickBtn = container.querySelector('#rm-toggle-quick');
     if (quickBtn) {
       quickBtn.addEventListener('click', function () {
         const next = !(EngApp.state.isQuickReviewMode && EngApp.state.isQuickReviewMode());
         EngApp.state.setQuickReviewMode(next);
-        EngApp.state.showToast(next ? '빠른 검수 ON: 무음 · 모든 문제 열림' : '빠른 검수 OFF: 정상 학습 모드', next ? 'ok' : '');
+        EngApp.state.showToast(next ? '부모 테스트 ON: 음가 맞추기만 · 모든 단어 열림' : '부모 테스트 OFF: 정상 학습 모드', next ? 'ok' : '');
         if (EngApp.main && EngApp.main.refreshViews) EngApp.main.refreshViews();
       });
     }
@@ -244,12 +243,6 @@
     if (qaBtn) {
       qaBtn.addEventListener('click', function () {
         if (EngApp.qa && EngApp.qa.openQaModal) EngApp.qa.openQaModal();
-      });
-    }
-    const phTestBtn = container.querySelector('#rm-open-ph-test');
-    if (phTestBtn) {
-      phTestBtn.addEventListener('click', function () {
-        if (EngApp.qa && EngApp.qa.openPhonemeTestModal) EngApp.qa.openPhonemeTestModal();
       });
     }
 
