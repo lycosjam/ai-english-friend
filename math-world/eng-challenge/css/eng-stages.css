@@ -202,6 +202,74 @@
 .sp-chip.is-used { opacity: 0.25; pointer-events: none; box-shadow: none; }
 .sp-chip.is-wrong { background: var(--red-soft); border-color: var(--red); animation: stShake 0.3s ease; }
 
+/* 청크 블록 조립 모드 (복합어 · 음절 · 긴 통암기) */
+.sp-slots.is-chunk-mode {
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  max-width: 100%;
+  overflow: hidden;
+}
+.sp-slot.is-chunk {
+  width: auto;
+  min-width: 46px;
+  height: 44px;
+  padding: 0 10px;
+  font-size: 20px;
+  white-space: nowrap;
+  border-radius: 12px;
+}
+.sp-chunk-sep {
+  font-size: 16px;
+  font-weight: 900;
+  color: #8B95A1;
+  padding: 0 1px;
+  flex-shrink: 0;
+}
+.sp-chunk-sep.is-hyphen {
+  color: #4E5968;
+}
+.sp-chunk-merged {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 6px 18px;
+  border-radius: 14px;
+  background: #E7F8EE;
+  border: 2px solid #20B258;
+  color: #147A3C;
+  font-family: "Fredoka", "Quicksand", sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+.sp-chunk-merged.is-sm {
+  font-size: 23px;
+  padding: 6px 14px;
+}
+.sp-tray.is-chunk-mode {
+  gap: 9px;
+}
+.sp-chip.is-chunk {
+  min-width: 68px;
+  height: auto;
+  padding: 10px 16px;
+  border-radius: 14px;
+  border: 2px solid #E5E8EB;
+  background: #FFFFFF;
+  color: #191F28;
+  box-shadow: 0 3px 0 #E5E8EB;
+  font-family: "Fredoka", "Quicksand", sans-serif;
+  font-size: 19px;
+  font-weight: 700;
+}
+.sp-chip.is-chunk:active:not(:disabled) {
+  border-color: #3182F6;
+  background: #E8F3FF;
+  color: #1B64DA;
+  transform: translateY(2px);
+}
+
 .sp-qwerty { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
 .sp-qrow { display: flex; justify-content: center; gap: 4px; }
 .sp-qkey {

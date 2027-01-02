@@ -116,8 +116,11 @@
   justify-content: center;
 }
 .wf-slot-word .sp-slots { margin: 0; gap: 5px; }
-.wf-slot-word .sp-slot { width: 36px; height: 42px; font-size: 23px; }
-.wf-slot-word .sp-slot.is-sm { width: 28px; height: 36px; font-size: 18px; }
+.wf-slot-word .sp-slot:not(.is-chunk) { width: 36px; height: 42px; font-size: 23px; }
+.wf-slot-word .sp-slot.is-sm:not(.is-chunk) { width: 28px; height: 36px; font-size: 18px; }
+.wf-slot-word .sp-slots.is-xs { gap: 3px; flex-wrap: nowrap; }
+.wf-slot-word .sp-slots.is-xs .sp-slot:not(.is-chunk) { width: 24px; height: 34px; font-size: 16px; }
+.wf-slot-word .sp-slot.is-chunk { width: auto; height: 42px; font-size: 19px; padding: 0 9px; }
 .wf-word-text {
   font-family: "Fredoka", "Quicksand", sans-serif;
   font-size: 34px;

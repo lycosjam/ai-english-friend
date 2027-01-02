@@ -7,8 +7,8 @@
   'use strict';
   const EngApp = (global.EngApp = global.EngApp || {});
 
-  const CSV_CACHE_KEY = 'mw_eng_csv_master_cache_v1';
-  const MASTER_JSON_URL = './data/phonics-master.json';
+  const CSV_CACHE_KEY = 'mw_eng_csv_master_cache_v2';
+  const MASTER_JSON_URL = './data/phonics-master.json?v=20270102d';
 
   const STAGE_DEFS = [
     { idx: 0, key: 'word_focus', wordIdx: 0, num: '1', short: '단어 1 집중',   title: '단어 1 집중 학습', desc: '소리 → 음가 빈칸 → 단어 완성', icon: 'pen' },
@@ -305,6 +305,9 @@
     const idxSentEn = col('학습지_문장_영어', 14);
     const idxSentKo = col('학습지_문장_뜻', 15);
     const idxSentSw = col('문장_사이트워드', 16);
+    const idxDispKind = col('표시_유형', 17);
+    const idxDispSeg = col('표시_분절', 18);
+    const idxBuildChunks = col('블록_조립단위', 19);
 
     const out = [];
     for (let r = 1; r < grid.length; r++) {
@@ -314,6 +317,10 @@
       if (rawWord === 'TRUE') rawWord = 'true';
       const kindVal = String(line[idxKind] || '').trim();
       const isSight = /통암기/.test(kindVal);
+      const rawChunks = String(line[idxBuildChunks] || '').trim();
+      const buildChunks = rawChunks
+        ? rawChunks.split('/').map(function (c) { return c.trim(); }).filter(Boolean)
+        : [];
       out.push({
         no: Number(line[idxNo]) || r,
         word: rawWord,
@@ -331,7 +338,10 @@
         sentEn: String(line[idxSentEn] || '').trim(),
         sentKo: String(line[idxSentKo] || '').trim(),
         sentSw: String(line[idxSentSw] || '').trim(),
-        img: rawWord.toLowerCase()
+        img: rawWord.toLowerCase(),
+        displayKind: String(line[idxDispKind] || '').trim(),
+        displaySeg: String(line[idxDispSeg] || '').trim(),
+        buildChunks: buildChunks
       });
     }
     return out;

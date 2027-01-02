@@ -46,6 +46,17 @@
       phonemeChipsHtml = '<div class="wd-phoneme-row"><span class="wf-tag-pill is-amber">통암기 단어</span></div>';
     }
 
+    const disp = EngApp.phonics && EngApp.phonics.getDisplayMeta
+      ? EngApp.phonics.getDisplayMeta(wObj)
+      : { kindKey: wObj.isSight ? 'sight' : 'phonics', kindLabel: wObj.isSight ? '통암기' : '파닉스', badgeText: '' };
+    const showStructBadge = (disp.kindKey === 'compound' || disp.kindKey === 'syllable' || disp.kindKey === 'magic') && disp.badgeText;
+    const structText = disp.kindKey === 'magic' && disp.badgeText.indexOf('매직e') === 0
+      ? disp.badgeText
+      : (disp.kindLabel + ' · ' + disp.badgeText);
+    const structBadgeHtml = showStructBadge
+      ? '<div class="wd-struct-row"><span class="wd-struct-badge is-' + esc(disp.kindKey) + '">' + esc(structText) + '</span></div>'
+      : '';
+
     root.innerHTML =
       '<div class="eng-backdrop" id="wd-backdrop">' +
         '<div class="eng-modal is-toss-study" role="dialog" aria-modal="true" aria-label="단어 상세">' +
@@ -58,6 +69,7 @@
             '<div style="font-family:Fredoka,sans-serif;font-size:34px;font-weight:700;color:#191F28;">' + esc(wObj.word) + '</div>' +
             (wObj.ipa ? '<div style="font-size:13px;font-weight:700;color:#6B7684;margin-top:2px;">' + esc(wObj.ipa) + '</div>' : '') +
             '<div style="font-size:18px;font-weight:900;color:#3182F6;margin-top:6px;">' + esc(wObj.meaning) + '</div>' +
+            structBadgeHtml +
             phonemeChipsHtml +
             (wObj.note ? '<div style="font-size:12px;font-weight:700;color:#4E5968;margin-top:6px;">' + esc(wObj.note) + '</div>' : '') +
             '<div style="margin-top:12px;padding:12px;border-radius:16px;background:#FFFFFF;border:1.5px solid #E5E8EB;text-align:left;">' +

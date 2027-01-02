@@ -158,6 +158,10 @@
                   '</select>' +
                 '</div>' +
               '</div>' +
+              '<label class="cfg-check-row" style="margin-top:8px;border-top:1px solid #F2F4F6;border-bottom:none;padding-top:9px;">' +
+                '<input type="checkbox" id="cfg-chunk-build"' + (sc.longWordChunkBuild !== false ? ' checked' : '') + ' />' +
+                '<span><strong>긴 단어·복합어 덩어리 블록 조립</strong> <small>끄면 모든 단어가 알파벳 낱글자 조립</small></span>' +
+              '</label>' +
             '</div>' +
 
             '<div class="cfg-grp cfg-card">' +
@@ -278,6 +282,7 @@
           ttsRate: Number(document.getElementById('cfg-rate').value) || 0.85,
           phonicsDifficulty: document.getElementById('cfg-diff').value === 'advanced' ? 'advanced' : 'basic',
           phonicsMaxBlanks: Number(document.getElementById('cfg-blanks').value) === 1 ? 1 : 2,
+          longWordChunkBuild: !!document.getElementById('cfg-chunk-build').checked,
           studySteps: {
             listen: !!document.getElementById('cfg-st-listen').checked,
             phonicsMatch: !!document.getElementById('cfg-st-match').checked,

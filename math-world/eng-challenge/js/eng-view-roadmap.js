@@ -124,12 +124,14 @@
 
     let sideCard = '';
     if (wObj) {
-      const segBadge = wObj.isSight ? '통암기' : (wObj.seg || '파닉스');
+      const disp = EngApp.phonics && EngApp.phonics.getDisplayMeta
+        ? EngApp.phonics.getDisplayMeta(wObj)
+        : { kindKey: wObj.isSight ? 'sight' : 'phonics', badgeText: wObj.isSight ? '통암기' : (wObj.seg || '파닉스') };
       sideCard = (
         '<button type="button" class="rm-side-preview" data-rm-speak="' + esc(wObj.word) + '">' +
           '<div class="rm-side-word">' + esc(wObj.word) + '</div>' +
           '<div class="rm-side-ko">' + esc(wObj.meaning) + '</div>' +
-          '<span class="rm-side-tag">' + esc(segBadge) + '</span>' +
+          '<span class="rm-side-tag is-' + esc(disp.kindKey) + '">' + esc(disp.badgeText) + '</span>' +
         '</button>'
       );
     } else {

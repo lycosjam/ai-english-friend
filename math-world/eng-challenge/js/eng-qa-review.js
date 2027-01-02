@@ -22,6 +22,9 @@
     if (filterKey === 'all') return true;
     if (filterKey === 'sight') return !!(parsed && parsed.isSight);
     if (filterKey === 'phonics') return !(parsed && parsed.isSight);
+    if (filterKey === 'compound_word') return String(w.displayKind || '').trim() === '복합어';
+    if (filterKey === 'syllable_word') return String(w.displayKind || '').trim() === '음절';
+    if (filterKey === 'chunk_build') return Array.isArray(w.buildChunks) && w.buildChunks.length >= 2;
     if (!parsed || parsed.isSight) return false;
     if (filterKey === 'magic_e') return parsed.tokens.some(function (t) { return t.isMagicE; });
     if (filterKey === 'exception') return parsed.tokens.some(function (t) { return t.isException; });
@@ -52,7 +55,11 @@
         const parsed = EngApp.phonics.parseWord(w);
         if (!matchesFilter(w, parsed, filterKey)) continue;
         if (q) {
-          const hay = (String(w.no) + ' ' + w.word + ' ' + w.meaning + ' ' + w.topic + ' ' + w.seg).toLowerCase();
+          const hay = (
+            String(w.no) + ' ' + w.word + ' ' + w.meaning + ' ' + w.topic + ' ' +
+            w.seg + ' ' + (w.displayKind || '') + ' ' + (w.displaySeg || '') + ' ' +
+            (Array.isArray(w.buildChunks) ? w.buildChunks.join(' ') : '')
+          ).toLowerCase();
           if (hay.indexOf(q) < 0) continue;
         }
         out.push({ w: w, parsed: parsed });
@@ -64,6 +71,12 @@
       const w = entry.w;
       const parsed = entry.parsed;
       const qs = EngApp.phonics.selectBlankQuestions(w, { difficulty: difficulty, maxBlanks: maxBlanks });
+      const disp = EngApp.phonics.getDisplayMeta
+        ? EngApp.phonics.getDisplayMeta(w)
+        : { kindKey: w.isSight ? 'sight' : 'phonics', kindLabel: w.isSight ? '통암기' : '파닉스', badgeText: w.displaySeg || w.seg || '' };
+      const chunkText = Array.isArray(w.buildChunks) && w.buildChunks.length >= 2
+        ? w.buildChunks.join(' / ')
+        : '낱글자';
 
       const badgeHtml = parsed && parsed.isSight
         ? '<span class="qa-badge is-sight">통암기</span>'
@@ -76,7 +89,7 @@
           return (
             '<div class="qa-q-row">' +
             '<span class="qa-blank-txt">' + esc(formatBlankPreview(q)) + '</span>' +
-            '<span class="qa-mp3-txt">단어 전체 빈칸 (글자 블록)</span>' +
+            '<span class="qa-mp3-txt">단어 전체 빈칸 (' + esc(chunkText) + ')</span>' +
             '</div>'
           );
         }
@@ -114,7 +127,11 @@
             '<button type="button" class="qa-open-btn" data-qa-open="' + esc(w.no) + '">문제 열기</button>' +
           '</div>' +
           '<div class="qa-meta">' +
-            '<span>분절: <b>' + esc(w.seg || '-') + '</b></span>' +
+            '<span>표시: <b>[' + esc(disp.kindLabel) + '] ' + esc(disp.badgeText || '-') + '</b></span>' +
+            '<span>엔진: <b>' + esc(w.seg || '-') + '</b></span>' +
+            '<span>조립: <b>' + esc(chunkText) + '</b></span>' +
+          '</div>' +
+          '<div class="qa-meta">' +
             '<span>' + esc(w.ipa || '') + '</span>' +
             '<span>' + esc(w.topic || '') + '</span>' +
           '</div>' +
@@ -183,8 +200,11 @@
       { id: 'phonics', label: '파닉스' },
       { id: 'sight', label: '통암기' },
       { id: 'magic_e', label: '매직e' },
+      { id: 'compound_word', label: '복합어' },
+      { id: 'syllable_word', label: '음절' },
+      { id: 'chunk_build', label: '청크조립' },
       { id: 'exception', label: '예외' },
-      { id: 'compound', label: '복합' },
+      { id: 'compound', label: '복합음가' },
       { id: 'silent', label: '묵음' }
     ].map(function (f) {
       return '<button type="button" class="qa-filter-btn' + (filterKey === f.id ? ' is-on' : '') + '" data-qa-filter="' + f.id + '">' + f.label + '</button>';

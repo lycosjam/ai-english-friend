@@ -397,3 +397,34 @@
   display: flex;
   flex-direction: column;
 }
+
+/* 단어 상세 팝업 구조 안내 배지 (복합어 / 음절 / 매직e) */
+.wd-struct-row {
+  display: flex;
+  justify-content: center;
+  margin-top: 8px;
+}
+.wd-struct-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 12px;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+}
+.wd-struct-badge.is-compound {
+  background: #FFF1F2;
+  color: #BE123C;
+  border: 1px solid #FECDD3;
+}
+.wd-struct-badge.is-syllable {
+  background: #ECFDF5;
+  color: #047857;
+  border: 1px solid #A7F3D0;
+}
+.wd-struct-badge.is-magic {
+  background: #EEF2FF;
+  color: #4338CA;
+  border: 1px solid #C7D2FE;
+}

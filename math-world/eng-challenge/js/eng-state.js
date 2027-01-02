@@ -53,6 +53,7 @@
       ttsEngine: 'device',        // 'device' (기기 Google TTS 기본 · 즉시 재생) | 'live' (Google Live TTS)
       phonicsDifficulty: 'basic', // 'basic' | 'advanced'
       phonicsMaxBlanks: 2,        // 2 (1~2개 기본) | 1 (핵심 음가 1개만 노출)
+      longWordChunkBuild: true,   // 긴 단어·복합어 덩어리 블록 조립
       quickReviewMode: false,     // 부모 빠른 문제 검수 모드 (무음 · 전 스테이지 해금)
       studySteps: Object.assign({}, DEFAULT_STUDY_STEPS)
     }
@@ -95,6 +96,7 @@
         state.sheetConfig.phonicsDifficulty = state.sheetConfig.phonicsDifficulty === 'advanced' ? 'advanced' : 'basic';
         state.sheetConfig.phonicsMaxBlanks = Number(state.sheetConfig.phonicsMaxBlanks) === 1 ? 1 : 2;
         state.sheetConfig.ttsEngine = state.sheetConfig.ttsEngine === 'live' ? 'live' : 'device';
+        state.sheetConfig.longWordChunkBuild = state.sheetConfig.longWordChunkBuild !== false;
         if (!state.profiles.p1) state.profiles.p1 = clone(DEFAULT_STATE.profiles.p1);
         if (!state.profiles.p2) state.profiles.p2 = clone(DEFAULT_STATE.profiles.p2);
         return state;
@@ -302,6 +304,11 @@
     return sc.ttsEngine === 'live' ? 'live' : 'device';
   }
 
+  function isLongWordChunkBuildEnabled() {
+    const sc = getState().sheetConfig || {};
+    return sc.longWordChunkBuild !== false;
+  }
+
   function setProfileKey(pid) {
     const s = getState();
     if (s.profiles[pid]) {
@@ -324,6 +331,9 @@
       s.sheetConfig.phonicsMaxBlanks = Number(s.sheetConfig.phonicsMaxBlanks) === 1 ? 1 : 2;
       if (typeof patch.sheetConfig.ttsEngine === 'string') {
         s.sheetConfig.ttsEngine = patch.sheetConfig.ttsEngine === 'live' ? 'live' : 'device';
+      }
+      if (typeof patch.sheetConfig.longWordChunkBuild === 'boolean') {
+        s.sheetConfig.longWordChunkBuild = patch.sheetConfig.longWordChunkBuild;
       }
     }
     save();
@@ -390,6 +400,7 @@
     getStudySteps: getStudySteps,
     getPhonicsOptions: getPhonicsOptions,
     getTtsEngine: getTtsEngine,
+    isLongWordChunkBuildEnabled: isLongWordChunkBuildEnabled,
     isQuickReviewMode: isQuickReviewMode,
     setQuickReviewMode: setQuickReviewMode,
     setProfileKey: setProfileKey,

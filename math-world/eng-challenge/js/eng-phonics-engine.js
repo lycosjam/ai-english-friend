@@ -698,6 +698,244 @@
     });
   }
 
+  const DISPLAY_KIND_MAP = {
+    '통암기': { kindKey: 'sight',    kindLabel: '통암기' },
+    '복합어': { kindKey: 'compound', kindLabel: '복합어' },
+    '음절':   { kindKey: 'syllable', kindLabel: '음절' },
+    '매직e':  { kindKey: 'magic',    kindLabel: '매직e' },
+    '파닉스': { kindKey: 'phonics',  kindLabel: '파닉스' }
+  };
+
+  function getDisplayMeta(wordObj) {
+    if (!wordObj) return { kindKey: 'phonics', kindLabel: '파닉스', badgeText: '' };
+    const rawKind = String(wordObj.displayKind || '').trim();
+    const mapped = DISPLAY_KIND_MAP[rawKind]
+      || (wordObj.isSight ? DISPLAY_KIND_MAP['통암기'] : DISPLAY_KIND_MAP['파닉스']);
+    const rawSeg = String(wordObj.displaySeg || '').trim();
+    const badgeText = rawSeg || (wordObj.isSight ? '통암기' : String(wordObj.seg || '').trim());
+    return {
+      kindKey: mapped.kindKey,
+      kindLabel: mapped.kindLabel,
+      badgeText: badgeText
+    };
+  }
+
+  const CHUNK_CONFUSERS = {
+    father: ['mother', 'fother', 'rather'],
+    mother: ['father', 'brother', 'mether'],
+    brother: ['mother', 'father', 'brether'],
+    grand: ['grnad', 'grend', 'glan'],
+    gentle: ['gantle', 'jentle', 'gintle'],
+    man: ['men', 'min', 'mon'],
+    work: ['walk', 'wrok', 'word'],
+    book: ['look', 'cook', 'back'],
+    ball: ['bell', 'bill', 'call'],
+    room: ['roof', 'road', 'roam'],
+    day: ['bay', 'dey', 'way'],
+    night: ['light', 'right', 'sight'],
+    side: ['site', 'send', 'tide'],
+    paper: ['piper', 'peper', 'poper'],
+    water: ['weter', 'waiter', 'later'],
+    noon: ['moon', 'soon', 'neon'],
+    after: ['efter', 'alter', 'offer'],
+    air: ['ear', 'are', 'eir'],
+    plane: ['plan', 'plene', 'plate'],
+    base: ['bese', 'case', 'bace'],
+    basket: ['besket', 'busket', 'backet'],
+    break: ['breek', 'brick', 'bread'],
+    fast: ['fest', 'fist', 'last'],
+    dough: ['tough', 'daugh', 'cough'],
+    nut: ['net', 'not', 'but'],
+    foot: ['food', 'fote', 'boot'],
+    first: ['ferst', 'firt', 'fast'],
+    second: ['secand', 'secend', 'socond'],
+    third: ['thrid', 'therd', 'bird'],
+    twenty: ['twanty', 'twenti', 'twelve'],
+    news: ['newt', 'naws', 'next'],
+    note: ['not', 'nute', 'vote'],
+    home: ['hume', 'hope', 'hone'],
+    class: ['cless', 'glass', 'closs'],
+    week: ['weak', 'weck', 'peek'],
+    end: ['and', 'ind', 'ond'],
+    ground: ['gronud', 'groud', 'round'],
+    play: ['pley', 'pray', 'plan'],
+    birth: ['berth', 'burth', 'earth'],
+    rest: ['rast', 'rist', 'best'],
+    sub: ['seb', 'sab', 'sun'],
+    way: ['wey', 'wuy', 'may'],
+    with: ['weth', 'wish', 'thin'],
+    out: ['oat', 'oot', 'our'],
+    in: ['en', 'un', 'on'],
+    to: ['do', 'so', 'go'],
+    down: ['dawn', 'done', 'town'],
+    every: ['evary', 'evry', 'ever'],
+    one: ['own', 'ons', 'won'],
+    some: ['same', 'sum', 'sone'],
+    time: ['tame', 'tine', 'lime'],
+    bed: ['bad', 'bid', 'bet'],
+    bath: ['beth', 'path', 'both']
+  };
+
+  function mutateChunkOnce(chunk, variantIdx) {
+    const low = String(chunk || '').toLowerCase();
+    if (!low) return '';
+    // Pattern swaps first (multi-letter phonics pairs)
+    const pairSwaps = [
+      ['tion', 'sion'], ['sion', 'tion'], ['ment', 'mant'],
+      ['ea', 'ee'], ['ee', 'ea'], ['er', 'or'], ['or', 'er'],
+      ['ar', 'er'], ['ir', 'er'], ['ur', 'er'], ['le', 'el'],
+      ['el', 'le'], ['ph', 'f'], ['ai', 'ay'], ['ay', 'ai'],
+      ['oo', 'ou'], ['ou', 'ow'], ['ow', 'ou'], ['ie', 'ei'],
+      ['ch', 'sh'], ['sh', 'ch'], ['ck', 'ke'], ['gh', 'ph']
+    ];
+    const out = [];
+    for (let i = 0; i < pairSwaps.length; i++) {
+      const src = pairSwaps[i][0], dst = pairSwaps[i][1];
+      if (low.indexOf(src) >= 0) {
+        const rep = low.replace(src, dst);
+        if (rep !== low && out.indexOf(rep) < 0) out.push(rep);
+      }
+    }
+    // Single-vowel swap
+    const vCycle = { a: ['e','o','i'], e: ['a','i','u'], i: ['e','a','o'], o: ['u','a','e'], u: ['o','a','e'] };
+    for (let i = 0; i < low.length; i++) {
+      const ch = low[i];
+      if (vCycle[ch]) {
+        const alts = vCycle[ch];
+        for (let a = 0; a < alts.length; a++) {
+          const rep = low.slice(0, i) + alts[a] + low.slice(i + 1);
+          if (rep !== low && out.indexOf(rep) < 0) out.push(rep);
+        }
+      }
+    }
+    // Single-letter consonant swap for short vowel-less or single-letter chunks (e.g. 'u')
+    if (low.length === 1) {
+      const singlePool = ['a','e','i','o','u','n','r','s','t'];
+      for (let i = 0; i < singlePool.length; i++) {
+        if (singlePool[i] !== low && out.indexOf(singlePool[i]) < 0) out.push(singlePool[i]);
+      }
+    } else if (!out.length) {
+      const cMap = { b: 'd', d: 'b', p: 'q', m: 'n', n: 'm', l: 'r', r: 'l', t: 'd', c: 'k', k: 'c', s: 'z' };
+      for (let i = 0; i < low.length; i++) {
+        if (cMap[low[i]]) {
+          const rep = low.slice(0, i) + cMap[low[i]] + low.slice(i + 1);
+          if (rep !== low && out.indexOf(rep) < 0) out.push(rep);
+        }
+      }
+    }
+    return out[variantIdx % Math.max(1, out.length)] || '';
+  }
+
+  function buildWordBuildSpec(wordObj, opts) {
+    const o = opts || {};
+    const clean = cleanWord(wordObj && wordObj.word);
+    const useChunks = o.useChunks !== false;
+    const rawChunks = wordObj && Array.isArray(wordObj.buildChunks)
+      ? wordObj.buildChunks.map(function (c) { return String(c || '').trim(); }).filter(Boolean)
+      : [];
+
+    if (!useChunks || rawChunks.length < 2) {
+      return { mode: 'letters', clean: clean, kindKey: getDisplayMeta(wordObj).kindKey, chunks: [], tray: [] };
+    }
+
+    const meta = getDisplayMeta(wordObj);
+    const isCompound = meta.kindKey === 'compound';
+    // Check if the original word contains a hyphen between consecutive chunks
+    const sepAfter = [];
+    let scanPos = 0;
+    const wLow = clean.toLowerCase();
+    for (let i = 0; i < rawChunks.length - 1; i++) {
+      const chLow = rawChunks[i].toLowerCase();
+      const idx = wLow.indexOf(chLow, scanPos);
+      if (idx >= 0) {
+        scanPos = idx + chLow.length;
+        const nextChar = wLow[scanPos];
+        if (nextChar === '-') {
+          sepAfter.push('-');
+          scanPos += 1;
+        } else {
+          sepAfter.push(isCompound ? '+' : '·');
+        }
+      } else {
+        sepAfter.push(isCompound ? '+' : '·');
+      }
+    }
+
+    const chunks = rawChunks.map(function (ch, idx) {
+      return {
+        idx: idx,
+        text: ch,
+        low: ch.toLowerCase(),
+        filled: false,
+        sepAfter: idx < sepAfter.length ? sepAfter[idx] : ''
+      };
+    });
+
+    // Total tray cap: 6 max (4-chunk words get 2 distractors, 2~3-chunk words get 2~3 distractors)
+    const maxTotal = 6;
+    const desiredDistractors = rawChunks.length >= 4
+      ? 2
+      : (rawChunks.length === 3 ? 3 : 3);
+    const needDistractors = Math.min(desiredDistractors, Math.max(2, maxTotal - rawChunks.length));
+
+    const used = {};
+    rawChunks.forEach(function (c) { used[c.toLowerCase()] = true; });
+
+    const distractors = [];
+    const shuffledSrc = shuffle(rawChunks);
+
+    function tryAddDistractor(cand) {
+      const c = String(cand || '').trim();
+      const cl = c.toLowerCase();
+      if (!cl || used[cl] || distractors.length >= needDistractors) return false;
+      used[cl] = true;
+      distractors.push(c);
+      return true;
+    }
+
+    // 1) Compound/known confuser dictionary first
+    for (let i = 0; i < shuffledSrc.length && distractors.length < needDistractors; i++) {
+      const list = CHUNK_CONFUSERS[shuffledSrc[i].toLowerCase()];
+      if (list) {
+        const sl = shuffle(list);
+        for (let k = 0; k < sl.length && distractors.length < needDistractors; k++) {
+          if (tryAddDistractor(sl[k])) break;
+        }
+      }
+    }
+
+    // 2) Mutate syllable chunks (vowel/digraph/pair swap)
+    for (let pass = 0; pass < 3 && distractors.length < needDistractors; pass++) {
+      for (let i = 0; i < shuffledSrc.length && distractors.length < needDistractors; i++) {
+        const cand = mutateChunkOnce(shuffledSrc[i], pass);
+        if (cand) tryAddDistractor(cand);
+      }
+    }
+
+    // 3) Safety fallback if still short
+    const genericPool = ['er', 'or', 'en', 'an', 'in', 'on', 'le', 'el', 'ty', 'ly', 're', 'de'];
+    for (let i = 0; i < genericPool.length && distractors.length < needDistractors; i++) {
+      tryAddDistractor(genericPool[i]);
+    }
+
+    const tray = shuffle(
+      rawChunks.map(function (ch) { return { ch: ch, low: ch.toLowerCase(), isDistractor: false }; })
+        .concat(distractors.map(function (ch) { return { ch: ch, low: ch.toLowerCase(), isDistractor: true }; }))
+    ).map(function (item, id) {
+      return { id: id, ch: item.ch, low: item.low, isDistractor: item.isDistractor, used: false };
+    });
+
+    return {
+      mode: 'chunks',
+      clean: clean,
+      kindKey: meta.kindKey,
+      separator: isCompound ? '+' : '·',
+      hasHyphen: sepAfter.indexOf('-') >= 0,
+      chunks: chunks,
+      tray: tray
+    };
+  }
+
   const api = {
     PHONEME_CATALOG: PHONEME_CATALOG,
     PHONEME_BY_FILE: PHONEME_BY_FILE,
@@ -705,7 +943,9 @@
     cleanWord: cleanWord,
     parseWord: parseWord,
     selectBlankQuestions: selectBlankQuestions,
-    buildSimilarChoices: buildSimilarChoices
+    buildSimilarChoices: buildSimilarChoices,
+    getDisplayMeta: getDisplayMeta,
+    buildWordBuildSpec: buildWordBuildSpec
   };
 
   if (typeof module !== 'undefined' && module.exports) {
