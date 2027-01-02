@@ -281,7 +281,108 @@
     paintList();
   }
 
+  /* ---------- 부모 테스트용 44개 음가(.mp3) 단독 테스트 모달 ---------- */
+  function openPhonemeTestModal() {
+    const root = document.getElementById('eng-modal-root');
+    if (!root || !EngApp.phonics || !EngApp.audioSeq) return;
+    const esc = EngApp.state.esc;
+    const catalog = EngApp.phonics.PHONEME_CATALOG || [];
+
+    // 그룹별 묶기
+    const groups = [];
+    const seen = {};
+    catalog.forEach(function (p) {
+      const gk = p.groupLabel || p.group || '기타';
+      if (!seen[gk]) {
+        seen[gk] = { label: gk, items: [] };
+        groups.push(seen[gk]);
+      }
+      seen[gk].items.push(p);
+    });
+
+    let repeatTwice = false;
+
+    function renderBody() {
+      const sectionsHtml = groups.map(function (g) {
+        const cards = g.items.map(function (p) {
+          const exWord = String(p.examples || '').split(',')[0].trim();
+          return (
+            '<div class="ph-test-card">' +
+              '<button type="button" class="ph-test-play" data-pt-mp3="' + esc(p.file) + '">' +
+                '<strong class="ph-test-pat">' + esc(p.pattern) + '</strong>' +
+                '<span class="ph-test-ipa">' + esc(p.ipa) + '</span>' +
+                '<span class="ph-test-file">' + esc(p.file) + '</span>' +
+              '</button>' +
+              (exWord
+                ? '<button type="button" class="ph-test-word" data-pt-word="' + esc(exWord) + '">' + esc(exWord) + '</button>'
+                : '') +
+            '</div>'
+          );
+        }).join('');
+        return (
+          '<section class="ph-test-sec">' +
+            '<h3 class="ph-test-sec-title">' + esc(g.label) + ' (' + g.items.length + ')</h3>' +
+            '<div class="ph-test-grid">' + cards + '</div>' +
+          '</section>'
+        );
+      }).join('');
+
+      root.innerHTML =
+        '<div class="eng-backdrop" id="pt-backdrop">' +
+          '<div class="eng-modal is-toss-study is-qa-modal" role="dialog" aria-modal="true" aria-label="44개 음가 단독 테스트">' +
+            '<div class="eng-modal-head">' +
+              '<h2 class="eng-modal-title">44개 음가 테스트</h2>' +
+              '<button type="button" class="eng-modal-close" id="pt-close" aria-label="닫기">✕</button>' +
+            '</div>' +
+            '<div class="eng-modal-body">' +
+              '<div class="ph-test-bar">' +
+                '<span class="ph-test-hint">음가 카드를 누르면 mp3 재생 · 하단 버튼은 예시 단어 TTS</span>' +
+                '<button type="button" class="qa-filter-btn' + (repeatTwice ? ' is-on' : '') + '" id="pt-repeat-btn">' +
+                  (repeatTwice ? '2회 재생' : '1회 재생') +
+                '</button>' +
+              '</div>' +
+              sectionsHtml +
+            '</div>' +
+            '<div class="eng-modal-foot">' +
+              '<button type="button" class="eng-btn eng-btn-soft" id="pt-close-foot" style="width:100%;">닫기</button>' +
+            '</div>' +
+          '</div>' +
+        '</div>';
+
+      const close = function () {
+        if (EngApp.audioSeq) EngApp.audioSeq.cancel();
+        root.innerHTML = '';
+      };
+      document.getElementById('pt-close').addEventListener('click', close);
+      document.getElementById('pt-close-foot').addEventListener('click', close);
+      document.getElementById('pt-backdrop').addEventListener('click', function (e) {
+        if (e.target === e.currentTarget) close();
+      });
+      document.getElementById('pt-repeat-btn').addEventListener('click', function () {
+        repeatTwice = !repeatTwice;
+        renderBody();
+      });
+      root.querySelectorAll('[data-pt-mp3]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const f = btn.getAttribute('data-pt-mp3');
+          if (!f) return;
+          if (repeatTwice) EngApp.audioSeq.playPhonemeTwice([f]);
+          else EngApp.audioSeq.playPhonemeOnce([f]);
+        });
+      });
+      root.querySelectorAll('[data-pt-word]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const w = btn.getAttribute('data-pt-word');
+          if (w) EngApp.audioSeq.playWordOnce(w);
+        });
+      });
+    }
+
+    renderBody();
+  }
+
   EngApp.qa = {
-    openQaModal: openQaModal
+    openQaModal: openQaModal,
+    openPhonemeTestModal: openPhonemeTestModal
   };
 })(window);

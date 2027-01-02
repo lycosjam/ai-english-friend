@@ -78,9 +78,10 @@
         '</div>' +
         '<div class="rm-qa-bar">' +
           '<button type="button" class="rm-qa-toggle' + (isQuick ? ' is-on' : '') + '" id="rm-toggle-quick">' +
-            (isQuick ? '빠른 검수 ON (무음 · 전체 열림)' : '빠른 검수 OFF') +
+            (isQuick ? '빠른 검수 ON (무음)' : '빠른 검수 OFF') +
           '</button>' +
-          '<button type="button" class="rm-qa-open-btn" id="rm-open-qa">850단어 검수</button>' +
+          '<button type="button" class="rm-qa-ph-btn" id="rm-open-ph-test">음가 테스트</button>' +
+          '<button type="button" class="rm-qa-open-btn" id="rm-open-qa">850 검수</button>' +
         '</div>' +
       '</div>'
     );
@@ -243,6 +244,12 @@
     if (qaBtn) {
       qaBtn.addEventListener('click', function () {
         if (EngApp.qa && EngApp.qa.openQaModal) EngApp.qa.openQaModal();
+      });
+    }
+    const phTestBtn = container.querySelector('#rm-open-ph-test');
+    if (phTestBtn) {
+      phTestBtn.addEventListener('click', function () {
+        if (EngApp.qa && EngApp.qa.openPhonemeTestModal) EngApp.qa.openPhonemeTestModal();
       });
     }
 

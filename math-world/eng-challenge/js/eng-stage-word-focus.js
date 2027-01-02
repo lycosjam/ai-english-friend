@@ -377,10 +377,10 @@
           });
         }
 
-        // 진입 & 다시 듣기: 영단어 1회 → 빈칸 음가(.mp3) 1회
+        // 진입 & 다시 듣기: 영단어 1회
         function playTargetPrompt() {
           if (solved || disposed || !seq) return;
-          seq.playWordAndPhonemeOnce(wordObj, q.mp3s, {
+          seq.playWordOnce(wordObj, {
             onCue: function () { setPlayingState(true); },
             onDone: function () {
               if (!disposed) setPlayingState(false);

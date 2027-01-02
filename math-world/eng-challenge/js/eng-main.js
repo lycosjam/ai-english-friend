@@ -166,21 +166,21 @@
 
             '<div class="cfg-grp cfg-card">' +
               '<div class="cfg-lbl">4. 음성 엔진 · 속도 (' + esc(ttsBadge) + ')</div>' +
-              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px;">' +
-                '<div>' +
-                  '<label class="cfg-sub-lbl" for="cfg-tts-engine">TTS 엔진</label>' +
-                  '<select id="cfg-tts-engine" class="self-select">' +
-                    '<option value="device"' + ((EngApp.state.getTtsEngine && EngApp.state.getTtsEngine() === 'device') ? ' selected' : '') + '>기기 Google TTS</option>' +
-                    '<option value="live"' + ((EngApp.state.getTtsEngine && EngApp.state.getTtsEngine() === 'live') ? ' selected' : '') + '>Google Live TTS</option>' +
-                  '</select>' +
+              '<div style="margin-bottom:8px;">' +
+                '<label class="cfg-sub-lbl" for="cfg-tts-engine">TTS 엔진</label>' +
+                '<select id="cfg-tts-engine" class="self-select">' +
+                  '<option value="device"' + ((EngApp.state.getTtsEngine && EngApp.state.getTtsEngine() === 'device') ? ' selected' : '') + '>기기 Google TTS (기본 · 빠른 반응)</option>' +
+                  '<option value="live"' + ((EngApp.state.getTtsEngine && EngApp.state.getTtsEngine() === 'live') ? ' selected' : '') + '>Google Live TTS (WebSocket)</option>' +
+                '</select>' +
+              '</div>' +
+              '<div style="margin-bottom:10px;">' +
+                '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:4px;">' +
+                  '<label class="cfg-sub-lbl" for="cfg-rate" style="margin:0;">TTS 발음 속도 (0.5x ~ 1.0x)</label>' +
+                  '<strong id="cfg-rate-val" style="font-size:13px;color:#3182F6;">' + (Math.max(0.5, Math.min(1.0, Number(sc.ttsRate) || 0.85))).toFixed(2) + 'x</strong>' +
                 '</div>' +
-                '<div>' +
-                  '<label class="cfg-sub-lbl" for="cfg-rate">발음 속도</label>' +
-                  '<select id="cfg-rate" class="self-select">' +
-                    '<option value="1.0"' + (Number(sc.ttsRate) >= 0.95 ? ' selected' : '') + '>1.0x (보통)</option>' +
-                    '<option value="0.85"' + (Number(sc.ttsRate) >= 0.75 && Number(sc.ttsRate) < 0.95 ? ' selected' : '') + '>0.85x (권장)</option>' +
-                    '<option value="0.65"' + (Number(sc.ttsRate) < 0.75 ? ' selected' : '') + '>0.65x (천천히)</option>' +
-                  '</select>' +
+                '<div style="display:flex;align-items:center;gap:8px;">' +
+                  '<input id="cfg-rate" type="range" min="0.5" max="1.0" step="0.05" value="' + (Math.max(0.5, Math.min(1.0, Number(sc.ttsRate) || 0.85))).toFixed(2) + '" style="flex:1;accent-color:#3182F6;" />' +
+                  '<button type="button" class="eng-btn eng-btn-soft" id="cfg-rate-test" style="flex-shrink:0;padding:6px 10px;font-size:12px;">속도 듣기</button>' +
                 '</div>' +
               '</div>' +
               '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">' +
@@ -270,8 +270,29 @@
       EngApp.state.showToast('진행 기록을 초기화했어요');
     });
 
+    const rateInp = document.getElementById('cfg-rate');
+    const rateVal = document.getElementById('cfg-rate-val');
+    if (rateInp && rateVal) {
+      rateInp.addEventListener('input', function () {
+        const v = Math.max(0.5, Math.min(1.0, Number(rateInp.value) || 0.85));
+        rateVal.textContent = v.toFixed(2) + 'x';
+      });
+    }
+    const rateTestBtn = document.getElementById('cfg-rate-test');
+    if (rateTestBtn && rateInp) {
+      rateTestBtn.addEventListener('click', function () {
+        const v = Math.max(0.5, Math.min(1.0, Number(rateInp.value) || 0.85));
+        const eng = document.getElementById('cfg-tts-engine').value === 'live' ? 'live' : 'device';
+        EngApp.state.updateSettings({ sheetConfig: { ttsRate: v, ttsEngine: eng } });
+        if (EngApp.audioSeq && EngApp.audioSeq.playWordOnce) {
+          EngApp.audioSeq.playWordOnce('school');
+        }
+      });
+    }
+
     document.getElementById('cfg-save-btn').addEventListener('click', function () {
       const csvUrl = (document.getElementById('cfg-csv').value || '').trim();
+      const clampedRate = Math.max(0.5, Math.min(1.0, Number(document.getElementById('cfg-rate').value) || 0.85));
       EngApp.state.updateSettings({
         activeProfile: pickedProf,
         p1Name: (document.getElementById('cfg-p1').value || '').trim() || '아이 1',
@@ -279,7 +300,7 @@
         sheetConfig: {
           csvUrl: csvUrl,
           ttsEngine: document.getElementById('cfg-tts-engine').value === 'live' ? 'live' : 'device',
-          ttsRate: Number(document.getElementById('cfg-rate').value) || 0.85,
+          ttsRate: clampedRate,
           phonicsDifficulty: document.getElementById('cfg-diff').value === 'advanced' ? 'advanced' : 'basic',
           phonicsMaxBlanks: Number(document.getElementById('cfg-blanks').value) === 1 ? 1 : 2,
           longWordChunkBuild: !!document.getElementById('cfg-chunk-build').checked,
